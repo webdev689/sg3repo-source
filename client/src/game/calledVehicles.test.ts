@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { needs } from '../mission/mount.ts';
+import { gunned, needs } from '../mission/mount.ts';
 import type { Run } from '../mission/run.ts';
 import { DriveCamera } from '../mission/scene/driveCamera.ts';
 import type { StrikeSound } from '../platform/strikeSounds.ts';
@@ -17,8 +17,8 @@ const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/w
 const FOUR = ['panther', 'meerkatAuto', 'meerkatCannon', 'meerkatLauncher'] as const;
 
 /** The player beside a `which` that has come down, all that was heard on the way, and what plays it on. */
-function beside(which: (typeof FOUR)[number]) {
-  const { mission, state } = broughtMission(MODULE, [which, ...FOUR.filter((id) => id !== which)]);
+function beside(which: (typeof FOUR)[number] | 'pantherSupply') {
+  const { mission, state } = broughtMission(MODULE, [which, ...FOUR.filter((id) => id !== which)].slice(0, 4));
   const heard: StrikeSound[] = [];
   const tick = (held: MissionInput = {}, times = 1, first: MissionInput = {}) => {
     for (let i = 0; i < times; i++) {
@@ -83,6 +83,18 @@ test('beside a Panther each key takes its own seat, and in one the same key or E
   );
   tick({}, 2, { acts: ['seatLeft'] });
   assert.equal(state().ride, undefined);
+});
+
+test('a Panther with a rack has four seats and no gun, and says what is left on it', () => {
+  const { state, tick, car } = beside('pantherSupply');
+  assert.deepEqual([car()?.roam?.arms, car()?.roam?.supplies], ['rack', [8, 8]]);
+  tick({}, 2, { acts: ['seatGun'] });
+  const seat = seatIn(state())!;
+  assert.deepEqual([seat.chair, gunned(seat)], ['gun', false]);
+  tick({ fire: true }, 30);
+  assert.equal(car()!.turret.fired, null);
+  const { shell } = shellAt('operation', state(), false);
+  assert.equal(seatOf(shell, 'g'), 'seatGun', 'the same key gets out');
 });
 
 test('a car has its pedals on the triggers and a tank its gun', () => {

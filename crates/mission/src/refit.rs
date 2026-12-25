@@ -21,32 +21,34 @@ pub struct Ordnance {
     pub module: usize,
     /// The rank every commander has it at, 0 for one to be unlocked.
     pub issued: u32,
-    /// The highest rank on sale. One with nothing yet to gain from a rank stays at the rank it is issued at.
+    /// The highest rank on sale.
     pub top: u32,
 }
 
 /// Every piece of ordnance the rules know, in the order of the wrist's slots and then of `ordnance.rs`'s numbers.
-pub const ORDNANCE: [Ordnance; 17] = [
-    Ordnance { id: "gatling", module: 0, issued: 1, top: 1 },
+pub const ORDNANCE: [Ordnance; 18] = [
+    Ordnance { id: "gatling", module: 0, issued: 1, top: 4 },
     Ordnance { id: "supply", module: 1, issued: 1, top: 4 },
     Ordnance { id: "strike", module: 2, issued: 1, top: 4 },
-    Ordnance { id: "boost", module: 0, issued: 1, top: 1 },
-    Ordnance { id: "artillery", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "strafe", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "beam", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "barrage", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "walking", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "railcannon", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "flamethrower", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "lobber", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "pack", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "panther", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "meerkatAuto", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "meerkatCannon", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "meerkatLauncher", module: 0, issued: 0, top: 1 },
+    Ordnance { id: "boost", module: 0, issued: 1, top: 4 },
+    Ordnance { id: "artillery", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "strafe", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "beam", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "barrage", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "walking", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "railcannon", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "flamethrower", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "lobber", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "pack", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "panther", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "meerkatAuto", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "meerkatCannon", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "meerkatLauncher", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "pantherSupply", module: 0, issued: 0, top: 4 },
 ];
-/// The seconds between two calls of the supplies and of the strike, by rank from the first.
-pub const SUPPLY_WAIT: [f64; 4] = [18., 15., 12., 9.];
+/// The seconds between two calls of the supplies and of the strike on a mission, by rank from the first. What the other
+/// pieces' ranks give is in `ordnance/ranks.rs`.
+pub const SUPPLY_WAIT: [f64; 4] = [180., 160., 140., 120.];
 pub const STRIKE_WAIT: [f64; 4] = [20., 16., 16., 12.];
 /// The strikes a mission has, by rank from the first.
 pub const STRIKES: [u32; 4] = [2, 2, 3, 3];
@@ -212,7 +214,7 @@ mod tests {
             run.start(crate::Step::Operation);
             assert_eq!(run.support.strikes, STRIKES[step]);
             let waits = [1, 2, 3, 4].map(|slot| run.wait_after(slot));
-            assert_eq!(waits, [0., SUPPLY_WAIT[step], STRIKE_WAIT[step], 0.]);
+            assert_eq!(waits, [0., 18., STRIKE_WAIT[step], 0.], "the opening's own supplies come as fast at any rank");
         }
     }
 }

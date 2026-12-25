@@ -211,6 +211,11 @@ test('the pack’s refill and the Lobber’s fuse have buttons only while they d
   assert.deepEqual(has('FILL', 'FUSE'), [false, true]);
   Object.assign(run, { gun: 'Flamethrower', ammo: { Flamethrower: 9 }, heavy: { spares: 1, pack: 1 } });
   assert.deepEqual(has('FILL', 'FUSE'), [true, false]);
+  // A belt that came with four takes a refill at three, and one that came with two is full.
+  Object.assign(run, { gun: 'Lobber', ammo: { Lobber: 6 }, heavy: { spares: 3, belt: 4, pack: 1 } });
+  assert.deepEqual(has('FILL'), [true]);
+  Object.assign(run, { heavy: { spares: 2, belt: 2, pack: 1 } });
+  assert.deepEqual(has('FILL'), [false]);
 });
 
 test('the player is told to get clear of a strike another commander called on them, and only of that', () => {

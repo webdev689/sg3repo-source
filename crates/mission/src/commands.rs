@@ -103,7 +103,7 @@ impl Run {
     /// The `use` key: what is in reach is taken or used and the command ends there; otherwise the weapon, the
     /// Gatling, the ring.
     fn use_here(&mut self) -> bool {
-        if self.take_landed() || self.collect_supplies() || self.use_station() {
+        if self.take_landed() || self.collect_supplies() || self.take_from_tail() || self.use_station() {
             return true;
         }
         self.use_place();

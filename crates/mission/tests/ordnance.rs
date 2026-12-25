@@ -5,11 +5,14 @@ mod common;
 use common::deployed::{LEVEL, at, creature, deployed, state, wait};
 use common::{IDLE, Rig, ticks};
 use mission::json::Value;
-use mission::ordnance::{ARTILLERY, BARRAGE, BEAM, RAILCANNON, REARM, STRAFE, WALKING};
+use mission::ordnance::{ARTILLERY, BARRAGE, BEAM, RAILCANNON, STRAFE, WALKING};
 use mission::parts::{Action, Ordnance};
 use mission::tables::Kind;
 use mission::worlds::{World, Worlds};
 use mission::{Act, Command, Held, Input};
+
+/// The seconds the Fletcher is away.
+const REARM: f64 = 150.;
 
 /// Throws a piece where the player looks, and says whether it went.
 fn call(rig: &mut Rig, piece: u32) -> bool {

@@ -4,6 +4,7 @@
 
 use super::flamer::Jet;
 use super::lobber::Drum;
+use super::ranks::{REFILLS, SPARES, at};
 use super::{FLAMETHROWER, LOBBER, PACK};
 use crate::json::Writer;
 use crate::maths::max;
@@ -12,9 +13,6 @@ use crate::run::Run;
 use crate::support::GATLING;
 use crate::tables::Gun;
 
-/// The full magazines a weapon brings beside the one in it, and the times a pack fills those again.
-const SPARES: u32 = 2;
-const REFILLS: u32 = 4;
 /// Seconds the hands take to fill them from the pack.
 const FILL: f64 = 1.25;
 /// When, in a change of tank or drum, the old one is unlocked, is out of the hand, and the new one locks.
@@ -28,6 +26,8 @@ const DRAWN: f64 = 1.55;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Landed {
     pub piece: u32,
+    /// The rank whoever called it has it at.
+    pub rank: u32,
     pub at: [f64; 2],
     /// When its link opened, on the run's clock.
     pub born: f64,
@@ -36,9 +36,12 @@ pub struct Landed {
 /// What the player has for the ordnance weapon they carry.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Heavy {
+    /// The full magazines beside the one in the weapon, and how many it came with.
     spares: u32,
-    /// The refills left in the Ordnance Pack on their back, or none worn.
+    belt: u32,
+    /// The refills left in the Ordnance Pack on their back, or none worn, and how many it came with.
     pack: Option<u32>,
+    packed: u32,
     /// How far a change of magazine has been told of.
     told: u32,
     /// A refill found the weapon empty, so a change of magazine follows it.
@@ -117,10 +120,12 @@ impl Run {
             self.ammo.retain(|(held, _)| !held.ordnance());
             self.load(gun, gun.arms().mag);
             self.gun = Some(gun);
-            self.heavy = Heavy { spares: SPARES, pack: self.heavy.pack, ..Heavy::default() };
+            let (spares, Heavy { pack, packed, .. }) = (at(SPARES, landed.rank), self.heavy);
+            self.heavy = Heavy { spares, belt: spares, pack, packed, ..Heavy::default() };
             self.sound("equip");
         } else {
-            self.heavy.pack = Some(REFILLS);
+            self.heavy.packed = at(REFILLS, landed.rank);
+            self.heavy.pack = Some(self.heavy.packed);
             self.sound("packOn");
         }
         self.pose(Action::Equip);
@@ -164,7 +169,7 @@ impl Run {
         match self.heavy.pack {
             None => self.advise("You have no Ordnance Pack yet."),
             Some(0) => self.advise("The Ordnance Pack is empty. Call another."),
-            Some(_) if self.heavy.spares >= SPARES && self.rounds(gun) != Some(0) => {
+            Some(_) if self.heavy.spares >= self.heavy.belt && self.rounds(gun) != Some(0) => {
                 self.advise("Your spares are full.");
             }
             Some(_) => {
@@ -226,7 +231,7 @@ impl Run {
         }
         if self.action == Action::Fill && self.act >= FILL {
             self.heavy.pack = self.heavy.pack.map(|left| left.saturating_sub(1));
-            self.heavy.spares = SPARES;
+            self.heavy.spares = self.heavy.belt;
             self.heavy.owed = self.gun.and_then(|gun| self.rounds(gun)) == Some(0);
             self.pose(Action::Equip);
             self.sound("packFilled");
@@ -234,6 +239,8 @@ impl Run {
                 Some(1) => "Spares filled. One refill left.",
                 Some(2) => "Spares filled. Two refills left.",
                 Some(3) => "Spares filled. Three refills left.",
+                Some(4) => "Spares filled. Four refills left.",
+                Some(5) => "Spares filled. Five refills left.",
                 _ => "Spares filled. The pack is empty.",
             });
         }
@@ -308,9 +315,11 @@ impl Run {
         out.open("heavy", "{");
         if let Some(left) = self.heavy.pack {
             out.whole("pack", left);
+            out.whole("packed", self.heavy.packed);
         }
         if let Some(gun) = gun {
             out.whole("spares", self.heavy.spares);
+            out.whole("belt", self.heavy.belt);
             if gun == Gun::Flamethrower {
                 self.heavy.jet.write(out);
             } else if gun == Gun::Lobber {

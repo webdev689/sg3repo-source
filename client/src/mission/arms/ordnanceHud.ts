@@ -5,16 +5,17 @@ import { C, clamp, TAU, type Painter } from './painter.ts';
 
 const round = Math.round;
 
-/** The full magazines beside the one in the weapon, and the refills in the pack where one is worn. */
+/** The full magazines beside the one in the weapon, and the refills in the pack where one is worn, of how many each
+ *  came with. */
 export interface Spares {
   readonly kind: 'tank' | 'drum' | 'box';
   readonly left: number;
+  readonly belt?: number | undefined;
   readonly pack?: number | undefined;
+  readonly packed?: number | undefined;
   /** Which of the Lobber's two fuses is set. */
   readonly fuse?: 'HIT' | 'BOUNCE';
 }
-const SPARES = 2;
-const REFILLS = 4;
 /** A spare tank, drum and box of rounds: `#` its metal, `o` what it holds. */
 const pictures: Readonly<Record<Spares['kind'], readonly string[]>> = {
   tank: [
@@ -58,19 +59,20 @@ const only = (rows: readonly string[], mark: string) =>
   rows.map((row) => row.replace(/[^.]/g, (one) => (one === mark ? '#' : '.')));
 
 /** Draws them where a rifle's hub writes its reserve: `right` and `bottom` are that number's own edges. */
-export function drawSpares(p: Painter, right: number, bottom: number, { kind, left, pack }: Spares): void {
+export function drawSpares(p: Painter, right: number, bottom: number, spares: Spares): void {
+  const { kind, left, belt = 2, pack, packed = 4 } = spares;
   const { box, mask } = p;
   const rows = pictures[kind];
-  for (let i = 0; i < SPARES; i++) {
-    const [x, y] = [right - 8 - (SPARES - 1 - i) * 11, bottom - 10];
+  for (let i = 0; i < belt; i++) {
+    const [x, y] = [right - 8 - (belt - 1 - i) * 11, bottom - 10];
     const full = i < left;
     box(x - 1, y - 1, 10, 12, C.ink);
     mask(x, y, only(rows, '#'), full ? C.cloud : '#2b3443');
     if (full) mask(x, y, only(rows, 'o'), kind === 'tank' ? '#ff9a3c' : C.gold);
   }
   if (pack === undefined) return;
-  for (let i = 0; i < REFILLS; i++)
-    box(right - 4 - (REFILLS - 1 - i) * 5, bottom - 15, 4, 3, i < pack ? C.teal : '#2b3443');
+  for (let i = 0; i < packed; i++)
+    box(right - 4 - (packed - 1 - i) * 5, bottom + 4, 4, 3, i < pack ? C.teal : '#2b3443');
 }
 
 /** The rail under a Lobber: six rounds, not a length. */

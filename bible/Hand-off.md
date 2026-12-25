@@ -90,9 +90,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   were audited on 24 December, and what was found is fixed.
 - **All the ordnance from the owner's private pages** ([[Ordnance]]): the Fletcher's Artillery Strike and Strafing Run,
   the Tactical Beam, the Orbital and Walking Barrages, the Railcannon, the Flamethrower, the Lobber, the Ordnance Pack,
-  and the Panther and the Meerkat's three types, each unlocked in the Ordnance tab, where four pieces are picked for a
-  mission. On a mission each commander has their own four, and everyone sees, hears and is hurt by all of it
-  ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]]).
+  both Panthers and the Meerkat's three types, each unlocked in the Ordnance tab with four ranks, where four pieces are
+  picked for a mission. On a mission each commander has their own four, and everyone sees, hears and is hurt by all of
+  it ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]]).
 - **The vehicles are driven anywhere on a mission** ([[Called Vehicles]]), on Conquest's own: each comes down in its
   drop frame, the Panther seats four, and their guns can run out ([[Vehicles Have Limited Ammo in the Field]]). The
   hangar shows those its commander owns, in the vessel's paint, to visitors too
@@ -146,7 +146,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Sol Court's prices, set again from how long people take to win** once they have ([[The Economy]]).
 - **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
-  [[What the Vehicles Still Need Settled]]), the vehicles' higher ranks among them.
+  [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks
+  ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
 - **A trial rifle drawn in code, hand and gun**, is on a private page on claude.ai with its source, and not in the game
   ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner has set its grip
   and its colours, which are Dorset's from here on ([[How Dorset's Guns Are Shaded]]), has approved its aimed view and

@@ -117,9 +117,9 @@ function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof crewOf
   };
 }
 
-/** Two of a Company on a mission together, both on its ground. */
-async function together() {
-  const company = pads();
+/** Two of a Company on a mission together, both on its ground, by their own files or `files`. */
+async function together(files: object = {}) {
+  const company = pads({}, files);
   const ada = await company.arrives('ada', { flight: HOLD }),
     ben = await company.arrives('ben');
   for (const page of [ada, ben]) page.says({ ready: true });
@@ -357,11 +357,7 @@ test('each commander goes down with the four pieces their file brings, and a ves
     ada: bringing(FILES.ada, 'beam', 'supply', 'barrage', 'boost'),
     ben: bringing(FILES.ben, 'beam', 'beam', 'nuke', 'boost'),
   };
-  const { arrives, pass } = pads({}, files);
-  const ada = await arrives('ada', { flight: HOLD, ready: true });
-  const ben = await arrives('ben', { ready: true });
-  pass(3.2);
-  for (const page of [ada, ben]) page.lands();
+  const { ada, ben, pass } = await together(files);
   pass(0.5);
   const brought = (page: CompanyPage) => page.state().brought.map(({ id }) => id);
   assert.deepEqual(brought(ada), ['beam', 'supply', 'barrage', 'boost']);
@@ -369,16 +365,33 @@ test('each commander goes down with the four pieces their file brings, and a ves
 });
 
 test('a strike one commander calls is seen at work by the others, as another’s', async () => {
-  const { arrives, pass } = pads({}, { ada: bringing(FILES.ada, 'beam', 'supply', 'strike', 'boost') });
-  const ada = await arrives('ada', { flight: HOLD, ready: true });
-  const ben = await arrives('ben', { ready: true });
-  pass(3.2);
-  for (const page of [ada, ben]) page.lands();
+  const { ada, ben, pass } = await together({ ada: bringing(FILES.ada, 'beam', 'supply', 'strike', 'boost') });
   pass(4);
   let calls = 0;
   pass(3, (page) => (page === ada && calls++ < 2 ? { acts: calls === 1 ? [{ call: 'beam' }] : ['ordnance'] } : {}));
   const seen = (page: CompanyPage) => page.state().works?.map(({ slot, anothers }) => [slot, !!anothers]);
   assert.deepEqual([seen(ada), seen(ben)], [[[7, false]], [[7, true]]]);
+});
+
+test('a rack holds what its caller’s rank gives, and one who was away as it was used finds the same on it', async () => {
+  const file = bringing(FILES.ada, 'pantherSupply', 'supply', 'strike', 'boost');
+  file.intro.ordnance['pantherSupply'] = 3;
+  const { ada, ben, pass, gone, arrives } = await together({ ada: file });
+  gone(ben);
+  const acts: Record<number, object> = { 60: ['frag'], 240: [{ call: 'pantherSupply' }], 241: ['ordnance'] };
+  let tick = 0;
+  pass(12, () => ({ acts: acts[tick++] ?? [] }));
+  const left = (page: CompanyPage) => page.state().vehicles?.[0]?.roam?.supplies;
+  assert.deepEqual(left(ada), [12, 12]);
+  pass(5, () => {
+    const { p, tail, vehicles: [rack] = [] } = ada.state();
+    return { look: [Math.atan2(rack!.x - p.x, p.z - rack!.z), 0], z: 1, acts: tail ? ['use'] : [] };
+  });
+  const back = await arrives('ben');
+  pass(0.1);
+  back.lands();
+  pass(1);
+  for (const page of [ada, back]) assert.deepEqual(left(page), [11, 12]);
 });
 
 test('a mission is made from whatever is in a commander’s file', async () => {

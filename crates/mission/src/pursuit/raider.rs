@@ -297,7 +297,7 @@ impl Run {
         }
         let tank = raider.frame == Frame::Meerkat;
         if tank {
-            raider.phase = PHASES.iter().filter(|&&share| car.hp <= car.frame.hull() * share).count();
+            raider.phase = PHASES.iter().filter(|&&share| car.hp <= car.full * share).count();
             raider.back = TAIL[raider.phase];
         }
         let heart = [ride.x, ride.y + 1.3, ride.z];

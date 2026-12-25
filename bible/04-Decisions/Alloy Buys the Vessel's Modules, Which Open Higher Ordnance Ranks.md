@@ -46,9 +46,11 @@ The owner may change any of them.
 | Unlocking a piece of ordnance costs 8 Alloy and needs no module | The owner has modules open ranks, and Alloy unlock ordnance |
 | The four the opening hands out are every commander's at rank 1 | Nothing a player has already used is taken away |
 | Ranks shorten Field supplies' wait, and the Kinetic strike's wait and its number of calls | The [[Game Design]] has upgrades shorten cooldowns and add charges |
-| The Gatling and the Boost pack have one rank for now | What a rank gives them is for the ordnance's own development |
 | Ordnance still in development is listed, and cannot be bought | The player sees what the modules are for |
 | Every vessel starts with all three basic, those already in service too | An upgrade that is drawn before it is bought is no upgrade |
+
+What each rank of the other pieces gives was settled later:
+[[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]].
 
 Where Alloy comes from is a decision of its own: [[Alloy Is Found Only on Missions, by Hand]]. What is left open is in
 [[What the Vessel Unlocks and Upgrades]].

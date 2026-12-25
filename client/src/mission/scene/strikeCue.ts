@@ -13,12 +13,14 @@ import {
   callClock,
   strikes,
 } from '../ordnance/clock.ts';
+import { REACH } from '../ordnance/warnings.ts';
 import { GUN_RUN } from '../../platform/strikeSounds.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
 import type { Host, Run } from '../run.ts';
 
-/** Metres from the middle of each that its harm still reaches the player, or that it still throws them. */
-const HARM = { artillery: 12, lane: 1.3, beam: 2.8, barrage: 36 + 7.2, walking: 12.5 + 7.2, railcannon: 10 } as const;
+/** Metres from the middle of each that its harm still reaches the player, or that it still throws them; a barrage's
+ *  shells, from where each lands. */
+const HARM = { artillery: 12, lane: 1.3, beam: 2.8, shell: 7.2, railcannon: 10 } as const;
 /** What a barrage walks on by, each salvo. */
 const STEP = 25;
 /** How long after the last of it a strike says what it did, where that is more than a moment, and for how long. */
@@ -41,19 +43,19 @@ const share = (value: number) => max(0, min(1, value));
 const seconds = (left: number) => (ceil(max(0, left) * 10) / 10).toFixed(1) + ' s';
 
 /** When the last of its harm is done, and when it says what that did. */
-function ends(slot: number): number {
+function ends({ slot, salvos = SALVOS }: Pick<StrikeWork, 'slot' | 'salvos'>): number {
   if (slot === PIECE.artillery) return BOMB.hits;
   if (slot === PIECE.strafe) return PASS.opens + PASS.fires;
   if (slot === PIECE.beam) return FIRES + BURNS;
   if (slot === PIECE.railcannon) return OPENS[slot]!;
-  return OPENS[slot]! + EVERY[slot]! * (SALVOS - 1) + SHELLS - 1;
+  return OPENS[slot]! + EVERY[slot]! * (salvos - 1) + SHELLS - 1;
 }
-export const settled = ({ slot }: StrikeWork): number => ends(slot) + (SETTLES[slot] ?? 0.1);
+export const settled = (work: StrikeWork): number => ends(work) + (SETTLES[work.slot] ?? 0.1);
 
 function working(work: StrikeWork): Cue | null {
-  const { slot, age } = work;
+  const { slot, age, salvos = SALVOS } = work;
   // The guns say so for a moment yet.
-  if (age >= ends(slot) && slot < PIECE.barrage) return null;
+  if (age >= ends(work) && slot < PIECE.barrage) return null;
   const cue = (state: string, left: string, full: number): Cue => ({
     slot,
     state,
@@ -76,8 +78,8 @@ function working(work: StrikeWork): Cue | null {
   const waited = (age - callClock.land) / (opens - callClock.land);
   if (slot === PIECE.railcannon) return age < opens ? cue('AIMING', seconds(opens - age), waited) : cue('FIRED', '', 0);
   if (age < opens) return cue('FIRING IN', seconds(opens - age), waited);
-  const salvo = min(SALVOS, (work.rounds?.[0]?.salvo ?? SALVOS - 1) + 1);
-  return cue(`SALVO ${salvo} OF ${SALVOS}`, '', (work.rounds?.length ?? 0) / (SALVOS * SHELLS));
+  const salvo = min(salvos, (work.rounds?.[0]?.salvo ?? salvos - 1) + 1);
+  return cue(`SALVO ${salvo} OF ${salvos}`, '', (work.rounds?.length ?? 0) / (salvos * SHELLS));
 }
 
 /** The strike being called or at work: the latest, where there are several. */
@@ -145,7 +147,7 @@ export function wayOut(
   if (!next) return null;
   if (slot === PIECE.railcannon) return from(next.x, next.z, HARM.railcannon);
   const on = slot === PIECE.walking ? STEP * next.salvo : 0;
-  const reach = slot === PIECE.walking ? HARM.walking : HARM.barrage;
+  const reach = (work.reach ?? REACH[slot]![1]) + HARM.shell;
   return from(work.x + ahead[0] * on, work.z + ahead[1] * on, reach);
 }
 

@@ -4,9 +4,11 @@
 
 use crate::events::Event;
 use crate::maths::max;
+use crate::ordnance::Calls;
 use crate::parts::{Action, Look, Ordnance, Status};
 use crate::profile::{Profile, path_starter};
 use crate::run::Run;
+use crate::support::Support;
 use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, Kind, OFFICER, Step};
 
 /// Where a run starts: the title.
@@ -153,12 +155,10 @@ impl Run {
         self.firearm = crate::armory::Firearm::default();
         self.gun = None;
         self.ordnance = Ordnance::Locked;
-        self.support = crate::support::Support::at(self.rank_of(crate::support::STRIKE));
+        let calls = self.profile.intro.as_ref().map(|intro| Calls::bringing(intro.brought, intro.refit.ranks));
+        self.support = Support::holding(calls.unwrap_or_default());
         self.works = crate::ordnance::Works::default();
         self.brunt = crate::ordnance::body::Brunt::default();
-        if let Some(intro) = &self.profile.intro {
-            self.support.calls = crate::ordnance::Calls::bringing(intro.brought);
-        }
         self.thrown = None;
         self.host.clear();
         self.events.push(Event::Clear);
