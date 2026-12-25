@@ -4,7 +4,7 @@
 import type { HeldSound } from '../platform/strikeSounds.ts';
 import { soundOf } from '../platform/soundSheet.ts';
 import type { AudioBank, Sample } from './audioBank.ts';
-import { gainOn, link, release, type Voice } from './scoreMixer.ts';
+import { busOfHeld, gainOn, link, release, type Buses, type Voice } from './scoreMixer.ts';
 import { effectGain } from './soundMeasure.ts';
 
 /** The seconds of a recording's end that are blended into its start, so its loop has no seam. */
@@ -41,7 +41,12 @@ export function seamless(audio: Pick<BaseAudioContext, 'createBuffer'>, pcm: Aud
 export class HeldSounds {
   private readonly playing = new Map<string, Held>();
 
-  follow(audio: BaseAudioContext, bank: Pick<AudioBank, 'peek'>, bus: AudioNode, sounds: readonly HeldSound[]): void {
+  follow(
+    audio: BaseAudioContext,
+    bank: Pick<AudioBank, 'peek'>,
+    buses: Pick<Buses, 'motors' | 'roomBus'>,
+    sounds: readonly HeldSound[],
+  ): void {
     const t = audio.currentTime + 0.004;
     for (const [id, held] of this.playing) {
       if (sounds.some((sound) => sound.id === id)) continue;
@@ -54,7 +59,7 @@ export class HeldSounds {
       // One still loading joins as soon as it is ready.
       if (!sample) continue;
       const level = effectGain(voice, sample) * gain;
-      const held = this.playing.get(id) ?? this.start(audio, bus, sample, pan, t, cut);
+      const held = this.playing.get(id) ?? this.start(audio, busOfHeld(buses, voice), sample, pan, t, cut);
       this.playing.set(id, held);
       held.gain.gain.setTargetAtTime(level, t, FOLLOW);
       held.pan.setTargetAtTime(pan, t, FOLLOW);

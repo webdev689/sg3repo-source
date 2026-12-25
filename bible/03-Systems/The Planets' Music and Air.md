@@ -1,0 +1,89 @@
+---
+type: system
+status: live
+code:
+  - client/src/music
+  - client/src/music/theme.ts#themeOf
+  - client/src/music/compose.ts#part
+  - client/src/music/render.ts#Renderer
+  - client/src/music/stings.ts#STINGS
+  - client/src/platform/planetMusic.ts
+  - client/src/page/musicThread.ts#musicThread
+  - client/src/page/planetScore.ts#PlanetScore
+  - client/src/game/threatMusic.ts#ThreatMusic
+  - client/src/game/airTrack.ts#AirTrack
+  - client/src/game/jobTrack.ts#JobTrack
+  - client/src/mission/operations/front.ts
+---
+# The Planets' Music and Air
+
+What a mission sounds like, apart from its fighting: music each planet has to itself and that never comes round again,
+the planet's own weather and wildlife, and a sound for every moment of the mission's work. The owner asked for it in
+[[Each Planet Has Its Own Music and Air, and a Mission's Moments Are Heard]].
+
+## The music
+
+It is composed and played by code as the mission goes, on a thread of its own, from the same instruments the first album
+is made with (`tools/stargrim/vesselTheme.cjs.in`).
+
+- **A planet's theme** (`theme.ts`) is the same on every visit. Its ground gives it a scale, a pace, the chords it moves
+  by and who may play it: frost has the piano, bells and a choir, and cinder low horns, a gong and war drums. Its name
+  picks, from there, a key, a tune, a rhythm and a band that no other planet has. Every tune is a way of saying the
+  album's own notes, up a fifth and down by step.
+- **It goes on without repeating** (`compose.ts`). It is written eight bars at a time, and each eight takes other
+  chords, another player for the tune or none at all, and other notes under it. A visit has its own seed, so a second
+  mission on a planet has its theme and not its piece.
+- **It is made in layers** which fit one another: the bed, the tune, the pulse, the fight, and what the way out adds.
+  The game moves the layers and never the music (`planetScore.ts`), so nothing starts over when a fight does. A layer
+  comes in on the half beat and dies away over a second or two.
+
+| Mood | When | Heard |
+|---|---|---|
+| Quiet | Nobody is about | The bed and the tune |
+| Near | Within 40 m of a place the enemy holds, or 32 m of a job that is not done. While a place to hold is set up | The pulse comes in under them |
+| Fight | Something is after the player, and for 5 seconds more. While a place is held | The drums, the brass and the strings, and no tune |
+| Last | From the call for the way out until the mission is over | The fight, and more drums, bells and voices over it |
+
+The thread starts with the first mission and makes two parts of about nine seconds ahead. Each takes it one to two
+seconds. Until the first is there, only the planet's air is heard. If the music cannot be made, or breaks off, the
+album's *Last open ground* and *Run in low* stand in for it, as they played before, and an alarm and a chime stand in
+for the call of enemies and a job done.
+
+## The moments
+
+Each is said twice: by the thing itself, a recording from where it stands, and by the planet's own music, in its key and
+on its beat (`stings.ts`). Everybody on the mission hears them, whoever does the work (`jobTrack.ts`).
+Somebody who comes back to a mission hears nothing of what they missed.
+
+| Moment | The thing | The music |
+|---|---|---|
+| A machine is started | It starts up, then runs for as long as its work takes, and idles with nobody by it | A fifth thrown up, over a drum |
+| A third of its run, a nest of a camp, a cell lifted | The cell's own weight | Two small notes |
+| A job done | The machine winds down, or the cell locks in its cradle | The tune's leap, answered at the top |
+| The last job done | The same | The whole tune, by everybody |
+| In [[Conquest]], a post taken by our side, or the field won | The supplies that come down | As for a job done, or the last one |
+| Enemies called to the player; in Conquest, a post lost or a tank sent to the enemy | | Low brass on a sour chord, and drums running up |
+| The way out called | A siren there | Three low blasts and a bell |
+| The way out open | | A run upward, and a choir |
+| Won, or lost | | The tune in full, or the tune walking down |
+
+## The air
+
+The game makes it up as the player walks (`airTrack.ts`), on the Ambience slider.
+
+- **What goes on:** each ground has two or three beds, such as wind, rain, surf, lava or insects. They follow the
+  weather that is drawn, to the metre: rain is heard as its front comes over, and the insects stop under it. The wind
+  comes in gusts, and from its own side as the player turns.
+- **What is heard now and then:** creatures, ice, falling rock, eruptions, and crystals that ring in the key of the
+  planet's music. Thunder follows its lightning, later the farther off it is.
+- **Each planet is its own.** Its name sets how loud and how fast each of its beds is, and how large its creatures are,
+  so two planets of one ground differ.
+
+A planet's sounds are fetched only as a mission there begins: the sheet's `on` says which ground has each
+(`client/src/platform/sounds.json`).
+
+## Checked
+
+`client/src/music/*.test.ts` hold the music to its rules: every note in the key, no chord on a false fifth, no part said
+twice, and each layer as loud as it is meant to be. The sound bench plays a whole mission on one planet of each ground
+([[Changing a Sound]]).
