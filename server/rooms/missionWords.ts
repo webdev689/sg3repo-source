@@ -18,6 +18,7 @@ import { commandRecord } from '../../shared/crew/commandRecord.ts';
 import { going, type Muster, muster } from '../../shared/crew/muster.ts';
 import { openingRecruit } from '../../shared/crew/recruitRoster.ts';
 import { crewKeys, fieldRecord, type Starfarer, starfarerRecord } from '../../shared/crew/starfarer.ts';
+import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { type FlownGround, type Rally, type Say, sayOf, type Soldier } from '../../shared/rooms/rally.ts';
 import { blocked, callsignOf, reserved } from '../accounts/names.ts';
 
@@ -110,9 +111,9 @@ export function goersOf(
 const isFoundry = (value: unknown): value is Foundry =>
   typeof value === 'string' && Object.hasOwn(FACTION_NAMES, value);
 
-/** The file the rules make a commander's soldier from, who brings what their vessel does: one they take whatever is in
- *  `file`. */
-export function flownFile(file: Record<string, unknown>): Record<string, unknown> {
+/** The file the rules make a commander's soldier from, who brings what their vessel does and is issued the `supplies`
+ *  of their crew: one they take whatever is in `file`. */
+export function flownFile(file: Record<string, unknown>, supplies = suppliesOf()): Record<string, unknown> {
   const { alias, starter, pledge, intro } = file,
     armed = isFoundry(starter),
     foundry = armed ? starter : 'Crimson';
@@ -123,6 +124,7 @@ export function flownFile(file: Record<string, unknown>): Record<string, unknown
     // Only a callsign strangers may read is told.
     ...(armed && typeof alias === 'string' && callsignOf(alias) === alias && { alias }),
     ...(armed && isFoundry(pledge) && { pledge }),
+    supplies,
     intro: { ...VESSEL, ...(ordnance ? { ordnance } : {}), ...(brought ? { brought } : {}) },
   };
 }

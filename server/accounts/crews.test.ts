@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { sent, sortie } from '../../shared/crew/crewForTests.ts';
 import type { CrewOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner, type CommanderFile } from '../../shared/crew/crewOwner.ts';
 import { gearDesk } from '../../shared/crew/gearDesk.ts';
@@ -86,8 +87,8 @@ test('a hire and a purchase are paid from the one wallet, and the same one sent 
   assert.equal(second['crew'], first['crew']);
   const bought = (await crew(buying(first['crew']))).body;
   assert.equal(bought['refused'], null);
-  assert.equal(wallet(bought['crew']), wallet(first['crew']) - 15);
-  assert.equal((JSON.parse(bought['crew'] as string) as Roster).market!.frags, 1);
+  assert.equal(wallet(bought['crew']), wallet(first['crew']) - 100);
+  assert.equal((JSON.parse(bought['crew'] as string) as Roster).market!.pouch, true);
 });
 
 test('two orders at once never spend the same Credits', async () => {
@@ -95,7 +96,7 @@ test('two orders at once never spend the same Credits', async () => {
   const before = (await crew()).body['crew'];
   const answers = await Promise.all([crew(buying(before)), crew(buying(before))]);
   assert.equal(answers.filter(({ body }) => body['refused'] === null).length, 1);
-  assert.equal(wallet((await crew()).body['crew']), wallet(before) - 15);
+  assert.equal(wallet((await crew()).body['crew']), wallet(before) - 100);
 });
 
 test('a page sets no price: free offers it was not given, and orders from outside the city, are refused', async () => {
@@ -156,8 +157,7 @@ test('what became of those a mission took is settled once, and a drill is learne
   const mission = Array.from({ length: 500 }, (_none, each) => `m${each}`).find(
     (each) => diagnose(sent, [], each).outcome === 'injured',
   )!;
-  const sortie = { ...{ id: mission, at: clock.now, place: 'Relay', objective: 'Clear the route' } };
-  const flown = { ...sortie, primary: true, credits: 0, team: [sent] };
+  const flown = sortie(mission, [sent], { at: clock.now, credits: 0 });
   const paid = { alias: file.alias, credits: 0, alloy: 0, shards: 0, sortie: flown };
   await pay(deps.database, account, savedGame(0), JSON.stringify(paid));
   const settled = (await crew()).body['crew'];
@@ -192,6 +192,11 @@ test('an outfit the crew bought is its commander’s to wear as their save loads
   const { deps, id, crew, buying } = await world();
   const load = (save: object) => dressed(deps.database, id, savedGame(0), JSON.stringify(save));
   assert.equal(await load(file), JSON.stringify(file), 'nothing bought, nothing changed');
+  const poor = (await crew(buying((await crew()).body['crew'], 'tailor'))).body;
+  assert.match(poor['refused'] as string, /enough Shards/);
+  const other = sent({ id: 'other-0', call: 'Vale', name: 'Ivo Moss' });
+  const found = { alias: file.alias, credits: 0, alloy: 0, shards: 80, sortie: sortie('m1', [other]) };
+  await pay(deps.database, id, savedGame(0), JSON.stringify(found));
   const bought = (await crew(buying((await crew()).body['crew'], 'tailor'))).body;
   assert.equal(bought['refused'], null);
   const [outfit] = (JSON.parse(bought['crew'] as string) as Roster).market!.outfits;

@@ -20,8 +20,8 @@ export interface MarketCollection {
 }
 
 export type MarketItem =
-  | ({ readonly kind: 'throwable' } & typeof fieldFrag)
-  | { readonly kind: 'utility'; readonly id: 'medkit'; readonly name: string }
+  | { readonly kind: 'throwable'; readonly id: typeof fieldFrag.id; readonly name: string }
+  | { readonly kind: 'utility'; readonly id: 'medkit'; readonly tier: 1 | 2; readonly name: string }
   | { readonly kind: 'weapon'; readonly id: Foundry; readonly variant: number; readonly name: string }
   | { readonly kind: 'outfit' | 'glyph'; readonly id: number; readonly name: string; readonly owned?: boolean };
 
@@ -41,9 +41,17 @@ export const marketFor = (personId: string) => shops.get(personId);
 
 // A stock key identifies a frame, never a position in a daily list.
 export function marketKey(item: MarketItem) {
-  return item.kind + '/' + item.id + (item.kind === 'weapon' ? '/' + item.variant : '');
+  const which = item.kind === 'weapon' ? '/' + item.variant : item.kind === 'utility' ? '/' + item.tier : '';
+  return item.kind + '/' + item.id + which;
 }
 
-export function stackable(item: MarketItem) {
+/** What every soldier then goes down with. */
+export function isSupply(item: MarketItem) {
   return item.kind === 'utility' || item.kind === 'throwable';
 }
+
+const prices = { weapon: 100, outfit: 75, glyph: 50, throwable: 100 };
+export const priceOf = (item: MarketItem) => (item.kind === 'utility' ? 100 * item.tier : prices[item.kind]);
+
+/** What an item is paid for with: looks cost Shards. */
+export const currencyOf = ({ kind }: MarketItem) => (kind === 'outfit' || kind === 'glyph' ? 'shards' : 'credits');

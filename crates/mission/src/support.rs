@@ -446,7 +446,7 @@ impl Run {
     /// What a crate at a point holds: rounds, frags and a dressing.
     pub(crate) fn resupply(&mut self, x: f64, z: f64) {
         self.resupply_primary(crate::armory::SUPPLY);
-        self.frags = 2;
+        self.frags = self.profile.supplies.frags();
         if self.wounded() {
             self.restore(self.soldier.cartridge());
         }

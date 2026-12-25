@@ -58,7 +58,7 @@ impl Run {
                 (mate.trace, mate.kills) = (self.trace, self.kills);
                 mate.kit = self.kit().unwrap_or(mate.kit);
                 mate.rounds = self.gun.and_then(|gun| self.rounds(gun)).unwrap_or(0);
-                mate.patches = self.profile.haul.field.medkit[0];
+                mate.patches = *self.profile.patches();
             }
             own.trade(self);
             swap(&mut self.player, &mut mate.body);

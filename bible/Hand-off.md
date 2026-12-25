@@ -76,8 +76,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Only a Company Boards Its Leader's Vessel]]).
 - **The crew trains, is hurt and recovers aboard** ([[The Crew Between Missions]]): drills, mentors, injuries, bionic
   limbs and the memorial are at the crew console, and every mission a room runs settles who went.
-- **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and the stores, and equips
-  a Starfarer ([[The Vessel's Stations]]).
+- **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and what each soldier
+  is issued, and equips a Starfarer ([[The Vessel's Stations]]).
 - **Commanders have levels and titles, and master their weapons**
   ([[Commander Mastery and Levels Grow With Each Mission]]): the level comes from all that missions have paid, a title
   every five levels is worn from the Commander ID, others see both in the city, and mastery is claimed at the crew
@@ -97,7 +97,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Hangar Holds the Vehicles a Commander Owns]]). No one can unlock one yet, so both lifts are empty.
 - **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
   Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
-  accounts and tells them what it paid and what became of everyone. No person has won one for its pay yet.
+  accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
+  once for every mission, and looks for Shards. No person has won a mission for its pay yet.
 - **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 10,
   Brutal at 20 and Grim at 30. In a Company it is the level of whoever leads, and the room holds them to it.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
@@ -120,9 +121,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The vessel's console and screen** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]) are done but
   for what is still to come: each new piece of ordnance takes a row in the rules and one on the screen
   ([[The Vessel's Stations]]), and a vehicle's row also puts it in the hangar.
-- **The shops, now that missions pay** ([[Missions Pay as Helldivers 2's Do]]): the Frag pouch and the two better
-  grades of Medpatch sold once each, the old Frags and Medpatches paid back, and the Tailor's outfits and the banner
-  glyphs for Shards. Then set the prices again from how long people take to win.
+- **Sol Court's prices, set again from how long people take to win** once they have ([[The Economy]]).
 - **Ordnance, all of it into the game as its private pages have it**
   ([[All the Ordnance Goes Into the Game as Its Pages Have It]], [[Each Ordnance Is Developed Before Any Is Integrated]]
   lists what each kind has). The strikes, the weapons and the pack are in. Next, and last, are the Panther and the
@@ -130,9 +129,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[What the Meerkat Still Needs Settled]], [[Vehicles Come Down From Orbit as the Meerkat Does]]). Each page is on
   claude.ai with its source beside it.
 - **A trial rifle drawn in code, hand and gun**, is on a private page on claude.ai with its source, and not in the game
-  ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner has set its grip and
-  its colours, which are Dorset's from here on ([[How Dorset's Guns Are Shaded]]), and has yet to choose its showpiece.
-  Then come its animations.
+  ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner has set its grip
+  and its colours, which are Dorset's from here on ([[How Dorset's Guns Are Shaded]]), has approved its aimed view and
+  the hand's thumb, and has yet to choose its showpiece. It takes sights, grips, magazines, colours and designs
+  ([[A Gun Takes Its Parts in Slots]]), and the page has a play area that runs the game's own rules and handling. The
+  parts and the play area await the owner's eye, and neither has run on a phone or a real graphics card. The parts'
+  amounts are Claude's, for the trial. Its reload in the play area is a stand-in: its own animations come next.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
@@ -193,8 +195,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The commander screen, now in the pause menu's own parts, with a real pad or finger, and the opening's film on a real
   graphics card since it stopped waiting for its score: the owner saw it not play, which no session has seen on the
   live site.
-- Recruiting and buying online, live: one Starfarer and one Frag were bought in a local browser on a software GPU, with
-  local rooms and accounts. Not yet with a pad or a finger, or at the Armory and the Tailor.
+- Recruiting and buying online, live: one Starfarer was hired in a local browser on a software GPU, with local rooms and
+  accounts, and the Frag pouch and a Medpatch grade bought at the counters' own screens in a page outside the game. Not
+  yet with a pad or a finger, or at the Armory and the Tailor.
 - An ammo case dropped by an enemy in the intro ([[Enemies in the Intro Rarely Drop Ammo]]), picked up in play: tested
   offline, its picture drawn outside the game.
 - The crew console: opened with the key, a weapon equipped and one traded in a local browser on a software GPU, with

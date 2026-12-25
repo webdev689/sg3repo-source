@@ -165,6 +165,8 @@ pub struct Squad {
     out: bool,
     /// Whose roster each is of, by pad: a commander's seat.
     owners: [usize; MOST + 1],
+    /// The grade of Medpatch each commander's soldiers carry, by seat.
+    grades: [u32; MOST + 1],
     /// What the mission did to each, by pad.
     tallies: [Tally; MOST + 1],
     /// What several commanders on one mission have besides.
@@ -255,6 +257,7 @@ impl Run {
             fresh: 0.,
             out: false,
             owners: [0; MOST + 1],
+            grades: [self.profile.supplies.patch; MOST + 1],
             tallies: [Tally::default(); MOST + 1],
             company: None,
             charges,

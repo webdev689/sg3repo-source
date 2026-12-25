@@ -99,6 +99,37 @@ impl Stock {
     }
 }
 
+/// What a commander bought once for every mission: each of their soldiers goes down with it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Supplies {
+    /// The bigger pouch.
+    pub pouch: bool,
+    /// The grade of the Medpatches, by the bin they lie in: 0 Common, 1 Uncommon, 2 Rare.
+    pub patch: u32,
+}
+
+impl Supplies {
+    pub(crate) fn read(value: &Value) -> Self {
+        let patch = value.get("patch").and_then(count).unwrap_or(0).min(2);
+        Self { pouch: value.get("pouch") == Some(&Value::Bool(true)), patch }
+    }
+
+    pub(crate) fn write(self, out: &mut Writer<'_>) {
+        if self != Self::default() {
+            out.open("supplies", "{");
+            out.flag("pouch", self.pouch);
+            out.whole("patch", self.patch);
+            out.close("}");
+        }
+    }
+
+    /// The frags a soldier carries when their pouch is full.
+    #[must_use]
+    pub const fn frags(self) -> u32 {
+        if self.pouch { 4 } else { 2 }
+    }
+}
+
 impl Haul {
     pub(crate) fn read(value: &Value, in_field: bool) -> Self {
         let mut haul =
