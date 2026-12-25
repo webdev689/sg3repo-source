@@ -12,15 +12,16 @@ above it.
 | `platform` | Both threads | Nothing |
 | `rules` | The game's thread | Nothing |
 | `room` | Its own thread, for the room played alone | Nothing |
-| `page` | The page's thread | `platform` |
+| `music` | Its own thread, for the planets' music | `platform` |
+| `page` | The page's thread | `platform`, `music` |
 | `gpu` | The game's thread | `platform` |
 | `net` | The game's thread | `platform`, `rules` |
 | `mission` | The game's thread | `platform`, `gpu`, `rules` |
 | `game` | The game's thread | `platform`, `gpu`, `mission`, `net`, `rules` |
 
-The three entry points stand above every layer: `page/main.ts`, `game/gameWorker.ts` and `room/roomWorker.ts`.
-Nothing imports them but each other, as the page starts the game's worker and the game the room's. Any layer may
-import `shared/` ([[Shared Code Imports Neither Side]]).
+The four entry points stand above every layer: `page/main.ts`, `game/gameWorker.ts`, `music/musicWorker.ts` and
+`room/roomWorker.ts`. Nothing imports them but each other, as the page starts the game's worker and the music's, and
+the game the room's. Any layer may import `shared/` ([[Shared Code Imports Neither Side]]).
 
 ## Why
 

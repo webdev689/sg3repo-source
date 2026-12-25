@@ -5,7 +5,11 @@ import { AudioBank, fetchAudio, type LoadAudio } from '../../client/src/page/aud
 import { DialogueEffects } from '../../client/src/page/dialogueEffects.ts';
 import { A_END, A_START } from '../../client/src/page/openingClock.ts';
 import { openingScore, scoreLevel } from '../../client/src/page/openingScore.ts';
+import type { AskMusic } from '../../client/src/page/musicThread.ts';
+import { isSting } from '../../client/src/page/planetScore.ts';
 import { Score, type ScoreAudio } from '../../client/src/page/score.ts';
+import { Composer, type FromMusic } from '../../client/src/music/composer.ts';
+import type { PlanetMusic } from '../../client/src/platform/planetMusic.ts';
 import { ART, type ArtName } from '../../client/src/platform/art.ts';
 import { defaultVolume } from '../../client/src/platform/preferences.ts';
 import { SOUNDS, type Sound, type Take } from '../../client/src/platform/soundSheet.ts';
@@ -32,6 +36,20 @@ const load: LoadAudio = (name) => {
   return track(fetched.get(name)!.then((bytes) => bytes.slice(0)));
 };
 const turn = () => new Promise((done) => setTimeout(done, 0));
+/** The planets' music, composed here where the game has a thread for it, each piece of it once. */
+const composer = new Composer();
+const composed = new Map<string, FromMusic>();
+const compose: AskMusic = async (ask) => {
+  const { turn: mine, ...what } = ask,
+    key = JSON.stringify(what);
+  if (!composed.has(key)) composed.set(key, composer.answer(ask));
+  return track(Promise.resolve({ ...composed.get(key)!, turn: mine }));
+};
+/** Where a sound that only the planets have is heard alone: on one whose ground has it. */
+const planetOf = ({ on: grounds }: Sound): PlanetMusic => ({
+  ...{ id: 'briar', ground: typeof grounds === 'object' ? grounds[0]! : 'spore', seed: 4 },
+});
+
 /** Waits until nothing asked is still fetching or decoding, and all that waited on it has run. */
 async function settle(): Promise<void> {
   for (;;) {
@@ -53,7 +71,7 @@ function clock(seconds: number): OfflineAudioContext {
 /** The game's score on `audio`, at the fresh settings' volume, `told` each command at its second; what it failed at,
  *  read once it played. */
 async function scored(audio: OfflineAudioContext, told: readonly (readonly [number, Said])[]) {
-  const score = new Score(load);
+  const score = new Score(load, compose);
   // The offline clock's suspend takes a time; the score's own pause, the one call it makes without, is never sent.
   score.unlock(audio as unknown as ScoreAudio);
   score.volume(defaultVolume, 1, {});
@@ -138,7 +156,12 @@ async function alone(name: string) {
       : STRIKE_SOUNDS.has(name)
         ? { kind: 'strike', sound: { voice: name, far: 0, pan: 0, after: STRIKE_AFTER[name] ?? 0, exact: true } }
         : { kind: 'fx', voice: asked(name), pan: 0 };
-  const ready: [number, Said][] = said.kind === 'strike' ? [[0, { kind: 'strike', sound: 'prepare' }]] : [];
+  const ready: [number, Said][] =
+    said.kind === 'strike'
+      ? [[0, { kind: 'strike', sound: 'prepare' }]]
+      : isSting(name)
+        ? [[0, { kind: 'planet', planet: planetOf(SOUNDS[name]!) }]]
+        : [];
   const failed = await scored(audio, [...ready, [SETTLED, said]]);
   const pcm = await audio.startRendering();
   if (failed()) throw Error(`${name}: ${failed()}`);

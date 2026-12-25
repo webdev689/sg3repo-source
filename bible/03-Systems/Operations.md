@@ -291,7 +291,8 @@ riflemen keep to the opening's rooms. A job at a nest has no name of its own.
   frame, and a batch keeps its level until the eye is a tenth past the line.
 - **Shadows** come from one 2,048 square map over 320 m round the eye, moved in whole texels. Other scenes do not pay
   for it.
-- **Weather** crosses the region as a front, by the mission's clock and the orders' seed.
+- **Weather** crosses the region as a front, by the mission's clock and the orders' seed. What the player hears of it,
+  and of the planet, is [[The Planets' Music and Air]].
 
 ## Limits
 

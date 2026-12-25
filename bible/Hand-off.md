@@ -174,8 +174,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[Drop Points and Enemy Spawns Follow Helldivers 2]]), where Claude's calls stand until the owner changes them. Still
   the owner's: the jobs, who holds which planet, the names, and what a mission on a gas giant is
   ([[Operations' Names and Mission Types]]).
-- **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]): the planets' weather has no sound
-  yet, and a squadmate's words no voice.
+- **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]): a squadmate's words have no
+  voice.
 - **The intro is contained but for the page's drawing** ([[The Intro Stays Contained, and Its Systems Carry Over]]): the
   check misses a step read through another name, and `mission/scene/`, `game/game.ts` and `platform/missionAccess.ts`
   still ask that way ([[Running the Checks]]).
@@ -196,6 +196,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The strikes, the Flamethrower, the Lobber and the Ordnance Pack in a person's hands: each was used in the real mission
   by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's size. Their
   sounds are measured and not yet heard in play, nor are the pad's and the phone's new buttons tried by hand.
+- The planets' music, their air and a mission's own sounds ([[The Planets' Music and Air]]): measured, and played by the
+  game in a local browser. The owner has not heard them.
 - Two people in Sol Court, aboard one vessel, in orbit or on a mission, from two homes: tried with real pages and
   scripted players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the

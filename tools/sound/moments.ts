@@ -2,6 +2,7 @@
 // told what the game tells it, at the rules' own cadences: a walking step every 0.46 s and a running one every 0.31 s
 // (crates/mission/src/tick.rs), and the Crimson's round every 0.32 s and its reload (crates/mission/src/tables.rs).
 import { caption, spanFor } from '../../client/src/platform/directions.ts';
+import type { Ground, PlanetMusic } from '../../client/src/platform/planetMusic.ts';
 import { SOUNDS, takesOf, type Sound } from '../../client/src/platform/soundSheet.ts';
 
 /** What a moment tells the game's score, by its commands (`ScoreCommand`, client/src/platform/messages.ts): of the
@@ -51,6 +52,8 @@ export interface Moment {
   readonly calls?: 'jets' | 'vessel';
   /** An ordnance weapon called down, taken and used, with its pack after it (client/src/game/heavyTrack.ts). */
   readonly weapon?: 'Flamethrower' | 'Lobber';
+  /** A mission on this planet: its own music and air (client/src/game/airTrack.ts) as the player walks there. */
+  readonly planet?: PlanetMusic;
 }
 
 const cue = (name: string): Told => ({ kind: 'cue', name });
@@ -78,7 +81,33 @@ const every = (voice: string, from: number, to: number, gap: number): [number, T
     effect(voice),
   ]);
 
+/** A mission on `id`: the quiet, a place that is held and a job begun there, the fight, the job done, and the way out
+ *  called and come. */
+const visit = (id: string, ground: Ground): Moment => ({
+  seconds: 62,
+  at: [
+    [0, cue('planet.calm')],
+    [16, cue('planet.near')],
+    [18, effect('job.start')],
+    [26, cue('planet.fight')],
+    ...every('plasma', 27, 37, 0.32),
+    [36, effect('job.done')],
+    [39, cue('planet.near')],
+    [44, effect('exit.call')],
+    [44, cue('planet.last')],
+    [56, effect('exit.here')],
+  ],
+  planet: { id, ground, seed: 4 },
+});
+
 export const MOMENTS: Readonly<Record<string, Moment>> = {
+  'planet.spore': visit('briar', 'spore'),
+  'planet.frost': visit('tern', 'frost'),
+  'planet.cinder': visit('rusk', 'cinder'),
+  'planet.ocean': visit('mire', 'ocean'),
+  'planet.desert': visit('bastion', 'desert'),
+  'planet.crystal': visit('suture', 'crystal'),
+  'planet.storm': visit('kestrel', 'storm'),
   // The yard: the tool off the ring, the repair, the recruits, and the Panther starting.
   yard: {
     seconds: 24,
@@ -438,7 +467,7 @@ const ELSEWHERE = /^(?:utility\.|menu\.|court\.(?:buy|refuse)$|(?:panthers|straf
 export const STRIKE_AFTER: Readonly<Record<string, number>> = { 'strike.whistle': 1.15, 'strike.flyby': 1.68 };
 /** What the game asks for the sheet's sound `name` by. */
 export const asked = (name: string): string =>
-  SOUNDS[name]!.recording ? name : name.startsWith('blade') ? name + 'Crimson' : name + '0';
+  SOUNDS[name]!.recording || SOUNDS[name]!.on ? name : name.startsWith('blade') ? name + 'Crimson' : name + '0';
 export const EFFECTS: readonly string[] = Object.keys(SOUNDS).filter((name) => !ELSEWHERE.test(name));
 /** Each of them and each of its takes: the name it is measured by, the sound's, and which take it is. */
 export const TAKES: readonly (readonly [key: string, name: string, take: number])[] = EFFECTS.flatMap((name) =>

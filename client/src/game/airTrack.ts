@@ -1,8 +1,7 @@
 // The air of the planet a mission is on, made up as it goes: its wind, its weather and its water as they come and go
 // where the player stands, and what is heard now and then far off. Every planet has its own mix of its ground's, and
 // its own voices for what lives there.
-import { sheetLight, stormWave, weatherAt } from '../mission/operations/weather.ts';
-import { windAt } from '../mission/operations/land.ts';
+import { galeRate, sheetLight, stormWave, weatherAt, windAt } from '../mission/operations/front.ts';
 import type { World } from '../mission/operations/world.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { Ground } from '../platform/planetMusic.ts';
@@ -133,7 +132,7 @@ export class AirTrack {
   private storm(run: AirRun, last: AirRun, front: number, send: (command: ScoreCommand) => void): void {
     const { ground, sky } = run.world!,
       { t } = run,
-      flash = (time: number) => sheetLight(sky, ground === 'storm' ? time * 2.5 : time);
+      flash = (time: number) => sheetLight(sky, ground === 'storm' ? time * galeRate : time);
     if ((ground === 'storm' || ground === 'spore' || ground === 'ocean') && flash(last.t) < 0.5 && flash(t) >= 0.5) {
       const far = between(STRIKES, this.next(run));
       if (front > 0.25) this.thunder = { at: t + far / THUNDER, far };
