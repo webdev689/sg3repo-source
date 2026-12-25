@@ -249,30 +249,41 @@ test('the boost beacon fits the suit directly and restores the fitted pack from 
   assert.equal(restored.state()?.p.motion?.kind, 'boost');
 });
 
-test('a registry confirmation crosses WebAssembly and the saved pan resumes with the same recruit', () => {
+test('every form after Raum crosses WebAssembly, and a file kept before the last film signs as the same recruit', () => {
   const intro = { seed: 0xffffffff, vessel: '', livery: 0, commander: false, rack: 8 };
   const kit = { foundry: 'Dorset', variant: 8, sight: 0 };
+  // An older file, from when the vessel was named first, sees the film from its start.
   const game = fresh({ version: 3, save: 'commission', alias: 'Kestrel', starter: 'Dorset', armory: kit, intro });
-  function cross(mission: Mission) {
+  function cross(mission: Mission, to: string) {
     mission.tick({ acts: ['begin'] });
     for (let tick = 0; tick < 160 && mission.state()?.step === 'crossing'; tick++) mission.tick();
+    assert.equal(mission.state()?.step, to);
   }
-  cross(game);
+  const plays = (mission: Mission, to: string) => {
+    const step = mission.state()!.step;
+    for (let i = 0; i < 60 * 60 && mission.state()?.step === step; i++) mission.tick();
+    assert.equal(mission.state()?.step, to);
+  };
+  cross(game, 'boarding');
+  plays(game, 'create');
+  const look = { ...game.profile()!.look, hair: 3, face: 1 };
+  game.tick({ acts: [{ look }] });
+  assert.equal(game.state()?.step, 'history');
+  game.tick({ acts: [{ history: { origin: 6, path: 1 } }] });
   assert.equal(game.state()?.step, 'commission');
   const commission = { name: "Moth's Wake", livery: 3 };
   game.tick({ acts: [{ commission }] });
   const second = fresh(game.state()?.saved);
-  cross(second);
-  assert.equal(second.state()?.step, 'boarding');
-  for (let i = 0; i < 380; i++) second.tick();
-  assert.equal(second.state()?.step, 'create');
-  const look = { ...second.profile()!.look, hair: 3, face: 1 };
-  second.tick({ acts: [{ look }] });
-  assert.equal(second.state()?.step, 'history');
+  cross(second, 'foundries');
+  plays(second, 'pledge');
   second.tick({ acts: [{ pledge: { origin: 6, path: 1, foundry: 2 } }] });
   assert.equal(second.state()?.saved?.pledge, 'Saturnian');
   assert.equal(second.state()?.step, 'meeting');
   assert.deepEqual(second.state()?.saved?.intro, { ...intro, vessel: commission.name, livery: 3, commander: true });
   assert.deepEqual(second.state()?.saved?.armory, kit);
   assert.equal(second.profile()?.look.hair, 3);
+  // The last film holds on its end until the player takes the deck.
+  plays(second, 'meeting');
+  second.tick({ acts: ['boardVessel'] });
+  assert.equal(second.state()?.step, 'orbit');
 });

@@ -79,7 +79,7 @@ const icon = (book: Catalog | null, arm: string) => (book && arm ? picture(book,
 const back = (title: string) => `<button type="button" data-fo="back" class="foBack">‹ &nbsp; ${title}</button>`;
 const motto = (faction: RecruitFaction) => `<blockquote>“${archives[faction].motto}”</blockquote>`;
 const heading = (menu: FoundryMenu) => `<header><img src="${artAt('pause/logo')}" alt="Stargrim">
-   <strong class="pPaused">Command record <b>/</b> ${menu.returning ? 'Allegiance' : '03 / 03'}</strong>
+   <strong class="pPaused">Command record <b>/</b> Allegiance</strong>
    <span class="foIdentity"><span>${text(menu.alias)} &nbsp; / &nbsp; </span>${text(menu.vessel)}</span></header>`;
 
 function slate(menu: FoundryMenu, book: Catalog | null, view: FoundryView) {
@@ -100,7 +100,7 @@ function slate(menu: FoundryMenu, book: Catalog | null, view: FoundryView) {
     .join('');
   return `${heading(menu)}<div class="foBody">
     <div class="pLine"><h1 id="foSelectTitle">Choose your Foundry</h1><i></i></div>
-    <div class="foGrid">${cards}</div></div><footer>${menu.returning ? '' : back('Background')}
+    <div class="foGrid">${cards}</div></div><footer>
     <span class="foWarning">${symbol(8)}${view.fixed ? 'Your crew serves ' + view.fixed + '.' : 'Your pledge becomes permanent when you sign.'}</span></footer>`;
 }
 
@@ -181,7 +181,7 @@ export function foundryPanel(menu: FoundryMenu, book: Catalog | null, view: Foun
   const review = tab === 'review';
   const open = `<section id="pause" class="fo ${!faction || error ? 'foSelect' : review ? 'foReview' : 'foDetails'}" role="dialog" aria-modal="true" aria-labelledby="${!faction || error ? 'foSelectTitle' : 'foTitle'}" ${view.steady ? 'data-reduced-motion' : ''} style="${faction ? tint(index) : ''}">`;
   if (error)
-    return `${open}${heading(menu)}<div class="foBody"><h1 id="foSelectTitle">Crew record unavailable</h1><p role="alert">${text(error)}</p></div><footer>${menu.returning ? '' : back('Background')}<button type="button" class="foAction" data-fo="retry">Retry</button></footer></section>`;
+    return `${open}${heading(menu)}<div class="foBody"><h1 id="foSelectTitle">Crew record unavailable</h1><p role="alert">${text(error)}</p></div><footer><button type="button" class="foAction" data-fo="retry">Retry</button></footer></section>`;
   if (!faction) return open + slate(menu, book, view) + '</section>';
   const title = inspectionTitle('fo', districts[index]!.faction, crest(faction));
   const tabs = (

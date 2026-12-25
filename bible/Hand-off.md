@@ -21,15 +21,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Live** ([[Deploying]]): the game at `stargrim.com/play/`, the accounts, the rooms, the art, [[The Website]],
   [[The Launcher]], [[The Desktop App]] and [[The Discord Bot]].
 - **The Hollow Orbit** from the opening to Sol Court and the Iron Vow, played as a Starfarer who meets the commander
-  after the transmit ([[The Hollow Orbit's Parts]],
+  aboard the vessel ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]), with [[Adaptive Navigation]], [[The Armory and the Honorblade]], the interface UI 01 to
   09, Hale's rescue and the relay battle. The wreck's four long walks have their own set pieces, the lost squad's trail
   and new lines ([[The Intro Gets a Full Pass, as Claude's Own]]).
 - **The intro's finale** ([[The Intro's Finale]]): after the relay fight the player mends a Panther with three recruits,
   works its turret against Dorset's Panthers and a Meerkat, and is the only one the ring brings home from the Axis. It
-  runs on [[Vehicles]], shared rules that any mission can use. The owner has since had the Meerkat made larger than the
-  Panther ([[The Meerkat Is Slower Than the Panther and Larger Than It]]), and the chase is retuned from a playtester's
-  notes, which the owner has yet to play.
+  runs on [[Vehicles]], shared rules that any mission can use. The owner then had it filmed and scored through to the
+  pledge ([[The Finale Is Filmed From the Yard to the Pledge, With Its Own Music]]): the drive out of the yard, the
+  change of the other three, the commander mourning over Raum and coming into the light, and the talk of the Foundries.
 - **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, pledge,
   title and banner glyph. [[Foundry Pledges Belong to Commander Creation]]. The opening's film always plays
   ([[The Opening Film Always Plays]]).
@@ -117,7 +117,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
   Last Stand the player goes on as one of them. A Company of up to four hears of a mission wherever each is, marks
   landings, readies and goes down to it together ([[The Shared Mission]]). The enemy is a horde
-  ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]), everyone's vessel hangs in the sky
+  ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]) that holds the jobs from the start and is thin
+  between them ([[Enemies Hold the Jobs, and Few Walk Between Them]]), everyone's vessel hangs in the sky
   ([[Everyone's Vessel Shows in the Sky Over a Mission]]), and each soldier has their own traits, drills, limbs and
   weapon perks down there ([[Starfarers in the Field]]). `npm run survey` opens the land alone.
 
@@ -190,8 +191,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The game in Firefox past the opening: it could not enter Raum there. Its shader now passes the engine Firefox uses,
   for Windows, the Mac and Linux, as every other shader does, and CI holds that. No one has opened it in Firefox since.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
-  and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its 36
-  new sounds, which are measured and not yet heard by the owner.
+  and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its
+  seven pieces of music and its films' sounds, which are measured and not yet heard by the owner.
 - A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
 - The strikes, the Flamethrower, the Lobber and the Ordnance Pack in a person's hands: each was used in the real mission
   by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's size. Their
@@ -260,8 +261,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   failed job run again, and the bot's in the Discord server.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
-- Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. No person has
-  played a whole mission, alone or with a squad.
+- Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. The owner has
+  played one on Grim with others. Nobody has since the enemy was moved to the jobs.
 - A weapon brought home from a mission's case, in play: the rules, the room, the accounts and the console are tested
   offline, each with the next one's own words, and the case was drawn by the game's code on a software GPU.
 - The difficulties' padlocks with a real pad or finger: tried in a local browser at five sizes.

@@ -23,6 +23,9 @@ const STAYS: f64 = 40.;
 /// How far from the caller the first mouth opens, and the others from that, metres.
 const NEAR: [f64; 2] = [4., 14.];
 const ABOUT: [f64; 2] = [9., 18.];
+/// Seconds after it makes a soldier out before a band calls: whoever holds a place, and a patrol, which is dealt with
+/// quickly or not at all.
+const ROUSED: [f64; 2] = [1.6, 5.];
 /// How often one band tries to call, and the seconds from one try to the next.
 const TRIES: u8 = 2;
 const RALLIES: f64 = 8.;
@@ -81,10 +84,11 @@ impl Sortie {
         let caller = run.host.iter().find_map(|foe| {
             let roam = foe.roam?;
             let band = &self.bands[roam.band];
+            let since = ROUSED[usize::from(roam.band >= self.camps.len())];
             let able = foe.hp > 0. && foe.t > 0.5 && foe.kind == Kind::Husk && foe.flicker.is_none();
             let free = foe.status != Status::Attack
                 && CALLS_FROM.contains(&apart(run.nearest_soldier([foe.x, foe.z]), [foe.x, foe.z]));
-            let due = band.hunts(t) && !band.sent && band.tries < TRIES && t > max(band.roused + 1.6, band.rallies);
+            let due = band.hunts(t) && !band.sent && band.tries < TRIES && t > max(band.roused + since, band.rallies);
             (able && free && due).then_some((Call { id: foe.id, band: roam.band, left: CALLS }, foe.x, foe.z))
         });
         if let Some((call, x, z)) = caller {

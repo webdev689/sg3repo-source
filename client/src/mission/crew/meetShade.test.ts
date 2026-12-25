@@ -56,8 +56,21 @@ if (stage)
       drawImage: (source: unknown) => draws.push(source),
     } as unknown as Pen;
     const cam = { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.93 };
+    const look = { face: 0, skin: 2, hair: 1, beard: 1, color: 1, headset: 1, outfit: 1 };
+    // The recruit is out of the picture, off to port.
+    const role = { x: 2.43, z: -8.62, faces: -Math.PI / 2, clip: 'talk' as const };
     const paint = (age: number) => {
-      meet(pen, cam, age, 768, 432, 'Four');
+      meet(
+        pen,
+        cam,
+        768,
+        432,
+        [look, look],
+        [
+          { ...role, t: age },
+          { ...role, x: -40, t: 0 },
+        ],
+      );
       assert.equal(masks.at(-1), draws.at(-2));
       assert.equal(copies.at(-1), draws.at(-1));
     };

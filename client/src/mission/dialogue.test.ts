@@ -6,8 +6,7 @@ import { caption } from '../platform/directions.ts';
 import { reels } from '../platform/introStage.ts';
 import { tagAction } from './records.ts';
 import { lostTeam } from './scene/shared.ts';
-import { delivery } from './crew/speech.ts';
-import { breakerTalk, debriefing, OrbitDialogue, originalCall, tagLines } from './dialogue.ts';
+import { breakerTalk, OrbitDialogue, originalCall, tagLines } from './dialogue.ts';
 
 const sample = (step: Step, age: number, tags = 0, sites = 0, extra: object = {}): MissionState =>
   ({
@@ -64,22 +63,33 @@ test('skips, retry, death and drill do not replay old dialogue', () => {
   assert.equal(originalCall(drill, { kind: 'announce', text: 'Venn · Old radio' }), false);
 });
 
-test('every player hears the same debrief, whatever they brought home, inside its film', () => {
-  const words = debriefing.map(([, , , text]) => caption(text, 'R'.repeat(18)));
-  assert.equal(words.length, 4);
-  const profile = { alias: 'R'.repeat(18) };
-  for (const extra of [{}, { tags: 5 }, { tags: 7 }, { practice: true }]) {
+test('every player hears the same talk aboard, whatever they brought home, inside its film', () => {
+  const intro = { seed: 1, livery: 0, vessel: '', commander: false };
+  const talk = (step: Step, extra: object) => {
     const radio = new OrbitDialogue(),
       said = [];
-    for (let f = 0; f < reels.meeting! * 60; f++) {
-      const t = f / 60,
-        { note, say } = radio.read(sample('meeting', t, 0, 0, { profile: { ...profile, ...extra } }), false);
-      if (!note) assert.equal(delivery(t, profile.alias), 0);
-      if (say) said.push(note?.text);
+    for (let f = 0; f < reels[step]! * 60; f++) {
+      const run = sample(step, f / 60, 0, 0, { profile: { alias: 'Kestrel_04', intro, tags: 0, ...extra } });
+      const { note, say } = radio.read(run, false);
+      if (say) said.push([note!.who, note!.text] as const);
+      if (note) assert.ok(note.end - 100 <= reels[step]!);
     }
-    assert.deepEqual(said, words);
+    return said;
+  };
+  for (const [step, lines] of [
+    ['boarding', 8],
+    ['foundries', 8],
+    ['meeting', 2],
+  ] as const) {
+    const words = talk(step, {});
+    assert.equal(words.length, lines);
+    for (const extra of [{ tags: 7 }, { intro: { ...intro, kills: 40 } }]) assert.deepEqual(talk(step, extra), words);
   }
-  assert.ok(debriefing.at(-1)![1] < reels.meeting!);
+  // The commander speaks before anyone, names every one who was lost, and themselves last.
+  const [first, ...rest] = talk('boarding', {});
+  assert.equal(first![0], 'Venn');
+  for (const name of ['Iles', 'Okafor', 'Reyes', 'Hale', 'Kovac', 'Adair', 'Moss']) assert.ok(first![1].includes(name));
+  assert.deepEqual(rest.at(-1), ['Venn', 'I’m Kestrel_04.']);
 });
 
 test('both of Fletcher’s lines play in order, wherever the player stands', () => {

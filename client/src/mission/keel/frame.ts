@@ -1,6 +1,8 @@
 // What the Keel's renderer settles before the GPU draws (`gpuRenderer` in The Hollow Orbit's `assets/keel.js`): the
 // 20-byte vertex, the ship's gzipped buffer, which groups a frame draws, and the camera's basis and focal lengths.
 
+import type { Orbit } from '../../gpu/bridge.ts';
+
 /** One draw of a ship: a run of its triangles, shown by its module slot's tier, in a zone of the deck. */
 export interface Group {
   name: string;
@@ -20,7 +22,7 @@ export interface DeckCamera {
   yaw: number;
   pitch: number;
   hfov: number;
-  orbit?: { time: number; planet: string; streaks?: number };
+  orbit?: Orbit;
   /** Fit an exterior view to the left half of the registry. */
   preview?: boolean;
 }

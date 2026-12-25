@@ -13,6 +13,7 @@ export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: s
   hold: ['Walled place', '200 m', 'Keep the machine standing until it finishes. Then get out.'],
 };
 const held: Readonly<Record<CampSize, string>> = {
+  job: 'Job guards',
   post: 'Guard post',
   light: 'Small camp',
   medium: 'Camp',
@@ -64,11 +65,12 @@ export function jobWords(job: BriefJob): [asks: string, where: string] {
 
 /** How many of each place the enemy holds, and the wait for the way out: what a harder mission has more of. */
 function facts({ camps, gates, arrival, kind }: BriefMap): string {
-  const posts = camps.filter(({ size }) => size === 'post').length;
+  const posts = camps.filter(({ size }) => size === 'post').length,
+    nested = camps.filter(({ size }) => size !== 'post' && size !== 'job').length;
   const rows =
     kind === 'open'
       ? [
-          ['Camps', camps.length - posts],
+          ['Camps', nested],
           ['Guard posts', posts],
         ]
       : [
@@ -152,7 +154,7 @@ export function ordersPanel(
    .map(([mark, what]) => `<span><canvas data-mark="${mark}" aria-hidden="true"></canvas>${what}</span>`)
    .join('')}</div><p class="brNote">${
    kind === 'open'
-     ? 'Every camp and guard post is marked. Patrols are not.'
+     ? 'Guards hold every job. Every camp and guard post is marked. Patrols are not.'
      : 'They come at the outer gates, from every side.'
  }</p>`;
 }

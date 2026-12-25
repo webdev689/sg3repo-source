@@ -1,7 +1,4 @@
-// What a crew face does over time: the mouth shapes of the officer's lines at the debrief, and the
-// blinks, glances and brows of every face.
-
-import { debriefing } from '../dialogue.ts';
+// The mouth of whoever speaks, over a line's own time.
 import { isDirected, timeline } from '../../platform/directions.ts';
 import { blurbPlan, type Grain } from '../../platform/blurbPlan.ts';
 
@@ -37,41 +34,3 @@ export function radioMouth(text: string, duration: number, elapsed: number, alia
   }
   return 0;
 }
-
-import { expression as idleExpression, type Expression } from '../../platform/portrait/expression.ts';
-export type { Expression } from '../../platform/portrait/expression.ts';
-
-/** The officer’s mouth shape at a given meeting time. */
-export function delivery(t: number, alias = 'Four'): number {
-  const line = debriefing.find(([start, end]) => t >= start && t < end);
-  if (!line) return 0;
-  const [start, end, , script] = line;
-  return radioMouth(script, end - start, t - start, alias);
-}
-// prettier-ignore
-function performance(t:number):Expression{
- const at=(a:number,b:number)=>t>=a&&t<b
- return {
-  mouth:delivery(t),
-  blink:at(1.06,1.19)||at(3.55,3.69)||at(5.2,5.33)||at(8.1,8.24)||at(10.5,10.64)||at(14.7,14.83)||at(18.12,18.5),
-  gaze:at(.25,.69)?-1:at(2.9,3.45)?1:at(5.1,5.8)?-1:at(7.9,9.1)?1:at(12.6,13.7)?-1:0,
-  down:at(1.4,2.6)||at(4.5,5.5)||at(9.6,10.9)||at(16.2,16.9),
-  brow:at(.27,.92)?1:at(1.4,3.2)?-1:at(5.8,7.6)?2:at(8.4,10.2)?-1:at(11.2,14.2)?-1:at(15.2,16.8)?1:0
- }
-}
-/** A face's expression `t` seconds in: in the meeting (`act` `'meet'`), waking (`'wake'`), or
- *  else idle, or talking where `talk` is set. */
-// prettier-ignore
-export function expression(t:number,talk:boolean,act?:string):Expression{
- const at=(a:number,b:number)=>t>=a&&t<b
- if(act==='meet')return performance(t)
-
- if(act==='wake')return {
-  mouth:at(.72,1.19)||at(1.65,1.95)||at(4.22,4.46)?1:0,
-  blink:t<.42||at(.58,.71)||at(1.41,1.63)||at(2.38,2.49)||at(4.46,4.60),
-  gaze:t<.89?-1:at(1.92,2.84)||at(3.45,4.37)?1:t>4.56?1:0,
-  down:t<1.6||at(2.12,2.79)||at(3.23,4.42),
-  brow:t<1.73||at(3.47,4.4)?-1:at(1.82,2.2)?1:0
- }
- return idleExpression(t,talk)
-};

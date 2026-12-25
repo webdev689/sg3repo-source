@@ -45,8 +45,10 @@ export interface Moment {
   readonly flyover?: true;
   /** The armoured pass too, from its first engine at this second (client/src/game/pantherTrack.ts). */
   readonly armour?: number;
-  /** The intro's vehicles too: the chase's, or the Axis's film (client/src/game/heldTrack.ts). */
-  readonly road?: 'chase' | 'axis';
+  /** The chase's vehicles too (client/src/game/heldTrack.ts). */
+  readonly road?: true;
+  /** Films of the finale too, each from its second (client/src/mission/scene/filmSound.ts). */
+  readonly films?: readonly (readonly [at: number, step: 'depart' | 'axis' | 'boarding' | 'foundries' | 'meeting'])[];
   /** A commander's calls too, one after another: the Fletcher's, or the vessel's (client/src/game/strikeTrack.ts). */
   readonly calls?: 'jets' | 'vessel';
   /** An ordnance weapon called down, taken and used, with its pack after it (client/src/game/heavyTrack.ts). */
@@ -83,7 +85,7 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   yard: {
     seconds: 24,
     at: [
-      [0, cue('sky')],
+      [0, cue('mend')],
       [2, foe('deploy', 0, -6)],
       [4, effect('supply')],
       [6, effect('utility.start')],
@@ -100,7 +102,7 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   chase: {
     seconds: 46,
     at: [
-      [0, cue('siege')],
+      [0, cue('chase')],
       [3, foe('raiderRev', 6, -40)],
       ...every('turretShot', 4, 7.4, 0.13),
       ...every('hullHit', 4.1, 7.4, 0.26).map(([time]): [number, Told] => [time, foe('hullHit', 3, -30)]),
@@ -108,7 +110,7 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       ...every('raiderShot', 5.9, 6.6, 0.11).map(([time]): [number, Told] => [time, foe('raiderShot', 3, -28)]),
       [7.5, foe('wreck', 3, -26)],
       [10, effect('turretHot')],
-      [14, cue('meerkat')],
+      [14, cue('tank')],
       [14, effect('engineFails')],
       [17, foe('dropCall', 0, -34)],
       [18.6, foe('dropLand', 0, -34)],
@@ -124,10 +126,44 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       [37, foe('spoiled', 0, -26)],
       [40, foe('wreck', 0, -26)],
     ],
-    road: 'chase',
+    road: true,
   },
-  // The Axis's film from the Panther parking to the ring taking the player.
-  axis: { seconds: 52, at: [[0, cue('sky')]], road: 'axis' },
+  // The drive out of the yard; the whole film of the Axis; and the vessel, from the dead to the last order.
+  depart: { seconds: 14, at: [[0, cue('depart')]], films: [[0, 'depart']] },
+  axis: { seconds: 57, at: [[0, cue('axis')]], films: [[0, 'axis']] },
+  boarding: {
+    seconds: 50,
+    at: [
+      [0, cue('elegy')],
+      [42, cue('vessel')],
+    ],
+    films: [[0, 'boarding']],
+  },
+  foundries: {
+    seconds: 45,
+    at: [
+      [0, cue('terms')],
+      [34, cue('vessel')],
+    ],
+    films: [
+      [0, 'foundries'],
+      [34, 'meeting'],
+    ],
+  },
+  // Each music of the finale giving way to the next, as its steps do.
+  finale: {
+    seconds: 74,
+    at: [
+      [0, cue('siege')],
+      [6.3, cue('mend')],
+      [14.1, cue('depart')],
+      [27.1, cue('chase')],
+      [37.5, cue('tank')],
+      [46.9, cue('axis')],
+      [55.2, cue('elegy')],
+      [64.7, cue('vessel')],
+    ],
+  },
   // The film and then its title loop once through, as the film's score file holds them.
   opening: { seconds: 168, at: [], opening: true },
   title: { seconds: 40, at: [[0, cue('title')]] },
@@ -181,7 +217,6 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   survey: { seconds: 45, at: [[0, cue('survey')]], flyover: true },
   gallery: { seconds: 45, at: [[0, cue('wreck')]] },
   vault: { seconds: 45, at: [[0, cue('release')]] },
-  bridge: { seconds: 45, at: [[0, cue('arrival')]] },
   vessel: { seconds: 80, at: [[0, cue('vessel')]] },
   sky: { seconds: 45, at: [[0, cue('sky')]] },
   // The gallery's specimen shot: listen for 39 ticks, aim for 69, fire for 41, then shift. Interrupt the next
@@ -303,7 +338,7 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
     seconds: 64,
     at: [
       [0, cue('sky')],
-      [7.3, cue('arrival')],
+      [7.3, cue('elegy')],
       [17.7, cue('vessel')],
       [32, home('transmit')],
       [34.2, home(57)],

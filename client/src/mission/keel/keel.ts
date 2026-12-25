@@ -166,6 +166,9 @@ function drawn(): [Scene, Scene, Draw] {
   return [inside, exterior, draw];
 }
 
+/** The degrees across a 16∶9 picture `fov` radians high. */
+const across = (fov: number) => (2 * Math.atan((Math.tan(fov * 0.5) * 16) / 9) * 180) / Math.PI;
+
 /** How many times as long as a picture took to draw a mission goes on before the next, so none is felt in a fight. */
 const MISSION_RESTS = 10;
 
@@ -233,24 +236,32 @@ export const Keel = {
   },
 
   /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit, the vessels in it and who
-   *  else is aboard. */
-  show(c: Camera, t: number, target: GPUTexture, planet: string, profile?: Registry, aboard?: Aboard): void {
+   *  else is aboard. `wound` is how hard the Axis's strike burns on the planet, 0 to 1. */
+  show(c: Camera, t: number, target: GPUTexture, planet: string, profile?: Registry, aboard?: Aboard, wound = 0): void {
     const [deck, , paint] = drawn();
     picture(others);
-    const wide = (2 * Math.atan((Math.tan(c.fov * 0.5) * 16) / 9) * 180) / Math.PI;
-    const hfov = widened(wide, target.width, target.height);
+    const hfov = widened(across(c.fov), target.width, target.height);
     inside = fitted(deck, profile);
     const hangar = profile?.intro?.hangar ?? hangarOf(profile?.intro?.ordnance);
     const { panther, meerkat } = parkedIn(hangar);
     paint(
       inside,
-      { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet, streaks } },
+      { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet, streaks, wound } },
       { ...tiersOf(inside.modules), starboard: panther ? 1 : 0, port: meerkat ? 1 : 0 },
       target,
       aboard?.(c, target.width / target.height),
       others,
       parked.of(hangar, liveryOf(profile?.intro?.livery)),
     );
+  },
+
+  /** The vessel from the game's camera `c`, over the planet it orbits; `wound` as `show` takes it. */
+  over(c: Camera, t: number, target: GPUTexture, planet: string, wound: number, profile?: Registry): void {
+    const [, hull, paint] = drawn();
+    exterior = fitted(hull, profile);
+    const hfov = widened(across(c.fov), target.width, target.height);
+    const lens = { eye: [c.x, c.y, c.z] as const, yaw: c.yaw, pitch: c.pitch, hfov };
+    paint(exterior, { ...lens, orbit: { time: t, planet, wound } }, tiersOf(exterior.modules), target);
   },
 
   /** The hull as the large screen's window looks at it. */

@@ -12,7 +12,7 @@ test("the flight over Raum plays the owner's open air through the filter, and ev
     ['wreck', 'gallery', 'audio-v3/cave'],
     ['bulwark', 'vault', 'audio-v3/rumble'],
     ['sky', 'flats', 'audio-v3/wind'],
-    ['arrival', 'bridge', 'freesound/hum'],
+    ['elegy', 'bridge', 'freesound/hum'],
   ] as const;
   for (const [cue, place, file] of locations) {
     score.cue(cue);

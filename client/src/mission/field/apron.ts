@@ -122,9 +122,22 @@ export function fieldLights(g: G, t: number, depth: (x: number, z: number) => nu
     }
 }
 
-export function perimeter(g: G) {
+/** What is left of a bay between the posts at `left` and `right`: stubs bent outward, and the footing in lumps. */
+function torn(g: G, left: number, z: number, right: number) {
+  for (const [x, way] of [
+    [left, 1],
+    [right, -1],
+  ] as const) {
+    g.rod([x, 0.62, z], [x + way * 0.62, 0.44, z - 0.95], 0.052, '#26262a', 4);
+    g.rod([x, 1.13, z], [x + way * 0.4, 0.78, z - 1.12], 0.039, '#28272a', 4);
+    g.box(x + way * 0.62, 0.11, z, 0.9, 0.24, 0.4, '#494344', way * 0.16, 0, way * 0.12);
+  }
+}
+
+/** Draws the fence, but for the `open` bay of its north side once something has gone through it. */
+export function perimeter(g: G, open = -1) {
   // Broken field fence is outside the walkable edge, low enough to see the squads beyond.
-  for (const [x, z, dx, dz, count] of fence) {
+  for (const [side, [x, z, dx, dz, count]] of fence.entries()) {
     const length = hypot(dx, dz),
       angle = Math.atan2(-dz, dx);
     for (let i = 0; i <= count; i++) {
@@ -139,6 +152,10 @@ export function perimeter(g: G) {
         g.box(a, h + 0.23, b, 0.18, 0.05, 0.43, '#ffdc97', angle);
       }
       if (i === count) break;
+      if (side === 0 && i === open) {
+        torn(g, a, b, a + dx / count);
+        continue;
+      }
       const edge = i % 7 === 3;
       const X = a + dx / count,
         Z = b + dz / count;

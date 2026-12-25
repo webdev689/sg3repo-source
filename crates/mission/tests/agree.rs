@@ -67,7 +67,7 @@ fn the_pilot_boards_from_the_finished_meeting_and_walks_before_practice() {
         if let Some(intro) = &pilot.run.profile.intro {
             assert_eq!(intro.seed, *recruit.get_or_insert(intro.seed), "the recruit changed during {step:?}");
             assert_eq!(intro.commander, step == Step::Meeting, "commander status at {step:?}");
-            if matches!(step, Step::Boarding | Step::Create | Step::History | Step::Meeting) {
+            if matches!(step, Step::Foundries | Step::Pledge | Step::Meeting) {
                 assert_eq!((&*intro.vessel, intro.livery), ("Wayfarer", 2));
             } else {
                 assert!(intro.vessel.is_empty(), "premature commission at {step:?}");

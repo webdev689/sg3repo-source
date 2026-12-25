@@ -8,10 +8,11 @@ import type { Camera } from '../render/g.ts';
 import { EYE_FOV } from '../render/geometry.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { axisCamera } from './axisFilm.ts';
+import { departCamera } from './departFilm.ts';
 import { rescueCamera } from './rescueCamera.ts';
 import { rideCamera } from './rideCamera.ts';
 import { Raum } from './elsewhere.ts';
-import { bridgeView, onDeck } from './boarding.ts';
+import { aboard, vesselCamera } from './vesselFilm.ts';
 import { edge, prefs, profile, run } from './frame.ts';
 import { clamp, ease, max, min, mix, pi, sin } from './shared.ts';
 import { stance } from '../squad.ts';
@@ -64,8 +65,9 @@ function sunk(stable: boolean) {
 export function camera(): Camera {
   const { step: s, p, t, age: u, aim, shake, gun } = run;
   const stable = prefs.steady;
-  const deck = profile?.intro && onDeck(s);
-  if (deck) return bridgeView(deck, u, stable);
+  const film = aboard(s, u, !!profile?.intro);
+  if (film) return vesselCamera(film.film, film.u, stable);
+  if (s === 'depart') return departCamera(run, stable);
   if (run.pursuit)
     return stageOf(s).mounted ? rideCamera(run, run.pursuit, stable) : axisCamera(run, run.pursuit, stable);
   const rescue = rescueCamera(run, stable);
@@ -98,7 +100,6 @@ export function camera(): Camera {
       fov: EYE_FOV,
     };
   }
-  if (s === 'meeting') return { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.93 - 0.18 * ease(u / 6) };
   const strength = stable ? 0 : (prefs.shake ?? 1);
   const bump = strength * shake * (sin(t * 83) * 0.026 + sin(t * 121) * 0.018);
   // Pitch settles to the unmodified camera before the release transform.

@@ -64,8 +64,6 @@ test('a cold destination holds the covered frame, changes only once and blocks d
 
 test('the room swaps at full cover and releases the view before Venn finishes the first line', () => {
   assert.equal(missionTransfer(null, 2), -1);
-  assert.equal(missionTransfer('transit', 0), 0);
-  assert.equal(missionTransfer('transit', 2.35), missionTransfer('debrief', 0));
   assert.equal(missionTransfer('debrief', 0), 1.5);
   assert.equal(missionTransfer('debrief', 1.2), -1);
   assert.equal(missionTransfer('hub', 0), 1.5);
