@@ -258,8 +258,6 @@ function road(c: Camera, chase: PursuitState) {
     g.end();
   } else drawAxis(c, chase);
 }
-/** How far from where a Husk or a Skitterling stands anything of it is drawn, its blood on the ground included. */
-const REACHES = 4;
 /** A faction's soldier, or his body, seen by a camera turned to `yaw`. */
 function trooper(e: Run['host'][number], yaw: number, patrol?: ReturnType<typeof patrolApproach>) {
   // No Lattice emergence. Men enter at full height on the actual ground,
@@ -278,6 +276,8 @@ function trooper(e: Run['host'][number], yaw: number, patrol?: ReturnType<typeof
     drawSoldier(g, e, e.rifle, run.t, y + 0.018, prefs.steady, wounds, patrol);
   }
 }
+/** How far from where a Husk or a Skitterling stands anything of it is drawn, its blood on the ground included. */
+const REACHES = 4;
 /** What is on the ground seen from `c`, wherever it is: the stains, the loot, the creatures, the shots and the frag. */
 function presence(c: Camera, exterior: boolean) {
   const { step: s, t, age: u } = run;
