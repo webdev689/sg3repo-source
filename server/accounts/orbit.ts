@@ -83,8 +83,8 @@ async function board(database: Db, account: string, aboard: Aboard, now: number)
              ORDER BY max(own) DESC, copy LIMIT 1),
            (SELECT max(copy) + 1 FROM near), 0)),
          spots (place) AS (SELECT 0 UNION ALL SELECT place + 1 FROM spots WHERE place < ${ORBIT_PLACES - 1})
-       SELECT ?1, ?2, ?3, copy, coalesce((SELECT place FROM held), (SELECT min(place) FROM spots
-         WHERE place NOT IN (SELECT place FROM near WHERE near.copy = room.copy AND NOT own))), ?4, ?5, ?6, ?7, ?9, ?11, ?12
+       SELECT ?1, ?2, ?3, copy, coalesce((SELECT place FROM held), (SELECT min(place) FROM (SELECT place FROM spots
+         EXCEPT SELECT near.place FROM near WHERE near.copy = room.copy AND NOT own))), ?4, ?5, ?6, ?7, ?9, ?11, ?12
        FROM room WHERE true
        ON CONFLICT (account_id) DO UPDATE SET ship = excluded.ship, planet = excluded.planet, copy = excluded.copy,
          place = excluded.place, callsign = excluded.callsign, vessel = excluded.vessel, livery = excluded.livery,
