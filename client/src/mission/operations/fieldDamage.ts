@@ -132,6 +132,9 @@ export function digs(op: Region, x: number, z: number) {
 /** The seconds after which nothing of what broke still moves, and how far from it, in metres, any of it may lie. */
 const SETTLED = 6,
   STREWN = 30;
+/** Whether a crater is as it was: a second blast in its place deepens it. */
+export const sameCut = (a: Cut, b: Cut) =>
+  a.x === b.x && a.z === b.z && a.depth === b.depth && a.radius === b.radius && a.tx === b.tx && a.tz === b.tz;
 /** A crater told apart from any other, and from itself once it is deeper. */
 const named = ({ x, z, radius, depth, tx, tz }: Cut) => [x, z, radius, depth, tx, tz].join();
 
@@ -148,6 +151,8 @@ export class FieldWear {
   private readonly railRows: readonly FieldPart[];
   protected groundEffects: { e: ImpactArt; at: number }[] = [];
   craters: Cut[] = [];
+  /** Goes up with each change the sun's shadows show: a part broken or whole again, a building come down a stage, a
+   *  crater. What only scars a part leaves its shadow as it was. */
   version = 0;
   constructor(region: Region, parts: readonly FieldPart[] = fieldParts(region)) {
     this.region = region;
@@ -181,10 +186,13 @@ export class FieldWear {
   }
   /** The damage as the rules have it at `time`. */
   take(snap: Snapshot, time: number) {
+    let shows =
+      snap.craters.length !== this.craters.length || snap.craters.some((c, i) => !sameCut(c, this.craters[i]!));
     for (const hit of snap.parts) {
       const part = this.parts[hit.id]!,
         prev = this.changed.get(part.id);
       if (prev?.hp === hit.hp) continue;
+      shows ||= hit.hp === 0 || prev?.hp === 0;
       this.changed.set(part.id, hit);
       const y = part.y - part.h / 2 + hit.scar;
       const c = snap.contact;
@@ -199,6 +207,7 @@ export class FieldWear {
       const { of } = this.parts[id]!.built!,
         was = this.stage(of);
       if (stage === was) continue;
+      shows = true;
       this.down.set(of, { stage, was, at, dx, dz });
       this.shed(id, was, stage, { at, dx, dz });
     }
@@ -219,7 +228,7 @@ export class FieldWear {
         near = this.craters.filter((cut) => cutsInto(cut, x - STREWN, z - STREWN, x + STREWN, z + STREWN));
       effect.pits = near.map(named).join('/');
     }
-    this.version++;
+    if (shows) this.version++;
   }
   /** Throws what a building lost off it, or the glass and sparks off a car. */
   private shed(first: number, was: Stage, now: Stage, { at, dx, dz }: Pick<Down, 'at' | 'dx' | 'dz'>) {

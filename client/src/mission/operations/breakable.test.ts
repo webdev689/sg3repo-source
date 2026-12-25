@@ -158,7 +158,28 @@ test('the page has each solid up or down as the rules say its building is', () =
   const { version } = wear;
   wear.take(snap(2), 4);
   assert.equal(wear.down.get(pieces[0]!.built!.of)!.at, 3, 'it falls once');
-  assert.ok(wear.version > version);
+  assert.equal(wear.version, version);
   wear.reset();
   assert.deepEqual(standing(), wanted(0));
+  assert.ok(wear.version > version);
+});
+
+test('the sun’s shadows are drawn again for what breaks and what is dug, and not for a scar', () => {
+  const wear = new FieldWear(region, parts),
+    rail = parts.findIndex(({ kind }) => kind === 'rail'),
+    house = parts.findIndex(({ built }) => built && !built.make.stays);
+  let land: Snapshot = { parts: [], craters: [], buildings: [] };
+  const shows = (change: Partial<Snapshot>) => {
+    const { version } = wear;
+    wear.take((land = { ...land, ...change }), 1);
+    return wear.version !== version;
+  };
+  const hit = (hp: number) => ({ parts: [{ id: rail, hp, scar: 0.4, dx: 1, dz: 0, at: 1 }] });
+  const pit = { x: 3, z: 4, radius: 2.6, depth: 0.36 };
+  assert.deepEqual([3, 2, 1].map(hit).map(shows), [false, false, false]);
+  assert.ok(shows(hit(0)));
+  assert.ok(!shows({}));
+  assert.ok(shows({ craters: [pit] }) && shows({ craters: [{ ...pit, depth: 0.72 }] }));
+  assert.ok(shows({ buildings: [{ id: house, stage: 1, at: 1, dx: 1, dz: 0 }] }));
+  assert.ok(!shows({}));
 });
