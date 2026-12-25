@@ -55,7 +55,7 @@ class Prepared implements Statement {
 const later = <T>(work: () => T): Promise<T> => new Promise((resolve) => resolve(work()));
 
 /** A fresh database in memory, its tables made by the accounts' own migrations in order. Foreign keys hold, as they
- *  do on D1. `trips` are the times it was asked, each the statements that went together: online every one is a wait. */
+ *  do on D1. `trips` are the times it was asked, each the statements that went together. */
 export function sqliteForTests(): Db & { readonly trips: string[][] } {
   const trips: string[][] = [];
   const sqlite = new DatabaseSync(':memory:', { enableForeignKeyConstraints: true });

@@ -28,24 +28,48 @@ interface Neighbour {
   readonly crew: { readonly account: string | null; readonly name: string; readonly level: number }[];
 }
 
-/** Keeps that `account` is on the deck with the commander in `slot`, and answers the place their vessel has and the
- *  other vessels round the planet with it. A commander whose file has no vessel yet is round none. */
-export async function orbit(
-  database: Db,
-  account: string,
-  slot: number,
-  now: number,
-): Promise<{ readonly place: number; readonly ships: Neighbour[] }> {
-  const own = await commanderOf(database, account, slot);
-  if (!own) return { place: 0, ships: [] };
-  const leader = (await companyOf(database, account))?.leader ?? account;
-  // While a leader has no vessel yet, each member is aboard their own.
-  const theirs = leader === account ? null : await commanderOf(database, leader);
-  const [ship, { planet, vessel }] = theirs ? [leader, theirs] : [account, own];
-  // One statement, so two who come at once are not given one place: that their vessel has already, unless another has
-  // it too, else the lowest free in the copy the player is in, or the first with room for them. A Company is never
-  // parted, so its members may take a copy past its fifty players, though not past fifty vessels.
-  // shortcut: friends are not brought to one copy, until more than one copy fills.
+/** What a player's row says of them: the account whose vessel they are aboard, where it is, and what others see. */
+interface Aboard {
+  readonly ship: string;
+  readonly planet: string;
+  readonly callsign: string;
+  readonly vessel: string;
+  readonly livery: number;
+  readonly pledge: string | null;
+  readonly modules: number;
+  readonly level: number;
+}
+
+/** The row of one round a planet, by the id of their account and its username. */
+interface Row extends Aboard {
+  readonly id: string;
+  readonly account: string | null;
+  readonly place: number;
+  readonly until: number;
+}
+
+/** Everyone round the planet in the copy `account` is in, by their places, each vessel's own commander first. */
+async function around(database: Db, account: string, now: number): Promise<Row[]> {
+  const { results } = await database
+    .prepare(
+      `SELECT account_id AS id, username AS account, ship, planet, place, until, callsign, vessel, livery, pledge,
+         modules, level FROM orbits JOIN accounts ON accounts.id = account_id WHERE until > ?2
+       AND (planet, copy) = (SELECT planet, copy FROM orbits WHERE account_id = ?1)`,
+    )
+    .bind(account, now)
+    .all<Row>();
+  // Sorted here, as the database would count each row it sorted as one more read.
+  const visiting = ({ id, ship }: Row) => (id === ship ? 0 : 1);
+  return results.sort((a, b) => a.place - b.place || visiting(a) - visiting(b) || (a.id < b.id ? -1 : 1));
+}
+
+/** Gives the vessel `account` is aboard its place, and keeps that they are. One statement, so two who come at once are
+ *  not given one place: that their vessel has already, unless another has it too, else the lowest free in the copy the
+ *  player is in, or the first with room for them. A Company is never parted, so its members may take a copy past its
+ *  fifty players, though not past fifty vessels.
+ *  shortcut: friends are not brought to one copy, until more than one copy fills. */
+async function board(database: Db, account: string, aboard: Aboard, now: number): Promise<void> {
+  const { ship, planet, callsign, vessel, livery, pledge, modules, level } = aboard;
   await database
     .prepare(
       `INSERT INTO orbits (account_id, ship, planet, copy, place, callsign, vessel, livery, pledge, until, modules,
@@ -70,25 +94,48 @@ export async function orbit(
          excluded.level)`,
     )
     .bind(
-      ...[account, ship, planet, own.callsign, vessel.name, vessel.livery, vessel.pledge],
-      ...[now, now + ORBIT_MS, now + AGAIN_MS, vessel.modules, own.level],
+      ...[account, ship, planet, callsign, vessel, livery, pledge],
+      ...[now, now + ORBIT_MS, now + AGAIN_MS, modules, level],
     )
     .run();
-  const { results } = await database
-    .prepare(
-      `SELECT ship, place, callsign, vessel, livery, pledge, modules, level, username AS account FROM orbits
-       JOIN accounts ON accounts.id = account_id WHERE until > ?2
-       AND (planet, copy) = (SELECT planet, copy FROM orbits WHERE account_id = ?1)
-       ORDER BY place, account_id = ship DESC, account_id`,
-    )
-    .bind(account, now)
-    .all<
-      Record<'ship' | 'callsign' | 'vessel', string> &
-        Record<'place' | 'livery' | 'modules' | 'level', number> &
-        Record<'pledge' | 'account', string | null>
-    >();
+}
+
+/** Whether all `mine` says is as it was, and no other vessel among those `there` has its place. */
+const stands = (mine: Row, aboard: Aboard, there: readonly Row[]): boolean =>
+  (Object.keys(aboard) as (keyof Aboard)[]).every((each) => mine[each] === aboard[each]) &&
+  !there.some(({ ship, place }) => place === mine.place && ship !== mine.ship);
+
+/** Keeps that `account` is on the deck with the commander in `slot`, and answers the place their vessel has and the
+ *  other vessels round the planet with it. A commander whose file has no vessel yet is round none. */
+export async function orbit(
+  database: Db,
+  account: string,
+  slot: number,
+  now: number,
+): Promise<{ readonly place: number; readonly ships: Neighbour[] }> {
+  const [own, company] = await Promise.all([commanderOf(database, account, slot), companyOf(database, account)]);
+  if (!own) return { place: 0, ships: [] };
+  const leader = company?.leader ?? account;
+  // While a leader has no vessel yet, each member is aboard their own.
+  const theirs = leader === account ? null : await commanderOf(database, leader);
+  const [ship, { planet, vessel }] = theirs ? [leader, theirs] : [account, own];
+  const aboard: Aboard = {
+    ...{ ship, planet, callsign: own.callsign, level: own.level },
+    ...{ vessel: vessel.name, livery: vessel.livery, pledge: vessel.pledge, modules: vessel.modules },
+  };
+  // Whoever has their place already only says they are there still, which reads none of the rest of the planet's. Those
+  // of a Company always ask for theirs, as that brings together one parted over two copies.
+  let there = company ? [] : await around(database, account, now);
+  const mine = there.find(({ id }) => id === account);
+  if (!mine || !stands(mine, aboard, there)) {
+    await board(database, account, aboard, now);
+    there = await around(database, account, now);
+  } else if (mine.until < now + AGAIN_MS) {
+    const again = database.prepare('UPDATE orbits SET until = ?2 WHERE account_id = ?1');
+    await again.bind(account, now + ORBIT_MS).run();
+  }
   const ships = new Map<string, Neighbour>();
-  for (const row of results) {
+  for (const row of there) {
     const known = ships.get(row.ship);
     const crew = known?.crew ?? [];
     crew.push({ account: row.account, name: row.callsign, level: row.level });

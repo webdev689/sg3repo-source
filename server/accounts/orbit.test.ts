@@ -152,6 +152,23 @@ test("a Company is aboard one vessel, its leader's, and no other vessel is parte
   );
 });
 
+test("a Company's leader is named first, whoever of them the accounts list first", async () => {
+  const { crowd, player, database, clock } = sky();
+  // Their ids sort as they are made.
+  const [member, leader] = await crowd(2);
+  await database.prepare("INSERT INTO companies VALUES ('theirs', ?1, 0)").bind(leader!).run();
+  for (const id of [member!, leader!]) {
+    await database.prepare("INSERT INTO company_members VALUES (?1, 'theirs', 0)").bind(id).run();
+    await database.prepare("UPDATE accounts SET username = 'the ' || ?2 WHERE id = ?1").bind(id, id).run();
+    await orbit(database, id, 0, clock.now);
+  }
+  const { ships } = await orbit(database, (await player('Ada', file('Ada', 'Rook'))).id, 0, clock.now);
+  assert.deepEqual(
+    ships.map(({ name, crew }) => [name, crew.map((each) => each.account)]),
+    [[leader, [`the ${leader}`, `the ${member}`]]],
+  );
+});
+
 test('fifty players share an orbit, the next has another, and one who leaves makes room', async () => {
   const { crowd, seen, player, clock } = sky();
   const ids = await crowd(ORBIT_PLACES);
@@ -168,6 +185,29 @@ test('fifty players share an orbit, the next has another, and one who leaves mak
   clock.now += 20_000;
   const late = await player('Cal', file('Cal', 'Grey Tern'), '198.51.100.3');
   assert.equal(Object.keys(await seen(late.id)).length, ORBIT_PLACES - 1);
+});
+
+test('one who comes takes the lowest place left, in the midst of a crowd', async () => {
+  const { crowd, seen, player, database } = sky();
+  const ids = await crowd(12);
+  for (const gone of [7, 4]) await database.prepare('DELETE FROM orbits WHERE account_id = ?1').bind(ids[gone]!).run();
+  const [ada, ben] = [await player('Ada', file('Ada', 'Night Heron')), await player('Ben', file('Ben', 'Rook'))];
+  assert.equal((await seen(ada.id))['-4'], 'crowd-000');
+  assert.equal((await seen(ben.id))['-7'], 'crowd-000');
+});
+
+test('one whose vessel has its place asks only who is there, and says again they are aboard when that is due', async () => {
+  const { player, database, clock, tripsOf } = sky();
+  const ada = await player('Ada', file('Ada', 'Night Heron'));
+  const ben = await player('Ben', file('Ben', 'Rook'));
+  await orbit(database, ada.id, 0, clock.now);
+  const { place } = await orbit(database, ben.id, 0, clock.now);
+  const said = async () => (await tripsOf(() => orbit(database, ben.id, 0, clock.now))).flat();
+  const [settled, due] = [await said(), await ((clock.now += ORBIT_MS - 10_000), said())];
+  assert.deepEqual([settled.length, settled.filter((sql) => !sql.startsWith('SELECT'))], [3, []]);
+  assert.deepEqual(due.slice(3), ['UPDATE orbits SET until = ?2 WHERE account_id = ?1']);
+  clock.now += ORBIT_MS - 10_000;
+  assert.deepEqual(await orbit(database, ben.id, 0, clock.now), { place, ships: [] }, 'there as long again');
 });
 
 test('one who leaves a Company in a full orbit stays among those who were round the planet with them', async () => {
