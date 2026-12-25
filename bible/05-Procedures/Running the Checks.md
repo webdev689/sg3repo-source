@@ -110,6 +110,18 @@ the art, the films and the pictures.
 The owner edits the lines on [[Using the Text Board|the text board]], which warns by the same laws (`breaches.ts`).
 Two lines of the mission's own that no one hears are let pass, as the client says its own in their place.
 
+After a change to any line a player reads or hears, run `node --test "tools/words/**/*.test.ts"` before the push. It
+takes 15 seconds, and neither the push guard nor the tests beside the changed file read the line.
+
+## What a test must reach
+
+- **A mission's test plays on until the mission is over**, with the player going down on the way. One that stops at the
+  win does not show that a won mission can end.
+- **A change across the page, the rooms and the accounts** gets a test for each thing one of them must still know after
+  another reconnects or restarts.
+
+[[Four Lessons From Building the War Become Rules]] is why.
+
 ## The repo checks
 
 | Check | What it refuses |
