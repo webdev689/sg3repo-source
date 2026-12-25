@@ -193,16 +193,20 @@ export function rescueCell(
 
 type Rise = Parameters<G['contact']>[7];
 
-function contactShadow() {
-  const canvas = new OffscreenCanvas(64, 24);
-  const pen = canvas.getContext('2d')!;
-  pen.fillStyle = '#0c1017';
-  for (let y = 0; y < 24; ++y)
-    for (let x = 0; x < 64; ++x) {
-      const r = ((x - 31.5) / 32) ** 2 + ((y - 11.5) / 12) ** 2;
-      if (r < 1 && ((x * 47 + y * 31 + x * y * 5) % 17) / 17 >= r * 0.94) pen.fillRect(x, y, 1, 1);
-    }
-  return canvas;
+/** Somebody lying at `x`, `z`, their picture `body` resting at `ground`. Where the ground rises and falls, `rise` lays
+ *  the dark under them along it. */
+export function layDown(g: G, body: Picture, x: number, z: number, ground: number, rise?: Rise) {
+  g.contact(x, rise ? 0.018 : ground, z, 0.98, 0.34, 0.72, undefined, rise);
+  // They keep the key light off the ground, as everyone on their feet does.
+  g.cast(body, x, ground, z, floor.width * unit, floor.height * unit);
+  // The close picture lies back with the lens. The sole stays on the deck.
+  const { R, U } = basis(g.cam);
+  const corner = (side: number, up: number) => {
+    const across = (side * floor.width * unit) / 2;
+    const high = up * floor.height * unit;
+    return [x + R[0] * across + U[0] * high, ground + U[1] * high, z + R[2] * across + U[2] * high] as const;
+  };
+  g.tile(body, corner(-1, 1), corner(1, 1), corner(1, 0), corner(-1, 0));
 }
 
 function actor(sheet: Uint32Array) {
@@ -210,7 +214,6 @@ function actor(sheet: Uint32Array) {
   const ctx = picture.getContext('2d')!;
   const pixels = ctx.createImageData(width, height);
   const dst = new Uint32Array(pixels.data.buffer);
-  const shade = contactShadow();
   let last = -1,
     dressed = '';
   let heads: Uint32Array[] = [];
@@ -220,16 +223,7 @@ function actor(sheet: Uint32Array) {
     // Where the ground rises and falls a shadow is laid along it.
     const level = rise ? 0.018 : ground;
     if (cell >= prone) {
-      if (rise) g.contact(x, level, z, 0.98, 0.34, 0.72, undefined, rise);
-      else drawShadow(g, shade, x, ground, z, 1);
-      // The close sprite lies back with the lens. The sole stays on the deck.
-      const { R, U } = basis(g.cam);
-      const corner = (side: number, up: number) => {
-        const across = (side * floor.width * unit) / 2;
-        const rise = up * floor.height * unit;
-        return [x + R[0] * across + U[0] * rise, ground + U[1] * rise, z + R[2] * across + U[2] * rise] as const;
-      };
-      g.tile(bodyOf(passenger, Number(cell !== prone)), corner(-1, 1), corner(1, 1), corner(1, 0), corner(-1, 0));
+      layDown(g, bodyOf(passenger, Number(cell !== prone)), x, z, ground, rise);
       return;
     }
     const kit = wardrobe(style(look));
@@ -255,15 +249,6 @@ function actor(sheet: Uint32Array) {
     g.cast(picture, x, y, z, unit * width, unit * height);
     g.sprite(picture, x, y, z, unit * width, unit * height, ground + 0.004);
   };
-}
-
-function drawShadow(g: G, stamp: Picture, x: number, y: number, z: number, grounded: number) {
-  const w = mix(0.49, 1.01, grounded),
-    d = mix(0.25, 0.37, grounded);
-  const a = cos(g.cam.yaw),
-    b = sin(g.cam.yaw);
-  const corner = (side: number, depth: number) => [x + side * a - depth * b, y, z + side * b + depth * a] as const;
-  g.tile(stamp, corner(-w, -d), corner(w, -d), corner(w, d), corner(-w, d));
 }
 
 let atlas: Uint32Array | undefined;
