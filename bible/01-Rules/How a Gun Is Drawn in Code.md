@@ -80,6 +80,21 @@ is made of nothing but its folder, and proves it.
 4. **Every picture runs off the screen's edge.** Neither the gun nor the arm is ever seen cut off.
 5. **The sights go up and come down at once,** with no picture between and no easing of the zoom.
 
+## How it fires
+
+What a shot leaves is drawn a picture at a time, from how long ago each shot was, and never from a sheet
+([[A Coded Gun's Fire Is Drawn With It]]).
+
+1. **Fire, sparks, smoke and brass stand in the gun's own space** and are seen by its camera. Fire leaves the way the
+   barrel's holes point, and a case shrinks and turns as it flies.
+2. **It is one picture, laid behind the gun,** which covers its own fire ([[Weapon Perspective]]).
+3. **Fire burns out in steps:** a white heart and long tongues, the tongues torn off the muzzle, a darker second ball,
+   then sparks that fall and cool. Its colours are eight flat steps from white to dark red, with no fade and no outline.
+4. **Smoke is lumps lit from the upper left.** It comes out fast, slows, rises and breaks into holes.
+5. **Nothing of a shot lies on the crosshair.** Aimed through glass, the fire comes up from under the glass's lower
+   edge, and no tongue runs up the reticle. Brass shows past the sight, never through its glass.
+6. **A new gun gives two things:** where its port is, and how far each barrel reaches.
+
 ## The light on it
 
 1. **The muzzle's fire lights what faces it,** warm and strongest at the front of the gun, and fades as the flash does.
@@ -121,5 +136,5 @@ on trial has its source beside its private page.
 
 Links: [[Every Weapon Is Seen From One Permanent View]],
 [[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],
-[[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
+[[How Dorset's Guns Are Shaded]], [[Weapon Perspective]], [[A Coded Gun's Fire Is Drawn With It]],
 [[One Kit Makes Every Gun Drawn in Code]], [[How the World Is Drawn]]
