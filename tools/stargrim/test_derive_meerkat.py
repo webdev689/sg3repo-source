@@ -54,13 +54,13 @@ class MeerkatTests(unittest.TestCase):
             self.assertEqual(result, meerkat.derive(Path(root)))
         self.assertEqual(set(result), {"exterior.bin"})
         data = result["exterior.bin"]
-        mark, count, *lengths = struct.unpack_from("<4s19I", data)
+        mark, count, *lengths = struct.unpack_from("<4s23I", data)
         self.assertEqual(mark, b"MKT1")
         self.assertTrue(all(length and length % 3 == 0 for length in lengths))
-        self.assertEqual(len(data), 80 + count * 14 + 2 * sum(lengths))
-        indices = struct.unpack_from(f"<{sum(lengths)}H", data, 80 + count * 14)
+        self.assertEqual(len(data), 96 + count * 14 + 2 * sum(lengths))
+        indices = struct.unpack_from(f"<{sum(lengths)}H", data, 96 + count * 14)
         self.assertEqual(set(indices), set(range(count)))
-        rows = [struct.unpack_from("<3h2H4B", data, 80 + i * 14) for i in range(count)]
+        rows = [struct.unpack_from("<3h2H4B", data, 96 + i * 14) for i in range(count)]
         # The shoe comes back from where it is modelled, and one wheel a side stands amidships.
         starts = [sum(lengths[:i]) for i in range(len(lengths))]
         part = {name: [rows[i] for i in indices[starts[at]:starts[at] + lengths[at]]]

@@ -12,11 +12,15 @@ import { FRAME } from './frameUniform.ts';
 import { LUNAR_SKY } from '../../gpu/celestial.ts';
 import { SURFACE } from '../../gpu/surface.ts';
 import { STRIKE_GROUND } from './strikeGround.ts';
+import { WORN_PIXEL, WORN_WGSL } from './wornShader.ts';
 import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
 
+/** What a vertex that is no worn model's leaves for the rest. */
+const UNWORN = ',vec3f(0.),vec4f(0.),vec3f(0.)';
+
 /** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`) and every
- *  pixel (`world_fragment`). */
-export const worldShader = (shadows = false) => /* wgsl */ `
+ *  pixel (`world_fragment`). `worn` adds the wear of a driven vehicle (`worn_vertex`). */
+export const worldShader = (shadows = false, worn = false) => /* wgsl */ `
 ${LUNAR_SKY}${SURFACE}
 ${FRAME}
 @group(1) @binding(0) var tex: texture_2d<f32>;
@@ -29,12 +33,17 @@ struct Varyings {
   @builtin(position) position: vec4f,
   @location(0) pigment: vec3f,
   @location(1) uv: vec2f,
-  @location(2) world: vec3f,
+  @location(2) world: vec3f,${
+    worn
+      ? `
+  @location(3) rest: vec3f, @location(4) @interpolate(flat) hits: vec4f, @location(5) @interpolate(flat) wear: vec3f,`
+      : ''
+  }
 }
 
 @vertex fn sky_corner(@builtin(vertex_index) id: u32) -> Varyings {
   let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));
-  return Varyings(vec4f(uv*2.-1.,.000001,1.),vec3f(0.),uv,vec3f(0.));
+  return Varyings(vec4f(uv*2.-1.,.000001,1.),vec3f(0.),uv,vec3f(0.)${worn ? UNWORN : ''});
 }
 
 fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
@@ -46,7 +55,7 @@ fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
   // lowest row. Keep clip W intact for exact screen coordinates and UVs. Depth is reversed, .045/z less a little,
   // so the far plane stays at 750 m.
   let nearTerm=.09*select(1.,color.z,mode==2);
-  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625*frame.zoomX,dot(v,frame.U)*frame.scale*frame.zoomY,nearTerm*.5-z*select(.00006,.000012,frame.front>=0.),z),color,st,world);
+  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625*frame.zoomX,dot(v,frame.U)*frame.scale*frame.zoomY,nearTerm*.5-z*select(.00006,.000012,frame.front>=0.),z),color,st,world${worn ? UNWORN : ''});
 }
 
 // Analytic weather band shared with the CPU's weatherAt. Use world coordinates:
@@ -133,7 +142,7 @@ fn landAt(world: vec3f, normal: vec3f, lit: vec3f, slope: f32, span: f32) -> vec
   }
   return col;
 }
-${shadows ? STRIKE_GROUND : ''}
+${shadows ? STRIKE_GROUND : ''}${worn ? WORN_WGSL : ''}
 fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
 
 /** The grain of the upper sky, and the clouds under it: how far the storm has come there, how thick they are and how
@@ -255,7 +264,7 @@ const WHOLE: u32 = 15u;
       : ''
   }
   if(covered==0u){discard;}col=ink.rgb/ink.a;
-  if(mode==6){col*=pigment;}
+  if(mode==6){col*=pigment;${worn ? WORN_PIXEL : ''}}
   ${shadows ? 'if(mode==2&&pigment.x>.5){let went=wentThrough(col,uv,strikes.bodies[i32(pigment.x+.5)-1]);if(went.w<.5){discard;}col=went.xyz;embers=emberOf(ink.rgb/ink.a,uv,strikes.bodies[i32(pigment.x+.5)-1]);}' : ''}
  }else{
   if(frame.front>=0. || frame.gallery>.5){
@@ -451,3 +460,4 @@ ${shadows ? ' if(mode!=2 && toEye.y>.25){col=strikeWarned(col,world,fog);}\n' : 
 
 export const WORLD_SHADER = worldShader();
 export const FIELD_SHADER = worldShader(true);
+export const WORN_SHADER = worldShader(true, true);

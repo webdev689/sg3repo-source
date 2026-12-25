@@ -144,6 +144,16 @@ fn hot(t: f32) -> vec3f {
     let heat=select(0.,1.5*exp(-k*2.6)+.8*exp(-k*.6)*step(r,.42),r<.6);
     rgb=select(select(vec3f(.12,.11,.11),vec3f(.63,.62,.58),r<.6),vec3f(.03,.028,.03),r<.42);
     rgb+=mix(vec3f(.7,.09,.01),vec3f(1.,.75,.4),clamp(heat-.4,0.,1.))*floor(min(heat,1.6)*5.)/5.; a=select(1.,.55,r>.6);
+  }else if(mode>13){
+    // What tyres (14) and belts (15) press into the ground. Soil keeps their lugs; a locked wheel smears its rubber on
+    // what is hard. seed is how far the wheel has run, and k half this length of it, below nothing where it is hard.
+    let belt=mode==15; let coarse=rand(floor(at.world.xz*37.)); let lane=abs(uv.x); if(lane+.17*coarse>1.08){discard;}
+    let run=seed+abs(k)*uv.y; let far=length(at.world-frame.eye);
+    let lug=select(mix(.25,1.,step(.24,fract((run-lane*.083)*4.82))),mix(.34,1.,step(.36,fract(run*2.57))),belt);
+    let channel=select(smoothstep(.024,.126,abs(lane-.49)),smoothstep(.05,.13,lane),belt);
+    rgb=mix(rgb*shade,frame.haze,mist);
+    a*=(step(.18,coarse)*.26+.61)*(.53+.47*channel)*(1.-smoothstep(26.,45.,far))
+      *select(.93,mix(lug,.87,smoothstep(5.,15.,far)),k>0.);
   }else{
     if(poly(uv)>.94){discard;}
     rgb*=select(.67,1.,uv.x+.4*uv.y>0.);

@@ -196,7 +196,18 @@ fn ticks(run: &mut Run, held: &Held, count: usize) {
     }
 }
 
-const SPRINT: Held = Held { x: 0., z: 1., turn: 0., tilt: 0., sprint: true, aim: false, fire: false, interact: false };
+const SPRINT: Held = Held {
+    x: 0.,
+    z: 1.,
+    turn: 0.,
+    tilt: 0.,
+    sprint: true,
+    aim: false,
+    fire: false,
+    interact: false,
+    brake: false,
+    mend: false,
+};
 
 #[test]
 fn a_soldier_starts_with_their_own_health_and_stamina_and_heals_up_to_it() {

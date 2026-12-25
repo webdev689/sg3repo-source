@@ -35,9 +35,9 @@ export const foesOf = ({ armour }: Pick<ConquestState<unknown>, 'armour'>, withi
 
 /** Every vehicle with what it fires, over the mission's ground. `mark` puts the squad's side's mark over a place. */
 export function drawArmour(mark: (x: number, y: number, z: number, size: number) => void) {
-  const { conquest, vehicles = [], t, trace } = run;
+  const { conquest, vehicles = [], t, trace, ride } = run;
   if (!conquest) return;
-  const { armour, ride } = conquest,
+  const { armour } = conquest,
     { steady } = prefs;
   for (const car of vehicles) {
     const off = near(car.x, car.z),

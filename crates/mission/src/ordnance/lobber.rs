@@ -23,24 +23,62 @@ const ARM: f64 = 0.2;
 const LONG: f64 = 9.;
 /// The barrel's line and the look meet this far out.
 const MEET: f64 = 26.;
-/// All its harm to a creature falls within `NEAR`, and none past `REACH`. The player's own is told apart.
-const HARM: f64 = 7.;
-const NEAR: f64 = 0.7;
-const REACH: f64 = 4.2;
-const HURT: f64 = 45.;
-const DANGER: f64 = 3.4;
-/// What one takes of a vehicle's hull it goes off against.
-const HULL: f64 = 80.;
 /// What one does by hitting somebody without going off.
 const THUMP: f64 = 2.;
-/// How near a wall stands to be cracked by it, and the hole it digs: how wide, how deep, how high its lip.
-const CRACKS: f64 = 1.52;
-const HOLE: [f64; 3] = [1.12, 0.62, 0.06];
 /// The muzzle from the eye, metres right, up and ahead.
 const HIP: [f64; 3] = [0.108, -0.076, 0.45];
 const AIMED: [f64; 3] = [0., -0.174, 0.642];
 /// Seconds after a shot that the drum starts to turn.
 const TURNS: f64 = 0.1;
+
+/// How a round that bursts on what it meets does its harm. All of it falls within `near`, and none past `reach`.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Shot {
+    /// What the page is told went off.
+    what: &'static str,
+    harm: f64,
+    near: f64,
+    reach: f64,
+    /// The most it takes of a player's hundred, how far off, and of an enemy's hull.
+    hurt: f64,
+    danger: f64,
+    hull: f64,
+    /// How near a wall stands to be cracked by it, how wide it scorches, and the hole it digs: how wide, how deep and
+    /// how high its lip.
+    cracks: f64,
+    scorch: f64,
+    hole: [f64; 3],
+    /// How hard the view shakes beside it, and how far off that is still felt.
+    shake: [f64; 2],
+}
+/// The Lobber's grenade, which the Meerkat's launcher fires too.
+pub(crate) const LOB: Shot = Shot {
+    what: "lob",
+    harm: 7.,
+    near: 0.7,
+    reach: 4.2,
+    hurt: 45.,
+    danger: 3.4,
+    hull: 80.,
+    cracks: 1.52,
+    scorch: 1.55,
+    hole: [1.12, 0.62, 0.06],
+    shake: [0.52, 24.],
+};
+/// The Meerkat's cannon.
+pub(crate) const SHELL: Shot = Shot {
+    what: "tankShell",
+    harm: 14.,
+    near: 1.2,
+    reach: 5.5,
+    hurt: 58.,
+    danger: 4.6,
+    hull: 72.,
+    cracks: 2.4,
+    scorch: 2.2,
+    hole: [1.9, 0.9, 0.12],
+    shake: [0.5, 32.],
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Drum {
@@ -80,11 +118,11 @@ pub(crate) struct Lob {
 }
 
 /// How one ends: what it went off on, and which way that faces.
-struct Burst {
-    at: [f64; 3],
-    way: [f64; 3],
-    met: Option<Met>,
-    line: [f64; 3],
+pub(crate) struct Burst {
+    pub at: [f64; 3],
+    pub way: [f64; 3],
+    pub met: Option<Met>,
+    pub line: [f64; 3],
 }
 
 /// Where a shot fired now would first touch something.
@@ -173,7 +211,7 @@ impl Run {
                 while f64::from(lob.ticks) < ticks {
                     lob.ticks += 1;
                     if let Some(burst) = run.lob_step(&mut lob) {
-                        run.lob_bursts(burst);
+                        run.lob_bursts(burst, &LOB);
                         return false;
                     }
                 }
@@ -297,12 +335,12 @@ impl Run {
     }
 
     /// Everything near it at once, unless something solid stands between.
-    fn lob_bursts(&mut self, burst: Burst) {
+    pub(crate) fn lob_bursts(&mut self, burst: Burst, shot: &Shot) {
         let at = along(burst.at, burst.way, 0.12);
         let [x, y, z] = at;
         let from = [x, y + 0.12, z];
         let stuff = burst.met.as_ref().map_or("soil", |met| self.stuff_of(met));
-        self.happened("lob", at, burst.way, stuff, 1.);
+        self.happened(shot.what, at, burst.way, stuff, 1.);
         self.works.noises.push(([x, z], FRAG));
         let before = self.kills;
         for index in 0..self.host.len() {
@@ -311,7 +349,7 @@ impl Run {
                 continue;
             }
             let far = self.lob_gap(index, at);
-            let harm = libm::ceil(HARM * unit((REACH - far) / (REACH - NEAR)));
+            let harm = libm::ceil(shot.harm * unit((shot.reach - far) / (shot.reach - shot.near)));
             let foot = self.footing_of(index) + foe.ordeal.up();
             let seen = |part: f64| self.lob_reaches(from, [foe.x, foot + height(foe.kind) * part, foe.z]);
             if harm == 0. || !seen(0.75) && !seen(0.3) {
@@ -321,29 +359,29 @@ impl Run {
                 self.pound(index, harm);
                 continue;
             }
-            self.lob_throws(index, harm, at, 1. - unit(far / REACH));
+            self.lob_throws(index, harm, at, [far, shot.reach]);
         }
-        self.blast_hulls(at, REACH, HULL);
+        self.blast_hulls(at, shot.reach, shot.hull);
         if self.kills > before {
             self.hit_kind = HitKind::Kill;
         }
-        self.lob_hurts(from, at);
-        self.others_too(|run| run.lob_hurts(from, at));
+        self.lob_hurts(from, at, shot);
+        self.others_too(|run| run.lob_hurts(from, at, shot));
         // The world is cut last, so that what it breaks has sheltered what stood behind it.
         if burst.met.is_some_and(|met| met.solid.is_some()) {
             self.shoot_land(along(burst.at, burst.line, -0.1), burst.line, 0.6, 4);
         }
         if let Some(land) = &mut self.land {
-            for (at, broke) in land.field.melt(burst.at, CRACKS, self.t) {
+            for (at, broke) in land.field.melt(burst.at, shot.cracks, self.t) {
                 self.splinter(at, broke);
             }
         }
         let over = burst.at[1] - self.soil(x, z);
         if over < 1.4 {
-            self.stain(x, z, Stain::Scorch, 1.55);
+            self.stain(x, z, Stain::Scorch, shot.scorch);
         }
         if over < 0.38 && self.land.as_ref().is_some_and(|land| land.digs(x, z)) {
-            let [radius, depth, lip] = HOLE;
+            let [radius, depth, lip] = shot.hole;
             self.damage.dig_pit(Pit { x, z, radius, depth, lip, to: None });
         }
     }
@@ -354,11 +392,12 @@ impl Run {
         far < 0.3 || self.met(from, unit_of(line), far - 0.12).is_none()
     }
 
-    /// Its harm to one creature, and how it throws them. `near` is 1 at its middle and 0 at its edge.
-    fn lob_throws(&mut self, index: usize, harm: f64, [x, _, z]: [f64; 3], near: f64) {
+    /// Its harm to one creature so `far` from its middle, of its whole `reach`, and how it throws them.
+    fn lob_throws(&mut self, index: usize, harm: f64, [x, _, z]: [f64; 3], [far, reach]: [f64; 2]) {
+        let near = 1. - unit(far / reach);
         let foe = &self.host[index];
         if foe.kind == Kind::Soldier {
-            self.splash_soldier(index, (1. - near) * REACH, harm, Source::Local);
+            self.splash_soldier(index, far, harm, Source::Local);
             return;
         }
         let (dx, dz, stood) = (foe.x - x, foe.z - z, foe.hp > 0.);
@@ -381,17 +420,20 @@ impl Run {
     }
 
     /// What one does to a player near it, whoever fired it.
-    fn lob_hurts(&mut self, from: [f64; 3], [x, y, z]: [f64; 3]) {
+    fn lob_hurts(&mut self, from: [f64; 3], [x, y, z]: [f64; 3], shot: &Shot) {
         let me = self.player;
-        self.shake = max(self.shake, 0.52 * (1. - unit(self.near(x, z) / 24.)));
+        self.shake = max(self.shake, shot.shake[0] * (1. - unit(self.near(x, z) / shot.shake[1])));
         let foot = self.feet();
         let far = max(0., hypot(&[me.x - x, y - clamp(y, foot + 0.1, foot + 1.7), me.z - z]) - 0.3);
-        let hurt = libm::ceil(HURT * unit(1. - far / DANGER));
+        let hurt = libm::ceil(shot.hurt * unit(1. - far / shot.danger));
         let seen = |up: f64| self.lob_reaches(from, [me.x, foot + up, me.z]);
         if hurt == 0. || self.stage.spares_player || !seen(1.4) && !seen(0.5) {
             return;
         }
-        let near = unit(1. - far / DANGER);
+        if self.gunner.is_some() {
+            return self.harm(Cause::Blast, x, z, hurt);
+        }
+        let near = unit(1. - far / shot.danger);
         let flat = max(0.5, hypot(&[me.x - x, me.z - z]));
         let speed = (1.5 + 4.5 * near) / flat;
         self.brunt.push((me.x - x) * speed, (me.z - z) * speed);

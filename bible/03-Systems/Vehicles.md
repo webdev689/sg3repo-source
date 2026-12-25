@@ -27,7 +27,8 @@ code:
 # Vehicles
 
 The Panther and the Meerkat as the owner approved them, in the shared rules, so any mission can field one. Two do: the
-intro ([[The Intro's Finale]]) and every battle for command posts ([[Conquest]]).
+intro ([[The Intro's Finale]]) and every battle for command posts ([[Conquest]]). Those a commander calls down and
+drives are in [[Called Vehicles]].
 
 ## How it works
 
@@ -58,13 +59,16 @@ intro ([[The Intro's Finale]]) and every battle for command posts ([[Conquest]])
   v13 exterior. No pack holds the Meerkat, so `derive_meerkat.py` models it again from its page's source
   ([[Checking the Stargrim Builds]]). It is drawn 1.8 times its model's size, as the rules measure it (`MEERKAT_SCALE`,
   [[The Meerkat Is Slower Than the Panther and Larger Than It]]).
+- **The Meerkat's hatch, sight head and wheel arms are parts of their own**. Each moves where a commander has the tank,
+  and rests elsewhere.
 - **A gun on open ground** (`gunner.rs`) is a commander's from beside the hull, E, and shoots soldiers as well as hulls.
-  It shares its aim and its heat with the chase's (`turret.rs`). Whoever has it drives ahead and back along the lane.
+  It shares its aim and its heat with the chase's (`turret.rs`). Whoever has it drives ahead and back along the lane. It
+  has the rounds a called vehicle's does ([[Vehicles Have Limited Ammo in the Field]]).
 - **What harms a hull** is the armory's points, 14 to one of the hull's: a rifle does little, a frag a good deal, and
   the Kinetic strike all of a Panther. Of the vessel's ordnance the railcannon finishes any vehicle and picks one before
   a soldier, the beam follows one and is through a Meerkat in seven seconds, and the jet's rounds do little. A grenade
-  of the Lobber takes up to 80, and a whole tank of the Flamethrower's fuel some 170, about one Panther. No side's fire
-  harms its own.
+  of the Lobber takes up to 80, as one of the Meerkat's launcher does, a shell of its cannon up to 72, and a whole tank
+  of the Flamethrower's fuel some 170, about one Panther. No side's fire harms its own.
 - **Its sound**: `heldTrack.ts` tells the page each tick which motors run and how hard; `heldSound.ts` plays each for as
   long as it is named, on a loop with no seam. A sound left out fades, so none is ever left running.
 
@@ -78,8 +82,7 @@ intro ([[The Intro's Finale]]) and every battle for command posts ([[Conquest]])
 
 ## Limits
 
-- No player steers one yet, and no support slot calls one: [[What the Meerkat Still Needs Settled]]. In [[Conquest]] the
-  gunner sets its pace and the lane steers it.
-- The Autocannon and the Launcher types of the Meerkat are not in the rules.
-- Recruits cannot fall, and nobody rides beside the gunner.
+- The Autocannon and the Launcher types of the Meerkat only come when they are called ([[Called Vehicles]]).
+- In [[Conquest]] the gunner sets its pace and the lane steers it. Only one that was called down is steered.
+- Recruits cannot fall, and nobody rides beside the gunner of one that was not called down.
 - A vehicle does not follow the routes that soldiers walk ([[Adaptive Navigation]]).

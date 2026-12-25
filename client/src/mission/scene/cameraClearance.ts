@@ -367,11 +367,13 @@ function about({ x, z, yaw }: Field['solids'][number], at: Position) {
   return { x: (at.x - x) * cos - (at.z - z) * sin, y: at.y, z: (at.x - x) * sin + (at.z - z) * cos };
 }
 
-/** The same on a mission's own ground, among whatever stands within a boom's length of `around`. */
-export function groundClearance(field: Field, around: Position): typeof cameraClearance {
+/** The same on a mission's own ground, among whatever stands within `reach`, a boom's length, of `around`. */
+export function groundClearance(field: Field, around: Position, reach = 7): typeof cameraClearance {
   const near = field.solids.filter(
-    (part, index) => hypot(part.x - around.x, part.z - around.z) < 7 + hypot(part.w, part.d) / 2 && field.stands(index),
+    (part, index) =>
+      hypot(part.x - around.x, part.z - around.z) < reach + hypot(part.w, part.d) / 2 && field.stands(index),
   );
+  const steps = Math.ceil((6 * reach) / 7);
   return (_run, eye, desired) => {
     let clear = 1;
     for (const part of near) {
@@ -380,11 +382,21 @@ export function groundClearance(field: Field, around: Position): typeof cameraCl
       s.box(-w / 2, w / 2, -d / 2, d / 2, y + h / 2, y - h / 2);
       clear = min(clear, s.limit);
     }
-    // A boom is a few metres long, and open ground does not rise and fall within one.
-    for (let i = 1; i <= 6; i++) {
-      const t = (i / 6) * clear;
-      const [x, y, z] = [mix(eye.x, desired.x, t), mix(eye.y, desired.y, t), mix(eye.z, desired.z, t)];
-      if (y < field.height(x, z) + 2 * radius) return ((i - 1) / 6) * clear;
+    const under = (t: number) => {
+      const [x, z] = [mix(eye.x, desired.x, t), mix(eye.z, desired.z, t)];
+      return mix(eye.y, desired.y, t) < field.height(x, z) + 2 * radius;
+    };
+    // Open ground does not rise and fall within a step of about a metre, and where it is met is found to a few
+    // centimetres, so that the boom does not jump from step to step.
+    for (let i = 1; i <= steps; i++) {
+      let [free, met] = [((i - 1) / steps) * clear, (i / steps) * clear];
+      if (!under(met)) continue;
+      for (let j = 0; j < 5; j++) {
+        const mid = (free + met) / 2;
+        if (under(mid)) met = mid;
+        else free = mid;
+      }
+      return free;
     }
     return clear;
   };

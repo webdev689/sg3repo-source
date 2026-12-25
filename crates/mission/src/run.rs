@@ -48,6 +48,8 @@ pub struct Run {
     pub(crate) seat: usize,
     /// The vehicle whose gun they have, on open ground.
     pub(crate) gunner: Option<crate::vehicle::gunner::Gunner>,
+    /// E, held at the door of one that was called down.
+    pub(crate) hatch: crate::operation::Hands<crate::vehicle::seats::Door>,
     /// The vehicles on the field, and the running fight the player is in from the turret of one.
     pub vehicles: Vec<crate::vehicle::Vehicle>,
     pub pursuit: Option<alloc::boxed::Box<crate::pursuit::Pursuit>>,
@@ -231,6 +233,7 @@ impl Run {
             squad: None,
             seat: 0,
             gunner: None,
+            hatch: crate::operation::Hands::empty(),
             vehicles: Vec::new(),
             pursuit: None,
             allies: Vec::new(),
@@ -528,8 +531,11 @@ impl Run {
     /// `hurt(e, amt)`: damage from something at `(x, z)`, with the direction it came from.
     pub(crate) fn harm(&mut self, cause: Cause, x: f64, z: f64, amt: f64) {
         // A vehicle's hull takes what hits whoever is in it.
-        if self.player.hp <= 0.0 || self.harm_mate(cause, amt) || self.gunner.is_some() {
+        if self.player.hp <= 0.0 || self.harm_mate(cause, amt) {
             return;
+        }
+        if self.gunner.is_some() {
+            return self.hull_takes([x, z], amt);
         }
         let me = self.player;
         let before = me.hp;

@@ -10,6 +10,8 @@ use crate::maths::{angle, clamp, hypot, max, min, mix};
 const STEPS: u32 = 2;
 /// From the front axle to the back one.
 const WHEELBASE: f64 = 3.4;
+/// How hard the Panther's handbrake holds.
+const HANDBRAKE: f64 = 10.;
 /// Half the Meerkat's track, and how far along a belt its five road wheels stand, as its trial had them: it handles as
 /// it was approved to, whatever its size.
 const BELT: f64 = 0.86;
@@ -40,7 +42,7 @@ pub struct Motion {
     /// Nose up and right side up, and how fast each is changing.
     pub pitch: f64,
     pub roll: f64,
-    rates: [f64; 2],
+    pub(super) rates: [f64; 2],
     /// How far each side has rolled, metres.
     pub travel: [f64; 2],
     pub skid: f64,
@@ -101,6 +103,9 @@ struct Line {
     drag: [f64; 3],
     brakes: [f64; 2],
     quick: f64,
+    /// What soft ground adds to what resists it, standing and by speed, and the grip it takes.
+    soft: [f64; 2],
+    slick: f64,
 }
 
 const fn line(frame: Frame) -> Line {
@@ -113,6 +118,8 @@ const fn line(frame: Frame) -> Line {
             drag: [0.52, 0.006, 0.085],
             brakes: [21., 15.],
             quick: 28.,
+            soft: [0.81, 0.038],
+            slick: 0.22,
         },
         Frame::Meerkat => Line {
             top: 11.2,
@@ -122,6 +129,8 @@ const fn line(frame: Frame) -> Line {
             drag: [0.62, 0.007, 0.10],
             brakes: [19., 14.],
             quick: 24.,
+            soft: [0.42, 0.02],
+            slick: 0.08,
         },
     }
 }
@@ -130,7 +139,7 @@ fn approach(a: f64, b: f64, step: f64) -> f64 {
     a + clamp(b - a, -step, step)
 }
 
-fn follow(a: f64, b: f64, hz: f64, dt: f64) -> f64 {
+pub(super) fn follow(a: f64, b: f64, hz: f64, dt: f64) -> f64 {
     mix(a, b, 1. - libm::exp(-dt * hz))
 }
 
@@ -139,6 +148,36 @@ fn follow(a: f64, b: f64, hz: f64, dt: f64) -> f64 {
 pub struct Grade {
     pub along: f64,
     pub across: f64,
+}
+
+/// What the ground under it and its own condition make of a vehicle's driving.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Feel {
+    pub grade: Grade,
+    /// 0 on paving to 1 on soft ground.
+    pub rough: f64,
+    /// The share of its wheels on the ground, and how much of its even share of the weight each belt's station carries.
+    pub contact: f64,
+    pub loads: [f64; 10],
+    /// The handbrake, or for the belts the slide.
+    pub hand: bool,
+    /// What damage leaves of its power, its brakes and its steering.
+    pub left: [f64; 3],
+}
+
+impl Feel {
+    /// A lane or a road, with every wheel on it.
+    const fn paved(grade: Grade) -> Self {
+        Self { grade, rough: 0., contact: 1., loads: [1.; 10], hand: false, left: [1.; 3] }
+    }
+}
+
+/// How far a vehicle went in a step over the ground, how far it turned, and what it felt ahead and to its right.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Step {
+    pub by: [f64; 2],
+    pub turn: f64,
+    pub felt: [f64; 2],
 }
 
 impl Vehicle {
@@ -152,8 +191,9 @@ impl Vehicle {
         let step = dt / f64::from(STEPS);
         for _ in 0..STEPS {
             let grade = self.grade(floor);
-            self.advance(controls, grade, step);
-            self.settle(grade, step);
+            let Step { by: [dx, dz], turn, felt } = self.advance(controls, &Feel::paved(grade), step);
+            (self.x, self.z, self.yaw) = (self.x + dx, self.z + dz, angle(self.yaw + turn));
+            self.settle(grade, felt, step);
         }
         self.y = self.ride(floor);
     }
@@ -182,8 +222,9 @@ impl Vehicle {
     }
 
     /// The driveline: its gears, its torque and what holds it back. The speed after `dt`.
-    fn power(&mut self, pedal: f64, brake: bool, grade: f64, dt: f64) -> f64 {
-        let line = line(self.frame);
+    fn power(&mut self, pedal: f64, brake: bool, feel: &Feel, dt: f64) -> f64 {
+        let (line, belts, roams) = (line(self.frame), self.frame == Frame::Meerkat, self.roam.is_some());
+        let (rough, load) = (feel.rough, min(1., feel.contact * 1.55));
         let motion = &mut self.motion;
         let (now, pace) = (motion.speed, motion.speed.abs());
         let forward = if pedal > 0. {
@@ -194,7 +235,8 @@ impl Vehicle {
             0.
         };
         // Pushing against the way it rolls stops it before the other gear engages.
-        let stop = brake || pedal * now < -0.005;
+        let hand = feel.hand && !belts;
+        let stop = brake || hand || pedal * now < -0.005;
         if forward * now < -0.08 {
             motion.wait = 0.13;
         }
@@ -225,30 +267,47 @@ impl Vehicle {
         }
         let gear = motion.gear.unsigned_abs() as usize;
         let ratio = pace / if motion.gear < 0 { line.back } else { line.gears[gear] };
-        motion.rpm = follow(motion.rpm, clamp(0.135 + 0.8 * ratio + 0.105 * motion.throttle.abs(), 0.135, 1.), 14., dt);
+        // Turning on the spot works a tank's engine as hard as a climb does.
+        let pivot = if belts && roams { motion.steer.abs() * clamp(1. - pace / 7., 0., 1.) } else { 0. };
+        let revs = 0.135 + 0.8 * ratio + 0.105 * motion.throttle.abs() + 0.42 * pivot + 0.13 * (1. - feel.contact);
+        motion.rpm = follow(motion.rpm, clamp(revs, 0.135, 1.), 14., dt);
         let mut drag = line.drag[0] + line.drag[1] * pace * pace + line.drag[2] * pace;
-        if self.frame == Frame::Meerkat {
-            drag += motion.yaw_rate.abs() * min(1., pace * 0.4) * 1.1;
+        drag += rough * (line.soft[0] + line.soft[1] * pace);
+        if belts {
+            drag += motion.yaw_rate.abs() * min(1., pace * 0.4) * (1.1 - 0.35 * rough);
         }
-        let slope = -12.1 * libm::sin(grade);
+        drag *= load;
+        let (slope, traction) = (-12.1 * libm::sin(feel.grade.along) * load, load * (1. - line.slick * rough));
         let pull = line.pull[if motion.gear < 0 { 0 } else { gear }] * if motion.shift > 0.024 { 0.34 } else { 1. };
+        let pull = pull * feel.left[0];
         let target = if gas < 0. { line.back } else { line.top } * libm::pow(gas.abs(), 1.32);
         let torque =
             if gas == 0. { 0. } else { min(pull * motion.throttle.abs(), max(0., (target - pace) * 4. + drag)) };
-        let hold = if stop { line.brakes[usize::from(!brake)] } else { 0. };
+        let torque = torque * traction;
+        let grips = match (brake, hand) {
+            (true, _) => line.brakes[0],
+            (_, true) => HANDBRAKE,
+            _ => line.brakes[1],
+        };
+        let hold = if stop { grips * feel.left[1] * traction } else { 0. };
         let push = if gas < 0. { -torque } else { torque };
         let mut next = approach(now + (slope + push) * dt, 0., dt * (drag + hold));
-        let parked = next.abs() < 0.085 && (gas == 0. || stop) && slope.abs() < 1.8 + hold;
+        // Parked belts hold a hill that wheels would roll down.
+        let [still, holds] = if belts && roams { [0.1, 5.5] } else { [0.085, 1.8] };
+        let parked = load > 0.49 && next.abs() < still && gas == 0. && slope.abs() < holds + hold;
         if waiting || parked || stop && now * next < 0. && slope.abs() < hold {
             next = 0.;
         }
         clamp(next, -12., line.quick)
     }
 
-    fn advance(&mut self, controls: Controls, grade: Grade, dt: f64) {
+    /// A step of its driving: its speed, its slide and its turn after it, and how far those took it. Whoever asks puts
+    /// it there.
+    pub(super) fn advance(&mut self, controls: Controls, feel: &Feel, dt: f64) -> Step {
         let (now, lat) = (self.motion.speed, self.motion.slip);
         let pace = now.abs();
-        let belts = self.frame == Frame::Meerkat;
+        let (belts, roams) = (self.frame == Frame::Meerkat, self.roam.is_some());
+        let Feel { grade, rough, contact, hand, .. } = *feel;
         let input = controls.steer;
         let wish = input * if belts { 0.55 + 0.45 * input.abs() } else { 0.61 + 0.39 * input.abs() };
         let steer = self.motion.steer;
@@ -256,72 +315,110 @@ impl Vehicle {
         let rate = match (belts, easing) {
             (true, true) => 8.,
             (true, false) => 5.2,
-            (false, true) => 6.55,
-            (false, false) => 4.75 - 0.088 * pace,
+            (false, true) => 6.55 * feel.left[2],
+            (false, false) => (4.75 - 0.088 * pace) * feel.left[2],
         };
         self.motion.steer = approach(steer, wish, dt * rate);
-        let speed = self.power(controls.throttle, controls.brake, grade.along, dt);
+        let speed = self.power(controls.throttle, controls.brake, feel, dt);
         let mean = (speed + now) * 0.5;
         let steer = self.motion.steer;
         let was = self.motion.yaw_rate;
-        // The ground's push sideways, and the yaw it leaves.
-        let (yaw_rate, push, scrub) = if belts {
-            let ask = steer * min(2.55, 11.8 / max(3.2, pace));
+        let asked = if hand { 21. } else { 11.8 * (1. - 0.3 * rough) };
+        let ask = if belts { steer * feel.left[2] * min(2.55, asked / max(3.2, pace)) } else { 0. };
+        // The ground's push sideways, the yaw it leaves, what holds against a slope, and how hard the tread scrubs.
+        let (yaw_rate, push, grip, scrub) = if belts {
             let (mut push, mut torque, mut skid) = (0., 0., 0.);
-            for across in [-BELT, BELT] {
-                for ahead in STATIONS {
-                    let along = if across < 0. { ask } else { -ask } * BELT + was * across;
-                    let side = -(lat + was * ahead);
-                    let force = 12.4 / 10. / max(hypot(&[along, side]), 0.55);
-                    push += force * side;
-                    torque += ahead * force * side - across * force * along;
-                    skid += side.abs() / 10.;
+            // One belt after the other, as the loads name their stations left and right from the front.
+            for at in 0..10 {
+                let (belt, row) = (at / 5, at % 5);
+                let load = feel.loads[row * 2 + belt];
+                if load <= 0. {
+                    continue;
                 }
+                let (across, ahead) = (if belt == 0 { -BELT } else { BELT }, STATIONS[row]);
+                let along = if across < 0. { ask } else { -ask } * BELT + was * across;
+                let side = -(lat + was * ahead) * if hand { 0.5 } else { 1. };
+                let force = 12.4 * (1. - 0.2 * rough) * load / 10. / max(hypot(&[along, side]), 0.55);
+                push += force * side;
+                torque += ahead * force * side - across * force * along;
+                skid += side.abs() * load / 10.;
             }
-            (clamp((was + torque / 1.45 * dt) * libm::exp(-dt * 0.6), -1.75, 1.75), push, skid * 0.42)
+            let settles = if contact > 0. { 0.6 } else { 0.16 };
+            let yaw_rate = clamp((was + torque / 1.45 * dt) * libm::exp(-dt * settles), -1.75, 1.75);
+            let brake = if roams && controls.brake { 0.6 * min(1., pace * 0.2) } else { 0. };
+            (yaw_rate, push, min(1., contact * 1.6), skid * 0.42 + brake)
         } else {
-            let lock = steer * (0.48 / (1. + 0.00272 * pace * pace));
-            let handling = 13.3 / max(1., pace);
-            let turn = clamp(mean * libm::tan(lock) / WHEELBASE, -handling, handling);
-            let rate = clamp(follow(was, turn, 12.9 - 0.18 * pace, dt), -1.88, 1.88);
-            let grip = 13.9 * if controls.brake { 0.74 } else { 1. };
+            let spin = if hand { 1.55 } else { 1. };
+            let handling = (13.3 - 3.45 * rough) / max(1., pace) * spin;
+            let curve = mean * libm::tan(self.lock()) / WHEELBASE;
+            let turn = clamp(curve * spin, -handling, handling);
+            // Turning the wheels in the air moves nothing but them.
+            let rate = if contact > 0. {
+                follow(was, turn, if hand { 6.5 } else { 12.9 - 0.18 * pace }, dt)
+            } else {
+                was * libm::exp(-0.16 * dt)
+            };
+            let rate = clamp(rate, -1.88, 1.88);
+            let grip = (1. - rough * 0.32) * min(1., contact * 1.55);
+            let slides = if hand { 0.31 } else { 1. };
+            let holds = 13.9 * grip * if controls.brake && !hand { 0.74 } else { slides };
             let da = rate * dt;
             let across = libm::cos(da) * lat - libm::sin(da) * speed;
-            let drift = (1.64 - 0.103 * pace) * rate;
-            let force = clamp((drift - across) * (18. - 0.28 * pace) + mean * rate * 0.69, -grip, grip);
-            (rate, force, max((lat - drift).abs() * 0.39, if controls.brake { 0.73 } else { 0. }))
+            let drift = (1.64 - 0.103 * pace) * rate * if hand { -0.6 } else { 1. };
+            let stiff = if hand { 3.5 } else { 18. - 0.28 * pace };
+            let force = clamp((drift - across) * stiff + mean * rate * 0.69, -holds, holds);
+            let locked = match (hand, controls.brake) {
+                (true, _) => 1.,
+                (_, true) => 0.73,
+                _ => 0.,
+            };
+            let over = if roams { ((curve * mean).abs() - holds) * 0.08 } else { 0. };
+            let spent = max((lat - drift).abs() * 0.39, over);
+            (rate, force, grip, max(spent, locked))
         };
         let da = yaw_rate * dt;
         let (sin, cos) = (libm::sin(da), libm::cos(da));
         // Turn the velocity into the new frame first: the ground must bend the path itself.
         let mut ahead = speed * cos + lat * sin;
-        let mut side = cos * lat - sin * speed + (push - 10.4 * libm::sin(grade.across)) * dt;
-        if side.abs() < 0.045 && ahead.abs() < 0.12 {
+        let mut side = cos * lat - sin * speed + (push - 10.4 * libm::sin(grade.across) * grip) * dt;
+        let sticks = if belts && roams { 0.1 } else { 0.045 };
+        let holds = !(belts && roams) || steer == 0. && grade.across.abs() < 0.45;
+        if side.abs() < sticks && ahead.abs() < 0.12 && contact > 0.3 && holds {
             side = 0.;
         }
-        ahead = approach(ahead, 0., side.abs() * 0.095 * dt);
+        if !(belts && roams) {
+            ahead = approach(ahead, 0., side.abs() * 0.095 * dt * grip);
+        }
+        // Belts that nobody turns do not creep round.
+        let rests = belts && roams && controls.throttle == 0. && steer == 0. && ahead == 0. && side == 0.;
+        let yaw_rate = if rests && yaw_rate.abs() < 0.03 { 0. } else { yaw_rate };
         let mid = self.yaw + 0.5 * da;
         let (along, over) = ((now + ahead) * 0.5 * dt, (side + lat) * 0.5 * dt);
         let (sin, cos) = (libm::sin(mid), libm::cos(mid));
-        self.x += sin * along + cos * over;
-        self.z += -cos * along + sin * over;
-        self.yaw = angle(self.yaw + da);
         let motion = &mut self.motion;
         let felt = [clamp((ahead - now) / dt, -20., 12.), clamp(push, -14., 14.)];
         (motion.speed, motion.slip, motion.yaw_rate) = (ahead, side, yaw_rate);
-        motion.skid = follow(motion.skid, min(1., pace * 0.16) * clamp(scrub, 0., 1.), 13., dt);
+        let shows = if belts && roams { 1. } else { min(1., pace * 0.16) };
+        motion.skid = follow(motion.skid, contact * shows * clamp(scrub, 0., 1.), 13., dt);
         // The belts run at their own speeds; the wheels all roll with the hull.
-        let lead = if belts { steer * min(2.55, 11.8 / max(3.2, pace)) * BELT * MEERKAT_SCALE * 0.72 } else { 0. };
-        motion.travel[0] += (ahead + lead) * dt;
-        motion.travel[1] += (ahead - lead) * dt;
-        // Weight goes back under power and out of a turn, against stiff springs.
-        let stiff = if belts { 0.5 } else { 1. };
-        motion.rates[0] += (felt[0] * 0.34 * stiff - (motion.pitch - grade.along) * 96. - motion.rates[0] * 11.) * dt;
-        motion.rates[1] += (felt[1] * 0.42 * stiff - (motion.roll - grade.across) * 88. - motion.rates[1] * 10.) * dt;
+        let (lead, runs) = (ask * BELT * MEERKAT_SCALE * 0.72, if contact > 0. || !belts { 1. } else { 1.25 });
+        motion.travel[0] += (ahead * runs + lead) * dt;
+        motion.travel[1] += (ahead * runs - lead) * dt;
+        Step { by: [sin * along + cos * over, -cos * along + sin * over], turn: da, felt }
     }
 
-    fn settle(&mut self, grade: Grade, dt: f64) {
+    /// How far its front wheels are turned, radians.
+    pub(super) fn lock(&self) -> f64 {
+        let pace = self.motion.speed;
+        self.motion.steer * (0.48 / (1. + 0.00272 * pace * pace))
+    }
+
+    /// Weight goes back under power and out of a turn, against stiff springs.
+    fn settle(&mut self, grade: Grade, felt: [f64; 2], dt: f64) {
+        let stiff = if self.frame == Frame::Meerkat { 0.5 } else { 1. };
         let motion = &mut self.motion;
+        motion.rates[0] += (felt[0] * 0.34 * stiff - (motion.pitch - grade.along) * 96. - motion.rates[0] * 11.) * dt;
+        motion.rates[1] += (felt[1] * 0.42 * stiff - (motion.roll - grade.across) * 88. - motion.rates[1] * 10.) * dt;
         motion.pitch = clamp(motion.pitch + motion.rates[0] * dt, grade.along - 0.3, grade.along + 0.3);
         motion.roll = clamp(motion.roll + motion.rates[1] * dt, grade.across - 0.3, grade.across + 0.3);
     }

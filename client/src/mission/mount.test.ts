@@ -7,7 +7,6 @@ test('a gun is had in the chase for as long as its step lasts, and on open groun
   const chase = { ...sights, ride: 4 } as never;
   assert.equal(mountOf({ step: 'chase', pursuit: chase })?.id, 4);
   assert.equal(mountOf({ step: 'operation', pursuit: chase }), undefined, 'the chase is over');
-  assert.equal(mountOf({ step: 'operation', conquest: { ride: { ...sights, id: 7 } } })?.id, 7);
-  assert.equal(mountOf({ step: 'operation', conquest: {} }), undefined, 'on foot');
-  assert.equal(mountOf({ step: 'operation' }), undefined);
+  assert.equal(mountOf({ step: 'operation', ride: { ...sights, id: 7 } as never })?.id, 7);
+  assert.equal(mountOf({ step: 'operation' }), undefined, 'on foot');
 });

@@ -106,6 +106,8 @@ impl Hands {
                 aim: one() < 0.3,
                 fire: one() < 0.4,
                 interact: one() < 0.2,
+                brake: one() < 0.2,
+                mend: one() < 0.2,
                 ..Held::default()
             };
         }
