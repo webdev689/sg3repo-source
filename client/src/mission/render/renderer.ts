@@ -1,8 +1,8 @@
 // The Hollow Orbit's world renderer over WebGPU, drawing what ChatGPT's `src/render.js` draws, the way it draws it:
 // shapes built on the CPU between `begin` and `end`, cached batches built once and drawn on each frame that names
-// them, then at `end` the sky, every batch's plain faces, tiles and sprites with depth, and last their glows added
-// without depth writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the
-// reference's do.
+// them. `end` draws all that is solid, nothing of it covered by the sky, which comes after; then what blends with
+// what is behind it: every batch's sprites and contact marks, vehicles' glass, and last the glows, added without depth
+// writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the reference's do.
 import { actorDepth, actorSampler } from '../../gpu/actorShadow.ts';
 import { castPipeline, CONTACT_BLEND, shadowLayout } from '../../gpu/missionShadow.ts';
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
@@ -119,7 +119,7 @@ export async function renderer(
   const layout = device.createPipelineLayout({
     bindGroupLayouts: [frameLayout, pictureLayout, receivers, ...(strikes ? [strikes.layout] : [])],
   });
-  // The sky is drawn with no depth test, as the reference draws it; glow tests depth but never writes it.
+  // The sky and the glow test depth but never write it.
   const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
     if (mode === 4) return { module, entryPoint: 'sky_corner' };
     if (mode === 6) return { module, entryPoint: 'model_vertex', buffers: [VERTEX, POSE], constants: { mode } };
@@ -140,7 +140,7 @@ export async function renderer(
       depthStencil: {
         format: DEPTH,
         depthWriteEnabled: mode !== 4 && mode !== 5 && mode !== 3,
-        depthCompare: mode === 4 ? 'always' : 'greater-equal',
+        depthCompare: 'greater-equal',
       },
     });
   const [sky, plain, tiled, sprited, glowing, modeled, contact, caster, mipmaps, focus] = await Promise.all([
@@ -237,6 +237,7 @@ export async function renderer(
     tx.drawn = frames;
     return tx.group;
   }
+  const textureOf = (c: Picture): GPUTexture => (useTex(c), textures.get(c)!.texture);
 
   // The frame's vertices are packed into `spare` and copied into `dynamic`, both kept and grown as frames grow.
   let spare: Float32Array | null = null,
@@ -490,6 +491,26 @@ export async function renderer(
       pass.setBindGroup(1, blank);
       pass.setBindGroup(2, shadeGroup);
       if (strikes) pass.setBindGroup(3, strikes.group);
+      /** Draws every batch's faces of these modes, in the order the frame named the batches. */
+      const faces = (...modes: readonly Mode[]) => {
+        let using: GPURenderPipeline | undefined, from: GPUBuffer | undefined;
+        for (const { buffer, specs } of list)
+          for (const { mode, tex, off, len } of specs) {
+            if (!buffer || mode === 7 || !modes.includes(mode)) continue;
+            if (tex) pass.setBindGroup(1, useTex(tex));
+            if (from !== buffer) pass.setVertexBuffer(0, (from = buffer));
+            if (using !== pipelines[mode]) pass.setPipeline((using = pipelines[mode]));
+            pass.draw(len, 1, off);
+          }
+      };
+      faces(0, 1);
+      const models = list.map((batch) => batch.models);
+      fleet.draw(pass, modeled, models, planes, frames, (atlas) => pass.setBindGroup(1, useTex(atlas)));
+      worn?.draw('solid', pass, planes, frames, textureOf);
+      // Whatever its own depth, all that is past the ground is drawn at the farthest there is: any ground hides it.
+      const { width, height } = screen;
+      pass.setBindGroup(1, blank);
+      pass.setViewport(0, 0, width, height, 0, 0);
       pass.setPipeline(sky);
       pass.draw(3);
       hang?.(pass, aloft);
@@ -497,26 +518,12 @@ export async function renderer(
         pass.setBindGroup(1, blank);
         pass.setBindGroup(2, shadeGroup);
       }
-      for (const glowPass of [false, true]) {
-        for (const { buffer, specs } of list) {
-          if (buffer) pass.setVertexBuffer(0, buffer);
-          for (const { mode, tex, off, len } of specs) {
-            if (mode === 7 || (mode === 5) !== glowPass) continue;
-            if (tex) pass.setBindGroup(1, useTex(tex));
-            pass.setPipeline(pipelines[mode]);
-            pass.draw(len, 1, off);
-          }
-        }
-        if (glowPass) continue;
-        const models = list.map((batch) => batch.models);
-        fleet.draw(pass, modeled, models, planes, frames, (atlas) => pass.setBindGroup(1, useTex(atlas)));
-        const wears = worn?.draw(pass, planes, frames, (atlas) => {
-          useTex(atlas);
-          return textures.get(atlas)!.texture;
-        });
-        // The glows read no picture, but one of their own layout still has to be bound.
-        if (wears) pass.setBindGroup(1, blank);
-      }
+      pass.setViewport(0, 0, width, height, 0, 1);
+      faces(2, 3);
+      worn?.draw('glass', pass, planes, frames, textureOf);
+      // The glows read no picture, but one of their own layout still has to be bound.
+      pass.setBindGroup(1, blank);
+      faces(5);
       strikes?.over(pass);
       pass.end();
       if (glass || hot) focus.draw(encoder, screen, glass, hot);

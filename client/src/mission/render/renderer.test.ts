@@ -5,7 +5,7 @@ import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { frameOf, recordingDevice, screen, picture, CAM, made, type Buffer, type Step } from './rendererForTests.ts';
 import { WORLD_SHADER } from './shader.ts';
 
-test('the sky skips depth, shapes, sprites and models write it, glow adds without writes', async () => {
+test('the sky gives way to all that is drawn, shapes, sprites and models write depth, glow adds without writes', async () => {
   const { pipelines } = await made();
   const states = pipelines
     .filter(({ desc }) => !desc.label)
@@ -17,7 +17,7 @@ test('the sky skips depth, shapes, sprites and models write it, glow adds withou
       desc.primitive?.cullMode,
     ]);
   assert.deepEqual(states, [
-    [4, 'always', false, false, 'none'],
+    [4, 'greater-equal', false, false, 'none'],
     [0, 'greater-equal', true, false, 'none'],
     [1, 'greater-equal', true, false, 'none'],
     [2, 'greater-equal', true, false, 'none'],
@@ -84,7 +84,7 @@ test('poses from cached and moving models share one upload, one mesh draw per pa
   const steps = passes[0]!;
   assert.deepEqual(
     steps.filter((s) => 'pipeline' in s).map((s) => s.pipeline),
-    [4, 6, 5],
+    [6, 4, 5],
   );
   assert.deepEqual(
     steps.filter((s) => 'instances' in s),
@@ -211,7 +211,7 @@ test('model culling accounts for wide phone and tall tablet projections at the s
   assert.equal(paint(768, 576), 3);
 });
 
-test('a frame draws the sky, then every batch without its glow in the order named, the frame last, then the glows', async () => {
+test('a frame draws every solid shape, the sky past them, what blends over both, the frame last, then the glows', async () => {
   const { g, passes } = await made();
   const [one, two] = [picture('one'), picture('two')];
   g.begin(CAM, false);
@@ -223,33 +223,58 @@ test('a frame draws the sky, then every batch without its glow in the order name
   });
   g.tile(two, [0, 0, -7], [1, 0, -7], [1, 1, -7], [0, 1, -7]);
   g.box(0, 0, -6, 1, 1, 1, '#808080');
+  g.sprite(two, 0, 0, -5, 1, 1);
   g.end();
   const steps = passes[0] ?? [];
   const [cached, dynamic] = steps.flatMap((step) => ('vertices' in step ? [step.vertices] : []));
   assert.notEqual(cached, dynamic);
   assert.deepEqual(steps, [
     { group: 1, picture: undefined },
-    { pipeline: 4 },
-    { draw: 3, first: 0 },
     { vertices: cached },
     { pipeline: 0 },
     { draw: 3, first: 0 },
-    { group: 1, picture: one },
-    { pipeline: 2 },
-    { draw: 6, first: 3 },
     { vertices: dynamic },
-    { pipeline: 0 },
     { draw: 36, first: 0 },
     { group: 1, picture: two },
     { pipeline: 1 },
     { draw: 6, first: 36 },
+    { group: 1, picture: undefined },
+    { depths: [0, 0] },
+    { pipeline: 4 },
+    { draw: 3, first: 0 },
+    { depths: [1, 0] },
+    { group: 1, picture: one },
+    { vertices: cached },
+    { pipeline: 2 },
+    { draw: 6, first: 3 },
+    { group: 1, picture: two },
+    { vertices: dynamic },
+    { draw: 6, first: 42 },
+    { group: 1, picture: undefined },
     { vertices: cached },
     { pipeline: 5 },
     { draw: 6, first: 9 },
     { vertices: dynamic },
-    { pipeline: 5 },
-    { draw: 6, first: 42 },
+    { draw: 6, first: 48 },
   ]);
+});
+
+test('no leaf is blended before the ground behind it is drawn, whichever batch either is in', async () => {
+  const gpu = recordingDevice(),
+    g = await renderer(gpu.device, () => screen, undefined, true);
+  g.begin(CAM, true);
+  for (const cell of ['near', 'far'])
+    g.cache(cell, () => {
+      g.sprite(picture(cell), 0, 0, -9, 1, 1);
+      g.tri([0, 0, -9], [1, 0, -9], [0, 1, -9], '#808080');
+    });
+  g.end();
+  let pipeline = NaN;
+  const drawn = gpu.passes.at(-1)!.flatMap((step) => {
+    if ('pipeline' in step) pipeline = step.pipeline;
+    return 'draw' in step ? [pipeline] : [];
+  });
+  assert.deepEqual(drawn, [0, 0, 4, 2, 2]);
 });
 
 test('a cached batch is built once, and drawn only on the frames that name it', async () => {
@@ -524,6 +549,7 @@ test('the field light window stays fixed through head turns and selects distinct
     const buffers: Buffer[] = [];
     for (const step of p) {
       if ('vertices' in step) bound = step.vertices;
+      if ('depths' in step) bound = undefined;
       if ('draw' in step && bound) buffers.push(bound);
     }
     return buffers;
