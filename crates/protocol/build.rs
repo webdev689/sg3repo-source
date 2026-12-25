@@ -9,10 +9,12 @@ const SCHEMAS: [(&str, &str); 2] =
     [("to_room.fbs", "to_room_generated.rs"), ("from_room.fbs", "from_room_generated.rs")];
 /// What the mission is built from, part of the protocol's version, from the repository's root: the Rust in each
 /// folder, but its tests' own files, and each other file whole. `cargo xtask schema` takes them the same way.
-const MISSION: [&str; 5] = [
+const MISSION: [&str; 7] = [
+    "crates/company/src",
     "crates/mission/src",
     "crates/rules/src",
     "crates/mission/agreed.txt",
+    "shared/rooms/rally.ts",
     "tools/stargrim/bulwark-poses.tsv",
     "tools/stargrim/dorset-impact.tsv",
 ];
