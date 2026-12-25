@@ -39,7 +39,7 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
 - **A soldier's new pose is sent as little as it can be.** Fletcher's pass over the yard fells some eighty riflemen in
   three seconds, each with a new picture twenty times a second. The pixels go to the texture as they are painted, never
   read back from the canvas (`fill`), only the part of the picture the body is in is sent (`inked`), and the smaller
-  copies stop where one still shows a body.
+  copies stop where one still shows a body. The Husks, the Skitterlings, the Flickers and the crew go the same way.
 - **Of a horde, only the bodies in view are posed.** On a mission a body casts no shadow but the one at its feet, so
   one out of view changes nothing the player sees. A soldier in the yard is drawn as far out of view as Raum's low sun
   can throw his shadow into it.

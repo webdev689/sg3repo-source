@@ -5,7 +5,7 @@ import { basis } from '../render/geometry.ts';
 import { facing } from '../field/fronts.ts';
 import { bay, pairedAction, releaseWeight, takeWeight, type CarryAction, type Point } from '../recovery.ts';
 import type { G, Picture } from '../render/g.ts';
-import { repainted } from '../render/repainted.ts';
+import { fill, repainted } from '../render/repainted.ts';
 import type { Look, Run } from '../run.ts';
 import { clamp, cos, ease, hypot, mix, sin } from '../scene/shared.ts';
 import { footed } from '../scene/level.ts';
@@ -214,9 +214,6 @@ export function layDown(g: G, body: Picture, x: number, z: number, ground: numbe
 
 function actor(sheet: Uint32Array) {
   const picture = repainted(width, height);
-  const ctx = picture.getContext('2d')!;
-  const pixels = ctx.createImageData(width, height);
-  const dst = new Uint32Array(pixels.data.buffer);
   let last = -1,
     dressed = '';
   let heads: Uint32Array[] = [];
@@ -237,8 +234,8 @@ function actor(sheet: Uint32Array) {
       last = -1;
     }
     if (cell !== last) {
-      rescueCell(sheet, cell, dst, heads[cell < stride ? 0 : cell % 8]!, skins[kit.tone]!, passenger);
-      ctx.putImageData(pixels, 0, 0);
+      const head = heads[cell < stride ? 0 : cell % 8]!;
+      fill(picture, (pixels) => rescueCell(sheet, cell, pixels, head, skins[kit.tone]!, passenger));
       g.dirty(picture);
       last = cell;
     }

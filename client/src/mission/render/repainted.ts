@@ -28,7 +28,8 @@ export function fill<Note>(
 ): Note {
   const { width, height } = picture;
   const ctx = picture.getContext('2d')!;
-  const image = spare.get(`${width}×${height}`)?.pop() ?? ctx.createImageData(width, height);
+  // What it was last filled from is still here where it was never sent.
+  const image = inMemory.get(picture) ?? spare.get(`${width}×${height}`)?.pop() ?? ctx.createImageData(width, height);
   const pixels = new Uint32Array(image.data.buffer);
   pixels.fill(0);
   const note = paint(pixels);

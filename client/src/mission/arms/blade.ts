@@ -6,6 +6,7 @@ import { draw, type Pen, canvas } from '../crew/pen.ts';
 import { rack } from '../crew/rack.ts';
 import { inflated } from '../fetch.ts';
 import type { G } from '../render/g.ts';
+import { fill, repainted } from '../render/repainted.ts';
 import type { Run } from '../run.ts';
 import type { Edges } from '../scene/screen.ts';
 import { ease } from '../scene/shared.ts';
@@ -194,10 +195,10 @@ function contact(pen: Pen, [x, y]: [number, number], frame: number, accent: stri
   }
 }
 
-// Refresh the colour table only on changes of appearance. In combat one
-// 96 × 80 surface remains resident, with the same foot pivot as fieldPlayer.
-function thirdPerson() {
-  const body = surface(96, 80);
+/** A soldier with the blade out, which each one drawn keeps their own of, on the same foot pivot as fieldPlayer's. The
+ *  colour table is refreshed only on changes of appearance. */
+export function bladeSoldier() {
+  const picture = repainted(96, 80);
   const tags = new Uint8Array(96 * 80);
   let ink = '',
     sample = '',
@@ -231,33 +232,22 @@ function thirdPerson() {
     const stamp = [row, dir, spark, !!world].join('/');
     if (stamp !== sample || previous !== dress) {
       previous = dress;
-      atlas.soldier(body.pixels, row, dir, ramp, tags);
-      const step = clip === 'walk' ? atlas.mount.walkIndex[index]! : -1;
-      const visibleHead = dress(body.pixels, tags, dir, atlas.mount.offsets[row * 8 + dir]!, step);
-      if (pack) rack(body.pixels, dir, run.gun, clip === 'walk' ? 'walk' : 'idle', Math.max(0, step), visibleHead);
-      body.post();
-      const point = atlas.contact(clip, dir);
-      if (spark >= 0 && point) contact(body.pen, point, spark, accents[foundry]);
-      world?.dirty(body.pen.canvas);
+      const point = spark >= 0 && atlas.contact(clip, dir);
+      fill(
+        picture,
+        (pixels) => {
+          atlas.soldier(pixels, row, dir, ramp, tags);
+          const step = clip === 'walk' ? atlas.mount.walkIndex[index]! : -1;
+          const visibleHead = dress(pixels, tags, dir, atlas.mount.offsets[row * 8 + dir]!, step);
+          if (pack) rack(pixels, dir, run.gun, clip === 'walk' ? 'walk' : 'idle', Math.max(0, step), visibleHead);
+        },
+        point ? (pen) => contact(pen, point, spark, accents[foundry]) : undefined,
+      );
+      world?.dirty(picture);
       sample = stamp;
     }
-    return body.pen.canvas;
+    return picture;
   };
-}
-
-let third: ReturnType<typeof thirdPerson> | undefined;
-export function bladeSoldier(
-  run: Run,
-  move: BladeState,
-  dir: number,
-  skin: number,
-  steel: boolean,
-  steady: boolean,
-  pack: boolean,
-  dress: ReturnType<typeof bladeOutfit>,
-  world?: G,
-) {
-  return (third ??= thirdPerson())(run, move, dir, skin, steel, steady, pack, dress, world);
 }
 
 type HipPose = { dir: number; step: number; clip: string; index: number };

@@ -2,7 +2,7 @@
 // One run seed and spawn choose the same silhouette through the cutscene, combat and fall.
 import { inflated } from '../fetch.ts';
 import type { G } from '../render/g.ts';
-import { repainted } from '../render/repainted.ts';
+import { fill, repainted } from '../render/repainted.ts';
 import { latticeLook, latticePigment, type LatticeLook } from './appearance.ts';
 import { markExposure } from './lattice.ts';
 
@@ -11,7 +11,7 @@ type Joint = [number, number];
 type Frame = { picture: OffscreenCanvas; bore: Joint; head: Joint; hands: [Joint, Joint] };
 type Actor = {
   look: LatticeLook;
-  ctx: OffscreenCanvasRenderingContext2D;
+  picture: OffscreenCanvas;
   colors: Uint32Array;
   index: number;
   frame?: Frame;
@@ -29,8 +29,6 @@ export class FlickerArt {
   private readonly palette: Uint32Array;
   private readonly offsets: Uint32Array;
   private readonly stride: number;
-  private readonly image = new ImageData(160, 112);
-  private readonly pixels = new Uint32Array(this.image.data.buffer);
   private seed = 0;
 
   constructor(raw: ArrayBuffer) {
@@ -68,7 +66,7 @@ export class FlickerArt {
     if (seen) return seen;
     const actor = {
       look: latticeLook(this.seed, 'flicker', id),
-      ctx: repainted(160, 112).getContext('2d')!,
+      picture: repainted(160, 112),
       colors: new Uint32Array(this.palette.length),
       index: -1,
     };
@@ -78,20 +76,27 @@ export class FlickerArt {
   }
 
   private paint(actor: Actor, index: number): Frame {
-    const { bytes, view, pixels } = this;
-    const { look, colors, ctx } = actor;
-    const start = this.offsets[index]!,
-      end = this.offsets[index + 1]!;
+    const { view } = this;
+    const { look, picture } = actor;
+    const start = this.offsets[index]!;
     const joint = (at: number): Joint => {
       const x = view.getFloat32(start + at, true),
         y = view.getFloat32(start + at + 4, true);
       verify(Number.isFinite(x) && Number.isFinite(y));
       return [look.mirrored ? 159 - x : x, y];
     };
-    const frame: Frame = { picture: ctx.canvas, bore: joint(0), head: joint(8), hands: [joint(16), joint(24)] };
-    pixels.fill(0);
+    const frame: Frame = { picture, bore: joint(0), head: joint(8), hands: [joint(16), joint(24)] };
+    fill(picture, (pixels) => this.decode(pixels, actor, start + 32, this.offsets[index + 1]!));
+    markExposure(picture, index);
+    actor.index = index;
+    actor.frame = frame;
+    return frame;
+  }
+
+  /** Draws the colour runs from `pos` to `end` in the actor's own pigment into clear `pixels`. */
+  private decode(pixels: Uint32Array, { look, colors }: Actor, pos: number, end: number) {
+    const { bytes } = this;
     const step = look.mirrored ? -1 : 1;
-    let pos = start + 32;
     while (pos < end) {
       const x = bytes[pos++]!,
         y = bytes[pos++]!,
@@ -111,11 +116,6 @@ export class FlickerArt {
         dst += step;
       }
     }
-    ctx.putImageData(this.image, 0, 0);
-    markExposure(ctx.canvas, index);
-    actor.index = index;
-    actor.frame = frame;
-    return frame;
   }
 
   frame(id: number, clip: string, phase: number, dir: number, g?: Pick<G, 'dirty'>): Frame {

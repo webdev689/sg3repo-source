@@ -3,19 +3,23 @@ import { test } from 'node:test';
 import { latticeLook, latticePigment } from './appearance.ts';
 import { exposure } from './lattice.ts';
 import { FlickerArt } from './flickerArt.ts';
-
-globalThis.ImageData = class {
-  data: Uint8ClampedArray;
-  constructor(w: number, h: number) {
-    this.data = new Uint8ClampedArray(4 * w * h);
-  }
-} as unknown as typeof ImageData;
+import { sent } from '../render/repainted.ts';
 
 class Canvas {
-  pixels = new Uint32Array(160 * 112);
+  readonly width = 160;
+  readonly height = 112;
+  pixels = new Uint32Array(this.width * this.height);
   readonly getContext = (kind: string) => {
     assert.equal(kind, '2d');
-    return { canvas: this, putImageData: (image: ImageData) => this.pixels.set(new Uint32Array(image.data.buffer)) };
+    return {
+      createImageData: (width: number, height: number) => ({
+        width,
+        height,
+        data: new Uint8ClampedArray(4 * width * height),
+      }),
+      getImageData: () => assert.fail('a frame is read back from its canvas'),
+      putImageData: (image: ImageData) => this.pixels.set(new Uint32Array(image.data.buffer)),
+    };
   };
 }
 globalThis.OffscreenCanvas = Canvas as unknown as typeof OffscreenCanvas;
@@ -82,6 +86,17 @@ test('mirrored arms, muzzle and pigment stay with each spawn from listen to burs
   }
   assert.equal(seen.size, 6);
   assert.equal(dirty, 24 * (1 + clips.length));
+});
+
+test('a frame is sent to the GPU as it was painted', () => {
+  const bank = new FlickerArt(sample().raw);
+  const { picture } = bank.frame(8, 'charge', 0.6, 0);
+  let texels = new Uint32Array();
+  const writeTexture = ({ mipLevel }: { mipLevel: number }, data: Uint32Array<ArrayBuffer>) => {
+    if (!mipLevel) texels = data;
+  };
+  assert.ok(sent({ writeTexture } as unknown as GPUQueue, picture, {} as GPUTexture));
+  assert.deepEqual(texels, (picture as unknown as Canvas).pixels);
 });
 
 test('a replay gets a fresh surface and the same sampled pose', () => {
