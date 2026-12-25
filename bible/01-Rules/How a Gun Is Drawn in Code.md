@@ -22,9 +22,20 @@ drawing. Where the gun points is in [[Weapon Perspective]].
    round or shrunk. The aimed view is the back of the gun as the hand holds it: the same parts, in the same order and
    tones. An edge that runs along the gun points to the crosshair.
 
+## A gun that takes parts
+
+1. **A part is a solid on the gun's own axes, seen by the gun's own camera.** Its perspective is then right before
+   anyone looks at it. A part is never drawn by itself and laid on the picture.
+2. **The first choice in each slot is the plain gun.** Adding a part to a slot never changes the plain gun by a pixel.
+3. **Any part goes with any other.** Each is a layer with its own depth, and the nearer pixel shows.
+4. **The attachment rail has an unbroken rib down each side.** They are the gun's longest lines to the crosshair.
+5. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it.
+6. **A colour changes the hue and nothing else.** The steps of light and dark, the dark line round each part and the
+   maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective.
+
 ## The steps
 
-The owner sees each step before the next.
+The owner sees each step before the next. One command builds the gun and runs every check before each showing.
 
 1. Photographs of the real thing, or concept art, of the sides the views show.
 2. The shape and the grip, in the hand.
@@ -48,8 +59,12 @@ look at. They are Claude's, each the owner's to change, and are measured without
 | Separate shapes in 100 pixels | 47 | 35 | Under 35 |
 | Share of the gun in plain patches over 40 pixels | 14% | 23% | Over 23% |
 
+Where the long edges meet is measured too, for each sight in the ready view: within 8 pixels of the crosshair, as
+[[Weapon Perspective]] asks.
+
 The renderer, the Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. A gun still
 on trial has its source beside its private page.
 
-Links: [[Guns Drawn in Code Follow the Locked Guidelines]], [[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
+Links: [[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],
+[[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
 [[How the World Is Drawn]]
