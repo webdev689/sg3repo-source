@@ -7,7 +7,7 @@ import { craterRevision, excavate, fieldLights, perimeter, relayTrail, type Crat
 import { assault } from './assault.ts';
 import { loadMotors, motors } from '../vehicles/motorPool.ts';
 import { firefight } from './fronts.ts';
-import { peat } from './paint.ts';
+import { peat, plating } from './paint.ts';
 import { conflict } from './conflict.ts';
 import { district, viaduct } from './district.ts';
 import { drift, gust } from './drift.ts';
@@ -74,8 +74,9 @@ function draw(
 ): void {
   g.cache('raum', () => {
     reseed();
+    const skin = plating();
     terrain(g);
-    beached(g);
+    beached(g, skin);
     scars(g);
     weather(g);
     district(g);
@@ -84,7 +85,7 @@ function draw(
     viaduct(g);
     surface(g);
     soil ??= peat();
-    wreckage(g);
+    wreckage(g, skin);
   });
   g.cache('raum-fence', () => perimeter(g, open), String(open));
   const revision = craterRevision(craters);

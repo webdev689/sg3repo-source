@@ -3,13 +3,13 @@
 import type { G, Point } from '../render/g.ts';
 import { DeepReach } from '../wreck/wreck.ts';
 import { height } from './ground.ts';
-import { skin } from './paint.ts';
+import type { Skin } from './paint.ts';
 import { crystal } from './terrain.ts';
 import { cos, sin, tau, R } from './kit.ts';
 
 const soot = '#182029',
   hot = '#eb7946';
-function engine(g: G) {
+function engine(g: G, skin: Skin) {
   const { abyss, plate, brass, verdigris } = DeepReach.colors;
   const root = height(-64, -136);
   // The bell opens toward the pad, tipped up on a severed bearing.
@@ -44,7 +44,7 @@ function engine(g: G) {
   g.rod(ring(0, 0, -6), ring(2, 0.63, 0.9), 1.57, plate, 9);
   g.rod(ring(2, 0.63, 0.9), ring(2, 0.73, 1.1), 1.21, abyss, 9);
 }
-function keel(g: G) {
+function keel(g: G, skin: Skin) {
   const { abyss, plate, brass, verdigris } = DeepReach.colors;
   const previous: Point[] = [];
   for (let i = 0; i < 7; i++) {
@@ -77,9 +77,9 @@ function keel(g: G) {
   }
 }
 
-export function wreckage(g: G) {
-  engine(g);
-  keel(g);
+export function wreckage(g: G, skin: Skin) {
+  engine(g, skin);
+  keel(g, skin);
   for (const s of [-1, 1]) {
     for (let i = 0; i < 19; i++) {
       const x = s * R(53, 58),
