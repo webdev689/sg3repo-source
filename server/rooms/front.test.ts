@@ -11,7 +11,7 @@ const UUID = '0b6c1f0e-5a2d-4c1b-9f43-7d0e2a9c8b11';
 const ROOM = runRoom(UUID);
 /** Cloudflare's count of joins, letting every one through. */
 const UNCOUNTED: Counter = { limit: () => Promise.resolve({ success: true }) };
-const LOCAL = { PAGES: '', COMMIT: '', JOINS: UNCOUNTED, NETWORK_JOINS: UNCOUNTED };
+const LOCAL = { PAGES: '', COMMIT: '', BUILD: '', JOINS: UNCOUNTED, NETWORK_JOINS: UNCOUNTED };
 
 /** A join as a page on the loopback address asks it, with what a test changes. */
 function join(path = `/room/${ROOM}?v=${PROTOCOL}`, headers: Record<string, string> = {}): Request {
@@ -46,10 +46,10 @@ test('a join of the city goes to the copy it names, else its first with a place,
   assert.equal(await joinCopy(city('&copy=3'), full(Infinity)), null);
 });
 
-test('the health answer names the commit and the protocol, for any page, never kept', async () => {
-  const decided = await front(new Request('https://rooms.test/health'), { ...LOCAL, COMMIT: 'abc123' });
+test('the health answer names the commit, the build and the protocol, for any page, never kept', async () => {
+  const decided = await front(new Request('https://rooms.test/health'), { ...LOCAL, COMMIT: 'abc123', BUILD: 'b1' });
   assert.ok('answer' in decided);
-  assert.deepEqual(await decided.answer.json(), { ok: true, commit: 'abc123', protocol: PROTOCOL });
+  assert.deepEqual(await decided.answer.json(), { ok: true, commit: 'abc123', build: 'b1', protocol: PROTOCOL });
   assert.equal(decided.answer.headers.get('cache-control'), 'no-store');
   assert.equal(decided.answer.headers.get('access-control-allow-origin'), '*');
 });

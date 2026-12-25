@@ -62,23 +62,14 @@ test('a Company is given a ticket for its vessel and its mission, a player in no
   assert.equal((await ticket('Ben'))[0], 403);
 });
 
-test('a player in no Company leads a mission of their own, which nobody else is on', async () => {
-  const { ask, ids, database } = await company();
-  const people = ['Cal', 'Ben'].map((name) => ({ account: ids[name]!, network: name, slot: 0 }));
-  const own = () => aboard(database, ids['Cal']!, people);
-  assert.deepEqual(await own(), { gone: [ids['Ben']], vessel: null, leader: ids['Cal'] });
-  await ask('Ada', 'invite', 'Cal');
-  await ask('Cal', 'accept', 'Ada');
-  assert.deepEqual((await own()).gone, [ids['Ben']], 'one who has joined a Company since finishes what they are on');
-});
-
 test('one who is not in the Company, or no longer, is let go from its vessel', async () => {
   const { ask, says } = await company();
   assert.deepEqual((await says(['Ada', 0], ['Ben', 0])).gone, []);
   assert.deepEqual((await says(['Ada', 0], ['Cal', 0])).gone, ['Cal']);
   assert.equal((await says(['Ben', 0])).leader, 'Ada', 'and who leads it is told, there or not');
   await ask('Ada', 'remove', 'Ben');
-  assert.ok((await says(['Ada', 0], ['Ben', 0])).gone.includes('Ben'));
+  assert.deepEqual((await says(['Ada', 0], ['Ben', 0])).gone, ['Ada', 'Ben'], 'a Company of one has ended');
+  assert.deepEqual(await says(['Ada', 0]), { gone: ['Ada'], vessel: null, leader: undefined }, 'and nobody leads it');
 });
 
 test('the vessel is that of the commander its leader has aboard, else the one they played last', async () => {

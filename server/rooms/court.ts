@@ -5,22 +5,15 @@
 // title they have not earned is not shown.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
-import {
-  FromRoom,
-  FromRoomBody,
-  People,
-  Person,
-  Vessel as Ship,
-  Welcome,
-} from '../../generated/messages/ts/from_room.ts';
+import { FromRoomBody, People, Person, Vessel as Ship } from '../../generated/messages/ts/from_room.ts';
 import { ToRoom, ToRoomBody, Walk } from '../../generated/messages/ts/to_room.ts';
-import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { FACTION_NAMES } from '../../shared/armory.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { careerOf, titleWorn } from '../../shared/crew/commanderCareer.ts';
 import { callsignOf } from '../accounts/names.ts';
 import type { Flown } from '../accounts/vessels.ts';
+import { finished, welcomeBytes } from './fromRoom.ts';
 
 /** How many times a second the city says who is there, as often as a page says where it is. */
 const COURT_HZ = 10;
@@ -89,11 +82,6 @@ function hereOf(bytes: Uint8Array): Here | null {
   }
 }
 
-function finished(builder: Builder, type: FromRoomBody, body: number): Uint8Array {
-  FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, type, body));
-  return builder.asUint8Array().slice();
-}
-
 /** Opens a Sol Court with no one in it, or, of fewer `places`, a deck: `vessel` answers whose, once it is known. */
 export function openCourtDoor(places = COURT_PLACES, vessel: () => Flown | null = () => null): RoomDoor {
   const visitors = new Map<number, Visitor>();
@@ -151,10 +139,6 @@ export function openCourtDoor(places = COURT_PLACES, vessel: () => Flown | null 
     steppedFor: () => people,
     disagreed: () => false,
     kept: () => null,
-    welcome: (player) => {
-      const builder = new Builder(64);
-      const body = Welcome.createWelcome(builder, PROTOCOL, player, COURT_HZ, 0, 0);
-      return finished(builder, FromRoomBody.Welcome, body);
-    },
+    welcome: (player) => welcomeBytes(player, COURT_HZ),
   };
 }

@@ -33,8 +33,9 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 
 ## How it works
 
-- **The Worker** (`server/rooms/worker.ts`, `front.ts`) answers `/health` with `{ ok, commit, protocol }`, and decides
-  each join of `/room/<name>?v=<protocol>` before any room's object is made:
+- **The Worker** (`server/rooms/worker.ts`, `front.ts`) answers `/health` with `{ ok, commit, build, protocol }`
+  (the build is what a deploy knows its rooms by, [[Deploying]]), and decides each join of
+  `/room/<name>?v=<protocol>` before any room's object is made:
 
 | A join | Its answer |
 |---|---|
@@ -84,15 +85,17 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     twice its places, as each page joins on one socket at a time, so every player on it can join at once, and the
     accounts are asked few sign-ins at once by one network. They are counted in a map as they come, play and go, so
     an open scans no other socket.
-  - Every message is held to the room's most bytes (4 KiB) before anything reads it, and to a token bucket for each
+  - A room holds at most 64 sockets, however many networks open them, as every answer goes to every socket that plays.
+  - Every message is held to the room's most bytes before anything reads it (4 KiB for a run, 512 bytes for the city or
+    a vessel, 8,448 for the pads and the mission, whose word names a commander's crew), and to a token bucket for each
     socket: 120 a second, 120 at once, so no second takes more than 240. A page sends 60. The runtime holds a whole
     message before the room reads its size (locally up to 32 MiB, past which it closes the socket itself); what a very
     large one costs a room on Cloudflare is not yet measured live.
   - While anyone plays, the room ticks at its rules' rate. A late timer catches up whole, up to 6 ticks a fire, a tenth
     of a second; past that the time is let go, so a long stall is not run in one burst that makes the next fire late
     too. The room's clock moves on over the time let go unstepped (`room_let_go`), so the inputs pages made meanwhile
-    are caught up rather than left waiting. Answers go out once after a fire's ticks, when due. With no one playing
-    it stops ticking.
+    are caught up rather than left waiting; a mission of one, which steps only for its commander's turns, is given that
+    time to take them in. Answers go out once after a fire's ticks, when due. With no one playing it stops ticking.
   - An input the room does not take closes its socket with the reason.
   - Online, a player is let go as away once they fall 30 seconds behind in new inputs, a placeholder
     ([[How Long a Player Can Be Away]]): each input the room had not had buys them two ticks, up to 30 seconds ahead,
@@ -155,4 +158,5 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 - **Cloudflare charges a room's object for each second it is awake**, and the bot's Gateway object is awake all day. The
   owner has said the account is on the paid plan; the free one would pay for about 9 hours of play a day, all players'
   added up.
-- Each push to main deploys the rooms, with `PAGES` set to the game's pages ([[Deploying]]).
+- Each push to main that changes what the rooms are built of deploys them, with `PAGES` set to the game's pages; any
+  other leaves them up ([[Deploying]]).

@@ -88,7 +88,8 @@ and every page plays the same. A player in no Company has a room of their own fo
 - **Coming back.** The room keeps every turn since the start, in pieces of 2 s. A page that returns takes up to 4 s of
   the mission in one tick, and plays only that tick in a frame until it has caught up, so it goes on drawing
   (`Page::behind`, `game/fixedStep.ts`). Of what it missed it is told the last half second, that the mission began,
-  and how it ended.
+  and how it ended. A seat is its commander's alone: a player who joins as another of their
+  commanders has left the mission.
 - **Who is away.** A commander not heard from holds on for 0.2 s, stands still to 2 s, and then their soldier acts as a
   squadmate until they are heard again. A little spare is kept of each one's turns against a link that bunches them,
   as few as it needs.

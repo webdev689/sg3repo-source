@@ -2,17 +2,8 @@
 // file and of their crew's names the others are told.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
-import {
-  Frames,
-  FromRoom,
-  FromRoomBody,
-  Ground,
-  Rally as Rallied,
-  Stretch,
-  Welcome,
-} from '../../generated/messages/ts/from_room.ts';
+import { Frames, FromRoomBody, Ground, Rally as Rallied, Stretch } from '../../generated/messages/ts/from_room.ts';
 import { Say as Said, ToRoom, ToRoomBody, Turns } from '../../generated/messages/ts/to_room.ts';
-import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { type ArmoryChoice, FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
 import { commandRecord } from '../../shared/crew/commandRecord.ts';
 import { going, type Muster, muster } from '../../shared/crew/muster.ts';
@@ -21,6 +12,7 @@ import { crewKeys, fieldRecord, type Starfarer, starfarerRecord } from '../../sh
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { type FlownGround, type Rally, type Say, sayOf, type Soldier } from '../../shared/rooms/rally.ts';
 import { blocked, callsignOf, reserved } from '../accounts/names.ts';
+import { finished } from './fromRoom.ts';
 
 /** The file of a commander who has none a mission can be made from. */
 const RECRUIT = { version: 3, alias: 'Kestrel', save: 'orbit', cleared: true };
@@ -134,17 +126,6 @@ const clean = (soldier: Soldier): Soldier => {
   const fit = (text: string, otherwise: string) => (blocked(text) || reserved(text) ? otherwise : text);
   return { ...soldier, name: fit(soldier.name, 'Starfarer'), call: fit(soldier.call, 'Trooper') };
 };
-
-function finished(builder: Builder, type: FromRoomBody, body: number): Uint8Array {
-  FromRoom.finishFromRoomBuffer(builder, FromRoom.createFromRoom(builder, type, body));
-  return builder.asUint8Array().slice();
-}
-
-/** The welcome a page is given as it joins. */
-export function welcomeBytes(player: number, tickHz: number): Uint8Array {
-  const builder = new Builder(64);
-  return finished(builder, FromRoomBody.Welcome, Welcome.createWelcome(builder, PROTOCOL, player, tickHz, 0, 0));
-}
 
 export function rallyBytes(rally: Rally): Uint8Array {
   const builder = new Builder(1024),

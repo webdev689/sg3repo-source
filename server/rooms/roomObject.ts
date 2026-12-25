@@ -79,11 +79,16 @@ export class RoomObject extends DurableObject<Env> {
       [this.vessel, this.leader] = [vessel, leader];
       return gone.filter((account) => !this.flying(account));
     };
-    /** Tells the accounts who is here, and hears of the war where missions are flown. Answers whom to let go. */
+    /** Tells the accounts who is here, and hears of the war where missions are flown. Answers whom to let go. What one
+     *  of the two answers is gone by though the other fails, which has both asked again. */
     const tell = async (people: Present[], landed: string[]): Promise<string[]> => {
-      if (flies) this.war = await accounts.war();
-      if (own) return boarded(people, own.company);
-      return flies ? [] : accounts.stay(copy, people, landed);
+      const [said, heard] = await Promise.allSettled([
+        own ? boarded(people, own.company) : flies ? [] : accounts.stay(copy, people, landed),
+        flies && accounts.war().then((war) => (this.war = war)),
+      ]);
+      if (said.status === 'rejected') throw said.reason;
+      if (heard.status === 'rejected') throw heard.reason;
+      return said.value;
     };
     const door = () => {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
@@ -93,7 +98,9 @@ export class RoomObject extends DurableObject<Env> {
           count: (result) => accounts.count(result),
           // Whoever is settled may have left, and be playing another of their commanders.
           load: (whose) => arrived(whose, false),
-          leader: () => solo ?? this.leader,
+          // Nothing can be chosen before the war is known, so a Company's leader is not named until it is: their page
+          // would ask them for a mission they may have locked in.
+          leader: () => solo ?? (this.war && this.leader),
           pay: (whose, paid) => this.host!.keep(whose, JSON.stringify(paid)),
         });
         this.flying = missions.flying;

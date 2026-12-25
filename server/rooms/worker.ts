@@ -17,6 +17,7 @@ export interface Env {
   readonly NETWORK_JOINS: RateLimit;
   readonly PAGES: string;
   readonly COMMIT: string;
+  readonly BUILD: string;
 }
 
 /** Takes a join to close it at once, with a code and words the page reads. */

@@ -1,0 +1,191 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { crewOf } from '../../shared/crew/crewForTests.ts';
+import type { CompanyPage } from '../../shared/rooms/companyForTests.ts';
+import { markOf } from '../../shared/rooms/rally.ts';
+import { FILES, HOLD, bound, idsOf, pads, started, together } from './missionForTests.ts';
+
+/** A commander's file whose vessel brings these. */
+const bringing = (file: object, ...brought: string[]) => ({
+  ...file,
+  intro: { ordnance: Object.fromEntries(brought.map((id) => [id, 1])), brought },
+});
+
+test('each commander goes down with the four pieces their file brings, and a vessel’s own where it names others', async () => {
+  const files = {
+    ada: bringing(FILES.ada, 'beam', 'supply', 'barrage', 'boost'),
+    ben: bringing(FILES.ben, 'beam', 'beam', 'nuke', 'boost'),
+  };
+  const { ada, ben, pass } = await together(files);
+  pass(0.5);
+  const brought = (page: CompanyPage) => page.state().brought.map(({ id }) => id);
+  assert.deepEqual(brought(ada), ['beam', 'supply', 'barrage', 'boost']);
+  assert.deepEqual(brought(ben), ['gatling', 'supply', 'artillery', 'boost']);
+});
+
+test('a strike one commander calls is seen at work by the others, as another’s', async () => {
+  const { ada, ben, pass } = await together({ ada: bringing(FILES.ada, 'beam', 'supply', 'artillery', 'boost') });
+  pass(4);
+  let calls = 0;
+  pass(3, (page) => (page === ada && calls++ < 2 ? { acts: calls === 1 ? [{ call: 'beam' }] : ['ordnance'] } : {}));
+  const seen = (page: CompanyPage) => page.state().works?.map(({ slot, anothers }) => [slot, !!anothers]);
+  assert.deepEqual([seen(ada), seen(ben)], [[[7, false]], [[7, true]]]);
+});
+
+test('a rack holds what its caller’s rank gives, and one who was away as it was used finds the same on it', async () => {
+  const file = bringing(FILES.ada, 'pantherSupply', 'supply', 'artillery', 'boost');
+  file.intro.ordnance['pantherSupply'] = 3;
+  const { ada, ben, pass, gone, arrives } = await together({ ada: file });
+  gone(ben);
+  const acts: Record<number, object> = { 60: ['frag'], 240: [{ call: 'pantherSupply' }], 241: ['ordnance'] };
+  let tick = 0;
+  pass(12, () => ({ acts: acts[tick++] ?? [] }));
+  const left = (page: CompanyPage) => page.state().vehicles?.[0]?.roam?.supplies;
+  assert.deepEqual(left(ada), [12, 12]);
+  pass(5, () => {
+    const { p, tail, vehicles: [rack] = [] } = ada.state();
+    return { look: [Math.atan2(rack!.x - p.x, p.z - rack!.z), 0], z: 1, acts: tail ? ['use'] : [] };
+  });
+  const back = await arrives('ben');
+  pass(0.1);
+  back.lands();
+  pass(1);
+  for (const page of [ada, back]) assert.deepEqual(left(page), [11, 12]);
+});
+
+test('two commanders play one mission, each seeing the other where they went', async () => {
+  const { ada, ben, pass } = await together();
+  pass(3, (page) => ({ x: page === ada ? 1 : -1 }));
+  pass(1);
+  const [hers, theirs] = [ada.state(), ben.state()];
+  assert.deepEqual([hers.squad.me, theirs.squad.me], [0, 1]);
+  const apart = (one: number, other: number) => assert.ok(Math.abs(one - other) < 0.05, `${one} and ${other}`);
+  apart(hers.squad.mates.find(({ slot }) => slot === 1)!.p.x, theirs.p.x);
+  apart(theirs.squad.mates.find(({ slot }) => slot === 0)!.p.x, hers.p.x);
+  assert.ok(hers.p.x - theirs.p.x > 6, 'they walked apart');
+});
+
+test('one who loses the room comes back to the mission where it is, with the run they had or a new one', async () => {
+  const { ada, ben, pass, gone, arrives, restarts } = await together();
+  pass(2);
+  gone(ben);
+  pass(20);
+  const back = await arrives('ben');
+  pass(0.1);
+  assert.deepEqual([back.rally!.seat, back.rally!.start!.number], [1, 1]);
+  back.takesOver(ben);
+  back.follows();
+  pass(2, () => ({ x: 1 }));
+  gone(back);
+  const anew = await arrives('ben');
+  pass(0.1);
+  anew.lands();
+  pass(2, () => ({ x: 1 }));
+  pass(1);
+  const [hers, theirs] = [ada.state(), anew.state()];
+  assert.ok(Math.abs(hers.t - theirs.t) < 0.5, `${hers.t} and ${theirs.t}`);
+  assert.ok(Math.abs(hers.squad.mates.find(({ slot }) => slot === 1)!.p.x - theirs.p.x) < 0.05);
+  assert.equal(restarts.count, 0);
+});
+
+test('a page whose ground came out otherwise is given the room’s', async () => {
+  const { arrives, pass } = pads();
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  pass(3.2);
+  ada.says({ down: { mission: 1, ground: '', from: 0 } });
+  pass(1);
+  assert.equal(ada.sent, undefined, 'one still on its way is given none');
+  ada.says({ down: { mission: 1, ground: 'another', from: 0 } });
+  pass(0.1);
+  assert.equal(ada.sent && markOf(ada.sent), ada.rally!.start!.ground);
+  for (let turn = 0; turn < 9; turn++) {
+    ada.sent = undefined;
+    ada.says({ down: { mission: 1, ground: `another ${turn}`, from: 0 } });
+    pass(0.1);
+    if (turn > 1) assert.equal(ada.sent, undefined, 'and not over and over');
+  }
+  ada.lands();
+  pass(1);
+  assert.ok(ada.state().t > 0);
+});
+
+test('a mission goes on for whoever drops out of it and comes back, though nobody else is on the ground', async () => {
+  const { ada, ben, pass, gone, arrives } = await together();
+  pass(1);
+  for (const page of [ada, ben]) gone(page);
+  pass(3);
+  const [hers, theirs] = [await arrives('ada', bound(1)), await arrives('ben', bound(1))];
+  pass(1);
+  assert.deepEqual([started(hers), started(theirs)], [1, 1], 'both at once');
+  theirs.says({ down: null });
+  pass(1);
+  gone(hers);
+  pass(3);
+  const back = await arrives('ada', bound(1));
+  pass(1);
+  assert.equal(started(back), 1, 'and the last one there');
+  back.says({ down: null });
+  pass(1);
+  assert.equal(started(back), null);
+});
+
+test('a mission waits a minute for one who is back aboard with their page loaded anew', async () => {
+  const { arrives, pass, gone, paid } = pads();
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  pass(3.2);
+  ada.lands();
+  pass(2);
+  gone(ada);
+  pass(20);
+  const back = await arrives('ada', { at: 'vessel' });
+  pass(50);
+  assert.deepEqual([back.rally!.seat, started(back), paid.length], [0, 1, 0], 'theirs to rejoin from the vessel');
+  back.says(bound(1));
+  pass(30);
+  back.says({ down: null });
+  pass(1);
+  assert.deepEqual([started(back), paid.length], [null, 1], 'left by choice, it is over');
+});
+
+test('a commander alone has all four pads, and may stop their mission for as long as they like', async () => {
+  const hers = crewOf(4, 'Harrow');
+  const { arrives, pass, paid } = pads({ ada: hers });
+  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(hers) });
+  pass(3.2);
+  assert.deepEqual(
+    ada.rally!.start!.soldiers.map(({ seat }) => seat),
+    [0, 0, 0, 0],
+  );
+  ada.lands();
+  pass(2);
+  const stands = ada.state().t;
+  // Its menu is open: it takes no tick, and says only that it is there.
+  const { flown } = ada;
+  ada.flown = undefined;
+  pass(30);
+  ada.flown = flown;
+  pass(0.5);
+  const since = ada.state().t - stands;
+  assert.ok(since > 0.3 && since < 1, `${since} seconds on`);
+  assert.equal(paid.length, 0);
+});
+
+test('a commander alone is not left behind by the time a slow room lets go', async () => {
+  const { arrives, pass, clock } = pads();
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  pass(3.2);
+  ada.lands();
+  pass(2);
+  const play = (ticks: number) => {
+    for (let tick = 0; tick < ticks; tick++) ada.tick();
+    clock.advance((ticks * 1000) / 60);
+  };
+  /** How many ticks the page has played that the room has not told of. */
+  const ahead = () => Math.round(ada.state().t * 60) - ada.flown!.company_wants() + 1;
+  const before = ahead();
+  for (let stall = 0; stall < 3; stall++) {
+    play(20);
+    for (let tick = 0; tick < 60; tick++) play(1);
+  }
+  assert.ok(ahead() <= before + 2, `${before} ticks ahead, then ${ahead()}`);
+});

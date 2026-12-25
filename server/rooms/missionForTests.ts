@@ -1,4 +1,6 @@
-// The pads of a Company under the rooms' own host, for the tests of the room it musters and goes on missions from.
+// The pads of a Company under the rooms' own host, for the tests of its room: its files, its crews and the war are the
+// tests' own, and its pages play the mission through the real rules.
+
 import { makeGround } from '#ground';
 import type { crewOf } from '../../shared/crew/crewForTests.ts';
 import { now } from '../../shared/crew/crewForTests.ts';
@@ -18,7 +20,7 @@ export const HOLD: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, d
 export const BARREN = 'tern/cold-harbor';
 const made = new Map<string, ReturnType<MakeGround>>();
 /** Every page and the room make a mission's ground themselves; here each is made once. */
-export const ground: MakeGround = (planned) => {
+const ground: MakeGround = (planned) => {
   if (planned.at === BARREN) return null;
   const key = JSON.stringify(planned);
   if (!made.has(key)) made.set(key, makeGround(planned));
@@ -43,12 +45,14 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
   const kept = () => {
     for (const [account, file] of Object.entries({ ...FILES, ...files })) {
       const [crew = null] = crews[account as keyof typeof FILES]?.kept.values() ?? [];
-      saves.files.set(account, JSON.stringify({ slot: 0, file: JSON.stringify(file), crew } satisfies Arrived));
+      const slot = Number(account.split('#')[1] ?? 0);
+      saves.files.set(account, JSON.stringify({ slot, file: JSON.stringify(file), crew } satisfies Arrived));
     }
   };
   kept();
   let day = 20_000,
-    war: War | null = WAR;
+    war: War | null = WAR,
+    leader: string | null = 'ada';
   const over: { how: boolean | null; done: boolean } = { how: null, done: false };
   const paid: (Paid & { readonly account: string })[] = [],
     counted: Fought[] = [];
@@ -63,7 +67,7 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
       };
       return real && { ...real, ended: () => over.how, result };
     },
-    ...{ ground, leader: () => 'ada', today: () => day, seed: () => 4242, now: () => now, war: () => war },
+    ...{ ground, leader: () => leader, today: () => day, seed: () => 4242, now: () => now, war: () => war },
     pay: ({ account }, owed) => Promise.resolve(paid.push({ account, ...owed }) > 0),
     count: (fought) => {
       if (accounts.deaf-- > 0) return Promise.reject(new Error('the accounts are starting over'));
@@ -73,7 +77,11 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
     load: (whose) => (accounts.down ? Promise.reject(new Error('no answer')) : saves.load(whose)),
     after: (millis, fire) => clock.after(millis, fire),
   });
-  const signIn = (account: string) => Promise.resolve({ account, name: account, slot: 0 });
+  /** A page's name is its account, and past the account's first commander its slot after a `#`. */
+  const signIn = (ticket: string) => {
+    const [account = '', slot = '0'] = ticket.split('#');
+    return Promise.resolve({ account, name: account, slot: Number(slot) });
+  };
   const { host, clock, restarts } = hosted(signIn, door, saves);
   const pages: CompanyPage[] = [];
   const arrives = async (name: string, change: Partial<Say> = {}) => {
@@ -107,9 +115,10 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
       JSON.stringify({ slot: 0, crew: null, file: JSON.stringify({ ...FILES[account], haul: { bank: { credits } } }) }),
     );
   return {
-    ...{ arrives, pass, gone, restarts, over, paid, pays, counted, kept, accounts, door },
+    ...{ arrives, pass, gone, restarts, over, paid, pays, counted, kept, accounts, door, clock },
     tomorrow: () => (day += 1),
     wages: (next: War | null) => (war = next),
+    leads: (next: string | null) => (leader = next),
   };
 }
 
@@ -123,3 +132,12 @@ export async function together(files: object = {}) {
   for (const page of [ada, ben]) page.lands();
   return { ...company, ada, ben };
 }
+
+/** The ids of a crew, in the order they came aboard. */
+export const idsOf = ({ crew }: ReturnType<typeof crewOf>) => crew().soldiers.map(({ id }) => id);
+
+/** The number of the mission a page is told of. */
+export const started = (page: CompanyPage) => page.rally!.start?.number ?? null;
+
+/** On the way to a mission or back to it, before the page has its ground. */
+export const bound = (mission: number) => ({ down: { mission, ground: '', from: 0 } });
