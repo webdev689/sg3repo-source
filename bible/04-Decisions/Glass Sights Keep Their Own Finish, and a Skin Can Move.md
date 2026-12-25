@@ -40,6 +40,7 @@ Each is the owner's to change.
 | What moves on it | The painted metal, ten steps a second. The dark lines, the worn edges and the maker's trim stay |
 | The laser's light | Violet, as Dorset's trim, brightest at the lens and thinner as it goes, with dust drifting in it |
 | Its dot | A white heart in a violet glow that shimmers. It goes out in a reload and a run, as the gun points away |
+| Where the laser stands | On the upper left of the handguard, in line with the barrel ([[How a Gun Is Drawn in Code]]) |
 | Less motion | For a player whose machine asks for less motion, the design and the beam stand still |
 
 Links: [[A Gun Takes Its Parts in Slots]], [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]],

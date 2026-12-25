@@ -158,7 +158,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   has a design that moves and a laser with a beam ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). Its
   aimed views are cut as hard as its ready view ([[The Aimed View Is Cut as Hard as the Ready View]]). The owner is
   "Really happy" with all of that. Its fire, smoke and spent cases are now its own
-  ([[A Coded Gun's Fire Is Drawn With It]]), and await the owner's eye. The next gun is the owner's to name.
+  ([[A Coded Gun's Fire Is Drawn With It]]), and await the owner's eye, as does the laser, moved into line with the
+  barrel. The next gun is the owner's to name.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
