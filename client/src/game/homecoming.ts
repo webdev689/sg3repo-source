@@ -15,7 +15,6 @@ import { avenues } from '../gpu/districts.ts';
 import { CourtActors, LANDINGS, landing } from './courtActors.ts';
 import { CommanderPlates } from './commanderPlates.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
-import { Photograph, photoFrame } from './photograph.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
 import { CourtCrowd } from './courtCrowd.ts';
 import type { City, Person } from '../gpu/raumData.ts';
@@ -199,7 +198,6 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     player = arrival(!!presence),
     district = 4,
     entered = -Infinity,
-    photo = new Photograph(),
     talking: Person | undefined,
     conversationStart = 0,
     conversation: readonly string[] = [],
@@ -211,7 +209,6 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     player = arrival(!!presence);
     district = 4;
     entered = -Infinity;
-    photo = new Photograph();
     talking = undefined;
     conversationStart = 0;
     line = 0;
@@ -342,12 +339,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       return;
     }
     if (presence && awake && !cam.figure && !talking) {
-      const print = photoFrame(w, h, frame.touch, frame.safe);
-      const avoid =
-        frame.photoClick && Math.abs(player.x) < 5.5 && player.z >= 9
-          ? [{ x: print.x, y: print.y, w: 351 * print.scale, h: 72 * print.scale }]
-          : [];
-      if (near && frame.city) avoid.push(promptBounds(frame.city, w));
+      const avoid = near && frame.city ? [promptBounds(frame.city, w)] : [];
       plates.draw(
         ctx,
         w,
@@ -388,9 +380,6 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     const words = talking ? (conversation[line] ?? '') : '';
     frame.speech?.follow(people, player, t, talking, words);
     if (desk) return;
-    // The photo hint appears at Arrivals until the commander walks off the apron.
-    const station = distanceToArrivals(player) < APRON ? 0 : -1;
-    photo.draw(ctx, w, h, frame, player, station, !!near || !!talking);
     if (frame.city && !talking) street(ctx, w, frame.city, frame, art, player, district, guide, signal);
     if (talking) {
       const [, right = 0, bottom = 0, left = 0] = frame.safe ?? [];
