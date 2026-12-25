@@ -164,7 +164,9 @@ impl Run {
                     Move::Draw
                 }
             }
-            Command::Crouch | Command::Jump | Command::CancelOrbital | Command::Utility => return false,
+            Command::Crouch | Command::Jump | Command::CancelOrbital | Command::Utility | Command::Tool => {
+                return false;
+            }
             Command::Use if self.blade.swing.is_none() => return false,
             _ => return self.blade.active(),
         };
@@ -212,6 +214,7 @@ impl Run {
             self.blade.drawn = true;
         }
         self.disarm();
+        self.put_by();
         self.cancel_burst();
         self.aim = 0.;
         self.recoil = 0.;

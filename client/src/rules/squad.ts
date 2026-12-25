@@ -71,6 +71,8 @@ export interface Squadmate {
   readonly frag?: MissionState['frag'];
   readonly well?: Well;
   readonly patch?: number | null;
+  /** Their Repair Tool is running on a hull. */
+  readonly repairing?: true;
   readonly blade?: MissionState['blade'];
   /** The Ordnance Pack on their back, and the pressure behind a Flamethrower's trigger. */
   readonly heavy?: Pick<HeavyState, 'pack' | 'press'>;

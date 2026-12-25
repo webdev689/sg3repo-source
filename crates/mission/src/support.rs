@@ -11,7 +11,7 @@ use crate::ordnance::motors::motor;
 use crate::ordnance::ranks::at;
 use crate::ordnance::{BARRAGE, BEAM, Calls, RAILCANNON, guns::falls_within, reach, strikes};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
-use crate::refit::{STRIKE_WAIT, STRIKES, SUPPLY_WAIT};
+use crate::refit::SUPPLY_WAIT;
 use crate::run::Run;
 use crate::squad::Cause;
 use crate::tables::{Kind, RELEASE, STORES};
@@ -25,6 +25,9 @@ pub const BOOST: u32 = 4;
 /// The optional service link in the west breaker bay, mirrored in the wrist chart.
 pub const RELAY: [f64; 2] = [-8.5, 196.];
 pub const STRIKE_RADIUS: f64 = 8.;
+/// The Kinetic strikes the intro has outside, and the seconds between two.
+const STRIKES: u32 = 2;
+const STRIKE_WAIT: f64 = 20.;
 /// What one takes of a vehicle's hull at the middle of its blast.
 const HULL: f64 = 340.;
 /// How far into the throw the hand holds the beacon up to aim.
@@ -65,7 +68,7 @@ impl Support {
     pub(crate) fn holding(calls: Calls) -> Self {
         Self {
             selected: 0,
-            strikes: at(STRIKES, calls.rank(STRIKE)),
+            strikes: STRIKES,
             flight: None,
             impact: None,
             supplies: None,
@@ -122,7 +125,7 @@ impl Run {
             * match slot {
                 SUPPLY if self.brings() => at(SUPPLY_WAIT, rank),
                 SUPPLY => OPENING_WAIT,
-                STRIKE => at(STRIKE_WAIT, rank),
+                STRIKE => STRIKE_WAIT,
                 _ => 0.,
             }
     }

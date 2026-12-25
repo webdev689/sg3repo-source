@@ -59,6 +59,7 @@ import { DRIVE, GAP } from './departClock.ts';
 import { brokenFence, departing } from './departFilm.ts';
 import { ringAhead } from './axisStage.ts';
 import { drawYard } from './yard.ts';
+import { drawRepairs } from './repairSparks.ts';
 
 /** A hostile's sprite of kind `k`, posed `act` at `t`, with its shadow, standing at `x, z` raised by `y`. */
 export function creature(
@@ -174,6 +175,7 @@ export function paintWorld(c: Camera) {
       drawSortie();
       drawConquest();
       if (run.brought) drawCalled();
+      drawRepairs();
       fieldDrop();
       if (run.brought) drawLanded();
       drawSquad();
