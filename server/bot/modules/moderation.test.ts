@@ -253,6 +253,19 @@ test('moderation: a member is told of a ban only once the bot holds Ban Members,
   assert.equal(bot.cases().length, 0);
 });
 
+/** Have Discord answer the next calls of a route 504: done all the same where `lands` does it, else not done. */
+const unanswered = (method: string, route: RegExp, lands: (id: string) => void = () => {}) =>
+  [
+    method,
+    route,
+    (found: RegExpExecArray) => {
+      lands(found[1] ?? '');
+      return Response.json({ message: 'gateway timeout' }, { status: 504 });
+    },
+  ] as const;
+const BAN_ROUTE = /^\/guilds\/\d+\/bans\/(\d+)$/;
+const MEMBER_ROUTE = /^\/guilds\/\d+\/members\/(\d+)$/;
+
 test('moderation: a temporary ban the bot cannot lift waits an hour, and does not hold the line for the rest', async () => {
   const bot = await standSafetyWorker();
   await bot.ask(ban(text('duration', '1d')));
@@ -322,6 +335,19 @@ test('moderation: lock takes sending from @everyone and keeps every other overwr
   const slow = await bot.ask(slash(MOD, 'slowmode', [{ type: 4, name: 'seconds', value: 30 }], manage));
   assert.match(slow.said, /30 seconds/);
   assert.equal(bot.discord.state.channels.get(TEXT_CHANNEL)?.rate_limit_per_user, 30);
+});
+
+test('moderation: a channel no one could send in before a lock is as it was after the unlock', async () => {
+  const bot = await standSafetyWorker();
+  const manage = { permissions: String(1n << 4n) };
+  const readOnly = { id: GUILD, type: 0, allow: String(1 << 10), deny: String((1n << 11n) | (1n << 6n)) };
+  bot.discord.state.channels.set(TEXT_CHANNEL, { id: TEXT_CHANNEL, permission_overwrites: [readOnly] });
+  const overwrites = () => bot.discord.state.channels.get(TEXT_CHANNEL)?.permission_overwrites;
+  for (const name of ['lock', 'lock', 'unlock']) await bot.ask(slash(MOD, name, [], manage));
+  assert.deepEqual(overwrites(), [readOnly]);
+  // no lock of the bot's stands, so the command does as its words say: everyone may send again
+  await bot.ask(slash(MOD, 'unlock', [], manage));
+  assert.deepEqual(overwrites(), [{ ...readOnly, deny: String(1n << 6n) }]);
 });
 
 test('moderation: slow mode is answered with a deferral, then told once Discord has set it', async () => {
