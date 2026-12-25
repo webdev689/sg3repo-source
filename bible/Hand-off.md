@@ -103,6 +103,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   once for every mission, and looks for Shards. No person has won a mission for its pay yet.
 - **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 10,
   Brutal at 20 and Grim at 30. In a Company it is the level of whoever leads, and the room holds them to it.
+- **A full horde no longer slows a mission** ([[Performance]]): three players had met heavy lag. As many enemies come
+  as before; each frame hands the graphics card a few passes where it handed it 400.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -190,6 +192,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the real mission by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's
   size. Their sounds are measured and not yet heard in play, nor are the pad's and the phone's new buttons tried by
   hand.
+- A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
 - Two people in Sol Court, aboard one vessel, in orbit or on a mission, from two homes: tried with real pages and
   scripted players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the

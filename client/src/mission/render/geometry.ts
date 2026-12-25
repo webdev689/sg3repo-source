@@ -151,6 +151,10 @@ export function modelPlanes(eye: Camera, { F, R, U, scale }: Basis, zx: number, 
   ];
 }
 
+/** Whether anything within `r` metres of a point may show between `planes`. */
+export const inView = (planes: readonly Plane[], x: number, y: number, z: number, r: number): boolean =>
+  planes.every(([a, b, c, d]) => a * x + b * y + c * z + d + r * Math.hypot(a, b, c) >= 0);
+
 /** A transformed box is invisible only if even its innermost corner
  *  falls outside a clipping plane. Works with off-centre pivots, rotation
  *  and scaling, including an axle or gun crossing just the screen edge. */
