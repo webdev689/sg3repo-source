@@ -2,6 +2,8 @@ import { makeGround } from '#ground';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { crewOf, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
+import type { PersonalMarket } from '../../shared/crew/recruitRoster.ts';
+import type { Supplies } from '../../shared/crew/supplies.ts';
 import { CompanyPage } from '../../shared/rooms/companyForTests.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
@@ -200,7 +202,16 @@ const idsOf = ({ crew }: ReturnType<typeof crewOf>) => crew().soldiers.map(({ id
 
 test('a mission takes those of each crew their commander put on the pads, and tells of a file only what it is made from', async () => {
   const [hers, theirs] = [crewOf(3, 'Harrow'), crewOf(2, 'Quill')];
-  hers.have((crew) => void (crew.soldiers[1]!.call = 'fuck you'));
+  const market = {
+    ...{ version: 1, patches: 0, pouch: true, patch: 2 },
+    glyphs: [],
+    outfits: [],
+    weapons: [],
+  } as const;
+  hers.have((crew) => {
+    crew.soldiers[1]!.call = 'fuck you';
+    crew.market = { ...structuredClone(market), lastPurchase: 0 } as unknown as PersonalMarket;
+  });
   const { arrives, pass } = pads({ ada: hers, ben: theirs });
   const ada = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(hers) });
   await arrives('ben', { ready: true, squad: idsOf(theirs).reverse() });
@@ -222,8 +233,10 @@ test('a mission takes those of each crew their commander put on the pads, and te
   assert.deepEqual(commanders[0]!.saved, {
     ...{ version, alias, save: 'orbit', cleared: true, starter, pledge },
     armory: { foundry: starter, variant: 0, sight: 0 },
+    supplies: { pouch: true, patch: 2 },
     intro: { seed: 0, vessel: 'Iron Vow', livery: 0, commander: true, rack: 0 },
   });
+  assert.deepEqual((commanders[1]!.saved as { supplies?: Supplies }).supplies, { pouch: false, patch: 0 });
   assert.equal(mates.length, 2);
 });
 

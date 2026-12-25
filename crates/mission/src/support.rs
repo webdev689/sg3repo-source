@@ -111,7 +111,7 @@ impl Run {
 
     /// The seconds a slot waits once it is called.
     pub(crate) fn wait_after(&self, slot: u32) -> f64 {
-        self.supplies.wait()
+        self.worlds.wait()
             * match slot {
                 SUPPLY => SUPPLY_WAIT[self.rank_of(slot) as usize - 1],
                 STRIKE => STRIKE_WAIT[self.rank_of(slot) as usize - 1],
@@ -457,7 +457,7 @@ impl Run {
 
     pub(crate) fn stock_up(&mut self) {
         self.resupply_primary(crate::armory::SUPPLY);
-        self.frags = self.supplies.frags();
+        self.frags = self.issued_frags();
         if self.wounded() {
             self.restore(self.soldier.cartridge());
         }

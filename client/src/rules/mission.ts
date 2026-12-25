@@ -8,6 +8,7 @@ import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../sh
 import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
 import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { Supplies } from '../../../shared/crew/supplies.ts';
 import type { MissionEnemy, Volley, Well } from './enemies.ts';
 import type { ConquestState, HoldState, LandState, SortieState } from './operation.ts';
 import type { MissionInput } from './input.ts';
@@ -103,6 +104,8 @@ export interface MissionFile {
   /** Points on the deployed soldier’s service record. Legacy recruits start at zero. */
   readonly soldierServicePoints?: number;
   readonly haul?: LootHaul;
+  /** What the crew bought for every mission, which only the file a mission is begun with says. */
+  readonly supplies?: Supplies;
   readonly version: 3;
   readonly seenVault: boolean;
   readonly tags: number;
@@ -184,8 +187,8 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly hold?: HoldState;
   readonly sortie?: SortieState;
   readonly conquest?: ConquestState;
-  /** The worlds whose supplies the squad's side of the war has, on a mission (`supplies.rs`). */
-  readonly supplies?: readonly string[];
+  /** The worlds whose supplies the squad's side of the war has, on a mission (`worlds.rs`). */
+  readonly worlds?: readonly string[];
   /** The soldiers of a mission, the player's own among them. */
   readonly squad?: SquadState;
   /** What blasts have dug out of the open ground. */

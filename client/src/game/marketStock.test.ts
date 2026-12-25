@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { factionKeys } from '../mission/scene/shared.ts';
-import { lootName } from '../platform/loot.ts';
 import { fieldFrag, marketNames } from '../../../shared/crew/market.ts';
 import { bannerIds, presets } from '../../../shared/crew/marketBanners.ts';
 import { commander, defaults, options } from '../../../shared/crew/look.ts';
@@ -13,14 +12,17 @@ test('the Convenience Market keeps the field utility stocked without an expiry',
   const utility = marketStock('convenience', 0);
   assert.equal(new Set(Object.values(marketNames)).size, 4);
   assert.equal(utility.resetsAt, null);
-  assert.deepEqual(utility.items, [{ kind: 'utility', id: 'medkit', name: lootName({ kind: 'medkit', tier: 0 }) }]);
+  assert.deepEqual(utility.items, [
+    { kind: 'utility', id: 'medkit', tier: 1, name: 'Uncommon Medpatch' },
+    { kind: 'utility', id: 'medkit', tier: 2, name: 'Rare Medpatch' },
+  ]);
   assert.deepEqual(utility, marketStock('convenience', 42 * dayMs));
 });
 
-test('the Black Market stocks the issued Frag with or without a pledge', () => {
+test('the Black Market stocks the Frag pouch with or without a pledge', () => {
   const market = marketStock('black', 0);
   assert.equal(market.resetsAt, null);
-  assert.deepEqual(market.items, [{ kind: 'throwable', ...fieldFrag }]);
+  assert.deepEqual(market.items, [{ kind: 'throwable', id: fieldFrag.id, name: 'Frag pouch' }]);
   for (const pledge of factionKeys) assert.deepEqual(marketStock('black', dayMs, { pledge }), market);
 });
 test('the Armory requires an actual pledge', () => {

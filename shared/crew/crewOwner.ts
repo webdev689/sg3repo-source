@@ -10,7 +10,7 @@ export interface CommanderFile {
   readonly drill?: boolean;
   readonly soldierServicePoints?: number;
   readonly intro?: { readonly seed: number; readonly kills?: number };
-  readonly haul?: { readonly bank: { readonly credits: number } };
+  readonly haul?: { readonly bank: { readonly credits: number; readonly medkit?: readonly number[] } };
 }
 
 /** What missions have brought a commander that their file does not hold: all the Shards they ever found, and the last
@@ -27,6 +27,8 @@ export interface CrewOwner extends Partial<MissionEarnings> {
   readonly survivor?: OpeningService;
   /** All the Credits their missions ever paid. */
   readonly earned: number;
+  /** How many Medpatches they brought home, 0 if not said. */
+  readonly patches?: number;
 }
 
 export const serviceOf = ({ intro, soldierServicePoints = 0 }: CommanderFile): Pick<CrewOwner, 'survivor'> =>
@@ -38,6 +40,7 @@ export function crewOwner(file: CommanderFile, earnings?: MissionEarnings): Crew
   if (!alias || !pledge || practice || drill) return null;
   return {
     ...{ alias, faction: pledge, ...serviceOf(file), earned: haul?.bank.credits ?? 0 },
+    patches: haul?.bank.medkit?.reduce((sum, held) => sum + held, 0) ?? 0,
     ...(earnings && { shards: earnings.shards, sorties: earnings.sorties }),
   };
 }

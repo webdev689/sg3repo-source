@@ -8,8 +8,8 @@ use mission::json::{Value, parse};
 use mission::operation::Operation;
 use mission::soldier::Soldier;
 use mission::squad::{Commander, Manifest};
-use mission::supplies::Supplies;
 use mission::tables::{Gun, Kind};
+use mission::worlds::Worlds;
 use mission::{Held, Input, Run};
 
 const USE: Held = Held { interact: true, ..IDLE };
@@ -24,7 +24,7 @@ fn squad() -> Run {
     Run::company(
         land,
         operation,
-        &Manifest { commanders, mates, soldiers: vec![Soldier::default(); 3], supplies: Supplies::default() },
+        &Manifest { commanders, mates, soldiers: vec![Soldier::default(); 3], worlds: Worlds::default() },
         SEED,
     )
     .expect("a Company")

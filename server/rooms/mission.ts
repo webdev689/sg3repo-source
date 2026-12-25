@@ -7,6 +7,7 @@
 import { FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import type { Muster } from '../../shared/crew/muster.ts';
+import { suppliesOf } from '../../shared/crew/supplies.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import {
   type Flight,
@@ -159,7 +160,7 @@ const COUNTED_AGAIN = [1, 2, 4, 8, 15, 30];
 const EMPTY: Uint8Array = new Uint8Array();
 const NOTHING: Say = { ready: false, squad: [], flight: null, down: null };
 /** The crew of a commander the accounts would not say anything of, none of whom can go. */
-const NOBODY: Muster = { crew: [], squad: [] };
+const NOBODY: Muster = { crew: [], squad: [], supplies: suppliesOf() };
 
 export interface MissionDoor extends RoomDoor {
   /** Whether `account` is one of those whose mission is under way. */
@@ -268,7 +269,11 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const options = (bits: number) => ({ assist: !!(bits & 1), story: !!(bits & 2), steady: !!(bits & 4) });
     const manifest = JSON.stringify({
       commanders: all.map((each, seat) => ({
-        ...{ saved: flownFile(each.file), options: options(each.options), kit: team[seat]!.soldier.gun },
+        ...{
+          saved: flownFile(each.file, each.crew?.supplies),
+          options: options(each.options),
+          kit: team[seat]!.soldier.gun,
+        },
       })),
       mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
       soldiers: team.map(({ soldier }) => soldier.field),

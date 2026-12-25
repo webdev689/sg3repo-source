@@ -411,7 +411,7 @@ impl Run {
         swap(&mut squad.fresh, &mut mate.fresh);
         squad.spent[squad.me as usize] = squad.spent[mate.slot as usize];
         swap(&mut self.kills, &mut mate.kills);
-        swap(&mut self.profile.haul.field.medkit[0], &mut mate.patches);
+        swap(self.profile.patches(), &mut mate.patches);
         mate.fall = squad.down.take();
         (mate.errand, mate.action, mate.act, mate.aim) = (None, Action::Idle, 0., 0.);
         (mate.trace, mate.sprint, mate.rounds) = (None, false, kit.arms().mag);
@@ -422,7 +422,7 @@ impl Run {
         self.ammo.retain(|(gun, _)| !gun.ordnance());
         self.heavy = crate::ordnance::heavy::Heavy::default();
         self.outfit(theirs);
-        self.frags = self.supplies.frags();
+        self.frags = self.issued_frags();
         self.incoming.clear();
         (self.hurt, self.trace, self.aim) = (0., None, 0.);
         self.pose(Action::Equip);

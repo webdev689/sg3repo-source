@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import type { Muster } from '../../../shared/crew/muster.ts';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
+import { suppliesOf } from '../../../shared/crew/supplies.ts';
 import type { BriefCompany, BriefingMenu } from '../platform/briefing.ts';
 import { type Perk, PERKS } from '../../../shared/war/perks.ts';
 import { companyCue, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
 import { goersOf, kept, type Pads, padsOf, planPanel, put, squadPanel, squadWords, within } from './briefingSquad.ts';
 
 const menu: BriefingMenu = {
-  ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, frags: 2, patches: 3, steady: false, touch: false },
+  ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, steady: false, touch: false },
   ...{ commander: 'Mariner', commanderLevel: 1, localCrew: true, shared: false, support: ['Gatling', 'Railcannon'] },
   soldier: { name: 'Bram <Li>', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
@@ -18,6 +19,7 @@ const menu: BriefingMenu = {
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
 const crewOf = (squad: string[]): Muster => ({
   squad,
+  supplies: suppliesOf(),
   crew: ids.map((id, i) => {
     const record = starfarerRecord(openingRecruit('Mariner', { seed: i + 1, points: 0, kills: 0 }), 'Mariner')!;
     return {
@@ -68,6 +70,9 @@ test('the pads show who stands on them, and the row says where each stands or wh
     shown = squadPanel(menu, crew, padsOf(crew), { ready: false });
   assert.equal(shown.match(/ brEmpty/g)!.length, 2);
   assert.match(shown, /Pad <\/span>1 \/ You.*Call a.*Sentry.*Frags.*Medpatches.*Pad <\/span>2<.*Call d.*Barrage/s);
+  assert.match(shown, /<b>2<\/b><small>Frags.*<b>3<\/b><small>Medpatches/s);
+  const stocked = { ...crew, supplies: { pouch: true, patch: 1 } } as const;
+  assert.match(squadPanel(menu, stocked, padsOf(crew), { ready: false }), /<b>4<\/b><small>Frags/);
   assert.match(shown, /data-do="who:b"[^>]* disabled[^>]*Recovering/);
   assert.match(shown, /data-do="who:d"[^>]* data-on[^>]*aria-label="Call d, Pad 2\. Put on pad 3"/);
   assert.match(shown, /data-do="pad:2"[^>]*aria-pressed="true"[^>]*aria-label="Pad 3, empty"/);

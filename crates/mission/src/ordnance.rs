@@ -84,7 +84,7 @@ pub(crate) const fn strikes(piece: u32) -> bool {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Calls {
     /// What their planets send down: one more of whatever runs out, or shorter waits.
-    pub supplies: crate::supplies::Supplies,
+    pub worlds: crate::worlds::Worlds,
     /// The four pieces they brought.
     pub brought: [u32; 4],
     /// When each may be called again, on the run's clock.
@@ -97,7 +97,7 @@ pub struct Calls {
 impl Default for Calls {
     fn default() -> Self {
         Self {
-            supplies: crate::supplies::Supplies::default(),
+            worlds: crate::worlds::Worlds::default(),
             brought: ISSUED,
             ready: [0.; PIECES],
             used: [0; PIECES],
@@ -114,9 +114,7 @@ impl Calls {
     fn left(&self, piece: u32) -> Option<u32> {
         let used = self.used[piece as usize - 1];
         match limit(piece) {
-            Limit::Uses(most, _) | Limit::Passes(most, _) => {
-                Some((most + self.supplies.strikes()).saturating_sub(used))
-            }
+            Limit::Uses(most, _) | Limit::Passes(most, _) => Some((most + self.worlds.strikes()).saturating_sub(used)),
             Limit::Wait(_) => None,
         }
     }
@@ -132,7 +130,7 @@ impl Calls {
         let at = piece as usize - 1;
         self.used[at] += 1;
         let (Limit::Wait(wait) | Limit::Uses(_, wait) | Limit::Passes(_, wait)) = limit(piece);
-        self.ready[at] = now + wait * self.supplies.wait();
+        self.ready[at] = now + wait * self.worlds.wait();
         // The jet goes to rearm by itself once nothing it was brought for is left.
         let passes = |piece: &u32| matches!(limit(*piece), Limit::Passes(..)) && *piece > BOOST;
         if passes(&piece) && self.brought.iter().filter(|piece| passes(piece)).all(|piece| self.left(*piece) == Some(0))
@@ -143,7 +141,7 @@ impl Calls {
 
     /// Sends the jet away: both its strikes come back full.
     fn rearm(&mut self, now: f64) {
-        self.armed = now + REARM * self.supplies.wait();
+        self.armed = now + REARM * self.worlds.wait();
         for piece in [ARTILLERY, STRAFE] {
             self.used[piece as usize - 1] = 0;
             self.ready[piece as usize - 1] = 0.;

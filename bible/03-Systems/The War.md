@@ -14,7 +14,7 @@ code:
   - client/src/game/conquestLog.ts
   - client/src/gpu/conquestWorlds.ts
   - client/src/platform/warWords.ts
-  - crates/mission/src/supplies.rs
+  - crates/mission/src/worlds.rs
 ---
 # The War
 
@@ -69,7 +69,7 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
 ## What a planet gives
 
 Each of the seven lands gives one thing to every commander of the faction that controls a planet of it, once however
-many it has. A Company of several factions has all of theirs (`perks.ts`, `supplies.rs`).
+many it has. A Company of several factions has all of theirs (`perks.ts`, `worlds.rs`).
 
 | Land | What it sends |
 | --- | --- |

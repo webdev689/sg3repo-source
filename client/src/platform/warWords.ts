@@ -3,7 +3,7 @@ import type { MissionKind } from '../../../shared/rooms/rally.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 
 /** What a faction's planets send its squads, by the land they are: the planet, and what it is good for
- *  (`crates/mission/src/supplies.rs`). */
+ *  (`crates/mission/src/worlds.rs`). */
 export const sent: Readonly<Record<Perk, readonly [from: string, what: string]>> = {
   spore: ['Spore worlds', '1 more shared revive'],
   frost: ['Frost worlds', 'Orbital support 10% sooner'],

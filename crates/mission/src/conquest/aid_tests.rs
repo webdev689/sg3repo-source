@@ -7,7 +7,7 @@ use crate::extraction::Phase as Exit;
 use crate::operation::Operation;
 use crate::profile::Profile;
 use crate::squad::{Cause, Commander, Kits, Manifest};
-use crate::supplies::Supplies;
+use crate::worlds::Worlds;
 use crate::{Input, Options};
 use alloc::vec;
 
@@ -120,7 +120,7 @@ fn company() -> Run {
         commanders: vec![commander("Kestrel"), commander("Marlow")],
         mates: Vec::new(),
         soldiers: Vec::new(),
-        supplies: Supplies::default(),
+        worlds: Worlds::default(),
     };
     Run::company(land, operation, &manifest, 7).expect("a Company")
 }

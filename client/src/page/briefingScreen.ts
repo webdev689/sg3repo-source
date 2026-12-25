@@ -3,6 +3,7 @@
 // a Company so are the others at the pads and the count, which their room keeps for all of them.
 import { type Muster, muster } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { suppliesOf } from '../../../shared/crew/supplies.ts';
 import type {
   BriefCompany,
   BriefDrop,
@@ -265,7 +266,7 @@ function openBriefing(
         return foot();
       }
       clearInterval(ticking);
-      ask({ action: 'go', squad: goers() });
+      ask({ action: 'go', squad: goers(), supplies: aboard?.supplies ?? suppliesOf() });
     }, 1000);
   }
   /** Another pad chosen, or somebody put on one. */

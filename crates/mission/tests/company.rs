@@ -5,6 +5,7 @@ mod common;
 use common::field::{CAMP, LANDING, kits, land, orders};
 use common::{IDLE, PLAIN, SEED, file, ticks};
 use mission::armory::Loadout;
+use mission::haul::Supplies;
 use mission::json::{Value, parse};
 use mission::maths::hypot;
 use mission::operation::Operation;
@@ -12,8 +13,8 @@ use mission::ordnance::Landed;
 use mission::ordnance::{ARTILLERY, BEAM, FLAMETHROWER, LOBBER, PACK, STRAFE};
 use mission::soldier::Soldier;
 use mission::squad::{Commander, Kits, Manifest, SEATS};
-use mission::supplies::Supplies;
 use mission::tables::{Gun, Kind, Step};
+use mission::worlds::Worlds;
 use mission::{Act, Command, Event, Held, Input, Profile, Run};
 
 const USE: Held = Held { interact: true, ..IDLE };
@@ -34,15 +35,20 @@ impl Party {
     }
 
     fn of(seats: usize, mates: &[usize], soldiers: Vec<Soldier>) -> Self {
+        Self::supplied(&vec![Supplies::default(); seats], mates, soldiers)
+    }
+
+    fn supplied(supplies: &[Supplies], mates: &[usize], soldiers: Vec<Soldier>) -> Self {
+        let seats = supplies.len();
         let mut land = land(&[]);
         let operation = Operation::read(&orders(1), &mut land).expect("a sortie");
-        let commanders = GUNS[..seats].iter().map(|&gun| Commander {
-            profile: file("Kestrel", Some(gun)),
+        let commanders = GUNS.iter().zip(supplies).map(|(&gun, &supplies)| Commander {
+            profile: Profile { supplies, ..file("Kestrel", Some(gun)) },
             options: PLAIN,
             kit: None,
         });
         let mates = mates.iter().copied().zip(kits(mates.len())).collect();
-        let manifest = Manifest { commanders: commanders.collect(), mates, soldiers, supplies: Supplies::default() };
+        let manifest = Manifest { commanders: commanders.collect(), mates, soldiers, worlds: Worlds::default() };
         let run = Run::company(land, operation, &manifest, SEED).expect("a Company");
         let mut party = Self { run, seats, here: [true; SEATS], heard: Default::default() };
         party.tick(&[]);
@@ -163,8 +169,8 @@ fn a_company_is_four_soldiers_at_most_and_every_squadmate_is_somebodys() {
         let commander = Commander { profile: file("Kestrel", Some(Gun::Crimson)), options: PLAIN, kit: None };
         let kit = Loadout::new(Gun::Dorset, 0, 0).expect("a gun");
         let mates = mates.iter().map(|&owner| (owner, kit)).collect();
-        let supplies = Supplies::default();
-        let manifest = Manifest { commanders: vec![commander; seats], mates, soldiers: Vec::new(), supplies };
+        let worlds = Worlds::default();
+        let manifest = Manifest { commanders: vec![commander; seats], mates, soldiers: Vec::new(), worlds };
         Run::company(land, operation, &manifest, SEED).is_some()
     };
     assert!(run(1, &[]) && run(1, &[0, 0, 0]) && run(2, &[0, 1]) && run(4, &[]));
@@ -373,6 +379,36 @@ fn what_one_has_in_their_hands_the_others_leave_there() {
 }
 
 #[test]
+fn each_goes_down_with_what_their_commander_bought_and_a_supply_crate_fills_it_again() {
+    let bought = [Supplies::default(), Supplies { pouch: true, patch: 2 }];
+    let mut party = Party::supplied(&bought, &[], Vec::new());
+    let issue = [(2, [3, 0, 0, 0, 0]), (4, [0, 0, 3, 0, 0])];
+    let kit = |run: &mut Run| (run.frags, run.profile.haul.field.medkit);
+    assert_eq!([0, 1].map(|seat| party.run.seen_by(seat, kit)), issue);
+    party.run.seen_by(0, |run| run.support.supplies = Some([0., 140.]));
+    for seat in 0..2 {
+        party.run.seen_by(seat, |run| (run.frags, run.profile.haul.field.medkit) = (0, [0; 5]));
+        party.put(seat, [0.5, 140.]);
+        party.command(seat, Command::Use);
+    }
+    assert_eq!([0, 1].map(|seat| party.run.seen_by(seat, kit)), issue);
+}
+
+#[test]
+fn a_squadmate_heals_by_the_grade_their_commander_bought() {
+    for (patch, healed) in [(0, 45.), (1, 70.), (2, 95.)] {
+        let supplies = [Supplies::default(), Supplies { pouch: false, patch }];
+        let mut party = Party::supplied(&supplies, &[], Vec::new());
+        party.run.seen_by(1, |run| run.player.hp = 20.);
+        // With their commander gone they see to themselves.
+        party.here[1] = false;
+        party.ticks(1.2, &[]);
+        let hp = party.other(0, 1).get("p").and_then(|body| body.get("hp")).cloned();
+        assert_eq!(hp, Some(Value::Number(healed)), "grade {patch}");
+    }
+}
+
+#[test]
 fn a_supply_crate_has_a_share_for_every_commander() {
     let mut party = Party::new(2, &[]);
     let supplies = |party: &mut Party, seat: usize| {
@@ -472,6 +508,13 @@ fn a_company_is_read_from_the_words_of_its_room() {
     assert_eq!(two.commanders.len(), 2);
     assert!(two.commanders[0].kit.is_none() && two.commanders[1].kit.is_some() && two.commanders[0].options.assist);
     assert_eq!(two.mates[0].0, 1);
+    let issued = |supplies: &str| {
+        let one = one("null").replacen(r#""version":3"#, &format!(r#""version":3,"supplies":{supplies}"#), 1);
+        of(&[one], "").expect("one").commanders[0].profile.supplies
+    };
+    assert_eq!(issued(r#"{"pouch":true,"patch":2}"#), Supplies { pouch: true, patch: 2 });
+    assert_eq!(issued(r#"{"pouch":1,"patch":9}"#), Supplies { pouch: false, patch: 2 });
+    assert_eq!(issued("null"), Supplies::default());
     for wrong in [
         of(&[], ""),
         of(&[one("7")], ""),
@@ -487,8 +530,9 @@ fn a_company_is_read_from_the_words_of_its_room() {
 /// Each planet a squad's factions hold gives every one of its commanders something, and none of it is there without.
 #[test]
 fn what_their_planets_send_is_every_commanders() {
+    let bought = Supplies { pouch: true, patch: 1 };
     let words = |perks: &str| {
-        let saved = file("Kestrel", Some(Gun::Crimson)).json();
+        let saved = Profile { supplies: bought, ..file("Kestrel", Some(Gun::Crimson)) }.json();
         let one =
             format!(r#"{{"saved":{saved},"options":{{"assist":false,"story":false,"steady":false}},"kit":null}}"#);
         format!(r#"{{"commanders":[{one},{one}],"mates":[],"perks":[{perks}]}}"#)
@@ -508,13 +552,14 @@ fn what_their_planets_send_is_every_commanders() {
         };
         [
             run.frags,
-            run.profile.haul.field.medkit[0],
+            run.profile.haul.field.medkit[bought.patch as usize],
             run.support.strikes,
             number(squad, "charges") as u32,
             number(mate, "patches") as u32,
         ]
     };
     let plain = kit(&sent(""));
+    assert_eq!(plain[..2], [4, 3], "what they bought, which is added to");
     assert_eq!(kit(&sent(r#""spore","ocean","cinder","storm""#)), plain.map(|each| each + 1));
     assert_eq!(kit(&sent(r#""frost","desert","crystal""#)), plain, "these change waits and the map");
     assert!(Manifest::read(words(r#""gas""#).as_bytes()).is_none(), "nobody lands on a gas giant");

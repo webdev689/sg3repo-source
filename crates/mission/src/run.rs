@@ -103,7 +103,7 @@ pub struct Run {
     pub ordnance: Ordnance,
     pub support: crate::support::Support,
     /// What the planets of the squad's factions send down with it.
-    pub(crate) supplies: crate::supplies::Supplies,
+    pub(crate) worlds: crate::worlds::Worlds,
     /// The ordnance at work on a mission's ground, whoever called it.
     pub works: crate::ordnance::Works,
     /// What of it the player's own soldier feels.
@@ -244,7 +244,7 @@ impl Run {
             last_tag: 0,
             ordnance: Ordnance::Locked,
             support: crate::support::Support::default(),
-            supplies: crate::supplies::Supplies::default(),
+            worlds: crate::worlds::Worlds::default(),
             works: crate::ordnance::Works::default(),
             brunt: crate::ordnance::body::Brunt::default(),
             thrown: None,

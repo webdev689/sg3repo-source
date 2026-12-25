@@ -230,8 +230,8 @@ each called five seconds ahead. They make for a machine that must stand for five
   whoever stands by it, 30 to 120 seconds to arrive by difficulty, then 15 seconds, and whoever is in its 8 m circle
   gets out.
 - **A soldier alone who goes down has failed**, as the [[Game Design]] says. `menuOutcome.ts` is the card at the end.
-- **Three Medpatches** are issued to each soldier, and supplies fill them again. A new crate can be called while an old
-  one lies out of reach.
+- **Two Frags and three Medpatches** are issued to each soldier, more or better if their commander bought them
+  ([[The Economy]]), and supplies fill them again. A new crate can be called while an old one lies out of reach.
 - **The dead** lie 45 seconds, 40 at most, then sink into the ground (`operation.rs`).
 - **Everyone's vessel** in the planet's orbit hangs in the sky, the squad's own the largest, and the one looked at shows
   its commander's name ([[Everyone's Vessel Shows in the Sky Over a Mission]], [[The Shared Orbit]]). Storms thin them,

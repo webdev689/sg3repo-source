@@ -184,15 +184,15 @@ impl Run {
         self.player.y += self.player.motion.height;
         self.furthest_z = z;
         self.equip();
-        operation.exit_mut().hasten(self.supplies.arrival());
+        operation.exit_mut().hasten(self.worlds.arrival());
         self.operation = Some(Box::new(operation));
     }
 
-    /// The kit a soldier goes down with: the gun in the player's file, two frags and their Medpatches.
+    /// The kit a soldier goes down with: the gun in the player's file, their frags and Medpatches.
     pub(crate) fn equip(&mut self) {
-        self.frags = self.supplies.frags();
-        self.support.strikes += self.supplies.strikes();
-        self.support.calls.supplies = self.supplies;
+        self.frags = self.issued_frags();
+        self.support.strikes += self.worlds.strikes();
+        self.support.calls.worlds = self.worlds;
         self.issue_patches();
         self.gun = self.profile.starter;
         if let Some(starter) = self.profile.starter {
@@ -207,11 +207,21 @@ impl Run {
         if self.dead { Some(false) } else { outcome.map(|outcome| outcome == Outcome::Out) }
     }
 
-    /// Every soldier on a mission carries at least one stack of the plainest Medpatch, and supplies fill it again. A
-    /// mission writes nothing to the player's file, so what is lent here is never kept.
+    /// The frags each soldier is handed, and the Medpatches: what their commander bought, and what planets send.
+    pub(crate) const fn issued_frags(&self) -> u32 {
+        self.profile.supplies.frags() + self.worlds.frags()
+    }
+
+    pub(crate) const fn issued_patches(&self) -> u32 {
+        STACK + self.worlds.patches()
+    }
+
+    /// Every soldier on a mission carries at least one stack of the best Medpatch their commander bought, and supplies
+    /// fill it again. A mission writes nothing to the player's file, so what is lent here is never kept.
     pub(crate) fn issue_patches(&mut self) {
-        let [common, ..] = &mut self.profile.haul.field.medkit;
-        *common = (*common).max(self.supplies.patches());
+        let most = self.issued_patches();
+        let held = self.profile.patches();
+        *held = (*held).max(most);
     }
 
     /// Lends the mission the run it is on.

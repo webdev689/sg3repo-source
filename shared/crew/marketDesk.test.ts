@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Foundry } from '../armory.ts';
-import { commandRecord } from './commandRecord.ts';
 import { counters, marketKey, type MarketId } from './market.ts';
 import { localMarketGlyphs, marketDesk, type MarketBoard, type MarketOrder } from './marketDesk.ts';
 import { recruitDesk } from './recruitDesk.ts';
 import { newRoster, type Roster } from './recruitRoster.ts';
 import { crewKeys, localCrew, selectedStarfarer } from './starfarer.ts';
+import { issueOf, suppliesOf } from './supplies.ts';
 
 /** A counter as a commander with no crew finds it. */
 const browse = (id: MarketId, now: number) =>
@@ -57,27 +57,42 @@ test('visits are read-only, an order bound to another commander’s board is ref
   assert.throws(() => marketDesk(open, ' ', 'convenience', 0), /commander/);
   assert.equal(writes(), 0);
 });
-test('Black Market grenades stack independently of Medpatches and share recruitment Credits before and after pledging', () => {
-  const { show, buy, pledge, open, saved, writes } = setup();
-  const first = show('black');
-  assert.equal(first.items.length, 1);
-  assert.equal(first.items[0]!.price, 15);
+test('a supply is sold once for every mission, and the better Medpatch stands for the lesser', () => {
+  const { show, buy, pledge, saved, writes } = setup();
+  const pouch = show('black');
+  assert.deepEqual(
+    pouch.items.map(({ price, owned }) => [price, owned]),
+    [[100, 0]],
+  );
   assert.equal(buy('black').items[0]!.owned, 1);
   const count = writes();
-  assert.throws(() => show('black', order(first)), /changed/);
+  assert.throws(() => show('black', order(pouch)), /changed/);
+  assert.throws(() => buy('black'), /owned/);
+  assert.throws(() => show('black', { revision: show('black').revision, key: 'utility/medkit/2' }), /available/);
   assert.equal(writes(), count);
-  buy('convenience');
-  assert.equal(saved().faction, null);
-  assert.equal(saved().market?.frags, 1);
-  assert.equal(saved().market?.patches, 1);
-  const board = pledge();
-  assert.equal(board.credits, 370);
-  assert.equal(buy('black').items[0]!.owned, 2);
-  assert.equal(saved().market?.patches, 1);
-  assert.equal(commandRecord(localCrew(open, owner), owner)?.credits, 355);
+  assert.deepEqual(
+    show('convenience').items.map(({ price, owned }) => [price, owned]),
+    [
+      [100, 0],
+      [200, 0],
+    ],
+  );
+  const patches = buy('convenience', 1);
+  assert.deepEqual(
+    patches.items.map(({ owned }) => owned),
+    [1, 1],
+  );
+  assert.throws(() => buy('convenience'), /owned/);
+  assert.equal(pledge().credits, 100);
+  assert.deepEqual(suppliesOf(saved().market), { pouch: true, patch: 2 });
   assert.equal(saved().guns.length, 0);
-  assert.equal(show('armory').items.length, 4);
-  assert.throws(() => show('black', { revision: show('black').revision, key: order(show('armory')).key }), /available/);
+});
+test('the grades may be bought one after the other', () => {
+  const { buy, saved } = setup();
+  buy('convenience');
+  assert.equal(saved().market!.patch, 1);
+  assert.equal(buy('convenience', 1).credits, 100);
+  assert.deepEqual([saved().market!.patch, issueOf(suppliesOf(saved().market))], [2, { frags: 2, patches: 3 }]);
 });
 test('an Armory purchase receives a portable serial and preserves the separate weapon issued on hiring', () => {
   const { show, buy, pledge, open, saved } = setup();
@@ -179,6 +194,9 @@ test('a forged foreign Armory receipt or a broken service serial cannot authoriz
       crew.market!.frags = -1;
     },
     (crew: Roster) => {
+      (crew.market as { patch?: number }).patch = 3;
+    },
+    (crew: Roster) => {
       crew.market!.weapons[0]!.gun = 'g9';
     },
     (crew: Roster) => {
@@ -196,27 +214,22 @@ test('a forged foreign Armory receipt or a broken service serial cannot authoriz
   }
 });
 
-test('medical patches stack without changing a deployed soldier or granting a replayed receipt', () => {
+test('a purchase is bound to its commander and its moment, and deploys nobody', () => {
   const { show, buy, open, saved, writes } = setup();
   const list = show('convenience');
-  assert.equal(list.items[0]!.price, 15);
   const bought = buy('convenience');
-  assert.equal(bought.items[0]!.owned, 1);
   const after = writes();
   assert.throws(() => show('convenience', order(list)), /changed/);
-  assert.throws(() => marketDesk(open, 'Elsewhere', 'convenience', 0, order(bought)), /changed/);
+  assert.throws(() => marketDesk(open, 'Elsewhere', 'convenience', 0, order(bought, 1)), /changed/);
   assert.equal(writes(), after);
-  const second = buy('convenience', 0, day);
-  assert.equal(second.items[0]!.owned, 2);
-  assert.equal(second.credits, 370);
-  assert.equal(saved().market!.patches, 2);
+  const second = buy('convenience', 1, day);
   assert.deepEqual(saved().squad, []);
   assert.throws(() => show('convenience', order(second), day - 1), /changed/);
 });
 
 test('only a paid, validated glyph reaches this commander’s banner collection, and the outfit is permanent', () => {
   const { show, buy, records, saved } = setup();
-  const legacySave = { ...newRoster(owner), credits: 400, commanderNote: 'Kept' };
+  const legacySave = { ...newRoster(owner), credits: 400, shards: 130, commanderNote: 'Kept' };
   records.set(legacy, JSON.stringify(legacySave));
   const list = show('tailor');
   assert.deepEqual(
@@ -227,7 +240,8 @@ test('only a paid, validated glyph reaches this commander’s banner collection,
   assert.ok(glyph.kind === 'glyph');
   buy('tailor');
   buy('tailor', 1);
-  assert.equal(saved().credits, 275);
+  assert.deepEqual([saved().credits, saved().shards], [400, 5]);
+  assert.throws(() => buy('tailor', 1, day), /enough Shards/);
   assert.deepEqual(
     show('tailor').items.map((entry) => entry.owned),
     [1, 1],

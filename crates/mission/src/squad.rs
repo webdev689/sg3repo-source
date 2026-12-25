@@ -165,6 +165,8 @@ pub struct Squad {
     out: bool,
     /// Whose roster each is of, by pad: a commander's seat.
     owners: [usize; MOST + 1],
+    /// The grade of Medpatch each commander's soldiers carry, by seat.
+    grades: [u32; MOST + 1],
     /// What the mission did to each, by pad.
     tallies: [Tally; MOST + 1],
     /// What several commanders on one mission have besides.
@@ -252,10 +254,10 @@ impl Run {
                 body.motion.height = land.height(x, z);
                 body.y = 1.61 + body.motion.height;
                 let soldier = soldiers.get(n).copied().unwrap_or_default();
-                Mate::new(n as u32 + 1, kit, soldier, body, self.supplies.patches())
+                Mate::new(n as u32 + 1, kit, soldier, body, self.issued_patches())
             })
             .collect();
-        let charges = operation.revives() + self.supplies.revives();
+        let charges = operation.revives() + self.worlds.revives();
         self.squad = Some(Box::new(Squad {
             mates,
             me: 0,
@@ -263,6 +265,7 @@ impl Run {
             fresh: 0.,
             out: false,
             owners: [0; MOST + 1],
+            grades: [self.profile.supplies.patch; MOST + 1],
             tallies: [Tally::default(); MOST + 1],
             company: None,
             backed: false,
@@ -447,7 +450,7 @@ impl Run {
 
     /// Fills the Medpatches of everyone near enough to be handed some.
     pub(crate) fn share_patches(&mut self) {
-        let (me, patches) = ([self.player.x, self.player.z], self.supplies.patches());
+        let (me, patches) = ([self.player.x, self.player.z], self.issued_patches());
         let mates = self.squad.iter_mut().flat_map(|squad| &mut squad.mates);
         for mate in mates.filter(|mate| mate.own.is_none() && apart(mate.at(), me) < HEARS) {
             mate.patches = patches;

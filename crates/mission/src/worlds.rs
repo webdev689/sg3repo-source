@@ -2,7 +2,6 @@
 //! has). Every one is small, and is worked in where the rules keep what it changes.
 
 use crate::json::{Value, Writer};
-use crate::operation::STACK;
 use crate::run::Run;
 
 /// The kinds of planet that send something, by the names the page has for them.
@@ -39,9 +38,9 @@ const NEARER: f64 = 0.8;
 
 /// Those a squad has.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct Supplies(u8);
+pub struct Worlds(u8);
 
-impl Supplies {
+impl Worlds {
     /// Those a list of names gives, or nothing where one is not a planet's. A manifest from before the war has none.
     pub(crate) fn read(raw: Option<&Value>) -> Option<Self> {
         let names = match raw {
@@ -74,11 +73,11 @@ impl Supplies {
     }
 
     pub(crate) const fn patches(self) -> u32 {
-        STACK + self.more(World::Ocean)
+        self.more(World::Ocean)
     }
 
     pub(crate) const fn frags(self) -> u32 {
-        2 + self.more(World::Cinder)
+        self.more(World::Cinder)
     }
 
     pub(crate) const fn strikes(self) -> u32 {
@@ -97,12 +96,12 @@ impl Supplies {
 }
 
 impl Run {
-    pub(crate) fn write_supplies(&self, out: &mut Writer<'_>) {
+    pub(crate) fn write_worlds(&self, out: &mut Writer<'_>) {
         if self.operation.is_none() {
             return;
         }
-        out.open("supplies", "[");
-        for (_, name) in WORLDS.iter().filter(|(world, _)| self.supplies.has(*world)) {
+        out.open("worlds", "[");
+        for (_, name) in WORLDS.iter().filter(|(world, _)| self.worlds.has(*world)) {
             out.text("", name);
         }
         out.close("]");

@@ -2,6 +2,7 @@
 // on it and who goes. What the player picks comes back as choices.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { Supplies } from '../../../shared/crew/supplies.ts';
 import type { MissionKind, Rally, Soldier } from '../../../shared/rooms/rally.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 
@@ -131,8 +132,6 @@ export interface BriefingMenu {
   /** Who goes down for a commander with no crew, and the weapon they carry. */
   readonly soldier: { readonly name: string; readonly call: string; readonly record: Starfarer | null };
   readonly gun: { readonly name: string; readonly icon: number; readonly fit?: ArmoryChoice };
-  readonly frags: number;
-  readonly patches: number;
   /** What the player brings to call down, by name, in the order it is called. */
   readonly support: readonly string[];
   readonly steady: boolean;
@@ -150,8 +149,8 @@ export type BriefingSaid =
   | { readonly failed: string };
 export type BriefingChoice =
   | { readonly action: 'leave' }
-  /** Who goes down, the one the player is first; nobody named where there is no crew. */
-  | { readonly action: 'go'; readonly squad: readonly Goer[] }
+  /** Who goes down, the one the player is first, and with what; nobody named where there is no crew. */
+  | { readonly action: 'go'; readonly squad: readonly Goer[]; readonly supplies: Supplies }
   /** With a Company: who stands on the player's own pads now, and whether they are ready; or back to the mission the
    *  player left. */
   | { readonly action: 'stand'; readonly squad: readonly Goer[]; readonly ready: boolean }
