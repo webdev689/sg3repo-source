@@ -80,20 +80,24 @@ function place(ctx: Pen, cam: Camera, w: number, h: number, draw: typeof officer
   const { x: u, z: v, faces } = role;
   const lens = basis(cam);
   const deck = (x: number, z: number) => project(cam, lens, x, 0, z, w, h);
-  const { x, y, k } = deck(u, v);
+  const { x, y, k, depth } = deck(u, v);
   const scale = k * metres;
-  if (!(k > 0) || x + (width - pivot[0]) * scale <= 0 || x - pivot[0] * scale >= w) return;
+  // Behind the camera `k` is held at the nearest depth, so only the depth tells.
+  if (depth <= 0.04 || x + (width - pivot[0]) * scale <= 0 || x - pivot[0] * scale >= w) return;
   const direction = typeof faces === 'number' ? Math.round(((faces + cam.yaw) * 4) / Math.PI) & 7 : faces.turned;
   const { sprite, dark, shade, soles } = draw(look, role, direction);
-  // Fit the cast between the boot pivot and the ray through the top of the 60 px rig.
-  const rise = 60 * metres;
-  const reach = rise / (lamp.y - rise);
-  const end = deck(u + (u - lamp.x) * reach, v + (v - lamp.z) * reach);
+  // Fit the cast between the boot pivot and the ray through the top of the 60 px rig. Where that ray meets the deck
+  // under half as far off as the boots, or behind the camera, fit it to a lower one that meets it at half.
+  const cast = (reach: number) => deck(u + (u - lamp.x) * reach, v + (v - lamp.z) * reach);
+  const top = (60 * metres) / (lamp.y - 60 * metres);
+  const reach = top / Math.max(1, 2 - (2 * cast(top).depth) / depth);
+  const end = cast(reach);
+  const rows = (lamp.y * reach) / (1 + reach) / metres;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ctx.save();
-  ctx.transform(1, 0, (x - end.x) / (60 * scale), (y - end.y) / (60 * scale), 0, 0);
+  ctx.transform(1, 0, (x - end.x) / (rows * scale), (y - end.y) / (rows * scale), 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(shade, -pivot[0], -pivot[1]);
   ctx.restore();

@@ -199,7 +199,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   for Windows, the Mac and Linux, as every other shader does, and CI holds that. No one has opened it in Firefox since.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
   and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its
-  seven pieces of music and its films' sounds, which are measured and not yet heard by the owner.
+  seven pieces of music and its films' sounds, which are measured and not yet heard by the owner. The commander's
+  shadow on a tall screen, as the two talk the Foundries over, was drawn right by the game's code in a browser, not in
+  play.
 - The strikes, the Flamethrower, the Lobber, the Ordnance Pack and the vehicles in a person's hands: each was used in
   the real mission by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's
   size. Their sounds are measured and not yet heard in play, nor are the pad's and the phone's new buttons tried by
