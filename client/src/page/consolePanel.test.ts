@@ -29,7 +29,7 @@ function vessel() {
     setItem: (key: string, value: string) => void kept.set(key, value),
   });
   const survivor = { seed: 9, points: 14, kills: 3 };
-  syncCrew(open, { alias: 'Rook', faction: 'Dorset', earned: 400, survivor }, now);
+  syncCrew(open, { alias: 'Rook', faction: 'Dorset', earned: 900, survivor }, now);
   for (const id of ['armory', 'black'] as const) {
     const { revision, items } = marketDesk(open, 'Rook', id, now);
     marketDesk(open, 'Rook', id, now, { revision, key: marketKey(items.find(({ owned }) => !owned)!.item) });
@@ -50,7 +50,7 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
   const [lead] = board.crew;
   const [issued, spare] = board.guns;
   const own = consoleBoard(data, { ...rest, board, who: lead!.id, gun: issued!.id }, book);
-  assert.match(own, /<b>200<\/b> Credits/, 'the crew’s balance, not the bank’s');
+  assert.match(own, /<b>300<\/b> Credits/, 'the crew’s balance, not the bank’s');
   assert.match(own, /<b>12<\/b> Alloy/);
   assert.match(own, /Berths <b>1 \/ 8<\/b>/);
   assert.match(own, /Equipped/);
@@ -102,14 +102,14 @@ test('it shows the commander’s level, and what the chosen weapon’s mastery a
       book,
     );
   const fresh = shown(0, 40);
-  assert.match(fresh, /Commander XP<\/small><b>\d+ \/ \d+ XP<\/b><span>Level 4 \/ 100/);
-  assert.match(fresh, /<b>40 \/ 100 XP<\/b>[\s\S]*Level 0 \/ 10<\/span><strong>60 XP to level 1</);
+  assert.match(fresh, /Commander XP<\/small><b>\d+ \/ \d+ XP<\/b><span>Level 3 \/ 100/);
+  assert.match(fresh, /<b>40 \/ 1,000 XP<\/b>[\s\S]*Level 0 \/ 10<\/span><strong>960 XP to level 1</);
   assert.match(fresh, /10% more XP for each level/);
   assert.doesNotMatch(fresh, /cnMaster"/);
-  const full = shown(2, 310);
+  const full = shown(2, 3010);
   assert.match(
     full,
-    /310 \/ 300 XP[\s\S]*aria-valuenow="300"[\s\S]*id="cnMaster" class="evPrimary"[^>]*>Raise mastery/,
+    /3,010 \/ 3,000 XP[\s\S]*aria-valuenow="3000"[\s\S]*id="cnMaster" class="evPrimary"[^>]*>Raise mastery/,
   );
   assert.match(full, /<b>20% more XP<\/b>/);
   const last = shown(10, 0);
