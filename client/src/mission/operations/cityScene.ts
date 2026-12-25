@@ -1,7 +1,7 @@
 // Draws a city in batches a street or a block at a time. Each batch holds one of three levels of detail, chosen by how
 // near the eye is, so the whole skyline stands at any distance and only the streets round the eye carry their fittings.
 import { withFieldSeed } from '../field/kit.ts';
-import type { Camera, G } from '../render/g.ts';
+import type { Camera, G, Usage } from '../render/g.ts';
 import type { CityPlace } from './cityPlace.ts';
 import { reaches } from './breakable.ts';
 import { inside, spanX, storey, type Building, type Rect } from './cityPlan.ts';
@@ -19,8 +19,7 @@ import { drawShutter } from './shutter.ts';
 import { insetKit, siteKit, type Raw, type SiteKit } from './siteKit.ts';
 import type { Terrain } from './provinces.ts';
 
-export type Usage = 'both' | 'light' | 'visible' | undefined;
-type Visible = (x: number, z: number, r: number, y: number, margin: number) => Usage;
+type Visible = (x: number, z: number, r: number, y: number, margin: number) => Usage | undefined;
 type Batch = {
   key: string;
   area: Rect;

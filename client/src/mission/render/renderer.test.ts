@@ -543,6 +543,7 @@ test('the field light window stays fixed through head turns and selects distinct
     g.cache('ops-cell0', quad, terrainKey, 'both');
     g.cache('ops-cell1', quad, terrainKey, 'visible');
     g.cache('ops-cell2', quad, terrainKey, 'light');
+    g.cache('ops-cell3', quad, terrainKey, 'unseen');
     g.end();
     return gpu.passes.slice(start);
   }

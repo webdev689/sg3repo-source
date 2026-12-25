@@ -1,7 +1,7 @@
 // The region supplies positions, the rules own contacts, support collapse and cuts. Order changes keep the same
 // area's damage.
 import { basis, zoom } from '../render/geometry.ts';
-import type { G, Camera, Point, Colour } from '../render/g.ts';
+import type { G, Camera, Point, Colour, Usage } from '../render/g.ts';
 import { cutBounds, cutsInto, depthOf } from '../scene/fragments.ts';
 import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
@@ -249,7 +249,7 @@ export class FieldWear {
     revision: string,
     time: number,
     steady: boolean,
-    visible: (x: number, z: number, r: number, y: number, h: number) => 'both' | 'light' | 'visible' | undefined,
+    visible: (x: number, z: number, r: number, y: number, h: number) => Usage | undefined,
   ) {
     // One static buffer per row. Losing a bearing must not rebuild the
     // intact barricades in other yards or draw distant rows behind the eye.

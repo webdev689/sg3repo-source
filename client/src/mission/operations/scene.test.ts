@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { pantherHeading } from './escorts.ts';
 import { SKY_WORLDS } from '../../platform/skyCatalog.ts';
 import type { Camera, FieldG, Point } from '../render/g.ts';
+import { gridOf } from './land.ts';
 import { generateOperation } from './layout.ts';
 import { provinces } from './provinces.ts';
 import { forecast, operationScene } from './scene.ts';
@@ -64,7 +65,7 @@ test('portrait, wide and downward views retain tiles beneath the camera and pres
         if (locked) assert.equal(c.atmosphere?.weather?.lightning, 0);
       },
       cache(k, _draw, _rev, kind) {
-        if (k.startsWith('ops-cell') && kind !== 'light') tiles.set(k, kind ?? 'both');
+        if (k.startsWith('ops-cell') && kind !== 'light' && kind !== 'unseen') tiles.set(k, kind ?? 'both');
       },
       viewport() {
         return [width, height];
@@ -118,6 +119,43 @@ test('a step aside and back rebuilds no ground twice, and a walk away and back b
   looks.clear();
   for (const x of [line - 40, line + 40, line - 40]) at(x);
   assert.ok(changed().every((times) => times <= 2) && changed().includes(2));
+});
+
+test('the ground behind the eye is made a square a frame, nearest first, until turning round makes nothing', () => {
+  const op = generateOperation(provinces[0], 7314),
+    draw = operationScene(op);
+  const looks = new Map<string, string>();
+  let made: { id: number; unseen: boolean }[] = [];
+  const g: Partial<FieldG> = {
+    ...{ cam: camera, begin() {}, tri() {}, sprite() {}, end() {} },
+    cache(key, _draw, revision = '', usage) {
+      if (!key.startsWith('ops-cell') || looks.get(key) === revision) return;
+      looks.set(key, revision);
+      made.push({ id: Number(key.slice(8)), unseen: usage === 'unseen' });
+    },
+  };
+  const frame = (yaw: number) => {
+    made = [];
+    draw(g as FieldG, { ...camera, yaw }, 35, 0);
+    return made;
+  };
+  assert.ok(frame(0).length > 10 && made.every(({ unseen }) => !unseen), 'what is in view is all there at once');
+  const behind: number[] = [];
+  while (frame(0).length) {
+    assert.deepEqual([made.length, made[0]!.unseen], [1, true]);
+    behind.push(made[0]!.id);
+    assert.ok(behind.length <= 256);
+  }
+  assert.ok(behind.length > 10);
+  const { count, extent } = gridOf(op),
+    wide = (count - 1) / 32,
+    middle = (n: number) => (n + 0.5) * 128 - extent,
+    far = behind.map((id) => Math.hypot(middle(id % wide), middle(Math.floor(id / wide))));
+  assert.deepEqual(
+    far,
+    far.toSorted((a, b) => a - b),
+  );
+  for (let turn = 1; turn < 40; turn++) assert.equal(frame((turn * Math.PI) / 20).length, 0);
 });
 
 test('Panther views hold their silhouette at a sector boundary and advance across the wrap', () => {
