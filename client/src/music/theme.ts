@@ -42,6 +42,8 @@ interface Kind {
   readonly replies: readonly Player[];
   readonly glints: readonly BodyName[];
   readonly pulses: readonly Player[];
+  /** What turns quietly through the chords while nothing happens. */
+  readonly movers: readonly Player[];
   readonly beds: readonly SectionName[];
   /** The drum that says where the beat is, and the one that fills. */
   readonly drums: readonly (readonly [DrumName, DrumName])[];
@@ -51,25 +53,25 @@ interface Kind {
 // prettier-ignore
 const KINDS: Readonly<Record<Ground, Kind>> = {
   spore: { scales: ['dorian', 'mixolydian'], beat: 0.62, leads: ['breath', 'cello'], replies: ['harp', 'horn'],
-    glints: ['bar', 'harp'], pulses: ['bar', 'bow'], beds: ['strings', 'choir'],
+    glints: ['bar', 'harp'], pulses: ['bar', 'bow'], movers: ['harp', 'bar'], beds: ['strings', 'choir'],
     drums: [['skin', 'tom'], ['tom', 'rim']], rolls: true },
   frost: { scales: ['aeolian', 'dorian'], beat: 0.7, leads: ['piano', 'strings'], replies: ['cello', 'breath'],
-    glints: ['bell', 'glass'], pulses: ['bow', 'piano'], beds: ['choir', 'strings'],
+    glints: ['bell', 'glass'], pulses: ['bow', 'piano'], movers: ['piano', 'glass'], beds: ['choir', 'strings'],
     drums: [['kick', 'rim'], ['war', 'pin']], rolls: false },
   cinder: { scales: ['phrygian', 'harmonic'], beat: 0.58, leads: ['horn', 'cello'], replies: ['brass', 'bell'],
-    glints: ['gong', 'bell'], pulses: ['bow', 'cello'], beds: ['strings', 'choir'],
+    glints: ['gong', 'bell'], pulses: ['bow', 'cello'], movers: ['bow', 'piano'], beds: ['strings', 'choir'],
     drums: [['war', 'tom'], ['war', 'skin']], rolls: false },
   ocean: { scales: ['lydian', 'mixolydian'], beat: 0.66, leads: ['horn', 'breath'], replies: ['cello', 'piano'],
-    glints: ['harp', 'glass'], pulses: ['harp', 'piano'], beds: ['strings', 'choir'],
+    glints: ['harp', 'glass'], pulses: ['harp', 'piano'], movers: ['harp', 'piano'], beds: ['strings', 'choir'],
     drums: [['kick', 'skin'], ['tom', 'pin']], rolls: true },
   desert: { scales: ['dominant', 'phrygian'], beat: 0.6, leads: ['cello', 'breath'], replies: ['harp', 'horn'],
-    glints: ['harp', 'bar'], pulses: ['harp', 'bow'], beds: ['strings', 'cello'],
+    glints: ['harp', 'bar'], pulses: ['harp', 'bow'], movers: ['harp', 'bar'], beds: ['strings', 'cello'],
     drums: [['skin', 'rim'], ['skin', 'pin']], rolls: false },
   crystal: { scales: ['hollow', 'lydian'], beat: 0.68, leads: ['glass', 'choir'], replies: ['strings', 'piano'],
-    glints: ['glass', 'bell'], pulses: ['glass', 'bow'], beds: ['choir', 'strings'],
+    glints: ['glass', 'bell'], pulses: ['glass', 'bow'], movers: ['piano', 'glass'], beds: ['choir', 'strings'],
     drums: [['kick', 'pin'], ['tom', 'pin']], rolls: true },
   storm: { scales: ['harmonic', 'aeolian'], beat: 0.545, leads: ['horn', 'strings'], replies: ['cello', 'choir'],
-    glints: ['bell', 'gong'], pulses: ['bow', 'bow'], beds: ['strings', 'choir'],
+    glints: ['bell', 'gong'], pulses: ['bow', 'bow'], movers: ['bow', 'piano'], beds: ['strings', 'choir'],
     drums: [['war', 'march'], ['war', 'tom']], rolls: false },
 };
 
@@ -111,6 +113,7 @@ export interface Theme {
   readonly reply: Player;
   readonly glint: BodyName;
   readonly pulse: Player;
+  readonly mover: Player;
   readonly bed: SectionName;
   readonly drums: readonly [DrumName, DrumName];
   /** Which parts of a bar the pulse and the drums fall on, a mark for each: `X` leant on, `x` played, `.` not. */
@@ -171,6 +174,7 @@ export function themeOf(id: string, ground: Ground): Theme {
     drums: pick(chance, kind.drums),
     run: patternOf(chance, bar, kind.rolls ? [7, 8, 9] : [7, 9, 10, 11], grain),
     beatOf: patternOf(chance, bar, kind.rolls ? [3, 4, 5] : [3, 5, 6, 7], grain),
+    mover: pick(chance, kind.movers),
   };
 }
 

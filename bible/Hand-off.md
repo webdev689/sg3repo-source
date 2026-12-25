@@ -203,8 +203,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   hand.
 - A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
 - The planets' music, their air and a mission's own sounds ([[The Planets' Music and Air]]): measured, and played by the
-  game in a local browser. The owner had the static taken out of the air ([[A Planet's Air Has No Static]]), and has
-  not said how the rest sounds.
+  game in a local browser. The owner had the static taken out of the air ([[A Planet's Air Has No Static]]), the music
+  made as full as the soundtrack ([[The Planets' Music Is as Full as the Soundtrack]]) and the intro's cuts to its
+  fights smoothed ([[The Intro's Music and Its Fights Turn Into Each Other]]).
 - Two people in Sol Court, aboard one vessel, in orbit or on a mission, from two homes: tried with real pages and
   scripted players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the

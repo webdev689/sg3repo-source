@@ -4,7 +4,8 @@ status: live
 code:
   - client/src/music
   - client/src/music/theme.ts#themeOf
-  - client/src/music/compose.ts#part
+  - client/src/music/compose.ts#phraseOf
+  - client/src/music/arrange.ts#part
   - client/src/music/render.ts#Renderer
   - client/src/music/stings.ts#STINGS
   - client/src/platform/planetMusic.ts
@@ -33,9 +34,13 @@ is made with (`tools/stargrim/vesselTheme.cjs.in`).
 - **It goes on without repeating** (`compose.ts`). It is written eight bars at a time, and each eight takes other
   chords, another player for the tune or none at all, and other notes under it. A visit has its own seed, so a second
   mission on a planet has its theme and not its piece.
+- **It is arranged as the soundtrack is** (`arrange.ts`), which the owner asked for in
+  [[The Planets' Music Is as Full as the Soundtrack]]: a figure turns through every chord, a second voice sings under
+  every tune, and each phrase grows to its sixth bar and lets go. It is heard in the soundtrack's hall and has its
+  finish (`render.ts`).
 - **It is made in layers** which fit one another: the bed, the tune, the pulse, the fight, and what the way out adds.
   The game moves the layers and never the music (`planetScore.ts`), so nothing starts over when a fight does. A layer
-  comes in on the half beat and dies away over a second or two.
+  comes in on the half beat, rises within a bar and dies away over a second or two.
 
 | Mood | When | Heard |
 |---|---|---|
@@ -44,7 +49,7 @@ is made with (`tools/stargrim/vesselTheme.cjs.in`).
 | Fight | Something is after the player, and for 5 seconds more. While a place is held | The drums, the brass and the strings, and no tune |
 | Last | From the call for the way out until the mission is over | The fight, and more drums, bells and voices over it |
 
-The thread starts with the first mission and makes two parts of about nine seconds ahead. Each takes it one to two
+The thread starts with the first mission and makes two parts of about ten seconds ahead. Each takes it one to four
 seconds. Until the first is there, only the planet's air is heard. If the music cannot be made, or breaks off, the
 album's *Last open ground* and *Run in low* stand in for it, as they played before, and an alarm and a chime stand in
 for the call of enemies and a job done.
@@ -86,5 +91,5 @@ A planet's sounds are fetched only as a mission there begins: the sheet's `on` s
 ## Checked
 
 `client/src/music/*.test.ts` hold the music to its rules: every note in the key, no chord on a false fifth, no part said
-twice, and each layer as loud as it is meant to be. The sound bench plays a whole mission on one planet of each ground
-([[Changing a Sound]]).
+twice, no held notes that rub, a quiet as full as the soundtrack's, and each layer as loud as it is meant to be. The
+sound bench plays a whole mission on one planet of each ground ([[Changing a Sound]]).

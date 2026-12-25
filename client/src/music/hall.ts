@@ -51,7 +51,7 @@ class Spectrum {
 }
 
 /** Seconds until the tail has died away. */
-export const TAIL = 2.6;
+export const TAIL = 3.4;
 
 /** What the hall gives one ear of a single clap. */
 function echo(side: number): Float32Array {

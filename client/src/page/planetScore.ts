@@ -18,8 +18,8 @@ export const MOODS: Readonly<Record<Mood, Readonly<Record<Layer, number>>>> = {
   fight: { bed: 0.56, tune: 0, pulse: 0.72, fight: 1, last: 0 },
   last: { bed: 0.45, tune: 0, pulse: 0.6, fight: 1, last: 1 },
 };
-/** How fast a layer comes in and how slowly it goes, seconds: a fight is there at once, and dies away. */
-const COMES = 0.16;
+/** How fast a layer comes in and how slowly it goes, seconds: a fight rises within a bar, and dies away. */
+const COMES = 0.35;
 const GOES = 1.5;
 /** How many parts are ready past the one that plays. */
 const AHEAD = 2;

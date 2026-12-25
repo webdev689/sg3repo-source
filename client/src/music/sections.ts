@@ -1,7 +1,19 @@
 // The album's own sections, as its studio's `score_voices.cpp` plays them and the Iron Vow's theme
 // (tools/stargrim/vesselTheme.cjs.in) after it: several players, each with a seat, a pitch and a vibrato of its own,
 // and a tone that opens as the note swells.
-import { type Chance, chanceOf, close, RATE, scale, silence, smooth, type Stereo, strength, TAU } from './sound.ts';
+import {
+  type Chance,
+  chanceOf,
+  close,
+  RATE,
+  scale,
+  seedOf,
+  silence,
+  smooth,
+  type Stereo,
+  strength,
+  TAU,
+} from './sound.ts';
 
 interface Section {
   readonly players: number;
@@ -25,6 +37,7 @@ export const SECTIONS = {
   bow: { players: 4, attack: 0.027, release: 0.086, width: 0.25, cents: 8, waver: 3, dark: 1220, bright: 4600 },
   sub: { players: 1, attack: 0.118, release: 0.34, width: 0.02, cents: 0.5, waver: 0, dark: 190, bright: 360 },
   cello: { players: 2, attack: 0.165, release: 0.245, width: 0.11, cents: 3, waver: 9, dark: 1550, bright: 3850 },
+  bass: { players: 6, attack: 1, release: 1.7, width: 0.42, cents: 12, waver: 3, dark: 520, bright: 1500 },
   breath: { players: 2, attack: 0.115, release: 0.16, width: 0.08, cents: 3, waver: 4, dark: 900, bright: 2700 },
 } as const satisfies Record<string, Section>;
 export type SectionName = keyof typeof SECTIONS;
@@ -49,6 +62,7 @@ function partial(kind: SectionName, n: number, pitch: number, tone: number, chan
     }
     case 'strings':
     case 'bow':
+    case 'bass':
     case 'cello': {
       const body = tone < 170 ? 1 : 1.27,
         wood =
@@ -64,7 +78,7 @@ function partial(kind: SectionName, n: number, pitch: number, tone: number, chan
   }
 }
 
-const TABLE = 1024;
+const TABLE = 2048;
 /** Each wave's partials: its number, its weight in the soft sound and in the loud, and where it starts. */
 type Mode = readonly [n: number, soft: number, loud: number, phase: number];
 /** One turn of a wave, soft and loud, as loud as each other. */
@@ -84,6 +98,31 @@ function turns(modes: readonly Mode[]): Stereo {
     wave[TABLE] = wave[0]!;
   }
   return [soft, loud];
+}
+
+/** Each player's own two waves for a note, kept: the same player says it the same way each time. */
+const WAVES = new Map<string, Stereo>();
+/** No more than these are kept, 16 KB each. */
+const MOST = 1200;
+function wavesOf(kind: SectionName, tone: number, seat: number): Stereo {
+  const key = `${kind}:${Math.round(tone * 10)}:${seat}`,
+    known = WAVES.get(key);
+  if (known) return known;
+  const { dark, bright } = SECTIONS[kind],
+    chance = chanceOf(seedOf(seat, key)),
+    modes: Mode[] = [];
+  for (let i = 0; i < 4; i++) chance();
+  const throat = kind === 'choir' ? 0.83 + 0.34 * chance() : 0.96 + 0.08 * chance();
+  for (let n = 1; n <= Math.min(92, Math.floor((0.46 * RATE) / tone)); n++) {
+    const pitch = tone * n * throat,
+      phase = (2 * chance() - 1) * (kind === 'horn' ? 0.55 : 1.6),
+      weight = partial(kind, n, pitch, tone, chance) * (0.87 + 0.26 * chance());
+    modes.push([n, weight * Math.exp(-pitch / dark), weight * Math.exp(-pitch / bright), phase]);
+  }
+  if (WAVES.size >= MOST) WAVES.clear();
+  const made = turns(modes);
+  WAVES.set(key, made);
+  return made;
 }
 
 /** How far a player leans into the note, how much of the note is spoken, and how bright it is, `now` seconds in. */
@@ -130,7 +169,7 @@ export function section(
   pan: number,
   chance: Chance,
 ): Stereo {
-  const { players, attack, release, width, cents, waver, dark, bright } = SECTIONS[kind],
+  const { players, attack, release, width, cents, waver } = SECTIONS[kind],
     total = held + release,
     out = silence(Math.round(total * RATE)),
     [left, right] = out,
@@ -146,15 +185,7 @@ export function section(
       rise = Math.min(attack * (0.76 + 0.64 * chance()), held * 0.31),
       scoop = (blown ? -0.0065 : -0.003) * (0.35 + 1.4 * chance()),
       depth = (0.6 + 0.65 * chance()) * waver * 0.0005776,
-      throat = kind === 'choir' ? 0.83 + 0.34 * chance() : 0.96 + 0.08 * chance(),
-      modes: Mode[] = [];
-    for (let n = 1; n <= Math.min(92, Math.floor((0.46 * RATE) / tuned)); n++) {
-      const pitch = tuned * n * throat,
-        phase = (2 * chance() - 1) * (kind === 'horn' ? 0.55 : 1.6),
-        weight = partial(kind, n, pitch, tuned, chance) * (0.87 + 0.26 * chance());
-      modes.push([n, weight * Math.exp(-pitch / dark), weight * Math.exp(-pitch / bright), phase]);
-    }
-    const [soft, loud] = turns(modes),
+      [soft, loud] = wavesOf(kind, tone, seat),
       pace = (tuned * TABLE) / RATE;
     const from = Math.floor(chance() * HUSH);
     let [spot, press, speed, power] = [chance() * TABLE, 0, pace, 0];
