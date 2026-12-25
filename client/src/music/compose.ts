@@ -168,9 +168,9 @@ export function sentence(theme: Theme, { chords, tune, climbs }: Pick<Phrase, 'c
 export function under({ chords }: Pick<Phrase, 'chords'>, line: Line): Line {
   const held: { at: number; beats: number; step: number }[] = [];
   for (let half = 2; half < 15; half++) {
-    const at = 2 * half,
+    const from = 2 * half,
       chord = chords[Math.floor(half / 2)]!,
-      heard = line.filter((note) => note.at < at + 2 && note.at + note.beats > at),
+      heard = line.filter((note) => note.at < from + 2 && note.at + note.beats > from),
       last = held.at(-1)?.step,
       top = heard.length ? Math.min(...heard.map(({ step }) => step)) : (last ?? 5) + 4;
     let [best, least] = [top - 4, Infinity];
@@ -178,7 +178,7 @@ export function under({ chords }: Pick<Phrase, 'chords'>, line: Line): Line {
       const cost = Math.abs(step - (last ?? top - 4)) + (step === last ? 1.5 : 0);
       if (inChord(chord, step) && cost < least) [best, least] = [step, cost];
     }
-    held.push({ at, beats: half === 14 ? 3 : 2, step: best });
+    held.push({ at: from, beats: half === 14 ? 3 : 2, step: best });
   }
   return held.flatMap((note, i) => {
     const next = held[i + 1];

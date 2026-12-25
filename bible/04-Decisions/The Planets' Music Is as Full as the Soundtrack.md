@@ -30,6 +30,7 @@ Each is the owner's to change.
 | In a fight the brass strikes, then walks under the tune, the strings answer above it, and voices come in as it climbs | As the finale's chase is arranged |
 | The hall rings as long as the soundtrack's, the low notes stand in the middle, and a slow hand holds the loud bars | They are the soundtrack's own finish |
 | No two held notes rub a half step apart, but in passing | More players make a rub worse; the soundtrack has next to none |
+| The quiet has no moving air and no cymbals in it, though the soundtrack does | Both are soft noise, and the owner does not like the static |
 | A fight's layer rises within a bar, where it was there at once | The owner heard abrupt cuts in the intro |
 | Each planet keeps its key, its tune, its players and its pace, and each layer its loudness | They were not named |
 

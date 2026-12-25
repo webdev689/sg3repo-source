@@ -78,6 +78,13 @@ test('the quiet is as full as the soundtrack, and a second voice sings under eve
     }
 });
 
+test('no noise is heard in the quiet: no moving air, and cymbals only in a fight', () => {
+  for (const theme of themes)
+    for (let index = 0; index < 8; index++)
+      for (const { layer: name, player } of part(theme, 5, index, true))
+        if (name === 'bed' || name === 'tune') assert.ok(sings(player) || player === 'sub', `${name}: ${player}`);
+});
+
 test('held notes do not rub a half step apart, in the quiet or in a fight', () => {
   for (const mood of [
     ['bed', 'tune'],

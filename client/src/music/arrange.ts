@@ -92,7 +92,7 @@ const DRIVEN: Readonly<Record<Theme['grain'], readonly [string, string]>> = {
 };
 const NEARING = { 3: 'A.ab.ac.ab.d', 4: 'A.a.b.a.c.a.b.d.' } as const;
 
-/** The quiet's floor: five notes of the chord held, a figure that turns through them, and breath over the top. */
+/** The quiet's floor: five notes of the chord held, a figure that turns through them, and a second section's breath. */
 function bed(write: Write, theme: Theme, phrase: Phrase, chance: Chance): void {
   const voices = voiced(theme, phrase.chords, 50, 76),
     alone = phrase.says === 'nobody',
@@ -122,12 +122,7 @@ function bed(write: Write, theme: Theme, phrase: Phrase, chance: Chance): void {
         ...{ player: lends, at: start + 0.4 + 0.3 * k, beats: beats - 0.8, note, level: 0.062 * arc },
         ...{ pan: k ? -0.3 : 0.26, swell: 0.7 },
       });
-    if (chance() < 0.45)
-      write({ player: 'air', at: start, beats: beats + 1, level: 0.022, pan: 1.2 * (chance() - 0.5) });
   }
-  // A cymbal breathes in before the phrase turns, and before it ends.
-  write({ player: 'wash', at: 11.5, beats: 4.4, level: 0.018, pan: -0.3 });
-  write({ player: 'wash', at: 26, beats: 6, level: 0.03, pan: 0.3 });
 }
 
 /** Who can hold a note and lean on it. */
@@ -238,13 +233,13 @@ function pulseOf(write: Write, theme: Theme, phrase: Phrase, chance: Chance): vo
         write({ player: drums[0], at: start + at, beats: 1, level: leant ? 0.24 : 0.14, pan: -0.1 });
     for (let k = 0; k < 8; k++)
       write({ player: 'pin', at: start + k / 2, beats: 1, level: k % 2 ? 0.03 : 0.05, pan: 0.36 });
-    for (const [at, level] of [
+    for (const [hit, level] of [
       [0, 0.2],
       [2 / grain, 0.11],
       [2, 0.17],
       [2 + 2 / grain, 0.09],
     ] as const)
-      write({ player: 'kick', at: start + at, beats: 1, level });
+      write({ player: 'kick', at: start + hit, beats: 1, level });
     if (bar % 2) write({ player: drums[1], at: start + 3 + (grain - 1) / grain, beats: 1, level: 0.12, pan: 0.34 });
   }
   write({ player: 'war', at: 0, beats: 1, level: 0.2, pan: -0.08 });
@@ -295,10 +290,8 @@ function fightOf(write: Write, theme: Theme, phrase: Phrase, chance: Chance): vo
           ...{ player: 'tom', at: start + 2 + i / grain, beats: 1, level: 0.14 + (0.2 * i) / (2 * grain) },
           pan: 0.42 - (0.84 * i) / (2 * grain),
         });
-    drive(
-      ...([write, 'bow', start, turning(theme, chord, voices[bar]!)] as const),
-      ...([DRIVEN[grain][bar % 2]!, 1 / grain, 0.24 * arc] as const),
-    );
+    const four = turning(theme, chord, voices[bar]!);
+    drive(write, 'bow', start, four, DRIVEN[grain][bar % 2]!, 1 / grain, 0.24 * arc);
     // Low brass on the beat's leanings, the bass and its fifth; from the middle on it walks under the tune.
     if (climbs)
       for (const [k, step] of [root, root + (bar % 2 ? 2 : 4)].entries())
@@ -320,7 +313,7 @@ function fightOf(write: Write, theme: Theme, phrase: Phrase, chance: Chance): vo
           });
     // The strings sing over it, falling and climbing by turns, and the voices fill it as it climbs.
     const [mid, top] = [high[bar]!.at(-2)!, high[bar]!.at(-1)!];
-    for (const [at, held, note] of bar % 2
+    for (const [from, held, note] of bar % 2
       ? ([
           [0, 1.5, mid],
           [1.5, 0.5, top],
@@ -330,7 +323,7 @@ function fightOf(write: Write, theme: Theme, phrase: Phrase, chance: Chance): vo
           [0, 2, top],
           [2, 2, mid],
         ] as const))
-      write({ player: 'strings', at: start + at, beats: 0.97 * held, note, level: 0.19 * arc, pan: -0.3, swell: 1 });
+      write({ player: 'strings', at: start + from, beats: 0.97 * held, note, level: 0.19 * arc, pan: -0.3, swell: 1 });
     if (climbs)
       for (const [k, note] of high[bar]!.slice(0, 2).entries())
         write({ player: 'choir', at: start, beats: 3.95, note, level: 0.09 * arc, pan: k ? -0.2 : 0.3, swell: 0.6 });
@@ -344,18 +337,17 @@ function fightOf(write: Write, theme: Theme, phrase: Phrase, chance: Chance): vo
   ] as const) {
     let beat: number = from;
     for (const [i, step] of tune.steps.entries()) {
-      const ends = Math.min(from + 16, beat + 2 * tune.beats[i]!);
+      const [starts, ends] = [beat, Math.min(from + 16, beat + 2 * tune.beats[i]!)];
       // Held over a bar line, a note goes with the chord where the new one has no room for it.
-      for (let at = beat; at < ends - 1e-6;) {
-        const bar = Math.floor(at / 4 + 1e-6),
-          to = Math.min(ends, 4 * bar + 4),
+      while (beat < ends - 1e-6) {
+        const bar = Math.floor(beat / 4 + 1e-6),
+          next = Math.min(ends, 4 * bar + 4),
           sung = onto(chords[bar]!, step + up),
           before = line.at(-1);
-        if (at > beat && before?.step === sung) before.beats += to - at;
-        else line.push({ at, beats: to - at, step: sung });
-        at = to;
+        if (beat > starts && before?.step === sung) before.beats += next - beat;
+        else line.push({ at: beat, beats: next - beat, step: sung });
+        beat = next;
       }
-      beat = ends;
     }
   }
   const pitches = line.map(({ step }) => noteAt(theme, step)),
@@ -383,7 +375,7 @@ function lastOf(write: Write, theme: Theme, phrase: Phrase): void {
     for (const [k, note] of voices[bar]!.slice(-3).entries())
       write({
         ...{ player: 'choir', at: start + 0.04 * k, beats: 3.9, note, level: 0.13 },
-        ...{ pan: [0.3, -0.3, 0]![k]!, swell: 0.9 },
+        ...{ pan: [0.3, -0.3, 0][k]!, swell: 0.9 },
       });
     for (let i = 0; i < 4 * grain; i++) {
       const step = bar % 2 ? root + [0, 2, 4, 7][i % 4]! : root + [0, 4, 2, 4][i % 4]!;
