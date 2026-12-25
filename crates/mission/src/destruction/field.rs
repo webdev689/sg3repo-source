@@ -6,6 +6,9 @@ use crate::json::{Text, Writer};
 use crate::maths::{clamp, hypot, max, min};
 use alloc::{collections::BTreeMap, string::String, vec::Vec};
 
+pub mod building;
+use building::Building;
+
 /// Parts are looked up by squares this wide, in metres.
 const SQUARE: f64 = 16.;
 fn square(at: f64) -> i32 {
@@ -19,6 +22,14 @@ pub enum Kind {
     Rail,
     /// A mission's gate. Its bars stop bodies and not rounds, and only the mission shuts, opens or breaks it.
     Gate,
+    /// One solid of a building, which comes down with the rest of it.
+    Piece,
+}
+impl Kind {
+    /// Whether it breaks by itself, wherever it is hit.
+    const fn breaks(self) -> bool {
+        matches!(self, Self::Bay | Self::Rail)
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -69,7 +80,7 @@ impl Part {
     pub(crate) fn strength(self) -> [f64; 2] {
         let Bounds { wx, wz, high, .. } = self.bounds;
         match self.kind {
-            Kind::Shell | Kind::Gate => [f64::INFINITY, 0.],
+            Kind::Shell | Kind::Gate | Kind::Piece => [f64::INFINITY, 0.],
             Kind::Rail => [7.5, 2.65],
             Kind::Bay if high < 1.4 && max(wx, wz) < 0.9 => [5.6, 1.7],
             Kind::Bay if high < 2.4 => [8.5, 3.1],
@@ -167,7 +178,7 @@ impl Part {
         ])
     }
     fn strike(&mut self, force: u8, at: f64, dir: [f64; 2], y: f64) {
-        if self.kind != Kind::Shell && self.state.hp > 0 {
+        if (self.kind.breaks() || self.kind == Kind::Gate) && self.state.hp > 0 {
             self.state.strike(force, at, dir, y - self.centre[1] + self.bounds.high * 0.5, self.bounds.high);
         }
     }
@@ -178,8 +189,9 @@ pub struct Field {
     parts: Vec<Part>,
     /// The parts over each square of ground, in the order they were registered.
     squares: BTreeMap<(i32, i32), Vec<u16>>,
-    /// The parts broken so far, in the order they broke.
+    /// The parts broken so far, in the order they broke, with those a building put up or down as it fell.
     broken: Vec<u16>,
+    buildings: Vec<Building>,
     pits: Vec<Pit>,
     rows: Vec<usize>,
     contact: Option<(usize, [f64; 3])>,
@@ -324,7 +336,7 @@ impl Field {
         let hit = core::array::from_fn(|i| from[i] + dir[i] * length);
         let [x, y, z] = hit;
         if let Some((id, _)) = first {
-            if self.parts[id].kind == Kind::Shell {
+            if !self.parts[id].kind.breaks() {
                 return false;
             }
         } else if action != Action::Blast || !excavate {
@@ -356,7 +368,7 @@ impl Field {
         at: f64,
     ) -> Option<([f64; 3], bool)> {
         let (id, length) = self.nearest(from, dir, end)?;
-        if self.parts[id].kind == Kind::Shell {
+        if !self.parts[id].kind.breaks() {
             return None;
         }
         let hit = core::array::from_fn(|i| from[i] + dir[i] * length);
@@ -397,14 +409,15 @@ impl Field {
     /// What a part is made of, as a hit on it looks and sounds.
     pub(crate) fn stuff(&self, id: usize) -> &'static str {
         match self.parts[id].kind {
-            Kind::Shell => "wall",
+            Kind::Piece if self.metal(id) => "metal",
+            Kind::Shell | Kind::Piece => "wall",
             Kind::Bay => "crate",
             Kind::Rail | Kind::Gate => "metal",
         }
     }
     /// Heat on everything breakable within reach of a point: a quarter of a panel's strength each fifth of a second.
     pub(crate) fn melt(&mut self, at: [f64; 3], reach: f64, now: f64) -> Vec<([f64; 3], bool)> {
-        let near = |part: &Part| part.kind != Kind::Shell && part.kind != Kind::Gate && part.gap(at) < reach;
+        let near = |part: &Part| part.kind.breaks() && part.gap(at) < reach;
         let ids: Vec<usize> = (0..self.parts.len())
             .filter(|&id| self.stands(id) && near(&self.parts[id]) && now - self.parts[id].state.at >= 0.19)
             .collect();
@@ -419,7 +432,7 @@ impl Field {
     fn pressure(&mut self, hit: [f64; 3], source: [f64; 3], radius: f64, direct: Option<usize>, at: f64) -> Vec<usize> {
         let mut exposed = Vec::new();
         for (id, part) in self.parts.iter().enumerate() {
-            if matches!(part.kind, Kind::Shell | Kind::Gate) || part.state.hp == 0 || direct == Some(id) {
+            if !part.kind.breaks() || part.state.hp == 0 || direct == Some(id) {
                 continue;
             }
             let gap = part.gap(hit);
@@ -493,7 +506,7 @@ impl Field {
         out.open("parts", "[");
         for (i, part) in self.parts.iter().enumerate() {
             let state = part.state;
-            if state.hp == SOUND.hp || part.kind == Kind::Gate {
+            if state.hp == SOUND.hp || matches!(part.kind, Kind::Gate | Kind::Piece) {
                 continue;
             }
             out.open("", "{");
@@ -510,6 +523,7 @@ impl Field {
             out.close("}");
         }
         out.close("]");
+        self.write_buildings(out);
     }
 }
 

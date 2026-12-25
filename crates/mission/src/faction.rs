@@ -182,7 +182,7 @@ impl Run {
     }
 
     pub(crate) fn rifle_sight(&self, from: [f64; 3], to: [f64; 3]) -> bool {
-        let open = self.land.as_ref().is_none_or(|land| land.sees(from, to));
+        let open = self.land.as_ref().is_none_or(|land| land.sees(&self.damage, from, to));
         open && self.field_hit(from, delta(from, to), 1.).is_none()
     }
 

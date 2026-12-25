@@ -5,6 +5,8 @@ use super::blast::{girth, height, mass};
 use super::sight::{Met, along, dot, unit_of};
 use crate::casualty::Blast as Source;
 use crate::destruction::Pit;
+use crate::destruction::collapse::CANNON;
+use crate::destruction::field::building::Blow;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{Action, HitKind, Stain};
@@ -46,6 +48,8 @@ pub(crate) struct Shot {
     /// How near a wall stands to be cracked by it, how wide it scorches, and the hole it digs: how wide, how deep and
     /// how high its lip.
     cracks: f64,
+    /// How hard it hits a building.
+    fells: Blow,
     scorch: f64,
     hole: [f64; 3],
     /// How hard the view shakes beside it, and how far off that is still felt.
@@ -61,6 +65,7 @@ pub(crate) const LOB: Shot = Shot {
     danger: 3.4,
     hull: 80.,
     cracks: 1.52,
+    fells: Blow::of(8, 1.2, 2.5),
     scorch: 1.55,
     hole: [1.12, 0.62, 0.06],
     shake: [0.52, 24.],
@@ -75,6 +80,7 @@ pub(crate) const SHELL: Shot = Shot {
     danger: 4.6,
     hull: 72.,
     cracks: 2.4,
+    fells: CANNON,
     scorch: 2.2,
     hole: [1.9, 0.9, 0.12],
     shake: [0.5, 32.],
@@ -376,6 +382,7 @@ impl Run {
                 self.splinter(at, broke);
             }
         }
+        self.pummel(burst.at, shot.fells);
         let over = burst.at[1] - self.soil(x, z);
         if over < 1.4 {
             self.stain(x, z, Stain::Scorch, shot.scorch);

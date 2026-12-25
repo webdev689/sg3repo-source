@@ -4,6 +4,7 @@
 
 use super::armour::Crew;
 use super::{Conquest, Side, apart};
+use crate::destruction::collapse::CANNON;
 use crate::json::Writer;
 use crate::land::Land;
 use crate::maths::{clamp, hypot, max, min, unit};
@@ -211,7 +212,7 @@ impl Conquest {
         }
         all.sort_by(|a, b| a.0.total_cmp(&b.0));
         let eye = car.gun().0;
-        let seen = |mark: Mark| self.stands_at(run, crew.side, mark).is_some_and(|at| land.sees(eye, at));
+        let seen = |mark: Mark| self.stands_at(run, crew.side, mark).is_some_and(|at| land.sees(&run.damage, eye, at));
         all.into_iter().take(5).find_map(|(_, mark)| seen(mark).then_some(mark))
     }
 
@@ -310,12 +311,13 @@ impl Conquest {
             run.stain(x, z, Stain::Scorch, 2.2);
         }
         run.blast_cover(x, z, y);
+        run.pummel(shell.to, CANNON);
         let shakes = |run: &mut Run| run.shake = max(run.shake, 0.5 * (1. - unit(run.near(x, z) / 32.)));
         shakes(run);
         run.others_too(shakes);
         let share = |far: f64| 1. - unit(far / REACH);
         let sees = |run: &Run, at: [f64; 3]| {
-            run.land.as_deref().is_none_or(|land: &Land| land.sees([x, max(y, ground + 0.6), z], at))
+            run.land.as_deref().is_none_or(|land: &Land| land.sees(&run.damage, [x, max(y, ground + 0.6), z], at))
         };
         let struck: Vec<_> = self
             .soldiers(run, shell.side.other())

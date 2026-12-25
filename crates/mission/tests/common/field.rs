@@ -1,6 +1,6 @@
 //! A field of the tests' own for a squad: 400 m of level ground, a mission's orders on it, and the guns they carry.
 
-use super::ground::{self, Bytes, Ground, Solid};
+use super::ground::{self, Building, Bytes, Ground, Solid};
 use mission::armory::Loadout;
 use mission::land::Land;
 use mission::sortie::FORM;
@@ -20,7 +20,12 @@ pub fn land(solids: &[Solid]) -> Land {
 }
 
 pub fn ground(solids: &[Solid]) -> Vec<u8> {
-    ground::bytes(&Ground {
+    town(solids, &[])
+}
+
+/// The same, where some of the solids are buildings.
+pub fn town(solids: &[Solid], buildings: &[Building<'_>]) -> Vec<u8> {
+    let field = Ground {
         west: -200,
         north: -200,
         side: 401,
@@ -28,7 +33,8 @@ pub fn ground(solids: &[Solid]) -> Vec<u8> {
         flags: &|_, _| 0,
         sides: &[(0., 196.), (90., 196.), (180., 196.), (270., 196.)],
         solids,
-    })
+    };
+    ground::built(&field, buildings)
 }
 
 /// One post far off, one cell to carry a few metres, and the way out to the north.

@@ -50,6 +50,17 @@ test('the sounds are readied as ordnance comes into play, and nothing is said of
   assert.deepEqual(listener({})([], [happened('bomb')]), []);
 });
 
+test('a building is heard to give way, and to strike the ground as its roof does', () => {
+  const hear = listener();
+  hear([]);
+  const said = hear([], [happened('collapse', { size: 26 })]);
+  assert.ok(known(voices(said)));
+  const strikes = said.find((sound) => sound !== 'prepare' && sound?.voice === 'strike.deep') as StrikeSound;
+  assert.ok(Math.abs(strikes.after! - 3.1) < 0.1, String(strikes.after));
+  assert.deepEqual(voices(hear([], [happened('torn', { size: 26 })])), ['strike.rubble', 'strike.rock']);
+  assert.deepEqual(voices(hear([], [happened('wrecked', { size: 1.5 })])), ['called.ram']);
+});
+
 test('each piece sounds once as its beacon locks, timed to what is still to come', () => {
   const lane = { x: 0, y: 0, z: -48, dx: 0, dz: 1 } as NonNullable<StrikeWork['lane']>;
   const pieces = [

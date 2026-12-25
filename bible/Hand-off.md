@@ -97,6 +97,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   drop frame, the Panther seats four, and their guns can run out ([[Vehicles Have Limited Ammo in the Field]]). The
   hangar shows those its commander owns, in the vessel's paint, to visitors too
   ([[The Hangar Holds the Vehicles a Commander Owns]]).
+- **A mission's buildings and ground break, but never wholly** ([[Buildings and Ground Break, but Never Wholly]]):
+  homes and city blocks are torn open and then brought down by weapons strong enough, towers lose their tops, parked
+  cars burn out, and what is left still stops a round. A crater hides whoever is down in it, and soldiers fight from it
+  ([[Operations]]).
 - **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
   Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
   accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
@@ -212,6 +216,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the real mission by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's
   size. Their sounds are measured and not yet heard in play, nor are the pad's and the phone's new buttons tried by
   hand.
+- Breaking buildings and fighting from craters in a person's hands: real strikes were called on a home and a tower in
+  the real mission by a script and looked at frame by frame on a software GPU. How a collapse sounds is measured and not
+  yet heard. How strong each building is, and how often it makes a fight better, only play will tell.
 - A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
 - The planets' music, their air and a mission's own sounds ([[The Planets' Music and Air]]): measured, and played by the
   game in a local browser. The owner had the static taken out of the air ([[A Planet's Air Has No Static]]), the music

@@ -4,6 +4,7 @@
 use crate::Event;
 use crate::casualty::Blast as Source;
 use crate::destruction::Pit;
+use crate::destruction::field::building::Blow;
 use crate::maths::{max, min, unit};
 use crate::parts::{HitKind, Stain};
 use crate::run::Run;
@@ -21,6 +22,8 @@ pub(crate) struct Charge {
     pub least: f64,
     /// What it takes of a vehicle's hull at its middle, dying away to `edge`.
     pub hull: f64,
+    /// How hard it hits a building, dying away from `core` to `edge`.
+    pub fells: u8,
     /// Nothing whole is left this close to the middle.
     pub gone: f64,
     /// How hard it throws a creature over the ground and up, at its edge and as much again at its middle.
@@ -42,6 +45,7 @@ pub(crate) const ARTILLERY: Charge = Charge {
     power: 30.,
     least: 2.,
     hull: 500.,
+    fells: 40,
     gone: 3.4,
     out: [4.5, 13.],
     up: [2.6, 8.5],
@@ -57,6 +61,7 @@ pub(crate) const SHELL: Charge = Charge {
     power: 30.,
     least: 2.,
     hull: 300.,
+    fells: 16,
     gone: 2.6,
     out: [3., 14.],
     up: [2., 9.],
@@ -72,6 +77,7 @@ pub(crate) const SLUG: Charge = Charge {
     power: 400.,
     least: 4.,
     hull: 900.,
+    fells: 60,
     gone: 2.6,
     out: [2.4, 11.2],
     up: [1.6, 7.2],
@@ -137,6 +143,7 @@ impl Run {
     /// Bursts a charge at a point. Walls do not shelter a creature from one this size.
     pub(crate) fn burst_charge(&mut self, [x, y, z]: [f64; 3], charge: &Charge) {
         self.blast_land([x, y + 0.6, z], charge.edge);
+        self.pummel([x, y, z], Blow::of(charge.fells, charge.core, charge.edge));
         self.blow(y, [x, z], charge);
         self.blast_hulls([x, y, z], charge.edge, charge.hull);
         let [wide, deep, lip] = charge.pit;

@@ -115,9 +115,9 @@ fn steer(run: &mut Run, hands: &mut Hands, skill: Skill) -> Held {
         .host
         .iter()
         .filter(|foe| foe.hp > 0. && foe.t >= 0. && apart(at, [foe.x, foe.z]) < 46.)
-        .filter(|foe| land.sees(eye, [foe.x, foe.lift + 1.2, foe.z]))
+        .filter(|foe| land.sees(&run.damage, eye, [foe.x, run.soles(foe) + 1.2, foe.z]))
         .min_by(|a, b| apart(at, [a.x, a.z]).total_cmp(&apart(at, [b.x, b.z])))
-        .map(|foe| (foe.id, [foe.x, foe.lift + 1.15, foe.z]));
+        .map(|foe| (foe.id, [foe.x, run.soles(foe) + 1.15, foe.z]));
     if seen.map(|(id, _)| id) != hands.on {
         (hands.on, hands.seen) = (seen.map(|(id, _)| id), run.t);
     }

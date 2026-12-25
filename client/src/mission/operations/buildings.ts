@@ -1,7 +1,7 @@
 // The city's ordinary buildings: exchange towers, offices, housing slabs, terraces of shops and works sheds. Each is
 // drawn in its own frame, its front at +z and its feet on y=0, from the lot the plan gave it.
-import { cos, sin } from '../field/kit.ts';
 import { storey, type Building } from './cityPlan.ts';
+import { spill, torn } from './cityRuins.ts';
 import { back, cladding } from './cityBacks.ts';
 import { char, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
@@ -43,54 +43,6 @@ export function lookOf(c: Colony, b: Building): Look {
     damage: b.damage,
     seed,
   };
-}
-
-// Where a top has gone, the frame that held it still stands: columns, sagging plates and loose bars.
-function torn(c: Colony, level: Level, hw: number, hd: number, y: number, look: Look) {
-  const { box, bar } = c;
-  const n = Math.max(2, Math.round(hw / 3.4));
-  for (let i = 0; i <= n; i++)
-    for (const s of [-1, 1]) {
-      const h = storey * (0.5 + 1.7 * hash(look.seed, 70, i, s + 1));
-      const u = -hw + 0.4 + ((2 * hw - 0.8) * i) / n;
-      box(u, y + h / 2, s * (hd - 0.4), 0.5, h, 0.5, tone(look.wall, 0x33302f, 0.4));
-      if (level === 0)
-        for (let k = 0; k < 3; k++) {
-          const a = hash(look.seed, 71, i, k + s) * 6.28;
-          bar(
-            [u, y + h - 0.1, s * (hd - 0.4)],
-            [u + cos(a) * 0.9, y + h + 0.7 + k * 0.4, s * (hd - 0.4) + sin(a) * 0.9],
-            0.05,
-            rust,
-            3,
-          );
-        }
-    }
-  box(-hw * 0.3, y + 0.5, 0, hw * 1.3, 0.4, hd * 1.8, tone(look.wall, 0x3a3634, 0.35), 0, 0.02, -0.09);
-  box(hw * 0.46, y + 2.2, -hd * 0.3, hw * 0.94, 0.36, hd * 1.2, tone(look.wall, 0x3a3634, 0.5), 0.1, 0.05, 0.31);
-  if (level < 2) c.rubble(-hw * 0.2, hd * 0.2, 0, 0, 0);
-}
-/** Broken masonry banked against a wall. */
-function spill(c: Colony, level: Level, x: number, z: number, rx: number, rz: number, wall: number, seed: number) {
-  if (level === 2) return;
-  const n = level ? 9 : 26;
-  for (let i = 0; i < n; i++) {
-    const a = hash(seed, 80, i) * 6.28,
-      k = Math.sqrt(hash(seed, 81, i));
-    const size = (0.4 + 1.9 * hash(seed, 82, i) ** 2) * (1.3 - k * 0.8);
-    c.box(
-      x + cos(a) * rx * k,
-      size * 0.22,
-      z + sin(a) * rz * k,
-      size * 1.5,
-      size * 0.62,
-      size,
-      i % 4 === 0 ? rust : i % 3 === 0 ? char : tone(wall, 0x3a3634, 0.2 + 0.3 * hash(seed, 83, i)),
-      a,
-      (hash(seed, 84, i) - 0.5) * 0.9,
-      (hash(seed, 85, i) - 0.5) * 0.9,
-    );
-  }
 }
 
 function lobby(c: Colony, level: Level, hw: number, hd: number, look: Look, open: readonly number[], h: number) {
@@ -147,7 +99,7 @@ function tower(c: Colony, b: Building, level: Level, look: Look) {
     volume(c, level, [0, 0], [w, d], [base, neck], look, all);
     if (level < 2) box(0, neck + 0.1, 0, 2 * w + 0.9, 0.5, 2 * d + 0.9, look.metal);
     volume(c, level, [0, 0], [w * 0.74, d * 0.74], [neck, cut], look, all);
-    if (b.damage === 2) torn(c, level, w * 0.74, d * 0.74, cut, look);
+    if (b.damage === 2) torn(c, level, w * 0.74, d * 0.74, cut, look, 2 * storey);
     else roof(c, level, [0, 0], [w * 0.74, d * 0.74], cut, look);
   } else if (form === 1) {
     // Two blades slide past each other. The taller one carries the mast.
@@ -164,7 +116,7 @@ function tower(c: Colony, b: Building, level: Level, look: Look) {
       all,
     );
     roof(c, level, [-hw * 0.12, d * 0.86], [hw * 0.8, d], low, { ...look, damage: 0 });
-    if (b.damage === 2) torn(c, level, hw * 0.8, d, cut, look);
+    if (b.damage === 2) torn(c, level, hw * 0.8, d, cut, look, 2 * storey);
     else roof(c, level, [hw * 0.14, -d * 0.86], [hw * 0.8, d], cut, look);
   } else if (form === 2) {
     // A stepped mass: every setback is a terrace.
@@ -177,7 +129,7 @@ function tower(c: Colony, b: Building, level: Level, look: Look) {
       if (level < 2) box(0, y1 + 0.2, 0, 2 * hw * k + 0.6, 0.62, 2 * hd * k + 0.6, i % 2 ? look.accent : look.metal);
       y = y1;
       if (i === steps - 1) {
-        if (b.damage === 2) torn(c, level, hw * k, hd * k, cut, look);
+        if (b.damage === 2) torn(c, level, hw * k, hd * k, cut, look, 2 * storey);
         else roof(c, level, [0, 0], [hw * k, hd * k], cut, look);
       }
     }
@@ -200,7 +152,7 @@ function tower(c: Colony, b: Building, level: Level, look: Look) {
         }
       }
     }
-    if (b.damage === 2) torn(c, level, w, d, cut, look);
+    if (b.damage === 2) torn(c, level, w, d, cut, look, 2 * storey);
     else roof(c, level, [0, 0], [w, d], cut, look);
   }
   if (b.damage < 2 && b.floors > 15) {
@@ -227,7 +179,7 @@ function office(c: Colony, b: Building, level: Level, look: Look) {
   volume(c, level, [0, 0], [hw, hd], [storey, cut], look, b.open);
   if (level < 2) c.box(0, storey, 0, 2 * hw + 0.8, 0.36, 2 * hd + 0.8, look.metal);
   if (b.damage === 2) {
-    torn(c, level, hw, hd, cut, look);
+    torn(c, level, hw, hd, cut, look, storey);
     spill(c, level, 0, hd + 1.6, hw, 3, look.wall, b.seed);
   } else roof(c, level, [0, 0], [hw, hd], cut, look);
   if (!level) back(c, b, f, look);
@@ -264,7 +216,7 @@ function slab(c: Colony, b: Building, level: Level, look: Look) {
     for (let k = 0; k < 3; k++) f.pane(0, u - 1.3 + k * 0.95, u - 0.6 + k * 0.95, cut + 0.6, cut + 2, 1.49, bone);
   }
   if (b.damage === 2) {
-    torn(c, level, hw, hd, cut, look);
+    torn(c, level, hw, hd, cut, look, 2 * storey);
     spill(c, level, 0, hd + 2, hw, 3.6, look.wall, b.seed);
   } else roof(c, level, [0, 0], [hw, hd], cut, look);
   if (!level) back(c, b, f, look);
@@ -297,7 +249,7 @@ function row(c: Colony, b: Building, level: Level, look: Look) {
     for (let s = 0; s < 4; s++) if (open[s] === 2) shopfront(c, level, f, s, own);
     volume(c, level, [x, deep - hd], [hw - 0.02, deep], [3.6, top], own, open);
     if (b.damage > 1) {
-      if (i === 0) torn(c, level, hw, deep, top, own);
+      if (i === 0) torn(c, level, hw, deep, top, own, 2.6);
       continue;
     }
     if (snow || hash(seed, 16) < 0.42) {
@@ -354,6 +306,15 @@ function shed(c: Colony, b: Building, level: Level, look: Look) {
   for (let i = 0; i < n; i++) {
     const z0 = -hd + i * pitch,
       z1 = z0 + pitch;
+    // Torn open, most of its teeth are only the bars that held them.
+    const bare = b.damage === 2 && (i === n >> 1 || hash(b.seed, 23, i) < 0.6);
+    if (bare) {
+      if (level < 2)
+        for (let k = -3; k <= 3; k++)
+          c.bar([k * hw * 0.33, h, z0], [k * hw * 0.33, h + 2.2 + hash(b.seed, 24, i, k + 3), z1 - 0.7], 0.09, rust, 3);
+      box(0, h + 0.06, (z0 + z1) / 2, 2 * hw - 0.8, 0.1, pitch - 0.5, char);
+      continue;
+    }
     c.quad([-hw - 0.2, h, z0], [hw + 0.2, h, z0], [hw + 0.2, h + 3.1, z1 - 0.7], [-hw - 0.2, h + 3.1, z1 - 0.7], cover);
     c.quad(
       [-hw - 0.2, h, z1],
@@ -420,45 +381,6 @@ function shed(c: Colony, b: Building, level: Level, look: Look) {
   c.crate(-1.5, hd - bay.depth + 1.2, look.accent, base);
   c.crate(-1.4, hd - bay.depth + 1.2, steel, 1.04);
   c.crate(1.4, hd - bay.depth + 1.3, c.paint, base);
-}
-
-/** What still stands where a building fell: its lowest floors, its plates in a heap and its lift shaft. */
-export function fallen(c: Colony, b: Building, level: Level, look: Look) {
-  const { box, bar } = c;
-  const hw = b.w / 2,
-    hd = b.d / 2,
-    lean = hash(b.seed, 30) < 0.5 ? -1 : 1,
-    keep = 1 + Math.floor(hash(b.seed, 31) * 2.6);
-  const wall = tone(look.wall, 0x2f2b2b, 0.3);
-  const y = keep * storey;
-  volume(c, level, [-lean * hw * 0.3, -hd * 0.2], [hw * 0.66, hd * 0.76], [0, y], { ...look, wall, damage: 3 }, b.open);
-  box(-lean * hw * 0.62, y * 0.5 + 4.6, -hd * 0.5, 3.4, y + 9.2, 3.2, tone(wall, 0x5b5450, 0.4));
-  torn(c, level, hw * 0.62, hd * 0.7, y, { ...look, wall });
-  const plates = level === 2 ? 3 : 6;
-  for (let i = 0; i < plates; i++) {
-    const t = i / plates;
-    box(
-      lean * hw * (0.34 + t * 0.2),
-      0.7 + i * (level === 2 ? 1.7 : 0.94),
-      hd * (0.1 + (hash(b.seed, 32, i) - 0.5) * 0.4),
-      hw * (1.2 - t * 0.4),
-      0.42,
-      hd * (1.7 - t * 0.5),
-      i % 2 ? steel : wall,
-      (hash(b.seed, 33, i) - 0.5) * 0.5,
-      (hash(b.seed, 34, i) - 0.5) * 0.24,
-      -lean * (0.1 + t * 0.26),
-    );
-  }
-  spill(c, level, lean * hw * 0.3, hd * 0.5, hw * 1.02, hd * 0.8, wall, b.seed);
-  spill(c, level, -lean * hw * 0.2, hd * 0.9, hw * 0.8, 3.4, wall, b.seed + 5);
-  if (level) return;
-  for (let i = 0; i < 12; i++) {
-    const u = (hash(b.seed, 35, i) - 0.5) * hw * 1.7,
-      v = (hash(b.seed, 36, i) - 0.5) * hd * 1.6,
-      a = hash(b.seed, 37, i) * 6.28;
-    bar([u, 0.6, v], [u + cos(a) * 2.6, 2.6 + 3 * hash(b.seed, 38, i), v + sin(a) * 2.6], 0.07, rust, 3);
-  }
 }
 
 export const houses = { tower, office, slab, row, shed };
