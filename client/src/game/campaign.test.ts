@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { MISSION_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
+import type { MissionInput } from '../rules/input.ts';
+import { missionFrom, type MissionState } from '../rules/mission.ts';
+import { campaignTick, leaveChart, leftMission } from './campaign.ts';
+import { fileOf, runAt, shellAt } from './shellForTests.ts';
+
+/** A campaign that keeps what its run and its room are told, and how often its state is written out. */
+function campaign() {
+  const [ticks, told] = [[] as MissionInput[], [] as MissionInput[]];
+  const read = { state: 0, events: 0 };
+  const mission = {
+    tick: (input: MissionInput) => ticks.push(input) > 0,
+    fingerprint: () => 7n,
+    state: () => ((read.state += 1), runAt('orbit') as unknown as MissionState),
+    events: () => ((read.events += 1), []),
+  };
+  const link = { ticked: (input: MissionInput) => void told.push(input) };
+  const tick = (asked: MissionInput, away: boolean, owed = false) => campaignTick({ mission, link }, asked, away, owed);
+  return { ticks, told, read, tick };
+}
+const options = { assist: true, story: false, steady: false };
+
+test('on a mission the campaign hears only of the settings, and its state is not written out', () => {
+  const { ticks, told, read, tick } = campaign();
+  assert.equal(tick({ x: 1, fire: true, acts: ['reload', { options }] }, true).run, null);
+  assert.deepEqual([ticks, told], [[{ acts: [{ options }] }], [{ acts: [{ options }] }]]);
+  assert.deepEqual(read, { state: 0, events: 1 }, 'what it said is still emptied');
+  const { run } = tick({ x: 1, acts: ['reload'] }, false);
+  assert.deepEqual([run?.step, ticks[1], read.state], ['orbit', { x: 1, acts: ['reload'] }, 1]);
+});
+
+test('a campaign its room was lost on goes on from the title, whether or not the mission is over by then', () => {
+  for (const away of [true, false]) {
+    const { ticks, told, tick } = campaign();
+    tick({ x: 1, acts: [{ options }] }, away, true);
+    assert.deepEqual(ticks, [{ ...(!away && { x: 1 }), acts: ['begin', { options }] }]);
+    tick({}, away);
+    assert.deepEqual([ticks[1]?.acts ?? [], told.length], [[], 2], 'once');
+  }
+});
+
+test('a player back from a mission is on the deck, or at the commander screen if they left for it', async () => {
+  const saved = fileOf({ save: 'orbit', cleared: true, pledge: 'Crimson' });
+  for (const [switches, lost, step, route] of [
+    [false, false, 'orbit', ''],
+    [false, true, 'crossing', ''],
+    [true, false, 'title', 'commanders'],
+    [true, true, 'title', 'commanders'],
+  ] as const) {
+    const mission = missionFrom(MISSION_WASM),
+      parts = { mission, link: { ticked: () => undefined } },
+      { shell } = shellAt('operation');
+    mission.make(saved, options, 7);
+    // Its room lost and joined again meanwhile leaves the campaign at its title.
+    if (!lost) while (mission.state()!.step !== 'orbit') mission.tick({ acts: ['begin'] });
+    mission.events();
+    if (switches) shell.choose({ kind: 'switchCommander' });
+    shell.take();
+    let owed = leftMission(shell, mission.state()!, lost);
+    for (let ticks = 0; ticks < 3; ticks++) {
+      const { run, events } = campaignTick(parts, shell.take(), false, owed);
+      owed = false;
+      shell.stepped(run!, events);
+    }
+    await new Promise(setImmediate);
+    assert.deepEqual([shell.run?.step, shell.route], [step, route], `switches ${switches}, room lost ${lost}`);
+  }
+});
+
+test('a landing site stays with the commander who set it, through a lost room and to no other commander', async () => {
+  const { shell } = shellAt('title');
+  const spent = () => {
+    const did: string[] = [];
+    leaveChart({ stop: () => void did.push('stop'), spend: () => void did.push('spend') }, shell.commanders);
+    return did.includes('spend');
+  };
+  assert.equal(spent(), false, 'the same commander, whose room was lost');
+  shell.begin();
+  assert.deepEqual([shell.commanders.next, spent()], ['choose', true]);
+  await new Promise(setImmediate);
+  shell.choose({ kind: 'commander', action: 'play', slot: 1 });
+  assert.deepEqual([shell.commanders.next, spent()], ['go', true]);
+});

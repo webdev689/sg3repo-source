@@ -44,6 +44,7 @@ import type { Platform } from '../platform/platform.ts';
 import { loadCompany } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
 import { loadMission, type MissionOptions } from '../rules/mission.ts';
+import { campaignTick, leaveChart, leftMission, settingsIn } from './campaign.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
 import { askedMission, type Step, supplied } from './deployment.ts';
@@ -281,12 +282,9 @@ export async function runGame(
     where: () => (home.active ? 'city' : commandDeck(shell.run) ? 'vessel' : null),
     aboard: () => stageOf(mission.state()!.step).screen === 'hub',
     left: () => {
-      const back = mission.state()!;
       sparks = [];
-      shell.made(back, [{ kind: 'scene', step: back.step, prev: 'meeting' }]);
+      rejoined = leftMission(shell, mission.state()!, rejoined);
       crew?.ask(slot());
-      // Left to switch commander, which is done at the title.
-      if (shell.switching) shell.act({ title: true });
     },
   });
   if (bound) await missions.route.prepare();
@@ -294,17 +292,10 @@ export async function runGame(
   const tick = (held: MissionInput): void => {
     const before = shell.run;
     const asked: MissionInput = { ...held, ...shell.take() };
-    // The campaign waits out a mission, hearing only of the settings.
-    const settings = (asked.acts ?? []).filter((act) => typeof act === 'object' && 'options' in act);
-    const input = missions.mission ? { acts: rejoined ? [...settings, 'begin' as const] : settings } : asked;
+    for (const act of asked.acts ?? []) handed = settingsIn(act) ?? handed;
+    const { run, events } = campaignTick({ mission, link }, asked, !!missions.mission, rejoined);
     rejoined = false;
-    mission.tick(input);
-    for (const act of input.acts ?? []) if (typeof act === 'object' && 'options' in act) handed = act.options;
-    link.ticked(input, mission.fingerprint());
-    const run = mission.state();
-    if (!run) return;
     if (missions.mission) {
-      mission.events();
       const next = missions.tick(asked);
       if (next?.odds !== undefined) landed(next, next.odds);
       else if (next) {
@@ -313,8 +304,8 @@ export async function runGame(
       }
       return;
     }
+    if (!run) return;
     if (before?.step !== run.step) courtArrival = home.active && stageOf(run.step).screen === 'hub';
-    const events = mission.events();
     sparks = sparked(sparks, before, run, events, shell.prefs.damageNumbers !== false);
     shell.stepped(run, events);
     if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare();
@@ -346,7 +337,7 @@ export async function runGame(
       sparks = [];
       courtArrival = false;
       missions.stop();
-      galaxy.stop();
+      leaveChart(galaxy, shell.commanders);
       home.stop();
       crewConsole.leave();
       shell.made(run, mission.events());

@@ -59,8 +59,8 @@ and every page plays the same. A player in no Company has a room of their own fo
   before it heeds any of it, and the names of soldiers are cleaned as usernames are.
 - **Joined from everywhere.** In a Company each page joins the room from the vessel's deck and the city too, saying only
   where its commander is and, of whoever leads, the landing site set on the galaxy map (`SquadLink.watches`). Only those
-  at the pads are asked to be ready and go down. The landing site is forgotten by the map as the squad goes down, and by
-  the room as the mission ends, so the next is always chosen anew.
+  at the pads are asked to be ready and go down. The landing site is forgotten by the map as the squad goes down or
+  another commander is chosen, and by the room as the mission ends, so the next is always chosen anew.
 - **Nobody is on their page's word.** A page names who stands on its pads and nothing else. The room has each
   commander's file and crew from the accounts as they join (`ForRooms.crew`), and takes from them each soldier's
   faction, body, traits, drills, limbs, effects and rank, their weapon and its perks ([[Starfarers in the Field]]), and
