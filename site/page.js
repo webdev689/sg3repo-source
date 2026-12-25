@@ -64,6 +64,12 @@ function spy() {
     (v, el, i) => (el.getBoundingClientRect().top < height + Math.min(innerHeight * 0.28, 215) ? i : v),
     0,
   );
+  // On a tall window the page ends before its last sections can rise to the top: there the one chosen is marked, or the
+  // last of them.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const aimed = links.findIndex((a) => a.hash === location.hash);
+    index = aimed > index ? aimed : links.length - 1;
+  }
   if (index !== active) {
     links.forEach((a) => a.removeAttribute('aria-current'));
     links[index].setAttribute('aria-current', 'location');
@@ -72,6 +78,7 @@ function spy() {
   $('#bar').classList.toggle('solid', window.scrollY > 20);
 }
 window.addEventListener('scroll', spy, { passive: true });
+window.addEventListener('hashchange', spy);
 window.addEventListener('resize', () => {
   spy();
   if (innerWidth > 980) menu();
@@ -104,6 +111,8 @@ $$('.views button').forEach((btn, i) => {
     try {
       await image.decode();
     } catch {
+      // A picture never fetched is made again on the next press; one that was fetched may be the one on show.
+      if (!image.naturalWidth) image.remove();
       if (chosen === btn) notify('This scene could not load. Select it to retry.');
       return;
     }
