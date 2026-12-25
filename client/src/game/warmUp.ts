@@ -6,7 +6,6 @@ import { glide, pathIn } from '../mission/scene/camera.ts';
 import { drawConduit } from '../mission/wreck/conduit.ts';
 import { Wreck } from '../mission/wreck/wreck.ts';
 import { stageOf } from '../platform/introStage.ts';
-import type { MissionState } from '../rules/mission.ts';
 
 const from = (z: number): Camera => ({ x: 0, y: 1.6, z, yaw: 0, pitch: 0 });
 
@@ -16,18 +15,19 @@ function hull(world: G, cam: Camera) {
   Wreck.ship(world, 0, [], false, [], 430, 0, true);
 }
 
-/** The scenes of the intro, in the order it shows them. */
-const story: readonly ((world: G) => void)[] = [
-  (world) => {
-    world.begin(Raum.survey(0), true);
-    Raum.draw(world, 0, -1);
-  },
+/** Raum's outside, as the survey first shows it and the title's vault practice comes out into it. */
+function outside(world: G) {
+  world.begin(Raum.survey(0), true);
+  Raum.draw(world, 0, -1);
+}
+
+/** The way in, in the order the story shows it, down to the intake where the first weapon is taken. */
+const wayIn: readonly ((world: G) => void)[] = [
   (world) => hull(world, glide(pathIn, 0)),
   (world) => {
     hull(world, glide(pathIn, 1));
     drawConduit(world, { step: 'descent', t: 0 }, false);
   },
-  // The intake, where the first weapon is taken.
   (world) => hull(world, from(300)),
 ];
 
@@ -37,32 +37,43 @@ function drills(world: G) {
   Wreck.draw(world, 0);
 }
 
-/** What each run made calls, which builds the scenes its commander has yet to see, each in a frame of its own, for as
- *  long as they stay at the title. The next is timed from the end of the last: where a build is slow, what the player
- *  asked for meanwhile is answered between the two. */
-export function warmUp(world: G, run: () => Pick<MissionState, 'step' | 'saved'> | null): () => void {
-  const ahead = [...story, drills];
-  let waiting = false;
-  const next = (delay: number): void => {
-    waiting = true;
+/** Who is about to play, and from where. */
+export interface Asked {
+  readonly step: string;
+  /** Whether that commander is past the intro. */
+  readonly cleared: boolean;
+  /** Whether the commander screen is up, over the title's drills. */
+  readonly choosing: boolean;
+}
+
+/** How many looks in a row must find the title's drills on offer before the outside is built for the vault practice
+ *  alone: it is the longest build, and nobody past the intro sees it any other way. */
+const LINGERS = 8;
+
+/** Builds the scenes that whoever is about to play has yet to see, each in a frame of its own while nothing in play is
+ *  held up: at the title, from the moment a new commander's slot is chosen there, and at the account form. The next is
+ *  timed from the end of the last: where a build is slow, what the player asked for meanwhile is answered between. */
+export function warmUp(world: G, ask: () => Asked): void {
+  const ahead = [outside, ...wayIn, drills];
+  let offered = 0;
+  const due = () => {
+    const { step, cleared, choosing } = ask();
+    const { screen, form } = stageOf(step);
+    offered = screen === 'title' && !choosing ? offered + 1 : 0;
+    if (screen !== 'title' && form !== 'account') return;
+    if (!cleared) return ahead[0];
+    return ahead.includes(drills) ? drills : ahead.find((scene) => scene === outside && offered > LINGERS);
+  };
+  const look = (delay: number): void => {
     setTimeout(() => {
-      waiting = false;
-      const { step, saved } = run() ?? { step: '', saved: null };
-      const { screen, form } = stageOf(step);
-      // A new commander crosses to the account form, where there is time again.
-      if (screen === 'crossing') return next(730);
-      if (screen !== 'title' && form !== 'account') return;
-      // One past the intro never sees its scenes again.
-      const place = saved?.cleared ? ahead.indexOf(drills) : 0;
-      const scene = ahead[place];
-      if (!scene) return;
-      ahead.splice(place, 1);
-      scene(world);
-      world.end();
-      next(730);
+      const scene = due();
+      if (scene) {
+        ahead.splice(ahead.indexOf(scene), 1);
+        scene(world);
+        world.end();
+      }
+      if (ahead.length) look(scene ? 730 : 420);
     }, delay);
   };
-  return () => {
-    if (!waiting) next(420);
-  };
+  look(420);
 }
