@@ -160,6 +160,22 @@ test('what stands still on a mission is built once, and again only when it chang
   assert.ok(roam({ camps: [], breach: null }, 30) > 100, 'it dies back');
   assert.equal(roam({ camps: [], breach: null }, 31), 0);
 
+  // A cell and the cradle it goes to, which shows it once it is in.
+  const cell = {
+    task: 'carry',
+    state: 'waiting',
+    x: -9,
+    z: 0,
+    to: { x: 30, z: 20 },
+    cell: { x: -9, z: 0 },
+    held: false,
+  };
+  const carry = (diff: object, t: number) => roam({ camps: [], breach: null, jobs: [{ ...cell, ...diff }] }, t);
+  assert.ok(carry({}, 32) > 40);
+  assert.equal(carry({}, 33), 0);
+  assert.ok(carry({ state: 'done' }, 34) > 40, 'it is in');
+  assert.equal(carry({ state: 'done' }, 35), 0);
+
   const post = { x: 10, z: 0, radius: 12, holder: 'ours', hold: 0 };
   const armour = { crews: [], shells: [], falls: [] };
   const fight = (diff: object, t = 5) => (

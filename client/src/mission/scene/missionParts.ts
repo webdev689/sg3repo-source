@@ -16,9 +16,10 @@ const rises = 1.22;
 
 /** Half a machine's width, metres: the rules' `CORE`. */
 const core = 1.6;
-/** The lamps of a gauge on the machine's sides, and the machine's corners. */
+/** The lamps of a gauge on the machine's sides. */
 const lamps = 6;
-const corners = [-1, 1].flatMap((i) => [-1, 1].map((j) => [i, j] as const));
+/** The four corners of a thing on the ground, as sides of its middle. */
+export const corners = [-1, 1].flatMap((i) => [-1, 1].map((j) => [i, j] as const));
 
 /** A machine with its lamps lit in `ink`, or dark without one, beating `beats` times as fast as the clock. A gauge up
  *  each side is lit as far as `full`, so that how it does can be read from any side of it. */

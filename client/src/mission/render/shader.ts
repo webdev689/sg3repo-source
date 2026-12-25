@@ -350,9 +350,11 @@ const WHOLE: u32 = 15u;
      col*=select(.84+.34*stain,.92+.17*stain,ground);
      // Rain, snow and soot lie by how level the land is, which open ground tells across its triangles' seams.
      let level=select(faceUp,min(1.,.917/(1.+min(0.,uv.y)))-.26*max(0.,uv.y),ground);
-     if(ground){col=landAt(world,normal,col,uv.y,span);}
      // A loose rock is of the cliffs' own beds, as thin as it is small, and what settles on its top is soil.
-     else if(stony){col=landAt(world*3.1,normal,col,mix(1.,.24,smoothstep(.8,.97,faceUp)),span*3.1);}
+     if(ground || stony){
+       let bare=select(uv.y,mix(1.,.24,smoothstep(.8,.97,faceUp)),stony); let small=select(1.,3.1,stony);
+       col=landAt(world*small,normal,col,bare,span*small);
+     }
      else if(worked){col=workedAt(col,uv,faceUp<.5,toEye.y,span);}
      // What stands by lava is lit by it from below. What stands by water is wet to the reach of the surf.
      if(!still && world.y<11.){
