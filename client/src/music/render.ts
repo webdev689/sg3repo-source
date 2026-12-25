@@ -77,8 +77,9 @@ function centred([left, right]: Stereo): void {
   }
 }
 
-/** A slow hand on what is louder than the rest of `sound`, which it turns down by a third of what it is over. */
-function levelled(sound: Stereo): void {
+/** A slow hand on what is louder than the rest of `sound`, which it turns down by a third of what it is over. It is for
+ *  music that goes on: a short piece would lose its blow. */
+function levelled(sound: Stereo): Stereo {
   const block = RATE / 100,
     count = Math.ceil(sound[0].length / block),
     loud = Array.from({ length: count }, (_none, k) =>
@@ -101,10 +102,11 @@ function levelled(sound: Stereo): void {
         next = hand[k + 1] ?? hand[k]!;
       side[i]! *= hand[k]! + ((next - hand[k]!) * (i - k * block)) / block;
     }
+  return sound;
 }
 
 /** The master every sound of the music goes through, the soundtrack's own (tools/stargrim/scoreKit.cjs.in): no rumble,
- *  a top as open as the album's, the lowest notes in the middle, a slow hand on the loud bars and a soft ceiling. */
+ *  a top as open as the album's, the lowest notes in the middle and a soft ceiling. */
 export function mastered(sound: Stereo, wanted: number, most = MOVES): Stereo {
   for (const side of sound) {
     filter(side, 27, true);
@@ -112,7 +114,6 @@ export function mastered(sound: Stereo, wanted: number, most = MOVES): Stereo {
     for (let i = 0; i < side.length; i++) side[i]! += 1.05 * top[i]!;
   }
   centred(sound);
-  levelled(sound);
   const gain = 10 ** (Math.min(most, Math.max(-60, wanted - heard(sound))) / 20);
   for (const side of sound) for (let i = 0; i < side.length; i++) side[i] = 0.72 * Math.tanh((side[i]! * gain) / 0.72);
   return sound;
@@ -169,7 +170,7 @@ export class Renderer {
       LAYERS.map((layer) => {
         const own = notes.filter((note) => note.layer === layer);
         if (!own.length) return [layer, null];
-        return [layer, mastered(this.sound(own, theme.beat, partBeats, seed + index), HEARD[layer])];
+        return [layer, mastered(levelled(this.sound(own, theme.beat, partBeats, seed + index)), HEARD[layer])];
       }),
     ) as Record<Layer, Stereo | null>;
     return { index, seconds: 4 * BARS * theme.beat, layers };

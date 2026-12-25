@@ -32,6 +32,7 @@ Each is the owner's to change.
 | No two held notes rub a half step apart, but in passing | More players make a rub worse; the soundtrack has next to none |
 | The quiet has no moving air and no cymbals in it, though the soundtrack does | Both are soft noise, and the owner does not like the static |
 | A fight's layer rises within a bar, where it was there at once | The owner heard abrupt cuts in the intro |
+| The sounds of a mission's moments keep their tunes, and ring in the same longer hall | They are part of the same music |
 | Each planet keeps its key, its tune, its players and its pace, and each layer its loudness | They were not named |
 
 Links: [[The Planets' Music and Air]], [[The Intro's Music and Its Fights Turn Into Each Other]],
