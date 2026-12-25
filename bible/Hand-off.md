@@ -112,11 +112,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
   Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
   accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
-  once for every mission, and looks for Shards. No person has won a mission for its pay yet. A kill on a mission rarely
+  once for every mission, and looks for Shards. No person has won a mission for its pay yet. Everything
+  earned is a long grind at Helldivers 2's pace ([[Everything a Commander Earns Is a Long Grind]]): the whole vessel is
+  about 200 wins on Grim or 480 on Normal. A kill on a mission rarely
   leaves a few Credits or ammo, and nothing else
   ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]).
-- **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 10,
-  Brutal at 20 and Grim at 30. In a Company it is the level of whoever leads, and the room holds them to it.
+- **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 5,
+  Brutal at 9 and Grim at 12. In a Company it is the level of whoever leads, and the room holds them to it.
 - **Every mission hides a weapon case** ([[Every Mission Hides a Weapon Case]]), with a weapon of any rarity for each
   commander who opens it and gets it home. It is how anyone comes by a weapon with perks, and all eleven perks work on
   a mission ([[Scavenger Takes a Quarter More From Dropped Ammo]]).
@@ -154,8 +156,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The vessel's console and screen** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]) are done but
   for what is still to come: each new piece of ordnance takes a row in the rules and one on the screen
   ([[The Vessel's Stations]]), and a vehicle's row also puts it in the hangar.
-- **Every price and every pay, set again as a long grind**, at Helldivers 2's pace
-  ([[Everything a Commander Earns Is a Long Grind]]). The whole vessel is upgraded in 42 wins on Normal today.
 - **Places on a mission worth going to**, with ammo, medical supplies and Credits to find, on the supply caches it has
   ([[A Mission's Areas Hold Ammo, Medical Supplies and Credits to Find]]); then new throwables and utilities.
 - **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
@@ -329,7 +329,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Waits on the owner
 
-- How rare Shards are ([[Shards Are Very Rare Finds, and Will Be Sold]]).
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
 - The war's own numbers and what each land gives ([[The War]]), which are Claude's calls until the owner changes them.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.

@@ -61,10 +61,11 @@ first.
 
 ## What they learn
 
-- **Drills**: Rescue, Equipment and Movement. Corporal opens the first place and Veteran the second. They are chosen and
-  changed at the crew console for nothing, and [[Starfarers in the Field]] says what each does.
+- **Drills**: Rescue, Equipment and Movement. Corporal, at 30 service points, opens the first place and Veteran, at 100,
+  the second. They are chosen and changed at the crew console for nothing, and [[Starfarers in the Field]] says what
+  each does.
 - **A mentor**: a Veteran takes one Recruit or Trooper at a time. The first time both get out with the objective done,
-  the junior earns 1 more service point, and the pair ends.
+  the junior earns 5 more service points, and the pair ends.
 
 ## At the crew console
 

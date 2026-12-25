@@ -50,7 +50,7 @@ export interface Applicant extends Record<string, unknown> {
   /** When they are back on duty, and the injury that keeps them from it. */
   recoveryUntil: number;
   injury?: string;
-  /** The Veteran who looks after them, and whether one ever earned them their extra point. */
+  /** The Veteran who looks after them, and whether one ever earned them their extra points. */
   mentor?: string;
   mentored?: boolean;
   /** On loan from the faction. */
@@ -107,6 +107,8 @@ export interface Roster {
   serial: number;
   /** The last few missions, the newest first, and what those before them came to. */
   reports: Report[];
+  /** Its ranks, guns and mastery are counted as they are asked now (`crewPace.ts`). */
+  paced?: true;
   tally?: { missions: number; wins: number; kills: number; rescues: number };
   /** The experience the squad's missions ever gave each weapon model, by foundry and frame, and the levels of mastery
    *  claimed for it (`mastery.ts`). */
@@ -139,6 +141,7 @@ export function newRoster(commander: string): Roster {
     reports: [],
     memorial: [],
     serial: 0,
+    paced: true,
   };
 }
 

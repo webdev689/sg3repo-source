@@ -3,7 +3,8 @@
 
 const credits = [80, 100, 140, 200, 320] as const;
 const alloy = [8, 10, 16, 22, 24] as const;
-/** How much lies in one place, and in how many places Shards do, whatever the difficulty. */
+/** How much lies in one place, and how many places the ground has for Shards. The rules leave them at one of the two on
+ *  one mission in four (`spoils.rs`). */
 export const pile = { alloy: 2, shards: 10, weapon: 1 } as const;
 const hidden = 2;
 

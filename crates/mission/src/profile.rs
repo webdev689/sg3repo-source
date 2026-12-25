@@ -16,6 +16,9 @@ pub(crate) const MAX_PATH: u32 = 5;
 // Match client/src/platform/liveries.ts. Index = color + 12 * pattern, preserving the original 0..=3.
 pub(crate) const MAX_LIVERY: u32 = 12 * 4 - 1;
 
+/// What the Artillery Strike cost to unlock while it was sold.
+pub const ARTILLERY_COST: u32 = 8;
+
 /// The field soldier predates the captain. The crew generator reads this immutable seed,
 /// never the commander's look, vessel, or the current encounter's random stream.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -384,7 +387,7 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     // The Artillery Strike is issued now. A file that names its first rank paid to unlock it, and has that back.
     if raw.get("intro").and_then(|intro| crate::refit::bought(intro, "artillery")) == Some(1) {
         let alloy = &mut file.haul.bank.alloy;
-        *alloy = alloy.saturating_add(crate::refit::RANK_ALLOY[0]);
+        *alloy = alloy.saturating_add(ARTILLERY_COST);
     }
     Some(file)
 }

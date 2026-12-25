@@ -249,16 +249,16 @@ test('the rest of a Company see the mission as it is chosen, and are ready only 
 });
 
 test('a commander picks no harder than their level opens, nor goes on with a harder one they come to lead', async () => {
-  const alone = pad(null, { credits: 1259 });
+  const alone = pad(null, { credits: 1139 });
   alone.briefing.open(alone.shell, site);
   const [first] = alone.said;
   assert.ok(first && 'open' in first);
-  assert.equal(first.open.commanderLevel, 9);
+  assert.equal(first.open.commanderLevel, 4);
   alone.ask({ action: 'mission', mission: 'open', level: 4 });
   assert.equal((await alone.map()).map.level, 1);
 
   const room = new Room(),
-    { shell, briefing, ask, map } = pad(room, { credits: 1260 });
+    { shell, briefing, ask, map } = pad(room, { credits: 1140 });
   briefing.open(shell, site);
   const hard = { ...planned, level: 4 };
   room.rally = rallyOf(2, [mate(1), mate(2)], { planned: hard });

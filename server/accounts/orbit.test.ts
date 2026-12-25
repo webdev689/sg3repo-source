@@ -62,7 +62,7 @@ test('two players round a planet are told of each other, as their files have the
   await say(guest.token);
   assert.deepEqual((await say(ada.token)).body, {
     place: 0,
-    ships: [{ ...rook, modules: 6, crew: [{ ...vesper[0], level: 4 }] }],
+    ships: [{ ...rook, modules: 6, crew: [{ ...vesper[0], level: 3 }] }],
   });
   assert.equal((await say(ada.token, { slot: 9 })).status, 400);
   assert.equal((await say('not a token')).status, 401);

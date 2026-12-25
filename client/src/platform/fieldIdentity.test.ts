@@ -25,7 +25,7 @@ test('the opening seed fixes one real recruit across checkpoint reloads, command
   const confirmed = { ...pilot.intro, commander: true, vessel: 'Lark', livery: 3 };
   const newLook = { ...defaults, hair: 3, skin: 1, outfit: 1 };
   assert.deepEqual(fieldIdentity({ ...pilot, intro: confirmed, look: newLook }), original);
-  assert.equal(fieldIdentity({ ...pilot, soldierServicePoints: 6 }).soldier?.rank, 'Corporal');
+  assert.equal(fieldIdentity({ ...pilot, soldierServicePoints: 30 }).soldier?.rank, 'Corporal');
   for (const other of [
     { alias, look: defaults },
     { ...pilot, practice: true },

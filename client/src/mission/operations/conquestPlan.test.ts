@@ -105,10 +105,15 @@ test('what a mission pays lies about the field, on ground a soldier can walk to 
   for (const { at, plan } of made) {
     const { finds, ground, posts, landings, exit, level, lane } = plan,
       told = landed(plan, null).run.conquest!.finds;
-    assert.equal(told.length, finds.length, at);
-    for (const [i, find] of finds.entries()) {
+    // The rules leave Shards on one mission in four, at one of the places there are for them: this is such a one.
+    const laid = finds.filter((find) => find.kind !== 'shards' || told.some((one) => distance(one, find) < 0.01));
+    assert.equal(laid.filter(({ kind }) => kind === 'shards').length, 1, at);
+    assert.equal(told.length, laid.length, at);
+    for (const [i, find] of laid.entries()) {
       assert.deepEqual([told[i]!.kind, told[i]!.count, told[i]!.taken], [find.kind, find.count, null], at);
       assert.ok(distance(told[i]!, find) < 0.01, `${at}: moved`);
+    }
+    for (const [i, find] of finds.entries()) {
       assert.equal(ground.room[ground.near(find)], 2, `${at}: nobody can stand there`);
       for (const other of finds.slice(i + 1)) assert.ok(distance(other, find) > 5, `${at}: two as one`);
       for (const other of [...posts, ...landings, exit]) assert.ok(distance(other, find) > 5, `${at}: in the way`);
