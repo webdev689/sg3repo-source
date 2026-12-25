@@ -63,8 +63,7 @@ export interface Camera {
 /** Who else is on the deck, as the camera sees them on a picture of that shape. */
 export type Aboard = (c: Camera, aspect: number) => readonly CourtFigure[];
 
-const keelRecipe = { version: 1, replace: { floor: 'deck', wall: 'wall', grate: 'grate', hazard: 'lip' } };
-const makeKeel = adaptMaterials(makeMaterials, keelRecipe);
+const makeKeel = adaptMaterials(makeMaterials, { floor: 'deck', wall: 'wall', grate: 'grate', hazard: 'lip' });
 
 let badges: Awaited<ReturnType<typeof insignia>> = [];
 let carrier: { source: Scene; image: ImageData } | undefined;

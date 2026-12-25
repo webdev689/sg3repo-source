@@ -3,7 +3,7 @@
 // `native`) are left out: nothing the mission draws reaches them.
 import { schemes } from './pixels.ts';
 
-const { max, min, abs, round, sqrt, sin, cos, floor, PI } = Math;
+const { max, min, abs, round, sin, cos, floor, PI } = Math;
 // Source colors use the stage's packed ABGR convention.
 const rgb = (h: string) => (0xff000000 | parseInt(h.slice(4) + h.slice(2, 4) + h.slice(0, 2), 16)) >>> 0;
 const ramp = (s: string) => s.split(' ').map(rgb);
@@ -114,15 +114,11 @@ function mix(a: number, b: number, f: number): number {
   return (0xff000000 | c(0) | (c(8) << 8) | (c(16) << 16)) >>> 0;
 }
 
-/** A yard material: its size, its maps (RGBA), and its heights. */
+/** A yard material: its size and its colours (RGBA). */
 export interface YardTile {
   w: number;
   h: number;
   base: Uint8ClampedArray;
-  normal: Uint8ClampedArray;
-  orm: Uint8ClampedArray;
-  emit: Uint8ClampedArray;
-  height: Uint8Array;
 }
 
 /** A yard seeded by `seed`, worn by `wear` (0 to 100), in a faction's interior pigments; each tile made once. */
@@ -148,51 +144,34 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
       a ^= a + Math.imul(a ^ (a >>> 7), 61 | a);
       return floor((((a ^ (a >>> 14)) >>> 0) * n) / 4294967296);
     }
+    /** Where the yard drew a roughness, which nothing here shows: every draw after it keeps its place. */
+    const skip = () => rand(1);
     const w = sizes[id]!,
       h = w,
       mask = w - 1,
       count = w * w,
       at = (x: number, y: number) => (y & mask) * w + (x & mask);
-    const buffer = () => new Uint8ClampedArray(count * 4);
-    const base = buffer(),
-      normal = buffer(),
-      orm = buffer(),
-      emit = buffer(),
-      height = new Uint8Array(count);
-    const color = (buf: Uint8ClampedArray, i: number, c: number) => {
-      buf[i] = c & 255;
-      buf[i + 1] = (c >>> 8) & 255;
-      buf[i + 2] = (c >>> 16) & 255;
-      buf[i + 3] = 255;
-    };
-    function dot(x: number, y: number, c: number, z = 14, r = 150, m = 160, lit = 0) {
+    const base = new Uint8ClampedArray(count * 4),
+      height = new Uint8Array(count),
+      lamps = new Uint8Array(count);
+    function dot(x: number, y: number, c: number, z = 14, lamp = false) {
       const k = at(x, y),
         i = k * 4;
       height[k] = z;
-      color(base, i, c);
-      orm[i + 1] = r;
-      orm[i + 2] = m;
-      orm[i + 3] = 255;
-      if (lit) color(emit, i, lit);
+      base[i] = c & 255;
+      base[i + 1] = (c >>> 8) & 255;
+      base[i + 2] = (c >>> 16) & 255;
+      base[i + 3] = 255;
+      if (lamp) lamps[k] = 1;
     }
-    function rect(
-      x: number,
-      y: number,
-      w: number,
-      h: number,
-      c: number,
-      z?: number,
-      r?: number,
-      m?: number,
-      lit?: number,
-    ) {
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j, c, z, r, m, lit);
+    function rect(x: number, y: number, w: number, h: number, c: number, z?: number, lamp?: boolean) {
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) dot(x + i, y + j, c, z, lamp);
     }
     function rivet(x: number, y: number) {
-      rect(x - 1, y - 1, 3, 4, iron[2]!, 10, 178, 196);
-      rect(x, y - 2, 1, 5, iron[2]!, 10, 178, 196);
+      rect(x - 1, y - 1, 3, 4, iron[2]!, 10);
+      rect(x, y - 2, 1, 5, iron[2]!, 10);
       rect(x - 1, y + 2, 3, 1, iron[7]!, 14);
-      rect(x, y - 1, 1, 2, iron[6]!, 13, 124, 225);
+      rect(x, y - 1, 1, 2, iron[6]!, 13);
     }
     const wall = id === 'wall',
       ground = id === 'grit' || id === 'ice';
@@ -204,8 +183,8 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
       for (let y = 0; y < h; y += H)
         for (let x = 0; x < w; x += W) {
           const level = rand(3),
-            p = wall ? iron : deck,
-            rough = 139 + rand(29);
+            p = wall ? iron : deck;
+          skip();
           const warm = level === 1,
             metal = mix(p[wall ? 4 : 6]!, warm ? p[8]! : p[2]!, level === 0 ? 0.09 : 0.12);
           const enamel = mix(metal, paint[1]!, wall ? 0.35 : 0.09);
@@ -229,7 +208,7 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
                         : a < 7 || b < 5
                           ? mix(enamel, p[2]!, 0.23)
                           : enamel;
-              dot(x + i, y + j, c, z, rough, wall ? 112 : 178);
+              dot(x + i, y + j, c, z);
             }
           for (const i of [8, W - 9]) for (const j of [8, H - 9]) rivet(x + i, y + j);
           // First row also wraps the sub-metre front of a freight case. Keep
@@ -240,7 +219,7 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
             rect(x + 11, y + 14, 42, 35, mix(enamel, iron[5]!, 0.25), 13);
             rect(x + 12, y + 15, 40, 1, mix(enamel, iron[7]!, 0.45), 14);
             rect(x + 15, y + 22, 4, 18, iron[2]!, 9);
-            rect(x + 16, y + 25, 2, 12, iron[6]!, 15, 128, 206);
+            rect(x + 16, y + 25, 2, 12, iron[6]!, 15);
             rect(x + 20, y + 40, 28, 1, mix(enamel, iron[2]!, 0.4), 12);
             if (flip !== 1) {
               rect(x + 36, y + 21, 10, 6, paint[0]!, 13);
@@ -253,7 +232,7 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
             rect(x + 14, y + 9, 36, 13, iron[6]!, 13);
             rect(x + 14, y + 8, 36, 13, iron[2]!, 10);
             for (let j = 0; j < 8; j++) {
-              rect(x + 17 + j * 4, y + 10, 3, 9, iron[0]!, 4, 221, 90);
+              rect(x + 17 + j * 4, y + 10, 3, 9, iron[0]!, 4);
               rect(x + 16 + j * 4, y + 10, 1, 9, iron[5]!, 13);
             }
             for (let j = -8; j <= 8; j++) {
@@ -268,15 +247,15 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
             rect(x + 15, y + 52, 16, 2, iron[0]!, 6);
             for (let i = 0; i < 3; i++) rect(x + 36 + i * 4, y + 52, 3, 2, i <= flip ? rust[5]! : iron[4]!, 13);
             if (flip === 0) {
-              rect(x + 17, y + 52, 11, 2, ice[2]!, 11, 85, 27, ice[2]);
-              rect(x + 18, y + 52, 5, 1, ice[4]!, 11, 85, 27, ice[4]);
+              rect(x + 17, y + 52, 11, 2, ice[2]!, 11, true);
+              rect(x + 18, y + 52, 5, 1, ice[4]!, 11, true);
             }
           } else {
             for (const j of [4, 52]) {
               rect(x + 52, y + j, 24, 8, deck[8]!, 14);
               rect(x + 52, y + j, 24, 7, deck[3]!, 10);
               rect(x + 55, y + j + 1, 18, 4, deck[1]!, 5);
-              rect(x + 58, y + j + 2, 12, 3, deck[5]!, 11, 127, 223);
+              rect(x + 58, y + j + 2, 12, 3, deck[5]!, 11);
             }
             // Punched registration lines and stepped corner brackets.
             for (const i of [12, 99])
@@ -284,15 +263,14 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
                 rect(x + i, y + j, 17, 1, deck[4]!, 12);
                 rect(x + i, y + j + 1, 17, 1, deck[7]!, 14);
               }
-            for (let i = 0; i < 3; i++)
-              rect(x + 13 + i * 4, y + 50, 2, 4, flip === 2 ? paint[2]! : deck[4]!, 14, 189, 65);
+            for (let i = 0; i < 3; i++) rect(x + 13 + i * 4, y + 50, 2, 4, flip === 2 ? paint[2]! : deck[4]!, 14);
             if (flip === 0) for (let i = 0; i < 2; i++) rect(x + 106 + i * 5, y + 10, 3, 4, paint[0]!, 14);
           }
           for (let i = 0; i < 34; i++) {
             const a = rand(W - 28) + 11,
               b = rand(31) + 15;
             if (wall && a > 12 && a < 51) continue;
-            rect(x + a, y + b, 2 + rand(6), 1, mix(enamel, p[rand(2) ? 2 : 9]!, 0.14), 14, rough + 8);
+            rect(x + a, y + b, 2 + rand(6), 1, mix(enamel, p[rand(2) ? 2 : 9]!, 0.14), 14);
           }
         }
     } else if (ground) {
@@ -304,7 +282,8 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
         for (let x = 0; x < w; x++) {
           const t = bed[floor((y * 96) / w) * 192 + floor((x * 192) / w)]!;
           const z = sand ? [9, 15, 14, 11, 12, 12, 13, 17, 18, 18][t]! : [10, 9, 6, 12, 12, 12, 12, 13, 14, 14][t]!;
-          dot(x, y, shade(sand ? grit : frost, t), z, sand ? 210 + rand(25) : t >= 7 ? 93 : 55 + rand(16), 0);
+          dot(x, y, shade(sand ? grit : frost, t), z);
+          if (sand || t < 7) skip();
         }
     } else {
       for (let y = 0; y < w; y++)
@@ -333,7 +312,7 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
                             : iron[4]!;
             const lamp = y >= 17 && y < 20 && x > 5 && x < 25 && x % 8 !== 0;
             const led = lamp ? ice[y === 17 ? 4 : 2]! : 0;
-            dot(x, y, led || c, y < 2 ? 9 : y < 14 ? 16 : y < 22 ? 7 : 13, led ? 81 : 156, led ? 20 : 116, led);
+            dot(x, y, led || c, y < 2 ? 9 : y < 14 ? 16 : y < 22 ? 7 : 13, lamp);
           } else if (id === 'rail') {
             const band = y < 32,
               si = floor((x * (y < 16 ? 42 : 44)) / 64);
@@ -348,15 +327,7 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
                     : b === 3
                       ? iron[6]!
                       : iron[4]!;
-            dot(
-              x,
-              y,
-              c,
-              band ? (y < 16 ? 17 : 9) : b < 3 ? 10 : 14,
-              151,
-              168,
-              band && y >> 1 === 11 && si >= 32 && si <= 37 ? c : 0,
-            );
+            dot(x, y, c, band ? (y < 16 ? 17 : 9) : b < 3 ? 10 : 14, band && y >> 1 === 11 && si >= 32 && si <= 37);
           } else if (id === 'grate') {
             const bars = x & 7,
               cross = y % 32;
@@ -376,12 +347,12 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
                           : t === 1
                             ? iron[3]!
                             : iron[1]!;
-            dot(x, y, c, cross < 4 ? 16 : bars < 4 ? 14 : 4, 175, 210);
+            dot(x, y, c, cross < 4 ? 16 : bars < 4 ? 14 : 4);
           } else {
             const d = ((b >> 3) ^ (t >> 3)) === 0 ? (x - y) & 15 : (x + y) & 15;
             const edge = min(b & 7, t & 7);
             const rib = edge >= 1 && (d & 7) < 4 && abs((b & 7) - 3.5) + abs((t & 7) - 3.5) < 5;
-            dot(x, y, rib ? iron[(d & 7) === 0 ? 7 : (d & 7) === 3 ? 2 : 5]! : iron[3]!, rib ? 16 : 12, 155, 205);
+            dot(x, y, rib ? iron[(d & 7) === 0 ? 7 : (d & 7) === 3 ? 2 : 5]! : iron[3]!, rib ? 16 : 12);
           }
         }
       if (id === 'rail') {
@@ -402,41 +373,17 @@ export function createYard({ seed = 62049, wear = 43, faction = 'steel' } = {}):
           y = b + round(s * j * 0.32) + rand(2),
           k = at(x, y),
           i = k * 4;
-        if (height[k]! < 11 || emit[i + 3]) continue;
+        if (height[k]! < 11 || lamps[k]) continue;
         let c = base[i]! | (base[i + 1]! << 8) | (base[i + 2]! << 16);
         c = mix(
           c,
           ground ? (id === 'ice' ? frost : grit)[high ? 8 : 2]! : rusted ? rust[2]! : iron[high ? 10 : 2]!,
           ground ? 0.38 : rusted ? 0.57 : 0.43,
         );
-        dot(
-          x,
-          y,
-          c,
-          max(10, height[k]! - 1),
-          ground ? orm[i + 1]! + 9 : rusted ? 213 : 127,
-          ground ? 0 : rusted ? 60 : 208,
-        );
+        dot(x, y, c, max(10, height[k]! - 1));
       }
     }
-    for (let y = 0; y < w; y++)
-      for (let x = 0; x < w; x++) {
-        const k = at(x, y),
-          i = 4 * k,
-          L = height[at(x - 1, y)]!,
-          R = height[at(x + 1, y)]!,
-          T = height[at(x, y - 1)]!,
-          B = height[at(x, y + 1)]!;
-        const dx = (L - R) * 0.108,
-          dy = (B - T) * 0.108,
-          n = 127 / sqrt(1 + dx * dx + dy * dy);
-        normal[i] = round(128 + n * dx);
-        normal[i + 1] = round(128 + n * dy);
-        normal[i + 2] = round(128 + n);
-        normal[i + 3] = 255;
-        orm[i] = 255 - round(86 * clamp((L + R + T + B - 4 * height[k]!) / 16, 0, 1));
-      }
-    return { w, h, base, normal, orm, emit, height };
+    return { w, h, base };
   }
   return { tile };
 }
