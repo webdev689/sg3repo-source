@@ -48,8 +48,12 @@ export class PauseFigures {
     this.figures.set(soldier, picture);
   }
 
-  entries() {
-    return this.figures.entries();
+  /** Shows each body in the canvases `panel` has for it. */
+  show(panel: ParentNode) {
+    for (const [soldier, picture] of this.figures) {
+      const selector = soldier ? 'canvas[data-field-actor]' : 'canvas.pauseActor';
+      for (const canvas of panel.querySelectorAll<HTMLCanvasElement>(selector)) showEven(canvas, picture);
+    }
   }
 
   clear() {

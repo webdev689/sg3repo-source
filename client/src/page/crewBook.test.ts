@@ -53,3 +53,18 @@ test("alone an order is done in this browser's storage, with nothing asked of th
   assert.equal(shop().items[0]!.owned, 1);
   await assert.rejects(book.ask(order), /changed/);
 });
+
+test('a watcher that stops and watches again while it is called is called once for each changed crew', () => {
+  const books = new CrewBooks(() => assert.fail('nothing to ask'));
+  const book = books.book({ alias, localCrew: false }, 0, () => assert.fail('not read online'));
+  let updates = 0;
+  const watch = (): (() => void) =>
+    book.watch(() => {
+      assert.ok(++updates < 10, 'the watchers are gone through without end');
+      unwatch();
+      unwatch = watch();
+    });
+  let unwatch = watch();
+  for (const crew of ['one', 'two']) books.heard({ kind: 'crew', slot: 0, crew, refused: null });
+  assert.equal(updates, 2);
+});

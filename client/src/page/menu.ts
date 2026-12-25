@@ -168,7 +168,7 @@ export class Menus implements Panel {
         return;
       case 'pauseActor':
         this.figures.set(said.picture, said.soldier);
-        if (['paused', 'commanders'].includes(this.route)) this.drawFigures();
+        if (['paused', 'commanders'].includes(this.route)) this.figures.show(this.panel);
         return;
       case 'portrait':
         this.picture?.close();
@@ -330,7 +330,7 @@ export class Menus implements Panel {
   /** Back to the settings from a question asked over them, at the control `asker` that asked it. */
   restoreSettings(asker: string) {
     if (!this.paused) return;
-    this.open(this.paused);
+    this.reopen(this.paused);
     this.pauseSelect(TAB_COUNT - 1);
     recordFocus(this.part(asker));
   }
@@ -355,8 +355,8 @@ export class Menus implements Panel {
     this.foundry = this.roster = this.commanders = this.refused = this.account = this.unwatch = null;
     this.operations = null;
   }
-  /** Opens `kind`, in place of any menu open. */
-  open(menu: Menu | Asked): void {
+  /** Opens `kind`, in place of any menu open; `again` where it is the pause menu drawn anew. */
+  open(menu: Menu | Asked, again = false): void {
     if (menu.kind === 'commanders' && this.commanders) return this.commanders.update(menu);
     if (menu.kind === 'operations' && this.operations) return this.operations.update(menu);
     this.letGo();
@@ -400,7 +400,7 @@ export class Menus implements Panel {
         openHistory(this, menu);
         break;
       case 'paused':
-        this.openPaused(menu);
+        this.openPaused(menu, again);
         break;
       case 'clear':
         this.settingGroup = this.part('pauseView3').dataset['category'] ?? 'audio';
@@ -441,18 +441,11 @@ export class Menus implements Panel {
     else (panel.firstChild as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
 
-  private drawFigures() {
-    for (const [soldier, picture] of this.figures.entries()) {
-      const selector = soldier ? 'canvas[data-field-actor]' : 'canvas.pauseActor';
-      for (const canvas of this.panel.querySelectorAll<HTMLCanvasElement>(selector)) showEven(canvas, picture);
-    }
-  }
-
-  private openPaused(run: Paused): void {
+  private openPaused(run: Paused, again: boolean): void {
     this.firstPauseTab = pauseStart(run);
     const intro = this.firstPauseTab === TAB_COUNT - 1;
     if (intro) this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen);
-    else this.openCrew(run);
+    else this.openCrew(run, again);
     this.paused = run;
     this.pauseSelect(!intro && run.openSocial ? 2 : this.firstPauseTab, false);
     for (let i = this.firstPauseTab; i < TAB_COUNT; i++) this.click('pauseTab' + i, () => this.pauseSelect(i));
@@ -486,18 +479,24 @@ export class Menus implements Panel {
     const { pauseTab } = this;
     const held = this.page.activeElement?.id;
     this.settingGroup = this.part('pauseView3').dataset['category'] ?? 'audio';
-    this.open({ ...this.paused, openSocial: false, inspectBuffs: false });
+    this.reopen(this.paused);
     this.pauseSelect(pauseTab, false);
     if (held) this.page.getElementById(held)?.focus({ preventScroll: true });
   }
 
-  private openCrew(run: Paused): void {
+  /** Opens the pause menu over itself, on what it was opened with but for the people there, whom the desk has as the
+   *  game last said them. */
+  private reopen(run: Paused): void {
+    this.open({ ...run, social: this.social.snapshot(), openSocial: false, inspectBuffs: false }, true);
+  }
+
+  private openCrew(run: Paused, again: boolean): void {
     const context = pauseContext(run);
     const book = this.crewBook({ ...run, localCrew: !run.online });
     const crew = localCrew(book.open, run.alias);
     this.unwatch = book.watch(() => this.redraw());
-    // The accounts may have paid the crew since the page last read it.
-    book.ask().catch(() => undefined);
+    // The accounts may have paid the crew since the page last read it, which one ask as the menu opens finds out.
+    if (!again) book.ask().catch(() => undefined);
     const lead = context === 'deployment' ? (run.soldier ?? (crew ? selectedStarfarer(crew, run.alias) : null)) : null;
     const [command, said] = [crew ? commandRecord(crew, run.alias) : null, crewSaid(book.open)];
     const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
@@ -531,7 +530,7 @@ export class Menus implements Panel {
         this.choose({ kind: 'turnCommander', direction: arrow.dataset['turn'] === 'left' ? -1 : 1 }),
       );
     }
-    this.drawFigures();
+    this.figures.show(this.panel);
     if (context === 'deployment') {
       bindInventory(this, run);
       if (lead) wireStarfarer(this.part('pause'), lead, run);
