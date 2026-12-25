@@ -79,6 +79,7 @@ Where the long edges meet is measured too, for each sight in the ready view: wit
 The renderer, the Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. A gun still
 on trial has its source beside its private page.
 
-Links: [[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],
+Links: [[The Trial M16 Is Held Nearer the Middle of the Screen]],
+[[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],
 [[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
 [[How the World Is Drawn]]
