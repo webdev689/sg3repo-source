@@ -151,8 +151,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The vessel's console and screen** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]) are done but
   for what is still to come: each new piece of ordnance takes a row in the rules and one on the screen
   ([[The Vessel's Stations]]), and a vehicle's row also puts it in the hangar.
-- **Every price and every pay, set again as a long grind** ([[Everything a Commander Earns Is a Long Grind]]), once the
-  owner has said how long. The whole vessel is upgraded in 14 wins on Normal today.
+- **Every price and every pay, set again as a long grind**, at Helldivers 2's pace
+  ([[Everything a Commander Earns Is a Long Grind]]). The whole vessel is upgraded in 42 wins on Normal today.
 - **Places on a mission worth going to**, with ammo, medical supplies and Credits to find, on the supply caches it has
   ([[A Mission's Areas Hold Ammo, Medical Supplies and Credits to Find]]); then new throwables and utilities.
 - **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
@@ -323,8 +323,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Waits on the owner
 
-- How long each thing takes to earn, and how rare Shards are ([[Everything a Commander Earns Is a Long Grind]],
-  [[Shards Are Very Rare Finds, and Will Be Sold]]).
+- How rare Shards are ([[Shards Are Very Rare Finds, and Will Be Sold]]).
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
 - The war's own numbers and what each land gives ([[The War]]), which are Claude's calls until the owner changes them.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.

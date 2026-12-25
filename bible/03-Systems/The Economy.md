@@ -63,7 +63,7 @@ and a supply crate fills them again.
 
 Every berth filled, every weapon and all the supplies cost 2,000 Credits, and all the looks 900 Shards. Mastering a
 weapon model costs 550 more over its ten levels, or 5,500 for all ten models
-([[Commander Mastery and Levels Grow With Each Mission]]). Every module and every rank on sale costs 132 Alloy
+([[Commander Mastery and Levels Grow With Each Mission]]). Every module, piece of ordnance and rank costs 416 Alloy
 ([[The Vessel's Stations]]).
 
 ### What a mission pays
