@@ -40,7 +40,9 @@ The owner may change any of them.
 | Call | Why |
 | --- | --- |
 | One case to a mission, with a weapon in it for each commander | The build gave one a mission, and a case is a find |
-| It is kept if the mission is won and one of that commander's own gets out | The build asked for the same |
+| It lies by the strongest camp that no job sends the squad to, or in an alley of a walled place | It is worth a fight nobody has to pick |
+| Each opens it for themselves, and it stays there for the rest | The [[Game Design]] gives each player their own |
+| It is kept if the mission is won, its commander is on it at the end and one of their own gets out | The build asked for the same, and the Credits do too |
 | The case stays shut until the crew is home, and the crew console names the weapon | Nobody leaves early over a plain one |
 | The weapon is of the commander's own foundry, in any frame but a handgun | The build's rule |
 | It starts at level 1, so its perks wake at levels 5, 10, 15 and 20 | The [[Game Design]]'s rule for every weapon |
