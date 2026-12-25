@@ -35,9 +35,9 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
-# Keep the shared mission, including soldier tactics and field recovery, within both WebAssembly budgets.
-# Optimise for size in the crates of its rules while leaving the WebAssembly entry points at their default level.
+# The rules of a mission are built for speed: a page plays every tick of a Company's again and again, as often as word
+# comes from the room, and with a full horde about it. Built for size they take about twice as long.
 [profile.release.package.mission]
-opt-level = "z"
+opt-level = 2
 [profile.release.package.company]
-opt-level = "z"
+opt-level = 2

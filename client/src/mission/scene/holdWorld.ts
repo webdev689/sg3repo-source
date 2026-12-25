@@ -17,7 +17,7 @@ const bars = 17,
   tall = 7.8,
   hung = 0.9;
 
-function grille(gate: HoldGate, t: number) {
+function grille(gate: HoldGate, t: number, id: number) {
   const ground = grade(gate.x, gate.z),
     left = gate.hp / gate.full,
     since = gate.struck === null ? Infinity : t - gate.struck,
@@ -29,13 +29,18 @@ function grille(gate: HoldGate, t: number) {
     ground + y,
     gate.z + gate.outX * along + gate.outZ * out,
   ];
-  for (let i = 0; i < bars; i++) {
-    const a = -wide + (i * 2 * wide) / (bars - 1);
-    // Broken bars stand as stumps bent into the place.
-    if (gate.bars === 'broken') g.rod(at(a, 0, 0), at(a + 0.1, 0.35 + ((i * 7) % 5) * 0.16, -0.5), 0.07, '#7b4a3c', 4);
-    else g.rod(at(a, gate.bars === 'shut' ? 0 : tall - hung), at(a, tall), 0.07, ink, 4);
-  }
-  if (gate.bars === 'shut') for (const y of [0.5, 2.6, 5.2, tall]) g.rod(at(-wide, y), at(wide, y), 0.1, ink, 4);
+  const draw = () => {
+    for (let i = 0; i < bars; i++) {
+      const a = -wide + (i * 2 * wide) / (bars - 1);
+      // Broken bars stand as stumps bent into the place.
+      if (gate.bars === 'broken')
+        g.rod(at(a, 0, 0), at(a + 0.1, 0.35 + ((i * 7) % 5) * 0.16, -0.5), 0.07, '#7b4a3c', 4);
+      else g.rod(at(a, gate.bars === 'shut' ? 0 : tall - hung), at(a, tall), 0.07, ink, 4);
+    }
+    if (gate.bars === 'shut') for (const y of [0.5, 2.6, 5.2, tall]) g.rod(at(-wide, y), at(wide, y), 0.1, ink, 4);
+  };
+  if (shake) draw();
+  else g.cache('hold-gate' + id, draw, [gate.x, ground, gate.z, gate.bars, ink].join(), 'visible');
   if (since < 0.5) g.glow(gate.x, ground + 1, gate.z, 1.6, red, 0.6 * (1 - since * 2));
 }
 
@@ -51,7 +56,7 @@ export function drawHold() {
     full: left,
     t: hold.t,
   });
-  for (const gate of hold.gates) grille(gate, hold.t);
+  hold.gates.forEach((gate, id) => grille(gate, hold.t, id));
   drawFinds(hold.finds);
   wayOut(exit, t);
 }
