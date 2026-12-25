@@ -1,0 +1,281 @@
+//! A vehicle driven freely, wherever its driver takes it: its springs, its grip and what it runs into, as the two
+//! trials had them. Whoever moves one asks for a step at a time and is told what it struck.
+
+use super::condition::{Condition, Place};
+use super::crash::{Bump, Ground};
+use super::drive::{Controls, Feel, follow};
+use super::springs::Springs;
+use super::tumble::Tumble;
+use super::{Frame, Vehicle};
+use crate::json::Writer;
+use crate::maths::{angle, clamp, hypot, max, min};
+
+/// Leaning on something this long, slower than this, brings it down if a faster blow would.
+const LEANS: f64 = 0.5;
+const SLOW: f64 = 2.5;
+const GIVES: f64 = 9.;
+/// Seconds between two blows that are heard and felt.
+const QUIET: f64 = 0.22;
+/// Sliding this fast sideways when its wheels catch, the Panther goes over.
+const CATCHES: f64 = 7.45;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Roam {
+    /// Which ordnance it came down as, and the seat of the commander who called it.
+    pub piece: usize,
+    pub by: usize,
+    pub condition: Condition,
+    pub(super) springs: Springs,
+    pub(super) tumble: Option<Tumble>,
+    /// How soft the ground under it is, and what it has felt lately, ahead and to its right.
+    rough: f64,
+    felt: [f64; 2],
+    /// The handbrake, or the belts' slide.
+    hand: bool,
+    /// Its own clock, what it leans on, when it last did and for how long, and when a blow can be heard again.
+    clock: f64,
+    leans: Option<(usize, f64, f64)>,
+    quiet: f64,
+    /// How fast its turret turns.
+    pub(super) traverse: f64,
+}
+
+/// What a step ran into.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Knock {
+    /// Through a solid, this part of the field, which way and how fast.
+    Broke { id: usize, at: [f64; 3], way: [f64; 2], speed: f64 },
+    /// Against something that stood.
+    Struck { at: [f64; 3], way: [f64; 2], speed: f64 },
+    /// Down from the air.
+    Landed { speed: f64 },
+}
+
+/// A blow's measure by frame: how a broken solid turns and dips the hull, and how a standing one rocks it.
+const fn blows(frame: Frame) -> [f64; 5] {
+    match frame {
+        Frame::Panther => [0.041, 0.32, 0.066, 0.045, 0.72],
+        Frame::Meerkat => [0.06, 0.4, 0.1, 0.06, 0.9],
+    }
+}
+
+impl Roam {
+    pub(crate) fn new(piece: usize, by: usize) -> Self {
+        Self {
+            piece,
+            by,
+            condition: Condition::default(),
+            springs: Springs::default(),
+            tumble: None,
+            rough: 0.,
+            felt: [0.; 2],
+            hand: false,
+            clock: 0.,
+            leans: None,
+            quiet: 0.,
+            traverse: 0.,
+        }
+    }
+
+    /// On its side or its roof, and done rolling.
+    pub(crate) fn tipped(&self) -> bool {
+        self.tumble.is_some_and(|tumble| tumble.rests)
+    }
+
+    /// Whether it is on its wheels, near enough still, for whoever would get in, get out or mend it.
+    pub(crate) fn settled(&self, car: &Vehicle, pace: f64) -> bool {
+        let speed = hypot(&[car.motion.speed, car.motion.slip]);
+        self.tumble.is_none() && speed < pace && self.springs.vy.abs() <= 0.4 && self.springs.contact >= 0.5
+    }
+
+    pub(super) fn write(&self, frame: Frame, out: &mut Writer<'_>) {
+        out.open("roam", "{");
+        out.whole("piece", self.piece as u32);
+        out.whole("by", self.by as u32);
+        self.condition.write(out);
+        self.springs.write(frame, out);
+        for (key, value) in [("rough", self.rough), ("traverse", self.traverse)] {
+            out.number(key, value);
+        }
+        out.flag("hand", self.hand);
+        out.flag("tumbles", self.tumble.is_some());
+        out.flag("tipped", self.tipped());
+        out.close("}");
+    }
+}
+
+impl Vehicle {
+    /// One step over the ground at the controls. Only a vehicle that roams takes one.
+    pub(super) fn step(&mut self, controls: Controls, hand: bool, ground: &Ground<'_>, dt: f64) -> Option<Knock> {
+        let mut roam = self.roam?;
+        let pace = hypot(&[self.motion.speed, self.motion.slip]);
+        roam.clock += dt;
+        roam.condition.weather(pace * dt * roam.springs.contact, roam.rough, self.motion.skid, dt);
+        if let Some(tumble) = roam.tumble {
+            return self.tumbles(roam, tumble, ground, dt);
+        }
+        let belts = self.frame == Frame::Meerkat;
+        let caught = !belts && roam.hand && !hand && roam.rough > 0.52;
+        roam.rough = follow(roam.rough, ground.rough(self.x, self.z), 9., dt);
+        roam.hand = hand;
+        let was = *self;
+        let Springs { grade, contact, loads, .. } = roam.springs;
+        let feel = Feel { grade, rough: roam.rough, contact, loads, hand, left: roam.condition.left(self.frame) };
+        let step = self.advance(controls, &feel, dt);
+        let ([dx, dz], ahead, side) = (step.by, self.motion.speed, self.motion.slip);
+        (self.x, self.z, self.yaw) = (self.x + dx, self.z + dz, angle(self.yaw + step.turn));
+        let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
+        let speed = [sin * ahead + cos * side, sin * side - cos * ahead];
+        roam.felt = [0, 1].map(|i| follow(roam.felt[i], step.felt[i], 15., dt));
+        roam.springs = self.bear(&roam.springs, ground, roam.felt, dt);
+        let moved = dx.abs() + dz.abs() + step.turn.abs() > 1e-6;
+        let bump = if moved { ground.bump(self, None) } else { None };
+        let mut knock = bump.and_then(|bump| self.crash(&was, bump, speed, &mut roam, ground));
+        let land = roam.springs.land;
+        if bump.is_none() && !belts && contact >= 0.5 && self.motion.slip.abs() > CATCHES && (caught || land > 6.7) {
+            self.tips_over(&mut roam, ground);
+        }
+        if land > 1.75 {
+            roam.condition.lands(land, [self.motion.pitch, self.motion.roll]);
+            knock.get_or_insert(Knock::Landed { speed: land });
+        }
+        self.roam = Some(roam);
+        knock
+    }
+
+    /// Where a blow is on the hull, and the way it pushes it.
+    pub(super) fn place(&self, at: [f64; 3], way: [f64; 2]) -> Place {
+        let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
+        Place { at: self.local(at[0], at[2]), push: [way[0] * cos + way[1] * sin, way[0] * sin - way[1] * cos] }
+    }
+
+    /// It has run into something: it breaks through, or it stops against it and slides along.
+    fn crash(
+        &mut self,
+        was: &Vehicle,
+        bump: Bump,
+        [mut vx, mut vz]: [f64; 2],
+        roam: &mut Roam,
+        ground: &Ground<'_>,
+    ) -> Option<Knock> {
+        let [nx, nz] = bump.way;
+        let now = was.motion.speed;
+        let incoming = max(0., -vx * nx - vz * nz);
+        let [turns, most, dips, rocks, rears] = blows(self.frame);
+        // Too slow to break it at a blow, belts keep climbing at it. A moment of that does what a faster blow would.
+        let throttle = self.motion.throttle;
+        let belts = self.frame == Frame::Meerkat;
+        let leaning = belts && bump.limit < GIVES && throttle * now >= 0. && throttle.abs() > 0.3 && now.abs() < SLOW;
+        let clock = roam.clock;
+        roam.leans = bump.id.filter(|_| leaning).map(|id| match roam.leans {
+            // The hull rocks off and on, so the count runs from touch to touch.
+            Some((other, at, time)) if other == id && clock - at < 0.2 => (id, clock, time + clock - at),
+            _ => (id, clock, 0.),
+        });
+        let leant = roam.leans.is_some_and(|(.., time)| time > LEANS);
+        let mut knock = None;
+        let place = self.place(bump.at, bump.way);
+        if let Some(id) = bump.id.filter(|_| incoming >= bump.limit || leant) {
+            roam.leans = None;
+            let loss = min(incoming * 0.82, bump.cost);
+            (vx, vz) = (vx + loss * nx, vz + loss * nz);
+            let arm = (bump.at[0] - was.x) * nz - (bump.at[2] - was.z) * nx;
+            self.motion.yaw_rate += clamp(arm * loss * turns, -most, most);
+            self.motion.rates[0] -= sign(now) * loss * dips;
+            if ground.bump(self, Some(id)).is_some() {
+                (self.x, self.z, self.yaw) = (was.x, was.z, was.yaw);
+            }
+            roam.condition.strikes(self.frame, incoming, Some(bump.cost), place);
+            knock = Some(Knock::Broke { id, at: bump.at, way: [-nx, -nz], speed: max(incoming, 1.) });
+        } else {
+            let loss = incoming * if incoming > 4. { 1.105 } else { 1. };
+            (vx, vz) = ((vx + loss * nx) * 0.986, (vz + loss * nz) * 0.986);
+            if !self.slides(was, &bump, ground) && (incoming < 0.18 || hypot(&[vx, vz]) < 0.7) {
+                (vx, vz) = (0., 0.);
+            }
+            self.motion.yaw_rate *= 0.35;
+            if incoming > 1.5 && clock > roam.quiet {
+                self.motion.rates[0] -= sign(now) * min(rears, incoming * rocks);
+                let across = nx * libm::cos(was.yaw) + nz * libm::sin(was.yaw);
+                self.motion.rates[1] += clamp(across * incoming * 0.05, -0.57, 0.57);
+                roam.condition.strikes(self.frame, incoming, None, place);
+                roam.quiet = clock + QUIET;
+                knock = Some(Knock::Struck { at: bump.at, way: bump.way, speed: incoming });
+            }
+        }
+        let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
+        (self.motion.speed, self.motion.slip) = (vx * sin - vz * cos, vx * cos + vz * sin);
+        knock
+    }
+
+    /// Moves it as far as what it is against lets it. False where it cannot move at all.
+    fn slides(&mut self, was: &Vehicle, bump: &Bump, ground: &Ground<'_>) -> bool {
+        let [nx, nz] = bump.way;
+        let pose = |[x, z, yaw]: [f64; 3]| Vehicle { x, z, yaw, ..*self };
+        let next = [self.x, self.z, self.yaw];
+        let (dx, dz) = (self.x - was.x, self.z - was.z);
+        let slide = min(0., dx * nx + dz * nz);
+        // Every move is judged against standing still at the same tilt. A clear place is always fine. A hull already
+        // touching may take any move that goes no deeper, or one that comes free within a metre or so.
+        let held = ground.depths(&pose([was.x, was.z, was.yaw]));
+        let stuck = held != [0.; 2];
+        let allows = |to: [f64; 3]| {
+            let deep = ground.depths(&pose(to));
+            if deep == [0.; 2] || stuck && deep[0] <= held[0] + 0.0004 && deep[1] <= held[1] + 0.0004 {
+                return true;
+            }
+            let far = hypot(&[to[0] - was.x, to[1] - was.z]);
+            if !stuck || far < 0.0005 {
+                return false;
+            }
+            let [x, z] = [(to[0] - was.x) / far * 1.2, (to[1] - was.z) / far * 1.2];
+            let on = ground.depths(&pose([was.x + x, was.z + z, to[2]]));
+            on[0] <= max(0., held[0] - 0.2) && on[1] <= max(0., held[1] - 0.2)
+        };
+        let (out, near) = (bump.deep + 0.006, bump.id.is_some() && bump.deep < 0.25);
+        let tries = [
+            near.then_some([next[0] + nx * out, next[1] + nz * out, was.yaw]),
+            Some(next),
+            Some([next[0] - slide * nx, next[1] - slide * nz, was.yaw]),
+            Some([was.x + dx, was.z, was.yaw]),
+            Some([was.x, was.z + dz, was.yaw]),
+            Some([was.x, was.z, next[2]]),
+        ];
+        let found = tries.into_iter().flatten().find(|&to| allows(to));
+        let [x, z, yaw] = found.unwrap_or([was.x, was.z, was.yaw]);
+        (self.x, self.z, self.yaw) = (x, z, yaw);
+        found.is_some()
+    }
+
+    /// The gun's own kick, through the hull: it squats, rocks and shifts it on its springs.
+    pub(super) fn kick(&mut self, power: f64) {
+        let Some(roam) = &mut self.roam else { return };
+        let (aside, planted) = (angle(self.turret.yaw - self.yaw), roam.springs.contact);
+        let (sin, cos) = (libm::sin(aside), libm::cos(aside));
+        roam.springs.vy -= power * libm::sin(self.turret.pitch) * 0.3;
+        let motion = &mut self.motion;
+        motion.speed -= power * cos * 0.62 * (1. - 0.55 * planted);
+        motion.slip -= power * sin * 0.62 * (1. - 0.75 * planted);
+        motion.rates[0] = clamp(motion.rates[0] + power * cos * 0.78, -2.6, 2.6);
+        motion.rates[1] = clamp(motion.rates[1] + power * sin * 0.92, -2.6, 2.6);
+    }
+
+    /// Set down on the ground as it stands, at rest.
+    pub(super) fn rest(&mut self, ground: &Ground<'_>) {
+        self.motion = super::drive::Motion::default();
+        self.y = ground.floor(self.x, self.z, f64::INFINITY);
+        let Some(mut roam) = self.roam else { return };
+        (roam.springs, roam.tumble, roam.felt) = (Springs::default(), None, [0.; 2]);
+        roam.springs = self.bear(&roam.springs, ground, [0.; 2], 0.);
+        self.roam = Some(roam);
+    }
+}
+
+/// `Math.sign`: nought for nought.
+pub(super) fn sign(x: f64) -> f64 {
+    if x == 0. { 0. } else { x.signum() }
+}
+
+#[cfg(test)]
+#[path = "roam_tests.rs"]
+mod tests;

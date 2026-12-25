@@ -186,6 +186,23 @@ impl Land {
         !self.flagged(x, z, PAVED)
     }
 
+    /// How far a place is past the mission's edge, and the way back in.
+    pub(crate) fn past(&self, x: f64, z: f64) -> Option<([f64; 2], f64)> {
+        let over = |&[dx, dz, reach]: &[f64; 3]| ([-dx, -dz], x * dx + z * dz - reach);
+        self.sides.iter().map(over).filter(|(_, over)| *over > 0.).max_by(|a, b| a.1.total_cmp(&b.1))
+    }
+
+    /// The way off closed ground, toward `home` where neither side of it is open.
+    pub(crate) fn way_back(&self, x: f64, z: f64, home: [f64; 2]) -> [f64; 2] {
+        let open = |dx: f64, dz: f64| f64::from(u8::from(self.open(x + dx * self.step, z + dz * self.step)));
+        let mut way = [open(1., 0.) - open(-1., 0.), open(0., 1.) - open(0., -1.)];
+        if way == [0.; 2] {
+            way = [home[0] - x, home[1] - z];
+        }
+        let far = max(1e-9, hypot(&way));
+        way.map(|part| part / far)
+    }
+
     /// A step as far as the mission's edge and the ground let the squad go, along either where it cannot go on.
     pub(crate) fn walk(&self, from: [f64; 2], x: f64, z: f64) -> (f64, f64) {
         let (mut x, mut z) = (x, z);

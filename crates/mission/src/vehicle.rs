@@ -2,9 +2,14 @@
 //! does to it, and how it stands in the way of whoever is on foot. `drive.rs` moves them, for a player or a driver.
 //! Metres, with a vehicle at yaw 0 facing -z, its centre on the ground between its wheels.
 
+pub(crate) mod condition;
+mod crash;
 pub(crate) mod drive;
 pub(crate) mod gunner;
 pub(crate) mod road;
+pub(crate) mod roam;
+mod springs;
+mod tumble;
 pub(crate) mod turret;
 
 use crate::json::Writer;
@@ -138,6 +143,8 @@ pub struct Vehicle {
     pub running: bool,
     pub turret: Turret,
     pub motion: drive::Motion,
+    /// What it carries where a player drives it freely, and not along a road or a lane.
+    pub(crate) roam: Option<roam::Roam>,
     /// Whether it is the enemy's, for the squad's own fire to harm, and the share of a round its armour lets in.
     pub(crate) hostile: bool,
     pub(crate) plate: f64,
@@ -170,6 +177,7 @@ impl Vehicle {
             running: true,
             turret: Turret { yaw, ..Turret::default() },
             motion: drive::Motion::default(),
+            roam: None,
             hostile: false,
             plate: 1.,
             struck: None,
@@ -286,28 +294,7 @@ impl Vehicle {
 
     /// The shortest way out of another hull it has run into, metres along x and z.
     pub(crate) fn way_out(&self, other: &Vehicle) -> Option<[f64; 2]> {
-        let axes = |car: &Vehicle| {
-            let (sin, cos) = (libm::sin(car.yaw), libm::cos(car.yaw));
-            [[cos, sin], [sin, -cos]]
-        };
-        let reach = |car: &Vehicle, along: [f64; 2]| {
-            let ([wide, _, long], [across, ahead]) = (car.frame.size(), axes(car));
-            let dot = |axis: [f64; 2]| (axis[0] * along[0] + axis[1] * along[1]).abs();
-            wide * dot(across) + long * dot(ahead)
-        };
-        let mut least = (f64::INFINITY, [0.; 2]);
-        for along in axes(self).into_iter().chain(axes(other)) {
-            let apart = (self.x - other.x) * along[0] + (self.z - other.z) * along[1];
-            let deep = reach(self, along) + reach(other, along) - apart.abs();
-            if deep <= 0. {
-                return None;
-            }
-            if deep < least.0 {
-                let way = if apart < 0. { -deep } else { deep };
-                least = (deep, [along[0] * way, along[1] * way]);
-            }
-        }
-        Some(least.1)
+        self.plan().way_out(&other.plan()).map(|(way, deep)| way.map(|part| part * deep))
     }
 
     /// Whether a body of `radius` at a place on the ground is inside the hull's footprint.
@@ -355,6 +342,9 @@ impl Vehicle {
         out.number("wait", self.turret.wait);
         maybe(out, "fired", self.turret.fired);
         out.close("}");
+        if let Some(roam) = &self.roam {
+            roam.write(self.frame, out);
+        }
         maybe(out, "struck", self.struck);
         maybe(out, "wrecked", self.wrecked);
         out.close("}");

@@ -1,0 +1,235 @@
+//! Free driving, on a flat course of the tests' own with a wall, a crate, a row of rails and a bank on it.
+use super::super::crash::Ground;
+use super::super::drive::Controls;
+use super::super::{Frame, Vehicle};
+use super::{Knock, Roam};
+use crate::land::Land;
+use crate::land::ground::{self, Ground as Course, Solid};
+use crate::maths::{hypot, max};
+use crate::run::Run;
+use crate::tick::DT;
+use crate::{Options, Profile};
+
+const AHEAD: Controls = Controls { throttle: 1., steer: 0., brake: false };
+const BRAKE: Controls = Controls { throttle: 0., steer: 0., brake: true };
+const NONE: Controls = Controls { throttle: 0., steer: 0., brake: false };
+
+/// Flat paving with these solids on it, and what else its height does.
+fn course(solids: &[Solid], height: &dyn Fn(f64, f64) -> f64, flags: u8) -> Run {
+    let bytes = ground::bytes(&Course {
+        west: -200,
+        north: -200,
+        side: 401,
+        height,
+        flags: &|_, _| flags,
+        sides: &[(0., 190.), (90., 190.), (180., 190.), (270., 190.)],
+        solids,
+    });
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 1847);
+    run.stand_on(Land::read(&bytes).expect("a ground"));
+    run
+}
+
+fn flat(solids: &[Solid]) -> Run {
+    course(solids, &|_, _| 0., 2)
+}
+
+fn car(run: &Run, frame: Frame, [x, z]: [f64; 2]) -> Vehicle {
+    let mut car = Vehicle::new(1, frame, None, [x, 0., z], 0.);
+    car.roam = Some(Roam::new(14, 0));
+    car.rest(&Ground::about(run, &car));
+    car
+}
+
+/// Ticks at the controls, breaking whatever it breaks, and every knock it took.
+fn drive(run: &mut Run, car: &mut Vehicle, seconds: f64, controls: Controls, hand: bool) -> Vec<Knock> {
+    let mut knocks = Vec::new();
+    for _ in 0..(seconds * 120.) as usize {
+        let knock = car.step(controls, hand, &Ground::about(run, car), DT / 2.);
+        if let Some(Knock::Broke { id, at, way, .. }) = knock {
+            run.land.as_mut().expect("land").field.ram(id, at, way, run.t);
+        }
+        knocks.extend(knock);
+    }
+    knocks
+}
+
+fn state(car: &Vehicle) -> Roam {
+    car.roam.expect("it roams")
+}
+
+#[test]
+fn it_stands_level_and_still_on_its_springs() {
+    for frame in [Frame::Panther, Frame::Meerkat] {
+        let mut run = flat(&[]);
+        let mut car = car(&run, frame, [0., 0.]);
+        let knocks = drive(&mut run, &mut car, 3., NONE, false);
+        assert!(knocks.is_empty(), "{knocks:?}");
+        assert!(car.y.abs() < 0.06 && car.motion.pitch.abs() < 0.01 && car.motion.roll.abs() < 0.01, "{car:?}");
+        assert!(hypot(&[car.x, car.z]) < 0.01 && state(&car).springs.contact > 0.99);
+        assert!(state(&car).settled(&car, 0.1));
+    }
+}
+
+#[test]
+fn each_reaches_its_own_top_speed_and_stops() {
+    for (frame, low, high) in [(Frame::Panther, 22.5, 24.5), (Frame::Meerkat, 10.4, 11.4)] {
+        let mut run = flat(&[]);
+        let mut car = car(&run, frame, [0., 180.]);
+        drive(&mut run, &mut car, 11., AHEAD, false);
+        assert!((low..high).contains(&car.motion.speed), "{} at {}", frame.name(), car.motion.speed);
+        assert!(car.x.abs() < 0.05 && car.y.abs() < 0.12, "{} at {} {}", frame.name(), car.x, car.y);
+        drive(&mut run, &mut car, 3., BRAKE, false);
+        assert!(car.motion.speed.abs() < 0.05, "{} rolls on at {}", frame.name(), car.motion.speed);
+    }
+}
+
+#[test]
+fn soft_ground_is_slower_than_paving() {
+    let far = |flags| {
+        let mut run = course(&[], &|_, _| 0., flags);
+        let mut car = car(&run, Frame::Panther, [0., 150.]);
+        drive(&mut run, &mut car, 5., AHEAD, false);
+        150. - car.z
+    };
+    assert!(far(2) > far(0) + 2., "{} against {}", far(2), far(0));
+}
+
+#[test]
+fn a_belt_turns_on_the_spot_and_a_wheel_does_not() {
+    let turned = |frame| {
+        let mut run = flat(&[]);
+        let mut car = car(&run, frame, [0., 0.]);
+        drive(&mut run, &mut car, 2., Controls { steer: 1., ..NONE }, false);
+        (car.yaw, hypot(&[car.x, car.z]))
+    };
+    let (yaw, moved) = turned(Frame::Meerkat);
+    assert!(yaw > 1.5 && moved < 0.4, "{yaw} after {moved} m");
+    assert!(turned(Frame::Panther).0.abs() < 0.01);
+}
+
+#[test]
+fn a_wall_stops_it_and_bends_its_front_and_it_can_back_away() {
+    for frame in [Frame::Panther, Frame::Meerkat] {
+        let mut run = flat(&[(0, [0., 0., -30.], [20., 4., 1.], 0.)]);
+        let mut car = car(&run, frame, [0., 0.]);
+        let knocks = drive(&mut run, &mut car, 5., AHEAD, false);
+        assert!(matches!(knocks[0], Knock::Struck { speed, .. } if speed > 5.), "{knocks:?}");
+        let nose = car.z - frame.size()[2];
+        assert!((-29.6..-29.2).contains(&nose), "{}'s nose is at {nose}", frame.name());
+        let [front, right, rear, left] = state(&car).condition.sides;
+        assert!(front > 0.03 && rear == 0. && right < front && left < front, "{:?}", state(&car).condition);
+        drive(&mut run, &mut car, 3., Controls { throttle: -1., ..NONE }, false);
+        assert!(car.z - frame.size()[2] > -26., "{} is held at {}", frame.name(), car.z);
+    }
+}
+
+#[test]
+fn a_crate_breaks_at_speed_and_a_tank_leans_through_what_it_meets_slowly() {
+    let crate_at = |z: f64| -> Solid { (1, [0., 0., z], [1.2, 1.2, 1.2], 0.) };
+    let mut run = flat(&[crate_at(-40.)]);
+    let mut fast = car(&run, Frame::Panther, [0., 0.]);
+    let knocks = drive(&mut run, &mut fast, 4., AHEAD, false);
+    assert!(matches!(knocks[0], Knock::Broke { id: 0, .. }), "{knocks:?}");
+    assert!(fast.z < -45. && !run.land.as_ref().expect("land").field.stands(0));
+    // A tank with its nose against a taller block cannot break it at a blow, and pushes until it gives.
+    let mut run = flat(&[(1, [0., 0., -5.], [2., 2.2, 1.2], 0.)]);
+    let mut tank = car(&run, Frame::Meerkat, [0., 0.]);
+    let knocks = drive(&mut run, &mut tank, 6., AHEAD, false);
+    assert!(knocks.iter().any(|knock| matches!(knock, Knock::Broke { id: 0, .. })), "{knocks:?}");
+    assert!(tank.z < -8., "it is still at {}", tank.z);
+}
+
+#[test]
+fn a_low_step_is_driven_over() {
+    let mut run = flat(&[(0, [0., 0., -12.], [20., 0.3, 5.], 0.)]);
+    for frame in [Frame::Panther, Frame::Meerkat] {
+        let mut car = car(&run, frame, [0., 0.]);
+        let mut high = 0.;
+        for _ in 0..50 {
+            drive(&mut run, &mut car, 0.1, Controls { throttle: 0.6, ..NONE }, false);
+            high = max(high, car.y);
+        }
+        assert!(high > 0.15 && car.z < -14., "{} got {high} up and to {}", frame.name(), car.z);
+    }
+}
+
+#[test]
+fn the_edge_of_the_mission_and_closed_ground_hold_it() {
+    let mut run = flat(&[]);
+    let mut car = car(&run, Frame::Panther, [0., -150.]);
+    drive(&mut run, &mut car, 6., AHEAD, false);
+    let nose = car.z - car.frame.size()[2];
+    assert!((-190.4..-188.).contains(&nose), "its nose is at {nose}");
+}
+
+#[test]
+fn it_takes_off_over_a_bank_and_comes_down_hard() {
+    // A ramp two metres high that ends in a drop.
+    let bank = |_: f64, z: f64| if (-60. ..=-48.).contains(&z) { (-48. - z) / 6. } else { 0. };
+    let mut run = course(&[], &bank, 2);
+    let mut car = car(&run, Frame::Panther, [0., 0.]);
+    let (mut air, mut landed) = (false, 0.);
+    for _ in 0..70 {
+        for knock in drive(&mut run, &mut car, 0.1, AHEAD, false) {
+            if let Knock::Landed { speed } = knock {
+                landed = max(landed, speed);
+            }
+        }
+        air |= state(&car).springs.contact == 0.;
+    }
+    assert!(air && landed > 2., "in the air {air}, down at {landed}");
+    assert!(car.y.abs() < 0.2 && car.z < -80., "{} at {}", car.y, car.z);
+}
+
+#[test]
+fn the_panther_caught_sideways_rolls_over_and_is_set_right() {
+    let mut run = course(&[], &|_, _| 0., 0);
+    let mut car = car(&run, Frame::Panther, [0., 0.]);
+    drive(&mut run, &mut car, 1., NONE, false);
+    let mut roam = state(&car);
+    (car.motion.slip, car.motion.speed) = (11., 6.);
+    car.tips_over(&mut roam, &Ground::about(&run, &car));
+    car.roam = Some(roam);
+    assert!(roam.tumble.is_some());
+    let mut most: f64 = 0.;
+    for _ in 0..60 {
+        drive(&mut run, &mut car, 0.1, NONE, false);
+        most = max(most, car.motion.roll.abs());
+        assert!(car.y > -0.6 && car.y < 4., "it is at {}", car.y);
+    }
+    assert!(most > 1.2, "it leaned {most}");
+    let done = state(&car);
+    assert!(done.tipped() || done.tumble.is_none(), "it still rolls");
+    car.rest(&Ground::about(&run, &car));
+    assert!(state(&car).settled(&car, 0.1) && car.motion.roll.abs() < 0.05);
+}
+
+#[test]
+fn the_guns_kick_rocks_it_and_moves_it_little() {
+    let mut run = flat(&[]);
+    let mut car = car(&run, Frame::Meerkat, [0., 0.]);
+    drive(&mut run, &mut car, 1., NONE, false);
+    car.kick(1.7);
+    let mut pitch: f64 = 0.;
+    for _ in 0..10 {
+        drive(&mut run, &mut car, 0.05, NONE, false);
+        pitch = max(pitch, car.motion.pitch.abs());
+    }
+    drive(&mut run, &mut car, 2., NONE, false);
+    assert!((0.005..0.2).contains(&pitch), "it rocked {pitch}");
+    assert!(hypot(&[car.x, car.z]) < 0.5 && car.motion.speed == 0., "{} {}", car.x, car.z);
+}
+
+#[test]
+fn a_repair_takes_a_moment_and_makes_it_whole() {
+    let mut run = flat(&[(0, [0., 0., -30.], [20., 4., 1.], 0.)]);
+    let mut car = car(&run, Frame::Panther, [0., 0.]);
+    drive(&mut run, &mut car, 4., AHEAD, false);
+    drive(&mut run, &mut car, 1.5, BRAKE, false);
+    let mut roam = state(&car);
+    assert!(roam.condition.needs_mending());
+    let ticks = (0..200).position(|_| roam.condition.mend(true, DT)).expect("mended") + 1;
+    assert!((86..=89).contains(&ticks), "{ticks} ticks");
+    assert!(!roam.condition.needs_mending());
+}
