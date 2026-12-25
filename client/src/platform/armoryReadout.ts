@@ -164,6 +164,6 @@ export function weaponEffects(gun: Reading, rules: EffectRules): WeaponEffect[] 
     gun.foes.some((other) => other !== target && other.death === null && other.distance >= target.distance)
   )
     add('Penetration', 'pierce', 'Second hit ' + pct(rules.pierceDamage), 'Lined up');
-  if (gun.has('Scavenger')) add('Scavenger', 'supply', 'Container ammo +' + pct(rules.scavengerAmmo), 'Passive');
+  if (gun.has('Scavenger')) add('Scavenger', 'supply', 'Dropped ammo +' + pct(rules.scavengerAmmo), 'Passive');
   return rows;
 }

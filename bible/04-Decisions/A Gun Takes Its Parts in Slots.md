@@ -58,10 +58,10 @@ Each is the owner's to change. The amounts are for trying the parts in the play 
 | Extended magazine | 48 rounds for 36, and 32 for 24 in the burst rifle |
 | Light magazine | A quarter off the reload |
 | Colours | Dorset steel, black, white, sand, crimson, forest and violet, each with Dorset's violet trim |
-| Designs | Plain, stripes, digital, hex and fade |
+| Designs | Plain, stripes, digital, hex, fade and Nebula, which moves |
 
 Links: [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]],
-[[One Kit Makes Every Gun Drawn in Code]],
+[[One Kit Makes Every Gun Drawn in Code]], [[Glass Sights Keep Their Own Finish, and a Skin Can Move]],
 [[How a Gun Is Drawn in Code]], [[How Dorset's Guns Are Shaded]], [[Weapon Perspective]],
 [[First Person Aims Down the Sights, as Starfield Does, With Optics on an Integrated Rail]],
 [[Guns Drawn in Code Follow the Locked Guidelines]]

@@ -22,8 +22,8 @@ drawing. Where the gun points is in [[Weapon Perspective]].
    the back of the gun as the hand holds it: the same parts, in the same order and tones. The light comes from its
    shape, in 16 steps from dark to light where a gun once had 8, and the last details are placed by the pixel. An edge
    that runs along the gun points to the crosshair.
-7. **The inventory picture is the gun square from the right.** The M16's is drawn by hand. A gun without its own gets
-   one from its model.
+7. **The inventory picture is the gun square from the right,** each part as big as it is on the gun. The M16's is
+   drawn by hand. A gun without its own gets one from its model.
 
 ## A gun that takes parts
 
@@ -48,7 +48,9 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 10. **A part on the muzzle is longer than life.** The ready view looks almost straight down the barrel, where a pixel
     covers centimetres of length. Each barrel has an outline of its own, and says where its shot leaves.
 11. **A colour changes the hue and nothing else.** The steps of light and dark, the dark line round each part and
-    the maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective.
+    the maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective, and one that
+    moves does so there. A sight with glass keeps its own finish under them all
+    ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]).
 
 ## The kit
 

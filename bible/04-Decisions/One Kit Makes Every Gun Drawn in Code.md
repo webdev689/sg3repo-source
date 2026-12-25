@@ -53,8 +53,8 @@ And of the first reload drawn after it:
 - The muzzle's fire and the room's lamps light the gun and the hand.
 - The trial M16's iron sight is shaded again in the ready view, and its aimed views again in full.
 
-It does not settle a way into the game, which was the fifth. The owner has yet to see the reload with the smaller lean
-and the new slap.
+It does not settle a way into the game, which was the fifth. The owner has approved the reload and the slap
+([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]).
 
 ## Claude's calls
 
