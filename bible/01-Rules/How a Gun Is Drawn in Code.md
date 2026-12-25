@@ -18,11 +18,11 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 4. **One accent colour for each maker.** The ordnance weapons have brass and amber. Dorset's guns have violet and no
    gold, in the colours [[How Dorset's Guns Are Shaded]] gives. The accent is a trim, and the gun is its metal.
 5. **One showpiece on each gun.** The Flamethrower has its dial and the Lobber its drum. The owner chooses it.
-6. **The aimed view is a model of its own, seen from straight behind.** It is never the gun's model turned round. It is
-   the back of the gun as the hand holds it: the same parts, in the same order and tones. The light comes from its
-   shape, in 8 whole tones, and the last details are placed by the pixel. It is cut as hard as the ready view: flats and
-   not fades, black between parts, a lit lip under every cut
-   ([[The Aimed View Is Cut as Hard as the Ready View]]). An edge that runs along the gun points to the crosshair.
+6. **The aimed view is the gun's own model, seen square on by an eye close behind the sight**
+   ([[The Aimed Views Are the Gun Itself, Seen Close and Clean]]). The light comes from its shape, in 8 whole tones, and
+   only the glass and what is lit on it are placed by the pixel. It is cut as hard as the ready view: flats and not
+   fades, black between parts, a lit lip under every cut ([[The Aimed View Is Cut as Hard as the Ready View]]). Edges
+   and faces are clean, with no grit on them. An edge that runs along the gun points to the crosshair.
 7. **The ready view is the reload's own gun** ([[The Ready View Is the Reload's Own Gun]]): the same model, in the same
    light, as large as it is there. It stands upright with its barrel at the crosshair, and its stock shows. Nothing is
    painted over it, and its ironsights least of all.
@@ -65,9 +65,9 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 
 ## The kit
 
-What guns share is made once ([[One Kit Makes Every Gun Drawn in Code]]). A new gun is one folder: its model, its aimed
-model, and one file that says how it is held, where the parts stand on it and how far it reaches. Detail placed by hand
-is added to that, and is the only thing that takes long.
+What guns share is made once ([[One Kit Makes Every Gun Drawn in Code]]). A new gun is one folder: its model, and one
+file that says how it is held, where the eye stands behind its sight, where the parts stand on it and how far it
+reaches. Detail placed by hand is added to that, and is the only thing that takes long.
 
 From the kit it gets the permanent camera, the light, every sight, barrel, grip and magazine with their aimed views, the
 hands, the reload, the colours and designs, an inventory picture and the play area. A plain gun of slabs, the test gun,
@@ -146,7 +146,7 @@ a pixel without being asked for is named.
 The renderer, the Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. A gun still
 on trial has its source beside its private page.
 
-Links: [[Every Weapon Is Seen From One Permanent View]],
+Links: [[Every Weapon Is Seen From One Permanent View]], [[The Aimed Views Are the Gun Itself, Seen Close and Clean]],
 [[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],
 [[How Dorset's Guns Are Shaded]], [[Weapon Perspective]], [[A Coded Gun's Fire Is Drawn With It]],
 [[One Kit Makes Every Gun Drawn in Code]], [[How the World Is Drawn]]

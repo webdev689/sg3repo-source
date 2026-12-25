@@ -160,12 +160,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[One Kit Makes Every Gun Drawn in Code]]). The owner keeps the game's own run, wants the sights up at once, and
   gave an example for the reload, which now follows it and is approved. Its glass sights keep their own finish, and it
   has a design that moves and a laser with a beam ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). Its
-  aimed views are cut as hard as its ready view ([[The Aimed View Is Cut as Hard as the Ready View]]). The owner is
-  "Really happy" with all of that. Its fire, smoke and spent cases are now its own
-  ([[A Coded Gun's Fire Is Drawn With It]]), made much smaller after the owner found the first "too much". That
-  awaits the owner's eye, as does the laser, now flush on the gun's left side with a short beam. Its ready view is the
-  reload's own gun, stood upright, and approved ([[The Ready View Is the Reload's Own Gun]]). The next gun is the
-  owner's to name.
+  aimed views are the gun itself, seen square on from close behind each sight, with clean edges
+  ([[The Aimed Views Are the Gun Itself, Seen Close and Clean]]), and its red dot is one solid housing. Its fire,
+  smoke and spent cases are now its own ([[A Coded Gun's Fire Is Drawn With It]]), made much smaller after the owner
+  found the first "too much". That awaits the owner's eye, as does the laser, now flush on the gun's left side with a
+  short beam. Its ready view is the reload's own gun, stood upright, and approved
+  ([[The Ready View Is the Reload's Own Gun]]). The owner has asked for three things next: a better grip that the right
+  hand really holds in the reload, a light properly attached, and magazines that show their own design. The next gun is
+  the owner's to name.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the

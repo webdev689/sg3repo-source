@@ -30,8 +30,8 @@ The front sight's bead is white. The inventory picture may mix a step from the t
 3. **Violet is a trim:** 1 to 5 parts in 100 of the gun.
 4. **The aimed view is the gun alone.** No hand or arm shows. The sight has no row of notches under it, and no knob,
    stud or button stands out from its sides.
-5. **No made-up sides.** The aimed gun shows only what is there from behind it. The trial M16's is an upright sight and
-   pillar on a foot, with the round stock under them. Its sight is open at the top, between two posts.
+5. **No made-up sides.** The aimed gun shows only what is there from behind it. The trial M16's is the rear end
+   of its own carry handle. Its sight is open at the top, between two posts.
 
 ## Where the violet goes
 
