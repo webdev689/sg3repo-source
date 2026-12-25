@@ -45,6 +45,18 @@ function ready(): boolean {
   return false;
 }
 
+/** How far open each Meerkat's hatch is, by its number, and when it was last drawn. */
+const lids = new Map<number, number>();
+let seen = 0;
+
+/** A hatch lifts for whoever stands by it and shuts behind whoever gets in, as on the Meerkat's page. */
+function lidOf(id: number, since: number): number {
+  const open = run.hatch?.id === id && run.hatch.does !== 'out';
+  const lid = mix(lids.get(id) ?? 0, open ? 1 : 0, 1 - Math.exp(-since * (open ? 6 : 3.4)));
+  lids.set(id, lid);
+  return lid;
+}
+
 /** The falls seen, so that a frame flies off after the rules are done with it. */
 let falls: DropState[] = [];
 
@@ -99,9 +111,14 @@ export function drawCalled() {
   const fresh = (run.falls ?? []).filter(({ at, x, z }) => !falls.some((e) => e.at === at && e.x === x && e.z === z));
   falls = [...falls, ...fresh].filter(({ at }) => t >= at && t - at < GONE);
   if (!ready()) return;
+  if (t < seen) lids.clear();
+  const since = max(0, t - seen);
+  seen = t;
+  const { ride } = run;
   for (const car of vehicles) {
     if (!car.roam || near(car.x, car.z) > SEEN) continue;
-    const { muzzle } = drawVehicle(g, car, t, steady, soil);
+    const sight = ride?.id === car.id && 'target' in ride ? ride.target : undefined;
+    const { muzzle } = drawVehicle(g, car, t, steady, soil, undefined, { lid: lidOf(car.id, since), sight });
     if (car.wrecked !== null || car.turret.fired === null) continue;
     if (car.roam.arms === 'roof') roofShot(car, muzzle, steady);
     if (!steady && t - car.turret.fired < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5);

@@ -5,9 +5,21 @@ import { gauge, SCALE } from './meerkatGauge.ts';
 import { SHOES, decodeMeerkat, mountMeerkat, shoes, type MeerkatPose, type MeerkatRig } from './meerkatRig.ts';
 import { move, type Axes } from './pantherRig.ts';
 
-const names = ['hull', 'turret', 'wheelL', 'wheelR', 'sprocketL', 'sprocketR', 'idlerL', 'idlerR', 'link'].concat(
-  ['auto', 'cannon', 'launcher'].flatMap((gun) => ['Kit', 'Mount', 'Gun'].map((part) => gun + part)),
-);
+const names = [
+  'hull',
+  'turret',
+  'wheelL',
+  'wheelR',
+  'sprocketL',
+  'sprocketR',
+  'idlerL',
+  'idlerR',
+  'link',
+  'hatch',
+  'head',
+  'armL',
+  'armR',
+].concat(['auto', 'cannon', 'launcher'].flatMap((gun) => ['Kit', 'Mount', 'Gun'].map((part) => gun + part)));
 const rig = Object.fromEntries(names.map((name) => [name, {}])) as MeerkatRig;
 const still: MeerkatPose = {
   x: 5,
@@ -42,21 +54,21 @@ function drawn(pose: Partial<MeerkatPose>) {
 const close = (a: Point, b: Point, slack = 1e-9) =>
   assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < slack, `${String(a)} is not ${String(b)}`);
 
-test('the loader separates the eighteen moving parts on one texture and refuses a damaged mesh', () => {
+test('the loader separates the twenty-two moving parts on one texture and refuses a damaged mesh', () => {
   const picture = {} as Picture;
-  const data = new ArrayBuffer(80 + 14 + names.length * 6);
+  const data = new ArrayBuffer(96 + 14 + names.length * 6);
   const v = new DataView(data);
   v.setUint32(0, 0x4d4b5431);
   v.setUint32(4, 1, true);
   for (let i = 0; i < names.length; i++) v.setUint32(8 + i * 4, 3, true);
-  v.setInt16(80, 8600, true);
+  v.setInt16(96, 8600, true);
   const meshes = decodeMeerkat(data, picture);
   assert.deepEqual(Object.keys(meshes), names);
   for (const mesh of Object.values(meshes)) {
     assert.equal(mesh.texture, picture);
     assert.ok(Math.abs(mesh.vertices[0]! - gauge.track) < 1e-6);
   }
-  v.setUint16(94, 1, true);
+  v.setUint16(110, 1, true);
   assert.throws(() => decodeMeerkat(data, picture), /index/);
   assert.throws(() => decodeMeerkat(data.slice(0, 60), picture), /Meerkat/);
 });
@@ -123,4 +135,40 @@ test('each trade carries its own fittings alone, and a wreck is scorched with it
   assert.ok(models.get(rig.hull)![0]!.tint[0] < whole[0] / 2);
   assert.ok(tank.muzzle[1] < tank.joint[1]);
   assert.deepEqual(drawn({ tint: [1, 0, 0] }).models.get(rig.turret)![0]!.tint, [1, 0, 0]);
+});
+
+test('each wheel hangs from an arm that swings until it meets the wheel, and stays on the hull', () => {
+  const up = 0.06;
+  const { models } = drawn({ springs: stationsLifted(up) });
+  const arms = models.get(rig.armL)!;
+  assert.equal(arms.length, gauge.stations.length);
+  const [behind, hung] = gauge.arm;
+  for (const [i, { axes, at }] of arms.entries()) {
+    const back = still.z - gauge.stations[i]! * SCALE;
+    const x = still.x - gauge.track * SCALE;
+    close(move(axes, [-gauge.track, hung, -behind], at), [x, still.y + hung * SCALE, back - behind * SCALE]);
+    // Its far end is as high as the hub it carries.
+    const end = move(axes, [-gauge.track, gauge.hub, 0], at);
+    assert.ok(Math.abs(end[1] - still.y - (gauge.hub + up) * SCALE) < 1e-9);
+    assert.ok(Math.abs(end[2] - back) < 0.05);
+  }
+});
+const stationsLifted = (up: number) => gauge.stations.flatMap(() => [up, up]);
+
+test('the hatch lifts at its hinge, and the sight head turns to the place looked at while the gun stays', () => {
+  const { models: shut } = drawn({});
+  const { models: open } = drawn({ lid: 1 });
+  const { hatch, head } = gauge;
+  const at = ({ axes, at }: Drawn, point: Point) => move(axes, point, at);
+  const [was, now] = [shut.get(rig.hatch)![0]!, open.get(rig.hatch)![0]!];
+  close(at(was, hatch), at(now, hatch));
+  const lip: Point = [0, hatch[1], hatch[2] - 0.5];
+  assert.ok(at(now, lip)[1] > at(was, lip)[1] + 0.4 * SCALE, 'the lid opens upward');
+  // A place to the right and above: the head's front points there, and the gun has not moved.
+  const eyes = at(shut.get(rig.head)![0]!, head);
+  const { models } = drawn({ sight: [eyes[0] + 30, eyes[1] + 5, eyes[2]] });
+  const face = models.get(rig.head)![0]!;
+  const front = at(face, [head[0], head[1], head[2] - 1]);
+  assert.ok(front[0] - eyes[0] > 0.95 * SCALE && front[1] > eyes[1] && Math.abs(front[2] - eyes[2]) < 1e-9);
+  assert.deepEqual(models.get(rig.cannonGun), shut.get(rig.cannonGun));
 });

@@ -139,6 +139,9 @@ function flash(g: G, at: Point, way: Point, age: number, size: number, steady: b
 export interface Look {
   readonly coat?: Point;
   readonly foe?: boolean;
+  /** How far open a Meerkat's hatch is, and the place its sight head looks at. */
+  readonly lid?: number | undefined;
+  readonly sight?: Point | undefined;
 }
 
 /** Draws one vehicle at the mission's time `t` over `floor`. A raider also shows what it is about to do. */
@@ -149,7 +152,7 @@ export function drawVehicle(
   steady: boolean,
   floor: Floor,
   raider?: Pick<RaiderState, 'duty' | 'charge'>,
-  { coat, foe = car.side !== null }: Look = {},
+  { coat, foe = car.side !== null, lid, sight }: Look = {},
 ) {
   const dead = car.wrecked !== null;
   const age = dead ? t - car.wrecked : -1;
@@ -177,6 +180,8 @@ export function drawVehicle(
       springs: dead ? undefined : roam?.springs.map((up) => up / SCALE),
       wear: roam,
       tint,
+      lid,
+      sight,
       wrecked: dead,
     });
     if (dead) {

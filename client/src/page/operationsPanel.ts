@@ -51,7 +51,6 @@ const moduleOf = (piece: Ordnance): number => ordnanceKinds.find(({ id }) => id 
 
 /** What the next rank of `piece` costs a commander who has `menu`. */
 export function ordnanceOffer({ modules: fitted, ordnance: bought, bank }: OperationsMenu, piece: Ordnance): Offer {
-  if (!piece.ranks.length) return { price: null, ready: false, word: 'In development', said: '' };
   const rank = rankOf(piece, bought);
   const word = rank === 1 ? 'Rank 1' : 'Highest rank';
   if (rank === piece.ranks.length) return { price: null, ready: false, word, said: '' };
@@ -62,7 +61,7 @@ export function ordnanceOffer({ modules: fitted, ordnance: bought, bank }: Opera
   return { price, ready: false, word: `Needs ${needs}`, said: `Fit ${needs} in Modules first.` };
 }
 
-type Mark = 'done' | 'open' | 'locked' | 'work';
+type Mark = 'done' | 'open' | 'locked';
 const icon = (id: string): string => `<canvas class="opIcon" width="18" height="16" data-icon="${id}"></canvas>`;
 
 const row = (data: string, name: string, note: string, mark: Mark, picked: boolean, before = ''): string =>
@@ -98,10 +97,10 @@ export function ordnanceList(menu: OperationsMenu, picked: Picked): string {
       const has = pieces.filter((piece) => rankOf(piece, menu.ordnance) > 0).length;
       const rows = pieces.map((piece) => {
         const rank = rankOf(piece, menu.ordnance);
-        const mark = !piece.ranks.length ? 'work' : rank ? 'done' : 'open';
+        const mark = rank ? 'done' : 'open';
         const place = menu.brought.indexOf(piece.id) + 1;
         const has = place ? `Brought, ${place}` : `Rank ${rank}`;
-        const note = !piece.ranks.length ? 'In development' : rank ? has : `${RANK_ALLOY[0]} Alloy`;
+        const note = rank ? has : `${RANK_ALLOY[0]} Alloy`;
         const data = `id="op-${piece.id}" data-ordnance="${piece.id}"`;
         return row(data, piece.name, note, mark, picked.ordnance === piece.id, icon(piece.id));
       });
@@ -188,18 +187,15 @@ export function ordnanceDetail(menu: OperationsMenu, piece: Ordnance): string {
       return `<li data-rank="${state}"${index === rank - 1 ? ' aria-current="true"' : ''}><b>${index + 1}</b><span>${gives(each)}</span></li>`;
     })
     .join('');
-  const module = modules[kind.module];
-  const next = !ranks.length
-    ? `<p>Your ${module.name.toLowerCase()} will open its higher ranks.</p>`
-    : rank < ranks.length
+  const next =
+    rank < ranks.length
       ? `<p><b>${gives(ranks[rank]!)}</b></p>${needs(menu, kind.module, rank)}`
       : ranks.length === 1
         ? `<p>Higher ranks are still in development.</p>`
         : '<p>You have every rank.</p>';
-  const now = ranks.length ? `<ol class="opRanks">${steps}</ol>` : '<p>It cannot be called down yet.</p>';
   return (
     named(kind.name, name, about) +
-    `<div class="opTwo">${box(ranks.length ? 'Ranks' : 'In development', now)}${box(rank < ranks.length ? `Rank ${rank + 1}` : 'Next rank', next)}</div>` +
+    `<div class="opTwo">${box('Ranks', `<ol class="opRanks">${steps}</ol>`)}${box(rank < ranks.length ? `Rank ${rank + 1}` : 'Next rank', next)}</div>` +
     places(menu, piece) +
     buying(ordnanceOffer(menu, piece), keycap('Enter', 'A'))
   );
@@ -235,15 +231,14 @@ export function vesselDetail(menu: OperationsMenu, vessel: string, livery: numbe
 }
 
 /** The picture of a piece of ordnance, large. */
-export function ordnancePicture({ id, ranks }: Ordnance): string {
+export function ordnancePicture({ id }: Ordnance): string {
   if (id === 'gatling') return '<i class="pGun" style="--row:100%"></i>';
   const gun = ['flamethrower', 'lobber'].indexOf(id);
   if (gun >= 0)
     return `<i class="pGun" style="background:url(${artAt('mission/ordnance/icons')}) 0 ${gun * 100}% / 100% 200%"></i>`;
   if (id === 'supply')
     return `<i class="opCrate" style="background-image:url(${artAt('mission/utility/crate-icon')})"></i>`;
-  if (ranks.length) return icon(id);
-  return '<b class="opWork">In development</b>';
+  return icon(id);
 }
 
 /** What the vessel is called and the commander's money, at the head of the screen. */

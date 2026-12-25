@@ -27,7 +27,6 @@ export const operationsStyle = `
 #pause #opGear .pGun{width:auto;height:84%;max-width:92%}
 #pause #opGear .opIcon{height:58%;width:auto;aspect-ratio:9/8;border:0;background:none}
 #pause .opCrate{display:block;height:78%;aspect-ratio:1;background:0 0/300% 100% no-repeat;image-rendering:pixelated}
-#pause .opWork{padding:.7em 1.3em;border:1px dashed #6b8397;color:var(--muted);font:1.05em var(--small);letter-spacing:.08em;text-transform:uppercase}
 
 #pause .opSect{display:flex;flex-direction:column;gap:.36em;flex:none}
 #pause .opHead{display:flex;justify-content:space-between;align-items:baseline;padding-right:.1em}
@@ -35,7 +34,7 @@ export const operationsStyle = `
 #pause .opRow{justify-content:flex-start;gap:.7em;min-height:2.5em;padding:0 3.1em 0 .85em;overflow:hidden;text-align:left;text-transform:none;touch-action:manipulation}
 #pause .opRow b{flex:1;font:1.1em Space;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pause .opRow small{font:.95em var(--small);color:var(--muted);white-space:nowrap}
-#pause .opRow:is([data-mark=locked],[data-mark=work]){color:#9db0c0;background:#101d2a}
+#pause .opRow[data-mark=locked]{color:#9db0c0;background:#101d2a}
 #pause .opRow[aria-pressed=true]{color:var(--text);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:linear-gradient(120deg,#624c38,#282838)}
 #pause .opRow[aria-pressed=true] small{color:#f0dcb8}
 #pause .opMark{position:absolute;right:0;top:0;height:100%;width:2.55em;clip-path:polygon(28% 0,100% 0,100% 100%,0 100%);background:var(--done);color:#d8fff5}
@@ -46,8 +45,6 @@ export const operationsStyle = `
 #pause :is([data-mark=open],[data-mark=locked])>.opMark:after{width:.86em;height:.64em;background:currentColor;transform:translate(-50%,-10%)}
 #pause :is([data-mark=open],[data-mark=locked])>.opMark:before{width:.6em;height:.62em;border:.14em solid;border-bottom:0;border-radius:.32em .32em 0 0;transform:translate(-50%,-98%)}
 #pause [data-mark=open]>.opMark:before{transform:translate(2%,-98%)}
-#pause [data-mark=work]{padding-right:.95em}
-#pause [data-mark=work]>.opMark{display:none}
 #pause .opIcon{width:1.98em;height:1.76em;background:#0b1826;border:1px solid #3b5164}
 
 #pause .opName{border-left:3px solid var(--gold);padding:.05em 0 .05em .95em}
