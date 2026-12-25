@@ -21,7 +21,7 @@ const data: EnvoyMenu = {
   console: { bank: { credits: 400, alloy: 12, plate: [], medkit: [] } },
 };
 
-/** Rook's crew: the survivor, and a second weapon and a Frag bought. */
+/** Rook's crew: the survivor, and a second weapon and the Frag pouch bought. */
 function vessel() {
   const kept = new Map<string, string>();
   const open = () => ({
@@ -44,18 +44,18 @@ test('the console is the vessel’s own, named for it', () => {
   assert.doesNotMatch(stage, /evTalk|undefined/);
 });
 
-test('it shows the currencies, who is aboard, who carries what, and the stores', { skip: !reference }, () => {
+test('it shows the currencies, who is aboard, who carries what, and what each is issued', { skip: !reference }, () => {
   const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
   const { board, ...rest } = vessel();
   const [lead] = board.crew;
   const [issued, spare] = board.guns;
   const own = consoleBoard(data, { ...rest, board, who: lead!.id, gun: issued!.id }, book);
-  assert.match(own, /<b>285<\/b> Credits/, 'the crew’s balance, not the bank’s');
+  assert.match(own, /<b>200<\/b> Credits/, 'the crew’s balance, not the bank’s');
   assert.match(own, /<b>12<\/b> Alloy/);
   assert.match(own, /Berths <b>1 \/ 8<\/b>/);
   assert.match(own, /Equipped/);
-  assert.match(own, /Frag grenade<\/b><strong>× 1/);
-  assert.match(own, /Medpatch<\/b><strong>× 0/);
+  assert.match(own, /Each soldier carries[\s\S]*Frag grenade<\/b><strong>× 4/);
+  assert.match(own, /Medpatch <small[^>]*>Common<\/small><\/b><strong>× 3/);
   assert.doesNotMatch(own, /cnEquip|undefined|NaN/);
   const framed = { ...issued!, weapon: { ...issued!.weapon!, tier: 4, rarity: 'Isotope' } };
   const unknown = { ...spare! };
@@ -110,23 +110,16 @@ test('it shows the commander’s level, and what the chosen weapon’s mastery a
   for (const html of [fresh, full, last]) assert.doesNotMatch(html, /undefined|NaN|Infinity/);
 });
 
-test('the stores add what missions brought home to what was bought, by grade', { skip: !reference }, () => {
+test('the console names the grade of Medpatch the crew was bought', { skip: !reference }, () => {
   const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
   const { board, ...rest } = vessel();
-  const bank = { credits: 400, alloy: 12, plate: [], medkit: [3, 2, 0, 1, 0] };
-  const stocked = { ...board, stores: { frags: 1, patches: 2 } };
-  const shown = consoleBoard(
-    { ...data, console: { bank } },
-    { ...rest, board: stocked, who: board.crew[0]!.id, gun: '' },
-    book,
-  );
-  assert.match(shown, /Medpatch<\/b><strong>× 5/);
-  assert.match(shown, /Medpatch <small[^>]*>Uncommon<\/small><\/b><strong>× 2/);
-  assert.match(shown, /Medpatch <small[^>]*>Rare<\/small><\/b><strong>× 1/, 'the three highest are one, as in a pack');
+  const better = { ...board, supplies: { pouch: false, patch: 2 } } as const;
+  const shown = consoleBoard(data, { ...rest, board: better, who: board.crew[0]!.id, gun: '' }, book);
+  assert.match(shown, /Frag grenade<\/b><strong>× 2[\s\S]*Medpatch <small[^>]*>Rare<\/small><\/b><strong>× 3/);
 });
 
 test(
-  'with no Starfarers aboard the console still shows the currencies, the armory and the stores',
+  'with no Starfarers aboard the console still shows the currencies, the armory and what each is issued',
   { skip: !reference },
   () => {
     const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;

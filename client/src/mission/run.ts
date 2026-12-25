@@ -313,7 +313,7 @@ export interface Run extends MotorState, OrdnanceState {
   hold?: HoldState;
   sortie?: SortieState;
   conquest?: ConquestState<Host>;
-  readonly supplies?: readonly string[];
+  readonly worlds?: readonly string[];
   /** The soldiers of a mission, the player's own among them. */
   squad?: SquadState;
   /** Who is on each pad of a mission, by the places its rules give them. */

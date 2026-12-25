@@ -16,8 +16,9 @@ const DRAG: f64 = 0.34;
 const LIFE: f64 = 1.55;
 /// The harm of one glob's touch. The rest comes from burning.
 const TOUCH: f64 = 0.075;
-/// What a drop of it takes of an enemy's hull.
-const HULL: f64 = 3.;
+/// How many of them tell on a vehicle's hull, and what each of those takes of it.
+const TELLS: f64 = 0.12;
+const HULL: f64 = 4.;
 /// The most places that burn at once.
 const MOST: usize = 160;
 const MOUTH: f64 = 0.09;
@@ -247,13 +248,6 @@ impl Run {
                 return false;
             }
         }
-        // On an enemy's hull it stays, and burns there.
-        let hull = self.enemy_hulls([x, z], size * 0.55).find(|(car, _)| y > car.y && y < car.y + car.frame.size()[1]);
-        if let Some(id) = hull.map(|(car, _)| car.id) {
-            self.as_commander(glob.by, |run| run.sear_hull(id, HULL * glob.push * glob.size, [x, y, z]));
-            self.happened("splash", glob.at, way.map(|part| -part), "fuel", hypot(&glob.speed));
-            return false;
-        }
         // What came back off a wall finds whoever stands too close.
         for &(seat, me) in there.iter().filter(|_| glob.loose && age > 0.05) {
             let foot = me.motion.height - self.crater_depth(me.x, me.z);
@@ -261,6 +255,12 @@ impl Run {
                 self.as_commander(seat, |run| run.brunt.light(1.6, [x, z]));
                 return false;
             }
+        }
+        if let Some(id) = self.hull_on(glob.at, way, reach) {
+            if self.draw_fire() < TELLS {
+                self.as_commander(glob.by, |run| run.hit_hull(id, HULL, [x, y, z], false));
+            }
+            return false;
         }
         if let Some(met) = met {
             let face = self.facing_of(&met);

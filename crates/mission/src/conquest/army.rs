@@ -268,7 +268,7 @@ impl Conquest {
             Some(at) => (at, WAVE),
             // No post left to come down at: they come down short of the fight, and fewer of them.
             None => {
-                let from = self.posts[goal].at;
+                let from = self.posts.get(goal).map_or([self.exit.x, self.exit.z], |post| post.at);
                 let eye = [from[0], run.floor(from[0], from[1]) + 1.6, from[1]];
                 let Some(at) = run.cover(&mut self.random, eye, REAR, None) else { return };
                 (at, WAVE * 1.7)

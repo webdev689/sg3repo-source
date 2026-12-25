@@ -704,7 +704,7 @@ test('Veteran caps both bars, loans have no persistent promotion and legacy inju
 test('a deployment and Relay use the same Commander record and keep the field loadout off it', () => {
   const record = {
     faction: 'Dorset',
-    credits: 1000,
+    ...{ credits: 1000, shards: 18 },
     active: 3,
     berths: 8,
     kills: 12,
@@ -723,7 +723,7 @@ test('a deployment and Relay use the same Commander record and keep the field lo
     ],
   };
   const look = { face: 0, skin: 2, hair: 1, color: 1, beard: 1, headset: 0, outfit: 4 };
-  const bank = { credits: 94, alloy: 32, shards: 18 };
+  const bank = { credits: 94, alloy: 32 };
   const profile = { look, origin: 3, path: 1, bank };
   const run = deployedAt('pad', { commanderLook: look, origin: 3, path: 1, alias: 'Kestrel', commandBank: bank });
   const campaign = pausedCard(run, freshPrefs(false), false, lead, record);

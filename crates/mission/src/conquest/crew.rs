@@ -281,7 +281,7 @@ impl Conquest {
         let mut stop = 1.;
         if let Some(land) = run.land.as_deref() {
             let long = max(0.1, hypot(&line));
-            stop = min(stop, run.land_range(land, from, line, long));
+            stop = min(stop, run.land_reach(land, from, line, long));
             stop = land.field.nearest(from, line, stop).map_or(stop, |(_, at)| at);
         }
         for car in run.vehicles.iter().filter(|car| car.id != id) {

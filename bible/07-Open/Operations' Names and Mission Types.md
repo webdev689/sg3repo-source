@@ -12,7 +12,8 @@ game's galaxy map. The [[Game Design]] names none of them. Missions go to the 31
 ([[Every Planet With Ground Can Be Landed On]]); Aurum, Ferro, Oxbow and Umbra are gas, and wait on the owner. The
 study's mission types only choose where a mission would go and which way ([[Operations]]), and nothing in the live game
 shows them. Conquest gives every region three missions of its own, an open zone, an objective and a dungeon, which the
-live map leaves out ([[The Stargrim Builds' Proposals]]).
+live map leaves out ([[The Stargrim Builds' Proposals]]). Missions against another faction are settled: they are
+[[Conquest]] ([[The War Has a Few Live Fronts, and Is Strictly PvE]]).
 
 An open area has set jobs, like Helldivers ([[Open Areas Have Set Jobs, Like Helldivers]]); which jobs is not decided.
 Three stand-ins are in the game ([[Operations]]). Where a squad lands and how enemies come follow

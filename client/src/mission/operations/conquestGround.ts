@@ -17,7 +17,7 @@ export interface ConquestGround extends MissionGround {
 
 /** The fight for a squad that asked to land at a point, or anywhere. */
 export function conquestGround(plan: ConquestPlan, seed: number, asked: XZ | null): ConquestGround {
-  const { region, parts, ground, centre, level, sides, posts, exit, lane } = plan,
+  const { region, parts, ground, centre, level, sides, posts, exit, lane, finds } = plan,
     drop = landsBy(plan, asked),
     out = new Bytes();
   out.whole(form, seed | 0, arrivals[level]!, level, FACTIONS.indexOf(sides.ours), FACTIONS.indexOf(sides.theirs));
@@ -29,6 +29,7 @@ export function conquestGround(plan: ConquestPlan, seed: number, asked: XZ | nul
   for (const post of posts) out.point(post).whole(whose(post.holder));
   out.whole(lane.length);
   for (const at of lane) out.point(at);
+  out.finds(finds);
   const land = ground.land(roundEdge(centre), parts);
   return { region, parts, conquest: plan, drop, facing, land, orders: out.done() };
 }

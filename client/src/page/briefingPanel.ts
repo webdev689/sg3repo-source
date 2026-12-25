@@ -1,5 +1,6 @@
 // What the briefing at a transmat pad says: the mission, its jobs and how hard it is, and how near the enemy the squad
 // lands. The map beside it is `briefingMap.ts`'s, and the pads are `briefingSquad.ts`'s.
+import { difficultyLevels, hardestAt } from '../../../shared/crew/commanderCareer.ts';
 import type {
   BriefDrop,
   BriefFront,
@@ -136,13 +137,18 @@ export function frontPanel({ title, sides: [attack, defense], bar, left }: Brief
  <div class="brSides">${side(attack, 'Attacking')}${side(defense, 'Holding')}</div></section>`;
 }
 
-/** The orders beside the map. With no `map` yet, only what is picked, which is whoever `leads` to change. */
+/** The orders beside the map. With no `map` yet, only what is picked, which is whoever leads to change: `own` is their
+ *  level, which opens the harder difficulties, and null for the rest, who go by the one chosen. */
 export function ordersPanel(
   kind: MissionKind,
   level: number,
   map: BriefMap | undefined,
-  { leads = true, war }: { readonly leads?: boolean; readonly war?: BriefWar | undefined } = {},
+  own: number | null,
+  war?: BriefWar,
 ): string {
+  const leads = own !== null,
+    hardest = leads ? hardestAt(own) : difficulties.length - 1,
+    next = difficulties[hardest + 1];
   const choice = (made: boolean) => `aria-pressed="${made}"${leads ? '' : ' disabled'}`;
   const [, , words] = kinds[kind];
   // With no war to go by, or no front there any more, whatever is flown there is for nothing.
@@ -150,9 +156,13 @@ export function ordersPanel(
   const missions = had.map((each) =>
     button(`kind:${each}`, `<b>${kinds[each][0]}</b><small>${kinds[each][1]}</small>`, choice(each === kind)),
   );
-  const levels = difficulties.map((each, i) =>
-    button(`level:${i}`, `<i aria-hidden="true">${'<u></u>'.repeat(i + 1)}</i><b>${each}</b>`, choice(i === level)),
-  );
+  const levels = difficulties.map((each, i) => {
+    const opens = difficultyLevels[i]!;
+    if (i > hardest)
+      return `<button type="button" disabled data-locked aria-label="${each}. Opens at commander level ${opens}"><small><span>Level </span>${opens}</small><b>${each}</b></button>`;
+    const bars = `<i aria-hidden="true">${'<u></u>'.repeat(i + 1)}</i>`;
+    return button(`level:${i}`, `${bars}<b>${each}</b>`, choice(i === level));
+  });
   const posts = map?.posts.map(({ letter, name, holder }, i) => {
     const whose = holder === 'ours' ? 'Yours' : holder === 'theirs' ? 'Enemy post' : 'Nobody has it';
     const said = `<i class="brPost" data-holder="${holder ?? 'none'}" aria-hidden="true"><b>${letter}</b></i><span><b>${text(name)}</b><small>${whose}</small></span>`;
@@ -167,6 +177,7 @@ export function ordersPanel(
   return `${war?.front ? frontPanel(war.front) : ''}<div class="brKinds" role="group" aria-label="Mission">${missions.join('')}</div>
  <p>${words}</p>
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
+ ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
  <dl${map ? '' : ' data-wait'}>${map ? facts(map) : ''}</dl>
  ${heading(kind === 'conquest' ? 'Command posts' : 'Jobs')}<ol>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
  ${heading('Map key')}<div class="brKey">${marks[kind]

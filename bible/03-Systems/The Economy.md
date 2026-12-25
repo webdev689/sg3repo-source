@@ -8,41 +8,80 @@ code:
   - shared/crew/marketDesk.ts
   - shared/crew/mastery.ts
   - shared/crew/recruitRoster.ts
+  - shared/crew/supplies.ts
+  - shared/missionPay.ts
+  - server/accounts/earnings.ts
+  - server/rooms/missionPay.ts
 ---
 # The Economy
 
-What a commander earns today, what they can spend it on, and what has no use yet. What changes once missions are in the
-game, and every number for it, is in [[Missions Pay as Helldivers 2's Do]].
+What a commander earns and what they spend it on. Why each costs and pays what it does is in
+[[Missions Pay as Helldivers 2's Do]].
 
 ## How it works
 
 | What | Where it comes from | What takes it |
 |---|---|---|
-| Credits | Enemies in the intro, and nothing else | Recruits, weapons, outfits, banner glyphs, Frags and Medpatches in Sol Court, and weapon mastery aboard |
-| Alloy | Nothing until missions are in ([[Alloy Is Found Only on Missions, by Hand]]) | The vessel's modules, and unlocking and ranking up ordnance |
-| Shards | Nothing | Nothing |
-| Medpatches | Enemies in the intro, and the Convenience counter | Those found in the intro heal there. Nothing takes the rest |
-| Frags | The Black Market | Nothing: a mission lends its own two |
+| Credits | Enemies in the intro, and every mission won | Recruits, weapons, the Frag pouch and better Medpatches in Sol Court, and weapon mastery aboard |
+| Alloy | Found on missions, by hand ([[Alloy Is Found Only on Missions, by Hand]]) | The vessel's modules, and unlocking and ranking up ordnance |
+| Shards | Hidden on missions, by hand | Outfits and banner glyphs at the Tailor |
 
 - **A commander starts with nothing**: 0 Credits, no free recruit and no free replacement.
 - **Credits are paid into the crew once**, by `syncCrew`, and spent from there. The file's bank keeps all that was ever
   earned, so no screen shows it as what is left: `commandFunds` does, and shows a dash until the accounts have said the
   crew.
 - **Alloy is spent in the rules** (`refit.rs`), from the bank itself.
+- **What a mission pays is kept by the accounts alone** (`earnings.ts`): all it ever paid each commander, added to by
+  the room that ran it, once for each mission. The commander's file and their crew each remember how much of it they
+  have had, and take the rest as they are next read. So neither can lose any, or have any twice, whichever is written
+  last. The file takes the Credits and the Alloy, and the crew the Credits and the Shards.
+
+### Supplies
+
+Nothing a soldier uses up is owned. Each goes down on every mission with two Frags and three Common Medpatches, free,
+and a supply crate fills them again.
+
+- **The Frag pouch**, bought once at the Black Market, makes it four Frags. **The Uncommon and the Rare Medpatch**,
+  bought once each at the Convenience Market, make the three heal 50 or 75 percent rather than 25.
+- They are the crew's (`supplies.ts`), so all of a commander's Starfarers have them, and in a Company each soldier has
+  what their own commander bought. A squadmate nobody plays heals others by it too.
+- The page and the room both take them from the crew's record as the mission begins, into the file it is made from
+  (`haul.rs`). The briefing's first pad and the crew console show them.
+- **What was bought by the piece before is paid back once**, 15 Credits each, as the crew is next read
+  (`commanderCrew.ts`), and so is each Medpatch brought home from the intro.
 
 ### Prices
 
-| Bought | Credits | On sale in all |
+| Bought | Costs | On sale in all |
 |---|---|---|
-| A recruit, with their weapon and gear | 100 | 7 berths beside the survivor's |
-| A weapon | 100 | 9 of the foundry's 10, 4 a day: the survivor's own is the tenth. One left behind on a mission can be bought again |
-| An outfit | 75 | 2 |
-| A banner glyph | 50 | 15 |
-| A Frag or a Medpatch | 15 | No limit |
+| A recruit, with their weapon and gear | 100 Credits | 7 berths beside the survivor's |
+| A weapon | 100 Credits | 9 of the foundry's 10, 4 a day: the survivor's own is the tenth. One left behind on a mission can be bought again |
+| The Frag pouch | 100 Credits | 1 |
+| The Uncommon Medpatch, the Rare | 100 and 200 Credits | 1 of each |
+| An outfit | 75 Shards | 2 |
+| A banner glyph | 50 Shards | 15 |
 
-One of everything that lasts, with every berth filled, costs 2,500 Credits. Mastering a weapon model costs 550 more over
-its ten levels, or 5,500 for all ten models ([[Commander Mastery and Levels Grow With Each Mission]]). Every module and
-every rank on sale costs 132 Alloy ([[The Vessel's Stations]]).
+Every berth filled, every weapon and all the supplies cost 2,000 Credits, and all the looks 900 Shards. Mastering a
+weapon model costs 550 more over its ten levels, or 5,500 for all ten models
+([[Commander Mastery and Levels Grow With Each Mission]]). Every module and every rank on sale costs 132 Alloy
+([[The Vessel's Stations]]).
+
+### What a mission pays
+
+| Won on | Easy | Normal | Hard | Brutal | Grim |
+|---|---|---|---|---|---|
+| Credits, to each player | 80 | 100 | 140 | 200 | 320 |
+| Alloy on the ground, in finds of 2 | 8 | 10 | 16 | 22 | 24 |
+| Shards on the ground, in finds of 10 | 20 | 20 | 20 | 20 | 20 |
+
+- With the work done and nobody out, a quarter of the Credits and no Alloy. With the work not done, neither.
+- Shards are everyone's as soon as anyone takes them, whatever comes after.
+- In open country Alloy lies by the camps, the caches and the jobs, and the Shards far from all of them
+  (`sortiePlan.ts`). In a walled place Alloy lies along the streets and the Shards in the alleys (`holdGround.ts`). In
+  a [[Conquest]] Alloy lies by the posts and the Shards far from them, all of it off the vehicles' lane. 156 missions
+  on 28 of the map's places each had all of theirs, and in open country every one on ground a soldier can walk to.
+- A find is marked with a light, taken by holding E, and counted on the wrist (`finds.ts`). The end card says what the
+  mission paid.
 
 ### What the intro pays
 
@@ -59,12 +98,14 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
 
 ## Limits
 
-- **Credits can run out for good**: the intro pays once, so a commander who has spent it all has no way to earn more
-  until missions pay.
 - **No kill may pay on a mission**: at the intro's rates a hundred Husks would leave about 700 Credits, seven times what
   a Normal mission pays.
-- **Bought Frags and Medpatches do nothing yet**, nor do the Medpatches brought home. The counter says so before the
-  player pays, and the crew console counts them. Each is paid back once supplies are bought for good.
 - **An outfit bought while playing alone cannot be worn yet**: the accounts add it to a commander's wardrobe online only
   ([[Sol Court Market Walk]]).
-- **Shards have no source or use** until missions hide them.
+- **Playing alone with no account pays nothing**, as no room runs the mission: such a commander has no Shards, so the
+  Tailor sells them nothing.
+- **A room that stops for good before it has told the accounts** pays nothing for its mission, and nobody in the crew is
+  hurt on it.
+- **Pay that takes the accounts more than 6 s to keep** shows aboard only when the campaign is next joined.
+- No person has won a mission for its pay yet. A mission left early was played through local rooms and accounts, and a
+  won one was written into them as the room would, and read right in the game.

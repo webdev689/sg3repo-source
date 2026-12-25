@@ -37,6 +37,25 @@ test('the old view stays until the scan covers it, then the new one shows and th
   assert.equal(swaps, 2);
 });
 
+test('a crossing is held at full cover until what it brings is ready, and told how long it has been', () => {
+  const { missions } = route();
+  let [swaps, ready] = [0, false];
+  const waits: number[] = [];
+  missions.cross(
+    'Back.',
+    () => swaps++,
+    (waited) => (waits.push(waited), ready),
+  );
+  for (let second = 0; second < 4; second++) missions.step(1);
+  assert.deepEqual([swaps, missions.state, missions.age], [0, 'crossing', TRANSFER.cover]);
+  assert.equal(waits.at(-1), 4);
+  ready = true;
+  missions.step(0.1);
+  assert.equal(swaps, 1);
+  missions.step(1);
+  assert.ok(missions.age > TRANSFER.cover, 'and the scan clears from there');
+});
+
 test('a crossing stopped half way never brings what it was crossing to', () => {
   const { missions } = route();
   missions.cross('Down.', () => assert.fail('it came'));

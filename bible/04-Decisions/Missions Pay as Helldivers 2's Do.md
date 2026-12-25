@@ -45,7 +45,8 @@ The owner may change any of them.
 | Every soldier goes down with two Frags and three Common Medpatches, free, on every mission | Grenades and Stims are refilled free |
 | The Black Market sells the Frag pouch, once, for 100 Credits: four Frags on every mission rather than two | A soldier drops with about half of what they can carry, and one unlock fills it |
 | The Convenience Market sells the Uncommon Medpatch for 100 and the Rare for 200, once each: the free three come in the best grade owned | A better throwable is unlocked once and kept |
-| Frags and Medpatches bought or brought home before that are paid back at 15 Credits each | None is wasted |
+| The Rare Medpatch stands for the Uncommon too, so whoever has it is not asked to buy the lesser | One throwable is taken at a time |
+| Frags and Medpatches bought before that are paid back at 15 Credits each, and so is every Medpatch brought home from the intro, then or later | None is wasted |
 | A Medpatch left at a mission's end is not kept | The next mission issues new ones |
 
 ### Shards are for looks
@@ -59,6 +60,19 @@ The owner may change any of them.
 
 So each currency has one job: Credits for the crew and its kit, Alloy for the vessel, Shards for looks.
 
+### Who is paid, and when
+
+Added on 24 December 2026, as the pay was built.
+
+| Call | In Helldivers 2 |
+| --- | --- |
+| Online, a mission flown alone is run by a room as a Company's is, so no page has a say in what it paid. It still stops while its player pauses | It is played online only |
+| A mission flown with no account pays nothing | The same reason |
+| Credits and Alloy go to every commander who was on the mission in its last minute, whether or not their own soldier got out | What a mission pays is the squad's |
+| Shards go to everyone who went down, whatever becomes of the mission | The same for Super Credits |
+| Leaving early, or everyone leaving, is a mission not done: no Credits, no Alloy | The same |
+| If the machine of the walled place is destroyed, everyone still there counts as left behind | Its fallen are replaced, so it has no such case |
+
 ## What it comes to
 
 | To have everything on sale | Costs | Missions won on Normal | On Grim |
@@ -69,15 +83,16 @@ So each currency has one job: Credits for the crew and its kit, Alloy for the ve
 
 A Normal mission is worth one recruit or one weapon, so a Starfarer who dies for good is one mission's pay to replace.
 
-The test program that plays the open-country mission wins it in about 7 minutes on Normal and 10 on Grim, and in a squad
-of four wins a third of its Grim missions. So the Credits and the Alloy above are each about two hours of its play, and
-the looks about five and a half. A person will take longer. Once people have played missions, set the prices again from
-how long they take.
+The test program that plays the open-country mission wins it in about 9 minutes on Normal, and in a squad of four wins
+97 of a hundred there and 9 of a hundred on Grim ([[Operations]]). So the Credits and the Alloy above are each a little
+over two hours of its play on Normal, and the looks nearly seven. A person will take longer. Once people have played
+missions, set the prices again from how long they take.
 
 ## When it starts
 
-None of this is in the game yet. All of it goes in together once missions are, so nobody is asked for Shards before any
-can be found. Until then Sol Court's prices stay as they are ([[The Economy]]).
+All of it is in the game: what a mission pays, the Alloy and the Shards on its ground, supplies bought once, what is
+paid back for the old ones, and looks for Shards ([[The Economy]]). An outfit or a glyph bought for Credits stays
+bought.
 
 Helldivers 2's figures were read from the Helldivers Wiki on 24 December 2026: its pages on difficulty, samples, Super
 Credits, supplies and grenades.

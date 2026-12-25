@@ -28,10 +28,11 @@ export interface Front {
 /** Two factions fight there, and no other has a part in it. */
 export const isContest = ({ attacker }: Front): boolean => attacker !== 'Lattice' && attacker !== null;
 
-/** Something that happened, newest first. `by` is who has the region now, `from` who had it. */
+/** Something that happened, newest first. `by` is who has the region now. Of one that was held, `from` is who came for
+ *  it, and of any other who had it: one is saved where others than its holders beat the Lattice off it. */
 export interface News {
   readonly at: number;
-  readonly what: 'took' | 'held' | 'arrived' | 'repelled';
+  readonly what: 'took' | 'saved' | 'held' | 'arrived' | 'repelled';
   readonly place: string;
   readonly by: Holder;
   readonly from: Holder;
@@ -52,11 +53,12 @@ export interface War {
   readonly vigor: number;
   /** The hour each faction last began an attack: the one that has waited longest is next. */
   readonly struck: Tally;
-  /** The planet the Axis stands over, and until which hour. */
-  readonly axis: { readonly planet: string; readonly until: number } | null;
+  /** The planet the Axis stands over, until which hour, and how many of its regions the Lattice has taken since. */
+  readonly axis: { readonly planet: string; readonly until: number; readonly took: number } | null;
   readonly news: readonly News[];
-  /** The last missions counted, so one told twice counts once. */
-  readonly counted: readonly string[];
+  /** The last missions counted and how far each moved its front, so one told twice counts once and is answered the
+   *  same. */
+  readonly counted: readonly { readonly id: string; readonly moved: number }[];
 }
 
 /** What a mission that came home did. */
@@ -70,7 +72,7 @@ export interface Result {
   readonly level: number;
   /** Its work was done, and somebody got out. */
   readonly out: boolean;
-  /** The faction of each commander on it. */
+  /** The faction of each commander on it who has one. */
   readonly pledges: readonly Foundry[];
 }
 
@@ -87,7 +89,7 @@ const DAYS_SHARE = 2;
 const ONE_MISSION = 0.25;
 /** `recent` loses this share an hour, so it holds about three days of influence. */
 const FADES = 1 / 72;
-/** Hours the Lattice is held where it is by a mission there. */
+/** Hours the Lattice is held where it is by a mission there, none once it has hardened past that. */
 const STEADIES = 8;
 
 /** Hours a front between factions lasts, one with the Lattice, and one the Axis brings; and those a region is left
@@ -101,11 +103,13 @@ const WEEK = 168;
 const COMES = 42;
 const GRASPS = 3;
 
-/** The share of the ground the Lattice hardens or tires toward, by how much an hour, and the most it ever has. */
+/** The share of the ground the Lattice hardens or tires toward, by how much an hour, the most it ever has, and the
+ *  share past which it comes for no more by itself: the Axis still does. */
 const DRIFTS_TO = 0.18;
 const HARDENS = 0.045;
 const VIGOR = [0.2, 60] as const;
 const MOST = 0.34;
+const SATED = 0.3;
 /** With nobody there it takes a region in this many hours, and a region is freed of it by the factions' own soldiers
  *  in this many where it has the most it can. */
 const OVERRUNS = 24;
@@ -219,20 +223,21 @@ function settle(war: War, front: Front, won: boolean): War {
   else if (attacker === 'Lattice' && defender && defender !== 'Lattice')
     // Whoever saved it has it, unless its holders had their share in that.
     winner = pushed[defender] >= total(pushed) * HOLDERS_SHARE ? defender : first;
-  const index = PLACES.get(region)!;
+  const index = PLACES.get(region)!,
+    { axis } = war,
+    grasped = won && attacker === 'Lattice' && axis?.planet === planetOf(region)!.id;
   const after = {
-    ...war,
+    ...{ ...war, axis: grasped ? { ...axis, took: axis.took + 1 } : axis },
     held: war.held.slice(0, index) + letterOf(winner) + war.held.slice(index + 1),
     fronts: war.fronts.filter((each) => each !== front),
     rests: { ...war.rests, [region]: war.hour + REST },
   };
   // One that all four gave up on is no news.
   if (attacker === null && !won) return after;
+  const held = winner === defender;
   return noted(after, {
-    what: winner === defender ? 'held' : 'took',
-    place: region,
-    by: winner,
-    from: won ? defender : attacker,
+    ...{ what: held ? 'held' : won ? 'took' : 'saved', place: region },
+    ...{ by: winner, from: held ? attacker : defender },
   });
 }
 
@@ -299,9 +304,9 @@ function muster(war: War): War {
   const near = (now: War, region: string, holder: Holder) =>
     beside(region).some((other) => holderOf(now, other) === holder);
 
-  if (war.hour % WEEK === COMES && overrun(war) < MOST) war = arrive(war, draw());
+  if (war.hour % WEEK === COMES) war = arrive(war, draw(), attackable);
   const incursions = () => war.fronts.filter(({ attacker }) => attacker === 'Lattice').length;
-  while (incursions() < each && overrun(war) < MOST) {
+  while (incursions() < each && overrun(war) < SATED) {
     const ground = free(war).filter((region) => attackable(war, region));
     const spreads = ground.filter((region) => near(war, region, 'Lattice'));
     const region = pick(spreads.length ? spreads : ground, (one) => size(war, holderOf(war, one)) ** 2, draw());
@@ -336,18 +341,17 @@ function muster(war: War): War {
 }
 
 /** The Axis comes to a planet the factions still have, for several of its regions at once. */
-function arrive(war: War, draw: number): War {
+function arrive(war: War, draw: number, attackable: (war: War, region: string) => boolean): War {
   const theirs = (planet: string) =>
     PLANETS.get(planet)!.regions.filter((region) => {
-      const holder = holderOf(war, region);
-      const busy = war.fronts.some((front) => front.region === region);
-      return hasGround(region) && !!holder && holder !== 'Lattice' && !busy;
+      const busy = war.fronts.some((front) => front.region === region) || war.rests[region]! > war.hour;
+      return hasGround(region) && attackable(war, region) && !busy;
     });
   const planets = [...PLANETS.keys()].filter((planet) => theirs(planet).length >= GRASPS);
   const planet = planets[Math.floor(draw * planets.length)];
   if (!planet) return war;
   const come = noted(
-    { ...war, axis: { planet, until: war.hour + STAND } },
+    { ...war, axis: { planet, until: war.hour + STAND, took: 0 } },
     { what: 'arrived', place: planet, by: 'Lattice', from: null },
   );
   return theirs(planet)
@@ -370,16 +374,17 @@ function hourOn(war: War): War {
   };
   for (const front of now.fronts) {
     const over = front.ends !== null && now.hour >= front.ends;
-    // A place nobody came to take back is left for another.
-    const idle = front.attacker === null && front.bar === 0 && now.hour - Math.max(front.opened, front.steady) >= STAND;
+    // A place nobody comes to take back is left for another, unless it is coming free by itself.
+    const alone = front.attacker === null && now.hour - Math.max(front.opened, front.steady) >= STAND,
+      idle = alone && tide(now, front) <= 0;
     if (front.bar >= 1 || (front.bar <= 0 && front.attacker !== null) || over || idle)
-      now = settle(now, front, front.bar > 0.5);
+      now = settle(now, front, idle ? front.bar >= 1 : front.bar > 0.5);
   }
   const { axis } = now;
   if (axis && !now.fronts.some((front) => front.attacker === 'Lattice' && planetOf(front.region)!.id === axis.planet)) {
-    const lost = control(now, axis.planet).holder === 'Lattice';
     now = { ...now, axis: null };
-    if (!lost) now = noted(now, { what: 'repelled', place: axis.planet, by: null, from: 'Lattice' });
+    // It is driven off by those who kept most of what it came for.
+    if (axis.took * 2 < GRASPS) now = noted(now, { what: 'repelled', place: axis.planet, by: null, from: 'Lattice' });
   }
   return muster(now);
 }
@@ -393,9 +398,11 @@ export function step(war: War, hour: number): War {
   return war;
 }
 
+const influenceOf = ({ level, out }: Pick<Result, 'level' | 'out'>) =>
+  (INFLUENCE[level] ?? 0) * (out ? 1 : LEFT_BEHIND);
 /** What each faction's commanders are due of a mission's influence, one share for each of them. */
 export function shares({ level, out, pledges }: Pick<Result, 'level' | 'out' | 'pledges'>): Tally {
-  const whole = (INFLUENCE[level] ?? 0) * (out ? 1 : LEFT_BEHIND);
+  const whole = influenceOf({ level, out });
   const due = { ...none() } as Record<Foundry, number>;
   for (const pledge of pledges) due[pledge] += whole / pledges.length;
   return due;
@@ -404,8 +411,10 @@ export function shares({ level, out, pledges }: Pick<Result, 'level' | 'out' | '
 /** A mission won came home. Its front moves for the side its commanders fought on; the war is as it was where it tells
  *  of no front there is, or was counted already. `moved` is how far it went, for them to be told. */
 export function report(war: War, result: Result): { readonly war: War; readonly moved: number } {
+  const told = war.counted.find(({ id }) => id === result.id);
+  if (told) return { war, moved: told.moved };
   const front = war.fronts.find(({ region, opened }) => region === result.region && opened === result.opened);
-  if (!front || !result.pledges.length || war.counted.includes(result.id)) return { war, moved: 0 };
+  if (!front) return { war, moved: 0 };
   const due = shares(result);
   const contest = isContest(front);
   // Two factions at war never fly together, and the other two have no part in it.
@@ -413,7 +422,9 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
   const theirs = [front.attacker, front.defender].includes(side!) && result.pledges.every((pledge) => pledge === side);
   if (contest && !theirs) return { war, moved: 0 };
   const weighed = FACTIONS.map((faction) => due[faction] * weight(war, faction));
-  const push = Math.min(ONE_MISSION, weighed.reduce((sum, each) => sum + each, 0) / carries(war, front));
+  // Commanders of no faction fight the Lattice too, for whoever has the region.
+  const whole = result.pledges.length ? weighed.reduce((sum, each) => sum + each, 0) : influenceOf(result);
+  const push = Math.min(ONE_MISSION, whole / carries(war, front));
   // Commanders of one side fight for it; against the Lattice they all fight one way.
   const forward = front.attacker === null || (contest && side === front.attacker);
   const bar = clamp(front.bar + (forward ? push : -push), 0, 1);
@@ -428,7 +439,7 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
   const after: War = {
     ...{ ...war, recent: recent as Record<Foundry, number> },
     fronts: war.fronts.map((each) => (each === front ? moved : each)),
-    counted: [result.id, ...war.counted].slice(0, 64),
+    counted: [{ id: result.id, moved: bar - front.bar }, ...war.counted].slice(0, 64),
   };
   const ended = bar >= 1 || (bar <= 0 && front.attacker !== null);
   return { war: ended ? settle(after, moved, bar >= 1) : after, moved: bar - front.bar };

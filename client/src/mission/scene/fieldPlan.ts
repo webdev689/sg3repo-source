@@ -15,8 +15,8 @@ type Project = ReturnType<typeof view>;
 
 /** How far round the soldier the wrist tells who and what is there, over open country, metres: further for a side that
  *  has a crystal world. */
-export const scan = ({ supplies }: { readonly supplies?: readonly string[] | undefined }) =>
-  supplies?.includes('crystal') ? 90 : 60;
+export const scan = ({ worlds }: { readonly worlds?: readonly string[] | undefined }) =>
+  worlds?.includes('crystal') ? 90 : 60;
 
 /** Round the player: near enough to steer by, or the whole of a place 200 m across or a mission's 800 m. */
 export function fieldView(x: number, z: number, zoom: boolean): Project {

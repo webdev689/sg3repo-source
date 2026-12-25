@@ -47,8 +47,8 @@ export const count = (database: Db, result: Result, now: number): Promise<Counte
     const ours = ({ region, opened }: Front) => region === result.region && opened === result.opened;
     const { war, moved } = report(before, result),
       [was, stands] = [before, war].map(({ fronts }) => fronts.find(ours));
-    if (stands || !was) return { war, said: { moved, bar: stands?.bar ?? 0 } };
-    return { war, said: { moved, bar: was.bar + moved, settled: holderOf(war, result.region) } };
+    if (stands || !moved) return { war, said: { moved, bar: stands?.bar ?? 0 } };
+    return { war, said: { moved, bar: (was?.bar ?? 0) + moved, settled: holderOf(war, result.region) } };
   });
 
 /** The war as a page shows it: all of it but which missions were counted. */

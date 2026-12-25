@@ -21,6 +21,7 @@ export interface CommandReport {
 export interface CommandRecord {
   faction: string | null;
   credits: number;
+  shards: number;
   active: number;
   berths: number;
   reports: readonly CommandReport[];
@@ -34,16 +35,15 @@ export interface CommandRecord {
 const whole = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 
-// The crew holds the Credits, its missions' pay among them (`commanderCrew.ts` pays it in once). Without a crew the
-// campaign bank holds all three balances. Never add the bank's Credits to the crew's here, count field pickups or
-// treat a weapon's salvage as currency. While the accounts have not `said` whether there is a crew, its Credits are
-// unknown: the bank has all that was ever earned, spent or not.
+// The crew holds the Credits, its missions' pay among them (`commanderCrew.ts` pays it in once), and the Shards. The
+// campaign bank holds the Alloy, and without a crew the Credits. Never add the bank's Credits to the crew's here, count
+// field pickups or treat a weapon's salvage as currency. While the accounts have not `said` whether there is a crew,
+// its Credits are unknown: the bank has all that was ever earned, spent or not.
 export function commandFunds(record: CommandRecord | null, bank?: CommandBank, said = true) {
   const saved = (value: unknown) => (whole(value) && value <= 0xffffffff ? value : null);
   const credits = record ? record.credits : said ? saved(bank?.credits) : null;
   const alloy = saved(bank?.alloy);
-  const shards =
-    bank?.shards === undefined && alloy !== null && saved(bank?.credits) !== null ? 0 : saved(bank?.shards);
+  const shards = record ? record.shards : said && bank ? 0 : null;
   return { credits, alloy, shards };
 }
 
@@ -97,10 +97,11 @@ function closedReport(entry: unknown, owned: ReadonlySet<string>, seen: Set<stri
 
 export function commandRecord(state: unknown, commander: string): CommandRecord | null {
   if (!ownsCrew(state, commander) || !Array.isArray(state.reports)) return null;
-  const { faction, credits, salvage, berths, memorial = [] } = state;
+  const { faction, credits, shards = 0, salvage, berths, memorial = [] } = state;
   if (
     (faction !== null && (!label(faction) || !factions.some((name) => name === faction))) ||
     !whole(credits) ||
+    !whole(shards) ||
     (salvage !== undefined && !whole(salvage)) ||
     !whole(berths) ||
     ![8, 10, 12].includes(berths)
@@ -141,5 +142,5 @@ export function commandRecord(state: unknown, commander: string): CommandRecord 
     }
   }
   if (!whole(kills)) return null;
-  return { faction, credits, active, berths, reports, missions, kills, rescues, wins };
+  return { faction, credits, shards, active, berths, reports, missions, kills, rescues, wins };
 }

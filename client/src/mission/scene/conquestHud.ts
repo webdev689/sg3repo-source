@@ -5,6 +5,7 @@ import type { ConquestState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { postsWanted, trendOf, type InFight } from './conquestTasks.ts';
 import { gold, ink, rect, text, white } from './draw.ts';
+import { foundLine, takes } from './finds.ts';
 import { ctx, edge, g, near, run as live } from './frame.ts';
 import { relief } from './level.ts';
 import { clamp } from './shared.ts';
@@ -74,9 +75,10 @@ export function postLine(run: InFight): Line | undefined {
     .map(({ changed, holder }, n) => ({ since: t - (changed ?? -Infinity), holder, letter: letters[n]! }))
     .filter(({ since, holder }) => since < told && holder)
     .sort((a, b) => a.since - b.since);
-  return (
-    last && { label: `Post ${last.letter} ${last.holder === 'ours' ? 'taken' : 'lost'}`, tone: inkOf(last.holder) }
-  );
+  if (!last) return undefined;
+  // It may never have been the player's side's, so it is not said to be lost.
+  const label = last.holder === 'ours' ? `Post ${last.letter} taken` : `Enemy took post ${last.letter}`;
+  return { label, tone: inkOf(last.holder) };
 }
 
 const half = 118;
@@ -130,8 +132,11 @@ export function conquestStrips(run: Sent) {
 const does = { call: 'Call transmat', man: 'Take the gun', leave: 'Get out' } as const;
 export function conquestHint(run: Sent, use: string): Prompt | undefined {
   if (!fighting(run) || run.conquest.outcome) return;
-  const { use: offer, exit, t, posts } = run.conquest;
-  if (offer) return [`${use}   Hold · ${does[offer.does]}`, { progress: offer.held / offer.seconds }];
+  const { use: offer, exit, finds, t, posts } = run.conquest;
+  if (offer) {
+    const what = offer.does === 'take' ? takes(run.p, finds) : does[offer.does];
+    return [`${use}   Hold · ${what}`, { progress: offer.held / offer.seconds }];
+  }
   if (exit.phase === 'locked' && t < taught && !posts.some((post) => post.changed !== null))
     return ['Stand in a ring to take its post'];
   return wayHint(run, exit);
@@ -140,7 +145,7 @@ export function conquestHint(run: Sent, use: string): Prompt | undefined {
 /** The wrist's tasks: the two posts most wanted, while the map marks them all. */
 export function conquestOrders(run: Sent, use: string, tracked = -1): Orders {
   if (!fighting(run)) return ['', [], '', ''];
-  const { exit, posts } = run.conquest;
+  const { exit, posts, finds } = run.conquest;
   if (exit.phase !== 'locked') return wayOrders(run, exit, use);
   const held = posts.filter(({ holder }) => holder === 'ours').length;
   return [
@@ -159,7 +164,7 @@ export function conquestOrders(run: Sent, use: string, tracked = -1): Orders {
         return stop(run, post, `Post ${letter}`, says, { mark: letter });
       }),
     'Hold more posts than they do.',
-    'Every soldier lost costs their side one.',
+    foundLine(finds) || 'Every soldier lost costs their side one.',
   ];
 }
 

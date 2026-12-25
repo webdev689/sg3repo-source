@@ -293,15 +293,20 @@ impl Run {
         self.land.as_ref().map_or(0., |land| land.height(x, z))
     }
 
-    /// How far along a ray the ground is, in lengths of `dir`, craters and all, if it is within `end` metres.
-    pub(crate) fn land_range(&self, land: &Land, from: [f64; 3], dir: [f64; 3], end: f64) -> f64 {
+    /// How far along a ray the ground is, in lengths of `dir`, craters and all.
+    pub(crate) fn land_range(&self, land: &Land, from: [f64; 3], dir: [f64; 3]) -> f64 {
+        self.land_reach(land, from, dir, FAR)
+    }
+
+    /// The same, as far as `reach` metres.
+    pub(crate) fn land_reach(&self, land: &Land, from: [f64; 3], dir: [f64; 3], reach: f64) -> f64 {
         let unit = 1. / max(1e-9, hypot(&dir));
         let over = |metres: f64| {
             let [x, y, z]: [f64; 3] = core::array::from_fn(|i| from[i] + dir[i] * unit * metres);
             y - land.height(x, z) + self.crater_depth(x, z)
         };
         let (mut near, mut gap) = (0., over(0.));
-        while near < end {
+        while near < reach {
             // No ground anyone stands on rises faster than this closes on it. A cliff is met within a quarter metre.
             let far = near + clamp(gap / 3., 0.25, 4.);
             gap = over(far);

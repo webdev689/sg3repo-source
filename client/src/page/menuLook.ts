@@ -174,11 +174,15 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 #skip button span{margin-left:.38cqw;color:var(--sand)}
 #loading{display:flex;align-items:center;justify-content:center;background:#070b11;font:1.36cqw DM;color:var(--ice);letter-spacing:.16em;padding:10%;text-align:center}
 .sr{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
-.end .pRecovered{padding:.65cqw 1cqw;background:#0a1421e8;border-left:.2cqw solid var(--ice);text-transform:uppercase;font:1.18cqw DM;color:var(--ice)}
-.end .pRecovered ul{list-style:none;padding:0;margin:.36cqw 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3cqw 1.6cqw;color:var(--fg);text-transform:none}
-.end .pRecovered li{display:flex;align-items:center;gap:.48cqw}
-.end .pRecovered svg{height:1.5cqw;width:1.5cqw}
-.end .pRecovered strong{margin-left:auto;color:var(--sand)}
+.pRecovered{padding:.65cqw 1cqw;background:#0a1421e8;border-left:.2cqw solid var(--ice);text-transform:uppercase;font:max(11px,1.18cqw) DM;color:var(--ice)}
+.pRecovered ul{list-style:none;padding:0;margin:.36cqw 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3cqw 1.6cqw;color:var(--fg);text-transform:none}
+.pRecovered li{display:flex;align-items:center;gap:.48cqw}
+.pRecovered svg{height:max(14px,1.5cqw);width:max(14px,1.5cqw)}
+.pRecovered strong{margin-left:auto;color:var(--sand)}
+/* What a mission did for the war: the front as it was, and in gold how much of it was won. */
+#outcomeFront:empty{position:absolute}
+.pFront{height:max(9px,.8cqw);margin:.5cqw 0 .4cqw;background:linear-gradient(90deg,var(--ice) var(--was),var(--gold) 0 var(--now),#33475a 0)}
+.pRecovered p{margin:0;color:var(--fg);text-transform:none}
 
 #panel.end .card{padding-bottom:3.1cqw}
 #panel[data-pad] :is(input,button):focus{outline:.22cqw solid var(--ice);z-index:1}
@@ -309,8 +313,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel.view-account #signup:has(#pass) #pass{grid-area:2/2}
  #panel.view-account #signup:has(#pass) input::placeholder{font-size:11px}
  #panel.view-account:has(#pass) #brief div{font-size:10px}
- #panel.view-complete .pRecovered{overflow-wrap:anywhere}
- #panel.view-complete .pRecovered svg{width:14px;height:14px}
+ #panel:is(.view-outcome,.view-complete) .pRecovered{overflow-wrap:anywhere}
  #panel.view-complete #finish{margin-top:6px}
  #panel.view-complete button.primary{width:max-content;padding-inline:18px 26px}
  #panel.creator .card{width:min(52vw,max(44.6cqw,360px));padding:1.3cqw 2.7cqw}

@@ -7,7 +7,7 @@ use alloc::collections::VecDeque;
 use alloc::string::String;
 use alloc::vec::Vec;
 use mission::land::Land;
-use mission::operation::{Operation, Outcome};
+use mission::operation::Operation;
 use mission::squad::{Manifest, SEATS};
 use mission::{Input, Run};
 use rules::TICK_HZ;
@@ -239,9 +239,9 @@ impl Host {
         self.clock
     }
 
-    /// How the mission ended, once it has.
+    /// Whether the squad came out with its work done, once the mission has ended.
     #[must_use]
-    pub fn ended(&self) -> Option<Outcome> {
+    pub fn ended(&self) -> Option<bool> {
         self.run.ended()
     }
 

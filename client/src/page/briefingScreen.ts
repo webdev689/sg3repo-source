@@ -3,6 +3,7 @@
 // a Company so are the others at the pads and the count, which their room keeps for all of them.
 import { type Muster, muster } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { suppliesOf } from '../../../shared/crew/supplies.ts';
 import type {
   BriefCompany,
   BriefDrop,
@@ -143,8 +144,7 @@ function openBriefing(
       others = everyone(menu, aboard, mine(), all).filter((one, pad) => one && all[pad]!.mate).length,
       squad = squadWords(aboard, mine(), { first: numbersOf(all)[0]!, others }),
       fixed = !!drop?.fixed;
-    if (menu.shared)
-      return sharedFoot(company && { ...company, ready: up }, step, ready, { squad, fixed, gathered: menu.gathered });
+    if (menu.shared) return sharedFoot(company && { ...company, ready: up }, step, ready, { squad, fixed });
     const [act, said] = footWords(step, clock, ready, { fixed, squad: squad[1] });
     return { act, said, can: ready && (!step || squad[0]), counting: clock !== undefined };
   }
@@ -168,7 +168,7 @@ function openBriefing(
     if (aloud && map && drop) get('#brHeard').textContent = readAloud(landingRead(map, drop));
   }
   function brief() {
-    fill(orders, ordersPanel(kind, level, ready ? map : undefined, { leads: leads(), war }));
+    fill(orders, ordersPanel(kind, level, ready ? map : undefined, leads() ? menu.commanderLevel : null, war));
     for (const part of ['.brMap', '#brRead']) get(part).toggleAttribute('data-wait', !ready);
     get('#brWait').textContent = failed ? 'No map' : ready ? '' : world ? 'Surveying the land' : 'No landing yet';
     canvas.toggleAttribute('data-fixed', !lands());
@@ -179,8 +179,8 @@ function openBriefing(
     }
   }
   function crew() {
-    const { shared } = menu,
-      set = shared ? up : clock !== undefined,
+    const shared = (company?.mates.length ?? 0) > 1,
+      set = menu.shared ? up : clock !== undefined,
       row = squad.querySelector('.brCrew')?.scrollLeft;
     fill(
       squad,
@@ -266,7 +266,7 @@ function openBriefing(
         return foot();
       }
       clearInterval(ticking);
-      ask({ action: 'go', squad: goers() });
+      ask({ action: 'go', squad: goers(), supplies: aboard?.supplies ?? suppliesOf() });
     }, 1000);
   }
   /** Another pad chosen, or somebody put on one. */

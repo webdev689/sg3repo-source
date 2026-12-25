@@ -91,10 +91,10 @@ afterEach(() => {
 });
 
 const menu: BriefingMenu = {
-  ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, frags: 2, patches: 3, steady: false, touch: false },
+  ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, support: ['Gatling'], steady: false, touch: false },
   soldier: { name: 'Bram Li', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
-  ...{ commander: 'Mariner', localCrew: true, shared: false, gathered: false },
+  ...{ commander: 'Mariner', commanderLevel: 30, localCrew: true, shared: false },
 };
 const drop: BriefDrop = { x: 0, z: 0, asked: { x: 0, z: 0 }, moved: 0 };
 function mapOf(more: Partial<BriefMap> = {}) {

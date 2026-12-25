@@ -3,7 +3,7 @@
 
 use super::{Mate, Squad};
 use crate::Event;
-use crate::parts::Action;
+use crate::parts::{Action, Player};
 use crate::run::Run;
 use alloc::vec::Vec;
 use rules::recovery::Recovery;
@@ -68,10 +68,10 @@ impl Run {
         squad.untended(self)
     }
 
-    /// The way one of the squad looks.
-    pub(crate) fn gaze(&self, slot: u32) -> Option<f64> {
+    /// One of the squad where they stand or lie.
+    pub(crate) fn body(&self, slot: u32) -> Option<&Player> {
         let squad = self.squad.as_ref()?;
-        if slot == squad.me { Some(self.player.yaw) } else { squad.mate(slot).map(|mate| mate.body.yaw) }
+        if slot == squad.me { Some(&self.player) } else { squad.mate(slot).map(|mate| &mate.body) }
     }
 
     fn wipe(&mut self) {

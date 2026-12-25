@@ -79,6 +79,8 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
   check(row(market) && market.version === 1);
   check(!invalidCount(market.patches) && !invalidCount(market.lastPurchase, 8640000000000000 - 1));
   check(market.frags === undefined || !invalidCount(market.frags));
+  check(market.pouch === undefined || market.pouch === true);
+  check(market.patch === undefined || market.patch === 1 || market.patch === 2);
   const { glyphs, outfits, weapons } = market;
   check(Array.isArray(glyphs) && glyphs.every((id) => presetId(id) > 0) && new Set(glyphs).size === glyphs.length);
   check(
@@ -113,7 +115,7 @@ function validate(crew: Roster, commander: string) {
       !invalidCount(crew.offers, 3) &&
       !invalidCount(crew.replacements),
   );
-  check(crew.banked === undefined || !invalidCount(crew.banked));
+  check([crew.banked, crew.shards, crew.found].every((count) => count === undefined || !invalidCount(count)));
   check(crew.gunSerial === undefined || !invalidCount(crew.gunSerial, serialLimit));
   check(crew.recruitDay === undefined || !invalidCount(crew.recruitDay, 100000000));
   check(

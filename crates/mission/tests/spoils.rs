@@ -5,10 +5,11 @@ mod common;
 use common::field::{ALLOY, DOCK, EXIT, LANDING, SHARDS, kits, land, orders};
 use common::{IDLE, PLAIN, SEED, file, ticks};
 use mission::json::{Value, parse};
-use mission::operation::{Operation, Outcome};
+use mission::operation::Operation;
 use mission::soldier::Soldier;
 use mission::squad::{Commander, Manifest};
 use mission::tables::{Gun, Kind};
+use mission::worlds::Worlds;
 use mission::{Held, Input, Run};
 
 const USE: Held = Held { interact: true, ..IDLE };
@@ -23,12 +24,7 @@ fn squad() -> Run {
     Run::company(
         land,
         operation,
-        &Manifest {
-            commanders,
-            mates,
-            soldiers: vec![Soldier::default(); 3],
-            supplies: mission::supplies::Supplies::default(),
-        },
+        &Manifest { commanders, mates, soldiers: vec![Soldier::default(); 3], worlds: Worlds::default() },
         SEED,
     )
     .expect("a Company")
@@ -154,7 +150,7 @@ fn a_mission_says_what_it_did_to_each_who_went() {
     // One goes down in the ring and is taken along, and the squadmate is kept from it.
     fell(&mut run, 1);
     play(&mut run, 6., [IDLE; 2]);
-    assert_eq!(run.ended(), Some(Outcome::Out));
+    assert_eq!(run.ended(), Some(true));
     let won = result(&run);
     assert_eq!((won.get("won"), won.get("primary")), (Some(&Value::Bool(true)), Some(&Value::Bool(true))));
     let out = statuses(&run);

@@ -2,6 +2,7 @@
 // on it and who goes. What the player picks comes back as choices.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { Supplies } from '../../../shared/crew/supplies.ts';
 import type { MissionKind, Rally, Soldier } from '../../../shared/rooms/rally.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 
@@ -114,10 +115,8 @@ export interface BriefWar {
   readonly perks: readonly Perk[];
 }
 export interface BriefingMenu {
-  /** A room holds the pads, which says how they stand in `company`: every mission's but one a page plays alone. */
+  /** The mission is a room's, the Company's or the player's own: how it stands there is told in `company`. */
   readonly shared: boolean;
-  /** The player is in a Company, whose missions are flown together. */
-  readonly gathered: boolean;
   /** Undefined for a page with no war to go by, whose missions are for nothing. */
   readonly war?: BriefWar;
   /** Where the chart is set to land, empty where only whoever leads has chosen. */
@@ -125,14 +124,16 @@ export interface BriefingMenu {
   readonly site: string;
   readonly kind: MissionKind;
   readonly level: number;
+  /** The player's own level, which opens the harder difficulties to whoever leads. */
+  readonly commanderLevel: number;
   /** Whose crew stands on the pads, and whether this browser keeps it. */
   readonly commander: string;
   readonly localCrew: boolean;
   /** Who goes down for a commander with no crew, and the weapon they carry. */
   readonly soldier: { readonly name: string; readonly call: string; readonly record: Starfarer | null };
   readonly gun: { readonly name: string; readonly icon: number; readonly fit?: ArmoryChoice };
-  readonly frags: number;
-  readonly patches: number;
+  /** What the player brings to call down, by name, in the order it is called. */
+  readonly support: readonly string[];
   readonly steady: boolean;
   readonly touch: boolean;
 }
@@ -148,8 +149,8 @@ export type BriefingSaid =
   | { readonly failed: string };
 export type BriefingChoice =
   | { readonly action: 'leave' }
-  /** Who goes down, the one the player is first; nobody named where there is no crew. */
-  | { readonly action: 'go'; readonly squad: readonly Goer[] }
+  /** Who goes down, the one the player is first, and with what; nobody named where there is no crew. */
+  | { readonly action: 'go'; readonly squad: readonly Goer[]; readonly supplies: Supplies }
   /** With a Company: who stands on the player's own pads now, and whether they are ready; or back to the mission the
    *  player left. */
   | { readonly action: 'stand'; readonly squad: readonly Goer[]; readonly ready: boolean }

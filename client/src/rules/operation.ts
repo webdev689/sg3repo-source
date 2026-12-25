@@ -1,5 +1,6 @@
 // What the rules tell of a mission the player goes down to (`operation.rs`): a place to hold, open country or a fight
 // for command posts, the way out of each, and what its ground has lost.
+import type { Find } from '../../../shared/missionPay.ts';
 import type { ArmourState } from './vehicles.ts';
 import type { Army, MissionEnemy } from './enemies.ts';
 
@@ -29,6 +30,9 @@ export interface WayOut {
   readonly span: number;
 }
 
+/** Something on a mission's ground for the squad to take home, and when one of them took it. */
+export type FoundThing = Find & { readonly taken: number | null };
+
 /** A mission to hold a place (`hold.rs`), while the run is on one. */
 export interface HoldState {
   readonly phase: 'ready' | 'held' | 'done';
@@ -44,10 +48,15 @@ export interface HoldState {
     readonly struck: number | null;
   };
   readonly gates: readonly HoldGate[];
+  readonly finds: readonly FoundThing[];
   readonly exit: WayOut;
   readonly waves: number;
   /** What use does where the player stands: how long it has been held, and how long it takes. */
-  readonly use: { readonly does: 'open' | 'shut' | 'call'; readonly held: number; readonly seconds: number } | null;
+  readonly use: {
+    readonly does: 'open' | 'shut' | 'take' | 'call';
+    readonly held: number;
+    readonly seconds: number;
+  } | null;
   /** How it ended: out, finished but left behind, the machine lost, or the player down. */
   readonly outcome: Ending | null;
 }
@@ -92,6 +101,7 @@ export interface SortieState {
   readonly jobs: readonly SortieJob[];
   readonly camps: readonly SortieCamp[];
   readonly caches: readonly (Point & { readonly opened: number | null })[];
+  readonly finds: readonly FoundThing[];
   readonly exit: WayOut;
   /** Whether anything is after the soldier. */
   readonly hunted: boolean;
@@ -106,7 +116,7 @@ export interface SortieState {
     readonly mouths: readonly Point[];
   } | null;
   readonly use: {
-    readonly does: 'start' | 'lift' | 'load' | 'put' | 'open' | 'call';
+    readonly does: 'start' | 'lift' | 'load' | 'put' | 'open' | 'take' | 'call';
     readonly held: number;
     readonly seconds: number;
   } | null;
@@ -144,11 +154,16 @@ export interface ConquestState<Soldier = MissionEnemy> {
   readonly friends: readonly Soldier[];
   /** Whom of the squad, by pad, one of those is on his way to or over, to bring them back. */
   readonly medics: readonly number[];
+  readonly finds: readonly FoundThing[];
   /** When the field was won. */
   readonly won: number | null;
   readonly exit: WayOut;
   readonly hunted: boolean;
-  readonly use: { readonly does: 'call' | 'man' | 'leave'; readonly held: number; readonly seconds: number } | null;
+  readonly use: {
+    readonly does: 'call' | 'man' | 'leave' | 'take';
+    readonly held: number;
+    readonly seconds: number;
+  } | null;
   readonly armour: ArmourState;
   readonly outcome: Ending | null;
 }

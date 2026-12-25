@@ -88,10 +88,14 @@ test('the deck hears of the Axis and of land the player faction won or lost, onc
     { ...since, what: 'held', place: descent.region, by: 'Crimson', from: 'Lattice' },
     { ...since, what: 'arrived', place: 'nacre', by: 'Lattice', from: null },
     { ...since, what: 'took', place: landing.region, by: 'Jovian', from: 'Saturnian' },
+    { ...since, what: 'saved', place: retake.region, by: 'Jovian', from: 'Dorset' },
   ] as const;
   const theater = { ...told(), war: { ...was, news } };
-  const heard = (pledge: 'Crimson' | null) => tidings(was, { ...theater, pledge }).map(({ place }) => place);
+  const heard = (pledge: 'Crimson' | 'Dorset' | null) => tidings(was, { ...theater, pledge }).map(({ place }) => place);
   assert.deepEqual(heard('Crimson'), [contest.region, 'nacre']);
   assert.deepEqual(heard(null), ['nacre']);
+  assert.deepEqual(heard('Dorset'), [contest.region, 'nacre'], 'the newest two');
+  const saved = { ...theater, war: { ...was, news: news.slice(4) }, pledge: 'Dorset' } as const;
+  assert.deepEqual(tidings(was, saved), [news[4]], 'land of theirs that another saved is theirs no more');
   assert.deepEqual(tidings(theater.war, theater), []);
 });

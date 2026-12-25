@@ -104,12 +104,12 @@ pub struct Run {
     pub last_tag: u32,
     pub ordnance: Ordnance,
     pub support: crate::support::Support,
+    /// What the planets of the squad's factions send down with it.
+    pub(crate) worlds: crate::worlds::Worlds,
     /// The ordnance at work on a mission's ground, whoever called it.
     pub works: crate::ordnance::Works,
     /// What of it the player's own soldier feels.
     pub(crate) brunt: crate::ordnance::body::Brunt,
-    /// What the planets of the squad's factions send down with it.
-    pub(crate) supplies: crate::supplies::Supplies,
     pub thrown: Option<Thrown>,
     pub respawn: Step,
     pub aim: f64,
@@ -247,9 +247,9 @@ impl Run {
             last_tag: 0,
             ordnance: Ordnance::Locked,
             support: crate::support::Support::default(),
+            worlds: crate::worlds::Worlds::default(),
             works: crate::ordnance::Works::default(),
             brunt: crate::ordnance::body::Brunt::default(),
-            supplies: crate::supplies::Supplies::default(),
             thrown: None,
             respawn: crate::steps::FIRST_RESPAWN,
             aim: 0.0,

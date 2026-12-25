@@ -79,6 +79,15 @@ test('a fallen player is told who is coming, who is on them, and nothing over th
   );
 });
 
+test('somebody alone who is down is told when a soldier of the army beside them comes, and no more', () => {
+  const alone = (state: Fall, medics: number[] = []) =>
+    ({ ...sent(), squad: { ...sent().squad!, fall: state, mates: [] }, conquest: { medics } }) as unknown as Run;
+  assert.deepEqual(squadHint(alone(fall('down', null)), 'E'), ['You are down']);
+  assert.deepEqual(squadHint(alone(fall('down', null), [0]), 'E'), ['You are down · An ally is coming']);
+  assert.equal(squadHint(alone(fall('revive', null), [0]), 'E')?.[0], 'An ally is reviving you');
+  assert.equal(squadHint({ ...alone(fall('down', null)), squad: { ...sent().squad!, mates: [] } }, 'E'), undefined);
+});
+
 test('the compass points at whoever is down with nobody on them', () => {
   const run = sent([null, fall('down', null), fall('revive', 3), null]);
   const pins = squadPins(run);
@@ -89,7 +98,7 @@ test('the compass points at whoever is down with nobody on them', () => {
 });
 
 test('another commander is known by their own name, and takes no orders; only the crew the player brought does', () => {
-  const company = { seat: 0, names: ['Harrow', 'Quill'], owners: [0, 1, 1, 0] };
+  const company = { seat: 0, names: ['Harrow', 'Quill'], owners: [0, 1, 1, 0], level: 1 };
   const run = { ...sent(), company };
   Object.assign(run.squad!.mates[0]!, { seat: 1 });
   assert.deepEqual([callOf(run, 1), callOf(run, 2)], ['Quill', 'Pad 3']);

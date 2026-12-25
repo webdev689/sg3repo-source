@@ -23,9 +23,9 @@ const RATE: f64 = 65.;
 const SPEED: f64 = 320.;
 const DIRECT: f64 = 5.;
 const SHARD: f64 = 2.2;
+/// What a round takes of a vehicle's hull, where its armour lets it in.
+const HULL: f64 = 9.;
 const SPLASH: f64 = 1.3;
-/// What one round takes of an enemy's hull.
-const HULL: f64 = 26.;
 const FIRING: f64 = COUNT as f64 / RATE;
 /// The pass: how far back it opens fire, how fast it flies, and its height as the guns open and stop.
 const BACK: f64 = 84.;
@@ -275,8 +275,19 @@ impl Run {
                 (reach, struck, mine, done) = (far, None, Some(*seat), true);
             }
         }
+        let mut hull = None;
+        for car in &self.vehicles {
+            if let Some(contact) = car.intercept(shot.at, shot.way, reach) {
+                (reach, struck, mine, hull, done) = (contact.at, None, None, Some(car.id), true);
+            }
+        }
         shot.at = along(shot.at, shot.way, reach);
         shot.left -= reach;
+        if let Some(id) = hull {
+            shot.met = None;
+            self.hit_hull(id, HULL, shot.at, true);
+            self.happened("roundHit", shot.at, shot.way.map(|part| -part), "metal", 0.);
+        }
         if !done {
             return shot.left > 0.;
         }
@@ -348,7 +359,6 @@ impl Run {
                 });
             }
         }
-        self.blast_hulls(shot.at, SPLASH, HULL);
         let Some(met) = shot.met.filter(|_| struck.is_none() && mine.is_none()) else { return };
         let (face, on) = (self.facing_of(&met), self.stuff_of(&met));
         if met.solid.is_some() {

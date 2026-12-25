@@ -6,7 +6,7 @@
 
 use crate::conquest::Conquest;
 use crate::events::Held;
-use crate::extraction::{Phase, Transmitter};
+use crate::extraction::Transmitter;
 use crate::hold::Hold;
 use crate::json::Writer;
 use crate::land::Land;
@@ -34,7 +34,7 @@ pub enum Operation {
 
 /// How it ended: out with the work done, done but left behind, or what the squad held lost.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Outcome {
+pub(crate) enum Outcome {
     Out,
     Left,
     Lost,
@@ -200,14 +200,15 @@ impl Run {
         self.player.y += self.player.motion.height;
         self.furthest_z = z;
         self.equip();
-        operation.exit_mut().hasten(self.supplies.arrival());
+        operation.exit_mut().hasten(self.worlds.arrival());
         self.operation = Some(Box::new(operation));
     }
 
-    /// The kit a soldier goes down with: the gun in the player's file, two frags and their Medpatches.
+    /// The kit a soldier goes down with: the gun in the player's file, their frags and Medpatches.
     pub(crate) fn equip(&mut self) {
-        self.frags = self.supplies.frags();
-        self.support.strikes += self.supplies.strikes();
+        self.frags = self.issued_frags();
+        self.support.strikes += self.worlds.strikes();
+        self.support.calls.worlds = self.worlds;
         self.issue_patches();
         self.gun = self.profile.starter;
         if let Some(starter) = self.profile.starter {
@@ -215,19 +216,28 @@ impl Run {
         }
     }
 
-    /// How the mission ended, once it has. A squad that dies with the way out open did what it was sent for.
+    /// Whether the squad came out with its work done, once the mission has ended.
     #[must_use]
-    pub fn ended(&self) -> Option<Outcome> {
-        let operation = self.operation.as_ref()?;
-        let died = if operation.exit().phase == Phase::Locked { Outcome::Lost } else { Outcome::Left };
-        if self.dead { Some(died) } else { operation.outcome() }
+    pub fn ended(&self) -> Option<bool> {
+        let outcome = self.operation.as_ref()?.outcome();
+        if self.dead { Some(false) } else { outcome.map(|outcome| outcome == Outcome::Out) }
     }
 
-    /// Every soldier on a mission carries at least one stack of the plainest Medpatch, and supplies fill it again. A
-    /// mission writes nothing to the player's file, so what is lent here is never kept.
+    /// The frags each soldier is handed, and the Medpatches: what their commander bought, and what planets send.
+    pub(crate) const fn issued_frags(&self) -> u32 {
+        self.profile.supplies.frags() + self.worlds.frags()
+    }
+
+    pub(crate) const fn issued_patches(&self) -> u32 {
+        STACK + self.worlds.patches()
+    }
+
+    /// Every soldier on a mission carries at least one stack of the best Medpatch their commander bought, and supplies
+    /// fill it again. A mission writes nothing to the player's file, so what is lent here is never kept.
     pub(crate) fn issue_patches(&mut self) {
-        let [common, ..] = &mut self.profile.haul.field.medkit;
-        *common = (*common).max(self.supplies.patches());
+        let most = self.issued_patches();
+        let held = self.profile.patches();
+        *held = (*held).max(most);
     }
 
     /// Lends the mission the run it is on.
@@ -268,7 +278,6 @@ impl Run {
     pub(crate) fn work_operation(&mut self, held: bool, dt: f64) {
         // A vehicle's door is E's wherever the mission has nothing for it.
         let held = !self.work_door(held, dt) && held;
-        let dt = dt / self.soldier.repair_time();
         self.with_operation(|operation, run| match operation {
             Operation::Hold(hold) => hold.work(run, held, dt),
             Operation::Sortie(sortie) => sortie.work(run, held, dt),

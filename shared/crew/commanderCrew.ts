@@ -4,7 +4,7 @@ import type { CrewOwner } from './crewOwner.ts';
 import { debrief } from './debrief.ts';
 import { trainSquad } from './mastery.ts';
 import { inspectRecruitBoard, recruitDesk, type RecruitFaction } from './recruitDesk.ts';
-import { aboard, keepManned } from './recruitRoster.ts';
+import { aboard, keepManned, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
 
@@ -49,9 +49,24 @@ export function syncCrew(open: () => RecruitStore, owner: CrewOwner, now = Date.
   }
 }
 
+/** What a Frag and a Medpatch each cost before supplies were bought once: any still held are paid back at it. */
+const PAID_BACK = 15;
+
+/** Pays back the supplies `crew` bought one at a time, and those its commander brought home, `patches` in all. */
+function payBack(crew: Roster, patches: number): boolean {
+  const { market, repaid = 0 } = crew;
+  const left = Math.max(0, patches - repaid) + (market?.patches ?? 0) + (market?.frags ?? 0);
+  if (patches > repaid) crew.repaid = patches;
+  if (market) market.patches = 0;
+  delete market?.frags;
+  crew.credits += left * PAID_BACK;
+  return left > 0;
+}
+
 /** Pays the crew what the commander's missions earned since the last time, once, trains the guns that went, and
- *  settles what became of who carried them: `earned` is all they ever paid. */
-function settleMissions(open: () => RecruitStore, { alias, earned, sorties = [] }: CrewOwner, now: number): void {
+ *  settles what became of who carried them: `earned` is all they ever paid, and `shards` all ever found on them. */
+function settleMissions(open: () => RecruitStore, owner: CrewOwner, now: number): void {
+  const { alias, earned, patches = 0, shards = 0, sorties = [] } = owner;
   const file = recruitFile(open, alias);
   const { crew } = file;
   if (!crew) return;
@@ -61,6 +76,9 @@ function settleMissions(open: () => RecruitStore, { alias, earned, sorties = [] 
     crew.credits += pay;
     crew.banked = earned;
   }
+  const { found = 0 } = crew;
+  if (shards > found) [crew.shards, crew.found] = [(crew.shards ?? 0) + shards - found, shards];
+  const back = payBack(crew, patches);
   let settled = false;
   for (const sortie of sorties) {
     const { credits, team } = sortie;
@@ -73,5 +91,5 @@ function settleMissions(open: () => RecruitStore, { alias, earned, sorties = [] 
   // The first is the intro's, from before the foundry issued the crew its guns.
   if (!settled && banked !== undefined && pay) trainSquad(crew, pay);
   const manned = keepManned(crew, now);
-  if (settled || manned || crew.banked !== banked) file.write(crew);
+  if (settled || manned || back || crew.banked !== banked || shards > found) file.write(crew);
 }

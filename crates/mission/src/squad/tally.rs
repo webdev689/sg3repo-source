@@ -5,7 +5,7 @@ use super::{MOST, Mate, Squad};
 use crate::extraction::Phase as Exit;
 use crate::json::{Text, Writer};
 use crate::loot::Kind;
-use crate::operation::{Operation, Outcome};
+use crate::operation::Operation;
 use crate::run::Run;
 use alloc::string::String;
 use rules::recovery::{Recovery, State};
@@ -115,7 +115,7 @@ impl Run {
         let finds = operation.finds();
         out.open("", "{");
         out.flag("primary", operation.exit().phase != Exit::Locked);
-        out.flag("won", ended == Some(Outcome::Out));
+        out.flag("won", ended == Some(true));
         out.whole("alloy", finds.taken(Kind::Alloy));
         out.whole("shards", finds.taken(Kind::Shards));
         out.open("team", "[");
@@ -174,7 +174,7 @@ impl Operation {
         match self {
             Self::Hold(hold) => &hold.finds,
             Self::Sortie(sortie) => &sortie.finds,
-            Self::Conquest(_) => crate::spoils::Finds::NONE,
+            Self::Conquest(conquest) => &conquest.finds,
         }
     }
 }

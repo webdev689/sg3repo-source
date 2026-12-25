@@ -13,7 +13,7 @@ const army = { strength: 100, full: 110, sweep: 0 };
 const exit = { x: 0, z: 90, radius: 4, phase: 'locked', clock: 0, span: 0 } as const;
 const state = (diff: Partial<ConquestState<unknown>> = {}): ConquestState<unknown> => ({
   ...{ t: 60, level: 1, ours: 'Crimson', theirs: 'Dorset', attacks: true, armies: [army, army], friends: [] },
-  ...{ medics: [], won: null, exit, hunted: false, use: null, outcome: null },
+  ...{ medics: [], finds: [], won: null, exit, hunted: false, use: null, outcome: null },
   armour: { pool: null, crews: [], falls: [], shells: [] },
   posts: [post(-200, 'ours'), post(-100, null), post(0, null), post(100, 'theirs'), post(200, 'theirs')],
   ...diff,
@@ -32,6 +32,8 @@ test('a post goes the way of whoever has more there, and one of the squad counts
   assert.equal(trend(run, [0, 2]), 'even');
   assert.equal(trend(run, [0, 3]), 'theirs');
   assert.equal(trend(two, [0, 3]), 'ours');
+  const lying = { ...two, squad: { ...two.squad, fall: {} } } as typeof two;
+  assert.equal(trend(lying, [0, 2]), 'even', 'whoever is down counts for nothing');
   assert.equal(trendOf(at(50, state()), post(0, null)), null, 'nobody is there');
   assert.equal(trendOf(at(0, state({ won: 50 })), post(0, null)), null, 'the field is won');
 });
@@ -49,7 +51,7 @@ test('the line says how the post the player stands at goes, and never that a pos
 
 test('a post that has just changed hands is told of from anywhere, and a field about to be lost before all else', () => {
   assert.equal(says(50, { posts: but(1, { holder: 'ours', hold: 1, changed: 58 }) }), 'Post B taken');
-  assert.equal(says(50, { posts: but(1, { holder: 'theirs', hold: -1, changed: 58 }) }), 'Post B lost');
+  assert.equal(says(50, { posts: but(1, { holder: 'theirs', hold: -1, changed: 58 }) }), 'Enemy took post B');
   assert.equal(says(50, { posts: but(1, { holder: 'ours', hold: 1, changed: 50 }) }), undefined);
   assert.equal(says(-200, { armies: [army, { ...army, sweep: 0.4 }] }), 'They hold every post');
   const armour = {
@@ -96,4 +98,13 @@ test('the prompt teaches how a post is taken until one is, and then offers the t
   assert.equal(hint({ t: 30 }), undefined);
   assert.equal(hint({ use: { does: 'call', held: 0.6, seconds: 1.2 } }), 'E   Hold · Call transmat');
   assert.equal(hint({ use: { does: 'man', held: 0, seconds: 0.4 } }), 'E   Hold · Take the gun');
+});
+
+test('what lies on the field is named as it is taken, and counted on the wrist once it is', () => {
+  const lies = { kind: 'alloy', count: 2, x: -48, z: 0, taken: null } as const,
+    far = { kind: 'shards', count: 10, x: 90, z: 0, taken: 12 } as const;
+  const here = at(-50, state({ finds: [far, lies], use: { does: 'take', held: 0, seconds: 0.6 } }));
+  assert.equal(conquestHint(here, 'E')?.[0], 'E   Hold · Take 2 Alloy');
+  assert.equal(conquestOrders(here, 'E')[3], 'Found: 10 Shards');
+  assert.equal(conquestOrders(at(-50, state({ finds: [lies] })), 'E')[3], 'Every soldier lost costs their side one.');
 });

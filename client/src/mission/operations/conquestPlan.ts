@@ -1,12 +1,13 @@
 // A fight for command posts: which 800 m of a region it is over, which of its places are the posts, and what has been
 // put up round them to fight from. By the shape Star Wars Battlefront gives one: each side starts from an end of the
 // field, with the ground between them nobody's. Every number here is Claude's, under the owner's leave.
+import { type Find, findsAt } from '../../../../shared/missionPay.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
 import { barricade, type FieldPart } from './fieldDamage.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
 import { bearing } from './missionGround.ts';
 import type { Region } from './regions.ts';
-import { circles, edge, openGround, spotsOf, type OpenGround, type Spot } from './sortiePlan.ts';
+import { circles, edge, openGround, spotsOf, strew, type OpenGround, type Spot } from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
 
 export type Holder = 'ours' | 'theirs' | null;
@@ -28,6 +29,7 @@ export interface ConquestPlan {
   readonly exit: XZ;
   /** The way for vehicles from the squad's end to the other, wide enough for a Meerkat; empty where there is none. */
   readonly lane: readonly XZ[];
+  readonly finds: readonly Find[];
 }
 
 /** How far from its middle a post is fought for, as `post.rs` has it, metres. */
@@ -50,9 +52,9 @@ const winding = 2.1;
  *  or fall, metres. */
 const reach = 14,
   steep = 2.6;
-/** How near the lane anything is put up, and how far it is from the way out and where the squad lands; and how far the
- *  lane keeps from a post's flag and from the way out. */
-const clearOf = { lane: 5, exit: 9, landing: 5, row: 5.5, flag: 7 };
+/** How near the lane anything is put up or lies, and how far what is put up is from the way out and where the squad
+ *  lands; and how far the lane keeps from a post's flag and from the way out. */
+const clearOf = { lane: 5, find: 3.5, exit: 9, landing: 5, row: 5.5, flag: 7 };
 /** The most steps a lane is made of, as `crates/mission/src/conquest.rs` takes one. */
 const steps = 380;
 
@@ -109,7 +111,7 @@ function inOrder(five: readonly Spot[], turned: boolean) {
 export function planConquest(region: Region, seed: number, level: number, sides: Sides): ConquestPlan {
   const r = random(seed ^ region.seed ^ 0x6c0e);
   for (const centre of circles(region, r).slice(0, 12)) {
-    const field = fill(region, centre, r);
+    const field = fill(region, centre, level, r);
     if (!field) continue;
     const { places, ...rest } = field,
       holders = held[sides.attacks ? 'attacks' : 'defends'];
@@ -118,7 +120,7 @@ export function planConquest(region: Region, seed: number, level: number, sides:
   throw new Error(`No fight fits region ${region.seed}`);
 }
 
-function fill(region: Region, centre: XZ, r: () => number) {
+function fill(region: Region, centre: XZ, level: number, r: () => number) {
   const found = openGround(region, centre);
   if (!found) return undefined;
   const { parts, ground, stands } = found,
@@ -161,7 +163,11 @@ function fill(region: Region, centre: XZ, r: () => number) {
   for (let id = 0; id < ground.room.length; id++) if (ground.room[id] === 2) ground.room[id] = 1;
   ground.flood(ground.near(places[0]!), 1, 2);
   if (![...places, ...keeps.landings, exit].every((at) => ground.room[ground.near(at)] === 2)) return undefined;
-  return { region, centre, ground, parts: [...parts, ...cover], places, ...keeps };
+  const free = stands.filter(
+    (at) => ground.room[ground.near(at)] === 2 && (!lane.length || fromLine(lane, at) > clearOf.find),
+  );
+  const finds = strew(places, [...places, ...keeps.landings, exit], shuffled(free, r), findsAt(level));
+  return { region, centre, ground, parts: [...parts, ...cover], places, ...keeps, finds };
 }
 
 /** Whether a Meerkat has room at a sample, on ground it can drive over. */

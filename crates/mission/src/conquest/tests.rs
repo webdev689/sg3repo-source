@@ -3,8 +3,9 @@ use super::*;
 use crate::events::Held;
 use crate::land::ground::{self, Bytes, Ground, Solid};
 use crate::operation::Operation;
+use crate::parts::Status;
 use crate::profile::Profile;
-use crate::squad::Kits;
+use crate::squad::{Cause, Kits};
 use crate::{Input, Options};
 
 mod stand_in;
@@ -12,14 +13,23 @@ mod stand_in;
 pub(super) const LANDING: [f64; 2] = [0., 330.];
 pub(super) const POSTS: [([f64; 2], i32); 5] =
     [([20., 240.], 1), ([-130., 120.], 0), ([140., 90.], 0), ([-90., -60.], 2), ([80., -110.], 2)];
+const FIND: [f64; 2] = [6., 345.];
 /// The vehicles' lane past them all.
 pub(super) const LANE: [[f64; 2]; 4] = [[30., 250.], [150., 100.], [70., -100.], [-80., -70.]];
 
 /// Rolling ground 800 m across, with walls to fight from all over it and more at each post.
 pub(super) fn land(seed: u32) -> Land {
+    built(seed, &[])
+}
+
+pub(super) fn height(x: f64, z: f64) -> f64 {
+    14. + 3. * libm::sin(x / 41.) + 2.5 * libm::cos(z / 37.)
+}
+
+/// The same with these solids on it too.
+pub(super) fn built(seed: u32, more: &[Solid]) -> Land {
     let mut random = Random { state: seed };
-    let mut solids: Vec<Solid> = Vec::new();
-    let height = |x: f64, z: f64| 14. + 3. * libm::sin(x / 41.) + 2.5 * libm::cos(z / 37.);
+    let mut solids: Vec<Solid> = more.to_vec();
     let mut wall = |x: f64, z: f64, random: &mut Random| {
         let (wide, high) = (2. + random.draw() * 5., 1. + random.draw() * 1.4);
         solids.push((0, [x, height(x, z) - 0.3, z], [wide, high + 0.3, 0.9], random.draw() * core::f64::consts::PI));
@@ -73,6 +83,11 @@ pub(super) fn orders(seed: i32, level: i32, attacks: bool) -> Vec<u8> {
     for at in LANE {
         point(&mut out, at);
     }
+    // One find, of Alloy, near the landing.
+    for value in [1, 0, 2] {
+        out.whole(value);
+    }
+    point(&mut out, FIND);
     out.0
 }
 
@@ -165,7 +180,7 @@ fn orders_that_do_not_fit_the_ground_are_refused() {
 fn both_armies_start_on_the_posts_they_hold_in_their_own_colours() {
     let run = begun();
     let fight = conquest(&run);
-    for (side, gun, count) in [(Side::Ours, Gun::Jovian, 12), (Side::Theirs, Gun::Dorset, 16)] {
+    for (side, gun, count) in [(Side::Ours, Gun::Jovian, 12), (Side::Theirs, Gun::Dorset, 14)] {
         let all: Vec<_> = fight.soldiers(&run, side).collect();
         assert_eq!(all.len(), count);
         for foe in all {
@@ -237,13 +252,14 @@ fn every_soldier_lost_is_one_less_to_send() {
 
 #[test]
 fn the_armies_wound_each_other_and_none_of_it_is_the_players() {
-    let mut run = begun();
+    let (mut run, mut fell) = (begun(), [false; 2]);
     for _ in 0..60 * 80 {
         run.player.hp = 100.;
         ticks(&mut run, 1, Held::default());
+        fell[0] |= conquest(&run).friends.iter().any(|foe| foe.hp <= 0.);
+        fell[1] |= run.host.iter().any(|foe| foe.hp <= 0.);
     }
-    let strength = conquest(&run).armies.each_ref().map(|army| army.strength);
-    assert!(strength[0] < 104. && strength[1] < 129., "{strength:?}");
+    assert_eq!(fell, [true; 2]);
     assert_eq!((run.kills, run.chain), (0, 0));
 }
 
@@ -278,7 +294,7 @@ fn a_broken_army_leaves_and_the_way_out_is_fought_for() {
         stand(&mut run, [0., -300.]);
         ticks(&mut run, 1, Held::default());
     }
-    assert_eq!(run.ended(), Some(Outcome::Out));
+    assert_eq!(run.ended(), Some(true));
 }
 
 #[test]
@@ -297,7 +313,7 @@ fn an_ally_brings_back_a_soldier_who_went_down_alone_while_a_revive_is_left() {
     run.muster(&Kits::default());
     ticks(&mut run, 1, Held::default());
     for left in (0..4).rev() {
-        run.harm(crate::squad::Cause::Claws, 0., 0., 1000.);
+        run.harm(Cause::Gunfire, 0., 0., 1000.);
         assert!(run.fallen() && run.ended().is_none(), "the army beside them fights on");
         let up = (0..60 * 40).find(|_| {
             ticks(&mut run, 1, Held::default());
@@ -308,8 +324,20 @@ fn an_ally_brings_back_a_soldier_who_went_down_alone_while_a_revive_is_left() {
         assert_eq!(run.squad.as_ref().expect("a squad").left(), left);
         ticks(&mut run, 200, Held::default());
     }
-    run.harm(crate::squad::Cause::Claws, 0., 0., 1000.);
-    assert_eq!(run.ended(), Some(Outcome::Lost), "with none left, the first fall is the last");
+    run.harm(Cause::Gunfire, 0., 0., 1000.);
+    assert_eq!(run.ended(), Some(false), "with none left, the first fall is the last");
+    let told = run.result_json();
+    assert!(told.contains("\"primary\":false") && told.contains("\"downs\":5"), "{told}");
+    assert!(told.contains("\"cause\":\"Gunfire\"") && told.contains("\"rescued\":[]"), "{told}");
+}
+
+#[test]
+fn what_lies_on_the_field_is_the_squads_to_take_home() {
+    let mut run = begun();
+    run.muster(&Kits::default());
+    stand(&mut run, FIND);
+    ticks(&mut run, 40, USE);
+    assert!(run.result_json().contains("\"alloy\":2"), "{}", run.result_json());
 }
 
 #[test]
@@ -320,7 +348,39 @@ fn the_mission_is_lost_with_the_last_of_our_own() {
         fight.friends[0].hp = 0.;
     });
     ticks(&mut run, 2, Held::default());
-    assert_eq!(run.ended(), Some(Outcome::Lost));
+    assert_eq!(run.ended(), Some(false));
+}
+
+#[test]
+fn no_two_soldiers_of_the_two_armies_are_the_same_one_to_the_page() {
+    let mut run = begun();
+    for _ in 0..60 {
+        ticks(&mut run, 60, Held::default());
+        let mut ids: Vec<u32> = conquest(&run).friends.iter().chain(&run.host).map(|foe| foe.id).collect();
+        let many = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), many);
+    }
+}
+
+#[test]
+fn nobody_runs_on_the_spot() {
+    let mut run = begun();
+    let mut was: Vec<(u32, [f64; 2], f64)> = Vec::new();
+    for _ in 0..150 {
+        ticks(&mut run, 60, Held::default());
+        run.player.hp = 100.;
+        let now = run.t;
+        for foe in conquest(&run).friends.iter().chain(&run.host).filter(|foe| foe.hp > 0. && foe.t >= 0.) {
+            let at = [foe.x, foe.z];
+            let same = |&(id, place, _): &(u32, [f64; 2], f64)| id == foe.id && apart(place, at) < 1.5;
+            let since = was.iter().find(|old| same(old) && foe.status == Status::Walk).map_or(now, |old| old.2);
+            assert!(now - since < 8., "{} has run on the spot at {at:?} since {since:.0} s", foe.id);
+            was.retain(|&(id, ..)| id != foe.id);
+            was.push((foe.id, at, since));
+        }
+    }
 }
 
 #[test]

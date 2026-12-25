@@ -28,9 +28,6 @@ struct Find {
 pub(crate) struct Finds(Vec<Find>);
 
 impl Finds {
-    /// A fight for command posts has none.
-    pub(crate) const NONE: &'static Self = &Self(Vec::new());
-
     /// Those a mission's orders end with: their count, then each 0 for Alloy or 1 for Shards, how many, and its point.
     pub(crate) fn read(from: &mut Reader<'_>) -> Option<Self> {
         let mut all = Vec::new();

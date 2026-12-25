@@ -18,8 +18,8 @@ use crate::parts::{Options, Player};
 use crate::profile::{Profile, normalize};
 use crate::run::Run;
 use crate::soldier::Soldier;
-use crate::supplies::Supplies;
 use crate::tick::DT;
+use crate::worlds::Worlds;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::mem::swap;
@@ -147,7 +147,7 @@ pub struct Manifest {
     pub mates: Vec<(usize, Loadout)>,
     /// Who each of them is, in the same order. One it does not name is nobody in particular.
     pub soldiers: Vec<Soldier>,
-    pub supplies: Supplies,
+    pub worlds: Worlds,
 }
 
 impl Manifest {
@@ -174,7 +174,7 @@ impl Manifest {
             commanders: commanders.iter().map(commander).collect::<Option<_>>()?,
             mates: mates.iter().map(mate).collect::<Option<_>>()?,
             soldiers: soldiers(&said)?,
-            supplies: Supplies::read(said.get("perks"))?,
+            worlds: Worlds::read(said.get("perks"))?,
         };
         read.stands().then_some(read)
     }
@@ -262,7 +262,7 @@ impl Run {
     pub fn company(land: Land, operation: Operation, manifest: &Manifest, seed: u32) -> Option<Self> {
         let (first, others) = manifest.commanders.split_first().filter(|_| manifest.stands())?;
         let mut run = Self::new(Profile::new_file(), Some(first.profile.clone()), first.options, seed);
-        run.supplies = manifest.supplies;
+        run.worlds = manifest.worlds;
         run.deploy(land, operation);
         let mut kits = Vec::new();
         let mut owns = Vec::new();
@@ -271,7 +271,7 @@ impl Run {
             // Their own two generators, so that nobody's shots depend on another's.
             let seed = seed.wrapping_add(0x9e37_79b9_u32.wrapping_mul(seat as u32));
             let mut theirs = Self::new(Profile::new_file(), Some(commander.profile.clone()), commander.options, seed);
-            theirs.supplies = manifest.supplies;
+            theirs.worlds = manifest.worlds;
             theirs.start_operation();
             theirs.equip();
             if let Some(kit) = commander.kit {
@@ -296,6 +296,9 @@ impl Run {
         }
         for (at, &(owner, _)) in manifest.mates.iter().enumerate() {
             squad.owners[manifest.commanders.len() + at] = owner;
+        }
+        for (seat, commander) in manifest.commanders.iter().enumerate() {
+            squad.grades[seat] = commander.profile.supplies.patch;
         }
         squad.company = Some(Company {
             seats: manifest.commanders.len(),
@@ -532,7 +535,7 @@ impl Run {
                 mate.change_hands();
                 if there && let Some(own) = &mut mate.own {
                     // What their soldier did and used without them.
-                    (own.kills, own.profile.haul.field.medkit[0]) = (mate.kills, mate.patches);
+                    (own.kills, *own.profile.patches()) = (mate.kills, mate.patches);
                 }
             }
         }

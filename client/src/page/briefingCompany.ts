@@ -1,5 +1,5 @@
-// A Company at the pads together, as each page of it shows it: whose each pad is, who is ready, and what the player
-// waits for. Whoever leads chooses the mission, and all of them say they are ready.
+// Those at the pads together, one player or a Company, as each page shows them: whose each pad is, who is ready, and
+// what the player waits for. Whoever leads chooses the mission, and all of them say they are ready.
 import { padsOf } from '../../../shared/rooms/rally.ts';
 import type { BriefCompany } from '../platform/briefing.ts';
 import type { PanelCue } from './panelSound.ts';
@@ -48,21 +48,16 @@ const list = (names: readonly string[]) =>
   names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}` : names[0];
 
 /** How the Company's pads stand for the player at `step`: `shown` is whether the map of the mission is there, and
- *  `squad` what is said of who stands on the player's own pads; one in no Company has them all to themselves, unless
- *  `gathered`. */
+ *  `squad` what is said of who stands on the player's own pads. */
 export function sharedFoot(
   company: BriefCompany | null | undefined,
   step: number,
   shown: boolean,
-  {
-    squad: [stands, words],
-    fixed,
-    gathered = true,
-  }: { readonly squad: readonly [boolean, string]; readonly fixed: boolean; readonly gathered?: boolean },
+  { squad: [stands, words], fixed }: { readonly squad: readonly [boolean, string]; readonly fixed: boolean },
 ): Foot {
   const act = step ? 'Ready up' : 'Squad',
     held = (said: string): Foot => ({ act, said, can: !step && shown });
-  if (!company) return held(gathered ? 'Joining your Company.' : 'Reaching the front.');
+  if (!company) return held('Reaching the transmat.');
   const { mates, you, led, ready, plan, count, refused, flown } = company,
     leads = leading(company),
     first = mates[0]!.name;

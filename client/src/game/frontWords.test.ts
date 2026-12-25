@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { frontTitle, longAgo, newsWords, stateWords, timeLeft } from './frontWords.ts';
+import { frontTitle, longAgo, newsWords, stateWords, timeLeft, toldNews } from './frontWords.ts';
 
 test('a front, a planet and what has happened are each said in a plain line', () => {
   assert.equal(frontTitle({ attacker: 'Crimson', defender: 'Dorset' }), 'Crimson attacks Dorset');
@@ -20,8 +20,26 @@ test('a front, a planet and what has happened are each said in a plain line', ()
     newsWords({ ...news, what: 'held', place: '' }, 'Henge Line'),
     'Crimson held Henge Line against the Lattice.',
   );
+  assert.equal(
+    newsWords({ ...news, what: 'saved', place: '' }, 'Henge Line'),
+    'Crimson saved Henge Line from the Lattice, and holds it now.',
+  );
   assert.equal(newsWords({ ...news, what: 'arrived', place: '' }, 'Nacre'), 'The Axis came to Nacre.');
   assert.equal(newsWords({ ...news, what: 'repelled', place: '' }, 'Nacre'), 'The Axis was driven off Nacre.');
+});
+
+test('a squad is told what its mission did, that its front had closed, or that it could not be counted', () => {
+  const told = { number: 1, at: 'briar/walled-garden', moved: -0.06, bar: 0.38, settled: undefined };
+  const news = (change: object) => toldNews({ ...told, ...change }, { front: 1, sides: null }, 'Walled Garden'),
+    words = (change: object) => news(change).text,
+    share = (change: object) => news(change).front.share?.map((part) => part.toFixed(2)) ?? null;
+  assert.equal(words({}), 'Front moved 6% your way. You hold 62%.');
+  assert.equal(words({ moved: 0 }), 'The front closed before your mission ended.');
+  assert.equal(words({ moved: null }), 'The war could not be reached, so your mission did not count.');
+  assert.equal(words({ settled: 'Jovian' }), 'Walled Garden is now held by Jovian.');
+  assert.deepEqual(share({}), ['0.56', '0.62'], 'theirs is what the Lattice has not');
+  assert.deepEqual(share({ moved: 0.05, bar: 0.3 }), ['0.25', '0.30'], 'and of land taken back, what they have');
+  assert.deepEqual([{ moved: 0 }, { moved: null }, { settled: 'Jovian' }].map(share), [null, null, null]);
 });
 
 test('time is told as a clock across a room is read', () => {

@@ -48,7 +48,7 @@ test('a landing that was moved says why and how far, and one put a step aside do
 });
 
 test('the orders number the jobs as the map does, count every place held, and take no markup from a name', () => {
-  const orders = ordersPanel('open', 2, map);
+  const orders = ordersPanel('open', 2, map, 12);
   assert.deepEqual(
     [...orders.matchAll(/data-do="job:(\d)"/g)].map(([, n]) => n),
     ['0', '1', '2'],
@@ -61,9 +61,9 @@ test('the orders number the jobs as the map does, count every place held, and ta
     map.jobs.map((job) => jobWords(job)[0]),
     ['Start the machine and stay by it', 'Break 3 nests', 'Carry the cell to its cradle'],
   );
-  assert.doesNotMatch(ordersPanel('open', 2, undefined), /data-do="job/, 'none until the map is there');
+  assert.doesNotMatch(ordersPanel('open', 2, undefined, 12), /data-do="job/, 'none until the map is there');
   const hold: BriefMap = { ...map, kind: 'hold', camps: [], jobs: [{ task: 'hold', name: '', x: 0, z: 0 }] };
-  assert.doesNotMatch(ordersPanel('hold', 0, hold), /data-do="job/, 'the landing by the machine is not picked');
+  assert.doesNotMatch(ordersPanel('hold', 0, hold, 1), /data-do="job/, 'the landing by the machine is not picked');
   assert.match(briefStage({ world: '<b>', site: 'Fen' }), /&lt;b&gt;/);
 });
 
@@ -75,16 +75,60 @@ test('a mission is of the kinds its front has, whose bar and clock are above the
       { name: 'Jovian', color: '#69baff', own: true },
     ],
   };
-  const orders = ordersPanel('hold', 1, undefined, { war: { front, perks: [] } });
+  const orders = ordersPanel('hold', 1, undefined, 1, { front, perks: [] });
   assert.deepEqual(
     [...orders.matchAll(/data-do="kind:(\w+)"/g)].map(([, kind]) => kind),
     ['hold', 'open'],
   );
   assert.match(orders, /aria-label="Lattice 63%, Jovian 38%"|aria-label="Lattice 63%, Jovian 37%"/);
   assert.match(orders, /Closes in 3h 10m.*Attacking<.*data-own.*Holding, your side</s);
-  const quiet = ordersPanel('open', 1, undefined, { war: { front: null, perks: [] } });
+  const quiet = ordersPanel('open', 1, undefined, 1, { front: null, perks: [] });
   assert.equal(quiet.match(/data-do="kind:/g)!.length, 1);
-  assert.equal(ordersPanel('open', 1, undefined).match(/data-do="kind:/g)!.length, 3, 'alone, every kind');
+  assert.equal(ordersPanel('open', 1, undefined, 1).match(/data-do="kind:/g)!.length, 3, 'alone, every kind');
+});
+
+test('a fight for posts lists them by letter, and only a post of their own side is one to land by', () => {
+  const post = (letter: string, x: number, holder: 'ours' | 'theirs' | null) => ({
+    ...{ letter, name: `Yard <${letter}>`, x, z: 0, holder },
+  });
+  const field: BriefMap = {
+    ...{ ...map, kind: 'conquest', camps: [], jobs: [] },
+    posts: [post('A', -200, 'ours'), post('B', -100, 'ours'), post('C', 0, null), post('D', 150, 'theirs')],
+  };
+  const orders = ordersPanel('conquest', 2, field, 30);
+  assert.deepEqual(
+    [...orders.matchAll(/data-do="post:(\d)"/g)].map(([, n]) => n),
+    ['0', '1'],
+  );
+  assert.match(orders, /Your posts<\/dt><dd>2<.*Open posts<\/dt><dd>1<.*Enemy posts<\/dt><dd>1</s);
+  assert.match(orders, /Yard &lt;C&gt;<\/b><small>Nobody has it</);
+  assert.doesNotMatch(ordersPanel('conquest', 2, field, null), /data-do="post/, 'their leader picks it');
+  const drop: BriefDrop = {
+    ...{ x: -110, z: 0, post: 1, asked: { x: 40, z: 0 }, moved: 150 },
+    why: 'You land by a post your side holds',
+  };
+  const { title, moved, rows } = landingRead(field, drop);
+  assert.deepEqual(
+    [title, moved, rows[0]],
+    ['You land by post B', 'You land by a post your side holds. Moved 150 m.', ['Enemy post', '260 m']],
+  );
+});
+
+test('a difficulty their level does not open yet says what does, and the rest of a Company go by the one chosen', () => {
+  const pressable = (own: number | null) =>
+    [...ordersPanel('open', 1, map, own).matchAll(/data-do="level:(\d)"[^>]*>/g)].filter(
+      ([tag]) => !tag.includes('disabled'),
+    );
+  assert.deepEqual(
+    [4, 10, 20, 30, null].map((own) => pressable(own).length),
+    [2, 3, 4, 5, 0],
+  );
+  const early = ordersPanel('open', 1, map, 4);
+  assert.match(early, /disabled data-locked aria-label="Hard. Opens at commander level 10"/);
+  assert.match(early, /Hard opens at commander level 10. You are level 4\./);
+  assert.doesNotMatch(ordersPanel('open', 4, map, 30), /opens at|locked/);
+  assert.match(ordersPanel('open', 4, map, null), /data-do="level:4" aria-pressed="true" disabled/);
+  assert.doesNotMatch(ordersPanel('open', 4, map, null), /opens at|locked/);
 });
 
 test('the last button says what it does at each step, and counts down', () => {

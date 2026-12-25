@@ -44,7 +44,7 @@ test('a mission moves its front once, however often its room says so', async () 
   const { moved, bar, settled } = await says(flown);
   assert.ok(moved < 0, 'the Lattice is pushed back');
   assert.deepEqual([bar, settled], [front.bar + moved, undefined]);
-  assert.deepEqual(await says(flown), { moved: 0, bar });
+  assert.deepEqual(await says(flown), { moved, bar }, 'an answer that was lost is given again');
   assert.equal(lattices(await look()).bar, bar);
 });
 

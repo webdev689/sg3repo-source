@@ -4,6 +4,7 @@ import type { HoldGate, HoldState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { ctx, edge } from './frame.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';
+import { foundLine, takes } from './finds.ts';
 import { strip } from './strip.ts';
 import type { Orders } from './watchOrders.ts';
 import { clock, far, pin, stop, wayHint, wayOrders, wayStrip, type Place, type Prompt } from './wayHud.ts';
@@ -74,8 +75,11 @@ const does = { open: 'Open gate', shut: 'Shut gate', call: 'Call transmat' } as 
 /** What to press here, as `hint` takes it. */
 export function holdHint(run: Holding, use: string): Prompt | undefined {
   if (!holding(run) || run.hold.outcome) return;
-  const { use: offer, exit } = run.hold;
-  if (offer) return [`${use}   Hold · ${does[offer.does]}`, { progress: offer.held / offer.seconds }];
+  const { use: offer, exit, finds } = run.hold;
+  if (offer) {
+    const what = offer.does === 'take' ? takes(run.p, finds) : does[offer.does];
+    return [`${use}   Hold · ${what}`, { progress: offer.held / offer.seconds }];
+  }
   return wayHint(run, exit);
 }
 
@@ -83,7 +87,8 @@ export function holdHint(run: Holding, use: string): Prompt | undefined {
 export function holdOrders(run: Holding, use: string): Orders {
   if (!holding(run)) return ['', [], '', ''];
   const { hold } = run,
-    { attacked, open } = gates(run);
+    { attacked, open } = gates(run),
+    found = foundLine(hold.finds);
   if (hold.exit.phase !== 'locked') return wayOrders(run, hold.exit, use);
   const machine = stop(run, hold.core, 'Machine', Math.ceil((hold.core.hp / hold.core.full) * 100) + '% left');
   if (hold.phase === 'ready')
@@ -91,7 +96,7 @@ export function holdOrders(run: Holding, use: string): Orders {
       'Set up',
       [...open.slice(0, 1).map((gate) => stop(run, gate, gate.inner ? 'Inner gate' : 'Outer gate', 'Open')), machine],
       `${use}   Hold at a gate to shut it`,
-      'Bars stop bodies, not rounds.',
+      found || 'Bars stop bodies, not rounds.',
     ];
   return [
     'Protect the machine',
@@ -100,6 +105,6 @@ export function holdOrders(run: Holding, use: string): Orders {
       machine,
     ],
     'Fall back to the inner gates if the wall is lost.',
-    '',
+    found,
   ];
 }

@@ -19,6 +19,8 @@ pub(crate) struct Charge {
     pub push: f64,
     pub power: f64,
     pub least: f64,
+    /// What it takes of a vehicle's hull at its middle, dying away to `edge`.
+    pub hull: f64,
     /// Nothing whole is left this close to the middle.
     pub gone: f64,
     /// How hard it throws a creature over the ground and up, at its edge and as much again at its middle.
@@ -31,8 +33,6 @@ pub(crate) struct Charge {
     pub pit: [f64; 3],
     /// How hard the view shakes beside it, and how far off that is still felt.
     pub shake: [f64; 2],
-    /// The most it takes of an enemy's hull.
-    pub hull: f64,
 }
 
 pub(crate) const ARTILLERY: Charge = Charge {
@@ -41,6 +41,7 @@ pub(crate) const ARTILLERY: Charge = Charge {
     push: 12.,
     power: 30.,
     least: 2.,
+    hull: 500.,
     gone: 3.4,
     out: [4.5, 13.],
     up: [2.6, 8.5],
@@ -48,7 +49,6 @@ pub(crate) const ARTILLERY: Charge = Charge {
     lift: [3., 5.],
     pit: [6.2, 1.5, 0.3],
     shake: [1., 60.],
-    hull: 340.,
 };
 pub(crate) const SHELL: Charge = Charge {
     core: 4.,
@@ -56,6 +56,7 @@ pub(crate) const SHELL: Charge = Charge {
     push: 18.,
     power: 30.,
     least: 2.,
+    hull: 300.,
     gone: 2.6,
     out: [3., 14.],
     up: [2., 9.],
@@ -63,7 +64,6 @@ pub(crate) const SHELL: Charge = Charge {
     lift: [1.5, 6.],
     pit: [4.5, 1.25, 0.26],
     shake: [0.8, 60.],
-    hull: 340.,
 };
 pub(crate) const SLUG: Charge = Charge {
     core: 2.5,
@@ -71,6 +71,7 @@ pub(crate) const SLUG: Charge = Charge {
     push: 10.,
     power: 400.,
     least: 4.,
+    hull: 900.,
     gone: 2.6,
     out: [2.4, 11.2],
     up: [1.6, 7.2],
@@ -78,7 +79,6 @@ pub(crate) const SLUG: Charge = Charge {
     lift: [1.5, 6.],
     pit: [1.75, 1.3, 0.24],
     shake: [0.9, 48.],
-    hull: 2000.,
 };
 
 impl Charge {
@@ -138,7 +138,7 @@ impl Run {
     pub(crate) fn burst_charge(&mut self, [x, y, z]: [f64; 3], charge: &Charge) {
         self.blast_land([x, y + 0.6, z], charge.edge);
         self.blow(y, [x, z], charge);
-        self.blast_hulls([x, y, z], charge.edge * 0.7, charge.hull);
+        self.blast_hulls([x, y, z], charge.edge, charge.hull);
         let [wide, deep, lip] = charge.pit;
         if y - self.grade(x, z) < 1.75 && self.land.as_ref().is_some_and(|land| land.digs(x, z)) {
             self.damage.dig_pit(Pit { x, z, radius: wide, depth: deep, lip, to: None });

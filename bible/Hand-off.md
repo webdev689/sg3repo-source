@@ -75,13 +75,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **A Company walks its leader's vessel together** ([[The Shared Vessel]]), up to four, under its name and colours
   ([[Only a Company Boards Its Leader's Vessel]]).
 - **The crew trains, is hurt and recovers aboard** ([[The Crew Between Missions]]): drills, mentors, injuries, bionic
-  limbs and the memorial are at the crew console. They wait for a mission to write who went.
-- **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and the stores, and equips
-  a Starfarer ([[The Vessel's Stations]]).
+  limbs and the memorial are at the crew console, and every mission a room runs settles who went.
+- **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and what each soldier
+  is issued, and equips a Starfarer ([[The Vessel's Stations]]).
 - **Commanders have levels and titles, and master their weapons**
   ([[Commander Mastery and Levels Grow With Each Mission]]): the level comes from all that missions have paid, a title
   every five levels is worn from the Commander ID, others see both in the city, and mastery is claimed at the crew
-  console. Only the intro pays until missions do, and it teaches no gun.
+  console.
 - **A gun wears its rarity's border in the menus, and portraits have bigger pixels**
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **The large screen by the hangar is the ship's whole management** ([[The Vessel's Stations]]): three tabs that rename
@@ -95,16 +95,27 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]]).
 - **The vehicles are driven anywhere on a mission** ([[Called Vehicles]]), on Conquest's own: each comes down in its
   drop frame, the Panther seats four, and their guns can run out ([[Vehicles Have Limited Ammo in the Field]]). The
-  hangar shows those its commander owns ([[The Hangar Holds the Vehicles a Commander Owns]]).
-- **What a commander earns and spends is measured and written down** ([[The Economy]]): the intro pays about 435
-  Credits, and nothing pays after it until missions do, as [[Missions Pay as Helldivers 2's Do]] settles.
+  hangar shows those its commander owns, in the vessel's paint, to visitors too
+  ([[The Hangar Holds the Vehicles a Commander Owns]]).
+- **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
+  Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
+  accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
+  once for every mission, and looks for Shards. No person has won a mission for its pay yet.
+- **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 10,
+  Brutal at 20 and Grim at 30. In a Company it is the level of whoever leads, and the room holds them to it.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
-- **Operations' two missions are in the game** ([[Operations]]), on 31 planets, all from a seed: three jobs in open
-  country, and a walled place to hold. A vessel warps to a planet, a landing site is set on its globe, and a transmat
+- **One war for the whole galaxy, shared by every player** ([[The War]],
+  [[The War Has a Few Live Fronts, and Is Strictly PvE]]): the four factions and the Lattice fight over 164 regions
+  on a few live fronts, the only places with missions. A mission moves its front once the room that ran it reports it,
+  a planet's holder gets something from it on every mission, and the galaxy map shows who holds what.
+- **Conquest, the mission between two factions** ([[Conquest]]): five command posts, two armies of the game's own
+  soldiers with numbers that run out, a Panther and a Meerkat each to drive, and the way out at the end.
+- **Operations' missions are in the game** ([[Operations]]), on 31 planets, all from a seed: three jobs in open country,
+  a walled place to hold, and Conquest. A vessel warps to a planet, a landing site is set on its globe, and a transmat
   pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
   squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
   Last Stand the player goes on as one of them. A Company of up to four briefs, readies and goes down to one mission
@@ -115,21 +126,20 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
-- **The vessel's console and screen, what is left**
-  ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]): missions that issue the weapon a Starfarer was
-  handed at the crew console. Each new piece of ordnance takes a row in the rules and one on the screen
-  ([[The Vessel's Stations]]). A vehicle's row also puts it in the hangar.
-- **What missions pay** ([[Missions Pay as Helldivers 2's Do]]), once missions are in the game: Credits by difficulty,
-  Alloy and Shards found by hand, supplies bought once, and looks for Shards, all in one change. It must write who went
-  and what became of them as `sorties` ([[The Crew Between Missions]]), so their guns learn and the crew is debriefed.
-  Before that, the room must hold each soldier it is told of to the crew the accounts keep ([[The Shared Mission]]).
+- **The vessel's console and screen** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]) are done but
+  for what is still to come: each new piece of ordnance takes a row in the rules and one on the screen
+  ([[The Vessel's Stations]]), and a vehicle's row also puts it in the hangar.
+- **Sol Court's prices, set again from how long people take to win** once they have ([[The Economy]]).
 - **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), the vehicles' higher ranks among them.
 - **A trial rifle drawn in code, hand and gun**, is on a private page on claude.ai with its source, and not in the game
-  ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner has set its grip and
-  its colours, which are Dorset's from here on ([[How Dorset's Guns Are Shaded]]), and has yet to choose its showpiece.
-  Then come its animations.
+  ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner has set its grip
+  and its colours, which are Dorset's from here on ([[How Dorset's Guns Are Shaded]]), has approved its aimed view and
+  the hand's thumb, and has yet to choose its showpiece. It takes sights, grips, magazines, colours and designs
+  ([[A Gun Takes Its Parts in Slots]]), and the page has a play area that runs the game's own rules and handling. The
+  parts and the play area await the owner's eye, and neither has run on a phone or a real graphics card. The parts'
+  amounts are Claude's, for the trial. Its reload in the play area is a stand-in: its own animations come next.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
@@ -145,7 +155,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
   no headwear yet ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties,
   `rules::recovery` lets one helper hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates; then the slot carries them too.
-- **What the galaxy map still needs from the room**: faction control, Lattice activity and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
 - **Talk with the owner about Operations' gameplay**, one question at a time. Decided: an open area has set jobs, like
@@ -157,7 +166,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Soldiers Go Down by the Vessel's Transmat Pads]]). Readying, landing and the enemies follow Helldivers 2
   ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],
   [[Drop Points and Enemy Spawns Follow Helldivers 2]]), where Claude's calls stand until the owner changes them. Still
-  the owner's: the jobs, who holds which planet, the names, and what a mission on a gas giant is
+  the owner's: the jobs, the names, and what a mission on a gas giant is
   ([[Operations' Names and Mission Types]]).
 - **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]): the planets' weather has no sound
   yet, and a squadmate's words no voice.
@@ -172,6 +181,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
+- The game in Firefox past the opening: it could not enter Raum there. Its shader now passes the engine Firefox uses,
+  for Windows, the Mac and Linux, as every other shader does, and CI holds that. No one has opened it in Firefox since.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
   and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its 36
   new sounds, which are measured and not yet heard by the owner.
@@ -191,8 +202,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The commander screen, now in the pause menu's own parts, with a real pad or finger, and the opening's film on a real
   graphics card since it stopped waiting for its score: the owner saw it not play, which no session has seen on the
   live site.
-- Recruiting and buying online, live: one Starfarer and one Frag were bought in a local browser on a software GPU, with
-  local rooms and accounts. Not yet with a pad or a finger, or at the Armory and the Tailor.
+- Recruiting and buying online, live: one Starfarer was hired in a local browser on a software GPU, with local rooms and
+  accounts, and the Frag pouch and a Medpatch grade bought at the counters' own screens in a page outside the game. Not
+  yet with a pad or a finger, or at the Armory and the Tailor.
 - An ammo case dropped by an enemy in the intro ([[Enemies in the Intro Rarely Drop Ammo]]), picked up in play: tested
   offline, its picture drawn outside the game.
 - The crew console: opened with the key, a weapon equipped and one traded in a local browser on a software GPU, with
@@ -242,8 +254,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   failed job run again, and the bot's in the Discord server.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
+- The war with real players: its speed and its numbers were tried in simulated months, and one battle was won in a local
+  browser on a software GPU, with local rooms and accounts, that moved its front. How hard Conquest is for a person: a
+  stand-in's battles set it. Its armies' three new rifle sounds, measured.
 - Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. No person has
   played a whole mission, alone or with a squad.
+- The difficulties' padlocks with a real pad or finger: tried in a local browser at five sizes.
 - Discord sign-in and the faction roles against Discord itself: both were tried with a stand-in for it. The desktop app
   going to Discord and back is tested offline only.
 - The desktop app beyond Linux on SwiftShader. What one very large message costs a live room ([[The Server]]), and
@@ -252,6 +268,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Waits on the owner
 
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
+- The war's own numbers and what each land gives ([[The War]]), which are Claude's calls until the owner changes them.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]). Its Q24, how much faster mastery makes a

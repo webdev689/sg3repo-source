@@ -3,7 +3,9 @@ use super::super::tests::{POSTS, begun, change, conquest, deployed, land, orders
 use super::*;
 use crate::events::Held;
 use crate::extraction::Phase as Exit;
+use crate::ordnance::{ARTILLERY, BEAM, RAILCANNON, STRAFE};
 use crate::parts::HitKind;
+use crate::tables::Gun;
 
 const USE: Held = Held {
     x: 0.,
@@ -310,10 +312,37 @@ fn a_turret_cuts_soldiers_down_and_wears_a_hull() {
 }
 
 #[test]
+fn riflemen_aim_at_whoever_has_a_vehicles_gun_and_its_hull_takes_it() {
+    let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
+    manned(&mut run, id);
+    let full = car(&run, id).hp;
+    let place = car(&run, id).point([14., 0., 0.]);
+    change(&mut run, |_, run| {
+        for off in [-2., 2.] {
+            let at = run.enlist(crate::rank::Class::Light, crate::rank::Rank::Minor, place[0], place[2] + off, 0.);
+            run.host[at].march = Some(super::super::March::new(Side::Theirs, 0, run.host[at].id));
+        }
+    });
+    let mut aimed = false;
+    for _ in 0..60 * 20 {
+        change(&mut run, |fight, run| {
+            fight.friends.clear();
+            fight.armies.iter_mut().for_each(super::super::army::Army::rest);
+            run.host.iter_mut().for_each(|foe| foe.hp = foe.full);
+        });
+        ticks(&mut run, 1, Held::default());
+        aimed |= run.host.iter().any(|foe| foe.status == crate::parts::Status::Attack);
+    }
+    let lost = full - car(&run, id).hp;
+    assert!(aimed && (4.0..80.).contains(&lost), "{lost} of {full}");
+    assert_eq!(run.player.hp, 100.);
+}
+
+#[test]
 fn a_commander_in_a_vehicle_that_is_destroyed_is_thrown_out_hurt_and_alive() {
     let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
     manned(&mut run, id);
-    run.harm(crate::squad::Cause::Claws, 0., 0., 60.);
+    run.harm(Cause::Gunfire, 0., 0., 60.);
     assert_eq!(run.player.hp, 100., "the hull takes what hits them");
     run.player.hp = 30.;
     change(&mut run, |fight, run| {
@@ -343,6 +372,34 @@ fn a_rifle_a_frag_and_a_strike_wear_an_enemys_hull_and_never_their_own_sides() {
     }
 }
 
+/// Calls a piece down at a place and holds the vehicle where it is until all of it is over.
+fn called(run: &mut Run, piece: u32, [x, z]: [f64; 2], seconds: f64) {
+    let still = run.vehicles[0];
+    run.begin_piece(piece, x, z, crate::ordnance::LOCK);
+    for _ in 0..(seconds * 60.) as u32 {
+        (run.vehicles[0].x, run.vehicles[0].z, run.vehicles[0].yaw) = (still.x, still.z, still.yaw);
+        quiet(run, 1. / 60., Held::default());
+    }
+}
+
+#[test]
+fn every_strike_harms_an_enemys_vehicle_and_never_their_own_sides() {
+    for (piece, off, least) in [(ARTILLERY, 0., 400.), (STRAFE, 6., 20.), (BEAM, 10., 300.), (RAILCANNON, 20., 680.)] {
+        for side in Side::BOTH {
+            let (mut run, id) = with(Frame::Meerkat, side, 40.);
+            let hull = car(&run, id);
+            called(&mut run, piece, [hull.x, hull.z + off], 13.);
+            let lost = hull.hp - run.vehicle(id).map_or(0., |car| car.hp);
+            if side == Side::Theirs {
+                assert!(lost >= least, "piece {piece} took {lost}");
+                assert!(run.works.strikes.iter().all(|strike| strike.age > 0.));
+            } else {
+                assert_eq!(lost, 0., "piece {piece} on their own");
+            }
+        }
+    }
+}
+
 #[test]
 fn a_beaten_army_leaves_only_wrecks() {
     let (mut run, id) = with(Frame::Panther, Side::Theirs, 250.);
@@ -350,4 +407,30 @@ fn a_beaten_army_leaves_only_wrecks() {
     ticks(&mut run, 2, Held::default());
     assert_eq!(conquest(&run).exit.phase, Exit::Ready);
     assert!(!car(&run, id).alive());
+}
+
+#[test]
+fn the_weapons_brought_down_harm_an_enemys_vehicle_and_never_their_own_sides() {
+    for (gun, seconds, least) in [(Gun::Lobber, 5., 200.), (Gun::Flamethrower, 8., 60.)] {
+        for side in Side::BOTH {
+            let (mut run, id) = with(Frame::Meerkat, side, 40.);
+            let hull = car(&run, id);
+            let [x, _, z] = hull.point([10., 0., 0.]);
+            run.load(gun, gun.arms().mag);
+            run.gun = Some(gun);
+            for _ in 0..(seconds * 60.) as u32 {
+                run.player.hp = 100.;
+                (run.vehicles[0].x, run.vehicles[0].z, run.vehicles[0].yaw) = (hull.x, hull.z, hull.yaw);
+                stand(&mut run, [x, z]);
+                look_at(&mut run, [hull.x, hull.y + 1.2, hull.z]);
+                quiet(&mut run, 1. / 60., FIRE);
+            }
+            let lost = hull.hp - run.vehicle(id).map_or(0., |car| car.hp);
+            if side == Side::Theirs {
+                assert!(lost >= least, "{gun:?} took {lost}");
+            } else {
+                assert_eq!(lost, 0., "{gun:?} on their own");
+            }
+        }
+    }
 }

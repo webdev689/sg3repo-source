@@ -11,11 +11,14 @@ const war = warWith({
 
 test('the war is asked for on deck, each minute, and again once a mission has moved it', async () => {
   let asked = 0,
-    now = HOUR_NOW * 3_600_000 + 1_800_000,
+    now = 5000,
     answer: Record<string, unknown> | null = { ...war };
-  const link = new WarLink({ war: () => Promise.resolve((asked++, answer)) }, {
-    now: () => now,
-  } as ConstructorParameters<typeof WarLink>[1]);
+  const link = new WarLink(
+    { war: () => Promise.resolve((asked++, answer)) },
+    { now: () => now } as ConstructorParameters<typeof WarLink>[1],
+    // A page's clock counts from when it opened, and the war's from the day everyone has.
+    () => HOUR_NOW * 3_600_000 + 1_795_000 + now,
+  );
   const passes = async (onDeck: boolean, seconds: number) => {
     now += seconds * 1000;
     link.frame(onDeck);

@@ -197,7 +197,7 @@ impl Run {
     pub(super) fn meets(&self, mine: &Vehicle, from: [f64; 3], way: [f64; 3], reach: f64) -> (f64, Met) {
         let mut best = (reach, Met::Nothing);
         if let Some(land) = self.land.as_deref() {
-            let ground = self.land_range(land, from, way, reach);
+            let ground = self.land_reach(land, from, way, reach);
             if ground < best.0 {
                 best = (ground, Met::Ground);
             }
@@ -326,9 +326,13 @@ impl Run {
     /// A round from the player's own gun meets a vehicle `far` along `ray`, with this many of the armory's points.
     pub(crate) fn shoot_hull(&mut self, ray: [f64; 3], far: f64, points: f64, at: [f64; 3]) -> bool {
         let me = self.player;
-        let met = |car: &&Vehicle| car.intercept([me.x, me.y, me.z], ray, far + 0.02).is_some();
-        let Some(id) = self.vehicles.iter().find(met).map(|car| car.id) else { return false };
+        let Some(id) = self.hull_on([me.x, me.y, me.z], ray, far + 0.02) else { return false };
         self.hit_hull(id, points / POINTS, at, true)
+    }
+
+    /// A vehicle within `far` metres of a place along a line.
+    pub(crate) fn hull_on(&self, from: [f64; 3], way: [f64; 3], far: f64) -> Option<u32> {
+        self.vehicles.iter().find(|car| car.intercept(from, way, far).is_some()).map(|car| car.id)
     }
 
     /// A blast of the player's: what it takes of each of the enemy's hulls at its middle, less the further off.
@@ -341,23 +345,6 @@ impl Run {
                 self.hit_hull(id, most * (1. - 0.7 * unit(gap / reach)), at, false);
             }
         }
-    }
-
-    /// Fire on an enemy's hull: no blow to see or hear until the last.
-    pub(crate) fn sear_hull(&mut self, id: u32, amount: f64, at: [f64; 3]) {
-        let now = self.t;
-        match self.car(id).filter(|car| car.hostile && car.alive() && car.hp > amount) {
-            Some(car) => (car.hp, car.struck) = (car.hp - amount, Some(now)),
-            None => {
-                self.hit_hull(id, amount, at, false);
-            }
-        }
-    }
-
-    /// The enemy's hulls within reach of a place, each with how far off it is.
-    pub(crate) fn enemy_hulls(&self, [x, z]: [f64; 2], reach: f64) -> impl Iterator<Item = (&Vehicle, f64)> {
-        let there = self.vehicles.iter().filter(|car| car.hostile && car.alive() && car.hp > 0.);
-        there.map(move |car| (car, car.gap(x, z))).filter(move |(_, far)| *far < reach)
     }
 
     pub(crate) fn write_gunner(&self, out: &mut Writer<'_>) {

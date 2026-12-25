@@ -3,8 +3,9 @@
 // own.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import { FOUNDRY_MODELS } from '../../../shared/armory.ts';
-import type { Muster, Mustered } from '../../../shared/crew/muster.ts';
+import { going, type Muster, type Mustered } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { issueOf, suppliesOf, type Supplies } from '../../../shared/crew/supplies.ts';
 import { toldOf } from '../../../shared/rooms/rally.ts';
 import { weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
@@ -18,8 +19,6 @@ import { type Catalog, picture } from './fieldArmory.ts';
 import { factionGlyph, fragArt } from './starfarerArt.ts';
 import { plainText as text } from './starfarerService.ts';
 
-/** The orbital support a mission has, in the order it is called. */
-const support = ['Gatling', 'Field supplies', 'Kinetic strike', 'Boost pack'];
 const SPOTS = 4;
 
 /** Who is on each pad, and the pad the next one picked goes to. */
@@ -61,16 +60,9 @@ export const kept = ({ on, chosen }: Pads, { on: was }: Pads): Pads => ({
   chosen,
 });
 
-/** Those who go down, the player first. `own` is the gun as the player's file has it fitted. */
-export function goersOf({ on }: Pads, { crew }: Muster, own?: ArmoryChoice): Goer[] {
-  return on.flatMap((id, spot) => {
-    const one = id && crew.find(({ person }) => person.id === id);
-    if (!one || !one.gun) return [];
-    const { gun, person } = one;
-    const same = !spot && own?.foundry === gun.foundry && own.variant === gun.variant;
-    return [{ record: person, gun: same ? { ...gun, sight: own.sight } : gun }];
-  });
-}
+/** Those who go down, the player first. `gun` is the one the player's file has, as it is fitted. */
+export const goersOf = ({ on }: Pads, muster: Muster, gun?: ArmoryChoice): Goer[] =>
+  going(muster, on, gun).map(({ person, gun: carried }) => ({ record: person, gun: carried }));
 
 /** What the squad's step says of who goes, and whether they can: `first` is the player's pad, and `others` how many go
  *  who are not theirs. */
@@ -114,13 +106,16 @@ interface Shown {
   readonly title: string;
   readonly ready: boolean;
   readonly book: Catalog | undefined;
+  readonly supplies: Supplies;
 }
 /** One soldier on a pad. The player's own has what the mission lends. */
-function padOf(pad: number, spot: Spot, one: Stood, { menu, title, ready, book }: Shown) {
+function padOf(pad: number, spot: Spot, one: Stood, { menu, title, ready, book, supplies }: Shown) {
   const { record, name, call, gun } = one,
     [made, type, shown] = weapon(gun, menu, book, !!spot.mate),
+    { frags, patches } = issueOf(supplies),
     more = (perk: Perk) => Number(menu.war?.perks.includes(perk) ?? false),
-    lent = `<div>${fragArt}<b>${menu.frags + more('cinder')}</b><small>Frags</small></div><div><i class="brLoot" aria-hidden="true">${lootIcon({ kind: 'medkit', tier: 0 })}</i><b>${menu.patches + more('ocean')}</b><small>Medpatches</small></div>`;
+    medpatch = lootIcon({ kind: 'medkit', tier: supplies.patch }),
+    lent = `<div>${fragArt}<b>${frags + more('cinder')}</b><small>Frags</small></div><div><i class="brLoot" aria-hidden="true">${medpatch}</i><b>${patches + more('ocean')}</b><small>Medpatches</small></div>`;
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas><b class="brState">${ready ? 'Ready' : 'Not ready'}</b></div>
  <div class="brKit"><div class="brArm"><span><b>${text(made)}</b><small>${type}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
@@ -205,7 +200,7 @@ export function squadPanel(
           )
         : '';
     const inside = one
-      ? padOf(pad, spot, one, { menu, title, ready: set, book })
+      ? padOf(pad, spot, one, { menu, title, ready: set, book, supplies: muster?.supplies ?? suppliesOf() })
       : `<h4>${title}</h4><i aria-hidden="true"></i><b>Empty</b>`;
     const kind = `${one ? '' : ' brEmpty'}${mate || nth ? '' : ' brYou'}`;
     return `<article class="brPad${kind}"${one && set ? ' data-ready' : ''}${chosen ? ' data-chosen' : ''} aria-label="Pad ${pad + 1}">${inside}${pick}</article>`;
@@ -217,7 +212,7 @@ export function squadPanel(
   return `<div class="brPads">${cards.join('')}</div>
  <aside><section class="brAboard">${heading('Crew')}${crew}</section>
  ${perks.length ? `<section>${heading('From your planets')}<ul class="brPerks">${perks.map((perk) => `<li><b>${sent[perk][0]}</b><small>${sent[perk][1]}</small></li>`).join('')}</ul></section>` : ''}
- <section>${heading('Orbital support')}<ul>${support.map((each) => `<li>${each}</li>`).join('')}</ul></section>
+ <section>${heading('Orbital support')}<ul>${menu.support.map((each) => `<li>${each}</li>`).join('')}</ul></section>
  <section id="brPlan"></section></aside>`;
 }
 

@@ -15,17 +15,13 @@ import { openMissionDoor } from '../../server/rooms/mission.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
 import { helloBytes } from '../../shared/rooms/pageForTests.ts';
-import type { Flight, FlownGround, Soldier } from '../../shared/rooms/rally.ts';
+import type { Flight, FlownGround } from '../../shared/rooms/rally.ts';
 import type { Socket } from '../../shared/rooms/roomHost.ts';
 import { warWith } from '../../shared/war/warForTests.ts';
 import { MISSION_WASM, ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
 
 const flight: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: null };
 const land = makeGround({ ...flight, day: 20_000, won: 0, cause: null })!;
-const soldier = (name: string): Soldier => ({
-  ...{ name, call: 'Lark', faction: 'Jovian', seed: 7, points: 3 },
-  ...{ gun: { foundry: 'Jovian', variant: 2, sight: 0 }, field: null },
-});
 
 interface Page {
   readonly link: SquadLink;
@@ -40,16 +36,25 @@ interface Page {
 /** The Lattice comes for where they go, which anyone may meet. */
 const WAR = warWith({ region: flight.at, attacker: 'Lattice', defender: 'Jovian' });
 
-/** Ada, who leads, and Ben, unless she is `alone`, at their Company's pads. */
+/** Ada, who leads, and Ben at their Company's pads, or Ada at her own. */
 async function pads(alone = false) {
-  const saves = new SavesForTests();
+  const saves = new SavesForTests(),
+    paid: string[] = [];
   for (const [account, alias] of Object.entries({ ada: 'Harrow', ben: 'Quill' }))
-    saves.files.set(account, JSON.stringify({ version: 3, alias, save: 'pad', starter: 'Jovian' }));
+    saves.files.set(
+      account,
+      JSON.stringify({
+        ...{ slot: 0, crew: null },
+        file: JSON.stringify({ version: 3, alias, save: 'pad', starter: 'Jovian' }),
+      }),
+    );
   const door = openMissionDoor({
     war: () => WAR,
     count: () => Promise.resolve({ moved: 0, bar: 0 }),
     open: openCompanyDoor.bind(null, ROOM_WASM),
     ...{ ground: () => land, leader: () => 'ada', today: () => 20_000, seed: () => 4242 },
+    pay: ({ account }) => Promise.resolve(paid.push(account) > 0),
+    ...{ load: (whose) => saves.load(whose), after: (millis, fire) => clock.after(millis, fire) },
   });
   const { host, clock } = hosted((account) => Promise.resolve({ account, name: account, slot: 0 }), door, saves);
   const pages: Page[] = [];
@@ -97,13 +102,13 @@ async function pads(alone = false) {
       if (tick % 10 === 0) await settled();
     }
   };
-  const ada = page('ada'),
-    ben = alone ? ada : page('ben');
+  const [ada, ben] = [page('ada'), page('ben')];
+  if (alone) pages.pop();
   const musters = ({ link }: Page, ready: boolean) =>
-    link.musters({ ready, squad: [soldier('One')], brought: [], flight: link === ada.link ? flight : null });
+    link.musters({ ready, squad: ['s1-1'], flight: link === ada.link ? flight : null });
   for (const each of pages) musters(each, false);
   await pass(0.5);
-  return { ada, ben, pass, musters };
+  return { ada, ben, pass, musters, paid };
 }
 
 /** Both on the mission, a second in. */
@@ -198,11 +203,11 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
   const start = ben.link.rally!.start!;
   for (const { link } of [ada, ben]) link.bound(link.rally!.start!);
   await pass(0.5);
-  const balance = { credits: 5000, alloy: 3, shards: 1, plate: [], medkit: [0, 0, 0, 0, 0] },
+  const balance = { credits: 5000, alloy: 3, plate: [], medkit: [0, 0, 0, 0, 0] },
     intro = { seed: 7, vessel: 'Lark', livery: 12, rack: 0, commander: true };
   const file = fileOf({ alias: 'Quill', pledge: 'Jovian', intro, haul: { bank: balance, field: balance } });
   const play = shared(ben.link, ben.rules, start, 1, file);
-  assert.deepEqual(play.company, { seat: 1, names: ['Harrow', 'Quill'], owners: [0, 1] });
+  assert.deepEqual(play.company, { seat: 1, names: ['Harrow', 'Quill'], owners: [0, 1], level: 1 });
   ada.link.lands(ada.rules, land);
   assert.equal(play.land(land as MissionGround, { assist: false, story: false, steady: false }), 4242);
   ben.play = play;
@@ -231,25 +236,26 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
   assert.ok(Math.abs(stands() - from) > 1);
 });
 
-test('a mission nobody else is on waits while its player pauses, and goes on where it was', async () => {
-  const { ada, pass, musters } = await pads(true);
+test('one alone on a mission stops it with a menu, goes on from there, and is paid once they leave', async () => {
+  const { ada, pass, musters, paid } = await pads(true),
+    { link } = ada;
   musters(ada, true);
   await pass(3.3);
-  const start = ada.link.rally!.start!;
-  ada.link.bound(start);
-  await pass(0.5);
-  const play = shared(ada.link, ada.rules, start, 0, null);
+  const start = link.rally!.start!;
+  link.bound(start);
+  const play = (ada.play = shared(link, ada.rules, start, 0, null));
   play.land(land as MissionGround, { assist: false, story: false, steady: false });
-  ada.play = play;
-  await pass(2);
+  await pass(1);
   play.tick({ acts: ['pause'] });
-  await pass(0.5);
-  const since = play.state().t;
+  const stopped = play.state().t;
   await pass(20);
-  assert.deepEqual([play.state().paused, play.state().t, ada.link.state, ada.net.joins], [true, since, 'joined', 1]);
+  assert.deepEqual([play.state().t, play.state().paused, link.state], [stopped, true, 'joined']);
   play.tick({ acts: ['pause'] });
-  ada.input = { z: 1 };
-  const from = play.state().p.z;
-  await pass(2);
-  assert.ok(play.state().t > since + 1.5 && Math.abs(play.state().p.z - from) > 2, `${play.state().t} after ${since}`);
+  await pass(1);
+  assert.ok(play.state().t > stopped + 0.8 && play.state().t < stopped + 1.2, `${play.state().t} from ${stopped}`);
+  assert.deepEqual([link.paid, paid], [false, []]);
+  delete ada.play;
+  link.returns();
+  await pass(1.5);
+  assert.deepEqual([link.paid, paid], [true, ['ada']]);
 });

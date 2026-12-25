@@ -1,5 +1,5 @@
-// What a commander's missions did to the Starfarers who went, as their saved file says it. Whoever runs the mission
-// writes it there, as it writes what the mission paid. The crew's debrief reads it from there, once (`debrief.ts`).
+// What a mission did to the Starfarers who went, as the room that ran it has the accounts keep it beside what it paid
+// (`server/rooms/missionPay.ts`). The crew's debrief reads it from there, once (`debrief.ts`).
 import { type Limb, limbs } from './medical.ts';
 import { crewLabel as label, crewRow as row } from './starfarer.ts';
 
@@ -39,10 +39,6 @@ export interface Sortie {
   readonly credits: number;
   readonly team: readonly Sent[];
 }
-
-/** The missions a file keeps, the newest last: as many as the rules carry in a save with four in each
- *  (`crates/mission/src/profile.rs`). The crew settles them at its next ask. */
-export const SORTIES_MOST = 3;
 
 const whole = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;

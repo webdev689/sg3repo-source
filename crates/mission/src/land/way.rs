@@ -165,17 +165,23 @@ impl Way {
     /// there is no way, or none left to go.
     fn toward(&self, land: &Land, x: f64, z: f64) -> Option<[f64; 2]> {
         let start = land.nearest(x, z);
+        let (at, turns) = self.onward(land, [x, z], start)?;
+        (turns || at != start).then(|| land.place(at))
+    }
+
+    /// The sample to head for from one of them, and whether that is for a corner.
+    fn onward(&self, land: &Land, from: [f64; 2], start: usize) -> Option<(usize, bool)> {
         let mut at = start;
         for _ in 0..AHEAD {
             let Some(&(dx, dz, _)) = STEPS.get(usize::from(self.next[at])) else { break };
             let next = land.step_from(at, dx, dz)?;
             // Round a corner no straight walk clears, by the sample before it.
-            if !land.straight([x, z], land.place(next), RADIUS) {
-                return Some(land.place(at));
+            if !land.straight(from, land.place(next), RADIUS) {
+                return Some((at, true));
             }
             at = next;
         }
-        (at != start).then(|| land.place(at))
+        Some((at, false))
     }
 
     /// Whether the place can be reached from a sample.
@@ -206,9 +212,17 @@ impl Land {
         Road(Arc::new(way))
     }
 
-    /// Where to head from here to be on a road, as `toward`.
-    pub(crate) fn along_road(&self, road: &Road, [x, z]: [f64; 2]) -> Option<[f64; 2]> {
-        road.0.toward(self, x, z)
+    /// Where to head from here to be on a road, as `toward`. From beside it, by whichever sample that can be walked to
+    /// is the furthest along it, so that whoever goes round a corner never turns back at it.
+    pub(crate) fn along_road(&self, road: &Road, at: [f64; 2]) -> Option<[f64; 2]> {
+        let way = &road.0;
+        let start = self.doors(at).into_iter().min_by_key(|&sample| way.cost[sample])?;
+        let &(dx, dz, _) = STEPS.get(usize::from(way.next[start]))?;
+        let (to, _) = way.onward(self, at, start)?;
+        let [x, z] = self.place(start);
+        // Whoever stands right on a sample can take the step from it, however near it goes by something.
+        let there = to == start && hypot(&[x - at[0], z - at[1]]) < 0.3;
+        Some(self.place(if there { self.step_from(start, dx, dz)? } else { to }))
     }
 
     /// How far it is by road from here, metres. Infinitely far where there is no way.

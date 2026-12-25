@@ -317,7 +317,7 @@ impl Run {
     // rising rim before refining the hit so we never jump to a deeper pit behind it.
     pub(crate) fn soil_range(&self, [x, y, z]: [f64; 3], [dx, dy, dz]: [f64; 3]) -> f64 {
         if let Some(land) = &self.land {
-            return self.land_range(land, [x, y, z], [dx, dy, dz], crate::land::FAR);
+            return self.land_range(land, [x, y, z], [dx, dy, dz]);
         }
         if dy >= -0.01 {
             return f64::INFINITY;

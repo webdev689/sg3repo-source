@@ -24,7 +24,7 @@ export const roundEdge = (centre: XZ) =>
 
 /** The mission a squad lands on at `drop`. */
 export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGround {
-  const { region, parts, ground, centre, level, jobs, camps, caches, exit } = plan,
+  const { region, parts, ground, centre, level, jobs, camps, caches, finds, exit } = plan,
     out = new Bytes();
   out.whole(form, seed | 0, arrivals[level]!, level).point(drop);
   // They face the nearest job.
@@ -43,7 +43,6 @@ export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGr
     else out.whole(2).point(job).point(job.to);
   out.whole(caches.length);
   for (const cache of caches) out.point(cache);
-  // Nothing lies here to find until what a mission pays is kept.
-  out.whole(0);
+  out.finds(finds);
   return { region, parts, plan, drop, facing, land: ground.land(roundEdge(centre), parts), orders: out.done() };
 }

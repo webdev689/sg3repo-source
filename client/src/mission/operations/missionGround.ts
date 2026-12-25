@@ -1,6 +1,7 @@
 // The ground of a mission as the rules are given it: a square of a region's land, what is solid on it and the mission's
 // edge, in the whole numbers `land.rs` reads. The page and a room each make it from the mission's seed, so both stand
 // on the same ground to the bit.
+import type { Find } from '../../../../shared/missionPay.ts';
 import { digs, fieldParts, solidKind, type FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import type { XZ } from './land.ts';
@@ -41,6 +42,12 @@ export class Bytes {
   }
   turn(radians: number) {
     return this.whole(radians * 1e6);
+  }
+  /** What there is to find, as `Finds::read` takes it. */
+  finds(all: readonly Find[]) {
+    this.whole(all.length);
+    for (const find of all) this.whole(Number(find.kind === 'shards'), find.count).point(find);
+    return this;
   }
   centimetres(metres: number) {
     const value = Math.max(-32768, Math.min(32767, Math.round(metres * 100)));

@@ -7,6 +7,7 @@ use super::sight::{along, unit_of};
 use super::{LOCK, RAILCANNON, TOLD, WALKING};
 use crate::json::Writer;
 use crate::maths::{Random, hypot, min};
+use crate::parts::Enemy;
 use crate::run::Run;
 use crate::tables::Kind;
 use alloc::vec::Vec;
@@ -112,20 +113,25 @@ impl Salvo {
 }
 
 impl Run {
-    /// The biggest enemy near the beacon, and the nearest of those.
-    fn biggest(&self, x: f64, z: f64, reach: f64) -> Option<usize> {
-        let mut best: Option<(usize, f64)> = None;
-        for (index, foe) in self.host.iter().enumerate() {
-            let far = hypot(&[foe.x - x, foe.z - z]);
-            if foe.hp <= 0. || foe.phased() || foe.t < 0. || far > reach || foe.kind == Kind::Nest {
-                continue;
-            }
-            let worth = foe.full * 100. - far;
-            if best.is_none_or(|(_, most)| worth > most) {
-                best = Some((index, worth));
+    /// The biggest enemy near the beacon, on foot or a vehicle, and the nearest of those: its number and its place.
+    fn biggest(&self, x: f64, z: f64, reach: f64) -> Option<(u32, [f64; 2])> {
+        let there = |foe: &&Enemy| foe.hp > 0. && !foe.phased() && foe.t >= 0. && foe.kind != Kind::Nest;
+        let afoot = self.host.iter().filter(there).map(|foe| (foe.id, [foe.x, foe.z], foe.full));
+        let mut best: Option<(u32, [f64; 2], f64)> = None;
+        for (id, at, full) in afoot.chain(self.enemy_hulls().map(|car| (car.id, [car.x, car.z], car.frame.hull()))) {
+            let far = hypot(&[at[0] - x, at[1] - z]);
+            let worth = full * 100. - far;
+            if far <= reach && best.is_none_or(|(.., most)| worth > most) {
+                best = Some((id, at, worth));
             }
         }
-        best.map(|(index, _)| index)
+        best.map(|(id, at, _)| (id, at))
+    }
+
+    /// Where a living enemy is by its number, on foot or a vehicle.
+    fn place_of(&self, id: u32) -> Option<[f64; 2]> {
+        let afoot = self.host.iter().find(|foe| foe.id == id && foe.hp > 0.).map(|foe| [foe.x, foe.z]);
+        afoot.or_else(|| self.enemy_hulls().find(|car| car.id == id).map(|car| [car.x, car.z]))
     }
 
     /// The first thing a round from the vessel meets on its way down to a point: a roof before the ground under it.
@@ -145,24 +151,15 @@ impl Run {
             && let Some(strike) = salvo.rounds.first().map(|round| [round.x, round.z])
         {
             // It keeps to the one it picked for as long as that one lives.
-            let foe = |index: usize| (self.host[index].id, [self.host[index].x, self.host[index].z]);
-            let hulls = || self.enemy_hulls(strike, reach).map(|(car, far)| (car, car.hp * 100. - far));
-            let hull = |(car, _): (&crate::vehicle::Vehicle, f64)| (car.id, [car.x, car.z]);
-            let held = salvo.target.and_then(|id| {
-                let one = self.host.iter().position(|foe| foe.id == id && foe.hp > 0.);
-                one.map(foe).or_else(|| hulls().find(|(car, _)| car.id == id).map(hull))
-            });
-            // A vehicle is bigger than anything alive.
-            let mark = held
-                .or_else(|| hulls().max_by(|a, b| a.1.total_cmp(&b.1)).map(hull))
-                .or_else(|| self.biggest(strike[0], strike[1], reach).map(foe));
-            let id = mark.map(|(id, _)| id);
+            let held = salvo.target.and_then(|id| Some((id, self.place_of(id)?)));
+            let on = held.or_else(|| self.biggest(strike[0], strike[1], reach));
+            let id = on.map(|(id, _)| id);
             if id.is_some() && id != salvo.target {
                 self.sound_at("orbAim", strike[0], strike[1]);
             }
             salvo.target = id;
-            if let Some((_, [x, z])) = mark {
-                (salvo.rounds[0].x, salvo.rounds[0].z) = (x, z);
+            if let Some((_, at)) = on {
+                [salvo.rounds[0].x, salvo.rounds[0].z] = at;
             }
         }
         let fall = if rail { SLUG_FALL } else { FALL };

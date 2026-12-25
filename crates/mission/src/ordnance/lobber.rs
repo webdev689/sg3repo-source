@@ -59,7 +59,7 @@ pub(crate) const LOB: Shot = Shot {
     reach: 4.2,
     hurt: 45.,
     danger: 3.4,
-    hull: 40.,
+    hull: 80.,
     cracks: 1.52,
     scorch: 1.55,
     hole: [1.12, 0.62, 0.06],
@@ -246,6 +246,14 @@ impl Run {
         }
         let met = self.met(lob.at, way, far + RADIUS);
         let live = !lob.bounce && lob.fuse.is_none() && age >= ARM;
+        if self.hull_on(lob.at, way, met.map_or(far, |met| met.far) + RADIUS).is_some() {
+            if live {
+                return Some(Burst { at: lob.at, way: way.map(|part| -part), met: None, line: way });
+            }
+            lob.speed = lob.speed.map(|part| part * -0.3);
+            lob.fuse.get_or_insert(FRAG_FUSE);
+            return None;
+        }
         let next = along(lob.at, way, met.map_or(far, |met| max(0., met.far - RADIUS)));
         if let Some(index) = self.lob_meets(next).filter(|&index| !lob.hit.contains(&self.host[index].id)) {
             if live {
@@ -353,10 +361,10 @@ impl Run {
             }
             self.lob_throws(index, harm, at, [far, shot.reach]);
         }
+        self.blast_hulls(at, shot.reach, shot.hull);
         if self.kills > before {
             self.hit_kind = HitKind::Kill;
         }
-        self.blast_hulls(at, shot.reach * 0.7, shot.hull);
         self.lob_hurts(from, at, shot);
         self.others_too(|run| run.lob_hurts(from, at, shot));
         // The world is cut last, so that what it breaks has sheltered what stood behind it.

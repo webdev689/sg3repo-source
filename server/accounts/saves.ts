@@ -5,6 +5,7 @@
  */
 
 import type { Db } from './database.ts';
+import { paidUp } from './earnings.ts';
 
 /** The most a save holds, bytes of its JSON: a profile is a few hundred, and the most the rules ever write is under
  *  this (`crates/mission/src/haul_tests.rs`). */
@@ -17,10 +18,13 @@ export const GAME = /^[a-z0-9.-]{1,64}$/;
 export async function loadSave(database: Db, account: string, game: string, now: number): Promise<string | null> {
   if (!GAME.test(game)) return null;
   const row = await database
-    .prepare('UPDATE saves SET saved_at = ?3 WHERE account_id = ?1 AND game = ?2 RETURNING body')
+    .prepare(
+      `UPDATE saves SET saved_at = ?3 WHERE account_id = ?1 AND game = ?2
+       RETURNING body, (SELECT body FROM earnings WHERE account_id = ?1 AND game = ?2) AS earned`,
+    )
     .bind(account, game, now)
-    .first<{ body: string }>();
-  return row?.body ?? null;
+    .first<{ body: string; earned: string | null }>();
+  return row && paidUp(row.body, row.earned);
 }
 
 /** Keeps `body` as the save of `account` for `game`, in place of the one before, or as the `first`; false when it is

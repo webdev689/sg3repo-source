@@ -5,7 +5,7 @@ import type { Foundry } from '../armory.ts';
 import { PLANETS, type Terrain } from './galaxy.ts';
 import { control, type War } from './war.ts';
 
-/** The rules know each by its planet's terrain (`crates/mission/src/supplies.rs`). Nobody lands on a gas giant. */
+/** The rules know each by its planet's terrain (`crates/mission/src/worlds.rs`). Nobody lands on a gas giant. */
 export type Perk = Exclude<Terrain, 'gas'>;
 export const PERKS: readonly Perk[] = ['spore', 'frost', 'ocean', 'desert', 'cinder', 'crystal', 'storm'];
 

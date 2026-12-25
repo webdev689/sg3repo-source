@@ -116,6 +116,12 @@ export const briefingStyle = `
 #briefing .brLevels u{width:.42em;height:100%;background:#5f788b;transform:skewX(-16deg)}
 #briefing :is(.brKinds,.brLevels) button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:linear-gradient(112deg,${kit.slot[0]},${kit.slot[1]})}
 #briefing .brLevels [aria-pressed=true] u{background:var(--gold)}
+/* What a level opens, with the padlock of the Commander ID. */
+#briefing .brLevels [data-locked]{opacity:1;color:#8fa5b5;background:#0a1523}
+#briefing .brLevels small{position:relative;padding-left:1.05em;font:.94em var(--small);white-space:nowrap;color:#b3c5d4}
+#briefing .brLevels small:before,#briefing .brLevels small:after{content:'';position:absolute;box-sizing:border-box}
+#briefing .brLevels small:before{left:0;bottom:.12em;width:.8em;height:.58em;background:#b3c5d4;border-radius:1px}
+#briefing .brLevels small:after{left:.12em;bottom:.62em;width:.56em;height:.5em;border:.12em solid #b3c5d4;border-bottom:0;border-radius:50% 50% 0 0}
 #briefing #brOrders dl{border:1px solid var(--line);min-height:2.4em}
 #briefing #brOrders dl div{flex:1 1 auto;white-space:nowrap;flex-direction:row;align-items:center;justify-content:space-between;gap:.5em}
 #briefing #brOrders dl div:first-child{border:0}
@@ -256,6 +262,7 @@ export const briefingStyle = `
  #briefing h1{border:0;padding:0}
  #briefing .brStep{padding:.9em}
  #briefing .brLevels b{font-size:.94em}
+ #briefing .brLevels small span{display:none}
  #briefing footer{padding-inline:.9em}
  #briefing footer button{min-width:9.5em}
 }

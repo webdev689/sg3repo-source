@@ -437,7 +437,7 @@ impl Conquest {
                 run.as_commander(seat, |run| {
                     run.leave_gun();
                     run.shake = max(run.shake, 0.6);
-                    run.harm(Cause::Blast, at[0], at[2], min(THROWN, max(0., run.player.hp - LEFT)));
+                    run.harm(Cause::Crash, at[0], at[2], min(THROWN, max(0., run.player.hp - LEFT)));
                 });
             }
         }

@@ -26,6 +26,7 @@ import { factionKeys, lostTeam } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { missionNames } from '../platform/warWords.ts';
 import { careerOf, noTitle } from '../../../shared/crew/commanderCareer.ts';
+import { creditsFor, type FindKind } from '../../../shared/missionPay.ts';
 import { wardrobeOf } from '../platform/wardrobe.ts';
 
 /** Where the player plays, as the canvas's name says it. */
@@ -203,7 +204,7 @@ export function pausedOf(
     linked,
     ...(intake && { intake }),
     ...(missionOf(run) && { place: missionNames[run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'] }),
-    ...(run.company && { shared: true as const }),
+    ...(run.company && { shared: run.company.names.length > 1 ? ('squad' as const) : ('alone' as const) }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     ...(stageOf(run.step).transmat === 'cut' && { transmat: yardGuide(run, played.touch, played.pad) }),
@@ -226,7 +227,7 @@ export function pausedOf(
     ...(haul && { haul: { bank: haul.bank, field: haul.field } }),
     ...(commander &&
       !haul && {
-        commandBank: { credits: bank?.credits ?? 0, alloy: bank?.alloy ?? 0, shards: bank?.shards ?? 0 },
+        commandBank: { credits: bank?.credits ?? 0, alloy: bank?.alloy ?? 0 },
       }),
     boost: profile.boostPack ? Math.round((run.p.motion?.charge ?? 0) * 100) : null,
     hp: run.p.hp,
@@ -244,6 +245,23 @@ export function pausedOf(
   };
 }
 
+/** What a mission that is over paid the player, as its room works it out (`server/rooms/missionPay.ts`), for one that a
+ *  room ran. */
+function paidFor({ company, ...run }: Pick<FieldRun, 'company' | 'sortie' | 'hold' | 'conquest'>) {
+  const over = missionOf(run);
+  if (!company || !over?.outcome) return {};
+  const won = over.outcome === 'out',
+    found = (kind: FindKind) =>
+      over.finds.reduce((sum, one) => sum + (one.kind === kind && one.taken !== null ? one.count : 0), 0);
+  return {
+    shared: true,
+    paid: {
+      credits: creditsFor(company.level, { primary: over.exit.phase !== 'locked', won }),
+      ...{ alloy: won ? found('alloy') : 0, shards: found('shards') },
+    },
+  };
+}
+
 /** The menu `kind` opens on, of `run` played on `profile`, its parts named from `kit`; `kept` says how the player's
  *  progress is: whether it can be, online, and by Discord. */
 export function menuOf(
@@ -254,7 +272,7 @@ export function menuOf(
   how: Pick<Played, 'storable' | 'touch' | 'pad'> & Readonly<Record<'online' | 'discord' | 'settled', boolean>>,
 ): Menu {
   const { storable, online, discord, settled, touch, pad } = how;
-  const shared = run.company && { shared: true };
+  const shared = paidFor(run);
   if (run.hold?.outcome) {
     const { outcome: how, core, t: seconds } = run.hold;
     return { kind: 'outcome', how, machine: Math.ceil((core.hp / core.full) * 100), seconds, ...shared };
@@ -284,11 +302,11 @@ export function menuOf(
       };
     case 'operations': {
       const { alias, planet, intro, haul } = profile;
-      const { credits = 0, alloy = 0, shards = 0 } = haul?.bank ?? {};
+      const { credits = 0, alloy = 0 } = haul?.bank ?? {};
       return {
         ...{ kind, planet, name: vesselName(intro), livery: intro?.livery ?? 0 },
         ...{ modules: intro?.modules ?? 0, ordnance: intro?.ordnance ?? {}, brought: intro?.brought ?? issuedPieces },
-        ...{ commander: alias, online, bank: { credits, alloy, shards }, settled, touch, pad },
+        ...{ commander: alias, online, bank: { credits, alloy }, settled, touch, pad },
       };
     }
     case 'create':

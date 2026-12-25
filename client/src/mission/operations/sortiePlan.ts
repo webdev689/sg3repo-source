@@ -1,6 +1,7 @@
 // A mission over open country: which 800 m of a region it is played on, and what is there. Its jobs stand at the
 // region's own places; the enemy's camps and posts are spaced as Helldivers 2 spaces its bases. Where the squad lands
 // is theirs to choose, on any ground a pad's light can set four soldiers down on.
+import { type Find, findsAt, pile } from '../../../../shared/missionPay.ts';
 import type { FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
@@ -40,6 +41,7 @@ export interface SortiePlan {
   readonly jobs: readonly Job[];
   readonly camps: readonly Camp[];
   readonly caches: readonly XZ[];
+  readonly finds: readonly Find[];
   readonly exit: Spot;
 }
 
@@ -58,8 +60,12 @@ const between = 155,
 /** From a post to anything else of the mission's. */
 const post = 65;
 const caches = 4;
-/** From a crate of supplies to a nest or another crate. */
+/** From a crate of supplies to a nest or another crate, and from a find to either and to whatever else use is for. */
 const crate = 6;
+/** How near a place a find lies beside it, and how far off by themselves the Shards are kept: this much of the way of
+ *  the loneliest ground there is. */
+const strewn = [8, 26] as const,
+  lonely = 0.7;
 /** How many ways of setting out its camps are tried on one part of a region, for one that holds all of them. */
 const tries = 12;
 /** The most a pad's ground rises or falls across it, metres, and how far round it is clear, samples. */
@@ -386,15 +392,47 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
     const by = stores.length < caches && n % 2 === 0 ? beside(stands, camps.at(-1)!, 8, 12) : undefined;
     if (by) store(by);
   }
-  const { x, z } = camps[0]!;
+  const { x, z } = camps[0]!,
+    things = [...spots, ...camps.flatMap(({ nests }) => nests), ...stores];
   return {
     ...{ region, parts, ground, centre, level: difficulty, camps, exit, caches: stores },
+    finds: strew([...camps, ...stores, ...spots], things, shuffled(stands, r), findsAt(difficulty)),
     jobs: [
       { task: 'machine', ...machine! },
       { task: 'nest', camp: 0, x, z },
       { task: 'carry', ...cell!, to },
     ],
   };
+}
+
+/** What there is to find: Alloy beside the places a squad has reason to go to, one at each as far as they go round, and
+ *  the Shards out where none do. All of it is clear of the `things` there. `free` is the ground anyone can stand on, in
+ *  no order. */
+export function strew(
+  places: readonly XZ[],
+  things: readonly XZ[],
+  free: readonly XZ[],
+  count: ReturnType<typeof findsAt>,
+) {
+  const finds: Find[] = [],
+    clear = (at: XZ) => [...things, ...finds].every((other) => distance(other, at) > crate),
+    lay = (kind: Find['kind'], at: XZ | undefined) => at && finds.push({ kind, count: pile[kind], x: at.x, z: at.z });
+  const apart = (at: XZ) => Math.min(...[...places, ...finds].map((other) => distance(other, at)));
+  for (let n = 0; n < count.shards; n++) {
+    const gaps = free.map(apart),
+      least = lonely * Math.max(...gaps);
+    lay(
+      'shards',
+      free.find((_at, i) => gaps[i]! >= least),
+    );
+  }
+  const [from, to] = strewn;
+  for (let n = 0; n < count.alloy; n++) {
+    const by = places[n % places.length]!,
+      beside = free.find((at) => distance(at, by) > from && distance(at, by) < to && clear(at));
+    lay('alloy', beside ?? free.find(clear));
+  }
+  return finds;
 }
 
 /** Where a camp's nests stand: as many as its size, each with room to walk round it. */

@@ -80,7 +80,14 @@ test('all 40 staged frames match the armory shelf and the inspector before upgra
           localCrew: false,
           steady: true,
         },
-        { pledge: faction, items: [{ item, price: 100, owned: 0 }], credits: 0, revision: '', resetsAt: null },
+        {
+          pledge: faction,
+          items: [{ item, price: 100, owned: 0 }],
+          credits: 0,
+          shards: 0,
+          revision: '',
+          resetsAt: null,
+        },
         0,
         catalog,
       );

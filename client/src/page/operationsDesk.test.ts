@@ -11,7 +11,7 @@ import { BUY_MS, OperationsDesk } from './operationsDesk.ts';
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 5, modules: 0, ordnance: {} },
   brought: ['gatling', 'supply', 'strike', 'boost'],
-  ...{ bank: { credits: 0, alloy: 17, shards: 0 }, touch: false, pad: false },
+  ...{ bank: { credits: 0, alloy: 17 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };
 
@@ -194,7 +194,7 @@ test('a name is unsaved from its first letter, however soon the player leaves', 
 
 test('the head shows the Credits left, a dash until the crew is known, and what the crew buys meanwhile', () => {
   const kept = new Map<string, string>();
-  const bank = { credits: 426, alloy: 17, shards: 0 };
+  const bank = { credits: 426, alloy: 17 };
   const crew = () => ({
     getItem: (key: string) => kept.get(key) ?? null,
     setItem: (key: string, value: string) => void kept.set(key, value),

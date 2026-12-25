@@ -12,6 +12,7 @@ use crate::maths::{Random, hypot, max};
 use crate::operation::{Hands, Outcome, write_moment, write_outcome};
 use crate::parts::Enemy;
 use crate::run::Run;
+use crate::spoils::{Finds, TAKES};
 use crate::squad::SEATS;
 use crate::tables::{FACTION_KEYS, Gun};
 use crate::whole::Reader;
@@ -87,10 +88,10 @@ struct Level {
 
 const LEVELS: [Level; 5] = [
     Level { strength: [110., 90.], most: [12, 12], aims: 2, press: 0, rear: 8 },
-    Level { strength: [110., 130.], most: [12, 16], aims: 3, press: 1, rear: 12 },
-    Level { strength: [105., 150.], most: [12, 18], aims: 3, press: 2, rear: 16 },
-    Level { strength: [100., 170.], most: [12, 20], aims: 4, press: 2, rear: 20 },
-    Level { strength: [95., 190.], most: [12, 22], aims: 4, press: 3, rear: 24 },
+    Level { strength: [110., 130.], most: [12, 14], aims: 3, press: 1, rear: 12 },
+    Level { strength: [105., 150.], most: [12, 17], aims: 3, press: 2, rear: 16 },
+    Level { strength: [98., 182.], most: [12, 20], aims: 4, press: 2, rear: 20 },
+    Level { strength: [96., 186.], most: [12, 22], aims: 4, press: 3, rear: 24 },
 ];
 
 /// What E does.
@@ -100,6 +101,8 @@ pub(crate) enum Use {
     /// Takes the gun of the vehicle of this number.
     Man(u32),
     Leave,
+    /// Takes up a find, by its place among them.
+    Take(usize),
 }
 
 /// The mission as it stands.
@@ -119,6 +122,7 @@ pub struct Conquest {
     armour: Armour,
     /// The squad's side of the field: soldiers as the enemy's are, on the other side.
     friends: Vec<Enemy>,
+    pub(crate) finds: Finds,
     pub(crate) exit: Transmitter,
     random: Random,
     /// Each commander's, by seat.
@@ -137,7 +141,8 @@ impl Conquest {
     /// the other side's by their place in `FACTION_KEYS`, 1 where the squad's side attacks, and who has the planet, 0
     /// for neither, 1 for the squad's side and 2 for the other; then points in millimetres: the landing, with the way
     /// it faces in millionths of a radian clockwise from north, and the way out; then the count of posts, each a point
-    /// and who holds it, as who has the planet; and the count of the corners of the vehicles' lane, each a point.
+    /// and who holds it, as who has the planet; the count of the corners of the vehicles' lane, each a point; and the
+    /// finds (`Finds::read`).
     #[must_use]
     pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
         let mut from = Reader(bytes);
@@ -161,13 +166,14 @@ impl Conquest {
         for _ in 0..from.count(0, 400)? {
             lane.push([from.metres()?, from.metres()?]);
         }
+        let finds = Finds::read(&mut from)?;
         if !from.0.is_empty() || colours[0] == colours[1] {
             return None;
         }
         land.lead(landing[0], landing[1], land.step * 1.5);
         let places: Vec<_> = posts.iter().map(|post| post.at).chain([exit]).collect();
         let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && land.reaches(x, z);
-        if !reached([landing[0], landing[1]]) || !places.iter().all(|&at| reached(at)) {
+        if !reached([landing[0], landing[1]]) || !places.iter().all(|&at| reached(at)) || !finds.within(reached) {
             return None;
         }
         let at: Vec<_> = posts.iter().map(|post| post.at).collect();
@@ -188,6 +194,7 @@ impl Conquest {
             armies,
             armour,
             friends: Vec::new(),
+            finds,
             exit: Transmitter::new(exit[0], exit[1], arrival),
             random: Random { state: seed },
             hands: [Hands::empty(); SEATS],
@@ -203,8 +210,8 @@ impl Conquest {
         LEVELS[self.level].aims
     }
 
-    /// What E does where the player is, and the seconds it takes: out of a vehicle, a call for the way out, or a
-    /// vehicle's gun.
+    /// What E does where the player is, and the seconds it takes: out of a vehicle, a call for the way out, a
+    /// find or a vehicle's gun.
     pub(crate) fn offers(&self, run: &Run) -> Option<(Use, f64)> {
         if self.outcome.is_some() {
             return None;
@@ -218,12 +225,15 @@ impl Conquest {
         if self.exit.phase == Exit::Ready && run.near(self.exit.x, self.exit.z) < REACH {
             return Some((Use::Call, CALLS));
         }
+        if let Some(id) = self.finds.near(run) {
+            return Some((Use::Take(id), TAKES));
+        }
         Some((Use::Man(self.mount(run)?), MANS))
     }
 
     pub(crate) fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
         let mut hands = self.hands[run.seat];
-        match hands.work(held, || self.offers(run), dt) {
+        match hands.work(held, || self.offers(run), dt / run.soldier.repair_time()) {
             Some(Use::Call) => {
                 self.exit.call();
                 self.next = self.t + 4.;
@@ -231,6 +241,7 @@ impl Conquest {
             }
             Some(Use::Man(id)) => run.take_gun(id),
             Some(Use::Leave) => run.leave_gun(),
+            Some(Use::Take(id)) => self.finds.take(run, id, self.t),
             None => {}
         }
         self.hands[run.seat] = hands;
@@ -270,7 +281,11 @@ impl Conquest {
                 // What is brought down with the first soldiers to hold it.
                 Some(Side::Ours) => {
                     run.cue("signal");
-                    run.resupply(x, z);
+                    run.sound_at("supply", x, z);
+                    if !run.fallen() {
+                        run.stock_up();
+                    }
+                    run.others_too(Run::stock_up);
                 }
                 Some(Side::Theirs) => run.cue("alarm"),
                 None => {}
@@ -349,6 +364,7 @@ impl Conquest {
         }
         out.close("]");
         write_moment(out, "won", self.won);
+        self.finds.write(out);
         self.exit.write(out);
         // Whether the squad is in the fight, for the music.
         out.flag("hunted", self.soldiers(run, Side::Theirs).any(|foe| run.nearest(foe.x, foe.z) < 60.));
@@ -356,6 +372,7 @@ impl Conquest {
             Use::Call => "call",
             Use::Man(_) => "man",
             Use::Leave => "leave",
+            Use::Take(_) => "take",
         });
         self.armour.write(out, run);
         write_outcome(out, run.dead, self.outcome);
@@ -367,5 +384,7 @@ fn apart([x, z]: [f64; 2], [tx, tz]: [f64; 2]) -> f64 {
     hypot(&[x - tx, z - tz])
 }
 
+#[cfg(test)]
+mod aid_tests;
 #[cfg(test)]
 mod tests;
