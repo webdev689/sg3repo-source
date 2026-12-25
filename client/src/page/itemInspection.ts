@@ -74,12 +74,8 @@ export function itemContents(reading: ItemReading) {
     .map(({ label, value }) => `<div><small>${text(label)}</small><b>${text(value)}</b></div>`)
     .join('');
   const tag = tier === undefined ? category : lootTier(tier);
-  const inField = price === undefined;
-  const stock =
-    count === undefined
-      ? ''
-      : `<div><small>${inField ? 'Carried' : 'In stores'}</small><b>× ${number(count)}</b></div>`;
-  const cost = inField ? '' : `<div><small>Unit price</small><b>${number(price)} Credits</b></div>`;
+  const stock = count === undefined ? '' : `<div><small>Carried</small><b>× ${number(count)}</b></div>`;
+  const cost = price === undefined ? '' : `<div><small>Price</small><b>${number(price)} Credits</b></div>`;
   const notesList = notes
     .map(
       ({ title, text: description }, i) => `<li class="sfPerk">

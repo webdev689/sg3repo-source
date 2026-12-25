@@ -114,7 +114,7 @@ test('only confirmed campaign snapshots enlist, once per slot and survivor until
   enlist({ ...profile, practice: true }, 0);
   enlist({ ...profile, drill: true }, 0);
   assert.deepEqual(served, []);
-  const owner = { alias: 'Kestrel', faction: 'Crimson', survivor, earned: 0 } as const;
+  const owner = { alias: 'Kestrel', faction: 'Crimson', survivor, earned: 0, patches: 0 } as const;
   enlist(profile, 0);
   enlist({ ...profile, save: 'orbit', cleared: true }, 0);
   enlist(profile, 2);
@@ -124,13 +124,13 @@ test('only confirmed campaign snapshots enlist, once per slot and survivor until
   ]);
   enlist({ ...profile, intro: { ...intro, commander: true, seed: 997 } }, 2);
   assert.deepEqual(served.at(-1), [{ ...owner, survivor: { ...survivor, seed: 997 } }, 2]);
-  const bank = { credits: 26, alloy: 0, plate: [], medkit: [] };
+  const bank = { credits: 26, alloy: 0, plate: [], medkit: [2, 1, 0, 0, 0] };
   enlist({ ...profile, haul: { bank, field: bank } }, 2);
-  assert.deepEqual(served.at(-1), [{ ...owner, earned: 26 }, 2], 'again as a mission pays');
+  assert.deepEqual(served.at(-1), [{ ...owner, earned: 26, patches: 3 }, 2], 'again as a mission pays');
   const old = fileOf({ cleared: true, save: 'orbit', pledge: 'Jovian' });
   enlist(old, 2);
   enlist(undefined, 2);
   enlist(old, 2);
-  const legacy = [{ alias: 'Kestrel', faction: 'Jovian', earned: 0 }, 2];
+  const legacy = [{ alias: 'Kestrel', faction: 'Jovian', earned: 0, patches: 0 }, 2];
   assert.deepEqual(served.slice(4), [legacy, legacy]);
 });

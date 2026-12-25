@@ -49,6 +49,12 @@ test('the counter says where a purchase went, and when an outfit can be worn', (
   const [outfit, glyph] = board.items.map(({ item }) => bought(item));
   assert.match(outfit!, /added to your wardrobe\. You can wear it the next time you play\.$/);
   assert.match(glyph!, /added to your banner collection\.$/);
+  const supplies = (['black', 'convenience'] as const).flatMap((id) => browse(id, 0).items.map(({ item }) => item));
+  assert.deepEqual(supplies.map(bought), [
+    'Your crew now goes down with 4 Frags each.',
+    'Your crew now goes down with 3 Uncommon Medpatches each.',
+    'Your crew now goes down with 3 Rare Medpatches each.',
+  ]);
 });
 
 test('the Tailor sells neither uniform a commander is issued', () => {
@@ -59,15 +65,29 @@ test('the Tailor sells neither uniform a commander is issued', () => {
 test('stock pages distinguish purchase, insufficient funds and owned products', () => {
   const board = browse('tailor', 0);
   const offer = board.items[1]!;
-  assert.match(shelves(visit('tailor'), { ...board, credits: 0 }, 1), /id="mkBuy"[^>]*disabled/);
-  assert.match(shelves(visit('tailor'), { ...board, credits: 100 }, 1), /id="mkBuy"[^>]*>Buy/);
+  const poor = shelves(visit('tailor'), { ...board, credits: 1000 }, 1);
+  assert.match(poor, /id="mkBuy"[^>]*disabled/, 'looks cost Shards');
+  assert.match(poor, /<b>0<\/b> Shards/);
+  const rich = { ...board, shards: 130 };
+  assert.match(shelves(visit('tailor'), rich, 1), /id="mkBuy"[^>]*>Buy/);
+  assert.match(orderSummary('tailor', offer, rich), /You’ll have 80 Shards left/);
   assert.doesNotMatch(shelves(visit('tailor'), { ...board, items: [{ ...offer, owned: 1 }] }, 0), /id="mkBuy"/);
-  const supply = shelves(visit('convenience'), browse('convenience', 0), 0);
-  assert.match(supply, /Medpatch/);
+  const stock = browse('convenience', 0);
+  const supply = shelves(visit('convenience'), stock, 0);
+  assert.deepEqual(
+    [...supply.matchAll(/data-item="\d".*?<b>([^<>]+)<\/b><\/button>/g)].map((match) => match[1]),
+    ['Uncommon', 'Rare'],
+  );
+  assert.match(supply, /Heals<\/small><b>50%[\s\S]*Each soldier<\/small><b>× 3/);
+  const done = { ...stock, items: stock.items.map((each) => ({ ...each, owned: 1 })) };
+  assert.doesNotMatch(shelves(visit('convenience'), done, 1), /id="mkBuy"/, 'nothing is sold twice');
+  assert.match(
+    orderSummary('convenience', stock.items[1]!, { ...stock, credits: 200 }),
+    /3 Rare Medpatches from now on/,
+  );
   assert.match(supply, /aria-controls="sfItemCard"/);
   assert.match(supply, /id="sfItemCard"/);
   assert.match(supply, /Pickup range/);
-  assert.match(supply, /By grade/);
   assert.match(supply, /Common 25% · Uncommon 50% · Rare 75%/);
   assert.doesNotMatch(supply, /Blast radius|Max healing|sfGunCard/);
   assert.doesNotMatch(supply, /Refresh/);
@@ -76,14 +96,14 @@ test('stock pages distinguish purchase, insufficient funds and owned products', 
 test('Ada offers grenades using the field artwork and never advertises firearms or a pledge', () => {
   const board = browse('black', 0);
   const shelf = shelves(visit('black'), { ...board, credits: 100 }, 0);
-  assert.match(shelf, /Frag grenade/);
+  assert.match(shelf, /Frag pouch/);
+  assert.match(shelf, /Each soldier<\/small><b>× 4/);
   assert.match(shelf, /class="pFrag"/);
   assert.match(shelf, /id="mkBuy"/);
   const details = shelf.split('id="sfItemCard"')[1]!;
   assert.match(details, /class="sfDossier siSheet"/);
   assert.match(details, /Blast radius/);
-  assert.match(details, /Unit price/);
-  assert.match(details, /In stores/);
+  assert.match(details, /Price<\/small><b>100 Credits/);
   assert.doesNotMatch(details, /mkBuy|data-pay|sfGunCard/);
   assert.doesNotMatch(shelf, /mkGun|mkSealed|data-frame|data-item|Refresh/);
 });
@@ -142,7 +162,6 @@ test(
           const order = orderSummary('armory', offer, board, book);
           assert.ok(order.includes(name + ' · ' + book.types[variant]!.name));
           assert.ok(order.includes('crew armory'));
-          assert.doesNotMatch(order, /No mission draws/);
           seen.add(variant);
         }
       }

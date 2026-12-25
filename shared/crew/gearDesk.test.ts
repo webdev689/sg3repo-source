@@ -38,16 +38,16 @@ function vessel() {
   return { open, board, arm };
 }
 
-test('the console shows who is aboard, every gun with who carries it, and the stores', () => {
+test('the console shows who is aboard, every gun with who carries it, and what each soldier is issued', () => {
   const { board } = vessel();
-  const { crew, guns, stores, pledge, berths } = board();
+  const { crew, guns, supplies, pledge, berths } = board();
   assert.deepEqual([crew.length, berths, pledge], [2, 8, 'Jovian']);
   assert.deepEqual(
     guns.map(({ carrier }) => carrier),
     [crew[0]!.id, crew[1]!.id, null],
   );
   assert.equal(guns[2]!.weapon!.level, 1);
-  assert.deepEqual(stores, { frags: 0, patches: 0 });
+  assert.deepEqual(supplies, { pouch: false, patch: 0 });
   assert.equal(
     gearDesk(() => ({ getItem: () => null, setItem: () => assert.fail('nothing asked') }), 'Rook'),
     null,

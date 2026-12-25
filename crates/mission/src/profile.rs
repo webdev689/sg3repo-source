@@ -1,7 +1,7 @@
 //! The pilot's file: logic.js's `newFile()` and `normalize(raw)`, every rule of it, and the JSON the reference saves,
 //! key for key in its order. `practice`, `drill` and `steel` live on a practice file only, which is never saved.
 
-use crate::haul::Haul;
+use crate::haul::{Haul, Supplies};
 use crate::json::{Text, Value, Writer};
 use crate::maths::clamp;
 use crate::refit::Refit;
@@ -169,6 +169,8 @@ pub struct Profile {
     pub bought: [u32; 2],
     /// The title the commander chose to wear, by its number, 0 for none.
     pub title: u32,
+    /// What every soldier of theirs goes down with. The room that runs a mission says it of a commander's crew.
+    pub supplies: Supplies,
     /// Personal equipment and supplies, kept separate until extraction.
     pub haul: Haul,
 }
@@ -200,8 +202,14 @@ impl Profile {
             boost_pack: false,
             bought: [0; 2],
             title: 0,
+            supplies: Supplies::default(),
             haul: Haul::default(),
         }
+    }
+
+    /// The Medpatches in the field pack of the grade a mission issues.
+    pub(crate) fn patches(&mut self) -> &mut u32 {
+        &mut self.haul.field.medkit[self.supplies.patch as usize]
     }
 
     /// Recruits wear the unmarked field kit throughout the wreck, including on legacy survey saves.
@@ -300,6 +308,7 @@ impl Profile {
         if self.soldier_service_points != 0 {
             out.whole("soldierServicePoints", self.soldier_service_points);
         }
+        self.supplies.write(out);
         self.haul.write(out);
         out.close("}");
     }
@@ -377,6 +386,7 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
             Some(value) => Some(Gun::starter(value.text()?)?),
         };
     }
+    file.supplies = raw.get("supplies").map_or_else(Supplies::default, Supplies::read);
     if let Some(haul) = raw.get("haul") {
         file.haul = Haul::read(haul, crate::steps::in_field(file.save));
     }

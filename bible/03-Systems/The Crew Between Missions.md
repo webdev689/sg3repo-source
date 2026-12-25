@@ -59,9 +59,9 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 ## At the crew console
 
 [[The Vessel's Stations]] has the console. Under the Starfarer chosen it shows how long they are off duty, to the
-second, what they say, their drills and their mentor. Below the stores are the last mission, with what became of each
-and the risk they ran, and the memorial, where a survivor may answer a message once. A red cross marks the portrait of
-anyone off duty, beside the words.
+second, what they say, their drills and their mentor. Below what each soldier carries is the last mission, with what
+became of each and the risk they ran, and the memorial, where a survivor may answer a message once. A red cross marks
+the portrait of anyone off duty, beside the words.
 
 The crew's file keeps the last 12 missions in full, and only the totals of those before.
 
