@@ -52,8 +52,8 @@ What the commander can walk up to and use on their vessel's deck
 - It opens for a commander with a Foundry, aboard their own vessel: a Company's member does not see the leader's crew.
   It is the screen Sol Court's counters use, and the deck holds still behind it until Leave, Escape or controller B.
 - It shows the commander's Credits, Alloy and Shards, each Starfarer aboard with their Commander ID, every weapon in the
-  vessel's armory with who carries it, and the Frags and Medpatches in its stores. Medpatches brought home lie with
-  those bought, by grade. With no Starfarers aboard, the rest still shows.
+  vessel's armory with who carries it, and the Frags and Medpatches each soldier goes down with ([[The Economy]]). With
+  no Starfarers aboard, the rest still shows.
 - The Credits are what is left, here and on the large screen, and a dash until the accounts have said the crew
   ([[The Economy]]).
 - A weapon wears its rarity's border, there and at the Armory's counter and in its details

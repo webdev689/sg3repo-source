@@ -314,10 +314,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
         button.onclick = () => present(Number(button.dataset['frame']), true);
       inspect(root, '#' + inspectorPrefix(entry.item), '.mkProduct .mkBay');
       const buy = listing.querySelector<HTMLButtonElement>('#mkBuy');
-      if (buy) {
-        buy.disabled = stock.credits < entry.price;
-        buy.onclick = () => purchase();
-      }
+      if (buy) buy.onclick = () => purchase();
       const start = listing.querySelector<HTMLButtonElement>(
         frame ? '[data-frame][aria-pressed=true]' : '[data-item][aria-pressed=true]',
       );

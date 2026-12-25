@@ -42,7 +42,7 @@ const GIVES: f64 = 2.1;
 /// Below this health they use a Medpatch, and below the second one even with an enemy at them.
 const HURT: f64 = 55.;
 const BADLY: f64 = 32.;
-/// What a common Medpatch gives back, the seconds until it does, and until the hands are free again.
+/// What each grade of Medpatch gives back, the seconds until it does, and until the hands are free again.
 const HEALS: f64 = 25.;
 const HEALS_AT: f64 = 1.04;
 const PATCHES_IN: f64 = 1.14;
@@ -299,10 +299,11 @@ impl Squad {
     /// A Medpatch, once they are hurt and have a moment, or cannot wait for one.
     fn mend(&mut self, run: &mut Run, at: usize, target: Option<usize>, dt: f64) {
         let mate = &mut self.mates[at];
+        let grade = self.grades[self.owners[mate.slot as usize]];
         if let Some(age) = mate.mind.mending {
             let now = age + dt;
             if age < HEALS_AT && now >= HEALS_AT {
-                mate.body.hp = min(mate.soldier.max_hp(), mate.body.hp + HEALS);
+                mate.body.hp = min(mate.soldier.max_hp(), mate.body.hp + HEALS * f64::from(grade + 1));
                 let [x, z] = mate.at();
                 run.enemy_sound("heal", x, z);
             }

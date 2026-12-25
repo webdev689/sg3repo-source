@@ -76,8 +76,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Only a Company Boards Its Leader's Vessel]]).
 - **The crew trains, is hurt and recovers aboard** ([[The Crew Between Missions]]): drills, mentors, injuries, bionic
   limbs and the memorial are at the crew console, and every mission a room runs settles who went.
-- **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and the stores, and equips
-  a Starfarer ([[The Vessel's Stations]]).
+- **The crew console in the vessel's passage** shows the crew, their weapons, the currencies and what each soldier
+  is issued, and equips a Starfarer ([[The Vessel's Stations]]).
 - **Commanders have levels and titles, and master their weapons**
   ([[Commander Mastery and Levels Grow With Each Mission]]): the level comes from all that missions have paid, a title
   every five levels is worn from the Commander ID, others see both in the city, and mastery is claimed at the crew
@@ -97,7 +97,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[The Hangar Holds the Vehicles a Commander Owns]]). No one can unlock one yet, so both lifts are empty.
 - **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
   Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
-  accounts and tells them what it paid and what became of everyone. No person has won one for its pay yet.
+  accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
+  once for every mission, and looks for Shards. No person has won a mission for its pay yet.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -118,9 +119,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The vessel's console and screen** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]) are done but
   for what is still to come: each new piece of ordnance takes a row in the rules and one on the screen
   ([[The Vessel's Stations]]), and a vehicle's row also puts it in the hangar.
-- **The shops, now that missions pay** ([[Missions Pay as Helldivers 2's Do]]): the Frag pouch and the two better
-  grades of Medpatch sold once each, the old Frags and Medpatches paid back, and the Tailor's outfits and the banner
-  glyphs for Shards. Then set the prices again from how long people take to win.
+- **Sol Court's prices, set again from how long people take to win** once they have ([[The Economy]]).
 - **Ordnance, all of it into the game as its private pages have it**
   ([[All the Ordnance Goes Into the Game as Its Pages Have It]], [[Each Ordnance Is Developed Before Any Is Integrated]]
   lists what each kind has). The strikes, the weapons and the pack are in. Next, and last, are the Panther and the
@@ -193,8 +192,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The commander screen, now in the pause menu's own parts, with a real pad or finger, and the opening's film on a real
   graphics card since it stopped waiting for its score: the owner saw it not play, which no session has seen on the
   live site.
-- Recruiting and buying online, live: one Starfarer and one Frag were bought in a local browser on a software GPU, with
-  local rooms and accounts. Not yet with a pad or a finger, or at the Armory and the Tailor.
+- Recruiting and buying online, live: one Starfarer was hired in a local browser on a software GPU, with local rooms and
+  accounts, and the Frag pouch and a Medpatch grade bought at the counters' own screens in a page outside the game. Not
+  yet with a pad or a finger, or at the Armory and the Tailor.
 - An ammo case dropped by an enemy in the intro ([[Enemies in the Intro Rarely Drop Ammo]]), picked up in play: tested
   offline, its picture drawn outside the game.
 - The crew console: opened with the key, a weapon equipped and one traded in a local browser on a software GPU, with

@@ -6,6 +6,7 @@ import type { MissionGround } from '../mission/operations/missionGround.ts';
 import type { BriefingChoice, BriefingSaid } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { MenuSaid } from '../platform/messages.ts';
+import type { MissionFile } from '../rules/mission.ts';
 import { missionSeed } from '../mission/operations/missionAt.ts';
 import { Briefing } from './briefing.ts';
 import type { Place, Play } from './deployment.ts';
@@ -67,7 +68,7 @@ const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<
 function pad(room: Room | null = null) {
   const company = { gathered: !!room };
   const said: (BriefingSaid | null)[] = [],
-    gone: [Place, MissionGround][] = [],
+    gone: [Place, MissionGround, MissionFile][] = [],
     down: { to: { at: string }; made: Play; ground: MissionGround }[] = [],
     page = {
       pad: null as Pad | null,
@@ -82,10 +83,10 @@ function pad(room: Room | null = null) {
     (to, begin) =>
       begin(
         {
-          begin: (place, _file, ground) => void gone.push([place, ground!]) as never,
+          begin: (place, file, ground) => void gone.push([place, ground!, file as MissionFile]) as never,
           play: (made, ground) => void down.push({ to, made: made(null!, null!), ground }) as never,
         },
-        null,
+        fileOf({ alias: 'Rook' }),
       ),
     () => 20_000,
   );
@@ -104,13 +105,15 @@ function pad(room: Room | null = null) {
   return { said, gone, down, page, shell, briefing, ask, map, company };
 }
 
+const supplies = { pouch: true, patch: 2 } as const;
+
 test('the briefing opens at once, its map follows, and the squad goes down on that ground where it picked', async () => {
   const { said, gone, shell, briefing, ask, map } = pad();
   briefing.open(shell, site);
   const [first] = said;
   assert.ok(first && 'open' in first);
-  assert.deepEqual([first.open.kind, first.open.level, first.open.frags, first.open.patches], ['open', 1, 2, 3]);
-  ask({ action: 'go', squad: [] });
+  assert.deepEqual([first.open.kind, first.open.level], ['open', 1]);
+  ask({ action: 'go', squad: [], supplies });
   assert.equal(gone.length, 0, 'nobody goes down before there is a map');
   const { map: shown, drop } = await map();
   assert.equal(shown.jobs.length, 3);
@@ -124,12 +127,13 @@ test('the briefing opens at once, its map follows, and the squad goes down on th
   ask({ action: 'drop', ...asked });
   const set = said.at(-1)!;
   assert.ok('drop' in set && !('map' in set));
-  assert.equal(ask({ action: 'go', squad: [] }), false);
+  assert.equal(ask({ action: 'go', squad: [], supplies }), false);
   assert.equal(said.at(-1), null);
   assert.equal(briefing.active, false);
-  const [place, ground] = gone[0]!,
+  const [place, ground, file] = gone[0]!,
     { shape } = landing(site.at)!;
   assert.deepEqual([place.kind, place.level, place.shape], ['open', 1, shape]);
+  assert.deepEqual([file.alias, file.supplies], ['Rook', supplies], 'with what their crew was bought');
   // The rules' own orders say where: form, seed, arrival and level first, then the landing.
   const view = new DataView(ground.orders.buffer, ground.orders.byteOffset);
   const near = [16, 20].map((byte) => view.getInt32(byte, true) / 1000);
@@ -149,7 +153,7 @@ test('another mission takes the place of the one being pictured, and what was pi
   const before = said.length;
   ask({ action: 'drop', x: 0, z: 0 }, { action: 'aim', x: 0, z: 0 });
   assert.equal(said.length, before, 'the landing in a walled place is not picked');
-  ask({ action: 'go', squad: [] });
+  ask({ action: 'go', squad: [], supplies });
   assert.deepEqual([gone[0]![0].kind, gone[0]![0].level], ['hold', 4]);
   briefing.open(shell, site);
   const again = said.at(-1)!;
@@ -193,7 +197,7 @@ test('whoever leads a Company chooses its mission, and is shown it once the room
   assert.equal(shown.level, 2);
   ask({ action: 'drop', x: shown.middle.x + 60, z: shown.middle.z });
   assert.deepEqual(room.told.at(-1)!.flight!.drop, { x: shown.middle.x + 60, z: shown.middle.z });
-  ask({ action: 'go', squad: [] });
+  ask({ action: 'go', squad: [], supplies });
   assert.equal(gone.length, 0, 'nobody goes down but with the Company');
 });
 
