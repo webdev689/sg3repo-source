@@ -70,7 +70,8 @@ Each is in the game ([[Operations]]), and the owner's to change.
 
 - Which enemies hold which planet, and what their camps are.
 
-What a mission pays has been settled since, by [[Missions Pay as Helldivers 2's Do]].
+What a mission pays has been settled since, by [[Missions Pay as Helldivers 2's Do]], and where most of the enemies are
+by [[Enemies Hold the Jobs, and Few Walk Between Them]].
 
 Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]], [[A Mission Is 800 m Across]],
 [[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],

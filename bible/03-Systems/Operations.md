@@ -149,8 +149,9 @@ its map.
   levels. In a Company the leader's counts: the page shows what is locked (`briefingPanel.ts`), and the room plans
   nothing harder (`hardestFor` in `server/rooms/mission.ts`).
 - **Every place the enemy guards is on the map**: a camp glows and has a spike for each nest, a guard post is a small
-  ring. Under it stands what the landing means, by the very ranges the rules use: guards see you land within 30 m of a
-  place's edge, hear your shots within 48 m, or none is near. `briefingPanel.test.ts` reads those two from the rules.
+  ring, and a job with guards on it glows under its own mark. Under it stands what the landing means, by the very ranges
+  the rules use: guards see you land within 30 m of a place's edge, hear your shots within 48 m, or none is near.
+  `briefingPanel.test.ts` reads those two from the rules.
 - **Squad** has the four pads, filled from the crew's own squad (`shared/crew/muster.ts`, `briefingSquad.ts`). The
   player goes down as whoever is on the first, and an empty pad there keeps Ready up shut. A press on a pad chooses it,
   and one on somebody in the row beneath puts them on it, or swaps the two. Whoever recovers or has no weapon stays
@@ -175,6 +176,9 @@ and stay by it for a minute, break the nests of one camp, and carry a cell to it
   mission's. Machines, wrecks and huts there are solid where they are drawn (`structures.ts`). The ground is known
   every 2 m, and a hull plate is thinner than that: whatever asks where one can walk, the plan, the wrist's route or a
   creature's way, asks what stands between two samples as well.
+- **Guards hold the machine, the cell and its cradle** from the start, and few posts stand between
+  ([[Enemies Hold the Jobs, and Few Walk Between Them]]). Such a post stands on the job's own place in the orders, and
+  the rules know it by that (`Camp::holds`).
 - **Camps and posts** are placed as Helldivers 2 places its own
   ([[Drop Points and Enemy Spawns Follow Helldivers 2]]), and who guards them is there once a soldier comes near
   (`sortie/camps.rs`). A nest is destroyed by a frag, a strike or rounds, hatches more only while its camp hunts, and a
@@ -183,10 +187,12 @@ and stay by it for a minute, break the nests of one camp, and carry a cell to it
   shot from 48 m, a frag from 65 and a strike from 95. A band finds its way round what stands between (`land/trail.rs`),
   spreads out at a run (`foes/throng.rs`), and closes from every side. One that has lost its soldier looks round, then
   goes home; one of it left behind takes up with another band.
-- **Patrols** set out 100 to 150 m off, from a camp that still stands, and come sooner near camps and once every job is
-  done.
+- **Patrols** set out 100 to 150 m off, from a camp that still stands, and come sooner near a camp or a job that is
+  held, and at the way out once every job is done. A **pack** knows where the squad is: they come while a machine runs,
+  while a cell is carried, and once the way out is called.
 - **A call for help** opens the ground (`sortie/breach.rs`): one of a hunting band calls for 2.8 seconds, and 8 seconds
-  later the first of four surges climbs out beside the squad. Whoever kills or staggers the caller first stops it.
+  later the first of four surges climbs out beside the squad. Whoever kills or staggers the caller first stops it, and a
+  patrol takes longer to call than guards do.
 - **The horde's numbers**, and why each is what it is, are in
   [[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]. `sortie/level.rs` holds them for both missions.
 - **On the page**, `sortieHud.ts` has the compass's pins, the strips under it and the prompts, `sortieTasks.ts` the
@@ -242,20 +248,35 @@ each called five seconds ahead. They make for a machine that must stand for five
 
 **Stand-ins, each the owner's to change**: the jobs, the machine, the gates that shut, who the enemies are, and every
 number: `sortie/level.rs` and `LEVELS` in `hold.rs` hold what a difficulty changes, and `squad/arms.rs` how well a
-squadmate shoots. A plain program that uses no cover and none of the six strikes played 66 missions in open country and
-15 to 75 holds at each difficulty. Below is the share of them it won, and the enemies killed in a typical one. No person
-has played one through at those numbers yet.
+squadmate shoots.
+
+A plain program played missions in open country with a squad of four before the enemy was moved to the jobs and after:
+16 on Easy and Normal, and 20 on each of the others. It throws frags, calls three strikes and uses no cover. Below is
+how many enemies it killed a minute in each part, before and after, which is how thick they are there.
+
+| Killed a minute | Easy | Normal | Hard | Brutal | Grim |
+|---|---|---|---|---|---|
+| Between the jobs | 7, now 4 | 11, now 8 | 16, now 14 | 18, now 16 | 24, now 22 |
+| At the machine | 14, now 25 | 27, now 20 | 43, now 27 | 45, now 44 | 45, now 46 |
+| At the nests | 27, now 13 | 30, now 39 | 44, now 38 | 38, now 40 | 45, now 46 |
+| With the cell | 1, now 13 | 3, now 12 | 6, now 22 | 14, now 27 | 4, now 34 |
+| At the way out | 25, now 19 | 36, now 33 | 53, now 48 | 53, now 43 | 80, now 46 |
+| Missions won | 15, now 13 | 14, now 14 | 19, now 15 | 2, now 3 | None, now 1 |
+
+Clearing the guards first makes a stay at a job longer, which thins its count: at the machine on Hard it killed 58
+before and 69 after. It gets lost now and then, and that counts as not won: 2 of the 3 on Easy, and 4 of the 5 on Hard.
+It plays worse than people do, so the table is for comparing and not for what a squad will win. A mission takes it 10 to
+15 minutes. Alone it won 10 of 14 on Easy, 5 on Normal and none on Hard, about as before. Nobody has played these
+numbers yet.
+
+An earlier program played 15 to 75 holds at each difficulty. The hold has not changed since: the share it won, and the
+enemies killed in a typical one.
 
 | | Easy | Normal | Hard | Brutal | Grim |
 |---|---|---|---|---|---|
-| Open country, alone | 91%, 134 killed | 71%, 227 | 21%, 305 | None, 250 | None in 48 played |
-| Open country, a squad of four | 94%, 131 | 97%, 223 | 89%, 386 | 44%, 438 | 9%, 471 |
 | The hold, alone | All, 172 | All, 301 | 83%, 454 | None, 449 | None, 424 |
 | The hold, a squad of two | All, 172 | All, 305 | 93%, 445 | 27%, 517 | 7%, 444 |
 | The hold, a squad of four | All, 174 | All, 307 | All, 443 | 83%, 563 | 40%, 650 |
-
-One takes about 8 minutes on Easy, 9 on Normal, and 10 to 12 on the harder ones that are won. Most squads who fail on
-Grim have finished the jobs, and fall while they wait for the way out.
 
 **Online, a room runs every mission**: a Company's in its own, and a player's in one of theirs
 ([[The Shared Mission]]).

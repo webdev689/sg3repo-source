@@ -11,6 +11,7 @@ const map: BriefMap = {
   camps: [
     { x: 100, z: 0, size: 'heavy', reach: 22 },
     { x: -100, z: 0, size: 'post', reach: 8 },
+    { x: 0, z: -300, size: 'job', reach: 8 },
   ],
   jobs: [
     { task: 'machine', name: 'Old <mill>', x: 0, z: -300 },
@@ -56,7 +57,9 @@ test('the orders number the jobs as the map does, count every place held, and ta
   assert.match(orders, /Old &lt;mill&gt;/);
   assert.match(orders, /Camps<\/dt><dd>1<.*Guard posts<\/dt><dd>1<.*Transmat in<\/dt><dd>60 s</s);
   assert.match(orders, /data-do="level:2" aria-pressed="true"/);
+  assert.match(orders, /Guards hold every job/);
   assert.match(orders, /Patrols are not/);
+  assert.deepEqual(landingRead(map, dropAt(0, -290)).rows[0], ['Job guards', '10 m']);
   assert.deepEqual(
     map.jobs.map((job) => jobWords(job)[0]),
     ['Start the machine and stay by it', 'Break 3 nests', 'Carry the cell to its cradle'],

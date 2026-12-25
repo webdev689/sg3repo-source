@@ -141,6 +141,7 @@ test('the briefing opens at once, its map follows, and the squad goes down on th
   const { map: shown, drop } = await map();
   assert.equal(shown.jobs.length, 3);
   assert.ok(shown.camps.length > 6, 'every camp and post is on it');
+  assert.equal(shown.camps.filter(({ size }) => size === 'job').length, 3, 'and who holds the jobs');
   assert.ok(Math.hypot(drop.x - shown.middle.x, drop.z - shown.middle.z) < shown.reach);
 
   const asked = { x: shown.middle.x + 60, z: shown.middle.z - 90 };

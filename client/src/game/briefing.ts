@@ -15,6 +15,7 @@ import { landsBy } from '../mission/operations/conquestPlan.ts';
 import { letters } from '../platform/postMark.ts';
 import { missionNames } from '../platform/warWords.ts';
 import { holdWithin } from '../mission/operations/holdGround.ts';
+import type { XZ } from '../mission/operations/land.ts';
 import { landing } from '../mission/operations/landings.ts';
 import { groundFor, survey, type Surveyed } from '../mission/operations/missionAt.ts';
 import { campRadius, dropAt, edge, firstDrop } from '../mission/operations/sortiePlan.ts';
@@ -63,12 +64,14 @@ const rim = 14;
 
 function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped, GroundChart] {
   const { ground, parts, centre, camps, jobs, exit } = plan,
-    chart = groundChart(ground, ground.within, parts);
+    chart = groundChart(ground, ground.within, parts),
+    places = jobs.flatMap((job) => (job.task === 'nest' ? [] : job.task === 'carry' ? [job, job.to] : [job])),
+    holds = ({ x, z }: XZ) => places.some((place) => place.x === x && place.z === z);
   return [
     {
       ...{ kind: 'open', level, west: chart.west, north: chart.north, metres: chart.metres },
       ...{ middle: centre, reach: edge, gates: [], posts: [], exit, arrival: arrivals[level]! },
-      camps: camps.map(({ x, z, size }) => ({ x, z, size, reach: campRadius[size] })),
+      camps: camps.map(({ x, z, size }) => ({ x, z, size: holds({ x, z }) ? 'job' : size, reach: campRadius[size] })),
       jobs: jobs.map((job) => {
         if (job.task !== 'nest') return job;
         const { nests, size } = camps[job.camp]!,

@@ -12,7 +12,8 @@ interface Point {
   readonly x: number;
   readonly z: number;
 }
-export type CampSize = 'post' | 'light' | 'medium' | 'heavy';
+/** One of the enemy's places: whoever stands guard over a job or elsewhere, or a camp by its size. */
+export type CampSize = 'job' | 'post' | 'light' | 'medium' | 'heavy';
 interface Named extends Point {
   readonly name: string;
 }
