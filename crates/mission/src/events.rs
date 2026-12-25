@@ -393,6 +393,12 @@ pub(crate) fn whole(value: Option<&Value>, top: u32) -> Option<u32> {
     (0..=top).find(|whole| f64::from(*whole) == number)
 }
 
+/// The coat inside the vessel, where `value` names one; nothing at all where it names none that there is.
+pub(crate) fn coat(value: &Value) -> Option<Option<u32>> {
+    let coat = value.get("interior");
+    if coat.is_none() { Some(None) } else { whole(coat, MAX_INTERIOR).map(Some) }
+}
+
 /// A player's settings, or nothing where one of them is missing.
 pub(crate) fn options(value: &Value) -> Option<Options> {
     Some(Options {
@@ -430,10 +436,7 @@ fn act(value: &Value) -> Option<Act> {
     Some(match name.as_str() {
         "commission" => {
             let Value::Object(fields) = inner else { return None };
-            let interior = match inner.get("interior") {
-                Some(coat) => Some(whole(Some(coat), MAX_INTERIOR)?),
-                None => None,
-            };
+            let interior = coat(inner)?;
             if fields.len() != 2 + usize::from(interior.is_some()) {
                 return None;
             }

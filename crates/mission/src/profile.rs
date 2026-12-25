@@ -70,10 +70,7 @@ impl Intro {
             return None;
         }
         let livery = crate::events::whole(value.get("livery"), MAX_LIVERY)?;
-        let interior = match value.get("interior") {
-            Some(coat) => crate::events::whole(Some(coat), MAX_INTERIOR)?,
-            None => 0,
-        };
+        let interior = crate::events::coat(value)?.unwrap_or(0);
         let refit = Refit::read(value)?;
         let brought = refit.read_brought(value.get("brought"));
         if vessel.is_empty() && (livery, interior, refit) != (0, 0, Refit::default()) {
