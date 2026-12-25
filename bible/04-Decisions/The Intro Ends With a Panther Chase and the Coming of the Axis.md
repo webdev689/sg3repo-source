@@ -35,6 +35,9 @@ status: in force
   the talk that [[Each Ordnance Is Developed Before Any Is Integrated]] left for later; a vehicle that a player calls
   down and drives still waits for it.
 
+The owner then had its films and its music taken further
+([[The Finale Is Filmed From the Yard to the Pledge, With Its Own Music]]).
+
 Links: [[The Intro's Finale]], [[Vehicles]], [[The Hollow Orbit's Parts]], [[Game Design]],
 [[The Intro Stays Contained, and Its Systems Carry Over]], [[Vehicles Are Only Seen From Outside]],
 [[Vehicles Come Down From Orbit as the Meerkat Does]], [[The Utility Slot Uses a Medpatch]]
@@ -59,9 +62,9 @@ Each is the owner's to change.
 | The Meerkat is the Cannon type. Its hull takes 680 points, where a Panther's takes 165. Its shell takes 9 from the ride, and four or so hits on the turret spoil its aim | The tank |
 | The fights are set so that a player who hits with half their shots wins in the normal game, and with a quarter in the story. A test holds both | The chase and the tank |
 | A defeat on the road shows the Panther go up in flames | The chase and the tank |
-| The film is 52 seconds, can be skipped, and holds each shot still under reduced motion | The film |
+| The film can be skipped, and holds each shot still under reduced motion | The film |
 | What the Axis looks like: a needle of dark crystal as tall as a mountain, blades folded round a red light, broken rings that turn, and flesh that trails from its foot. The [[Game Design]] does not say, and nobody in the film explains it | The film |
-| Everyone is heard hoping to go home first. The music stops as the sky goes dark, the blow lands after its flash, and the commander is left calling names | The film |
+| Everyone is heard hoping to go home first. The blow lands after its flash, and the commander is left calling names | The film |
 | The ring is what spares the player: they reach it as it charges, and the other three are a few steps short. The wave leaves them standing, changed | The film |
 | A saved game from the old ending starts at the cut ring | Saves |
-| The 36 new sounds are all made from recordings the game already plays: the owner's picks, the approved Panther mix and the v3 mix. The Meerkat's fight plays the boss's music | Sound |
+| The 36 new sounds are all made from recordings the game already plays: the owner's picks, the approved Panther mix and the v3 mix | Sound |

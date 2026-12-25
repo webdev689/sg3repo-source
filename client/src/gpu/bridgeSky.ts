@@ -213,6 +213,22 @@ fn orbSpot(ray: vec3f, view: Pixel, center: vec3f, radius: f32, world: i32, spin
               orbStep(at, orbHit(normalize(ray + view.down), center, radius, world, spin)));
 }
 
+// Where the Axis struck Raum, on its ground, burning by force of 1: a white heart, cracks running out from it, and
+// the land about it scorched and lit red.
+const orbWoundAt = vec3f(0.0186, 0.9952, 0.0964);
+
+fn orbWound(ground: vec3f, normal: vec3f, relief: f32, ridge: f32, time: f32, force: f32) -> vec3f {
+  let off = normal - orbWoundAt;
+  let far = length(off);
+  let around = select(atan2(off.x, off.z), 0.0, far < 0.00001);
+  let turn = around * 3.5 + (ridge - 0.43) * 7.0 + far * 260.0 * (relief - 0.43);
+  let crack = exp2(-15.0 * abs(sin(turn)) * smoothstep(0.0, 0.005, far) - far / 0.0078);
+  let heart = exp2(-far * far / 0.0000052);
+  let light = vec3f(1.0, 0.85, 0.6) * heart * 1.5 + vec3f(1.0, 0.24, 0.12) * crack * 1.25 +
+              vec3f(0.62, 0.05, 0.07) * exp2(-far / 0.018) * (0.5 + 0.9 * relief);
+  return ground * (1.0 - 0.8 * force * exp2(-far / 0.015)) + light * force * (0.92 + 0.08 * sin(time * 1.7));
+}
+
 fn orbGround(ray: vec3f, view: Pixel, center: vec3f, radius: f32, distance: f32, world: i32,
              time: f32, spin: f32, sun: f32, tint: vec3f, ringAxis: vec3f, ring: f32, orbLight: vec3f) -> vec3f {
   let normal = (ray * distance - center) / radius;
@@ -262,6 +278,7 @@ fn orbGround(ray: vec3f, view: Pixel, center: vec3f, radius: f32, distance: f32,
     let amount = clouds.a * select(1.0, 0.52, district);
     rgb = mix(rgb, clouds.rgb, amount);
   }
+  if (camera.focal.z > 0.0) { rgb = orbWound(rgb, normal, relief, ridge, time, camera.focal.z); }
   let facing = saturate(-dot(normal, ray));
   let haze = exp2(-10.5 * facing);
   let halo = tint * (0.28 + 0.56 * day) + vec3f(0.58, 0.27, 0.10) * sun;

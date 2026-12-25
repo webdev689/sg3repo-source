@@ -1,22 +1,14 @@
-// The shots of the Axis's film: each a camera going from one place to another and from one thing looked at to
-// another, on the ground axisStage.ts lays. Under reduced motion each holds still.
-import type { Camera, Point } from '../render/g.ts';
+// The shots of the Axis's film, on the ground axisStage.ts lays, and how its blows shake them.
+import type { Camera } from '../render/g.ts';
 import { MARK, STRIKE } from './axisClock.ts';
 import type { Ground } from './axisStage.ts';
-import { atan2, clamp, hypot, mix, sin } from './shared.ts';
+import { sin } from './shared.ts';
+import { shoot, type Shot } from './shots.ts';
 
 /** Across the road, on past the ring, and up over the ground there. */
 type Spot = readonly [across: number, ahead: number, up: number];
-interface Shot {
-  readonly until: number;
-  readonly from: readonly [Spot, Spot];
-  readonly to: readonly [Spot, Spot];
-  readonly fov: number;
-  /** How far along it is held where nothing may move. */
-  readonly still?: number;
-}
 
-const shots: readonly Shot[] = [
+const shots: readonly Shot<Spot>[] = [
   // The Panther rolls in, past the ring.
   {
     until: 5.1,
@@ -107,11 +99,24 @@ const shots: readonly Shot[] = [
     ],
     fov: 1.08,
   },
-  // The wave comes over the ring.
+  // The player is on the ring, and it takes them.
+  {
+    until: 35,
+    from: [
+      [-3.3, -4.6, 0.95],
+      [-2.9, -4.3, 0.85],
+    ],
+    to: [
+      [0.1, 0, 1.35],
+      [0.2, 0.4, 2.1],
+    ],
+    fov: 0.86,
+  },
+  // The wave comes over the ring and the three still running for it.
   {
     until: 35.9,
     from: [
-      [2.5, -15.8, 1.05],
+      [2.3, -15.2, 1.1],
       [1.9, -14.4, 1.2],
     ],
     to: [
@@ -120,86 +125,83 @@ const shots: readonly Shot[] = [
     ],
     fov: 0.9,
   },
-  // The player alone, whole, with the Axis over them.
+  // The ring is empty, and the ground it kept.
   {
-    until: 39.4,
+    until: 39.3,
     from: [
-      [-0.62, -3.1, 0.92],
-      [-0.95, -4.4, 0.8],
+      [-1.5, -4.6, 0.62],
+      [-1.1, -3.9, 0.8],
     ],
     to: [
-      [0.35, 0.4, 2.05],
-      [0.4, 3, 3.6],
+      [0.2, 1, 1.9],
+      [0.3, 4, 3.4],
     ],
-    fov: 0.86,
+    fov: 0.95,
   },
-  // What the player sees.
+  // Adair, and the other two held behind.
   {
-    until: 43.4,
+    until: 42.9,
     from: [
-      [-1.1, 3.2, 2.4],
-      [-1, 2.5, 2.2],
+      [2.05, -2.3, 0.95],
+      [1.75, -2.75, 1.1],
     ],
     to: [
-      [-0.4, -7.5, 0.95],
-      [-0.4, -7.5, 1.05],
+      [0.5, -5.8, 0.95],
+      [0.55, -5.8, 1.25],
     ],
-    fov: 0.6,
+    fov: 0.66,
   },
+  // Kovac and Moss, from the ground.
   {
-    until: 47.6,
+    until: 47.1,
     from: [
-      [-2.6, -12.5, 2.2],
-      [-10, -46, 13.5],
+      [-3.7, -4.1, 0.5],
+      [-3.3, -4.5, 0.62],
     ],
     to: [
-      [0, 8, 3.4],
-      [0, STRIKE, 84],
+      [-1.5, -7.2, 1.05],
+      [-1.4, -7.3, 1.3],
     ],
-    fov: 1.14,
-    still: 1,
+    fov: 0.78,
   },
-  // The three of them turn, and the ring takes the player out of their reach.
+  // What they are now stirs, turns to the Axis and goes to it, past the ring.
   {
-    until: 99,
+    until: 51.4,
     from: [
-      [0.9, -13.4, 0.95],
-      [0.7, -12, 1],
+      [-0.2, -2.7, 0.6],
+      [-0.1, -2.4, 0.85],
     ],
     to: [
-      [0, 0, 2.3],
-      [0, 0, 1.9],
+      [-0.5, -7, 1.15],
+      [-0.4, -6.4, 1.2],
     ],
-    fov: 0.7,
+    fov: 0.94,
+  },
+  // Up from the empty ring, past the Axis, into the dark over it.
+  {
+    until: MARK.ends,
+    from: [
+      [-1.6, -15, 2.1],
+      [-5, -44, 26],
+    ],
+    to: [
+      [0, 6, 2.4],
+      [0, STRIKE, 520],
+    ],
+    fov: 1.1,
+    still: 0.45,
   },
 ];
 
-function toward(from: Point, to: Point) {
-  const [x, y, z] = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
-  return { yaw: atan2(x, -z), pitch: atan2(y, hypot(x, z)) };
-}
-
 /** The film's camera `u` seconds in. */
 export function shotAt(ground: Ground, u: number, steady: boolean): Camera {
-  const n = shots.findIndex((each) => u < each.until),
-    shot = shots[n]!,
-    began = n ? shots[n - 1]!.until : 0;
-  const until = shot.until === 99 ? 52 : shot.until;
-  const k = steady ? (shot.still ?? 0.5) : clamp((u - began) / (until - began));
-  // Away gently and to rest gently, but never at a standstill in the middle.
-  const f = mix(k, k * k * (3 - 2 * k), 0.6);
-  const place = ([a, b]: readonly [Spot, Spot]): readonly [Point, Point] => [ground.at(...a), ground.at(...b)];
-  const [p, q] = place(shot.from),
-    [a, b] = place(shot.to);
-  const [first, last] = [toward(p, a), toward(q, b)];
+  const c = shoot(shots, u, steady, (spot) => ground.at(...spot));
   const jolt = (at: number, long: number) => (u < at || steady ? 0 : Math.exp((at - u) / long));
   const shake = 0.05 * jolt(MARK.strikes, 1.5) + (u < 36 ? 0.03 * jolt(33.2, 9) : 0) + 0.012 * jolt(MARK.shows, 5);
   return {
-    x: mix(p[0], q[0], f),
-    y: mix(p[1], q[1], f) + 0.6 * shake * sin(u * 71),
-    z: mix(p[2], q[2], f),
-    yaw: mix(first.yaw, last.yaw, f) + 0.35 * shake * sin(u * 53 + 1),
-    pitch: mix(first.pitch, last.pitch, f) + 0.45 * shake * sin(u * 61),
-    fov: shot.fov,
+    ...c,
+    y: c.y + 0.6 * shake * sin(u * 71),
+    yaw: c.yaw + 0.35 * shake * sin(u * 53 + 1),
+    pitch: c.pitch + 0.45 * shake * sin(u * 61),
   };
 }

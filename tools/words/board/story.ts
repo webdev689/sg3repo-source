@@ -109,7 +109,9 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
   ],
   ['The Meerkat', [{ from: 'finale/enter_finale', nth: [3] }, { from: 'finale/tank_beats' }]],
   ['The second ring', [{ from: 'finale/' }]],
-  ['The debrief on the Iron Vow', [{ from: 'dialogue/scenes.meeting' }]],
+  ['The commander over Raum', [{ from: 'dialogue/scenes.boarding' }]],
+  ['Talking the Foundries over', [{ from: 'dialogue/scenes.foundries' }]],
+  ['The last order', [{ from: 'dialogue/scenes.meeting' }]],
   [
     'Names on the captions',
     [

@@ -1,9 +1,5 @@
-// The Axis's wave as it reaches people: the wall at its front, the ground the ring keeps whole, and what it makes of
-// the three who did not get there.
+// The Axis's wave as it reaches the ring: the wall at its front, and the ground that the ring keeps whole.
 import type { RoadState } from '../../rules/vehicles.ts';
-import type { Stance } from '../crew/trooper.ts';
-import type { facing } from '../field/fronts.ts';
-import { withFieldSeed } from '../field/kit.ts';
 import { marrow, scab, tendril } from '../field/infection.ts';
 import { wisp } from '../field/paint.ts';
 import { soil } from '../operations/ecology.ts';
@@ -11,12 +7,10 @@ import { FINISH } from '../render/geometry.ts';
 import type { Point } from '../render/g.ts';
 import { chance, landHeight } from '../vehicles/roadLand.ts';
 import type { Wave } from '../vehicles/roadTiles.ts';
-import { outburst } from '../vehicles/turnedLand.ts';
-import { SPARED, type Who } from './axisClock.ts';
+import { SPARED } from './axisClock.ts';
 import type { Ground } from './axisStage.ts';
-import { Hostiles } from './elsewhere.ts';
-import { g, run } from './frame.ts';
-import { abs, atan2, clamp, cos, ease, enemySize, hypot, max, min, mix, pi, sin } from './shared.ts';
+import { g } from './frame.ts';
+import { abs, atan2, cos, hypot, max, min, pi, sin } from './shared.ts';
 
 const lit = (rgb: number) => (FINISH.light << 24) | rgb;
 const EMBER = lit(0xff6a3a),
@@ -118,57 +112,4 @@ export function drawShelter(ground: Ground, force: number, steady: boolean, t: n
     }
   }
   g.glow(x, y + 1.5, z, SPARED * 1.3, '#6fdfe8', 0.5 * force);
-}
-
-/** Each one's own body: which husk, and how tall it stands beside the others. */
-const made: Readonly<Record<Exclude<Who, 'You'>, readonly [mask: number, size: number, seed: number]>> = {
-  Kovac: [2, 1.06, 91],
-  Adair: [1, 0.94, 37],
-  Moss: [3, 1, 58],
-};
-
-/** One of them `since` seconds after it passed: crystal and flesh close over them, and something stands up out of it.
- *  Near the end they turn to the player, and come. */
-export function drawChange(
-  who: Exclude<Who, 'You'>,
-  at: Stance,
-  ground: Ground,
-  since: number,
-  u: number,
-  steady: boolean,
-  face: typeof facing,
-) {
-  const [mask, size, seed] = made[who];
-  const k = ease(since / 0.55);
-  const [rx, , rz] = ground.ring;
-  const wakes = ease((u - 44.4 - seed * 0.012) / 1.3),
-    come = max(0, u - 48.2 - seed * 0.006) * 0.62;
-  const far = hypot(rx - at.x, rz - at.z);
-  const [dx, dz] = [(rx - at.x) / far, (rz - at.z) / far];
-  const [x, z] = [at.x + dx * min(come, far - SPARED), at.z + dz * min(come, far - SPARED)];
-  // Until they wake they stand as they were caught, turned off to one side.
-  const turned = mix(seed % 2 ? 1.9 : -1.7, 0, wakes);
-  const [fx, fz] = [dx * cos(turned) - dz * sin(turned), dx * sin(turned) + dz * cos(turned)];
-  const h = enemySize.husk * size * k;
-  const walking = come > 0;
-  const picture = Hostiles.frame(
-    'husk',
-    walking ? 'walk' : 'idle',
-    steady || wakes === 0 ? 0 : walking ? come * 1.5 : run.t,
-    mask,
-    face(fx, fz, g.cam.yaw),
-  );
-  g.cast(picture, x, at.y - h * Hostiles.foot.husk, z, h * Hostiles.aspect.husk, h);
-  g.sprite(picture, x, at.y - h * Hostiles.foot.husk, z, h * Hostiles.aspect.husk, h);
-  g.contact(x, at.y + 0.02, z, 0.6, 0.32);
-  // What closed over them stays where it was, broken open.
-  withFieldSeed(seed * 977, () => {
-    for (let i = 0; i < 3; i++) {
-      const a = seed + i * 2.1,
-        r = 0.75 + 0.3 * chance(seed, i);
-      outburst(g, at.x + r * cos(a), at.y, at.z + r * sin(a), (0.8 + 0.8 * chance(seed, i + 4)) * k, 4);
-    }
-  });
-  const burst = 1 - clamp(since / 0.7);
-  if (burst > 0) g.glow(at.x, at.y + 1, at.z, 2.6 * burst, '#ff7a48', 1.4 * burst);
 }

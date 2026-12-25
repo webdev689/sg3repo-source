@@ -1,0 +1,200 @@
+// The finale's fights, from the Panther under repair to the Meerkat on its tail, at the first album's 100 quarter
+// notes a minute. The drive out of the yard and the chase go through the same bars of harmony, so the one gives way to
+// the other in the middle of a tune.
+const every = (from, to, step, weigh = () => 1) =>
+  Array.from({ length: round((to - from) / step) }, (_, k) => [from + k * step, weigh(k)]);
+const ROAD = harmony(
+  'd2 a2 d3 f3 a3',
+  'd2 a2 d3 f3 a3',
+  'bb1 f2 d3 f3 bb3',
+  'c2 g2 c3 e3 g3',
+  'd2 a2 d3 f3 a3',
+  'f2 c3 f3 a3 c4',
+  'g1 d3 g3 bb3 d4',
+  'a1 e3 a3 c#4 e4',
+  'd2 a2 d3 f3 a3',
+  'bb1 f2 d3 f3 bb3',
+  'g1 d3 g3 bb3 d4',
+  'c2 g2 e3 g3 c4',
+  'bb1 f3 bb3 d4 f4',
+  'c2 g3 c4 e4 g4',
+  'd2 a3 d4 f4 a4',
+  'a1 e3 a3 c#4 e4',
+);
+/** The bed under a bar: its low note, and its chord held by the strings. */
+function bed(beat, chord, swell, beats = 3.95) {
+  add('sub', beat, chord[0], beats, 0.24 * swell);
+  for (const voice of [1, 2, 3, 4])
+    add('strings', beat + 0.03 * voice, chord[voice], beats, 0.085 * swell, voice % 2 ? 0.25 : -0.27, 0.9);
+}
+/** A bar of the road's own drums, with a run on the toms where it `fills`. */
+function road(beat, swell, fills) {
+  hit('kick', 0.33 * swell, 0, beat, [beat + 0.75, 0.55], [beat + 1.5, 0.8], beat + 2, [beat + 2.75, 0.55]);
+  hit('march', 0.3 * swell, 0.12, beat + 1, [beat + 1.75, 0.3], beat + 3, [beat + 3.75, 0.35]);
+  hit('pin', 0.06 * swell, -0.22, ...every(beat, beat + 4, 0.25, (k) => [1, 0.4, 0.7, 0.4][k % 4]));
+  if (!fills) return;
+  hit('tom', 0.32 * swell, 0.24, [beat + 2.5, 0.7], [beat + 2.75, 0.7], [beat + 3, 0.85], [beat + 3.25, 0.8]);
+  hit('tom', 0.36 * swell, -0.24, [beat + 3.5, 0.95], beat + 3.75);
+}
+
+/** The Panther under repair: a clock, a heart, and a chord that climbs over one low note. */
+function mend() {
+  begin(0.6, 8, 0x3e4d);
+  const over = harmony(
+    'd2 a2 d3 f3 a3',
+    'd2 a2 d3 f3 a3',
+    'd2 bb2 d3 f3 bb3',
+    'd2 bb2 d3 g3 bb3',
+    'd2 g2 d3 g3 b3',
+    'd2 g2 d3 g3 c4',
+    'd2 a2 e3 g3 c#4',
+    'd2 a2 e3 a3 c#4',
+  );
+  for (const [bar, chord] of over.entries()) {
+    const [beat, swell] = [4 * bar, 0.72 + 0.06 * bar];
+    bed(beat, chord, swell);
+    drive(beat, chord, bar % 2 ? 'a.a.b.a.c.a.b.d.' : 'a.a.b.a.c.a.b.a.', 0.25, 0.8 * swell);
+    hit('pin', 0.075, 0.3, ...every(beat, beat + 4, 0.5, (k) => (k % 2 ? 0.55 : 1)));
+    hit('kick', 0.4 * swell, 0, beat, [beat + 0.5, 0.6], beat + 2, [beat + 2.5, 0.6]);
+    hit('rim', 0.09, 0.4, beat + 1.5, [beat + 3.25, 0.7]);
+  }
+  line('cello', 8, 'd3:3 f3 | g3:3 f3 | g3:3 d3 | g3:2 a3:2 | e3:3 g3 | c#4:4', 0.17, -0.2, 0.97, 0.7);
+  line('horn', 16, 'g3:4 | a3:4 | g3:4 | a3:2 c#4:2', 0.13, 0.2, 0.96, 0.7);
+  hit('war', 0.34, -0.08, [0, 0.8], [8, 0.8], 16, [22, 0.6], 24, [26, 0.6], [28, 0.8], 30, 31);
+  hit('march', 0.1, 0.2, ...every(24, 32, 0.25, (k) => 0.35 + 0.02 * k));
+  add('wash', 24, 0, 8, 0.05, 0.2);
+  add('air', 0, 0, 12, 0.03, -0.2);
+}
+
+/** The drive out of the yard, to its film (departClock.ts): the motor catches, it pulls away on the second bar, and
+ *  goes through the fence on the last beat of the third. */
+function depart() {
+  begin(0.6, 8, 0xd0e7);
+  const swells = [0.6, 0.8, 0.95, 1.12, 1.1, 1.15, 1.1, 1.1];
+  for (const [bar, swell] of swells.entries()) {
+    const beat = 4 * bar;
+    bed(beat, ROAD[bar], swell);
+    const turn = bar === 0 ? '........a.a.a.a.' : bar < 3 ? 'AabaAabaCabaBaba' : 'AabaCabaDcbaCaba';
+    drive(beat, ROAD[bar], turn, 0.25, 1.35 * swell);
+    if (bar) road(beat, bar < 3 ? 0.62 + 0.14 * bar : 1.05, bar === 2 || bar === 7);
+  }
+  hit('kick', 0.5, 0, 0, [1, 0.5], 2, [2.5, 0.6], [3, 0.8], [3.5, 0.9]);
+  hit('impact', 0.5, 0, [0, 0.7], [4, 0.75], 11, [12, 0.9]);
+  hit('war', 0.42, -0.06, [4, 0.8], [8, 0.8], [10, 0.7], 11, 12, [14.5, 0.6], 16, [18.5, 0.6], 20, 24, 28);
+  line('brass', 4, 'd2/d3:1.5 -:.5 d2/d3:1 f2/f3 | bb2/f3:2 bb2/f3 -', 0.24, 0.1, 0.9, 0.6);
+  line('horn', 11, 'e4:1 | g4:1.5 e4:.5 c4 d4 | d4:1.5 a4:1.5 g4 | f4:2 e4 d4', 0.33, 0.14);
+  line('horn', 24, 'bb4:1.5 a4:.5 g4:2 | a4:3 -', 0.33, 0.14);
+  line('brass', 12, 'c3:2 g3:2 | d3:2 a3 g3 | f3:2 c3:2 | g3:2 d3:2 | a2:2 e3 c#3', 0.25, 0.06, 0.9, 0.5);
+  line('strings', 12, 'c5:2 e5 g5 | a5:3 g5 | f5:2 e5 d5 | d5:2 g5:2 | e5:4', 0.13, -0.3, 0.97, 0.9);
+  for (const [kind, beat, beats, level, pan] of [
+    ['roll', 2, 2, 0.07, 0.2],
+    ['wash', 7, 4, 0.07, -0.2],
+    ['crash', 11, 4, 0.1, 0.2],
+    ['crash', 12, 5, 0.09, -0.25],
+    ['roll', 26, 2, 0.05, -0.2],
+    ['crash', 28, 4, 0.06, 0.2],
+  ])
+    add(kind, beat, 0, beats, level, pan);
+}
+
+/** The chase: the tune goes from the horns to the strings, and climbs with both. */
+function chase() {
+  begin(0.6, 16, 0xc4a5);
+  for (const [bar, chord] of ROAD.entries()) {
+    const [beat, part] = [4 * bar, floor(bar / 4)];
+    const swell = [1, 1.05, 1.02, 1.16][part];
+    bed(beat, chord, swell);
+    const turn = ['AabaCabaBabaCaba', 'AabaCabaDcbaCaba', 'AbcbDcbaAbcbDcdc', 'AbcdCbcdDcbcDcdc'][part];
+    drive(beat, chord, turn, 0.25, 1.35 * swell);
+    road(beat, [0.95, 1, 0.98, 1.08][part], bar % 4 === 3);
+  }
+  // The brass strikes at them before the horns take the tune.
+  line('brass', 0, 'd3/a3:.5 -:1 d3/a3:.5 -:1 f3/a3 | d3/a3:.5 -:1 d3/a3:.5 -:.5 a3:.5 g3/c4', 0.24, 0.1, 0.86, 0.5);
+  line('brass', 8, 'bb2/f3:.5 -:1 bb2/f3:.5 -:1 d3/bb3 | c3/g3:1.5 e3:.5 g3/c4 e3/g3', 0.25, 0.1, 0.88, 0.5);
+  line('horn', 16, 'd4:1.5 a4:1.5 g4 | f4:2 e4 d4 | bb4:1.5 a4:.5 g4:2 | a4:3 -', 0.33, 0.14, 0.94, 0.5);
+  line('strings', 32, 'a4:1.5 d5:1.5 e5 | f5:2 d5:2 | bb4:1.5 d5:.5 g5:2 | e5:3 c5', 0.24, -0.25, 0.97, 1);
+  line('horn', 32, 'f4:3 a4 | bb4:2 f4:2 | d4:2 bb4 g4 | g4:2 c5:2', 0.2, 0.2, 0.94, 0.5);
+  line('horn', 48, 'd4:1 f4 bb4 d5 | c5:1.5 g4:.5 c5:2 | a4:1.5 d5:1.5 c5 | a4:2 c#5:2', 0.34, 0.14, 0.94, 0.6);
+  line('strings', 48, 'f5:2 d5 f5 | e5:1.5 g5:.5 e5:2 | f5:1.5 a5:1.5 g5 | e5:2 e5 c#5', 0.22, -0.26, 0.97, 1.1);
+  line('brass', 16, 'd3:2 a3:2 | f3:2 c3:2 | g3:2 d3 g3 | a2:2 e3 a3', 0.22, 0.05, 0.9, 0.5);
+  line('brass', 48, 'bb2:2 f3:2 | c3:2 g3:2 | d3:1.5 a3:1.5 f3 | a2:2 e3 c#3', 0.27, 0.05, 0.9, 0.5);
+  line('choir', 48, 'd4/f4:4 | e4/g4:4 | f4/a4:4 | e4/a4:3.5 -:.5', 0.09, 0.15);
+  hit('war', 0.42, -0.07, ...every(0, 64, 4), ...every(6.5, 48, 8, () => 0.62));
+  hit('war', 0.4, 0.07, [50, 0.7], [54, 0.7], [58, 0.8], [60, 0.9], 62, 63);
+  hit('impact', 0.5, 0, [0, 0.9], [16, 0.7], 32, [48, 0.9]);
+  for (const [kind, beat, beats, level, pan] of [
+    ['crash', 0, 5, 0.08, 0.25],
+    ['crash', 16, 4, 0.06, -0.25],
+    ['wash', 27, 5, 0.06, 0.2],
+    ['crash', 32, 5, 0.08, 0.2],
+    ['wash', 43, 5, 0.06, -0.2],
+    ['crash', 48, 5, 0.08, -0.2],
+    ['roll', 61.5, 2.5, 0.09, 0.15],
+  ])
+    add(kind, beat, 0, beats, level, pan);
+}
+
+/** The Meerkat: half as many blows and each twice as heavy, over a note that leans on the one above it. */
+function tank() {
+  begin(0.6, 16, 0x7a4c);
+  const chords = harmony(
+    'd2 a2 d3 f3 a3',
+    'd2 a2 d3 f3 a3',
+    'eb2 bb2 eb3 g3 bb3',
+    'd2 a2 d3 f3 a3',
+    'bb1 f2 d3 f3 bb3',
+    'bb1 f2 db3 f3 bb3',
+    'g1 d3 g3 bb3 d4',
+    'a1 e3 g3 c#4 e4',
+    'd2 a2 d3 f3 a3',
+    'eb2 bb2 eb3 g3 bb3',
+    'f2 c3 f3 ab3 c4',
+    'e2 b2 e3 g3 bb3',
+    'd2 a2 f3 a3 d4',
+    'bb1 f3 bb3 d4 bb4',
+    'g1 d3 bb3 d4 g4',
+    'a1 e3 a3 c#4 g4',
+  );
+  for (const [bar, chord] of chords.entries()) {
+    const [beat, part] = [4 * bar, floor(bar / 4)];
+    const swell = [1.05, 1.08, 1.12, 1.2][part];
+    bed(beat, chord, swell);
+    const turn = ['A..aA..aA.aaA.b.', 'A.aaA.aaB.aaC.b.', 'AabaAabaBabaCaba', 'AbabCbabDbabCbdb'][part];
+    drive(beat, chord, turn, 0.25, 1.5 * swell);
+    hit('kick', 0.36 * swell, 0, beat, [beat + 0.75, 0.7], [beat + 1.5, 0.7], [beat + 2.5, 0.85], [beat + 3.25, 0.5]);
+    hit('war', 0.42 * swell, -0.06, beat, [beat + 1.5, 0.55], [beat + 2.5, 0.65]);
+    hit('march', 0.36 * swell, 0.1, beat + 2, [beat + 2.12, 0.4], [beat + 3.5, 0.3], [beat + 3.75, 0.45]);
+    hit('rim', 0.075, 0.36, ...every(beat, beat + 4, 0.5, (k) => [0.5, 1, 0.6, 1][k % 4]));
+    if (part > 1) hit('pin', 0.055, -0.25, ...every(beat, beat + 4, 0.25, (k) => (k % 2 ? 0.5 : 1)));
+    if (bar % 4 === 3) hit('tom', 0.4, -0.2, ...every(beat + 2, beat + 4, 0.25, (k) => 0.6 + 0.05 * k));
+  }
+  line('brass', 0, 'd2/d3:1.5 eb3:.5 d2/d3:2 | a2:1.5 c3:.5 d3:2', 0.36, 0.08, 0.93, 0.8);
+  line('brass', 8, 'eb2/eb3:1.5 g3:.5 eb3:2 | d2/d3:3 -', 0.36, 0.08, 0.93, 0.8);
+  line('brass', 16, 'bb2/f3:1.5 d3:.5 f3:2 | bb2/db3:2 f3:2', 0.34, 0.08, 0.93, 0.8);
+  line('brass', 24, 'g2/d3:2 bb2 d3 | a2/e3:1.5 a2:.5 c#3:2', 0.34, 0.08, 0.93, 0.8);
+  line('horn', 16, 'f4:1.5 bb4:.5 a4:2 | f4:2 db4:2 | d4:1.5 g4:.5 bb4:2 | a4:2 g4 e4', 0.27, 0.18, 0.95, 0.7);
+  line('brass', 32, 'd3:1.5 eb3:.5 d3 a2 | eb3:1.5 g3:.5 bb3:2', 0.36, 0.06, 0.93, 0.8);
+  line('brass', 40, 'f3:1.5 ab3:.5 c4:2 | bb3:1.5 g3:.5 e3:2', 0.36, 0.06, 0.93, 0.8);
+  line('strings', 32, 'a4:4 | bb4:4 | c5:4 | bb4:2 e5:2', 0.17, -0.28, 0.98, 1.2);
+  line('choir', 32, 'd4/a4:4 | eb4/bb4:4 | f4/c5:4 | e4/bb4:4', 0.12, 0.12);
+  // The road's own tune stands up against it.
+  line('horn', 48, 'd4:1.5 a4:1.5 g4 | f4:2 e4 d4 | bb4:1.5 a4:.5 g4 d5 | c#5:3 -', 0.36, 0.15, 0.94, 0.6);
+  line('strings', 48, 'd5:2 a5:2 | bb4:2 d5:2 | g5:2 bb5 a5 | g5:2 e5:2', 0.2, -0.26, 0.97, 1.1);
+  line('brass', 48, 'd3:1 -:.5 d3:.5 f3 a3 | bb2:2 f3:2 | g2:2 d3:2 | a2:1 a2 c#3 e3', 0.31, 0.05, 0.9, 0.7);
+  line('choir', 48, 'f4/a4:4 | d4/bb4:4 | g4/bb4:4 | e4/a4:3.5 -:.5', 0.12, 0.12);
+  hit('impact', 0.6, 0, 0, [8, 0.7], [16, 0.8], 32, [40, 0.7], 48, [60, 0.7]);
+  for (const [kind, beat, beats, level, pan] of [
+    ['crash', 0, 5, 0.09, -0.2],
+    ['wash', 11, 5, 0.06, 0.25],
+    ['crash', 16, 5, 0.07, 0.2],
+    ['wash', 26, 6, 0.08, -0.2],
+    ['crash', 32, 5, 0.09, 0.2],
+    ['wash', 42, 6, 0.08, 0.2],
+    ['crash', 48, 5, 0.1, -0.2],
+    ['roll', 61, 3, 0.1, 0.1],
+  ])
+    add(kind, beat, 0, beats, level, pan);
+}
+
+({ mend, depart, chase, tank })[process.argv.at(-1)]();
+play();

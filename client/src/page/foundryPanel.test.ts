@@ -31,14 +31,14 @@ const draft: FoundryView = {
 };
 
 test('the final step opens four briefings without a pledge action, even while the catalog loads', () => {
-  assert.match(historyCard(menu.vessel), /Choose a Foundry/);
-  assert.doesNotMatch(historyCard(), /Choose a Foundry/);
+  assert.match(historyCard(menu.vessel), /Confirm background/);
+  assert.doesNotMatch(historyCard(), /Confirm background/);
   const lobby = foundryPanel(menu, null, draft);
   assert.equal(lobby.match(/data-fo="card/g)?.length, 4);
   assert.doesNotMatch(lobby, /data-fo="(review|sign)"/);
   for (const faction of factions) assert.ok(lobby.includes(factionGlyph(faction)));
-  const legacy = foundryPanel({ ...menu, returning: true }, null, draft);
-  assert.doesNotMatch(legacy, /Background|03 of 03|03 \/ 03/);
+  // There is no way back from it: the background was confirmed long before.
+  assert.doesNotMatch(lobby, /Background|data-fo="back"/);
 });
 
 test('each history, ship and final review belongs to the selected Foundry and the same rescued Starfarer', () => {

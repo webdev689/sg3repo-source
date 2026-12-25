@@ -7,7 +7,7 @@ import type { KeptCommanders } from '../net/commanders.ts';
 import { type Choice, type CommanderSaid, type Commanders, COMMANDERS_DOWN } from '../platform/messages.ts';
 import { phases } from '../platform/introStage.ts';
 import { lookOf } from '../platform/wardrobe.ts';
-import type { MissionFile } from '../rules/mission.ts';
+import type { MissionFile, Step } from '../rules/mission.ts';
 import type { Shell } from './shell.ts';
 import type { ShellOut } from './shellOut.ts';
 
@@ -16,6 +16,10 @@ const CALLSIGN = /^[A-Za-z0-9_-]{3,18}$/;
 
 /** The opening of a commander from before there was one: they have been met. */
 const MET = { seed: 0, vessel: '', livery: 0, commander: true } as const;
+
+/** Steps that a file from before the finale or its vessel's film was kept at, as `saved_at` in the rules' `steps.rs`
+ *  reads them. */
+const KEPT_AT: Partial<Record<string, Step>> = { extract: 'repair', commission: 'boarding' };
 
 /** What a slot's file says of its commander, or null for none: a file the rules would not resume is none. */
 export function commanderOf(file: string | null): CommanderSaid | null {
@@ -27,8 +31,7 @@ export function commanderOf(file: string | null): CommanderSaid | null {
   }
   if (typeof read !== 'object' || read === null) return null;
   const { alias, look, cleared, intro, wardrobe, haul, title = noTitle } = read;
-  // One kept before the finale has the old ending's name, as `saved_at` in the rules' `steps.rs` reads it.
-  const save = (read.save as string) === 'extract' ? 'repair' : read.save;
+  const save = (read.save && KEPT_AT[read.save]) ?? read.save;
   if (typeof alias !== 'string' || !CALLSIGN.test(alias) || !save || !Object.hasOwn(phases, save) || !look) return null;
   const worn = lookOf({ save, look, ...(intro && { intro }), ...(wardrobe && { wardrobe }) });
   const { level } = careerOf((haul as { bank?: { credits?: number } } | undefined)?.bank?.credits ?? 0);

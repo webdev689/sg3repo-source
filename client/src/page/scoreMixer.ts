@@ -236,7 +236,8 @@ export function lastBar(loop: Loop, end: number): void {
   level.linearRampToValueAtTime(0, end);
 }
 
-/** Retain phase when two narrative cues share a recording and speed. */
+/** Retain phase when two narrative cues share a recording and speed. The old fades over `fade` seconds, and the new
+ *  comes up over as long, or over `rise`. */
 export function blend(
   audio: BaseAudioContext,
   old: Loop | null,
@@ -246,7 +247,7 @@ export function blend(
   t: number,
   fade: number,
   phase: number,
-  finish?: (source: AudioBufferSourceNode) => void,
+  { rise = fade, finish }: { rise?: number; finish?: ((source: AudioBufferSourceNode) => void) | undefined } = {},
 ): Loop {
   const base = level * sample.gain;
   if (
@@ -268,8 +269,8 @@ export function blend(
   src.playbackRate.value = sample.rate;
   gain.gain.setValueAtTime(0, t);
   for (let i = 1; i <= 16; i++)
-    gain.gain.linearRampToValueAtTime(base * Math.sin((Math.PI * i) / 32), t + (fade * i) / 16);
-  const voice = { src, gain, base, settled: t + fade };
+    gain.gain.linearRampToValueAtTime(base * Math.sin((Math.PI * i) / 32), t + (rise * i) / 16);
+  const voice = { src, gain, base, settled: t + rise };
   if (finish) lastBar(voice, t + sample.buffer.duration / sample.rate);
   src.onended = () => {
     finish?.(src);

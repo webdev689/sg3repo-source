@@ -288,7 +288,8 @@ fn a_pause_holds_the_player_and_the_title_saves_and_resumes_at_the_checkpoint() 
     rig.until(2.5, IDLE, |run| run.step != Step::Crossing);
     assert_eq!(rig.run.step, Step::Breach);
     assert_eq!(rig.run.profile.alias, "PadTest");
-    for refused in [Step::Title, Step::Crossing, Step::Account, Step::Commission, Step::Create, Step::History] {
+    let forms = [Step::Account, Step::Create, Step::History, Step::Commission, Step::Pledge];
+    for refused in [Step::Title, Step::Crossing].into_iter().chain(forms) {
         rig.run.step = refused;
         rig.run.stage = refused.stage();
         rig.act(&Act::Pause);

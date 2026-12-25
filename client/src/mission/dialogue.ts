@@ -1,7 +1,7 @@
 // Client-side radio edit for The Hollow Orbit. Use the mission clock everywhere,
 // including pauses. Never feed presentation state back to the simulation or save.
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
-import { caption, isDirected, spanFor } from '../platform/directions.ts';
+import { caption, cleanAlias, isDirected, spanFor } from '../platform/directions.ts';
 import type { MissionEvent, MissionState, Step } from '../rules/mission.ts';
 import { rescueLine } from './rescueDialogue.ts';
 import { PassageDialogue } from './passageDialogue.ts';
@@ -64,16 +64,32 @@ const scenes: Partial<Record<Step, readonly Cue[]>> = {
     [0.27, 2.2, 'Venn', 'Haha! Fletcher inbound!'],
     [4.5, 6.2, 'Venn', 'That’ll keep them down.'],
   ],
+  // The commander names the dead over the burning world. The vessel's deck is seen from 17.6 s.
+  boarding: [
+    [3.8, 8.9, 'Venn', 'Iles. Okafor. Reyes. Hale. Kovac. Adair. Moss.'],
+    [10.2, 15.4, 'Venn', 'All of these Starfarers were good men. I wouldn’t have traded them for anything.'],
+    [20.4, 23, 'You', 'Reporting, Commander. It’s just me.'],
+    [23.6, 28.4, 'Venn', 'At ease, {call}. I’m.. I’m sorry. This entire operation is a wash.'],
+    [28.8, 32.6, 'Venn', 'You are all that’s left, and the universe remains in chaos.'],
+    [33, 35.4, 'You', 'All this time, I’ve only heard your voice.'],
+    [35.9, 38.7, 'Venn', 'You should know who sent you down there.'],
+    [39.4, 41.5, 'Venn', 'I’m {commander}.'],
+  ],
+  foundries: [
+    [0.8, 4, 'You', 'So that’s it. One soldier and an empty ship.'],
+    [5, 9, 'Venn', 'For now. The Foundries have soldiers. We need one of them behind us.'],
+    [9.3, 12.5, 'You', 'Dorset’s a Foundry. They spent all day shooting at me.'],
+    [12.9, 17, 'Venn', 'They trust no one. Crimson wants order, and the Syndicate wants paying.'],
+    [17.4, 19.1, 'You', 'What about the Collective?'],
+    [19.4, 23.2, 'Venn', 'They share what they grow. They expect the same from us.'],
+    [23.6, 25.4, 'You', 'Then who do we stand with?'],
+    [25.8, 29.2, 'Venn', 'Once I sign, it’s for good. Let me see their terms.'],
+  ],
   meeting: [
-    [0.36, 5.1, 'Venn', 'At ease, {call}. I’m.. I’m sorry. This entire operation is a wash.'],
-    [5.5, 10.4, 'Venn', 'All of these Starfarers were good men. I wouldn’t have traded them for anything.'],
-    [10.8, 14.6, 'Venn', 'You are all that’s left, and the universe remains in chaos.'],
-    [15, 18.1, 'Venn', 'We move forward, and we remember the fallen.'],
+    [0.7, 2.3, 'You', 'Orders, Commander?'],
+    [2.8, 6.4, 'Venn', 'We move forward, and we remember the fallen.'],
   ],
 };
-
-/** What the commander says at the debrief. The officer's face and the voice share its clock. */
-export const debriefing = scenes.meeting!;
 
 const tape = [
   ['Okafor  /  West recorder', 'Every Deep Reach ship came back empty. Why?'],
@@ -85,10 +101,20 @@ function at(run: MissionState, a: number, b: number, who: string, text: string):
   return { who, text, born: run.t - run.age + a, end: run.t - run.age + b, tag: null };
 }
 
+/** What the commander is called: by the name on the file, or on one from before the first drop, Venn. */
+const commander = ({ profile }: MissionState) => (profile?.intro ? cleanAlias(profile.alias) : 'Venn');
+
 function cinematic(run: MissionState): Line | null {
   for (const [start, stop, who, message] of scenes[run.step] ?? []) {
     if (run.age < start) return null;
-    if (run.age < stop) return at(run, start, stop, who, message);
+    if (run.age < stop)
+      return at(
+        run,
+        start,
+        stop,
+        who,
+        message.replace('{commander}', () => commander(run)),
+      );
   }
   return null;
 }
@@ -233,7 +259,7 @@ export class OrbitDialogue {
     } else if (step === 'survivors' && note?.who === 'Venn' && run.host?.some((foe) => foe.flicker)) {
       // The gallery warning follows first contact, independent of passage briefings.
       if (t >= note.born && t < note.end) line = note;
-    } else if (step === 'repair' || step === 'chase' || step === 'tank' || step === 'axis') {
+    } else if (['repair', 'depart', 'chase', 'tank', 'axis'].includes(step)) {
       // From here the rules speak every line, as the beats they belong to come round.
       line = note;
     } else if (step === 'boss') {

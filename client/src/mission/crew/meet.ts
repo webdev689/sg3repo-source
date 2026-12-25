@@ -1,27 +1,37 @@
-// A performance on the Keel. Two actors use the same native kit with separate
-// surfaces. Their feet stay on the deck as the camera changes position.
+// The cast of a film on the vessel's deck. Two actors use the same native kit with separate surfaces. Their feet stay
+// on the deck as the camera changes position.
 import type { Camera } from '../render/g.ts';
 import { basis, project } from '../render/geometry.ts';
 import { rig } from './atlas.ts';
 import { actor } from './body.ts';
 import { even } from './even.ts';
-import { commander, type Config } from './look.ts';
-import { facing, frameOf, pivot, width, height, type Clip } from './native.ts';
+import type { Config } from './look.ts';
+import { frameOf, pivot, width, height, type Clip } from './native.ts';
 import { canvas, type Pen } from './pen.ts';
 import { silhouette } from './silhouette.ts';
-import { delivery } from './speech.ts';
 
 const metres = 0.031;
-const mark = 1.16;
-// The crew stands on the round bridge, clear of the chart table. Venn's older walk crosses nearer the passage.
-const bridgeZ = -9.82;
-const passageZ = -8.62;
 // Inner edge of the Keel's port ceiling strip beside the chart. This ray
 // lands in the open aisle, clear of the table in the foreground.
 const lamp = { x: -2.01, y: 4.67, z: -10.494 };
 
+/** Where someone stands on the deck and what they do there. */
+export interface Role {
+  readonly x: number;
+  readonly z: number;
+  /** The way they face, radians round from aft, a quarter turn being to starboard; or as the player turned them. */
+  readonly faces: number | { readonly turned: number };
+  readonly clip: Clip;
+  /** Seconds into the clip. */
+  readonly t: number;
+  readonly speaking?: boolean;
+  /** How far they are in the dark, 0 to 1. */
+  readonly shade?: number;
+}
+
 interface Figure {
   readonly sprite: OffscreenCanvas;
+  readonly dark: OffscreenCanvas | undefined;
   readonly shade: OffscreenCanvas;
   /** Where each boot meets the deck, in cell pixels from the pivot, and how much weight it bears, 0 to 1. */
   readonly soles: readonly (readonly [number, number, number])[];
@@ -32,9 +42,9 @@ function cast() {
   const shade = canvas(width, height).getContext('2d')!;
   let held = '';
   let figure: Figure;
-  return (look: Config, clip: Clip, t: number, direction: number, speaking = false, hidden = false) => {
+  return (look: Config, { clip, t, speaking = false, shade: hidden = 0 }: Role, direction: number) => {
     const index = frameOf(rig, clip, t);
-    const key = JSON.stringify([look, clip, index, direction, speaking, hidden]);
+    const key = JSON.stringify([look, clip, index, direction, speaking, hidden > 0]);
     if (held !== key) {
       const pose = draw(look, clip, index, direction, undefined, speaking);
       // Tint only the current cell's alpha. The separate mask leaves the uniform intact.
@@ -46,7 +56,8 @@ function cast() {
       falloff.addColorStop(1, '#01050a29');
       shade.fillStyle = falloff;
       shade.fillRect(0, 0, width, height);
-      figure = { sprite: hidden ? silhouette(pose) : pose, shade: shade.canvas, soles: soles(clip, index, direction) };
+      const dark = hidden > 0 ? silhouette(pose) : undefined;
+      figure = { sprite: pose, dark, shade: shade.canvas, soles: soles(clip, index, direction) };
       held = key;
     }
     return figure;
@@ -65,12 +76,15 @@ function soles(clip: Clip, index: number, direction: number) {
 const officer = cast();
 const soldier = cast();
 
-function place(ctx: Pen, cam: Camera, w: number, h: number, { sprite, shade, soles }: Figure, u: number, v = bridgeZ) {
+function place(ctx: Pen, cam: Camera, w: number, h: number, draw: typeof officer, look: Config, role: Role) {
+  const { x: u, z: v, faces } = role;
   const lens = basis(cam);
   const deck = (x: number, z: number) => project(cam, lens, x, 0, z, w, h);
   const { x, y, k } = deck(u, v);
   const scale = k * metres;
-  if (x + (width - pivot[0]) * scale <= 0 || x - pivot[0] * scale >= w) return;
+  if (!(k > 0) || x + (width - pivot[0]) * scale <= 0 || x - pivot[0] * scale >= w) return;
+  const direction = typeof faces === 'number' ? Math.round(((faces + cam.yaw) * 4) / Math.PI) & 7 : faces.turned;
+  const { sprite, dark, shade, soles } = draw(look, role, direction);
   // Fit the cast between the boot pivot and the ray through the top of the 60 px rig.
   const rise = 60 * metres;
   const reach = rise / (lamp.y - rise);
@@ -95,66 +109,24 @@ function place(ctx: Pen, cam: Camera, w: number, h: number, { sprite, shade, sol
     ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
   }
-  even(ctx, sprite, -pivot[0], -pivot[1], width, height);
+  // Whoever is wholly in the dark shows nothing of themselves through it.
+  if (!dark || role.shade! < 1) even(ctx, sprite, -pivot[0], -pivot[1], width, height);
+  if (dark) {
+    ctx.globalAlpha *= role.shade!;
+    even(ctx, dark, -pivot[0], -pivot[1], width, height);
+  }
   ctx.restore();
 }
 
-/** One full walk cycle into position, then the recruit salutes. The officer turns to
- *  face the lens and holds that same mark for the entire character editor. */
-export function aboard(
-  ctx: Pen,
-  cam: Camera,
-  w: number,
-  h: number,
-  t: number,
-  recruit: Config,
-  look: Config,
-  preview: boolean,
-) {
-  if (preview) {
-    // Wide displays can still see the port side after the pan. Keep the
-    // recruit on their mark in the salute's final (idle) pose through edits.
-    place(ctx, cam, w, h, soldier(recruit, 'idle', 0, 1), -mark);
-    place(ctx, cam, w, h, officer(look, 'idle', 0, facing), mark);
-    return;
-  }
-  const step = rig.timing.walk;
-  const stop = (step.frames * step.ms) / 1000;
-  const travel = step.travelPx! * metres * Math.max(0, 1 - t / stop);
-  const salute = t - stop - 0.27;
-  const pilot =
-    t < stop
-      ? soldier(recruit, 'walk', t, 2)
-      : salute < 0
-        ? soldier(recruit, 'idle', 0, 1)
-        : soldier(recruit, 'salute', salute, 1);
-  place(ctx, cam, w, h, pilot, -mark - travel);
-  place(ctx, cam, w, h, officer(look, 'idle', 0, t < 4.92 ? 7 : 0, false, true), mark);
+/** Draws the commander and the recruit from `cam`, whoever is farther off first. */
+export function meet(ctx: Pen, cam: Camera, w: number, h: number, looks: readonly [Config, Config], roles: Roles) {
+  const far = ({ x, z }: Role) => Math.hypot(x - cam.x, z - cam.z);
+  const cast = [() => place(ctx, cam, w, h, officer, looks[0], roles[0])];
+  const recruit = () => place(ctx, cam, w, h, soldier, looks[1], roles[1]);
+  if (far(roles[1]) > far(roles[0])) cast.unshift(recruit);
+  else cast.push(recruit);
+  for (const one of cast) one();
 }
 
-export interface Meeting {
-  readonly officer: Config;
-  readonly recruit: Config;
-  readonly speaking: boolean;
-}
-
-/** When the commander salutes, seconds into the debrief. */
-const salutesAt = 16.9;
-
-/** Legacy files keep Venn's walk from starboard. New crews stay in the marks established
- *  at boarding. Both salute as the commander's last line ends. */
-export function meet(ctx: Pen, cam: Camera, t: number, w: number, h: number, alias: string, pair?: Meeting) {
-  const step = rig.timing.walk;
-  const stop = pair ? 0 : (2 * step.frames * step.ms) / 1000;
-  const salute = t >= salutesAt;
-  const clip = t < stop ? 'walk' : salute ? 'salute' : 'talk';
-  const clock = t - (t < stop ? 0 : salute ? salutesAt : stop);
-  const speaking = pair?.speaking ?? delivery(t, alias) > 0;
-  const sprite = officer(pair ? pair.officer : commander, clip, clock, pair ? 7 : 0, speaking);
-  if (pair) {
-    const reply = t - salutesAt - 0.22;
-    place(ctx, cam, w, h, soldier(pair.recruit, reply >= 0 ? 'salute' : 'idle', reply, 1), -mark);
-  }
-  const at = pair ? mark : 2.43 - 2 * step.travelPx! * metres * Math.min(1, t / stop);
-  place(ctx, cam, w, h, sprite, at, pair ? bridgeZ : passageZ);
-}
+/** What the commander does, and what the recruit does. */
+export type Roles = readonly [officer: Role, recruit: Role];

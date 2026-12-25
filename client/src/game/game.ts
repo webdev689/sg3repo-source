@@ -282,7 +282,7 @@ export async function runGame(
     left: () => {
       const back = mission.state()!;
       sparks = [];
-      shell.made(back, [{ kind: 'scene', step: back.step, prev: 'transit' }]);
+      shell.made(back, [{ kind: 'scene', step: back.step, prev: 'meeting' }]);
       crew?.ask(slot());
       // Left to switch commander, which is done at the title.
       if (shell.switching) shell.act({ title: true });

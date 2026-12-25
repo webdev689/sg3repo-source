@@ -277,7 +277,7 @@ test('command records name the vessel, keep the field kit separate and carry the
     assert.doesNotMatch(card, /<Last>|Militia fatigues|Starting weapon|Random issue|Resume search|Deep Reach wreck/);
   }
   assert.match(appearance, /Fleet officer/);
-  assert.match(history, /Choose a Foundry/);
+  assert.match(history, /Confirm background/);
   assert.doesNotMatch(history, /Take command/);
   assert.match(history, /02 \/ 03/);
   assert.match(history, /Edit look/);

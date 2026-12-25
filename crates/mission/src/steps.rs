@@ -18,8 +18,13 @@ pub(crate) const NEW_FILE: Step = Step::Survey;
 
 /// The checkpoint a save names, if it names one.
 pub(crate) fn saved_at(name: &str) -> Option<Step> {
-    // Before the finale, the ring itself took the player home from here.
-    let name = if name == "extract" { "repair" } else { name };
+    let name = match name {
+        // Before the finale, the ring itself took the player home from here.
+        "extract" => "repair",
+        // The registry was once the first form aboard, ahead of the film.
+        "commission" => "boarding",
+        _ => name,
+    };
     Step::named(name).filter(|step| CHECKPOINTS.contains(step))
 }
 
@@ -27,12 +32,17 @@ pub(crate) fn saved_at(name: &str) -> Option<Step> {
 /// Search, but only a real wall choice can advance it to a later checkpoint.
 pub(crate) fn resume_file(save: Step, file: &Profile) -> Option<Step> {
     let Some(intro) = &file.intro else {
-        return (!matches!(save, Step::Commission | Step::Boarding))
+        return (!matches!(save, Step::Boarding | Step::Foundries))
             .then(|| resumed(save, file.cleared, file.starter.is_some()));
     };
-    let aboard = matches!(save, Step::Boarding | Step::Create | Step::History | Step::Orbit);
+    // The vessel is named last of the commander's forms. It was once named first, so a file can have it before then.
+    let nameless = match save {
+        Step::Foundries | Step::Orbit => intro.vessel.is_empty(),
+        Step::Boarding | Step::Create | Step::History => false,
+        _ => !intro.vessel.is_empty(),
+    };
     let unarmed = matches!(save, Step::Survey | Step::Search);
-    if aboard == intro.vessel.is_empty()
+    if nameless
         || intro.commander != file.cleared
         || file.cleared != (save == Step::Orbit)
         || unarmed != file.starter.is_none()
@@ -65,7 +75,7 @@ pub(crate) fn in_field(save: Step) -> bool {
 
 /// Whether an expedition saved at `save` is past the ring, its commander in the officer's uniform.
 pub(crate) const fn officer(save: Step) -> bool {
-    matches!(save, Step::Commission | Step::Boarding | Step::Create | Step::History | Step::Orbit)
+    matches!(save, Step::Boarding | Step::Create | Step::History | Step::Foundries | Step::Orbit)
 }
 
 impl Run {
@@ -223,7 +233,6 @@ impl Run {
     /// `enter(next)`.
     pub fn enter(&mut self, next: Step) {
         let prev = self.step;
-        let watched = prev.reel().is_some_and(|reel| self.age >= reel);
         // The first two scouts carry over from Search into Breach. A Breach
         // checkpoint recreates both in the same first group of four vent runners.
         // A continuous approach already spawned the perimeter during Emerge.
@@ -233,7 +242,7 @@ impl Run {
         {
             self.loot.recount(self.n);
         }
-        if matches!(next, Step::Throw | Step::Emerge | Step::Chase | Step::Transit | Step::Orbit) {
+        if matches!(next, Step::Throw | Step::Emerge | Step::Depart | Step::Chase | Step::Boarding | Step::Orbit) {
             self.loot.clear();
         }
         if !next.manual() {
@@ -243,11 +252,8 @@ impl Run {
         if !matches!(next, Step::Pad | Step::Siege | Step::Repair) {
             self.disarm();
         }
-        if next == Step::Transit {
-            self.support.supplies = None;
-        }
-        // The road is drawn until the ring has taken the player off it.
-        if prev == Step::Transit {
+        // The road is drawn until the Axis's film has left it.
+        if next == Step::Boarding {
             self.vehicles.clear();
             self.pursuit = None;
         }
@@ -258,17 +264,17 @@ impl Run {
             self.stage.frags = true;
             self.stage.spares_player = true;
         }
-        if expedition && next == Step::Transit && prev == Step::Axis {
-            // The ring took the soldier. A disconnect during the flash must
-            // resume at the registry with the haul secured exactly once.
+        if next == Step::Boarding && prev == Step::Axis {
+            // The ring took the soldier, and what they carried is theirs to keep.
             self.profile.secure_haul();
-            self.profile.look[5..].copy_from_slice(&[0, OFFICER]);
-            self.checkpoint(Step::Commission);
+            if expedition {
+                self.profile.look[5..].copy_from_slice(&[0, OFFICER]);
+            }
         }
         self.rescue = (next == Step::Search && !self.profile.practice && !self.profile.drill)
             .then(|| crate::rescue::Rescue::start(self.profile.rescue_done));
         self.age = 0.0;
-        if matches!(next, Step::Create | Step::History | Step::Account | Step::Title) {
+        if next.form() {
             self.note = None;
         }
         if !expedition && matches!(next, Step::Descent | Step::Wake | Step::Create) {
@@ -309,7 +315,7 @@ impl Run {
         if next == Step::Vault {
             self.profile.vault_frags = Some(self.frags);
         }
-        if matches!(next, Step::Emerge | Step::Transit | Step::Orbit) {
+        if matches!(next, Step::Emerge | Step::Depart | Step::Boarding | Step::Orbit) {
             self.frag = None;
         }
         if next == Step::Search {
@@ -441,20 +447,13 @@ impl Run {
             self.leave_panther();
         }
         self.enter_finale(next);
-        if next == Step::Transit {
-            // A film watched to its end has sounded it.
-            if !(watched && prev == Step::Axis) {
-                self.sound("transmat");
-            }
+        if matches!(next, Step::Boarding | Step::Foundries) {
             self.note = None;
             self.gun = None;
         }
         if next == Step::Meeting {
             self.note = None;
             self.reset_player(-10.2, -3.25);
-            if prev == Step::Transit {
-                self.profile.secure_haul();
-            }
             self.profile.cleared = true;
             self.checkpoint(Step::Orbit);
         }
@@ -464,8 +463,12 @@ impl Run {
             self.reset_player(-6.15, 0.0);
             self.player.pitch = -0.13;
         }
-        let saved_here = next.checkpoint().is_some() && !matches!(next, Step::Orbit | Step::Survey | Step::Commission);
-        if saved_here && !(prev == Step::Radio && next == Step::Search) {
+        // A file from before the expeditions has no forms to come back to, so it stays at the Axis until the debrief.
+        let saved_here = next.checkpoint().is_some()
+            && !matches!(next, Step::Orbit | Step::Survey)
+            && (expedition || next != Step::Boarding);
+        let saved_already = matches!((prev, next), (Step::Radio, Step::Search) | (Step::Depart, Step::Chase));
+        if saved_here && !saved_already {
             self.checkpoint(next);
         }
         self.events.push(Event::Scene { step: next, prev });
@@ -479,11 +482,14 @@ impl Run {
             Step::Descent => Step::Wake,
             Step::Wake if self.profile.intro.is_some() => Step::Eyes,
             Step::Eyes if self.profile.intro.is_some() => Step::Radio,
+            Step::Boarding if self.profile.intro.is_none() => Step::Meeting,
             Step::Wake | Step::Boarding => Step::Create,
             Step::Eyes => Step::History,
             Step::Radio => Step::Search,
             Step::Emerge => Step::Pad,
-            Step::Axis => Step::Transit,
+            Step::Depart => Step::Chase,
+            Step::Axis => Step::Boarding,
+            Step::Foundries => Step::Pledge,
             _ => return,
         };
         self.enter(next);
