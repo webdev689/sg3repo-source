@@ -144,7 +144,9 @@ const events: Readonly<Record<string, EventHandler>> = {
       description,
     });
   },
+  // a ban or an unban of the bot's own is a case in moderation's log already
   async GUILD_BAN_ADD(context, data, config) {
+    if (data.byBot) return;
     await post(context, config, 'serverChannel', {
       title: 'Member banned',
       color: COLOUR.gone,
@@ -152,6 +154,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     });
   },
   async GUILD_BAN_REMOVE(context, data, config) {
+    if (data.byBot) return;
     await post(context, config, 'serverChannel', {
       title: 'Member unbanned',
       color: COLOUR.join,

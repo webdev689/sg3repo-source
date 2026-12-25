@@ -350,7 +350,8 @@ const onBanChange =
   (change: BanChange): EventHandler =>
   async (context, data) => {
     const [guildId, userId] = [String(data.guild_id), String(recordOf(data.user).id)];
-    if (!(await takeOwnBanChange(context, guildId, userId, change))) await endBanCases(context, guildId, userId);
+    data.byBot = await takeOwnBanChange(context, guildId, userId, change);
+    if (!data.byBot) await endBanCases(context, guildId, userId);
   };
 const events: Readonly<Record<string, EventHandler>> = {
   GUILD_BAN_ADD: onBanChange('ban'),

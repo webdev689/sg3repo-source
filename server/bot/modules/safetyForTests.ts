@@ -34,7 +34,7 @@ export const BOT = '900000000000000098';
 export const ALERTS = '900000000000000032';
 export const SAFETY: readonly ServerModule[] = [moderationModule, logsModule, automodModule, antiraidModule];
 /** A route of a test's own, tried before the rest: its method, its path under the API, and its answer. */
-export type Extra = readonly [string, RegExp, (found: RegExpExecArray, body: Settings) => Response];
+export type Extra = readonly [string, RegExp, (found: RegExpExecArray, body: Settings) => Response | Promise<Response>];
 
 /** A Discord that remembers. `inner` answers whatever this one does not, such as the sign-in's routes. */
 export function safetyDiscord(inner?: Fetch) {

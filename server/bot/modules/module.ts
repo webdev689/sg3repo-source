@@ -5,8 +5,11 @@ import type { Settings } from '../law/settings.ts';
 import type { BotContext, Interaction, InteractionReply } from '../kit.ts';
 import type { SlotUser } from '../slots.ts';
 
-/** A Gateway event's data as Discord sends it; the dispatcher adds `previous`, what the cache held before. */
-export type EventData = Record<string, unknown> & { previous?: unknown };
+/**
+ * A Gateway event's data as Discord sends it. The dispatcher adds `previous`, what the cache held before, and
+ * moderation, which hears a ban or an unban first, adds `byBot`: whether the bot itself asked for it.
+ */
+export type EventData = Record<string, unknown> & { previous?: unknown; byBot?: boolean };
 /** Who acts from the panel: their roles and permissions in the server, and whether they may give some roles. */
 export interface Actor {
   readonly id: string;

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GUILD, LOG_CHANNEL, MOD_ROLE, TARGET, TEXT_CHANNEL } from '../botForTests.ts';
+import { GUILD, LOG_CHANNEL, MOD, MOD_ROLE, TARGET, TEXT_CHANNEL } from '../botForTests.ts';
 import type { Settings } from '../law/settings.ts';
+import { moderate } from './moderationCases.ts';
 import { ALERTS, standSafetyGateway } from './safetyForTests.ts';
 
 const author = (id: string) => ({ id, username: `user${id.slice(-2)}` });
@@ -112,6 +113,43 @@ test('logs: bans, channels and roles made or deleted go to the server channel', 
     cardsIn(bot, LOG_CHANNEL).map((card) => card?.title),
     ['Member banned', 'Member unbanned', 'Channel made', 'Channel deleted', 'Role made', 'Role deleted'],
   );
+});
+
+test('logs: a ban or an unban the bot made is a case in the mod log, and not told again in the server log', async () => {
+  const bot = await standSafetyGateway({ logs: { serverChannel: ALERTS }, moderation: { logChannel: LOG_CHANNEL } });
+  const config = (await bot.context.config(GUILD, 'moderation'))?.config ?? {};
+  const mod = { id: MOD, name: 'user10' };
+  const act = { guildId: GUILD, user: { id: TARGET, name: 'user12' }, mod, reason: '', config };
+  const word = (type: string) => bot.send(type, { guild_id: GUILD, user: author(TARGET) });
+  await moderate(bot.context, { ...act, action: 'ban' });
+  await word('GUILD_BAN_ADD');
+  await moderate(bot.context, { ...act, action: 'unban' });
+  await word('GUILD_BAN_REMOVE');
+  assert.equal(cardsIn(bot, LOG_CHANNEL).length, 2);
+  assert.deepEqual(cardsIn(bot, ALERTS), []);
+  await word('GUILD_BAN_ADD');
+  await word('GUILD_BAN_REMOVE');
+  const titles = cardsIn(bot, ALERTS).map((card) => card?.title);
+  assert.deepEqual(titles, ['Member banned', 'Member unbanned'], 'the same by hand is told');
+});
+
+test('logs: a ban Discord will not say it made is told by its word of it, in the one log or the other', async () => {
+  const [BAN, VOID] = [/\/bans\/\d+$/, () => Response.json({ message: 'gateway timeout' }, { status: 504 })];
+  const toldOf = async (word: 'late' | 'early') => {
+    const bot = await standSafetyGateway({ logs: { serverChannel: ALERTS }, moderation: { logChannel: LOG_CHANNEL } });
+    const banned = () => bot.send('GUILD_BAN_ADD', { guild_id: GUILD, user: author(TARGET) });
+    const put = async () => (word === 'early' && (await banned()), VOID());
+    bot.discord.state.extra = [
+      ['PUT', BAN, put],
+      ['GET', BAN, VOID],
+    ];
+    const act = { guildId: GUILD, user: { id: TARGET, name: 'user12' }, mod: { id: MOD, name: 'user10' }, reason: '' };
+    const done = await moderate(bot.context, { ...act, action: 'ban', config: { logChannel: LOG_CHANNEL } });
+    if (word === 'late') await banned();
+    return { ok: done.ok, cases: cardsIn(bot, LOG_CHANNEL).length, server: cardsIn(bot, ALERTS).length };
+  };
+  assert.deepEqual(await toldOf('late'), { ok: false, cases: 0, server: 1 }, 'with no case, as one made by hand');
+  assert.deepEqual(await toldOf('early'), { ok: true, cases: 1, server: 0 }, 'the word is answer enough for a case');
 });
 
 test("logs: with bots left out, their messages' deletions are not logged, alone or among others", async () => {
