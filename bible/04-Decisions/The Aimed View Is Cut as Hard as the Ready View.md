@@ -25,6 +25,8 @@ metal stand 1.4 tones apart. The aimed views had two pixels in five on a half to
 - An aimed view uses whole tones only. A long face breaks into flats along a slant, and does not fade.
 - Black lies between parts, and under every cut is a lit lip. An edge wears bright in runs of two pixels or more.
 - Joints, slots, a screw's flat head and a frame's mitred corners give the detail. No lone dots, and none at the sides.
+- The optic's side and drop marks are lit a dim ember, under the chevron. They were dark, and could not be read against
+  a dark room.
 
 Links: [[How a Gun Is Drawn in Code]], [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]],
 [[Glass Sights Keep Their Own Finish, and a Skin Can Move]], [[How Dorset's Guns Are Shaded]]
