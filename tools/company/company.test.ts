@@ -109,7 +109,7 @@ async function pads(alone = false) {
     link.musters({ ready, squad: ['s1-1'], flight: link === ada.link ? flight : null, mark: null });
   for (const each of pages) musters(each, false);
   await pass(0.5);
-  return { ada, ben, pass, musters, paid };
+  return { ada, ben, pass, musters, paid, page };
 }
 
 /** Both on the mission, a second in. */
@@ -288,4 +288,30 @@ test('one alone on a mission stops it with a menu, goes on from there, and is pa
   link.returns();
   await pass(1.5);
   assert.deepEqual([link.paid, paid], [true, ['ada']]);
+});
+
+test('one alone whose page is loaded anew finds their mission as they left it, and goes back to it', async () => {
+  const { ada, pass, musters, paid, page } = await pads(true);
+  musters(ada, true);
+  await pass(3.3);
+  ada.link.bound(ada.link.rally!.start!);
+  await pass(0.5);
+  ada.link.lands(ada.rules, land);
+  await pass(2);
+  const { t } = ada.rules.state()!;
+  ada.link.leave();
+  await pass(100);
+  const { link, rules } = page('ada');
+  link.watches('vessel', null);
+  await pass(20);
+  assert.deepEqual([link.rally!.seat, link.rally!.start!.number], [0, 1], 'called back from the deck');
+  link.musters({ ready: false, squad: ['s1-1'], flight: null, mark: null });
+  await pass(10);
+  link.bound(link.rally!.start!);
+  await pass(0.5);
+  link.lands(rules, land);
+  await pass(1);
+  const since = rules.state()!.t - t;
+  assert.ok(since > 0.5 && since < 1.5, `${since} seconds on`);
+  assert.deepEqual([link.state, paid], ['joined', []]);
 });

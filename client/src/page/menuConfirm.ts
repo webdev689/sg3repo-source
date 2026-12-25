@@ -15,7 +15,8 @@ export function confirmCard({ leaves }: Asked): string {
         'Mission',
         'Leave the mission?',
         leaves.alone
-          ? 'You give up its Credits, Alloy and weapon case. Any Starfarer who is down is left behind.'
+          ? 'You give up its Credits, Alloy and weapon case. Any Starfarer who is down is left behind. ' +
+            'Anyone with an enemy near comes back injured.'
           : 'You give up its Credits, Alloy and weapon case. Your Starfarers fight on with the squad.',
         'Leave',
       ] as const)

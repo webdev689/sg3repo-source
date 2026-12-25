@@ -68,12 +68,15 @@ export class Expedition {
   private readonly parts: Parts;
   /** What the mission paid: yet to come, being read, or in the player's file. */
   private pay: 'due' | 'asked' | 'read' = 'due';
-  /** The Company whose room the player hears from elsewhere, null while they do not, and what they were told of it. */
+  /** The Company whose room the player hears from elsewhere, empty for their own, null while they hear none, and what
+   *  they were told of it. */
   private heard: string | null = null;
   private readonly told = new CompanyNews();
   /** The mission the player went on last, and whether they were told what it did for the war. */
   private flown: Start | null = null;
   private counted = false;
+  /** Whether a player in no Company has yet to ask their own room for a mission they lost with the page. */
+  private asks = true;
 
   /** Loads the soldiers of a fight's two sides, and the vehicles of both. */
   private readonly armies = ({ ours, theirs }: Sides) =>
@@ -119,10 +122,18 @@ export class Expedition {
     return !!this.parts.company()?.gathered;
   }
 
+  /** The mission the player's own squad is still on, which they lost with the page that flew it. */
+  private get lost(): Start | null {
+    const { start = null, seat = null } = (this.heard !== null && this.parts.squad?.rally) || {};
+    return seat !== null && start?.seed !== this.flown?.seed ? start : null;
+  }
+
   /** Where the pads lead now. */
   private get bound(): Destination {
     const { landing, squad } = this.parts,
-      call = this.heard === null ? null : callOf(squad?.rally ?? null);
+      { lost } = this;
+    if (lost) return { ...siteAt(lost.planned.at), joins: true };
+    const call = this.heard === null ? null : callOf(squad?.rally ?? null);
     if (call && !call.only) return { world: call.world, site: call.site, joins: true };
     return (this.sets ? landing() : undefined) ?? (this.gathered ? 'company' : undefined);
   }
@@ -190,17 +201,20 @@ export class Expedition {
     platform.menus({ kind: 'news', ...toldNews(told, cause, siteAt(told.at).site) });
   }
 
-  /** Hears the Company's room from elsewhere, and says there which landing site the player has set. */
+  /** Hears the Company's room from elsewhere, and says there which landing site the player has set. One in none asks
+   *  their own once a page, and hears it as long as a mission of theirs waits there. */
   private listens() {
     const { squad, landing, news } = this.parts;
     if (!squad) return;
     if (this.mission || this.route.state === 'crossing' || this.briefing.active) {
+      this.asks &&= !this.mission;
       this.told.forget();
       this.heard = null;
       return;
     }
-    const where = this.gathered ? this.parts.where() : null,
-      whose = where && this.parts.company()!.flies;
+    if (this.heard === '' && squad.rally && !this.lost) this.asks = false;
+    const where = this.gathered || this.asks ? this.parts.where() : null,
+      whose = where && (this.gathered ? this.parts.company()!.flies : '');
     if (whose !== this.heard) {
       if (this.heard !== null) squad.leave();
       this.heard = whose;
@@ -208,7 +222,7 @@ export class Expedition {
     if (!where) return;
     const site = this.sets ? landing() : undefined;
     squad.watches(where, site ? this.briefing.flightTo(site) : null);
-    const words = this.told.hears(squad.rally, where);
+    const words = this.told.hears(squad.rally, where, !!this.lost);
     if (words) news(words);
   }
 
