@@ -4,7 +4,7 @@ import { commandRecord } from './commandRecord.ts';
 import { masteryLevels } from './mastery.ts';
 import { presetId } from './marketBanners.ts';
 import { factions } from './portrait.ts';
-import { defaults, style } from './look.ts';
+import { attireFrom, defaults, style } from './look.ts';
 import { callKey } from './recruitIdentity.ts';
 import { economy, portableFrame, storePurchases, type Roster } from './recruitRoster.ts';
 import {
@@ -85,7 +85,9 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
   check(Array.isArray(glyphs) && glyphs.every((id) => presetId(id) > 0) && new Set(glyphs).size === glyphs.length);
   check(
     Array.isArray(outfits) &&
-      outfits.every((outfit) => outfit !== defaults.outfit && style({ outfit }).outfit === outfit) &&
+      outfits.every(
+        (outfit) => outfit !== defaults.outfit && outfit < attireFrom && style({ outfit }).outfit === outfit,
+      ) &&
       new Set(outfits).size === outfits.length,
   );
   check(Array.isArray(weapons) && weapons.length <= factions.length * 10);
