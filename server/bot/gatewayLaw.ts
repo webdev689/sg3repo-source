@@ -52,9 +52,7 @@ export const BOT_INTENTS =
   INTENT.GUILD_VOICE_STATES |
   INTENT.GUILD_MESSAGES |
   INTENT.GUILD_MESSAGE_REACTIONS |
-  INTENT.MESSAGE_CONTENT |
-  INTENT.GUILD_SCHEDULED_EVENTS |
-  INTENT.AUTO_MODERATION_EXECUTION;
+  INTENT.MESSAGE_CONTENT;
 
 /** Close codes after which Discord will never accept the same identify again: retrying only burns the daily budget. */
 const FATAL_CLOSE = new Set([4004, 4010, 4011, 4012, 4013]);

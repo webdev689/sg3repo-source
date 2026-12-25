@@ -25,11 +25,12 @@ import {
 import { openSocket } from './gateway.ts';
 import { MEMORY_KEEP_MS, pruneMemory } from './kit.ts';
 
-test('gateway law: the bot asks for members and message content, and never presences', () => {
+test('gateway law: the bot asks for members and message content, and never for events nothing reads', () => {
   assert.ok(BOT_INTENTS & INTENT.GUILD_MEMBERS);
   assert.ok(BOT_INTENTS & INTENT.MESSAGE_CONTENT);
   assert.ok(BOT_INTENTS & INTENT.GUILD_MESSAGES);
-  assert.equal(BOT_INTENTS & INTENT.GUILD_PRESENCES, 0);
+  const unread = INTENT.GUILD_PRESENCES | INTENT.GUILD_SCHEDULED_EVENTS | INTENT.AUTO_MODERATION_EXECUTION;
+  assert.equal(BOT_INTENTS & unread, 0);
 });
 
 test('gateway law: fatal closes stop, intents not allowed yet wait, session-ending closes identify, the rest resume', () => {
@@ -278,6 +279,18 @@ test('gateway core: a fatal close stops while the settings stand and names the c
   const rotated = new GatewayCore({ ...w.deps(), token: 'tok2' });
   await rotated.ensure();
   assert.equal(w.opens, opens + 2);
+});
+
+test('gateway core: a stop for refused intents holds while they stand, and a deploy that changes them starts again', async () => {
+  const w = world();
+  const { core, socket } = await readyCore(w);
+  await socket.emit('close', { code: 4013 });
+  assert.equal(core.status.state, 'fatal');
+  const opens = w.opens;
+  await new GatewayCore({ ...w.deps(), intents: BOT_INTENTS }).ensure();
+  assert.equal(w.opens, opens, "the bot's own intents, named or not, are the same settings");
+  await new GatewayCore({ ...w.deps(), intents: BOT_INTENTS & ~INTENT.GUILD_INVITES }).ensure();
+  assert.equal(w.opens, opens + 1);
 });
 
 test("gateway core: with no token the first deploy waits for it, and the owner's own stop holds whatever changes", async () => {

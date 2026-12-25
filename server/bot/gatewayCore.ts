@@ -137,7 +137,7 @@ export class GatewayCore {
     // a digest of the token and intents, never the token: what a fatal stop is met with (`fatal`)
     const digest = await crypto.subtle.digest(
       'SHA-256',
-      new TextEncoder().encode(`${this.deps.token}|${this.deps.intents ?? ''}`),
+      new TextEncoder().encode(`${this.deps.token}|${this.deps.intents ?? BOT_INTENTS}`),
     );
     this.settingsKey = [...new Uint8Array(digest).subarray(0, 8)]
       .map((byte) => byte.toString(16).padStart(2, '0'))
