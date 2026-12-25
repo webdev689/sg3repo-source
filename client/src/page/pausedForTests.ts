@@ -12,7 +12,6 @@ export function pausedAt(step: string, change: Partial<Paused> = {}): Paused {
     drill: false,
     touch: false,
     pad: false,
-    tags: 0,
     starter: 'Crimson Lotus',
     origin: 4,
     live: 0,
@@ -32,7 +31,6 @@ export function pausedAt(step: string, change: Partial<Paused> = {}): Paused {
     hp: 100,
     stamina: 1,
     tired: false,
-    team: [],
     ...change,
   };
 }

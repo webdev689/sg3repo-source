@@ -6,12 +6,12 @@ use common::ground::{self, Ground, Solid};
 use common::{FIRE, IDLE, PLAIN, Rig, ticks};
 use mission::land::Land;
 use mission::maths::{max, min};
+use mission::ordnance::ARTILLERY;
 use mission::parts::Ordnance;
 use mission::stage::Stage;
-use mission::support::STRIKE;
 use mission::tables::{Gun, Kind, Step};
 use mission::traversal::Travel;
-use mission::{Command, Held};
+use mission::{Act, Command, Held};
 
 /// The ground's north-west corner and side, one sample a metre.
 const WEST: i32 = 200;
@@ -189,18 +189,18 @@ fn a_frag_bounces_off_a_wall_and_rolls_down_a_hill() {
 fn a_strike_lands_on_the_ground_and_digs_only_where_it_can() {
     for (z, digs) in [(360., true), (388., false)] {
         let mut rig = on(&[], 230., z, 0.);
-        assert!(rig.run.available_support()[STRIKE as usize - 1]);
         rig.run.player.pitch = -0.7;
-        rig.command(Command::SelectStrike);
+        rig.act(&Act::Call { piece: ARTILLERY });
         rig.tick(IDLE);
         rig.command(Command::Ordnance);
         assert_eq!(rig.run.ordnance, Ordnance::Inbound);
         // The hand has been up since the tick before the throw.
         rig.ticks(142, IDLE);
-        let target = rig.run.thrown.expect("the beacon");
-        rig.run.spawn(Kind::Skitter, target.x, target.z, 0.);
+        let [x, _, z] = rig.run.works.strikes[0].at;
+        rig.run.spawn(Kind::Skitter, x, z, 0.);
         rig.until(5., IDLE, |run| run.kills == 1);
-        assert_eq!(rig.run.crater_depth(target.x, target.z) > 0.1, digs, "at {}", target.z);
+        rig.ticks(ticks(1.), IDLE);
+        assert_eq!(rig.run.crater_depth(x, z) > 0.1, digs, "at {z}");
     }
 }
 

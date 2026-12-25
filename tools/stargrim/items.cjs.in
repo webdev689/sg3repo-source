@@ -1,0 +1,199 @@
+// The inventory's items, modelled on the ordnance weapons' workshop (`ordnance_solids.cjs.in`) and seen from the front:
+// x right, y up, the eye on the -z side. Each paints its faces by where a point lies. `main` draws the sheet of them, a
+// row of square cells, and gives its bytes: red, green, blue and alpha.
+W = 48;
+const [GOLD, BAR, GEM, WRAP, CHALK, BAND, OLIVE, CASE, ORANGE, SHELL, YELLOW, ROCK] =
+  Array.from({ length: 12 }, (_, i) => i + 11);
+const RAMPS = {
+  [STEEL]: '050911 101624 202937 354154 505e71 707f93 9ba7b7 c4cbd0',
+  [PLATE]: '070c15 141b2a 293343 415063 5e6d81 7f8ea2 acb7c5 e3e9ec',
+  [RUBBER]: '04050a 0b0e16 151a25 232a38 353e4e 4b5667 687486 8f9bab',
+  [AMBER]: '1c1008 4d2c0c 97600f dd9a22 f3b534 fccb5c ffe292 fff4c8',
+  [BRASS]: '1c1210 3f281b 6e4627 9a6a35 c39447 e0bb62 f3da90 fff3c6',
+  [GLASS]: '060d12 0e1a21 182a33 28414b 43606a 6b8992 a2bbc0 dcecec',
+  [CYAN]: '0a2329 124049 1d6a74 2fa0a8 49cfd6 7ff0f0 c9f4f3 ffffff',
+  [GOLD]: '1c1008 4a2c14 7d4c1d ae752c d59f45 f5c66b ffe19a fff8dc',
+  [BAR]: '0a121a 1a2a38 2f4859 4c6b7e 7090a3 98b8c7 c4dce5 f3fcff',
+  [GEM]: '04201f 0b3c3b 13625b 21907f 40bfa9 82e6d2 bdf9ea f6fffc',
+  [WRAP]: '06130f 0f2a20 1b4534 28604a 3b7c60 5c9c7c 93c4a2 dcf2da',
+  [CHALK]: '34332f 6f6a60 b3ab9c e2d9c8 efe8d9 f7f2e6 fcfaf3 ffffff',
+  [OLIVE]: '0b0d06 1c210f 323a1b 48522a 616c38 7f894c a5ab6b d9daa2',
+  [CASE]: '060a0f 111922 1c2934 2b3b48 405565 5e7687 8ca3b0 cfdce2',
+  [ORANGE]: '1d0a04 4a1a08 862f0b c4500f f0761a ff9a3c ffc27c ffeccb',
+  [SHELL]: '0a0905 201d10 403a20 696139 928853 b9ad75 dccf98 f8eec4',
+  [YELLOW]: '180f06 3c240b 6c420f a16715 cf8d1f efb136 fdd772 fff4c4',
+  [ROCK]: '06080c 10151c 1c242e 2c3743 414e5b 5c6b78 8493a0 b9c5cd',
+};
+// A graded item's band, darkest first: Common, Uncommon and Rare.
+const BANDS = [
+  '15191c 343c41 5d676d 8b969b b3bdbf d5dcda edf1ef ffffff',
+  '0a2013 154027 27663d 42905a 66b479 92d69b bfefc4 eeffef',
+  '09182d 123154 205185 3879b6 58a1de 82c7ff b7e1ff ecf8ff',
+];
+const octagon = (x, y, r) => max(abs(x), abs(y), (abs(x) + abs(y)) * 0.7071) - r;
+const plus = (x, y, long, wide) => min(max(abs(x) - long, abs(y) - wide), max(abs(x) - wide, abs(y) - long));
+const paint = (on) => (on ? DARK : 0);
+// A cell shows 0.42 m. Marks a pixel wide stand on whole pixels: which column or row a point falls in, from the middle.
+const SPAN = 0.42, cell = (v) => floor(v * W / SPAN + 1e-6);
+// The grade being drawn, from 0, and its one, two or three marks, the first at column `from`.
+let TIER = 0;
+const grade = (x, from) => { const n = cell(x) - from; return n >= 0 && n % 2 === 0 && n / 2 <= TIER; };
+
+// The Credit's own mark, on a grid of 24.
+const TICK = [10, 5, 12, 5, 12, 7, 17, 7, 17, 10, 10, 10, 10, 14, 17, 14, 17, 17, 12, 17, 12, 19, 10, 19, 10, 17, 7, 14, 7, 10, 10, 7]
+  .map((v, i) => (i % 2 ? 12 - v : v - 12) * 0.0148);
+const TRAP = [-0.06, 0, 0.06, 0, 0.04, 0.074, -0.04, 0.074];
+const RIFLE = [-0.118, 0.016, -0.075, 0.022, -0.07, 0.03, 0.01, 0.03, 0.012, 0.02, 0.125, 0.02, 0.125, 0.008, 0.045, 0.006, 0.04, -0.004,
+  0.008, -0.004, 0.002, -0.036, -0.018, -0.036, -0.014, -0.004, -0.032, -0.004, -0.044, -0.034, -0.064, -0.034, -0.052, -0.002, -0.075, -0.004,
+  -0.118, -0.026];
+const SPLINTS = [[0.0, 0.0, 0.05, 0.345, 0.018], [-0.085, 0.01, 0.04, 0.235, -0.055], [0.08, -0.02, 0.037, 0.2, 0.06],
+  [-0.03, -0.055, 0.03, 0.16, -0.02], [0.045, -0.06, 0.024, 0.115, 0.02]];
+
+const ITEMS = {
+  credits: { turn: [0.34, 0.14, 0], solid(x, y, z) {
+    const face = octagon(x, y, 0.172);
+    // A milled edge, a chamfered rim, and a sunk field round the mark.
+    const mill = z > -0.02 && fract((x + y) * 30) < 0.35 && face > -0.012;
+    put(max(face, abs(z) - 0.032, (face + abs(z) + 0.004) * 0.7071 - 0.0055), GOLD + paint(mill));
+    cut(max(octagon(x, y, 0.133), z + 0.016, -z - 0.09));
+    put(max(octagon(x, y, 0.134), abs(z + 0.012) - 0.006), GOLD + DARK);
+    put(prism(x + 0.001, y, z, TICK, -0.034, -0.012), GOLD + LIGHT * 0.5);
+  } },
+  alloy: { turn: [0.4, 0.6, 0], solid(x, y, z) {
+    for (const [v, d] of [[-0.09, -0.074], [-0.09, 0.074], [-0.013, 0]]) {
+      const X = x + 0.008, Y = y - v, Z = z - d;
+      put(max(prism(Z, Y, X, TRAP, -0.145, 0.145), abs(X) + Y * 0.3 - 0.145) - 0.001, BAR);
+      // The foundry's stamp, sunk in the top: a long bar between two short ones.
+      if (Y > 0.05) for (const [u, w] of [[-0.078, 0.008], [0, 0.044], [0.078, 0.008]]) cut(box(X - u, Y - 0.079, Z, w, 0.009, 0.017, 0));
+    }
+  } },
+  shards: { turn: [0.25, 0.26, 0], solid(x, y, z) {
+    const Y = y + 0.165;
+    for (const [u, d, wide, high, lean] of SPLINTS) {
+      const t = Y / high, X = x - u - lean * t, Z = z - d, a = 0.45 + u * 9, c = cos(a), s = sin(a);
+      const p = c * X - s * Z, q = s * X + c * Z;
+      const w = wide * (t < 0.7 ? 0.68 + 0.32 * t / 0.7 : max(0, 1 - (t - 0.7) / 0.3));
+      const hex = max(abs(p) * 0.866 + abs(q) * 0.5, abs(q));
+      put(max((hex - w) * 0.62, -Y, Y - high), GEM + (abs(p + 0.012) < 0.004 && t < 0.62 ? LIGHT : 0));
+    }
+    put(max(len3(x * 0.72, (Y + 0.02) * 1.5, z) - 0.098 + 0.012 * sin(x * 70) * sin(z * 60 + 1), -Y - 0.012) * 0.7, ROCK);
+  } },
+  medkit: { turn: [0, 0, 0], solid(x, y, z) {
+    const h = 0.196, seam = abs(y) - 0.158, body = clamp(1 - (y / 0.165) ** 4, 0, 1);
+    const w = 0.136 - 0.009 * body, side = clamp(1 - (x / w) ** 4, 0, 1);
+    // Foil: creases run in from the corners and the sides.
+    const crease = sin((x * 1.3 + y) * 95) * sin((x - y * 0.8) * 41 + 1.3) * clamp(abs(x) / w * 1.5 - 0.62, 0, 1);
+    const thick = seam > 0 ? 0.011 : 0.013 + 0.045 * sqrt(body * side) + 0.006 * crease;
+    const teeth = 0.0045 * (fract(x * 34) < 0.5 ? 1 : 0);
+    const notch = y > 0 && box(x - 0.1, y - h, z, 0.006, 0.012, 0.2, 0) < 0;
+    let k = WRAP;
+    if (seam > 0) k = WRAP + (cell(x) % 2 ? DARK : LIGHT * 0.4);
+    if (y > 0.158 && abs(x - 0.088) < 0.0062) k = ORANGE + LIGHT * 0.6;
+    if (z < 0 && seam < 0) {
+      if (plus(x, y + 0.0, 0.07, 0.024) < 0) k = CHALK + LIGHT;
+      if (y > 0.107 && y < 0.139) k = BAND + (grade(x, -round(W * 0.25)) ? 0.45 : LIGHT * 0.5);
+      if (abs(y + 0.116) < 0.0125 && abs(x) < 0.047) k = CHALK + (cell(x) % 2 ? 0.45 : LIGHT);
+    }
+    if (!notch) put(max(abs(x) - w, abs(y) - h + teeth, abs(z) - thick) * 0.5, k);
+  } },
+  frag: { turn: [0.1, -0.06, -0.12], solid(x, y, z) {
+    const Y = y + 0.045, l = len3(x, Y * 0.86, z), a = atan2(x, -z);
+    // Five rows of cast lugs with deep grooves between.
+    const row = fract((Y + 0.13) / 0.052), col = fract(a / 0.72 + 0.5);
+    const groove = max(abs(row - 0.5) > 0.38 ? 0.014 : 0, abs(col - 0.5) > 0.4 ? 0.014 : 0);
+    put((l - 0.124 + (abs(Y) < 0.115 ? groove : 0.006)) * 0.62, SHELL + paint(groove > 0));
+    put(max(len2(x, z) - 0.052, abs(y - 0.082) - 0.017) - 0.002, BRASS);
+    put(max(len2(x, z) - 0.036, abs(y - 0.113) - 0.022) - 0.002, STEEL);
+    // The spoon: over the top, then down its left side, standing off the shell.
+    put(box(x + 0.014, y - 0.143, z, 0.062, 0.0135, 0.024, 0.004), PLATE + LIGHT * 0.4);
+    const t = clamp((0.142 - y) / 0.2, 0, 1), sx = x + 0.07 + 0.088 * pow(t, 0.72);
+    put(max(abs(sx) - 0.0145, abs(y - 0.045) - 0.104, abs(z) - 0.024) * 0.7, PLATE + LIGHT * 0.4);
+    // The pin and its ring.
+    put(limb(x, y, z, 0.03, 0.118, -0.03, 0.078, 0.118, -0.03, 0.007), STEEL);
+    put(len2(len2(x - 0.118, y - 0.108) - 0.037, z + 0.03) - 0.0125, PLATE + LIGHT * 0.4);
+  } },
+  ammo: { turn: [0, 0.13, 0], solid(x, y, z) {
+    const X = abs(x);
+    const wear = sin(x * 61 + 2) * sin(y * 83 + x * 40) > 0.86;
+    let k = OLIVE + (wear ? LIGHT * 0.7 : 0);
+    // The three rounds stencilled on it.
+    const c = ((cell(x) + 26) % 4) - 1, v = y + 0.03;
+    if (z < 0 && abs(cell(x)) < 6 && c < 2 && v > -0.036 && v < (c ? 0.027 : 0.046) && abs(v + 0.02) > 0.0044) k = AMBER;
+    put(box(x, y, z, 0.17, 0.088, 0.075, 0.004), k);
+    // The frame: a foot, posts, corner plates and the lid's lip with the grade let into it.
+    put(box(x, y + 0.086, z, 0.182, 0.014, 0.086, 0.003), STEEL + paint(abs(fract(x * 22) - 0.5) < 0.1 && X < 0.05));
+    put(box(X - 0.168, y, z, 0.0105, 0.088, 0.084, 0.002), STEEL);
+    put(max(box(X - 0.148, y + 0.062, z, 0.034, 0.034, 0.084, 0.002), (X - 0.148) * -0.7 + (y + 0.062) * 0.7 - 0.014), STEEL);
+    put(len3(X - 0.16, y + 0.07, z + 0.086) - 0.0062, PLATE);
+    put(box(x, y - 0.072, z, 0.184, 0.0165, 0.087, 0.003), PLATE);
+    const b = BAND + (grade(x, -round(W * 0.17)) ? 0.45 : LIGHT * 0.4);
+    put(box(x, y - 0.072, z + 0.004, 0.084, 0.0105, 0.087, 0), b);
+    put(box(x, y - 0.1, z, 0.178, 0.014, 0.08, 0.006), OLIVE + (wear ? LIGHT * 0.7 : 0));
+    // Latches, their orange clips below.
+    put(box(X - 0.115, y - 0.056, z + 0.093, 0.021, 0.031, 0.01, 0.003), PLATE + paint(abs(y - 0.058) < 0.0035));
+    put(box(X - 0.115, y - 0.017, z + 0.091, 0.0135, 0.0125, 0.01, 0.002), ORANGE);
+  } },
+  weapon: { turn: [0, 0.13, 0], solid(x, y, z) {
+    const X = abs(x), Y = y + 0.012;
+    // Ribbed shell in two halves with a dark seam, and corner guards.
+    const rib = abs(fract(x * 13) - 0.5) < 0.09 && abs(Y) > 0.048;
+    put(box(x, Y, z, 0.192, 0.074, 0.05, 0.012), CASE + paint(rib));
+    cut(box(x, Y - 0.052, z, 0.3, 0.0022, 0.1, 0));
+    cut(box(x, Y - 0.004, z + 0.056, 0.146, 0.043, 0.012, 0.002));
+    put(box(X - 0.182, abs(Y) - 0.06, z, 0.02, 0.022, 0.057, 0.004), PLATE);
+    put(box(X - 0.092, Y - 0.056, z + 0.052, 0.015, 0.02, 0.011, 0.002), BRASS + paint(abs(Y - 0.052) < 0.003));
+    // The rifle in relief on its lid.
+    put(prism(x, Y - 0.004, z, RIFLE, -0.055, -0.03), CHALK + LIGHT * 0.3);
+    // Its handle.
+    put(max(box(x, Y - 0.092, z, 0.05, 0.026, 0.012, 0.008), -box(x, Y - 0.086, z, 0.034, 0.017, 0.05, 0.004)), RUBBER);
+  } },
+  repair: { turn: [0, 0, 0], solid(x, y, z) {
+    const Y = y - 0.04, r = len2(Y, z), a = atan2(Y, z);
+    // The bit: a cone cut by one deep flute.
+    const t = clamp((x + 0.2) / 0.115, 0, 1), turn = fract(x * 24 + a / 6.2832);
+    put(max(r - 0.009 - 0.036 * t + (turn < 0.4 ? 0.012 * min(1, t * 2 + 0.3) : 0), abs(x + 0.145) - 0.055) * 0.55, PLATE + (turn < 0.4 ? DARK : LIGHT * 0.4));
+    // The chuck and its ribbed collars.
+    const lug = abs(fract(a / 0.5236) - 0.5) < 0.17 ? 0.005 : 0;
+    put(max(r - 0.058 + lug, abs(x + 0.068) - 0.021) - 0.001, PLATE);
+    put(max(r - 0.036, abs(x + 0.035) - 0.016), RUBBER);
+    put(max(r - 0.057 + lug, abs(x + 0.022) - 0.009) - 0.001, PLATE);
+    // The body: a rounded shell, seams, vents and the grade let into its side.
+    let k = YELLOW + (sin(x * 73 + 1) * sin(y * 91) > 0.88 ? 0.3 : 0);
+    if (abs(x - 0.118) < 0.0026 || abs(Y + 0.034) < 0.0024) k = YELLOW + DARK;
+    put(max(box(x - 0.09, Y, z, 0.1, 0.062, 0.05, 0.03), (x - 0.09) * -0.5 + Y * 0.86 - 0.062), k);
+    const b = BAND + (grade(x, round(W * 0.095)) ? 0.45 : LIGHT * 0.4);
+    put(box(x - 0.074, Y - 0.006, z + 0.049, 0.038, 0.0105, 0.004, 0.001), b);
+    if (abs(x - 0.155) < 0.03 && abs(Y) < 0.036) cut(box(x - (floor(x / 0.0165) + 0.5) * 0.0165, Y, z + 0.052, 0.0048, 0.03, 0.02, 0));
+    put(box(x - 0.093, Y - 0.066, z, 0.045, 0.008, 0.018, 0.003), STEEL + paint(fract(x * 42) < 0.45));
+    put(len3(x - 0.13, Y - 0.04, z + 0.045) - 0.0068, CYAN);
+    // Grip, trigger and its guard.
+    const gx = x - 0.118 - (0.02 - y) * 0.26;
+    put(box(gx, y + 0.092, z, 0.027, 0.078, 0.024, 0.008), RUBBER + paint(fract(y * 38) < 0.36 && gx > -0.012));
+    put(box(gx + 0.003, y + 0.166, z, 0.033, 0.011, 0.028, 0.004), STEEL);
+    put(limb(x, y, z, 0.083, -0.022, 0, 0.076, -0.056, 0, 0.0068), PLATE);
+    put(max(abs(len2(x - 0.082, y + 0.032) - 0.036) - 0.0045, abs(z) - 0.008, y + 0.022), STEEL);
+  } },
+};
+
+const into = (m, x, y, z) => [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z];
+// A cell of the sheet: each pixel's colour, or 0 where the item is not.
+function drawn({ turn, solid }) {
+  const m = turned(turn);
+  return render({
+    rows: W, flat: W / SPAN, middle: [W / 2, W / 2], fire: [2, 1, -2], solid: (x, y, z) => solid(...into(m, x, y, z)),
+  }).map((q) => {
+    if (!q) return 0;
+    const step = clamp(floor(min(15, pow(q.tone * 1.18, 0.86) * 16.8) / 2), 0, 7);
+    return parseInt((q.k === BAND ? BANDS[TIER] : RAMPS[q.k]).split(' ')[step] + 'ff', 16);
+  });
+}
+// `order` names each cell's item and grade, left to right.
+function main(order) {
+  const sheet = Buffer.alloc(order.length * W * W * 4);
+  order.forEach(([name, tier], at) => {
+    TIER = tier;
+    drawn(ITEMS[name]).forEach((colour, i) =>
+      sheet.writeUInt32BE(colour, ((i / W | 0) * order.length * W + at * W + i % W) * 4));
+  });
+  process.stdout.write(sheet);
+}

@@ -17,7 +17,7 @@ const MODULE = new WebAssembly.Module(
 /** The chase a second in, the turret turned and tilted, and aimed or not. */
 function riding(held: Parameters<Mission['tick']>[0]) {
   const mission = missionFrom(MODULE);
-  const file = { version: 3, alias: 'Kestrel', save: 'chase', starter: 'Crimson', rescueDone: true, tags: 5 };
+  const file = { version: 3, alias: 'Kestrel', save: 'chase', starter: 'Crimson', rescueDone: true };
   mission.make(file, { assist: false, story: false, steady: true }, 1847);
   mission.tick({ acts: ['begin'] });
   for (let i = 0; i < 60; i++) mission.tick(held);

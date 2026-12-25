@@ -101,7 +101,6 @@ pub struct Run {
     pub shock: Option<Shock>,
     pub trace: Option<Trace>,
     pub sprint: bool,
-    pub last_tag: u32,
     pub ordnance: Ordnance,
     pub support: crate::support::Support,
     /// What the planets of the squad's factions send down with it.
@@ -244,7 +243,6 @@ impl Run {
             shock: None,
             trace: None,
             sprint: false,
-            last_tag: 0,
             ordnance: Ordnance::Locked,
             support: crate::support::Support::default(),
             worlds: crate::worlds::Worlds::default(),
@@ -366,7 +364,7 @@ impl Run {
     /// `com(text, dur, who)`: a line of dialogue.
     pub(crate) fn com(&mut self, text: String, dur: f64, who: &str) {
         let said = [who, " · ", &text].concat();
-        self.note = Some(Note { who: who.into(), text, end: self.t + dur, born: self.t, tag: None });
+        self.note = Some(Note { who: who.into(), text, end: self.t + dur, born: self.t });
         if who == "Venn" && !self.stage.in_person {
             self.sound("comm");
         }
@@ -392,7 +390,7 @@ impl Run {
 
     /// `checkpoint(step)`.
     pub(crate) fn checkpoint(&mut self, step: Step) {
-        // A pickup, tag or equipment save can be made in the middle of a fight.
+        // A pickup or equipment save can be made in the middle of a fight.
         // Only a checkpoint retires the enemies that would otherwise respawn.
         let credit = core::mem::take(&mut self.unconfirmed_kills);
         if let Some(intro) = &mut self.profile.intro
@@ -429,6 +427,7 @@ impl Run {
             stagger: None,
             contact: None,
             lift: self.footing(x, z),
+            climb: None,
             appearance: if delay > 0.0 { 0.0 } else { 1.0 },
             hp: 0.0,
             full: 0.0,

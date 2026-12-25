@@ -180,7 +180,6 @@ export const briefingStyle = `
 #briefing .brArm b{display:block;font:1.5em/1.05 var(--title);text-transform:uppercase}
 #briefing .brGun{flex:1;height:3.4em;background:url(${artAt('mission/menus/weapons')}) center var(--row) / auto 1700% no-repeat;image-rendering:pixelated}
 #briefing .brGun.brFitted{background:center/contain no-repeat}
-#briefing .brKit .pFrag{flex:none;height:1.7em;width:auto}
 #briefing .brLoot{flex:none;width:1.6em;height:1.6em}
 #briefing .brLoot svg{display:block;width:100%;height:100%}
 #briefing .brEmpty{align-items:center;justify-content:center;gap:.6em;position:relative;border:1px dashed #405466;color:#94aabc;background:repeating-linear-gradient(-45deg,#0d1825 0 4px,#101c2a 4px 8px)}

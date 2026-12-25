@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lootColor, lootIcon, lootName, lootTier } from '../../platform/loot.ts';
+import { itemCell, itemSide, lootColor, lootIcon, lootName, lootTier } from '../../platform/loot.ts';
 import { pickupCue, type Receipt } from '../loot.ts';
 import { projection, unitOrigin } from '../wrist.ts';
 import { clearPickups, motion, notices, wristFeedBounds } from './pickups.ts';
@@ -98,7 +98,7 @@ test('Medpatches use the first three colours while other loot retains five grade
     const entry = { ...gear, tier };
     assert.equal(lootTier(tier), name);
     // The band and notches are baked into the three inventory cells.
-    assert.ok(lootIcon(entry).includes(`viewBox="${96 * Math.min(2, tier)} 0 96 96"`));
+    assert.ok(lootIcon(entry).includes(`viewBox="${itemCell('medkit', 0) + itemSide * Math.min(2, tier)} 0 48 48"`));
     assert.equal(lootColor(entry), ['#e1e7e4', '#92d69b', '#82c7ff'][Math.min(2, tier)]);
     colors.add(lootColor(entry));
   }

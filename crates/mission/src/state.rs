@@ -70,6 +70,9 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
     if foe.lift != 0. {
         out.number("lift", foe.lift);
     }
+    if let Some(climb) = foe.climb {
+        climb.write(out);
+    }
     if sunk > 0. {
         out.number("sunk", sunk);
     }
@@ -379,7 +382,6 @@ impl Run {
                 out.text("text", &note.text);
                 out.number("end", note.end);
                 out.number("born", note.born);
-                maybe(out, "tag", note.tag.map(f64::from));
                 out.close("}");
             }
             None => out.null("note"),
@@ -453,7 +455,6 @@ impl Run {
             None => out.null("trace"),
         }
         out.flag("sprint", self.sprint);
-        out.whole("lastTag", self.last_tag);
         out.text("ordnance", self.ordnance.name());
         self.write_support(out);
         self.write_works(out);

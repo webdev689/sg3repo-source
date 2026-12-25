@@ -190,21 +190,21 @@ fn climb_cover(kind: Kind, z: f64, height: f64) -> Run {
 }
 
 #[test]
-fn skitters_seek_the_foot_of_the_panel_and_wait_for_a_valid_bite() {
+fn skitters_climb_the_panel_the_pilot_stands_on_and_follow_them_down_again() {
     for (z, high) in [(196.48, 1.2), (197.44, 1.8)] {
         let mut run = climb_cover(Kind::Skitter, z, high);
-        for _ in 0..1060 {
+        for _ in 0..1200 {
             run.tick(&Input::default());
+            if run.player.hp < 100. {
+                break;
+            }
             let foe = &run.host[0];
-            assert_ne!(foe.status, Status::Attack);
-            assert_eq!(run.cover_at(foe.x, foe.z), 0.);
+            assert!(foe.status != Status::Attack || foe.lift == high, "bit from below");
             assert!(run.routing.as_ref().is_some_and(|cache| cache.flow.is_some()));
         }
-        let foe = &run.host[0];
-        assert_eq!(run.player.hp, 100.);
-        assert_eq!(run.cover_at(run.player.x, run.player.z), high);
-        assert!(run.near(foe.x, foe.z) < 1.5);
-        assert_eq!(run.route_direction(foe.x, foe.z), Some((0., 0.)));
+        assert!(run.player.hp < 100., "never got up on the {high} m panel");
+        assert_eq!(run.cover_at(run.player.x, run.player.z), high, "the panel stands");
+        run.player.hp = 100.;
         run.player.yaw = core::f64::consts::FRAC_PI_2;
         let mut input = Input::default();
         input.held.z = 1.;

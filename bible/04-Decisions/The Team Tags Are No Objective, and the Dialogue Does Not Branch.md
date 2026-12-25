@@ -1,9 +1,12 @@
 ---
 type: decision
 date: 2026-12-24
-status: in force
+status: replaced
 ---
 # The Team Tags Are No Objective, and the Dialogue Does Not Branch
+
+Replaced by [[Every Inventory Item Is Drawn in Code, and the Team Tags Are Gone]]: the
+tags are gone, and the dialogue still does not branch.
 
 The owner finished their pass over the mission's dialogue on the text board, where some lines had two or more versions:
 by the tags brought home, by which relay came first, by where the player stood, and for saves from before the intro.

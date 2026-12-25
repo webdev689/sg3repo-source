@@ -92,9 +92,9 @@ supplies the vehicle mesh and paint. The deployment can fetch missing packs into
 samples from the original archive, run
 `python3 -B tools/stargrim/dorset_impact.py ../sg3-packs/Stargrim-Deaths-v2.zip`.
 
-Check the hum before Okafor speaks, the player's callsign in Venn's radio call and on the Iron Vow,
-and the interruptions in the Iles and Reyes recordings. Set speech to zero and replay a tag. The
-effects must still play. Pause the game mid-line, resume, then open the wrist to cut playback.
+Check the hum before Okafor speaks and the player's callsign in Venn's radio call and on the Iron Vow.
+Set speech to zero and hear Okafor again. The effects must still play. Pause the game mid-line,
+resume, then open the wrist to cut playback.
 See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
 [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]].
 
@@ -114,7 +114,7 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
 - Switch while aiming at a nearby panel and a distant rifleman on the apron. Compare the sight with
   the shot and the impact in both views. Back up to a wall, walk through a narrow door, climb the ramps
   and circle the bridge console. The camera must clear the walls and recover when space opens up.
-- Verify the five door contacts, quiet tag recovery and safe playback distance. Confirm jumps, ledge grabs,
+- Verify the five door contacts. Confirm jumps, ledge grabs,
   slides, boost, impacts and interrupted reloads. Skip into the transfer and walk into Sol Court. Check the
   vessel round trip and the sky at both locations. Check the returning commander separately.
 - On the Iron Vow, face the bow. Walk onto pads 01 and 02 under the port windows, cross the clear

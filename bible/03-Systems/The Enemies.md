@@ -9,8 +9,10 @@ code:
   - crates/mission/src/faction/deployment.rs
   - crates/mission/src/casualty/falls.rs
   - crates/mission/src/foes/bite.rs
+  - crates/mission/src/foes/climb.rs
   - crates/mission/src/foes/throng.rs
   - crates/mission/tests/ranks.rs
+  - crates/mission/tests/climb.rs
   - client/src/mission/hostiles/soldierIssue.ts
   - client/src/mission/hostiles/soldierLooks.ts
   - client/src/mission/hostiles/spans.ts
@@ -67,6 +69,8 @@ chance (`ammo_drops` in `stage.rs`).
 - **The Honorblade** comes out when the player is within 3.4 m. He raises it for 0.85 s, then cuts the half circle he
   faces out to 2.3 m, for 14. A step back or a jump clears it. A hit knocks a Lesser's or Minor's blow aside,
   and a shotgun's stagger any rank's: the next swing gives its whole warning again.
+- **He climbs** cover in his way, and with the blade out he climbs after whoever stands over him
+  ([[Every Enemy Climbs as the Player Does]]).
 - **At once**, two rifles aim, three once 30 soldiers stand, with one Scout and two blades beside them. On the story
   difficulty it is one gun and one blade.
 - **Looks.** Six in each faction's armour, a helmet, skin and hair each: three Light, two Heavy, one Scout
@@ -94,6 +98,8 @@ chance (`ammo_drops` in `stage.rs`).
 | Bulwark | Boss | its organs' own | [[The Hollow Orbit's Parts]] |
 
 - Three bite or strike a soldier at once, two in the story and on a mission.
+- **Skitterlings and Husks climb** what the player climbs, and anything the player stands on
+  ([[Every Enemy Climbs as the Player Does]], [[Adaptive Navigation]]).
 - **On a mission they are a horde** ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]). They run in from
   afar, spread to close from every side, look round whatever stands between, and hit at six tenths of their strength
   (`foes/throng.rs`). One Flicker fires at a soldier at a time.

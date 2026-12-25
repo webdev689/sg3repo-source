@@ -111,10 +111,11 @@ export function squadHit(
 
 /** How one of them is, in a word or two; how far they are, of one who is not the player's to order. */
 function state(run: Run, mate: Mate) {
-  const { fall, order, errand = null, mending = null, patch = null, out, away, aboard, p } = mate;
+  const { fall, order, errand = null, mending = null, patch = null, repairing, out, away, aboard, p } = mate;
   if (out) return 'SAFE';
   if (fall) return fall.state === 'down' || fall.state === 'revive' ? 'DOWN' : 'CARRIED';
   if (mending !== null || patch !== null) return 'HEALING';
+  if (repairing) return 'MENDING';
   if (away) return 'AWAY';
   if (errand !== null) return 'TO AID';
   if (aboard !== undefined && obeys(run.company, mate)) return 'ABOARD';

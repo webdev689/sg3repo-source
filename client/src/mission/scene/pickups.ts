@@ -1,7 +1,8 @@
 // Receipts are a short, bounded part of the simulation snapshot. Drawing the same frame twice,
 // pausing or opening the map cannot grant an item or replay an acquisition.
-import { lootColor, lootDies, lootName, lootTier, type DropKind } from '../../platform/loot.ts';
+import { lootColor, lootName, lootTier } from '../../platform/loot.ts';
 import { supplyTier } from '../../platform/supplyGrades.ts';
+import { drawItem } from '../itemArt.ts';
 import type { Receipt } from '../loot.ts';
 import { projection, unitOrigin } from '../wrist.ts';
 import type { Ctx } from './frame.ts';
@@ -10,7 +11,6 @@ import { ease } from './shared.ts';
 
 const life = 4.5;
 const fade = 0.4;
-const dies = new Map<DropKind, Path2D[]>();
 const paper = '#f5f1e6';
 const brass = '#ffd085';
 
@@ -51,24 +51,6 @@ export function motion(age: number, steady: boolean, pinned = false) {
   };
 }
 
-export function drawStamp(ctx: Ctx, kind: DropKind, color: string, x: number, y: number, size: number) {
-  let plates = dies.get(kind);
-  if (!plates) {
-    plates = lootDies[kind].map((path) => new Path2D(path));
-    dies.set(kind, plates);
-  }
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(size / 24, size / 24);
-  ctx.fillStyle = '#131d26';
-  ctx.fill(plates[0]!, 'evenodd');
-  ctx.fillStyle = color;
-  ctx.fill(plates[1]!, 'evenodd');
-  ctx.fillStyle = '#ffffff76';
-  ctx.fill(plates[2]!, 'evenodd');
-  ctx.restore();
-}
-
 function caption(ctx: Ctx, label: string, x: number, y: number, size: number, color: string, title = false) {
   ctx.font = size + (title ? 'px Space, sans-serif' : 'px DM, monospace');
   ctx.fillStyle = color;
@@ -92,7 +74,7 @@ function rowPaint(ctx: Ctx, item: Receipt, touch: boolean, flash: number) {
     ctx.shadowBlur = 4;
     ctx.shadowOffsetY = 2;
     caption(ctx, entered + ' Credits', label, 15, 13 + flash, brass, true);
-    drawStamp(ctx, item.kind, color, icon + 1, 1, 19);
+    drawItem(ctx, item.kind, item.tier, icon + 1, 1, 19);
     return;
   }
   const shade = ctx.createLinearGradient(0, 0, width, 0);
@@ -114,7 +96,7 @@ function rowPaint(ctx: Ctx, item: Receipt, touch: boolean, flash: number) {
     ctx.fillRect(icon, 0, h, h);
     ctx.restore();
   }
-  drawStamp(ctx, item.kind, color, icon + 4, 4, h - 8);
+  drawItem(ctx, item.kind, item.tier, icon + 3, 3, h - 6);
   if (stock) {
     caption(ctx, lootName(item), label, h * 0.5 + 4.5, 12, color, true);
     const count = touch ? width - 7 : label - ctx.measureText(lootName(item)).width - 10;
@@ -245,7 +227,7 @@ export function drawWristPickups(
       ctx.fillRect(0, 0, tile.height, tile.height);
       ctx.restore();
     }
-    drawStamp(ctx, item.kind, color, 4, 3, 20);
+    drawItem(ctx, item.kind, item.tier, 4, 2, 22);
     ctx.font = '14px Space, sans-serif';
     ctx.fillText('+' + item.count.toLocaleString('en-US'), tile.width - 7, 18, tile.width - tile.height - 10);
     ctx.restore();

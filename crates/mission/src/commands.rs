@@ -64,6 +64,13 @@ impl Run {
         if command == Command::Use && self.use_here() {
             return;
         }
+        if command == Command::Tool {
+            self.switch_tool();
+            return;
+        }
+        if self.tool_gives_way(command) {
+            return;
+        }
         if command == Command::Refill {
             self.refill();
             return;
@@ -100,38 +107,10 @@ impl Run {
         }
     }
 
-    /// Never let a voice recording follow its listener back to any of the fallen.
-    pub(crate) fn check_playback(&mut self) {
-        if self.note.as_ref().is_some_and(|note| note.tag.is_some())
-            && crate::tables::LOST_TEAM.iter().any(|member| self.near(member.x, member.z) < 5.0)
-        {
-            self.note = None;
-        }
-    }
-
-    /// The `use` key: a tag in reach is read and the command ends there; otherwise the weapon, the Gatling, the ring.
+    /// The `use` key: what is in reach is taken or used and the command ends there; otherwise the weapon, the
+    /// Gatling, the ring.
     fn use_here(&mut self) -> bool {
         if self.take_landed() || self.collect_supplies() || self.take_from_tail() || self.use_station() {
-            return true;
-        }
-        if let Some(member) = self.read_tag() {
-            if self.last_tag == member.id && self.note.as_ref().is_some_and(|note| note.tag.is_some()) {
-                return true;
-            }
-            let flag = 1 << (member.id - 1);
-            self.last_tag = member.id;
-            if self.profile.tags & flag == 0 {
-                self.profile.tags |= flag;
-                self.save();
-                self.com(alloc::format!("{} · Tag saved. Step away to play the recording.", member.name), 3.4, "Visor");
-                return true;
-            }
-            let name = ["tag1", "tag2", "tag3"][member.id as usize - 1];
-            self.panned(name, self.pan(member.x, member.z));
-            self.com(member.line.into(), 4.6, member.name);
-            if let Some(note) = &mut self.note {
-                note.tag = Some(member.id);
-            }
             return true;
         }
         self.use_place();

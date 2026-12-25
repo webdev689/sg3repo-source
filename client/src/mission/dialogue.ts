@@ -1,18 +1,11 @@
 // Client-side radio edit for The Hollow Orbit. Use the mission clock everywhere,
 // including pauses. Never feed presentation state back to the simulation or save.
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
-import { caption, cleanAlias, isDirected, spanFor } from '../platform/directions.ts';
+import { caption, cleanAlias, isDirected } from '../platform/directions.ts';
 import type { MissionEvent, MissionState, Step } from '../rules/mission.ts';
 import { rescueLine } from './rescueDialogue.ts';
 import { PassageDialogue } from './passageDialogue.ts';
 import { besideFallen, recorderRange, replaySite } from './records.ts';
-// Performed recordings are local to the client. The room's tag records stay intact.
-export const tagLines = [
-  'Reyes? I don’t want to die in here. Please, I don’t want to *Lattice screeching and human scream*',
-  '*hum* That damn hum, I can still hear it.',
-  '*static* Seek us. *screeching*',
-] as const;
-
 type Line = NonNullable<MissionState['note']>;
 // The subtitle and screen reader keep one stable transcript. Only the renderer and
 // the voice scheduler need the directions for the individual segments.
@@ -98,7 +91,7 @@ const tape = [
 
 function at(run: MissionState, a: number, b: number, who: string, text: string): Line | null {
   if (run.age < a || run.age >= b) return null;
-  return { who, text, born: run.t - run.age + a, end: run.t - run.age + b, tag: null };
+  return { who, text, born: run.t - run.age + a, end: run.t - run.age + b };
 }
 
 /** What the commander is called: by the name on the file, or on one from before the first drop, Venn. */
@@ -143,7 +136,6 @@ export class OrbitDialogue {
   private step: Step | undefined;
   private elapsed = -1;
   private passage = new PassageDialogue();
-  private mutedTag = -Infinity;
   private copy: { x: number; z: number } | null = null;
   private mask = 0;
   private active: Line | null = null;
@@ -153,13 +145,12 @@ export class OrbitDialogue {
   private last = '';
   private interrupted = false;
   private guarded = false;
-  private recording: { line: Performed; receiptEnd: number } | null = null;
 
   private queueTape(source: { x: number; z: number }, t: number): void {
     const [who, text] = tape[source.x < 0 ? 0 : 1];
     this.copy = source;
     this.active = null;
-    this.pending = { who, text, tag: null, born: t, end: t + 5.55 };
+    this.pending = { who, text, born: t, end: t + 5.55 };
   }
 
   replay(run: MissionState): boolean {
@@ -176,13 +167,10 @@ export class OrbitDialogue {
     const note = run.note?.who === 'Visor' ? null : run.note;
     const repeat = step === this.step && age >= this.elapsed;
     if (!repeat) {
-      this.recording = null;
       this.step = step;
       this.last = '';
       this.interrupted = false;
       this.guarded = false;
-      // A recorder command can span adjoining rooms. Keep an interrupted tag
-      // muted until the original receipt expires, even on that boundary.
       this.mask = 0;
       this.passage = new PassageDialogue();
       this.copy = null;
@@ -195,8 +183,6 @@ export class OrbitDialogue {
     if (run.profile?.drill || (run.profile?.practice && step !== 'meeting')) return { note, say: '' };
     const pair = step === 'breach' || step === 'survivors' || step === 'pad';
     const fallen = (step === 'breach' || step === 'survivors' || step === 'vault') && besideFallen(run);
-    if (note?.tag && (fallen || wrist || run.dead)) this.mutedTag = note.born;
-    else if (!note?.tag) this.mutedTag = -Infinity;
     if (pair) {
       const sites = run.sites ?? [];
       const linked = sites.reduce((m, r) => (r.linked ? m | (r.x < 0 ? 1 : 2) : m), 0);
@@ -213,7 +199,6 @@ export class OrbitDialogue {
         this.pending = {
           who: 'Venn',
           text: 'Yard’s clear. Prep transmat.',
-          tag: null,
           born: t,
           end: t + 3.6,
         };
@@ -228,7 +213,7 @@ export class OrbitDialogue {
         } else {
           const text = yardCall(linked === 3, blocked);
           this.active = null;
-          this.pending = { who: 'Venn', text, tag: null, born: t, end: t + 4.15 };
+          this.pending = { who: 'Venn', text, born: t, end: t + 4.15 };
         }
       }
     }
@@ -238,24 +223,21 @@ export class OrbitDialogue {
     const leftArchive = away > recorderRange;
     if (pair && this.pending && (t - this.pending.born > 2.2 || away > 4.5)) this.pending = null;
     if (pair && this.active && (t >= this.active.end || (wrist && this.copy) || leftArchive)) this.active = null;
-    if (run.dead || (pair && (fallen || note?.tag))) {
+    if (run.dead || (pair && fallen)) {
       this.pending = null;
       this.active = null;
     }
-    if (this.talk.length && !this.pending && !this.active && !(fallen || note?.tag || run.dead || wrist)) {
+    if (this.talk.length && !this.pending && !this.active && !(fallen || run.dead || wrist)) {
       const [seconds, who, text] = this.talk.shift()!;
-      this.pending = { who, text, tag: null, born: t, end: t + seconds };
+      this.pending = { who, text, born: t, end: t + seconds };
     }
     const contact = step === 'breach' && age < 13.28;
-    const approach = this.passage.read(run, Boolean(fallen || contact || note?.tag), this.mask, wrist);
+    const approach = this.passage.read(run, Boolean(fallen || contact), this.mask, wrist);
     let line: Performed | null = null;
     if (run.dead || wrist) {
       line = null;
     } else if (step === 'search' && run.rescue && run.rescue.phase !== 'done') {
       line = rescueLine(run);
-    } else if (note?.tag && tagLines[note.tag - 1]) {
-      if (note.born !== this.mutedTag && t >= note.born && t < note.end)
-        line = { ...note, text: tagLines[note.tag - 1]! };
     } else if (step === 'survivors' && note?.who === 'Venn' && run.host?.some((foe) => foe.flicker)) {
       // The gallery warning follows first contact, independent of passage briefings.
       if (t >= note.born && t < note.end) line = note;
@@ -290,31 +272,10 @@ export class OrbitDialogue {
     } else {
       line = this.mask && pair ? null : cinematic(run);
     }
-    // Extend only a tag recording that actually reached the end of its room receipt.
-    // A premature stop, a new line or walking back to the body cancels the tail.
-    const previous = this.recording;
-    this.recording = null;
-    if (
-      previous &&
-      (!note || (previous.line.born === note.born && previous.line.tag === note.tag)) &&
-      !line &&
-      !fallen &&
-      !wrist &&
-      !run.dead &&
-      !this.pending &&
-      !this.active &&
-      t >= previous.receiptEnd &&
-      t < previous.line.end
-    ) {
-      line = previous.line;
-      this.recording = previous;
-    } else if (line && isDirected(line.text)) {
+    if (line && isDirected(line.text)) {
       const script = line.text;
       const alias = fieldIdentity(run.profile).call || 'Four';
-      const receiptEnd = line.end;
-      const end = line.born + spanFor(script, alias, receiptEnd - line.born, !!line.tag);
-      line = { ...line, script, text: caption(script, alias), end };
-      if (line.tag && end > receiptEnd) this.recording = { line, receiptEnd };
+      line = { ...line, script, text: caption(script, alias) };
     }
     // The wrist cuts speech. A continuing radio line rejoins at its sample offset,
     // without repeating the screen reader announcement or playing an isolated last syllable.
@@ -323,8 +284,8 @@ export class OrbitDialogue {
       if (line.end - t < 0.6 && line.born < t - 0.05) line = null;
       else this.interrupted = false;
     }
-    const key = line ? [line.who, line.text, line.tag || '', Math.round(1000 * line.born)].join('/') : '';
-    const label = line && (line.tag || line.who.endsWith('recorder')) ? 'Playback · ' : '';
+    const key = line ? [line.who, line.text, Math.round(1000 * line.born)].join('/') : '';
+    const label = line?.who.endsWith('recorder') ? 'Playback · ' : '';
     const speaker = run.profile?.intro && line?.who === 'Venn' ? 'Commander' : line?.who;
     const say = line && key !== this.last ? label + speaker + ' · ' + line.text : '';
     if (key) this.last = key;
@@ -338,7 +299,5 @@ export function originalCall(run: MissionState, event: MissionEvent): boolean {
   if (event.kind === 'announce' && event.text.startsWith('Visor · ')) return true;
   if (run.profile?.practice || run.profile?.drill) return false;
   if (event.kind === 'fx') return event.name === 'comm';
-  return (
-    event.kind === 'announce' && /^(?:Venn|Kovac|Adair|Moss|Sound|N\. ILES|S\. OKAFOR|A\. REYES) · /.test(event.text)
-  );
+  return event.kind === 'announce' && /^(?:Venn|Kovac|Adair|Moss|Sound) · /.test(event.text);
 }

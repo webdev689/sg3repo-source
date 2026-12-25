@@ -8,6 +8,10 @@ code:
   - server/art/worker.ts
   - server/art/serve.ts#serve
   - tools/stargrim/art.py
+  - tools/stargrim/derive_items.py
+  - tools/stargrim/items.cjs.in
+  - client/src/platform/loot.ts#lootIcon
+  - client/src/mission/itemArt.ts#drawItem
   - vite.config.ts
 ---
 # The Art
@@ -40,6 +44,10 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
 - **Played on this machine.** `npm run dev` serves the art at the page's own `/art` from the staged builds,
   `../sg3-reference` beside the checkout unless `STARGRIM_REFERENCE` names another, as the Worker serves it.
   `python3 -B tools/stargrim/art.py --stage <staged builds>` checks the table against them.
+- **The items' pictures** are drawn in code ([[Every Inventory Item Is Drawn in Code, and the Team Tags Are Gone]]):
+  `tools/stargrim/items.cjs.in` models each on the ordnance weapons' renderer ([[Ordnance]]), and `derive_items.py`
+  bakes one sheet of them, a cell for each item and grade. A page shows one with `lootIcon`, a canvas with `drawItem`.
+  Each pixel is stored four wide and four high, so it stays even at any size.
 - **The opening's film** is ChatGPT's own up to 72.96 seconds, a keyframe before its prompt. From there
   `derive_opening.py` draws the title again with the opening kit's renderer, its prompt changed to "PRESS START"
   ([[The Opening Film Always Plays]]). It needs Linux on x86-64 with Node, g++ and Python, and takes half a minute.

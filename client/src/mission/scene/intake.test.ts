@@ -76,7 +76,7 @@ test('the touch case auto-issues, a stocked grenade enables Throw and only facin
   ]) {
     const run = field();
     const controls = () => {
-      setFrame({ run, profile: { tags: 0 }, screen } as unknown as Frame);
+      setFrame({ run, profile: {}, screen } as unknown as Frame);
       const buttons = touchButtons();
       const actions = buttons.filter((b) => b[4] === 'e' || b[4] === 'g');
       for (const b of actions) {
@@ -146,7 +146,7 @@ test('an armed player can reach Use on return visits without losing the route or
         frags: 1,
         rack: { ...open, near: -1, taken: 0 },
       } as unknown as Run;
-      setFrame({ run, screen, touchMode: true, profile: { tags: 0 } } as unknown as Frame);
+      setFrame({ run, screen, touchMode: true, profile: {} } as unknown as Frame);
       const route = orders();
       const uses = () => touchButtons().filter((button) => button[4] === 'e');
       assert.equal(uses().length, step === 'breach' ? 1 : 0);

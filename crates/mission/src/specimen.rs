@@ -27,7 +27,7 @@ impl Run {
         if foe.hp == foe.full {
             self.enemy_sound("flickerIdle", foe.x, foe.z);
         }
-        if self.note.as_ref().is_none_or(|note| note.tag.is_none() && self.t >= note.end) {
+        if self.note.as_ref().is_none_or(|note| self.t >= note.end) {
             self.venn("On your six! That’s a Flicker.", 4.);
         }
     }

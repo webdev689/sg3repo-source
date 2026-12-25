@@ -65,7 +65,7 @@ const ctx = {
 function scene(s: Step, legacy = false, confirmed = false) {
   labels.length = 0;
   images.length = 0;
-  const profile = { alias: 'Kestrel', look, tags: 7, ...(!legacy && { intro: { ...intro, commander: confirmed } }) };
+  const profile = { alias: 'Kestrel', look, ...(!legacy && { intro: { ...intro, commander: confirmed } }) };
   const run = { step: s, t: 18, age: 1.75, p: { hp: 100, yaw: 0, pitch: 0 }, profile };
   return { ctx, run, profile, g: {}, screen: REF_SCREEN, prefs: { steady: false } } as unknown as Frame;
 }
@@ -136,13 +136,12 @@ test('the vessel is over the planet, then its deck, and the two of them keep the
 
 test('the same caption identifies the search team, recordings and a fading signal without a commander portrait', () => {
   const text = 'The light is still on.';
-  for (const [step, who, tag, detail] of [
-    ['survey', 'Okafor', 0, 'SEARCH 04  /  SIGNALS'],
-    ['survivors', 'S. OKAFOR', 2, 'PLAYBACK  /  TAG 02  /  SIGNALS'],
-    ['survivors', 'Okafor  /  West recorder', 0, 'PLAYBACK  /  WEST RECORDER'],
+  for (const [step, who, detail] of [
+    ['survey', 'Okafor', 'SEARCH 04  /  SIGNALS'],
+    ['survivors', 'Okafor  /  West recorder', 'PLAYBACK  /  WEST RECORDER'],
   ] as const) {
     const f = scene(step);
-    const note = { who, text, born: 17, end: 20, ...(tag && { tag }) };
+    const note = { who, text, born: 17, end: 20 };
     const run = { ...f.run, sites: [], note };
     setFrame({ ...f, run });
     annunciate();

@@ -18,7 +18,7 @@ import {
 
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 13, modules: 0, ordnance: {} },
-  brought: ['gatling', 'supply', 'strike', 'boost'],
+  brought: ['gatling', 'supply', 'artillery', 'boost'],
   ...{ bank: { credits: 1240, alloy: 8 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };
@@ -43,7 +43,7 @@ test('a rank is offered once its own module opens it, and nothing is sold that i
   assert.deepEqual(ordnanceOffer(drives, piece('supply')), {
     ...{ price: 2, ready: true, word: 'Hold to upgrade', said: '' },
   });
-  assert.equal(ordnanceOffer(drives, piece('strike')).said, 'Fit Bridge I in Modules first.');
+  assert.equal(ordnanceOffer(drives, piece('artillery')).said, 'Fit Bridge I in Modules first.');
   assert.equal(ordnanceOffer({ ...drives, ordnance: { supply: 2 } }, piece('supply')).word, 'Needs Drives II');
   const all = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 99 } };
   const best = { ...all, ordnance: { gatling: 4 } };
@@ -64,8 +64,8 @@ test('each list marks what is had, what is next and what is shut, by more than i
   assert.match(row('drives-2'), /data-mark="open" aria-pressed="false".*12 Alloy/);
   assert.match(row('drives-3'), /data-mark="locked".*18 Alloy.*Locked/);
   assert.match(list, /1 \/ 3/);
-  const pieces = ordnanceList({ ...MENU, ordnance: { strike: 3 } }, PICKED);
-  assert.match(pieces, /id="op-strike"[^>]*data-mark="done".*?Brought, 3/);
+  const pieces = ordnanceList({ ...MENU, ordnance: { artillery: 3 } }, PICKED);
+  assert.match(pieces, /id="op-artillery"[^>]*data-mark="done".*?Brought, 3/);
   assert.match(pieces, /id="op-panther"[^>]*data-mark="open".*?8 Alloy/);
   assert.equal(pieces.match(/class="opRow"/g)?.length, ordnance.length);
 });
@@ -79,9 +79,9 @@ test('what a module opens and what a rank gives are said beside the price and th
   );
   assert.match(moduleDetail(MENU, { ...PICKED, module: 0 }), /Rank 2 of your [^.]+\. Buy each rank in Ordnance\./);
   assert.match(moduleDetail(MENU, { ...PICKED, level: 2 }), /id="opBuy"[^>]*aria-disabled="true"/);
-  const strike = ordnanceDetail({ ...MENU, modules: 63, ordnance: { strike: 2 } }, piece('strike'));
-  assert.match(strike, /data-rank="has" aria-current="true"><b>2<\/b><span>16 s wait<\/span>/);
-  assert.match(strike, /<h4>Rank 3<\/h4><p><b>16 s wait, 3 calls.*data-has="true".*Has Bridge II/);
+  const bombs = ordnanceDetail({ ...MENU, modules: 63, ordnance: { artillery: 2 } }, piece('artillery'));
+  assert.match(bombs, /data-rank="has" aria-current="true"><b>2<\/b><span>2 min rearm<\/span>/);
+  assert.match(bombs, /<h4>Rank 3<\/h4><p><b>2 passes, 15 s apart, 2 min rearm.*data-has="true".*Has Bridge II/);
   const lobber = ordnanceDetail(MENU, piece('lobber'));
   assert.match(lobber, /<b>1<\/b><span>8 min wait, 2 spares</);
   const gatling = ordnanceDetail({ ...MENU, ordnance: { gatling: 4 } }, piece('gatling'));
@@ -109,7 +109,7 @@ test('the frame and its head carry the vessel’s name and planet as text, and t
 });
 
 test('a piece that is owned can be put in any of the four places, and one that is not says to unlock it', () => {
-  const own = { ...MENU, ordnance: { beam: 1 }, brought: ['gatling', 'beam', 'strike', 'boost'] };
+  const own = { ...MENU, ordnance: { beam: 1 }, brought: ['gatling', 'beam', 'artillery', 'boost'] };
   const beam = ordnanceDetail(own, piece('beam'));
   assert.equal(beam.match(/class="opBring"/g)?.length, 4);
   assert.match(beam, /id="opBring1" data-place="1" aria-pressed="true" aria-label="Place 2, Tactical Beam">/);

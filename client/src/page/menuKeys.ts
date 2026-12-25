@@ -6,7 +6,6 @@ import { dismissInspection, itemInspector, REACHED } from './inspect.ts';
 import type { Paused } from '../platform/messages.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { Menus } from './menu.ts';
-import { wireTags } from './menuForms.ts';
 import { padInUse } from './input.ts';
 import type { PanelCue } from './panelSound.ts';
 import { fieldInventory, inspectItem, type Item } from './pauseInventory.ts';
@@ -452,7 +451,6 @@ export function bindInventory(menu: Menus, run: Paused): void {
     details.onclick = () => {
       if (selected.inspection) openItem?.(selected.inspection, details);
     };
-  const tags = run.tags ? wireTags(menu.part('pause')) : null;
   const action = menu.part<HTMLButtonElement>('packAction');
   const inspect = menu.panel.querySelector<HTMLButtonElement>('#inspectBuffs');
   function showBuffs(open: boolean) {
@@ -481,7 +479,6 @@ export function bindInventory(menu: Menus, run: Paused): void {
     menu.part('itemInfo').innerHTML = inspectItem(item);
     for (const element of menu.panel.querySelectorAll<HTMLElement>('[data-item]'))
       element.setAttribute('aria-pressed', String(element.dataset['item'] === item.id));
-    if (tags) tags.hidden = item.id !== 'Tags';
     if (details) details.hidden = !item.inspection;
     action.hidden = !item.action;
     action.textContent = item.action === 'reload' ? 'Reload' : 'Equip';

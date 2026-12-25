@@ -382,7 +382,7 @@ impl Run {
         if gun.fired.is_some_and(|fired| self.t - fired < 0.14) {
             return;
         }
-        if self.draw_blade(foe, gun, chest) {
+        if self.draw_blade(foe, gun, chest) || self.goes_up(foe, gun, dt) {
             return;
         }
         if gun.think <= 0. {

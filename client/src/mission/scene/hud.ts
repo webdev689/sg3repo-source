@@ -1,11 +1,11 @@
 import { recorder } from './recorder.ts';
-import { yardGuide } from '../repairs.ts';
+import { toolPrompt, toolUp, yardGuide } from '../repairs.ts';
 import { foePin, rideHud } from './rideHud.ts';
 import { called, gunned, mountOf, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
 import { fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
-import { besideFallen, replaySite } from '../records.ts';
+import { replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import type { Gun, Step } from '../run.ts';
@@ -19,7 +19,7 @@ import { drawFieldArms } from './fieldArms.ts';
 import { strikeFlash } from './strikeScene.ts';
 import { compactRange } from './compactRange.ts';
 import { drawPrompt, type PromptLook } from './prompt.ts';
-import { ctx, edge, field, g, near, padMode, prefs, profile, readTag, run, touchMode } from './frame.ts';
+import { ctx, edge, field, g, near, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { angle, atan2, fragClock, pi } from './shared.ts';
 import { passageHint } from './passage.ts';
 import { supportHud } from './supportHud.ts';
@@ -113,7 +113,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   if (stageOf(s).screen === 'hub') return;
   const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);
   const state = weaponState();
-  const collecting = run.support?.crate?.near && !(run.utility?.item.kind === 'repairTool' && run.utility.held);
+  const collecting = run.support?.crate?.near && !toolUp(run);
   if (run.utilityConfirmation) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
   const { pending, current, ready, waypoints, live, boss } = navigation(run, target, !!profile.drill);
   const meter = s === 'boss' && boss;
@@ -165,16 +165,17 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
   const climb = run.p.motion?.ledge !== 0 && obstacle;
-  const tag = readTag();
   const swapGun = swapAction(run.rack, touchMode, padMode);
-  const nearby = (s === 'breach' || s === 'survivors' || s === 'vault') && besideFallen(run);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
   const waiting = handsFull(run) ? undefined : landedNear(run);
   const door = handsFull(run) ? undefined : hatchHint();
+  const tool = handsFull(run) ? undefined : toolPrompt(run, touchMode, padMode);
   if (waiting) {
     hint(use + '   Take the ' + waiting);
   } else if (collecting && !handsFull(run)) {
     hint(use + '   Resupply · Health + frags');
+  } else if (tool?.progress !== undefined) {
+    hint(tool.prompt, tool);
   } else if (run.tail && !handsFull(run)) {
     hint(`${use}   Resupply · ${run.tail.left} left on the rack`);
   } else if (door) {
@@ -190,7 +191,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     hint('Pump hall · Bridge extending', { progress: run.bridge });
   } else if (replaySite(run)) {
     hint(use + '   Replay recorder');
-  } else if (swapGun && !tag) {
+  } else if (swapGun) {
     hint(swapGun);
   } else if (climb) {
     hint(climb);
@@ -209,11 +210,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     });
   } else if (obstacle) {
     hint(obstacle);
-  } else if (nearby && profile.tags & (1 << (nearby.id - 1)) && !run.note && !live.length) {
-    hint('Step away to play recording · ' + nearby.name);
-  } else if (tag && !run.note?.tag)
-    hint(use + '   ' + (profile.tags & (1 << (tag.id - 1)) ? 'Play recording' : 'Recover tag') + ' · ' + tag.name);
-  else if (s === 'search' && !ready && p.z > 421 && t < 9)
+  } else if (s === 'search' && !ready && p.z > 421 && t < 9)
     hint(
       touchMode
         ? 'Drag left   Move      Drag right   Look'
@@ -226,6 +223,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     if (prompt && !run.note) hint(prompt);
   } else if (yard?.prompt) {
     hint(yard.prompt, yard);
+  } else if (tool) {
+    hint(tool.prompt);
   } else if (ready)
     hint(
       use +
