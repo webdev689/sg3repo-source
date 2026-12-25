@@ -4,7 +4,6 @@
 import { avatarUrl, serverIconUrl, slotsUsed } from './law/message.ts';
 import { type Settings, textOf } from './law/settings.ts';
 import type { BotContext } from './kit.ts';
-import { REGISTRY, type Registry } from './registry.ts';
 import type { Snapshot } from './store.ts';
 
 /** A Discord user, as an event or the panel's sign-in names one. */
@@ -37,11 +36,10 @@ export async function slotsFor(
   message: unknown,
   extra: Readonly<Record<string, string>> = {},
   fresh: Readonly<Record<string, Settings>> = {},
-  registry: Registry = REGISTRY,
 ): Promise<Record<string, string>> {
   const vars = { ...memberVars(await context.snapshot(guildId), user), ...extra };
   const used = slotsUsed(message);
-  for (const shape of registry.modules) {
+  for (const shape of context.registry.modules) {
     const source = shape.slots;
     if (!source?.names.some((name) => used.has(name))) continue;
     Object.assign(vars, await source.fill(context, guildId, user, vars, fresh[shape.id]));

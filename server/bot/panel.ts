@@ -23,7 +23,6 @@ import { type BotContext, NO_ANSWER, type Vars, ownersOf } from './kit.ts';
 import { type Bucket, mediaRoute } from './media.ts';
 import type { Actor } from './modules/module.ts';
 import { EMOJI_REFUSAL, emojiOutside, messagePreview, testMessage } from './panelMessages.ts';
-import type { Registry } from './registry.ts';
 import type { Rest } from './rest.ts';
 import {
   type Db,
@@ -54,7 +53,6 @@ export interface PanelContext {
   readonly cors: HeaderSet;
   readonly bot: BotContext;
   readonly media: Bucket | null;
-  readonly registry: Registry;
   readonly gateway: (path: string, init?: RequestInit) => Promise<unknown>;
 }
 
@@ -325,7 +323,7 @@ async function saveModule(
   const told = JSON.stringify({ guildId, module: shape.id });
   await context.gateway('/config', { method: 'POST', body: told }).catch(() => null);
   // A module that keeps something in Discord in step with its settings (AutoMod's rules) does it now and says how.
-  const server = context.registry.byId(shape.id);
+  const server = context.bot.registry.byId(shape.id);
   const note = server?.saved
     ? await server.saved(context.bot, guildId, checked.value, enabled).catch(() => 'Discord was not updated.')
     : '';
@@ -343,7 +341,7 @@ async function moduleView(
   url: URL,
 ): Promise<Response> {
   const spec = (shape.views ?? []).find((view) => view.id === viewId);
-  const read = context.registry.byId(shape.id)?.views?.[viewId];
+  const read = context.bot.registry.byId(shape.id)?.views?.[viewId];
   if (!spec || !read) return fail('view', 404, context.cors);
   if (!atLeast(level, spec.level)) return fail('level', 403, context.cors, 'Your level cannot see this table.');
   return json(await read(context.bot, guildId, url.searchParams), 200, context.cors);
@@ -364,7 +362,7 @@ async function moduleAction(
 ): Promise<Response> {
   const { cors, database } = context;
   const spec = (shape.actions ?? []).find((action) => action.id === actionId);
-  const run = context.registry.byId(shape.id)?.actions?.[actionId];
+  const run = context.bot.registry.byId(shape.id)?.actions?.[actionId];
   if (!spec || !run) return fail('action', 404, cors);
   if (!atLeast(level, spec.level)) return fail('level', 403, cors, 'Your level cannot do this.');
   const found = await readConfig(database, snapshot.guildId, shape.id, snapshot);

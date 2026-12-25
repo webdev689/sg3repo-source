@@ -7,6 +7,7 @@ import { recordOf, textOf } from './law/settings.ts';
 import type { LinkedCommander } from '../accounts/linked.ts';
 import type { Cache } from './cache.ts';
 import { sha256Hex } from './crypto.ts';
+import type { Registry } from './registry.ts';
 import type { Rest, RestResult } from './rest.ts';
 import { type Db, type ReadSettings, type Snapshot, readConfig } from './store.ts';
 
@@ -70,6 +71,8 @@ export interface BotContext {
   readonly config: (guildId: string, moduleId: string) => Promise<ReadSettings | null>;
   readonly snapshot: (guildId: string) => Promise<Snapshot | null>;
   readonly later: (work: Promise<unknown>) => void;
+  /** Every module there is, handed over so a module reaches another without loading the list that names them both. */
+  readonly registry: Registry;
   /** Drops what this side and the Gateway keep of a module's settings, so a save made outside the panel acts now. */
   readonly forget?: (guildId: string, moduleId: string) => Promise<void>;
   readonly cache?: Cache;

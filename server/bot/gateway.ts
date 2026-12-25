@@ -66,6 +66,7 @@ export class BotGateway {
       config: (guildId, moduleId) => this.dispatcher.config(guildId, moduleId),
       snapshot: (guildId) => this.dispatcher.snapshot(guildId),
       later: (work) => void work.catch((error) => console.warn(`[bot] later work failed: ${errorWords(error)}`)),
+      registry: REGISTRY,
       cache: this.cache,
       memory: this.memory,
     };

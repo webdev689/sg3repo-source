@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { LinkedCommander } from '../../accounts/linked.ts';
 import { GUILD, TARGET, TEXT_CHANNEL } from '../botForTests.ts';
-import { registryOf } from '../registry.ts';
 import { slotsFor } from '../slots.ts';
 import { interactionFrom, standCommunity } from './communityForTests.ts';
 import { GAME_URL, gameModule } from './game.ts';
@@ -26,8 +25,7 @@ const accounts = {
 
 test('game: a linked member fills the commander placeholders; a member not linked gets the setting', async () => {
   const bot = await standCommunity({ game: { notLinked: 'not linked yet' } }, [gameModule], { ACCOUNTS: accounts });
-  const registry = registryOf([gameModule]);
-  const fill = (id: string) => slotsFor(bot.context, GUILD, { id, username: 'x' }, ASKING, {}, {}, registry);
+  const fill = (id: string) => slotsFor(bot.context, GUILD, { id, username: 'x' }, ASKING);
   const linked = await fill(LINKED);
   assert.deepEqual([linked.commander, linked.commander_faction], ['Vesper', 'Saturnian Collective']);
   const unpledged = await fill(TARGET);
@@ -53,8 +51,7 @@ test('game: with no accounts binding the placeholders fill with the setting and 
     content: '!me',
   });
   assert.equal(bot.posts(TEXT_CHANNEL).length, 0, 'a message filled with nothing posts nothing');
-  const registry = registryOf([gameModule]);
-  const filled = await slotsFor(bot.context, GUILD, { id: LINKED }, ASKING, {}, {}, registry);
+  const filled = await slotsFor(bot.context, GUILD, { id: LINKED }, ASKING);
   assert.deepEqual([filled.commander, filled.commander_faction], ['', '']);
 });
 
@@ -70,6 +67,6 @@ test("game: /link says privately how to link, in the words of the game's Setting
 
 test('game: where the module is off, no commander fills, linked or not', async () => {
   const bot = await standCommunity({}, [gameModule], { ACCOUNTS: accounts });
-  const filled = await slotsFor(bot.context, GUILD, { id: LINKED }, ASKING, {}, {}, registryOf([gameModule]));
+  const filled = await slotsFor(bot.context, GUILD, { id: LINKED }, ASKING);
   assert.deepEqual([filled.commander, filled.commander_faction], ['', '']);
 });

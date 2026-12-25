@@ -82,6 +82,7 @@ export function workerContext(env: Env, execution: Execution, now: () => number,
     snapshot: (guildId) => readSnapshot(env.BOT_DB, guildId),
     later: (work) =>
       execution.waitUntil(work.catch((error) => console.warn(`[bot] later work failed: ${errorWords(error)}`))),
+    registry: over.registry ?? REGISTRY,
     async forget(guildId, moduleId) {
       held.forget(guildId, moduleId);
       const told = JSON.stringify({ guildId, module: moduleId });
@@ -117,11 +118,10 @@ async function answer(
   const url = new URL(request.url);
   const nowMs = over.nowMs ?? Date.now();
   const nowS = Math.floor(nowMs / 1000);
-  const registry = over.registry ?? REGISTRY;
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (url.pathname === '/health') return json({ ok: true, commit: String(env.BOT_COMMIT ?? '') });
   const context = workerContext(env, execution, () => over.nowMs ?? Date.now(), over);
-  if (url.pathname === INTERACTION_PATH) return interactionRoute({ ...context, nowS, registry }, request);
+  if (url.pathname === INTERACTION_PATH) return interactionRoute({ ...context, nowS }, request);
   if (url.pathname.startsWith(MEDIA_PATH) && request.method === 'GET')
     return serveMedia(env.BOT_MEDIA ?? null, url.pathname);
   const auth = {
@@ -148,7 +148,6 @@ async function answer(
       cors,
       bot: context,
       media: env.BOT_MEDIA ?? null,
-      registry,
       gateway: (path, init) => askGateway(env, path, init),
     },
     request,
@@ -156,7 +155,7 @@ async function answer(
   );
   if (panel) return panel;
   // a module's own routes come last, so none can take over the sign-in's or the panel's
-  for (const shape of registry.modules) {
+  for (const shape of context.registry.modules) {
     const answered = await shape.fetch?.(context, request, url);
     if (answered) return answered;
   }
@@ -172,7 +171,7 @@ export async function tick(env: Env, nowMs: number, execution: Execution, over: 
     console.warn(`[bot] the Gateway did not answer: ${errorWords(error)}`),
   );
   const context = workerContext(env, execution, () => nowMs, over);
-  for (const shape of (over.registry ?? REGISTRY).modules) {
+  for (const shape of context.registry.modules) {
     try {
       await shape.minute?.(context);
     } catch (error) {

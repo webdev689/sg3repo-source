@@ -13,7 +13,7 @@ import { fakeBucket, fakeDiscord, fakeGateway, fakeSql, interactionKeys, type Ro
 import type { BotContext } from './kit.ts';
 import type { ServerModule } from './modules/module.ts';
 import { STATE_COOKIE } from './auth.ts';
-import { type Registry, moduleHandlers, registryOf } from './registry.ts';
+import { REGISTRY, type Registry, moduleHandlers, registryOf } from './registry.ts';
 import { createRest } from './rest.ts';
 import { type Db, type Statement, writeConfig } from './store.ts';
 import { type Env, type Execution, handle } from './worker.ts';
@@ -236,6 +236,7 @@ export async function standGateway(settings: Readonly<Record<string, unknown>>, 
     config: (guildId, moduleId) => dispatcher.config(guildId, moduleId),
     snapshot: (guildId) => dispatcher.snapshot(guildId),
     later: (work) => void later.push(work),
+    registry: REGISTRY,
     cache,
     memory: new Map(),
   };

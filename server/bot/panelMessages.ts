@@ -64,15 +64,7 @@ export async function messagePreview(
 ): Promise<Record<string, string>> {
   if (!messageVarsOf(shape.schema).has('welcome_card')) return {};
   const fresh: Record<string, Settings> = config ? { [shape.id]: config } : {};
-  const filled = await slotsFor(
-    context.bot,
-    snapshot.guildId,
-    personOf(user),
-    '{welcome_card}',
-    {},
-    fresh,
-    context.registry,
-  );
+  const filled = await slotsFor(context.bot, snapshot.guildId, personOf(user), '{welcome_card}', {}, fresh);
   return filled.welcome_card ? { cardUrl: filled.welcome_card } : {};
 }
 
@@ -101,7 +93,7 @@ export async function testMessage(
   const welcome = (await readConfig(database, snapshot.guildId, 'welcome', snapshot))?.config;
   const fresh: Record<string, Settings> = welcome ? { welcome } : {};
   const extra = { level: TEST_LEVEL };
-  const vars = await slotsFor(context.bot, snapshot.guildId, personOf(user), message, extra, fresh, context.registry);
+  const vars = await slotsFor(context.bot, snapshot.guildId, personOf(user), message, extra, fresh);
   const payload = messagePayload(message, vars, context.nowMs);
   if (payloadEmpty(payload)) return fail('empty', 400, cors, 'The message is empty.');
   // the test's audit row is its place in the minute: written only while there is room, in one statement, so tests
