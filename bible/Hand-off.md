@@ -155,14 +155,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]), and the page has a play area that runs the
   game's own rules and handling. Its ready view is the permanent one for every weapon
   ([[Every Weapon Is Seen From One Permanent View]]), and the owner has set the hand on the handguard and on the long
-  grip in it. The barrels and the closer red dot and optic await the owner's eye. The owner has yet to say what the
-  barrels do. The page has not run on a phone or a real graphics card. The parts' amounts are Claude's, for the trial.
-  One kit now makes it and every gun after it ([[One Kit Makes Every Gun Drawn in Code]]). The owner keeps the
-  game's own run, wants the sights up at once, and gave an example for the reload, which now follows it and is
-  approved. Its glass sights keep their own finish, and it has a design that moves and a laser with a beam
-  ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). Its aimed views are
-  cut as hard as its ready view ([[The Aimed View Is Cut as Hard as the Ready View]]). Those three and the light on the
-  gun await the owner's eye. The next gun is the owner's to name.
+  grip in it. The owner has yet to say what the barrels do. The page has not run on a phone or a real graphics card.
+  The parts' amounts are Claude's, for the trial. One kit now makes it and every gun after it
+  ([[One Kit Makes Every Gun Drawn in Code]]). The owner keeps the game's own run, wants the sights up at once, and
+  gave an example for the reload, which now follows it and is approved. Its glass sights keep their own finish, and it
+  has a design that moves and a laser with a beam ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). Its
+  aimed views are cut as hard as its ready view ([[The Aimed View Is Cut as Hard as the Ready View]]). The owner is
+  "Really happy" with all of that. Its fire, smoke and spent cases are now its own
+  ([[A Coded Gun's Fire Is Drawn With It]]), and await the owner's eye, as does the laser, now flush on the gun's left
+  side with a short beam. The next gun is the owner's to name.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the

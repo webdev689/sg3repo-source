@@ -28,6 +28,18 @@ Of the trial M16, once its reload and its slap were right:
 - In the inventory a muzzle brake and a silencer are as big as they are on the gun. The hand's view may draw them
   longer, so their detail shows.
 
+Of the laser, once it was in play:
+
+> "I feel like the laser sight and its laser arent alligned with the weapon properly"
+
+> "Honestly keep it on the previous side and instead of it being a long laser. Have it follow the weapon perspective
+> with a short layer effect that tapers off"
+
+> "Its not attached correctly on the left side. Sits too high"
+
+- The laser is flush on the gun's left side, and its beam is short, follows the gun's lines and tapers off
+  ([[How a Gun Is Drawn in Code]]).
+
 It does not settle how a player earns a moving design, or which others there are.
 
 ## Claude's calls
