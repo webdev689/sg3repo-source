@@ -14,7 +14,8 @@ const stands: Record<string, string> = {
   './outfit.ts': 'export const dressing=()=>()=>[]',
   './bladeOutfit.ts': 'export const bladeOutfit=()=>()=>new Uint8Array(96*80)',
   './travelPose.ts': 'export const travelPose=()=>undefined',
-  './actorPose.ts': 'export const actorPose=()=>undefined',
+  './actorPose.ts': `const atlas={cell:(_key,_clip,dir)=>({pixels:new Uint32Array(96*80).fill(0xff0000ff,dir,dir+1)})};
+    export const actorPose=(f,run)=>run.gun==='Gatling'?undefined:{atlas,clip:'Ready',dir:f.dir,step:-1,index:0}`,
   './heavySoldier.ts': 'export const holdSample=()=>undefined,heavyPose=holdSample',
   './combat.ts': `export const travel={},sightSample=()=>undefined,
     combatPose=(_atlas,f,run)=>({gun:run.gun,clip:'Ready',dir:f.dir,step:-1,index:0}),
@@ -61,7 +62,15 @@ function blade() {
   const clock = { length: 400, hit: [0], miss: [0], impact: 0, contact: Array(8).fill([48, 40]) };
   const table = {
     first: { rows: each([0]), joins: {}, count: 1, hands: [] },
-    third: { rows: each([0, 1]), joins: {}, walkIndex: [0], offsets: Array(8).fill([0, 0, 0]), mounts: [] },
+    third: {
+      rows: each([0, 1]),
+      joins: {},
+      walkIndex: [0],
+      offsets: Array(8).fill([0, 0, 0]),
+      mounts: [[4, 5, ['.ce']]],
+      hipIndex: Array(8).fill(0),
+      hipPaint: { c: '#68758b' },
+    },
     timing: { light1: clock },
     carry: {},
     starts: [0, 0],
@@ -84,17 +93,24 @@ const { trooper } = await import('./trooper.ts');
 const { loadBlade } = await import('../arms/blade.ts');
 const { sent } = await import('../render/repainted.ts');
 
+await loadBlade();
+
 const g = { cam: { yaw: 0 }, dirty() {} } as unknown as G;
 const look = {} as Look;
-/** Which texel of `picture` its texture is sent a dot at, and whether the canvas was read back for it. */
-function dot(picture: unknown) {
+/** The texels `picture`'s texture is sent, and whether the canvas was read back for them. */
+function shown(picture: unknown) {
   readBack = 0;
-  let at = -1;
-  const writeTexture = ({ mipLevel }: { mipLevel: number }, texels: Uint32Array) => {
-    if (!mipLevel) at = texels.findIndex((texel) => texel > 0);
+  let texels = new Uint32Array();
+  const writeTexture = ({ mipLevel }: { mipLevel: number }, level: Uint32Array) => {
+    if (!mipLevel) texels = level.slice();
   };
   sent({ writeTexture } as unknown as GPUQueue, picture as OffscreenCanvas, {} as GPUTexture);
-  return { at, readBack };
+  return { texels, readBack };
+}
+/** Which texel of `picture` its texture is sent a dot at, and whether the canvas was read back for it. */
+function dot(picture: unknown) {
+  const { texels, readBack } = shown(picture);
+  return { at: texels.findIndex((texel) => texel > 0), readBack };
 }
 const run = (yaw: number, more: Partial<Run> = {}) =>
   ({
@@ -108,22 +124,34 @@ const run = (yaw: number, more: Partial<Run> = {}) =>
   }) as Run;
 
 test('a soldier is sent to the GPU as they were painted, never read back from a canvas', () => {
-  const actor = fieldActor();
-  const turned = (yaw: number) => dot(actor(run(yaw, { gun: 'Crimson' }), look, false, false, 0, g));
-  assert.deepEqual(
-    [turned(0), turned(Math.PI)],
-    [
-      { at: 4, readBack: 0 },
-      { at: 0, readBack: 0 },
-    ],
-  );
+  // One in the body fitted to a rifle, and one with a gun it was not fitted to.
+  for (const gun of ['Crimson', 'Gatling'] as const) {
+    const actor = fieldActor();
+    for (let dir = 0; dir < 8; dir++) {
+      const picture = actor(run(Math.PI - (dir * Math.PI) / 4, { gun }), look, false, false, 0, g);
+      assert.deepEqual(dot(picture), { at: dir, readBack: 0 }, `${gun} facing ${dir}`);
+    }
+  }
   const man = trooper(look, 'Crimson');
   const stance = { x: 0, y: 0, z: 0, yaw: 0 };
   assert.deepEqual(dot(man.picture(g, stance, 0, false)), { at: 4, readBack: 0 });
 });
 
-test('each of two soldiers with their blades out keeps their own picture', async () => {
-  await loadBlade();
+test('the hilt hangs at the belt in its own paint, its edge lit as the foundry, but for a coat over it', () => {
+  const actor = fieldActor();
+  const hung = (yaw: number) => {
+    const { texels } = shown(actor(run(yaw, { gun: 'Jovian' }), look, false, false, 0, g));
+    return [...texels.entries()].filter(([at, texel]) => at > 7 && texel);
+  };
+  const row = 37 * 96;
+  assert.deepEqual(hung(0), [
+    [row + 53, 0xff8b7568],
+    [row + 54, 0xffffb454],
+  ]);
+  assert.deepEqual(hung(-Math.PI / 2), []);
+});
+
+test('each of two soldiers with their blades out keeps their own picture', () => {
   const cut = { action: 'light1', p: 0.5 } as NonNullable<Run['blade']>;
   const [one, other] = [fieldActor(), fieldActor()];
   const first = one(run(0, { blade: cut }), look, false, false, 0, g);

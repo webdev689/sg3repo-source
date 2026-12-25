@@ -128,7 +128,7 @@ export function fieldActor() {
                   visibleHead,
                   dress,
                 );
-        const draw = (native: Uint32Array) => {
+        fill(deck, (native) => {
           native.set(sprite.pixels);
           // The Ordnance Pack goes over the Boost Pack, which works under it.
           if (pack !== undefined) ordnancePack(native, visibleHead, joints!, state.dir, pack);
@@ -150,10 +150,9 @@ export function fieldActor() {
               rack(native, state.dir, state.gun, state.clip === 'jump' ? 'jump' : 'low', state.index, visibleHead);
             }
           }
-        };
-        // The hilt is drawn for the fitted R5 soldier alone, the body its mount was made for.
-        const fitted = 'atlas' in state && !isOwn(state.gun);
-        fill(deck, draw, fitted ? (pen) => beltHilt(pen, run, state) : undefined);
+          // The hilt is drawn for the fitted R5 soldier alone, the body its mount was made for.
+          if ('atlas' in state && !isOwn(state.gun)) beltHilt(native, run, state);
+        });
       } else {
         const pose = fieldPose(rig, f);
         closeup(body(f.clip, f.frame, f.dir, pose), dst);

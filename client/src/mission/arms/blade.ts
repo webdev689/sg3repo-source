@@ -260,23 +260,20 @@ export function hipBob({ step: walk, clip, index }: HipPose): readonly [number, 
   return [0, clip === 'Sprint' ? [0, 2, 2, 1, 0, -1, -1, 0][index % 8]! : 0];
 }
 
-/** The compact belt mount rides the R5 soldier's hip and bobs with the soldier's own body.
- * Reverse side views hide the handle behind the soldier's coat. */
-export function beltHilt(ctx: Pen, run: Run, pose: HipPose) {
+/** The compact belt mount, painted into a soldier's 96 by 80 pixels: it rides the R5 soldier's hip and bobs with the
+ *  soldier's own body. Reverse side views hide the handle behind the soldier's coat. */
+export function beltHilt(pixels: Uint32Array, run: Run, pose: HipPose) {
   const { dir } = pose;
   if (dir > 4 || run.blade || !run.gun) return;
-  const { mounts, hipPaint, hipIndex } = atlas.mount;
+  const { mounts, hipIndex } = atlas.mount;
+  const ramp = atlas.hiltRamp(faction(run));
   const [dx, dy, stamp] = mounts[hipIndex[dir]!]!;
   const [bx, by] = hipBob(pose);
   const x = [40, 42, 48, 54, 56][dir]! - dx + bx;
   const y = 42 - dy + by;
-  ctx.save();
   for (const [i, line] of stamp.entries())
-    for (let j = 0; j < line.length; j++) {
-      const code = line[j]!;
-      if (code === '.') continue;
-      ctx.fillStyle = code === 'e' ? accents[faction(run)] : hipPaint[code]!;
-      ctx.fillRect(x + j, y + i, 1, 1);
+    for (const [j, code] of [...line].entries()) {
+      const ink = ramp[code];
+      if (ink) pixels[(y + i) * 96 + x + j] = ink;
     }
-  ctx.restore();
 }
