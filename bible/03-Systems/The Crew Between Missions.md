@@ -50,7 +50,8 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 - **Left behind, their weapon is gone for good.** Whoever lives gets a standard one free, and a lost weapon that was
   bought can be bought again.
 - **The fallen** leave the crew for its memorial, and a fit reserve takes their place in the squad.
-- **With no one fit and no Credits to hire**, the faction lends a Starfarer until one is fit again.
+- **With no one fit and no Credits to hire**, the faction lends a Starfarer until one is fit again. One taken back
+  while on a mission still brings home its report and the weapon found.
 
 ## A weapon found
 

@@ -14,7 +14,7 @@ import {
   TICKETS,
 } from './medical.ts';
 import { roll } from './recruitIdentity.ts';
-import { aboard, type Applicant, issue, keepManned, returnLoan, type Roster } from './recruitRoster.ts';
+import { type Applicant, deployed, issue, keepManned, returnLoan, type Roster } from './recruitRoster.ts';
 import { rankForService, rankNames, serviceThresholds } from './serviceRank.ts';
 import type { Sent, Sortie } from './sortie.ts';
 import { unlink } from './training.ts';
@@ -232,7 +232,7 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   if (crew.reports.some(({ id }) => id === sortie.id)) return false;
   // Someone is off duty from the mission's end, however long after it their crew hears of it.
   const ended = Math.min(sortie.at, now);
-  const people = new Map(aboard(crew).map((person) => [person.id, person]));
+  const people = new Map(deployed(crew).map((person) => [person.id, person]));
   const team = sortie.team.map((sent): Member => {
     const person = people.get(sent.id);
     return { sent, person, found: diagnose(sent, person?.bionics ?? [], sortie.id) };
@@ -255,7 +255,7 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   );
   crew.squad = [...crew.squad.filter(fit), ...crew.squad.filter((who) => !fit(who))];
   crew.squad.push(...reserves.slice(0, 4 - crew.squad.length));
-  if (own.some(({ person, found }) => person.loan && found.injury)) returnLoan(crew, now);
+  if (own.some(({ person, found }) => person.status === 'loan' && found.injury)) returnLoan(crew, now);
   keepManned(crew, now);
   return true;
 }

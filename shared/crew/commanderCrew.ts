@@ -4,7 +4,7 @@ import type { CrewOwner } from './crewOwner.ts';
 import { debrief } from './debrief.ts';
 import { trainSquad } from './mastery.ts';
 import { inspectRecruitBoard, recruitDesk, type RecruitFaction } from './recruitDesk.ts';
-import { aboard, keepManned, type Roster } from './recruitRoster.ts';
+import { deployed, keepManned, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
 
@@ -83,7 +83,8 @@ function settleMissions(open: () => RecruitStore, owner: CrewOwner, now: number)
   for (const sortie of sorties) {
     const { credits, team } = sortie;
     const went = team.map(({ id }) => id);
-    if (crew.reports.some(({ id }) => id === sortie.id) || !aboard(crew).some(({ id }) => went.includes(id))) continue;
+    if (crew.reports.some(({ id }) => id === sortie.id) || !deployed(crew).some(({ id }) => went.includes(id)))
+      continue;
     // Before their debrief, as a gun left behind is gone after it.
     trainSquad(crew, credits, went);
     settled = debrief(crew, sortie, now) || settled;

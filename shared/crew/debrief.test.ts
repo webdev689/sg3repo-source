@@ -195,6 +195,33 @@ test('with everyone off duty and no Credits for another, the faction lends someo
   assert.equal(owner.faction, 'Jovian');
 });
 
+test('a loan taken back while on a mission still brings home its report, its lessons and the weapon found', () => {
+  const how = { status: 'carried', kills: 5 } as const;
+  /** What a crew comes to whose only fit one, a loan, flies a mission, the crew `read` meanwhile or not. */
+  const flown = (outcome: Checkup['outcome'], read: boolean) => {
+    const { crew, fly } = crewOf(1);
+    const [lead] = crew().soldiers as [Applicant];
+    fly([sortie(missionFor(lead, how, 'injured'), [sent(lead, how)], { credits: 0 })]);
+    const loan = crew().soldiers.find(({ status }) => status === 'loan')!;
+    if (read) fly([], now + 61 * minute);
+    const id = missionFor(loan, how, outcome, 5000);
+    const ended = now + 70 * minute;
+    assert.deepEqual(fly([sortie(id, [sent(loan, how)], { at: ended, weapon: 4 })], ended), { faction: 'Jovian' });
+    const { reports, guns, mastery, soldiers, memorial, squad } = crew();
+    const found = guns.filter((gun) => gun['standard'] === false).length;
+    const lent = soldiers.filter(({ status }) => status === 'loan').length;
+    return { reports, found, mastery, lent, memorial, squad, lead: lead.id };
+  };
+  for (const outcome of ['injured', 'dead'] as const) {
+    const whole = flown(outcome, false);
+    const read = flown(outcome, true);
+    assert.deepEqual([whole.reports.length, whole.found, whole.lent], [2, 1, 0]);
+    assert.equal(read.reports[0]!.results[0]!.outcome, outcome);
+    assert.deepEqual(read, whole, `${outcome}: read or not, the crew comes to the same`);
+    assert.deepEqual([read.memorial.length, read.squad], [Number(outcome === 'dead'), [read.lead]]);
+  }
+});
+
 test('the crew’s file stays small however long it serves, and its totals keep counting', () => {
   const { crew, fly, kept } = crewOf(4);
   const sizes: number[] = [];
