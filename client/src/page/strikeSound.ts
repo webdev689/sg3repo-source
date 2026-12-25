@@ -6,6 +6,7 @@ import type { AudioBank, Sample } from './audioBank.ts';
 import { gainOn, link, type Buses } from './scoreMixer.ts';
 import { Takes, Wobble } from './scoreTables.ts';
 import { effectGain } from './soundMeasure.ts';
+import { builtLoop } from './vehicleLoops.ts';
 
 /** Metres sound goes in a second. */
 const SPEED = 343;
@@ -133,9 +134,9 @@ export class StrikeSounds {
     const line = soundOf(voice);
     const ids = takesOf(line);
     const id = this.takes.next(voice, ids);
-    const sample = id && this.bank.peek(id);
+    const sample = id ? this.bank.peek(id) : builtLoop(audio, voice);
     if (!sample) return;
-    const own = gainOf(line.takes?.[ids.indexOf(id)] ?? 0);
+    const own = gainOf((id && line.takes?.[ids.indexOf(id)]) || 0);
     const side = this.panner(pan * Math.min(0.8, far / 6));
     const dull = far > 9 ? [this.filter('lowpass', Math.max(900, 15000 / (1 + (far / 20) ** 1.5)), 0.5, side)] : [];
     const level = gainOn(audio, (effectGain(voice, sample) * own * gain) / (1 + (far / 11) ** 1.35), dull[0] ?? side);

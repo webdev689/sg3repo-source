@@ -45,13 +45,8 @@ test('a rank is offered once its own module opens it, and nothing is sold that i
   });
   assert.equal(ordnanceOffer(drives, piece('strike')).said, 'Fit Bridge I in Modules first.');
   assert.equal(ordnanceOffer({ ...drives, ordnance: { supply: 2 } }, piece('supply')).word, 'Needs Drives II');
-  for (const [id, word] of [
-    ['gatling', 'Rank 1'],
-    ['meerkatCannon', 'In development'],
-  ] as const) {
-    const all = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 99 } };
-    assert.deepEqual(ordnanceOffer(all, piece(id)), { price: null, ready: false, word, said: '' });
-  }
+  const all = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 99 } };
+  assert.deepEqual(ordnanceOffer(all, piece('gatling')), { price: null, ready: false, word: 'Rank 1', said: '' });
   const unissued = { ...piece('supply'), issued: 0 as const };
   assert.deepEqual(ordnanceOffer(MENU, unissued), { price: 8, ready: true, word: 'Hold to unlock', said: '' });
 });
@@ -65,7 +60,7 @@ test('each list marks what is had, what is next and what is shut, by more than i
   assert.match(list, /1 \/ 3/);
   const pieces = ordnanceList({ ...MENU, ordnance: { strike: 3 } }, PICKED);
   assert.match(pieces, /id="op-strike"[^>]*data-mark="done".*?Brought, 3/);
-  assert.match(pieces, /id="op-panther"[^>]*data-mark="work".*?In development/);
+  assert.match(pieces, /id="op-panther"[^>]*data-mark="open".*?8 Alloy/);
   assert.equal(pieces.match(/class="opRow"/g)?.length, ordnance.length);
 });
 

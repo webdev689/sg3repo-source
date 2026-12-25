@@ -2,12 +2,15 @@
 // at the time of its call a thing is due, and those that go on for as long as they burn.
 import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/ordnance/clock.ts';
 import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
+import { motorsHeard, type MotorRun } from './motorTrack.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { LESS, type HeldSound, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../rules/ordnance.ts';
 
-type Run = Pick<MissionState, 't' | 'dead' | 'paused' | 'p' | 'host' | 'brought' | 'works' | 'fire'> & HeavyRun;
+type Run = Pick<MissionState, 't' | 'dead' | 'paused' | 'p' | 'host' | 'brought' | 'works' | 'fire'> &
+  HeavyRun &
+  MotorRun;
 /** The jet comes from this far behind the start of its lane, at this speed. */
 const COMES = { from: 84, speed: 62 } as const;
 /** Its guns are this far off however near its rounds land. */
@@ -182,7 +185,9 @@ export class StrikeTrack {
       if (work.slot === PIECE.railcannon && was && work.target !== undefined && work.target !== was.target)
         say({ voice: 'strike.tick', far: 0, pan: 0, rate: 1.5, gap: 0.25 });
     }
-    this.hands.heard(run, last, events, (x, z) => heardAt(run.p, x, z)).forEach(say);
+    const from = (x: number, z: number) => heardAt(run.p, x, z);
+    this.hands.heard(run, last, events, from).forEach(say);
+    motorsHeard(run, last, events, from).forEach(say);
     for (const event of events) {
       if (event.kind === 'ordnance') happened(event, run).forEach(say);
       else if (event.kind === 'fx' && event.name === 'crack') this.fell(run, say);

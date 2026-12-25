@@ -174,7 +174,7 @@ impl Run {
         let (yaw, pitch) = if chair.guns(car.frame) { (car.turret.yaw, -0.05) } else { (car.yaw, -LIFT) };
         (self.player.yaw, self.player.pitch) = (angle(yaw), pitch);
         self.sit(&car);
-        self.sound(if car.frame == Frame::Meerkat { "hatch" } else { "door" });
+        self.sound(if car.frame == Frame::Meerkat { "hatch" } else { "board" });
     }
 
     fn climb_out(&mut self) {
@@ -192,7 +192,7 @@ impl Run {
         if !gunner.chair.guns(car.frame) {
             self.player.yaw = car.yaw;
         }
-        self.sound(if car.frame == Frame::Meerkat { "hatch" } else { "door" });
+        self.sound(if car.frame == Frame::Meerkat { "hatch" } else { "board" });
     }
 
     /// A tick in a called vehicle, in place of all that a soldier on foot does.

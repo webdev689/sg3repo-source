@@ -780,6 +780,77 @@
         "heard": -39
       }
     },
+    "Called vehicles": {
+      "called.belt": {
+        "use": "A Meerkat's tracks slapping the ground, for as long as it rolls",
+        "level": -6,
+        "heard": -34
+      },
+      "called.servo": {
+        "use": "A turret turning, for as long as it does",
+        "level": -12,
+        "heard": -40
+      },
+      "called.rattle": {
+        "use": "Bent panels rattling as it drives",
+        "level": -6,
+        "heard": -36
+      },
+      "called.shift": {
+        "use": "It changes gear",
+        "recording": "lobber.latch",
+        "rate": 0.62,
+        "level": -2,
+        "heard": -32
+      },
+      "called.lift": {
+        "use": "Its motor let go at speed",
+        "recording": "vent",
+        "rate": 1.3,
+        "level": -6,
+        "heard": -36
+      },
+      "called.ram": {
+        "use": "It drives through something",
+        "recording": "panther.ram.generic",
+        "level": 7,
+        "heard": -24.5
+      },
+      "called.knock": {
+        "use": "It hits something that stands",
+        "recording": "panther.hit.steel",
+        "rate": 0.8,
+        "level": 4,
+        "heard": -25.5
+      },
+      "called.land": {
+        "use": "It comes down on its wheels or tracks",
+        "recording": "bwSlam",
+        "rate": 1.35,
+        "level": 7,
+        "heard": -26.5
+      },
+      "called.breech": {
+        "use": "The Meerkat's breech runs back",
+        "recording": "lobber.unlatch",
+        "rate": 0.7,
+        "level": -2,
+        "heard": -31
+      },
+      "called.shut": {
+        "use": "It closes on the next shell",
+        "recording": "hull.doorHit2",
+        "level": 0,
+        "heard": -29
+      },
+      "called.jets": {
+        "use": "The frame it came down in flies off",
+        "recording": "thruster",
+        "rate": 0.6,
+        "level": 6,
+        "heard": -26
+      }
+    },
     "Hits": {
       "flesh": {
         "use": "A shot hitting a body",
@@ -1683,6 +1754,47 @@
         "lifts": true,
         "far": true,
         "heard": -32.7
+      },
+      "hatch": {
+        "use": "Climbing into or out of the Meerkat",
+        "recording": "hull.doorHit3",
+        "rate": 0.9,
+        "level": 2,
+        "gap": 0.8,
+        "rank": 4,
+        "heard": -25
+      },
+      "repair": {
+        "use": "A vehicle you mended is whole, or back on its wheels",
+        "recording": "reload.marshal",
+        "rate": 0.8,
+        "level": 2,
+        "gap": 0.42,
+        "rank": 4,
+        "heard": -27
+      },
+      "autocannon": {
+        "use": "The Meerkat's autocannon",
+        "recording": "heavy",
+        "rate": 0.82,
+        "level": 6,
+        "stray": 0.03,
+        "rank": 4,
+        "lifts": true,
+        "far": true,
+        "heard": -22.5
+      },
+      "launcher": {
+        "use": "The Meerkat's launcher",
+        "recording": "lobber.fire",
+        "rate": 0.82,
+        "level": 4,
+        "gap": 0.2,
+        "stray": 0.03,
+        "rank": 4,
+        "lifts": true,
+        "far": true,
+        "heard": -23.5
       }
     },
     "The Axis": {

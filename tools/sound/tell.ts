@@ -122,7 +122,17 @@ function onRoad(step: 'chase' | 'axis', seconds: number): [number, Said][] {
   const player = { x: 0, z: 0, yaw: 0 } as MissionState['p'];
   const pursuit = { ride: 1 } as NonNullable<MissionState['pursuit']>;
   for (let tick = 0; (age = tick / 15) < seconds; tick++)
-    track.follow({ step, age, dead: false, paused: false, p: player, host: [], vehicles: roads[step](age), pursuit });
+    track.follow({
+      step,
+      t: age,
+      age,
+      dead: false,
+      paused: false,
+      p: player,
+      host: [],
+      vehicles: roads[step](age),
+      pursuit,
+    });
   return said;
 }
 

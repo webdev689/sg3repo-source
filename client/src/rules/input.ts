@@ -11,6 +11,10 @@ export type MissionCommand =
   | 'cancelOrbital'
   | 'selectBoost'
   | 'refill'
+  /** Into a Panther's other seats, or out of them. */
+  | 'seatGun'
+  | 'seatLeft'
+  | 'seatRight'
   | 'fuse'
   | 'skip'
   | 'frag'

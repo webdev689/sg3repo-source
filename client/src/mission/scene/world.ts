@@ -25,6 +25,7 @@ import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { field, g, outside, outsideView, prefs, profile, run } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
 import { drawSortie } from './sortieWorld.ts';
+import { drawCalled } from './calledVehicles.ts';
 import { drawConquest } from './conquestWorld.ts';
 import { handsOf } from '../squad.ts';
 import { drawSquad } from './squadWorld.ts';
@@ -166,6 +167,7 @@ export function paintWorld(c: Camera) {
       drawHold();
       drawSortie();
       drawConquest();
+      if (run.brought) drawCalled();
       fieldDrop();
       if (run.brought) drawLanded();
       drawSquad();

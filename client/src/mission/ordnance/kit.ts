@@ -63,10 +63,13 @@ export const STYLE = {
   streak: 3,
   fire: 5,
   shock: 7,
+  arc: 9,
   line: 10,
   plume: 11,
   soot: 12,
   hole: 13,
+  tyre: 14,
+  belt: 15,
 } as const;
 
 /** Lays cards and shards into `layer`, for the eye it holds. */

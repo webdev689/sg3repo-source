@@ -3,7 +3,7 @@
 import { artAt } from '../../platform/art.ts';
 import type { Model, Picture, Point } from '../render/g.ts';
 import { armour } from './armour.ts';
-import { cos, hypot, atan2, type V } from './kit.ts';
+import { atan2, cl, cos, hypot, mix, type V } from './kit.ts';
 import { beltPath, gauge, SCALE } from './meerkatGauge.ts';
 import { bank, compose, decodeVehicle, type Drawer, move, place, tilt, turn, type Axes } from './pantherRig.ts';
 
@@ -38,6 +38,8 @@ const parts = [
 ] as const;
 export type MeerkatRig = Record<(typeof parts)[number], Model>;
 
+const { ring, joint: trunnion, track, belt, hub, wheel, stations, sprocket, idler } = gauge;
+
 export const decodeMeerkat = (data: ArrayBuffer, texture: Picture): MeerkatRig =>
   decodeVehicle('Meerkat', 0x4d4b5431, parts, data, texture);
 
@@ -57,9 +59,16 @@ for (const [i, [f, y]] of corners.entries()) {
 }
 const length = round.at(-1)!;
 
+/** How far the ground lifts the lower run of a belt at `f` forward, with its road wheels lifted so. */
+function lifted(f: number, lifts: readonly number[]): number {
+  const at = stations.findIndex((station) => station <= f);
+  if (at <= 0) return lifts.at(at)!;
+  return mix(lifts[at]!, lifts[at - 1]!, (f - stations[at]!) / (stations[at - 1]! - stations[at]!));
+}
+
 /** Each shoe of a belt that has run `far` of the model's metres: how far forward and up it lies, and the way it
- *  faces. */
-export function shoes(far: number): [number, number, number][] {
+ *  faces. `lifts` is how far up each road wheel over its lower run is, front to rear. */
+export function shoes(far: number, lifts?: readonly number[]): [number, number, number][] {
   const step = length / SHOES;
   const start = ((far % step) + step) % step;
   let i = 0;
@@ -69,7 +78,10 @@ export function shoes(far: number): [number, number, number][] {
     const [f, y] = corners[i]!;
     const [u, v] = corners[(i + 1) % corners.length]!;
     const t = (at - round[i]!) / (round[i + 1]! - round[i]!);
-    return [f + (u - f) * t, y + (v - y) * t, atan2(v - y, u - f)];
+    const [ahead, up] = [f + (u - f) * t, y + (v - y) * t];
+    // The run under the wheels follows them; from there up it is as it was.
+    const low = lifts ? cl((hub - up) / wheel) * lifted(ahead, lifts) : 0;
+    return [ahead, up + low, atan2(v - y, u - f)];
   });
 }
 
@@ -90,6 +102,8 @@ export interface MeerkatPose {
   /** How far back the barrel is thrown, 0 to 1. */
   kick: number;
   arms?: MeerkatGun;
+  /** How far up into the hull each road wheel is, in the model's metres: front to rear, left before right. */
+  springs?: readonly number[] | undefined;
   tint?: Point;
   /** Burnt out: scorched, its turret off the ring and its gun down. */
   wrecked?: boolean;
@@ -102,7 +116,6 @@ const grown: Axes = [
 ];
 export const PAINT: Point = [1.22, 1.18, 1.12];
 const scorched: Point = [0.53, 0.44, 0.4];
-const { ring, joint: trunnion, track, belt, hub, wheel, stations, sprocket, idler } = gauge;
 
 /** Draws the tank as posed, and answers with where its hull, its gun and its muzzle have come to. Its places and axes
  *  are the model's, `SCALE` times as long in the field. */
@@ -120,18 +133,21 @@ export function mountMeerkat(g: Drawer, rig: MeerkatRig, a: MeerkatPose) {
     '#251e20',
   );
   place(g, rig.hull, body, base, tint);
-  for (const [side, far, rim, cog, tail] of [
-    [-1, a.left / SCALE, rig.wheelL, rig.sprocketL, rig.idlerL],
-    [1, a.right / SCALE, rig.wheelR, rig.sprocketR, rig.idlerR],
-  ] as const) {
+  for (const [k, [side, far, rim, cog, tail]] of (
+    [
+      [-1, a.left / SCALE, rig.wheelL, rig.sprocketL, rig.idlerL],
+      [1, a.right / SCALE, rig.wheelR, rig.sprocketR, rig.idlerR],
+    ] as const
+  ).entries()) {
     const x = side * track;
+    const lifts = a.springs && stations.map((_, i) => a.springs![2 * i + k] ?? 0);
     const spin = (mesh: Model, f: number, y: number, r: number, own = f) =>
       place(g, mesh, compose(body, tilt(-far / (r + belt / 2))), hull(x, y, -f), tint, [x, y, -own]);
     // One wheel, baked amidships, stands at all five stations.
-    for (const f of stations) spin(rim, f, hub, wheel, 0);
+    for (const [i, f] of stations.entries()) spin(rim, f, hub + (lifts?.[i] ?? 0), wheel, 0);
     spin(cog, ...sprocket);
     spin(tail, ...idler);
-    for (const [f, y, way] of shoes(far)) {
+    for (const [f, y, way] of shoes(far, lifts)) {
       // A shoe's plate was baked facing up, so it darkens as the belt turns it under.
       const shade = 0.66 + 0.34 * cos(way);
       const tone: Point = [tint[0] * shade, tint[1] * shade, tint[2] * shade];

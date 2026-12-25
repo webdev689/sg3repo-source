@@ -7,9 +7,10 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type { VehicleState } from '../rules/vehicles.ts';
+import { gearBeds } from './motorTrack.ts';
 import { strikeBeds } from './strikeTrack.ts';
 
-type Run = Pick<MissionState, 'step' | 'age' | 'dead' | 'paused' | 'p' | 'vehicles' | 'pursuit' | 'tool'> &
+type Run = Pick<MissionState, 't' | 'step' | 'age' | 'dead' | 'paused' | 'p' | 'vehicles' | 'pursuit' | 'tool'> &
   Parameters<typeof strikeBeds>[0] &
   Parameters<typeof mountOf>[0];
 type Ear = Readonly<Record<'x' | 'z' | 'yaw', number>>;
@@ -25,7 +26,7 @@ const HALF = 20;
 const HEARD = 5;
 
 /** A vehicle's motor and what it rolls on, from `ear`; `own` is the one the player rides in. */
-export function motorOf(car: VehicleState, ear: Ear, own: boolean): HeldSound[] {
+export function motorOf(car: VehicleState, ear: Ear, own: boolean, was?: VehicleState, dt = 0): HeldSound[] {
   const [across, ahead] = [car.x - ear.x, ear.z - car.z];
   const far = own ? 0 : Math.hypot(across, ahead);
   if (!car.running || car.wrecked !== null || far > HALF * HEARD) return [];
@@ -48,6 +49,7 @@ export function motorOf(car: VehicleState, ear: Ear, own: boolean): HeldSound[] 
       pan,
       rate: ground * (0.55 + 0.45 * pace),
     },
+    ...gearBeds(car, was, dt, near, pan),
   ];
 }
 
@@ -80,7 +82,10 @@ export class HeldTrack {
     const sounds = run.dead
       ? []
       : [
-          ...cars.flatMap((car) => motorOf(car, run.p, car.id === mountOf(run)?.id)),
+          ...cars.flatMap((car) => {
+            const was = last?.vehicles?.find(({ id }) => id === car.id);
+            return motorOf(car, run.p, car.id === mountOf(run)?.id, was, run.t - (last?.t ?? run.t));
+          }),
           ...(film ? axisHeld(run.age) : []),
           ...(run.brought ? strikeBeds(run) : []),
         ];

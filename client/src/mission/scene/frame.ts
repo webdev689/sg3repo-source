@@ -71,6 +71,8 @@ export interface Frame {
   /** The last input was a finger, or a controller. */
   touchMode: boolean;
   padMode: boolean;
+  /** Whoever drives looks behind the vehicle. */
+  rearView?: boolean;
   /** The fingers down, by pointer id. */
   touches: Map<number, Finger>;
   /** The saved file the title offers to resume, if any. */
@@ -103,6 +105,7 @@ export let ctx: Ctx;
 export let g: FieldG;
 export let touchMode = false;
 export let padMode = false;
+export let rearView = false;
 export let touches = new Map<number, Finger>();
 export let saved: Profile | null = null;
 export let frozen = false;
@@ -118,6 +121,7 @@ export function setFrame(frame: Frame): void {
   ({ run, field, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video, bridge, aboard } =
     frame);
   road = run.pursuit?.road;
+  rearView = !!frame.rearView;
   outsideView = false;
   edge = edges(frame.screen);
 }

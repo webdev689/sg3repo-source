@@ -33,6 +33,7 @@ import { CLODS, drawLanding, LANDING, type Landing } from './landing.ts';
 import type { Lamp } from './lamps.ts';
 import { Marks } from './marks.ts';
 import { type Round, spout, type Struck } from './rounds.ts';
+import { Ruts } from './ruts.ts';
 import { Scars } from './scars.ts';
 
 /** How the player has the picture set: kept steady, and how much of the shake they want. */
@@ -74,6 +75,7 @@ export class Moments {
   readonly flames: Flames;
   readonly scars: Scars;
   readonly marks = new Marks();
+  readonly ruts: Ruts;
   readonly falling: Falling[] = [];
   readonly wakes: (Falling & { landed: number })[] = [];
   /** The scorch each bomb left. */
@@ -107,12 +109,14 @@ export class Moments {
     this.debris = new Debris(brush, floor);
     this.flames = new Flames(brush.layer);
     this.scars = new Scars(brush.layer);
+    this.ruts = new Ruts(brush, floor);
   }
   reset(): void {
     this.debris.reset();
     this.flames.reset();
     this.scars.reset();
     this.marks.reset();
+    this.ruts.reset();
     this.falling.length = this.wakes.length = 0;
     this.scorch = [];
     this.blasts = [];
@@ -191,6 +195,30 @@ export class Moments {
           this.debris.wisp(add(along(at, way, 0.05), aside), born, 0.07, true);
         }
         return;
+      case 'ram':
+        // What it drove through: a wall, or something of metal.
+        this.debris.shatter(at, event.on === 'wall' ? 'stone' : 'metal', born, chance() * 977);
+        return;
+      case 'bump':
+        for (let i = 0; i < 3; i++) this.debris.splinter(at, mul(way, -1), way, 'metal', born, chance() * 977);
+        this.debris.wisp(at, born, 0.09 + clamp(size / 30, 0, 0.12), true);
+        return;
+      case 'landed':
+        // Four corners come down at once.
+        for (const [x, z] of [
+          [-1.2, -1.7],
+          [1.2, -1.7],
+          [-1.2, 1.7],
+          [1.2, 1.7],
+        ] as const)
+          if (event.on === 'soil') this.debris.soil(add(at, [x, 0.05, z]), born);
+          else this.debris.wisp(add(at, [x, 0.1, z]), born, 0.2, true);
+        return;
+      case 'crush':
+        for (let i = 0; i < 2; i++) this.debris.gore(add(at, [0, 0.3 * i, 0]), mul(way, size), born);
+        return;
+      case 'mend':
+        return this.ruts.weld(at, born);
       case 'thud':
         if (size > 4) this.debris.soil(add(at, [0, 0.05, 0]), born);
     }
@@ -360,6 +388,7 @@ export class Moments {
   draw(time: number): void {
     const { brush, comfort } = this;
     this.marks.draw(brush, this.field, time);
+    this.ruts.draw(time);
     this.debris.draw(time);
     for (const e of this.landings) if (time >= e.born) drawLanding(brush, this.floor, e, time - e.born);
     for (const { at, born, seed } of this.bursts) if (time >= born) drawBurst(brush, this.floor, at, seed, time - born);

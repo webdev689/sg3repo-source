@@ -1,6 +1,7 @@
 // What a fight for command posts puts on the screen of its vehicles: the enemy's marked out for whoever is on foot, and
 // the readings of whoever is at a gun. All of it is the chase's.
 import type { Run } from '../run.ts';
+import type { Mount } from '../mount.ts';
 import { foesOf } from './conquestArmour.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { near, run } from './frame.ts';
@@ -15,13 +16,13 @@ export function markFoes(conquest: NonNullable<Run['conquest']>) {
   for (const foe of foesOf(conquest, told)) if (near(foe.car.x, foe.car.z) < 2.4 * told) bracket(foe, false, false);
 }
 
-/** What whoever is at a gun reads, but for what they read on foot as well. */
-export function gunReadings({ ride }: NonNullable<Run['conquest']>) {
-  const car = run.vehicles?.find(({ id }) => id === ride?.id);
-  if (!ride || !car) return;
+/** What whoever is at the gun of a vehicle on its lane reads, but for what they read on foot as well. */
+export function gunReadings(conquest: NonNullable<Run['conquest']>, ride: Mount) {
+  const car = run.vehicles?.find(({ id }) => id === ride.id);
+  if (!car) return;
   damageFilm();
   damageNumbers(false);
-  for (const foe of foesOf(run.conquest!, 160)) bracket(foe, ride.marked === foe.car.id, false);
+  for (const foe of foesOf(conquest, 160)) bracket(foe, ride.marked === foe.car.id, false);
   crosshair(car, ride);
   feedback();
   hull(car, max(0, car.hp), car.full);

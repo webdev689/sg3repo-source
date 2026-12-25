@@ -18,6 +18,8 @@ export interface PantherPose {
   /** The turret's turn from the hull, and the gun's tilt. */
   readonly gunYaw: number;
   readonly gunPitch: number;
+  /** How far back its barrels are thrown, metres. */
+  readonly kick?: number;
   /** How far a blown turret has sunk on its ring, metres. */
   readonly sag: number;
   /** Its axles are broken: a wheel droops only so far below the hull, then folds under it. */
@@ -31,6 +33,8 @@ export interface WheelPose {
   readonly z: number;
   readonly steer: number;
   readonly travel: number;
+  /** How far up into the hull its spring has let it, metres. Without one it stands on the ground under it. */
+  readonly lift?: number | undefined;
 }
 
 export function mountPanther(
@@ -63,11 +67,12 @@ export function mountPanther(
   }
   place(g, rig.hull, body, base, tint);
   for (const [i, [id, u, w]] of hubs.entries()) {
-    const { steer, travel, x: cx, z: cz } = wheel(i);
+    const { steer, travel, x: cx, z: cz, lift } = wheel(i);
     const spin = tilt(travel / tyreRadius);
     const rest = tyreRadius + floor(cx, cz);
-    const pos: V = [cx, rest, cz];
-    let axle = turn(yaw + steer);
+    const sprung = lift !== undefined;
+    const pos: V = sprung ? hull(u, tyreRadius + lift, w) : [cx, rest, cz];
+    let axle = sprung ? compose(body, turn(steer)) : turn(yaw + steer);
     if (a.loose) {
       // Limit droop while the sprung body jumps, then fold only the
       // loaded corners. A blown tyre can sink into the soft shoulder.
@@ -96,6 +101,6 @@ export function mountPanther(
   place(g, rig.turret, traverse, pivot, tint, socket);
   const joint = move(traverse, [0, trunnion[1] - socket[1], trunnion[2] - socket[2]], pivot);
   const gun = compose(traverse, tilt(a.gunPitch));
-  place(g, rig.barrel, gun, joint, tint, trunnion);
+  place(g, rig.barrel, gun, move(gun, [0, 0, a.kick ?? 0], joint), tint, trunnion);
   return { hull, gun, joint };
 }

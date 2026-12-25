@@ -59,6 +59,7 @@ import { OrbitShips } from './orbitShips.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
 import { roomLines } from './roomLines.ts';
+import { looksBehind } from './seatControls.ts';
 import { Shell } from './shell.ts';
 import { crewUpdates } from './foundry.ts';
 import { FoundryPlayer } from './foundryPlayer.ts';
@@ -524,6 +525,7 @@ export async function runGame(
             orbitalWrist,
             touchMode: shell.touchMode,
             padMode: shell.padMode,
+            rearView: looksBehind(shell),
             touches: shell.touches,
             saved,
             frozen: false,

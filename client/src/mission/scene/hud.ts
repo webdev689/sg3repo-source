@@ -1,7 +1,7 @@
 import { recorder } from './recorder.ts';
 import { yardGuide } from '../repairs.ts';
 import { foePin, rideHud } from './rideHud.ts';
-import { mountOf, type Mount } from '../mount.ts';
+import { called, gunned, mountOf, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
 import { fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
@@ -23,6 +23,8 @@ import { ctx, edge, field, g, near, padMode, prefs, profile, readTag, run, touch
 import { angle, atan2, fragClock, pi } from './shared.ts';
 import { passageHint } from './passage.ts';
 import { supportHud } from './supportHud.ts';
+import { calledNames } from './calledVehicles.ts';
+import { calledRide, hatchHint } from './calledHud.ts';
 import { landedNames } from './landed.ts';
 import { landedNear } from './supportCue.ts';
 import { heavyHint } from './heavyHint.ts';
@@ -88,7 +90,7 @@ function mark(x: number, y: number, z: number, open: boolean, color = red) {
 function conquestRide(mount: Mount, target: number) {
   drawPosts();
   drawMates(run, () => undefined);
-  gunReadings(run.conquest!);
+  gunReadings(run.conquest!, mount);
   drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...foesOf(run.conquest!, 160).map(foePin)]);
   missionStrips(run);
   // How it is driven and left, while it stands or somebody is on their way out of it.
@@ -102,7 +104,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const phase = rescueStep(run);
   if (phase) return rescueHud(phase);
   const mount = mountOf(run);
-  if (run.pursuit) return mount && rideHud(run.pursuit, mount);
+  if (run.pursuit) return mount && gunned(mount) && rideHud(run.pursuit, mount);
+  if (mount && called(mount)) return calledRide(target);
   if (mount) return conquestRide(mount, target);
   const { step: s, age: t, p } = run;
   const defended = s === 'pad' && relayGuard(run.host);
@@ -127,7 +130,10 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen);
   traversalHud();
   supportHud(orbitalsOpen, orbitalWrist);
-  if (run.brought) landedNames();
+  if (run.brought) {
+    landedNames();
+    calledNames();
+  }
   const use = touchMode ? 'Use' : padMode ? 'A' : 'E';
   if (meter) Vault.meter(meter);
   if (!run.dead) drawCompass(ctx, edge, p.yaw, waypoints);
@@ -164,10 +170,13 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const nearby = (s === 'breach' || s === 'survivors' || s === 'vault') && besideFallen(run);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
   const waiting = handsFull(run) ? undefined : landedNear(run);
+  const door = handsFull(run) ? undefined : hatchHint();
   if (waiting) {
     hint(use + '   Take the ' + waiting);
   } else if (collecting && !handsFull(run)) {
     hint(use + '   Resupply · Health + frags');
+  } else if (door) {
+    hint(...door);
   } else if (missionPrompt) {
     hint(...missionPrompt);
   } else if (activeFrag || (profile.drill && (run.frag?.age ?? NaN) < 2.42)) {

@@ -371,5 +371,14 @@ impl Run {
             }
             out.close("}");
         }
+        let seated: alloc::vec::Vec<f64> = self
+            .gunners()
+            .iter()
+            .filter(|(_, gunner)| self.vehicle(gunner.car).is_some_and(|car| car.roam.is_some()))
+            .filter_map(|&(seat, _)| self.pad(seat).map(f64::from))
+            .collect();
+        if !seated.is_empty() {
+            out.list("seated", &seated);
+        }
     }
 }

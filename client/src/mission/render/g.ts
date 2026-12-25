@@ -36,6 +36,8 @@ export interface Camera {
   z: number;
   yaw: number;
   pitch: number;
+  /** How far it leans to its right, radians. */
+  roll?: number;
   fov?: number;
   /** Shoulder lens convergence point in world metres. */
   focus?: Point;
