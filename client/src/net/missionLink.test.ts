@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ByteBuffer } from 'flatbuffers';
+import { Inputs, ToRoom, ToRoomBody } from '../../../generated/messages/ts/to_room.ts';
 import type { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { channelInto, hosted, settled } from '../../../shared/rooms/hostForTests.ts';
 import type { RoomHost } from '../../../shared/rooms/roomHost.ts';
@@ -90,6 +92,33 @@ test('each player plays their own run, which the room steps alike and answers fo
   assert.equal(mover.mission.profile()?.alias, 'Kestrel', 'played past the account form');
   const { lagMs } = mover.link.measured;
   assert.ok(lagMs > 0 && lagMs < 50, `answered ${lagMs} ms after`);
+});
+
+test('over a link that is late, each input crosses once and in order, and the run is never closed', async () => {
+  const { host, clock } = hosted();
+  const [late, crossed] = [50, [] as number[]];
+  const into = dialInto(host, { account: 'mover' }, (channel) => ({
+    send: (bytes) => {
+      const message = ToRoom.getRootAsToRoom(new ByteBuffer(bytes));
+      const sent = message.bodyType() === ToRoomBody.Inputs ? (message.body(new Inputs()) as Inputs) : null;
+      for (let nth = 0; nth < (sent?.inputsLength() ?? 0); nth++) crossed.push(sent!.inputs(nth)!.sequence());
+      clock.after(late, () => channel.send(bytes));
+    },
+    close: () => channel.close(),
+  }));
+  const dial: Dial = Object.assign(
+    (hearing: Heard, options: MissionOptions) =>
+      into.dial({ ...hearing, message: (bytes) => clock.after(late, () => hearing.message(bytes)) }, options),
+    { online: true },
+  );
+  const mover = player(host, clock, 'mover', { ...into, dial });
+  await play(clock, 300, [mover]);
+  assert.ok(crossed.length > 280, `${crossed.length} inputs`);
+  assert.deepEqual(
+    crossed,
+    crossed.map((_sequence, nth) => nth + 1),
+  );
+  assert.deepEqual([mover.said, mover.starts.length], [[null], 1]);
 });
 
 test('a start heard before the page asks for it is told at once', async () => {
@@ -349,7 +378,7 @@ test('an act the room never heard stays unsettled, however long the silence, unt
   silent = true;
   page.tick({ acts: ['begin'] });
   await play(clock, 30, [page]);
-  assert.equal(page.link.settled, false, 'past the inputs that are sent again');
+  assert.equal(page.link.settled, false, 'and nothing sent since answers for it');
   silent = false;
   page.heard[0]?.closed(1006, '');
   page.tick({ acts: ['begin'] });

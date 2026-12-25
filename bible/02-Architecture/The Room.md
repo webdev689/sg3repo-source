@@ -29,8 +29,8 @@ a player sends.
 - **Disagreement.** An input whose fingerprint is not the room's run's after it marks the player disagreed, and their
   host lets them go to join again from the file ([[Prediction]]).
 - **Saves.** Each file the run saves, practice never, comes out once (`take_kept`) for the host to keep.
-- **Inputs** are numbered for each player and taken in order. One the room already has is passed over, so a page may
-  send its recent inputs again on a lossy link; one that skips a number is refused. The numbers wrap past the largest.
+- **Inputs** are numbered for each player and taken in order. One the room already has is passed over, and one that
+  skips a number is refused. The numbers wrap past the largest.
 - **Fair play.** Each tick steps a player's waiting inputs: at most `CATCH_UP` (3), and never more than the ticks
   since they joined plus `SLACK_TICKS` (6), so no one runs more than 6 ticks ahead of the clock. At most
   `WAITING_LIMIT` (120, two seconds) wait; past that the oldest are let go and counted as taken. Inputs that stand

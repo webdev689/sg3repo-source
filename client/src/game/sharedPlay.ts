@@ -7,10 +7,6 @@ import type { SharedMission } from '../rules/company.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import type { Play } from './deployment.ts';
 
-/** The most of the room's ticks a page may be behind by and still tell what happens in them: one brought back to a
- *  mission that went on without it runs through minutes of it in a moment. */
-const TOLD_MOST = 30;
-
 type Link = Pick<SquadLink, 'lands' | 'tick'>;
 
 /** The player's own file, with what their soldier went down with. The room is told who goes down, and not a commander's
@@ -24,7 +20,8 @@ function filed(file: MissionFile | null, down: MissionFile): MissionFile {
 
 /** The mission the room began, played on `rules` for the commander at `seat`, whose own `file` is. */
 export function together(link: Link, rules: SharedMission, start: Start, seat: number, file: MissionFile | null): Play {
-  let menu = false;
+  let menu = false,
+    begun = false;
   return {
     members: start.soldiers.map(toldOf),
     sent: start.planned,
@@ -42,10 +39,13 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
       if (menu && !rest.length && start.names.length === 1) return;
       link.tick(menu ? { acts: rest } : { ...held, acts: rest });
     },
+    /** That the mission began is told once: a page whose run is begun again keeps its pause menu open. */
     events() {
-      const told = rules.events();
-      return rules.behind() > TOLD_MOST ? [] : told;
+      const told = rules.events().filter(({ kind }) => kind !== 'scene' || !begun);
+      begun ||= told.some(({ kind }) => kind === 'scene');
+      return told;
     },
+    behind: () => rules.behind() > 0,
     state() {
       const state = rules.state()!;
       return { ...state, profile: filed(file, state.profile), paused: menu };

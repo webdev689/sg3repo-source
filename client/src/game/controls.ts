@@ -20,7 +20,7 @@ import { carriedHeavy, isHeavy } from '../rules/ordnance.ts';
 import type { View } from '../platform/messages.ts';
 import type { FieldRun } from './menuState.ts';
 import type { Shell } from './shell.ts';
-import { openOrders, pick } from './squadCall.ts';
+import { HOLD_S, letGo, openOrders, pick } from './squadCall.ts';
 import { SEAT_OUT, seatIn, seatKeys, seatOf, seatPad, seatTouch } from './seatControls.ts';
 
 /** What the player holds through the next ticks, as `controls()` gives it. */
@@ -82,7 +82,7 @@ export class BladeInput {
     if (!run || !bladeAvailable(run)) return this.clear();
     if (pressed) this.start = run.t;
     if (this.start === null) return;
-    const long = run.t - this.start >= 0.26;
+    const long = run.t - this.start >= HOLD_S;
     if (long || !down) {
       this.start = null;
       shell.action(long ? 'z' : 'b');
@@ -189,7 +189,7 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
       shell.pressed.delete(k);
       shell.quick.loose(/^Digit\d$/.test(code) ? code.slice(-1) : k);
       if (k === 'q') shell.quick.release('key');
-      if (k === 't') shell.orders.release('key');
+      if (k === 't') letGo(shell, 'key');
     }
     return;
   }
@@ -438,7 +438,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       if (quick && tap(12)) shell.beginOrbitals('pad');
       if (!b(12)) quick?.release('pad');
       if (tap(13)) openOrders(shell, 'pad');
-      if (!b(13)) shell.orders.release('pad');
+      if (!b(13)) letGo(shell, 'pad');
       for (let i = 0; i < 4; i++) if (!b(i)) quick?.loose('pad' + i);
       if (tap(14) && !quick?.active && !seatOf(shell, 'j')) {
         shell.action('f');

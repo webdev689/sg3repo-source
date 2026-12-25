@@ -29,7 +29,7 @@ const BEHIND_MOST: u32 = u32::MAX / 2;
 
 impl Room {
     /// Takes a player's input, which waits for the room's next tick. One the room already has (numbered at or before
-    /// the last received) is passed over, so a browser on a lossy link may send its recent inputs again.
+    /// the last received) is passed over, so a browser that says one again has it stepped once.
     pub fn input(&mut self, player: PlayerId, input: Input) -> Result<(), Refused> {
         let found = self.players.get_mut(&player).ok_or(Refused::NoSuchPlayer)?;
         let expected = found.received.wrapping_add(1);

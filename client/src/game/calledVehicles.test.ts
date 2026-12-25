@@ -19,12 +19,13 @@ const FOUR = ['panther', 'meerkatAuto', 'meerkatCannon', 'meerkatLauncher'] as c
 /** The player beside a `which` that has come down, all that was heard on the way, and what plays it on. */
 function beside(which: (typeof FOUR)[number] | 'pantherSupply') {
   const { mission, state } = broughtMission(MODULE, [which, ...FOUR.filter((id) => id !== which)].slice(0, 4));
-  const heard: StrikeSound[] = [];
+  const heard: StrikeSound[] = [],
+    worked = new Set<number>();
   const tick = (held: MissionInput = {}, times = 1, first: MissionInput = {}) => {
     for (let i = 0; i < times; i++) {
       const last = state();
       mission.tick(i ? held : { ...held, ...first });
-      heard.push(...motorsHeard(state(), last, mission.events(), () => ({ far: 0, pan: 0 })));
+      heard.push(...motorsHeard(state(), last, mission.events(), () => ({ far: 0, pan: 0 }), worked));
     }
     return state();
   };

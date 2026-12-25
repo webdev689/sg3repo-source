@@ -76,6 +76,8 @@ Use. A weapon goes in the second slot, beside the commander's own gun.
 | Refill from the pack | T | D-pad down | Fill |
 | Change the Lobber's fuse | V | D-pad right | Fuse |
 
+With a squad to order, a tap of T or of D-pad down refills, and a hold opens the orders ([[Operations]]).
+
 Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
 
 - **The rules** (`ordnance/heavy.rs`, `flamer.rs`, `fire.rs`, `lobber.rs`) keep the tanks, the drums and the pack, fly

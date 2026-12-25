@@ -13,7 +13,7 @@ import { isHeavy } from '../rules/ordnance.ts';
 import type { Shell } from './shell.ts';
 import type { ShellOut } from './shellOut.ts';
 import { openOrders, pick } from './squadCall.ts';
-import { successors } from '../mission/scene/squadHud.ts';
+import { commands, successors } from '../mission/scene/squadHud.ts';
 
 /** The keys' commands in play (`action`'s table). */
 const KEYED: Readonly<Record<string, MissionCommand>> = {
@@ -27,6 +27,7 @@ const KEYED: Readonly<Record<string, MissionCommand>> = {
   tab: 'switch',
   x: 'switch',
   t: 'refill',
+  refill: 'refill',
   v: 'fuse',
 };
 
@@ -60,7 +61,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
       if (/^[0-9]$/.test(key)) return shell.quick.shortcut(run, Number(key) - 1, key);
       if (key !== ' ' && key !== 'c') return;
     }
-    if (key === 't') return openOrders(shell, 'key');
+    if (key === 't' && commands(run)) return openOrders(shell, 'key');
     if (/^[1-4]$/.test(key) && (shell.orders.active || successors(run.squad).length))
       return pick(shell, Number(key) - 1);
     // A closed or out-of-range tab must not turn a held chord into a weapon switch.
@@ -115,7 +116,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   }
   const command = KEYED[key];
   if (run.blade?.drawn && command !== 'use' && command !== 'jump' && command !== 'crouch') return;
-  if (key === 't' && !(run.brought && isHeavy(run.gun))) return;
+  if (command === 'refill' && !(run.brought && isHeavy(run.gun))) return;
   if (key === 'v' && run.gun !== 'Lobber') return;
   if (command) shell.act(command);
 }
