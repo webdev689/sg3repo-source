@@ -41,7 +41,7 @@ Once the trial M16, drawn in code, was approved in the hand and aimed:
 - The trial M16 has a slot for its sight, its grip and its magazine, and a colour and a design of its own.
 - A long grip lessens recoil, a laser sight adds range, an extended magazine holds more, and a light one reloads faster.
 - The red dot and the optic stand on the attachment rail.
-- The trial page has a play area that plays as the game does.
+- The trial page has a play area that plays as the game does: it runs the game's own rules and handling.
 - The next guns are made faster, and perspective comes first: [[How a Gun Is Drawn in Code]].
 
 It does not settle how much each part does, what it costs or how a player earns it, which other guns take parts, or
