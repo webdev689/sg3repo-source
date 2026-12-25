@@ -4,7 +4,7 @@ status: open
 ---
 # What the Vehicles Still Need Settled
 
-**Are the vehicles right as they fight, and what should their higher ranks give?**
+**Are the vehicles right as they fight, and should the factions' own differ?**
 
 The Panther and the Meerkat's three types come down on a mission and drive as their pages have them
 ([[Called Vehicles]], [[All the Ordnance Goes Into the Game as Its Pages Have It]]). The pages had no enemies, no squad
@@ -24,13 +24,12 @@ and no vessel, so the game had to answer what they left open. Each answer below 
 | Who shows in the Panther's seats | The page's own four soldiers, whoever is really sitting there |
 | Its sounds | The game's own recordings, matched to what each page plays. The belts, the turret's motor and the rattle of bent plates are made by code, as the pages make them |
 
-Two more are only the owner's to say:
+One more is only the owner's to say: whether **the factions' own** should differ by more than paint. The [[Game Design]]
+has all four adapt the same base designs.
 
-- **The higher ranks.** The hangar's plan was more hull at rank 2, more ammunition at rank 3 and a second vehicle at
-  rank 4 ([[The Hangar Holds the Vehicles a Commander Owns]]). A vehicle now has 3 calls a mission with 7 minutes
-  between, so the second vehicle no longer means anything. Each vehicle has one rank until this is settled.
-- **The factions' own**: whether they should differ by more than paint. The [[Game Design]] has all four adapt the same
-  base designs.
+What the higher ranks give is settled
+([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]), and so is the Panther without a
+turret ([[The Panther Supply Is a Panther Without a Turret]]).
 
 Still to be measured: what one costs to draw on a real phone ([[Performance]]), and how it feels with a real pad or
 finger.

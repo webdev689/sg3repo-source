@@ -11,12 +11,14 @@ code:
   - crates/mission/src/vehicle/roam.rs
   - crates/mission/src/vehicle/seats.rs
   - crates/mission/src/vehicle/springs.rs
+  - crates/mission/src/vehicle/tail.rs
   - crates/mission/src/vehicle/tumble.rs
   - client/src/game/seatControls.ts
   - client/src/game/motorTrack.ts
   - client/src/mission/mount.ts
   - client/src/mission/vehicles/cabin.ts
   - client/src/mission/vehicles/rounds.ts
+  - client/src/mission/vehicles/supplyRack.ts
   - client/src/mission/scene/calledVehicles.ts
   - client/src/mission/scene/calledHud.ts
   - client/src/mission/render/wornModels.ts
@@ -32,6 +34,7 @@ on the hulls, models and drivelines of [[Vehicles]].
 | Piece | Who it holds | Its gun | Rounds |
 |---|---|---|---|
 | Panther | A driver, a gunner and two riders | The roof gun: a fast round that is there at once, and it overheats | 600 |
+| Panther Supply | A driver and three riders | None: a rack of 8 supplies at its back | None |
 | Meerkat Autocannon | One, who drives and shoots | Six rounds a second at 150 m/s, and it overheats | 200 |
 | Meerkat Cannon | One | A shell every 2.1 s, with a burst of its own | 31 |
 | Meerkat Launcher | One | Lobbed rounds with the Lobber's burst, one every 0.62 s | 48 |
@@ -39,7 +42,8 @@ on the hulls, models and drivelines of [[Vehicles]].
 Nothing in the field gives one more rounds ([[Vehicles Have Limited Ammo in the Field]]).
 
 Each can be called 3 times in a mission, 7 minutes apart ([[Ordnance Takes Its Numbers From Helldivers 2]]), is unlocked
-in the Ordnance tab, and then stands in the hangar.
+in the Ordnance tab, and then stands in the hangar. Ranks 2 to 4 give more hull, more rounds or supplies, and a shorter
+wait ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
 
 ## Getting in and driving
 
@@ -47,6 +51,8 @@ in the Ordnance tab, and then stands in the hangar.
 |---|---|---|---|
 | Get in, or out | Hold E | Hold A, or Y inside | Hold Use, or Out |
 | Take the Panther's gun, or ride | G, or J and K | RB, or D-pad left and right | Gun, or Ride |
+| Ride in front of a Panther Supply | G | RB | Front |
+| Take from its rack, short of something | E | A | Use |
 | Drive the Panther | W A S D | Left stick and triggers | Left thumb |
 | Drive a Meerkat | W A S D | Left stick | Left thumb |
 | Brake, slide | Space, Shift | A, X | Brake, Slide |
@@ -70,6 +76,9 @@ they meet.
 - **It shows its wear** (`condition.rs`, `wornShader.ts`): mud, torn paint, bent plates, cracked glass and dead lamps,
   on the side that took the blow.
 - **Its rounds are real** (`arms.rs`): each flies and drops, hits what it meets and leaves the hole its page makes.
+- **The Panther Supply** ([[The Panther Supply Is a Panther Without a Turret]]) is the Panther's hull with a hatch and a
+  rack in place of the turret (`supplyRack.ts`). `tail.rs` has who can reach the rack, from behind it as it stands, and
+  each supply is a share of Field supplies. Whoever rides sees how many are left.
 - **The Panther's windows are clear** (`cabin.ts`): through them are the seats, a soldier in each one somebody has, the
   belts of the others, the wheel as its driver turns it and the speed on the dash. Past 70 m they are dark, as the
   parked and the enemies' are.

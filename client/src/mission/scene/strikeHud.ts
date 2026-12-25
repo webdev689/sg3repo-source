@@ -105,7 +105,7 @@ function mark(e: Host, after: boolean): void {
 function marks(): void {
   const { selected = 0, target, flight } = run.support ?? {};
   if (!flight && target && (selected === PIECE.beam || selected === PIECE.railcannon)) {
-    const reach = REACH[selected]![1];
+    const reach = target.reach ?? REACH[selected]![1];
     const pick = selected === PIECE.railcannon ? biggest(run.host, target, reach) : null;
     for (const foe of run.host) if (within(foe, target, reach)) mark(foe, foe === pick);
   }

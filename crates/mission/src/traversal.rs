@@ -5,8 +5,10 @@ use crate::events::Command;
 use crate::json::Writer;
 use crate::land::BODY;
 use crate::maths::{angle, clamp, ease, hypot, max, min, mix};
+use crate::ordnance::ranks::{BOOST_STAMINA, BOOST_TICKS, at};
 use crate::parts::Action;
 use crate::run::Run;
+use crate::support::BOOST;
 use crate::tick::DT;
 
 mod flight;
@@ -17,7 +19,6 @@ use flight::{JUMP_SPEED, TAKEOFF};
 
 const RADIUS: f64 = 0.23;
 const STANCE: [(f64, f64); 5] = [(0., 0.), (RADIUS, 0.), (-RADIUS, 0.), (0., RADIUS), (0., -RADIUS)];
-const COOLDOWN: u32 = 180;
 /// Expressed in simulation ticks. Keep the draw and horizon envelopes in arms/traversal.ts aligned.
 const MANTLE: u32 = 30;
 const CLIMB: u32 = 50;
@@ -70,7 +71,9 @@ pub struct Motion {
     armed: bool,
     origin: [f64; 3],
     target: [f64; 3],
+    /// The ticks until the Boost pack is charged, and how many the last boost took.
     charge_wait: u32,
+    charge_all: u32,
     /// How fast a climb and a landing go through their clips.
     pace: f64,
     jump: bool,
@@ -99,6 +102,7 @@ impl Motion {
         origin: [0.0; 3],
         target: [0.0; 3],
         charge_wait: 0,
+        charge_all: BOOST_TICKS[0],
         pace: 1.0,
         jump: false,
         duck: false,
@@ -128,7 +132,8 @@ impl Motion {
         if self.climbing() || self.landing.is_some() { (f64::from(tick) * self.pace + 1e-9) as u32 } else { tick }
     }
 
-    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+    /// `boost` is the rank the pack is called at.
+    pub(crate) fn write(&self, boost: u32, out: &mut Writer<'_>) {
         out.open("motion", "{");
         out.text("kind", self.kind.name());
         out.whole("tick", self.frame(self.tick));
@@ -143,7 +148,14 @@ impl Motion {
         out.number("crouch", self.crouch);
         out.number("ledge", self.ledge);
         out.number("impact", self.impact);
-        out.number("charge", 1.0 - f64::from(self.charge_wait) / f64::from(COOLDOWN));
+        out.number("charge", 1.0 - f64::from(self.charge_wait) / f64::from(self.charge_all));
+        if self.charge_all != BOOST_TICKS[0] {
+            out.whole("recharge", self.charge_all);
+        }
+        let takes = at(BOOST_STAMINA, boost);
+        if takes < BOOST_STAMINA[0] {
+            out.number("takes", takes);
+        }
         out.flag("low", self.low);
         out.flag("armed", self.armed);
         out.flag("jump", self.jump);
@@ -308,6 +320,8 @@ impl Run {
     }
 
     fn takeoff(&mut self, boost: bool) {
+        let rank = self.support.calls.rank(BOOST);
+        let (charge, spends) = (at(BOOST_TICKS, rank), at(BOOST_STAMINA, rank));
         let me = &mut self.player;
         let movement = &mut me.motion;
         let from_slide = movement.kind == Travel::Slide;
@@ -319,14 +333,14 @@ impl Run {
         movement.low = false;
         movement.velocity = 0.;
         if boost {
-            movement.charge_wait = COOLDOWN;
+            (movement.charge_wait, movement.charge_all) = (charge, charge);
             movement.target = [libm::sin(me.yaw), 0., -libm::cos(me.yaw)];
         } else if from_slide {
             let speed = max(6.85, hypot(&[me.vx, me.vz]));
             me.vx = libm::sin(me.yaw) * speed;
             me.vz = -libm::cos(me.yaw) * speed;
         }
-        self.player.stam -= if boost { 14.0 } else { 10.0 };
+        self.player.stam -= if boost { spends } else { 10.0 };
         self.sound(if boost { "dash" } else { "step" });
     }
 
@@ -336,7 +350,8 @@ impl Run {
             return;
         }
         if matches!(movement.kind, Travel::Jump | Travel::Fall) {
-            if self.profile.boost_pack && movement.charge_wait == 0 && self.player.stam >= 14.0 {
+            let needs = at(BOOST_STAMINA, self.support.calls.rank(BOOST));
+            if self.profile.boost_pack && movement.charge_wait == 0 && self.player.stam >= needs {
                 self.takeoff(true);
             }
             return;

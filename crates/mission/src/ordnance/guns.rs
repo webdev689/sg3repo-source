@@ -3,6 +3,7 @@
 //! place is worked out once from the throw, so that everyone sees the same ones fall.
 
 use super::blast::{SHELL, SLUG};
+use super::ranks::{RAIL_REACH, SALVOS, SPREAD, at as ranked};
 use super::sight::{along, unit_of};
 use super::{LOCK, RAILCANNON, TOLD, WALKING};
 use crate::json::Writer;
@@ -16,6 +17,8 @@ use core::f64::consts::TAU;
 /// The seconds a shell is seen falling, and a slug.
 const FALL: f64 = 1.15;
 const SLUG_FALL: f64 = 0.05;
+/// The seconds from the lock to the railcannon's shot.
+const AIMS: f64 = 1.25;
 /// The way up to the vessel from any point of the ground, one metre long.
 pub(crate) const SEE: [f64; 3] = [0.269_273_939_226_447_9, 0.817_794_926_539_582_4, -0.508_628_551_872_179_4];
 
@@ -29,12 +32,19 @@ struct Order {
     reach: f64,
     step: f64,
 }
-const fn order(piece: u32) -> Order {
+const fn order(piece: u32, rank: u32) -> Order {
+    let (salvos, wide) = (ranked(SALVOS, rank), ranked(SPREAD, rank));
+    let rail = ranked(RAIL_REACH, rank);
     match piece {
-        RAILCANNON => Order { first: 1.25, salvos: 1, shells: 1, gap: 0., rest: 0., reach: 30., step: 0. },
-        WALKING => Order { first: 5.45, salvos: 5, shells: 3, gap: 1., rest: 3., reach: 12.5, step: 25. },
-        _ => Order { first: 8.45, salvos: 5, shells: 3, gap: 1., rest: 2.5, reach: 36., step: 0. },
+        RAILCANNON => Order { first: AIMS, salvos: 1, shells: 1, gap: 0., rest: 0., reach: rail, step: 0. },
+        WALKING => Order { first: 5.45, salvos, shells: 3, gap: 1., rest: 3., reach: 12.5 * wide, step: 25. },
+        _ => Order { first: 8.45, salvos, shells: 3, gap: 1., rest: 2.5, reach: 36. * wide, step: 0. },
     }
+}
+
+/// How far round its beacon a call of the vessel's guns falls, or finds its mark.
+pub(crate) const fn falls_within(piece: u32, rank: u32) -> f64 {
+    order(piece, rank).reach
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,13 +64,16 @@ struct Round {
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Salvo {
     rounds: Vec<Round>,
+    /// How many salvos it is, and how far round the beacon each falls.
+    salvos: u32,
+    reach: f64,
     /// The enemy the railcannon is on, by its number.
     target: Option<u32>,
 }
 
 impl Salvo {
-    pub(crate) fn planned(piece: u32, [x, _, z]: [f64; 3], yaw: f64, seed: u32) -> Self {
-        let Order { first, salvos, shells, gap, rest, reach, step } = order(piece);
+    pub(crate) fn planned(piece: u32, rank: u32, [x, _, z]: [f64; 3], yaw: f64, seed: u32) -> Self {
+        let Order { first, salvos, shells, gap, rest, reach, step } = order(piece, rank);
         let mut random = Random { state: seed };
         let mut rounds: Vec<Round> = Vec::new();
         for salvo in 0..salvos {
@@ -84,7 +97,7 @@ impl Salvo {
                 rounds.push(Round { x: to[0], z: to[1], at, gun, salvo, foot: None, solid: false, done: false });
             }
         }
-        Self { rounds, target: None }
+        Self { rounds, salvos, reach, target: None }
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
@@ -106,6 +119,8 @@ impl Salvo {
             out.close("}");
         }
         out.close("]");
+        out.whole("salvos", self.salvos);
+        out.number("reach", self.reach);
         if let Some(target) = self.target {
             out.whole("target", target);
         }
@@ -118,7 +133,7 @@ impl Run {
         let there = |foe: &&Enemy| foe.hp > 0. && !foe.phased() && foe.t >= 0. && foe.kind != Kind::Nest;
         let afoot = self.host.iter().filter(there).map(|foe| (foe.id, [foe.x, foe.z], foe.full));
         let mut best: Option<(u32, [f64; 2], f64)> = None;
-        for (id, at, full) in afoot.chain(self.enemy_hulls().map(|car| (car.id, [car.x, car.z], car.frame.hull()))) {
+        for (id, at, full) in afoot.chain(self.enemy_hulls().map(|car| (car.id, [car.x, car.z], car.full))) {
             let far = hypot(&[at[0] - x, at[1] - z]);
             let worth = full * 100. - far;
             if far <= reach && best.is_none_or(|(.., most)| worth > most) {
@@ -145,14 +160,13 @@ impl Run {
     /// Whether the guns have more to fire or to follow.
     pub(crate) fn salvo(&mut self, salvo: &mut Salvo, piece: u32, age: f64) -> bool {
         let rail = piece == RAILCANNON;
-        let Order { first, reach, .. } = order(piece);
         if rail
-            && (LOCK..LOCK + first - 0.1).contains(&age)
+            && (LOCK..LOCK + AIMS - 0.1).contains(&age)
             && let Some(strike) = salvo.rounds.first().map(|round| [round.x, round.z])
         {
             // It keeps to the one it picked for as long as that one lives.
             let held = salvo.target.and_then(|id| Some((id, self.place_of(id)?)));
-            let on = held.or_else(|| self.biggest(strike[0], strike[1], reach));
+            let on = held.or_else(|| self.biggest(strike[0], strike[1], salvo.reach));
             let id = on.map(|(id, _)| id);
             if id.is_some() && id != salvo.target {
                 self.sound_at("orbAim", strike[0], strike[1]);

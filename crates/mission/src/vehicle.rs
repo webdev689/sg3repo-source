@@ -13,6 +13,7 @@ pub(crate) mod road;
 pub(crate) mod roam;
 pub(crate) mod seats;
 mod springs;
+mod tail;
 mod tumble;
 pub(crate) mod turret;
 
@@ -145,6 +146,8 @@ pub struct Vehicle {
     pub z: f64,
     pub yaw: f64,
     pub hp: f64,
+    /// What its hull takes before it is a wreck.
+    pub full: f64,
     /// The engine turns over: its lights are on and it can drive.
     pub running: bool,
     pub turret: Turret,
@@ -180,6 +183,7 @@ impl Vehicle {
             z,
             yaw,
             hp: frame.hull(),
+            full: frame.hull(),
             running: true,
             turret: Turret { yaw, ..Turret::default() },
             motion: drive::Motion::default(),
@@ -285,8 +289,9 @@ impl Vehicle {
         let start = [origin[0], from[1] - self.y, origin[1]];
         let step = [way[0], ray[1], way[1]];
         let mount = self.frame.mount();
+        let house = if self.racked() { arms::RACK } else { mount.house };
         let hull = [[-half, half], [0.12, high], [-long, long]];
-        let ([wide, over, deep], ring) = (mount.house, -mount.ring[2]);
+        let ([wide, over, deep], ring) = (house, -mount.ring[2]);
         let top = [[-wide, wide], [high, mount.joint[1] + over], [ring - deep, ring + deep]];
         let mut best = None;
         for shape in [hull, top] {
@@ -349,7 +354,7 @@ impl Vehicle {
         for (key, value) in [("x", self.x), ("y", self.y), ("z", self.z), ("yaw", self.yaw), ("hp", self.hp)] {
             out.number(key, value);
         }
-        out.number("full", self.frame.hull());
+        out.number("full", self.full);
         out.flag("running", self.running);
         self.motion.write(out);
         out.open("turret", "{");
@@ -361,7 +366,7 @@ impl Vehicle {
         maybe(out, "fired", self.turret.fired);
         out.close("}");
         if let Some(roam) = &self.roam {
-            roam.write(self.frame, crew, out);
+            roam.write(self.frame, crew, self.racked().then(|| self.rounds()), out);
         }
         maybe(out, "struck", self.struck);
         maybe(out, "wrecked", self.wrecked);

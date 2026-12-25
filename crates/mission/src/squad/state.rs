@@ -129,7 +129,7 @@ impl Mate {
         ] {
             out.number(key, value);
         }
-        me.motion.write(out);
+        me.motion.write(1, out);
         out.close("}");
         write_fall(out, self.fall.as_ref());
         let brought = self.own.as_ref().filter(|_| !away).and_then(|own| own.ordnance_weapon());

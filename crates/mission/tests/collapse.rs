@@ -8,7 +8,7 @@ use common::{IDLE, PLAIN, Rig, ticks};
 use mission::json::Value;
 use mission::land::Land;
 use mission::operation::Operation;
-use mission::ordnance::{ARTILLERY, BARRAGE, BEAM, REARM, STRAFE};
+use mission::ordnance::{ARTILLERY, BARRAGE, BEAM, STRAFE};
 use mission::squad::Kits;
 use mission::tables::Kind;
 use mission::{Act, Command, Held};
@@ -61,7 +61,7 @@ fn a_block_is_torn_by_the_first_and_falls_to_the_second() {
     // The jet goes for another, and is back.
     call(&mut rig, ARTILLERY, 0.1);
     rig.command(Command::CancelOrbital);
-    rig.run.t += REARM + 1.;
+    rig.run.t += 151.;
     call(&mut rig, ARTILLERY, 8.);
     assert_eq!(building(&rig), Some((2., 0.)));
 }

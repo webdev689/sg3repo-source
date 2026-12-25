@@ -77,7 +77,7 @@ impl Run {
         self.tool?;
         self.vehicles
             .iter()
-            .filter(|car| car.alive() && car.hp < car.frame.hull() && car.gap(me.x, me.z) < REACH)
+            .filter(|car| car.alive() && car.hp < car.full && car.gap(me.x, me.z) < REACH)
             .min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
             .map(|car| car.id)
     }
@@ -90,7 +90,7 @@ impl Run {
         let target = if free && self.utility_ready() { self.mendable() } else { None };
         let mut cars = core::mem::take(&mut self.vehicles);
         let contact = target.and_then(|id| cars.iter_mut().find(|car| car.id == id)).map(|car| {
-            let max_hp = car.frame.hull();
+            let max_hp = car.full;
             Contact { target: Mechanical::Vehicle(car.id), hp: &mut car.hp, max_hp }
         });
         let full = contact.as_ref().map_or(0., |contact| contact.max_hp);
@@ -131,8 +131,8 @@ impl Run {
                 out.open("target", "{");
                 out.flag("mechanical", true);
                 out.text("category", "vehicle");
-                out.number("hp", clamp(car.hp, 0., car.frame.hull()));
-                out.number("max", car.frame.hull());
+                out.number("hp", clamp(car.hp, 0., car.full));
+                out.number("max", car.full);
                 out.close("}");
             }
             None => out.null("target"),

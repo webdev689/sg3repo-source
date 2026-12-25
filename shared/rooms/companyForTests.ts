@@ -30,6 +30,12 @@ export interface SeenState {
   readonly soldier: { readonly maxHp: number };
   readonly brought: readonly { readonly id: string }[];
   readonly works?: readonly { readonly slot: number; readonly anothers?: true }[];
+  readonly vehicles?: readonly {
+    readonly x: number;
+    readonly z: number;
+    readonly roam?: { readonly supplies?: readonly number[] };
+  }[];
+  readonly tail?: { readonly left: number };
   readonly p: { readonly x: number; readonly z: number; readonly hp: number };
   readonly squad: {
     readonly me: number;

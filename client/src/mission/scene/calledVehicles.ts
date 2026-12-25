@@ -25,6 +25,7 @@ const RING = 3.2;
 const OUT = 95;
 const NAMES: Readonly<Record<Arms, string>> = {
   roof: 'panther',
+  rack: 'pantherSupply',
   auto: 'meerkatAuto',
   cannon: 'meerkatCannon',
   launcher: 'meerkatLauncher',
@@ -69,7 +70,7 @@ let falls: DropState[] = [];
 export const nameOf = (arms: Arms) => ordnance.find(({ id }) => id === NAMES[arms])!.name;
 
 function round({ arms, at, speed, born }: RoundState) {
-  if (arms === 'roof') return;
+  if (arms === 'roof' || arms === 'rack') return;
   const [long, wide, drop] = ROUND[arms];
   const age = run.t - born;
   /** Where it was `ago` seconds since. */
@@ -130,8 +131,8 @@ export function drawCalled() {
     if (!steady && t - car.turret.fired < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5);
   }
   for (const one of rounds) round(one);
-  for (const { frame, x, y, z, yaw, at } of falls)
-    drawFall(g, { frame, side: null }, [x, y, z], yaw, t - at, t, steady, relief);
+  for (const { frame, arms, supplies, x, y, z, yaw, at } of falls)
+    drawFall(g, { frame, side: null }, [x, y, z], yaw, t - at, t, steady, relief, { arms, supplies });
 }
 
 /** What is over them on the screen of whoever is on foot: where one comes down and how soon, and each one's name. */

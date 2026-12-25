@@ -111,7 +111,7 @@ impl Run {
 
     /// The `use` key: a tag in reach is read and the command ends there; otherwise the weapon, the Gatling, the ring.
     fn use_here(&mut self) -> bool {
-        if self.take_landed() || self.collect_supplies() || self.use_station() {
+        if self.take_landed() || self.collect_supplies() || self.take_from_tail() || self.use_station() {
             return true;
         }
         if let Some(member) = self.read_tag() {
