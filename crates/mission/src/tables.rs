@@ -5,7 +5,7 @@
 
 use crate::stage::Stage;
 
-/// The intro's 33 steps, in the order they are played, and the one every other mission is at.
+/// The intro's 35 steps, in the order they are played, and the one every other mission is at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Step {
     Title,
@@ -34,24 +34,31 @@ pub enum Step {
     Strafe,
     /// The ring is cut: a Repair Tool, a Panther to mend and recruits to help (`finale.rs`).
     Repair,
+    /// The film of the crew driving the Panther out of the yard and down to the road.
+    Depart,
     /// In the Panther's turret, with Dorset's behind.
     Chase,
     /// The same road, with a Meerkat on it.
     Tank,
-    /// The film of the Axis arriving.
+    /// The film of the Axis arriving, and of what it leaves once the ring has taken the player.
     Axis,
-    Transit,
+    /// The film of the vessel overhead and of the commander aboard it. An expedition's forms follow: Create, History,
+    /// then these three.
+    Boarding,
+    Commission,
+    /// The film of the commander and the recruit talking the Foundries over.
+    Foundries,
+    /// The Foundry's own form.
+    Pledge,
     Meeting,
     Orbit,
-    Commission,
-    Boarding,
     /// A mission on its own ground, whose own script runs it (`hold.rs`). The intro never comes here.
     Operation,
 }
 
 impl Step {
     /// Every step, in order.
-    pub const ALL: [Self; 34] = [
+    pub const ALL: [Self; 36] = [
         Self::Title,
         Self::Crossing,
         Self::Account,
@@ -77,14 +84,16 @@ impl Step {
         Self::Siege,
         Self::Strafe,
         Self::Repair,
+        Self::Depart,
         Self::Chase,
         Self::Tank,
         Self::Axis,
-        Self::Transit,
+        Self::Boarding,
+        Self::Commission,
+        Self::Foundries,
+        Self::Pledge,
         Self::Meeting,
         Self::Orbit,
-        Self::Commission,
-        Self::Boarding,
         Self::Operation,
     ];
 
@@ -117,14 +126,16 @@ impl Step {
             Self::Siege => "siege",
             Self::Strafe => "strafe",
             Self::Repair => "repair",
+            Self::Depart => "depart",
             Self::Chase => "chase",
             Self::Tank => "tank",
             Self::Axis => "axis",
-            Self::Transit => "transit",
+            Self::Boarding => "boarding",
+            Self::Commission => "commission",
+            Self::Foundries => "foundries",
+            Self::Pledge => "pledge",
             Self::Meeting => "meeting",
             Self::Orbit => "orbit",
-            Self::Commission => "commission",
-            Self::Boarding => "boarding",
             Self::Operation => "operation",
         }
     }
@@ -160,6 +171,12 @@ impl Step {
         )
     }
 
+    /// A step that waits on a form, the title's own menu among them.
+    #[must_use]
+    pub const fn form(self) -> bool {
+        matches!(self, Self::Title | Self::Account | Self::Create | Self::History | Self::Commission | Self::Pledge)
+    }
+
     /// `reels`: how long a film plays before it moves on, seconds.
     #[must_use]
     pub const fn reel(self) -> Option<f64> {
@@ -171,9 +188,11 @@ impl Step {
             Self::Eyes => Some(1.9),
             Self::Radio => Some(13.0),
             Self::Emerge => Some(6.0),
-            Self::Boarding => Some(6.2),
-            Self::Meeting => Some(18.5),
-            Self::Axis => Some(52.0),
+            Self::Depart => Some(13.0),
+            Self::Axis => Some(56.0),
+            Self::Boarding => Some(42.0),
+            Self::Foundries => Some(30.0),
+            Self::Meeting => Some(8.5),
             _ => None,
         }
     }
@@ -230,10 +249,10 @@ impl Step {
                 | Self::Siege
                 | Self::Strafe
                 | Self::Repair
+                | Self::Depart
                 | Self::Chase
                 | Self::Tank
                 | Self::Axis
-                | Self::Transit
                 | Self::Operation
         )
     }
@@ -264,7 +283,7 @@ impl Step {
             stand_down: false,
             mounted: matches!(self, Self::Chase | Self::Tank),
             brood: matches!(self, Self::Boss),
-            in_person: matches!(self, Self::Meeting | Self::Boarding),
+            in_person: matches!(self, Self::Boarding | Self::Foundries | Self::Meeting),
             mission: if matches!(self, Self::Operation) { 1 } else { 0 },
         }
     }
@@ -272,7 +291,7 @@ impl Step {
 
 const _: () = assert!(CHECKPOINTS.len() <= crate::haul::ENCOUNTERS, "the intro has more checkpoints than a save holds");
 
-/// `checkpoints`: where a save resumes, in order.
+/// `checkpoints`: where a save resumes. A save keeps what it picked up by their places here, so each keeps its own.
 pub const CHECKPOINTS: [Step; 16] = [
     Step::Survey,
     Step::Create,
@@ -285,7 +304,7 @@ pub const CHECKPOINTS: [Step; 16] = [
     Step::Pad,
     Step::Repair,
     Step::Orbit,
-    Step::Commission,
+    Step::Foundries,
     Step::Boarding,
     Step::Chase,
     Step::Tank,

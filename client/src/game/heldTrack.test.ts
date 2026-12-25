@@ -48,7 +48,22 @@ test('the road is heard while it is driven, held through a pause, and ends with 
   assert.equal(hear('chase', { vehicles, pursuit, paused: true }).held, null);
   assert.deepEqual(hear('chase', { vehicles, pursuit, dead: true }).held, []);
   assert.equal(hear('chase', { vehicles, pursuit, dead: true }).held, null);
-  assert.equal(hear('transit', { vehicles, pursuit }).held, null, 'nothing drives while the ring takes the player');
+  assert.equal(hear('create', { vehicles, pursuit }).held, null, 'nothing drives aboard the vessel');
+});
+
+test('the drive out is heard from inside the Panther, then from where the camera stands, then from inside again', () => {
+  const hear = listener();
+  const panther = car(1);
+  const drive = (age: number, onRoad = false) =>
+    hear('depart', { age, vehicles: [panther], ...(onRoad && { pursuit: { ride: 1, pace: 18.5 } as PursuitState }) });
+  assert.deepEqual(drive(1).held, ['motor1', 'ground1'], 'its motor runs from the first');
+  assert.deepEqual(drive(6.7).voices.slice(-2), ['ram', 'wireSnap']);
+  for (const [age, onRoad] of [
+    [5, false],
+    [9, true],
+    [12.5, true],
+  ] as const)
+    assert.deepEqual(drive(age, onRoad).held, ['motor1', 'ground1'], `${age}`);
 });
 
 test('the film plays each of its moments once and leaves the wrecks behind it silent', () => {

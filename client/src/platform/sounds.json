@@ -1772,6 +1772,13 @@
         "lifts": true,
         "heard": -22
       },
+      "vessel.drive": {
+        "use": "Your vessel's drives, seen from space",
+        "recording": "thruster",
+        "rate": 0.42,
+        "level": -1,
+        "heard": -28
+      },
       "transmat": {
         "use": "You are beamed out",
         "recording": "warp",
@@ -1878,9 +1885,22 @@
     "radio": { "use": "A radio chirp", "recording": "radio", "seconds": 0.33, "level": -9.9 }
   },
   "music": {
-    "title": { "use": "The title screen", "room": "bridge", "piece": "album/title", "level": -7.1 },
-    "survey": { "use": "The flight over Raum", "room": "flats", "piece": "album/survey", "level": -14.09 },
-    "wreck": { "use": "Waking in the wreck", "room": "gallery", "piece": "album/wreck", "level": -4.78, "fade": 0.71 },
+    "title": { "use": "The title screen", "room": "bridge", "piece": "album/title", "level": -7.1, "starts": "beat" },
+    "survey": {
+      "use": "The flight over Raum",
+      "room": "flats",
+      "piece": "album/survey",
+      "level": -14.09,
+      "starts": "film"
+    },
+    "wreck": {
+      "use": "Waking in the wreck",
+      "room": "gallery",
+      "piece": "album/wreck",
+      "level": -4.78,
+      "starts": "film",
+      "fade": 0.71
+    },
     "identity": { "use": "Remembering who you are", "room": "gallery", "piece": "album/identity", "level": -8.28 },
     "signal": {
       "use": "Searching the wreck",
@@ -1922,6 +1942,7 @@
       "room": "vault",
       "piece": "album/bulwark",
       "level": -13.4,
+      "starts": "beat",
       "fight": true
     },
     "release": {
@@ -1929,9 +1950,17 @@
       "room": "vault",
       "piece": "album/release",
       "level": -7.87,
+      "starts": "beat",
       "fade": 0.29
     },
-    "sky": { "use": "Out on the flats", "room": "flats", "piece": "album/sky", "level": -9.96, "fade": 0.36 },
+    "sky": {
+      "use": "Out on the flats",
+      "room": "flats",
+      "piece": "album/sky",
+      "level": -9.96,
+      "starts": "beat",
+      "fade": 0.36
+    },
     "siege": {
       "use": "A fight on the flats",
       "room": "flats",
@@ -1939,17 +1968,77 @@
       "level": -13.6,
       "fight": true
     },
-    "meerkat": {
-      "use": "The Meerkat on your tail",
+    "mend": {
+      "use": "Mending the Panther",
       "room": "flats",
-      "piece": "album/bulwark",
-      "level": -13.4,
+      "piece": "music/mend",
+      "level": -12,
+      "starts": "beat",
+      "fade": 0.8,
       "fight": true
     },
-    "axis": { "use": "The Axis overhead: no music, only the wind", "room": "flats", "plays": "room", "fade": 1.6 },
-    "arrival": { "use": "The ride home", "room": "bridge", "piece": "album/arrival", "level": -9.36 },
-    "vessel": { "use": "Aboard the Iron Vow", "room": "bridge", "piece": "music/vessel", "level": -11.76, "beat": 0.8 },
-    "aftermath": { "use": "Meeting Venn aboard", "room": "bridge", "piece": "album/aftermath", "level": -10.27 }
+    "depart": {
+      "use": "The drive out of the yard",
+      "room": "flats",
+      "piece": "music/depart",
+      "level": -8,
+      "starts": "film",
+      "whole": true,
+      "fade": 0.9
+    },
+    "chase": {
+      "use": "The chase",
+      "room": "flats",
+      "piece": "music/chase",
+      "level": -11.4,
+      "fade": 1.2,
+      "fight": true
+    },
+    "tank": {
+      "use": "The Meerkat on your tail",
+      "room": "flats",
+      "piece": "music/tank",
+      "level": -11,
+      "starts": "bar",
+      "whole": true,
+      "fade": 0.6,
+      "fight": true
+    },
+    "axis": {
+      "use": "The way home, and the Axis",
+      "room": "flats",
+      "piece": "music/axis",
+      "level": -8.7,
+      "starts": "film",
+      "whole": true,
+      "fade": 1.4
+    },
+    "elegy": {
+      "use": "The vessel, after Raum",
+      "room": "bridge",
+      "piece": "music/elegy",
+      "level": -9.7,
+      "starts": "film",
+      "fade": 2.6,
+      "beat": 0.8
+    },
+    "vessel": {
+      "use": "Aboard the Iron Vow",
+      "room": "bridge",
+      "piece": "music/vessel",
+      "level": -11.76,
+      "starts": "beat",
+      "beat": 0.8
+    },
+    "terms": {
+      "use": "The Foundries, talked over",
+      "room": "bridge",
+      "piece": "music/terms",
+      "level": -11.4,
+      "starts": "beat",
+      "fade": 1.6,
+      "beat": 0.8
+    }
   },
   "rooms": {
     "bridge": { "use": "The ship's hum", "level": -6.56, "echo": 0.28 },

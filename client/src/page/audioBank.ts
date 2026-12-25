@@ -91,15 +91,28 @@ const PASSED = [
 ];
 /** The menus' sounds play on their own context (`panelSound.ts`), and a Flicker's come in one sheet as it nears. */
 const ELSEWHERE = /^(?:menu\.|court\.(?:buy|refuse)$|orbit\.flicker)/;
-/** Music with a file of its own that loops as it is: the Iron Vow's theme, composed as the game is deployed
- *  (tools/stargrim/derive_vessel.py). */
+/** Music that loops as it is, composed as the game is deployed (tools/stargrim/composed.py). */
 const COMPOSED = 'music/';
+/** What may follow each cue, readied while it plays: the rooms, and the cues whose pieces they are. */
+const NEXT: Readonly<Record<string, readonly [rooms: readonly string[], cues: readonly string[]]>> = {
+  title: [[SURVEY_ROOM], ['survey']],
+  survey: [['orbit.room.gallery'], ['wreck']],
+  signal: [['orbit.room.vault'], ['hunt', 'pumps', 'quarantine']],
+  triage: [['orbit.room.vault'], ['hunt', 'pumps', 'quarantine']],
+  // A checkpoint can start immediately outside Quarantine.
+  pumps: [[], ['quarantine']],
+  mend: [[], ['depart', 'chase']],
+  depart: [[], ['chase', 'tank']],
+  chase: [[], ['tank', 'axis']],
+  tank: [[], ['axis']],
+  axis: [['orbit.room.bridge'], ['elegy', 'vessel']],
+  elegy: [[], ['vessel', 'terms']],
+};
 /** The first album's tracks (tools/stargrim/derive_album.py), with the seconds each goes round in. */
 // prettier-ignore
 const ALBUM: Readonly<Record<string, number>> = {
   'album/title': 19.2, 'album/survey': 19.2, 'album/wreck': 19.2, 'album/identity': 38.4, 'album/signal': 19.2,
   'album/hunt': 38.4, 'album/bulwark': 38.4, 'album/release': 19.2, 'album/sky': 19.2, 'album/siege': 38.4,
-  'album/arrival': 28.8, 'album/aftermath': 28.8,
 };
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
 type Index = keyof typeof INDEXES;
@@ -299,23 +312,17 @@ export class AudioBank {
     return sample;
   }
 
-  /** Decode only the next shot's long takes while this one plays. Keep speculative failures
-   *  out of the active scene and retry on demand. */
+  /** Decode only the next shot's long takes while this one plays. Keep speculative failures out of the active scene
+   *  and retry on demand. A composed piece is minutes long, so those that neither play now nor come next are let go. */
   ahead(cue: string): void {
-    const next =
-      cue === 'title'
-        ? [SURVEY_ROOM, MUSIC['survey']?.piece]
-        : cue === 'survey'
-          ? ['orbit.room.gallery', MUSIC['wreck']?.piece]
-          : cue === 'signal' || cue === 'triage'
-            ? ['orbit.room.vault', ...['hunt', 'pumps', 'quarantine'].map((name) => MUSIC[name]?.piece)]
-            : // A checkpoint can start immediately outside Quarantine.
-              cue === 'pumps'
-              ? [MUSIC['quarantine']?.piece]
-              : cue === 'arrival'
-                ? [MUSIC['vessel']?.piece]
-                : [];
-    for (const key of next) if (key) void this.buffer(key).catch(() => undefined);
+    const [rooms, cues] = NEXT[cue] ?? [[], []];
+    const pieces = cues.map((name) => MUSIC[name]?.piece);
+    for (const key of this.decoded.keys())
+      if (key.startsWith(COMPOSED) && key !== MUSIC[cue]?.piece && !pieces.includes(key)) {
+        this.decoded.delete(key);
+        this.samples.delete(key);
+      }
+    for (const key of [...rooms, ...pieces]) if (key) void this.buffer(key).catch(() => undefined);
   }
 
   /** Warm just the mission effects. Music and room beds load as a scene asks for them. */

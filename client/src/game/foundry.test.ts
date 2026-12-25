@@ -7,13 +7,22 @@ import { fileOf, PREFS, runAt, scene, shellAt } from './shellForTests.ts';
 const intro = { seed: 742, vessel: 'Night Watch', livery: 47, commander: false, kills: 6 };
 const survivor = { seed: 742, points: 14, kills: 6 };
 
-test('the commander can revisit history before committing the revised background and pledge together', () => {
+test('the background is confirmed on its own, and the pledge is asked for only after the Foundries are talked over', () => {
   const profile = fileOf({ intro, soldierServicePoints: 14 });
   const { shell, said } = shellAt('create', { profile });
   shell.stepped(runAt('history', { profile }), [scene('history', 'create')]);
   shell.choose({ kind: 'signPledge', faction: 'Jovian' });
-  shell.choose({ kind: 'history', origin: 8, path: 5 });
+  assert.deepEqual(shell.take(), {}, 'nothing is signed on the background form');
+  shell.choose({ kind: 'history', origin: 2, path: 3 });
   shell.choose({ kind: 'confirmHistory' });
+  assert.deepEqual(shell.take(), { acts: [{ history: { origin: 2, path: 3 } }] });
+
+  const kept = fileOf({ ...profile, origin: 2, path: 3 });
+  shell.stepped(runAt('foundries', { profile: kept }), [scene('foundries', 'commission')]);
+  assert.equal(shell.route, '');
+  shell.choose({ kind: 'signPledge', faction: 'Jovian' });
+  assert.deepEqual(shell.take(), {}, 'nor while they talk');
+  shell.stepped(runAt('pledge', { profile: kept }), [scene('pledge', 'foundries')]);
   assert.deepEqual(said.at(-1), {
     kind: 'menu',
     menu: {
@@ -27,28 +36,15 @@ test('the commander can revisit history before committing the revised background
     },
     prefs: PREFS,
   });
-  assert.deepEqual(shell.take(), {});
-  assert.deepEqual(shell.run?.profile, profile);
-
-  shell.choose({ kind: 'backHistory' });
-  assert.deepEqual(said.at(-1), {
-    kind: 'menu',
-    menu: { kind: 'history', alias: 'Kestrel', origin: 8, path: 5, vesselName: 'Night Watch' },
-    prefs: PREFS,
-  });
-  shell.choose({ kind: 'history', origin: 2, path: 3 });
-  shell.choose({ kind: 'confirmHistory' });
   shell.choose({ kind: 'signPledge', faction: 'Dorset' });
   assert.deepEqual(shell.take(), { acts: [{ pledge: { origin: 2, path: 3, foundry: 3 } }] });
   assert.equal(shell.profile?.pledge, null);
   assert.equal(shell.profile?.starter, 'Crimson');
-  shell.stepped(runAt('history', { profile }), []);
+  shell.stepped(runAt('pledge', { profile: kept }), []);
   assert.equal(shell.route, 'foundry');
-  assert.equal(shell.profile?.origin, 2);
-  assert.equal(shell.profile?.path, 3);
 
-  const signed = fileOf({ ...profile, origin: 2, path: 3, pledge: 'Dorset', intro: { ...intro, commander: true } });
-  shell.stepped(runAt('meeting', { profile: signed }), [scene('meeting', 'history')]);
+  const signed = fileOf({ ...kept, pledge: 'Dorset', intro: { ...intro, commander: true } });
+  shell.stepped(runAt('meeting', { profile: signed }), [scene('meeting', 'pledge')]);
   assert.equal(shell.route, '');
   assert.deepEqual(shell.profile, signed);
   shell.choose({ kind: 'signPledge', faction: 'Crimson' });
@@ -68,7 +64,6 @@ test('older unpledged saves sign from orbit without reopening creation or replac
     assert.deepEqual(view.menu.survivor, profile.intro ? { ...survivor, points: 0 } : undefined);
     assert.equal(shell.playable(), false);
     shell.togglePause();
-    shell.choose({ kind: 'backHistory' });
     shell.choose({ kind: 'history', origin: 0, path: 0 });
     assert.equal(shell.route, 'foundry');
     shell.choose({ kind: 'signPledge', faction: 'Saturnian' });

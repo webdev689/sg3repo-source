@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { reels } from '../../platform/introStage.ts';
 import type { PursuitState, VehicleState } from '../../rules/vehicles.ts';
-import { MARK, SHORT, SPARED, skyAt, STRIKE, walkOf, ways, type Who } from './axisClock.ts';
+import { CHANGE, MARK, SHORT, SPARED, skyAt, STRIKE, WAKES, walkOf, ways, type Who } from './axisClock.ts';
 import { shotAt } from './axisShots.ts';
-import { axisHeld, axisMoments, axisSteps } from './axisSound.ts';
+import { axisSound } from './axisSound.ts';
 import { groundOf, parked, passed, stanceOf, waveAt } from './axisStage.ts';
+
+// How the change climbs is a matter of the clock alone. What draws it is only declared here.
+registerHooks({
+  resolve: (specifier, context, next) =>
+    specifier === './elsewhere.ts' || specifier === './yard.ts'
+      ? { url: 'data:text/javascript,export const Hostiles={},Crew={},Keel={},recruit=()=>{}', shortCircuit: true }
+      : next(specifier, context),
+});
 
 const chase = {
   ride: 1,
@@ -15,15 +24,16 @@ const turret = { yaw: 0, pitch: 0, heat: 0, locked: false, wait: 0, fired: null 
 const ride = { id: 1, frame: 'panther', x: 4, y: 90, z: -2660, speed: 9.2, turret } as unknown as VehicleState;
 const ground = groundOf(chase, ride);
 const everyone = Object.keys(ways) as Who[];
-const frames = [...Array(54 * 30).keys()].map((frame) => frame / 30);
+const lost = Object.keys(CHANGE) as (keyof typeof CHANGE)[];
+const frames = [...Array(reels['axis']! * 30).keys()].map((frame) => frame / 30);
 
-test('the film runs its marks in order, inside its reel', () => {
+test('the film runs its marks in order, to the end of its reel', () => {
   const marks = Object.values(MARK);
   assert.deepEqual(
     marks,
     [...marks].sort((a, b) => a - b),
   );
-  assert.ok(MARK.takes < reels['axis']!);
+  assert.equal(MARK.ends, reels['axis']);
 });
 
 test('the Panther stops short of the ring, clear of the way to it', () => {
@@ -33,19 +43,22 @@ test('the Panther stops short of the ring, clear of the way to it', () => {
   assert.equal(parked(chase, ride, ground, 0).z, ride.z);
 });
 
-test('only the player is on the ring as the wave reaches it, and it takes the others as they run', () => {
-  for (const who of everyone) {
-    const reach = (u: number) => {
-      const { across, ahead } = walkOf(who, u)!;
-      return Math.hypot(across, ahead);
-    };
+test('the ring takes the player the moment they are on it, before the wave; the wave takes the others as they run', () => {
+  const reach = (who: Who, u: number) => {
+    const { across, ahead } = walkOf(who, u)!;
+    return Math.hypot(across, ahead);
+  };
+  const on = frames.find((u) => u > 20 && reach('You', u) < 0.1)!;
+  assert.ok(MARK.takes - on < 0.2 && MARK.takes >= on, `on the ring at ${on}`);
+  const over = (u: number, x: number, z: number) => passed(waveAt(ground, u), x, z) >= 0;
+  assert.ok(!over(MARK.takes + 0.5, ground.ring[0], ground.ring[2]));
+  for (const who of lost) {
     const taken = frames.find((u) => {
       const stance = stanceOf(who, ground, u);
-      return stance && passed(waveAt(ground, u), stance.x, stance.z) >= 0;
+      return stance && over(u, stance.x, stance.z);
     })!;
     assert.ok(Math.abs(taken - MARK.struck) < 0.3, `${who} at ${taken}`);
-    if (who === 'You') assert.ok(reach(taken) < 0.1);
-    else assert.ok(reach(taken) > SPARED && reach(60) > SPARED, who);
+    assert.ok(reach(who, taken) > SPARED && reach(who, 60) > SPARED, who);
   }
 });
 
@@ -55,6 +68,17 @@ test('nobody moves faster than a soldier runs, or jumps from one place to anothe
       const [a, b] = [walkOf(who, u), walkOf(who, u + 1 / 30)];
       if (a && b) assert.ok(Math.hypot(b.across - a.across, b.ahead - a.ahead) * 30 < 9, `${who} at ${u}`);
     }
+});
+
+test('each of the three is changed in turn, from the ground up and never back, before any of them wakes', async () => {
+  const { climbed } = await import('./axisChange.ts');
+  for (const who of lost) {
+    const [from, to] = CHANGE[who];
+    assert.ok(from > MARK.struck && to < WAKES);
+    const levels = frames.filter((u) => u >= MARK.struck).map((u) => climbed(who, u - MARK.struck, u));
+    for (const [i, level] of levels.entries()) assert.ok(!i || level >= levels[i - 1]! - 1e-9, `${who} ${i}`);
+    assert.ok(climbed(who, 60, from) < 0.4 && climbed(who, 60, to) > 2.6, who);
+  }
 });
 
 test('every moment has a shot from over the ground, and reduced motion holds each one still', () => {
@@ -69,22 +93,27 @@ test('every moment has a shot from over the ground, and reduced motion holds eac
   assert.ok(held.size <= 20, `${held.size} held views`);
 });
 
-test('the blow is heard after its flash, each moment once, and feet only while they walk', () => {
-  const told = frames.flatMap((u) => axisMoments(u - 1 / 30, u).map(([voice]) => [u, voice] as const));
-  const strike = told.filter(([, voice]) => voice === 'axis.strike');
-  assert.equal(strike.length, 1);
-  assert.ok(strike[0]![0] > MARK.strikes + STRIKE / 400 && strike[0]![0] < MARK.struck);
+test('the blow is heard after its flash, the ring as it takes the player, and feet only while they walk', () => {
+  const at = (name: string) => axisSound.moments.filter(([, voice]) => voice === name).map(([second]) => second);
+  const [strike, ...more] = at('axis.strike');
+  assert.equal(more.length, 0);
+  assert.ok(strike! > MARK.strikes + STRIKE / 400 && strike! < MARK.struck);
+  assert.deepEqual(at('transmat'), [MARK.takes]);
+  assert.equal(at('foe.huskHurt').length, lost.length);
   const steps = (from: number, to: number) =>
-    frames.filter((u) => u >= from && u < to && axisSteps(u - 1 / 30, u).length).length;
+    frames.filter((u) => u >= from && u < to && axisSound.steps!(u - 1 / 30, u).length).length;
   assert.ok(steps(5.2, 8.8) > 4);
   assert.equal(steps(18, 28), 0);
+  assert.equal(steps(MARK.takes, MARK.ends), 0, 'the player is gone');
 });
 
-test('the Axis is silent until it shows, and its wave is loudest as it closes over the ring', () => {
-  const level = (u: number, id: string) => axisHeld(u).find((sound) => sound.id === id)?.gain ?? 0;
+test('the Axis is silent until it shows, its wave is loudest over the ring, and all of it is gone by the end', () => {
+  const level = (u: number, id: string) => axisSound.held!(u).find((sound) => sound.id === id)?.gain ?? 0;
   assert.equal(level(MARK.shows, 'deep'), 0);
-  assert.ok(level(28, 'deep') > 0.9 && level(45, 'deep') < 0.3);
+  assert.ok(level(28, 'deep') > 0.9 && level(42, 'deep') < 0.3);
+  assert.ok(level(MARK.takes, 'ring') > 0.9 && level(MARK.struck + 0.6, 'ring') < 0.05);
   const loudest = frames.reduce((best, u) => (level(u, 'wave') > level(best, 'wave') ? u : best), 0);
   assert.ok(Math.abs(loudest - MARK.struck) < 0.1, `${loudest}`);
+  assert.deepEqual(axisSound.held!(MARK.ends), []);
   assert.equal(skyAt(MARK.dims).dark, 0);
 });
