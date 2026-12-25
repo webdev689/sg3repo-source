@@ -46,8 +46,9 @@ same build a browser plays, so it is never a version behind the rooms.
   failure is kept for that card, driver and Chromium, and the app starts again on the next way. Where a way may draw
   a blank window, the player is asked once the game has drawn whether they see it. The launcher, which draws nothing
   with WebGPU, is proved first: its preload asks WebGPU as the game does, releases the device and tells the shell, so
-  a way that cannot draw fails before Play. A device lost fails the launch within a minute of the last ask for one,
-  however long the launcher stood.
+  a way that cannot draw fails before Play. The game's own first answer is judged after it, and a page loaded again
+  later is not. A device lost fails the launch within a minute of the last ask for one, however long the launcher
+  stood.
 - **Settings has an App part** in the app alone: the graphics API to choose on Windows, what the game draws with, the
   version, and an update downloading, ready to install as the app closes, or to download by hand. A download counts up
   in its own line, and the rest stands, its focus and an open list kept; the keys' and the pad's Left and Right step

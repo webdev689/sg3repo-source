@@ -243,3 +243,48 @@ test('the player is asked once a launch, however often the page loads again', as
   await run.watch.drawn();
   assert.equal(run.asked.length, 1);
 });
+
+test("the game's own failure counts after the launcher's good proof, and its silence", async () => {
+  for (const end of ['refused', 'silent'] as const) {
+    const run = harness(launchOf('d3d12', ['d3d11']), windows);
+    run.watch.gpuAsked();
+    await run.watch.report(card, true);
+    await run.pass(REPORT_WITHIN_MS * 5);
+    assert.deepEqual(run.restarts, [], 'the launcher may stand as long as the player likes');
+    run.watch.gpuAsked();
+    if (end === 'refused') await run.watch.report({ ...card, device: false, error: 'refused' });
+    else await run.pass(REPORT_WITHIN_MS + 1);
+    assert.deepEqual(run.restarts, [[]], end);
+  }
+});
+
+test("the launcher's own bad proof fails the launch before Play", async () => {
+  const run = harness(launchOf('d3d12', ['d3d11']), windows);
+  run.watch.gpuAsked();
+  await run.watch.report({ ...card, adapter: false }, true);
+  assert.deepEqual(run.restarts, [[]]);
+});
+
+test('once the game has answered, a page loaded again hours later fails nothing', async () => {
+  const run = harness(launchOf('d3d12', ['d3d11']), windows);
+  run.watch.gpuAsked();
+  await run.watch.report(card, true);
+  run.watch.gpuAsked();
+  await run.watch.report(card);
+  await run.pass(REPORT_WITHIN_MS * 60);
+  run.watch.gpuAsked();
+  await run.watch.report({ ...card, adapter: false });
+  await run.pass(REPORT_WITHIN_MS + 1);
+  assert.deepEqual([run.failures(), run.restarts], [[], []]);
+});
+
+test('a page that leaves before its answer is waited for no more, and the next is', async () => {
+  const run = harness(launchOf('d3d12', ['d3d11']), windows);
+  run.watch.gpuAsked();
+  run.watch.pageLeft();
+  await run.pass(REPORT_WITHIN_MS + 1);
+  assert.deepEqual(run.restarts, []);
+  run.watch.gpuAsked();
+  await run.pass(REPORT_WITHIN_MS + 1);
+  assert.deepEqual(run.restarts, [[]]);
+});
