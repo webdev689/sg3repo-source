@@ -102,12 +102,14 @@ export class HomeRoute {
     this.load = load;
   }
 
-  /** Start fetching in extraction so Venn's line can cut straight to orbit. */
-  prepare(): void {
+  /** Start fetching in extraction so Venn's line can cut straight to orbit. From the deck, at `step`, the way to the
+   *  city shows no flight, and needs none of its music. */
+  prepare(step: string): void {
+    // Asked each time, as the sound lets go of the flight's music once it has played, and another commander may fly.
+    this.platform.sound.score({ kind: 'home', action: stageOf(step).screen === 'hub' ? 'court' : 'prepare' });
     if (this.pending || this.scene) return;
     this.pending = true;
     this.error = null;
-    this.platform.sound.score({ kind: 'home', action: 'prepare' });
     void this.load().then(
       (scene) => {
         this.pending = false;
@@ -158,7 +160,7 @@ export class HomeRoute {
     )
       return;
     this.deckHold.reset(this.platform.pad);
-    this.prepare();
+    this.prepare(run.step);
     this.source = stageOf(run.step).screen === 'hub' ? 'orbit' : 'meeting';
     this.blocked = false;
     this.boarding = null;

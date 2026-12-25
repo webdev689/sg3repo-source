@@ -438,7 +438,7 @@ def measurements(x):
 def render():
     items=[i for i in ITEMS if i['cat'] in CATS]
     voices=[i['voice'] for i in items if i['cat']=='Speech']
-    js = """import {blurbSamples} from './client/src/page/blurbVoice.ts';
+    js = """import {blurbSamples} from './client/src/speech/blurbVoice.ts';
     import {readFileSync} from 'node:fs';
     for (const line of JSON.parse(readFileSync(0, 'utf8'))) {
         process.stdout.write(Buffer.from(blurbSamples(line).buffer));

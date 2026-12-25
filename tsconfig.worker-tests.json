@@ -16,6 +16,7 @@
     "client/src/net/**/*.test.ts",
     "client/src/rules/**/*.test.ts",
     "client/src/room/**/*.test.ts",
+    "client/src/speech/**/*.test.ts",
     "tools/company/*.test.ts"
   ]
 }

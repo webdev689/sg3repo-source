@@ -135,8 +135,10 @@ export class CommanderPanel {
     if (!button) return;
     button.style.setProperty('--held', String(share));
     const said = this.panel.querySelector('#cmSaid');
-    if (said && share > 0) said.textContent = DELETE_WARNING;
-    else if (said?.textContent === DELETE_WARNING) said.textContent = this.menu.refused ?? '';
+    // A screen reader is told of every write to this line, the same words among them.
+    if (said && share > 0) {
+      if (said.textContent !== DELETE_WARNING) said.textContent = DELETE_WARNING;
+    } else if (said?.textContent === DELETE_WARNING) said.textContent = this.menu.refused ?? '';
     if (!done) return;
     this.dropped = this.menu.slots?.[this.menu.chosen] ?? null;
     this.act('delete');

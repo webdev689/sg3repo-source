@@ -11,27 +11,30 @@ pub struct Layer {
 
 /// The client's layers, by folder name under `client/src`, each importing only those below it. `platform` is the one
 /// both threads share; `page` runs on the page's thread, `room` on the solo room's, `music` on the one that composes
-/// for the page, the rest on the game's. Any layer may import `shared/`, the code the client and the server both run.
-pub const LAYERS: [Layer; 9] = [
+/// for the page, `speech` on the one that voices its lines, the rest on the game's. Any layer may import `shared/`, the
+/// code the client and the server both run.
+pub const LAYERS: [Layer; 10] = [
     Layer { name: "platform", may_import: &[] },
     Layer { name: "music", may_import: &["platform"] },
+    Layer { name: "speech", may_import: &["platform"] },
     Layer { name: "rules", may_import: &[] },
     Layer { name: "room", may_import: &[] },
-    Layer { name: "page", may_import: &["platform", "music"] },
+    Layer { name: "page", may_import: &["platform", "music", "speech"] },
     Layer { name: "gpu", may_import: &["platform"] },
     Layer { name: "net", may_import: &["platform", "rules"] },
     Layer { name: "mission", may_import: &["platform", "gpu", "rules"] },
     Layer { name: "game", may_import: &["platform", "gpu", "mission", "net", "rules"] },
 ];
 
-/// The files a thread starts from: the page's, the game's worker and the music's, which the page starts, and the solo
-/// room's worker, which the game starts. An entry point sits above every layer, so nothing imports it but another
-/// entry point, as the page names the game's worker.
-const ENTRY_POINTS: [&str; 4] = [
+/// The files a thread starts from: the page's, the workers of the game, the music and the speech, which the page
+/// starts, and the solo room's worker, which the game starts. An entry point sits above every layer, so nothing
+/// imports it but another entry point, as the page names the game's worker.
+const ENTRY_POINTS: [&str; 5] = [
     "client/src/page/main.ts",
     "client/src/game/gameWorker.ts",
     "client/src/room/roomWorker.ts",
     "client/src/music/musicWorker.ts",
+    "client/src/speech/speechWorker.ts",
 ];
 
 /// A script's path without its extension, the TypeScript one or the JavaScript one an import may spell it with

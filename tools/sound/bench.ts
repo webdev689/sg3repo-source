@@ -5,7 +5,7 @@ import { AudioBank, fetchAudio, type LoadAudio } from '../../client/src/page/aud
 import { DialogueEffects } from '../../client/src/page/dialogueEffects.ts';
 import { A_END, A_START } from '../../client/src/page/openingClock.ts';
 import { openingScore, scoreLevel } from '../../client/src/page/openingScore.ts';
-import type { AskMusic } from '../../client/src/page/musicThread.ts';
+import type { AskMusic } from '../../client/src/page/soundThread.ts';
 import { isSting } from '../../client/src/page/planetScore.ts';
 import { Score, type ScoreAudio } from '../../client/src/page/score.ts';
 import { Composer, type FromMusic } from '../../client/src/music/composer.ts';

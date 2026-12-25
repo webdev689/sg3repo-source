@@ -115,6 +115,9 @@ const ALBUM: Readonly<Record<string, number>> = {
   'album/title': 19.2, 'album/survey': 19.2, 'album/wreck': 19.2, 'album/identity': 38.4, 'album/signal': 19.2,
   'album/hunt': 38.4, 'album/bulwark': 38.4, 'album/release': 19.2, 'album/sky': 19.2, 'album/siege': 38.4,
 };
+/** The one track of the album still to be heard once the campaign's last film is over, and the cues from there on. */
+const KEPT = 'album/title';
+const AFTER = ['terms', 'vessel'];
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
 type Index = keyof typeof INDEXES;
 type Decoder = Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>;
@@ -314,12 +317,17 @@ export class AudioBank {
   }
 
   /** Decode only the next shot's long takes while this one plays. Keep speculative failures out of the active scene
-   *  and retry on demand. A composed piece is minutes long, so those that neither play now nor come next are let go. */
+   *  and retry on demand. Music takes megabytes decoded, so a composed piece that neither plays now nor comes next is
+   *  let go, and the album with it once the campaign is over. */
   ahead(cue: string): void {
     const [rooms, cues] = NEXT[cue] ?? [[], []];
     const pieces = cues.map((name) => MUSIC[name]?.piece);
+    const over = (key: string) =>
+      key.startsWith(COMPOSED)
+        ? key !== MUSIC[cue]?.piece && !pieces.includes(key)
+        : AFTER.includes(cue) && Object.hasOwn(ALBUM, key) && key !== KEPT;
     for (const key of this.decoded.keys())
-      if (key.startsWith(COMPOSED) && key !== MUSIC[cue]?.piece && !pieces.includes(key)) {
+      if (over(key)) {
         this.decoded.delete(key);
         this.samples.delete(key);
       }

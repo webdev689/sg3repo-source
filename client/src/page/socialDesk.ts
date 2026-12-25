@@ -39,7 +39,8 @@ export class SocialDesk implements SocialHost {
   heard(said: Extract<MenuSaid, { kind: 'roster' | 'socialAnswer' }>): void {
     if (said.kind === 'roster') {
       this.now = said.social;
-      for (const update of this.updates) update();
+      // A copy: a watcher may stop and watch again while it is called, and the set would come round to it for ever.
+      for (const update of [...this.updates]) update();
       return;
     }
     const { ask, refused } = said;

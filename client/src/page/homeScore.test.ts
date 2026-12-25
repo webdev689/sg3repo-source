@@ -7,13 +7,16 @@ import { type Audio, SoundHost } from './sound.ts';
 function player() {
   const starts: { at: number; offset: number; loop: boolean; length: number }[] = [];
   const stops: number[] = [];
+  const sources: { onended: (() => void) | undefined }[] = [];
+  const loads: string[] = [];
   const audio = {
     currentTime: 1,
     destination: {},
     createBufferSource() {
-      return {
+      const source = {
         buffer: { duration: 0 },
         loop: false,
+        onended: undefined,
         connect() {},
         disconnect() {},
         start(when: number, offset: number) {
@@ -23,6 +26,8 @@ function player() {
           stops.push(when);
         },
       };
+      sources.push(source);
+      return source;
     },
     createGain() {
       return {
@@ -41,10 +46,11 @@ function player() {
     },
   };
   const files = { 'raum/arrival': 570, 'raum/court': 960, 'raum/transmit': 35 };
-  const score = new HomeScore(audio as unknown as BaseAudioContext, undefined, (name) =>
-    Promise.resolve(new ArrayBuffer(files[name])),
-  );
-  return { audio, score, starts, stops };
+  const score = new HomeScore(audio as unknown as BaseAudioContext, undefined, (name) => {
+    loads.push(name);
+    return Promise.resolve(new ArrayBuffer(files[name]));
+  });
+  return { audio, score, starts, stops, sources, loads };
 }
 test('the court follows the film on the same clock and the transfer sounds only when requested', async () => {
   const { score, starts, stops, audio } = player();
@@ -78,6 +84,31 @@ test('a late decode catches up to the image and a cancelled decode stays silent'
   score.stop();
   await Promise.resolve();
   assert.equal(starts.length, 2);
+});
+test("the descent's music is let go once it has ended, and the city's kept for the next visit", async () => {
+  const { score, starts, sources, loads } = player();
+  await score.prepare();
+  score.play();
+  await Promise.resolve();
+  score.play(51);
+  // A skip stops the first of them, which ends a moment later, with the second already playing.
+  await Promise.resolve();
+  sources[0]!.onended!();
+  assert.deepEqual(
+    starts.map(({ offset, length }) => [offset, length]),
+    [
+      [0, 57],
+      [0, 96],
+      [51, 57],
+      [0, 96],
+    ],
+  );
+  sources[2]!.onended!();
+  score.stop();
+  sources[3]!.onended!();
+  const again = loads.length;
+  await score.prepare();
+  assert.deepEqual(loads.slice(again), ['raum/arrival']);
 });
 test('a debrief pre-roll moves both score cues together', async () => {
   const { score, audio, starts } = player();

@@ -56,7 +56,8 @@ export class CrewBooks {
   heard({ slot, crew, ask, refused }: CrewSaid): void {
     if (crew !== undefined && crew !== this.crews.get(slot)) {
       this.crews.set(slot, crew);
-      for (const update of this.updates) update();
+      // A copy: a watcher may stop and watch again while it is called, and the set would come round to it for ever.
+      for (const update of [...this.updates]) update();
     }
     if (ask === undefined) return;
     this.waiting.get(ask)?.(refused);

@@ -93,8 +93,9 @@ export type ScoreCommand =
       readonly pan?: number;
     }
   | { readonly kind: 'blurbMove'; readonly gain: number; readonly pan: number }
-  /** A number is a position in the flight score, in seconds. */
-  | { readonly kind: 'home'; readonly action: 'prepare' | 'transmit' | 'stop' | number }
+  /** `prepare` readies the flight down to the city and the city, `court` the city alone. A number is a position in the
+   *  flight's score, in seconds. */
+  | { readonly kind: 'home'; readonly action: 'prepare' | 'court' | 'transmit' | 'stop' | number }
   | { readonly kind: 'cue'; readonly name: string }
   /** The planet a mission is on, whose music is made ready; or none any more. */
   | { readonly kind: 'planet'; readonly planet: PlanetMusic | null }
