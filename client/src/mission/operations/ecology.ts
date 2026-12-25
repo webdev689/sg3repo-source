@@ -13,11 +13,10 @@ import { zones, tint, isRegion } from './districts.ts';
 import type { Operation } from './layout.ts';
 import { cast, type Terrain } from './provinces.ts';
 
+const blend = (a: number, b: number, t: number, shade: number) =>
+  Math.max(0, Math.min(255, Math.round(mix(a & 255, b & 255, t) * shade)));
 export function tone(a: number, b: number, t: number, shade = 1) {
-  function value(n: number) {
-    return Math.max(0, Math.min(255, Math.round(mix((a >> n) & 255, (b >> n) & 255, t) * shade)));
-  }
-  return (value(16) << 16) | (value(8) << 8) | value(0);
+  return (blend(a >> 16, b >> 16, t, shade) << 16) | (blend(a >> 8, b >> 8, t, shade) << 8) | blend(a, b, t, shade);
 }
 /** What the planets of a terrain share, under the colours of their own land: worn earth, a foot trail, the shore, the
  *  gravel beside a road, and the beds a cliff shows where they are not its cap rock. */
@@ -45,12 +44,15 @@ export function paintField(op: Operation) {
   const albedo = new Uint32Array(h.length);
   const wear = worn(op);
   const mask = zones(op);
-  const yards = isRegion(op) ? [...op.landmarks.filter((h) => h.kind !== 'platform'), ...op.outskirts] : [];
+  const yards: Parameters<typeof gapTo>[0][] = isRegion(op)
+    ? [...op.landmarks.filter((h) => h.kind !== 'platform'), ...op.outskirts]
+    : [];
   const farm = isRegion(op) ? op.landmarks.find((h) => h.kind === 'village') : undefined;
   // How far feet and wheels have worn the ground: whole inside a yard, and gone in tongues a few metres past it.
   const usedAt = (x: number, z: number) => {
     let most = 0;
     for (const h of yards) {
+      if (!h.city && (Math.abs(h.x - x) > h.radius + 30 || Math.abs(h.z - z) > h.radius + 30)) continue;
       const gap = gapTo(h, x, z);
       if (gap < 30) most = Math.max(most, 1 - sm((gap + 5 - 34 * (land.n(x, z, 27, 611) - 0.34)) / 15));
     }

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import type { FieldG, G, Picture, Point } from '../render/g.ts';
 import { distance } from './land.ts';
 import { paving, roadStyle, trailMarkers } from './lanes.ts';
 import { generateOperation, type Operation } from './layout.ts';
-import { provinces, type Province } from './provinces.ts';
+import { firsts, provinces, type Province } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 import { paintStrip, stripWidth, stripHeight, type RoadStyle } from './roadWear.ts';
 
@@ -49,6 +50,20 @@ test('grain and wear are baked once with opaque texels, broad tire ruts and plan
   assert.ok(green(64) > green(39) + 17);
   assert.ok(green(64) > green(89) + 17);
   for (let i = 3; i < dirt.length; i += 4) assert.equal(dirt[i], 255);
+});
+
+test('each road surface looks as it did', () => {
+  // A new mark needs a stated reason, as the ground's own do.
+  const looks = (['Freight', 'Broken asphalt', 'Gravel', 'Twin track', 'Causeway'] as const).map(
+    (style, i) => style + ' ' + createHash('sha256').update(paint(firsts[i]!, style)).digest('hex').slice(0, 16),
+  );
+  assert.deepEqual(looks, [
+    'Freight 6e5ad2b2e7faec04',
+    'Broken asphalt 3c25a4a3f9a6c34b',
+    'Gravel 1ed7394a96fecd6b',
+    'Twin track 273c5a203f90fce3',
+    'Causeway 087614f608c6b10e',
+  ]);
 });
 
 // Collect the live mesh without a GPU. The two texture regions are identified by
