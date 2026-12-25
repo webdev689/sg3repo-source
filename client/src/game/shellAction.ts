@@ -24,6 +24,7 @@ const KEYED: Readonly<Record<string, MissionCommand>> = {
   r: 'reload',
   '1': 'primary',
   '2': 'secondary',
+  '3': 'tool',
   tab: 'switch',
   x: 'switch',
   t: 'refill',
@@ -64,7 +65,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     if (/^[1-4]$/.test(key) && (shell.orders.active || successors(run.squad).length))
       return pick(shell, Number(key) - 1);
     // A closed or out-of-range tab must not turn a held chord into a weapon switch.
-    if (shell.pressed.has('q') && (key === '1' || key === '2')) return;
+    if (shell.pressed.has('q') && /^[123]$/.test(key)) return;
     if (key === 'f') {
       if (!stage.frags || !run.profile.haul?.field.medkit.some((count) => count > 0)) return;
       // The slot raises a Medpatch, which the room picks; at full health a deployment opens its inspection instead.
@@ -113,7 +114,8 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     return shell.act(key === 'b' ? 'quick' : 'blade');
   }
   const command = KEYED[key];
-  if (run.blade?.drawn && command !== 'use' && command !== 'jump' && command !== 'crouch') return;
+  if (command === 'tool' && !run.tool) return;
+  if (run.blade?.drawn && command && !['use', 'jump', 'crouch', 'tool'].includes(command)) return;
   if (key === 't' && !(run.brought && isHeavy(run.gun))) return;
   if (key === 'v' && run.gun !== 'Lobber') return;
   if (command) shell.act(command);

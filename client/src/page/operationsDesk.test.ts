@@ -10,7 +10,7 @@ import { BUY_MS, OperationsDesk } from './operationsDesk.ts';
 
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 5, modules: 0, ordnance: {} },
-  brought: ['gatling', 'supply', 'strike', 'boost'],
+  brought: ['gatling', 'supply', 'artillery', 'boost'],
   ...{ bank: { credits: 0, alloy: 17 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };
@@ -102,6 +102,20 @@ test('a press kept down buys one rank, however soon the game answers', () => {
   desk.update({ ...menu, ordnance: { gatling: 2 } });
   for (let now = BUY_MS + 48; now < 9000; now += 100) desk.frame(now, false, true);
   assert.deepEqual(asked(), [{ kind: 'ordnance', id: 'gatling', rank: 2 }]);
+});
+
+test('a piece just unlocked is said with the place it goes down in, or is still to be given one', () => {
+  for (const [brought, answer] of [
+    [['flamethrower', 'supply', 'artillery', 'boost'], 'Flamethrower is yours. You bring it in place 1.'],
+    [MENU.brought, 'Flamethrower is yours. Pick a place to bring it in.'],
+  ] as const) {
+    const { desk, asked, said, hold } = open({ ...MENU, modules: 0, ordnance: {}, bank: { ...MENU.bank, alloy: 8 } });
+    desk.turn(1);
+    hold(0, BUY_MS);
+    assert.deepEqual(asked(), [{ kind: 'ordnance', id: 'flamethrower', rank: 1 }]);
+    desk.update({ ...MENU, ordnance: { flamethrower: 1 }, brought });
+    assert.equal(said(), answer);
+  }
 });
 
 test('an answer is known by what was asked for, whichever tab is open by then', () => {

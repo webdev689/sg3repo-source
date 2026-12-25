@@ -12,7 +12,7 @@ and no vessel, so the game had to answer what they left open. Each answer below 
 
 | Question | In the game now |
 | --- | --- |
-| How much one takes | Two things are kept. Enemy fire takes its hull, and only the Repair Tool mends that. Crashes bend its four sides, as on the pages, which costs power, brakes and steering and never destroys it. Holding the repair key while it stands mends those |
+| How much one takes | Two things are kept. Enemy fire takes its hull, and only the Repair Tool mends that, which every commander carries. Crashes bend its four sides, as on the pages, which costs power, brakes and steering and never destroys it. Holding the repair key while it stands mends those |
 | What happens to those inside when it is destroyed | They are thrown out and lose 45 health, but never the last 15 |
 | What it does to enemies | It runs them down at speed, and each costs it some of that speed. Its rounds, and every strike, harm enemy hulls too |
 | Where one can land | Level ground, clear for the whole hull, at least 6.5 m from the caller. The throw is walked back toward them until there is some |

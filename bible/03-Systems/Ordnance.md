@@ -45,7 +45,8 @@ rearm, as it does for the rest of its vessel's support (`supplies.rs`). That it 
 
 The hand holds the beacon up while it aims, and the ground is marked where the harm will end. A quick press throws at
 once. `QuickCall` keeps what holds it, and the rules keep the hand (`hold_beacon`), so squadmates see it raised.
-Before the first mission, the intro's own calls keep their one press.
+Before the first mission, the intro's own calls keep their one press, and its Kinetic strike stays there
+([[The Intro's Own Orbitals Stay in the Intro]]).
 
 ## The strikes
 
