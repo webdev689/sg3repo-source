@@ -3,7 +3,7 @@ import { registerHooks } from 'node:module';
 import { mock, test } from 'node:test';
 import { deflateSync } from 'node:zlib';
 import { artAt } from '../../platform/art.ts';
-import type { Point } from '../render/g.ts';
+import type { Bed, Point } from '../render/g.ts';
 import type { Host, Run } from '../run.ts';
 import { setFrame, type Frame } from '../scene/frame.ts';
 import { REF_SCREEN } from '../scene/screen.ts';
@@ -62,7 +62,7 @@ function drawn(x: number, z: number, paint: (g: Frame['g'], e: Host) => void) {
     dirty() {},
     cast() {},
     contact: (...args: Parameters<Frame['g']['contact']>) => contacts.push(args),
-    sprite: (...[, , , , , , deck]: Parameters<Frame['g']['sprite']>) => decks.push(deck!),
+    sprite: (...[, , , , , , deck]: Parameters<Frame['g']['sprite']>) => decks.push((deck as Bed).y),
     tile: (...[, a, b, c, d]: Parameters<Frame['g']['tile']>) => corners.push(a, b, c, d),
   } as unknown as Frame['g'];
   const run = { t: 5, step: 'siege', ramps: [], craters: [pit] } as unknown as Run;

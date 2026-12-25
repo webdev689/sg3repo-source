@@ -55,7 +55,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   of 128, every shot is warned of by a line, a soldier who is reached draws his Honorblade, and no two gunned down in a
   row fall the same way.
 - **People, soldiers and the Lattice cast real shadows**, ChatGPT's, from the sun outdoors and in Sol Court, and from
-  the lamps in the wreck and on the bridge ([[GPU Drawing]]).
+  the lamps in the wreck and on the bridge ([[GPU Drawing]]). So does Hale, and anyone down or carried.
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **The mission's dialogue is the owner's own, the same for every player**, and no objective asks for the team tags
   ([[The Team Tags Are No Objective, and the Dialogue Does Not Branch]]).
@@ -113,7 +113,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **A mission lost with the page waits five minutes, and leaving a fight hurts whoever stands in it**
   ([[Leaving a Fight Has a Price, and a Lost Mission Waits]]).
 - **A full horde no longer slows a mission** ([[Performance]]): three players had met heavy lag. As many enemies come
-  as before; each frame hands the graphics card a few passes where it handed it 400.
+  as before; each frame hands the graphics card a few passes where it handed it 400. Fletcher's pass over the intro's
+  yard takes half the time it did.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -224,6 +225,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Breaking buildings and fighting from craters in a person's hands: real strikes were called on a home and a tower in
   the real mission by a script and looked at frame by frame on a software GPU. How a collapse sounds is measured and not
   yet heard. How strong each building is, and how often it makes a fight better, only play will tell.
+- What Fletcher's pass over the yard costs on a real graphics card.
 - A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
 - The planets' music, their air and a mission's own sounds ([[The Planets' Music and Air]]): measured, and played by the
   game in a local browser. The owner had the static taken out of the air ([[A Planet's Air Has No Static]]), the music

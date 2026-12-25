@@ -9,6 +9,7 @@ import { g, near, prefs, run } from './frame.ts';
 import { grade } from './level.ts';
 import { groundRing, machine, wayOut, stillRing } from './missionParts.ts';
 import { drawCamp } from './nests.ts';
+import { dropped, footing, seat } from './settled.ts';
 import { lifted, tended } from './sortieTasks.ts';
 import { nearest, type Place } from './wayHud.ts';
 import { clamp, cos, ease, pi, sin } from './shared.ts';
@@ -17,13 +18,14 @@ import { caseBody } from './support.ts';
 /** Nothing of a camp is drawn from further than this, metres: the land's own haze has it by then. */
 const seen = 420;
 
-/** The cell, on its own feet at a point. */
-function cell(x: number, y: number, z: number, lit: boolean) {
-  g.box(x, y + 0.08, z, 0.62, 0.16, 0.62, '#263442');
-  g.rod([x, y + 0.14, z], [x, y + 0.86, z], 0.24, '#566570', 10);
-  for (const up of [0.3, 0.52, 0.74]) g.rod([x, y + up - 0.03, z], [x, y + up + 0.03, z], 0.255, ice, 10);
-  g.box(x, y + 0.92, z, 0.5, 0.12, 0.5, '#8896a0');
-  if (lit) g.glow(x, y + 0.55, z, 0.95, ice, prefs.steady ? 0.5 : 0.45 + 0.15 * sin(run.t * 3));
+/** The cell, upright at a point or as it `lies` where it was put down. */
+function cell(x: number, y: number, z: number, lit: boolean, lies?: ReturnType<typeof dropped>) {
+  const at = (up: number): Point => lies?.at(0, up, 0) ?? [x, y + up, z];
+  g.box(...at(0.08), 0.62, 0.16, 0.62, '#263442', 0, lies?.rx, lies?.rz);
+  g.rod(at(0.14), at(0.86), 0.24, '#566570', 10);
+  for (const up of [0.3, 0.52, 0.74]) g.rod(at(up - 0.03), at(up + 0.03), 0.255, ice, 10);
+  g.box(...at(0.92), 0.5, 0.12, 0.5, '#8896a0', 0, lies?.rx, lies?.rz);
+  if (lit) g.glow(...at(0.55), 0.95, ice, prefs.steady ? 0.5 : 0.45 + 0.15 * sin(run.t * 3));
 }
 
 /** The cell as the soldier has it under the left arm, low in view. */
@@ -43,9 +45,11 @@ function handed(pad?: number) {
   cell(u, grade(u, v) + 0.6, v, true);
 }
 
-/** Where the cell goes: four posts round a seat, lit once it is in. */
+/** Where the cell goes: four posts round a seat, lit once it is in, on ground at its highest there. */
 function cradle({ x, z }: SortieJob, done: boolean) {
-  const y = grade(x, z);
+  const ground = seat(x, z, 1),
+    y = ground.high;
+  footing(x, z, 1, ground, '#2d383f');
   g.box(x, y + 0.1, z, 2, 0.2, 2, '#39454d');
   g.box(x, y + 0.26, z, 0.9, 0.14, 0.9, '#263442');
   for (const [i, j] of [
@@ -74,10 +78,13 @@ function jobs({ jobs: all, t }: SortieState) {
       if (runs) stillRing(job.x, job.z, job.beside, beside ? ice : red, !beside);
     } else if (job.task === 'carry') {
       cradle({ ...job, ...job.to }, done);
-      if (done) cell(job.to.x, grade(job.to.x, job.to.z) + 0.3, job.to.z, true);
+      if (done) cell(job.to.x, seat(job.to.x, job.to.z, 1).high + 0.3, job.to.z, true);
       else if (job.held) carried();
       else if (lifted(job)) handed(job.by);
-      else cell(job.cell.x, grade(job.cell.x, job.cell.z), job.cell.z, true);
+      else {
+        const { x, z } = job.cell;
+        cell(x, grade(x, z), z, true, dropped(x, z, 0.31));
+      }
     }
   }
 }
@@ -141,7 +148,7 @@ export function drawSortie() {
   for (const { x, z, opened } of sortie.caches) {
     if (near(x, z) > seen) continue;
     const [y, open] = [grade(x, z), opened === null ? 0 : 1];
-    g.cache(`case/${x}/${z}`, () => caseBody(x, y, z, 0, open), [y, open].join(), 'visible');
+    g.cache(`case/${x}/${z}`, () => caseBody(x, y, z, 0, open, dropped(x, z, 0.89)), [y, open].join(), 'visible');
     if (!open) g.glow(x, y + 1.3, z, 0.9, '#69f6ed', 0.5);
   }
   drawFinds(sortie.finds);

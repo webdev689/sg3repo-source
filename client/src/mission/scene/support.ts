@@ -9,6 +9,7 @@ import { Arms } from './elsewhere.ts';
 import { fragBurstFX, fragCloud } from './fragFx.ts';
 import { field, g, prefs, run } from './frame.ts';
 import { soil } from './level.ts';
+import { dropped } from './settled.ts';
 import { clamp, cos, ease, hypot, max, mix, pi, sin } from './shared.ts';
 import { transmatFX } from './transmat.ts';
 import { strikeRadius } from './supportCue.ts';
@@ -112,13 +113,21 @@ function footprint(x: number, z: number, kinetic: boolean, age: number) {
 
 // A pressure case and four sprung outriggers. Both the lid and all four sides carry
 // the trauma cross, so a drop stays identifiable from a high jump or from behind.
-export function caseBody(x: number, y: number, z: number, jet: number, open: number) {
+export function caseBody(
+  x: number,
+  y: number,
+  z: number,
+  jet: number,
+  open: number,
+  lies?: ReturnType<typeof dropped>,
+) {
   const frame = '#172530',
     body = '#30645f',
     rail = '#81989a',
     handle = '#edb14b';
+  const at = lies?.at ?? ((a: number, h: number, b: number): Point => [x + a, y + h, z + b]);
   const box = (a: number, h: number, b: number, w: number, v: number, d: number, tint: string) =>
-    g.box(x + a, y + h, z + b, w, v, d, tint);
+    g.box(...at(a, h, b), w, v, d, tint, 0, lies?.rx, lies?.rz);
   box(0, 0.14, 0, 1.38, 0.16, 1.38, frame);
   box(0, 0.49, 0, 1.22, 0.58, 1.22, body);
   box(0, 0.8, 0, 1.4, 0.15, 1.4, frame);
@@ -141,11 +150,11 @@ export function caseBody(x: number, y: number, z: number, jet: number, open: num
   }
   for (const i of [-1, 1])
     for (const j of [-1, 1]) {
-      const foot: Point = [x + i * (0.69 + open * 0.2), y + 0.048, z + j * (0.69 + open * 0.2)];
-      const nozzle: Point = [x + i * 0.641, y + 0.135, z + j * 0.641];
-      g.rod(nozzle, [nozzle[0], y + 0.89, nozzle[2]], 0.126, frame, 6);
-      g.rod([nozzle[0], y + 0.46, nozzle[2]], foot, 0.066, rail, 6);
-      g.box(foot[0], foot[1], foot[2], 0.23, 0.096, 0.23, frame);
+      const out = 0.69 + open * 0.2;
+      const nozzle = at(i * 0.641, 0.135, j * 0.641);
+      g.rod(nozzle, at(i * 0.641, 0.89, j * 0.641), 0.126, frame, 6);
+      g.rod(at(i * 0.641, 0.46, j * 0.641), at(i * out, 0.048, j * out), 0.066, rail, 6);
+      box(i * out, 0.048, j * out, 0.23, 0.096, 0.23, frame);
       if (jet > 0) {
         const trail: Point = [nozzle[0], y - jet * 1.95, nozzle[2]];
         g.rod(nozzle, trail, 0.063, aqua, 5);
@@ -166,7 +175,7 @@ function supplies(x: number, z: number, elapsed: number) {
   const y = soil(x, z);
   const pulse = prefs.steady ? 0.54 : 0.57 + 0.22 * sin(run.t * 5.2);
   const settle = prefs.steady ? 0 : 0.066 * sin(pi * clamp(elapsed / 0.22));
-  caseBody(x, y + settle, z, 0, 1);
+  caseBody(x, y + settle, z, 0, 1, field ? dropped(x, z, 0.89, y + settle) : undefined);
   g.light(x, y + 1, z, aqua, pulse * 0.43, 3.2);
   g.glow(x, y + 1, z, 1.05, aqua, pulse * 0.42);
   if (elapsed >= 0.74) return;

@@ -47,6 +47,7 @@ code:
   - client/src/mission/crew/outfit.ts
   - client/src/mission/crew/outfit.test.ts
   - client/src/mission/crew/uniform.ts
+  - client/src/mission/crew/attire.ts
   - tools/stargrim/bake_barrage.py
   - tools/stargrim/bake_crimson.py
   - tools/stargrim/bake_handle.py
@@ -127,6 +128,11 @@ with the Honorblade.
 - **The player's outfit** comes from the same Commander rig before and after pickup. The R5, HipFire and Traversal
   exports record each pose's joints and mark the visible cloth. The game fits the saved outfit to those joints,
   preserving the hands, weapon, muzzle and effects. Background soldiers retain their foundry uniforms.
+- **On a mission everyone wears their faction's attire** ([[On a Mission Everyone Wears Their Faction's Attire]]):
+  every commander sees each soldier, their own, another's and themselves in third person, in the uniform of the faction
+  that soldier serves, the one the menu shows them in. `crew/attire.ts` holds the four, over the same joints and cloth
+  as an outfit, and `fieldLook` (`shared/crew/portrait.ts`) says which a soldier wears. A soldier with no faction has
+  the militia's fatigues. None of the four can be picked, bought or saved as an outfit.
 - **Movement.** In first person every gun keeps the old guns' idle, walk and sprint
   ([[Every Gun Keeps the Old Walk and Sprint Movement]]): each old cel was the resting cel shifted by a few pixels,
   the same for every gun, and `firearmMotion.ts` shifts the R5 art by those pixels, one walk or sprint cycle per step.

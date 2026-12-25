@@ -13,7 +13,7 @@ The owner's words:
 ## What it settles
 
 - Every prompt that says what a key does follows [[Stargrim UI Consistency Law]], in the field, on the vessel's deck
-  and in Sol Court: its directory, its people and the Reyes family's photo.
+  and in Sol Court: its directory and its people.
 - The compass's waypoints have a new design. The slim band they sit in stays as it was.
 
 ## Claude's calls

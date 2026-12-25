@@ -79,6 +79,14 @@ export interface Projected {
   k: number;
 }
 
+/** The ground under a picture as the eye sees it: its height, how far it rises with each metre toward the eye, and for
+ *  a picture that lies on it how far it rises with each metre to the right. */
+export interface Bed {
+  readonly y: number;
+  readonly toward: number;
+  readonly across?: number;
+}
+
 /** The renderer's calls. Everything between `begin` and `end` is one frame; `cache` builds its batch once, by key,
  *  and draws it on each frame that names it. */
 export interface G {
@@ -117,7 +125,8 @@ export interface G {
   /** An optional normalised texture rectangle keeps many animated cells or terrain pieces in one batch. */
   tile(canvas: Picture, p: Point, q: Point, r: Point, s: Point, uv?: readonly [number, number, number, number]): void;
   /** A billboard `w`×`h` standing at its foot; with `deck`, the strip below the deck's height is drawn at the depth
-   *  where the eye's ray meets the deck, so claws reaching toward the camera stay in front of the floor. */
+   *  where the eye's ray meets the deck, so claws reaching toward the camera stay in front of the floor. A `Bed` is a
+   *  deck that leans, and what lies on one is laid along it. */
   sprite(
     canvas: Picture,
     x: number,
@@ -125,7 +134,7 @@ export interface G {
     z: number,
     w: number,
     h: number,
-    deck?: number,
+    deck?: number | Bed,
     sway?: boolean,
     /** What a strike did to this body. */
     went?: Went,
