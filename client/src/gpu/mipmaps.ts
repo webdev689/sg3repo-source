@@ -79,13 +79,40 @@ function between(a: number, b: number, share: number): number {
   return ((low >>> 8) & PAIR) | (high & ~PAIR);
 }
 
-function halved({ data, width, height }: Level): Level {
+/** A rectangle of a picture, pixels: its left and top, and the column and the row it ends before. */
+export type Box = readonly [left: number, top: number, right: number, bottom: number];
+
+/** The part of a picture that anything is painted in, out to whole steps of `grid` pixels. */
+export function inked(data: Uint32Array, width: number, height: number, grid: number): Box {
+  let [left, top, right, bottom] = [width, 0, 0, height];
+  const clear = (y: number) => {
+    for (let i = y * width; i < (y + 1) * width; i++) if (data[i]) return false;
+    return true;
+  };
+  while (top < height && clear(top)) top++;
+  while (bottom > top && clear(bottom - 1)) bottom--;
+  for (let y = top; y < bottom; y++) {
+    let i = 0;
+    while (i < left && !data[y * width + i]) i++;
+    left = i;
+    i = width;
+    while (i > right && !data[y * width + i - 1]) i--;
+    right = i;
+  }
+  if (right <= left) return [0, 0, 0, 0];
+  const [start, end] = [(side: number) => side - (side % grid), (side: number) => Math.ceil(side / grid) * grid];
+  return [start(left), start(top), end(right), end(bottom)];
+}
+
+/** The level under this one, of which only `box` holds anything where both sides halve evenly. */
+function halved({ data, width, height }: Level, box: Box): Level {
   const [w, h] = [Math.max(1, width >> 1), Math.max(1, height >> 1)];
   const small = new Uint32Array(w * h);
   let to = 0;
   if (width % 2 === 0 && height % 2 === 0) {
-    for (let y = 0; y < h; y++)
-      for (let x = 0, from = 2 * y * width; x < w; x++, from += 2, to++) {
+    const [left, top, right, bottom] = box.map((side) => Math.ceil(side / 2)) as unknown as Box;
+    for (let y = top; y < bottom; y++)
+      for (let x = left, from = 2 * (y * width + left), to = y * w + left; x < right; x++, from += 2, to++) {
         const left = data[from]!,
           right = data[from + 1]!,
           under = data[from + width]!,
@@ -121,16 +148,26 @@ function halved({ data, width, height }: Level): Level {
   return { data: small, width: w, height: h };
 }
 
-/** Every level of a picture of straight-alpha `pixels`, which it premultiplies in place, as an upload from a canvas
- *  and `mipmapper` give them. For a picture that changes again and again: it takes no pass of the GPU. */
-export function shrunk(pixels: Uint8ClampedArray<ArrayBuffer>, width: number, height: number): Level[] {
+/** The first `count` levels of a picture of straight-alpha `pixels`, which it premultiplies in place, as an upload from
+ *  a canvas and `mipmapper` give them. `box` is all of it that anything is painted in. For a picture that changes again
+ *  and again: it takes no pass of the GPU. */
+export function shrunk(
+  pixels: Uint8ClampedArray<ArrayBuffer>,
+  width: number,
+  height: number,
+  count = levels(width, height),
+  box: Box = [0, 0, width, height],
+): Level[] {
   const data = new Uint32Array(pixels.buffer);
-  for (let i = 0; i < data.length; i++) {
-    const alpha = data[i]! >>> 24;
-    if (alpha === 255 || !data[i]) continue;
-    for (let k = 4 * i; k < 4 * i + 3; k++) pixels[k] = Math.round((pixels[k]! * alpha) / 255);
-  }
+  for (let y = box[1]; y < box[3]; y++)
+    for (let i = y * width + box[0]; i < y * width + box[2]; i++) {
+      const pixel = data[i]!;
+      if (pixel === 0 || pixel >= 0xff000000) continue;
+      const alpha = pixel >>> 24;
+      for (let k = 4 * i; k < 4 * i + 3; k++) pixels[k] = Math.round((pixels[k]! * alpha) / 255);
+    }
   const all: Level[] = [{ data, width, height }];
-  while (all.length < levels(width, height)) all.push(halved(all.at(-1)!));
+  while (all.length < count)
+    all.push(halved(all.at(-1)!, box.map((side) => side >> (all.length - 1)) as unknown as Box));
   return all;
 }

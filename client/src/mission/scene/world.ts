@@ -266,19 +266,22 @@ function road(c: Camera, chase: PursuitState) {
     g.end();
   } else drawAxis(c, chase);
 }
-/** A faction's soldier, or his body, seen by a camera turned to `yaw`. */
-function trooper(e: Run['host'][number], yaw: number, patrol?: ReturnType<typeof patrolApproach>) {
+/** The sides of the view in this frame: a picture outside them is not painted at all. */
+const sides = () => modelPlanes(g.cam, basis(g.cam), ...zoom(...(g.viewport?.() ?? [768, 432])));
+/** How far from a soldier his shadow can lie in the view, at Raum's low sun. */
+const SHADE = 10;
+/** A faction's soldier, or his body, where `view` holds him. */
+function trooper(e: Run['host'][number], view: ReturnType<typeof sides>, patrol?: ReturnType<typeof patrolApproach>) {
   // No Lattice emergence. Men enter at full height on the actual ground,
   // with the same foot anchor through a shot, fall and subsequent hits.
   const blood = prefs.blood !== false;
   followBlood(blood, e.rifle?.faction ?? 'Dorset');
   if (blood) drawBleeding(g, e, run.t);
   const { x, z } = patrol ?? e;
-  // At Raum's low sun the shadow can reach the view from eight metres behind it.
-  if (g.project(x, 1, z).depth < -10) return;
   const y = onRing(x, z) ? 0.121 : relief(x, z);
+  if (!inView(view, x, y, z, SHADE)) return;
   if (e.hp <= 0) {
-    drawAftermath(g, e, y, soldierDirection(yaw, e.rifle?.facing ?? pi), blood);
+    drawAftermath(g, e, y, soldierDirection(g.cam.yaw, e.rifle?.facing ?? pi), blood);
   } else if (e.rifle) {
     const wounds = blood ? surfaceFor(run.fx)?.wounds.get(e.id)?.sites : undefined;
     drawSoldier(g, e, e.rifle, run.t, y + 0.018, prefs.steady, wounds, patrol);
@@ -299,7 +302,8 @@ function presence(c: Camera, exterior: boolean) {
   for (const pod of run.brood) broodNest(pod, t);
   // A mission's bodies cast no shadow but the one at their feet, so of its horde only those in view are drawn: the
   // pose of each one drawn is painted anew most frames.
-  const planes = field && modelPlanes(g.cam, basis(g.cam), ...zoom(...(g.viewport?.() ?? [768, 432])));
+  const view = sides(),
+    planes = field && view;
   for (const e of run.host) {
     // The room picks a safe entry lane at activation. Show loose soil only
     // at that final position, never giving away an unused gate before a spawn.
@@ -316,7 +320,7 @@ function presence(c: Camera, exterior: boolean) {
       continue;
     }
     if (e.kind === 'soldier') {
-      trooper(e, c.yaw, s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined);
+      trooper(e, view, s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined);
       continue;
     }
     const k = e.kind,
@@ -339,7 +343,7 @@ function presence(c: Camera, exterior: boolean) {
     }
   }
   // Those who fight beside the squad are soldiers as the enemy's are.
-  for (const e of run.conquest?.friends ?? []) if (contactVisible(e)) trooper(e, c.yaw);
+  for (const e of run.conquest?.friends ?? []) if (contactVisible(e)) trooper(e, view);
   for (const a of run.fx) fragment(a);
   damageAndLight();
   for (const { frag } of handsOf(run)) if (frag) thrownFrag(frag);

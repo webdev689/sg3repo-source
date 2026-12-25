@@ -39,7 +39,7 @@ import {
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
-import { sent } from './repainted.ts';
+import { sent, steps } from './repainted.ts';
 import { strikeLayer } from './strikeLayer.ts';
 import { wornModels } from './wornModels.ts';
 
@@ -194,10 +194,10 @@ export async function renderer(
   let aloft: readonly Overhead[] = [];
   const hang = outdoorStudy ? await overhead(device, module, layout, pictured, { format, depth: DEPTH }) : undefined;
   // A copy from a canvas is drawn into its texture, which WebGPU allows only into a render attachment.
-  const shown = (width: number, height: number): Shown => {
+  const shown = (width: number, height: number, mipLevelCount = levels(width, height)): Shown => {
     const texture = device.createTexture({
       size: [width, height],
-      mipLevelCount: levels(width, height),
+      mipLevelCount,
       format: 'rgba8unorm',
       usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination | TEXTURE_USAGE.renderAttachment,
     });
@@ -224,7 +224,7 @@ export async function renderer(
       const [width, height] = [Math.max(1, c.width), Math.max(1, c.height)];
       if (!tx || tx.texture.width !== width || tx.texture.height !== height) {
         tx?.texture.destroy();
-        tx = { ...shown(width, height), drawn: frames };
+        tx = { ...shown(width, height, steps(c, width, height)), drawn: frames };
         textures.set(c, tx);
       }
       if (!sent(device.queue, c, tx.texture)) {

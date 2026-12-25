@@ -64,6 +64,16 @@ function cell(g: G, shown: NonNullable<FallSet['shown']>, e: Host, dir: number, 
   const worn = shown.ranks ? `${look}/${take}` : '';
   const army = armyOf(e);
   const data = dressed(shown.pack, shown.ranks, look, TAKES[army], take);
+  const sprays = blood && p.elapsed >= 0 && p.elapsed < 16;
+  const spray = (ctx: OffscreenCanvasRenderingContext2D) => {
+    const side = e.finishSide === 1 ? 0 : 1;
+    const site = { head: 0, arm: 3 + 2 * side, leg: 7 + 2 * side, gut: 2, chest: 1, blast: 1 }[e.finishZone!];
+    const target = data.anchors(p)[site]!;
+    const drops = bloodCel('spray', (e.finishZone === 'blast' ? 6 : 4) + side, p.elapsed, 96);
+    ctx.setTransform(e.mirror ? -1 : 1, 0, 0, 1, e.mirror ? 257 : 0, 0);
+    ctx.drawImage(drops, Math.round(target.x) - 128, Math.round(target.y) - 50);
+    ctx.resetTransform();
+  };
   return cels.get(
     g,
     [army, p.index, !!e.mirror, shown.blood, worn, cut].join(','),
@@ -74,16 +84,7 @@ function cell(g: G, shown: NonNullable<FallSet['shown']>, e: Host, dir: number, 
       if (e.mirror) turn(rgba);
       return e.mirror ? -drift : drift;
     },
-    (ctx) => {
-      if (!blood || p.elapsed < 0 || p.elapsed >= 16) return;
-      const side = e.finishSide === 1 ? 0 : 1;
-      const site = { head: 0, arm: 3 + 2 * side, leg: 7 + 2 * side, gut: 2, chest: 1, blast: 1 }[e.finishZone!];
-      const target = data.anchors(p)[site]!;
-      const spray = bloodCel('spray', (e.finishZone === 'blast' ? 6 : 4) + side, p.elapsed, 96);
-      ctx.setTransform(e.mirror ? -1 : 1, 0, 0, 1, e.mirror ? 257 : 0, 0);
-      ctx.drawImage(spray, Math.round(target.x) - 128, Math.round(target.y) - 50);
-      ctx.resetTransform();
-    },
+    sprays ? spray : undefined,
   );
 }
 
