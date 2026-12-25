@@ -200,7 +200,7 @@ export function structures(region: Region): Standing[] {
     // A city and a village have their own solids, by the building.
     if (h.city || h.kind === 'village' || h.kind === 'overrun') continue;
     drawn({ of: h.kind, at: h, far: h.radius + 40 }, (g, stands) => {
-      drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, terrain, h.radius);
+      drawLandmark(g, h, terrain);
       if (h.kind !== 'convoy') return;
       const { p, mirror } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
       for (const [u, w, turn] of escorts) {

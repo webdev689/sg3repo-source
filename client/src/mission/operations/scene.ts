@@ -187,7 +187,7 @@ export function operationScene(
         g.cache(
           'ops-landmark' + i,
           () => {
-            drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, op.province.terrain, h.radius, far, down(h.kind));
+            drawLandmark(g, h, op.province.terrain, far, down(h.kind));
             plotDetail(g, op, h);
           },
           revision + (far ? '-far' : '') + (damage?.marks(h.kind + '-lot-') ?? ''),

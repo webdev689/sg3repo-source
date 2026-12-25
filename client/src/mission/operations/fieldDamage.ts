@@ -9,8 +9,8 @@ import { bulk, lotOf, standsAt, type Solid, type Stage } from './breakable.ts';
 import { cityParts, type Built } from './cityParts.ts';
 import type { XZ } from './land.ts';
 import { siteFrame } from './siteKit.ts';
-import { gapTo, type Landmark, type Region } from './regions.ts';
-import { planTown, planYard, type Town } from './townPlan.ts';
+import { gapTo, type Landmark, type Outskirt, type Region } from './regions.ts';
+import { planOf } from './townPlan.ts';
 
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
 export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay' | 'piece'; paint: Colour; built?: Built };
@@ -61,9 +61,9 @@ export function fieldParts(op: Region): FieldPart[] {
   const pieces: FieldPart[] = [];
   const row = (name: string, x: number, y: number, z: number, angle: number) =>
     void pieces.push(...barricade(name, x, () => y, z, angle));
-  const lots = (town: Town, h: Pick<Landmark, 'x' | 'y' | 'z' | 'angle' | 'seed'>, name: string) => {
+  const lots = (h: Landmark | Outskirt, name: string) => {
     const { p, mirror } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
-    town.lots.forEach((lot, i) => {
+    planOf(h).lots.forEach((lot, i) => {
       if (lot.kind === 'garden') return;
       const breaks = lotOf(lot),
         of = `${name}-lot-${i}`,
@@ -94,11 +94,10 @@ export function fieldParts(op: Region): FieldPart[] {
         const [x, , z] = p(sign * 6, 0, h.radius + 1.7);
         row(h.kind + sign, x, op.height(x, z) - 0.035, z, h.angle);
       }
-      if (h.kind === 'village' || h.kind === 'overrun')
-        lots(planTown(h.seed, h.radius, h.kind === 'overrun'), h, h.kind);
+      if (h.kind === 'village' || h.kind === 'overrun') lots(h, h.kind);
     }
   }
-  op.outskirts.forEach((h, i) => lots(planYard(h.kind, h.seed, h.radius), h, 'yard' + i));
+  op.outskirts.forEach((h, i) => lots(h, 'yard' + i));
   for (const site of op.sites) {
     for (const s of [-1, 1]) {
       const x = site.x + Math.cos(site.angle) * s * 7 - Math.sin(site.angle) * 29;
