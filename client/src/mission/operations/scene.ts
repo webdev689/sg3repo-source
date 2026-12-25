@@ -63,8 +63,9 @@ export function operationScene(
       }
     return { y: (top + bottom) * 0.5, margin: (top - bottom) * 0.5 + 55 };
   });
-  /** Settlements past 260 m that are drawn as masses. One keeps its state until the eye is well past the line. */
-  const masses = new Set<string>();
+  /** What is drawn plain, being far off: settlements as masses, and the land. Each keeps its state until the eye is
+   *  well past the line, so that a step aside and back makes nothing again. */
+  const plain = new Set<string>();
   /** How far down each lot of a town or yard is. */
   const down = (name: string) => (lot: number) => damage?.stage(`${name}-lot-${lot}`) ?? 0;
   return function draw(
@@ -96,10 +97,10 @@ export function operationScene(
     const far = air.visibility * 1.07;
     const viewport = g.viewport?.() ?? [768, 432];
     const planes = modelPlanes(cam, basis(cam), ...zoom(...viewport)).slice(0, 5);
-    const remote = (key: string, h: { x: number; z: number }, radius: number) => {
-      const far = Math.hypot(h.x - cam.x, h.z - cam.z) - radius > (masses.has(key) ? 240 : 270);
-      if (far) masses.add(key);
-      else masses.delete(key);
+    const remote = (key: string, h: XZ, radius: number, near = 240, away = 270) => {
+      const far = Math.hypot(h.x - cam.x, h.z - cam.z) - radius > (plain.has(key) ? near : away);
+      if (far) plain.add(key);
+      else plain.delete(key);
       return far;
     };
     const visible = (
@@ -129,9 +130,10 @@ export function operationScene(
           bound = bounds[id]!;
         const usage = visible(x, z, chunk * step * 0.73 + 72, bound.y, bound.margin);
         if (!usage) continue;
-        const distant = Math.hypot(x - cam.x, z - cam.z) > 542;
+        const key = 'ops-cell' + id,
+          distant = remote(key, { x, z }, 0, 520, 542);
         g.cache(
-          'ops-cell' + id,
+          key,
           () =>
             withFieldSeed(op.seed + 19391 * id, () => {
               groundTile(

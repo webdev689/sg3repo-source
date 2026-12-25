@@ -88,6 +88,38 @@ test('portrait, wide and downward views retain tiles beneath the camera and pres
   for (const k of c.tiles.keys()) assert.ok(b.tiles.has(k), k);
 });
 
+test('a step aside and back rebuilds no ground twice, and a walk away and back brings its detail again', () => {
+  const op = generateOperation(provinces[0], 7314);
+  const draw = operationScene(op);
+  const looks = new Map<string, string[]>();
+  const g: Partial<FieldG> = {
+    ...{ cam: camera, begin() {}, tri() {}, sprite() {}, end() {} },
+    cache(key, _draw, revision = '') {
+      const seen = looks.get(key) ?? [];
+      looks.set(key, seen);
+      if (key.startsWith('ops-cell') && seen.at(-1) !== revision) seen.push(revision);
+    },
+  };
+  // From high up, looking down, where the whole of the region is asked for, a line of cells lies 542 m to the east.
+  const at = (x: number) => draw(g as FieldG, { ...camera, x, y: 900, pitch: -1.5 }, 35, 0);
+  const changed = () => [...looks.values()].map(({ length }) => length - 1).filter((times) => times > 0);
+  const [line] = Array.from({ length: 200 }, (_, x) => x).filter((x) => {
+    looks.clear();
+    for (const step of [x, x + 3]) at(step);
+    return changed().length > 0;
+  });
+  assert.ok(line !== undefined);
+  looks.clear();
+  for (let i = 0; i < 20; i++) at(line + 3 * (i % 2));
+  assert.deepEqual(
+    [...new Set(changed())].filter((times) => times > 1),
+    [],
+  );
+  looks.clear();
+  for (const x of [line - 40, line + 40, line - 40]) at(x);
+  assert.ok(changed().every((times) => times <= 2) && changed().includes(2));
+});
+
 test('Panther views hold their silhouette at a sector boundary and advance across the wrap', () => {
   const angle = Math.PI / 12;
   assert.equal(pantherHeading(0.49 * angle), 0);
