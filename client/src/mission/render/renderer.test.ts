@@ -593,6 +593,18 @@ async function afield() {
   return { ...gpu, g, built, paint };
 }
 
+test("the home vessel's picture gives way to the next, and nothing of the last stays on the GPU", async () => {
+  const { device, textures } = recordingDevice();
+  const { strikes } = await renderer(device, () => screen, undefined, true);
+  const before = textures.length;
+  for (const name of ['mark', 'refitted'])
+    strikes!.vessel(picture(name) as unknown as ImageBitmap, picture(name + ' lamps') as unknown as ImageBitmap);
+  assert.deepEqual(
+    textures.slice(before).map(({ destroyed }) => destroyed),
+    [true, true, false, false],
+  );
+});
+
 test('every pass a mission makes of the GPU is timed: the frame, a new sun map, a jet of flame and a scope', async () => {
   const { device } = recordingDevice();
   let timed = 0;

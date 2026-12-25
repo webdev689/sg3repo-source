@@ -29,12 +29,18 @@ function hang(layer: StrikeLayer): void {
   const { intro, pledge } = home;
   const of = JSON.stringify([intro?.vessel, intro?.livery, intro?.modules, pledge]);
   if (portrait?.of === of && portrait.layer === layer) return;
+  portrait?.hull?.close();
   const drawn: NonNullable<typeof portrait> = { of, layer, hull: null };
   portrait = drawn;
   Keel.aloft(home).then(
     ({ hull, lamps }) => {
-      if (portrait !== drawn) return;
+      // Another was asked for before this one was drawn.
+      if (portrait !== drawn) {
+        for (const unshown of [hull, lamps]) unshown.close();
+        return;
+      }
       layer.vessel(hull, lamps);
+      lamps.close();
       drawn.hull = hull;
     },
     // The sky goes without it: nothing the player calls depends on the picture.
