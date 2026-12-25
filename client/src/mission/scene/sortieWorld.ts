@@ -1,6 +1,5 @@
 // What a mission over open country adds to its ground: the enemy's camps, the machine to start, the cell and where it
-// goes, supplies, whoever calls for more and where they break out, and the way out. Plain shapes for the machine, the
-// cell and its cradle: what each looks like is the owner's to say.
+// goes, supplies, whoever calls for more and where they break out, and the way out.
 import type { SortieJob, SortieState } from '../../rules/operation.ts';
 import type { Point } from '../render/g.ts';
 import { drawBreach } from './breach.ts';
@@ -21,10 +20,21 @@ const seen = 420;
 /** The cell, upright at a point or as it `lies` where it was put down. */
 function cell(x: number, y: number, z: number, lit: boolean, lies?: ReturnType<typeof dropped>) {
   const at = (up: number): Point => lies?.at(0, up, 0) ?? [x, y + up, z];
-  g.box(...at(0.08), 0.62, 0.16, 0.62, '#263442', 0, lies?.rx, lies?.rz);
-  g.rod(at(0.14), at(0.86), 0.24, '#566570', 10);
-  for (const up of [0.3, 0.52, 0.74]) g.rod(at(up - 0.03), at(up + 0.03), 0.255, ice, 10);
-  g.box(...at(0.92), 0.5, 0.12, 0.5, '#8896a0', 0, lies?.rx, lies?.rz);
+  const block = (up: number, w: number, h: number, tint: string) =>
+    g.box(...at(up), w, h, w, tint, 0, lies?.rx, lies?.rz);
+  block(0.05, 0.62, 0.1, '#1a232b');
+  block(0.13, 0.54, 0.08, '#566570');
+  g.rod(at(0.14), at(0.86), 0.2, '#263442', 10);
+  for (const up of [0.3, 0.52, 0.74]) g.rod(at(up - 0.035), at(up + 0.035), 0.215, ice, 10);
+  for (const up of [0.2, 0.41, 0.63, 0.84]) g.rod(at(up - 0.025), at(up + 0.025), 0.25, '#66757f', 10);
+  // Four rails hold its ends apart, and a handle lies over the top.
+  for (const i of [-1, 1])
+    for (const j of [-1, 1]) {
+      const rail = (up: number): Point => lies?.at(i * 0.22, up, j * 0.22) ?? [x + i * 0.22, y + up, z + j * 0.22];
+      g.rod(rail(0.1), rail(0.9), 0.032, '#8896a0', 5);
+    }
+  block(0.9, 0.54, 0.09, '#8896a0');
+  block(0.96, 0.3, 0.06, '#ecb451');
   if (lit) g.glow(...at(0.55), 0.95, ice, prefs.steady ? 0.5 : 0.45 + 0.15 * sin(run.t * 3));
 }
 
@@ -51,14 +61,28 @@ function cradle({ x, z }: SortieJob, done: boolean) {
     y = ground.high;
   footing(x, z, 1, ground, '#2d383f');
   g.box(x, y + 0.1, z, 2, 0.2, 2, '#39454d');
-  g.box(x, y + 0.26, z, 0.9, 0.14, 0.9, '#263442');
+  g.box(x, y + 0.22, z, 1.7, 0.06, 1.7, '#566570');
+  g.rod([x, y + 0.2, z], [x, y + 0.31, z], 0.56, '#263442', 8);
+  g.rod([x, y + 0.2, z], [x, y + 0.33, z], 0.46, done ? ice : '#8a6a33', 8);
+  g.rod([x, y + 0.2, z], [x, y + 0.35, z], 0.4, '#1a232b', 8);
   for (const [i, j] of [
     [-1, -1],
     [-1, 1],
     [1, -1],
     [1, 1],
   ] as const) {
-    g.rod([x + i * 0.8, y + 0.2, z + j * 0.8], [x + i * 0.62, y + 1.7, z + j * 0.62], 0.08, '#8896a0', 6);
+    // An arm in two lengths that closes over what it holds, on a ram.
+    const [foot, elbow, tip]: Point[] = [
+      [x + i * 0.78, y + 0.2, z + j * 0.78],
+      [x + i * 0.84, y + 1.05, z + j * 0.84],
+      [x + i * 0.62, y + 1.7, z + j * 0.62],
+    ] as Point[];
+    g.box(x + i * 0.78, y + 0.3, z + j * 0.78, 0.34, 0.2, 0.34, '#263442');
+    g.rod(foot!, elbow!, 0.09, '#8896a0', 6);
+    g.rod(elbow!, tip!, 0.07, '#8896a0', 6);
+    g.rod([x + i * 0.52, y + 0.26, z + j * 0.52], [x + i * 0.8, y + 0.92, z + j * 0.8], 0.04, '#ecb451', 5);
+    g.box(...elbow!, 0.22, 0.16, 0.22, '#566570');
+    g.box(...tip!, 0.18, 0.12, 0.18, '#1a232b');
     g.glow(x + i * 0.62, y + 1.76, z + j * 0.62, 0.42, done ? ice : gold, 0.6);
   }
 }

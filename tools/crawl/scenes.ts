@@ -10,6 +10,9 @@ import { lens } from '../../client/src/gpu/raumPath.ts';
 import { BUFFER_USAGE, MAP_READ, TEXTURE_USAGE } from '../../client/src/gpu/usage.ts';
 import { even } from '../../client/src/mission/crew/even.ts';
 import { Keel } from '../../client/src/mission/keel/keel.ts';
+import { provinces } from '../../client/src/mission/operations/provinces.ts';
+import { generateRegion } from '../../client/src/mission/operations/regions.ts';
+import { operationScene } from '../../client/src/mission/operations/scene.ts';
 import { EYE_FOV } from '../../client/src/mission/render/geometry.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
 import { roadAir } from '../../client/src/mission/vehicles/pursuitWorld.ts';
@@ -156,6 +159,21 @@ async function roads(device: GPUDevice, target: GPUTexture): Promise<Record<stri
   return { 'the road': from(0), 'the road the Axis has crossed': from(900) };
 }
 
+/** A yard in open country, among what stands in it: walls, sheds, drums and rock, each with the finish of its kind. */
+async function yard(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
+  const world = await renderer(device, () => target, undefined, true),
+    region = generateRegion(provinces[1], 7314),
+    draw = operationScene(region),
+    { x, z, angle } = region.sites.find(({ kind }) => kind === 'works')!;
+  const back = { x: x + 34 * Math.sin(angle), z: z + 34 * Math.cos(angle) };
+  return {
+    "a planet's yard": (step) => {
+      const cam = { ...back, y: region.height(back.x, back.z) + 4, pitch: -0.1, fov: EYE_FOV };
+      draw(world, { ...cam, yaw: -angle + step * eighth(EYE_FOV) }, 0, 0, undefined, true, 0, true);
+    },
+  };
+}
+
 async function city(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
   const { draw } = await raumDraw(device);
   return {
@@ -212,7 +230,7 @@ async function crawl() {
     format: FORMAT,
     usage: TEXTURE_USAGE.renderAttachment | TEXTURE_USAGE.copySource | TEXTURE_USAGE.copyDestination,
   });
-  for (const made of [vessel, mission, roads, city, chart, people])
+  for (const made of [vessel, mission, roads, yard, city, chart, people])
     for (const [scene, draw] of Object.entries(await made(device, target))) {
       const { blank, popped, first, jumps } = await measured(device, target, draw);
       if (fault) throw new Error(`${scene}: ${fault}`);

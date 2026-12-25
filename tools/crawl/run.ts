@@ -18,6 +18,7 @@ const LIMITS: Readonly<Record<string, number>> = {
   'the archive, back at Quarantine': 0.2,
   'the road': 0.05,
   'the road the Axis has crossed': 0.05,
+  "a planet's yard": 0.05,
   'Sol Court': 0.15,
   'the galaxy chart': 0.05,
   'a person drawn over the scene': 0.05,

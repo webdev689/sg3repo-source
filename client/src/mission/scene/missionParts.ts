@@ -35,20 +35,57 @@ export function machine(
     g.box(x + dx, ground + y, z + dz, w, h, d, color);
   // At least one lamp shows where its gauge is.
   const shown = lit ? Math.max(1, Math.ceil(full * lamps - 0.5)) : 0;
+  const drum = (low: number, high: number, r: number, color: Colour) =>
+    g.rod([x, ground + low, z], [x, ground + high, z], r, color, 8);
+  const pipe = (r: number, color: Colour, ...way: Point[]) => {
+    for (let n = 1; n < way.length; n++) {
+      const [from, to] = [way[n - 1]!, way[n]!].map(([u, v, w]): Point => [x + u, ground + v, z + w]) as [Point, Point];
+      g.rod(from, to, r, color, 6);
+    }
+  };
   const body = () => {
     footing(x, z, core, under, '#1a232b');
+    // A stepped foot with a tread plate on each side.
     box(0, 0.2, 0, 3.1, 0.4, 3.1, '#2d383f');
-    box(0, 0.42, 0, 2.7, 0.1, 2.7, '#4b5963');
-    box(0, 1.65, 0, 1.66, 2.4, 1.66, '#1a232b');
-    box(0, 2.95, 0, 2.3, 0.3, 2.3, '#66757f');
-    box(0, 3.16, 0, 1.5, 0.16, 1.5, '#2d383f');
-    box(0, 3.46, 0, 0.5, 0.5, 0.5, '#8896a0');
+    box(0, 0.44, 0, 2.74, 0.1, 2.74, '#4b5963');
+    for (const side of [-1, 1]) {
+      box(side * 1.5, 0.43, 0, 0.16, 0.07, 1.5, '#8896a0');
+      box(0, 0.43, side * 1.5, 1.5, 0.07, 0.16, '#8896a0');
+    }
+    // The core, bound by collars, with a panel for the gauge on each side of it.
+    drum(0.46, 2.84, 0.8, '#1a232b');
+    for (const [low, high, r] of [
+      [0.48, 0.66, 1.02],
+      [1.7, 1.78, 0.86],
+      [2.68, 2.84, 0.98],
+    ] as const)
+      drum(low, high, r, '#66757f');
+    for (const side of [-1, 1]) {
+      box(side * 0.76, 1.68, 0, 0.16, 2, 0.86, '#39454d');
+      box(0, 1.68, side * 0.76, 0.86, 2, 0.16, '#39454d');
+    }
+    // The head: fins between two plates, and the mast it works by.
+    drum(2.84, 2.98, 1.26, '#66757f');
+    drum(2.98, 3.2, 0.94, '#1a232b');
+    for (let n = 0; n < 8; n++) {
+      const a = (n * pi) / 4 + pi / 8;
+      g.box(x + sin(a) * 0.98, ground + 3.08, z + cos(a) * 0.98, 0.07, 0.2, 0.46, '#8896a0', a);
+    }
+    drum(3.2, 3.32, 1.12, '#4b5963');
+    drum(3.32, 3.5, 0.46, '#2d383f');
+    drum(3.5, 3.72, 0.26, '#8896a0');
+    drum(3.56, 3.62, 0.38, lit ?? '#33424d');
     for (const [i, j] of corners) {
-      box(i * 0.72, 1.65, j * 0.72, 0.5, 2.44, 0.5, '#566570');
-      box(i * 1.2, 1.7, j * 1.2, 0.24, 3, 0.24, '#8896a0');
-      box(i * 1.2, 0.72, j * 1.2, 0.3, 0.34, 0.3, '#ecb451');
-      box(i * 1.2, 3.24, j * 1.2, 0.3, 0.12, 0.3, lit ?? '#1a232b');
-      g.rod([x + i * 1.2, ground + 2.5, z + j * 1.2], [x + i * 0.8, ground + 1.9, z + j * 0.8], 0.06, '#1a232b', 4);
+      box(i * 1.2, 1.7, j * 1.2, 0.2, 3, 0.2, '#8896a0');
+      box(i * 1.2, 0.56, j * 1.2, 0.46, 0.16, 0.46, '#566570');
+      box(i * 1.2, 0.8, j * 1.2, 0.3, 0.3, 0.3, '#ecb451');
+      box(i * 1.2, 2.96, j * 1.2, 0.34, 0.2, 0.34, '#566570');
+      box(i * 1.2, 3.16, j * 1.2, 0.28, 0.2, 0.28, '#1a232b');
+      box(i * 1.2, 3.28, j * 1.2, 0.3, 0.08, 0.3, lit ?? '#1a232b');
+      // Tied to the core above, and fed from the foot by a pipe that bends in under the upper collar.
+      pipe(0.07, '#566570', [i * 1.16, 2.86, j * 1.16], [i * 0.62, 2.42, j * 0.62]);
+      pipe(0.09, '#8a5a33', [i * 0.98, 0.5, j * 0.7], [i * 0.98, 1.3, j * 0.7], [i * 0.6, 1.62, j * 0.56]);
+      pipe(0.05, '#1a232b', [i * 0.7, 0.5, j * 1.04], [i * 0.7, 2.1, j * 1.04], [i * 0.52, 2.5, j * 0.66]);
     }
     for (let n = 0; n < lamps; n++) {
       const color = lit && n < shown ? lit : '#33424d';

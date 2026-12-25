@@ -31,5 +31,10 @@ Each is the owner's to change.
 | What a breach leaves dies back and stays, for the last 12 on a mission | The ground remembers a fight, as it does with craters. |
 | A nest is a beating skin clasped by claws of root. Its camp's ground is split from nest to nest, stained, and grown over with crystal | A camp is known from far off, and the splits lead from one nest to the next. |
 | The crystals stay thin and below the chest | Nothing there stops a round, so nothing there may look like cover. |
+| Every plain shape on a mission is finished as a made thing: eased edges that catch the light, plates with seams and bolts, chipped paint, dirt along its foot | One finish for all of them lifts every yard, town and wreck at once, and costs no model or download. |
+| Rocks are weathered: twice the sides, a bed that stands out over the one below, a broken crown, and the cliffs' own layers in them | The plain six-sided blocks were the crudest things on a planet. |
+| Drums and tanks are round. Walls, barriers, cases, site offices and floodlights are designed anew, as are the machine a mission starts, its power cell and the cradle it goes in | They are what a squad stands beside for a whole mission. |
+| No solid moves. What stops a body or a round on all 31 planets is what it was | A finer drawing may not change where a player can hide. |
+| Rain, snow and soot follow the lie of the land, not each triangle of it | Wet ground ended in straight edges. |
 
 Links: [[Operations]], [[The Enemies]], [[How the World Is Drawn]]

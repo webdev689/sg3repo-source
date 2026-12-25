@@ -119,6 +119,10 @@ and taller than a 3 m bank. Mountains are shut to whoever is on foot, and no squ
 through ([[Mountains Cannot Be Climbed or Landed On]]). The survey's walk and both missions keep to it, and the land
 turns to bare rock at about the same slope.
 
+The rocks and the pieces of a yard are solid as they are drawn: `structures.ts` runs the same makers and keeps the
+boxes. So detail added to a piece stays inside its outer box, and a rock's finer sides (`rocks.ts`) inside the outline
+it was laid out by. Both are drawn by the finish in [[GPU Drawing]].
+
 ## What breaks
 
 The mission's own rules decide it, in Rust, built with the `operations` feature (`destruction/field.rs`). Each wall bay
