@@ -3,37 +3,12 @@ import { cl, sm, tau } from '../field/kit.ts';
 import type { Camera, G, Point } from '../render/g.ts';
 import { tone } from './ecology.ts';
 import { normal, ribbon } from '../scene/ribbon.ts';
-import { random, windAt } from './land.ts';
+import { flash, galeRate, sheetLight, stormWave, weatherAt } from './front.ts';
+import { random } from './land.ts';
 import { cast } from './provinces.ts';
 import type { Operation } from './layout.ts';
 
-/** The two horizontal components are the prevailing wind. The phase is a function
- * of the mission clock. Keep the field independent of camera location and view. */
-export function stormWave(seed: number, time: number): Point {
-  const { x, z } = windAt(seed);
-  return [x, z, (seed % 289) * 0.133 + time * 0.055];
-}
-
-/** Match stormAt in the WebGPU mission shader. A band travels about 16 m/s.
- * The transverse fold breaks its straight edge into separate tongues of cloud. */
-export function weatherAt([u, v, phase]: Point, x: number, z: number): number {
-  const crosswind = (u * z - v * x) * 0.0083;
-  const angle = phase - (u * x + v * z) * 0.0035 + 0.19 * Math.sin(crosswind + phase * 0.5);
-  const strength = 0.5 + 0.5 * Math.sin(angle);
-  return 0.16 * strength + 0.84 * sm((strength - 0.29) / 0.47);
-}
-
 const climates = { rain: 1, snow: 2, dust: 3, ash: 4, shards: 5, gale: 1 } as const;
-
-/** How much faster a storm planet's lightning comes: one flash in 7 to 12 seconds. */
-const galeRate = 2.5;
-/** One broad pulse per weather interval. Only rain-bearing clouds can illuminate. */
-export const sheetLight = (seed: number, time: number) => flash(seed, time).light;
-function flash(seed: number, time: number) {
-  const period = 18.5 + (seed % 11) * 0.89;
-  const t = time + (seed % 107) * 0.37;
-  return { light: 1 - sm(Math.abs((t % period) - period / 2) / 0.62), count: Math.floor(t / period) };
-}
 
 type WeatherRegion = Pick<Operation, 'province' | 'seed'> & { missionSeed?: number; shape?: string };
 export function forecast(op: WeatherRegion, cam: Camera, time: number, setting = -1) {

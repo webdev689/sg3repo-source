@@ -1,5 +1,5 @@
 import type { Province } from './provinces.ts';
-import { cl, mix, sm, tau } from '../field/kit.ts';
+import { cl, mix, sm } from '../field/kit.ts';
 export const extent = 768,
   step = 4,
   count = (2 * extent) / step + 1;
@@ -42,11 +42,6 @@ export function noise(seed: number) {
       q,
     );
   };
-}
-/** Which way the prevailing wind blows over a seed's land. */
-export function windAt(seed: number): XZ {
-  const heading = (((seed * 137) % 359) / 359) * tau;
-  return { x: Math.cos(heading), z: Math.sin(heading) };
 }
 // A canyon collects runoff. Its bends, freshwater terraces and width belong to the seed.
 // Local relief is added before cutting the banks so no random ridge can dam the channel.

@@ -11,6 +11,7 @@
     "client/src/game/**/*.test.ts",
     "client/src/gpu/**/*.test.ts",
     "client/src/mission/**/*.test.ts",
+    "client/src/music/**/*.test.ts",
     "client/src/net/**/*.test.ts",
     "client/src/rules/**/*.test.ts",
     "client/src/room/**/*.test.ts",

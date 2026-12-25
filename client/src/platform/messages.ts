@@ -12,6 +12,7 @@ import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
 import type { OperationsMenu, RefitChoice, ShipWindow } from './operations.ts';
 import type { FrontNews, Outcome } from './outcome.ts';
+import type { PlanetMusic } from './planetMusic.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
@@ -95,12 +96,16 @@ export type ScoreCommand =
   /** A number is a position in the flight score, in seconds. */
   | { readonly kind: 'home'; readonly action: 'prepare' | 'transmit' | 'stop' | number }
   | { readonly kind: 'cue'; readonly name: string }
+  /** The planet a mission is on, whose music is made ready; or none any more. */
+  | { readonly kind: 'planet'; readonly planet: PlanetMusic | null }
   | {
       readonly kind: 'fx';
       readonly voice: string;
       readonly pan: number;
       readonly gain?: number;
       readonly at?: Spot;
+      /** How many times its own speed. */
+      readonly rate?: number;
     }
   | { readonly kind: 'ear'; readonly ear: Ear }
   | { readonly kind: 'foundryShot'; readonly id: number; readonly voice: string; readonly at: number }

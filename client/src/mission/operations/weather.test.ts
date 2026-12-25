@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Camera, G, Point } from '../render/g.ts';
 import { provinces } from './provinces.ts';
-import { drift, forecast, sheetLight, stormWave, weatherAt } from './weather.ts';
+import { sheetLight, stormWave, weatherAt } from './front.ts';
+import { drift, forecast } from './weather.ts';
 
 const view: Camera = { x: 0, y: 32, z: 0, pitch: 0, yaw: 0 };
 const region = { seed: 7314, province: provinces[0] };

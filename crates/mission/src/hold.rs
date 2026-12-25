@@ -393,7 +393,6 @@ impl Hold {
             Use::Take(id) => self.finds.take(run, id, self.t),
             Use::Call => {
                 self.exit.call();
-                run.cue("signal");
                 // More come for as long as it takes.
                 self.press((self.exit.wait() / PRESS_GAP) as u32);
             }
@@ -425,7 +424,6 @@ impl Hold {
             for id in wave.gates.into_iter().flatten() {
                 self.gates[id].called = Some(self.t);
             }
-            run.cue("alarm");
         }
         while let Some(due) = self.waves.iter().position(|wave| wave.at <= self.t) {
             let wave = self.waves.remove(due);
@@ -479,7 +477,6 @@ impl Hold {
                 Phase::Held => {
                     self.phase = Phase::Done;
                     self.exit.unlock();
-                    run.cue("heal");
                     self.press(1);
                 }
                 Phase::Done => {}

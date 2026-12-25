@@ -5,7 +5,9 @@ import { controls, hear } from './controls.ts';
 import { key, padOf, runAt, shellAt, VIEW } from './shellForTests.ts';
 import type { FieldRun } from './menuState.ts';
 
-const hold = { phase: 'ready', core: { x: 0, z: 0 } } as unknown as NonNullable<FieldRun['hold']>;
+const hold = { phase: 'ready', core: { x: 0, z: 0 }, exit: { phase: 'locked' }, gates: [] } as unknown as NonNullable<
+  FieldRun['hold']
+>;
 /** A shell on a mission's ground, its input as a tick is given it. */
 function onMission(fields: Partial<FieldRun> = {}) {
   const { shell } = shellAt('breach', { hold, ...fields });
