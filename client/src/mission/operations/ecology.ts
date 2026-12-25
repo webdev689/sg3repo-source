@@ -1,4 +1,4 @@
-import { cutBounds, depthOf } from '../scene/fragments.ts';
+import { cutsInto, depthOf } from '../scene/fragments.ts';
 import type { Cut } from './fieldDamage.ts';
 // Shadows and the wrist survey use the same colour field as the rendered triangles.
 import { cl, mix, sm, flora, species, tau } from '../field/kit.ts';
@@ -358,6 +358,8 @@ export function groundTile(
   const soils = Array.from({ length: (size + 1) ** 2 }, (_, k) =>
     cornerOf(op, paint, a + (k % (size + 1)), b + Math.floor(k / (size + 1)), 1 - shade[k]!),
   );
+  const [west, north] = [a * step - extent, b * step - extent],
+    cut = cuts?.filter((p) => cutsInto(p, west, north, west + size * step, north + size * step)) ?? [];
   for (let j = b; j < b + size; j++)
     for (let i = a; i < a + size; i++) {
       const n = j * count + i,
@@ -381,11 +383,8 @@ export function groundTile(
       // A 2.6 m blast is smaller than the 4 m grid. Refine the two
       // original triangles locally so even a strike between vertices cuts
       // the visible ground. Boundary vertices sample the same height plane.
-      const near = cuts?.filter((p) => {
-        const [left, top, right, bottom] = cutBounds(p);
-        return right > u[0] && left < q[0] && bottom > u[2] && top < q[2];
-      });
-      if (near?.length) {
+      const near = cut.filter((p) => cutsInto(p, x, z, x + step, z + step));
+      if (near.length) {
         const at = (a: number, b: number): Point => {
           const x = u[0] + a * 0.4,
             z = u[2] + b * 0.4;
@@ -410,16 +409,15 @@ export function groundTile(
             sun: blend((s) => s.sun),
           };
         };
-        const node = (a: number, b: number) => {
-          const p = at(a, b);
+        const nodes = Array.from({ length: 121 }, (_, k) => {
+          const [a, b] = [k % 11, Math.floor(k / 11)],
+            p = at(a, b);
           return { p, s: soilAt(a, b, p) };
-        };
+        });
         for (let b = 0; b < 10; b++)
           for (let a = 0; a < 10; a++) {
-            const left = node(a, b),
-              right = node(a + 1, b),
-              back = node(a, b + 1),
-              end = node(a + 1, b + 1);
+            const k = b * 11 + a,
+              [left, right, back, end] = [nodes[k]!, nodes[k + 1]!, nodes[k + 11]!, nodes[k + 12]!];
             g.ground(left.p, back.p, right.p, left.s, back.s, right.s);
             g.ground(right.p, back.p, end.p, right.s, back.s, end.s);
           }
