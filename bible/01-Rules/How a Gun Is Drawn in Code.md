@@ -23,7 +23,10 @@ drawing. Where the gun points is in [[Weapon Perspective]].
    shape, in 8 whole tones, and the last details are placed by the pixel. It is cut as hard as the ready view: flats and
    not fades, black between parts, a lit lip under every cut
    ([[The Aimed View Is Cut as Hard as the Ready View]]). An edge that runs along the gun points to the crosshair.
-7. **The inventory picture is the gun square from the right,** each part as big as it is on the gun, and the
+7. **The ready view is lit by the same lamp as the gun in its moves:** broad quiet faces, one worn edge where two of
+   them meet, black in the cuts. Detail placed by hand is laid over that light, and never cuts a face into stripes.
+   The owner: "during reload the gun has some better shading than the ready view".
+8. **The inventory picture is the gun square from the right,** each part as big as it is on the gun, and the
    barrel and what is on it along the bore. The M16's is drawn by hand. A gun without its own gets one from its model.
 
 ## A gun that takes parts
@@ -95,9 +98,11 @@ What a shot leaves is drawn a picture at a time, from how long ago each shot was
 1. **Fire, sparks, smoke and brass stand in the gun's own space** and are seen by its camera. Fire leaves the way the
    barrel's holes point, and a case shrinks and turns as it flies.
 2. **It is one picture, laid behind the gun,** which covers its own fire ([[Weapon Perspective]]).
-3. **Fire burns out in steps:** a white heart and long tongues, the tongues torn off the muzzle, a darker second ball,
-   then sparks that fall and cool. Its colours are eight flat steps from white to dark red, with no fade and no outline.
-4. **Smoke is lumps lit from the upper left.** It comes out fast, slows, rises and breaks into holes.
+3. **A shot is small and soon over.** The owner, of a bigger one: "I feel like the firing effect is too much". A flare
+   close about the muzzle, gone in two pictures, with two or three sparks. No tongue is much longer than the front sight
+   is tall. Its colours are flat steps from white to dark red, with no fade and no outline.
+4. **Smoke is a wisp lit from the upper left,** gone in under half a second and never piling up in a burst. A spent
+   case is small and quick, and leaves nothing behind it.
 5. **Nothing of a shot lies on the crosshair.** Aimed through glass, the fire comes up from under the glass's lower
    edge, and no tongue runs up the reticle. Brass shows past the sight, never through its glass.
 6. **A new gun gives two things:** where its port is, and how far each barrel reaches.
@@ -105,7 +110,7 @@ What a shot leaves is drawn a picture at a time, from how long ago each shot was
 ## The light on it
 
 1. **The muzzle's fire lights what faces it,** warm and strongest at the front of the gun, and fades as the flash does.
-   A silenced gun has none.
+   It is a touch of warmth and never turns the hand orange. A silenced gun has none.
 2. **The room's lamps light it from above,** and the room's colour lies over it lightly. The dark lines stay dark, and
    Dorset's steel still reads as Dorset's.
 
