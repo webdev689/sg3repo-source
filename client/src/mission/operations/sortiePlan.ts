@@ -281,7 +281,7 @@ const camped = (of: Pick<SortiePlan, 'camps'> | number) =>
 /** A circle's ground with what stands on it, and all of it a squad could come down on, a few metres apart; nothing
  *  where too little of it can be walked. */
 export function openGround(region: Region, centre: XZ) {
-  const parts = partsWithin(region, (at) => distance(at, centre) < radius + 8),
+  const parts = partsWithin(region, centre, radius + 8, (at) => distance(at, centre) < radius + 8),
     ground = new OpenGround(region, centre, parts);
   // Water or a cliff can part a circle: the mission's is the widest part of it.
   let [widest, most] = [-1, 0];

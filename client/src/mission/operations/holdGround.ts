@@ -165,7 +165,12 @@ export function holdGround(province: Province, seed: number, level: number): Hol
     place = heldPlace(region)!,
     near = reach - apron / 2;
   // Only what stands on the ground the rules are given.
-  const parts = partsWithin(region, ({ x, z }) => Math.max(Math.abs(x - place.x), Math.abs(z - place.z)) < near);
+  const parts = partsWithin(
+    region,
+    place,
+    near * Math.SQRT2,
+    ({ x, z }) => Math.max(Math.abs(x - place.x), Math.abs(z - place.z)) < near,
+  );
   const hold = planOf(place, place.plan.keep!.gates, parts, seed, level),
     samples = new Samples(region, place, reach);
   return {
