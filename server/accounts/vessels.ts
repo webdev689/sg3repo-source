@@ -77,8 +77,8 @@ export async function commanderOf(database: Db, account: string, slot?: number):
 }
 
 /** Whom of `people`, those in the vessel of `company` or on its mission, to let go, as they are not in it; who leads
- *  it, which on the mission of a player in no Company, named after their account, is that player; and the vessel: that
- *  of the commander its leader has there, else the one they played last, or null where they have none yet. */
+ *  it, null once it has ended; and the vessel: that of the commander its leader has there, else the one they played
+ *  last, or null where they have none yet. */
 export async function aboard(
   database: Db,
   company: string,
@@ -94,10 +94,7 @@ export async function aboard(
   const members = new Set(results.map(({ member }) => member));
   const gone = people.filter(({ account }) => !members.has(account)).map(({ account }) => account);
   const [first] = results;
-  if (!first) {
-    const own = people.filter(({ account }) => account === company);
-    return { gone: gone.filter((account) => account !== company), vessel: null, leader: own[0]?.account ?? null };
-  }
+  if (!first) return { gone, vessel: null, leader: null };
   const there = people.find(({ account }) => account === first.leader)?.slot;
   const leader = await commanderOf(database, first.leader, there);
   return { gone, vessel: leader && { ...leader.vessel, planet: leader.planet }, leader: first.leader };
