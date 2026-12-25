@@ -9,6 +9,7 @@ import { drawVehicle } from '../vehicles/vehicle.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { g, prefs, run } from './frame.ts';
 import { soil } from './level.ts';
+import { drawRepairs } from './repairSparks.ts';
 import { clamp, cos, ease, sin } from './shared.ts';
 
 /** The recruits' faces and rifles, by name: the same people in the yard, on the road and at the second ring. */
@@ -101,35 +102,11 @@ function toolCase(age: number) {
   g.rod(at(0, 0.95, 0), at(0, 2.7, 0), 0.012, '#ffd99a', 3);
 }
 
-/** Welding light on the Panther where the tool is working. */
-function sparks(at: Point) {
-  const t = run.t;
-  const flick = prefs.steady ? 0.7 : 0.55 + 0.45 * Math.abs(sin(t * 47) * sin(t * 31));
-  g.glow(...at, 0.34, '#8fe8ff', 0.9 * flick);
-  g.glow(...at, 0.1, '#ffffff', 1.7 * flick);
-  if (!prefs.steady) g.light(...at, '#8fdcff', 0.2 * flick, 3.4);
-  for (let i = 0; i < 9; i++) {
-    const u = (t * 2.7 + i / 9) % 1,
-      a = i * 2.4 + Math.floor(t * 2.7 + i / 9) * 1.7;
-    const p = (q: number): Point => [
-      at[0] + cos(a) * 0.55 * q,
-      at[1] + (0.42 + 0.3 * sin(a * 3)) * q - 1.9 * q * q,
-      at[2] + sin(a) * 0.55 * q,
-    ];
-    g.rod(p(Math.max(0, u - 0.06)), p(u), 0.004, i % 2 ? '#ffcf74' : '#fff3cf', 3);
-  }
-}
-
 /** Draws it all. */
 export function drawYard(motors: MotorState) {
   for (const car of motors.vehicles ?? []) drawVehicle(g, car, run.t, prefs.steady, soil);
   for (const each of motors.allies ?? []) ally(each);
   if (stageOf(run.step).transmat !== 'cut') return;
+  drawRepairs();
   if (!motors.tool && run.wave === 1) toolCase(run.age - delivered);
-  const item = run.utility?.item;
-  if (item?.kind === 'repairTool' && item.approved && item.advance > 0.3) {
-    const { p } = run;
-    const far = 1.25;
-    sparks([p.x + sin(p.yaw) * far, p.y - 0.05 + p.pitch * far, p.z - cos(p.yaw) * far]);
-  }
 }

@@ -47,6 +47,7 @@ in the Ordnance tab, and then stands in the hangar.
 |---|---|---|---|
 | Get in, or out | Hold E | Hold A, or Y inside | Hold Use, or Out |
 | Take the Panther's gun, or ride | G, or J and K | RB, or D-pad left and right | Gun, or Ride |
+| Mend its hull, on foot | 3, then hold click | Hold Y, then hold RT | Tool, then hold Repair |
 | Drive the Panther | W A S D | Left stick and triggers | Left thumb |
 | Drive a Meerkat | W A S D | Left stick | Left thumb |
 | Brake, slide | Space, Shift | A, X | Brake, Slide |

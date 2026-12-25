@@ -130,7 +130,7 @@ impl Run {
     /// Whether the hands are free for the weapon's own business.
     pub(crate) fn heavy_ready(&self) -> bool {
         let firing = self.action == Action::Fire && self.gun == Some(Gun::Flamethrower);
-        (self.action == Action::Idle || firing) && self.patch.is_none()
+        (self.action == Action::Idle || firing) && !self.handling()
     }
 
     /// Starts a change of magazine. Whether the weapon had a spare for it.
@@ -243,7 +243,7 @@ impl Run {
                 self.change_magazine(gun);
             }
         }
-        let trigger = trigger && !self.blade.active() && self.patch.is_none() && !self.player.motion.climbing();
+        let trigger = trigger && !self.blade.active() && !self.handling() && !self.player.motion.climbing();
         self.burn_fuel(dt, trigger && self.gun == Some(Gun::Flamethrower));
         self.work_drum(trigger && self.gun == Some(Gun::Lobber));
         self.heavy.held &= trigger;

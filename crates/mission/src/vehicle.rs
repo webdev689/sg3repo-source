@@ -346,6 +346,9 @@ impl Vehicle {
             Some(side) => out.text("side", side.name()),
             None => out.null("side"),
         }
+        if self.hostile {
+            out.flag("hostile", true);
+        }
         for (key, value) in [("x", self.x), ("y", self.y), ("z", self.z), ("yaw", self.yaw), ("hp", self.hp)] {
             out.number(key, value);
         }

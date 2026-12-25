@@ -15,6 +15,7 @@ import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
 import { boostState } from './boostGauge.ts';
 import { boostTint } from '../../platform/ordnance.ts';
+import { toolOffered, toolUp } from '../repairs.ts';
 import { strikeLabel, throwEnabled } from './gear.ts';
 import { clamp, pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -75,11 +76,15 @@ export const touchButtons = (): Button[] => {
   const boost = profile.boostPack && boostState(run) === 'armed';
   const jump = ledge > 0 ? 'CLIMB' : boost ? 'BOOST' : 'JUMP';
   arr.push([jump, 609, 302, 25, ' '], [movement?.low ? 'STAND' : run.sprint ? 'SLIDE' : 'LOW', 538, 351, 22, 'c']);
+  const up = toolUp(run);
+  if (up) arr.push(['REPAIR', 689, 302, 31, 'fire'], ['STOW', 713, 231, 22, '3']);
+  else if (toolOffered(run)) arr.push(['TOOL', 713, 181, 22, '3']);
   if (run.blade?.drawn) arr.push([strikeLabel(run), 689, 302, 31, 'fire']);
-  else if (run.gun) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim'], ['R', 639, 353, 20, 'r']);
-  if (!run.blade?.drawn && carriedHeavy(run.ammo)) arr.push(['SWAP', 589, 351, 20, 'x']);
-  if (canRefill(run)) arr.push(['FILL', 556, 289, 22, 't']);
-  if (run.brought && run.gun === 'Lobber' && !run.blade?.drawn) arr.push(['FUSE', 564, 235, 22, 'v']);
+  else if (run.gun && !up)
+    arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim'], ['R', 639, 353, 20, 'r']);
+  if (!run.blade?.drawn && !up && carriedHeavy(run.ammo)) arr.push(['SWAP', 589, 351, 20, 'x']);
+  if (!up && canRefill(run)) arr.push(['FILL', 556, 289, 22, 't']);
+  if (run.brought && run.gun === 'Lobber' && !run.blade?.drawn && !up) arr.push(['FUSE', 564, 235, 22, 'v']);
   const cast =
     !run.blade?.drawn &&
     canCall(run.step, !!profile.drill, run.support) &&

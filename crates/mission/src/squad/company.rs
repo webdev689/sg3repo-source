@@ -91,6 +91,7 @@ own! {
     amount: Option<f64>,
     patch: Option<crate::utilities::PatchUse>,
     patched: f64,
+    tool: Option<crate::repairs::Carried>,
     wind: crate::second_wind::SecondWind,
     chain: u32,
     last_kill: f64,
@@ -107,7 +108,7 @@ impl Own {
     }
 
     /// What the others see of a commander besides their soldier: whose it is, what they throw, what they called and the
-    /// patch or the blade in their hands.
+    /// patch, the tool or the blade in their hands.
     pub(crate) fn write(&self, out: &mut Writer<'_>, soldier: Soldier, t: f64) {
         out.whole("seat", self.seat as u32);
         self.support.write_calls(out);
@@ -122,6 +123,9 @@ impl Own {
         match self.patch {
             Some(patch) => out.number("patch", patch.age(soldier, t)),
             None => out.null("patch"),
+        }
+        if self.tool.is_some_and(|carried| carried.working) {
+            out.flag("repairing", true);
         }
         self.blade.write(out, t);
         self.heavy.write_worn(out, self.gun);
@@ -474,6 +478,7 @@ impl Run {
         let held = &self.burdened(&input.held);
         self.motion(DT, held);
         self.work_operation(held.interact, DT);
+        self.mend(held);
         self.hold_beacon();
         self.reloading(true);
         self.fight(DT, prev, held);
@@ -557,6 +562,7 @@ impl Run {
         self.blade = crate::blade::Blade::default();
         self.cancel_burst();
         self.patch = None;
+        self.put_by();
         self.service.owed = false;
         self.heavy.rest();
         self.disarm();
