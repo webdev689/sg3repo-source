@@ -25,7 +25,7 @@ Shown the rifle made again their way, with six guidelines and the steps to work 
 - The Flamethrower and the Lobber are the bar for detail.
 
 It does not settle whether new guns are made in code or in ChatGPT, or whether players can change a gun's parts. Asked
-about the parts, the owner said "Not sure yet".
+about the parts, the owner said "Not sure yet", and has since chosen them: [[A Gun Takes Its Parts in Slots]].
 
 ## Claude's calls
 
