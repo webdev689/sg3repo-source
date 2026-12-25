@@ -204,6 +204,7 @@ export function pausedOf(
     ...(intake && { intake }),
     ...(missionOf(run) && { place: run.hold ? 'Walled place' : 'Open country' }),
     ...(run.company && { shared: true as const }),
+    ...(run.company?.names.length === 1 && { alone: true as const }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
     ...(stageOf(run.step).transmat === 'cut' && { transmat: yardGuide(run, played.touch, played.pad) }),
@@ -246,17 +247,20 @@ export function pausedOf(
 
 /** What a mission that is over paid the player, as its room works it out (`server/rooms/missionPay.ts`), for one that a
  *  room ran. */
-function paidFor({ company, sortie, hold }: Pick<FieldRun, 'company' | 'sortie' | 'hold'>) {
+function paidFor({ company, squad, sortie, hold }: Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold'>) {
   const over = sortie ?? hold;
   if (!company || !over?.outcome) return {};
   const won = over.outcome === 'out',
     found = (kind: FindKind) =>
       over.finds.reduce((sum, one) => sum + (one.kind === kind && one.taken !== null ? one.count : 0), 0);
+  // Somebody of the player's own has to bring a weapon out.
+  const own = (pad: number) => company.owners[pad] === company.seat,
+    out = !!squad && ((squad.out && own(squad.me)) || squad.mates.some((mate) => mate.out && own(mate.slot)));
   return {
     shared: true,
     paid: {
       credits: creditsFor(company.level, { primary: over.exit.phase !== 'locked', won }),
-      ...{ alloy: won ? found('alloy') : 0, shards: found('shards') },
+      ...{ alloy: won ? found('alloy') : 0, shards: found('shards'), weapon: won && out ? found('weapon') : 0 },
     },
   };
 }
@@ -266,7 +270,7 @@ function paidFor({ company, sortie, hold }: Pick<FieldRun, 'company' | 'sortie' 
 export function menuOf(
   kit: Kit,
   kind: Exclude<Menu['kind'], 'paused' | 'commanders' | 'outcome'>,
-  run: MissionState & Pick<FieldRun, 'company'>,
+  run: MissionState & Pick<FieldRun, 'company' | 'squad'>,
   profile: MissionFile,
   how: Pick<Played, 'storable' | 'touch' | 'pad'> & Readonly<Record<'online' | 'discord' | 'settled', boolean>>,
 ): Menu {

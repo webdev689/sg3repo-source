@@ -336,7 +336,7 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
     `<button type="button" id="return">${run.practice ? 'Back to title' : run.place ? 'Leave mission' : 'Save & title'}</button>`;
   const note = run.practice
     ? 'Practice keeps your campaign save intact.'
-    : run.shared
+    : run.shared && !run.alone
       ? 'Your squad fights on while this menu is open.'
       : 'Changes take effect immediately.';
   return settingsPanel(sections, footer, note);
@@ -418,6 +418,6 @@ export function pausedCard(
   const next = run.pad ? 'RB' : 'E';
   const hint = (key: string) => (run.touch || intro ? '' : `<kbd aria-hidden="true">${key}</kbd>`);
   return `<div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu"${prefs.steady ? ' data-reduced-motion' : ''}>
- ${pauseHeader(run.place ?? 'Raum <b>/</b> ' + location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner, run.shared)}
+ ${pauseHeader(run.place ?? 'Raum <b>/</b> ' + location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner, run.shared && !run.alone)}
  <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${field && run.tags ? tagDialog(run) : ''}${intro ? '' : commanderDialogs(command) + socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary) : ''}</div>`;
 }

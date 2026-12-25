@@ -1,5 +1,5 @@
-// The Alloy and Shards lying on a mission's ground: drawn as what falls in the field is, with a light to know them by,
-// and what the player is told of them.
+// What lies on a mission's ground to take home: drawn as what falls in the field is, with a light to know it by, and
+// what the player is told of it.
 import type { FoundThing } from '../../rules/operation.ts';
 import { type FieldDrop, lootColor } from '../loot.ts';
 import { lootName } from '../../platform/loot.ts';
@@ -11,8 +11,9 @@ import { drawFieldLoot } from './worldLoot.ts';
 type Finds = readonly FoundThing[];
 /** Nothing of one is drawn from further than this, metres. */
 const seen = 160;
-const kinds = ['alloy', 'shards'] as const;
-const words = ({ kind, count }: Pick<FoundThing, 'kind' | 'count'>) => `${count} ${lootName({ kind, tier: 0 })}`;
+const kinds = ['alloy', 'shards', 'weapon'] as const;
+const words = ({ kind, count }: Pick<FoundThing, 'kind' | 'count'>) =>
+  kind === 'weapon' ? 'weapon case' : `${count} ${lootName({ kind, tier: 0 })}`;
 
 /** What taking the one nearest `p` is called: the rules offer no other. */
 export function takes({ x, z }: Place, finds: Finds): string {
@@ -21,7 +22,7 @@ export function takes({ x, z }: Place, finds: Finds): string {
   return left.length ? `Take ${words(left.reduce((one, other) => (away(other) < away(one) ? other : one)))}` : '';
 }
 
-/** What the squad has found, for the wrist; nothing until it has. */
+/** What the player has found with the squad, for the wrist; nothing until it has. */
 export function foundLine(finds: Finds): string {
   const found = kinds.flatMap((kind) => {
     const count = finds.reduce((sum, one) => sum + (one.kind === kind && one.taken !== null ? one.count : 0), 0);

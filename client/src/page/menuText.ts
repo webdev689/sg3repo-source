@@ -358,17 +358,6 @@ export function memoryOf(history: { readonly origin: number; readonly path: numb
   return '“' + memories[history.origin] + ' ' + facts[history.path] + '”';
 }
 
-/** Only the device preferences are cleared. The room owns the pilot. */
-export const clearCard = (): string =>
-  card(
-    badge('Device settings', 'Confirm') +
-      title('Reset settings?') +
-      '<p>Restore the default settings on this device? Your game will stay paused.</p><div class="row tail">' +
-      button('keep', 'Cancel', true) +
-      button('erase', 'Reset') +
-      '</div>',
-  );
-
 /** The recruit down, retried at `respawn`'s checkpoint, with reduced damage as the settings have it. */
 export const defeatCard = (respawn: string, story: boolean): string =>
   card(

@@ -87,15 +87,29 @@ test('a mission a room ran says at its end what it paid: by its work, and for wh
     { ...lying, kind: 'alloy', count: 2, taken: 60 },
     { ...lying, kind: 'alloy', count: 2 },
     { ...lying, kind: 'shards', count: 10, taken: 90 },
+    { ...lying, kind: 'weapon', count: 1, taken: 99 },
   ] as const;
-  const paid = (outcome: 'out' | 'left' | 'down', phase: 'locked' | 'gone', whose: typeof company | null = company) => {
+  const squad = { ...run.squad!, me: 0, out: true, mates: [] };
+  const paid = (
+    outcome: 'out' | 'left' | 'down',
+    phase: 'locked' | 'gone',
+    whose: typeof company | null = company,
+    out = true,
+  ) => {
     const sortie = { ...run.sortie!, outcome, finds, exit: { ...run.sortie!.exit, phase } };
-    const menu = menuOf({} as Kit, 'defeat', { ...run, sortie, ...(whose && { company: whose }) }, run.profile, PLAYED);
+    const menu = menuOf(
+      {} as Kit,
+      'defeat',
+      { ...run, sortie, squad: { ...squad, out }, ...(whose && { company: whose }) },
+      run.profile,
+      PLAYED,
+    );
     return menu.kind === 'outcome' ? menu.paid : assert.fail(menu.kind);
   };
-  assert.deepEqual(paid('out', 'gone'), { credits: 140, alloy: 2, shards: 10 });
-  assert.deepEqual(paid('left', 'gone'), { credits: 35, alloy: 0, shards: 10 });
-  assert.deepEqual(paid('down', 'locked'), { credits: 0, alloy: 0, shards: 10 });
+  assert.deepEqual(paid('out', 'gone'), { credits: 140, alloy: 2, shards: 10, weapon: 1 });
+  assert.deepEqual(paid('left', 'gone'), { credits: 35, alloy: 0, shards: 10, weapon: 0 });
+  assert.deepEqual(paid('down', 'locked'), { credits: 0, alloy: 0, shards: 10, weapon: 0 });
+  assert.equal(paid('out', 'gone', company, false)?.weapon, 0, 'nobody of theirs brought it out');
   assert.equal(paid('out', 'gone', null), undefined, 'one the page plays by itself pays nothing');
 });
 

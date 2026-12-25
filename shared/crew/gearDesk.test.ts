@@ -88,6 +88,19 @@ test('an order for a crew that changed since, a stranger or a gun not aboard is 
   assert.throws(() => gearDesk(open, 'Mariner', order), /changed/);
 });
 
+test('the rarest guns come first, then those with the most levels', () => {
+  const { open, board } = vessel();
+  const file = recruitFile(open, 'Mariner');
+  const [first, second, third] = file.crew!.guns;
+  second!['level'] = 3;
+  Object.assign(third!, { rarity: 1, perks: ['Deadeye'], standard: false });
+  file.write(file.crew!);
+  assert.deepEqual(
+    board().guns.map(({ id }) => id),
+    [third!.id, second!.id, first!.id],
+  );
+});
+
 test('a gun handed back and forth keeps only its newest history, so the crew’s file never fills', () => {
   const { open, arm } = vessel();
   for (let hand = 0; hand < 30; hand++) arm(hand % 2, 2);

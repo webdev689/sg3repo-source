@@ -73,13 +73,17 @@ weapon model costs 550 more over its ten levels, or 5,500 for all ten models
 | Credits, to each player | 80 | 100 | 140 | 200 | 320 |
 | Alloy on the ground, in finds of 2 | 8 | 10 | 16 | 22 | 24 |
 | Shards on the ground, in finds of 10 | 20 | 20 | 20 | 20 | 20 |
+| Weapon cases on the ground, each with a weapon for every player | 1 | 1 | 1 | 1 | 1 |
 
 - With the work done and nobody out, a quarter of the Credits and no Alloy. With the work not done, neither.
 - Shards are everyone's as soon as anyone takes them, whatever comes after.
+- **A weapon case** is each commander's to open for themselves ([[Every Mission Hides a Weapon Case]]). They keep what
+  is in it if the mission is won, they are on it at its end, and one of their own gets out. The harder the mission, the
+  rarer it is likely to be ([[The Crew Between Missions]]).
 - In open country Alloy lies by the camps, the caches and the jobs, and the Shards far from all of them
-  (`sortiePlan.ts`). In a walled place Alloy lies along the streets and the Shards in the alleys (`holdGround.ts`). 156
-  missions on 28 of the map's places each had all of theirs, and in open country every one on ground a soldier can walk
-  to.
+  (`sortiePlan.ts`). The case lies by the strongest camp that no job sends the squad to. In a walled place Alloy lies
+  along the streets, and the Shards and the case in the alleys (`holdGround.ts`). 156 missions on 28 of the map's
+  places each had all of theirs, and in open country every one on ground a soldier can walk to.
 - A find is marked with a light, taken by holding E, and counted on the wrist (`finds.ts`). The end card says what the
   mission paid.
 
