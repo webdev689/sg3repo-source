@@ -54,8 +54,8 @@ test('each grade in the hand uses its own approved sheet across switches', async
   show(patch);
   assert.deepEqual(calls, [
     ['mission/utility/crate-2', 0, 0],
-    ['mission/utility/tool', 0, 456],
-    ['mission/utility/grip', 0, 228],
+    ['mission/utility/tool', 0, 52],
+    ['mission/utility/grip', 0, 312],
   ]);
 });
 

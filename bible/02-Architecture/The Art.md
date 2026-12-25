@@ -10,6 +10,7 @@ code:
   - tools/stargrim/art.py
   - tools/stargrim/derive_items.py
   - tools/stargrim/items.cjs.in
+  - tools/stargrim/derive_drill.py
   - client/src/platform/loot.ts#lootIcon
   - client/src/mission/itemArt.ts#drawItem
   - vite.config.ts
@@ -48,6 +49,10 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   `tools/stargrim/items.cjs.in` models each on the ordnance weapons' renderer ([[Ordnance]]), and `derive_items.py`
   bakes one sheet of them, a cell for each item and grade. A page shows one with `lootIcon`, a canvas with `drawItem`.
   Each pixel is stored four wide and four high, so it stays even at any size.
+- **The Repair Tool in the hand** is drawn by the guns' kit
+  ([[The Repair Tool Is Drawn in Code, and Held in One Hand]]), which is not in the repository.
+  `tools/stargrim/drill_sheets.txt` holds what it drew, packed, and `derive_drill.py` unpacks it into two sheets: the
+  drill, a cell for each step of its spin, grade and push, and the hand, a cell for each push and skin tone.
 - **The opening's film** is ChatGPT's own up to 72.96 seconds, a keyframe before its prompt. From there
   `derive_opening.py` draws the title again with the opening kit's renderer, its prompt changed to "PRESS START"
   ([[The Opening Film Always Plays]]). It needs Linux on x86-64 with Node, g++ and Python, and takes half a minute.

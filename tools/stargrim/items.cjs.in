@@ -147,31 +147,37 @@ const ITEMS = {
     // Its handle.
     put(max(box(x, Y - 0.092, z, 0.05, 0.026, 0.012, 0.008), -box(x, Y - 0.086, z, 0.034, 0.017, 0.05, 0.004)), RUBBER);
   } },
+  // The Repair Drill as it is in the hand (`mission/utility/tool`), from the side: a cell is too narrow for its whole bit, so that is shorter.
   repair: { turn: [0, 0, 0], solid(x, y, z) {
-    const Y = y - 0.04, r = len2(Y, z), a = atan2(Y, z);
+    const Y = y - 0.04, r = len2(Y, z), a = atan2(Y, z), S = cell(x);
     // The bit: a cone cut by one deep flute.
-    const t = clamp((x + 0.2) / 0.115, 0, 1), turn = fract(x * 24 + a / 6.2832);
-    put(max(r - 0.009 - 0.036 * t + (turn < 0.4 ? 0.012 * min(1, t * 2 + 0.3) : 0), abs(x + 0.145) - 0.055) * 0.55, PLATE + (turn < 0.4 ? DARK : LIGHT * 0.4));
-    // The chuck and its ribbed collars.
-    const lug = abs(fract(a / 0.5236) - 0.5) < 0.17 ? 0.005 : 0;
-    put(max(r - 0.058 + lug, abs(x + 0.068) - 0.021) - 0.001, PLATE);
-    put(max(r - 0.036, abs(x + 0.035) - 0.016), RUBBER);
-    put(max(r - 0.057 + lug, abs(x + 0.022) - 0.009) - 0.001, PLATE);
-    // The body: a rounded shell, seams, vents and the grade let into its side.
-    let k = YELLOW + (sin(x * 73 + 1) * sin(y * 91) > 0.88 ? 0.3 : 0);
-    if (abs(x - 0.118) < 0.0026 || abs(Y + 0.034) < 0.0024) k = YELLOW + DARK;
-    put(max(box(x - 0.09, Y, z, 0.1, 0.062, 0.05, 0.03), (x - 0.09) * -0.5 + Y * 0.86 - 0.062), k);
-    const b = BAND + (grade(x, round(W * 0.095)) ? 0.45 : LIGHT * 0.4);
-    put(box(x - 0.074, Y - 0.006, z + 0.049, 0.038, 0.0105, 0.004, 0.001), b);
-    if (abs(x - 0.155) < 0.03 && abs(Y) < 0.036) cut(box(x - (floor(x / 0.0165) + 0.5) * 0.0165, Y, z + 0.052, 0.0048, 0.03, 0.02, 0));
-    put(box(x - 0.093, Y - 0.066, z, 0.045, 0.008, 0.018, 0.003), STEEL + paint(fract(x * 42) < 0.45));
-    put(len3(x - 0.13, Y - 0.04, z + 0.045) - 0.0068, CYAN);
+    const t = clamp((x + 0.205) / 0.13, 0, 1), turn = fract(x * 27 + a / 6.2832);
+    put(max(r - 0.006 - 0.034 * t + (turn < 0.42 ? 0.011 * min(1, t * 2 + 0.3) : 0), abs(x + 0.139) - 0.065) * 0.55, PLATE + (turn < 0.42 ? DARK : LIGHT * 0.5));
+    // The chuck: ribs between two rings, and the black collar behind it.
+    const lug = abs(fract(a / 0.7854) - 0.5) < 0.2;
+    put(max(r - 0.05 + (lug ? 0.006 : 0), abs(x + 0.054) - 0.022) * 0.8, lug ? RUBBER : PLATE);
+    put(max(r - 0.054, abs(x + 0.074) - 0.005), PLATE + LIGHT * 0.4);
+    put(max(r - 0.054, abs(x + 0.036) - 0.005), PLATE);
+    put(max(r - 0.04, abs(x + 0.024) - 0.012), RUBBER);
+    // The fore part, with a black panel in its side and two slots over the spine; the neck; then the heavy frame.
+    const worn = sin(x * 73 + 1) * sin(y * 91) > 0.86 ? 0.3 : 0;
+    put(max(box(x - 0.027, Y, z, 0.042, 0.048, 0.044, 0.008), abs(Y) + abs(z) - 0.078), YELLOW + worn);
+    put(box(x - 0.027, Y - 0.05, z, 0.034, 0.007, 0.014, 0.002), S === 1 || S === 4 ? RUBBER : YELLOW);
+    put(box(x - 0.027, Y + 0.008, z + 0.044, 0.027, 0.018, 0.004, 0.001), RUBBER + paint(S % 2 === 0));
+    put(max(abs(x - 0.074) - 0.009, box(x - 0.074, Y, z, 0.02, 0.05, 0.044, 0.01)), RUBBER);
+    put(max(box(x - 0.133, Y - 0.002, z, 0.052, 0.066, 0.052, 0.01), abs(Y - 0.002) + abs(x - 0.133) - 0.104), YELLOW + (abs(Y + 0.038) < 0.0044 ? DARK : worn));
+    // The grade let into its side, a lamp before it, the vent at its back.
+    const b = BAND + (grade(x, 12) ? 0.45 : LIGHT * 0.4);
+    put(box(x - 0.131, Y - 0.012, z + 0.052, 0.042, 0.0185, 0.004, 0.001), RUBBER);
+    put(box(x - 0.131, Y - 0.012, z + 0.056, 0.0345, 0.0105, 0.003, 0.001), b);
+    put(box(x - 0.071, Y - 0.054, z, 0.0125, 0.0125, 0.02, 0.002), CYAN);
+    put(box(x - 0.186, Y + 0.002, z, 0.0045, 0.038, 0.036, 0.001), RUBBER + paint(cell(y) % 2 === 0));
     // Grip, trigger and its guard.
     const gx = x - 0.118 - (0.02 - y) * 0.26;
     put(box(gx, y + 0.092, z, 0.027, 0.078, 0.024, 0.008), RUBBER + paint(fract(y * 38) < 0.36 && gx > -0.012));
     put(box(gx + 0.003, y + 0.166, z, 0.033, 0.011, 0.028, 0.004), STEEL);
     put(limb(x, y, z, 0.083, -0.022, 0, 0.076, -0.056, 0, 0.0068), PLATE);
-    put(max(abs(len2(x - 0.082, y + 0.032) - 0.036) - 0.0045, abs(z) - 0.008, y + 0.022), STEEL);
+    put(max(abs(len2(x - 0.082, y + 0.032) - 0.036) - 0.0045, abs(z) - 0.008, y + 0.022), YELLOW);
   } },
 };
 
