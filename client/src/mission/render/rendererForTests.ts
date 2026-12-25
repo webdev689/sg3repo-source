@@ -10,6 +10,7 @@ export interface Buffer {
   destroyed: boolean;
 }
 export interface Texture {
+  readonly label: string;
   readonly width: number;
   readonly height: number;
   readonly mipLevelCount: number;
@@ -64,10 +65,15 @@ export function recordingDevice() {
       buffers.push(buffer);
       return buffer;
     },
-    createTexture: ({ size, mipLevelCount = 1 }: { size: [number, number]; mipLevelCount?: number }) => {
+    createTexture: ({
+      size,
+      mipLevelCount = 1,
+      label = '',
+    }: Omit<GPUTextureDescriptor, 'size'> & { size: number[] }) => {
       const texture = {
-        width: size[0],
-        height: size[1],
+        label,
+        width: size[0]!,
+        height: size[1]!,
         depthOrArrayLayers: 1,
         mipLevelCount,
         destroyed: false,

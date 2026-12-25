@@ -162,16 +162,12 @@ export async function renderer(
     3: contact,
     5: glowing,
   };
-  const shadow = actorDepth(device).createView();
-  const shadeGroup =
-    sunlight?.group ??
-    device.createBindGroup({
-      layout: receivers,
-      entries: [
-        { binding: 0, resource: shadow },
-        { binding: 1, resource: actorSampler(device) },
-      ],
-    });
+  const bodies = () => {
+    const shadow = actorDepth(device).createView();
+    const entries = [shadow, actorSampler(device)].map((resource, binding) => ({ binding, resource }));
+    return { shadow, group: device.createBindGroup({ layout: receivers, entries }) };
+  };
+  const { shadow, group: shadeGroup } = sunlight ? { shadow: undefined, group: sunlight.group } : bodies();
 
   const uniforms = new Float32Array(FRAME_FLOATS);
   const frameBuffer = device.createBuffer({
@@ -425,7 +421,7 @@ export async function renderer(
     end() {
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
       list.push(finish(b, false));
-      const active = !!caster && list.some(({ specs }) => specs.some(({ mode }) => mode === 7));
+      const active = !!caster && !!shadow && list.some(({ specs }) => specs.some(({ mode }) => mode === 7));
       uniforms[AT.hasActors] = Number(active);
       device.queue.writeBuffer(frameBuffer, 0, uniforms);
       strikes?.upload();

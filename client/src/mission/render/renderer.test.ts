@@ -625,6 +625,14 @@ test('released, a renderer keeps nothing of the mission it drew, and draws the n
   assert.equal(textures.length, kept + drawn.length + 2, 'the two targets again');
 });
 
+test('a mission, whose people cast no shadow, makes no map of their shadows', async () => {
+  for (const field of [true, false]) {
+    const { device, textures } = recordingDevice();
+    await renderer(device, () => screen, undefined, field);
+    assert.equal(textures.filter(({ label }) => label === 'Actor shadows').length, field ? 0 : 1);
+  }
+});
+
 test('field sprite edges preserve partial colour coverage without changing opaque depth or the regular renderer', async () => {
   for (const field of [false, true]) {
     const gpu = recordingDevice();
