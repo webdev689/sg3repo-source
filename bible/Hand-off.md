@@ -203,7 +203,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's size. Their
   sounds are measured and not yet heard in play, nor are the pad's and the phone's new buttons tried by hand.
 - The planets' music, their air and a mission's own sounds ([[The Planets' Music and Air]]): measured, and played by the
-  game in a local browser. The owner has not heard them.
+  game in a local browser. The owner had the static taken out of the air ([[A Planet's Air Has No Static]]), and has
+  not said how the rest sounds.
 - Two people in Sol Court, aboard one vessel, in orbit or on a mission, from two homes: tried with real pages and
   scripted players on one machine. A real phone or GPU ([[Performance]] is measured with a software GPU).
 - In play: the owner's recordings, the picks from the sound board, the first album's music, the enemies' footsteps, the

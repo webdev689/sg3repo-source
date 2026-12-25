@@ -2713,17 +2713,6 @@
       "fx": "amix=2:duration=longest:normalize=0,alimiter=limit=0.93,atrim=0:2.7,afade=t=out:st=1.5:d=1.2"
     },
     {
-      "id": "air.breeze",
-      "use": "A planet's air: a light wind, a loop",
-      "query": "wind grass",
-      "seconds": [20, 180],
-      "picked": 135870,
-      "cut": [10, 13.5],
-      "mono": true,
-      "gain": 14,
-      "loop": 1.5
-    },
-    {
       "id": "air.gale",
       "use": "A planet's air: a hard wind, a loop",
       "query": "storm wind",
@@ -2743,18 +2732,6 @@
       "picked": 200272,
       "cut": [2.5, 12],
       "mono": true,
-      "gain": 12,
-      "loop": 1.5
-    },
-    {
-      "id": "air.sand",
-      "use": "A planet's air: blown sand, a loop",
-      "query": "wind grass",
-      "seconds": [20, 180],
-      "picked": 845415,
-      "cut": [9.5, 12],
-      "mono": true,
-      "highpass": 400,
       "gain": 12,
       "loop": 1.5
     },

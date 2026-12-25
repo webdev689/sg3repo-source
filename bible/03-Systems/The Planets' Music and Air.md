@@ -71,9 +71,10 @@ Somebody who comes back to a mission hears nothing of what they missed.
 
 The game makes it up as the player walks (`airTrack.ts`), on the Ambience slider.
 
-- **What goes on:** each ground has two or three beds, such as wind, rain, surf, lava or insects. They follow the
-  weather that is drawn, to the metre: rain is heard as its front comes over, and the insects stop under it. The wind
-  comes in gusts, and from its own side as the player turns.
+- **What goes on:** each ground has up to three beds: a low wind, and rain, surf, lava, cinders or insects. They follow
+  the weather that is drawn, to the metre: rain is heard as its front comes over, and the insects stop under it. The
+  wind comes in gusts with quiet between them, and from its own side as the player turns. None of them hisses like
+  static ([[A Planet's Air Has No Static]]), so the rain is muffled.
 - **What is heard now and then:** creatures, ice, falling rock, eruptions, and crystals that ring in the key of the
   planet's music. Thunder follows its lightning, later the farther off it is.
 - **Each planet is its own.** Its name sets how loud and how fast each of its beds is, and how large its creatures are,

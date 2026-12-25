@@ -1943,18 +1943,11 @@
       }
     },
     "The planets' air": {
-      "air.breeze": {
-        "use": "A light wind over a planet",
-        "recording": "air.breeze",
-        "level": -10.4,
-        "on": ["spore", "frost", "ocean", "desert"],
-        "heard": -36
-      },
       "air.gale": {
         "use": "A hard wind over a planet",
         "recording": "air.gale",
         "level": -3.8,
-        "on": ["frost", "cinder", "desert", "crystal", "storm"],
+        "on": "any",
         "heard": -31
       },
       "air.rain": {
@@ -1963,14 +1956,6 @@
         "level": -1.4,
         "on": ["spore", "ocean", "storm"],
         "heard": -31
-      },
-      "air.sand": {
-        "use": "Blown sand, or crystal dust",
-        "recording": "air.sand",
-        "level": -9.4,
-        "on": ["desert", "crystal"],
-        "heard": -33,
-        "hits": 2
       },
       "air.surf": {
         "use": "The sea of an ocean planet",

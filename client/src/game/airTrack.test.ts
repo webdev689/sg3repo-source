@@ -60,6 +60,27 @@ test('the rain falls where the front is, and what lives there goes quiet under i
   assert.ok(insects[wet]! < insects[dry]! / 3);
 });
 
+test('no planet’s air is steady static', () => {
+  for (const { id } of provinces)
+    for (let t = 0; t < 900; t += 7)
+      for (const { voice, cut } of airOf(there(id, t))) {
+        assert.ok(!['air.breeze', 'air.sand'].includes(voice), `${id} plays ${voice}`);
+        if (voice === 'air.rain') assert.ok(cut && cut <= 800, 'the rain is heard without its hiss');
+      }
+});
+
+test('the wind is gone between its gusts', () => {
+  for (const { id, terrain } of provinces) {
+    if (terrain === 'cinder') continue;
+    const wind = [...Array(300).keys()].flatMap((t) =>
+      airOf(there(id, t))
+        .filter(({ voice }) => voice === 'air.gale')
+        .map(({ gain }) => gain),
+    );
+    assert.ok(Math.min(...wind) < 0.35 * Math.max(...wind), id);
+  }
+});
+
 test('the wind comes in gusts, and stays between calm and full', () => {
   const blown = Array.from({ length: 3000 }, (_none, nth) => gustAt(5, nth / 5));
   assert.ok(Math.min(...blown) < 0.1 && Math.max(...blown) > 0.8);
