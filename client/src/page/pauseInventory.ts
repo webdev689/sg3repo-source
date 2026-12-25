@@ -6,6 +6,7 @@ import { pauseContext } from '../platform/missionAccess.ts';
 import { lootIcon, lootName, type ItemArt } from '../platform/loot.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { utilities } from '../../../shared/crew/supplies.ts';
 import { starfarerPanel } from './starfarerCard.ts';
 import { recovered, shortCount } from './recovery.ts';
 import type { Choice, GunCarried, Paused } from '../platform/messages.ts';
@@ -190,6 +191,7 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
   // Match the HUD total across carried grades. The pack still inspects each grade separately.
   const stock = run.rescue ? 0 : (run.haul?.field.medkit.reduce((sum, count) => sum + count, 0) ?? 0);
   const patch = { kind: 'medkit', tier: 0 } as const;
+  const tool = itemFacts(utilities.repairTool)!;
   const utility: Item = {
     id: 'Utility',
     ...(!run.rescue && { inspection: carriedItem(patch.kind, stock, undefined, run.haul?.field.medkit) }),
@@ -199,6 +201,10 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
     count: String(stock),
     available: stock > 0,
     detail: stock ? `${stock} carried. Inspect each grade in the field pack.` : 'No Medpatches carried.',
+    ...(run.tool && {
+      ...(!run.rescue && { inspection: carriedItem(tool.id, 1) }),
+      ...{ name: tool.name, art: slotArt(tool.art), count: '1', available: !run.rescue, detail: tool.summary },
+    }),
   };
   return { equipment: [primary, utility, frag], bag: fieldPack(items) };
 }

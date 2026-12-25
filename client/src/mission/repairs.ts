@@ -7,8 +7,6 @@ import type { MotorState, VehicleState } from '../rules/vehicles.ts';
 /** Half a hull's width and length, and how near it the tool works, metres. */
 const half = { panther: [1.3, 2.52], meerkat: [1.1 * SCALE, 1.75 * SCALE] } as const;
 const REACH = 2.1;
-/** How near a damaged machine the tool's key is shown, metres. */
-const OFFERS = 45;
 
 /** Where the Repair Tool lands, on the far side of the ring (`TOOL` in `finale.rs`). */
 export const landing = { x: 0, z: -102.7 } as const;
@@ -40,13 +38,9 @@ export function mendable({ tool, vehicles, p }: Bench): VehicleState | undefined
 /** Whether the Repair Tool is in the player's hand. */
 export const toolUp = ({ utility }: Pick<Bench, 'utility'>) => utility?.item.kind === 'repairTool' && utility.held;
 
-/** Whether its key is worth showing: it is in the hand, or something about needs it. */
-export const toolOffered = (run: Bench) =>
-  toolUp(run) || (!!run.tool && !!run.vehicles?.some((car) => damaged(car) && hullGap(car, run.p) < OFFERS));
-
-/** The tool's own key and the one that runs it, by how the game is played. */
+/** The utility slot's key and the one that runs the tool, by how the game is played. */
 const keysOf = (touch: boolean, pad: boolean) =>
-  touch ? (['TOOL', 'REPAIR'] as const) : pad ? (['Hold Y', 'RT'] as const) : (['3', 'Click'] as const);
+  touch ? (['Utility', 'REPAIR'] as const) : pad ? (['D-pad ←', 'RT'] as const) : (['F', 'Click'] as const);
 
 /** What a press does with the tool from here, and how whole the hull it is held to is. */
 interface ToolPrompt {
@@ -57,7 +51,9 @@ interface ToolPrompt {
 export function toolPrompt(run: Bench, touch: boolean, pad: boolean): ToolPrompt | undefined {
   const [draw, works] = keysOf(touch, pad);
   const car = mendable(run);
-  if (!toolUp(run)) return car && { prompt: draw + '   Repair Tool' };
+  // Badly hurt, the slot hands over a Medpatch first.
+  if (!toolUp(run))
+    return car && run.utility?.item.kind === 'repairTool' ? { prompt: draw + '   Repair Tool' } : undefined;
   if (!car) return { prompt: 'Stand beside a damaged vehicle' };
   return {
     prompt: `Hold ${works}   Repair the ${car.frame === 'panther' ? 'Panther' : 'Meerkat'}`,

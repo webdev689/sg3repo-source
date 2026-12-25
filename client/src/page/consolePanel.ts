@@ -8,7 +8,7 @@ import { fieldFrag } from '../../../shared/crew/market.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { Quarters } from '../../../shared/crew/quarters.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import { issueOf } from '../../../shared/crew/supplies.ts';
+import { issueOf, utilities, type Utility, utilityOf } from '../../../shared/crew/supplies.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { currencies, lootIcon, lootName, lootTier } from '../platform/loot.ts';
@@ -121,18 +121,18 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
     .join('');
   const { patch } = board.supplies;
   const { frags, patches } = issueOf(board.supplies);
-  const supplies = (
-    [
-      [fieldFrag.id, 0, frags],
-      ['medkit', patch, patches],
-    ] as const
-  )
-    .map(([id, tier, count]) => {
-      const facts = itemFacts(id)!;
-      const grade = id === 'medkit' ? ` <small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : '';
-      return `<div class="cnStore">${itemArt(facts, tier)}<b>${text(facts.name)}${grade}</b><strong>× ${count}</strong></div>`;
-    })
-    .join('');
+  const holds = person ? utilityOf(person) : 'medkit';
+  const store = (id: string, count: number, tier?: number, slot?: Utility) => {
+    const facts = itemFacts(id)!;
+    const grade = tier === undefined ? '' : ` <small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>`;
+    const inside = `${itemArt(facts, tier)}<b>${text(facts.name)}${grade}</b><strong>× ${count}</strong>`;
+    if (!slot || !person || person.loan) return !slot || slot === holds ? `<div class="cnStore">${inside}</div>` : '';
+    return `<button type="button" class="cnStore" data-utility="${slot}" aria-pressed="${slot === holds}">${inside}</button>`;
+  };
+  const supplies =
+    store(fieldFrag.id, frags) +
+    store('medkit', patches, patch, 'medkit') +
+    store(utilities.repairTool, 1, undefined, 'repairTool');
   const find = life.report?.found;
   const found = find
     ? `<p class="cnNote">Brought home: <b style="color:${gradeInk[find.tier]}">${lootTier(find.tier)}</b> ${text(gunName(board, book, find))}</p>`
@@ -155,7 +155,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
  ${person && bunk ? member(person) + condition(bunk, now) + schooling(person, bunk) + identityCard(person) : ''}
  ${rail('Armory', `${board.guns.length} aboard`)}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>
- ${rail('Each soldier carries', '')}<div class="cnStores">${supplies}</div>
+ ${rail(person ? `${text(person.call)} carries` : 'Each soldier carries', person && !person.loan ? 'Choose one utility' : '')}<div class="cnStores">${supplies}</div>
  ${lastMission(life)}${found}${memorial(life)}`;
 }
 
@@ -183,8 +183,10 @@ export const consoleStyle = `${commanderXpStyle.replaceAll('#pause', '#envoy')}$
 #envoy .cnMastery p{margin:.3em 0 0;font-size:.94em;line-height:1.35;color:var(--muted)}
 #envoy .cnMastery p b{font:inherit;color:var(--ice)}
 #envoy .evManifest+.ccXP{padding:.2em 0 .7em}
-#envoy .cnStores{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+#envoy .cnStores{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:.6em}
 #envoy .cnStore{display:flex;align-items:center;gap:.8em;padding:.5em 1em;background:var(--plate);border:1px solid #496078;box-shadow:var(--raised)}
+#envoy button.cnStore{font:inherit;color:inherit;text-align:left;cursor:pointer}
+#envoy button.cnStore[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold),var(--raised)}
 #envoy .cnStore svg{width:2.4em;height:2.4em}
 #envoy .cnStore b{font-size:1.12em}
 #envoy .cnStore small{font-size:.9em}

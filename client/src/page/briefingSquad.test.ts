@@ -75,6 +75,11 @@ test('the pads show who stands on them, and the row says where each stands or wh
   assert.match(shown, /<b>2<\/b><small>Frags.*<b>3<\/b><small>Medpatches/s);
   const stocked = { ...crew, supplies: { pouch: true, patch: 1 } } as const;
   assert.match(squadPanel(menu, stocked, padsOf(crew), { ready: false }), /<b>4<\/b><small>Frags/);
+  const [first, ...rest] = crew.crew;
+  const mender = { ...crew, crew: [{ ...first!, person: { ...first!.person, utility: 'Repair Tool' } }, ...rest] };
+  const mends = squadPanel(menu, mender, padsOf(crew), { ready: false });
+  assert.match(mends, /<b>1<\/b><small>Repair Tool/);
+  assert.doesNotMatch(mends, /Medpatches/, 'one utility to a soldier');
   assert.match(shown, /data-do="who:b"[^>]* disabled[^>]*Recovering/);
   assert.match(shown, /data-do="who:d"[^>]* data-on[^>]*aria-label="Call d, Pad 2\. Put on pad 3"/);
   assert.match(shown, /data-do="pad:2"[^>]*aria-pressed="true"[^>]*aria-label="Pad 3, empty"/);

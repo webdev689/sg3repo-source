@@ -1,17 +1,18 @@
 // Stock, the field pack and the portable roster use the same item identity.
 // Counts, purchases, equipped state and availability belong to the current view.
-import { lootName, lootTier, type LootKind } from './loot.ts';
+import { type ItemArt, lootName, lootTier, type LootKind } from './loot.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { utilities } from '../../../shared/crew/supplies.ts';
 import { medpatchLimit, medpatchPercent, supplyTiers } from './supplyGrades.ts';
 
 /** Seconds from starting the throw to release and recovery, then from release to burst and despawn. */
 export const fragClock = { release: 0.62, recover: 1.12, fuse: 1.48, end: 3.68 };
 
-export type ItemId = typeof fieldFrag.id | LootKind | 'shards' | 'Medical cartridge';
+export type ItemId = typeof fieldFrag.id | LootKind | 'shards' | 'Medical cartridge' | 'Repair Tool';
 export interface ItemFacts {
   readonly id: ItemId;
-  readonly art: LootKind | 'frag' | 'shards';
+  readonly art: ItemArt;
   readonly name: string;
   readonly slot: 'Throw' | 'Utility' | 'Field pack' | 'Wallet';
   readonly category: string;
@@ -81,7 +82,28 @@ function medpatch(tier?: number): ItemFacts {
   };
 }
 
-const resources: Record<Exclude<ItemId, 'Frag' | 'medkit' | 'Medical cartridge'>, ItemFacts> = {
+/** What the Repair Tool does, as the rules have it (`repairs.rs`): its reach in metres, and a hull a second. */
+const mending = { reach: 2.1, rate: 0.055 };
+const repairTool: ItemFacts = {
+  id: utilities.repairTool,
+  name: utilities.repairTool,
+  art: 'repair',
+  slot: 'Utility',
+  category: 'Field tool',
+  purpose: 'Vehicle repair',
+  summary: 'Repairs the hull of your squad’s vehicles. Take it out, stand beside the hull and hold fire.',
+  stats: [
+    stat('Full repair', Math.round(1 / mending.rate) + ' s'),
+    stat('Reach', mending.reach + ' m'),
+    stat('Uses', 'No limit'),
+  ],
+  notes: [
+    note('One utility', 'A Starfarer goes down with this or Medpatches, not both. Choose at the crew console.'),
+    note('In the hand', 'It takes the place of your weapon until you put it away. Progress stays when you let go.'),
+  ],
+};
+
+const resources: Record<Exclude<ItemId, 'Frag' | 'medkit' | 'Medical cartridge' | 'Repair Tool'>, ItemFacts> = {
   credits: {
     id: 'credits',
     name: supplies.credits,
@@ -196,8 +218,10 @@ export function itemFacts(
     case 'alloy':
     case 'shards':
       return resources[id];
-    case 'Medical cartridge':
+    case utilities.medkit:
       return cartridge(person);
+    case utilities.repairTool:
+      return repairTool;
     default:
       return undefined;
   }

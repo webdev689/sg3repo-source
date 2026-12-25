@@ -393,7 +393,7 @@ impl Run {
     }
 
     /// Last Stand: with no revive left and their own soldier down, the player goes on as one still standing, with that
-    /// soldier's own gun and Medpatches. The support is their vessel's, and stays as it was.
+    /// soldier's own gun and utility. The support is their vessel's, and stays as it was.
     pub(crate) fn take_over(&mut self, slot: u32) {
         let Some(kit) = self.kit() else { return };
         let last =
@@ -427,6 +427,7 @@ impl Run {
         self.ammo.retain(|(gun, _)| !gun.ordnance());
         self.heavy = crate::ordnance::heavy::Heavy::default();
         self.outfit(theirs);
+        self.fill_slot();
         self.frags = self.issued_frags();
         self.incoming.clear();
         (self.hurt, self.trace, self.aim) = (0., None, 0.);

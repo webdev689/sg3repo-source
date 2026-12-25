@@ -67,7 +67,8 @@ export function itemContents(reading: ItemReading) {
   const { art, category, slot, name, summary, stats, notes } = facts;
   const frag = art === 'frag',
     aid = art === 'medkit';
-  const accent = frag ? '#ffc36c' : aid && tier === undefined ? '#8de2be' : lootColor({ kind: art, tier: tier ?? 0 });
+  const plain = art === 'repair' || (aid && tier === undefined);
+  const accent = frag ? '#ffc36c' : plain ? '#8de2be' : lootColor({ kind: art, tier: tier ?? 0 });
   const values = stats
     .map(({ label, value }) => `<div><small>${text(label)}</small><b>${text(value)}</b></div>`)
     .join('');

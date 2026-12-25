@@ -15,8 +15,6 @@ export type MissionCommand =
   | 'seatGun'
   | 'seatLeft'
   | 'seatRight'
-  /** The Repair Tool into the hand, or back. */
-  | 'tool'
   | 'fuse'
   | 'skip'
   | 'frag'

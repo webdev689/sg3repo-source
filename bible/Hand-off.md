@@ -58,8 +58,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the lamps in the wreck and on the bridge ([[GPU Drawing]]). So does Hale, and anyone down or carried.
 - **Skitterlings, Husks and soldiers climb as the player does** ([[Every Enemy Climbs as the Player Does]]): nothing a
   player can stand on is out of the Lattice's reach.
-- **The Repair Tool is taken out by its own key, and held click mends**, in the intro and on every mission
-  ([[The Repair Tool Is Taken Out by Its Own Key]]).
+- **The Repair Tool is a utility** that a Starfarer is equipped with at the crew console, in place of Medpatches. The
+  utility slot's key takes it out, and held click mends ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **The mission's dialogue is the owner's own, the same for every player**, and the team tags are out of the game.
 - **Every inventory item but the guns is drawn in code**, one picture of each everywhere it is shown

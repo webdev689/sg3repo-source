@@ -6,6 +6,7 @@ use crate::events::Held;
 use crate::extraction::Phase as Exit;
 use crate::operation::Operation;
 use crate::profile::Profile;
+use crate::soldier::Soldier;
 use crate::squad::{Cause, Commander, Kits, Manifest};
 use crate::worlds::Worlds;
 use crate::{Input, Options};
@@ -118,6 +119,10 @@ fn a_medic_who_is_killed_on_the_way_is_followed_by_another() {
 
 /// Two commanders in the same fight, with neither army on the field.
 fn company() -> Run {
+    company_of(Vec::new())
+}
+
+fn company_of(soldiers: Vec<Soldier>) -> Run {
     let mut land = super::tests::land(5);
     let operation = Operation::read(&orders(7, 1, true), &mut land).expect("a fight");
     let kit = Loadout::new(Gun::Jovian, 0, 0).expect("a gun");
@@ -130,7 +135,7 @@ fn company() -> Run {
     let manifest = Manifest {
         commanders: vec![commander("Kestrel"), commander("Marlow")],
         mates: Vec::new(),
-        soldiers: Vec::new(),
+        soldiers,
         worlds: Worlds::default(),
     };
     Run::company(land, operation, &manifest, 7).expect("a Company")
@@ -195,8 +200,19 @@ fn a_won_field_with_no_post_held_still_has_soldiers_sent_to_it() {
 }
 
 #[test]
-fn each_commander_carries_a_repair_tool_of_their_own_and_the_other_sees_it_at_work() {
-    let mut run = company();
+fn a_commander_who_brings_a_repair_tool_has_no_medpatches_and_the_other_sees_it_at_work() {
+    let raw = r#"{"handling":"","skill":"","habit":"","conditioning":"","drills":[],"effects":[],"bionics":[],
+        "utility":"repairTool"}"#;
+    let mender = Soldier::read(&crate::json::parse(raw).expect("JSON")).expect("a soldier");
+    let mut run = company_of(vec![Soldier::default(), mender]);
+    let slots = |run: &mut Run| {
+        core::array::from_fn(|seat| run.as_commander(seat, |run| (run.tool.is_some(), *run.profile.patches())))
+    };
+    assert_eq!(slots(&mut run), [(false, 3), (true, 0)]);
+    // Supplies leave what is in the slot as it is.
+    run.as_commander(1, Run::stock_up);
+    run.as_commander(1, |run| assert!(!run.short_of_supplies()));
+    assert_eq!(slots(&mut run), [(false, 3), (true, 0)]);
     together(&mut run, 1);
     let [x, z] = CORNER;
     let mut car = crate::vehicle::Vehicle::new(900, crate::vehicle::Frame::Panther, None, [x, height(x, z), z], 0.);
@@ -205,9 +221,9 @@ fn each_commander_carries_a_repair_tool_of_their_own_and_the_other_sees_it_at_wo
     for seat in 0..2 {
         run.as_commander(seat, |run| stand(run, [x - 2.4, z + 2. * seat as f64]));
     }
-    // One takes it out, and holds the trigger. The other only holds the trigger, with a gun in hand.
+    // They take it out, and hold the trigger. The other only holds the trigger, with a gun in hand.
     let fire = Held { fire: true, ..NONE };
-    let takes = Input { held: fire, look: Some((0., 0.)), acts: vec![crate::Act::Command(crate::Command::Tool)] };
+    let takes = Input { held: fire, look: Some((0., 0.)), acts: vec![crate::Act::Command(crate::Command::Utility)] };
     let holds = Input { held: fire, look: Some((0., 0.)), acts: Vec::new() };
     for tick in 0..60 * 3 {
         let first = if tick == 0 { &takes } else { &holds };
