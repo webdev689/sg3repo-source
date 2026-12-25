@@ -5,6 +5,7 @@ import { escapeText, COLOURS } from '../law/message.ts';
 import { recordOf, type Settings, textOf } from '../law/settings.ts';
 import type { CachedMember, CachedMessage, VoiceSeat } from '../cache.ts';
 import { type BotContext, durationWords, embed, postTo, snowflakeTime, userLabel } from '../kit.ts';
+import type { Rest } from '../rest.ts';
 import { raidOn } from './antiraid.ts';
 import type { EventData, EventHandler, ServerModule } from './module.ts';
 import { idsOf } from './moderationCases.ts';
@@ -20,6 +21,8 @@ const COLOUR = Object.freeze({
 export const QUOTE_MAX = 1000;
 /** How many messages a bulk deletion's line lists by name. */
 const BULK_SHOWN = 10;
+/** How many log cards may wait to go to one channel: past it they are only counted. */
+export const WAITING_MAX = 200;
 
 const quote = (text: string) => (text ? escapeText(text).slice(0, QUOTE_MAX) : '*(no words)*');
 const jump = (seen: CachedMessage) => `https://discord.com/channels/${seen.guildId}/${seen.channelId}/${seen.id}`;
@@ -27,13 +30,53 @@ const ignored = (config: Settings, channelId: string) => idsOf(config.ignoreChan
 const roleList = (ids: readonly string[]) => ids.map((id) => `<@&${id}>`).join(' ');
 const byWho = (seen: CachedMessage) => `By ${escapeText(seen.author)} (${seen.authorId}) in <#${seen.channelId}>.`;
 
-/** Post one log card to the channel the setting names; an empty setting posts nothing. */
+/** A log channel's cards on their way: the last one's post, how many wait, and how many were left out. */
+interface Line {
+  last: Promise<unknown>;
+  waiting: number;
+  leftOut: number;
+}
+/** Every log channel with cards on their way, by the door to Discord they go through. */
+const lines = new WeakMap<Rest, Map<string, Line>>();
+
+/**
+ * Send a card to a log channel after those on their way to it, with nothing waiting for it: a burst of them is held to
+ * Discord's rate limit, and auto-mod and the events after must not be held with it.
+ */
+function sendInTurn(context: BotContext, channelId: string, card: object): void {
+  const channels = lines.get(context.rest) ?? new Map<string, Line>();
+  lines.set(context.rest, channels);
+  const line = channels.get(channelId) ?? { last: Promise.resolve(), waiting: 0, leftOut: 0 };
+  channels.set(channelId, line);
+  const full = line.waiting >= WAITING_MAX;
+  // the first card left out gives its place to one that says how many were, by the time it goes out
+  if (full && line.leftOut++) return;
+  line.waiting++;
+  const sent = line.last.then(async () => {
+    const left = { title: 'Too many log lines at once', color: COLOUR.gone, description: `Left out: ${line.leftOut}.` };
+    if (full) line.leftOut = 0;
+    try {
+      await postTo(context.rest, channelId, { embeds: [full ? embed(left) : card] });
+    } finally {
+      if (--line.waiting === 0) channels.delete(channelId);
+    }
+  });
+  // a card that failed is told of through `later`, and those after it still go out
+  line.last = sent.catch(() => {});
+  context.later(sent);
+}
+
+/** Post one log card to the channel the setting names, as things stood at its event; an empty setting posts nothing. */
 const post = (
   context: BotContext,
   config: Settings,
   channel: string,
   card: { title: string; color: number; description: string; fields?: { name: string; value: string }[] },
-) => postTo(context.rest, textOf(config[channel] ?? ''), { embeds: [embed({ ...card, timestamp: context.now() })] });
+): Promise<void> => {
+  const to = textOf(config[channel] ?? '');
+  if (to) sendInTurn(context, to, embed({ ...card, timestamp: context.now() }));
+  return Promise.resolve();
+};
 
 const messageOf = (data: EventData) => (data.previous ? (data.previous as CachedMessage) : null);
 
