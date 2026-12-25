@@ -125,6 +125,17 @@ test('role menus: an emoji set with the sign some keyboards end it with is the s
   assert.deepEqual(bot.world.members.get(TARGET)?.roles, [ROLE_A]);
 });
 
+test('role menus: where one is chosen at a time, a new role Discord refuses leaves the member the one they had', async () => {
+  const bot = await standCommunity({}, []);
+  bot.world.members.set(TARGET, { roles: [ROLE_A] });
+  bot.world.refusedRoles.add(ROLE_B);
+  for (const how of ['press', 'pick'] as const) {
+    const change = await applyChoice(bot.context, GUILD, TARGET, [ROLE_A], { ...MENU, mode: 'unique' }, [ROLE_B], how);
+    assert.deepEqual([change.given, change.taken, change.notGiven, change.notTaken], [[], [], [ROLE_B], []], how);
+    assert.deepEqual(bot.world.members.get(TARGET)?.roles, [ROLE_A]);
+  }
+});
+
 test('role menus: a reaction from a member Discord cannot read changes no role', async () => {
   const menus = [{ ...MENU, style: 'reactions', mode: 'unique' }];
   const bot = await standCommunity({ rolemenus: { menus } }, [roleMenusModule]);

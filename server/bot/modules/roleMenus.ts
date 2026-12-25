@@ -128,7 +128,9 @@ export async function applyChoice(
     (done.ok ? change.given : change.notGiven).push(role);
     down ||= !done.ok && done.down;
   }
-  for (const role of take) {
+  // where one is held at a time, a member whose new role was refused keeps the one they had
+  const taking = menu.mode === 'unique' && change.notGiven.length ? [] : take;
+  for (const role of taking) {
     const done = await context.rest.del(path(role), { reason });
     (done.ok ? change.taken : change.notTaken).push(role);
     down ||= !done.ok && done.down;
