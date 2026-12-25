@@ -47,11 +47,11 @@ export interface SortiePlan {
 
 /** The camps of each difficulty beside the one to be cleared, light and medium and heavy, then its posts. */
 const held = [
-  [1, 1, 0, 3],
-  [2, 1, 0, 4],
-  [2, 2, 0, 5],
-  [2, 2, 1, 6],
-  [2, 3, 1, 8],
+  [1, 1, 0, 1],
+  [2, 1, 0, 2],
+  [2, 2, 0, 2],
+  [2, 2, 1, 2],
+  [2, 3, 1, 3],
 ] as const;
 /** Metres between two camps, from a camp to a job that is not its own, and to the way out: Helldivers 2's. */
 const between = 155,
@@ -377,8 +377,10 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
   }
   const { x, z } = camps[0]!,
     things = [...spots, ...camps.flatMap(({ nests }) => nests), ...stores];
+  // Somebody holds each place of the other two jobs from the start.
+  const garrisons = work.map(({ x, z }): Camp => ({ size: 'post', nests: [], x, z }));
   return {
-    ...{ region, parts, ground, centre, level: difficulty, camps, exit, caches: stores },
+    ...{ region, parts, ground, centre, level: difficulty, camps: [...camps, ...garrisons], exit, caches: stores },
     finds: strew([...camps, ...stores, ...spots], things, shuffled(stands, r), findsAt(difficulty)),
     jobs: [
       { task: 'machine', ...machine! },

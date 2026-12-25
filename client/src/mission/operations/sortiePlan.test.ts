@@ -117,6 +117,21 @@ test('camps keep their distance from one another and the jobs, and a harder miss
   assert.ok(nests(made[3]!.plan) > nests(made[0]!.plan));
 });
 
+test('the enemy holds the machine, the cell and its cradle, and few posts stand elsewhere', () => {
+  for (const { at, plan, level } of made) {
+    const places = plan.jobs.flatMap((job) =>
+        job.task === 'nest' ? [] : job.task === 'carry' ? [job, job.to] : [job],
+      ),
+      posts = plan.camps.filter(({ size }) => size === 'post'),
+      own = (post: { x: number; z: number }) => places.some((place) => distance(place, post) === 0);
+    assert.equal(places.length, 3, at);
+    assert.equal(posts.filter(own).length, 3, `${at}: a job nobody holds`);
+    const others = posts.filter((post) => !own(post));
+    assert.ok(others.length <= [1, 2, 2, 2, 3][level]!, `${at}: ${others.length} posts between the jobs`);
+    for (const post of others) for (const place of places) assert.ok(distance(place, post) > 60, at);
+  }
+});
+
 test('a landing is where it was asked for, or as near as can be and says why', () => {
   for (const { at, plan } of made) {
     const first = firstDrop(plan);
