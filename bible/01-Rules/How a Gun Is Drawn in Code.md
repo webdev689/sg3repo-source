@@ -56,9 +56,10 @@ drawing. Where the gun points is in [[Weapon Perspective]].
     moves does so there. A sight with glass keeps its own finish under them all
     ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]).
 12. **A part at the gun's side lies flush along the edge it is clamped to.** Its long lines then run beside the gun's
-    own to the crosshair. Hung far out it stands askew, though its perspective is right; raised, it floats. The laser
-    is the measure: flat on the handguard's left side, below the rail, on brackets that reach over the shoulder to it.
-    The owner, of one set higher: "Its not attached correctly on the left side. Sits too high".
+    own to the crosshair. Hung far out it stands askew, though its perspective is right; raised, it floats. The owner,
+    of a laser set too high: "Its not attached correctly on the left side. Sits too high". The laser is the measure: it
+    lies in the corner of the handguard's left shoulder, in a ring whose arm hooks on the rail
+    ([[A Hand Really Holds the Grip, the Light Is Clamped On, and a Magazine Shows Its Design]]).
 13. **A laser's beam is short.** "Have it follow the weapon perspective with a short layer effect that tapers off". It
     leaves the lens on the gun's own lines, narrows and fades, and is gone before it is three quarters of the way to the
     crosshair. It goes wherever the gun goes, and takes no colour from the room's light.
@@ -85,7 +86,9 @@ is made of nothing but its folder, and proves it.
    is never turned, squeezed or slid to make a move. The kick and the run alone are shifts of the picture, and are the
    game's own.
 2. **The left hand goes from the owner's own hold to the magazine and back.** While it has the magazine, the two move as
-   one. The right hand stays on the grip, and is seen when the gun lifts.
+   one. The right hand stays on the grip, its thumb over it and its fingers round the front, and is seen when the gun
+   tilts. A magazine in the hand has the design of its inventory picture, from its top down
+   ([[A Hand Really Holds the Grip, the Light Is Clamped On, and a Magazine Shows Its Design]]).
 3. **What is seen falls on what is heard:** the magazine comes free, goes home and is slapped on the game's own sounds.
 4. **Every picture runs off the screen's edge.** Neither the gun nor the arm is ever seen cut off.
 5. **The sights go up and come down at once,** with no picture between and no easing of the zoom.

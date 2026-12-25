@@ -55,4 +55,5 @@ Each is the owner's to change.
 | Less motion | For a player whose machine asks for less motion, the design and the beam stand still |
 
 Links: [[A Gun Takes Its Parts in Slots]], [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]],
-[[One Kit Makes Every Gun Drawn in Code]], [[How a Gun Is Drawn in Code]]
+[[One Kit Makes Every Gun Drawn in Code]], [[How a Gun Is Drawn in Code]],
+[[A Hand Really Holds the Grip, the Light Is Clamped On, and a Magazine Shows Its Design]]
