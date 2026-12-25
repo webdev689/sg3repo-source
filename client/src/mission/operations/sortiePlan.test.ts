@@ -254,9 +254,9 @@ test('nobody lands, walks or is led inside a wall thinner than two samples are a
       here = shut.near(at);
     shut.flood(shut.near(exit), 1, 2);
     assert.equal(shut.room[here] === 2, inside, `${walls.length} walls`);
-    assert.equal(shut.refuses(here, Infinity), inside ? undefined : 'Cut off');
+    assert.equal(shut.refuses(here, Infinity), inside ? undefined : 'No way in');
     // Astride a wall there is nowhere to set four soldiers down, though every sample has room.
-    assert.equal(shut.refuses(shut.near({ x: at.x, z: at.z - 8 }), Infinity), 'Built up');
+    assert.equal(shut.refuses(shut.near({ x: at.x, z: at.z - 8 }), Infinity), 'No room to land');
     // The way in from the walled north is by the open south.
     if (inside) assert.ok(length(at, new Ways(shut).between(at, { x: at.x, z: at.z - 10 })) > 24);
   }

@@ -22,7 +22,6 @@ const world: World = {
   kind: 'frost',
   seed: 5,
   ring: true,
-  brief: '',
   regions: poles.map(([lon, lat], index) => ({
     id: String(index),
     name: 'Post ' + index,

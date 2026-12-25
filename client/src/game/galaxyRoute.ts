@@ -165,7 +165,7 @@ export class GalaxyRoute {
 
   private warm() {
     void this.prepare().catch(() => {
-      this.platform.menus({ kind: 'announce', text: 'Galaxy map unavailable. Interact again to retry.' });
+      this.platform.menus({ kind: 'announce', text: 'The galaxy map did not load. Open it again.' });
     });
   }
 

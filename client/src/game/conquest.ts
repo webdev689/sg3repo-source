@@ -169,9 +169,9 @@ export class Conquest {
     );
     metal(paint, 0, 0, 768, 55);
     metal(paint, 0, 425, 768, 55, 'socket');
-    heading(paint, 'GALACTIC CONQUEST', 22, 28, 33, 412);
+    heading(paint, 'GALAXY MAP', 22, 28, 33, 412);
     paint.text(state.at?.name.toUpperCase() ?? 'ORBIT UNKNOWN', 740, 28, 26, kit.ice, 'display', 'right', 300);
-    paint.text('ANDROMEDA    /    NAVIGATION', 384, 453, 24, kit.muted, 'mono', 'center');
+    paint.text('ANDROMEDA', 384, 453, 24, kit.muted, 'mono', 'center');
     paint.submit(this.pass, target);
   }
 }

@@ -165,7 +165,7 @@ test('the pads say who the Company waits for, and count down only once the room 
   };
   const foot = (more: Partial<BriefCompany> | null, step = 1) =>
     sharedFoot(more && { ...base, ...more }, step, true, { squad: [true, '4 soldiers go down.'], fixed: false });
-  assert.deepEqual(foot(null), { act: 'Ready up', said: 'Reaching the transmat.', can: false });
+  assert.deepEqual(foot(null), { act: 'Ready up', said: 'Connecting to the transmat.', can: false });
   assert.deepEqual(foot({}), { act: 'Ready up', said: '4 soldiers go down.', can: true });
   assert.equal(foot({}, 0).said, 'Mark where you would land. Kestrel chooses.');
   assert.equal(foot({ you: 0 }, 0).said, 'Pick a point on the map to land there.');
@@ -180,10 +180,10 @@ test('the pads say who the Company waits for, and count down only once the room 
     [foot({ plan: null }).can, foot({ plan: null }).said],
     [false, 'Waiting for Kestrel to choose a mission.'],
   );
-  assert.equal(foot({ plan: null, you: 0 }).said, 'Set a landing site at the galaxy table first.');
+  assert.equal(foot({ plan: null, you: 0 }).said, 'Set a landing site on the galaxy map first.');
   assert.equal(foot({ refused: 'quiet' }).can, false);
   assert.match(foot({ refused: 'quiet', you: 0 }).said, /No fighting there now/);
-  assert.match(foot({ refused: 'sides', you: 0 }).said, /pledged to one side/);
+  assert.match(foot({ refused: 'sides', you: 0 }).said, /on the same side of that front/);
   const without = { you: 0, led: false, mates: [mates[1]!] };
   assert.equal(foot({ ...without, plan: null }).said, 'Waiting for whoever leads your Company to choose a mission.');
   assert.equal(foot(without).can, true, 'the rest can be ready before whoever leads comes');
@@ -244,7 +244,7 @@ test('what the squad’s planets send is on their pads, and counted among what t
   assert.deepEqual(carried(['cinder', 'storm']), [frags + 1, patches]);
   assert.deepEqual(carried(['ocean']), [frags, patches + 1]);
   const all = squadPanel({ ...menu, war: { front: null, perks: PERKS } }, null, nobody, { ready: false });
-  assert.equal(all.match(/worlds<\/b>/g)!.length, PERKS.length);
+  assert.equal(all.match(/planets<\/b>/g)!.length, PERKS.length);
   assert.doesNotMatch(squadPanel(menu, null, nobody, { ready: false }), /From your planets/);
 });
 

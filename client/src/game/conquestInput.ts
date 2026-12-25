@@ -431,6 +431,7 @@ export class Navigation {
         // Refresh the hit regions before another press, without submitting another frame.
         if (event.down && stale) refresh?.();
         stale = !event.down;
+        state.touched = event.touch;
         const id = pick(this.x, this.y);
         if (event.down) {
           const action =

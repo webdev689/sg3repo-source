@@ -8,6 +8,7 @@ import { distance, random, shuffled, type XZ } from './land.ts';
 import { partsWithin, pitch, Samples } from './missionGround.ts';
 import { orders } from './provinces.ts';
 import { landmarkNames, type Region } from './regions.ts';
+import { yardNames } from './townPlan.ts';
 
 /** How far a mission reaches from its middle, metres. */
 export const radius = 400;
@@ -84,7 +85,15 @@ const round: readonly (readonly [number, number])[] = Array.from({ length: (2 * 
 }).filter(([i, j]) => Math.hypot(i, j) <= clear + 0.2);
 
 /** Why nobody lands at a point. */
-export type Refusal = 'Past the edge' | 'Open water' | 'Mountainside' | 'Cut off' | 'Too high' | 'Built up' | 'Uneven';
+export type Refusal =
+  | 'Past the edge'
+  | 'Open water'
+  | 'Open lava'
+  | 'Mountainside'
+  | 'No way in'
+  | 'Too high'
+  | 'No room to land'
+  | 'Uneven ground';
 
 /** A mission's ground, and where on it a soldier can get to. */
 export class OpenGround extends Samples {
@@ -187,15 +196,17 @@ export class OpenGround extends Samples {
   /** Why nobody lands at a sample, or nothing where they can. */
   refuses(id: number, top: number): Refusal | undefined {
     if (id < 0 || distance(this.place(id), this.centre) > edge - 8) return 'Past the edge';
-    if (this.shut[id] === 2) return 'Open water';
+    if (this.shut[id] === 2) return this.region.province.terrain === 'cinder' ? 'Open lava' : 'Open water';
     if (this.shut[id] === 1) return 'Mountainside';
-    if (!this.room[id]) return 'Built up';
-    if (this.room[id] !== 2) return 'Cut off';
+    if (!this.room[id]) return 'No room to land';
+    if (this.room[id] !== 2) return 'No way in';
     if (this.heights[id]! > top + above) return 'Too high';
     if (this.flat(id)) return undefined;
     const about = round.map(([i, j]) => this.step(id, i, j));
     if (about.some((next) => this.shut[next] === 1)) return 'Mountainside';
-    return about.some((next) => !this.shut[next] && (!this.room[next] || this.parted[next])) ? 'Built up' : 'Uneven';
+    return about.some((next) => !this.shut[next] && (!this.room[next] || this.parted[next]))
+      ? 'No room to land'
+      : 'Uneven ground';
   }
 }
 
@@ -219,7 +230,7 @@ function placesOf({ sites, landmarks, outskirts }: Region, centre: XZ, far: numb
     add('City plaza', world(plan.centre), 0, 40);
     for (const gate of plan.gates) add(`${capital(gate.name)} gate`, world(gate), 0, 24);
   }
-  for (const yard of outskirts) add(`${capital(yard.kind)} yard`, yard, 0, yard.radius);
+  for (const yard of outskirts) add(yardNames[yard.kind], yard, 0, yard.radius);
   return found;
 }
 

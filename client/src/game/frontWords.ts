@@ -27,6 +27,10 @@ export function frontTitle({ attacker, defender }: Pick<Front, 'attacker' | 'def
   return `${attacker} ${defender === null ? 'moves in' : `attacks ${holderName(defender)}`}`;
 }
 
+/** The only ones who can fight there, where two factions do. */
+export const onlySides = ({ attacker, defender }: Pick<Front, 'attacker' | 'defender'>): string =>
+  [attacker, defender].filter(Boolean).join(' and ') + ' only';
+
 /** Whose side a commander of `pledge` is on there: the attack's, the defense's, or neither. */
 export function sideOf(
   front: Pick<Front, 'attacker' | 'defender'>,

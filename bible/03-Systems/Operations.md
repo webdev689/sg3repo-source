@@ -30,11 +30,12 @@ code:
 # Operations
 
 Whole regions made from a seed: land, roads, towns, a city and the weather over them, for squads to come back to under
-different orders. The game plays three missions on them ([[Operations Are Built in the Game Itself Now]]): jobs in open
-country, 800 m across, a walled place about 200 m across to hold, and a battle for command posts between two factions
-([[Conquest]]). Which of them a place has is decided by the war there ([[The War]]). A commander warps to a planet, sets
-a landing site on the galaxy map, picks where to land at a transmat pad's briefing, and goes down
-([[The Vessel's Stations]]).
+different orders. The game plays three missions on them ([[Operations Are Built in the Game Itself Now]]): Operation,
+jobs in open country 800 m across; Defense, a walled place about 200 m across to hold; and [[Conquest]], a battle for
+command posts between two factions. Players read Extraction for what these notes call the way out
+([[The Galaxy's Text Says What Is There, With One Name for Each Thing]]). Which of the three a place has is
+decided by the war there ([[The War]]). A commander warps to a planet, sets a landing site on the galaxy map, picks
+where to land at a transmat pad's briefing, and goes down ([[The Vessel's Stations]]).
 
 ## See it
 

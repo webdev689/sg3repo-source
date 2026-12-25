@@ -1,5 +1,5 @@
 // What the player is told of a mission to hold a place: its clock, the machine and the gates, where to go, and what
-// use does here. The words are stand-ins.
+// use does here.
 import type { HoldGate, HoldState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { ctx, edge } from './frame.ts';
@@ -54,7 +54,7 @@ export function holdStrips({ phase, clock: left, span, exit, core, gates: all, o
   if (outcome) return;
   if (phase === 'ready') strip('SET UP / FIRST WAVE', clock(left), 1 - left / span);
   else if (phase === 'held') strip('HOLD FOR', clock(left), 1 - left / span);
-  else wayStrip(exit, 'PLACE HELD');
+  else wayStrip(exit, 'DEFENSE DONE');
   // Its work done, neither the machine nor its gates matter any more.
   if (phase === 'done') return;
   const inner = all.filter((gate) => gate.inner),
@@ -96,7 +96,7 @@ export function holdOrders(run: Holding, use: string): Orders {
       'Set up',
       [...open.slice(0, 1).map((gate) => stop(run, gate, gate.inner ? 'Inner gate' : 'Outer gate', 'Open')), machine],
       `${use}   Hold at a gate to shut it`,
-      found || 'Bars stop bodies, not rounds.',
+      found || 'Gates stop enemies, not shots.',
     ];
   return [
     'Protect the machine',

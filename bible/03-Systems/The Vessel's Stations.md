@@ -32,7 +32,7 @@ What the commander can walk up to and use on their vessel's deck
 
 | Station | Where | What it opens |
 |---|---|---|
-| The galaxy table | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
+| The galaxy map | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
 | Operations | The large screen before the hangar rail | The vessel: its name and paint, its ordnance and its modules |
 | The four transmat pads | The bridge, under its windows | The way down to a mission ([[Operations]]) |
 | The crew console | The passage | The crew, what each carries, and the vessel's stores |
@@ -74,7 +74,7 @@ What the commander can walk up to and use on their vessel's deck
 ## The transmat pads
 
 - Standing on any of the four is enough, whichever way the commander looks. With no landing site set, the prompt says
-  so, and the compass points at the galaxy table. Once one is set the compass points at the nearest pad, and E,
+  so, and the compass points at the galaxy map. Once one is set the compass points at the nearest pad, and E,
   controller A or a tap on the prompt opens the briefing, from which the squad goes down ([[Operations]]).
 - What a mission is played with loads as the first site is set, so a player who never goes on one does without it. Where
   it does not load, the pad says so and offers to try again.
@@ -87,7 +87,7 @@ What the commander can walk up to and use on their vessel's deck
 
 ## Warping to a planet
 
-- The galaxy table opens a planet only once the vessel is at it, and until then offers to warp there
+- The galaxy map opens a planet only once the vessel is at it, and until then offers to warp there
   ([[A Vessel Warps to a Planet Before It Can Be Used]]). The map closes for it.
 - The page sends the `warp` act with the planet's name. The rules take it on the deck of a vessel in service, from a
   list of the map's 36 planets, and write the file.

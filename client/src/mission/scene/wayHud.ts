@@ -1,5 +1,4 @@
-// What every kind of mission tells the player alike: a place's bearing on the compass, a clock, and the way out. The
-// words are stand-ins.
+// What every kind of mission tells the player alike: a place's bearing on the compass, a clock, and the way out.
 import type { WayOut } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { length } from '../operations/ways.ts';
@@ -57,9 +56,9 @@ export const wayHint = (run: Seen, exit: WayOut): Prompt | undefined =>
 export function wayOrders(run: Seen, exit: WayOut, use: string): Orders {
   const called = exit.phase !== 'ready';
   return [
-    'Get out',
+    'Extract',
     [stop(run, exit, 'Transmat', called ? 'Called' : 'Ready to call')],
     called ? 'Be inside the ring when it leaves.' : `${use}   Call it from the pad`,
-    called ? 'It leaves whether or not you are there.' : '',
+    called ? 'It does not wait for anyone.' : '',
   ];
 }

@@ -84,8 +84,8 @@ test('the wrist gives the two posts most wanted and why, and the way out once th
   const told = (diff?: Partial<ConquestState<unknown>>) => orders(diff)[1].map(({ title, hint }) => [title, hint]);
   assert.equal(orders()[0], 'Posts 1 / 5');
   assert.deepEqual(told(), [
-    ['Post B', 'Nobody has it'],
-    ['Post C', 'Nobody has it'],
+    ['Post B', 'Open post'],
+    ['Post C', 'Open post'],
   ]);
   assert.deepEqual(told({ posts: but(0, { near: [0, 3], hold: 0.4 }) })[1], ['Post A', 'Defend it']);
   assert.equal(told({ won: 60, exit: { ...exit, phase: 'ready' } })[0]![1], 'Ready to call');
@@ -106,5 +106,8 @@ test('what lies on the field is named as it is taken, and counted on the wrist o
   const here = at(-50, state({ finds: [far, lies], use: { does: 'take', held: 0, seconds: 0.6 } }));
   assert.equal(conquestHint(here, 'E')?.[0], 'E   Hold · Take 2 Alloy');
   assert.equal(conquestOrders(here, 'E')[3], 'Found: 10 Shards');
-  assert.equal(conquestOrders(at(-50, state({ finds: [lies] })), 'E')[3], 'Every soldier lost costs their side one.');
+  assert.equal(
+    conquestOrders(at(-50, state({ finds: [lies] })), 'E')[3],
+    'Each soldier lost costs that side 1 reinforcement.',
+  );
 });

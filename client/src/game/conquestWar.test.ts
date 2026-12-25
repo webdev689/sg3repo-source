@@ -65,7 +65,7 @@ test('the player own fronts come first, then whichever closes soonest, and what 
 test('a mission is flown only at a front, and at a contest only for one of its sides', () => {
   assert.equal(barred(told(), contest.region), undefined);
   assert.equal(barred(told('Dorset'), contest.region), undefined);
-  assert.equal(barred(told(), landing.region), 'Not your fight');
+  assert.equal(barred(told(), landing.region), 'Jovian and Saturnian only');
   assert.equal(barred(told(null), landing.region), 'Join a faction first');
   assert.equal(barred(told(null), descent.region), undefined, 'anyone may stop the Lattice');
   assert.equal(barred(told(), 'rusk/brass-gate'), 'No fighting here');

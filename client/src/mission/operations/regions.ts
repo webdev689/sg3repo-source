@@ -33,16 +33,16 @@ export type Region = Operation & {
 };
 type Geo = ReturnType<typeof geography>;
 export const landmarkNames: Record<LandmarkKind, string> = {
-  village: 'Company housing',
-  wreck: 'Freighter impact',
+  village: 'Town',
+  wreck: 'Crashed freighter',
   checkpoint: 'Abandoned checkpoint',
-  mine: 'Deep shaft',
+  mine: 'Mine',
   convoy: 'Stranded convoy',
-  power: 'Grid substation',
-  overrun: 'Consumed settlement',
-  evac: 'Evacuation queue',
+  power: 'Power station',
+  overrun: 'Overrun town',
+  evac: 'Evacuation line',
   city: 'Walled city',
-  platform: 'Offshore loading rig',
+  platform: 'Offshore rig',
 };
 
 function plots(geo: Geo, roads: Road[], sites: Site[], seed: number) {

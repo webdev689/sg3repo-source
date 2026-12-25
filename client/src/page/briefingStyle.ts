@@ -259,7 +259,11 @@ export const briefingStyle = `
  #briefing .brEmpty i{display:none}
  #briefing .brSquad aside{display:grid;grid-template-columns:1fr}
 }
+@media(max-width:620px),(max-height:560px){
+ #briefing #brOrders dl div{flex-direction:column;align-items:flex-start;justify-content:center;gap:.1em}
+}
 @media(max-width:620px){
+ #briefing .brKinds button{flex-direction:column;align-items:flex-start;justify-content:center;gap:.15em}
  #briefing #brMates small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  #briefing header{gap:.8em;padding:0 .9em}
  #briefing header img{display:none}

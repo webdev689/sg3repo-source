@@ -75,7 +75,7 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
   assert.match(rolls, />Isotope<\/b> · Level 1/, 'and its name, for who cannot tell the colours apart');
   assert.match(gunName(board, book, issued!), /^Sentry · /);
   assert.doesNotMatch(own, /Brought home/);
-  const report = { id: 'm1', at: now, place: 'Relay', objective: 'Open country', primary: true, credits: 100 };
+  const report = { id: 'm1', at: now, place: 'Relay', objective: 'Operation', primary: true, credits: 100 };
   const flown = { ...report, success: true, results: [], saved: [], found: { variant: 1, tier: 2 } };
   const life = { ...rest.life, report: flown };
   const home = consoleBoard(data, { ...rest, life, board, who: lead!.id, gun: issued!.id }, book);

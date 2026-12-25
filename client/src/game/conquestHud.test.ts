@@ -25,13 +25,12 @@ const screens = [
 const grounds = ['salt-ladder', 'bronze-dune', 'well-seven', 'clay-basin', 'silk-road', 'rust-lantern', 'picket-line'];
 function briefing() {
   const faction = { id: 'crimson', short: 'Crimson', name: 'Crimson Foundry', color: '#ff7461' };
-  const system = { id: 'vesper', sector: 'haven', name: 'Vesper', palette: 0, brief: '' };
-  const sector = { id: 'haven', name: 'Haven Reach', brief: '' };
+  const system = { id: 'vesper', sector: 'haven', name: 'Vesper', palette: 0 };
+  const sector = { id: 'haven', name: 'Haven Reach' };
   const world: World = {
     id: 'nacre',
     name: 'Nacre',
     kind: 'ocean',
-    brief: 'One more region will put your faction in control.',
     seed: 3,
     ring: false,
     system: 'vesper',
@@ -92,18 +91,18 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
       assert.equal(paint.pick(brief.x + brief.w * 0.72, height - 40), id);
     };
     state.level = 0;
-    render('Explore Vesper', 'open-system');
+    render('View Vesper', 'open-system');
     assert.equal(paint.pick(24, stage.y / 2), 'bridge');
     assert.equal(paint.pick(width - 32, stage.y / 2), 'index');
     assert.equal(paint.pick(stage.w * 0.5, stage.y + 26), 'layer-power');
     assert.equal(paint.pick(stage.w - 30, stage.y + stage.h - 25), 'zoom-in');
     state.level = 1;
-    render('Explore Vesper', 'open-system');
+    render('View Vesper', 'open-system');
     assert.equal(paint.pick(30, stage.y + 26), 'up');
     state.level = 2;
     render('Warp to Nacre', 'warp');
     state.guest = true;
-    render('Leader sets the course', 'held');
+    render('Only your leader warps', 'held');
     [state.guest, state.at] = [false, state.world];
     render('View landing sites', 'inspect');
     state.at = null;
@@ -154,8 +153,8 @@ test('the kit distinguishes active tabs and the picked site from unknown region 
     draw();
     label('Landing ' + site, 'signal', kit.gold);
     label(`SITE ${site + 1} OF 7`, 'mono', kit.muted);
-    label('4 of 7 to hold', 'mono', kit.muted);
-    const top = label('REGION CONTROL', 'display', kit.text);
+    label('4 of 7 to control', 'mono', kit.muted);
+    const top = label('REGIONS', 'display', kit.text);
     const bottom = label('Crimson', 'signal', kit.text);
     const bars = gradients.filter(([x, y]) => x >= brief.x && y > top && y < bottom);
     assert.equal(bars.length, state.world.regions.length);
@@ -243,7 +242,7 @@ test('with the war told, the panel says who holds the planet, what is fought ove
     assert.equal(own.pick, 'land', width + 'x' + height);
     assert.ok(own.words.includes('You defend') && own.words.includes('40%') && own.words.includes('Conquest'));
     const other = draw('Jovian');
-    assert.ok(other.pick !== 'land' && other.words.includes('Not your fight'));
+    assert.ok(other.pick !== 'land' && other.words.includes('Dorset and Crimson only'));
     assert.ok(draw(null).words.includes('Join a faction first'));
     state.site = 0;
     const quiet = draw('Crimson');

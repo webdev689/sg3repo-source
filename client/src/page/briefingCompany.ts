@@ -43,7 +43,7 @@ export interface Foot {
 const barred: Readonly<Record<NonNullable<BriefCompany['refused']>, string>> = {
   ground: 'That mission did not start. Choose another.',
   quiet: 'No fighting there now. Set a landing site on a front.',
-  sides: 'Only commanders pledged to one side of that front can fight there.',
+  sides: 'Everyone in your Company must be on the same side of that front.',
 };
 
 const sentence = (words: string) => words[0]!.toUpperCase() + words.slice(1);
@@ -62,7 +62,7 @@ export function sharedFoot(
 ): Foot {
   const act = step ? 'Ready up' : 'Squad',
     held = (said: string): Foot => ({ act, said, can: !step && shown });
-  if (!company) return held('Reaching the transmat.');
+  if (!company) return held('Connecting to the transmat.');
   const { mates, you, led, ready, plan, count, wait, refused, flown } = company,
     leads = leading(company),
     first = mates.find((mate) => mate.leads)?.name ?? 'whoever leads your Company';
@@ -70,7 +70,7 @@ export function sharedFoot(
   if (flown) return held('Your Company is on a mission. You go on the next one.');
   if (count !== null) return { act: 'Cancel', said: `Transmat in ${count}`, can: true, counting: true };
   if (!plan)
-    return held(leads ? 'Set a landing site at the galaxy table first.' : `Waiting for ${first} to choose a mission.`);
+    return held(leads ? 'Set a landing site on the galaxy map first.' : `Waiting for ${first} to choose a mission.`);
   if (refused) return held(leads ? barred[refused] : `Waiting for ${first} to choose another.`);
   if (!step) {
     const picks = leads

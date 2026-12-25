@@ -39,9 +39,9 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
 | Front | Who may fight | Missions | How it ends |
 | --- | --- | --- | --- |
 | A faction attacks another | Commanders of those two, each for their own | [[Conquest]] | 48 h, or the bar full or empty |
-| The Lattice comes for a region | Anyone, together | Hold a place, open country | 48 h, or the bar full or empty |
+| The Lattice comes for a region | Anyone, together | Defense, Operation | 48 h, or the bar full or empty |
 | The Axis stands over a planet | Anyone, together | As above, at three of its regions | 72 h, or the bar full or empty |
-| A lost region to take back | Anyone, together | Open country, hold a place | The bar full, or 72 h with nobody there unless it is coming free |
+| A lost region to take back | Anyone, together | Operation, Defense | The bar full, or 72 h with nobody there unless it is coming free |
 
 - **The bar** runs from 0, beaten off, to 1, taken. A fight between factions starts in the middle, nearer 0 on a planet
   its defender controls and nearer still on one they dominate.
@@ -72,14 +72,14 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
 Each of the seven lands gives one thing to every commander of the faction that controls a planet of it, once however
 many it has. A Company of several factions has all of theirs (`perks.ts`, `worlds.rs`).
 
-| Land | What it sends |
+| Land (as the map names it) | What it sends |
 | --- | --- |
-| Spore | One more shared revive |
+| Spore (Forest) | One more shared revive |
 | Ocean | One more Medpatch each |
-| Cinder | One more frag each |
+| Cinder (Volcanic) | One more frag each |
 | Storm | One more call each of every strike that runs out |
-| Frost | Orbital support is ready 10% sooner |
-| Desert | The way out arrives 20% sooner |
+| Frost (Ice) | Orbital support is ready 10% sooner |
+| Desert | The transmat arrives 20% sooner |
 | Crystal | The codex shows enemies to 90 m rather than 60 |
 
 In Conquest the side that controls the planet has 20 more reinforcements as well.

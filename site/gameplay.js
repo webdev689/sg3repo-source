@@ -4,7 +4,7 @@ const assets = {
   trailer: ['Bring Them Home', 'Gameplay trailer', 'film/stargrim.mp4', 'images/front.jpg', '0:20'],
   panther: ['Panther test run', 'Gameplay', 'images/panther.jpg'],
   corridor: ['The Hollow Orbit', 'Gameplay', 'images/corridor.jpg'],
-  map: ['Galactic conquest', 'Gameplay', 'images/map.jpg'],
+  map: ['Galaxy map', 'Gameplay', 'images/map.jpg'],
   beacon: ['Orbital support', 'Gameplay', 'images/beacon.jpg'],
   extract: ['Extraction on Raum', 'Gameplay', 'images/extract.jpg'],
   commander: ['The commander', 'Gameplay', 'images/commander.jpg'],

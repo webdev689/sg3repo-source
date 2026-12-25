@@ -167,7 +167,7 @@ async function city(device: GPUDevice, target: GPUTexture): Promise<Record<strin
 
 async function chart(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
   const pass = await ConquestPass.create(device, FORMAT, await sheet(2048, 584));
-  const world = { id: 'nacre', name: '', seed: 3, kind: '', system: '', brief: '', ring: true, regions: [] };
+  const world = { id: 'nacre', name: '', seed: 3, kind: '', system: '', ring: true, regions: [] };
   const data = { worlds: [world], systems: [], sectors: [], factions: [] };
   const paint = new ChartPaint({ logo: [2, 2, 560, 120, 1, 0, 0, 1] }, data);
   const size = { width: WIDTH, height: HEIGHT, ratio: 1 };

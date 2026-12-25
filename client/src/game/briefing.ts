@@ -226,7 +226,7 @@ export class Briefing {
         () => this.active && this.say({ failed: 'The map did not load. Choose the mission again.' }),
       );
     } catch {
-      this.say({ failed: 'No landing here today. Choose the walled place, or another landing site.' });
+      this.say({ failed: 'This site has no room for that mission. Choose Defense, or another landing site.' });
     }
   }
 

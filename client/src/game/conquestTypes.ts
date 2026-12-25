@@ -22,19 +22,16 @@ export interface World {
   seed: number;
   kind: string;
   system: string;
-  brief: string;
   ring: boolean;
   regions: Region[];
 }
 export interface Sector {
   id: string;
   name: string;
-  brief: string;
 }
 export interface System {
   id: string;
   name: string;
-  brief: string;
   sector: string;
   palette: number;
 }
@@ -85,6 +82,8 @@ export interface ChartState {
   scroll: number;
   query: string;
   searchKeys?: boolean;
+  /** Whether the last press was a finger's. */
+  touched?: boolean;
   filter: string;
   systemsOpen?: boolean;
   /** The war as last told; null or none where there is no report of it. */
@@ -142,7 +141,7 @@ export interface Paint {
 // without an ownership or threat update is unclaimed or free of the Lattice.
 export function survey(world: World) {
   const total = world.regions.length;
-  return total ? total + ' regions' : 'Safe haven';
+  return total ? total + ' regions' : 'Safe city';
 }
 
 /** Whose a planet is, or how many regions it has where nobody has told. */

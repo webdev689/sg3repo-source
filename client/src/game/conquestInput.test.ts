@@ -16,7 +16,6 @@ function planet(id: string, system: string): World {
     kind: 'ocean',
     seed: 1,
     ring: false,
-    brief: '',
     regions:
       id === 'raum'
         ? []
@@ -39,11 +38,10 @@ function chart() {
   const systems = ['keel', 'vesper', 'sable'].map((id, index) => ({
     id,
     name: id,
-    brief: '',
     palette: index,
     sector: index === 2 ? 'pale-veil' : 'haven',
   }));
-  const sectors = ['haven', 'pale-veil'].map((id) => ({ id, name: id, brief: '' }));
+  const sectors = ['haven', 'pale-veil'].map((id) => ({ id, name: id }));
   const factions = ['crimson', 'jovian'].map((id) => ({ id, name: id, short: id, color: '#ffffff' }));
   const state = initial(
     { worlds, systems, sectors, factions },

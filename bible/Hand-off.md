@@ -131,16 +131,20 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[The War Has a Few Live Fronts, and Is Strictly PvE]]): the four factions and the Lattice fight over 164 regions
   on a few live fronts, the only places with missions. A mission moves its front once the room that ran it reports it,
   a planet's holder gets something from it on every mission, and the galaxy map shows who holds what.
+- **All of the galaxy's text keeps the text rules**
+  ([[The Galaxy's Text Says What Is There, With One Name for Each Thing]]): the map, the briefing, the missions and
+  their results, with each planet's line told from its real land and weather. The words are Claude's calls. The owner
+  can change any of them on the text board, which has a section for them ([[Using the Text Board]]).
 - **Conquest, the mission between two factions** ([[Conquest]]): five command posts, two armies of the game's own
   soldiers with numbers that run out, a Panther and a Meerkat each to drive, and the way out at the end.
-- **Operations' missions are in the game** ([[Operations]]), on 31 planets, all from a seed: three jobs in open country,
-  a walled place to hold, and Conquest. A vessel warps to a planet, a landing site is set on its globe, and a transmat
-  pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
-  squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
-  Last Stand the player goes on as one of them. A Company of up to four hears of a mission wherever each is, marks
-  landings, readies and goes down to it together ([[The Shared Mission]]). The enemy is a horde
-  ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]) that holds the jobs from the start and is thin
-  between them ([[Enemies Hold the Jobs, and Few Walk Between Them]]), everyone's vessel hangs in the sky
+- **Operations' missions are in the game** ([[Operations]]), on 31 planets, all from a seed: Operation, three jobs in
+  open country; Defense, a walled place to hold; and Conquest. A vessel warps to a planet, a landing site is set on
+  its globe, and a transmat pad opens the briefing: the mission, five difficulties, a map with every guarded place on
+  it to land by, and the squad's pads. Up to three of the player's own crew go down beside them, take orders, fight,
+  revive and carry, and in Last Stand the player goes on as one of them. A Company of up to four hears of a mission
+  wherever each is, marks landings, readies and goes down to it together ([[The Shared Mission]]). The enemy is a
+  horde ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]) that holds the jobs from the start and is
+  thin between them ([[Enemies Hold the Jobs, and Few Walk Between Them]]), everyone's vessel hangs in the sky
   ([[Everyone's Vessel Shows in the Sky Over a Mission]]), and each soldier has their own traits, drills, limbs and
   weapon perks down there ([[Starfarers in the Field]]). `npm run survey` opens the land alone.
 - **Each planet has its own music, made as it plays, and its own air** ([[The Planets' Music and Air]]): weather and
@@ -323,6 +327,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Waits on the owner
 
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
+- The galaxy's new words, on the text board: Claude's until the owner changes them.
 - The war's own numbers and what each land gives ([[The War]]), which are Claude's calls until the owner changes them.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game

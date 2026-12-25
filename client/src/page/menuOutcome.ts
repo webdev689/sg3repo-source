@@ -1,4 +1,4 @@
-// How a mission ended. The words are stand-ins until the owner says what a mission's end shows.
+// How a mission ended.
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Outcome } from '../platform/outcome.ts';
 import type { Menus } from './menu.ts';
@@ -7,21 +7,21 @@ import { lootList } from './recovery.ts';
 import { plainText } from './starfarerService.ts';
 
 const held: Readonly<Record<Outcome['how'], readonly [string, string, string]>> = {
-  out: ['Extraction complete', 'Place held', 'The machine finished and you got out.'],
-  left: ['Transmat gone', 'Left behind', 'The place was held, but the transmat left without you.'],
-  lost: ['Signal lost', 'Machine destroyed', 'The mission failed with the machine.'],
+  out: ['Extraction complete', 'Defense complete', 'The machine finished and you extracted.'],
+  left: ['Transmat gone', 'Left behind', 'The machine finished, but the transmat left without you.'],
+  lost: ['Signal lost', 'Machine destroyed', 'The mission cannot go on without it.'],
   down: ['Signal lost', 'Soldier down', 'No one was left to bring you back.'],
 };
 /** An open mission's, where they are not the same. */
 const open: Partial<typeof held> = {
-  out: ['Extraction complete', 'Mission complete', 'Every job is done and you got out.'],
+  out: ['Extraction complete', 'Mission complete', 'Every job is done and you extracted.'],
   left: ['Transmat gone', 'Left behind', 'Every job is done, but the transmat left without you.'],
 };
 /** A fight's for posts. */
 const fought: Partial<typeof held> = {
-  out: ['Extraction complete', 'Field won', 'The enemy broke and you got out.'],
-  left: ['Transmat gone', 'Left behind', 'The field was won, but the transmat left without you.'],
-  lost: ['Signal lost', 'Field lost', 'Your army has nobody left to send.'],
+  out: ['Extraction complete', 'Conquest won', 'The enemy army broke and you extracted.'],
+  left: ['Transmat gone', 'Left behind', 'You won the Conquest, but the transmat left without you.'],
+  lost: ['Signal lost', 'Conquest lost', 'Your side has no reinforcements left.'],
 };
 /** One a room ran, the same way. */
 const together: Partial<typeof held> = { down: ['Signal lost', 'Squad down', 'Nobody was left standing.'] };
@@ -41,7 +41,7 @@ export function outcomeCard(outcome: Outcome): string {
           : `Machine ${outcome.machine}%`,
     time = Math.floor(seconds);
   return card(
-    badge(top, 'Operation') +
+    badge(top, 'Mission') +
       title(name) +
       `<p>${line}</p><p class="note">${said} · ${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}</p>` +
       (paid ? lootList('Paid', paid) || '<p class="note">No pay for work left undone.</p>' : '') +

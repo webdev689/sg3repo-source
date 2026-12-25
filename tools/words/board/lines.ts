@@ -19,6 +19,10 @@ const WEBSITE = 'Website and launcher';
  *  mission's dialogue is set out by the story, whatever file holds it. */
 const AREAS: readonly (readonly [string, RegExp])[] = [
   [DIALOGUE, /mission\/(dialogue|passageDialogue|rescueDialogue)\.ts$/],
+  [
+    'Galaxy map, briefings and missions',
+    /game\/(conquest|galaxy|frontWords|planetWords|briefing|transmatPads|companyCall)|page\/(briefing|menuOutcome)|warWords|operations\/(regions|provinces|sortiePlan|townPlan|conquestPlan)|scene\/(hold|sortie|conquest|way)Hud/,
+  ],
   ['Sol Court voices', /courtResidents|crew\/marketStock|recruitIdentity|recruitRoster/],
   ['Practice and backup lines', /^crates\//],
   ['Mission objectives', /introObjective|mission\/repairs/],
@@ -27,10 +31,7 @@ const AREAS: readonly (readonly [string, RegExp])[] = [
   ['Menus and settings', /page\/(menu|settings|opening|notice|perf|inspect\.)|client\/index\.html/],
   ['Gear, items and shops', /market|foundry|armory|item|weapon|loot|pauseInventory|fieldSources|liveries/i],
   ['Commander, crew and friends', /commander|starfarer|social|friends|envoy|recruit|serviceRank|crew\/|vesselName/i],
-  [
-    'Sol Court, your vessel and the galaxy',
-    /src\/game\/|page\/(console|operations)|platform\/(ordnance|vesselModules)/,
-  ],
+  ['Sol Court and your vessel', /src\/game\/|page\/(console|operations)|platform\/(ordnance|vesselModules)/],
   ['Accounts, connection and errors', /./],
 ];
 export const areas = [...AREAS.map(([name]) => name), WEBSITE];
