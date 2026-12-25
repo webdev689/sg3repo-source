@@ -59,3 +59,78 @@ export async function mipmapper(
       }
   };
 }
+
+/** A picture at one level: its premultiplied pixels, each its four bytes in one number, and its size. */
+interface Level {
+  readonly data: Uint32Array<ArrayBuffer>;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Every other byte of a pixel: two of its colours, with room above each for a sum of them. */
+const PAIR = 0x00ff00ff;
+
+/** Between two pixels, `share` of 256 of the way to the second. */
+function between(a: number, b: number, share: number): number {
+  if (a === b) return a;
+  const rest = 256 - share;
+  const low = (a & PAIR) * rest + (b & PAIR) * share + 0x00800080,
+    high = ((a >>> 8) & PAIR) * rest + ((b >>> 8) & PAIR) * share + 0x00800080;
+  return ((low >>> 8) & PAIR) | (high & ~PAIR);
+}
+
+function halved({ data, width, height }: Level): Level {
+  const [w, h] = [Math.max(1, width >> 1), Math.max(1, height >> 1)];
+  const small = new Uint32Array(w * h);
+  let to = 0;
+  if (width % 2 === 0 && height % 2 === 0) {
+    for (let y = 0; y < h; y++)
+      for (let x = 0, from = 2 * y * width; x < w; x++, from += 2, to++) {
+        const left = data[from]!,
+          right = data[from + 1]!,
+          under = data[from + width]!,
+          across = data[from + width + 1]!;
+        if (!(left | right | under | across)) continue;
+        const low = (left & PAIR) + (right & PAIR) + (under & PAIR) + (across & PAIR) + 0x00020002,
+          high =
+            ((left >>> 8) & PAIR) +
+            ((right >>> 8) & PAIR) +
+            ((under >>> 8) & PAIR) +
+            ((across >>> 8) & PAIR) +
+            0x00020002;
+        small[to] = ((low >>> 2) & PAIR) | (((high >>> 2) & PAIR) << 8);
+      }
+    return { data: small, width: w, height: h };
+  }
+  // A side that halves unevenly is read between its pixels, where the middle of each smaller one falls.
+  for (let y = 0; y < h; y++) {
+    const down = ((y + 0.5) * height) / h - 0.5,
+      top = Math.floor(down) * width,
+      under = Math.min(Math.floor(down) + 1, height - 1) * width,
+      below = Math.round((down % 1) * 256);
+    for (let x = 0; x < w; x++, to++) {
+      const over = ((x + 0.5) * width) / w - 0.5,
+        left = Math.floor(over),
+        right = Math.min(left + 1, width - 1),
+        beside = Math.round((over % 1) * 256);
+      const upper = between(data[top + left]!, data[top + right]!, beside),
+        lower = between(data[under + left]!, data[under + right]!, beside);
+      small[to] = between(upper, lower, below);
+    }
+  }
+  return { data: small, width: w, height: h };
+}
+
+/** Every level of a picture of straight-alpha `pixels`, which it premultiplies in place, as an upload from a canvas
+ *  and `mipmapper` give them. For a picture that changes again and again: it takes no pass of the GPU. */
+export function shrunk(pixels: Uint8ClampedArray<ArrayBuffer>, width: number, height: number): Level[] {
+  const data = new Uint32Array(pixels.buffer);
+  for (let i = 0; i < data.length; i++) {
+    const alpha = data[i]! >>> 24;
+    if (alpha === 255 || !data[i]) continue;
+    for (let k = 4 * i; k < 4 * i + 3; k++) pixels[k] = Math.round((pixels[k]! * alpha) / 255);
+  }
+  const all: Level[] = [{ data, width, height }];
+  while (all.length < levels(width, height)) all.push(halved(all.at(-1)!));
+  return all;
+}

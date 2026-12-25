@@ -40,6 +40,7 @@ export function recordingDevice() {
     textures: Texture[] = [],
     writes: [Buffer, number][] = [],
     uploads: [unknown, Texture][] = [],
+    sent: [Texture, number, number[]][] = [],
     passes: Step[][] = [],
     drawnInto: GPURenderPassColorAttachment[] = [],
     copies: [Texture, number][] = [],
@@ -88,7 +89,13 @@ export function recordingDevice() {
         uploads.push([from.source, to.texture]);
         shows.set(to.texture, from.source);
       },
-      submit: (sent: { name: string }[]) => void submitted.push(sent.map(({ name }) => name)),
+      writeTexture: (
+        { texture, mipLevel = 0 }: { texture: Texture; mipLevel?: number },
+        _data: unknown,
+        _layout: unknown,
+        size: number[],
+      ) => void sent.push([texture, mipLevel, size]),
+      submit: (buffers: { name: string }[]) => void submitted.push(buffers.map(({ name }) => name)),
     },
     createCommandEncoder: () => ({
       name: 'encoder ' + encoders++,
@@ -124,7 +131,10 @@ export function recordingDevice() {
     }),
   };
   const gpu = device as unknown as GPUDevice;
-  return { device: gpu, pipelines, buffers, textures, uploads, writes, passes, drawnInto, copies, samplers, submitted };
+  return {
+    ...{ device: gpu, pipelines, buffers, textures, uploads, sent, writes },
+    ...{ passes, drawnInto, copies, samplers, submitted },
+  };
 }
 
 /** The screen the world is drawn into. */
