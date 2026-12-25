@@ -137,3 +137,17 @@ test('supplies from when they were sold one at a time are paid back once, with t
   assert.equal(settled([5, 1, 0, 1, 0]).credits, credits + 15 * 3, 'only those brought home since');
   assert.equal(settled([]).credits, credits + 15 * 3);
 });
+
+test('a crew file with a name every object has, or a number past counting, is refused however deep it lies', () => {
+  const { open, data } = browser();
+  syncCrew(open, owner(name, 'Crimson', service));
+  const good = data.get(primary)!;
+  assert.ok(good.includes('"mastery":{}'));
+  const holding = (inside: string) => good.replace('"mastery":{}', `"mastery":{},"kept":${inside}`);
+  data.set(primary, holding('{"a":[{"b":1e300}]}'));
+  assert.equal(checkCrew(open, name).error, undefined);
+  for (const bad of ['{"__proto__":{}}', '[{"constructor":1}]', '{"a":{"prototype":1}}', '[[1e999]]', '{"a":-1e400}']) {
+    data.set(primary, holding(bad));
+    assert.match(checkCrew(open, name).error ?? '', /unreadable/, bad);
+  }
+});

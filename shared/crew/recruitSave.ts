@@ -173,16 +173,25 @@ function validate(crew: Roster, commander: string) {
   }
 }
 
+/** That no name in it is one every object has already, and every number is one JSON can write again. Walking what was
+ *  parsed costs a quarter of a reviver, which JSON.parse would call for each value. */
+function checkPlain(value: unknown): void {
+  if (typeof value === 'number') check(Number.isFinite(value));
+  else if (Array.isArray(value)) value.forEach(checkPlain);
+  else if (row(value))
+    for (const name of Object.keys(value)) {
+      check(name !== 'prototype' && !Object.hasOwn(Object.prototype, name));
+      checkPlain(value[name]);
+    }
+}
+
 // Leave imports, medical records and older extensions intact. Reject invalid
 // input before JSON serialization could silently replace a nonfinite number.
 function decode(raw: string, commander: string): { crew: Roster; aged: boolean } {
   try {
     check(raw.length <= limit && new TextEncoder().encode(raw).length <= limit);
-    const crew = JSON.parse(raw, (name: string, value: unknown) => {
-      check(name !== 'prototype' && !Object.hasOwn(Object.prototype, name));
-      check(typeof value !== 'number' || Number.isFinite(value));
-      return value;
-    }) as Roster;
+    const crew = JSON.parse(raw) as Roster;
+    checkPlain(crew);
     // What the debrief fills in, for a crew file from before it.
     crew.memorial ??= [];
     for (const person of crew.soldiers) {
