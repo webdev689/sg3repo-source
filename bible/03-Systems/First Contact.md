@@ -72,11 +72,8 @@ progress, while the player falls behind.
 
 Use the centerline and half-width at the same Z for the visible hull, deck height,
 line of sight and navigation. Check the slanted stretches at their narrowest point.
-Keep a route back through the passage while the player can still pick up tags. No order, marker, map pin or tally
-points to one ([[The Team Tags Are No Objective, and the Dialogue Does Not Branch]]): the light on the body does.
-Speaking stops inside five metres of a body. Tag recovery is silent. A collected tag
-offers a separate playback prompt between five and twelve metres away. Return to the
-body during playback to stop it. Pause → Squad keeps the text.
+Keep a route back through the passage. Three fallen recruits lie along it, and nothing is taken from them
+([[Every Inventory Item Is Drawn in Code, and the Team Tags Are Gone]]). Speaking stops inside five metres of a body.
 
 ## The long walk
 

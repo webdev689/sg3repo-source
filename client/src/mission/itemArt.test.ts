@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { itemCell, itemSide } from '../platform/loot.ts';
+import { drawItem } from './itemArt.ts';
+
+test('an item is drawn from its own cell once the sheet is in, which is asked for again after a failure', async (t) => {
+  let now = 0;
+  let down = true;
+  t.mock.method(performance, 'now', () => now);
+  t.mock.method(console, 'warn', () => {});
+  const asked = t.mock.method(globalThis, 'fetch', () =>
+    down ? Promise.reject(Error('offline')) : Promise.resolve(new Response(new Blob())),
+  );
+  globalThis.createImageBitmap ??= () => Promise.reject(Error('no pictures here'));
+  t.mock.method(globalThis, 'createImageBitmap', () => Promise.resolve({ height: itemSide } as ImageBitmap));
+  const cells: number[] = [];
+  const ctx = {
+    drawImage: (...at: number[]) => void cells.push(at[1]!),
+  } as unknown as OffscreenCanvasRenderingContext2D;
+  /** A second of frames that each want the picture. */
+  const play = async () => {
+    for (let frame = 0; frame < 60; frame++, now += 1000 / 60) {
+      drawItem(ctx, 'repair', 4, 0, 0, 32);
+      await new Promise(setImmediate);
+    }
+  };
+  await play();
+  assert.equal(asked.mock.callCount(), 1, 'not asked for each frame');
+  assert.deepEqual(cells, []);
+  down = false;
+  now += 5000;
+  await play();
+  assert.equal(asked.mock.callCount(), 2);
+  assert.deepEqual([...new Set(cells)], [itemCell('repair', 2)]);
+});
+
+test('each item and grade has a cell of its own on the sheet', () => {
+  const plain = (['credits', 'alloy', 'shards', 'frag', 'weapon'] as const).map((kind) => itemCell(kind, 2));
+  const graded = (['medkit', 'ammo', 'repair'] as const).flatMap((kind) =>
+    [0, 1, 2].map((tier) => itemCell(kind, tier)),
+  );
+  assert.deepEqual(
+    [...plain, ...graded],
+    Array.from({ length: 14 }, (_, cell) => cell * itemSide),
+  );
+});

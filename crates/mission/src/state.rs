@@ -382,7 +382,6 @@ impl Run {
                 out.text("text", &note.text);
                 out.number("end", note.end);
                 out.number("born", note.born);
-                maybe(out, "tag", note.tag.map(f64::from));
                 out.close("}");
             }
             None => out.null("note"),
@@ -456,7 +455,6 @@ impl Run {
             None => out.null("trace"),
         }
         out.flag("sprint", self.sprint);
-        out.whole("lastTag", self.last_tag);
         out.text("ordnance", self.ordnance.name());
         self.write_support(out);
         self.write_works(out);

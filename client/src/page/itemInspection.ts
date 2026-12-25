@@ -3,7 +3,6 @@ import { itemFacts, type ItemFacts } from '../platform/itemFacts.ts';
 import { lootColor, lootIcon, lootTier } from '../platform/loot.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { medpatchCounts, supplyTier } from '../platform/supplyGrades.ts';
-import { fragArt } from './starfarerArt.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
 
 export interface ItemReading {
@@ -52,9 +51,8 @@ function icon(key: keyof typeof symbols) {
 }
 const number = (n: number) => n.toLocaleString('en-US');
 
-export function itemArt(facts: ItemFacts, tier = 0) {
-  return facts.art === 'frag' ? fragArt : lootIcon({ kind: facts.art, tier });
-}
+export const itemArt = (facts: ItemFacts, tier = 0) => lootIcon({ kind: facts.art, tier });
+
 function gradeCounts(grades: readonly number[]) {
   return `<div class="siGrades">${grades
     .map(

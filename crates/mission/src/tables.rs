@@ -483,45 +483,6 @@ pub const FRAG_RECOVER: f64 = 1.12;
 pub const FRAG_FUSE: f64 = 1.48;
 pub const FRAG_END: f64 = 3.68;
 
-/// One of `lostTeam`: where they fell, their number, and what their tag says.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Fallen {
-    pub x: f64,
-    pub z: f64,
-    pub id: u32,
-    pub name: &'static str,
-    pub role: &'static str,
-    pub line: &'static str,
-}
-
-/// `lostTeam`.
-pub const LOST_TEAM: [Fallen; 3] = [
-    Fallen {
-        x: 10.1,
-        z: 238.,
-        id: 1,
-        name: "N. ILES",
-        role: "Scout",
-        line: "I marked the way back in yellow. Keep the stripes on your left.",
-    },
-    Fallen {
-        x: 10.8,
-        z: 144.,
-        id: 2,
-        name: "S. OKAFOR",
-        role: "Signals",
-        line: "I took the headset off. I can still hear it in my teeth.",
-    },
-    Fallen {
-        x: -17.,
-        z: 9.,
-        id: 3,
-        name: "A. REYES",
-        role: "Medic",
-        line: "I left a charge in the ring outside. You’ll need both relays.",
-    },
-];
-
 /// One of `stores`: a pressure cell or a medical kit, and whether it stands outside (`z < -85`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Store {

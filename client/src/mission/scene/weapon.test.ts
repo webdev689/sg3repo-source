@@ -8,7 +8,6 @@ import { weaponState } from './weapon.ts';
 const newFile = (): Profile => ({
   version: 3,
   seenVault: false,
-  tags: 0,
   alias: '',
   look: { face: 0, skin: 2, hair: 1, beard: 1, color: 1, headset: 1, outfit: 0 },
   origin: 0,

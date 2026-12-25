@@ -206,7 +206,6 @@ test('Use lifts and lowers Hale, only a continuous hold revives, and the complet
   assert.equal(phase(), 'done');
   const file = room.profile();
   assert.equal(file?.rescueDone, true);
-  assert.equal(file?.tags, 0);
   const resumed = fresh(file);
   resumed.tick({ acts: ['begin'] });
   for (let i = 0; i < 180 && resumed.state()?.step === 'crossing'; i++) resumed.tick();

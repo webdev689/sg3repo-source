@@ -219,11 +219,6 @@ export function wireCommander(root: HTMLElement, look?: Look, book?: BannerBook,
   if (root.querySelector('#ccLogOpen')) inspect(root, '#ccLog', '.ccLatest');
 }
 
-export function wireTags(root: HTMLElement) {
-  inspect(root, '#pTags');
-  return root.querySelector<HTMLButtonElement>('#pTagsOpen')!;
-}
-
 export function wireWeapon(root: HTMLElement) {
   return inspect(root, '#sfGun', '.sfKit .sfRack');
 }

@@ -16,7 +16,7 @@ import { sent } from '../platform/warWords.ts';
 import { own, type Spot } from './briefingCompany.ts';
 import { button, heading, kinds, type Reading } from './briefingPanel.ts';
 import { type Catalog, picture } from './fieldArmory.ts';
-import { factionGlyph, fragArt } from './starfarerArt.ts';
+import { factionGlyph } from './starfarerArt.ts';
 import { plainText as text } from './starfarerService.ts';
 
 const SPOTS = 4;
@@ -115,7 +115,7 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, ready, book, 
     { frags, patches } = issueOf(supplies),
     more = (perk: Perk) => Number(menu.war?.perks.includes(perk) ?? false),
     medpatch = lootIcon({ kind: 'medkit', tier: supplies.patch }),
-    lent = `<div>${fragArt}<b>${frags + more('cinder')}</b><small>Frags</small></div><div><i class="brLoot" aria-hidden="true">${medpatch}</i><b>${patches + more('ocean')}</b><small>Medpatches</small></div>`;
+    lent = `<div><i class="brLoot" aria-hidden="true">${lootIcon({ kind: 'frag', tier: 0 })}</i><b>${frags + more('cinder')}</b><small>Frags</small></div><div><i class="brLoot" aria-hidden="true">${medpatch}</i><b>${patches + more('ocean')}</b><small>Medpatches</small></div>`;
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas><b class="brState">${ready ? 'Ready' : 'Not ready'}</b></div>
  <div class="brKit"><div class="brArm"><span><b>${text(made)}</b><small>${type}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;

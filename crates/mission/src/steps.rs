@@ -149,7 +149,6 @@ impl Run {
         self.shock = None;
         self.discharge = None;
         self.alarm = 0.0;
-        self.last_tag = 0;
         self.sprint = false;
         self.ammo.clear();
         self.heavy = crate::ordnance::heavy::Heavy::default();
@@ -202,11 +201,6 @@ impl Run {
             }
         }
         self.enter(stage);
-    }
-
-    /// Whether the line on screen is a tag being read (`r.note?.tag`).
-    fn reading_tag(&self) -> bool {
-        self.note.as_ref().is_some_and(|note| note.tag.is_some())
     }
 
     /// The look `awaken` and a returning `boss` turn the player to: the Bulwark's chest.
@@ -342,18 +336,14 @@ impl Run {
             self.note = None;
         }
         if next == Step::Survivors {
-            if !self.reading_tag() {
-                self.note = None; // Crossing the lock doesn't identify any of the missing team.
-            }
+            self.note = None; // Crossing the lock doesn't identify any of the missing team.
             self.player.hp = max(self.player.hp, 70.0);
         }
         if next == Step::Vault {
             self.load(Gun::Gatling, Gun::Gatling.arms().mag);
             self.player.hp = self.soldier.max_hp();
             self.sound("heal");
-            if !self.reading_tag() {
-                self.venn("Gatling linked. Move through the pressure ring.", 4.0);
-            }
+            self.venn("Gatling linked. Move through the pressure ring.", 4.0);
         }
         if next == Step::Awaken {
             // The approach and the reveal are one room: the enemy clock waits until control returns.

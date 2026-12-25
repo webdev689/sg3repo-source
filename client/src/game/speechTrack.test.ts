@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { radioMouth } from '../mission/crew/speech.ts';
-import { OrbitDialogue, tagLines } from '../mission/dialogue.ts';
-import { caption, captionAt } from '../platform/directions.ts';
+import { OrbitDialogue } from '../mission/dialogue.ts';
+import { captionAt } from '../platform/directions.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
-import { recordingLog } from './menuState.ts';
 import { SpeechTrack } from './speechTrack.ts';
 import { fileOf, runAt, shellAt } from './shellForTests.ts';
 
@@ -14,7 +13,7 @@ function listen(keyRadio?: () => void) {
   const track = new SpeechTrack((command) => sent.push(command), keyRadio);
   const dialogue = new OrbitDialogue();
   const read = (step: MissionState['step'], age: number, fields: object = {}, hidden = false) => {
-    const run = { step, age, t: 100 + age, profile: { tags: 0 }, ...fields } as MissionState;
+    const run = { step, age, t: 100 + age, profile: {}, ...fields } as MissionState;
     const { note } = dialogue.read(run, hidden);
     track.follow({ ...run, note }, hidden);
   };
@@ -42,20 +41,6 @@ test('the survey and descent deliver one voice per caption, including the silenc
   }
 });
 
-test('tags keep one voice across rooms and all three have their own recording', () => {
-  const { sent, read } = listen();
-  for (const [i, who] of ['N. ILES', 'S. OKAFOR', 'A. REYES'].entries()) {
-    const born = 110 + 8 * i;
-    const note = { who, text: 'earlier line', tag: i + 1, born, end: born + 4.6 };
-    read('breach', 10, { note, t: born });
-    read('survivors', 0, { note, t: born + 0.8 });
-  }
-  assert.deepEqual(
-    sent.map(({ line }) => [line?.speaker, line?.channel, line?.text]),
-    ['Iles', 'Okafor', 'Reyes'].map((name, i) => [name, 'recording', caption(tagLines[i]!)]),
-  );
-});
-
 test('opening the wrist cuts a recorder without replaying stale dialogue', () => {
   const { sent, read } = listen();
   const site = { x: -14, linked: true };
@@ -78,8 +63,7 @@ test('rejoining or rewinding starts at the visible word, and instrument captions
   const { sent, read } = listen();
   read('radio', 6);
   read('radio', 5);
-  for (const who of ['Visor', 'Sound'])
-    read('boss', 1, { note: { who, text: 'Status', born: 100, end: 102, tag: null } });
+  for (const who of ['Visor', 'Sound']) read('boss', 1, { note: { who, text: 'Status', born: 100, end: 102 } });
   assert.deepEqual(
     sent.map(({ line, offset }) => [line?.speaker, line?.channel, offset]),
     [
@@ -100,15 +84,6 @@ test('timed effect captions never start a second utterance', () => {
   assert.equal(captionAt(hum.script, 'Four', hum.duration, 0.2), '[Hum]');
   assert.equal(captionAt(hum.script, 'Four', hum.duration, 2.3), 'You hear that? Commander, we have..');
   assert.equal(captionAt(hum.script, 'Four', hum.duration, 5), '[Screech · Hum]');
-  const note = { who: 'A. REYES', text: 'old', born: 110, end: 114.6, tag: 3 };
-  for (let frame = 0; frame < 276; frame++) read('survivors', 10 + frame / 60, { note });
-  assert.equal(sent.length, 2);
-  const tag = sent[1]!.line!;
-  assert.equal(tag.script, '*static* Seek us. *screeching*');
-  assert.deepEqual(
-    [0.2, 2, 4].map((t) => captionAt(tag.script!, 'Four', tag.duration, t)),
-    ['[Radio static]', 'Seek us.', '[Screech]'],
-  );
 });
 
 test('the two of them speak in person aboard, each line once, with mouths that open on it and close at its end', () => {
@@ -136,39 +111,11 @@ test('the two of them speak in person aboard, each line once, with mouths that o
   }
 });
 
-test('a return to a fallen teammate cancels the active recording and cannot expose a live voice', () => {
-  const { sent, read } = listen();
-  const note = { who: 'N. ILES', tag: 1, born: 120, end: 124.6, text: 'Tag' };
-  read('breach', 19, {
-    p: { x: 10.1, z: 238 },
-    note: { ...note, who: 'Visor', text: 'N. ILES · Tag saved.', tag: null, born: 119 },
-  });
-  read('breach', 20, { p: { x: 10.1, z: 232 }, note });
-  read('breach', 21, { p: { x: 10.1, z: 234 }, note });
-  read('breach', 22, { p: { x: 10.1, z: 232 }, note });
-  read('boss', 23, { note: { ...note, tag: null, who: 'Iles' } });
-  assert.deepEqual(
-    sent.map(({ line }) => [line?.speaker, line?.channel]),
-    [
-      ['Iles', 'recording'],
-      [undefined, undefined],
-    ],
-  );
-});
-
 test('the radio sends the pilot name with the unexpanded line for the page voice', () => {
   const { sent, read } = listen();
-  read('radio', 1, { profile: { alias: 'Kestrel', tags: 0 } });
+  read('radio', 1, { profile: { alias: 'Kestrel' } });
   assert.equal(sent[0]?.line?.script, '{call}, do you read? Search Four contact is lost.');
   assert.equal(sent[0]?.line?.alias, 'Kestrel');
-});
-
-test('the pause log shows the same readable recordings as the captions', () => {
-  const team = recordingLog('Kestrel');
-  assert.match(team[0]!.line, /Reyes.*\[Lattice screeches · Human scream\]$/);
-  assert.match(team[1]!.line, /^\[Hum\] That damn hum/);
-  assert.equal(team[2]!.line, '[Radio static] Seek us. [Screech]');
-  for (const member of team) assert.doesNotMatch(member.line, /[{}*]/);
 });
 
 test('Venn keys the radio at each real transmission, never over an answer, a resume or their talk aboard', () => {
@@ -223,7 +170,7 @@ test('the live channel and the deck speak one recruit name without leaking the p
   for (const step of ['radio', 'boarding'] as const) {
     const aboard = step === 'boarding';
     const intro = { seed: 83544, vessel: aboard ? 'Silent Horizon' : '', livery: 1, commander: aboard };
-    const profile = fileOf({ intro, alias: 'Kestrel', tags: 7 });
+    const profile = fileOf({ intro, alias: 'Kestrel' });
     const age = aboard ? 24 : 1;
     const { shell, score, said, clear } = shellAt(step, { profile, age: age - 1, t: 8 });
     clear();
@@ -246,7 +193,6 @@ test('the live channel and the deck speak one recruit name without leaking the p
 test('a room visor receipt reaches neither the HUD nor the speaker, pause transcript or screen reader', () => {
   const note = {
     who: 'Visor',
-    tag: null,
     text: 'Armor deflected the shot. Hit the amber shoulders.',
     born: 9,
     end: 11,
