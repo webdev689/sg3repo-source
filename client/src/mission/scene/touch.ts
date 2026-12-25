@@ -82,7 +82,7 @@ export const touchButtons = (): Button[] => {
   else if (run.gun && !up)
     arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim'], ['R', 639, 353, 20, 'r']);
   if (!run.blade?.drawn && !up && carriedHeavy(run.ammo)) arr.push(['SWAP', 589, 351, 20, 'x']);
-  if (!up && canRefill(run)) arr.push(['FILL', 556, 289, 22, 't']);
+  if (!up && canRefill(run)) arr.push(['FILL', 556, 289, 22, 'refill']);
   if (run.brought && run.gun === 'Lobber' && !run.blade?.drawn && !up) arr.push(['FUSE', 564, 235, 22, 'v']);
   const cast =
     !run.blade?.drawn &&

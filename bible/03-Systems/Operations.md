@@ -234,7 +234,8 @@ each called five seconds ahead. They make for a machine that must stand for five
   enemy goes for whoever of the four it has reason to. An enemy still knows one soldier, `run.player`, so a squadmate it
   is after stands in the player's place for its tick, and every rule of the opening holds for them unchanged.
 - **Four orders**, Follow, Hold Position, Regroup and Revive, to all of them or to the one the player looks at: T held
-  and a number, D-pad down and a face button, or the Squad tab by touch.
+  and a number, D-pad down held and a face button, or the Squad tab by touch. A tap of T or of D-pad down refills an
+  ordnance weapon from the pack ([[Ordnance]]).
 - **Whoever falls** is revived in the shared recovery's time (`rules::recovery`) for one of the mission's shared
   revives, by the player or a squadmate, or carried when none is left (`squad/aid.rs`). A carrier walks, fires nothing
   and calls nothing in; firing sets the other down. Who is carried into the way out's circle is brought back.

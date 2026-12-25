@@ -4,6 +4,7 @@ import type { InputEvent } from '../platform/input.ts';
 import type { MissionAct } from '../rules/input.ts';
 import type { Fall, SquadState } from '../rules/squad.ts';
 import { squadLayout } from '../mission/scene/squadHud.ts';
+import { spot, touchButtons } from '../mission/scene/touch.ts';
 import { controls, hear } from './controls.ts';
 import { key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
 import type { FieldRun } from './menuState.ts';
@@ -99,4 +100,85 @@ test('in Last Stand the numbers choose who the player goes on as, among those st
   const revives = withSquad(squadOf([down, null, down], 1));
   revives.send(key('1'));
   assert.notDeepEqual(revives.asked(), [{ take: 1 }], 'while a revive is left somebody comes instead');
+});
+
+/** With an empty Flamethrower in hand and refills in the pack on their back. */
+const dry = {
+  ...{ brought: [], gun: 'Flamethrower', pickups: [], cues: [] },
+  ...{ heavy: { spares: 0, pack: 4, belt: 2 }, ammo: { Crimson: 20, Flamethrower: 0 } },
+} as unknown as Partial<FieldRun>;
+
+test('T, the pad’s down and FILL each refill once from the pack for one with nobody to order', () => {
+  const alone = () => withSquad({ ...squadOf(), mates: [] }, dry);
+  const byKey = alone();
+  byKey.send(key('t'));
+  assert.deepEqual(byKey.asked(), ['refill']);
+  byKey.send(key('t', false));
+  assert.equal(byKey.asked(), undefined);
+  const byPad = alone();
+  assert.deepEqual(byPad.asked(padOf([13])), ['refill']);
+  assert.equal(byPad.asked(padOf([13])), undefined);
+  assert.equal(byPad.asked(padOf()), undefined);
+  assert.deepEqual(fills(alone()), ['refill']);
+});
+
+/** What a finger on FILL asks. */
+function fills({ shell, send, asked }: ReturnType<typeof withSquad>) {
+  shell.touchMode = true;
+  painted(shell);
+  const [x, y] = spot(touchButtons().find(([label]) => label === 'FILL')!);
+  send(pointer('down', 'touch', x, y), pointer('up', 'touch', x, y));
+  return asked();
+}
+
+test('with a squad to order, FILL refills and leaves the orders alone, which still open by their tab', () => {
+  const led = withSquad(undefined, dry);
+  assert.deepEqual(fills(led), ['refill']);
+  assert.ok(!led.shell.orders.active);
+  const { left, tab } = squadLayout({ l: 0, r: 0, t: 0, b: 0, x: 0, y: 0, w: 768, h: 432 }, true, 3);
+  led.send(pointer('down', 'touch', left + 10, tab + 10), pointer('up', 'touch', left + 10, tab + 10));
+  assert.ok(led.shell.orders.open);
+});
+
+test('with a squad to order, a tap of T or of the pad’s down refills, and a hold or an order does not', () => {
+  const passes = ({ shell }: ReturnType<typeof withSquad>, seconds: number) => {
+    shell.run = { ...shell.run!, t: shell.run!.t + seconds };
+  };
+  const byKey = (seconds: number, fields = dry, ...more: InputEvent[]) => {
+    const led = withSquad(undefined, fields),
+      { send, asked } = led;
+    send(key('t'), ...more);
+    const first = asked();
+    passes(led, seconds);
+    send(key('t', false));
+    return [first, asked()];
+  };
+  assert.deepEqual(byKey(0.1), [undefined, ['refill']]);
+  assert.deepEqual(byKey(1), [undefined, undefined]);
+  assert.deepEqual(byKey(0.1, dry, key('1')), [['follow'], undefined]);
+  const full = { ...dry, heavy: { spares: 2, pack: 4, belt: 2 }, ammo: { Flamethrower: 9 } } as unknown as typeof dry;
+  assert.deepEqual(byKey(0.1, full), [undefined, undefined]);
+  const byPad = (seconds: number, ...order: number[]) => {
+    const led = withSquad(undefined, dry),
+      { asked } = led;
+    const first = [asked(padOf([13])), order.length ? asked(padOf([13, ...order])) : undefined];
+    passes(led, seconds);
+    return [...first, asked(padOf())];
+  };
+  assert.deepEqual(byPad(0.1), [undefined, undefined, ['refill']]);
+  assert.deepEqual(byPad(1), [undefined, undefined, undefined]);
+  assert.deepEqual(byPad(0.1, 0), [undefined, ['follow'], undefined]);
+});
+
+test('orders shut by a lost pad, a lost window or Cmd let go refill nothing', () => {
+  const byPad = withSquad(undefined, dry);
+  byPad.asked(padOf([13]));
+  assert.equal(byPad.asked(), undefined);
+  for (const shuts of [[{ kind: 'blur' } as InputEvent], [key('meta', false)]]) {
+    const { shell, send, asked } = withSquad(undefined, dry);
+    send(key('t'), ...shuts);
+    assert.ok(!shell.orders.active);
+    send(key('t', false));
+    assert.equal(asked(), undefined);
+  }
 });
