@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { crewOwner, type CrewOwner } from './crewOwner.ts';
+import { factions } from './portrait.ts';
+import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
 import {
   newRoster,
   type OpeningService,
@@ -97,7 +99,7 @@ test('another tab enlisting during confirmation wins without a second grant or a
   const delayed = () => ({
     getItem: (key: string) => {
       if (key === primary) reads++;
-      return reads < 3 ? null : winner.open().getItem(key);
+      return reads < 2 ? null : winner.open().getItem(key);
     },
     setItem: () => assert.fail('Cannot replace a newly committed roster'),
   });
@@ -136,6 +138,31 @@ test('supplies from when they were sold one at a time are paid back once, with t
   assert.equal(settled([2, 1, 0, 1, 0]).credits, credits);
   assert.equal(settled([5, 1, 0, 1, 0]).credits, credits + 15 * 3, 'only those brought home since');
   assert.equal(settled([]).credits, credits + 15 * 3);
+});
+
+test('a crew enlists as the counter would enlist it, whatever its foundry and whoever it starts with', () => {
+  const when = Date.UTC(2026, 11, 25, 9);
+  for (const faction of factions)
+    for (const survivor of [undefined, service]) {
+      const [direct, counter] = [browser(), browser()];
+      assert.deepEqual(syncCrew(direct.open, owner(name, faction, survivor), when), { faction });
+      const { revision } = inspectRecruitBoard(counter.open, name, faction, when, survivor);
+      recruitDesk(counter.open, name, faction, when, { kind: 'pledge', revision }, survivor);
+      assert.deepEqual(syncCrew(counter.open, owner(name, faction, survivor), when), { faction });
+      assert.deepEqual([...direct.data], [...counter.data]);
+    }
+});
+
+test('a settled crew is read once each time it is asked for', () => {
+  const { open, data } = browser();
+  syncCrew(open, owner(name, 'Crimson', service));
+  let reads = 0;
+  const counted = () => ({
+    getItem: (key: string) => (reads++, data.get(key) ?? null),
+    setItem: () => assert.fail('nothing to write'),
+  });
+  assert.deepEqual(syncCrew(counted, owner(name, 'Crimson', service)), { faction: 'Crimson' });
+  assert.equal(reads, 1);
 });
 
 test('a crew file with a name every object has, or a number past counting, is refused however deep it lies', () => {

@@ -3,8 +3,8 @@
 import type { CrewOwner } from './crewOwner.ts';
 import { debrief } from './debrief.ts';
 import { trainSquad } from './mastery.ts';
-import { inspectRecruitBoard, recruitDesk, type RecruitFaction } from './recruitDesk.ts';
-import { deployed, keepManned, type Roster } from './recruitRoster.ts';
+import { type RecruitFaction, utcDay } from './recruitDesk.ts';
+import { deployed, keepManned, newRoster, pledge, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
 
@@ -13,13 +13,15 @@ export interface CrewCheck {
   readonly error?: string;
 }
 
+const unnamed = 'Choose a commander first.';
+
 function failed(error: unknown): CrewCheck {
   return { faction: null, error: error instanceof Error ? error.message : 'Crew storage unavailable.' };
 }
 
 /** No applicant rolls, clock advance, grants or writes while choosing a faction. */
 export function checkCrew(open: () => RecruitStore, commander: string): CrewCheck {
-  if (!crewLabel(commander)) return { faction: null, error: 'Choose a commander first.' };
+  if (!crewLabel(commander)) return { faction: null, error: unnamed };
   try {
     return { faction: recruitFile(open, commander).crew?.faction ?? null };
   } catch (error) {
@@ -31,18 +33,18 @@ export function checkCrew(open: () => RecruitStore, commander: string): CrewChec
  * board, revive a casualty, or replace an established roster from an earlier build. */
 export function syncCrew(open: () => RecruitStore, owner: CrewOwner, now = Date.now()): CrewCheck {
   const { alias, faction, survivor } = owner;
-  const saved = checkCrew(open, alias);
-  if (saved.error) return saved;
-  if (saved.faction && saved.faction !== faction)
-    return { faction: null, error: 'This crew already serves ' + saved.faction + ': check the commander slot.' };
+  if (!crewLabel(alias)) return { faction: null, error: unnamed };
   try {
-    if (!saved.faction) {
-      const board = inspectRecruitBoard(open, alias, faction, now, survivor);
-      if (board.pledge && board.pledge !== faction)
-        return { faction: null, error: 'The crew changed: reopen this commander.' };
-      if (!board.pledge) recruitDesk(open, alias, faction, now, { kind: 'pledge', revision: board.revision }, survivor);
+    let file = recruitFile(open, alias);
+    const serves = file.crew?.faction;
+    if (serves && serves !== faction)
+      return { faction: null, error: 'This crew already serves ' + serves + ': check the commander slot.' };
+    if (!serves) {
+      const day = utcDay(alias, faction, now);
+      file.write(pledge(file.crew ?? newRoster(alias.trim()), faction, day, now, survivor));
+      file = recruitFile(open, alias);
     }
-    settleMissions(open, owner, now);
+    settleMissions(file, owner, now);
     return { faction };
   } catch (error) {
     return failed(error);
@@ -65,9 +67,8 @@ function payBack(crew: Roster, patches: number): boolean {
 
 /** Pays the crew what the commander's missions earned since the last time, once, trains the guns that went, and
  *  settles what became of who carried them: `earned` is all they ever paid, and `shards` all ever found on them. */
-function settleMissions(open: () => RecruitStore, owner: CrewOwner, now: number): void {
-  const { alias, earned, patches = 0, shards = 0, sorties = [] } = owner;
-  const file = recruitFile(open, alias);
+function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, now: number): void {
+  const { earned, patches = 0, shards = 0, sorties = [] } = owner;
   const { crew, aged } = file;
   if (!crew) return;
   const { banked } = crew;
