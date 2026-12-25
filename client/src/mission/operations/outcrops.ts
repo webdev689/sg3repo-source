@@ -6,6 +6,7 @@ import { tone } from './ecology.ts';
 import { isRegion } from './districts.ts';
 import { gapTo } from './regions.ts';
 import { cast } from './provinces.ts';
+import { hewn } from './rocks.ts';
 
 // Group slopes into joints, fans and windrows. Keep the long faces parallel inside a cell
 // but vary the cap and the fracture across the group.
@@ -95,18 +96,19 @@ export function outcrops(
           return [X, j === 0 ? root : y + top * f + Math.sin(a) * width * 0.14, Z];
         }),
       );
-      for (let v = 0; v < n; v++) {
-        const j = (v + 1) % n;
-        for (let q = 1; q < layers.length; q++) {
-          const a = ring[q - 1]!,
-            b = ring[q]!;
+      // A side keeps the shade it was given all the way up, whatever it is cut into.
+      const shades = Array.from({ length: n }, () =>
+        layers.slice(1).map((_unused, q) => {
           const factor =
-            ice && q === layers.length - 1 ? 0.77 : sand && q === 2 ? 0.13 : coal ? r() * 0.56 : 0.12 + r() * 0.48;
-          g.quad(a[v]!, b[v]!, b[j]!, a[j]!, tone(base, cap, factor, 0.82 + r() * 0.32));
-        }
-        const topRing = ring.at(-1)!;
-        g.tri(topRing[v]!, topRing[j]!, [x + lean * top, y + top * (big ? 1.032 : 1.36), z], cap);
-      }
+            ice && q === layers.length - 2 ? 0.77 : sand && q === 1 ? 0.13 : coal ? r() * 0.56 : 0.12 + r() * 0.48;
+          return [factor, 0.82 + r() * 0.32] as const;
+        }),
+      );
+      const ink = (layer: number, side: number, shade: number) => {
+        const [factor, own] = shades[side]![layer - 1]!;
+        return tone(base, cap, factor, own * shade);
+      };
+      hewn(g, ring, ink, cap, id * 97 + i * 11 + k, distant);
     }
   }
 }

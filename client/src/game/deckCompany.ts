@@ -84,6 +84,7 @@ export const hosted = (profile: Profile, flown: Flown): Profile =>
     intro: {
       ...(profile.intro ?? { commander: true }),
       ...{ vessel: flown.name, livery: flown.livery, modules: flown.modules, hangar: flown.hangar },
+      interior: flown.interior,
     },
   }) as Profile;
 

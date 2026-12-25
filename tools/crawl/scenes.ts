@@ -10,6 +10,10 @@ import { lens } from '../../client/src/gpu/raumPath.ts';
 import { BUFFER_USAGE, MAP_READ, TEXTURE_USAGE } from '../../client/src/gpu/usage.ts';
 import { even } from '../../client/src/mission/crew/even.ts';
 import { Keel } from '../../client/src/mission/keel/keel.ts';
+import { interiorCode } from '../../client/src/platform/interiors.ts';
+import { provinces } from '../../client/src/mission/operations/provinces.ts';
+import { generateRegion } from '../../client/src/mission/operations/regions.ts';
+import { operationScene } from '../../client/src/mission/operations/scene.ts';
 import { EYE_FOV } from '../../client/src/mission/render/geometry.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
 import { roadAir } from '../../client/src/mission/vehicles/pursuitWorld.ts';
@@ -90,13 +94,16 @@ function picture(image: ImageData): Promise<Blob> {
 
 async function vessel(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
   await Keel.prepare(device, FORMAT, () => undefined);
-  const from = (z: number, yaw: number): Draw => {
+  const from = (z: number, yaw: number, interior = 0): Draw => {
+    const registry = { intro: { vessel: 'Iron Vow', livery: 0, interior }, pledge: null };
     const eye = { x: 0, y: 1.61, z, pitch: -0.06, fov: EYE_FOV };
     return (step) => {
-      Keel.show({ ...eye, yaw: yaw + step * eighth(EYE_FOV) }, 7, target, 'Raum');
+      Keel.show({ ...eye, yaw: yaw + step * eighth(EYE_FOV) }, 7, target, 'Raum', registry);
     };
   };
   const [passage, bridge] = [from(-6.4, Math.PI), from(-7.4, 0)];
+  // The palest color under the texture of the finest lines.
+  const ribbed = from(-6.4, Math.PI, interiorCode(2, 1));
   // The bridge has the others' vessels in its windows, each one's picture drawn a while after the last's.
   const others = [1, 2, 9, 41, 48, 49].map((ahead) => ({
     ...formation(ahead),
@@ -113,7 +120,7 @@ async function vessel(device: GPUDevice, target: GPUTexture): Promise<Record<str
     await new Promise((done) => setTimeout(done, 60));
   }
   if (!Keel.around(others).size) throw Error("None of the others' vessels shows in the bridge's windows");
-  return { 'vessel: the passage': passage, 'vessel: the bridge': bridge };
+  return { 'vessel: the passage': passage, 'vessel: the bridge': bridge, 'vessel: the passage, ribbed': ribbed };
 }
 
 async function mission(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
@@ -154,6 +161,21 @@ async function roads(device: GPUDevice, target: GPUTexture): Promise<Record<stri
     };
   };
   return { 'the road': from(0), 'the road the Axis has crossed': from(900) };
+}
+
+/** A yard in open country, among what stands in it: walls, sheds, drums and rock, each with the finish of its kind. */
+async function yard(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
+  const world = await renderer(device, () => target, undefined, true),
+    region = generateRegion(provinces[1], 7314),
+    draw = operationScene(region),
+    { x, z, angle } = region.sites.find(({ kind }) => kind === 'works')!;
+  const back = { x: x + 34 * Math.sin(angle), z: z + 34 * Math.cos(angle) };
+  return {
+    "a planet's yard": (step) => {
+      const cam = { ...back, y: region.height(back.x, back.z) + 4, pitch: -0.1, fov: EYE_FOV };
+      draw(world, { ...cam, yaw: -angle + step * eighth(EYE_FOV) }, 0, 0, undefined, true, 0, true);
+    },
+  };
 }
 
 async function city(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
@@ -212,7 +234,7 @@ async function crawl() {
     format: FORMAT,
     usage: TEXTURE_USAGE.renderAttachment | TEXTURE_USAGE.copySource | TEXTURE_USAGE.copyDestination,
   });
-  for (const made of [vessel, mission, roads, city, chart, people])
+  for (const made of [vessel, mission, roads, yard, city, chart, people])
     for (const [scene, draw] of Object.entries(await made(device, target))) {
       const { blank, popped, first, jumps } = await measured(device, target, draw);
       if (fault) throw new Error(`${scene}: ${fault}`);

@@ -41,7 +41,8 @@ table Person {
 
 // The vessel a Company is aboard, its leader's, as their file has it: its name (empty where others should not read
 // it), its livery's code, the Foundry whose mark it wears (absent for none), the levels of its modules, two bits
-// each, the planet it is at, and the vehicles in its hangar, as `shared/crew/hangar.ts` numbers them.
+// each, the planet it is at, the vehicles in its hangar, as `shared/crew/hangar.ts` numbers them, and the coat on the
+// steel inside it (`client/src/platform/interiors.ts`).
 table Vessel {
   name: string;
   livery: uint;
@@ -49,6 +50,7 @@ table Vessel {
   modules: uint;
   planet: string;
   hangar: ubyte;
+  interior: ubyte;
 }
 
 // Everyone in a shared place who has said where they are, the player themselves too, ten times a second; and aboard,

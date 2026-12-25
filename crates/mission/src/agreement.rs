@@ -172,7 +172,9 @@ impl Pilot {
             }
             Step::Orbit => held.z = -1.0,
             Step::Account => return self.form(&Act::Account { alias: ALIAS.into() }),
-            Step::Commission => return self.form(&Act::Commission { name: "Wayfarer".into(), livery: 2 }),
+            Step::Commission => {
+                return self.form(&Act::Commission { name: "Wayfarer".into(), livery: 2, interior: None });
+            }
             Step::Create => return self.form(&Act::Look { look: LOOK_OPTIONS.map(|(_, count)| count - 1) }),
             Step::History => return self.form(&Act::History { origin: PATH, path: PATH }),
             Step::Pledge => return self.form(&Act::Pledge { origin: PATH, path: PATH, foundry: 1 }),

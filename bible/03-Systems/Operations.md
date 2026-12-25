@@ -122,6 +122,10 @@ and taller than a 3 m bank. Mountains are shut to whoever is on foot, and no squ
 through ([[Mountains Cannot Be Climbed or Landed On]]). The survey's walk and both missions keep to it, and the land
 turns to bare rock at about the same slope.
 
+The rocks and the pieces of a yard are solid as they are drawn: `structures.ts` runs the same makers and keeps the
+boxes. So detail added to a piece stays inside its outer box, and a rock's finer sides (`rocks.ts`) inside the outline
+it was laid out by. Both are drawn by the finish in [[GPU Drawing]].
+
 ## What breaks
 
 The mission's own rules decide it, in Rust, built with the `operations` feature (`destruction/field.rs`). Each wall bay
@@ -212,12 +216,15 @@ and stay by it for a minute, break the nests of one camp, and carry a cell to it
   while a cell is carried, and once the way out is called.
 - **A call for help** opens the ground (`sortie/breach.rs`): one of a hunting band calls for 2.8 seconds, and 8 seconds
   later the first of four surges climbs out beside the squad. Whoever kills or staggers the caller first stops it, and a
-  patrol takes longer to call than guards do.
+  patrol takes longer to call than guards do. The ground shows how near it is: `scene/breach.ts` draws it in layers,
+  each of which is built again only when it has grown a step, and leaves what it was as a scar
+  ([[The Lattice Field, the Models and the Vessel Get a Richer Design]]).
 - **The horde's numbers**, and why each is what it is, are in
   [[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]. `sortie/level.rs` holds them for both missions.
 - **On the page**, `sortieHud.ts` has the compass's pins, the strips under it and the prompts, `sortieTasks.ts` the
-  wrist's tasks, `fieldPlan.ts` its map, and `sortieWorld.ts` and `nests.ts` draw the jobs and the nests. The wrist's
-  map marks every camp, and who walks only within 60 m.
+  wrist's tasks, `fieldPlan.ts` its map, and `sortieWorld.ts` and `nests.ts` draw the jobs and the nests. Nests,
+  camps and breaches are all made of the same growth (`growth.ts`): hooked crystal, roots, split soil and the plates
+  it lifts. The wrist's map marks every camp, and who walks only within 60 m.
 
 **The hold** (`hold.rs`, planned by `holdPlan.ts`). A minute to set up, then waves at one outer gate, and later two,
 each called five seconds ahead. They make for a machine that must stand for five minutes; then the way out opens.

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 import { flora, species, withFieldSeed } from '../field/kit.ts';
-import type { FieldG, Picture } from '../render/g.ts';
-import { backdrop, groundTile, paintField } from './ecology.ts';
+import type { Colour, FieldG, Picture } from '../render/g.ts';
+import { FINISH } from '../render/geometry.ts';
+import { backdrop, gentle, groundTile, paintField, soil } from './ecology.ts';
 import { gridOf, step } from './land.ts';
 import { outcrops } from './outcrops.ts';
 import { provinces } from './provinces.ts';
@@ -10,12 +12,14 @@ import { generateRegion, type Region } from './regions.ts';
 
 // Exercise the same seeded batches the renderer builds on either side of
 // the distance threshold. Catch an RNG draw added inside a distance branch.
+const isRock = (colour: Colour) => typeof colour === 'number' && colour >>> 24 === FINISH.stone;
 function mesh(op: Region, paint: ReturnType<typeof paintField>, i: number, j: number, distant: boolean) {
   const size = 32,
     span = step * size,
     { extent, count } = gridOf(op),
     id = (j * (count - 1)) / size + i;
   const solid: unknown[] = [],
+    rock: number[] = [],
     canopy: number[][] = [];
   let small = 0;
   const g: Pick<FieldG, 'ground' | 'tri' | 'quad' | 'rod' | 'sprite'> = {
@@ -23,10 +27,11 @@ function mesh(op: Region, paint: ReturnType<typeof paintField>, i: number, j: nu
       solid.push(args);
     },
     tri(...args) {
-      solid.push(args);
+      if (isRock(args[3])) rock.push(args[0][0], args[0][2]);
+      else solid.push(args);
     },
     quad(...args) {
-      solid.push(args);
+      if (!isRock(args[4])) solid.push(args);
     },
     rod(...args) {
       solid.push(args);
@@ -43,14 +48,15 @@ function mesh(op: Region, paint: ReturnType<typeof paintField>, i: number, j: nu
     groundTile(g as FieldG, op, paint, i * size, j * size, size, distant);
     outcrops(g as FieldG, op, paint.wear, i * span - extent, j * span - extent, span, id, distant);
   });
-  return { solid, canopy, small };
+  return { solid, rock, canopy, small };
 }
 
 test('switching tile detail retains terrain, contact shade, outcrops, crystal seams and tree identities', () => {
   const saved = flora.splice(0, flora.length, ...species.map(() => ({}) as Picture));
   try {
     let tall = 0,
-      cover = 0;
+      cover = 0,
+      rocks = 0;
     for (const p of [provinces[0], provinces[5]]) {
       const op = generateRegion(p, 7314),
         paint = paintField(op);
@@ -67,12 +73,15 @@ test('switching tile detail retains terrain, contact shade, outcrops, crystal se
           far = mesh(op, paint, i, j, true);
         assert.equal(far.small, 0);
         assert.deepEqual(close.canopy, far.canopy);
-        assert.deepEqual(close.solid, far.solid);
+        assert.ok(isDeepStrictEqual(close.solid, far.solid), `tile ${i}, ${j}`);
+        // Far off a rock has fewer sides, but each still stands where it stood.
+        assert.ok(far.rock.every((at) => close.rock.some((other) => Math.abs(at - other) < 3)));
+        rocks += far.rock.length;
         tall += close.canopy.length;
         cover += close.small;
       }
     }
-    assert.ok(tall > 50 && cover > 150);
+    assert.ok(tall > 50 && cover > 150 && rocks > 100);
   } finally {
     flora.splice(0, flora.length, ...saved);
   }
@@ -155,7 +164,7 @@ test('neighbouring triangles agree on the light and slope of every corner they s
         const key = [at[0], at[2]].join('/'),
           value = JSON.stringify(own),
           known = seen.get(key);
-        assert.ok(own.slope >= 0 && own.slope <= 1 && own.light.every((v) => v >= 0 && v < 1.4), value);
+        assert.ok(own.slope >= -1 && own.slope <= 1 && own.light.every((v) => v >= 0 && v < 1.4), value);
         if (known) {
           assert.equal(value, known, key);
           shared++;
@@ -175,4 +184,12 @@ test('neighbouring triangles agree on the light and slope of every corner they s
   ] as const)
     withFieldSeed(i + j, () => groundTile(g as FieldG, op, paint, i * 32, j * 32, 32));
   assert.ok(shared > 9000);
+});
+
+test('the ground tells how level it is without a step where bare rock begins to show', () => {
+  const at = (rise: number) => soil(0x808080, rise, 0).slope;
+  assert.equal(at(0), -1 + 1 / gentle);
+  const edge = Math.sqrt(gentle ** 2 - 1);
+  assert.ok(Math.abs(at(edge - 1e-6)) < 1e-4 && Math.abs(at(edge + 1e-6)) < 1e-4);
+  for (let rise = 0; rise < 2; rise += 0.01) assert.ok(at(rise + 0.01) >= at(rise));
 });

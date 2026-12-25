@@ -3,6 +3,7 @@ import type { Loading, SkipLabel } from '../platform/messages.ts';
 // each menu as it writes it, made here from the state the game sends, so each line can be held against its source.
 import type { LootBalance } from '../platform/loot.ts';
 import { securedSummary } from './recovery.ts';
+import { finishes, interiors } from '../platform/interiors.ts';
 import { liveries, patterns } from '../platform/liveries.ts';
 import { DEFAULT_VESSEL, NAME_LIMIT } from '../platform/vesselName.ts';
 import { plainText } from './starfarerService.ts';
@@ -61,9 +62,22 @@ const samples = {
   dazzle:
     'linear-gradient(61deg,transparent 37%,var(--hull) 37% 45%,transparent 45%),conic-gradient(from -30deg at 63% 85%,#101822 45deg,var(--hull) 45deg 73deg,var(--trim) 73deg 178deg,var(--hull) 178deg 327deg,var(--trim) 327deg)',
 };
+// The same for the inside: its steel, `--room`, under each finish.
+const [groove, sheen] = ['#0006', '#fff3'];
+const cells = encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 20.8"><path d="M6 0v3.5L0 7v6.9l6 3.4v3.5M6 3.5L12 7v6.9l-6 3.4" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="1.4"/></svg>',
+);
+const pressed = {
+  plate: `linear-gradient(${sheen},transparent 14% 86%,${groove}),linear-gradient(90deg,transparent 48%,${groove} 48% 52%,transparent 52%),`,
+  ribbed: `repeating-linear-gradient(90deg,${groove} 0 .12em,transparent .2em .36em,${sheen} .44em,${groove} .56em),`,
+  quilted: `repeating-linear-gradient(45deg,transparent 0 .56em,${groove} .56em .66em),repeating-linear-gradient(-45deg,transparent 0 .56em,${groove} .56em .66em),`,
+  hex: `url('data:image/svg+xml,${cells}') 0 0 / .9em 1.56em,`,
+};
 export const dyes: Readonly<Record<string, readonly string[]>> = {
   livery: liveries.map(({ paint, stripe }) => `linear-gradient(160deg,${paint} 68%,${stripe} 68%)`),
   pattern: patterns.map(({ id }) => samples[id]),
+  interior: interiors.map(({ steel }) => `linear-gradient(160deg,${steel} 68%,#39434c 68%)`),
+  finish: finishes.map(({ id }) => `${pressed[id]}var(--room)`),
   skin: ['#efb59a', '#e2a86c', '#c98c5a', '#b57c4e', '#965832', '#694739'],
   color: ['#181717', '#55392b', '#a74f2a', '#c69c61', '#827f82', '#beb8ae'],
 };
@@ -270,6 +284,8 @@ export const policyContents = (tos: boolean): string =>
 
 export const paintNames = liveries.map(({ name }) => name);
 export const patternNames = patterns.map(({ name }) => name);
+export const interiorNames = interiors.map(({ name }) => name);
+export const finishNames = finishes.map(({ name }) => name);
 
 /** A vessel's name and paint, as its registry and the large screen's first page both ask for them. */
 export const registryFields =
@@ -283,6 +299,13 @@ export const registryFields =
   '<div class="set">' +
   row('livery', 'Hull colors', paintNames) +
   row('pattern', 'Pattern', patternNames) +
+  '</div>';
+
+/** The steel inside the vessel, which the large screen alone asks for. */
+export const interiorFields =
+  '<div class="set">' +
+  row('interior', 'Interior color', interiorNames) +
+  row('finish', 'Texture', finishNames) +
   '</div>';
 
 /** The ship is the live preview. The registry only contains the decisions that change it. */

@@ -15,6 +15,13 @@ import { type Neighbour, PICTURE } from './hullPictures.ts';
 import { Neighbours } from './neighbours.ts';
 import { KEEL_BLUR, KEEL_COMPOSITE, KEEL_REDUCE, KEEL_SCENE } from './shaders.ts';
 
+/** Pixels to write over a part of a sheet, from `x`, `y`. */
+export interface Patch {
+  readonly x: number;
+  readonly y: number;
+  readonly image: ImageData;
+}
+
 /** A ship as the renderer draws it: outside or in, its groups, its vertices and its painted atlas. */
 export interface Ship {
   ext: boolean;
@@ -25,8 +32,12 @@ export interface Ship {
   atlas: { readonly tiles: Readonly<Record<string, Slot>> };
   /** The livery's paint, red, green and blue from 0 to 1. */
   paint: readonly number[];
+  /** The light of the lamps inside, red, green and blue. */
+  lamps?: readonly number[];
   /** Changed material slots, including the two-pixel gutter. Consumed on upload. */
-  updates?: readonly { x: number; y: number; image: ImageData }[];
+  updates?: readonly Patch[];
+  /** The same of the bridge's own sheet, with its gutter. */
+  bridge?: readonly Patch[];
 }
 
 /** Draws `scene` from `cam`, fitted out as `state`, into `target`, at the target's size, with `aboard` on its deck,
@@ -156,6 +167,10 @@ export async function gpuRenderer(
       upload(item.atlas, scene.updates);
       delete scene.updates;
     }
+    if (scene.bridge) {
+      upload(bridge.sheet, scene.bridge);
+      delete scene.bridge;
+    }
     return item;
   }
   /** Writes `parts` into the atlas, then its smaller copies again. */
@@ -241,7 +256,7 @@ export async function gpuRenderer(
     const { samples, glints, full, lights, depth, ping, pong } = targets;
     const item = bindScene(scene);
     const atmospheric = scene.ext ? 0 : 1;
-    const view = viewOf(cam, w, h, atmospheric);
+    const view = viewOf(cam, w, h, atmospheric, scene.lamps);
     device.queue.writeBuffer(plainView, 0, view);
     const encoder = device.createCommandEncoder();
     const timed = stamps();
@@ -268,7 +283,7 @@ export async function gpuRenderer(
         run.draw(g.count, 1, g.first);
       }
     }
-    if (cam.orbit) bridge(run, view, item.atlas, scene.paint, cam.orbit, scene.ext);
+    if (cam.orbit) bridge.draw(run, view, item.atlas, scene.paint, cam.orbit, scene.ext);
     if (!scene.ext) {
       neighbours.hang(run, ships);
       company(run, aboard);

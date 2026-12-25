@@ -5,6 +5,8 @@ import {
   FINISH,
   EYE_FOV,
   FLOATS,
+  TURNED,
+  WORKED,
   basis,
   billboard,
   box,
@@ -17,6 +19,7 @@ import {
   project,
   rgb,
   rod,
+  roundly,
   zoom,
 } from './geometry.ts';
 
@@ -283,4 +286,46 @@ test('a frame is packed into the spare floats when they hold it, else into new o
   const grown = pack(o, small).data;
   assert.equal(grown.length, 24);
   assert.equal(pack(o, null).data.length, 24, 'a cached batch gets exactly its own');
+});
+
+test('a plain box tells each pixel where on its face it is and how long that face is, and a finished one its finish', () => {
+  const told = (coordinate: number) => {
+    const coded = (coordinate - WORKED.from) / 2,
+      side = Math.floor(coded);
+    return { at: (coded - side) * 2 - 0.5, long: 2 ** (side / WORKED.steps) / 100 };
+  };
+  const out: number[] = [];
+  box(out, 1, 2, 3, 4, 0.5, 1.5, '#808080');
+  assert.equal(out.length, 36 * FLOATS);
+  for (const { p, st } of vertices(out)) {
+    const [across, up] = [told(st[0]!), told(st[1]!)];
+    for (const { at } of [across, up])
+      assert.ok(Math.abs(at - Math.round(at)) < 1e-6 && at > -0.1 && at < 1.1, `${at}`);
+    for (const { long } of [across, up])
+      assert.ok(
+        [4, 0.5, 1.5].some((size) => Math.abs(long / size - 1) < 0.012),
+        String(long),
+      );
+    // An upright face runs up from its foot, so dirt lies there and light on the edge above.
+    if (Math.abs(up.long - 0.5) < 0.01) assert.equal(Math.round(up.at), p[1]! > 2 ? 1 : 0);
+  }
+  const lamp: number[] = [];
+  box(lamp, 1, 2, 3, 4, 0.5, 1.5, 0x808080 | (FINISH.light << 24));
+  assert.ok(vertices(lamp).every(({ st }) => st[0] === FINISH.light));
+});
+
+test('a drum is rounder than it is laid out and carries plates all the way round it, and a pole is left as it is', () => {
+  assert.deepEqual([roundly(2, 7), roundly(2, 14), roundly(2, 24), roundly(0.1, 6), roundly(2, 4)], [14, 20, 24, 6, 4]);
+  const round = (r: number, to: readonly [number, number, number]) => {
+    const out: number[] = [];
+    rod(out, [0, 0, 0], to, r, '#808080', 12);
+    return vertices(out).flatMap(({ st }) => (st[0]! >= WORKED.from ? [st[0]!] : []));
+  };
+  const upright = round(1.6, [0, 3, 0]),
+    lying = round(1.6, [3, 0, 0]),
+    plates = Math.round((2 * Math.PI * 1.6) / TURNED.plate);
+  assert.equal(upright.length, 12 * 6);
+  assert.deepEqual([Math.min(...upright), Math.max(...upright)], [TURNED.upright, TURNED.upright + plates]);
+  assert.deepEqual([Math.min(...lying), Math.max(...lying)], [TURNED.lying, TURNED.lying + plates]);
+  assert.equal(round(0.1, [0, 3, 0]).length, 0);
 });

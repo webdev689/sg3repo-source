@@ -7,10 +7,10 @@ type Pose = readonly [eyeX: number, eyeY: number, eyeZ: number, x: number, y: nu
 
 /** The bow is at x −8.6, the drives at +8.2, and the bridge stands above +1.8. */
 const poses: Readonly<Record<ShipPart, Pose>> = {
-  ship: [-16, 6.8, 21, -0.1, 0.45, 0, 37, 21],
-  bays: [-10, -3.4, 15.5, -1, 0.25, 0, 44, 24],
-  drives: [18, 5.2, 12.5, 4.4, 0.6, 0, 32, 24],
-  bridge: [-12, 8.4, 10.5, 0.6, 1.9, 0, 34, 24],
+  ship: [-16, 6.8, 21, -0.1, 0.4, 0, 40, 25],
+  bays: [-10, -3.4, 15.5, -1.4, -0.9, 0, 46, 24],
+  drives: [18, 5.2, 12.5, 4.8, 0.5, 0, 38, 24],
+  bridge: [-12, 8.4, 10.5, 0.6, 2.7, 0, 34, 26],
 };
 /** How fast it moves to the next part, and how far and how slowly it drifts round what it looks at. */
 const EASE = 4.5;

@@ -142,7 +142,7 @@ fn a_file_from_when_the_vessel_was_named_first_resumes_at_the_film_or_its_own_fo
 #[test]
 fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heritage_weapon() {
     let mut rig = extract();
-    let vessel = Act::Commission { name: "   Moth's Wake   ".into(), livery: 47 };
+    let vessel = Act::Commission { name: "   Moth's Wake   ".into(), livery: 47, interior: None };
     let gun = rig.run.profile.armory;
     rig.act(&vessel);
     assert!(rig.run.profile.intro.as_ref().expect("expedition").vessel.is_empty());
@@ -174,8 +174,8 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
     rig.act(&Act::History { origin: 7, path: 1 });
     for act in [
         Act::Pause,
-        Act::Commission { name: "AA".into(), livery: 1 },
-        Act::Commission { name: "Moth".into(), livery: 48 },
+        Act::Commission { name: "AA".into(), livery: 1, interior: None },
+        Act::Commission { name: "Moth".into(), livery: 48, interior: None },
         Act::Command(Command::Skip),
         Act::History { origin: 1, path: 1 },
         Act::Pledge { origin: 7, path: 1, foundry: 3 },
@@ -191,7 +191,7 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
     rig.act(&vessel);
     assert_eq!(rig.run.step, Step::Foundries);
     resume(&mut rig, Step::Foundries);
-    rig.act(&Act::Commission { name: "Other Ship".into(), livery: 0 });
+    rig.act(&Act::Commission { name: "Other Ship".into(), livery: 0, interior: None });
     let talking = rig.run.clone();
     rig.act(&Act::Pledge { origin: 7, path: 1, foundry: 3 });
     assert_eq!(rig.run, talking, "nobody signs before the Foundries have been talked over");
@@ -226,13 +226,13 @@ fn every_hull_color_and_pattern_survives_input_and_save_restoration() {
     let mut rig = extract();
     go_home(&mut rig);
     become_commander(&mut rig, 0, 0);
-    rig.act(&Act::Commission { name: "Moth".into(), livery: 0 });
+    rig.act(&Act::Commission { name: "Moth".into(), livery: 0, interior: None });
     let mut file = rig.log.last_save();
     assert_eq!(file.save, Step::Foundries);
     for livery in 0..48 {
         let message = format!(r#"{{"acts":[{{"commission":{{"name":"Moth","livery":{livery}}}}}]}}"#);
         let input = Input::from_json(&mission::json::parse(&message).unwrap()).unwrap();
-        assert_eq!(input.acts, [Act::Commission { name: "Moth".into(), livery }]);
+        assert_eq!(input.acts, [Act::Commission { name: "Moth".into(), livery, interior: None }]);
         file.intro.as_mut().unwrap().livery = livery;
         assert_eq!(file.normalized().as_ref(), Some(&file));
     }
@@ -241,12 +241,36 @@ fn every_hull_color_and_pattern_survives_input_and_save_restoration() {
 }
 
 #[test]
+fn the_inside_of_a_vessel_in_service_takes_every_coat_and_keeps_it() {
+    let mut rig = in_orbit(0);
+    let mut expected = rig.run.profile.clone();
+    assert_eq!(expected.intro.as_ref().unwrap().interior, 0, "the command room's own until it is chosen");
+    let saves = rig.log.saves.len();
+    for interior in 1..32 {
+        let coat = format!(r#"{{"commission":{{"name":"Lodestar","livery":25,"interior":{interior}}}}}"#);
+        let input = Input::from_json(&mission::json::parse(&format!(r#"{{"acts":[{coat}]}}"#)).unwrap()).unwrap();
+        rig.act(&input.acts[0]);
+        expected.intro.as_mut().unwrap().interior = interior;
+        assert_eq!(rig.log.last_save(), expected);
+        assert_eq!(expected.normalized().as_ref(), Some(&expected));
+    }
+    // A registry that says nothing of the inside leaves it, and there is no coat after the last.
+    rig.act(&Act::Commission { name: "Lodestar".into(), livery: 25, interior: None });
+    rig.act(&Act::Commission { name: "Lodestar".into(), livery: 25, interior: Some(32) });
+    assert_eq!((&rig.run.profile, rig.log.saves.len()), (&expected, saves + 31));
+    let beyond = r#"{"acts":[{"commission":{"name":"Lodestar","livery":25,"interior":32}}]}"#;
+    assert!(Input::from_json(&mission::json::parse(beyond).unwrap()).is_none());
+    expected.intro.as_mut().unwrap().interior = 32;
+    assert!(expected.normalized().is_none());
+}
+
+#[test]
 fn a_vessel_in_service_takes_a_new_name_and_paint_in_orbit_and_nothing_else_changes() {
     let mut rig = before_pledge();
     rig.act(&Act::Pledge { origin: 8, path: 5, foundry: 3 });
     rig.command(Command::Skip);
     resume(&mut rig, Step::Orbit);
-    let refit = |name: &str, livery| Act::Commission { name: name.into(), livery };
+    let refit = |name: &str, livery| Act::Commission { name: name.into(), livery, interior: None };
     let mut expected = rig.run.profile.clone();
     let intro = expected.intro.as_mut().unwrap();
     assert_eq!((intro.vessel.as_str(), intro.livery), ("Lodestar", 25));
@@ -521,7 +545,7 @@ fn before_pledge() -> Rig {
     let mut rig = extract();
     go_home(&mut rig);
     become_commander(&mut rig, 8, 5);
-    rig.act(&Act::Commission { name: "Lodestar".into(), livery: 25 });
+    rig.act(&Act::Commission { name: "Lodestar".into(), livery: 25, interior: None });
     rig.command(Command::Skip);
     assert_eq!(rig.run.step, Step::Pledge);
     rig

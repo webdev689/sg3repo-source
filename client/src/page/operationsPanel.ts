@@ -2,13 +2,15 @@
 // and for how much is `platform/vesselModules.ts` and `platform/ordnance.ts`; the rules hold the same and decide.
 import type { commandFunds } from '../../../shared/crew/commandRecord.ts';
 import { artAt } from '../platform/art.ts';
+import { interiorOf } from '../platform/interiors.ts';
 import { liveryOf, patternOf } from '../platform/liveries.ts';
 import { currencies, lootIcon, lootName } from '../platform/loot.ts';
 import type { OperationsMenu } from '../platform/operations.ts';
 import { type Ordnance, ordnance, ordnanceKinds, RANK_ALLOY, rankOf, type Rank } from '../platform/ordnance.ts';
 import { LEVEL_ALLOY, LEVELS, levelsOf, modules } from '../platform/vesselModules.ts';
 import { balance } from './commanderCard.ts';
-import { registryFields } from './menuText.ts';
+import { interiorFields, registryFields } from './menuText.ts';
+import type { Registered } from './registryForm.ts';
 import { plainText } from './starfarerService.ts';
 
 export const tabs = ['Vessel', 'Ordnance', 'Modules'] as const;
@@ -108,8 +110,8 @@ export function ordnanceList(menu: OperationsMenu, picked: Picked): string {
     .join('');
 }
 
-/** The vessel's name and paint, to change. */
-export const vesselForm = `<form id="registry" autocomplete="off" novalidate>${registryFields}</form>`;
+/** The vessel's name, its paint and the color and texture of its inside, to change. */
+export const vesselForm = `<form id="registry" autocomplete="off" novalidate>${registryFields}${interiorFields}</form>`;
 
 const named = (over: string, name: string, about: string): string =>
   `<div class="opName"><h4>${over}</h4><h2>${name}</h2><p>${about}</p></div>`;
@@ -213,7 +215,11 @@ function needs({ modules: fitted }: OperationsMenu, module: number, level: numbe
 }
 
 /** The ship as it is being named and painted; `changed` while that is not saved. */
-export function vesselDetail(menu: OperationsMenu, vessel: string, livery: number, changed: boolean): string {
+export function vesselDetail(
+  menu: OperationsMenu,
+  { name: vessel, livery, interior }: Registered,
+  changed: boolean,
+): string {
   const levels = levelsOf(menu.modules);
   const fitted = modules
     .map(({ name }, module) => {
@@ -222,14 +228,15 @@ export function vesselDetail(menu: OperationsMenu, vessel: string, livery: numbe
     })
     .join('');
   const ready = ordnance.filter((piece) => rankOf(piece, menu.ordnance) > 0);
-  const paint = `${liveryOf(livery).name} paint, ${patternOf(livery).name} pattern.`;
+  const room = interiorOf(interior);
+  const paint = `${liveryOf(livery).name} paint, ${patternOf(livery).name} pattern. ${room.name} inside, ${room.finish.name} texture.`;
   return (
     named(`${plainText(menu.planet)} orbit`, plainText(vessel || menu.name), paint) +
     `<div class="opTwo">${box('Modules', `<ul class="opLevels">${fitted}</ul>`)}${box(
       'Ordnance ready',
       chips(ready, (piece) => `Rank ${rankOf(piece, menu.ordnance)}`),
     )}</div>` +
-    `<p id="opSaid"></p><div class="opBuy"><div><span>Name and paint</span><b>${changed ? 'Not saved' : 'Saved'}</b></div>` +
+    `<p id="opSaid"></p><div class="opBuy"><div><span>Name and colors</span><b>${changed ? 'Not saved' : 'Saved'}</b></div>` +
     `<button type="submit" form="registry" id="opSave"${changed ? '' : ' aria-disabled="true"'}><span>Save changes</span></button></div>`
   );
 }
