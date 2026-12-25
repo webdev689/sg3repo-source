@@ -28,21 +28,6 @@
     "mono": true,
     "fade": 0.5
   },
-  "freesound/air.breeze": {
-    "freesound": 135870,
-    "name": "GRASS IN THE WIND.wav",
-    "author": "ciccarelli",
-    "licence": "CC0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "page": "https://freesound.org/people/ciccarelli/sounds/135870/",
-    "cut": [
-      10,
-      13.5
-    ],
-    "mono": true,
-    "gain": 14,
-    "loop": 1.5
-  },
   "freesound/air.chirp": {
     "freesound": 758617,
     "name": "alien bird A",
@@ -219,22 +204,6 @@
     "mono": true,
     "pace": 0.7,
     "fade": 1.5
-  },
-  "freesound/air.sand": {
-    "freesound": 845415,
-    "name": "Dry Grasses in Wind",
-    "author": "flumpytripod",
-    "licence": "CC0",
-    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "page": "https://freesound.org/people/flumpytripod/sounds/845415/",
-    "cut": [
-      9.5,
-      12
-    ],
-    "mono": true,
-    "highpass": 400,
-    "gain": 12,
-    "loop": 1.5
   },
   "freesound/air.surf": {
     "freesound": 636552,

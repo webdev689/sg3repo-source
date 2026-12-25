@@ -15,7 +15,9 @@ function ring(out: Stereo, pitch: number, lasts: number, phase: number, toLeft: 
   for (let i = 0; i < count; i++) {
     left[i]! += now * toLeft;
     right[i]! += now * toRight;
-    [now, before] = [step * now - before * fall, now];
+    const after = step * now - before * fall;
+    before = now;
+    now = after;
   }
 }
 const sides = (pan: number) => [Math.sqrt((1 - pan) / 2), Math.sqrt((1 + pan) / 2)] as const;
@@ -36,7 +38,7 @@ function piano(tone: number, held: number, pan: number, chance: Chance): Stereo 
     }
   for (const side of out) for (let i = 0; i < side.length; i++) side[i]! *= 1 - Math.exp(-i / RATE / 0.005);
   scale(out, 0.95 / strength(out, Math.round(0.14 * RATE)));
-  const felt = noise(chance, out[0].length, 380, 2160),
+  const felt = noise(chance, Math.min(out[0].length, Math.round(0.25 * RATE)), 380, 2160),
     [toLeft, toRight] = sides(pan);
   for (let i = 0; i < felt.length; i++) {
     const knock = 0.273 * felt[i]! * Math.exp(-i / RATE / 0.021) * (1 - Math.exp(-i / RATE / 0.001));

@@ -52,7 +52,7 @@ test('open country is quiet, under the air its own ground has', () => {
   for (const place of ['briar/weir-gate', 'tern/cold-harbor', 'mire/reed-line', 'suture/split-arch']) {
     const { said, beds, ground } = heard(`?operation=open&at=${place}&level=1`, 20);
     assert.match(said[0]!.what, /^planet\.(calm|near)$/, place);
-    assert.ok(beds.size > 1, `${place}: ${[...beds].join()}`);
+    assert.ok(beds.size > 0, place);
     const own = new Set(soundsOn(ground));
     for (const voice of beds) assert.ok(!SOUNDS[voice]!.on || own.has(voice), `${place} has no ${voice}`);
   }

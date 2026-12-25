@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GROUNDS } from '../platform/planetMusic.ts';
-import { type Layer, LAYERS, type Note, part, partBeats, phraseOf } from './compose.ts';
+import { part } from './arrange.ts';
+import { type Layer, LAYERS, type Note, partBeats, phraseOf, sentence, under } from './compose.ts';
 import { SECTIONS } from './sections.ts';
 import { stingNotes, STINGS } from './stings.ts';
 import { isBody } from './struck.ts';
@@ -61,6 +62,48 @@ test('the tune is said first, then shared round, with room left between', () => 
       for (let i = 2; i < says.length; i++)
         assert.ok(!(says[i] === says[i - 1] && says[i] === says[i - 2]), `${says[i]} three times running`);
     }
+});
+
+test('the quiet is as full as the soundtrack, and a second voice sings under every tune', () => {
+  for (const theme of themes)
+    for (let index = 0; index < 8; index++) {
+      const quiet = part(theme, 5, index).filter((note) => note.layer === 'bed' || note.layer === 'tune');
+      // The soundtrack's own quiet pieces have from 19 notes a bar (tools/stargrim/aboardScore.cjs.in).
+      assert.ok(quiet.length / 4 > 12, `${theme.scale}, part ${index}: ${quiet.length / 4} a bar`);
+      const phrase = phraseOf(theme, 5, index),
+        tune = sentence(theme, phrase);
+      for (const low of under(phrase, tune))
+        for (const high of tune)
+          if (high.at < low.at + low.beats && low.at < high.at + high.beats) assert.ok(low.step < high.step);
+    }
+});
+
+test('no noise is heard in the quiet: no moving air, and cymbals only in a fight', () => {
+  for (const theme of themes)
+    for (let index = 0; index < 8; index++)
+      for (const { layer: name, player } of part(theme, 5, index, true))
+        if (name === 'bed' || name === 'tune') assert.ok(sings(player) || player === 'sub', `${name}: ${player}`);
+});
+
+test('held notes do not rub a half step apart, in the quiet or in a fight', () => {
+  for (const mood of [
+    ['bed', 'tune'],
+    ['bed', 'pulse', 'fight', 'last'],
+  ]) {
+    let [rubs, beats] = [0, 0];
+    for (const theme of themes)
+      for (let index = 0; index < 4; index++) {
+        const held = part(theme, 5, index, true).filter((note) => mood.includes(note.layer) && sings(note.player));
+        beats += partBeats;
+        for (const [i, low] of held.entries())
+          for (const high of held.slice(i + 1)) {
+            if (low.player === 'sub' || high.player === 'sub' || Math.abs(low.note - high.note) % 12 !== 1) continue;
+            const both = Math.min(low.at + low.beats, high.at + high.beats) - Math.max(low.at, high.at);
+            if (both > 0.6) rubs += both;
+          }
+      }
+    assert.ok(rubs / beats < (mood.includes('fight') ? 0.02 : 0.15), `${mood.join()}: ${rubs / beats} of the time`);
+  }
 });
 
 test('every moment of a mission is told in the planet key too', () => {

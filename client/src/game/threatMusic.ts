@@ -7,8 +7,10 @@ import type { Mood } from '../platform/planetMusic.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState, Step } from '../rules/mission.ts';
 
-/** A fight's music plays on this long after the last enemy has lost the soldier, seconds. */
+/** A fight's music plays on this long after the last enemy has lost the soldier, seconds: on a planet, and on Raum,
+ *  where it rides out a reload, or the walk from one room's enemies to the next's. */
 const BREATH = 5;
+const TAIL = 6.4;
 
 type Listener = Pick<
   MissionState,
@@ -92,7 +94,7 @@ export class ThreatMusic {
     if (missionOf(run)) this.cue = 'planet.' + this.mood(run);
     else if (run.step === 'pad') {
       // Keep the sky theme over the reveal. Lift only on the visible aiming glint
-      // or actual contact. A 6.4-second tail rides out a reload or a dash between
+      // or actual contact. The tail rides out a reload or a dash between
       // barriers, then leaves the flats quiet again if the firing line has broken.
       if (
         !run.dead &&
@@ -102,7 +104,7 @@ export class ThreatMusic {
           return foe.hurt > 0 || (foe.status === 'attack' && foe.age >= 0.28);
         })
       )
-        this.fieldUntil = run.t + 6.4;
+        this.fieldUntil = run.t + TAIL;
       this.cue = run.t < this.fieldUntil ? 'siege' : 'sky';
     } else if (variable.includes(run.step)) {
       const range = run.t < this.until ? 21 : 15;
@@ -122,7 +124,7 @@ export class ThreatMusic {
             exposed(run, foe),
         )
       )
-        this.until = run.t + 3.25;
+        this.until = run.t + TAIL;
       this.cue = run.t < this.until ? 'hunt' : atmosphere(run);
     } else if (run.profile?.intro && (run.step === 'create' || run.step === 'history')) {
       // The editor stays on the bridge. Continue the vessel's theme and its deck ambience.
