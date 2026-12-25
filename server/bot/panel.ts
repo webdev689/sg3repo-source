@@ -1,6 +1,6 @@
 // The panel's API. Every route needs a signed-in panel session, and every server route works out the person's level in
 // that server from Discord itself (their roles, the server's roles, the owners the deploy names, the panel's grants),
-// so taking a role away in Discord takes the panel away within a minute.
+// so taking a role away or timing the person out in Discord takes the panel away within a minute.
 
 import {
   type Grant,
@@ -16,7 +16,7 @@ import {
   roleRefusal,
 } from './law/access.ts';
 import { type BotModule, BOT_MODULES, moduleOf } from './law/modules.ts';
-import { type RoleUse, everyoneSpots, referencedIds, roleSpots, validate, textOf } from './law/settings.ts';
+import { type RoleUse, everyoneSpots, recordOf, referencedIds, roleSpots, validate, textOf } from './law/settings.ts';
 import { type PanelUser, logout, sessionOf } from './auth.ts';
 import { type HeaderSet, bearer, fail, json, readJson } from './http.ts';
 import { type BotContext, NO_ANSWER, type Vars, ownersOf } from './kit.ts';
@@ -58,25 +58,35 @@ export interface PanelContext {
   readonly gateway: (path: string, init?: RequestInit) => Promise<unknown>;
 }
 
-const members = new Map<string, { roles: string[] | null; at: number }>();
+/** A person in a server: their roles, null when they are not in it, and when a timeout given in Discord ends (ms). */
+interface Member {
+  readonly roles: string[] | null;
+  readonly timedOutUntil: number;
+  readonly at: number;
+}
+const members = new Map<string, Member>();
 
-/** A member's roles in a server, null when they are not in it, or 'down' while Discord is away. */
-async function memberRoles(
+/** A person's roles and timeout in a server, or 'down' while Discord does not say. */
+async function memberIn(
   context: Pick<PanelContext, 'rest' | 'nowMs'>,
   guildId: string,
   userId: string,
-): Promise<string[] | null | 'down'> {
+): Promise<Member | 'down'> {
   const key = `${guildId}:${userId}`;
   const hit = members.get(key);
-  if (hit && context.nowMs - hit.at < MEMBER_KEEP_MS) return hit.roles;
+  if (hit && context.nowMs - hit.at < MEMBER_KEEP_MS) return hit;
   const answer = await context.rest.get(`/guilds/${guildId}/members/${userId}`);
   // while Discord is away, roles read a little while ago stand in; older ones may be roles taken since
-  if (!answer.ok && answer.down) return hit && context.nowMs - hit.at < MEMBER_STALE_MS ? hit.roles : 'down';
-  const held: unknown = answer.ok ? (answer.json as { roles?: unknown } | null)?.roles : null;
-  const roles = Array.isArray(held) ? held.map(String) : null;
+  if (!answer.ok && answer.down) return hit && context.nowMs - hit.at < MEMBER_STALE_MS ? hit : 'down';
+  const held = recordOf(answer.ok ? answer.json : null);
+  const member = {
+    roles: Array.isArray(held.roles) ? held.roles.map(String) : null,
+    timedOutUntil: Date.parse(textOf(held.communication_disabled_until ?? '')) || 0,
+    at: context.nowMs,
+  };
   if (members.size > 10_000) members.clear();
-  members.set(key, { roles, at: context.nowMs });
-  return roles;
+  members.set(key, member);
+  return member;
 }
 
 const serverOf = (snapshot: Pick<Snapshot, 'guildId' | 'ownerId' | 'roles'>) => ({
@@ -85,20 +95,27 @@ const serverOf = (snapshot: Pick<Snapshot, 'guildId' | 'ownerId' | 'roles'>) => 
   roles: snapshot.roles,
 });
 
-/** A person's level in a server. `grants` are the server's panel grants where the caller read them already. */
+/**
+ * A person's level in a server. `grants` are the server's panel grants where the caller read them already. A member
+ * timed out in Discord has none until it ends, as it leaves them no power there; it holds back no administrator.
+ */
 export async function levelIn(
   context: Pick<PanelContext, 'rest' | 'nowMs' | 'vars' | 'database'>,
   snapshot: Pick<Snapshot, 'guildId' | 'ownerId' | 'roles'>,
   userId: string,
   grants?: readonly Grant[],
 ): Promise<Level | 'down'> {
-  const roles = await memberRoles(context, snapshot.guildId, userId);
-  const owner = ownersOf(context.vars).includes(userId);
-  if (roles === 'down') return owner ? 'owner' : 'down';
-  if (roles === null) return owner ? 'owner' : 'none';
+  const held = await memberIn(context, snapshot.guildId, userId);
+  const owners = ownersOf(context.vars);
+  const owner = owners.includes(userId);
+  if (held === 'down') return owner ? 'owner' : 'down';
+  if (held.roles === null) return owner ? 'owner' : 'none';
+  const member = { user_id: userId, roles: held.roles };
+  const timedOut = !owner && held.timedOutUntil > context.nowMs;
+  if (timedOut && (basePermissions(serverOf(snapshot), member) & PERMISSION.ADMINISTRATOR) === 0n) return 'none';
   const core = grants ? null : await readConfig(context.database, snapshot.guildId, 'core');
   const granted = grants ?? (Array.isArray(core?.config.panelGrants) ? (core.config.panelGrants as Grant[]) : []);
-  return levelOf(serverOf(snapshot), { user_id: userId, roles }, { owners: ownersOf(context.vars), grants: granted });
+  return levelOf(serverOf(snapshot), member, { owners, grants: granted });
 }
 
 /** Route a panel request. Answers null when the path is not the panel's. */
@@ -231,8 +248,8 @@ async function refusedRoles(
   const louder = everyoneSpots(shape.schema, after).some((spot) => !loud.has(spot));
   const owner = level === 'owner';
   if (![...given, ...opened, ...named, ...mentioned].length && (!louder || owner)) return null;
-  const roles = await memberRoles(context, snapshot.guildId, user.id);
-  const member = { user_id: user.id, roles: Array.isArray(roles) ? roles : [] };
+  const held = await memberIn(context, snapshot.guildId, user.id);
+  const member = { user_id: user.id, roles: held === 'down' ? [] : (held.roles ?? []) };
   const server = serverOf(snapshot);
   const asked = mentioned.length && !owner ? await context.rest.get(`/guilds/${snapshot.guildId}/roles`) : null;
   const current = asked?.ok && Array.isArray(asked.json) ? { ...server, roles: asked.json.map(roleOf) } : server;
@@ -342,10 +359,11 @@ async function moduleAction(
   if (!atLeast(level, spec.level)) return fail('level', 403, cors, 'Your level cannot do this.');
   const found = await readConfig(database, snapshot.guildId, shape.id, snapshot);
   if (!found?.enabled) return fail('module-off', 409, cors, `${shape.title} is off in this server.`);
-  const held = await memberRoles(context, snapshot.guildId, user.id);
-  const roles = Array.isArray(held) ? held : [];
+  const held = await memberIn(context, snapshot.guildId, user.id);
+  const known = held === 'down' ? null : held.roles;
+  const roles = known ?? [];
   const owner = user.id === snapshot.ownerId || ownersOf(context.vars).includes(user.id);
-  const permissions = Array.isArray(held) ? basePermissions(serverOf(snapshot), { user_id: user.id, roles }) : 0n;
+  const permissions = known ? basePermissions(serverOf(snapshot), { user_id: user.id, roles }) : 0n;
   const needed = spec.perm ? PERMISSION[spec.perm] : 0n;
   if (!owner && needed && (permissions & needed) !== needed)
     return fail('permission', 403, cors, 'You lack the Discord permission for this.');

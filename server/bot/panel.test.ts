@@ -20,6 +20,7 @@ import {
   signInPanel,
   standWorker,
 } from './botForTests.ts';
+import type { Route } from './discordForTests.ts';
 import type { ServerModule } from './modules/module.ts';
 import { MEMBER_KEEP_MS, MEMBER_STALE_MS, levelIn, resetMembers } from './panel.ts';
 import type { Rest, RestResult } from './rest.ts';
@@ -43,6 +44,9 @@ const polls = (heard: unknown[] = []): ServerModule => ({
     },
   },
 });
+
+/** Discord's answer when the bot asks for a member of the rig's server. */
+const memberRoute = (userId: string, answer: Route) => ({ [`GET /api/v10/guilds/${GUILD}/members/${userId}`]: answer });
 
 const configOf = async (bot: StoodWorker, token: string, moduleId: string) =>
   (await bodyOf(await bot.call(panelRequest(token, `/v1/panel/g/${GUILD}/m/${moduleId}`)))).config as Record<
@@ -380,6 +384,40 @@ test('panel: without the bot token, a server says the bot is not set up, not tha
   assert.match(String(said.message), /DISCORD_BOT_TOKEN/);
   const owner = await signInPanel(bot, OWNER);
   assert.equal((await bot.call(panelRequest(owner, `/v1/panel/g/${GUILD}`))).status, 200, "the bot's owners need none");
+});
+
+test('panel: a member timed out in Discord has no level until it ends; an administrator and an owner keep theirs', async () => {
+  let held = { roles: [MOD_ROLE], communication_disabled_until: new Date(Date.now() + 86_400_000).toISOString() };
+  const heard: unknown[] = [];
+  const bot = await standWorker({ modules: [polls(heard)], routes: memberRoute(MOD, () => [200, held]) });
+  await bot.dispatcher.dispatch('GUILD_CREATE', guildWithRanks());
+  const owner = await signInPanel(bot, OWNER);
+  const mod = await signInPanel(bot, MOD);
+  // a grant, too, is worth nothing while the member is timed out
+  await save(bot, owner, 'core', CORE, 0);
+  await save(bot, owner, 'polls', {}, 0);
+  const act = { method: 'POST', body: JSON.stringify({ input: { question: 'Which?', answers: 'A\nB' } }) };
+  const acted = () => bot.call(panelRequest(mod, `/v1/panel/g/${GUILD}/m/polls/a/start`, act));
+  assert.equal((await acted()).status, 403);
+  assert.equal((await save(bot, mod, 'polls', {}, 1, false)).status, 403);
+  assert.deepEqual([heard, (await bodyOf(await bot.call(panelRequest(mod, '/v1/panel/me')))).guilds], [[], []]);
+  held = { ...held, communication_disabled_until: new Date(Date.now() - 1000).toISOString() };
+  resetMembers();
+  assert.equal((await acted()).status, 200, 'a timeout that is over takes nothing');
+  const nowMs = Date.now();
+  const levelOf = async (userId: string, roles: string[], vars = {}) => {
+    resetMembers();
+    const json = { roles, communication_disabled_until: new Date(nowMs + 5000).toISOString() };
+    const rest = { get: () => Promise.resolve({ ok: true, status: 200, json }) } as unknown as Rest;
+    const context = { nowMs, vars, database: bot.database, rest };
+    const snapshot = (await bot.dispatcher.snapshot(GUILD)) ?? assert.fail();
+    const asked = await levelIn(context, snapshot, userId);
+    return [asked, await levelIn({ ...context, nowMs: nowMs + 5001 }, snapshot, userId)];
+  };
+  assert.deepEqual(await levelOf(MOD, [MOD_ROLE]), ['none', 'manager'], 'seen as over at once, though roles are kept');
+  assert.deepEqual(await levelOf(MEMBER, [ADMIN_ROLE]), ['manager', 'manager'], 'Discord times out no administrator');
+  assert.deepEqual(await levelOf(OWNER, []), ['owner', 'owner'], "nor the server's owner");
+  assert.deepEqual(await levelOf(MEMBER, [], { BOT_OWNERS: MEMBER }), ['owner', 'owner'], "and the bot's owner stays");
 });
 
 test('panel: the audit log pages by a row number, and refuses anything else', async () => {

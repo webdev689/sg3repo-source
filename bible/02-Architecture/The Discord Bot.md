@@ -37,8 +37,8 @@ servers upload (`stargrim-bot-media`), and one Durable Object holding Discord's 
 runs; `worker.ts` routes and keeps the clock.
 
 - **The law** (`law/`): what the bot and the panel both run. Each module's settings, tables and acts are declared once;
-  a save is checked against them, a member's Discord permissions become a panel level, and a message is built within
-  Discord's limits.
+  a save is checked against them, a member's Discord permissions become a panel level (none while they are timed out
+  there), and a message is built within Discord's limits.
 - **Interactions** arrive signed at `/v1/discord/interactions`, and a bad signature is refused. `/panel` links to the
   panel; the rest goes to the module that owns it, where that module is on.
 - **Sign-in** is Discord's OAuth2 with PKCE, coming back to `/v1/auth/discord/callback`. The panel keeps its session in
