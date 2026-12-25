@@ -29,7 +29,6 @@ export const VIEW = { width: 1536, height: 864, ratio: 2 };
 export const fileOf = (fields: Partial<MissionFile> = {}): MissionFile => ({
   version: 3,
   seenVault: false,
-  tags: 0,
   alias: 'Kestrel',
   look: LOOK,
   origin: 4,

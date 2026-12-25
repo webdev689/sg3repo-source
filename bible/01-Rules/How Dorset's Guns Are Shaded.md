@@ -26,18 +26,19 @@ The front sight's bead is white. The inventory picture may mix a step from the t
 
 1. **No gold, brass or bronze,** the cartridges in the magazine's window included. The brightest steps are cool.
 2. **The light comes from the upper left.** A part has a dark line round it, one bright edge a pixel wide on its lit
-   side, then flat bands that darken away from the light.
+   side, then flat bands that darken away from the light. In the hand only the outline is the first step, and the
+   darkest shadow is the second ([[A Coded Gun's Shadows Are Softer, and Its Laser Is Small and Points Ahead]]).
 3. **Violet is a trim:** 1 to 5 parts in 100 of the gun.
 4. **The aimed view is the gun alone.** No hand or arm shows. The sight has no row of notches under it, and no knob,
    stud or button stands out from its sides.
-5. **No made-up sides.** The aimed gun shows only what is there from behind it. The trial M16's is an upright sight and
-   pillar on a foot, with the round stock under them. Its sight is open at the top, between two posts.
+5. **No made-up sides.** The aimed gun shows only what is there from behind it. The trial M16's is the rear end
+   of its own carry handle. Its sight is open at the top, between two posts.
 
 ## Where the violet goes
 
 | View | Its places |
 | --- | --- |
-| In the hand | The ring in front of the receiver, and an inlay under the rear sight |
+| In the hand | The ring in front of the receiver, an inlay under the rear sight, two rings on the laser, and in a reload the magazine's rounds and foot |
 | Aimed | The same inlay |
 | Inventory | The ring, the bolt, a plate in the stock's cheek, the cartridges and the magazine's foot |
 

@@ -221,14 +221,13 @@ export interface Mark {
   born: number;
 }
 
-/** A caption: who speaks, the line, and when it shows. `tag` is the lost team member whose tag plays it. */
+/** A caption: who speaks, the line, and when it shows. */
 export interface Note {
   script?: string;
   who: string;
   text: string;
   end: number;
   born: number;
-  tag?: number;
 }
 
 /** The last shot: where it struck and with what. */
@@ -430,7 +429,6 @@ export interface Run extends MotorState, OrdnanceState {
   contactClosed?: boolean;
   ramps: { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number }[];
   sites: Site[];
-  lastTag: number;
   kills: number;
   paused: boolean;
   dead: number;
@@ -458,8 +456,6 @@ export interface Profile {
   readonly pilot?: Starfarer;
   version: 3;
   seenVault: boolean;
-  /** The recovered tags, a bit each. */
-  tags: number;
   alias: string;
   look: Look;
   /** The title they chose, by its number in `shared/crew/commanderCareer.ts`; none is left out. */

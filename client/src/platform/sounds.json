@@ -1471,35 +1471,6 @@
         "rank": 4,
         "heard": -29.4,
         "hits": 0.2
-      },
-      "tag1": {
-        "use": "Iles's tag picked up",
-        "recording": "radio",
-        "rate": 0.86,
-        "level": 1.72,
-        "gap": 0.28,
-        "rank": 5,
-        "ducks": 1.13,
-        "heard": -25.4
-      },
-      "tag2": {
-        "use": "Okafor's tag picked up",
-        "recording": "radio",
-        "level": 1.72,
-        "gap": 0.28,
-        "rank": 5,
-        "ducks": 1.13,
-        "heard": -25.4
-      },
-      "tag3": {
-        "use": "Reyes's tag picked up",
-        "recording": "radio",
-        "rate": 1.16,
-        "level": 1.72,
-        "gap": 0.28,
-        "rank": 5,
-        "ducks": 1.13,
-        "heard": -25.6
       }
     },
     "Vehicles": {

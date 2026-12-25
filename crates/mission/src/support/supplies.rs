@@ -78,7 +78,7 @@ impl Run {
         self.short_of_rounds()
             || self.frags < self.issued_frags()
             || self.wounded()
-            || self.stage.lent && held < self.issued_patches()
+            || self.stage.lent && !self.soldier.mends() && held < self.issued_patches()
     }
 
     pub(crate) fn stock_up(&mut self) {

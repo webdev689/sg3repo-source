@@ -66,6 +66,8 @@ pub struct Soldier {
     /// Whether the limb an injury left its mark on is an arm: for `B2` and `B7`, which arms and legs feel apart.
     arm: [Option<bool>; 2],
     bionic_arm: bool,
+    /// Whether their utility slot holds a Repair Tool, in place of the Medpatches.
+    mends: bool,
 }
 
 /// The page's own `roll(...)` (`shared/crew/recruitIdentity.ts`), before it divides by 2³².
@@ -121,6 +123,7 @@ impl Soldier {
             bionics |= 1 << LIMBS.iter().position(|name| Some(*name) == limb.text())?;
         }
         soldier.bionic_arm = bionics & 0b11 != 0;
+        soldier.mends = raw.get("utility").and_then(Value::text) == Some("repairTool");
         for effect in list("effects")? {
             if effect.get("remaining")?.number()? <= 0. {
                 continue;
@@ -161,6 +164,10 @@ impl Soldier {
 
     pub(crate) const fn bionic_arm(self) -> bool {
         self.bionic_arm
+    }
+
+    pub(crate) const fn mends(self) -> bool {
+        self.mends
     }
 
     pub(crate) fn max_hp(self) -> f64 {

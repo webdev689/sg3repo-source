@@ -109,10 +109,6 @@ function parts(t: string, call: string) {
 export function desired(t: string, call: string) {
   return parts(t, call).reduce((n, part) => n + part.span, 0) + 0.08;
 }
-export function spanFor(t: string, call: string, fixed: number, tag = false) {
-  if (fixed && (!tag || !isDirected(t))) return fixed;
-  return Math.min(12, Math.max(1.35, fixed, isDirected(t) ? desired(t, call) : caption(t, call).length * 0.063));
-}
 export function timeline(t: string, call: string, duration: number): Beat[] {
   const seq = parts(t, call);
   if (!seq.length || !Number.isFinite(duration) || duration <= 0) return [];

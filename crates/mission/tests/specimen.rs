@@ -44,16 +44,16 @@ fn the_bend_hides_staging_and_the_warning_is_once_per_checkpoint_attempt() {
 }
 
 #[test]
-fn a_recording_already_playing_has_priority_and_the_drill_stays_quiet() {
+fn a_line_already_playing_has_priority_and_the_drill_stays_quiet() {
     for drill in [false, true] {
         let mut rig = Rig::kestrel(PLAIN);
         rig.start(Step::Survivors);
         rig.run.profile.drill = drill;
-        let tag = Note { who: "Iles".into(), text: "Search Four".into(), born: 0., end: 6., tag: Some(1) };
-        rig.run.note = Some(tag.clone());
+        let line = Note { who: "Iles".into(), text: "Search Four".into(), born: 0., end: 6. };
+        rig.run.note = Some(line.clone());
         stand(&mut rig, 8., 150.);
         rig.ticks(120, IDLE);
-        assert_eq!(rig.run.note, Some(tag));
+        assert_eq!(rig.run.note, Some(line));
         assert_eq!(rig.log.count("flickerFire"), usize::from(!drill));
         assert_eq!(rig.run.host.is_empty(), drill);
     }

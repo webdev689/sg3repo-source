@@ -1,7 +1,6 @@
 // What the sound bench (bench.ts) plays and measure.ts measures: the opening film's score, and the game's own score
 // told what the game tells it, at the rules' own cadences: a walking step every 0.46 s and a running one every 0.31 s
 // (crates/mission/src/tick.rs), and the Crimson's round every 0.32 s and its reload (crates/mission/src/tables.rs).
-import { caption, spanFor } from '../../client/src/platform/directions.ts';
 import type { Ground, PlanetMusic } from '../../client/src/platform/planetMusic.ts';
 import { SOUNDS, takesOf, type Sound } from '../../client/src/platform/soundSheet.ts';
 
@@ -65,11 +64,6 @@ const foe = (voice: string, x: number, z: number): Told => ({ kind: 'fx', voice,
 const say = (speaker: string, channel: 'near' | 'radio' | 'recording', text: string, duration: number): Told => ({
   kind: 'blurb',
   line: { speaker, channel, text, duration },
-});
-/** A recorder's line as its script has it, its sounds between stars (client/src/mission/dialogue.ts). */
-const play = (speaker: string, script: string): Told => ({
-  kind: 'blurb',
-  line: { speaker, channel: 'recording', script, text: caption(script), duration: spanFor(script, 'Four', 0, true) },
 });
 const fall = (actor: number, take: string, x: number, z: number): Told => ({
   kind: 'aftermath',
@@ -223,23 +217,6 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
         [from + 1.3, effect('landing')],
         ...every('step', from + 1.7, from + 3.1, 0.31),
       ]),
-    ],
-  },
-  // The two recorders with a creature on them, each picked up in the quiet of the wreck.
-  recorder: {
-    seconds: 22,
-    at: [
-      [0, cue('signal')],
-      [1.5, effect('tag1')],
-      [
-        2.2,
-        play(
-          'Iles',
-          'Reyes? I don’t want to die in here. Please, I don’t want to *Lattice screeching and human scream*',
-        ),
-      ],
-      [12, effect('tag3')],
-      [12.7, play('Reyes', '*static* Seek us. *screeching*')],
     ],
   },
   // Each of the four rooms for longer than its music, a take of 19 or 38 s, to hear what is left after it.

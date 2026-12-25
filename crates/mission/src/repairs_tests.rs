@@ -48,19 +48,19 @@ fn play(run: &mut Run, held: &Held, ticks: u32) {
 #[test]
 fn its_key_puts_it_in_the_hand_where_the_trigger_works_it_and_never_the_gun() {
     let mut run = beside(false);
-    run.command(Command::Tool);
+    run.command(Command::Utility);
     assert!(!run.tool_up(), "nobody has handed them one");
     run.tool = Some(Carried::new(1));
     let (hull, rounds) = (run.vehicles[0].hp, run.ammo.clone());
     play(&mut run, &Held { interact: true, ..Held::default() }, 60);
     assert!((run.vehicles[0].hp - hull).abs() < 1e-9, "Use no longer mends");
-    run.command(Command::Tool);
+    run.command(Command::Utility);
     play(&mut run, &Held { aim: true, ..working() }, 90);
     assert!(run.tool_up() && run.vehicles[0].hp > hull + 1.);
     assert_eq!(run.ammo, rounds, "the gun is put by");
     assert!(run.aim < 1e-9 && run.trace.is_none());
     let mended = run.vehicles[0].hp;
-    run.command(Command::Tool);
+    run.command(Command::Utility);
     play(&mut run, &working(), 60);
     assert!(!run.tool_up() && (run.vehicles[0].hp - mended).abs() < 1e-9);
     assert_ne!(run.ammo, rounds, "the trigger is the gun's again");
@@ -125,17 +125,22 @@ fn slot(run: &Run) -> &'static str {
 }
 
 #[test]
-fn the_slot_shows_the_tool_in_the_hand_or_beside_a_damaged_machine_and_a_patch_that_would_heal_before_it() {
+fn one_key_hands_over_what_the_slot_shows_where_the_opening_leaves_both_in_it() {
     let mut run = beside(true);
     run.put_by();
     assert_eq!(slot(&run), "repairTool");
     run.profile.haul.field.medkit[0] = 1;
-    assert_eq!(slot(&run), "repairTool", "nothing to heal");
-    run.player.hp = 40.;
-    assert_eq!(slot(&run), "medkit");
-    run.command(Command::Tool);
+    run.player.hp = 60.;
+    assert_eq!(slot(&run), "repairTool", "a small wound waits for the hull");
+    run.command(Command::Utility);
+    assert!(run.tool_up() && run.patch.is_none());
+    run.player.hp = 20.;
     assert_eq!(slot(&run), "repairTool", "in the hand");
-    run.command(Command::Tool);
+    run.command(Command::Utility);
+    assert_eq!((run.tool_up(), slot(&run)), (false, "medkit"), "badly hurt");
+    run.command(Command::Utility);
+    assert!(run.patch.is_some() && !run.tool_up());
+    run.patch = None;
     (run.player.hp, run.vehicles[0].hp) = (100., Frame::Panther.hull());
     assert_eq!(slot(&run), "medkit", "nothing to mend");
 }

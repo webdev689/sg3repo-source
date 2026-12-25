@@ -9,6 +9,7 @@ import { quarters, type QuartersOrder } from './quarters.ts';
 import { recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
 import type { RecruitStore } from './recruitSave.ts';
 import { crewRow as row } from './starfarer.ts';
+import { isUtility } from './supplies.ts';
 import { drills } from './training.ts';
 
 export type CrewOrder =
@@ -58,9 +59,10 @@ export function orderOf(raw: unknown): CrewOrder | null {
   }
   if (desk === 'gear') {
     if (!row(order)) return null;
-    const { revision, id, gun } = order;
-    const named = typeof revision === 'string' && typeof id === 'string' && typeof gun === 'string';
-    return named ? { desk, order: { revision, id, gun } } : null;
+    const { revision, id, gun, utility } = order;
+    if (typeof revision !== 'string' || typeof id !== 'string') return null;
+    if (isUtility(utility)) return { desk, order: { revision, id, utility } };
+    return typeof gun === 'string' ? { desk, order: { revision, id, gun } } : null;
   }
   if (desk === 'mastery') {
     if (!row(order)) return null;

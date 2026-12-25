@@ -3,6 +3,7 @@ import { type GearBoard, gearDesk } from '../../../shared/crew/gearDesk.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { type Quarters, quarters, type QuartersOrder } from '../../../shared/crew/quarters.ts';
 import { localCrew } from '../../../shared/crew/starfarer.ts';
+import type { Utility } from '../../../shared/crew/supplies.ts';
 import { drills } from '../../../shared/crew/training.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { consoleBoard, gunName, modelOf, noOneAboard } from './consolePanel.ts';
@@ -78,6 +79,8 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
       inspect(root, '#sf');
     }
     if (gun) inspect(root, '#sfGun');
+    for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-utility][aria-pressed=false]'))
+      button.onclick = () => issue(button.dataset['utility'] as Utility);
     const equip = listing.querySelector<HTMLButtonElement>('#cnEquip');
     if (equip) equip.onclick = hand;
     const master = listing.querySelector<HTMLButtonElement>('#cnMaster');
@@ -133,6 +136,16 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
       present(chosen('gun'));
       sound('menu.wear');
       notify(`${person.call} carries the ${weapon}.`);
+    });
+  }
+  function issue(utility: Utility) {
+    if (!board) return;
+    const { call } = board.crew.find(({ id }) => id === who)!;
+    void carry({ desk: 'gear', order: { revision: board.revision, id: who, utility } }, () => {
+      read();
+      present(`[data-utility=${utility}]`);
+      sound('menu.wear');
+      notify(`${call} carries ${utility === 'repairTool' ? 'the Repair Tool' : 'Medpatches'}.`);
     });
   }
   function raise() {

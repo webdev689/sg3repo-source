@@ -6,7 +6,8 @@ import type { SocialHost } from '../platform/social.ts';
 import { socialPanel, socialDialog } from './socialPanel.ts';
 import { pauseHeader } from './commanderBanner.ts';
 import type { Starfarer, Trait } from '../../../shared/crew/starfarer.ts';
-import { fragArt, line, symbol } from './pauseInventory.ts';
+import { utilityOf } from '../../../shared/crew/supplies.ts';
+import { line, slotArt, symbol } from './pauseInventory.ts';
 import { pauseStyle } from './pauseStyle.ts';
 import { identityCard, plainText, starfarerPanel, type Readings } from './starfarerCard.ts';
 import { fieldWeapon, weaponDialog, type GunReading } from './weaponInspection.ts';
@@ -26,7 +27,8 @@ export function relayCard(person: Starfarer, data: Snapshot, touch: boolean): st
   const view = data.command ?? { profile: null, record: null };
   const seconds = Math.floor(data.time);
   const time = [Math.floor(seconds / 60), seconds % 60].map((n) => String(n).padStart(2, '0')).join(':');
-  const readings = portableItems(person, data.med, data.frags);
+  const med = utilityOf(person) === 'repairTool' ? 1 : data.med;
+  const readings = portableItems(person, med, data.frags);
   function item(index: number, title: string, art: string, name: string, count: number) {
     const reading = readings[index];
     const slot = `<span class="sfSocket" aria-hidden="true">${reading ? itemArt(reading.facts) : art}</span><div><small>${title}</small><b>${plainText(name) || 'Empty'}</b>${reading ? '<small class="siPrompt">Inspect</small>' : ''}</div>${!name ? '' : '<strong>×' + count + '</strong>'}`;
@@ -50,8 +52,8 @@ export function relayCard(person: Starfarer, data: Snapshot, touch: boolean): st
  ${fieldWeapon(data)}
  ${line('Equipment')}
  <div class="sfEquipment">
- ${item(0, 'Utility', '<i class="sfCross"></i>', person.utility, data.med)}
- ${item(1, 'Throw', fragArt, person.throwable, data.frags)}
+ ${item(0, 'Utility', '<i class="sfCross"></i>', person.utility, med)}
+ ${item(1, 'Throw', slotArt('frag'), person.throwable, data.frags)}
  </div></article>
  </section>
  <section id="pauseView1" role="tabpanel" aria-labelledby="pauseTab1" tabindex="0" hidden>${commanderPanel(view)}</section>

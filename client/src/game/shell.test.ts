@@ -45,14 +45,14 @@ test("the run's hooks: a sound with a voice plays, the crossing's end pauses the
   const { shell, said, score, asked, clear } = shellAt('search');
   clear();
   shell.stepped(runAt('search'), [
-    { kind: 'fx', name: 'tag1', pan: -0.4, voice: 'tag1' },
+    { kind: 'fx', name: 'pickup', pan: -0.4, voice: 'pickup' },
     { kind: 'fx', name: 'silent', pan: 0, voice: null },
-    { kind: 'announce', text: 'Tag recovered.' },
+    { kind: 'announce', text: 'Crate opened.' },
     { kind: 'save', profile: '{}' },
     { kind: 'cross' },
   ]);
-  assert.deepEqual(score, [{ kind: 'fx', voice: 'tag1', pan: -0.4 }]);
-  assert.deepEqual(said, [{ kind: 'announce', text: 'Tag recovered.' }]);
+  assert.deepEqual(score, [{ kind: 'fx', voice: 'pickup', pan: -0.4 }]);
+  assert.deepEqual(said, [{ kind: 'announce', text: 'Crate opened.' }]);
   assert.deepEqual(asked, ['film false']);
   clear();
   shell.stepped(runAt('search', { dead: true }), [{ kind: 'defeat' }]);

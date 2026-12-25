@@ -118,7 +118,7 @@ without naming the uncreated commander.
 | Search Four | Follow the landing, wake as the recruit and answer the radio. | Survey, then Search |
 | Triage | Carry Hale and attempt the revive. Follow the signal to the sealed intake. | Search remembers the rescue |
 | Intake | Blast the weld, choose a primary and swap it at either wall. | Search remembers the blast. The last primary stays with the recruit. |
-| Pumps and archive | Survive the vents, restore power, meet the Flicker, copy both recordings. The team tags are the player's to find: no objective asks for them. | Breach and Survivors |
+| Pumps and archive | Survive the vents, restore power, meet the Flicker, copy both recordings. | Breach and Survivors |
 | Vault | Call in the Gatling before crossing the pressure ring. Break the shoulders and destroy the exposed core. | Vault, then Exit |
 | Surface | Link the relays and hold the ring for Fletcher. | Pad |
 | The finale | Mend the Panther, take its turret, and stop Dorset's Panthers and the Meerkat ([[The Intro's Finale]]). | Repair, Chase, Tank, then Axis |
@@ -180,7 +180,7 @@ personal fire and their own support strikes. Service points follow the existing 
   Once he is down the conduit blows open the wall. Hold Use within 1.65 m for three uninterrupted
   seconds to attempt a revive. Releasing the control or walking out of reach clears the timer.
   The view stays under player control and the passage opens for movement as soon as the hold finishes.
-  The scripted loss spends no shared charge and leaves the three recorder tags unchanged. Only the
+  The scripted loss spends no shared charge. Only the
   completed rescue persists as `rescueDone`. The same clock drives the two-person rig,
   the aperture, the voices and the sound in the bay, where Hale's breathing is a recording
   ([[Hale's Breathing Is the Recorded Breath, and Quieter]]). The carrying atlas comes from the 1.84.0 master
@@ -404,7 +404,7 @@ personal fire and their own support strikes. Service points follow the existing 
     Walking alternates feet on each surface's take. A jump, ledge grab, slide, hard landing and boost have separate
     sounds. Aim and ready stay silent.
   - **The dialogue's sounds and the player's name**, ChatGPT's v21 (`page/dialogueEffects.ts`,
-    `platform/directions.ts`, `page/delivery.ts`, `game/speechTrack.ts`): each line of Search Four, the recovered tags,
+    `platform/directions.ts`, `page/delivery.ts`, `game/speechTrack.ts`): each line of Search Four,
     the archive and the talk aboard goes to `Score.blurb` as one take with its transcript, so its caption,
     the mouth and its effects keep one clock through a pause, a seek or an interruption; the pause menu keeps the
     whole text. Its effects are the game's own sounds, cut short (`platform/sounds.json`): the v3 mix's, the

@@ -16,12 +16,6 @@ export interface FieldUtility {
   readonly stock: number;
 }
 
-const icons = {
-  medkit: 'mission/utility/medpatch-icon',
-  ammoCrate: 'mission/utility/crate-icon',
-  repairTool: 'mission/utility/repair-icon',
-} as const satisfies Record<UtilityItem['kind'], ArtName>;
-
 function carrySheet(item: UtilityItem): ArtName {
   const grade = supplyTier(item.grade);
   if (item.kind === 'repairTool') return 'mission/utility/tool';
@@ -49,13 +43,9 @@ export function utilityArt(load = artPicture) {
     return task;
   }
   function prepare(item: UtilityItem) {
-    const jobs = [request(icons[item.kind]), request(carrySheet(item))];
+    const jobs = [request(carrySheet(item))];
     if (item.kind === 'repairTool') jobs.push(request('mission/utility/grip'));
     return Promise.all(jobs);
-  }
-  function icon(ctx: OffscreenCanvasRenderingContext2D, item: UtilityItem, x: number, y: number, size: number) {
-    const art = pictures.get(icons[item.kind]);
-    if (art) ctx.drawImage(art, 96 * supplyTier(item.grade), 0, 96, 96, x, y, size, size);
   }
   function draw(ctx: OffscreenCanvasRenderingContext2D, e: Edges, state: WeaponState, item: UtilityItem, tone: number) {
     const sheet = pictures.get(carrySheet(item));
@@ -65,7 +55,7 @@ export function utilityArt(load = artPicture) {
       if (grip) drawRepairTool(ctx, e, state, { tool: sheet, grip }, item, tone);
     } else drawConsumable(ctx, sheet, item, state, e);
   }
-  return { prepare, icon, draw };
+  return { prepare, draw };
 }
 export const fieldArt = utilityArt();
 

@@ -28,5 +28,6 @@ metal stand 1.4 tones apart. The aimed views had two pixels in five on a half to
 - The optic's side and drop marks are lit a dim ember, under the chevron. They were dark, and could not be read against
   a dark room.
 
-Links: [[How a Gun Is Drawn in Code]], [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]],
+Links: [[The Aimed Views Are the Gun Itself, Seen Close and Clean]], [[How a Gun Is Drawn in Code]],
+[[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]],
 [[Glass Sights Keep Their Own Finish, and a Skin Can Move]], [[How Dorset's Guns Are Shaded]]

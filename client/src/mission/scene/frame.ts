@@ -9,7 +9,6 @@ import type { Camera, FieldG } from '../render/g.ts';
 import type { Prefs, Profile, Run } from '../run.ts';
 import type { RoadState } from '../../rules/vehicles.ts';
 import { edges, REF_SCREEN, type Edges, type Screen } from './screen.ts';
-import { tagAction } from '../records.ts';
 import { hypot } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
@@ -137,9 +136,4 @@ export const near = (x: number, z: number) => hypot(x - run.p.x, z - run.p.z);
 /** Whether the step is outside the wreck, on Raum. */
 export function outside(current: Run = run) {
   return stageOf(current.step).outside;
-}
-
-/** The lost team member whose tag is in reach, in the steps tags are found in. */
-export function readTag() {
-  return tagAction(run, profile.tags);
 }

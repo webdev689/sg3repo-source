@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { syncCrew } from './commanderCrew.ts';
+import { orderOf, runOrder } from './crewOrder.ts';
 import { crewOwner } from './crewOwner.ts';
 import { gearDesk } from './gearDesk.ts';
 import { marketKey } from './market.ts';
 import { marketDesk } from './marketDesk.ts';
 import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
 import { recruitFile } from './recruitSave.ts';
+import { fieldRecord } from './starfarer.ts';
+import { type Utility, utilityOf } from './supplies.ts';
 
 const now = 20_000 * 86_400_000;
 const owner = crewOwner({
@@ -86,6 +89,25 @@ test('an order for a crew that changed since, a stranger or a gun not aboard is 
   assert.throws(() => gearDesk(open, 'Mariner', { ...order, gun: 'gzz' }), /not in your armory/);
   arm(1, 2);
   assert.throws(() => gearDesk(open, 'Mariner', order), /changed/);
+});
+
+test('a utility is standard issue: it is handed out for nothing, one to a slot, and goes down with whoever has it', () => {
+  const { open, board } = vessel();
+  const before = recruitFile(open, 'Mariner').crew!;
+  const give = (utility: Utility) => {
+    const { revision, crew } = board();
+    const order = orderOf({ desk: 'gear', order: { revision, id: crew[0]!.id, utility } });
+    runOrder(open, owner, order!, now);
+    return board().crew.map((person) => [utilityOf(person), fieldRecord(person).utility]);
+  };
+  const patches = ['medkit', undefined];
+  assert.deepEqual(give('repairTool'), [['repairTool', 'repairTool'], patches]);
+  const after = recruitFile(open, 'Mariner').crew!;
+  assert.deepEqual([after.credits, after.guns], [before.credits, before.guns]);
+  assert.deepEqual(give('medkit'), [patches, patches]);
+  const { revision, crew } = board();
+  assert.equal(orderOf({ desk: 'gear', order: { revision, id: crew[0]!.id, utility: 'jetpack' } }), null);
+  assert.throws(() => gearDesk(open, 'Mariner', { revision, id: 's1-1', utility: 'medkit' }), /your own Starfarers/);
 });
 
 test('the rarest guns come first, then those with the most levels', () => {

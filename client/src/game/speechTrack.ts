@@ -12,18 +12,14 @@ const team = ['Iles', 'Okafor', 'Reyes'];
 /** The soldiers sent down, who speak from beside the player. */
 const recruits = ['Kovac', 'Adair', 'Moss'];
 
-/** Keep a speaker's voice across radio calls, recovered tags and recorder labels. */
+/** Keep a speaker's voice across radio calls and recorder labels. */
 function voice(run: MissionState, caption: Performed): BlurbLine | null {
-  const { who, text, tag, end, born } = caption;
+  const { who, text, end, born } = caption;
   const words = {
     text,
     duration: end - born,
     ...(caption.script && { script: caption.script, alias: fieldIdentity(run.profile).call || 'Four' }),
   };
-  if (tag !== null) {
-    const speaker = team[tag - 1];
-    return speaker ? { ...words, speaker, channel: 'recording' } : null;
-  }
   if (who === 'Venn' && stageOf(run.step).inPerson) return { ...words, speaker: who, channel: 'near' };
   if (who === 'You' || recruits.includes(who)) return { ...words, speaker: who, channel: 'near' };
   // Search Team 04 only speaks live before the channel goes dead.
@@ -61,14 +57,13 @@ export class SpeechTrack {
     const prior = this.current;
     const replay = t < this.time;
     this.time = t;
-    // A personal tag can cross a doorway. Its start time, not the room, identifies it.
+    // A recording can cross a doorway. Its start time, not the room, identifies it.
     if (
       !replay &&
       prior &&
       prior.who === note.who &&
       prior.text === note.text &&
       prior.script === note.script &&
-      prior.tag === note.tag &&
       Math.abs(prior.born - note.born) < 1e-6
     )
       return;

@@ -4,7 +4,7 @@ import { deckLevel } from '../wreck/incline.ts';
 import type { Step } from '../run.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
 import { gold, ice, ink, rect, red, text } from './draw.ts';
-import { ctx, edge, g, near, outside, readTag, run, touchMode } from './frame.ts';
+import { ctx, edge, g, near, outside, run, touchMode } from './frame.ts';
 import { abs, angle, atan2, clamp, ease, hypot, stores } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
@@ -26,7 +26,7 @@ export function eyelids(amount: number) {
   }
   ctx.restore();
 }
-/** The threat ticks at the screen's edges, the kit's toast and the team's tags. */
+/** The threat ticks at the screen's edges, and the kit's toast. */
 export function rangeTicks() {
   const { step: s, t, p, host } = run;
   if (!stageOf(s).combat) return;
@@ -82,8 +82,8 @@ export function rangeTicks() {
     ctx.restore();
   }
   if (!(['breach', 'survivors', 'siege', 'vault'] as Step[]).includes(s)) return;
-  // Focus context is hidden when the tag prompt or controls occupy the same row.
-  if (readTag() || run.note || touchMode || run.aim > 0.5) return;
+  // Focus context is hidden when a caption or controls occupy the same row.
+  if (run.note || touchMode || run.aim > 0.5) return;
   for (const m of stores) {
     if (m.id in run.used || m.out !== outside() || near(m.x, m.z) > 12) continue;
     const aid = m.type === 'aid',

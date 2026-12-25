@@ -3,6 +3,7 @@
 // The script decoded them as it loaded; the port fetches them from the art the first time the arms are asked for.
 import type { ArtName } from '../../platform/art.ts';
 import { artBytes, artPicture, artTable, retryMs } from '../fetch.ts';
+import { loadItems } from '../itemArt.ts';
 import { loadBlade } from './blade.ts';
 import { loadFirearms } from './firearmAtlas.ts';
 import { guns, type Clip } from './guns.ts';
@@ -128,6 +129,7 @@ let started = false,
 export function boot(): Promise<void> {
   if (!started) {
     started = true;
+    loadItems();
     ready = Promise.all([
       prepare(2),
       artPicture('mission/arms/icons'),

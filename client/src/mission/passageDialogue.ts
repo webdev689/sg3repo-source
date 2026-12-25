@@ -68,7 +68,7 @@ export class PassageDialogue {
       this.shown.add(cue);
       if (front < until || z > at + 1 || z < until) continue;
       this.approach = at;
-      this.active = { who, text, born: run.t, end: run.t + duration, tag: null };
+      this.active = { who, text, born: run.t, end: run.t + duration };
       break;
     }
     return this.active;

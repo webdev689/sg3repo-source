@@ -56,7 +56,7 @@ fn an_unarmed_reconnect_keeps_the_open_intake_and_meets_the_scouts_at_the_weld()
 fn extract() -> Rig {
     let raw = mission::json::parse(
         r#"{
-      "version":3, "alias":"Bridge", "save":"extract", "rescueDone":true, "tags":5,
+      "version":3, "alias":"Bridge", "save":"extract", "rescueDone":true,
       "intro":{"seed":4294967295,"vessel":"","commander":false,"livery":0,"rack":8},
       "starter":"Dorset", "armory":{"foundry":"Dorset","variant":8,"sight":0},
       "soldierServicePoints":45,
@@ -218,7 +218,7 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
     assert!(intro.commander);
     assert_eq!((intro.vessel.as_str(), intro.livery), ("Moth's Wake", 47));
     assert_eq!((file.alias.as_str(), file.origin, file.path), ("Bridge", 7, 1));
-    assert_eq!((file.armory, file.haul.bank.credits, file.tags, file.soldier_service_points), (gun, 37, 5, 45));
+    assert_eq!((file.armory, file.haul.bank.credits, file.soldier_service_points), (gun, 37, 45));
 }
 
 #[test]

@@ -235,7 +235,7 @@ fn the_crew_board_once_the_fence_is_clear_and_clear_it_themselves_if_they_must()
                 (run.player.x, run.player.z) = (PANTHER[0] - 2.4, PANTHER[1]);
             }
             if run.tool_up() != (2..5).contains(&run.wave) {
-                run.command(Command::Tool);
+                run.command(Command::Utility);
             }
             run.player.hp = 100.;
             run.step_by(crate::tick::DT, &Held { fire: run.tool_up(), ..Held::default() });

@@ -61,6 +61,8 @@ What the commander can walk up to and use on their vessel's deck
 - **Equipping.** `gearDesk.ts` hands a weapon to a Starfarer and writes the crew's file, on this device or in the
   account ([[Accounts]]). A spare weapon leaves the old one in the armory. A weapon another Starfarer carries is traded
   for the one its new carrier had, so no one is left without. Nothing is paid.
+- **The utility** is chosen there too, Medpatches or the Repair Tool, and goes down with that Starfarer on every
+  mission ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 - A Starfarer on loan keeps the faction's own gear, and a lost weapon is not shown.
 - **Recovery, training, the last mission and the memorial** are here too ([[The Crew Between Missions]]).
 - **The commander's level** shows under the currencies, with the experience toward the next one.
@@ -166,8 +168,8 @@ the commander's currencies stay along the top.
   gear.
 - Nothing earns mastery until missions pay, as the intro teaches no gun
   ([[Commander Mastery and Levels Grow With Each Mission]]).
-- Armor and helmets do not exist in the game yet, and there is one kind of throwable and one of utility, so only weapons
-  are chosen.
+- Armor and helmets do not exist in the game yet, and there is one kind of throwable, so only weapons and utilities are
+  chosen.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
 - Nothing pays Alloy until missions are in the game ([[Alloy Is Found Only on Missions, by Hand]]), so only a commander

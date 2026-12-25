@@ -278,6 +278,9 @@ impl Run {
             theirs.worlds = manifest.worlds;
             theirs.start_operation();
             theirs.equip();
+            if let Some(&soldier) = manifest.soldiers.get(seat) {
+                theirs.embody(soldier);
+            }
             if let Some(kit) = commander.kit {
                 theirs.outfit(kit);
             }

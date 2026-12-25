@@ -341,6 +341,25 @@ fn in_last_stand_the_player_goes_on_as_one_still_standing() {
 }
 
 #[test]
+fn whoever_brings_a_repair_tool_has_no_medpatches_and_it_is_the_players_who_goes_on_as_them() {
+    let mut rig = deployed(0);
+    let gun = r#"{"foundry":"Dorset","variant":0,"sight":0}"#;
+    let mender = person("", "").replace('}', r#","utility":"repairTool"}"#);
+    let kits = format!(r#"{{"me":null,"mates":[{gun},{gun}],"soldiers":[null,{mender},null]}}"#);
+    rig.run.muster(&Kits::read(kits.as_bytes()).expect("three who are read"));
+    quiet(&mut rig, 2., IDLE);
+    let patches = |rig: &Rig| mates(rig).iter().map(|mate| number(mate, "patches")).collect::<Vec<_>>();
+    assert_eq!(patches(&rig), [0., 3.]);
+    assert!(rig.run.tool.is_none());
+    spend(&mut rig);
+    fell(&mut rig);
+    rig.act(&Act::Take { slot: 1 });
+    rig.tick(IDLE);
+    assert!(rig.run.tool.is_some());
+    assert_eq!(rig.run.profile.haul.field.medkit, [0; 5]);
+}
+
+#[test]
 fn with_nobody_standing_it_is_over_whatever_revives_are_left() {
     let mut rig = deployed(1);
     quiet(&mut rig, 1., IDLE);

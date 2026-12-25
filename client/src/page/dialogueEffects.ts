@@ -79,7 +79,7 @@ export class DialogueEffects {
   private warm() {
     if (this.warmed) return;
     this.warmed = true;
-    const needed: Take[] = ['hum', 'lattice', 'scream', 'static', 'screech'];
+    const needed: Take[] = ['hum', 'screech'];
     void Promise.allSettled(needed.map((id) => this.clip(id)));
   }
 

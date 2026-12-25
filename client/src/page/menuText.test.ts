@@ -1,3 +1,4 @@
+import { lootIcon } from '../platform/loot.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Paused } from '../platform/messages.ts';
@@ -10,23 +11,19 @@ import { pauseStyle } from './pauseStyle.ts';
 import { relayCard, type Snapshot } from './starfarerRelay.ts';
 import { starfarerSurface } from './starfarerSurface.ts';
 import { weaponLook } from './weaponLook.ts';
-import { fieldInventory, fieldPack, inspectItem, packItems } from './pauseInventory.ts';
+import { fieldInventory, fieldPack, inspectItem, orbitalGuide, packItems } from './pauseInventory.ts';
 import { itemContents } from './itemInspection.ts';
 import { effectDetails } from './weaponEffects.ts';
 import { pauseBeacon, pausedCard, pauseGun, pauseVessel } from './menuPauseText.ts';
 import { pauseObjective } from './introObjective.ts';
 import { phases, stageOf } from '../platform/introStage.ts';
-import { completeCard, defeatCard, freshPrefs, memoryOf, stampMask } from './menuText.ts';
+import { completeCard, defeatCard, freshPrefs, memoryOf } from './menuText.ts';
 
 test('a command memory carries the family and shelter without an equipment grant', () => {
   assert.equal(
     memoryOf({ origin: 0, path: 1 }),
     '“They left a space for my birthplace. It’s still blank. Crimson gave me a bunk. I took the late watch.”',
   );
-});
-
-test('the team tags count one bit each', () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 7].map(stampMask), [0, 1, 1, 2, 1, 2, 3]);
 });
 
 test('the team tags are the player’s to find: no objective, order or result asks for them', () => {
@@ -177,9 +174,9 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   assert.match(page({ squad: true, touch: true }), /Order the squad<\/th><td>Squad \/ order/);
 });
 
-test('the pack follows the displayed orbital order, manual casts and active deliveries', () => {
+test('the orbital guide follows the displayed order, manual casts and active deliveries', () => {
   const beacon = (step: string, change: Partial<Paused> = {}) =>
-    packItems(deployedAt(step, { ordnance: 'spent', ...change })).find((item) => item.id === 'Beacon')!.detail;
+    orbitalGuide(deployedAt(step, { ordnance: 'spent', ...change })).detail;
   for (const step of ['pad', 'siege']) {
     assert.match(beacon(step), /Hold Q · 1 supplies · 2 strike · 3 boost/);
     assert.match(beacon(step, { pad: true }), /Hold D-pad up · A supplies · B strike · X boost/);
@@ -295,20 +292,6 @@ test('Starfarer and Commander are adjacent in both pause menus and each tab owns
   }
 });
 
-test('team tags open their own pack inspection and never leak missing transmissions', () => {
-  const team = [
-    { id: 1, name: 'Ann', role: 'Medic', line: 'Rescue <Alpha>' },
-    { id: 2, name: 'Joe', role: 'Scout', line: 'Hidden line' },
-  ];
-  const show = (tags: number) => pausedCard(deployedAt('pad', { team, tags }), freshPrefs(false));
-  assert.doesNotMatch(show(0), /pTagsOpen|id="pTagsCard"/);
-  const recovered = show(1);
-  assert.match(recovered, /id="pTagsOpen".*aria-controls="pTagsCard"/);
-  assert.match(recovered, /id="pTagsCard" aria-labelledby="pTagsTitle"/);
-  assert.match(recovered, /Rescue &lt;Alpha&gt;/);
-  assert.doesNotMatch(recovered, /Hidden line|Joe|Missing|\/ 3|under Squad/);
-});
-
 test('the 30 FPS cap shares one preference across desktop and touch settings', () => {
   assert.doesNotMatch(pausedCard(pausedAt('boss'), freshPrefs(false)), /Battery saver/);
   assert.match(pausedCard(pausedAt('boss'), freshPrefs(false)), /Frame limit/);
@@ -320,12 +303,8 @@ test('the 30 FPS cap shares one preference across desktop and touch settings', (
 });
 
 test('a deployment without a crew record keeps live equipment and never substitutes the commander', () => {
-  const shown = packItems(deployedAt('search', { frags: 0, tags: 5 }));
-  assert.deepEqual(
-    shown.filter((item) => item.available).map((item) => item.id),
-    ['Beacon', 'Tags'],
-  );
-  assert.equal(shown.find((item) => item.id === 'Tags')?.count, '2');
+  const shown = packItems(deployedAt('search', { frags: 0 }));
+  assert.ok(shown.every((item) => !item.available));
   assert.match(
     pausedCard(deployedAt('search'), freshPrefs(false)),
     /aria-label="Primary Empty, [^"]*"[^>]*>[\s\S]*?<strong>Empty<\/strong>/,
@@ -342,13 +321,12 @@ test('a deployment without a crew record keeps live equipment and never substitu
 test('the pack offers a reload or draw only when a carried gun can be used on resume', () => {
   const primary = { name: 'Rifle', icon: 3, mag: 20, feed: 'Rounds', ammo: 11, active: true, action: 'idle' };
   const support = { ...primary, name: 'Gatling', active: false };
-  const run = deployedAt('boss', { primary, support, canOperate: true, boost: 38 });
+  const run = deployedAt('boss', { primary, support, canOperate: true });
   const items = packItems(run);
   assert.deepEqual(
     items.slice(0, 2).map((item) => item.action),
     ['reload', 'secondary'],
   );
-  assert.equal(items.find((item) => item.id === 'Boost')?.count, '38%');
   assert.equal(packItems({ ...run, primary: { ...primary, ammo: 20 } })[0]?.action, undefined);
   assert.ok(packItems({ ...run, canOperate: false }).every((item) => !item.action));
   assert.deepEqual(packItems({ ...run, step: 'orbit' }), []);
@@ -434,7 +412,9 @@ test('Starfarer shows the primary with Inspect, carried utility and throw while 
   assert.equal(equipment[1]?.inspection?.count, 5);
   assert.equal(equipment[2]?.inspection?.count, 2);
   assert.equal(fieldInventory(run).equipment[0]?.action, 'primary');
-  assert.match(show({ ...run, haul: { bank, field: { ...field, medkit: [] } } }), /Utility, empty, 0"/);
+  const bare = { ...run, haul: { bank, field: { ...field, medkit: [] } } };
+  assert.match(show(bare), /Utility, empty, 0"/);
+  assert.match(show({ ...bare, tool: true }), /id="equipUtility"[^>]+Utility, Repair Tool, 1"/);
   assert.doesNotMatch(show({ ...run, primary: null }), /sfGunOpen/);
   assert.deepEqual(fieldInventory({ ...run, practice: true }), { equipment: [], bag: [] });
 });
@@ -557,16 +537,16 @@ test('the field pack and debrief ignore retired stock without converting it to m
   const support = { ...primary, name: 'Gatling', active: false };
   const bank = { credits: 12135, alloy: 87, plate: [0, 2, 0, 0, 1], medkit: [2, 0, 1, 0, 0] };
   const field = { credits: 317, alloy: 38, plate: [2, 1, 2, 1, 2], medkit: [1, 2, 1, 0, 0] };
-  const run = deployedAt('boss', { primary, support, tags: 5, boost: 45, haul: { bank, field }, orbital: 4 });
+  const run = deployedAt('boss', { primary, support, haul: { bank, field } });
   const items = packItems(run).filter((item) => item.available);
-  assert.equal(items.length, 11);
-  assert.equal(new Set(items.map((item) => item.id)).size, 11);
+  assert.equal(items.length, 8);
+  assert.equal(new Set(items.map((item) => item.id)).size, 8);
   const loot = items.filter((item) => item.id.startsWith('Loot'));
   assert.equal(loot.length, 5);
   assert.ok(loot.every((item) => !item.action && item.detail.includes('Carried')));
   const menu = pausedCard(run, freshPrefs(false));
   assert.doesNotMatch(menu, /Extract to secure/);
-  assert.match(menu, /6 stacks/);
+  assert.match(menu, /5 stacks/);
   assert.match(pauseView(menu, 1), /Credits <b>12,135<\/b>.*Alloy <b>87<\/b>.*Shards <b>0<\/b>/);
   assert.doesNotMatch(pauseView(menu, 0), /Wallet/, 'the Commander tab holds the wallet');
   assert.deepEqual(
@@ -579,7 +559,6 @@ test('the field pack and debrief ignore retired stock without converting it to m
     ],
   );
   assert.equal(loot.at(-1)?.name, 'Common Medpatch');
-  assert.equal(items.find((item) => item.id === 'Beacon')?.detail, 'Boost pack · Armed · Tap Q to throw.');
   assert.deepEqual(packItems({ ...run, step: 'orbit' }), []);
   const debrief = completeCard(false, bank);
   assert.match(debrief, /Credits <strong>12,135<\/strong>.*Alloy <strong>87<\/strong>.*Medpatch <strong>3<\/strong>/);
@@ -641,16 +620,16 @@ test('equipped items stay out of the field pack and stats follow each weapon def
   };
   const field = { credits: 37, alloy: 5, plate: [], medkit: [1, 1, 1, 1, 1] };
   const bank = { credits: 9, alloy: 0, plate: [], medkit: [] };
-  const run = deployedAt('pad', { primary, support, boost: 60, frags: 3, tags: 5, haul: { bank, field } });
+  const run = deployedAt('pad', { primary, support, boost: 60, frags: 3, haul: { bank, field } });
   const items = packItems(run);
   const bag = fieldPack(items);
   assert.deepEqual(
     bag.map((i) => i.id),
-    ['Tags', 'Lootcredits0', 'Lootalloy0', 'Lootmedkit2', 'Lootmedkit1', 'Lootmedkit0'],
+    ['Lootcredits0', 'Lootalloy0', 'Lootmedkit2', 'Lootmedkit1', 'Lootmedkit0'],
   );
   assert.match(inspectItem(items[0]!), /Magazine.*188 RPM.*1.56 s/);
   assert.match(inspectItem(items[1]!), /500 RPM.*2.72 s/);
-  assert.match(inspectItem(bag[3]!), /Rare Medpatch.*Utility × 3\/3 · 75% max HP/);
+  assert.match(inspectItem(bag[2]!), /Rare Medpatch.*Utility × 3\/3 · 75% max HP/);
   assert.equal(bag.find((i) => i.id === 'Lootcredits0')?.count, '37');
   assert.equal(field.credits, 37);
 });
@@ -786,9 +765,9 @@ test('Relay binds both carried supplies to one inspector and leaves empty slots 
 
 test('the grenade inspected in the pack keeps the size of its neighbours, never the panel width', () => {
   const frag = fieldInventory({ ...deployedAt('boss'), frags: 2 }).equipment.find((item) => item.id === 'Frag');
-  assert.match(inspectItem(frag!), /class="pFrag"/);
+  assert.ok(inspectItem(frag!).includes(`class="pLoot" aria-hidden="true">${lootIcon({ kind: 'frag', tier: 0 })}`));
+  assert.ok(pauseStyle.includes('#pause #itemInfo .pLoot{height:2.75em;aspect-ratio:1}'));
   // An svg with no height of its own fills its box across: 80% of the panel's undefined height gives it none.
-  assert.ok(pauseStyle.includes('#pause #itemInfo .pFrag{height:2.75em;width:auto}'));
 });
 
 test('an uncreated commander stays anonymous while the assigned survivor carries the active ID', () => {

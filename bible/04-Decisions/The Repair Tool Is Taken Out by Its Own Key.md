@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-25
-status: in force
+status: replaced
 ---
 # The Repair Tool Is Taken Out by Its Own Key
+
+Replaced by [[The Repair Tool Is a Utility a Starfarer Equips]].
 
 > "The drill sequence should be a keybind to equip and click to hold to repair. This will make it into the main game,
 > not strictly the intro"

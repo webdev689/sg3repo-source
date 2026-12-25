@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
+import { utilities } from '../../../shared/crew/supplies.ts';
 import type { Goer } from '../platform/briefing.ts';
 import { revives } from '../platform/difficulty.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
@@ -200,6 +201,26 @@ test('a squad lands with the guns its pads named, the player as the first of it,
       assert.equal(fieldIdentity(run.profile).call, squad[0]!.record.call);
       assert.equal(run.members!.length, 3);
     }
+});
+
+test('a Starfarer equipped with the Repair Tool lands with it in their slot, and no Medpatches', () => {
+  const [first, ...rest] = squad;
+  const mender = { ...first!, record: { ...first!.record, utility: utilities.repairTool } };
+  for (const [goer, kind, patches] of [
+    [mender, 'repairTool', 0],
+    [first!, 'medkit', 3],
+  ] as const) {
+    const mission = flight('?operation=open&at=juniper/sower-fen', undefined, [goer, ...rest]),
+      { run } = mission.land(OPTIONS);
+    const carried = run.profile.haul?.field.medkit ?? [];
+    assert.equal(
+      carried.reduce((sum, count) => sum + count, 0),
+      patches,
+    );
+    assert.equal(run.utility?.item.kind ?? 'medkit', kind);
+    const after = mission.tick({ acts: ['utility'] })!.run;
+    assert.equal(after.utility?.held ?? false, kind === 'repairTool', 'its key takes it in the hand');
+  }
 });
 
 test('the player who goes on as another in Last Stand is that soldier from then on', () => {

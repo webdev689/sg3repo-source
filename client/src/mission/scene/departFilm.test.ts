@@ -29,7 +29,7 @@ const MODULE = new WebAssembly.Module(
 /** The first of `save`, as the rules make it. */
 function made(save: string) {
   const mission = missionFrom(MODULE);
-  const file = { version: 3, alias: 'Kestrel', save, starter: 'Crimson', rescueDone: true, tags: 5 };
+  const file = { version: 3, alias: 'Kestrel', save, starter: 'Crimson', rescueDone: true };
   mission.make(file, { assist: false, story: false, steady: false }, 1847);
   mission.tick({ acts: ['begin'] });
   for (let i = 0; i < 600 && mission.state()!.step !== save; i++) mission.tick({});

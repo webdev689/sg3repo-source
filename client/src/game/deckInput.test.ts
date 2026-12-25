@@ -10,7 +10,7 @@ import { deckControls } from './vesselHud.ts';
 import { HomeRoute } from './homeRoute.ts';
 import type { Shell } from './shell.ts';
 import { SquadCall } from './squadCall.ts';
-import { controls, hear, Interaction, PadHolds } from './controls.ts';
+import { BladeInput, controls, hear, Interaction } from './controls.ts';
 import { fileOf, key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
 
 test('section names follow the deck from the normal spawn to the hangar rail in both directions', () => {
@@ -30,7 +30,7 @@ function deck() {
     pressed: new Set(),
     keyOf: new Map(),
     interaction: new Interaction(),
-    holds: new PadHolds(),
+    bladeInput: new BladeInput(),
     orders: new SquadCall(),
     bindings: [],
     playable: () => true,

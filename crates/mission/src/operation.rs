@@ -209,13 +209,13 @@ impl Run {
         self.operation = Some(Box::new(operation));
     }
 
-    /// The kit a soldier goes down with: the gun in the player's file, their frags and Medpatches, and a Repair Tool.
+    /// The kit a soldier goes down with: the gun in the player's file, their frags and what their utility slot holds.
     pub(crate) fn equip(&mut self) {
         self.frags = self.issued_frags();
         self.support.strikes += self.worlds.strikes();
         self.support.calls.worlds = self.worlds;
+        self.fill_slot();
         self.issue_patches();
-        self.tool = Some(crate::repairs::Carried::new(1));
         self.gun = self.profile.starter;
         if let Some(starter) = self.profile.starter {
             self.issue_primary(starter);
@@ -238,9 +238,20 @@ impl Run {
         STACK + self.worlds.patches()
     }
 
-    /// Every soldier on a mission carries at least one stack of the best Medpatch their commander bought, and supplies
+    /// The utility slot holds one thing: whoever brings a Repair Tool brings no Medpatches.
+    pub(crate) fn fill_slot(&mut self) {
+        self.tool = self.soldier.mends().then(|| crate::repairs::Carried::new(0));
+        if self.tool.is_some() {
+            self.profile.haul.field.medkit.fill(0);
+        }
+    }
+
+    /// Everyone else on a mission carries at least one stack of the best Medpatch their commander bought, and supplies
     /// fill it again. A mission writes nothing to the player's file, so what is lent here is never kept.
     pub(crate) fn issue_patches(&mut self) {
+        if self.soldier.mends() {
+            return;
+        }
         let most = self.issued_patches();
         let held = self.profile.patches();
         *held = (*held).max(most);

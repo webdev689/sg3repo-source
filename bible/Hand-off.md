@@ -58,11 +58,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the lamps in the wreck and on the bridge ([[GPU Drawing]]). So does Hale, and anyone down or carried.
 - **Skitterlings, Husks and soldiers climb as the player does** ([[Every Enemy Climbs as the Player Does]]): nothing a
   player can stand on is out of the Lattice's reach.
-- **The Repair Tool is taken out by its own key, and held click mends**, in the intro and on every mission
-  ([[The Repair Tool Is Taken Out by Its Own Key]]).
+- **The Repair Tool is a utility** that a Starfarer is equipped with at the crew console, in place of Medpatches. The
+  utility slot's key takes it out, and held click mends ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
-- **The mission's dialogue is the owner's own, the same for every player**, and no objective asks for the team tags
-  ([[The Team Tags Are No Objective, and the Dialogue Does Not Branch]]).
+- **The mission's dialogue is the owner's own, the same for every player**, and the team tags are out of the game.
+- **Every inventory item but the guns is drawn in code**, one picture of each everywhere it is shown
+  ([[Every Inventory Item Is Drawn in Code, and the Team Tags Are Gone]], [[The Art]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
   ([[The Long Guns Get Human Arms, Shaded by Claude]]). Barrage is loaded low on the screen, round by round
@@ -172,12 +173,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[One Kit Makes Every Gun Drawn in Code]]). The owner keeps the game's own run, wants the sights up at once, and
   gave an example for the reload, which now follows it and is approved. Its glass sights keep their own finish, and it
   has a design that moves and a laser with a beam ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). Its
-  aimed views are cut as hard as its ready view ([[The Aimed View Is Cut as Hard as the Ready View]]). The owner is
-  "Really happy" with all of that. Its fire, smoke and spent cases are now its own
-  ([[A Coded Gun's Fire Is Drawn With It]]), made much smaller after the owner found the first "too much". That
-  awaits the owner's eye, as does the laser, now flush on the gun's left side with a short beam. Its ready view is the
-  reload's own gun, stood upright, and approved ([[The Ready View Is the Reload's Own Gun]]). The next gun is the
-  owner's to name.
+  aimed views are the gun itself, seen square on from close behind each sight, with clean edges
+  ([[The Aimed Views Are the Gun Itself, Seen Close and Clean]]), and its red dot is one solid housing. Its fire,
+  smoke and spent cases are now its own ([[A Coded Gun's Fire Is Drawn With It]]), made much smaller after the owner
+  found the first "too much". That awaits the owner's eye. Its ready view is the reload's own gun, stood upright, and
+  approved ([[The Ready View Is the Reload's Own Gun]]). Its grip and the hand on it and its magazines are new and
+  approved ([[A Hand Really Holds the Grip, the Light Is Clamped On, and a Magazine Shows Its Design]]). Its shadows
+  are softer, as the owner chose, and its laser is smaller and points ahead, which awaits the owner's eye
+  ([[A Coded Gun's Shadows Are Softer, and Its Laser Is Small and Points Ahead]]). The next gun is
+  the owner's to name.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
