@@ -105,3 +105,27 @@ test('voice rooms: a room stays while anyone is still in it', async () => {
   await voice(bot, MOD, null);
   assert.ok(bot.world.state.gone.includes(room));
 });
+
+test('voice rooms: a mute or a camera turned on while still in the hub makes no second room', async () => {
+  const bot = await standEngagement({ tempvoice: { hub: HUB } }, [tempVoiceModule]);
+  const made = () =>
+    bot.world.state.calls.filter((call) => call.method === 'POST' && call.path === `/guilds/${GUILD}/channels`).length;
+  await voice(bot, TARGET, HUB);
+  await voice(bot, TARGET, HUB);
+  assert.equal(made(), 1);
+  await voice(bot, TARGET, null);
+  await voice(bot, TARGET, HUB);
+  assert.equal(made(), 2, 'joining the hub anew does');
+});
+
+test('voice rooms: leaving a channel someone is still in asks the database nothing', async () => {
+  const bot = await standEngagement({ tempvoice: { hub: HUB } }, [tempVoiceModule]);
+  const lounge = '900000000000000081';
+  await voice(bot, TARGET, lounge);
+  await voice(bot, MOD, lounge);
+  let asked = 0;
+  const prepare = bot.database.prepare.bind(bot.database);
+  bot.database.prepare = (sql) => (asked++, prepare(sql));
+  await voice(bot, TARGET, null);
+  assert.equal(asked, 0);
+});

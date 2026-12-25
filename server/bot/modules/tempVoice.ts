@@ -35,13 +35,14 @@ const onVoice: EventHandler = async (context, data, config) => {
   const userId = String(data.user_id);
   const left = textOf(recordOf(data.previous).channelId ?? '');
   const joined = data.channel_id ? textOf(data.channel_id) : '';
-  if (left && left !== joined) {
+  // a mute, a deafen or a camera comes as the same event, the channel unchanged: only a move is read here
+  if (left === joined) return;
+  if (left && !(context.cache?.inVoice(guildId) ?? []).some((seat) => seat.channelId === left)) {
     const room = await context.database
       .prepare('SELECT channel_id FROM temp_voice WHERE channel_id = ?')
       .bind(left)
       .first();
-    const someone = (context.cache?.inVoice(guildId) ?? []).some((seat) => seat.channelId === left);
-    if (room && !someone) await dropRoom(context, left);
+    if (room) await dropRoom(context, left);
   }
   if (!config.hub || joined !== config.hub) return;
   const member = recordOf(data.member);
