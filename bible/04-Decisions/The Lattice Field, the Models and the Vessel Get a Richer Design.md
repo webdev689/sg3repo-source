@@ -36,5 +36,10 @@ Each is the owner's to change.
 | Drums and tanks are round. Walls, barriers, cases, site offices and floodlights are designed anew, as are the machine a mission starts, its power cell and the cradle it goes in | They are what a squad stands beside for a whole mission. |
 | No solid moves. What stops a body or a round on all 31 planets is what it was | A finer drawing may not change where a player can hide. |
 | Rain, snow and soot follow the lie of the land, not each triangle of it | Wet ground ended in straight edges. |
+| The passage, Operations and the hangar are lit as brightly as the command room, by the same blue lamps | The steel was the same in both already. Only the light differed. |
+| The inside has eight colors and four textures, chosen on the large screen under the hull's, with the room itself in the picture | It is where the vessel is already named and painted. |
+| One coat covers the command room and the rest of the ship | The request is that they match. |
+| It is free, and everyone aboard sees the leader's | The hull's paint works the same way. |
+| Only the steel takes the coat. The lamps, screens, warning marks and the Foundry's insignia stay as they are | They tell the player something. |
 
 Links: [[Operations]], [[The Enemies]], [[How the World Is Drawn]]

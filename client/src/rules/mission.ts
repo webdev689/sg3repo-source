@@ -64,6 +64,8 @@ export interface IntroFile {
   readonly seed: number;
   readonly vessel: string;
   readonly livery: number;
+  /** The coat on the steel inside (`platform/interiors.ts`): absent for the command room's own. */
+  readonly interior?: number;
   /** The levels of its modules, two bits each (`platform/vesselModules.ts`): absent while all are basic. */
   readonly modules?: number;
   /** The rank bought of each piece of ordnance, by its id (`platform/ordnance.ts`): absent for none. */

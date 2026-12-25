@@ -87,7 +87,8 @@ export interface Orbit {
   wound?: number;
 }
 
-/** Draws the bridge and its windows' sky, or with `outside` the sky alone, behind a vessel seen from space. */
+/** `draw` draws the bridge and its windows' sky, or with `outside` the sky alone, behind a vessel seen from space.
+ *  `sheet` is what its steel is read from. */
 export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat, pane: Pane) {
   const module = device.createShaderModule({ code: BRIDGE_SHADER });
   const targets = [{ format }, { format }];
@@ -146,7 +147,7 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
   let observed: string | undefined;
   let bound: GPUTexture | undefined;
   let roomGroup: GPUBindGroup | undefined;
-  return function drawBridge(
+  function draw(
     pass: GPURenderPassEncoder,
     view: Float32Array,
     chart: GPUTexture,
@@ -190,5 +191,6 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     pass.setPipeline(sky);
     pass.setBindGroup(0, windowGroup);
     pass.draw(3);
-  };
+  }
+  return { draw, sheet: steel };
 }

@@ -20,6 +20,8 @@ code:
   - client/src/page/operationsDesk.ts#OperationsDesk
   - client/src/page/operationsPanel.ts#operationsFrame
   - client/src/page/registryForm.ts#wireRegistry
+  - client/src/platform/interiors.ts#interiors
+  - client/src/mission/keel/interior.ts#coated
   - client/src/platform/vesselModules.ts#modules
   - client/src/platform/ordnance.ts#ordnance
   - crates/mission/src/refit.rs
@@ -33,7 +35,7 @@ What the commander can walk up to and use on their vessel's deck
 | Station | Where | What it opens |
 |---|---|---|
 | The galaxy table | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
-| Operations | The large screen before the hangar rail | The vessel: its name and paint, its ordnance and its modules |
+| Operations | The large screen before the hangar rail | The vessel: its name and paint, its inside, its ordnance and its modules |
 | The four transmat pads | The bridge, under its windows | The way down to a mission ([[Operations]]) |
 | The crew console | The passage | The crew, what each carries, and the vessel's stores |
 
@@ -103,8 +105,8 @@ button that buys it ([[The Large Screen Takes After Helldivers 2's Ship Manageme
 the commander's currencies stay along the top.
 
 - **The ship in the picture is the vessel itself**, drawn by the game in a window of the page, in the name and paint
-  being tried and with the level picked already fitted. The camera goes to the part the level changes. The deck holds
-  its last picture behind the screen.
+  being tried and with the level picked already fitted. The camera goes to the part the level changes, and inside, to
+  Operations, while the inside is changed. The deck holds its last picture behind the screen.
 - **Buying is held**, 0.7 s, by the pointer, Enter, Space or the pad's A, so no single press spends Alloy. A screen
   reader's press buys at once. The button says what is missing instead: a level, a module, or Alloy and how much.
 - Q and E, or LB and RB, turn the tabs. The arrows, the stick and the mouse pick a row. Escape or B leaves.
@@ -117,6 +119,15 @@ the commander's currencies stay along the top.
 
 - The name, the hull colors and the pattern, on the same form the vessel was commissioned with. Save changes sends the
   same `commission` act, and the same registry again writes nothing. Leaving with changes not saved is warned of once.
+- Under them, for a vessel in service only: the interior color and its texture
+  ([[The Lattice Field, the Models and the Vessel Get a Richer Design]]). Eight colors and four textures, plate, ribbed,
+  quilted and hex tile, make 32 coats.
+- The file keeps the coat as `intro.interior`, color + 8 × texture, and leaves it out for the first, the command room's
+  own. A `commission` act that says nothing of it leaves it as it is.
+- `interior.ts` lays the coat on the steel of the deck's and the bridge's sheets, once each time it changes. Each kind
+  of steel takes its own share of the color, the panels the most and the frames the least, and lamps, screens and the
+  hangar's markings none. The Foundry's insignia and the hull keep the livery.
+- Everyone aboard sees the leader's coat: the accounts send it with the name and paint.
 - Beside it: each module's level and the ordnance the commander has.
 
 ### Modules

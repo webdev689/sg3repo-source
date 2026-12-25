@@ -79,7 +79,7 @@ test("the camera's view: eye and fog, an orthonormal basis and focal lengths fro
   ])
     assert.ok(Math.abs(a!.reduce((sum, v, i) => sum + v * b![i]!, 0)) < 1e-6);
   for (const axis of [right, up, forward]) assert.ok(Math.abs(Math.hypot(...axis!) - 1) < 1e-6);
-  assert.deepEqual([view[7], view[11], view[15]], [0, 0, 0]);
+  assert.deepEqual([view[7], view[11], view[15]], [1, 1, 1], 'plain lamps where none are given');
   close(view.subarray(16), [1, 768 / 432, 0, 0]);
 });
 

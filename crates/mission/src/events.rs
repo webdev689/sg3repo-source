@@ -4,7 +4,7 @@
 
 use crate::json::{Value, Writer};
 use crate::parts::Options;
-use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH};
+use crate::profile::{MAX_INTERIOR, MAX_LIVERY, MAX_ORIGIN, MAX_PATH};
 use crate::refit::{LEVEL_ALLOY, MODULES, ORDNANCE, RANK_ALLOY};
 use crate::tables::{Gun, LOOK_OPTIONS, Step};
 use alloc::string::String;
@@ -225,10 +225,11 @@ pub enum Act {
     Account {
         alias: String,
     },
-    /// Register the recovery vessel once the transmit finishes.
+    /// Register the recovery vessel once the transmit finishes, or the one in service anew.
     Commission {
         name: String,
         livery: u32,
+        interior: Option<u32>,
     },
     /// The vessel in service leaves for another planet of `WORLDS`.
     Warp {
@@ -429,14 +430,18 @@ fn act(value: &Value) -> Option<Act> {
     Some(match name.as_str() {
         "commission" => {
             let Value::Object(fields) = inner else { return None };
-            if fields.len() != 2 {
+            let interior = match inner.get("interior") {
+                Some(coat) => Some(whole(Some(coat), MAX_INTERIOR)?),
+                None => None,
+            };
+            if fields.len() != 2 + usize::from(interior.is_some()) {
                 return None;
             }
             let name = inner.get("name")?.text()?.trim();
             if !crate::profile::valid_vessel(name) {
                 return None;
             }
-            Act::Commission { name: name.into(), livery: whole(inner.get("livery"), MAX_LIVERY)? }
+            Act::Commission { name: name.into(), livery: whole(inner.get("livery"), MAX_LIVERY)?, interior }
         }
         "module" => {
             let module = whole(inner.get("module"), MODULES as u32 - 1)? as usize;

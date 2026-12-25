@@ -93,7 +93,7 @@ test('the console and bridge share one world atlas and bind only a completed gla
     format: 'bgra8unorm',
     usage: TEXTURE_USAGE.renderAttachment,
   });
-  const bridge = () => deck(frame, new Float32Array(20), pane, [1, 1, 1], { time: 0, planet: 'Raum' });
+  const bridge = () => deck.draw(frame, new Float32Array(20), pane, [1, 1, 1], { time: 0, planet: 'Raum' });
   const draw = (target: GPUTexture, scale: number) =>
     pass.draw(
       target,

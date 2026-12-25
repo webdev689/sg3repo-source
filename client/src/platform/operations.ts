@@ -9,6 +9,8 @@ export interface OperationsMenu {
   readonly planet: string;
   readonly name: string;
   readonly livery: number;
+  /** The coat on the steel inside (`interiors.ts`). */
+  readonly interior: number;
   /** The levels of its modules, two bits each (`vesselModules.ts`). */
   readonly modules: number;
   /** The rank bought of each piece of ordnance, by its id: one still as it was issued is not in it. */
@@ -27,8 +29,9 @@ export interface OperationsMenu {
 
 /** The ship as the player tries it on the screen, and the part of it they look at. Nothing of it is saved. */
 export interface ShipShown {
-  readonly part: ShipPart;
+  readonly part: ShipPart | 'inside';
   readonly livery: number;
+  readonly interior: number;
   readonly vessel: string;
   readonly modules: number;
 }

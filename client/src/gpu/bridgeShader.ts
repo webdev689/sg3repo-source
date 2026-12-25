@@ -16,6 +16,7 @@ struct Companion {
 
 struct BridgeView {
   eye: vec4f,
+  // Each direction before one ink of the lamps' light, as the deck's view has them.
   right: vec4f,
   up: vec4f,
   forward: vec4f,
@@ -139,12 +140,12 @@ struct Placed {
   let radius=length(pos.xz);
   let floorLight=0.45+0.46*max(0.,normal.y);
   let window=normalize(vec3f(.001,1.,-2.)+vec3f(pos.x,.0,pos.z)*.31);
-  let blue=vec3f(.54,.83,1.1)*floorLight*(.47+max(0.,dot(window,normal))*.63+.17*lit);
+  let lamps=vec3f(camera.right.w,camera.up.w,camera.forward.w)*floorLight*(.47+max(0.,dot(window,normal))*.63+.17*lit);
   let warm=vec3f(1.,.5,.18)*(.14+.27*max(normal.y,0.))*(1.-smoothstep(.15,1.4,abs(radius-4.9)));
   let panel=vec3f(.13,.68,1.)*max(0.,dot(normal,normalize(vec3f(.001,1.08,.001)-pos))) * (1.-smoothstep(1.,3.,radius));
   let tint=camera.paint.rgb;
   let bright=mix(albedo.rgb,tint*max(albedo.r,max(albedo.g,albedo.b)),material.z);
-  let litDeck=bright*(blue+warm+panel+.19)*material.y+vec3f(.12,.21,.26)*rim*.4;
+  let litDeck=bright*(lamps+warm+panel+.19)*material.y+vec3f(.12,.21,.26)*rim*.4;
   let c=mix(litDeck,bright*1.15,saturate(material.x));
   return Output(vec4f(c,1.),vec4f(c*material.x,1.));
 }

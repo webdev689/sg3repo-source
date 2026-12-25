@@ -91,9 +91,10 @@ fn act_json(act: &Act) -> String {
         Act::Steel => "\"steel\"".into(),
         Act::Pause => "\"pause\"".into(),
         Act::Account { alias } => named("account", format!("\"{}\"", alias.replace('\\', "\\\\").replace('"', "\\\""))),
-        Act::Commission { name, livery } => {
+        Act::Commission { name, livery, interior } => {
             let escaped = name.replace('\\', "\\\\").replace('"', "\\\"");
-            named("commission", format!(r#"{{"name":"{escaped}","livery":{livery}}}"#))
+            let interior = interior.map_or_else(String::new, |coat| format!(r#","interior":{coat}"#));
+            named("commission", format!(r#"{{"name":"{escaped}","livery":{livery}{interior}}}"#))
         }
         Act::Warp { world } => named("warp", format!("\"{world}\"")),
         Act::Module { module, level } => named("module", format!(r#"{{"module":{module},"level":{level}}}"#)),

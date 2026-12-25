@@ -26,7 +26,7 @@ import {
   vesselForm,
   workedBy,
 } from './operationsPanel.ts';
-import { wireRegistry } from './registryForm.ts';
+import { type Registered, wireRegistry } from './registryForm.ts';
 
 const [VESSEL, ORDNANCE, MODULES] = [0, 1, 2];
 /** How long the button is held to buy, and how long the game has to answer, milliseconds. */
@@ -43,12 +43,17 @@ const UNSAVED = 'Leave again to drop your unsaved changes.';
 /** What the pad's A and the Enter key work: a row of a list, or the button that buys what it shows. */
 const AIMED = '.opRow,#opBuy';
 
+/** Whether the vessel has all of `registry` already. */
+const same = ({ name, livery, interior }: Registered, menu: OperationsMenu): boolean =>
+  name === menu.name && livery === menu.livery && interior === menu.interior;
+
 export class OperationsDesk {
   private menu: OperationsMenu;
   private tab = VESSEL;
   private picked: Picked;
-  /** The name and paint as the player tries them. */
-  private tried: { readonly vessel: string; readonly livery: number };
+  /** The registry as the player tries it, and whether it is the vessel's inside they last changed. */
+  private tried: Registered;
+  private inside = false;
   private readonly buying = new Hold(BUY_MS);
   private readonly holding = new Set<'pointer' | 'key' | 'pad'>();
   /** What was just asked of the game until it answers, and whether what it says now has it. Once `late` the player may
@@ -72,7 +77,7 @@ export class OperationsDesk {
 
   constructor(menus: Menus, menu: OperationsMenu, send: OperationsDesk['send']) {
     [this.menus, this.menu, this.send] = [menus, menu, send];
-    this.tried = { vessel: menu.name, livery: menu.livery };
+    this.tried = { name: menu.name, livery: menu.livery, interior: menu.interior };
     const module = Math.max(
       0,
       levelsOf(menu.modules).findIndex((level) => level < LEVELS.length),
@@ -160,7 +165,7 @@ export class OperationsDesk {
   }
 
   private unsaved(): boolean {
-    return this.tried.vessel !== this.menu.name || this.tried.livery !== this.menu.livery;
+    return !same(this.tried, this.menu);
   }
 
   /** What can be bought of what is picked on the open tab. */
@@ -216,8 +221,8 @@ export class OperationsDesk {
     const { module, level } = picked;
     const fitted = levelsOf(menu.modules)[module]!;
     this.menus.choose({
-      ...{ kind: 'refit', ...tried },
-      part: tab === MODULES ? modules[module]!.id : 'ship',
+      ...{ kind: 'refit', vessel: tried.name, livery: tried.livery, interior: tried.interior },
+      part: tab === MODULES ? modules[module]!.id : this.inside ? 'inside' : 'ship',
       modules: tab === MODULES ? withLevel(menu.modules, module, Math.max(fitted, level)) : menu.modules,
     });
   }
@@ -253,17 +258,16 @@ export class OperationsDesk {
     list.scrollTop = 0;
     if (tab === VESSEL) {
       list.innerHTML = vesselForm;
-      const { vessel: name, livery } = this.tried;
       this.typed = wireRegistry(
         menus,
-        { name, livery },
-        (vessel, paint) => {
-          this.tried = { vessel, livery: paint };
-          this.leaving = false;
+        this.tried,
+        (registry, inside) => {
+          this.tried = registry;
+          [this.inside, this.leaving] = [inside, false];
           this.fill();
           this.tell();
         },
-        (vessel, paint) => this.save(vessel, paint),
+        (registry) => this.save(registry),
       );
     } else {
       this.fill();
@@ -272,12 +276,12 @@ export class OperationsDesk {
     }
   }
 
-  private save(name: string, livery: number): void {
-    this.tried = { vessel: name, livery };
+  private save(registry: Registered): void {
+    this.tried = registry;
     if (!this.unsaved() || this.waits) return;
-    const has = (menu: OperationsMenu) => menu.name === name && menu.livery === livery;
+    const has = (menu: OperationsMenu) => same(registry, menu);
     this.asked = { said: () => 'Your vessel is saved.', at: performance.now(), done: has };
-    this.menus.choose({ kind: 'commission', name, livery });
+    this.menus.choose({ kind: 'commission', ...registry });
   }
 
   /** Writes the open tab's list and details as they are now, the focus kept on the same control. A press that picks a
@@ -294,7 +298,7 @@ export class OperationsDesk {
         ? moduleDetail(menu, picked)
         : tab === ORDNANCE
           ? ordnanceDetail(menu, this.piece())
-          : vesselDetail(menu, tried.vessel, tried.livery, this.unsaved());
+          : vesselDetail(menu, tried, this.unsaved());
     this.share = 0;
     for (const canvas of menus.panel.querySelectorAll<HTMLCanvasElement>('canvas[data-icon]')) draw(canvas);
     if (!inside || !held || menus.page.activeElement?.id === held) return;

@@ -500,7 +500,7 @@ export async function runGame(
         const profile = flown && { ...flown, ...(warp.active && { planet: warp.outside }) };
         missions.vessels(orbit, company, flown, warp.active);
         const window = shell.refit.open ? platform.shipWindow : null;
-        vessel.draw(window, shell.refit.shown, own?.pledge ?? null, last ?? 0, shell.prefs.steady);
+        vessel.draw(window, shell.refit.shown, own ?? {}, last ?? 0, shell.prefs.steady);
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
           if (galaxy.draw(layers, stamps, shell, screen, deckForeground, profile ?? undefined, company?.aboard)) {

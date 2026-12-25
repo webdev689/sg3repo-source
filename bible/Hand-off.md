@@ -64,6 +64,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   before it opens ([[The Lattice Field, the Models and the Vessel Get a Richer Design]]).
 - **A mission's low-poly models are finished as made things** by the same decision: worked edges and plates on every box
   and drum, weathered rocks, and new walls, cases, site offices, machine, power cell and cradle.
+- **The vessel's inside is lit as its command room is, and its commander picks its color and texture** on the large
+  screen, by the same decision ([[The Vessel's Stations]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **The mission's dialogue is the owner's own, the same for every player**, and the team tags are out of the game.
 - **Every inventory item but the guns is drawn in code**, one picture of each everywhere it is shown

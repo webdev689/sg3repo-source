@@ -24,8 +24,11 @@ struct View {
   eye: vec3f,
   atmospheric: f32,
   rightDir: vec3f,
+  lampRed: f32,
   upDir: vec3f,
+  lampGreen: f32,
   forwardDir: vec3f,
+  lampBlue: f32,
   focal: vec2f,
 }
 @group(0) @binding(0) var<uniform> view: View;
@@ -61,6 +64,14 @@ struct Placed {
   return Placed(clipOf(position), texUV, lighting, texUV, position);
 }
 
+// The art's bake inside is neutral and about a quarter as bright as the bridge: it is raised to the bridge's, its
+// shadows least, under the same lamps. What glows keeps its own light.
+fn aboard(baked: vec3f, glows: f32) -> vec3f {
+  let level = max(baked.r, max(baked.g, baked.b));
+  let lamps = vec3f(view.lampRed, view.lampGreen, view.lampBlue) * 0.8 + 0.2;
+  return mix(baked * lamps * 2.9 / (1.0 + 1.9 * level), baked, glows);
+}
+
 struct Lit {
   @location(0) sceneColour: vec4f,
   @location(1) emission: vec4f,
@@ -78,7 +89,7 @@ struct Lit {
   if (textureDimensions(atlas).y == 512u) {
     pigment = hullPaint(atlas, placed.inside, placed.local, pigment);
   }
-  let c = pigment * placed.light.rgb;
+  let c = pigment * select(placed.light.rgb, aboard(placed.light.rgb, placed.light.a), view.atmospheric > 0.0);
   let fog = view.atmospheric * clamp((1.0 / placed.position.w - 2.0) * 0.007, 0.0, 0.16);
   // Keep the dark grounds of the pixel displays out of the light mask.
   let strength = mix(max(c.r, max(c.g, c.b)), dot(c, vec3f(0.299, 0.587, 0.114)), 0.6);

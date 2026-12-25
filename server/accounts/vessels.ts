@@ -11,14 +11,15 @@ import { blocked, callsignOf, reserved } from './names.ts';
 import type { Present } from './places.ts';
 
 /** A commander's vessel as their file has it: its name, empty where others should not read it, its livery's code, the
- *  Foundry whose mark it wears, the levels of its modules, two bits each, and the vehicles in its hangar, as
- *  `hangarOf` numbers them. */
+ *  Foundry whose mark it wears, the levels of its modules, two bits each, the vehicles in its hangar, as `hangarOf`
+ *  numbers them, and the coat on the steel inside it. */
 export interface Vessel {
   readonly name: string;
   readonly livery: number;
   readonly pledge: string | null;
   readonly modules: number;
   readonly hangar: number;
+  readonly interior: number;
 }
 
 /** The vessel a Company is aboard, at its leader's planet. */
@@ -46,6 +47,7 @@ export async function commanderOf(database: Db, account: string, slot?: number):
       `SELECT json_extract(body, '$.alias') AS alias, json_extract(body, '$.planet') AS planet,
          json_extract(body, '$.intro.vessel') AS name, json_extract(body, '$.intro.livery') AS livery,
          json_extract(body, '$.pledge') AS pledge, json_extract(body, '$.intro.modules') AS modules,
+         json_extract(body, '$.intro.interior') AS interior,
          coalesce(json_extract(body, '$.haul.bank.credits'), 0) + coalesce(
            (SELECT json_extract(earnings.body, '$.credits') FROM earnings
              WHERE (earnings.account_id, earnings.game) = (saves.account_id, saves.game))
@@ -57,7 +59,7 @@ export async function commanderOf(database: Db, account: string, slot?: number):
     .bind(account, JSON.stringify(slots.map(savedGame)))
     .first<
       Record<'alias' | 'planet' | 'name' | 'pledge' | 'ranks', string | null> &
-        Record<'livery' | 'modules' | 'earned', number | null>
+        Record<'livery' | 'modules' | 'interior' | 'earned', number | null>
     >();
   if (!row) return null;
   // A file from before the vessels were named has none: its page flies the Iron Vow, as a name of null has it here.
@@ -72,6 +74,7 @@ export async function commanderOf(database: Db, account: string, slot?: number):
       pledge: row.pledge,
       modules: row.modules ?? 0,
       hangar: hangarOf(JSON.parse(row.ranks ?? 'null')),
+      interior: row.interior ?? 0,
     },
   };
 }

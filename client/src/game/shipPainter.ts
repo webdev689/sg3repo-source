@@ -3,6 +3,11 @@ import { Inspection } from '../mission/keel/inspection.ts';
 import { Keel, type Registry } from '../mission/keel/keel.ts';
 import type { ShipShown, ShipWindow } from '../platform/operations.ts';
 
+/** Where the window stands in Operations to show the vessel's inside, looking forward along it, and how far and how
+ *  slowly it looks about. */
+const ROOM = { x: 2.3, y: 1.8, z: 15.6, yaw: -0.42, pitch: -0.07, fov: 1.02 };
+const [ABOUT, RATE] = [0.07, 0.33];
+
 export class ShipPainter {
   private canvas: OffscreenCanvas | null = null;
   private context: GPUCanvasContext | null = null;
@@ -24,11 +29,12 @@ export class ShipPainter {
     return held;
   }
 
-  /** Draws `shown` into `window` at `now`, milliseconds. A `steady` picture is drawn again only as it changes. */
+  /** Draws `shown` into `window` at `now`, milliseconds, the vessel at `planet`. A `steady` picture is drawn again only
+   *  as it changes. */
   draw(
     window: ShipWindow | null | undefined,
     shown: ShipShown | null,
-    pledge: NonNullable<Registry['pledge']> | null,
+    { pledge = null, planet = 'Raum' }: Pick<Registry, 'pledge'> & { readonly planet?: string },
     now: number,
     steady: boolean,
   ): void {
@@ -36,14 +42,20 @@ export class ShipPainter {
     // A window the page hides, for a tab without the ship, has no size.
     if (!window?.width || !window.height || !shown || !this.context) return;
     const { canvas, width, height } = window;
-    const { part, vessel, livery, modules } = shown;
+    const { part, vessel, livery, interior, modules } = shown;
     const picture = JSON.stringify([shown, pledge, width, height]);
     if (steady && picture === this.drawn) return;
     this.drawn = picture;
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
-    const camera = this.inspection.camera(part, now / 1000, width / height, steady);
-    Keel.inspect(camera, this.context.getCurrentTexture(), { intro: { vessel, livery, modules }, pledge });
+    const [registry, target] = [
+      { intro: { vessel, livery, interior, modules }, pledge },
+      this.context.getCurrentTexture(),
+    ];
+    if (part === 'inside') {
+      const yaw = ROOM.yaw + (steady ? 0 : ABOUT * Math.sin((now / 1000) * RATE));
+      Keel.show({ ...ROOM, yaw }, now / 1000, target, planet, registry);
+    } else Keel.inspect(this.inspection.camera(part, now / 1000, width / height, steady), target, registry);
   }
 
   private take(canvas: OffscreenCanvas | null): void {
