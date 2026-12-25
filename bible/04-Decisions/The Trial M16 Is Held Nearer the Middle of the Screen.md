@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-25
-status: in force
+status: replaced
 ---
 # The Trial M16 Is Held Nearer the Middle of the Screen
+
+Replaced by [[Every Weapon Is Seen From One Permanent View]].
 
 With the trial M16 on its page:
 

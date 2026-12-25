@@ -16,13 +16,27 @@ aimed view drawn again:
 >
 > "Sorry I meant 3rd person and the robber ads is incorrect"
 
-It holds for every new held weapon. The guns already approved keep their drawing. The figures are Claude's, measured on
-the game's own guns, and each is the owner's to change.
+It holds for every new held weapon. The figures are Claude's, measured on the game's own guns, and each is the owner's
+to change.
 
 ## The one test
 
 Follow the barrel with a finger. In every view the finger runs down the middle of the metal, out of the middle of the
 muzzle, along the first of the shot, and on to what is aimed at.
+
+## The permanent view
+
+The owner chose it on the trial M16: "This is the permanent perspective from now on for all weapons"
+([[Every Weapon Is Seen From One Permanent View]]). It is the ready view of every weapon in the hand:
+
+| | |
+| --- | --- |
+| The gun's bore, from the eye | 74 millimetres to the right and 108 below. The bore points straight ahead |
+| The gun's own zero, from the eye | 245 millimetres ahead. On the trial M16 it is 22 millimetres in front of the receiver's back |
+| The lens | 134 pixels at the picture's 192 × 108: a point is drawn 134 × its offset ÷ its distance, in pixels, from the reticle |
+
+A new weapon is modelled in millimetres and seen by this camera. The camera does not move to suit a weapon: its shape
+and its detail do. The guns already in the game keep their drawing until the owner says when each is drawn again.
 
 ## In the hand
 
@@ -114,6 +128,6 @@ pictures record both ends of the barrel and tilt with the aim. The game has thes
 - **The tilt.** Every other gun stays level wherever a soldier aims. Whether they should all tilt is the owner's to say
   ([[What the Ordnance Weapons Still Need Settled]]).
 
-Links: [[How the World Is Drawn]], [[How a Gun Is Drawn in Code]],
+Links: [[Every Weapon Is Seen From One Permanent View]], [[How the World Is Drawn]], [[How a Gun Is Drawn in Code]],
 [[The Flamethrower Is an Ordnance Weapon, in Full Detail]], [[The Lobber Is an Ordnance Weapon, in Full Detail]],
 [[The Armed Soldier Stays, for Other Players to See]]
