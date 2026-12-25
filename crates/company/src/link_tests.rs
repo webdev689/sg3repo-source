@@ -1,7 +1,7 @@
 //! A Company playing over a link that is late, uneven and drops, against what the room's own run says happened.
 
 use crate::host::step;
-use crate::turn::{Frame, Pen, Reader};
+use crate::turn::{Frame, Pen, Reader, Turn};
 use crate::{Host, Page};
 use mission::json::parse;
 use mission::maths::{Random, hypot};
@@ -44,7 +44,7 @@ fn orders(level: i32) -> Vec<u8> {
             out.extend(bytes(&[0]));
         }
     }
-    out.extend(bytes(&[1, 0, -150_000, -150_000, 0, 1, 2, 2000, 150_000, 30_000, 150_000, 0]));
+    out.extend(bytes(&[1, 0, -150_000, -150_000, 0, 1, 2, 2000, 150_000, 30_000, 150_000, 0, 0]));
     out
 }
 
@@ -132,7 +132,8 @@ struct Played {
     told: usize,
 }
 
-/// `seats` play for this many ticks over a link this late and uneven, each losing it for a while where `drops` says.
+/// `seats` play for this many ticks over a link this late and uneven, the second of them, or one on their own, losing
+/// it for a while where `drops` says.
 fn play(seats: usize, mates: usize, ticks: u32, [late, uneven]: [f64; 2], drops: Option<[u32; 2]>) -> Played {
     let (land, orders, manifest) = (ground(), orders(2), manifest(seats, mates));
     let mut host = Host::new(&land, &orders, &manifest, SEED).expect("a room");
@@ -144,12 +145,12 @@ fn play(seats: usize, mates: usize, ticks: u32, [late, uneven]: [f64; 2], drops:
     let mut hands: Vec<Hands> = (0..seats)
         .map(|seat| Hands { draw: Random { state: seat as u32 + 1 }, held: Held::default(), yaw: 0. })
         .collect();
-    let mut draw = Random { state: 5 };
+    let (mut draw, unlucky) = (Random { state: 5 }, seats.min(2) - 1);
     let (mut heard, mut told) = (std::vec![Vec::new(); seats], 0);
     let mut shown: Vec<Vec<(u32, [f64; 2])>> = std::vec![Vec::new(); seats];
     for tick in 0..ticks {
         let now = f64::from(tick);
-        let lost = |seat: usize| seat == 1 && drops.is_some_and(|[from, to]| (from..to).contains(&tick));
+        let lost = |seat: usize| seat == unlucky && drops.is_some_and(|[from, to]| (from..to).contains(&tick));
         for (seat, way) in up.iter_mut().enumerate() {
             for bytes in way.come(now) {
                 host.hear(seat, &bytes).expect("turns in order");
@@ -165,7 +166,7 @@ fn play(seats: usize, mates: usize, ticks: u32, [late, uneven]: [f64; 2], drops:
             }
         }
         for (seat, page) in pages.iter_mut().enumerate() {
-            if let Some([from, to]) = drops.filter(|_| seat == 1) {
+            if let Some([from, to]) = drops.filter(|_| seat == unlucky) {
                 if tick == from {
                     (up[seat].sent, down[seat].sent) = (VecDeque::new(), VecDeque::new());
                     host.leave(seat);
@@ -298,6 +299,64 @@ fn an_uneven_link_parts_no_page_from_the_room_and_doubles_no_sound() {
 fn a_page_that_lost_the_room_comes_back_to_the_same_mission() {
     let mut played = play(2, 1, 1200, [4., 2.], Some([300, 700]));
     holds(&mut played, 0.3);
+}
+
+#[test]
+fn a_mission_of_one_is_played_as_they_played_it_over_any_link() {
+    let mut played = play(1, 3, 1200, [6., 5.], None);
+    holds(&mut played, 0.);
+    assert_eq!(worst(&played.astray[0], 1.), 0., "something was corrected");
+    // It misses what the link held up and no more.
+    let clock = played.host.clock();
+    assert!(clock > 1150, "{clock} ticks");
+    let mut back = play(1, 3, 1200, [4., 2.], Some([300, 700]));
+    holds(&mut back, 0.1);
+    assert!((700..900).contains(&back.host.clock()), "it went on without them: {} ticks", back.host.clock());
+}
+
+#[test]
+fn a_mission_of_one_waits_for_them_and_never_goes_faster_than_time_does() {
+    let mut host = Host::new(&ground(), &orders(1), &manifest(1, 3), SEED).expect("a room");
+    let mut page = Page::new(&ground(), &orders(1), &manifest(1, 3), SEED, 0).expect("a page");
+    for _ in 0..100 {
+        host.tick();
+    }
+    assert_eq!(host.clock(), 1, "the one that says it has begun");
+    assert!(page.hear(&host.news()));
+    // A page that sends all it can at once, which waits for no answer.
+    let mut hurry = |host: &mut Host, turns: u32| {
+        for _ in 0..turns {
+            let said = page.tick(&Input::default());
+            if !said.is_empty() {
+                host.hear(0, &said).expect("a turn");
+            }
+            host.tick();
+            assert!(page.hear(&host.news()));
+        }
+    };
+    hurry(&mut host, 30);
+    assert_eq!(host.clock(), 31);
+    for sequence in 31..=130 {
+        let mut said = Vec::new();
+        Pen::default().write(&mut said, 0, Some(&(sequence, Turn::default())));
+        host.hear(0, &said).expect("a turn");
+    }
+    host.tick();
+    assert_eq!(host.clock(), 39, "so many of those it is behind by at a time");
+    for _ in 0..200 {
+        host.tick();
+    }
+    assert_eq!(host.clock(), 131, "all of them, as there was time enough");
+    for sequence in 131..=30_000 {
+        let mut said = Vec::new();
+        Pen::default().write(&mut said, 0, Some(&(sequence, Turn::default())));
+        host.hear(0, &said).expect("a turn");
+        host.hear(0, &said).expect("one heard already");
+        if sequence % 10 == 0 {
+            host.tick();
+        }
+    }
+    assert!(host.clock() < 131 + 2987 + 300 + 1, "ten times as fast: {} ticks", host.clock());
 }
 
 #[test]

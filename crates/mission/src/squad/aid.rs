@@ -242,6 +242,7 @@ impl Squad {
                 // They lift them from where they lie.
                 self.bring(run, id, Some(slot), CLOSES * crate::tick::DT);
             }
+            self.count_aid(slot, by, fall.state(), event == Some(Event::Revived));
             if let Some(id) = by.filter(|_| matches!(event, Some(Event::Revived | Event::SetDown))) {
                 self.aided(run, id, event == Some(Event::Revived));
             }

@@ -59,7 +59,7 @@ fn only_successful_extraction_deposits_the_haul_and_boarding_does_not_repeat_it(
     assert_eq!(run.step, Step::Transit);
     assert_eq!(run.saved.as_ref().unwrap().haul.bank.credits, 26);
     run.step_by(2.35, &Held::default());
-    let bank = Stock { credits: 45, alloy: 3, shards: 0, plate: [0; 5], medkit: [1, 2, 3, 4, 5] };
+    let bank = Stock { credits: 45, alloy: 3, plate: [0; 5], medkit: [1, 2, 3, 4, 5] };
     assert_eq!(run.step, Step::Meeting);
     assert_eq!(run.saved, Some(run.profile.clone()));
     assert_eq!(run.profile.haul, Haul { bank, ..Haul::default() });
@@ -112,33 +112,27 @@ fn invalid_counts_overflows_and_unreceipted_cargo_cannot_pay() {
 }
 
 #[test]
-fn shards_belong_to_the_bank_and_never_drop_or_transfer_from_the_field() {
+fn what_missions_paid_stays_with_the_bank_it_was_paid_into() {
     let raw = r#"{"version":3,"alias":"Kestrel","starter":"Dorset","save":"vault",
-        "haul":{"bank":{"credits":18,"alloy":6,"shards":23},"field":{"alloy":4,"shards":300},"claims":[1]}}"#;
+        "haul":{"bank":{"alloy":6},"paid":[80,16],"field":{"alloy":4},"claims":[1]}}"#;
     let mut file = normalize(&parse(raw).unwrap()).unwrap();
-    assert_eq!(file.haul.field.shards, 0);
-    assert_eq!(file.haul.bank.shards, 23);
     file.secure_haul();
-    assert_eq!((file.haul.bank.credits, file.haul.bank.alloy, file.haul.bank.shards), (18, 10, 23));
+    assert_eq!((file.haul.bank.alloy, file.haul.paid), (10, [80, 16]), "a pack's own Alloy is no mission's pay");
     assert_eq!(file.normalized(), Some(file));
     for invalid in ["-1", "0.5", "4294967296", "null"] {
-        let save = raw.replace("23", invalid);
-        assert_eq!(normalize(&parse(&save).unwrap()).unwrap().haul.bank.shards, 0);
+        let save = raw.replace("16", invalid);
+        assert_eq!(normalize(&parse(&save).unwrap()).unwrap().haul.paid, [80, 0]);
     }
+    let spent = r#"{"version":3,"alias":"Kestrel","save":"orbit","haul":{"bank":{},"paid":[0,16]}}"#;
+    let file = normalize(&parse(spent).unwrap()).unwrap();
+    assert!(file.json().contains(r#""paid":[0,16]"#), "an empty bank forgot what it was paid");
 }
 
 #[test]
-fn even_a_full_claim_map_and_the_most_missions_round_trip_under_the_account_save_limit() {
+fn even_a_full_claim_map_round_trips_under_the_account_save_limit() {
     let mut file = pilot();
-    let full = Stock { credits: u32::MAX, alloy: u32::MAX, shards: 0, plate: [u32::MAX; 5], medkit: [u32::MAX; 5] };
-    file.haul = Haul {
-        bank: Stock { shards: u32::MAX, ..full },
-        field: full,
-        claims: vec![u32::MAX; WORDS],
-        mission: u32::MAX,
-    };
-    let missions = crate::profile::SORTIES_MOST;
-    file.sorties = format!(r#"["{}"]"#, "m".repeat(missions - 4));
+    let full = Stock { credits: u32::MAX, alloy: u32::MAX, plate: [u32::MAX; 5], medkit: [u32::MAX; 5] };
+    file.haul = Haul { bank: full, paid: [u32::MAX; 2], field: full, claims: vec![u32::MAX; WORDS], mission: u32::MAX };
     assert!(file.json().len() < 12_288, "{} bytes", file.json().len());
     assert_eq!(file.normalized(), Some(file));
 }
