@@ -36,6 +36,8 @@ And of the first reload drawn after it:
 
 > "Look at the gif again, the weapon shouldnt tilt how it tilts during the first part of the animation"
 
+> "the slap needs love. It needs to use the left hand and be better"
+
 ## What it settles
 
 - Every gun drawn in code is made with one kit: [[How a Gun Is Drawn in Code]]. What one gun has, the next has without
@@ -43,15 +45,16 @@ And of the first reload drawn after it:
 - The perspective check tests the model.
 - The gun and both hands move through the reload, and are drawn again for each picture. The reload follows the owner's
   example: the gun lifts and leans a little to its left, 28 degrees at the most, the old magazine falls out by itself,
-  the gun tilts to show its left side, the left hand brings the new magazine up and pushes it home with the palm, slaps
-  the gun's side, and goes back to its hold.
+  the gun tilts to show its left side, the left hand brings the new magazine up and pushes it home with the palm. Then
+  it comes up open, slaps the gun's left side with its palm, which knocks the gun aside, and goes back to its hold.
 - The run is the game's own. Claude had drawn another, and it is gone.
 - The sights go up and come down at once, with nothing between, and the zoom with them.
 - The trial M16 has no forward assist, the round button at the back of its right side, in the hand.
 - The muzzle's fire and the room's lamps light the gun and the hand.
 - The trial M16's iron sight is shaded again in the ready view, and its aimed views again in full.
 
-It does not settle a way into the game, which was the fifth. The owner has yet to see the new reload.
+It does not settle a way into the game, which was the fifth. The owner has yet to see the reload with the smaller lean
+and the new slap.
 
 ## Claude's calls
 
