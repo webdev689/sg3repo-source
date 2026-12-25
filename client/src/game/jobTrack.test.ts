@@ -92,15 +92,18 @@ test('the way out is heard called, come, and how the mission ended; a call for h
 test('a place to hold is heard set up, each time its gates are called, and held', () => {
   const track = new JobTrack(),
     heard: string[] = [],
-    at = (phase: string, ...called: (number | null)[]) => ({ phase, gates: called.map((when) => ({ called: when })) });
+    stands = (phase: string, ...called: (number | null)[]) => ({
+      phase,
+      gates: called.map((when) => ({ called: when })),
+    });
   const states = [
-    at('ready', null, null),
-    at('ready', 50, null),
-    at('ready', 50, null),
-    at('held', 50, null),
-    at('held', 50, 90),
-    at('held', 130, 90),
-    at('done', 130, 90),
+    stands('ready', null, null),
+    stands('ready', 50, null),
+    stands('ready', 50, null),
+    stands('held', 50, null),
+    stands('held', 50, 90),
+    stands('held', 130, 90),
+    stands('done', 130, 90),
   ];
   for (const [nth, state] of states.entries())
     track.follow(
