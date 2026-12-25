@@ -189,8 +189,9 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   const settling = new Set<string>();
   /** Stops the wait for somebody to come back to a mission they have all lost. */
   let forsaken: (() => void) | undefined;
-  /** The war `planned` was last held against. */
-  let against: War | null = null;
+  /** The war `planned` was last held against, and who led then, wherever they were. */
+  let against: War | null = null,
+    under: string | null = null;
   let planned: Planned | null = null,
     /** Whoever leads, while they are at the pads: nobody goes down without them. */
     led: Commander | undefined;
@@ -237,9 +238,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   function plan() {
     const fought = war(),
       first = [...there.values()].find(({ account, say }) => account === leader() && !say.down);
-    against = fought;
-    if (led !== leads()) news();
-    led = leads();
+    if (led !== leads() || under !== leader()) news();
+    [against, under, led] = [fought, leader(), leads()];
     // Off the pads they say whether a landing site is set. At them, one who names none has yet to hear that they lead,
     // and goes on from the mission there is.
     if (planned && first && !first.say.flight && first.say !== NOTHING && first.say.at !== 'pads') {
@@ -521,7 +521,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     received: (player) => there.get(player)?.heard ?? 0,
     tick: () => {
       // The accounts may have said who leads, or how the war stands, since the last.
-      if (led !== leads() || against !== war()) plan();
+      if (led !== leads() || under !== leader() || against !== war()) plan();
       if (flown) fly(flown);
       muster();
       if (++ticks % TOLD_EVERY) return false;

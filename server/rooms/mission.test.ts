@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { crewOf, now } from '../../shared/crew/crewForTests.ts';
 import type { PersonalMarket } from '../../shared/crew/recruitRoster.ts';
 import type { Supplies } from '../../shared/crew/supplies.ts';
+import type { CompanyPage } from '../../shared/rooms/companyForTests.ts';
 import { type Flight, padsOf } from '../../shared/rooms/rally.ts';
 import { PLACEHOLDER_AWAY_MS } from '../../shared/rooms/roomHost.ts';
 import { warWith } from '../../shared/war/warForTests.ts';
@@ -102,6 +103,36 @@ test('the Company hears of the mission as whoever leads chooses it, wherever eac
   ada.says({ at: 'pads', flight: null });
   pass(0.1);
   assert.equal(ben.rally!.planned?.at, HOLD.at, 'one at the pads has yet to say again');
+});
+
+/** Who a page has heard leads. */
+const leading = (page: CompanyPage) => page.rally!.commanders.filter((each) => each.leads).map(({ name }) => name);
+
+test('the Company hears who leads as soon as the room knows, before they set a landing site or come to the pads', async () => {
+  const { arrives, pass, leads } = pads();
+  leads(null);
+  const ada = await arrives('ada', { at: 'vessel' }),
+    ben = await arrives('ben');
+  pass(2);
+  assert.deepEqual([leading(ada), leading(ben)], [[], []]);
+  leads('ada');
+  pass(0.1);
+  assert.deepEqual([leading(ada), leading(ben)], [['Harrow'], ['Harrow']]);
+});
+
+test('the Company hears who leads, and of the mission they chose, as soon as the room knows who does', async () => {
+  const { arrives, pass, leads } = pads();
+  leads(null);
+  const ada = await arrives('ada', { at: 'vessel', flight: HOLD }),
+    ben = await arrives('ben', { at: 'city' });
+  pass(2);
+  assert.deepEqual([ben.rally!.planned, leading(ben)], [null, []]);
+  leads('ada');
+  pass(0.1);
+  assert.deepEqual([ben.rally!.planned?.at, leading(ben)], [HOLD.at, ['Harrow']]);
+  leads('ben');
+  pass(0.1);
+  assert.deepEqual([leading(ada), leading(ben)], [['Quill'], ['Quill']]);
 });
 
 test('those at the pads wait a while for the rest of their Company, who are told how long', async () => {
