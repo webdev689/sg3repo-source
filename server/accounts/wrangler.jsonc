@@ -21,9 +21,10 @@
     },
   ],
   // Counted by address at Cloudflare, before the database or a password's hash is reached, in each Cloudflare
-  // location: sign-ins and new guests ten a minute, and asks that show a session token 240, as each game played asks
-  // after its friends twice a minute and a school or a café is one address. Then all of them by network, 480 a minute,
-  // more than one address's two counts together, so the many /64s of one IPv6 /48 ask no more than two addresses would.
+  // location: sign-ins and new guests ten a minute, and asks that show a session token 240. A game on deck asks up to
+  // five times a minute (after its friends and its orbit twice each, after the war once), and a school or a café is one
+  // address, so one has room for about 48 players. Then all of them by network, 480 a minute, more than one address's
+  // two counts together, so the many /64s of one IPv6 /48 ask no more than two addresses would.
   // Each namespace is a number of our own, unique among the Cloudflare account's limits, since limits that share one
   // share their counts.
   "ratelimits": [

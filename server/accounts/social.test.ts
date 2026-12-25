@@ -109,7 +109,7 @@ test('a list full of friends and own asks takes no more, and strangers asking do
 });
 
 test('a player is shown the newest hundred who wait on them, however many ask', async () => {
-  const { Ada, deps } = await world('Ada');
+  const { Ada, deps, tripsOf, planOf } = await world('Ada');
   const { database } = deps;
   const ada = await database.prepare("SELECT id FROM accounts WHERE username = 'Ada'").first<{ id: string }>();
   for (let index = 0; index <= FRIENDS_MOST; index++) {
@@ -125,6 +125,10 @@ test('a player is shown the newest hundred who wait on them, however many ask', 
   }
   const { asking } = await Ada.read();
   assert.deepEqual([asking.length, asking.includes('asker0')], [FRIENDS_MOST, false]);
+  const asked = (await tripsOf(() => Ada.read())).flat().find((sql) => sql.includes('friends.accepted'));
+  const found = (await planOf(asked!)).filter((step) => step.includes('friends_by_asked'));
+  assert.ok(found.length > 0);
+  for (const step of found) assert.match(step, /\(asked_id=\? AND accepted=\?\)/, 'not by reading all who ever asked');
 });
 
 test('a block ends what is between two players, and what the blocked one asks after never reaches them', async () => {
@@ -223,6 +227,14 @@ test('a Company lets go of a member away from the game ten minutes, never the on
   assert.deepEqual(names((await Ada.read()).company?.members ?? []), ['Ben']);
   clock.now += 1;
   assert.equal((await Ada.read()).company, null);
+});
+
+test('the read waits on the database three times: whose it is, their Company, and everyone they are tied to', async () => {
+  const { Ada, Ben, tripsOf } = await world('Ada', 'Ben', 'Cal');
+  await Ada.ask('invite', 'Ben');
+  await Ben.ask('accept', 'Ada');
+  await Ada.ask('request', 'Cal');
+  assert.equal((await tripsOf(() => Ada.read())).length, 3);
 });
 
 test('a leader who deletes their account hands the Company on, and no Company of one is left', async () => {

@@ -19,8 +19,9 @@ interface Asking {
 
 export function accounts(discord: DiscordApp | null = null) {
   const clock = { now: 1_000_000 };
+  const database = sqliteForTests();
   const deps: Deps = {
-    database: sqliteForTests(),
+    database,
     now: () => clock.now,
     signIns: { limit: () => Promise.resolve({ success: true }) },
     tokens: { limit: () => Promise.resolve({ success: true }) },
@@ -52,5 +53,14 @@ export function accounts(discord: DiscordApp | null = null) {
   /** How many rows a table holds. */
   const rows = async (table: string) =>
     (await deps.database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).first<{ count: number }>())?.count;
-  return { deps, clock, ask, guest, named, signIn, rows };
+  /** The statements that went to the database while `work` ran, those that went together as one trip. */
+  const tripsOf = async (work: () => Promise<unknown>) => {
+    const { length } = database.trips;
+    await work();
+    return database.trips.slice(length);
+  };
+  /** How SQLite goes about the statement `sql`, a line for each step. */
+  const planOf = async (sql: string) =>
+    (await database.prepare(`EXPLAIN QUERY PLAN ${sql}`).all<{ detail: string }>()).results.map((step) => step.detail);
+  return { deps, clock, ask, guest, named, signIn, rows, tripsOf, planOf };
 }

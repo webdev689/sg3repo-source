@@ -68,6 +68,6 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
 - Blocking a player does not hide their vessel.
 - Where many are around a planet, the vessels behind the bridge and beyond its windows' frames are not seen, only
   listed.
-- A full orbit of fifty has the database read about 22,000 rows for each player each hour. The rooms' free allowance
-  runs out before the database's does.
+- A full orbit of fifty has the database read about 13,000 rows each hour for a player alone, and about 28,000 for one
+  of a Company of four.
 - Tried with two real pages, and one among scripted players, on one machine: not between two homes.

@@ -13,10 +13,9 @@ import { economy, type Roster } from '../../shared/crew/recruitRoster.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
-import { dressed } from './crews.ts';
 import { pay } from './earnings.ts';
 import { PLACE_MS, stay } from './places.ts';
-import { keepSave } from './saves.ts';
+import { keepSave, loadSave } from './saves.ts';
 
 const file: CommanderFile = {
   alias: 'Mariner',
@@ -189,8 +188,11 @@ test("a crew goes with its commander, whose slot's next one starts with none of 
 });
 
 test('an outfit the crew bought is its commander’s to wear as their save loads, beside any they had', async () => {
-  const { deps, id, crew, buying } = await world();
-  const load = (save: object) => dressed(deps.database, id, savedGame(0), JSON.stringify(save));
+  const { deps, id, crew, buying, save, clock, tripsOf } = await world();
+  const load = async (saved: CommanderFile) => {
+    await save(saved);
+    return (await loadSave(deps.database, id, savedGame(0), clock.now))!;
+  };
   assert.equal(await load(file), JSON.stringify(file), 'nothing bought, nothing changed');
   const poor = (await crew(buying((await crew()).body['crew'], 'tailor'))).body;
   assert.match(poor['refused'] as string, /enough Shards/);
@@ -200,9 +202,11 @@ test('an outfit the crew bought is its commander’s to wear as their save loads
   const bought = (await crew(buying((await crew()).body['crew'], 'tailor'))).body;
   assert.equal(bought['refused'], null);
   const [outfit] = (JSON.parse(bought['crew'] as string) as Roster).market!.outfits;
-  const opened = JSON.parse(await load(file)) as object;
+  const opened = JSON.parse(await load(file)) as CommanderFile;
   assert.deepEqual(opened, { ...file, wardrobe: { headset: 0, outfit: 1 << outfit! } });
   assert.deepEqual(JSON.parse(await load(opened)), opened, 'the same once the room has kept it');
   const had = { ...file, wardrobe: { headset: 4, outfit: 1 } };
   assert.deepEqual(JSON.parse(await load(had)), { ...file, wardrobe: { headset: 4, outfit: 1 | (1 << outfit!) } });
+  const read = await tripsOf(() => loadSave(deps.database, id, savedGame(0), clock.now));
+  assert.equal(read.length, 1, 'the player waits on the database once');
 });

@@ -4,7 +4,7 @@
  * leaves hands it to the longest there. A member away from the game ten minutes leaves it.
  */
 
-import type { Db } from './database.ts';
+import type { Db, Statement } from './database.ts';
 import { type Refusal, blocks } from './friends.ts';
 
 /** The most players a Company holds, as a mission and a vessel do. */
@@ -26,18 +26,32 @@ export interface Company {
   readonly members: readonly string[];
 }
 
-export async function companyOf(database: Db, account: string): Promise<Company | null> {
-  const { results } = await database
+/** One of a Company, and when their game last asked after their friends, null for never. */
+interface Member {
+  readonly id: string;
+  readonly leader: string;
+  readonly member: string;
+  readonly seen: number | null;
+}
+
+/** What reads the Company of `account`: each of its members, longest there first. */
+const members = (database: Db, account: string): Statement =>
+  database
     .prepare(
-      `SELECT companies.id, companies.leader_id AS leader, company_members.account_id AS member FROM company_members
-       JOIN companies ON companies.id = company_members.company_id
+      `SELECT companies.id, companies.leader_id AS leader, company_members.account_id AS member, seen_at AS seen
+       FROM company_members JOIN companies ON companies.id = company_members.company_id LEFT JOIN seen USING (account_id)
        WHERE companies.id = (SELECT company_id FROM company_members WHERE account_id = ?1)
        ORDER BY company_members.joined_at, company_members.account_id`,
     )
-    .bind(account)
-    .all<{ id: string; leader: string; member: string }>();
-  const [first] = results;
-  return first ? { id: first.id, leader: first.leader, members: results.map((row) => row.member) } : null;
+    .bind(account);
+
+function companyFrom(rows: readonly Member[]): Company | null {
+  const [first] = rows;
+  return first ? { id: first.id, leader: first.leader, members: rows.map(({ member }) => member) } : null;
+}
+
+export async function companyOf(database: Db, account: string): Promise<Company | null> {
+  return companyFrom((await members(database, account).all<Member>()).results);
 }
 
 /** A Company after one left it: ended once fewer than two are in it, else led by its longest member if its leader
@@ -98,18 +112,20 @@ export async function lead(database: Db, own: string, them: string): Promise<Ref
   return led.meta.changes === 1 ? null : NOT_IN;
 }
 
-/** Lets go of those in a player's Company who have been away from the game too long; never the player asking, who is
- *  plainly here. */
-export async function keepPresent(database: Db, account: string, now: number): Promise<void> {
-  const { results } = await database
-    .prepare(
-      `SELECT account_id AS id FROM company_members LEFT JOIN seen USING (account_id)
-       WHERE company_id = (SELECT company_id FROM company_members WHERE account_id = ?1) AND account_id != ?1
-       AND coalesce(seen_at, 0) < ?2`,
-    )
-    .bind(account, now - AWAY_MS)
-    .all<{ id: string }>();
-  for (const { id } of results) await leave(database, id);
+/** A player's Company, having let go of those in it who have been away from the game too long; never the player asking,
+ *  who is plainly here, as `here` writes in the same trip before it is read. */
+export async function presentCompany(
+  database: Db,
+  account: string,
+  now: number,
+  here: Statement,
+): Promise<Company | null> {
+  const [, read] = await database.batch<Member>([here, members(database, account)]);
+  const rows = read?.results ?? [];
+  const away = rows.filter(({ member, seen }) => member !== account && (seen ?? 0) < now - AWAY_MS);
+  if (away.length === 0) return companyFrom(rows);
+  for (const { member } of away) await leave(database, member);
+  return companyOf(database, account);
 }
 
 /** Invites `them` to the Company `own` leads, or to the one the two would start. */

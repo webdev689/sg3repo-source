@@ -43,9 +43,10 @@ export interface SeenState {
   };
 }
 
-const words = (json: string): Uint8Array => {
+/** What a page says of where it is and what it would do, as it sends it. */
+export const sayBytes = (say: Say): Uint8Array => {
   const builder = new Builder(256);
-  const said = Said.createSay(builder, builder.createString(json));
+  const said = Said.createSay(builder, builder.createString(JSON.stringify(say)));
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Say, said));
   return builder.asUint8Array().slice();
 };
@@ -81,7 +82,7 @@ export class CompanyPage {
   /** Says what has changed, or, with nothing changed, that the page is still there. */
   says(change: Partial<Say> = {}): void {
     this.say = { ...this.say, ...change };
-    this.host.message(this.socket, words(JSON.stringify(this.say)));
+    this.host.message(this.socket, sayBytes(this.say));
   }
 
   leaves(): void {

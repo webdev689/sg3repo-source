@@ -84,6 +84,13 @@ test('a guest unused for 30 days is swept with all that hangs off it; one in use
   assert.deepEqual([await rows('accounts'), await rows('sessions'), await rows('tickets')], [2, 2, 0]);
 });
 
+test('the sweep finds old guests by their age, not by reading every account with no Discord', async () => {
+  const { clock, deps, tripsOf, planOf } = accounts();
+  const [together = []] = await tripsOf(() => sweep(deps.database, clock.now));
+  const plan = await planOf(together.at(-1)!);
+  assert.ok(plan.includes('SEARCH accounts USING INDEX accounts_guests_by_age (created_at<?)'), plan.join('\n'));
+});
+
 test('one sweep deletes a bounded number of unused guests, and the next takes the rest', async () => {
   const { clock, deps, rows } = accounts();
   const made = deps.database.prepare('INSERT INTO accounts (id, created_at) VALUES (?1, ?2)');
