@@ -37,8 +37,11 @@ const RUNS: f64 = 60.;
 const BESIDE: f64 = 25.;
 /// Seconds from one pack to the next that comes for whoever started one.
 const RAID_GAP: f64 = 9.;
+/// Seconds a cell is carried before the first pack comes for who has it, and from each pack to the next.
+const HAULED: f64 = 3.;
+const HAUL_GAP: f64 = 22.;
 /// The same once the way out is called: at first, and by the time it is there.
-const PRESS_GAPS: [f64; 2] = [10., 5.];
+const PRESS_GAPS: [f64; 2] = [12., 6.];
 /// Half a machine's width, and how high it stands.
 const CORE: f64 = 1.6;
 const CORE_HIGH: f64 = 3.2;
@@ -150,8 +153,9 @@ pub struct Sortie {
     carrying: [Option<usize>; SEATS],
     /// The share of the wait for the next patrol still to go.
     patrol: f64,
-    /// When the packs to come for the player do.
+    /// When the packs to come for the player do, and the seconds a cell is still to be carried before the next.
     raids: Vec<f64>,
+    haul: f64,
     call: Option<Call>,
     /// Seconds until another call can be made.
     wait: f64,
@@ -222,6 +226,13 @@ impl Sortie {
                     (job.task, job.cell, job.to) = (Task::Carry, at, [from.metres()?, from.metres()?]);
                 }
             }
+            // Whoever stands at the job's own place holds it.
+            for camp in camps.iter_mut().filter(|camp| camp.nests.is_empty() && task != 1) {
+                let near = |[x, z]: [f64; 2]| apart([camp.x, camp.z], [x, z]) < camp.radius();
+                if near([job.x, job.z]) || (task == 2 && near(job.to)) {
+                    camp.garrison(jobs.len(), LEVELS[level].garrison);
+                }
+            }
             jobs.push(job);
         }
         let mut caches = Vec::new();
@@ -260,6 +271,7 @@ impl Sortie {
             carrying: [None; SEATS],
             patrol: 0.4,
             raids: Vec::new(),
+            haul: HAULED,
             call: None,
             wait: 0.,
             breach: None,
@@ -388,6 +400,14 @@ impl Sortie {
                         job.left = max(0., job.left - dt);
                     }
                     job.left == 0.
+                }
+                (Task::Carry, State::Open) if self.carrying.contains(&Some(id)) => {
+                    self.haul -= dt;
+                    if self.haul <= 0. {
+                        self.haul = HAUL_GAP;
+                        self.raids.push(self.t);
+                    }
+                    false
                 }
                 _ => false,
             };
