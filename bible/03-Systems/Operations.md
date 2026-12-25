@@ -142,7 +142,8 @@ its map.
 
 - **Briefing** has the mission's own ground from above, the missions its front has, the five difficulties, the jobs
   and the map's key. A press on the map, WASD, a stick or a job's row moves the landing. What the map cannot take,
-  water or a mountainside, moves it to the nearest ground that can, and says why and how far.
+  water or a mountainside, moves it to the nearest ground that can, and says why and how far. In a Company, one who
+  does not lead marks where they would land the same way ([[The Shared Mission]]).
 - **Hard, Brutal and Grim open at commander levels 10, 20 and 30**
   ([[Harder Missions Open With the Commander's Level]]). `difficultyLevels` in `shared/crew/commanderCareer.ts` has the
   levels. In a Company the leader's counts: the page shows what is locked (`briefingPanel.ts`), and the room plans

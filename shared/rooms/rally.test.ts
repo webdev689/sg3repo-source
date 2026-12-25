@@ -19,6 +19,14 @@ test('a page names those on its pads by their ids, four at most and nobody twice
     assert.equal(heard(odd), undefined);
 });
 
+test('a page says where its commander is, at the pads where it says nothing known, and marks a point of the ground', () => {
+  const heard = (more: object) => sayOf(JSON.stringify({ squad: [], ...more }))!;
+  const places = ['vessel', 'city', 'pads', 'moon', undefined].map((place) => heard({ at: place }).at);
+  assert.deepEqual(places, ['vessel', 'city', 'pads', 'pads', 'pads']);
+  assert.deepEqual(heard({ mark: { x: 4, z: -9.5, y: 2 } }).mark, { x: 4, z: -9.5 });
+  for (const mark of [null, {}, { x: 'a', z: 1 }, { x: 1e9, z: 1 }]) assert.equal(heard({ mark }).mark, null);
+});
+
 test('a soldier of the Company is told of with the words of what they have', () => {
   const told = toldOf(soldier);
   assert.deepEqual(

@@ -136,6 +136,11 @@ export const briefingStyle = `
 #briefing .brPost b{color:#06121e;font:600 1em/1 Space}
 #briefing .brPost[data-holder=ours]{background:${sideInk.ours};clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%)}
 #briefing .brPost[data-holder=theirs]{background:${sideInk.theirs};clip-path:polygon(50% 0,100% 38%,100% 100%,0 100%,0 38%)}
+#briefing .brMarks{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:.35em}
+#briefing .brMarks :is(button,div){display:flex;width:100%;justify-content:flex-start;align-items:center;gap:.7em;min-height:2.8em;padding:.2em .8em;text-align:left;border:1px solid var(--line);background:linear-gradient(90deg,#1b2d41,#142334)}
+#briefing .brMarks span b{display:block;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#briefing .brPin{flex:none;display:grid;place-items:center;width:1.8em;height:1.8em;border:1.5px solid var(--text);border-radius:50% 50% 50% 0;color:var(--text);background:#06121e;font:600 .95em/1 Space;text-transform:uppercase}
+#briefing .brPin[data-yours]{color:var(--gold);border-color:var(--gold)}
 #briefing .brKey{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5em,1fr));gap:.3em .8em}
 #briefing .brKey span{display:flex;align-items:center;gap:.55em;font-size:.94em}
 #briefing .brKey canvas{flex:none;width:1.6em;height:1.6em;border-radius:50%}
