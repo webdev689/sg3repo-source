@@ -16,3 +16,12 @@ export const suppliesOf = (market?: Pick<PersonalMarket, 'pouch' | 'patch'>): Su
 
 /** How many Frags and Medpatches one soldier goes down with. */
 export const issueOf = ({ pouch }: Supplies) => ({ frags: pouch ? 4 : 2, patches: 3 });
+
+/** What a soldier's utility slot can hold, one of them at a time, by the name their file has it under. */
+export const utilities = { medkit: 'Medical cartridge', repairTool: 'Repair Tool' } as const;
+export type Utility = keyof typeof utilities;
+export const isUtility = (value: unknown): value is Utility =>
+  typeof value === 'string' && Object.hasOwn(utilities, value);
+/** What is in it. Medpatches are everyone's who was given nothing else. */
+export const utilityOf = ({ utility }: { readonly utility: string }): Utility =>
+  utility === utilities.repairTool ? 'repairTool' : 'medkit';

@@ -5,13 +5,13 @@ import type { ArmoryChoice } from '../../../shared/armory.ts';
 import { FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { going, type Muster, type Mustered } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import { issueOf, suppliesOf, type Supplies } from '../../../shared/crew/supplies.ts';
+import { issueOf, suppliesOf, type Supplies, utilities, utilityOf } from '../../../shared/crew/supplies.ts';
 import { toldOf } from '../../../shared/rooms/rally.ts';
 import { weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 import { difficulties, revives } from '../platform/difficulty.ts';
-import { lootIcon } from '../platform/loot.ts';
+import { type ItemArt, lootIcon } from '../platform/loot.ts';
 import { sent } from '../platform/warWords.ts';
 import { own, type Spot } from './briefingCompany.ts';
 import { button, heading, kinds, type Reading } from './briefingPanel.ts';
@@ -114,8 +114,13 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, ready, book, 
     [made, type, shown] = weapon(gun, menu, book, !!spot.mate),
     { frags, patches } = issueOf(supplies),
     more = (perk: Perk) => Number(menu.war?.perks.includes(perk) ?? false),
-    medpatch = lootIcon({ kind: 'medkit', tier: supplies.patch }),
-    lent = `<div><i class="brLoot" aria-hidden="true">${lootIcon({ kind: 'frag', tier: 0 })}</i><b>${frags + more('cinder')}</b><small>Frags</small></div><div><i class="brLoot" aria-hidden="true">${medpatch}</i><b>${patches + more('ocean')}</b><small>Medpatches</small></div>`;
+    issued = (kind: ItemArt, tier: number, count: number, name: string) =>
+      `<div><i class="brLoot" aria-hidden="true">${lootIcon({ kind, tier })}</i><b>${count}</b><small>${name}</small></div>`,
+    slot =
+      record && utilityOf(record) === 'repairTool'
+        ? issued('repair', 0, 1, utilities.repairTool)
+        : issued('medkit', supplies.patch, patches + more('ocean'), 'Medpatches'),
+    lent = issued('frag', 0, frags + more('cinder'), 'Frags') + slot;
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas><b class="brState">${ready ? 'Ready' : 'Not ready'}</b></div>
  <div class="brKit"><div class="brArm"><span><b>${text(made)}</b><small>${type}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;

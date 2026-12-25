@@ -54,7 +54,8 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
   assert.match(own, /<b>12<\/b> Alloy/);
   assert.match(own, /Berths <b>1 \/ 8<\/b>/);
   assert.match(own, /Equipped/);
-  assert.match(own, /Each soldier carries[\s\S]*Frag grenade<\/b><strong>× 4/);
+  assert.match(own, / carries<[\s\S]*Frag grenade<\/b><strong>× 4/);
+  assert.match(own, /data-utility="medkit" aria-pressed="true"[\s\S]*data-utility="repairTool" aria-pressed="false"/);
   assert.match(own, /Medpatch <small[^>]*>Common<\/small><\/b><strong>× 3/);
   assert.doesNotMatch(own, /cnEquip|undefined|NaN/);
   const framed = { ...issued!, weapon: { ...issued!.weapon!, tier: 4, rarity: 'Isotope' } };

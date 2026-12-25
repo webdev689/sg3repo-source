@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AllyState, VehicleState } from '../rules/vehicles.ts';
 import { repairIdle } from './arms/repairTool.ts';
-import { hullGap, landing, mendable, toolOffered, toolPrompt, toolUp, yardGuide } from './repairs.ts';
+import { hullGap, landing, mendable, toolPrompt, toolUp, yardGuide } from './repairs.ts';
 
 const panther = (fields: Partial<VehicleState> = {}) =>
   ({ id: 1, frame: 'panther', x: 20, z: -96, yaw: 0, hp: 40, full: 200, wrecked: null, ...fields }) as VehicleState;
@@ -32,16 +32,14 @@ test('the tool names its key by a damaged hull, and the trigger once it is in th
   const beside = { p: { x: 22, z: -96 } };
   const says = (fields: object, touch = false, pad = false) => toolPrompt(yard(fields), touch, pad)?.prompt;
   assert.equal(says(beside), undefined, 'nobody without one');
-  assert.equal(says({ ...beside, ...slot(false) }), '3   Repair Tool');
+  assert.equal(says({ ...beside, ...slot(false) }), 'F   Repair Tool');
+  assert.equal(says({ ...beside, tool: true }), undefined, 'the slot hands over a Medpatch first');
   assert.equal(says({ ...beside, ...slot(true) }), 'Hold Click   Repair the Panther');
   assert.equal(says({ ...beside, ...slot(true) }, false, true), 'Hold RT   Repair the Panther');
   assert.equal(says({ ...beside, ...slot(true) }, true), 'Hold REPAIR   Repair the Panther');
   assert.equal(says(slot(false)), undefined);
   assert.equal(says(slot(true)), 'Stand beside a damaged vehicle');
   assert.ok(toolUp(slot(true)) && !toolUp(slot(false)));
-  const far = { p: { x: 90, z: -96 } };
-  assert.ok(toolOffered(yard(slot(false))) && toolOffered(yard({ ...slot(true), ...far })));
-  assert.ok(!toolOffered(yard({ ...slot(false), ...far })) && !toolOffered(yard()));
 });
 
 test('the yard leads from the ring to the tool, the Panther and its turret, with the keys in use', () => {
@@ -56,7 +54,7 @@ test('the yard leads from the ring to the tool, the Panther and its turret, with
   const mending = order(held, false, true);
   assert.deepEqual([mending.order, mending.stop.x, mending.reading], ['Repair the Panther', 20, '20%']);
   assert.match(mending.prompt!, /^Hold RT/);
-  assert.match(order({ ...held, ...slot(false) }).action, /with 3\.$/);
+  assert.match(order({ ...held, ...slot(false) }).action, /with F\.$/);
   assert.equal(order({ ...held, p: { x: 0, z: -90 } }).prompt, undefined);
   const crew = (aboard: boolean) => ({
     ...held,

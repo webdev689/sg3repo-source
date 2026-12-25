@@ -3,6 +3,7 @@ import { rankNames, rankForService } from './serviceRank.ts';
 
 import { fieldSources, hasFieldSource, personalities } from './fieldSources.ts';
 import type { FieldEffect, FieldRecord, FieldSource } from './fieldSources.ts';
+import { utilityOf } from './supplies.ts';
 
 export type Trait = FieldSource;
 export type ActiveEffect = Trait & FieldEffect;
@@ -68,12 +69,15 @@ export function fieldWords(record: FieldRecord, sources: readonly Trait[] = []) 
 }
 
 /** What a mission's rules go by of a soldier (`crates/mission/src/soldier.rs`). */
-export function fieldRecord({ traits, drills, effects, bionics }: Starfarer): FieldRecord {
+export function fieldRecord(person: Starfarer): FieldRecord {
+  const { traits, drills, effects, bionics } = person,
+    utility = utilityOf(person);
   const kind = (letter: string) => traits.find(({ id }) => id.startsWith(letter))?.id ?? '';
   return {
     ...{ handling: kind('H'), skill: kind('F'), habit: kind('T'), conditioning: kind('C'), bionics },
     drills: drills.map(({ id }) => id),
     effects: effects.map(({ id, remaining, limb }) => ({ id, remaining, ...(limb !== undefined && { limb }) })),
+    ...(utility === 'repairTool' && { utility }),
   };
 }
 

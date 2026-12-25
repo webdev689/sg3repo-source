@@ -7,6 +7,7 @@ import type { Effect } from './medical.ts';
 import { factions, starfarerLook } from './portrait.ts';
 import { biography, callKey, portraitSeed, roll } from './recruitIdentity.ts';
 import { rankForService, rankNames } from './serviceRank.ts';
+import { utilities } from './supplies.ts';
 
 export type RecruitFaction = (typeof factions)[number];
 export type RecruitPayment = 'credits' | 'offer' | 'replacement';
@@ -14,7 +15,6 @@ export const economy = { start: 0, hire: 100 };
 const group = 6;
 const turnover = 2;
 const word = 0x100000000;
-const medical = 'Medical cartridge';
 
 export interface Applicant extends Record<string, unknown> {
   id: string;
@@ -207,7 +207,7 @@ function draw(crew: Roster, stream?: string): Applicant {
     status: 'candidate',
     weapon: '',
     throwable: fieldFrag.id,
-    utility: medical,
+    utility: utilities.medkit,
     pack: '',
     record: [],
     missions: 0,
@@ -365,7 +365,7 @@ export function pledge(crew: Roster, faction: RecruitFaction, day: number, now: 
 /** Gives `person` a standard weapon, which costs nothing however many were lost. */
 export function issue(crew: Roster, person: Applicant) {
   person.throwable ||= fieldFrag.id;
-  person.utility ||= medical;
+  person.utility ||= utilities.medkit;
   const to = person.loan ? { loanTo: person.id } : { issuedTo: person.id };
   person.weapon = storeGun(crew, 0, 'Assigned to ' + person.name + ' “' + person.call + '”.', to);
 }

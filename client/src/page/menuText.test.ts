@@ -412,7 +412,9 @@ test('Starfarer shows the primary with Inspect, carried utility and throw while 
   assert.equal(equipment[1]?.inspection?.count, 5);
   assert.equal(equipment[2]?.inspection?.count, 2);
   assert.equal(fieldInventory(run).equipment[0]?.action, 'primary');
-  assert.match(show({ ...run, haul: { bank, field: { ...field, medkit: [] } } }), /Utility, empty, 0"/);
+  const bare = { ...run, haul: { bank, field: { ...field, medkit: [] } } };
+  assert.match(show(bare), /Utility, empty, 0"/);
+  assert.match(show({ ...bare, tool: true }), /id="equipUtility"[^>]+Utility, Repair Tool, 1"/);
   assert.doesNotMatch(show({ ...run, primary: null }), /sfGunOpen/);
   assert.deepEqual(fieldInventory({ ...run, practice: true }), { equipment: [], bag: [] });
 });

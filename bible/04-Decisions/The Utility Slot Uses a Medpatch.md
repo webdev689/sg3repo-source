@@ -23,6 +23,6 @@ room heals the soldier with it ([[Utilities and Throwables Have Three Grades]]).
 | It rises over a drawn Honorblade too, and the blade comes back up after it; only a strike, a draw or a sheathe under way is finished first | The owner's report on 24 December: "you cant heal with the melee out". |
 | A reload in hand is finished first: the key does nothing until then | Both hold both hands; the patch used to heal while the reload went on. |
 | At full health on a deployment, the key still opens the utility's inspection | Nothing to heal, and ChatGPT's inspection stays reachable from the slot. |
-| The slot carries the Medpatch, and the Repair Tool while it is in the hand or a hull beside the player needs it ([[The Repair Tool Is Taken Out by Its Own Key]]). The Ammo Crate's rules are in, but nothing in the campaign stocks a crate yet | A crate's stock is the room's still to come. |
+| The slot carries the Medpatch, or the Repair Tool for a Starfarer who is equipped with one ([[The Repair Tool Is a Utility a Starfarer Equips]]). The Ammo Crate's rules are in, but nothing in the campaign stocks a crate yet | A crate's stock is the room's still to come. |
 
 Related: [[The Armory and the Honorblade]]

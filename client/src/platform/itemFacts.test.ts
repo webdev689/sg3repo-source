@@ -51,6 +51,19 @@ test('campaign Medpatches use three healing grades, same-grade stacks and the re
   assert.equal(itemFacts('shards')!.slot, 'Wallet');
 });
 
+test('the Repair Tool’s card has the rules’ reach and pace', () => {
+  const source = rust('repairs');
+  const reach = /const REACH: f64 = ([\d.]+)/.exec(source);
+  const rate = /const RATE: f64 = ([\d.]+)/.exec(source);
+  assert.ok(reach && rate);
+  const facts = itemFacts('Repair Tool')!;
+  assert.deepEqual([facts.slot, facts.art], ['Utility', 'repair']);
+  assert.deepEqual(
+    facts.stats.map((row) => row.value),
+    [Math.round(1 / Number(rate[1])) + ' s', reach[1] + ' m', 'No limit'],
+  );
+});
+
 test('portable items use the deployed Starfarer’s traits, drill and pack without changing them', () => {
   const trait = (id: string) => ({ id, name: id, text: '' });
   const member = { traits: [trait('F4'), trait('C5')], drills: [trait('Equipment')], pack: 'Ordnance Pack' };
