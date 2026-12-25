@@ -129,3 +129,23 @@ test('voice rooms: leaving a channel someone is still in asks the database nothi
   await voice(bot, TARGET, null);
   assert.equal(asked, 0);
 });
+
+test("voice rooms: a room takes its category's permissions, with its owner's laid over them", async () => {
+  const category = '900000000000000082';
+  const stood = async (permission_overwrites: object[] | null) => {
+    const bot = await standEngagement({ tempvoice: { hub: HUB, category } }, [tempVoiceModule]);
+    if (permission_overwrites) bot.world.state.channels.set(category, { id: category, type: 4, permission_overwrites });
+    await voice(bot, TARGET, HUB);
+    return bot;
+  };
+  const roomIn = (bot: Stood) => bot.world.state.channels.get(roomNow(bot));
+  const bits = String((1n << 4n) | (1n << 20n) | (1n << 24n));
+  const owner = { id: TARGET, type: 1, allow: bits, deny: '0' };
+  const hidden = { id: GUILD, type: 0, allow: '0', deny: String(1n << 10n) };
+  assert.deepEqual(roomIn(await stood([hidden]))?.permission_overwrites, [hidden, owner]);
+  assert.deepEqual(roomIn(await stood([]))?.permission_overwrites, [owner], 'an open category adds nothing');
+  const quiet = { id: TARGET, type: 1, allow: '1024', deny: String((1n << 20n) | (1n << 21n)) };
+  const over = { ...owner, allow: String(BigInt(bits) | 1024n), deny: String(1n << 21n) };
+  assert.deepEqual(roomIn(await stood([hidden, quiet]))?.permission_overwrites, [hidden, over]);
+  assert.equal(rooms(await stood(null)), 0, 'a category that cannot be read makes no room, never an open one');
+});
