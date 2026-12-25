@@ -14,7 +14,8 @@ pub(crate) const HUSK: u32 = 4;
 pub(crate) const LEVELS: [Level; 5] = [
     Level {
         guards: [3, 7, 10, 14],
-        patrol: 174.,
+        garrison: 5,
+        every: 174.,
         pack: 7,
         called: 14,
         mouths: 1,
@@ -28,7 +29,8 @@ pub(crate) const LEVELS: [Level; 5] = [
     },
     Level {
         guards: [5, 10, 14, 19],
-        patrol: 155.,
+        garrison: 8,
+        every: 155.,
         pack: 9,
         called: 21,
         mouths: 1,
@@ -42,7 +44,8 @@ pub(crate) const LEVELS: [Level; 5] = [
     },
     Level {
         guards: [6, 12, 17, 23],
-        patrol: 136.,
+        garrison: 10,
+        every: 136.,
         pack: 11,
         called: 27,
         mouths: 2,
@@ -56,7 +59,8 @@ pub(crate) const LEVELS: [Level; 5] = [
     },
     Level {
         guards: [6, 13, 19, 26],
-        patrol: 120.,
+        garrison: 12,
+        every: 120.,
         pack: 12,
         called: 30,
         mouths: 2,
@@ -70,7 +74,8 @@ pub(crate) const LEVELS: [Level; 5] = [
     },
     Level {
         guards: [7, 14, 20, 28],
-        patrol: 106.,
+        garrison: 14,
+        every: 106.,
         pack: 13,
         called: 33,
         mouths: 3,
@@ -88,9 +93,11 @@ pub(crate) const LEVELS: [Level; 5] = [
 pub(crate) struct Level {
     /// How many stand at a post, and at a light, a medium and a heavy camp.
     pub guards: [u32; 4],
+    /// How many hold a job's own place.
+    pub garrison: u32,
     /// Seconds between two patrols where nothing draws them.
-    pub patrol: f64,
-    /// How many walk in one, how many answer a call for help, and out of how many mouths.
+    pub every: f64,
+    /// How many come for a soldier in one pack, how many answer a call for help, and out of how many mouths.
     pub pack: u32,
     pub called: u32,
     pub mouths: u32,
@@ -108,6 +115,11 @@ pub(crate) struct Level {
 }
 
 impl Level {
+    /// How many walk in a patrol: fewer than come for a soldier, so what lies between two jobs is no fight for one.
+    pub(crate) const fn patrol(&self) -> u32 {
+        self.pack * 2 / 3
+    }
+
     /// The `n`th of any who come together, as `draw` has it, from 0 to 1.
     pub(crate) fn recruit(&self, n: u32, draw: f64) -> (Kind, Rank) {
         let kind = if n % HUSK == HUSK - 1 { Kind::Husk } else { Kind::Skitter };

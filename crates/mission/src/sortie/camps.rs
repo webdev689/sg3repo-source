@@ -1,4 +1,5 @@
-//! The places the enemy holds on an open mission. A post is a few guards. A camp has nests as well, which hatch more
+//! The places the enemy holds on an open mission. A post is a few guards, and more of them where it holds the place of
+//! a job, with a Major over them on a harder mission. A camp has nests as well, which hatch more
 //! for as long as its creatures are after a soldier, and pays whoever destroys them all with supplies. No one is
 //! there in the run until a soldier comes near: the camp remembers how many are left of whom.
 
@@ -86,11 +87,13 @@ pub(super) struct Camp {
     hatch: f64,
     /// When the last of its nests went, or the last guard of a post.
     pub(super) cleared: Option<f64>,
+    /// Which job's place a post holds.
+    pub(super) holds: Option<usize>,
 }
 
 impl Camp {
     pub(super) const fn new(size: Size, x: f64, z: f64, guards: u32) -> Self {
-        Self { size, x, z, nests: Vec::new(), guards, kept: 0, awake: false, hatch: 0., cleared: None }
+        Self { size, x, z, nests: Vec::new(), guards, kept: 0, awake: false, hatch: 0., cleared: None, holds: None }
     }
 
     pub(super) const fn radius(&self) -> f64 {
@@ -105,6 +108,11 @@ impl Camp {
     /// Whether a soldier near it hurries the next patrol.
     pub(super) fn stirs(&self) -> bool {
         self.lives() && self.size != Size::Light
+    }
+
+    /// Puts a post's guards over the place of a job, as many as it takes.
+    pub(super) const fn garrison(&mut self, job: usize, guards: u32) {
+        (self.holds, self.guards) = (Some(job), guards);
     }
 
     pub(super) fn write(&self, out: &mut Writer<'_>) {
@@ -156,14 +164,20 @@ impl Sortie {
         let camp = &mut self.camps[id];
         (camp.awake, camp.hatch) = (true, 0.);
         let (at, radius, guards, heavy) = ([camp.x, camp.z], camp.radius(), camp.guards, camp.size == Size::Heavy);
-        let nests = camp.nests.clone();
+        let (nests, held) = (camp.nests.clone(), camp.holds.is_some());
         for nest in nests.iter().filter(|nest| nest.left > 0.) {
             let index = run.hatch(Kind::Nest, Rank::Minor, nest.x, nest.z, 0.);
             let foe = &mut run.host[index];
             foe.hp = foe.full * nest.left;
             foe.roam = Some(super::Roam::new(id));
         }
-        let champion = heavy && self.level >= 3 && guards == self.rules().guards[3];
+        // One leads whoever holds a heavy camp or the place of a job, until any of them has fallen.
+        let rules = self.rules();
+        let leader = if heavy && self.level >= 3 && guards == rules.guards[3] {
+            Some(Rank::Miniboss)
+        } else {
+            (held && self.level >= 2 && guards == rules.garrison).then_some(Rank::Major)
+        };
         self.camps[id].kept = guards;
         let mut led = false;
         for n in 0..guards.min(self.room(run).max(1)) {
@@ -174,9 +188,11 @@ impl Sortie {
             let Some(spot) = spot else { continue };
             self.recruit(run, id, spot, n, 0.);
             self.camps[id].kept -= 1;
-            if champion && !led && self.champion(run) {
+            let Some(rank) = leader.filter(|_| !led) else { continue };
+            if (rank == Rank::Major && run.host.last().is_some_and(|foe| foe.kind == Kind::Husk)) || self.champion(run)
+            {
                 led = true;
-                run.promote(run.host.len() - 1, Rank::Miniboss);
+                run.promote(run.host.len() - 1, rank);
             }
         }
     }
