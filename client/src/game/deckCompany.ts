@@ -163,6 +163,11 @@ export class DeckCompany {
     return this.leader !== null;
   }
 
+  /** The player leads their Company. */
+  get leads(): boolean {
+    return this.leader !== null && this.leader === this.social.ties?.username;
+  }
+
   /** The player is aboard a vessel not their own. */
   get guest(): boolean {
     return this.host !== null;

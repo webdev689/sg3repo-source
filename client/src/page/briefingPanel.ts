@@ -4,6 +4,7 @@ import { difficultyLevels, hardestAt } from '../../../shared/crew/commanderCaree
 import type { BriefDrop, BriefingMenu, BriefJob, BriefMap, CampSize, MissionKind } from '../platform/briefing.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { artAt } from '../platform/art.ts';
+import type { Mark } from './briefingCompany.ts';
 import { hears, sees, shifted } from './briefingMap.ts';
 import { plainText as text } from './starfarerService.ts';
 
@@ -97,9 +98,28 @@ const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what
   ],
 };
 
+/** Where each of the Company would land, which whoever `leads` can take, and the player's own they can take back. */
+function marksPanel(marks: readonly Mark[], { jobs }: BriefMap, leads: boolean): string {
+  if (!marks.length) return '';
+  const rows = marks.map((mark) => {
+    const far = jobs.map((job) => between(job, mark)),
+      nearest = Math.min(...far);
+    const said = `<i class="brPin"${mark.yours ? ' data-yours' : ''} aria-hidden="true">${text([...mark.name][0] ?? '')}</i><span><b>${mark.yours ? 'Your mark' : text(mark.name)}</b><small>${metres(nearest)} from job ${far.indexOf(nearest) + 1}</small></span>`;
+    const act = mark.yours ? button('unmark', said, 'title="Take your mark back"') : `<div>${said}</div>`;
+    return `<li>${leads ? button(`mark:${mark.mate}`, said, 'title="Land at this mark"') : act}</li>`;
+  });
+  return `${heading('Landings marked')}<ul class="brMarks">${rows.join('')}</ul>`;
+}
+
 /** The orders beside the map. With no `map` yet, only what is picked, which is whoever leads to change: `own` is their
  *  level, which opens the harder difficulties, and null for the rest, who go by the one chosen. */
-export function ordersPanel(kind: MissionKind, level: number, map: BriefMap | undefined, own: number | null): string {
+export function ordersPanel(
+  kind: MissionKind,
+  level: number,
+  map: BriefMap | undefined,
+  own: number | null,
+  landings: readonly Mark[] = [],
+): string {
   const leads = own !== null,
     hardest = leads ? hardestAt(own) : difficulties.length - 1,
     next = difficulties[hardest + 1];
@@ -127,6 +147,7 @@ export function ordersPanel(kind: MissionKind, level: number, map: BriefMap | un
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
  <dl${map ? '' : ' data-wait'}>${map ? facts(map) : ''}</dl>
  ${heading('Jobs')}<ol>${jobs?.join('') ?? ''}</ol>
+ ${map ? marksPanel(landings, map, leads) : ''}
  ${heading('Map key')}<div class="brKey">${marks[kind]
    .map(([mark, what]) => `<span><canvas data-mark="${mark}" aria-hidden="true"></canvas>${what}</span>`)
    .join('')}</div><p class="brNote">${

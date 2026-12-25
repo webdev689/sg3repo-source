@@ -6,11 +6,13 @@ import type { BriefCompany } from '../platform/briefing.ts';
  *  room has said. */
 export function companyOf(rally: Rally | null, ready: boolean, changed: boolean): BriefCompany | null {
   if (!rally) return null;
-  const { commanders, led, player, planned, count, refused, start, seat } = rally;
+  const { commanders, led, player, planned, count, wait, refused, start, seat } = rally;
   return {
-    mates: commanders.map(({ name, ready: set, down, squad }) => ({ name, ready: set, down, squad })),
+    mates: commanders.map(({ name, leads, at, ready: set, down, mark, squad }) => ({
+      ...{ name, leads, at, ready: set, down, mark, squad },
+    })),
     you: commanders.findIndex((each) => each.player === player),
     plan: planned && { ...siteAt(planned.at), kind: planned.kind, level: planned.level },
-    ...{ led, ready, changed, count, refused, flown: start && (seat === null ? 'theirs' : 'yours') },
+    ...{ led, ready, changed, count, wait, refused, flown: start && (seat === null ? 'theirs' : 'yours') },
   };
 }
