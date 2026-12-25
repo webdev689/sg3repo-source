@@ -3,7 +3,7 @@
 import type { Army } from '../../rules/enemies.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
-import { laid, rising } from '../scene/level.ts';
+import { beneath, laid } from '../scene/level.ts';
 import { bloodCel } from './blood.ts';
 import { interrupt } from './aftermathFinish.ts';
 import { dressed } from './aftermathLook.ts';
@@ -98,9 +98,10 @@ export function drawAftermath(g: G, e: Host, y: number, dir: number, blood: bool
   const cz = e.z + drift * scale * Math.sin(g.cam.yaw);
   const w = e.fall === 'gib' ? 0.32 : 0.35 + Math.min(1, e.age * 1.45) * 0.32;
   const bottom = y + 0.018 - 32 * scale;
-  g.contact(cx, 0.018, cz, w, w * 0.68, 0.68, undefined, rising(cx, cz, w));
+  const [ground, rise] = beneath(cx, y, cz, w);
+  g.contact(cx, ground, cz, w, w * 0.68, 0.68, undefined, rise);
   g.cast(ink, e.x, bottom, e.z, 256 * scale, 128 * scale, 'fall');
-  g.sprite(ink, e.x, bottom, e.z, 256 * scale, 128 * scale, laid(e.x, e.z));
+  g.sprite(ink, e.x, bottom, e.z, 256 * scale, 128 * scale, laid(e.x, e.z, y + 0.046));
 }
 
 /** Each drop continues from its world-space release point even if the shooter turns. The
