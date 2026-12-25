@@ -2,6 +2,7 @@
 // ground reads, and the player's vessel in the sky. `ordnance/` fills them; nothing is drawn in a frame that gave
 // nothing.
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
+import { type Stamps, timing } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
 import { AIR } from './focus.ts';
@@ -119,6 +120,7 @@ export async function strikeLayer(
   format: GPUTextureFormat,
   depth: GPUTextureFormat,
   frame: GPUBindGroupLayout,
+  stamps: Stamps,
 ): Promise<StrikePasses> {
   const both = SHADER_STAGE.vertex | SHADER_STAGE.fragment;
   const layout = device.createBindGroupLayout({
@@ -329,6 +331,7 @@ export async function strikeLayer(
         small = { wide, texture, view, group: device.createBindGroup({ layout: jetLayout, entries }) };
       }
       const pass = encoder.beginRenderPass({
+        ...timing(stamps),
         colorAttachments: [{ view: small.view, loadOp: 'clear', clearValue: [0, 0, 0, 0], storeOp: 'store' }],
       });
       pass.setPipeline(heat);

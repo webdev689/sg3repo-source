@@ -6,7 +6,7 @@ import { CARD_LIMIT, sprites } from './raumCards.ts';
 import { cityAssets, localPoint, motion, rest, shipName, visible, type Lamp, type ResidentFrame } from './raumData.ts';
 import { basis, scaled, type Pose, type View, type V } from './raumPath.ts';
 import { CLOUDS, CROWD, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
-import { type Stamps, unstamped } from './gpuTimer.ts';
+import { type Stamps, timing, unstamped } from './gpuTimer.ts';
 import { levels, mipmapper } from './mipmaps.ts';
 import { type Box, boxOf, joined, SAMPLES, slotsOf } from './surface.ts';
 import { BUFFER_USAGE as buffersFlag, TEXTURE_USAGE as textureFlag } from './usage.ts';
@@ -395,6 +395,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
     // local map, clearing it even when the last walker has just left view.
     if (t >= 52.5) {
       const pass = encoder.beginRenderPass({
+        ...timing(stamps),
         colorAttachments: [],
         depthStencilAttachment: { view: actorShade, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
       });
@@ -412,12 +413,8 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       storeOp: 'store',
       clearValue: [0, 0, 0, 1],
     });
-    const timed = () => {
-      const timestampWrites = stamps();
-      return timestampWrites && { timestampWrites };
-    };
     const pass = encoder.beginRenderPass({
-      ...timed(),
+      ...timing(stamps),
       colorAttachments: [{ ...colour(buffers.samples), resolveTarget: buffers.scene.createView(), storeOp: 'discard' }],
       depthStencilAttachment: {
         view: buffers.z.createView(),
@@ -450,7 +447,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       pass.draw(batch.total - batch.shadow, 1, batch.shadow);
     }
     pass.end();
-    const post = encoder.beginRenderPass({ ...timed(), colorAttachments: [colour(target)] });
+    const post = encoder.beginRenderPass({ ...timing(stamps), colorAttachments: [colour(target)] });
     post.setPipeline(finish);
     post.setBindGroup(0, clouded ? buffers.clouded : buffers.clear);
     post.draw(3);

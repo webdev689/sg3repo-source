@@ -2,6 +2,7 @@
 // stays fixed to the world grid while the eye moves. A new window shifts by whole
 // texels, so a stationary fence never slides across its shadow.
 import { SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
+import { type Stamps, timing } from '../../gpu/gpuTimer.ts';
 import type { Camera, Picture } from './g.ts';
 import type { Spec } from './geometry.ts';
 import { RAUM_MOON } from '../../platform/skyCatalog.ts';
@@ -82,6 +83,7 @@ export async function fieldShadows(
   frame: GPUBindGroupLayout,
   pictures: GPUBindGroupLayout,
   vertices: GPUVertexBufferLayout,
+  stamps: Stamps,
 ) {
   const layout = device.createBindGroupLayout({
     entries: [
@@ -135,6 +137,7 @@ export async function fieldShadows(
     const window = stamp + '/' + lightWindow(c).join();
     if (window === last) return;
     const pass = encoder.beginRenderPass({
+      ...timing(stamps),
       colorAttachments: [],
       depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
     });

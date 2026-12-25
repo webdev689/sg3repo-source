@@ -69,6 +69,7 @@ interface Drawn {
 }
 interface Pass {
   readonly depth: GPURenderPassDepthStencilAttachment | undefined;
+  readonly timed: boolean;
   readonly bound: unknown[];
   readonly draws: Drawn[];
 }
@@ -119,8 +120,8 @@ async function court() {
     createCommandEncoder: () => ({
       copyTextureToTexture: () => undefined,
       finish: () => undefined,
-      beginRenderPass({ depthStencilAttachment: depth }: GPURenderPassDescriptor) {
-        const pass: Pass = { depth, bound: [], draws: [] };
+      beginRenderPass({ depthStencilAttachment: depth, timestampWrites }: GPURenderPassDescriptor) {
+        const pass: Pass = { depth, timed: !!timestampWrites, bound: [], draws: [] };
         passes.push(pass);
         let entry = '';
         return {
@@ -137,7 +138,7 @@ async function court() {
     }),
   } as unknown as GPUDevice;
   try {
-    const { draw } = await raumDraw(device);
+    const { draw } = await raumDraw(device, () => ({ querySet: {} as GPUQuerySet }));
     const screen = texture({ size: [768, 432] }) as unknown as GPUTexture;
     return (t: number) => {
       passes.length = 0;
@@ -149,10 +150,11 @@ async function court() {
   }
 }
 
-test('Sol Court draws its city, then the sky past it, then what blends over both', async () => {
+test('Sol Court draws its city, then the sky past it, then what blends over both, and times every pass', async () => {
   const frame = await court();
   const passes = frame(70);
   assert.equal(passes.length, 3, 'the shadows of people, the court, the screen');
+  assert.ok(passes.every(({ timed }) => timed));
   const order = passes[1]!.draws.map(({ entry }) => entry);
   const sky = order.indexOf('backdrop');
   assert.ok(sky > 0 && sky < order.length - 1);

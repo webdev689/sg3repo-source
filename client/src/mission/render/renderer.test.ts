@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Camera } from './g.ts';
 import { renderer } from './renderer.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { frameOf, recordingDevice, screen, picture, CAM, made, type Buffer, type Step } from './rendererForTests.ts';
@@ -591,6 +592,29 @@ async function afield() {
   };
   return { ...gpu, g, built, paint };
 }
+
+test('every pass a mission makes of the GPU is timed: the frame, a new sun map, a jet of flame and a scope', async () => {
+  const { device } = recordingDevice();
+  let timed = 0;
+  const g = await renderer(
+    device,
+    () => screen,
+    () => (timed++, undefined),
+    true,
+  );
+  const atmosphere = { haze: 0, zenith: 0, water: 0, visibility: 900, front: 0, moons: [], sunKey: 'day' };
+  const passes = (glass?: Camera['glass'], flames = 0) => {
+    timed = 0;
+    g.begin({ ...CAM, atmosphere, ...(glass && { glass }) }, true);
+    for (let i = 0; i < flames; i++) g.strikes!.jet.next();
+    g.end();
+    return timed;
+  };
+  assert.equal(passes(), 2);
+  assert.equal(passes(), 1);
+  assert.equal(passes([188, 188, 188, 14]), 2);
+  assert.equal(passes(undefined, 3), 2);
+});
 
 test('on other ground all that was kept of the last goes, the pieces of its mission among them', async () => {
   const { built, paint } = await afield();

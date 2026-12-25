@@ -6,7 +6,7 @@
 import { actorDepth, actorSampler } from '../../gpu/actorShadow.ts';
 import { castPipeline, CONTACT_BLEND, shadowLayout } from '../../gpu/missionShadow.ts';
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
-import { unstamped } from '../../gpu/gpuTimer.ts';
+import { timing, unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
 import { focuser } from './focus.ts';
@@ -112,10 +112,10 @@ export async function renderer(
     ],
   });
   // Group 2 holds what shades the world: the fixed sun over an outdoor study, the moving bodies everywhere else.
-  const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX) : undefined;
+  const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX, stamps) : undefined;
   const receivers = sunlight?.layout ?? shadowLayout(device);
   // Group 3, in a mission alone, is what the strikes do to the ground.
-  const strikes = outdoorStudy ? await strikeLayer(device, format, DEPTH, frameLayout) : undefined;
+  const strikes = outdoorStudy ? await strikeLayer(device, format, DEPTH, frameLayout, stamps) : undefined;
   const layout = device.createPipelineLayout({
     bindGroupLayouts: [frameLayout, pictureLayout, receivers, ...(strikes ? [strikes.layout] : [])],
   });
@@ -153,7 +153,7 @@ export async function renderer(
     made(3, CONTACT_BLEND),
     sunlight ? undefined : castPipeline(device, module, frameLayout, pictureLayout, VERTEX),
     mipmapper(device, 'rgba8unorm'),
-    focuser(device, format),
+    focuser(device, format, stamps),
   ]);
   const pipelines: Record<Exclude<Mode, 7>, GPURenderPipeline> = {
     0: plain,
@@ -442,9 +442,8 @@ export async function renderer(
       const encoder = device.createCommandEncoder();
       sunlight?.bake(encoder, g.cam, frameGroup, casters, useTex);
       if (active) {
-        const timed = stamps();
         const light = encoder.beginRenderPass({
-          ...(timed && { timestampWrites: timed }),
+          ...timing(stamps),
           colorAttachments: [],
           depthStencilAttachment: { view: shadow, depthLoadOp: 'clear', depthClearValue: 1, depthStoreOp: 'store' },
         });
@@ -462,9 +461,8 @@ export async function renderer(
         light.end();
       }
       strikes?.heat(encoder, frameGroup, screen.width, screen.height);
-      const timed = stamps();
       const pass = encoder.beginRenderPass({
-        ...(timed && { timestampWrites: timed }),
+        ...timing(stamps),
         colorAttachments: [
           {
             view: samples.createView(),
