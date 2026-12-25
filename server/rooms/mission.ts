@@ -31,6 +31,7 @@ import { perksOf } from '../../shared/war/perks.ts';
 import type { Result as Fought, War } from '../../shared/war/war.ts';
 import type { Counted } from '../accounts/war.ts';
 import { callsignOf } from '../accounts/names.ts';
+import { welcomeBytes } from './fromRoom.ts';
 import { type Gone, type Paid, payOf, type Result } from './missionPay.ts';
 import {
   arrivedOf,
@@ -41,7 +42,6 @@ import {
   groundBytes,
   heardOf,
   rallyBytes,
-  welcomeBytes,
 } from './missionWords.ts';
 
 /** The rules' own rate, and every other tick the pages are told what was taken. */
