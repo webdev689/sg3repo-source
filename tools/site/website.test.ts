@@ -3,6 +3,19 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const read = (name: string) => readFileSync(new URL(`../../site/${name}`, import.meta.url), 'utf8');
+const PAGE = read('index.html');
+
+test('a link to the website posted elsewhere shows its picture large', () => {
+  const said = (name: string) =>
+    new RegExp(`<meta\\s+(?:property|name)="${name}"\\s+content="([^"]+)"`).exec(PAGE)?.[1] ?? '';
+  for (const name of ['og:title', 'og:description', 'og:image:alt']) assert.ok(said(name), name);
+  assert.equal(said('og:type'), 'website');
+  assert.equal(said('og:url'), 'https://stargrim.com/');
+  assert.equal(said('twitter:card'), 'summary_large_image');
+  const [, width, height] = /^https:\/\/stargrim\.com\/art\/.+-(\d+)x(\d+)\.png$/.exec(said('og:image')) ?? [];
+  assert.ok(width && height, 'the picture is named by its whole address');
+  assert.deepEqual([said('og:image:width'), said('og:image:height')], [width, height]);
+});
 
 test('the press kit shows no file of its largest as the thumbnail', () => {
   // each row is a file's name, its path, its length and the picture shown for it
