@@ -3,10 +3,9 @@ import type { Screen } from '../platform/missionStage.ts';
 export const TRANSFER = { cover: 1.5, end: 3.5 } as const;
 
 /** Map the existing room clocks onto the shared scan without adding a tick or changing mission audio.
- * Extraction takes 2.35 s. Venn's captions start immediately and the bridge resolves in 1.2 s. */
+ * The debrief's captions start immediately and the bridge resolves in 1.2 s. */
 export function missionTransfer(screen: Screen | null, age: number, courtArrival = false) {
   if (screen === 'hub' && courtArrival) return -1;
-  if (screen === 'transit') return Math.min(TRANSFER.cover, Math.max(0, (age * TRANSFER.cover) / 2.35));
   if (screen !== 'debrief' && screen !== 'hub') return -1;
   const duration = screen === 'debrief' ? 1.2 : 0.9;
   return age >= duration ? -1 : TRANSFER.cover + (TRANSFER.end - TRANSFER.cover) * (age / duration);

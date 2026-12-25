@@ -348,10 +348,7 @@ export class FoundryPanel {
   back() {
     if (this.closed || this.signed) return;
     const view = this.view;
-    if (view.index < 0) {
-      if (!this.menu.returning) this.send({ kind: 'choice', choice: { kind: 'backHistory' } });
-      return;
-    }
+    if (view.index < 0) return;
     if (view.tab === 'review') {
       view.tab = this.last;
       return this.paint('review');

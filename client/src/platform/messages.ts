@@ -440,7 +440,6 @@ export type Choice =
   | { readonly kind: 'history'; readonly origin: number; readonly path: number }
   | { readonly kind: 'editLook' }
   | { readonly kind: 'confirmHistory' }
-  | { readonly kind: 'backHistory' }
   | { readonly kind: 'signPledge'; readonly faction: RecruitFaction }
   /** The pause menu closes: Resume, its Escape or P, or the pad's B or Start. */
   | { readonly kind: 'resume' }

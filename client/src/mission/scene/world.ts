@@ -52,6 +52,8 @@ import type { PursuitState } from '../../rules/vehicles.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { drawPursuit, roadAir } from '../vehicles/pursuitWorld.ts';
 import { drawAxis } from './axisFilm.ts';
+import { DRIVE, GAP } from './departClock.ts';
+import { brokenFence, departing } from './departFilm.ts';
 import { ringAhead } from './axisStage.ts';
 import { drawYard } from './yard.ts';
 
@@ -182,12 +184,13 @@ export function paintWorld(c: Camera) {
     Raum.draw(
       g,
       time,
-      s === 'strafe' ? u : s === 'repair' ? 7 : -1,
+      s === 'strafe' ? u : s === 'repair' || s === 'depart' ? 7 : -1,
       run.craters,
       craterDepth,
       run.fletcher,
       prefs.steady,
       s === 'survey' ? undefined : pantherClock(s, u),
+      s === 'depart' && u >= DRIVE.breaks ? GAP.bay : undefined,
     );
     if (s === 'survey') {
       for (let j = 0; j < 14; j++) {
@@ -200,7 +203,10 @@ export function paintWorld(c: Camera) {
     } else {
       inductionPad(t);
       fieldDrop();
-      drawYard(run);
+      if (s === 'depart') {
+        drawYard(departing(run));
+        brokenFence(u);
+      } else drawYard(run);
     }
   } else {
     if (profile.drill || s === 'meeting') Wreck.draw(g, t, [], prefs.steady, []);
@@ -245,10 +251,12 @@ export function paintWorld(c: Camera) {
 }
 /** The road beyond the yard: the chase down it, then the second ring and what comes over it. */
 function road(c: Camera, chase: PursuitState) {
-  if (stageOf(run.step).mounted) {
+  const { step: s } = run;
+  if (stageOf(s).mounted || s === 'depart') {
     c.skyTime = run.t;
     g.begin({ ...c, atmosphere: roadAir() }, true);
-    drawPursuit(g, run, chase, g.cam, prefs.steady, ringAhead(run.vehicles ?? [], chase, run.t));
+    const seen = s === 'depart' ? departing(run) : run;
+    drawPursuit(g, seen, chase, g.cam, prefs.steady, ringAhead(run.vehicles ?? [], chase, run.t));
     for (const a of run.fx) fragment(a);
     g.end();
   } else drawAxis(c, chase);

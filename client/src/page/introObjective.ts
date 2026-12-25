@@ -95,6 +95,7 @@ export function pauseObjective(run: Paused): readonly [string, string] {
       'Return to the ring',
       'Fletcher has the riflemen. Move back to the platform and wait for the ring to light.',
     ],
+    depart: ['Hold on', 'Kovac has the wheel. The turret is yours.'],
     chase: [
       'Hold off the Panthers',
       'Dorset is chasing you to the second ring. Shoot low, and stop the ones that take aim first.',
@@ -104,7 +105,8 @@ export function pauseObjective(run: Paused): readonly [string, string] {
       'Its armor is closed until it fires. Shoot the open breech while the crew loads the next shell.',
     ],
     axis: ['Reach the second ring', 'Your commander has the ring charging.'],
-    boarding: ['Report to the bridge', 'Your commander is waiting aboard ' + vessel + '.'],
+    boarding: ['Report to the bridge', 'Your commander is waiting.'],
+    foundries: ['Hear the commander out', 'The Foundry you pledge to is yours for good.'],
     meeting: [
       run.vesselName ? 'Debrief Search Four' : 'Report to Venn',
       'Your commander is waiting aboard ' + vessel + '.',
@@ -122,7 +124,7 @@ export function missionRoute(
   vessel?: string,
 ): { readonly stops: readonly string[]; readonly current: number } {
   const current =
-    vessel && ['commission', 'boarding', 'create', 'history'].includes(step)
+    vessel && ['create', 'history'].includes(step)
       ? 5
       : step === 'survey'
         ? 0
@@ -132,7 +134,7 @@ export function missionRoute(
             ? 2
             : ['throw', 'inbound', 'heavy', 'vault', 'awaken', 'boss', 'exit'].includes(step)
               ? 3
-              : ['orbit', 'meeting'].includes(step)
+              : ['boarding', 'commission', 'foundries', 'pledge', 'meeting', 'orbit'].includes(step)
                 ? 5
                 : 4;
   return { stops: ['Raum', 'Wreck', 'Passage', 'Vault', 'Transmat', vessel ?? 'Iron Vow'], current };

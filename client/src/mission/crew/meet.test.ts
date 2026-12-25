@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { basis, project } from '../render/geometry.ts';
-import { bridgeView } from '../scene/boarding.ts';
 import type { Pen } from './pen.ts';
 
 globalThis.OffscreenCanvas = class {
@@ -25,7 +24,7 @@ registerHooks({
             'export const rig={timing:{idle:{frames:1,ms:1000},walk:{frames:12,ms:80,travelPx:36},salute:{frames:16,ms:90}},' +
             'bones:{idle:poses,walk:poses,salute:poses}}'
           : specifier === './silhouette.ts'
-            ? 'export const silhouette=()=>({hidden:true})'
+            ? 'export const silhouette=(pose)=>({dark:pose.look})'
             : specifier === './even.ts'
               ? 'export const even=(ctx,sprite)=>ctx.drawImage(sprite)'
               : '';
@@ -35,54 +34,96 @@ registerHooks({
   },
 });
 
-const { aboard } = await import('./meet.ts');
+const { meet } = await import('./meet.ts');
+type Roles = Parameters<typeof meet>[5];
 
-test('the pan clears the letterbox and the debrief holds both actors above the captions', () => {
-  for (const steady of [false, true]) {
-    for (const scene of ['arrival', 'report'] as const) {
-      for (let tick = 0; tick <= (scene === 'arrival' ? 372 : 1110); tick++) {
-        const time = tick / 60;
-        const cam = bridgeView(scene, time, steady);
-        const travel = scene === 'arrival' ? 36 * 0.031 * Math.max(0, 1 - time / 0.96) : 0;
-        for (const mark of [-1.16 - travel, 1.16]) {
-          const p = project(cam, basis(cam), mark, 0, -9.82);
-          if (p.x < -48 || p.x > 816) continue;
-          const unit = p.k * 0.031;
-          assert.ok(p.y - 63 * unit > 23, 'head clears upper bar');
-          assert.ok(p.y + 3 * unit < (scene === 'arrival' ? 409 : 341), 'boots and shadows clear lower edge');
-        }
-      }
-    }
-  }
-});
+const commander = { skin: 0 } as unknown as Parameters<typeof meet>[4][0];
+const recruit = { skin: 3 } as unknown as typeof commander;
+const cam = { x: 0, y: 1.4, z: -7, yaw: 0, pitch: -0.1, fov: 0.9 };
+const at = (x: number, z: number, more: object = {}) => ({ x, z, faces: 0, clip: 'idle' as const, t: 0, ...more });
 
-test('the recruit stays on their mark through the editor when an ultrawide view still sees them', () => {
-  const recruit = { skin: 3 },
-    officer = { skin: 0 };
-  const frames: { x: number; look?: object; hidden?: boolean }[] = [];
+interface Drawn {
+  x: number;
+  alpha: number;
+  look?: object;
+  dark?: object;
+  direction?: number;
+}
+/** What is drawn of the two, in order, without their shadows. */
+function drawn(roles: Roles, view = cam) {
+  const seen: Drawn[] = [];
   let x = 0;
+  const kept: number[] = [];
   const blank = () => {};
   const pen = {
-    save: blank,
-    restore: blank,
+    globalAlpha: 1,
+    save() {
+      kept.push(this.globalAlpha);
+    },
+    restore() {
+      this.globalAlpha = kept.pop()!;
+    },
     translate: (n: number) => (x = n),
     scale: blank,
     createRadialGradient: () => ({ addColorStop: blank }),
     fillRect: blank,
     transform: blank,
     // A shadow is drawn before each of them, on a canvas of its own.
-    drawImage: (cell: object) => 'getContext' in cell || frames.push({ x, ...cell }),
-  } as unknown as Pen;
-  for (const preview of [false, true]) {
-    const camera = bridgeView(preview ? 'portrait' : 'arrival', 6.2, false);
-    aboard(pen, camera, 1536, 432, preview ? 0 : 6.2, recruit, officer, preview);
+    drawImage(cell: object) {
+      if (!('getContext' in cell)) seen.push({ x, alpha: this.globalAlpha, ...cell });
+    },
+  };
+  meet(pen as unknown as Pen, view, 768, 432, [commander, recruit], roles);
+  return seen;
+}
+
+test('each stands on their own mark, the farther one drawn first', () => {
+  for (const [near, far] of [
+    [commander, recruit],
+    [recruit, commander],
+  ]) {
+    const zOf = (who: unknown) => (who === near ? -9 : -12);
+    const seen = drawn([at(1.16, zOf(commander)), at(-1.16, zOf(recruit))]);
+    assert.deepEqual(
+      seen.map(({ look }) => look),
+      [far, near],
+    );
+    for (const { look, x } of seen) {
+      const mark = project(cam, basis(cam), look === commander ? 1.16 : -1.16, 0, zOf(look), 768, 432);
+      assert.ok(Math.abs(x - mark.x) < 1e-9);
+    }
   }
-  assert.equal(frames.length, 4);
+});
+
+test('whoever is wholly in the dark shows nothing of themselves, and comes out of it as the light finds them', () => {
+  const seen = (shade: number) => drawn([at(1.16, -9, { shade }), at(-1.16, -12)]).slice(1);
   assert.deepEqual(
-    frames.map((f) => f.look),
-    [recruit, undefined, recruit, officer],
+    seen(1).map(({ dark, look }) => [dark, look]),
+    [[commander, undefined]],
   );
-  assert.equal(frames[1]!.hidden, true);
-  assert.equal(frames[0]!.x, frames[2]!.x);
-  assert.equal(frames[1]!.x, frames[3]!.x);
+  const half = seen(0.4);
+  assert.deepEqual(
+    half.map(({ dark, look }) => [dark, look]),
+    [
+      [undefined, commander],
+      [commander, undefined],
+    ],
+  );
+  assert.equal(half[1]!.alpha, 0.4);
+  assert.deepEqual(
+    seen(0).map(({ look }) => look),
+    [commander],
+  );
+});
+
+test('they keep facing the same way on the deck as the camera goes round them, but for a player’s own turn', () => {
+  const direction = (faces: object | number, yaw: number) =>
+    drawn([at(1.16, -9, { faces }), at(-1.16, -12)], { ...cam, yaw, x: -2 * yaw }).find(
+      ({ look }) => look === commander,
+    )!.direction;
+  assert.equal(direction(0, 0), 0);
+  assert.equal(direction(0, Math.PI / 4), 1);
+  assert.equal(direction(-Math.PI / 4, Math.PI / 4), 0);
+  assert.equal(direction({ turned: 5 }, 0), 5);
+  assert.equal(direction({ turned: 5 }, Math.PI / 4), 5);
 });

@@ -1,0 +1,120 @@
+// The vessel after Raum, in the time of its own theme, 75 quarter notes a minute: the elegy, scored to the film of the
+// commander at the windows (vesselFilm.ts), and the talk about the Foundries.
+
+/** The low note and the strings' chord under a bar. */
+function bed(beat, chord, swell, low = 0.32) {
+  add('sub', beat, chord[0], 3.95, low * swell);
+  for (const voice of [1, 2, 3, 4])
+    add('strings', beat + 0.05 * voice, chord[voice], 3.95, 0.1 * swell, voice % 2 ? 0.24 : -0.28, 1.1);
+}
+
+/** For the dead: a falling note for each name, the cello over them, and the five notes of the vessel's theme on the
+ *  horns as the commander steps into the light. Its last bar leans on the theme's first. */
+function elegy() {
+  begin(0.8, 14, 0xe1e9);
+  const chords = harmony(
+    'd2 a2 d3 f3 a3',
+    'bb1 f2 d3 f3 a3',
+    'a1 f2 c3 f3 a3',
+    'g1 d3 g3 bb3 d4',
+    'd2 a2 f3 a3 d4',
+    'a1 e3 a3 e4 a4',
+    'd2 a2 d3 f3 a3',
+    'bb1 f2 d3 f3 a3',
+    'g1 d3 f3 bb3 d4',
+    'c2 g2 e3 g3 d4',
+    'f2 c3 f3 a3 c4',
+    'bb1 f3 bb3 d4 f4',
+    'd2 a2 d3 a3 d4',
+    'a1 e3 a3 c#4 e4',
+  );
+  const swells = [0.5, 0.55, 0.6, 0.85, 0.95, 0.8, 0.62, 0.6, 0.62, 0.7, 0.68, 0.85, 1.15, 1.2];
+  for (const [bar, chord] of chords.entries()) bed(4 * bar, chord, swells[bar]);
+  // One for each of the seven.
+  for (const [k, name] of ['d5', 'c5', 'bb4', 'a4', 'g4', 'f4', 'd4'].entries()) {
+    add('piano', 5 + k, semitone(name), 1.9, 0.24, 0.12);
+    add('piano', 5 + k + 0.02, semitone(name) - 24, 1.9, 0.17, -0.12);
+  }
+  line('cello', 0, '-:1 a3 d4 c4 | a3:3 g3 | f3:4', 0.24, -0.15, 0.97, 0.8);
+  line('cello', 12, 'd4:1.5 bb3:.5 g3:2 | a3:1.5 d4:1.5 f4 | d4:2 c#4:2 | d3:4', 0.27, -0.15, 0.97, 0.8);
+  line('strings', 12, 'g4:2 bb4:2 | a4:3 f4 | e4:4', 0.14, 0.26, 0.98, 1);
+  line('choir', 12, 'd4/g4:4 | d4/f4:4 | d4/e4:2 c#4/e4:2', 0.085, 0.1);
+  // On the deck the piano is alone with them.
+  line('piano', 24, 'a4:1.5 d4:.5 f4:2 | -:1 f4 d4:2 | bb3:1 f4 d4:2', 0.17, 0.25, 1.6);
+  line('piano', 36, 'g4:1.5 e4:.5 d4:2 | c4:2 f4 a4', 0.17, 0.25, 1.6);
+  line('cello', 32, 'd3:2 g3:2 | e3:2 g3:2 | a3:3 g3', 0.15, -0.2, 0.97, 0.7);
+  // The commander comes.
+  line('cello', 44, 'f3:1.5 g3:.5 bb3:2', 0.22, -0.18, 0.97, 0.9);
+  line('strings', 44, 'd4:2 f4:2', 0.13, 0.25, 0.98, 1.1);
+  line('horn', 48, 'd4:1.5 a4:1.5 g4 | e4:2 a4:2', 0.33, 0.12, 0.96, 0.6);
+  line('strings', 48, 'f4:2 d5:2 | c#5:4', 0.17, -0.25, 0.98, 1.2);
+  line('choir', 48, 'd4/a4:4 | c#4/e4:4', 0.1, 0.12);
+  line('brass', 48, 'd3:3 a2 | a2:4', 0.17, 0.05, 0.96, 0.6);
+  hit('war', 0.3, 0, [12, 0.7], [16, 0.7], [22, 0.6], [44, 0.6], 48, [49.5, 0.6], [52, 0.9]);
+  hit('kick', 0.24, 0, [24, 0.7], [24.5, 0.4], [32, 0.7], [32.5, 0.4], [40, 0.8], [40.5, 0.5]);
+  hit('kick', 0.24, 0, 45, [45.5, 0.6], 46, 47);
+  hit('impact', 0.4, 0, [12, 0.7], [48, 0.9]);
+  for (const [kind, beat, beats, level, pan] of [
+    ['air', 0, 10, 0.05, 0.25],
+    ['wash', 8, 4, 0.03, -0.2],
+    ['air', 21, 9, 0.035, -0.2],
+    ['wash', 44, 4, 0.045, 0.2],
+    ['roll', 52, 4, 0.05, 0.1],
+  ])
+    add(kind, beat, 0, beats, level, pan);
+}
+
+/** The Foundries, talked over: a colour for each as the commander comes to them, over a pulse that waits. */
+function terms() {
+  begin(0.8, 12, 0x7e55);
+  const chords = harmony(
+    'd2 a2 d3 f3 a3',
+    'bb1 f2 d3 f3 a3',
+    'f2 c3 f3 g3 c4',
+    'g1 d3 g3 bb3 d4',
+    'd2 a2 d3 a3 d4',
+    'bb1 f3 bb3 c4 f4',
+    'f2 c3 f3 a3 c4',
+    'c2 g2 e3 g3 c4',
+    'bb1 f2 d3 f3 c4',
+    'g1 d3 f3 bb3 d4',
+    'a1 e3 a3 d4 e4',
+    'a1 e3 a3 c#4 e4',
+  );
+  for (const [bar, chord] of chords.entries()) {
+    const [beat, swell] = [4 * bar, [0.7, 0.75, 0.75, 0.85, 0.95, 0.85, 1, 1, 0.9, 0.95, 1, 0.9][bar]];
+    bed(beat, chord, swell);
+    drive(beat, chord, bar % 2 ? 'a..b..c.' : 'a..b..d.', 0.5, 0.85 * swell);
+    hit('kick', 0.22 * swell, 0, beat, [beat + 0.5, 0.5]);
+    for (const [offset, voice] of [[1, 2], [2.5, 4]])
+      add('piano', beat + offset, chord[voice] + 12, 1.6, 0.1 * between(0.8, 1.1), 0.4);
+  }
+  line('piano', 0, 'd4:1.5 a4:1.5 g4 | f4:3 -', 0.24, -0.15, 1.7);
+  line('cello', 8, 'c4:1.5 a3:.5 f3:2', 0.17, -0.2, 0.96, 0.7);
+  // Dorset: low brass and a snare. Crimson: the war drum and the horns.
+  line('brass', 12, 'g2/d3:1.5 bb2:.5 d3:2', 0.19, 0.1, 0.9, 0.5);
+  hit('march', 0.12, 0.22, 12, [12.75, 0.5], 13, [14, 0.8], [14.75, 0.5], 15);
+  line('horn', 16, 'd4:1.5 e4:.5 a4:2', 0.24, 0.14, 0.94, 0.6);
+  hit('war', 0.36, -0.06, 16, [17.5, 0.6], 18, [19.5, 0.5]);
+  // The Syndicate: quick, bright and even, as coin is counted.
+  line('piano', 20, 'f5:.25 c5:.25 bb4:.25 f5:.25 c5:.25 bb4:.25 f5:.25 c5:.25 g5:.5 f5:.5 c5:1', 0.15, 0.3, 2.4);
+  hit('pin', 0.06, -0.25, ...Array.from({ length: 12 }, (_, k) => [20 + k / 4, k % 4 ? 0.5 : 1]));
+  // The Collective: voices and a flute, in the major.
+  line('breath', 21.5, 'a4:1 c5 d5:.5 | c5:1.5 a4:.5 f4 g4 | g4:3 -', 0.17, -0.3);
+  line('choir', 24, 'f4/a4:4 | e4/g4:4', 0.12, 0.15);
+  line('strings', 24, 'a4:2 c5:2 | c5:4', 0.14, -0.25, 0.98, 1);
+  // Which one is still to be said.
+  line('cello', 32, 'd3:1.5 f3:.5 a3:2 | g3:2 bb3:2 | a3:2 d4:2 | c#4:3 -', 0.2, -0.18, 0.97, 0.7);
+  line('horn', 36, 'd4:2 f4 g4 | a4:4 | a4:2 e4:2', 0.16, 0.15, 0.96, 0.6);
+  hit('war', 0.26, 0, [32, 0.6], [36, 0.7], [40, 0.8], [44, 0.7]);
+  for (const [kind, beat, beats, level, pan] of [
+    ['air', 0, 9, 0.035, 0.2],
+    ['wash', 13, 3, 0.025, 0.2],
+    ['wash', 21, 3, 0.025, -0.25],
+    ['wash', 40, 6, 0.03, 0.2],
+  ])
+    add(kind, beat, 0, beats, level, pan);
+}
+
+({ elegy, terms })[process.argv.at(-1)]();
+play();

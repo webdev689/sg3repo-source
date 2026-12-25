@@ -1,0 +1,513 @@
+// The album's instruments, which the game's own music is composed for (composed.py): the sections and struck strings
+// of the studio's score_voices.cpp, and the drums, sweeps, hall and master of its score_instruments.py, written here in
+// plain arithmetic so that every machine makes the same bytes. A piece runs after this, and loops.
+// Middle C is c4. A phrase is `note:beats`, '-' a rest, and '/' joins notes struck together.
+const R = 48000;
+/** The seconds of the piece's beat, the samples it goes round in, its hand's chance, and its stage and hall. */
+let [BEAT, N, chance, dry, sent] = [];
+/** Begins a piece of `bars` bars of four beats, `beat` seconds each. */
+function begin(beat, bars, seed) {
+  BEAT = beat;
+  N = Math.round(bars * 4 * BEAT * R);
+  chance = dice(seed);
+  [dry, sent] = [pair(N), pair(N)];
+}
+const TAU = 2 * Math.PI;
+const { sin, cos, exp, sqrt, abs, min, max, round, floor } = Math;
+const pow = (base, power) => (base > 0 ? exp(power * Math.log(base)) : 0);
+const smooth = (a) => ((a = min(1, max(0, a))), a * a * (3 - 2 * a));
+const bump = (hz, center, width) => 1 / (1 + ((hz - center) / width) ** 2);
+/** Even noise from 0 to 1, the same for one seed on every machine. */
+const dice = (seed) => {
+  let s = seed >>> 0;
+  return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+};
+const NOTES = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+const semitone = (name) =>
+  NOTES[name[0]] + 12 * (1 + Number(name.at(-1))) + ({ b: -1, '#': 1 }[name.slice(1, -1)] ?? 0);
+const hertz = (note) => 440 * exp(((note - 69) / 12) * Math.LN2);
+const rms = (tracks, count = tracks[0].length) => {
+  let sum = 0;
+  for (const track of tracks) for (let i = 0; i < count; i++) sum += track[i] * track[i];
+  return sqrt(sum / (count * tracks.length) + 1e-16);
+};
+const scaled = (tracks, by) => {
+  for (const track of tracks) for (let i = 0; i < track.length; i++) track[i] *= by;
+  return tracks;
+};
+const pair = (count) => [new Float64Array(count), new Float64Array(count)];
+
+/** A second-order Butterworth filter, low or high, run over `x` in place. */
+function filter(x, hz, high) {
+  const w = (TAU * hz) / R;
+  const [c, a] = [cos(w), sin(w) / Math.SQRT2];
+  const b1 = high ? -(1 + c) : 1 - c;
+  const b0 = abs(b1) / 2;
+  let [x1, x2, y1, y2] = [0, 0, 0, 0];
+  for (let i = 0; i < x.length; i++) {
+    const y = (b0 * (x[i] + x2) + b1 * x1 + 2 * c * y1 - (1 - a) * y2) / (1 + a);
+    [x2, x1, y2, y1] = [x1, x[i], y1, y];
+    x[i] = y;
+  }
+  return x;
+}
+/** Noise between two pitches, as loud whatever its band. */
+function noise(roll, count, low, high) {
+  const x = new Float64Array(count);
+  for (let i = 0; i < count; i++) x[i] = 2 * roll() - 1;
+  filter(filter(x, low, true), high, false);
+  return scaled([x], 1 / rms([x]))[0];
+}
+/** Falls to nothing over the last `seconds`, so that nothing ends in a click. */
+function close(tracks, seconds) {
+  const count = round(seconds * R);
+  for (const x of tracks)
+    for (let i = 0; i < count; i++) x[x.length - count + i] *= cos((0.5 * Math.PI * i) / count) ** 2;
+  return tracks;
+}
+
+// The sections, by how many play, how soon they speak, how far apart they sit, how far out of tune they are (cents),
+// their vibrato, their release, how much of them the hall hears, and their dark and bright spectra.
+const SECTIONS = {
+  strings: [7, 0.32, 0.39, 11, 7, 0.53, 0.67, 1160, 3560],
+  horn: [3, 0.135, 0.21, 6, 3, 0.19, 0.87, 760, 2040],
+  choir: [8, 0.46, 0.58, 14, 10, 0.86, 1.08, 1800, 3400],
+  brass: [4, 0.084, 0.32, 7, 2, 0.16, 0.74, 550, 1630],
+  bow: [4, 0.027, 0.25, 8, 3, 0.086, 0.54, 1220, 4600],
+  sub: [1, 0.118, 0.02, 0.5, 0, 0.34, 0.043, 190, 360],
+  cello: [2, 0.165, 0.11, 3, 9, 0.245, 0.49, 1550, 3850],
+  breath: [2, 0.115, 0.08, 3, 4, 0.16, 0.82, 900, 2700],
+};
+/** How strong the partial `j`, at `hz`, is in a section's body. */
+function partial(kind, j, hz, f, roll) {
+  if (kind === 'breath') return j === 1 ? 1 : j === 2 ? 0.16 : 0.33 / pow(j, 1.5);
+  if (kind === 'sub') return [0, 1, 0.58, 0.26, 0.12, 0.06][j] ?? 0;
+  if (kind === 'choir')
+    return (
+      (0.126 + 1.1 * bump(hz, 540, 105) + 0.84 * bump(hz, 915, 195) + 0.25 * bump(hz, 2420, 312)) / pow(j, 0.79) +
+      (j === 1 ? 0.15 : 0)
+    );
+  if (kind === 'horn' || kind === 'brass') {
+    const form = kind === 'horn' ? 758 : 484;
+    const body = 0.5 + 1.4 * bump(hz, form, form * 0.67) + 0.54 * bump(hz, form * 2.1, 300);
+    return (body / pow(j, 0.88)) * (j === 2 ? 1.4 : 1);
+  }
+  const body = f < 170 ? 1 : 1.27;
+  const wood =
+    0.26 +
+    1.35 * bump(hz, 278 * body, 73) +
+    0.66 * bump(hz, 455 * body, 74) +
+    1.2 * bump(hz, 577 * body, 170) +
+    0.79 * bump(hz, 1030 * body, 235) +
+    0.52 * bump(hz, 2260 * body, 525);
+  const bowed = abs(sin(Math.PI * j * (0.143 + 0.008 * (2 * roll() - 1))));
+  return ((0.56 + 0.44 * wood) * bowed) / pow(j, 1.14) + (j === 1 ? 0.26 : 0);
+}
+const TABLE = 2048;
+/** One turn of a wave, soft and loud, made of `modes`: each [partial, soft weight, loud weight, phase]. */
+function turns(modes) {
+  const [soft, loud] = pair(TABLE + 1);
+  for (const [j, weak, strong, phase] of modes) {
+    let v = sin(phase);
+    let w = sin(phase - (TAU * j) / TABLE);
+    const step = 2 * cos((TAU * j) / TABLE);
+    for (let i = 0; i < TABLE; i++) {
+      soft[i] += v * weak;
+      loud[i] += v * strong;
+      const next = step * v - w;
+      w = v;
+      v = next;
+    }
+  }
+  for (const wave of [soft, loud]) {
+    scaled([wave], 1 / rms([wave], TABLE));
+    wave[TABLE] = wave[0];
+  }
+  return [soft, loud];
+}
+/** A section's note: each player with a seat, a pitch and a vibrato of its own, and a tone that opens as it swells. */
+function section(kind, f, held, expression, pan, roll) {
+  const [players, attack, width, cents, waver, release, , dark, bright] = SECTIONS[kind];
+  const out = pair(round((held + release) * R));
+  const [count, total] = [out[0].length, held + release];
+  const blown = kind === 'horn' || kind === 'brass';
+  for (let seat = 0; seat < players; seat++) {
+    const tuned = f * exp(((cents * (2 * roll() - 1)) / 1200) * Math.LN2);
+    const at = min(0.94, max(-0.94, pan + width * ((2 * (seat + 0.3 + 0.4 * roll())) / players - 1)));
+    const [left, right] = [sqrt((1 - at) / players), sqrt((1 + at) / players)];
+    const [rate, phase1, phase2] = [4.1 + 1.7 * roll(), TAU * roll(), TAU * roll()];
+    const start = roll() * min(0.035, held * 0.063);
+    const rise = min(attack * (0.76 + 0.64 * roll()), held * 0.31);
+    const scoop = (blown ? -0.0065 : -0.003) * (0.35 + 1.4 * roll());
+    const depth = (0.6 + 0.65 * roll()) * waver * 0.0005776;
+    const throat = kind === 'choir' ? 0.83 + 0.34 * roll() : 0.96 + 0.08 * roll();
+    const modes = [];
+    for (let j = 1; j <= min(92, floor(15600 / tuned)); j++) {
+      const hz = tuned * j * throat;
+      const phase = (2 * roll() - 1) * (kind === 'horn' ? 0.55 : 1.6);
+      const weight = partial(kind, j, hz, tuned, roll) * (0.87 + 0.26 * roll());
+      modes.push([j, weight * exp(-hz / dark), weight * exp(-hz / bright), phase]);
+    }
+    const [soft, loud] = turns(modes);
+    const air = kind === 'breath' ? 0.089 : kind === 'bow' ? 0.053 : 0.019;
+    let [spot, press, speed, power, breath] = [roll() * TABLE, 0, (tuned * TABLE) / R, 0, 0];
+    for (let i = 0; i < count; i += 32) {
+      const block = min(32, count - i);
+      const now = (i + block) / R - start;
+      let [press1, speed1, power1] = [0, (tuned * TABLE) / R, 0];
+      if (now > 0) {
+        const x = min(1, now / held);
+        const accent = exp(-now * 9);
+        let curve = 0.73 + 0.23 * (0.55 + 0.45 * cos(TAU * (0.74 * x + 0.51))) + 0.055 * sin(phase2 + 3 * now);
+        press1 = 0.5 + expression * (x - 0.39) + 0.13 * sin(2.9 * now + phase2) + 0.08 * sin(0.63 * now + phase1);
+        press1 = min(1, max(0, press1));
+        if (kind === 'bow') {
+          curve = (0.42 + 0.78 * exp(-x * 3.7)) * (1 - 0.4 * x);
+          press1 = 0.26 + 0.73 * exp(-12 * now);
+        }
+        if (blown) curve = 0.76 + 0.24 * (0.55 + 0.45 * cos(TAU * (0.94 * x + 0.44))) + 0.32 * accent;
+        if (kind === 'sub') curve = 0.99;
+        if (kind === 'choir') press1 *= 0.6;
+        if (kind === 'strings') press1 *= 0.79;
+        if (kind === 'brass') press1 = min(1, press1 + 0.53 * accent);
+        const swing = sin(phase1 + TAU * rate * now + 0.31 * sin(3 * now)) * (1 - exp(-4.1 * now));
+        speed1 *= 1 + depth * (swing + 0.25 * sin(5.6 * now + phase2)) + scoop * exp(-now * 21);
+        const shape = smooth(now / rise) * smooth((total - now - start) / release);
+        power1 = curve * shape * (1 + expression * 0.35 * (2 * x - 1));
+      }
+      const [dp, ds, da] = [(press1 - press) / block, (speed1 - speed) / block, (power1 - power) / block];
+      for (let k = i; k < i + block; k++) {
+        press += dp;
+        speed += ds;
+        power += da;
+        const n = floor(spot);
+        const part = spot - n;
+        const a = soft[n] + (soft[n + 1] - soft[n]) * part;
+        const b = loud[n] + (loud[n + 1] - loud[n]) * part;
+        spot += speed;
+        if (spot >= TABLE) spot -= TABLE;
+        breath = 0.76 * breath + 0.24 * (2 * roll() - 1);
+        const v = (a + (b - a) * press + breath * air) * power;
+        out[0][k] += v * left;
+        out[1][k] += v * right;
+      }
+    }
+  }
+  return scaled(out, 0.848 / min(1.4, max(0.63, rms(out))));
+}
+/** A felted piano's note: three strings that beat against one another, each partial with its own decay. */
+function piano(f, held, pan, roll) {
+  const out = pair(round(min(held + 0.29, 5.24) * R));
+  const decay = min(held * 0.51, 2.1);
+  for (const detune of [0, -0.00113, 0.00168])
+    for (let n = 1; n <= 32; n++) {
+      const hz = f * (1 + detune) * n * sqrt(1 + 0.00018 * n * n);
+      if (hz > 12800) continue;
+      const lasts = decay / (1 + 0.105 * n + 0.007 * n * n);
+      const damp = exp(-1 / (R * lasts));
+      const weight = (abs(sin(n * 0.3)) / pow(n, 1.14)) * (0.72 + 0.5 * roll());
+      const at = min(0.9, max(-0.9, pan + 0.17 * (2 * roll() - 1)));
+      const [left, right] = [weight * sqrt(1 - at), weight * sqrt(1 + at)];
+      const [w, phase] = [(TAU * hz) / R, roll() * TAU];
+      let [a, b] = [sin(phase), sin(phase - w) / damp];
+      const step = 2 * damp * cos(w);
+      for (let i = 0; i < min(out[0].length, R * lasts * 8); i++) {
+        out[0][i] += a * left;
+        out[1][i] += a * right;
+        const next = step * a - b * damp * damp;
+        b = a;
+        a = next;
+      }
+    }
+  for (const x of out) for (let i = 0; i < x.length; i++) x[i] *= 1 - exp(-i / R / 0.005);
+  scaled(out, 0.95 / rms(out, round(0.14 * R)));
+  const felt = noise(roll, out[0].length, 380, 2160);
+  for (let i = 0; i < felt.length; i++) {
+    const knock = 0.193 * felt[i] * exp(-i / R / 0.021) * (1 - exp(-i / R / 0.001));
+    out[0][i] += knock * sqrt(1 - pan);
+    out[1][i] += knock * sqrt(1 + pan);
+  }
+  return close(out, 0.155);
+}
+// The drums, by how long they last, their pitch, how long they ring, and how much of them the hall hears.
+const DRUMS = {
+  war: [1.72, 54, 0.343, 0.72],
+  tom: [1.02, 92, 0.208, 0.72],
+  rim: [0.43, 295, 0.085, 0.72],
+  kick: [0.71, 52, 0.148, 0.18],
+  pin: [0.19, 844, 0.031, 0.72],
+  march: [0.34, 154, 0.088, 0.72],
+  impact: [2.33, 44, 0.503, 0.415],
+};
+const SHELL = [1, 1, 1.53, 0.57, 2.093, 0.33, 2.33, 0.25, 2.72, 0.22, 3.89, 0.19, 5.92, 0.115, 8.3, 0.06];
+/** A drum's blow: its shell and skin, the stick, the wood and the air it moves. */
+function drum(kind, pan, roll) {
+  const [seconds, pitch, tail] = DRUMS[kind];
+  const count = round(seconds * R);
+  const f = pitch * (1 + 0.044 * (2 * roll() - 1));
+  const x = new Float64Array(count);
+  for (let m = 0; m < 8; m++) {
+    const bend = 0.33 / pow(m + 1, 0.7);
+    const phase = 0.7 * (2 * roll() - 1);
+    for (let i = 0; i < count; i++) {
+      const t = i / R;
+      const turned = TAU * SHELL[2 * m] * f * (t + bend * 0.046 * (1 - exp(-t / 0.046)));
+      x[i] += SHELL[2 * m + 1] * sin(turned + phase) * exp((-(1 + 0.52 * m) * t) / tail);
+    }
+  }
+  const [stick, wood, air] = [noise(roll, count, 740, 4900), noise(roll, count, 207, 920), noise(roll, count, 77, 197)];
+  const wire = kind === 'march' ? noise(roll, count, 650, 8000) : null;
+  const boom = kind === 'impact' ? noise(roll, count, 33, 570) : null;
+  for (let i = 0; i < count; i++) {
+    const t = i / R;
+    x[i] += 0.13 * stick[i] * exp(-t / 0.009) + 0.36 * wood[i] * exp(-t / 0.018) + 0.17 * air[i] * exp(-t / 0.12);
+    if (wire) x[i] += wire[i] * 0.72 * exp(-t / 0.043) * (0.83 + 0.17 * sin(TAU * t * 83));
+    if (kind === 'pin') x[i] = 0.22 * x[i] + 0.47 * stick[i] * exp(-t / 0.034);
+    if (kind === 'kick') x[i] += 1.18 * sin(TAU * f * (t + 0.037 * (1 - exp(-t / 0.024)))) * exp(-t / 0.133);
+    if (boom)
+      x[i] +=
+        0.24 * boom[i] * exp(-t / 0.56) + 0.5 * sin(TAU * 39 * (t + 0.132 * (1 - exp(-t / 0.26)))) * exp(-t / 0.715);
+    x[i] = Math.tanh(x[i] * 0.94) * (1 - exp(-t / 0.0018));
+  }
+  close([x], 0.05);
+  scaled([x], 0.91 / rms([x], round(0.075 * R)));
+  return [x.map((v) => v * sqrt(1 - pan)), x.map((v) => v * sqrt(1 + pan))];
+}
+/** A sweep: a cymbal's swell (`wash`) or `crash`, a brushed `roll`, or the vessel's own `air`. */
+function sweep(kind, seconds, pan, roll) {
+  const count = round(seconds * R);
+  const out = [-1, 1].map((side) => {
+    const bands = {
+      wash: [780, 8200, 220, 900, 0.6],
+      crash: [2400, 10400, 710, 3300, 0.27],
+      roll: [830, 4600, 180, 640, 0.73],
+      air: [65, 263, 370, 1550, 0.29],
+    }[kind];
+    const [x, under] = [noise(roll, count, bands[0], bands[1]), noise(roll, count, bands[2], bands[3])];
+    const ring = kind === 'crash' ? [922, 1148, 1754, 2408, 2714, 3337, 3656, 4122, 7400] : [];
+    const tones = ring.map((hz) => (TAU * hz * (0.988 + 0.027 * roll())) / R);
+    for (let i = 0; i < count; i++) {
+      const [t, left] = [i / R, (count - i) / R];
+      const brush = kind === 'roll' ? 0.78 + 0.22 * sin(TAU * t * 15) : 1;
+      let v = x[i] * brush + under[i] * bands[4];
+      for (const tone of tones) v += 0.14 * sin(tone * i) * exp(-t / 1.6);
+      if (kind === 'wash') v *= pow(t / seconds, 2.45) * (1 - exp(-left / 0.06));
+      else if (kind === 'roll') v *= pow(t / seconds, 1.7) * (1 - exp(-left / 0.027));
+      else if (kind === 'crash') v *= (1 - exp(-t / 0.009)) * exp(-t / (seconds * 0.23));
+      else v *= pow(sin((Math.PI * t) / seconds), 1.6);
+      x[i] = v * sqrt(1 + side * pan);
+    }
+    return x;
+  });
+  close(out, 0.08);
+  return scaled(out, 1 / rms(out));
+}
+
+const between = (low, high) => low + (high - low) * chance();
+/** Lays a sound at `seconds`, around the loop's end, on the stage and in what the hall hears. */
+function lay(sound, seconds, level, send) {
+  const at = ((round(seconds * R) % N) + N) % N;
+  for (const side of [0, 1])
+    for (let i = 0, k = at; i < sound[side].length; i++, k = k + 1 === N ? 0 : k + 1) {
+      const v = sound[side][i] * level;
+      dry[side][k] += v;
+      sent[side][k] += v * send;
+    }
+}
+/** One player, section or gesture at `beat`, a hand's width off it. */
+function add(kind, beat, note, beats, level, pan = 0, expression = 0.2) {
+  const roll = dice(floor(chance() * 4294967296));
+  const seconds = beat * BEAT + between(-0.009, 0.009);
+  const held = beats * BEAT;
+  if (SECTIONS[kind]) lay(section(kind, hertz(note), held, expression, pan, roll), seconds, level, SECTIONS[kind][6]);
+  else if (kind === 'piano') lay(piano(hertz(note), held, pan, roll), seconds, level, 0.69);
+  else if (DRUMS[kind]) lay(drum(kind, pan, roll), seconds, level, DRUMS[kind][3]);
+  else lay(sweep(kind, held, pan, roll), beat * BEAT, level, 1.22);
+}
+function line(kind, beat, phrase, level, pan = 0, legato = 0.95, expression = 0.2) {
+  for (const token of phrase.split(' ')) {
+    if (token === '|') continue;
+    const [names, length = '1'] = token.split(':');
+    const beats = Number(length);
+    if (names !== '-')
+      for (const [k, name] of names.split('/').entries())
+        add(kind, beat + 0.017 * k, semitone(name), beats * legato, level * between(0.91, 1.06), pan, expression);
+    beat += beats;
+  }
+}
+function hit(kind, level, pan, ...beats) {
+  for (const each of beats) {
+    const [beat, weight] = typeof each === 'number' ? [each, 1] : each;
+    add(kind, beat, 0, 1, level * weight * between(0.96, 1.025), pan);
+  }
+}
+/** The drive: short bows that turn through `chord` from `beat`, a letter of `turn` for each of its voices every
+ *  `step` beats, struck harder where it is a capital. */
+function drive(beat, chord, turn, step, swell) {
+  for (const [k, letter] of [...turn].entries()) {
+    if (letter === '.') continue;
+    const accent = letter < 'a';
+    const voice = 'abcd'.indexOf(letter.toLowerCase());
+    const [held, level] = [(accent ? 0.82 : 0.56) * step, (accent ? 0.2 : 0.125) * swell];
+    add('bow', beat + k * step, chord[voice] + (voice < 2 ? 12 : 0), held, level, voice % 2 ? 0.3 : -0.3);
+  }
+}
+/** Bars of harmony, each its notes from the bass up. */
+const harmony = (...bars) => bars.map((chord) => chord.split(' ').map(semitone));
+
+/** The turns of a spectrum `size` long. */
+const wheel = (size) => {
+  const [turn, half] = [pair(size / 2), size / 2];
+  for (let i = 0; i < half; i++) {
+    turn[0][i] = cos((TAU * i) / size);
+    turn[1][i] = sin((TAU * i) / size);
+  }
+  return turn;
+};
+/** The spectrum of `re` and `im`, in place. */
+function transform(re, im, [COS, SIN]) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j |= bit;
+    if (i >= j) continue;
+    const [x, y] = [re[i], im[i]];
+    re[i] = re[j];
+    im[i] = im[j];
+    re[j] = x;
+    im[j] = y;
+  }
+  for (let size = 2; size <= n; size *= 2) {
+    const [half, step] = [size / 2, n / size];
+    for (let from = 0; from < n; from += size)
+      for (let k = 0; k < half; k++) {
+        const a = from + k;
+        const b = a + half;
+        const c = COS[k * step];
+        const s = SIN[k * step];
+        const x = re[b] * c + im[b] * s;
+        const y = im[b] * c - re[b] * s;
+        re[b] = re[a] - x;
+        im[b] = im[a] - y;
+        re[a] += x;
+        im[a] += y;
+      }
+  }
+}
+/** What the hall gives back to one ear: reflections, then a tail whose top falls away first. */
+function hall(side, seconds, turn) {
+  const SIZE = 2 * turn[0].length;
+  const roll = dice(0xa11 + side);
+  const count = round(seconds * 1.12 * R);
+  const tail = new Float64Array(count);
+  for (const [high, time, level] of [[1000, 1, 1], [2900, 0.73, 0.73], [8500, 0.45, 0.33]]) {
+    const x = new Float64Array(count);
+    for (let i = 0; i < count; i++) x[i] = 2 * roll() - 1;
+    filter(x, high, false);
+    for (let i = 0; i < count; i++) tail[i] += x[i] * exp((-i / R) * (6.9077 / (seconds * time))) * level;
+  }
+  for (let i = 0; i < count; i++) tail[i] *= 1 - exp(-i / R / 0.036);
+  filter(tail, 135, true);
+  scaled([tail], 0.905 / (rms([tail]) * sqrt(count)));
+  for (const [i, level] of [0.31, -0.156, 0.216, -0.137, 0.12, 0.087, 0.049].entries())
+    tail[round((0.007 + 0.0097 * i + 0.001 + 0.005 * roll()) * R)] += level;
+  // The music goes in as the real part and the hall as the imaginary: half the square's imaginary part is the one
+  // heard in the other, and swapping the two parts turns the transform back.
+  const [re, im] = pair(SIZE);
+  for (let i = 0; i < N; i++) re[i] = 0.34 * (sent[0][i] + sent[1][i]) + 0.32 * sent[side][i];
+  im.set(tail, round(0.023 * R));
+  transform(re, im, turn);
+  for (let i = 0; i < SIZE; i++) {
+    const [x, y] = [re[i], im[i]];
+    re[i] = x * x - y * y;
+    im[i] = 2 * x * y;
+  }
+  transform(im, re, turn);
+  const wet = new Float64Array(N);
+  // What rings past the last bar is heard in the first.
+  for (let i = 0; i < SIZE; i++) wet[i % N] += im[i] / SIZE / 2;
+  return wet;
+}
+/** Plays the piece in its hall, and writes it. */
+function play() {
+  let size = 2 ** 21;
+  while (size < N + 4 * R) size *= 2;
+  const turn = wheel(size);
+  const mix = [0, 1].map((side) => {
+    const wet = hall(side, 3.4, turn);
+    return dry[side].map((v, i) => v + 0.4 * wet[i]);
+  });
+  /** Filters a loop with its own end run in first, so that its two edges meet. */
+  const looped = (x, hz, high) => {
+    const run = new Float64Array(N + R);
+    run.set(x.subarray(N - R));
+    run.set(x, R);
+    return filter(run, hz, high).slice(R);
+  };
+  for (const side of [0, 1]) {
+    mix[side] = looped(mix[side], 27, true);
+    // Opens the top as wide as the album's.
+    const top = looped(mix[side], 1200, true);
+    for (let i = 0; i < N; i++) mix[side][i] += 1.05 * top[i];
+  }
+  // The lowest notes stand in the middle.
+  const wide = looped(looped(mix[0].map((v, i) => (v - mix[1][i]) / 2), 128, false), 128, false);
+  for (let i = 0; i < N; i++) {
+    mix[0][i] -= wide[i];
+    mix[1][i] += wide[i];
+  }
+  // The master: a slow hand on the loud bars, then a soft knee.
+  const loudness = rms(mix);
+  const BLOCK = 480;
+  const blocks = Array.from({ length: N / BLOCK }, (_, k) =>
+    rms(mix.map((x) => x.subarray(k * BLOCK, (k + 1) * BLOCK))),
+  );
+  const hand = blocks.map((_, k) => {
+    let [sum, weights] = [0, 0];
+    for (let j = -40; j <= 40; j++) {
+      const weight = 0.5 + 0.5 * cos((Math.PI * j) / 41);
+      sum += weight * blocks[(k + j + blocks.length) % blocks.length];
+      weights += weight;
+    }
+    return pow(max(sum / weights / loudness, 1.03), -0.32);
+  });
+  for (const x of mix)
+    for (let i = 0; i < N; i++) {
+      const at = (i - BLOCK / 2) / BLOCK;
+      const k = floor(at);
+      const [a, b] = [hand[(k + hand.length) % hand.length], hand[(k + 1) % hand.length]];
+      x[i] *= a + (b - a) * (at - k);
+    }
+  scaled(mix, 0.115 / rms(mix));
+  for (const x of mix) for (let i = 0; i < N; i++) x[i] = 0.72 * Math.tanh(x[i] / 0.72);
+
+  // Every second sample, once what they cannot hold is gone, as 16-bit stereo.
+  const TAPS = 48;
+  const taps = Array.from({ length: 2 * TAPS + 1 }, (_, k) => {
+    const t = k - TAPS;
+    const sinc = t ? sin(TAU * 0.232 * t) / (Math.PI * t) : 2 * 0.232;
+    return sinc * (0.42 + 0.5 * cos((Math.PI * t) / TAPS) + 0.08 * cos((TAU * t) / TAPS));
+  });
+  const frames = N / 2;
+  const wav = Buffer.alloc(44 + 4 * frames);
+  wav.write('RIFF', 0);
+  wav.writeUInt32LE(36 + 4 * frames, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(2, 22);
+  wav.writeUInt32LE(R / 2, 24);
+  wav.writeUInt32LE(2 * R, 28);
+  wav.writeUInt16LE(4, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(4 * frames, 40);
+  for (let i = 0; i < frames; i++)
+    for (const side of [0, 1]) {
+      let v = 0;
+      for (let k = 0; k <= 2 * TAPS; k++) v += taps[k] * mix[side][(2 * i + k - TAPS + N) % N];
+      wav.writeInt16LE(round(max(-1, min(1, v)) * 32767), 44 + 4 * i + 2 * side);
+    }
+  require('node:fs').writeSync(1, wav);
+}

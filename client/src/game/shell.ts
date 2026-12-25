@@ -300,7 +300,7 @@ export class Shell {
     if (!run || run.dead || (this.route && this.route !== 'paused')) return;
     if (focus && pauseContext(run, run.profile) !== 'deployment') return;
     const { screen, film } = stageOf(run.step);
-    if (screen === 'title' || screen === 'crossing' || screen === 'transit') return;
+    if (screen === 'title' || screen === 'crossing') return;
     // The meeting stays paused until boarding: on a first visit only the menu changes, as in the room's debriefed().
     const over = debriefed(run);
     if (!over) this.act('pause');
@@ -365,14 +365,12 @@ export class Shell {
       case 'confirmLook':
       case 'history':
       case 'editLook':
-      case 'backHistory':
       case 'signPledge':
       case 'confirmHistory': {
         if (choice.kind === 'commission' && this.refit.open) return this.refit.heard(choice);
         const { form } = stageOf(run.step);
         const change = creationChoice(choice, profile, form, this.route === 'foundry');
         if (!change) return;
-        if ('open' in change) return this.openMenu(change.open);
         if ('preview' in change) {
           this.edits = change.preview.intro ? change.preview : { ...this.edits, ...change.preview };
           return;
@@ -569,7 +567,7 @@ export class Shell {
       this.switching = false;
     } else if (stage.screen === 'crossing') this.effect('flyby');
     else if (stage.form === 'account' && this.commanders.callsign) this.act({ account: this.commanders.callsign });
-    else if (stage.form) this.openMenu(stage.form);
+    else if (stage.form) this.openMenu(stage.form === 'pledge' ? 'foundry' : stage.form);
     else if (stage.firstFilm) this.out.film(false);
     else if (stage.handsSeen) this.out.arms(this.hand());
     if (stage.play && !stageOf(prev).play) {

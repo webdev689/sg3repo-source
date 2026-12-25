@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
+import type { Roles } from '../crew/meet.ts';
 import type { Step } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { edges, REF_SCREEN } from './screen.ts';
@@ -17,6 +18,11 @@ registerHooks({
       };
     if (specifier === './wristArt.ts')
       return { url: 'data:text/javascript,export const drawWrist=()=>{},wristActor=()=>{}', shortCircuit: true };
+    if (specifier === '../crew/atlas.ts')
+      return {
+        url: 'data:text/javascript,export const rig={timing:{walk:{frames:12,ms:80,travelPx:36}}}',
+        shortCircuit: true,
+      };
     if (specifier === './elsewhere.ts')
       return {
         url: 'data:text/javascript,export const Arms={},Hostiles={},Raum={},Keel={},Crew={},Wreck={}',
@@ -88,38 +94,44 @@ test('the command channel hides both identity and portrait until confirmation, p
   }
 });
 
-test('the editor, debrief and tag reader keep the same ship, two distinct identities and separate actor surfaces', () => {
-  const deck: string[] = [];
-  const players: unknown[] = [];
+test('the vessel is over the planet, then its deck, and the two of them keep their own looks from form to form', () => {
+  const shown: string[] = [];
+  const casts: (readonly [looks: unknown, roles: Roles])[] = [];
   Object.assign(Keel, {
-    ship: (_t: number, registry: boolean) => deck.push(registry ? 'registry' : 'hull'),
-    show: () => deck.push('deck'),
+    ship: () => shown.push('registry'),
+    show: () => shown.push('deck'),
+    over: () => shown.push('space'),
   });
-  Object.assign(Crew, {
-    aboard: (...args: unknown[]) => players.push(args.slice(-3)),
-    meet: (...args: unknown[]) => players.push(args.at(-1)),
-  });
-  const survivor = fieldIdentity(scene('boarding').profile).look;
-  assert.notDeepEqual(survivor, look);
-  for (const s of ['commission', 'boarding', 'create', 'history', 'meeting'] as const) {
-    const f = scene(s, false, s === 'meeting');
-    const shown = paint(f);
-    assert.equal(shown.bridgeHidden, false);
-    assert.equal(shown.screenHidden, true);
-    assert.equal(shown.portrait, s === 'create' || s === 'history');
-    if (s === 'boarding') assert.ok(labels.includes('SILENT HORIZON'));
+  Object.assign(Crew, { meet: (...args: unknown[]) => casts.push([args[4], args[5] as Roles]) });
+  const recruit = fieldIdentity(scene('boarding').profile).look;
+  assert.notDeepEqual(recruit, look);
+  const at = (step: Step, age: number) => {
+    const f = scene(step);
+    return paint({ ...f, run: { ...f.run, age } });
+  };
+  for (const [step, age, view] of [
+    ['boarding', 2, 'space'],
+    ['boarding', 30, 'deck'],
+    ['create', 2, 'deck'],
+    ['history', 2, 'deck'],
+    ['commission', 2, 'registry'],
+    ['foundries', 1, 'space'],
+    ['foundries', 10, 'deck'],
+    ['pledge', 2, 'deck'],
+    ['meeting', 2, 'deck'],
+  ] as const) {
+    const { bridgeHidden, screenHidden, portrait } = at(step, age);
+    assert.equal(shown.at(-1), view, step);
+    assert.deepEqual([bridgeHidden, screenHidden], [false, true]);
+    assert.equal(portrait, step === 'create' || step === 'history');
   }
-  assert.deepEqual(deck, ['registry', 'deck', 'deck', 'deck', 'deck']);
-  assert.deepEqual(players, [
-    [survivor, look, false],
-    [survivor, look, true],
-    [survivor, look, true],
-    { officer: look, recruit: survivor, speaking: false },
-  ]);
-  const meeting = scene('meeting', false, true);
-  paint({ ...meeting, run: { ...meeting.run, age: 6 } });
-  assert.ok(labels.some((line) => line.includes('SILENT HORIZON')));
-  assert.ok(!labels.some((line) => line.includes('IRON VOW')));
+  assert.equal(casts.length, 6, 'nobody is drawn over the planet or beside the hull being named');
+  for (const [looks] of casts) assert.deepEqual(looks, [look, recruit]);
+  // While the player chooses their look, they turn the commander by hand.
+  assert.deepEqual(
+    casts.map(([, [commander]]) => typeof commander.faces),
+    ['number', 'object', 'object', 'number', 'number', 'number'],
+  );
 });
 
 test('the same caption identifies the search team, recordings and a fading signal without a commander portrait', () => {

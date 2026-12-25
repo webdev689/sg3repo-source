@@ -5,26 +5,27 @@ import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
 import { BEAT } from './scoreTables.ts';
 
-test("the vessel's own theme plays aboard, and each music after a fight or a flight starts on a beat", async () => {
+test("the vessel's own theme plays aboard, and each music that is no film's starts on a beat of the one before it", async () => {
   const { audio, context, load, voices, files } = studio();
   const score = new Score(load);
   score.unlock(audio);
   let last: number | undefined;
   let beat = BEAT;
-  for (const name of ['title', 'arrival', 'vessel', 'title', 'sky', 'arrival']) {
+  for (const name of ['title', 'elegy', 'vessel', 'title', 'sky', 'elegy']) {
     context.currentTime += 5.03;
     const before = voices.length;
     score.cue(name);
     await score.ready();
     const start = voices.slice(before).find((voice) => voice.loop && voice.offset === 0)!.startTime!;
-    if (last !== undefined) {
+    if (name === 'elegy') assert.ok(start - context.currentTime < 0.02, 'a film has its music from its first frame');
+    else if (last !== undefined) {
       const passed = (start - last) / beat;
       assert.ok(Math.abs(passed - Math.round(passed)) < 1e-6, `${name}, ${passed} beats after the music before it`);
       assert.ok(start - context.currentTime <= beat + 0.012, 'never waits longer than a beat');
     }
     last = start;
     beat = MUSIC[name]?.beat ?? BEAT;
-    if (name === 'arrival') assert.ok(files.includes('music/vessel'), 'fetched on the way home');
+    if (name === 'elegy') assert.ok(files.includes('music/vessel'), 'fetched on the way home');
   }
   assert.equal(score.state().error, '');
 });
@@ -47,4 +48,49 @@ test("the Bulwark's theme comes in on a beat of the wreck's, and its death's mus
     assert.ok(Math.abs(passed - Math.round(passed)) < 1e-6, `${passed} beats after the music before it`);
   }
   assert.ok(beats[2]! - context.currentTime <= BEAT + 0.012, 'never waits longer than a beat');
+});
+
+test("a film's music that comes late joins its picture where it has got to, and the fight after it lands on the bar", async () => {
+  const { audio, context, load, voices } = studio();
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  const score = new Score((name) => (name === 'music/axis' ? held.then(() => load(name)) : load(name)));
+  score.unlock(audio);
+  const music = (file: string) => voices.filter((voice) => voice.buffer?.file === file);
+  score.cue('axis');
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assert.equal(music('music/axis').length, 0);
+  context.currentTime += 0.4;
+  arrive();
+  await score.ready();
+  const [axis] = music('music/axis');
+  assert.ok(Math.abs(axis!.startTime! - axis!.offset! - 1.012) < 1e-6, 'its beat 0 is still the first frame');
+  assert.ok(axis!.offset! > 0.39);
+
+  score.cue('chase');
+  await score.ready();
+  context.currentTime += 7.31;
+  score.cue('tank');
+  await score.ready();
+  const [chase, tank] = [music('music/chase')[0]!, music('music/tank')[0]!];
+  assert.ok(tank.startTime! > context.currentTime);
+  assert.equal(tank.offset, 0, 'from its own first bar');
+  const bars = (tank.startTime! - chase.startTime! + chase.offset!) / (4 * BEAT);
+  assert.ok(Math.abs(bars - Math.round(bars)) < 1e-6, `${bars} bars into the chase's`);
+});
+
+test('a composed piece is let go once it neither plays nor comes next', async () => {
+  const { audio, load, files } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  const fetched = (file: string) => files.filter((name) => name === file).length;
+  for (const cue of ['mend', 'depart', 'chase', 'tank', 'axis', 'elegy']) {
+    score.cue(cue);
+    await score.ready();
+  }
+  for (const file of ['mend', 'depart', 'chase', 'tank', 'axis', 'elegy'])
+    assert.equal(fetched('music/' + file), 1, file);
+  score.cue('mend');
+  await score.ready();
+  assert.equal(fetched('music/mend'), 2);
 });
