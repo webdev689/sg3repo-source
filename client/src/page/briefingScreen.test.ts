@@ -104,7 +104,7 @@ const menu: BriefingMenu = {
   },
   soldier: { name: 'Bram Li', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
-  ...{ commander: 'Mariner', localCrew: true, shared: false },
+  ...{ commander: 'Mariner', commanderLevel: 30, localCrew: true, shared: false },
 };
 const drop: BriefDrop = { x: 0, z: 0, asked: { x: 0, z: 0 }, moved: 0 };
 function mapOf(more: Partial<BriefMap> = {}) {

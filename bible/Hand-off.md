@@ -98,6 +98,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
   Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
   accounts and tells them what it paid and what became of everyone. No person has won one for its pay yet.
+- **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 10,
+  Brutal at 20 and Grim at 30. In a Company it is the level of whoever leads, and the room holds them to it.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
   windows, each the ship its commander has: its name, paint, pattern and Foundry mark. The audit of it is fixed in main,
   and what it left is under that note's Limits.
@@ -252,6 +254,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   stand-in's battles set it. Its armies' three new rifle sounds, measured.
 - Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. No person has
   played a whole mission, alone or with a squad.
+- The difficulties' padlocks with a real pad or finger: tried in a local browser at five sizes.
 - Discord sign-in and the faction roles against Discord itself: both were tried with a stand-in for it. The desktop app
   going to Discord and back is tested offline only.
 - The desktop app beyond Linux on SwiftShader. What one very large message costs a live room ([[The Server]]), and

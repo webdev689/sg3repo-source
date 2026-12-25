@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   careerOf,
+  hardestAt,
   commanderTitles,
   levelReading,
   noTitle,
@@ -28,6 +29,20 @@ test('a commander rises by what their missions paid, each level asking ten more 
   assert.deepEqual(careerOf(4_000_000_000), { level: 100 });
   for (const bad of [Number.NaN, -5, Number.NEGATIVE_INFINITY]) assert.equal(careerOf(bad).level, 1);
   for (const earned of [0, 435, 9999, 58_410]) assert.ok(levelReading(careerOf(earned)));
+});
+
+test('Easy and Normal are open to everyone, and each harder difficulty from the level it asks', () => {
+  assert.deepEqual([1, 9, 10, 19, 20, 29, 30, 100].map(hardestAt), [1, 1, 2, 2, 3, 3, 4, 4]);
+  // The totals the decision note gives.
+  for (const [hardest, total] of [
+    [2, 1260],
+    [3, 3610],
+    [4, 6960],
+  ] as const)
+    assert.deepEqual(
+      [total - 1, total].map((earned) => hardestAt(careerOf(earned).level)),
+      [hardest - 1, hardest],
+    );
 });
 
 test('every fifth level gives a title, and the six for feats stay locked', () => {

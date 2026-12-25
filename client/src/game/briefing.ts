@@ -3,6 +3,7 @@
 // mission itself is played, so the map is of the very ground they land on. Online the mission is a room's
 // (`net/squadLink.ts`), the Company's or, for a player in none, their own: whoever leads there chooses, and the rest
 // have the same mission from it.
+import { careerOf, hardestAt } from '../../../shared/crew/commanderCareer.ts';
 import { type Planned, type Rally, siteAt } from '../../../shared/rooms/rally.ts';
 import { frontAt, kindsOf } from '../../../shared/war/cause.ts';
 import { type Holder, planetOf } from '../../../shared/war/galaxy.ts';
@@ -131,6 +132,8 @@ export class Briefing {
   /** What was last picked, kept from one briefing to the next. */
   private kind: MissionKind = 'open';
   private level = 1;
+  /** The hardest the player's own level opens. */
+  private hardest = 1;
   /** The mission the map is of, and what was made of it, nothing where that failed. */
   private named: Named | undefined;
   private made: Surveyed | undefined;
@@ -173,8 +176,11 @@ export class Briefing {
       { name, call, soldier } = fieldIdentity(profile),
       gun = this.guns[profile.starter || 'Crimson'],
       fit = profile.armory,
+      commanderLevel = careerOf(profile.haul?.bank.credits ?? 0).level,
       brought = profile.intro?.brought ?? issuedPieces;
     shell.release();
+    this.hardest = hardestAt(commanderLevel);
+    this.level = Math.min(this.level, this.hardest);
     [this.active, this.site, this.named, this.asked] = [true, site, undefined, true];
     [this.drop, this.chosen, this.led] = [undefined, null, undefined];
     const { room, leader } = this.pads(),
@@ -187,7 +193,7 @@ export class Briefing {
       open: {
         ...{ shared: !!room, ...(war && { war }) },
         ...{ world: site?.world ?? '', site: site?.site ?? '' },
-        ...{ kind: this.kind, level: this.level, ...issue },
+        ...{ kind: this.kind, level: this.level, commanderLevel, ...issue },
         support: brought.map((id) => ordnance.find((piece) => piece.id === id)!.name),
         gun: { name: gun.name, icon: gun.icon, ...(fit && { fit }) },
         soldier: { name, call, record: soldier },
@@ -235,7 +241,8 @@ export class Briefing {
         { made } = this;
       if (asked.action === 'leave') return this.gone(shell);
       if (asked.action === 'mission') {
-        [this.kind, this.level, this.asked, this.chosen] = [asked.mission, asked.level, true, null];
+        this.level = Math.min(asked.level, this.hardest);
+        [this.kind, this.asked, this.chosen] = [asked.mission, true, null];
         // One that failed is made again.
         [this.named, this.heard, this.ready, told] = [undefined, undefined, false, true];
       } else if (asked.action === 'aim') aim = asked;
@@ -325,6 +332,8 @@ export class Briefing {
       { leads, site } = this;
     if (rally && this.led !== leads) {
       this.led = leads;
+      // One who comes to lead has the mission there was, no harder than their own level opens.
+      if (leads) this.level = Math.min(this.level, this.hardest);
       this.stands();
     }
     // What whoever leads has just picked is shown once the room has it, as the rest are told of it.

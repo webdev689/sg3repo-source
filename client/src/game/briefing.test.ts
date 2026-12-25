@@ -69,11 +69,19 @@ const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<
   ...{ paid: 0, ...more },
 });
 
-function pad(
-  room: Room | null = null,
-  link: { war: Reported | null; hour: number } | null = null,
-  armies: (sides: Sides) => Promise<unknown> = () => Promise.resolve(),
-) {
+/** The bank of a commander whose missions paid `credits`. */
+const paid = (credits: number) => {
+  const none = { credits: 0, alloy: 0, plate: [], medkit: [] };
+  return { bank: { ...none, credits }, field: none };
+};
+
+interface Around {
+  /** What their missions paid, which opens every difficulty unless it is less. */
+  readonly credits?: number;
+  readonly link?: { war: Reported | null; hour: number } | null;
+  readonly armies?: (sides: Sides) => Promise<unknown>;
+}
+function pad(room: Room | null = null, { credits = 6960, link = null, armies = () => Promise.resolve() }: Around = {}) {
   const said: (BriefingSaid | null)[] = [],
     pads = { room, leader: room && ('Pilot 1' as string | null) },
     gone: [Place, MissionGround][] = [],
@@ -82,7 +90,10 @@ function pad(
       pad: null as Pad | null,
       menus: (each: MenuSaid) => void (each.kind === 'briefing' && said.push(each.said)),
     };
-  const { shell } = shellAt('orbit', { profile: fileOf({ cleared: true, save: 'orbit' }), p: runAt('orbit').p });
+  const { shell } = shellAt('orbit', {
+    profile: fileOf({ cleared: true, save: 'orbit', haul: paid(credits) }),
+    p: runAt('orbit').p,
+  });
   const briefing = new Briefing(
     page,
     KIT.guns,
@@ -230,6 +241,27 @@ test('the rest of a Company see the mission as it is chosen, and are ready only 
   assert.equal((await map()).map.level, 4);
 });
 
+test('a commander picks no harder than their level opens, nor goes on with a harder one they come to lead', async () => {
+  const alone = pad(null, { credits: 1259 });
+  alone.briefing.open(alone.shell, site);
+  const [first] = alone.said;
+  assert.ok(first && 'open' in first);
+  assert.equal(first.open.commanderLevel, 9);
+  alone.ask({ action: 'mission', mission: 'open', level: 4 });
+  assert.equal((await alone.map()).map.level, 1);
+
+  const room = new Room(),
+    { shell, briefing, ask, map } = pad(room, { credits: 1260 });
+  briefing.open(shell, site);
+  const hard = { ...planned, level: 4 };
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: hard });
+  ask();
+  assert.equal((await map()).map.level, 4, 'they go along on any their leader opens');
+  room.rally = rallyOf(2, [mate(2), mate(1)], { planned: hard });
+  ask();
+  assert.equal(room.told.at(-1)!.flight!.level, 2);
+});
+
 test('a guest whose Company ends is not left with the landing its leader set', () => {
   for (const [player, stays] of [
     [2, false],
@@ -286,7 +318,7 @@ test('a Company goes down as its room begins the mission, on the ground of it, a
 test('the briefing opens on a mission its front has, and tells how the front goes as it changes', () => {
   const front = { region: site.at, attacker: 'Lattice', defender: 'Jovian' } as const;
   const link = { war: warWith({ ...front, bar: 0.4 }) as Reported, hour: HOUR_NOW + 1 };
-  const { said, shell, briefing, ask } = pad(new Room(), link);
+  const { said, shell, briefing, ask } = pad(new Room(), { link });
   briefing.open(shell, site);
   const [first] = said;
   assert.ok(first && 'open' in first && first.open.war?.front);
@@ -340,7 +372,7 @@ test('a fight between factions is shown once its soldiers are there, by the post
     asked: [Sides, () => void][] = [];
   const room = new Room(),
     armies = (sides: Sides) => new Promise<void>((loaded) => void asked.push([sides, loaded])),
-    { said, shell, briefing, ask, map } = pad(room, null, armies),
+    { said, shell, briefing, ask, map } = pad(room, { armies }),
     maps = () => said.filter((each) => each && 'map' in each).length;
   briefing.open(shell);
   room.rally = rallyOf(2, [mate(1), mate(2)], { planned: fight(ours) });

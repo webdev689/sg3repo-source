@@ -10,7 +10,7 @@ import { goersOf, kept, type Pads, padsOf, planPanel, put, squadPanel, squadWord
 
 const menu: BriefingMenu = {
   ...{ world: 'Kestrel', site: 'High Kite', kind: 'open', level: 1, frags: 2, patches: 3, steady: false, touch: false },
-  ...{ commander: 'Mariner', localCrew: true, shared: false, support: ['Gatling', 'Railcannon'] },
+  ...{ commander: 'Mariner', commanderLevel: 1, localCrew: true, shared: false, support: ['Gatling', 'Railcannon'] },
   soldier: { name: 'Bram <Li>', call: 'Slip', record: null },
   gun: { name: 'Crimson', icon: 2 },
 };

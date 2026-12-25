@@ -5,6 +5,7 @@
 // to themselves.
 
 import { FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
+import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import type { Muster } from '../../shared/crew/muster.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import {
@@ -146,6 +147,11 @@ interface Flown {
   over: number;
 }
 
+/** The hardest difficulty a commander's own level opens, by what their file says their missions paid. */
+function hardestFor({ file }: Commander): number {
+  const haul = file['haul'] as { readonly bank?: { readonly credits?: unknown } } | null | undefined;
+  return hardestAt(careerOf(Number(haul?.bank?.credits ?? 0)).level);
+}
 /** Seconds before the accounts are asked again to count a mission, each time they could not be: they may be starting
  *  over, as when the game is deployed. */
 const COUNTED_AGAIN = [1, 2, 4, 8, 15, 30];
@@ -228,12 +234,14 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     led = first;
     const asked: Flight | null = first?.say.flight ?? planned;
     if (!asked || !atPads().length) return;
-    const same = !!planned && (['at', 'kind', 'level'] as const).every((key) => planned![key] === asked[key]);
+    // No harder than the leader's own level opens, whatever their page asks.
+    const level = first ? Math.min(asked.level, hardestFor(first)) : asked.level;
+    const same = !!planned && planned.at === asked.at && planned.kind === asked.kind && planned.level === level;
     const cause = fought ? causeOf(fought, asked.at, asked.kind, pledges()) : 'quiet',
       barred = typeof cause === 'string' ? cause : null;
     // A mission chosen before midnight is the one they fly.
     const next = {
-      ...{ ...asked, day: same ? planned!.day : today(), won: first?.wins ?? planned!.won },
+      ...{ ...asked, level, day: same ? planned!.day : today(), won: first?.wins ?? planned!.won },
       cause: barred ? null : (cause as Cause),
     };
     // One the rules refused is not tried again until another is chosen.
