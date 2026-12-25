@@ -101,6 +101,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   once for every mission, and looks for Shards. No person has won a mission for its pay yet.
 - **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 10,
   Brutal at 20 and Grim at 30. In a Company it is the level of whoever leads, and the room holds them to it.
+- **Every mission hides a weapon case** ([[Every Mission Hides a Weapon Case]]), with a weapon of any rarity for each
+  commander who opens it and gets it home. It is how anyone comes by a weapon with perks.
 - **A full horde no longer slows a mission** ([[Performance]]): three players had met heavy lag. As many enemies come
   as before; each frame hands the graphics card a few passes where it handed it 400.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
@@ -258,6 +260,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
 - Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. No person has
   played a whole mission, alone or with a squad.
+- A weapon brought home from a mission's case, in play: the rules, the room, the accounts and the console are tested
+  offline, each with the next one's own words, and the case was drawn by the game's code on a software GPU.
 - The difficulties' padlocks with a real pad or finger: tried in a local browser at five sizes.
 - Discord sign-in and the faction roles against Discord itself: both were tried with a stand-in for it. The desktop app
   going to Discord and back is tested offline only.

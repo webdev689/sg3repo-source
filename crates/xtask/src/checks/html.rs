@@ -28,6 +28,7 @@ const BRIDGE: &[&str] = &[
     "client/src/page/operationsDesk.ts",
     "client/src/page/menuAccount.ts",
     "client/src/page/menuOutcome.ts",
+    "client/src/page/menuConfirm.ts",
     // The shared, focus-trapped inspection dialogs and the faction menu that hosts the same Starfarer ID
     // while the city continues drawing. Both need native focus, keyboard navigation and screen reader output.
     "client/src/page/inspect.ts",

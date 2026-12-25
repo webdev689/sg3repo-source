@@ -117,8 +117,9 @@ function rowPaint(ctx: Ctx, item: Receipt, touch: boolean, flash: number) {
   drawStamp(ctx, item.kind, color, icon + 4, 4, h - 8);
   if (stock) {
     caption(ctx, lootName(item), label, h * 0.5 + 4.5, 12, color, true);
+    const count = touch ? width - 7 : label - ctx.measureText(lootName(item)).width - 10;
     ctx.textAlign = 'right';
-    caption(ctx, entered, touch ? width - 7 : label - 36, h * 0.5 + 4.5, 12 + flash, brass, true);
+    caption(ctx, entered, count, h * 0.5 + 4.5, 12 + flash, brass, true);
   } else {
     const grade = supplyTier(item.tier);
     const tier = lootTier(grade).toUpperCase();

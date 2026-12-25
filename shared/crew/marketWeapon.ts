@@ -43,6 +43,12 @@ const special = {
     'Three direct kills in 4 seconds create a damaging gravity well. Bosses resist the pull. Cooldown of 15 seconds.',
 };
 
+/** The perks a gun of `foundry` and rarity `tier` may roll, and those of them it may have only one of. */
+export const perkPool = (foundry: string, tier: number) => ({
+  perks: [...Object.keys(universal), ...(foundry === 'Crimson' && tier >= 2 ? Object.keys(special) : [])],
+  single: (perk: string) => Object.hasOwn(special, perk),
+});
+
 function integer(value: unknown, max: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max;
 }

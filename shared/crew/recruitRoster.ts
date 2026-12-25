@@ -315,7 +315,14 @@ export function standardRoll() {
   return { rarity: 0, perks: [], level: 1, xp: 0, upgrades: {} };
 }
 
-function storeGun(crew: Roster, type: number, history: string, to: { issuedTo?: string; loanTo?: string } = {}) {
+interface Stored {
+  issuedTo?: string;
+  loanTo?: string;
+  /** The rarity and perks of one found on a mission; anything else is standard. */
+  found?: { rarity: number; perks: string[] };
+}
+
+export function storeGun(crew: Roster, type: number, history: string, { found, ...to }: Stored = {}) {
   let serial = crew.gunSerial ?? crew.guns.length;
   let id: string;
   do {
@@ -328,8 +335,9 @@ function storeGun(crew: Roster, type: number, history: string, to: { issuedTo?: 
     f: crew.faction,
     type,
     ...standardRoll(),
+    ...found,
     history: [history],
-    standard: true,
+    standard: !found,
     lost: false,
     owner: crew.commander,
     ...(to.loanTo && { loan: true }),

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Outcome } from '../platform/outcome.ts';
 import { outcomeCard, outcomeFirst } from './menuOutcome.ts';
 
 test("each end of a mission says which it was, the machine's state and the time, with a way on and a way back", () => {
@@ -28,17 +29,18 @@ test("a Company's mission is not gone on again by one of them: there is only the
 });
 
 test('a mission a room ran says what it paid the player, and that work left undone pays nothing', () => {
-  const card = (paid: { credits: number; alloy: number; shards: number }) =>
+  const card = (paid: NonNullable<Outcome['paid']>) =>
     outcomeCard({ kind: 'outcome', how: 'out', jobs: [3, 3], seconds: 300, shared: true, paid });
-  const rows = [...card({ credits: 140, alloy: 12, shards: 0 }).matchAll(/<\/svg>(\w+) <strong>(\d+)</g)];
+  const rows = [...card({ credits: 140, alloy: 12, shards: 0, weapon: 1 }).matchAll(/<\/svg>([\w ]+) <strong>(\d+)</g)];
   assert.deepEqual(
     rows.map(([, kind, count]) => [kind, count]),
     [
       ['Credits', '140'],
       ['Alloy', '12'],
+      ['Weapon case', '1'],
     ],
   );
-  assert.match(card({ credits: 0, alloy: 0, shards: 0 }), /No pay for work left undone/);
+  assert.match(card({ credits: 0, alloy: 0, shards: 0, weapon: 0 }), /No pay for work left undone/);
   assert.doesNotMatch(outcomeCard({ kind: 'outcome', how: 'out', jobs: [3, 3], seconds: 300 }), /pay|Paid/i);
 });
 

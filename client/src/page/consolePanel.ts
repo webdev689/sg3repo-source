@@ -36,11 +36,11 @@ export function consoleStage({ name, index }: EnvoyMenu) {
  <button id="evExit" type="button">${back} Leave</button><div id="evNotice" role="status"></div>`;
 }
 
-export const modelOf = ({ pledge }: GearBoard, book: Catalog, { variant }: CrewGun) => ({
+export const modelOf = ({ pledge }: GearBoard, book: Catalog, { variant }: Pick<CrewGun, 'variant'>) => ({
   name: book.founders[pledge!].arms[Math.floor(variant / 2)]!,
   frame: book.types[variant]!.name,
 });
-export function gunName(board: GearBoard, book: Catalog, gun: CrewGun) {
+export function gunName(board: GearBoard, book: Catalog, gun: Pick<CrewGun, 'variant'>) {
   const { name, frame } = modelOf(board, book, gun);
   return `${name} · ${frame}`;
 }
@@ -133,6 +133,10 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       return `<div class="cnStore">${itemArt(facts, tier)}<b>${text(facts.name)}${grade}</b><strong>× ${count}</strong></div>`;
     })
     .join('');
+  const find = life.report?.found;
+  const found = find
+    ? `<p class="cnNote">Brought home: <b style="color:${gradeInk[find.tier]}">${lootTier(find.tier)}</b> ${text(gunName(board, book, find))}</p>`
+    : '';
   const roll = chosen?.weapon;
   const level = roll
     ? `<b style="color:${gradeInk[roll.tier]}">${roll.rarity}</b> · Level ${roll.level} / ${roll.cap}`
@@ -152,7 +156,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
  ${rail('Armory', `${board.guns.length} aboard`)}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>
  ${rail('Each soldier carries', '')}<div class="cnStores">${supplies}</div>
- ${lastMission(life)}${memorial(life)}`;
+ ${lastMission(life)}${found}${memorial(life)}`;
 }
 
 export const consoleStyle = `${commanderXpStyle.replaceAll('#pause', '#envoy')}${quartersStyle}#envoy[data-console] .evManifest{justify-content:space-between}

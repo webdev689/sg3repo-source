@@ -22,7 +22,7 @@ const team = ['s1-1', 's1-1', 's2-2', 's2-9'].map((id, pad) => ({
   call: `Vale ${pad}`,
 }));
 const result: Result = {
-  ...{ primary: true, won: true, alloy: 12, shards: 10 },
+  ...{ primary: true, won: true, alloy: 12, shards: 10, weapons: [0] },
   team: team.map((_none, pad) => ({ ...fate, rescued: pad ? [] : [1, 2] })),
 };
 const flown = { planned, team, result, ended: true };
@@ -41,6 +41,20 @@ test('a mission pays by its difficulty and how it came out, and each what they w
   assert.deepEqual(pay({ result: { ...result, won: false, primary: false } }).paid, [0, 0, 10]);
   assert.deepEqual(pay({}, false).paid, [0, 0, 10], 'one who had left it long before');
   assert.deepEqual(pay({ ended: false }).paid, [0, 0, 10], 'everyone left it');
+});
+
+test('a weapon is theirs who opened the case, were there and won, once one of their own brings it out', () => {
+  const weapon = (...how: Parameters<typeof pay>) => pay(...how).sortie.weapon;
+  assert.equal(weapon(), 2, 'at the difficulty it was flown at');
+  assert.equal(weapon({}, true, 1), undefined, 'the other never opened it');
+  assert.equal(weapon({}, false), undefined, 'one who had left it long before');
+  assert.equal(weapon({ ended: false }), undefined, 'everyone left it');
+  assert.equal(weapon({ result: { ...result, won: false } }), undefined);
+  const lost = (...pads: number[]) => ({
+    result: { ...result, team: result.team.map((one, pad) => (pads.includes(pad) ? { ...one, status: 'left' } : one)) },
+  });
+  assert.equal(weapon(lost(0)), 2, 'their squadmate brought it');
+  assert.equal(weapon(lost(0, 2)), undefined, 'none of theirs came back');
 });
 
 test('each commander is told what became of everyone, their own by the ids their crew has them under', () => {
