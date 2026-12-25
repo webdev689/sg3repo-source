@@ -6,7 +6,10 @@
 
 use crate::checks::{is_script, layers::resolve};
 use crate::files::Repo;
-use naga::valid::{Capabilities, ValidationFlags, Validator};
+use naga::Module;
+use naga::back::PipelineConstants;
+use naga::back::pipeline_constants::{PipelineConstantError, process_overrides};
+use naga::valid::{Capabilities, ModuleInfo, ValidationFlags, Validator};
 use std::path::Path;
 use std::process::Command;
 
@@ -169,14 +172,44 @@ fn problem_in(name: &str, source: &str) -> Option<String> {
         Err(error) => return Some(error.emit_to_string_with_path(source, name)),
     };
     let mut validator = Validator::new(ValidationFlags::all(), Capabilities::empty());
-    if let Err(error) = validator.validate(&module) {
-        return Some(error.emit_to_string_with_path(source, name));
+    let info = match validator.validate(&module) {
+        Ok(info) => info,
+        Err(error) => return Some(error.emit_to_string_with_path(source, name)),
+    };
+    if let Some(problem) = problem_in_pipelines(name, source, &module, &info) {
+        return Some(problem);
     }
     unparenthesised_bitwise(source).map(|(line, bitwise, other)| {
         format!(
             "{name}:{line}: `{bitwise}` shares an expression with `{other}` unparenthesised, which naga accepts and \
              Chrome's Tint refuses: parenthesise it"
         )
+    })
+}
+
+/// The values each `override` is tried at, which take in every `mode` of the world's shader: what folds away turns on
+/// the value.
+const OVERRIDDEN: std::ops::Range<u32> = 0..8;
+
+/// What is wrong with a sound shader once a pipeline takes one of its entry points and fills its constants in, as wgpu
+/// does in Firefox: it folds what they settle and validates the shader again, and can refuse what it passed before.
+fn problem_in_pipelines(name: &str, source: &str, module: &Module, info: &ModuleInfo) -> Option<String> {
+    let values = if module.overrides.is_empty() { 0..1 } else { OVERRIDDEN };
+    values.into_iter().find_map(|value| {
+        let constants: PipelineConstants = module
+            .overrides
+            .iter()
+            .filter_map(|(_, constant)| constant.id.map(|id| id.to_string()).or_else(|| constant.name.clone()))
+            .map(|key| (key, f64::from(value)))
+            .collect();
+        module.entry_points.iter().find_map(|entry| {
+            let refused = process_overrides(module, info, Some((entry.stage, &entry.name)), &constants).err()?;
+            let why = match refused {
+                PipelineConstantError::ValidationError(error) => error.emit_to_string_with_path(source, name),
+                error => error.to_string(),
+            };
+            Some(format!("{name}: a pipeline of `{}` with its constants at {value} is refused: {why}", entry.name))
+        })
     })
 }
 

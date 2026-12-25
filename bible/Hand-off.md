@@ -175,6 +175,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
+- The game in Firefox past the opening: it could not enter Raum there. Its shader now passes the engine Firefox uses,
+  for Windows, the Mac and Linux, as every other shader does, and CI holds that. No one has opened it in Firefox since.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
   and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its 36
   new sounds, which are measured and not yet heard by the owner.
