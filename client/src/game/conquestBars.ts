@@ -58,7 +58,7 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
   paint.rect(0, height - 1, width, 1, '#020812');
   let right = width - inset;
   const tools: [string, string, string][] = [
-    ['index', 'field', 'Worlds'],
+    ['index', 'field', 'Planets'],
     ['legend', 'log', 'Map key'],
     ...(state.theater ? ([['war', 'war', 'War report']] as [string, string, string][]) : []),
   ];
@@ -106,7 +106,7 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
     paint.rect(left, mid - 12, 1, 24, '#496378');
     left += inset;
   }
-  const title = 'GALACTIC CONQUEST';
+  const title = 'GALAXY MAP';
   const size = small ? 17 : round(clamp(width * 0.019, 19, 29));
   const labelWidth = Math.min(paint.width(title, size, 'display'), right - left - 9);
   const gap = right - left - labelWidth;
@@ -215,14 +215,7 @@ export function toolbar(paint: Paint, state: ChartState, stage: Bounds) {
   if (state.at) row('position', 'ship', w >= 545 ? state.at.name : '', false, true);
   if (state.level === 3 && state.world.regions.length)
     row('overlay', 'war', w >= 560 ? 'Borders' : '', state.borders, true);
-  const hint =
-    state.level === 3
-      ? 'Drag to rotate'
-      : state.level === 0
-        ? state.zoom === 1
-          ? 'Drag to turn'
-          : 'Drag to pan'
-        : 'Select a world';
+  const hint = state.level === 3 || (state.level === 0 && state.zoom === 1) ? 'Drag to turn' : 'Drag to move';
   if (right - start > paint.width(hint, 12) + 48) {
     if (!state.level) paint.image('icon-swivel', start + 12, bottom, 13, 13, MUTED);
     paint.text(hint, start + (state.level ? 5 : 30), bottom, 12, MUTED);

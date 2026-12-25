@@ -1,6 +1,5 @@
 // What the player is told of a mission over open country: its jobs and where they are, whoever calls for more, where
 // they break out, and what use does here. Jobs keep one number each, on the compass, the wrist and the landing map.
-// The words are stand-ins.
 import type { SortieJob, SortieState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';
@@ -125,6 +124,6 @@ export function sortieOrders(run: Sent, use: string, tracked = -1): Orders {
     `Jobs ${jobs.length - left.length} / ${jobs.length}`,
     left.slice(0, 2).map(({ job, id, at }) => stop(run, at, ...told(run, job), { mark: id })),
     first ? lines[first.job.task] : '',
-    foundLine(run.sortie) || 'Kill whoever calls before it is heard.',
+    foundLine(run.sortie) || 'Kill an enemy before its call for help ends.',
   ];
 }

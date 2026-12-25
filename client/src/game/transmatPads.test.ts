@@ -3,28 +3,28 @@ import { test } from 'node:test';
 import { REF_SCREEN } from '../mission/scene/screen.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
-import type { ConsoleView } from './galaxyRoute.ts';
 import { atTable } from './galaxyTable.ts';
 import { stationButton } from './deckStation.ts';
 import type { MissionRoute } from './missionRoute.ts';
 import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
-import { nearestPad, onPad, TransmatPads } from './transmatPads.ts';
+import { nearestPad, onPad, type PadUse, TransmatPads } from './transmatPads.ts';
 
-const site = { at: 'kestrel/high-kite', world: 'Kestrel', site: 'High Kite' };
+const open: PadUse = { act: 'READY', label: 'TRANSMAT PAD', detail: 'HIGH KITE, KESTREL' },
+  shut: PadUse = { act: '', label: 'PADS CLOSED', detail: 'NO MISSION' };
 const pad = nearestPad({ x: 3, z: BRIDGE_Z - 4 });
 const player = { ...runAt('orbit').p, ...pad, y: 1.61 };
 
-type Chosen = ConsoleView['landing'] | null;
 interface Fixture {
-  landing?: Chosen;
+  use?: PadUse;
   state?: MissionRoute['state'];
   stood?: typeof player;
 }
 
-function deck({ landing = site, state = 'ready', stood = player }: Fixture = {}) {
+function deck({ use = open, state = 'ready', stood = player }: Fixture = {}) {
   const { shell } = shellAt('orbit', { profile: fileOf({ cleared: true, save: 'orbit', planet: 'Raum' }), p: stood });
   const platform = { view: VIEW, pad: null as Pad | null };
-  const asked: string[] = [];
+  const asked: string[] = [],
+    now = { use };
   const trip: { state: MissionRoute['state']; prepare: () => Promise<void> } = {
     state,
     prepare: () => {
@@ -35,9 +35,9 @@ function deck({ landing = site, state = 'ready', stood = player }: Fixture = {})
   const pads = new TransmatPads(
     platform,
     { glyphs: {} },
-    () => landing ?? undefined,
+    () => now.use,
     trip,
-    () => asked.push('brief'),
+    () => asked.push('press'),
   );
   const words: string[] = [];
   const noop = () => undefined;
@@ -56,6 +56,7 @@ function deck({ landing = site, state = 'ready', stood = player }: Fixture = {})
     pads,
     trip,
     asked,
+    now,
     step: (...events: InputEvent[]) => pads.step(shell, REF_SCREEN, events),
     prompt: () => {
       words.length = 0;
@@ -79,7 +80,7 @@ test('all four pads are used from standing on them, clear of the table and of ea
   assert.ok(!onPad({ ...player, motion }));
 });
 
-test('E, the pad and a tap all open the briefing, and a held key or another place does not', () => {
+test('E, the pad and a tap all ready the player on an open pad, and another place does not', () => {
   const box = stationButton(REF_SCREEN, VIEW);
   const x = ((box.x + box.w / 2) * VIEW.width) / REF_SCREEN.width / VIEW.ratio;
   const y = ((box.y + box.h / 2) * VIEW.height) / REF_SCREEN.height / VIEW.ratio;
@@ -94,7 +95,7 @@ test('E, the pad and a tap all open the briefing, and a held key or another plac
   for (const way of ways) {
     const near = deck();
     way(near);
-    assert.deepEqual(near.asked, ['brief']);
+    assert.deepEqual(near.asked, ['press']);
     const off = deck({ stood: { ...player, z: 0 } });
     way(off);
     assert.deepEqual(off.asked, []);
@@ -102,17 +103,27 @@ test('E, the pad and a tap all open the briefing, and a held key or another plac
   }
 });
 
-test('with no landing site a pad says where to set one, and leaves every press to the deck', () => {
-  const { step, asked, prompt, pads } = deck({ landing: null, state: 'none' });
+test('until a mission is locked in the pads are closed, say so, and leave every press to the deck', () => {
+  const { step, asked, prompt, pads, now } = deck({ use: shut, state: 'none' });
   const press = key('E');
   assert.deepEqual(step(press), [press]);
-  assert.deepEqual(asked, []);
-  assert.ok(prompt().includes('TRANSMAT PAD'));
-  assert.equal(pads.plate.detail, 'NO DESTINATION');
-  assert.equal(pads.plate.action, '');
+  assert.deepEqual(asked, [], 'nothing is loaded for them either');
+  assert.ok(prompt().includes('PADS CLOSED'));
+  assert.deepEqual([pads.plate.detail, pads.plate.action], ['NO MISSION', '']);
+  now.use = open;
+  step(key('E'));
+  assert.deepEqual(asked, ['prepare']);
 });
 
-test('a mission is loaded once a site is set, waited for, and asked for again where it failed', () => {
+test('one who is ready stops it with the same press', () => {
+  const { step, asked, pads, now } = deck();
+  now.use = { act: 'STOP', label: 'READY', detail: 'TRANSMAT IN 3' };
+  assert.deepEqual([pads.plate.label, pads.plate.detail, pads.plate.action], ['READY', 'TRANSMAT IN 3', 'STOP']);
+  step(key('E'));
+  assert.deepEqual(asked, ['press']);
+});
+
+test('a mission is loaded once one is locked in, waited for, and asked for again where it failed', () => {
   const { step, asked, prompt, trip, shell, pads } = deck({ state: 'none', stood: { ...player, z: 0 } });
   step();
   assert.deepEqual(asked, ['prepare'], 'from anywhere on the deck');
@@ -126,7 +137,7 @@ test('a mission is loaded once a site is set, waited for, and asked for again wh
   step(key('E'));
   assert.deepEqual(asked, ['prepare', 'prepare']);
   trip.state = 'ready';
-  assert.deepEqual([pads.plate.detail, pads.plate.action], ['HIGH KITE, KESTREL', 'OPEN']);
+  assert.deepEqual([pads.plate.detail, pads.plate.action], ['HIGH KITE, KESTREL', 'READY']);
   assert.ok(prompt().includes('TRANSMAT PAD'));
   trip.state = 'crossing';
   assert.deepEqual(prompt(), []);

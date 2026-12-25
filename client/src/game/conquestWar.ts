@@ -14,7 +14,7 @@ import {
   type News,
 } from '../../../shared/war/war.ts';
 import type { Reported } from '../net/warLink.ts';
-import { sideOf } from './frontWords.ts';
+import { onlySides, sideOf } from './frontWords.ts';
 
 /** The war as the map is told it, at an hour of its own clock, by a commander of `pledge`. */
 export interface Theater {
@@ -111,7 +111,7 @@ export function barred({ war, pledge }: Theater, region: string): string | undef
   const front = frontAt(war, region);
   if (!front) return 'No fighting here';
   if (sideOf(front, pledge)) return undefined;
-  return pledge ? 'Not your fight' : 'Join a faction first';
+  return pledge ? onlySides(front) : 'Join a faction first';
 }
 
 /** What has happened since `was` that a commander should hear of on the deck: the Axis coming or going, and land their

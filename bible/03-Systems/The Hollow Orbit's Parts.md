@@ -257,7 +257,7 @@ personal fire and their own support strikes. Service points follow the existing 
   ([[Help Prompts and Waypoints Match the Interface]]).
 - **The compass's waypoints** (`scene/compassPin.ts`) differ by shape as well as color: solid for the nearest station,
   hollow for the other, framed when tracked, an exclamation mark for a threat, a target for a place with no number.
-- **The galaxy table**, one of [[The Vessel's Stations]], opens the Conquest WebGPU 2.1 chart in the same worker. The
+- **The galaxy map**, one of [[The Vessel's Stations]], opens the Conquest WebGPU 2.1 chart in the same worker. The
   mission sets vessel access. The meeting shows the glass, and free movement on the cleared deck
   enables the controls at the long edge facing the passage. Stand within the width of the glass,
   at most 2 m from that edge, facing within 45 degrees of its center. The prompt and all inputs
@@ -269,14 +269,15 @@ personal fire and their own support strikes. Service points follow the existing 
   The ship and chart share the world atlas. The chart draws at native resolution, including its
   own touch and controller targets. The mission keeps the player’s step, position, camera and orbit.
   The Bridge control or B on the keyboard returns to the deck. Escape or controller B backs out a level.
-  The glass, chart and world index share the Starfarer inventory’s colours and typography through
+  The glass, chart and list of planets share the Starfarer inventory’s colours and typography through
   `platform/kitSurface.ts`. The chart uses the same header art and inspection grid as the kit.
   Amber marks a selection. The control strip stays neutral without a report of [[The War]].
-  Closing the world index or map key restores the briefing at its previous scroll position.
+  Closing the list of planets or the map key restores the briefing at its previous scroll position.
   A planet's landing sites are on its globe, each in its own region, and the panel names the one picked
-  ([[Landing Sites Are Picked on the Planet, Not From a List]]). Over a planet with ground the action sets that site
-  for the next mission and closes the chart; a transmat pad then goes down to it ([[The Vessel's Stations]]). A
-  planet's globe opens only where the vessel is: over another, the action warps there
+  ([[Landing Sites Are Picked on the Planet, Not From a List]]). Over a planet with ground the action opens
+  the planning screen for that site, over the chart. The site then says Chosen, and Locked in once it is, and the
+  transmat pads go down to it ([[The Vessel's Stations]]). A planet's globe opens only where the
+  vessel is: over another, the action warps there
   ([[A Vessel Warps to a Planet Before It Can Be Used]]). Who holds what, the fronts and the Lattice come from the
   accounts ([[The War]]). The chart contains no local war simulation or fabricated results.
 - **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,

@@ -80,9 +80,10 @@ export class Navigation {
     delete state.course;
     if (state.at?.regions.length) {
       select(state, state.at);
-      // On the landing site already set, or on a front of the planet's that the player may fly at: they came for that.
-      const { theater, world, landing } = state;
-      const set = world.regions.findIndex(({ id }) => id === landing?.at && !(theater && barred(theater, id)));
+      // On the mission already chosen, or on a front of the planet's that the player may fly at: they came for that.
+      const { theater, world, landing, chosen } = state;
+      const flown = landing?.at ?? chosen?.at;
+      const set = world.regions.findIndex(({ id }) => id === flown && !(theater && barred(theater, id)));
       const here = theater ? fightsOf(theater).filter(({ planet }) => planet === world.id) : [];
       const best = here.find(({ front }) => !barred(theater!, front.region)) ?? here[0];
       state.site = set >= 0 ? set : best ? this.siteOf(best) : 0;
@@ -235,8 +236,7 @@ export class Navigation {
     if (id === 'land') {
       const site = groundSite(state);
       if (!site || state.at !== state.world || refusal(state)) return;
-      state.landing = site;
-      this.closed = true;
+      state.plan = site;
       return;
     }
     if (id === 'return') {
@@ -431,6 +431,7 @@ export class Navigation {
         // Refresh the hit regions before another press, without submitting another frame.
         if (event.down && stale) refresh?.();
         stale = !event.down;
+        state.touched = event.touch;
         const id = pick(this.x, this.y);
         if (event.down) {
           const action =

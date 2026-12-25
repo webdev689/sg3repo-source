@@ -276,7 +276,7 @@ export async function runGame(
       return shared ? [rules, pen, shared] : [rules, pen];
     },
     ...{ file: () => mission.profile(), options: () => optionsOf(shell.prefs) },
-    ...{ landing: () => galaxy.landing, spent: () => galaxy.spend(), rejoin: () => link.rejoin() },
+    ...{ chart: galaxy, rejoin: () => link.rejoin() },
     ...{ company: () => company, news: (text) => platform.menus({ kind: 'news', text }) },
     where: () => (home.active ? 'city' : commandDeck(shell.run) ? 'vessel' : null),
     aboard: () => stageOf(mission.state()!.step).screen === 'hub',
@@ -289,6 +289,7 @@ export async function runGame(
       if (shell.switching) shell.act({ title: true });
     },
   });
+  galaxy.plans = (from, site) => missions.briefing.open(from, site);
   if (bound) await missions.route.prepare();
   /** Steps the run a tick with `held` and what the shell asks of it, as the room will. */
   const tick = (held: MissionInput): void => {
@@ -426,7 +427,7 @@ export async function runGame(
         const { planet } = (deck && company?.fly(deck.profile)) ?? deck?.profile ?? { planet: '' };
         if (deck) {
           galaxy.berth = { planet, guest: !!company?.guest };
-          galaxy.tell(war?.war ? { war: war.war, hour: war.hour, pledge: deck.profile.pledge } : null);
+          galaxy.tell(war?.war ? { war: war.war, hour: war.hour, pledge: deck.profile.pledge } : null, missions.call);
         }
         // shortcut: the transmat's own sound, until the owner picks one for the warp.
         if (warp.frame(deck ? (company?.aboardOf ?? '') : null, planet, elapsed, shell.prefs.steady))
@@ -443,7 +444,7 @@ export async function runGame(
           if (aboard) platform.menus({ kind: 'news', text: aboard });
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
-        missions.frame(!!deck);
+        missions.frame(!!deck && !navigating, seconds, choices);
         missions.route.step(seconds);
         const run = shell.run;
         painting = false;

@@ -28,7 +28,6 @@ const world: World = {
   kind: 'frost',
   system: 'one',
   ring: false,
-  brief: '',
   regions: Array.from({ length: 3 }, (_entry, index) => ({
     id: String(index),
     name: 'Post',
@@ -37,7 +36,7 @@ const world: World = {
   })),
 };
 const home: World = { ...world, id: 'hub', name: 'Home', regions: [] };
-const sector = { id: fan.id, name: 'Reach', brief: '' };
+const sector = { id: fan.id, name: 'Reach' };
 const faction = { id: 'red', name: 'Red', short: 'Red', color: '#ff3333' };
 const data = {
   factions: [faction, { ...faction, id: 'blue', color: '#33bbff' }],
@@ -134,12 +133,11 @@ test('switching worlds while zoomed keeps the existing camera anchor', () => {
 });
 
 function campaign() {
-  const sectors = ['Haven', 'Ash', 'Veil'].map((name) => ({ id: name.toLowerCase(), name, brief: '' }));
+  const sectors = ['Haven', 'Ash', 'Veil'].map((name) => ({ id: name.toLowerCase(), name }));
   const systems = ['Keel', 'Vesper', 'Morrow', 'Calder', 'Lacuna', 'Rook', 'Orison', 'Sable', 'Meridian'].map(
     (name, index) => ({
       id: name.toLowerCase(),
       name,
-      brief: '',
       palette: index,
       sector: sectors[Math.floor(index / 3)]!.id,
     }),
@@ -258,7 +256,7 @@ test('each sector keeps only its own three system controls beside the map', () =
 });
 
 test('hovering a system reveals member callouts without replacing world hit regions', () => {
-  const system = { id: world.system, name: 'Origin', sector: sector.id, palette: 1, brief: '' };
+  const system = { id: world.system, name: 'Origin', sector: sector.id, palette: 1 };
   const state = scene({ data: { ...data, systems: [system] }, system, world: home });
   const paint = new ChartPaint({ 'mono?': [0, 0, 6, 10, 10, 0, 0, 6] }, state.data);
   const names: string[] = [];

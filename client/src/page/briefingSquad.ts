@@ -1,4 +1,4 @@
-// Who stands on the four pads of a briefing: the player on the first, any of their crew on the others, picked from the
+// Who goes down on the four pads: the player on the first, any of their crew on the others, picked from the
 // row beneath. Whoever is on a pad goes down with the gun they carry aboard. In a Company each commander fills their
 // own.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
@@ -104,12 +104,11 @@ const whose = ({ nth, mate }: Spot, shared: boolean) =>
 interface Shown {
   readonly menu: BriefingMenu;
   readonly title: string;
-  readonly ready: boolean;
   readonly book: Catalog | undefined;
   readonly supplies: Supplies;
 }
 /** One soldier on a pad. The player's own has what the mission lends. */
-function padOf(pad: number, spot: Spot, one: Stood, { menu, title, ready, book, supplies }: Shown) {
+function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplies }: Shown) {
   const { record, name, call, gun } = one,
     [made, type, shown] = weapon(gun, menu, book, !!spot.mate),
     { frags, patches } = issueOf(supplies),
@@ -122,7 +121,7 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, ready, book, 
         : issued('medkit', supplies.patch, patches + more('ocean'), 'Medpatches'),
     lent = issued('frag', 0, frags + more('cinder'), 'Frags') + slot;
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
- <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas><b class="brState">${ready ? 'Ready' : 'Not ready'}</b></div>
+ <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas></div>
  <div class="brKit"><div class="brArm"><span><b>${text(made)}</b><small>${type}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
 }
 interface Stood {
@@ -170,11 +169,10 @@ function tile({ person, unfit }: Mustered, { on, chosen }: Pads, numbers: readon
   );
 }
 
-/** Whose each pad is, whether the player is ready, and the pictures of the weapons once they are there. */
+/** Whose each pad is, and the pictures of the weapons once they are there. */
 export interface Company {
   readonly spots?: readonly Spot[];
   readonly shared?: boolean;
-  readonly ready: boolean;
   readonly book?: Catalog | undefined;
 }
 /** The numbers of the pads the player has, their own first. */
@@ -185,7 +183,7 @@ export function squadPanel(
   menu: BriefingMenu,
   muster: Muster | null | undefined,
   pads: Pads,
-  { spots = own, shared = false, ready, book }: Company,
+  { spots = own, shared = false, book }: Company = {},
 ): string {
   const stood = everyone(menu, muster, pads, spots),
     perks = menu.war?.perks ?? [],
@@ -193,7 +191,6 @@ export function squadPanel(
   const cards = spots.map((spot, pad) => {
     const one = stood[pad],
       { nth, mate } = spot,
-      set = mate ? mate.ready : ready,
       chosen = !!muster && !mate && nth === pads.chosen,
       title = `<span>Pad </span>${pad + 1}${whose(spot, shared)}`;
     const pick =
@@ -205,10 +202,10 @@ export function squadPanel(
           )
         : '';
     const inside = one
-      ? padOf(pad, spot, one, { menu, title, ready: set, book, supplies: muster?.supplies ?? suppliesOf() })
+      ? padOf(pad, spot, one, { menu, title, book, supplies: muster?.supplies ?? suppliesOf() })
       : `<h4>${title}</h4><i aria-hidden="true"></i><b>Empty</b>`;
     const kind = `${one ? '' : ' brEmpty'}${mate || nth ? '' : ' brYou'}`;
-    return `<article class="brPad${kind}"${one && set ? ' data-ready' : ''}${chosen ? ' data-chosen' : ''} aria-label="Pad ${pad + 1}">${inside}${pick}</article>`;
+    return `<article class="brPad${kind}"${chosen ? ' data-chosen' : ''} aria-label="Pad ${pad + 1}">${inside}${pick}</article>`;
   });
   const others = stood.filter((one, pad) => one && spots[pad]!.mate).length;
   const crew = muster?.crew.length
@@ -216,9 +213,9 @@ export function squadPanel(
     : `<p>${squadWords(muster, pads, { first: numbers[0]!, others })[1]}</p>`;
   return `<div class="brPads">${cards.join('')}</div>
  <aside><section class="brAboard">${heading('Crew')}${crew}</section>
- ${perks.length ? `<section>${heading('From your planets')}<ul class="brPerks">${perks.map((perk) => `<li><b>${sent[perk][0]}</b><small>${sent[perk][1]}</small></li>`).join('')}</ul></section>` : ''}
- <section>${heading('Orbital support')}<ul>${menu.support.map((each) => `<li>${each}</li>`).join('')}</ul></section>
- <section id="brPlan"></section></aside>`;
+ <section id="brPlan"></section>
+ <section class="brSupport">${heading('Orbital support')}<ul>${menu.support.map((each) => `<li>${each}</li>`).join('')}</ul>
+ ${perks.length ? `${heading('From your planets')}<ul class="brPerks">${perks.map((perk) => `<li><b>${sent[perk][0]}</b><small>${sent[perk][1]}</small></li>`).join('')}</ul>` : ''}</section></aside>`;
 }
 
 /** The mission as the squad's step sums it up, for so many soldiers. */
@@ -229,9 +226,12 @@ export function planPanel(
   many: number,
   perks: readonly Perk[] = [],
 ): string {
-  const lives =
-    many > 1 ? `${revives[kind][level]! + Number(perks.includes('spore'))} shared revives` : 'No revives alone';
-  return `${heading('Mission')}<ul><li>${kinds[kind][0]}</li><li>${difficulties[level]!}</li><li>${lives}</li>${
-    read ? `<li data-tone="${read.tone}">${read.title}</li>` : ''
-  }</ul>`;
+  const lives = many > 1 ? `${revives[kind][level]! + Number(perks.includes('spore'))} shared` : 'None alone';
+  const rows = [
+    ['Mission', kinds[kind][0]],
+    ['Difficulty', difficulties[level]!],
+    ['Revives', lives],
+  ].map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`);
+  if (read) rows.push(`<div data-tone="${read.tone}"><dt>Landing</dt><dd>${read.title}</dd></div>`);
+  return `${heading('Mission')}<dl>${rows.join('')}</dl>`;
 }

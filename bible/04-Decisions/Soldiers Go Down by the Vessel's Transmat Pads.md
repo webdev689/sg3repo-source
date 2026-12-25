@@ -38,7 +38,8 @@ Each is in the game, and the owner's to change.
 | Left out for now | Who holds a region | Nothing in a mission would answer to it |
 
 The screens before the trip were made again after this:
-[[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]].
+[[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]. The pads open only once a mission is locked in:
+[[A Mission Is Planned at the Galaxy Console, and the Pads Open Once It Is Locked In]].
 
 Links: [[Operations]], [[The Stargrim Builds' Proposals]], [[The First Smaller Mission Is to Hold a Place]],
 [[A Mission Is 800 m Across]], [[ChatGPT Builds, and Claude Integrates Its Pull Requests]]

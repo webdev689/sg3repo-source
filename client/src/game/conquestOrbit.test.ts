@@ -22,7 +22,6 @@ const world: World = {
   kind: 'frost',
   seed: 5,
   ring: true,
-  brief: '',
   regions: poles.map(([lon, lat], index) => ({
     id: String(index),
     name: 'Post ' + index,
@@ -161,7 +160,7 @@ test('every real site is named in its own region on the globe, clear of its neig
         const landing = { at: regions[site]!.id, world: id, site: regions[site]!.name };
         drawOrbit(paint as Paint, { ...state, world, landing } as ChartState, box);
         const where = `${id} ${site} at ${box.w}`;
-        assert.ok(names.has(regions[site]!.name + ' / SET'), where);
+        assert.ok(names.has(regions[site]!.name + ' / LOCKED IN'), where);
         others += regions.filter(({ name }, index) => index !== site && names.has(name)).length;
         const named = plates.filter(({ w }) => w !== 36);
         for (const plate of named) {

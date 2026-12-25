@@ -20,6 +20,10 @@ with and without the mission's map. They were answering the first prototype that
 
 ## Settled since
 
+The landing is picked and the whole mission locked in at the galaxy console, before a pad opens
+([[A Mission Is Planned at the Galaxy Console, and the Pads Open Once It Is Locked In]]).
+The order and Ready up below are as that note has them now.
+
 Recruits wear the soldiers' own heads in the menus, on the pads, the character select and in the pause menu. The owner
 asked "Why do they recruits have eyes?", then "Kinda curious why youre not utilizing the soldier sprite heads", and
 answered yes to putting them on. A portrait keeps its eyes.
@@ -39,7 +43,7 @@ Each is in the game ([[Operations]]), and the owner's to change. The first proto
 
 | What | Call | Why |
 | --- | --- | --- |
-| The order | The galaxy map, a transmat pad, the briefing, the squad, then the transmat | It is the order the pictures show, walked through on the owner's own vessel |
+| The order | The galaxy map, the mission, the squad, all at the console, then a transmat pad | It is the order the pictures show, walked through on the owner's own vessel |
 | The planet and area | The live galaxy map, with its landing sites on the globe | The game already has one ([[Landing Sites Are Picked on the Planet, Not From a List]]) |
 | The briefing | The mission's own ground as a round map; a press on it chooses where to land | Helldivers 2 does the same, and the place is the one played |
 | Which mission | Every site has both: open country and a walled place | Neither is worth more than the other yet |
@@ -50,7 +54,7 @@ Each is in the game ([[Operations]]), and the owner's to change. The first proto
 | A recruit's full figure | The soldier's own head goes on their faction's uniform, not on the plain field gear, and the uniform's bare arms and neck take the skin of that face | The uniform is how a menu tells the factions apart |
 | Who cannot go | Somebody recovering or without a weapon is dimmed and says why. Nobody takes their pad unasked | A choice made for the player would go unseen |
 | Keeping it | The pads are kept while the vessel is boarded, and the crew's own squad is left as it was | A squad for one mission is not the squad |
-| Ready up | A count of three that can be called off | It gives time to change one's mind |
+| Ready up | One press on a pad, then a count of three that can be called off | It gives time to change one's mind |
 | Difficulty | The [[Game Design]]'s five names, Normal first | What each changes is in [[Drop Points and Enemy Spawns Follow Helldivers 2]] |
 
 Links: [[Operations]], [[Open Areas Have Set Jobs, Like Helldivers]],

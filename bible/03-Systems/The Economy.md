@@ -47,7 +47,7 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 - They are the crew's (`supplies.ts`), so all of a commander's Starfarers have them, and in a Company each soldier has
   what their own commander bought. A squadmate nobody plays heals others by it too.
 - The page and the room both take them from the crew's record as the mission begins, into the file it is made from
-  (`haul.rs`). The briefing's first pad and the crew console show them.
+  (`haul.rs`). The planning screen's first pad and the crew console show them.
 - **What was bought by the piece before is paid back once**, 15 Credits each, as the crew is next read
   (`commanderCrew.ts`), and so is each Medpatch brought home from the intro.
 

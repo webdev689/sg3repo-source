@@ -80,16 +80,16 @@ export function cast(p: Province, colour: number, by: 'land' | 'haze' = 'land'):
 }
 export type SiteKind = 'drop' | 'relay' | 'works' | 'siphon' | 'dock' | 'cache';
 export const orders = {
-  drop: ['Landing ground', 'Deploy into the service yard. The dispatch tower marks the road out.'],
+  drop: ['Service yard', 'Deploy into the service yard. The dispatch tower marks the road out.'],
   relay: [
     'Relay mast',
     'Recover the burst log from the antenna base. Approach under the dish or take the flanking equipment bays.',
   ],
-  works: ['Pressure works', 'Isolate the pumping station. The pipe racks screen the approach to the valve court.'],
-  siphon: ['Axis siphon', 'Sever the feed at the drill. Use the service lane to break sightlines across the pit.'],
-  cache: ['Lost convoy', 'Search the derailed supply run for field stores. Watch the high side of the road.'],
+  works: ['Pumping station', 'Isolate the pumping station. The pipe racks screen the approach to the valve court.'],
+  siphon: ['Drill site', 'Sever the feed at the drill. Use the service lane to break sightlines across the pit.'],
+  cache: ['Wrecked tanker', 'Search the derailed supply run for field stores. Watch the high side of the road.'],
   dock: [
-    'Transmat',
+    'Transmat pad',
     'After both primary tasks, activate the transmitter. Hold for arrival, then reach the circle before it closes.',
   ],
 } as const;

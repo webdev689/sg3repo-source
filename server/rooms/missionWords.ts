@@ -78,8 +78,8 @@ export function arrivedOf(saved: string | null, now: number) {
   return { slot: Number(slot ?? 0), file, crew, wins };
 }
 
-/** Who goes down for a commander: those of their crew they named as `ids` who can, or, with no crew, the soldier of
- *  their file. */
+/** Who goes down for a commander: those of their crew they named as `ids` who can, their crew's own squad where they
+ *  named nobody, or, with no crew, the soldier of their file. */
 export function goersOf(
   { file, crew }: { file: Record<string, unknown>; crew: Muster | null },
   ids: Say['squad'],
@@ -96,7 +96,7 @@ export function goersOf(
       field: who && fieldRecord(who),
     }),
   });
-  if (crew) return going(crew, ids, own).map(({ person, gun }) => told(person, gun, person));
+  if (crew) return going(crew, ids.length ? ids : crew.squad, own).map(({ person, gun }) => told(person, gun, person));
   const { alias, intro, soldierServicePoints: points } = file,
     seed = row(intro) ? Number(intro['seed'] ?? 0) : 0;
   const served = {
