@@ -64,6 +64,13 @@ impl Run {
         if command == Command::Use && self.use_here() {
             return;
         }
+        if command == Command::Tool {
+            self.switch_tool();
+            return;
+        }
+        if self.tool_gives_way(command) {
+            return;
+        }
         if command == Command::Refill {
             self.refill();
             return;

@@ -5,7 +5,7 @@ import { bodySound } from './bodySound.ts';
 import { Refit } from './refit.ts';
 import { creationChoice, needsFoundry } from './foundry.ts';
 import { ActQueue } from './actQueue.ts';
-import { BladeInput, Interaction, WheelGesture } from './controls.ts';
+import { Interaction, PadHolds, WheelGesture } from './controls.ts';
 import { drillLine } from './drillLine.ts';
 import { CommanderSelect } from './commanderSelect.ts';
 import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
@@ -70,7 +70,7 @@ export class Shell {
   cursor: [number, number] | null = null;
   locked = false;
   readonly interaction = new Interaction();
-  readonly bladeInput = new BladeInput();
+  readonly holds = new PadHolds();
   readonly pressed = new Set<string>();
   /** Each key down, by where it sits on the keyboard. */
   readonly keyOf = new Map<string, string>();
@@ -198,7 +198,7 @@ export class Shell {
 
   resetInput(): void {
     this.interaction.clear();
-    this.bladeInput.clear();
+    this.holds.clear();
     for (const chord of [this.quick, this.orders]) chord.reset();
     for (const down of [this.pressed, this.keyOf, this.touches]) down.clear();
     this.triggerTap = this.zoom = this.held = false;
@@ -237,7 +237,7 @@ export class Shell {
     if (!this.run || this.route || this.wrist.active || !this.playable()) return;
     if (caller === 'tab' && this.orbitalsOpen) return this.quick.reset();
     if (!this.quick.begin(this.run, caller)) return;
-    this.bladeInput.clear();
+    this.holds.clear();
     this.triggerTap = this.held = false;
     this.pressed.delete('j');
     for (const [id, touch] of this.touches) if (touch.k === 'fire') this.touches.delete(id);

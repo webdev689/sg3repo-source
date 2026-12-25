@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { hangarOf } from '../../../shared/crew/hangar.ts';
-import { ordnance, ordnanceKinds, RANK_ALLOY, rankOf } from './ordnance.ts';
+import { issuedPieces, ordnance, ordnanceKinds, pieceOf, RANK_ALLOY, rankOf } from './ordnance.ts';
 import { LEVEL_ALLOY, levelsOf, tiersOf, withLevel } from './vesselModules.ts';
 
 const crate = (file: string) =>
@@ -21,14 +21,6 @@ test('the large screen’s prices, waits and calls are the rules’ own', () => 
   assert.deepEqual(
     piece('supply').ranks.map(({ wait }) => wait),
     numbers('SUPPLY_WAIT'),
-  );
-  assert.deepEqual(
-    piece('strike').ranks.map(({ wait }) => wait),
-    numbers('STRIKE_WAIT'),
-  );
-  assert.deepEqual(
-    piece('strike').ranks.map(({ calls }) => calls),
-    numbers('STRIKES'),
   );
 });
 
@@ -65,21 +57,29 @@ test('each rank of what a mission calls down is the rules’ own, and betters th
     ...{ barrage: shells, walking: shells },
     railcannon: (i) => ({ wait: rail[i], ...more(`finds a target ${reach[i]} m out`) }),
   };
-  for (const { id, ranks } of ordnance.filter(({ id }) => id !== 'supply' && id !== 'strike')) {
+  for (const { id, ranks } of ordnance.filter(({ id }) => id !== 'supply')) {
     assert.deepEqual(ranks, [0, 1, 2, 3].map(says[id]!), id);
     assert.equal(new Set(ranks.map((rank) => JSON.stringify(rank))).size, 4, `${id} gains something at every rank`);
   }
 });
 
 test('the screen lists what the rules sell and nothing else, each under its own module', () => {
-  const sold = [...rules.matchAll(/Ordnance \{ id: "(\w+)", module: (\d), issued: (\d), top: (\d) \}/g)];
-  assert.ok(sold.length >= 4);
+  const all = [...rules.matchAll(/Ordnance \{ id: "(\w+)", module: (\d), issued: (\d), top: (\d) \}/g)];
+  assert.deepEqual(
+    all.map(([, id]) => id),
+    all.map((_row, index) => pieceOf(index + 1)!.id),
+  );
+  // The intro's own strike has a number, and no vessel has it.
+  const sold = all.filter(([, , , , top]) => top !== '0');
+  assert.deepEqual([all.length - sold.length, ordnance.some(({ id }) => id === 'strike')], [1, false]);
   for (const [, id, module, issued, top] of sold) {
     const piece = ordnance.find((each) => each.id === id)!;
     const kind = ordnanceKinds.find((each) => each.id === piece.kind)!;
     assert.deepEqual([kind.module, piece.issued, piece.ranks.length], [module, issued, top].map(Number), id);
   }
   assert.deepEqual(new Set(ordnance.map(({ id }) => id)), new Set(sold.map(([, id]) => id)));
+  const issued = sold.filter(([, , , given]) => given === '1');
+  assert.deepEqual(new Set(issuedPieces), new Set(issued.map(([, id]) => id)));
 });
 
 test('a file’s levels are read two bits each, and a rank never past what there is', () => {
@@ -88,8 +88,8 @@ test('a file’s levels are read two bits each, and a rank never past what there
   assert.deepEqual(levelsOf(fitted), [1, 0, 3]);
   assert.deepEqual(tiersOf(withLevel(fitted, 0, 2)), { bays: 2, drives: 0, bridge: 3 });
   assert.deepEqual(levelsOf(undefined), [0, 0, 0]);
-  const strike = ordnance.find(({ id }) => id === 'strike')!;
-  assert.deepEqual([rankOf(strike), rankOf(strike, { strike: 3 }), rankOf(strike, { strike: 9 })], [1, 3, 4]);
+  const bombs = ordnance.find(({ id }) => id === 'artillery')!;
+  assert.deepEqual([rankOf(bombs), rankOf(bombs, { artillery: 3 }), rankOf(bombs, { artillery: 9 })], [1, 3, 4]);
 });
 
 test('every vehicle on the list has its own place in the hangar, and nothing else has one', () => {

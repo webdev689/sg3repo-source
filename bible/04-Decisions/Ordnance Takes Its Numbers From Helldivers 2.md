@@ -34,7 +34,7 @@ them.
 
 | Piece | Its match in Helldivers 2 | In Stargrim |
 | --- | --- | --- |
-| Artillery Strike | Eagle 500kg Bomb: 1 before a rearm | 1 before a rearm |
+| Artillery Strike | Eagle 500kg Bomb: 1 before a rearm | 1 before a rearm, and 2 from its third rank |
 | Strafing Run | Eagle Strafing Run: 4 before a rearm, 15 seconds apart | The same |
 | The Fletcher's rearm | Eagle Rearm: 2 minutes 30 | The same, for both strikes at once. It starts by itself when nothing is left of either, or sooner if the player sends the jet away |
 | Tactical Beam | Orbital Laser: 3 in a mission, 5 minutes apart | The same |

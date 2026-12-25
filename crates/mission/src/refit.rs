@@ -2,8 +2,10 @@
 //! ordnance or its next rank. A module's levels open the ranks of its own kind of ordnance.
 
 use crate::json::{Value, Writer};
-use crate::ordnance::ISSUED;
+use crate::ordnance::{ARTILLERY, ISSUED};
+use crate::profile::Intro;
 use crate::run::Run;
+use crate::support::STRIKE;
 
 /// The modules, in the order of their digits in a file: the bays, the drives and the bridge.
 pub const MODULES: usize = 3;
@@ -21,7 +23,7 @@ pub struct Ordnance {
     pub module: usize,
     /// The rank every commander has it at, 0 for one to be unlocked.
     pub issued: u32,
-    /// The highest rank on sale.
+    /// The highest rank on sale. The intro's own strike, which no vessel has, has none.
     pub top: u32,
 }
 
@@ -29,9 +31,9 @@ pub struct Ordnance {
 pub const ORDNANCE: [Ordnance; 18] = [
     Ordnance { id: "gatling", module: 0, issued: 1, top: 4 },
     Ordnance { id: "supply", module: 1, issued: 1, top: 4 },
-    Ordnance { id: "strike", module: 2, issued: 1, top: 4 },
+    Ordnance { id: "strike", module: 2, issued: 0, top: 0 },
     Ordnance { id: "boost", module: 0, issued: 1, top: 4 },
-    Ordnance { id: "artillery", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "artillery", module: 2, issued: 1, top: 4 },
     Ordnance { id: "strafe", module: 2, issued: 0, top: 4 },
     Ordnance { id: "beam", module: 2, issued: 0, top: 4 },
     Ordnance { id: "barrage", module: 2, issued: 0, top: 4 },
@@ -46,12 +48,9 @@ pub const ORDNANCE: [Ordnance; 18] = [
     Ordnance { id: "meerkatLauncher", module: 0, issued: 0, top: 4 },
     Ordnance { id: "pantherSupply", module: 0, issued: 0, top: 4 },
 ];
-/// The seconds between two calls of the supplies and of the strike on a mission, by rank from the first. What the other
-/// pieces' ranks give is in `ordnance/ranks.rs`.
+/// The seconds between two calls of the supplies on a mission, by rank from the first. What the other pieces' ranks
+/// give is in `ordnance/ranks.rs`.
 pub const SUPPLY_WAIT: [f64; 4] = [180., 160., 140., 120.];
-pub const STRIKE_WAIT: [f64; 4] = [20., 16., 16., 12.];
-/// The strikes a mission has, by rank from the first.
-pub const STRIKES: [u32; 4] = [2, 2, 3, 3];
 
 impl Ordnance {
     /// The Alloy its rank after `rank` costs with its module at `level`, if it is on sale there.
@@ -91,24 +90,29 @@ impl Refit {
             }
         }
         for (ordnance, rank) in ORDNANCE.iter().zip(&mut refit.ranks) {
-            let kept = file.get("ordnance").and_then(|ranks| ranks.get(ordnance.id));
-            let kept = kept.and_then(|kept| crate::events::whole(Some(kept), RANK_ALLOY.len() as u32));
-            *rank = kept.unwrap_or(*rank).clamp(ordnance.issued, ordnance.top);
+            *rank = bought(file, ordnance.id).unwrap_or(*rank).clamp(ordnance.issued, ordnance.top);
         }
+        // The ranks of the strike that missions once had were bought for the one they have now.
+        let bombs = &mut refit.ranks[ARTILLERY as usize - 1];
+        *bombs = (*bombs).max(bought(file, ORDNANCE[STRIKE as usize - 1].id).unwrap_or(0));
         Some(refit)
     }
 
     /// The four pieces a file says are brought to a mission: the issued ones unless it names four different ones the
-    /// vessel has.
+    /// vessel has. A file from when missions had the intro's own strike has the Artillery Strike in its place, or, with
+    /// that beside it, the first of the issued it does not name.
     pub(crate) fn read_brought(&self, file: Option<&Value>) -> [u32; 4] {
         let mut brought = [0; 4];
         let Some(Value::Array(ids)) = file.filter(|ids| matches!(ids, Value::Array(ids) if ids.len() == 4)) else {
             return ISSUED;
         };
+        let row = |piece: u32| &ORDNANCE[piece as usize - 1];
+        let unnamed = |piece: &u32| ids.iter().all(|id| id.text() != Some(row(*piece).id));
+        let instead = [ARTILLERY].into_iter().chain(ISSUED).find(unnamed);
         for (place, id) in ids.iter().enumerate() {
-            let piece = ORDNANCE.iter().position(|ordnance| id.text() == Some(ordnance.id));
-            let Some(piece) = piece.filter(|&piece| self.ranks[piece] > 0) else { return ISSUED };
-            let piece = piece as u32 + 1;
+            let piece = (1..=ORDNANCE.len() as u32).find(|&piece| id.text() == Some(row(piece).id));
+            let piece = if piece == Some(STRIKE) { instead } else { piece };
+            let Some(piece) = piece.filter(|&piece| self.ranks[piece as usize - 1] > 0) else { return ISSUED };
             if brought.contains(&piece) {
                 return ISSUED;
             }
@@ -134,24 +138,38 @@ impl Refit {
     }
 }
 
+/// The rank of a piece that a file says was bought.
+pub(crate) fn bought(file: &Value, id: &str) -> Option<u32> {
+    file.get("ordnance")
+        .and_then(|ranks| ranks.get(id))
+        .and_then(|kept| crate::events::whole(Some(kept), RANK_ALLOY.len() as u32))
+}
+
 impl Run {
     /// Buys a module's `level`, the one after the level it has.
     pub(crate) fn buy_level(&mut self, module: usize, level: u32) {
-        self.buy("lock", |refit| {
-            let have = refit.levels.get_mut(module).filter(|have| **have + 1 == level)?;
+        self.buy("lock", |intro| {
+            let have = intro.refit.levels.get_mut(module).filter(|have| **have + 1 == level)?;
             let price = LEVEL_ALLOY.get(*have as usize)?;
             *have = level;
             Some(*price)
         });
     }
 
-    /// Unlocks a piece of ordnance, or buys the `rank` after the one it has.
+    /// Unlocks a piece of ordnance, or buys the `rank` after the one it has. One just unlocked goes on missions at
+    /// once, in place of what the vessel was issued from the same module.
     pub(crate) fn buy_rank(&mut self, ordnance: usize, rank: u32) {
-        self.buy("equip", |refit| {
+        self.buy("equip", |intro| {
+            let refit = &mut intro.refit;
             let have = refit.ranks.get_mut(ordnance).filter(|have| **have + 1 == rank)?;
-            let ordnance = ORDNANCE.get(ordnance)?;
-            let price = ordnance.price(*have, refit.levels[ordnance.module])?;
+            let row = ORDNANCE.get(ordnance)?;
+            let price = row.price(*have, refit.levels[row.module])?;
             *have = rank;
+            let of = |piece: &u32| &ORDNANCE[*piece as usize - 1];
+            let place = intro.brought.iter().position(|piece| of(piece).issued > 0 && of(piece).module == row.module);
+            if let Some(place) = place.filter(|_| rank == 1) {
+                intro.brought[place] = ordnance as u32 + 1;
+            }
             Some(price)
         });
     }
@@ -176,15 +194,14 @@ impl Run {
     }
 
     /// Fits what `choose` makes of the vessel in service, for the Alloy it answers, if the commander has banked it.
-    fn buy(&mut self, sound: &'static str, choose: impl FnOnce(&mut Refit) -> Option<u32>) {
+    fn buy(&mut self, sound: &'static str, choose: impl FnOnce(&mut Intro) -> Option<u32>) {
         if !self.serving() {
             return;
         }
-        let Some(intro) = &mut self.profile.intro else { return };
-        let mut refit = intro.refit;
-        let Some(price) = choose(&mut refit) else { return };
+        let Some(mut fitted) = self.profile.intro.clone() else { return };
+        let Some(price) = choose(&mut fitted) else { return };
         let Some(left) = self.profile.haul.bank.alloy.checked_sub(price) else { return };
-        intro.refit = refit;
+        self.profile.intro = Some(fitted);
         self.profile.haul.bank.alloy = left;
         self.sound(sound);
         self.save();
@@ -194,6 +211,7 @@ impl Run {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ordnance::ranks::BOMBS;
 
     #[test]
     fn ordnance_to_be_unlocked_needs_no_module_and_each_rank_after_needs_the_next_level() {
@@ -204,17 +222,16 @@ mod tests {
     }
 
     #[test]
-    fn a_mission_starts_with_the_strikes_of_its_rank_and_each_call_waits_as_long_as_its_rank_says() {
+    fn a_mission_starts_with_the_bombs_of_its_rank() {
         let mut run = Run::new(crate::Profile::new_file(), None, crate::Options::default(), 1);
         let mut intro = crate::profile::Intro::new(1);
-        for step in 0..4 {
-            let rank = step as u32 + 1;
-            intro.refit.ranks[1..3].copy_from_slice(&[rank, rank]);
+        for (rank, bombs) in (1..).zip(BOMBS) {
+            (intro.refit.ranks[1], intro.refit.ranks[4]) = (rank, rank);
             run.profile.intro = Some(intro.clone());
             run.start(crate::Step::Operation);
-            assert_eq!(run.support.strikes, STRIKES[step]);
+            assert_eq!(run.support.calls.left(ARTILLERY), Some(bombs));
             let waits = [1, 2, 3, 4].map(|slot| run.wait_after(slot));
-            assert_eq!(waits, [0., 18., STRIKE_WAIT[step], 0.], "the opening's own supplies come as fast at any rank");
+            assert_eq!(waits, [0., 18., 20., 0.], "the opening's own come as fast at any rank");
         }
     }
 }

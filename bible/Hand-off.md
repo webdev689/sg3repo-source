@@ -56,6 +56,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   row fall the same way.
 - **People, soldiers and the Lattice cast real shadows**, ChatGPT's, from the sun outdoors and in Sol Court, and from
   the lamps in the wreck and on the bridge ([[GPU Drawing]]). So does Hale, and anyone down or carried.
+- **The Repair Tool is taken out by its own key, and held click mends**, in the intro and on every mission
+  ([[The Repair Tool Is Taken Out by Its Own Key]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **The mission's dialogue is the owner's own, the same for every player**, and no objective asks for the team tags
   ([[The Team Tags Are No Objective, and the Dialogue Does Not Branch]]).
@@ -91,8 +93,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **All the ordnance from the owner's private pages** ([[Ordnance]]): the Fletcher's Artillery Strike and Strafing Run,
   the Tactical Beam, the Orbital and Walking Barrages, the Railcannon, the Flamethrower, the Lobber, the Ordnance Pack,
   both Panthers and the Meerkat's three types, each unlocked in the Ordnance tab with four ranks, where four pieces are
-  picked for a mission. On a mission each commander has their own four, and everyone sees, hears and is hurt by all of
-  it ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]]).
+  picked for a mission. The intro's own strikes stay in it, and every commander has the Artillery Strike from the start
+  ([[The Intro's Own Orbitals Stay in the Intro]]). On a mission each has their own four, and everyone sees, hears and
+  is hurt by all of it ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]]).
 - **The vehicles are driven anywhere on a mission** ([[Called Vehicles]]), on Conquest's own: each comes down in its
   drop frame, the Panther seats four, and their guns can run out ([[Vehicles Have Limited Ammo in the Field]]). The
   hangar shows those its commander owns, in the vessel's paint, to visitors too
@@ -225,7 +228,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Breaking buildings and fighting from craters in a person's hands: real strikes were called on a home and a tower in
   the real mission by a script and looked at frame by frame on a software GPU. How a collapse sounds is measured and not
   yet heard. How strong each building is, and how often it makes a fight better, only play will tell.
-- What Fletcher's pass over the yard costs on a real graphics card.
+- The Repair Tool on a mission's vehicle, on a real pad or a phone, and what Fletcher's pass costs on a real graphics
+  card.
 - A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
 - The planets' music, their air and a mission's own sounds ([[The Planets' Music and Air]]): measured, and played by the
   game in a local browser. The owner had the static taken out of the air ([[A Planet's Air Has No Static]]), the music
