@@ -33,6 +33,8 @@ planets a faction controls. It asked whether other players or the game's own sol
   reinforcements, vehicles from a captured post, then the way out.
 - No player ever fights another. The other faction's soldiers are the game's own.
 - Holding a planet gives its faction something, and its soldiers fight beside its commanders there.
+- Crimson, Jovian and Saturnian soldiers have rifles that sound of their own: the recording of their faction's first
+  gun, as loud as the Dorset soldiers' rifle. The owner heard all three before they shipped: "Approved".
 - How all of it works was handed to Claude, whose calls are below.
 
 ## How the two games do it

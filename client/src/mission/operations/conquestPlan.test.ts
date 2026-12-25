@@ -114,9 +114,12 @@ test('what a mission pays lies about the field, on ground a soldier can walk to 
       for (const other of [...posts, ...landings, exit]) assert.ok(distance(other, find) > 5, `${at}: in the way`);
       if (lane.length) assert.ok(fromLine(lane, find) > 3.4, `${at}: in the lane`);
     }
-    const [shards, alloy] = (['shards', 'alloy'] as const).map((kind) => finds.filter((find) => find.kind === kind));
-    assert.deepEqual([shards!.length, alloy!.length], [findsAt(level).shards, findsAt(level).alloy], at);
-    for (const find of shards!) for (const post of posts) assert.ok(distance(find, post) > 40, `${at}: at a post`);
+    const lie = (kind: 'shards' | 'alloy' | 'weapon') => finds.filter((find) => find.kind === kind),
+      [shards, cases] = [lie('shards'), lie('weapon')];
+    assert.deepEqual({ alloy: lie('alloy').length, shards: shards.length, weapon: cases.length }, findsAt(level), at);
+    for (const find of shards) for (const post of posts) assert.ok(distance(find, post) > 40, `${at}: at a post`);
+    assert.equal(posts[4]!.holder, 'theirs', at);
+    assert.ok(distance(cases[0]!, posts[4]!) < 26, `${at}: a case nobody has to fight for`);
   }
 });
 

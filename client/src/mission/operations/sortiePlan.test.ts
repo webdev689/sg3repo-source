@@ -80,6 +80,13 @@ test('a mission’s Alloy and Shards lie apart, on ground a soldier can walk to,
     assert.deepEqual([shards!.length, alloy!.length], [findsAt(level).shards, findsAt(level).alloy], at);
     for (const find of shards!)
       for (const spot of [...camps, ...caches, ...jobs]) assert.ok(distance(find, spot) > 40, `${at}: in the way`);
+    const cases = finds.filter(({ kind }) => kind === 'weapon'),
+      strongest = Math.max(...camps.slice(1).map(({ size }) => campRadius[size]));
+    assert.equal(cases.length, 1, at);
+    assert.ok(
+      camps.slice(1).some((camp) => campRadius[camp.size] === strongest && distance(camp, cases[0]!) < 26),
+      `${at}: a weapon case that nobody guards`,
+    );
   }
 });
 

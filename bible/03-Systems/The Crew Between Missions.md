@@ -7,6 +7,7 @@ code:
   - server/accounts/earnings.ts
   - shared/crew/medical.ts
   - shared/crew/debrief.ts
+  - shared/crew/weaponFind.ts
   - shared/crew/training.ts
   - shared/crew/quarters.ts
   - shared/crew/crewLines.ts
@@ -48,6 +49,13 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
   bought can be bought again.
 - **The fallen** leave the crew for its memorial, and a fit reserve takes their place in the squad.
 - **With no one fit and no Credits to hire**, the faction lends a Starfarer until one is fit again.
+
+## A weapon found
+
+A commander who opened the mission's weapon case and won has a weapon more in the armory
+([[Every Mission Hides a Weapon Case]]). `weaponFind.ts` rolls it from the crew and the mission, so asking again gives
+the same one. The last mission names it with its rarity, and any of the crew can carry it. The armory lists the rarest
+first.
 
 ## What they learn
 

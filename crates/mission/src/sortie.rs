@@ -466,7 +466,7 @@ impl Sortie {
             out.close("}");
         }
         out.close("]");
-        self.finds.write(out);
+        self.finds.write(out, run.seat);
         self.exit.write(out);
         // Whether anyone is after the player, for the music.
         out.flag("hunted", self.bands.iter().any(|band| band.count > 0 && band.wary(self.t)));

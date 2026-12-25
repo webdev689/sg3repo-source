@@ -393,10 +393,12 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
     if (by) store(by);
   }
   const { x, z } = camps[0]!,
+    // The first of the strongest that no job sends the squad to.
+    best = camps.slice(1).reduce((one, other) => (campRadius[other.size] > campRadius[one.size] ? other : one)),
     things = [...spots, ...camps.flatMap(({ nests }) => nests), ...stores];
   return {
     ...{ region, parts, ground, centre, level: difficulty, camps, exit, caches: stores },
-    finds: strew([...camps, ...stores, ...spots], things, shuffled(stands, r), findsAt(difficulty)),
+    finds: strew([...camps, ...stores, ...spots], best, things, shuffled(stands, r), findsAt(difficulty)),
     jobs: [
       { task: 'machine', ...machine! },
       { task: 'nest', camp: 0, x, z },
@@ -405,11 +407,12 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
   };
 }
 
-/** What there is to find: Alloy beside the places a squad has reason to go to, one at each as far as they go round, and
- *  the Shards out where none do. All of it is clear of the `things` there. `free` is the ground anyone can stand on, in
- *  no order. */
+/** What there is to find: Alloy beside the places a squad has reason to go to, one at each as far as they go round,
+ *  the Shards out where none do, and the weapon case beside the one that is `best` guarded. All of it is clear of the
+ *  `things` there. `free` is the ground anyone can stand on, in no order. */
 export function strew(
   places: readonly XZ[],
+  best: XZ,
   things: readonly XZ[],
   free: readonly XZ[],
   count: ReturnType<typeof findsAt>,
@@ -427,11 +430,10 @@ export function strew(
     );
   }
   const [from, to] = strewn;
-  for (let n = 0; n < count.alloy; n++) {
-    const by = places[n % places.length]!,
-      beside = free.find((at) => distance(at, by) > from && distance(at, by) < to && clear(at));
-    lay('alloy', beside ?? free.find(clear));
-  }
+  const beside = (by: XZ) =>
+    free.find((at) => distance(at, by) > from && distance(at, by) < to && clear(at)) ?? free.find(clear);
+  for (let n = 0; n < count.alloy; n++) lay('alloy', beside(places[n % places.length]!));
+  for (let n = 0; n < count.weapon; n++) lay('weapon', beside(best));
   return finds;
 }
 

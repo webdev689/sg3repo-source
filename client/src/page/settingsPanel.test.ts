@@ -70,10 +70,10 @@ test('damage numbers default on and can be switched off independently of hit mar
 });
 
 test('the menu says a mission goes on behind it only where a squad is on it', () => {
-  const shown = (shared?: 'squad' | 'alone') =>
-    pausedCard(deployedAt('boss', { ...(shared && { shared }) }), readPrefs(null, false));
-  assert.match(shown('squad'), /data-live>Mission live<[^]*Your squad fights on while this menu is open/);
-  for (const waits of [shown('alone'), shown()]) {
+  const shown = (how: { readonly shared?: true; readonly alone?: true } = {}) =>
+    pausedCard(deployedAt('boss', how), readPrefs(null, false));
+  assert.match(shown({ shared: true }), /data-live>Mission live<[^]*Your squad fights on while this menu is open/);
+  for (const waits of [shown({ shared: true, alone: true }), shown()]) {
     assert.match(waits, />Paused</);
     assert.doesNotMatch(waits, /Mission live|fights on/);
   }

@@ -30,7 +30,7 @@ test('the rules take the place each world makes, and land the soldier armed on i
     );
     const { core, gates, finds } = run.hold!;
     const lie = (kind: string) => finds.filter((find) => find.kind === kind).length;
-    assert.deepEqual({ alloy: lie('alloy'), shards: lie('shards') }, findsAt(i % 5), id);
+    assert.deepEqual({ alloy: lie('alloy'), shards: lie('shards'), weapon: lie('weapon') }, findsAt(i % 5), id);
     const middle = place.world(place.plan.centre);
     assert.ok(Math.hypot(core.x - middle.x, core.z - middle.z) < 0.01, id);
     assert.equal(gates.length, 8, id);

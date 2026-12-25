@@ -534,7 +534,7 @@ impl Hold {
             out.close("}");
         }
         out.close("]");
-        self.finds.write(out);
+        self.finds.write(out, run.seat);
         self.exit.write(out);
         out.whole("waves", self.waves.len() as u32);
         self.hands[run.seat].write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
