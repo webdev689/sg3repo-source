@@ -30,5 +30,5 @@ export function rescueLine(run: MissionState): MissionState['note'] {
   if (!cue) return null;
   const [start, finish, who, text] = cue;
   const origin = run.t - state.age;
-  return { who, text, born: origin + start, end: origin + finish, tag: null };
+  return { who, text, born: origin + start, end: origin + finish };
 }

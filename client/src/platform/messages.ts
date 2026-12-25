@@ -180,14 +180,6 @@ export interface GunCarried extends Gun {
   readonly action: string;
 }
 
-/** One of the search team, as the pause menu's Team tags show them. */
-export interface Fallen {
-  readonly id: number;
-  readonly name: string;
-  readonly role: string;
-  readonly line: string;
-}
-
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
 export interface Paused extends Partial<ServiceReadings> {
   /** Presentation route for this visit. Older snapshots have no deployment authority. */
@@ -237,8 +229,6 @@ export interface Paused extends Partial<ServiceReadings> {
   /** Whether the player last played by touch, or by pad. */
   readonly touch: boolean;
   readonly pad: boolean;
-  /** The team tags recovered, one bit each. */
-  readonly tags: number;
   /** The starting gun's key, empty before one is issued. */
   readonly starter: string;
   readonly origin: number;
@@ -289,7 +279,6 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly repair?: number;
   readonly amount?: number;
   readonly dead?: number;
-  readonly team: readonly Fallen[];
 }
 
 /** A menu The Hollow Orbit shows, with the state it shows. */

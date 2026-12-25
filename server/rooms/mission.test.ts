@@ -30,7 +30,7 @@ const ground: MakeGround = (planned) => {
 };
 
 const FILES = {
-  ada: { version: 3, alias: 'Harrow', save: 'pad', starter: 'Jovian', pledge: 'Jovian', planet: 'Raum', tags: 6 },
+  ada: { version: 3, alias: 'Harrow', save: 'pad', starter: 'Jovian', pledge: 'Jovian', planet: 'Raum' },
   ben: { version: 3, alias: 'Quill', save: 'pad', starter: 'Dorset' },
   odd: { alias: 'x', starter: 'Jovian', pledge: 5, armory: 'none', haul: [], look: 7, intro: 'no' },
 };

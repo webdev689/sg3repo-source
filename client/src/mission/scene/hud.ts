@@ -5,7 +5,7 @@ import { called, gunned, mountOf, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
 import { fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
-import { besideFallen, replaySite } from '../records.ts';
+import { replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import type { Gun, Step } from '../run.ts';
@@ -19,7 +19,7 @@ import { drawFieldArms } from './fieldArms.ts';
 import { strikeFlash } from './strikeScene.ts';
 import { compactRange } from './compactRange.ts';
 import { drawPrompt, type PromptLook } from './prompt.ts';
-import { ctx, edge, field, g, near, padMode, prefs, profile, readTag, run, touchMode } from './frame.ts';
+import { ctx, edge, field, g, near, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { angle, atan2, fragClock, pi } from './shared.ts';
 import { passageHint } from './passage.ts';
 import { supportHud } from './supportHud.ts';
@@ -165,9 +165,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
   const climb = run.p.motion?.ledge !== 0 && obstacle;
-  const tag = readTag();
   const swapGun = swapAction(run.rack, touchMode, padMode);
-  const nearby = (s === 'breach' || s === 'survivors' || s === 'vault') && besideFallen(run);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
   const waiting = handsFull(run) ? undefined : landedNear(run);
   const door = handsFull(run) ? undefined : hatchHint();
@@ -188,7 +186,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     hint('Pump hall · Bridge extending', { progress: run.bridge });
   } else if (replaySite(run)) {
     hint(use + '   Replay recorder');
-  } else if (swapGun && !tag) {
+  } else if (swapGun) {
     hint(swapGun);
   } else if (climb) {
     hint(climb);
@@ -207,11 +205,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     });
   } else if (obstacle) {
     hint(obstacle);
-  } else if (nearby && profile.tags & (1 << (nearby.id - 1)) && !run.note && !live.length) {
-    hint('Step away to play recording · ' + nearby.name);
-  } else if (tag && !run.note?.tag)
-    hint(use + '   ' + (profile.tags & (1 << (tag.id - 1)) ? 'Play recording' : 'Recover tag') + ' · ' + tag.name);
-  else if (s === 'search' && !ready && p.z > 421 && t < 9)
+  } else if (s === 'search' && !ready && p.z > 421 && t < 9)
     hint(
       touchMode
         ? 'Drag left   Move      Drag right   Look'

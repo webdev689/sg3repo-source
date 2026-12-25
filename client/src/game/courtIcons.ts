@@ -1,7 +1,6 @@
-// One 24-pixel drawing per destination. The black market and utility desk
-// issue the same equipment shown on the field strip.
+// One 24-pixel drawing per destination. The Black Market and the Convenience Market show an item off the field HUD.
 import { C, type Painter } from '../mission/arms/painter.ts';
-import { grenade, medpatch } from '../mission/scene/gear.ts';
+import type { ItemArt } from '../platform/loot.ts';
 import { counters, type MarketId } from '../platform/market.ts';
 
 function chart({ box, dot, line, bevel }: Painter) {
@@ -177,16 +176,14 @@ function binoculars({ box, bevel, line, dot }: Painter) {
   }
 }
 
-const services: Record<MarketId, (pen: Painter) => void> = {
-  black: (pen) => grenade(pen, 0, 2),
-  convenience: (pen) => medpatch(pen, 0, 2),
-  armory,
-  tailor: shears,
-};
+/** The shops whose sign is an item they sell. */
+const wares: Partial<Record<MarketId, ItemArt>> = { black: 'frag', convenience: 'medkit' };
+export const cityItem = (target: number): ItemArt | undefined => wares[counters[target - 6]!];
 
 export function citySymbol(pen: Painter, target: number) {
   const shop = counters[target - 6];
-  if (shop) services[shop](pen);
+  if (shop === 'armory') armory(pen);
+  else if (shop === 'tailor') shears(pen);
   else if (target === 4) memorial(pen);
   else if (target === 5) binoculars(pen);
   else chart(pen);

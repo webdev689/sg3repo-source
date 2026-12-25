@@ -5,7 +5,7 @@ import { commanderOf } from './commanderSelect.ts';
 import { controls, hear } from './controls.ts';
 import { fileOf, key, LOOK, padOf, runAt, scene, shellAt, VIEW } from './shellForTests.ts';
 
-const JSON_OF = (alias: string) => JSON.stringify(fileOf({ alias, save: 'breach', tags: 3 }));
+const JSON_OF = (alias: string) => JSON.stringify(fileOf({ alias, save: 'breach' }));
 const answered = () => new Promise((resolve) => setImmediate(resolve));
 
 /** The title with `files` in the slots, the commander screen opened from it. */

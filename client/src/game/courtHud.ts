@@ -1,13 +1,14 @@
 // The field compass, combat equipment and original ID insignia on Sol Court’s walking HUD.
 import { label } from './courtControls.ts';
 import { compassPin } from '../mission/scene/compassPin.ts';
+import { drawItem } from '../mission/itemArt.ts';
 import { drawCompass } from '../mission/scene/compass.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
 import { edges, REF_SCREEN } from '../mission/scene/screen.ts';
 import { amber, cutOn, glow, muted, paper } from '../mission/scene/watchInk.ts';
 import { counters, marketFor } from '../platform/market.ts';
 import { envoyIndex } from '../platform/envoys.ts';
-import { citySymbol } from './courtIcons.ts';
+import { cityItem, citySymbol } from './courtIcons.ts';
 import { fieldNameplate } from '../mission/arms/hud.ts';
 import { fieldCell, drawFieldStrip, fieldPen, stripWidth, gearPlate } from '../mission/scene/gear.ts';
 import { C, painter, type Signal } from '../mission/arms/painter.ts';
@@ -46,10 +47,16 @@ function canvasPen(ink: Ink) {
   );
 }
 function paintIcon(art: Art, target: number) {
-  const glyph = new OffscreenCanvas(26, 26);
+  const item = cityItem(target);
+  // An item's picture has two pixels to each of a symbol's.
+  const fine = item ? 2 : 1;
+  const glyph = new OffscreenCanvas(26 * fine, 26 * fine);
   const ink = glyph.getContext('2d')!;
   const emblem = art[target];
-  if (emblem) {
+  const whole = !item || drawItem(ink, item, 0, 2, 2, 48);
+  if (item) {
+    // Its place stays empty while the pictures are on their way.
+  } else if (emblem) {
     // Area sample the full ID insignia once, then preserve those pixels at HUD scale.
     ink.imageSmoothingQuality = 'high';
     ink.drawImage(emblem, 0, 0, 26, 26);
@@ -57,11 +64,12 @@ function paintIcon(art: Art, target: number) {
     ink.translate(1, 1);
     citySymbol(canvasPen(ink), target);
   }
-  const slot = new OffscreenCanvas(34, 34);
+  const slot = new OffscreenCanvas(34 * fine, 34 * fine);
   const frame = slot.getContext('2d')!;
+  frame.scale(fine, fine);
   gearPlate(canvasPen(frame), 0, 0, 34, 34, destinations[target]?.light ?? amber);
-  frame.drawImage(glyph, 4, 4);
-  return { glyph, slot };
+  frame.drawImage(glyph, 4, 4, 26, 26);
+  return { glyph, slot, whole };
 }
 type Sheet = Map<number, ReturnType<typeof paintIcon>>;
 const cache = new WeakMap<Art, Sheet>();
@@ -74,7 +82,7 @@ function sign(ctx: Ink, art: Art, target: number, x: number, y: number, side: nu
   let sprite = sheet.get(target);
   if (!sprite) {
     sprite = paintIcon(art, target);
-    sheet.set(target, sprite);
+    if (sprite.whole) sheet.set(target, sprite);
   }
   ctx.drawImage(framed ? sprite.slot : sprite.glyph, x - side / 2, y - side / 2, side, side);
 }

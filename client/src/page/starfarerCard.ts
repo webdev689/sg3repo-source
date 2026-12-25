@@ -12,7 +12,7 @@ export const idIcon =
   '<svg class="sfIdIcon" viewBox="0 0 24 18" aria-hidden="true"><path d="M1 1h22v16H1zM14 6h6m-6 4h5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M6 4h4v5H6zM4 10h8v4H4z"/></svg>';
 
 export function inspectionTitle(
-  prefix: 'sf' | 'sfItem' | 'sfGun' | 'cc' | 'ccLog' | 'pTags' | 'so' | 'fo',
+  prefix: 'sf' | 'sfItem' | 'sfGun' | 'cc' | 'ccLog' | 'so' | 'fo',
   label: string,
   icon: string,
 ) {

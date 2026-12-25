@@ -1,4 +1,4 @@
-// Starfarer, the search team's records, the commander and settings share one pause snapshot.
+// Starfarer, the commander and settings share one pause snapshot.
 import { plainText as plain } from './starfarerService.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
@@ -6,11 +6,11 @@ import { campaignWeapon } from './weaponInspection.ts';
 import { socialPanel, socialDialog } from './socialPanel.ts';
 import { settingsPanel, settingSlider, settingToggle, type SettingsSection } from './settingsPanel.ts';
 import { pauseStart, pauseTabs } from './menuKeys.ts';
-import { identityCard, inspectionTitle } from './starfarerCard.ts';
+import { identityCard } from './starfarerCard.ts';
 import { pauseHeader } from './commanderBanner.ts';
 import type { GunCarried, Paused, Prefs } from '../platform/messages.ts';
 import { commanderDialogs, commanderPanel, type CommandView } from './commanderCard.ts';
-import { cell, inventory, line, orbitalGuide, symbol } from './pauseInventory.ts';
+import { inventory, orbitalGuide, symbol } from './pauseInventory.ts';
 import { missionRoute, pauseObjective } from './introObjective.ts';
 import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
 import { stageOf } from '../platform/introStage.ts';
@@ -66,18 +66,6 @@ export function pauseBeacon(run: Paused): string {
 }
 
 const brings = ({ brought }: Paused, id: string) => !!brought?.some((slot) => pieceOf(slot)?.id === id);
-
-/** The tags brought back, each with the last words on it. */
-const pauseDossier = (run: Paused): string =>
-  run.team
-    .filter((member) => run.tags & (1 << (member.id - 1)))
-    .map(
-      (member) => `<section class="record">
-          <div><b>0${member.id}</b>${cell(8)}<div><h3>${plain(member.name)}</h3><small>${plain(member.role)}</small></div></div>
-          <blockquote>“${plain(member.line)}”</blockquote>
-        </section>`,
-    )
-    .join('');
 
 /** The Mission tab: the objective, the caption last heard, and the route with where the recruit stands on it. */
 export function pauseVessel(run: Paused): string {
@@ -342,14 +330,6 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
   return settingsPanel(sections, footer, note);
 }
 
-// Team tags are inspected from the pack, just like its other recovered items.
-function tagDialog(run: Paused) {
-  return `<dialog id="pTagsCard" aria-labelledby="pTagsTitle">
-   ${inspectionTitle('pTags', 'Team tags', symbol(1))}
-   <div class="pTagRecords">${line('Search Team 04')}${pauseDossier(run)}</div>
- </dialog>`;
-}
-
 export function pausedCard(
   run: Paused,
   prefs: Prefs,
@@ -419,5 +399,5 @@ export function pausedCard(
   const hint = (key: string) => (run.touch || intro ? '' : `<kbd aria-hidden="true">${key}</kbd>`);
   return `<div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu"${prefs.steady ? ' data-reduced-motion' : ''}>
  ${pauseHeader(run.place ?? 'Raum <b>/</b> ' + location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner, run.shared && !run.alone)}
- <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${field && run.tags ? tagDialog(run) : ''}${intro ? '' : commanderDialogs(command) + socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary) : ''}</div>`;
+ <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${intro ? '' : commanderDialogs(command) + socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary) : ''}</div>`;
 }

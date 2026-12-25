@@ -203,7 +203,7 @@ test("the game's ask for the pointer's lock goes to the page's lock", async () =
 test("the game's word to the menus goes to the menus", async () => {
   const { host, done } = hostWith();
   await started(host);
-  host.heard({ kind: 'announce', text: 'Tag recovered' });
+  host.heard({ kind: 'announce', text: 'Crate opened' });
   host.heard({
     kind: 'menu',
     menu: null,

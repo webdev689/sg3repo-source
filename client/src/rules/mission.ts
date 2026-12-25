@@ -110,7 +110,6 @@ export interface MissionFile {
   readonly supplies?: Supplies;
   readonly version: 3;
   readonly seenVault: boolean;
-  readonly tags: number;
   readonly alias: string;
   readonly look: Readonly<Record<LookPart, number>>;
   readonly origin: number;
@@ -272,7 +271,6 @@ export interface MissionState extends MotorState, OrdnanceState {
     readonly text: string;
     readonly end: number;
     readonly born: number;
-    readonly tag: number | null;
   } | null;
   readonly wave: number;
   readonly shake: number;
@@ -304,7 +302,6 @@ export interface MissionState extends MotorState, OrdnanceState {
     readonly organic: boolean;
   } | null;
   readonly sprint: boolean;
-  readonly lastTag: number;
   readonly support?: {
     selected: number;
     available: boolean[];

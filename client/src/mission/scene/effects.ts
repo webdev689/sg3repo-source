@@ -1,6 +1,6 @@
 // The world's effects (`effects.js`): the stamps laid on the floor and the hash every effect scatters by, the stains,
 // the transmat's induction pad, the Bulwark's lock warning, strike and rupture, the shot's flash, and the lost team's
-// tags.
+// bodies.
 // Spatial effects receive the same world coordinates used by combat and interaction tests.
 import { deckLevel } from '../wreck/incline.ts';
 import { FINISH } from '../render/geometry.ts';
@@ -390,23 +390,10 @@ export function damageAndLight() {
   }
   discharges();
 }
-/** The lost team's bodies and their tags, lit until recovered. */
-export function tags(t: number) {
+/** The lost team's bodies. */
+export function fallen(t: number) {
   for (const m of lostTeam) {
     if (abs(m.z - g.cam.z) > 28) continue;
-    const floor = deckLevel(run.ramps, m.x, m.z);
-    creature('fallen', 'idle', t, m.id, m.x, m.z, floor);
-    const on = !(profile.tags & (1 << (m.id - 1))),
-      lit = on ? gold : ice;
-    const x = m.x - Math.sign(m.x) * 0.53,
-      z = m.z + 0.21;
-    g.box(x, floor + 0.062, z, 0.24, 0.11, 0.17, '#263745', 0.6);
-    g.box(x, floor + 0.12, z, 0.166, 0.018, 0.094, '#0b161e', 0.6);
-    g.box(x, floor + 0.137, z, 0.082, 0.018, 0.044, lit, 0.6);
-    g.rod([m.x, floor + 0.061, m.z], [x, floor + 0.071, z], 0.014, '#3c4347', 5);
-    if (on) {
-      g.glow(x, floor + 0.145, z, 0.53, lit, 0.61 + 0.35 * sin(t * 6));
-      g.glow(x, floor + 0.15, z, 0.195, lit, 0.85);
-    }
+    creature('fallen', 'idle', t, m.id, m.x, m.z, deckLevel(run.ramps, m.x, m.z));
   }
 }

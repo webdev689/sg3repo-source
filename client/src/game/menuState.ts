@@ -1,29 +1,26 @@
 // What each of The Hollow Orbit's menus shows of the run, as `src/interface.js` reads it when it opens one: the
-// pause menu's one look at the run, the forms' fields, defeat's checkpoint and the debrief's tags. The page builds
+// pause menu's one look at the run, the forms' fields, and defeat's checkpoint. The page builds
 // the menu from it.
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { DEFAULT_VESSEL, vesselName } from '../platform/vesselName.ts';
 import { foundryMenu } from './foundry.ts';
 import { issuedPieces } from '../platform/ordnance.ts';
-import type { Choice, Fallen, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
+import type { Choice, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
 import { carriedHeavy, isHeavy } from '../rules/ordnance.ts';
 import type { Company } from '../rules/squad.ts';
 import { currentEffects, type WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
-import { caption } from '../platform/directions.ts';
 import type { World } from '../mission/operations/world.ts';
-import { tagLines } from '../mission/dialogue.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { serviceReadings } from '../platform/fieldSoldier.ts';
 import { debriefed, pauseContext, type Deployment } from '../platform/missionAccess.ts';
-import { tagAction } from '../mission/records.ts';
 import { missionOf } from '../mission/scene/missionHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
 import { yardGuide } from '../mission/repairs.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
-import { factionKeys, lostTeam } from '../mission/scene/shared.ts';
+import { factionKeys } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { missionNames } from '../platform/warWords.ts';
 import { careerOf, noTitle } from '../../../shared/crew/commanderCareer.ts';
@@ -47,11 +44,6 @@ export interface Kit {
 function named(kit: Kit, gun: Gun): MenuGun {
   const { name, icon, mag, feed } = kit.guns[gun];
   return { name, icon, mag, feed };
-}
-
-/** `run.readTag()`: the lost team member whose tag is in reach, in the steps tags are found in. */
-export function readTag(run: MissionState): (typeof lostTeam)[number] | null {
-  return tagAction(run, run.profile.tags);
 }
 
 // A presentation snapshot travels alongside the run. It is never written back to the rules.
@@ -137,16 +129,6 @@ export function canDress(run: FieldRun): boolean {
   return pauseContext(run, profile) === 'deployment';
 }
 
-/** Use the same performed scripts for recovered tags in the log as on the radio. */
-export function recordingLog(alias: string): Fallen[] {
-  return lostTeam.map(({ id, name, role, line }) => ({
-    id,
-    name,
-    role,
-    line: caption(tagLines[id - 1] ?? line, alias),
-  }));
-}
-
 /** The pause menu's look at `run`, played on `profile` as `played`, its parts named from `kit`. */
 export function pausedOf(
   kit: Kit,
@@ -199,7 +181,6 @@ export function pausedOf(
     drill: !!profile.drill,
     touch: played.touch,
     pad: played.pad,
-    tags: profile.tags,
     starter: profile.starter,
     origin: profile.origin,
     path: profile.path,
@@ -245,7 +226,6 @@ export function pausedOf(
       repair: run.repair,
       amount: (run.incoming?.at(-1)?.born ?? -1) < run.repair ? (run.amount ?? 0) : 0,
     }),
-    team: field ? recordingLog(member.call) : [],
   };
 }
 

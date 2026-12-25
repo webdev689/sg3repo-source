@@ -39,7 +39,6 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
     'The two breakers',
     [
       { from: 'passageDialogue/passages.breach', nth: [1, 2] },
-      { from: 'dialogue/tagLines', nth: [1], who: 'Iles', when: 'Iles’s tag' },
       { from: 'passageDialogue/passages.breach', nth: [3] },
       { from: 'dialogue/breakerTalk' },
       { from: 'dialogue/breakersUp' },
@@ -50,11 +49,9 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
     [
       { from: 'passageDialogue/passages.survivors', nth: [1] },
       { from: 'specimen/specimen_contact', ...Venn },
-      { from: 'dialogue/tagLines', nth: [2], who: 'Okafor', when: 'Okafor’s tag' },
       { from: 'passageDialogue/passages.survivors', nth: [2] },
       { from: 'dialogue/tape' },
       { from: 'passageDialogue/afterArchive', nth: [1, 2] },
-      { from: 'dialogue/tagLines', nth: [3], who: 'Reyes', when: 'Reyes’s tag' },
       { from: 'passageDialogue/afterArchive', nth: [3] },
     ],
   ],

@@ -2,7 +2,7 @@ use super::*;
 use crate::json::parse;
 
 /// `newFile()` as logic.js writes it, `JSON.stringify` for `JSON.stringify`.
-const NEW_FILE: &str = r#"{"version":3,"seenVault":false,"tags":0,"alias":"","look":{"face":0,"skin":2,"hair":1,"beard":1,"color":1,"headset":0,"outfit":4},"origin":0,"path":0,"starter":"","pledge":null,"planet":"Raum","save":"survey","cleared":false}"#;
+const NEW_FILE: &str = r#"{"version":3,"seenVault":false,"alias":"","look":{"face":0,"skin":2,"hair":1,"beard":1,"color":1,"headset":0,"outfit":4},"origin":0,"path":0,"starter":"","pledge":null,"planet":"Raum","save":"survey","cleared":false}"#;
 
 /// A fresh file named Kestrel with `overrides`' keys put over its own, each in its place or after the rest, as
 /// `{...file, ...overrides}` makes it.
@@ -71,22 +71,10 @@ fn what_is_no_file_of_this_version_is_refused() {
     }
 }
 
+/// The team tags are gone from the game: a save that still counts them opens as it was, without them.
 #[test]
-fn the_tags_keep_their_low_three_bits_of_a_whole_number_only() {
-    for (tags, kept) in [
-        ("-1", 7),
-        ("1099511627781", 5),
-        ("1e+300", 0),
-        ("15", 7),
-        ("-6", 2),
-        ("2.5", 0),
-        (r#""7""#, 0),
-        (r#""untrusted""#, 0),
-        ("true", 0),
-        ("null", 0),
-    ] {
-        assert!(normalized(&format!(r#"{{"tags":{tags}}}"#)).contains(&format!(r#""tags":{kept},"#)), "{tags}");
-    }
+fn a_save_from_when_there_were_team_tags_opens_without_them() {
+    assert_eq!(normalized(r#"{"tags":7}"#), normalized("{}"));
 }
 
 #[test]
@@ -176,7 +164,7 @@ fn a_checkpoint_past_the_history_needs_a_starter_and_a_cleared_file_returns_to_o
 #[test]
 fn a_normalized_file_normalizes_to_itself() {
     let file = normalize(&kestrel(
-        r#"{"tags":5,"origin":7,"path":5,"starter":"Saturnian","save":"vault","vaultFrags":1,"seenVault":true}"#,
+        r#"{"origin":7,"path":5,"starter":"Saturnian","save":"vault","vaultFrags":1,"seenVault":true}"#,
     ))
     .unwrap();
     assert_eq!(file.normalized().as_ref(), Some(&file));

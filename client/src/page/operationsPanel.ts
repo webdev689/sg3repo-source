@@ -236,8 +236,7 @@ export function ordnancePicture({ id }: Ordnance): string {
   const gun = ['flamethrower', 'lobber'].indexOf(id);
   if (gun >= 0)
     return `<i class="pGun" style="background:url(${artAt('mission/ordnance/icons')}) 0 ${gun * 100}% / 100% 200%"></i>`;
-  if (id === 'supply')
-    return `<i class="opCrate" style="background-image:url(${artAt('mission/utility/crate-icon')})"></i>`;
+  if (id === 'supply') return `<i class="opCrate">${lootIcon({ kind: 'ammo', tier: 0 })}</i>`;
   return icon(id);
 }
 

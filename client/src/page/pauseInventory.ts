@@ -3,9 +3,7 @@ import { itemFacts } from '../platform/itemFacts.ts';
 import { pieceOf } from '../platform/ordnance.ts';
 // Inventory reads a single pause snapshot. Inspecting and sorting never alter the haul.
 import { pauseContext } from '../platform/missionAccess.ts';
-import { lootIcon, lootName } from '../platform/loot.ts';
-import { fragArt } from './starfarerArt.ts';
-export { fragArt } from './starfarerArt.ts';
+import { lootIcon, lootName, type ItemArt } from '../platform/loot.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { starfarerPanel } from './starfarerCard.ts';
@@ -13,14 +11,10 @@ import { recovered, shortCount } from './recovery.ts';
 import type { Choice, GunCarried, Paused } from '../platform/messages.ts';
 import { effectDetails } from './weaponEffects.ts';
 import { plainText } from './starfarerService.ts';
-import { stampMask } from './menuText.ts';
 import { stageOf } from '../platform/introStage.ts';
 
 export function symbol(index: number): string {
   return `<i class="pSymbol" aria-hidden="true" style="--at:${(index % 6) * 20}% ${Math.floor(index / 6) * 50}%"></i>`;
-}
-export function cell(index: number): string {
-  return `<i class="pObject" aria-hidden="true" style="--at:${((index % 7) * 100) / 6}% ${Math.floor(index / 7) * 100}%"></i>`;
 }
 export const line = (name: string, extra = '') => `<div class="pLine"><h3>${name}</h3><i></i>${extra}</div>`;
 
@@ -145,42 +139,22 @@ export function orbitalGuide(run: Paused) {
   return { name, status, detail, call, boost };
 }
 
+/** What a slot of the equipment strip holds, in its plainest grade. */
+export const slotArt = (kind: ItemArt) => `<i class="pLoot" aria-hidden="true">${lootIcon({ kind, tier: 0 })}</i>`;
+
 export function packItems(run: Paused): Item[] {
   if (pauseContext(run) !== 'deployment') return [];
-  const guide = orbitalGuide(run);
   const items: Item[] = [
     firearm(run.primary, false, run.canOperate),
     firearm(run.support, true, run.canOperate),
     {
       ...fieldFrag,
       label: 'Throw',
-      art: fragArt,
+      art: slotArt('frag'),
       count: String(run.frags),
       available: run.frags > 0,
       detail: itemFacts(fieldFrag.id)!.summary,
       inspection: carriedItem(fieldFrag.id, run.frags),
-    },
-    {
-      id: 'Beacon',
-      name: 'Orbital beacon',
-      label: 'Beacon',
-      art: cell(7),
-      available: true,
-      detail: guide.detail,
-    },
-    {
-      id: 'Boost',
-      name: 'Boost pack',
-      label: 'Pack',
-      art: cell(3),
-      count: run.boost === null ? '' : run.boost + '%',
-      available: run.boost !== null,
-      detail:
-        run.boost === null
-          ? run.orbital === 4
-            ? guide.detail
-            : guide.boost
-          : `${run.boost}% charge · Jump again in midair.`,
     },
   ];
   if (run.rescue) {
@@ -200,23 +174,12 @@ export function packItems(run: Paused): Item[] {
     items[1]!.name = 'Support';
     return items;
   }
-  if (run.tags)
-    items.push({
-      id: 'Tags',
-      name: 'Team tags',
-      label: 'Tags',
-      art: cell(8),
-      available: true,
-      count: String(stampMask(run.tags)),
-      detail: 'Read the search team’s recovered transmissions.',
-    });
   if (run.haul) items.push(...recovered(run.haul.field, false));
   return items;
 }
 
-// The strip holds equipped gear. Only recovered stacks and tags use pack cells.
-export const fieldPack = (items: Item[]) =>
-  items.filter((item) => item.available && (item.group || item.id === 'Tags'));
+// The strip holds equipped gear. Only recovered stacks use pack cells.
+export const fieldPack = (items: Item[]) => items.filter((item) => item.available && item.group);
 
 /** Starfarer shares its visible slots with input. Orbital equipment stays in the mission record. */
 export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } {
@@ -232,7 +195,7 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
     ...(!run.rescue && { inspection: carriedItem(patch.kind, stock, undefined, run.haul?.field.medkit) }),
     name: lootName(patch),
     label: 'Utility',
-    art: `<i class="pLoot" aria-hidden="true">${lootIcon(patch)}</i>`,
+    art: slotArt(patch.kind),
     count: String(stock),
     available: stock > 0,
     detail: stock ? `${stock} carried. Inspect each grade in the field pack.` : 'No Medpatches carried.',
@@ -302,6 +265,6 @@ export function inventory(run: Paused, starfarer: Starfarer | null): string {
  ${line('Field pack', `<span>${stacks}</span><button class="pSmall" id="sortPack" aria-label="Sort by name" aria-pressed="false" ${count < 2 ? 'disabled' : ''}>Sort</button>`)}
  <div class="pGrid" id="packGrid"></div>
  ${effects ? '<div class="pScroll" id="packBuffs" tabindex="0" hidden>' + effectDetails(effects) + '</div>' : ''}
- <div class="pInspect"><div id="itemInfo" aria-live="polite"></div>${run.rescue ? '' : '<button id="sfItemOpen" type="button" class="pSmall" aria-haspopup="dialog" aria-controls="sfItemCard" hidden>Inspect</button>'}<button id="packAction" class="pSmall" hidden></button>${run.tags ? '<button id="pTagsOpen" class="pSmall" type="button" aria-haspopup="dialog" aria-controls="pTagsCard" hidden>Read</button>' : ''}</div>
+ <div class="pInspect"><div id="itemInfo" aria-live="polite"></div>${run.rescue ? '' : '<button id="sfItemOpen" type="button" class="pSmall" aria-haspopup="dialog" aria-controls="sfItemCard" hidden>Inspect</button>'}<button id="packAction" class="pSmall" hidden></button></div>
  </article>${run.rescue ? '' : itemDialog()}`;
 }
