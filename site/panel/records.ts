@@ -20,8 +20,9 @@ interface Board {
     readonly xp: number;
   }>;
 }
-/** How many rows the bot sends a page of the leaderboard: fewer means the last page. */
+/** How many rows the bot sends a page of the leaderboard, and of the audit log: fewer means the last page. */
 const BOARD_PAGE = 100;
+const AUDIT_PAGE = 50;
 
 const headRow = (words: readonly string[]): HTMLElement =>
   element('thead', {}, [
@@ -51,7 +52,8 @@ export async function auditPage(view: PanelView, guildId: string, before = 0): P
     row([when(entry.at), entry.actorName || entry.actorId, entry.action, entry.target]),
   );
   const last = entries.at(-1);
-  const older = last ? [button('Older', () => void auditPage(view, guildId, last.id))] : [];
+  const older =
+    last && entries.length === AUDIT_PAGE ? [button('Older', () => void auditPage(view, guildId, last.id))] : [];
   view.show([
     view.bar(),
     windowOf('Audit log', [

@@ -489,6 +489,92 @@ test('a restart that answers after the owner moved on to a module leaves what th
   }, world.globals);
 });
 
+test("a table can be read again, an act that works reads the open ones again, and a save is told in the page's note", async () => {
+  let state = 'Ends soon';
+  let answers = true;
+  const older = { rows: [{ prize: 'Second', state: 'Ended' }] };
+  let late: ((answer: unknown) => void) | undefined;
+  let slow = false;
+  const listed = `/v1/panel/g/${SERVER_A}/m/giveaways/v/list`;
+  const world = browser(
+    `#g=${SERVER_A}&m=giveaways`,
+    (path, init) => {
+      if (path === '/v1/panel/me') return { user: { username: 'ann' }, guilds: [] };
+      if (path === `/v1/panel/g/${SERVER_A}`) return OVERVIEW;
+      if (path === listed) return { rows: [{ prize: 'First', state }], next: 'before=1' };
+      if (path === `${listed}?before=1`) return slow ? new Promise((resolve) => (late = resolve)) : older;
+      if (path.includes('/a/')) {
+        if (!answers) return new Response(JSON.stringify({ ok: false, message: 'Not now.' }), { status: 400 });
+        state = 'Ended';
+        return { ok: true, message: 'Drawn: 1 winner.' };
+      }
+      return init.method === 'PUT' ? { ...savedOf('giveaways'), rev: 1 } : savedOf('giveaways');
+    },
+    'panel-token',
+  );
+  await withDocument(async () => {
+    const root = new FakeElement('div');
+    startPanel(root as unknown as HTMLElement);
+    await settle(10);
+    const press = async (name: string): Promise<void> => {
+      buttonsNamed(root, name)[0]?.click();
+      await settle();
+    };
+    const reads = (): number => world.calls.filter((call) => call.path.startsWith(listed)).length;
+    const rows = (): string[] =>
+      root.findAll((node) => node.tagName === 'TR' && node.children[0]?.tagName === 'TD').map(textOf);
+    const end = moduleOf('giveaways')?.actions?.find((action) => action.id === 'end')?.label ?? assert.fail();
+    await press(end);
+    assert.equal(reads(), 0, 'a table no one opened is not read');
+    state = 'Ends soon';
+    await press('Show');
+    await press('More');
+    assert.deepEqual([rows().length, buttonsNamed(root, 'More').length], [2, 0]);
+    await press('Refresh');
+    assert.deepEqual([rows().length, reads()], [1, 3], 'read again from its start');
+    assert.match(rows()[0] ?? '', /Ends soon/);
+    await press(end);
+    assert.match(rows()[0] ?? '', /Ended/);
+    assert.deepEqual([rows().length, reads()], [1, 4]);
+    slow = true;
+    await press('More');
+    await press(end);
+    assert.ok(late, 'the older page is on its way');
+    late(older);
+    await settle();
+    assert.deepEqual([rows().length, reads()], [1, 6], 'an older answer is not added to the table read since');
+    answers = false;
+    await press(end);
+    assert.equal(reads(), 6, 'an act refused changes nothing to read');
+    assert.match(textOf(root), /Never saved: these are the defaults\./);
+    await press('Save');
+    assert.doesNotMatch(textOf(root), /Never saved/);
+    assert.match(textOf(root), /Last saved /);
+  }, world.globals);
+});
+
+test('the audit log offers older entries only from a full page', async () => {
+  const entries = (from: number, count: number) =>
+    Array.from({ length: count }, (_entry, i) => ({ id: from - i, at: 1, actorId: '7', action: 'module.save' }));
+  const world = browser(
+    `#g=${SERVER_A}&audit`,
+    (path) => {
+      if (path === '/v1/panel/me') return { user: { username: 'ann' }, guilds: [] };
+      return { entries: path.endsWith('?before=51') ? entries(50, 49) : entries(100, 50) };
+    },
+    'panel-token',
+  );
+  await withDocument(async () => {
+    const root = new FakeElement('div');
+    startPanel(root as unknown as HTMLElement);
+    await settle(10);
+    buttonsNamed(root, 'Older')[0]?.click();
+    await settle(10);
+    assert.equal(root.findAll((node) => node.tagName === 'TR').length, 50, 'the head and the last forty-nine');
+    assert.deepEqual(buttonsNamed(root, 'Older'), []);
+  }, world.globals);
+});
+
 test('a public leaderboard needs no sign-in, offers more while a page of a hundred comes back full, and says when it is not public', async () => {
   const rows = (from: number, count: number) =>
     Array.from({ length: count }, (_row, i) => ({ rank: from + i, name: `Sailor ${from + i}`, level: 3, xp: 120 }));

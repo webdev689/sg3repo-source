@@ -331,6 +331,9 @@ async function modulePage(guildId: string, moduleId: string): Promise<void> {
   const enabled = element('input', { id: 'module-on', type: 'checkbox' });
   enabled.checked = saved.enabled;
   enabled.disabled = disabled;
+  const savedLine = element('p', { class: 'small' }, [
+    saved.updatedAt ? `Last saved ${when(saved.updatedAt)}.` : 'Never saved: these are the defaults.',
+  ]);
   let rev = saved.rev;
   const stateNow = (): string => JSON.stringify({ config: form.read(), enabled: enabled.checked });
   let savedState = stateNow();
@@ -346,6 +349,7 @@ async function modulePage(guildId: string, moduleId: string): Promise<void> {
     if (result.ok) {
       rev = result.body.rev;
       savedState = sent;
+      savedLine.textContent = `Last saved ${when(Math.floor(Date.now() / 1000))}.`;
       form.mark([]);
       // a saved welcome card looks new: its address changes, and the previews draw it
       if (result.body.preview?.cardUrl !== undefined) {
@@ -376,9 +380,7 @@ async function modulePage(guildId: string, moduleId: string): Promise<void> {
             form.element,
             element('div', { class: 'acts' }, [...(disabled ? [] : [save]), back]),
             status,
-            element('p', { class: 'small' }, [
-              saved.updatedAt ? `Last saved ${when(saved.updatedAt)}.` : 'Never saved: these are the defaults.',
-            ]),
+            savedLine,
           ]
         : [element('div', { class: 'acts' }, [back])]),
     ]),
