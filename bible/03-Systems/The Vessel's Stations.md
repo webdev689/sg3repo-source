@@ -45,15 +45,18 @@ What the commander can walk up to and use on their vessel's deck
 - `deckStation.ts` holds what they share: the commander stands upright, within reach and facing within 45 degrees of the
   glass. E, controller A, a tap on the glass or on the prompt opens it, and a drag still walks or looks.
 - A station is used on a cleared commander's own deck, with no menu, pause or field unit over it.
-- **Operations** is reached from up to 3.7 m of the desk before it. It does not open aboard the leader's vessel, which
-  flies the leader's name and colours ([[The Shared Vessel]]).
+- **Operations** is reached from up to 3.7 m of the desk before it.
+- **Aboard their leader's vessel**, a Company's members use Operations and the crew console for their own things: their
+  own crew, stores, ordnance and vessel
+  ([[A Company's Members Use Their Own Things Aboard the Leader's Vessel]]). The deck they stand on stays
+  the leader's ([[The Shared Vessel]]).
 - `wallStation.ts` is a station whose glass hangs on a wall: Operations and the crew console differ only in where the
   glass is, who may use it and what it opens.
 
 ## The crew console
 
-- It opens for a commander with a Foundry, aboard their own vessel: a Company's member does not see the leader's crew.
-  It is the screen Sol Court's counters use, and the deck holds still behind it until Leave, Escape or controller B.
+- It opens for a commander with a Foundry, and shows their own crew, never another's. It is the screen Sol Court's
+  counters use, and the deck holds still behind it until Leave, Escape or controller B.
 - It shows the commander's Credits, Alloy and Shards, each Starfarer aboard with their Commander ID, every weapon in the
   vessel's armory with who carries it, and the Frags and Medpatches each soldier goes down with ([[The Economy]]). With
   no Starfarers aboard, the rest still shows.
