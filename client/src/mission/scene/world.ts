@@ -50,7 +50,7 @@ import { stations } from './stations.ts';
 import { drawFieldLoot } from './worldLoot.ts';
 import { Vault } from './vault.ts';
 import { drawDestruction } from './destruction.ts';
-import { craterDepth, footed, grade, onRing, relief, sloping, soil, standing, under } from './level.ts';
+import { boots, craterDepth, footed, grade, onRing, relief, sloping, soil, standing, under } from './level.ts';
 import type { PursuitState } from '../../rules/vehicles.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { drawPursuit, roadAir } from '../vehicles/pursuitWorld.ts';
@@ -87,19 +87,21 @@ export function creature(
   const tuck = body ? x - body.x : 0;
   ({ x, y, z } = posed);
   x += tuck;
-  Hostiles.shadow(
-    g,
-    k,
-    x,
-    airborne ? 0 : y,
-    z,
-    h * (1 - 0.42 * ease((airborne ? y : thrown) / 1.75)),
-    (act === 'death' || act === 'deathR') && t > (k === 'bulwark' ? bulwarkTime.shoulder : 0.67),
-    act,
-    t,
-    mask,
-    sloping(x, z, y),
-  );
+  // Nothing is under its feet for one to lie on while it hangs from a lip.
+  if (!body?.climb)
+    Hostiles.shadow(
+      g,
+      k,
+      x,
+      airborne ? 0 : y,
+      z,
+      h * (1 - 0.42 * ease((airborne ? y : thrown) / 1.75)),
+      (act === 'death' || act === 'deathR') && t > (k === 'bulwark' ? bulwarkTime.shoulder : 0.67),
+      act,
+      t,
+      mask,
+      sloping(x, z, y),
+    );
   // Use the trimmed deck clearance only after emergence. The highest
   // warning rod is 0.117 m above the floor. Walls still depth-test normally.
   const grounded = k === 'bulwark' && act !== 'awaken' && y >= 0;
@@ -283,7 +285,7 @@ function trooper(e: Run['host'][number], view: ReturnType<typeof sides>, patrol?
   followBlood(blood, e.rifle?.faction ?? 'Dorset');
   if (blood) drawBleeding(g, e, run.t);
   const { x, z } = patrol ?? e;
-  const y = onRing(x, z) ? 0.121 : relief(x, z);
+  const y = patrol ? relief(x, z) : boots(e);
   if (!inView(view, x, y, z, SHADE)) return;
   if (e.hp <= 0) {
     drawAftermath(g, e, y, soldierDirection(g.cam.yaw, e.rifle?.facing ?? pi), blood);

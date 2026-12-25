@@ -220,6 +220,8 @@ pub struct Enemy {
     pub(crate) contact: Option<crate::contact::Contact>,
     /// Feet above the deck while climbing or crossing a duct sill.
     pub lift: f64,
+    /// While it pulls itself up on something or drops off it.
+    pub(crate) climb: Option<crate::foes::climb::Climb>,
     pub hp: f64,
     pub full: f64,
     pub status: Status,

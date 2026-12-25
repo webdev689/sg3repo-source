@@ -26,6 +26,20 @@ export const relief = (x: number, z: number) => grade(x, z) - craterDepth(x, z);
 export const groundAt = (x: number, z: number) =>
   (field ? 0 : 0.12 * clamp(2 * (2.75 - hypot(x, z + 101)))) || relief(x, z);
 
+/** Where a soldier's boots are: on the ground, or up on what they have climbed. */
+export function boots(
+  { x, z, lift = -Infinity }: Pick<Host, 'x' | 'z' | 'lift'>,
+  craters: Parameters<typeof depthOf>[0] = run.craters,
+) {
+  const dug = depthOf(craters, x, z);
+  return max(onRing(x, z) ? 0.121 : grade(x, z) - dug, lift - dug);
+}
+
+/** What the shadow under whoever's soles are at `y` lies on, as `g.contact` takes it: the ground as it rises, or the
+ *  level top they are up on. */
+export const beneath = (x: number, y: number, z: number, radius: number) =>
+  y > grade(x, z) + 0.3 ? ([y, undefined] as const) : ([0.018, rising(x, z, radius)] as const);
+
 /** `groundAt`, where the open ground is uneven within `radius` of a mark laid on it. */
 export const rising = (x: number, z: number, radius: number) =>
   field ||
