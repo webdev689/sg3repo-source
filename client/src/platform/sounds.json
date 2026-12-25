@@ -1793,34 +1793,44 @@
     "The missions": {
       "job.start": {
         "use": "A job of a mission begun",
-        "level": 0,
+        "level": 4.1,
         "on": "any",
         "rank": 5,
         "ducks": 1.4,
         "heard": -22
       },
-      "job.step": { "use": "A part of a job done", "level": 0, "on": "any", "rank": 4, "heard": -25 },
-      "job.done": { "use": "A job done", "level": 0, "on": "any", "rank": 6, "ducks": 2.6, "heard": -20.5 },
+      "job.step": { "use": "A part of a job done", "level": -0.9, "on": "any", "rank": 4, "heard": -25 },
+      "job.done": {
+        "use": "A job done",
+        "level": 5.9,
+        "on": "any",
+        "rank": 6,
+        "ducks": 2.6,
+        "heard": -20.5,
+        "hits": 0.4
+      },
       "job.all": {
         "use": "The last job done, which opens the way out",
-        "level": 0,
+        "level": 7.5,
         "on": "any",
         "rank": 6,
         "ducks": 4.4,
-        "heard": -19.5
+        "heard": -19.5,
+        "hits": 0.25
       },
-      "exit.call": { "use": "The way out called", "level": 0, "on": "any", "rank": 6, "ducks": 2.4, "heard": -20.5 },
-      "exit.here": { "use": "The way out open", "level": 0, "on": "any", "rank": 6, "ducks": 3, "heard": -19.5 },
+      "exit.call": { "use": "The way out called", "level": 5.6, "on": "any", "rank": 6, "ducks": 2.4, "heard": -20.5 },
+      "exit.here": { "use": "The way out open", "level": 6.6, "on": "any", "rank": 6, "ducks": 3, "heard": -19.5 },
       "wave": {
         "use": "The enemy called to where you are",
-        "level": 0,
+        "level": 7,
         "on": "any",
         "rank": 6,
         "ducks": 2,
-        "heard": -20.5
+        "heard": -20.5,
+        "hits": 0.25
       },
-      "mission.won": { "use": "A mission won", "level": 0, "on": "any", "rank": 6, "ducks": 7, "heard": -19.5 },
-      "mission.lost": { "use": "A mission lost", "level": 0, "on": "any", "rank": 6, "ducks": 8, "heard": -21 },
+      "mission.won": { "use": "A mission won", "level": 9.5, "on": "any", "rank": 6, "ducks": 7, "heard": -19.5 },
+      "mission.lost": { "use": "A mission lost", "level": 5.3, "on": "any", "rank": 6, "ducks": 8, "heard": -21 },
       "machine.start": {
         "use": "A job's machine starting up",
         "recording": "machine.start",
@@ -1957,21 +1967,21 @@
       },
       "air.singLow": {
         "use": "A crystal ringing in the wind, low",
-        "level": 0,
+        "level": -0.6,
         "on": ["crystal"],
         "rank": -1,
         "heard": -27
       },
       "air.singMid": {
         "use": "A crystal ringing in the wind",
-        "level": 0,
+        "level": -1.6,
         "on": ["crystal"],
         "rank": -1,
         "heard": -27
       },
       "air.singHigh": {
         "use": "A crystal ringing in the wind, high",
-        "level": 0,
+        "level": -3.7,
         "on": ["crystal"],
         "rank": -1,
         "heard": -27
