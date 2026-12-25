@@ -88,7 +88,7 @@ const windowSides = (c: Camera) => {
     [0, -lz, -1, radius + v],
   ] as const;
 };
-type Casters = { readonly specs: readonly Piece[]; readonly buffer: GPUBuffer | null };
+type Casters = { readonly pieces: readonly Piece[]; readonly buffer: GPUBuffer | null };
 export async function fieldShadows(
   device: GPUDevice,
   frame: GPUBindGroupLayout,
@@ -159,10 +159,13 @@ export async function fieldShadows(
       for (const b of items) {
         if (!b.buffer) continue;
         pass.setVertexBuffer(0, b.buffer);
-        for (const s of b.specs) {
-          if ((isLeaf ? s.mode !== 2 : s.mode !== 0 && s.mode !== 1) || !within(s, sides)) continue;
-          if (isLeaf && s.tex) pass.setBindGroup(1, use(s.tex));
-          pass.draw(s.len, 1, s.off);
+        for (const piece of b.pieces) {
+          if (!within(piece, sides)) continue;
+          for (const s of piece.specs) {
+            if (isLeaf ? s.mode !== 2 : s.mode !== 0 && s.mode !== 1) continue;
+            if (isLeaf && s.tex) pass.setBindGroup(1, use(s.tex));
+            pass.draw(s.len, 1, s.off);
+          }
         }
       }
     }

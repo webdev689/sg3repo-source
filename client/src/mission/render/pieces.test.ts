@@ -41,3 +41,20 @@ test('what is kept is drawn only where it may show and, wider than 512 m, in pie
     'every post is kept, in its order',
   );
 });
+
+test('over open country the nearest cell is drawn first and whole, and the frame after them; indoors all is as named', async () => {
+  for (const field of [true, false]) {
+    const { device, passes, buffers } = recordingDevice();
+    const g = await renderer(device, () => screen, undefined, field);
+    g.begin(CAM, field);
+    const post = (z: number) => g.tri([0, 0, z], [1, 0, z], [0, 1, z], 0x948276);
+    const sign = (z: number) => g.tile(picture('sign'), [0, 1, z], [1, 1, z], [1, 0, z], [0, 0, z]);
+    post(-9);
+    // Each cell's sign stands farther off than the next cell's post.
+    for (const z of [-300, -20, -100]) g.cache(String(z), () => (post(z), sign(z - 150)));
+    g.end();
+    const named = [-300, -20, -100].map((z) => buffers.find(({ data }) => data.length === 72 && data[2] === z)!);
+    const drawn = passes.at(-1)!.flatMap((step) => ('vertices' in step ? [named.indexOf(step.vertices)] : []));
+    assert.deepEqual(drawn, field ? [1, 2, 0, -1] : [0, 1, 2, -1]);
+  }
+});

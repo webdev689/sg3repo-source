@@ -38,14 +38,14 @@ import {
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
-import { type Piece, pieces, within } from './pieces.ts';
+import { gap, type Piece, pieces, within } from './pieces.ts';
 import { sent, steps } from './repainted.ts';
 import { strikeLayer } from './strikeLayer.ts';
 import { wornModels } from './wornModels.ts';
 
-/** A batch on the GPU: its specs in drawing order, and the buffer of their vertices (none when it has none). */
+/** A batch on the GPU: its pieces in drawing order, and the buffer of their vertices (none when it has none). */
 interface Batch {
-  readonly specs: readonly Piece[];
+  readonly pieces: readonly Piece[];
   readonly buffer: GPUBuffer | null;
   readonly models: Bucket['models'];
 }
@@ -246,12 +246,12 @@ export async function renderer(
   function finish(o: Bucket, stable: boolean): Batch {
     const { specs, data, count } = pack(o, stable ? null : spare);
     const { models } = o;
-    if (!count) return { specs, models, buffer: null };
+    if (!count) return { pieces: [], models, buffer: null };
     if (stable) {
       const kept = pieces(specs, data);
       const buffer = device.createBuffer({ size: data.byteLength, usage: vertices });
       device.queue.writeBuffer(buffer, 0, data);
-      return { specs: kept, models, buffer };
+      return { pieces: kept, models, buffer };
     }
     spare = data;
     if (!dynamic || dynamic.size < data.byteLength) {
@@ -259,7 +259,7 @@ export async function renderer(
       dynamic = device.createBuffer({ size: data.byteLength, usage: vertices });
     }
     device.queue.writeBuffer(dynamic, 0, data, 0, count);
-    return { specs, models, buffer: dynamic };
+    return { pieces: [{ specs }], models, buffer: dynamic };
   }
 
   let m: Basis = basis({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }),
@@ -422,7 +422,8 @@ export async function renderer(
     end() {
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
       list.push(finish(b, false));
-      const active = !!caster && !!shadow && list.some(({ specs }) => specs.some(({ mode }) => mode === 7));
+      const cast = ({ pieces }: Batch) => pieces.flatMap(({ specs }) => specs.filter(({ mode }) => mode === 7));
+      const active = !!caster && !!shadow && list.some((batch) => cast(batch).length > 0);
       uniforms[AT.hasActors] = Number(active);
       device.queue.writeBuffer(frameBuffer, 0, uniforms);
       strikes?.upload();
@@ -450,11 +451,12 @@ export async function renderer(
         });
         light.setPipeline(caster);
         light.setBindGroup(0, frameGroup);
-        for (const { buffer, specs } of list) {
-          if (!buffer || !specs.some(({ mode }) => mode === 7)) continue;
-          light.setVertexBuffer(0, buffer);
-          for (const { mode, tex, len, off } of specs) {
-            if (mode !== 7 || !tex) continue;
+        for (const batch of list) {
+          const specs = cast(batch);
+          if (!batch.buffer || !specs.length) continue;
+          light.setVertexBuffer(0, batch.buffer);
+          for (const { tex, len, off } of specs) {
+            if (!tex) continue;
             light.setBindGroup(1, useTex(tex));
             light.draw(len, 1, off);
           }
@@ -486,20 +488,25 @@ export async function renderer(
       if (strikes) pass.setBindGroup(3, strikes.group);
       // All but the farthest plane: a field is seen past it.
       const sides = planes().slice(0, 5);
-      /** Draws every batch's faces of these modes that may show, in the order the frame named the batches. */
-      const faces = (...modes: readonly Mode[]) => {
+      // Every piece that may show, in the order the frame named the batches.
+      const seen: (Piece & { readonly buffer: GPUBuffer; readonly far: number })[] = [];
+      for (const { buffer, pieces } of list)
+        for (const piece of pieces)
+          if (buffer && within(piece, sides)) seen.push({ specs: piece.specs, buffer, far: gap(piece, g.cam) });
+      const faces = (drawn: typeof seen, ...modes: readonly Mode[]) => {
         let using: GPURenderPipeline | undefined, from: GPUBuffer | undefined;
-        for (const { buffer, specs } of list)
-          for (const piece of specs) {
-            const { mode, tex, off, len } = piece;
-            if (!buffer || mode === 7 || !modes.includes(mode) || !within(piece, sides)) continue;
+        for (const { specs, buffer } of drawn)
+          for (const { mode, tex, off, len } of specs) {
+            if (mode === 7 || !modes.includes(mode)) continue;
             if (tex) pass.setBindGroup(1, useTex(tex));
             if (from !== buffer) pass.setVertexBuffer(0, (from = buffer));
             if (using !== pipelines[mode]) pass.setPipeline((using = pipelines[mode]));
             pass.draw(len, 1, off);
           }
       };
-      faces(0, 1);
+      // Over open country the nearest come first, so that less of the land is shaded only to be hidden. Of two faces at
+      // one depth the later shows, so elsewhere the order they are named in stands.
+      faces(sunlight ? [...seen].sort((a, b) => a.far - b.far) : seen, 0, 1);
       const models = list.map((batch) => batch.models);
       fleet.draw(pass, modeled, models, planes, frames, (atlas) => pass.setBindGroup(1, useTex(atlas)));
       worn?.draw('solid', pass, planes, frames, textureOf);
@@ -515,11 +522,11 @@ export async function renderer(
         pass.setBindGroup(2, shadeGroup);
       }
       pass.setViewport(0, 0, width, height, 0, 1);
-      faces(2, 3);
+      faces(seen, 2, 3);
       worn?.draw('glass', pass, planes, frames, textureOf);
       // The glows read no picture, but one of their own layout still has to be bound.
       pass.setBindGroup(1, blank);
-      faces(5);
+      faces(seen, 5);
       strikes?.over(pass);
       pass.end();
       if (glass || hot) focus.draw(encoder, screen, glass, hot);
