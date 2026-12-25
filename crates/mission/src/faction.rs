@@ -258,7 +258,7 @@ impl Run {
         ray[1] += issue.spread * (f64::from(beat) * 0.105 - 0.08);
 
         let me = self.player;
-        let hull = self.gunner.and_then(|gunner| self.vehicle(gunner.car));
+        let hull = self.rides_in().and_then(|id| self.vehicle(id));
         let (t, hit) = if let Some(car) = hull {
             car.intercept(muzzle, ray, 1. + 5. / distance).map_or((1., false), |contact| (contact.at, true))
         } else {

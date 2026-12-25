@@ -2,7 +2,7 @@
 // wrecked, their rounds in the air, and what is said of them to whoever is on foot.
 import { ordnance } from '../../platform/ordnance.ts';
 import type { Arms, DropState, RoundState, VehicleState } from '../../rules/vehicles.ts';
-import { cos, max, min, mix, sin, type V } from '../field/kit.ts';
+import { max, min, mix, type V } from '../field/kit.ts';
 import { wisp } from '../field/paint.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
 import type { Point } from '../render/g.ts';
@@ -97,16 +97,16 @@ function round({ arms, at, speed, born }: RoundState) {
 }
 
 /** The Panther's tracers, from its barrels to what the shot of whoever is at them hit. */
-function roofShot(car: VehicleState, muzzle: Point, steady: boolean) {
-  const { fired, yaw, pitch } = car.turret;
+function roofShot(car: VehicleState, { muzzle, gun }: ReturnType<typeof drawVehicle>, steady: boolean) {
+  const { fired } = car.turret;
   if (fired === null) return;
-  const { t, trace, ride } = run;
+  const { t, ride, squad } = run;
   const age = t - fired;
-  const own = ride?.id === car.id && 'boom' in ride && trace;
-  const flat = cos(pitch) * OUT;
-  const far: Point = [muzzle[0] + sin(yaw) * flat, muzzle[1] + sin(pitch) * OUT, muzzle[2] - cos(yaw) * flat];
-  tracer(g, muzzle, own ? [trace.x, trace.y, trace.z] : far, age, '#ffd27a', '#ffffff', 0.05);
-  if (!own) return;
+  const theirs = squad?.mates.find(({ aboard, trace }) => aboard === car.id && trace && trace.born >= fired - 0.01);
+  const trace = (ride?.id === car.id && 'boom' in ride && run.trace) || theirs?.trace;
+  const far = muzzle.map((from, i) => from - gun[2][i]! * OUT) as unknown as Point;
+  tracer(g, muzzle, trace ? [trace.x, trace.y, trace.z] : far, age, '#ffd27a', '#ffffff', 0.05);
+  if (!trace) return;
   landing(g, [trace.x, trace.y, trace.z], t - trace.born, trace.impact, trace.born * 7, steady);
 }
 
@@ -125,10 +125,10 @@ export function drawCalled() {
     if (!car.roam || near(car.x, car.z) > SEEN) continue;
     const sight = ride?.id === car.id && 'target' in ride ? ride.target : undefined;
     const inside = near(car.x, car.z) < CLEAR ? insideOf(g, car, steady ? 0 : t) : undefined;
-    const { muzzle } = drawVehicle(g, car, t, steady, soil, undefined, { lid: lidOf(car.id, since), sight, inside });
+    const mount = drawVehicle(g, car, t, steady, soil, undefined, { lid: lidOf(car.id, since), sight, inside });
     if (car.wrecked !== null || car.turret.fired === null) continue;
-    if (car.roam.arms === 'roof') roofShot(car, muzzle, steady);
-    if (!steady && t - car.turret.fired < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5);
+    if (car.roam.arms === 'roof') roofShot(car, mount, steady);
+    if (!steady && t - car.turret.fired < 0.05) g.light(...mount.muzzle, '#ffb863', 0.28, 5);
   }
   for (const one of rounds) round(one);
   for (const { frame, arms, supplies, x, y, z, yaw, at } of falls)

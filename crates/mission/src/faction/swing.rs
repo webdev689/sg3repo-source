@@ -39,7 +39,7 @@ impl Run {
 
     pub(super) fn draw_blade(&self, foe: &mut Enemy, gun: &mut Rifle, chest: [f64; 3]) -> bool {
         let me = self.player;
-        if self.gunner.is_some()
+        if self.rides_in().is_some()
             || self.near(foe.x, foe.z) > DRAW_RANGE
             || self.above(foe).is_some_and(|stand| stand - foe.lift >= HIGH)
             || gun.guard > self.t

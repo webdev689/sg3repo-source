@@ -6,17 +6,20 @@ use crate::run::Run;
 use crate::vehicle::Vehicle;
 use alloc::vec::Vec;
 
+impl Mate {
+    /// Whether they are in no vehicle.
+    fn walks(&self) -> bool {
+        self.seat.is_none() && self.own.as_ref().is_none_or(|own| own.gunner.is_none())
+    }
+}
+
 impl Run {
     /// Everyone of the squad on their feet and at no vehicle's gun: their pad and their eye.
     pub(crate) fn afoot(&self) -> Vec<(u32, [f64; 3])> {
         let eye = |body: &Player| [body.x, body.y, body.z];
         let me = (!self.fallen() && !self.dead && self.gunner.is_none())
             .then(|| (self.squad.as_ref().map_or(0, |squad| squad.me), eye(&self.player)));
-        let mates = self
-            .squad
-            .iter()
-            .flat_map(|squad| &squad.mates)
-            .filter(|mate| mate.up() && mate.own.as_ref().is_none_or(|own| own.gunner.is_none()));
+        let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.up() && mate.walks());
         me.into_iter().chain(mates.map(|mate| (mate.slot, eye(&mate.body)))).collect()
     }
 
@@ -28,7 +31,7 @@ impl Run {
         let me = self.squad.as_ref().map_or(0, |squad| squad.me);
         let mine = self.gunner.is_none().then_some((me, up, &mut self.player));
         let mates = self.squad.iter_mut().flat_map(|squad| &mut squad.mates);
-        let mates = mates.filter(|mate| mate.own.as_ref().is_none_or(|own| own.gunner.is_none()));
+        let mates = mates.filter(|mate| mate.walks());
         for (slot, up, body) in mine.into_iter().chain(mates.map(|mate| (mate.slot, mate.up(), &mut mate.body))) {
             // Whoever is on its roof is not in its way.
             let under = body.motion.height < car.y + car.frame.size()[1] - 0.5;

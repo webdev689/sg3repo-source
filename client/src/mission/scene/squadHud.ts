@@ -111,13 +111,14 @@ export function squadHit(
 
 /** How one of them is, in a word or two; how far they are, of one who is not the player's to order. */
 function state(run: Run, mate: Mate) {
-  const { fall, order, errand = null, mending = null, patch = null, repairing, out, away, p } = mate;
+  const { fall, order, errand = null, mending = null, patch = null, repairing, out, away, aboard, p } = mate;
   if (out) return 'SAFE';
   if (fall) return fall.state === 'down' || fall.state === 'revive' ? 'DOWN' : 'CARRIED';
   if (mending !== null || patch !== null) return 'HEALING';
   if (repairing) return 'MENDING';
   if (away) return 'AWAY';
   if (errand !== null) return 'TO AID';
+  if (aboard !== undefined && obeys(run.company, mate)) return 'ABOARD';
   return obeys(run.company, mate) ? words[order] : `${Math.round(near(p.x, p.z))} M`;
 }
 
@@ -197,19 +198,28 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
   ctx.restore();
 }
 
+/** How far above their head a soldier's name stands, for those who share a vehicle; none for those in the player's. */
+export function nameRow({ squad, ride }: Pick<Run, 'squad' | 'ride'>, { slot, aboard }: Pick<Mate, 'slot' | 'aboard'>) {
+  if (aboard === undefined) return 0;
+  if (aboard === ride?.id) return null;
+  return 11 * squad!.mates.filter((mate) => mate.aboard === aboard && mate.slot < slot).length;
+}
+
 /** Each of them named over their head, and whoever is down marked wherever the player looks. */
 export function drawMates(run: Run, mark: (x: number, y: number, z: number, color: string) => void) {
   const squad = party(run);
   if (!squad || squad.fall) return;
-  for (const { slot, p, fall, out } of squad.mates) {
-    if (out || fall?.by === squad.me || pairedAction(fall?.state)) continue;
+  for (const mate of squad.mates) {
+    const { slot, p, fall, out } = mate,
+      above = nameRow(run, mate);
+    if (above === null || out || fall?.by === squad.me || pairedAction(fall?.state)) continue;
     const land = relief(p.x, p.z),
       ground = Math.max(land, p.motion?.height ?? land);
     if (fall?.by === null) mark(p.x, ground + 0.9, p.z, C.warn);
     const { x, y: head, depth } = g.project(p.x, ground + (fall ? 1.25 : 2.06), p.z);
     if (depth <= 0.4 || x < edge.l || x > 768 + edge.r || head < edge.t - 90 || head > 432 + edge.b) continue;
     // Clear of the compass and the clock under it, however near they stand.
-    const y = Math.max(head, edge.t + (Math.abs(x - 384 - edge.x) < 130 ? 84 : 12));
+    const y = Math.max(head - above, edge.t + (Math.abs(x - 384 - edge.x) < 130 ? 84 : 12));
     ctx.save();
     ctx.globalAlpha *= clamp(1.25 - near(p.x, p.z) / 90, 0.45, 1);
     ctx.font = '9px Space, sans-serif';

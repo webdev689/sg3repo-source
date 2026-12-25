@@ -52,7 +52,7 @@ export interface Inside {
   readonly fill: (body: Axes, base: Point) => void;
 }
 
-/** Where a wheel stands, how it is steered and how far it has rolled. */
+/** Where a wheel stands, how it is steered and the road it has still to roll: less, metres, the farther it has gone. */
 export interface WheelPose {
   readonly x: number;
   readonly z: number;
