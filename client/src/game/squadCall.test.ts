@@ -8,7 +8,9 @@ import { controls, hear } from './controls.ts';
 import { key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
 import type { FieldRun } from './menuState.ts';
 
-const hold = { phase: 'ready', core: { x: 0, z: 0 } } as unknown as NonNullable<FieldRun['hold']>;
+const hold = { phase: 'ready', core: { x: 0, z: 0 }, exit: { phase: 'locked' }, gates: [] } as unknown as NonNullable<
+  FieldRun['hold']
+>;
 const down: Fall = { state: 'down', age: 1, by: null };
 function squadOf(falls: (Fall | null)[] = [], charges = 3): SquadState {
   const mates = [1, 2, 3].map((slot) => ({ slot, p: { x: slot, z: 0 }, fall: falls[slot] ?? null, out: false }));

@@ -114,6 +114,11 @@ fn gate(rig: &Rig, id: usize) -> (String, f64) {
     let Some(Value::Text(bars)) = gates[id].get("bars") else { panic!("no bars") };
     (bars.clone(), number(&gates[id], "hp"))
 }
+/// Whether a gate has been called, which every commander is warned by.
+fn called(rig: &Rig, id: usize) -> bool {
+    let Some(Value::Array(gates)) = hold(rig).get("gates").cloned() else { panic!("no gates") };
+    gates[id].get("called").is_some_and(|at| *at != Value::Null)
+}
 fn machine(rig: &Rig) -> f64 {
     number(hold(rig).get("core").expect("a machine"), "hp")
 }
@@ -147,9 +152,10 @@ fn creatures_come_in_by_the_gates_and_break_a_machine_no_one_defends() {
     let mut rig = deployed(2);
     // Out of everyone's sight, in a corner between the walls.
     stand(&mut rig, -70., -70., 0.);
+    assert!(!(0..8).any(|id| called(&rig, id)), "a warning with nothing to warn of");
     rig.ticks(ticks(58.), IDLE);
     assert!(rig.run.host.is_empty(), "they came before the minute was up");
-    assert!(rig.log.count("alarm") > 0, "no one was warned");
+    assert!((0..8).any(|id| called(&rig, id)), "no one was warned");
     rig.until(200., IDLE, |run| !run.stage.play);
     assert_eq!(text(&rig, "outcome").as_deref(), Some("lost"));
     assert_eq!(machine(&rig), 0.);

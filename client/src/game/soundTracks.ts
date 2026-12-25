@@ -3,9 +3,11 @@
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
+import { AirTrack } from './airTrack.ts';
 import { EarTrack } from './earTrack.ts';
 import { FallTrack } from './fallTrack.ts';
 import { HeldTrack } from './heldTrack.ts';
+import { JobTrack } from './jobTrack.ts';
 import { MomentTrack } from './momentTrack.ts';
 import { PantherTrack } from './pantherTrack.ts';
 import { RescueTrack } from './rescueTrack.ts';
@@ -17,6 +19,8 @@ export class SoundTracks {
   private readonly ear = new EarTrack((ear) => this.send({ kind: 'ear', ear }));
   private readonly falls = new FallTrack((run) => this.ear.open(run));
   private readonly moments = new MomentTrack();
+  private readonly air = new AirTrack();
+  private readonly jobs = new JobTrack();
   private readonly held = new HeldTrack((command) => this.send(command));
   private readonly rescue = new RescueTrack((cue) => this.send(cue));
   private readonly survey = new SurveyTrack((command) => this.send(command));
@@ -36,6 +40,8 @@ export class SoundTracks {
     this.falls.follow(run, (cue) => this.send({ kind: 'aftermath', cue }));
     this.moments.follow(run, (voice, pan, gain) => this.send({ kind: 'fx', voice, pan, gain }));
     this.strikes.heard(run, events);
+    this.jobs.follow(run, this.send, () => this.ear.open(run));
+    this.air.follow(run, this.send, () => this.ear.open(run));
     this.held.follow(run);
     this.survey.follow(run, steady);
     this.panthers.follow(run);

@@ -19,7 +19,8 @@ refined ([[Porting from No Shores]]).
 
 ## How it works
 
-The client is two threads, the page's and the game's, and a third when a player plays alone: the room's own worker.
+The client is two threads, the page's and the game's, with a third when a player plays alone, the room's own worker,
+and another from the first mission on, which composes the planets' music ([[The Planets' Music and Air]]).
 Its code sits in layers that import only downward ([[The Client Has One-Way Layers]]):
 
 | Layer | Runs in | Does |
@@ -32,6 +33,7 @@ Its code sits in layers that import only downward ([[The Client Has One-Way Laye
 | `mission` | The game thread | Draws The Hollow Orbit and its HUD, as ChatGPT built them |
 | `game` | The game thread | Plays the mission: its loop, its input, and the frames it draws |
 | `room` | Its own worker | The room a player plays alone |
+| `music` | Its own worker | Composes a planet's music and plays it into samples, a part ahead of the page |
 
 The page hosts the input, the menus, the sound, the pointer's lock and the title film. The game's thread runs the
 mission and draws into the canvas and the 2D layer's canvas over it, and the two speak in `ToGame` and `ToPage`

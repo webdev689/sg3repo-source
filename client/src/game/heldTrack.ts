@@ -7,11 +7,15 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type { VehicleState } from '../rules/vehicles.ts';
+import { airOf, type AirRun } from './airTrack.ts';
+import { type JobRun, machines } from './jobTrack.ts';
 import { strikeBeds } from './strikeTrack.ts';
 
 type Run = Pick<MissionState, 'step' | 'age' | 'dead' | 'paused' | 'p' | 'vehicles' | 'pursuit' | 'tool'> &
   Parameters<typeof mountOf>[0] &
-  Parameters<typeof strikeBeds>[0];
+  Parameters<typeof strikeBeds>[0] &
+  AirRun &
+  JobRun;
 
 /** Each frame's own motor and ground: how fast its recording runs, idling and flat out, and how fast its tyres' or
  *  tracks' does at 20 m/s. */
@@ -69,11 +73,15 @@ export class HeldTrack {
     if (film && last?.step === run.step)
       for (const [voice, pan, gain] of heardBetween(film, last.age, run.age))
         this.send({ kind: 'fx', voice, pan, gain });
+    // A mission's air is there whatever becomes of the player.
+    const air = airOf(run);
     const played = stageOf(run.step).play ? (run.vehicles ?? []) : [];
     const cars = film?.rolling?.(run) ?? played.map((car) => [car, run.p, car.id === mountOf(run)?.id] as const);
     const sounds = run.dead
-      ? []
+      ? air
       : [
+          ...air,
+          ...machines(run),
           ...cars.flatMap(([car, ear, own]) => motorOf(car, ear, own)),
           ...(film?.held?.(run.age) ?? []),
           ...(run.brought ? strikeBeds(run) : []),

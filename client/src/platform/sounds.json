@@ -1830,6 +1830,281 @@
       },
       "survey": { "use": "Guns, engines and blasts passed in the flight over Raum", "level": 4.82 }
     },
+    "The missions": {
+      "job.start": {
+        "use": "A job of a mission begun",
+        "level": 4.1,
+        "on": "any",
+        "rank": 5,
+        "ducks": 1.4,
+        "heard": -22
+      },
+      "job.step": { "use": "A part of a job done", "level": -0.9, "on": "any", "rank": 4, "heard": -25 },
+      "job.done": {
+        "use": "A job done",
+        "level": 5.9,
+        "on": "any",
+        "rank": 6,
+        "ducks": 2.6,
+        "heard": -20.5,
+        "hits": 0.4,
+        "standIn": "heal"
+      },
+      "job.all": {
+        "use": "The last job done, which opens the way out",
+        "level": 7.5,
+        "on": "any",
+        "rank": 6,
+        "ducks": 4.4,
+        "heard": -19.5,
+        "hits": 0.25,
+        "standIn": "heal"
+      },
+      "exit.call": {
+        "use": "The way out called",
+        "level": 5.6,
+        "on": "any",
+        "rank": 6,
+        "ducks": 2.4,
+        "heard": -20.5
+      },
+      "exit.here": { "use": "The way out open", "level": 6.6, "on": "any", "rank": 6, "ducks": 3, "heard": -19.5 },
+      "wave": {
+        "use": "The enemy called to where you are",
+        "level": 7,
+        "on": "any",
+        "rank": 6,
+        "ducks": 2,
+        "heard": -20.5,
+        "hits": 0.25,
+        "standIn": "alarm"
+      },
+      "mission.won": { "use": "A mission won", "level": 9.5, "on": "any", "rank": 6, "ducks": 7, "heard": -19.5 },
+      "mission.lost": { "use": "A mission lost", "level": 5.3, "on": "any", "rank": 6, "ducks": 8, "heard": -21 },
+      "machine.start": {
+        "use": "A job's machine starting up",
+        "recording": "machine.start",
+        "level": 6.2,
+        "on": "any",
+        "rank": 4,
+        "far": true,
+        "heard": -23
+      },
+      "machine.run": {
+        "use": "A job's machine running",
+        "recording": "machine.run",
+        "level": -2.6,
+        "on": "any",
+        "heard": -29
+      },
+      "machine.stop": {
+        "use": "A job's machine winding down, its work done",
+        "recording": "machine.stop",
+        "level": 3.5,
+        "on": "any",
+        "rank": 4,
+        "far": true,
+        "heard": -24
+      },
+      "cell.lift": {
+        "use": "The heavy cell taken up",
+        "recording": "cell.lift",
+        "level": 5.7,
+        "on": "any",
+        "rank": 3,
+        "heard": -25
+      },
+      "cell.put": {
+        "use": "The heavy cell put down",
+        "recording": "cell.put",
+        "level": 5.5,
+        "on": "any",
+        "rank": 3,
+        "heard": -24
+      },
+      "cell.load": {
+        "use": "The cell locked into its cradle",
+        "recording": "cell.load",
+        "level": 11.4,
+        "on": "any",
+        "rank": 4,
+        "far": true,
+        "heard": -22
+      },
+      "exit.siren": {
+        "use": "The siren at the way out as it is called",
+        "recording": "exit.siren",
+        "level": 1.8,
+        "on": "any",
+        "rank": 4,
+        "far": true,
+        "heard": -23,
+        "hits": 1.2
+      }
+    },
+    "The planets' air": {
+      "air.breeze": {
+        "use": "A light wind over a planet",
+        "recording": "air.breeze",
+        "level": -10.4,
+        "on": ["spore", "frost", "ocean", "desert"],
+        "heard": -36
+      },
+      "air.gale": {
+        "use": "A hard wind over a planet",
+        "recording": "air.gale",
+        "level": -3.8,
+        "on": ["frost", "cinder", "desert", "crystal", "storm"],
+        "heard": -31
+      },
+      "air.rain": {
+        "use": "Rain over a planet",
+        "recording": "air.rain",
+        "level": -1.4,
+        "on": ["spore", "ocean", "storm"],
+        "heard": -31
+      },
+      "air.sand": {
+        "use": "Blown sand, or crystal dust",
+        "recording": "air.sand",
+        "level": -9.4,
+        "on": ["desert", "crystal"],
+        "heard": -33,
+        "hits": 2
+      },
+      "air.surf": {
+        "use": "The sea of an ocean planet",
+        "recording": "air.surf",
+        "level": -7.7,
+        "on": ["ocean"],
+        "heard": -32
+      },
+      "air.lava": {
+        "use": "Lava on a cinder planet",
+        "recording": "air.lava",
+        "level": 3.2,
+        "on": ["cinder"],
+        "heard": -32,
+        "hits": 2
+      },
+      "air.embers": {
+        "use": "Falling cinders",
+        "recording": "air.embers",
+        "level": -4.9,
+        "on": ["cinder"],
+        "heard": -36,
+        "hits": 2
+      },
+      "air.insects": {
+        "use": "What sings in a spore planet's growth",
+        "recording": "air.insects",
+        "level": -11.7,
+        "on": ["spore"],
+        "heard": -36
+      },
+      "air.gust": {
+        "use": "A gust going by",
+        "recording": "air.gust",
+        "level": -1.9,
+        "on": ["frost", "desert", "storm"],
+        "rank": -1,
+        "heard": -28,
+        "hits": 3,
+        "far": true
+      },
+      "air.thunder": {
+        "use": "Thunder",
+        "recording": "air.thunder",
+        "takes": [0, 1.4],
+        "level": 5.9,
+        "on": ["spore", "ocean", "storm"],
+        "rank": -1,
+        "heard": -24,
+        "hits": 0.4
+      },
+      "air.ice": {
+        "use": "Ice or crystal cracking far off",
+        "recording": "air.ice",
+        "level": 9.6,
+        "on": ["frost", "crystal"],
+        "rank": -1,
+        "far": true,
+        "heard": -22
+      },
+      "air.rocks": {
+        "use": "Rocks falling far off",
+        "recording": "air.rocks",
+        "level": 6.6,
+        "on": ["cinder", "desert", "storm"],
+        "rank": -1,
+        "far": true,
+        "heard": -21,
+        "hits": 0.35
+      },
+      "air.eruption": {
+        "use": "An eruption far off",
+        "recording": "air.eruption",
+        "level": 9.2,
+        "on": ["cinder"],
+        "rank": -1,
+        "far": true,
+        "heard": -17
+      },
+      "air.beast": {
+        "use": "A large creature calling far off",
+        "recording": "air.beast",
+        "takes": [0, -3],
+        "level": 7.5,
+        "on": ["spore", "desert"],
+        "rank": -1,
+        "far": true,
+        "heard": -21
+      },
+      "air.chirp": {
+        "use": "A small creature calling",
+        "recording": "air.chirp",
+        "takes": [0, -0.5],
+        "level": -4.2,
+        "on": ["spore", "ocean"],
+        "rank": -1,
+        "heard": -28,
+        "far": true
+      },
+      "air.deep": {
+        "use": "Something calling in the sea",
+        "recording": "air.deep",
+        "level": 6,
+        "on": ["ocean"],
+        "rank": -1,
+        "far": true,
+        "heard": -21,
+        "hits": 0.4
+      },
+      "air.singLow": {
+        "use": "A crystal ringing in the wind, low",
+        "level": 1.4,
+        "on": ["crystal"],
+        "rank": -1,
+        "heard": -25,
+        "far": true
+      },
+      "air.singMid": {
+        "use": "A crystal ringing in the wind",
+        "level": 0.4,
+        "on": ["crystal"],
+        "rank": -1,
+        "heard": -25,
+        "far": true
+      },
+      "air.singHigh": {
+        "use": "A crystal ringing in the wind, high",
+        "level": -1.7,
+        "on": ["crystal"],
+        "rank": -1,
+        "heard": -25,
+        "far": true
+      }
+    },
     "Menus and Sol Court": {
       "click": {
         "use": "A button pressed",
@@ -2010,6 +2285,38 @@
       "fade": 0.8,
       "fight": true
     },
+    "planet.calm": {
+      "use": "On a planet, with nobody about",
+      "room": "planet",
+      "standIn": "sky",
+      "level": -4,
+      "mood": "calm",
+      "fade": 1.6
+    },
+    "planet.near": {
+      "use": "On a planet, near a place that is held",
+      "room": "planet",
+      "standIn": "sky",
+      "level": -4,
+      "mood": "near",
+      "fade": 1.6
+    },
+    "planet.fight": {
+      "use": "On a planet, in a fight",
+      "room": "planet",
+      "standIn": "siege",
+      "level": -8,
+      "mood": "fight",
+      "fight": true
+    },
+    "planet.last": {
+      "use": "On a planet, at the way out",
+      "room": "planet",
+      "standIn": "siege",
+      "level": -8,
+      "mood": "last",
+      "fight": true
+    },
     "depart": {
       "use": "The drive out of the yard",
       "room": "flats",
@@ -2077,6 +2384,7 @@
     "bridge": { "use": "The ship's hum", "level": -6.56, "echo": 0.28 },
     "gallery": { "use": "The wreck, near the wards", "level": -6.56, "echo": 0.87 },
     "vault": { "use": "The deep wreck", "level": -6.56, "echo": 1 },
-    "flats": { "use": "The wind on the flats", "level": -6.56, "echo": 0.1 }
+    "flats": { "use": "The wind on the flats", "level": -6.56, "echo": 0.1, "outside": true },
+    "planet": { "use": "Open country on a planet", "level": 0, "echo": 0.1, "outside": true, "told": true }
   }
 }
