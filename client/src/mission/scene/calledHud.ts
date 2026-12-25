@@ -18,7 +18,7 @@ import { hint } from './hud.ts';
 import { missionPins, missionStrips } from './missionHud.ts';
 import { drawMates } from './squadHud.ts';
 import { bracket, crosshair, foePin, hull } from './rideHud.ts';
-import { abs, clamp, cos, hypot, max, pi, sin } from './shared.ts';
+import { clamp, cos, hypot, max, pi, sin } from './shared.ts';
 import { strikeFlash } from './strikeScene.ts';
 
 type Car = VehicleState & { readonly roam: RoamState };
@@ -293,12 +293,4 @@ export function calledRide(target: number) {
   missionStrips(run);
   const said = advice(own, ride);
   if (said) hint(...said);
-}
-/** Whether a side is bent enough to mend, or the vehicle caught fast, for the buttons a driver has. */
-export function needs(): { mend: boolean; recover: boolean } {
-  const ride = run.ride,
-    car = run.vehicles?.find(({ id }) => id === ride?.id);
-  if (!ride || !called(ride) || ride.chair !== 'wheel' || !car?.roam) return { mend: false, recover: false };
-  const bent = car.roam.sides.some((side) => side > 0.02);
-  return { mend: bent && abs(car.speed) < 3, recover: car.roam.tipped || ride.stuck >= 2 };
 }

@@ -67,7 +67,7 @@ pub(crate) const LOB: Shot = Shot {
 };
 /// The Meerkat's cannon.
 pub(crate) const SHELL: Shot = Shot {
-    what: "shell",
+    what: "tankShell",
     harm: 14.,
     near: 1.2,
     reach: 5.5,

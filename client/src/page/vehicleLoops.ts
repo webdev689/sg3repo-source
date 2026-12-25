@@ -4,7 +4,7 @@
 import type { Sample } from './audioBank.ts';
 import { Wobble } from './scoreTables.ts';
 
-const HZ = 24_000;
+const RATE = 24_000;
 const TURN = 2 * Math.PI;
 
 /** Seconds round, and what is written into them. */
@@ -21,7 +21,7 @@ const LOOPS: Readonly<Record<string, Loop>> = {
         const [push, pin] = [between(0.62, 1), between(1500, 2300)];
         let dull = 0;
         for (let i = 0; i < 1700; i++) {
-          const t = i / HZ;
+          const t = i / RATE;
           dull += 0.3 * (between(-1, 1) - dull);
           const slap = dull * 1.2 * Math.exp(-t * 92) + 0.5 * Math.sin(t * TURN * 108) * Math.exp(-t * 70);
           const tick = 0.13 * Math.sin(t * TURN * pin) * Math.exp(-t * 160);
@@ -35,7 +35,7 @@ const LOOPS: Readonly<Record<string, Loop>> = {
     1,
     (to) => {
       for (let i = 0; i < to.length; i++) {
-        const t = i / HZ;
+        const t = i / RATE;
         let hum = 0;
         for (let part = 1; part <= 6; part++) hum += Math.sin(t * TURN * 500 * part) / part;
         to[i] = 0.32 * hum + 0.3 * Math.asin(Math.sin(t * TURN * 1850));
@@ -48,7 +48,7 @@ const LOOPS: Readonly<Record<string, Loop>> = {
     (to, between) => {
       for (let pair = 0; pair < 58; pair++) {
         const first = Math.floor(between(0, to.length));
-        const [turn, late] = [(between(340, 854) * TURN) / HZ, Math.floor(between(0.013, 0.044) * HZ)];
+        const [turn, late] = [(between(340, 854) * TURN) / RATE, Math.floor(between(0.013, 0.044) * RATE)];
         const dies = between(0.992, 0.997);
         for (let i = 0, loud = between(0.27, 1) ** 2; i < 1900; i++, loud *= dies) {
           const ring = 0.51 * Math.sin(i * turn) + 0.16 * Math.sin(i * turn * 2.509) + between(-0.56, 0.56);
@@ -71,7 +71,7 @@ export function builtLoop(audio: Pick<BaseAudioContext, 'createBuffer'>, voice: 
   if (!loop) return undefined;
   const [seconds, write] = loop;
   const wobble = new Wobble();
-  const buffer = audio.createBuffer(1, Math.round(seconds * HZ), HZ);
+  const buffer = audio.createBuffer(1, Math.round(seconds * RATE), RATE);
   write(buffer.getChannelData(0), (a, b) => a + wobble.next() * (b - a));
   const sample = { buffer, gain: 1, rate: 1 };
   made.set(voice, sample);

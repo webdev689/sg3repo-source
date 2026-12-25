@@ -16,5 +16,15 @@ export function mountOf({ step, pursuit, ride }: Pick<MissionState, 'step' | 'pu
 export const gunned = (ride: RideState): ride is Mount => 'boom' in ride;
 /** Whether it was called down, and is driven where its driver likes. */
 export const called = (ride: RideState): ride is Seat => 'chair' in ride;
+/** Whether a side is bent enough to mend, or the vehicle caught fast, for the buttons a driver has. */
+export function needs({ ride, vehicles }: Pick<MissionState, 'ride' | 'vehicles'>): {
+  mend: boolean;
+  recover: boolean;
+} {
+  const car = vehicles?.find(({ id }) => id === ride?.id);
+  if (!ride || !called(ride) || ride.chair !== 'wheel' || !car?.roam) return { mend: false, recover: false };
+  const bent = car.roam.sides.some((side) => side > 0.02);
+  return { mend: bent && Math.abs(car.speed) < 3, recover: car.roam.tipped || ride.stuck >= 2 };
+}
 /** Whether the player drives it so. */
 export const drives = (ride: RideState | undefined) => !!ride && called(ride) && ride.chair === 'wheel';

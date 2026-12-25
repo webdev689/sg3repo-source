@@ -2,6 +2,7 @@
 // follow the ground each track has run; the turret turns on its ring, the gun tilts in it and the barrel recoils.
 import { artAt } from '../../platform/art.ts';
 import type { Model, Picture, Point } from '../render/g.ts';
+import { WORN, type WornSides, wornAs } from '../render/wornShader.ts';
 import { armour } from './armour.ts';
 import { atan2, cl, cos, hypot, mix, type V } from './kit.ts';
 import { beltPath, gauge, SCALE } from './meerkatGauge.ts';
@@ -105,6 +106,8 @@ export interface MeerkatPose {
   /** How far up into the hull each road wheel is, in the model's metres: front to rear, left before right. */
   springs?: readonly number[] | undefined;
   tint?: Point;
+  /** Its four sides' damage and its dirt, where a player drives it. */
+  wear?: WornSides | undefined;
   /** Burnt out: scorched, its turret off the ring and its gun down. */
   wrecked?: boolean;
 }
@@ -132,7 +135,8 @@ export function mountMeerkat(g: Drawer, rig: MeerkatRig, a: MeerkatPose) {
     hull(-1.05, 0.008, 1.42),
     '#251e20',
   );
-  place(g, rig.hull, body, base, tint);
+  const [plate, rolls, top] = [WORN.hull, WORN.wheel, WORN.turret].map((part) => wornAs(a.wear, WORN.meerkat, part));
+  place(g, rig.hull, body, base, tint, undefined, plate);
   for (const [k, [side, far, rim, cog, tail]] of (
     [
       [-1, a.left / SCALE, rig.wheelL, rig.sprocketL, rig.idlerL],
@@ -142,7 +146,7 @@ export function mountMeerkat(g: Drawer, rig: MeerkatRig, a: MeerkatPose) {
     const x = side * track;
     const lifts = a.springs && stations.map((_, i) => a.springs![2 * i + k] ?? 0);
     const spin = (mesh: Model, f: number, y: number, r: number, own = f) =>
-      place(g, mesh, compose(body, tilt(-far / (r + belt / 2))), hull(x, y, -f), tint, [x, y, -own]);
+      place(g, mesh, compose(body, tilt(-far / (r + belt / 2))), hull(x, y, -f), tint, [x, y, -own], rolls);
     // One wheel, baked amidships, stands at all five stations.
     for (const [i, f] of stations.entries()) spin(rim, f, hub + (lifts?.[i] ?? 0), wheel, 0);
     spin(cog, ...sprocket);
@@ -151,20 +155,20 @@ export function mountMeerkat(g: Drawer, rig: MeerkatRig, a: MeerkatPose) {
       // A shoe's plate was baked facing up, so it darkens as the belt turns it under.
       const shade = 0.66 + 0.34 * cos(way);
       const tone: Point = [tint[0] * shade, tint[1] * shade, tint[2] * shade];
-      place(g, rig.link, compose(body, tilt(way)), hull(x, y, -f), tone);
+      place(g, rig.link, compose(body, tilt(way)), hull(x, y, -f), tone, undefined, rolls);
     }
   }
   const lean = wrecked ? compose(tilt(-0.06), bank(0.1)) : undefined;
   const mount = lean ? compose(body, lean) : body;
   const traverse = compose(mount, turn(a.turret));
   const pivot = hull(ring[0], ring[1] + (wrecked ? 0.05 : 0), ring[2]);
-  place(g, rig.turret, traverse, pivot, tint, ring);
-  place(g, rig[`${arms}Kit`], traverse, pivot, tint, ring);
+  place(g, rig.turret, traverse, pivot, tint, ring, top);
+  place(g, rig[`${arms}Kit`], traverse, pivot, tint, ring, top);
   const joint = move(traverse, [0, trunnion[1] - ring[1], trunnion[2] - ring[2]], pivot);
   const gun: Axes = compose(traverse, tilt(wrecked ? -0.16 : a.gun));
   const { muzzle, recoil } = guns[arms];
-  place(g, rig[`${arms}Mount`], gun, joint, tint, trunnion);
-  place(g, rig[`${arms}Gun`], gun, move(gun, [0, 0, recoil * a.kick], joint), tint, trunnion);
+  place(g, rig[`${arms}Mount`], gun, joint, tint, trunnion, top);
+  place(g, rig[`${arms}Gun`], gun, move(gun, [0, 0, recoil * a.kick], joint), tint, trunnion, top);
   const end: V = move(gun, [0, muzzle[1] - trunnion[1], muzzle[2] - trunnion[2]], joint);
   return { hull, gun, joint, muzzle: end };
 }

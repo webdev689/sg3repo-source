@@ -9,8 +9,7 @@ import { offeredMount } from './intake.ts';
 import { missionOf } from './missionHud.ts';
 import { canCall, landedNear } from './supportCue.ts';
 import { replaySite } from '../records.ts';
-import { needs } from './calledHud.ts';
-import { called, gunned, mountOf, type Seat } from '../mount.ts';
+import { called, gunned, mountOf, type Seat, needs } from '../mount.ts';
 import { handsFull } from '../squad.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, readTag, run, touches } from './frame.ts';
@@ -38,7 +37,7 @@ function seatButtons(mount: Seat): Button[] {
   const arr: Button[] = [['OUT', 624, 240, 24, 'e']];
   if (gunned(mount)) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']);
   if (mount.chair !== 'wheel') return arr;
-  const { mend, recover } = needs();
+  const { mend, recover } = needs(run);
   arr.push(['BRAKE', 609, 302, 25, 'brake'], ['SLIDE', 639, 357, 22, 'slide']);
   if (!gunned(mount)) arr.push(['BACK', 689, 302, 25, 'back']);
   if (recover) arr.push(['STUCK', 564, 240, 24, 'r']);

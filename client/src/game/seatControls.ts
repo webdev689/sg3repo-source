@@ -42,22 +42,22 @@ export function seatKeys(shell: Shell, seat: Seat, input: Held): void {
 /** The pad. Whether it asks to get out. */
 export function seatPad(shell: Shell, seat: Seat, pad: Pad, input: Held): boolean {
   const axis = (i: number) => stick(pad.axes[i] || 0);
-  const on = (i: number) => !!pad.pressed[i],
-    tap = (i: number) => on(i) && !shell.bindings[i];
-  const slow = (shell.prefs.padSens ?? 1) * (on(6) && gunned(seat) ? 0.52 * (shell.prefs.adsSens ?? 1) : 1);
+  const held = (i: number) => !!pad.pressed[i],
+    tap = (i: number) => held(i) && !shell.bindings[i];
+  const slow = (shell.prefs.padSens ?? 1) * (held(6) && gunned(seat) ? 0.52 * (shell.prefs.adsSens ?? 1) : 1);
   input.turn += axis(2) * slow;
   input.tilt -= axis(3) * slow;
   if (gunned(seat)) {
-    input.fire ||= on(7) && !shell.waitForTrigger;
-    input.aim ||= on(6);
+    input.fire ||= held(7) && !shell.waitForTrigger;
+    input.aim ||= held(6);
   }
   if (drives(seat)) {
     input.x += axis(0);
     // A car's pedals are its triggers. The tank's fire its gun, so its stick is both.
-    input.z += gunned(seat) ? -axis(1) : Number(on(7) && !shell.waitForTrigger) - Number(on(6));
-    input.brake ||= on(0);
-    input.sprint ||= on(2);
-    input.mend ||= on(gunned(seat) ? 4 : 5);
+    input.z += gunned(seat) ? -axis(1) : Number(held(7) && !shell.waitForTrigger) - Number(held(6));
+    input.brake ||= held(0);
+    input.sprint ||= held(2);
+    input.mend ||= held(gunned(seat) ? 4 : 5);
     if (tap(11)) shell.act('reload');
   }
   if (tap(9)) shell.togglePause();

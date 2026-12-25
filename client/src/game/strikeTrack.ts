@@ -95,6 +95,8 @@ function happened({ what, x, z, size, on }: OrdnanceEvent, run: Run): StrikeSoun
       ];
     case 'lob':
       return [{ voice: 'lobber.burst', ...place, gap: 0.03 }];
+    case 'tankShell':
+      return [{ voice: 'lobber.burst', ...place, gap: 0.03, rate: 0.78 }];
     case 'lobBounce': {
       const gain = Math.max(0.15, Math.min(1, size / 9));
       return [{ voice: 'lobber.bounce', ...place, gain, rate: on === 'soil' ? 0.9 : 1.06, gap: 0.04 }];

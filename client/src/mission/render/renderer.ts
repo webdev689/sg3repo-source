@@ -10,10 +10,10 @@ import { unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
 import { focuser } from './focus.ts';
-import type { Camera, FieldG, Model, Overhead, Picture, Point } from './g.ts';
+import type { Camera, FieldG, Overhead, Picture, Point } from './g.ts';
+import { modelFleet, POSE, POSE_FLOATS } from './modelFleet.ts';
 import { overhead } from './overhead.ts';
 import {
-  FLOATS,
   type Basis,
   type Bucket,
   type Mode,
@@ -27,7 +27,6 @@ import {
   ground,
   group,
   modelPlanes,
-  modelVisible,
   pack,
   project,
   rgb,
@@ -41,18 +40,13 @@ import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
 import { strikeLayer } from './strikeLayer.ts';
+import { wornModels } from './wornModels.ts';
 
 /** A batch on the GPU: its specs in drawing order, and the buffer of their vertices (none when it has none). */
 interface Batch {
   readonly specs: readonly Spec[];
   readonly buffer: GPUBuffer | null;
   readonly models: Bucket['models'];
-}
-
-interface Resident {
-  readonly buffer: GPUBuffer;
-  readonly poses: number[];
-  drawn: number;
 }
 
 /** A picture's texture, and the bind group the shader reads it through. */
@@ -76,15 +70,6 @@ const VERTEX: GPUVertexBufferLayout = {
     { shaderLocation: 1, offset: 12, format: 'float32x3' },
     { shaderLocation: 2, offset: 24, format: 'float32x2' },
   ],
-};
-
-// A model's second buffer advances only between instances. Five vec3s
-// are the three basis columns, origin and tint, with no uniform padding.
-const POSE_FLOATS = 15;
-const POSE: GPUVertexBufferLayout = {
-  arrayStride: POSE_FLOATS * 4,
-  stepMode: 'instance',
-  attributes: [3, 4, 5, 6, 7].map((shaderLocation, i) => ({ shaderLocation, offset: i * 12, format: 'float32x3' })),
 };
 
 /** Glow adds its light to what is drawn: ONE, ONE. */
@@ -282,60 +267,13 @@ export async function renderer(
     samples: GPUTexture | null = null,
     screen = target();
 
-  // Pool poses from both cached and moving scenery. One draw per distinct
-  // part, one contiguous pose upload, and no repeated mesh or atlas copies.
-  const resident = new Map<Model, Resident>();
-  let poses = new Float32Array(0),
-    poseBuffer: GPUBuffer | null = null;
-  function drawModels(pass: GPURenderPassEncoder): void {
-    let count = 0;
-    let planes: ReturnType<typeof modelPlanes> | undefined;
-    for (const { models } of list) {
-      if (!models) continue;
-      // A cached pose can re-enter the view when the player turns. Cull
-      // here, after the frame camera has been set, never in cache().
-      planes ??= modelPlanes(g.cam, m, uniforms[AT.zoomX]!, uniforms[AT.zoomY]!);
-      for (const [mesh, rows] of models) {
-        let part = resident.get(mesh);
-        for (let i = 0; i < rows.length; i += POSE_FLOATS) {
-          if (!modelVisible(mesh, planes, rows, i)) continue;
-          if (!part) {
-            const buffer = device.createBuffer({ size: mesh.vertices.byteLength, usage: vertices });
-            device.queue.writeBuffer(buffer, 0, mesh.vertices);
-            part = { buffer, poses: [], drawn: frames };
-            resident.set(mesh, part);
-          }
-          part.drawn = frames;
-          for (let j = 0; j < POSE_FLOATS; j++) part.poses.push(rows[i + j]!);
-          count += POSE_FLOATS;
-        }
-      }
-    }
-    if (!count) return;
-    if (!poseBuffer || poses.length < count) {
-      poses = new Float32Array(Math.max(poses.length * 2, count));
-      poseBuffer?.destroy();
-      poseBuffer = device.createBuffer({ size: poses.byteLength, usage: vertices });
-    }
-    pass.setPipeline(modeled);
-    pass.setVertexBuffer(1, poseBuffer);
-    let cursor = 0;
-    let atlas: Picture | undefined;
-    for (const [mesh, part] of resident) {
-      if (!part.poses.length) continue;
-      const start = cursor;
-      poses.set(part.poses, cursor);
-      cursor += part.poses.length;
-      part.poses.length = 0;
-      if (atlas !== mesh.texture) {
-        atlas = mesh.texture;
-        pass.setBindGroup(1, useTex(atlas));
-      }
-      pass.setVertexBuffer(0, part.buffer);
-      pass.draw(mesh.vertices.length / FLOATS, (cursor - start) / POSE_FLOATS, 0, start / POSE_FLOATS);
-    }
-    device.queue.writeBuffer(poseBuffer, 0, poses, 0, count);
-  }
+  const planes = () => modelPlanes(g.cam, m, uniforms[AT.zoomX]!, uniforms[AT.zoomY]!);
+  const fleet = modelFleet(device, POSE_FLOATS);
+  const worn = strikes
+    ? wornModels(device, {
+        ...{ format, depth: DEPTH, vertex: VERTEX, frame: frameLayout, shadows: receivers, strikes: strikes.layout },
+      })
+    : undefined;
 
   const g: FieldG = {
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
@@ -423,8 +361,8 @@ export async function renderer(
       if (sunlight && usage !== 'visible') casters.push(entry.batch);
       if (usage !== 'light') list.push(entry.batch);
     },
-    model(mesh, x, y, z, origin, tint) {
-      if (!mesh.vertices.length) return;
+    model(mesh, x, y, z, origin, tint, wear) {
+      if (!mesh.vertices.length || (wear && worn?.take(mesh, [...x, ...y, ...z, ...origin, ...tint, ...wear]))) return;
       group((b.models ??= new Map()), mesh).push(...x, ...y, ...z, ...origin, ...tint);
     },
     tri: (p, q, r, c) => face(b.plain, p, q, r, null, c),
@@ -568,7 +506,15 @@ export async function renderer(
             pass.draw(len, 1, off);
           }
         }
-        if (!glowPass) drawModels(pass);
+        if (glowPass) continue;
+        const models = list.map((batch) => batch.models);
+        fleet.draw(pass, modeled, models, planes, frames, (atlas) => pass.setBindGroup(1, useTex(atlas)));
+        const wears = worn?.draw(pass, planes, frames, (atlas) => {
+          useTex(atlas);
+          return textures.get(atlas)!.texture;
+        });
+        // The glows read no picture, but one of their own layout still has to be bound.
+        if (wears) pass.setBindGroup(1, blank);
       }
       strikes?.over(pass);
       pass.end();
@@ -581,16 +527,8 @@ export async function renderer(
         texture.destroy();
         textures.delete(c);
       }
-      for (const [part, { buffer, drawn }] of resident) {
-        if (frames - drawn <= UNDRAWN_MOST) continue;
-        buffer.destroy();
-        resident.delete(part);
-      }
-      if (!resident.size && poseBuffer) {
-        poseBuffer.destroy();
-        poseBuffer = null;
-        poses = new Float32Array(0);
-      }
+      fleet.prune(frames - UNDRAWN_MOST);
+      worn?.prune(frames - UNDRAWN_MOST);
     },
   };
   return g;

@@ -1,6 +1,7 @@
 // The Panther posed on whatever ground it stands on: the hull on its springs, each wheel at its own height, the turret
 // on its ring and the gun in it.
 import type { Point } from '../render/g.ts';
+import { WORN, type WornSides, wornAs } from '../render/wornShader.ts';
 import { hubs, tyreRadius } from '../field/pantherDrive.ts';
 import { bank, compose, type Drawer, move, place, tilt, turn, type PantherRig } from '../field/pantherRig.ts';
 import { cl, cos, max, sin, type V } from '../field/kit.ts';
@@ -25,6 +26,8 @@ export interface PantherPose {
   /** Its axles are broken: a wheel droops only so far below the hull, then folds under it. */
   readonly loose: boolean;
   readonly tint: Point;
+  /** Its four sides' damage and its dirt, where a player drives it. */
+  readonly wear?: WornSides;
 }
 
 /** Where a wheel stands, how it is steered and how far it has rolled. */
@@ -44,7 +47,7 @@ export function mountPanther(
   wheel: (index: number) => WheelPose,
   floor: (x: number, z: number) => number,
 ) {
-  const { x, y, z, yaw, tint } = a;
+  const { x, y, z, yaw, tint, wear } = a;
   const body = compose(turn(yaw), compose(tilt(a.pitch), bank(a.roll)));
   const base: Point = [x, y, z];
   const hull = (u: number, v: number, w: number) => move(body, [u, v, w], base);
@@ -65,7 +68,7 @@ export function mountPanther(
       '#251e20',
     );
   }
-  place(g, rig.hull, body, base, tint);
+  place(g, rig.hull, body, base, tint, undefined, wornAs(wear, WORN.panther, WORN.hull));
   for (const [i, [id, u, w]] of hubs.entries()) {
     const { steer, travel, x: cx, z: cz, lift } = wheel(i);
     const spin = tilt(travel / tyreRadius);
@@ -93,7 +96,8 @@ export function mountPanther(
       };
       g.quad(corner(-0.246, -0.26), corner(0.246, -0.26), corner(0.243, 0.31), corner(-0.243, 0.31), '#181416');
     }
-    place(g, rig[id], compose(axle, spin), pos, tint, [u, tyreRadius, w]);
+    const rolls = wornAs(wear, WORN.panther, WORN.wheel);
+    place(g, rig[id], compose(axle, spin), pos, tint, [u, tyreRadius, w], rolls);
   }
   const traverse = compose(body, turn(a.gunYaw));
   const pivot = move(body, socket, base);

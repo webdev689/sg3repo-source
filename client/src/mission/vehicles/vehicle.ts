@@ -31,8 +31,6 @@ const PENNANT: Readonly<Partial<Record<Gun, string>>> = {
   Dorset: '#e2963a',
 };
 const SCORCHED: Point = [0.5, 0.42, 0.39];
-/** The mud a vehicle picks up, over its paint. */
-const SILT: Point = [1.02, 0.8, 0.6];
 
 /** Each gun as it fires: how long its barrel takes to run out again, how big its flash is and how long that shows. */
 const FIRES: Readonly<Record<Arms, readonly [runs: number, flash: number, shows: number]>> = {
@@ -158,11 +156,11 @@ export function drawVehicle(
   const lit = car.struck !== null && !dead ? 0.55 * cl(1 - (t - car.struck) / 0.11) : 0;
   const { roam } = car;
   const clean = coat ?? (car.side && PAINT[car.side]) ?? OURS;
-  const mud = 0.62 * (roam?.dirt ?? 0);
-  const paint = clean.map((v, i) => mix(v, SILT[i]!, mud));
   // A beaten hull is blackened as far as it is beaten, so a repair can be seen to clean it.
-  const burnt = dead ? sm(age * 3) : 0.5 * worn(car);
-  const tint = paint.map((v, i) => mix(v, SCORCHED[i]!, burnt) * (1 + lit)) as unknown as Point;
+  const burnt = dead ? sm(age * 3) : 0.5 * cl(1 - car.hp / car.full);
+  const tint = clean.map((v, i) => mix(v, SCORCHED[i]!, burnt) * (1 + lit)) as unknown as Point;
+  /** How much of a lamp still burns, by how hard its end was hit and what it takes to break it. */
+  const burns = (end: 0 | 2, breaks: number) => 1 - sm(((roam?.sides[end] ?? 0) - breaks + 0.06) / 0.1);
   const shot = car.turret.fired === null ? 9 : t - car.turret.fired;
   const warm = raider?.duty === 'warn' ? raider.charge : raider?.duty === 'fire' ? 1 : 0;
   const arms = roam?.arms ?? (car.frame === 'meerkat' ? 'cannon' : 'roof');
@@ -177,6 +175,7 @@ export function drawVehicle(
       kick: dead ? 0 : kick,
       ...(arms !== 'roof' && { arms }),
       springs: dead ? undefined : roam?.springs.map((up) => up / SCALE),
+      wear: roam,
       tint,
       wrecked: dead,
     });
@@ -190,8 +189,8 @@ export function drawVehicle(
     ailing(g, car, mount.hull(0, 1.32, 1.1), t, steady);
     if (car.running)
       for (const s of [-1, 1]) {
-        g.glow(...mount.hull(0.74 * s, 0.86, -1.72), 0.9 * SCALE, foe ? '#ffb45c' : '#cfe6ee', 0.9);
-        g.glow(...mount.hull(0.8 * s, 0.8, 1.72), 0.4 * SCALE, '#ff2d15', 0.6 + car.braking);
+        g.glow(...mount.hull(0.74 * s, 0.86, -1.72), 0.9 * SCALE, foe ? '#ffb45c' : '#cfe6ee', 0.9 * burns(0, 0.65));
+        g.glow(...mount.hull(0.8 * s, 0.8, 1.72), 0.4 * SCALE, '#ff2d15', (0.6 + car.braking) * burns(2, 0.65));
       }
     const eye = move(mount.gun, [0.3, 0.16, -0.3], mount.joint);
     if (warm > 0) {
@@ -233,6 +232,7 @@ export function drawVehicle(
       sag: 0.16 * settle,
       loose: dead,
       tint,
+      ...(roam && { wear: roam }),
     },
     (i) => {
       const [, u, w] = hubs[i]!;
@@ -257,9 +257,10 @@ export function drawVehicle(
     const beam = foe ? '#ffc073' : '#cfe6ee';
     for (const s of [-1, 1]) {
       const head = mount.hull(0.953 * s, 1.14, -2.676);
-      g.glow(...head, 1.3, beam, foe ? 0.95 : 0.5);
-      g.glow(...head, 0.5, foe ? '#ffe2ac' : '#ffffff', foe ? 1.14 : 0.8);
-      g.glow(...mount.hull(0.927 * s, 1.184, 2.535), 0.62 + car.braking * 0.7, '#ff2d15', 0.6 + car.braking);
+      const [lamp, tail] = [burns(0, s > 0 ? 0.34 : 0.58), burns(2, s > 0 ? 0.52 : 0.28)];
+      g.glow(...head, 1.3, beam, (foe ? 0.95 : 0.5) * lamp);
+      g.glow(...head, 0.5, foe ? '#ffe2ac' : '#ffffff', (foe ? 1.14 : 0.8) * lamp);
+      g.glow(...mount.hull(0.927 * s, 1.184, 2.535), 0.62 + car.braking * 0.7, '#ff2d15', (0.6 + car.braking) * tail);
     }
   }
   if (foe) {
