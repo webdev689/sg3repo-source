@@ -4,7 +4,14 @@ import room from '../../generated/wasm/room.wasm';
 import { realClock } from '../../shared/rooms/clock.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { openRoomDoor } from '../../shared/rooms/roomDoor.ts';
-import { KEEP_APART_MS, PLACEHOLDER_AWAY_MS, RoomHost, type Saves, type Socket } from '../../shared/rooms/roomHost.ts';
+import {
+  KEEP_APART_MS,
+  PLACEHOLDER_AWAY_MS,
+  RoomHost,
+  type Saves,
+  type Signed,
+  type Socket,
+} from '../../shared/rooms/roomHost.ts';
 import { COURT, COURT_PLACES, savedGame } from '../../shared/rooms/roomNames.ts';
 import { CLOSES } from '../../shared/rooms/closes.ts';
 import { addressOf, networkKey } from '../accounts/address.ts';
@@ -56,13 +63,14 @@ export class RoomObject extends DurableObject<Env> {
     const own = companyIn(name),
       solo = soloIn(name),
       flies = solo !== null || own?.place === 'mission';
-    const load: Saves['load'] = ({ account, slot }) => accounts.loadSave(account, savedGame(slot));
+    const load = ({ account, slot }: Signed, played?: boolean) => accounts.loadSave(account, savedGame(slot), played);
+    const arrived = async (whose: Signed, played?: boolean): Promise<string> => {
+      const [file, crew] = await Promise.all([load(whose, played), accounts.crew(whose.account, whose.slot)]);
+      return JSON.stringify({ slot: whose.slot, file, crew } satisfies Arrived);
+    };
     const saves: Saves = flies
       ? {
-          load: async (whose) => {
-            const [file, crew] = await Promise.all([load(whose), accounts.crew(whose.account, whose.slot)]);
-            return JSON.stringify({ slot: whose.slot, file, crew } satisfies Arrived);
-          },
+          load: arrived,
           keep: ({ account, slot }, paid) => accounts.pay(account, savedGame(slot), paid),
         }
       : { load, keep: ({ account, slot }, file, first) => accounts.keepSave(account, savedGame(slot), file, first) };
@@ -83,7 +91,8 @@ export class RoomObject extends DurableObject<Env> {
         const missions = openMissionDoor({
           ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, war: () => this.war },
           count: (result) => accounts.count(result),
-          load: (whose) => saves.load(whose),
+          // Whoever is settled may have left, and be playing another of their commanders.
+          load: (whose) => arrived(whose, false),
           leader: () => solo ?? this.leader,
           pay: (whose, paid) => this.host!.keep(whose, JSON.stringify(paid)),
         });

@@ -33,8 +33,8 @@ export class ForRooms extends WorkerEntrypoint<Env> {
     return redeem(this.env.DB, ticket, room, Date.now());
   }
 
-  async loadSave(account: string, game: string): Promise<string | null> {
-    const save = await loadSave(this.env.DB, account, game, Date.now());
+  async loadSave(account: string, game: string, played?: boolean): Promise<string | null> {
+    const save = await loadSave(this.env.DB, account, game, Date.now(), played);
     return save && dressed(this.env.DB, account, game, save);
   }
 

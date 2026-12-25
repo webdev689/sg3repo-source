@@ -117,9 +117,10 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   the accounts trust the rooms: the service binding is the only way in.
 - **Saves.** Each account keeps one save for each of its four commanders (`saves.ts`, `savedGame` in
   `shared/rooms/roomNames.ts`): the room loads the one its ticket's slot names when a player joins, and keeps it each
-  time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. The one loaded or kept
-  last is the commander last played, whose vessel a Company is aboard and whose faction Discord shows. A save is JSON
-  of at most 12 KB under a game's name, and goes with its account.
+  time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. The one loaded to play
+  or kept last is the commander last played, whose vessel a Company is aboard and whose faction Discord shows; one a
+  mission's room only looks at, as it settles what they came back with, is not. A save is JSON of at most 12 KB under a
+  game's name, and goes with its account.
 - **Crews.** Each commander's crew is a row of its own (`crews.ts`, `crews`): its Starfarers, their gear, the vessel's
   stores, what was bought and the Credits left. Only the accounts write it and only the room writes the save, so neither
   overwrites the other. A crew is made the first time it is asked for once the save names a Foundry, and is paid what
