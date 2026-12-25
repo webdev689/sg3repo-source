@@ -106,7 +106,9 @@ test("the owner's picks play for the Dorset guns' parts and the blades, and the 
     assert.equal(pickFor('shard' + maker), 'freesound/blade.impact');
 });
 
-test('a pick plays at its own pitch once decoded, and one that fails leaves the kit its take', async () => {
+/** A Longwatch whose shot has a pick, which `load` fetches, heard as the buffer and the speed of each take. `more` is
+ *  what its clock has besides. */
+function longwatch(load: () => Promise<ArrayBuffer>, more: object = {}) {
   const takes = { Longwatch: [0, 1], 'Longwatch-clear': [0, 1] };
   const events = {
     fireLongwatch0: [
@@ -118,31 +120,32 @@ test('a pick plays at its own pitch once decoded, and one that fails leaves the 
   const sheet = new ArrayBuffer(6 + header.length);
   new DataView(sheet).setUint32(0, header.length, true);
   new Uint8Array(sheet, 4).set(header);
-  let offline = true;
-  const load = (name: string) =>
-    name === 'mission/arms/cues'
-      ? Promise.resolve(sheet.slice(0))
-      : offline
-        ? Promise.reject(Error('offline'))
-        : Promise.resolve(new ArrayBuffer(1));
   const [pick, own] = [{ pick: true }, { getChannelData: () => new Float32Array(1) }];
   const audio = {
     currentTime: 1,
     createBuffer: () => own,
     decodeAudioData: () => Promise.resolve(pick),
+    ...more,
   } as unknown as BaseAudioContext;
   const kit = new ArmorySound();
   const heard: unknown[] = [];
   const fire = () =>
     kit.play(
       audio,
-      load,
+      (name) => (name === 'mission/arms/cues' ? Promise.resolve(sheet.slice(0)) : load()),
       'fireLongwatch0',
       1,
       0,
       () => true,
       (sample) => heard.push([sample.buffer, sample.rate]),
     );
+  return { fire, heard, pick, own };
+}
+
+test('a pick plays at its own pitch once decoded, and one that fails leaves the kit its take', async () => {
+  let offline = true;
+  const load = () => (offline ? Promise.reject(Error('offline')) : Promise.resolve(new ArrayBuffer(1)));
+  const { fire, heard, pick, own } = longwatch(load);
   await fire();
   offline = false;
   await fire();
@@ -150,6 +153,34 @@ test('a pick plays at its own pitch once decoded, and one that fails leaves the 
     [own, 1.2],
     [pick, 1],
   ]);
+});
+
+test("a pick that is late leaves each shot the kit's take, and is asked for once", async () => {
+  let asks = 0;
+  let arrive = (_bytes: ArrayBuffer) => {};
+  const load = () => {
+    asks++;
+    return new Promise<ArrayBuffer>((resolve) => (arrive = resolve));
+  };
+  const { fire, heard, pick, own } = longwatch(load);
+  await fire();
+  await fire();
+  assert.deepEqual(heard, [
+    [own, 1.2],
+    [own, 1.2],
+  ]);
+  assert.equal(asks, 1);
+  arrive(new ArrayBuffer(1));
+  await fire();
+  assert.deepEqual(heard[2], [pick, 1]);
+  assert.equal(asks, 1);
+});
+
+test('on an offline clock, which waits, a shot is always its pick', async () => {
+  const slow = () => new Promise<ArrayBuffer>((resolve) => setTimeout(() => resolve(new ArrayBuffer(1)), 60));
+  const { fire, heard, pick } = longwatch(slow, { startRendering: () => {} });
+  await fire();
+  assert.deepEqual(heard, [[pick, 1]]);
 });
 
 test("the heavy strike loses its wind-up's whistle and keeps its body and its blow", () => {
