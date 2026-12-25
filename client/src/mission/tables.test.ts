@@ -3,7 +3,7 @@ import { callClock } from './ordnance/clock.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fragRelease, guns, release } from './arms/guns.ts';
+import { guns } from './arms/guns.ts';
 import { SCALE } from './field/meerkatGauge.ts';
 import { carapace } from './scene/bulwark.ts';
 import { issues, REACH, STRIKE, swing } from './hostiles/soldierIssue.ts';
@@ -78,15 +78,13 @@ test("the stores stand where the room's do", () => {
   );
 });
 
-test("a frag's clock and the hands' release points are the room's", () => {
+test("a frag's clock is the room's", () => {
   assert.deepEqual(Object.values(fragClock), [
     one('tables.rs', 'FRAG_RELEASE_AT'),
     one('tables.rs', 'FRAG_RECOVER'),
     one('tables.rs', 'FRAG_FUSE'),
     one('tables.rs', 'FRAG_END'),
   ]);
-  assert.deepEqual(Object.values(release), constant('tables.rs', 'RELEASE'));
-  assert.deepEqual(Object.values(fragRelease), constant('tables.rs', 'FRAG_RELEASE'));
 });
 
 test("each gun's magazine, rate, reload, commit and sound are the room's", () => {

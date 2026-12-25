@@ -38,7 +38,7 @@ class DeriveArmsTests(unittest.TestCase):
         self.assertEqual(out["icons.png"], b"icons")
         self.assertEqual(out["large.png"], b"large")
         self.assertEqual(out["beacon.png"], b"hands")
-        self.assertEqual(out["clasp.png"], b"clasp")
+        self.assertNotIn("clasp.png", out)
 
     def test_each_tone_packs_its_sheets_in_order_and_the_table_names_them(self):
         out = derive_arms.files(script(ARMORY))
@@ -53,7 +53,7 @@ class DeriveArmsTests(unittest.TestCase):
         self.assertEqual(table["clips"], {"Crimson": {"Idle": {"ms": [360], "columns": 1}}})
         self.assertEqual(table["glyphs"], ARMORY["glyphs"])
         self.assertEqual(table["beacon"], {"poses": [[[1, 2, 3, 4, 5, 6]]], "colors": [[0, 1]]})
-        self.assertEqual(table["clasp"], {"cell": [152, 158], "pivot": [22, 24]})
+        self.assertNotIn("clasp", table)
 
     def test_a_missing_tone_is_refused(self):
         armory = {**ARMORY, "art": {"1": ARMORY["art"]["1"]}}

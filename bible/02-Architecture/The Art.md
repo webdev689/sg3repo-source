@@ -11,6 +11,8 @@ code:
   - tools/stargrim/derive_items.py
   - tools/stargrim/items.cjs.in
   - tools/stargrim/derive_drill.py
+  - tools/stargrim/derive_throws.py
+  - client/src/mission/arms/throws.ts#drawThrow
   - client/src/platform/loot.ts#lootIcon
   - client/src/mission/itemArt.ts#drawItem
   - vite.config.ts
@@ -53,6 +55,11 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   ([[The Repair Tool Is Drawn in Code, and Held in One Hand]]), which is not in the repository.
   `tools/stargrim/drill_sheets.txt` holds what it drew, packed, and `derive_drill.py` unpacks it into two sheets: the
   drill, a cell for each step of its spin, grade and push, and the hand, a cell for each push and skin tone.
+- **The hands that throw a frag or a beacon** are drawn by the same kit
+  ([[The Throws Are Drawn in Code, With the Hands That Make Them]]). `tools/stargrim/throw_sheets.txt` holds its
+  pictures, a sheet in skin and one in steel, and `throw_cels.json` when each shows and where: `derive_throws.py`
+  unpacks both. `arms/throws.ts` draws them, and gives the skin its tone. What flies and lands is built of flat faces in
+  `arms/frag.ts` and `arms/beacon.ts`, to look the same.
 - **The opening's film** is ChatGPT's own up to 72.96 seconds, a keyframe before its prompt. From there
   `derive_opening.py` draws the title again with the opening kit's renderer, its prompt changed to "PRESS START"
   ([[The Opening Film Always Plays]]). It needs Linux on x86-64 with Node, g++ and Python, and takes half a minute.
