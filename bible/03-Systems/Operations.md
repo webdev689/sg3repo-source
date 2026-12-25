@@ -142,6 +142,10 @@ its map.
 - **Briefing** has the mission's own ground from above, the two missions, the five difficulties, the jobs and the map's
   key. A press on the map, WASD, a stick or a job's row moves the landing. What the map cannot take, water or a
   mountainside, moves it to the nearest ground that can, and says why and how far.
+- **Hard, Brutal and Grim open at commander levels 10, 20 and 30**
+  ([[Harder Missions Open With the Commander's Level]]). `difficultyLevels` in `shared/crew/commanderCareer.ts` has the
+  levels. In a Company the leader's counts: the page shows what is locked (`briefingPanel.ts`), and the room plans
+  nothing harder (`hardestFor` in `server/rooms/mission.ts`).
 - **Every place the enemy guards is on the map**: a camp glows and has a spike for each nest, a guard post is a small
   ring. Under it stands what the landing means, by the very ranges the rules use: guards see you land within 30 m of a
   place's edge, hear your shots within 48 m, or none is near. `briefingPanel.test.ts` reads those two from the rules.

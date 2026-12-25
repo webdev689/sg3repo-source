@@ -48,7 +48,7 @@ test('a landing that was moved says why and how far, and one put a step aside do
 });
 
 test('the orders number the jobs as the map does, count every place held, and take no markup from a name', () => {
-  const orders = ordersPanel('open', 2, map);
+  const orders = ordersPanel('open', 2, map, 12);
   assert.deepEqual(
     [...orders.matchAll(/data-do="job:(\d)"/g)].map(([, n]) => n),
     ['0', '1', '2'],
@@ -61,10 +61,27 @@ test('the orders number the jobs as the map does, count every place held, and ta
     map.jobs.map((job) => jobWords(job)[0]),
     ['Start the machine and stay by it', 'Break 3 nests', 'Carry the cell to its cradle'],
   );
-  assert.doesNotMatch(ordersPanel('open', 2, undefined), /data-do="job/, 'none until the map is there');
+  assert.doesNotMatch(ordersPanel('open', 2, undefined, 12), /data-do="job/, 'none until the map is there');
   const hold: BriefMap = { ...map, kind: 'hold', camps: [], jobs: [{ task: 'hold', name: '', x: 0, z: 0 }] };
-  assert.doesNotMatch(ordersPanel('hold', 0, hold), /data-do="job/, 'the landing by the machine is not picked');
+  assert.doesNotMatch(ordersPanel('hold', 0, hold, 1), /data-do="job/, 'the landing by the machine is not picked');
   assert.match(briefStage({ world: '<b>', site: 'Fen' }), /&lt;b&gt;/);
+});
+
+test('a difficulty their level does not open yet says what does, and the rest of a Company go by the one chosen', () => {
+  const pressable = (own: number | null) =>
+    [...ordersPanel('open', 1, map, own).matchAll(/data-do="level:(\d)"[^>]*>/g)].filter(
+      ([tag]) => !tag.includes('disabled'),
+    );
+  assert.deepEqual(
+    [4, 10, 20, 30, null].map((own) => pressable(own).length),
+    [2, 3, 4, 5, 0],
+  );
+  const early = ordersPanel('open', 1, map, 4);
+  assert.match(early, /disabled data-locked aria-label="Hard. Opens at commander level 10"/);
+  assert.match(early, /Hard opens at commander level 10. You are level 4\./);
+  assert.doesNotMatch(ordersPanel('open', 4, map, 30), /opens at|locked/);
+  assert.match(ordersPanel('open', 4, map, null), /data-do="level:4" aria-pressed="true" disabled/);
+  assert.doesNotMatch(ordersPanel('open', 4, map, null), /opens at|locked/);
 });
 
 test('the last button says what it does at each step, and counts down', () => {
