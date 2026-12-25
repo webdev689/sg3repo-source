@@ -1,5 +1,5 @@
-// The briefing at a transmat pad, as the game's thread tells it to the page: the mission's map, where the squad lands
-// on it and who goes. What the player picks comes back as choices.
+// A mission planned at the galaxy console, as the game's thread tells it to the page: its map, where the squad lands on
+// it and who goes. What the player picks comes back as choices.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Supplies } from '../../../shared/crew/supplies.ts';
@@ -65,8 +65,7 @@ export interface Goer {
   readonly record: Starfarer;
   readonly gun: ArmoryChoice;
 }
-/** A Company at its pads, whoever chooses the mission first, and at the end those elsewhere and those still down on the
- *  last one. */
+/** The player's Company, whoever chooses the mission first. */
 export interface BriefCompany {
   readonly mates: readonly {
     readonly name: string;
@@ -78,23 +77,16 @@ export interface BriefCompany {
     readonly mark: Point | null;
     readonly squad: readonly Soldier[];
   }[];
-  /** Which of them the player is, and whether they have said they are ready. */
+  /** Which of them the player is. */
   readonly you: number;
-  readonly ready: boolean;
-  /** Whoever leads is at the pads, the first of them: they choose the mission, and nobody goes without them. */
-  readonly led: boolean;
-  /** The player was ready for another mission than this one. */
-  readonly changed: boolean;
   readonly plan: {
     readonly world: string;
     readonly site: string;
     readonly kind: MissionKind;
     readonly level: number;
   } | null;
-  /** Seconds until they go down, once all are ready. */
-  readonly count: number | null;
-  /** Seconds those who are ready still wait for the ones elsewhere. */
-  readonly wait: number | null;
+  /** Whoever leads has locked it in. */
+  readonly locked: boolean;
   /** Why the mission chosen cannot be begun. */
   readonly refused: Rally['refused'];
   /** Whose the mission under way is: one the player has a place on, or one the others went on without them. */
@@ -125,15 +117,21 @@ export interface BriefWar {
 export interface BriefingMenu {
   /** The mission is a room's, the Company's or the player's own: how it stands there is told in `company`. */
   readonly shared: boolean;
+  /** Whether it is the player's to choose, as far as is known before the room is heard. */
+  readonly leads: boolean;
   /** Undefined for a page with no war to go by, whose missions are for nothing. */
   readonly war?: BriefWar;
-  /** Where the chart is set to land, empty where only whoever leads has chosen. */
+  /** The region in view on the chart. */
   readonly world: string;
   readonly site: string;
   readonly kind: MissionKind;
   readonly level: number;
   /** The player's own level, which opens the harder difficulties to whoever leads. */
   readonly commanderLevel: number;
+  /** The player has it locked in, which stands until they change something. */
+  readonly locked: boolean;
+  /** Who the player last put on their pads for it, by id, nobody for the crew's own squad. */
+  readonly squad: readonly string[];
   /** Whose crew stands on the pads, and whether this browser keeps it. */
   readonly commander: string;
   readonly localCrew: boolean;
@@ -145,8 +143,9 @@ export interface BriefingMenu {
   readonly steady: boolean;
   readonly touch: boolean;
 }
-/** The briefing opened, how the Company stands, null while its room is not heard, its map made, where the squad would
- *  land or lands, and why there is no map. */
+/** The screen opened, how the Company stands, null while its room is not heard, the map made, where the squad would
+ *  land or lands, and why there is no map. At a pad, with no screen: who the locked squad is now is asked, by id, and
+ *  the seconds until they go down are sounded, none once that is stopped. */
 export type BriefingSaid =
   | { readonly open: BriefingMenu }
   | { readonly company: BriefCompany | null }
@@ -154,15 +153,17 @@ export type BriefingSaid =
   | { readonly map: BriefMap; readonly drop: BriefDrop }
   | { readonly aim: BriefDrop }
   | { readonly drop: BriefDrop }
-  | { readonly failed: string };
+  | { readonly failed: string }
+  | { readonly gather: readonly string[]; readonly fit: ArmoryChoice | undefined }
+  | { readonly count: number };
 export type BriefingChoice =
   | { readonly action: 'leave' }
-  /** Who goes down, the one the player is first, and with what; nobody named where there is no crew. */
+  /** Everything is decided, with who stands on the player's pads, by id. */
+  | { readonly action: 'lock'; readonly squad: readonly string[] }
+  /** Who goes down of those asked, the one the player is first, and with what; nobody where there is no crew. */
   | { readonly action: 'go'; readonly squad: readonly Goer[]; readonly supplies: Supplies }
-  /** With a Company: who stands on the player's own pads now, and whether they are ready; or back to the mission the
-   *  player left. */
-  | { readonly action: 'stand'; readonly squad: readonly Goer[]; readonly ready: boolean }
-  | { readonly action: 'rejoin' }
+  /** Who stands on the player's own pads now, by id. */
+  | { readonly action: 'stand'; readonly squad: readonly string[] }
   | { readonly action: 'mission'; readonly mission: MissionKind; readonly level: number }
   /** A point of the map looked at, picked to land on by whoever chooses, or marked by the rest for them to see. */
   | { readonly action: 'aim' | 'drop' | 'mark'; readonly x: number; readonly z: number }

@@ -8,8 +8,8 @@ import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 
 function briefing(): ChartState {
   const faction = { id: 'crimson', short: 'Crimson', name: 'Crimson Foundry', color: '#ff7461' };
-  const sector = { id: 'haven', name: 'Haven Reach', brief: '' };
-  const system = { id: 'vesper', name: 'Vesper', brief: '', palette: 0, sector: sector.id };
+  const sector = { id: 'haven', name: 'Haven Reach' };
+  const system = { id: 'vesper', name: 'Vesper', palette: 0, sector: sector.id };
   const world: World = {
     id: 'nacre',
     name: 'Nacre',
@@ -17,7 +17,6 @@ function briefing(): ChartState {
     kind: 'ocean',
     system: system.id,
     ring: false,
-    brief: '',
     regions: Array.from({ length: 3 }, (_entry, index) => ({
       id: String(index),
       name: index ? 'Gannet Sound' : 'Breakwater',
@@ -127,7 +126,7 @@ test('The index and map key stay dismissible above their scroll areas and touch 
           const { labels, images, controls } = visible(state, width, height);
           const close = controls.get('dir-close');
           assert.ok(close && close.w >= 84 && close.h >= 42);
-          const title = modal === 'worlds' ? 'WORLD INDEX' : 'MAP KEY';
+          const title = modal === 'worlds' ? 'PLANETS' : 'MAP KEY';
           assert.ok(
             labels.some(([name, , , , tint, face]) => name === title && face === 'display' && tint === kit.text),
           );
@@ -140,6 +139,15 @@ test('The index and map key stay dismissible above their scroll areas and touch 
         }
       }
   }
+});
+
+test('the map key lists the keys for whoever has them, and not on a touch screen', () => {
+  const state = briefing();
+  state.modal = 'guide';
+  const words = () => visible(state).labels.map(([text]) => text);
+  assert.ok(words().includes('Turn the map') && words().includes('CONTROLS'));
+  state.touched = true;
+  assert.ok(!words().includes('Turn the map') && !words().includes('CONTROLS'));
 });
 
 test('the war report shows every front, which way it leads and how long is left, and what has happened', () => {

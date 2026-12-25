@@ -1,12 +1,15 @@
 // Logical-pixel HUD. The controls and their hit regions use the same measured bounds,
 // including the cropped rows in a scrolled briefing. Scene geometry lives in the chart.
-import { groundSite, passage, refusal, survey, type Paint, type Bounds, type ChartState } from './conquestTypes.ts';
+import { planetKinds } from '../platform/warWords.ts';
+import { groundSite, mission, passage, refusal, survey } from './conquestTypes.ts';
+import type { Bounds, ChartState, Paint, World } from './conquestTypes.ts';
 
 import { heading, kit, metal, rack, rim } from './conquestSurface.ts';
 import { holdingsBar } from './conquestFronts.ts';
 import { frontsPanel, givesPanel, reportHeights } from './conquestReport.ts';
 import { standing } from './conquestWar.ts';
 import { holderColor } from './frontWords.ts';
+import { planetWords } from './planetWords.ts';
 import { GOLD, MUTED, TEXT, WHITE, clamp, layout, mast, toolbar, button } from './conquestBars.ts';
 export { layout };
 
@@ -42,10 +45,7 @@ function measure(paint: Paint, state: ChartState, width: number, height: number)
   const gap = tight ? 6 : small ? 9 : round(clamp(height * 0.018, 11, 22));
   const hintSize = table && box.h >= 400 ? text + 1 : text;
   const told = !!standing(state.theater, state.world.id);
-  const note =
-    table && state.layer !== 'terrain' && !state.theater
-      ? (state.layer === 'power' ? 'Control' : 'Lattice') + ' data unavailable'
-      : '';
+  const note = table && state.layer !== 'terrain' && !state.theater ? 'No war report yet' : '';
   const hint = wrap(paint, note, hintSize, column - 25, 'mono');
   const buttonHeight = small ? 44 : round(clamp(height * 0.066, 46, 59));
   // A planet of gas has nowhere to land, so there is no site to go through.
@@ -66,7 +66,7 @@ function measure(paint: Paint, state: ChartState, width: number, height: number)
             : round(clamp(box.h * 0.204, 116, 164));
   const { fronts, gives } = reportHeights(state, { tight, small, text, gap, body });
   const resistance = tight ? 27 : small ? 33 : 48;
-  const brief = wrap(paint, state.world.brief, text, column - 18);
+  const brief = wrap(paint, planetWords[state.world.id] ?? '', text, column - 18);
   const title = tight ? 42 : small && !spread ? 47 : 80;
   const story = brief.length * round(text * 1.5) + gap * 2;
   // Over ground the Lattice has a row of its own only where the war is told, and there is room under the front.
@@ -146,13 +146,7 @@ export function briefScrollMax(paint: Paint, state: ChartState, width: number, h
   return Math.max(0, total - body);
 }
 
-const kindNames: Record<string, string> = {
-  frost: 'Ice',
-  cinder: 'Volcanic',
-  spore: 'Fungal',
-  gas: 'Gas giant',
-  raum: 'Home',
-};
+const kindOf = ({ kind }: World) => planetKinds[kind as keyof typeof planetKinds];
 
 function worldHero(paint: Paint, state: ChartState, metrics: Metrics, view: Bounds, top: number) {
   const { box, pad, hero, column, table, tight, small, text, brief, withBrief, orbit, gap } = metrics;
@@ -162,7 +156,7 @@ function worldHero(paint: Paint, state: ChartState, metrics: Metrics, view: Boun
   const { world, system, sector } = state;
   const detail = tight ? 10 : small ? 11 : 13;
   const name = world.name.toUpperCase();
-  const kind = (kindNames[world.kind] ?? world.kind).toUpperCase();
+  const kind = kindOf(world).toUpperCase();
   const status = survey(world).toUpperCase();
   if (orbit) {
     const limit = column - Math.min(column * 0.38, paint.width(status, detail, 'mono')) - 10;
@@ -262,11 +256,11 @@ function regions(paint: Paint, state: ChartState, metrics: Metrics, x: number, y
   const known = standing(state.theater, state.world.id);
   const { holder = null } = known ?? {};
   const most = Math.floor(sites / 2) + 1;
-  const note = holder ? `${holder}, ${known!.shares[0]![1]} of ${sites}` : most + ' of ' + sites + ' to hold';
+  const note = holder ? `${holder}, ${known!.shares[0]![1]} of ${sites}` : most + ' of ' + sites + ' to control';
   const digits = tight ? 10 : small ? 11 : 12;
   const cap = Math.min(paint.width(note, digits, 'mono'), column * 0.43);
   const top = y + Math.round(strength * 0.16);
-  heading(paint, known ? known.state.toUpperCase() : 'REGION CONTROL', x, top, size, column - cap - 9);
+  heading(paint, known ? known.state.toUpperCase() : 'REGIONS', x, top, size, column - cap - 9);
   paint.text(note, right, top, digits, holder ? holderColor(holder) : MUTED, 'mono', 'right', cap);
   const strip = y + round(strength * 0.295);
   const barHeight = tight ? 5 : small ? 7 : 9;
@@ -301,7 +295,7 @@ function regions(paint: Paint, state: ChartState, metrics: Metrics, x: number, y
 /** What the Lattice has of the planet, or is doing there, and whether that is anything. */
 function lattice(state: ChartState): [said: string, active: boolean] {
   const known = standing(state.theater, state.world.id);
-  if (!known) return ['Unavailable', false];
+  if (!known) return ['No report', false];
   const lost = known.regions.filter((holder) => holder === 'Lattice').length;
   if (known.axis) return ['The Axis is here', true];
   if (lost) return [`Holds ${lost} of ${known.regions.length}`, true];
@@ -314,17 +308,16 @@ function resistance(paint: Paint, state: ChartState, metrics: Metrics, x: number
   const [said, active] = lattice(state);
   const width = column - 46 - paint.width(said, text, 'mono');
   metal(paint, x, top, column, resistance - 6, 'socket');
-  const label = paint.width('Lattice activity', text) <= width ? 'Lattice activity' : 'Lattice';
   paint.image('icon-hazard', x + 15, mid, 15, 15, ALERT);
-  paint.text(label, x + 29, mid, text, ALERT, 'signal', 'left', width);
+  paint.text('Lattice', x + 29, mid, text, ALERT, 'signal', 'left', width);
   paint.text(said, x + column - 8, mid, text, active ? ALERT : MUTED, 'mono', 'right');
 }
 function reportSystem(paint: Paint, state: ChartState, metrics: Metrics, x: number, y: number) {
   const { column } = metrics;
   const worlds = state.data.worlds.filter((body) => body.system === state.system.id);
   heading(paint, state.system.name.toUpperCase(), x, y + 20, 18, column - 82);
-  paint.text(worlds.length + ' worlds', x + column, y + 20, 12, TEXT, 'mono', 'right');
-  wrap(paint, state.system.brief, 13, column).forEach((line, index) =>
+  paint.text(worlds.length + ' planets', x + column, y + 20, 12, TEXT, 'mono', 'right');
+  wrap(paint, worlds.map(kindOf).join(', '), 13, column).forEach((line, index) =>
     paint.text(line, x, y + 45 + index * 17, 13, TEXT),
   );
 }
@@ -344,7 +337,7 @@ function sitePicker(paint: Paint, state: ChartState, metrics: Metrics, x: number
   const left = x + picker + 4;
   metal(paint, left, y, width, picker, 'slot');
   const mid = left + width / 2;
-  const count = `SITE ${state.site + 1} OF ${sites}` + (region.id === state.landing?.at ? ' / SET' : '');
+  const count = `SITE ${state.site + 1} OF ${sites}` + mission(state, region.id);
   const size = tight ? 10 : 12;
   paint.text(count, mid, round(y + picker * 0.29), size, MUTED, 'mono', 'center', width - 12);
   paint.text(region.name, mid, round(y + picker * 0.68), Math.min(text, 16), GOLD, 'signal', 'center', width - 12);
@@ -357,8 +350,8 @@ function anchorage(paint: Paint, state: ChartState, metrics: Metrics, x: number,
     paint.image('faction' + index, x + icon / 2 + index * (icon + 12), top + icon, icon, icon),
   );
   const y = top + 2 * icon + 5;
-  heading(paint, 'SHARED ANCHORAGE', x, y, tight ? 17 : 21, column);
-  const lines = wrap(paint, 'All four factions can dock here. The safe city is protected from conquest.', text, column);
+  heading(paint, 'SOL COURT', x, y, tight ? 17 : 21, column);
+  const lines = wrap(paint, 'The city all four factions share. No fighting reaches it.', text, column);
   lines.forEach((line, index) => paint.text(line, x, y + 25 + index * text * 1.35, text, TEXT));
 }
 
@@ -383,18 +376,22 @@ function footer(paint: Paint, state: ChartState, metrics: Metrics) {
   const title = refused
     ? refused
     : table
-      ? 'Explore ' + state.system.name
+      ? 'View ' + state.system.name
       : back
-        ? 'Return to chart'
+        ? 'Back'
         : orbit
-          ? 'Set landing site'
+          ? groundSite(state)!.at === state.landing?.at
+            ? 'Change mission'
+            : state.guest
+              ? 'View mission'
+              : 'Plan mission'
           : id === 'inspect'
             ? groundSite(state)
               ? 'View landing sites'
-              : 'Inspect ' + state.world.name
+              : 'View ' + state.world.name
             : id === 'warp'
               ? 'Warp to ' + state.world.name
-              : 'Leader sets the course';
+              : 'Only your leader warps';
   const hot = button(paint, state, id, x, y, column, buttonHeight);
   metal(paint, x, y, column, buttonHeight, refused ? 'socket' : 'action', hot && !refused);
   const size = tight ? 13 : small ? 14 : round(clamp(column * 0.047, 15, 20));

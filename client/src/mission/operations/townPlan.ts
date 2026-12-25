@@ -214,6 +214,14 @@ export function planTown(seed: number, radius: number, ruined: boolean): Town {
 
 export type YardKind = 'depot' | 'camp' | 'array' | 'growers' | 'breakers' | 'market';
 export const yardKinds: readonly YardKind[] = ['depot', 'camp', 'array', 'growers', 'breakers', 'market'];
+export const yardNames: Readonly<Record<YardKind, string>> = {
+  depot: 'Truck depot',
+  camp: 'Tents',
+  array: 'Solar field',
+  growers: 'Greenhouses',
+  breakers: 'Scrapyard',
+  market: 'Market',
+};
 const stock: Record<YardKind, readonly (readonly [LotKind, number])[]> = {
   depot: [
     ['canopy', 1],

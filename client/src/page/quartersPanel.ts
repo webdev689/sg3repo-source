@@ -6,6 +6,7 @@ import type { Bunk, Quarters } from '../../../shared/crew/quarters.ts';
 import { rankNames, serviceThresholds } from '../../../shared/crew/serviceRank.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { drills } from '../../../shared/crew/training.ts';
+import { homecomings } from '../platform/outcome.ts';
 import { missionResultStyle } from './commanderLook.ts';
 import { deskTime, rail, tick } from './envoyPanel.ts';
 import { plainText as text } from './starfarerService.ts';
@@ -71,8 +72,6 @@ export function schooling(person: Starfarer, { slots, drills: held, mentor, ment
  ${slots < next.length ? `<p class="cnNote">${next[slots]}</p>` : ''}${pairing}`;
 }
 
-const left = { standing: 'Walked out', carried: 'Carried out', left: 'Left behind' } as const;
-
 function fate(one: Settled): string {
   const risk = risks(one);
   const effect = one.effect && source(one.effect.id, one.effect.limb);
@@ -82,7 +81,7 @@ function fate(one: Settled): string {
     ['injury', Math.round(risk.injury)],
   ].flatMap(([what, chance]) => (chance ? [`${what} ${chance}%`] : []));
   const state = one.outcome === 'dead' ? 'Fallen' : one.injury || 'Fit for duty';
-  return `<article class="cnFate"><div><b>${text(one.call)}</b><small>${left[one.status]}</small>
+  return `<article class="cnFate"><div><b>${text(one.call)}</b><small>${homecomings[one.status]}</small>
  <strong class="${one.outcome === 'fit' ? '' : 'hurt'}">${text(state)}</strong><span>+${one.points} SP</span></div>
  <p>${plural(one.kills, 'kill')} · ${plural(one.rescued.length, 'rescue')} · Down ${one.downs}× · ${Math.round(one.damage)} HP lost</p>
  ${odds.length ? `<p>Risk of ${odds.join(', of ')}${one.injury ? `. ${minutes(HEALS)} minutes to recover.` : ''}</p>` : ''}

@@ -1,13 +1,11 @@
-// Those at the pads together, one player or a Company, as each page shows them: whose each pad is, who is ready, where
-// each would land, and what the player waits for. Whoever leads chooses the mission, and all of them say they are
-// ready.
+// Those a mission is planned with, one player or a Company, as each page shows them: whose each pad is, where each
+// would land, and what the player waits for. Whoever leads chooses the mission, and the rest their own squad.
 import { padsOf } from '../../../shared/rooms/rally.ts';
 import type { BriefCompany } from '../platform/briefing.ts';
 import type { PanelCue } from './panelSound.ts';
 import { plainText as text } from './starfarerService.ts';
 
 type Mate = BriefCompany['mates'][number];
-const atPads = ({ at, down }: Mate) => at === 'pads' && !down;
 /** A pad: which of its commander's own it is, and that commander, where they are not the player. */
 export interface Spot {
   readonly nth: number;
@@ -15,11 +13,11 @@ export interface Spot {
 }
 export const own: readonly Spot[] = [0, 1, 2, 3].map((nth) => ({ nth }));
 
-/** Whose each of the four pads is, every one the player's until the Company's room is heard. */
+/** Whose each of the four pads is if everyone comes, all of them the player's until the Company's room is heard. */
 export function spotsOf(company: BriefCompany | null | undefined): readonly Spot[] {
   if (!company) return own;
   const { mates, you } = company,
-    here = mates.filter((mate, i) => atPads(mate) || i === you),
+    here = mates.filter((mate, i) => !mate.down || i === you),
     filled = here.map(() => 0);
   return padsOf(here.length).map((seat) => {
     const mate = here[seat]!,
@@ -28,71 +26,67 @@ export function spotsOf(company: BriefCompany | null | undefined): readonly Spot
   });
 }
 
-/** Whether the mission is the player's to choose, which it is until their Company's room is heard. */
-export const leading = (company: BriefCompany | null | undefined) => !company || (company.led && !company.you);
-
 /** What the button that goes on does, whether it can, and the line beside it. */
 export interface Foot {
   readonly act: string;
   readonly said: string;
   readonly can: boolean;
-  readonly counting?: boolean;
 }
+export const nexts = ['Squad', 'Lock in'] as const;
 
 /** Why a mission cannot be begun, for whoever chose it. */
 const barred: Readonly<Record<NonNullable<BriefCompany['refused']>, string>> = {
   ground: 'That mission did not start. Choose another.',
-  quiet: 'No fighting there now. Set a landing site on a front.',
-  sides: 'Only commanders pledged to one side of that front can fight there.',
+  quiet: 'No fighting there now. Choose another landing site.',
+  sides: 'Everyone in your Company must be on the same side of that front.',
 };
 
 const sentence = (words: string) => words[0]!.toUpperCase() + words.slice(1);
-/** Where one is who is not at the pads. */
-const whereabouts = ({ at, down }: Mate) => (down ? 'on the mission' : at === 'city' ? 'in Sol Court' : 'aboard');
-const list = (names: readonly string[]) =>
-  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}` : names[0];
+/** Where one of them is. */
+const whereabouts = ({ at, down, ready }: Mate) =>
+  down
+    ? 'on the mission'
+    : { city: 'in Sol Court', vessel: 'aboard', console: 'at the galaxy map', pads: ready ? 'ready' : 'at the pads' }[
+        at
+      ];
 
-/** How the Company's pads stand for the player at `step`: `shown` is whether the map of the mission is there, and
- *  `squad` what is said of who stands on the player's own pads. */
+/** How far the mission is decided for the player at `step`: `shown` is whether its map is there, `squad` what is said
+ *  of who stands on the player's own pads, and `leads` whether the mission is theirs to choose. */
 export function sharedFoot(
   company: BriefCompany | null | undefined,
   step: number,
   shown: boolean,
-  { squad: [stands, words], fixed }: { readonly squad: readonly [boolean, string]; readonly fixed: boolean },
+  {
+    squad: [stands, words],
+    fixed,
+    leads,
+  }: Pick<Decided, 'fixed' | 'leads'> & { readonly squad: readonly [boolean, string] },
 ): Foot {
-  const act = step ? 'Ready up' : 'Squad',
+  const act = nexts.at(step)!,
     held = (said: string): Foot => ({ act, said, can: !step && shown });
-  if (!company) return held('Reaching the transmat.');
-  const { mates, you, led, ready, plan, count, wait, refused, flown } = company,
-    leads = leading(company),
-    first = mates.find((mate) => mate.leads)?.name ?? 'whoever leads your Company';
-  if (flown === 'yours') return { act: 'Rejoin', said: 'Your squad is still on the mission.', can: true };
+  if (!company) return held('Connecting.');
+  const { mates, plan, locked, refused, flown } = company,
+    first = mates.find((mate) => mate.leads)?.name ?? 'your leader';
+  if (flown === 'yours') return held('Your squad is still on a mission. Rejoin it at a transmat pad.');
   if (flown) return held('Your Company is on a mission. You go on the next one.');
-  if (count !== null) return { act: 'Cancel', said: `Transmat in ${count}`, can: true, counting: true };
-  if (!plan)
-    return held(leads ? 'Set a landing site at the galaxy table first.' : `Waiting for ${first} to choose a mission.`);
+  if (!plan) return held(leads ? 'Preparing the mission.' : `Waiting for ${first} to choose a mission.`);
   if (refused) return held(leads ? barred[refused] : `Waiting for ${first} to choose another.`);
-  if (!step) {
-    const picks = leads
-      ? 'Pick a point on the map to land there.'
-      : `Mark where you would land. ${sentence(first)} chooses.`;
-    return { act, said: shown && !fixed ? picks : leads ? '' : `${sentence(first)} chooses the mission.`, can: shown };
-  }
-  if (!ready) return { act, said: words, can: shown && stands };
-  const names = (those: readonly Mate[]) => list(those.map(({ name }) => name))!,
-    late = mates.filter((mate, i) => i !== you && atPads(mate) && !mate.ready),
-    // Nobody goes without whoever leads, and the rest who are elsewhere are waited for a while.
-    away = mates.filter((mate, i) => i !== you && !atPads(mate)),
-    chief = away.find((mate) => mate.leads);
-  const said = late.length
-    ? `Waiting for ${names(late)}.`
-    : !led
-      ? `Waiting for ${chief ? `${chief.name}, ${whereabouts(chief)}` : first}.`
-      : wait !== null && away[0]
-        ? `Waiting ${wait} s for ${away[1] ? names(away) : `${away[0].name}, ${whereabouts(away[0])}`}.`
-        : 'Everyone is ready.';
-  return { act: 'Cancel', said, can: true };
+  if (leads) return { act, said: step ? words : pickWords({ shown, fixed, locked }), can: shown && (!step || stands) };
+  const chose = `${sentence(first)} ${locked ? 'locked in the mission.' : 'chooses the mission.'}`;
+  if (step) return { act, said: stands ? `${words} ${chose}` : words, can: shown && stands };
+  return { act, said: shown && !fixed && !locked ? `Mark where you would land. ${chose}` : chose, can: shown };
 }
+
+interface Decided {
+  readonly shown: boolean;
+  /** The ground has one place to land. */
+  readonly fixed: boolean;
+  readonly locked: boolean;
+  readonly leads: boolean;
+}
+/** What whoever chooses the mission is told beside its map. */
+export const pickWords = ({ shown, fixed, locked }: Omit<Decided, 'leads'>) =>
+  locked ? 'Locked in. A change closes the pads.' : shown && !fixed ? 'Pick a point on the map to land there.' : '';
 
 /** Where the Company would land, as each has marked it on the map, by their place among the mates. */
 export interface Mark {
@@ -116,29 +110,20 @@ export function marked(was: BriefCompany | null, now: BriefCompany | null): stri
   return fresh.map(({ name }) => `${name} marked a landing.`).join(' ');
 }
 
-/** The sound of what changed at the pads: the count, another who is ready, or a landing marked. */
+/** The sound of what another did: locked in the mission, or marked a landing. */
 export function companyCue(was: BriefCompany | null, now: BriefCompany | null): PanelCue | undefined {
-  if (!now) return undefined;
-  if (now.count !== null && now.count !== was?.count) return was?.count ? 'menu.move' : 'menu.open';
-  const set = now.mates.some(
-    ({ name, ready }, i) => ready && i !== now.you && !was?.mates.some((mate) => mate.name === name && mate.ready),
-  );
-  return set || marked(was, now) ? 'menu.move' : undefined;
+  if (now?.locked && was && !was.locked && !now.mates[now.you]?.leads) return 'menu.open';
+  return marked(was, now) ? 'menu.move' : undefined;
 }
 
-/** Everyone of the Company who is in the game, and how they stand, for the step whose pads are not shown. */
+/** Everyone of the Company who is in the game, and where they are. */
 export const matesPanel = (company: BriefCompany | null | undefined) =>
   company && company.mates.length > 1
     ? company.mates
         .map((mate, i) => {
-          const { name, ready } = mate,
-            here = i === company.you || atPads(mate),
-            how = here
-              ? (i === company.you ? company.ready : ready)
-                ? 'Ready'
-                : 'Not ready'
-              : sentence(whereabouts(mate));
-          return `<li${how === 'Ready' ? ' data-ready' : ''}><i aria-hidden="true"></i><span><b>${text(i === company.you ? 'You' : name)}</b><small>${how}</small></span></li>`;
+          const where = whereabouts(mate),
+            how = mate.leads ? `Leads, ${where}` : sentence(where);
+          return `<li${mate.ready ? ' data-ready' : ''}${mate.leads ? ' data-leads' : ''}><i aria-hidden="true"></i><span><b>${text(i === company.you ? 'You' : mate.name)}</b><small>${how}</small></span></li>`;
         })
         .join('')
     : '';

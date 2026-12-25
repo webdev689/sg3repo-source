@@ -40,7 +40,7 @@ test('an address asks for a hold by a place of the galaxy map or by a whole seed
   assert.equal(askedMission('?operation=hold&seed=7031')!.seed, 7031);
   assert.deepEqual(askedMission('?operation=hold&at=cairn/stone-choir&seed=1'), {
     ...landing('cairn/stone-choir')!,
-    ...{ kind: 'hold', level: 1 },
+    ...{ at: 'cairn/stone-choir', kind: 'hold', level: 1 },
   });
   assert.equal(askedMission('?operation=hold&at=aurum/crown-spar&seed=9')!.seed, 9, 'a gas giant has no ground');
   assert.equal(askedMission('?operation=other&seed=7031'), undefined);
@@ -67,7 +67,13 @@ test('a crew goes down as who they are, with what their guns have earned', () =>
   assert.equal(run.squad!.mates.length, 1);
 });
 
-test('an open mission lands the soldier on its quietest ground, and its end counts the jobs done', () => {
+/** The results as the page is told of them. */
+function overOf(run: Parameters<typeof menuOf>[2]) {
+  const menu = menuOf({} as Kit, 'defeat', run, run.profile, PLAYED);
+  return menu.kind === 'outcome' ? menu : assert.fail(menu.kind);
+}
+
+test('an open mission lands the soldier on its quietest ground, and its end tells each job', () => {
   const mission = flight('?operation=open&at=juniper/sower-fen'),
     { run } = mission.land(OPTIONS);
   assert.equal(run.sortie!.jobs.length, 3);
@@ -75,10 +81,17 @@ test('an open mission lands the soldier on its quietest ground, and its end coun
   const [machine] = run.sortie!.jobs;
   assert.ok(mission.field.route!(run.p, machine!).length > 0, 'nothing leads to the machine');
   const ended = { ...run, sortie: { ...run.sortie!, outcome: 'down' as const } };
-  const how = { storable: true, touch: false, pad: false, online: false, discord: false, settled: false };
-  assert.deepEqual(menuOf({} as Kit, 'defeat', ended, run.profile, how), {
-    ...{ kind: 'outcome', how: 'down', jobs: [0, 3], seconds: run.sortie!.t },
-  });
+  const over = overOf(ended);
+  assert.ok('jobs' in over);
+  assert.deepEqual([over.how, over.world, over.site, over.level], ['down', 'Juniper', 'Sower Fen', 1]);
+  assert.deepEqual([over.seconds, over.jobs.length, over.shared], [run.sortie!.t, 3, undefined]);
+  assert.ok(over.jobs.every(({ done }) => !done));
+  assert.deepEqual(over.jobs[0], { task: 'machine', done: false, started: false });
+  assert.deepEqual(
+    over.team.map(({ you, status, kills }) => [you, status, kills]),
+    [[true, 'left', 0]],
+    'nobody brings one alone back',
+  );
 });
 
 test("a fight for posts is between the soldier's own faction and another, and its end tells how the field stood", () => {
@@ -99,9 +112,14 @@ test("a fight for posts is between the soldier's own faction and another, and it
   const { conquest } = mission.tick({})!.run;
   assert.ok(conquest!.friends.length > 4, 'nobody of their side is there');
   const ended = { ...run, conquest: { ...run.conquest!, outcome: 'lost' as const } };
-  assert.deepEqual(menuOf({} as Kit, 'defeat', ended, run.profile, PLAYED), {
-    ...{ kind: 'outcome', how: 'lost', posts: [1, 5], left: [mine, others], seconds: run.conquest!.t },
-  });
+  const over = overOf(ended);
+  assert.ok('posts' in over);
+  assert.deepEqual(over.posts, ['ours', null, null, 'theirs', 'theirs']);
+  assert.deepEqual(
+    over.armies.map(({ left }) => left),
+    [mine, others],
+  );
+  assert.ok(over.armies.every(({ left, full }) => left === full));
 });
 
 test('a mission a room ran says at its end what it paid: by its work, and for what was found by who got out', () => {
@@ -172,8 +190,8 @@ test('a soldier who falls can go again on whole ground, and leaving ends it', ()
     events.every(({ kind }) => kind !== 'save'),
     'it wrote to the file',
   );
-  const menu = menuOf({} as Kit, 'defeat', run, run.profile, PLAYED);
-  assert.deepEqual(menu, { kind: 'outcome', how: 'down', machine: 100, seconds: run.hold!.t });
+  const over = overOf(run);
+  assert.deepEqual([over.how, 'machine' in over && over.machine, over.seconds], ['down', 100, run.hold!.t]);
   const again = mission.tick({ acts: [{ retry: false }] })!;
   assert.notEqual(again.odds, first.odds);
   assert.equal(again.run.hold!.phase, 'ready');

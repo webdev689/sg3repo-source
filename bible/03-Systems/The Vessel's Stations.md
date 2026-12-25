@@ -32,7 +32,7 @@ What the commander can walk up to and use on their vessel's deck
 
 | Station | Where | What it opens |
 |---|---|---|
-| The galaxy table | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
+| The galaxy map | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
 | Operations | The large screen before the hangar rail | The vessel: its name and paint, its ordnance and its modules |
 | The four transmat pads | The bridge, under its windows | The way down to a mission ([[Operations]]) |
 | The crew console | The passage | The crew, what each carries, and the vessel's stores |
@@ -73,21 +73,25 @@ What the commander can walk up to and use on their vessel's deck
 
 ## The transmat pads
 
-- Standing on any of the four is enough, whichever way the commander looks. With no landing site set, the prompt says
-  so, and the compass points at the galaxy table. Once one is set the compass points at the nearest pad, and E,
-  controller A or a tap on the prompt opens the briefing, from which the squad goes down ([[Operations]]).
-- What a mission is played with loads as the first site is set, so a player who never goes on one does without it. Where
-  it does not load, the pad says so and offers to try again.
+- They open once a mission is locked in at the galaxy console
+  ([[A Mission Is Planned at the Galaxy Console, and the Pads Open Once It Is Locked In]]).
+  Until then a pad's plate says Pads closed and why, with no key to press, and the compass points at the galaxy map.
+- Once one is locked in the compass points at the nearest pad. Standing on any of the four is enough, whichever way the
+  commander looks. E, controller A or a tap on the plate is ready, a second press or a step off the pad calls it off,
+  and after a count of three the squad goes down ([[Operations]]). `departure.ts` has it.
+- What a mission is played with loads as the first mission is planned, so a player who never goes on one does without
+  it. Where it does not load, the pad says so and offers to try again.
 - The way down and the way back are the scan of the trip to Sol Court (`missionRoute.ts`). The old view stays until the
   scan covers it, and the ground, which takes about a second to build, is made under it.
 - The commander's own run waits on the deck meanwhile, and a room lost and joined again leaves the mission as it was.
-  Leaving the mission, from its end card or the pause menu, comes back to the pad.
-- The site set lasts until the page is closed. In a room, only a region being fought over can be set, and one whose
-  front has closed since is refused at the pads with the reason ([[The War]]).
+  Leaving the mission, from its results or the pause menu, comes back to the pad.
+- What is locked in lasts until the squad goes down, another mission is planned or the page is closed. In a room, only a
+  region being fought over can be planned, and one whose front has closed since is refused at the pads with the reason
+  ([[The War]]).
 
 ## Warping to a planet
 
-- The galaxy table opens a planet only once the vessel is at it, and until then offers to warp there
+- The galaxy map opens a planet only once the vessel is at it, and until then offers to warp there
   ([[A Vessel Warps to a Planet Before It Can Be Used]]). The map closes for it.
 - The page sends the `warp` act with the planet's name. The rules take it on the deck of a vessel in service, from a
   list of the map's 36 planets, and write the file.

@@ -8,7 +8,7 @@ import {
   type Spot,
   warOver,
 } from './conquestFronts.ts';
-import { allegiance, type Bounds, type ChartState, type Paint, type World, type XY } from './conquestTypes.ts';
+import { allegiance, type Bounds, type ChartState, mission, type Paint, type World, type XY } from './conquestTypes.ts';
 import { groundBits, standing } from './conquestWar.ts';
 import { holderColor } from './frontWords.ts';
 
@@ -292,11 +292,10 @@ function drawSurface(paint: Paint, state: ChartState, box: Bounds): void {
     const { pointX: markX, pointY: markY, i } = pin,
       id = 'site-' + i,
       selected = i === state.site,
-      hover = id === state.hover,
-      set = sites[i]!.id === state.landing?.at;
+      hover = id === state.hover;
     if (compact && !selected) continue;
     const size = compact ? 12 : 14;
-    const name = sites[i]!.name + (set ? ' / SET' : '');
+    const name = sites[i]!.name + mission(state, sites[i]!.id);
     const width = round(paint.width(name, size)) + 16,
       high = compact ? 22 : 26;
     const top = markY - high / 2;

@@ -1,0 +1,84 @@
+// The map of the ground a mission is flown on, as its planning shows it, and where on it a squad lands that asks for a
+// point.
+import { arrivals } from '../platform/difficulty.ts';
+import type { Planned } from '../../../shared/rooms/rally.ts';
+import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
+import { landsBy } from '../mission/operations/conquestPlan.ts';
+import { holdWithin } from '../mission/operations/holdGround.ts';
+import type { XZ } from '../mission/operations/land.ts';
+import type { Surveyed } from '../mission/operations/missionAt.ts';
+import { campRadius, dropAt, edge, firstDrop } from '../mission/operations/sortiePlan.ts';
+import type { BriefDrop, BriefMap } from '../platform/briefing.ts';
+import { letters } from '../platform/postMark.ts';
+import { missionNames } from '../platform/warWords.ts';
+
+type Mapped = Omit<BriefMap, 'picture'>;
+
+/** How far round a walled place its map shows, metres past the mission's edge. */
+const rim = 14;
+
+function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped, GroundChart] {
+  const { ground, parts, centre, camps, jobs, exit } = plan,
+    chart = groundChart(ground, ground.within, parts),
+    places = jobs.flatMap((job) => (job.task === 'nest' ? [] : job.task === 'carry' ? [job, job.to] : [job])),
+    holds = ({ x, z }: XZ) => places.some((place) => place.x === x && place.z === z);
+  return [
+    {
+      ...{ kind: 'open', level, west: chart.west, north: chart.north, metres: chart.metres },
+      ...{ middle: centre, reach: edge, gates: [], posts: [], exit, arrival: arrivals[level]! },
+      camps: camps.map(({ x, z, size }) => ({ x, z, size: holds({ x, z }) ? 'job' : size, reach: campRadius[size] })),
+      jobs: jobs.map((job) => {
+        if (job.task !== 'nest') return job;
+        const { nests, size } = camps[job.camp]!,
+          { task, x, z } = job;
+        return { task, x, z, nests: nests.length, size };
+      }),
+    },
+    chart,
+  ];
+}
+
+function conquestMap({ plan, level }: Extract<Surveyed, { kind: 'conquest' }>): [Mapped, GroundChart] {
+  const { ground, parts, centre, posts, exit } = plan,
+    chart = groundChart(ground, ground.within, parts);
+  return [
+    {
+      ...{ kind: 'conquest', level, west: chart.west, north: chart.north, metres: chart.metres },
+      ...{ middle: centre, reach: edge, gates: [], camps: [], jobs: [], exit, arrival: arrivals[level]! },
+      posts: posts.map(({ x, z, name, holder }, n) => ({ x, z, name, holder, letter: letters[n]! })),
+    },
+    chart,
+  ];
+}
+
+function holdMap({ ground, level }: Extract<Surveyed, { kind: 'hold' }>): [Mapped, GroundChart] {
+  const { samples, parts, hold, place } = ground,
+    chart = groundChart(samples, holdWithin(hold), parts);
+  return [
+    {
+      ...{ kind: 'hold', level, west: chart.west, north: chart.north, metres: chart.metres },
+      ...{ middle: { x: place.x, z: place.z }, camps: [], gates: hold.gates, posts: [], exit: hold.exit },
+      reach: Math.max(...hold.gates.map(({ x, z }) => Math.hypot(x - place.x, z - place.z))) + rim,
+      jobs: [{ task: 'hold', name: missionNames.hold, ...hold.core }],
+      arrival: arrivals[level]!,
+    },
+    chart,
+  ];
+}
+
+/** The map of the ground `made`, and its picture. */
+export const mapOf = (made: Surveyed) =>
+  made.kind === 'open' ? openMap(made) : made.kind === 'hold' ? holdMap(made) : conquestMap(made);
+
+/** Where a squad lands that asked for a point, or for none. A walled place has a landing of its own, by its machine,
+ *  and in a fight for posts they land by one their side has. */
+export function landsAt(made: Surveyed, asked: Planned['drop']): BriefDrop {
+  if (made.kind === 'open') return asked ? dropAt(made.plan, asked) : firstDrop(made.plan);
+  if (made.kind === 'hold') {
+    const { x, z } = made.ground.hold.landing;
+    return { x, z, asked: { x, z }, moved: 0, fixed: true };
+  }
+  const { x, z, post } = landsBy(made.plan, asked),
+    moved = asked ? Math.hypot(asked.x - x, asked.z - z) : 0;
+  return { x, z, post, asked: asked ?? { x, z }, moved, why: 'You land by a post your side holds' };
+}

@@ -17,7 +17,7 @@ import type { Platform } from '../platform/platform.ts';
 import { vesselAccess } from './vesselAccess.ts';
 import type { Conquest } from './conquest.ts';
 import type { Atlas } from './conquestPaint.ts';
-import type { Campaign, Topology } from './conquestTypes.ts';
+import type { Campaign, ChartState, Landing, Topology } from './conquestTypes.ts';
 import type { Theater } from './conquestWar.ts';
 import { GalaxyPad } from './galaxyPad.ts';
 import { deckFree, GlassTap, stationPrompt } from './deckStation.ts';
@@ -25,7 +25,10 @@ import { atTable, chartLens, chartPane, hitsGlass, tablePlate } from './galaxyTa
 import type { Layers } from './layers.ts';
 import type { Shell } from './shell.ts';
 
-export type ConsoleView = Pick<Conquest, 'open' | 'step' | 'draw' | 'glass' | 'landing' | 'spend' | 'course' | 'tell'>;
+export type ConsoleView = Pick<
+  Conquest,
+  'open' | 'step' | 'draw' | 'glass' | 'landing' | 'settle' | 'asked' | 'course' | 'tell'
+>;
 interface Chart {
   ship?: OffscreenCanvas;
   map: ConsoleView;
@@ -105,6 +108,8 @@ export class GalaxyRoute {
   berth = { planet: 'Raum', guest: false };
   /** The same as the open chart has it. */
   private charted = this.berth;
+  /** Plans a mission at the site asked for, over the chart. */
+  plans: (shell: Shell, site: Landing) => void = () => undefined;
 
   constructor(
     device: GPUDevice,
@@ -121,14 +126,20 @@ export class GalaxyRoute {
     return this.chart?.ship;
   }
 
-  /** Where the next mission goes down, once the chart has set it. */
+  /** Where the mission locked in goes down. */
   get landing() {
     return this.chart?.map.landing;
   }
 
-  /** The squad has gone down there, and the chart is asked again before the next. */
-  spend() {
-    this.chart?.map.spend();
+  /** A mission is locked in there, or none is any more. */
+  settle(site?: ConsoleView['landing']) {
+    this.chart?.map.settle(site);
+  }
+
+  /** Back to the deck, with everything decided, or for whatever `words` say. */
+  shut(shell: Shell, words: string) {
+    if (this.desired) this.change(shell, false, words);
+    else shell.handBack();
   }
 
   get active() {
@@ -138,10 +149,10 @@ export class GalaxyRoute {
     return this.progress === 1;
   }
 
-  /** What the war is, each frame on deck, or null where none is heard. What is new in it the deck hears, unless the map
-   *  is up to show it. */
-  tell(theater: Theater | null) {
-    const news = this.chart?.map.tell(theater) ?? [];
+  /** What the war is, each frame on deck, or null where none is heard, and the mission chosen by whoever leads the
+   *  player. What is new in it the deck hears, unless the map is up to show it. */
+  tell(theater: Theater | null, chosen: ChartState['chosen'] = null) {
+    const news = this.chart?.map.tell(theater, chosen) ?? [];
     if (!this.active) for (const text of news) this.platform.menus({ kind: 'news', text });
   }
 
@@ -165,7 +176,7 @@ export class GalaxyRoute {
 
   private warm() {
     void this.prepare().catch(() => {
-      this.platform.menus({ kind: 'announce', text: 'Galaxy map unavailable. Interact again to retry.' });
+      this.platform.menus({ kind: 'announce', text: 'The galaxy map did not load. Open it again.' });
     });
   }
 
@@ -212,7 +223,7 @@ export class GalaxyRoute {
     return !!shell.run && !!facing && atTable(shell.run.p, facing);
   }
 
-  private change(shell: Shell, opening: boolean, landing?: ConsoleView['landing']) {
+  private change(shell: Shell, opening: boolean, words?: string) {
     this.desired = opening;
     this.queued = false;
     this.tap.clear();
@@ -230,9 +241,7 @@ export class GalaxyRoute {
         ? 'Galaxy map. B returns to the bridge.'
         : course
           ? `Warp to ${course}.`
-          : landing
-            ? `Landing site set: ${landing.world}, ${landing.site}. Go to a transmat pad.`
-            : vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.',
+          : (words ?? vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.'),
     });
   }
 
@@ -317,9 +326,9 @@ export class GalaxyRoute {
         if (this.blur) input.unshift({ kind: 'blur' });
         this.blur = false;
         const { map } = this.chart!;
-        const before = map.landing;
-        if (map.step(now, this.size, input, shell.prefs.steady))
-          this.change(shell, false, map.landing === before ? undefined : map.landing);
+        if (map.step(now, this.size, input, shell.prefs.steady)) this.change(shell, false);
+        const asked = map.asked();
+        if (asked) this.plans(shell, asked);
       } else if (back) this.change(shell, false);
     }
     shell.bindings = pressed;

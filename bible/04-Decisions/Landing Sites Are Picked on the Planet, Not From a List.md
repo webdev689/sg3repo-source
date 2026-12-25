@@ -24,5 +24,8 @@ Claude made the vessel's pads lead to a mission ([[Soldiers Go Down by the Vesse
 | The side panel names the picked site, with an arrow to the one before and the one after | Some sites are always round the far side, and a keyboard or a pad needs a way to them |
 | On a small screen only the picked site is named on the globe | The names of the others do not fit |
 
+Where in the region the squad comes down is picked at the console too, on the mission's own map
+([[A Mission Is Planned at the Galaxy Console, and the Pads Open Once It Is Locked In]]).
+
 Links: [[A Vessel Warps to a Planet Before It Can Be Used]], [[The Hollow Orbit's Parts]], [[Operations]],
 [[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]], [[Stargrim UI Consistency Law]]
