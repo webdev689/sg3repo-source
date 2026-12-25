@@ -435,13 +435,19 @@ export function missionFrom(module: WebAssembly.Module): Mission {
 /** The mission's module did not download or compile: the connection's doing, or a cache's, not the module's. */
 export class MissionNotLoaded extends Error {}
 
-/** The mission's module, fetched and compiled. Throws `MissionNotLoaded` where it does not download or compile. */
+/** How long a download that failed is left before it is asked for again, milliseconds. */
+const AGAIN_MS = 2000;
+const compiled = () =>
+  WebAssembly.compileStreaming(fetch(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
+
+/** The mission's module, fetched and compiled, and asked for once more where that fails. Throws `MissionNotLoaded`
+ *  where it fails again. */
 export const loadModule = (): Promise<WebAssembly.Module> =>
-  WebAssembly.compileStreaming(fetch(new URL('../../../generated/wasm/mission.wasm', import.meta.url))).catch(
-    (error: unknown) => {
+  compiled()
+    .catch(() => new Promise((again) => setTimeout(again, AGAIN_MS)).then(compiled))
+    .catch((error: unknown) => {
       throw new MissionNotLoaded(`mission.wasm did not load: ${String(error)}`);
-    },
-  );
+    });
 
 /** The mission, loaded as the page starts. */
 export const loadMission = async (): Promise<Mission> => missionFrom(await loadModule());

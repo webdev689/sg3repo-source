@@ -8,7 +8,8 @@ import type { Condition } from '../platform/portrait/portraitMood.ts';
 import { rankForService } from '../../../shared/crew/serviceRank.ts';
 import { starfarerLook, factions } from '../../../shared/crew/portrait.ts';
 import { style, type Ramp } from '../../../shared/crew/look.ts';
-import { artAt, fetchArt } from '../platform/art.ts';
+import { artAt } from '../platform/art.ts';
+import { fetchArt } from '../platform/fetchArt.ts';
 
 import { emblems } from '../platform/envoys.ts';
 

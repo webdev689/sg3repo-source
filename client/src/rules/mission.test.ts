@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { type Mission, type MissionEvent, missionFrom } from './mission.ts';
+import { loadModule, type Mission, type MissionEvent, missionFrom, MissionNotLoaded } from './mission.ts';
 
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 const PLAIN = { assist: false, story: false, steady: false };
@@ -21,6 +21,28 @@ function fresh(saved: unknown = null): Mission {
   mission.make(saved, PLAIN, 1847);
   return mission;
 }
+
+test('a module that does not download is asked for once more, and only then named as not loaded', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(globalThis, 'fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+  let failures = 1;
+  const compiled = t.mock.method(WebAssembly, 'compileStreaming', async (source: Promise<Response>) => {
+    if (failures-- > 0) await source;
+    void source.catch(() => undefined);
+    return MODULE;
+  });
+  /** What a load comes to, its second try let come. */
+  const load = async () => {
+    const loading = loadModule().catch((error: unknown) => error);
+    await new Promise(setImmediate);
+    t.mock.timers.tick(2000);
+    return loading;
+  };
+  assert.ok((await load()) === MODULE);
+  failures = 2;
+  assert.ok((await load()) instanceof MissionNotLoaded);
+  assert.equal(compiled.mock.callCount(), 4);
+});
 
 test('the WebAssembly flies the campaign to the fingerprint the crate pins', () => {
   assert.equal(missionFrom(MODULE).agreement().toString(16).padStart(16, '0'), pinned('mission.agreement'));

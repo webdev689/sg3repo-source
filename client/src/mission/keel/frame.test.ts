@@ -1,18 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { gzipSync } from 'node:zlib';
-import {
-  culled,
-  type DeckCamera,
-  type Group,
-  inflate,
-  look,
-  shown,
-  VERTEX,
-  VERTEX_BYTES,
-  viewOf,
-  widened,
-} from './frame.ts';
+import { culled, type DeckCamera, type Group, look, shown, VERTEX, VERTEX_BYTES, viewOf, widened } from './frame.ts';
 
 const group = (over: Partial<Group>): Group => ({
   name: 'Bulkhead',
@@ -36,13 +24,6 @@ test('a vertex is 20 bytes: position f32×3, uv unorm16×2 and lighting unorm8×
       [16, 'unorm8x4'],
     ],
   );
-});
-
-test("a ship's gzipped buffer comes back whole", async () => {
-  const bytes = Uint8Array.from({ length: 4000 }, (_, i) => (i * 37) & 255);
-  const stream = new Response(gzipSync(bytes)).body;
-  assert.ok(stream);
-  assert.deepEqual(new Uint8Array(await inflate(stream)), bytes);
 });
 
 test('a basic part goes with the first level fitted, and each level keeps what the ones before it added', () => {

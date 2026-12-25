@@ -13,6 +13,12 @@ test('an item is drawn from its own cell once the sheet is in, which is asked fo
   );
   globalThis.createImageBitmap ??= () => Promise.reject(Error('no pictures here'));
   t.mock.method(globalThis, 'createImageBitmap', () => Promise.resolve({ height: itemSide } as ImageBitmap));
+  // The second try that follows a failure comes at once.
+  t.mock.method(
+    globalThis,
+    'setTimeout',
+    (then: () => void, wait: number) => void (wait === 2000 && setImmediate(then)),
+  );
   const cells: number[] = [];
   const ctx = {
     drawImage: (...at: number[]) => void cells.push(at[1]!),
@@ -25,12 +31,12 @@ test('an item is drawn from its own cell once the sheet is in, which is asked fo
     }
   };
   await play();
-  assert.equal(asked.mock.callCount(), 1, 'not asked for each frame');
+  assert.equal(asked.mock.callCount(), 2, 'asked for twice, and not each frame');
   assert.deepEqual(cells, []);
   down = false;
   now += 5000;
   await play();
-  assert.equal(asked.mock.callCount(), 2);
+  assert.equal(asked.mock.callCount(), 3);
   assert.deepEqual([...new Set(cells)], [itemCell('repair', 2)]);
 });
 

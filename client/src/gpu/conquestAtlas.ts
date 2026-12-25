@@ -1,6 +1,7 @@
 // The chart and the bridge belong to the same device. Keep the world atlas there
 // for the whole voyage, even when the player closes and reopens the command table.
-import { artAt, type ArtName } from '../platform/art.ts';
+import type { ArtName } from '../platform/art.ts';
+import { fetchArt } from '../platform/fetchArt.ts';
 import { mipmapper } from './mipmaps.ts';
 import { TEXTURE_USAGE } from './usage.ts';
 
@@ -23,14 +24,10 @@ export async function upload(device: GPUDevice, image: ImageBitmap, copies = 1) 
   return texture;
 }
 
-export async function fetchPart(name: ArtName) {
-  const response = await fetch(artAt(name));
-  if (!response.ok) throw new Error('Could not restore ' + name + ' (' + response.status + ')');
-  return response;
-}
+export const fetchPart = fetchArt;
 
 export async function atlas(device: GPUDevice, name: ArtName, copies: number) {
-  const bitmap = await createImageBitmap(await (await fetchPart(name)).blob(), {
+  const bitmap = await createImageBitmap(await (await fetchArt(name)).blob(), {
     premultiplyAlpha: 'none',
     colorSpaceConversion: 'none',
   });

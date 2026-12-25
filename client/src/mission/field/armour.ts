@@ -1,6 +1,6 @@
 // The one paint sheet every vehicle wears: the Panther v13's own, with a white corner and the Meerkat's stencils added
 // where it is empty.
-import { artAt } from '../../platform/art.ts';
+import { artPicture } from '../fetch.ts';
 import type { Picture } from '../render/g.ts';
 import { rgba } from './kit.ts';
 import { stencils } from './meerkatGauge.ts';
@@ -33,9 +33,7 @@ function stencil(ctx: OffscreenCanvasRenderingContext2D, word: string, left: num
 }
 
 async function load(): Promise<Picture> {
-  const skin = await fetch(artAt('mission/field/armour'));
-  if (!skin.ok) throw new Error('Vehicle paint missing');
-  const image = await createImageBitmap(await skin.blob());
+  const image = await artPicture('mission/field/armour');
   const sheet = rgba(image.width, image.height);
   const ctx = sheet.getContext('2d')!;
   ctx.drawImage(image, 0, 0);
@@ -48,5 +46,9 @@ async function load(): Promise<Picture> {
 }
 
 let sheet: Promise<Picture> | undefined;
-/** The sheet, loaded once: every vehicle shares the one texture. */
-export const armour = () => (sheet ??= load());
+/** The sheet, loaded once: every vehicle shares the one texture. A load that failed is tried again at the next ask. */
+export const armour = () =>
+  (sheet ??= load().catch((error: unknown) => {
+    sheet = undefined;
+    throw error;
+  }));

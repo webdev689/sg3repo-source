@@ -3,6 +3,7 @@
 import { GpuRefused } from '../gpu/start.ts';
 import type { RoomThread } from '../net/channels.ts';
 import { answer } from '../platform/call.ts';
+import { ArtNotLoaded } from '../platform/fetchArt.ts';
 import type { Start, Started, ToGame, ToPage } from '../platform/messages.ts';
 import type { Line } from '../platform/words.ts';
 import { MissionNotLoaded } from '../rules/mission.ts';
@@ -49,7 +50,11 @@ export function serveThread(
   const start = async (ask: Start): Promise<Started> => {
     link.begin(ask);
     const lineOf = (error: unknown): Line =>
-      error instanceof GpuRefused ? error.line : error instanceof MissionNotLoaded ? 'notLoaded' : 'notStarted';
+      error instanceof GpuRefused
+        ? error.line
+        : error instanceof MissionNotLoaded || error instanceof ArtNotLoaded
+          ? 'notLoaded'
+          : 'notStarted';
     let gpu: GPUDevice;
     try {
       gpu = await device;

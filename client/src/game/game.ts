@@ -18,6 +18,7 @@ import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
 import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
+import { artPicture } from '../mission/fetch.ts';
 import type { Particle, Run } from '../mission/run.ts';
 import { loadAftermath } from '../mission/hostiles/aftermath.ts';
 import { Arms, Crew, Hostiles, Raum } from '../mission/scene/elsewhere.ts';
@@ -36,8 +37,7 @@ import { openMissionLink } from '../net/missionLink.ts';
 import { SocialLink } from '../net/socialLink.ts';
 import { SquadLink } from '../net/squadLink.ts';
 import { WarLink } from '../net/warLink.ts';
-import { artAt } from '../platform/art.ts';
-import { faces } from '../platform/fonts.ts';
+import { loadedFaces } from '../platform/fonts.ts';
 import { defaultVolume } from '../platform/preferences.ts';
 import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
@@ -82,14 +82,7 @@ const optionsOf = ({ assist, story, steady }: Prefs): MissionOptions => ({ assis
 /** Loads the three faces into the thread's own fonts, which its 2D layer draws with. */
 async function loadFonts(): Promise<void> {
   const fonts = (self as unknown as { fonts: FontFaceSet }).fonts;
-  await Promise.all(faces().map(async (face) => fonts.add(await face.load())));
-}
-
-/** The title's poster, `img#title`. */
-async function loadPoster(): Promise<ImageBitmap> {
-  const answer = await fetch(artAt('mission/title/poster'));
-  if (!answer.ok) throw new Error(`the poster did not load: ${answer.status}`);
-  return createImageBitmap(await answer.blob());
+  for (const face of await loadedFaces()) fonts.add(face);
 }
 
 /** The title film as the 2D layer reads it: before the page shows a picture, not yet ready, so the poster shows. */
@@ -121,7 +114,7 @@ export async function runGame(
   const booted = Promise.all([
     renderer(device, () => layers.world, stamps),
     loadMission(),
-    loadPoster(),
+    artPicture('mission/title/poster'),
     Keel.prepare(device, layers.bridge.format, stamps),
     Crew.ready,
     prepareWrist(),

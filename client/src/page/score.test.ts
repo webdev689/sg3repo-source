@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ArtNotLoaded } from '../platform/fetchArt.ts';
 import { gainOf, MUSIC, soundOf } from '../platform/soundSheet.ts';
-import { AudioBank, loadEarly } from './audioBank.ts';
+import { AudioBank, loadEarly, retryAudio } from './audioBank.ts';
 import { Score } from './score.ts';
 import { wire } from './scoreMixer.ts';
 import { manifest, mix, studio } from './scoreForTests.ts';
@@ -600,6 +601,24 @@ test('the first sounds start downloading as the page opens, and each is fetched 
   await score.ready();
   for (const name of ['audio-v3/index', 'audio-v3/effects'] as const)
     assert.equal(files.filter((file) => file === name).length, 1, name);
+});
+
+test('a download given up on has had its second try, and the next ask for the sound is a fresh one', async () => {
+  const asked: string[] = [];
+  let down = true;
+  const load = (name: string) => {
+    asked.push(name);
+    return down ? Promise.reject(new ArtNotLoaded(name)) : Promise.resolve(new ArrayBuffer(1));
+  };
+  await assert.rejects(
+    retryAudio(() => load('raum/court'), true),
+    ArtNotLoaded,
+  );
+  assert.deepEqual(asked, ['raum/court']);
+  const early = loadEarly(load, ['opening/score']);
+  await new Promise(setImmediate);
+  down = false;
+  assert.equal((await early('opening/score')).byteLength, 1, 'lost as the page opened, and had once it is wanted');
 });
 
 test('the relay lift keeps cold contact sounds, and a retry cuts the rifle section only', async () => {

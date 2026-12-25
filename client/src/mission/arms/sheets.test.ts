@@ -6,7 +6,7 @@ import { artAt } from '../../platform/art.ts';
 // The arms' tables and pictures, blank, and no gun or blade: only which hands are asked for, and when, is under test.
 const seven = Array.from({ length: 7 }, () => []);
 const armory = {
-  clips: new Proxy({}, { get: () => ({}) }),
+  clips: {},
   beacon: { poses: [], colors: seven },
   clasp: { cell: [1, 1], pivot: [0, 0], ring: [0, 0] },
   art: seven,
@@ -34,12 +34,8 @@ Object.assign(globalThis, {
   fetch: (url: string) => {
     asked.push(url);
     if (broken.has(url)) return Promise.reject(new TypeError('Failed to fetch'));
-    return Promise.resolve({
-      ok: true,
-      json: () => Promise.resolve(armory),
-      arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),
-      blob: () => Promise.resolve(new Blob()),
-    });
+    if (url !== artAt('mission/arms/armory')) return Promise.resolve(new Response(''));
+    return Promise.resolve(new Response(JSON.stringify(armory)));
   },
 });
 const sheets = await import('./sheets.ts');
@@ -48,6 +44,12 @@ test('hands whose pictures failed are asked for again after a pause, by the draw
   t.mock.method(console, 'warn', () => {});
   let now = 0;
   t.mock.method(performance, 'now', () => now);
+  // The second try that follows a failure comes at once.
+  t.mock.method(
+    globalThis,
+    'setTimeout',
+    (then: () => void, wait: number) => void (wait < 10_000 && setImmediate(then)),
+  );
   const hands = artAt('mission/arms/tone-4');
   const times = () => asked.filter((url) => url === hands).length;
   /** Ten seconds of a draw that asks for the hands each frame. */
@@ -60,11 +62,11 @@ test('hands whose pictures failed are asked for again after a pause, by the draw
   broken.add(hands);
   await draw();
   assert.equal(sheets.live?.tone, 2, 'the last hands stay while the network is down');
-  assert.equal(times(), 2, 'one request each five seconds, never one a frame');
+  assert.equal(times(), 4, 'two tries each five seconds, never one a frame');
 
   broken.delete(hands);
   await draw();
   assert.equal(sheets.live?.tone, 4);
   await draw();
-  assert.equal(times(), 3, 'nothing more is asked for once they are in');
+  assert.equal(times(), 5, 'nothing more is asked for once they are in');
 });

@@ -94,14 +94,18 @@ test('blood switched off waits for neither the looks still on their way nor a fa
 });
 
 test('a set that fails to load is asked for again after a wait', async () => {
+  // The second try that follows a failure comes at once.
+  const later = globalThis.setTimeout;
+  mock.method(globalThis, 'setTimeout', (then: () => void, wait: number) => later(then, wait === 2000 ? 0 : wait));
   let now = 1000;
   mock.method(performance, 'now', () => now);
-  const asked = server(1);
+  const asked = server(2);
   const falls = new FallSet('Dorset');
   await assert.rejects(falls.load(true), /503/);
   await falls.load(true);
-  server(1);
+  const refused = server(2);
   falls.follow(false);
+  while (refused.length < 2) await settle();
   await settle();
   const again = server();
   falls.follow(false);
@@ -109,5 +113,5 @@ test('a set that fails to load is asked for again after a wait', async () => {
   now += retryMs;
   falls.follow(false);
   await comesIn(falls, false);
-  assert.deepEqual([asked, again], [[bloody, bloody], [clean]]);
+  assert.deepEqual([asked, again], [[bloody, bloody, bloody], [clean]]);
 });

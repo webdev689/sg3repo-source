@@ -4,7 +4,8 @@ import { clockedBuffer } from './clockedBuffer.ts';
 import { flickerSounds } from './flickerSound.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
-import { ART, fetchArt, type ArtName } from '../platform/art.ts';
+import { ART, type ArtName } from '../platform/art.ts';
+import { ArtNotLoaded, fetchArt } from '../platform/fetchArt.ts';
 import { MUSIC, SOUNDS, takesOf } from '../platform/soundSheet.ts';
 import { STRIKE_SOUNDS } from '../platform/strikeSounds.ts';
 
@@ -28,7 +29,7 @@ const EARLY = [
 export function loadEarly(load: LoadAudio = fetchAudio, early: readonly ArtName[] = EARLY): LoadAudio {
   const ahead = new Map<ArtName, Promise<ArrayBuffer>>(early.map((name) => [name, load(name)]));
   // A failed download is fetched again when it is asked for.
-  for (const bytes of ahead.values()) bytes.catch(() => undefined);
+  for (const [name, bytes] of ahead) bytes.catch(() => ahead.delete(name));
   return (name) => {
     const bytes = ahead.get(name);
     ahead.delete(name);
@@ -36,13 +37,14 @@ export function loadEarly(load: LoadAudio = fetchAudio, early: readonly ArtName[
   };
 }
 
-// The playback path retries a failed read or decode once with fresh bytes. Put the
-// retry inside the shared promise so aliases and warm-up cannot each open a request.
+// The playback path retries a failed read or decode once with fresh bytes, but not a file of the art given up on,
+// which has had its second try. Put the retry inside the shared promise so aliases and warm-up cannot each open a
+// request.
 export async function retryAudio<T>(read: () => Promise<T>, retry: boolean): Promise<T> {
   try {
     return await read();
   } catch (error) {
-    if (!retry) throw error;
+    if (!retry || error instanceof ArtNotLoaded) throw error;
     return read();
   }
 }

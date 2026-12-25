@@ -5,10 +5,10 @@
 import type { CourtFigure } from '../../gpu/courtFigures.ts';
 import type { Stamps } from '../../gpu/gpuTimer.ts';
 import type { Overhead } from '../render/g.ts';
-import { artAt, type ArtName } from '../../platform/art.ts';
 import { hangarOf, parkedIn } from '../../../../shared/crew/hangar.ts';
 import { factions } from '../../../../shared/crew/portrait.ts';
 import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
+import { artTable, inflated } from '../fetch.ts';
 import { insignia } from '../insignia.ts';
 import { markings, type Pattern } from './markings.ts';
 import { liveryOf, patternOf } from '../../platform/liveries.ts';
@@ -18,7 +18,7 @@ import { crossing } from './crossing.ts';
 import { deckFittings, emptied, fitOut, hullFittings } from './fittings.ts';
 import { adaptMaterials } from './adapter.ts';
 import { aloft, type Aloft } from './aloft.ts';
-import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
+import { type DeckCamera, type Group, joinedDeck, look, widened } from './frame.ts';
 import { paper, rgb } from './ink.ts';
 import { drawSheet, type Index, makeMaterials, type Materials } from './pixels.ts';
 import { type Neighbour, REACH, sitting } from './hullPictures.ts';
@@ -83,14 +83,9 @@ export function deckBlocks() {
 
 /** The ship `name` of the art: its parts and its vertices, unzipped. */
 async function unpack(name: 'deck' | 'hull'): Promise<Parts & Pick<Ship, 'buffer'>> {
-  const fetched = async (art: ArtName) => {
-    const response = await fetch(artAt(art));
-    if (!response.ok || !response.body) throw Error(`Could not restore the Keel's ${art}: ${response.status}`);
-    return response;
-  };
   const [parts, buffer] = await Promise.all([
-    fetched(`mission/keel/${name}-parts`).then((response) => response.json() as Promise<Parts>),
-    fetched(`mission/keel/${name}`).then((response) => inflate(response.body!)),
+    artTable<Parts>(`mission/keel/${name}-parts`),
+    inflated(`mission/keel/${name}`, 'gzip'),
   ]);
   return { ...parts, buffer };
 }

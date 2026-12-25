@@ -1,5 +1,5 @@
 // The field inspector reads the same R5 catalog as the held weapon. Only the room can apply a selection.
-import { fetchArt } from '../platform/art.ts';
+import { fetchArt } from '../platform/fetchArt.ts';
 import { sightLabels, viewKey, type ArmoryChoice, type Foundry } from '../platform/armory.ts';
 import { plainText as text } from './starfarerService.ts';
 

@@ -1,5 +1,6 @@
 import { districtAssets } from './districts.ts';
-import { artAt, type ArtName } from '../platform/art.ts';
+import type { ArtName } from '../platform/art.ts';
+import { fetchArt } from '../platform/fetchArt.ts';
 import { basis, diff, dot, mix, plus, scaled, type V, type View, type Pose } from './raumPath.ts';
 
 type Track = [number, number, number, number];
@@ -40,14 +41,8 @@ export interface City {
     poses: string;
   };
 }
-async function asset(name: ArtName) {
-  const response = await fetch(artAt(name));
-  if (!response.ok) throw new Error(name + ' returned ' + response.status);
-  return response;
-}
 async function read() {
-  const stream = (await asset('raum/scene')).body;
-  if (!stream) throw new Error('Missing Raum scene');
+  const stream = (await fetchArt('raum/scene')).body!;
   const data = await new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const len = new DataView(data).getUint32(0, true);
   const city = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, len))) as City;
@@ -61,7 +56,7 @@ async function read() {
 }
 export async function cityAssets() {
   const image = async (name: ArtName) =>
-    createImageBitmap(await (await asset(name)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    createImageBitmap(await (await fetchArt(name)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const [scene, atlas, actors, materials, sky] = await Promise.all([
     read(),
     image('raum/atlas'),

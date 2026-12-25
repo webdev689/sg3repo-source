@@ -1,7 +1,7 @@
 // The approved Meerkat, on the Panther's paint sheet. Its road wheels, sprockets, idlers and every shoe of both belts
 // follow the ground each track has run, on arms that swing with their wheels; the turret turns on its ring, the gun
 // tilts in it, the barrel recoils, the sight head turns to what its commander looks at and the hatch lifts.
-import { artAt } from '../../platform/art.ts';
+import { artBytes } from '../fetch.ts';
 import type { Model, Picture, Point } from '../render/g.ts';
 import { WORN, type WornSides, wornAs } from '../render/wornShader.ts';
 import { armour } from './armour.ts';
@@ -55,9 +55,8 @@ export const decodeMeerkat = (data: ArrayBuffer, texture: Picture): MeerkatRig =
   decodeVehicle('Meerkat', 0x4d4b5431, parts, data, texture);
 
 export async function loadMeerkat(): Promise<MeerkatRig> {
-  const [texture, hull] = await Promise.all([armour(), fetch(artAt('mission/field/meerkat'))]);
-  if (!hull.ok) throw new Error('Meerkat exterior missing');
-  return decodeMeerkat(await hull.arrayBuffer(), texture);
+  const [texture, hull] = await Promise.all([armour(), artBytes('mission/field/meerkat')]);
+  return decodeMeerkat(hull, texture);
 }
 
 /** The shoes on each belt, and the belt's corners with how far round it each one lies. */

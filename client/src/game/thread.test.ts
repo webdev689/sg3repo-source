@@ -4,6 +4,7 @@ import { GpuRefused } from '../gpu/start.ts';
 import type { RoomThread } from '../net/channels.ts';
 import type { ToPage } from '../platform/messages.ts';
 import { MissionNotLoaded } from '../rules/mission.ts';
+import { ArtNotLoaded } from '../platform/fetchArt.ts';
 import type { runGame } from './game.ts';
 import { serveThread, type Thread } from './thread.ts';
 
@@ -21,6 +22,7 @@ function threadServed(device: Promise<GPUDevice>, code: Promise<{ runGame: typeo
   return { sent, fire };
 }
 
+const START = { kind: 'ask', id: 1, name: 'start', ask: { view: { width: 1, height: 1, ratio: 1 } } };
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test('a device refused before the page asks for the start is no fault: the start is refused with its line', async () => {
@@ -33,7 +35,7 @@ test('a device refused before the page asks for the start is no fault: the start
     const { sent, fire } = threadServed(Promise.reject(new GpuRefused('noAdapter', 'no adapter')));
     await settled();
     assert.deepEqual(unhandled, []);
-    fire('message', { data: { kind: 'ask', id: 1, name: 'start', ask: { view: { width: 1, height: 1, ratio: 1 } } } });
+    fire('message', { data: START });
     await settled();
     assert.deepEqual(sent, [{ kind: 'answer', id: 1, answer: { kind: 'refused', why: 'noAdapter' } }]);
   } finally {
@@ -42,15 +44,17 @@ test('a device refused before the page asks for the start is no fault: the start
   }
 });
 
-test('a game whose mission did not download is refused as not loaded', async () => {
+test('a game whose mission or art did not download is refused as not loaded', async () => {
   const errors = console.error;
   console.error = () => undefined;
   try {
-    const code = Promise.resolve({ runGame: () => Promise.reject(new MissionNotLoaded('mission.wasm: 404')) });
-    const { sent, fire } = threadServed(Promise.resolve({} as GPUDevice), code);
-    fire('message', { data: { kind: 'ask', id: 1, name: 'start', ask: { view: { width: 1, height: 1, ratio: 1 } } } });
-    await settled();
-    assert.deepEqual(sent, [{ kind: 'answer', id: 1, answer: { kind: 'refused', why: 'notLoaded' } }]);
+    for (const error of [new MissionNotLoaded('mission.wasm: 404'), new ArtNotLoaded('mission/crew/rig: 404')]) {
+      const code = Promise.resolve({ runGame: () => Promise.reject(error) });
+      const { sent, fire } = threadServed(Promise.resolve({} as GPUDevice), code);
+      fire('message', { data: START });
+      await settled();
+      assert.deepEqual(sent, [{ kind: 'answer', id: 1, answer: { kind: 'refused', why: 'notLoaded' } }]);
+    }
   } finally {
     console.error = errors;
   }

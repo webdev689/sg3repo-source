@@ -109,11 +109,7 @@ function beginRun(seed: number) {
 async function load(): Promise<void> {
   const decode = (into: Record<string, ImageBitmap>, pages: Record<string, ArtName>) =>
     Object.entries(pages).map(async ([key, name]) => {
-      try {
-        into[key] = await artPicture(name);
-      } catch {
-        throw Error('Unable to decode the ' + key + ' sprite atlas');
-      }
+      into[key] = await artPicture(name);
     });
   const [table, own, husk, skitter] = await Promise.all([
     artTable<Data>('mission/hostiles/data'),

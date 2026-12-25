@@ -4,6 +4,7 @@ status: live
 code:
   - client/src/platform/art.ts#ART
   - client/src/platform/art.ts#artAt
+  - client/src/platform/fetchArt.ts#fetchArt
   - server/art/wrangler.jsonc
   - server/art/worker.ts
   - server/art/serve.ts#serve
@@ -30,6 +31,12 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   it comes from, the SHA-256 of its bytes and its size. The game asks for a file by its name there (`artAt`).
 - **Named by its bytes.** Each file is served as its hash and its ending, so a name is never reused: a file once
   fetched is kept for good, and art that changes is a new name in the table.
+- **Fetched one way** (`client/src/platform/fetchArt.ts`). A file is whole in hand before anything reads it. One that
+  fails is asked for once more, two seconds later, as the rules' own module is; one that fails again refuses the start
+  with the line that says to check the connection ([[The Game Thread]]). A slow link is never given up while it moves:
+  it has stalled only once no file under way has received a byte for 30 seconds, since some fifty share it as the game
+  starts and one may rightly wait for long. The film and the page's own fonts come as the browser fetches them, and a
+  soldier's own gun as its part of one file (`mission/crew/actorBank.ts`).
 - **The art's Worker** (`server/art/`) serves `/<hash>.<ending>` out of the bucket `stargrim-art`: whole, or the part
   a `Range` asks, as a video seeks by ranges, or not again where the page holds it already. Any page may read it, as
   a video or a texture from another origin must be allowed to be read to be drawn. It only reads; `/health` names
