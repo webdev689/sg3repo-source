@@ -78,6 +78,16 @@ interface Pane {
   h: number;
 }
 
+/** What the sky round a vessel shows: its clock, the planet it is over, how far under way the vessel is, and how hard
+ *  the place where the Axis struck burns, 0 to 1 each. */
+export interface Orbit {
+  time: number;
+  planet: string;
+  streaks?: number;
+  wound?: number;
+}
+
+/** Draws the bridge and its windows' sky, or with `outside` the sky alone, behind a vessel seen from space. */
 export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat, pane: Pane) {
   const module = device.createShaderModule({ code: BRIDGE_SHADER });
   const targets = [{ format }, { format }];
@@ -141,9 +151,8 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     view: Float32Array,
     chart: GPUTexture,
     paint: readonly number[],
-    time: number,
-    planet: string,
-    streaks: number,
+    { time, planet, streaks = 0, wound = 0 }: Orbit,
+    outside = false,
   ) {
     const projected = chartGlass.get(device);
     const source = projected ?? chart;
@@ -162,6 +171,7 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
       });
     }
     data.set(view);
+    data[18] = wound;
     data[2] = view[2]! - BRIDGE_Z;
     if (observed !== planet) {
       data.set(orbitalView(planet), 24);
@@ -171,10 +181,12 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     data.set(paint, 28 + bodies * 8);
     data[31 + bodies * 8] = streaks;
     device.queue.writeBuffer(uniform, 0, data);
-    pass.setPipeline(room);
-    pass.setVertexBuffer(0, geometry);
-    pass.setBindGroup(0, roomGroup);
-    pass.draw(geometry.size / stride);
+    if (!outside) {
+      pass.setPipeline(room);
+      pass.setVertexBuffer(0, geometry);
+      pass.setBindGroup(0, roomGroup);
+      pass.draw(geometry.size / stride);
+    }
     pass.setPipeline(sky);
     pass.setBindGroup(0, windowGroup);
     pass.draw(3);

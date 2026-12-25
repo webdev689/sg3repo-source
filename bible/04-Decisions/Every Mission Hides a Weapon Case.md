@@ -40,7 +40,7 @@ The owner may change any of them.
 | Call | Why |
 | --- | --- |
 | One case to a mission, with a weapon in it for each commander | The build gave one a mission, and a case is a find |
-| It lies by the strongest camp that no job sends the squad to, or in an alley of a walled place | It is worth a fight nobody has to pick |
+| It lies by the strongest camp that no job sends the squad to, in an alley of a walled place, or by the enemy's last post in a Conquest | It is worth a fight nobody has to pick |
 | Each opens it for themselves, and it stays there for the rest | The [[Game Design]] gives each player their own |
 | It is kept if the mission is won, its commander is on it at the end and one of their own gets out | The build asked for the same, and the Credits do too |
 | The case stays shut until the crew is home, and the crew console names the weapon | Nobody leaves early over a plain one |

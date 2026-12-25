@@ -1,8 +1,10 @@
-//! What the squad was sent down to do on a mission's own ground: hold a place (`hold.rs`) or sweep open country
-//! (`sortie.rs`). A run carries one at most and each keeps its script to itself. What both share is here: landing the
-//! player, E held on what it does where they stand, how it ends and what the page is told.
+//! What the squad was sent down to do on a mission's own ground: hold a place (`hold.rs`), sweep open country
+//! (`sortie.rs`) or take posts from another faction's army (`conquest.rs`). A run carries one at most and each keeps
+//! its script to itself. What they share is here: landing the player, E held on what it does where they stand, how it
+//! ends and what the page is told.
 //! What a soldier alone may do is the design's: the first time they go down, the mission is over.
 
+use crate::conquest::Conquest;
 use crate::events::Held;
 use crate::extraction::Transmitter;
 use crate::hold::Hold;
@@ -15,7 +17,7 @@ use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 /// The most Medpatches of a grade in a stack.
-const STACK: u32 = 3;
+pub(crate) const STACK: u32 = 3;
 /// Seconds a body lies before it is gone, the last of them sinking into the ground, and how many lie at once.
 const LIES: f64 = 45.;
 const SINKS: f64 = 2.;
@@ -27,6 +29,7 @@ const ASH: f64 = 7.;
 pub enum Operation {
     Hold(Hold),
     Sortie(Sortie),
+    Conquest(Conquest),
 }
 
 /// How it ended: out with the work done, done but left behind, or what the squad held lost.
@@ -83,7 +86,11 @@ impl Operation {
     /// Their first number says which kind it is.
     #[must_use]
     pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
-        Hold::read(bytes, land).map(Self::Hold).or_else(|| Sortie::read(bytes, land).map(Self::Sortie))
+        let sortie = |land: &mut Land| Sortie::read(bytes, land).map(Self::Sortie);
+        Hold::read(bytes, land)
+            .map(Self::Hold)
+            .or_else(|| sortie(land))
+            .or_else(|| Conquest::read(bytes, land).map(Self::Conquest))
     }
 
     /// Where the squad lands, and the way they face.
@@ -91,6 +98,7 @@ impl Operation {
         match self {
             Self::Hold(hold) => hold.landing,
             Self::Sortie(sortie) => sortie.landing,
+            Self::Conquest(conquest) => conquest.landing,
         }
     }
 
@@ -99,6 +107,15 @@ impl Operation {
         match self {
             Self::Hold(hold) => &hold.exit,
             Self::Sortie(sortie) => &sortie.exit,
+            Self::Conquest(conquest) => &conquest.exit,
+        }
+    }
+
+    pub(crate) const fn exit_mut(&mut self) -> &mut Transmitter {
+        match self {
+            Self::Hold(hold) => &mut hold.exit,
+            Self::Sortie(sortie) => &mut sortie.exit,
+            Self::Conquest(conquest) => &mut conquest.exit,
         }
     }
 
@@ -107,6 +124,7 @@ impl Operation {
         match self {
             Self::Hold(hold) => crate::hold::REVIVES[hold.level],
             Self::Sortie(sortie) => crate::sortie::REVIVES[sortie.level],
+            Self::Conquest(conquest) => crate::conquest::REVIVES[conquest.level],
         }
     }
 
@@ -114,6 +132,7 @@ impl Operation {
         match self {
             Self::Hold(hold) => hold.outcome,
             Self::Sortie(sortie) => sortie.outcome,
+            Self::Conquest(conquest) => conquest.outcome,
         }
     }
 }
@@ -137,9 +156,25 @@ pub(crate) fn write_moment(out: &mut Writer<'_>, key: &str, at: Option<f64>) {
     }
 }
 
+/// The dead of a side: the longest there sink as soon as more than so many lie.
+pub(crate) fn bury(side: &mut Vec<Enemy>) {
+    let burnt = |foe: &Enemy| foe.ordeal.char > 0.5 || foe.ordeal.gone.is_some();
+    side.retain(|foe| foe.hp > 0. || foe.age < if burnt(foe) { ASH } else { LIES });
+    let lies = |foe: &&mut Enemy| foe.hp <= 0. && foe.age < LIES - SINKS && !burnt(foe);
+    let mut lying: Vec<_> = side.iter_mut().filter(lies).collect();
+    let over = lying.len().saturating_sub(BODIES);
+    lying.sort_unstable_by(|one, other| other.age.total_cmp(&one.age));
+    for foe in lying.into_iter().take(over) {
+        let sooner = LIES - SINKS - foe.age;
+        foe.age += sooner;
+        // Whose age is counted from then would be back where it was on the next tick.
+        foe.down_at = foe.down_at.map(|at| at - sooner);
+    }
+}
+
 impl Run {
     /// Puts the player down on a mission, with the kit their file gives them.
-    pub fn deploy(&mut self, land: Land, operation: Operation) {
+    pub fn deploy(&mut self, land: Land, mut operation: Operation) {
         self.start_operation();
         self.stand_on(land);
         let [x, z, yaw] = operation.landing();
@@ -149,12 +184,15 @@ impl Run {
         self.player.y += self.player.motion.height;
         self.furthest_z = z;
         self.equip();
+        operation.exit_mut().hasten(self.worlds.arrival());
         self.operation = Some(Box::new(operation));
     }
 
     /// The kit a soldier goes down with: the gun in the player's file, their frags and Medpatches.
     pub(crate) fn equip(&mut self) {
-        self.frags = self.profile.supplies.frags();
+        self.frags = self.issued_frags();
+        self.support.strikes += self.worlds.strikes();
+        self.support.calls.worlds = self.worlds;
         self.issue_patches();
         self.gun = self.profile.starter;
         if let Some(starter) = self.profile.starter {
@@ -169,11 +207,21 @@ impl Run {
         if self.dead { Some(false) } else { outcome.map(|outcome| outcome == Outcome::Out) }
     }
 
+    /// The frags each soldier is handed, and the Medpatches: what their commander bought, and what planets send.
+    pub(crate) const fn issued_frags(&self) -> u32 {
+        self.profile.supplies.frags() + self.worlds.frags()
+    }
+
+    pub(crate) const fn issued_patches(&self) -> u32 {
+        STACK + self.worlds.patches()
+    }
+
     /// Every soldier on a mission carries at least one stack of the best Medpatch their commander bought, and supplies
     /// fill it again. A mission writes nothing to the player's file, so what is lent here is never kept.
     pub(crate) fn issue_patches(&mut self) {
+        let most = self.issued_patches();
         let held = self.profile.patches();
-        *held = (*held).max(STACK);
+        *held = (*held).max(most);
     }
 
     /// Lends the mission the run it is on.
@@ -215,6 +263,7 @@ impl Run {
         self.with_operation(|operation, run| match operation {
             Operation::Hold(hold) => hold.work(run, held, dt),
             Operation::Sortie(sortie) => sortie.work(run, held, dt),
+            Operation::Conquest(conquest) => conquest.work(run, held, dt),
         });
     }
 
@@ -223,27 +272,15 @@ impl Run {
             match operation {
                 Operation::Hold(hold) => hold.tick(run, dt),
                 Operation::Sortie(sortie) => sortie.tick(run, dt),
+                Operation::Conquest(conquest) => conquest.tick(run, dt),
             }
             if operation.outcome().is_some() && !run.stage.stand_down {
                 run.stage.play = false;
                 run.stage.stand_down = true;
                 run.finish();
             }
-            run.bury();
+            bury(&mut run.host);
         });
-    }
-
-    /// The dead: the longest there sink as soon as more than so many lie.
-    fn bury(&mut self) {
-        let burnt = |foe: &Enemy| foe.ordeal.char > 0.5 || foe.ordeal.gone.is_some();
-        self.host.retain(|foe| foe.hp > 0. || foe.age < if burnt(foe) { ASH } else { LIES });
-        let lies = |foe: &&mut Enemy| foe.hp <= 0. && foe.age < LIES - SINKS && !burnt(foe);
-        let mut lying: Vec<_> = self.host.iter_mut().filter(lies).map(|foe| &mut foe.age).collect();
-        let over = lying.len().saturating_sub(BODIES);
-        lying.sort_unstable_by(|one, other| other.total_cmp(one));
-        for age in lying.into_iter().take(over) {
-            *age = LIES - SINKS;
-        }
     }
 
     /// How far a mission's ground has taken a body, 0 to 1.
@@ -256,6 +293,7 @@ impl Run {
         match self.operation.as_deref() {
             Some(Operation::Hold(hold)) => hold.write(out, self),
             Some(Operation::Sortie(sortie)) => sortie.write(out, self),
+            Some(Operation::Conquest(conquest)) => conquest.write(out, self),
             None => {}
         }
     }

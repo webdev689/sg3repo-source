@@ -5,6 +5,7 @@ import { bay } from './buildings.ts';
 import { stacks } from './cityYards.ts';
 import { spanX, storey, type Building, type CarKind, type City } from './cityPlan.ts';
 import { posts } from './cityFringe.ts';
+import { checkpoint } from './cityStreets.ts';
 import { parapets } from './cityRails.ts';
 import { rings } from './ramparts.ts';
 
@@ -138,6 +139,7 @@ export function cityParts(city: City): CityPart[] {
     shell('car-' + i, c.x, c.z, w, d, 0, h, c.yaw);
   });
   posts(city).forEach((p, i) => shell('post-' + i, p.x, p.z, 1.5, 1.5, 0, 1.25, p.yaw));
+  checkpoint(city).forEach((p, i) => shell('checkpoint-' + i, p.x, p.z, p.w, p.d, 0, p.h, p.yaw));
   if (spanX(city.cut)) parapets(city).forEach((p, i) => shell('parapet-' + i, p.x, p.z, p.w, p.d, 0, 1.2));
   const { x, piers, deck } = city.line;
   piers.forEach((z, i) => shell('pier-' + i, x, z, 1.9, 2.3, 0, deck - 1));

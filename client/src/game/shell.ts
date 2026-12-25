@@ -10,6 +10,7 @@ import { drillLine } from './drillLine.ts';
 import { CommanderSelect } from './commanderSelect.ts';
 import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
 import { pickupCue } from '../mission/loot.ts';
+import { mountOf } from '../mission/mount.ts';
 import { Wrist, type WristKey } from '../mission/wrist.ts';
 import { turn } from '../mission/crew/native.ts';
 import type { Finger } from '../mission/scene/frame.ts';
@@ -300,7 +301,7 @@ export class Shell {
     if (!run || run.dead || (this.route && this.route !== 'paused')) return;
     if (focus && pauseContext(run, run.profile) !== 'deployment') return;
     const { screen, film } = stageOf(run.step);
-    if (screen === 'title' || screen === 'crossing' || screen === 'transit') return;
+    if (screen === 'title' || screen === 'crossing') return;
     // The meeting stays paused until boarding: on a first visit only the menu changes, as in the room's debriefed().
     const over = debriefed(run);
     if (!over) this.act('pause');
@@ -365,14 +366,12 @@ export class Shell {
       case 'confirmLook':
       case 'history':
       case 'editLook':
-      case 'backHistory':
       case 'signPledge':
       case 'confirmHistory': {
         if (choice.kind === 'commission' && this.refit.open) return this.refit.heard(choice);
         const { form } = stageOf(run.step);
         const change = creationChoice(choice, profile, form, this.route === 'foundry');
         if (!change) return;
-        if ('open' in change) return this.openMenu(change.open);
         if ('preview' in change) {
           this.edits = change.preview.intro ? change.preview : { ...this.edits, ...change.preview };
           return;
@@ -569,7 +568,7 @@ export class Shell {
       this.switching = false;
     } else if (stage.screen === 'crossing') this.effect('flyby');
     else if (stage.form === 'account' && this.commanders.callsign) this.act({ account: this.commanders.callsign });
-    else if (stage.form) this.openMenu(stage.form);
+    else if (stage.form) this.openMenu(stage.form === 'pledge' ? 'foundry' : stage.form);
     else if (stage.firstFilm) this.out.film(false);
     else if (stage.handsSeen) this.out.arms(this.hand());
     if (stage.play && !stageOf(prev).play) {
@@ -593,7 +592,7 @@ export class Shell {
     const phase = this.run && rescueStep(this.run);
     const facing = this.facing();
     if (!facing || (phase && !rescueCanMove(phase))) return;
-    const [down, up] = this.run?.pursuit?.tilt ?? [-1.28, 1.26];
+    const [down, up] = (this.run && mountOf(this.run)?.tilt) ?? [-1.28, 1.26];
     this.look = [angle(facing.yaw + yaw), clamp(facing.pitch - pitch, down, up)];
   }
 }

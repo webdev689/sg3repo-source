@@ -59,16 +59,27 @@ const BACK: f64 = -6.;
 /// Seconds of road left once the tank is a wreck.
 const COASTS: f64 = 4.6;
 
-/// The film of the Axis, by its own clock: what each person says, and for how long.
-const FILM: [(f64, f64, &str, &str); 8] = [
+/// Seconds into the drive out of the yard that the Panther is on the road: its film leaves the yard behind its dust.
+const ON_THE_ROAD: f64 = 7.6;
+
+/// What a film's people say: when by its own clock, for how long, who and what.
+type Lines = [(f64, f64, &'static str, &'static str)];
+/// The drive out of the yard.
+const DRIVE: &Lines = &[
+    (0.9, 2.7, "Kovac", "Everyone in? Hold on to something."),
+    (4.1, 1.7, "Moss", "Gate’s the other way!"),
+    (5.9, 1.7, "Kovac", "Not using the gate."),
+];
+/// The Axis.
+const AXIS: &Lines = &[
     (1.2, 3.2, "Kovac", "Alright, everyone out."),
     (6.4, 3.8, "Venn", "You’re all clear. Let’s get you boys home."),
     (11.8, 3.4, "Adair", "Damn good work. Everyone holding up?"),
     (17.0, 3.0, "Venn", "Abnormal readings *radio cut*, are y.. *cut out*"),
     (21.4, 2.6, "Moss", "What. Is. That?"),
     (28.6, 2.2, "Kovac", "RUN!"),
-    (43.4, 3.6, "Venn", "*radio static*"),
-    (47.6, 3.4, "Venn", "*radio static*"),
+    (38.4, 3.6, "Venn", "*radio static*"),
+    (50.2, 3.4, "Venn", "*radio static*"),
 ];
 
 impl Run {
@@ -87,7 +98,7 @@ impl Run {
 
     /// What entering one of these steps sets up. `wave` counts the beats inside each.
     pub(crate) fn enter_finale(&mut self, next: Step) {
-        if matches!(next, Step::Repair | Step::Chase | Step::Tank | Step::Axis) {
+        if matches!(next, Step::Repair | Step::Depart | Step::Chase | Step::Tank | Step::Axis) {
             self.wave = 0;
         }
         match next {
@@ -97,6 +108,13 @@ impl Run {
                 self.player.hp = 100.;
                 self.frags = 2;
                 self.venn("Damnit, transmat is only going one way.", 5.2);
+            }
+            Step::Depart => {
+                // Nothing in the yard counts any more: a player who leaves now comes back on the road.
+                self.checkpoint(Step::Chase);
+                self.patch = None;
+                self.note = None;
+                self.action = Action::Idle;
             }
             Step::Chase => {
                 self.take_the_road(FAST);
@@ -225,7 +243,7 @@ impl Run {
         let called = self.action == Action::Throw || self.thrown.is_some() || self.support.flight.is_some();
         if self.wave == 6 && runs && !called && self.allies.iter().all(|ally| ally.aboard) {
             self.sound("board");
-            self.enter(Step::Chase);
+            self.enter(Step::Depart);
             return true;
         }
         false
@@ -314,12 +332,20 @@ impl Run {
         }
     }
 
-    /// The film's lines, each as its clock comes round.
-    pub(crate) fn axis_lines(&mut self, t: f64, prev: f64) {
-        for (when, long, who, line) in FILM {
+    /// The finale's films, each beat as its clock comes round.
+    pub(crate) fn film_beats(&mut self, step: Step, t: f64, prev: f64) {
+        let lines = match step {
+            Step::Depart => DRIVE,
+            Step::Axis => AXIS,
+            _ => return,
+        };
+        for &(when, long, who, line) in lines {
             if prev < when && t >= when {
                 self.com(line.into(), long, who);
             }
+        }
+        if step == Step::Depart && prev < ON_THE_ROAD && t >= ON_THE_ROAD {
+            self.take_the_road(FAST);
         }
     }
 }

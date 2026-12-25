@@ -6,13 +6,21 @@ import type { Province } from '../mission/operations/provinces.ts';
 import { visitTo } from '../mission/operations/world.ts';
 import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
+import type { WarLink } from '../net/warLink.ts';
+import { siteAt, type Start } from '../../../shared/rooms/rally.ts';
+import type { Sides } from '../../../shared/war/cause.ts';
+import { loadArmies } from '../mission/hostiles/armies.ts';
+import { loadMotors } from '../mission/vehicles/motorPool.ts';
+import type { ConquestGround } from '../mission/operations/conquestGround.ts';
 import type { Platform } from '../platform/platform.ts';
+import { missionOf } from '../mission/scene/missionHud.ts';
 import type { MissionInput } from '../rules/input.ts';
 import type { MissionFile, MissionOptions } from '../rules/mission.ts';
 import { Briefing } from './briefing.ts';
 import { callOf, CompanyNews, type Elsewhere } from './companyCall.ts';
 import type { DeckCompany } from './deckCompany.ts';
-import type { Place, Step } from './deployment.ts';
+import { groundOf, type Place, type Step } from './deployment.ts';
+import { toldNews } from './frontWords.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
 import type { Kit as Guns } from './menuState.ts';
 import { MissionRoute, type Kit } from './missionRoute.ts';
@@ -31,10 +39,11 @@ interface Parts {
   /** The landing site set on the galaxy table's chart, and that the squad has gone down there. */
   readonly landing: () => ConsoleView['landing'];
   readonly spent: () => void;
-  /** The room missions are flown from online, and the Company the player is in now, aboard its leader's vessel; neither
-   *  is there for a player alone. */
+  /** The room missions are flown from online, null for a page that plays alone, and the Company the player is in now,
+   *  aboard its leader's vessel, where they are in one. */
   readonly squad: SquadLink | null;
   readonly company: () => Pick<DeckCompany, 'gathered' | 'leads' | 'flies'> | null | undefined;
+  readonly war: WarLink | null;
   /** Where a player is who could come to its pads. */
   readonly where: () => Elsewhere | null;
   /** Tells the player of it in a line. */
@@ -62,16 +71,23 @@ export class Expedition {
   /** The Company whose room the player hears from elsewhere, null while they do not, and what they were told of it. */
   private heard: string | null = null;
   private readonly told = new CompanyNews();
+  /** The mission the player went on last, and whether they were told what it did for the war. */
+  private flown: Start | null = null;
+  private counted = false;
+
+  /** Loads the soldiers of a fight's two sides, and the vehicles of both. */
+  private readonly armies = ({ ours, theirs }: Sides) =>
+    Promise.all([loadArmies([ours, theirs], this.parts.shell.prefs.blood !== false), loadMotors()]);
 
   constructor(parts: Parts) {
-    const { platform, shell, guns, load, squad } = parts;
+    const { platform, shell, guns, load, squad: room, war } = parts;
     this.parts = parts;
     this.route = new MissionRoute(platform, load);
     this.briefing = new Briefing(
       platform,
       guns,
-      squad,
-      () => this.gathered,
+      () => ({ room, leader: this.gathered ? parts.company()!.flies : null }),
+      war,
       ({ at, world, site }, begin) => {
         // Its music is made on the way down.
         this.music(landing(at)?.province);
@@ -84,6 +100,7 @@ export class Expedition {
           parts.landed(first, first.odds);
         });
       },
+      this.armies,
     );
     const open = () => this.briefing.open(shell, this.sets ? parts.landing() : undefined);
     this.pads = new TransmatPads(platform, ARMORY, () => this.bound, this.route, open);
@@ -106,7 +123,7 @@ export class Expedition {
   private get bound(): Destination {
     const { landing, squad } = this.parts,
       call = this.heard === null ? null : callOf(squad?.rally ?? null);
-    if (call) return { world: call.world, site: call.site, joins: true };
+    if (call && !call.only) return { world: call.world, site: call.site, joins: true };
     return (this.sets ? landing() : undefined) ?? (this.gathered ? 'company' : undefined);
   }
 
@@ -123,7 +140,9 @@ export class Expedition {
   /** Straight down to a mission the page's address asks for. */
   goTo(place: Place, file: unknown, options: MissionOptions) {
     this.music(place.province);
-    const first = this.route.begin(place, file).land(options);
+    const ground = groundOf(place, file);
+    if ('conquest' in ground) void this.armies((ground as ConquestGround).conquest.sides);
+    const first = this.route.begin(place, file, ground).land(options);
     this.parts.landed(first, first.odds);
   }
 
@@ -143,16 +162,32 @@ export class Expedition {
     return next;
   }
 
-  /** Each frame: the room is heard as long as the player is at its pads or on its mission, or in a Company. */
-  frame() {
-    const { squad, line } = this.parts;
+  /** Each frame, with whether the player is on the deck, where the war is asked after: the room is heard as long as
+   *  they are at its pads or on its mission, or in a Company. */
+  frame(onDeck: boolean) {
+    const { squad, line, war } = this.parts;
+    war?.frame(onDeck);
     this.listens();
     squad?.frame();
     // Elsewhere, a room out of reach for a while is nothing to read of.
     line(this.heard === null ? (squad?.line ?? null) : null);
+    this.tells();
     if (this.pay !== 'due' || !this.mission || !squad?.paid) return;
     this.pay = 'asked';
     this.parts.rejoin();
+  }
+
+  /** Tells the player what their last mission did for the war, once. */
+  private tells() {
+    const { squad, war, platform } = this.parts,
+      { told = null, start = null } = squad?.rally ?? {};
+    // Each room numbers its own missions, and draws a seed for each.
+    if (this.mission && start && start.seed !== this.flown?.seed) [this.flown, this.counted] = [start, false];
+    if (!told || this.counted || told.number !== this.flown?.number) return;
+    const { cause } = this.flown.planned;
+    this.counted = true;
+    war?.stale();
+    platform.menus({ kind: 'news', ...toldNews(told, cause, siteAt(told.at).site) });
   }
 
   /** Hears the Company's room from elsewhere, and says there which landing site the player has set. */
@@ -209,7 +244,7 @@ export class Expedition {
 
   private get outcome() {
     const { run } = this.parts.shell;
-    return (run?.sortie ?? run?.hold)?.outcome;
+    return run && missionOf(run)?.outcome;
   }
 
   private returns(words: string) {

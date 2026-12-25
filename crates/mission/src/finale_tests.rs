@@ -1,9 +1,10 @@
 use super::*;
 use crate::agreement::Pilot;
-use crate::events::{Command, Event, Held};
+use crate::events::{Command, Held};
 use crate::pursuit::raider::Duty;
 use crate::vehicle::Vehicle;
 use crate::{Options, Profile};
+use alloc::vec::Vec;
 
 fn at(step: Step) -> Pilot {
     let mut pilot = Pilot::new();
@@ -36,8 +37,8 @@ fn the_cut_ring_leads_to_the_axis_by_way_of_the_tool_the_panther_and_the_tank() 
     fly(&mut pilot, Step::Axis, 180);
     assert_eq!(pilot.run.step, Step::Axis);
     assert!(pilot.run.kills > kills && pilot.run.player.hp > 40., "hull at {}", pilot.run.player.hp);
-    fly(&mut pilot, Step::Transit, 70);
-    assert_eq!(pilot.run.step, Step::Transit);
+    fly(&mut pilot, Step::Boarding, 70);
+    assert_eq!(pilot.run.step, Step::Boarding);
 }
 
 /// Rides from `step` to the film, or to a death. The trigger stays down but for the gun's rests, the breech and the
@@ -188,27 +189,37 @@ fn the_tanks_breech_is_explained_and_then_called_out_once_as_it_first_opens() {
 
 /// The debrief and the vessel's own films come after the ride: nothing of the road may be left to draw or to sound.
 #[test]
-fn the_road_is_gone_once_the_ring_has_taken_the_player() {
+fn the_road_is_gone_once_the_film_of_the_axis_is_over() {
     let mut run = at(Step::Axis).run;
-    run.enter(Step::Transit);
+    run.age = Step::Axis.reel().unwrap() - 0.01;
     assert!(run.pursuit.is_some() && !run.vehicles.is_empty());
-    run.enter(Step::Commission);
+    run.step_by(crate::tick::DT, &Held::default());
+    assert_eq!(run.step, Step::Boarding);
     assert!(run.pursuit.is_none() && run.vehicles.is_empty());
 }
 
+/// The film leaves the yard for the road itself, so the player takes the turret from the picture it ends on.
 #[test]
-fn the_ring_is_heard_once_whether_the_film_is_watched_or_skipped() {
-    let heard =
-        |run: &mut Run| run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "transmat", .. })).count();
-    let mut skipped = at(Step::Axis).run;
-    let _ = skipped.drain();
-    skipped.enter(Step::Transit);
-    assert_eq!(heard(&mut skipped), 1);
-    let mut watched = at(Step::Axis).run;
-    watched.age = Step::Axis.reel().unwrap();
-    let _ = watched.drain();
-    watched.enter(Step::Transit);
-    assert_eq!(heard(&mut watched), 0);
+fn the_drive_out_ends_on_the_road_the_chase_begins_on() {
+    let ride = |run: &Run| [run.vehicles[0].x, run.vehicles[0].z, run.player.yaw];
+    let mut run = at(Step::Repair).run;
+    run.enter(Step::Depart);
+    assert_eq!(run.profile.save, Step::Chase, "leaving now comes back on the road, not to the repairs");
+    assert!(run.pursuit.is_none());
+    let mut said = Vec::new();
+    while run.step == Step::Depart {
+        run.step_by(crate::tick::DT, &Held::default());
+        said.extend(run.note.as_ref().map(|note| note.text.clone()));
+        assert_eq!(run.pursuit.is_some(), run.age >= ON_THE_ROAD || run.step == Step::Chase, "at {}", run.age);
+    }
+    said.dedup();
+    assert_eq!(said.len(), DRIVE.len() + 1, "{said:?}");
+    let mut skipped = at(Step::Repair).run;
+    skipped.enter(Step::Depart);
+    skipped.command(Command::Skip);
+    assert_eq!((skipped.step, run.step), (Step::Chase, Step::Chase));
+    assert!(ride(&skipped).iter().zip(ride(&run)).all(|(a, b)| (a - b).abs() < 1e-3));
+    assert!((run.vehicles[0].motion.speed - FAST).abs() < 0.1);
 }
 
 /// The recruits clear the fence without help, so nobody is ever left waiting for them.
@@ -245,7 +256,7 @@ fn a_beacon_in_the_air_lands_before_anyone_drives_off() {
     assert!(!run.use_in_yard());
     run.support.flight = None;
     assert!(run.use_in_yard());
-    assert_eq!(run.step, Step::Chase);
+    assert_eq!(run.step, Step::Depart);
 }
 
 #[test]

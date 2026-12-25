@@ -25,6 +25,7 @@ import { yardGuide } from '../mission/repairs.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys, lostTeam } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
+import { missionNames } from '../platform/warWords.ts';
 import { careerOf, noTitle } from '../../../shared/crew/commanderCareer.ts';
 import { creditsFor, type FindKind } from '../../../shared/missionPay.ts';
 import { wardrobeOf } from '../platform/wardrobe.ts';
@@ -205,7 +206,7 @@ export function pausedOf(
     live: live.length,
     linked,
     ...(intake && { intake }),
-    ...(missionOf(run) && { place: run.hold ? 'Walled place' : 'Open country' }),
+    ...(missionOf(run) && { place: missionNames[run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'] }),
     ...(run.company && { shared: true as const }),
     ...(run.company?.names.length === 1 && { alone: true as const }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
@@ -250,8 +251,8 @@ export function pausedOf(
 
 /** What a mission that is over paid the player, as its room works it out (`server/rooms/missionPay.ts`), for one that a
  *  room ran. */
-function paidFor({ company, squad, sortie, hold }: Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold'>) {
-  const over = sortie ?? hold;
+function paidFor({ company, squad, ...run }: Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold' | 'conquest'>) {
+  const over = missionOf(run);
   if (!company || !over?.outcome) return {};
   const won = over.outcome === 'out',
     found = (kind: FindKind) =>
@@ -287,6 +288,12 @@ export function menuOf(
     const { outcome: how, jobs, t: seconds } = run.sortie;
     const done = jobs.filter((job) => job.state === 'done').length;
     return { kind: 'outcome', how, jobs: [done, jobs.length], seconds, ...shared };
+  }
+  if (run.conquest?.outcome) {
+    const { outcome: how, posts, armies, t: seconds } = run.conquest,
+      [ours, theirs] = armies.map(({ strength }) => Math.ceil(strength));
+    const held = posts.filter(({ holder }) => holder === 'ours').length;
+    return { kind: 'outcome', how, posts: [held, posts.length], left: [ours!, theirs!], seconds, ...shared };
   }
   switch (kind) {
     case 'foundry':

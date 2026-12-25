@@ -4,7 +4,15 @@ import { sortieOf } from '../../shared/crew/sortie.ts';
 import type { Planned } from '../../shared/rooms/rally.ts';
 import { payOf, type Result } from './missionPay.ts';
 
-const planned: Planned = { at: 'kestrel/high-kite', kind: 'open', level: 2, drop: null, day: 20_000, won: 0 };
+const planned: Planned = {
+  at: 'kestrel/high-kite',
+  kind: 'open',
+  level: 2,
+  drop: null,
+  day: 20_000,
+  won: 0,
+  cause: null,
+};
 const fate = {
   status: 'standing',
   maxHp: 100,

@@ -15,6 +15,9 @@ status: in force
 - Selecting a faction panel opens a short introduction to its people and a demonstration of its weapons.
 - The envoys in [[Sol Court Market Walk]] handle recruitment. They cannot accept or change a pledge.
 
+- The pledge comes after the commander and the recruit have talked the Foundries over
+  ([[The Finale Is Filmed From the Yard to the Pledge, With Its Own Music]]).
+
 ## Reading the pledge
 
 The briefing follows [[Stargrim UI Consistency Law]]. Each panel opens the shared inspection header.

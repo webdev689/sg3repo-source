@@ -4,14 +4,14 @@ import { fileOf, runAt } from './shellForTests.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { RackState } from '../rules/mission.ts';
-import { debriefing, OrbitDialogue } from '../mission/dialogue.ts';
+import { OrbitDialogue } from '../mission/dialogue.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
 
 const intro = { seed: 83544, livery: 0, vessel: '', commander: false };
 const profile = fileOf({ alias: 'BridgeOfficer', intro, starter: '' });
 const closed: RackState = { broken: -1, supply: { x: -1.65, z: 304 }, slots: [], near: -1, taken: -1 };
 
-test('the field channel uses the crew callsign, and the same soldier hears the report on deck', () => {
+test('the field channel uses the crew callsign, and the commander gives their own name only as they step into the light', () => {
   const channel = new OrbitDialogue();
   const { call } = fieldIdentity(profile);
   assert.notEqual(call, profile.alias);
@@ -23,10 +23,11 @@ test('the field channel uses the crew callsign, and the same soldier hears the r
   assert.ok(radio.includes(call));
   assert.doesNotMatch(radio, /Venn|Iron Vow|BridgeOfficer/);
   assert.match(read('emerge', 2), /Commander, are those ours/);
-  assert.equal(read('boarding', 4), '');
-  const report = read('meeting', 1);
-  assert.ok(report.startsWith('Commander · ') && report.includes(call));
-  assert.equal(read('meeting', 6), 'Commander · ' + debriefing[1]![3]);
+  assert.match(read('boarding', 4), /^Commander · Iles\. Okafor\. Reyes\./);
+  const report = read('boarding', 24);
+  assert.ok(report.startsWith('Commander · At ease, ' + call));
+  assert.equal(read('boarding', 39.5), 'Commander · I’m BridgeOfficer.');
+  assert.match(read('meeting', 3), /^Commander · We move forward/);
 });
 
 test('the blocked route discloses no armory, including if the player idles or misses the seal', () => {

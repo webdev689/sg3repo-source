@@ -84,13 +84,12 @@ export function stanceOf(who: Who, ground: Ground, u: number): Stance | undefine
   const moving = pace > 0.1,
     heading = ground.yaw + walk.turn;
   const [x, y, z] = ground.at(across, ahead);
-  // Standing, they face the ring, and the player turns back to the others once it has them.
-  const back = who === 'You' ? ease((u - 34.3) / 0.7) : 0;
   return {
     x,
     y: y + (who === 'You' ? 0.13 * ease((1.9 - hypot(across, ahead)) / 0.4) : 0),
     z,
-    yaw: moving ? heading : ground.yaw + back * Math.PI,
+    // Standing, they face the ring.
+    yaw: moving ? heading : ground.yaw,
     vx: moving ? sin(heading) * pace : 0,
     vz: moving ? -cos(heading) * pace : 0,
     walked: walk.walked,

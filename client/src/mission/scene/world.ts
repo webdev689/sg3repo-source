@@ -26,6 +26,7 @@ import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { field, g, outside, outsideView, prefs, profile, run } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
 import { drawSortie } from './sortieWorld.ts';
+import { drawConquest } from './conquestWorld.ts';
 import { handsOf } from '../squad.ts';
 import { drawSquad } from './squadWorld.ts';
 import { drawStrikes, ordealOf, swayed } from './strikeScene.ts';
@@ -53,6 +54,8 @@ import type { PursuitState } from '../../rules/vehicles.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { drawPursuit, roadAir } from '../vehicles/pursuitWorld.ts';
 import { drawAxis } from './axisFilm.ts';
+import { DRIVE, GAP } from './departClock.ts';
+import { brokenFence, departing } from './departFilm.ts';
 import { ringAhead } from './axisStage.ts';
 import { drawYard } from './yard.ts';
 
@@ -165,6 +168,7 @@ export function paintWorld(c: Camera) {
     field.draw(eye, run.t, prefs.steady, () => {
       drawHold();
       drawSortie();
+      drawConquest();
       fieldDrop();
       if (run.brought) drawLanded();
       drawSquad();
@@ -183,12 +187,13 @@ export function paintWorld(c: Camera) {
     Raum.draw(
       g,
       time,
-      s === 'strafe' ? u : s === 'repair' ? 7 : -1,
+      s === 'strafe' ? u : s === 'repair' || s === 'depart' ? 7 : -1,
       run.craters,
       craterDepth,
       run.fletcher,
       prefs.steady,
       s === 'survey' ? undefined : pantherClock(s, u),
+      s === 'depart' && u >= DRIVE.breaks ? GAP.bay : undefined,
     );
     if (s === 'survey') {
       for (let j = 0; j < 14; j++) {
@@ -201,7 +206,10 @@ export function paintWorld(c: Camera) {
     } else {
       inductionPad(t);
       fieldDrop();
-      drawYard(run);
+      if (s === 'depart') {
+        drawYard(departing(run));
+        brokenFence(u);
+      } else drawYard(run);
     }
   } else {
     if (profile.drill || s === 'meeting') Wreck.draw(g, t, [], prefs.steady, []);
@@ -246,13 +254,33 @@ export function paintWorld(c: Camera) {
 }
 /** The road beyond the yard: the chase down it, then the second ring and what comes over it. */
 function road(c: Camera, chase: PursuitState) {
-  if (stageOf(run.step).mounted) {
+  const { step: s } = run;
+  if (stageOf(s).mounted || s === 'depart') {
     c.skyTime = run.t;
     g.begin({ ...c, atmosphere: roadAir() }, true);
-    drawPursuit(g, run, chase, g.cam, prefs.steady, ringAhead(run.vehicles ?? [], chase, run.t));
+    const seen = s === 'depart' ? departing(run) : run;
+    drawPursuit(g, seen, chase, g.cam, prefs.steady, ringAhead(run.vehicles ?? [], chase, run.t));
     for (const a of run.fx) fragment(a);
     g.end();
   } else drawAxis(c, chase);
+}
+/** A faction's soldier, or his body, seen by a camera turned to `yaw`. */
+function trooper(e: Run['host'][number], yaw: number, patrol?: ReturnType<typeof patrolApproach>) {
+  // No Lattice emergence. Men enter at full height on the actual ground,
+  // with the same foot anchor through a shot, fall and subsequent hits.
+  const blood = prefs.blood !== false;
+  followBlood(blood, e.rifle?.faction ?? 'Dorset');
+  if (blood) drawBleeding(g, e, run.t);
+  const { x, z } = patrol ?? e;
+  // At Raum's low sun the shadow can reach the view from eight metres behind it.
+  if (g.project(x, 1, z).depth < -10) return;
+  const y = onRing(x, z) ? 0.121 : relief(x, z);
+  if (e.hp <= 0) {
+    drawAftermath(g, e, y, soldierDirection(yaw, e.rifle?.facing ?? pi), blood);
+  } else if (e.rifle) {
+    const wounds = blood ? surfaceFor(run.fx)?.wounds.get(e.id)?.sites : undefined;
+    drawSoldier(g, e, e.rifle, run.t, y + 0.018, prefs.steady, wounds, patrol);
+  }
 }
 /** How far from where a Husk or a Skitterling stands anything of it is drawn, its blood on the ground included. */
 const REACHES = 4;
@@ -286,22 +314,7 @@ function presence(c: Camera, exterior: boolean) {
       continue;
     }
     if (e.kind === 'soldier') {
-      // No Lattice emergence. Men enter at full height on the actual ground,
-      // with the same foot anchor through a shot, fall and subsequent hits.
-      const blood = prefs.blood !== false;
-      followBlood(blood);
-      if (blood) drawBleeding(g, e, t);
-      const patrol = s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined;
-      const { x, z } = patrol ?? e;
-      // At Raum's low sun the shadow can reach the view from eight metres behind it.
-      if (g.project(x, 1, z).depth < -10) continue;
-      const y = onRing(x, z) ? 0.121 : relief(x, z);
-      if (e.hp <= 0) {
-        drawAftermath(g, e, y, soldierDirection(c.yaw, e.rifle?.facing ?? pi), blood);
-      } else if (e.rifle) {
-        const wounds = blood ? surfaceFor(run.fx)?.wounds.get(e.id)?.sites : undefined;
-        drawSoldier(g, e, e.rifle, t, y + 0.018, prefs.steady, wounds, patrol);
-      }
+      trooper(e, c.yaw, s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined);
       continue;
     }
     const k = e.kind,
@@ -323,6 +336,8 @@ function presence(c: Camera, exterior: boolean) {
       creature(k, pose.act, pose.age, e.id, pose.x, e.z, y, pose.dir, e);
     }
   }
+  // Those who fight beside the squad are soldiers as the enemy's are.
+  for (const e of run.conquest?.friends ?? []) if (contactVisible(e)) trooper(e, c.yaw);
   for (const a of run.fx) fragment(a);
   damageAndLight();
   for (const { frag } of handsOf(run)) if (frag) thrownFrag(frag);

@@ -61,7 +61,8 @@ Somebody who comes back to a mission hears nothing of what they missed.
 | A third of its run, a nest of a camp, a cell lifted | The cell's own weight | Two small notes |
 | A job done | The machine winds down, or the cell locks in its cradle | The tune's leap, answered at the top |
 | The last job done | The same | The whole tune, by everybody |
-| Enemies called to the player | | Low brass on a sour chord, and drums running up |
+| In [[Conquest]], a post taken by our side, or the field won | The supplies that come down | As for a job done, or the last one |
+| Enemies called to the player; in Conquest, a post lost or a tank sent to the enemy | | Low brass on a sour chord, and drums running up |
 | The way out called | A siren there | Three low blasts and a bell |
 | The way out open | | A run upward, and a choir |
 | Won, or lost | | The tune in full, or the tune walking down |

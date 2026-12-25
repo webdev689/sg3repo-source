@@ -4,6 +4,7 @@
 import { campMark } from '../platform/campMark.ts';
 import type { BriefDrop, BriefMap, CampSize } from '../platform/briefing.ts';
 import { kit } from '../platform/kitSurface.ts';
+import { postMark } from '../platform/postMark.ts';
 import type { Mark } from './briefingCompany.ts';
 
 type Pen = CanvasRenderingContext2D;
@@ -63,7 +64,7 @@ function line(
 }
 
 /** Where the squad lands: a pad with a chevron coming down on it. */
-export function landMark(pen: Pen, x: number, y: number, k: number, ink: string = ice) {
+function landMark(pen: Pen, x: number, y: number, k: number, ink: string = ice) {
   pen.beginPath();
   pen.arc(x, y, 8.5 * k, 0, Math.PI * 2);
   pen.fillStyle = `${night}d8`;
@@ -82,7 +83,7 @@ export function landMark(pen: Pen, x: number, y: number, k: number, ink: string 
       1.8 * k,
     );
 }
-/** Where one of the Company would land: a pin with their initial, and their name beside it. */
+/** Where one of the Company would land: a pin with their initial, and their name beside it, toward the map's middle. */
 export function mateMark(pen: Pen, x: number, y: number, { name, yours }: Pick<Mark, 'name' | 'yours'>, k: number) {
   const ink = yours ? kit.gold : paper,
     top = y - 15 * k;
@@ -102,14 +103,16 @@ export function mateMark(pen: Pen, x: number, y: number, { name, yours }: Pick<M
   pen.fillText([...name][0]?.toUpperCase() ?? '', x, top + 3.6 * k);
   if (yours) return;
   pen.font = `500 ${10 * k}px DM, monospace`;
-  pen.textAlign = 'left';
+  const right = x > pen.canvas.width / 2,
+    beside = x + (right ? -11 : 11) * k;
+  pen.textAlign = right ? 'right' : 'left';
   pen.lineWidth = 3 * k;
   pen.strokeStyle = night;
-  pen.strokeText(name, x + 11 * k, top + 3.6 * k);
-  pen.fillText(name, x + 11 * k, top + 3.6 * k);
+  pen.strokeText(name, beside, top + 3.6 * k);
+  pen.fillText(name, beside, top + 3.6 * k);
 }
 /** A job by its number, as the compass and the wrist mark it. */
-export function jobMark(pen: Pen, x: number, y: number, number: string, k: number, lit = false) {
+function jobMark(pen: Pen, x: number, y: number, number: string, k: number, lit = false) {
   pen.save();
   pen.translate(x, y);
   pen.rotate(Math.PI / 4);
@@ -127,7 +130,7 @@ export function jobMark(pen: Pen, x: number, y: number, number: string, k: numbe
   pen.restore();
 }
 /** The way out: a pad with a chevron going up from it. */
-export function exitMark(pen: Pen, x: number, y: number, k: number) {
+function exitMark(pen: Pen, x: number, y: number, k: number) {
   pen.beginPath();
   pen.arc(x, y, 7 * k, 0, Math.PI * 2);
   pen.fillStyle = way;
@@ -145,7 +148,7 @@ export function exitMark(pen: Pen, x: number, y: number, k: number) {
   );
 }
 /** A gate's bars from above, and outside an outer one the way they come in by. */
-export function gateMark(pen: Pen, x: number, y: number, turn: number, inner: boolean, half: number, k: number) {
+function gateMark(pen: Pen, x: number, y: number, turn: number, inner: boolean, half: number, k: number) {
   const [outX, outY] = [Math.sin(turn), -Math.cos(turn)];
   line(
     pen,
@@ -183,21 +186,21 @@ export const nearMark = (marks: readonly Mark[], { x, z }: Point, reach: number)
 
 /** Paints the map `size` pixels across, `dense` of them to one of the page's. */
 export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Shown, size: number, dense: number) {
-  const { reach, camps, jobs, gates, exit, picture, west, north, metres, kind } = map,
+  const { reach, camps, jobs, gates, posts, exit, picture, west, north, metres, kind } = map,
     { scale, across, down } = onMap(map, size),
     // The marks keep to a size that can be read, and shrink a little on a small map.
     k = dense * Math.max(0.78, Math.min(1.5, size / dense / 560)),
     mid = size / 2;
   pen.clearRect(0, 0, size, size);
   pen.save();
-  if (kind === 'open') {
+  if (kind !== 'hold') {
     pen.beginPath();
     pen.arc(mid, mid, mid - dense, 0, Math.PI * 2);
     pen.clip();
   }
   pen.imageSmoothingQuality = 'high';
   pen.drawImage(picture, across(west), down(north), metres * scale, metres * scale);
-  const step = kind === 'open' ? 100 : 50;
+  const step = kind === 'hold' ? 50 : 100;
   for (let n = -Math.floor(reach / step); n <= reach / step; n++) {
     const place = mid + n * step * scale;
     line(
@@ -220,7 +223,7 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     );
   }
   pen.restore();
-  if (kind === 'open') ring(pen, mid, mid, mid - dense, `${ice}a0`, 1.5 * dense);
+  if (kind !== 'hold') ring(pen, mid, mid, mid - dense, `${ice}a0`, 1.5 * dense);
 
   for (const spot of aim ? [drop, aim] : [drop]) {
     const camp = spot.camp === undefined ? undefined : camps[spot.camp];
@@ -230,6 +233,7 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
   for (const camp of camps) campMark(pen, across(camp.x), down(camp.z), camp, k);
   for (const { x, z, turn, inner } of gates) gateMark(pen, across(x), down(z), turn, inner, 6 * scale, k);
   exitMark(pen, across(exit.x), down(exit.z), k);
+  for (const { x, z, letter, holder } of posts) postMark(pen, across(x), down(z), { letter, holder }, k * 1.15);
   for (const job of jobs) {
     if (job.task !== 'carry') continue;
     const [x, y] = [across(job.to.x), down(job.to.z)];
@@ -306,6 +310,8 @@ export function keyMark(pen: Pen, mark: string) {
   if (mark === 'land') landMark(...middle, 2);
   else if (mark === 'job') jobMark(...middle, '1', 1.9);
   else if (mark === 'exit') exitMark(...middle, 2.2);
+  else if (mark === 'ours' || mark === 'theirs' || mark === 'neither')
+    postMark(...middle, { letter: '', holder: mark === 'neither' ? null : mark }, 2);
   else if (mark === 'outer' || mark === 'inner')
     gateMark(pen, 24, mark === 'outer' ? 36 : 24, 0, mark === 'inner', 15, 1.7);
   else campMark(...middle, { size: mark as CampSize }, 1.7);

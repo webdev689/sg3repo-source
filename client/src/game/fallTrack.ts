@@ -15,14 +15,13 @@ export class FallTrack {
   }
 
   follow(run: MissionState, send: (cue: FallSound | 'prepare' | null) => void): void {
-    const { outside, screen } = stageOf(run.step);
-    const outdoors = outside && screen !== 'transit';
-    if (this.previous >= 0 && (!outdoors || run.dead || run.t < this.previous)) {
+    const { outside } = stageOf(run.step);
+    if (this.previous >= 0 && (!outside || run.dead || run.t < this.previous)) {
       this.heard.clear();
       this.previous = -1;
       send(null);
     }
-    if (!outdoors || run.dead || run.paused) return;
+    if (!outside || run.dead || run.paused) return;
     if (this.previous < 0) send('prepare');
     this.previous = run.t;
     for (const enemy of run.host) {

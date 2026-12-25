@@ -10,7 +10,7 @@ use crate::run::Run;
 pub(crate) const RADIUS: f64 = 0.32;
 pub(crate) const WALK_PACE: f64 = 3.18;
 pub(crate) const STRAFE_PACE: f64 = 4.1;
-pub(super) const SPACING: f64 = 1.26;
+pub(crate) const SPACING: f64 = 1.26;
 
 fn wing(foe: &Enemy) -> f64 {
     if foe.id.is_multiple_of(2) { 1. } else { -1. }

@@ -15,11 +15,12 @@ pub(crate) mod sight;
 pub(crate) mod sky;
 
 use crate::json::Writer;
-use crate::maths::{Random, min};
+use crate::maths::Random;
 use crate::parts::Ordnance as Wrist;
 use crate::refit::ORDNANCE;
 use crate::run::Run;
 use crate::support::{BOOST, GATLING};
+use crate::vehicle::Vehicle;
 use alloc::vec::Vec;
 pub use heavy::Landed;
 
@@ -82,6 +83,8 @@ pub(crate) const fn strikes(piece: u32) -> bool {
 /// What one commander has left of each piece.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Calls {
+    /// What their planets send down: one more of whatever runs out, or shorter waits.
+    pub worlds: crate::worlds::Worlds,
     /// The four pieces they brought.
     pub brought: [u32; 4],
     /// When each may be called again, on the run's clock.
@@ -93,7 +96,13 @@ pub struct Calls {
 
 impl Default for Calls {
     fn default() -> Self {
-        Self { brought: ISSUED, ready: [0.; PIECES], used: [0; PIECES], armed: 0. }
+        Self {
+            worlds: crate::worlds::Worlds::default(),
+            brought: ISSUED,
+            ready: [0.; PIECES],
+            used: [0; PIECES],
+            armed: 0.,
+        }
     }
 }
 
@@ -105,7 +114,7 @@ impl Calls {
     fn left(&self, piece: u32) -> Option<u32> {
         let used = self.used[piece as usize - 1];
         match limit(piece) {
-            Limit::Uses(most, _) | Limit::Passes(most, _) => Some(most - min(f64::from(most), f64::from(used)) as u32),
+            Limit::Uses(most, _) | Limit::Passes(most, _) => Some((most + self.worlds.strikes()).saturating_sub(used)),
             Limit::Wait(_) => None,
         }
     }
@@ -121,7 +130,7 @@ impl Calls {
         let at = piece as usize - 1;
         self.used[at] += 1;
         let (Limit::Wait(wait) | Limit::Uses(_, wait) | Limit::Passes(_, wait)) = limit(piece);
-        self.ready[at] = now + wait;
+        self.ready[at] = now + wait * self.worlds.wait();
         // The jet goes to rearm by itself once nothing it was brought for is left.
         let passes = |piece: &u32| matches!(limit(*piece), Limit::Passes(..)) && *piece > BOOST;
         if passes(&piece) && self.brought.iter().filter(|piece| passes(piece)).all(|piece| self.left(*piece) == Some(0))
@@ -132,7 +141,7 @@ impl Calls {
 
     /// Sends the jet away: both its strikes come back full.
     fn rearm(&mut self, now: f64) {
-        self.armed = now + REARM;
+        self.armed = now + REARM * self.worlds.wait();
         for piece in [ARTILLERY, STRAFE] {
             self.used[piece as usize - 1] = 0;
             self.ready[piece as usize - 1] = 0.;
@@ -229,6 +238,17 @@ impl Run {
         random.state
     }
 
+    /// The enemy's vehicles still in the fight.
+    pub(crate) fn enemy_hulls(&self) -> impl Iterator<Item = &Vehicle> {
+        self.vehicles.iter().filter(|car| car.hostile && car.alive() && car.hp > 0.)
+    }
+
+    /// What every enemy has left, vehicles first, whose number no strike changes.
+    fn health(&self) -> Vec<(u32, f64)> {
+        let hulls = self.vehicles.iter().filter(|car| car.hostile).map(|car| (car.id, car.hp));
+        hulls.chain(self.host.iter().map(|foe| (foe.id, foe.hp))).collect()
+    }
+
     /// One tick of everything at work, each strike in the turn of whoever called it.
     pub(crate) fn advance_works(&mut self, dt: f64) {
         if self.land.is_none() {
@@ -237,17 +257,17 @@ impl Run {
         self.works.noises.clear();
         for mut strike in core::mem::take(&mut self.works.strikes) {
             strike.age += dt;
-            let stood: Vec<(u32, f64)> = self.host.iter().map(|foe| (foe.id, foe.hp)).collect();
+            let stood = self.health();
             let on = self.as_commander(strike.by, |run| match &mut strike.work {
                 Work::Artillery => run.artillery(strike.age, dt, strike.at),
                 Work::Strafe(pass) => run.strafe(pass, strike.age, dt),
                 Work::Beam(beam) => run.beam(beam, strike.age, dt),
                 Work::Guns(salvo) => run.salvo(salvo, strike.piece, strike.age),
             });
-            for (foe, (id, hp)) in self.host.iter().zip(stood) {
-                if foe.id == id && foe.hp < hp && hp > 0. {
+            for ((same, left), (id, hp)) in self.health().into_iter().zip(stood) {
+                if same == id && left < hp && hp > 0. {
                     strike.hurt.retain(|one| *one != id);
-                    if foe.hp <= 0. {
+                    if left <= 0. {
                         strike.killed += 1;
                     } else {
                         strike.hurt.push(id);

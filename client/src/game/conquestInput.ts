@@ -1,6 +1,16 @@
 import { focusSite } from './conquestOrbit.ts';
 import { layout } from './conquestHud.ts';
-import { groundSite, passage, type ChartState, type Campaign, type Topology, type World } from './conquestTypes.ts';
+import { reportRow } from './conquestLog.ts';
+import {
+  groundSite,
+  passage,
+  refusal,
+  type ChartState,
+  type Campaign,
+  type Topology,
+  type World,
+} from './conquestTypes.ts';
+import { barred, type Fight, fightsOf } from './conquestWar.ts';
 import type { ChartEvent } from './conquestPointer.ts';
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -68,12 +78,34 @@ export class Navigation {
     this.closed = false;
     this.drag = null;
     delete state.course;
-    if (state.at?.regions.length) select(state, state.at);
-    // On the landing site already set, if there is one.
-    state.site = Math.max(0, state.at?.regions.findIndex(({ id }) => id === state.landing?.at) ?? 0);
+    if (state.at?.regions.length) {
+      select(state, state.at);
+      // On the landing site already set, or on a front of the planet's that the player may fly at: they came for that.
+      const { theater, world, landing } = state;
+      const set = world.regions.findIndex(({ id }) => id === landing?.at && !(theater && barred(theater, id)));
+      const here = theater ? fightsOf(theater).filter(({ planet }) => planet === world.id) : [];
+      const best = here.find(({ front }) => !barred(theater!, front.region)) ?? here[0];
+      state.site = set >= 0 ? set : best ? this.siteOf(best) : 0;
+    }
     this.navigate(state.at?.regions.length ? 3 : 0);
     this.state.yaw = this.turn = 0;
     this.state.overhead = this.tilt = 0;
+  }
+  private siteOf({ front }: Fight) {
+    return Math.max(
+      0,
+      this.state.world.regions.findIndex(({ id }) => id === front.region),
+    );
+  }
+  /** Leads to a front: to its region where the vessel is at its planet, else to the planet, to warp there. */
+  private goTo(region: string) {
+    const { state } = this;
+    const fight = state.theater && fightsOf(state.theater).find(({ front }) => front.region === region);
+    const world = state.data.worlds.find(({ id }) => id === fight?.planet);
+    if (!fight || !world) return;
+    select(state, world);
+    state.site = this.siteOf(fight);
+    this.navigate(state.at === world ? 3 : 2);
   }
   private centre() {
     const state = this.state;
@@ -106,6 +138,7 @@ export class Navigation {
       searchKeys: false,
       filter: 'all',
       scroll: 0,
+      row: 0,
     });
     this.scrollMax = 0;
   }
@@ -143,6 +176,15 @@ export class Navigation {
         select(state, world);
         this.navigate(2);
       }
+      return;
+    }
+    if (id.startsWith('dir-front-')) {
+      this.goTo(id.slice(10));
+      return;
+    }
+    if (state.modal === 'war' && (id === 'dir-all' || id === 'dir-log')) {
+      state.filter = id.slice(4);
+      state.scroll = state.row = 0;
       return;
     }
     if (state.modal === 'worlds') {
@@ -192,7 +234,7 @@ export class Navigation {
     }
     if (id === 'land') {
       const site = groundSite(state);
-      if (!site || state.at !== state.world) return;
+      if (!site || state.at !== state.world || refusal(state)) return;
       state.landing = site;
       this.closed = true;
       return;
@@ -248,6 +290,11 @@ export class Navigation {
       this.rotation = focusSite(state.world, index);
       return;
     }
+    if (id.startsWith('front-')) {
+      this.goTo(id.slice(6));
+      return;
+    }
+    if (id === 'war' && state.theater) this.open('war');
     if (id === 'index') this.open('worlds');
     if (id === 'legend') this.open('guide');
     if (id === 'overlay') state.borders = !state.borders;
@@ -288,6 +335,10 @@ export class Navigation {
       state.scroll = 0;
       return;
     }
+    if (state.modal === 'war' && state.theater) {
+      this.report(key, fightsOf(state.theater));
+      return;
+    }
     if (state.modal) return;
     const lower = key.toLowerCase();
     if (lower === 'q' || lower === 'e') {
@@ -301,6 +352,7 @@ export class Navigation {
       enter:
         state.level <= 1 ? 'open-system' : state.level === 2 ? passage(state) : groundSite(state) ? 'land' : 'return',
       m: 'index',
+      f: 'war',
       t: 'camera',
       home: 'center',
       '+': 'zoom-in',
@@ -327,6 +379,19 @@ export class Navigation {
       const next = worlds[(worlds.indexOf(state.world) + worlds.length + dir) % worlds.length];
       if (next) select(state, next);
     }
+  }
+  /** The arrows go up and down the war report, and Enter to the front they are on. */
+  private report(key: string, fights: readonly Fight[]) {
+    const state = this.state;
+    if (key.toLowerCase() === 'f') this.activate(state.filter === 'log' ? 'dir-all' : 'dir-log');
+    if (state.filter === 'log') return;
+    const dir = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[key];
+    if (dir) {
+      const was = state.row ?? 0;
+      state.row = clamp(was + dir, 0, fights.length - 1);
+      this.scroll((state.row - was) * reportRow);
+    }
+    if (key === 'Enter') this.activate('dir-front-' + fights[state.row ?? 0]?.front.region);
   }
   private scroll(delta: number) {
     this.state.scroll = clamp(this.state.scroll + delta, 0, this.scrollMax);

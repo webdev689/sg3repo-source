@@ -61,6 +61,19 @@ impl Firearm {
     }
 }
 
+/// What is left of a round that has gone this many times its gun's range.
+fn falls_off(relative: f64) -> f64 {
+    1. - 0.65 * unit(relative - 1.)
+}
+
+impl Shot {
+    /// The armory's points a round has left for something as large as a vehicle, so far off.
+    pub(crate) fn weight(&self, distance: f64) -> f64 {
+        let stats = self.kit.stats();
+        f64::from(stats.damage) * falls_off(distance / f64::from(stats.range)) * self.bite
+    }
+}
+
 impl Run {
     pub(crate) fn cancel_burst(&mut self) {
         self.firearm.queue = 0;
@@ -168,7 +181,7 @@ impl Run {
             self.firearm.edge.precise = (shot.precise + 1).min(4);
         }
         let foe = &mut self.host[index];
-        let mut scale = 1. - 0.65 * unit(relative - 1.);
+        let mut scale = falls_off(relative);
         if shot.kit.foundry == Gun::Saturnian {
             let streak = if shot.previous == foe.id { shot.streak } else { 0 };
             scale += (1. - scale) * f64::from(streak) * 0.2;

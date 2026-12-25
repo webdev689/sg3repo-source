@@ -1,20 +1,22 @@
-// One soldier's falls: what his look and his take change, laid over the kit's own soldier. Pack order is
-// `ranks` in `tools/stargrim/derive_aftermath.py`: the kit's soldier in takes 1 and 2, then every look in all three.
-import { cells, longCell, short, type Dorset } from './aftermathPack.ts';
+// One soldier's falls: what his look and his take change, laid over his army's first soldier. Pack order is
+// `ranks` in `tools/stargrim/derive_aftermath.py`: the first soldier in the later takes, then every look in all.
+import { cells, longCell, short, type FallPack } from './aftermathPack.ts';
 import { LOOKS } from './soldierLooks.ts';
 import { CLEAR, type Spans } from './spans.ts';
 
-const each = cells + 2 * short;
-export const rankCells = 2 * short + LOOKS * each;
+/** The cells of one look, in however many takes, and of the whole pack. */
+const each = (takes: number) => cells + (takes - 1) * short;
+export const rankCells = (takes: number) => (takes - 1) * short + LOOKS * each(takes);
 /** How far from the head's joint a helmet's own outline can stand out of the kit's, pixels. */
 const HELMET = 9;
 
-export type Falls = Pick<Dorset, 'copy' | 'body' | 'anchors'>;
+export type Falls = Pick<FallPack, 'copy' | 'body' | 'anchors'>;
 
-/** Until `ranks` is in, everyone falls as the kit's own soldier in its first take. */
-export function dressed(kit: Dorset, ranks: Spans | undefined, look: number, take: number): Falls {
+/** Until `ranks` is in, everyone falls as the first soldier in his first take. */
+export function dressed(kit: FallPack, ranks: Spans | undefined, look: number, takes: number, asked: number): Falls {
   if (!ranks) return kit;
-  const own = 2 * short + look * each + (take ? cells + (take - 1) * short : 0);
+  const take = Math.min(asked, takes - 1);
+  const own = (takes - 1) * short + look * each(takes) + (take ? cells + (take - 1) * short : 0);
   return {
     copy(cell, out) {
       if (take) ranks.copy((take - 1) * short + cell, out);

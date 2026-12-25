@@ -26,7 +26,7 @@ and every page plays the same. A player in no Company has a room of their own fo
 - **Wherever they are**, aboard or in Sol Court, a line tells the rest of a Company which mission whoever leads has
   chosen, that those at the pads are about to go, or that they went
   ([[The Whole Company Is Told of a Mission and Marks Where to Land]]). The pads' plate then names the site and says
-  Join.
+  Join. On a front between two factions, one of another faction than the squad's is told who can fight there instead.
 - **At the pads** each of the Company has one, and the pads left over are shared out in turn, whoever leads first.
   Whoever leads chooses the mission, its difficulty and the landing; the rest see the same map as it changes, and each
   can mark on it where they would land. Whoever leads takes a mark by pressing it, on the map or in the list beside it.
@@ -91,6 +91,11 @@ and every page plays the same. A player in no Company has a room of their own fo
   stands still for those 60 s. The room then tells the accounts what each commander is paid and what became of everyone
   (`payOf`, `ForRooms.pay`), again and again for two minutes if they do not answer, and tells each page once that is
   kept.
+- **What it did for the war.** One whose work was done is also counted for its front, once (`ForRooms.count`), tried for
+  a minute while the accounts cannot be reached. Every page is told how far the front moved, or that it did not count.
+- **What a mission is for** is the room's to say (`shared/war/cause.ts`). It asks the accounts for the war, refuses a
+  landing where there is no front or a squad with a commander who has no side there, and puts the front, the sides and
+  what the commanders' planets send into the mission's start.
 - **The next one.** The room reads each crew from the accounts again after a mission, and nobody goes on another before
   that, so whoever was lost or hurt stays behind.
 - **Whoever leaves the Company meanwhile**, or whose Company ends, stays on the mission to its end. One who also loses

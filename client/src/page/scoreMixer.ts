@@ -46,10 +46,12 @@ export interface Buses {
   readonly wet: GainNode;
 }
 
+/** What each side's soldiers fire. */
+const rifles = ['crimsonShot', 'jovianShot', 'saturnianShot', 'dorsetShot'];
 /** The hostile patrol, Panthers and airstrike, which fade out on a field reset. The player's shots and reload travel
  *  on separate effect clocks. */
 export const fieldSound = (effect: string) =>
-  ['dorsetShot', 'dorsetReload', 'soldierFall', 'strafe', 'panthers'].includes(effect);
+  rifles.includes(effect) || ['dorsetReload', 'soldierFall', 'strafe', 'panthers'].includes(effect);
 
 /** A planet's own air: its weather and its wildlife, which the player turns up and down with the ambience. */
 const airy = (name: string) => name.startsWith('air.');
@@ -58,7 +60,7 @@ export const busOfHeld = <Node>(buses: Record<'motors' | 'roomBus', Node>, voice
   airy(voice) ? buses.roomBus : buses.motors;
 /** The bus the effect `name` plays on. */
 export const busOf = (buses: Buses, name: string): AudioNode =>
-  name === 'dorsetShot'
+  rifles.includes(name)
     ? buses.rifles
     : name === 'panthers'
       ? buses.motors
@@ -258,7 +260,8 @@ export function lastBar(loop: Loop, end: number): void {
   level.linearRampToValueAtTime(0, end);
 }
 
-/** Retain phase when two narrative cues share a recording and speed. */
+/** Retain phase when two narrative cues share a recording and speed. The old fades over `fade` seconds, and the new
+ *  comes up over as long, or over `rise`. */
 export function blend(
   audio: BaseAudioContext,
   old: Loop | null,
@@ -268,7 +271,7 @@ export function blend(
   t: number,
   fade: number,
   phase: number,
-  finish?: (source: AudioBufferSourceNode) => void,
+  { rise = fade, finish }: { rise?: number; finish?: ((source: AudioBufferSourceNode) => void) | undefined } = {},
 ): Loop {
   const base = level * sample.gain;
   if (
@@ -290,8 +293,8 @@ export function blend(
   src.playbackRate.value = sample.rate;
   gain.gain.setValueAtTime(0, t);
   for (let i = 1; i <= 16; i++)
-    gain.gain.linearRampToValueAtTime(base * Math.sin((Math.PI * i) / 32), t + (fade * i) / 16);
-  const voice = { src, gain, base, settled: t + fade };
+    gain.gain.linearRampToValueAtTime(base * Math.sin((Math.PI * i) / 32), t + (rise * i) / 16);
+  const voice = { src, gain, base, settled: t + rise };
   if (finish) lastBar(voice, t + sample.buffer.duration / sample.rate);
   src.onended = () => {
     finish?.(src);

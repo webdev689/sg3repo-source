@@ -112,6 +112,8 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
     'Take it down! Target its weak points.',
     'I have reinforcements prepping for transmat.',
     'That’ll keep them down.',
+    'Iles. Okafor. Reyes. Hale. Kovac. Adair. Moss.',
+    'What about the Collective?',
     'We move forward, and we remember the fallen.',
   ].map((text) => said.indexOf(text));
   assert.ok(!played.includes(-1));

@@ -10,7 +10,7 @@ import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Supplies } from '../../../shared/crew/supplies.ts';
 import type { MissionEnemy, Volley, Well } from './enemies.ts';
-import type { HoldState, LandState, SortieState } from './operation.ts';
+import type { ConquestState, HoldState, LandState, SortieState } from './operation.ts';
 import type { MissionInput } from './input.ts';
 import type { Crater, HeavyGun, OrdnanceEvent, OrdnanceState } from './ordnance.ts';
 import type { Kits, SquadState } from './squad.ts';
@@ -44,12 +44,14 @@ export type Step =
   | 'siege'
   | 'strafe'
   | 'repair'
+  | 'depart'
   | 'chase'
   | 'tank'
   | 'axis'
-  | 'transit'
-  | 'commission'
   | 'boarding'
+  | 'commission'
+  | 'foundries'
+  | 'pledge'
   | 'meeting'
   | 'orbit'
   | 'operation';
@@ -113,7 +115,7 @@ export interface MissionFile {
   readonly look: Readonly<Record<LookPart, number>>;
   readonly origin: number;
   readonly path: number;
-  readonly starter: Exclude<Gun, 'Gatling'> | '';
+  readonly starter: Foundry | '';
   readonly armory?: ArmoryChoice;
   readonly pledge: Foundry | null;
   readonly planet: string;
@@ -186,6 +188,9 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly land?: LandState;
   readonly hold?: HoldState;
   readonly sortie?: SortieState;
+  readonly conquest?: ConquestState;
+  /** The worlds whose supplies the squad's side of the war has, on a mission (`worlds.rs`). */
+  readonly worlds?: readonly string[];
   /** The soldiers of a mission, the player's own among them. */
   readonly squad?: SquadState;
   /** What blasts have dug out of the open ground. */

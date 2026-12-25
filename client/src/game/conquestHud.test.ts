@@ -4,6 +4,8 @@ import { kit } from '../platform/kitSurface.ts';
 import { ChartPaint } from './conquestPaint.ts';
 import { briefScrollMax, drawHud, layout } from './conquestHud.ts';
 import type { ChartState, Face, Paint, World } from './conquestTypes.ts';
+import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
+import { PLANETS } from '../../../shared/war/galaxy.ts';
 
 const screens = [
   [320, 568],
@@ -212,4 +214,39 @@ test('an orbit over the protected hub offers a return to the chart, never deploy
   paint.begin({ width: 390, height: 844, ratio: 1 }, stage, 0);
   drawHud(paint, state, 390, 844);
   assert.equal(paint.pick(195, 811), 'return');
+});
+
+test('with the war told, the panel says who holds the planet, what is fought over and why a site cannot be set', () => {
+  const state = briefing();
+  const regions = PLANETS.get('nacre')!.regions.map((id) => ({ id, name: id.slice(6), lon: 0, lat: 0 }));
+  state.world = { ...state.world, regions };
+  state.at = state.world;
+  const war = warWith({ region: 'nacre/east-pier', attacker: 'Dorset', defender: 'Crimson', bar: 0.4 });
+  const { paint, labels } = chart(state);
+  for (const [width, height] of screens) {
+    const draw = (pledge: 'Crimson' | 'Jovian' | null) => {
+      state.theater = { war, hour: HOUR_NOW, pledge };
+      labels.length = 0;
+      paint.begin({ width, height, ratio: 1 }, layout(width, height).stage, 0);
+      drawHud(paint, state, width, height);
+      const { brief } = layout(width, height);
+      return { words: labels.map(([text]) => text), pick: paint.pick(brief.x + brief.w * 0.72, height - 40) };
+    };
+    state.level = 0;
+    const table = draw('Crimson').words;
+    for (const text of ['CONTESTED', 'east-pier', 'Dorset attacks Crimson', 'You defend', '2d 0h left'])
+      assert.ok(table.includes(text), `${text} at ${width}x${height}`);
+    assert.ok(!table.some((text) => text === 'Unavailable' || text.includes('data')));
+    state.level = 3;
+    state.site = regions.findIndex(({ id }) => id === 'nacre/east-pier');
+    const own = draw('Crimson');
+    assert.equal(own.pick, 'land', width + 'x' + height);
+    assert.ok(own.words.includes('You defend') && own.words.includes('40%') && own.words.includes('Conquest'));
+    const other = draw('Jovian');
+    assert.ok(other.pick !== 'land' && other.words.includes('Not your fight'));
+    assert.ok(draw(null).words.includes('Join a faction first'));
+    state.site = 0;
+    const quiet = draw('Crimson');
+    assert.ok(quiet.pick !== 'land' && quiet.words.includes('No fighting here'));
+  }
 });

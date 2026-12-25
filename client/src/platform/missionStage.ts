@@ -3,12 +3,11 @@
 // each of its steps (the intro's in introStage.ts), and each system reads it, never which step the run is at, so each
 // carries over to the next mission as it is. The rules have the same (`crates/mission/src/stage.rs`).
 
-/** The game's own screens around a mission: the title, the crossing to a file, the transit home, the debrief and
- *  the ship's deck. */
-export type Screen = 'title' | 'crossing' | 'transit' | 'debrief' | 'hub';
+/** The game's own screens around a mission: the title, the crossing to a file, the debrief and the ship's deck. */
+export type Screen = 'title' | 'crossing' | 'debrief' | 'hub';
 
-/** A form a mission opens: the account, a vessel or the commander's appearance and history. */
-export type Form = 'account' | 'commission' | 'create' | 'history';
+/** A form a mission opens: the account, the commander's appearance and history, a vessel or a Foundry's pledge. */
+export type Form = 'account' | 'create' | 'history' | 'commission' | 'pledge';
 
 /** The mission's settings where the player is now. */
 export interface MissionStage {

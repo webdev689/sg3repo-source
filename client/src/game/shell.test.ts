@@ -584,9 +584,9 @@ test('a room joined again while the accounts answer still plays as the account s
 test('only the commissioning form previews hull colors and commits a single valid registry entry', () => {
   const intro = { seed: 742, vessel: '', livery: 0, commander: false };
   const profile = fileOf({ intro });
-  const { shell, said } = shellAt('transit', { profile });
+  const { shell, said } = shellAt('history', { profile });
   shell.choose({ kind: 'commission', name: 'Early', livery: 1 });
-  shell.stepped(runAt('commission', { profile }), [scene('commission', 'transit')]);
+  shell.stepped(runAt('commission', { profile }), [scene('commission', 'history')]);
   assert.deepEqual(said.at(-1), {
     kind: 'menu',
     menu: { kind: 'commission', recruit: fieldIdentity(profile).name, name: 'Iron Vow', livery: 0 },
@@ -720,7 +720,7 @@ test('raising the wrist interrupts the caption, lowering it rejoins at its curre
 });
 
 test('Court boarding asks the room for the deck only from the finished meeting', () => {
-  const meeting = { age: 18.5, paused: true, profile: fileOf({ save: 'orbit', cleared: true }) };
+  const meeting = { age: 8.5, paused: true, profile: fileOf({ save: 'orbit', cleared: true }) };
   const { shell } = shellAt('meeting', meeting);
   shell.act({ account: 'x'.repeat(240) });
   assert.equal(shell.boardVessel(), true);
@@ -734,7 +734,7 @@ test('Court boarding asks the room for the deck only from the finished meeting',
   assert.equal(shell.boarding, false);
   for (const fields of [
     { paused: false },
-    { age: 17 },
+    { age: 8 },
     { dead: true },
     { profile: fileOf() },
     { profile: fileOf({ ...meeting.profile, save: 'search' }) },

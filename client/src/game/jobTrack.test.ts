@@ -153,3 +153,25 @@ test('a mission caught up with says nothing of what was missed, and one begun ag
   tick(0, {});
   assert.deepEqual(heard, ['mission.lost', 'planet.cut']);
 });
+
+test('a fight for posts is heard as each changes hands, as a tank comes for them and as the field is won', () => {
+  const track = new JobTrack(),
+    heard: string[] = [];
+  const [ours, theirs] = [{ holder: 'ours' }, { holder: 'theirs' }],
+    none = { holder: null };
+  const field = { exit, outcome: null, won: null, armour: { falls: [] }, posts: [none, none] };
+  const tank = (side: string) => ({ armour: { falls: [{ side, frame: 'meerkat' }] } });
+  const told = [
+    ...[{}, { posts: [ours, none] }, { posts: [none, none] }, { posts: [ours, theirs] }],
+    ...[tank('ours'), tank('theirs'), { won: 40 }, { won: 40, outcome: 'out' }],
+  ].map((state, nth) => {
+    heard.length = 0;
+    track.follow(
+      { t: nth, paused: false, p: { x: 0, z: 0, yaw: 0 }, conquest: { ...field, ...state } } as unknown as JobRun,
+      (command) => command.kind === 'fx' && heard.push(command.voice),
+      () => undefined,
+    );
+    return heard.join();
+  });
+  assert.deepEqual(told, ['', 'job.done', '', 'job.done,wave', '', 'wave', 'job.all', 'mission.won']);
+});

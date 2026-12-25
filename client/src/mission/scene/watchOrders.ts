@@ -19,8 +19,8 @@ export type Stop = {
   path: Point[];
   distance: number;
   hostile?: boolean;
-  /** Its number on every map, where that is not its place in this list. */
-  mark?: number;
+  /** Its number or letter on every map, where that is not its place in this list. */
+  mark?: number | string;
 };
 
 function stop(x: number, z: number, title: string, hint: string, done = false): Stop {

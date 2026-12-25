@@ -64,7 +64,11 @@ export function groundRing(x: number, z: number, radius: number, color: string, 
         [u, v] = [x + cos(a) * radius, z + sin(a) * radius];
       return [u, grade(u, v) + 0.05, v];
     };
-  for (let i = 0; i < parts; i++) if (!dashed || i % 3) g.rod(at(i), at(i + 0.93), wide, color, 4);
+  for (let i = 0; i < parts; i++) {
+    const [from, to] = [at(i), at(i + 0.93)];
+    // None of it goes up a wall of rock, where nobody can stand.
+    if ((!dashed || i % 3) && Math.abs(to[1] - from[1]) < (radius * 5.8) / parts) g.rod(from, to, wide, color, 4);
+  }
 }
 
 /** The same circle where only its colour or its dashes ever change: it is built once for each. */

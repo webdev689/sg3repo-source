@@ -1,12 +1,13 @@
 // What a mission's jobs and its way out sound like, for everyone on it whoever does them: the thing itself, where it
 // stands, and the moment told in the planet's own music (`music/stings.ts`).
+import { missionOf } from '../mission/scene/missionHud.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { MissionState } from '../rules/mission.ts';
-import type { SortieJob, SortieState } from '../rules/operation.ts';
+import type { ConquestState, SortieJob, SortieState } from '../rules/operation.ts';
 import { brokenOff } from './runClock.ts';
 
-export type JobRun = Pick<MissionState, 't' | 'p' | 'sortie' | 'hold' | 'paused'>;
+export type JobRun = Pick<MissionState, 't' | 'p' | 'sortie' | 'hold' | 'conquest' | 'paused'>;
 type Spot = readonly [x: number, z: number];
 type Says = (voice: string, at?: { readonly x: number; readonly z: number }) => void;
 
@@ -57,15 +58,28 @@ function sortie(now: SortieState, last: SortieState, says: Says): void {
   if (now.breach && !last.breach) says('wave');
 }
 
+/** A fight for posts: one taken, by the squad or by those who fight beside it, one lost, a tank sent down to the enemy,
+ *  and the field won. */
+function posts(now: ConquestState, last: ConquestState, says: Says): void {
+  const to = (side: string) => now.posts.some(({ holder }, nth) => holder === side && last.posts[nth]?.holder !== side),
+    tanks = ({ armour }: ConquestState) =>
+      armour.falls.filter((fall) => fall.side === 'theirs' && fall.frame === 'meerkat');
+  if (now.won !== null && last.won === null) return says('job.all');
+  if (to('ours')) says('job.done');
+  if (to('theirs') || tanks(now).length > tanks(last).length) says('wave');
+}
+
 /** Everything the run's jobs say between `last` and it. */
-function moments({ sortie: open, hold }: JobRun, last: JobRun, says: Says): void {
+function moments(run: JobRun, last: JobRun, says: Says): void {
+  const { sortie: open, hold, conquest } = run;
   if (open && last.sortie) sortie(open, last.sortie, says);
+  if (conquest && last.conquest) posts(conquest, last.conquest, says);
   if (hold && last.hold) {
     if (hold.phase === 'held' && last.hold.phase === 'ready') says('job.start');
     if (hold.phase === 'done' && last.hold.phase === 'held') says('job.all');
     if (hold.gates.some(({ called }, nth) => called !== null && called !== last.hold!.gates[nth]?.called)) says('wave');
   }
-  const [now, was] = [open ?? hold, last.sortie ?? last.hold];
+  const [now, was] = [missionOf(run), missionOf(last)];
   if (!now || !was) return;
   const { phase } = now.exit;
   if (phase === 'arriving' && was.exit.phase === 'ready') {
@@ -96,7 +110,7 @@ export function machines({ sortie: open, p }: JobRun): HeldSound[] {
   });
 }
 
-const ended = ({ sortie: open, hold }: JobRun) => !!(open ?? hold)?.outcome;
+const ended = (run: JobRun) => !!missionOf(run)?.outcome;
 
 export class JobTrack {
   private last: JobRun | null = null;

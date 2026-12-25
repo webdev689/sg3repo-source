@@ -45,7 +45,7 @@ mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(unpainted(st
 await loadSoldiers();
 const joints = 22 * 4 * 8 * 29 + (3984 + 1) * 4;
 mock.method(globalThis, 'fetch', (url: string) =>
-  Promise.resolve(new Response(url === ranks ? unpainted(rankCells, 0) : unpainted(7824, joints))),
+  Promise.resolve(new Response(url === ranks ? unpainted(rankCells(3), 0) : unpainted(7824, joints))),
 );
 await loadAftermath(true);
 
@@ -72,6 +72,7 @@ function drawn(x: number, z: number, paint: (g: Frame['g'], e: Host) => void) {
 }
 
 const rifle = {
+  faction: 'Dorset',
   class: 'light',
   facing: 0,
   aim: [0, 1, 0],

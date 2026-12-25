@@ -1,0 +1,76 @@
+// The film of the Axis, scored to its clock (axisClock.ts): no tune and no beat, only a low D that will not stay where
+// it is. Low strings sag on the way home, voices close round them by half steps as the Axis comes down, all of it
+// slides up into the blow, and the change slides up each of the three it takes. Its last bars are empty, for it to
+// ring out in.
+begin(0.6, 27, 0xa815);
+
+// The way home, worn out: a fifth that sags, wind, and metal still ringing.
+hit('impact', 0.34, 0, 0);
+hold('sub', 0, 9, 'd1', 0.1485);
+hold('sub', 8.4, 17, 'd1>c1', 0.1595);
+hold('bass', 0.2, 8.6, 'd2', 0.17, -0.25, 0.5);
+hold('bass', 1.2, 10, 'a2>ab2', 0.11, 0.3, 0.7);
+hold('bass', 8, 16.8, 'd2>c#2', 0.18, -0.2, 0.8);
+add('air', 0, 0, on(11), 0.075, 0.3);
+add('air', on(8), 0, on(9), 0.07, -0.3);
+hold('plate', 1.6, 8, 'a2', 0.10125, -0.4);
+hold('plate', 6.4, 13, 'f3', 0.07425, 0.45);
+hold('plate', 10.6, 17, 'eb3', 0.0945, 0);
+
+// The dark comes down, and closes by half steps.
+hold('sub', 16.4, 31, 'd1', 0.187);
+hold('bass', 16.6, 24.2, 'd2', 0.2, -0.2, 1);
+hold('bass', 17.6, 31, 'eb2>d2', 0.17, 0.25, 1.2);
+add('air', on(15.6), 0, on(8.4), 0.075, -0.3);
+add('air', on(21), 0, on(10), 0.1, 0.3);
+hold('choir', 17.8, 30.7, 'a3>ab3', 0.075, -0.4, 1.7);
+hold('choir', 20.4, 30.7, 'eb4>d4', 0.07, 0.4, 1.7);
+hold('choir', 23.2, 30.7, 'ab3>g3', 0.095, 0.1, 1.7);
+hold('choir', 25.6, 30.7, 'a4>ab4', 0.06, -0.2, 1.7);
+hold('plate', 18.6, 25.4, 'g#2', 0.135, between(-0.5, 0.5));
+hold('plate', 22.6, 30.6, 'c#3', 0.16875, between(-0.5, 0.5));
+hold('plate', 26.4, 30.9, 'g3', 0.1265625, between(-0.5, 0.5));
+hit('war', 0.34, 0, [on(17.8), 0.8], [on(22.8), 0.9], [on(26.7), 1]);
+// It charges.
+hold('strings', 27.8, 30.95, 'd3>ab3', 0.085, -0.4, 1.9);
+hold('strings', 27.8, 30.95, 'eb3>b3', 0.085, 0.4, 1.9);
+hold('strings', 27.8, 30.95, 'a3>f4', 0.085, 0, 1.9);
+add('wash', on(27.6), 0, on(3.35), 0.12, 0.1);
+
+// The blow comes over the land after its light, and then the wave.
+hit('impact', 0.85, 0, on(31.85));
+hit('war', 0.5, -0.1, on(31.85));
+hold('sub', 31.85, 38.4, 'd1>a0', 0.231);
+hold('bass', 31.9, 35.6, 'd2>c#2', 0.2, 0, 0.3);
+add('wash', on(32.4), 0, on(3), 0.11, -0.2);
+hit('impact', 0.6, 0, on(35.4));
+hold('sub', 35.4, 41, 'a0>g0', 0.165);
+add('air', on(35.2), 0, on(11.8), 0.085, 0.2);
+hold('plate', 36, 41.5, 'd#3', 0.07425, 0.35);
+hold('plate', 38.4, 47, 'a2', 0.081, -0.3);
+
+/** The change climbs someone from `from` to `to`, seconds in: voices slide up them and the low strings down, and wood
+ *  and wire come loose that will not keep time. */
+function change(from, to, low, level) {
+  for (const [apart, up, pan] of [[0, 5, -0.4], [1, 7, 0.4], [6, 6, 0.1]])
+    add('choir', on(from), [low + apart, low + apart + up], on(to - from) * 0.98, level * 0.085, pan, 1.8);
+  add('bass', on(from), [low - 12, low - 17], on(to - from) + 1.5, level * 0.17, 0, 1);
+  for (let at = from; at < to; at += between(0.09, 0.3))
+    add(chance() < 0.6 ? 'rim' : 'pin', on(at), 0, 1, level * between(0.03, 0.085), between(-0.7, 0.7));
+  hit('impact', 0.36 * level, 0, on(to));
+}
+change(39.6, 42.5, semitone('d3'), 0.95);
+change(43.2, 46.1, semitone('f3'), 0.95);
+change(44.1, 46.6, semitone('b2'), 0.9);
+
+// They wake, and it calls them: one low sound, twice.
+for (const [from, to, low, high] of [[47.5, 50.6, 'd2', 'ab2'], [50.4, 55.8, 'c#2', 'g2']])
+  for (const [name, side] of [[low, 0.3], [high, -0.3]]) {
+    hold('bass', from, to, name, 0.24, -side, 0.8);
+    hold('men', from, to, name, 0.13, side, 0.8);
+  }
+hold('sub', 47.5, 57.5, 'd1>c#1', 0.187);
+hit('war', 0.4, 0, on(47.5), [on(50.4), 0.7]);
+hold('plate', 48.4, 57, 'd3', 0.0945, 0.2);
+add('air', on(49), 0, on(11), 0.07, -0.2);
+play();

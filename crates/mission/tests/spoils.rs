@@ -9,6 +9,7 @@ use mission::operation::Operation;
 use mission::soldier::Soldier;
 use mission::squad::{Commander, Manifest};
 use mission::tables::{Gun, Kind};
+use mission::worlds::Worlds;
 use mission::{Held, Input, Run};
 
 const USE: Held = Held { interact: true, ..IDLE };
@@ -20,8 +21,13 @@ fn squad() -> Run {
     let commander = |gun| Commander { profile: file("Kestrel", Some(gun)), options: PLAIN, kit: None };
     let commanders = vec![commander(Gun::Crimson), commander(Gun::Jovian)];
     let mates = vec![(0, kits(1)[0])];
-    Run::company(land, operation, &Manifest { commanders, mates, soldiers: vec![Soldier::default(); 3] }, SEED)
-        .expect("a Company")
+    Run::company(
+        land,
+        operation,
+        &Manifest { commanders, mates, soldiers: vec![Soldier::default(); 3], worlds: Worlds::default() },
+        SEED,
+    )
+    .expect("a Company")
 }
 
 /// Both commanders do this for a time, with nothing there but the tests' own creatures.

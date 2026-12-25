@@ -23,7 +23,8 @@ import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from 
 import { effectGain } from './soundMeasure.ts';
 import { gainOf, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
 import { UtilitySound } from './utilitySound.ts';
-import { Contacts, BAR, BEAT, MOST_VOICES, Takes, Wobble, floorPassed, interrupts, victim } from './scoreTables.ts';
+import { Contacts, BAR, BEAT, MOST_VOICES, Takes, Wobble } from './scoreTables.ts';
+import { floorPassed, interrupts, sameEncounter, victim } from './scoreTables.ts';
 
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
@@ -73,6 +74,8 @@ export class Score {
   private channels: MixLevels = {};
   private speaker: BlurbPlayer | null = null;
   private target = '';
+  /** When the target was asked for: its film's first frame. */
+  private asked: number | null = null;
   private arrival: HomeScore | null = null;
   private epoch: number | null = null;
   private current = '';
@@ -204,16 +207,11 @@ export class Score {
       this.last.clear();
     }
     if (this.target === 'survey') this.cut((effect) => effect.startsWith('survey.'), 0.11);
-    // The threat detector changes the musical state of the same encounter.
-    // A pending door impact or first shot still belongs to that encounter.
-    const threat = MUSIC[this.target]?.inside && MUSIC[name]?.inside;
-    const relay =
-      (this.target === 'sky' && name === 'siege') ||
-      (this.target === 'siege' && name === 'sky') ||
-      (!!MUSIC[this.target]?.mood && !!MUSIC[name]?.mood);
+    const same = sameEncounter(this.target, name);
     this.target = name;
+    this.asked = null;
     this.played = false;
-    if (!threat && !relay) this.generation++;
+    if (!same) this.generation++;
     this.seq++;
     this.pending = Promise.resolve();
     this.retryCueAt = Infinity;
@@ -516,7 +514,8 @@ export class Score {
         return undefined;
       }
     };
-    const begin = audio.currentTime + 0.012;
+    // Asked again after a pause, a film's music still keeps to the first frame of its picture.
+    const begin = (this.asked ??= audio.currentTime + 0.012);
     const planet = cue.mood && this.planets?.ready ? this.planets : null;
     // The planet's air is all there is to hear until its music is made; the album stands in for one that cannot be.
     const { piece, level } = cue.standIn ? MUSIC[cue.standIn]! : cue;
@@ -559,23 +558,24 @@ export class Score {
       if (!stillHere()) return;
       started = true;
       const earliest = audio.currentTime + 0.012;
-      // The opening's two cuts keep to its picture. Every other waits for the next beat of the music it ends, so none
-      // is cut short, and the sky's theme, starting over after a skirmish, for the battle's next bar line.
-      const film = name === 'survey' || name === 'wreck';
-      const cut = !repairing && (film || ['release', 'sky', 'title', 'bulwark', 'arrival', 'vessel'].includes(name));
+      // The sky's theme, starting over after a skirmish, waits for the battle's next bar line.
+      const starts = repairing ? undefined : name === 'sky' && this.current === 'siege' ? 'bar' : cue.starts;
+      const cut = starts !== undefined;
       const beat = MUSIC[this.current]?.beat ?? BEAT;
-      const wait = !cut || film ? 0 : name === 'sky' && this.current === 'siege' ? BAR : beat;
+      const wait = starts === 'bar' ? 4 * beat : starts === 'beat' ? beat : 0;
       if (this.epoch !== null && wait) this.epoch += Math.ceil((earliest - this.epoch) / wait) * wait;
-      else if (this.epoch === null || cut) this.epoch = earliest;
+      // A film's piece that comes late joins its picture where it has got to.
+      else if (this.epoch === null || cut) this.epoch = starts === 'film' ? begin : earliest;
       // A passage's piece plays from its first bar, so it waits for the bar line of the music it follows.
       const steps = cue.once && this.track ? 1 / BAR : 5;
-      const phase = cut ? 0 : Math.ceil((earliest - this.epoch) * steps) / steps;
+      const phase = cut ? Math.max(0, earliest - this.epoch) : Math.ceil((earliest - this.epoch) * steps) / steps;
       const t = this.epoch + phase;
       const fade = cue.fade ?? (silence ? 1.6 : 0.55);
       if (music && !this.played) {
         // The two passages play their phrase once. Every other cue repeats.
         const finish = cue.once ? this.finish : undefined;
-        this.track = blend(audio, this.track, music, buses.score, gainOf(level ?? 0), t, fade, phase, finish);
+        const rise = cue.whole ? 0.02 : fade;
+        this.track = blend(audio, this.track, music, buses.score, gainOf(level ?? 0), t, fade, phase, { rise, finish });
       } else if (this.track) {
         // Do not carry a boss theme into the aftermath when a file is missing.
         fadeOut(this.track, t, fade);

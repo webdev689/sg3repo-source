@@ -12,6 +12,7 @@ import type { MissionGround } from './missionGround.ts';
 import { operationScene } from './scene.ts';
 import type { SortieGround } from './sortieGround.ts';
 import type { SortiePlan } from './sortiePlan.ts';
+import type { ConquestGround } from './conquestGround.ts';
 import { type Way, Ways } from './ways.ts';
 
 /** Samples of the ground a new way is looked for over in one frame, some 3 ms of it. */
@@ -27,12 +28,14 @@ export class MissionField implements Field {
   private seen: LandState['parts'] = [];
   private pits: Cut[] = [];
 
-  private readonly plan: SortiePlan | undefined;
+  /** What a mission's map is drawn from; a walled place has none. */
+  private readonly plan: Pick<SortiePlan, 'ground' | 'parts'> | undefined;
   readonly route?: (from: XZ, to: XZ) => Way;
   readonly facing: number;
   home?: Profile;
 
-  constructor(g: FieldG, { region, parts, plan, drop, facing }: MissionGround & Partial<SortieGround>) {
+  constructor(g: FieldG, ground: MissionGround & Partial<SortieGround & ConquestGround>) {
+    const { region, parts, conquest, plan = conquest, drop, facing } = ground;
     [this.g, this.plan, this.facing] = [g, plan, facing];
     if (plan) {
       const ways = new Ways(plan.ground);

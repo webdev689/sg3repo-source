@@ -63,7 +63,22 @@ export function trooper(look: Look, gun: Gun) {
     };
     return combatPose(combat, fieldFrame(state as unknown as Run, view, steady), state as unknown as Run, steady)!;
   }
+  /** Their picture as the eye sees them now. */
+  function picture(g: G, at: Stance, t: number, steady: boolean) {
+    const p = pose(at, t, g.cam.yaw, steady);
+    const key = [p.clip, p.dir, p.step, p.index].join();
+    if (key !== shown) {
+      native.set(
+        combat.cell(p.gun, p.clip, p.dir, p.step, p.index, heads[p.dir]!, skins[kit.tone]!, seen, dress).pixels,
+      );
+      pen.putImageData(pixels, 0, 0);
+      g.dirty(image);
+      shown = key;
+    }
+    return image;
+  }
   return {
+    picture,
     /** Where the barrel ends in the world, for a tracer to start from. */
     muzzle(at: Stance, t: number, view: number, steady: boolean): Point {
       const p = pose(at, t, view, steady);
@@ -73,17 +88,7 @@ export function trooper(look: Look, gun: Gun) {
     },
     /** Draws them, solid by `there` of 1 as a transmitter sets them down. */
     draw(g: G, at: Stance, t: number, steady: boolean, there = 1) {
-      const view = g.cam.yaw,
-        p = pose(at, t, view, steady);
-      const key = [p.clip, p.dir, p.step, p.index].join();
-      if (key !== shown) {
-        native.set(
-          combat.cell(p.gun, p.clip, p.dir, p.step, p.index, heads[p.dir]!, skins[kit.tone]!, seen, dress).pixels,
-        );
-        pen.putImageData(pixels, 0, 0);
-        g.dirty(image);
-        shown = key;
-      }
+      picture(g, at, t, steady);
       const wide = width * scale * (0.4 + 0.6 * ease(there)),
         foot = at.y + (pivot[1] - height + 1) * scale;
       if (there > 0.6) {

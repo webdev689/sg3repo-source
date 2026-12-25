@@ -8,6 +8,8 @@ import { type Present, stay } from './places.ts';
 import { keepSave, loadSave } from './saves.ts';
 import { type Redeemed, redeem } from './tickets.ts';
 import { aboard } from './vessels.ts';
+import type { Result, War } from '../../shared/war/war.ts';
+import { count, type Counted, theWar } from './war.ts';
 
 /** The bindings `wrangler.jsonc` declares. */
 interface Env {
@@ -56,6 +58,15 @@ export class ForRooms extends WorkerEntrypoint<Env> {
   aboard(company: string, people: Present[]): ReturnType<typeof aboard> {
     return aboard(this.env.DB, company, people);
   }
+
+  war(): Promise<War> {
+    return theWar(this.env.DB, Date.now());
+  }
+
+  /** Counts a mission one of the rooms ran for the war, once however often it is told. */
+  count(result: Result): Promise<Counted> {
+    return count(this.env.DB, result, Date.now());
+  }
 }
 
 /** For the Discord bot alone, through its service binding as the rooms' is: what it may know of a linked member. */
@@ -79,5 +90,7 @@ export default {
   },
   async scheduled(_controller, env) {
     await sweep(env.DB, Date.now());
+    // An hour nobody asks after it goes by all the same.
+    await theWar(env.DB, Date.now());
   },
 } satisfies ExportedHandler<Env>;

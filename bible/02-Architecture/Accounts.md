@@ -131,6 +131,8 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 - **Earnings.** All that missions ever paid each commander, and the last three missions, are a row of their own
   (`earnings.ts`, `earnings`), which only the room that ran the mission adds to (`ForRooms.pay`), once for each. The
   save and the crew take what they have yet to have as they are read ([[The Economy]]).
+- **The war** is one row, a version and a body (`war.ts`), brought to the hour by whoever asks after it first. Only a
+  mission's room adds to it, through `ForRooms.count` ([[The War]]).
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
   account, name, or everywhere. An IPv6 address that maps an IPv4 address (`::ffff:a.b.c.d`) counts as that address.
   Sign-in and a new guest, and every route that reads a session token, are counted first by address by one of

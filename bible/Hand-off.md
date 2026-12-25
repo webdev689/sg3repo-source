@@ -21,15 +21,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Live** ([[Deploying]]): the game at `stargrim.com/play/`, the accounts, the rooms, the art, [[The Website]],
   [[The Launcher]], [[The Desktop App]] and [[The Discord Bot]].
 - **The Hollow Orbit** from the opening to Sol Court and the Iron Vow, played as a Starfarer who meets the commander
-  after the transmit ([[The Hollow Orbit's Parts]],
+  aboard the vessel ([[The Hollow Orbit's Parts]],
   [[Sol Court Market Walk]]), with [[Adaptive Navigation]], [[The Armory and the Honorblade]], the interface UI 01 to
   09, Hale's rescue and the relay battle. The wreck's four long walks have their own set pieces, the lost squad's trail
   and new lines ([[The Intro Gets a Full Pass, as Claude's Own]]).
 - **The intro's finale** ([[The Intro's Finale]]): after the relay fight the player mends a Panther with three recruits,
   works its turret against Dorset's Panthers and a Meerkat, and is the only one the ring brings home from the Axis. It
-  runs on [[Vehicles]], shared rules that any mission can use. The owner has since had the Meerkat made larger than the
-  Panther ([[The Meerkat Is Slower Than the Panther and Larger Than It]]), and the chase is retuned from a playtester's
-  notes, which the owner has yet to play.
+  runs on [[Vehicles]], shared rules that any mission can use. The owner then had it filmed and scored through to the
+  pledge ([[The Finale Is Filmed From the Yard to the Pledge, With Its Own Music]]): the drive out of the yard, the
+  change of the other three, the commander mourning over Raum and coming into the light, and the talk of the Foundries.
 - **Four commander slots, chosen at the title** ([[The Commander Slots]]), each with its own campaign, crew, pledge,
   title and banner glyph. [[Foundry Pledges Belong to Commander Creation]]. The opening's film always plays
   ([[The Opening Film Always Plays]]).
@@ -110,8 +110,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and what it left is under that note's Limits.
 - **Discord signs players in, and Settings has an Account section** ([[Accounts]]): a new password, sign out everywhere
   and delete account. The bot gives each linked member their faction's role ([[The Discord Bot]]).
-- **Operations' two missions are in the game** ([[Operations]]), on 31 planets, all from a seed: three jobs in open
-  country, and a walled place to hold. A vessel warps to a planet, a landing site is set on its globe, and a transmat
+- **One war for the whole galaxy, shared by every player** ([[The War]],
+  [[The War Has a Few Live Fronts, and Is Strictly PvE]]): the four factions and the Lattice fight over 164 regions
+  on a few live fronts, the only places with missions. A mission moves its front once the room that ran it reports it,
+  a planet's holder gets something from it on every mission, and the galaxy map shows who holds what.
+- **Conquest, the mission between two factions** ([[Conquest]]): five command posts, two armies of the game's own
+  soldiers with numbers that run out, a Panther and a Meerkat each to drive, and the way out at the end.
+- **Operations' missions are in the game** ([[Operations]]), on 31 planets, all from a seed: three jobs in open country,
+  a walled place to hold, and Conquest. A vessel warps to a planet, a landing site is set on its globe, and a transmat
   pad opens the briefing: the mission, five difficulties, a map with every guarded place on it to land by, and the
   squad's pads. Up to three of the player's own crew go down beside them, take orders, fight, revive and carry, and in
   Last Stand the player goes on as one of them. A Company of up to four hears of a mission wherever each is, marks
@@ -139,10 +145,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the hand's thumb, and has yet to choose its showpiece. It takes sights, barrels, grips, magazines, colours and
   designs ([[A Gun Takes Its Parts in Slots]],
   [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]), and the page has a play area that runs the
-  game's own rules and handling. The owner chose its ready view
-  ([[The Trial M16 Is Held Nearer the Middle of the Screen]]). There its iron sight has 47 in 100 edges on the
-  crosshair, where [[Weapon Perspective]] asks for half: mend that before another gun is held there. The barrels and
-  the closer red dot and optic await the owner's eye. The owner has yet to say what the
+  game's own rules and handling. Its ready view is the permanent one for every weapon
+  ([[Every Weapon Is Seen From One Permanent View]]), and the owner has set the hand on the handguard and on the long
+  grip in it. The barrels and the closer red dot and optic await the owner's eye. The owner has yet to say what the
   barrels do. The page has not run on a phone or a real graphics card. The parts' amounts are Claude's, for the trial.
   Its reload in the play area is a stand-in: its own animations come next.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
@@ -160,7 +165,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
   no headwear yet ([[Headwear Is N-A Until Some Is Purchased]]). Until the room pairs helpers with casualties,
   `rules::recovery` lets one helper hold two recoveries.
 - **What the field utilities still need from the room**: a stock of Ammo Crates; then the slot carries them too.
-- **What the galaxy map still needs from the room**: faction control, Lattice activity and deployment.
 - **When a second mission ships**: `Haul::claims_for` drops field loot not yet collected as the mission changes, and
   item texts still name the Hollow Orbit's places.
 - **Talk with the owner about Operations' gameplay**, one question at a time. Decided: an open area has set jobs, like
@@ -172,7 +176,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Soldiers Go Down by the Vessel's Transmat Pads]]). Readying, landing and the enemies follow Helldivers 2
   ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]],
   [[Drop Points and Enemy Spawns Follow Helldivers 2]]), where Claude's calls stand until the owner changes them. Still
-  the owner's: the jobs, who holds which planet, the names, and what a mission on a gas giant is
+  the owner's: the jobs, the names, and what a mission on a gas giant is
   ([[Operations' Names and Mission Types]]).
 - **Build the rest of Operations** ([[Operations Are Built in the Game Itself Now]]): a squadmate's words have no
   voice.
@@ -190,8 +194,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The game in Firefox past the opening: it could not enter Raum there. Its shader now passes the engine Firefox uses,
   for Windows, the Mac and Linux, as every other shader does, and CI holds that. No one has opened it in Firefox since.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
-  and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its 36
-  new sounds, which are measured and not yet heard by the owner.
+  and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its
+  seven pieces of music and its films' sounds, which are measured and not yet heard by the owner.
 - A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
 - The strikes, the Flamethrower, the Lobber and the Ordnance Pack in a person's hands: each was used in the real mission
   by a script and looked at frame by frame on a software GPU, at a desktop's, a tablet's and a phone's size. Their
@@ -262,6 +266,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   failed job run again, and the bot's in the Discord server.
 - The second audit's fixes past their tests and a local browser: a real outage of the accounts or of Discord, a phone
   turned end for end, two pads at once, Sol Court's desks in Safari, and a Mac build tried again alone.
+- The war with real players: its speed and its numbers were tried in simulated months, and one battle was won in a local
+  browser on a software GPU, with local rooms and accounts, that moved its front. How hard Conquest is for a person: a
+  stand-in's battles set it.
 - Operations on a real graphics card, a phone or a pad: photographed and driven on a software GPU only. The owner has
   played one on Grim with others. Nobody has since the enemy was moved to the jobs.
 - A weapon brought home from a mission's case, in play: the rules, the room, the accounts and the console are tested
@@ -275,6 +282,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Waits on the owner
 
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
+- The war's own numbers and what each land gives ([[The War]]), which are Claude's calls until the owner changes them.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]). Its Q24, how much faster mastery makes a

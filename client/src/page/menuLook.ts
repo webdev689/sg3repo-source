@@ -179,6 +179,10 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
 .pRecovered li{display:flex;align-items:center;gap:.48cqw}
 .pRecovered svg{height:max(14px,1.5cqw);width:max(14px,1.5cqw)}
 .pRecovered strong{margin-left:auto;color:var(--sand)}
+/* What a mission did for the war: the front as it was, and in gold how much of it was won. */
+#outcomeFront:empty{position:absolute}
+.pFront{height:max(9px,.8cqw);margin:.5cqw 0 .4cqw;background:linear-gradient(90deg,var(--ice) var(--was),var(--gold) 0 var(--now),#33475a 0)}
+.pRecovered p{margin:0;color:var(--fg);text-transform:none}
 
 #panel.end .card{padding-bottom:3.1cqw}
 #panel[data-pad] :is(input,button):focus{outline:.22cqw solid var(--ice);z-index:1}

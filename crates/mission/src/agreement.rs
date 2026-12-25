@@ -26,7 +26,7 @@ pub const SEED: u32 = 1847;
 /// The settings play.cjs flies path 3 with.
 pub const OPTIONS: Options = Options { assist: true, story: false, steady: false };
 /// Test budget for the four passage walks, six stations and the rest of the campaign.
-pub const TURNS: u32 = 60 * 720;
+pub const TURNS: u32 = 60 * 800;
 /// The most iterations the vault's practice gets after the campaign, ninety seconds.
 pub const PRACTICE: u32 = 60 * 90;
 
@@ -174,7 +174,8 @@ impl Pilot {
             Step::Account => return self.form(&Act::Account { alias: ALIAS.into() }),
             Step::Commission => return self.form(&Act::Commission { name: "Wayfarer".into(), livery: 2 }),
             Step::Create => return self.form(&Act::Look { look: LOOK_OPTIONS.map(|(_, count)| count - 1) }),
-            Step::History => return self.form(&Act::Pledge { origin: PATH, path: PATH, foundry: 1 }),
+            Step::History => return self.form(&Act::History { origin: PATH, path: PATH }),
+            Step::Pledge => return self.form(&Act::Pledge { origin: PATH, path: PATH, foundry: 1 }),
             Step::Search => held = self.search(),
             Step::Throw => {
                 // Centre the throw down the open launch lane. All corridor encounters are complete.

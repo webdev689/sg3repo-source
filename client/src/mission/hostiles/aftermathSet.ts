@@ -1,13 +1,15 @@
-// Which of Dorset's falls are in hand: the kit's own, or its own without blood, where the body falls whole. The other
-// looks and takes are over twice as large and follow behind, so no mission waits for them.
+// Which of an army's falls are in hand: its first soldier's, or his without blood, where the body falls whole. The
+// other looks and takes are over twice as large and follow behind, so no mission waits for them.
+import type { Army } from '../../rules/enemies.ts';
 import { inflated, retryMs } from '../fetch.ts';
 import { rankCells } from './aftermathLook.ts';
-import { Dorset } from './aftermathPack.ts';
+import { FallPack } from './aftermathPack.ts';
+import { TAKES } from './soldierLooks.ts';
 import { Spans } from './spans.ts';
 
 interface Shown {
   readonly blood: boolean;
-  readonly pack: Dorset;
+  readonly pack: FallPack;
   readonly ranks?: Spans;
 }
 
@@ -15,16 +17,24 @@ export class FallSet {
   shown: Shown | undefined;
   /** When each file may next be asked for: never while it is on its way, and only after a wait once it has failed. */
   private readonly nextTry = new Map<string, number>();
+  private readonly army: Army;
+
+  constructor(army: Army) {
+    this.army = army;
+  }
+
+  private file(blood: boolean, ranks: boolean) {
+    const name = this.army.toLowerCase() as Lowercase<Army>;
+    return inflated(`mission/aftermath/${name}${ranks ? '-ranks' : ''}${blood ? '' : '-clean'}`);
+  }
 
   /** Fetches one set, and keeps it alone. */
   async load(blood: boolean): Promise<void> {
-    const pack = new Dorset(await inflated(blood ? 'mission/aftermath/dorset' : 'mission/aftermath/dorset-clean'));
-    this.shown = { blood, pack };
+    this.shown = { blood, pack: new FallPack(await this.file(blood, false)) };
   }
 
   private async dress(shown: Shown): Promise<void> {
-    const name = shown.blood ? 'mission/aftermath/dorset-ranks' : 'mission/aftermath/dorset-ranks-clean';
-    const ranks = new Spans(await inflated(name), rankCells);
+    const ranks = new Spans(await this.file(shown.blood, true), rankCells(TAKES[this.army]));
     if (this.shown === shown) this.shown = { ...shown, ranks };
   }
 

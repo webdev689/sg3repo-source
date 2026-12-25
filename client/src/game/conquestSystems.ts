@@ -2,6 +2,8 @@ import { kit, metal } from './conquestSurface.ts';
 // Membership comes from the campaign. Neighbouring plates, and even entire
 // bands, can belong to different systems. Raum is in Keel but has no plate.
 import type { Bounds, ChartState, Paint, System, World, XY } from './conquestTypes.ts';
+import { clashColor, clashMark } from './conquestFronts.ts';
+import { type Standing, standing } from './conquestWar.ts';
 
 const { min, max, round, cos, sin, PI } = Math;
 const clamp = (value: number, low: number, high: number) => min(high, max(low, value));
@@ -115,19 +117,24 @@ export function nameBadge(paint: Paint, group: Group, x: number, y: number, size
 // can use the directory alone if no placement leaves every beacon visible.
 export function callout(
   paint: Paint,
-  mark: Marker & { world: World; hovered: boolean },
+  mark: Marker & { world: World; hovered: boolean; known: Standing | undefined },
   group: Group | undefined,
   area: Bounds,
   clear: (x: number, y: number, w: number, h: number) => boolean,
   obstacles: Bounds[],
 ) {
-  if (!mark.mini || (!mark.hovered && !group?.hot)) return;
+  // Where there is fighting the name always shows, and louder where it is the Axis.
+  const { fights = [], axis = false } = mark.known ?? {};
+  if (!mark.mini || (!mark.hovered && !group?.hot && (!fights.length || (area.w < 480 && !axis)))) return;
   const size = area.w >= 610 ? 13 : 11;
-  const half = paint.width(mark.world.name, size) / 2 + 6;
+  const title = axis ? 'The Axis' + (area.w < 610 ? '' : ' over ' + mark.world.name) : mark.world.name;
+  const half = paint.width(title, size) / 2 + 6;
   const height = size * 0.74;
-  const above = height + 11,
-    beside = half + 12;
+  const above = height + (fights.length ? 15 : 11),
+    beside = half + (fights.length ? 16 : 12);
+  const rise = area.w * 0.09 + above;
   const choices: XY[] = [
+    ...(axis ? ([-rise, -rise * 1.35, above * 1.5].map((down) => [0, down]) as XY[]) : []),
     [0, above],
     [0, -above],
     [beside, 0],
@@ -141,11 +148,11 @@ export function callout(
     const x = mark.x + across,
       y = mark.y + down;
     if (!clear(x, y, half, height)) continue;
-    const tint = mark.hovered ? GOLD : (group?.ink ?? '#d5ebfc');
+    const tint = mark.hovered ? GOLD : fights.length ? clashColor(fights[0]!) : (group?.ink ?? '#d5ebfc');
     if (across && down) paint.line(mark.x, mark.y, x, y, tint + '86');
     metal(paint, x - half, y - height, half * 2, height * 2, 'socket');
     paint.rect(x - half, y - height, 2, height * 2, tint);
-    paint.text(mark.world.name, x, y, size, mark.hovered ? GOLD : '#edfaff', 'signal', 'center');
+    paint.text(title, x, y, size, mark.hovered ? GOLD : axis ? '#ffc3d6' : '#edfaff', 'signal', 'center');
     obstacles.push({ x: x - half, y: y - height, w: half * 2, h: height * 2 });
     break;
   }
@@ -196,7 +203,13 @@ function entry(paint: Paint, state: ChartState, group: Group, area: Bounds) {
     const selected = state.world.id === body.id;
     const tint = state.hover === 'cell-' + body.id ? '#ffffff' : selected ? GOLD : '#d7e2ef';
     const lead = visible ? 16 : 0;
-    paint.text(body.name, left + lead, mid, size, tint, 'signal', 'left', width - lead - 6);
+    const fight = standing(state.theater, body.id)?.fights[0],
+      mark = fight && visible ? 5 : 0;
+    paint.text(body.name, left + lead, mid, size, tint, 'signal', 'left', width - lead - 6 - mark * 3.6);
+    if (fight && mark) {
+      const end = left + lead + min(paint.width(body.name, size), width - lead - 6 - mark * 3.6);
+      clashMark(paint, fight.clash, clashColor(fight), end + mark + 4, mid, mark, null);
+    }
   }
   paint.hit('system-' + star.id, x, y, w, h);
 }

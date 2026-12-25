@@ -17,7 +17,7 @@ import type { Pad } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
 import { companyCue, type Foot, leading, marked, marksOf, matesPanel, sharedFoot, spotsOf } from './briefingCompany.ts';
 import { landingDrive, letters, ways } from './briefingDrive.ts';
-import { focusAmong } from './briefingFocus.ts';
+import { focusAmong, refills } from './briefingFocus.ts';
 import { keyMark, nearMark, onMap, paintMap } from './briefingMap.ts';
 import {
   backButton,
@@ -85,7 +85,7 @@ function openBriefing(
     closed = new AbortController(),
     { signal } = closed;
 
-  let { kind, level, world, site } = menu;
+  let { kind, level, world, site, war } = menu;
   let map: BriefMap | undefined, drop: BriefDrop | undefined, aim: BriefDrop | undefined, lit: number | undefined;
   /** The map shown is of the mission picked, which the game may still be making. */
   let ready = false,
@@ -126,19 +126,7 @@ function openBriefing(
   const resized = new ResizeObserver(paint);
   resized.observe(canvas);
 
-  const shown = new Map<HTMLElement, string>();
-  /** Puts `html` in place, with the focus and the scroll as they were. What is there already is left alone, as a press
-   *  on a part that is replaced under it is lost. */
-  function fill(part: HTMLElement, html: string) {
-    if (shown.get(part) === html) return;
-    shown.set(part, html);
-    const act = document.activeElement,
-      held = part.contains(act) && (act as HTMLElement).dataset['do'],
-      { scrollTop } = part;
-    part.innerHTML = html;
-    part.scrollTop = scrollTop;
-    if (held) part.querySelector<HTMLElement>(`[data-do="${held}"]`)?.focus({ preventScroll: true });
-  }
+  const fill = refills();
   /** The way on: to the squad once there is a map, and down with somebody on the player's own pad. */
   function footNow(): Foot {
     const all = spots(),
@@ -170,21 +158,24 @@ function openBriefing(
   }
   function brief() {
     const own = leads() ? menu.commanderLevel : null;
-    fill(orders, ordersPanel(kind, level, ready ? map : undefined, own, marksOf(company)));
+    fill(orders, ordersPanel(kind, level, ready ? map : undefined, own, war, marksOf(company)));
     for (const part of ['.brMap', '#brRead']) get(part).toggleAttribute('data-wait', !ready);
     get('#brWait').textContent = failed ? 'No map' : ready ? '' : world ? 'Surveying the land' : 'No landing yet';
     canvas.toggleAttribute('data-fixed', !lands());
-    for (const mark of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) {
-      mark.width = mark.height = 48;
-      const pen = mark.getContext('2d');
-      if (pen) keyMark(pen, mark.dataset['mark']!);
+    for (const key of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) {
+      key.width = key.height = 48;
+      const pen = key.getContext('2d');
+      if (pen) keyMark(pen, key.dataset['mark']!);
     }
   }
   function crew() {
     const shared = (company?.mates.length ?? 0) > 1,
       set = menu.shared ? up : clock !== undefined,
       row = squad.querySelector('.brCrew')?.scrollLeft;
-    fill(squad, squadPanel(menu, aboard, mine(), { spots: spots(), shared, ready: set, book }));
+    fill(
+      squad,
+      squadPanel({ ...menu, ...(war && { war }) }, aboard, mine(), { spots: spots(), shared, ready: set, book }),
+    );
     if (row) squad.querySelector('.brCrew')?.scrollTo({ left: row });
     plan();
     const stood = everyone(menu, aboard, mine(), spots());
@@ -197,7 +188,7 @@ function openBriefing(
   }
   function plan() {
     const many = everyone(menu, aboard, mine(), spots()).filter(Boolean).length;
-    get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop), many);
+    get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop), many, war?.perks);
   }
   /** Reads the crew as it is now, and stands on the pads whoever stood there, or else its own squad. */
   function readCrew() {
@@ -333,6 +324,7 @@ function openBriefing(
       else if (what === 'kind') pick(which as MissionKind, level);
       else if (what === 'level') pick(kind, n);
       else if (what === 'job' && map) land(map.jobs[n]!);
+      else if (what === 'post' && map) land(map.posts[n]!);
       else if (what === 'mark') land(company!.mates[n]!.mark!);
       else if (what === 'unmark') ask({ action: 'unmark' });
       else if (what === 'pad' || what === 'who') stand(what === 'pad' ? { ...mine(), chosen: n } : put(mine(), which!));
@@ -521,6 +513,13 @@ function openBriefing(
     left: (): Left => ({ commander: menu.commander, on: pads.on }),
     heard(said: Exclude<BriefingSaid, { open: BriefingMenu }>) {
       if ('company' in said) return gather(said.company);
+      if ('war' in said) {
+        const sent = said.war.perks.join() !== war?.perks.join();
+        war = said.war;
+        brief();
+        if (step && sent) crew();
+        return;
+      }
       if ('failed' in said) [failed, ready] = [said.failed, false];
       else if ('map' in said) {
         // One picked since is still on its way.

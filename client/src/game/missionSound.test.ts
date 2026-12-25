@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { missionOf } from '../mission/scene/missionHud.ts';
 import { SOUNDS, soundsOn } from '../platform/soundSheet.ts';
 import { flight, OPTIONS } from './deploymentForTests.ts';
 import { SoundTracks } from './soundTracks.ts';
@@ -22,7 +23,7 @@ function heard(search: string, over = 300) {
     });
   music.update(run);
   said.push({ when, what: music.scene(run.step) });
-  for (let tick = 1; tick < over * 60 && !(run.hold ?? run.sortie)!.outcome; tick++) {
+  for (let tick = 1; tick < over * 60 && !missionOf(run)!.outcome; tick++) {
     const step = mission.tick({})!;
     [run, when] = [step.run, tick / 60];
     tracks.follow(run, false, step.events);
@@ -55,4 +56,15 @@ test('open country is quiet, under the air its own ground has', () => {
     const own = new Set(soundsOn(ground));
     for (const voice of beds) assert.ok(!SOUNDS[voice]!.on || own.has(voice), `${place} has no ${voice}`);
   }
+});
+
+test('a fight for posts has its planet’s music and air, and is heard as posts are taken', () => {
+  const { said, beds } = heard('?operation=conquest&at=rusk/gunmetal-rise&level=1', 180);
+  for (const { what } of said.filter(({ what }) => what.startsWith('planet.')))
+    assert.match(what, /^planet\.(calm|near|fight)$/);
+  assert.ok(beds.has('air.lava'), [...beds].join());
+  assert.ok(
+    said.some(({ what }) => what === 'job.done' || what === 'wave'),
+    'no post changes hands in three minutes',
+  );
 });

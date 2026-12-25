@@ -24,6 +24,6 @@ export const passSpan = 6.3;
 export function pantherClock(step: string, age: number) {
   if (step === 'siege') return age;
   if (step === 'strafe') return siegeSpan + age;
-  if (step === 'repair') return siegeSpan + passSpan;
+  if (step === 'repair' || step === 'depart') return siegeSpan + passSpan;
   return -1;
 }

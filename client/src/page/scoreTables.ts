@@ -1,6 +1,6 @@
 // How the Hollow Orbit's sounds share the mixer: the music's bar, the echoes, the pitch's wobble, the player's feet and
 // which sound gives way to which. Each sound's own settings are in the sound sheet (platform/sounds.json).
-import { ROOMS, SOUNDS, soundOf } from '../platform/soundSheet.ts';
+import { MUSIC, ROOMS, SOUNDS, soundOf } from '../platform/soundSheet.ts';
 
 /** The least time, seconds, between two plays of a sound the sheet gives none. */
 export const DEFAULT_FLOOR = 0.042;
@@ -81,4 +81,16 @@ export function victim<K>(voices: Iterable<readonly [K, string]>, name: string):
     if (!lowest) break;
   }
   return lowest > (soundOf(name).rank ?? 0) ? undefined : oldest;
+}
+
+/** Whether the cue after `from` goes on with its encounter, as the threat detector changes the music of one: inside the
+ *  wreck, on the flats of Raum or on a planet. A door's blow or a first shot still pending then belongs to it. */
+export function sameEncounter(from: string, to: string): boolean {
+  const [was, now] = [MUSIC[from], MUSIC[to]];
+  return (
+    (!!was?.inside && !!now?.inside) ||
+    (!!was?.mood && !!now?.mood) ||
+    (from === 'sky' && to === 'siege') ||
+    (from === 'siege' && to === 'sky')
+  );
 }
