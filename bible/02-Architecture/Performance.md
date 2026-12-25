@@ -31,8 +31,8 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
 - **No read back waits on the GPU.** A canvas the mission reads back with `getImageData` is drawn by the GPU unless
   it is made `willReadFrequently`, and its read waits for every frame the GPU still has to draw. A surface only copied
   into is made that way, as ChatGPT's `arms.js` makes them (`page(w, h, true)`): the held weapon's cel, read each time
-  it changes, and the hands painted at boot. A surface drawn turned stays on the GPU, where it draws as the reference
-  does.
+  it changes, the blood drawn on a wounded body, the hands painted at boot, and the sheets read whole there. A surface
+  drawn turned stays on the GPU, where it draws as the reference does.
 - **A horde costs the GPU no extra passes.** Each Husk and Skitterling has a picture of its own, painted anew as its
   pose changes, on about three frames in four. The page makes its smaller copies itself and sends them all from memory
   (`sent`). Copied from a canvas and shrunk by the GPU, each took seven passes, some 400 a frame for a full horde.

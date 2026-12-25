@@ -73,7 +73,7 @@ function bodyOf(tone: number, breath: number) {
   let body = fallen.get(key);
   if (!body) {
     body = canvas(plain.width, plain.height);
-    const pen = body.getContext('2d')!;
+    const pen = body.getContext('2d', { willReadFrequently: true })!;
     pen.drawImage(plain, 0, 0);
     const image = pen.getImageData(0, 0, plain.width, plain.height);
     const pixels = new Uint32Array(image.data.buffer);
@@ -278,7 +278,7 @@ export async function loadRescueCarry(): Promise<void> {
   const [image] = await Promise.all([artPicture('mission/crew/carry'), load(), loadBody()]);
   try {
     if (image.width !== pitch || image.height !== 35 * height) throw Error('Incomplete rescue atlas');
-    const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true })!;
     ctx.drawImage(image, 0, 0);
     atlas = new Uint32Array(ctx.getImageData(0, 0, image.width, image.height).data.buffer);
   } finally {

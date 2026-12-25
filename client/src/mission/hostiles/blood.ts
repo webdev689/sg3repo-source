@@ -42,7 +42,8 @@ export function bloodCel(name: Sheet, column: number, row: number, limit?: numbe
   const [w, h] = sheets[name],
     height = limit ?? h;
   const canvas = new OffscreenCanvas(w, height);
-  const brush = canvas.getContext('2d')!;
+  // Drawn into a wounded soldier's picture, which is kept in memory: a cel kept on the GPU would be waited for.
+  const brush = canvas.getContext('2d', { willReadFrequently: true })!;
   brush.imageSmoothingEnabled = false;
   brush.drawImage(sources.get(name)!, column * w, row * h, w, height, 0, 0, w, height);
   if (cels.size >= 96) cels.delete(cels.keys().next().value!);
