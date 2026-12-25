@@ -1,0 +1,178 @@
+//! What a mission did to each of its soldiers, by the pad they went down by and whoever played them, and how it came
+//! out: what the room that ran it pays, and what the crew's debrief is told (`shared/crew/sortie.ts`).
+
+use super::{MOST, Mate, Squad};
+use crate::extraction::Phase as Exit;
+use crate::json::{Text, Writer};
+use crate::loot::Kind;
+use crate::operation::Operation;
+use crate::run::Run;
+use alloc::string::String;
+use rules::recovery::{Recovery, State};
+
+/// What hurt a soldier, as their debrief and the memorial name it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Cause {
+    Claws,
+    Shockwave,
+    Gunfire,
+    Blade,
+    Beam,
+    Blast,
+    Fire,
+    Crash,
+}
+
+impl Cause {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Claws => "Claws",
+            Self::Shockwave => "Shockwave",
+            Self::Gunfire => "Gunfire",
+            Self::Blade => "Blade",
+            Self::Beam => "Plasma beam",
+            Self::Blast => "Blast",
+            Self::Fire => "Fire",
+            Self::Crash => "Crash",
+        }
+    }
+}
+
+/// One soldier's.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct Tally {
+    /// All the health they lost, healed since or not, and how often they went down.
+    damage: f64,
+    downs: u32,
+    /// What last hit them.
+    cause: Option<Cause>,
+    /// Whom they brought back to their feet, a bit for each pad.
+    raised: u8,
+    /// Who last had them over their shoulders.
+    bearer: Option<u32>,
+    /// Whether they were for a time the only one on their feet.
+    alone: bool,
+}
+
+impl Squad {
+    fn tally(&mut self, slot: u32) -> &mut Tally {
+        &mut self.tallies[slot as usize]
+    }
+
+    /// Whoever is down has come to this, with whoever sees to them.
+    pub(super) fn count_aid(&mut self, slot: u32, by: Option<u32>, state: State, revived: bool) {
+        let Some(by) = by else { return };
+        if state == State::Carry {
+            self.tally(slot).bearer = Some(by);
+        }
+        if revived {
+            self.tally(by).raised |= 1 << slot;
+        }
+    }
+
+    /// Someone went down: whether that leaves one alone on their feet.
+    fn count_down(&mut self, slot: u32, me: bool) {
+        self.tally(slot).downs += 1;
+        let mates = self.mates.iter().filter(|mate| mate.up()).map(|mate| mate.slot);
+        let mut up = me.then_some(self.me).into_iter().chain(mates);
+        if let (Some(last), None) = (up.next(), up.next()) {
+            self.tally(last).alone = true;
+        }
+    }
+}
+
+impl Run {
+    /// Health one of the squad lost, by their place in `mates`, or the player.
+    pub(crate) fn count_harm(&mut self, mate: Option<usize>, loss: f64, cause: Cause) {
+        let Some(squad) = &mut self.squad else { return };
+        let slot = mate.map_or(squad.me, |at| squad.mates[at].slot);
+        let tally = squad.tally(slot);
+        (tally.damage, tally.cause) = (tally.damage + loss, Some(cause));
+    }
+
+    /// One of the squad has just gone down, and is on the ground by now unless nobody is left to stand.
+    pub(super) fn count_fall(&mut self, slot: u32) {
+        let stands = !self.fallen() && self.player.hp > 0.;
+        if let Some(squad) = &mut self.squad {
+            squad.count_down(slot, stands);
+        }
+    }
+
+    /// How the mission stands or came out, as JSON: whether its work was done and the squad got out, the Alloy and the
+    /// Shards they have found, and of each soldier, by pad, whose roster they are of and what became of them.
+    /// While it still goes on, those on their feet get back and whoever is down is left behind, as when all have gone.
+    #[must_use]
+    pub fn result_json(&self) -> String {
+        let mut text = Text::default();
+        self.write_result(&mut Writer::new(&mut text));
+        text.0
+    }
+
+    fn write_result(&self, out: &mut Writer<'_>) {
+        let (Some(squad), Some(operation)) = (&self.squad, self.operation.as_deref()) else { return out.null("") };
+        let ended = self.ended();
+        let finds = operation.finds();
+        out.open("", "{");
+        out.flag("primary", operation.exit().phase != Exit::Locked);
+        out.flag("won", ended == Some(true));
+        out.whole("alloy", finds.taken(Kind::Alloy));
+        out.whole("shards", finds.taken(Kind::Shards));
+        out.open("team", "[");
+        for slot in 0..=squad.mates.len() as u32 {
+            let mate = squad.mates.iter().find(|mate| mate.slot == slot);
+            let (soldier, kills, fall, aboard) = match mate {
+                Some(Mate { soldier, kills, fall, out, .. }) => (soldier, *kills, fall, *out),
+                None => (&self.soldier, self.kills, &squad.down, squad.out),
+            };
+            let up = fall.is_none() && (mate.is_some() || self.player.hp > 0.);
+            let status = match (ended.is_none() || aboard, up) {
+                (true, true) => "standing",
+                (true, false) if aboard => "carried",
+                _ => "left",
+            };
+            out.open("", "{");
+            out.whole("owner", squad.owners[slot as usize] as u32);
+            out.text("status", status);
+            out.number("maxHp", soldier.max_hp());
+            squad.write_tally(out, slot, kills);
+            out.close("}");
+        }
+        out.close("]");
+        out.close("}");
+    }
+}
+
+impl Squad {
+    fn write_tally(&self, out: &mut Writer<'_>, slot: u32, kills: u32) {
+        let tally = &self.tallies[slot as usize];
+        out.number("damage", tally.damage);
+        out.whole("downs", tally.downs);
+        out.whole("kills", kills);
+        out.flag("lastStand", tally.alone);
+        out.text("cause", tally.cause.map_or("", Cause::name));
+        out.open("rescued", "[");
+        for other in (0..=MOST as u32).filter(|&other| other != slot) {
+            // Whoever carried them to the way out got them out.
+            let aboard = |fall: Option<&Recovery<u32>>, out: bool| fall.is_some() && out;
+            let carried = if other == self.me {
+                aboard(self.down.as_ref(), self.out)
+            } else {
+                self.mate(other).is_some_and(|mate| aboard(mate.fall.as_ref(), mate.out))
+            };
+            if tally.raised >> other & 1 == 1 || carried && self.tallies[other as usize].bearer == Some(slot) {
+                out.whole("", other);
+            }
+        }
+        out.close("]");
+    }
+}
+
+/// The finds of whichever mission it is.
+impl Operation {
+    const fn finds(&self) -> &crate::spoils::Finds {
+        match self {
+            Self::Hold(hold) => &hold.finds,
+            Self::Sortie(sortie) => &sortie.finds,
+        }
+    }
+}

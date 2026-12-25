@@ -16,3 +16,24 @@ export interface Db {
   /** Runs the statements in order as one transaction: every write lands, or none does. */
   batch(statements: Statement[]): Promise<readonly { readonly meta: { readonly changes: number } }[]>;
 }
+
+/** Keeps `body` in `table` beside the save of the commander `account` has in `game`, unless it no longer has `before`
+ *  there, or the commander is gone. */
+export async function keepBeside(
+  database: Db,
+  table: 'crews' | 'earnings',
+  account: string,
+  game: string,
+  body: string,
+  before: string | null,
+): Promise<boolean> {
+  const kept = await database
+    .prepare(
+      `INSERT INTO ${table} (account_id, game, body) SELECT account_id, game, ?3 FROM saves
+       WHERE account_id = ?1 AND game = ?2
+       ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body WHERE ${table}.body IS ?4`,
+    )
+    .bind(account, game, body, before)
+    .run();
+  return kept.meta.changes > 0;
+}

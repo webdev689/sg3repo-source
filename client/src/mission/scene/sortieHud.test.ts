@@ -19,6 +19,7 @@ const camp: SortieCamp = {
 const state = (diff: Partial<SortieState> = {}): SortieState => ({
   ...{ t: 9, level: 1, camps: [camp], caches: [], hunted: false, call: null, breach: null, use: null, outcome: null },
   jobs: [machine, nest, carry],
+  finds: [],
   exit: { x: 0, z: 200, radius: 4, phase: 'locked', clock: 0, span: 0 },
   ...diff,
 });

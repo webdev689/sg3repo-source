@@ -19,28 +19,28 @@ export const sortie = (id: string, team: readonly Sent[], how: Partial<Sortie> =
   ...how,
 });
 
-/** Mariner's crew of `size`, on a page's storage: flown again with what their file says of their missions. */
-export function crewOf(size: number) {
+/** The crew of `size` of the commander `alias`, on a page's storage: flown again with what their missions brought. */
+export function crewOf(size: number, alias = 'Mariner') {
   const kept = new Map<string, string>();
   const open = () => ({
     getItem: (key: string) => kept.get(key) ?? null,
     setItem: (key: string, value: string) => void kept.set(key, value),
   });
   const owner: CrewOwner = {
-    ...{ alias: 'Mariner', faction: 'Jovian', earned: economy.hire * (size - 1) },
+    ...{ alias, faction: 'Jovian', earned: economy.hire * (size - 1) },
     survivor: { seed: 9, points: 0, kills: 3 },
   };
   syncCrew(open, owner, now);
   for (let hired = 1; hired < size; hired++) {
-    const { revision, candidates } = inspectRecruitBoard(open, 'Mariner', 'Jovian', now, owner.survivor);
+    const { revision, candidates } = inspectRecruitBoard(open, alias, 'Jovian', now, owner.survivor);
     const hire = { kind: 'hire', revision, id: candidates[0]!.id, mode: 'credits' } as const;
-    recruitDesk(open, 'Mariner', 'Jovian', now, hire, owner.survivor);
+    recruitDesk(open, alias, 'Jovian', now, hire, owner.survivor);
   }
   let { earned } = owner;
-  const crew = () => recruitFile(open, 'Mariner').crew!;
+  const crew = () => recruitFile(open, alias).crew!;
   /** Has the crew as `change` leaves it. */
   const have = (change: (crew: Roster) => void) => {
-    const file = recruitFile(open, 'Mariner');
+    const file = recruitFile(open, alias);
     change(file.crew!);
     file.write(file.crew!);
   };

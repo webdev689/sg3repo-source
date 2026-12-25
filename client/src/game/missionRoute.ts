@@ -13,6 +13,8 @@ import { alone, Deployment, groundOf, type Place, type Play } from './deployment
  *  pen, and, online, the rules of one a Company shares. */
 export type Kit = [rules: Mission, pen: FieldG, shared?: SharedMission];
 
+const always = (_waited: number) => true;
+
 export class MissionRoute {
   /** The mission the player is on. */
   mission: Deployment | undefined;
@@ -25,6 +27,8 @@ export class MissionRoute {
   private passage = new Passage();
   private clock = 0;
   private crossing = false;
+  private began = 0;
+  private ready = always;
 
   constructor(platform: Pick<Platform, 'sound' | 'menus'>, load: () => Promise<Kit>) {
     [this.platform, this.load] = [platform, load];
@@ -60,10 +64,11 @@ export class MissionRoute {
     return (this.mission = new Deployment(pen, made(rules, shared), ground));
   }
 
-  /** Crosses to what `swap` shows, which it is called to bring once the screen is covered. */
-  cross(text: string, swap: () => void) {
+  /** Crosses to what `swap` shows, which it is called to bring once the screen is covered and it is `ready`, as it is
+   *  asked with the seconds since the crossing began. */
+  cross(text: string, swap: () => void, ready = always) {
     if (this.crossing) return;
-    this.crossing = true;
+    [this.crossing, this.began, this.ready] = [true, this.clock, ready];
     this.age = 0;
     this.platform.sound.score({ kind: 'home', action: 'transmit' });
     this.platform.menus({ kind: 'announce', text });
@@ -76,7 +81,7 @@ export class MissionRoute {
 
   step(elapsed: number) {
     this.clock += elapsed;
-    if (this.age >= 0) this.age = this.passage.sample(this.clock);
+    if (this.age >= 0) this.age = this.passage.sample(this.clock, this.ready(this.clock - this.began));
   }
 
   /** Off any mission at once: another commander is played. */

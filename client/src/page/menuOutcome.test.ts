@@ -27,6 +27,21 @@ test("a Company's mission is not gone on again by one of them: there is only the
   assert.match(down, /dialogTitle">Squad down<.*Nobody was left standing/s);
 });
 
+test('a mission a room ran says what it paid the player, and that work left undone pays nothing', () => {
+  const card = (paid: { credits: number; alloy: number; shards: number }) =>
+    outcomeCard({ kind: 'outcome', how: 'out', jobs: [3, 3], seconds: 300, shared: true, paid });
+  const rows = [...card({ credits: 140, alloy: 12, shards: 0 }).matchAll(/<\/svg>(\w+) <strong>(\d+)</g)];
+  assert.deepEqual(
+    rows.map(([, kind, count]) => [kind, count]),
+    [
+      ['Credits', '140'],
+      ['Alloy', '12'],
+    ],
+  );
+  assert.match(card({ credits: 0, alloy: 0, shards: 0 }), /No pay for work left undone/);
+  assert.doesNotMatch(outcomeCard({ kind: 'outcome', how: 'out', jobs: [3, 3], seconds: 300 }), /pay|Paid/i);
+});
+
 test('the button a card opens on is one that it has', () => {
   for (const shared of [true, undefined]) {
     const menu = { kind: 'outcome', how: 'down', machine: 0, seconds: 1, ...(shared && { shared }) } as const;

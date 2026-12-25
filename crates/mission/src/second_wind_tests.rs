@@ -88,7 +88,7 @@ fn second_wind_stops_at_fifty_and_never_starts_above_it() {
 #[test]
 fn damage_an_attack_and_a_sprint_each_start_the_wait_again() {
     let stir: [fn(&mut Run); 4] = [
-        |run| run.harm(0., 0., 1.),
+        |run| run.harm(crate::squad::Cause::Claws, 0., 0., 1.),
         |run| run.pose(Action::Fire),
         |run| run.pose(Action::Frag),
         |run| {

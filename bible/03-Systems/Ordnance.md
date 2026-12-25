@@ -111,8 +111,8 @@ Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordn
   the sound.
 - **The sounds** are on the sheet, in the group "Airstrikes and orbital fire" ([[Changing a Sound]]), and are loaded
   only on a mission whose commander brought a strike.
-- **In a Company** the room is told the pieces each commander brings as they stand at the pads (`Say.brought`), and a
-  call crosses with their turn (`crates/company/src/turn.rs`). See [[The Shared Mission]].
+- **On a mission a room runs**, the pieces each commander brings come from the file the accounts keep, and a call
+  crosses with their turn (`crates/company/src/turn.rs`). See [[The Shared Mission]].
 - With shaking and flashing turned down there is no shimmer, no flash and no shake, and the beam does not flicker.
 
 ## Adding a piece

@@ -1,6 +1,7 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { handle } from './api.ts';
-import { dressed } from './crews.ts';
+import { crewOf, dressed } from './crews.ts';
+import { pay } from './earnings.ts';
 import { sweep } from './housekeeping.ts';
 import { type LinkedCommander, linkedCommander, linkedPledges } from './linked.ts';
 import { type Present, stay } from './places.ts';
@@ -22,8 +23,8 @@ interface Env {
 
 /**
  * For the rooms alone, reached through their service binding and never from the web: whose a join ticket is, each
- * account's saves, who is in which copy of the city, and who may be aboard a Company's vessel. The rooms trust its
- * answers, and it trusts the rooms, as the binding is the only way in.
+ * account's saves and crews, what a mission paid, who is in which copy of the city, and who may be aboard a Company's
+ * vessel. The rooms trust its answers, and it trusts the rooms, as the binding is the only way in.
  */
 export class ForRooms extends WorkerEntrypoint<Env> {
   redeem(ticket: string, room: string): Promise<Redeemed | null> {
@@ -37,6 +38,15 @@ export class ForRooms extends WorkerEntrypoint<Env> {
 
   keepSave(account: string, game: string, body: string, first?: boolean): Promise<boolean> {
     return keepSave(this.env.DB, account, game, body, Date.now(), first);
+  }
+
+  /** The crew of the commander in `slot`, its JSON, with their last missions settled; null for one who has none. */
+  async crew(account: string, slot: number): Promise<string | null> {
+    return (await crewOf(this.env.DB, account, slot, Date.now())).crew;
+  }
+
+  pay(account: string, game: string, paid: string): Promise<boolean> {
+    return pay(this.env.DB, account, game, paid);
   }
 
   stay(copy: number, people: Present[], landed: string[]): Promise<string[]> {

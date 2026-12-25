@@ -356,12 +356,6 @@ impl<'sink> Writer<'sink> {
         }
     }
 
-    /// `json`, written before as it is.
-    pub fn copy(&mut self, key: &str, json: &str) {
-        self.lead(key);
-        self.sink.raw(json);
-    }
-
     /// A string as `JSON.stringify` escapes it: quotes, backslashes and control characters.
     fn quoted(&mut self, text: &str) {
         self.sink.raw("\"");

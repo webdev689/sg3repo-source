@@ -6,6 +6,7 @@ use crate::maths::{hypot, max};
 use crate::parts::{Enemy, Status};
 use crate::rank::Rank;
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::tables::Kind;
 
 const DRAW_RANGE: f64 = 3.4;
@@ -85,7 +86,7 @@ impl Run {
                 && me.motion.height < 1.2
                 && self.rifle_sight([foe.x, 1.1 + self.rifle_origin(foe), foe.z], chest)
             {
-                self.harm(foe.x, foe.z, DAMAGE * foe.rank.might());
+                self.harm(Cause::Blade, foe.x, foe.z, DAMAGE * foe.rank.might());
             }
         }
     }

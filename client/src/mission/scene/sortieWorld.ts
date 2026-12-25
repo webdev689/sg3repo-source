@@ -4,6 +4,7 @@
 import type { SortieJob, SortieState } from '../../rules/operation.ts';
 import type { Point } from '../render/g.ts';
 import { gold, ice, red } from './draw.ts';
+import { drawFinds } from './finds.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { grade } from './level.ts';
 import { groundRing, machine, wayOut } from './missionParts.ts';
@@ -137,6 +138,7 @@ export function drawSortie() {
     caseBody(x, grade(x, z), z, 0, opened === null ? 0 : 1);
     if (opened === null) g.glow(x, grade(x, z) + 1.3, z, 0.9, '#69f6ed', 0.5);
   }
+  drawFinds(sortie.finds);
   caller(sortie, t);
   breach(sortie, t);
   wayOut(sortie.exit, t);

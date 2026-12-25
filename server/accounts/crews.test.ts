@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CrewOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner, type CommanderFile } from '../../shared/crew/crewOwner.ts';
@@ -10,11 +9,11 @@ import { diagnose, HEALS } from '../../shared/crew/medical.ts';
 import { quarters } from '../../shared/crew/quarters.ts';
 import { inspectRecruitBoard } from '../../shared/crew/recruitDesk.ts';
 import { economy, type Roster } from '../../shared/crew/recruitRoster.ts';
-import { SORTIES_MOST, sortieOf } from '../../shared/crew/sortie.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
 import { dressed } from './crews.ts';
+import { pay } from './earnings.ts';
 import { PLACE_MS, stay } from './places.ts';
 import { keepSave } from './saves.ts';
 
@@ -146,8 +145,8 @@ test('gear is handed out aboard, outside the city, and never made', async () => 
   assert.equal((await crew(nothing)).status, 400);
 });
 
-test('what a file says of a mission is settled once, and a drill is learned aboard, outside the city', async () => {
-  const { crew, save, clock } = await world();
+test('what became of those a mission took is settled once, and a drill is learned aboard, outside the city', async () => {
+  const { crew, deps, id: account, clock } = await world();
   const page = (body: unknown) => () => ({ getItem: () => body as string, setItem: () => undefined });
   const [lead] = (JSON.parse((await crew()).body['crew'] as string) as Roster).soldiers;
   clock.now += PLACE_MS + 1;
@@ -158,7 +157,9 @@ test('what a file says of a mission is settled once, and a drill is learned aboa
     (each) => diagnose(sent, [], each).outcome === 'injured',
   )!;
   const sortie = { ...{ id: mission, at: clock.now, place: 'Relay', objective: 'Clear the route' } };
-  await save({ ...file, sorties: [{ ...sortie, primary: true, credits: 0, team: [sent] }] });
+  const flown = { ...sortie, primary: true, credits: 0, team: [sent] };
+  const paid = { alias: file.alias, credits: 0, alloy: 0, shards: 0, sortie: flown };
+  await pay(deps.database, account, savedGame(0), JSON.stringify(paid));
   const settled = (await crew()).body['crew'];
   const [bunk] = quarters(page(settled), 'Mariner')!.bunks;
   assert.deepEqual([bunk!.injury, bunk!.recoveryUntil], ['Burn', clock.now + HEALS]);
@@ -171,26 +172,6 @@ test('what a file says of a mission is settled once, and a drill is learned aboa
   assert.deepEqual(quarters(page(body['crew']), 'Mariner')!.bunks[0]!.drills, ['Movement']);
   assert.match(String((await crew(order)).body['refused']), /changed/, 'the same one sent twice');
   assert.equal((await crew({ desk: 'quarters', order: { ...order.order, drills: ['Rest'] } })).status, 400);
-});
-
-test('the most missions a file keeps, with four in each, are no more than the rules carry in a save', () => {
-  const ids = ['a', 'b', 'c', 'd'].map((each) => each.repeat(13));
-  const words = { call: 'W'.repeat(12), name: 'N'.repeat(24), cause: 'C'.repeat(20), site: 'right leg' };
-  const counts = { status: 'standing', maxHp: 110, damage: 2340.25, downs: 9, kills: 1888, lastStand: false };
-  const team = ids.map((id) => ({
-    id,
-    ...words,
-    ...counts,
-    limb: 'right leg',
-    rescued: ids.filter((one) => one !== id),
-  }));
-  const told = { place: 'P'.repeat(32), objective: 'O'.repeat(48), primary: true, credits: 9999 };
-  const one = { id: 'm'.repeat(24), at: 1_766_600_000_000, ...told, team };
-  assert.ok(sortieOf(one));
-  const most = JSON.stringify(Array.from({ length: SORTIES_MOST }, () => one));
-  const rules = readFileSync(new URL('../../crates/mission/src/profile.rs', import.meta.url), 'utf8');
-  const carried = Number(/SORTIES_MOST: usize = ([\d_]+)/.exec(rules)![1]!.replaceAll('_', ''));
-  assert.ok(most.length <= carried, `${most.length} bytes of ${carried}`);
 });
 
 test("a crew goes with its commander, whose slot's next one starts with none of it", async () => {
