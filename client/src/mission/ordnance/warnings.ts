@@ -6,7 +6,7 @@ import { MOST, STRIKE_AT, ZONE } from '../render/strikeGround.ts';
 import type { Run } from '../run.ts';
 import { add, along, type Brush, clamp, cos, floor, hypot, mix, norm, sin, sub, type V } from './kit.ts';
 
-/** How each is marked on the ground, and how far it reaches from the beacon. */
+/** How each is marked on the ground, and how far it reaches from the beacon, unless its rank has it reach otherwise. */
 export const REACH: Readonly<Record<number, readonly [zone: number, reach: number]>> = {
   [PIECE.artillery]: [ZONE.artillery, 12],
   [PIECE.strafe]: [ZONE.strafe, 0],
@@ -27,14 +27,15 @@ interface Mark {
   state: number;
   close: number;
   salvo: number;
+  reach?: number | undefined;
 }
 
 /** How far the wait before a call's blow has run: 1 as it locks, 0 as it strikes. */
 const left = (age: number, strikes: number) => clamp((strikes - age) / (strikes - callClock.land));
 
 function working(work: StrikeWork): Mark | null {
-  const { slot, age, x, y, z, yaw } = work;
-  const mark: Mark = { slot, at: [x, y, z], yaw, state: 2, close: 0, salvo: 0 };
+  const { slot, age, x, y, z, yaw, reach } = work;
+  const mark: Mark = { slot, at: [x, y, z], yaw, state: 2, close: 0, salvo: 0, reach };
   switch (slot) {
     case PIECE.artillery:
       return age < BOMB.hits ? { ...mark, close: left(age, BOMB.hits) } : null;
@@ -69,7 +70,7 @@ export function marked(run: Run, ground: (x: number, z: number) => number): Mark
   if (spot && strikes(slot)) {
     const yaw = flight ? (run.thrown?.yaw ?? run.p.yaw) : run.p.yaw;
     const at: V = [spot.x, ground(spot.x, spot.z), spot.z];
-    out.push({ slot, at, yaw, state: 1, close: 1, salvo: flight ? 0 : -1 });
+    out.push({ slot, at, yaw, state: 1, close: 1, salvo: flight ? 0 : -1, reach: spot.reach });
   }
   return out.slice(-MOST.marks);
 }
@@ -77,8 +78,9 @@ export function marked(run: Run, ground: (x: number, z: number) => number): Mark
 /** Lays the marks into the ground's uniform. */
 export function lay(uniform: Float32Array, marks: readonly Mark[]): void {
   uniform.fill(0, STRIKE_AT.marks, STRIKE_AT.shock);
-  for (const [i, { slot, at, yaw, state, close, salvo }] of marks.entries()) {
-    const [zone, reach] = REACH[slot] ?? [ZONE.none, 0];
+  for (const [i, { slot, at, yaw, state, close, salvo, ...own }] of marks.entries()) {
+    const [zone, usual] = REACH[slot] ?? [ZONE.none, 0];
+    const reach = own.reach ?? usual;
     uniform.set([...at, state], STRIKE_AT.marks + i * 4);
     uniform.set([zone, reach, sin(yaw), -cos(yaw)], STRIKE_AT.zones + i * 4);
     uniform[STRIKE_AT.close + i] = close;

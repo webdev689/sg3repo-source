@@ -33,7 +33,8 @@ export const OPENS: Readonly<Record<number, number>> = {
   [PIECE.walking]: callClock.land + 5.45,
   [PIECE.railcannon]: callClock.land + 1.25,
 };
-/** How a barrage is fired: its salvos, the shells of each, a second apart, and the seconds from salvo to salvo. */
+/** How a barrage is fired: its salvos at its first ranks, the shells of each, a second apart, and the seconds from
+ *  salvo to salvo. */
 export const SALVOS = 5;
 export const SHELLS = 3;
 export const EVERY: Readonly<Record<number, number>> = { [PIECE.barrage]: 4.5, [PIECE.walking]: 5 };

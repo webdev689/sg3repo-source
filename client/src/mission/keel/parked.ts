@@ -8,6 +8,7 @@ import { type Drawer, LAMP, turn } from '../field/pantherRig.ts';
 import type { Point } from '../render/g.ts';
 import { loadMotors, motors } from '../vehicles/motorPool.ts';
 import { mountPanther } from '../vehicles/pantherMount.ts';
+import { supplyRack } from '../vehicles/supplyRack.ts';
 import { type Group, VERTEX_BYTES } from './frame.ts';
 import { paper, rgb } from './ink.ts';
 import type { Ship } from './renderer.ts';
@@ -71,7 +72,10 @@ export function park(hangar: number, rigs = motors): Parts {
       mountPanther(
         pen,
         rigs.panther,
-        { ...rest, x: LIFT.x, gunYaw: 0, gunPitch: 0, sag: 0, loose: false, tint: PAINT },
+        {
+          ...{ ...rest, x: LIFT.x, gunYaw: 0, gunPitch: 0, sag: 0, loose: false, tint: PAINT },
+          rack: panther === 'rack' ? supplyRack(rigs.panther.hull.texture, 8, 8) : undefined,
+        },
         (index) => ({ x: LIFT.x - hubs[index]![1], z: LIFT.z - hubs[index]![2], steer: 0, travel: 0 }),
         () => LIFT.y,
       );

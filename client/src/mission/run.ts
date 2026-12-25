@@ -390,12 +390,12 @@ export interface Run extends MotorState, OrdnanceState {
     available: boolean[];
     cooldown: number[];
     strikes: number;
-    flight: null | { slot: number; age: number; x: number; z: number };
+    flight: null | { slot: number; age: number; x: number; z: number; reach?: number };
     /** The landed supply crate; `near` once it is in the player's reach. */
     crate: null | { x: number; z: number; near: boolean };
     /** The others that lie there for the player, where more than one commander calls them. */
     crates?: readonly { readonly x: number; readonly z: number }[];
-    target: null | { x: number; z: number };
+    target: null | { x: number; z: number; reach?: number };
     impact: null | { slot: 2 | 3 | 4; x: number; z: number; age: number };
   };
   ordnance: 'locked' | 'ready' | 'inbound' | 'spent';

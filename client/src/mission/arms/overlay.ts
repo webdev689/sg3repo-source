@@ -248,8 +248,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
             ? {
                 spares: {
                   kind: spareKind[g.name],
-                  left: s.heavy.spares,
-                  pack: s.heavy.pack,
+                  ...{ left: s.heavy.spares, belt: s.heavy.belt, pack: s.heavy.pack, packed: s.heavy.packed },
                   ...(g.name === 'Lobber' ? { fuse: s.heavy.bounce ? 'BOUNCE' : 'HIT' } : {}),
                 },
               }

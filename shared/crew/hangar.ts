@@ -1,7 +1,11 @@
 // What stands in a vessel's hangar: the vehicles its commander has unlocked, by the ranks in their file. The accounts
 // and the vessel's room pass it to whoever comes aboard as one number.
 
-/** The Meerkat's types, each a piece of ordnance of its own, in the order they are shown. */
+/** The Panther's types and the Meerkat's, each a piece of ordnance of its own, in the order they are shown. */
+const panthers = [
+  { id: 'panther', arms: 'roof' },
+  { id: 'pantherSupply', arms: 'rack' },
+] as const;
 const meerkats = [
   { id: 'meerkatAuto', arms: 'auto' },
   { id: 'meerkatCannon', arms: 'cannon' },
@@ -9,22 +13,27 @@ const meerkats = [
 ] as const;
 
 export interface Hangar {
-  /** On the starboard lift. */
-  readonly panther: boolean;
+  /** On the starboard lift, by what it has. */
+  readonly panther: (typeof panthers)[number]['arms'] | null;
   /** On the port lift, by its gun. */
   readonly meerkat: (typeof meerkats)[number]['arms'] | null;
 }
 
-/** The hangar of a commander with `ranks`, as a number: 1 for the Panther, and 2 for each place down the Meerkats' list
- *  the one shown is, the one of the highest rank, or the first of those that share it. */
+/** The hangar of a commander with `ranks`, as a number: 1 for a Panther with its turret and 8 for one with its rack,
+ *  and 2 for each place down the Meerkats' list the one shown is. Of either, that is the one of the highest rank, or
+ *  the first of those that share it. */
 export function hangarOf(ranks: unknown): number {
   const rank = (id: string) => Number((ranks as Record<string, unknown> | null | undefined)?.[id]) || 0;
-  const ranked = meerkats.map(({ id }) => rank(id));
-  const best = Math.max(...ranked);
-  return (rank('panther') > 0 ? 1 : 0) + 2 * (best > 0 ? ranked.indexOf(best) + 1 : 0);
+  /** Its place in the list, from 1, or 0 where the commander has none. */
+  const shown = (types: readonly { readonly id: string }[]) => {
+    const ranked = types.map(({ id }) => rank(id));
+    const best = Math.max(...ranked);
+    return best > 0 ? ranked.indexOf(best) + 1 : 0;
+  };
+  return [0, 1, 8][shown(panthers)]! + 2 * shown(meerkats);
 }
 
 export const parkedIn = (hangar = 0): Hangar => ({
-  panther: (hangar & 1) === 1,
-  meerkat: meerkats[(hangar >> 1) - 1]?.arms ?? null,
+  panther: hangar & 8 ? 'rack' : hangar & 1 ? 'roof' : null,
+  meerkat: meerkats[((hangar >> 1) & 3) - 1]?.arms ?? null,
 });

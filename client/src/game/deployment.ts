@@ -82,13 +82,14 @@ const serving = {
 };
 type Served = { intro?: Partial<typeof serving.intro> & { ordnance?: object } };
 /** `file` as a page's address has it go down: to try four pieces of ordnance there
- *  (`&bring=beam,barrage,walking,railcannon`), of any the vessel could unlock, on a vessel that has them. */
+ *  (`&bring=beam,barrage,walking,railcannon`), of any the vessel could unlock, on a vessel that has them at the
+ *  ranks it bought or their first. */
 export function supplied(file: unknown, search: string): unknown {
   const brought = new URLSearchParams(search).get('bring')?.split(',');
   if (brought?.length !== 4) return file;
   const { intro } = (file ?? {}) as Served,
     soldier = intro?.commander ? (file as Served) : serving,
-    ordnance = { ...intro?.ordnance, ...Object.fromEntries(brought.map((id) => [id, 1])) };
+    ordnance = { ...Object.fromEntries(brought.map((id) => [id, 1])), ...intro?.ordnance };
   return { ...soldier, intro: { ...soldier.intro, ordnance, brought } };
 }
 

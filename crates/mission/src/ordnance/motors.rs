@@ -1,7 +1,8 @@
 //! The vehicles a commander calls down: where one can land, its fall in its frame, whose it is to drive, and what is
 //! left of it once its hull is gone.
 
-use super::{MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER};
+use super::ranks::{HULL, at};
+use super::{MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER, PANTHER_SUPPLY};
 use crate::json::Writer;
 use crate::maths::{max, min};
 use crate::run::Run;
@@ -33,6 +34,7 @@ const BURNS: f64 = 22.;
 pub(crate) struct Fall {
     arms: Arms,
     by: usize,
+    rank: u32,
     at: [f64; 3],
     yaw: f64,
     born: f64,
@@ -45,12 +47,13 @@ pub(crate) const fn motor(piece: u32) -> Option<Arms> {
         MEERKAT_AUTOCANNON => Some(Arms::Autocannon),
         MEERKAT_CANNON => Some(Arms::Cannon),
         MEERKAT_LAUNCHER => Some(Arms::Launcher),
+        PANTHER_SUPPLY => Some(Arms::Rack),
         _ => None,
     }
 }
 
 const fn frame(arms: Arms) -> Frame {
-    if matches!(arms, Arms::Roof) { Frame::Panther } else { Frame::Meerkat }
+    if matches!(arms, Arms::Roof | Arms::Rack) { Frame::Panther } else { Frame::Meerkat }
 }
 
 impl Run {
@@ -82,15 +85,16 @@ impl Run {
     }
 
     /// The beacon has locked: the frame leaves orbit.
-    pub(crate) fn drop_vehicle(&mut self, arms: Arms, x: f64, z: f64) {
+    pub(crate) fn drop_vehicle(&mut self, piece: u32, arms: Arms, x: f64, z: f64) {
         self.sound_at("dropCall", x, z);
-        let at = [x, self.floor(x, z), z];
-        self.works.falls.push(Fall { arms, by: self.seat, at, yaw: self.player.yaw, born: self.t });
+        let (at, rank) = ([x, self.floor(x, z), z], self.support.calls.rank(piece));
+        self.works.falls.push(Fall { arms, by: self.seat, rank, at, yaw: self.player.yaw, born: self.t });
         let words = match arms {
             Arms::Roof => "Panther coming down",
             Arms::Autocannon => "Meerkat Autocannon coming down",
             Arms::Cannon => "Meerkat Cannon coming down",
             Arms::Launcher => "Meerkat Launcher coming down",
+            Arms::Rack => "Panther Supply coming down",
         };
         self.advise(words);
     }
@@ -124,7 +128,7 @@ impl Run {
             let crew = self.gunners();
             let aboard = |drives: bool| {
                 crew.iter().any(|(_, gunner)| {
-                    gunner.car == car.id && if drives { gunner.chair.drives() } else { gunner.guns(car.frame) }
+                    gunner.car == car.id && if drives { gunner.chair.drives() } else { gunner.guns(&car) }
                 })
             };
             if !aboard(true) {
@@ -143,8 +147,11 @@ impl Run {
         self.n += 1;
         let mut car = Vehicle::new(self.n, frame(fall.arms), None, fall.at, fall.yaw);
         let mut roam = Roam::new(fall.arms, fall.by);
+        roam.rank = fall.rank;
         roam.sits(SITS);
         (car.roam, car.running) = (Some(roam), false);
+        car.full *= at(HULL, fall.rank);
+        car.hp = car.full;
         self.vehicles.push(car);
         self.sound_at("dropLand", x, z);
         self.burst([x, y + 0.3, z], "#d5a45f", 26, 8.);
@@ -183,6 +190,10 @@ impl Run {
             out.open("", "{");
             out.text("frame", frame(fall.arms).name());
             out.text("arms", fall.arms.name());
+            if fall.arms == Arms::Rack {
+                let all = f64::from(fall.arms.stock(fall.rank));
+                out.list("supplies", &[all, all]);
+            }
             for (key, value) in ["x", "y", "z"].into_iter().zip(fall.at) {
                 out.number(key, value);
             }

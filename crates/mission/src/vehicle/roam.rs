@@ -19,12 +19,16 @@ const GIVES: f64 = 9.;
 const QUIET: f64 = 0.22;
 /// Sliding this fast sideways when its wheels catch, the Panther goes over.
 const CATCHES: f64 = 7.45;
+/// And with no turret on its roof.
+const LOW: f64 = 8.6;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Roam {
     /// The gun it came down with, and the seat of the commander who called it.
     pub arms: Arms,
     pub by: usize,
+    /// The rank they have it at.
+    pub rank: u32,
     pub condition: Condition,
     pub(super) springs: Springs,
     pub(super) tumble: Option<Tumble>,
@@ -65,6 +69,7 @@ impl Roam {
         Self {
             arms,
             by,
+            rank: 1,
             condition: Condition::default(),
             springs: Springs::default(),
             tumble: None,
@@ -104,11 +109,14 @@ impl Roam {
         self.tumble.is_none() && speed < pace && self.springs.vy.abs() <= 0.4 && self.springs.contact >= 0.5
     }
 
-    pub(super) fn write(&self, frame: Frame, crew: u32, out: &mut Writer<'_>) {
+    pub(super) fn write(&self, frame: Frame, crew: u32, supplies: Option<[u32; 2]>, out: &mut Writer<'_>) {
         out.open("roam", "{");
         out.text("arms", self.arms.name());
         out.whole("by", self.by as u32);
         out.whole("crew", crew);
+        if let Some(rack) = supplies {
+            out.list("supplies", &rack.map(f64::from));
+        }
         self.condition.write(out);
         self.springs.write(frame, out);
         for (key, value) in [("rough", self.rough), ("traverse", self.traverse)] {
@@ -149,7 +157,8 @@ impl Vehicle {
         let bump = if moved { ground.bump(self, None) } else { None };
         let mut knock = bump.and_then(|bump| self.crash(&was, bump, speed, &mut roam, ground));
         let land = roam.springs.land;
-        if bump.is_none() && !belts && contact >= 0.5 && self.motion.slip.abs() > CATCHES && (caught || land > 6.7) {
+        let catches = if self.racked() { LOW } else { CATCHES };
+        if bump.is_none() && !belts && contact >= 0.5 && self.motion.slip.abs() > catches && (caught || land > 6.7) {
             self.tips_over(&mut roam, ground);
         }
         if land > 1.75 {

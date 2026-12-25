@@ -1,5 +1,5 @@
-// The Panther posed on whatever ground it stands on: the hull on its springs, each wheel at its own height, the turret
-// on its ring and the gun in it.
+// The Panther posed on whatever ground it stands on: the hull on its springs, each wheel at its own height, and the
+// turret on its ring and the gun in it, or what it carries in their place.
 import type { Model, Point } from '../render/g.ts';
 import { WORN, type WornSides, wornAs } from '../render/wornShader.ts';
 import { hubs, tyreRadius } from '../field/pantherDrive.ts';
@@ -40,6 +40,8 @@ export interface PantherPose {
   readonly wear?: WornSides;
   /** What shows through its windows. Without it they are dark. */
   readonly inside?: Inside | undefined;
+  /** What it carries in place of its turret (`supplyRack.ts`). */
+  readonly rack?: Model | undefined;
 }
 
 /** A Panther's windows and all behind them (`cabin.ts`). */
@@ -123,9 +125,10 @@ export function mountPanther(
   const traverse = compose(body, turn(a.gunYaw));
   const pivot = move(body, socket, base);
   pivot[1] -= a.sag;
-  place(g, rig.turret, traverse, pivot, tint, socket);
+  if (a.rack) place(g, a.rack, body, base, tint);
+  else place(g, rig.turret, traverse, pivot, tint, socket);
   const joint = move(traverse, [0, trunnion[1] - socket[1], trunnion[2] - socket[2]], pivot);
   const gun = compose(traverse, tilt(a.gunPitch));
-  place(g, rig.barrel, gun, move(gun, [0, 0, a.kick ?? 0], joint), tint, trunnion);
+  if (!a.rack) place(g, rig.barrel, gun, move(gun, [0, 0, a.kick ?? 0], joint), tint, trunnion);
   return { hull, gun, joint };
 }

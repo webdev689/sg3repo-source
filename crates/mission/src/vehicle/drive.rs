@@ -10,6 +10,8 @@ use crate::maths::{angle, clamp, hypot, max, min, mix};
 const STEPS: u32 = 2;
 /// From the front axle to the back one.
 const WHEELBASE: f64 = 3.4;
+/// How much quicker the Panther is without a turret's weight.
+const LIGHTER: f64 = 1.06;
 /// How hard the Panther's handbrake holds.
 const HANDBRAKE: f64 = 10.;
 /// Half the Meerkat's track, and how far along a belt its five road wheels stand, as its trial had them: it handles as
@@ -225,6 +227,7 @@ impl Vehicle {
     fn power(&mut self, pedal: f64, brake: bool, feel: &Feel, dt: f64) -> f64 {
         let (line, belts, roams) = (line(self.frame), self.frame == Frame::Meerkat, self.roam.is_some());
         let (rough, load) = (feel.rough, min(1., feel.contact * 1.55));
+        let light = if self.racked() { LIGHTER } else { 1. };
         let motion = &mut self.motion;
         let (now, pace) = (motion.speed, motion.speed.abs());
         let forward = if pedal > 0. {
@@ -279,8 +282,8 @@ impl Vehicle {
         drag *= load;
         let (slope, traction) = (-12.1 * libm::sin(feel.grade.along) * load, load * (1. - line.slick * rough));
         let pull = line.pull[if motion.gear < 0 { 0 } else { gear }] * if motion.shift > 0.024 { 0.34 } else { 1. };
-        let pull = pull * feel.left[0];
-        let target = if gas < 0. { line.back } else { line.top } * libm::pow(gas.abs(), 1.32);
+        let pull = pull * light * feel.left[0];
+        let target = if gas < 0. { line.back } else { line.top * light } * libm::pow(gas.abs(), 1.32);
         let torque =
             if gas == 0. { 0. } else { min(pull * motion.throttle.abs(), max(0., (target - pace) * 4. + drag)) };
         let torque = torque * traction;

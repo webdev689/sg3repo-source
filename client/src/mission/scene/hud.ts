@@ -175,6 +175,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     hint(use + '   Take the ' + waiting);
   } else if (collecting && !handsFull(run)) {
     hint(use + '   Resupply · Health + frags');
+  } else if (run.tail && !handsFull(run)) {
+    hint(`${use}   Resupply · ${run.tail.left} left on the rack`);
   } else if (door) {
     hint(...door);
   } else if (missionPrompt) {
