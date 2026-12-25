@@ -34,6 +34,23 @@ fn a_missing_function_fails() {
 }
 
 #[test]
+fn a_shader_refused_once_its_pipelines_constants_are_filled_in_fails() {
+    let shader = "
+override mode: i32;
+fn soft(p: vec2f) -> f32 {
+  let a = vec2f(0.5, 0.25) * 2.0;
+  let b = vec2f(-a.y, a.x);
+  return dot(p, a) + dot(p, b);
+}
+@fragment fn paint() -> @location(0) vec4f { return vec4f(soft(vec2f(1.0)) * f32(mode)); }
+";
+    let problem = problem_in("soft.wgsl", shader).unwrap_or_default();
+    assert!(problem.contains("`paint`") && problem.contains("let a = "), "{problem}");
+    let constant = shader.replace("let a", "const a").replace("let b", "const b");
+    assert_eq!(problem_in("soft.wgsl", &constant), None);
+}
+
+#[test]
 fn a_bitwise_operator_mixed_unparenthesised_fails_as_tint_fails_it() {
     let hashed = |expression: &str| {
         DRAWS.replace(

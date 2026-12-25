@@ -135,9 +135,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[What the Meerkat Still Needs Settled]], [[Vehicles Come Down From Orbit as the Meerkat Does]]). Each page is on
   claude.ai with its source beside it.
 - **A trial rifle drawn in code, hand and gun**, is on a private page on claude.ai with its source, and not in the game
-  ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner has set its grip and
-  its colours, which are Dorset's from here on ([[How Dorset's Guns Are Shaded]]), and has yet to choose its showpiece.
-  Then come its animations.
+  ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner has set its grip
+  and its colours, which are Dorset's from here on ([[How Dorset's Guns Are Shaded]]), has approved its aimed view and
+  the hand's thumb, and has yet to choose its showpiece. It takes sights, grips, magazines, colours and designs
+  ([[A Gun Takes Its Parts in Slots]]), and the page has a play area that runs the game's own rules and handling. The
+  parts and the play area await the owner's eye, and neither has run on a phone or a real graphics card. The parts'
+  amounts are Claude's, for the trial. Its reload in the play area is a stand-in: its own animations come next.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
@@ -179,6 +182,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet tried
 
+- The game in Firefox past the opening: it could not enter Raum there. Its shader now passes the engine Firefox uses,
+  for Windows, the Mac and Linux, as every other shader does, and CI holds that. No one has opened it in Firefox since.
 - The intro's finale in play, on a real graphics card, a phone or a pad: the scripted pilot plays it to the flight home,
   and its every beat was drawn by the game's own code on a software GPU. How hard the chase is for a person, and its 36
   new sounds, which are measured and not yet heard by the owner.

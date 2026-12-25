@@ -14,8 +14,9 @@ mission = { path = "../mission" }
 # Reads `cargo metadata`, the workspace as cargo itself reads it, for the crates check, and the shaders Node reads and
 # the Python the python check hands over.
 serde_json = "=1.0.157"
-# WGSL's front end and validator, the ones wgpu builds on, for the shaders check.
-naga = { version = "=30.0.2", features = ["wgsl-in"] }
+# WGSL's front end and validator, the ones wgpu builds on, for the shaders check. Naga fills a pipeline's constants in
+# only beside a back end: Metal's is the one it takes for that, and nothing is written with it.
+naga = { version = "=30.0.2", features = ["msl-out", "wgsl-in"] }
 
 [lints]
 workspace = true
