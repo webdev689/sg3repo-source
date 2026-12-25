@@ -1,7 +1,7 @@
 // Role menus: members pick their own roles with buttons, a list or reactions. Publishing posts the menu, or edits the
 // message it posted before. Every role the bot gives or takes here is one the menu offers, nothing else.
 
-import { type Emoji, emojiOf, escapeText } from '../law/message.ts';
+import { type Emoji, emojiOf, escapeText, sameEmoji } from '../law/message.ts';
 import { type Settings, recordOf } from '../law/settings.ts';
 import {
   BOT_PREFIX,
@@ -30,11 +30,6 @@ export type Menu = {
 
 /** The emoji as a reaction's address takes it. */
 const reactionKey = (emoji: Emoji) => encodeURIComponent(emoji.id ? `${emoji.name}:${emoji.id}` : emoji.name);
-/** Whether a reaction is this option's. */
-const sameEmoji = (reacted: Settings, text: string) => {
-  const want = emojiOf(text);
-  return !!want && (want.id ? String(reacted.id) === want.id : reacted.name === want.name);
-};
 const menusOf = (config: Settings) => (config.menus ?? []) as Menu[];
 const offeredOf = (menu: Menu) => menu.options.filter((option) => option.role);
 
@@ -167,7 +162,7 @@ async function onReaction(context: BotContext, data: EventData, config: Settings
   const userId = String(data.user_id);
   if (userId === (await botUserId(context.rest, String(context.vars.DISCORD_BOT_TOKEN ?? '')))) return;
   const menu = menus.find((candidate) => candidate.name === post.name);
-  const option = menu?.options.find((candidate) => candidate.role && sameEmoji(recordOf(data.emoji), candidate.emoji));
+  const option = menu?.options.find((candidate) => candidate.role && sameEmoji(data.emoji, candidate.emoji));
   if (!menu || !option) return;
   const member = await context.rest.get(`/guilds/${guildId}/members/${userId}`);
   if (!member.ok) return;

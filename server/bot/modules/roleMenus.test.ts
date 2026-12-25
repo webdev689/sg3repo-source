@@ -112,6 +112,19 @@ test('role menus: only a reactions menu answers reactions, and with none no reac
   assert.equal(asked, 0);
 });
 
+test('role menus: an emoji set with the sign some keyboards end it with is the same emoji', async () => {
+  const options = [{ role: ROLE_A, label: 'Star', emoji: '⭐\uFE0F' }];
+  const bot = await standCommunity({ rolemenus: { menus: [{ ...MENU, style: 'reactions', options }] } }, [
+    roleMenusModule,
+  ]);
+  const config = await bot.settingsOf('rolemenus');
+  await roleMenusModule.actions?.publish?.(bot.context, GUILD, { name: 'colours' }, actorOf(), config);
+  bot.world.members.set(TARGET, { roles: [] });
+  const reaction = { message_id: bot.posts(TEXT_CHANNEL)[0]?.id, user_id: TARGET, emoji: { name: '⭐' } };
+  await bot.send('MESSAGE_REACTION_ADD', { guild_id: GUILD, ...reaction });
+  assert.deepEqual(bot.world.members.get(TARGET)?.roles, [ROLE_A]);
+});
+
 test('role menus: a reaction from a member Discord cannot read changes no role', async () => {
   const menus = [{ ...MENU, style: 'reactions', mode: 'unique' }];
   const bot = await standCommunity({ rolemenus: { menus } }, [roleMenusModule]);

@@ -193,6 +193,18 @@ export function emojiOf(text: unknown): Emoji | null {
   return held ? { name: held } : null;
 }
 
+/**
+ * Whether a reaction is with the emoji a setting names: a server's own by its id, a plain one by its character. Some
+ * keyboards end a plain one with U+FE0F, a sign for its colours that Discord may leave out, so it is not compared.
+ */
+export function sameEmoji(reacted: unknown, text: unknown): boolean {
+  const want = emojiOf(text);
+  if (!want) return false;
+  const given = recordOf(reacted);
+  const bare = (name: unknown) => textOf(name ?? '').replaceAll('\uFE0F', '');
+  return want.id ? String(given.id) === want.id : bare(given.name) === bare(want.name);
+}
+
 /** Every placeholder a saved message's words, embeds and buttons name. */
 export function slotsUsed(message: unknown): Set<string> {
   const found = new Set<string>();

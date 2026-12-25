@@ -2,7 +2,7 @@
 // down if it falls below. Discord's own reaction count is the source; the author's own star is left out unless the
 // settings count it.
 
-import { emojiOf, escapeText, COLOURS } from '../law/message.ts';
+import { COLOURS, escapeText, sameEmoji } from '../law/message.ts';
 import { type Settings, recordOf, textOf } from '../law/settings.ts';
 import { type BotContext, embed, postTo } from '../kit.ts';
 import { inChannels } from '../threads.ts';
@@ -17,11 +17,11 @@ const isStar = (reacted: unknown, text: unknown): boolean => {
 /** How many stars a message has, by the settings' rules. */
 async function starsOf(context: BotContext, message: Settings, config: Settings): Promise<number> {
   const reactions = Array.isArray(message.reactions) ? message.reactions.map(recordOf) : [];
-  const reaction = reactions.find((candidate) => isStar(candidate.emoji, config.emoji));
+  const reaction = reactions.find((candidate) => sameEmoji(candidate.emoji, config.emoji));
   let count = Number(reaction?.count ?? 0);
   if (count && !config.selfStar) {
-    const want = emojiOf(config.emoji);
-    const key = encodeURIComponent(want?.id ? `${want.name}:${want.id}` : (want?.name ?? ''));
+    const { id, name } = recordOf(reaction?.emoji);
+    const key = encodeURIComponent(id ? `${textOf(name)}:${textOf(id)}` : textOf(name));
     const who = await context.rest.get(
       `/channels/${String(message.channel_id)}/messages/${String(message.id)}/reactions/${key}`,
       { query: { limit: 100 } },
@@ -57,7 +57,7 @@ function starPost(message: Settings, stars: number, config: Settings, guildId: s
 
 async function onReaction(context: BotContext, data: EventData, config: Settings): Promise<void> {
   const board = textOf(config.channel ?? '');
-  if (!board || !isStar(data.emoji, config.emoji)) return;
+  if (!board || !sameEmoji(data.emoji, config.emoji)) return;
   const channelId = String(data.channel_id);
   if (channelId === board || inChannels(context, channelId, config.ignoreChannels)) return;
   const guildId = String(data.guild_id);
