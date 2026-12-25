@@ -1,7 +1,6 @@
-// The Keel's pixel displays (`displays` in The Hollow Orbit's `assets/keel.js`): the orbital sky through the glazing
-// and the consoles' screens, each drawn pixel by pixel into its tile from a seed. The screens themselves are
-// `screens.ts`.
-import { RAUM_MOON } from '../../platform/skyCatalog.ts';
+// The Keel's pixel displays (`displays` in The Hollow Orbit's `assets/keel.js`): the consoles' screens, each drawn
+// pixel by pixel into its tile from a seed. The screens themselves are `screens.ts`. The sky it painted for the
+// command bay's glazing is left out, as the bay is (`joinedDeck`).
 import {
   bg,
   blue,
@@ -17,7 +16,6 @@ import {
   screenMap,
   screenShip,
   sun,
-  white,
 } from './screens.ts';
 import type { Paint } from './pixels.ts';
 
@@ -61,7 +59,6 @@ export interface Pen {
   brackets: (x: number, y: number, ww: number, hh: number, c?: number, k?: number) => void;
   bar: (x: number, y: number, count: number, full: number, c?: number, bw?: number, bh?: number) => void;
   header: (title: string, right: string) => void;
-  orbital: (texture: string) => void;
   random: () => number;
 }
 
@@ -75,7 +72,7 @@ export interface Console {
   active: readonly boolean[];
   route: number;
   setup: Setup;
-  fractal: (x: number, y: number, n?: number, p?: number) => number;
+  fractal: (x: number, y: number, n?: number) => number;
 }
 
 /** Paints each display the atlas places through `tile`, from `seed` and what `setup` says of the ship. */
@@ -93,9 +90,7 @@ export function displays(
     active = [true, true, false, false],
     route = 0,
   } = setup;
-  const TAU = Math.PI * 2,
-    clamp = (x: number) => Math.max(0, Math.min(1, x));
-  const dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const TAU = Math.PI * 2;
   // prettier-ignore
   const glyph: Readonly<Record<string, string>> = {
     '0':'69bd96','1':'262227','2':'e1168f','3':'e1611e','4':'99f111','5':'f8e11e','6':'68e996',
@@ -128,12 +123,12 @@ export function displays(
       d = ((j + 1) & 255) << 8;
     return (lut[a + c]! * (1 - u) + lut[b + c]! * u) * (1 - v) + (lut[a + d]! * (1 - u) + lut[b + d]! * u) * v;
   }
-  function fractal(x: number, y: number, n = 5, p = 0.53) {
+  function fractal(x: number, y: number, n = 5) {
     let s = 0,
       k = 1;
     for (let z = 0; z < n; z++) {
       s += noise(x, y) * k;
-      k *= p;
+      k *= 0.53;
       const u = x * 1.62 - y * 1.29 + 2.69;
       y = y * 1.62 + x * 1.29 + 7.3;
       x = u;
@@ -257,121 +252,7 @@ export function displays(
         rect(3, 125, 20, 1, blue);
         for (let i = 0; i < 5; i++) rect(239 + i * 3, 125, 2, 1, blue);
       }
-      function orbital(texture: string) {
-        const sky = texture === 'sky';
-        const dark = [0x040810, 0x060b16, 0x080f1e, 0x0a1424, 0x0d192b, 0x112034, 0x15263d, 0x1a3049, 0x213a52];
-        for (let y = 0; y < h; y++)
-          for (let x = 0; x < w; x++) {
-            let n = 0;
-            if (sky) {
-              const dust = fractal(x * 0.011, y * 0.015, 5),
-                t = (y - 176 + 0.175 * x) / 60 + 0.56 * dust;
-              n = 0.61 + clamp(1 - t * t * 0.35) * (1.52 + fractal(x * 0.042, y * 0.044, 4, 0.6) * 2.02 + 1.36 * dust);
-            }
-            px(
-              x,
-              y,
-              dark[
-                Math.min(dark.length - 1, Math.max(0, Math.floor(n + (dither[(x & 3) + (y & 3) * 4]! / 16) * 0.75)))
-              ]!,
-            );
-          }
-        const shades = [0x213342, 0x273c54, 0x2c475d, 0x426083, 0x657691, 0x688fb3, 0x81aeca, 0xddc6b2, 0xd4edff];
-        for (let i = 0; i < w * h * 0.008; i++) {
-          const x = 3 + Math.floor(random() * (w - 6)),
-            y = 3 + Math.floor(random() * (h - 6)),
-            k = random() ** 3;
-          if (k > 0.96) star(x, y, 1, 0xd5e5ee, 0x263853);
-          else px(x, y, shades[Math.floor(k * shades.length)]!);
-        }
-        for (const [u, v] of [
-          [0.09, 0.44],
-          [0.212, 0.261],
-          [0.308, 0.658],
-          [0.343, 0.412],
-          [0.525, 0.218],
-          [0.732, 0.148],
-          [0.898, 0.273],
-        ] as const) {
-          const x = Math.round(u * w),
-            y = Math.round(v * h);
-          star(x, y, sky ? 3 : 2, white, 0x274359);
-          star(x, y, 1, white, 0x6992b3);
-        }
-        if (!sky) return;
-        // The two celestial bodies share a sun. Terrain is sampled on the
-        // sphere and quantized before rendering the atmospheric boundary.
-        function body(cx: number, cy: number, r: number, satellite: boolean) {
-          // prettier-ignore
-          const sea = satellite ? [0x0b1420,0x172235,0x22334a,0x33455c,0x4b6276,0x60788f,0x8998a3,0xb4bfbf] :
-            [0x060e1a,0x0b182a,0x0e2137,0x12324e,0x174668,0x1e5676,0x246d89,0x3c8d9d,0x62acc1];
-          // prettier-ignore
-          const rock = satellite ? sea : [0x0a1321,0x142534,0x1d3844,0x274952,0x355d61,0x436e71,0x557f7e,0x699593,0x83aba4];
-          const cloud = [0x121f32, 0x21384a, 0x365669, 0x477083, 0x5d879b, 0x759fae, 0x83b6c3, 0xa2cbd0, 0xd0e6e1];
-          const atmosphere = [0x12243a, 0x15324c, 0x225170, 0x346d91, 0x4e95b9, 0x73b7ce, 0x94d0dc, 0xb7e7e9, 0xecffef];
-          for (let y = Math.max(0, cy - r - 24); y < Math.min(h, cy + r + 24); y++)
-            for (let x = Math.max(0, cx - r - 24); x < Math.min(w, cx + r + 24); x++) {
-              const a = (x - cx) / r,
-                b = (y - cy) / r,
-                z2 = 1 - a * a - b * b,
-                dist = r * (1 - Math.sqrt(1 - z2));
-              const sun = -0.761 * a - 0.452 * b,
-                di = (dither[(x & 3) + (y & 3) * 4]! - 0.5) / 16;
-              if (dist < 0) {
-                if (!satellite) {
-                  const k = Math.floor(clamp(sun + 0.04) * Math.exp(dist * 0.166) * 8.8 + di);
-                  if (k > 0) px(x, y, atmosphere[k - 1]!);
-                }
-                continue;
-              }
-              const z = Math.sqrt(z2),
-                light = sun - 0.482 * z,
-                u = (0.817 * a - 0.183 * b + 0.547 * z) * 6.2,
-                v = (-0.183 * a + 0.817 * b + 0.547 * z) * 6.2;
-              const base = fractal(u + 12, v - 42, 6, 0.61),
-                detail = fractal(u * 5 - 12, v * 6, 4),
-                erosion = fractal(u * 17, v * 19, 3);
-              const height = base + 0.24 * detail + 0.11 * erosion;
-              let c = height > 0.14 ? rock : sea;
-              let lit = Math.max(0, light + 0.075) * 7.3 + 0.18;
-              if (satellite) lit = lit + (height + 0.35) * 1.6;
-              else {
-                if (height > 0.14) lit += Math.max(-0.5, 0.5 * detail + 0.32 * erosion);
-                const warp = fractal(1.26 * u, 1.66 * v),
-                  layer = fractal(2.25 * u + 1.3 * warp, 6.42 * v + 2 * base + 1.8 * warp, 6, 0.57) + 0.27 * erosion;
-                if (layer > 0.34) {
-                  c = cloud;
-                  lit += Math.min(1.7, (layer - 0.45) * 2.8);
-                } else if (layer > 0.16) lit += 0.46;
-                const s = clamp(1 - dist / 25);
-                if (s > 0.04) {
-                  lit += s * 1.21;
-                  if (s > 0.57) c = c === cloud ? cloud : atmosphere;
-                }
-                if (dist < 4.2) {
-                  lit += Math.min(2.5, (4.2 - dist) * 0.8);
-                  c = atmosphere;
-                }
-              }
-              const index = Math.max(0, Math.min(c.length - 1, Math.floor(lit + di * 0.62)));
-              let col = c[index]!;
-              if (!satellite && height > 0.07 && height < 0.29 && light < 0.018 && c !== cloud) {
-                const city = fractal(3 * u - 7, 2.2 * v + 5, 3);
-                if (city > 0.53 && random() > 0.72) col = random() > 0.7 ? 0xf0bc76 : 0x976447;
-              }
-              px(x, y, col);
-            }
-        }
-        // The deck's fixed angular window looks 37 degrees east and 10 degrees up.
-        // It sees the same satellite as the landing. The nearby host occludes it.
-        const [east, up, south] = RAUM_MOON.direction;
-        const scale = w / Math.PI;
-        const x = w / 2 + scale * (Math.atan2(east, -south) - (37 * Math.PI) / 180);
-        const y = h / 2 - scale * (Math.asin(up) - (10 * Math.PI) / 180);
-        body(Math.round(x), Math.round(y), Math.round(scale * RAUM_MOON.radius), true);
-        body(673, 371, 299, false);
-      }
-      art({ px, rect, line, path, box, poly, text, ellipse, disc, star, mesh, brackets, bar, header, orbital, random });
+      art({ px, rect, line, path, box, poly, text, ellipse, disc, star, mesh, brackets, bar, header, random });
       if (id.startsWith('screen')) {
         // Low energy phosphor falloff within the viewing glass.
         for (let y = 0, o = 0; y < h; y++)
@@ -386,8 +267,6 @@ export function displays(
     });
   }
   const screen = { bridge, drives, bays, name, index, active, route, setup, fractal };
-  draw('sky', 768, 320, ({ orbital }) => orbital('sky'));
-  draw('space', 256, 128, ({ orbital }) => orbital('space'));
   draw('screenShip', 256, 128, (pen) => screenShip(pen, screen));
   // Edge-to-edge astrometry. Only the plotted stars, sky and geometry of the
   // route are etched into the glass. Interaction belongs to the station UI.
