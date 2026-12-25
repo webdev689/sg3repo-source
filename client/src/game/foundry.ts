@@ -32,25 +32,13 @@ export function signRecord(profile: MissionFile, faction: string): MissionAct | 
 type CreationChoice = Extract<
   Choice,
   {
-    kind:
-      | 'commission'
-      | 'livery'
-      | 'look'
-      | 'confirmLook'
-      | 'history'
-      | 'editLook'
-      | 'backHistory'
-      | 'signPledge'
-      | 'confirmHistory';
+    kind: 'commission' | 'livery' | 'look' | 'confirmLook' | 'history' | 'editLook' | 'signPledge' | 'confirmHistory';
   }
 >;
 type CreationChange =
-  | { preview: Partial<Pick<MissionFile, 'look' | 'origin' | 'path' | 'intro'>> }
-  | { open: 'history' | 'foundry' }
-  | { act: MissionAct };
+  { preview: Partial<Pick<MissionFile, 'look' | 'origin' | 'path' | 'intro'>> } | { act: MissionAct };
 
-/** A paint or background preview stays local. Only a confirmed form can submit a room act.
- * The final pledge panel runs over history for a new commander or orbit for a returning one. */
+/** A paint or background preview stays local. Only a confirmed form can submit a room act. */
 export function creationChoice(
   choice: CreationChoice,
   profile: MissionFile,
@@ -82,11 +70,8 @@ export function creationChoice(
       return form === 'history' ? { preview: { origin: choice.origin, path: choice.path } } : null;
     case 'editLook':
       return form === 'history' ? { act: { editLook: { origin, path } } } : null;
-    case 'backHistory':
-      return form === 'history' && signing ? { open: 'history' } : null;
     case 'confirmHistory':
-      if (form !== 'history') return null;
-      return profile.intro ? { open: 'foundry' } : { act: { history: { origin, path } } };
+      return form === 'history' ? { act: { history: { origin, path } } } : null;
   }
 }
 

@@ -26,7 +26,7 @@ sounds and measures the same on any machine, in about two minutes for all of the
 - **opening**: the film's score and then its title loop, as the film plays it, 168 s.
 - **title**: the game's title theme, 40 s. **vessel**: the Iron Vow's, twice round, 80 s.
 - **walk**: the wreck, walking, 20 s.
-- **survey**, **gallery**, **vault**, **bridge**, **sky**: each place's room and music, past the music's end, 45 s; the
+- **survey**, **gallery**, **vault**, **sky**: each place's room and music, past the music's end, 45 s; the
   survey with what the camera passes, as `game/surveyTrack.ts` follows it.
 - **pumps** and **quarantine**: the pump gallery's and the quarantine's own music, 24 s each.
 - **fight**: a fight in the wreck, running, the Crimson firing, its reload, and firing again, 20 s.
@@ -36,8 +36,11 @@ sounds and measures the same on any machine, in about two minutes for all of the
 - **siege**: the relays under fire, with soldiers falling near and far, and the armour and Fletcher coming in, 40 s.
 - **voices**: Venn by radio over a fight, a teammate's recorder in the quiet, and Venn aboard, 34 s.
 - **homeward**: the flight, the vessel, Sol Court on foot and the deck again, 64 s.
-- **yard**, **chase**, **axis**: the intro's finale ([[The Intro's Finale]]): the Repair Tool and the Panther mended,
-  24 s; the road with its motors, a burst traded, a wreck and the Meerkat, 46 s; and the whole film of the Axis, 52 s.
+- **yard**, **depart**, **chase**, **axis**: the intro's finale ([[The Intro's Finale]]): the Repair Tool and the
+  Panther mended, 24 s; the film of the drive out, 14 s; the road with its motors, a burst traded, a wreck and the
+  Meerkat, 46 s; and the whole film of the Axis, 57 s.
+- **boarding**, **foundries**: the films aboard the vessel after it, 50 s, and 45 s with the last order.
+- **finale**: the finale's music alone, each piece giving way to the next, 74 s.
 - **brink**: close to death among the Lattice, with the steps, close rounds, heartbeat and fall the client hears from
   the run's own state (`game/momentTrack.ts`), 18 s.
 - **lattice**: a Husk, a Skitterling and then a pack coming, calling, attacking, hurt and dying, 27 s.

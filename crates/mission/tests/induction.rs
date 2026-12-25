@@ -71,11 +71,21 @@ fn extract() -> Rig {
     rig
 }
 
-/// The film of the Axis ends as its last frame would end it: in the ring's flash.
+/// The film of the Axis ends as its last frame would end it: on the vessel overhead.
 fn go_home(rig: &mut Rig) {
     assert_eq!(rig.run.step, Step::Axis);
     rig.command(Command::Skip);
-    assert_eq!(rig.run.step, Step::Transit);
+    assert_eq!(rig.run.step, Step::Boarding);
+}
+
+/// From the vessel's film through the commander's first two forms.
+fn become_commander(rig: &mut Rig, origin: u32, path: u32) {
+    rig.command(Command::Skip);
+    assert_eq!(rig.run.step, Step::Create);
+    rig.act(&Act::Look { look: [1, 3, 2, 2, 2, 0, 0] });
+    assert_eq!(rig.run.step, Step::History);
+    rig.act(&Act::History { origin, path });
+    assert_eq!(rig.run.step, Step::Commission);
 }
 
 fn resume(rig: &mut Rig, step: Step) {
@@ -91,20 +101,42 @@ fn resume(rig: &mut Rig, step: Step) {
 }
 
 #[test]
-fn losing_the_connection_during_the_transmit_flash_resumes_at_registration() {
+fn losing_the_connection_during_the_vessels_film_resumes_at_its_start() {
     let mut rig = extract();
     let on_pad = rig.log.last_save();
     assert_eq!(on_pad.haul.bank.credits, 20);
     assert_eq!(on_pad.haul.field.credits, 17);
     go_home(&mut rig);
     let committed = rig.log.last_save();
-    assert_eq!(committed.save, Step::Commission);
+    assert_eq!(committed.save, Step::Boarding);
     assert_eq!(committed.haul.bank.credits, 37);
     assert_eq!(committed.haul.field.credits, 0);
     rig.ticks(100, IDLE);
-    assert_eq!(rig.run.step, Step::Transit);
-    resume(&mut rig, Step::Commission);
+    assert_eq!(rig.run.step, Step::Boarding);
+    resume(&mut rig, Step::Boarding);
     assert_eq!(rig.run.profile, committed);
+}
+
+/// The registry was once the first form aboard, and its files hold a look nobody has chosen yet. Those saved at the
+/// forms after it already have a vessel, whose name the registry offers again.
+#[test]
+fn a_file_from_when_the_vessel_was_named_first_resumes_at_the_film_or_its_own_form() {
+    let mut rig = extract();
+    go_home(&mut rig);
+    let file = rig.log.last_save();
+    let old = file.json().replace(r#""save":"boarding""#, r#""save":"commission""#);
+    assert_ne!(old, file.json());
+    assert_eq!(normalize(&mission::json::parse(&old).unwrap()), Some(file.clone()));
+    for save in [Step::Boarding, Step::Create, Step::History] {
+        let mut named = file.clone();
+        named.save = save;
+        let intro = named.intro.as_mut().unwrap();
+        (intro.vessel, intro.livery) = ("Moth".into(), 12);
+        assert_eq!(named.normalized().as_ref(), Some(&named));
+        let mut later = Rig { run: Run::new(Profile::new_file(), Some(named), PLAIN, SEED), log: Log::default() };
+        resume(&mut later, save);
+        assert_eq!(later.run.profile.intro.as_ref().unwrap().vessel, "Moth");
+    }
 }
 
 #[test]
@@ -116,27 +148,12 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
     assert!(rig.run.profile.intro.as_ref().expect("expedition").vessel.is_empty());
     go_home(&mut rig);
     let committed = rig.log.saves.len();
-    rig.until(2.5, IDLE, |run| run.step == Step::Commission);
-    assert_eq!(rig.log.saves.len(), committed);
+    rig.until(Step::Boarding.reel().unwrap() + 0.1, IDLE, |run| run.step == Step::Create);
+    assert_eq!(rig.log.saves.len(), committed + 1);
     assert_eq!(rig.run.profile.haul.bank.credits, 37);
     assert_eq!(rig.run.profile.haul.field.credits, 0);
-    resume(&mut rig, Step::Commission);
-    for act in [
-        Act::Pause,
-        Act::Commission { name: "AA".into(), livery: 1 },
-        Act::Commission { name: "Moth".into(), livery: 48 },
-        Act::Command(Command::Skip),
-        Act::History { origin: 1, path: 1 },
-        Act::BoardVessel,
-    ] {
-        rig.act(&act);
-        assert_eq!(rig.run.step, Step::Commission);
-        assert!(!rig.run.profile.cleared && !rig.run.paused);
-    }
     rig.act(&vessel);
-    resume(&mut rig, Step::Boarding);
-    rig.act(&Act::Commission { name: "Other Ship".into(), livery: 0 });
-    rig.command(Command::Skip);
+    assert!(rig.run.profile.intro.as_ref().expect("expedition").vessel.is_empty());
     resume(&mut rig, Step::Create);
     let before = rig.run.clone();
     rig.act(&Act::Look { look: [4, 0, 0, 0, 0, 0, 0] });
@@ -154,10 +171,33 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
     resume(&mut rig, Step::Create);
     assert_eq!((rig.run.profile.origin, rig.run.profile.path), (2, 4));
     rig.act(&Act::Look { look });
-    assert!(!rig.run.profile.intro.as_ref().expect("expedition").commander);
-    let awaiting = rig.run.clone();
     rig.act(&Act::History { origin: 7, path: 1 });
-    assert_eq!(rig.run, awaiting, "the old confirmation must not bypass the foundry selection");
+    for act in [
+        Act::Pause,
+        Act::Commission { name: "AA".into(), livery: 1 },
+        Act::Commission { name: "Moth".into(), livery: 48 },
+        Act::Command(Command::Skip),
+        Act::History { origin: 1, path: 1 },
+        Act::Pledge { origin: 7, path: 1, foundry: 3 },
+        Act::BoardVessel,
+    ] {
+        rig.act(&act);
+        assert_eq!(rig.run.step, Step::Commission);
+        assert!(!rig.run.profile.cleared && !rig.run.paused);
+    }
+    resume(&mut rig, Step::History);
+    assert_eq!((rig.run.profile.origin, rig.run.profile.path), (7, 1), "what is known of them so far is kept");
+    rig.act(&Act::History { origin: 7, path: 1 });
+    rig.act(&vessel);
+    assert_eq!(rig.run.step, Step::Foundries);
+    resume(&mut rig, Step::Foundries);
+    rig.act(&Act::Commission { name: "Other Ship".into(), livery: 0 });
+    let talking = rig.run.clone();
+    rig.act(&Act::Pledge { origin: 7, path: 1, foundry: 3 });
+    assert_eq!(rig.run, talking, "nobody signs before the Foundries have been talked over");
+    assert!(!rig.run.profile.intro.as_ref().expect("expedition").commander);
+    rig.command(Command::Skip);
+    assert_eq!(rig.run.step, Step::Pledge);
     rig.act(&Act::Pledge { origin: 7, path: 1, foundry: 3 });
     assert_eq!(rig.run.profile.pledge, Some(mission::tables::Gun::Dorset));
     assert_eq!(rig.run.step, Step::Meeting);
@@ -185,10 +225,10 @@ fn extraction_banks_once_and_boarding_never_rerolls_the_soldier_or_issues_a_heri
 fn every_hull_color_and_pattern_survives_input_and_save_restoration() {
     let mut rig = extract();
     go_home(&mut rig);
-    rig.until(2.5, IDLE, |run| run.step == Step::Commission);
+    become_commander(&mut rig, 0, 0);
     rig.act(&Act::Commission { name: "Moth".into(), livery: 0 });
     let mut file = rig.log.last_save();
-    assert_eq!(file.save, Step::Boarding);
+    assert_eq!(file.save, Step::Foundries);
     for livery in 0..48 {
         let message = format!(r#"{{"acts":[{{"commission":{{"name":"Moth","livery":{livery}}}}}]}}"#);
         let input = Input::from_json(&mission::json::parse(&message).unwrap()).unwrap();
@@ -396,15 +436,17 @@ fn malformed_registrations_and_impossible_save_combinations_do_not_open_the_brid
     let mut impossible = file.clone();
     impossible.intro.as_mut().unwrap().livery = 1;
     assert!(impossible.normalized().is_none());
-    for stage in [Step::Create, Step::Boarding, Step::History, Step::Orbit] {
+    for stage in [Step::Foundries, Step::Orbit] {
         let mut invalid = file.clone();
         invalid.save = stage;
         assert!(invalid.normalized().is_none());
     }
     let mut legacy = file;
     legacy.intro = None;
-    legacy.save = Step::Commission;
-    assert!(legacy.normalized().is_none());
+    for save in [Step::Boarding, Step::Foundries] {
+        legacy.save = save;
+        assert!(legacy.normalized().is_none());
+    }
 }
 
 #[test]
@@ -455,11 +497,10 @@ fn pledge_input(fields: &str) -> Option<Input> {
 fn before_pledge() -> Rig {
     let mut rig = extract();
     go_home(&mut rig);
-    rig.until(2.5, IDLE, |run| run.step == Step::Commission);
+    become_commander(&mut rig, 8, 5);
     rig.act(&Act::Commission { name: "Lodestar".into(), livery: 25 });
     rig.command(Command::Skip);
-    rig.act(&Act::Look { look: [1, 3, 2, 2, 2, 0, 0] });
-    assert_eq!(rig.run.step, Step::History);
+    assert_eq!(rig.run.step, Step::Pledge);
     rig
 }
 
@@ -471,7 +512,8 @@ fn a_single_confirmation_binds_each_foundry_without_replacing_the_wall_weapon() 
         let act = Act::Pledge { origin: 8, path: 5, foundry };
         assert_eq!(input.acts, std::slice::from_ref(&act));
         let mut rig = before_pledge();
-        resume(&mut rig, Step::History);
+        resume(&mut rig, Step::Foundries);
+        rig.command(Command::Skip);
         let mut expected = rig.run.profile.clone();
         assert!(expected.pledge.is_none());
         expected.pledge = mission::tables::Gun::starter(name);

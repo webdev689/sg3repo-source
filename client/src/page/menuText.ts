@@ -70,10 +70,10 @@ export const dyes: Readonly<Record<string, readonly string[]>> = {
 export const planetDyes = ['', '#999c9e', '#edbf74', '#4f98a9', '#ca6942', '#d5a981', '#dfca8a', '#9ddbd5', '#5384c5'];
 export const recordActions: Readonly<Record<string, string>> = {
   survey: 'Outskirts',
-  commission: 'Vessel registry',
   boarding: 'Command bay',
   create: 'Appearance',
   history: 'History',
+  foundries: 'The Foundries',
   search: 'Search party',
   breach: 'The passage',
   survivors: 'Quarantine',
@@ -291,7 +291,7 @@ export const registryFields =
 /** The ship is the live preview. The registry only contains the decisions that change it. */
 export const commissionCard = (recruit: string): string =>
   card(
-    badge('Raum orbit', 'Vessel registry') +
+    badge('Command record', '03 / 03') +
       title('Name your vessel') +
       '<p class="lead"><strong>' +
       plainText(recruit) +
@@ -345,10 +345,10 @@ export const historyCard = (vessel?: string): string =>
       row('path', vessel ? 'Past ties' : 'Shelter or faith', historyList) +
       '</div>' +
       '<blockquote id="memory" aria-live="polite"></blockquote>' +
-      (vessel ? '<p class="note">Your past is separate from the Foundry you choose next.</p>' : legacyIssue) +
+      (vessel ? '<p class="note">Your past is separate from the Foundry you will choose.</p>' : legacyIssue) +
       '<div class="row tail">' +
       button('editLook', 'Edit look') +
-      button('go', vessel ? 'Choose a Foundry' : 'Resume search', true) +
+      button('go', vessel ? 'Confirm background' : 'Resume search', true) +
       '</div>',
     vessel ? aboard(vessel) : bar('Raum  /  Exploratory search', 'Deep Reach wreck'),
   );

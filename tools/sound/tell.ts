@@ -15,7 +15,8 @@ import { HeldTrack } from '../../client/src/game/heldTrack.ts';
 import { PantherTrack } from '../../client/src/game/pantherTrack.ts';
 import { StrikeTrack } from '../../client/src/game/strikeTrack.ts';
 import { SurveyTrack } from '../../client/src/game/surveyTrack.ts';
-import { MARK } from '../../client/src/mission/scene/axisClock.ts';
+import { DRIVE } from '../../client/src/mission/scene/departClock.ts';
+import { reels } from '../../client/src/platform/introStage.ts';
 import { listen } from '../../client/src/page/placedSound.ts';
 import type { Score } from '../../client/src/page/score.ts';
 import type { ScoreCommand } from '../../client/src/platform/messages.ts';
@@ -103,36 +104,34 @@ const car = (id: number, frame: VehicleState['frame'], side: number, far: number
     ...{ id, frame, x: side, z: -far, speed, rpm: Math.min(0.98, 0.14 + speed / 22) },
     ...{ throttle: 0.8, skid: 0, running: true, wrecked: null },
   }) as VehicleState;
-/** What is on the road `second` seconds in, the first the player's own: a Panther closing until it is destroyed, and
- *  the Meerkat from its landing until it is. */
-const roads: Readonly<Record<'chase' | 'axis', (second: number) => VehicleState[]>> = {
-  chase: (second) => [
-    car(1, 'panther', 0, 0, second < 14 ? 18.5 : 9.2),
-    ...(second < 7.5 ? [car(2, 'panther', 3, 60 - 4.5 * second, 21)] : []),
-    ...(second > 21 && second < 40 ? [car(3, 'meerkat', 0, 34 - 0.4 * (second - 21), 9)] : []),
-  ],
-  axis: () => [car(1, 'panther', 0, 0, 9.2)],
-};
+/** What is on the road `second` seconds into `step`, the first the player's own: in the chase a Panther closing until
+ *  it is destroyed, and the Meerkat from its landing until it is. */
+const roadOf = (step: MissionState['step'], second: number): VehicleState[] =>
+  step === 'chase'
+    ? [
+        car(1, 'panther', 0, 0, second < 14 ? 18.5 : 9.2),
+        ...(second < 7.5 ? [car(2, 'panther', 3, 60 - 4.5 * second, 21)] : []),
+        ...(second > 21 && second < 40 ? [car(3, 'meerkat', 0, 34 - 0.4 * (second - 21), 9)] : []),
+      ]
+    : step === 'depart' || step === 'axis'
+      ? [car(1, 'panther', 0, 0, step === 'axis' ? 9.2 : 18.5)]
+      : [];
 
-/** What the game tells the score of the road for `seconds`, fifteen times a second as it does. */
-function onRoad(step: 'chase' | 'axis', seconds: number): [number, Said][] {
-  const said: [number, Said][] = step === 'axis' ? [[MARK.dims, { kind: 'cue', name: 'axis' }]] : [];
+/** What the game tells the score of `step` from second `from` for `seconds`, fifteen times a second as it does. */
+function onRoad(step: MissionState['step'], from: number, seconds: number): [number, Said][] {
+  const said: [number, Said][] = [];
   let age = 0;
-  const track = new HeldTrack((command) => said.push([age, command as Said]));
+  const track = new HeldTrack((command) => said.push([from + age, command as Said]));
   const player = { x: 0, z: 0, yaw: 0 } as MissionState['p'];
-  const pursuit = { ride: 1 } as NonNullable<MissionState['pursuit']>;
+  const pursuit = { ride: 1, pace: 18.5 } as NonNullable<MissionState['pursuit']>;
   for (let tick = 0; (age = tick / 15) < seconds; tick++)
     track.follow({
-      step,
-      t: age,
-      age,
-      dead: false,
-      paused: false,
-      p: player,
-      host: [],
-      vehicles: roads[step](age),
-      pursuit,
+      ...{ step, t: age, age, dead: false, paused: false, p: player, host: [], vehicles: roadOf(step, age) },
+      ...((step !== 'depart' || age > DRIVE.road) && { pursuit }),
     });
+  // The step after it has none of the film's own.
+  age = seconds;
+  track.follow({ step: 'orbit', t: age, age, dead: false, paused: false, p: player, host: [], vehicles: [] });
   return said;
 }
 
@@ -218,7 +217,8 @@ export const saidIn = (moment: Moment): (readonly [number, Said])[] => [
   ...moment.at,
   ...(moment.flyover ? flyover() : []),
   ...(moment.armour === undefined ? [] : armour(moment.armour, moment.seconds)),
-  ...(moment.road ? onRoad(moment.road, moment.seconds) : []),
+  ...(moment.road ? onRoad('chase', 0, moment.seconds).slice(0, -1) : []),
+  ...(moment.films ?? []).flatMap(([from, step]) => onRoad(step, from, reels[step]!)),
   ...(moment.calls ? called(moment.calls, moment.seconds) : []),
   ...(moment.weapon ? wielded(moment.weapon, moment.seconds) : []),
 ];

@@ -1,14 +1,11 @@
-// Frame-accurate overlay transitions, readability and encounter cues (`director.js`): the eyelids, the threat ticks
-// and comlink, and the meeting's drifting camera. Each moves to its edge of the screen (`edge`); the
-// eyelids close over the whole of it.
+// Frame-accurate overlay transitions, readability and encounter cues (`director.js`): the eyelids and the threat
+// ticks. The ticks move to the screen's edges (`edge`); the eyelids close over the whole of it.
 import { deckLevel } from '../wreck/incline.ts';
-import type { Camera } from '../render/g.ts';
 import type { Step } from '../run.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
 import { gold, ice, ink, rect, red, text } from './draw.ts';
-import { ctx, edge, g, near, outside, prefs, profile, readTag, run, touchMode } from './frame.ts';
-import { abs, angle, atan2, clamp, ease, hypot, sin, stores } from './shared.ts';
-import { vesselName } from '../../platform/vesselName.ts';
+import { ctx, edge, g, near, outside, readTag, run, touchMode } from './frame.ts';
+import { abs, angle, atan2, clamp, ease, hypot, stores } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 /** Closing eyes: shut by `amount`. */
@@ -97,34 +94,4 @@ export function rangeTicks() {
     text(label, 384 + edge.x, 263 + edge.y, 9, aid ? ice : gold, 'center');
     break;
   }
-}
-/** Where the debrief is held, along the top. Channel 07 appears beside the speaker. */
-export function receiver() {
-  if (stageOf(run.step).screen !== 'debrief') return;
-  const t = run.age,
-    u = t - 3.74;
-  if (u < 0 || u > 5.77) return;
-  const y = 50 + edge.t;
-  ctx.save();
-  ctx.globalAlpha = ease(u / 0.23) * ease((5.77 - u) / 0.45);
-  const label = vesselName(profile.intro).toUpperCase() + '   /   DECK';
-  ctx.font = '9.4px DM';
-  const width = Math.max(131, Math.ceil(ctx.measureText(label).width) + 32);
-  const x = profile.intro ? (edge.w - width) / 2 : 40 + edge.l;
-  rect(x, y, width, 20, '#091420dc');
-  for (let j = 0; j < 4; j++) rect(x + 7 + j * 3, y + 14 - j * 2, 2, 2 + j * 2, ice);
-  text(label, x + 25, y + 14, 9.4, ice);
-  ctx.restore();
-}
-/** The meeting's camera `c`, drifting `t` seconds in. */
-export function hoverDeck(c: Camera, s: Step, t: number) {
-  if (s !== 'meeting') return;
-  // Sight down the aisle on the starboard side of the chart table.
-  c.z += 1.65;
-  c.pitch -= 0.227;
-  if (prefs.steady) return;
-  c.pitch += 0.11 * (1 - ease(t / 2.4));
-  c.y += 0.013 * sin(t * 2.12);
-  c.x += 0.12 * ease(t / 4);
-  c.yaw += 0.035 * sin(0.33 * t);
 }

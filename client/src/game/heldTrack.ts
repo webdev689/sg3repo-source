@@ -1,6 +1,6 @@
 // What is heard for as long as it lasts: every running vehicle's motor and the ground under it, from where the player
-// is, and in the Axis's film the ring and the Axis, whose own moments are told here too, on the film's clock.
-import { axisHeld, axisMoments, axisSteps, rolledTo } from '../mission/scene/axisSound.ts';
+// is, and what goes on in the finale's films, whose own moments are told here too, on each film's clock.
+import { filmSound, heardBetween, type Ear } from '../mission/scene/filmSound.ts';
 import { mountOf } from '../mission/mount.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
@@ -13,7 +13,6 @@ import { strikeBeds } from './strikeTrack.ts';
 type Run = Pick<MissionState, 't' | 'step' | 'age' | 'dead' | 'paused' | 'p' | 'vehicles' | 'pursuit' | 'tool'> &
   Parameters<typeof strikeBeds>[0] &
   Parameters<typeof mountOf>[0];
-type Ear = Readonly<Record<'x' | 'z' | 'yaw', number>>;
 
 /** Each frame's own motor and ground: how fast its recording runs, idling and flat out, and how fast its tyres' or
  *  tracks' does at 20 m/s. */
@@ -68,25 +67,21 @@ export class HeldTrack {
     this.last = run;
     // The tool leaves the hands with the player's life, or with the yard, however hard it was working.
     if (last?.tool && !last.dead && (run.dead || !run.tool)) this.send({ kind: 'fx', voice: 'utility.stop', pan: 0 });
-    const chase = run.pursuit;
-    const stage = stageOf(run.step),
-      film = !!chase && !!stage.film;
+    const film = filmSound(run.step);
     if (film && last?.step === run.step)
-      for (const [voice, pan, gain] of [...axisMoments(last.age, run.age), ...axisSteps(last.age, run.age)])
+      for (const [voice, pan, gain] of heardBetween(film, last.age, run.age))
         this.send({ kind: 'fx', voice, pan, gain });
-    const cars = film
-      ? (run.vehicles ?? []).filter((car) => car.id === chase.ride).map((ride) => rolledTo(ride, run.age))
-      : stage.play
-        ? (run.vehicles ?? [])
-        : [];
+    const mount = mountOf(run);
+    const played = stageOf(run.step).play ? (run.vehicles ?? []) : [];
+    const cars = film?.rolling?.(run) ?? played.map((car) => [car, run.p, car.id === mount?.id] as const);
     const sounds = run.dead
       ? []
       : [
-          ...cars.flatMap((car) => {
+          ...cars.flatMap(([car, ear, own]) => {
             const was = last?.vehicles?.find(({ id }) => id === car.id);
-            return motorOf(car, run.p, car.id === mountOf(run)?.id, was, run.t - (last?.t ?? run.t));
+            return motorOf(car, ear, own, was, run.t - (last?.t ?? run.t));
           }),
-          ...(film ? axisHeld(run.age) : []),
+          ...(film?.held?.(run.age) ?? []),
           ...(run.brought ? strikeBeds(run) : []),
         ];
     if (!sounds.length && !this.sounding) return;

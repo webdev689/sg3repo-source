@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { delivery, radioMouth } from '../mission/crew/speech.ts';
-import { debriefing, OrbitDialogue, tagLines } from '../mission/dialogue.ts';
+import { radioMouth } from '../mission/crew/speech.ts';
+import { OrbitDialogue, tagLines } from '../mission/dialogue.ts';
 import { caption, captionAt } from '../platform/directions.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
@@ -111,26 +111,29 @@ test('timed effect captions never start a second utterance', () => {
   );
 });
 
-test('the debrief’s lines share Venn’s mouth shapes and pauses for the entire shot', () => {
-  const { sent, read } = listen();
-  const alias = 'Kestrel_04';
-  for (let tick = 0; tick < 1110; tick++) {
-    const age = (tick + 0.23) / 60;
-    read('meeting', age, { profile: { tags: 0, alias } });
-    const line = sent.at(-1)?.line;
-    if (line) {
-      assert.equal(line.channel, 'near');
-      assert.equal(line.speaker, 'Venn');
-      assert.equal(line.beats, undefined);
-    }
-    const cue = debriefing.find(([start, end]) => age >= start && age < end);
-    assert.equal(line?.text, cue && caption(cue[3], alias));
-    assert.equal(
-      line ? radioMouth(line.script ?? line.text, line.duration, age - cue![0], line.alias) : 0,
-      delivery(age, alias),
+test('the two of them speak in person aboard, each line once, with mouths that open on it and close at its end', () => {
+  for (const [step, seconds, heard] of [
+    ['boarding', 42, ['Venn', 'Venn', 'You', 'Venn', 'Venn', 'You', 'Venn', 'Venn']],
+    ['foundries', 30, ['You', 'Venn', 'You', 'Venn', 'You', 'Venn', 'You', 'Venn']],
+    ['meeting', 8.5, ['You', 'Venn']],
+  ] as const) {
+    const { sent, read } = listen();
+    for (let tick = 0; tick < seconds * 60; tick++) read(step, (tick + 0.23) / 60);
+    const lines = sent.flatMap(({ line }) => line ?? []);
+    assert.deepEqual(
+      lines.map(({ speaker }) => speaker),
+      heard,
     );
+    assert.equal(sent.length, 2 * lines.length, 'each ends before the next begins');
+    for (const { channel, script, text, duration } of lines) {
+      assert.equal(channel, 'near');
+      const shapes = Array.from({ length: 60 }, (_shape, i) =>
+        radioMouth(script ?? text, duration, (i / 60) * duration),
+      );
+      assert.ok(shapes.some(Boolean));
+      assert.equal(radioMouth(script ?? text, duration, duration - 0.001), 0);
+    }
   }
-  assert.equal(sent.length, 2 * debriefing.length);
 });
 
 test('a return to a fallen teammate cancels the active recording and cannot expose a live voice', () => {
@@ -168,7 +171,7 @@ test('the pause log shows the same readable recordings as the captions', () => {
   for (const member of team) assert.doesNotMatch(member.line, /[{}*]/);
 });
 
-test('Venn keys the radio at each real transmission, never over an answer, a resume or the shipboard debrief', () => {
+test('Venn keys the radio at each real transmission, never over an answer, a resume or their talk aboard', () => {
   let keys = 0;
   const { read, sent } = listen(() => {
     keys += 1;
@@ -186,7 +189,8 @@ test('Venn keys the radio at each real transmission, never over an answer, a res
   read('radio', 8, {}, true);
   read('radio', 8.6);
   assert.equal(sent.at(-1)?.line?.speaker, 'Venn');
-  read('meeting', 0.36);
+  read('boarding', 4);
+  assert.equal(sent.at(-1)?.line?.speaker, 'Venn');
   assert.equal(keys, 2);
 });
 
@@ -215,14 +219,15 @@ test('the wrist preserves live instructions at their real offset, without a seco
   }
 });
 
-test('the live channel and in-person handoff speak one recruit name without leaking the previous officer or hull', () => {
-  for (const step of ['radio', 'meeting'] as const) {
-    const aboard = step === 'meeting';
+test('the live channel and the deck speak one recruit name without leaking the previous officer or hull', () => {
+  for (const step of ['radio', 'boarding'] as const) {
+    const aboard = step === 'boarding';
     const intro = { seed: 83544, vessel: aboard ? 'Silent Horizon' : '', livery: 1, commander: aboard };
     const profile = fileOf({ intro, alias: 'Kestrel', tags: 7 });
-    const { shell, score, said, clear } = shellAt(step, { profile, age: 0, t: 8 });
+    const age = aboard ? 24 : 1;
+    const { shell, score, said, clear } = shellAt(step, { profile, age: age - 1, t: 8 });
     clear();
-    const run = runAt(step, { profile, age: 1, t: 9 });
+    const run = runAt(step, { profile, age, t: 9 });
     const old = 'Venn · Kestrel, this is Iron Vow.';
     for (let frame = 0; frame < 2; frame++) shell.stepped(run, [{ kind: 'announce', text: old }]);
     const captions = said.filter((entry) => entry.kind === 'announce');

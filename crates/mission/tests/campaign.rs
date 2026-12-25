@@ -13,7 +13,7 @@ use mission::{Act, Held, Run};
 use std::collections::BTreeSet;
 
 /// play.cjs's `beats`: every scene, in order.
-const BEATS: [&str; 31] = [
+const BEATS: [&str; 33] = [
     "crossing",
     "account",
     "survey",
@@ -36,14 +36,16 @@ const BEATS: [&str; 31] = [
     "siege",
     "strafe",
     "repair",
+    "depart",
     "chase",
     "tank",
     "axis",
-    "transit",
-    "commission",
     "boarding",
     "create",
     "history",
+    "commission",
+    "foundries",
+    "pledge",
     "meeting",
 ];
 /// play.cjs's `saves`: each checkpoint saved, in the order first saved.
@@ -59,10 +61,10 @@ const SAVES: [&str; 16] = [
     "chase",
     "tank",
     "axis",
-    "commission",
     "boarding",
     "create",
     "history",
+    "foundries",
     "orbit",
 ];
 
@@ -200,7 +202,7 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
         if !done.2 && pilot.swapped_back {
             assert_eq!(pilot.run.gun, Some(Gun::Gatling));
         }
-        if before.step == Step::History {
+        if before.step == Step::Pledge {
             assert_eq!(pilot.run.step, Step::Meeting);
             assert!(pilot.run.profile.starter.is_some_and(|starter| FACTION_KEYS.contains(&starter)));
             assert_eq!(pilot.run.profile.starter, first, "commander history cannot replace the recruit's rifle");
@@ -229,7 +231,7 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
     }
     assert_eq!(checkpoints, SAVES);
     let counts = ["throw", "weak", "strafe", "transmat"].map(|name| log.count(name));
-    // Boost and Gatling each need a committed beacon. The Axis's film, watched to its end, sounds the ring itself.
+    // Boost and Gatling each need a committed beacon. The ring that takes the player sounds in the Axis's film.
     assert_eq!(counts, [2, 3, 1, 0]);
     assert_eq!(seen.peak_wave, 3);
     assert!(seen.fletcher_kills >= 23, "Fletcher must clear the final wave");
@@ -265,7 +267,7 @@ fn a_save_resumes_where_it_was_made(saved: &str) {
     assert_eq!(restored.run.profile.intro, canon.intro);
     assert_eq!(restored.run.profile.pledge, canon.pledge);
     assert_eq!(restored.run.profile.armory, canon.armory);
-    if matches!(canon.save, Step::Commission | Step::Boarding | Step::Create | Step::History | Step::Orbit) {
+    if matches!(canon.save, Step::Boarding | Step::Create | Step::History | Step::Foundries | Step::Orbit) {
         assert!(restored.run.gun.is_none() && restored.run.ammo.is_empty(), "armed on {:?}", canon.save);
     }
     if canon.save == Step::Orbit {

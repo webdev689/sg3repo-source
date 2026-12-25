@@ -2,16 +2,21 @@
 // sky does. The picture (axisStage.ts), the sound (axisSound.ts) and the music all keep to it.
 import { clamp, ease, hypot, min, mix } from './shared.ts';
 
-/** The film's marks, in seconds: the Panther stops, the sky goes dark, the Axis shows, it strikes, and the ring takes
- *  the player. */
+/** The film's marks, in seconds: the Panther stops, the sky goes dark, the Axis shows and strikes, the ring takes the
+ *  player the moment they are on it, and the wave closes over the others. */
 export const MARK = {
   parks: 4.4,
   dims: 16.6,
   shows: 17.8,
   strikes: 31,
+  takes: 34,
   struck: 35.4,
-  takes: 50.4,
+  ends: 56,
 } as const;
+
+/** From when to when the change climbs each of the three, and when they first stir after it. */
+export const CHANGE = { Adair: [39.6, 42.5], Kovac: [43.2, 46.1], Moss: [44.1, 46.6] } as const;
+export const WAKES = 47.5;
 
 /** Metres from the parked Panther on to the ring, and from the ring on to where the Axis strikes. */
 export const SHORT = 30;

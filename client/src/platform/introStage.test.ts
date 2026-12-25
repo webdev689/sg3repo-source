@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { combatSteps, fragSteps, manual, phases, stageOf } from './introStage.ts';
 
 test("the intro's tables cover its steps, and a mission's own", () => {
-  assert.equal(Object.keys(phases).length, 34);
+  assert.equal(Object.keys(phases).length, 36);
   assert.ok(stageOf('operation').play && stageOf('operation').combat && stageOf('operation').frags);
   assert.ok(manual.every((step) => step in phases));
   assert.ok(fragSteps.every((step) => combatSteps.includes(step)));
@@ -27,7 +27,11 @@ test('each step asks the shared systems what its table says', () => {
   for (const step of ['chase', 'tank'])
     assert.ok(stageOf(step).mounted && stageOf(step).combat && !stageOf(step).frags && !stageOf(step).fieldSupport);
   assert.ok(stageOf('axis').film && stageOf('axis').skippable && !stageOf('axis').play);
-  assert.ok(stageOf('transit').outside && !stageOf('transit').play);
+  assert.ok(stageOf('depart').film && stageOf('depart').outside && !stageOf('depart').play);
+  // Aboard, the two of them talk in person, and each form is asked for on its own step.
+  for (const step of ['boarding', 'foundries', 'meeting'])
+    assert.ok(stageOf(step).inPerson && stageOf(step).skippable && !stageOf(step).form);
+  for (const step of ['create', 'history', 'commission', 'pledge']) assert.equal(stageOf(step).form, step);
 });
 
 test('a name that is no step asks nothing', () => {

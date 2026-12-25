@@ -21,8 +21,6 @@ registerHooks({
       : next(specifier, context),
 });
 const { camera, glide, pathIn } = await import('./camera.ts');
-const { bridgeView } = await import('./boarding.ts');
-const { deckClearance } = await import('./cameraClearance.ts');
 const { setFrame } = await import('./frame.ts');
 const { REF_SCREEN } = await import('./screen.ts');
 
@@ -149,8 +147,6 @@ const cameras: [Step, object, boolean, Camera][] = [
     { x: 0, y: 1.61, z: -87.85182499999999, yaw: -0.28060601727995765, pitch: 0.2189735598170988, fov: EYE_FOV },
   ],
   ['emerge', { age: 3.3 }, true, { x: 0, y: 1.61, z: -87.85182499999999, yaw: 0, pitch: 0, fov: EYE_FOV }],
-  ['meeting', { age: 0 }, false, { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.93 }],
-  ['meeting', { age: 4 }, false, { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.7966666666666667 }],
   ['search', {}, false, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: EYE_FOV }],
   [
     'breach',
@@ -283,47 +279,16 @@ test('the new wake goes directly to eyes without panning into empty space for th
   assert.equal(expedition('eyes', 0.8, true).z, settled.z);
 });
 
-test('the boarding pan lands on the same command deck mark for creation, history, skip and steady camera', () => {
-  const end = stageOf('boarding').film!;
+test('the look and the background are chosen on the picture the boarding film ends on, its camera at rest', () => {
   const editor = expedition('create', 0);
   assert.deepEqual(expedition('history', 39), editor);
-  assert.deepEqual(expedition('boarding', end), editor);
-  assert.deepEqual(expedition('boarding', end, true), editor);
   assert.deepEqual(expedition('create', 19, true), editor);
-  assert.deepEqual(expedition('boarding', 0, true), expedition('boarding', 3, true));
-  assert.deepEqual(expedition('boarding', 4, true), editor);
-  assert.deepEqual(expedition('meeting', 1, true), expedition('meeting', 9, true));
+  assert.deepEqual(expedition('boarding', stageOf('boarding').film!), editor);
+  assert.deepEqual(expedition('boarding', stageOf('boarding').film! - 1, true), editor);
+  assert.deepEqual(expedition('pledge', 7), expedition('foundries', stageOf('foundries').film!));
   const foot = project(editor, basis(editor), 1.16, 0, -9.82);
-  assert.ok(Math.abs(foot.x - 768 * 0.295) < 5, 'turn controls stay under the officer');
+  assert.ok(Math.abs(foot.x - 768 * 0.295) < 8, `turn controls stay under the commander, ${foot.x}`);
   assert.ok(foot.y < 432 * 0.85 && foot.y - 63 * foot.k * 0.031 > 62, 'room above and below the native rig');
-});
-
-test('the lens holds the survivor through the salute, then carries both actors across the chart table', () => {
-  const end = stageOf('boarding').film!;
-  let previous = expedition('boarding', 0);
-  for (let frame = 1; frame <= end * 60; frame++) {
-    const t = frame / 60;
-    const view = expedition('boarding', t);
-    assert.ok(view.x >= previous.x && view.x - previous.x < 0.025, 'dolly stays continuous');
-    const m = basis(view);
-    const recruit = project(view, m, -1.16, 1.6, -9.82);
-    const officer = project(view, m, 1.16, 1.6, -9.82);
-    if (t > 1 && t < 2.5) assert.ok(recruit.x > 230 && recruit.x < 470);
-    if (t > 3.15 && t < 4.1) assert.ok(recruit.x > 100 && officer.x < 670);
-    if (t > 5) assert.ok(officer.x < 340 && officer.x > 150);
-    previous = view;
-  }
-});
-
-test('the boarding, portrait and debrief lenses see both marks past the bridge wall', () => {
-  for (const scene of ['arrival', 'portrait', 'report'] as const) {
-    for (let t = 0; t <= 10; t += 0.1) {
-      const eye = bridgeView(scene, t, false);
-      for (const x of [-1.16, 1.16]) {
-        assert.equal(deckClearance({ x, y: 1.4, z: -9.82 }, eye, []), 1, `${scene} at ${t} past ${x}`);
-      }
-    }
-  }
 });
 
 test('a held trigger lifts the view once, without lateral jitter, zoom pumping or stacking generic shake', () => {

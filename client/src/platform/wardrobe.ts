@@ -16,7 +16,7 @@ interface Dressed {
 }
 
 /** The checkpoints past the ring, where a commander starts in the officer's uniform (`officer`, `steps.rs`). */
-const officer: readonly string[] = ['commission', 'boarding', 'create', 'history', 'orbit'];
+const officer: readonly string[] = ['boarding', 'create', 'history', 'foundries', 'orbit'];
 const uniform = ({ intro, save }: Dressed) => (intro && officer.includes(save) ? 0 : defaults.outfit);
 
 export function wardrobeOf(file: Dressed): Wardrobe {

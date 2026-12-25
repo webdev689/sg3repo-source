@@ -1,12 +1,11 @@
 // The film that ends the first drop: the Panther parks short of the second ring, its crew walk for home, and the
-// Axis comes down through the sky. Its strike turns the land to crystal and flesh, and only the player is whole.
+// Axis comes down through the sky. The ring takes the player as it strikes, and the camera stays for what the strike
+// makes of the land and of the three who are left.
 import type { PursuitState } from '../../rules/vehicles.ts';
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
-import { stageOf } from '../../platform/introStage.ts';
 import { style } from '../crew/look.ts';
 import { trooper } from '../crew/trooper.ts';
 import { drawAxisBeam, drawAxisBody } from '../field/axis.ts';
-import { facing } from '../field/fronts.ts';
 import { plume } from '../field/drift.ts';
 import { withFieldSeed } from '../field/kit.ts';
 import { wisp } from '../field/paint.ts';
@@ -18,7 +17,8 @@ import { chance, landHeight } from '../vehicles/roadLand.ts';
 import { drawRoad, fires } from '../vehicles/roadTiles.ts';
 import { outburst } from '../vehicles/turnedLand.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
-import { drawChange, drawFront, drawShelter } from './axisWave.ts';
+import { drawChange } from './axisChange.ts';
+import { drawFront, drawShelter } from './axisWave.ts';
 import { shotAt } from './axisShots.ts';
 import { MARK, skyAt, STRIKE, type Who } from './axisClock.ts';
 import { groundOf, parked, passed, stanceOf, waveAt } from './axisStage.ts';
@@ -28,14 +28,11 @@ import { g, prefs, profile, run } from './frame.ts';
 import { clamp, cos, ease, hypot, mix, pi, sin } from './shared.ts';
 import { recruit } from './yard.ts';
 
-/** The film's clock: it holds on its last picture while the ring takes the player. */
-const clock = ({ step, age }: Pick<Run, 'step' | 'age'>) => (stageOf(step).film ? age : 52 + age);
-
 const rideOf = (at: Run, chase: PursuitState) => at.vehicles!.find((car) => car.id === chase.ride)!;
 
 /** The film's camera. */
 export function axisCamera(at: Run, chase: PursuitState, steady: boolean): Camera {
-  return shotAt(groundOf(chase, rideOf(at, chase)), clock(at), steady);
+  return shotAt(groundOf(chase, rideOf(at, chase)), at.age, steady);
 }
 
 /** The player as the others see them, redrawn when their recruit is another. The profile is a new object each tick. */
@@ -67,7 +64,7 @@ function crust(at: (across: number, back: number, up: number) => Point, k: numbe
 export function drawAxis(c: Camera, chase: PursuitState) {
   const { t } = run,
     { steady } = prefs;
-  const u = clock(run),
+  const u = run.age,
     ground = groundOf(chase, rideOf(run, chase));
   const sky = skyAt(u),
     wave = waveAt(ground, u);
@@ -106,10 +103,10 @@ export function drawAxis(c: Camera, chase: PursuitState) {
     y,
     z,
     rise: ease((u - MARK.parks - 0.6) / 1.5),
-    charge: clamp((u - 6) / 27),
-    active: u > MARK.parks + 0.4,
-    on: u > 33.8,
-    leaving: ease((u - MARK.takes) / 1.5),
+    charge: clamp((u - 6) / 27) * (1 - ease((u - MARK.struck) / 2.5)),
+    active: u > MARK.parks + 0.4 && u < 41,
+    on: u > 33.6 && u < MARK.struck,
+    leaving: ease((u - MARK.takes) / 0.7) * (1 - ease((u - MARK.takes - 0.95) / 0.45)),
   });
   if (sky.red > 0) {
     const [lx, ly, lz] = ground.at(0, -4, 9);
@@ -131,13 +128,13 @@ export function drawAxis(c: Camera, chase: PursuitState) {
     const stance = stanceOf(who, ground, at);
     if (!stance) return;
     if (who === 'You') {
-      const there = 1 - ease((at - MARK.takes - 0.5) / 0.7);
+      const there = 1 - ease((at - MARK.takes - 0.25) / 0.55);
       if (there > 0.03) player().draw(g, stance, t, steady, there);
       return;
     }
     const since = passed(wave, stance.x, stance.z);
-    if (since < 0.06) recruit(who).draw(g, stance, t, steady);
-    if (since > 0) drawChange(who, stance, ground, since, at, steady, facing);
+    if (since > 0) drawChange(who, stance, ground, since, at, steady);
+    else recruit(who).draw(g, stance, t, steady);
   }
 }
 
@@ -161,7 +158,8 @@ function parting(x: number, y: number, z: number, down: number, t: number) {
 /** The film's own fades: up from the road, and out as the wave closes over everyone. */
 export function axisFades(u: number) {
   fade(1 - u / 0.7);
-  if (u < 35.4 || u > 38) return;
+  fade(ease((u - MARK.ends + 1.3) / 1.1));
+  if (u < MARK.struck || u > 38) return;
   const k = u < 36 ? ease((u - 35.5) / 0.3) : 1 - ease((u - 36.1) / 1.5);
   fade(k, prefs.steady ? '#12060a' : '#ffe6d2');
 }

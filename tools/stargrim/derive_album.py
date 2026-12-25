@@ -19,7 +19,7 @@ SOURCE = Path("mission") / MISSION / "sound/score.js"
 # Each track's seconds, which the page's audioBank.ts holds too, and the fights, whose drums are a second recording.
 TRACKS = {
     "title": 19.2, "survey": 19.2, "wreck": 19.2, "identity": 38.4, "signal": 19.2, "hunt": 38.4,
-    "bulwark": 38.4, "release": 19.2, "sky": 19.2, "siege": 38.4, "arrival": 28.8, "aftermath": 28.8,
+    "bulwark": 38.4, "release": 19.2, "sky": 19.2, "siege": 38.4,
 }
 FIGHTS = ("hunt", "bulwark", "siege")
 

@@ -1,11 +1,10 @@
 // A frame of the mission (`paint.js` `paint`): the world through `g`, then the 2D layer over it in ChatGPT's order:
-// the vignette, the meeting's close-up, the films' bars, fades and title cards, the eyelids, the vault's card, the
+// the vignette, the vessel's cast, the films' bars, fades and title cards, the eyelids, the vault's card, the
 // HUD, the touch controls, the caption, the comlink, the threat ticks and the last fades. The title and the crossing
 // use the 2D title with the crossing hull above it. The films' bars and fades cover the whole screen.
 // The title's poster and film cover its middle, cut only a little, with a soft, dim copy of them around, and each
 // piece of the HUD moves to its edge (`edge`).
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
-import { vesselName } from '../../platform/vesselName.ts';
 import { captionAt } from '../../platform/directions.ts';
 import { recorderRange } from '../records.ts';
 import { drawCaption, type CaptionSpace } from './dialogueHud.ts';
@@ -15,9 +14,10 @@ import { rescueStep, rescueFree } from './rescueGuide.ts';
 import { rescuePaint } from './rescuePaint.ts';
 import { missionView } from './perspective.ts';
 import type { Camera } from '../render/g.ts';
-import { onDeck } from './boarding.ts';
+import { aboard as aboardVessel, fromSpace, marksLit, vesselCast, vesselFade, woundOf } from './vesselFilm.ts';
+import { marks } from './marks.ts';
 import { camera } from './camera.ts';
-import { eyelids, hoverDeck, rangeTicks, receiver } from './director.ts';
+import { eyelids, rangeTicks } from './director.ts';
 import { fade, gold, ice, rect, surround, text, titleBox, vignette, white } from './draw.ts';
 import { Crew, Keel } from './elsewhere.ts';
 import {
@@ -42,9 +42,10 @@ import { abs, clamp, ease, lostTeam } from './shared.ts';
 import { missionOf } from './missionHud.ts';
 import { touchHud } from './touch.ts';
 import { axisFades } from './axisFilm.ts';
+import { departBars } from './departFilm.ts';
 import { Vault } from './vault.ts';
 import { paintWorld } from './world.ts';
-import { stageOf } from '../../platform/introStage.ts';
+import { reels, stageOf } from '../../platform/introStage.ts';
 
 /** What the page shows beside the layers drawn: which canvases are hidden, the pointer, and whether the menu's
  *  portrait is redrawn (`drawPortrait`). */
@@ -59,6 +60,9 @@ export interface Shown {
   /** The lens of a mission's own ground. */
   fieldCamera?: Camera;
 }
+
+/** Whether the film of the drive out was watched to its end. */
+let drivenOut = false;
 
 /** The title's poster and film, the saved file's strip, and the crossing's fly-by of the Keel. */
 export function title() {
@@ -215,6 +219,23 @@ function locationCard(title: string, detail: string, age: number, end: number) {
   ctx.restore();
 }
 
+/** The vessel over the planet, or its deck. */
+function aboardFilm(c: Camera, { film, u }: { film: string; u: number }) {
+  if (fromSpace(film, u)) Keel.over(c, run.t, woundOf(film));
+  else Keel.show(c, run.t, woundOf(film));
+}
+
+/** The commander and the recruit on the deck, and the Foundries' marks over its table as they talk them over. */
+function vesselPeople(c: Camera, { film, u }: { film: string; u: number }) {
+  const pilot = fieldIdentity(profile),
+    { note, t } = run;
+  const open = () => radioMouth(note!.script ?? note!.text, note!.end - note!.born, t - note!.born, pilot.call) > 0;
+  const said = note ? { who: note.who, t: t - note.born, open: open() } : undefined;
+  if (film === 'foundries') marks(c, marksLit(u), t);
+  const officer = profile.intro ? profile.look : Crew.commander;
+  Crew.meet(ctx, c, edge.w, edge.h, [officer, pilot.look], vesselCast(film, u, said, !stageOf(run.step).film));
+}
+
 /** Draws `frame`: the world through its `g` and the 2D layer onto its `ctx`. */
 export function paint(frame: Frame): Shown {
   setFrame(frame);
@@ -222,9 +243,9 @@ export function paint(frame: Frame): Shown {
     u = run.age,
     t = run.t;
   ctx.clearRect(0, 0, edge.w, edge.h);
-  const bridgeScene = profile.intro && onDeck(s);
+  const vessel = aboardVessel(s, u, !!profile.intro);
   const commission = stageOf(s).form === 'commission';
-  const deck = !!bridgeScene || commission || s === 'meeting' || s === 'orbit' || s === 'account';
+  const deck = !!vessel || commission || s === 'orbit' || s === 'account';
   const shown: Shown = {
     crossing: s === 'crossing' && !prefs.steady,
     bridgeHidden: !deck && (s !== 'crossing' || prefs.steady),
@@ -240,34 +261,21 @@ export function paint(frame: Frame): Shown {
     Keel.ship(commission ? (prefs.steady ? 1.2 : u) : t, commission);
     vignette();
     fade(0.15);
-    fade(1 - u * 2, commission ? '#daf5eb' : undefined);
+    fade(1 - u * 2);
     return shown;
   }
   const c = missionView(camera(), frame);
-  if (!bridgeScene) hoverDeck(c, s, u);
   if (stageOf(s).screen === 'hub') shown.deckCamera = c;
-  if (deck) Keel.show(c, t);
+  if (vessel) aboardFilm(c, vessel);
+  else if (deck) Keel.show(c, t);
   else paintWorld(c);
   if (field) shown.fieldCamera = c;
   rescuePaint();
   vignette(deck ? 0.52 : 0.61);
-  if (bridgeScene === 'arrival' || bridgeScene === 'portrait') {
-    const pilot = fieldIdentity(profile);
-    Crew.aboard(ctx, c, edge.w, edge.h, u, pilot.look, profile.look, bridgeScene === 'portrait');
-    if (bridgeScene === 'arrival') {
-      fade(1 - ease(u / 0.67));
-      locationCard(vesselName(profile.intro), 'COMMAND DECK', u, 2.85);
-    }
-  }
-  if (s === 'meeting') {
-    const pilot = fieldIdentity(profile);
-    const note = run.note;
-    const speaking =
-      note?.who === 'Venn' && radioMouth(note.script ?? note.text, note.end - note.born, t - note.born, pilot.call) > 0;
-    const pair = bridgeScene ? { officer: profile.look, recruit: pilot.look, speaking } : undefined;
-    Crew.meet(ctx, c, u, edge.w, edge.h, pilot.call || 'Four', pair);
-    if (bridgeScene) fade(1 - ease(u / 0.32));
-    else fade(1 - u * 0.79, '#daf5eb');
+  if (vessel) {
+    if (!fromSpace(vessel.film, vessel.u)) vesselPeople(c, vessel);
+    if (stageOf(s).inPerson) fade(vesselFade(vessel.film, u));
+    if (s === 'boarding') locationCard('RAUM', 'ORBIT    /    COMMAND VESSEL', u, 3.6);
   }
   if (s === 'survey' || s === 'descent' || s === 'wake' || s === 'emerge' || s === 'axis' || stageOf(s).inPerson) {
     rect(0, 0, edge.w, 23, '#04080c');
@@ -297,12 +305,13 @@ export function paint(frame: Frame): Shown {
     if (!prefs.steady && a > 0.08) eyelids(a);
     fade(a * 0.97);
   }
-  if (s === 'history' && !bridgeScene) fade(0.38);
+  if (s === 'history' && !vessel) fade(0.38);
   if (s === 'emerge') fade(1 - ease(u / 2.72), '#fff6df');
-  // Everyone climbs aboard in the dark.
-  if (s === 'chase') fade(1 - u / 0.8);
+  if (s === 'depart') departBars(u);
+  // The film gives the turret over as it is. Skipped or resumed past, it opens from the dark.
+  if (s === 'chase' && !drivenOut) fade(1 - u / 0.8);
+  drivenOut = s === 'depart' ? u > reels[s]! - 0.2 : drivenOut && s === 'chase';
   if (s === 'axis') axisFades(u);
-  if (s === 'transit') fade(ease(u / 2), '#daf5eb');
   if (s === 'awaken') Vault.intro(u);
   if (s === 'exit' && run.host[0]?.kind === 'bulwark' && u < 1.2) Vault.meter(run.host[0], 1, u);
   if (stageOf(s).play && frame.wrist?.active) {
@@ -325,7 +334,6 @@ export function paint(frame: Frame): Shown {
     if (rescueFree(rescue)) rescueMapButton();
     return shown;
   }
-  receiver();
   if (stageOf(s).play) rangeTicks();
   if (s === 'exit') fade(ease((-run.p.z - 82.8) / 2.65), '#fff6df');
   if (s === 'orbit' && !frame.courtArrival) fade(1 - u * 1.1);
