@@ -28,19 +28,33 @@ export function roadStyle(op: Operation, road: Road, index: number): RoadStyle {
 
 export const stripWidth = 128,
   stripHeight = 2048;
-const atlas = new Map<string, Picture>();
+/** The surfaces of the last two planets, 1 MB each, the later planet last. */
+const atlas = new Map<string, Map<RoadStyle, Picture>>();
+
+/** Paints one of the surfaces a region's roads need and nothing has asked for yet, some 0.1 s of work, and says
+ *  whether there was one. */
+export function paintAhead(op: Operation) {
+  const needs: RoadStyle[] = op.roads.flatMap((road, i) => (road.street ? [] : [roadStyle(op, road, i)]));
+  // Gravel edges every road but a track.
+  const style = [...needs, 'Gravel' as const].find((kind) => !atlas.get(op.province.id)?.has(kind));
+  if (style) roadPainting(op.province, style);
+  return !!style;
+}
 
 /** A 128 m strip. The two 12 m aprons share the same crushed aggregate across material changes. */
 export function roadPainting(world: Province, style: RoadStyle) {
-  const key = world.id + '/' + style;
-  const known = atlas.get(key);
+  const sheets = atlas.get(world.id) ?? new Map<RoadStyle, Picture>(),
+    known = sheets.get(style);
+  atlas.delete(world.id);
+  atlas.set(world.id, sheets);
+  if (atlas.size > 2) atlas.delete(atlas.keys().next().value!);
   if (known) return known;
   const sheet = rgba(stripWidth, stripHeight),
     ctx = sheet.getContext('2d')!;
   const pixels = ctx.createImageData(stripWidth, stripHeight);
   paintStrip(world, style, pixels.data);
   ctx.putImageData(pixels, 0, 0);
-  atlas.set(key, sheet);
+  sheets.set(style, sheet);
   return sheet;
 }
 

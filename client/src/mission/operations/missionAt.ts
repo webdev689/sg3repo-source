@@ -52,6 +52,10 @@ function afresh({ at, kind, level, day, won, cause }: Omit<Planned, 'drop'>): Su
   return { kind, level, seed, plan: planConquest(region, seed, level, cause.sides) };
 }
 
+/** The land of the mission last made. */
+export const surveyed = (): Region | undefined =>
+  kept && (kept.made.kind === 'hold' ? kept.made.ground : kept.made.plan).region;
+
 /** The ground of a mission for a squad that asked to land at `drop`, or anywhere. */
 export function groundFor(made: Surveyed, drop: Spot | null): MissionGround {
   if (made.kind === 'hold') return made.ground;

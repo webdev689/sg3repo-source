@@ -7,7 +7,7 @@ import { paving, roadStyle, trailMarkers } from './lanes.ts';
 import { generateOperation, type Operation } from './layout.ts';
 import { firsts, provinces, type Province } from './provinces.ts';
 import { generateRegion } from './regions.ts';
-import { paintStrip, stripWidth, stripHeight, type RoadStyle } from './roadWear.ts';
+import { paintAhead, paintStrip, roadPainting, stripWidth, stripHeight, type RoadStyle } from './roadWear.ts';
 
 const op = generateOperation(provinces[0], 7314);
 
@@ -64,6 +64,34 @@ test('each road surface looks as it did', () => {
     'Twin track 273c5a203f90fce3',
     'Causeway 087614f608c6b10e',
   ]);
+});
+
+test('a land’s roads are painted one surface at a time, and those of the last two planets are kept', () => {
+  let painted = 0;
+  globalThis.OffscreenCanvas = class {
+    constructor() {
+      painted++;
+    }
+    readonly getContext = () => ({
+      createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }),
+      putImageData: () => undefined,
+    });
+  } as unknown as typeof OffscreenCanvas;
+  const styles = new Set(op.roads.map((road, i) => roadStyle(op, road, i)));
+  for (let n = 1; n <= styles.size; n++) {
+    assert.ok(paintAhead(op));
+    assert.equal(painted, n);
+  }
+  assert.equal(paintAhead(op), false);
+  // Drawing the roads then finds every surface made.
+  const g = new Proxy({}, { get: () => () => undefined }) as FieldG;
+  op.roads.forEach((road, i) => paving(g, road, op.seed, i, op));
+  assert.equal(painted, styles.size);
+  const [near, next] = [roadPainting(provinces[0], 'Gravel'), roadPainting(provinces[1], 'Gravel')];
+  assert.equal(roadPainting(provinces[0], 'Gravel'), near);
+  roadPainting(provinces[2], 'Gravel');
+  assert.equal(roadPainting(provinces[0], 'Gravel'), near, 'one gone back to is kept');
+  assert.notEqual(roadPainting(provinces[1], 'Gravel'), next);
 });
 
 // Collect the live mesh without a GPU. The two texture regions are identified by
