@@ -22,10 +22,11 @@ import {
 } from './botForTests.ts';
 import type { Route } from './discordForTests.ts';
 import { blankEmbed } from './law/message.ts';
+import { BOT_MODULES } from './law/modules.ts';
 import type { ServerModule } from './modules/module.ts';
 import { MEMBER_KEEP_MS, MEMBER_STALE_MS, SAVE_MAX, levelIn, resetMembers } from './panel.ts';
 import type { Rest, RestResult } from './rest.ts';
-import { LISTED_MAX } from './store.ts';
+import { LISTED_MAX, readConfig } from './store.ts';
 
 beforeEach(() => {
   resetStarts();
@@ -95,6 +96,29 @@ test('panel: a moderator sees the server and the modules their level allows; a p
   assert.deepEqual((await bodyOf(await bot.call(panelRequest(member, '/v1/panel/me')))).guilds, []);
   assert.equal((await bot.call(panelRequest(member, `/v1/panel/g/${GUILD}`))).status, 403);
   assert.equal((await bot.call(panelRequest(mod, '/v1/panel/g/900000000000000777'))).status, 404, 'not a server');
+});
+
+test("panel: a server's page says which modules are on in one read, as each one's own settings say it", async (t) => {
+  const bot = await standWorker();
+  const owner = await signInPanel(bot, OWNER);
+  for (const [moduleId, turned] of [
+    ['logs', true],
+    ['automod', false],
+    ['core', false],
+  ] as const)
+    assert.equal((await save(bot, owner, moduleId, {}, 0, turned)).status, 200, moduleId);
+  const prepare = t.mock.method(bot.database, 'prepare');
+  const page = await bodyOf(await bot.call(panelRequest(owner, `/v1/panel/g/${GUILD}`)));
+  const reads = prepare.mock.callCount();
+  prepare.mock.restore();
+  const shown = (page.modules as { id: string; enabled: boolean }[]).map((one) => [one.id, one.enabled]);
+  const settled = BOT_MODULES.map(async ({ id }) => [id, (await readConfig(bot.database, GUILD, id))?.enabled]);
+  assert.deepEqual(shown, await Promise.all(settled));
+  assert.deepEqual(
+    shown.filter(([, enabled]) => enabled).map(([id]) => id),
+    BOT_MODULES.filter((shape) => shape.alwaysOn || shape.id === 'logs').map((shape) => shape.id),
+  );
+  assert.ok(reads <= 5, `${reads} queries`);
 });
 
 test('panel: the owner saves core; a stale save is refused; a bad one names its fields; each save is audited', async () => {

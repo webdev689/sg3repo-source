@@ -110,6 +110,15 @@ export async function readConfig(
   };
 }
 
+/** The modules a server has on, but for those that are always on: `readConfig`'s answer for them all, in one read. */
+export async function modulesOn(database: Db, guildId: string): Promise<Set<string>> {
+  const { results } = await database
+    .prepare('SELECT module FROM guild_config WHERE guild_id = ? AND enabled = 1')
+    .bind(guildId)
+    .all<{ module: string }>();
+  return new Set((results ?? []).map((row) => row.module));
+}
+
 /** A save of a module's settings, made against the revision its writer saw. */
 export interface ConfigWrite {
   readonly guildId: string;

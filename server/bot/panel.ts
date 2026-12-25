@@ -29,6 +29,7 @@ import {
   type Snapshot,
   audit,
   listedServers,
+  modulesOn,
   presentGuilds,
   readAudit,
   readConfig,
@@ -205,15 +206,13 @@ async function listServers(context: PanelContext, user: PanelUser, mine: readonl
 
 async function overview(context: PanelContext, snapshot: Snapshot, level: Level): Promise<Response> {
   const shown = BOT_MODULES.filter((shape) => atLeast(level, shape.view));
-  const configs = await Promise.all(
-    shown.map((shape) => readConfig(context.database, snapshot.guildId, shape.id, snapshot)),
-  );
-  const modules = shown.map((shape, i) => ({
+  const switchedOn = await modulesOn(context.database, snapshot.guildId);
+  const modules = shown.map((shape) => ({
     id: shape.id,
     title: shape.title,
     blurb: shape.blurb,
     group: shape.group,
-    enabled: !!configs[i]?.enabled,
+    enabled: !!shape.alwaysOn || switchedOn.has(shape.id),
     canEdit: atLeast(level, shape.edit),
   }));
   const gateway = await context.gateway('/status').catch(() => null);
