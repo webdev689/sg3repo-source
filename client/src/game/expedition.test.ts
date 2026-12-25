@@ -51,8 +51,8 @@ function back(outcome: 'out' | null, names: readonly string[], lost = false) {
   return { seen, pass, missions };
 }
 
-/** A commander aboard in a Company, whose room says `rally`. */
-function aboard(leads: boolean) {
+/** A commander aboard in a Company, or in none, whose room says `rally`. */
+function aboard(leads: boolean, gathered = true) {
   const { shell } = shellAt('orbit');
   const seen = { watched: [] as unknown[], left: 0, news: [] as string[], line: null as unknown };
   const stands = { where: 'vessel' as 'vessel' | 'city' | null, whose: 'harrow' };
@@ -65,10 +65,14 @@ function aboard(leads: boolean) {
     platform: { menus: () => undefined, sound: { score: () => undefined }, view: {} } as unknown as Platform,
     ...{ shell, guns: KIT.guns, squad: squad as unknown as SquadLink, load: () => Promise.reject(new Error('unused')) },
     ...{ file: () => null, options: () => ({ assist: false, story: false, steady: false }) },
-    ...{ landing: () => site, line: (line) => void (seen.line = line), landed: () => undefined },
+    ...{
+      landing: () => (gathered ? site : undefined),
+      line: (line) => void (seen.line = line),
+      landed: () => undefined,
+    },
     ...{ spent: () => undefined, news: (words) => void seen.news.push(words) },
     ...{ where: () => stands.where, war: null },
-    company: () => ({ gathered: true, leads, flies: stands.whose }),
+    company: () => ({ gathered, leads, flies: stands.whose }),
     ...{ left: () => undefined, rejoin: () => undefined, aboard: () => true },
   });
   return { missions, squad, seen, stands };
@@ -100,6 +104,25 @@ test('a Company is heard from aboard and from the city, and whoever leads says w
   stands.where = null;
   missions.frame(true);
   assert.equal(seen.left, 2);
+});
+
+test('one alone whose page was loaded anew is called back to the mission they were on, and asks once', () => {
+  const { missions, seen, squad } = aboard(false, false);
+  missions.frame(true);
+  assert.deepEqual([seen.watched, missions.called], [['vessel', null], false]);
+  const commanders = [{ name: 'Harrow', player: 1, leads: true, at: 'vessel' }];
+  const start = { number: 2, seed: 7, planned: high };
+  squad.rally = { player: 1, seat: 0, commanders, planned: null, wait: null, start } as unknown as Rally;
+  missions.frame(true);
+  missions.frame(true);
+  assert.deepEqual(seen.news, ['Your squad is still at High Kite. Go to a transmat pad to join.']);
+  assert.deepEqual([missions.called, seen.left], [true, 0]);
+  squad.rally = { ...squad.rally, start: null };
+  missions.frame(true);
+  assert.deepEqual([missions.called, seen.left], [false, 1], 'it ended without them');
+  seen.watched = [];
+  missions.frame(true);
+  assert.deepEqual([seen.watched, seen.left], [[], 1], 'their own room is not kept awake for the deck');
 });
 
 test('the way back from a mission is held until what it paid is in the player’s file', () => {

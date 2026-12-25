@@ -187,6 +187,23 @@ fn a_mission_says_what_it_did_to_each_who_went() {
 }
 
 #[test]
+fn whoever_has_an_enemy_near_as_the_last_of_them_goes_does_not_walk_away_from_it() {
+    let mut run = squad();
+    put(&mut run, 1, [LANDING[0] + 90., LANDING[1]]);
+    let [x, z] = run.seen_by(1, |run| [run.player.x, run.player.z]);
+    let at = run.spawn(Kind::Husk, x + 29., z, 0.);
+    (run.host[at].hp, run.host[at].t) = (10., -1.);
+    assert_eq!(statuses(&run), ["standing"; 3], "one that has yet to appear is no enemy");
+    run.host[at].t = 1.;
+    assert_eq!(statuses(&run), ["standing", "carried", "standing"]);
+    assert_eq!(soldier(&run, 1).get("rescued"), Some(&Value::Array(vec![])));
+    run.host[at].x = x + 31.;
+    assert_eq!(statuses(&run), ["standing"; 3], "nobody is near them");
+    (run.host[at].x, run.host[at].hp) = (x + 5., 0.);
+    assert_eq!(statuses(&run), ["standing"; 3], "nor is one that is dead");
+}
+
+#[test]
 fn nobody_out_leaves_everyone_behind_and_the_last_to_fall_stood_alone() {
     let mut run = squad();
     put(&mut run, 0, [LANDING[0] - 60., LANDING[1]]);
