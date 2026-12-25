@@ -43,7 +43,7 @@ Each is the owner's to change.
 |---|---|
 | The film is 13 seconds: up into the turret through the player's own eyes, past the relay, out through the yard's north fence, and along the road until the view is the gunner's. It begins and ends on the player's own view, so neither end cuts | The drive out |
 | The film is 56 seconds, 4 more than it was. The change takes Adair, then Kovac and Moss, from the ground up, and the three turn and walk to the Axis | The Axis |
-| Seven new pieces, composed by the game's own code as the vessel's theme is: the mending, the drive out, the chase, the tank, the Axis, the dead, and the Foundries. The first four share one beat. Those of the films are written to their pictures, second by second | Music |
+| Seven new pieces, composed by the game's own code as the vessel's theme is: the mending, the drive out, the chase, the tank, the Axis, the dead, and the Foundries. The first four share one beat. Those of the films are written to their pictures, second by second. The owner has since had those of the Axis and the dead made again ([[The Axis Is Cold, and the Dead Are Mourned by Voices]]) | Music |
 | They take the place of the album's battle track and the boss's music on the road, of the album's two tracks for the way home, and of the silence under the Axis | Music |
 | Every other sound of the films is made from recordings the game already plays | Sound |
 | The commander says the names of the seven who were lost: Iles, Okafor, Reyes, Hale, Kovac, Adair and Moss. The owner's four lines from the old debrief are all still said, two over the planet and on the deck, and the last as the order to go on | The vessel |

@@ -67,7 +67,8 @@ function close(tracks, seconds) {
 }
 
 // The sections, by how many play, how soon they speak, how far apart they sit, how far out of tune they are (cents),
-// their vibrato, their release, how much of them the hall hears, and their dark and bright spectra.
+// their vibrato, their release, how much of them the hall hears, and their dark and bright spectra. `men` hum, `bass`
+// are the lowest strings, and `alone` is one cello.
 const SECTIONS = {
   strings: [7, 0.32, 0.39, 11, 7, 0.53, 0.67, 1160, 3560],
   horn: [3, 0.135, 0.21, 6, 3, 0.19, 0.87, 760, 2040],
@@ -77,6 +78,9 @@ const SECTIONS = {
   sub: [1, 0.118, 0.02, 0.5, 0, 0.34, 0.043, 190, 360],
   cello: [2, 0.165, 0.11, 3, 9, 0.245, 0.49, 1550, 3850],
   breath: [2, 0.115, 0.08, 3, 4, 0.16, 0.82, 900, 2700],
+  men: [9, 1.15, 0.5, 15, 6, 1.9, 1.25, 760, 1500],
+  bass: [6, 1.0, 0.42, 12, 3, 1.7, 0.7, 520, 1500],
+  alone: [1, 0.34, 0.02, 1, 9, 0.8, 0.8, 760, 1900],
 };
 /** How strong the partial `j`, at `hz`, is in a section's body. */
 function partial(kind, j, hz, f, roll) {
@@ -87,6 +91,10 @@ function partial(kind, j, hz, f, roll) {
       (0.126 + 1.1 * bump(hz, 540, 105) + 0.84 * bump(hz, 915, 195) + 0.25 * bump(hz, 2420, 312)) / pow(j, 0.79) +
       (j === 1 ? 0.15 : 0)
     );
+  if (kind === 'men') {
+    const hummed = 0.1 + 1.25 * bump(hz, 310, 90) + 0.5 * bump(hz, 720, 130) + 0.06 * bump(hz, 2500, 300);
+    return hummed / pow(j, 0.85) + (j === 1 ? 0.3 : 0);
+  }
   if (kind === 'horn' || kind === 'brass') {
     const form = kind === 'horn' ? 758 : 484;
     const body = 0.5 + 1.4 * bump(hz, form, form * 0.67) + 0.54 * bump(hz, form * 2.1, 300);
@@ -125,8 +133,9 @@ function turns(modes) {
   }
   return [soft, loud];
 }
-/** A section's note: each player with a seat, a pitch and a vibrato of its own, and a tone that opens as it swells. */
-function section(kind, f, held, expression, pan, roll) {
+/** A section's note: each player with a seat, a pitch and a vibrato of its own, and a tone that opens as it swells.
+ *  By its end it has slid to `slide` times its pitch. */
+function section(kind, f, held, expression, pan, roll, slide) {
   const [players, attack, width, cents, waver, release, , dark, bright] = SECTIONS[kind];
   const out = pair(round((held + release) * R));
   const [count, total] = [out[0].length, held + release];
@@ -149,7 +158,7 @@ function section(kind, f, held, expression, pan, roll) {
       modes.push([j, weight * exp(-hz / dark), weight * exp(-hz / bright), phase]);
     }
     const [soft, loud] = turns(modes);
-    const air = kind === 'breath' ? 0.089 : kind === 'bow' ? 0.053 : 0.019;
+    const air = kind === 'breath' ? 0.089 : kind === 'men' ? 0.045 : kind === 'bow' ? 0.053 : 0.019;
     let [spot, press, speed, power, breath] = [roll() * TABLE, 0, (tuned * TABLE) / R, 0, 0];
     for (let i = 0; i < count; i += 32) {
       const block = min(32, count - i);
@@ -171,6 +180,7 @@ function section(kind, f, held, expression, pan, roll) {
         if (kind === 'strings') press1 *= 0.79;
         if (kind === 'brass') press1 = min(1, press1 + 0.53 * accent);
         const swing = sin(phase1 + TAU * rate * now + 0.31 * sin(3 * now)) * (1 - exp(-4.1 * now));
+        speed1 *= pow(slide, smooth(x));
         speed1 *= 1 + depth * (swing + 0.25 * sin(5.6 * now + phase2)) + scoop * exp(-now * 21);
         const shape = smooth(now / rise) * smooth((total - now - start) / release);
         power1 = curve * shape * (1 + expression * 0.35 * (2 * x - 1));
@@ -303,6 +313,28 @@ function sweep(kind, seconds, pan, roll) {
   return scaled(out, 1 / rms(out));
 }
 
+// A metal plate's partials, each its pitch over the lowest and its strength.
+const PLATE = [[1, 1], [1.47, 0.6], [2.09, 0.7], [2.56, 0.36], [3.39, 0.3], [4.08, 0.2], [5.21, 0.1]];
+/** A plate bowed until it sings, and let go: its partials come and go against one another. */
+function plate(f, held, pan, roll) {
+  const count = round(held * R);
+  const out = pair(count);
+  for (const [ratio, weight] of PLATE)
+    for (const side of [0, 1])
+      for (const apart of [-1, 1]) {
+        const w = (TAU * f * ratio * (1 + apart * (0.0007 + 0.0011 * roll()))) / R;
+        const [phase, slow, turn] = [TAU * roll(), TAU * (0.07 + 0.2 * roll()), TAU * roll()];
+        const level = weight * sqrt(1 + (side ? pan : -pan)) * 0.5;
+        for (let i = 0; i < count; i++) {
+          const t = i / R;
+          const shape = pow(sin((Math.PI * t) / held), 1.8) * (0.55 + 0.45 * sin(turn + slow * t));
+          out[side][i] += level * shape * sin(phase + w * i);
+        }
+      }
+  close(out, min(0.6, held * 0.2));
+  return scaled(out, 0.9 / rms(out));
+}
+
 const between = (low, high) => low + (high - low) * chance();
 /** Lays a sound at `seconds`, around the loop's end, on the stage and in what the hall hears. */
 function lay(sound, seconds, level, send) {
@@ -314,12 +346,15 @@ function lay(sound, seconds, level, send) {
       sent[side][k] += v * send;
     }
 }
-/** One player, section or gesture at `beat`, a hand's width off it. */
+/** One player, section or gesture at `beat`, a hand's width off it. A section slides between a pair of notes. */
 function add(kind, beat, note, beats, level, pan = 0, expression = 0.2) {
   const roll = dice(floor(chance() * 4294967296));
   const seconds = beat * BEAT + between(-0.009, 0.009);
   const held = beats * BEAT;
-  if (SECTIONS[kind]) lay(section(kind, hertz(note), held, expression, pan, roll), seconds, level, SECTIONS[kind][6]);
+  if (SECTIONS[kind]) {
+    const [from, to = from] = [note].flat().map(hertz);
+    lay(section(kind, from, held, expression, pan, roll, to / from), seconds, level, SECTIONS[kind][6]);
+  } else if (kind === 'plate') lay(plate(hertz(note), held, pan, roll), seconds, level, 0.95);
   else if (kind === 'piano') lay(piano(hertz(note), held, pan, roll), seconds, level, 0.69);
   else if (DRUMS[kind]) lay(drum(kind, pan, roll), seconds, level, DRUMS[kind][3]);
   else lay(sweep(kind, held, pan, roll), beat * BEAT, level, 1.22);
@@ -341,6 +376,11 @@ function hit(kind, level, pan, ...beats) {
     add(kind, beat, 0, 1, level * weight * between(0.96, 1.025), pan);
   }
 }
+/** The beat of a film's second `at`. */
+const on = (at) => at / BEAT;
+/** A note, or a slide between two, held from one of a film's seconds to another. */
+const hold = (kind, from, to, names, level, pan = 0, swell = 0.6) =>
+  add(kind, on(from), names.split('>').map(semitone), on(to - from), level, pan, swell);
 /** The drive: short bows that turn through `chord` from `beat`, a letter of `turn` for each of its voices every
  *  `step` beats, struck harder where it is a capital. */
 function drive(beat, chord, turn, step, swell) {

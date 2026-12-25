@@ -2,66 +2,40 @@
 // commander at the windows (vesselFilm.ts), and the talk about the Foundries.
 
 /** The low note and the strings' chord under a bar. */
-function bed(beat, chord, swell, low = 0.32) {
-  add('sub', beat, chord[0], 3.95, low * swell);
+function bed(beat, chord, swell) {
+  add('sub', beat, chord[0], 3.95, 0.32 * swell);
   for (const voice of [1, 2, 3, 4])
     add('strings', beat + 0.05 * voice, chord[voice], 3.95, 0.1 * swell, voice % 2 ? 0.24 : -0.28, 1.1);
 }
 
-/** For the dead: a falling note for each name, the cello over them, and the five notes of the vessel's theme on the
- *  horns as the commander steps into the light. Its last bar leans on the theme's first. */
+/** For the dead: men humming four notes that only fall, twice; a cello that says them again, alone, on the empty deck;
+ *  and the men once more, on one chord, as the commander steps into the light. */
 function elegy() {
-  begin(0.8, 14, 0xe1e9);
-  const chords = harmony(
-    'd2 a2 d3 f3 a3',
-    'bb1 f2 d3 f3 a3',
-    'a1 f2 c3 f3 a3',
-    'g1 d3 g3 bb3 d4',
-    'd2 a2 f3 a3 d4',
-    'a1 e3 a3 e4 a4',
-    'd2 a2 d3 f3 a3',
-    'bb1 f2 d3 f3 a3',
-    'g1 d3 f3 bb3 d4',
-    'c2 g2 e3 g3 d4',
-    'f2 c3 f3 a3 c4',
-    'bb1 f3 bb3 d4 f4',
-    'd2 a2 d3 a3 d4',
-    'a1 e3 a3 c#4 e4',
-  );
-  const swells = [0.5, 0.55, 0.6, 0.85, 0.95, 0.8, 0.62, 0.6, 0.62, 0.7, 0.68, 0.85, 1.15, 1.2];
-  for (const [bar, chord] of chords.entries()) bed(4 * bar, chord, swells[bar]);
-  // One for each of the seven.
-  for (const [k, name] of ['d5', 'c5', 'bb4', 'a4', 'g4', 'f4', 'd4'].entries()) {
-    add('piano', 5 + k, semitone(name), 1.9, 0.24, 0.12);
-    add('piano', 5 + k + 0.02, semitone(name) - 24, 1.9, 0.17, -0.12);
+  begin(0.8, 14, 0xe1ea);
+  hold('sub', 0, 18.4, 'd1', 0.1265);
+  hold('sub', 32, 44, 'd1', 0.165);
+  for (const [at, each, level] of [[0.5, 2.3, 0.14], [9.5, 2.15, 0.17]])
+    for (const [k, chord] of ['f3 d3 d2', 'e3 c3 c2', 'd3 bb2 bb1', 'c3 a2 a1'].entries()) {
+      const [from, [top, middle, low]] = [at + k * each, chord.split(' ')];
+      hold('men', from, from + each * 1.12, top, level, -0.25, 0.7);
+      hold('men', from + 0.1, from + each * 1.12, middle, level * 0.95, 0.3, 0.7);
+      hold('bass', from, from + each * 1.1, low, level * 1.25, 0, 0.6);
+    }
+  let at = 19.4;
+  for (const [name, seconds] of [['f3', 2.6], ['e3', 1.4], ['d3', 3.4], ['', 1.2], ['c3', 2.2], ['a2', 3.6]]) {
+    if (name) hold('alone', at, at + seconds * 0.98, name, 0.17, -0.1, 0.7);
+    at += seconds;
   }
-  line('cello', 0, '-:1 a3 d4 c4 | a3:3 g3 | f3:4', 0.24, -0.15, 0.97, 0.8);
-  line('cello', 12, 'd4:1.5 bb3:.5 g3:2 | a3:1.5 d4:1.5 f4 | d4:2 c#4:2 | d3:4', 0.27, -0.15, 0.97, 0.8);
-  line('strings', 12, 'g4:2 bb4:2 | a4:3 f4 | e4:4', 0.14, 0.26, 0.98, 1);
-  line('choir', 12, 'd4/g4:4 | d4/f4:4 | d4/e4:2 c#4/e4:2', 0.085, 0.1);
-  // On the deck the piano is alone with them.
-  line('piano', 24, 'a4:1.5 d4:.5 f4:2 | -:1 f4 d4:2 | bb3:1 f4 d4:2', 0.17, 0.25, 1.6);
-  line('piano', 36, 'g4:1.5 e4:.5 d4:2 | c4:2 f4 a4', 0.17, 0.25, 1.6);
-  line('cello', 32, 'd3:2 g3:2 | e3:2 g3:2 | a3:3 g3', 0.15, -0.2, 0.97, 0.7);
-  // The commander comes.
-  line('cello', 44, 'f3:1.5 g3:.5 bb3:2', 0.22, -0.18, 0.97, 0.9);
-  line('strings', 44, 'd4:2 f4:2', 0.13, 0.25, 0.98, 1.1);
-  line('horn', 48, 'd4:1.5 a4:1.5 g4 | e4:2 a4:2', 0.33, 0.12, 0.96, 0.6);
-  line('strings', 48, 'f4:2 d5:2 | c#5:4', 0.17, -0.25, 0.98, 1.2);
-  line('choir', 48, 'd4/a4:4 | c#4/e4:4', 0.1, 0.12);
-  line('brass', 48, 'd3:3 a2 | a2:4', 0.17, 0.05, 0.96, 0.6);
-  hit('war', 0.3, 0, [12, 0.7], [16, 0.7], [22, 0.6], [44, 0.6], 48, [49.5, 0.6], [52, 0.9]);
-  hit('kick', 0.24, 0, [24, 0.7], [24.5, 0.4], [32, 0.7], [32.5, 0.4], [40, 0.8], [40.5, 0.5]);
-  hit('kick', 0.24, 0, 45, [45.5, 0.6], 46, 47);
-  hit('impact', 0.4, 0, [12, 0.7], [48, 0.9]);
-  for (const [kind, beat, beats, level, pan] of [
-    ['air', 0, 10, 0.05, 0.25],
-    ['wash', 8, 4, 0.03, -0.2],
-    ['air', 21, 9, 0.035, -0.2],
-    ['wash', 44, 4, 0.045, 0.2],
-    ['roll', 52, 4, 0.05, 0.1],
-  ])
-    add(kind, beat, 0, beats, level, pan);
+  hold('bass', 20, 33, 'd2', 0.08, 0.2, 0.4);
+  hold('men', 32.4, 38, 'd3', 0.13, -0.3, 1.7);
+  hold('men', 32.8, 38, 'a2', 0.14, 0.3, 1.7);
+  hold('men', 37.6, 43.6, 'd3', 0.18, -0.3, 1.7);
+  hold('men', 37.8, 43.6, 'a2', 0.18, 0.3, 1.7);
+  hold('men', 38, 43.6, 'f3', 0.12, 0, 1.7);
+  hold('bass', 32.4, 43.6, 'd2', 0.22, 0, 1.6);
+  hit('war', 0.26, 0, [on(0.6), 0.6], [on(9.5), 0.7], [on(39.2), 1]);
+  add('air', 0, 0, on(16), 0.04, 0.25);
+  add('air', on(16), 0, on(18), 0.045, -0.2);
 }
 
 /** The Foundries, talked over: a colour for each as the commander comes to them, over a pulse that waits. */

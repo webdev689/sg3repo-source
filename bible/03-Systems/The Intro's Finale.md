@@ -70,7 +70,8 @@ script, its road and its films belong to the intro.
 - **The music** is a piece for each part, composed by code as the game is deployed (`tools/stargrim/derive_finale.py`,
   on the instruments of `scoreKit.cjs.in`). On the sound sheet a cue's `starts` says whether it comes in on a beat or a
   bar of the music before it, or with its film's first frame; a film's piece that loads late joins the picture where it
-  has got to. `AudioBank` readies the pieces that come next, and lets go of the ones behind.
+  has got to. `AudioBank` readies the pieces that come next, and lets go of the ones behind. The Axis's has no tune and
+  no beat, and the dead's is men humming and one cello ([[The Axis Is Cold, and the Dead Are Mourned by Voices]]).
 - **What the page asks of the ring** is the stage's `transmat`: `cut` in the yard, where it brings things and takes
   nobody.
 - **The rules speak every line** from the cut ring on, so a caption and its beat cannot part.
