@@ -60,12 +60,12 @@ Each vessel counts its own, as the Game Design has it: one player's call never s
 | A Flamethrower tank | 8 seconds of fire, two spares | 18.6 seconds, three spares |
 | A Lobber drum | 6 rounds, two spares | 10 rounds, two spares |
 
-- **What the game already has.** The Kinetic strike waits 20 seconds and Field supplies 18, against 80 seconds and 3
-  minutes in Helldivers 2. The intro is timed around the short waits, so they stay.
+- **What the game already has.** The Kinetic strike waits 20 seconds, against 80 in Helldivers 2. Field supplies waited
+  18, and by the owner's word now wait its 3 minutes on every mission after the intro
+  ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
 
-Helldivers 2's ship upgrades are a reference for the ranks in
-[[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]: one more pass before a rearm, half the wait
-between passes, a rearm 20% shorter, and 10% off the wait for orbital strikes, support weapons and packs.
+Helldivers 2's ship upgrades are the reference for the higher ranks:
+[[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]].
 
 The figures were read from the Helldivers Wiki on 24 December 2026, each from its own page. The wiki gave the game's
 version as 1.008.001.

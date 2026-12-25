@@ -152,7 +152,7 @@ export const operationsStyle = `
  #pause.opScreen [data-tab=modules] .opTwo section{min-height:0}
  #pause .opBuy>div:not(:only-child){justify-content:center}
 }
-/* Held sideways, it shows the picture beside the name. */
+/* Held sideways, it shows the picture beside the name, and the ranks two by two. */
 @media(max-height:420px) and (min-aspect-ratio:4/5){
  #pause.opScreen :is([data-tab=ordnance],[data-tab=modules]) .opMain{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr) 38%}
  #pause.opScreen :is([data-tab=ordnance],[data-tab=modules]) #opDetail{display:contents}
@@ -160,6 +160,9 @@ export const operationsStyle = `
  #pause :is([data-tab=ordnance],[data-tab=modules]) .opName{grid-area:1/1;align-self:center}
  #pause :is([data-tab=ordnance],[data-tab=modules]) :is(.opTwo,.opBrings,.opBuy){grid-column:1/-1}
  #pause .opTwo section{min-height:0}
+ #pause.opScreen [data-tab=ordnance] .opTwo{grid-template-columns:1fr}
+ #pause.opScreen [data-tab=ordnance] .opTwo :is(section+section,h4){display:none}
+ #pause .opRanks{grid-template-columns:5fr 3fr}
  #pause.opScreen .opIcon{display:none}
  #pause.opScreen #opGear .opIcon{display:block}
 }

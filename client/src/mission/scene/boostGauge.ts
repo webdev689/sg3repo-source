@@ -9,7 +9,7 @@ import type { Edges } from './screen.ts';
 
 type Pack = Pick<Run, 'p' | 'action'>;
 
-// Ground takeoff spends 10 before the 14 needed to fire. A fall skips that cost.
+// Ground takeoff spends 10 before what a boost needs to fire. A fall skips that cost.
 // Only the airborne state changes the jump binding's prompt to BOOST.
 export function boostState({ p, action }: Pack) {
   const m = p.motion;
@@ -25,14 +25,15 @@ export function boostState({ p, action }: Pack) {
   )
     return 'wait';
   const air = m.kind === 'jump' || m.kind === 'fall';
-  if (p.tired || p.stam < (air ? 14 : 24)) return 'low';
+  const takes = m.takes ?? 14;
+  if (p.tired || p.stam < (air ? takes : takes + 10)) return 'low';
   return air ? 'armed' : 'ready';
 }
 
-// The room publishes 1 - remaining / 180. Recover the whole tick before rounding
+// The room publishes 1 - remaining / all of them. Recover the whole tick before rounding
 // up to a tenth, so the very last tick still shows 0.1S.
-export function boostTime(charge: number) {
-  const ticks = Math.round((1 - charge) * 180);
+export function boostTime(charge: number, all = 180) {
+  const ticks = Math.round((1 - charge) * all);
   return (Math.ceil((ticks * 10) / TICK_HZ) / 10).toFixed(1) + 'S';
 }
 
@@ -51,7 +52,7 @@ export function drawBoostGauge(
   const low = state === 'low';
   const charging = state === 'charging';
   const light = low ? C.gold : state === 'wait' ? C.blue : boostTint;
-  const label = charging ? boostTime(m.charge) : low ? 'LOW' : state === 'wait' ? 'WAIT' : 'READY';
+  const label = charging ? boostTime(m.charge, m.recharge) : low ? 'LOW' : state === 'wait' ? 'WAIT' : 'READY';
 
   // Keep the status plate inside the weapon column. With touch and an active
   // effect, tuck the rail below the label so the stick stays clear on the left.

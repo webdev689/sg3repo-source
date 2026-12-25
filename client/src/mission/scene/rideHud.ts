@@ -1,7 +1,7 @@
 // The readings of a player in a vehicle's turret, in the chase and on a battlefield alike: the crosshair and where the
 // barrel truly points, the hull and the heat, and who is about to fire.
 import { fullHealth } from '../../platform/fieldSoldier.ts';
-import type { Arms, PursuitState, VehicleState } from '../../rules/vehicles.ts';
+import type { Arms, PursuitState, Supplies, VehicleState } from '../../rules/vehicles.ts';
 import type { Mount } from '../mount.ts';
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
@@ -179,7 +179,7 @@ export function crosshair(car: VehicleState, mount: Mount) {
   ctx.restore();
 }
 
-const GUNS: Readonly<Record<Arms, string>> = {
+const GUNS: Readonly<Record<Exclude<Arms, 'rack'>, string>> = {
   roof: 'Twin guns',
   auto: 'Autocannon',
   cannon: 'Cannon',
@@ -190,10 +190,10 @@ export const LOADS = 2.1;
 
 /** A vehicle's gun, with its foot at `foot`: how hot it is, or how far its next shell is in, and its rounds left. */
 export function gunPanel({ turret, roam, frame }: VehicleState, { rounds }: Mount, foot: number) {
-  if (!rounds) return;
+  const arms = roam?.arms ?? (frame === 'meerkat' ? 'cannon' : 'roof');
+  if (!rounds || arms === 'rack') return;
   const { bevel, box, text: write } = fieldPen(ctx, ARMORY);
   const { x, hub: wide } = fieldLayout(edge);
-  const arms = roam?.arms ?? (frame === 'meerkat' ? 'cannon' : 'roof');
   const loads = arms === 'cannon',
     share = loads ? 1 - clamp(turret.wait / LOADS) : clamp(turret.heat),
     top = foot - 42;
@@ -208,6 +208,20 @@ export function gunPanel({ turret, roam, frame }: VehicleState, { rounds }: Moun
   }
   write('AMMO', x + 9, top + 30, C.cloud);
   write(`${left} / ${all}`, x + wide - 9, top + 30, left < all / 4 ? (left ? C.gold : C.warn) : C.hot, 1, 1);
+}
+
+/** What is left on a Panther's rack, with its foot at `foot`: a crate for each. */
+export function rackPanel([left, all]: Supplies, foot: number) {
+  const { bevel, box, text: write } = fieldPen(ctx, ARMORY);
+  const { x, hub: wide } = fieldLayout(edge);
+  const top = foot - 28;
+  bevel(x, top, wide, 28, 5, C.ink, '#101b29ef', true);
+  write('SUPPLIES', x + 9, top + 5);
+  write(`${left} / ${all}`, x + wide - 9, top + 5, left ? C.hot : C.warn, 1, 1);
+  for (let i = 0; i < all; i++) {
+    box(x + 9 + i * 12, top + 16, 10, 7, i < left ? C.teal : '#394649');
+    if (i < left) box(x + 9 + i * 12, top + 18, 10, 1, C.ink);
+  }
 }
 
 /** The hull in place of the player's health while they are in it, and the gun's cool its second rail. */

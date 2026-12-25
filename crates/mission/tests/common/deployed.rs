@@ -4,6 +4,7 @@ use super::ground::{self, Building, Ground, Solid};
 use super::{IDLE, PLAIN, Rig, ticks};
 use mission::json::{Value, parse};
 use mission::land::Land;
+use mission::ordnance::PIECES;
 use mission::stage::Stage;
 use mission::tables::Kind;
 
@@ -36,6 +37,13 @@ pub fn among(solids: &[Solid], buildings: &[Building<'_>], brought: [u32; 4]) ->
     (me.x, me.z, me.yaw, me.pitch) = (0., 40., 0., 0.);
     me.motion.height = LEVEL;
     rig.tick(IDLE);
+    rig
+}
+
+/// The same as `deployed`, with every piece at a rank.
+pub fn ranked(rank: u32, brought: [u32; 4]) -> Rig {
+    let mut rig = deployed(&[], brought);
+    rig.run.support.calls.ranks = [rank; PIECES];
     rig
 }
 

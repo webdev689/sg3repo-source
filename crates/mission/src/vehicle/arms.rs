@@ -9,6 +9,7 @@ use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, min, mix};
 use crate::ordnance::blast::{girth, height};
 use crate::ordnance::lobber::{Burst, LOB, SHELL};
+use crate::ordnance::ranks::{STOCK, at};
 use crate::ordnance::sight::{Met, along, dot, meets, unit_of};
 use crate::run::Run;
 use core::f64::consts::FRAC_PI_4;
@@ -31,7 +32,11 @@ pub(crate) enum Arms {
     Autocannon,
     Cannon,
     Launcher,
+    /// None: a Panther with supplies on its tail in place of a turret, for whoever is beside it.
+    Rack,
 }
+/// The covered ring on the roof of a Panther without a turret, as `Mount::house` has a turret.
+pub(crate) const RACK: [f64; 3] = [0.7, -0.18, 0.7];
 
 /// One gun's own numbers.
 #[derive(Clone, Copy, Debug)]
@@ -61,23 +66,30 @@ impl Arms {
             Self::Autocannon => "auto",
             Self::Cannon => "cannon",
             Self::Launcher => "launcher",
+            Self::Rack => "rack",
         }
     }
 
-    /// The rounds a vehicle comes down with, all it ever has: Helldivers 2's car, walker and tank carry as many, and
-    /// the launcher eight of the Lobber's drums.
+    /// The rounds a vehicle comes down with, or the supplies, all it ever has: Helldivers 2's cars, walker and tank
+    /// carry as many, and the launcher eight of the Lobber's drums.
     const fn rounds(self) -> u32 {
         match self {
             Self::Roof => 600,
             Self::Autocannon => 200,
             Self::Cannon => 31,
             Self::Launcher => 48,
+            Self::Rack => 8,
         }
+    }
+
+    /// As many as that for a vehicle called at a rank.
+    pub(crate) fn stock(self, rank: u32) -> u32 {
+        (f64::from(self.rounds()) * at(STOCK, rank)) as u32
     }
 
     pub(crate) const fn gun(self) -> Gun {
         match self {
-            Self::Roof => Gun {
+            Self::Roof | Self::Rack => Gun {
                 speed: 0.,
                 drop: 0.,
                 gap: 0.135,
@@ -217,7 +229,7 @@ impl Vehicle {
     /// The rounds it has left, of how many it came with.
     pub(super) fn rounds(&self) -> [u32; 2] {
         let own = if self.frame == Frame::Panther { Arms::Roof } else { Arms::Cannon };
-        let all = self.arms().unwrap_or(own).rounds();
+        let all = self.arms().unwrap_or(own).stock(self.roam.map_or(1, |roam| roam.rank));
         [all.saturating_sub(self.turret.spent), all]
     }
 
@@ -360,7 +372,7 @@ impl Run {
         let met = if let Struck::Land(met) = struck { Some(met) } else { None };
         let face = met.map_or(back, |met| self.facing_of(&met));
         match round.arms {
-            Arms::Roof => {}
+            Arms::Roof | Arms::Rack => {}
             Arms::Cannon => self.lob_bursts(Burst { at, way: face, met, line }, &SHELL),
             Arms::Launcher => self.lob_bursts(Burst { at, way: face, met, line }, &LOB),
             Arms::Autocannon => match struck {

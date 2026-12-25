@@ -17,7 +17,7 @@ import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
 import { missionPins, missionStrips } from './missionHud.ts';
 import { drawMates } from './squadHud.ts';
-import { bracket, crosshair, foePin, gunPanel, hull, LOADS } from './rideHud.ts';
+import { bracket, crosshair, foePin, gunPanel, hull, LOADS, rackPanel } from './rideHud.ts';
 import { clamp, cos, hypot, max, pi, sin } from './shared.ts';
 import { strikeFlash } from './strikeScene.ts';
 
@@ -152,9 +152,12 @@ function plan(x: number, y: number, car: Car) {
   box(x - 22, y - 12, 2, 25, sideOf(3));
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(turret.yaw - car.yaw);
-  rect(-4.5, -4.5, 9, 9, C.night);
-  rect(-1, -18, 2, 14, C.night);
+  if (!roam.supplies) ctx.rotate(turret.yaw - car.yaw);
+  if (roam.supplies) rect(-5, 7, 10, 6, roam.supplies[0] ? C.teal : C.night);
+  else {
+    rect(-4.5, -4.5, 9, 9, C.night);
+    rect(-1, -18, 2, 14, C.night);
+  }
   ctx.restore();
 }
 
@@ -181,6 +184,7 @@ function panel(car: Car, ride: Seat) {
   write(`HULL ${whole}%`, x + 58, y + 35, whole < 50 ? C.warn : whole < 96 ? C.gold : C.teal);
   if (roam.dirt > 0.6) write('MUD', x + wide - 8, y + 35, '#a5815b', 1, 1);
   if (gunned(ride)) gunPanel(car, ride, y - 2);
+  else if (roam.supplies) rackPanel(roam.supplies, y - 2);
 }
 
 /** What Use and the other seats' keys do beside one, for whoever is on foot. */
@@ -192,15 +196,18 @@ export function hatchHint(): Parameters<typeof hint> | undefined {
   const use = touchMode ? 'USE' : padMode ? 'A' : 'E';
   const does = {
     wheel: car.frame === 'meerkat' ? 'Climb in' : 'Drive the Panther',
-    gun: 'Take the gun',
+    gun: car.roam.supplies ? 'Ride along' : 'Take the gun',
     left: 'Ride along',
     right: 'Ride along',
   }[hatch.does];
+  const gun = hatch.gun && hatch.does !== 'gun',
+    rear = (hatch.left || hatch.right) && hatch.does === 'wheel';
+  const [front, behind] = touchMode ? ['FRONT', 'RIDE'] : padMode ? ['RB', 'D-pad ← →'] : ['G', 'J K'];
+  // With no turret the gunner's seat is one more to ride in.
+  const rides = [gun && car.roam.supplies ? front : '', rear ? behind : ''].filter(Boolean).join(' ');
   const others = [
-    ...(hatch.gun && hatch.does !== 'gun' ? [`${touchMode ? 'GUN' : padMode ? 'RB' : 'G'}   Gun`] : []),
-    ...((hatch.left || hatch.right) && hatch.does === 'wheel'
-      ? [`${touchMode ? 'RIDE' : padMode ? 'D-pad ← →' : 'J K'}   Ride`]
-      : []),
+    ...(gun && !car.roam.supplies ? [`${touchMode ? 'GUN' : front}   Gun`] : []),
+    ...(rides ? [`${rides}   Ride`] : []),
   ];
   return [
     [`Hold ${use}   ${does}`, ...others].join('     '),
@@ -232,7 +239,7 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
           )
         : wheel
           ? key('W A S D   Drive     Q   Look behind', 'Left stick   Steer     RT LT   Drive', 'Left thumb   Drive')
-          : ride.chair === 'gun'
+          : gunned(ride)
             ? key(
                 'Mouse   Aim     Z   Aim closer',
                 'Right stick   Aim     LT   Aim closer',

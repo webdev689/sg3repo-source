@@ -26,6 +26,9 @@ Each is the owner's to change. The numbers come from Helldivers 2's vehicles
 | Meerkat Cannon | The Bastion tank: 31 shells | 31 |
 | Meerkat Launcher | None of its vehicles has one. Its belt-fed launcher for a soldier holds 120 weaker grenades | 48, as many as eight of the Lobber's drums |
 
+Rank 3 gives each half as many again
+([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
+
 - **Nothing in the field refills one**, as in Helldivers 2: not an ammo crate, a repair, nor the Ordnance Pack, which is
   only for ordnance weapons ([[Only the Ordnance Pack Refills Ordnance Weapons]]). The next one called down comes full.
 - **The rounds stay with the vehicle.** Whoever takes its gun next has what is left.

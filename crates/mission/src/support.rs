@@ -8,13 +8,15 @@ use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::ordnance::heavy::{Landed, waits};
 use crate::ordnance::motors::motor;
-use crate::ordnance::{BEAM, Calls, reach, strikes};
+use crate::ordnance::ranks::at;
+use crate::ordnance::{BARRAGE, BEAM, Calls, RAILCANNON, guns::falls_within, reach, strikes};
 use crate::parts::{Action, HitKind, Ordnance, Stain, Thrown};
 use crate::refit::{STRIKE_WAIT, STRIKES, SUPPLY_WAIT};
 use crate::run::Run;
 use crate::squad::Cause;
 use crate::tables::{Kind, RELEASE, STORES};
-use alloc::vec::Vec;
+
+mod supplies;
 
 pub const GATLING: u32 = 1;
 pub const SUPPLY: u32 = 2;
@@ -30,6 +32,8 @@ const HELD_UP: f64 = 0.24;
 const RELEASE_AT: f64 = 0.66;
 const LOCK_AT: f64 = 1.39;
 const IMPACT_AT: f64 = 2.39;
+/// The seconds between two calls of the supplies in the opening.
+const OPENING_WAIT: f64 = 18.;
 /// Seconds from the lock to the link that brings a weapon or a pack.
 const LINK_OPENS: f64 = 0.35;
 
@@ -57,17 +61,16 @@ pub struct Support {
 }
 
 impl Support {
-    /// The support a mission starts with, its strike at `rank`.
-    pub(crate) fn at(rank: u32) -> Self {
-        let strikes = STRIKES[rank as usize - 1];
+    /// The support a mission starts with, for what the commander brings and the ranks they have it at.
+    pub(crate) fn holding(calls: Calls) -> Self {
         Self {
             selected: 0,
-            strikes,
+            strikes: at(STRIKES, calls.rank(STRIKE)),
             flight: None,
             impact: None,
             supplies: None,
             shared: 0,
-            calls: Calls::default(),
+            calls,
             selected_at: 0.,
             expires: [0.; 4],
         }
@@ -76,7 +79,7 @@ impl Support {
 
 impl Default for Support {
     fn default() -> Self {
-        Self::at(1)
+        Self::holding(Calls::default())
     }
 }
 
@@ -90,10 +93,18 @@ impl Support {
                 out.number("age", event.age);
                 out.number("x", event.x);
                 out.number("z", event.z);
+                self.write_reach(event.slot, out);
                 out.close("}");
             } else {
                 out.null(key);
             }
+        }
+    }
+
+    /// How far one of the vessel's guns reaches from its beacon at its rank.
+    fn write_reach(&self, piece: u32, out: &mut Writer<'_>) {
+        if matches!(piece, BARRAGE..=RAILCANNON) {
+            out.number("reach", falls_within(piece, self.calls.rank(piece)));
         }
     }
 
@@ -104,18 +115,14 @@ impl Support {
 }
 
 impl Run {
-    /// The rank the commander's vessel has the ordnance of `slot` at.
-    pub(crate) fn rank_of(&self, slot: u32) -> u32 {
-        let refit = self.profile.intro.as_ref().map(|intro| intro.refit).unwrap_or_default();
-        refit.ranks[slot as usize - 1]
-    }
-
-    /// The seconds a slot waits once it is called.
+    /// The seconds a slot waits once it is called. The opening is timed round its own short wait for supplies.
     pub(crate) fn wait_after(&self, slot: u32) -> f64 {
+        let rank = self.support.calls.rank(slot);
         self.worlds.wait()
             * match slot {
-                SUPPLY => SUPPLY_WAIT[self.rank_of(slot) as usize - 1],
-                STRIKE => STRIKE_WAIT[self.rank_of(slot) as usize - 1],
+                SUPPLY if self.brings() => at(SUPPLY_WAIT, rank),
+                SUPPLY => OPENING_WAIT,
+                STRIKE => at(STRIKE_WAIT, rank),
                 _ => 0.,
             }
     }
@@ -378,7 +385,7 @@ impl Run {
             if let Some((arms, flight)) = vehicle {
                 self.support.flight = None;
                 self.handed_over();
-                self.drop_vehicle(arms, flight.x, flight.z);
+                self.drop_vehicle(flight.slot, arms, flight.x, flight.z);
                 return;
             }
             if let Some(flight) = self.support.flight.filter(|flight| self.brings() && waits(flight.slot)) {
@@ -386,6 +393,7 @@ impl Run {
                 self.handed_over();
                 self.works.landed.push(Landed {
                     piece: flight.slot,
+                    rank: self.support.calls.rank(flight.slot),
                     at: [flight.x, flight.z],
                     born: self.t + LINK_OPENS,
                 });
@@ -413,80 +421,6 @@ impl Run {
                 self.shake = 0.19;
                 self.heavy_down();
             }
-        }
-    }
-
-    /// Every commander's support, the player's first.
-    fn every_support(&self) -> impl Iterator<Item = &Support> {
-        let others = self.squad.iter().flat_map(|squad| squad.commanders());
-        core::iter::once(&self.support).chain(others.map(|own| &own.support))
-    }
-
-    fn every_support_mut(&mut self) -> impl Iterator<Item = &mut Support> {
-        let others = self.squad.iter_mut().flat_map(|squad| squad.commanders_mut());
-        core::iter::once(&mut self.support).chain(others.map(|own| &mut own.support))
-    }
-
-    /// The supply crates the player has not had their share of, whoever called them, the nearest first.
-    fn crates(&self) -> Vec<[f64; 2]> {
-        let open = self.every_support().filter(|support| !support.had(self.seat));
-        let mut crates: Vec<_> = open.filter_map(|support| support.supplies).collect();
-        let far = |at: &[f64; 2]| self.near(at[0], at[1]);
-        let nearest = (0..crates.len()).min_by(|&a, &b| far(&crates[a]).total_cmp(&far(&crates[b])));
-        if let Some(nearest) = nearest {
-            crates.swap(0, nearest);
-        }
-        crates
-    }
-
-    /// The supply crate, once the player can reach it to collect it.
-    pub(crate) fn supplies_near(&self) -> Option<[f64; 2]> {
-        self.crates().first().copied().filter(|&[x, z]| self.outside() && self.near(x, z) < 2.8)
-    }
-
-    pub(crate) fn collect_supplies(&mut self) -> bool {
-        let Some(at) = self.supplies_near() else { return false };
-        let (seat, all) = (self.seat, (1 << self.seats()) - 1);
-        let mine = |support: &&mut Support| support.supplies == Some(at) && !support.had(seat);
-        let caller = self.every_support_mut().find(mine);
-        if let Some(support) = caller {
-            support.shared |= 1 << seat;
-            if support.shared == all {
-                (support.supplies, support.shared) = (None, 0);
-            }
-        }
-        self.resupply(at[0], at[1]);
-        true
-    }
-
-    /// Leaves supplies at a place on the ground, unless what every commander called still lies somewhere.
-    pub(crate) fn leave_crate(&mut self, at: [f64; 2]) -> bool {
-        let free = self.every_support_mut().find(|support| support.supplies.is_none());
-        let left = free.is_some();
-        if let Some(support) = free {
-            (support.supplies, support.shared) = (Some(at), 0);
-        }
-        left
-    }
-
-    /// What a crate at a point holds: rounds, frags and a dressing.
-    pub(crate) fn resupply(&mut self, x: f64, z: f64) {
-        self.stock_up();
-        self.sound_at("supply", x, z);
-        if let Some(gun) = self.gun.filter(|gun| gun.ordnance() && self.brings()) {
-            self.advise(&["Ammo crates don't fit the ", gun.name(), "."].concat());
-        }
-    }
-
-    pub(crate) fn stock_up(&mut self) {
-        self.resupply_primary(crate::armory::SUPPLY);
-        self.frags = self.issued_frags();
-        if self.wounded() {
-            self.restore(self.soldier.cartridge());
-        }
-        if self.stage.lent {
-            self.issue_patches();
-            self.share_patches();
         }
     }
 
@@ -558,6 +492,8 @@ impl Run {
                     out.flag("near", self.supplies_near().is_some());
                 } else if support.selected == BEAM && self.beneath_vessel(x, z).1 {
                     out.flag("covered", true);
+                } else {
+                    support.write_reach(support.selected, out);
                 }
                 out.close("}");
             } else {

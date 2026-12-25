@@ -28,9 +28,11 @@ code:
 # Ordnance
 
 What a commander calls down on a mission. They bring four pieces, picked in the Ordnance tab of
-[[The Vessel's Stations]], and each has [[Ordnance Takes Its Numbers From Helldivers 2|Helldivers 2's limits]].
-A faction that holds a Frost planet waits a tenth less for every piece, and for the Fletcher to rearm, as it does for
-the rest of its vessel's support (`supplies.rs`). That it holds for ordnance too is Claude's call.
+[[The Vessel's Stations]], and each has [[Ordnance Takes Its Numbers From Helldivers 2|Helldivers 2's limits]]. What is
+said here is of each at its first rank. Ranks 2 to 4 give more
+([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]), from the tables in
+`ordnance/ranks.rs`. A faction that holds a Frost planet waits a tenth less for every piece, and for the Fletcher to
+rearm, as it does for the rest of its vessel's support (`supplies.rs`). That it holds for ordnance too is Claude's call.
 
 ## Calling one
 
@@ -90,15 +92,15 @@ Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordn
 
 ## The vehicles
 
-The Panther and the Meerkat's Autocannon, Cannon and Launcher come down in their drop frame and are driven anywhere:
-[[Called Vehicles]].
+The Panther, the Panther Supply and the Meerkat's Autocannon, Cannon and Launcher come down in their drop frame and are
+driven anywhere: [[Called Vehicles]].
 
 ## With others on a mission
 
 - **Each commander has their own four pieces**, at the ranks their own vessel was bought, with their own waits. A
   Company's strikes work side by side: two beams burn at once.
-- **What a link brings lies there for whoever takes it first**, whoever called it. A weapon stays with its commander
-  until another takes its place. In Last Stand it is left behind with the soldier who had it.
+- **What a link brings lies there for whoever takes it first**, whoever called it, at its caller's rank. A weapon stays
+  with its commander until another takes its place. In Last Stand it is left behind with the soldier who had it.
 - **The others see and hear a commander's weapon**: it is in their soldier's hands and the pack on their back, each
   jet of fire is its own, and its sounds come from where they stand.
 - **Everyone sees and hears every strike.** The other commanders have its marks, its warning to get clear and the name
@@ -125,8 +127,8 @@ The Panther and the Meerkat's Autocannon, Cannon and Launcher come down in their
 
 ## Adding a piece
 
-1. Give it the next number in `ordnance.rs`, its limit there, its row in `ORDNANCE` (`refit.rs`) and in
-   `platform/ordnance.ts`, whose lists a test holds to the rules'.
+1. Give it the next number in `ordnance.rs`, its limit there, its ranks in `ordnance/ranks.rs`, its row in `ORDNANCE`
+   (`refit.rs`) and in `platform/ordnance.ts`, whose lists a test holds to the rules'.
 2. Give it its work in a file of its own in `crates/mission/src/ordnance`, its clock in `clock.ts`, its picture in
    `mission/ordnance` and its readout in `strikeCue.ts`.
 3. Play it with `?operation=hold&seed=3&bring=` and four pieces' ids in the address.

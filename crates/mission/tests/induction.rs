@@ -315,7 +315,8 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
         (rank(SUPPLY, 4), Some(RANK_ALLOY[3])),
         (rank(SUPPLY, 5), None),
         (level(0, 1), Some(LEVEL_ALLOY[0])),
-        (rank(0, 2), None),
+        (rank(0, 2), Some(RANK_ALLOY[1])),
+        (rank(0, 3), None),
         (level(3, 1), None),
         (rank(ORDNANCE.len(), 1), None),
     ] {
@@ -397,7 +398,7 @@ fn a_vessel_keeps_its_levels_and_ranks_and_one_from_before_them_is_basic() {
     // A rank there is not on sale is the nearest that is, and ordnance the rules do not know is left out.
     let ranks = |ranks: &str| read(&format!("\"ordnance\":{ranks}")).unwrap().ranks[..4].to_vec();
     assert_eq!(ranks(r#"{"supply":3,"strike":4}"#), [1, 3, 4, 1]);
-    assert_eq!(ranks(r#"{"supply":0,"strike":9,"gatling":4,"rover":2}"#), [1; 4]);
+    assert_eq!(ranks(r#"{"supply":0,"strike":9,"gatling":4,"rover":2}"#), [4, 1, 1, 1]);
     let mut unnamed = extract().run.profile;
     unnamed.intro.as_mut().unwrap().refit.levels[0] = 1;
     assert!(unnamed.normalized().is_none());
