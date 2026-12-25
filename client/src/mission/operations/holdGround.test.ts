@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findsAt } from '../../../../shared/missionPay.ts';
 import { missionFrom } from '../../rules/mission.ts';
-import { holdGround, holdWithin } from './holdGround.ts';
+import { holdGround, holdRegion, holdWithin } from './holdGround.ts';
 import { firsts } from './provinces.ts';
 
 const MODULE = new WebAssembly.Module(
@@ -15,7 +15,7 @@ const FILE = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Dorset' };
 
 test('the rules take the place each world makes, and land the soldier armed on its ground', () => {
   for (const [i, province] of firsts.entries()) {
-    const { region, place, parts, land, orders, hold } = holdGround(province, SEEDS[i]!, i % 5),
+    const { region, place, parts, land, orders, hold } = holdGround(holdRegion(province, SEEDS[i]!), i % 5),
       { id } = province;
     const mission = missionFrom(MODULE);
     mission.make(FILE, { assist: false, story: false, steady: false }, 1847);
@@ -47,7 +47,7 @@ test('the rules take the place each world makes, and land the soldier armed on i
 });
 
 test('the same seed makes the same ground to the byte', () => {
-  const [a, b] = [holdGround(firsts[2]!, 99, 1), holdGround(firsts[2]!, 99, 1)];
+  const [a, b] = [holdGround(holdRegion(firsts[2]!, 99), 1), holdGround(holdRegion(firsts[2]!, 99), 1)];
   assert.deepEqual(a.land, b.land);
   assert.deepEqual(a.orders, b.orders);
 });
