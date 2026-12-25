@@ -317,7 +317,7 @@ export async function runGame(
     const events = mission.events();
     sparks = sparked(sparks, before, run, events, shell.prefs.damageNumbers !== false);
     shell.stepped(run, events);
-    if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare();
+    if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare(run.step);
   };
 
   let started = false;

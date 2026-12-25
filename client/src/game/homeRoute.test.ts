@@ -354,13 +354,25 @@ test('a deck transfer holds at full cover while streaming and reveals the court 
   assert.equal(home.active, false);
   assert.equal(completed(), 0);
   assert.deepEqual(asked, [
-    { kind: 'home', action: 'prepare' },
+    { kind: 'home', action: 'court' },
     { kind: 'home', action: 'transmit' },
     { kind: 'home', action: 57 },
     { kind: 'fx', voice: 'court.hold', pan: 0 },
     { kind: 'home', action: 'transmit' },
     { kind: 'home', action: 'stop' },
     { kind: 'cue', name: 'vessel' },
+  ]);
+});
+test('each step asks for its sound again once the city has streamed, so another commander’s flight has its music', async () => {
+  const { home, asked, ready } = fixture('meeting');
+  ready();
+  await Promise.resolve();
+  asked.splice(0);
+  home.prepare('meeting');
+  home.prepare('orbit');
+  assert.deepEqual(asked, [
+    { kind: 'home', action: 'prepare' },
+    { kind: 'home', action: 'court' },
   ]);
 });
 test('Venn hands off once, a skip seeks into the embedded transfer and Escape cannot leave the court', async () => {

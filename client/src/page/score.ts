@@ -147,9 +147,9 @@ export class Score {
   home(action: Extract<ScoreCommand, { kind: 'home' }>['action']): void {
     if (!this.audio || !this.buses) return;
     this.arrival ??= new HomeScore(this.audio, this.buses.home, this.load);
-    if (action === 'prepare') {
-      void this.arrival.prepare().catch((error: unknown) => console.warn('Raum prefetch failed', error));
-      return;
+    if (action === 'prepare' || action === 'court') {
+      const ready = action === 'court' ? this.arrival.warmCourt() : this.arrival.prepare();
+      return void ready.catch((error: unknown) => console.warn('Raum prefetch failed', error));
     }
     if (action === 'transmit') return this.arrival.transmit();
     // Preloading can overlap Venn. Only the cut to flight, a seek or leaving the court ends a line.

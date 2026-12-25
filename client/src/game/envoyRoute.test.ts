@@ -100,7 +100,7 @@ async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market
     home.step(shell, HOME_TIMING.score, []);
     assert.ok(home.showsHome);
   }
-  home.prepare();
+  home.prepare('meeting');
   await Promise.resolve();
   land();
   return { home, shell, said, asked, messages, locks, paints, platform, draw, land };
