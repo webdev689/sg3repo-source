@@ -149,7 +149,8 @@ impl Run {
         self.advance_patch();
         // A press while the gun still comes up out of a sprint waits for it.
         let fire = held.fire || core::mem::take(&mut self.service.owed);
-        if !self.blade.active() && !self.handling() && (fire || self.armory_due()) && !self.player.motion.climbing() {
+        if !self.blade.active() && self.patch.is_none() && (fire || self.armory_due()) && !self.player.motion.climbing()
+        {
             if self.t + 1e-6 < self.service.up {
                 self.service.owed = fire;
             } else {
@@ -202,7 +203,7 @@ impl Run {
         // A passenger limits pace. Both perspectives still steer relative to the same player heading.
         let carrying = self.carrying();
         let hauling = self.hauls();
-        let aiming = held.aim && !self.blade.active() && !self.tool_up();
+        let aiming = held.aim && !self.blade.active();
         self.player.yaw = angle(self.player.yaw + held.turn * dt * 2.2);
         self.player.pitch = clamp(self.player.pitch + held.tilt * dt * 1.62, -1.28, 1.26);
         let me = self.player;
@@ -242,7 +243,7 @@ impl Run {
         let raise = 17.0 / self.aim_time();
         let steady = self.action == Action::Fire && self.act < interval;
         if !steady || matches!(self.gun, Some(Gun::Flamethrower | Gun::Lobber)) {
-            let busy = !matches!(self.action, Action::Idle | Action::Fire) || self.handling();
+            let busy = !matches!(self.action, Action::Idle | Action::Fire) || self.patch.is_some();
             let raised =
                 if aiming && self.gun.is_some() && !busy && !self.player.motion.climbing() { 1.0 } else { 0.0 };
             self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * raise));

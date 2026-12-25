@@ -113,7 +113,6 @@ impl Run {
                 // Nothing in the yard counts any more: a player who leaves now comes back on the road.
                 self.checkpoint(Step::Chase);
                 self.patch = None;
-                self.put_by();
                 self.note = None;
                 self.action = Action::Idle;
             }

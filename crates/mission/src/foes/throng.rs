@@ -2,7 +2,6 @@
 //! it closes on a soldier from every side, and round whatever stands between. Its number is the danger, so the blow of
 //! any one there is a light one.
 
-use super::climb::THERE;
 use super::navigation::{RADIUS, detour};
 use super::steps::harm;
 use crate::land::Land;
@@ -24,55 +23,18 @@ const ROUNDS: f64 = 0.4;
 /// How far on to its own side it must have room, metres.
 const LEANS: f64 = 0.5;
 
-/// How much longer than the straight line the way round is before it goes over what is in between instead, and the
-/// furthest off it looks for a way over, metres.
-const LONGER: (f64, f64) = (1.5, 6.);
-const OVER: f64 = 25.;
-/// How little one has moved between two looks when it is held up, metres, how many such looks it puts up with before
-/// it tries further along.
-const HELD: f64 = 0.05;
-const STALLS: u8 = 3;
-
 /// The way one has settled on until it looks again: the point it goes round something by, or none where it is clear,
-/// whether it goes straight over what is in its way, and whether something stands on its own side of the crowd, so
-/// that it goes straight on.
+/// and whether something stands on its own side of the crowd, so that it goes straight on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Course {
     until: f64,
     round: Option<[f64; 2]>,
-    over: bool,
     walled: bool,
-    /// Where it was when it last looked, how many looks it has been held up there, and how often it has tried
-    /// further along.
-    at: [f64; 2],
-    stalls: u8,
-    tries: u8,
-}
-
-impl Course {
-    /// Whether nothing leads it round, as beside whoever stands on a roof.
-    pub(super) const fn straight(&self) -> bool {
-        self.round.is_none()
-    }
-    pub(super) const fn over(&self) -> bool {
-        self.over
-    }
 }
 
 /// How much faster than its pace one goes this far from the soldier it is after.
 pub(super) fn rush(far: f64) -> f64 {
     1. + (RUSH - 1.) * clamp((far - SLOWS[0]) / (SLOWS[1] - SLOWS[0]), 0., 1.)
-}
-
-/// Turns one that is held up below somebody, or on its way over things, to try further along, over whatever is there:
-/// to one side and then the other, further each time.
-fn along(foe: &mut Enemy, (dx, dz): (f64, f64), pace: f64) {
-    let course = &mut foe.course;
-    let far = 1. + f64::from(course.tries / 2 % 6);
-    let side = if (foe.id + u32::from(course.tries)).is_multiple_of(2) { far } else { -far };
-    course.round = Some([foe.x - dz * side, foe.z + dx * side]);
-    (course.until, course.over, course.stalls) = (foe.t + far / pace, true, 0);
-    course.tries = course.tries.wrapping_add(1);
 }
 
 impl Run {
@@ -94,37 +56,16 @@ impl Run {
         let (sin, cos) = (libm::sin(turn), libm::cos(turn));
         let aside = (straight.0 * cos - straight.1 * sin, straight.0 * sin + straight.1 * cos);
         if foe.t >= foe.course.until || foe.course.round.is_some_and(|at| span(at) < ROUNDS) {
-            let me = [self.player.x, self.player.z];
-            let perched = self.perched(foe);
-            let over = |run: &Self| far < OVER && run.over(here, foe.lift, me);
-            let (blocked, over) = if perched {
-                // From up on something only what is higher bars its way.
-                let over = over(self) || self.above(foe).is_some();
-                (!over, over)
-            } else {
-                let blocked = detour(self, foe.x, foe.z, bug);
-                // Close by, no way round gets it to somebody up on something beside it.
-                let long = far < THERE || self.walk_by(foe.x, foe.z) > far * LONGER.0 + LONGER.1;
-                (blocked, blocked && long && over(self))
-            };
-            let round = (blocked && !over).then(|| self.way_by(foe.x, foe.z, perched)).flatten();
+            let round = detour(self, foe.x, foe.z, bug).then(|| self.way_by(foe.x, foe.z)).flatten();
             let clear = |land: &Land| land.free(here[0] + aside.0 * LEANS, here[1] + aside.1 * LEANS, RADIUS);
             let walled = self.land.as_deref().is_some_and(|land| !clear(land));
             // Each looks at its own moment, so that a crowd's looks never fall in one tick.
-            let until = foe.t + LOOKS * (1. + f64::from(foe.id % 5) * 0.1);
-            let climbing = perched || self.above(foe).is_some();
-            let Course { at, stalls, tries, .. } = foe.course;
-            let stalls = if climbing && span(at) < HELD { stalls + 1 } else { 0 };
-            let tries = if climbing { tries } else { 0 };
-            foe.course = Course { until, round, over, walled, at: here, stalls, tries };
-            if stalls >= STALLS {
-                along(foe, straight, self.pace(foe, bug));
-            }
+            foe.course = Course { until: foe.t + LOOKS * (1. + f64::from(foe.id % 5) * 0.1), round, walled };
         }
         if let Some(at) = foe.course.round {
             let span = max(0.001, span(at));
             return (true, ((at[0] - here[0]) / span, (at[1] - here[1]) / span));
         }
-        (foe.course.over, if foe.course.walled || foe.course.over { straight } else { aside })
+        (false, if foe.course.walled { straight } else { aside })
     }
 }

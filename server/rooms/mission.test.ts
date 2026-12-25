@@ -361,11 +361,11 @@ test('each commander goes down with the four pieces their file brings, and a ves
   pass(0.5);
   const brought = (page: CompanyPage) => page.state().brought.map(({ id }) => id);
   assert.deepEqual(brought(ada), ['beam', 'supply', 'barrage', 'boost']);
-  assert.deepEqual(brought(ben), ['gatling', 'supply', 'artillery', 'boost']);
+  assert.deepEqual(brought(ben), ['gatling', 'supply', 'strike', 'boost']);
 });
 
 test('a strike one commander calls is seen at work by the others, as another’s', async () => {
-  const { ada, ben, pass } = await together({ ada: bringing(FILES.ada, 'beam', 'supply', 'artillery', 'boost') });
+  const { ada, ben, pass } = await together({ ada: bringing(FILES.ada, 'beam', 'supply', 'strike', 'boost') });
   pass(4);
   let calls = 0;
   pass(3, (page) => (page === ada && calls++ < 2 ? { acts: calls === 1 ? [{ call: 'beam' }] : ['ordnance'] } : {}));
@@ -374,7 +374,7 @@ test('a strike one commander calls is seen at work by the others, as another’s
 });
 
 test('a rack holds what its caller’s rank gives, and one who was away as it was used finds the same on it', async () => {
-  const file = bringing(FILES.ada, 'pantherSupply', 'supply', 'artillery', 'boost');
+  const file = bringing(FILES.ada, 'pantherSupply', 'supply', 'strike', 'boost');
   file.intro.ordnance['pantherSupply'] = 3;
   const { ada, ben, pass, gone, arrives } = await together({ ada: file });
   gone(ben);

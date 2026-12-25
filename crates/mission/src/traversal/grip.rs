@@ -3,34 +3,15 @@
 use super::RADIUS;
 use crate::Run;
 use crate::destruction::Bounds;
-use crate::land::{BODY, STEP};
+use crate::land::BODY;
 use crate::maths::{clamp, ease, max, min};
 use crate::maze::Wall;
 use crate::passages;
 
 const REACH: f64 = 1.55;
-pub(crate) const RISE: f64 = 1.95;
-/// How far over their feet a lip begins to be one.
-pub(crate) const KNEES: f64 = 0.09;
+const RISE: f64 = 1.95;
 // Leave both feet just inside the supporting face, clear of a taller adjoining panel.
 const INSET: f64 = RADIUS + 0.01;
-
-/// Whoever reaches for a lip, and how.
-#[derive(Clone, Copy)]
-pub(crate) struct Reach {
-    pub(crate) at: [f64; 2],
-    pub(crate) feet: f64,
-    /// How far off a lip they can take hold of, and how high over their feet.
-    pub(crate) far: f64,
-    pub(crate) rise: f64,
-    /// What begins above this is over their head, and no lip. What ends below the other is under their knees.
-    pub(crate) head: f64,
-    pub(crate) knees: f64,
-    /// A pilot needs room for both boots. A creature holds on to a top of any width.
-    pub(crate) boots: bool,
-    /// Whether a vehicle's roof will do.
-    pub(crate) hulls: bool,
-}
 
 /// A solid with a lip to reach for. One of the opening's lies along the map. One of a mission's own ground is turned
 /// about its centre, by its axis.
@@ -76,66 +57,53 @@ impl Run {
         }
     }
 
-    fn solids(&self, who: Reach) -> impl Iterator<Item = Solid> + '_ {
+    fn solids(&self) -> impl Iterator<Item = Solid> + '_ {
         let set =
             self.barriers().map(Wall::bounds).chain(self.damage.rails()).map(|bounds| Solid { bounds, turn: None });
-        let hulls = self.vehicles.iter().filter(move |_| who.hulls).map(|car| {
-            let ([wx, high, wz], cos, sin) = (car.frame.size(), libm::cos(car.yaw), libm::sin(car.yaw));
-            let bounds = Bounds { x: 0., z: 0., wx, wz, high: self.grade(car.x, car.z) + high };
-            Solid { bounds, turn: Some(([car.x, car.z], [cos, -sin])) }
-        });
-        set.chain(hulls).chain(self.land.iter().flat_map(move |land| {
+        let me = self.player;
+        set.chain(self.land.iter().flat_map(move |land| {
             // Anything a body beneath it could stand under is no lip.
-            let near = land.field.around(who.at[0], who.at[1], who.far + 2. * RADIUS);
-            near.filter(move |part| part.base() < who.head).map(|part| {
+            let near = land.field.around(me.x, me.z, REACH + 2. * RADIUS);
+            near.filter(move |part| part.base() < me.motion.height + BODY).map(|part| {
                 let (bounds, centre, axis) = part.face();
                 Solid { bounds, turn: Some((centre, axis)) }
             })
         }))
     }
 
-    /// The pilot's own reach, this far. None in the drill, which has nothing to climb.
-    fn hands(&self, far: f64) -> Option<Reach> {
-        let me = self.player;
-        let (at, feet, head) = ([me.x, me.z], self.feet(), me.motion.height + BODY);
-        let knees = feet + KNEES;
-        (!self.profile.drill).then_some(Reach { at, feet, far, rise: RISE, head, knees, boots: true, hulls: false })
-    }
-
     /// An explicit jump uses movement first. A pilot standing still or looking ahead while moving obliquely
     /// can also reach straight ahead. Backing off an edge must never pull the pilot back onto it.
     pub(super) fn grip(&self, pressing: Option<[f64; 2]>) -> Option<[f64; 3]> {
-        let hands = self.hands(REACH)?;
         let yaw = self.player.yaw;
         let facing = [libm::sin(yaw), -libm::cos(yaw)];
         if let Some(direction) = pressing {
             let along = facing[0] * direction[0] + facing[1] * direction[1];
             if along < 1. - 1e-9 {
-                let grip = self.lip(hands, direction, None);
+                let grip = self.lip(direction, REACH, None);
                 if grip.is_some() || along < -1e-9 {
                     return grip;
                 }
             }
         }
-        self.lip(hands, facing, pressing)
+        self.lip(facing, REACH, pressing)
     }
 
     /// In flight, only catch a nearby lip the pilot is pressing toward.
     pub(super) fn air_grip(&self, direction: [f64; 2]) -> Option<[f64; 3]> {
-        self.lip(self.hands(0.79)?, direction, None)
+        self.lip(direction, 0.79, None)
     }
 
     /// Clip a horizontal ray against each live footprint. A thin or high first hit still blocks the search.
-    pub(crate) fn lip(&self, who: Reach, [dx, dz]: [f64; 2], steering: Option<[f64; 2]>) -> Option<[f64; 3]> {
-        if !dx.is_finite() || !dz.is_finite() {
+    fn lip(&self, [dx, dz]: [f64; 2], reach: f64, steering: Option<[f64; 2]>) -> Option<[f64; 3]> {
+        if self.profile.drill || !dx.is_finite() || !dz.is_finite() {
             return None;
         }
-        let ([ox, oz], feet) = (who.at, who.feet);
-        let mut distance = who.far;
+        let (ox, oz, feet) = (self.player.x, self.player.z, self.feet());
+        let mut distance = reach;
         let mut first = None;
-        for turned in self.solids(who) {
+        for turned in self.solids() {
             let (solid, [ox, oz], [dx, dz]) = (turned.bounds, turned.inward([ox, oz]), turned.along([dx, dz]));
-            if solid.high <= who.knees
+            if solid.high <= feet + 0.09
                 || (solid.x - ox).abs() > solid.wx + distance
                 || (solid.z - oz).abs() > solid.wz + distance
             {
@@ -150,10 +118,10 @@ impl Run {
         }
         // From here on in the frame of the solid whose lip it is.
         let turned = first?;
-        let ([wx, wz], [ux, uz], face) = ([ox, oz], [dx, dz], turned.bounds);
+        let ([wx, wz], face) = ([ox, oz], turned.bounds);
         let ([ox, oz], [dx, dz]) = (turned.inward([ox, oz]), turned.along([dx, dz]));
         let y = face.high;
-        if y - feet > who.rise || who.boots && (face.wx < INSET || face.wz < INSET) {
+        if y - feet > RISE || face.wx < INSET || face.wz < INSET {
             return None;
         }
         let (hit_x, hit_z) = (ox + dx * distance, oz + dz * distance);
@@ -167,22 +135,17 @@ impl Run {
                 return None;
             }
         }
-        let room = [max(0., face.wx - INSET), max(0., face.wz - INSET)];
-        let x = clamp(hit_x, face.x - room[0], face.x + room[0]);
-        let z = clamp(hit_z, face.z - room[1], face.z + room[1]);
+        let x = clamp(hit_x, face.x - face.wx + INSET, face.x + face.wx - INSET);
+        let z = clamp(hit_z, face.z - face.wz + INSET, face.z + face.wz - INSET);
         let [tx, tz] = turned.outward([x, z]);
-        let holds = if who.boots { self.can_plant([tx, y, tz]) } else { self.can_perch([tx, y, tz]) };
-        if (x - ox) * dx + (z - oz) * dz <= 0. || !holds {
-            // A creature goes on up to whatever stands on that.
-            return if who.boots { None } else { self.lip(Reach { knees: y, ..who }, [ux, uz], None) };
+        if (x - ox) * dx + (z - oz) * dz <= 0. || !self.can_plant([tx, y, tz]) {
+            return None;
         }
-        // Sweep the entire body past corners. Contiguous pieces at the same height can share a seam. A creature
-        // hauls itself up past whatever is lower than the lip.
-        for solid in self.solids(who) {
+        // Sweep the entire body past corners. Contiguous pieces at the same height can share a seam.
+        for solid in self.solids() {
             let mut other = solid.bounds;
             let [cx, cz] = turned.inward(solid.outward([other.x, other.z]));
-            if other.high <= feet + KNEES
-                || !who.boots && other.high <= y
+            if other.high <= feet + 0.09
                 || other.high == y
                     && (face.x - cx).abs() <= face.wx + other.wx + 1e-9
                     && (face.z - cz).abs() <= face.wz + other.wz + 1e-9
@@ -221,12 +184,5 @@ impl Run {
                     .into_iter()
                     .all(|dz| (self.surface(x + dx, z + dz, y) - y).abs() <= 0.04 && y <= self.flight_cap(z + dz))
             })
-    }
-    /// The same for a creature or a soldier, who need no more under them than a pilot who lands on it, and who step
-    /// up on anything low beside it.
-    pub(crate) fn can_perch(&self, [x, y, z]: [f64; 3]) -> bool {
-        let within = self.land.as_ref().map_or_else(|| self.bounded(x, z) == (x, z), |land| land.open(x, z));
-        let top = max(self.footing(x, z), self.support_from(x, z, y));
-        within && y <= self.flight_cap(z) && (y - 0.08..=y + STEP).contains(&top)
     }
 }

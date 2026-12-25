@@ -15,7 +15,6 @@ code:
   - crates/mission/src/land/way.rs
   - crates/mission/src/land/near.rs
   - crates/mission/src/land/trail.rs
-  - crates/mission/src/foes/climb.rs
   - crates/mission/src/traversal/grip.rs
   - client/src/mission/scene/passage.ts
   - client/src/mission/crew/fieldPose.ts
@@ -75,25 +74,6 @@ its whole height against every solid beside the line, so a handrail stops it as 
 The searches above ran here too at first, over half-metre cells about the player, and took four fifths of a mission's
 tick; bots get out as often without them (measured offline).
 
-## Over what stands in the way
-
-Every way above is along the ground. Getting up on things and down again is `foes/climb.rs`, for creatures and soldiers
-alike ([[Every Enemy Climbs as the Player Does]]):
-
-- **The hold is the pilot's own** (`Run::lip` in `traversal/grip.rs`), and so is the pull (`haul`, `pull`). Each asks
-  with its own reach: a creature needs no room for boots on the lip, and goes for the lip the pilot stands at first.
-- **After somebody up on something** a creature takes the face it comes to, up to where they stand and one pull more.
-  From under a canopy it first comes out beside it.
-- **On its way** it goes over things only where every step up is one pull, and the way round is half as long again and
-  6 m more, or it is within 3 m (`Course` in `foes/throng.rs`).
-- **Held up** below somebody for three looks, it tries further along: to one side, then the other, further each time.
-- **Up on something** it treads on tops, drops off an edge with the pilot's own gravity, and is not kept to the ground
-  (`tread`, `scale`).
-
-Measured offline with a pilot standing still on each of 1,877 tops in 15 generated missions, and one creature sent after
-them from one side, then from another: both kinds got to 1,865. Of the other 12, five are inside sealed towers, two up a
-cliff, and two had no open ground to start from. A crowd comes from every side.
-
 ## The Hollow Orbit
 
 - The wreck reads the lane, incline, traversable sills, live doors and intact panels. The yard tracks barricades
@@ -101,8 +81,8 @@ cliff, and two had no open ground to start from. A crowd comes from every side.
   collision has no standing surface. Sol Court keeps its client guide.
 - Husks and skitterlings share gallery detours. Riflemen use the yard field on obstructed rally approaches.
   An obstructed rifleman requests the field for half a second at a time. Other orders use local steering.
-  If the pilot climbs a panel, a shared search leads to the open faces at its base. Skitterlings climb it from
-  there. Husks break it. The controller still checks the final body position.
+  If the pilot climbs a panel, a shared search leads to the open faces at its base. Skitterlings wait for a
+  reachable bite. Husks can break the panel. The controller still checks the final body position.
   The Bulwark and its brood keep their arena movement. The Panther profile only measures upright hull clearance.
 - A run works on one 32 by 32 tile and at most 512 search entries per tick, with quarter-metre samples. A moving
   chase keeps its loaded area while the action stays within the margin on each side. A completed approach

@@ -38,7 +38,7 @@ before it gave.
 | Railcannon | 3 min wait, finds a target 30 m out | 2 min 42 s wait | 40 m out | 2 min 15 s wait |
 | Field supplies | 3 min wait | 2 min 40 s wait | 2 min 20 s wait | 2 min wait |
 
-The Kinetic strike is the intro's alone since ([[The Intro's Own Orbitals Stay in the Intro]]), and has no ranks.
+The Kinetic strike keeps the ranks it had.
 
 ### Where the figures come from
 

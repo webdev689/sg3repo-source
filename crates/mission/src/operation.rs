@@ -209,13 +209,12 @@ impl Run {
         self.operation = Some(Box::new(operation));
     }
 
-    /// The kit a soldier goes down with: the gun in the player's file, their frags and Medpatches, and a Repair Tool.
+    /// The kit a soldier goes down with: the gun in the player's file, their frags and Medpatches.
     pub(crate) fn equip(&mut self) {
         self.frags = self.issued_frags();
         self.support.strikes += self.worlds.strikes();
         self.support.calls.worlds = self.worlds;
         self.issue_patches();
-        self.tool = Some(crate::repairs::Carried::new(1));
         self.gun = self.profile.starter;
         if let Some(starter) = self.profile.starter {
             self.issue_primary(starter);

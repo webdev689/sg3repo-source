@@ -44,8 +44,8 @@ The owner may change any of them.
 | Level I opens rank 2, level II rank 3 and level III rank 4 | One rule for every kind |
 | Ranks 2, 3 and 4 cost 2, 4 and 6 Alloy | The module is the large purchase, and its ranks the small ones |
 | Unlocking a piece of ordnance costs 8 Alloy and needs no module | The owner has modules open ranks, and Alloy unlock ordnance |
-| Four pieces are every commander's at rank 1, which are the opening's own with the Artillery Strike for its Kinetic strike | [[The Intro's Own Orbitals Stay in the Intro]] |
-| Ranks shorten Field supplies' wait, and the Artillery Strike's rearm, and give it a second pass | The [[Game Design]] has upgrades shorten cooldowns and add charges |
+| The four the opening hands out are every commander's at rank 1 | Nothing a player has already used is taken away |
+| Ranks shorten Field supplies' wait, and the Kinetic strike's wait and its number of calls | The [[Game Design]] has upgrades shorten cooldowns and add charges |
 | Ordnance still in development is listed, and cannot be bought | The player sees what the modules are for |
 | Every vessel starts with all three basic, those already in service too | An upgrade that is drawn before it is bought is no upgrade |
 

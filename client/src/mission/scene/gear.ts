@@ -8,17 +8,15 @@ import type { Profile, Run } from '../run.ts';
 import { handsFull } from '../squad.ts';
 import type { Edges } from './screen.ts';
 import { boostState, drawBoostGauge } from './boostGauge.ts';
-import { type Bench, toolOffered, toolUp } from '../repairs.ts';
 import { boostTint } from '../../platform/ordnance.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { fragClock } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
-type Target = 'b' | 'z' | '3' | 'm' | 'i' | 'p' | ' ' | null;
+type Target = 'b' | 'z' | 'm' | 'i' | 'p' | ' ' | null;
 type File = Pick<Profile, 'drill' | 'practice' | 'boostPack' | 'haul'>;
 type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint' | 'squad'>;
 type StripState = BladeState &
-  Bench &
   Deployment &
   Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'aim' | 'rack'> & {
     note: { who: string } | null;
@@ -45,13 +43,12 @@ export function equipment(run: State, file: File) {
   // A single demolition charge does not unlock the field medkit menu.
   const utility = stageOf(run.step).frags && inMission(run.step, file.practice, file.drill);
   const stock = utility ? (run.utility?.stock ?? file.haul?.field.medkit.reduce((sum, n) => sum + n, 0) ?? 0) : 0;
-  // The slot shows whichever piece it would hand over, by that piece's own key.
-  const tool = run.utility?.item.kind === 'repairTool';
   return {
     utility,
-    tool,
     // The utility slot names its key where it opens the pack, and wherever a patch would heal.
-    inspect: tool || pauseContext(run, file) === 'deployment' || (stock > 0 && patchable(run)),
+    inspect:
+      pauseContext(run, file) === 'deployment' ||
+      (stock > 0 && patchable(run) && run.utility?.item.kind !== 'repairTool'),
     stock,
     stowed: !!run.blade?.drawn,
     frags: file.drill ? Infinity : run.frags,
@@ -159,7 +156,6 @@ export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, or
       add(touch ? '' : 'B', 'QUICK CUT', C.gold, 'b', off);
       add(toggle, 'DRAW BLADE', C.gold, 'z', off);
     }
-    if (toolOffered(run)) add(touch ? '' : pad ? 'HOLD Y' : '3', toolUp(run) ? 'PUT AWAY' : 'REPAIR TOOL', C.teal, '3');
   }
   if (touch) add('', 'CODEX', C.teal, 'm');
   else {
@@ -268,7 +264,7 @@ export function gearPlate(p: Painter, x: number, y: number, w: number, h: number
 
 export function gearSlots(
   p: Painter,
-  kit: Omit<NonNullable<ReturnType<typeof equipment>>, 'tool'> & { tool?: boolean },
+  kit: NonNullable<ReturnType<typeof equipment>>,
   e: Edges,
   mode: Mode,
   keys = { throw: 'G', heal: 'F' },
@@ -301,8 +297,7 @@ export function gearSlots(
       continue;
     }
     if (mode !== 'touch' && (isThrow ? !kit.stowed : kit.inspect)) {
-      const own = kit.tool ? (['Y', '3'] as const) : (['←', keys.heal] as const);
-      const key = mode === 'pad' ? (isThrow ? 'RB' : own[0]) : isThrow ? keys.throw : own[1];
+      const key = mode === 'pad' ? (isThrow ? 'RB' : '←') : isThrow ? keys.throw : keys.heal;
       keycap(p, key, x + 3, y + 3, count ? tint : C.blue, key === 'RB' ? 16 : 12);
     }
     if (drawing) box(x + 5, y + h - 3, w - 10, 2, tint);

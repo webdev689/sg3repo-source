@@ -43,7 +43,6 @@ impl Run {
                 squad.say(t, squad.me, "down");
                 self.cancel_burst();
                 self.patch = None;
-                self.put_by();
                 self.service.owed = false;
                 self.pose(Action::Idle);
                 (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);

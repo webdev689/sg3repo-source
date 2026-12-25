@@ -16,8 +16,7 @@ pub struct Word {
 
 /// Sounds in a commander's own ears: their suit's, their hands' and what they are told. The rest of what they do is
 /// heard from where they are.
-const PRIVATE: [&str; 9] =
-    ["equip", "comm", "hit", "trauma", "fragDraw", "beaconDraw", "buzz", "utility.start", "utility.stop"];
+const PRIVATE: [&str; 7] = ["equip", "comm", "hit", "trauma", "fragDraw", "beaconDraw", "buzz"];
 
 impl Word {
     /// Whether a commander's own soldier said it, other than the one at `seat`.

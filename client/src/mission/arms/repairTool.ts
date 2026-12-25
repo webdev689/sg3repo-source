@@ -22,8 +22,6 @@ export interface RepairView {
   readonly rest: number;
   readonly spin: number;
   readonly braced: number;
-  /** Seconds since it was taken in the hand, while it is there. */
-  readonly up?: number;
 }
 
 export interface RepairArt {
@@ -32,9 +30,6 @@ export interface RepairArt {
 }
 
 const ramp = 0.35;
-/** Seconds it takes to come up into the hand, as the rules have it (`repairs.rs`), and from how many texels below. */
-const raises = 0.3;
-const below = 62;
 
 export function repairIdle(grade: number): RepairView {
   return { grade, target: null, approved: false, advance: 0, rest: 1, spin: 0, braced: 0 };
@@ -123,8 +118,7 @@ export function drawRepairTool(
     lift = 1 - b;
   const [u, v] = fieldOffset(s);
   const x = Math.round((12 + u) * lift);
-  const rise = view.up === undefined ? 0 : 1 - ease(view.up / raises);
-  const y = Math.round((15 + v + below * rise) * lift + Math.sin(Math.PI * b) * 2);
+  const y = Math.round((15 + v) * lift + Math.sin(Math.PI * b) * 2);
   const pitch = (b * 7 * Math.PI) / 180;
   const size = 1 - b * 0.075;
   const w = Math.round(80 * size),

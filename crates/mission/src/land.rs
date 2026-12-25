@@ -28,7 +28,7 @@ pub const FORM: i32 = 2;
 /// From the soles to the crown of a standing soldier.
 pub(crate) const BODY: f64 = 1.8;
 /// A rise a creature steps up without a climb, such as a curb.
-pub(crate) const STEP: f64 = 0.35;
+const STEP: f64 = 0.35;
 /// How far a round and a creature's look carry.
 pub(crate) const FAR: f64 = 60.;
 /// No one stands on this: a mountainside, or water over the knees.

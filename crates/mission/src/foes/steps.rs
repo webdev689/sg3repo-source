@@ -1,6 +1,7 @@
 //! What husks and skitterlings share wherever they go: their pace, their strike, the room they leave each other, and
 //! the solids they keep out of.
 
+use super::navigation;
 use crate::maths::{hypot, max, min};
 use crate::parts::Enemy;
 use crate::run::Run;
@@ -48,10 +49,6 @@ impl Run {
             if (foe.x - peer.x).abs() >= 0.91 || (foe.z - peer.z).abs() >= 0.91 {
                 continue;
             }
-            // Nor is one up on something in the way of one below.
-            if (foe.lift - peer.lift).abs() > 1. {
-                continue;
-            }
             let gap = hypot(&[foe.x - peer.x, foe.z - peer.z]);
             if gap > 0.001 && gap < 0.91 {
                 let push = min(dt * 2.0, (0.91 - gap) / 2.0) / gap; // More bounces a pressing crowd every tick.
@@ -60,16 +57,19 @@ impl Run {
         }
     }
 
-    /// Takes back whatever of its step went into a wall, and puts its feet on what is under it.
+    /// Takes back whatever of its step went into a wall, and puts its feet on the ground.
     pub(super) fn keep_clear(&self, index: usize, foe: &mut Enemy) {
         let old = &self.host[index];
-        let ways = [(foe.x, foe.z), (old.x, foe.z), (foe.x, old.z)];
-        let perched = self.perched(old);
-        let tread = |x, z| {
-            if perched { self.tread(old.lift, x, z) } else { self.clear(x, z).then(|| self.footing(x, z)) }
-        };
-        let step = ways.into_iter().find_map(|(x, z)| tread(x, z).map(|lift| (x, z, lift)));
-        let stays = || (old.x, old.z, if perched { old.lift } else { self.footing(old.x, old.z) });
-        (foe.x, foe.z, foe.lift) = step.unwrap_or_else(stays);
+        let clear = |x, z| navigation::free(self, x, z) && self.cover_at(x, z) == 0.;
+        if !clear(foe.x, foe.z) {
+            if clear(old.x, foe.z) {
+                foe.x = old.x;
+            } else if clear(foe.x, old.z) {
+                foe.z = old.z;
+            } else {
+                (foe.x, foe.z) = (old.x, old.z);
+            }
+        }
+        foe.lift = self.footing(foe.x, foe.z);
     }
 }

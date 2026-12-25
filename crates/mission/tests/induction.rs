@@ -288,7 +288,6 @@ fn refit(rig: &Rig) -> Refit {
 fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_alloy() {
     const SUPPLY: usize = 1;
     const STRIKE: usize = 2;
-    const ARTILLERY: usize = 4;
     let mut early = before_pledge();
     early.run.profile.haul.bank.alloy = 40;
     early.act(&Act::Module { module: 0, level: 1 });
@@ -304,8 +303,7 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
         (level(1, 2), None),
         (level(1, 1), Some(LEVEL_ALLOY[0])),
         (level(1, 1), None),
-        (rank(STRIKE, 1), None),
-        (rank(ARTILLERY, 2), None),
+        (rank(STRIKE, 2), None),
         (rank(SUPPLY, 3), None),
         (rank(SUPPLY, 2), Some(RANK_ALLOY[1])),
         (rank(SUPPLY, 2), None),
@@ -356,42 +354,29 @@ fn a_vessel_in_service_brings_the_four_pieces_its_commander_chooses() {
         ordnance: ORDNANCE.iter().position(|ordnance| ordnance.id == id).expect("a piece"),
     };
     let brought = |rig: &Rig| rig.run.profile.intro.as_ref().expect("a vessel").brought;
-    // One still to be unlocked stays home, and so does the intro's own strike.
-    for id in ["strafe", "strike"] {
-        rig.act(&bring(0, id));
-        assert_eq!(brought(&rig), [1, 2, 5, 4], "{id}");
-    }
-    // One just unlocked goes in place of what was issued from its module, and another after it waits to be placed.
-    rig.act(&Act::Ordnance { ordnance: 10, rank: 1 });
-    assert_eq!(brought(&rig), [11, 2, 5, 4]);
-    rig.act(&Act::Ordnance { ordnance: 5, rank: 1 });
-    rig.act(&Act::Ordnance { ordnance: 6, rank: 1 });
-    assert_eq!(brought(&rig), [11, 2, 6, 4]);
-    rig.act(&bring(0, "artillery"));
-    // One already brought changes places with what is there.
+    // One still to be unlocked stays home.
     rig.act(&bring(0, "strafe"));
-    assert_eq!(brought(&rig), [6, 2, 5, 4]);
+    assert_eq!(brought(&rig), [1, 2, 3, 4]);
+    rig.act(&Act::Ordnance { ordnance: 5, rank: 1 });
+    rig.act(&bring(0, "strafe"));
+    assert_eq!(brought(&rig), [6, 2, 3, 4]);
+    // One already brought changes places with what is there.
     rig.act(&bring(0, "boost"));
-    assert_eq!(brought(&rig), [4, 2, 5, 6]);
+    assert_eq!(brought(&rig), [4, 2, 3, 6]);
     rig.act(&bring(4, "supply"));
     let saved = rig.log.last_save();
     assert_eq!(
-        (&saved, saved.json().contains(r#""brought":["boost","supply","artillery","strafe"]"#)),
+        (&saved, saved.json().contains(r#""brought":["boost","supply","strike","strafe"]"#)),
         (&rig.run.profile, true)
     );
     let read = |ids: &str| {
-        let file = saved.json().replace(r#"["boost","supply","artillery","strafe"]"#, ids);
+        let file = saved.json().replace(r#"["boost","supply","strike","strafe"]"#, ids);
         normalize(&mission::json::parse(&file).unwrap()).unwrap().intro.unwrap().brought
     };
     // A list that names a piece twice, one the vessel has not, or too few of them is the issued four.
-    for ids in
-        [r#"["boost","boost","artillery","strafe"]"#, r#"["walking","supply","artillery","strafe"]"#, r#"["boost"]"#]
-    {
-        assert_eq!(read(ids), [1, 2, 5, 4], "{ids}");
+    for ids in [r#"["boost","boost","strike","strafe"]"#, r#"["beam","supply","strike","strafe"]"#, r#"["boost"]"#] {
+        assert_eq!(read(ids), [1, 2, 3, 4], "{ids}");
     }
-    // One from when missions had the intro's strike keeps the rest of what it chose.
-    assert_eq!(read(r#"["beam","supply","strike","strafe"]"#), [7, 2, 5, 6]);
-    assert_eq!(read(r#"["beam","artillery","strike","strafe"]"#), [7, 5, 1, 6]);
 }
 
 #[test]
@@ -411,16 +396,9 @@ fn a_vessel_keeps_its_levels_and_ranks_and_one_from_before_them_is_basic() {
     }
     assert_eq!(["64", "-1", "1.5", "null"].map(|modules| read(&format!("\"modules\":{modules}"))), [None; 4]);
     // A rank there is not on sale is the nearest that is, and ordnance the rules do not know is left out.
-    let ranks = |ranks: &str| read(&format!("\"ordnance\":{ranks}")).unwrap().ranks[..5].to_vec();
-    assert_eq!(ranks(r#"{"supply":0,"artillery":9,"gatling":4,"rover":2}"#), [4, 1, 0, 1, 1]);
-    // The ranks bought of the strike missions once had are the Artillery Strike's.
-    assert_eq!(ranks(r#"{"supply":3,"strike":4}"#), [1, 3, 0, 1, 4]);
-    assert_eq!(ranks(r#"{"strike":2,"artillery":3}"#), [1, 1, 0, 1, 3]);
-    // Whoever unlocked that one before it was issued has the Alloy back, once.
-    let file = json.replace("\"livery\":25", r#""livery":25,"ordnance":{"artillery":1}"#);
-    let back = normalize(&mission::json::parse(&file).unwrap()).unwrap();
-    assert_eq!(back.haul.bank.alloy, rig.log.last_save().haul.bank.alloy + RANK_ALLOY[0]);
-    assert_eq!(back.normalized().unwrap(), back);
+    let ranks = |ranks: &str| read(&format!("\"ordnance\":{ranks}")).unwrap().ranks[..4].to_vec();
+    assert_eq!(ranks(r#"{"supply":3,"strike":4}"#), [1, 3, 4, 1]);
+    assert_eq!(ranks(r#"{"supply":0,"strike":9,"gatling":4,"rover":2}"#), [4, 1, 1, 1]);
     let mut unnamed = extract().run.profile;
     unnamed.intro.as_mut().unwrap().refit.levels[0] = 1;
     assert!(unnamed.normalized().is_none());

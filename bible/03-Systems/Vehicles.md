@@ -51,10 +51,8 @@ drives are in [[Called Vehicles]].
 - **A call from orbit** follows the Meerkat's page to the second
   ([[Vehicles Come Down From Orbit as the Meerkat Does]]), and `dropFrame.ts` draws it for either frame. The vehicle is
   on the field, to be seen on the HUD and shot at, only from the moment it lands.
-- **The Repair Tool** (`repairs.rs`) is taken in the hand by a key of its own, in the gun's place, and mends the hull of
-  any friendly vehicle within 2.1 m while the trigger is held ([[The Repair Tool Is Taken Out by Its Own Key]]). Every
-  commander on a mission carries one (`Run::equip`), and in the intro the ring brings it. The page's half is
-  `client/src/mission/repairs.ts`: its prompts, and when its key is shown.
+- **The Repair Tool** (`repairs.rs`) mends any vehicle with hull missing while Interact is held within 2.1 m of it.
+  It shows in the utility slot as soon as it is carried, behind a Medpatch that would heal.
 - **Recruits** (`allies.rs`) run to a post, shoot at what they can see, and climb aboard. Nobody aims at them.
 - **Its look**: `motorPool.ts` loads both hulls once, and `vehicle.ts` draws one as the rules posed it: springs, wheels
   or belts, lamps, dust, damage and wreck. A hull is blacker the more it is beaten. The Panther's hull is the approved

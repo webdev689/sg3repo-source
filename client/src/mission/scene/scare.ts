@@ -175,10 +175,7 @@ export function entryPose(e: Host, yaw: number, run?: Pick<Run, 'p' | 'fx'>) {
     age = hit ? 0.16 - e.hurt : e.age,
     dir = 0;
   let x = e.x;
-  if (e.hp > 0 && e.climb) {
-    // It scrambles up whatever it has hold of, hit or not.
-    [act, age, dir] = ['walk', e.t * 1.5, facing(sin(e.climb.yaw), -cos(e.climb.yaw), yaw)];
-  } else if (e.hp > 0 && !hit) {
+  if (e.hp > 0 && !hit) {
     if (e.contact === 'scout') {
       const across = clamp((Math.abs(x) - 0.54) / 0.69),
         side = Math.sign(x);

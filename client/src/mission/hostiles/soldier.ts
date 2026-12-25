@@ -8,7 +8,7 @@ import { barrelPoint, facing, lightYaw } from '../field/fronts.ts';
 import { lerpPoint } from '../field/kit.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
-import { beneath, footed, rising } from '../scene/level.ts';
+import { footed, rising } from '../scene/level.ts';
 import { ahead, aimLine, along, delta, type AimInk } from '../scene/ribbon.ts';
 import { clamp, cos, ease, enemySize, hypot, pi, sin } from '../scene/shared.ts';
 import type { Cut } from '../scene/trauma.ts';
@@ -90,8 +90,6 @@ function stride(distance: number, limp: boolean, id: number): Pose {
 }
 
 export function soldierPose(e: Host, gun: Rifle, t: number): Pose {
-  // The sheets have no climb. His legs drive him up at a run, one stride to a pull.
-  if (e.climb) return ['Sprint', Math.floor(e.climb.at * 15.9)];
   // The simulation releases the feet after the burst's 140 ms recoil hold.
   if (e.status === 'walk') return stride(gun.step ?? 0, !!e.limp, e.id);
   if (gun.blade) return ['Blade', frameAt(swing, e.age * 1000)];
@@ -229,9 +227,8 @@ export function drawSoldier(
   const pos: Point = [e.x + 0.064 * recoil * sin(yaw), y - 0.065 * recoil, e.z - 0.064 * recoil * cos(yaw)];
   const pose = soldierPose(e, gun, t);
   const moving = pose[0] === 'Walk' || pose[0] === 'Sprint';
-  const heading = e.climb?.yaw ?? (moving ? (gun.heading ?? gun.facing) : gun.facing);
-  const [ground, rise] = beneath(e.x, y, e.z, foot);
-  const cell = body(g, pos, [army, look], pose, heading, ground, rise, sites, t);
+  const heading = moving ? (gun.heading ?? gun.facing) : gun.facing;
+  const cell = body(g, pos, [army, look], pose, heading, 0.018, rising(e.x, e.z, foot), sites, t);
   const tip = barrelPoint(pos, g.cam.yaw, unit, socket(cell, army));
   if (gun.blade) {
     // The raised blade lights as the blow comes on, and its edge flares as he commits.

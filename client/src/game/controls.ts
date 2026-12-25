@@ -3,7 +3,7 @@
 // touch controls. The page hears the events; here each does what the reference's listener did, in the order heard.
 import { rescueOpener, selectControl, unitOrigin } from '../mission/wrist.ts';
 import { holdToRevive } from '../mission/recovery.ts';
-import { toolOffered } from '../mission/repairs.ts';
+import { mendable } from '../mission/repairs.ts';
 import { rescueStep } from '../mission/scene/rescueGuide.ts';
 import { edge, padMode as drawnPad, touchMode as drawnTouch } from '../mission/scene/frame.ts';
 import { buffTiles, fieldBuffs } from '../mission/arms/weaponBuffs.ts';
@@ -72,32 +72,21 @@ export class Interaction {
   }
 }
 
-// Resolve a pad's button once, on tap or on crossing the hold threshold. Use the room clock
+// Resolve B once, on tap or on crossing the hold threshold. Use the room clock
 // so short and long frames, pauses and reconnects never generate a second cut.
-class TapOrHold {
+export class BladeInput {
   private start: number | null = null;
-  private readonly keys: readonly [tap: string, hold: string];
-  private readonly ready: (run: FieldRun) => boolean;
-
-  /** `keys` are what a tap and a hold press; where `ready` has nothing to hold for, a press is the tap at once. */
-  constructor(keys: readonly [tap: string, hold: string], ready: (run: FieldRun) => boolean) {
-    this.keys = keys;
-    this.ready = ready;
-  }
 
   pad(shell: Shell, down: boolean, pressed: boolean) {
     const run = shell.run;
     if (!pressed && this.start === null) return;
-    if (!run || !this.ready(run)) {
-      this.clear();
-      return pressed ? shell.action(this.keys[0]) : undefined;
-    }
+    if (!run || !bladeAvailable(run)) return this.clear();
     if (pressed) this.start = run.t;
     if (this.start === null) return;
     const long = run.t - this.start >= 0.26;
     if (long || !down) {
       this.start = null;
-      shell.action(this.keys[long ? 1 : 0]);
+      shell.action(long ? 'z' : 'b');
     }
   }
 
@@ -106,24 +95,13 @@ class TapOrHold {
   }
 }
 
-/** The pad's two buttons with a second use where they are held: B draws the blade, and Y takes out the Repair Tool. */
-export class PadHolds {
-  readonly blade = new TapOrHold(['b', 'z'], bladeAvailable);
-  readonly tool = new TapOrHold(['x', '3'], toolOffered);
-
-  clear() {
-    this.blade.clear();
-    this.tool.clear();
-  }
-}
-
 /** Whether Use is held for its effect here, and not pressed: over somebody down, at whatever a mission has to work,
- *  and to get in or out of a vehicle. */
-const held = (run: FieldRun) => holdToRevive(run.rescue?.phase) || !!missionOf(run) || !!run.hatch;
+ *  beside a hull to mend, and to get in or out of a vehicle. */
+const held = (run: FieldRun) => holdToRevive(run.rescue?.phase) || !!missionOf(run) || !!run.hatch || !!mendable(run);
 
 function interaction(shell: Shell, source: Source) {
   const { run } = shell;
-  // A crate or a weapon in reach is the next press, even beside a vehicle to get into.
+  // A crate or a weapon in reach is the next press, even beside a hull to mend.
   const taking =
     run && !seatIn(run) && ((!missionOf(run) && run.support?.crate?.near) || run.landed?.some(({ near }) => near));
   const holds = run && held(run) && !taking && !shell.wrist.active && !shell.route && shell.playable();
@@ -326,8 +304,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
         secondary,
         field && stage.frags,
       );
-      // The utility slot hands over the piece it shows.
-      if (hit) return shell.action(hit === 'f' && run.utility?.item.kind === 'repairTool' ? '3' : hit);
+      if (hit) return shell.action(hit);
     }
   }
   if (event.type === 'touch') return fingerDown(shell, event.id, x, y);
@@ -441,7 +418,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     // An open menu reads the pad on the page, the press that closes it too.
     const free = !shell.route && !shell.menuHeld;
     shell.menuHeld = !!shell.route;
-    if (!free || !shell.playable() || shell.wrist.active || b(12)) shell.holds.clear();
+    if (!free || !shell.playable() || shell.wrist.active || b(12)) shell.bladeInput.clear();
     if (free && (stage.screen === 'title' || stage.film)) {
       if (stage.screen === 'title' && tap(3)) shell.action('v');
       else if (stage.screen === 'title' && tap(2)) shell.action('b');
@@ -487,13 +464,13 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         input.fire ||= b(7) && !shell.waitForTrigger;
         if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
         if (shell.orders.active || successors(run.squad).length) {
-          shell.holds.clear();
+          shell.bladeInput.clear();
           for (let i = 0; i < 4; i++) if (tap(i)) pick(shell, i);
         } else {
-          shell.holds.blade.pad(shell, b(1), tap(1));
+          shell.bladeInput.pad(shell, b(1), tap(1));
           if (tap(0) && stage.screen !== 'hub') interaction(shell, 'pad');
           if (tap(2)) shell.action('r');
-          if (stage.screen !== 'hub') shell.holds.tool.pad(shell, b(3), tap(3));
+          if (tap(3) && stage.screen !== 'hub') shell.action('x');
         }
         const [left, right] = [tap(14) && seatOf(shell, 'j'), tap(15) && seatOf(shell, 'k')];
         if (left) shell.act(left);
@@ -508,7 +485,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     }
     shell.bindings = [...pad.pressed];
   } else {
-    if (shell.bindings.length) shell.holds.clear();
+    if (shell.bindings.length) shell.bladeInput.clear();
     quick?.release('pad', true);
     shell.orders.release('pad');
     shell.bindings = [];

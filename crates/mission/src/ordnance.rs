@@ -1,4 +1,4 @@
-//! Every piece of ordnance a commander can bring down to a mission's own ground, beside the four the opening has:
+//! Every piece of ordnance a commander can bring down to a mission's own ground, beside the four the opening issues:
 //! how far it is thrown, how often it can be called, and what is on its way or at work. Each piece's own rules are in
 //! a file of its own under `ordnance/`; the weapons brought down share `heavy.rs`. The figures are Helldivers 2's,
 //! as the owner's decisions record them.
@@ -21,7 +21,7 @@ use crate::maths::Random;
 use crate::parts::Ordnance as Wrist;
 use crate::refit::ORDNANCE;
 use crate::run::Run;
-use crate::support::{BOOST, GATLING, SUPPLY};
+use crate::support::{BOOST, GATLING};
 use crate::vehicle::Vehicle;
 use crate::vehicle::arms::Round;
 use alloc::vec::Vec;
@@ -43,9 +43,8 @@ pub const MEERKAT_CANNON: u32 = 16;
 pub const MEERKAT_LAUNCHER: u32 = 17;
 pub const PANTHER_SUPPLY: u32 = 18;
 pub const PIECES: usize = ORDNANCE.len();
-/// What a commander brings before they choose: what the vessel is issued. The strike is the Fletcher's, as the
-/// Kinetic strike is the intro's alone.
-pub const ISSUED: [u32; 4] = [GATLING, SUPPLY, ARTILLERY, BOOST];
+/// What a commander brings before they choose: what the vessel is issued.
+pub const ISSUED: [u32; 4] = [1, 2, 3, 4];
 
 /// The seconds from the throw to the beacon's lock, when a strike's own clock is already running.
 pub(crate) const LOCK: f64 = 1.39;
@@ -121,7 +120,7 @@ impl Calls {
         limit(piece, self.rank(piece))
     }
 
-    pub(crate) fn left(&self, piece: u32) -> Option<u32> {
+    fn left(&self, piece: u32) -> Option<u32> {
         let used = self.used[piece as usize - 1];
         match self.limit(piece) {
             Limit::Uses(most, _) | Limit::Passes(most, _) => Some((most + self.worlds.strikes()).saturating_sub(used)),

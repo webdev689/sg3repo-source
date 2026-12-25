@@ -429,7 +429,6 @@ impl Run {
             stagger: None,
             contact: None,
             lift: self.footing(x, z),
-            climb: None,
             appearance: if delay > 0.0 { 0.0 } else { 1.0 },
             hp: 0.0,
             full: 0.0,

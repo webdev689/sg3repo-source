@@ -7,7 +7,7 @@ import type { Host } from '../run.ts';
 import { fade } from './draw.ts';
 import { Arms, Keel } from './elsewhere.ts';
 import { field, g, prefs, profile, run } from './frame.ts';
-import { boots, craterDepth, soil } from './level.ts';
+import { craterDepth, relief, soil } from './level.ts';
 import { clamp, ease, enemySize, max, min } from './shared.ts';
 import { nozzle } from './weaponFire.ts';
 
@@ -64,7 +64,7 @@ const BUILD: Record<Host['kind'], readonly [high: number, wide: number]> = {
 export const bodyOf: Scene['body'] = (e: Host) => {
   const [high, wide] = BUILD[e.kind];
   const risen = e.kind === 'soldier' || e.contact ? 0 : (1 - ease(e.appearance)) * enemySize[e.kind] * 0.85;
-  const ground = e.kind === 'soldier' ? boots(e) : (e.lift ?? 0) - craterDepth(e.x, e.z);
+  const ground = e.kind === 'soldier' ? relief(e.x, e.z) : (e.lift ?? 0) - craterDepth(e.x, e.z);
   return { y: ground - risen + (e.ordeal?.up ?? 0), tall: enemySize[e.kind], high, wide };
 };
 

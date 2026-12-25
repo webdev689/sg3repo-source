@@ -70,9 +70,6 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
     if foe.lift != 0. {
         out.number("lift", foe.lift);
     }
-    if let Some(climb) = foe.climb {
-        climb.write(out);
-    }
     if sunk > 0. {
         out.number("sunk", sunk);
     }

@@ -390,11 +390,6 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     if let Some(haul) = raw.get("haul") {
         file.haul = Haul::read(haul, crate::steps::in_field(file.save));
     }
-    // The Artillery Strike is issued now. A file that names its first rank paid to unlock it, and has that back.
-    if raw.get("intro").and_then(|intro| crate::refit::bought(intro, "artillery")) == Some(1) {
-        let alloy = &mut file.haul.bank.alloy;
-        *alloy = alloy.saturating_add(crate::refit::RANK_ALLOY[0]);
-    }
     Some(file)
 }
 

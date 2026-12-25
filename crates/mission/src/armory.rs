@@ -327,7 +327,7 @@ impl Run {
             && !self.rescuing()
             && !self.blade.active()
             && !self.live_frag()
-            && !self.handling()
+            && self.patch.is_none()
             && !matches!(self.action, Action::Reload | Action::Throw | Action::Fill)
             && !self.armory_due()
     }

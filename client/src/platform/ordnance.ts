@@ -128,7 +128,17 @@ export const ordnance: readonly Ordnance[] = [
     ranks: [{ wait: 180 }, { wait: 160 }, { wait: 140 }, { wait: 120 }],
   },
   {
-    ...{ id: 'artillery', name: 'Artillery Strike', kind: 'airstrikes', tint: hot, issued: 1 },
+    ...{ id: 'strike', name: 'Kinetic strike', kind: 'airstrikes', tint: hot, issued: 1 },
+    about: 'Rods from orbit hit where the beacon lands. Stay out of the ring.',
+    ranks: [
+      { wait: 20, calls: 2 },
+      { wait: 16, calls: 2 },
+      { wait: 16, calls: 3 },
+      { wait: 12, calls: 3 },
+    ],
+  },
+  {
+    ...{ id: 'artillery', name: 'Artillery Strike', kind: 'airstrikes', tint: hot, issued: 0 },
     about: 'The Fletcher flies in low and drops one heavy bomb.',
     ranks: [
       { passes: 1, rearm: 150 },
@@ -179,22 +189,16 @@ export const ordnance: readonly Ordnance[] = [
   },
 ];
 
-/** The intro's own strike, which no vessel has. */
-const kinetic: Ordnance = {
-  ...{ id: 'strike', name: 'Kinetic strike', kind: 'airstrikes', tint: hot, issued: 0, ranks: [] },
-  about: 'Rods from orbit hit where the beacon lands. Stay out of the ring.',
-};
-
 /** What a commander brings to a mission before they choose. */
-export const issuedPieces = ['gatling', 'supply', 'artillery', 'boost'] as const;
+export const issuedPieces = ['gatling', 'supply', 'strike', 'boost'] as const;
 /** The pieces in the order the rules number them, from 1. */
 const numbered = [
-  ...['gatling', 'supply', 'strike', 'boost', 'artillery', 'strafe', 'beam', 'barrage', 'walking', 'railcannon'],
-  ...['flamethrower', 'lobber', 'pack', 'panther', 'meerkatAuto', 'meerkatCannon', 'meerkatLauncher', 'pantherSupply'],
+  ...issuedPieces,
+  ...['artillery', 'strafe', 'beam', 'barrage', 'walking', 'railcannon', 'flamethrower', 'lobber', 'pack'],
+  ...['panther', 'meerkatAuto', 'meerkatCannon', 'meerkatLauncher', 'pantherSupply'],
 ];
 /** The piece the rules call by this number. */
-export const pieceOf = (slot: number): Ordnance | undefined =>
-  [...ordnance, kinetic].find(({ id }) => id === numbered[slot - 1]);
+export const pieceOf = (slot: number): Ordnance | undefined => ordnance.find(({ id }) => id === numbered[slot - 1]);
 
 /** The rank a commander has `piece` at, from what their file says they bought. */
 export const rankOf = (piece: Ordnance, bought: Readonly<Record<string, number>> = {}): number =>

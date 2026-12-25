@@ -1,16 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AllyState, VehicleState } from '../rules/vehicles.ts';
-import { repairIdle } from './arms/repairTool.ts';
-import { hullGap, landing, mendable, toolOffered, toolPrompt, toolUp, yardGuide } from './repairs.ts';
+import { hullGap, landing, mendable, yardGuide } from './repairs.ts';
 
 const panther = (fields: Partial<VehicleState> = {}) =>
   ({ id: 1, frame: 'panther', x: 20, z: -96, yaw: 0, hp: 40, full: 200, wrecked: null, ...fields }) as VehicleState;
 const yard = (fields: object = {}) => ({ p: { x: 0, z: -90 }, wave: 1, vehicles: [panther()], ...fields });
-const slot = (held: boolean) => ({
-  tool: true as const,
-  utility: { held, stock: 1, item: { kind: 'repairTool' as const, ...repairIdle(1) } },
-});
 
 test('a hull is measured from its sides, however it is turned', () => {
   assert.equal(hullGap(panther(), { x: 20, z: -96 }), 0);
@@ -18,30 +13,13 @@ test('a hull is measured from its sides, however it is turned', () => {
   assert.ok(Math.abs(hullGap(panther({ yaw: Math.PI / 2 }), { x: 24.52, z: -96 }) - 2) < 1e-9);
 });
 
-test('only a damaged hull of their own side, within reach of whoever carries the tool, can be mended', () => {
+test('only a damaged hull within reach, with the tool in hand, can be mended', () => {
   const near = { p: { x: 22, z: -96 }, tool: true as const };
   assert.equal(mendable(yard(near))?.id, 1);
   assert.equal(mendable(yard({ p: near.p })), undefined);
   assert.equal(mendable(yard({ ...near, p: { x: 30, z: -96 } })), undefined);
   assert.equal(mendable(yard({ ...near, vehicles: [panther({ hp: 200 })] })), undefined);
   assert.equal(mendable(yard({ ...near, vehicles: [panther({ wrecked: 3 })] })), undefined);
-  assert.equal(mendable(yard({ ...near, vehicles: [panther({ hostile: true })] })), undefined);
-});
-
-test('the tool names its key by a damaged hull, and the trigger once it is in the hand', () => {
-  const beside = { p: { x: 22, z: -96 } };
-  const says = (fields: object, touch = false, pad = false) => toolPrompt(yard(fields), touch, pad)?.prompt;
-  assert.equal(says(beside), undefined, 'nobody without one');
-  assert.equal(says({ ...beside, ...slot(false) }), '3   Repair Tool');
-  assert.equal(says({ ...beside, ...slot(true) }), 'Hold Click   Repair the Panther');
-  assert.equal(says({ ...beside, ...slot(true) }, false, true), 'Hold RT   Repair the Panther');
-  assert.equal(says({ ...beside, ...slot(true) }, true), 'Hold REPAIR   Repair the Panther');
-  assert.equal(says(slot(false)), undefined);
-  assert.equal(says(slot(true)), 'Stand beside a damaged vehicle');
-  assert.ok(toolUp(slot(true)) && !toolUp(slot(false)));
-  const far = { p: { x: 90, z: -96 } };
-  assert.ok(toolOffered(yard(slot(false))) && toolOffered(yard({ ...slot(true), ...far })));
-  assert.ok(!toolOffered(yard({ ...slot(false), ...far })) && !toolOffered(yard()));
 });
 
 test('the yard leads from the ring to the tool, the Panther and its turret, with the keys in use', () => {
@@ -52,11 +30,10 @@ test('the yard leads from the ring to the tool, the Panther and its turret, with
     [tool.order, tool.stop.x, tool.stop.z, tool.prompt],
     ['Take the Repair Tool', 0, landing.z, 'E   Take the Repair Tool'],
   );
-  const held = { ...slot(true), wave: 3, p: { x: 22, z: -96 } };
+  const held = { tool: true, wave: 3, p: { x: 22, z: -96 } };
   const mending = order(held, false, true);
   assert.deepEqual([mending.order, mending.stop.x, mending.reading], ['Repair the Panther', 20, '20%']);
-  assert.match(mending.prompt!, /^Hold RT/);
-  assert.match(order({ ...held, ...slot(false) }).action, /with 3\.$/);
+  assert.match(mending.prompt!, /^Hold A/);
   assert.equal(order({ ...held, p: { x: 0, z: -90 } }).prompt, undefined);
   const crew = (aboard: boolean) => ({
     ...held,

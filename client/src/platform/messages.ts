@@ -265,8 +265,6 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly flightAge?: number;
   /** The four pieces brought to this mission, as the rules number them. */
   readonly brought?: readonly number[];
-  /** The player carries a Repair Tool. */
-  readonly tool?: true;
   readonly ordnance: string;
   /** Set when squadmates went down with the player, who can order them. */
   readonly squad?: true;

@@ -38,8 +38,7 @@ fn the_opening_gives_control_back_before_the_first_shot_and_bounds_the_firing_li
             let guns = rig.run.host.iter().filter(|foe| foe.status == Status::Attack).count();
             peak = peak.max(guns);
             for foe in &rig.run.host {
-                // Over a panel only once he has climbed it.
-                assert!(rig.run.cover_at(foe.x, foe.z) <= foe.lift + 0.6, "rifleman {} went through a panel", foe.id);
+                assert_eq!(rig.run.cover_at(foe.x, foe.z), 0., "rifleman {} crossed a panel", foe.id);
             }
         }
         // Two rifles and one Scout, or a single gun in the story.

@@ -57,11 +57,9 @@ const HURRIES: f64 = 1.35;
 const ALLOWS: f64 = 1.5;
 const LATE: f64 = 6.;
 const DROPS: [f64; 2] = [2.5, 6.];
+/// How far above the ground somebody is who stands on something, metres.
+const PERCHED: f64 = 0.6;
 const CROUCH: f64 = 0.55;
-/// What having to climb on the way to a place takes off its worth, and the seconds he is held up by something before
-/// he goes over it.
-const CLIMBS: f64 = 0.3;
-const HELD: f64 = 0.3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct March {
@@ -145,11 +143,9 @@ impl Conquest {
             foe.age += dt;
             foe.hurt = max(0., foe.hurt - dt);
             run.advance_injury(&mut foe);
-            let climbs = run.scale(&mut foe, dt);
             foe.appearance = if foe.t < 0. { 0. } else { unit(foe.appearance + dt * 3.6) };
             if foe.hp > 0.
                 && foe.t >= 0.
-                && !climbs
                 && let Some(mut gun) = foe.rifle
             {
                 foe.cool -= dt;
@@ -225,7 +221,7 @@ impl Conquest {
             let stays =
                 |random: &mut crate::maths::Random, [least, most]: [f64; 2]| least + (most - least) * random.draw();
             if let Some(against) = against {
-                let spot = self.bounds(run, land, foe, against, (road, post, there), march.side).unwrap_or(at);
+                let spot = self.bounds(run, land, at, against, (road, post, there), march.side).unwrap_or(at);
                 march.spot = Some(spot);
                 march.rests = self.t + apart(at, spot) / PACE + stays(&mut self.random, STAYS);
             } else if there {
@@ -245,12 +241,11 @@ impl Conquest {
         &mut self,
         run: &Run,
         land: &Land,
-        foe: &Enemy,
+        at: [f64; 2],
         against: [f64; 2],
         (road, post, there): (usize, [f64; 2], bool),
         side: Side,
     ) -> Option<[f64; 2]> {
-        let at = [foe.x, foe.z];
         let ahead = if there { None } else { land.along_road(&self.roads[road], at) }.unwrap_or(post);
         let forward = libm::atan2(ahead[0] - at[0], ahead[1] - at[1]);
         let ground = |[x, z]: [f64; 2]| land.height(x, z) - run.crater_depth(x, z);
@@ -270,12 +265,7 @@ impl Conquest {
                 let aside = turn * 2.4;
                 ([at[0] + out * libm::sin(forward + aside), at[1] + out * libm::cos(forward + aside)], aside)
             };
-            if !land.free(spot[0], spot[1], 0.4) || !land.reaches(spot[0], spot[1]) {
-                continue;
-            }
-            // Over a wall or a crate too, where he can climb it.
-            let straight = land.straight(at, spot, 0.4);
-            if !straight && !run.over(at, foe.lift, spot) {
+            if !land.free(spot[0], spot[1], 0.4) || !land.reaches(spot[0], spot[1]) || !land.straight(at, spot, 0.4) {
                 continue;
             }
             let ground = ground(spot);
@@ -289,7 +279,6 @@ impl Conquest {
                 + if there { 0. } else { 0.6 * libm::cos(aside) }
                 + if covered { 0.8 } else { 0. }
                 + if sees { 0.5 } else { 0. }
-                - if straight { 0. } else { CLIMBS }
                 - if apart(spot, against) < 6. { 0.9 } else { 0. }
                 - if taken { 0.7 } else { 0. };
             if worth > best.0 {
@@ -374,30 +363,20 @@ impl Conquest {
         }
         let step = min(pace, span) / max(0.01, hypot(&[dx, dz]));
         // Whoever something was put down on gets out from under it.
-        let (caught, perched) = (!land.free(at[0], at[1], RADIUS), run.perched(foe));
-        let feet = foe.lift;
+        let caught = !land.free(at[0], at[1], RADIUS);
         let free = |turn: f64| {
             let (sin, cos) = (libm::sin(turn), libm::cos(turn));
             let to = [at[0] + (dx * cos - dz * sin) * step, at[1] + (dx * sin + dz * cos) * step];
-            let lift = if perched {
-                run.tread(feet, to[0], to[1])
-            } else {
-                (caught || land.free(to[0], to[1], RADIUS)).then(|| land.height(to[0], to[1]))
-            };
-            lift.filter(|_| Self::off_hulls(run, to)).map(|lift| (to, lift))
+            ((caught || land.free(to[0], to[1], RADIUS)) && Self::off_hulls(run, to)).then_some(to)
         };
-        // Straight over what is before the place he makes for, or what has held him up.
-        if (march.spot.is_some() || march.stuck > HELD) && free(0.).is_none() && run.grabs(foe, [dx, dz], None) {
-            return true;
-        }
         let round = TURNS.iter().flat_map(|turn| [turn * march.turn, -turn * march.turn]);
-        let (to, lift) = round.filter_map(free).next().unwrap_or((at, foe.lift));
+        let to = round.filter_map(free).next().unwrap_or(at);
         let went = apart(at, to);
         let gained = span - apart(to, toward);
         march.stuck = if gained < min(pace, span) * 0.25 { march.stuck + dt } else { max(0., march.stuck - dt) };
         if went > 0. {
             [foe.x, foe.z] = to;
-            foe.lift = lift;
+            foe.lift = land.height(to[0], to[1]);
             gun.step += went;
             gun.heading = libm::atan2(to[0] - at[0], at[1] - to[1]);
             gun.facing = gun.heading;
@@ -496,14 +475,15 @@ impl Conquest {
         }
     }
 
-    /// Whoever was brought down shut in, where no way leads on, goes on from the ground beside it.
+    /// Whoever was brought down where no way leads on, up on something or shut in, goes on from the ground beside it.
     fn climb_down(&mut self, run: &mut Run) {
         for foe in &mut self.friends {
             let Some(land) = run.land.as_deref() else { return };
             let done = foe.hp > 0. && foe.march.is_some_and(|march| march.patient.is_none());
+            let perched = foe.lift > land.height(foe.x, foe.z) + PERCHED;
             let shut_in = || foe.march.is_some_and(|march| march.stuck > 0.5) && !land.reaches(foe.x, foe.z);
             if done
-                && shut_in()
+                && (perched || shut_in())
                 && let Some([x, z]) = land.beside(&mut self.random, [foe.x, foe.z], 0.5, 14.)
             {
                 let lift = land.height(x, z);

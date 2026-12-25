@@ -52,7 +52,6 @@ fn attack_clock(phase: u32, age: f64) -> f64 {
 }
 
 mod bite;
-pub(crate) mod climb;
 pub mod mesh;
 pub(crate) mod navigation;
 mod roam;
@@ -61,9 +60,24 @@ pub(crate) mod siege;
 mod steps;
 pub(crate) mod throng;
 pub(crate) mod well;
-use bite::{blocked, melee_panel};
 use navigation::Field;
 use steps::{CONTACT_CLOSE, HUSK_PACE, HUSK_SWAY, RECOVER_CLOSE, SKITTER_PACE, SKITTER_SURGE, reach, rest};
+
+/// Close-quarters attacks can clear a low ledge only if the feet have reached its top.
+fn blocked(run: &Run, foe: &Enemy) -> bool {
+    let me = run.player;
+    let height = foe.lift + 0.28;
+    run.wall_hit([foe.x, height, foe.z], [me.x - foe.x, me.motion.height - foe.lift, me.z - foe.z], 1.).is_some()
+}
+
+fn melee_panel(run: &Run, foe: &Enemy) -> Option<(f64, f64)> {
+    let me = run.player;
+    [0.25, 0.5, 0.75]
+        .into_iter()
+        .map(|t| (mix(me.x, foe.x, t), mix(me.z, foe.z, t)))
+        .find(|&(x, z)| run.cover_at(x, z) > 0.)
+        .or_else(|| run.supporting_panel().map(|panel| (panel.x, panel.z)))
+}
 
 /// `areaDist(p, a, b)`: how far a point is from the lane from `a` to `b`.
 #[must_use]
@@ -157,7 +171,7 @@ impl Run {
         {
             return;
         }
-        if self.scale(foe, dt) || self.undergo(foe, dt) {
+        if self.undergo(foe, dt) {
             return;
         }
         if foe.hp <= 0.0 || foe.t < 0.0 {
@@ -280,14 +294,10 @@ impl Run {
             return;
         }
         let obstructed = dist < 1.5 && blocked(self, foe) || bug && dist < 1.1 && melee_panel(self, foe).is_some();
-        // A husk tears down the panel somebody stands on. Whatever else they are up on is climbed.
-        let up = self.above(foe).filter(|_| bug || melee_panel(self, foe).is_none());
-        let perched = self.perched(foe);
-        let can_strike = !obstructed && (within_reach || !bug && up.is_none());
-        let apart = !within_reach && (perched || up.is_some());
+        let can_strike = !obstructed && (!bug || within_reach);
         if can_strike && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && !self.stage.strafe {
             self.bite(foe, bug);
-        } else if (obstructed || apart || dist > if bug { 0.78 } else { 1.05 }) && !self.stage.stand_down {
+        } else if (obstructed || dist > if bug { 0.78 } else { 1.05 }) && !self.stage.stand_down {
             let mut speed = self.pace(foe, bug);
             let flank = if bug && dist > 3.0 {
                 libm::sin(f64::from(foe.id) * 21.2 + foe.t * 2.36) * min(0.9, dist * 0.12)
@@ -312,26 +322,15 @@ impl Run {
                 speed *= throng::rush(dist);
                 self.course(foe, bug, dist, (vx, vz))
             } else if walled && navigation::detour(self, foe.x, foe.z, bug) {
-                // At the foot of what somebody stands on the way ends, and the climb begins.
-                let round = self.way_round(foe.x, foe.z, field).filter(|&way| up.is_none() || way != (0., 0.));
-                (true, round.unwrap_or((vx, vz)))
+                (true, self.way_round(foe.x, foe.z, field).unwrap_or((vx, vz)))
             } else {
                 (false, (vx, vz))
-            };
-            if self.climbs(foe, up, dist, [vx, vz], [dx, dz]) {
-                return;
-            }
-            let (detour, (dx, dz)) = match up.and_then(|stand| self.way_out(foe, stand)) {
-                Some([x, z]) => (true, (x, z)),
-                None => (detour, (dx, dz)),
             };
             let flank = if detour { 0. } else { flank };
             let (mut sx, mut sz) = (dx * speed - dz * flank, dz * speed + dx * flank);
             let nose = (foe.x + sx * 0.27 / speed, foe.z + sz * 0.27 / speed);
-            if self.cover_at(nose.0, nose.1) > foe.lift && !(detour && bug) {
-                if bug && self.grabs(foe, [sx, sz], None) {
-                    return;
-                } else if bug {
+            if self.cover_at(nose.0, nose.1) > 0.0 && !(detour && bug) {
+                if bug {
                     // The hangar walls run north-south, the field ones east-west. Each
                     // skitter keeps its chosen side until an edge or a broken panel frees it.
                     let slip = if foe.id % 2 == 1 { -speed } else { speed };
@@ -358,14 +357,15 @@ impl Run {
                 foe.z = min(434.2, foe.z);
             }
             let floor = if bug { 0.65 } else { 0.86 };
-            if !perched && up.is_none() && self.near(foe.x, foe.z) < floor {
+            if self.near(foe.x, foe.z) < floor {
                 foe.x = me.x - vx * floor;
                 foe.z = me.z - vz * floor;
             }
-            if walled || perched {
-                self.keep_clear(index, foe);
-            } else if self.cover_at(foe.x, foe.z) > 0.0 {
+            if !walled && self.cover_at(foe.x, foe.z) > 0.0 {
                 (foe.x, foe.z) = (self.host[index].x, self.host[index].z);
+            }
+            if walled {
+                self.keep_clear(index, foe);
             }
             if foe.brood_id.is_some() {
                 foe.x = clamp(foe.x, -7.14, 7.14);

@@ -15,7 +15,6 @@ import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { ctx, edge, g, padMode, run, touchMode } from './frame.ts';
 import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
-import { toolPrompt, toolUp } from '../repairs.ts';
 import { missionPins, missionStrips } from './missionHud.ts';
 import { drawMates } from './squadHud.ts';
 import { bracket, crosshair, foePin, gunPanel, hull, LOADS, rackPanel } from './rideHud.ts';
@@ -201,8 +200,6 @@ export function hatchHint(): Parameters<typeof hint> | undefined {
     left: 'Ride along',
     right: 'Ride along',
   }[hatch.does];
-  // A damaged one can be mended first.
-  const tool = toolUp(run) ? undefined : toolPrompt(run, touchMode, padMode);
   const gun = hatch.gun && hatch.does !== 'gun',
     rear = (hatch.left || hatch.right) && hatch.does === 'wheel';
   const [front, behind] = touchMode ? ['FRONT', 'RIDE'] : padMode ? ['RB', 'D-pad ← →'] : ['G', 'J K'];
@@ -211,7 +208,6 @@ export function hatchHint(): Parameters<typeof hint> | undefined {
   const others = [
     ...(gun && !car.roam.supplies ? [`${touchMode ? 'GUN' : front}   Gun`] : []),
     ...(rides ? [`${rides}   Ride`] : []),
-    ...(tool ? [tool.prompt] : []),
   ];
   return [
     [`Hold ${use}   ${does}`, ...others].join('     '),

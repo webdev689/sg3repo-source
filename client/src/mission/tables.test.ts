@@ -115,7 +115,8 @@ test("an orbital's call, strike and cooldowns are the room's", () => {
   ]);
   assert.equal(strikeRadius, one('support.rs', 'STRIKE_RADIUS'));
   // Quick calls display the live room countdown, with no duplicate client timing table.
-  const cooldown = [0, constant('refit.rs', 'SUPPLY_WAIT')[0]!, one('support.rs', 'STRIKE_WAIT')!, 0];
+  const [supply, strike] = ['SUPPLY_WAIT', 'STRIKE_WAIT'].map((name) => constant('refit.rs', name)[0]!);
+  const cooldown = [0, supply!, strike!, 0];
   const run = {
     step: 'pad' as const,
     profile: { boostPack: false, practice: false, drill: false },
@@ -130,7 +131,7 @@ test("an orbital's call, strike and cooldowns are the room's", () => {
       cooldown,
     },
   };
-  assert.deepEqual([orbitalStatus(run, 2), orbitalStatus(run, 3)], [`${cooldown[1]! / 60}:00`, `${cooldown[2]}S`]);
+  assert.deepEqual([orbitalStatus(run, 2), orbitalStatus(run, 3)], [`${supply! / 60}:00`, `${strike}S`]);
 });
 
 test("each class's weapon and the Honorblade keep the room's timing and reach", () => {

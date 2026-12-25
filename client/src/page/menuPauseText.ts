@@ -193,12 +193,6 @@ function pauseControls(run: Paused): string {
                   : []),
                 ['Reload', 'R', 'X', 'R'],
                 ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
-                ...(run.tool
-                  ? [
-                      ['Repair Tool in hand / Put away', '3', 'Hold Y', 'Tool / Stow'],
-                      ['Repair a vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
-                    ]
-                  : []),
               ]),
         ['Mute / Unmute', 'U', 'Settings', 'Settings'],
         ['Pause / Resume', 'P / Esc', 'Start', court || deck ? 'Pause / Resume' : 'II / Resume'],

@@ -10,8 +10,6 @@ export interface VehicleState {
   readonly frame: 'panther' | 'meerkat';
   /** Whose colours it wears: none is the player's own side. */
   readonly side: Gun | null;
-  /** It is the enemy's in a fight for ground, whatever it wears. */
-  readonly hostile?: true;
   readonly x: number;
   readonly y: number;
   readonly z: number;

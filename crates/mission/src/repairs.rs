@@ -1,7 +1,7 @@
-//! The Repair Tool in the field: whoever carries it takes it in the hand as they would a gun, and it mends the damaged
-//! machine beside them for as long as the trigger is held. The page's hand, sparks and motor follow the clocks here.
+//! The Repair Tool in the field: whoever carries it holds Interact beside a damaged machine, and it mends while the
+//! hold lasts. The page's hand, sparks and motor follow the clocks here.
 
-use crate::events::{Command, Held};
+use crate::events::Held;
 use crate::json::Writer;
 use crate::maths::{clamp, ease, max, unit};
 use crate::parts::Action;
@@ -15,15 +15,13 @@ pub(crate) const REACH: f64 = 2.1;
 const BRACE: f64 = 0.35;
 /// The share of a hull it mends in a second.
 const RATE: f64 = 0.055;
-/// Seconds it takes to come up into the hand, before it can run.
-const RAISES: f64 = 0.3;
+/// Seconds it stays in the hand once the hold ends.
+const LOWERS: f64 = 0.5;
 
 /// The tool a soldier carries.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Carried {
     grade: u32,
-    /// Since when it is in the hand, while it is.
-    up: Option<f64>,
     tool: RepairTool<u32>,
     /// The machine it is held to, and whether it is running there.
     target: Option<u32>,
@@ -38,7 +36,6 @@ impl Carried {
     pub(crate) fn new(grade: u32) -> Self {
         Self {
             grade,
-            up: None,
             tool: RepairTool::default(),
             target: None,
             working: false,
@@ -49,9 +46,9 @@ impl Carried {
         }
     }
 
-    /// The hand holds it, in place of the gun.
-    pub(crate) const fn raised(&self) -> bool {
-        self.up.is_some()
+    /// The hand holds it: it is running, or was a moment ago.
+    pub(crate) fn raised(&self) -> bool {
+        self.working || self.rest < LOWERS
     }
 
     /// A tick of the hand, `brace` seconds of which it takes to spin up.
@@ -80,84 +77,16 @@ impl Run {
         self.tool?;
         self.vehicles
             .iter()
-            .filter(|car| car.alive() && !car.hostile && car.hp < car.full && car.gap(me.x, me.z) < REACH)
+            .filter(|car| car.alive() && car.hp < car.full && car.gap(me.x, me.z) < REACH)
             .min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
             .map(|car| car.id)
     }
 
-    /// Whether the tool is in the hand, where a gun would be.
-    pub(crate) fn tool_up(&self) -> bool {
-        self.tool.is_some_and(|carried| carried.raised())
-    }
-
-    /// Whether a tool or a patch has the hands, so that no gun in them fires, aims or loads.
-    pub(crate) fn handling(&self) -> bool {
-        self.patch.is_some() || self.tool_up()
-    }
-
-    /// The tool's key: into the hand in place of whatever is there, or back for the gun.
-    pub(crate) fn switch_tool(&mut self) {
-        if self.tool_up() {
-            return self.lower_tool();
-        }
-        if self.tool.is_none() || !self.utility_ready() || self.patch.is_some() || self.burdened_hands() {
-            return;
-        }
-        self.disarm();
-        self.cancel_burst();
-        self.blade = crate::blade::Blade::default();
-        self.service.owed = false;
-        self.aim = 0.;
-        self.pose(Action::Idle);
-        self.sound("equip");
-        let now = self.t;
-        if let Some(carried) = &mut self.tool {
-            carried.up = Some(now);
-        }
-    }
-
-    /// The gun comes back up in the tool's place.
-    pub(crate) fn lower_tool(&mut self) {
-        self.put_by();
-        if self.gun.is_some() {
-            self.pose(Action::Equip);
-            self.sound("equip");
-        }
-    }
-
-    /// The tool leaves the hand at once, for something else that takes both.
-    pub(crate) fn put_by(&mut self) {
-        let Some(carried) = &mut self.tool else { return };
-        carried.up = None;
-        if core::mem::take(&mut carried.working) {
-            carried.rest = 0.;
-            self.sound("utility.stop");
-        }
-    }
-
-    /// What a command that needs the gun does first while the tool is up. True where the tool was all it moved.
-    pub(crate) fn tool_gives_way(&mut self, command: Command) -> bool {
-        let gun = matches!(command, Command::Primary | Command::Secondary | Command::Reload | Command::Refill);
-        if self.tool_up() && (gun || command == Command::Switch) {
-            self.lower_tool();
-            return !gun;
-        }
-        false
-    }
-
-    /// Whether somebody or something else fills the player's hands.
-    fn burdened_hands(&self) -> bool {
-        self.fallen() || self.kneels() || self.hauls() || self.laden()
-    }
-
-    /// A tick of the tool: in the hand, it mends the machine in reach while the trigger is held.
+    /// A tick of the tool: it mends the machine in reach while Interact is held and nothing else has the hands.
     pub(crate) fn mend(&mut self, held: &Held) {
-        if self.tool_up() && self.burdened_hands() {
-            self.put_by();
-        }
         let Some(mut carried) = self.tool else { return };
-        let ready = carried.up.is_some_and(|at| self.t - at >= RAISES - 1e-9);
-        let free = held.fire && ready && self.patch.is_none();
+        let busy = held.fire || held.aim || matches!(self.action, Action::Reload | Action::Fill);
+        let free = held.interact && !busy && self.patch.is_none();
         let target = if free && self.utility_ready() { self.mendable() } else { None };
         let mut cars = core::mem::take(&mut self.vehicles);
         let contact = target.and_then(|id| cars.iter_mut().find(|car| car.id == id)).map(|car| {
@@ -183,13 +112,12 @@ impl Run {
         self.tool = Some(carried);
     }
 
-    /// The tool as the utility slot shows it, in the hand or put by. Put by, it leaves the slot to a patch that would
-    /// heal, and to any at all where nothing here is damaged. True when it wrote.
+    /// The tool as the utility slot shows it, in the hand or put by. A patch that would heal goes before one put by.
+    /// True when it wrote.
     pub(crate) fn write_tool(&self, out: &mut Writer<'_>) -> bool {
         let Some(carried) = self.tool else { return false };
-        let patches = self.profile.haul.field.medkit.iter().any(|&count| count > 0);
-        let first = patches && (self.wounded() && !self.steel() || self.mendable().is_none());
-        if self.patch.is_some() || !carried.raised() && first {
+        let heals = self.wounded() && !self.steel() && self.profile.haul.field.medkit.iter().any(|&count| count > 0);
+        if !carried.raised() && (heals || self.patch.is_some()) {
             return false;
         }
         out.open("utility", "{");
@@ -210,7 +138,6 @@ impl Run {
             None => out.null("target"),
         }
         out.flag("approved", carried.working);
-        out.number("up", carried.up.map_or(0., |at| self.t - at));
         for (key, value) in
             [("advance", carried.advance), ("rest", carried.rest), ("spin", carried.spin), ("braced", carried.braced)]
         {

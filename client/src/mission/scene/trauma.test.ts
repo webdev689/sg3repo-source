@@ -3,8 +3,6 @@ import { test } from 'node:test';
 import type { MissionEnemy } from '../../rules/enemies.ts';
 import type { MissionState } from '../../rules/mission.ts';
 import type { Particle } from '../run.ts';
-import { setFrame, type Frame } from './frame.ts';
-import { REF_SCREEN } from './screen.ts';
 import { Trauma, dryTime, stain, surfaceFor } from './trauma.ts';
 
 const player = { x: 0, z: 0, yaw: 0 } as MissionState['p'];
@@ -197,18 +195,4 @@ test('the finishing sword owns the wound even if a previous round hit the same a
   field.advance({ ...sample, t: 1.5, p: { ...player, yaw: -1.6 }, host: [{ ...cut, age: 0.45 }] });
   assert.equal(field.spray.length, 1);
   assert.equal(hit.yaw, 1.9);
-});
-
-test("a soldier's wound is where the round met him, on high ground and up on a crate there", () => {
-  setFrame({ run: { craters: [] }, screen: REF_SCREEN, field: { height: () => 20 } } as unknown as Frame);
-  for (const lift of [20, 21.8]) {
-    const field = new Trauma();
-    field.advance({
-      ...sample,
-      host: [{ ...target, kind: 'soldier', lift }],
-      trace: { ...trace, y: lift + 1.4 },
-    });
-    assert.ok(Math.abs(field.spray[0]!.height - 1.382) < 1e-9, `${field.spray[0]!.height} at ${lift}`);
-  }
-  setFrame({ run: { craters: [] }, screen: REF_SCREEN } as unknown as Frame);
 });

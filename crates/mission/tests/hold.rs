@@ -294,10 +294,7 @@ fn a_soldier_alone_who_goes_down_has_failed() {
 fn support_from_the_wrist_lands_there() {
     let mut rig = deployed(8);
     stand(&mut rig, 0., 60., core::f64::consts::FRAC_PI_2);
-    // The intro's own strike is no longer among what a mission has.
     rig.command(Command::SelectStrike);
-    assert_eq!(rig.run.support.selected, 0);
-    rig.command(Command::SelectSupply);
     rig.tick(IDLE);
     rig.command(Command::Ordnance);
     rig.ticks(ticks(6.), IDLE);
