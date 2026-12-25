@@ -126,6 +126,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   between them ([[Enemies Hold the Jobs, and Few Walk Between Them]]), everyone's vessel hangs in the sky
   ([[Everyone's Vessel Shows in the Sky Over a Mission]]), and each soldier has their own traits, drills, limbs and
   weapon perks down there ([[Starfarers in the Field]]). `npm run survey` opens the land alone.
+- **Each planet has its own music, made as it plays, and its own air** ([[The Planets' Music and Air]]): weather and
+  creatures are heard, and so is each moment of a mission, from a job begun to the way out.
 
 ## Next
 
