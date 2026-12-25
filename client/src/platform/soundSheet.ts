@@ -1,6 +1,7 @@
 // The sound sheet (sounds.json) by name: every sound the game plays, once, with what the player hears it for, its
 // recording, how loud it is, what it does to the sounds round it and what cuts it short. The game, the sound check
 // (tools/sound) and the owner's sound board (tools/sound/board) all read it, so what is set there is what is heard.
+import type { Ground, Mood } from './planetMusic.ts';
 import sheet from './sounds.json' with { type: 'json' };
 
 /** A level in the sheet, dB, as the gain it is. */
@@ -40,6 +41,8 @@ export interface Sound {
   readonly hits?: number;
   /** The most seconds it may last, where what it is heard with is over by then. */
   readonly lasts?: number;
+  /** The grounds of the planets it is heard on, or `any` planet's: it is fetched only as a mission on one begins. */
+  readonly on?: readonly Ground[] | 'any';
   /** Its recording does not fit yet, and waits for the owner's pick on the sound board. */
   readonly waits?: boolean;
 }
@@ -53,6 +56,13 @@ export const SOUNDS = bare<Sound>(Object.fromEntries(Object.values(sheet.sounds)
 /** The recordings a sound plays one of. */
 export const takesOf = ({ recording, takes = [0] }: Pick<Sound, 'recording' | 'takes'>): readonly string[] =>
   recording ? [...takes.keys()].map((index) => recording + (index ? `.${index + 1}` : '')) : [];
+
+/** The sounds only a mission on a planet of the ground `ground` needs, or on any planet. */
+export const soundsOn = (ground?: Ground): string[] =>
+  Object.keys(SOUNDS).filter((name) => {
+    const { on } = SOUNDS[name]!;
+    return on && (!ground || on === 'any' || on.includes(ground));
+  });
 
 /** What a sound the sheet does not name plays by. */
 const PLAIN: Sound = { use: '', level: 4.82 };
@@ -94,6 +104,10 @@ export interface Cue {
   readonly fade?: number;
   /** The seconds from one of its beats to the next, where it does not keep the score's own time. */
   readonly beat?: number;
+  /** On a mission, how the planet's own music (`music/`) plays there, and the cue whose piece stands in for it until
+   *  it is made. */
+  readonly mood?: Mood;
+  readonly standIn?: string;
 }
 export const MUSIC = bare<Cue>(sheet.music);
 
@@ -102,5 +116,9 @@ export interface Room {
   readonly use: string;
   readonly level: number;
   readonly echo: number;
+  /** It is under the open sky, where the feet and the guns have their outdoor sounds. */
+  readonly outside?: boolean;
+  /** It has no recording of its own: the game tells the page what is heard there. */
+  readonly told?: boolean;
 }
 export const ROOMS = bare<Room>(sheet.rooms);

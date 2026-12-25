@@ -11,6 +11,7 @@ import { carriedHeavy, isHeavy } from '../rules/ordnance.ts';
 import type { Company } from '../rules/squad.ts';
 import { currentEffects, type WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import { caption } from '../platform/directions.ts';
+import type { World } from '../mission/operations/world.ts';
 import { tagLines } from '../mission/dialogue.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
@@ -59,6 +60,8 @@ export type FieldRun = MissionState &
     /** Who is on each pad of a mission, by the places its rules give them, and whose they are on a shared one. */
     readonly members?: readonly Starfarer[];
     readonly company?: Company;
+    /** The planet a mission is on. */
+    readonly world?: World;
   };
 
 /** `pauseGun(k)`'s reading of the gun `k`: null where it is not carried. */

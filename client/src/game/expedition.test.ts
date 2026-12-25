@@ -16,7 +16,10 @@ const { Expedition } = await import('./expedition.ts');
 
 /** A player on a room's mission with `names`, which has come to `outcome`, on their way back from it. */
 function back(outcome: 'out' | null, names: readonly string[], lost = false) {
-  const { shell } = shellAt('orbit', { ...runAt('orbit'), hold: { outcome } as never });
+  const { shell } = shellAt('orbit', {
+    ...runAt('orbit'),
+    hold: { outcome, exit: { phase: 'closing' }, gates: [] } as never,
+  });
   const seen = { paid: false, asked: 0, aboard: false, home: 0, told: 0, left: 0, turns: 0 };
   const squad = {
     ...{ line: null, frame: () => undefined, returns: () => void seen.told++, leave: () => void seen.left++ },

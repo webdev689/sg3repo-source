@@ -144,24 +144,42 @@ test('the field wake and bridge editor keep the music and ambience of the room t
   assert.equal(music.scene('create'), 'identity');
 });
 
-test('a mission to hold a place keeps the open sky while it is set up, then fights to the siege', () => {
+test('a mission to hold a place is tense while it is set up, then a fight, and at its height at the way out', () => {
   const music = new ThreatMusic();
-  const held = (t: number, phase: 'ready' | 'held' | 'done') =>
-    state(t, { step: 'operation', hold: { phase } as NonNullable<MissionState['hold']> });
+  const held = (t: number, phase: 'ready' | 'held' | 'done', exit = 'locked') =>
+    state(t, { step: 'operation', hold: { phase, exit: { phase: exit } } as NonNullable<MissionState['hold']> });
   music.update(held(0, 'ready'));
-  assert.equal(music.scene('operation'), 'sky');
-  assert.equal(music.update(held(60, 'held')), 'siege');
-  assert.equal(music.update(held(360, 'done')), undefined);
+  assert.equal(music.scene('operation'), 'planet.near');
+  assert.equal(music.update(held(60, 'held')), 'planet.fight');
+  assert.equal(music.update(held(360, 'done', 'ready')), undefined);
+  assert.equal(music.update(held(370, 'done', 'arriving')), 'planet.last');
 });
 
-test('open country is quiet until something is after the soldier, and the last stand is not', () => {
+test('open country is quiet, tense by a place that is held, a fight while hunted, and at its height at the end', () => {
   const music = new ThreatMusic();
-  const out = (t: number, hunted: boolean, phase = 'locked') =>
-    state(t, { step: 'operation', sortie: { hunted, exit: { phase } } as NonNullable<MissionState['sortie']> });
-  music.update(out(0, false));
-  assert.equal(music.scene('operation'), 'sky');
-  assert.equal(music.update(out(20, true)), 'siege');
-  assert.equal(music.update(out(50, false)), 'sky');
-  assert.equal(music.update(out(300, false, 'ready')), undefined);
-  assert.equal(music.update(out(310, false, 'arriving')), 'siege');
+  const camps = [{ x: 100, z: 0, radius: 10, cleared: null }],
+    jobs = [{ x: 0, z: 100, state: 'open' }];
+  const out = (t: number, stood: { x: number; z: number }, more: object = {}) =>
+    state(t, {
+      step: 'operation',
+      p: { ...state(0).p, ...stood },
+      sortie: { hunted: false, outcome: null, exit: { phase: 'locked' }, camps, jobs, ...more } as never,
+    });
+  const [open, camp, job] = [
+    { x: 0, z: 0 },
+    { x: 55, z: 0 },
+    { x: 0, z: 70 },
+  ];
+  music.update(out(0, open));
+  assert.equal(music.scene('operation'), 'planet.calm');
+  assert.equal(music.update(out(5, camp)), 'planet.near');
+  assert.equal(music.update(out(6, { x: 40, z: 0 })), undefined, 'it is farther to leave than to come');
+  assert.equal(music.update(out(8, open)), 'planet.calm');
+  assert.equal(music.update(out(9, job)), 'planet.near', 'a job is one too');
+  assert.equal(music.update(out(20, open, { hunted: true })), 'planet.fight');
+  assert.equal(music.update(out(22, open)), undefined, 'it breathes out');
+  assert.equal(music.update(out(26, open)), 'planet.calm');
+  assert.equal(music.update(out(30, camp, { camps: [{ ...camps[0], cleared: 29 }] })), undefined, 'one that fell');
+  assert.equal(music.update(out(40, open, { exit: { phase: 'arriving' } })), 'planet.last');
+  assert.equal(music.update(out(99, open, { exit: { phase: 'gone' }, outcome: 'out' })), 'planet.calm');
 });

@@ -9,6 +9,7 @@ import { holdGround } from '../mission/operations/holdGround.ts';
 import { landing, type Landing } from '../mission/operations/landings.ts';
 import { provinces } from '../mission/operations/provinces.ts';
 import { generateRegion } from '../mission/operations/regions.ts';
+import { type World, worldOf } from '../mission/operations/world.ts';
 import { sortieGround, type SortieGround } from '../mission/operations/sortieGround.ts';
 import { firstDrop, planSortie } from '../mission/operations/sortiePlan.ts';
 import type { Goer, MissionKind } from '../platform/briefing.ts';
@@ -116,10 +117,12 @@ export class Deployment {
   readonly field: MissionField;
   readonly play: Play;
   private readonly ground: MissionGround & Partial<SortieGround>;
+  private readonly world: World;
 
   constructor(pen: FieldG, play: Play, ground: MissionGround) {
     [this.pen, this.play, this.ground] = [pen, play, ground];
     this.field = new MissionField(pen, ground);
+    this.world = worldOf(ground.region);
   }
 
   /** Puts the soldiers down at the start. */
@@ -146,7 +149,7 @@ export class Deployment {
       pilot = members[state.squad?.me ?? 0],
       run: FieldRun = {
         ...state,
-        ...{ context: 'deployment', members, ...(company && { company }) },
+        ...{ context: 'deployment', members, world: this.world, ...(company && { company }) },
         profile: { ...state.profile, ...(pilot && { pilot }) },
       };
     this.field.follow(run);

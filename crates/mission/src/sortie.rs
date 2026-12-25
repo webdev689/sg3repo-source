@@ -324,17 +324,15 @@ impl Sortie {
         match what {
             Use::Start(id) => {
                 self.jobs[id].state = State::Running;
-                run.cue("signal");
                 let packs = (RUNS / RAID_GAP) as u32;
                 self.raids.extend((0..packs).map(|n| self.t + 2. + f64::from(n) * RAID_GAP));
             }
             Use::Lift(id) => {
                 self.carrying[run.seat] = Some(id);
-                run.sound("equip");
             }
             Use::Load(id) => {
                 (self.carrying[run.seat], self.jobs[id].cell) = (None, self.jobs[id].to);
-                self.finish(run, id);
+                self.finish(id);
             }
             Use::Put => self.put_down(run),
             Use::Open(id) => {
@@ -344,7 +342,6 @@ impl Sortie {
             Use::Take(id) => self.finds.take(run, id, self.t),
             Use::Call => {
                 self.exit.call();
-                run.cue("signal");
                 // More come for as long as it takes, and faster all the while.
                 let (whole, mut at) = (self.exit.wait(), 3.);
                 while at < whole {
@@ -358,7 +355,6 @@ impl Sortie {
     pub(crate) fn put_down(&mut self, run: &mut Run) {
         if let Some(id) = self.carrying[run.seat].take() {
             self.jobs[id].cell = [run.player.x, run.player.z];
-            run.sound("equip");
         }
     }
 
@@ -379,9 +375,8 @@ impl Sortie {
     }
 
     /// A job is done, and with the last of them the way out is open.
-    fn finish(&mut self, run: &mut Run, id: usize) {
+    fn finish(&mut self, id: usize) {
         self.jobs[id].state = State::Done;
-        run.cue("heal");
         if self.jobs.iter().all(|job| job.state == State::Done) {
             self.exit.unlock();
         }
@@ -412,7 +407,7 @@ impl Sortie {
                 _ => false,
             };
             if done {
-                self.finish(run, id);
+                self.finish(id);
             }
         }
         self.tend_bands(run);
