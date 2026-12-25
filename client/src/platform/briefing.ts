@@ -91,6 +91,8 @@ export interface BriefingMenu {
   readonly site: string;
   readonly kind: MissionKind;
   readonly level: number;
+  /** The player's own level, which opens the harder difficulties to whoever leads. */
+  readonly commanderLevel: number;
   /** Whose crew stands on the pads, and whether this browser keeps it. */
   readonly commander: string;
   readonly localCrew: boolean;

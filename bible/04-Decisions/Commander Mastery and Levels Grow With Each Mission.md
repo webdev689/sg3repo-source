@@ -20,6 +20,8 @@ The owner wants commander mastery leveled up at the crew console
 - **The commander's own level.** Missions raise it too, with a new title every five levels. Other players see both in
   Sol Court. It locks nothing.
 
+The owner has since replaced that last line: [[Harder Missions Open With the Commander's Level]].
+
 ## Claude's calls
 
 The owner may change any of them.
@@ -70,7 +72,7 @@ that is ten wins, or three.
 | 100 levels, as the Commander ID already shows | They came with the owner's own menu |
 | Level 2 takes 100 experience, and each level after takes 10 more than the one before | The first few come one a mission |
 | Level 10 takes 1,260 in all, level 50 takes 16,660, and level 100 takes 58,410 | Level 50 is 167 wins on Normal or 53 on Grim, and level 100 is 585 or 183 |
-| It opens nothing but titles | Helldivers 2 locks some gear by level. Here Alloy and Credits do that |
+| It opens titles, and since then the harder missions ([[Harder Missions Open With the Commander's Level]]) | Helldivers 2 locks some gear by level. Here Alloy and Credits do that |
 
 ### Titles
 

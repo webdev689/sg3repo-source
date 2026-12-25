@@ -28,6 +28,11 @@ export function commanderLevel(level: number) {
     : firstCommanderLevel;
 }
 
+/** The commander level each difficulty of a mission opens at, from Easy to Grim. In a Company the leader's counts. */
+export const difficultyLevels = [1, 1, 10, 20, 30] as const;
+/** The hardest difficulty open to a commander of `level`. */
+export const hardestAt = (level: number): number => difficultyLevels.findLastIndex((opens) => level >= opens);
+
 export function levelReading(input?: CommanderProgress) {
   if (!input || !Number.isInteger(input.level) || commanderLevel(input.level) !== input.level) return null;
   const { level, current, required } = input;
