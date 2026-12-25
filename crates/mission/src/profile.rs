@@ -407,7 +407,7 @@ fn is_integer(number: f64) -> bool {
     number.is_finite() && libm::trunc(number) == number
 }
 
-fn unsigned(raw: &Value) -> Option<u32> {
+pub(crate) fn unsigned(raw: &Value) -> Option<u32> {
     let n = raw.number()?;
     ((0.0..=f64::from(u32::MAX)).contains(&n) && is_integer(n)).then(|| whole(n))
 }

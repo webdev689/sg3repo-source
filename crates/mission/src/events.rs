@@ -389,8 +389,7 @@ fn finite(value: f64) -> f64 {
 
 /// A whole number from a value, if it is one from 0 to `top`.
 pub(crate) fn whole(value: Option<&Value>, top: u32) -> Option<u32> {
-    let number = value?.number()?;
-    (0..=top).find(|whole| f64::from(*whole) == number)
+    crate::profile::unsigned(value?).filter(|whole| *whole <= top)
 }
 
 /// The coat inside the vessel, where `value` names one; nothing at all where it names none that there is.
