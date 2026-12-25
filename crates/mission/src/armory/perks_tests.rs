@@ -132,6 +132,8 @@ fn the_hard_hitting_perks_add_what_they_say() {
     run.t += 1.;
     assert!((damage(&mut run, 5.) / plain - 1.1).abs() < 1e-9);
     assert!(text("Last Reserve").contains("10% more damage when below 20%"));
+    assert_eq!(range(Gun::Dorset, 0, r#""Scavenger""#).scavenged(100), 125);
+    assert!(text("Scavenger").contains("25% more ammunition"));
     let mut run = range(Gun::Crimson, 0, r#""Cold Blooded""#);
     let kit = run.profile.armory.unwrap();
     for stacks in [1, 2, 3, 4, 5, 5] {

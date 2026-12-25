@@ -104,7 +104,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 10,
   Brutal at 20 and Grim at 30. In a Company it is the level of whoever leads, and the room holds them to it.
 - **Every mission hides a weapon case** ([[Every Mission Hides a Weapon Case]]), with a weapon of any rarity for each
-  commander who opens it and gets it home. It is how anyone comes by a weapon with perks.
+  commander who opens it and gets it home. It is how anyone comes by a weapon with perks, and all eleven perks work on
+  a mission ([[Scavenger Takes a Quarter More From Dropped Ammo]]).
 - **A full horde no longer slows a mission** ([[Performance]]): three players had met heavy lag. As many enemies come
   as before; each frame hands the graphics card a few passes where it handed it 400.
 - **Players see each other's vessels in orbit** ([[The Shared Orbit]]), up to 50 around a planet, through the bridge's
