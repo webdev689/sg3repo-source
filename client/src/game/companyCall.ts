@@ -32,19 +32,24 @@ const way: Readonly<Record<Elsewhere, string>> = {
 /** What there is to tell the player, each thing once as it comes to be. */
 export class CompanyNews {
   private told = '';
+  /** The mission they were last called to: once, though those at the pads were ready for it and then were not. */
+  private called = '';
 
   /** The words for what is new of `rally` to one who is `where`, or null. */
   hears(rally: Rally | null, where: Elsewhere): string | null {
     if (!rally) return null;
     const [about, words] = this.reads(rally, way[where]);
-    if (about === this.told) return null;
+    if (!about || about === this.told) return null;
     this.told = about;
-    return words || null;
+    const { start } = rally,
+      again = about === this.called;
+    if (start || about.startsWith('call ')) this.called = start ? '' : about;
+    return again ? null : words || null;
   }
 
   /** The player is at the pads or on a mission: whatever they hear after is new. */
   forget(): void {
-    this.told = '';
+    this.told = this.called = '';
   }
 
   /** What it is about, by which it is told once, and the words for it. */

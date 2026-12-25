@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Dial, Unreached } from '../../client/src/net/channels.ts';
+import { CompanyNews } from '../../client/src/game/companyCall.ts';
 import type { Play } from '../../client/src/game/deployment.ts';
 import { together as shared } from '../../client/src/game/sharedPlay.ts';
 import { makeGround } from '../../client/src/mission/operations/missionAt.ts';
@@ -118,6 +119,35 @@ async function together(theirs: FlownGround = land) {
   await pass(1);
   return both;
 }
+
+test('one aboard hears of the mission their leader sets, once, and comes to the pads for it', async () => {
+  const { ada, ben, pass, musters } = await pads(),
+    news = new CompanyNews(),
+    said: string[] = [];
+  for (const { link } of [ada, ben]) link.leave();
+  const both = async (seconds: number) => {
+    for (let tick = 0; tick < seconds * 10; tick++) {
+      ben.link.watches('vessel', null);
+      await pass(0.1);
+      const words = news.hears(ben.link.rally, 'vessel');
+      if (words) said.push(words);
+    }
+  };
+  ada.link.watches('vessel', flight);
+  await both(1);
+  musters(ada, false);
+  await both(1);
+  const first = 'Harrow chose Sower Fen, Juniper, on Normal. Go to a transmat pad to join.';
+  assert.deepEqual(said, [first]);
+  musters(ada, true);
+  await both(2);
+  assert.match(said[1]!, /^Your Company is ready and transmats in \d+ seconds\. Go to a transmat pad to join\.$/);
+  assert.equal(said.length, 2);
+  ben.link.musters({ ready: true, squad: ['s1-1'], flight: null, mark: { x: 4, z: 5 } });
+  await pass(3.5);
+  assert.deepEqual(ada.link.rally!.start?.names, ['Harrow', 'Quill']);
+  assert.deepEqual(ada.link.rally!.commanders.find(({ leads }) => !leads)!.mark, { x: 4, z: 5 });
+});
 
 /** How far Ben is from where each of the two has him, in meters. */
 function apart(ada: Page, ben: Page) {

@@ -33,6 +33,10 @@ test('each thing the Company does is told once, by where the player is', () => {
   const wait = 'Your Company is ready and transmats in 30 seconds. Board your vessel to join.';
   assert.equal(news.hears(rallyOf(2, { wait: 30 }), 'city'), wait);
   assert.equal(news.hears(rallyOf(2, { wait: 29 }), 'city'), null, 'and not each second');
+  assert.equal(news.hears(rallyOf(2), 'city'), null, 'they think again, about the same mission');
+  assert.equal(news.hears(rallyOf(2, { wait: 30 }), 'city'), wait);
+  assert.equal(news.hears(rallyOf(2, { planned: null }), 'city'), null);
+  assert.equal(news.hears(rallyOf(2), 'city'), null, 'whoever leads was only joining the room again');
   const start = { number: 4, planned } as unknown as Start;
   assert.equal(news.hears(rallyOf(2, { start }), 'city'), 'Your Company went down to High Kite without you.');
   assert.equal(news.hears(rallyOf(2, { planned: null }), 'city'), null);
