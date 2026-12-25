@@ -39,7 +39,8 @@ What a commander earns and what they spend it on. Why each costs and pays what i
 ### Supplies
 
 Nothing a soldier uses up is owned. Each goes down on every mission with two Frags and three Common Medpatches, free,
-and a supply crate fills them again.
+and a supply crate fills them again. A Starfarer equipped with the Repair Tool has it in place of the Medpatches, free
+and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 
 - **The Frag pouch**, bought once at the Black Market, makes it four Frags. **The Uncommon and the Rare Medpatch**,
   bought once each at the Convenience Market, make the three heal 50 or 75 percent rather than 25.

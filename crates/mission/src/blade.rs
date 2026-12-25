@@ -164,9 +164,7 @@ impl Run {
                     Move::Draw
                 }
             }
-            Command::Crouch | Command::Jump | Command::CancelOrbital | Command::Utility | Command::Tool => {
-                return false;
-            }
+            Command::Crouch | Command::Jump | Command::CancelOrbital | Command::Utility => return false,
             Command::Use if self.blade.swing.is_none() => return false,
             _ => return self.blade.active(),
         };

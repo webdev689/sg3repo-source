@@ -21,7 +21,7 @@ impl Pilot {
         let up = self.run.tool_up();
         if self.run.host.iter().any(close) {
             if up {
-                self.command(Command::Tool);
+                self.command(Command::Utility);
             }
             let held = self.hunt(step);
             if held != Held::default() {
@@ -34,7 +34,7 @@ impl Pilot {
         if self.run.vehicles[0].running {
             self.command(Command::Use);
         } else if !up {
-            self.command(Command::Tool);
+            self.command(Command::Utility);
         }
         Held { fire: up, ..Held::default() }
     }

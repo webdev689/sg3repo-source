@@ -51,7 +51,7 @@ wait ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Mi
 |---|---|---|---|
 | Get in, or out | Hold E | Hold A, or Y inside | Hold Use, or Out |
 | Take the Panther's gun, or ride | G, or J and K | RB, or D-pad left and right | Gun, or Ride |
-| Mend its hull, on foot | 3, then hold click | Hold Y, then hold RT | Tool, then hold Repair |
+| Mend its hull, on foot, with a Repair Tool | F, then hold click | D-pad left, then hold RT | The utility slot, then hold Repair |
 | Ride in front of a Panther Supply | G | RB | Front |
 | Take from its rack, short of something | E | A | Use |
 | Drive the Panther | W A S D | Left stick and triggers | Left thumb |

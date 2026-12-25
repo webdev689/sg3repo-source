@@ -73,43 +73,28 @@ test('a crate in reach is taken by a press beside a vehicle that a hold would op
   }
 });
 
-test('the Repair Tool has a key, a held button and a finger of its own, and Use is only a press beside a hull', () => {
-  const { shell } = shellAt('repair', beside(), false);
-  hear(shell, [key('3'), key('3', false), key('e')], VIEW);
-  assert.deepEqual([shell.take().acts, controls(shell, null).interact ?? false], [['tool', 'use'], false]);
-  // Y switches the gun as it is let go, or takes out the tool once it has been held.
-  controls(shell, padOf([3]));
-  assert.deepEqual(shell.take(), {});
-  controls(shell, padOf());
-  assert.deepEqual(shell.take(), { acts: ['switch'] });
-  controls(shell, padOf([3]));
-  shell.run = { ...shell.run!, t: shell.run!.t + 0.3 };
-  controls(shell, padOf([3]));
-  controls(shell, padOf());
-  assert.deepEqual(shell.take(), { acts: ['tool'] });
-  // With nothing about to mend, the switch is at once.
-  shell.run = { ...shell.run, vehicles: [] };
-  controls(shell, padOf([3]));
-  assert.deepEqual(shell.take(), { acts: ['switch'] });
-});
-
-test('a finger takes the tool out, holds its trigger, and puts it away', () => {
+test('the utility slot’s key takes the Repair Tool out and puts it away, and Use is only a press beside a hull', () => {
   for (const held of [false, true]) {
-    const { shell } = shellAt('repair', { ...beside(held), gun: 'Crimson', ammo: { Crimson: 20 } }, true);
-    painted(shell);
-    const place = (name: string) => spot(touchButtons().find(([label]) => label === name)!);
-    hear(shell, [pointer('down', 'touch', ...place(held ? 'STOW' : 'TOOL'))], VIEW);
-    assert.deepEqual(shell.take(), { acts: ['tool'] });
-    const names = touchButtons().map(([label]) => label);
-    assert.deepEqual([names.includes('FIRE'), names.includes('REPAIR')], [!held, held]);
-    if (!held) continue;
-    hear(shell, [pointer('down', 'touch', ...place('REPAIR'), 0, 7)], VIEW);
-    assert.equal(controls(shell, null).fire, true);
+    const { shell } = shellAt('repair', beside(held), false);
+    hear(shell, [key('f'), key('f', false), key('e')], VIEW);
+    assert.deepEqual([shell.take().acts, controls(shell, null).interact ?? false], [['utility', 'use'], false]);
+    controls(shell, padOf([14]));
+    assert.deepEqual(shell.take(), { acts: ['utility'] });
+    controls(shell, padOf([3]));
+    assert.deepEqual(shell.take(), { acts: ['switch'] }, 'Y still switches the gun at once');
   }
 });
 
-test('nobody without the tool asks for it', () => {
-  const { shell } = shellAt('pad', {}, false);
-  hear(shell, [key('3')], VIEW);
-  assert.deepEqual(shell.take(), {});
+test('a finger works the tool by the slot, and by the trigger’s own button while it is out', () => {
+  for (const held of [false, true]) {
+    const { shell } = shellAt('repair', { ...beside(held), gun: 'Crimson', ammo: { Crimson: 20 } }, true);
+    painted(shell);
+    hear(shell, [pointer('down', 'touch', 195, 352)], VIEW);
+    assert.deepEqual(shell.take(), { acts: ['utility'] });
+    const names = touchButtons().map(([label]) => label);
+    assert.deepEqual([names.includes('FIRE'), names.includes('REPAIR')], [!held, held]);
+    if (!held) continue;
+    hear(shell, [pointer('down', 'touch', ...spot(touchButtons().find(([name]) => name === 'REPAIR')!), 0, 7)], VIEW);
+    assert.equal(controls(shell, null).fire, true);
+  }
 });

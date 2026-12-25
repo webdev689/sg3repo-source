@@ -145,12 +145,10 @@ pub enum Command {
     SeatGun,
     SeatLeft,
     SeatRight,
-    /// The Repair Tool into the hand, or back.
-    Tool,
 }
 
 impl Command {
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 27] = [
         Self::Skip,
         Self::Frag,
         Self::Ordnance,
@@ -178,7 +176,6 @@ impl Command {
         Self::SeatGun,
         Self::SeatLeft,
         Self::SeatRight,
-        Self::Tool,
     ];
 
     #[must_use]
@@ -211,7 +208,6 @@ impl Command {
             Self::SeatGun => "seatGun",
             Self::SeatLeft => "seatLeft",
             Self::SeatRight => "seatRight",
-            Self::Tool => "tool",
         }
     }
 }

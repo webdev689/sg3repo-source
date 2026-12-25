@@ -141,7 +141,7 @@ function pauseControls(run: Paused): string {
                 ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
                 ...(run.drill || run.practice ? [] : [['Boost pack', 'Space in air', 'LB in air', 'Boost in air']]),
                 ['Interact', 'E', 'A', 'Use'],
-                ...(run.drill || run.practice
+                ...(run.drill || run.practice || (run.tool && !run.haul?.field.medkit.some((count) => count > 0))
                   ? []
                   : [
                       [
@@ -183,7 +183,7 @@ function pauseControls(run: Paused): string {
                 ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
                 ...(run.tool
                   ? [
-                      ['Repair Tool in hand / Put away', '3', 'Hold Y', 'Tool / Stow'],
+                      ['Repair Tool in hand / Put away', 'F', 'D-pad left', 'Utility'],
                       ['Repair a vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
                     ]
                   : []),

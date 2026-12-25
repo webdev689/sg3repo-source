@@ -14,6 +14,8 @@ export interface FieldRecord {
   drills: readonly string[];
   effects: readonly FieldEffect[];
   bionics: readonly string[];
+  /** Where their utility slot holds a Repair Tool, and so no Medpatches. */
+  utility?: 'repairTool';
 }
 
 export interface FieldSource {

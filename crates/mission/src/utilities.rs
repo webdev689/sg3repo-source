@@ -105,11 +105,14 @@ impl Run {
         largest
     }
 
-    /// The utility slot's press: raise the patch the moment calls for.
-    pub(crate) fn start_patch(&mut self) {
+    /// The utility slot's press: the tool into the hand or back, or the patch the moment calls for.
+    pub(crate) fn use_slot(&mut self) {
         // A reload holds both hands, as the patch does.
         if self.patch.is_some() || matches!(self.action, Action::Reload | Action::Fill) {
             return;
+        }
+        if self.tool.is_some() && !self.patch_first() {
+            return self.switch_tool();
         }
         let Some(grade) = self.next_patch() else { return };
         self.cancel_burst();

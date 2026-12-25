@@ -6,14 +6,12 @@ import { roll } from './recruitIdentity.ts';
 import { aboard, type RecruitFaction, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { starfarerRecord, type Starfarer } from './starfarer.ts';
-import { suppliesOf, type Supplies } from './supplies.ts';
+import { suppliesOf, type Supplies, utilities, type Utility } from './supplies.ts';
 
-export interface GearOrder {
-  readonly revision: string;
-  /** The Starfarer to arm, and the gun they are to carry. */
-  readonly id: string;
-  readonly gun: string;
-}
+/** The Starfarer to equip, and the gun they are to carry or what their utility slot is to hold. */
+export type GearOrder = { readonly revision: string; readonly id: string } & (
+  { readonly gun: string } | { readonly utility: Utility }
+);
 export interface CrewGun {
   readonly id: string;
   readonly variant: number;
@@ -72,7 +70,8 @@ export function boardOf(crew: Roster): GearBoard {
 }
 
 /** What the commander's crew has aboard, or null for one with no crew, after `order` where one is given: the gun goes
- *  to its Starfarer, and whoever carried it takes the one they had. */
+ *  to its Starfarer, and whoever carried it takes the one they had. A utility is standard issue, so there is always one
+ *  more. */
 export function gearDesk(open: () => RecruitStore, commander: string, order?: GearOrder): GearBoard | null {
   const file = recruitFile(open, commander);
   const { crew } = file;
@@ -82,6 +81,11 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
   if (order.revision !== shown.revision) throw Error(stale);
   const person = crew.soldiers.find(({ id, status }) => id === order.id && status === 'active');
   if (!person) throw Error('Only your own Starfarers can be equipped.');
+  if ('utility' in order) {
+    person.utility = utilities[order.utility];
+    file.write(crew);
+    return boardOf(crew);
+  }
   const gun = armory(crew).find(({ id }) => id === order.gun);
   if (!gun) throw Error('That weapon is not in your armory.');
   if (person.weapon === gun.id) return shown;
