@@ -85,7 +85,9 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     twice its places, as each page joins on one socket at a time, so every player on it can join at once, and the
     accounts are asked few sign-ins at once by one network. They are counted in a map as they come, play and go, so
     an open scans no other socket.
-  - Every message is held to the room's most bytes (4 KiB) before anything reads it, and to a token bucket for each
+  - A room holds at most 64 sockets, however many networks open them, as every answer goes to every socket that plays.
+  - Every message is held to the room's most bytes before anything reads it (4 KiB for a run, 512 bytes for the city or
+    a vessel, 8,448 for the pads and the mission, whose word names a commander's crew), and to a token bucket for each
     socket: 120 a second, 120 at once, so no second takes more than 240. A page sends 60. The runtime holds a whole
     message before the room reads its size (locally up to 32 MiB, past which it closes the socket itself); what a very
     large one costs a room on Cloudflare is not yet measured live.

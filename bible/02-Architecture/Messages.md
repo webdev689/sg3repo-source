@@ -67,7 +67,8 @@ A page built on another version is told at once, and reloads.
   bytes of acts each. The identifier is checked by hand; then the verifier holds the message to ten tables, three
   deep, and to the size of an honest message, so a ninth input is refused before a field is read.
 - Sol Court's room is TypeScript, and reads a `Walk` with flatc's code, which has no verifier: it holds the message to
-  512 bytes first, takes whatever throws as no message, and holds each number to its range.
+  512 bytes first, takes whatever throws as no message, and holds each number to its range. A mission's room reads a
+  `Say` the same way, of 8,448 bytes at most, and holds what it says to its shape (`sayOf`).
 - `browser.rs` is the page's side in Rust, so tests speak to a room as a page does; the page's own is
   `client/src/net/wire.ts` ([[The Connection]]).
 
