@@ -74,6 +74,8 @@ export class Score {
   private channels: MixLevels = {};
   private speaker: BlurbPlayer | null = null;
   private target = '';
+  /** When the target was asked for: its film's first frame. */
+  private asked: number | null = null;
   private arrival: HomeScore | null = null;
   private epoch: number | null = null;
   private current = '';
@@ -184,6 +186,7 @@ export class Score {
     const threat = MUSIC[this.target]?.inside && MUSIC[name]?.inside;
     const relay = (this.target === 'sky' && name === 'siege') || (this.target === 'siege' && name === 'sky');
     this.target = name;
+    this.asked = null;
     this.played = false;
     if (!threat && !relay) this.generation++;
     this.seq++;
@@ -499,7 +502,8 @@ export class Score {
         return undefined;
       }
     };
-    const begin = audio.currentTime + 0.012;
+    // Asked again after a pause, a film's music still keeps to the first frame of its picture.
+    const begin = (this.asked ??= audio.currentTime + 0.012);
     const lead = silence || !cue.piece ? Promise.resolve(undefined) : read(cue.piece);
     // The flight over Raum plays the studio's outdoor loop. Every other room keeps its v3 take.
     const bed = read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);

@@ -79,6 +79,25 @@ test("a film's music that comes late joins its picture where it has got to, and 
   assert.ok(Math.abs(bars - Math.round(bars)) < 1e-6, `${bars} bars into the chase's`);
 });
 
+test('a film paused while its music loads still has it in step with the picture', async () => {
+  const { audio, context, load, voices } = studio();
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  const score = new Score((name) => (name === 'music/axis' ? held.then(() => load(name)) : load(name)));
+  score.unlock(audio);
+  const first = context.currentTime + 0.012;
+  score.cue('axis');
+  context.currentTime += 0.4;
+  score.pause(true);
+  score.pause(false);
+  context.currentTime += 0.3;
+  arrive();
+  await score.ready();
+  const axis = voices.find((voice) => voice.buffer?.file === 'music/axis')!;
+  assert.ok(Math.abs(axis.startTime! - axis.offset! - first) < 1e-6, 'its beat 0 is the first frame');
+  assert.ok(axis.offset! > 0.68);
+});
+
 test('a composed piece is let go once it neither plays nor comes next', async () => {
   const { audio, load, files } = studio();
   const score = new Score(load);
