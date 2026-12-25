@@ -65,6 +65,11 @@ impl<Use: Copy + PartialEq> Hands<Use> {
         self.spent.then_some(what)
     }
 
+    /// The press now held has done something else already.
+    pub(crate) fn spend(&mut self) {
+        (self.using, self.spent) = (None, true);
+    }
+
     /// Seconds it has been held on this.
     pub(crate) fn held(&self, what: Use) -> f64 {
         self.using.filter(|(before, _)| *before == what).map_or(0., |(_, held)| held)
@@ -251,7 +256,7 @@ impl Run {
 
     /// Whether the player can work nothing where they are: on the ground, up a wall, or with supplies at their feet.
     pub(crate) fn occupied(&self) -> bool {
-        self.fallen() || self.riding() || self.player.motion.climbing() || self.supplies_near().is_some()
+        self.fallen() || self.riding() || self.player.motion.climbing() || self.at_supplies()
     }
 
     /// Whether the player has a cell in their hands.

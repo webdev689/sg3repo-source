@@ -67,7 +67,7 @@ test('each vehicle stands on its own lift, clear of the gate and the hoist', { s
     panther: decodePanther(bytes('panther'), picture),
     meerkat: decodeMeerkat(bytes('meerkat'), picture),
   };
-  const sides = { panther: 1, meerkatAuto: -1, meerkatCannon: -1, meerkatLauncher: -1 };
+  const sides = { panther: 1, pantherSupply: 1, meerkatAuto: -1, meerkatCannon: -1, meerkatLauncher: -1 };
   for (const [id, side] of Object.entries(sides)) {
     const { buffer, groups } = park(hangarOf({ [id]: 1 }), rigs);
     const { count } = groups[0]!;

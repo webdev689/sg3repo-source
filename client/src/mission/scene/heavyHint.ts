@@ -34,7 +34,7 @@ function due(run: Run): keyof typeof tips | undefined {
   const left = ammo[gun] ?? 0;
   const share = left / guns[gun]!.mag;
   if (canRefill(run)) return 'refill';
-  if (heavy.spares !== 2) return;
+  if (heavy.spares !== (heavy.belt ?? 2)) return;
   if (gun === 'Flamethrower') return share > 0.97 ? 'burn' : share < 0.5 && left > 0 ? 'tank' : undefined;
   if (gun === 'Lobber')
     return left === 6 ? 'lob' : left === 4 ? 'sight' : left === 2 && !heavy.bounce ? 'fuse' : undefined;

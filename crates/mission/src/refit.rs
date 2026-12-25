@@ -23,36 +23,34 @@ pub struct Ordnance {
     pub module: usize,
     /// The rank every commander has it at, 0 for one to be unlocked.
     pub issued: u32,
-    /// The highest rank on sale. One with nothing yet to gain from a rank stays at the rank it is issued at, and the
-    /// intro's own strike, which no vessel has, at 0.
+    /// The highest rank on sale. The intro's own strike, which no vessel has, has none.
     pub top: u32,
 }
 
 /// Every piece of ordnance the rules know, in the order of the wrist's slots and then of `ordnance.rs`'s numbers.
-pub const ORDNANCE: [Ordnance; 17] = [
-    Ordnance { id: "gatling", module: 0, issued: 1, top: 1 },
+pub const ORDNANCE: [Ordnance; 18] = [
+    Ordnance { id: "gatling", module: 0, issued: 1, top: 4 },
     Ordnance { id: "supply", module: 1, issued: 1, top: 4 },
     Ordnance { id: "strike", module: 2, issued: 0, top: 0 },
-    Ordnance { id: "boost", module: 0, issued: 1, top: 1 },
+    Ordnance { id: "boost", module: 0, issued: 1, top: 4 },
     Ordnance { id: "artillery", module: 2, issued: 1, top: 4 },
-    Ordnance { id: "strafe", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "beam", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "barrage", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "walking", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "railcannon", module: 2, issued: 0, top: 1 },
-    Ordnance { id: "flamethrower", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "lobber", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "pack", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "panther", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "meerkatAuto", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "meerkatCannon", module: 0, issued: 0, top: 1 },
-    Ordnance { id: "meerkatLauncher", module: 0, issued: 0, top: 1 },
+    Ordnance { id: "strafe", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "beam", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "barrage", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "walking", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "railcannon", module: 2, issued: 0, top: 4 },
+    Ordnance { id: "flamethrower", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "lobber", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "pack", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "panther", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "meerkatAuto", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "meerkatCannon", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "meerkatLauncher", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "pantherSupply", module: 0, issued: 0, top: 4 },
 ];
-/// The seconds between two calls of the supplies, by rank from the first.
-pub const SUPPLY_WAIT: [f64; 4] = [18., 15., 12., 9.];
-/// The bombs the Fletcher carries for the Artillery Strike, and the seconds it is away for more, by rank.
-pub const BOMBS: [u32; 4] = [1, 1, 2, 2];
-pub const BOMBS_REARM: [f64; 4] = [150., 120., 120., 90.];
+/// The seconds between two calls of the supplies on a mission, by rank from the first. What the other pieces' ranks
+/// give is in `ordnance/ranks.rs`.
+pub const SUPPLY_WAIT: [f64; 4] = [180., 160., 140., 120.];
 
 impl Ordnance {
     /// The Alloy its rank after `rank` costs with its module at `level`, if it is on sale there.
@@ -213,6 +211,7 @@ impl Run {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ordnance::ranks::BOMBS;
 
     #[test]
     fn ordnance_to_be_unlocked_needs_no_module_and_each_rank_after_needs_the_next_level() {
@@ -223,16 +222,16 @@ mod tests {
     }
 
     #[test]
-    fn a_mission_starts_with_the_bombs_of_its_rank_and_the_supplies_wait_as_long_as_theirs_says() {
+    fn a_mission_starts_with_the_bombs_of_its_rank() {
         let mut run = Run::new(crate::Profile::new_file(), None, crate::Options::default(), 1);
         let mut intro = crate::profile::Intro::new(1);
-        for step in 0..4 {
-            let rank = step as u32 + 1;
+        for (rank, bombs) in (1..).zip(BOMBS) {
             (intro.refit.ranks[1], intro.refit.ranks[4]) = (rank, rank);
             run.profile.intro = Some(intro.clone());
             run.start(crate::Step::Operation);
-            assert_eq!(run.support.calls.left(ARTILLERY), Some(BOMBS[step]));
-            assert_eq!([1, 2, 3, 4].map(|slot| run.wait_after(slot)), [0., SUPPLY_WAIT[step], 20., 0.]);
+            assert_eq!(run.support.calls.left(ARTILLERY), Some(bombs));
+            let waits = [1, 2, 3, 4].map(|slot| run.wait_after(slot));
+            assert_eq!(waits, [0., 18., 20., 0.], "the opening's own come as fast at any rank");
         }
     }
 }

@@ -130,7 +130,7 @@ test("an orbital's call, strike and cooldowns are the room's", () => {
       cooldown,
     },
   };
-  for (const slot of [2, 3]) assert.equal(orbitalStatus(run, slot), cooldown[slot - 1] + 'S');
+  assert.deepEqual([orbitalStatus(run, 2), orbitalStatus(run, 3)], [`${cooldown[1]! / 60}:00`, `${cooldown[2]}S`]);
 });
 
 test("each class's weapon and the Honorblade keep the room's timing and reach", () => {

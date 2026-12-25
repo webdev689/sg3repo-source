@@ -667,7 +667,7 @@ fn a_strike_goes_on_for_a_commander_who_is_gone() {
 /// A link has set a piece down on this spot, and it can be taken.
 fn set_down(party: &mut Party, piece: u32, at: [f64; 2]) {
     let born = party.run.t - 3.;
-    party.run.works.landed.push(Landed { piece, at, born });
+    party.run.works.landed.push(Landed { piece, rank: 1, at, born });
 }
 /// Each of them holds a weapon that a link set down at their feet.
 fn arm(party: &mut Party, pieces: &[u32]) {

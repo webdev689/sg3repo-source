@@ -50,13 +50,18 @@ export interface VehicleState {
   readonly roam?: RoamState;
 }
 
-/** The gun of a vehicle called down: the Panther's, on its roof, or one of the Meerkat's three. */
-export type Arms = 'roof' | 'auto' | 'cannon' | 'launcher';
+/** What a vehicle called down has: the Panther's gun, on its roof, or its rack of supplies and no gun, or one of the
+ *  Meerkat's three. */
+export type Arms = 'roof' | 'rack' | 'auto' | 'cannon' | 'launcher';
+/** The supplies on a rack, and how many it came with. */
+export type Supplies = readonly [left: number, all: number];
 /** A seat of one. The Meerkat has only its wheel, whose driver has its gun as well. */
 export type Chair = 'wheel' | 'gun' | 'left' | 'right';
 
 export interface RoamState {
   readonly arms: Arms;
+  /** What is left on its rack, of what it came with. */
+  readonly supplies?: Supplies;
   /** The commander who called it, by their seat in the Company. */
   readonly by: number;
   /** The seats somebody is in: 1 at the wheel, 2 at the gun, 4 behind on the left and 8 on the right. */
@@ -174,6 +179,7 @@ export interface RoundState {
 /** A vehicle on its way down to whoever called it, since when. */
 export interface DropState extends Pick<VehicleState, 'frame' | 'x' | 'y' | 'z' | 'yaw'> {
   readonly arms: Arms;
+  readonly supplies?: Supplies;
   readonly at: number;
 }
 
@@ -234,6 +240,8 @@ export interface MotorState {
   /** The pads of whoever of the squad is in a vehicle that was called down. */
   readonly seated?: readonly number[];
   readonly hatch?: HatchState;
+  /** The rack of supplies the player stands at and has a use for, by its vehicle, and what is left on it. */
+  readonly tail?: { readonly id: number; readonly left: number };
   readonly falls?: readonly DropState[];
   readonly rounds?: readonly RoundState[];
 }

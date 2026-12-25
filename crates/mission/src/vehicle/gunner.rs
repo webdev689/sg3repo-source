@@ -52,8 +52,8 @@ pub(super) enum Met {
 
 impl Gunner {
     /// Whether their seat has a vehicle's gun.
-    pub(crate) const fn guns(&self, frame: Frame) -> bool {
-        self.chair.guns(frame)
+    pub(crate) fn guns(&self, car: &Vehicle) -> bool {
+        self.chair.guns(car)
     }
 }
 
@@ -356,7 +356,7 @@ impl Run {
                 Some(car) => self.write_seat(out, gunner, car),
                 None => gunner.sights.write(out),
             }
-            if let Some(car) = self.vehicle(gunner.car).filter(|car| gunner.guns(car.frame)) {
+            if let Some(car) = self.vehicle(gunner.car).filter(|car| gunner.guns(car)) {
                 out.list("rounds", &car.rounds().map(f64::from));
             }
             out.close("}");

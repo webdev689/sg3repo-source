@@ -52,8 +52,7 @@ const moduleOf = (piece: Ordnance): number => ordnanceKinds.find(({ id }) => id 
 /** What the next rank of `piece` costs a commander who has `menu`. */
 export function ordnanceOffer({ modules: fitted, ordnance: bought, bank }: OperationsMenu, piece: Ordnance): Offer {
   const rank = rankOf(piece, bought);
-  const word = rank === 1 ? 'Rank 1' : 'Highest rank';
-  if (rank === piece.ranks.length) return { price: null, ready: false, word, said: '' };
+  if (rank === piece.ranks.length) return { price: null, ready: false, word: 'Highest rank', said: '' };
   const price = RANK_ALLOY[rank]!;
   const module = moduleOf(piece);
   if (levelsOf(fitted)[module]! >= rank) return priced(price, bank.alloy, rank ? 'Hold to upgrade' : 'Hold to unlock');
@@ -138,8 +137,7 @@ export function moduleDetail(menu: OperationsMenu, { module, level }: Picked): s
   const { opens, adds } = modules[module]!;
   const kinds = ordnanceKinds.filter((kind) => kind.module === module).map(({ id }) => id);
   const pieces = ordnance.filter(({ kind }) => kinds.includes(kind));
-  const sold = pieces.some(({ ranks }) => ranks.length > level);
-  const what = `Rank ${level + 1} of your ${opens}. ${sold ? 'Buy each rank in Ordnance.' : 'Those ranks are still in development.'}`;
+  const what = `Rank ${level + 1} of your ${opens}. Buy each rank in Ordnance.`;
   return (
     named('Vessel module', levelName(module, level), adds[level - 1]!) +
     `<div class="opTwo">${box('Opens', `<p>${what}</p>`)}${box('Ordnance it is for', chips(pieces))}</div>` +
@@ -152,12 +150,20 @@ const lasts = (seconds: number): string => {
   return [minutes && `${minutes} min`, over && `${over} s`].filter(Boolean).join(' ');
 };
 const many = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : one === 'pass' ? 'es' : 's'}`;
-const gives = ({ wait, calls, passes, rearm }: Rank): string => {
-  if (passes !== undefined)
-    return `${many(passes, 'pass')}, ${wait ? `${lasts(wait)} apart, ` : ''}then ${lasts(rearm!)} to rearm`;
-  return [wait === undefined ? '' : `${lasts(wait)} wait`, calls === undefined ? '' : many(calls, 'call')]
-    .filter(Boolean)
-    .join(', ');
+/** Each thing a rank gives, in words. */
+const parts = ({ wait, calls, passes, rearm, more = '' }: Rank): string[] =>
+  [
+    passes === undefined ? '' : many(passes, 'pass'),
+    wait === undefined ? '' : `${lasts(wait)} ${passes ? 'apart' : 'wait'}`,
+    calls === undefined ? '' : many(calls, 'call'),
+    rearm === undefined ? '' : `${lasts(rearm)} rearm`,
+    ...more.split(', '),
+  ].filter(Boolean);
+/** All a rank gives, or what it adds to the one `before` it. */
+const gives = (rank: Rank, before?: Rank): string => {
+  const had = before ? parts(before) : [];
+  const [first = '', ...rest] = parts(rank).filter((part) => !had.includes(part));
+  return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(', ');
 };
 
 /** The four places the call menu keeps in a mission, and what is in each. A press puts `piece` there, and what it had
@@ -184,15 +190,13 @@ export function ordnanceDetail(menu: OperationsMenu, piece: Ordnance): string {
   const steps = ranks
     .map((each, index) => {
       const state = index < rank ? 'has' : index === rank ? 'next' : '';
-      return `<li data-rank="${state}"${index === rank - 1 ? ' aria-current="true"' : ''}><b>${index + 1}</b><span>${gives(each)}</span></li>`;
+      return `<li data-rank="${state}"${index === rank - 1 ? ' aria-current="true"' : ''}><b>${index + 1}</b><span>${gives(each, ranks[index - 1])}</span></li>`;
     })
     .join('');
   const next =
     rank < ranks.length
       ? `<p><b>${gives(ranks[rank]!)}</b></p>${needs(menu, kind.module, rank)}`
-      : ranks.length === 1
-        ? `<p>Higher ranks are still in development.</p>`
-        : '<p>You have every rank.</p>';
+      : '<p>You have every rank.</p>';
   return (
     named(kind.name, name, about) +
     `<div class="opTwo">${box('Ranks', `<ol class="opRanks">${steps}</ol>`)}${box(rank < ranks.length ? `Rank ${rank + 1}` : 'Next rank', next)}</div>` +

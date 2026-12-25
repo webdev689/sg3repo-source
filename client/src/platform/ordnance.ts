@@ -16,12 +16,14 @@ export const ordnanceKinds = [
 ] as const;
 
 /** What a rank gives: the seconds between two calls, and the calls a mission allows, where the rank sets them. A
- *  strike the Fletcher flies has passes instead, and the seconds the jet then takes to rearm. */
+ *  strike the Fletcher flies has passes instead, and the seconds the jet then takes to rearm. `more` is what else the
+ *  rank changes, in words. */
 export interface Rank {
   readonly wait?: number;
   readonly calls?: number;
   readonly passes?: number;
   readonly rearm?: number;
+  readonly more?: string;
 }
 
 export interface Ordnance {
@@ -38,94 +40,142 @@ export interface Ordnance {
 
 export const boostTint = '#82ccfa';
 const hot = '#ff987a';
-/** The Fletcher away to rearm, seconds. */
-const rearm = 150;
+/** Every weapon waits as long as another, and comes with as many spares. */
+const weapon: readonly Rank[] = [
+  { wait: 480, more: '2 spares' },
+  { wait: 432, more: '2 spares' },
+  { wait: 432, more: '3 spares' },
+  { wait: 432, more: '4 spares' },
+];
 /** A vehicle comes down as often as another, whichever it is. */
-const motor = { kind: 'vehicles', tint: '#d9b27a', ranks: [{ wait: 420, calls: 3 }], issued: 0 } as const;
+const motor = { kind: 'vehicles', tint: '#d9b27a', issued: 0 } as const;
+const armed: readonly Rank[] = [
+  { wait: 420, calls: 3 },
+  { wait: 420, calls: 3, more: '25% more hull' },
+  { wait: 420, calls: 3, more: '25% more hull, 50% more ammo' },
+  { wait: 300, calls: 3, more: '25% more hull, 50% more ammo' },
+];
+/** The vessel's two barrages open their ranks alike. */
+const shells: readonly Rank[] = [
+  { wait: 240, more: '15 shells' },
+  { wait: 216, more: '15 shells' },
+  { wait: 216, more: '18 shells' },
+  { wait: 216, more: '18 shells, 15% closer together' },
+];
 
 export const ordnance: readonly Ordnance[] = [
   {
-    ...{ id: 'gatling', name: 'Gatling', kind: 'equipment', tint: C.gold, ranks: [{ wait: 480 }], issued: 1 },
+    ...{ id: 'gatling', name: 'Gatling', kind: 'equipment', tint: C.gold, ranks: weapon, issued: 1 },
     about: 'A heavy gun, sent down loaded. Anyone in the squad can pick it up.',
   },
   {
-    ...{ id: 'boost', name: 'Boost pack', kind: 'equipment', tint: boostTint, ranks: [{ wait: 480 }], issued: 1 },
-    about: 'A jet pack for the Starfarer who calls it. Jump again in midair to boost.',
+    ...{ id: 'boost', name: 'Boost pack', kind: 'equipment', tint: boostTint, issued: 1 },
+    about: 'A jet pack you keep for the mission. Jump again in midair to boost.',
+    ranks: [
+      { more: 'charges in 3 s, 14 stamina a boost' },
+      { more: 'charges in 2.5 s, 14 stamina a boost' },
+      { more: 'charges in 2.5 s, 10 stamina a boost' },
+      { more: 'charges in 2 s, 10 stamina a boost' },
+    ],
   },
   {
-    ...{
-      id: 'flamethrower',
-      name: 'Flamethrower',
-      kind: 'equipment',
-      tint: '#ff9a3c',
-      ranks: [{ wait: 480 }],
-      issued: 0,
-    },
+    ...{ id: 'flamethrower', name: 'Flamethrower', kind: 'equipment', tint: '#ff9a3c', ranks: weapon, issued: 0 },
     about: 'Burns a crowd up close, and the ground they have to cross.',
   },
   {
-    ...{ id: 'lobber', name: 'Lobber', kind: 'equipment', tint: '#f3d288', ranks: [{ wait: 480 }], issued: 0 },
+    ...{ id: 'lobber', name: 'Lobber', kind: 'equipment', tint: '#f3d288', ranks: weapon, issued: 0 },
     about: 'A six-shot grenade launcher. It breaks up a group behind cover.',
   },
   {
-    ...{ id: 'pack', name: 'Ordnance Pack', kind: 'equipment', tint: C.teal, ranks: [{ wait: 480 }], issued: 0 },
-    about: 'Four refills for the ordnance weapon you carry. Nothing else in the field fills one.',
+    ...{ id: 'pack', name: 'Ordnance Pack', kind: 'equipment', tint: C.teal, issued: 0 },
+    about: 'Refills for the ordnance weapon you carry. Nothing else in the field fills one.',
+    ranks: [
+      { wait: 480, more: '4 refills' },
+      { wait: 432, more: '4 refills' },
+      { wait: 432, more: '5 refills' },
+      { wait: 432, more: '6 refills' },
+    ],
   },
   {
-    ...{ ...motor, id: 'panther', name: 'Panther' },
+    ...{ ...motor, id: 'panther', name: 'Panther', ranks: armed },
     about: 'A fast armored car: a driver, a gunner on its roof and two riders.',
   },
   {
-    ...{ ...motor, id: 'meerkatAuto', name: 'Meerkat Autocannon' },
+    ...{ ...motor, id: 'pantherSupply', name: 'Panther Supply' },
+    about: 'A Panther with no turret. Anyone can resupply from the rack at its back.',
+    ranks: [
+      { wait: 420, calls: 3, more: '8 supplies' },
+      { wait: 420, calls: 3, more: '25% more hull, 8 supplies' },
+      { wait: 420, calls: 3, more: '25% more hull, 12 supplies' },
+      { wait: 300, calls: 3, more: '25% more hull, 12 supplies' },
+    ],
+  },
+  {
+    ...{ ...motor, id: 'meerkatAuto', name: 'Meerkat Autocannon', ranks: armed },
     about: 'A tank for one. Its autocannon fires fast, and heats up.',
   },
   {
-    ...{ ...motor, id: 'meerkatCannon', name: 'Meerkat Cannon' },
+    ...{ ...motor, id: 'meerkatCannon', name: 'Meerkat Cannon', ranks: armed },
     about: 'A tank for one. Its cannon fires one heavy shell every two seconds.',
   },
   {
-    ...{ ...motor, id: 'meerkatLauncher', name: 'Meerkat Launcher' },
+    ...{ ...motor, id: 'meerkatLauncher', name: 'Meerkat Launcher', ranks: armed },
     about: 'A tank for one. Its launcher drops grenades behind cover.',
   },
   {
     ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: '#93e4b5', issued: 1 },
     about: 'A crate that fills your primary weapon and your frags, and heals 40.',
-    ranks: [{ wait: 18 }, { wait: 15 }, { wait: 12 }, { wait: 9 }],
+    ranks: [{ wait: 180 }, { wait: 160 }, { wait: 140 }, { wait: 120 }],
   },
   {
     ...{ id: 'artillery', name: 'Artillery Strike', kind: 'airstrikes', tint: hot, issued: 1 },
     about: 'The Fletcher flies in low and drops one heavy bomb.',
     ranks: [
-      { passes: 1, rearm },
+      { passes: 1, rearm: 150 },
       { passes: 1, rearm: 120 },
-      { passes: 2, rearm: 120 },
-      { passes: 2, rearm: 90 },
+      { passes: 2, wait: 15, rearm: 120 },
+      { passes: 2, wait: 15, rearm: 100 },
     ],
   },
   {
     ...{ id: 'strafe', name: 'Strafing Run', kind: 'airstrikes', tint: hot, issued: 0 },
     about: 'The Fletcher rakes a strip of ground with its two guns.',
-    ranks: [{ passes: 4, wait: 15, rearm }],
+    ranks: [
+      { passes: 4, wait: 15, rearm: 150 },
+      { passes: 4, wait: 15, rearm: 120 },
+      { passes: 5, wait: 15, rearm: 120 },
+      { passes: 5, wait: 8, rearm: 120 },
+    ],
   },
   {
     ...{ id: 'beam', name: 'Tactical Beam', kind: 'airstrikes', tint: '#86e6f5', issued: 0 },
     about: 'Your own vessel burns the ground from orbit and hunts the enemies near it.',
-    ranks: [{ wait: 300, calls: 3 }],
+    ranks: [
+      { wait: 300, calls: 3 },
+      { wait: 270, calls: 3 },
+      { wait: 270, calls: 4 },
+      { wait: 240, calls: 4 },
+    ],
   },
   {
     ...{ id: 'barrage', name: 'Orbital Barrage', kind: 'orbital', tint: hot, issued: 0 },
-    about: 'Fifteen shells from your vessel, scattered over a wide ring.',
-    ranks: [{ wait: 240 }],
+    about: 'Shells from your vessel, scattered over a wide ring.',
+    ranks: shells,
   },
   {
     ...{ id: 'walking', name: 'Walking Barrage', kind: 'orbital', tint: hot, issued: 0 },
-    about: 'Fifteen shells from your vessel. Each salvo lands farther from you.',
-    ranks: [{ wait: 240 }],
+    about: 'Shells from your vessel. Each salvo lands farther from you.',
+    ranks: shells,
   },
   {
     ...{ id: 'railcannon', name: 'Railcannon', kind: 'orbital', tint: hot, issued: 0 },
     about: 'One shot from your vessel at the biggest enemy near the beacon.',
-    ranks: [{ wait: 180 }],
+    ranks: [
+      { wait: 180, more: 'finds a target 30 m out' },
+      { wait: 162, more: 'finds a target 30 m out' },
+      { wait: 162, more: 'finds a target 40 m out' },
+      { wait: 135, more: 'finds a target 40 m out' },
+    ],
   },
 ];
 
@@ -139,22 +189,8 @@ const kinetic: Ordnance = {
 export const issuedPieces = ['gatling', 'supply', 'artillery', 'boost'] as const;
 /** The pieces in the order the rules number them, from 1. */
 const numbered = [
-  ...[
-    'gatling',
-    'supply',
-    'strike',
-    'boost',
-    'artillery',
-    'strafe',
-    'beam',
-    'barrage',
-    'walking',
-    'railcannon',
-    'flamethrower',
-    'lobber',
-    'pack',
-  ],
-  ...['panther', 'meerkatAuto', 'meerkatCannon', 'meerkatLauncher'],
+  ...['gatling', 'supply', 'strike', 'boost', 'artillery', 'strafe', 'beam', 'barrage', 'walking', 'railcannon'],
+  ...['flamethrower', 'lobber', 'pack', 'panther', 'meerkatAuto', 'meerkatCannon', 'meerkatLauncher', 'pantherSupply'],
 ];
 /** The piece the rules call by this number. */
 export const pieceOf = (slot: number): Ordnance | undefined =>

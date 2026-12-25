@@ -1,6 +1,6 @@
 //! The seats of a called vehicle, as the two trials had them. The Panther has four: its driver's, its roof gun's and
-//! two behind, for a squad to share. The Meerkat has one, whose driver lays its gun as well. Every seat is seen from
-//! outside, and what hits whoever is in one is taken by the hull.
+//! two behind, for a squad to share; without a turret, the gunner's is one more to ride in. The Meerkat has one, whose
+//! driver lays its gun as well. Every seat is seen from outside, and what hits whoever is in one is taken by the hull.
 
 use super::arms::Arms;
 use super::boom::Boom;
@@ -58,8 +58,9 @@ impl Chair {
         matches!(self, Self::Wheel)
     }
 
-    pub(super) const fn guns(self, frame: Frame) -> bool {
-        matches!((self, frame), (Self::Gun, _) | (Self::Wheel, Frame::Meerkat))
+    /// Whether it has the vehicle's gun, where there is one.
+    pub(super) fn guns(self, car: &Vehicle) -> bool {
+        !car.racked() && matches!((self, car.frame), (Self::Gun, _) | (Self::Wheel, Frame::Meerkat))
     }
 }
 
@@ -172,7 +173,7 @@ impl Run {
         (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
         let view = View { heading: car.yaw, looked: -1., ..View::default() };
         self.gunner = Some(Gunner { car: id, sights: Sights::new(car.frame), pedal: 0., chair, view });
-        let (yaw, pitch) = if chair.guns(car.frame) { (car.turret.yaw, -0.05) } else { (car.yaw, -LIFT) };
+        let (yaw, pitch) = if chair.guns(&car) { (car.turret.yaw, -0.05) } else { (car.yaw, -LIFT) };
         (self.player.yaw, self.player.pitch) = (angle(yaw), pitch);
         self.sit(&car);
         self.sound(if car.frame == Frame::Meerkat { "hatch" } else { "board" });
@@ -190,7 +191,7 @@ impl Run {
         }
         self.leave_gun();
         self.player.pitch = if car.frame == Frame::Meerkat { -0.05 } else { -0.1 };
-        if !gunner.chair.guns(car.frame) {
+        if !gunner.chair.guns(&car) {
             self.player.yaw = car.yaw;
         }
         self.sound(if car.frame == Frame::Meerkat { "hatch" } else { "board" });
@@ -200,7 +201,7 @@ impl Run {
     pub(super) fn rides(&mut self, held: &Held, dt: f64) {
         let Some(mut gunner) = self.gunner else { return };
         let Some(car) = self.vehicle(gunner.car).filter(|car| car.alive()).copied() else { return };
-        let guns = gunner.chair.guns(car.frame);
+        let guns = gunner.chair.guns(&car);
         (self.sprint, self.action) = (false, Action::Idle);
         self.aim = mix(self.aim, if held.aim && guns { 1. } else { 0. }, 1. - libm::exp(-dt * 9.));
         if gunner.chair.drives() {
@@ -263,7 +264,7 @@ impl Run {
                 me.yaw = angle(me.yaw + held.turn * dt * 2.15 * slow);
                 me.pitch = clamp(me.pitch + held.tilt * dt * 1.29 * slow, low, high);
             }
-            (Frame::Panther, Chair::Gun) => {
+            (Frame::Panther, Chair::Gun) if !car.racked() => {
                 let (slow, was) = (if held.aim { 0.55 } else { 1. }, view.lean);
                 if !rolling {
                     let aside = me.yaw - car.yaw;
@@ -410,7 +411,7 @@ impl Run {
     pub(super) fn write_seat(&self, out: &mut Writer<'_>, gunner: &Gunner, car: &Vehicle) {
         let view = &gunner.view;
         out.text("chair", gunner.chair.name());
-        let guns = gunner.chair.guns(car.frame);
+        let guns = gunner.chair.guns(car);
         let tilt = match (car.frame, guns) {
             (Frame::Meerkat, _) => MEERKAT_LOOKS,
             (_, true) => [car.frame.mount().low + view.lean, car.frame.mount().high + view.lean],

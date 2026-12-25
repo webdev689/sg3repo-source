@@ -1,7 +1,7 @@
 // A vehicle as the rules last posed it: its hull and running gear on the ground, its lamps, the dust it raises, what
 // its damage gives off and the wreck it leaves. Any mission's scene draws its vehicles through this.
 import type { Gun } from '../../rules/mission.ts';
-import type { Arms, RaiderState, VehicleState } from '../../rules/vehicles.ts';
+import type { Arms, RaiderState, Supplies, VehicleState } from '../../rules/vehicles.ts';
 import { cl, cos, max, min, mix, PI, sin, sm, type V } from '../field/kit.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
 import { mountMeerkat } from '../field/meerkatRig.ts';
@@ -11,6 +11,7 @@ import { move } from '../field/pantherRig.ts';
 import type { G, Point } from '../render/g.ts';
 import { motors } from './motorPool.ts';
 import { type Inside, mountPanther } from './pantherMount.ts';
+import { supplyRack } from './supplyRack.ts';
 import { shatter } from './wreckFire.ts';
 
 export type Floor = (x: number, z: number) => number;
@@ -33,7 +34,7 @@ const PENNANT: Readonly<Partial<Record<Gun, string>>> = {
 const SCORCHED: Point = [0.5, 0.42, 0.39];
 
 /** Each gun as it fires: how long its barrel takes to run out again, how big its flash is and how long that shows. */
-const FIRES: Readonly<Record<Arms, readonly [runs: number, flash: number, shows: number]>> = {
+const FIRES: Readonly<Record<Exclude<Arms, 'rack'>, readonly [runs: number, flash: number, shows: number]>> = {
   roof: [0.13, 1, 0.075],
   auto: [0.11, 1.5, 0.077],
   cannon: [0.85, 2.6, 0.075],
@@ -144,6 +145,9 @@ export interface Look {
   readonly sight?: Point | undefined;
   /** What shows through a Panther's windows until it is wrecked. */
   readonly inside?: Inside | undefined;
+  /** What one has before anyone can drive it, and the supplies on its rack. */
+  readonly arms?: Arms;
+  readonly supplies?: Supplies | undefined;
 }
 
 /** Draws one vehicle at the mission's time `t` over `floor`. A raider also shows what it is about to do. */
@@ -154,7 +158,7 @@ export function drawVehicle(
   steady: boolean,
   floor: Floor,
   raider?: Pick<RaiderState, 'duty' | 'charge'>,
-  { coat, foe = car.side !== null, lid, sight, inside }: Look = {},
+  { coat, foe = car.side !== null, lid, sight, inside, ...bare }: Look = {},
 ) {
   const dead = car.wrecked !== null;
   const age = dead ? t - car.wrecked : -1;
@@ -168,8 +172,8 @@ export function drawVehicle(
   const burns = (end: 0 | 2, breaks: number) => 1 - sm(((roam?.sides[end] ?? 0) - breaks + 0.06) / 0.1);
   const shot = car.turret.fired === null ? 9 : t - car.turret.fired;
   const warm = raider?.duty === 'warn' ? raider.charge : raider?.duty === 'fire' ? 1 : 0;
-  const arms = roam?.arms ?? (car.frame === 'meerkat' ? 'cannon' : 'roof');
-  const [runs, blast, shows] = FIRES[arms];
+  const { arms = car.frame === 'meerkat' ? 'cannon' : 'roof', supplies } = roam ?? bare;
+  const [runs, blast, shows] = FIRES[arms === 'rack' ? 'roof' : arms];
   if (car.frame === 'meerkat') {
     const back = min(0.05, runs / 3);
     const kick = shot < back ? shot / back : sm(1 - (shot - back) / runs);
@@ -178,7 +182,7 @@ export function drawVehicle(
       turret: car.turret.yaw - car.yaw,
       gun: car.turret.pitch,
       kick: dead ? 0 : kick,
-      ...(arms !== 'roof' && { arms }),
+      ...(arms !== 'roof' && arms !== 'rack' && { arms }),
       springs: dead ? undefined : roam?.springs.map((up) => up / SCALE),
       wear: roam,
       tint,
@@ -241,6 +245,7 @@ export function drawVehicle(
       tint,
       ...(roam && { wear: roam }),
       inside: dead ? undefined : inside,
+      rack: supplies && supplyRack(motors.panther.hull.texture, ...supplies),
     },
     (i) => {
       const [, u, w] = hubs[i]!;
@@ -263,12 +268,14 @@ export function drawVehicle(
   if (car.side) pennant(g, mount.hull(-0.98, 1.86, 2.1), car, car.side, t, steady);
   if (car.running) {
     const beam = foe ? '#ffc073' : '#cfe6ee';
+    // Whoever takes from the rack stands between its tail lamps, so at a stand its brakes do not light them.
+    const brakes = supplies && Math.abs(car.speed) < 0.5 ? 0 : car.braking;
     for (const s of [-1, 1]) {
       const head = mount.hull(0.953 * s, 1.14, -2.676);
       const [lamp, tail] = [burns(0, s > 0 ? 0.34 : 0.58), burns(2, s > 0 ? 0.52 : 0.28)];
       g.glow(...head, 1.3, beam, (foe ? 0.95 : 0.5) * lamp);
       g.glow(...head, 0.5, foe ? '#ffe2ac' : '#ffffff', (foe ? 1.14 : 0.8) * lamp);
-      g.glow(...mount.hull(0.927 * s, 1.184, 2.535), 0.62 + car.braking * 0.7, '#ff2d15', (0.6 + car.braking) * tail);
+      g.glow(...mount.hull(0.927 * s, 1.184, 2.535), 0.62 + brakes * 0.7, '#ff2d15', (0.6 + brakes) * tail);
     }
   }
   if (foe) {

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { MissionState } from '../rules/mission.ts';
 import type { Host } from '../mission/run.ts';
-import { broughtMission } from './deploymentForTests.ts';
+import { broughtMission, landed } from './deploymentForTests.ts';
 import { controls, hear } from './controls.ts';
 import { edge } from '../mission/scene/frame.ts';
 import type { InputEvent } from '../platform/input.ts';
@@ -44,6 +44,29 @@ test('each piece brought is thrown by its own key on the wrist, and counts and w
     const whole = minutes! * 60 + seconds!;
     assert.ok(left < whole && left > whole - 4, `${id}: ${left} s left of ${waits[id]}`);
   }
+});
+
+test('a mission is played at the ranks the vessel has, and what is said of a barrage follows its own', () => {
+  const ordnance = { barrage: 4, strafe: 3, boost: 3 };
+  const intro = { seed: 7, vessel: 'Rook', livery: 0, commander: true, rack: 8, modules: 63, ordnance };
+  const armory = { foundry: 'Dorset', variant: 8, sight: 0 };
+  const file = { version: 3, alias: 'Mercer', save: 'orbit', cleared: true, starter: 'Dorset', armory, intro };
+  const { rules } = landed(MODULE, file, FOUR);
+  const state = () => rules.state()!;
+  const passes = (run: MissionState) => run.brought!.map(({ left }) => left);
+  assert.deepEqual([passes(state()), state().p.motion?.takes], [[3, undefined, undefined, 5], 10]);
+  rules.tick({ acts: [{ call: 'barrage' }] });
+  rules.tick({ acts: ['ordnance'] });
+  assert.ok(Math.abs(state().support!.flight!.reach! - 30.6) < 1e-9, 'the ring is drawn as wide as the shells fall');
+  for (let i = 0; i < 100; i++) rules.tick();
+  const [work] = state().works!;
+  assert.deepEqual([work!.salvos, work!.rounds!.length], [6, 18]);
+  const first = { ...work!, salvos: 5 };
+  assert.ok(Math.abs(settled(work!) - settled(first) - 4.5) < 1e-9, 'it is at work a salvo longer');
+  assert.equal(strikeCue({ works: [{ ...work!, age: 12 }] })?.state, 'SALVO 1 OF 6');
+  // Its harm ends as much nearer the beacon.
+  const beside = (far: number) => wayOut(work!, { x: work!.x + far, z: work!.z });
+  assert.deepEqual([beside(37.7) !== null, beside(37.9)], [true, null]);
 });
 
 /** A mission played through the shell, with what the hand is doing after each tick. */

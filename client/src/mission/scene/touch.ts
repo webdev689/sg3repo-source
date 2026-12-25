@@ -27,7 +27,7 @@ export type Button = [string, number, number, number, string];
 
 /** Whether the Ordnance Pack has a refill the weapon in hand can take. */
 export const canRefill = ({ gun, heavy, ammo, blade }: Pick<Run, 'gun' | 'heavy' | 'ammo' | 'blade'>) =>
-  isHeavy(gun) && !blade?.drawn && !!heavy?.pack && ((heavy.spares ?? 0) < 2 || ammo[gun] === 0);
+  isHeavy(gun) && !blade?.drawn && !!heavy?.pack && ((heavy.spares ?? 0) < (heavy.belt ?? 2) || ammo[gun] === 0);
 /** Whether the player is in a vehicle somebody else drives. */
 export const drivenFor = (state: Parameters<typeof mountOf>[0]) => {
   const mount = mountOf(state);
@@ -100,10 +100,12 @@ export const touchButtons = (): Button[] => {
   // with Throw. Show Use only when the room has selected a reachable mount.
   const stage = stageOf(run.step);
   const place = offeredMount(run.rack) || (stage.usePlace && !(stage.rescue && run.rack));
-  const near = run.support?.crate?.near || landedNear(run);
+  const near = run.support?.crate?.near || landedNear(run) || run.tail;
   const { hatch } = run;
   if (hatch && hatch.does !== 'out') {
-    if (hatch.gun && hatch.does !== 'gun') arr.push(['GUN', 564, 189, 24, 'seatGun']);
+    const bare = run.vehicles?.find(({ id }) => id === hatch.id)?.roam?.supplies;
+    const front = hatch.gun && hatch.does !== 'gun';
+    if (front) arr.push([bare ? 'FRONT' : 'GUN', 564, 189, 24, 'seatGun']);
     const rear = hatch.left ? 'seatLeft' : hatch.right ? 'seatRight' : undefined;
     if (rear && hatch.does === 'wheel') arr.push(['RIDE', 509, 189, 24, rear]);
   }
@@ -133,6 +135,7 @@ export function touchHud() {
           !!run.hatch ||
           !!offeredMount(run.rack) ||
           !!landedNear(run) ||
+          !!run.tail ||
           !!missionOf(run)?.use ||
           !!run.squad?.aid)) ||
       (t === 'THROW' && run.rack?.broken === -1);

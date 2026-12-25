@@ -129,7 +129,7 @@ the commander's currencies stay along the top.
 
 ### Ordnance
 
-- Every piece is listed by kind, those still in development too, which cannot be bought.
+- Every piece is listed by kind.
 - Rank 1 of the Gatling, the Boost pack, Field supplies and the Artillery Strike is issued to every commander. A piece
   that is not costs 8 Alloy to unlock; ranks 2, 3 and 4 cost 2, 4 and 6. The Kinetic strike is the intro's alone
   ([[The Intro's Own Orbitals Stay in the Intro]]).
@@ -138,27 +138,22 @@ the commander's currencies stay along the top.
   The orbitals keep their order ([[Ordnance]]). A piece just unlocked takes the place of what was issued from the same
   module, and the screen says which; with none of those left, it asks for a place.
 
-| Rank | Field supplies | Artillery Strike |
-|---|---|---|
-| 1 | 18 s wait | 1 pass, then 2 min 30 s to rearm |
-| 2 | 15 s wait | 1 pass, then 2 min to rearm |
-| 3 | 12 s wait | 2 passes, then 2 min to rearm |
-| 4 | 9 s wait | 2 passes, then 1 min 30 s to rearm |
-
-With the Strafing Run brought too, the jet is away as long as that takes, 2 min 30 s.
-
+- **Every piece has four ranks**, each giving one thing more: a shorter wait, another pass, more spares
+  ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]). The list says what each adds, and
+  the next one's box all that it gives. A phone held sideways shows them two by two.
 - **To add a piece of ordnance**: give it a row in `ORDNANCE` (`refit.rs`) with its module, whether it is issued and
-  its highest rank, and the same ranks in `platform/ordnance.ts`. The list, the prices, the purchase and the file take
-  it from there. Tests hold the two together. A vehicle unlocked this way then stands in the hangar by itself.
+  its highest rank, what its ranks give in `ordnance/ranks.rs`, and the same ranks in `platform/ordnance.ts`. The list,
+  the prices, the purchase and the file take it from there. Tests hold the two together. A vehicle unlocked this way
+  then stands in the hangar once `shared/crew/hangar.ts` knows it.
 
 ## The hangar
 
-- **It holds the commander's own vehicles** ([[The Hangar Holds the Vehicles a Commander Owns]]): the Panther on the
-  starboard lift, and one Meerkat on the port one. A lift with no vehicle is empty, with its marking on the floor. Each
-  is unlocked in the Ordnance tab and called down on a mission ([[Called Vehicles]]).
-- `hangar.ts` in `shared/crew` reads them from the ranks in the file, as one small number: the Panther's bit, and
-  which Meerkat. The accounts send that number with the vessel's name and paint, and the leader's room passes it on, so
-  a visitor sees the leader's vehicles. The ranks themselves are not sent.
+- **It holds the commander's own vehicles** ([[The Hangar Holds the Vehicles a Commander Owns]]): the Panther or the
+  Panther Supply on the starboard lift, and one Meerkat on the port one. A lift with no vehicle is empty, with its
+  marking on the floor. Each is unlocked in the Ordnance tab and called down on a mission ([[Called Vehicles]]).
+- `hangar.ts` in `shared/crew` reads them from the ranks in the file, as one small number: which Panther, and which
+  Meerkat. The accounts send that number with the vessel's name and paint, and the leader's room passes it on, so a
+  visitor sees the leader's vehicles. The ranks themselves are not sent.
 - `parked.ts` in the vessel's drawing poses each vehicle with the rig a mission drives it by, at rest, and makes one
   still model of both in the deck's own vertices, which the deck's pass draws. Their art loads only for a vessel that
   has one, and the hangar is drawn without them until then.
@@ -175,7 +170,6 @@ With the Strafing Run brought too, the jet is away as long as that takes, 2 min 
   are chosen.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
-- The Gatling and the Boost pack have one rank, so the bays open none on sale yet, and the screen says so.
 - Nothing pays Alloy until missions are in the game ([[Alloy Is Found Only on Missions, by Hand]]), so only a commander
   who already has some can buy.
 - The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The

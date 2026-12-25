@@ -19,7 +19,8 @@ together with [[Commander Mastery and Levels Grow With Each Mission]]. The owner
 ## What it settles
 
 - **Which vehicles.** The Panther, and the Meerkat's three types: Autocannon, Cannon and Launcher
-  ([[The Meerkat Comes in Three Types, One for Each Gun]]).
+  ([[The Meerkat Comes in Three Types, One for Each Gun]]). Since then also the Panther Supply
+  ([[The Panther Supply Is a Panther Without a Turret]]), which shares the Panther's lift.
 - **Getting one.** Each is unlocked once, at the large screen, for Alloy, as other ordnance is. The Bays module opens
   its higher ranks ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
 - **Seeing it.** It then stands in the hangar in the vessel's paint. The prototype's rover and tug go. Whoever visits
@@ -40,10 +41,10 @@ The owner may change any of them.
 | Each Meerkat type is bought by itself | Each is a support option of its own |
 | Rank 2, with the first level of the Bays: a quarter more hull | It lasts longer |
 | Rank 3, with the second: half as much ammunition again | It fights longer |
-| Rank 4, with the third: a second one in each mission | The last rank gives the most, as the Kinetic strike's do |
+| Rank 4, with the third: 5 minutes between calls in place of 7 | The next one comes sooner |
 
-The owner has since given every vehicle 3 calls in a mission with 7 minutes between, so ranks 2 to 4 wait to be chosen
-again ([[What the Vehicles Still Need Settled]]). Until then each has its first rank alone, for 8 Alloy.
+Rank 4 was a second one in each mission, until the owner gave every vehicle 3 calls. All four ranks are on sale since
+[[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]].
 
 ### The hangar
 
@@ -61,4 +62,4 @@ again ([[What the Vehicles Still Need Settled]]). Until then each has its first 
 
 - The hangar draws the vehicles a commander's file says they have, for them and for those who visit
   ([[The Vessel's Stations]]).
-- All four are unlocked at the large screen, called down on a mission and driven ([[Called Vehicles]]).
+- All of them are unlocked at the large screen, called down on a mission and driven ([[Called Vehicles]]).

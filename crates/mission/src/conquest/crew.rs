@@ -371,11 +371,11 @@ impl Run {
         let share = if shuts { car.plate } else { 1. };
         car.hp = max(0., car.hp - amount * share);
         car.struck = Some(now);
-        let (place, lost) = (car.local(from[0], from[1]), amount * share / car.frame.hull());
+        let (place, lost) = (car.local(from[0], from[1]), amount * share / car.full);
         if let Some(roam) = &mut car.roam {
             roam.condition.shot(place, car.frame, lost);
         }
-        let (loss, at) = (100. * amount * share / car.frame.hull(), [car.x, car.z]);
+        let (loss, at) = (100. * amount * share / car.full, [car.x, car.z]);
         self.sound_at(if share < 0.5 { "hullGuard" } else { "hullHit" }, at[0], at[1]);
         for (seat, gunner) in self.gunners() {
             if gunner.car == id {

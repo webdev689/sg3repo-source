@@ -12,13 +12,14 @@ pub(crate) mod guns;
 pub(crate) mod heavy;
 pub(crate) mod lobber;
 pub(crate) mod motors;
+pub mod ranks;
 pub(crate) mod sight;
 pub(crate) mod sky;
 
 use crate::json::Writer;
 use crate::maths::Random;
 use crate::parts::Ordnance as Wrist;
-use crate::refit::{BOMBS, BOMBS_REARM, ORDNANCE, Refit};
+use crate::refit::ORDNANCE;
 use crate::run::Run;
 use crate::support::{BOOST, GATLING, SUPPLY};
 use crate::vehicle::Vehicle;
@@ -40,6 +41,7 @@ pub const PANTHER: u32 = 14;
 pub const MEERKAT_AUTOCANNON: u32 = 15;
 pub const MEERKAT_CANNON: u32 = 16;
 pub const MEERKAT_LAUNCHER: u32 = 17;
+pub const PANTHER_SUPPLY: u32 = 18;
 pub const PIECES: usize = ORDNANCE.len();
 /// What a commander brings before they choose: what the vessel is issued. The strike is the Fletcher's, as the
 /// Kinetic strike is the intro's alone.
@@ -49,9 +51,6 @@ pub const ISSUED: [u32; 4] = [GATLING, SUPPLY, ARTILLERY, BOOST];
 pub(crate) const LOCK: f64 = 1.39;
 /// How long a strike is told of once it is over: what it killed and hurt.
 const TOLD: f64 = 3.;
-const MINUTE: f64 = 60.;
-/// The Fletcher away to rearm, which fills every strike it flies. The bombs' own rank may have it back sooner.
-pub const REARM: f64 = 2.5 * MINUTE;
 
 /// How often a piece can be called.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -64,18 +63,10 @@ pub enum Limit {
     Passes(u32, f64),
 }
 
-/// The limit of a piece at its first rank, by its number. The supplies keep the opening's own.
+/// The limit of a piece at a rank, by its number.
 #[must_use]
-pub const fn limit(piece: u32) -> Limit {
-    match piece {
-        ARTILLERY => Limit::Passes(1, 0.),
-        STRAFE => Limit::Passes(4, 15.),
-        BEAM => Limit::Uses(3, 5. * MINUTE),
-        BARRAGE | WALKING => Limit::Wait(4. * MINUTE),
-        RAILCANNON => Limit::Wait(3. * MINUTE),
-        PANTHER..=MEERKAT_LAUNCHER => Limit::Uses(3, 7. * MINUTE),
-        _ => Limit::Wait(8. * MINUTE),
-    }
+pub const fn limit(piece: u32, rank: u32) -> Limit {
+    ranks::limits(piece, rank)
 }
 
 /// How near and how far a piece is thrown, metres.
@@ -93,15 +84,14 @@ pub(crate) const fn strikes(piece: u32) -> bool {
 pub struct Calls {
     /// What their planets send down: one more of whatever runs out, or shorter waits.
     pub worlds: crate::worlds::Worlds,
-    /// The four pieces they brought.
+    /// The four pieces they brought, and the rank their vessel has every piece at.
     pub brought: [u32; 4],
+    pub ranks: [u32; PIECES],
     /// When each may be called again, on the run's clock.
     ready: [f64; PIECES],
     used: [u32; PIECES],
     /// When the Fletcher is back.
     armed: f64,
-    /// The bombs it carries for the Artillery Strike, and the seconds it is away for more.
-    bombs: (u32, f64),
 }
 
 impl Default for Calls {
@@ -109,54 +99,63 @@ impl Default for Calls {
         Self {
             worlds: crate::worlds::Worlds::default(),
             brought: ISSUED,
+            ranks: crate::refit::Refit::default().ranks,
             ready: [0.; PIECES],
             used: [0; PIECES],
             armed: 0.,
-            bombs: (BOMBS[0], BOMBS_REARM[0]),
         }
     }
 }
 
 impl Calls {
-    pub(crate) fn bringing(brought: [u32; 4], refit: &Refit) -> Self {
-        let rank = refit.ranks[ARTILLERY as usize - 1] as usize - 1;
-        Self { brought, bombs: (BOMBS[rank], BOMBS_REARM[rank]), ..Self::default() }
+    pub(crate) fn bringing(brought: [u32; 4], ranks: [u32; PIECES]) -> Self {
+        Self { brought, ranks, ..Self::default() }
+    }
+
+    /// The rank they call a piece down at: its first, for one brought that was never bought.
+    pub(crate) fn rank(&self, piece: u32) -> u32 {
+        self.ranks[piece as usize - 1].max(1)
+    }
+
+    fn limit(&self, piece: u32) -> Limit {
+        limit(piece, self.rank(piece))
     }
 
     pub(crate) fn left(&self, piece: u32) -> Option<u32> {
         let used = self.used[piece as usize - 1];
-        let most = match limit(piece) {
-            Limit::Passes(..) if piece == ARTILLERY => self.bombs.0,
-            Limit::Uses(most, _) | Limit::Passes(most, _) => most,
-            Limit::Wait(_) => return None,
-        };
-        Some((most + self.worlds.strikes()).saturating_sub(used))
+        match self.limit(piece) {
+            Limit::Uses(most, _) | Limit::Passes(most, _) => Some((most + self.worlds.strikes()).saturating_sub(used)),
+            Limit::Wait(_) => None,
+        }
     }
 
     /// The seconds until a piece may be called, however many are left.
     fn wait(&self, piece: u32, now: f64) -> f64 {
         let own = self.ready[piece as usize - 1];
-        let until = if matches!(limit(piece), Limit::Passes(..)) && self.armed > own { self.armed } else { own };
+        let until = if ranks::flown(piece) && self.armed > own { self.armed } else { own };
         if until - now > 1e-8 { until - now } else { 0. }
     }
 
     pub(crate) fn spend(&mut self, piece: u32, now: f64) {
         let at = piece as usize - 1;
         self.used[at] += 1;
-        let (Limit::Wait(wait) | Limit::Uses(_, wait) | Limit::Passes(_, wait)) = limit(piece);
+        let (Limit::Wait(wait) | Limit::Uses(_, wait) | Limit::Passes(_, wait)) = self.limit(piece);
         self.ready[at] = now + wait * self.worlds.wait();
         // The jet goes to rearm by itself once nothing it was brought for is left.
-        let passes = |piece: &u32| matches!(limit(*piece), Limit::Passes(..)) && *piece > BOOST;
-        if passes(&piece) && self.brought.iter().filter(|piece| passes(piece)).all(|piece| self.left(*piece) == Some(0))
-        {
+        if ranks::flown(piece) && self.flown().all(|piece| self.left(piece) == Some(0)) {
             self.rearm(now);
         }
     }
 
-    /// Sends the jet away: both its strikes come back full, once the slower of those it was brought for is loaded.
+    /// The strikes they brought that the Fletcher flies.
+    fn flown(&self) -> impl Iterator<Item = u32> {
+        self.brought.into_iter().filter(|&piece| ranks::flown(piece))
+    }
+
+    /// Sends the jet away: both its strikes come back full, as soon as the quicker of the two brought is ready.
     fn rearm(&mut self, now: f64) {
-        let away = if self.brought.contains(&STRAFE) { REARM } else { self.bombs.1 };
-        self.armed = now + away * self.worlds.wait();
+        let away = self.flown().map(|piece| ranks::rearms(piece, self.rank(piece))).min_by(f64::total_cmp);
+        self.armed = now + away.unwrap_or(0.) * self.worlds.wait();
         for piece in [ARTILLERY, STRAFE] {
             self.used[piece as usize - 1] = 0;
             self.ready[piece as usize - 1] = 0.;
@@ -226,7 +225,7 @@ impl Run {
 
     /// Asks for a piece by its number. Asking for a strike the jet has none left of sends it to rearm.
     pub(crate) fn call_piece(&mut self, piece: u32) {
-        if self.brings() && matches!(limit(piece), Limit::Passes(..)) && piece > BOOST {
+        if self.brings() && ranks::flown(piece) {
             let calls = &mut self.support.calls;
             if calls.brought.contains(&piece) && calls.left(piece) == Some(0) && calls.armed <= self.t {
                 calls.rearm(self.t);
@@ -245,7 +244,7 @@ impl Run {
             ARTILLERY => Work::Artillery,
             STRAFE => Work::Strafe(alloc::boxed::Box::new(self.strafe_pass(at, yaw, seed))),
             BEAM => Work::Beam(alloc::boxed::Box::new(beam::Beam::over(at))),
-            _ => Work::Guns(guns::Salvo::planned(piece, at, yaw, seed)),
+            _ => Work::Guns(guns::Salvo::planned(piece, self.support.calls.rank(piece), at, yaw, seed)),
         };
         let by = self.seat;
         self.works.strikes.push(Strike { piece, by, age, at, yaw, seed, hurt: Vec::new(), killed: 0, work });
@@ -323,7 +322,7 @@ impl Run {
             if let Some(left) = calls.left(piece).filter(|_| kept) {
                 out.whole("left", left);
             }
-            if matches!(limit(piece), Limit::Passes(..)) && kept {
+            if ranks::flown(piece) {
                 out.flag("away", calls.armed > self.t);
             }
             out.close("}");

@@ -364,7 +364,7 @@ impl Run {
     fn wear(&mut self, ride: u32) {
         let share = self.player.hp / 100.;
         if let Some(car) = self.car(ride) {
-            car.hp = car.frame.hull() * share;
+            car.hp = car.full * share;
         }
     }
 

@@ -5,6 +5,7 @@
 use crate::json::{Fingerprint, Text, Writer};
 use crate::parts::{Enemy, Frag, Pod, Thrown, Volley};
 use crate::run::Run;
+use crate::support::BOOST;
 use alloc::string::String;
 
 /// A number that may not be there, as `null` when it is not.
@@ -285,6 +286,7 @@ impl Run {
         self.write_vehicles(out);
         self.write_gunner(out);
         self.write_door(out);
+        self.write_tail(out);
         self.write_allies(out);
         if let Some(pursuit) = &self.pursuit {
             pursuit.write(out);
@@ -341,7 +343,7 @@ impl Run {
             out.number(key, value);
         }
         out.flag("tired", me.tired);
-        me.motion.write(out);
+        me.motion.write(self.support.calls.rank(BOOST), out);
         out.close("}");
         self.write_soldier(out);
         self.write_well(out);

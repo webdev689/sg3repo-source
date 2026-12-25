@@ -99,9 +99,9 @@ test('a press kept down buys one rank, however soon the game answers', () => {
   (desk as unknown as { menus: { page: { activeElement: unknown } } }).menus.page.activeElement = part('opBuy');
   desk.frame(0, true, true);
   for (const now of [BUY_MS, BUY_MS + 16, BUY_MS + 32]) desk.frame(now, false, true);
-  desk.update({ ...menu, ordnance: { supply: 2 } });
+  desk.update({ ...menu, ordnance: { gatling: 2 } });
   for (let now = BUY_MS + 48; now < 9000; now += 100) desk.frame(now, false, true);
-  assert.deepEqual(asked(), [{ kind: 'ordnance', id: 'supply', rank: 2 }]);
+  assert.deepEqual(asked(), [{ kind: 'ordnance', id: 'gatling', rank: 2 }]);
 });
 
 test('a piece just unlocked is said with the place it goes down in, or is still to be given one', () => {

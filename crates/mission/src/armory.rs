@@ -249,6 +249,11 @@ impl Run {
         self.load(starter, self.arms(starter).mag);
     }
 
+    /// Whether a delivery would add to the fitted primary's reserve.
+    pub(crate) fn short_of_rounds(&self) -> bool {
+        self.profile.armory.is_some() && self.firearm.supply < SUPPLY
+    }
+
     /// Adds `share` of `SUPPLY` to the fitted primary's reserve, and says how many rounds it took.
     pub(crate) fn resupply_primary(&mut self, share: u32) -> u32 {
         let Some(kit) = self.profile.armory else { return 0 };

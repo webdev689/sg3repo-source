@@ -70,6 +70,9 @@ export interface StrikeWork {
   readonly killed?: number;
   readonly hurt?: number;
   readonly rounds?: readonly OrbitalRound[];
+  /** The salvos of a barrage, and how far from its beacon one of the vessel's guns reaches, metres. */
+  readonly salvos?: number;
+  readonly reach?: number;
 }
 
 /** Burning fuel: in the air `[x, y, z, vx, vy, vz, born, seed, size, push, loose]`, and where it lies
@@ -134,6 +137,9 @@ export interface LandedPiece {
 export interface HeavyState {
   readonly pack?: number;
   readonly spares?: number;
+  /** What those two were when they came. */
+  readonly packed?: number;
+  readonly belt?: number;
   readonly press?: number;
   readonly bounce?: boolean;
 }

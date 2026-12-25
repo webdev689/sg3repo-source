@@ -90,7 +90,7 @@ impl Run {
         }
         let id = self.field(Frame::Panther, None, [PANTHER[0], 0., PANTHER[1]], NOSE);
         if let Some(car) = self.car(id) {
-            car.hp = car.frame.hull() * LEFT;
+            car.hp = car.full * LEFT;
             car.running = false;
             (car.turret.yaw, car.turret.pitch) = (NOSE + 0.9, -0.2);
         }
@@ -132,7 +132,7 @@ impl Run {
                 });
                 self.player.hp = 100.;
                 if let Some(car) = ride.and_then(|id| self.car(id)) {
-                    car.hp = car.frame.hull();
+                    car.hp = car.full;
                 }
                 self.sound("engineFails");
                 self.com("We’re losing power!".into(), 3.2, "Adair");
@@ -190,7 +190,7 @@ impl Run {
             self.pick_up_tool();
         }
         let Some(car) = self.vehicles.first().copied() else { return };
-        let share = car.hp / car.frame.hull();
+        let share = car.hp / car.full;
         if self.wave == 2 && share >= HELP {
             self.wave = 3;
             self.send_allies(RING, &RECRUITS);
@@ -300,7 +300,7 @@ impl Run {
             self.com("Breech open! Hit it now!".into(), 2.6, "Moss");
         }
         let Some(tank) = self.tank().copied() else { return };
-        let share = tank.hp / tank.frame.hull();
+        let share = tank.hp / tank.full;
         if self.wave == 0 && (share <= 0.66 || self.age > LATE) && tank.alive() {
             self.wave = 1;
             for lane in [-4.5, 4.5] {
