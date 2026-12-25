@@ -251,11 +251,12 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const asked: Flight | null = first?.say.flight ?? planned,
       // Whoever leads chooses for their own side, at the pads or before they come to them.
       sided = [...new Set([...(first ? [first] : []), ...atPads()])].map(({ pledge }) => pledge);
-    if (!asked || !sided.length) return;
+    // What stands in the way of a mission is known only once the war is.
+    if (!asked || !sided.length || !fought) return;
     // No harder than the leader's own level opens, whatever their page asks.
     const level = first ? Math.min(asked.level, hardestFor(first)) : asked.level;
     const same = !!planned && planned.at === asked.at && planned.kind === asked.kind && planned.level === level;
-    const cause = fought ? causeOf(fought, asked.at, asked.kind, sided) : 'quiet',
+    const cause = causeOf(fought, asked.at, asked.kind, sided),
       barred = typeof cause === 'string' ? cause : null;
     // A mission chosen before midnight is the one they fly.
     const next = {

@@ -281,7 +281,8 @@ test('nobody goes down where there is no front, nor to one that is not theirs, a
   wages(null);
   const ada = await arrives('ada', { flight: HOLD, ready: true });
   pass(4);
-  assert.deepEqual([ada.rally!.refused, ada.rally!.start], ['quiet', null], 'the war is not known yet');
+  const { refused, planned, start } = ada.rally!;
+  assert.deepEqual([refused, planned, start], [null, null, null], 'the war is not known yet, so nothing is said of it');
   wages(WAR);
   pass(3.2);
   assert.deepEqual([ada.rally!.refused, ada.rally!.start?.planned.cause], [null, CAUSE]);
