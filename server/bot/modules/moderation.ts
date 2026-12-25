@@ -173,7 +173,10 @@ async function unwarn(context: BotContext, guildId: string, caseNo: number) {
     : { ok: false, message: `Case ${caseNo} is not a warning that still counts.` };
 }
 
-/** Lock or unlock a channel for @everyone, keeping every other permission the channel sets. */
+/**
+ * Lock or unlock a channel for @everyone, keeping every other permission the channel sets. An unlock gives sending back
+ * as it stood before the bot's lock; where the bot holds no lock, it lets everyone send.
+ */
 async function setLock(context: BotContext, guildId: string, channelId: string, lock: boolean, reason: string) {
   const channel = await context.rest.get(`/channels/${channelId}`);
   if (!channel.ok) return 'Discord did not let the bot read this channel.';
@@ -183,26 +186,26 @@ async function setLock(context: BotContext, guildId: string, channelId: string, 
   );
   const allowed = BigInt(textOf(everyone.allow ?? '0'));
   const held = await context.database
-    .prepare('SELECT allowed FROM channel_locks WHERE guild_id = ? AND channel_id = ?')
+    .prepare('SELECT allowed, denied FROM channel_locks WHERE guild_id = ? AND channel_id = ?')
     .bind(guildId, channelId)
-    .first<{ allowed: string }>();
+    .first<{ allowed: string; denied: string }>();
   const allow = lock ? allowed & ~SEND_BITS : allowed | BigInt(held?.allowed ?? '0');
   const denied = BigInt(textOf(everyone.deny ?? '0'));
-  const deny = lock ? denied | SEND_BITS : denied & ~SEND_BITS;
+  const deny = lock ? denied | SEND_BITS : (denied & ~SEND_BITS) | BigInt(held?.denied ?? '0');
   const done = await context.rest.put(
     `/channels/${channelId}/permissions/${guildId}`,
     { type: 0, allow: String(allow), deny: String(deny) },
     { reason: reason || (lock ? 'Locked' : 'Unlocked') },
   );
   if (!done.ok) return 'The bot lacks Manage Roles or Manage Channels here.';
-  // A channel locked twice keeps what it let before the first.
+  // A channel locked twice keeps what it was before the first.
   await context.database
     .prepare(
       lock
-        ? 'INSERT OR IGNORE INTO channel_locks (guild_id, channel_id, allowed) VALUES (?, ?, ?)'
+        ? 'INSERT OR IGNORE INTO channel_locks (guild_id, channel_id, allowed, denied) VALUES (?, ?, ?, ?)'
         : 'DELETE FROM channel_locks WHERE guild_id = ? AND channel_id = ?',
     )
-    .bind(...[guildId, channelId, ...(lock ? [String(allowed & SEND_BITS)] : [])])
+    .bind(...[guildId, channelId, ...(lock ? [String(allowed & SEND_BITS), String(denied & SEND_BITS)] : [])])
     .run();
   return lock ? 'This channel is locked.' : 'This channel is unlocked.';
 }
@@ -305,9 +308,7 @@ async function minute(context: BotContext): Promise<void> {
     const guildId = String(row.guild_id);
     const found = await context.config(guildId, 'moderation');
     const userId = String(row.user_id);
-    const lifted = await askBanChange(context, guildId, userId, 'unban', () =>
-      context.rest.del(`/guilds/${guildId}/bans/${userId}`, { reason: `Case ${String(row.case_no)} ended` }),
-    );
+    const lifted = await askBanChange(context, guildId, userId, 'unban', `Case ${String(row.case_no)} ended`);
     // An unknown ban was lifted by hand already. A refusal (the bot lost Ban Members, or left the server) is tried
     // again in an hour, so it never holds the head of the line for every other server; anything else, next tick.
     if (!lifted.ok && lifted.status === 403) {
@@ -344,7 +345,8 @@ const onBanChange =
   (change: BanChange): EventHandler =>
   async (context, data) => {
     const [guildId, userId] = [String(data.guild_id), String(recordOf(data.user).id)];
-    if (!(await takeOwnBanChange(context, guildId, userId, change))) await endBanCases(context, guildId, userId);
+    data.byBot = await takeOwnBanChange(context, guildId, userId, change);
+    if (!data.byBot) await endBanCases(context, guildId, userId);
   };
 const events: Readonly<Record<string, EventHandler>> = {
   GUILD_BAN_ADD: onBanChange('ban'),

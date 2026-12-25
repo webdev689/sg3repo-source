@@ -57,7 +57,8 @@ export interface MemberOfAccess {
   readonly roles: readonly string[];
 }
 
-const bitsOf = (value: unknown): bigint => {
+/** A permission field as Discord sends it, a number in words; one that is not a number holds nothing. */
+export const bitsOf = (value: unknown): bigint => {
   try {
     return typeof value === 'string' || typeof value === 'number' ? BigInt(value) : 0n;
   } catch {

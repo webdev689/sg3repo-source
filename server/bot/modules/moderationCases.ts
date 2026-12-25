@@ -137,23 +137,55 @@ export async function endBanCases(context: BotContext, guildId: string, userId: 
 export type BanChange = 'ban' | 'unban';
 
 /**
+ * What became of an act Discord did not answer for, which it may have done all the same: read back from what the act
+ * changes, the ban or the member at `path`, as `made` reads it (null where Discord has none). An answer still `down`
+ * after this is one no one knows the end of; a rate limit is a refusal, as nothing was done.
+ */
+async function settled(
+  context: BotContext,
+  answer: RestResult,
+  path: string,
+  made: (found: Settings | null) => boolean,
+): Promise<RestResult> {
+  if (answer.ok || !answer.down) return answer;
+  if (answer.status === 429) return { ...answer, down: false };
+  const read = await context.rest.get(path);
+  if (!read.ok && read.status !== 404) return answer;
+  return made(read.ok ? recordOf(read.json) : null)
+    ? { ok: true, status: read.status, json: null }
+    : { ...answer, down: false };
+}
+
+/**
  * Ask Discord for a ban or an unban, noted in `bot_ban_asks` first: Discord's word of it can reach the Gateway before
- * its answer reaches here. An ask Discord refused is let go.
+ * its answer reaches here. An ask is let go unless the change is known to have been made: with no case for it, word of
+ * it later is told as of one made by hand.
  */
 export async function askBanChange(
   context: BotContext,
   guildId: string,
   userId: string,
   change: BanChange,
-  ask: () => Promise<RestResult>,
+  reason: string,
+  deleteS = 0,
 ): Promise<RestResult> {
   const asked = await context.database
     .prepare('INSERT INTO bot_ban_asks (guild_id, user_id, action, at) VALUES (?, ?, ?, ?) RETURNING id')
     .bind(guildId, userId, change, Math.floor(context.now() / 1000))
     .first<{ id: number }>();
-  const done = await ask();
-  if (!done.ok && asked) await context.database.prepare('DELETE FROM bot_ban_asks WHERE id = ?').bind(asked.id).run();
-  return done;
+  const path = `/guilds/${guildId}/bans/${userId}`;
+  const answer =
+    change === 'ban'
+      ? await context.rest.put(path, { delete_message_seconds: deleteS }, { reason })
+      : await context.rest.del(path, { reason });
+  const done = await settled(context, answer, path, (found) => (found !== null) === (change === 'ban'));
+  if (done.ok || !asked) return done;
+  const letGo = await context.database
+    .prepare('DELETE FROM bot_ban_asks WHERE id = ? RETURNING id')
+    .bind(asked.id)
+    .first();
+  // an ask taken by then is one the Gateway heard Discord's word of: the change was made, answer or not
+  return letGo || !done.down ? done : { ok: true, status: done.status, json: null };
 }
 
 /**
@@ -211,26 +243,28 @@ export async function whyNot(
   return null;
 }
 
-/** What Discord is asked to do for an act; a warning or a note asks nothing. */
+/** What Discord is asked to do for an act, and did; a warning or a note asks nothing. */
 async function applyToDiscord(context: BotContext, act: Act): Promise<RestResult | null> {
   const member = `/guilds/${act.guildId}/members/${act.user.id}`;
-  const ban = `/guilds/${act.guildId}/bans/${act.user.id}`;
   const reason = act.reason || `By ${act.mod.name}`;
+  const heldUntil = (found: Settings | null) => Date.parse(textOf(found?.communication_disabled_until ?? '')) || 0;
   switch (act.action) {
     case 'timeout': {
-      const until = new Date(context.now() + Math.min(act.durationS ?? 0, TIMEOUT_MAX_S) * 1000).toISOString();
-      return context.rest.patch(member, { communication_disabled_until: until }, { reason });
+      const untilMs = context.now() + Math.min(act.durationS ?? 0, TIMEOUT_MAX_S) * 1000;
+      const until = { communication_disabled_until: new Date(untilMs).toISOString() };
+      const answer = await context.rest.patch(member, until, { reason });
+      // Discord may keep the time to the second alone
+      return settled(context, answer, member, (found) => Math.abs(heldUntil(found) - untilMs) < 1000);
     }
-    case 'untimeout':
-      return context.rest.patch(member, { communication_disabled_until: null }, { reason });
+    case 'untimeout': {
+      const answer = await context.rest.patch(member, { communication_disabled_until: null }, { reason });
+      return settled(context, answer, member, (found) => !!found && heldUntil(found) <= context.now());
+    }
     case 'kick':
-      return context.rest.del(member, { reason });
+      return settled(context, await context.rest.del(member, { reason }), member, (found) => !found);
     case 'ban':
-      return askBanChange(context, act.guildId, act.user.id, 'ban', () =>
-        context.rest.put(ban, { delete_message_seconds: act.deleteS ?? 0 }, { reason }),
-      );
     case 'unban':
-      return askBanChange(context, act.guildId, act.user.id, 'unban', () => context.rest.del(ban, { reason }));
+      return askBanChange(context, act.guildId, act.user.id, act.action, reason, act.deleteS);
     case 'warn':
     case 'note':
     default:
@@ -299,6 +333,12 @@ export async function moderate(context: BotContext, act: Act): Promise<Outcome> 
   }
   const done = await applyToDiscord(context, act);
   if (done && !done.ok) {
+    if (done.down)
+      return {
+        ok: false,
+        caseNo: 0,
+        message: 'Discord did not answer, so it may have happened. Check, then try again.',
+      };
     // Discord refused after the member was told: they are still here, so the message is taken back
     if (toldFirst)
       await directMessage(context.rest, act.user.id, {

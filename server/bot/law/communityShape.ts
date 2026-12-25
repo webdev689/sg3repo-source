@@ -398,7 +398,7 @@ export const ANNOUNCE_SHAPE: BotModule = {
             help: 'HH:MM. Once needs the date too: YYYY-MM-DD HH:MM.',
             max: 16,
             default: '12:00',
-            pattern: '(\\d{4}-\\d{2}-\\d{2} )?\\d{2}:\\d{2}',
+            pattern: '(\\d{4}-\\d{2}-\\d{2} )?([01]\\d|2[0-3]):[0-5]\\d',
             patternHelp: 'Use HH:MM, or YYYY-MM-DD HH:MM.',
           },
           weekday: {

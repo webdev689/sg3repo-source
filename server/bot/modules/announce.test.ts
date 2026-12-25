@@ -51,6 +51,20 @@ test('announcements: when each schedule falls due, in UTC', () => {
   assert.equal(lastDue({ repeat: 'never', at: '12:00' }, now), 0);
 });
 
+test('announcements: a time no clock shows is refused and has no due time, and no due time is ever still to come', () => {
+  const saves = (time: string) => validate(ANNOUNCE_SHAPE.schema, { messages: [{ ...RULES, at: time }] }).ok;
+  for (const good of ['00:00', '09:30', '19:59', '23:59', '2026-11-18 20:15']) assert.equal(saves(good), true, good);
+  const wednesday = Date.UTC(2026, 10, 18);
+  for (const bad of ['24:00', '24:30', '23:75', '12:75', '99:99', '2026-11-18 24:30']) {
+    assert.equal(saves(bad), false, bad);
+    for (const repeat of ['once', 'hourly', 'daily', 'weekly'] as const)
+      assert.equal(lastDue({ repeat, at: bad, weekday: '3' }, wednesday + 23 * 3_600_000), 0, `${repeat} ${bad}`);
+  }
+  for (let now = wednesday; now < wednesday + 7 * 86_400_000; now += 17 * 60_000)
+    for (const repeat of ['hourly', 'daily', 'weekly'] as const)
+      assert.ok(lastDue({ repeat, at: '23:59', weekday: '3' }, now) <= now, `${repeat} at ${now}`);
+});
+
 test('announcements: two cannot be saved with one name, and a save that has them still loads', () => {
   const twins = { messages: [RULES, { ...NEWS_ITEM, name: 'rules' }] };
   const checked = validate(ANNOUNCE_SHAPE.schema, twins);
@@ -175,6 +189,32 @@ test('announcements: a save forgets the posts of announcements renamed, no longe
   assert.deepEqual(rows(), ['rules'], 'kept while it still edits there');
   await announceModule.saved?.(bot.context, GUILD, { messages: [{ ...EDITED, name: 'server-rules' }] }, true);
   assert.deepEqual(rows(), [], "a rename forgets the old name's post");
+});
+
+test('announcements: one renamed after it went out is not sent again for the same time; one added beside it is sent', async () => {
+  const daily = { ...RULES, ping: 'everyone' as const, role: '' };
+  const added = { ...daily, name: 'second', channels: [NEWS] };
+  const bot = await standEngagement({ announce: { messages: [daily, added] } }, [announceModule]);
+  const minuteWith = async (messages: Announcement[], day: number, past: number) => {
+    bot.database.raw
+      .prepare("UPDATE guild_config SET config = json_set(config, '$.messages', json(?)) WHERE module = 'announce'")
+      .run(JSON.stringify(messages));
+    bot.dispatcher.forget(GUILD, 'announce');
+    await announceModule.saved?.(bot.context, GUILD, { messages }, true);
+    bot.clock.now = Date.UTC(2026, 10, day, 12, past);
+    await announceModule.minute?.(bot.context);
+  };
+  const counts = () => [bot.world.posts(TEXT_CHANNEL).length, bot.world.posts(NEWS).length];
+  await minuteWith([daily], 18, 0);
+  assert.deepEqual(counts(), [1, 0]);
+  await minuteWith([daily, added], 18, 3);
+  assert.deepEqual(counts(), [1, 1], 'one added after its time still goes out within the quarter hour');
+  await minuteWith([{ ...daily, name: 'renamed' }, added], 18, 5);
+  assert.deepEqual(counts(), [1, 1], 'no second ping to everyone for the same noon');
+  await minuteWith([{ ...daily, name: 'renamed' }, added], 19, 0);
+  assert.deepEqual(counts(), [2, 2], 'the next day both go out');
+  await minuteWith([daily, added], 19, 5);
+  assert.deepEqual(counts(), [2, 2], 'nor one for a rename back to its first name');
 });
 
 test("announcements: one saved for another server's channel is never sent; the bot reads back only its own", async () => {

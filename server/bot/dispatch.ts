@@ -8,6 +8,7 @@ import type { Cache, CachedMember } from './cache.ts';
 import { createConfigCache, errorWords } from './kit.ts';
 import type { DispatchHandler } from './registry.ts';
 import type { EventData } from './modules/module.ts';
+import { inChannels, keepThreads } from './threads.ts';
 import {
   type Db,
   type ReadSettings,
@@ -242,7 +243,7 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
       if (!data.guild_id || !cache || data.webhook_id) return;
       const logs = await configs.get(idOf(data.guild_id), 'logs');
       if (!logs?.enabled || !logs.config.messageChannel) return;
-      if (listOf(logs.config.ignoreChannels).includes(idOf(data.channel_id))) return;
+      if (inChannels(deps, idOf(data.channel_id), logs.config.ignoreChannels)) return;
       const author = recordOf(data.author);
       cache.putMessage({
         id: idOf(data.id),
@@ -292,6 +293,7 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
     },
     async dispatch(type, data) {
       try {
+        keepThreads(cache, type, data);
         await keep[type]?.(data);
       } catch (error) {
         log(`[bot] keeping the snapshot on ${type} failed: ${errorWords(error)}`);

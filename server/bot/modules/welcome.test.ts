@@ -109,6 +109,17 @@ test('welcome: roles wait for the rules screening, or for the delay, then the cl
   assert.equal(countOf(bot.database, 'SELECT COUNT(*) AS count FROM welcome_pending'), 0);
 });
 
+test('welcome: where no role is given on joining, a member changing asks the database nothing', async () => {
+  const bot = await standCommunity({ welcome: { joinChannel: WELCOME, botRoles: [ROLE_B] } }, [welcomeModule]);
+  const change = { guild_id: GUILD, user: author(TARGET), roles: [], pending: false };
+  await bot.send('GUILD_MEMBER_UPDATE', change);
+  let asked = 0;
+  const prepare = bot.database.prepare.bind(bot.database);
+  bot.database.prepare = (sql) => (asked++, prepare(sql));
+  await bot.send('GUILD_MEMBER_UPDATE', { ...change });
+  assert.equal(asked, 0);
+});
+
 test('welcome: roles that fall due while Discord cannot read the member are given the next minute', async () => {
   const bot = await standCommunity({ welcome: { joinRoles: [ROLE_A], delayMinutes: 2 } }, [welcomeModule]);
   await join(bot, TARGET);

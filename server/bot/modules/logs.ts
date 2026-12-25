@@ -6,6 +6,7 @@ import { recordOf, type Settings, textOf } from '../law/settings.ts';
 import type { CachedMember, CachedMessage, VoiceSeat } from '../cache.ts';
 import { type BotContext, durationWords, embed, postTo, snowflakeTime, userLabel } from '../kit.ts';
 import type { Rest } from '../rest.ts';
+import { inChannels } from '../threads.ts';
 import { raidOn } from './antiraid.ts';
 import type { EventData, EventHandler, ServerModule } from './module.ts';
 import { idsOf } from './moderationCases.ts';
@@ -26,7 +27,8 @@ export const WAITING_MAX = 200;
 
 const quote = (text: string) => (text ? escapeText(text).slice(0, QUOTE_MAX) : '*(no words)*');
 const jump = (seen: CachedMessage) => `https://discord.com/channels/${seen.guildId}/${seen.channelId}/${seen.id}`;
-const ignored = (config: Settings, channelId: string) => idsOf(config.ignoreChannels).includes(channelId);
+const ignored = (context: BotContext, config: Settings, channelId: string) =>
+  inChannels(context, channelId, config.ignoreChannels);
 const roleList = (ids: readonly string[]) => ids.map((id) => `<@&${id}>`).join(' ');
 const byWho = (seen: CachedMessage) => `By ${escapeText(seen.author)} (${seen.authorId}) in <#${seen.channelId}>.`;
 
@@ -84,7 +86,7 @@ const events: Readonly<Record<string, EventHandler>> = {
   async MESSAGE_UPDATE(context, data, config) {
     const before = messageOf(data);
     if (!before || typeof data.content !== 'string' || before.content === data.content) return;
-    if (ignored(config, before.channelId) || (config.ignoreBots && recordOf(data.author).bot)) return;
+    if (ignored(context, config, before.channelId) || (config.ignoreBots && recordOf(data.author).bot)) return;
     await post(context, config, 'messageChannel', {
       title: 'Message edited',
       color: COLOUR.edit,
@@ -97,7 +99,7 @@ const events: Readonly<Record<string, EventHandler>> = {
   },
   async MESSAGE_DELETE(context, data, config) {
     const channelId = String(data.channel_id);
-    if (ignored(config, channelId)) return;
+    if (ignored(context, config, channelId)) return;
     const before = messageOf(data);
     if (config.ignoreBots && before?.bot) return;
     const files = before?.files.length ? [{ name: 'Files', value: before.files.join('\n').slice(0, QUOTE_MAX) }] : [];
@@ -112,7 +114,7 @@ const events: Readonly<Record<string, EventHandler>> = {
   },
   async MESSAGE_DELETE_BULK(context, data, config) {
     const channelId = String(data.channel_id);
-    if (ignored(config, channelId)) return;
+    if (ignored(context, config, channelId)) return;
     const seen = (Array.isArray(data.previous) ? data.previous : []) as CachedMessage[];
     const told = config.ignoreBots ? seen.filter(({ bot }) => !bot) : seen;
     const count = idsOf(data.ids).length - (seen.length - told.length);
@@ -128,7 +130,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     });
   },
   async GUILD_MEMBER_ADD(context, data, config) {
-    if (await raidOn(context, String(data.guild_id))) return;
+    if (await raidOn(context, data)) return;
     const user = recordOf(data.user);
     const ageMs = context.now() - snowflakeTime(String(user.id));
     await post(context, config, 'memberChannel', {
@@ -139,7 +141,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     });
   },
   async GUILD_MEMBER_REMOVE(context, data, config) {
-    if (await raidOn(context, String(data.guild_id))) return;
+    if (await raidOn(context, data)) return;
     const roles = (data.previous as CachedMember | null)?.roles ?? [];
     await post(context, config, 'memberChannel', {
       title: 'Member left',
@@ -185,7 +187,9 @@ const events: Readonly<Record<string, EventHandler>> = {
       description,
     });
   },
+  // a ban or an unban of the bot's own is a case in moderation's log already
   async GUILD_BAN_ADD(context, data, config) {
+    if (data.byBot) return;
     await post(context, config, 'serverChannel', {
       title: 'Member banned',
       color: COLOUR.gone,
@@ -193,6 +197,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     });
   },
   async GUILD_BAN_REMOVE(context, data, config) {
+    if (data.byBot) return;
     await post(context, config, 'serverChannel', {
       title: 'Member unbanned',
       color: COLOUR.join,

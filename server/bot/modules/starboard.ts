@@ -1,26 +1,22 @@
 // Starboard: a message with enough stars is shown again in the starboard channel, its count kept up to date, and taken
 // down if it falls below. Discord's own reaction count is the source; the author's own star is left out unless the
-// settings count it.
+// settings count it. A message from a channel that some who see the board cannot see is never shown: a ticket's, say.
 
-import { emojiOf, escapeText, COLOURS } from '../law/message.ts';
+import { COLOURS, escapeText, sameEmoji } from '../law/message.ts';
 import { type Settings, recordOf, textOf } from '../law/settings.ts';
 import { type BotContext, embed, postTo } from '../kit.ts';
+import { openToReadersOf } from '../audience.ts';
+import { inChannels } from '../threads.ts';
 import type { EventData, ServerModule } from './module.ts';
-
-const isStar = (reacted: unknown, text: unknown): boolean => {
-  const want = emojiOf(text);
-  const given = recordOf(reacted);
-  return !!want && (want.id ? String(given.id) === want.id : given.name === want.name);
-};
 
 /** How many stars a message has, by the settings' rules. */
 async function starsOf(context: BotContext, message: Settings, config: Settings): Promise<number> {
   const reactions = Array.isArray(message.reactions) ? message.reactions.map(recordOf) : [];
-  const reaction = reactions.find((candidate) => isStar(candidate.emoji, config.emoji));
+  const reaction = reactions.find((candidate) => sameEmoji(candidate.emoji, config.emoji));
   let count = Number(reaction?.count ?? 0);
   if (count && !config.selfStar) {
-    const want = emojiOf(config.emoji);
-    const key = encodeURIComponent(want?.id ? `${want.name}:${want.id}` : (want?.name ?? ''));
+    const { id, name } = recordOf(reaction?.emoji);
+    const key = encodeURIComponent(id ? `${textOf(name)}:${textOf(id)}` : textOf(name));
     const who = await context.rest.get(
       `/channels/${String(message.channel_id)}/messages/${String(message.id)}/reactions/${key}`,
       { query: { limit: 100 } },
@@ -56,10 +52,9 @@ function starPost(message: Settings, stars: number, config: Settings, guildId: s
 
 async function onReaction(context: BotContext, data: EventData, config: Settings): Promise<void> {
   const board = textOf(config.channel ?? '');
-  if (!board || !isStar(data.emoji, config.emoji)) return;
+  if (!board || !sameEmoji(data.emoji, config.emoji)) return;
   const channelId = String(data.channel_id);
-  const ignored = Array.isArray(config.ignoreChannels) ? config.ignoreChannels.map(String) : [];
-  if (channelId === board || ignored.includes(channelId)) return;
+  if (channelId === board || inChannels(context, channelId, config.ignoreChannels)) return;
   const guildId = String(data.guild_id);
   const read = await context.rest.get(`/channels/${channelId}/messages/${String(data.message_id)}`);
   if (!read.ok) return;
@@ -80,6 +75,7 @@ async function onReaction(context: BotContext, data: EventData, config: Settings
     }
     return;
   }
+  if (!(await openToReadersOf(context, guildId, board, channelId))) return;
   const post = starPost(message, stars, config, guildId);
   if (shown) {
     const edited = await context.rest.patch(`/channels/${board}/messages/${shown.star_message_id}`, post);

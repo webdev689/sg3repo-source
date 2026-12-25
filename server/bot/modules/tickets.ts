@@ -307,18 +307,17 @@ async function onCommand(context: BotContext, interaction: Interaction, config: 
   if (!ticket) return privateReply('Use this inside an open ticket.');
   if (!isStaff(interaction.member, config)) return privateReply('Only staff can change who is in a ticket.');
   const userId = textOf(optionOf(interaction, 'member') ?? '');
-  const done =
-    sub === 'add'
-      ? await context.rest.put(`/channels/${channelId}/permissions/${userId}`, {
-          type: 1,
-          allow: String(MEMBER_BITS),
-          deny: '0',
-        })
-      : await context.rest.del(`/channels/${channelId}/permissions/${userId}`);
-  if (!done.ok) return privateReply('The bot could not change that.');
-  return privateReply(
-    sub === 'add' ? `<@${userId}> can see this ticket now.` : `<@${userId}> can no longer see this ticket.`,
-  );
+  const path = `/channels/${channelId}/permissions/${userId}`;
+  return deferred(context, interaction, async () => {
+    const done =
+      sub === 'add'
+        ? await context.rest.put(path, { type: 1, allow: String(MEMBER_BITS), deny: '0' })
+        : await context.rest.del(path);
+    if (!done.ok) return { content: 'The bot could not change that.' };
+    return {
+      content: sub === 'add' ? `<@${userId}> can see this ticket now.` : `<@${userId}> can no longer see this ticket.`,
+    };
+  });
 }
 
 const WHO = [{ type: 6, name: 'member', description: 'Who', required: true }];
