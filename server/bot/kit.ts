@@ -19,6 +19,8 @@ export const NO_PINGS = Object.freeze({ parse: [] as string[] });
 export const BOT_PREFIX = 'bot:';
 /** What a person is told when Discord could not be reached, so nothing was changed. */
 export const NO_ANSWER = 'Discord did not answer. Try again in a minute.';
+/** How long a deferred answer's result waits before it is sent again, where Discord had no deferral to draw it over. */
+export const DEFERRAL_WAIT_MS = 1_000;
 /** Discord's limit on a message's nonce, in characters. */
 const NONCE_MAX = 25;
 /** An embed's edge colour where a module names none. */
@@ -347,7 +349,12 @@ export function deferred(
         data = { content: 'Something went wrong. Try again in a minute.' };
       }
       const path = `/webhooks/${String(interaction.application_id)}/${String(interaction.token)}/messages/@original`;
-      await context.rest.call('PATCH', path, { json: { allowed_mentions: NO_PINGS, ...data } });
+      const draw = () => context.rest.call('PATCH', path, { json: { allowed_mentions: NO_PINGS, ...data } });
+      const drawn = await draw();
+      // work that ends at once can have its result reach Discord before the deferral it is drawn over
+      if (drawn.ok || drawn.status !== 404) return;
+      await new Promise((resolve) => setTimeout(resolve, DEFERRAL_WAIT_MS));
+      await draw();
     })(),
   );
   return { type: REPLY.DEFERRED, data: ephemeral ? { flags: EPHEMERAL } : {} };
