@@ -18,15 +18,9 @@ import {
   updateAfter,
 } from './updates.ts';
 
-/** Where a player downloads the app by hand: the newest of their platform's, by the name that never moves. */
-export const DOWNLOAD_BASE = 'https://stargrim.com/download/';
-
-/** The download a copy that cannot install itself sends its player to. */
-export function downloadFor(platform: NodeJS.Platform, arch: string): string {
-  if (platform === 'darwin') return `${DOWNLOAD_BASE}mac-${arch === 'arm64' ? 'arm64' : 'x64'}`;
-  if (platform === 'win32') return `${DOWNLOAD_BASE}windows`;
-  return `${DOWNLOAD_BASE}linux-appimage`;
-}
+/** Where a copy that cannot install itself, which is a Mac's alone (`transportOf`), sends its player: the newest for
+ *  the Mac's processor, by the name that never moves. */
+const DOWNLOAD = `https://stargrim.com/download/mac-${process.arch === 'arm64' ? 'arm64' : 'x64'}`;
 
 export interface Updater {
   readonly update: () => DesktopUpdate;
@@ -143,8 +137,7 @@ export function startUpdater(
       return true;
     },
     download() {
-      if (update.state === 'manual')
-        void shell.openExternal(downloadFor(process.platform, process.arch)).catch(() => undefined);
+      if (update.state === 'manual') void shell.openExternal(DOWNLOAD).catch(() => undefined);
     },
     hold() {
       if (installer) installer.autoInstallOnAppQuit = false;
