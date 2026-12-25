@@ -29,6 +29,6 @@ Each is the owner's to change.
 
 | Call | Choice |
 | --- | --- |
-| How much higher | About an eighth nearer the crosshair, along the line the gun already stood on. The figures are in [[Weapon Perspective]] |
+| How much higher | About an eighth nearer the crosshair, along the line the gun already stood on. [[The Ready View Is the Reload's Own Gun]] has since set it a little higher. The figures are in [[Weapon Perspective]] |
 
 Links: [[Weapon Perspective]], [[How a Gun Is Drawn in Code]], [[The Trial M16 Is Held Nearer the Middle of the Screen]]

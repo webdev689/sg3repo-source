@@ -23,9 +23,9 @@ drawing. Where the gun points is in [[Weapon Perspective]].
    shape, in 8 whole tones, and the last details are placed by the pixel. It is cut as hard as the ready view: flats and
    not fades, black between parts, a lit lip under every cut
    ([[The Aimed View Is Cut as Hard as the Ready View]]). An edge that runs along the gun points to the crosshair.
-7. **The ready view is lit by the same lamp as the gun in its moves:** broad quiet faces, one worn edge where two of
-   them meet, black in the cuts. Detail placed by hand is laid over that light, and never cuts a face into stripes.
-   The owner: "during reload the gun has some better shading than the ready view".
+7. **The ready view is the reload's own gun** ([[The Ready View Is the Reload's Own Gun]]): the same model, in the same
+   light, as large as it is there. It stands upright with its barrel at the crosshair, and its stock shows. Nothing is
+   painted over it, and its ironsights least of all.
 8. **The inventory picture is the gun square from the right,** each part as big as it is on the gun, and the
    barrel and what is on it along the bore. The M16's is drawn by hand. A gun without its own gets one from its model.
 
