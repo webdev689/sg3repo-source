@@ -113,3 +113,18 @@ test('a composed piece is let go once it neither plays nor comes next', async ()
   await score.ready();
   assert.equal(fetched('music/mend'), 2);
 });
+
+test('after the last film the album is let go but for the title, which a commander can go back to from anywhere', async () => {
+  const { audio, load, files } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  const fetched = (file: string) => files.filter((name) => name === file).length;
+  for (const cue of ['title', 'siege', 'axis', 'siege', 'vessel', 'title']) {
+    score.cue(cue);
+    await score.ready();
+  }
+  assert.deepEqual([fetched('album/siege'), fetched('album/title')], [1, 1]);
+  score.cue('siege');
+  await score.ready();
+  assert.deepEqual([fetched('album/siege'), fetched('album/title')], [2, 1]);
+});

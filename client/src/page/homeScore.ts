@@ -38,7 +38,7 @@ export class HomeScore {
     return result;
   }
 
-  /** A direct visit starts in the square and needs no descent audio. */
+  /** A visit from the deck starts in the square and needs no descent audio. */
   async warmCourt(): Promise<void> {
     await Promise.all([this.piece('raum/transmit'), this.piece('raum/court')]);
   }
@@ -86,6 +86,8 @@ export class HomeScore {
           this.voices.delete(source);
           source.disconnect();
           gain.disconnect();
+          // Only a commander's first flight plays the descent, and a minute of it is 22 MB decoded.
+          if (name === 'raum/arrival') this.pending.delete(name);
         };
         // A transfer straddles two scores. Let its tail finish over the incoming area.
         if (name !== 'raum/transmit') this.voices.set(source, gain);
