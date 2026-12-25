@@ -1,5 +1,5 @@
 import type { ArmoryState, BladeState } from '../../platform/armory.ts';
-// The guns and the hands' release points, as The Hollow Orbit's `arms/arms.js` carries them. The rules read the same
+// The guns, as The Hollow Orbit's `arms/arms.js` carries them. The rules read the same
 // figures; the drawing reads them with each gun's clips, the sheets' timing, which come with the art.
 
 import type { Projected } from '../render/g.ts';
@@ -149,12 +149,6 @@ export const guns: Record<string, Gun> = {
     clips: carried,
   },
 };
-
-/** Where the beacon leaves the hand: logical pixels of the 768×432 view, and its depth. */
-export const release = { x: 328, y: 228, depth: 0.765 };
-
-/** Where the frag leaves the hand: logical pixels of the 768×432 view, and its depth. */
-export const fragRelease = { x: 490, y: 134, depth: 0.73 };
 
 /** What the hands show of an ordnance weapon beside its rounds. */
 export interface HeavyHands extends HeavyState {

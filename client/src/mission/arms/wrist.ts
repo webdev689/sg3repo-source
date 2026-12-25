@@ -196,8 +196,8 @@ export function wristView(
 ) {
   const n = getTone(tone);
   void prepare(n);
-  if (live?.tone !== n || !live.fragHands) return;
-  const hands = live.fragHands;
+  if (live?.tone !== n || !live.hands) return;
+  const hands = live.hands;
   const g = layer;
   const k = sat(progress),
     clock = wristClock(k, time, tap, closing);
