@@ -53,10 +53,10 @@ soldier to each body, so whoever a player goes on as in Last Stand has their own
 - `shared/crew/muster.ts` reads the crew, and `fieldRecord` (`shared/crew/starfarer.ts`) is what is sent of each.
 - First Responder and the Rescue drill shorten a revive and a lift, Quartermaster the opening of a camp's supplies.
   Light Footed and Careful Return let a soldier walk nearer to a guard in a crouch.
+- Scavenger takes a quarter more from the ammo enemies drop ([[Scavenger Takes a Quarter More From Dropped Ammo]]).
 - The intro's recruit has traits and no drills, limbs or perks.
 
 | What does less there | Why |
 | --- | --- |
-| The Scavenger perk | A supply crate fills the gun already |
 | What is about stamina, Second Wind or a perk, for a squadmate nobody plays | They spend no stamina and heal by a rule of their own |
 | A weapon's bought upgrades | The rules do not read them on any mission yet |

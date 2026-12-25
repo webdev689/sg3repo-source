@@ -315,3 +315,28 @@ fn ammo_waits_for_a_spent_reserve_and_is_neither_claimed_nor_saved() {
     assert_eq!(run.rounds(Gun::Dorset), before.rounds(Gun::Dorset), "the magazine still needs its reload");
     assert_eq!((&run.saved, &run.profile), (&before.saved, &before.profile));
 }
+
+#[test]
+fn scavenger_takes_a_quarter_more_from_dropped_ammo_and_no_more_than_the_gun_holds() {
+    let taken = |perks: &str, drops: u32| {
+        let mut run = campaign(Step::Breach);
+        let raw = alloc::format!(r#"{{"foundry":"Dorset","variant":0,"sight":0,"perks":[{perks}]}}"#);
+        run.profile.armory = crate::armory::Loadout::parse(&parse(&raw).unwrap());
+        run.issue_primary(Gun::Dorset);
+        run.spend_reserve();
+        // The reserve is the primary's own, so it fills the same with another weapon in hand.
+        run.gun = None;
+        let [x, z] = [run.player.x, run.player.z];
+        for id in 0..drops {
+            let item = Item { id: 23 + id, kind: Kind::Ammo, tier: 0, count: 1 };
+            run.loot.drops.push(Pickup { item, from: [x, z], at: [x, 0., z], born: run.t - LAND });
+        }
+        run.sweep_loot();
+        run.supply_left(Gun::Dorset).unwrap()
+    };
+    let (plain, most) = taken("", 1);
+    assert_eq!(plain * 4, most);
+    assert_eq!(taken(r#""Deadeye""#, 1).0, plain);
+    assert_eq!(taken(r#""Scavenger""#, 1).0, plain * 5 / 4);
+    assert_eq!(taken(r#""Scavenger""#, 4), (most, most));
+}

@@ -262,6 +262,11 @@ impl Run {
         self.firearm.total(kit) - before
     }
 
+    #[cfg(test)]
+    pub(crate) const fn spend_reserve(&mut self) {
+        (self.firearm.supply, self.firearm.magazine) = (0, 0);
+    }
+
     /// The rounds left for `gun`, and all it can have: the fitted primary's reserve with them, any other's magazine.
     pub(crate) fn supply_left(&self, gun: Gun) -> Option<(u32, u32)> {
         let rounds = self.rounds(gun)?;
