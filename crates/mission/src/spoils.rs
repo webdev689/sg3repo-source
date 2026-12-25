@@ -1,11 +1,13 @@
-//! What a mission has for the squad to take home: Alloy and Shards lying on its ground, by the design's shared
-//! resources. One soldier takes a find up by hand and every commander has it. The orders say where each lies and how
-//! much it is, so whoever plans the ground is the one who says what there is to find.
+//! What a mission has for the squad to take home. Alloy and Shards are the design's shared resources: one soldier
+//! takes a find up by hand and every commander has it. A weapon case is each commander's own: what one takes from it
+//! leaves the others theirs, and which weapon it held is settled once they are home. The orders say where each lies and
+//! how much it is, so whoever plans the ground is the one who says what there is to find.
 
 use crate::json::Writer;
 use crate::loot::Kind;
 use crate::operation::write_moment;
 use crate::run::Run;
+use crate::squad::SEATS;
 use crate::whole::Reader;
 use alloc::vec::Vec;
 
@@ -19,8 +21,8 @@ struct Find {
     count: u32,
     x: f64,
     z: f64,
-    /// When it was taken, by the mission's clock.
-    taken: Option<f64>,
+    /// When each commander had it, by the mission's clock.
+    taken: [Option<f64>; SEATS],
 }
 
 /// All a mission's finds, taken or not.
@@ -28,13 +30,14 @@ struct Find {
 pub(crate) struct Finds(Vec<Find>);
 
 impl Finds {
-    /// Those a mission's orders end with: their count, then each 0 for Alloy or 1 for Shards, how many, and its point.
+    /// Those a mission's orders end with: their count, then each 0 for Alloy, 1 for Shards or 2 for a weapon case,
+    /// how many, and its point.
     pub(crate) fn read(from: &mut Reader<'_>) -> Option<Self> {
         let mut all = Vec::new();
         for _ in 0..from.count(0, 32)? {
-            let kind = if from.count(0, 1)? == 0 { Kind::Alloy } else { Kind::Shards };
+            let kind = [Kind::Alloy, Kind::Shards, Kind::Weapon][usize::from(from.count(0, 2)?)];
             let count = from.count(1, 100)?.into();
-            all.push(Find { kind, count, x: from.metres()?, z: from.metres()?, taken: None });
+            all.push(Find { kind, count, x: from.metres()?, z: from.metres()?, taken: [None; SEATS] });
         }
         Some(Self(all))
     }
@@ -46,27 +49,29 @@ impl Finds {
 
     /// The one the player can take up from where they stand.
     pub(crate) fn near(&self, run: &Run) -> Option<usize> {
-        self.0.iter().position(|find| find.taken.is_none() && run.near(find.x, find.z) < REACH)
+        self.0.iter().position(|find| find.taken[run.seat].is_none() && run.near(find.x, find.z) < REACH)
     }
 
-    /// Everyone has it, and is told so.
+    /// The player has it and is told so, and so is everyone else unless each has their own.
     pub(crate) fn take(&mut self, run: &mut Run, id: usize, t: f64) {
         let find = &mut self.0[id];
-        find.taken = Some(t);
         let (kind, count) = (find.kind, find.count);
+        let seats = if kind == Kind::Weapon { run.seat..run.seat + 1 } else { 0..run.seats() };
+        find.taken[seats.clone()].fill(Some(t));
         // No drop's own number is as high.
         let told = |run: &mut Run| run.loot.found(u32::MAX - id as u32, kind, count, run.t);
-        for seat in 0..run.seats() {
+        for seat in seats {
             run.as_commander(seat, told);
         }
     }
 
-    /// How much of one kind the squad has.
-    pub(crate) fn taken(&self, kind: Kind) -> u32 {
-        self.0.iter().filter(|find| find.kind == kind && find.taken.is_some()).map(|find| find.count).sum()
+    /// How much of one kind a commander has.
+    pub(crate) fn taken(&self, kind: Kind, seat: usize) -> u32 {
+        self.0.iter().filter(|find| find.kind == kind && find.taken[seat].is_some()).map(|find| find.count).sum()
     }
 
-    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+    /// As the commander in `seat` finds them.
+    pub(crate) fn write(&self, out: &mut Writer<'_>, seat: usize) {
         out.open("finds", "[");
         for find in &self.0 {
             out.open("", "{");
@@ -74,7 +79,7 @@ impl Finds {
             out.whole("count", find.count);
             out.number("x", find.x);
             out.number("z", find.z);
-            write_moment(out, "taken", find.taken);
+            write_moment(out, "taken", find.taken[seat]);
             out.close("}");
         }
         out.close("]");

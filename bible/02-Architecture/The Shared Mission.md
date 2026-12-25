@@ -38,7 +38,8 @@ and every page plays the same. A player in no Company has a room of their own fo
   carried by any of them, for one of the mission's shared revives, and each has their own orbital support, which
   the others see, hear and are hurt by ([[Ordnance]]).
 - **The pause menu** takes the player's hands off their soldier and stops nothing: it says the mission is live. One who
-  is on it alone stops it, as the room takes no tick without them.
+  is on it alone stops it, as the room takes no tick without them. Leaving from it asks first (`menuConfirm.ts`), with
+  what the player gives up and what becomes of their Starfarers.
 - **A link that drops** leaves the player's soldier to act as a squadmate. The page joins again by itself and goes on
   from where the mission has got to; from the vessel, the pads offer to rejoin.
 - **In Last Stand** a commander goes on at once as one of their own crew. Another's crew is theirs to take after 4 s,

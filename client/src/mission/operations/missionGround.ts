@@ -1,7 +1,7 @@
 // The ground of a mission as the rules are given it: a square of a region's land, what is solid on it and the mission's
 // edge, in the whole numbers `land.rs` reads. The page and a room each make it from the mission's seed, so both stand
 // on the same ground to the bit.
-import type { Find } from '../../../../shared/missionPay.ts';
+import type { Find, FindKind } from '../../../../shared/missionPay.ts';
 import { digs, fieldParts, solidKind, type FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import type { XZ } from './land.ts';
@@ -13,6 +13,8 @@ const form = 1;
 export const pitch = 2;
 /** Water deeper than this, metres, is not walked through. */
 const wade = 0.5;
+/** The kinds of finds, by the number the rules know each by (`spoils.rs`). */
+const findKinds: readonly FindKind[] = ['alloy', 'shards', 'weapon'];
 
 /** What a mission is played on, and what the rules are given of it. */
 export interface MissionGround {
@@ -46,7 +48,7 @@ export class Bytes {
   /** What there is to find, as `Finds::read` takes it. */
   finds(all: readonly Find[]) {
     this.whole(all.length);
-    for (const find of all) this.whole(Number(find.kind === 'shards'), find.count).point(find);
+    for (const find of all) this.whole(findKinds.indexOf(find.kind), find.count).point(find);
     return this;
   }
   centimetres(metres: number) {

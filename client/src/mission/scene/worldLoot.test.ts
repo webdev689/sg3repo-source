@@ -53,7 +53,9 @@ function mesh(drop: FieldDrop, t = 2, steady = false) {
   return { solid, lights };
 }
 test('models and marker lights stay local to each drop at all detail levels', () => {
-  for (const kind of ['credits', 'alloy', 'medkit', 'ammo'] as const) {
+  for (const kind of ['credits', 'alloy', 'weapon', 'medkit', 'ammo'] as const) {
+    // A weapon case is as long as the shortest gun, and the rest fit in a hand or two.
+    const most = kind === 'weapon' ? 0.45 : 0.3;
     let previous = Infinity;
     for (const z of [-3, -12, -28]) {
       const drop = { ...sample, kind, z };
@@ -63,8 +65,8 @@ test('models and marker lights stay local to each drop at all detail levels', ()
       assert.ok(lights.length > 0);
       assert.ok([...solid, ...lights].every(Number.isFinite));
       for (let i = 0; i < solid.length; i += 8) {
-        assert.ok(Math.abs(solid[i]!) < 0.3);
-        assert.ok(Math.abs(solid[i + 2]! - z) < 0.3);
+        assert.ok(Math.abs(solid[i]!) < most);
+        assert.ok(Math.abs(solid[i + 2]! - z) < most);
         assert.ok(solid[i + 1]! >= 0 && solid[i + 1]! < 3);
       }
       const [r, g, b] = rgb(lootColor(drop));

@@ -18,18 +18,21 @@ import { aboard, type Applicant, issue, keepManned, returnLoan, type Roster } fr
 import { rankForService, rankNames, serviceThresholds } from './serviceRank.ts';
 import type { Sent, Sortie } from './sortie.ts';
 import { unlink } from './training.ts';
+import { storeFind } from './weaponFind.ts';
 
 export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb'>, Checkup {
   readonly points: number;
   readonly rank: string;
   readonly effect?: Effect;
 }
-export interface Report extends Omit<Sortie, 'team'> {
+export interface Report extends Omit<Sortie, 'team' | 'weapon'> {
   readonly success: boolean;
   /** This commander's own who went. */
   readonly results: readonly Settled[];
   /** Those it brought closer to duty, and by how many milliseconds. */
   readonly saved: readonly { readonly call: string; readonly sooner: number }[];
+  /** The weapon brought home, by its frame and rarity. */
+  readonly found?: { readonly variant: number; readonly tier: number };
 }
 /** One who died, as the vessel remembers them. */
 export interface Fallen {
@@ -238,9 +241,10 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   remember(team, sortie);
   // Only once everyone who went has their points, as a mentor's are given to their junior too.
   for (const member of own) if (member.found.outcome === 'dead') memorialize(crew, member, own, sortie, ended);
-  const { id, place, objective, primary, credits } = sortie;
+  const { id, place, objective, primary, credits, weapon } = sortie;
+  const found = weapon === undefined ? {} : { found: storeFind(crew, sortie, weapon) };
   const success = primary && sortie.team.some(({ status }) => status === 'standing');
-  file(crew, { id, at: ended, place, objective, primary, credits, success, results, saved });
+  file(crew, { id, at: ended, place, objective, primary, credits, success, results, saved, ...found });
   // Whoever is fit goes first, and the reserves step up to the places of the fallen.
   const fit = (who: string) => (people.get(who)?.recoveryUntil ?? 0) <= now;
   const reserves = crew.soldiers.flatMap((one) =>
