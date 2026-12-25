@@ -181,4 +181,14 @@ export interface LandState {
     readonly dz: number;
     readonly scar: number;
   }[];
+  /** The buildings and parked cars struck so far, by their first solid, once any has been: how far down each is (0
+   *  whole, 1 torn open, 2 fallen), what it has left, when it last came down a stage and the way it was pushed. */
+  readonly buildings?: readonly {
+    readonly id: number;
+    readonly stage: 0 | 1 | 2;
+    readonly left: number;
+    readonly at: number;
+    readonly dx: number;
+    readonly dz: number;
+  }[];
 }

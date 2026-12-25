@@ -5,6 +5,7 @@
 use super::TOLD;
 use super::blast::{ARTILLERY, girth, height};
 use super::sight::{Met, along, dot, meets, unit_of};
+use crate::destruction::collapse::ROUND;
 use crate::json::Writer;
 use crate::maths::{Random, clamp, hypot, max, min};
 use crate::parts::Player;
@@ -363,6 +364,7 @@ impl Run {
         let (face, on) = (self.facing_of(&met), self.stuff_of(&met));
         if met.solid.is_some() {
             self.shoot_land(along(shot.at, shot.way, -0.5), shot.way, 1.5, 1);
+            self.pummel(shot.at, ROUND);
         }
         // A shallow hit on a solid, and now and then one on soil, sends what is left of the round whining off.
         let flat = -dot(face, shot.way);

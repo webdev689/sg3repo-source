@@ -5,20 +5,24 @@ import type { G, Camera, Point, Colour } from '../render/g.ts';
 import { cutBounds, depthOf } from '../scene/fragments.ts';
 import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
-import { cityParts } from './cityParts.ts';
+import { bulk, lotOf, standsAt, type Solid, type Stage } from './breakable.ts';
+import { cityParts, type Built } from './cityParts.ts';
 import { siteFrame } from './siteKit.ts';
 import { gapTo, type Landmark, type Region } from './regions.ts';
-import { planTown, planYard, size, type Town } from './townPlan.ts';
+import { planTown, planYard, type Town } from './townPlan.ts';
 
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
-export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay'; paint: Colour };
+export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay' | 'piece'; paint: Colour; built?: Built };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
 export type Cut = Crater;
 export type Snapshot = {
   contact?: { id: number; x: number; y: number; z: number };
   parts: readonly Changed[];
+  buildings?: readonly { id: number; stage: Stage; at: number; dx: number; dz: number }[];
   craters: Cut[];
 };
+/** How far down a building is, how far it was before, when it came down and the way it was pushed. */
+export type Down = Readonly<{ stage: Stage; was: Stage; at: number; dx: number; dz: number }>;
 type Door = {
   memory: WebAssembly.Memory;
   field_clear(): void;
@@ -30,7 +34,9 @@ type Door = {
 };
 export type Strike = 'shot' | 'blast' | 'ram';
 /** The numbers the rules know each kind of solid by. */
-export const solidKind = { shell: 0, bay: 1, rail: 2 } as const;
+export const solidKind = { shell: 0, bay: 1, rail: 2, piece: 3 } as const;
+/** Whether a solid is there before anything has broken: a ruin is not. */
+export const standsWhole = ({ built }: FieldPart) => !built || standsAt(built.stages, 0);
 
 /** A barricade: four panels side by side, on ground that `floor` gives the height of. */
 export const barricade = (
@@ -56,23 +62,21 @@ export function fieldParts(op: Region): FieldPart[] {
     void pieces.push(...barricade(name, x, () => y, z, angle));
   const lots = (town: Town, h: Pick<Landmark, 'x' | 'y' | 'z' | 'angle' | 'seed'>, name: string) => {
     const { p, mirror } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
-    town.lots.forEach(({ kind, x: u, z: v, spin }, i) => {
-      if (kind === 'garden') return;
-      const [w, d, tall] = size[kind],
-        [x, y, z] = p(u, tall / 2, v);
-      const yaw = -h.angle - mirror * spin;
-      pieces.push({
-        id: `${name}-lot-${i}`,
-        kind: 'shell',
-        x,
-        y,
-        z,
-        w: w * 0.86,
-        d: d * 0.8,
-        h: tall,
-        yaw,
-        paint: 0x858581,
-      });
+    town.lots.forEach((lot, i) => {
+      if (lot.kind === 'garden') return;
+      const breaks = lotOf(lot),
+        of = `${name}-lot-${i}`,
+        [w, d, tall] = bulk(lot.kind),
+        [cos, sin] = [Math.cos(lot.spin), Math.sin(lot.spin)];
+      const yaw = -h.angle - mirror * lot.spin;
+      const raise = ([u, v, w, d, base, top]: Solid, part: Pick<FieldPart, 'id' | 'kind' | 'built'>) => {
+        const [x, y, z] = p(lot.x + u * cos - v * sin, (base + top) / 2, lot.z + u * sin + v * cos);
+        pieces.push({ ...part, x, y, z, w, d, h: top - base, yaw, paint: 0x858581 });
+      };
+      if (!breaks) return raise([0, 0, w, d, 0, tall], { id: of, kind: 'shell' });
+      breaks.pieces.forEach(([solid, stages], n) =>
+        raise(solid, { id: `${of}-${n}`, kind: 'piece', built: { of, make: breaks.make, stages } }),
+      );
     });
   };
   for (const h of op.landmarks) {
@@ -133,6 +137,8 @@ export class FieldWear {
   readonly parts: readonly FieldPart[];
   readonly region: Region;
   protected readonly changed = new Map<string, Changed>();
+  /** The buildings that are not whole, by the name their pieces share. */
+  readonly down = new Map<string, Down>();
   protected readonly effects = new Map<number, { e: ImpactArt; at: number }>();
   private readonly tiles = new Map<number, string>();
   private readonly railRows: readonly FieldPart[];
@@ -150,12 +156,24 @@ export class FieldWear {
     this.effects.clear();
     this.tiles.clear();
     this.changed.clear();
+    this.down.clear();
     this.craters = [];
     this.dug = '';
     this.groundEffects.length = 0;
     this.version++;
   }
   hp = (id: string) => this.changed.get(id)?.hp ?? 4;
+  stage = (of: string): Stage => this.down.get(of)?.stage ?? 0;
+  /** What has come down of all whose names start with `name`, for the key of whatever draws them. */
+  marks = (name: string) => {
+    let key = '';
+    for (const [of, { stage }] of this.down) if (of.startsWith(name)) key += '/' + of.slice(name.length) + ':' + stage;
+    return key;
+  };
+  /** Whether a solid is there now. */
+  stands({ id, built }: FieldPart) {
+    return built ? standsAt(built.stages, this.stage(built.of)) : this.hp(id) > 0;
+  }
   grade = (x: number, z: number) => this.region.height(x, z) - depthOf(this.craters, x, z);
   tileKey(id: number) {
     return this.tiles.get(id) ?? '';
@@ -175,6 +193,13 @@ export class FieldWear {
         e: { ...part, dx: hit.dx, dz: hit.dz, seed: hit.id + 1, broken: hit.hp === 0, hit: pt },
       });
     }
+    for (const { id, stage, at, dx, dz } of snap.buildings ?? []) {
+      const { of } = this.parts[id]!.built!,
+        was = this.stage(of);
+      if (stage === was) continue;
+      this.down.set(of, { stage, was, at, dx, dz });
+      this.shed(id, was, stage, { at, dx, dz });
+    }
     this.craters = snap.craters;
     this.dug = this.craters.map(({ x, z, radius, depth, tx, tz }) => [x, z, radius, depth, tx, tz].join()).join('/');
     this.tiles.clear();
@@ -193,6 +218,28 @@ export class FieldWear {
         }
     }
     this.version++;
+  }
+  /** Throws what a building lost off it, or the glass and sparks off a car. */
+  private shed(first: number, was: Stage, now: Stage, { at, dx, dz }: Pick<Down, 'at' | 'dx' | 'dz'>) {
+    const part = this.parts[first]!,
+      { of, make } = part.built!;
+    let last = first;
+    while (this.parts[last + 1]?.built?.of === of) last++;
+    const top = (stage: Stage) =>
+      Math.max(
+        ...this.parts
+          .slice(first, last + 1)
+          .filter(({ built }) => standsAt(built!.stages, stage))
+          .map(({ y, h }) => y + h / 2),
+      );
+    const foot = part.y - part.h / 2,
+      high = top(was),
+      low = now === 1 && !make.metal ? Math.min(top(1), high - 2) : foot,
+      h = high - low;
+    this.effects.set(first, {
+      at,
+      e: { ...part, y: low + h / 2, h, dx, dz, seed: first + 1, broken: !make.metal, quiet: !make.metal },
+    });
   }
   draw(
     g: G,
@@ -257,18 +304,19 @@ export class FieldWear {
   }
 }
 
-/** The survey page's own damage: contacts, support collapse and cuts by a mission WebAssembly instance of its own. */
+/** The survey page's own damage: contacts, support collapse and cuts by a mission WebAssembly instance of its own. Its
+ *  buildings stand whole and never come down. */
 export class FieldDamage extends FieldWear {
   private readonly door: Door;
   constructor(region: Region, engine: WebAssembly.Instance) {
-    super(region);
+    super(region, fieldParts(region).filter(standsWhole));
     this.door = engine.exports as unknown as Door;
     this.reset();
   }
   override reset() {
     this.door.field_clear();
     for (const p of this.parts)
-      if (!this.door.field_part(p.x, p.y, p.z, p.w, p.h, p.d, p.yaw, solidKind[p.kind]))
+      if (!this.door.field_part(p.x, p.y, p.z, p.w, p.h, p.d, p.yaw, solidKind[p.built ? 'shell' : p.kind]))
         throw new Error('Unsupported operation geometry ' + p.id);
     super.reset();
   }

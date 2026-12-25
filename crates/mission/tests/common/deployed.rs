@@ -1,6 +1,6 @@
 //! A commander deployed to a mission's level ground with four pieces of ordnance, and what a test asks of the run.
 
-use super::ground::{self, Ground, Solid};
+use super::ground::{self, Building, Ground, Solid};
 use super::{IDLE, PLAIN, Rig, ticks};
 use mission::json::{Value, parse};
 use mission::land::Land;
@@ -11,7 +11,11 @@ pub const LEVEL: f64 = 30.;
 
 /// The player 20 m south of where a level throw lands, facing north, with these four pieces brought.
 pub fn deployed(solids: &[Solid], brought: [u32; 4]) -> Rig {
-    let bytes = ground::bytes(&Ground {
+    among(solids, &[], brought)
+}
+/// The same, where some of the solids are buildings.
+pub fn among(solids: &[Solid], buildings: &[Building<'_>], brought: [u32; 4]) -> Rig {
+    let ground = Ground {
         west: -160,
         north: -160,
         side: 321,
@@ -19,7 +23,8 @@ pub fn deployed(solids: &[Solid], brought: [u32; 4]) -> Rig {
         flags: &|_, _| 0,
         sides: &[(0., 80.), (90., 80.), (180., 80.), (270., 80.)],
         solids,
-    });
+    };
+    let bytes = ground::built(&ground, buildings);
     let mut rig = Rig::kestrel(PLAIN);
     rig.run.stage =
         Stage { play: true, combat: true, outside: true, field_support: true, mission: 1, ..Stage::default() };

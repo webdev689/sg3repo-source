@@ -203,7 +203,7 @@ fn a_panther_warns_before_it_fires_and_somebody_running_across_its_aim_is_missed
             let (x, z) = (hull.x + 26. * libm::sin(turn), hull.z - 26. * libm::cos(turn));
             let sees = |k: f64| {
                 let (x, z) = (x + k * libm::cos(turn), z + k * libm::sin(turn));
-                land.free(x, z, 0.5) && land.sees(eye, [x, land.height(x, z) + 1.2, z])
+                land.free(x, z, 0.5) && land.sees(&run.damage, eye, [x, land.height(x, z) + 1.2, z])
             };
             (-9..=9).all(|k| sees(f64::from(k))).then_some(([x, z], turn))
         });

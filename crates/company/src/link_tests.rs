@@ -31,7 +31,8 @@ fn ground() -> Vec<u8> {
     let turns = [0, 1_570_796, 3_141_593, 4_712_389];
     out.extend(bytes(&[4]));
     out.extend(turns.iter().flat_map(|&turn| bytes(&[turn, 196_000])));
-    out.extend(bytes(&[0]));
+    // No solids, and no buildings.
+    out.extend(bytes(&[0, 0]));
     out
 }
 

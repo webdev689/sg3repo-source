@@ -29,6 +29,9 @@ const STAYS: [f64; 2] = [1.6, 3.2];
 const GUARDS: [f64; 2] = [3., 7.];
 /// How many places he looks at for the next.
 const PLACES: usize = 6;
+/// How deep a crater is before he fights from it, and how far he runs to one, metres.
+const DEEP: f64 = 0.8;
+const DASH: f64 = 15.;
 /// How a round of one army finds a soldier of the other: how often on the move and in the open at arm's length, what
 /// is left of that behind cover, at a runner and at somebody's medic, and the health it takes, by class.
 const LUCK: f64 = 0.24;
@@ -190,10 +193,10 @@ impl Conquest {
                 near[at] = (gap, Some(other));
             }
         }
-        let eye = [foe.x, foe.lift + MUZZLE, foe.z];
+        let eye = [foe.x, run.soles(foe) + MUZZLE, foe.z];
         let seen = near.iter().filter_map(|&(_, other)| other).find(|other| {
             // Whoever comes down is not there yet.
-            land.sees(eye, [other.x, other.lift + CHEST, other.z])
+            land.sees(&run.damage, eye, [other.x, run.soles(other) + CHEST, other.z])
         });
         (march.mark, march.gap) =
             seen.map_or((None, f64::INFINITY), |other| (Some(other.id), apart([foe.x, foe.z], [other.x, other.z])));
@@ -245,29 +248,35 @@ impl Conquest {
     ) -> Option<[f64; 2]> {
         let ahead = if there { None } else { land.along_road(&self.roads[road], at) }.unwrap_or(post);
         let forward = libm::atan2(ahead[0] - at[0], ahead[1] - at[1]);
-        let muzzle = [against[0], land.height(against[0], against[1]) + MUZZLE, against[1]];
+        let ground = |[x, z]: [f64; 2]| land.height(x, z) - run.crater_depth(x, z);
+        let muzzle = [against[0], ground(against) + MUZZLE, against[1]];
         let mut best = (f64::NEG_INFINITY, None);
-        for _ in 0..PLACES {
+        let holes = Self::holes(run, at, against, there.then_some(post));
+        for nth in 0..PLACES + holes.len() {
             let (turn, out) = (self.random.draw() - 0.5, BOUND[0] + (BOUND[1] - BOUND[0]) * self.random.draw());
-            let spot = if there {
+            let (spot, aside) = if let Some(&hole) = nth.checked_sub(PLACES).and_then(|nth| holes.get(nth)) {
+                let Some(spot) = hole else { continue };
+                (spot, libm::atan2(spot[0] - at[0], spot[1] - at[1]) - forward)
+            } else if there {
                 let bearing = turn * core::f64::consts::TAU;
                 let out = CIRCLE * 0.85 * (out / BOUND[1]);
-                [post[0] + out * libm::sin(bearing), post[1] + out * libm::cos(bearing)]
+                ([post[0] + out * libm::sin(bearing), post[1] + out * libm::cos(bearing)], 0.)
             } else {
-                [at[0] + out * libm::sin(forward + turn * 2.4), at[1] + out * libm::cos(forward + turn * 2.4)]
+                let aside = turn * 2.4;
+                ([at[0] + out * libm::sin(forward + aside), at[1] + out * libm::cos(forward + aside)], aside)
             };
             if !land.free(spot[0], spot[1], 0.4) || !land.reaches(spot[0], spot[1]) || !land.straight(at, spot, 0.4) {
                 continue;
             }
-            let ground = land.height(spot[0], spot[1]);
-            let covered = !land.sees(muzzle, [spot[0], ground + CROUCH, spot[1]]);
-            let sees = land.sees([spot[0], ground + MUZZLE, spot[1]], muzzle);
+            let ground = ground(spot);
+            let covered = !land.sees(&run.damage, muzzle, [spot[0], ground + CROUCH, spot[1]]);
+            let sees = land.sees(&run.damage, [spot[0], ground + MUZZLE, spot[1]], muzzle);
             let taken = self.soldiers(run, side).any(|other| {
                 let march = other.march.and_then(|march| march.spot).unwrap_or([other.x, other.z]);
                 apart(march, spot) < SPACING * 1.4
             });
             let worth = self.random.draw() * 0.3
-                + if there { 0. } else { 0.6 * libm::cos(turn * 2.4) }
+                + if there { 0. } else { 0.6 * libm::cos(aside) }
                 + if covered { 0.8 } else { 0. }
                 + if sees { 0.5 } else { 0. }
                 - if apart(spot, against) < 6. { 0.9 } else { 0. }
@@ -277,6 +286,26 @@ impl Conquest {
             }
         }
         best.1
+    }
+
+    /// Behind the near edge of each of the two nearest craters deep enough to fight from, in reach of a dash, and
+    /// inside the circle he holds if he is there.
+    fn holes(run: &Run, at: [f64; 2], against: [f64; 2], held: Option<[f64; 2]>) -> [Option<[f64; 2]>; 2] {
+        let mut best = [(DASH, None); 2];
+        for pit in run.damage.craters().iter().filter(|pit| pit.depth > DEEP && pit.to.is_none()) {
+            let far = max(0.1, apart([pit.x, pit.z], against));
+            let edge = pit.radius * 0.62 / far;
+            let spot = [pit.x + (against[0] - pit.x) * edge, pit.z + (against[1] - pit.z) * edge];
+            let gap = apart(at, spot);
+            if gap < 1. || held.is_some_and(|post| apart(post, spot) > CIRCLE * 0.85) {
+                continue;
+            }
+            if let Some(nth) = best.iter().position(|&(near, _)| gap < near) {
+                best[nth..].rotate_right(1);
+                best[nth] = (gap, Some(spot));
+            }
+        }
+        best.map(|(_, spot)| spot)
     }
 
     /// A step on his way. False where he stands.
@@ -363,14 +392,14 @@ impl Conquest {
         let issue = gun.class.issue();
         let mark = march.mark.and_then(|id| self.soldiers(run, march.side.other()).find(|other| other.id == id));
         let Some(mark) = mark else { return };
-        let (id, to) = (mark.id, [mark.x, mark.lift + CHEST, mark.z]);
+        let (id, to) = (mark.id, [mark.x, run.soles(mark) + CHEST, mark.z]);
         gun.facing = libm::atan2(to[0] - foe.x, foe.z - to[2]);
         let gap = apart([foe.x, foe.z], [mark.x, mark.z]);
         if foe.cool > 0. || gun.suppressed > 0. || gap > issue.range {
             return;
         }
-        let from = [foe.x, foe.lift + MUZZLE, foe.z];
-        let hidden = |land: &Land| !land.sees(from, [mark.x, mark.lift + CROUCH, mark.z]);
+        let from = [foe.x, run.soles(foe) + MUZZLE, foe.z];
+        let hidden = |land: &Land| !land.sees(&run.damage, from, [mark.x, run.soles(mark) + CROUCH, mark.z]);
         let odds = LUCK
             * (1. - 0.6 * gap / issue.range)
             * if mark.status == Status::Walk { RUNNING } else { 1. }

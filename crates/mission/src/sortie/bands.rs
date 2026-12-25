@@ -245,8 +245,9 @@ impl Sortie {
         if !noticed && roam.looks <= 0. {
             roam.looks = LOOKS;
             let reach = if band.wary(t) { HUNTS } else { SEES } * if me.motion.low { 0.5 } else { 1. };
-            let eye = [foe.x, foe.lift + foe.size() * 0.75, foe.z];
-            noticed = far < reach && run.land.as_ref().is_some_and(|land| land.sees(eye, [me.x, me.y, me.z]));
+            let eye = [foe.x, run.soles(foe) + foe.size() * 0.75, foe.z];
+            noticed =
+                far < reach && run.land.as_ref().is_some_and(|land| land.sees(&run.damage, eye, [me.x, me.y, me.z]));
         }
         if noticed {
             band.sight(t, [me.x, me.z]);

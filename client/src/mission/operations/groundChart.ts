@@ -1,7 +1,7 @@
 // A mission's ground from above, as both of its maps show it: the one the squad picks its landing on, and the wrist's.
 // Heights are shaded from the north-west and lined every ten metres. Ground nobody can stand on is told by its pattern
 // as well as its color: mountainsides are hatched, and water is ruled.
-import type { FieldPart } from './fieldDamage.ts';
+import { standsWhole, type FieldPart } from './fieldDamage.ts';
 import { pitch, type Samples } from './missionGround.ts';
 
 /** Pixels to a sample, each way. */
@@ -119,9 +119,10 @@ export function groundChart(ground: Samples, within: Within, parts: readonly Fie
   pen.drawImage(bare, 0, 0);
   pen.globalCompositeOperation = 'source-atop';
   pen.fillStyle = built;
-  for (const { x, z, w, d, yaw, id } of parts) {
-    // A map of 800 m has no use for a fence post or a boulder.
-    if (id.startsWith('rock') || Math.max(w, d) < 2) continue;
+  for (const part of parts) {
+    const { x, z, w, d, yaw, id } = part;
+    // A map of 800 m has no use for a fence post or a boulder, nor for what a building will leave if it falls.
+    if (!standsWhole(part) || id.startsWith('rock') || Math.max(w, d) < 2) continue;
     const [cos, sin] = [Math.cos(yaw) * scale, Math.sin(yaw) * scale];
     pen.setTransform(cos, -sin, sin, cos, (x - ground.west) * scale, (z - ground.north) * scale);
     pen.fillRect(-w / 2, -d / 2, w, Math.max(1, d));

@@ -3,10 +3,11 @@
 use crate::frag::RADIUS as GRENADE;
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min};
-use crate::parts::Frag;
+use crate::parts::{Enemy, Frag};
 use crate::run::Run;
 use alloc::{vec, vec::Vec};
 
+pub(crate) mod collapse;
 pub mod field;
 pub const BLAST_RADIUS: f64 = 4.3;
 pub const SMASH_RADIUS: f64 = 0.9;
@@ -229,13 +230,36 @@ impl Damage {
         }
         out.close("]");
     }
-    /// A hole from the sky, or a furrow. One dug again in its own place only deepens.
+    pub(crate) fn dug(&self, x: f64, z: f64) -> f64 {
+        let (mut depth, mut lip) = (0., 0.);
+        for pit in &self.craters {
+            if pit.lip > 0. {
+                if pit.off(x, z) < pit.radius * 1.3 {
+                    let [cut, rim] = pit.cut(x, z);
+                    (depth, lip) = (max(depth, cut), max(lip, rim));
+                }
+                continue;
+            }
+            let dx = x - pit.x;
+            let dz = z - pit.z;
+            let slope = max(0., 1. - (dx * dx + dz * dz) / (pit.radius * pit.radius));
+            depth = max(depth, pit.depth * slope * slope);
+        }
+        // A lip gives way where another crater cuts into it.
+        if lip > 0. { depth - lip * max(0., 1. - depth / 0.3) } else { depth }
+    }
+    /// A hole from the sky, or a furrow. One dug again in its own place only deepens. Once there are as many as the
+    /// ground keeps, the smallest fills in, and of those the oldest.
     pub(crate) fn dig_pit(&mut self, pit: Pit) {
         let same = |cut: &Pit| cut.to == pit.to && hypot(&[cut.x - pit.x, cut.z - pit.z]) < 0.35 && cut.lip > 0.;
         if let Some(cut) = self.craters.iter_mut().find(|cut| same(cut)) {
             cut.depth = max(cut.depth, pit.depth);
             cut.radius = max(cut.radius, pit.radius);
-        } else if self.craters.len() < DUG {
+        } else {
+            if self.craters.len() >= DUG {
+                let least = (0..DUG).min_by(|&a, &b| self.craters[a].radius.total_cmp(&self.craters[b].radius));
+                self.craters.remove(least.unwrap_or(0));
+            }
             self.craters.push(pit);
         }
     }
@@ -294,24 +318,14 @@ impl Run {
         }
         height
     }
+    /// How far the ground is dug out here, or how far a lip stands over it, as less than nothing.
     #[must_use]
     pub fn crater_depth(&self, x: f64, z: f64) -> f64 {
-        let (mut depth, mut lip) = (0., 0.);
-        for pit in &self.damage.craters {
-            if pit.lip > 0. {
-                if pit.off(x, z) < pit.radius * 1.3 {
-                    let [cut, rim] = pit.cut(x, z);
-                    (depth, lip) = (max(depth, cut), max(lip, rim));
-                }
-                continue;
-            }
-            let dx = x - pit.x;
-            let dz = z - pit.z;
-            let slope = max(0., 1. - (dx * dx + dz * dz) / (pit.radius * pit.radius));
-            depth = max(depth, pit.depth * slope * slope);
-        }
-        // A lip gives way where another crater cuts into it.
-        if lip > 0. { depth - lip * max(0., 1. - depth / 0.3) } else { depth }
+        self.damage.dug(x, z)
+    }
+    /// How high a creature's feet are, down in a crater or not.
+    pub(crate) fn soles(&self, foe: &Enemy) -> f64 {
+        foe.lift - self.crater_depth(foe.x, foe.z)
     }
     // A shot looking down into a pit can travel past the original plane. Step to the first
     // rising rim before refining the hit so we never jump to a deeper pit behind it.
@@ -402,11 +416,13 @@ impl Run {
     }
     pub(crate) fn blast_cover(&mut self, x: f64, z: f64, y: f64) {
         self.shatter(x, z, y, BLAST_RADIUS);
+        self.pummel([x, y, z], collapse::FRAG);
         self.excavate(x, z, y, 1.);
     }
     pub(crate) fn strike_ground(&mut self, x: f64, z: f64, radius: f64) {
         let y = self.grade(x, z);
         self.shatter(x, z, y, radius);
+        self.pummel([x, y, z], collapse::KINETIC);
         self.excavate(x, z, y, 1.55);
     }
     fn excavate(&mut self, x: f64, z: f64, y: f64, scale: f64) {
