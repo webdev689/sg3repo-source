@@ -21,8 +21,9 @@ import {
   standWorker,
 } from './botForTests.ts';
 import type { Route } from './discordForTests.ts';
+import { blankEmbed } from './law/message.ts';
 import type { ServerModule } from './modules/module.ts';
-import { MEMBER_KEEP_MS, MEMBER_STALE_MS, levelIn, resetMembers } from './panel.ts';
+import { MEMBER_KEEP_MS, MEMBER_STALE_MS, SAVE_MAX, levelIn, resetMembers } from './panel.ts';
 import type { Rest, RestResult } from './rest.ts';
 import { LISTED_MAX } from './store.ts';
 
@@ -373,6 +374,34 @@ test('panel: a save without its settings is refused, not saved as every default'
   const bare = { method: 'PUT', body: JSON.stringify({ rev: 1, enabled: true }) };
   assert.equal((await bot.call(panelRequest(owner, `/v1/panel/g/${GUILD}/m/core`, bare))).status, 400);
   assert.deepEqual((await configOf(bot, owner, 'core')).panelGrants, CORE.panelGrants);
+});
+
+test('panel: every announcement the settings may hold can be saved; a body past the most is refused in words', async () => {
+  const bot = await standWorker();
+  const owner = await signInPanel(bot, OWNER);
+  const send = (body: string) =>
+    bot.call(panelRequest(owner, `/v1/panel/g/${GUILD}/m/announce`, { method: 'PUT', body }));
+  const embeds = [{ ...blankEmbed(), description: 'x'.repeat(4_000) }];
+  const messages = Array.from({ length: 25 }, (_message, i) => ({
+    name: `news-${i}`,
+    channels: [TEXT_CHANNEL],
+    message: { content: '', embeds },
+  }));
+  const whole = JSON.stringify({ config: { messages }, rev: 0, enabled: true });
+  assert.ok(whole.length > 100_000);
+  const saved = await send(whole);
+  assert.deepEqual([saved.status, (await bodyOf(saved.clone())).error], [200, undefined]);
+  assert.equal(((await bodyOf(saved)).config as { messages: unknown[] }).messages.length, 25);
+  const long = await send(JSON.stringify({ config: { messages }, rev: 1, enabled: true, more: 'x'.repeat(SAVE_MAX) }));
+  assert.deepEqual(
+    [long.status, await bodyOf(long)],
+    [413, { error: 'too-big', message: 'These settings are too long to save.' }],
+  );
+  const torn = await send(whole.slice(0, -1));
+  assert.deepEqual(
+    [torn.status, await bodyOf(torn)],
+    [400, { error: 'body', message: 'The bot could not read these settings.' }],
+  );
 });
 
 test('panel: without the bot token, a server says the bot is not set up, not that Discord is away', async () => {

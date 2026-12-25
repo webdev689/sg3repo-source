@@ -175,11 +175,11 @@ export async function ticketFor(bot: StoodWorker, userId = MOD, nowMs?: number):
 }
 
 /** The panel trading a ticket for a session, from its own origin. */
-export const exchangeRequest = (ticket: string) =>
+export const exchangeRequest = (ticket: string, more?: string) =>
   new Request('https://bot.test/v1/auth/exchange', {
     method: 'POST',
     headers: { origin: ORIGIN, 'content-type': 'application/json' },
-    body: JSON.stringify({ ticket }),
+    body: JSON.stringify({ ticket, more }),
   });
 
 /** Sign a user in through the whole flow and answer their panel token. */

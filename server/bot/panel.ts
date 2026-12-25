@@ -18,7 +18,7 @@ import {
 import { type BotModule, BOT_MODULES, moduleOf } from './law/modules.ts';
 import { type RoleUse, everyoneSpots, recordOf, referencedIds, roleSpots, validate, textOf } from './law/settings.ts';
 import { type PanelUser, logout, sessionOf } from './auth.ts';
-import { type HeaderSet, bearer, fail, json, readJson } from './http.ts';
+import { type HeaderSet, bearer, fail, json, readJson, readJsonWithin } from './http.ts';
 import { type BotContext, NO_ANSWER, type Vars, ownersOf } from './kit.ts';
 import { type Bucket, mediaRoute } from './media.ts';
 import type { Actor } from './modules/module.ts';
@@ -43,6 +43,8 @@ export const MEMBER_KEEP_MS = 60_000;
 export const MEMBER_STALE_MS = 10 * 60_000;
 /** How many servers the panel asks Discord about at once when it lists a person's servers. */
 const ASK_AT_ONCE = 5;
+/** The largest save the panel takes: about a hundred long messages, within a database row's two megabytes. */
+export const SAVE_MAX = 1024 * 1024;
 
 export interface PanelContext {
   readonly vars: Vars;
@@ -284,12 +286,14 @@ async function saveModule(
   const { cors, database } = context;
   const guildId = snapshot.guildId;
   if (!atLeast(level, shape.edit)) return fail('level', 403, cors, 'Your level cannot change this module.');
-  const body = await readJson(request);
-  if (!body) return fail('body', 400, cors);
+  const body = await readJsonWithin(request, SAVE_MAX);
+  if (body === 'too-big') return fail('too-big', 413, cors, 'These settings are too long to save.');
+  const unread = () => fail('body', 400, cors, 'The bot could not read these settings.');
+  if (!body) return unread();
   const checked = validate(shape.schema, body.config);
   if (!checked.ok) return json({ error: 'invalid', errors: checked.errors }, 400, cors);
   const rev = typeof body.rev === 'number' && Number.isSafeInteger(body.rev) && body.rev >= 0 ? body.rev : -1;
-  if (rev < 0) return fail('body', 400, cors);
+  if (rev < 0) return unread();
   const enabled = shape.alwaysOn ? true : body.enabled === true;
   const stale = (there: number) =>
     json({ error: 'stale', rev: there, message: 'Someone saved this page first. Reload it.' }, 409, cors);

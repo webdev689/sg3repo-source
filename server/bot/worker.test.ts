@@ -16,6 +16,7 @@ import {
   ticketFor,
 } from './botForTests.ts';
 import { commandsOf, writeCommands } from './commands.ts';
+import { BODY_MAX } from './http.ts';
 import type { ServerModule } from './modules/module.ts';
 import { resetMembers } from './panel.ts';
 import { registryOf } from './registry.ts';
@@ -184,6 +185,8 @@ test('sign-in: a ticket trades once and within two minutes; a state comes back w
   const trade = async (ticket: string, afterS: number) =>
     (await bot.call(exchangeRequest(ticket), begun + afterS * 1000)).status;
   const ticket = await ticketFor(bot, MOD, begun);
+  const long = exchangeRequest(ticket, 'x'.repeat(BODY_MAX));
+  assert.equal((await bot.call(long, begun)).status, 400, 'a body past the most any sign-in needs is not read');
   assert.equal(await trade(ticket, 1), 200);
   assert.equal(await trade(ticket, 2), 401, 'the same ticket a second time is refused');
   assert.equal(await trade(await ticketFor(bot, MOD, begun), TICKET_KEEP_S), 200, 'at two minutes it still trades');
