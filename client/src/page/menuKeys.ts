@@ -36,6 +36,8 @@ export interface Panel {
 /** The pause menu's tabs. */
 export const pauseTabs = ['Starfarer', 'Commander', 'Social', 'Settings'] as const;
 export const TAB_COUNT = pauseTabs.length;
+/** Whether the tab `index` shows the crew: the two others hold what a player types, which drawing them again loses. */
+export const showsCrew = (index: number) => ['Starfarer', 'Commander'].includes(pauseTabs[index]!);
 
 // The tabs retain stable IDs. Each context can access a contiguous suffix of the list.
 export function pauseStart(run: Paused) {

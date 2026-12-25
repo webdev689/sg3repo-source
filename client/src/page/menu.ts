@@ -16,19 +16,8 @@ import { openAccount, openLocalPilot } from './menuAccount.ts';
 import { PREFS_KEY, readPrefs, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE } from './menuLook.ts';
-import {
-  bindInventory,
-  flipMute,
-  cardPad,
-  menuPad,
-  PadEdges,
-  type Panel,
-  recordFocus,
-  recordKeys,
-  pauseStart,
-  resumeKey,
-  TAB_COUNT,
-} from './menuKeys.ts';
+import { bindInventory, flipMute, cardPad, menuPad, PadEdges, recordFocus, recordKeys } from './menuKeys.ts';
+import { type Panel, pauseStart, resumeKey, showsCrew, TAB_COUNT } from './menuKeys.ts';
 import { wireArmory } from './armoryPanel.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import { commandRecord } from '../../../shared/crew/commandRecord.ts';
@@ -81,6 +70,8 @@ export class Menus implements Panel {
   private roster: ReturnType<typeof wireSocial> | null = null;
   /** Stops the open pause menu from following the crew. */
   private unwatch: (() => void) | null = null;
+  /** Whether the crew changed while the open pause menu could not be drawn again. */
+  private behind = false;
   firstPauseTab: number = TAB_COUNT - 1;
   private readonly figures = new PauseFigures();
   /** The title's commander screen, while it is open. */
@@ -270,6 +261,7 @@ export class Menus implements Panel {
     const first = this.firstPauseTab;
     const count = TAB_COUNT - first;
     this.pauseTab = first + ((index - first + count) % count);
+    if (this.behind && showsCrew(this.pauseTab)) this.redraw();
     for (let j = first; j < TAB_COUNT; j++) {
       const tab = this.part('pauseTab' + j);
       tab.setAttribute('aria-selected', String(j === this.pauseTab));
@@ -352,6 +344,7 @@ export class Menus implements Panel {
     this.roster?.dispose();
     this.operations?.dispose();
     this.unwatch?.();
+    this.behind = false;
     this.foundry = this.roster = this.commanders = this.refused = this.account = this.unwatch = null;
     this.operations = null;
   }
@@ -473,9 +466,12 @@ export class Menus implements Panel {
     this.app?.fill();
   }
 
-  /** Draws the open pause menu again as the crew is now, unless something is inspected over it. */
+  /** Draws the open pause menu again as the crew is now: once a tab that shows the crew is chosen, where the one open
+   *  does not or something is inspected over it. */
   private redraw(): void {
-    if (!this.paused || this.panel.querySelector('dialog[open]')) return;
+    if (!this.paused) return;
+    this.behind = !showsCrew(this.pauseTab) || !!this.panel.querySelector('dialog[open]');
+    if (this.behind) return;
     const { pauseTab } = this;
     const held = this.page.activeElement?.id;
     this.settingGroup = this.part('pauseView3').dataset['category'] ?? 'audio';
@@ -536,11 +532,7 @@ export class Menus implements Panel {
       if (lead) wireStarfarer(this.part('pause'), lead, run);
       if (run.primary && !run.rescue) {
         const root = this.part('pause');
-        const busy = run.canOperate ? null : 'Finish your current action and sheathe the blade to change weapons.',
-          refused = run.shared ? 'On a mission you keep the weapon you came with.' : busy;
-        wireArmory(root, wireWeapon(root), run.primary, refused, (selection) =>
-          this.choose({ kind: 'armory', selection }),
-        );
+        wireArmory(root, wireWeapon(root), run, (selection) => this.choose({ kind: 'armory', selection }));
       }
     }
     // The game says who is in the city and aboard the vessel; alone, a deployment has the player only.
