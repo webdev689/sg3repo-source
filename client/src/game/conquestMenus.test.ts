@@ -4,6 +4,7 @@ import { kit } from '../platform/kitSurface.ts';
 import { initial, select } from './conquestInput.ts';
 import { drawMenus } from './conquestMenus.ts';
 import type { Bounds, ChartState, Paint, World } from './conquestTypes.ts';
+import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 
 function briefing(): ChartState {
   const faction = { id: 'crimson', short: 'Crimson', name: 'Crimson Foundry', color: '#ff7461' };
@@ -138,5 +139,36 @@ test('The index and map key stay dismissible above their scroll areas and touch 
           assert.ok(![...controls.keys()].some((id) => id.includes('reset') || id.startsWith('orders')));
         }
       }
+  }
+});
+
+test('the war report shows every front, which way it leads and how long is left, and what has happened', () => {
+  for (const [width, height] of [
+    [320, 568],
+    [844, 390],
+    [1280, 720],
+  ] as const) {
+    const state = briefing();
+    state.world.regions = [{ id: 'nacre/east-pier', name: 'East Pier', lon: 0, lat: 0 }];
+    const war = warWith(
+      { region: 'nacre/east-pier', attacker: 'Dorset', defender: 'Crimson', ends: HOUR_NOW + 3 },
+      { region: 'rusk/last-bore', attacker: 'Lattice', defender: 'Dorset' },
+    );
+    const news = [
+      { at: HOUR_NOW - 5, what: 'took', place: 'nacre/east-pier', by: 'Crimson', from: 'Lattice' },
+    ] as const;
+    state.theater = { war: { ...war, news }, hour: HOUR_NOW, pledge: 'Crimson' };
+    state.modal = 'war';
+    const { controls, labels } = visible(state, width, height);
+    const words = labels.map(([text]) => text);
+    for (const id of ['dir-close', 'dir-all', 'dir-log', 'dir-front-nacre/east-pier']) assert.ok(controls.has(id), id);
+    for (const text of ['East Pier, Nacre', 'Dorset attacks Crimson', 'You defend', '3h 0m left'])
+      assert.ok(words.includes(text), text);
+    state.filter = 'log';
+    const log = visible(state, width, height).labels.map(([text]) => text);
+    assert.ok(log.includes('Crimson took East Pier on Nacre from the Lattice.') && log.includes('5h ago'));
+    state.modal = 'worlds';
+    state.filter = 'all';
+    assert.ok(visible(state, width, height).labels.some(([text]) => text === 'Contested'));
   }
 });

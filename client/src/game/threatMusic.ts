@@ -7,7 +7,7 @@ import type { MissionState, Step } from '../rules/mission.ts';
 
 type Listener = Pick<
   MissionState,
-  't' | 'step' | 'age' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed' | 'hold' | 'sortie'
+  't' | 'step' | 'age' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed' | 'hold' | 'sortie' | 'conquest'
 > & {
   profile?: Pick<MissionState['profile'], 'intro'>;
 };
@@ -81,10 +81,10 @@ export class ThreatMusic {
     if (!variable.includes(run.step) || run.dead || run.contactClosed || run.t < this.previous) this.until = -Infinity;
     if (run.step !== 'pad' || run.dead || run.t < this.previous) this.fieldUntil = -Infinity;
     this.previous = run.t;
+    const open = run.sortie ?? run.conquest;
     if (run.hold) this.cue = run.hold.phase === 'ready' ? 'sky' : 'siege';
-    // Open country is quiet until something is after the soldier, or the way out is called.
-    else if (run.sortie)
-      this.cue = run.sortie.hunted || !['locked', 'ready'].includes(run.sortie.exit.phase) ? 'siege' : 'sky';
+    // Open country is quiet until something is after the soldier or the way out is called, and so is a fight for posts.
+    else if (open) this.cue = open.hunted || !['locked', 'ready'].includes(open.exit.phase) ? 'siege' : 'sky';
     else if (run.step === 'pad') {
       // Keep the sky theme over the reveal. Lift only on the visible aiming glint
       // or actual contact. A 6.4-second tail rides out a reload or a dash between

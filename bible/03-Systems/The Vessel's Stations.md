@@ -80,7 +80,8 @@ What the commander can walk up to and use on their vessel's deck
   scan covers it, and the ground, which takes about a second to build, is made under it.
 - The commander's own run waits on the deck meanwhile, and a room lost and joined again leaves the mission as it was.
   Leaving the mission, from its end card or the pause menu, comes back to the pad.
-- The site set lasts until the page is closed.
+- The site set lasts until the page is closed. In a room, only a region being fought over can be set, and one whose
+  front has closed since is refused at the pads with the reason ([[The War]]).
 
 ## Warping to a planet
 

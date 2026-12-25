@@ -1,6 +1,7 @@
 // What is heard for as long as it lasts: every running vehicle's motor and the ground under it, from where the player
 // is, and what goes on in the finale's films, whose own moments are told here too, on each film's clock.
 import { filmSound, heardBetween, type Ear } from '../mission/scene/filmSound.ts';
+import { mountOf } from '../mission/mount.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
@@ -9,6 +10,7 @@ import type { VehicleState } from '../rules/vehicles.ts';
 import { strikeBeds } from './strikeTrack.ts';
 
 type Run = Pick<MissionState, 'step' | 'age' | 'dead' | 'paused' | 'p' | 'vehicles' | 'pursuit' | 'tool'> &
+  Parameters<typeof mountOf>[0] &
   Parameters<typeof strikeBeds>[0];
 
 /** Each frame's own motor and ground: how fast its recording runs, idling and flat out, and how fast its tyres' or
@@ -68,7 +70,7 @@ export class HeldTrack {
       for (const [voice, pan, gain] of heardBetween(film, last.age, run.age))
         this.send({ kind: 'fx', voice, pan, gain });
     const played = stageOf(run.step).play ? (run.vehicles ?? []) : [];
-    const cars = film?.rolling?.(run) ?? played.map((car) => [car, run.p, car.id === run.pursuit?.ride] as const);
+    const cars = film?.rolling?.(run) ?? played.map((car) => [car, run.p, car.id === mountOf(run)?.id] as const);
     const sounds = run.dead
       ? []
       : [

@@ -13,12 +13,14 @@ use alloc::vec::Vec;
 
 #[cfg(test)]
 #[path = "../tests/common/ground.rs"]
-mod ground;
+pub(crate) mod ground;
 mod near;
+mod spots;
 mod trail;
 mod way;
 
 pub(crate) use near::REACH as LEADS;
+pub(crate) use way::Road;
 
 /// The form `Land::read` takes.
 pub const FORM: i32 = 1;
@@ -27,7 +29,7 @@ pub(crate) const BODY: f64 = 1.8;
 /// A rise a creature steps up without a climb, such as a curb.
 const STEP: f64 = 0.35;
 /// How far a round and a creature's look carry.
-const FAR: f64 = 60.;
+pub(crate) const FAR: f64 = 60.;
 /// No one stands on this: a mountainside, or water over the knees.
 const CLOSED: u8 = 1;
 /// A blast digs no crater here.

@@ -12,6 +12,7 @@ use mission::operation::Operation;
 use mission::ordnance::ARTILLERY;
 use mission::parts::{Enemy, Frag, Status};
 use mission::sortie::{FORM, Sortie};
+use mission::squad::Kits;
 use mission::tables::{Kind, Step};
 use mission::{Act, Command, Held};
 
@@ -506,6 +507,23 @@ fn the_jobs_in_any_order_then_the_way_out() {
     assert_eq!(text(&sortie(&rig), "outcome").as_deref(), Some("out"));
     assert_eq!(rig.log.finished, 1);
     assert!(rig.log.saves.is_empty(), "it wrote to the player's file");
+}
+
+#[test]
+fn a_technicians_hands_are_an_eighth_quicker_with_a_machine_and_no_more() {
+    let starts = |skill: &str| {
+        let mut rig = deployed(11, 1);
+        let who = r#""handling":"","habit":"","conditioning":"","drills":[],"bionics":[],"effects":[]"#;
+        let kits = format!(r#"{{"me":null,"mates":[],"soldiers":[{{{who},"skill":"{skill}"}}]}}"#);
+        rig.run.muster(&Kits::read(kits.as_bytes()).expect("a crew"));
+        stand(&mut rig, [MACHINE[0], MACHINE[1] + 3.], 0.);
+        (0..ticks(3.)).find(|_| {
+            swept(&mut rig, 0.01, USE);
+            job(&rig, 0) == "running"
+        })
+    };
+    let [usual, quick] = ["", "F6"].map(|skill| starts(skill).expect("it never started"));
+    assert!((87..=89).contains(&(quick * 100 / usual)), "{quick} ticks against {usual}");
 }
 
 #[test]

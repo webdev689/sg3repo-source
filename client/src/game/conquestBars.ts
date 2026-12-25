@@ -60,6 +60,7 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
   const tools: [string, string, string][] = [
     ['index', 'field', 'Worlds'],
     ['legend', 'log', 'Map key'],
+    ...(state.theater ? ([['war', 'war', 'War report']] as [string, string, string][]) : []),
   ];
   for (const [id, icon, label] of tools) {
     const span = full ? round(paint.width(label, 14)) + 51 : key;

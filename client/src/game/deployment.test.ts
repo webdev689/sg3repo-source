@@ -12,9 +12,10 @@ import type { Deployment as Sortie } from './deployment.ts';
 import type { Kit } from './menuState.ts';
 
 const { menuOf } = await import('./menuState.ts');
-const { askedMission } = await import('./deployment.ts');
+const { askedMission, drill } = await import('./deployment.ts');
 const { landing } = await import('../mission/operations/landings.ts');
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
+const PLAYED = { storable: true, online: false, discord: false, settled: true, touch: false, pad: false };
 
 const flight = (search: string, file?: unknown, goers?: readonly Goer[]) => flown(MODULE, search, file, goers).mission;
 const landed = (file?: unknown) => down(MODULE, file);
@@ -79,6 +80,29 @@ test('an open mission lands the soldier on its quietest ground, and its end coun
   });
 });
 
+test("a fight for posts is between the soldier's own faction and another, and its end tells how the field stood", () => {
+  const mission = flight('?operation=conquest&at=calyx/battle-reef&level=2'),
+    { run } = mission.land(OPTIONS),
+    { ours, theirs, attacks, posts, armies } = run.conquest!;
+  const named = drill({ starter: 'Dorset' });
+  assert.deepEqual([ours, theirs, attacks], [named.ours, named.theirs, true]);
+  assert.notEqual(theirs, ours);
+  assert.deepEqual(
+    posts.map(({ holder }) => holder),
+    ['ours', null, null, 'theirs', 'theirs'],
+  );
+  assert.ok(Math.hypot(posts[0]!.x - run.p.x, posts[0]!.z - run.p.z) < 30, 'they land by their own post');
+  assert.ok(mission.field.route!(run.p, posts[4]!).length > 0, 'nothing leads across the field');
+  const [mine, others] = armies.map(({ strength }) => strength);
+  for (let tick = 0; tick < 60 * 5; tick++) mission.tick({});
+  const { conquest } = mission.tick({})!.run;
+  assert.ok(conquest!.friends.length > 4, 'nobody of their side is there');
+  const ended = { ...run, conquest: { ...run.conquest!, outcome: 'lost' as const } };
+  assert.deepEqual(menuOf({} as Kit, 'defeat', ended, run.profile, PLAYED), {
+    ...{ kind: 'outcome', how: 'lost', posts: [1, 5], left: [mine, others], seconds: run.conquest!.t },
+  });
+});
+
 test('a mission a room ran says at its end what it paid: by its work, and for what was found by who got out', () => {
   const { run } = flight('?operation=open&at=juniper/sower-fen').land(OPTIONS),
     company = { seat: 0, names: ['Harrow'], owners: [0], level: 2 },
@@ -111,6 +135,20 @@ test('a mission a room ran says at its end what it paid: by its work, and for wh
   assert.deepEqual(paid('down', 'locked'), { credits: 0, alloy: 0, shards: 10, weapon: 0 });
   assert.equal(paid('out', 'gone', company, false)?.weapon, 0, 'nobody of theirs brought it out');
   assert.equal(paid('out', 'gone', null), undefined, 'one the page plays by itself pays nothing');
+  const fought = flight('?operation=conquest&at=calyx/battle-reef&level=2').land(OPTIONS).run,
+    conquest = {
+      ...fought.conquest!,
+      outcome: 'out' as const,
+      finds,
+      exit: { ...fought.conquest!.exit, phase: 'gone' },
+    };
+  const over = { ...fought, company, squad, conquest } as typeof fought;
+  const menu = menuOf({} as Kit, 'defeat', over, fought.profile, PLAYED);
+  assert.deepEqual(
+    menu.kind === 'outcome' && menu.paid,
+    { credits: 140, alloy: 2, shards: 10, weapon: 1 },
+    'a battle as well',
+  );
 });
 
 test('the soldier of the file lands as deployed, and a player with none lands armed all the same', () => {
@@ -120,8 +158,6 @@ test('the soldier of the file lands as deployed, and a player with none lands ar
   assert.equal(run.profile.alias, 'Mercer');
   assert.equal(landed({ version: 3, alias: 'New', save: 'survey', starter: '' }).first.run.gun, 'Crimson');
 });
-
-const PLAYED = { storable: true, online: false, discord: false, settled: true, touch: false, pad: false };
 
 test('a soldier who falls can go again on whole ground, and leaving ends it', () => {
   const { mission, first } = landed();
@@ -148,6 +184,7 @@ test('a squad lands with the guns its pads named, the player as the first of it,
   for (const [search, kind] of [
     ['?operation=open&at=juniper/sower-fen', 'open'],
     ['?operation=hold&seed=7031', 'hold'],
+    ['?operation=conquest&at=calyx/battle-reef', 'conquest'],
   ] as const)
     for (const level of [0, 4]) {
       const mission = flight(`${search}&level=${level}`, undefined, squad),

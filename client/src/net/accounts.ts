@@ -174,6 +174,13 @@ export class AccountLink {
     return answer.status === 200 ? answer.body : null;
   }
 
+  /** The war for the galaxy as it stands, or null without an answer. Throws `NotReached` when the accounts are not
+   *  reached. */
+  async war(): Promise<Answered['body'] | null> {
+    const answer = await this.send('GET', '/v1/war', undefined, await this.token());
+    return answer.status === 200 ? answer.body : null;
+  }
+
   /** The account's commanders. Fails as `answered` does. */
   commanders(): Promise<AccountCommanders> {
     return this.answered((token) => this.send('GET', '/v1/commanders', undefined, token), commandersOf);

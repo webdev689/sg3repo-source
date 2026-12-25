@@ -45,7 +45,7 @@ fn volley(out: &mut Writer<'_>, volley: &Volley) {
     out.number("finish", volley.finish);
 }
 
-fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
+pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
     out.open("", "{");
     out.text("kind", foe.kind.name());
     if let Some(flicker) = &foe.flicker {
@@ -77,6 +77,9 @@ fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
     out.number("full", foe.full);
     out.text("status", foe.status.name());
     out.number("age", foe.age);
+    if foe.march.is_some_and(|march| march.tends()) {
+        out.flag("tends", true);
+    }
     out.number("hurt", foe.hurt);
     out.number("cool", foe.cool);
     out.whole("mask", foe.mask);
@@ -273,6 +276,7 @@ impl Run {
         if let Some(land) = &self.land {
             land.write(out);
         }
+        self.write_worlds(out);
         self.write_operation(out);
         self.write_squad(out);
         self.write_vehicles(out);

@@ -419,6 +419,25 @@ export function vehicle(c: Colony, v: Car, level: Level): void {
   }
 }
 
+/** The guard's booth and the block beside it on either side of each gate's road, a booth before its block. */
+export function checkpoint({ gates }: Pick<City, 'gates'>) {
+  return gates.flatMap(({ x, z, yaw }) =>
+    [-1, 1].flatMap((s) =>
+      (
+        [
+          [10.6, 15, 0, [2.6, 2.8, 3.4]],
+          [13.4, 9, 0.1, [3.4, 1.1, 1.1]],
+        ] as const
+      ).map(([a, b, turn, [w, h, d]]) => ({
+        x: x + s * a * cos(yaw) - b * sin(yaw),
+        z: z + s * a * sin(yaw) + b * cos(yaw),
+        yaw: yaw + turn,
+        ...{ w, h, d },
+      })),
+    ),
+  );
+}
+
 /** The road under each gate and the apron before it: worn lanes, a turning place, and the last checkpoint's marks. */
 export function gateway(c: Colony, city: City): void {
   const base = surface[c.terrain] ?? 0x434546;
@@ -455,17 +474,17 @@ export function gateway(c: Colony, city: City): void {
     for (const s of [-1, 1]) {
       strip(s * 5.7, 16, 0.18, 24, 0.047, tone(0xc4c3ae, base, 0.2));
       for (let i = 0; i < 5; i++) strip(s * 2.9, 7 + i * 6, 0.16, 3, 0.047, tone(0xecb451, base, 0.25));
-      const [x, , z] = at(s * 10.6, 15, 0),
-        [x1, , z1] = at(s * 13.4, 9, 0);
-      c.box(x, 1.4, z, 2.6, 2.8, 3.4, c.wallTint, g.yaw);
-      c.box(x, 1.9, z, 2.7, 1.1, 2.8, glazed(0x2b444a), g.yaw);
-      c.box(x, 2.94, z, 3.2, 0.24, 4, c.paint, g.yaw);
-      c.box(x1, 0.55, z1, 3.4, 1.1, 1.1, 0x5f6058, g.yaw + 0.1);
-      c.box(x1, 1.14, z1, 3.5, 0.14, 1.2, c.accent, g.yaw + 0.1);
       // Both barriers stand open, one of them bent.
       c.bar(at(s * 7.4, 15, 0), at(s * 7.4, 15, 1.2), 0.22, steel, 6);
       c.bar(at(s * 7.4, 15, 1), at(s * 6.6, s > 0 ? 15 : 17.4, s > 0 ? 6.6 : 4.4), 0.1, s > 0 ? orange : bone, 4);
     }
     strip(0, 21, 11, 0.5, 0.048, tone(0xc4c3ae, base, 0.2));
+  }
+  for (const { x, z, w, h, d, yaw } of checkpoint(city)) {
+    const booth = h > 2;
+    c.box(x, h / 2, z, w, h, d, booth ? c.wallTint : 0x5f6058, yaw);
+    if (booth) c.box(x, 1.9, z, 2.7, 1.1, 2.8, glazed(0x2b444a), yaw);
+    if (booth) c.box(x, 2.94, z, 3.2, 0.24, 4, c.paint, yaw);
+    else c.box(x, 1.14, z, 3.5, 0.14, 1.2, c.accent, yaw);
   }
 }

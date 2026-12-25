@@ -3,7 +3,9 @@
 //! Metres, with a vehicle at yaw 0 facing -z, its centre on the ground between its wheels.
 
 pub(crate) mod drive;
+pub(crate) mod gunner;
 pub(crate) mod road;
+pub(crate) mod turret;
 
 use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, min};
@@ -117,6 +119,8 @@ pub struct Turret {
     /// Seconds until it can fire again.
     pub wait: f64,
     pub fired: Option<f64>,
+    /// Where its last round went.
+    pub mark: [f64; 3],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -134,6 +138,9 @@ pub struct Vehicle {
     pub running: bool,
     pub turret: Turret,
     pub motion: drive::Motion,
+    /// Whether it is the enemy's, for the squad's own fire to harm, and the share of a round its armour lets in.
+    pub(crate) hostile: bool,
+    pub(crate) plate: f64,
     /// When a round last hit it, and when it was destroyed.
     pub struck: Option<f64>,
     pub wrecked: Option<f64>,
@@ -163,6 +170,8 @@ impl Vehicle {
             running: true,
             turret: Turret { yaw, ..Turret::default() },
             motion: drive::Motion::default(),
+            hostile: false,
+            plate: 1.,
             struck: None,
             wrecked: None,
         }
@@ -366,10 +375,11 @@ impl Run {
         self.vehicles.iter().filter(over).fold(0., |high, car| max(high, car.frame.size()[1]))
     }
 
-    /// Where a round first meets a vehicle, in its own lengths.
+    /// Where a round first meets a vehicle, in its own lengths. The one the player is in does not hide them.
     pub(crate) fn hull_hit(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<f64> {
         let hit = |car: &Vehicle| car.intercept(from, ray, end).map(|contact| contact.at);
-        self.vehicles.iter().filter_map(hit).min_by(f64::total_cmp)
+        let theirs = |car: &&Vehicle| self.gunner.is_none_or(|gunner| gunner.car != car.id);
+        self.vehicles.iter().filter(theirs).filter_map(hit).min_by(f64::total_cmp)
     }
 
     #[must_use]

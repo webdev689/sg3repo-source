@@ -10,6 +10,9 @@ import { drawTable } from './conquestTable.ts';
 import { drawOrbit } from './conquestOrbit.ts';
 import { heading, kit, metal } from './conquestSurface.ts';
 import { drawMenus } from './conquestMenus.ts';
+import { named } from './conquestLog.ts';
+import { barred, type Theater, tidings } from './conquestWar.ts';
+import { newsWords } from './frontWords.ts';
 
 function viewport(size: View) {
   const [top, right, bottom, left] = size.safe ?? [0, 0, 0, 0];
@@ -48,6 +51,18 @@ export class Conquest {
   /** The planet the chart was closed to warp to. */
   get course() {
     return this.navigation.state.course;
+  }
+
+  /** What is known of the war, or null for no report. A landing site whose front has closed is given up. Answers what
+   *  has happened since it was last told, for the deck to hear. */
+  tell(theater: Theater | null): readonly string[] {
+    const { state } = this.navigation,
+      was = state.theater?.war;
+    state.theater = theater;
+    if (!theater) return [];
+    if (state.landing && barred(theater, state.landing.at)) delete state.landing;
+    if (!was || was === theater.war) return [];
+    return tidings(was, theater).map((news) => newsWords(news, named(state, news.place, ' on ')));
   }
 
   private locate(planet: string) {

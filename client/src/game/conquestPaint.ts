@@ -38,6 +38,8 @@ const fallback: Record<string, string> = {
   '×': 'x',
 };
 const white = 0xffffffff;
+/** A globe's regions where no war is told: nobody's known, and none attacked. */
+const NO_WAR = { held: 0, attacked: 0 };
 
 // A typed stream shared by every chart view. Picking follows draw order, including the active scissor.
 export class ChartPaint implements Paint {
@@ -237,7 +239,17 @@ export class ChartPaint implements Paint {
     const size = Math.max(1, Math.round(radius));
     this.disc(this.whole(x, this.left), this.whole(y, this.top), size, 16 + this.next++, white, range);
   }
-  planet(body: World, x: number, y: number, radius: number, lon: number, lat: number, time: number, region = 0) {
+  planet(
+    body: World,
+    x: number,
+    y: number,
+    radius: number,
+    lon: number,
+    lat: number,
+    time: number,
+    region = 0,
+    ground = NO_WAR,
+  ) {
     const index = this.worldIndex.get(body.id);
     if (index === undefined) return;
     this.sphere(x, y, radius, body.ring ? 1.9 : 1.15, [
@@ -246,9 +258,9 @@ export class ChartPaint implements Paint {
       lon,
       lat,
       time,
-      Number(body.ring),
+      Number(body.ring) + 2 * ground.attacked,
       region,
-      0, // Neutral borders. No room-issued holdings yet.
+      ground.held,
     ]);
   }
   sun(x: number, y: number, radius: number, palette: number, time: number) {

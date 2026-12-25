@@ -1,5 +1,6 @@
 // Bearings use the wrist map's axes. Behind the pilot, pins stop at the
 // edge of the tape and a chevron indicates the shorter turn.
+import { inkOf, type PostHolder } from '../../platform/postMark.ts';
 import { compassPin } from './compassPin.ts';
 import { intakeGuide } from './intake.ts';
 import type { Run } from '../run.ts';
@@ -18,6 +19,9 @@ export interface Waypoint {
   bearing: number;
   distance: number;
   id: number;
+  /** A command post's letter, in place of a number, and whose it is. */
+  letter?: string;
+  side?: PostHolder;
   focus: boolean;
   progress: number;
   threat?: 'boss' | 'contact';
@@ -198,14 +202,24 @@ export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly
   ctx.globalAlpha = 1;
   // The sight index and each pin stay within one 20-pixel band.
   let sight = white;
-  for (const { x, stem, turn, id, focus, threat, aid, supply: rounds, distance } of marks) {
-    const tone = threat ? '#ff7769' : aid ? white : rounds ? '#9edaff' : focus ? '#85f8db' : amber;
+  for (const { x, stem, turn, id, letter, side, focus, threat, aid, supply: rounds, distance } of marks) {
+    const tone = letter
+      ? inkOf(side ?? null)
+      : threat
+        ? '#ff7769'
+        : aid
+          ? white
+          : rounds
+            ? '#9edaff'
+            : focus
+              ? '#85f8db'
+              : amber;
     // The tail stands on the true bearing, also where two pins have parted.
     if (!turn) fill(stem, 29, 1, 3, tone);
     if (Math.abs(stem) < 2) sight = tone;
     compassPin(ctx, x, 22, tone, {
-      ...{ id, framed: focus, threat: !!threat, aid: !!aid },
-      hollow: !focus && !aid && !rounds && distance > nearest,
+      ...{ id: letter ?? id, framed: focus, threat: !!threat, aid: !!aid },
+      hollow: !focus && !aid && !rounds && (letter ? side !== 'ours' : distance > nearest),
     });
     if (turn && x === turn * span) {
       for (let y = -3; y <= 3; y++) fill(x + turn * (13 - Math.abs(y)) - 1, 22 + y, 2, 1, tone);

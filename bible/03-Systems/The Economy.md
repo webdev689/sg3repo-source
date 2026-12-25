@@ -82,8 +82,10 @@ weapon model costs 550 more over its ten levels, or 5,500 for all ten models
   rarer it is likely to be ([[The Crew Between Missions]]).
 - In open country Alloy lies by the camps, the caches and the jobs, and the Shards far from all of them
   (`sortiePlan.ts`). The case lies by the strongest camp that no job sends the squad to. In a walled place Alloy lies
-  along the streets, and the Shards and the case in the alleys (`holdGround.ts`). 156 missions on 28 of the map's
-  places each had all of theirs, and in open country every one on ground a soldier can walk to.
+  along the streets, and the Shards and the case in the alleys (`holdGround.ts`). In a [[Conquest]] Alloy lies by the
+  posts, the Shards far from them and the case by the enemy's last post, all of it off the vehicles' lane
+  (`conquestPlan.ts`). 156 missions on 28 of the map's places each had all of theirs, and in open country every one on
+  ground a soldier can walk to.
 - A find is marked with a light, taken by holding E, and counted on the wrist (`finds.ts`). The end card says what the
   mission paid.
 

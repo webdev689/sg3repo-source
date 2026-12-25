@@ -31,6 +31,9 @@ export interface Well {
 
 /** How strong an enemy is, weakest first (`crates/mission/src/rank.rs`). */
 export type Rank = 'lesser' | 'minor' | 'major' | 'elite' | 'miniboss' | 'boss';
+/** Whose soldier he is. */
+export type Army = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset';
+
 /** The soldiers any faction fields: a carbine, a heavy carbine, a marksman's rifle. */
 export type SoldierClass = 'light' | 'heavy' | 'scout';
 
@@ -40,7 +43,7 @@ export interface SoldierState {
   rifle?: {
     class: SoldierClass;
     /** Whose armour, helmets and gun he wears. */
-    faction: 'Crimson' | 'Dorset' | 'Jovian' | 'Saturnian';
+    faction: Army;
     /** The Honorblade is out, from the first frame of its warning. */
     blade: boolean;
     /** How far the warning before a shot has run, 0 to 1. */
@@ -79,6 +82,8 @@ export interface SoldierState {
   take?: number;
   mirror?: boolean;
   limp?: boolean;
+  /** His hands are on one of the squad, in a fight for posts, to bring them back. */
+  tends?: boolean;
   finishSide?: -1 | 1;
   finishAt?: number;
   finishZone?: 'head' | 'chest' | 'gut' | 'arm' | 'leg' | 'blast';

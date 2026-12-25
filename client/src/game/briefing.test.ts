@@ -8,6 +8,9 @@ import type { Pad } from '../platform/input.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import { missionSeed } from '../mission/operations/missionAt.ts';
+import type { Reported } from '../net/warLink.ts';
+import type { Sides } from '../../../shared/war/cause.ts';
+import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import { Briefing } from './briefing.ts';
 import type { Place, Play } from './deployment.ts';
 import { fileOf, KIT, padOf, runAt, shellAt } from './shellForTests.ts';
@@ -44,6 +47,7 @@ class Room {
   bound = (start: Start) => void this.bounds.push(start);
   lands = () => undefined;
   tick = () => undefined;
+  holds = () => undefined;
   leave = () => void this.left++;
 }
 const soldier = {
@@ -60,10 +64,11 @@ const mate = (player: number, more: Partial<Mustered> = {}): Mustered => ({
   ...{ ready: false, down: false, squad: [soldier] },
   ...more,
 });
-const planned: Planned = { ...{ at: site.at, kind: 'open', level: 2, drop: null, day: 20_000, won: 0 } };
+const planned: Planned = { ...{ at: site.at, kind: 'open', level: 2, drop: null, day: 20_000, won: 0, cause: null } };
 /** The Company as its room tells the commander `player` of it. */
 const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<Rally> = {}): Rally => ({
-  ...{ player, commanders, led: true, seat: null, planned, count: null, wait: null, start: null, refused: false },
+  ...{ player, commanders, led: true, seat: null, planned, count: null, wait: null, start: null, refused: null },
+  told: null,
   ...{ paid: 0, ...more },
 });
 
@@ -73,9 +78,15 @@ const paid = (credits: number) => {
   return { bank: { ...none, credits }, field: none };
 };
 
-function pad(room: Room | null = null, credits = 6960) {
-  const company = { gathered: !!room };
+interface Around {
+  /** What their missions paid, which opens every difficulty unless it is less. */
+  readonly credits?: number;
+  readonly link?: { war: Reported | null; hour: number } | null;
+  readonly armies?: (sides: Sides) => Promise<unknown>;
+}
+function pad(room: Room | null = null, { credits = 6960, link = null, armies = () => Promise.resolve() }: Around = {}) {
   const said: (BriefingSaid | null)[] = [],
+    pads = { room, leader: room && ('Pilot 1' as string | null) },
     gone: [Place, MissionGround, MissionFile][] = [],
     down: { to: { at: string }; made: Play; ground: MissionGround }[] = [],
     page = {
@@ -89,8 +100,8 @@ function pad(room: Room | null = null, credits = 6960) {
   const briefing = new Briefing(
     page,
     KIT.guns,
-    room,
-    () => company.gathered,
+    () => pads,
+    link,
     (to, begin) =>
       begin(
         {
@@ -99,6 +110,7 @@ function pad(room: Room | null = null, credits = 6960) {
         },
         fileOf({ alias: 'Rook' }),
       ),
+    armies,
     () => 20_000,
   );
   const ask = (...asked: BriefingChoice[]) =>
@@ -113,7 +125,7 @@ function pad(room: Room | null = null, credits = 6960) {
     assert.ok('map' in last);
     return last;
   };
-  return { said, gone, down, page, shell, briefing, ask, map, company };
+  return { said, gone, down, page, shell, briefing, ask, map, pads };
 }
 
 const supplies = { pouch: true, patch: 2 } as const;
@@ -236,6 +248,33 @@ test('the rest of a Company see the mission as it is chosen, and are ready only 
   assert.equal((await map()).map.level, 4);
 });
 
+test('a commander picks no harder than their level opens, nor goes on with a harder one they come to lead', async () => {
+  const alone = pad(null, { credits: 1259 });
+  alone.briefing.open(alone.shell, site);
+  const [first] = alone.said;
+  assert.ok(first && 'open' in first);
+  assert.equal(first.open.commanderLevel, 9);
+  alone.ask({ action: 'mission', mission: 'open', level: 4 });
+  assert.equal((await alone.map()).map.level, 1);
+
+  const room = new Room(),
+    { shell, briefing, ask, map } = pad(room, { credits: 1260 });
+  briefing.open(shell, site);
+  const hard = { ...planned, level: 4 };
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: hard });
+  ask();
+  assert.equal((await map()).map.level, 4, 'they go along on any their leader opens');
+  room.rally = rallyOf(2, [mate(2), mate(1)], { planned: hard });
+  ask();
+  assert.equal(room.told.at(-1)!.flight!.level, 2);
+});
+
+test('a landing site is gone to with a mission its front has, whatever was picked last', () => {
+  const war = warWith({ region: site.at, attacker: 'Jovian', defender: 'Dorset' }) as Reported;
+  const { briefing } = pad(null, { link: { war, hour: HOUR_NOW } });
+  assert.equal(briefing.flightTo(site).kind, 'conquest');
+});
+
 test('one who does not choose the landing marks where they would, for as long as the mission is the same', async () => {
   const room = new Room(),
     { said, shell, briefing, ask, map } = pad(room);
@@ -262,38 +301,17 @@ test('one who does not choose the landing marks where they would, for as long as
   assert.equal(room.told.at(-1)!.mark, null, 'whoever leads lands them there');
 });
 
-test('a commander picks no harder than their level opens, nor goes on with a harder one they come to lead', async () => {
-  const alone = pad(null, 1259);
-  alone.briefing.open(alone.shell, site);
-  const [first] = alone.said;
-  assert.ok(first && 'open' in first);
-  assert.equal(first.open.commanderLevel, 9);
-  alone.ask({ action: 'mission', mission: 'open', level: 4 });
-  assert.equal((await alone.map()).map.level, 1);
-
-  const room = new Room(),
-    { shell, briefing, ask, map } = pad(room, 1260);
-  briefing.open(shell, site);
-  const hard = { ...planned, level: 4 };
-  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: hard });
-  ask();
-  assert.equal((await map()).map.level, 4, 'they go along on any their leader opens');
-  room.rally = rallyOf(2, [mate(2), mate(1)], { planned: hard });
-  ask();
-  assert.equal(room.told.at(-1)!.flight!.level, 2);
-});
-
 test('a guest whose Company ends is not left with the landing its leader set', () => {
   for (const [player, stays] of [
     [2, false],
     [1, true],
   ] as const) {
     const room = new Room();
-    const { shell, briefing, ask, company } = pad(room);
+    const { shell, briefing, ask, pads } = pad(room);
     briefing.open(shell, stays ? site : undefined);
     room.rally = rallyOf(player, [mate(1), mate(2)]);
     ask();
-    company.gathered = false;
+    [pads.room, pads.leader] = [null, null];
     ask();
     ask();
     assert.equal(briefing.active, stays, `commander ${player}`);
@@ -334,4 +352,104 @@ test('a Company goes down as its room begins the mission, on the ground of it, a
   briefing.open(shell);
   ask({ action: 'leave' });
   assert.equal(room.left, 1);
+});
+
+test('the briefing opens on a mission its front has, and tells how the front goes as it changes', () => {
+  const front = { region: site.at, attacker: 'Lattice', defender: 'Jovian' } as const;
+  const link = { war: warWith({ ...front, bar: 0.4 }) as Reported, hour: HOUR_NOW + 1 };
+  const { said, shell, briefing, ask } = pad(new Room(), { link });
+  briefing.open(shell, site);
+  const [first] = said;
+  assert.ok(first && 'open' in first && first.open.war?.front);
+  const { kinds, bar, left, title, sides } = first.open.war.front;
+  assert.deepEqual([kinds, first.open.kind], [['hold', 'open'], 'open'], 'the kind last picked, where it has that');
+  assert.deepEqual([bar, left, title], [0.4, '47h 0m', 'The Lattice is taking it']);
+  assert.deepEqual(
+    sides.map(({ name, own }) => [name, own]),
+    [
+      ['Lattice', false],
+      ['Jovian', true],
+    ],
+  );
+  const wars = () => said.filter((each) => each && 'war' in each).length;
+  ask();
+  ask();
+  assert.equal(wars(), 0, 'nothing is said that has not changed');
+  link.war = warWith({ ...front, bar: 0.3 });
+  ask();
+  link.war = warWith();
+  ask();
+  assert.equal(wars(), 2);
+  const last = said.at(-1)!;
+  assert.ok('war' in last && last.war.front === null);
+  // Two factions have one kind of mission between them.
+  link.war = warWith({ region: site.at, attacker: 'Jovian', defender: 'Dorset' });
+  briefing.open(shell, site);
+  const again = said.findLast((each) => each && 'open' in each)!;
+  assert.ok('open' in again && again.open.kind === 'conquest');
+});
+
+test('one who joins a Company at the pads is taken to its own', () => {
+  const room = new Room(),
+    { said, shell, briefing, ask, pads } = pad(room);
+  pads.leader = null;
+  briefing.open(shell, site);
+  assert.ok(said[0] && 'open' in said[0] && said[0].open.shared);
+  pads.leader = 'Pilot 1';
+  assert.equal(ask(), true);
+  assert.equal(room.left, 1, 'their own pads are left');
+  const again = said.at(-1)!;
+  assert.ok('open' in again && again.open.shared);
+});
+
+test('a fight between factions is shown once its soldiers are there, by the posts a side holds, whichever side it is', async () => {
+  const ours: Sides = { ours: 'Jovian', theirs: 'Dorset', attacks: true, garrison: 'theirs' },
+    fight = (sides: Sides): Planned => ({
+      ...{ ...planned, at: 'calyx/battle-reef', kind: 'conquest' },
+      cause: { front: 4, sides },
+    }),
+    asked: [Sides, () => void][] = [];
+  const room = new Room(),
+    armies = (sides: Sides) => new Promise<void>((loaded) => void asked.push([sides, loaded])),
+    { said, shell, briefing, ask, map } = pad(room, { armies }),
+    maps = () => said.filter((each) => each && 'map' in each).length;
+  briefing.open(shell);
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: fight(ours) });
+  ask();
+  await new Promise(setImmediate);
+  assert.deepEqual(
+    [asked.map(([sides]) => sides), maps()],
+    [[ours], 0],
+    'nobody goes down before the armies are there',
+  );
+  asked[0]![1]();
+  const { map: shown, drop } = await map();
+  assert.equal(shown.kind, 'conquest');
+  assert.equal(shown.posts.map(({ letter }) => letter).join(''), 'ABCDE');
+  const held = shown.posts.filter(({ holder }) => holder === 'ours');
+  assert.equal(held.length, 1, 'an attacker starts with one post');
+  const from = (post: { x: number; z: number }, to: { x: number; z: number }) =>
+    Math.hypot(post.x - to.x, post.z - to.z);
+  assert.ok(from(held[0]!, drop) < 80, 'they land by it');
+  assert.equal(drop.moved, 0);
+
+  // A point by the enemy's post brings them to their own nearest, and says how far that is.
+  const enemy = shown.posts.find(({ holder }) => holder === 'theirs')!,
+    spot = { x: enemy.x, z: enemy.z };
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: { ...fight(ours), drop: spot } });
+  ask();
+  const moved = said.at(-1)!;
+  assert.ok('drop' in moved && moved.drop.moved > 90 && from(held[0]!, moved.drop) < 80);
+
+  // The same place from the other side is another fight.
+  const defends: Sides = { ...ours, ours: 'Dorset', theirs: 'Jovian', attacks: false, garrison: 'ours' };
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: fight(defends) });
+  ask();
+  assert.deepEqual(asked.at(-1)![0], defends);
+  asked.at(-1)![1]();
+  assert.equal(
+    (await map()).map.posts.filter(({ holder }) => holder === 'ours').length,
+    2,
+    'a defender starts with two',
+  );
 });

@@ -46,8 +46,8 @@ export function pose(actor: SoldierState & { age: number }, dir: number) {
 
 export type Pose = ReturnType<typeof pose>;
 
-/** The kit's own soldier: every cell of every fall in its first take, its joints and its body's masks. */
-export class Dorset extends Spans {
+/** An army's first soldier: every cell of every fall in its first take, its joints and its body's masks. */
+export class FallPack extends Spans {
   private readonly maskIndex: Uint32Array;
   private readonly masks: Uint32Array;
   private readonly joints: Uint8Array;
@@ -58,7 +58,7 @@ export class Dorset extends Spans {
     this.maskIndex = new Uint32Array(bytes, 12 + anchorBytes, cells - short + 1);
     const maskStart = this.maskIndex.byteOffset + this.maskIndex.byteLength;
     this.masks = new Uint32Array(bytes, maskStart, this.maskIndex[cells - short]);
-    if (maskStart + this.masks.byteLength !== 12 + this.extra.length) throw Error('Invalid Dorset body masks');
+    if (maskStart + this.masks.byteLength !== 12 + this.extra.length) throw Error('Invalid body masks');
   }
 
   /** The separate body sheet's opaque footprint, already aligned with full-cell travel. */

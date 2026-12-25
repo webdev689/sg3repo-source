@@ -104,10 +104,10 @@ impl Sortie {
         self.wait = rules.wait;
         let mut mouths = Vec::new();
         if let Some(land) = &run.land {
-            let first = self.beside(land, at, NEAR[0], NEAR[1]).unwrap_or(at);
+            let first = land.beside(&mut self.random, at, NEAR[0], NEAR[1]).unwrap_or(at);
             mouths.push(first);
             for _ in 1..rules.mouths {
-                mouths.extend(self.beside(land, first, ABOUT[0], ABOUT[1]));
+                mouths.extend(land.beside(&mut self.random, first, ABOUT[0], ABOUT[1]));
             }
         }
         for [x, z] in &mouths {
@@ -130,7 +130,7 @@ impl Sortie {
         for n in 0..count {
             let Some(land) = &run.land else { return };
             let mouth = breach.mouths[n as usize % breach.mouths.len()];
-            let spot = self.beside(land, mouth, 0.3, 3.).unwrap_or(mouth);
+            let spot = land.beside(&mut self.random, mouth, 0.3, 3.).unwrap_or(mouth);
             self.recruit(run, breach.band, spot, breach.below, 0.);
             breach.below -= 1;
             if let Some(foe) = run.host.last_mut() {

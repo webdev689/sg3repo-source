@@ -53,7 +53,7 @@ export function cap(key: string, x: number, y: number, tint = paper) {
   } else text(key, x, y + 3.5, 10, night, 'center', 'Space');
 }
 
-export function marker(x: number, y: number, id: number, active: boolean, tint: string, done = false) {
+export function marker(x: number, y: number, id: number | string, active: boolean, tint: string, done = false) {
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
   ctx.rotate(Math.PI / 4);

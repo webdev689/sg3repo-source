@@ -39,8 +39,8 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
 - **Of a horde, only the bodies in view are posed.** On a mission a body casts no shadow but the one at its feet, so
   one out of view changes nothing the player sees.
 - **What stands still on a mission is built once.** The gates, the machine, the way out, the camps' growth, an open
-  breach, the supply cases and rubble that has come to rest are kept with `g.cache`, each built again only when it
-  changes. Drawn anew each frame, broken cover slowed a mission more the longer it was fought over.
+  breach, the supply cases, the command posts and rubble that has come to rest are kept with `g.cache`, each built
+  again only when it changes. Drawn anew each frame, broken cover slowed a mission more the longer it was fought over.
 - **A mission's rules are built for speed.** A page plays the ticks the room has yet to answer again each time word
   comes from it, so its share of the work grows with the horde and with the player's delay ([[The Shared Mission]]).
 - **A battery saver on a touch screen.** On, the game draws at most 30 frames a second

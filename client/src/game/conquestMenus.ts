@@ -1,16 +1,20 @@
 // The directory and map key share the game's canvas and input regions.
 // Only the body scrolls. A clipped row cannot mask a fixed tool.
-import { type Paint, type ChartState, survey } from './conquestTypes.ts';
+import { type Paint, type ChartState, allegiance } from './conquestTypes.ts';
 
 import { border, kit, metal, heading as section } from './conquestSurface.ts';
+import { axisOver, clashColor, clashMark, emblem } from './conquestFronts.ts';
+import { drawReport } from './conquestLog.ts';
+import { type Clash, standing } from './conquestWar.ts';
+import { holderColor } from './frontWords.ts';
 
 const { gold, muted, text: pale, line: edge } = kit;
 export function drawMenus(ui: Paint, state: ChartState, width: number, height: number): number {
   const { modal, world, data, hover } = state;
-  if (!modal) return 0;
+  if (!modal || (modal === 'war' && !state.theater)) return 0;
   const short = height < 470,
     narrow = width < 600;
-  const maxima = { worlds: [790, 740], guide: [620, 630] } as const;
+  const maxima = { worlds: [790, 740], guide: [620, 630], war: [680, 640] } as const;
   const [maxWidth, maxHeight] = maxima[modal];
   const w = Math.min(maxWidth, width - (narrow ? 12 : 36)),
     h = Math.min(maxHeight, height - (short ? 10 : 32));
@@ -25,7 +29,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
   const keys = typing ? Math.min(184, Math.floor(h * 0.4)) : 0;
   const bottom = y + h - keys;
   const { factions, worlds } = data;
-  const titles = { worlds: 'World index', guide: 'Map key' };
+  const titles = { worlds: 'World index', guide: 'Map key', war: 'War report' };
   const close = 'dir-close';
   const size = narrow || short ? 12 : 14;
   function band(id: string, x: number, y: number, wide: number, high: number, chosen = false) {
@@ -69,14 +73,14 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
   const aside = right - 86;
   const mark = short || narrow ? 17 : 22;
   const start = left + mark + 11;
-  ui.image(modal === 'worlds' ? 'icon-field' : 'icon-log', left + mark / 2, mid, mark, mark, gold);
+  ui.image({ worlds: 'icon-field', guide: 'icon-log', war: 'icon-war' }[modal], left + mark / 2, mid, mark, mark, gold);
   ui.text(title, start, mid, font, pale, 'display', 'left', aside - start - 8);
   const end = start + ui.width(title, font, 'display') + 12;
-  const emblem = data.sectors.indexOf(state.sector);
-  if (emblem >= 0 && end < x + w / 2 - 31) {
+  const badge = data.sectors.indexOf(state.sector);
+  if (badge >= 0 && end < x + w / 2 - 31) {
     const middle = x + w / 2;
     ui.rect(end, mid, middle - 20 - end, 1, kit.rail[1]);
-    ui.image('crest' + emblem, middle, mid, 22, 22, muted);
+    ui.image('crest' + badge, middle, mid, 22, 22, muted);
     ui.rect(middle + 20, mid, aside - 12 - middle - 20, 1, kit.rail[1]);
   }
   metal(ui, aside, mid - 16, 86, 32, 'plate', hover === close);
@@ -133,6 +137,17 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       top += step * Math.ceil(filters.length / perRow) + 4;
     }
   }
+  if (modal === 'war') {
+    const { theater } = state,
+      half = span / 2;
+    const tabs = [
+      ['all', `Fronts: ${theater!.war.fronts.length}`],
+      ['log', 'War log'],
+    ] as const;
+    for (const [slot, [key, label]] of tabs.entries())
+      button('dir-' + key, label, left + slot * half, top + 6, half - 2, 36, state.filter === key);
+    top += 48;
+  }
   ui.clip({ x, y: top, w, h: bottom - top });
   const gap = short ? 8 : pad;
   const first = top - Math.max(0, state.scroll) + gap;
@@ -174,7 +189,14 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       if (here)
         ui.image('icon-ship', left + 63 + Math.min(ui.width(item.name, size), span * 0.25), centre, 11, 11, kit.ice);
       if (!narrow) ui.text(system?.name ?? '', left + span * 0.45, centre, size, muted, 'signal', 'left', span * 0.23);
-      ui.text(survey(item), right - 14, centre, size, muted, 'mono', 'right', span * 0.3);
+      const known = standing(state.theater, item.id);
+      const tone = known?.holder ? holderColor(known.holder) : muted;
+      ui.text(allegiance(state, item), right - 14, centre, size, tone, 'mono', 'right', span * 0.3);
+      known?.fights
+        .slice(0, span < 480 ? 1 : 3)
+        .forEach((fight, slot) =>
+          clashMark(ui, fight.clash, clashColor(fight), left + span * 0.38 - slot * 19, centre, 7, null),
+        );
       cursor += 49;
     }
     if (cursor === first) {
@@ -183,6 +205,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       cursor += 42;
     }
   }
+  if (modal === 'war') cursor = drawReport(ui, state, first, { left, top, bottom, span, size });
   if (modal === 'guide') {
     cursor = heading('Fronts', 'Andromeda', left, cursor, span);
     cursor =
@@ -192,10 +215,49 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
         cursor,
         span,
       ) + 18;
+    const told = !!state.theater;
+    if (told) {
+      const marks: readonly [Clash, string, string][] = [
+        ['contest', '#ff7461', 'Two factions fight for a region. Nobody else can.'],
+        ['incursion', holderColor('Lattice'), 'The Lattice is taking a region. Any faction can stop it.'],
+        ['reclaim', kit.ice, 'Land to take. Whoever fights most for it keeps it.'],
+      ];
+      cursor =
+        paragraph(
+          'Only regions on a front have missions. A moving line shows where an attack comes from.',
+          left,
+          cursor,
+          span,
+        ) + 6;
+      for (const [clash, color, words] of marks) {
+        clashMark(ui, clash, color, left + 17, cursor + 17, 10, null);
+        cursor = Math.max(cursor + 40, paragraph(words, left + 44, cursor + 10, span - 44) + 6);
+      }
+      axisOver(ui, left + 17, cursor + 38, 8, state.time);
+      cursor =
+        Math.max(
+          cursor + 58,
+          paragraph(
+            'The Axis comes to one planet and takes several regions at once.',
+            left + 44,
+            cursor + 22,
+            span - 44,
+          ),
+        ) + 14;
+    }
     cursor = heading('Control', 'Region majority', left, cursor, span);
     cursor =
       paragraph(
-        'A faction needs more than half of all regions to hold a world. Hatched plates and dashes mean there is no current report.',
+        'A faction needs more than half of all regions to control a planet, and all of them to dominate it.',
+        left,
+        cursor,
+        span,
+      ) + 2;
+    cursor =
+      paragraph(
+        told
+          ? 'Solid land belongs to whoever controls the planet. Squads of that faction get what the planet gives.'
+          : 'Hatched plates and dashes mean there is no current report.',
         left,
         cursor,
         span,
@@ -207,16 +269,19 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       cursor += 42;
     });
     cursor = heading('Lattice', 'Hostile activity', left, cursor + 14, span);
+    if (told) emblem(ui, 'Lattice', left + 17, cursor + 15, 26);
     cursor =
       paragraph(
-        'A faction can hold a region under attack. Without a Lattice report, its threat level is unknown.',
-        left,
+        told
+          ? 'The Lattice takes a region if nobody defends it, then spreads to the land beside it.'
+          : 'A faction can hold a region under attack. Without a Lattice report, its threat level is unknown.',
+        told ? left + 44 : left,
         cursor,
-        span,
+        told ? span - 44 : span,
       ) + 17;
     cursor = heading('Navigation', 'Map controls', left, cursor, span);
     cursor = paragraph(
-      'Drag to turn or pan after zooming. Use Q and E to rotate, T to change view, M to find worlds and Enter to inspect. Escape goes back a level. B returns to the bridge.',
+      'Drag to turn or pan after zooming. Use Q and E to rotate, T to change view, M to find worlds, F for the war report and Enter to inspect. Escape goes back a level. B returns to the bridge.',
       left,
       cursor,
       span,
