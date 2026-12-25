@@ -376,12 +376,14 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
     if (by) store(by);
   }
   const { x, z } = camps[0]!,
+    // The first of the strongest that no job sends the squad to.
+    best = camps.slice(1).reduce((one, other) => (campRadius[other.size] > campRadius[one.size] ? other : one)),
     things = [...spots, ...camps.flatMap(({ nests }) => nests), ...stores];
   // Somebody holds each place of the other two jobs from the start.
   const garrisons = work.map(({ x, z }): Camp => ({ size: 'post', nests: [], x, z }));
   return {
     ...{ region, parts, ground, centre, level: difficulty, camps: [...camps, ...garrisons], exit, caches: stores },
-    finds: strew([...camps, ...stores, ...spots], things, shuffled(stands, r), findsAt(difficulty)),
+    finds: strew([...camps, ...stores, ...spots], best, things, shuffled(stands, r), findsAt(difficulty)),
     jobs: [
       { task: 'machine', ...machine! },
       { task: 'nest', camp: 0, x, z },
@@ -390,9 +392,16 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
   };
 }
 
-/** What there is to find: Alloy beside the places a squad has reason to go to, one at each as far as they go round, and
- *  the Shards out where none do. `free` is the ground anyone can stand on, in no order. */
-function strew(places: readonly XZ[], things: readonly XZ[], free: readonly XZ[], count: ReturnType<typeof findsAt>) {
+/** What there is to find: Alloy beside the places a squad has reason to go to, one at each as far as they go round,
+ *  the Shards out where none do, and the weapon case beside the camp that is `best` guarded. `free` is the ground
+ *  anyone can stand on, in no order. */
+function strew(
+  places: readonly XZ[],
+  best: XZ,
+  things: readonly XZ[],
+  free: readonly XZ[],
+  count: ReturnType<typeof findsAt>,
+) {
   const finds: Find[] = [],
     clear = (at: XZ) => [...things, ...finds].every((other) => distance(other, at) > crate),
     lay = (kind: Find['kind'], at: XZ | undefined) => at && finds.push({ kind, count: pile[kind], x: at.x, z: at.z });
@@ -406,11 +415,10 @@ function strew(places: readonly XZ[], things: readonly XZ[], free: readonly XZ[]
     );
   }
   const [from, to] = strewn;
-  for (let n = 0; n < count.alloy; n++) {
-    const by = places[n % places.length]!,
-      beside = free.find((at) => distance(at, by) > from && distance(at, by) < to && clear(at));
-    lay('alloy', beside ?? free.find(clear));
-  }
+  const beside = (by: XZ) =>
+    free.find((at) => distance(at, by) > from && distance(at, by) < to && clear(at)) ?? free.find(clear);
+  for (let n = 0; n < count.alloy; n++) lay('alloy', beside(places[n % places.length]!));
+  for (let n = 0; n < count.weapon; n++) lay('weapon', beside(best));
   return finds;
 }
 

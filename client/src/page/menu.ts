@@ -42,13 +42,14 @@ import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.t
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { AppPart } from './menuDesktop.ts';
+import { type Asked, openConfirm } from './menuConfirm.ts';
 import { firstOf } from './menuFirst.ts';
 import { openOutcome } from './menuOutcome.ts';
 import { openCommission } from './registryForm.ts';
 import { OperationsDesk } from './operationsDesk.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
-import { SKIP, PLAYING, clearCard, covering, completeCard, defeatCard, freshPrefs } from './menuText.ts';
+import { SKIP, PLAYING, covering, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 export { readPrefs };
 
@@ -326,11 +327,24 @@ export class Menus implements Panel {
         : 'This session only: device storage is unavailable.';
   }
 
-  private restoreSettings() {
+  /** Back to the settings from a question asked over them, at the control `asker` that asked it. */
+  restoreSettings(asker: string) {
     if (!this.paused) return;
     this.open(this.paused);
     this.pauseSelect(TAB_COUNT - 1);
-    recordFocus(this.part('clear'));
+    recordFocus(this.part(asker));
+  }
+  /** Puts this device's settings back as they were at first. */
+  resetSettings() {
+    try {
+      this.storage().removeItem(PREFS_KEY);
+      this.deviceSettings = undefined;
+    } catch {
+      this.deviceSettings = false;
+    }
+    const view = this.page.defaultView ?? window;
+    this.prefs = freshPrefs(view.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.send({ kind: 'prefs', prefs: this.prefs });
   }
   /** Lets go of the parts of the menu open that hold something, as it closes or another opens over it. */
   private letGo(): void {
@@ -342,7 +356,7 @@ export class Menus implements Panel {
     this.operations = null;
   }
   /** Opens `kind`, in place of any menu open. */
-  open(menu: Menu | { readonly kind: 'clear' }): void {
+  open(menu: Menu | Asked): void {
     if (menu.kind === 'commanders' && this.commanders) return this.commanders.update(menu);
     if (menu.kind === 'operations' && this.operations) return this.operations.update(menu);
     this.letGo();
@@ -389,21 +403,8 @@ export class Menus implements Panel {
         this.openPaused(menu);
         break;
       case 'clear':
-        panel.innerHTML = clearCard();
-        this.click('keep', () => this.restoreSettings());
-        this.click('erase', () => {
-          try {
-            this.storage().removeItem(PREFS_KEY);
-            this.deviceSettings = undefined;
-          } catch {
-            this.deviceSettings = false;
-          }
-          const view = this.page.defaultView ?? window;
-          this.prefs = freshPrefs(view.matchMedia('(prefers-reduced-motion: reduce)').matches);
-          this.send({ kind: 'prefs', prefs: this.prefs });
-          // A device reset must not invoke the worker's return-to-title action.
-          this.restoreSettings();
-        });
+        this.settingGroup = this.part('pauseView3').dataset['category'] ?? 'audio';
+        openConfirm(this, menu);
         break;
       case 'defeat':
         panel.innerHTML = defeatCard(menu.respawn, this.prefs.story);
@@ -469,13 +470,12 @@ export class Menus implements Panel {
       this.refused = (why) => account.refused(why);
     }
     this.click('continue', () => this.resume());
-    this.click('return', () => this.choose({ kind: 'saveTitle' }));
+    const goes = (to: 'saveTitle' | 'switchCommander') => () =>
+      run.shared ? this.open({ kind: 'clear', leaves: { to, alone: !!run.alone } }) : this.choose({ kind: to });
+    this.click('return', goes('saveTitle'));
     if (!run.practice) {
-      this.click('switch', () => this.choose({ kind: 'switchCommander' }));
-      this.click('clear', () => {
-        this.settingGroup = settings.dataset['category'] ?? 'audio';
-        this.open({ kind: 'clear' });
-      });
+      this.click('switch', goes('switchCommander'));
+      this.click('clear', () => this.open({ kind: 'clear' }));
     }
     this.app?.fill();
   }
@@ -540,7 +540,7 @@ export class Menus implements Panel {
       if (run.primary && !run.rescue) {
         const root = this.part('pause');
         const busy = run.canOperate ? null : 'Finish your current action and sheathe the blade to change weapons.',
-          refused = run.shared ? 'On a Company mission you keep the weapon you came with.' : busy;
+          refused = run.shared ? 'On a mission you keep the weapon you came with.' : busy;
         wireArmory(root, wireWeapon(root), run.primary, refused, (selection) =>
           this.choose({ kind: 'armory', selection }),
         );

@@ -73,6 +73,12 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
   );
   assert.match(rolls, />Isotope<\/b> · Level 1/, 'and its name, for who cannot tell the colours apart');
   assert.match(gunName(board, book, issued!), /^Sentry · /);
+  assert.doesNotMatch(own, /Brought home/);
+  const report = { id: 'm1', at: now, place: 'Relay', objective: 'Open country', primary: true, credits: 100 };
+  const flown = { ...report, success: true, results: [], saved: [], found: { variant: 1, tier: 2 } };
+  const life = { ...rest.life, report: flown };
+  const home = consoleBoard(data, { ...rest, life, board, who: lead!.id, gun: issued!.id }, book);
+  assert.match(home, new RegExp(`Brought home: <b style="color:${gradeInk[2]}">Rare</b> Sentry · Burst`));
   const other = consoleBoard(data, { ...rest, board, who: lead!.id, gun: spare!.id }, book);
   assert.match(other, new RegExp(`id="cnEquip" class="evPrimary">Equip ${lead!.call}`));
   assert.match(other, / · Spare<\/small>/);

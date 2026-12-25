@@ -19,13 +19,16 @@ export interface LootHaul {
 export type CommandBank = Pick<LootBalance, 'credits' | 'alloy'>;
 
 export type LootKind = 'credits' | 'alloy' | 'medkit';
-/** What lies on the ground: loot for the pack, Shards for the squad, or ammo, which goes straight into the primary's
- *  reserve. */
-export type DropKind = LootKind | 'shards' | 'ammo';
+/** What lies on the ground: loot for the pack, Shards for the squad, a weapon case, or ammo, which goes straight into
+ *  the primary's reserve. */
+export type DropKind = LootKind | 'shards' | 'weapon' | 'ammo';
 
 /** An item as players read it: its kind and its rarity. */
 export type LootLabel = { readonly kind: DropKind; readonly tier: number };
-const names = { credits: 'Credits', alloy: 'Alloy', shards: 'Shards', medkit: 'Medpatch', ammo: 'Ammo' };
+const names = {
+  ...{ credits: 'Credits', alloy: 'Alloy', shards: 'Shards', weapon: 'Weapon case' },
+  ...{ medkit: 'Medpatch', ammo: 'Ammo' },
+};
 const tiers = ['Common', 'Uncommon', 'Rare', 'Legendary', 'Isotope'];
 export const lootName = (item: LootLabel): string => names[item.kind];
 export const lootTier = (tier: number): string => tiers[tier] ?? tiers[0]!;
