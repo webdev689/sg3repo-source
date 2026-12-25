@@ -16,7 +16,8 @@ and no vessel, so the game had to answer what they left open. Each answer below 
 | What happens to those inside when it is destroyed | They are thrown out and lose 45 health, but never the last 15 |
 | What it does to enemies | It runs them down at speed, and each costs it some of that speed. Its rounds, and every strike, harm enemy hulls too |
 | Where one can land | Level ground, clear for the whole hull, at least 6.5 m from the caller. The throw is walked back toward them until there is some |
-| The squad's own crew | They stay on foot and fight beside it. Only commanders take a seat |
+| The squad's own crew | They ride with the commander they follow and fire the roof gun. None of them drives ([[The Squad Rides in a Called Vehicle, and It Climbs What a Soldier Can]]) |
+| How steep a hill one climbs | Whatever a soldier can walk up |
 | Riding on the outside | Nobody does |
 | Where one is first driven | On any mission, once it is unlocked in the Ordnance tab. The intro has none to call |
 | The four factions' versions | The same vehicle for all four |

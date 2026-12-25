@@ -42,13 +42,14 @@ const parked: VehicleState = {
 /** Which way each wheel's top points, by the mesh it is. */
 function tops(car: Partial<VehicleState>) {
   const drawn = new Map<Model, Point>();
-  const g = new Proxy({ cam: { x: 0, y: 2, z: 0, yaw: 0, pitch: 0 } } as Record<string, unknown>, {
-    get: (own, key) =>
-      own[key as string] ?? (key === 'model' ? (mesh: Model, _x: Point, up: Point) => drawn.set(mesh, up) : () => {}),
-  });
+  const own: Record<string | symbol, unknown> = {
+    cam: { x: 0, y: 2, z: 0, yaw: 0, pitch: 0 },
+    model: (mesh: Model, _x: Point, up: Point) => drawn.set(mesh, up),
+  };
+  const g = new Proxy(own, { get: (known, key) => known[key] ?? (() => {}) });
   drawVehicle(g as unknown as G, { ...parked, ...car }, 1, true, () => 0);
   const { fl, fr, rl, rr } = motors.panther;
-  return [fl, fr, rl, rr].map((wheel) => drawn.get(wheel as Model)!);
+  return [fl, fr, rl, rr].map((wheel) => drawn.get(wheel)!);
 }
 
 test("a Panther's wheels roll the way it drives", () => {

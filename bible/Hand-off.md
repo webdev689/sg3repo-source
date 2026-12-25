@@ -94,9 +94,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   picked for a mission. On a mission each commander has their own four, and everyone sees, hears and is hurt by all of
   it ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]]).
 - **The vehicles are driven anywhere on a mission** ([[Called Vehicles]]), on Conquest's own: each comes down in its
-  drop frame, the Panther seats four, and their guns can run out ([[Vehicles Have Limited Ammo in the Field]]). The
-  hangar shows those its commander owns, in the vessel's paint, to visitors too
-  ([[The Hangar Holds the Vehicles a Commander Owns]]).
+  drop frame, climbs what a soldier can and takes the AI squad along
+  ([[The Squad Rides in a Called Vehicle, and It Climbs What a Soldier Can]]). The Panther seats four, and their guns
+  can run out ([[Vehicles Have Limited Ammo in the Field]]). The hangar shows those its commander owns, in the vessel's
+  paint, to visitors too ([[The Hangar Holds the Vehicles a Commander Owns]]).
 - **A mission's buildings and ground break, but never wholly** ([[Buildings and Ground Break, but Never Wholly]]):
   homes and city blocks are torn open and then brought down by weapons strong enough, towers lose their tops, parked
   cars burn out, and what is left still stops a round. A crater hides whoever is down in it, and soldiers fight from it

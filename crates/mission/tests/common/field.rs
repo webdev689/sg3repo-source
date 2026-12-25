@@ -30,7 +30,8 @@ pub fn town(solids: &[Solid], buildings: &[Building<'_>]) -> Vec<u8> {
 
 /// The same with nothing on it, rising by `rise` for each metre from a little way east of the landing.
 pub fn hill(rise: f64) -> Land {
-    Land::read(&ground::built(&field(&[], &|x, _| 12. + (x - LANDING[0] - 40.).max(0.) * rise), &[])).expect("a ground")
+    Land::read(&ground::built(&field(&[], &|x, _| 12. + mission::maths::max(x - LANDING[0] - 40., 0.) * rise), &[]))
+        .expect("a ground")
 }
 
 fn field<'a>(solids: &'a [Solid], height: &'a dyn Fn(f64, f64) -> f64) -> Ground<'a> {

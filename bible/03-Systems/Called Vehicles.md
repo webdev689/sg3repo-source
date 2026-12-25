@@ -3,6 +3,7 @@ type: system
 status: live
 code:
   - crates/mission/src/ordnance/motors.rs
+  - crates/mission/src/squad/riders.rs
   - crates/mission/src/vehicle/arms.rs
   - crates/mission/src/vehicle/boom.rs
   - crates/mission/src/vehicle/condition.rs
@@ -61,9 +62,9 @@ wait ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Mi
 | Repair, while it stands | Hold X | Hold RB, or LB in a Meerkat | Fix |
 | Put it back on its wheels | R | R3 | Stuck |
 
-The view is always from outside ([[Vehicles Are Only Seen From Outside]]). A Meerkat's sight has two marks: the
-crosshair is where its commander looks, and the ring is where a round fired now would land. The ring turns green when
-they meet.
+The view is always from outside ([[Vehicles Are Only Seen From Outside]]). Each gun's sight has two marks: the
+crosshair is where its gunner looks, and the ring is where a round fired now would land, however the hull stands. A
+Meerkat's ring turns green when they meet, and the Panther's goes.
 
 ## How it works
 
@@ -73,6 +74,8 @@ they meet.
 - **It drives in the rules** (`roam.rs`): the page's driveline over the mission's own ground, with a spring at each
   wheel, slides, jumps, rolls and dust. `crash.rs` finds what a hull meets. It breaks what a vehicle that fast would,
   pushes other hulls aside and stops at the rest.
+- **It climbs what a soldier can walk up** (`drive.rs`), from a standstill and with a full crew. A low range takes over
+  half of the hill off it, and its brakes hold it until its engine pulls.
 - **It shows its wear** (`condition.rs`, `wornShader.ts`): mud, torn paint, bent plates, cracked glass and dead lamps,
   on the side that took the blow.
 - **Its rounds are real** (`arms.rs`): each flies and drops, hits what it meets and leaves the hole its page makes.
@@ -86,6 +89,8 @@ they meet.
   each road wheel swings on its arm.
 - **Enemies fight the vehicle.** They bite and shoot the hull, which stops most of what would reach those inside.
 - **The squad shares it.** Anyone can take a free seat, and everyone sees and hears it drive, fire and burn.
+- **The AI squad rides too** (`riders.rs`): they get in with the commander they follow and fire the roof gun, and never
+  drive ([[The Squad Rides in a Called Vehicle, and It Climbs What a Soldier Can]]).
 - **Its sounds** (`motorTrack.ts`, `vehicleLoops.ts`): engine, belts, turret motor and rattle follow the load, the
   ground and the damage. The rest are on the sheet ([[Changing a Sound]]).
 
