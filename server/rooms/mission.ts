@@ -54,9 +54,12 @@ const COUNT = 3;
 const LANDS = 10;
 const ENDS = 4;
 /** Seconds a mission waits with nobody there whose it is, and may have ended after a commander was last on it for them
- *  to be paid; once all of them have left it for the pads, only as long as their last turns take to come. */
+ *  to be paid; once all of them have left it by choice, only as long as their last turns take to come. */
 const DESERTED = 60;
 const LEFT = 0.5;
+/** Seconds it stands still with nobody joined to the room at all: time for a page to be loaded anew. A timer keeps an
+ *  empty room in memory, though not for much longer than a quarter of an hour. */
+const FORSAKEN = 300;
 /** Seconds that those who are ready wait at the pads for the rest: elsewhere aboard, in the city, or not back from the
  *  last. */
 const LATE = 30;
@@ -385,7 +388,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
 
   /** Nobody is joined, so the room has no more ticks: a mission they were on waits as it is for one of them. */
   function forsake() {
-    forsaken = after(DESERTED * 1000, () => {
+    forsaken = after(FORSAKEN * 1000, () => {
       if (flown && !flown.over) settle(flown, false);
       flown = null;
     });
@@ -393,11 +396,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
 
   function fly(flight: Flown) {
     const company = [...there.values()].filter((each) => seatOf(each) >= 0);
-    // Once they have all come back by their own choice it is over. One who only lost the room may still return to it,
-    // and one who has just joined again has yet to say where they are.
-    const heard = new Set(company.filter(({ say }) => say !== NOTHING).map(seatOf));
-    const unheard = flight.seats.some((_whose, seat) => !flight.left.has(seat) && !heard.has(seat));
-    const patience = (unheard ? DESERTED : LEFT) * TICK_HZ;
+    // Once they have all come back by their own choice it is over. One who only lost the room may still return to it.
+    const patience = (flight.left.size < flight.seats.length ? DESERTED : LEFT) * TICK_HZ;
     flight.begun ||= company.every(landed) || ++flight.waited >= LANDS * TICK_HZ;
     if (!flight.begun) return;
     flight.clock = flight.door.tick();

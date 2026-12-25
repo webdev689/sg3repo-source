@@ -1,7 +1,7 @@
 //! What a mission did to each of its soldiers, by the pad they went down by and whoever played them, and how it came
 //! out: what the room that ran it pays, and what the crew's debrief is told (`shared/crew/sortie.ts`).
 
-use super::{MOST, Mate, Squad};
+use super::{MOST, Mate, Squad, apart};
 use crate::extraction::Phase as Exit;
 use crate::json::{Text, Writer};
 use crate::loot::Kind;
@@ -9,6 +9,9 @@ use crate::operation::Operation;
 use crate::run::Run;
 use alloc::string::String;
 use rules::recovery::{Recovery, State};
+
+/// How near an enemy is, metres, that nobody simply walks away from as everyone leaves: as far as a guard sees.
+const BESET: f64 = 30.;
 
 /// What hurt a soldier, as their debrief and the memorial name it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -102,7 +105,8 @@ impl Run {
     /// How the mission stands or came out, as JSON: whether its work was done and the squad got out, the Alloy and the
     /// Shards they have found, the seats of the commanders with a weapon from a case, and of each soldier, by pad,
     /// whose roster they are of and what became of them.
-    /// While it still goes on, those on their feet get back and whoever is down is left behind, as when all have gone.
+    /// While it still goes on, it is as when all have gone: whoever is down is left behind, and those on their feet get
+    /// back, but as badly as if they were carried where an enemy is near them. So leaving a fight is no way out of it.
     #[must_use]
     pub fn result_json(&self) -> String {
         let mut text = Text::default();
@@ -125,6 +129,7 @@ impl Run {
         }
         out.close("]");
         out.open("team", "[");
+        let beset = |at| self.host.iter().any(|foe| foe.hp > 0. && foe.t >= 0. && apart([foe.x, foe.z], at) < BESET);
         for slot in 0..=squad.mates.len() as u32 {
             let mate = squad.mates.iter().find(|mate| mate.slot == slot);
             let (soldier, kills, fall, aboard) = match mate {
@@ -132,7 +137,9 @@ impl Run {
                 None => (&self.soldier, self.kills, &squad.down, squad.out),
             };
             let up = fall.is_none() && (mate.is_some() || self.player.hp > 0.);
+            let at = mate.map_or([self.player.x, self.player.z], Mate::at);
             let status = match (ended.is_none() || aboard, up) {
+                (true, true) if ended.is_none() && beset(at) => "carried",
                 (true, true) => "standing",
                 (true, false) if aboard => "carried",
                 _ => "left",
