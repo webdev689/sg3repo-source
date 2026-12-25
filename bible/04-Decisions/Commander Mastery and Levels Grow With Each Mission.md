@@ -34,7 +34,7 @@ The owner may change any of them.
 | The commander's level, each gun carried and each model carried get all of it. It is not shared out | Bringing a squad costs a player nothing |
 | A model earns once for a mission, however many of the squad carried it | Four of the same gun is no faster than one |
 | The intro counts toward the commander's level, and toward no gun's | The guns of a foundry are issued after it |
-| Kills give none | Nothing is won by staying behind to farm |
+| Kills give none | Nothing is won by staying behind to farm. Since changed: the few Credits a kill rarely leaves count as pay ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]) |
 
 ### A gun's own level
 

@@ -121,6 +121,11 @@ impl Run {
         out.open("", "{");
         out.flag("primary", operation.exit().phase != Exit::Locked);
         out.flag("won", ended == Some(true));
+        out.open("credits", "[");
+        for seat in 0..self.seats() {
+            out.whole("", finds.taken(Kind::Credits, seat));
+        }
+        out.close("]");
         out.whole("alloy", finds.taken(Kind::Alloy, 0));
         out.whole("shards", finds.taken(Kind::Shards, 0));
         out.open("weapons", "[");
@@ -188,6 +193,14 @@ impl Operation {
             Self::Hold(hold) => &hold.finds,
             Self::Sortie(sortie) => &sortie.finds,
             Self::Conquest(conquest) => &conquest.finds,
+        }
+    }
+
+    pub(crate) const fn finds_mut(&mut self) -> &mut crate::spoils::Finds {
+        match self {
+            Self::Hold(hold) => &mut hold.finds,
+            Self::Sortie(sortie) => &mut sortie.finds,
+            Self::Conquest(conquest) => &mut conquest.finds,
         }
     }
 }

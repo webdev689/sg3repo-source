@@ -88,7 +88,7 @@ export function holdOrders(run: Holding, use: string): Orders {
   if (!holding(run)) return ['', [], '', ''];
   const { hold } = run,
     { attacked, open } = gates(run),
-    found = foundLine(hold.finds);
+    found = foundLine(hold);
   if (hold.exit.phase !== 'locked') return wayOrders(run, hold.exit, use);
   const machine = stop(run, hold.core, 'Machine', Math.ceil((hold.core.hp / hold.core.full) * 100) + '% left');
   if (hold.phase === 'ready')

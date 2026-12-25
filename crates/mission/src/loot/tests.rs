@@ -340,3 +340,60 @@ fn scavenger_takes_a_quarter_more_from_dropped_ammo_and_no_more_than_the_gun_hol
     assert_eq!(taken(r#""Scavenger""#, 1).0, plain * 5 / 4);
     assert_eq!(taken(r#""Scavenger""#, 4), (most, most));
 }
+
+/// A mission on a finished file, as every one is played.
+fn mission() -> Run {
+    use crate::conquest::tests::{deployed, land, orders};
+    let mut run = deployed(&mut land(7), &orders(7, 1, true));
+    run.profile.cleared = true;
+    run.profile.armory = crate::armory::Loadout::new(Gun::Dorset, 0, 0);
+    run.issue_primary(Gun::Dorset);
+    run
+}
+
+#[test]
+fn a_kill_on_a_mission_rarely_leaves_credits_or_ammo_and_nothing_else() {
+    let mut run = mission();
+    let left = |run: &mut Run, kind: Enemy, rank: Rank| {
+        let mut found = Vec::new();
+        for _ in 0..4000 {
+            run.host.clear();
+            run.loot.clear();
+            let at = run.spawn(kind, run.player.x, run.player.z - 3., 0.);
+            run.host[at].rank = rank;
+            run.kill(at);
+            assert!(run.loot.drops.len() < 2);
+            found.extend(run.loot.drops.iter().map(|drop| (drop.item.kind, drop.item.count)));
+        }
+        found
+    };
+    for (kind, rank, credits) in [(Enemy::Husk, Rank::Minor, 5), (Enemy::Soldier, Rank::Major, 10)] {
+        let found = left(&mut run, kind, rank);
+        let share = |what| found.iter().filter(|&&one| one == what).count() as f64 / 4000.;
+        assert!((0.005..0.015).contains(&share((Kind::Credits, credits))), "{kind:?} {rank:?} {found:?}");
+        assert!((0.03..0.05).contains(&share((Kind::Ammo, 1))), "{kind:?} {rank:?} {found:?}");
+        assert!(
+            found.iter().all(|&one| one == (Kind::Credits, credits) || one == (Kind::Ammo, 1)),
+            "{kind:?} {rank:?} {found:?}"
+        );
+    }
+    assert_eq!(left(&mut run, Enemy::Husk, Rank::Lesser), []);
+}
+
+#[test]
+fn credits_an_enemy_left_on_a_mission_are_kept_with_its_finds_and_out_of_the_pack() {
+    let mut run = mission();
+    let pack = run.profile.haul.field;
+    let (x, z) = (run.player.x, run.player.z);
+    for id in [40, 44] {
+        let item = Item { id, kind: Kind::Credits, tier: 0, count: 5 };
+        run.loot.drops.push(Pickup { item, from: [x, z], at: [x, 0., z], born: run.t - LAND });
+    }
+    run.sweep_loot();
+    assert!(run.loot.drops.is_empty());
+    assert_eq!(run.loot.receipts[0].item.count, 10, "the player is told of them");
+    assert_eq!(run.profile.haul.field, pack);
+    let state = parse(&run.state_json()).unwrap();
+    let told = state.get("conquest").and_then(|fight| fight.get("credits")).and_then(Value::number);
+    assert_eq!(told, Some(10.));
+}

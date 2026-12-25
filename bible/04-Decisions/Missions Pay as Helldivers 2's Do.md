@@ -31,7 +31,7 @@ The owner may change any of them.
 
 | Call | In Helldivers 2 |
 | --- | --- |
-| Credits are paid for the mission, the same to everyone in the squad. No kill on a mission leaves any | Requisition Slips are the reward for objectives and extraction |
+| Credits are paid for the mission, the same to everyone in the squad. No kill on a mission leaves any. Since changed: one rarely does ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]) | Requisition Slips are the reward for objectives and extraction |
 | The Credits climb with difficulty by its own steps: Easy, Medium, Hard, Suicide Mission and Super Helldive | +0%, +25%, +75%, +150% and +300% |
 | Alloy climbs as Common Samples do, and levels off at the top | 14 to 17 of them on Easy, 25 to 29 on Hard, 40 on Super Helldive |
 | Alloy is found by hand, shared by the whole squad, and lost if nobody gets out | The same for Samples |
@@ -56,7 +56,7 @@ The owner may change any of them.
 | Shards buy the Tailor's outfits and banner glyphs, 75 and 50 as now, in place of Credits | Super Credits buy the Superstore's wear |
 | Each mission hides two finds of 10, away from the way through, on every difficulty | Super Credits lie at small places of interest, mostly in tens |
 | A find goes to everyone in the squad at once, and stays theirs whatever happens next | The same |
-| Shards buy nothing that fights better, and are not sold for money | Here Stargrim differs: Helldivers 2 sells Super Credits. Only the owner could open that |
+| Shards buy nothing that fights better, and are not sold for money. Since changed: they will be sold ([[Shards Are Very Rare Finds, and Will Be Sold]]) | Here Stargrim differs: Helldivers 2 sells Super Credits. Only the owner could open that |
 
 So each currency has one job: Credits for the crew and its kit, Alloy for the vessel, Shards for looks.
 
@@ -100,4 +100,4 @@ Credits, supplies and grenades.
 Links: [[Alloy Is Found Only on Missions, by Hand]],
 [[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]],
 [[Utilities and Throwables Have Three Grades]], [[A New Commander Starts With No Credits]], [[Sol Court Market Walk]],
-[[Operations]]
+[[A Mission's Areas Hold Ammo, Medical Supplies and Credits to Find]], [[Operations]]
