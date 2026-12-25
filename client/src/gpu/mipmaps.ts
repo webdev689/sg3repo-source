@@ -17,12 +17,25 @@ struct Corner { @builtin(position) position: vec4f, @location(0) uv: vec2f }
 /** How many levels a `width` by `height` texture has, down to one pixel. */
 export const levels = (width: number, height: number): number => 32 - Math.clz32(Math.max(width, height));
 
+type Mipmaps = (encoder: GPUCommandEncoder, texture: GPUTexture) => void;
+const made = new WeakMap<GPUDevice, Map<GPUTextureFormat, Promise<Mipmaps>>>();
+
 /** Fills every level of a `format` texture below its first, each of its layers alone, in passes `encoder` records;
- *  the texture must be made with `levels` of them, for rendering into as well as sampling. */
-export async function mipmapper(
-  device: GPUDevice,
-  format: GPUTextureFormat,
-): Promise<(encoder: GPUCommandEncoder, texture: GPUTexture) => void> {
+ *  the texture must be made with `levels` of them, for rendering into as well as sampling. Each renderer on a device
+ *  shares the one pipeline. */
+export function mipmapper(device: GPUDevice, format: GPUTextureFormat): Promise<Mipmaps> {
+  const formats = made.get(device) ?? new Map<GPUTextureFormat, Promise<Mipmaps>>();
+  made.set(device, formats);
+  let mipmaps = formats.get(format);
+  if (!mipmaps) {
+    formats.set(format, (mipmaps = make(device, format)));
+    // One that failed is let go, so that the next to ask tries again.
+    mipmaps.catch(() => formats.delete(format));
+  }
+  return mipmaps;
+}
+
+async function make(device: GPUDevice, format: GPUTextureFormat): Promise<Mipmaps> {
   const module = device.createShaderModule({ code: MIPMAP_SHADER });
   const pipeline = await device.createRenderPipelineAsync({
     label: 'mipmaps',
