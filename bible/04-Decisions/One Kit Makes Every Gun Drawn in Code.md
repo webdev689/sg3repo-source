@@ -32,14 +32,19 @@ Then, once the owner had seen it, with a moving picture of an M16 reloaded in fi
 >
 > For the reload"
 
+And of the first reload drawn after it:
+
+> "Look at the gif again, the weapon shouldnt tilt how it tilts during the first part of the animation"
+
 ## What it settles
 
 - Every gun drawn in code is made with one kit: [[How a Gun Is Drawn in Code]]. What one gun has, the next has without
   its being made again.
 - The perspective check tests the model.
 - The gun and both hands move through the reload, and are drawn again for each picture. The reload follows the owner's
-  example: the gun lifts and rolls, the old magazine falls out by itself, the gun tilts to show its left side, the left
-  hand brings the new magazine up and pushes it home with the palm, slaps the gun's side, and goes back to its hold.
+  example: the gun lifts and leans a little to its left, 28 degrees at the most, the old magazine falls out by itself,
+  the gun tilts to show its left side, the left hand brings the new magazine up and pushes it home with the palm, slaps
+  the gun's side, and goes back to its hold.
 - The run is the game's own. Claude had drawn another, and it is gone.
 - The sights go up and come down at once, with nothing between, and the zoom with them.
 - The trial M16 has no forward assist, the round button at the back of its right side, in the hand.
