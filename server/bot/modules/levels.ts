@@ -74,7 +74,14 @@ function refusedRoles(actor: Pick<Actor, 'mayGive'>, roles: readonly string[]) {
   };
 }
 
-type Earned = { messages?: number; voice?: number; channelId?: string; quiet?: boolean };
+/** How experience was earned. With the `roles` the member holds, a level-up asks only for those that change. */
+type Earned = {
+  messages?: number;
+  voice?: number;
+  channelId?: string;
+  quiet?: boolean;
+  roles?: readonly string[];
+};
 type Row = { xp: number; level: number };
 
 /** Add experience and answer the member's row after it. A level reached is announced and rewarded once. */
@@ -118,9 +125,10 @@ export async function award(
     .run();
   const { hold, take } = rewardRoles(rewardsOf(config), reached, config.keepRewards !== false);
   const reason = `Level ${reached}`;
-  for (const role of hold)
-    await context.rest.put(`/guilds/${guildId}/members/${userId}/roles/${role}`, undefined, { reason });
-  for (const role of take) await context.rest.del(`/guilds/${guildId}/members/${userId}/roles/${role}`, { reason });
+  const path = `/guilds/${guildId}/members/${userId}/roles`;
+  const held = how.roles;
+  for (const role of hold) if (!held?.includes(role)) await context.rest.put(`${path}/${role}`, undefined, { reason });
+  for (const role of take) if (!held || held.includes(role)) await context.rest.del(`${path}/${role}`, { reason });
   if (reached < told || how.quiet) return row;
   const vars = await slotsFor(context, guildId, user, config.levelMessage, {
     name: name || 'Member',
@@ -166,6 +174,7 @@ const events: ServerModule['events'] = {
     await award(context, textOf(data.guild_id), author, amount, config, {
       messages: 1,
       channelId: String(data.channel_id),
+      roles,
     });
   },
   async VOICE_STATE_UPDATE(context, data, config) {
@@ -181,7 +190,7 @@ const events: ServerModule['events'] = {
     if (minutes <= 0 || earnsNothing(config, roles)) return;
     const amount = minutes * Number(config.voiceXp) * boostOf(config, roles);
     const who = user.id ? user : { id: data.user_id };
-    await award(context, String(data.guild_id), who, amount, config, { voice: minutes });
+    await award(context, String(data.guild_id), who, amount, config, { voice: minutes, roles });
   },
 };
 
