@@ -17,10 +17,14 @@ With the trial M16's sights, grips and magazines in the hand and in its play are
 > - Muzzle Break
 > - Hard point"
 
+Having seen the four:
+
+> "Remove the handpoint."
+
 ## What it settles
 
-- The trial M16 has a slot for its barrel, beside those in [[A Gun Takes Its Parts in Slots]]: basic, a silencer, a
-  muzzle brake or a hard point.
+- The trial M16 has a slot for its barrel, beside those in [[A Gun Takes Its Parts in Slots]]: basic, a silencer or
+  a muzzle brake. There is no hard point.
 - Aimed through an attached sight, the eye is closer to it.
 
 It does not settle what any barrel does to the gun's numbers.
@@ -34,7 +38,6 @@ Each is the owner's to change.
 | Which sights come closer | The red dot and the optic. The iron sight keeps the view the owner approved |
 | How close | The red dot's frame is almost twice as wide on the screen, and the optic's tube twice |
 | The red dot's view | About 1.2 times nearer than the iron sight's in the play area. The optic's stays at 2 |
-| The hard point | A hardened cone drawn in to a blunt tip, behind a violet collar |
 | The silencer | Its shot has no flash and throws no light, and is a third as loud |
 
 Links: [[A Gun Takes Its Parts in Slots]], [[How a Gun Is Drawn in Code]],
