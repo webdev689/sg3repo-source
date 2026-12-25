@@ -162,6 +162,12 @@ impl Run {
         (if desperate { 0.25 } else { 0. }) + if medic { 0.25 } else { 0. }
     }
 
+    /// What a dropped `share` of ammunition is worth to the fitted primary, whose reserve it fills, in hand or not.
+    pub(crate) fn scavenged(&self, share: u32) -> u32 {
+        let more = self.profile.armory.is_some_and(|kit| kit.perks.has(Perk::Scavenger));
+        if more { share * 5 / 4 } else { share }
+    }
+
     /// Whether a round finishes off a target that has little left.
     pub(super) fn executes(&self, index: usize) -> f64 {
         let foe = &self.host[index];

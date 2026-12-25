@@ -29,7 +29,7 @@ export interface MarketWeapon {
 const universal = {
   Deadeye: 'Each consecutive weak-point hit tightens spread by 8%. Up to four stacks.',
   Desperation: 'Reload or vent 25% faster when below 35 health.',
-  Scavenger: 'Recover 25% more ammunition from searchable containers.',
+  Scavenger: 'Recover 25% more ammunition from what enemies drop.',
   Entrenched: 'Crouch to reduce recoil buildup by 35%.',
   Executioner: 'Deal 15% more damage to enemies below 30% health.',
   Momentum: 'A direct kill tightens spread by 20% and reduces recoil buildup by 25% for 3 seconds.',

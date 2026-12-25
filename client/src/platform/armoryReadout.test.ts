@@ -153,7 +153,7 @@ test('a second hit requires a live foe behind an eligible target, with the other
       ['guard', 'Recoil −27%'],
       ['skull', 'Damage +11%'],
       ['pierce', 'Second hit 35%'],
-      ['supply', 'Container ammo +18%'],
+      ['supply', 'Dropped ammo +18%'],
     ],
   );
   for (const change of [
