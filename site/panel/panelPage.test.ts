@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { moduleOf } from '../../server/bot/law/modules.ts';
+import { defaults } from '../../server/bot/law/settings.ts';
 import { FakeElement, boxFor, buttonsNamed, settle, withDocument } from './domForTests.ts';
 import { BOT_ORIGIN, TOKEN_KEY } from './panelApi.ts';
 import { startPanel } from './panelMain.ts';
@@ -441,6 +443,49 @@ test('a page with changes not saved asks before it is left or signed out of, and
     await settle(10);
     assert.equal(world.confirms.asked.length, 3);
     assert.match(textOf(root), /Your servers/, 'a yes leaves');
+  }, world.globals);
+});
+
+/** What the bot answers for a server page, and for a module's page with its settings at their defaults. */
+const OVERVIEW = {
+  guild: { id: SERVER_A, name: 'Raum Station', icon: null, memberCount: 12 },
+  level: 'owner',
+  modules: [],
+  channels: [],
+  roles: [],
+};
+const savedOf = (moduleId: string) => ({
+  config: defaults(moduleOf(moduleId)?.schema ?? assert.fail(moduleId)),
+  enabled: true,
+  rev: 0,
+  canEdit: true,
+});
+
+test('a restart that answers after the owner moved on to a module leaves what they typed there', async () => {
+  let release: ((answer: unknown) => void) | undefined;
+  const world = browser(
+    '',
+    (path) => {
+      if (path === '/v1/panel/me') return { user: { username: 'ann' }, owner: true, guilds: [] };
+      if (path === '/v1/panel/gateway') return new Promise((resolve) => (release = resolve));
+      return path === `/v1/panel/g/${SERVER_A}` ? OVERVIEW : savedOf('core');
+    },
+    'panel-token',
+  );
+  await withDocument(async () => {
+    const root = new FakeElement('div');
+    startPanel(root as unknown as HTMLElement);
+    await settle();
+    world.move(`#g=${SERVER_A}`);
+    await settle(10);
+    buttonsNamed(root, 'Restart')[0]?.click();
+    world.move(`#g=${SERVER_A}&m=core`);
+    await settle(10);
+    boxFor(root, 'Card color')?.type('#123456');
+    assert.ok(release, 'the restart is on its way');
+    release({ ok: true });
+    await settle(10);
+    assert.equal(boxFor(root, 'Card color')?.value, '#123456');
   }, world.globals);
 });
 

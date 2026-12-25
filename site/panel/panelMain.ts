@@ -207,7 +207,9 @@ function serversPage(): void {
 }
 
 async function gatewayAct(action: 'restart' | 'stop'): Promise<void> {
+  const asked = routeNo;
   const answer = await api.call('POST', '/v1/panel/gateway', { action });
+  if (asked !== routeNo) return;
   if (!answer.ok) failPage(answer);
   else void route();
 }
