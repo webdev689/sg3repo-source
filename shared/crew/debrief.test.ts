@@ -19,14 +19,15 @@ function missionFor(person: Applicant, how: Partial<Sent>, outcome: Checkup['out
 }
 
 test('a mission is settled once: its points, its pay and its record, and nothing for anyone who stayed', () => {
-  const { crew, fly, kept } = crewOf(2);
+  const { crew, fly, have, kept } = crewOf(2);
+  have((all) => (all.soldiers[0]!.points = 8));
   const [lead, other] = crew().soldiers as [Applicant, Applicant];
   const { credits } = crew();
   const flown = sortie('m1', [sent(lead, { kills: 7 })]);
   assert.deepEqual(fly([flown]), { faction: 'Jovian' });
   const after = crew();
   const [person, home] = after.soldiers as [Applicant, Applicant];
-  assert.deepEqual([person.missions, person.kills, person.points, person.rank], [2, 10, 2, 'Trooper']);
+  assert.deepEqual([person.missions, person.kills, person.points, person.rank], [2, 10, 10, 'Trooper']);
   assert.equal(after.credits, credits + 100);
   assert.match(
     person.record.join('|'),
@@ -51,15 +52,15 @@ test('service points: one for the objective, one more for getting out, none for 
   fly([sortie(left, [sent(lead, how)])]);
   assert.equal(points(), 1);
   assert.equal(crew().reports[0]!.success, false, 'no one got out standing');
-  have((all) => (all.soldiers[0]!.points = 19) && (all.soldiers[0]!.rank = 'Sergeant'));
+  have((all) => (all.soldiers[0]!.points = 99) && (all.soldiers[0]!.rank = 'Sergeant'));
   fly([sortie('win', [sent(lead)])]);
-  assert.deepEqual([points(), crew().soldiers[0]!.rank], [21, 'Veteran']);
+  assert.deepEqual([points(), crew().soldiers[0]!.rank], [101, 'Veteran']);
 });
 
-test('a Veteran who goes along gives a junior one point more, once, and only if both get out', () => {
+test('a Veteran who goes along gives a junior five points more, once, and only if both get out', () => {
   const { crew, fly, have } = crewOf(2);
   have(({ soldiers: [vet, junior] }) => {
-    Object.assign(vet!, { points: 20, rank: 'Veteran' });
+    Object.assign(vet!, { points: 100, rank: 'Veteran' });
     junior!.mentor = vet!.id;
   });
   const team = () => crew().soldiers.map((person) => sent(person));
@@ -67,10 +68,10 @@ test('a Veteran who goes along gives a junior one point more, once, and only if 
   fly([sortie('m1', team(), { primary: false })]);
   assert.deepEqual([junior().points, junior().mentor], [0, crew().soldiers[0]!.id]);
   fly([sortie('m2', team())]);
-  assert.deepEqual([junior().points, junior().mentored, junior().mentor], [3, true, undefined]);
-  assert.match(junior().record.join('|'), /Trained with .+ · 1 extra point/);
+  assert.deepEqual([junior().points, junior().mentored, junior().mentor], [7, true, undefined]);
+  assert.match(junior().record.join('|'), /Trained with .+ · 5 extra points/);
   fly([sortie('m3', team())]);
-  assert.equal(junior().points, 5);
+  assert.equal(junior().points, 9);
 });
 
 test('an injury keeps someone off duty an hour, less a quarter for each mission another flies', () => {
@@ -115,7 +116,7 @@ test('a lost limb is replaced for nothing, and a bionic one lost again is mended
 
 test('left behind, someone loses their weapon for good and is issued a standard one; a bought one can be bought again', () => {
   const { open, crew, fly, have } = crewOf(1);
-  have((all) => (all.credits = 200));
+  have((all) => (all.credits = 600));
   const shop = () => marketDesk(open, 'Mariner', 'armory', now);
   const wanted = shop().items.find(({ owned }) => !owned)!;
   const key = marketKey(wanted.item);

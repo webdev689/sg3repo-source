@@ -68,7 +68,7 @@ function payBack(crew: Roster, patches: number): boolean {
 function settleMissions(open: () => RecruitStore, owner: CrewOwner, now: number): void {
   const { alias, earned, patches = 0, shards = 0, sorties = [] } = owner;
   const file = recruitFile(open, alias);
-  const { crew } = file;
+  const { crew, aged } = file;
   if (!crew) return;
   const { banked } = crew;
   const pay = Math.max(0, earned - (banked ?? 0));
@@ -91,5 +91,5 @@ function settleMissions(open: () => RecruitStore, owner: CrewOwner, now: number)
   // The first is the intro's, from before the foundry issued the crew its guns.
   if (!settled && banked !== undefined && pay) trainSquad(crew, pay);
   const manned = keepManned(crew, now);
-  if (settled || manned || back || crew.banked !== banked || shards > found) file.write(crew);
+  if (aged || settled || manned || back || crew.banked !== banked || shards > found) file.write(crew);
 }

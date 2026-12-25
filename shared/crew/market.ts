@@ -50,8 +50,8 @@ export function isSupply(item: MarketItem) {
   return item.kind === 'utility' || item.kind === 'throwable';
 }
 
-const prices = { weapon: 100, outfit: 75, glyph: 50, throwable: 100 };
-export const priceOf = (item: MarketItem) => (item.kind === 'utility' ? 100 * item.tier : prices[item.kind]);
+const prices = { weapon: 300, utility: 300, outfit: 75, glyph: 50, throwable: 300 };
+export const priceOf = (item: MarketItem) => prices[item.kind] * (item.kind === 'utility' ? item.tier : 1);
 
 /** What an item is paid for with: looks cost Shards. */
 export const currencyOf = ({ kind }: MarketItem) => (kind === 'outfit' || kind === 'glyph' ? 'shards' : 'credits');

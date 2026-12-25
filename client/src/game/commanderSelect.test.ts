@@ -42,7 +42,7 @@ test("a file says its commander's name, look and checkpoint; one the rules would
     level: 1,
     title: 0,
   });
-  const paid = { ...fileOf(), haul: { bank: { credits: 460 } }, title: 7 };
+  const paid = { ...fileOf(), haul: { bank: { credits: 1140 } }, title: 7 };
   const { level, title } = commanderOf(JSON.stringify(paid))!;
   assert.deepEqual([level, title], [5, 7]);
   assert.equal(commanderOf(JSON.stringify({ ...fileOf(), haul: {} }))?.level, 1);

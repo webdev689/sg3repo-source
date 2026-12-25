@@ -36,6 +36,9 @@ The owner may change any of them.
 | The intro counts toward the commander's level, and toward no gun's | The guns of a foundry are issued after it |
 | Kills give none | Nothing is won by staying behind to farm. Since changed: the few Credits a kill rarely leaves count as pay ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]) |
 
+The numbers below have changed since: a weapon level and mastery ask ten times as much, and the commander's levels up to
+eight times ([[Everything a Commander Earns Is a Long Grind]]).
+
 ### A gun's own level
 
 It is the one the guns already show: 20 levels of 100 experience, with perks at 5, 10, 15 and 20

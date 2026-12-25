@@ -8,7 +8,7 @@ const field: FieldRecord = {
   ...{ drills: ['Rescue'], bionics: ['left arm'], effects: [{ id: 'B2', remaining: 1, limb: 'left arm' }] },
 };
 const soldier: Soldier = {
-  ...{ name: 'Ada', call: 'Lark', faction: 'Jovian', seed: 7, points: 14, field },
+  ...{ name: 'Ada', call: 'Lark', faction: 'Jovian', seed: 7, points: 70, field },
   gun: { foundry: 'Jovian', variant: 2, sight: 0, perks: ['Momentum', 'Deadeye'] },
 };
 

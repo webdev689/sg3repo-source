@@ -94,7 +94,7 @@ interface Around {
   readonly leads?: boolean;
 }
 export function planning(room: Room | null = null, around: Around = {}) {
-  const { credits = 6960, link = null, armies = () => Promise.resolve(), leads = true } = around,
+  const { credits = 6600, link = null, armies = () => Promise.resolve(), leads = true } = around,
     said: (BriefingSaid | null)[] = [],
     news: string[] = [],
     pads: { -readonly [Key in keyof Pads<Room>]: Pads<Room>[Key] } = { room, leader: room && 'Pilot 1', leads },

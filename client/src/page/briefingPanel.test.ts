@@ -124,12 +124,12 @@ test('a difficulty their level does not open yet says what does, and the rest of
       ([tag]) => !tag.includes('disabled'),
     );
   assert.deepEqual(
-    [4, 10, 20, 30, null].map((own) => pressable(own).length),
+    [4, 5, 9, 12, null].map((own) => pressable(own).length),
     [2, 3, 4, 5, 0],
   );
   const early = ordersPanel('open', 1, map, 4);
-  assert.match(early, /disabled data-locked aria-label="Hard. Opens at commander level 10"/);
-  assert.match(early, /Hard opens at commander level 10. You are level 4\./);
+  assert.match(early, /disabled data-locked aria-label="Hard. Opens at commander level 5"/);
+  assert.match(early, /Hard opens at commander level 5. You are level 4\./);
   assert.doesNotMatch(ordersPanel('open', 4, map, 30), /opens at|locked/);
   assert.match(ordersPanel('open', 4, map, null), /data-do="level:4" aria-pressed="true" disabled/);
   assert.doesNotMatch(ordersPanel('open', 4, map, null), /opens at|locked/);

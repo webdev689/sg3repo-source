@@ -96,7 +96,7 @@ test('stock pages distinguish purchase, insufficient funds and owned products', 
 
 test('Ada offers grenades using the field artwork and never advertises firearms or a pledge', () => {
   const board = browse('black', 0);
-  const shelf = shelves(visit('black'), { ...board, credits: 100 }, 0);
+  const shelf = shelves(visit('black'), { ...board, credits: 300 }, 0);
   assert.match(shelf, /Frag pouch/);
   assert.match(shelf, /Each soldier<\/small><b>× 4/);
   assert.ok(shelf.includes(lootIcon({ kind: 'frag', tier: 0 })));
@@ -104,7 +104,7 @@ test('Ada offers grenades using the field artwork and never advertises firearms 
   const details = shelf.split('id="sfItemCard"')[1]!;
   assert.match(details, /class="sfDossier siSheet"/);
   assert.match(details, /Blast radius/);
-  assert.match(details, /Price<\/small><b>100 Credits/);
+  assert.match(details, /Price<\/small><b>300 Credits/);
   assert.doesNotMatch(details, /mkBuy|data-pay|sfGunCard/);
   assert.doesNotMatch(shelf, /mkGun|mkSealed|data-frame|data-item|Refresh/);
 });
@@ -157,7 +157,7 @@ test(
           assert.match(details, /class="sfIntrinsic"/);
           assert.doesNotMatch(details, /data-pay|id="mkBuy"|id="sfItemCard"/);
           assert.match(details, /class="sfLevelTrack"/);
-          assert.match(details, /0 \/ 100 XP/);
+          assert.match(details, /0 \/ 1000 XP/);
           assert.match(details, /Common weapons have no perk slots/);
           assert.doesNotMatch(rack, /background-image:none/);
           const order = orderSummary('armory', offer, board, book);

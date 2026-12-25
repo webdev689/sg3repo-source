@@ -11,17 +11,17 @@ import {
   titleWorn,
 } from './commanderCareer.ts';
 
-test('a commander rises by what their missions paid, each level asking ten more than the last', () => {
-  assert.deepEqual(careerOf(0), { level: 1, current: 0, required: 100 });
-  assert.deepEqual(careerOf(99), { level: 1, current: 99, required: 100 });
-  assert.deepEqual(careerOf(100), { level: 2, current: 0, required: 110 });
+test('a commander rises by what their missions paid, each level asking ninety more than the last', () => {
+  assert.deepEqual(careerOf(0), { level: 1, current: 0, required: 150 });
+  assert.deepEqual(careerOf(149), { level: 1, current: 149, required: 150 });
+  assert.deepEqual(careerOf(150), { level: 2, current: 0, required: 240 });
   // What the middle commander brings home from the intro.
-  assert.deepEqual(careerOf(435), { level: 4, current: 105, required: 130 });
+  assert.deepEqual(careerOf(435), { level: 3, current: 45, required: 330 });
   // The totals the decision note gives.
   for (const [level, total] of [
-    [10, 1260],
-    [50, 16_660],
-    [100, 58_410],
+    [10, 4590],
+    [50, 113_190],
+    [100, 451_440],
   ] as const) {
     assert.equal(careerOf(total).level, level);
     assert.equal(careerOf(total - 1).level, level - 1);
@@ -32,12 +32,12 @@ test('a commander rises by what their missions paid, each level asking ten more 
 });
 
 test('Easy and Normal are open to everyone, and each harder difficulty from the level it asks', () => {
-  assert.deepEqual([1, 9, 10, 19, 20, 29, 30, 100].map(hardestAt), [1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual([1, 4, 5, 8, 9, 11, 12, 100].map(hardestAt), [1, 1, 2, 2, 3, 3, 4, 4]);
   // The totals the decision note gives.
   for (const [hardest, total] of [
-    [2, 1260],
-    [3, 3610],
-    [4, 6960],
+    [2, 1140],
+    [3, 3720],
+    [4, 6600],
   ] as const)
     assert.deepEqual(
       [total - 1, total].map((earned) => hardestAt(careerOf(earned).level)),
