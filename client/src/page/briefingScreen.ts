@@ -176,8 +176,8 @@ function openBriefing(
     for (const mark of orders.querySelectorAll<HTMLCanvasElement>('[data-mark]')) keyMark(mark);
   }
   function crew() {
-    const { shared } = menu,
-      set = shared ? up : clock !== undefined,
+    const shared = (company?.mates.length ?? 0) > 1,
+      set = menu.shared ? up : clock !== undefined,
       row = squad.querySelector('.brCrew')?.scrollLeft;
     fill(squad, squadPanel(menu, aboard, mine(), { spots: spots(), shared, ready: set, book }));
     if (row) squad.querySelector('.brCrew')?.scrollTo({ left: row });

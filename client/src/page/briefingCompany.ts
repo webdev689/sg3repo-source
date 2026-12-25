@@ -1,5 +1,5 @@
-// A Company at the pads together, as each page of it shows it: whose each pad is, who is ready, and what the player
-// waits for. Whoever leads chooses the mission, and all of them say they are ready.
+// Those at the pads together, one player or a Company, as each page shows them: whose each pad is, who is ready, and
+// what the player waits for. Whoever leads chooses the mission, and all of them say they are ready.
 import { padsOf } from '../../../shared/rooms/rally.ts';
 import type { BriefCompany } from '../platform/briefing.ts';
 import type { PanelCue } from './panelSound.ts';
@@ -50,7 +50,7 @@ export function sharedFoot(
 ): Foot {
   const act = step ? 'Ready up' : 'Squad',
     held = (said: string): Foot => ({ act, said, can: !step && shown });
-  if (!company) return held('Joining your Company.');
+  if (!company) return held('Reaching the transmat.');
   const { mates, you, led, ready, plan, count, refused, flown } = company,
     leads = leading(company),
     first = mates[0]!.name;

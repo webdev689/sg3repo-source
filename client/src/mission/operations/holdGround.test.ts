@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { findsAt } from '../../../../shared/missionPay.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import { holdGround, holdWithin } from './holdGround.ts';
 import { firsts } from './provinces.ts';
@@ -27,7 +28,9 @@ test('the rules take the place each world makes, and land the soldier armed on i
       Math.abs(run.p.motion!.height - region.height(run.p.x, run.p.z)) < 0.1,
       `${id}: the feet are off the ground`,
     );
-    const { core, gates } = run.hold!;
+    const { core, gates, finds } = run.hold!;
+    const lie = (kind: string) => finds.filter((find) => find.kind === kind).length;
+    assert.deepEqual({ alloy: lie('alloy'), shards: lie('shards') }, findsAt(i % 5), id);
     const middle = place.world(place.plan.centre);
     assert.ok(Math.hypot(core.x - middle.x, core.z - middle.z) < 0.01, id);
     assert.equal(gates.length, 8, id);

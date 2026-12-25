@@ -6,7 +6,6 @@ import type { MissionGround } from '../mission/operations/missionGround.ts';
 import type { BriefingChoice, BriefingSaid } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { MenuSaid } from '../platform/messages.ts';
-import { issuedPieces } from '../platform/ordnance.ts';
 import { missionSeed } from '../mission/operations/missionAt.ts';
 import { Briefing } from './briefing.ts';
 import type { Place, Play } from './deployment.ts';
@@ -62,7 +61,7 @@ const mate = (player: number, more: Partial<Mustered> = {}): Mustered => ({
 const planned: Planned = { ...{ at: site.at, kind: 'open', level: 2, drop: null, day: 20_000, won: 0 } };
 /** The Company as its room tells the commander `player` of it. */
 const rallyOf = (player: number, commanders: readonly Mustered[], more: Partial<Rally> = {}): Rally => ({
-  ...{ player, commanders, led: true, seat: null, planned, count: null, start: null, refused: false, ...more },
+  ...{ player, commanders, led: true, seat: null, planned, count: null, start: null, refused: false, paid: 0, ...more },
 });
 
 /** The bank of a commander whose missions paid `credits`. */
@@ -72,7 +71,7 @@ const paid = (credits: number) => {
 };
 
 function pad(room: Room | null = null, credits = 6960) {
-  const company = { room };
+  const company = { gathered: !!room };
   const said: (BriefingSaid | null)[] = [],
     gone: [Place, MissionGround][] = [],
     down: { to: { at: string }; made: Play; ground: MissionGround }[] = [],
@@ -87,7 +86,8 @@ function pad(room: Room | null = null, credits = 6960) {
   const briefing = new Briefing(
     page,
     KIT.guns,
-    () => company.room,
+    room,
+    () => company.gathered,
     (to, begin) =>
       begin(
         {
@@ -189,11 +189,7 @@ test('whoever leads a Company chooses its mission, and is shown it once the room
   briefing.open(shell, site);
   assert.ok(said[0] && 'open' in said[0] && said[0].open.shared);
   assert.deepEqual(room.told.at(-1)!.flight, { at: site.at, kind: 'open', level: 1, drop: null });
-  assert.equal(room.told.at(-1)!.squad[0]!.call, 'Kestrel', 'the soldier of the file stands there until the page says');
-  assert.deepEqual(
-    room.told.at(-1)!.brought.map(({ id, rank }) => [id, rank]),
-    [...issuedPieces].map((id) => [id, 1]),
-  );
+  assert.deepEqual(room.told.at(-1)!.squad, [], 'nobody stands there until the page says');
   ask();
   assert.deepEqual(said.slice(1), [{ company: null }], 'nothing is shown before the room is heard');
   room.rally = rallyOf(1, [mate(1)], { planned: null });
@@ -264,7 +260,7 @@ test('a guest whose Company ends is not left with the landing its leader set', (
     briefing.open(shell, stays ? site : undefined);
     room.rally = rallyOf(player, [mate(1), mate(2)]);
     ask();
-    company.room = null;
+    company.gathered = false;
     ask();
     ask();
     assert.equal(briefing.active, stays, `commander ${player}`);
@@ -293,7 +289,7 @@ test('a Company goes down as its room begins the mission, on the ground of it, a
   const [{ made, ground, to }] = down as [(typeof down)[0]];
   assert.equal(to.at, site.at);
   assert.ok(ground.land.length > 1000);
-  assert.deepEqual(made.company, { seat: 1, names: start.names, owners: [0, 1, 0] });
+  assert.deepEqual(made.company, { seat: 1, names: start.names, owners: [0, 1, 0], level: 2 });
   assert.equal(made.members.length, 3);
   // Back at the pads while the others are still down.
   briefing.open(shell);

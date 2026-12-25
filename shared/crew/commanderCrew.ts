@@ -50,8 +50,9 @@ export function syncCrew(open: () => RecruitStore, owner: CrewOwner, now = Date.
 }
 
 /** Pays the crew what the commander's missions earned since the last time, once, trains the guns that went, and
- *  settles what became of who carried them: `earned` is all they ever paid. */
-function settleMissions(open: () => RecruitStore, { alias, earned, sorties = [] }: CrewOwner, now: number): void {
+ *  settles what became of who carried them: `earned` is all they ever paid, and `shards` all ever found on them. */
+function settleMissions(open: () => RecruitStore, owner: CrewOwner, now: number): void {
+  const { alias, earned, shards = 0, sorties = [] } = owner;
   const file = recruitFile(open, alias);
   const { crew } = file;
   if (!crew) return;
@@ -61,6 +62,8 @@ function settleMissions(open: () => RecruitStore, { alias, earned, sorties = [] 
     crew.credits += pay;
     crew.banked = earned;
   }
+  const { found = 0 } = crew;
+  if (shards > found) [crew.shards, crew.found] = [(crew.shards ?? 0) + shards - found, shards];
   let settled = false;
   for (const sortie of sorties) {
     const { credits, team } = sortie;
@@ -73,5 +76,5 @@ function settleMissions(open: () => RecruitStore, { alias, earned, sorties = [] 
   // The first is the intro's, from before the foundry issued the crew its guns.
   if (!settled && banked !== undefined && pay) trainSquad(crew, pay);
   const manned = keepManned(crew, now);
-  if (settled || manned || crew.banked !== banked) file.write(crew);
+  if (settled || manned || crew.banked !== banked || shards > found) file.write(crew);
 }

@@ -162,8 +162,8 @@ Both are one `Operation` (`crates/mission/src/operation.rs`) on the shared rules
 never comes to. The ground and the orders reach the rules as whole numbers, so the page and a room would stand on the
 same ground to the bit. `Land` (`land.rs`) is that ground: heights in centimetres, where no one can stand, where a blast
 digs, the edge and the solids. Movement, rounds, blasts, frags, loot, orbital support and the creatures' pathing ask it
-instead of the opening's map. Nothing a soldier does on one is written to their file yet. What one pays is settled
-([[Missions Pay as Helldivers 2's Do]]) and goes in once players can go on them.
+instead of the opening's map. What one pays, and what lies on its ground to take home, is in [[The Economy]]; what
+becomes of who went, in [[The Crew Between Missions]].
 
 **In the open** (`sortie.rs`, planned by `sortiePlan.ts`). Three jobs in any order, then the way out: start a machine
 and stay by it for a minute, break the nests of one camp, and carry a cell to its cradle.
@@ -253,7 +253,8 @@ has played one through at those numbers yet.
 One takes about 8 minutes on Easy, 9 on Normal, and 10 to 12 on the harder ones that are won. Most squads who fail on
 Grim have finished the jobs, and fall while they wait for the way out.
 
-**Together.** A Company goes down to one mission in a room of its own ([[The Shared Mission]]).
+**Online, a room runs every mission**: a Company's in its own, and a player's in one of theirs
+([[The Shared Mission]]).
 
 **Known limits.** A squadmate never throws a frag, and one nobody plays spends no stamina, so those traits do nothing
 for them. The camera's clearance and the Bulwark's effects still take the ground for level, as the opening's is. The

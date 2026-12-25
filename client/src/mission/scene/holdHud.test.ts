@@ -12,6 +12,7 @@ const state = (diff: Partial<HoldState> = {}): HoldState => ({
   ...{ phase: 'ready', t: 5, clock: 55, span: 60, waves: 0, use: null, outcome: null, exit },
   core: { x: 0, z: 0, hp: 505, full: 1000, struck: null },
   gates: [gate(40, 0), gate(-38, 0)],
+  finds: [],
   ...diff,
 });
 const at = (x: number, hold: HoldState) => ({ p: { x, z: 0 }, hold });
@@ -53,4 +54,12 @@ test('the prompt names what use does here, and how far it has been held', () => 
   const offered = state({ use: { does: 'shut', held: 0.3, seconds: 1.2 } });
   assert.deepEqual(holdHint(at(38, offered), 'A'), ['A   Hold · Shut gate', { progress: 0.25 }]);
   assert.equal(holdHint({ p: { x: 0, z: 0 } }, 'E'), undefined);
+  const finds = [
+    { kind: 'shards', count: 10, x: 9, z: 0, taken: null },
+    { kind: 'alloy', count: 2, x: 1, z: 0, taken: null },
+    { kind: 'alloy', count: 2, x: 0, z: 0, taken: 3 },
+  ] as const;
+  const take = state({ use: { does: 'take', held: 0.1, seconds: 0.4 }, finds });
+  assert.deepEqual(holdHint(at(0, take), 'E'), ['E   Hold · Take 2 Alloy', { progress: 0.25 }]);
+  assert.equal(holdOrders(at(0, take), 'E')[3], 'Found: 2 Alloy', 'and the wrist says what the squad has found');
 });

@@ -7,13 +7,13 @@ use crate::parts::{Discharge, Drop, Enemy, Shock, Spot, Stain, Status, Volley};
 use crate::passages::edges;
 use crate::poses::{CELL, hooks_at, points_at};
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::tables::{
     BRACE, BULWARK_ASPECT, BULWARK_FOOT, CONTACT, Kind, LOCK, RECOVER, RUPTURE, SHOULDER, SKULL, WINDUP,
 };
 use alloc::{vec, vec::Vec};
 
-/// The shutters and core take twenty-two, twenty-two and thirty-six direct Gatling rounds respectively.
-/// Keep the balance tied to the three independent rails on the meter.
+/// The shutters and core take 22, 22 and 36 direct Gatling rounds. Keep them tied to the meter's three rails.
 pub const BULWARK_HEALTH: [f64; 3] = [33.0, 33.0, 54.0];
 
 /// A nest's. One frag on it is enough, or a magazine and more.
@@ -256,7 +256,7 @@ impl Run {
                         // The low wave alone may be cleared vertically. Test feet, not eye bob.
                         let above = volley.phase == PULSE && me.motion.height >= 0.25;
                         if caught && !above {
-                            self.harm(foe.x, foe.z, volley.power);
+                            self.harm(Cause::Shockwave, foe.x, foe.z, volley.power);
                         }
                         for [origin, tip] in &volley.tracks {
                             let (x, z) = (mix(origin.x, tip.x, 0.56), mix(origin.z, tip.z, 0.56));
@@ -271,7 +271,7 @@ impl Run {
                             self.smash_cover(x, z);
                         }
                     } else if within_reach {
-                        self.harm(foe.x, foe.z, self.force(foe, bug));
+                        self.harm(Cause::Claws, foe.x, foe.z, self.force(foe, bug));
                         if foe.ordeal.burn > 0. {
                             self.brunt.catch_fire();
                         }

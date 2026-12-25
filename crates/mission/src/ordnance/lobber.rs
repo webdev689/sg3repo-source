@@ -10,6 +10,7 @@ use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{Action, HitKind, Stain};
 use crate::run::Run;
 use crate::sortie::bands::FRAG;
+use crate::squad::Cause;
 use crate::tables::{FRAG_FUSE, Gun, Kind};
 use alloc::vec::Vec;
 
@@ -384,7 +385,7 @@ impl Run {
         let speed = (1.5 + 4.5 * near) / flat;
         self.brunt.push((me.x - x) * speed, (me.z - z) * speed);
         self.player.motion.thrown(1. + 2.4 * near);
-        self.harm(x, z, hurt);
+        self.harm(Cause::Blast, x, z, hurt);
     }
 
     /// Flies a shot ahead of time, for the glass on the gun and the bead on its ladder.

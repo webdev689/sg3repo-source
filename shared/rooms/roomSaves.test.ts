@@ -18,6 +18,36 @@ function savingDoor() {
   return { door: { ...openRoomDoor(ROOM_WASM), kept }, saving: (next: string) => void (file = next) };
 }
 
+test('all that is kept beside a commander’s file is, each by itself, and says whether it was', async () => {
+  const kept: string[] = [];
+  let down = true;
+  const keep = (_whose: Signed, paid: string) =>
+    down ? Promise.reject(new Error('no answer')) : Promise.resolve(paid !== 'refused' && kept.push(paid) > 0);
+  const { host, clock } = hosted(undefined, undefined, Object.assign(new SavesForTests(), { keep }));
+  const pass = async (times: number) => {
+    for (let time = 0; time < times; time++) {
+      clock.advance(KEEP_AGAIN_MOST_MS);
+      await settled();
+    }
+  };
+  const ada = { account: 'ada', slot: 0 };
+  const all = ['first', 'refused', 'second'].map((paid) => host.keep(ada, paid));
+  await pass(3);
+  down = false;
+  await pass(6);
+  assert.deepEqual(
+    [await Promise.all(all), kept],
+    [
+      [true, false, true],
+      ['first', 'second'],
+    ],
+  );
+  down = true;
+  const lost = host.keep(ada, 'third');
+  await pass(40);
+  assert.equal(await lost, false, 'nor is one that is let go said to be kept');
+});
+
 /** A file a run resumes at the breach. */
 const AT_THE_BREACH = '{"version":3,"alias":"Returned","save":"breach","starter":"Dorset"}';
 

@@ -3,11 +3,11 @@ import { carriedItem } from './itemInspection.ts';
 // A pause reads the current run. The grid shows the field pack on foot and the
 // secured stacks aboard the vessel. Quantities stay in the mission's two ledgers.
 import {
-  currencies,
   lootColor,
   lootIcon,
   lootName,
   lootTier,
+  type DropKind,
   type LootBalance,
   type LootItem,
 } from '../platform/loot.ts';
@@ -59,13 +59,14 @@ export function recovered(balance: LootBalance, secured: boolean): Item[] {
 }
 
 /** A debrief can be reopened. These quantities are the balance, never a second award. */
-export function securedSummary(bank: LootBalance, vessel: string): string {
-  const lines = ([...currencies, 'medkit'] as const)
-    .map((kind) => {
-      const item = { kind, tier: 0 };
-      const count = kind === 'medkit' ? bank.medkit.reduce((a, b) => a + b, 0) : bank[kind];
-      return count ? `<li>${lootIcon(item)}${lootName(item)} <strong>${full(count)}</strong></li>` : '';
-    })
-    .join('');
-  return lines ? `<div class="pRecovered">Secured aboard ${plainText(vessel)}<ul>${lines}</ul></div>` : '';
+export const securedSummary = ({ credits, alloy, medkit }: LootBalance, vessel: string): string =>
+  lootList(`Secured aboard ${plainText(vessel)}`, { credits, alloy, medkit: medkit.reduce((a, b) => a + b, 0) });
+
+/** How much there is of each, under its heading; nothing where there is none of any. */
+export function lootList(heading: string, counts: Partial<Record<DropKind, number>>): string {
+  const lines = Object.entries(counts).map(([kind, count]) => {
+    const item = { kind: kind as DropKind, tier: 0 };
+    return count ? `<li>${lootIcon(item)}${lootName(item)} <strong>${full(count)}</strong></li>` : '';
+  });
+  return lines.some(Boolean) ? `<div class="pRecovered">${heading}<ul>${lines.join('')}</ul></div>` : '';
 }

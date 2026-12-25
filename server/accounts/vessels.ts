@@ -46,7 +46,11 @@ export async function commanderOf(database: Db, account: string, slot?: number):
       `SELECT json_extract(body, '$.alias') AS alias, json_extract(body, '$.planet') AS planet,
          json_extract(body, '$.intro.vessel') AS name, json_extract(body, '$.intro.livery') AS livery,
          json_extract(body, '$.pledge') AS pledge, json_extract(body, '$.intro.modules') AS modules,
-         json_extract(body, '$.haul.bank.credits') AS earned, json_extract(body, '$.intro.ordnance') AS ranks
+         coalesce(json_extract(body, '$.haul.bank.credits'), 0) + coalesce(
+           (SELECT json_extract(earnings.body, '$.credits') FROM earnings
+             WHERE (earnings.account_id, earnings.game) = (saves.account_id, saves.game))
+           - coalesce(json_extract(body, '$.haul.paid[0]'), 0), 0) AS earned,
+         json_extract(body, '$.intro.ordnance') AS ranks
        FROM saves WHERE account_id = ?1 AND game IN (SELECT value FROM json_each(?2))
        AND json_extract(body, '$.cleared') = 1 ORDER BY saved_at DESC LIMIT 1`,
     )

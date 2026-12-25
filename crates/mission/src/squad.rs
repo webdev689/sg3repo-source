@@ -22,6 +22,7 @@ mod company;
 mod mind;
 mod prey;
 mod state;
+mod tally;
 
 pub use company::{Commander, Manifest, Place, SEATS, Whom, Word};
 pub use state::Kits;
@@ -30,6 +31,8 @@ use aid::Hand;
 use company::{Company, Own};
 pub(crate) use mind::LADEN;
 use mind::Mind;
+pub(crate) use tally::Cause;
+use tally::Tally;
 
 /// The most who go down beside the player.
 pub const MOST: usize = 3;
@@ -162,6 +165,8 @@ pub struct Squad {
     out: bool,
     /// Whose roster each is of, by pad: a commander's seat.
     owners: [usize; MOST + 1],
+    /// What the mission did to each, by pad.
+    tallies: [Tally; MOST + 1],
     /// What several commanders on one mission have besides.
     company: Option<Company>,
     /// Revives the squad has left, and how many the mission gave.
@@ -250,6 +255,7 @@ impl Run {
             fresh: 0.,
             out: false,
             owners: [0; MOST + 1],
+            tallies: [Tally::default(); MOST + 1],
             company: None,
             charges,
             given: charges,
@@ -392,11 +398,13 @@ impl Run {
     }
 
     /// Hurts the squadmate who stands in the player's place. False where it is the player who is there.
-    pub(crate) fn harm_mate(&mut self, amount: f64) -> bool {
+    pub(crate) fn harm_mate(&mut self, cause: Cause, amount: f64) -> bool {
         let Some(at) = self.double() else { return false };
-        let Some(squad) = &mut self.squad else { return false };
         let eased = if self.options.story { 0.45 } else { 1. };
-        self.player.hp = max(0., self.player.hp - amount * eased);
+        let before = self.player.hp;
+        self.player.hp = max(0., before - amount * eased);
+        self.count_harm(Some(at), before - self.player.hp, cause);
+        let Some(squad) = &mut self.squad else { return false };
         squad.mates[at].hurt = 1.;
         squad.hot = self.t + mind::ANGRY;
         let (x, z) = (self.player.x, self.player.z);
@@ -414,6 +422,7 @@ impl Run {
         (mate.body.vx, mate.body.vz, mate.sprint) = (0., 0., false);
         let (slot, x, z) = (mate.slot, mate.body.x, mate.body.z);
         squad.say(t, slot, "down");
+        self.count_fall(slot);
         self.enemy_sound("down", x, z);
         if self.soldiers().iter().all(|(_, up)| !up) {
             self.wipe();
@@ -436,6 +445,9 @@ impl Run {
                 self.lay_down();
             }
             None => self.wipe(),
+        }
+        if let Some(slot) = self.squad.as_ref().map(|squad| squad.me) {
+            self.count_fall(slot);
         }
     }
 

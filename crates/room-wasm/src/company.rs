@@ -100,6 +100,12 @@ pub extern "C" fn company_piece(from: u32) -> u64 {
     with_host(|host| host.piece(from).map(<[u8]>::to_vec)).flatten().map_or(0, door::hand_over)
 }
 
+/// What the mission came to so far, as JSON (`Host::result`), handed over.
+#[unsafe(no_mangle)]
+pub extern "C" fn company_result() -> u64 {
+    with_host(|host| host.result().into_bytes()).map_or(0, door::hand_over)
+}
+
 /// How the mission stands: 0 while it goes on, 1 once the squad is out with its work done, 2 once it ended otherwise.
 #[unsafe(no_mangle)]
 pub extern "C" fn company_ended() -> u32 {
