@@ -17,7 +17,6 @@ import {
   type Basis,
   type Bucket,
   type Mode,
-  type Spec,
   basis,
   billboard,
   box,
@@ -39,13 +38,14 @@ import {
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
+import { type Piece, pieces, within } from './pieces.ts';
 import { sent, steps } from './repainted.ts';
 import { strikeLayer } from './strikeLayer.ts';
 import { wornModels } from './wornModels.ts';
 
 /** A batch on the GPU: its specs in drawing order, and the buffer of their vertices (none when it has none). */
 interface Batch {
-  readonly specs: readonly Spec[];
+  readonly specs: readonly Piece[];
   readonly buffer: GPUBuffer | null;
   readonly models: Bucket['models'];
 }
@@ -248,9 +248,10 @@ export async function renderer(
     const { models } = o;
     if (!count) return { specs, models, buffer: null };
     if (stable) {
+      const kept = pieces(specs, data);
       const buffer = device.createBuffer({ size: data.byteLength, usage: vertices });
       device.queue.writeBuffer(buffer, 0, data);
-      return { specs, models, buffer };
+      return { specs: kept, models, buffer };
     }
     spare = data;
     if (!dynamic || dynamic.size < data.byteLength) {
@@ -483,12 +484,15 @@ export async function renderer(
       pass.setBindGroup(1, blank);
       pass.setBindGroup(2, shadeGroup);
       if (strikes) pass.setBindGroup(3, strikes.group);
-      /** Draws every batch's faces of these modes, in the order the frame named the batches. */
+      // All but the farthest plane: a field is seen past it.
+      const sides = planes().slice(0, 5);
+      /** Draws every batch's faces of these modes that may show, in the order the frame named the batches. */
       const faces = (...modes: readonly Mode[]) => {
         let using: GPURenderPipeline | undefined, from: GPUBuffer | undefined;
         for (const { buffer, specs } of list)
-          for (const { mode, tex, off, len } of specs) {
-            if (!buffer || mode === 7 || !modes.includes(mode)) continue;
+          for (const piece of specs) {
+            const { mode, tex, off, len } = piece;
+            if (!buffer || mode === 7 || !modes.includes(mode) || !within(piece, sides)) continue;
             if (tex) pass.setBindGroup(1, useTex(tex));
             if (from !== buffer) pass.setVertexBuffer(0, (from = buffer));
             if (using !== pipelines[mode]) pass.setPipeline((using = pipelines[mode]));

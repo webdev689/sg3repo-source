@@ -283,7 +283,7 @@ test('a cached batch is built once, and drawn only on the frames that name it', 
   let built = 0;
   const walls = () => {
     built++;
-    g.box(0, 0, -6, 1, 1, 1, '#808080');
+    g.box(0, 0, -16, 1, 1, 1, '#808080');
   };
   for (const named of [true, false, true]) {
     g.begin(CAM, false);
@@ -501,7 +501,7 @@ test('an impact replaces only its terrain buffer and keeps atlas crop coordinate
       'terrain',
       () => {
         built++;
-        g.tile(atlas, [0, 0, -1], [1, 0, -1], [1, 0, 0], [0, 0, 0], [0.25, 0.5, 0.75, 1]);
+        g.tile(atlas, [0, 0, -16], [1, 0, -16], [1, 0, -15], [0, 0, -15], [0.25, 0.5, 0.75, 1]);
       },
       key,
     );
@@ -536,7 +536,7 @@ test('the field light window stays fixed through head turns and selects distinct
   function paint(x: number, yaw: number, sunKey = 'briar-1', terrainKey = 'briar') {
     const start = gpu.passes.length;
     g.begin({ ...CAM, x, yaw, atmosphere: { ...atmosphere, sunKey, terrainKey } }, true);
-    const quad = () => g.quad([-1, 0, -1], [-1, 0, 1], [1, 0, 1], [1, 0, -1], 0x948276);
+    const quad = () => g.quad([-1, 0, -16], [-1, 0, -14], [1, 0, -14], [1, 0, -16], 0x948276);
     g.cache('ops-cell0', quad, terrainKey, 'both');
     g.cache('ops-cell1', quad, terrainKey, 'visible');
     g.cache('ops-cell2', quad, terrainKey, 'light');
