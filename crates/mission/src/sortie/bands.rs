@@ -7,7 +7,7 @@ use super::{Exit, Job, Sortie, State, apart};
 use crate::foes::navigation::RADIUS;
 use crate::foes::throng::RUSH;
 use crate::land::Land;
-use crate::maths::{clamp, max};
+use crate::maths::{clamp, max, mix};
 use crate::parts::{Action, Enemy, Status};
 use crate::rank::Rank;
 use crate::run::Run;
@@ -48,10 +48,12 @@ const MARCH: [f64; 2] = [100., 150.];
 const RAID: [f64; 2] = [46., 85.];
 /// Past this no one keeps a band that is not a camp's, metres.
 const GONE: f64 = 200.;
-/// How much sooner a patrol comes near a camp or a job that draws them, near the way out once every job is done, and
-/// with no camp left to send one.
+/// How much sooner a patrol comes near a camp or a job that draws them, at the way out once every job is done, and with
+/// no camp left to send one.
 const DRAWN: f64 = 0.5;
 const LEAVING: f64 = 5.4;
+/// From how far off the way out hurries them, and how near it does so in full, metres.
+const LEAVES: [f64; 2] = [250., 100.];
 const QUIET: f64 = 0.4;
 /// Commanders further apart than this each draw patrols of their own, metres.
 const PARTED: f64 = 75.;
@@ -432,12 +434,12 @@ impl Sortie {
                 self.muster(run, at, rules.pack, Band::called(at, self.t));
             }
         }
-        self.patrol -= dt * self.pressure(run) * f64::from(run.parties(PARTED)) / rules.patrol;
+        self.patrol -= dt * self.pressure(run) * f64::from(run.parties(PARTED)) / rules.every;
         if self.patrol > 0. {
             return;
         }
         // With no room or no way for one, it is tried again soon.
-        self.patrol = if self.room(run) >= rules.pack && self.march(run) { 1. } else { 0.05 };
+        self.patrol = if self.room(run) >= rules.patrol() && self.march(run) { 1. } else { 0.05 };
     }
 
     /// How much sooner than its time the next patrol comes.
@@ -446,12 +448,17 @@ impl Sortie {
         let draws = |x: f64, z: f64| clamp((150. - run.nearest(x, z)) / 100., 0., 1.);
         let camps = self.camps.iter().filter(|camp| camp.stirs()).map(|camp| draws(camp.x, camp.z));
         let jobs = self.jobs.iter().filter(|job| job.state == State::Running).map(|job| draws(job.x, job.z));
-        let drawn = camps.chain(jobs).fold(0., max);
+        let held = self
+            .camps
+            .iter()
+            .filter(|camp| camp.cleared.is_none() && camp.holds.is_some_and(|job| self.jobs[job].state != State::Done));
+        let drawn = camps.chain(jobs).chain(held.map(|camp| draws(camp.x, camp.z))).fold(0., max);
         let living = self.camps.iter().filter(|camp| camp.lives()).count() as f64;
         let all = self.camps.iter().filter(|camp| !camp.nests.is_empty()).count() as f64;
         let left = QUIET + (1. - QUIET) * living / max(1., all);
-        let leaving = self.exit.phase != Exit::Locked && run.nearest(self.exit.x, self.exit.z) < 250.;
-        (1. + DRAWN * drawn) * if leaving { LEAVING } else { left }
+        let near = clamp((LEAVES[0] - run.nearest(self.exit.x, self.exit.z)) / (LEAVES[0] - LEAVES[1]), 0., 1.);
+        let leaving = if self.exit.phase == Exit::Locked { 0. } else { near };
+        (1. + DRAWN * drawn) * mix(left, LEAVING, leaving)
     }
 
     /// A patrol from the side of a camp that lives, through where the player is now and on past them.
@@ -468,7 +475,7 @@ impl Sortie {
             .into_iter()
             .find(|&[x, z]| run.land.as_ref().is_some_and(|land| land.open(x, z) && land.reaches(x, z)));
         let band = Band { next: next.into_iter().collect(), ..Band::new(me) };
-        self.muster(run, at, self.rules().pack, band);
+        self.muster(run, at, self.rules().patrol(), band);
         true
     }
 }
