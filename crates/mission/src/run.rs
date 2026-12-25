@@ -531,11 +531,14 @@ impl Run {
     /// `hurt(e, amt)`: damage from something at `(x, z)`, with the direction it came from.
     pub(crate) fn harm(&mut self, cause: Cause, x: f64, z: f64, amt: f64) {
         // A vehicle's hull takes what hits whoever is in it.
-        if self.player.hp <= 0.0 || self.harm_mate(cause, amt) {
+        if self.player.hp <= 0.0 {
             return;
         }
-        if self.gunner.is_some() {
+        if self.rides_in().is_some() {
             return self.hull_takes([x, z], amt);
+        }
+        if self.harm_mate(cause, amt) {
+            return;
         }
         let me = self.player;
         let before = me.hp;

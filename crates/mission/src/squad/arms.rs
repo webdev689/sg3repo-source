@@ -10,8 +10,10 @@ use crate::run::Run;
 use crate::tables::{Gun, Kind};
 use alloc::vec::Vec;
 
-/// How far one of them makes an enemy out, metres, and how many of the likeliest they look for at a time.
+/// How far one of them makes an enemy out, metres, on foot and from a vehicle's roof, and how many of the likeliest
+/// they look for at a time.
 const SEES: f64 = 42.;
+const FROM_THE_ROOF: f64 = 60.;
 const LOOKS_FOR: usize = 4;
 /// Seconds from a new target to the first round at it.
 const SETTLES: f64 = 0.35;
@@ -36,7 +38,7 @@ pub(super) struct Shot {
 }
 
 /// The middle of an enemy, where they aim.
-fn chest(run: &Run, foe: &Enemy) -> [f64; 3] {
+pub(super) fn chest(run: &Run, foe: &Enemy) -> [f64; 3] {
     [foe.x, run.soles(foe) + foe.ordeal.up() + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
 }
 
@@ -96,11 +98,12 @@ impl Squad {
     pub(super) fn pick(&self, run: &Run, at: usize) -> Option<usize> {
         let mate = &self.mates[at];
         let hot = run.t < self.hot;
+        let sees = if mate.seat.is_some() { FROM_THE_ROOF } else { SEES };
         let mut likely: Vec<(f64, usize)> = Vec::new();
         for (index, foe) in run.host.iter().enumerate() {
             let far = apart(mate.at(), [foe.x, foe.z]);
             let able = foe.hp > 0. && foe.t >= 0. && !foe.phased() && foe.appearance > 0.4;
-            if !able || far > SEES || !hot && !comes(foe) {
+            if !able || far > sees || !hot && !comes(foe) {
                 continue;
             }
             let others = self.mates.iter().filter(|other| other.slot != mate.slot);
@@ -183,8 +186,8 @@ impl Squad {
         Some(Shot { foe: hit.then_some(index), power, at: end, impact })
     }
 
-    /// Whether nobody of the squad stands between them and where they aim.
-    fn clear(&self, run: &Run, at: usize, point: [f64; 3]) -> bool {
+    /// Whether nobody of the squad stands between them and where they aim. Those in a vehicle with them do not.
+    pub(super) fn clear(&self, run: &Run, at: usize, point: [f64; 3]) -> bool {
         let from = self.mates[at].at();
         let line = [point[0] - from[0], point[2] - from[1]];
         let length = max(0.01, hypot(&line));
@@ -194,7 +197,7 @@ impl Squad {
             let (dx, dz) = (x - from[0], z - from[1]);
             let along = (dx * line[0] + dz * line[1]) / length;
             let aside = (dx * line[1] - dz * line[0]).abs() / length;
-            along < 0. || along > length || aside > CLEAR
+            along < 0. || along > length || aside > CLEAR || hypot(&[dx, dz]) < CLEAR / 2.
         })
     }
 }

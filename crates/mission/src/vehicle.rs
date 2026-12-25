@@ -391,7 +391,8 @@ impl Run {
     /// Where a round first meets a vehicle, in its own lengths. The one the player is in does not hide them.
     pub(crate) fn hull_hit(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<f64> {
         let hit = |car: &Vehicle| car.intercept(from, ray, end).map(|contact| contact.at);
-        let theirs = |car: &&Vehicle| self.gunner.is_none_or(|gunner| gunner.car != car.id);
+        let mine = self.rides_in();
+        let theirs = |car: &&Vehicle| mine != Some(car.id);
         self.vehicles.iter().filter(theirs).filter_map(hit).min_by(f64::total_cmp)
     }
 
@@ -407,8 +408,9 @@ impl Run {
         out.open("vehicles", "[");
         let gunners = self.gunners();
         for car in &self.vehicles {
-            let seats = gunners.iter().filter(|(_, gunner)| gunner.car == car.id);
-            car.write(seats.fold(0, |crew, (_, gunner)| crew | 1 << gunner.chair as u32), out);
+            let seats = gunners.iter().map(|(_, gunner)| (gunner.car, gunner.chair));
+            let seats = seats.chain(self.riders().map(|(_, id, chair)| (id, chair))).filter(|(id, _)| *id == car.id);
+            car.write(seats.fold(0, |crew, (_, chair)| crew | 1 << chair as u32), out);
         }
         out.close("]");
     }

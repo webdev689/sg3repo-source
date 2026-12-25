@@ -1,7 +1,7 @@
 //! The soldiers who go down with the player, by the design's squad rules: up to three of the player's own roster, each
 //! with a body, a gun and an order. Here is who they are, and what happens to one who is hurt. `mind.rs` moves them,
-//! `arms.rs` fires for them, `fall.rs` is one of them going down, `aid.rs` picks them up and `prey.rs` says whom an
-//! enemy goes for.
+//! `arms.rs` fires for them, `riders.rs` seats them in a vehicle, `fall.rs` is one of them going down, `aid.rs` picks
+//! them up and `prey.rs` says whom an enemy goes for.
 //!
 //! An enemy knows one soldier: `run.player`. While one is after a squadmate that squadmate stands in the player's place
 //! (`stand_in`), so whatever finds, chases and strikes the player does the same to them, by the same rules.
@@ -23,6 +23,7 @@ mod fall;
 mod mind;
 mod mounts;
 mod prey;
+mod riders;
 mod state;
 mod tally;
 
@@ -33,6 +34,7 @@ use aid::Hand;
 use company::{Company, Own};
 pub(crate) use mind::LADEN;
 use mind::Mind;
+use riders::Seat;
 pub(crate) use tally::Cause;
 use tally::Tally;
 
@@ -86,6 +88,8 @@ pub(crate) struct Mate {
     order: Order,
     /// Whom they go to help, by pad.
     errand: Option<u32>,
+    /// Their seat in a called vehicle.
+    seat: Option<Seat>,
     rounds: u32,
     patches: u32,
     kills: u32,
@@ -114,6 +118,7 @@ impl Mate {
             hurt: 0.,
             order: Order::Follow,
             errand: None,
+            seat: None,
             rounds: kit.arms().mag,
             patches,
             kills: 0,
@@ -466,7 +471,8 @@ impl Run {
         };
         let squad = self.squad.as_ref()?;
         let near = |mate: &&Mate| {
-            mate.up() && squad.obeys(self.seat, mate) && apart(mate.at(), [me.x, me.z]) < HEARS && off(mate) < POINTED
+            let there = mate.up() && mate.seat.is_none() && squad.obeys(self.seat, mate);
+            there && apart(mate.at(), [me.x, me.z]) < HEARS && off(mate) < POINTED
         };
         squad.mates.iter().filter(near).min_by(|a, b| off(a).total_cmp(&off(b))).map(|mate| mate.slot)
     }
@@ -537,20 +543,26 @@ impl Run {
             squad.mates.len()
         });
         for at in 0..began.unwrap_or(0) {
+            if !self.squad.as_ref().is_some_and(|squad| squad.leads(self.seat, &squad.mates[at])) {
+                continue;
+            }
+            let lift = self.lift_for(at);
             let shot = self.with_squad(|squad, run| {
-                if !squad.leads(run.seat, &squad.mates[at]) {
-                    return None;
-                }
                 let mate = &mut squad.mates[at];
                 mate.hurt = max(0., mate.hurt - dt * 1.54);
                 mate.act += dt;
                 mate.body.lag = mix(mate.body.lag, mate.body.hp, min(1., dt * 3.));
-                if mate.up() { squad.think(run, at, dt) } else { None }
+                let afoot = mate.up() && mate.seat.is_none();
+                if afoot { squad.think(run, at, lift.map(|(_, door)| door), dt) } else { None }
             });
             // The squad is back in the run, so that what the round does is known for whose it is.
             if let Some(shot) = shot.flatten() {
                 self.mate_shot(at, shot);
             }
+            if let Some((seat, _)) = lift {
+                self.get_in(at, seat);
+            }
+            self.ride_along(at, dt);
         }
         self.with_squad(|squad, run| squad.lay_hands(run, held));
     }

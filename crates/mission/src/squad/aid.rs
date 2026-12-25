@@ -402,6 +402,11 @@ impl Run {
         if squad.held_for(self.seat, slot, self.t) != Some(0.) {
             return;
         }
+        // Out of any seat first, to go on from there on foot.
+        if let Some(at) = squad.mates.iter().position(|mate| mate.slot == slot) {
+            self.get_out(at);
+        }
+        let Some(squad) = &mut self.squad else { return };
         let Some(mate) = squad.mates.iter_mut().find(|mate| mate.slot == slot) else { return };
         let theirs = core::mem::replace(&mut mate.kit, kit);
         swap(&mut self.player, &mut mate.body);

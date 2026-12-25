@@ -289,3 +289,51 @@ fn a_called_vehicle_shoots_an_enemys_and_never_its_own() {
         assert!((run.vehicle(8).expect("mine").hp - Frame::Meerkat.hull()).abs() < 1e-9);
     }
 }
+
+/// Ground that rises to the north from the course's middle at `degrees`.
+fn hill(degrees: f64) -> Run {
+    let rise = libm::tan(degrees.to_radians());
+    course(&[], &move |_, z| max(0., -z) * rise, 0)
+}
+
+#[test]
+fn each_climbs_what_a_soldier_can_walk_up_from_a_standstill_and_beaten_up() {
+    for (frame, harm) in [Frame::Panther, Frame::Meerkat].into_iter().flat_map(|frame| [(frame, 0.), (frame, 1.)]) {
+        for degrees in [10., 20., 30., 40.] {
+            let mut run = hill(degrees);
+            let mut car = car(&run, frame, [0., -20.]);
+            car.roam.as_mut().expect("it roams").condition.sides = [harm; 4];
+            drive(&mut run, &mut car, 4., AHEAD, false);
+            let (went, contact) = (-20. - car.z, state(&car).springs.contact);
+            assert!(went > 6. && contact > 0.8, "{} at {degrees}, bent {harm}: {went} m, {contact}", frame.name());
+            // It holds on the brake and backs down again.
+            let high = car.y;
+            drive(&mut run, &mut car, 2., BRAKE, false);
+            drive(&mut run, &mut car, 2., Controls { throttle: -1., ..NONE }, false);
+            assert!(car.y < high, "{} at {degrees}", frame.name());
+        }
+    }
+}
+
+#[test]
+fn the_roof_gun_points_at_what_it_is_laid_on_however_the_hull_stands() {
+    for degrees in [0., 15., 35.] {
+        for yaw in [0., 0.8, 1.6, 3., -2.] {
+            let run = hill(degrees);
+            let mut car = car(&run, Frame::Panther, [0., -40.]);
+            car.yaw = yaw;
+            car.rest(&Ground::about(&run, &car));
+            for turn in 0..8 {
+                let (sin, cos) = libm::sincos(f64::from(turn) * 0.785);
+                let [x, z] = [car.x + 45. * sin, car.z - 45. * cos];
+                let at = [x, max(0., -z) * libm::tan(degrees.to_radians()) + 1., z];
+                car.point_at(at);
+                let (muzzle, way) = (car.muzzle(), car.gun().1);
+                let line: [f64; 3] = core::array::from_fn(|i| at[i] - muzzle[i]);
+                let far: f64 = (0..3).map(|i| line[i] * way[i]).sum();
+                let off: [f64; 3] = core::array::from_fn(|i| line[i] - way[i] * far);
+                assert!(far > 40. && hypot(&off) < 0.05, "{degrees} {yaw} {turn}: {off:?}");
+            }
+        }
+    }
+}

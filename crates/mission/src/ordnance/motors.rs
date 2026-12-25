@@ -170,11 +170,15 @@ impl Run {
         let at = [car.x, car.y + 1.1, car.z];
         self.sound_at("wreck", at[0], at[2]);
         self.burst(at, "#ffb054", 26, 8.);
+        let thrown = |run: &mut Self| {
+            run.harm(Cause::Blast, at[0], at[2], min(THROWN, max(0., run.player.hp - LEFT)));
+        };
         self.aboard(car.id, |run| {
             run.leave_gun();
             run.shake = max(run.shake, 0.6);
-            run.harm(Cause::Blast, at[0], at[2], min(THROWN, max(0., run.player.hp - LEFT)));
+            thrown(run);
         });
+        self.throw_out(car.id, thrown);
         let now = self.t;
         if let Some(car) = self.car(car.id) {
             (car.wrecked, car.running) = (Some(now), false);

@@ -251,7 +251,7 @@ export function drawVehicle(
       const [, u, w] = hubs[i]!;
       const [x, z] = beside(car, u, w);
       const lift = dead ? undefined : roam?.springs[i];
-      return { x, z, steer: w < 0 ? turn : 0, travel: u < 0 ? car.left : car.right, lift };
+      return { x, z, steer: w < 0 ? turn : 0, travel: -(u < 0 ? car.left : car.right), lift };
     },
     floor,
   );

@@ -148,6 +148,11 @@ impl Mate {
         out.whole("patches", self.patches);
         out.whole("kills", self.kills);
         out.flag("out", self.out);
+        if let Some(car) =
+            self.own.as_ref().map_or(self.seat.map(|seat| seat.car), |own| own.gunner.map(|gunner| gunner.car))
+        {
+            out.whole("aboard", car);
+        }
         // In a Company, how long another commander waits before they may take them over in Last Stand.
         if let Some(held) = held.filter(|&held| held > 0.) {
             out.number("held", held);

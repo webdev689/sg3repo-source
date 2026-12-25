@@ -5,6 +5,7 @@
 pub mod deployed;
 pub mod field;
 pub mod ground;
+pub mod party;
 
 use mission::json::parse;
 use mission::profile::normalize;

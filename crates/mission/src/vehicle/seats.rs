@@ -13,14 +13,14 @@ use crate::events::{Command, Held};
 use crate::json::Writer;
 use crate::maths::{angle, clamp, max, mix};
 use crate::operation::Hands;
-use crate::ordnance::sight::{along, unit_of};
+use crate::ordnance::sight::along;
 use crate::parts::Action;
 use crate::run::Run;
 
 /// Seconds E is held to get in or out.
 const TAKES: f64 = 0.4;
 /// How far the Panther's gun carries and the Meerkat's sight looks for its mark, and the seconds between two looks.
-const CARRIES: f64 = 77.;
+pub(crate) const CARRIES: f64 = 77.;
 const LOOKS: f64 = 95.;
 const EVERY: f64 = 0.032;
 /// How far down and up the Meerkat's gunner looks, and the Panther's over how its hull leans.
@@ -59,7 +59,7 @@ impl Chair {
     }
 
     /// Whether it has the vehicle's gun, where there is one.
-    pub(super) fn guns(self, car: &Vehicle) -> bool {
+    pub(crate) fn guns(self, car: &Vehicle) -> bool {
         !car.racked() && matches!((self, car.frame), (Self::Gun, _) | (Self::Wheel, Frame::Meerkat))
     }
 }
@@ -88,14 +88,21 @@ pub(crate) enum Door {
     Out,
 }
 
+impl Vehicle {
+    /// Whether it stands still enough, or lies, for anybody to get in or out.
+    pub(crate) fn stands_by(&self) -> bool {
+        self.roam.is_some_and(|roam| roam.tipped() || roam.settled(self, 3.))
+    }
+}
+
 impl Run {
     /// Whether the player sits in a vehicle that was called down.
     pub(crate) fn riding(&self) -> bool {
         self.gunner.is_some_and(|gunner| self.vehicle(gunner.car).is_some_and(|car| car.roam.is_some()))
     }
 
-    /// Whether a seat is there and nobody has it.
-    fn vacant_chair(&self, car: &Vehicle, chair: Chair) -> bool {
+    /// Whether a seat is there and no commander has it. A squadmate gives theirs up to one.
+    pub(crate) fn vacant_chair(&self, car: &Vehicle, chair: Chair) -> bool {
         (car.frame == Frame::Panther || chair == Chair::Wheel)
             && !self.gunners().iter().any(|(_, gunner)| gunner.car == car.id && gunner.chair == chair)
     }
@@ -106,10 +113,9 @@ impl Run {
             return None;
         }
         let me = &self.player;
-        let still = |car: &&Vehicle| car.roam.is_some_and(|roam| roam.tipped() || roam.settled(car, 3.));
         let level = |car: &&Vehicle| (me.motion.height - car.y).abs() < 1.8;
         let near = self.vehicles.iter().filter(|car| car.alive() && car.running && car.gap(me.x, me.z) < BOARDS);
-        near.filter(still).filter(level).min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
+        near.filter(|car| car.stands_by()).filter(level).min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
     }
 
     /// What E would do here, where the mission has nothing for it.
@@ -166,6 +172,7 @@ impl Run {
 
     fn climb_in(&mut self, id: u32, chair: Chair) {
         let Some(car) = self.vehicle(id).copied() else { return };
+        self.make_room(id, chair);
         self.cancel_burst();
         self.patch = None;
         self.pose(Action::Idle);
@@ -314,24 +321,25 @@ impl Run {
             view.falls = self.falls_on(&car);
         }
         let target = gunner.sights.target;
-        let pitch = look[1] - view.lean;
         let rolling = car.roam.is_some_and(|roam| roam.tumbles());
         let Some(car) = self.car(gunner.car) else { return };
         car.cycle(dt);
         if roof {
-            let mount = car.frame.mount();
-            (car.turret.yaw, car.turret.pitch) = (look[0], clamp(pitch, mount.low, mount.high));
+            car.point_at(target);
         } else {
             car.lay(target, dt);
         }
-        let cold = !car.turret.locked;
+        let (car, cold) = (*car, !car.turret.locked);
+        if roof {
+            let (from, (_, way)) = (car.muzzle(), car.gun());
+            gunner.view.falls = Some(along(from, way, self.meets(&car, from, way, CARRIES).0));
+        }
         if !held.fire || rolling {
             return;
         }
         let Some(car) = self.pull(gunner.car) else { return };
         if roof {
-            let from = car.muzzle();
-            self.turret_shot(&car, unit_of(core::array::from_fn(|i| target[i] - from[i])), CARRIES);
+            self.turret_shot(&car, car.gun().1, CARRIES);
         } else {
             self.shell(&car);
         }
@@ -372,7 +380,7 @@ impl Run {
 
     /// Something hit whoever is in a called vehicle: its hull takes it, and its riders feel it.
     pub(crate) fn hull_takes(&mut self, [x, z]: [f64; 2], amount: f64) {
-        let Some(car) = self.gunner.and_then(|gunner| self.vehicle(gunner.car)).copied() else { return };
+        let Some(car) = self.rides_in().and_then(|id| self.vehicle(id)).copied() else { return };
         if car.roam.is_some() && car.alive() {
             let eased = if self.options.story { 0.45 } else { 1. };
             self.batter_hull(car.id, amount * super::driver::plate(car.frame) * eased, [x, z], false);
@@ -381,7 +389,7 @@ impl Run {
 
     /// Where a creature finds whoever is in a called vehicle: at the side of the hull nearest it, on its own level.
     pub(crate) fn at_hull(&self, x: f64, z: f64) -> Option<[f64; 3]> {
-        let car = self.gunner.and_then(|gunner| self.vehicle(gunner.car)).filter(|car| car.roam.is_some())?;
+        let car = self.rides_in().and_then(|id| self.vehicle(id)).filter(|car| car.roam.is_some())?;
         let ([half, _, long], [across, ahead]) = (car.frame.size().map(|size| size + SKIN), car.local(x, z));
         Some(car.point([clamp(across, -half, half), 0., -clamp(ahead, -long, long)]))
     }

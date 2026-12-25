@@ -58,6 +58,8 @@ export interface Squadmate {
   readonly patches: number;
   readonly kills: number;
   readonly out: boolean;
+  /** The vehicle they sit in. */
+  readonly aboard?: number;
   /** Seconds they have been putting a Medpatch on. */
   readonly mending: number | null;
   readonly trace: MissionState['trace'];

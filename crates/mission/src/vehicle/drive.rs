@@ -137,6 +137,10 @@ const fn line(frame: Frame) -> Line {
     }
 }
 
+/// The share of a hill's pull left on a vehicle driven up it, whose low range takes the rest: from a standstill, and
+/// with its engine beaten, it climbs whatever a soldier can walk up.
+const LOW_RANGE: f64 = 0.45;
+
 fn approach(a: f64, b: f64, step: f64) -> f64 {
     a + clamp(b - a, -step, step)
 }
@@ -280,7 +284,8 @@ impl Vehicle {
             drag += motion.yaw_rate.abs() * min(1., pace * 0.4) * (1.1 - 0.35 * rough);
         }
         drag *= load;
-        let (slope, traction) = (-12.1 * libm::sin(feel.grade.along) * load, load * (1. - line.slick * rough));
+        let (hill, traction) = (-12.1 * libm::sin(feel.grade.along) * load, load * (1. - line.slick * rough));
+        let slope = if roams && hill * gas < 0. { hill * LOW_RANGE } else { hill };
         let pull = line.pull[if motion.gear < 0 { 0 } else { gear }] * if motion.shift > 0.024 { 0.34 } else { 1. };
         let pull = pull * light * feel.left[0];
         let target = if gas < 0. { line.back } else { line.top * light } * libm::pow(gas.abs(), 1.32);
