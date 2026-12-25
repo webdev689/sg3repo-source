@@ -2711,6 +2711,270 @@
         }
       ],
       "fx": "amix=2:duration=longest:normalize=0,alimiter=limit=0.93,atrim=0:2.7,afade=t=out:st=1.5:d=1.2"
+    },
+    {
+      "id": "air.breeze",
+      "use": "A planet's air: a light wind, a loop",
+      "query": "wind grass",
+      "seconds": [20, 180]
+    },
+    {
+      "id": "air.breeze.b",
+      "use": "A planet's air: a light wind, a loop",
+      "query": "light wind field",
+      "seconds": [20, 180]
+    },
+    {
+      "id": "air.gale",
+      "use": "A planet's air: a hard wind, a loop",
+      "query": "strong wind howling",
+      "seconds": [20, 180]
+    },
+    {
+      "id": "air.gale.b",
+      "use": "A planet's air: a hard wind, a loop",
+      "query": "storm wind",
+      "seconds": [20, 180]
+    },
+    {
+      "id": "air.rain",
+      "use": "A planet's air: rain, a loop",
+      "query": "heavy rain",
+      "seconds": [20, 180]
+    },
+    {
+      "id": "air.rain.b",
+      "use": "A planet's air: rain, a loop",
+      "query": "rain on leaves",
+      "seconds": [20, 180]
+    },
+    {
+      "id": "air.sand",
+      "use": "A planet's air: blown sand, a loop",
+      "query": "sandstorm",
+      "seconds": [10, 180]
+    },
+    {
+      "id": "air.sand.b",
+      "use": "A planet's air: blown sand, a loop",
+      "query": "sand blowing",
+      "seconds": [8, 180]
+    },
+    {
+      "id": "air.surf",
+      "use": "A planet's air: the sea, a loop",
+      "query": "ocean waves",
+      "seconds": [20, 180]
+    },
+    {
+      "id": "air.surf.b",
+      "use": "A planet's air: the sea, a loop",
+      "query": "sea shore rocks",
+      "seconds": [20, 180]
+    },
+    {
+      "id": "air.lava",
+      "use": "A planet's air: lava, a loop",
+      "query": "lava",
+      "seconds": [8, 180]
+    },
+    {
+      "id": "air.lava.b",
+      "use": "A planet's air: lava, a loop",
+      "query": "mud bubbling",
+      "seconds": [8, 180]
+    },
+    {
+      "id": "air.embers",
+      "use": "A planet's air: falling cinders, a loop",
+      "query": "fire crackle",
+      "seconds": [12, 180]
+    },
+    {
+      "id": "air.insects",
+      "use": "A planet's air: what sings in the growth, a loop",
+      "query": "jungle insects night",
+      "seconds": [15, 180]
+    },
+    {
+      "id": "air.insects.b",
+      "use": "A planet's air: what sings in the growth, a loop",
+      "query": "alien jungle",
+      "seconds": [12, 180]
+    },
+    {
+      "id": "air.gust",
+      "use": "A planet's air: a gust going by",
+      "query": "wind gust",
+      "seconds": [2, 12]
+    },
+    {
+      "id": "air.thunder",
+      "use": "A planet's air: thunder",
+      "query": "thunder",
+      "seconds": [4, 20]
+    },
+    {
+      "id": "air.thunder.b",
+      "use": "A planet's air: thunder",
+      "query": "distant thunder rumble",
+      "seconds": [4, 25]
+    },
+    {
+      "id": "air.ice",
+      "use": "A planet's air: ice cracking far off",
+      "query": "ice cracking",
+      "seconds": [0.6, 12]
+    },
+    {
+      "id": "air.ice.b",
+      "use": "A planet's air: ice cracking far off",
+      "query": "frozen lake ice",
+      "seconds": [0.6, 15]
+    },
+    {
+      "id": "air.rocks",
+      "use": "A planet's air: rocks falling far off",
+      "query": "rockfall",
+      "seconds": [1.5, 14]
+    },
+    {
+      "id": "air.rocks.b",
+      "use": "A planet's air: rocks falling far off",
+      "query": "rocks falling",
+      "seconds": [1.5, 14]
+    },
+    {
+      "id": "air.eruption",
+      "use": "A planet's air: an eruption far off",
+      "query": "volcano eruption",
+      "seconds": [2, 30]
+    },
+    {
+      "id": "air.eruption.b",
+      "use": "A planet's air: an eruption far off",
+      "query": "distant explosion rumble",
+      "seconds": [2, 15]
+    },
+    {
+      "id": "air.beast",
+      "use": "A planet's air: a large creature calling far off",
+      "query": "creature call distant",
+      "seconds": [1, 10]
+    },
+    {
+      "id": "air.beast.b",
+      "use": "A planet's air: a large creature calling far off",
+      "query": "dinosaur roar",
+      "seconds": [1, 10]
+    },
+    {
+      "id": "air.beast.c",
+      "use": "A planet's air: a large creature calling far off",
+      "query": "monster howl",
+      "seconds": [1.5, 10]
+    },
+    {
+      "id": "air.chirp",
+      "use": "A planet's air: a small creature calling",
+      "query": "alien bird",
+      "seconds": [0.3, 6]
+    },
+    {
+      "id": "air.chirp.b",
+      "use": "A planet's air: a small creature calling",
+      "query": "alien creature chirp",
+      "seconds": [0.3, 6]
+    },
+    {
+      "id": "air.deep",
+      "use": "A planet's air: something calling in the sea",
+      "query": "whale",
+      "seconds": [2, 20]
+    },
+    {
+      "id": "air.deep.b",
+      "use": "A planet's air: something calling in the sea",
+      "query": "whale call underwater",
+      "seconds": [2, 25]
+    },
+    {
+      "id": "machine.start",
+      "use": "Missions: a job's machine starts up",
+      "query": "generator start",
+      "seconds": [2, 15]
+    },
+    {
+      "id": "machine.start.b",
+      "use": "Missions: a job's machine starts up",
+      "query": "machine power up",
+      "seconds": [1.5, 10]
+    },
+    {
+      "id": "machine.run",
+      "use": "Missions: a job's machine runs, a loop",
+      "query": "generator running",
+      "seconds": [8, 120]
+    },
+    {
+      "id": "machine.run.b",
+      "use": "Missions: a job's machine runs, a loop",
+      "query": "industrial machine loop",
+      "seconds": [4, 120]
+    },
+    {
+      "id": "machine.stop",
+      "use": "Missions: a job's machine winds down, its work done",
+      "query": "machine power down",
+      "seconds": [1.5, 10]
+    },
+    {
+      "id": "machine.stop.b",
+      "use": "Missions: a job's machine winds down, its work done",
+      "query": "generator stop",
+      "seconds": [2, 15]
+    },
+    {
+      "id": "cell.lift",
+      "use": "Missions: the heavy cell taken up",
+      "query": "heavy metal lift",
+      "seconds": [0.3, 5]
+    },
+    {
+      "id": "cell.lift.b",
+      "use": "Missions: the heavy cell taken up",
+      "query": "pick up heavy metal",
+      "seconds": [0.2, 5]
+    },
+    {
+      "id": "cell.put",
+      "use": "Missions: the heavy cell put down",
+      "query": "heavy metal thud",
+      "seconds": [0.3, 5]
+    },
+    {
+      "id": "cell.load",
+      "use": "Missions: the cell locks into its cradle",
+      "query": "mechanical lock heavy",
+      "seconds": [0.5, 6]
+    },
+    {
+      "id": "cell.load.b",
+      "use": "Missions: the cell locks into its cradle",
+      "query": "sci fi lock",
+      "seconds": [0.5, 6]
+    },
+    {
+      "id": "exit.siren",
+      "use": "Missions: the siren at the way out as it is called",
+      "query": "siren alarm industrial",
+      "seconds": [2, 15]
+    },
+    {
+      "id": "exit.siren.b",
+      "use": "Missions: the siren at the way out as it is called",
+      "query": "air raid siren short",
+      "seconds": [2, 20]
     }
   ]
 }
