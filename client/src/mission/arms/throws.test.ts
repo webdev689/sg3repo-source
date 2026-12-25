@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { callClock } from '../ordnance/clock.ts';
+import { edges, screenOf } from '../scene/screen.ts';
+import { fragClock } from '../scene/shared.ts';
+import { drawThrow, throwsOf, type Throw, type Throws, type ThrowTable } from './throws.ts';
+
+const table = JSON.parse(
+  readFileSync(new URL('../../../../tools/stargrim/throw_cels.json', import.meta.url), 'utf8'),
+) as ThrowTable;
+const sheet = { width: 2, height: 1 } as ImageBitmap;
+const throws: Throws = { frag: table.frag.skin, beacon: table.beacon.skin, sheet };
+const letsGo = { frag: fragClock.release, beacon: callClock.release } as const;
+
+/** What a screen of a shape is drawn, `age` seconds into a throw: how far down the crosshair of the hands' picture is,
+ *  and each piece's place on the sheet. */
+function drawn(width: number, height: number, thrown: Throw, age: number) {
+  const e = edges(screenOf({ width, height, ratio: 1 }));
+  let level = NaN;
+  const pieces: number[][] = [];
+  const ctx = {
+    save() {},
+    restore() {},
+    translate: (_x: number, y: number) => (level = y),
+    drawImage: (_: unknown, ...at: number[]) => pieces.push(at),
+  } as unknown as OffscreenCanvasRenderingContext2D;
+  drawThrow(ctx, e, throws, thrown, age);
+  return { level, pieces, e };
+}
+
+test('the hand is seen open from the very moment the rules let go', () => {
+  for (const thrown of ['frag', 'beacon'] as const) {
+    const open = throws[thrown].find(([from]) => from === Math.round(letsGo[thrown] * 1000))!;
+    const corners = open.slice(1).map((piece) => (piece as readonly number[]).slice(4));
+    const seen = (age: number) => drawn(1600, 900, thrown, age).pieces.map((at) => at.slice(0, 2));
+    assert.deepEqual(seen(letsGo[thrown]), corners);
+    assert.notDeepEqual(seen(letsGo[thrown] - 0.001), corners);
+  }
+});
+
+test('nothing is drawn before the hands come up, nor once they have gone', () => {
+  for (const thrown of ['frag', 'beacon'] as const) {
+    assert.equal(drawn(1600, 900, thrown, 0).pieces.length, 0);
+    assert.equal(drawn(1600, 900, thrown, 1.1).pieces.length, 0);
+  }
+});
+
+test('on a tall screen the hands come up from its foot, and let go level with the eye', () => {
+  for (const thrown of ['frag', 'beacon'] as const) {
+    const at = (age: number) => drawn(900, 900, thrown, age);
+    const { e } = at(0.3);
+    assert.ok(e.h > 432, 'the screen is taller than the picture');
+    assert.equal(at(0.3).level, e.h - 216);
+    for (const since of [-0.05, 0, 0.05]) assert.equal(at(letsGo[thrown] + since).level, 216 + e.y);
+    assert.equal(at(letsGo[thrown] + 0.27).level, e.h - 216);
+    assert.equal(drawn(1600, 900, thrown, letsGo[thrown]).level, 216);
+  }
+});
+
+test("a skin tone changes the skin's own colours and nothing the hand holds", async () => {
+  const rgba = (hex: string) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).concat(255);
+  const [skin, band] = [table.tones[2]!.split(' ')[5]!, 'f5b34a'];
+  let painted: number[] = [];
+  Object.assign(globalThis, {
+    OffscreenCanvas: class {
+      getContext = () => ({
+        drawImage() {},
+        getImageData: () => ({ data: new Uint8ClampedArray([...rgba(skin), ...rgba(band)]) }),
+      });
+    },
+    createImageBitmap: (image: { data: Uint8ClampedArray }) => {
+      painted = [...image.data];
+      return Promise.resolve(sheet);
+    },
+  });
+  await throwsOf(table, sheet, 4);
+  assert.deepEqual(painted, [...rgba(table.tones[4]!.split(' ')[5]!), ...rgba(band)]);
+  assert.equal((await throwsOf(table, sheet, 6)).frag, table.frag.steel);
+});

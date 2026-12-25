@@ -10,10 +10,9 @@ import { wristView } from './wrist.ts';
 import { ironView, shotClock } from './kick.ts';
 import { eject, flashGrade, lightCel } from './ignition.ts';
 import { brace } from './brace.ts';
-import { cast } from './beacon.ts';
+import { drawThrow } from './throws.ts';
 import { LEFT_PAD, VIEW_STRIDE, fluid, prepareWeaponCel } from './cel.ts';
 import { weaponClass } from '../../platform/armory.ts';
-import { fragCast } from './frag.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
 import { drawAlight } from './alight.ts';
 import { isOwn, ordnanceIcon } from './ordnanceArt.ts';
@@ -408,12 +407,14 @@ export function draw(
   }
   // Free hands can brace on a ledge or throw a frag before the first firearm.
   if (live) {
-    ctx.save();
-    ctx.translate(e.x, e.h - 432);
-    if (s.gripPoint && s.motion && live.fragHands) brace(ctx, s.motion, s.gripPoint, live.fragHands, e);
-    if (s.action === 'throw') cast(ctx, s.age!, s.steady);
-    if (s.action === 'frag') fragCast(ctx, s.age!);
-    ctx.restore();
+    if (s.gripPoint && s.motion && live.hands) {
+      ctx.save();
+      ctx.translate(e.x, e.h - 432);
+      brace(ctx, s.motion, s.gripPoint, live.hands, e);
+      ctx.restore();
+    }
+    if (live.throws && (s.action === 'throw' || s.action === 'frag'))
+      drawThrow(ctx, e, live.throws, s.action === 'frag' ? 'frag' : 'beacon', s.age!);
   }
   if (s.alight) drawAlight(ctx, e, s.alight, s.steady ? 0 : (s.time ?? 0));
   if (lift > 0) {

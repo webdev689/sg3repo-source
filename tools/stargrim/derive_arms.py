@@ -1,7 +1,7 @@
 """The first-person arms' sheets and tables, out of The Hollow Orbit's `arms/arms.js`.
 
 That script opens with `const ARMORY=` and its data as one line of JSON, ending at `;\\nconst round=`, as
-`arms/refresh.cjs` splices it. Its icon strips, beacon hands and frag clasp come out as `.png` files, byte for byte.
+`arms/refresh.cjs` splices it. Its icon strips and open hands come out as `.png` files, byte for byte.
 Each skin tone's fifty weapon sheets come out as one `tone-<n>.bin`, their PNGs one after another, so a tone is one
 fetch; `armory.json` names each sheet and its length in that order, beside the guns' clips, the Signal glyphs and the
 hands' poses and ramps. The guns' own figures (magazine, timings) are the rules' constants, written in the code.
@@ -31,7 +31,6 @@ def files(script):
     armory = armory_of(script)
     out = {name: png(armory[key]) for key, name in IMAGES.items()}
     out["beacon.png"] = png(armory["beacon"]["image"])
-    out["clasp.png"] = png(armory["clasp"]["image"])
     art = []
     for tone, sheets in sorted(armory["art"].items(), key=lambda item: int(item[0])):
         if int(tone) != len(art):
@@ -43,7 +42,6 @@ def files(script):
         "clips": {gun: spec["clips"] for gun, spec in armory["guns"].items()},
         "glyphs": armory["glyphs"],
         "beacon": {key: value for key, value in armory["beacon"].items() if key != "image"},
-        "clasp": {key: value for key, value in armory["clasp"].items() if key != "image"},
         "art": art,
     }
     out["armory.json"] = json.dumps(table, separators=(",", ":"), ensure_ascii=False).encode()

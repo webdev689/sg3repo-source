@@ -61,6 +61,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The Repair Tool is a utility** that a Starfarer is equipped with at the crew console, in place of Medpatches. The
   utility slot's key takes it out, and held click mends ([[The Repair Tool Is a Utility a Starfarer Equips]]). It is
   drawn in code and held in one hand ([[The Repair Tool Is Drawn in Code, and Held in One Hand]]).
+- **The frag's throw and the beacon's are drawn in code**, hands and all, and what flies and lands matches them
+  ([[The Throws Are Drawn in Code, With the Hands That Make Them]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
 - **The mission's dialogue is the owner's own, the same for every player**, and the team tags are out of the game.
 - **Every inventory item but the guns is drawn in code**, one picture of each everywhere it is shown
@@ -252,6 +254,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Enemies who climb, in a person's hands: one was sent after a player on 1,877 tops in generated missions, and got to
   all but 12, nine of them out of anyone's reach. How they look on the way up was seen in still frames on a software
   GPU, and how much harder it makes a hold, only play will tell.
+- The frag's and the beacon's new throws in a person's hands: the game's own code drew each on normal, wide and square
+  screens, and in steel on a square one.
 - The Repair Tool on a mission's vehicle, on a real pad or a phone, with its new pictures too, and what Fletcher's pass
   costs on a real graphics card.
 - A full horde with the lag fixed, on a real graphics card, on a phone and with three players: `?perf` shows each frame.
