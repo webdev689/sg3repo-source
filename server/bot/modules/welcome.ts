@@ -89,7 +89,7 @@ const events: ServerModule['events'] = {
   async GUILD_MEMBER_ADD(context, data, config) {
     const guildId = String(data.guild_id);
     const user = recordOf(data.user) as Member;
-    const raid = await raidOn(context, guildId);
+    const raid = await raidOn(context, data);
     if (!raid) await greet(context, guildId, user, config);
     const roles = rolesFor(config, user);
     if (!roles.length) return;
@@ -103,7 +103,7 @@ const events: ServerModule['events'] = {
   },
   async GUILD_MEMBER_UPDATE(context, data, config) {
     const user = recordOf(data.user) as Member;
-    if (data.pending !== false || !user.id) return;
+    if (data.pending !== false || !user.id || !rolesFor(config, user).length) return;
     const guildId = String(data.guild_id);
     const userId = textOf(user.id);
     const waiting = await context.database
@@ -126,7 +126,7 @@ const events: ServerModule['events'] = {
     const guildId = String(data.guild_id);
     const user = recordOf(data.user) as Member;
     await forget(context, guildId, String(user.id));
-    if (await raidOn(context, guildId)) return;
+    if (await raidOn(context, data)) return;
     const payload = await built(context, guildId, user, config.leaveMessage);
     if (!payloadEmpty(payload)) await postTo(context.rest, String(config.leaveChannel), payload);
   },

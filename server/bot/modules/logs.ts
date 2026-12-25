@@ -87,7 +87,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     });
   },
   async GUILD_MEMBER_ADD(context, data, config) {
-    if (await raidOn(context, String(data.guild_id))) return;
+    if (await raidOn(context, data)) return;
     const user = recordOf(data.user);
     const ageMs = context.now() - snowflakeTime(String(user.id));
     await post(context, config, 'memberChannel', {
@@ -98,7 +98,7 @@ const events: Readonly<Record<string, EventHandler>> = {
     });
   },
   async GUILD_MEMBER_REMOVE(context, data, config) {
-    if (await raidOn(context, String(data.guild_id))) return;
+    if (await raidOn(context, data)) return;
     const roles = (data.previous as CachedMember | null)?.roles ?? [];
     await post(context, config, 'memberChannel', {
       title: 'Member left',

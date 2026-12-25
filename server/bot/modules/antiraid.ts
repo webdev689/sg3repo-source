@@ -5,7 +5,7 @@
 
 import { recordOf, type Settings, textOf } from '../law/settings.ts';
 import { type BotContext, NO_ANSWER, durationWords, embed, postTo, snowflakeTime, userLabel } from '../kit.ts';
-import type { EventHandler, ServerModule } from './module.ts';
+import type { EventData, EventHandler, ServerModule } from './module.ts';
 import { COLOURS } from '../law/message.ts';
 
 /** Discord's verification level that asks for a verified phone. */
@@ -25,10 +25,23 @@ interface RaidRow {
 const raidOf = (context: BotContext, guildId: string) =>
   context.database.prepare('SELECT * FROM raid_mode WHERE guild_id = ?').bind(guildId).first<RaidRow>();
 
-/** Whether raid mode is on. Nothing posts for each member who comes or goes meanwhile: the Gateway hears one event at a
- *  time, and a post's rate limit would hold the time-outs of those who join after. */
-export const raidOn = async (context: BotContext, guildId: string): Promise<boolean> =>
-  !!(await raidOf(context, guildId));
+/** The raid as read for each event under way: every module that heeds it as a member comes or goes shares one read. */
+const readFor = new WeakMap<EventData, Promise<RaidRow | null>>();
+
+function raidFor(context: BotContext, data: EventData): Promise<RaidRow | null> {
+  const held = readFor.get(data);
+  if (held) return held;
+  const read = raidOf(context, String(data.guild_id));
+  readFor.set(data, read);
+  // one that fails is not shared: the next module asks for itself, so a raider is still dealt with
+  read.catch(() => readFor.delete(data));
+  return read;
+}
+
+/** Whether raid mode is on, as an event is handled. Nothing posts for each member who comes or goes meanwhile: the
+ *  Gateway hears one event at a time, and a post's rate limit would hold the time-outs of those who join after. */
+export const raidOn = async (context: BotContext, data: EventData): Promise<boolean> =>
+  !!(await raidFor(context, data));
 
 const DEALT_WORDS: Readonly<Record<string, string>> = { alert: 'reported', kick: 'kicked', timeout: 'timed out' };
 
@@ -177,11 +190,12 @@ const events: Readonly<Record<string, EventHandler>> = {
     const joins = (Array.isArray(held) ? (held as { at: number }[]) : []).filter((join) => now - join.at <= windowMs);
     joins.push({ at: now });
     memory.set(key, joins);
-    let raid = await raidOf(context, guildId);
+    let raid = await raidFor(context, data);
     if (!raid && joins.length >= Number(config.joinCount)) {
       const why = `${joins.length} members joined within ${durationWords(Number(config.joinSeconds))}.`;
       await startRaid(context, guildId, config, Number(config.raidMinutes), why);
-      raid = await raidOf(context, guildId);
+      readFor.delete(data);
+      raid = await raidFor(context, data);
     }
     const ageMs = now - snowflakeTime(userId);
     if (raid) {
