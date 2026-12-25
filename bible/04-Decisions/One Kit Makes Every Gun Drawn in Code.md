@@ -69,4 +69,5 @@ Each is the owner's to change.
 | The fire lights the gun for 74 thousandths of a second, and not at all with a silencer | It is as long as the game's own reflection lasts on its other guns. |
 
 Links: [[How a Gun Is Drawn in Code]], [[Weapon Perspective]], [[A Gun Takes Its Parts in Slots]],
-[[Every Weapon Is Seen From One Permanent View]], [[Guns Drawn in Code Follow the Locked Guidelines]]
+[[Every Weapon Is Seen From One Permanent View]], [[Guns Drawn in Code Follow the Locked Guidelines]],
+[[The Repair Tool Is Drawn in Code, and Held in One Hand]]

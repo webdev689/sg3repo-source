@@ -47,4 +47,4 @@ Each is the owner's to change.
 | A squadmate the game plays does not mend by themselves. The player who goes on as them has their tool | Nobody has settled when a squadmate would leave a fight to mend. |
 
 Links: [[Vehicles]], [[Called Vehicles]], [[The Vessel's Stations]], [[The Economy]], [[The Intro's Finale]],
-[[What the Vehicles Still Need Settled]]
+[[What the Vehicles Still Need Settled]], [[The Repair Tool Is Drawn in Code, and Held in One Hand]]
