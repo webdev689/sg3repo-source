@@ -236,11 +236,13 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
 
       return Promise.resolve();
     },
-    // A message's words are kept only where the logs module is on: chat is not stored where no one asked for it.
+    // A message's words are kept only where a log can show them: chat is not stored where no one asked for it. A bot's
+    // are kept too: the log of a deletion knows by them that it was a bot's.
     async MESSAGE_CREATE(data) {
       if (!data.guild_id || !cache || data.webhook_id) return;
       const logs = await configs.get(idOf(data.guild_id), 'logs');
-      if (!logs?.enabled) return;
+      if (!logs?.enabled || !logs.config.messageChannel) return;
+      if (listOf(logs.config.ignoreChannels).includes(idOf(data.channel_id))) return;
       const author = recordOf(data.author);
       cache.putMessage({
         id: idOf(data.id),

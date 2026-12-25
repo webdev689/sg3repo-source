@@ -263,6 +263,17 @@ test("dispatch: a message's words are kept only where logs are on, and an edit o
   assert.equal(seen[2]?.previous, null, 'a message the bot did not see carries nothing');
 });
 
+test('dispatch: the words of a message no log could ever show are not kept', async () => {
+  const bot = await standGateway({ logs: { messageChannel: LOG_CHANNEL, ignoreChannels: ['900000000000000033'] } });
+  await bot.send('MESSAGE_CREATE', message('100000000000000001', 'staff', { channel_id: '900000000000000033' }));
+  assert.equal(bot.cache.getMessage('100000000000000001'), null, 'a channel never logged');
+  await bot.send('MESSAGE_CREATE', message('100000000000000002', 'hello'));
+  assert.equal(bot.cache.getMessage('100000000000000002')?.content, 'hello');
+  const nowhere = await standGateway({ logs: { memberChannel: LOG_CHANNEL } });
+  await nowhere.send('MESSAGE_CREATE', message('100000000000000001', 'hello'));
+  assert.equal(nowhere.cache.getMessage('100000000000000001'), null, 'no channel to log messages to');
+});
+
 test('dispatch: a member change carries the nickname and roles before; a voice move carries the seat before', async () => {
   const seen: EventData[] = [];
   const watcher: ServerModule = {
