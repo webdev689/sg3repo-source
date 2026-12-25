@@ -58,8 +58,10 @@ if (stage)
     const cam = { x: -3.25, y: 1.6, z: -10.2, yaw: 1.54, pitch: -0.008, fov: 0.93 };
     const look = { face: 0, skin: 2, hair: 1, beard: 1, color: 1, headset: 1, outfit: 1 };
     // The recruit is out of the picture, off to port.
-    const role = { x: 2.43, z: -8.62, faces: -Math.PI / 2, clip: 'talk' as const };
+    const role = { x: 2.43, z: -8.62, faces: -Math.PI / 2 };
+    // Only a walk lifts his soles: he walks two cycles of it, then talks.
     const paint = (age: number) => {
+      const clip = age < 1.92 ? 'walk' : 'talk';
       meet(
         pen,
         cam,
@@ -67,8 +69,8 @@ if (stage)
         432,
         [look, look],
         [
-          { ...role, t: age },
-          { ...role, x: -40, t: 0 },
+          { ...role, clip, t: age },
+          { ...role, x: -40, clip: 'talk', t: 0 },
         ],
       );
       assert.equal(masks.at(-1), draws.at(-2));
