@@ -345,8 +345,12 @@ export class Briefing {
       { leads, site } = this;
     if (rally && this.led !== leads) {
       this.led = leads;
-      // One who comes to lead has the mission there was, no harder than their own level opens.
-      if (leads) [this.mark, this.level] = [null, Math.min(this.level, this.hardest)];
+      if (leads) {
+        // Whoever leads marks nothing: they land the squad. One who comes to it has the mission there was, no harder
+        // than their own level opens.
+        this.mark = null;
+        this.level = Math.min(this.level, this.hardest);
+      }
       this.stands();
     }
     // What whoever leads has just picked is shown once the room has it, as the rest are told of it.
