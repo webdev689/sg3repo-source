@@ -3,7 +3,7 @@
 
 import type { Vars } from './kit.ts';
 
-/** The largest JSON body any route reads. */
+/** The largest JSON body a route reads, but for one that names its own. */
 export const BODY_MAX = 64 * 1024;
 
 export type HeaderSet = Readonly<Record<string, string>>;
@@ -69,16 +69,25 @@ export async function readCapped(request: Request, most = BODY_MAX): Promise<Uin
   return whole;
 }
 
-/** A JSON object body, or null. */
-export async function readJson(request: Request): Promise<Record<string, unknown> | null> {
-  const bytes = await readCapped(request);
-  if (!bytes) return null;
+/** A JSON object body of at most `most` bytes: 'too-big' when it is longer, null when it is no such object. */
+export async function readJsonWithin(
+  request: Request,
+  most: number,
+): Promise<Record<string, unknown> | 'too-big' | null> {
+  const bytes = await readCapped(request, most);
+  if (!bytes) return 'too-big';
   try {
     const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
     return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
   } catch {
     return null;
   }
+}
+
+/** A JSON object body, or null. */
+export async function readJson(request: Request): Promise<Record<string, unknown> | null> {
+  const body = await readJsonWithin(request, BODY_MAX);
+  return body === 'too-big' ? null : body;
 }
 
 /** The bearer token on a request, or ''. */

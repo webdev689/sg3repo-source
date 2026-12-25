@@ -6,6 +6,7 @@ import { GUILD, OWNER, freshDatabase } from '../botForTests.ts';
 import { PERMISSION, type PermissionName } from '../law/access.ts';
 import { recordOf } from '../law/settings.ts';
 import type { BotContext } from '../kit.ts';
+import { REGISTRY } from '../registry.ts';
 import { createRest } from '../rest.ts';
 import { readConfig, readSnapshot, snapshotOfGuild, writeSnapshot } from '../store.ts';
 import type { Actor } from '../modules/module.ts';
@@ -170,6 +171,7 @@ export async function standLayout(botPermissions?: readonly PermissionName[]) {
     config: (guildId, moduleId) => readConfig(database, guildId, moduleId),
     snapshot: (guildId) => readSnapshot(database, guildId),
     later: () => {},
+    registry: REGISTRY,
     forget: (_guildId, moduleId) => Promise.resolve(void forgotten.push(moduleId)),
   };
   const picture = () => Promise.resolve('data:image/png;base64,iVBORw0KGgo=');

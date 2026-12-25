@@ -137,7 +137,7 @@ export class GatewayCore {
     // a digest of the token and intents, never the token: what a fatal stop is met with (`fatal`)
     const digest = await crypto.subtle.digest(
       'SHA-256',
-      new TextEncoder().encode(`${this.deps.token}|${this.deps.intents ?? ''}`),
+      new TextEncoder().encode(`${this.deps.token}|${this.deps.intents ?? BOT_INTENTS}`),
     );
     this.settingsKey = [...new Uint8Array(digest).subarray(0, 8)]
       .map((byte) => byte.toString(16).padStart(2, '0'))
@@ -300,11 +300,18 @@ export class GatewayCore {
       case OPCODE.RECONNECT:
         await this.drop(CLOSE_RESUME, 'resume');
         return;
-      case OPCODE.INVALID_SESSION:
-        // Discord asks for a pause of one to five seconds before the next try.
+      case OPCODE.INVALID_SESSION: {
         if (frame.d !== true) await this.clearSession();
-        await this.drop(CLOSE_RESUME, 'wait', 1_000 + Math.floor(deps.chance() * 4_000));
+        // Discord asks for a pause of one to five seconds before the next try. An identify refused again waits longer
+        // each time, to about two minutes: a day of refusals then stays within the thousand identifies Discord allows
+        // in one. A refused resume spends none of them, and waits no longer
+        const attempts = this.status.state === 'resuming' ? 0 : this.status.attempts++;
+        const waitMs = attempts
+          ? 2 * reconnectDelay(attempts, deps.chance())
+          : 1_000 + Math.floor(deps.chance() * 4_000);
+        await this.drop(CLOSE_RESUME, 'wait', waitMs);
         return;
+      }
       case OPCODE.DISPATCH: {
         const run = () => this.onDispatch(String(frame.t), frame.d, frame.s);
         this.queue = this.queue.then(() => this.held(run(), String(frame.t)));

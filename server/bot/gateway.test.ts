@@ -25,11 +25,12 @@ import {
 import { openSocket } from './gateway.ts';
 import { MEMORY_KEEP_MS, pruneMemory } from './kit.ts';
 
-test('gateway law: the bot asks for members and message content, and never presences', () => {
+test('gateway law: the bot asks for members and message content, and never for events nothing reads', () => {
   assert.ok(BOT_INTENTS & INTENT.GUILD_MEMBERS);
   assert.ok(BOT_INTENTS & INTENT.MESSAGE_CONTENT);
   assert.ok(BOT_INTENTS & INTENT.GUILD_MESSAGES);
-  assert.equal(BOT_INTENTS & INTENT.GUILD_PRESENCES, 0);
+  const unread = INTENT.GUILD_PRESENCES | INTENT.GUILD_SCHEDULED_EVENTS | INTENT.AUTO_MODERATION_EXECUTION;
+  assert.equal(BOT_INTENTS & unread, 0);
 });
 
 test('gateway law: fatal closes stop, intents not allowed yet wait, session-ending closes identify, the rest resume', () => {
@@ -280,6 +281,18 @@ test('gateway core: a fatal close stops while the settings stand and names the c
   assert.equal(w.opens, opens + 2);
 });
 
+test('gateway core: a stop for refused intents holds while they stand, and a deploy that changes them starts again', async () => {
+  const w = world();
+  const { core, socket } = await readyCore(w);
+  await socket.emit('close', { code: 4013 });
+  assert.equal(core.status.state, 'fatal');
+  const opens = w.opens;
+  await new GatewayCore({ ...w.deps(), intents: BOT_INTENTS }).ensure();
+  assert.equal(w.opens, opens, "the bot's own intents, named or not, are the same settings");
+  await new GatewayCore({ ...w.deps(), intents: BOT_INTENTS & ~INTENT.GUILD_INVITES }).ensure();
+  assert.equal(w.opens, opens + 1);
+});
+
 test("gateway core: with no token the first deploy waits for it, and the owner's own stop holds whatever changes", async () => {
   const w = world();
   const none = new GatewayCore({ ...w.deps(), token: '' });
@@ -388,6 +401,51 @@ test('gateway core: an invalid session that cannot resume clears it and waits on
   await socket.frame(OPCODE.INVALID_SESSION, false);
   assert.equal(core.session, null);
   assert.ok(w.alarm - w.t >= 1_000 && w.alarm - w.t <= 5_000);
+});
+
+test('gateway core: sessions refused again and again wait longer each time, so a day of it stays within the identifies', async () => {
+  const w = world();
+  const { core, socket } = await readyCore(w);
+  const waits: number[] = [];
+  const refused = async (from: FakeSocket) => {
+    await from.frame(OPCODE.INVALID_SESSION, false);
+    waits.push(w.alarm - w.t);
+    w.t = w.alarm;
+    await core.alarm();
+    await lastSocket(w).frame(OPCODE.HELLO, { heartbeat_interval: 40_000 });
+  };
+  await refused(socket);
+  for (let i = 0; i < 9; i++) await refused(lastSocket(w));
+  assert.ok(
+    (waits[0] ?? 0) <= 5_000 && (waits[1] ?? 0) >= 4_000,
+    `the first two waits: ${waits.slice(0, 2).join(' ')}`,
+  );
+  assert.deepEqual(
+    waits,
+    waits.toSorted((one, two) => one - two),
+  );
+  // at the longest wait, a day holds fewer tries than the thousand identifies Discord allows in one
+  assert.ok(86_400_000 / (waits.at(-1) ?? 0) < 1_000, `the last wait: ${waits.at(-1)}`);
+  const ready = { session_id: 'sess2', resume_gateway_url: 'wss://resume.discord.gg' };
+  await lastSocket(w).frame(OPCODE.DISPATCH, ready, 'READY', 1);
+  await refused(lastSocket(w));
+  assert.equal(waits.at(-1), waits[0], 'a session that worked brings the wait back to its start');
+});
+
+test('gateway core: a refused resume waits one to five seconds, however many tries the way back to Discord took', async () => {
+  const w = world();
+  const { core, socket } = await readyCore(w);
+  w.openFails = 4;
+  await socket.emit('close', { code: 1006 });
+  while (lastSocket(w) === socket) {
+    w.t = w.alarm;
+    await core.alarm();
+  }
+  const resumed = lastSocket(w);
+  await resumed.frame(OPCODE.HELLO, { heartbeat_interval: 40_000 });
+  assert.equal(resumed.sent.at(-1)?.op, OPCODE.RESUME);
+  await resumed.frame(OPCODE.INVALID_SESSION, false);
+  assert.ok(w.alarm - w.t >= 1_000 && w.alarm - w.t <= 5_000, `the wait: ${w.alarm - w.t}`);
 });
 
 test('gateway core: Discord asking for a reconnect resumes', async () => {

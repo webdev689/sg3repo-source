@@ -20,10 +20,13 @@ import {
   signInPanel,
   standWorker,
 } from './botForTests.ts';
+import type { Route } from './discordForTests.ts';
+import { blankEmbed } from './law/message.ts';
+import { BOT_MODULES } from './law/modules.ts';
 import type { ServerModule } from './modules/module.ts';
-import { MEMBER_KEEP_MS, MEMBER_STALE_MS, levelIn, resetMembers } from './panel.ts';
+import { MEMBER_KEEP_MS, MEMBER_STALE_MS, SAVE_MAX, levelIn, resetMembers } from './panel.ts';
 import type { Rest, RestResult } from './rest.ts';
-import { LISTED_MAX } from './store.ts';
+import { LISTED_MAX, readConfig } from './store.ts';
 
 beforeEach(() => {
   resetStarts();
@@ -43,6 +46,9 @@ const polls = (heard: unknown[] = []): ServerModule => ({
     },
   },
 });
+
+/** Discord's answer when the bot asks for a member of the rig's server. */
+const memberRoute = (userId: string, answer: Route) => ({ [`GET /api/v10/guilds/${GUILD}/members/${userId}`]: answer });
 
 const configOf = async (bot: StoodWorker, token: string, moduleId: string) =>
   (await bodyOf(await bot.call(panelRequest(token, `/v1/panel/g/${GUILD}/m/${moduleId}`)))).config as Record<
@@ -90,6 +96,29 @@ test('panel: a moderator sees the server and the modules their level allows; a p
   assert.deepEqual((await bodyOf(await bot.call(panelRequest(member, '/v1/panel/me')))).guilds, []);
   assert.equal((await bot.call(panelRequest(member, `/v1/panel/g/${GUILD}`))).status, 403);
   assert.equal((await bot.call(panelRequest(mod, '/v1/panel/g/900000000000000777'))).status, 404, 'not a server');
+});
+
+test("panel: a server's page says which modules are on in one read, as each one's own settings say it", async (t) => {
+  const bot = await standWorker();
+  const owner = await signInPanel(bot, OWNER);
+  for (const [moduleId, turned] of [
+    ['logs', true],
+    ['automod', false],
+    ['core', false],
+  ] as const)
+    assert.equal((await save(bot, owner, moduleId, {}, 0, turned)).status, 200, moduleId);
+  const prepare = t.mock.method(bot.database, 'prepare');
+  const page = await bodyOf(await bot.call(panelRequest(owner, `/v1/panel/g/${GUILD}`)));
+  const reads = prepare.mock.callCount();
+  prepare.mock.restore();
+  const shown = (page.modules as { id: string; enabled: boolean }[]).map((one) => [one.id, one.enabled]);
+  const settled = BOT_MODULES.map(async ({ id }) => [id, (await readConfig(bot.database, GUILD, id))?.enabled]);
+  assert.deepEqual(shown, await Promise.all(settled));
+  assert.deepEqual(
+    shown.filter(([, enabled]) => enabled).map(([id]) => id),
+    BOT_MODULES.filter((shape) => shape.alwaysOn || shape.id === 'logs').map((shape) => shape.id),
+  );
+  assert.ok(reads <= 5, `${reads} queries`);
 });
 
 test('panel: the owner saves core; a stale save is refused; a bad one names its fields; each save is audited', async () => {
@@ -371,6 +400,34 @@ test('panel: a save without its settings is refused, not saved as every default'
   assert.deepEqual((await configOf(bot, owner, 'core')).panelGrants, CORE.panelGrants);
 });
 
+test('panel: every announcement the settings may hold can be saved; a body past the most is refused in words', async () => {
+  const bot = await standWorker();
+  const owner = await signInPanel(bot, OWNER);
+  const send = (body: string) =>
+    bot.call(panelRequest(owner, `/v1/panel/g/${GUILD}/m/announce`, { method: 'PUT', body }));
+  const embeds = [{ ...blankEmbed(), description: 'x'.repeat(4_000) }];
+  const messages = Array.from({ length: 25 }, (_message, i) => ({
+    name: `news-${i}`,
+    channels: [TEXT_CHANNEL],
+    message: { content: '', embeds },
+  }));
+  const whole = JSON.stringify({ config: { messages }, rev: 0, enabled: true });
+  assert.ok(whole.length > 100_000);
+  const saved = await send(whole);
+  assert.deepEqual([saved.status, (await bodyOf(saved.clone())).error], [200, undefined]);
+  assert.equal(((await bodyOf(saved)).config as { messages: unknown[] }).messages.length, 25);
+  const long = await send(JSON.stringify({ config: { messages }, rev: 1, enabled: true, more: 'x'.repeat(SAVE_MAX) }));
+  assert.deepEqual(
+    [long.status, await bodyOf(long)],
+    [413, { error: 'too-big', message: 'These settings are too long to save.' }],
+  );
+  const torn = await send(whole.slice(0, -1));
+  assert.deepEqual(
+    [torn.status, await bodyOf(torn)],
+    [400, { error: 'body', message: 'The bot could not read these settings.' }],
+  );
+});
+
 test('panel: without the bot token, a server says the bot is not set up, not that Discord is away', async () => {
   const bot = await standWorker({ env: { DISCORD_BOT_TOKEN: '' } });
   const mod = await signInPanel(bot, MOD);
@@ -380,6 +437,79 @@ test('panel: without the bot token, a server says the bot is not set up, not tha
   assert.match(String(said.message), /DISCORD_BOT_TOKEN/);
   const owner = await signInPanel(bot, OWNER);
   assert.equal((await bot.call(panelRequest(owner, `/v1/panel/g/${GUILD}`))).status, 200, "the bot's owners need none");
+});
+
+test('panel: a member timed out in Discord has no level until it ends; an administrator and an owner keep theirs', async () => {
+  let held = { roles: [MOD_ROLE], communication_disabled_until: new Date(Date.now() + 86_400_000).toISOString() };
+  const heard: unknown[] = [];
+  const bot = await standWorker({ modules: [polls(heard)], routes: memberRoute(MOD, () => [200, held]) });
+  await bot.dispatcher.dispatch('GUILD_CREATE', guildWithRanks());
+  const owner = await signInPanel(bot, OWNER);
+  const mod = await signInPanel(bot, MOD);
+  // a grant, too, is worth nothing while the member is timed out
+  await save(bot, owner, 'core', CORE, 0);
+  await save(bot, owner, 'polls', {}, 0);
+  const act = { method: 'POST', body: JSON.stringify({ input: { question: 'Which?', answers: 'A\nB' } }) };
+  const acted = () => bot.call(panelRequest(mod, `/v1/panel/g/${GUILD}/m/polls/a/start`, act));
+  assert.equal((await acted()).status, 403);
+  assert.equal((await save(bot, mod, 'polls', {}, 1, false)).status, 403);
+  assert.deepEqual([heard, (await bodyOf(await bot.call(panelRequest(mod, '/v1/panel/me')))).guilds], [[], []]);
+  held = { ...held, communication_disabled_until: new Date(Date.now() - 1000).toISOString() };
+  resetMembers();
+  assert.equal((await acted()).status, 200, 'a timeout that is over takes nothing');
+  const nowMs = Date.now();
+  const levelOf = async (userId: string, roles: string[], vars = {}) => {
+    resetMembers();
+    const json = { roles, communication_disabled_until: new Date(nowMs + 5000).toISOString() };
+    const rest = { get: () => Promise.resolve({ ok: true, status: 200, json }) } as unknown as Rest;
+    const context = { nowMs, vars, database: bot.database, rest };
+    const snapshot = (await bot.dispatcher.snapshot(GUILD)) ?? assert.fail();
+    const asked = await levelIn(context, snapshot, userId);
+    return [asked, await levelIn({ ...context, nowMs: nowMs + 5001 }, snapshot, userId)];
+  };
+  assert.deepEqual(await levelOf(MOD, [MOD_ROLE]), ['none', 'manager'], 'seen as over at once, though roles are kept');
+  assert.deepEqual(await levelOf(MEMBER, [ADMIN_ROLE]), ['manager', 'manager'], 'Discord times out no administrator');
+  assert.deepEqual(await levelOf(OWNER, []), ['owner', 'owner'], "nor the server's owner");
+  assert.deepEqual(await levelOf(MEMBER, [], { BOT_OWNERS: MEMBER }), ['owner', 'owner'], "and the bot's owner stays");
+});
+
+test('panel: only a 404 says a person is not in the server; any other refusal is Discord not answering', async () => {
+  let status = 401;
+  const bot = await standWorker({ routes: memberRoute(MOD, () => [status, {}]) });
+  const mod = await signInPanel(bot, MOD);
+  const opened = async () => {
+    resetMembers();
+    return (await bot.call(panelRequest(mod, `/v1/panel/g/${GUILD}`))).status;
+  };
+  assert.equal(await opened(), 503, "the bot's token refused");
+  status = 403;
+  assert.equal(await opened(), 503);
+  status = 404;
+  assert.equal(await opened(), 403);
+});
+
+test('panel: while Discord is away the list of servers says so, and never that a moderator has none', async () => {
+  const other = '900000000000000003';
+  const bot = await standWorker({
+    routes: {
+      ...memberRoute(MOD, () => [503, {}]),
+      [`GET /api/v10/guilds/${other}/members/${MOD}`]: () => [200, { roles: [other] }],
+    },
+  });
+  bot.discord.world.guilds = [GUILD, other];
+  const mod = await signInPanel(bot, MOD);
+  const owner = await signInPanel(bot, OWNER);
+  const listed = async (who: string) => {
+    resetMembers();
+    const answer = await bot.call(panelRequest(who, '/v1/panel/me'));
+    const { error, guilds, unchecked } = await bodyOf(answer);
+    return [answer.status, error, (guilds as unknown[] | undefined)?.length, unchecked];
+  };
+  assert.deepEqual(await listed(mod), [503, 'discord-down', undefined, undefined]);
+  assert.deepEqual(await listed(owner), [200, undefined, 1, 0], "the bot's owners need no answer");
+  const everyone = { id: other, name: '@everyone', position: 0, permissions: String(1 << 5) };
+  await bot.dispatcher.dispatch('GUILD_CREATE', guildCreate({ id: other, name: 'Cove', roles: [everyone] }));
+  assert.deepEqual(await listed(mod), [200, undefined, 1, 1], 'one opens, and one could not be checked');
 });
 
 test('panel: the audit log pages by a row number, and refuses anything else', async () => {

@@ -230,9 +230,9 @@ const carding = (asked: string[] = []): ServerModule => ({
 test("placeholders: the member's and the server's are filled; a module's own is asked only when a message names it", async () => {
   const asked: string[] = [];
   const bot = await standGateway({ welcome: {} });
-  const registry = registryOf([carding(asked)]);
+  const context = { ...bot.context, registry: registryOf([carding(asked)]) };
   const user = { id: TARGET, username: 'ann', avatar: 'abc' };
-  const plain = await slotsFor(bot.context, GUILD, user, words('Hi {name}'), {}, {}, registry);
+  const plain = await slotsFor(context, GUILD, user, words('Hi {name}'));
   assert.deepEqual(plain, {
     user: `<@${TARGET}>`,
     name: 'ann',
@@ -242,7 +242,7 @@ test("placeholders: the member's and the server's are filled; a module's own is 
     server_icon: '',
   });
   assert.deepEqual(asked, [], 'not asked when unused');
-  const card = await slotsFor(bot.context, GUILD, user, words('{welcome_card}'), { level: '4' }, {}, registry);
+  const card = await slotsFor(context, GUILD, user, words('{welcome_card}'), { level: '4' });
   assert.deepEqual([card.welcome_card, card.level], [`https://card.test/${TARGET}?c=%23ffc880`, '4']);
   assert.deepEqual(asked, [TARGET]);
 });

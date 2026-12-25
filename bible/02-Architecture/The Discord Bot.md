@@ -37,8 +37,8 @@ servers upload (`stargrim-bot-media`), and one Durable Object holding Discord's 
 runs; `worker.ts` routes and keeps the clock.
 
 - **The law** (`law/`): what the bot and the panel both run. Each module's settings, tables and acts are declared once;
-  a save is checked against them, a member's Discord permissions become a panel level, and a message is built within
-  Discord's limits.
+  a save is checked against them, a member's Discord permissions become a panel level (none while they are timed out
+  there), and a message is built within Discord's limits.
 - **Interactions** arrive signed at `/v1/discord/interactions`, and a bad signature is refused. `/panel` links to the
   panel; the rest goes to the module that owns it, where that module is on.
 - **Sign-in** is Discord's OAuth2 with PKCE, coming back to `/v1/auth/discord/callback`. The panel keeps its session in
@@ -50,8 +50,10 @@ runs; `worker.ts` routes and keeps the clock.
   told in the first minute Discord answers; a feed with an item untold is read again each minute; a scheduled
   announcement is tried each minute until a quarter hour past its time. Each goes with a nonce (`postOnce` in
   `kit.ts`), so Discord makes no second post of one it took in the past few minutes without its answer arriving.
-- **In raid mode** nothing posts for each member who joins or leaves, no welcome, direct message or log line: each
-  post's rate limit would hold back the timeouts of those after. The clock gives those who stay their roles.
+- **Log lines** go out beside the events, each channel's in order, so a burst of them never holds auto-mod back. Past
+  200 waiting for one channel, one line says how many were left out.
+- **In raid mode** nothing posts for each member who joins or leaves, no welcome, direct message or log line: a
+  welcome's rate limit would hold back the timeouts of those after. The clock gives those who stay their roles.
 - **The layout** (`layout/`) builds Stargrim's server: its roles, channels, rules, guide and first news, in the words
   of the website.
 

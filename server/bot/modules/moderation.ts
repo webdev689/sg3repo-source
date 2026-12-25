@@ -22,7 +22,6 @@ import {
   type Asker,
   type BanChange,
   BOT_NAME,
-  OWN_BAN_S,
   TITLES,
   actFor,
   askBanChange,
@@ -296,10 +295,6 @@ async function onCommand(context: BotContext, interaction: Interaction, config: 
 /** Lift the temporary bans whose time is up, a bounded number a tick. */
 async function minute(context: BotContext): Promise<void> {
   const nowS = Math.floor(context.now() / 1000);
-  await context.database
-    .prepare('DELETE FROM bot_ban_asks WHERE at < ?')
-    .bind(nowS - OWN_BAN_S)
-    .run();
   const due = await context.database
     .prepare(
       "SELECT guild_id, case_no, user_id, user_name FROM mod_cases WHERE expires_at > 0 AND expires_at <= ? AND active = 1 AND action = 'ban' ORDER BY expires_at LIMIT ?",
