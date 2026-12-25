@@ -31,8 +31,8 @@ The owner chose it on the trial M16: "This is the permanent perspective from now
 
 | | |
 | --- | --- |
-| The gun's bore, from the eye | 74 millimetres to the right and 108 below. The bore points straight ahead |
-| The gun's own zero, from the eye | 245 millimetres ahead. On the trial M16 it is 22 millimetres in front of the receiver's back |
+| The gun's bore, from the eye | 76 millimetres to the right and 93 below. The bore points straight ahead |
+| The gun's own zero, from the eye | 253 millimetres ahead. On the trial M16 it is 22 millimetres in front of the receiver's back |
 | The lens | 134 pixels at the picture's 192 × 108: a point is drawn 134 × its offset ÷ its distance, in pixels, from the reticle |
 
 A new weapon is modelled in millimetres and seen by this camera. The camera does not move to suit a weapon: its shape
