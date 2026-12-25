@@ -1966,7 +1966,7 @@
       },
       "job.all": {
         "use": "The last job done, which opens the way out",
-        "level": 7.5,
+        "level": 6.8,
         "on": "any",
         "rank": 6,
         "ducks": 4.4,
@@ -2003,7 +2003,7 @@
       },
       "mission.won": {
         "use": "A mission won",
-        "level": 9.5,
+        "level": 8.7,
         "on": "any",
         "rank": 6,
         "ducks": 7,
@@ -2197,7 +2197,7 @@
       },
       "air.singLow": {
         "use": "A crystal ringing in the wind, low",
-        "level": 1.4,
+        "level": 2.7,
         "on": ["crystal"],
         "rank": -1,
         "heard": -25,
@@ -2205,7 +2205,7 @@
       },
       "air.singMid": {
         "use": "A crystal ringing in the wind",
-        "level": 0.4,
+        "level": -0.2,
         "on": ["crystal"],
         "rank": -1,
         "heard": -25,
@@ -2213,7 +2213,7 @@
       },
       "air.singHigh": {
         "use": "A crystal ringing in the wind, high",
-        "level": -1.7,
+        "level": -0.1,
         "on": ["crystal"],
         "rank": -1,
         "heard": -25,
