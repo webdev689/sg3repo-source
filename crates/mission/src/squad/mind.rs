@@ -55,7 +55,7 @@ const STOPPED: f64 = 0.3;
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Mind {
     /// Seconds to the next look.
-    looks: f64,
+    pub(super) looks: f64,
     /// The enemy they shoot at, by its number, how long the gun has been on it, the rounds left of this pull, and
     /// when the next one may begin.
     pub(super) target: Option<u32>,
@@ -162,7 +162,8 @@ impl Squad {
     }
 
     /// What their order, their errand and the way out make of this tick.
-    fn goal(&mut self, run: &Run, at: usize) -> Goal {
+    /// `door` is where they get in beside a player who sits in a vehicle.
+    fn goal(&mut self, run: &Run, at: usize, door: Option<[f64; 2]>) -> Goal {
         let exit = run.operation.as_deref().map(Operation::exit);
         let slot = self.mates[at].slot;
         let ring = |exit: &crate::extraction::Transmitter, out: f64| {
@@ -183,6 +184,9 @@ impl Squad {
         if let Some(exit) = exit.filter(|exit| exit.phase == Exit::Closing) {
             // It goes in fifteen seconds, whatever they were told before.
             return Goal { at: ring(exit, CIRCLE * 0.45), slack: 1.6, hurry: true, bent: true };
+        }
+        if let Some(at) = door {
+            return Goal { at, slack: 0.7, hurry: true, bent: true };
         }
         let (pad, me) = self.leader(run, at);
         let gap = apart(self.mates[at].at(), me);
@@ -248,7 +252,7 @@ impl Squad {
     }
 
     /// Their tick: what they do with their hands, where they go, whom they face, and the round they fire if they do.
-    pub(super) fn think(&mut self, run: &mut Run, at: usize, dt: f64) -> Option<Shot> {
+    pub(super) fn think(&mut self, run: &mut Run, at: usize, door: Option<[f64; 2]>, dt: f64) -> Option<Shot> {
         self.mates[at].handle();
         // Down on one knee over somebody, or getting up themselves, they do nothing else.
         if self.busy(self.mates[at].slot) || run.t < self.mates[at].fresh - FRESH + RISES {
@@ -278,7 +282,7 @@ impl Squad {
         let target = self.mates[at].mind.target;
         let target = run.host.iter().position(|foe| Some(foe.id) == target && foe.hp > 0. && !foe.phased());
         self.mend(run, at, target, dt);
-        let goal = self.goal(run, at);
+        let goal = self.goal(run, at, door);
         self.walk(run, at, goal, target, look, laden, dt);
         let mate = &mut self.mates[at];
         let free = mate.mind.mending.is_none() && !laden && !mate.sprint;
@@ -297,7 +301,7 @@ impl Squad {
     }
 
     /// A Medpatch, once they are hurt and have a moment, or cannot wait for one.
-    fn mend(&mut self, run: &mut Run, at: usize, target: Option<usize>, dt: f64) {
+    pub(super) fn mend(&mut self, run: &mut Run, at: usize, target: Option<usize>, dt: f64) {
         let mate = &mut self.mates[at];
         let grade = self.grades[self.owners[mate.slot as usize]];
         if let Some(age) = mate.mind.mending {

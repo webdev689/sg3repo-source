@@ -4,7 +4,7 @@ import type { Fall, SquadState } from '../../rules/squad.ts';
 import type { Run } from '../run.ts';
 import { throwEnabled } from './gear.ts';
 import { orbitalSlots } from './quickOrbitals.ts';
-import { callOf, commands, squadHint, squadHit, squadLayout, squadPins, successors } from './squadHud.ts';
+import { callOf, commands, nameRow, squadHint, squadHit, squadLayout, squadPins, successors } from './squadHud.ts';
 
 const edges = { l: 0, r: 0, t: 0, b: 0, x: 0, y: 0, w: 768, h: 432 };
 const fall = (state: Fall['state'], by: number | null, age = 1): Fall => ({ state, by, age });
@@ -117,4 +117,14 @@ test('at a Last Stand no commander who is playing is taken over, and one whose p
     successors(last.squad).map(({ slot }) => slot),
     [2, 3],
   );
+});
+
+test('those in a vehicle are named one over the other, and those in the player’s own not at all', () => {
+  const at = (slot: number, aboard?: number) => ({ slot, ...(aboard !== undefined && { aboard }) });
+  const squad = { mates: [at(1, 7), at(2, 7), at(3)] } as unknown as SquadState;
+  const rows = (ride?: number) =>
+    squad.mates.map((mate) => nameRow({ squad, ride: ride === undefined ? null : { id: ride } } as never, mate));
+  assert.deepEqual(rows(), [0, 11, 0]);
+  assert.deepEqual(rows(7), [null, null, 0]);
+  assert.deepEqual(rows(8), [0, 11, 0]);
 });

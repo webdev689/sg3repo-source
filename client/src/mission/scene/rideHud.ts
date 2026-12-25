@@ -1,7 +1,8 @@
 // The readings of a player in a vehicle's turret, in the chase and on a battlefield alike: the crosshair and where the
 // barrel truly points, the hull and the heat, and who is about to fire.
 import { fullHealth } from '../../platform/fieldSoldier.ts';
-import type { Arms, PursuitState, Supplies, VehicleState } from '../../rules/vehicles.ts';
+import type { Arms, GunSeatState, PursuitState, Supplies, VehicleState } from '../../rules/vehicles.ts';
+import type { Point } from '../render/g.ts';
 import type { Mount } from '../mount.ts';
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
@@ -109,20 +110,24 @@ function tankMeter({ car, raider }: Foe) {
   fieldRail(pen, x + 6, y + 23, wide - 15, 7, clamp(car.hp / car.full), fill, light, dark);
 }
 
+type Sighted = Mount & Pick<GunSeatState, 'falls'>;
+/** Where a round fired now would land: as the rules have it for a called vehicle, whose hull leans with the ground, and
+ *  along the barrel for one that keeps to a road. */
+export function layOf({ x, y, z, turret: { yaw, pitch } }: VehicleState, mount: Sighted): Point {
+  if (mount.falls) return mount.falls;
+  const far = hypot(mount.target[0] - x, mount.target[2] - z);
+  return [x + sin(yaw) * cos(pitch) * far, y + 2.52 + sin(pitch) * far, z - cos(yaw) * cos(pitch) * far];
+}
+
 /** The crosshair is where a round is meant to go, and the ring round a dot is where the barrel points now. */
-export function crosshair(car: VehicleState, mount: Mount) {
+export function crosshair(car: VehicleState, mount: Sighted) {
   const x = 384 + edge.x,
     y = 216 + edge.y;
   const { turret } = car;
   const hot = turret.locked,
     spent = mount.rounds?.[0] === 0;
   const tone = hot || spent ? red : mount.marked === null ? white : gold;
-  const far = hypot(mount.target[0] - car.x, mount.target[2] - car.z);
-  const lay = g.project(
-    car.x + sin(turret.yaw) * cos(turret.pitch) * far,
-    car.y + 2.52 + sin(turret.pitch) * far,
-    car.z - cos(turret.yaw) * cos(turret.pitch) * far,
-  );
+  const lay = g.project(...layOf(car, mount));
   ctx.save();
   if (lay.depth > 0 && hypot(lay.x - x, lay.y - y) > 5) {
     ctx.beginPath();

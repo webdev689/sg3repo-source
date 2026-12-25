@@ -12,7 +12,7 @@ use crate::ordnance::lobber::{Burst, LOB, SHELL};
 use crate::ordnance::ranks::{STOCK, at};
 use crate::ordnance::sight::{Met, along, dot, meets, unit_of};
 use crate::run::Run;
-use core::f64::consts::FRAC_PI_4;
+use core::f64::consts::{FRAC_PI_4, PI};
 
 /// How long a round flies before it is lost, and how far ahead of itself it feels.
 const FLIES: f64 = 4.;
@@ -23,6 +23,8 @@ const SLUG: [f64; 2] = [2.2, 8.];
 const HEARD: f64 = 70.;
 /// Seconds between two clicks of a gun with nothing left.
 const CLICKS: f64 = 0.6;
+/// How fast a squadmate turns the Panther's gun, radians a second.
+const SWINGS: f64 = 2.6;
 
 /// Which gun a called vehicle carries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -227,7 +229,7 @@ impl Vehicle {
     }
 
     /// The rounds it has left, of how many it came with.
-    pub(super) fn rounds(&self) -> [u32; 2] {
+    pub(crate) fn rounds(&self) -> [u32; 2] {
         let own = if self.frame == Frame::Panther { Arms::Roof } else { Arms::Cannon };
         let all = self.arms().unwrap_or(own).stock(self.roam.map_or(1, |roam| roam.rank));
         [all.saturating_sub(self.turret.spent), all]
@@ -248,20 +250,61 @@ impl Vehicle {
         (at, on(head, axes(0., self.turret.pitch, 0.)))
     }
 
+    /// How far a gun on its hull, however that stands, is turned and tilted to point along a line of the world. One
+    /// that cannot tilt so far still points the way the line goes over the ground.
+    fn on_hull(&self, line: [f64; 3]) -> [f64; 2] {
+        let (body, mount) = (self.body(), self.frame.mount());
+        let [x, y, z] = body.map(|axis| dot(line, axis));
+        let (yaw, tilt) = (libm::atan2(x, -z), libm::atan2(y, hypot(&[x, z])));
+        let held = clamp(tilt, mount.low, mount.high);
+        if (held - tilt).abs() < 1e-9 {
+            return [yaw, tilt];
+        }
+        // Turned at that tilt, the gun crosses the upright plane the line lies in twice: the one ahead is wanted.
+        let [across, up, back] = body.map(|axis| dot([line[2], 0., -line[0]], axis));
+        let middle = libm::atan2(back, across);
+        let off = libm::asin(clamp(-up * libm::tan(held) / hypot(&[across, back]), -1., 1.));
+        let ahead = |yaw: f64| {
+            let way = on(body, axes(yaw, held, 0.))[2];
+            -way[0] * line[0] - way[2] * line[2]
+        };
+        let (one, other) = (middle + off, middle + PI - off);
+        [if ahead(one) > ahead(other) { one } else { other }, held]
+    }
+
+    /// Points the Panther's gun straight at a point, as far as it tilts, however the hull stands.
+    pub(super) fn point_at(&mut self, at: [f64; 3]) {
+        let mount = self.frame.mount();
+        let ring = moved(self.body(), mount.ring);
+        let [aside, _] = self.on_hull([at[0] - self.x - ring[0], at[1] - self.y - ring[1], at[2] - self.z - ring[2]]);
+        self.turret.yaw = angle(self.yaw + aside);
+        // Where it tilts goes round with the turret.
+        let joint = self.trunnion().0;
+        [_, self.turret.pitch] = self.on_hull(core::array::from_fn(|i| at[i] - joint[i]));
+    }
+
+    /// Turns the Panther's gun to a point as fast as a squadmate does. How far off it still points, radians.
+    pub(crate) fn swings(&mut self, at: [f64; 3], dt: f64) -> f64 {
+        let (was, most) = (self.turret, SWINGS * dt);
+        self.point_at(at);
+        self.turret.yaw = angle(was.yaw + clamp(angle(self.turret.yaw - was.yaw), -most, most));
+        self.turret.pitch = was.pitch + clamp(self.turret.pitch - was.pitch, -most, most);
+        let (muzzle, way) = (self.muzzle(), self.gun().1);
+        libm::acos(clamp(dot(unit_of(core::array::from_fn(|i| at[i] - muzzle[i])), way), -1., 1.))
+    }
+
     /// Turns the Meerkat's turret and tilts its gun for a moment, so that a round would come down on a point.
     pub(super) fn lay(&mut self, at: [f64; 3], dt: f64) {
         let Some(gun) = self.arms().map(Arms::gun) else { return };
         let (mount, joint) = (self.frame.mount(), self.trunnion().0);
         let look = way(libm::atan2(at[0] - joint[0], joint[2] - at[2]), arc(self.muzzle(), at, gun));
-        // Brought onto the hull, however it stands.
-        let [x, y, z] = self.body().map(|axis| dot(look, axis));
-        let (yaw, pitch) = (libm::atan2(x, -z), libm::atan2(y, hypot(&[x, z])));
+        let [yaw, pitch] = self.on_hull(look);
         let aside = angle(self.turret.yaw - self.yaw);
         let rate = clamp(angle(yaw - aside) * 13., -mount.traverse, mount.traverse);
         let Some(roam) = &mut self.roam else { return };
         roam.traverse = mix(roam.traverse, rate, 1. - libm::exp(-dt * 18.));
         self.turret.yaw = angle(self.turret.yaw + roam.traverse * dt);
-        let rise = clamp(pitch, mount.low, mount.high) - self.turret.pitch;
+        let rise = pitch - self.turret.pitch;
         self.turret.pitch += clamp(rise * 14., -mount.tilt, mount.tilt) * dt;
     }
 
@@ -277,7 +320,7 @@ impl Vehicle {
 impl Run {
     /// A commander's finger on a vehicle's trigger. Nothing in the field brings it more rounds than it carries. The
     /// vehicle as it is once a round has left it, if one did.
-    pub(super) fn pull(&mut self, id: u32) -> Option<Vehicle> {
+    pub(crate) fn pull(&mut self, id: u32) -> Option<Vehicle> {
         let now = self.t;
         let car = self.car(id)?;
         if car.rounds()[0] == 0 {

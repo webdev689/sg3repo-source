@@ -147,6 +147,28 @@ fn a_meerkat_gunner_hits_what_they_look_at() {
     }
 }
 
+#[test]
+fn the_panthers_circle_is_where_its_rounds_land() {
+    let mut rig = delivered(PANTHER);
+    rig.command(Command::SeatGun);
+    rig.tick(IDLE);
+    let told = |rig: &Rig, key: &str| match state(rig).get("ride").and_then(|ride| ride.get(key)) {
+        Some(Value::Array(at)) => [0, 1, 2].map(|i| at[i].number().expect("a number")),
+        other => panic!("{key}: {other:?}"),
+    };
+    for (yaw, pitch) in [(0., -0.05), (0.7, -0.1), (2.4, -0.2), (-1.5, -0.3)] {
+        (rig.run.player.yaw, rig.run.player.pitch) = (yaw, pitch);
+        rig.tick(IDLE);
+        rig.tick(FIRE);
+        let (falls, target) = (told(&rig, "falls"), told(&rig, "target"));
+        let mark = car(&rig).turret.mark;
+        let gap = |a: [f64; 3], b: [f64; 3]| (0..3).map(|i| (a[i] - b[i]).abs()).fold(0., mission::maths::max);
+        assert!(gap(falls, mark) < 1e-6, "{falls:?} against {mark:?}");
+        assert!(gap(falls, target) < 0.3, "{falls:?} against {target:?}");
+        wait(&mut rig, 0.3);
+    }
+}
+
 /// The rounds the gun of the vehicle the player is in has left, of how many it came with.
 fn rounds(rig: &Rig) -> [f64; 2] {
     match state(rig).get("ride").and_then(|ride| ride.get("rounds")) {

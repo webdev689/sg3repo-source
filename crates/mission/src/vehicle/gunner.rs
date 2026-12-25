@@ -108,19 +108,26 @@ impl Run {
         self.pose(Action::Idle);
         self.aim = 0.;
         let Some(car) = self.vehicle(gunner.car).copied() else { return };
+        let [x, z] = self.step_out(&car, gunner.chair);
+        self.set_down(x, z);
+    }
+
+    /// Where whoever leaves a seat stands: beside the hull, clear of everyone.
+    pub(crate) fn step_out(&self, car: &Vehicle, chair: Chair) -> [f64; 2] {
         let [half, _, long] = car.frame.size();
         // Those who sat on the right get out on the right.
-        let right = matches!(gunner.chair, Chair::Gun | Chair::Right);
+        let right = matches!(chair, Chair::Gun | Chair::Right);
         let (aside, behind) = (if right { half + STEPS_OUT } else { -half - STEPS_OUT }, long + STEPS_OUT);
         let spots = [[aside, 0.], [-aside, 0.], [aside, long], [-aside, long], [0., behind], [0., -behind]];
         let mut spots = spots.map(|[across, back]| car.point([across, 0., back])).into_iter();
         let stands = |&[x, _, z]: &[f64; 3]| {
             self.hull_at(x, z, 0.4) == 0.
+                && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))
                 && (car.roam.is_none() || (self.floor(x, z) - car.y).abs() < 1.24)
                 && self.land.as_ref().is_some_and(|land| land.free(x, z, 0.4))
         };
         let [x, _, z] = spots.find(stands).unwrap_or_else(|| car.point([aside, 0., 0.]));
-        self.set_down(x, z);
+        [x, z]
     }
 
     /// Puts the player on their feet at a place.
@@ -248,6 +255,11 @@ impl Run {
     pub(super) fn turret_shot(&mut self, car: &Vehicle, way: [f64; 3], reach: f64) {
         self.sound("turretShot");
         self.recoil = min(1., self.recoil + 0.34);
+        self.trace = Some(self.roof_round(car, way, reach));
+    }
+
+    /// What comes of such a round, whoever fired it, and where it went.
+    pub(crate) fn roof_round(&mut self, car: &Vehicle, way: [f64; 3], reach: f64) -> Trace {
         let from = car.muzzle();
         let (far, met) = self.meets(car, from, way, reach);
         let at: [f64; 3] = core::array::from_fn(|i| from[i] + way[i] * far);
@@ -255,7 +267,7 @@ impl Run {
             car.turret.mark = at;
         }
         let [x, y, z] = at;
-        self.trace = Some(Trace {
+        let trace = Trace {
             x,
             y,
             z,
@@ -264,9 +276,9 @@ impl Run {
             kind: Gun::Gatling,
             impact: !matches!(met, Met::Nothing),
             organic: matches!(met, Met::Soldier(_)),
-        });
+        };
         if self.guessed() {
-            return;
+            return trace;
         }
         match met {
             Met::Nothing => {}
@@ -278,10 +290,13 @@ impl Run {
                 self.hit_hull(id, ROUND[1], at, true);
             }
             Met::Soldier(index) => {
-                (self.hit, self.hit_kind) = (1., HitKind::Hit);
+                if !self.mates_doing() {
+                    (self.hit, self.hit_kind) = (1., HitKind::Hit);
+                }
                 self.bullet_hit(index, Gun::Gatling, ROUND[0], None, at);
             }
         }
+        trace
     }
 
     /// The player hits a vehicle, of whose hull they take this much, or what its armour lets in of it. False where it
@@ -365,7 +380,9 @@ impl Run {
             .gunners()
             .iter()
             .filter(|(_, gunner)| self.vehicle(gunner.car).is_some_and(|car| car.roam.is_some()))
-            .filter_map(|&(seat, _)| self.pad(seat).map(f64::from))
+            .filter_map(|&(seat, _)| self.pad(seat))
+            .chain(self.riders().map(|(pad, ..)| pad))
+            .map(f64::from)
             .collect();
         if !seated.is_empty() {
             out.list("seated", &seated);
