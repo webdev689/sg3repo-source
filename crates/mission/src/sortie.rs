@@ -11,6 +11,7 @@ use crate::maths::{Random, hypot, max, mix};
 use crate::operation::{Hands, Outcome, write_moment, write_outcome};
 use crate::parts::Action;
 use crate::run::Run;
+use crate::spoils::{Finds, TAKES};
 use crate::squad::SEATS;
 use crate::whole::Reader;
 use alloc::vec::Vec;
@@ -92,6 +93,7 @@ pub(crate) enum Use {
     Load(usize),
     Put,
     Open(usize),
+    Take(usize),
     Call,
 }
 
@@ -102,6 +104,7 @@ impl Use {
             Self::Load(_) => 1.5,
             Self::Call | Self::Open(_) => 1.,
             Self::Lift(_) => 0.6,
+            Self::Take(_) => TAKES,
             Self::Put => 0.3,
         }
     }
@@ -109,7 +112,7 @@ impl Use {
     fn speed(self, soldier: crate::soldier::Soldier) -> f64 {
         match self {
             Self::Start(_) | Self::Load(_) | Self::Call => 1. / soldier.repair_time(),
-            Self::Open(_) => soldier.search_speed(),
+            Self::Open(_) | Self::Take(_) => soldier.search_speed(),
             Self::Lift(_) | Self::Put => 1.,
         }
     }
@@ -120,6 +123,7 @@ impl Use {
             Self::Load(_) => "load",
             Self::Put => "put",
             Self::Open(_) => "open",
+            Self::Take(_) => "take",
             Self::Call => "call",
         }
     }
@@ -135,6 +139,7 @@ pub struct Sortie {
     jobs: Vec<Job>,
     camps: Vec<Camp>,
     caches: Vec<Cache>,
+    pub(crate) finds: Finds,
     pub(crate) exit: Transmitter,
     /// Everyone who walks: each camp's own, by its place among them, then the patrols and the packs.
     bands: Vec<Band>,
@@ -161,7 +166,7 @@ impl Sortie {
     /// radian clockwise from north, and the way out. Then three lists, each its count first: the camps, each its size
     /// from 0, a post, to 3, its middle, and its nests as a count and a point each; the jobs, each 0 with a
     /// machine's place, 1 with a camp's by its place in the list, or 2 with a cell's place and where it goes; and the
-    /// caches, a point each.
+    /// caches, a point each. Last come the finds (`Finds::read`).
     #[must_use]
     pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
         let mut from = Reader(bytes);
@@ -223,6 +228,7 @@ impl Sortie {
         for _ in 0..from.count(0, 16)? {
             caches.push(Cache { x: from.metres()?, z: from.metres()?, opened: None });
         }
+        let finds = Finds::read(&mut from)?;
         if !from.0.is_empty() {
             return None;
         }
@@ -237,7 +243,8 @@ impl Sortie {
             && reached(exit)
             && jobs.iter().all(|job| beside([job.x, job.z]) && (job.task != Task::Carry || reached(job.to)))
             && camps.iter().all(|camp| beside([camp.x, camp.z]))
-            && caches.iter().all(|cache| beside([cache.x, cache.z]));
+            && caches.iter().all(|cache| beside([cache.x, cache.z]))
+            && finds.within(reached);
         whole.then(|| Self {
             t: 0.,
             level,
@@ -246,6 +253,7 @@ impl Sortie {
             jobs,
             camps,
             caches,
+            finds,
             exit: Transmitter::new(exit[0], exit[1], arrival),
             random: Random { state: seed },
             hands: [Hands::empty(); SEATS],
@@ -294,6 +302,9 @@ impl Sortie {
         if let Some(id) = self.caches.iter().position(|cache| cache.opened.is_none() && near(cache.x, cache.z)) {
             return Some(Use::Open(id));
         }
+        if let Some(id) = self.finds.near(run) {
+            return Some(Use::Take(id));
+        }
         (self.exit.phase == Exit::Ready && near(self.exit.x, self.exit.z)).then_some(Use::Call)
     }
 
@@ -318,6 +329,7 @@ impl Sortie {
                 self.caches[id].opened = Some(self.t);
                 run.resupply(self.caches[id].x, self.caches[id].z);
             }
+            Use::Take(id) => self.finds.take(run, id, self.t),
             Use::Call => {
                 self.exit.call();
                 run.cue("signal");
@@ -454,6 +466,7 @@ impl Sortie {
             out.close("}");
         }
         out.close("]");
+        self.finds.write(out);
         self.exit.write(out);
         // Whether anyone is after the player, for the music.
         out.flag("hunted", self.bands.iter().any(|band| band.count > 0 && band.wary(self.t)));

@@ -43,5 +43,7 @@ export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGr
     else out.whole(2).point(job).point(job.to);
   out.whole(caches.length);
   for (const cache of caches) out.point(cache);
+  // Nothing lies here to find until what a mission pays is kept.
+  out.whole(0);
   return { region, parts, plan, drop, facing, land: ground.land(roundEdge(centre), parts), orders: out.done() };
 }

@@ -5,6 +5,7 @@ use super::{MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER};
 use crate::json::Writer;
 use crate::maths::{max, min};
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::vehicle::arms::Arms;
 use crate::vehicle::crash::Ground;
 use crate::vehicle::drive::Controls;
@@ -165,7 +166,7 @@ impl Run {
         self.aboard(car.id, |run| {
             run.leave_gun();
             run.shake = max(run.shake, 0.6);
-            run.harm(at[0], at[2], min(THROWN, max(0., run.player.hp - LEFT)));
+            run.harm(Cause::Blast, at[0], at[2], min(THROWN, max(0., run.player.hp - LEFT)));
         });
         let now = self.t;
         if let Some(car) = self.car(car.id) {

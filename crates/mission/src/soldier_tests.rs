@@ -217,9 +217,9 @@ fn a_soldier_starts_with_their_own_health_and_stamina_and_heals_up_to_it() {
     run.restore(40.);
     run.restore(40.);
     assert_eq!((run.player.hp, run.amount, run.service.healed), (110., Some(10.), 50.));
-    run.harm(0., 0., 30.);
+    run.harm(crate::squad::Cause::Claws, 0., 0., 30.);
     assert_eq!((run.service.damage, run.service.downs), (30., 0));
-    run.harm(0., 0., 300.);
+    run.harm(crate::squad::Cause::Claws, 0., 0., 300.);
     assert_eq!((run.service.damage, run.service.downs), (110., 1));
 }
 

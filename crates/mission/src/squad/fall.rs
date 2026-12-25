@@ -26,6 +26,7 @@ impl Run {
         (mate.body.vx, mate.body.vz, mate.sprint) = (0., 0., false);
         let (slot, x, z) = (mate.slot, mate.body.x, mate.body.z);
         squad.say(t, slot, "down");
+        self.count_fall(slot);
         self.enemy_sound("down", x, z);
         if self.soldiers().iter().all(|(_, up)| !up) && !self.squad.as_ref().is_some_and(|squad| squad.saved()) {
             self.wipe();
@@ -48,6 +49,9 @@ impl Run {
                 self.lay_down();
             }
             None => self.wipe(),
+        }
+        if let Some(slot) = self.squad.as_ref().map(|squad| squad.me) {
+            self.count_fall(slot);
         }
     }
 

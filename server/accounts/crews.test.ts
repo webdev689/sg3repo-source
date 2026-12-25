@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { CrewOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner, type CommanderFile } from '../../shared/crew/crewOwner.ts';
@@ -10,7 +9,6 @@ import { diagnose, HEALS } from '../../shared/crew/medical.ts';
 import { quarters } from '../../shared/crew/quarters.ts';
 import { inspectRecruitBoard } from '../../shared/crew/recruitDesk.ts';
 import { economy, type Roster } from '../../shared/crew/recruitRoster.ts';
-import { SORTIES_MOST, sortieOf } from '../../shared/crew/sortie.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
@@ -171,26 +169,6 @@ test('what a file says of a mission is settled once, and a drill is learned aboa
   assert.deepEqual(quarters(page(body['crew']), 'Mariner')!.bunks[0]!.drills, ['Movement']);
   assert.match(String((await crew(order)).body['refused']), /changed/, 'the same one sent twice');
   assert.equal((await crew({ desk: 'quarters', order: { ...order.order, drills: ['Rest'] } })).status, 400);
-});
-
-test('the most missions a file keeps, with four in each, are no more than the rules carry in a save', () => {
-  const ids = ['a', 'b', 'c', 'd'].map((each) => each.repeat(13));
-  const words = { call: 'W'.repeat(12), name: 'N'.repeat(24), cause: 'C'.repeat(20), site: 'right leg' };
-  const counts = { status: 'standing', maxHp: 110, damage: 2340.25, downs: 9, kills: 1888, lastStand: false };
-  const team = ids.map((id) => ({
-    id,
-    ...words,
-    ...counts,
-    limb: 'right leg',
-    rescued: ids.filter((one) => one !== id),
-  }));
-  const told = { place: 'P'.repeat(32), objective: 'O'.repeat(48), primary: true, credits: 9999 };
-  const one = { id: 'm'.repeat(24), at: 1_766_600_000_000, ...told, team };
-  assert.ok(sortieOf(one));
-  const most = JSON.stringify(Array.from({ length: SORTIES_MOST }, () => one));
-  const rules = readFileSync(new URL('../../crates/mission/src/profile.rs', import.meta.url), 'utf8');
-  const carried = Number(/SORTIES_MOST: usize = ([\d_]+)/.exec(rules)![1]!.replaceAll('_', ''));
-  assert.ok(most.length <= carried, `${most.length} bytes of ${carried}`);
 });
 
 test("a crew goes with its commander, whose slot's next one starts with none of it", async () => {

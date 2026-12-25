@@ -7,6 +7,7 @@ use crate::operation::Operation;
 use crate::parts::{Enemy, Status};
 use crate::rank::{Class, Rank};
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::tables::{Gun, Kind};
 
 mod deployment;
@@ -271,7 +272,7 @@ impl Run {
         gun.fired = Some(self.t);
         self.enemy_sound(gun.report(), foe.x, foe.z);
         if hit && wall.is_none() && soil >= t {
-            self.harm(foe.x, foe.z, issue.damage * foe.rank.might());
+            self.harm(Cause::Gunfire, foe.x, foe.z, issue.damage * foe.rank.might());
         } else if impact < end {
             self.burst(gun.tracer, "#d5a45f", 4, 1.9);
         }

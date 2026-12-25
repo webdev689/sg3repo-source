@@ -9,6 +9,7 @@ use crate::land::Land;
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{HitKind, Stain};
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::vehicle::{Frame, Vehicle};
 use alloc::vec::Vec;
 
@@ -250,7 +251,7 @@ impl Conquest {
                 };
                 if let Some((slot, _)) = run.afoot().into_iter().find(hit) {
                     run.stand_in(slot);
-                    run.harm(from[0], from[2], ROUND);
+                    run.harm(Cause::Gunfire, from[0], from[2], ROUND);
                     run.stand_back();
                 }
             }
@@ -351,7 +352,7 @@ impl Conquest {
                 let far = apart([at[0], at[2]], [x, z]);
                 if far < REACH && sees(run, at) {
                     run.stand_in(slot);
-                    run.harm(shell.from[0], shell.from[2], HURTS * share(far));
+                    run.harm(Cause::Blast, shell.from[0], shell.from[2], HURTS * share(far));
                     run.stand_back();
                 }
             }

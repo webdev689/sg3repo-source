@@ -297,7 +297,7 @@ fn an_ally_brings_back_a_soldier_who_went_down_alone_while_a_revive_is_left() {
     run.muster(&Kits::default());
     ticks(&mut run, 1, Held::default());
     for left in (0..4).rev() {
-        run.harm(0., 0., 1000.);
+        run.harm(crate::squad::Cause::Claws, 0., 0., 1000.);
         assert!(run.fallen() && run.ended().is_none(), "the army beside them fights on");
         let up = (0..60 * 40).find(|_| {
             ticks(&mut run, 1, Held::default());
@@ -308,7 +308,7 @@ fn an_ally_brings_back_a_soldier_who_went_down_alone_while_a_revive_is_left() {
         assert_eq!(run.squad.as_ref().expect("a squad").left(), left);
         ticks(&mut run, 200, Held::default());
     }
-    run.harm(0., 0., 1000.);
+    run.harm(crate::squad::Cause::Claws, 0., 0., 1000.);
     assert_eq!(run.ended(), Some(Outcome::Lost), "with none left, the first fall is the last");
 }
 

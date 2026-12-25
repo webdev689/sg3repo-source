@@ -1,0 +1,200 @@
+//! What a mission has to be found, and what it says of itself once it is over: who came back and how, for the room to
+//! pay and the crew's debrief to read. On the squad tests' own field.
+mod common;
+
+use common::field::{ALLOY, DOCK, EXIT, LANDING, SHARDS, kits, land, orders};
+use common::{IDLE, PLAIN, SEED, file, ticks};
+use mission::json::{Value, parse};
+use mission::operation::{Operation, Outcome};
+use mission::soldier::Soldier;
+use mission::squad::{Commander, Manifest};
+use mission::tables::{Gun, Kind};
+use mission::{Held, Input, Run};
+
+const USE: Held = Held { interact: true, ..IDLE };
+
+/// Two commanders, the first with a squadmate of their own.
+fn squad() -> Run {
+    let mut land = land(&[]);
+    let operation = Operation::read(&orders(1), &mut land).expect("a sortie");
+    let commander = |gun| Commander { profile: file("Kestrel", Some(gun)), options: PLAIN, kit: None };
+    let commanders = vec![commander(Gun::Crimson), commander(Gun::Jovian)];
+    let mates = vec![(0, kits(1)[0])];
+    Run::company(
+        land,
+        operation,
+        &Manifest {
+            commanders,
+            mates,
+            soldiers: vec![Soldier::default(); 3],
+            supplies: mission::supplies::Supplies::default(),
+        },
+        SEED,
+    )
+    .expect("a Company")
+}
+
+/// Both commanders do this for a time, with nothing there but the tests' own creatures.
+fn play(run: &mut Run, seconds: f64, held: [Held; 2]) {
+    let inputs = held.map(|held| Input { held, look: None, acts: Vec::new() });
+    for _ in 0..ticks(seconds) {
+        run.host.retain(|foe| foe.id >= 9000);
+        run.tick_company([Some(&inputs[0]), Some(&inputs[1]), None, None]);
+    }
+}
+
+fn put(run: &mut Run, seat: usize, [x, z]: [f64; 2]) {
+    run.seen_by(seat, |run| (run.player.x, run.player.z) = (x, z));
+}
+
+/// Claws at a commander until they are down.
+fn fell(run: &mut Run, seat: usize) {
+    let [x, z] = run.seen_by(seat, |run| {
+        run.player.hp = 5.;
+        [run.player.x, run.player.z]
+    });
+    for (east, south) in [(0., -1.2), (1.2, 0.), (-1.2, 0.), (0., 1.2)] {
+        let at = run.spawn(Kind::Husk, x + east, z + south, 0.);
+        let foe = &mut run.host[at];
+        (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (9000 + at as u32, 1e6, 1e6, 1., 1.);
+    }
+    for _ in 0..ticks(6.) {
+        if run.dead || run.seen_by(seat, |run| run.player.hp) <= 0. {
+            break;
+        }
+        play(run, 0.02, [IDLE; 2]);
+    }
+    run.host.clear();
+    assert!(run.dead || run.seen_by(seat, |run| run.player.hp) <= 0., "nothing ever struck");
+}
+
+fn result(run: &Run) -> Value {
+    parse(&run.result_json()).expect("JSON")
+}
+fn number(value: &Value, key: &str) -> f64 {
+    value.get(key).and_then(Value::number).unwrap_or_else(|| panic!("{key} in {value:?}"))
+}
+fn soldier(run: &Run, pad: usize) -> Value {
+    let Some(Value::Array(team)) = result(run).get("team").cloned() else { panic!("no team") };
+    team[pad].clone()
+}
+fn statuses(run: &Run) -> Vec<String> {
+    (0..3).map(|pad| soldier(run, pad).get("status").and_then(Value::text).expect("a status").into()).collect()
+}
+fn receipts(run: &mut Run, seat: usize) -> Vec<(String, u32)> {
+    let state = parse(&run.seen_by(seat, |run| run.state_json())).expect("JSON");
+    let Some(Value::Array(rows)) = state.get("loot").and_then(|loot| loot.get("receipts")).cloned() else {
+        return Vec::new();
+    };
+    rows.iter()
+        .map(|row| (row.get("kind").and_then(Value::text).expect("a kind").into(), number(row, "count") as u32))
+        .collect()
+}
+
+/// The job done and the way out called, with a while until it goes.
+fn called(run: &mut Run) {
+    put(run, 0, [LANDING[0] + 2., LANDING[1]]);
+    play(run, 1., [USE, IDLE]);
+    put(run, 0, DOCK);
+    play(run, 0.1, [IDLE; 2]);
+    play(run, 2., [USE, IDLE]);
+    put(run, 0, EXIT);
+    play(run, 0.1, [IDLE; 2]);
+    play(run, 1.5, [USE, IDLE]);
+    let exit = parse(&run.state_json()).expect("JSON").get("sortie").and_then(|sortie| sortie.get("exit").cloned());
+    assert_eq!(exit.expect("a way out").get("phase").and_then(Value::text), Some("arriving"));
+}
+
+#[test]
+fn what_one_takes_up_everyone_has_once() {
+    let mut run = squad();
+    let pack = run.seen_by(0, |run| run.profile.haul.clone());
+    assert_eq!((number(&result(&run), "alloy"), number(&result(&run), "shards")), (0., 0.));
+    put(&mut run, 1, ALLOY);
+    play(&mut run, 0.2, [USE, USE]);
+    assert_eq!(number(&result(&run), "alloy"), 0., "taken without a moment's work");
+    play(&mut run, 0.5, [USE, USE]);
+    assert_eq!(number(&result(&run), "alloy"), 3.);
+    for seat in [0, 1] {
+        assert_eq!(receipts(&mut run, seat), [("alloy".into(), 3)], "commander {seat} was told");
+    }
+    play(&mut run, 0.1, [IDLE; 2]);
+    play(&mut run, 1., [USE, USE]);
+    assert_eq!(number(&result(&run), "alloy"), 3., "the same one twice");
+    put(&mut run, 0, SHARDS);
+    play(&mut run, 0.1, [IDLE; 2]);
+    play(&mut run, 1., [USE, IDLE]);
+    assert_eq!((number(&result(&run), "alloy"), number(&result(&run), "shards")), (3., 10.));
+    assert_eq!(run.seen_by(0, |run| run.profile.haul.clone()), pack, "the squad's went into a pack");
+}
+
+#[test]
+fn a_mission_says_what_it_did_to_each_who_went() {
+    let mut run = squad();
+    assert_eq!(statuses(&run), ["standing"; 3], "and while it goes on, those who stand get back");
+    put(&mut run, 1, [LANDING[0] + 60., LANDING[1]]);
+    put(&mut run, 0, [LANDING[0] - 60., LANDING[1]]);
+    fell(&mut run, 1);
+    let hurt = soldier(&run, 1);
+    assert_eq!(hurt.get("cause").and_then(Value::text), Some("Claws"));
+    assert_eq!((number(&hurt, "damage"), number(&hurt, "downs"), number(&hurt, "maxHp")), (5., 1., 100.));
+    assert_eq!(statuses(&run)[1], "left", "whoever is down as the last of them goes is left there");
+    // The other brings them back.
+    let at = run.seen_by(1, |run| [run.player.x, run.player.z]);
+    put(&mut run, 0, [at[0] + 1., at[1]]);
+    play(&mut run, 6., [USE, IDLE]);
+    assert_eq!(soldier(&run, 0).get("rescued"), Some(&Value::Array(vec![Value::Number(1.)])));
+    assert_eq!(statuses(&run), ["standing"; 3]);
+    let won = result(&run);
+    assert_eq!((won.get("won"), won.get("primary")), (Some(&Value::Bool(false)), Some(&Value::Bool(false))));
+    called(&mut run);
+    put(&mut run, 1, [EXIT[0] + 2., EXIT[1]]);
+    play(&mut run, 58., [IDLE; 2]);
+    assert_eq!(run.ended(), None);
+    // One goes down in the ring and is taken along, and the squadmate is kept from it.
+    fell(&mut run, 1);
+    play(&mut run, 6., [IDLE; 2]);
+    assert_eq!(run.ended(), Some(Outcome::Out));
+    let won = result(&run);
+    assert_eq!((won.get("won"), won.get("primary")), (Some(&Value::Bool(true)), Some(&Value::Bool(true))));
+    let out = statuses(&run);
+    assert_eq!(out[0], "standing");
+    assert!(out[1] == "carried" || out[1] == "standing", "{out:?}");
+}
+
+#[test]
+fn nobody_out_leaves_everyone_behind_and_the_last_to_fall_stood_alone() {
+    let mut run = squad();
+    put(&mut run, 0, [LANDING[0] - 60., LANDING[1]]);
+    put(&mut run, 1, [LANDING[0] + 60., LANDING[1]]);
+    for _ in 0..12 {
+        if run.dead {
+            break;
+        }
+        let state = parse(&run.state_json()).expect("JSON");
+        let up = run.seen_by(0, |run| run.player.hp) > 0.;
+        if up {
+            fell(&mut run, 0);
+        } else if run.seen_by(1, |run| run.player.hp) > 0. {
+            fell(&mut run, 1);
+        } else {
+            // The squadmate is the last.
+            let Some(Value::Array(mates)) = state.get("squad").and_then(|squad| squad.get("mates")).cloned() else {
+                panic!("no mates")
+            };
+            let body = mates.iter().find(|mate| number(mate, "slot") > 1.5).and_then(|mate| mate.get("p")).cloned();
+            let body = body.expect("a body");
+            for (n, (east, south)) in [(0., -1.2), (1.2, 0.), (-1.2, 0.), (0., 1.2)].into_iter().enumerate() {
+                let at = run.spawn(Kind::Husk, number(&body, "x") + east, number(&body, "z") + south, 0.);
+                let foe = &mut run.host[at];
+                (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (9500 + n as u32, 1e6, 1e6, 1., 1.);
+            }
+            play(&mut run, 20., [IDLE; 2]);
+        }
+    }
+    assert!(run.dead, "someone still stands");
+    assert_eq!(statuses(&run), ["left"; 3]);
+    assert_eq!(soldier(&run, 2).get("lastStand"), Some(&Value::Bool(true)));
+    assert_eq!(soldier(&run, 0).get("lastStand"), Some(&Value::Bool(false)));
+    assert_eq!(result(&run).get("won"), Some(&Value::Bool(false)));
+}

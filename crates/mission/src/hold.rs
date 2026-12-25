@@ -11,6 +11,7 @@ use crate::operation::{Hands, Outcome, write_moment, write_outcome};
 use crate::parts::Status;
 use crate::run::Run;
 use crate::sortie::level::LEVELS as HORDE;
+use crate::spoils::{Finds, TAKES};
 use crate::squad::SEATS;
 use crate::whole::Reader;
 use alloc::vec::Vec;
@@ -120,6 +121,7 @@ struct Wave {
 pub(crate) enum Use {
     Open(usize),
     Shut(usize),
+    Take(usize),
     Call,
 }
 
@@ -128,6 +130,7 @@ impl Use {
         match self {
             Self::Open(_) => OPENS,
             Self::Shut(_) => SHUTS,
+            Self::Take(_) => TAKES,
             Self::Call => CALLS,
         }
     }
@@ -135,6 +138,7 @@ impl Use {
         match self {
             Self::Open(_) => "open",
             Self::Shut(_) => "shut",
+            Self::Take(_) => "take",
             Self::Call => "call",
         }
     }
@@ -151,6 +155,7 @@ pub struct Hold {
     machine: f64,
     machine_struck: Option<f64>,
     gates: Vec<Gate>,
+    pub(crate) finds: Finds,
     pub(crate) exit: Transmitter,
     pub(crate) landing: [f64; 3],
     /// Easy to Grim, 0 to 4.
@@ -167,7 +172,7 @@ impl Hold {
     /// do not fit it. Whole numbers of four bytes: the form, the seed, the seconds the way out takes to arrive and
     /// the difficulty; then points in millimetres and turns in millionths of a radian, a turn clockwise from north:
     /// the landing with the way it faces, the machine, the way out, and the count of gates, each with the way out
-    /// through it and whether it is an inner one.
+    /// through it and whether it is an inner one. Last come the finds (`Finds::read`).
     #[must_use]
     pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
         let mut from = Reader(bytes);
@@ -197,13 +202,14 @@ impl Hold {
         for gate in &gates {
             land.field.bar(gate.solid, false);
         }
+        let finds = Finds::read(&mut from)?;
         if !from.0.is_empty() || gates.iter().filter(|gate| !gate.inner).count() < 2 {
             return None;
         }
         // Wide enough that a sample of the ground falls beside the machine wherever it stands between them.
         land.lead(core[0], core[1], CORE + 1. + land.step);
         let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && land.reaches(x, z);
-        if !reached([landing[0], landing[1]]) || !reached(exit) {
+        if !reached([landing[0], landing[1]]) || !reached(exit) || !finds.within(reached) {
             return None;
         }
         let mut hold = Self {
@@ -214,6 +220,7 @@ impl Hold {
             machine: MACHINE,
             machine_struck: None,
             gates,
+            finds,
             exit: Transmitter::new(exit[0], exit[1], arrival),
             landing,
             level,
@@ -358,6 +365,9 @@ impl Hold {
         if self.exit.phase == Exit::Ready && run.near(self.exit.x, self.exit.z) < REACH {
             return Some(Use::Call);
         }
+        if let Some(id) = self.finds.near(run) {
+            return Some(Use::Take(id));
+        }
         let id = self.gates.iter().position(|gate| gate.bars != Bars::Broken && gate.gap(me.x, me.z) < REACH)?;
         let gate = &self.gates[id];
         if gate.bars == Bars::Shut {
@@ -380,6 +390,7 @@ impl Hold {
                 }
                 run.sound_at("gate", gate.x, gate.z);
             }
+            Use::Take(id) => self.finds.take(run, id, self.t),
             Use::Call => {
                 self.exit.call();
                 run.cue("signal");
@@ -523,6 +534,7 @@ impl Hold {
             out.close("}");
         }
         out.close("]");
+        self.finds.write(out);
         self.exit.write(out);
         out.whole("waves", self.waves.len() as u32);
         self.hands[run.seat].write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);

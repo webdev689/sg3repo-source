@@ -313,7 +313,7 @@ fn a_turret_cuts_soldiers_down_and_wears_a_hull() {
 fn a_commander_in_a_vehicle_that_is_destroyed_is_thrown_out_hurt_and_alive() {
     let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
     manned(&mut run, id);
-    run.harm(0., 0., 60.);
+    run.harm(crate::squad::Cause::Claws, 0., 0., 60.);
     assert_eq!(run.player.hp, 100., "the hull takes what hits them");
     run.player.hp = 30.;
     change(&mut run, |fight, run| {

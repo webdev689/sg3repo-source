@@ -9,6 +9,7 @@ use super::{Conquest, Side, apart};
 use crate::json::Writer;
 use crate::maths::{hypot, max, min};
 use crate::run::Run;
+use crate::squad::Cause;
 use crate::vehicle::driver::ELBOW;
 use crate::vehicle::{Frame, Vehicle};
 use alloc::vec::Vec;
@@ -398,7 +399,7 @@ impl Conquest {
         if fast && side == Side::Theirs {
             for slot in pushed {
                 run.stand_in(slot);
-                run.harm(car.x, car.z, KNOCKS);
+                run.harm(Cause::Crash, car.x, car.z, KNOCKS);
                 run.stand_back();
             }
         }
@@ -436,7 +437,7 @@ impl Conquest {
                 run.as_commander(seat, |run| {
                     run.leave_gun();
                     run.shake = max(run.shake, 0.6);
-                    run.harm(at[0], at[2], min(THROWN, max(0., run.player.hp - LEFT)));
+                    run.harm(Cause::Blast, at[0], at[2], min(THROWN, max(0., run.player.hp - LEFT)));
                 });
             }
         }
