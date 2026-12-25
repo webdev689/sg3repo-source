@@ -199,7 +199,7 @@ export class Expedition {
 
   /** Off any mission and out of the briefing at once: another commander is played. */
   stop() {
-    if (this.mission) this.music();
+    this.music();
     this.route.stop();
     this.briefing.leave();
     this.parts.squad?.leave();

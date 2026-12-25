@@ -81,3 +81,25 @@ test('what lives on each planet has a voice of its own, and a crystal rings in t
   assert.ok(sung.length > 5 && sung.every((rate) => rate === undefined));
   assert.ok(Object.keys(SOUNDS).filter((name) => name.startsWith('air.sing')).length === 3);
 });
+
+test('a mission caught up with does not say all that was missed at once', () => {
+  const track = new AirTrack();
+  // Four seconds of the mission a tick, for ten minutes of it.
+  for (let t = 0; t < 600; t += 4)
+    track.follow(
+      there('kestrel', t),
+      (command) => assert.fail(`it says ${JSON.stringify(command)}`),
+      () => undefined,
+    );
+});
+
+test('what is heard now and then is near enough to hear', () => {
+  for (const { id } of provinces)
+    for (const [, { voice, at, gain = 1 }] of calls(id, 12)) {
+      if (!at) continue;
+      // Halved by the distance of the sheet's `far`, and again each time that doubles (`page/placedSound.ts`).
+      const lost = 20 * Math.log10((gain * 16) / Math.max(16, Math.hypot(...at)));
+      assert.ok(SOUNDS[voice]!.far, `${id}: ${voice} is heard from beside it alone`);
+      assert.ok(lost > -24, `${id}: ${voice} is ${lost.toFixed()} dB down`);
+    }
+});

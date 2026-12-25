@@ -134,3 +134,22 @@ test('a machine runs where it stands, idles with nobody by it, and is not heard 
   assert.ok(off.gain < 0.25 && off.rate < 0.8);
   assert.deepEqual(heard(-90), []);
 });
+
+test('a mission caught up with says nothing of what was missed, and one begun again cuts the last short', () => {
+  const track = new JobTrack(),
+    heard: string[] = [];
+  const tick = (t: number, state: object) =>
+    track.follow(
+      { t, paused: false, p: { x: 0, z: 0, yaw: 0 }, sortie: { ...base, ...state } } as unknown as JobRun,
+      (command) => command.kind === 'fx' && heard.push(command.voice),
+      () => undefined,
+    );
+  tick(10, {});
+  // Four seconds of the mission a tick, as the page catches up.
+  tick(14, { breach: { left: 3 } });
+  tick(18, jobs({ state: 'done' }));
+  assert.deepEqual(heard, []);
+  tick(18.1, { ...jobs({ state: 'done' }), outcome: 'down' });
+  tick(0, {});
+  assert.deepEqual(heard, ['mission.lost', 'planet.cut']);
+});

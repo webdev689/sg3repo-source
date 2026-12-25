@@ -167,10 +167,15 @@ export class Score {
     this.planets?.stop(0.6);
     this.arrival.play(action);
   }
+  /** Ends what still sounds of a mission, and lets its music up again. */
+  private leave(fade: number): void {
+    this.cut((effect) => !!soundOf(effect).on, fade);
+    if (this.audio) this.ducking.lift(this.buses, this.audio.currentTime);
+  }
   /** A mission is on `planet`, whose music is made from now on; or none is. */
   planet(planet: PlanetMusic | null): void {
+    if (this.world && !planet) this.leave(0.5);
     this.world = planet;
-    if (!planet) this.cut(isSting, 0.5);
     if (!this.audio || !this.buses || !this.bank) return;
     for (const name of planet ? soundsOn(planet.ground) : [])
       for (const take of takesOf(soundOf(name))) void this.bank.buffer(take).catch(() => undefined);
@@ -288,7 +293,8 @@ export class Score {
     }
   }
   /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off,
-   *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, and `holdCut` a hold let go. */
+   *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, `holdCut` a hold let go and
+   *  `planet.cut` all of a mission. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
   fx(name: string, pan = 0, gain = 1, spot?: Spot, film?: FoundryReport, rate = 1): void {
     const audio = this.audio;
@@ -304,6 +310,7 @@ export class Score {
       return;
     }
     if (name === 'holdCut') return this.cut((effect) => effect === 'court.hold', 0.05);
+    if (name === 'planet.cut') return this.leave(0.3);
     if (this.paused || (!film && !floorPassed(this.last, name, t))) return;
     if (name === 'utility.start' || name === 'utility.stop') {
       this.tools ??= new UtilitySound(audio, buses, this.load);
@@ -321,8 +328,9 @@ export class Score {
       // A mission's moment is told in its planet's own music, on the beat of it.
       const buffer = this.planets?.sting(name);
       const sample = { buffer: buffer!, gain, rate: 1, ...(spot && { at: spot }) };
-      if (buffer) this.admit(name, pan, sample, spot ? t : this.planets!.onBeat(t));
-      return;
+      if (buffer) return this.admit(name, pan, sample, spot ? t : this.planets!.onBeat(t));
+      const { standIn } = soundOf(name);
+      return standIn ? this.fx(standIn, pan, gain, spot) : undefined;
     }
     // The kit builds a gun's sounds of several takes, but one with a recording of its own plays that.
     if (armoryEvent(name) && !soundOf(name).recording) {

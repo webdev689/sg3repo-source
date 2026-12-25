@@ -7,6 +7,7 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import type { Ground } from '../platform/planetMusic.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { MissionState } from '../rules/mission.ts';
+import { brokenOff } from './runClock.ts';
 
 export type AirRun = Pick<MissionState, 't' | 'p' | 'dead' | 'paused'> & { readonly world?: World };
 
@@ -36,8 +37,8 @@ interface Call {
 const CALLS: Readonly<Record<Ground, readonly Call[]>> = {
   spore: [{ voice: 'air.beast', gap: [24, 60], far: [60, 140], clear: true }, { voice: 'air.chirp', gap: [7, 22], far: [18, 60], clear: true }],
   frost: [{ voice: 'air.ice', gap: [14, 42], far: [40, 130] }, { voice: 'air.gust', gap: [12, 34], far: [20, 50] }],
-  cinder: [{ voice: 'air.eruption', gap: [22, 60], far: [120, 220] }, { voice: 'air.rocks', gap: [18, 50], far: [40, 110] }],
-  ocean: [{ voice: 'air.deep', gap: [26, 70], far: [90, 200] }, { voice: 'air.chirp', gap: [10, 34], far: [30, 90], clear: true }],
+  cinder: [{ voice: 'air.eruption', gap: [22, 60], far: [70, 140] }, { voice: 'air.rocks', gap: [18, 50], far: [40, 110] }],
+  ocean: [{ voice: 'air.deep', gap: [26, 70], far: [60, 140] }, { voice: 'air.chirp', gap: [10, 34], far: [30, 90], clear: true }],
   desert: [{ voice: 'air.gust', gap: [12, 36], far: [20, 60] }, { voice: 'air.rocks', gap: [30, 80], far: [60, 140] }, { voice: 'air.beast', gap: [40, 100], far: [90, 180], clear: true }],
   crystal: [{ voice: 'air.sing', gap: [9, 28], far: [20, 80] }, { voice: 'air.ice', gap: [30, 80], far: [50, 130] }],
   storm: [{ voice: 'air.gust', gap: [8, 24], far: [15, 50] }, { voice: 'air.rocks', gap: [40, 100], far: [60, 140] }],
@@ -101,7 +102,7 @@ export class AirTrack {
     this.last = run;
     if (!world) return void (this.due = []);
     const calls = CALLS[world.ground];
-    if (!last || last.world?.id !== world.id || t < last.t) {
+    if (!last || last.world?.id !== world.id || brokenOff(last.t, t)) {
       this.thunder = null;
       this.due = calls.map(({ gap }) => t + between(gap, this.next(run)) * 0.6);
       return;

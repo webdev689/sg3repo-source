@@ -44,14 +44,16 @@ is made with (`tools/stargrim/vesselTheme.cjs.in`).
 | Fight | Something is after the player, and for 5 seconds more. While a place is held | The drums, the brass and the strings, and no tune |
 | Last | From the call for the way out until the mission is over | The fight, and more drums, bells and voices over it |
 
-The thread starts with the first mission and makes two parts of about nine seconds ahead. Each takes it about a second.
-Until the first is there, only the planet's air is heard. If the music cannot be made at all, the album's *Last open
-ground* and *Run in low* stand in for it, as they played before.
+The thread starts with the first mission and makes two parts of about nine seconds ahead. Each takes it one to two
+seconds. Until the first is there, only the planet's air is heard. If the music cannot be made, or breaks off, the
+album's *Last open ground* and *Run in low* stand in for it, as they played before, and an alarm and a chime stand in
+for the call of enemies and a job done.
 
 ## The moments
 
 Each is said twice: by the thing itself, a recording from where it stands, and by the planet's own music, in its key and
 on its beat (`stings.ts`). Everybody on the mission hears them, whoever does the work (`jobTrack.ts`).
+Somebody who comes back to a mission hears nothing of what they missed.
 
 | Moment | The thing | The music |
 |---|---|---|

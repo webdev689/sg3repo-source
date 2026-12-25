@@ -56,9 +56,9 @@ export class PlanetScore {
     [this.audio, this.bus, this.ask, this.changed] = [audio, bus, ask, changed];
   }
 
-  /** Whether the planet's first part is there to play. */
+  /** Whether the planet's first part is there to play, and more to come. */
   get ready(): boolean {
-    return this.beat > 0;
+    return this.beat > 0 && !this.failed;
   }
   /** Whether its first part is on its way. */
   get making(): boolean {

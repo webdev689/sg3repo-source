@@ -4,6 +4,7 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type { SortieJob, SortieState } from '../rules/operation.ts';
+import { brokenOff } from './runClock.ts';
 
 export type JobRun = Pick<MissionState, 't' | 'p' | 'sortie' | 'hold' | 'paused'>;
 type Spot = readonly [x: number, z: number];
@@ -95,14 +96,18 @@ export function machines({ sortie: open, p }: JobRun): HeldSound[] {
   });
 }
 
+const ended = ({ sortie: open, hold }: JobRun) => !!(open ?? hold)?.outcome;
+
 export class JobTrack {
   private last: JobRun | null = null;
 
   follow(run: JobRun, send: (command: ScoreCommand) => void, open: () => void): void {
     const { last } = this;
     this.last = run;
-    // A run joined or made again only sets where the next tick is heard from.
-    if (!last || run.paused || run.t < last.t) return;
+    // One lost and begun again leaves nothing of the last behind.
+    if (last && ended(last) && !ended(run)) send({ kind: 'fx', voice: 'planet.cut', pan: 0 });
+    // A run joined, made again or caught up with only sets where the next tick is heard from.
+    if (!last || run.paused || brokenOff(last.t, run.t)) return;
     moments(run, last, (voice, place) => {
       if (place) open();
       const spot: Spot | undefined = place && [place.x, place.z];

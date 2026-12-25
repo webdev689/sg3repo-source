@@ -194,9 +194,9 @@ test('a planet whose music cannot be made says so once, for the album to stand i
 });
 
 test('the thread starts with the first ask, answers in turn, and is started again once it breaks', async () => {
-  const threads: { posted: ToMusic[]; onmessage?: (event: object) => void; onerror?: (event: object) => void }[] = [];
+  const threads: { ended: boolean; onmessage?: (event: object) => void; onerror?: (event: object) => void }[] = [];
   const ask = musicThread(() => {
-    const thread = { posted: [] as ToMusic[], postMessage: (what: ToMusic) => void thread.posted.push(what) };
+    const thread = { ended: false, postMessage: () => undefined, terminate: () => void (thread.ended = true) };
     threads.push(thread);
     return thread as never;
   });
@@ -209,6 +209,7 @@ test('the thread starts with the first ask, answers in turn, and is started agai
   const lost = wants(2);
   threads[0]!.onerror!({});
   await assert.rejects(lost);
+  assert.ok(threads[0]!.ended, 'the broken one could still answer for the next');
   void wants(3);
   assert.equal(threads.length, 2);
 });

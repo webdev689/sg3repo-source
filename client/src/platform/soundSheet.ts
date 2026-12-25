@@ -43,6 +43,8 @@ export interface Sound {
   readonly lasts?: number;
   /** The grounds of the planets it is heard on, or `any` planet's: it is fetched only as a mission on one begins. */
   readonly on?: readonly Ground[] | 'any';
+  /** The sound that plays where the planet's music, which it is made with, cannot be. */
+  readonly standIn?: string;
   /** Its recording does not fit yet, and waits for the owner's pick on the sound board. */
   readonly waits?: boolean;
 }
