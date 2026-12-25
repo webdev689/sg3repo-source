@@ -15,12 +15,15 @@ function world() {
 }
 
 test('a ticket tells the room it names whose it is, once', async () => {
-  const { ask, guest, ticketFor, redeemed } = world();
+  const { ask, guest, ticketFor, redeemed, tripsOf } = world();
   const token = await guest();
   const account = ((await ask('GET', '/v1/me', { token })).body['account'] as { id: string }).id;
   const ticket = await ticketFor(token);
   assert.match(ticket, /^[0-9a-f]{64}$/);
-  assert.deepEqual(await redeemed(ticket), { account, name: null, slot: 0 }, "a guest's ticket names no one");
+  const asked = await tripsOf(async () =>
+    assert.deepEqual(await redeemed(ticket), { account, name: null, slot: 0 }, "a guest's ticket names no one"),
+  );
+  assert.equal(asked.length, 1, 'the player waits on the database once');
   assert.equal(await redeemed(ticket), null, 'spent');
 });
 

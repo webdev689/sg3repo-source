@@ -43,17 +43,15 @@ export async function newTicket(
  *  either way, at once and once: a second showing, anywhere, finds nothing. */
 export async function redeem(database: Db, ticket: string, room: string, now: number): Promise<Redeemed | null> {
   if (!TICKET.test(ticket)) return null;
+  // Whose it is, its session says: read as the ticket is spent, since the player waits for each trip to the database.
   const spent = await database
-    .prepare('DELETE FROM tickets WHERE ticket_hash = ?1 RETURNING session_hash, room, expires_at, slot')
-    .bind(await hashOf(ticket))
-    .first<{ session_hash: string; room: string; expires_at: number; slot: number }>();
-  if (!spent || spent.room !== room || spent.expires_at <= now) return null;
-  const owner = await database
     .prepare(
-      `SELECT accounts.id, accounts.username FROM sessions
-       JOIN accounts ON accounts.id = sessions.account_id WHERE sessions.token_hash = ?1`,
+      `DELETE FROM tickets WHERE ticket_hash = ?1 RETURNING room, expires_at, slot,
+         (SELECT account_id FROM sessions WHERE token_hash = session_hash) AS account,
+         (SELECT username FROM sessions JOIN accounts ON accounts.id = account_id WHERE token_hash = session_hash) AS name`,
     )
-    .bind(spent.session_hash)
-    .first<{ id: string; username: string | null }>();
-  return owner ? { account: owner.id, name: owner.username, slot: spent.slot } : null;
+    .bind(await hashOf(ticket))
+    .first<{ room: string; expires_at: number; slot: number; account: string | null; name: string | null }>();
+  if (!spent || spent.room !== room || spent.expires_at <= now || spent.account === null) return null;
+  return { account: spent.account, name: spent.name, slot: spent.slot };
 }
