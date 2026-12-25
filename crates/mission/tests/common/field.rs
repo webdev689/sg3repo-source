@@ -10,9 +10,10 @@ pub const LANDING: [f64; 2] = [0., 150.];
 pub const CAMP: [f64; 2] = [-150., -150.];
 pub const DOCK: [f64; 2] = [30., 150.];
 pub const EXIT: [f64; 2] = [0., 110.];
-/// What lies there to be found: 3 Alloy and 10 Shards.
+/// What lies there to be found: 3 Alloy, 10 Shards and a weapon case.
 pub const ALLOY: [f64; 2] = [-40., 150.];
 pub const SHARDS: [f64; 2] = [-40., 144.];
+pub const CASE: [f64; 2] = [-40., 138.];
 
 pub fn land(solids: &[Solid]) -> Land {
     Land::read(&ground(solids)).expect("a ground")
@@ -52,8 +53,8 @@ pub fn orders(level: i32) -> Vec<u8> {
     point(&mut out, [LANDING[0] + 2., LANDING[1]]);
     point(&mut out, DOCK);
     out.whole(0);
-    out.whole(2);
-    for (kind, count, at) in [(0, 3, ALLOY), (1, 10, SHARDS)] {
+    out.whole(3);
+    for (kind, count, at) in [(0, 3, ALLOY), (1, 10, SHARDS), (2, 1, CASE)] {
         out.whole(kind);
         out.whole(count);
         point(&mut out, at);

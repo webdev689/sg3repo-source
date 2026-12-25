@@ -83,8 +83,8 @@ impl Stock {
             Kind::Credits => Some(&mut self.credits),
             Kind::Alloy => Some(&mut self.alloy),
             Kind::Medkit => self.medkit.get_mut(tier as usize),
-            // Ammo goes into the gun and Shards to the squad, never the pack.
-            Kind::Ammo | Kind::Shards => None,
+            // Ammo goes into the gun and what the ground had to whoever gets out, never the pack.
+            Kind::Ammo | Kind::Shards | Kind::Weapon => None,
         }
     }
 
