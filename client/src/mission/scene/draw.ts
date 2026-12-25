@@ -43,15 +43,53 @@ export function fade(f: number, col = '#04070d') {
   }
 }
 
-/** The darkened corners, stretched from the reference's view over the screen. */
+type Pen = OffscreenCanvasRenderingContext2D;
+const stills = new Map<string, { key: string; canvas: OffscreenCanvas }>();
+
+/** Draws what `paint` paints in the box `x`, `y`, `w`, `h` of a layer that is moved and scaled but not turned. It is
+ *  painted once into the layer's own pixels, `spill` of them more on each side for a shadow, and painted again only
+ *  when its `state` or where the layer puts it changes. The layer keeps one picture under each `name`. */
+export function still(
+  name: string,
+  state: unknown,
+  [x, y, w, h]: readonly [number, number, number, number],
+  spill: number,
+  paint: (pen: Pen) => void,
+) {
+  const { a, d, e, f } = ctx.getTransform();
+  const left = Math.floor(a * x + e) - spill,
+    top = Math.floor(d * y + f) - spill,
+    wide = Math.ceil(a * (x + w) + e) + spill - left,
+    high = Math.ceil(d * (y + h) + f) + spill - top;
+  const key = [state, a, d, e - left, f - top, wide, high].join();
+  let own = stills.get(name);
+  if (own?.key !== key) {
+    const pen = new OffscreenCanvas(wide, high).getContext('2d')!;
+    pen.setTransform(a, 0, 0, d, e - left, f - top);
+    pen.imageSmoothingEnabled = ctx.imageSmoothingEnabled;
+    paint(pen);
+    own = { key, canvas: pen.canvas };
+    stills.set(name, own);
+  }
+  ctx.save();
+  ctx.resetTransform();
+  ctx.drawImage(own.canvas, left, top);
+  ctx.restore();
+}
+
+/** The darkened corners, stretched from the reference's view over the screen. They are a still, since a machine without
+ *  a graphics card is slow to fill the screen with a gradient. */
 export function vignette(k = 0.6) {
   ctx.save();
   ctx.scale(edge.w / 768, edge.h / 432);
-  const grad = ctx.createRadialGradient(384, 198, 92, 384, 216, 454);
-  grad.addColorStop(0, '#07101a00');
-  grad.addColorStop(0.62, '#05102213');
-  grad.addColorStop(1, 'rgba(2,4,10,' + k + ')');
-  rect(0, 0, 768, 432, grad);
+  still('vignette', k, [0, 0, 768, 432], 0, (pen) => {
+    const grad = pen.createRadialGradient(384, 198, 92, 384, 216, 454);
+    grad.addColorStop(0, '#07101a00');
+    grad.addColorStop(0.62, '#05102213');
+    grad.addColorStop(1, 'rgba(2,4,10,' + k + ')');
+    pen.fillStyle = grad;
+    pen.fillRect(0, 0, 768, 432);
+  });
   ctx.restore();
 }
 

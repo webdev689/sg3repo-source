@@ -1,13 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { surround, titleBox } from './draw.ts';
+import { surround, titleBox, vignette } from './draw.ts';
 import { setFrame, type Frame } from './frame.ts';
 
-// The soft copy is drawn through a tiny canvas; only its calls are stubbed.
+/** The strengths the darkened corners were painted with. */
+const painted: string[] = [];
+// The soft copy and the darkened corners are painted on canvases of their own; only their calls are stubbed.
 globalThis.OffscreenCanvas = class {
+  readonly width: number;
+  readonly height: number;
   readonly canvas = this;
+  constructor(width: number, height: number) {
+    [this.width, this.height] = [width, height];
+  }
   readonly getContext = () => this;
   drawImage() {}
+  setTransform() {}
+  fillRect() {}
+  createRadialGradient = () => ({ addColorStop: (at: number, color: string) => at === 1 && painted.push(color) });
 } as unknown as typeof OffscreenCanvas;
 
 /** The title's box on a screen of `width`×`height`, and where `surround` draws its soft copy and dims it. */
@@ -47,4 +57,36 @@ test('a 4∶3 screen cuts no more than 5% of the title at each side, and the sof
   assert.ok(box.y > 0);
   assert.equal(Math.round((-box.x / box.w) * 1000), 50);
   assert.deepEqual(copies, [[-128, 0, 1024, 576]]);
+});
+
+test('the darkened corners are painted once for a screen and a strength, and laid over the layer pixel for pixel', () => {
+  const laid: unknown[][] = [];
+  /** One frame on a layer of two pixels to each of the screen's. */
+  const frame = (width: number, height: number, strength?: number) => {
+    let [a, d] = [2, 2];
+    const ctx = {
+      ...{ save() {}, restore() {}, resetTransform() {} },
+      scale: (x: number, y: number) => ([a, d] = [a * x, d * y]),
+      getTransform: () => ({ a, b: 0, c: 0, d, e: 0, f: 0 }),
+      drawImage: (still: OffscreenCanvas, ...at: number[]) => laid.push([still.width, still.height, ...at]),
+    };
+    setFrame({ ctx, run: {}, screen: { width, height, safe: [0, 0, 0, 0] } } as unknown as Frame);
+    vignette(strength);
+  };
+  for (const [width, height, strength] of [
+    [768, 432, 0.61],
+    [768, 432, 0.61],
+    [768, 432, 0.52],
+    [768, 576, 0.52],
+    [768, 576, 0.52],
+  ] as const)
+    frame(width, height, strength);
+  assert.deepEqual(painted, ['rgba(2,4,10,0.61)', 'rgba(2,4,10,0.52)', 'rgba(2,4,10,0.52)']);
+  assert.deepEqual(laid, [
+    [1536, 864, 0, 0],
+    [1536, 864, 0, 0],
+    [1536, 864, 0, 0],
+    [1536, 1152, 0, 0],
+    [1536, 1152, 0, 0],
+  ]);
 });

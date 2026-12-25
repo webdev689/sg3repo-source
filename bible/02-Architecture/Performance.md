@@ -27,7 +27,9 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   its colour is still worked out once a pixel.
 - **Nothing the size of the screen is copied in a frame.** The 2D layer, twice the world's size, is a canvas of its
   own over the game's, as ChatGPT's page had it, and never passes through the game's canvas. The foreground, which
-  only the hull crossing and the transfer scan draw into above the HUD, is a single pixel the rest of the time.
+  only the hull crossing and the transfer scan draw into above the HUD, is a single pixel the rest of the time. The one
+  picture that size the 2D layer draws is its darkened corners, kept in its own pixels (`still` in `scene/draw.ts`):
+  filling the screen with their gradient takes a machine without a graphics card several times as long.
 - **No read back waits on the GPU.** A canvas the mission reads back with `getImageData` is drawn by the GPU unless
   it is made `willReadFrequently`, and its read waits for every frame the GPU still has to draw. A surface only copied
   into is made that way, as ChatGPT's `arms.js` makes them (`page(w, h, true)`): the held weapon's cel, read each time
@@ -46,7 +48,9 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
 - **What stands still is built once.** On a mission the gates, the machine, the way out, the camps' growth, an open
   breach, the supply cases, the command posts and rubble that has come to rest are kept with `g.cache`, each built
   again only when it changes; so are the panels that still stand in the wreck and the yard, by stretches of 9 m. Drawn
-  anew each frame, broken cover slowed a mission more the longer it was fought over.
+  anew each frame, broken cover slowed a mission more the longer it was fought over. A stain on uneven ground is up to
+  324 small tiles, so it is kept too once it stops spreading (`settledStains.ts`), and laid again only when it dries or
+  a pit is dug under it.
 - **A mission's rules are built for speed.** A page plays the ticks the room has yet to answer again each time word
   comes from it, so its share of the work grows with the horde and with the player's delay ([[The Shared Mission]]).
 - **A battery saver on a touch screen.** On, the game draws at most 30 frames a second

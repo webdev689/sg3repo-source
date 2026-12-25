@@ -6,7 +6,7 @@
 import type { Camera } from '../render/g.ts';
 import { EYE_FOV } from '../render/geometry.ts';
 import type { Host, Player } from '../run.ts';
-import { fade, gold, rect, text, white } from './draw.ts';
+import { fade, gold, rect, still, text, white } from './draw.ts';
 import { braced } from './bulwark.ts';
 import { objective } from './lockHud.ts';
 import { hashFloat } from './effects.ts';
@@ -238,10 +238,16 @@ function header(y: number, size: number, show: boolean) {
     diamond(head + 9, 0, 1.5, 1.5, '#af7f5e');
     ctx.restore();
   }
-  ctx.shadowColor = '#030309';
-  ctx.shadowBlur = show ? 14 : 6;
-  ctx.shadowOffsetY = 2;
-  ctx.drawImage(monogram(), -w / 2, -h * 0.46, w, h);
+  const crest = [-w / 2, -h * 0.46, w, h] as const;
+  const draw = (pen: OffscreenCanvasRenderingContext2D) => {
+    pen.shadowColor = '#030309';
+    pen.shadowBlur = show ? 14 : 6;
+    pen.shadowOffsetY = 2;
+    pen.drawImage(monogram(), ...crest);
+  };
+  // It stands still through the fight. As it lands it changes size, and as it fades its shadow shows through it.
+  if (show || ctx.globalAlpha < 1) draw(ctx);
+  else still('crest', '', crest, 12, draw);
   ctx.restore();
 }
 // End caps take their color and condition from the physical shoulder on

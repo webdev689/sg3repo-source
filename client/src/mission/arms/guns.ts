@@ -183,8 +183,6 @@ export interface WeaponState {
   time?: number;
   steady?: boolean;
   tone?: string | number;
-  skin?: string | number;
-  hud?: boolean;
   hp?: number;
   lagHp?: number;
   maxHp?: number;
@@ -196,12 +194,6 @@ export interface WeaponState {
   orbitalWrist?: number;
   secondary?: string | null;
   secondaryAmmo?: number;
-  hit?: number;
-  fatal?: boolean;
   hurt?: number;
-  fromAngle?: number;
   yaw?: number;
-  contrast?: boolean;
-  ordnance?: string;
-  ordnanceAge?: number;
 }

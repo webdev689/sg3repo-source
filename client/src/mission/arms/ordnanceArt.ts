@@ -142,34 +142,40 @@ export class Board {
   /** Lays a piece where the sheet has it, moved by `dx`, `dy`. `near` lays only what stands before the hand. */
   lay(art: OrdnanceArt, name: string, dx: number, dy: number, look?: Look, near = false): void {
     const { pixels, ramp, steel, page } = art;
-    const { ink, wide, high, glow, skin } = this;
+    const { ink, wide, high, glow, skin, out } = this;
     const [ax, ay, w, h, ox, oy] = art.at[name]!;
-    for (let j = 0; j < h; j++) {
-      const y = j + oy + dy;
-      if (y < 0 || y >= high) continue;
-      for (let i = 0; i < w; i++) {
-        const x = i + ox + dx;
-        if (x < 0 || x >= wide) continue;
-        const at = ((ay + j) * page[0] + ax + i) * 3;
-        const [red, green, blue] = [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!];
+    // Tens of thousands of pixels are laid each frame, so nothing is made for each of them, not even a pair.
+    const hand: [number, number, number] = [0, 0, 0];
+    const [left, top] = [ox + dx, oy + dy];
+    const [from, to] = [Math.max(0, -left), Math.min(w, wide - left)];
+    for (let j = Math.max(0, -top); j < Math.min(h, high - top); j++) {
+      const y = j + top;
+      let at = ((ay + j) * page[0] + ax + from) * 3,
+        o = (y * wide + left + from) * 4;
+      for (let i = from; i < to; i++, at += 3, o += 4) {
+        const red = pixels[at]!,
+          green = pixels[at + 1]!,
+          blue = pixels[at + 2]!;
         if ((red === 255 && green === 255 && blue === 255) || (near && !(blue & 1))) continue;
-        const [made, step] = [red >> 4, red & 15];
+        const made = red >> 4,
+          step = red & 15;
         ink.add = DARK;
         if (made === MADE.skin) {
-          const grey = steel[green >> 4]!;
-          const shade = skin?.[step + 1] ?? grey * 0x10101;
-          ink.col = [shade & 255, (shade >> 8) & 255, (shade >> 16) & 255];
+          const shade = skin?.[step + 1] ?? steel[green >> 4]! * 0x10101;
+          hand[0] = shade & 255;
+          hand[1] = (shade >> 8) & 255;
+          hand[2] = (shade >> 16) & 255;
+          ink.col = hand;
         } else {
           ink.col = ramp[made]![step >> 1]!;
-          look?.(made, step, green / 255, x, y, ink);
+          look?.(made, step, green / 255, i + left, y, ink);
         }
         const lit = Math.floor(((blue & 254) / 255) * glow * 7 + 0.5) / 7;
-        const o = (y * wide + x) * 4;
         const { col, add } = ink;
-        this.out[o] = col[0] * (1 + lit * 1.25) + lit * 34 + add[0];
-        this.out[o + 1] = col[1] * (1 + lit * 0.62) + lit * 11 + add[1];
-        this.out[o + 2] = col[2] * (1 + lit * 0.2) + lit * 2 + add[2];
-        this.out[o + 3] = 255;
+        out[o] = col[0] * (1 + lit * 1.25) + lit * 34 + add[0];
+        out[o + 1] = col[1] * (1 + lit * 0.62) + lit * 11 + add[1];
+        out[o + 2] = col[2] * (1 + lit * 0.2) + lit * 2 + add[2];
+        out[o + 3] = 255;
       }
     }
   }

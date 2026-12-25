@@ -23,8 +23,9 @@ function ground(p: Spot) {
   return outside() ? groundAt(p.x, p.z) : standing(run.ramps, p.x, p.z);
 }
 const floor = (p: Spot) => film + ground(p);
-function lay(c: Picture, p: Spot, size: number, yaw = 0, rise = 0) {
-  groundStamp(c, p.x, film + rise, p.z, c.width * size, c.height * size * 1.55, yaw, outside());
+/** Lays blood on the ground; `settled` names what changes no more. */
+function lay(c: Picture, p: Spot, size: number, yaw = 0, rise = 0, settled?: unknown) {
+  groundStamp(c, p.x, film + rise, p.z, c.width * size, c.height * size * 1.55, yaw, outside(), settled);
 }
 
 // A vertical sheet along the original tangent, never a spray that turns with the camera.
@@ -49,7 +50,7 @@ function spray(c: Cut) {
     const cel = bloodCel('spray', col, row, 96);
     eject(cel, c, 128 * size, ((c.height + c.lift) * 96) / 46);
   }
-  if (row >= 12) lay(bloodCel('spatter', col, Number(age >= dryTime)), c, size, c.yaw);
+  if (row >= 12) lay(bloodCel('spatter', col, Number(age >= dryTime)), c, size, c.yaw, 0, c);
 }
 
 function drip(c: Cut) {
@@ -75,6 +76,7 @@ function drip(c: Cut) {
     0.026,
     c.yaw,
     0.001,
+    c,
   );
 }
 
@@ -88,13 +90,14 @@ export function fieldBlood() {
     if (!visible(pool, 25)) continue;
     const age = run.t - pool.born;
     if (age < 0) continue;
-    const tick = Math.floor(age * 20 + 1e-6);
-    lay(bloodCel('pool', pool.variant, age >= dryTime ? 25 : min(24, tick)), pool, 0.024, pool.yaw, 0.004);
+    const tick = Math.floor(age * 20 + 1e-6),
+      settled = tick < 24 ? undefined : pool;
+    lay(bloodCel('pool', pool.variant, age >= dryTime ? 25 : min(24, tick)), pool, 0.024, pool.yaw, 0.004, settled);
   }
   for (const print of field.prints) {
     if (!visible(print, 14)) continue;
     const row = print.strength + (run.t - print.born >= dryTime ? 3 : 0);
-    lay(bloodCel('footprint', print.direction, row), print, 0.032, 0, 0.009);
+    lay(bloodCel('footprint', print.direction, row), print, 0.032, 0, 0.009, print);
   }
 }
 
@@ -128,7 +131,8 @@ export function stagger(e: Host, y: number, raw: Picture) {
       tick = Math.floor(age * 20);
     const col = (bug ? 3 : 6) + (e.id & 1);
     const pose = wound?.latest.yaw ?? e.downYaw ?? ((e.id % 8) * pi) / 4;
-    lay(bloodCel('pool', col, age >= dryTime ? 25 : min(24, tick)), e, bug ? 0.032 : 0.028, pose, 0.004);
+    const cel = bloodCel('pool', col, age >= dryTime ? 25 : min(24, tick));
+    lay(cel, e, bug ? 0.032 : 0.028, pose, 0.004, tick < 24 ? undefined : e.id);
     if (tick < 12 && !prefs.steady) lay(bloodCel('scatter', col, tick), e, 0.042, pose, 0.005);
   }
   return { x, y, z, picture };

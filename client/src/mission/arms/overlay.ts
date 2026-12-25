@@ -26,9 +26,7 @@ import {
   type Identity,
   hub,
   reticle,
-  vitals,
   type HudState,
-  type Layout,
   type Slot,
 } from './hud.ts';
 import { C, clamp, painter } from './painter.ts';
@@ -125,7 +123,7 @@ function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, age: numb
 
 /** An ordnance weapon is put together anew each frame, as its fire, its gauges and its heat never stand still. */
 function heldOrdnance(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, [act, t]: [string, number]) {
-  const tone = getTone(s.tone ?? s.skin);
+  const tone = getTone(s.tone);
   const skin = tone === 6 ? null : ARMORY.beacon.colors[tone]!;
   const cel = paintOrdnance(s, act, frame(guns[s.gun!]!.clips[act]!, t), skin);
   if (!cel) return;
@@ -140,7 +138,7 @@ function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
   const p = pose(s);
   if (!p) return;
   if (isOwn(s.gun)) return heldOrdnance(ctx, s, p);
-  if (s.gun !== 'Gatling') return drawFirearm(ctx, s, getTone(s.tone ?? s.skin), p[0], p[1]);
+  if (s.gun !== 'Gatling') return drawFirearm(ctx, s, getTone(s.tone), p[0], p[1]);
   const [act, t] = p,
     gun = guns[s.gun]!,
     clip = gun.clips[act]!,
@@ -165,7 +163,6 @@ function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
   ctx.drawImage(viewCel.canvas, (mx - LEFT_PAD) * 4, my * 4, VIEW_STRIDE * 4, 432);
 }
 
-const layout: Layout = { cx: 384, cy: 216, foot: 419, x: 13, end: 755, vitals: 151, hub: 164, slim: false };
 /** The reference's own screen: nothing moves. */
 const still = edges(REF_SCREEN);
 function panelGun(key: WeaponState['gun'] | undefined, armory: WeaponState['armory']) {
@@ -183,7 +180,7 @@ function panelGun(key: WeaponState['gun'] | undefined, armory: WeaponState['armo
     commit: arm.commit,
   };
 }
-function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges, pilot?: Identity, buffs?: FieldBuffs) {
+function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges, pilot: Identity, buffs?: FieldBuffs) {
   const p = painter(
     {
       rect(x, y, w, h, c) {
@@ -201,7 +198,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     },
     ARMORY,
   );
-  const { box, text, mask, bevel } = p;
+  const { box } = p;
   const gun = panelGun(s.gun, s.armory),
     alt = panelGun(s.secondary, s.armory),
     age = s.age || 0,
@@ -209,17 +206,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     hp = clamp(s.hp ?? maxHp, 0, maxHp);
   const shooting = s.action === 'fire' && age < (gun?.interval || 0.32);
   const aim = !s.blade && s.aim > 0.5 && s.action !== 'reload' && s.action !== 'throw' && s.action !== 'frag';
-  const l: Layout = pilot
-      ? fieldLayout(e, pilot.mode)
-      : {
-          ...layout,
-          cx: layout.cx + e.x,
-          cy: layout.cy + e.y,
-          foot: layout.foot + e.b,
-          x: layout.x + e.l,
-          end: layout.end + e.r,
-        },
-    stamina = Number.isFinite(s.stamina);
+  const l = fieldLayout(e, pilot.mode);
   const reload = gun && s.action === 'reload' && age < gun.reload ? clamp(age / gun.reload) : null;
   const swap =
     s.action === 'equip' && age < 0.2
@@ -278,9 +265,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     reload,
     swap,
     frag: s.action === 'frag',
-    hideStamina: !stamina,
     call: s.action === 'throw',
-    contrast: !!s.contrast,
     warning:
       active && (active.rounds === 0 || (active.ammo === 'heat' && active.reserve === 0)) && reload === null
         ? 'EMPTY'
@@ -294,8 +279,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
       reach: s.heavy?.reach,
     },
   };
-  if (pilot) fieldVitals(ctx, p, l, state, pilot);
-  else vitals(p, l, state);
+  fieldVitals(ctx, p, l, state, pilot);
   if (gun) {
     hub(p, l, state);
     if (buffs) drawBuffs(ctx, p, e, buffs.touch, !!other, buffs.effects);
@@ -317,56 +301,10 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     box(l.cx - 2, l.cy - 2, 5, 5, C.ink);
     box(l.cx - 1, l.cy - 1, 3, 3, C.ice);
   }
-  // Legacy armory previews have no stamina rail. Mission calls use the live
-  // slot and countdown in scene/supportHud.ts, away from the grenade stock.
-  if (!stamina) {
-    const y = l.foot - 20,
-      x = l.x,
-      w = l.vitals;
-    box(x + 3, y, w - 6, 16, '#09121d');
-    const active = s.ordnance === 'ready',
-      transit = s.ordnance === 'inbound',
-      done = s.ordnance === 'spent';
-    const tint = active ? C.teal : transit ? C.gold : done ? C.cloud : C.blue;
-    bevel(x + 3, y, 21, 16, 3, active ? '#315c57' : C.steel, active ? '#133e3e' : C.night);
-    mask(
-      x + 8,
-      y + 2,
-      [
-        '.....#.....',
-        '....###....',
-        '...#.#.#...',
-        '..#..#..#..',
-        '.#...#...#.',
-        '#....#....#',
-        '.#...#...#.',
-        '..#..#..#..',
-        '...#...#...',
-        '....#.#....',
-        '.....#.....',
-      ],
-      tint,
-    );
-    const clock = s.ordnanceAge ?? age;
-    const label = active
-      ? 'GATLING  READY'
-      : transit
-        ? clock < 0.66
-          ? 'ARMING'
-          : clock < 1.39
-            ? 'IN FLIGHT'
-            : 'TRANSMITTING'
-        : done
-          ? 'GATLING  DELIVERED'
-          : 'ORDNANCE  OFFLINE';
-    text(label, x + 29, y + 4, tint);
-    if (active && Math.floor(state.time / 450) % 2 === 0) box(x + w - 10, y + 5, 4, 4, C.teal);
-    if (transit) box(x + 28, y + 13, Math.max(1, round((w - 36) * clamp((s.ordnanceAge ?? age) / 2.39))), 1, tint);
-  }
 }
 
 /** Draws the hands, the weapon and the HUD for the snapshot `s` on the overlay `ctx` (768×432 logical pixels at
- *  16∶9), each moved by the screen's edges `e`. */
+ *  16∶9), each moved by the screen's edges `e`. The HUD is its `pilot`'s: without one there is none. */
 export function draw(
   ctx: OffscreenCanvasRenderingContext2D,
   s: WeaponState,
@@ -375,7 +313,7 @@ export function draw(
   buffs?: FieldBuffs,
   utility?: FieldUtility,
 ): void {
-  const tone = getTone(s.tone ?? s.skin);
+  const tone = getTone(s.tone);
   void prepare(tone);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
@@ -425,6 +363,6 @@ export function draw(
     wristView(ctx, tone, s.yaw ?? 0, lift, s.steady ? 0 : (s.time ?? 0), -1, false, !!s.steady, below, true);
     ctx.restore();
   }
-  if (s.hud !== false) panel(ctx, s, e, pilot, buffs);
+  if (pilot) panel(ctx, s, e, pilot, buffs);
   ctx.restore();
 }

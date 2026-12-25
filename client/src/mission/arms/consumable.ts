@@ -41,7 +41,7 @@ export function drawConsumable(
 ) {
   const move = state.motion?.kind;
   if (move === 'climb' || move === 'mantle') return false;
-  const hand = state.tone ?? state.skin;
+  const hand = state.tone;
   if (carry.kind === 'medkit' && (hand === 'Bionic' || hand === 6)) return false;
   const track = tracks[carry.phase];
   const id = track.first + frame(track, carry.ms);

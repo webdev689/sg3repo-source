@@ -10,17 +10,30 @@ import type { Host, Shock, Volley } from '../run.ts';
 import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
 import { gold, ice, red } from './draw.ts';
 import { Hostiles } from './elsewhere.ts';
+import { reaches } from './fragments.ts';
 import { g, outside, prefs, profile, run } from './frame.ts';
 import { groundAt, inOpen, rising } from './level.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
+import { settle } from './settledStains.ts';
 import { warningFloor } from './warning.ts';
 import { gravityWell } from './well.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
 import { creature, ring } from './world.ts';
 export { floorStamp, hashFloat, type Brush } from './smoke.ts';
 
-/** `c` laid flat at height `y`, `w` by `d`, turned by `a`. */
-export function groundStamp(c: Picture, x: number, y: number, z: number, w: number, d: number, a = 0, soil = false) {
+/** `c` laid flat at height `y`, `w` by `d`, turned by `a`. One on the open ground that moves and changes no more has a
+ *  name, `settled`, that no other mark of the frame has. */
+export function groundStamp(
+  c: Picture,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  d: number,
+  a = 0,
+  soil = false,
+  settled?: unknown,
+) {
   // Only subdivide decals that overlap uneven ground. Their height is deck-relative.
   const radius = hypot(w, d) * 0.5;
   const uneven = soil
@@ -31,22 +44,29 @@ export function groundStamp(c: Picture, x: number, y: number, z: number, w: numb
       );
   if (uneven) {
     const parts = Math.min(18, Math.max(1, Math.ceil(max(w, d) * 3)));
-    const sample = (u: number, v: number): Point => {
-      const dx = w * (u - 0.5),
-        dz = d * (v - 0.5);
-      const sx = x + dx * cos(a) - dz * sin(a),
-        sz = z + dx * sin(a) + dz * cos(a);
-      return [sx, y + (soil ? groundAt(sx, sz) : deckLevel(run.ramps, sx, sz)), sz];
-    };
-    for (let j = 0; j < parts; j++)
-      for (let i = 0; i < parts; i++) {
-        const l = i / parts,
-          r = (i + 1) / parts,
-          t = j / parts,
-          b = (j + 1) / parts;
-        g.tile(c, sample(l, t), sample(r, t), sample(r, b), sample(l, b), [l, t, r, b]);
+    const pits = soil ? run.craters.filter((pit) => reaches(pit, x, z, radius)) : [];
+    /** The corners along one line of its cuts, which the parts on both sides of it share. */
+    const line = (v: number) =>
+      Array.from({ length: parts + 1 }, (_, i): Point => {
+        const dx = w * (i / parts - 0.5),
+          dz = d * (v - 0.5);
+        const sx = x + dx * cos(a) - dz * sin(a),
+          sz = z + dx * sin(a) + dz * cos(a);
+        return [sx, y + (soil ? groundAt(sx, sz, pits) : deckLevel(run.ramps, sx, sz)), sz];
+      });
+    const cut = () => {
+      let above = line(0);
+      for (let j = 0; j < parts; j++) {
+        const [t, b] = [j / parts, (j + 1) / parts];
+        const below = line(b);
+        for (let i = 0; i < parts; i++)
+          g.tile(c, above[i]!, above[i + 1]!, below[i + 1]!, below[i]!, [i / parts, t, (i + 1) / parts, b]);
+        above = below;
       }
-    return;
+    };
+    if (!soil || settled === undefined) return cut();
+    const dug = pits.flatMap((pit) => [pit.x, pit.z, pit.radius, pit.depth, pit.lip, pit.tx, pit.tz]);
+    return settle(settled, [c, x, y, z, w, d, a, ...dug], cut);
   }
   const p = (u: number, v: number) =>
     [x + w * u * cos(a) - d * v * sin(a), y, z + w * u * sin(a) + d * v * cos(a)] as const;
@@ -93,8 +113,10 @@ export function floorDamage() {
     });
     // Additional droplets re-wet the same stain. Resetting its age should
     // never shrink the visible footprint back to half of its current radius.
-    const k2 = m.radius * (human ? 1 : 0.5 + 0.5 * ease((run.t - m.born) * 3));
-    groundStamp(c, m.x, 0.023 + Math.abs(m.seed % 13) * 0.00051, m.z, k2 * 2, k2 * 1.68, m.seed, outside());
+    const spread = human ? 1 : 0.5 + 0.5 * ease((run.t - m.born) * 3),
+      r = m.radius * spread;
+    const name = spread < 1 ? undefined : [k, m.x, m.z].join();
+    groundStamp(c, m.x, 0.023 + Math.abs(m.seed % 13) * 0.00051, m.z, r * 2, r * 1.68, m.seed, outside(), name);
   }
 }
 /** A transmat pad: where its middle stands, how far its poles are up and its ring is charged, whether it takes whoever
