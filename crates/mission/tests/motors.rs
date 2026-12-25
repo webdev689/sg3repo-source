@@ -162,7 +162,7 @@ fn the_panthers_circle_is_where_its_rounds_land() {
         rig.tick(FIRE);
         let (falls, target) = (told(&rig, "falls"), told(&rig, "target"));
         let mark = car(&rig).turret.mark;
-        let gap = |a: [f64; 3], b: [f64; 3]| (0..3).map(|i| (a[i] - b[i]).abs()).fold(0., f64::max);
+        let gap = |a: [f64; 3], b: [f64; 3]| (0..3).map(|i| (a[i] - b[i]).abs()).fold(0., mission::maths::max);
         assert!(gap(falls, mark) < 1e-6, "{falls:?} against {mark:?}");
         assert!(gap(falls, target) < 0.3, "{falls:?} against {target:?}");
         wait(&mut rig, 0.3);

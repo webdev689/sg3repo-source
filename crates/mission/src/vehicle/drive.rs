@@ -303,7 +303,9 @@ impl Vehicle {
         // Parked belts hold a hill that wheels would roll down.
         let [still, holds] = if belts && roams { [0.1, 5.5] } else { [0.085, 1.8] };
         let parked = load > 0.49 && next.abs() < still && gas == 0. && slope.abs() < holds + hold;
-        if waiting || parked || stop && now * next < 0. && slope.abs() < hold {
+        // Setting off up a hill it is held until its engine pulls: to roll back at all would put the brakes on again.
+        let sets_off = roams && gas != 0. && pace < 0.15 && next * gas < 0.;
+        if waiting || parked || sets_off || stop && now * next < 0. && slope.abs() < hold {
             next = 0.;
         }
         clamp(next, -12., line.quick)

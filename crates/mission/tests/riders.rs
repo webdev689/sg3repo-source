@@ -2,10 +2,11 @@
 //! them out, and what becomes of them when the hull is lost.
 mod common;
 
-use common::field::{kits, land, orders};
-use common::party::{Party, USE, down};
+use common::field::{LANDING, hill, kits, land, orders};
+use common::party::{Party, USE, down, gap};
 use common::{IDLE, PLAIN, Rig, ticks};
 use mission::json::{Value, parse};
+use mission::land::Land;
 use mission::operation::Operation;
 use mission::ordnance::{MEERKAT_CANNON, PANTHER, PANTHER_SUPPLY};
 use mission::squad::Kits;
@@ -28,8 +29,10 @@ fn hold(rig: &mut Rig, held: Held, seconds: f64) {
 
 /// A squad with its commander beside one of these vehicles, down and settled.
 fn beside(piece: u32, mates: usize) -> Rig {
+    beside_on(land(&[]), piece, mates)
+}
+fn beside_on(mut land: Land, piece: u32, mates: usize) -> Rig {
     let mut rig = Rig::kestrel(PLAIN);
-    let mut land = land(&[]);
     let sortie = Operation::read(&orders(1), &mut land).expect("a sortie");
     rig.run.deploy(land, sortie);
     rig.run.muster(&Kits { mates: kits(mates), ..Default::default() });
@@ -97,11 +100,14 @@ fn a_squad_gets_in_with_its_commander_and_out_with_them() {
         hold(&mut rig, Held { brake: true, ..IDLE }, 3.);
         hold(&mut rig, USE, 0.6);
         hold(&mut rig, IDLE, 1.);
+        assert_eq!((crew(&rig), afoot(&rig)), (seats, 0), "they wait while their commander stands beside it");
+        rig.run.player.x -= 8.;
+        hold(&mut rig, IDLE, 1.);
         assert_eq!((crew(&rig), afoot(&rig)), (0, count));
         let out: Vec<_> = mates(&rig).iter().map(|mate| [part(mate, "x"), part(mate, "z")]).collect();
         assert!(out.iter().all(|&[x, z]| car(&rig).gap(x, z) > 0.2), "{out:?}");
         for (n, one) in out.iter().enumerate() {
-            assert!(out[..n].iter().all(|two| (one[0] - two[0]).hypot(one[1] - two[1]) > 0.4), "{out:?}");
+            assert!(out[..n].iter().all(|two| gap(*one, *two) > 0.4), "{out:?}");
         }
     }
 }
@@ -151,10 +157,20 @@ fn a_commander_has_the_seat_they_want() {
     rig.command(Command::SeatGun);
     hold(&mut rig, IDLE, 3.);
     assert_eq!((crew(&rig), afoot(&rig)), (GUN + LEFT + RIGHT, 1), "none of them drives");
-    // Out they come with their commander, who takes the wheel instead: the gun is theirs now.
+    // Their commander takes the wheel instead, and one of them has the gun at once.
     hold(&mut rig, USE, 0.6);
-    hold(&mut rig, IDLE, 1.);
-    assert_eq!(crew(&rig), 0);
+    rig.tick(IDLE);
+    hold(&mut rig, USE, 0.6);
+    hold(&mut rig, IDLE, 0.1);
+    assert_eq!(crew(&rig) & (WHEEL + GUN), WHEEL + GUN);
+    hold(&mut rig, IDLE, 3.);
+    assert_eq!((crew(&rig), afoot(&rig)), (WHEEL + GUN + LEFT + RIGHT, 0));
+    // And back again: whoever has it gives it up, and with every other seat taken gets out.
+    hold(&mut rig, USE, 0.6);
+    rig.tick(IDLE);
+    rig.command(Command::SeatGun);
+    hold(&mut rig, IDLE, 2.);
+    assert_eq!((crew(&rig), afoot(&rig)), (GUN + LEFT + RIGHT, 1));
 }
 
 #[test]
@@ -166,8 +182,9 @@ fn those_told_to_hold_a_place_stay_there_until_they_are_called() {
     assert_eq!((crew(&rig), afoot(&rig)), (WHEEL, 2));
     hold(&mut rig, AHEAD, 2.);
     hold(&mut rig, Held { brake: true, ..IDLE }, 3.);
-    let far =
-        |rig: &Rig| mates(rig).iter().map(|mate| car(rig).gap(part(mate, "x"), part(mate, "z"))).fold(99., f64::min);
+    let far = |rig: &Rig| {
+        mates(rig).iter().map(|mate| car(rig).gap(part(mate, "x"), part(mate, "z"))).fold(99., mission::maths::min)
+    };
     assert!(far(&rig) > 8., "{}", far(&rig));
     // Called from beside it, they come to its commander once that one is back in.
     hold(&mut rig, USE, 0.6);
@@ -233,6 +250,7 @@ fn a_commander_takes_a_squadmates_seat_and_everyone_gets_out_with_their_own() {
     }
     // The one who called it gets out, and their squadmate with them. The other two stay.
     party.ticks(0.6, &[(0, USE)]);
+    party.put(0, [there.x - 12., there.z]);
     party.ticks(1., &[]);
     assert_eq!(crew(&mut party).count_ones(), 2);
     assert!(party.other(1, 2).get("aboard").is_none() && party.other(1, 3).get("aboard").is_some());
@@ -268,4 +286,25 @@ fn a_squad_that_loses_its_ride_fights_on_until_nobody_stands() {
     }
     assert!(party.until(60., &[], |party| down(&party.squad(0))), "they never reached the one who drove");
     assert!(party.until(240., &[], |party| party.run.dead), "somebody still stands");
+}
+
+#[test]
+fn on_a_hill_everyone_gets_in_and_changes_seats_as_on_the_flat() {
+    const BRAKE: Held = Held { brake: true, ..IDLE };
+    let mut rig = beside_on(hill(0.5), PANTHER, 3);
+    let parked = &mut rig.run.vehicles[0];
+    (parked.x, parked.y, parked.yaw) = (LANDING[0] + 70., 12. + 15.4, 1.57);
+    let there = car(&rig);
+    (rig.run.player.x, rig.run.player.z) = (there.x, there.z - there.frame.size()[0] - 1.);
+    hold(&mut rig, IDLE, 1.);
+    hold(&mut rig, USE, 0.6);
+    hold(&mut rig, BRAKE, 20.);
+    assert_eq!((crew(&rig), afoot(&rig)), (WHEEL + GUN + LEFT + RIGHT, 0));
+    hold(&mut rig, Held { brake: true, ..USE }, 0.6);
+    rig.tick(IDLE);
+    rig.command(Command::SeatGun);
+    hold(&mut rig, IDLE, 1.);
+    assert_eq!((crew(&rig), afoot(&rig)), (GUN + LEFT + RIGHT, 1));
+    // With nobody at the wheel it stays there.
+    assert!((car(&rig).x - there.x).abs() < 1.5, "it rolled away");
 }

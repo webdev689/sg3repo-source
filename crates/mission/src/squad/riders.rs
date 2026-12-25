@@ -1,6 +1,6 @@
 //! Squadmates in a called vehicle. They get in with the commander they follow, the roof gun first and then the seats
-//! behind, fire that gun in short pulls, and get out when that commander does or when they are wanted on foot. None of
-//! them drives, and a commander who wants a seat one of them has is given it.
+//! behind, fire that gun in short pulls, and get out when that commander leaves it behind or when they are wanted on
+//! foot. None of them drives, and a commander who wants a seat one of them has is given it.
 
 use super::{FRESH, Mate, Order, RISES, Squad, apart, arms};
 use crate::extraction::{CIRCLE, Phase as Exit};
@@ -17,6 +17,9 @@ use crate::vehicle::seats::{CARRIES, Chair};
 
 /// Every seat one of them takes, the first first.
 const CHAIRS: [Chair; 3] = [Chair::Gun, Chair::Left, Chair::Right];
+/// How far from the hull their commander may be, metres, before they get out too: whoever only changes seats, or looks
+/// round outside, finds them where they were.
+const STAYS: f64 = 5.;
 /// How far beside the hull they go to get in.
 const DOOR: f64 = 0.8;
 /// Seconds between two looks round from the roof, and from a new target to the first round at it.
@@ -165,9 +168,10 @@ impl Run {
     pub(super) fn ride_along(&mut self, at: usize, dt: f64) {
         let Some(mate) = self.squad.as_ref().map(|squad| &squad.mates[at]) else { return };
         let Some(seat) = mate.seat else { return };
-        let stays = mate.free_to_ride() && self.gunner.is_some_and(|gunner| gunner.car == seat.car);
+        let free = mate.free_to_ride();
         let Some(car) = self.vehicle(seat.car).filter(|car| car.alive()).copied() else { return self.get_out(at) };
-        if car.stands_by() && (!stays || self.left_behind(&car)) {
+        let led = self.gunner.map_or(car.gap(self.player.x, self.player.z) < STAYS, |gunner| gunner.car == seat.car);
+        if car.stands_by() && (!free || !led || self.left_behind(&car)) {
             return self.get_out(at);
         }
         if seat.chair != Chair::Gun && !car.racked() && self.open_chair(&car, Chair::Gun) {

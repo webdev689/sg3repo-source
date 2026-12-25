@@ -311,6 +311,17 @@ fn each_climbs_what_a_soldier_can_walk_up_from_a_standstill_and_beaten_up() {
             drive(&mut run, &mut car, 2., BRAKE, false);
             drive(&mut run, &mut car, 2., Controls { throttle: -1., ..NONE }, false);
             assert!(car.y < high, "{} at {degrees}", frame.name());
+            // Held there on the brake, it sets off up again as soon as it is asked to.
+            for back in [false, true] {
+                car.yaw = if back { core::f64::consts::PI } else { 0. };
+                car.rest(&Ground::about(&run, &car));
+                drive(&mut run, &mut car, 3., BRAKE, false);
+                let low = car.y;
+                drive(&mut run, &mut car, 3., if back { Controls { throttle: -1., ..NONE } } else { AHEAD }, false);
+                // Its reverse is weaker: beaten up, on the steepest, that only holds it.
+                let least = if back && harm > 0. { -0.05 } else { 0.6 };
+                assert!(car.y > low + least, "{} at {degrees}, bent {harm}: {}", frame.name(), car.y - low);
+            }
         }
     }
 }

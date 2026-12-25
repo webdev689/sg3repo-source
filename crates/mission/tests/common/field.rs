@@ -25,16 +25,24 @@ pub fn ground(solids: &[Solid]) -> Vec<u8> {
 
 /// The same, where some of the solids are buildings.
 pub fn town(solids: &[Solid], buildings: &[Building<'_>]) -> Vec<u8> {
-    let field = Ground {
+    ground::built(&field(solids, &|_, _| 12.), buildings)
+}
+
+/// The same with nothing on it, rising by `rise` for each metre from a little way east of the landing.
+pub fn hill(rise: f64) -> Land {
+    Land::read(&ground::built(&field(&[], &|x, _| 12. + (x - LANDING[0] - 40.).max(0.) * rise), &[])).expect("a ground")
+}
+
+fn field<'a>(solids: &'a [Solid], height: &'a dyn Fn(f64, f64) -> f64) -> Ground<'a> {
+    Ground {
         west: -200,
         north: -200,
         side: 401,
-        height: &|_, _| 12.,
+        height,
         flags: &|_, _| 0,
         sides: &[(0., 196.), (90., 196.), (180., 196.), (270., 196.)],
         solids,
-    };
-    ground::built(&field, buildings)
+    }
 }
 
 /// One post far off, one cell to carry a few metres, and the way out to the north.
