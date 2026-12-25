@@ -48,7 +48,8 @@ it passes ([[Deploying]]).
 - `cargo xtask shaders`: every shader the client compiles, validated as WGSL with WebGPU's capabilities alone, as
   WebGPU itself reports a broken one only as a warning. A shader's code is the constant named by `code` in its
   `createShaderModule` call, exported by the file that makes it or imported from there by name; Node runs the
-  client's code for its value, and naga, the WGSL front end wgpu builds on, validates it. A call it cannot read is a
+  client's code for its value, and naga, the WGSL front end wgpu builds on, validates it, and again with each entry
+  point's pipeline constants filled in, as Firefox does when it makes the pipeline. A call it cannot read is a
   failure, never passed over, and so is a bitwise operator beside another unparenthesised, which naga accepts and
   Chrome's Tint refuses.
 - `npm run crawl`: the moving pixels ([[GPU Drawing]]). The game's own renderers draw the passage, the bridge with
