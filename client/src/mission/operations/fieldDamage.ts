@@ -7,6 +7,7 @@ import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
 import { bulk, lotOf, standsAt, type Solid, type Stage } from './breakable.ts';
 import { cityParts, type Built } from './cityParts.ts';
+import type { XZ } from './land.ts';
 import { siteFrame } from './siteKit.ts';
 import { gapTo, type Landmark, type Region } from './regions.ts';
 import { planTown, planYard, type Town } from './townPlan.ts';
@@ -122,10 +123,11 @@ export function fieldRay(camera: Camera, width: number, height: number, u = 0.5,
 export function digs(op: Region, x: number, z: number) {
   if (Math.max(Math.abs(x), Math.abs(z)) > op.radius - 4 || op.height(x, z) < 0.65 || op.roadDistance(x, z) < 10)
     return false;
-  if (op.sites.some((s) => Math.hypot(s.x - x, s.z - z) < 37)) return false;
-  if (op.landmarks.some((s) => gapTo(s, x, z) < (s.city ? 1 : 3))) return false;
-  if (op.outskirts.some((s) => gapTo(s, x, z) < 3)) return false;
-  return true;
+  // Most are far off to one side, which costs less to see than how far.
+  const by = (s: XZ, far: number) => Math.abs(s.x - x) < far && Math.abs(s.z - z) < far;
+  if (op.sites.some((s) => by(s, 37) && Math.hypot(s.x - x, s.z - z) < 37)) return false;
+  if (op.landmarks.some((s) => (s.city ? gapTo(s, x, z) < 1 : by(s, s.radius + 3) && gapTo(s, x, z) < 3))) return false;
+  return !op.outskirts.some((s) => by(s, s.radius + 3) && gapTo(s, x, z) < 3);
 }
 
 /** The seconds after which nothing of what broke still moves, and how far from it, in metres, any of it may lie. */
