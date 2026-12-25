@@ -261,7 +261,7 @@ export function lastBar(loop: Loop, end: number): void {
 }
 
 /** Retain phase when two narrative cues share a recording and speed. The old fades over `fade` seconds, and the new
- *  comes up over as long, or over `rise`. */
+ *  comes up over as long, or over `rise`, from the share `opens` of its level. */
 export function blend(
   audio: BaseAudioContext,
   old: Loop | null,
@@ -271,7 +271,11 @@ export function blend(
   t: number,
   fade: number,
   phase: number,
-  { rise = fade, finish }: { rise?: number; finish?: ((source: AudioBufferSourceNode) => void) | undefined } = {},
+  {
+    rise = fade,
+    opens = 0,
+    finish,
+  }: { rise?: number; opens?: number; finish?: ((source: AudioBufferSourceNode) => void) | undefined } = {},
 ): Loop {
   const base = level * sample.gain;
   if (
@@ -292,8 +296,12 @@ export function blend(
   src.loop = !finish;
   src.playbackRate.value = sample.rate;
   gain.gain.setValueAtTime(0, t);
-  for (let i = 1; i <= 16; i++)
-    gain.gain.linearRampToValueAtTime(base * Math.sin((Math.PI * i) / 32), t + (rise * i) / 16);
+  if (opens) gain.gain.linearRampToValueAtTime(base * opens, t + 0.01);
+  for (let i = 1; i <= 16; i++) {
+    // One that opens under what is heard swells as evenly to the ear; else the two are as loud together all through.
+    const share = opens ? opens ** (1 - i / 16) : Math.sin((Math.PI * i) / 32);
+    gain.gain.linearRampToValueAtTime(base * share, t + (rise * i) / 16);
+  }
   const voice = { src, gain, base, settled: t + rise };
   if (finish) lastBar(voice, t + sample.buffer.duration / sample.rate);
   src.onended = () => {
