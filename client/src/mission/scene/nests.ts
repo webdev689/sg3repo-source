@@ -46,11 +46,14 @@ function nest(x: number, z: number, left: number, seed: number, hurt: number, t:
   groundStamp(stain(), x, y + 0.03, z, 5.2, 5.2, rand(0) * 2 * pi);
   if (left <= 0) {
     // What is left of one: its plates thrown open round a dead middle.
-    for (let n = 0; n < 9; n++) {
-      const a = (n * 2 * pi) / 9 + rand(n);
-      spike(x + cos(a) * 0.7, z + sin(a) * 0.7, a, 0.16 + 0.24 * rand(n + 20), 0.55 + 0.3 * rand(n + 40), 0.17, false);
-    }
-    return;
+    const plates = () => {
+      for (let n = 0; n < 9; n++) {
+        const a = (n * 2 * pi) / 9 + rand(n),
+          high = 0.16 + 0.24 * rand(n + 20);
+        spike(x + cos(a) * 0.7, z + sin(a) * 0.7, a, high, 0.55 + 0.3 * rand(n + 40), 0.17, false);
+      }
+    };
+    return g.cache(`nest-dead/${x}/${z}`, plates, String(y), 'visible');
   }
   // It beats faster the less of it is left.
   const beat = prefs.steady ? 0.5 : 0.5 + 0.5 * sin(t * mix(6.5, 2.2, left) + rand(3) * 6),
@@ -82,12 +85,15 @@ function nest(x: number, z: number, left: number, seed: number, hurt: number, t:
 export function drawCamp({ x, z, size, radius, nests, cleared }: SortieCamp, id: number, t: number) {
   if (size === 'post') return;
   const seed = 40 * (id + 1);
-  for (let n = 0; n < radius * 1.6; n++) {
-    const a = hashFloat(seed + n) * 2 * pi,
-      out = 3 + (radius - 1) * hashFloat(seed + n + 100) ** 0.7,
-      h = 0.25 + 0.6 * hashFloat(seed + n + 200) ** 2;
-    spike(x + cos(a) * out, z + sin(a) * out, a, h, 0.12, 0.09 + 0.09 * h, cleared === null && n % 4 === 0);
-  }
+  const grown = () => {
+    for (let n = 0; n < radius * 1.6; n++) {
+      const a = hashFloat(seed + n) * 2 * pi,
+        out = 3 + (radius - 1) * hashFloat(seed + n + 100) ** 0.7,
+        h = 0.25 + 0.6 * hashFloat(seed + n + 200) ** 2;
+      spike(x + cos(a) * out, z + sin(a) * out, a, h, 0.12, 0.09 + 0.09 * h, cleared === null && n % 4 === 0);
+    }
+  };
+  g.cache('camp' + id, grown, [x, grade(x, z), z, radius, cleared === null].join(), 'visible');
   for (const [n, at] of nests.entries()) {
     const own = run.host.find((foe) => foe.kind === 'nest' && Math.hypot(foe.x - at.x, foe.z - at.z) < 0.5);
     nest(at.x, at.z, at.left, seed + n, own ? Math.min(1, own.hurt / flinches) : 0, t);

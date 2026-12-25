@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { levels, mipmapper } from './mipmaps.ts';
+import { levels, mipmapper, shrunk } from './mipmaps.ts';
 
 test('a texture has a level for each halving of its longer side, down to one pixel', () => {
   assert.deepEqual(
@@ -33,4 +33,28 @@ test('each layer of a texture has its levels drawn from its own level above', as
   } as unknown as GPUTexture;
   (await mipmapper(device, 'rgba8unorm'))(encoder, texture);
   assert.deepEqual(drawn, ['0:0 → 0:1', '0:1 → 0:2', '1:0 → 1:1', '1:1 → 1:2']);
+});
+
+test('a picture in memory has the levels the GPU would draw of it, each pixel the average under its middle', () => {
+  const pixels = (reds: number[], alpha = 255) => new Uint8ClampedArray(reds.flatMap((red) => [red, 0, 0, alpha]));
+  const reds = (made: ReturnType<typeof shrunk>) =>
+    made.map(({ data, width, height }) => [width, height, [...data].map((pixel) => pixel & 255)]);
+  // Two by two at a time where both sides halve evenly.
+  assert.deepEqual(reds(shrunk(pixels([0, 40, 80, 120, 20, 60, 100, 141]), 4, 2)), [
+    [4, 2, [0, 40, 80, 120, 20, 60, 100, 141]],
+    [2, 1, [30, 110]],
+    [1, 1, [70]],
+  ]);
+  // A side that does not is read between its pixels, as a filtered read does: 5 to 2 at 0.75 and 3.25.
+  assert.deepEqual(reds(shrunk(pixels([0, 100, 0, 200, 40]), 5, 1)), [
+    [5, 1, [0, 100, 0, 200, 40]],
+    [2, 1, [75, 160]],
+    [1, 1, [118]],
+  ]);
+  // Its colour is weighed by how solid it is, as an upload weighs it, so what is clear lends no colour to an edge.
+  const [whole, half] = shrunk(new Uint8ClampedArray([200, 100, 50, 255, 255, 255, 255, 0]), 2, 1);
+  const bytes = ({ data }: { data: Uint32Array<ArrayBuffer> }) => [...new Uint8Array(data.buffer)];
+  assert.deepEqual(bytes(whole!), [200, 100, 50, 255, 0, 0, 0, 0]);
+  assert.deepEqual(bytes(half!), [100, 50, 25, 128]);
+  assert.deepEqual(bytes(shrunk(pixels([200], 128), 1, 1)[0]!), [100, 0, 0, 128]);
 });
