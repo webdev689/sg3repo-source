@@ -41,7 +41,8 @@ import { foesOf } from './conquestArmour.ts';
 import { gunReadings, markFoes } from './conquestGun.ts';
 import { drawPosts } from './conquestHud.ts';
 import { missionHint, missionOf, missionPins, missionStrips } from './missionHud.ts';
-import { drawMates, drawSquad, drawSuccessors, squadHint } from './squadHud.ts';
+import { drawMates, drawSquad, drawSuccessors, squadHint, squadPins } from './squadHud.ts';
+import { strikeWarnings } from './strikeHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
@@ -91,7 +92,9 @@ function conquestRide(mount: Mount, target: number) {
   drawPosts();
   drawMates(run, () => undefined);
   gunReadings(run.conquest!, mount);
-  drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...foesOf(run.conquest!, 160).map(foePin)]);
+  if (!run.dead) strikeWarnings();
+  const foes = foesOf(run.conquest!, 160).map(foePin);
+  drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...squadPins(run), ...foes]);
   missionStrips(run);
   // How it is driven and left, while it stands or somebody is on their way out of it.
   const prompt = missionHint(run, touchMode ? 'Use' : padMode ? 'A' : 'E'),
