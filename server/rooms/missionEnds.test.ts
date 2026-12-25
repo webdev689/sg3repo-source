@@ -1,0 +1,208 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { crewOf, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
+import { settled } from '../../shared/rooms/hostForTests.ts';
+import { perksOf } from '../../shared/war/perks.ts';
+import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
+import { HOLD, WAR, bound, idsOf, pads, started, together } from './padsForTests.ts';
+
+test('a mission that is over leaves none chosen, unless whoever leads has already chosen the next', async () => {
+  const { ada, ben, pass, over } = await together();
+  pass(1);
+  for (const page of [ada, ben]) page.says({ flight: null });
+  over.how = true;
+  pass(6);
+  assert.deepEqual([ada.rally!.start, ada.rally!.planned], [null, null]);
+  await settled();
+  ada.says({ down: null, ready: true });
+  pass(5);
+  assert.deepEqual([ada.rally!.planned, ada.rally!.start], [null, null], 'nobody goes straight down again');
+});
+
+test('those who are ready wait for one who is slow to come back, and not for good', async () => {
+  const { ada, ben, pass } = await together();
+  pass(1);
+  // Ben's page still shows how a mission that is over ended.
+  ben.says({ down: { mission: 0, ground: '', from: 0 } });
+  ada.says({ down: null, ready: true });
+  pass(1);
+  await settled();
+  pass(19);
+  assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null]);
+  pass(14);
+  assert.deepEqual(ada.rally!.start!.names, ['Harrow']);
+  assert.equal(ben.rally!.seat, null);
+});
+
+test('a mission ends once they have all come back to the pads, and not for one who may still return', async () => {
+  const { ada, ben, pass, gone } = await together();
+  pass(1);
+  gone(ben);
+  ada.says({ down: null, ready: true });
+  pass(30);
+  assert.equal(started(ada), 1, 'the one who is gone may come back to it');
+  pass(31);
+  assert.equal(started(ada), null);
+  await settled();
+  pass(3.2);
+  assert.equal(started(ada), 2, 'and those at the pads may go down again');
+  ada.says({ down: { mission: 2, ground: '', from: 0 } });
+  pass(11);
+  ada.says({ down: null, ready: false });
+  pass(1);
+  assert.equal(ada.rally!.start, null);
+});
+
+test('a mission whose work was done is counted once, and everyone is told what it did', async () => {
+  for (const out of [true, false]) {
+    const { ada, ben, pass, over, counted, paid } = await together();
+    pass(1);
+    Object.assign(over, { how: out, done: true });
+    pass(6);
+    await settled();
+    pass(0.1);
+    const [{ id, ...result } = { id: '' }, ...more] = counted;
+    assert.deepEqual([more, new Set([id, ...paid.map(({ sortie }) => sortie.id)]).size, paid.length], [[], 1, 2]);
+    assert.deepEqual(result, { region: HOLD.at, opened: HOUR_NOW, level: 1, out, pledges: ['Jovian'] });
+    for (const page of [ada, ben])
+      assert.deepEqual(page.rally!.told, { number: 1, at: HOLD.at, moved: -0.12, bar: 0.38 });
+  }
+  const { ada, pass, over, counted } = await together();
+  pass(1);
+  over.how = false;
+  pass(6);
+  await settled();
+  assert.deepEqual([counted, ada.rally!.told], [[], null], 'one that was lost does nothing');
+});
+
+test('a mission is flown on the front it was begun for, and its squad has what its planets send', async () => {
+  const { ada, pass, wages, over, counted } = await together();
+  const { perks } = JSON.parse(ada.rally!.start!.manifest) as { perks: string[] };
+  assert.deepEqual(perks, perksOf(WAR, ['Jovian']));
+  wages(warWith());
+  pass(1);
+  Object.assign(over, { how: true, done: true });
+  pass(1);
+  assert.equal(counted[0]!.opened, HOUR_NOW, 'the front closed while they were down');
+});
+
+test('a mission is counted though the accounts are starting over, and its squad is told where it never is', async () => {
+  const { ada, pass, over, counted, accounts } = await together();
+  const waits = async (seconds: number) => {
+    for (let second = 0; second < seconds; second++) {
+      pass(1);
+      await settled();
+    }
+  };
+  accounts.deaf = 4;
+  Object.assign(over, { how: true, done: true });
+  await waits(10);
+  assert.deepEqual([counted.length, ada.rally!.told], [0, null]);
+  await waits(10);
+  assert.deepEqual([counted.length, ada.rally!.told?.moved], [1, -0.12]);
+  const other = await together();
+  other.accounts.deaf = Infinity;
+  Object.assign(other.over, { how: true, done: true });
+  for (let second = 0; second < 70; second++) {
+    other.pass(1);
+    await settled();
+  }
+  assert.deepEqual([other.counted.length, other.ada.rally!.told?.moved], [0, null]);
+});
+
+test('a mission that is over pays everyone who went, once, and tells each when it is kept', async () => {
+  const { ada, ben, pass, over, paid } = await together();
+  pass(1);
+  assert.deepEqual([paid.length, ada.rally!.paid], [0, 0]);
+  over.how = true;
+  pass(1);
+  assert.deepEqual(
+    paid.map(({ account, credits, sortie }) => [account, credits, sortie.team.map(({ id }) => id.startsWith('other'))]),
+    [
+      ['ada', 0, [false, true]],
+      ['ben', 0, [true, false]],
+    ],
+    'its work was not done, and nobody is paid for that',
+  );
+  const [hers, theirs] = paid;
+  assert.deepEqual([hers!.sortie.id === theirs!.sortie.id, hers!.sortie.at], [true, now]);
+  await settled();
+  pass(6);
+  assert.deepEqual([paid.length, ada.rally!.paid, ben.rally!.paid], [2, 1, 1]);
+  assert.equal(ada.rally!.start, null);
+});
+
+test('whoever was on a mission goes on the next as it left them, and not before that is known', async () => {
+  const hers = crewOf(2, 'Harrow');
+  const { arrives, pass, over, kept, accounts } = pads({ ada: hers });
+  const [lead, other] = hers.crew().soldiers;
+  const ready = { down: null, flight: HOLD, ready: true, squad: idsOf(hers) };
+  const ada = await arrives('ada', ready);
+  pass(3.2);
+  ada.lands();
+  pass(1);
+  hers.fly([sortie('m1', [sent(other!)])]);
+  hers.have((crew) => void (crew.soldiers.find(({ id }) => id === lead!.id)!.recoveryUntil = now + 60_000));
+  kept();
+  over.how = true;
+  pass(1);
+  over.how = null;
+  ada.says(ready);
+  pass(9);
+  assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null], 'the accounts have yet to answer');
+  await settled();
+  pass(3.2);
+  const { number, soldiers, planned } = ada.rally!.start!;
+  assert.deepEqual([number, soldiers.map(({ name }) => name), planned.won], [2, [other!.name], 1]);
+  ada.lands();
+  pass(1);
+  accounts.down = true;
+  ada.says(ready);
+  pass(1);
+  await settled();
+  pass(9);
+  assert.deepEqual([ada.rally!.start, ada.rally!.count], [null, null], 'nor where they do not');
+});
+
+test('a mission everyone was lost from waits five minutes for one of them, and settles then', async () => {
+  const { ada, ben, pass, gone, arrives, paid, door } = await together();
+  pass(1);
+  assert.deepEqual(['ada', 'ben', 'odd'].map(door.flying), [true, true, false]);
+  for (const page of [ada, ben]) gone(page);
+  pass(290);
+  const back = await arrives('ada', bound(1));
+  pass(50);
+  assert.deepEqual([paid.length, started(back)], [0, 1]);
+  gone(back);
+  pass(290);
+  assert.equal(paid.length, 0);
+  pass(10);
+  assert.deepEqual(
+    paid.map(({ account, credits }) => [account, credits]),
+    [
+      ['ada', 0],
+      ['ben', 0],
+    ],
+  );
+  assert.equal(door.flying('ada'), false);
+});
+
+test('one who left a mission is still told what became of their soldier, though it pays nobody once all have left', async () => {
+  const { ada, ben, pass, gone, paid } = await together();
+  pass(1);
+  gone(ben);
+  ada.says({ down: null });
+  pass(61);
+  assert.deepEqual(
+    paid.map(({ account, credits, sortie }) => [
+      account,
+      credits,
+      sortie.primary,
+      sortie.team.map(({ status }) => status),
+    ]),
+    [
+      ['ada', 0, false, ['standing', 'standing']],
+      ['ben', 0, false, ['standing', 'standing']],
+    ],
+  );
+});
