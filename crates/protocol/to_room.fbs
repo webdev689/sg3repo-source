@@ -58,8 +58,7 @@ table Hello {
   options: Options;
 }
 
-// The newest inputs, oldest first, at most 8, and the acts of those that have any: the ones the room may not have
-// heard yet are sent again with each, so a lost message costs nothing.
+// The newest inputs, oldest first, at most 8, and the acts of those that have any.
 table Inputs {
   inputs: [Input];
   acts: [Acts];

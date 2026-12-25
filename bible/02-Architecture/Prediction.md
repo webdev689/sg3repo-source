@@ -26,8 +26,8 @@ how the game reaches the room.
   the join by more than half the room's slack, the page plays one tick fewer, so a page whose clock runs fast never
   has inputs let go ([[The Room]]).
 - **Each tick** the page steps its run with the player's input, then hands the link (`net/missionLink.ts`) that input
-  and the run's fingerprint. The link numbers it from 1 for each join and sends it with up to seven before it that the
-  room has not yet answered for.
+  and the run's fingerprint. The link numbers it from 1 for each join and sends it once: a room's channel, a WebSocket
+  or a thread's port, loses nothing and keeps the order.
 - **The room's word.** The room steps its own run with the same inputs and answers with its fingerprint; nothing is
   corrected. Where the two came out otherwise, the room closes the player as disagreed and the page joins again at
   once, making its run anew from the file the room loads and the seed it draws (`onStart`). Only the room's run saves.

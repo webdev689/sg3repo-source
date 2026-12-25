@@ -1,12 +1,11 @@
 // The room, as the game plays the mission in it: the one way the game talks to its room, online or alone alike. The
 // page steps its own run and hands each tick's input here with its run's fingerprint after it; each is numbered and
-// sent, with those before it the room has not answered for yet. The room steps its own run with the same inputs,
+// sent once, as no channel to a room loses one or turns two round. The room steps its own run with the same inputs,
 // answers with its fingerprint, and closes the player where the two came out apart, to join again from its file.
 // Every join starts afresh: the welcome says what the room made the player's run from, the page makes its own anew
 // from that, and inputs are numbered from 1 again.
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
-import { INPUTS_MOST } from '../../../generated/messages/ts/rules.ts';
 import type { Line } from '../platform/words.ts';
 import type { MissionInput } from '../rules/input.ts';
 import type { MissionOptions } from '../rules/mission.ts';
@@ -14,7 +13,7 @@ import type { Dial } from './channels.ts';
 import { Connection } from './connection.ts';
 import { LinkMeasure, type Measured } from './linkMeasure.ts';
 import { Pace } from './pace.ts';
-import { type Sent, type Stepped, type Welcome, inputsBytes } from './wire.ts';
+import { type Stepped, type Welcome, inputsBytes } from './wire.ts';
 
 /** What the room made the player's run from: the file it resumes (`null` for none), the seed, and the settings its
  *  join carried, which the player may have changed since. */
@@ -64,9 +63,8 @@ class Link implements MissionLink {
   private options: MissionOptions;
   private started: ((start: MissionStart) => void) | null = null;
   private start: MissionStart | null = null;
-  /** The last number given since the welcome, and the inputs sent the room has not answered for, oldest first. */
+  /** The last number given since the welcome. */
   private sequence = 0;
-  private unanswered: Sent[] = [];
   /** The number of the last input that asked something, past any where it could not be sent, and the last answered. */
   private asked = 0;
   private heard = 0;
@@ -104,10 +102,8 @@ class Link implements MissionLink {
     for (const act of input.acts ?? []) if (typeof act === 'object' && 'options' in act) this.options = act.options;
     if (input.acts?.length) this.asked = this.connection.canSend ? this.sequence + 1 : Infinity;
     if (!this.connection.canSend) return this.connection.lose();
-    const sent: Sent = { sequence: ++this.sequence, fingerprint, input };
-    this.unanswered = [...this.unanswered.slice(1 - INPUTS_MOST), sent];
-    this.connection.send(inputsBytes(this.unanswered));
-    this.measure.sent(sent.sequence, this.clock.now());
+    this.connection.send(inputsBytes([{ sequence: ++this.sequence, fingerprint, input }]));
+    this.measure.sent(this.sequence, this.clock.now());
   }
 
   holdBack(): boolean {
@@ -123,7 +119,7 @@ class Link implements MissionLink {
   }
 
   private welcomed(welcome: Welcome, options: MissionOptions): void {
-    [this.sequence, this.unanswered, this.asked, this.heard] = [0, [], 0, 0];
+    [this.sequence, this.asked, this.heard] = [0, 0, 0];
     this.measure.clear();
     this.pace.clear();
     this.options = options;
@@ -135,7 +131,6 @@ class Link implements MissionLink {
     const lag = this.measure.answer(stepped.sequence, this.clock.now());
     if (lag !== null) this.pace.answered(lag);
     this.heard = stepped.sequence;
-    this.unanswered = this.unanswered.filter(({ sequence }) => sequence > stepped.sequence);
   }
 }
 
