@@ -46,7 +46,9 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
 - **What stands still is built once.** On a mission the gates, the machine, the way out, the camps' growth, an open
   breach, the supply cases, the command posts and rubble that has come to rest are kept with `g.cache`, each built
   again only when it changes; so are the panels that still stand in the wreck and the yard, by stretches of 9 m. Drawn
-  anew each frame, broken cover slowed a mission more the longer it was fought over.
+  anew each frame, broken cover slowed a mission more the longer it was fought over. A stain on uneven ground is up to
+  324 small tiles, so it is kept too once it stops spreading (`settledStains.ts`), and laid again only when it dries or
+  a pit is dug under it.
 - **A mission's rules are built for speed.** A page plays the ticks the room has yet to answer again each time word
   comes from it, so its share of the work grows with the horde and with the player's delay ([[The Shared Mission]]).
 - **A battery saver on a touch screen.** On, the game draws at most 30 frames a second
