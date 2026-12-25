@@ -1,4 +1,5 @@
 // Sol Court's portable crew schema. This is a read-only projection, never a save.
+import { paced } from './crewPace.ts';
 import { rankNames, rankForService } from './serviceRank.ts';
 
 import { fieldSources, hasFieldSource, personalities } from './fieldSources.ts';
@@ -237,7 +238,9 @@ export function localCrew(storage: () => { getItem(name: string): string | null 
     const desk = storage();
     const { primary, legacy } = crewKeys(commander);
     const raw = desk.getItem(primary) ?? desk.getItem(legacy);
-    return raw && raw.length <= 16 * 1024 * 1024 ? JSON.parse(raw) : null;
+    const crew: unknown = raw && raw.length <= 16 * 1024 * 1024 ? JSON.parse(raw) : null;
+    paced(crew);
+    return crew;
   } catch {
     return null;
   }

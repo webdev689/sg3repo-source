@@ -29,15 +29,15 @@ function vessel(first = 435) {
   return { open, pay, board, claim, gun: () => board().guns[0]! };
 }
 
-test('ten levels ask 5,500 experience and 550 Credits in all', () => {
+test('ten levels ask 55,000 experience and 5,500 Credits in all', () => {
   assert.equal(masteryLevels.length, 10);
   assert.equal(
     masteryLevels.reduce((sum, { xp }) => sum + xp, 0),
-    5500,
+    55_000,
   );
   assert.equal(
     masteryLevels.reduce((sum, { price }) => sum + price, 0),
-    550,
+    5500,
   );
 });
 
@@ -45,10 +45,10 @@ test('the intro trains no gun, and each mission after it trains the gun carried 
   for (const first of [435, 0]) {
     const { pay, gun } = vessel(first);
     assert.deepEqual([gun().weapon!.level, gun().weapon!.xp, gun().mastery], [1, 0, { level: 0, xp: 0 }]);
-    pay(140);
-    assert.deepEqual([gun().weapon!.level, gun().weapon!.xp, gun().mastery], [2, 40, { level: 0, xp: 140 }]);
+    pay(1400);
+    assert.deepEqual([gun().weapon!.level, gun().weapon!.xp, gun().mastery], [2, 400, { level: 0, xp: 1400 }]);
     pay(0);
-    assert.deepEqual([gun().weapon!.level, gun().weapon!.xp, gun().mastery], [2, 40, { level: 0, xp: 140 }]);
+    assert.deepEqual([gun().weapon!.level, gun().weapon!.xp, gun().mastery], [2, 400, { level: 0, xp: 1400 }]);
   }
 });
 
@@ -67,18 +67,18 @@ test('a squad with four of one gun masters it no faster, a gun left aboard learn
   crew.soldiers.push({ ...twin, weapon: 'g8' });
   crew.squad.push(twin.id);
   file.write(crew);
-  pay(320);
+  pay(3200);
   const after = gearDesk(open, 'Mariner')!.guns;
   assert.deepEqual(
     after.map(({ weapon }) => [weapon!.level, weapon!.xp]),
     [
-      [4, 20],
-      [4, 20],
+      [4, 200],
+      [4, 200],
       [1, 0],
     ],
   );
-  assert.deepEqual(after[2]!.mastery, { level: 0, xp: 320 });
-  pay(9000);
+  assert.deepEqual(after[2]!.mastery, { level: 0, xp: 3200 });
+  pay(90_000);
   assert.deepEqual(
     [gearDesk(open, 'Mariner')!.guns[0]!.weapon!.level, gearDesk(open, 'Mariner')!.guns[0]!.weapon!.xp],
     [20, 0],
@@ -87,30 +87,30 @@ test('a squad with four of one gun masters it no faster, a gun left aboard learn
 
 test('a full bar is claimed for Credits, what is over is kept, and every copy then levels a tenth faster', () => {
   const { open, pay, gun, claim } = vessel();
-  pay(80);
-  assert.throws(claim, /20 more XP/);
-  pay(100);
+  pay(800);
+  assert.throws(claim, /200 more XP/);
+  pay(1000);
   const { credits } = recruitFile(open, 'Mariner').crew!;
-  assert.deepEqual(gun().mastery, { level: 0, xp: 180 });
+  assert.deepEqual(gun().mastery, { level: 0, xp: 1800 });
   claim();
-  assert.equal(recruitFile(open, 'Mariner').crew!.credits, credits - 10);
-  assert.deepEqual(gun().mastery, { level: 1, xp: 80 });
-  const before = (gun().weapon!.level - 1) * 100 + gun().weapon!.xp;
-  pay(100);
-  assert.equal((gun().weapon!.level - 1) * 100 + gun().weapon!.xp, before + 110);
+  assert.equal(recruitFile(open, 'Mariner').crew!.credits, credits - 100);
+  assert.deepEqual(gun().mastery, { level: 1, xp: 800 });
+  const before = (gun().weapon!.level - 1) * 1000 + gun().weapon!.xp;
+  pay(1000);
+  assert.equal((gun().weapon!.level - 1) * 1000 + gun().weapon!.xp, before + 1100);
   // The pay of a lost ending is a quarter: half a point is dropped.
   pay(25);
-  assert.equal((gun().weapon!.level - 1) * 100 + gun().weapon!.xp, before + 137);
+  assert.equal((gun().weapon!.level - 1) * 1000 + gun().weapon!.xp, before + 1127);
 });
 
 test('a claim is refused without the Credits, past the tenth level, for a model not aboard, or on an old board', () => {
   const { open, pay, board, claim, gun } = vessel(0);
-  pay(100);
+  pay(1000);
   const file = recruitFile(open, 'Mariner');
-  file.crew!.credits = 9;
+  file.crew!.credits = 99;
   file.write(file.crew!);
   assert.throws(claim, /1 more Credit\b/);
-  pay(6000);
+  pay(60_000);
   const { revision } = board();
   for (let level = 1; level <= 10; level++) assert.equal(claim()!.guns[0]!.mastery.level, level);
   assert.deepEqual(gun().mastery, { level: 10, xp: 0 });
@@ -125,7 +125,7 @@ test('a claim is refused without the Credits, past the tenth level, for a model 
 
 test('mastery is kept when the gun is lost, for the one that replaces it', () => {
   const { open, pay, gun, claim } = vessel();
-  pay(100);
+  pay(1000);
   claim();
   const { variant } = gun();
   const file = recruitFile(open, 'Mariner');
@@ -135,13 +135,13 @@ test('mastery is kept when the gun is lost, for the one that replaces it', () =>
   crew.guns.push({ ...crew.guns[0]!, id: 'g7', lost: false, level: 1, xp: 0, history: [] });
   file.write(crew);
   assert.deepEqual([gun().id, gun().variant, gun().mastery.level], ['g7', variant, 1]);
-  pay(100);
-  assert.deepEqual([gun().weapon!.level, gun().weapon!.xp], [2, 10]);
+  pay(1000);
+  assert.deepEqual([gun().weapon!.level, gun().weapon!.xp], [2, 100]);
 });
 
 test('the accounts take a claim as an order, and nothing else in its place', () => {
   const { open, pay, board, gun } = vessel();
-  pay(100);
+  pay(1000);
   const order = { desk: 'mastery', order: { revision: board().revision, variant: gun().variant } };
   runOrder(open, owner(0), orderOf(JSON.parse(JSON.stringify(order)))!, now);
   assert.equal(gun().mastery.level, 1);

@@ -14,8 +14,16 @@ use mission::{Held, Input, Run};
 
 const USE: Held = Held { interact: true, ..IDLE };
 
+/// The seed of a mission that has Shards on its ground.
+const WITH_SHARDS: u32 = 1845;
+
 /// Two commanders, the first with a squadmate of their own.
 fn squad() -> Run {
+    squad_from(SEED)
+}
+
+/// The same on the mission `seed` makes.
+fn squad_from(seed: u32) -> Run {
     let mut land = land(&[]);
     let operation = Operation::read(&orders(1), &mut land).expect("a sortie");
     let commander = |gun| Commander { profile: file("Kestrel", Some(gun)), options: PLAIN, kit: None };
@@ -25,7 +33,7 @@ fn squad() -> Run {
         land,
         operation,
         &Manifest { commanders, mates, soldiers: vec![Soldier::default(); 3], worlds: Worlds::default() },
-        SEED,
+        seed,
     )
     .expect("a Company")
 }
@@ -103,7 +111,7 @@ fn called(run: &mut Run) {
 
 #[test]
 fn what_one_takes_up_everyone_has_once() {
-    let mut run = squad();
+    let mut run = squad_from(WITH_SHARDS);
     let pack = run.seen_by(0, |run| run.profile.haul.clone());
     assert_eq!((number(&result(&run), "alloy"), number(&result(&run), "shards")), (0., 0.));
     assert_eq!(result(&run).get("credits"), Some(&Value::Array(vec![Value::Number(0.); 2])), "one count for each");
@@ -123,6 +131,19 @@ fn what_one_takes_up_everyone_has_once() {
     play(&mut run, 1., [USE, IDLE]);
     assert_eq!((number(&result(&run), "alloy"), number(&result(&run), "shards")), (3., 10.));
     assert_eq!(run.seen_by(0, |run| run.profile.haul.clone()), pack, "the squad's went into a pack");
+}
+
+#[test]
+fn one_mission_in_four_has_shards_and_every_one_has_its_alloy() {
+    let has = |seed, kind: &str| {
+        let state = parse(&squad_from(seed).state_json()).expect("JSON");
+        let Some(Value::Array(finds)) = state.get("sortie").and_then(|sortie| sortie.get("finds")).cloned() else {
+            panic!("no finds")
+        };
+        finds.iter().any(|find| find.get("kind").and_then(Value::text) == Some(kind))
+    };
+    assert_eq!((0..64).filter(|&seed| has(seed, "shards")).count(), 16);
+    assert!((0..8).all(|seed| has(seed, "alloy") && has(seed, "weapon")));
 }
 
 #[test]

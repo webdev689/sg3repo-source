@@ -2,7 +2,7 @@
 mod common;
 
 use common::{IDLE, Log, PLAIN, Rig, SEED};
-use mission::profile::normalize;
+use mission::profile::{ARTILLERY_COST, normalize};
 use mission::refit::{LEVEL_ALLOY, ORDNANCE, RANK_ALLOY, Refit};
 use mission::{Act, Command, Held, Input, Profile, Run, Step};
 
@@ -314,10 +314,10 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
     const STRIKE: usize = 2;
     const ARTILLERY: usize = 4;
     let mut early = before_pledge();
-    early.run.profile.haul.bank.alloy = 40;
+    early.run.profile.haul.bank.alloy = LEVEL_ALLOY[0];
     early.act(&Act::Module { module: 0, level: 1 });
     assert_eq!(refit(&early), Refit::default(), "only in orbit");
-    let mut rig = in_orbit(100);
+    let mut rig = in_orbit(1000);
     let mut expected = rig.run.profile.clone();
     let mut saves = rig.log.saves.len();
     let level = |module, level| Act::Module { module, level };
@@ -366,15 +366,15 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
     let mut short = in_orbit(LEVEL_ALLOY[0] - 1);
     short.act(&Act::Module { module: 1, level: 1 });
     assert_eq!((refit(&short), short.run.profile.haul.bank.alloy), (Refit::default(), LEVEL_ALLOY[0] - 1));
-    let mut old = in_orbit(40);
+    let mut old = in_orbit(LEVEL_ALLOY[0]);
     old.run.profile.intro = None;
     old.act(&Act::Module { module: 1, level: 1 });
-    assert_eq!(old.run.profile.haul.bank.alloy, 40);
+    assert_eq!(old.run.profile.haul.bank.alloy, LEVEL_ALLOY[0]);
 }
 
 #[test]
 fn a_vessel_in_service_brings_the_four_pieces_its_commander_chooses() {
-    let mut rig = in_orbit(40);
+    let mut rig = in_orbit(3 * RANK_ALLOY[0]);
     let bring = |place, id| Act::Bring {
         place,
         ordnance: ORDNANCE.iter().position(|ordnance| ordnance.id == id).expect("a piece"),
@@ -443,7 +443,7 @@ fn a_vessel_keeps_its_levels_and_ranks_and_one_from_before_them_is_basic() {
     // Whoever unlocked that one before it was issued has the Alloy back, once.
     let file = json.replace("\"livery\":25", r#""livery":25,"ordnance":{"artillery":1}"#);
     let back = normalize(&mission::json::parse(&file).unwrap()).unwrap();
-    assert_eq!(back.haul.bank.alloy, rig.log.last_save().haul.bank.alloy + RANK_ALLOY[0]);
+    assert_eq!(back.haul.bank.alloy, rig.log.last_save().haul.bank.alloy + ARTILLERY_COST);
     assert_eq!(back.normalized().unwrap(), back);
     let mut unnamed = extract().run.profile;
     unnamed.intro.as_mut().unwrap().refit.levels[0] = 1;

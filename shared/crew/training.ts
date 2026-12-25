@@ -1,5 +1,5 @@
 // What a Starfarer learns aboard: a drill for each slot their rank gives, and a Veteran to go down with, whose care is
-// worth one service point more, once. Sol Court Recruits v2's rules.
+// worth five service points more, once. Sol Court Recruits v2's rules.
 import type { Applicant, Roster } from './recruitRoster.ts';
 import { serviceThresholds, trainingSlots } from './serviceRank.ts';
 

@@ -31,11 +31,11 @@ test('someone off duty shows why and for how long, and someone fit shows neither
 test('a drill is locked until a rank opens a slot, swapped in one slot, and set aside to swap in two', () => {
   const none = schooling(person, bunk);
   assert.equal(none.match(/data-drill="\w+" aria-pressed="false" disabled/g)!.length, 3);
-  assert.match(none, /Corporal opens the first drill, at 6 SP/);
+  assert.match(none, /Corporal opens the first drill, at 30 SP/);
   const one = schooling(person, { ...bunk, slots: 1, drills: ['Rescue'] });
   assert.match(one, /data-drill="Rescue" aria-pressed="true"/);
   assert.doesNotMatch(one, /disabled/);
-  assert.match(one, /Veteran opens the second, at 20 SP/);
+  assert.match(one, /Veteran opens the second, at 100 SP/);
   const two = schooling(person, { ...bunk, slots: 2, drills: ['Rescue', 'Movement'] });
   assert.equal(two.match(/disabled/g)!.length, 1);
   assert.doesNotMatch(two, /opens/);

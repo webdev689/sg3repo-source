@@ -12,6 +12,8 @@ use crate::squad::SEATS;
 use crate::whole::Reader;
 use alloc::vec::Vec;
 
+/// One mission in this many has Shards on its ground.
+const SHARDS_ONE_IN: u32 = 4;
 /// From how near a find is taken up, metres, and the seconds E is held for it.
 const REACH: f64 = 2.2;
 pub(crate) const TAKES: f64 = 0.4;
@@ -44,6 +46,19 @@ impl Finds {
             all.push(Find { kind, count, x: from.metres()?, z: from.metres()?, taken: [None; SEATS] });
         }
         Some(Self { all, credits: [0; SEATS] })
+    }
+
+    /// Leaves the Shards at one of the places the ground has for them on one mission in four, and at none on the rest.
+    /// The same place is the same ground each time, so `word` is the mission's own.
+    pub(crate) fn hide(&mut self, word: u32) {
+        let places = self.all.iter().filter(|find| find.kind == Kind::Shards).count() as u32;
+        let kept = (word.is_multiple_of(SHARDS_ONE_IN) && places > 0).then(|| word / SHARDS_ONE_IN % places);
+        let mut place = 0;
+        self.all.retain(|find| {
+            let here = place;
+            place += u32::from(find.kind == Kind::Shards);
+            find.kind != Kind::Shards || kept == Some(here)
+        });
     }
 
     /// Whether a soldier gets to every one of them.
@@ -98,5 +113,27 @@ impl Finds {
         if self.credits[seat] > 0 {
             out.whole("credits", self.credits[seat]);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::vec;
+
+    #[test]
+    fn the_shards_are_at_one_of_their_places_and_everything_else_stays() {
+        let find = |kind, x| Find { kind, count: 1, x, z: 0., taken: [None; SEATS] };
+        let places = [find(Kind::Shards, 1.), find(Kind::Alloy, 2.), find(Kind::Shards, 3.), find(Kind::Weapon, 4.)];
+        let left = |word| {
+            let mut finds = Finds { all: places.to_vec(), credits: [0; SEATS] };
+            finds.hide(word);
+            finds.all.iter().map(|find| find.x).collect::<Vec<_>>()
+        };
+        assert_eq!([0, 4, 8].map(left), [vec![1., 2., 4.], vec![2., 3., 4.], vec![1., 2., 4.]]);
+        assert_eq!([1, 2, 3].map(left), [vec![2., 4.], vec![2., 4.], vec![2., 4.]]);
+        let mut none = Finds { all: vec![find(Kind::Alloy, 2.)], credits: [0; SEATS] };
+        none.hide(0);
+        assert_eq!(none.all.len(), 1, "a ground with no place for them");
     }
 }

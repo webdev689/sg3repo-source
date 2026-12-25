@@ -11,7 +11,7 @@ import { BUY_MS, OperationsDesk } from './operationsDesk.ts';
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 5, interior: 9, modules: 0, ordnance: {} },
   brought: ['gatling', 'supply', 'artillery', 'boost'],
-  ...{ bank: { credits: 0, alloy: 17 }, touch: false, pad: false },
+  ...{ bank: { credits: 0, alloy: 70 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };
 
@@ -87,12 +87,12 @@ test('the button buys once it is held to its end, once a hold, and answers when 
   desk.frame(1000, true, true);
   for (const now of [1000 + BUY_MS, 1100 + BUY_MS, 1900 + BUY_MS]) desk.frame(now, false, true);
   assert.deepEqual(asked(), [{ kind: 'module', module: 0, level: 1 }]);
-  desk.update({ ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 11 } });
+  desk.update({ ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 10 } });
   assert.equal(said(), 'Bays I is fitted.');
 });
 
 test('a press kept down buys one rank, however soon the game answers', () => {
-  const menu = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 7 } };
+  const menu = { ...MENU, modules: 63, bank: { ...MENU.bank, alloy: 30 } };
   const { desk, asked, part } = open(menu);
   desk.turn(1);
   part('opBuy')['focus'] = undefined;
@@ -109,7 +109,7 @@ test('a piece just unlocked is said with the place it goes down in, or is still 
     [['flamethrower', 'supply', 'artillery', 'boost'], 'Flamethrower is yours. You bring it in place 1.'],
     [MENU.brought, 'Flamethrower is yours. Pick a place to bring it in.'],
   ] as const) {
-    const { desk, asked, said, hold } = open({ ...MENU, modules: 0, ordnance: {}, bank: { ...MENU.bank, alloy: 8 } });
+    const { desk, asked, said, hold } = open({ ...MENU, modules: 0, ordnance: {}, bank: { ...MENU.bank, alloy: 40 } });
     desk.turn(1);
     hold(0, BUY_MS);
     assert.deepEqual(asked(), [{ kind: 'ordnance', id: 'flamethrower', rank: 1 }]);
@@ -142,10 +142,10 @@ test('a purchase the game never answers is said, and what cannot be bought is ne
   lost.hold(0, BUY_MS);
   lost.desk.frame(BUY_MS + 7000, false, false);
   assert.equal(lost.said(), 'Nothing changed, so try once more.');
-  lost.desk.update({ ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 11 } });
+  lost.desk.update({ ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 10 } });
   assert.match(String(lost.part('opDetail')['innerHTML']), /Fitted/, 'and an answer that comes late is still shown');
   assert.equal(lost.said(), 'Bays I is fitted.', 'and said');
-  const poor = open({ ...MENU, bank: { ...MENU.bank, alloy: 5 } });
+  const poor = open({ ...MENU, bank: { ...MENU.bank, alloy: 59 } });
   poor.desk.turn(-1);
   poor.hold(0, BUY_MS * 2);
   assert.deepEqual(poor.asked(), []);
@@ -189,7 +189,7 @@ test('online, a purchase is fitted once the room has it, and one the room never 
   const { desk, said, hold } = open();
   desk.turn(-1);
   hold(0, BUY_MS);
-  const guessed = { ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 11 } };
+  const guessed = { ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 10 } };
   desk.update({ ...guessed, settled: false });
   assert.doesNotMatch(String(said()), /fitted/, 'the game here only guesses it');
   desk.frame(BUY_MS + 7000, false, false);
@@ -234,7 +234,7 @@ test('the head shows the Credits left, a dash until the crew is known, and what 
   const key = marketKey(items.find(({ owned }) => !owned)!.item);
   marketDesk(crew, 'Rook', 'armory', 20_000 * 86_400_000, { revision, key });
   heard();
-  assert.match(head(), /326/, 'less what a gun cost');
+  assert.match(head(), /126/, 'less what a gun cost');
   desk.dispose();
 });
 

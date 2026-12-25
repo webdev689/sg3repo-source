@@ -16,9 +16,14 @@ wrote:
 - Shards will be sold for money. This takes the place of one of Claude's calls in
   [[Missions Pay as Helldivers 2's Do]], that they are not.
 
+## Claude's call
+
+One mission in four has Shards on its ground, one find of 10, on every difficulty. Until now every mission had two. The
+ground has two places for them, and which holds them, if either does, is the mission's own chance: flying to the same
+place again is no way to farm them. The owner may change it.
+
 ## Not settled
 
-- How rare. Every mission hides two finds of 10 today ([[The Economy]]), which is no rare thing.
 - When they are sold, where and for how much.
 
 Links: [[Missions Pay as Helldivers 2's Do]], [[The Economy]], [[Sol Court Market Walk]],

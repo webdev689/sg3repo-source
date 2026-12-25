@@ -3,7 +3,7 @@
 export const firstCommanderLevel = 1;
 export const lastCommanderLevel = 100;
 /** The experience level 2 asks, and how much more than the one before each level after it asks. */
-const [SECOND, MORE] = [100, 10];
+const [SECOND, MORE] = [150, 90];
 
 export interface CommanderProgress {
   level: number;
@@ -29,7 +29,7 @@ export function commanderLevel(level: number) {
 }
 
 /** The commander level each difficulty of a mission opens at, from Easy to Grim. In a Company the leader's counts. */
-export const difficultyLevels = [1, 1, 10, 20, 30] as const;
+export const difficultyLevels = [1, 1, 5, 9, 12] as const;
 /** The hardest difficulty open to a commander of `level`. */
 export const hardestAt = (level: number): number => difficultyLevels.findLastIndex((opens) => level >= opens);
 

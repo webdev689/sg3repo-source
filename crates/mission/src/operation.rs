@@ -206,6 +206,7 @@ impl Run {
         self.furthest_z = z;
         self.equip();
         operation.exit_mut().hasten(self.worlds.arrival());
+        operation.finds_mut().hide(self.scatter.state);
         self.operation = Some(Box::new(operation));
     }
 

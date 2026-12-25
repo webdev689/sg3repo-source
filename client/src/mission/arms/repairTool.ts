@@ -5,7 +5,6 @@ import type { Edges } from '../scene/screen.ts';
 import { clamp, ease, mix } from '../scene/shared.ts';
 import { fieldOffset } from './consumable.ts';
 import type { WeaponState } from './guns.ts';
-import { gripPin } from './handgunKick.ts';
 
 export interface RepairTarget {
   readonly mechanical: boolean;
@@ -35,6 +34,13 @@ const ramp = 0.35;
 /** Seconds it takes to come up into the hand, as the rules have it (`repairs.rs`), and from how many texels below. */
 const raises = 0.3;
 const below = 62;
+/** Its sheets (`derive_drill.py`), in texels from the crosshair: a cell's box, how many pictures push it from the
+ *  ready to the work, and its bit's tip and its lamp at work. */
+const cell = { x: 9, y: 10, w: 51, h: 52 };
+const pushes = 4;
+const steps = 18;
+const tip = { x: 10, y: 11 };
+const lamp = { x: 28, y: 19 };
 
 export function repairIdle(grade: number): RepairView {
   return { grade, target: null, approved: false, advance: 0, rest: 1, spin: 0, braced: 0 };
@@ -81,7 +87,7 @@ function scatter(n: number) {
   return v - Math.floor(v);
 }
 
-/** R7's hot chips, in texels relative to the cutter. Sample from simulation time so repeat draws agree. */
+/** R7's hot chips, in texels from the bit's tip. Sample from simulation time so repeat draws agree. */
 function sparks(ctx: OffscreenCanvasRenderingContext2D, t: number, age: number) {
   function speck(x: number, y: number, w: number, color: string) {
     ctx.fillStyle = color;
@@ -122,15 +128,12 @@ export function drawRepairTool(
   const b = ease(view.braced),
     lift = 1 - b;
   const [u, v] = fieldOffset(s);
-  const x = Math.round((12 + u) * lift);
+  const x = Math.round(u * lift);
   const rise = view.up === undefined ? 0 : 1 - ease(view.up / raises);
-  const y = Math.round((15 + v + below * rise) * lift + Math.sin(Math.PI * b) * 2);
-  const pitch = (b * 7 * Math.PI) / 180;
-  const size = 1 - b * 0.075;
-  const w = Math.round(80 * size),
-    h = Math.round(76 * size);
-  const frame = Math.floor((view.spin % 1) * 18);
-  const row = Math.floor(frame / 6) + 3 * supplyTier(view.grade);
+  const y = Math.round((v + below * rise) * lift);
+  const push = Math.round(b * (pushes - 1));
+  const frame = Math.floor((view.spin % 1) * steps);
+  const row = 3 * push + supplyTier(view.grade);
   const reached = repairContact(view);
   const t = s.time ?? view.advance;
   // On a taller display, move from the firearm's bottom edge to the centre ray without detaching the grip.
@@ -143,38 +146,26 @@ export function drawRepairTool(
   if (view.braced > 0 && view.target) {
     ctx.save();
     ctx.globalAlpha = 0.52 * view.braced;
-    ctx.rotate(pitch);
-    for (let j = 0; j < 7; j++) glow(ctx, (j * 29) / 13, (j * 34) / 13, 2 + j * 1.35, 'rgba(0,0,0,.65)');
+    for (let j = 0; j < 7; j++)
+      glow(ctx, tip.x + (j * 29) / 13, tip.y + (j * 34) / 13, 2 + j * 1.35, 'rgba(0,0,0,.65)');
     ctx.restore();
   }
   if (reached) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, 0, 0, 18 + (s.steady ? 0 : Math.sin(30 * t) * 1.5), 'rgba(70,134,149,.38)');
-    glow(ctx, 0, 0, 6, 'rgba(218,173,89,.47)');
+    glow(ctx, tip.x, tip.y, 18 + (s.steady ? 0 : Math.sin(30 * t) * 1.5), 'rgba(70,134,149,.38)');
+    glow(ctx, tip.x, tip.y, 6, 'rgba(218,173,89,.47)');
     ctx.restore();
   }
-  // The bit is centred on grid cell (0, 1). Both sprites turn about that same point.
-  ctx.save();
-  ctx.rotate(pitch);
-  ctx.drawImage(art.tool, (frame % 6) * 160, row * 152, 160, 152, (-0.5 * w) / 80, (-1.5 * h) / 76, w, h);
-  ctx.save();
-  ctx.scale(w / 80, h / 76);
-  ctx.translate(26.25, 44.25);
-  ctx.rotate(0.115);
-  ctx.scale(1.1, 1.1);
-  ctx.drawImage(art.grip, 0, 38 * tone, 71, 38, 100 - gripPin.x, 78 - gripPin.y, 71, 38);
-  ctx.restore();
-  if (reached) {
-    ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, (28.63 * w) / 80, (18.64 * h) / 76, 6, 'rgba(56,205,201,.38)');
-  }
-  ctx.restore();
+  ctx.drawImage(art.tool, frame * cell.w, row * cell.h, cell.w, cell.h, cell.x, cell.y, cell.w, cell.h);
+  ctx.drawImage(art.grip, push * cell.w, tone * cell.h, cell.w, cell.h, cell.x, cell.y, cell.w, cell.h);
   if (reached) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, 0, 0, 5.5, 'rgba(242,188,95,.76)');
+    glow(ctx, lamp.x, lamp.y, 6, 'rgba(56,205,201,.38)');
+    glow(ctx, tip.x, tip.y, 5.5, 'rgba(242,188,95,.76)');
     ctx.restore();
+    ctx.translate(tip.x, tip.y);
     if (!s.steady) sparks(ctx, t, view.advance - ramp);
   }
   ctx.restore();

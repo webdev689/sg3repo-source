@@ -37,7 +37,7 @@ The owner may change any of them.
 
 | Call | Why |
 | --- | --- |
-| 8 Alloy to unlock each of the four, then 2, 4 and 6 for its ranks | The price of every other piece of ordnance |
+| 8 Alloy to unlock each of the four, then 2, 4 and 6 for its ranks | The price of every other piece of ordnance. Since changed: 40, then 30, 50 and 80 ([[Everything a Commander Earns Is a Long Grind]]) |
 | Each Meerkat type is bought by itself | Each is a support option of its own |
 | Rank 2, with the first level of the Bays: a quarter more hull | It lasts longer |
 | Rank 3, with the second: half as much ammunition again | It fights longer |

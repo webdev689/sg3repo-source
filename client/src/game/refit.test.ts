@@ -89,7 +89,7 @@ test('the rules sell every rank the screen offers, once its own module opens it,
       const others = modules.reduce((sum, _module, index) => (index === module ? sum : withLevel(sum, index, 3)), 0);
       const before = rank === issued + 1 ? {} : { [id]: rank - 1 };
       const buy = (alloy: number, fitted: number) => {
-        const ask = orbit(alloy + 100, fitted);
+        const ask = orbit(alloy + 200, fitted);
         for (let below = issued + 1; below < rank; below++) ask({ kind: 'ordnance', id, rank: below });
         return ask({ kind: 'ordnance', id, rank });
       };

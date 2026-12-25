@@ -21,7 +21,7 @@ import { keepSave } from './saves.ts';
 const file: CommanderFile = {
   alias: 'Mariner',
   pledge: 'Jovian',
-  soldierServicePoints: 14,
+  soldierServicePoints: 30,
   intro: { seed: 9, kills: 3 },
   haul: { bank: { credits: 426 } },
 };
@@ -87,7 +87,7 @@ test('a hire and a purchase are paid from the one wallet, and the same one sent 
   assert.equal(second['crew'], first['crew']);
   const bought = (await crew(buying(first['crew']))).body;
   assert.equal(bought['refused'], null);
-  assert.equal(wallet(bought['crew']), wallet(first['crew']) - 100);
+  assert.equal(wallet(bought['crew']), wallet(first['crew']) - 300);
   assert.equal((JSON.parse(bought['crew'] as string) as Roster).market!.pouch, true);
 });
 
@@ -96,7 +96,7 @@ test('two orders at once never spend the same Credits', async () => {
   const before = (await crew()).body['crew'];
   const answers = await Promise.all([crew(buying(before)), crew(buying(before))]);
   assert.equal(answers.filter(({ body }) => body['refused'] === null).length, 1);
-  assert.equal(wallet((await crew()).body['crew']), wallet(before) - 100);
+  assert.equal(wallet((await crew()).body['crew']), wallet(before) - 300);
 });
 
 test('a page sets no price: free offers it was not given, and orders from outside the city, are refused', async () => {
@@ -120,17 +120,17 @@ test('a level of mastery is claimed aboard, outside the city, and paid for once'
     const { revision, guns } = gearDesk(page(body), 'Mariner')!;
     return { desk: 'mastery', order: { revision, variant: guns[0]!.variant } };
   };
-  assert.match(String((await crew(claim(first))).body['refused']), /needs 100 more XP/, 'the opening teaches none');
-  await save({ ...file, haul: { bank: { credits: 426 + 130 } } });
+  assert.match(String((await crew(claim(first))).body['refused']), /needs 1000 more XP/, 'the opening teaches none');
+  await save({ ...file, haul: { bank: { credits: 426 + 1300 } } });
   const paid = (await crew()).body['crew'];
   const order = claim(paid);
   const { status, body } = await crew(order);
-  assert.deepEqual([status, body['refused'], wallet(body['crew'])], [200, null, wallet(paid) - 10]);
-  assert.deepEqual(gearDesk(page(body['crew']), 'Mariner')!.guns[0]!.mastery, { level: 1, xp: 30 });
+  assert.deepEqual([status, body['refused'], wallet(body['crew'])], [200, null, wallet(paid) - 100]);
+  assert.deepEqual(gearDesk(page(body['crew']), 'Mariner')!.guns[0]!.mastery, { level: 1, xp: 300 });
   const again = (await crew(order)).body;
   assert.match(String(again['refused']), /changed/, 'the same one sent twice');
   assert.equal(again['crew'], body['crew']);
-  assert.match(String((await crew(claim(body['crew']))).body['refused']), /needs 170 more XP/);
+  assert.match(String((await crew(claim(body['crew']))).body['refused']), /needs 1700 more XP/);
 });
 
 test('gear is handed out aboard, outside the city, and never made', async () => {

@@ -6,7 +6,7 @@ import { portableFrame, standardRoll, type Roster } from './recruitRoster.ts';
 
 /** The last level of a gun, and the experience each level asks. */
 export const gunLevels = 20;
-export const gunXp = 100;
+export const gunXp = 1000;
 const stats = ['damage', 'rpm', 'range', 'reload', 'mag', 'capacity'] as const;
 type Stat = (typeof stats)[number];
 type Points = Partial<Record<Stat, number>>;

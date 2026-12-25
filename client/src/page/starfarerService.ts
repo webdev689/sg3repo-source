@@ -12,15 +12,16 @@ export interface Readings extends PortraitCondition, Partial<ServiceReadings> {
   readonly stamina: number;
 }
 
-/** Each segment is one service point in the current grade. Promotions settle at debrief. */
+/** Each segment is a tenth of the current grade. Promotions settle at debrief. */
 export function experience(person: Starfarer) {
   if (person.loan) return '<div class="sfXP sfLoan"><small>Faction loan</small><b>Ineligible for promotion</b></div>';
   const { next, span, earned, remaining } = serviceProgress(person.points);
   const progress = next ? `${remaining} SP to ${next}` : 'Highest rank';
-  const label = `${person.points} service points. ${progress}.`;
+  const label = `${person.points} service points. ${progress}.`,
+    parts = Math.min(span, 10);
   return `<div class="sfXP" title="Service points are awarded at debrief.">
  <div><small>Experience</small><b>${person.points} SP</b><span>${progress}</span></div>
- <div class="sfProgress" role="progressbar" aria-label="Rank experience" aria-valuemin="0" aria-valuemax="${span}" aria-valuenow="${earned}" aria-valuetext="${label}">${Array.from({ length: span }, (_slot, index) => (index < earned ? '<i class="filled"></i>' : '<i></i>')).join('')}</div></div>`;
+ <div class="sfProgress" role="progressbar" aria-label="Rank experience" aria-valuemin="0" aria-valuemax="${span}" aria-valuenow="${earned}" aria-valuetext="${label}">${Array.from({ length: parts }, (_slot, index) => (index < Math.floor((earned / span) * parts) ? '<i class="filled"></i>' : '<i></i>')).join('')}</div></div>`;
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
