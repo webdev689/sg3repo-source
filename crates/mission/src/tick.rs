@@ -78,7 +78,6 @@ impl Run {
         if self.rescuing() {
             return;
         }
-        self.check_playback();
         if self.stage.aboard {
             return;
         }

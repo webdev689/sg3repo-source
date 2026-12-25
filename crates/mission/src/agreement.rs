@@ -292,12 +292,6 @@ impl Pilot {
         let first = usize::from(step == Step::Survivors);
         let index = if self.run.route.linked[first] { 1 - first } else { first };
         let complete = self.run.route.complete();
-        // One use per fallen crew member. Listening later is a separate input.
-        if self.run.read_tag().is_some_and(|member| {
-            self.run.profile.tags & (1 << (member.id - 1)) == 0 && self.run.near(member.x, member.z) < 2.3
-        }) {
-            self.command(Command::Use);
-        }
         // Hold the aisle until the bulkheads open into each station room. Within
         // the room switch back to the same navigation field the pursuers use.
         if (step == Step::Breach && me.z > 203.) || (step == Step::Survivors && (me.z > 76. || complete && me.z < 62.))

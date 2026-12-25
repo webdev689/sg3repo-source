@@ -4,7 +4,8 @@ const { abs, atan2, cos, floor, max, min, PI, pow, round, sign, sin, sqrt } = Ma
 const [STEEL, PLATE, COPPER, AMBER, RUBBER, GLASS, HOT, DIAL, BRASS, CYAN, SKIN] = Array(11).keys();
 // Paint is the fraction of the material's number: above it a dark line, below it a bright one.
 const DARK = 0.3, LIGHT = -0.3;
-const W = 192;
+// How many pixels wide the grid is.
+let W = 192;
 // The nearest solid so far, and its material.
 let D = 9, K = 0;
 const put = (d, k) => { if (!(D < d)) { D = d; K = k; } };
@@ -197,7 +198,7 @@ function lines(cel, rows, flat) {
       } else if (q.light <= e.light) down = min(down, 0.6);
     }
     const far = !flat && q.z > 0.8 && q.k !== HOT ? 0.5 : 1;
-    const tone = q.tone * down + up * strength[q.k] * (0.62 + 0.55 * grit(x, y)) * far;
+    const tone = q.tone * down + up * (strength[q.k] ?? 0.95) * (0.62 + 0.55 * grit(x, y)) * far;
     return { ...q, tone: edge ? min(tone * 0.4, 0.12) : tone };
   });
 }

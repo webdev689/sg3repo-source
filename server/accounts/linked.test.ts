@@ -58,7 +58,7 @@ test('pledges: a file of a game no slot keeps is not read, and too many ids answ
 
 test("commander: a member's commander last played and their faction, and nothing else of theirs", async () => {
   const database = await linked({
-    '801': { username: 'Mariner', saves: [[0, { alias: 'Vesper', pledge: 'Saturnian', tags: 3 }]] },
+    '801': { username: 'Mariner', saves: [[0, { alias: 'Vesper', pledge: 'Saturnian' }]] },
     '802': { username: 'Kestrel' },
   });
   assert.deepEqual(await linkedCommander(database, '801'), { name: 'Vesper', faction: 'Saturnian' });

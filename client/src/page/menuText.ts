@@ -89,9 +89,6 @@ export const recordActions: Readonly<Record<string, string>> = {
 
 export { freshPrefs } from '../platform/preferences.ts';
 
-/** How many team tags `tags` holds, one bit each. */
-export const stampMask = (tags: number): number => (tags & 1) + ((tags >> 1) & 1) + ((tags >> 2) & 1);
-
 /** The username registration takes, and what it says of one it does not. */
 export const ALIAS = /^[A-Za-z][A-Za-z0-9_]{2,17}$/;
 export const ALIAS_REFUSED = 'Use 3–18 letters, digits or underscores, starting with a letter.';

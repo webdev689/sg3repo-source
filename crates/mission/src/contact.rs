@@ -225,10 +225,7 @@ impl Run {
                 }
             }
         }
-        if self.step == Step::Breach
-            && crossed(West.burst())
-            && !self.note.as_ref().is_some_and(|note| note.tag.is_some())
-        {
+        if self.step == Step::Breach && crossed(West.burst()) {
             self.venn("Skitterlings. Keep clear of those vents.", 2.6);
         }
     }

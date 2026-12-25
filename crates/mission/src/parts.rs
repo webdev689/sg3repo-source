@@ -267,14 +267,13 @@ pub struct Enemy {
     pub ordeal: crate::ordnance::body::Ordeal,
 }
 
-/// A caption: who speaks, what, until when, since when, and the tag it reads, if it is one.
+/// A caption: who speaks, what, until when and since when.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Note {
     pub who: String,
     pub text: String,
     pub end: f64,
     pub born: f64,
-    pub tag: Option<u32>,
 }
 
 /// A floor decal's kind.

@@ -12,7 +12,7 @@ function scene(phase: RescueState['phase'], age: number): MissionState {
     t: 137 + age,
     rescue: { phase, age },
     p: { x: 1.2, z: 427.45, y: 1.61, pitch: 0, yaw: 0 },
-    profile: { tags: 0, alias: 'Ray' },
+    profile: { alias: 'Ray' },
     note: null,
   } as unknown as MissionState;
 }

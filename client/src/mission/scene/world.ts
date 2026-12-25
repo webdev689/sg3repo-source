@@ -41,7 +41,7 @@ import {
   groundStamp,
   hashFloat,
   inductionPad,
-  tags,
+  fallen,
   warnVolley,
 } from './effects.ts';
 import { drawLanded } from './landed.ts';
@@ -251,7 +251,7 @@ export function paintWorld(c: Camera) {
         Arms.pickup(g, run.armory?.foundry ?? (profile.starter || 'Crimson'), 0, 0, 294, t, 1, run.armory);
       if (s === 'heavy' || s === 'inbound') gatlingDrop();
       // A player carrying the Gatling may still retrace the wreck before crossing the vault seal.
-      if (!profile.drill && (s === 'breach' || s === 'survivors' || s === 'vault')) tags(t);
+      if (!profile.drill && (s === 'breach' || s === 'survivors' || s === 'vault')) fallen(t);
     }
   }
   if (s !== 'survey') drawDestruction(exterior, t);

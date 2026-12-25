@@ -114,22 +114,6 @@ export const SCENES: readonly Scene[] = [
     rows: sounds('dash', 'landing', 'boot'),
   },
   {
-    id: 'recorder',
-    title: 'Recorder',
-    about: 'The two recordings with a creature on them.',
-    moment: 'recorder',
-    marks: [
-      [2.2, 'Iles’s recording'],
-      [12.7, 'Reyes’s recording'],
-    ],
-    rows: [
-      ['recorded', 'lattice'],
-      ['recorded', 'scream'],
-      ['recorded', 'screech'],
-      ['recorded', 'static'],
-    ],
-  },
-  {
     id: 'wreck',
     title: 'Wreck fight',
     about: 'A fight breaks into the quiet of the wreck, then ends.',

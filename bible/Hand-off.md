@@ -61,8 +61,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The Repair Tool is taken out by its own key, and held click mends**, in the intro and on every mission
   ([[The Repair Tool Is Taken Out by Its Own Key]]).
 - **With Blood effects off, soldiers fall whole and without blood** ([[With Blood Effects Off, Soldiers Fall Whole]]).
-- **The mission's dialogue is the owner's own, the same for every player**, and no objective asks for the team tags
-  ([[The Team Tags Are No Objective, and the Dialogue Does Not Branch]]).
+- **The mission's dialogue is the owner's own, the same for every player**, and the team tags are out of the game.
+- **Every inventory item but the guns is drawn in code**, one picture of each everywhere it is shown
+  ([[Every Inventory Item Is Drawn in Code, and the Team Tags Are Gone]], [[The Art]]).
 - **Health comes back on its own only with Second Wind** ([[Only Second Wind Gives Health Back on Its Own]]).
 - **The long guns are held by human hands** in the Starfarer's own skin tone, the steel arm only for the bionic hand
   ([[The Long Guns Get Human Arms, Shaded by Claude]]). Barrage is loaded low on the screen, round by round
