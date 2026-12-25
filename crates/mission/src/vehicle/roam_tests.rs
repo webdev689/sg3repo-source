@@ -6,7 +6,7 @@ use super::super::{Frame, Vehicle};
 use super::{Knock, Roam};
 use crate::land::Land;
 use crate::land::ground::{self, Ground as Course, Solid};
-use crate::maths::{hypot, max};
+use crate::maths::{angle, hypot, max};
 use crate::run::Run;
 use crate::tick::DT;
 use crate::{Options, Profile};
@@ -345,6 +345,30 @@ fn the_roof_gun_points_at_what_it_is_laid_on_however_the_hull_stands() {
                 let off: [f64; 3] = core::array::from_fn(|i| line[i] - way[i] * far);
                 assert!(far > 40. && hypot(&off) < 0.05, "{degrees} {yaw} {turn}: {off:?}");
             }
+        }
+    }
+}
+
+#[test]
+fn a_gun_that_cannot_tilt_as_far_as_it_is_asked_still_points_that_way_over_the_ground() {
+    for (yaw, turn) in (0..64).map(|i| (f64::from(i / 8) * 0.785, f64::from(i % 8) * 0.785 + 0.3)) {
+        let run = hill(30.);
+        let mut tank = car(&run, Frame::Meerkat, [0., -40.]);
+        tank.roam.as_mut().expect("it roams").arms = Arms::Launcher;
+        let mut roof = car(&run, Frame::Panther, [0., -40.]);
+        for car in [&mut tank, &mut roof] {
+            car.yaw = yaw;
+            car.rest(&Ground::about(&run, car));
+        }
+        // Beyond the reach of one, and under the feet of the other.
+        let [far, near] = [150., 5.].map(|off| [off * libm::sin(turn), 0., -40. - off * libm::cos(turn)]);
+        (0..360).for_each(|_| tank.lay([far[0], tank.y, far[2]], DT));
+        roof.point_at([near[0], roof.y - 6., near[2]]);
+        for (car, at) in [(tank, far), (roof, near)] {
+            let (joint, axes) = car.trunnion();
+            let off = angle(libm::atan2(-axes[2][0], axes[2][2]) - libm::atan2(at[0] - joint[0], joint[2] - at[2]));
+            // The turret turns a little behind where the gun tilts: a hand's length, that near.
+            assert!(off.abs() < 0.05, "{} at {yaw}, to {turn}: {off}", car.frame.name());
         }
     }
 }

@@ -19,6 +19,7 @@ The owner sent on what a player wrote of the Panther, without a word of their ow
 | The wheels turned backwards | The game turned every Panther's the wrong way, the finale's too. The Meerkat's belts and wheels were right |
 | It could not climb, and nor could the Meerkat | On a hill it rolled back a hair as the gas went down. That counted as braking, so it stood on its brakes with the gas held. Its nose also tilted less than the hill, and the hill took more than its engine gave |
 | The circle was far from the crosshair | It was worked out as if the hull stood level. On a slope it was off by as much as the hull leaned. The Meerkat's ring was right |
+| Not in the message: on a hill, a gun asked for more than its tilt pointed aside | The Meerkat Launcher's did, aimed beyond its reach. It now points the right way and falls short |
 | The squad stayed outside | Claude had left them on foot, as a call of its own |
 
 ## Claude's calls
