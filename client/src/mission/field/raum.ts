@@ -70,6 +70,7 @@ function draw(
   track: Track = [],
   steady = false,
   counterattack?: number,
+  open = -1,
 ): void {
   g.cache('raum', () => {
     reseed();
@@ -82,10 +83,10 @@ function draw(
     trench(g);
     viaduct(g);
     surface(g);
-    perimeter(g);
     soil ??= peat();
     wreckage(g);
   });
+  g.cache('raum-fence', () => perimeter(g, open), String(open));
   const revision = craterRevision(craters);
   g.cache(
     'raum-grit',
@@ -115,8 +116,9 @@ function draw(
 
 /** Raum, the basin outside the wreck. `draw(g, t, strafe)` draws it at clock `t`, seconds, the cached ground, hull
  *  and city first; `strafe` is the strike's clock, -1 before it and on reset, 0 to 6 through it, 7 to keep its 60
- *  cooled impacts. `survey(t)` is the 18 s reveal's camera; `height(x, z)` the ground's height, metres; `ready`
- *  settles once the atlases and v13 vehicle meshes are ready, before which nothing of Raum may be drawn. */
+ *  cooled impacts; `open` the bay of the north fence that something has gone through. `survey(t)` is the 18 s
+ *  reveal's camera; `height(x, z)` the ground's height, metres; `ready` settles once the atlases and v13 vehicle
+ *  meshes are ready, before which nothing of Raum may be drawn. */
 export const Raum = {
   draw,
   survey,

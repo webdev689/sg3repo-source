@@ -8,7 +8,7 @@ code:
   - crates/mission/src/profile.rs
   - crates/mission/tests/induction.rs
   - client/src/platform/fieldIdentity.ts
-  - client/src/mission/scene/boarding.ts
+  - client/src/mission/scene/vesselFilm.ts
   - client/src/game/induction.test.ts
   - crates/mission/src/faction.rs
   - crates/mission/src/casualty.rs
@@ -123,30 +123,29 @@ without naming the uncreated commander.
 | Vault | Call in the Gatling before crossing the pressure ring. Break the shoulders and destroy the exposed core. | Vault, then Exit |
 | Surface | Link the relays and hold the ring for Fletcher. | Pad |
 | The finale | Mend the Panther, take its turret, and stop Dorset's Panthers and the Meerkat ([[The Intro's Finale]]). | Repair, Chase, Tank, then Axis |
-| Recovery | Name the vessel and choose its colors and pattern. The ship already holds the secured supplies. | Commission |
-| Bridge | Follow the returning soldier across the chart table to the commander. | Boarding |
-| Command | Set the commander's appearance and background. Choose a Foundry, confirm the pledge and hear the debrief, the same for every player. | Create, History, then Orbit |
+| The vessel | Hear the commander name the dead, and meet them on the bridge. | Boarding |
+| Command | Set the commander's appearance and background. Name the vessel and choose its colors and pattern. | Create, then History |
+| The Foundries | Hear the four talked over, choose one and confirm the pledge. The order to go on follows, the same for every player. | Foundries, then Orbit |
 
 At an occupied mount the room selects a weapon in reach and facing the player. Use takes it or swaps
 the current primary for it. The former weapon returns to its own numbered mount with its sight.
 Holding Use cannot cycle the wall. Returning to the intake during Breach, Survivors or Vault keeps
 the same stock and the active objective. The Gatling stays in its own slot.
 
-Accepting the transmit banks the haul and saves Commission before the flash. An interrupted
-return resumes at registration. The boarding shot lasts 6.2 seconds. Reduced motion uses
-locked views and skipping lands at the same editor.
+The end of the film of the Axis banks the haul and saves Boarding. An interrupted return resumes at the start of the
+film aboard. Reduced motion uses locked views, and skipping lands at the same editor.
 
-[[Foundry Pledges Belong to Commander Creation]]. After appearance and Background, **Choose a Foundry**
+[[Foundry Pledges Belong to Commander Creation]]. After the talk of the Foundries, the pledge
 offers Crimson, Jovian, Saturnian and Dorset. Open each panel to read its history, see its weapons
-in action and preview its insignia on the vessel just registered. The demonstrations use the weapons
+in action and preview its insignia on the vessel just named. The demonstrations use the weapons
 from [[The Armory and the Honorblade]]. Browsing leaves the crew and its equipment alone. The
 commander's past, the weapon taken from the wreck and the ship's paint leave all four choices open.
 
-The final confirmation makes the pledge permanent. At History the room accepts the background and
-foundry together in `Act::Pledge` and records the faction on the commander's profile. The local
+The final confirmation makes the pledge permanent. The room keeps the background at History, accepts the
+foundry in `Act::Pledge` at Pledge, and records the faction on the commander's profile. The local
 recruit desk gives the returning Starfarer a free berth, a squad place and the foundry's standard
 carbine. Their identity, service and personal kills carry over. Demonstration weapons stay in the
-preview, and the pledge grants no additional perks. The debrief leads to the first flight over Raum.
+preview, and the pledge grants no additional perks. The last film leads to the first flight over Raum.
 
 [[The Commander Slots]] covers returning commanders. Files without `intro` keep the old creator
 and path-based weapon, including a partially completed story. Drills stay separate.
@@ -365,9 +364,10 @@ personal fire and their own support strikes. Service points follow the existing 
   track, and the area's comes back after it. Losing the room or the music leaves the other playing.
   The opening's film plays The fifth light, from the opening's own pack. The opening and descent keep their picture
   clocks.
-  Boarding the Iron Vow and its free deck play the vessel's own theme, `music/vessel`, made as the game is deployed
-  ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). Every other change of music waits for the
-  next beat of the music it ends.
+  The Iron Vow plays the vessel's own theme, `music/vessel`, made as the game is deployed
+  ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). The finale's seven pieces are made the same
+  way ([[The Intro's Finale]]). A cue comes in where its `starts` on the sheet says; one without it keeps the place in
+  the bar of the music before it.
   The flight over Raum is the owner's pick of ChatGPT's change
   ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]):
   its room is the studio's 25.6-second outdoor recording, through a 620 Hz low-pass filter that takes out its
@@ -395,15 +395,14 @@ personal fire and their own support strikes. Service points follow the existing 
     bends break the sightline. See `game/threatMusic.ts`.
   - At the relays a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, from its first bar
     ([[The Sky's Music Starts Over After Each Skirmish, as Before]]).
-  - A motor, the ground under it and the Axis overhead are heard for as long as they last ([[Vehicles]]). The Meerkat's
-    fight plays the boss's music, and none plays once the sky goes dark ([[The Intro's Finale]]).
+  - A motor, the ground under it and the Axis overhead are heard for as long as they last ([[Vehicles]]).
   - Seventeen contact sounds follow the wreck, ducts and door: the v3 mix has no takes for them, so they still come
     from the v15 studio (`studio/index`) until the owner's pass, but for the hull's flex and blind tap, now picks.
     Walking alternates feet on each surface's take. A jump, ledge grab, slide, hard landing and boost have separate
     sounds. Aim and ready stay silent.
   - **The dialogue's sounds and the player's name**, ChatGPT's v21 (`page/dialogueEffects.ts`,
     `platform/directions.ts`, `page/delivery.ts`, `game/speechTrack.ts`): each line of Search Four, the recovered tags,
-    the archive and the debrief goes to `Score.blurb` as one take with its transcript, so its caption,
+    the archive and the talk aboard goes to `Score.blurb` as one take with its transcript, so its caption,
     the mouth and its effects keep one clock through a pause, a seek or an interruption; the pause menu keeps the
     whole text. Its effects are the game's own sounds, cut short (`platform/sounds.json`): the v3 mix's, the
     owner's Freesound picks in their place, the radio static, the lattice and the two cries among them, and the

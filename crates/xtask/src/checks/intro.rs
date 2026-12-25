@@ -12,8 +12,8 @@ use super::size::is_test_file;
 /// the relays), its scripted fights and rescue (the first contact and the first recovery), its finale, and the
 /// scripted pilot that flies it. On the page: the table of its steps, its objectives, its dialogue and its score, its
 /// map's orders and guidance, its props (the wreck's, the stations' and the vault's), its first contact, its first
-/// recovery, its last film, and the sound of its opening flight and of its siege.
-const INTRO: [&str; 37] = [
+/// recovery, its last film, and the sound of its opening flight, of its siege and of its finale's films.
+const INTRO: [&str; 38] = [
     "crates/mission/src/tables.rs",
     "crates/mission/src/steps.rs",
     "crates/mission/src/intro_actions.rs",
@@ -41,6 +41,7 @@ const INTRO: [&str; 37] = [
     "client/src/mission/scene/scare.ts",
     "client/src/mission/scene/contactHud.ts",
     "client/src/mission/scene/vault.ts",
+    "client/src/mission/scene/filmSound.ts",
     "client/src/mission/wreck/conduit.ts",
     "client/src/mission/wreck/compartments.ts",
     "client/src/mission/scene/rescueCamera.ts",

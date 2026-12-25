@@ -4,7 +4,7 @@ use super::*;
 use crate::json::parse;
 use crate::profile::normalize;
 use crate::tables::Gun;
-use crate::{Act, Command, Held, Options, Run, Step};
+use crate::{Act, Command, Options, Run, Step};
 
 fn pilot() -> Profile {
     let mut file = Profile::new_file();
@@ -56,9 +56,9 @@ fn only_successful_extraction_deposits_the_haul_and_boarding_does_not_repeat_it(
     let mut run = Run::new(file, None, Options::default(), 7);
     run.start(Step::Axis);
     run.command(Command::Skip);
-    assert_eq!(run.step, Step::Transit);
+    assert_eq!(run.step, Step::Boarding);
     assert_eq!(run.saved.as_ref().unwrap().haul.bank.credits, 26);
-    run.step_by(2.35, &Held::default());
+    run.command(Command::Skip);
     let bank = Stock { credits: 45, alloy: 3, plate: [0; 5], medkit: [1, 2, 3, 4, 5] };
     assert_eq!(run.step, Step::Meeting);
     assert_eq!(run.saved, Some(run.profile.clone()));

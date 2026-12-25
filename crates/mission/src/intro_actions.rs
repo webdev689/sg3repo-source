@@ -59,12 +59,11 @@ impl Run {
         if serving {
             self.save();
         } else {
-            self.enter(Step::Boarding);
+            self.enter(Step::Foundries);
         }
     }
 
-    /// The final form commits all three fields in one checkpoint. A commander
-    /// returning from before registration keeps their history, gear and deck.
+    /// The last form makes the commander. One returning from before registration keeps their history, gear and deck.
     fn pledge(&mut self, origin: u32, path: u32, foundry: u32) {
         let Some(&key) = crate::tables::FACTION_KEYS.get(foundry as usize) else { return };
         if self.profile.pledge.is_some()
@@ -77,7 +76,7 @@ impl Run {
         {
             return;
         }
-        if self.step == Step::History && !self.profile.cleared {
+        if self.step == Step::Pledge && !self.profile.cleared {
             let Some(intro) = &mut self.profile.intro else { return };
             if intro.commander || intro.vessel.is_empty() {
                 return;
@@ -174,10 +173,14 @@ impl Run {
             Act::EditLook { origin, path } | Act::History { origin, path }
                 if self.step == Step::History && *origin <= MAX_ORIGIN && *path <= MAX_PATH =>
             {
-                let edit = matches!(act, Act::EditLook { .. });
-                if edit || self.profile.intro.is_none() {
-                    (self.profile.origin, self.profile.path) = (*origin, *path);
-                    self.enter(if edit { Step::Create } else { Step::Radio });
+                (self.profile.origin, self.profile.path) = (*origin, *path);
+                if matches!(act, Act::EditLook { .. }) {
+                    self.enter(Step::Create);
+                } else if self.profile.intro.is_some() {
+                    self.checkpoint(Step::History);
+                    self.enter(Step::Commission);
+                } else {
+                    self.enter(Step::Radio);
                 }
             }
             Act::PracticeVault if self.step == Step::Title => {
@@ -211,16 +214,7 @@ impl Run {
                 self.profile.steel = Some(!self.profile.steel.unwrap_or(false));
             }
             Act::Pause if !self.dead && !self.debriefed() => {
-                let refused = [
-                    Step::Title,
-                    Step::Crossing,
-                    Step::Transit,
-                    Step::Account,
-                    Step::Create,
-                    Step::History,
-                    Step::Commission,
-                ];
-                if !refused.contains(&self.step) {
+                if self.step != Step::Crossing && !self.step.form() {
                     self.paused = !self.paused;
                 }
             }

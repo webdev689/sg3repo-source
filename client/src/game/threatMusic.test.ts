@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MARK } from '../mission/scene/axisClock.ts';
-import { MUSIC } from '../platform/soundSheet.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState } from '../rules/mission.ts';
 import { ThreatMusic } from './threatMusic.ts';
@@ -106,20 +104,18 @@ test('the relay reveal stays clear until a real lock or impact, then the fight r
   assert.equal(pad(0, []), 'sky');
   assert.equal(music.update(state(1, { step: 'siege' })), 'siege');
   assert.equal(music.update(state(10, { step: 'strafe' })), undefined);
-  assert.equal(music.update(state(12, { step: 'repair' })), 'sky');
-  assert.equal(music.update(state(40, { step: 'chase' })), 'siege');
-  assert.equal(music.update(state(90, { step: 'tank' })), 'meerkat');
-});
-
-test('the music stops as the sky goes dark, and nothing plays under the Axis', () => {
-  const music = new ThreatMusic();
-  const film = (age: number) => music.update(state(200 + age, { step: 'axis', age }));
-  assert.equal(film(0), undefined);
-  assert.equal(music.scene('axis'), 'sky');
-  assert.equal(film(MARK.dims - 0.1), undefined);
-  assert.equal(film(MARK.dims), 'axis');
-  assert.equal(film(50), undefined);
-  assert.equal(MUSIC['axis']?.plays, 'room');
+  // Each part of the finale has a music of its own, to the vessel.
+  for (const [step, cue] of [
+    ['repair', 'mend'],
+    ['depart', 'depart'],
+    ['chase', 'chase'],
+    ['tank', 'tank'],
+    ['axis', 'axis'],
+    ['boarding', 'elegy'],
+    ['create', 'vessel'],
+    ['foundries', 'terms'],
+  ] as const)
+    assert.equal(music.update(state(12, { step, profile: { intro: {} } as MissionState['profile'] })), cue);
 });
 
 test('the field wake and bridge editor keep the music and ambience of the room they are in', () => {
@@ -129,13 +125,12 @@ test('the field wake and bridge editor keep the music and ambience of the room t
     ['wake', 'wreck'],
     ['eyes', 'wreck'],
     ['radio', 'signal'],
-    ['transit', 'arrival'],
-    ['commission', 'arrival'],
-    ['boarding', 'vessel'],
+    ['boarding', 'elegy'],
     ['create', 'vessel'],
     ['history', 'vessel'],
-    ['create', 'vessel'],
-    ['meeting', 'aftermath'],
+    ['commission', 'vessel'],
+    ['pledge', 'terms'],
+    ['meeting', 'vessel'],
   ] as const) {
     music.update(state(0, { step, profile }));
     assert.equal(music.scene(step), cue);

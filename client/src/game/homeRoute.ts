@@ -91,7 +91,7 @@ export class HomeRoute {
       } else if (!this.boarding) {
         // The first boarding step cues the vessel's itself. Repeat visits restore the underlying score.
         this.platform.sound.score({ kind: 'home', action: 'stop' });
-        this.platform.sound.score({ kind: 'cue', name: this.source === 'orbit' ? 'vessel' : 'aftermath' });
+        this.platform.sound.score({ kind: 'cue', name: 'vessel' });
       }
     });
   }
@@ -224,7 +224,7 @@ export class HomeRoute {
     this.platform.menus({ kind: 'skip', label: null });
     if (!restored) this.platform.sound.score({ kind: 'home', action: 'stop' });
     if (!shell) return;
-    if (!restored) this.platform.sound.score({ kind: 'cue', name: source === 'orbit' ? 'vessel' : 'aftermath' });
+    if (!restored) this.platform.sound.score({ kind: 'cue', name: 'vessel' });
     shell.bindings = this.platform.pad?.pressed ?? [];
     shell.release();
     if (boarded) return;

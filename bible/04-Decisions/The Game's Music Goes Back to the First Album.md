@@ -32,9 +32,9 @@ film's music, the owner:
 | Out on the flats | Last open ground |
 | A fight in the wreck | Search detail |
 | A fight on the flats | Run in low |
-| The ride home | In transit |
-| Meeting Venn aboard | The last receiver |
 
+- The finale's road and the way home have music of their own, asked for since
+  ([[The Finale Is Filmed From the Yard to the Pledge, With Its Own Music]]).
 - The owner had picked no music for fights in the wreck before hearing the album, then picked its track for them on the
   board ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]).
 

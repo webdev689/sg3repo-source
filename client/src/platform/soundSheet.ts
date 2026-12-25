@@ -80,8 +80,13 @@ export interface Cue {
   readonly room: string;
   /** How loud, dB. */
   readonly level?: number;
-  /** The piece it plays: a track of the first album, or the vessel's theme. */
+  /** The piece it plays: a track of the first album, or one the game's own code composes. */
   readonly piece?: string;
+  /** It plays from its first bar: with its film's first frame, or on the next beat or bar line of the music it ends,
+   *  so none is cut short. One without goes on from the bar the music before it had come to. */
+  readonly starts?: 'film' | 'beat' | 'bar';
+  /** It opens on a blow, which lands whole: only the music before it fades. */
+  readonly whole?: boolean;
   /** It plays once through, not round and round. */
   readonly once?: boolean;
   /** `room`: no music, only the room. */

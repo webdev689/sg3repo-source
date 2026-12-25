@@ -9,16 +9,12 @@ use crate::tables::{Gun, Kind, SKULL, Step};
 use alloc::format;
 
 impl Run {
-    /// The tick before the player has the controls: the crossing, the transit, the debrief, Venn's radio and the
+    /// The tick before the player has the controls: the crossing, the debrief, Venn's radio, the finale's films and the
     /// vault's awakening, and the end of each film. True when the tick ends here.
     pub(crate) fn script_start(&mut self, dt: f64, prev: f64) -> bool {
         let (t, step) = (self.age, self.step);
         if step == Step::Crossing && t >= if self.options.steady { 0.38 } else { 2.42 } {
             self.cross();
-            return true;
-        }
-        if step == Step::Transit && t >= 2.35 {
-            self.enter(if self.profile.intro.is_some() { Step::Commission } else { Step::Meeting });
             return true;
         }
         if step == Step::Radio {
@@ -37,9 +33,7 @@ impl Run {
                 self.com("No voices. Just that low hum the salvage crews talk about.".into(), 2.72, "Sound");
             }
         }
-        if step == Step::Axis {
-            self.axis_lines(t, prev);
-        }
+        self.film_beats(step, t, prev);
         if step == Step::Awaken {
             // Any smoke left ages on as the entrance camera takes over.
             if self.frag.is_some() {
