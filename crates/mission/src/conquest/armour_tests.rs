@@ -312,6 +312,22 @@ fn a_turret_cuts_soldiers_down_and_wears_a_hull() {
 }
 
 #[test]
+fn a_gun_a_commander_takes_runs_out_and_getting_out_brings_it_no_more() {
+    let (mut run, id) = with(Frame::Meerkat, Side::Ours, 30.);
+    manned(&mut run, id);
+    change(&mut run, |_, run| run.car(id).expect("the vehicle").turret.spent = 30);
+    quiet(&mut run, 12., FIRE);
+    assert_eq!(car(&run, id).turret.spent, 31, "its last round, and no more");
+    quiet(&mut run, 0.1, Held::default());
+    quiet(&mut run, 0.6, USE);
+    assert!(run.gunner.is_none(), "out of it");
+    quiet(&mut run, 0.1, Held::default());
+    manned(&mut run, id);
+    quiet(&mut run, 6., FIRE);
+    assert_eq!(car(&run, id).turret.spent, 31, "still none");
+}
+
+#[test]
 fn riflemen_aim_at_whoever_has_a_vehicles_gun_and_its_hull_takes_it() {
     let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
     manned(&mut run, id);
