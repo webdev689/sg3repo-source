@@ -4,9 +4,11 @@ import { stageOf } from '../../platform/introStage.ts';
 import { deckLevel, type Ramps } from '../wreck/incline.ts';
 import { roadY } from '../vehicles/road.ts';
 import { height } from '../field/ground.ts';
+import type { Bed } from '../render/g.ts';
+import type { Host } from '../run.ts';
 import { depthOf } from './fragments.ts';
-import { field, road, run } from './frame.ts';
-import { clamp, hypot } from './shared.ts';
+import { field, g, road, run } from './frame.ts';
+import { clamp, cos, hypot, max, sin } from './shared.ts';
 
 /** The ground's own height: a mission's at a point, a road's along it, and nought in the wreck and the yard. */
 export const grade = (x: number, z: number) => field?.height(x, z) ?? (road ? roadY(road, z) : 0);
@@ -32,9 +34,58 @@ export const rising = (x: number, z: number, radius: number) =>
     ? groundAt
     : undefined;
 
-/** How high a soldier's picture lies: over any blood, and over all the ground it covers. A crater only digs down, so
- *  the highest is the soil it left alone, and near the pad the pad. */
-export const lying = (x: number, z: number) => grade(x, z) + (!field && hypot(x, z + 101) < 4 ? 0.12 : 0) + 0.046;
+/** How far a picture's line is held over the ground, so that no blood or crease in it shows through. */
+const clear = 0.046;
+
+/** The ground round a point as the eye sees it, `reach` metres to its left, its right and toward the eye. A crater
+ *  only digs down, so it counts for nothing, and near the pad the pad is the ground. */
+function round(x: number, z: number, reach: number) {
+  const here = grade(x, z) + (!field && hypot(x, z + 101) < 4 ? 0.12 : 0) + clear;
+  if (!field) return { here, left: here, right: here, near: here };
+  const [c, s] = [cos(g.cam.yaw), sin(g.cam.yaw)];
+  const at = (across: number, near: number) => grade(x + across * c - near * s, z + across * s + near * c) + clear;
+  return { here, left: at(-reach, 0), right: at(reach, 0), near: at(0, reach) };
+}
+
+/** The ground under whoever stands at a point, their picture's ground line at `line` and their feet `half` a metre
+ *  or so to each side. A picture stands upright on any slope, so the side of it uphill is under the ground: the line
+ *  is where the ground is highest under the feet, and everything below that is drawn over it. */
+export function footed(x: number, z: number, line: number, half = 0.4): Bed {
+  const { here, left, right, near } = round(x, z, half);
+  // Up on something, its top is what they stand on, and that is level.
+  if (line > here + 0.3) return { y: line, toward: 0 };
+  return { y: max(line, here, left, right), toward: (near - here) / half };
+}
+
+/** The ground that somebody lies on at a point: their picture is laid along it, over all they cover. */
+export function laid(x: number, z: number, line = -Infinity, half = 0.9): Bed {
+  const { here, left, right, near } = round(x, z, half);
+  if (line > here + 0.3) return { y: line, toward: 0, across: 0 };
+  return {
+    y: max(line, here, (left + right) / 2),
+    toward: (near - here) / half,
+    across: (right - left) / (2 * half),
+  };
+}
+
+/** How the ground round a creature at a point rises from under it; not where it is up on something, or indoors. */
+export function sloping(x: number, z: number, y: number) {
+  if (!field) return undefined;
+  const here = relief(x, z);
+  return y < here + 0.3 ? (u: number, w: number) => relief(u, w) - here : undefined;
+}
+
+/** What the picture of a creature at a point stands or lies on, its feet at `y`: nothing while it comes out of the
+ *  ground, and the ground less what it has sunk as that takes it. */
+export function under(e: Host, x: number, z: number, y: number, half?: number): number | Bed | undefined {
+  const dead = e.hp <= 0,
+    line = y + 0.046;
+  if (!inOpen(z)) return dead ? line : undefined;
+  if (!dead) return e.appearance < 1 || e.contact ? undefined : footed(x, z, line, half);
+  const sunk = max(0, (e.lift ?? 0) - craterDepth(x, z) - y),
+    bed = laid(x, z, line + sunk);
+  return { ...bed, y: bed.y - sunk };
+}
 
 /** Whether a height on the ground at `z` is in the open: the yard starts where the wreck's bow ends. */
 export const inOpen = (z: number) => !!field || z < -85;

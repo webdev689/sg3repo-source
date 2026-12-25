@@ -8,7 +8,7 @@ import { bladeAtlas } from '../arms/bladeAtlas.ts';
 import { actorIndex, decodeActor } from './actorBank.ts';
 import { bladeOutfit } from './bladeOutfit.ts';
 import { combatBank, fieldAtlas } from './fieldAtlas.ts';
-import { style, type Ramp } from './look.ts';
+import { attireFrom, style, type Ramp } from './look.ts';
 import { nativeHead, validateRig, wardrobe, type Rig } from './native.ts';
 import { combatWords, dressing, garment } from './outfit.ts';
 import { travelAtlas } from './travelAtlas.ts';
@@ -65,7 +65,8 @@ if (stage) {
   const inflate = (name: ArtName) => new Uint8Array(inflateSync(read(name))).buffer;
   const rig = validateRig(JSON.parse(read('mission/crew/rig').toString()) as Rig);
   const skin = (JSON.parse(read('mission/crew/skin').toString()) as Ramp[])[2]!;
-  const uniforms = [0, 1, 2, 4].map((outfit) => {
+  // The Commander's three, the recruit's fatigues and each faction's attire.
+  const uniforms = [0, 1, 2, 4, ...[0, 1, 2, 3].map((faction) => attireFrom + faction)].map((outfit) => {
     const kit = wardrobe(style({ outfit, skin: 2, headset: 1 }));
     const draw = character(rig, kit);
     const heads = Array.from({ length: 8 }, (_, dir) => nativeHead(rig, kit, dir));

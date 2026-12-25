@@ -36,11 +36,17 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
 - **A horde costs the GPU no extra passes.** Each Husk and Skitterling has a picture of its own, painted anew as its
   pose changes, on about three frames in four. The page makes its smaller copies itself and sends them all from memory
   (`sent`). Copied from a canvas and shrunk by the GPU, each took seven passes, some 400 a frame for a full horde.
+- **A soldier's new pose is sent as little as it can be.** Fletcher's pass over the yard fells some eighty riflemen in
+  three seconds, each with a new picture twenty times a second. The pixels go to the texture as they are painted, never
+  read back from the canvas (`fill`), only the part of the picture the body is in is sent (`inked`), and the smaller
+  copies stop where one still shows a body.
 - **Of a horde, only the bodies in view are posed.** On a mission a body casts no shadow but the one at its feet, so
-  one out of view changes nothing the player sees.
-- **What stands still on a mission is built once.** The gates, the machine, the way out, the camps' growth, an open
+  one out of view changes nothing the player sees. A soldier in the yard is drawn as far out of view as Raum's low sun
+  can throw his shadow into it.
+- **What stands still is built once.** On a mission the gates, the machine, the way out, the camps' growth, an open
   breach, the supply cases, the command posts and rubble that has come to rest are kept with `g.cache`, each built
-  again only when it changes. Drawn anew each frame, broken cover slowed a mission more the longer it was fought over.
+  again only when it changes; so are the panels that still stand in the wreck and the yard, by stretches of 9 m. Drawn
+  anew each frame, broken cover slowed a mission more the longer it was fought over.
 - **A mission's rules are built for speed.** A page plays the ticks the room has yet to answer again each time word
   comes from it, so its share of the work grows with the horde and with the player's delay ([[The Shared Mission]]).
 - **A battery saver on a touch screen.** On, the game draws at most 30 frames a second
@@ -77,8 +83,20 @@ A mission recorded with three players, drawn again on the same machine with noth
 | The same: passes of the GPU a frame, and pictures copied from a canvas | 240 and 34 | 1 and none |
 | A page's tick of the rules, with 48 enemies or more, at 133 ms of delay | 0.9 ms | 0.4 to 0.6 ms |
 
-Ten moments of them, four from beside the horde, were drawn whole before and after. No channel of any pixel moved by
-more than 5/255, and most pictures not at all. As many enemies come as before.
+Fletcher's pass over the yard, played the same way on a 4-core machine with nothing sent to its software GPU, 60
+frames a second with about 110 riflemen:
+
+| The drawing's work a frame, while the guns fire | Before | After |
+|---|---|---|
+| On average | 16 ms | 9 ms |
+| Nineteen frames in twenty are under | 20 ms | 14 ms |
+| The worst | 50 ms | 17 ms |
+
+Three moments of it were drawn whole before and after, and no pixel moved. The GPU's own work is no greater in the pass
+than before it.
+
+Ten moments of the missions, four from beside the horde, were drawn whole before and after. No channel of any pixel
+moved by more than 5/255, and most pictures not at all. As many enemies come as before.
 
 Every beat of the campaign and the drills drew the same within 2/255 a channel, the browser's smoothing of the 2D
 layer, but for the rifle on the floor, which is drawn at random from run to run.

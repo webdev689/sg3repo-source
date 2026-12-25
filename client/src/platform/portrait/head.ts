@@ -1,6 +1,6 @@
 // The field, identity and radio portraits share a 56 px canvas. World actors use their own rig.
 import { rig, skins } from './atlas.ts';
-import { hairs, machine, mix, style, suits } from '../../../../shared/crew/look.ts';
+import { defaults, hairs, machine, mix, style, suits } from '../../../../shared/crew/look.ts';
 import type { Config, Hair, Look, Ramp } from '../../../../shared/crew/look.ts';
 import { coarsen, eye } from './coarse.ts';
 import { draw, slot } from './pen.ts';
@@ -15,8 +15,8 @@ type Brush = ReturnType<typeof draw>;
 // to identify it even when the canvas is reduced to the small radio inset.
 // prettier-ignore
 function collar(g: Pen, brush: Brush, o: Look, s: Ramp, h: Hair) {
- const [r, , p]=brush, [ink,dark,base,edge,light,badge,metal]=suits[o.outfit]!;
- const field=o.outfit===4, fleet=o.outfit===0;
+ const [r, , p]=brush, [ink,dark,base,edge,light,badge,metal]=suits[Math.min(o.outfit,defaults.outfit)]!;
+ const field=o.outfit>=defaults.outfit, fleet=o.outfit===0;
  if(o.hair===5) {
   p(h[0],11,20,22,20,22,47,8,48,13,35);
   p(h[2],13,22,17,23,16,39,11,43,15,33);

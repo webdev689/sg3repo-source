@@ -15,7 +15,7 @@ import type { Picture } from '../render/g.ts';
 import type { Look, Run } from '../run.ts';
 import { carries, type Carry } from '../squad.ts';
 import { g, outsideView, prefs, run } from './frame.ts';
-import { craterDepth, lying, relief, rising } from './level.ts';
+import { craterDepth, footed, relief, rising } from './level.ts';
 import { clamp, ease, max } from './shared.ts';
 
 /** The seconds one of them takes to go down, and to get up again: the rules keep them where they are meanwhile. */
@@ -78,7 +78,7 @@ function place(picture: Picture, x: number, base: number, z: number, afoot: bool
   if (afoot) g.contact(x, 0.018, z, sole, 0.29, 1, [picture, pivot[0] * fine, pivot[1] * fine], rising(x, z, sole));
   else g.contact(x, 0.018, z, 0.54, 0.3, 0.6, undefined, rising(x, z, 0.54));
   g.cast(picture, x, y, z, wide, tall);
-  g.sprite(picture, x, y, z, wide, tall, max(base + 0.026, lying(x, z)));
+  g.sprite(picture, x, y, z, wide, tall, footed(x, z, base + 0.026));
 }
 
 /** What moves the player's own soldier moves a squadmate's picture as well. */

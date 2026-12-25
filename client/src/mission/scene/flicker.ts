@@ -6,6 +6,7 @@ import { flickerFrame } from '../hostiles/flickerArt.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
+import { sloping, under } from './level.ts';
 import { ahead, aimLine, along, clearance, delta, dot, eye, normal, ribbon, right, type AimInk } from './ribbon.ts';
 import { clamp, cos, ease, enemySize, hypot, max, min, pi, sin, stature } from './shared.ts';
 import { flickerGround } from './trauma.ts';
@@ -324,9 +325,9 @@ export function drawFlicker(
   // Reuse the Husk's contact patch. Its expansion starts at this clip's
   // actual deck contact, independent of the ordinary Husk death variant.
   const age = dead ? e.age - flickerGround(e) + Hostiles.groundAt('husk', e.id) : 0;
-  Hostiles.shadow(g, 'husk', x, y, z, tall, dead, dead ? 'death' : null, age, e.id);
+  Hostiles.shadow(g, 'husk', x, y, z, tall, dead, dead ? 'death' : null, age, e.id, sloping(x, z, y));
   g.cast(cel.picture, x, y - 24 * unit, z, 160 * unit, 112 * unit);
-  g.sprite(picture, x, y - 24 * unit, z, 160 * unit, 112 * unit, dead ? y + 0.046 : undefined);
+  g.sprite(picture, x, y - 24 * unit, z, 160 * unit, 112 * unit, under(e, x, z, y));
 
   if (clip === 'shift') {
     shift(g, f, [e.x, base, e.z], u, steady);

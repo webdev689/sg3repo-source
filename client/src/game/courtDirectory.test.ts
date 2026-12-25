@@ -7,7 +7,6 @@ import { courtCommands } from './courtControls.ts';
 import { promptBounds } from './courtHud.ts';
 import { courtLayout, type Box } from './courtDirectory.ts';
 import { HomeInput, type HomeFrame, type HomeVisit } from './homeInput.ts';
-import { Photograph } from './photograph.ts';
 
 const desktop: View = { width: 1536, height: 864, ratio: 1 };
 function visit(view = desktop) {
@@ -79,13 +78,10 @@ test('Escape cancels only directions, P pauses once and neither loses the tracke
   assert.equal(frame().city?.target, -1);
 });
 
-test('the location plate captures the click before look, boarding or the offered photograph', () => {
+test('the location plate captures the click before look, boarding or an interaction', () => {
   const { frame, actions } = visit();
   const { plate, list } = courtLayout(desktop);
-  const photo = new Photograph();
-  const offer = (step: HomeFrame) =>
-    photo.update({ ...step, photoClick: () => actions.push('sent') }, { x: 0, z: 12 }, -1, false);
-  assert.equal(offer(frame([key('n'), key('w'), key('Shift')])), 'offer');
+  frame([key('n'), key('w'), key('Shift')]);
   frame([], null, BOARD_SECONDS - 0.01);
   const opening = frame([pointer(plate, 'down', 'mouse'), key('e')], null, 0.02);
   assert.equal(opening.city?.cursor, 0);
@@ -99,15 +95,12 @@ test('the location plate captures the click before look, boarding or the offered
   const holding = frame([pointer(row, 'down', 'mouse')], null, BOARD_SECONDS);
   const closing = frame([pointer(row, 'up', 'mouse'), key('w'), key('e')]);
   assert.equal(closing.city?.target, row.target);
-  for (const result of [opening, hovering, holding, closing, frame([], null, BOARD_SECONDS)]) {
-    contained(result);
-    assert.equal(offer(result), 'offer');
-  }
+  for (const result of [opening, hovering, holding, closing, frame([], null, BOARD_SECONDS)]) contained(result);
   assert.deepEqual(actions, []);
-  assert.equal(offer(frame([key('e')])), 'sent');
+  assert.equal(frame([key('e')]).use, true);
   frame([key('n')]);
   frame([], null, BOARD_SECONDS);
-  assert.deepEqual(actions, ['sent', 'board']);
+  assert.deepEqual(actions, ['board']);
 });
 
 test('the plate, Close and every destination use safe CSS bounds on a phone, tablet and ultrawide display', () => {
