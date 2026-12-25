@@ -10,8 +10,11 @@ import {
   guildCreate,
   standGateway,
 } from './botForTests.ts';
+import { createCache } from './cache.ts';
+import { fakeSql } from './discordForTests.ts';
 import { createDispatcher } from './dispatch.ts';
 import type { EventData, ServerModule } from './modules/module.ts';
+import type { Db } from './store.ts';
 
 const author = { id: TARGET, username: 'user12' };
 const message = (id: string, content: string, extra: EventData = {}): EventData => ({
@@ -99,6 +102,47 @@ test("dispatch: a join or a leave moves the count in memory, written at most onc
   clock.now += 61_000;
   await dispatcher.dispatch('GUILD_MEMBER_REMOVE', { guild_id: GUILD, user: { id: '100' } });
   assert.equal(stored(database).member_count, 7, 'a minute on, the next change is written at once');
+});
+
+test('dispatch: a snapshot whose write fails is written by the next flush, and holds up nothing else', async () => {
+  const database = freshDatabase();
+  const away = new Set<string>();
+  const failing: Db = {
+    prepare(sql) {
+      const statement = database.prepare(sql);
+      if (!sql.includes('INSERT INTO guild_snapshot')) return statement;
+      const bind = (id: unknown, ...rest: unknown[]) =>
+        away.has(String(id))
+          ? { ...statement, run: () => Promise.reject(new Error('away')) }
+          : statement.bind(id, ...rest);
+      return { ...statement, bind };
+    },
+  };
+  const cache = createCache(fakeSql());
+  const lines: string[] = [];
+  const dispatcher = createDispatcher({ database: failing, now: Date.now, cache, log: (line) => lines.push(line) });
+  const other = '900000000000000051';
+  cache.putVoice(GUILD, 'ghost', TEXT_CHANNEL, 1);
+  for (const id of [GUILD, other]) away.add(id);
+  const seat = { user_id: TARGET, channel_id: TEXT_CHANNEL };
+  await dispatcher.dispatch('GUILD_CREATE', guildCreate({ voice_states: [seat] }));
+  await dispatcher.dispatch('GUILD_CREATE', guildCreate({ id: other, name: 'Cove' }));
+  assert.deepEqual(
+    cache.inVoice(GUILD).map((held) => held.userId),
+    [TARGET],
+    'the voice seats are taken all the same',
+  );
+  const names = () =>
+    (database.raw.prepare('SELECT name FROM guild_snapshot ORDER BY name').all() as { name: string }[]).map(
+      (row) => row.name,
+    );
+  away.delete(other);
+  await dispatcher.flush();
+  assert.deepEqual(names(), ['Cove'], 'one that still fails stops no other');
+  away.clear();
+  await dispatcher.flush();
+  assert.deepEqual(names(), ['Cove', 'Harbour']);
+  assert.equal(lines.length, 3, 'each failed write is logged once');
 });
 
 test("dispatch: the server's own emoji come with GUILD_CREATE, follow its updates, and only usable ones are kept", async () => {

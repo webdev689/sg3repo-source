@@ -46,7 +46,7 @@ export interface DispatchDeps {
 }
 
 export interface Dispatcher {
-  /** Write the counts that moved since their last write. */
+  /** Write the counts that moved since their last write, and the snapshots whose write failed. */
   flush(): Promise<void>;
   dispatch(type: string, data: EventData): Promise<void>;
   /** A module's settings in a server, read once and kept until the panel saves them or they grow old. */
@@ -66,7 +66,7 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
   const nowS = () => Math.floor(deps.now() / 1000);
   const configs = createConfigCache(deps.database, deps.now, CONFIG_KEEP_MS);
   const added: Record<string, DispatchHandler[]> = {};
-  /** When each server's snapshot was last written, and the servers whose count has moved since. */
+  /** When each server's snapshot was last written, and the servers whose copy in memory is ahead of it. */
   const written = new Map<string, number>();
   const dirty = new Set<string>();
 
@@ -79,12 +79,18 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
     return stored;
   };
 
+  /** Keep a snapshot and write it. A failed write is left to the next flush, so what the event does next goes on. */
   const save = async (snapshot: Snapshot) => {
     snapshot.updatedAt = nowS();
     snapshots.set(snapshot.guildId, snapshot);
     written.set(snapshot.guildId, deps.now());
     dirty.delete(snapshot.guildId);
-    await writeSnapshot(deps.database, snapshot);
+    try {
+      await writeSnapshot(deps.database, snapshot);
+    } catch (error) {
+      dirty.add(snapshot.guildId);
+      log(`[bot] a server's snapshot was not written: ${errorWords(error)}`);
+    }
   };
 
   /** A change to the member count alone: kept in memory, written at most once a COUNT_WRITE_MS. */

@@ -128,11 +128,9 @@ export class BotGateway {
 
   async alarm(): Promise<void> {
     await this.core.alarm();
-    // the member counts that moved since their last write go down with the heartbeat, and the memory lets go of the
-    // members no window holds any more
-    await this.dispatcher
-      .flush()
-      .catch((error) => console.warn(`[bot] the counts were not written: ${errorWords(error)}`));
+    // the snapshots the database is behind on are written with the heartbeat, and the memory lets go of the members no
+    // window holds any more
+    await this.dispatcher.flush();
     pruneMemory(this.memory, Date.now());
   }
 }
