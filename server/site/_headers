@@ -6,6 +6,27 @@
   Cache-Control: public, max-age=31536000, immutable
 /panel/assets/*
   Cache-Control: public, max-age=31536000, immutable
+# The website's and the launcher's pictures, fonts, film and sound change only with a pack of ChatGPT's, so a browser
+# keeps them a day before it asks again. The sprites stay out: the page cuts them by `sprites/anim.json`, and an old
+# sheet beside a new table would draw broken figures.
+/art/*
+  Cache-Control: public, max-age=86400
+/images/*
+  Cache-Control: public, max-age=86400
+/fonts/*
+  Cache-Control: public, max-age=86400
+/film/*
+  Cache-Control: public, max-age=86400
+/sound/*
+  Cache-Control: public, max-age=86400
+/launcher/art/*
+  Cache-Control: public, max-age=86400
+/launcher/fonts/*
+  Cache-Control: public, max-age=86400
+/launcher/film/*
+  Cache-Control: public, max-age=86400
+/launcher/sound/*
+  Cache-Control: public, max-age=86400
 # Each page also runs the script Cloudflare's Web Analytics puts in it, which reports to the page's own address.
 # The website reaches nothing else beyond its own files. Its soundtrack's bars set their heights in markup.
 /

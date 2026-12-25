@@ -26,6 +26,9 @@ gameplay, its universe, its factions and its media, and says where its developme
   its captions, the gameplay clips, the soundtrack, the sprites and the press kit, about 68 MB kept out of git. The
   deploy stages the pack, puts its `site/` at the domain's root and `site/`'s code over the pack's own
   ([[Deploying]]).
+- **A browser keeps its media, and the launcher's, for a day** (`_headers`), and asks for the pages, the scripts and the
+  styles again on each visit. A new pack that must show at once brings new file names. The sprites are asked for again
+  too, as the page cuts them by a table of their own that must match them.
 - **Its words** say what the game is, its goal, how it is built and what plays now, from the owner's
   [[Game Design]] and the [[Hand-off]]; the design's author appendix stays off it.
 - **Its foot links the Discord bot's panel** at `/panel/`, a page of its own ([[The Discord Bot]]).

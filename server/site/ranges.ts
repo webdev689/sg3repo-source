@@ -27,6 +27,9 @@ export async function answer(request: Request, assets: Assets): Promise<Response
   const whole = await assets.fetch(request);
   const headers = new Headers(whole.headers);
   headers.set('accept-ranges', 'bytes');
+  // `_headers` gives its rules to a missing file's answer too. While a deploy spreads, one place hands out the new page
+  // and another still lacks its files: a browser told to keep that answer would miss the file for as long
+  if (whole.status >= 400) headers.delete('cache-control');
   const range = request.headers.get('range');
   const since = request.headers.get('if-range');
   if (

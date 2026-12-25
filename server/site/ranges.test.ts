@@ -135,3 +135,18 @@ test('an isolate counts a file once; then the part streams, and the file is not 
   assert.equal(read.asked, 3, 'asked for once, its length known');
   assert.ok(read.bytes < BYTES.length, `read ${read.bytes} of ${BYTES.length} bytes`);
 });
+
+test("a file the site lacks is not kept as missing, whatever its folder's rule says", async () => {
+  const kept = { 'cache-control': 'public, max-age=86400' };
+  const site: Assets = {
+    fetch: (request) => {
+      const held = new URL(request.url).pathname === '/art/orbit.png';
+      return Promise.resolve(new Response(held ? BYTES : null, { status: held ? 200 : 404, headers: kept }));
+    },
+  };
+  const missing = await answer(ask({}, 'GET', '/art/new.webp'), site);
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('cache-control'), null);
+  const held = await answer(ask({}, 'GET', '/art/orbit.png'), site);
+  assert.equal(held.headers.get('cache-control'), 'public, max-age=86400');
+});
