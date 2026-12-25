@@ -25,16 +25,17 @@ A page built on another version is told at once, and reloads.
   `ToRoom`: a `Hello` with the page's protocol, the one-time ticket the accounts gave the page to join that room (empty
   alone) and the run's settings (assist, story, steady, as bits); or `Inputs`: at most 8 inputs, the newest last, each
   its number, the page's run's fingerprint after it, and what is held (the move and turn, the tilt, the look's bearing
-  and tilt, and sprint, aim, fire, interact and whether a look was given, as bits), and for any of them the acts it
-  carries (the commands and the forms' entries), as JSON text of at most 256 bytes that must read as the mission's
-  input; or, in a place players share, a `Walk`: when, where and which way the page has its commander, whether they
-  walk, and their look; or, with a Company at its pads, a `Say` (JSON) or its commander's newest `Turns`
-  ([[The Shared Mission]]). The room's host redeems the ticket ([[The Server]]). `from_room.fbs` holds `FromRoom`: a
-  `Welcome` with the room's protocol, the player's number, its tick rate, the file the run resumes (JSON, or none) and
-  the seed; `Stepped`, the newest input the room's run was stepped with and its fingerprint after it ([[The Room]]); or
-  `People`, everyone in a shared place, each with their player's number, callsign, username, Foundry and last `Walk`
-  ([[The Shared City]]), and aboard a vessel its name, livery and Foundry ([[The Shared Vessel]]);
-  or, of a Company's mission, a `Rally` (JSON), its `Ground` or the `Frames` the room took.
+  and tilt, and sprint, aim, fire, interact, brake, mend and whether a look was given, as bits), and for any of them
+  the acts it carries (the commands and the forms' entries), as JSON text of at most 256 bytes that must read as the
+  mission's input; or, in a place players share, a `Walk`: when, where and which way the page has its commander,
+  whether they walk, their look and the title they chose; or, with a Company at its pads, a `Say` (JSON) or its
+  commander's newest `Turns` ([[The Shared Mission]]). The room's host redeems the ticket ([[The Server]]).
+  `from_room.fbs` holds `FromRoom`: a `Welcome` with the room's protocol, the player's number, its tick rate, the file
+  the run resumes (JSON, or none) and the seed; `Stepped`, the newest input the room's run was stepped with and its
+  fingerprint after it ([[The Room]]); or `People`, everyone in a shared place, each with their player's number,
+  callsign, username, Foundry, level, title and last `Walk` ([[The Shared City]]), and aboard a vessel its name,
+  livery, Foundry, modules, planet and hangar ([[The Shared Vessel]]); or, of a Company's mission, a `Rally` (JSON),
+  its `Ground` or the `Frames` the room took.
 - Numbers cross as the page's run reads them: one absent as 0, a zero below zero as zero.
 - The handshake comes first in each union, and its protocol field first in its table, so a page of any version can
   still read it. Tests hold them there with no code flatc made: the room reads a hello kept as bytes, and a welcome's
@@ -61,13 +62,14 @@ A page built on another version is told at once, and reloads.
   version as it was. Any other change to the compiled schemas moves it, a field renamed too, though the bytes that
   cross stay the same; so does any change to what the mission is built from, a comment too, as the agreement's one
   scripted flight does not reach all the mission does. A test holds that every file the mission's Rust includes is
-  among them. The limits on what a message may hold (`MESSAGE_MOST`, the verifier's, and the 8 inputs a page sends at
-  most) are not in it: after a change to them, an older page whose message no longer fits is closed as sending too much
-  or what the room cannot read, not as built on another version.
+  among them. The limits on what a message may hold (`MESSAGE_MOST`, the verifier's, and 8 inputs) are not in it: after
+  a change to them, an older page whose message no longer fits is closed as sending too much or what the room cannot
+  read, not as built on another version.
 - **Reading a browser's message.** A message over `MESSAGE_MOST` (4 KiB) is refused before anything reads it: the host
-  has already taken in every byte it was handed, and an honest message is at most 2,989 bytes, 8 inputs with 256
-  bytes of acts each. The identifier is checked by hand; then the verifier holds the message to ten tables, three
-  deep, and to the size of an honest message, so a ninth input is refused before a field is read.
+  has already taken in every byte it was handed, and an honest message is at most 2,989 bytes: it may hold 8 inputs
+  with 256 bytes of acts each, though the page sends one input each tick. The identifier is checked by hand; then the
+  verifier holds the message to ten tables, three deep, and to the size of an honest message, so a ninth input is
+  refused before a field is read.
 - Sol Court's room is TypeScript, and reads a `Walk` with flatc's code, which has no verifier: it holds the message to
   512 bytes first, takes whatever throws as no message, and holds each number to its range.
 - `browser.rs` is the page's side in Rust, so tests speak to a room as a page does; the page's own is
