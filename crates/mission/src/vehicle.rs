@@ -2,12 +2,16 @@
 //! does to it, and how it stands in the way of whoever is on foot. `drive.rs` moves them, for a player or a driver.
 //! Metres, with a vehicle at yaw 0 facing -z, its centre on the ground between its wheels.
 
+pub(crate) mod arms;
+mod boom;
 pub(crate) mod condition;
-mod crash;
+pub(crate) mod crash;
 pub(crate) mod drive;
+pub(crate) mod driver;
 pub(crate) mod gunner;
 pub(crate) mod road;
 pub(crate) mod roam;
+pub(crate) mod seats;
 mod springs;
 mod tumble;
 pub(crate) mod turret;
@@ -205,6 +209,10 @@ impl Vehicle {
 
     /// Where the gun tilts, and the way it points.
     pub(crate) fn gun(&self) -> ([f64; 3], [f64; 3]) {
+        if self.roam.is_some() {
+            let (joint, [_, _, back]) = self.trunnion();
+            return (joint, back.map(|part| -part));
+        }
         let mount = self.frame.mount();
         let ring = self.point(mount.ring);
         let (sin, cos) = (libm::sin(self.turret.yaw), libm::cos(self.turret.yaw));
@@ -216,7 +224,8 @@ impl Vehicle {
 
     pub(crate) fn muzzle(&self) -> [f64; 3] {
         let (joint, way) = self.gun();
-        core::array::from_fn(|i| joint[i] + way[i] * self.frame.mount().barrel)
+        let barrel = self.arms().map_or(self.frame.mount().barrel, |arms| arms.gun().barrel);
+        core::array::from_fn(|i| joint[i] + way[i] * barrel)
     }
 
     /// Turns the turret and tilts the gun toward a point of the world for a moment. Returns how far off it still is.
@@ -237,6 +246,9 @@ impl Vehicle {
 
     /// The gun cools and readies its next round.
     pub(crate) fn cycle(&mut self, dt: f64) {
+        if let Some(arms) = self.arms() {
+            return self.turret.cools(arms.gun(), dt);
+        }
         let mount = self.frame.mount();
         self.turret.wait = max(0., self.turret.wait - dt);
         self.turret.heat = max(0., self.turret.heat - mount.cool * dt);
@@ -247,6 +259,9 @@ impl Vehicle {
 
     /// Fires a round if the gun is ready: true when one left the barrel.
     pub(crate) fn fire(&mut self, now: f64) -> bool {
+        if let Some(arms) = self.arms() {
+            return self.turret.fires(arms.gun(), now);
+        }
         let mount = self.frame.mount();
         let gun = &mut self.turret;
         if gun.locked || gun.wait > 0. {

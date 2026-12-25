@@ -1,0 +1,198 @@
+//! The vehicles a commander calls down: their drop, their seats, their guns and what they come to.
+mod common;
+
+use common::deployed::{LEVEL, at, creature, deployed, state, wait};
+use common::{IDLE, Rig};
+use mission::json::Value;
+use mission::ordnance::{MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER};
+use mission::parts::Ordnance;
+use mission::tables::Kind;
+use mission::vehicle::{Frame, Vehicle};
+use mission::{Act, Command, Held};
+
+const USE: Held = Held { interact: true, ..IDLE };
+const AHEAD: Held = Held { z: 1., ..IDLE };
+const FIRE: Held = Held { fire: true, ..IDLE };
+
+fn hold(rig: &mut Rig, held: Held, seconds: f64) {
+    for _ in 0..common::ticks(seconds) {
+        rig.tick(held);
+    }
+}
+
+fn call(rig: &mut Rig, piece: u32) -> bool {
+    rig.act(&Act::Call { piece });
+    rig.tick(IDLE);
+    rig.command(Command::Ordnance);
+    let thrown = rig.run.ordnance == Ordnance::Inbound;
+    if !thrown {
+        rig.command(Command::CancelOrbital);
+    }
+    thrown
+}
+
+fn car(rig: &Rig) -> Vehicle {
+    *rig.run.vehicles.last().expect("it is down")
+}
+
+/// One that is down, awake and settled, with whoever called it beside it.
+fn delivered(piece: u32) -> Rig {
+    let mut rig = deployed(&[], [piece, 2, 3, 4]);
+    assert!(call(&mut rig, piece), "there is level ground here");
+    wait(&mut rig, 6.);
+    let car = car(&rig);
+    (rig.run.player.x, rig.run.player.z) = (car.x - car.frame.size()[0] - 1., car.z);
+    rig
+}
+
+fn seated(piece: u32) -> Rig {
+    let mut rig = delivered(piece);
+    hold(&mut rig, USE, 0.6);
+    assert!(state(&rig).get("ride").is_some(), "{:?}", state(&rig).get("door"));
+    rig.tick(IDLE);
+    rig
+}
+
+#[test]
+fn it_comes_down_in_its_frame_on_level_ground() {
+    let mut rig = deployed(&[], [PANTHER, 2, 3, 4]);
+    assert!(call(&mut rig, PANTHER));
+    wait(&mut rig, 1.5);
+    let falls = state(&rig).get("falls").cloned().expect("it is on its way");
+    assert!(matches!(falls, Value::Array(ref falls) if falls.len() == 1));
+    assert!(rig.run.vehicles.is_empty() && rig.run.ordnance == Ordnance::Spent, "the hand is free again");
+    wait(&mut rig, 2.4);
+    assert_eq!((rig.log.count("dropCall"), rig.log.count("dropLand")), (1, 1));
+    assert!(!car(&rig).running, "its engine turns once the frame has let go");
+    wait(&mut rig, 1.2);
+    let car = car(&rig);
+    assert!(car.running && car.frame == Frame::Panther && (car.y - LEVEL).abs() < 0.1, "{car:?}");
+    assert!((car.hp - Frame::Panther.hull()).abs() < 1e-9);
+}
+
+#[test]
+fn each_type_comes_three_times_seven_minutes_apart() {
+    let mut rig = deployed(&[], [PANTHER, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER]);
+    for piece in [PANTHER, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER] {
+        for left in [true, true, true, false] {
+            assert_eq!(call(&mut rig, piece), left, "{piece}");
+            wait(&mut rig, 6.);
+            rig.run.vehicles.clear();
+            assert!(!call(&mut rig, piece));
+            rig.run.t += 420.;
+        }
+    }
+}
+
+#[test]
+fn the_panther_is_driven_from_one_seat_and_fired_from_another() {
+    let mut rig = seated(PANTHER);
+    let from = car(&rig);
+    assert_eq!(state(&rig).get("ride").and_then(|ride| ride.get("chair")).and_then(Value::text), Some("wheel"));
+    hold(&mut rig, AHEAD, 2.);
+    let went = car(&rig);
+    assert!(from.z - went.z > 8. && went.motion.speed > 7., "{went:?}");
+    assert!((rig.run.player.x - went.x).abs() < 1. && (rig.run.player.z - went.z).abs() < 1.);
+    hold(&mut rig, FIRE, 0.5);
+    assert_eq!(rig.log.count("turretShot"), 0, "whoever drives it has no gun");
+    // It stops by itself once nobody is at the wheel.
+    hold(&mut rig, USE, 0.6);
+    assert!(state(&rig).get("ride").is_none());
+    wait(&mut rig, 3.);
+    assert!(car(&rig).motion.speed.abs() < 0.1);
+    assert!(car(&rig).gap(rig.run.player.x, rig.run.player.z) > 0.3, "out beside it");
+    let near = car(&rig);
+    (rig.run.player.x, rig.run.player.z) = (near.x - 2.2, near.z);
+    rig.command(Command::SeatGun);
+    hold(&mut rig, FIRE, 0.4);
+    assert!(rig.log.count("turretShot") >= 3);
+    let still = car(&rig);
+    hold(&mut rig, AHEAD, 1.);
+    assert!((car(&rig).z - still.z).abs() < 0.05, "whoever has the gun does not drive");
+}
+
+#[test]
+fn a_meerkat_gunner_hits_what_they_look_at() {
+    for (piece, sound) in
+        [(MEERKAT_CANNON, "cannon"), (MEERKAT_AUTOCANNON, "autocannon"), (MEERKAT_LAUNCHER, "launcher")]
+    {
+        let mut rig = seated(piece);
+        let car = car(&rig);
+        let mut ahead = |far: f64| creature(&mut rig, Kind::Husk, car.x, car.z - far);
+        let id = ahead(22.);
+        let hp = |rig: &Rig| rig.run.host.iter().find(|foe| foe.id == id).map_or(0., |foe| foe.hp);
+        let whole = hp(&rig);
+        for _ in 0..common::ticks(5.) {
+            // The look is kept on it from where the camera hangs.
+            let seen = state(&rig);
+            let foe = rig.run.host.iter().find(|foe| foe.id == id).map(|foe| [foe.x, LEVEL + 1., foe.z]);
+            let Some(foe) = foe else { break };
+            let me = &rig.run.player;
+            let boom = |at: usize| match seen.get("ride").and_then(|ride| ride.get("boom")) {
+                Some(Value::Array(boom)) => boom.get(at).and_then(Value::number).unwrap_or(0.),
+                _ => 0.,
+            };
+            let (sin, cos) = (libm::sin(me.yaw), libm::cos(me.yaw));
+            let car = rig.run.vehicles[0];
+            let tip = boom(3) - me.pitch;
+            let (up, back) = (libm::sin(tip) * boom(0), libm::cos(tip) * boom(0));
+            let eye = [car.x + cos * boom(1) - sin * back, car.y + boom(2) + up, car.z + sin * boom(1) + cos * back];
+            let way = [foe[0] - eye[0], foe[1] - eye[1], foe[2] - eye[2]];
+            let look = [libm::atan2(way[0], -way[2]), libm::atan2(way[1], libm::hypot(way[0], way[2]))];
+            [rig.run.player.yaw, rig.run.player.pitch] = look;
+            rig.tick(FIRE);
+        }
+        assert!(rig.log.count(sound) > 0, "{sound}");
+        assert!(hp(&rig) < whole, "{sound}: {whole}");
+    }
+}
+
+#[test]
+fn it_goes_through_a_crowd_and_what_bites_it_bites_the_hull() {
+    let mut rig = seated(PANTHER);
+    let start = car(&rig);
+    let crowd = [14., 18., 22.].map(|far| creature(&mut rig, Kind::Husk, start.x, start.z - far));
+    hold(&mut rig, AHEAD, 3.);
+    let left = |rig: &Rig| rig.run.host.iter().filter(|foe| crowd.contains(&foe.id) && foe.hp > 0.).count();
+    assert!(left(&rig) < 3 && !at(&rig, "crush").is_empty(), "{}", left(&rig));
+    hold(&mut rig, Held { brake: true, ..IDLE }, 2.);
+    let (hull, me) = (car(&rig).hp, rig.run.player.hp);
+    let place = car(&rig);
+    creature(&mut rig, Kind::Husk, place.x + 5., place.z);
+    wait(&mut rig, 6.);
+    assert!(car(&rig).hp < hull, "it was not bitten");
+    assert!((rig.run.player.hp - me).abs() < 1e-9, "its driver is safe inside");
+}
+
+#[test]
+fn a_lost_hull_throws_its_riders_out_and_burns_out() {
+    let mut rig = seated(MEERKAT_CANNON);
+    rig.run.vehicles[0].hp = 0.;
+    rig.tick(IDLE);
+    assert!(state(&rig).get("ride").is_none() && !car(&rig).alive());
+    assert!((15. ..70.).contains(&rig.run.player.hp), "{}", rig.run.player.hp);
+    assert_eq!(rig.log.count("wreck"), 1);
+    wait(&mut rig, 23.);
+    assert!(rig.run.vehicles.is_empty());
+}
+
+#[test]
+fn a_dented_hull_is_mended_at_the_wheel() {
+    let mut rig = seated(PANTHER);
+    let place = car(&rig);
+    creature(&mut rig, Kind::Husk, place.x + 3., place.z);
+    wait(&mut rig, 4.);
+    for foe in &mut rig.run.host {
+        foe.hp = 0.;
+    }
+    let sides = |rig: &Rig| match state(rig).get("vehicles") {
+        Some(Value::Array(cars)) => match cars[0].get("roam").and_then(|roam| roam.get("sides")) {
+            Some(Value::Array(sides)) => sides.iter().filter_map(Value::number).sum::<f64>(),
+            _ => panic!("no sides"),
+        },
+        _ => panic!("no vehicles"),
+    };
+    assert!(sides(&rig) > 0.02, "{}", sides(&rig));
+    hold(&mut rig, Held { mend: true, ..IDLE }, 1.7);
+    assert!(sides(&rig) < 1e-6 && rig.log.count("repair") == 1);
+}

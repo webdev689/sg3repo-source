@@ -55,6 +55,7 @@ macro_rules! own {
 own! {
     seat: usize,
     gunner: Option<crate::vehicle::gunner::Gunner>,
+    hatch: crate::operation::Hands<crate::vehicle::seats::Door>,
     service: crate::soldier::Service,
     profile: Profile,
     options: Options,

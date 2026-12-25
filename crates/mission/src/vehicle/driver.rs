@@ -1,0 +1,171 @@
+//! A tick of a called vehicle on open ground, at somebody's controls or nobody's: where it goes, what it breaks and
+//! what it strikes, and whoever is in its way.
+
+use super::crash::Ground;
+use super::drive::Controls;
+use super::roam::Knock;
+use super::{Frame, Vehicle};
+use crate::casualty::Blast as Source;
+use crate::land::Land;
+use crate::maths::{angle, hypot, max, min};
+use crate::ordnance::blast::{girth, mass};
+use crate::run::Run;
+use crate::tables::Kind;
+
+/// Faster than this it runs a creature down, which costs it so much speed and the creature so much health.
+const RUNS_DOWN: f64 = 2.;
+const COSTS: f64 = 0.38;
+const CRUSHES: f64 = 9.;
+/// The room anybody on foot is left beside a hull, metres.
+pub(crate) const ELBOW: f64 = 0.42;
+/// How far off its engine is heard while it drives.
+const HEARD: f64 = 34.;
+
+impl Vehicle {
+    /// Where whoever is on foot under its hull goes: out to the nearer side of it, or the other where that is shut.
+    pub(crate) fn aside(&self, land: &Land, x: f64, z: f64) -> Option<[f64; 2]> {
+        let [across, ahead] = self.local(x, z);
+        let out = self.frame.size()[0] + ELBOW;
+        let first = if across < 0. { -out } else { out };
+        let sides = [first, -first].map(|across| self.point([across, 0., -ahead]));
+        sides.into_iter().map(|[x, _, z]| [x, z]).find(|&[x, z]| land.free(x, z, 0.36))
+    }
+
+    /// The nearest place beside its hull to somebody `wide` who is inside it.
+    fn beside(&self, land: &Land, x: f64, z: f64, wide: f64) -> Option<[f64; 2]> {
+        let ([half, _, long], [across, ahead]) = (self.frame.size(), self.local(x, z));
+        let out = [(half + wide - across.abs(), true), (long + wide - ahead.abs(), false)];
+        let ways = if out[0].0 <= out[1].0 { out } else { [out[1], out[0]] };
+        let near = |(_, side): (f64, bool)| {
+            let edge = |at: f64, half: f64| if at < 0. { -half - wide } else { half + wide };
+            let [x, _, z] =
+                self.point(if side { [edge(across, half), 0., -ahead] } else { [across, 0., -edge(ahead, long)] });
+            [x, z]
+        };
+        ways.map(near).into_iter().find(|&[x, z]| land.free(x, z, 0.3)).or_else(|| self.aside(land, x, z))
+    }
+
+    fn pace(&self) -> f64 {
+        hypot(&[self.motion.speed, self.motion.slip])
+    }
+}
+
+impl Run {
+    /// Moves a vehicle on, in two steps as its trial did.
+    pub(crate) fn roams(&mut self, id: u32, controls: Controls, hand: bool, dt: f64) {
+        for _ in 0..2 {
+            let Some(mut car) = self.vehicle(id).filter(|car| car.alive()).copied() else { return };
+            let heading = car.yaw;
+            let knock = car.step(controls, hand, &Ground::about(self, &car), dt / 2.);
+            car.turret.yaw = angle(car.turret.yaw + angle(car.yaw - heading));
+            if let Some(held) = self.car(id) {
+                *held = car;
+            }
+            if let Some(knock) = knock {
+                self.knocked(&car, knock);
+            }
+        }
+        if let Some(car) = self.vehicle(id).copied() {
+            if car.pace() > 1. {
+                self.works.noises.push(([car.x, car.z], HEARD));
+            }
+            self.runs_down(car);
+        }
+    }
+
+    /// Does something in the turn of everyone aboard a vehicle.
+    pub(crate) fn aboard(&mut self, id: u32, act: impl Fn(&mut Self)) {
+        for (seat, _) in self.gunners().into_iter().filter(|(_, gunner)| gunner.car == id) {
+            self.as_commander(seat, &act);
+        }
+    }
+
+    fn knocked(&mut self, car: &Vehicle, knock: Knock) {
+        let hard = match knock {
+            Knock::Broke { id, at, way: [x, z], speed } => {
+                let stuff = self.land.as_ref().map_or("wall", |land| land.field.stuff(id));
+                self.ram_land(id, at, [x, z]);
+                self.happened("ram", at, [x, 0., z], stuff, speed);
+                speed
+            }
+            Knock::Struck { at, way: [x, z], speed } => {
+                self.happened("bump", at, [x, 0., z], "steel", speed);
+                speed
+            }
+            Knock::Landed { speed } => {
+                let soft = self.land.as_ref().is_some_and(|land| land.digs(car.x, car.z));
+                let on = if soft { "soil" } else { "paving" };
+                self.happened("landed", [car.x, car.y, car.z], [0., 1., 0.], on, speed);
+                speed * 0.6
+            }
+        };
+        self.aboard(car.id, |run| run.shake = max(run.shake, min(0.76, 0.05 + hard / 26.)));
+    }
+
+    /// Whoever is under a hull goes to the side of it, and at speed a creature goes under it.
+    pub(crate) fn runs_down(&mut self, car: Vehicle) {
+        let Some(land) = self.land.take() else { return };
+        let (sin, cos) = (libm::sin(car.yaw), libm::cos(car.yaw));
+        let (ahead, side) = (car.motion.speed, car.motion.slip);
+        let way = [sin * ahead + cos * side, sin * side - cos * ahead];
+        let (pace, mut slowed) = (car.pace(), 0.);
+        let mut struck = alloc::vec::Vec::new();
+        for (index, foe) in self.host.iter_mut().enumerate() {
+            let there = foe.hp > 0. && foe.t >= 0. && foe.ordeal.gone.is_none() && !foe.phased();
+            let level = (foe.lift + foe.ordeal.up() - car.y).abs() < 1.6;
+            if !there || !level || matches!(foe.kind, Kind::Bulwark) || !car.covers(foe.x, foe.z, girth(foe.kind)) {
+                continue;
+            }
+            if pace > RUNS_DOWN && foe.hurt <= 0. {
+                struck.push(index);
+                slowed += COSTS;
+            }
+            if foe.kind != Kind::Nest
+                && let Some([x, z]) = car.beside(&land, foe.x, foe.z, girth(foe.kind))
+            {
+                (foe.x, foe.z, foe.lift) = (x, z, land.height(x, z));
+            }
+        }
+        self.push_squad(&car, |x, z| car.aside(&land, x, z));
+        self.land = Some(land);
+        self.with_operation(|operation, run| operation.gives_way(run, &car));
+        if struck.is_empty() {
+            return;
+        }
+        let kept = max(0., 1. - slowed / pace);
+        if let Some(car) = self.car(car.id) {
+            (car.motion.speed, car.motion.slip) = (ahead * kept, side * kept);
+        }
+        let driver = self.gunners().into_iter().find(|(_, gunner)| gunner.car == car.id && gunner.chair.drives());
+        let by = driver.map(|(seat, _)| seat).or(car.roam.map(|roam| roam.by)).unwrap_or(self.seat);
+        self.as_commander(by, |run| {
+            for index in struck {
+                run.crushed(index, way, pace);
+            }
+        });
+        self.aboard(car.id, |run| run.shake = max(run.shake, 0.12));
+    }
+
+    fn crushed(&mut self, index: usize, way: [f64; 2], pace: f64) {
+        let foe = &self.host[index];
+        let (kind, at) = (foe.kind, [foe.x, foe.lift + 0.5, foe.z]);
+        self.happened("crush", at, [way[0], 0., way[1]], "flesh", pace);
+        if kind == Kind::Soldier {
+            return self.splash_soldier(index, 3., CRUSHES, Source::Local);
+        }
+        if kind != Kind::Nest {
+            let share = (0.55 + 0.03 * pace) / mass(kind);
+            self.host[index].ordeal.throw([way[0] * share, 1.2 + 0.16 * pace, way[1] * share], 4.);
+        }
+        self.pound(index, CRUSHES);
+        self.host[index].hurt = max(self.host[index].hurt, 0.16);
+    }
+}
+
+/// What a frame lets through to its hull of what strikes whoever is inside.
+pub(super) const fn plate(frame: Frame) -> f64 {
+    match frame {
+        Frame::Panther => 0.6,
+        Frame::Meerkat => 0.25,
+    }
+}

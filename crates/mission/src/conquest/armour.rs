@@ -9,6 +9,7 @@ use super::{Conquest, Side, apart};
 use crate::json::Writer;
 use crate::maths::{hypot, max, min};
 use crate::run::Run;
+use crate::vehicle::driver::ELBOW;
 use crate::vehicle::{Frame, Vehicle};
 use alloc::vec::Vec;
 
@@ -59,8 +60,6 @@ const KNOCKS: f64 = 24.;
 /// What it takes of a commander to be in a vehicle as it is destroyed, and the least it leaves them.
 const THROWN: f64 = 45.;
 const LEFT: f64 = 15.;
-/// The room anybody on foot is left beside a hull, metres.
-const ELBOW: f64 = 0.42;
 
 /// A vehicle's driver and gunner.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -387,13 +386,7 @@ impl Conquest {
             }
         }
         let Some(land) = run.land.take() else { return };
-        let aside = |x: f64, z: f64| {
-            let [across, ahead] = car.local(x, z);
-            let out = car.frame.size()[0] + ELBOW;
-            let first = if across < 0. { -out } else { out };
-            let sides = [first, -first].map(|across| car.point([across, 0., -ahead]));
-            sides.into_iter().map(|[x, _, z]| [x, z]).find(|&[x, z]| land.free(x, z, 0.36))
-        };
+        let aside = |x: f64, z: f64| car.aside(&land, x, z);
         let on_foot = self.friends.iter_mut().chain(&mut run.host);
         for foe in on_foot.filter(|foe| foe.hp > 0. && foe.t >= 0. && car.covers(foe.x, foe.z, ELBOW - 0.05)) {
             if let Some([x, z]) = aside(foe.x, foe.z) {
@@ -407,6 +400,18 @@ impl Conquest {
                 run.stand_in(slot);
                 run.harm(car.x, car.z, KNOCKS);
                 run.stand_back();
+            }
+        }
+    }
+
+    /// The squad's own army steps out of the way of a vehicle a commander called down.
+    pub(crate) fn gives_way(&mut self, run: &Run, car: &Vehicle) {
+        let Some(land) = &run.land else { return };
+        for foe in self.friends.iter_mut().filter(|foe| foe.hp > 0. && foe.t >= 0.) {
+            if car.covers(foe.x, foe.z, ELBOW - 0.05)
+                && let Some([x, z]) = car.aside(land, foe.x, foe.z)
+            {
+                (foe.x, foe.z, foe.lift) = (x, z, land.height(x, z));
             }
         }
     }

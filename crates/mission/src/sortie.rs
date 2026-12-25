@@ -86,7 +86,7 @@ struct Cache {
 
 /// What the player can do where they stand, held for a moment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Use {
+pub(crate) enum Use {
     Start(usize),
     Lift(usize),
     Load(usize),
@@ -269,7 +269,7 @@ impl Sortie {
     }
 
     /// What E does where the player stands.
-    fn offers(&self, run: &Run) -> Option<Use> {
+    pub(crate) fn offers(&self, run: &Run) -> Option<Use> {
         let near = |x: f64, z: f64| run.near(x, z) < REACH;
         if self.outcome.is_some() || run.occupied() {
             return None;

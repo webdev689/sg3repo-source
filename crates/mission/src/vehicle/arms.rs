@@ -1,0 +1,375 @@
+//! The guns of the vehicles a commander calls down, as their trials had them: each stands on its hull however the hull
+//! tilts, and the Meerkat's rounds fly on their own, with weight, until they meet something.
+
+use super::turret::way;
+use super::{MEERKAT_SCALE, Turret, Vehicle};
+use crate::casualty::Blast as Source;
+use crate::json::Writer;
+use crate::maths::{angle, clamp, hypot, max, min, mix};
+use crate::ordnance::blast::{girth, height};
+use crate::ordnance::lobber::{Burst, LOB, SHELL};
+use crate::ordnance::sight::{Met, along, dot, meets, unit_of};
+use crate::run::Run;
+use core::f64::consts::FRAC_PI_4;
+
+/// How long a round flies before it is lost, and how far ahead of itself it feels.
+const FLIES: f64 = 4.;
+const FEELS: f64 = 0.13;
+/// What a round of the autocannon takes of a creature, and of a hull, and the scoop it leaves in soil.
+const SLUG: [f64; 2] = [2.2, 8.];
+/// How far off a vehicle's gun is heard.
+const HEARD: f64 = 70.;
+
+/// Which gun a called vehicle carries.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Arms {
+    /// The Panther's, on its roof.
+    Roof,
+    Autocannon,
+    Cannon,
+    Launcher,
+}
+
+/// One gun's own numbers.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Gun {
+    /// How fast a round leaves, and how fast it falls. A round that does not fall is there at once.
+    pub speed: f64,
+    drop: f64,
+    /// Seconds between rounds, the heat each adds, what a second cools, where it jams and where it works again.
+    pub gap: f64,
+    pub heat: f64,
+    pub cool: f64,
+    pub jams: f64,
+    pub clears: f64,
+    /// How hard it rocks the hull, how far a round strays and how hard it shakes the view.
+    pub kick: f64,
+    stray: f64,
+    pub shake: f64,
+    /// From where it tilts to the muzzle.
+    pub barrel: f64,
+    pub fx: &'static str,
+}
+
+impl Arms {
+    pub(crate) const fn name(self) -> &'static str {
+        match self {
+            Self::Roof => "roof",
+            Self::Autocannon => "auto",
+            Self::Cannon => "cannon",
+            Self::Launcher => "launcher",
+        }
+    }
+
+    pub(crate) const fn gun(self) -> Gun {
+        match self {
+            Self::Roof => Gun {
+                speed: 0.,
+                drop: 0.,
+                gap: 0.135,
+                heat: 0.15,
+                cool: 0.44,
+                jams: 0.97,
+                clears: 0.97,
+                kick: 0.,
+                stray: 0.,
+                shake: 0.,
+                barrel: 1.62,
+                fx: "turretShot",
+            },
+            Self::Autocannon => Gun {
+                speed: 150.,
+                drop: 4.,
+                gap: 0.17,
+                heat: 0.075,
+                cool: 0.42,
+                jams: 0.9999,
+                clears: 0.3,
+                kick: 0.16,
+                stray: 0.0035,
+                shake: 0.06,
+                barrel: 1.44 * MEERKAT_SCALE,
+                fx: "autocannon",
+            },
+            Self::Cannon => Gun {
+                speed: 120.,
+                drop: 6.,
+                gap: 2.1,
+                heat: 0.,
+                cool: 1.,
+                jams: 1.,
+                clears: 1.,
+                kick: 1.7,
+                stray: 0.,
+                shake: 0.3,
+                barrel: 1.66 * MEERKAT_SCALE,
+                fx: "cannon",
+            },
+            Self::Launcher => Gun {
+                speed: 30.,
+                drop: 16.,
+                gap: 0.62,
+                heat: 0.16,
+                cool: 0.26,
+                jams: 0.9999,
+                clears: 0.3,
+                kick: 0.34,
+                stray: 0.006,
+                shake: 0.1,
+                barrel: 0.76 * MEERKAT_SCALE,
+                fx: "launcher",
+            },
+        }
+    }
+}
+
+/// A round of the Meerkat's on its way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Round {
+    id: u32,
+    /// The seat of the commander who fired it, and the vehicle it left.
+    pub by: usize,
+    car: u32,
+    arms: Arms,
+    at: [f64; 3],
+    speed: [f64; 3],
+    born: f64,
+}
+
+/// What a round met.
+#[derive(Clone, Copy, Debug)]
+enum Struck {
+    Land(Met),
+    Hull(u32),
+    Body(usize),
+}
+
+/// Three axes, right, up and back, turned to a heading, a tilt of the nose and a roll.
+fn axes(yaw: f64, pitch: f64, roll: f64) -> [[f64; 3]; 3] {
+    let ([sa, ca], [sp, cp], [sr, cr]) = (turn(yaw), turn(pitch), turn(roll));
+    let heading = [[ca, 0., sa], [0., 1., 0.], [-sa, 0., ca]];
+    let nose = [[1., 0., 0.], [0., cp, sp], [0., -sp, cp]];
+    let bank = [[cr, sr, 0.], [-sr, cr, 0.], [0., 0., 1.]];
+    on(on(heading, nose), bank)
+}
+fn turn(by: f64) -> [f64; 2] {
+    [libm::sin(by), libm::cos(by)]
+}
+/// A place given along three axes, along the world's.
+fn moved(by: [[f64; 3]; 3], [x, y, z]: [f64; 3]) -> [f64; 3] {
+    core::array::from_fn(|i| by[0][i] * x + by[1][i] * y + by[2][i] * z)
+}
+/// Axes that stand on other axes.
+fn on(under: [[f64; 3]; 3], over: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
+    over.map(|axis| moved(under, axis))
+}
+
+/// The tilt that throws a round onto a point, by the low way, or as far as it goes.
+fn arc(from: [f64; 3], to: [f64; 3], Gun { speed, drop, .. }: Gun) -> f64 {
+    let (far, high) = (max(0.5, hypot(&[to[0] - from[0], to[2] - from[2]])), to[1] - from[1]);
+    let square = speed * speed;
+    let under = square * square - drop * (drop * far * far + 2. * high * square);
+    if under < 0. { FRAC_PI_4 } else { libm::atan((square - libm::sqrt(under)) / (drop * far)) }
+}
+
+impl Turret {
+    /// A moment of a called vehicle's gun cooling and loading, by its own numbers.
+    pub(super) fn cools(&mut self, gun: Gun, dt: f64) {
+        self.wait = max(0., self.wait - dt);
+        // One that has jammed takes its time.
+        let slow = if self.locked && gun.clears < gun.jams { 0.8 } else { 1. };
+        self.heat = max(0., self.heat - gun.cool * slow * dt);
+        self.locked &= self.heat > gun.clears;
+    }
+
+    /// Fires a round if the gun is ready. True when one left the barrel.
+    pub(super) fn fires(&mut self, gun: Gun, now: f64) -> bool {
+        if self.locked || self.wait > 0. {
+            return false;
+        }
+        (self.wait, self.fired) = (gun.gap, Some(now));
+        self.heat = min(1.2, self.heat + gun.heat);
+        self.locked = self.heat > gun.jams;
+        true
+    }
+}
+
+impl Vehicle {
+    /// The gun it carries where a commander called it down.
+    pub(crate) fn arms(&self) -> Option<Arms> {
+        self.roam.map(|roam| roam.arms)
+    }
+
+    /// Its hull's own right, up and back.
+    pub(super) fn body(&self) -> [[f64; 3]; 3] {
+        axes(self.yaw, self.motion.pitch, self.motion.roll)
+    }
+
+    /// Where a gun on a tilted hull tilts itself, and the gun's own right, up and back.
+    pub(super) fn trunnion(&self) -> ([f64; 3], [[f64; 3]; 3]) {
+        let (mount, body) = (self.frame.mount(), self.body());
+        let head = on(body, axes(angle(self.turret.yaw - self.yaw), 0., 0.));
+        let ring = moved(body, mount.ring);
+        let joint = moved(head, core::array::from_fn(|i| mount.joint[i] - mount.ring[i]));
+        let at = [self.x + ring[0] + joint[0], self.y + ring[1] + joint[1], self.z + ring[2] + joint[2]];
+        (at, on(head, axes(0., self.turret.pitch, 0.)))
+    }
+
+    /// Turns the Meerkat's turret and tilts its gun for a moment, so that a round would come down on a point.
+    pub(super) fn lay(&mut self, at: [f64; 3], dt: f64) {
+        let Some(gun) = self.arms().map(Arms::gun) else { return };
+        let (mount, joint) = (self.frame.mount(), self.trunnion().0);
+        let look = way(libm::atan2(at[0] - joint[0], joint[2] - at[2]), arc(self.muzzle(), at, gun));
+        // Brought onto the hull, however it stands.
+        let [x, y, z] = self.body().map(|axis| dot(look, axis));
+        let (yaw, pitch) = (libm::atan2(x, -z), libm::atan2(y, hypot(&[x, z])));
+        let aside = angle(self.turret.yaw - self.yaw);
+        let rate = clamp(angle(yaw - aside) * 13., -mount.traverse, mount.traverse);
+        let Some(roam) = &mut self.roam else { return };
+        roam.traverse = mix(roam.traverse, rate, 1. - libm::exp(-dt * 18.));
+        self.turret.yaw = angle(self.turret.yaw + roam.traverse * dt);
+        let rise = clamp(pitch, mount.low, mount.high) - self.turret.pitch;
+        self.turret.pitch += clamp(rise * 14., -mount.tilt, mount.tilt) * dt;
+    }
+
+    /// How its hull moves, for what leaves it.
+    fn carries(&self) -> [f64; 3] {
+        let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
+        let (ahead, side) = (self.motion.speed, self.motion.slip);
+        let up = self.roam.map_or(0., |roam| roam.springs.vy);
+        [sin * ahead + cos * side, up, sin * side - cos * ahead]
+    }
+}
+
+impl Run {
+    /// A round leaves the Meerkat's gun, and the hull rocks with it.
+    pub(super) fn shell(&mut self, car: &Vehicle) {
+        let Some(arms) = car.arms() else { return };
+        let gun = arms.gun();
+        let (from, [right, up, back]) = (car.muzzle(), car.trunnion().1);
+        let [a, b] = [0; 2].map(|_| (self.draw_fire() - 0.5) * 2. * gun.stray);
+        let line = unit_of(core::array::from_fn(|i| right[i] * a + up[i] * b - back[i]));
+        let hull = car.carries();
+        self.works.serial += 1;
+        self.works.rounds.push(Round {
+            id: self.works.serial,
+            by: self.seat,
+            car: car.id,
+            arms,
+            at: from,
+            speed: core::array::from_fn(|i| line[i] * gun.speed + 0.5 * hull[i]),
+            born: self.t,
+        });
+        self.sound_at(gun.fx, from[0], from[2]);
+        self.works.noises.push(([from[0], from[2]], HEARD));
+        self.recoil = if arms == Arms::Cannon { 1. } else { min(1., self.recoil + 0.4) };
+        self.shake = max(self.shake, gun.shake);
+        if let Some(car) = self.car(car.id) {
+            car.kick(gun.kick);
+        }
+    }
+
+    /// One tick of every round in the air, each in the turn of whoever fired it.
+    pub(crate) fn fly_rounds(&mut self, dt: f64) {
+        for mut round in core::mem::take(&mut self.works.rounds) {
+            if self.as_commander(round.by, |run| (0..2).all(|_| run.round_flies(&mut round, dt / 2.))) {
+                self.works.rounds.push(round);
+            }
+        }
+    }
+
+    fn round_flies(&mut self, round: &mut Round, dt: f64) -> bool {
+        let (line, step) = (unit_of(round.speed), hypot(&round.speed) * dt);
+        if let Some((far, struck)) = self.round_meets(round.car, round.at, line, step + FEELS) {
+            self.round_lands(round, along(round.at, line, far), line, struck);
+            return false;
+        }
+        round.at = along(round.at, round.speed, dt);
+        round.speed[1] -= round.arms.gun().drop * dt;
+        self.t - round.born < FLIES
+    }
+
+    /// The first thing on a round's way, how far off. It passes the squad by.
+    fn round_meets(&self, car: u32, from: [f64; 3], line: [f64; 3], step: f64) -> Option<(f64, Struck)> {
+        let met = self.met(from, line, step);
+        let mut best = met.map(|met| (met.far, Struck::Land(met)));
+        let far = |best: &Option<(f64, Struck)>| best.as_ref().map_or(step, |(far, _)| *far);
+        for other in self.vehicles.iter().filter(|other| other.id != car) {
+            if let Some(contact) = other.intercept(from, line, far(&best)) {
+                best = Some((contact.at, Struck::Hull(other.id)));
+            }
+        }
+        for (index, foe) in self.host.iter().enumerate() {
+            if foe.hp <= 0. || foe.phased() || foe.t < 0. || foe.ordeal.gone.is_some() {
+                continue;
+            }
+            let foot = [foe.x, self.footing_of(index) + foe.ordeal.up(), foe.z];
+            if let Some(at) = meets(from, line, foot, girth(foe.kind) * 1.1, height(foe.kind) * 1.12, far(&best)) {
+                best = Some((at, Struck::Body(index)));
+            }
+        }
+        best
+    }
+
+    fn round_lands(&mut self, round: &Round, at: [f64; 3], line: [f64; 3], struck: Struck) {
+        let back = line.map(|part| -part);
+        let met = if let Struck::Land(met) = struck { Some(met) } else { None };
+        let face = met.map_or(back, |met| self.facing_of(&met));
+        match round.arms {
+            Arms::Roof => {}
+            Arms::Cannon => self.lob_bursts(Burst { at, way: face, met, line }, &SHELL),
+            Arms::Launcher => self.lob_bursts(Burst { at, way: face, met, line }, &LOB),
+            Arms::Autocannon => match struck {
+                Struck::Body(index) => {
+                    self.round_in(index, SLUG[0], line, Source::Local);
+                    self.happened("roundFlesh", at, line, "flesh", 0.);
+                }
+                Struck::Hull(id) => {
+                    self.hit_hull(id, SLUG[1], at, true);
+                    self.happened("roundHit", at, back, "steel", 0.);
+                }
+                Struck::Land(met) => {
+                    let on = self.stuff_of(&met);
+                    if met.solid.is_some() {
+                        self.shoot_land(along(at, line, -0.5), line, 1.5, 2);
+                    }
+                    self.happened("roundHit", at, face, on, 0.);
+                }
+            },
+        }
+    }
+
+    /// Where a round fired now would come down, which is not yet where its gunner looks.
+    pub(super) fn falls_on(&self, car: &Vehicle) -> Option<[f64; 3]> {
+        let gun = car.arms().map(Arms::gun).filter(|gun| gun.speed > 0.)?;
+        let mut at = car.muzzle();
+        let mut speed = car.gun().1.map(|part| part * gun.speed);
+        let step = if gun.speed > 60. { 0.045 } else { 0.07 };
+        for _ in 0..44 {
+            let (line, far) = (unit_of(speed), hypot(&speed) * step);
+            if let Some((far, _)) = self.round_meets(car.id, at, line, far) {
+                return Some(along(at, line, far));
+            }
+            at = along(at, speed, step);
+            speed[1] -= gun.drop * step;
+        }
+        Some(at)
+    }
+
+    pub(crate) fn write_rounds(&self, out: &mut Writer<'_>) {
+        if self.works.rounds.is_empty() {
+            return;
+        }
+        out.open("rounds", "[");
+        for round in &self.works.rounds {
+            out.open("", "{");
+            out.whole("id", round.id);
+            out.text("arms", round.arms.name());
+            out.list("at", &round.at);
+            out.list("speed", &round.speed);
+            out.number("born", round.born);
+            out.close("}");
+        }
+        out.close("]");
+    }
+}

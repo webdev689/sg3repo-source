@@ -5,7 +5,18 @@ use crate::events::Held;
 use crate::extraction::Phase as Exit;
 use crate::parts::HitKind;
 
-const USE: Held = Held { x: 0., z: 0., turn: 0., tilt: 0., sprint: false, aim: false, fire: false, interact: true };
+const USE: Held = Held {
+    x: 0.,
+    z: 0.,
+    turn: 0.,
+    tilt: 0.,
+    sprint: false,
+    aim: false,
+    fire: false,
+    interact: true,
+    brake: false,
+    mend: false,
+};
 const FIRE: Held = Held { fire: true, interact: false, ..USE };
 const FAR: [f64; 2] = [-300., -300.];
 

@@ -16,6 +16,8 @@ const CORE: f64 = 1.05;
 const EDGE: f64 = 2.8;
 /// Harm a second in the middle, and at its rim to a creature; then the same for the player, of their hundred.
 const HARM: f64 = 26.;
+/// What it takes of an enemy's hull in a second.
+const HULL: f64 = 110.;
 const RIM: f64 = 6.;
 const YOU: f64 = 60.;
 const YOU_RIM: f64 = 22.;
@@ -86,9 +88,9 @@ impl Run {
         max(0., near)
     }
 
-    /// The nearest living enemy to where it burns: one in the open before one at a soldier's side, and a nest once
-    /// nothing else is there.
-    fn beam_quarry(&self, beam: &Beam) -> Option<usize> {
+    /// The nearest living enemy to where it burns, by number and place: one in the open before one at a soldier's
+    /// side, and a nest once nothing else is there. A vehicle is hunted as a creature is.
+    fn beam_quarry(&self, beam: &Beam) -> Option<(u32, [f64; 2])> {
         let far = |x: f64, z: f64| hypot(&[x - beam.x, z - beam.z]);
         let hunted = |foe: &crate::parts::Enemy| foe.hp > 0. && !foe.phased() && foe.t >= 0.;
         if let Some(id) = beam.target
@@ -97,32 +99,41 @@ impl Run {
             && self.host[index].kind != Kind::Nest
             && far(self.host[index].x, self.host[index].z) <= SEEK + 4.
         {
-            return Some(index);
+            return Some((id, [self.host[index].x, self.host[index].z]));
         }
-        let mut best: Option<(usize, f64)> = None;
-        for (index, foe) in self.host.iter().enumerate() {
+        let hulls = || self.enemy_hulls([beam.x, beam.z], SEEK);
+        if let Some((car, _)) = hulls().find(|(car, _)| Some(car.id) == beam.target) {
+            return Some((car.id, [car.x, car.z]));
+        }
+        let mut best: Option<((u32, [f64; 2]), f64)> = None;
+        for foe in &self.host {
             let off = far(foe.x, foe.z);
             let [x, z] = self.nearest_soldier([foe.x, foe.z]);
             let beside = if hypot(&[x - foe.x, z - foe.z]) < STAND { 4. } else { 0. };
             let worth = off + beside + if foe.kind == Kind::Nest { SEEK } else { 0. };
             if hunted(foe) && off < SEEK && best.is_none_or(|(_, least)| worth < least) {
-                best = Some((index, worth));
+                best = Some(((foe.id, [foe.x, foe.z]), worth));
             }
         }
-        best.map(|(index, _)| index)
+        for (car, off) in hulls() {
+            if best.is_none_or(|(_, least)| off < least) {
+                best = Some(((car.id, [car.x, car.z]), off));
+            }
+        }
+        best.map(|(quarry, _)| quarry)
     }
 
     fn beam_steer(&mut self, beam: &mut Beam, dt: f64) {
         let quarry = self.beam_quarry(beam);
-        beam.target = quarry.map(|index| self.host[index].id);
+        beam.target = quarry.map(|(id, _)| id);
         let me = self.soldier_by([beam.x, beam.z]);
         let foot = me.motion.height - self.crater_depth(me.x, me.z);
         let high = clamp(foot + 0.9 - self.soil(beam.x, beam.z), 0., 4.);
         let [lx, lz] = LEAN.map(|lean| lean * high);
-        let mut way = if let Some(index) = quarry {
+        let mut way = if let Some((_, [x, z])) = quarry {
             // One at a soldier's side it burns with its edge, from as near as it will come.
-            let me = self.soldier_by([self.host[index].x, self.host[index].z]);
-            let (ox, oz) = (self.host[index].x - me.x, self.host[index].z - me.z);
+            let me = self.soldier_by([x, z]);
+            let (ox, oz) = (x - me.x, z - me.z);
             let out = max(1., STAND / max(0.01, hypot(&[ox, oz])));
             let near = if out > 1. { 1. } else { 0. };
             let to = [me.x + ox * out - lx * near - beam.x, me.z + oz * out - lz * near - beam.z];
@@ -172,6 +183,10 @@ impl Run {
     }
 
     fn beam_burn(&mut self, foot: [f64; 3], dt: f64) {
+        let hulls: alloc::vec::Vec<u32> = self.enemy_hulls([foot[0], foot[2]], CORE).map(|(car, _)| car.id).collect();
+        for id in hulls {
+            self.sear_hull(id, HULL * dt, foot);
+        }
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             if foe.phased() || foe.t < 0. || foe.kind == Kind::Bulwark || foe.ordeal.gone.is_some() {

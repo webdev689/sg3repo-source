@@ -75,6 +75,9 @@ export interface MissionInput {
   readonly fire?: boolean;
   /** Continuous input, separate from the one-shot Use command. */
   readonly interact?: boolean;
+  /** At the wheel of a vehicle: its brake, and its repair where it stands. */
+  readonly brake?: boolean;
+  readonly mend?: boolean;
   readonly look?: readonly [number, number];
   readonly acts?: readonly MissionAct[];
 }

@@ -95,7 +95,7 @@ const LEVELS: [Level; 5] = [
 
 /// What E does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Use {
+pub(crate) enum Use {
     Call,
     /// Takes the gun of the vehicle of this number.
     Man(u32),
@@ -205,12 +205,12 @@ impl Conquest {
 
     /// What E does where the player is, and the seconds it takes: out of a vehicle, a call for the way out, or a
     /// vehicle's gun.
-    fn offers(&self, run: &Run) -> Option<(Use, f64)> {
+    pub(crate) fn offers(&self, run: &Run) -> Option<(Use, f64)> {
         if self.outcome.is_some() {
             return None;
         }
         if run.gunner.is_some() {
-            return Some((Use::Leave, MANS));
+            return (!run.riding()).then_some((Use::Leave, MANS));
         }
         if run.occupied() || run.attends() {
             return None;
@@ -358,7 +358,6 @@ impl Conquest {
             Use::Leave => "leave",
         });
         self.armour.write(out, run);
-        run.write_gunner(out);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
     }

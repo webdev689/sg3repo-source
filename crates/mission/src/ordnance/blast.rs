@@ -30,6 +30,8 @@ pub(crate) struct Charge {
     pub pit: [f64; 3],
     /// How hard the view shakes beside it, and how far off that is still felt.
     pub shake: [f64; 2],
+    /// The most it takes of an enemy's hull.
+    pub hull: f64,
 }
 
 pub(crate) const ARTILLERY: Charge = Charge {
@@ -45,6 +47,7 @@ pub(crate) const ARTILLERY: Charge = Charge {
     lift: [3., 5.],
     pit: [6.2, 1.5, 0.3],
     shake: [1., 60.],
+    hull: 340.,
 };
 pub(crate) const SHELL: Charge = Charge {
     core: 4.,
@@ -59,6 +62,7 @@ pub(crate) const SHELL: Charge = Charge {
     lift: [1.5, 6.],
     pit: [4.5, 1.25, 0.26],
     shake: [0.8, 60.],
+    hull: 340.,
 };
 pub(crate) const SLUG: Charge = Charge {
     core: 2.5,
@@ -73,6 +77,7 @@ pub(crate) const SLUG: Charge = Charge {
     lift: [1.5, 6.],
     pit: [1.75, 1.3, 0.24],
     shake: [0.9, 48.],
+    hull: 2000.,
 };
 
 impl Charge {
@@ -130,13 +135,9 @@ pub(crate) const fn mass(kind: Kind) -> f64 {
 impl Run {
     /// Bursts a charge at a point. Walls do not shelter a creature from one this size.
     pub(crate) fn burst_charge(&mut self, [x, y, z]: [f64; 3], charge: &Charge) {
-        if let Some(land) = &mut self.land {
-            let struck = land.field.blast([x, y + 0.6, z], charge.edge, self.t);
-            for (at, broke) in struck {
-                self.splinter(at, broke);
-            }
-        }
+        self.blast_land([x, y + 0.6, z], charge.edge);
         self.blow(y, [x, z], charge);
+        self.blast_hulls([x, y, z], charge.edge * 0.7, charge.hull);
         let [wide, deep, lip] = charge.pit;
         if y - self.grade(x, z) < 1.75 && self.land.as_ref().is_some_and(|land| land.digs(x, z)) {
             self.damage.dig_pit(Pit { x, z, radius: wide, depth: deep, lip, to: None });
@@ -156,6 +157,9 @@ impl Run {
     fn feel_charge(&mut self, x: f64, z: f64, charge: &Charge) {
         let off = self.near(x, z);
         self.shake = max(self.shake, charge.shake[0] * (1. - unit(off / charge.shake[1])));
+        if self.gunner.is_some() {
+            return self.harm(x, z, charge.hurt(off));
+        }
         if off < charge.push {
             let (near, gap) = (1. - off / charge.push, max(0.5, off));
             let [dx, dz] = [(self.player.x - x) / gap, (self.player.z - z) / gap];

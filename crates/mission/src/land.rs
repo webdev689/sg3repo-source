@@ -332,6 +332,15 @@ impl Run {
         Some(hit)
     }
 
+    /// A vehicle goes through one of its solids.
+    pub(crate) fn ram_land(&mut self, id: usize, at: [f64; 3], way: [f64; 2]) {
+        let Some(land) = &mut self.land else { return };
+        let before = land.field.broken();
+        land.field.ram(id, at, way, self.t);
+        land.reopen(before);
+        self.splinter(at, true);
+    }
+
     /// A blast on it.
     pub(crate) fn blast_land(&mut self, from: [f64; 3], radius: f64) {
         let Some(land) = &mut self.land else { return };

@@ -129,7 +129,18 @@ pub(super) fn stand(run: &mut Run, [x, z]: [f64; 2]) {
     (run.player.x, run.player.z) = (x, z);
 }
 
-const USE: Held = Held { x: 0., z: 0., turn: 0., tilt: 0., sprint: false, aim: false, fire: false, interact: true };
+const USE: Held = Held {
+    x: 0.,
+    z: 0.,
+    turn: 0.,
+    tilt: 0.,
+    sprint: false,
+    aim: false,
+    fire: false,
+    interact: true,
+    brake: false,
+    mend: false,
+};
 
 #[test]
 fn orders_that_do_not_fit_the_ground_are_refused() {

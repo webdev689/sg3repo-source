@@ -357,7 +357,7 @@ fn a_vessel_keeps_its_levels_and_ranks_and_one_from_before_them_is_basic() {
     // A rank there is not on sale is the nearest that is, and ordnance the rules do not know is left out.
     let ranks = |ranks: &str| read(&format!("\"ordnance\":{ranks}")).unwrap().ranks[..4].to_vec();
     assert_eq!(ranks(r#"{"supply":3,"strike":4}"#), [1, 3, 4, 1]);
-    assert_eq!(ranks(r#"{"supply":0,"strike":9,"gatling":4,"panther":2}"#), [1; 4]);
+    assert_eq!(ranks(r#"{"supply":0,"strike":9,"gatling":4,"rover":2}"#), [1; 4]);
     let mut unnamed = extract().run.profile;
     unnamed.intro.as_mut().unwrap().refit.levels[0] = 1;
     assert!(unnamed.normalized().is_none());
@@ -367,7 +367,7 @@ fn a_vessel_keeps_its_levels_and_ranks_and_one_from_before_them_is_basic() {
         (r#"{"module":{"module":0,"level":4}}"#, None),
         (r#"{"module":0}"#, None),
         (r#"{"ordnance":{"id":"strike","rank":2}}"#, Some(Act::Ordnance { ordnance: 2, rank: 2 })),
-        (r#"{"ordnance":{"id":"panther","rank":1}}"#, None),
+        (r#"{"ordnance":{"id":"rover","rank":1}}"#, None),
         (r#"{"ordnance":{"id":"strike","rank":5}}"#, None),
     ] {
         let message = mission::json::parse(&format!(r#"{{"acts":[{message}]}}"#)).unwrap();

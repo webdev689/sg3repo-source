@@ -23,6 +23,8 @@ const SPEED: f64 = 320.;
 const DIRECT: f64 = 5.;
 const SHARD: f64 = 2.2;
 const SPLASH: f64 = 1.3;
+/// What one round takes of an enemy's hull.
+const HULL: f64 = 26.;
 const FIRING: f64 = COUNT as f64 / RATE;
 /// The pass: how far back it opens fire, how fast it flies, and its height as the guns open and stop.
 const BACK: f64 = 84.;
@@ -338,11 +340,14 @@ impl Run {
             let hurt = if mine == Some(seat) { 34. } else { 12. * (1. - far / SPLASH) };
             if hurt > 0. {
                 self.as_commander(seat, |run| {
-                    run.brunt.push(shot.way[0] * 2.4, shot.way[2] * 2.4);
+                    if run.gunner.is_none() {
+                        run.brunt.push(shot.way[0] * 2.4, shot.way[2] * 2.4);
+                    }
                     run.harm(x - shot.way[0], z - shot.way[2], hurt);
                 });
             }
         }
+        self.blast_hulls(shot.at, SPLASH, HULL);
         let Some(met) = shot.met.filter(|_| struck.is_none() && mine.is_none()) else { return };
         let (face, on) = (self.facing_of(&met), self.stuff_of(&met));
         if met.solid.is_some() {

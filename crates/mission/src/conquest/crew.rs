@@ -362,12 +362,16 @@ impl Conquest {
 impl Run {
     /// Something nobody of the squad fired takes this much of a vehicle's hull, or what its armour lets in of it.
     /// Whoever of the squad has its gun is shaken by it.
-    pub(super) fn batter_hull(&mut self, id: u32, amount: f64, from: [f64; 2], shuts: bool) {
+    pub(crate) fn batter_hull(&mut self, id: u32, amount: f64, from: [f64; 2], shuts: bool) {
         let now = self.t;
         let Some(car) = self.car(id) else { return };
         let share = if shuts { car.plate } else { 1. };
         car.hp = max(0., car.hp - amount * share);
         car.struck = Some(now);
+        let (place, lost) = (car.local(from[0], from[1]), amount * share / car.frame.hull());
+        if let Some(roam) = &mut car.roam {
+            roam.condition.shot(place, car.frame, lost);
+        }
         let (loss, at) = (100. * amount * share / car.frame.hull(), [car.x, car.z]);
         self.sound_at(if share < 0.5 { "hullGuard" } else { "hullHit" }, at[0], at[1]);
         for (seat, gunner) in self.gunners() {

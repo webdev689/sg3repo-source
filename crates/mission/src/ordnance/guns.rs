@@ -145,15 +145,24 @@ impl Run {
             && let Some(strike) = salvo.rounds.first().map(|round| [round.x, round.z])
         {
             // It keeps to the one it picked for as long as that one lives.
-            let held = salvo.target.and_then(|id| self.host.iter().position(|foe| foe.id == id && foe.hp > 0.));
-            let index = held.or_else(|| self.biggest(strike[0], strike[1], reach));
-            let id = index.map(|index| self.host[index].id);
+            let foe = |index: usize| (self.host[index].id, [self.host[index].x, self.host[index].z]);
+            let hulls = || self.enemy_hulls(strike, reach).map(|(car, far)| (car, car.hp * 100. - far));
+            let hull = |(car, _): (&crate::vehicle::Vehicle, f64)| (car.id, [car.x, car.z]);
+            let held = salvo.target.and_then(|id| {
+                let one = self.host.iter().position(|foe| foe.id == id && foe.hp > 0.);
+                one.map(foe).or_else(|| hulls().find(|(car, _)| car.id == id).map(hull))
+            });
+            // A vehicle is bigger than anything alive.
+            let mark = held
+                .or_else(|| hulls().max_by(|a, b| a.1.total_cmp(&b.1)).map(hull))
+                .or_else(|| self.biggest(strike[0], strike[1], reach).map(foe));
+            let id = mark.map(|(id, _)| id);
             if id.is_some() && id != salvo.target {
                 self.sound_at("orbAim", strike[0], strike[1]);
             }
             salvo.target = id;
-            if let Some(index) = index {
-                (salvo.rounds[0].x, salvo.rounds[0].z) = (self.host[index].x, self.host[index].z);
+            if let Some((_, [x, z])) = mark {
+                (salvo.rounds[0].x, salvo.rounds[0].z) = (x, z);
             }
         }
         let fall = if rail { SLUG_FALL } else { FALL };

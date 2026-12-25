@@ -83,7 +83,7 @@ impl Plan {
 
 /// What a hull has run into: which solid, if it is one, where, the way back out of it and how deep it is in.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Bump {
+pub(crate) struct Bump {
     pub id: Option<usize>,
     pub at: [f64; 3],
     pub way: [f64; 2],
@@ -107,7 +107,7 @@ impl Vehicle {
 }
 
 /// The ground about one vehicle, and all that stands on it.
-pub(super) struct Ground<'a> {
+pub(crate) struct Ground<'a> {
     run: &'a Run,
     solids: Vec<(usize, Part)>,
     hulls: Vec<Vehicle>,

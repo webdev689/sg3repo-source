@@ -16,6 +16,8 @@ const DRAG: f64 = 0.34;
 const LIFE: f64 = 1.55;
 /// The harm of one glob's touch. The rest comes from burning.
 const TOUCH: f64 = 0.075;
+/// What a drop of it takes of an enemy's hull.
+const HULL: f64 = 3.;
 /// The most places that burn at once.
 const MOST: usize = 160;
 const MOUTH: f64 = 0.09;
@@ -244,6 +246,13 @@ impl Run {
             if glob.size < 0.3 {
                 return false;
             }
+        }
+        // On an enemy's hull it stays, and burns there.
+        let hull = self.enemy_hulls([x, z], size * 0.55).find(|(car, _)| y > car.y && y < car.y + car.frame.size()[1]);
+        if let Some(id) = hull.map(|(car, _)| car.id) {
+            self.as_commander(glob.by, |run| run.sear_hull(id, HULL * glob.push * glob.size, [x, y, z]));
+            self.happened("splash", glob.at, way.map(|part| -part), "fuel", hypot(&glob.speed));
+            return false;
         }
         // What came back off a wall finds whoever stands too close.
         for &(seat, me) in there.iter().filter(|_| glob.loose && age > 0.05) {

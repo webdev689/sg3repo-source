@@ -1,4 +1,5 @@
 //! Free driving, on a flat course of the tests' own with a wall, a crate, a row of rails and a bank on it.
+use super::super::arms::Arms;
 use super::super::crash::Ground;
 use super::super::drive::Controls;
 use super::super::{Frame, Vehicle};
@@ -36,7 +37,8 @@ fn flat(solids: &[Solid]) -> Run {
 
 fn car(run: &Run, frame: Frame, [x, z]: [f64; 2]) -> Vehicle {
     let mut car = Vehicle::new(1, frame, None, [x, 0., z], 0.);
-    car.roam = Some(Roam::new(14, 0));
+    let arms = if frame == Frame::Panther { Arms::Roof } else { Arms::Cannon };
+    car.roam = Some(Roam::new(arms, 0));
     car.rest(&Ground::about(run, &car));
     car
 }
@@ -232,4 +234,58 @@ fn a_repair_takes_a_moment_and_makes_it_whole() {
     let ticks = (0..200).position(|_| roam.condition.mend(true, DT)).expect("mended") + 1;
     assert!((86..=89).contains(&ticks), "{ticks} ticks");
     assert!(!roam.condition.needs_mending());
+}
+
+/// Another army's Panther, 20 m north of a commander whose guns are in orbit.
+fn hunted(frame: Frame) -> (Run, u32) {
+    let mut run = flat(&[]);
+    (run.player.x, run.player.z) = (0., 20.);
+    let mut foe = Vehicle::new(7, frame, None, [2., 0., 0.], 0.);
+    foe.hostile = true;
+    run.vehicles.push(foe);
+    (run, 7)
+}
+
+#[test]
+fn what_comes_from_orbit_finds_an_enemys_vehicle() {
+    use crate::ordnance::{BEAM, RAILCANNON};
+    for (piece, seconds, wreck) in [(RAILCANNON, 4., true), (BEAM, 9., false)] {
+        let (mut run, id) = hunted(Frame::Meerkat);
+        run.begin_piece(piece, 0., 0., crate::ordnance::LOCK);
+        for _ in 0..(seconds * 60.) as usize {
+            run.t += DT;
+            run.advance_works(DT);
+        }
+        let hp = run.vehicle(id).expect("it lies there").hp;
+        assert!(if wreck { hp == 0. } else { hp < 300. }, "{piece}: {hp}");
+    }
+}
+
+#[test]
+fn a_called_vehicle_shoots_an_enemys_and_never_its_own() {
+    for arms in [Arms::Autocannon, Arms::Cannon, Arms::Launcher] {
+        let (mut run, id) = hunted(Frame::Panther);
+        let mut mine = Vehicle::new(8, Frame::Meerkat, None, [2., 0., 24.], 0.);
+        mine.roam = Some(Roam::new(arms, 0));
+        mine.rest(&Ground::about(&run, &mine));
+        run.vehicles.push(mine);
+        let mut left = Vec::new();
+        for _ in 0..300 {
+            run.t += DT;
+            let target = [2., 1.2, 2.5];
+            let mine = run.car(8).expect("mine");
+            mine.cycle(DT);
+            mine.lay(target, DT);
+            let now = run.t;
+            let fires = run.t > 1.5 && run.car(8).expect("mine").fire(now);
+            if fires {
+                let mine = *run.vehicle(8).expect("mine");
+                run.shell(&mine);
+            }
+            run.fly_rounds(DT);
+            left.push(run.vehicle(id).map_or(0., |car| car.hp));
+        }
+        assert!(left.last().is_some_and(|&hp| hp < 80.), "{}: {:?}", arms.name(), left.last());
+        assert!((run.vehicle(8).expect("mine").hp - Frame::Meerkat.hull()).abs() < 1e-9);
+    }
 }

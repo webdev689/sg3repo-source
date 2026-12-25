@@ -1,6 +1,7 @@
 //! A vehicle driven freely, wherever its driver takes it: its springs, its grip and what it runs into, as the two
 //! trials had them. Whoever moves one asks for a step at a time and is told what it struck.
 
+use super::arms::Arms;
 use super::condition::{Condition, Place};
 use super::crash::{Bump, Ground};
 use super::drive::{Controls, Feel, follow};
@@ -21,8 +22,8 @@ const CATCHES: f64 = 7.45;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Roam {
-    /// Which ordnance it came down as, and the seat of the commander who called it.
-    pub piece: usize,
+    /// The gun it came down with, and the seat of the commander who called it.
+    pub arms: Arms,
     pub by: usize,
     pub condition: Condition,
     pub(super) springs: Springs,
@@ -60,9 +61,9 @@ const fn blows(frame: Frame) -> [f64; 5] {
 }
 
 impl Roam {
-    pub(crate) fn new(piece: usize, by: usize) -> Self {
+    pub(crate) fn new(arms: Arms, by: usize) -> Self {
         Self {
-            piece,
+            arms,
             by,
             condition: Condition::default(),
             springs: Springs::default(),
@@ -75,6 +76,21 @@ impl Roam {
             quiet: 0.,
             traverse: 0.,
         }
+    }
+
+    /// Set down this fast from the air.
+    pub(crate) fn sits(&mut self, falls: f64) {
+        (self.springs.vy, self.springs.air) = (falls, 0.5);
+    }
+
+    /// Seconds since it was set down.
+    pub(crate) const fn age(&self) -> f64 {
+        self.clock
+    }
+
+    /// Off its wheels, rolling or not.
+    pub(crate) fn tumbles(&self) -> bool {
+        self.tumble.is_some()
     }
 
     /// On its side or its roof, and done rolling.
@@ -90,7 +106,7 @@ impl Roam {
 
     pub(super) fn write(&self, frame: Frame, out: &mut Writer<'_>) {
         out.open("roam", "{");
-        out.whole("piece", self.piece as u32);
+        out.text("arms", self.arms.name());
         out.whole("by", self.by as u32);
         self.condition.write(out);
         self.springs.write(frame, out);
@@ -98,7 +114,7 @@ impl Roam {
             out.number(key, value);
         }
         out.flag("hand", self.hand);
-        out.flag("tumbles", self.tumble.is_some());
+        out.flag("tumbles", self.tumbles());
         out.flag("tipped", self.tipped());
         out.close("}");
     }
@@ -261,7 +277,7 @@ impl Vehicle {
     }
 
     /// Set down on the ground as it stands, at rest.
-    pub(super) fn rest(&mut self, ground: &Ground<'_>) {
+    pub(crate) fn rest(&mut self, ground: &Ground<'_>) {
         self.motion = super::drive::Motion::default();
         self.y = ground.floor(self.x, self.z, f64::INFINITY);
         let Some(mut roam) = self.roam else { return };
