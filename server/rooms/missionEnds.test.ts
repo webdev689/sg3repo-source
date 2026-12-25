@@ -4,7 +4,7 @@ import { crewOf, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
 import { perksOf } from '../../shared/war/perks.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
-import { HOLD, WAR, bound, idsOf, pads, started, together } from './padsForTests.ts';
+import { FILES, HOLD, WAR, bound, idsOf, pads, started, together } from './padsForTests.ts';
 
 test('a mission that is over leaves none chosen, unless whoever leads has already chosen the next', async () => {
   const { ada, ben, pass, over } = await together();
@@ -205,4 +205,22 @@ test('one who left a mission is still told what became of their soldier, though 
       ['ben', 0, false, ['standing', 'standing']],
     ],
   );
+});
+
+test('a player who comes back as another commander has left the mission of the one who flew it, who is paid once', async () => {
+  const { arrives, pass, gone, paid } = pads({}, { 'ada#1': { ...FILES.ada, alias: 'Second' } });
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  pass(3.2);
+  ada.lands();
+  pass(1);
+  gone(ada);
+  const second = await arrives('ada#1', { at: 'vessel' });
+  assert.deepEqual([second.rally!.seat, second.rally!.commanders[0]!.name], [null, 'Second']);
+  pass(1);
+  assert.deepEqual([started(second), paid.map(({ alias }) => alias)], [null, ['Harrow']]);
+  await settled();
+  second.says({ at: 'pads', flight: HOLD, ready: true });
+  pass(3.2);
+  assert.deepEqual([started(second), second.rally!.seat], [2, 0], 'and they go down on one of their own');
+  assert.equal(paid.length, 1);
 });

@@ -45,7 +45,8 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
   const kept = () => {
     for (const [account, file] of Object.entries({ ...FILES, ...files })) {
       const [crew = null] = crews[account as keyof typeof FILES]?.kept.values() ?? [];
-      saves.files.set(account, JSON.stringify({ slot: 0, file: JSON.stringify(file), crew } satisfies Arrived));
+      const slot = Number(account.split('#')[1] ?? 0);
+      saves.files.set(account, JSON.stringify({ slot, file: JSON.stringify(file), crew } satisfies Arrived));
     }
   };
   kept();
@@ -76,7 +77,11 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
     load: (whose) => (accounts.down ? Promise.reject(new Error('no answer')) : saves.load(whose)),
     after: (millis, fire) => clock.after(millis, fire),
   });
-  const signIn = (account: string) => Promise.resolve({ account, name: account, slot: 0 });
+  /** A page's name is its account, and past the account's first commander its slot after a `#`. */
+  const signIn = (ticket: string) => {
+    const [account = '', slot = '0'] = ticket.split('#');
+    return Promise.resolve({ account, name: account, slot: Number(slot) });
+  };
   const { host, clock, restarts } = hosted(signIn, door, saves);
   const pages: CompanyPage[] = [];
   const arrives = async (name: string, change: Partial<Say> = {}) => {

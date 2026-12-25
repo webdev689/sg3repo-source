@@ -215,7 +215,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   const news = () => {
     for (const each of there.values()) each.owedRally = true;
   };
-  const seatOf = ({ account }: Commander) => flown?.seats.findIndex((seat) => seat.account === account) ?? -1;
+  const seatOf = ({ account, slot }: Whose) =>
+    flown?.seats.findIndex((seat) => seat.account === account && seat.slot === slot) ?? -1;
 
   function rallyFor(commander: Commander): Rally {
     const seat = seatOf(commander);
@@ -471,6 +472,9 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       forsaken?.();
       const { slot, file, ...known } = arrivedOf(saved, now()),
         { alias, pledge } = file;
+      // Whoever comes back as another of their commanders has left what the first was on.
+      for (const [seat, whose] of flown?.seats.entries() ?? [])
+        if (whose.account === account && whose.slot !== slot) flown!.left.add(seat);
       there.set(++joins, {
         ...{ player: joins, account, username, name: callsignOf(alias), slot, file, ...known, options },
         ...{ say: NOTHING, goers: [], heard: 0 },
