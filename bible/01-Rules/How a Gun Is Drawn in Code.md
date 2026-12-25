@@ -57,8 +57,8 @@ model, and one file that says how it is held, where the parts stand on it and ho
 is added to that, and is the only thing that takes long.
 
 From the kit it gets the permanent camera, the light, every sight, barrel, grip and magazine with their aimed views, the
-hand, the reload, the run, the colours and designs, an inventory picture and the play area. A plain gun of slabs, the
-test gun, is made of nothing but its folder, and proves it.
+hands, the reload, the colours and designs, an inventory picture and the play area. A plain gun of slabs, the test gun,
+is made of nothing but its folder, and proves it.
 
 - **A part is made once, for every gun.** A gun only says where it stands.
 - **No gun has a camera, a light or a check of its own.**

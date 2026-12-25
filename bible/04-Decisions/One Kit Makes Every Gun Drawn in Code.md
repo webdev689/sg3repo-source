@@ -23,16 +23,30 @@ And then:
 
 > "Also #4"
 
+Then, once the owner had seen it, with a moving picture of an M16 reloaded in first person:
+
+> "I wanna keep the original sprint animation. The transition between ready and ads should be instant. No smooth
+> animation.
+>
+> Remove the thing on the roght side of the weapon, close to the screen in ready view.
+>
+> For the reload"
+
 ## What it settles
 
 - Every gun drawn in code is made with one kit: [[How a Gun Is Drawn in Code]]. What one gun has, the next has without
   its being made again.
 - The perspective check tests the model.
-- The gun and the hand move through the reload and the run, and are drawn again for each picture.
+- The gun and both hands move through the reload, and are drawn again for each picture. The reload follows the owner's
+  example: the gun lifts and rolls, the old magazine falls out by itself, the gun tilts to show its left side, the left
+  hand brings the new magazine up and pushes it home with the palm, slaps the gun's side, and goes back to its hold.
+- The run is the game's own. Claude had drawn another, and it is gone.
+- The sights go up and come down at once, with nothing between, and the zoom with them.
+- The trial M16 has no forward assist, the round button at the back of its right side, in the hand.
 - The muzzle's fire and the room's lamps light the gun and the hand.
 - The trial M16's iron sight is shaded again in the ready view, and its aimed views again in full.
 
-It does not settle a way into the game, which was the fifth, or how each animation looks: the owner has yet to see them.
+It does not settle a way into the game, which was the fifth. The owner has yet to see the new reload.
 
 ## Claude's calls
 
@@ -42,7 +56,8 @@ Each is the owner's to change.
 | --- | --- |
 | Kick stays as the game does it: the picture moves and is not drawn again | It is the game's own handling. |
 | The reload's moments fall on the sounds the game already plays: magazine out, magazine in, bolt | The two then agree without a new sound. |
-| The run lowers the gun and turns it across the body | The game only lowered the picture. |
+| The sights go up at once in the trial's play area only, in a burst too | The game's own guns still raise them over a moment, which one of a soldier's marks lengthens and another shortens. At once in the game would leave both without that effect. |
+| The inventory picture still shows the forward assist | The owner named the ready view. |
 | The fire lights the gun for 74 thousandths of a second, and not at all with a silencer | It is as long as the game's own reflection lasts on its other guns. |
 
 Links: [[How a Gun Is Drawn in Code]], [[Weapon Perspective]], [[A Gun Takes Its Parts in Slots]],
