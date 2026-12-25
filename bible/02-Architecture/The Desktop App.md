@@ -39,6 +39,9 @@ same build a browser plays, so it is never a version behind the rooms.
   sign-in with Discord alone goes and comes back in the window ([[Accounts]]). The
   preload puts the bridge, `stargrimDesktop`, on the game's own pages alone, and the shell hears asks only from the
   game's top page, checking each again; from the launcher's, only its proof of the graphics.
+- **A page it cannot show is said in a box**, with Try again or Quit, as the window has no reload of its own: the
+  game's address did not answer, or answered with an error. A Discord sign-in the accounts refuse is said the same way,
+  and its Try again goes back to the game.
 - **It chooses how to draw.** Each platform has its order of graphics APIs: Direct3D 12 then 11 on Windows, Metal on
   the Mac, Vulkan three ways on Linux. The game's thread tells the shell, through the page, that it is asking WebGPU,
   what it got and any device lost (`requestDevice`); the page's entry passes it on from the thread's start, while the
