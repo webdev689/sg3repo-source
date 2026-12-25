@@ -1,13 +1,14 @@
 // A mission the player goes down to, played beside the campaign: a run of the same rules on ground of its own. The
 // campaign's run waits where it was, and nothing the soldier does down here is written to the player's file.
 import { fieldRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
+import { keepArmies } from '../mission/hostiles/armies.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import { MissionField } from '../mission/operations/missionField.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { holdGround } from '../mission/operations/holdGround.ts';
 import { landing, type Landing } from '../mission/operations/landings.ts';
-import { conquestGround } from '../mission/operations/conquestGround.ts';
+import { conquestGround, type ConquestGround } from '../mission/operations/conquestGround.ts';
 import { planConquest } from '../mission/operations/conquestPlan.ts';
 import { provinces } from '../mission/operations/provinces.ts';
 import { generateRegion } from '../mission/operations/regions.ts';
@@ -131,7 +132,7 @@ export class Deployment {
   readonly pen: FieldG;
   readonly field: MissionField;
   readonly play: Play;
-  private readonly ground: MissionGround & Partial<SortieGround>;
+  private readonly ground: MissionGround & Partial<SortieGround & ConquestGround>;
   private readonly world: World;
 
   constructor(pen: FieldG, play: Play, ground: MissionGround) {
@@ -142,6 +143,7 @@ export class Deployment {
 
   /** Puts the soldiers down at the start. */
   land(options: MissionOptions) {
+    keepArmies(this.ground.conquest?.sides);
     const odds = this.play.land(this.ground, options);
     this.field.reset();
     return { ...this.now(), odds };
