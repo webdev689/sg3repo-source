@@ -4,7 +4,17 @@
  * every route to what its entry declares, so no answer repeats a check.
  */
 
-import { COURT, MISSION, RUN, VESSEL, missionRoom, runRoom, slotOf, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import {
+  COURT,
+  MISSION,
+  RUN,
+  VESSEL,
+  missionRoom,
+  runRoom,
+  slotOf,
+  soloRoom,
+  vesselRoom,
+} from '../../shared/rooms/roomNames.ts';
 import { commanders, deleteCommander } from './commanders.ts';
 import { companyOf, leave } from './companies.ts';
 import { crew } from './crews.ts';
@@ -114,13 +124,16 @@ async function ticket({ request, deps, now }: Asked, session: Session): Promise<
   if (
     typeof named !== 'string' ||
     !ROOM.test(named) ||
-    [runRoom(''), vesselRoom(''), missionRoom('')].some((own) => named.startsWith(own))
+    [runRoom(''), soloRoom(''), vesselRoom(''), missionRoom('')].some((own) => named.startsWith(own))
   )
     return refused(400, 'Name the room to join.');
-  const theirs = named === VESSEL ? vesselRoom : named === MISSION ? missionRoom : null;
-  const company = theirs && (await companyOf(deps.database, session.account));
-  if (theirs && !company) return refused(403, 'You are not in a Company.');
-  const room = named === RUN ? runRoom(session.account) : company ? theirs(company.id) : named;
+  const company = named === VESSEL || named === MISSION ? await companyOf(deps.database, session.account) : null;
+  let room = named;
+  if (named === RUN) room = runRoom(session.account);
+  else if (company) room = (named === VESSEL ? vesselRoom : missionRoom)(company.id);
+  else if (named === VESSEL) return refused(403, 'You are not in a Company.');
+  // Who is in no Company flies their missions in a room of their own.
+  else if (named === MISSION) room = soloRoom(session.account);
   // A page from before the slots names none: it plays the first.
   const slot = slotOf(asked?.['slot'] ?? 0);
   if (slot === null) return refused(400, 'Name the commander to join with.');

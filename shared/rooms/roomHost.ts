@@ -95,13 +95,22 @@ const KEEP_TRIES = 30;
  *  then, at once when its player leaves or joins again. */
 export const KEEP_APART_MS = 3000;
 
-/** An account's files not kept yet, the newest of each commander by its slot, whose each is, and when none is left. */
+/** An account's files not kept yet, the newest of each commander by its slot and each that counts by itself, whose each
+ *  is, and when none is left. */
 interface Keeping {
-  readonly files: Map<number, { readonly file: string; readonly held: Held }>;
+  readonly files: Map<unknown, Waiting>;
   done: Promise<void>;
   /** Ends the wait between two keeps, and has no more of them. */
   hurry: () => void;
   hurried: boolean;
+}
+
+interface Waiting {
+  readonly slot: number;
+  readonly file: string;
+  readonly held: Pick<Held, 'first'>;
+  /** Told whether it was kept, or that it is let go. */
+  readonly over: (kept: boolean) => void;
 }
 
 /** A socket the host holds: waiting to say hello, signing in, or playing as a player. */
@@ -337,14 +346,24 @@ export class RoomHost {
    *  waiting to be kept. */
   private keepSaved(held: Held): void {
     const file = this.call(() => this.door.kept(held.player));
-    if (file === undefined || file === null) return;
     const { account, slot } = held.commander;
-    const waiting = this.keeping.get(account);
-    if (waiting) return void waiting.files.set(slot, { file, held });
+    if (file) this.keepSoon(account, slot, { slot, file, held, over: () => undefined });
+  }
+
+  /** Keeps `file` for a commander, here or not, beside whatever else of theirs waits to be: whether it was, in the
+   *  end. */
+  keep({ account, slot }: Signed, file: string): Promise<boolean> {
+    return new Promise((over) => this.keepSoon(account, over, { slot, file, held: { first: false }, over }));
+  }
+
+  /** Has `waiting` kept, in place of what waits under the same `key`. */
+  private keepSoon(account: string, key: unknown, waiting: Waiting): void {
+    const before = this.keeping.get(account);
+    if (before) return void before.files.set(key, waiting);
     // Handed over now, before anything is awaited: a player let go has their socket closed straight after, and a room
     // alone keeps over that socket's port.
     const keeping: Keeping = {
-      files: new Map([[slot, { file, held }]]),
+      files: new Map([[key, waiting]]),
       done: Promise.resolve(),
       hurry: () => (keeping.hurried = true),
       hurried: false,
@@ -359,10 +378,11 @@ export class RoomHost {
     const { files } = keeping;
     let tries = 0;
     for (let next = files.entries().next().value; next; next = files.entries().next().value) {
-      const [slot, saved] = next;
-      const { file, held } = saved;
+      const [key, saved] = next;
+      const { slot, file, held } = saved;
+      let kept = false;
       try {
-        if (await this.hosting.saves.keep({ account, slot }, file, held.first)) held.first = false;
+        if ((kept = await this.hosting.saves.keep({ account, slot }, file, held.first))) held.first = false;
         else console.error("The player's file was refused, and is not kept.");
       } catch (error) {
         if (tries++ === 0) console.error("The room could not keep the player's file, and tries again:", error);
@@ -374,7 +394,8 @@ export class RoomHost {
         console.error("The player's file could not be kept, and is let go.");
       }
       tries = 0;
-      if (files.get(slot) === saved) files.delete(slot);
+      if (files.get(key) === saved) files.delete(key);
+      saved.over(kept);
       await this.apart(keeping);
     }
     this.keeping.delete(account);

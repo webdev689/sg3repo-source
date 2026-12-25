@@ -3,6 +3,7 @@
 import type { HoldGate } from '../../rules/operation.ts';
 import type { Point } from '../render/g.ts';
 import { gold, ice, red } from './draw.ts';
+import { drawFinds } from './finds.ts';
 import { g, prefs, run } from './frame.ts';
 import { struck } from './holdHud.ts';
 import { grade } from './level.ts';
@@ -51,5 +52,6 @@ export function drawHold() {
     t: hold.t,
   });
   for (const gate of hold.gates) grille(gate, hold.t);
+  drawFinds(hold.finds);
   wayOut(exit, t);
 }

@@ -3,7 +3,7 @@
 
 import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 import { CLOSES, type Close } from '../../shared/rooms/closes.ts';
-import { COURT, missionRoom, runRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
+import { COURT, missionRoom, runRoom, soloRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { addressKey, addressOf, networkKey } from '../accounts/address.ts';
 import type { Counter } from '../accounts/limits.ts';
 import { pageAllowed } from '../accounts/pages.ts';
@@ -25,9 +25,9 @@ export type Front = { readonly answer: Response } | { readonly refuse: Close } |
 
 const ROOM_PATH = /^\/room\/([^/]+)$/;
 
-/** A player's own room, named after their account, or their Company's vessel or its mission, named after it: a ticket
- *  for any is given to them alone. */
-const KINDS = [runRoom(''), vesselRoom(''), missionRoom('')].join('|');
+/** A player's own two rooms, named after their account, or their Company's vessel or its mission, named after it: a
+ *  ticket for any is given to them alone. */
+const KINDS = [runRoom(''), soloRoom(''), vesselRoom(''), missionRoom('')].join('|');
 const OWN_ROOM = new RegExp(`^(${KINDS})([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$`);
 
 /** The room a request asks to join, by its address, `/room/<name>`, if it is one that exists. */
@@ -39,8 +39,14 @@ export function roomOf(url: string): string | null {
 /** The Company whose vessel, or whose mission, the room `name` is, or null for any other room. */
 export function companyIn(name: string): { readonly company: string; readonly place: 'vessel' | 'mission' } | null {
   const [, kind, company] = OWN_ROOM.exec(name) ?? [];
-  if (company === undefined || kind === runRoom('')) return null;
+  if (company === undefined || kind === runRoom('') || kind === soloRoom('')) return null;
   return { company, place: kind === vesselRoom('') ? 'vessel' : 'mission' };
+}
+
+/** The account whose own missions the room `name` runs, or null for any other room. */
+export function soloIn(name: string): string | null {
+  const [, kind, account] = OWN_ROOM.exec(name) ?? [];
+  return kind === soloRoom('') ? account! : null;
 }
 
 /** What a copy of the city with no place for the player answers, for the next to be asked. */

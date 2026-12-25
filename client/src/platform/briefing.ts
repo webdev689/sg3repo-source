@@ -83,7 +83,7 @@ export interface BriefCompany {
   readonly flown: 'yours' | 'theirs' | null;
 }
 export interface BriefingMenu {
-  /** The player's Company musters here: what it does is told in `company`. */
+  /** The mission is a room's, the Company's or the player's own: how it stands there is told in `company`. */
   readonly shared: boolean;
   /** Where the chart is set to land, empty where only whoever leads has chosen. */
   readonly world: string;
@@ -100,6 +100,8 @@ export interface BriefingMenu {
   readonly gun: { readonly name: string; readonly icon: number; readonly fit?: ArmoryChoice };
   readonly frags: number;
   readonly patches: number;
+  /** What the player brings to call down, by name, in the order it is called. */
+  readonly support: readonly string[];
   readonly steady: boolean;
   readonly touch: boolean;
 }

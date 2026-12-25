@@ -56,6 +56,19 @@ const octagon = Array.from({ length: 9 }, (_, i) => {
   return [Math.cos(a), Math.sin(a)] as const;
 });
 
+/** Where each splinter of Shards stands, its half width, how high it reaches and how far it leans. */
+const splinters = [
+  [0, 0, 5.4, 34, 3],
+  [-8, 2, 4, 23, -5],
+  [8, -2, 3.6, 19, 6],
+] as const;
+const quarter = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+] as const;
+
 // Model coordinates in centimetres. +Z is the stamped face. Both sides of a
 // recovery carry the same markings. At a distance keep its outline and band.
 function hardware(g: G, pose: Pose, drop: FieldDrop, color: string, detail: boolean) {
@@ -128,6 +141,44 @@ function hardware(g: G, pose: Pose, drop: FieldDrop, color: string, detail: bool
       }
       break;
     }
+    case 'shards': {
+      // Crystal splinters stood in a cracked stub of rock, each cut to four faces and a point.
+      box(0, 2.4, 0, 24, 4.8, 17, iron);
+      for (const [u, d, wide, high, lean] of splinters) {
+        const top = at(u + lean, high, d * 0.6),
+          mid = (a: number, b: number) => at(u + lean * 0.6 + wide * a, high * 0.72, d * 0.8 + wide * b),
+          low = (a: number, b: number) => at(u + wide * a * 0.7, 3, d + wide * b * 0.7);
+        for (let i = 0; i < 4; i++) {
+          const [a, b] = quarter[i]!,
+            [e, f] = quarter[(i + 1) % 4]!,
+            tint = i % 2 ? color : '#4fae9f';
+          g.quad(low(a, b), low(e, f), mid(e, f), mid(a, b), tint);
+          g.tri(mid(a, b), mid(e, f), top, i % 2 ? '#dffff7' : color);
+        }
+      }
+      break;
+    }
+    case 'weapon': {
+      // A long hard case, ribbed and latched, with a rifle's outline on each of its broad faces.
+      box(0, 13, 0, 82, 24, 13, '#2b3640');
+      box(0, 13, 0, 84, 3, 14, iron);
+      for (const end of sides) {
+        box(end * 37, 13, 0, 5, 27, 15, trim);
+        box(end * 9, 26.5, 0, 2.4, 4, 3.4, iron);
+      }
+      box(0, 28.6, 0, 20.4, 2.2, 3.4, iron);
+      for (const side of sides) {
+        const d = side * 7.3;
+        mark(-25, 14.6, d, 48, 3.4, color);
+        mark(-25, 9.4, d, 9, 5.4, color);
+        mark(-6, 7.4, d, 5, 7.4, color);
+        if (!detail) continue;
+        for (const u of [-30, 27]) box(u, 13, side * 7.4, 4.4, 6.4, 1.6, trim);
+        mark(3, 18, d, 11, 2.2, color);
+        mark(-32, 3.4, side * 6.7, 64, 1, trim);
+      }
+      break;
+    }
     case 'medkit': {
       // Sealed packet. A pale cross is legible on either face. Grade is
       // repeated in the crimp and tabs so the beam can stay thin.
@@ -171,7 +222,7 @@ function hardware(g: G, pose: Pose, drop: FieldDrop, color: string, detail: bool
   }
 }
 
-const ridge = { credits: 0.29, alloy: 0.17, medkit: 0.28, ammo: 0.17 };
+const ridge = { credits: 0.29, alloy: 0.17, shards: 0.34, weapon: 0.32, medkit: 0.28, ammo: 0.17 };
 // Below ten pixels across, keep the metal, silhouette and band without
 // sampling subpixel buckles or engraving. These shapes still have depth.
 function distant(g: G, pose: Pose, drop: FieldDrop, color: string) {
@@ -186,6 +237,14 @@ function distant(g: G, pose: Pose, drop: FieldDrop, color: string) {
     case 'alloy':
       g.box(x, y + 0.04, z, 0.4, 0.08, 0.25, trim, yaw);
       g.box(x, y + 0.12, z, 0.36, 0.08, 0.12, color, yaw);
+      break;
+    case 'shards':
+      g.rod([x, y, z], [x, y + 0.32, z], 0.07, color, 4);
+      g.rod([x, y, z], [x - 0.13, y + 0.2, z], 0.05, color, 4);
+      break;
+    case 'weapon':
+      g.box(x, y + 0.13, z, 0.84, 0.25, 0.14, '#2b3640', yaw);
+      g.box(x, y + 0.16, z, 0.5, 0.05, 0.15, color, yaw);
       break;
     case 'medkit':
       g.box(x, y + 0.135, z, 0.36, 0.27, 0.08, '#426059', yaw);
@@ -274,7 +333,7 @@ export function drawFieldLoot(g: G, drops: readonly FieldDrop[], t: number, stea
   for (const drop of drops) {
     if (t < drop.born) continue;
     const pose = lootPose(drop, t, steady);
-    const height = drop.kind === 'credits' || drop.kind === 'alloy' ? 0.6 : beams[supplyTier(drop.tier)];
+    const height = drop.kind === 'medkit' || drop.kind === 'ammo' ? beams[supplyTier(drop.tier)] : 0.6;
     const half = (height + ridge[drop.kind]) * 0.5;
     const screen = g.project(pose.x, pose.y + half, pose.z);
     const radius = half + 0.88;

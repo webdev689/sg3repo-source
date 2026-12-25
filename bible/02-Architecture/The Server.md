@@ -56,6 +56,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     they give a member for `vessel` ([[The Shared Vessel]]).
   - `mission-<Company>`: the pads and the mission of a Company, its own four at most, by a ticket for `mission` given
     the same way ([[The Shared Mission]]).
+  - `solo-<account>`: the same for a player in no Company, whose ticket for `mission` names it.
 - **A room's object** (`roomObject.ts`) is a Durable Object on SQLite, declared by `exports` in `wrangler.jsonc`. It
   holds the room in its memory alone and keeps nothing in storage. Its WebAssembly is made at the first join. Sockets
   are accepted the standard way, not to hibernate: a room ticks while anyone plays, which keeps it awake, and with no

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { findsAt } from '../../../../shared/missionPay.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import type { FieldPart } from './fieldDamage.ts';
 import { chartPixels } from './groundChart.ts';
@@ -58,6 +59,34 @@ test('the rules take the mission of each kind of land, and the soldier stands wh
       plan.camps.map(({ size, nests }) => [size, campRadius[size], nests.length]),
     );
     assert.equal(caches.length, plan.caches.length);
+  }
+});
+
+test('a mission’s Alloy and Shards lie apart, on ground a soldier can walk to, and the Shards off everyone’s way', () => {
+  for (const { at, plan, level, seed } of made) {
+    const { finds, ground, camps, caches, jobs } = plan,
+      told = landed(plan, seed).sortie!.finds;
+    assert.deepEqual(
+      told.map(({ kind, count, taken }) => [kind, count, taken]),
+      finds.map(({ kind, count }) => [kind, count, null]),
+      at,
+    );
+    for (const [i, { x, z }] of finds.entries()) {
+      assert.ok(distance(told[i]!, { x, z }) < 0.01, at);
+      assert.equal(ground.room[ground.near({ x, z })], 2, `${at}: nobody can stand there`);
+      for (const other of finds.slice(i + 1)) assert.ok(distance(other, { x, z }) > 5, `${at}: two as one`);
+    }
+    const [shards, alloy] = (['shards', 'alloy'] as const).map((kind) => finds.filter((find) => find.kind === kind));
+    assert.deepEqual([shards!.length, alloy!.length], [findsAt(level).shards, findsAt(level).alloy], at);
+    for (const find of shards!)
+      for (const spot of [...camps, ...caches, ...jobs]) assert.ok(distance(find, spot) > 40, `${at}: in the way`);
+    const cases = finds.filter(({ kind }) => kind === 'weapon'),
+      strongest = Math.max(...camps.slice(1).map(({ size }) => campRadius[size]));
+    assert.equal(cases.length, 1, at);
+    assert.ok(
+      camps.slice(1).some((camp) => campRadius[camp.size] === strongest && distance(camp, cases[0]!) < 26),
+      `${at}: a weapon case that nobody guards`,
+    );
   }
 });
 

@@ -13,6 +13,7 @@ import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
 import { dressed } from './crews.ts';
+import { pay } from './earnings.ts';
 import { PLACE_MS, stay } from './places.ts';
 import { keepSave } from './saves.ts';
 
@@ -144,8 +145,8 @@ test('gear is handed out aboard, outside the city, and never made', async () => 
   assert.equal((await crew(nothing)).status, 400);
 });
 
-test('what a file says of a mission is settled once, and a drill is learned aboard, outside the city', async () => {
-  const { crew, save, clock } = await world();
+test('what became of those a mission took is settled once, and a drill is learned aboard, outside the city', async () => {
+  const { crew, deps, id: account, clock } = await world();
   const page = (body: unknown) => () => ({ getItem: () => body as string, setItem: () => undefined });
   const [lead] = (JSON.parse((await crew()).body['crew'] as string) as Roster).soldiers;
   clock.now += PLACE_MS + 1;
@@ -156,7 +157,9 @@ test('what a file says of a mission is settled once, and a drill is learned aboa
     (each) => diagnose(sent, [], each).outcome === 'injured',
   )!;
   const sortie = { ...{ id: mission, at: clock.now, place: 'Relay', objective: 'Clear the route' } };
-  await save({ ...file, sorties: [{ ...sortie, primary: true, credits: 0, team: [sent] }] });
+  const flown = { ...sortie, primary: true, credits: 0, team: [sent] };
+  const paid = { alias: file.alias, credits: 0, alloy: 0, shards: 0, sortie: flown };
+  await pay(deps.database, account, savedGame(0), JSON.stringify(paid));
   const settled = (await crew()).body['crew'];
   const [bunk] = quarters(page(settled), 'Mariner')!.bunks;
   assert.deepEqual([bunk!.injury, bunk!.recoveryUntil], ['Burn', clock.now + HEALS]);

@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { sortieOf } from '../../shared/crew/sortie.ts';
+import type { Planned } from '../../shared/rooms/rally.ts';
+import { payOf, type Result } from './missionPay.ts';
+
+const planned: Planned = { at: 'kestrel/high-kite', kind: 'open', level: 2, drop: null, day: 20_000, won: 0 };
+const fate = {
+  status: 'standing',
+  maxHp: 100,
+  damage: 30,
+  downs: 0,
+  kills: 6,
+  lastStand: false,
+  cause: 'fire',
+} as const;
+/** Two commanders' soldiers on the four pads in turn. Both crews have somebody by the first's id. */
+const team = ['s1-1', 's1-1', 's2-2', 's2-9'].map((id, pad) => ({
+  seat: pad % 2,
+  id,
+  name: `Ivo ${pad}`,
+  call: `Vale ${pad}`,
+}));
+const result: Result = {
+  ...{ primary: true, won: true, alloy: 12, shards: 10, weapons: [0] },
+  team: team.map((_none, pad) => ({ ...fate, rescued: pad ? [] : [1, 2] })),
+};
+const flown = { planned, team, result, ended: true };
+const done = { id: 'm1', at: 1_766_600_000_000 };
+const pay = (change: object = {}, there = true, seat = 0) => {
+  const { credits, alloy, shards, sortie } = payOf({ ...flown, ...change }, { seat, there, alias: null }, done);
+  assert.deepEqual(sortieOf(JSON.parse(JSON.stringify(sortie))), sortie, 'the accounts take it as it is said');
+  return { paid: [credits, alloy, shards], sortie };
+};
+
+test('a mission pays by its difficulty and how it came out, and each what they were there for', () => {
+  assert.deepEqual(pay().paid, [140, 12, 10]);
+  assert.deepEqual(pay({ planned: { ...planned, level: 4 } }).paid, [320, 12, 10]);
+  const lost = { result: { ...result, won: false } };
+  assert.deepEqual(pay(lost).paid, [35, 0, 10], 'nobody came out: a quarter, and what they carried stays there');
+  assert.deepEqual(pay({ result: { ...result, won: false, primary: false } }).paid, [0, 0, 10]);
+  assert.deepEqual(pay({}, false).paid, [0, 0, 10], 'one who had left it long before');
+  assert.deepEqual(pay({ ended: false }).paid, [0, 0, 10], 'everyone left it');
+});
+
+test('a weapon is theirs who opened the case, were there and won, once one of their own brings it out', () => {
+  const weapon = (...how: Parameters<typeof pay>) => pay(...how).sortie.weapon;
+  assert.equal(weapon(), 2, 'at the difficulty it was flown at');
+  assert.equal(weapon({}, true, 1), undefined, 'the other never opened it');
+  assert.equal(weapon({}, false), undefined, 'one who had left it long before');
+  assert.equal(weapon({ ended: false }), undefined, 'everyone left it');
+  assert.equal(weapon({ result: { ...result, won: false } }), undefined);
+  const lost = (...pads: number[]) => ({
+    result: { ...result, team: result.team.map((one, pad) => (pads.includes(pad) ? { ...one, status: 'left' } : one)) },
+  });
+  assert.equal(weapon(lost(0)), 2, 'their squadmate brought it');
+  assert.equal(weapon(lost(0, 2)), undefined, 'none of theirs came back');
+});
+
+test('each commander is told what became of everyone, their own by the ids their crew has them under', () => {
+  const [hers, theirs] = [pay().sortie, pay({}, true, 1).sortie];
+  assert.deepEqual(
+    hers.team.map(({ id }) => id),
+    ['s1-1', 'other-1', 's2-2', 'other-3'],
+  );
+  assert.deepEqual(
+    theirs.team.map(({ id }) => id),
+    ['other-0', 's1-1', 'other-2', 's2-9'],
+  );
+  assert.deepEqual(
+    [hers.team[0]!.rescued, theirs.team[0]!.rescued],
+    [
+      ['other-1', 's2-2'],
+      ['s1-1', 'other-2'],
+    ],
+  );
+  const { id, at, place, objective, primary, credits } = hers;
+  assert.deepEqual({ id, at }, done);
+  assert.deepEqual([place, objective, primary, credits], ['High Kite, Kestrel', 'Open country', true, 140]);
+  assert.equal(pay({ ended: false }).sortie.primary, false, 'a mission everyone left is none they won');
+});

@@ -1,5 +1,6 @@
-// A mission a Company shares, as its page plays it: the run goes on in the Company's room whatever one player does, so
-// the pause menu only takes the player's hands off their soldier, and only leaving is leaving.
+// A mission a room runs, as a page plays it. A Company's goes on whatever one player does, so the pause menu only takes
+// the player's hands off their soldier, and only leaving is leaving. One who is on it alone stops it: the room takes no
+// tick without them.
 import { type Start, toldOf } from '../../../shared/rooms/rally.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { SharedMission } from '../rules/company.ts';
@@ -26,7 +27,10 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
   let menu = false;
   return {
     members: start.soldiers.map(toldOf),
-    company: { seat, names: start.names, owners: start.soldiers.map((soldier) => soldier.seat) },
+    company: {
+      ...{ seat, names: start.names, owners: start.soldiers.map((soldier) => soldier.seat) },
+      level: start.planned.level,
+    },
     land(ground) {
       link.lands(rules, ground);
       return start.seed;
@@ -34,6 +38,7 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
     tick({ acts = [], ...held }) {
       for (const act of acts) if (act === 'pause') menu = !menu;
       const rest = acts.filter((act) => act !== 'pause');
+      if (menu && !rest.length && start.names.length === 1) return;
       link.tick(menu ? { acts: rest } : { ...held, acts: rest });
     },
     events() {

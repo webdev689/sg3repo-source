@@ -1,6 +1,7 @@
-// What a commander's missions did to the Starfarers who went, as their saved file says it. Whoever runs the mission
-// writes it there, as it writes what the mission paid. The crew's debrief reads it from there, once (`debrief.ts`).
+// What a mission did to the Starfarers who went, as the room that ran it has the accounts keep it beside what it paid
+// (`server/rooms/missionPay.ts`). The crew's debrief reads it from there, once (`debrief.ts`).
 import { type Limb, limbs } from './medical.ts';
+import { difficultyLevels } from './commanderCareer.ts';
 import { crewLabel as label, crewRow as row } from './starfarer.ts';
 
 /** How they got back: on their feet, carried aboard, or not at all. */
@@ -42,10 +43,6 @@ export interface Sortie {
   readonly team: readonly Sent[];
 }
 
-/** The missions a file keeps, the newest last: as many as the rules carry in a save with four in each
- *  (`crates/mission/src/profile.rs`). The crew settles them at its next ask. */
-export const SORTIES_MOST = 3;
-
 const whole = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;
 const amount = (value: unknown): value is number =>
@@ -74,8 +71,10 @@ export function sortieOf(raw: unknown): Sortie | null {
   if (!team.length || team.length > 4 || ids.size !== team.length) return null;
   if (!label(id) || !amount(at) || !label(place) || !label(objective) || typeof primary !== 'boolean') return null;
   if (!whole(credits)) return null;
+  const weapon = raw['weapon'];
+  const found = whole(weapon) && weapon < difficultyLevels.length ? { weapon } : {};
   const sent = team.flatMap((each) =>
     each ? [{ ...each, rescued: each.rescued.filter((other) => other !== each.id && ids.has(other)) }] : [],
   );
-  return sent.length === team.length ? { id, at, place, objective, primary, credits, team: sent } : null;
+  return sent.length === team.length ? { id, at, place, objective, primary, credits, ...found, team: sent } : null;
 }

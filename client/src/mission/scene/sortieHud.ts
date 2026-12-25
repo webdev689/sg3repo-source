@@ -4,6 +4,7 @@
 import type { SortieJob, SortieState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';
+import { foundLine, takes } from './finds.ts';
 import { ctx, edge } from './frame.ts';
 import { strip } from './strip.ts';
 import { type Crewed, tasksLeft, tended } from './sortieTasks.ts';
@@ -87,8 +88,11 @@ const does = {
 
 export function sortieHint(run: Sent, use: string): Prompt | undefined {
   if (!sent(run) || run.sortie.outcome) return;
-  const { use: offer, exit } = run.sortie;
-  if (offer) return [`${use}   Hold · ${does[offer.does]}`, { progress: offer.held / offer.seconds }];
+  const { use: offer, exit, finds } = run.sortie;
+  if (offer) {
+    const what = offer.does === 'take' ? takes(run.p, finds) : does[offer.does];
+    return [`${use}   Hold · ${what}`, { progress: offer.held / offer.seconds }];
+  }
   return wayHint(run, exit);
 }
 
@@ -108,7 +112,7 @@ function told(run: On, job: SortieJob): [title: string, hint: string] {
 /** The wrist's tasks: two at a time, and the map marks them all. */
 export function sortieOrders(run: Sent, use: string, tracked = -1): Orders {
   if (!sent(run)) return ['', [], '', ''];
-  const { exit, jobs } = run.sortie;
+  const { exit, jobs, finds } = run.sortie;
   if (exit.phase !== 'locked') return wayOrders(run, exit, use);
   const left = tasksLeft(run, tracked),
     [first] = left;
@@ -121,6 +125,6 @@ export function sortieOrders(run: Sent, use: string, tracked = -1): Orders {
     `Jobs ${jobs.length - left.length} / ${jobs.length}`,
     left.slice(0, 2).map(({ job, id, at }) => stop(run, at, ...told(run, job), { mark: id })),
     first ? lines[first.job.task] : '',
-    'Kill whoever calls before it is heard.',
+    foundLine(finds) || 'Kill whoever calls before it is heard.',
   ];
 }

@@ -13,6 +13,8 @@ export function lootColor(item: LootLabel): string {
   if (item.kind === 'alloy') return '#aed3df';
   if (item.kind === 'shards') return '#90ebd7';
   if (item.kind === 'ammo') return '#ff9a3c';
+  // Shut until it is home, so of no rarity's colour.
+  if (item.kind === 'weapon') return '#fff3d6';
   return colors[supplyTier(item.tier)]!;
 }
 
@@ -38,6 +40,12 @@ export const lootDies: Record<LootLabel['kind'], readonly string[]> = {
     'M3 2H21L23 4V20L21 22H3L1 20V4Z',
     'M3 4H21V6H3Z M3 8H5V17H3Z M19 8H21V17H19Z M3 19H21V20H3Z M10 7H14V11H17V14H14V17H10V14H7V11H10Z',
     'M3 4H21V5H3Z M10 7H14V11H17V12H7V11H10Z',
+  ],
+  // A long case with a rifle on its lid.
+  weapon: [
+    'M1 6H8V4H16V6H23V20H1Z',
+    'M9 5H15V6H9Z M2 7H22V9H2Z M2 10H4V17H2Z M20 10H22V17H20Z M2 18H22V19H2Z M5 12H19V14H13L12 17H10L10.5 14H8L6 16H5Z',
+    'M2 7H22V8H2Z M5 12H19V13H5Z',
   ],
   // The Ammo Crate's lid over its three rounds.
   ammo: [
