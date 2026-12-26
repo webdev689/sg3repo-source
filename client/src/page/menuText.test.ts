@@ -323,11 +323,8 @@ test('the pack offers a reload or draw only when a carried gun can be used on re
   const primary = { name: 'Rifle', icon: 3, mag: 20, feed: 'Rounds', ammo: 11, active: true, action: 'idle' };
   const support = { ...primary, name: 'Gatling', active: false };
   const run = deployedAt('boss', { primary, support, canOperate: true });
-  const items = packItems(run);
-  assert.deepEqual(
-    items.slice(0, 2).map((item) => item.action),
-    ['reload', 'secondary'],
-  );
+  assert.equal(packItems(run)[0]?.action, 'reload');
+  assert.equal(packItems({ ...run, primary: { ...primary, active: false } })[0]?.action, 'primary');
   assert.equal(packItems({ ...run, primary: { ...primary, ammo: 20 } })[0]?.action, undefined);
   assert.ok(packItems({ ...run, canOperate: false }).every((item) => !item.action));
   assert.deepEqual(packItems({ ...run, step: 'orbit' }), []);
@@ -347,12 +344,10 @@ test('only the in-hand gun with a field snapshot offers weapon inspection', () =
   const run = deployedAt('boss', { primary, support, canOperate: true });
   const items = packItems(run);
   assert.equal(items[0]?.effects, effects);
-  assert.equal(items[1]?.effects, undefined);
   assert.equal(items[0]?.action, 'reload');
   assert.match(pausedCard(run, freshPrefs(false)), /id="inspectBuffs" aria-controls="packBuffs"/);
   const swapped = packItems({ ...run, primary: { ...primary, active: false }, support: { ...support, active: true } });
   assert.equal(swapped[0]?.effects, undefined);
-  assert.equal(swapped[1]?.effects, effects);
   const carried = pausedCard(
     { ...run, primary: { ...primary, active: false }, support: { ...support, active: true }, inspectBuffs: true },
     freshPrefs(false),
@@ -540,8 +535,8 @@ test('the field pack and debrief ignore retired stock without converting it to m
   const field = { credits: 317, alloy: 38, plate: [2, 1, 2, 1, 2], medkit: [1, 2, 1, 0, 0] };
   const run = deployedAt('boss', { primary, support, haul: { bank, field } });
   const items = packItems(run).filter((item) => item.available);
-  assert.equal(items.length, 8);
-  assert.equal(new Set(items.map((item) => item.id)).size, 8);
+  assert.equal(items.length, 7);
+  assert.equal(new Set(items.map((item) => item.id)).size, 7);
   const loot = items.filter((item) => item.id.startsWith('Loot'));
   assert.equal(loot.length, 5);
   assert.ok(loot.every((item) => !item.action && item.detail.includes('Carried')));
@@ -629,7 +624,7 @@ test('equipped items stay out of the field pack and stats follow each weapon def
     ['Lootcredits0', 'Lootalloy0', 'Lootmedkit2', 'Lootmedkit1', 'Lootmedkit0'],
   );
   assert.match(inspectItem(items[0]!), /Magazine.*188 RPM.*1.56 s/);
-  assert.match(inspectItem(items[1]!), /500 RPM.*2.72 s/);
+  assert.match(inspectItem(packItems({ ...run, primary: support })[0]!), /500 RPM.*2.72 s/);
   assert.match(inspectItem(bag[2]!), /Rare Medpatch.*Utility × 3\/3 · 75% max HP/);
   assert.equal(bag.find((i) => i.id === 'Lootcredits0')?.count, '37');
   assert.equal(field.credits, 37);
