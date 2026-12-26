@@ -38,7 +38,7 @@ so a deploy that stops there leaves the game as the last one left it.
 2. **The art's files.** `tools/stargrim/art.py` asks the art for each file its table names, and puts each it lacks
    into the bucket, staged from the handoff's downloads ([[Checking the Stargrim Builds]]), which are fetched only
    then: a deploy that adds no art fetches nothing. It then asks again for each file it put, and stops the deploy if
-   the art still lacks one. A download is tried three times.
+   the art still lacks one. A download is tried four times, over two minutes.
 3. **The domain.** `stargrim.com` must be active in the Cloudflare account and the key able to read it, or the deploy
    stops ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]).
 4. **The patch notes**: the newest merged pull requests' patch notes, read from GitHub
