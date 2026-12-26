@@ -70,6 +70,13 @@ test('the map verifies the promised majority change, reach, defender, ground, re
   while (holdings(reduced).get('Crimson')! > 13)
     reduced = { ...reduced, held: occupied(reduced, other.pop()!, 'Jovian') };
   assert.ok(legal(reduced));
+  // One of thirteen regions is already being defended. The Council cannot put a second at risk.
+  for (const attacker of ['Lattice', 'Jovian'] as const) {
+    const { fronts } = warWith({ region: other[0]!, attacker, defender: 'Crimson' });
+    const threatened = { ...reduced, fronts };
+    assert.ok(!legal(threatened));
+    assert.ok(targetable(threatened, 'Dorset', gate.region), 'the ordinary war still uses actual holdings');
+  }
   reduced = { ...reduced, held: occupied(reduced, other.pop()!, 'Jovian') };
   assert.ok(!legal(reduced));
   assert.ok(targetable(reduced, 'Dorset', gate.region), 'ordinary attacks remain possible at twelve');

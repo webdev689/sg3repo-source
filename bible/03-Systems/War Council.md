@@ -49,8 +49,9 @@ launch must wait for another mission. Both the front and the council must still 
 - At midnight UTC each faction gets up to three reachable regions, preferring different outcomes, planets and
   opponents. The order rotates each round. A tie goes to the earlier published proposal. One vote can win.
 - A target must still have its original defender and offer the same change of control. A current fight, a region
-  at rest, the planet under the Axis or a defender down to twelve regions with ground rules it out. The eight-region
-  protection of ordinary attacks stays in force separately.
+  at rest or the planet under the Axis rules it out. Exclude ground regions already under attack when counting a
+  defender's territory. With twelve or fewer left, the council cannot direct an attack there. Ordinary attacks
+  keep their own eight-region protection.
 - The most popular eligible target gets the next regular attack. A defender already at its limit is skipped. Where
   every rival is busy, the council can redirect the attack only within the ordinary draw's defender. A backed
   alternative can take the order. If none qualify, the order lapses and the ordinary war chooses.

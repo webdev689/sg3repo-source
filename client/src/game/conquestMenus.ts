@@ -265,7 +265,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
         ) + 14;
       cursor =
         say(
-          `The council cannot target a faction with ${COUNCIL_REFUGE} or fewer regions. Open a launched front with F, or R for the reserve.`,
+          `A defender needs more than ${COUNCIL_REFUGE} regions outside active attacks. Open a launched front with F, or R for the reserve.`,
         ) + 7;
       cursor = heading('Lattice', left, cursor + 14, span);
       emblem(ui, 'Lattice', left + 17, cursor + 15, 26);
