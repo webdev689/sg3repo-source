@@ -250,8 +250,12 @@ impl Run {
         }
         let Brunt { shove: [x, z], singed, from, told, .. } = self.brunt;
         if singed > 0. && self.t - told >= 0.25 {
-            (self.brunt.singed, self.brunt.told) = (0., self.t);
-            self.harm(Cause::Fire, from[0], from[1], singed);
+            self.brunt.singed = 0.;
+            // A hull burns once, however many of those in it the fire reaches.
+            if !self.crew().any(|own| self.t - own.brunt.told < 0.25) {
+                self.brunt.told = self.t;
+                self.harm(Cause::Fire, from[0], from[1], singed);
+            }
         }
         if hypot(&[x, z]) < 0.05 {
             self.brunt.shove = [0.; 2];

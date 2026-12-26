@@ -374,6 +374,12 @@ impl Run {
         self.squad.as_ref().and_then(|squad| squad.company.as_ref()).map_or(1, |company| company.seats)
     }
 
+    /// The other commanders in the vehicle the player is in.
+    pub(crate) fn crew(&self) -> impl Iterator<Item = &Own> {
+        let (car, others) = (self.rides_in(), self.squad.iter().flat_map(|squad| squad.commanders()));
+        others.filter(move |own| own.gunner.is_some_and(|gunner| car == Some(gunner.car)))
+    }
+
     /// How far the nearest commander's own soldier is from a place.
     pub(crate) fn nearest(&self, x: f64, z: f64) -> f64 {
         let squad = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.own.is_some());
