@@ -37,9 +37,17 @@ export interface Gone {
   readonly name: string;
   readonly call: string;
 }
-export interface Paid {
-  /** The callsign they went by: whoever has their slot by now may be another. */
+/** Who a commander was as they went down, and when they were there. */
+export interface Went {
+  /** Their callsign, and the seed of their intro where their file has one: whoever has their slot by now may be
+   *  another, by the same callsign too. */
   readonly alias: string | null;
+  readonly seed: number | null;
+  /** When they went down, and when their page was last heard from there, in milliseconds since 1970. */
+  readonly began: number;
+  readonly until: number;
+}
+export interface Paid extends Went {
   readonly credits: number;
   readonly alloy: number;
   readonly shards: number;
@@ -52,7 +60,7 @@ const objectives = { open: 'Operation', hold: 'Defense', conquest: 'Conquest' } 
  *  there for its end is paid neither Credits nor Alloy. Shards are everyone's as they are found. */
 export function payOf(
   { planned, team, result, ended }: { planned: Planned; team: readonly Gone[]; result: Result; ended: boolean },
-  { seat, there, alias }: { readonly seat: number; readonly there: boolean; readonly alias: string | null },
+  { seat, there, went }: { readonly seat: number; readonly there: boolean; readonly went: Went },
   { id, at }: { readonly id: string; readonly at: number },
 ): Paid {
   const { won, credits: left, alloy, shards, weapons } = result,
@@ -66,7 +74,7 @@ export function payOf(
   // Two crews may have people by the same id, as one name and faction draw the same recruits.
   const ids = team.map((one, pad) => (one.seat === seat ? one.id : `other-${pad}`));
   return {
-    ...{ alias, credits, alloy: home ? alloy : 0, shards },
+    ...{ ...went, credits, alloy: home ? alloy : 0, shards },
     sortie: {
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
       ...(armed && { weapon: planned.level }),

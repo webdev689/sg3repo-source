@@ -36,8 +36,9 @@ const result: Result = {
 };
 const flown = { planned, team, result, ended: true };
 const done = { id: 'm1', at: 1_766_600_000_000 };
+const went = { alias: null, seed: 7, began: done.at - 60_000, until: done.at };
 const pay = (change: object = {}, there = true, seat = 0) => {
-  const { credits, alloy, shards, sortie } = payOf({ ...flown, ...change }, { seat, there, alias: null }, done);
+  const { credits, alloy, shards, sortie } = payOf({ ...flown, ...change }, { seat, there, went }, done);
   assert.deepEqual(sortieOf(JSON.parse(JSON.stringify(sortie))), sortie, 'the accounts take it as it is said');
   return { paid: [credits, alloy, shards], sortie };
 };

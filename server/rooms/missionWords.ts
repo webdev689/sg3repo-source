@@ -71,6 +71,12 @@ export function arrivedOf(saved: string | null, now: number) {
   return { slot: Number(slot ?? 0), file, crew, wins };
 }
 
+/** The seed of the intro in a commander's file, null for none. */
+export function seedOf({ intro }: Record<string, unknown>): number | null {
+  const seed = row(intro) && intro['seed'];
+  return typeof seed === 'number' ? seed : null;
+}
+
 /** Who goes down for a commander: those of their crew they named as `ids` who can, their crew's own squad where they
  *  named nobody, or, with no crew, the soldier of their file. */
 export function goersOf(
@@ -90,8 +96,8 @@ export function goersOf(
   };
   if (crew)
     return going(crew, ids.length ? ids : crew.squad, own).map(({ person, gun, held }) => told(person, gun, held));
-  const { alias, intro, soldierServicePoints: points } = file,
-    seed = row(intro) ? Number(intro['seed'] ?? 0) : 0;
+  const { alias, soldierServicePoints: points } = file,
+    seed = seedOf(file) ?? 0;
   const served = {
     seed: Number.isSafeInteger(seed) ? seed : 0,
     points: Number.isSafeInteger(points) ? Number(points) : 0,
