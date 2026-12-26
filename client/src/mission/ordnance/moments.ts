@@ -9,7 +9,7 @@ import { Debris, type Floor } from './debris.ts';
 import { lands } from '../operations/comingDown.ts';
 import { drawDustfall, type Dustfall, DUSTFALL } from './dustfall.ts';
 import { Flames } from './flames.ts';
-import { breechAt, strafer } from './jet.ts';
+import { aircraft, breechAt } from './jet.ts';
 import {
   add,
   along,
@@ -139,6 +139,24 @@ export class Moments {
   kick(at: V, power: number, born: number, slow = false): void {
     const amp = power / (1 + (this.far(at) / 18) ** 1.5);
     if (amp > 0.016) this.kicks.push({ power: amp, born, seed: at[0] + 2.3 * at[2], slow });
+  }
+
+  /** Only a low pass reaches the ground. Scatter dirt at the terrain, never on the beacon's roof or over water. */
+  flyby(work: StrikeWork, at: V, t: number): void {
+    if (this.comfort.steady) return;
+    const gap = at[1] - this.floor(at[0], at[2]);
+    const power = clamp((55 - gap) / 30);
+    if (!power) return;
+    this.kick(at, (work.bomber ? 1.5 : 1.3) * power, t);
+    if (!work.bomber || gap >= 40 || Math.abs(work.y - this.floor(work.x, work.z)) >= 1.5) return;
+    const chance = rng(work.seed);
+    const count = Math.round(5 * clamp((40 - gap) / 20));
+    for (let i = 0; i < count; i++) {
+      const x = work.x + (chance() - 0.5) * 14,
+        z = work.z + (chance() - 0.5) * 14;
+      const y = this.floor(x, z);
+      if (y >= 0) this.debris.soil([x, y + 0.1, z], t);
+    }
   }
   private flash(most: number, bright: number, steady: number): void {
     this.white = max(this.white, bright * (this.comfort.steady ? steady : 1) * most);
@@ -292,7 +310,7 @@ export class Moments {
 
   private gunfire(at: V, way: V, born: number, work: StrikeWork | undefined): void {
     if (!work?.jet) return;
-    const craft = strafer(work.jet);
+    const craft = aircraft(work.jet);
     const side = dot(sub(at, craft.at), craft.axes[0]) < 0 ? -1 : 1;
     this.glint[side < 0 ? 0 : 1] = born;
     if (((work.fired ?? 0) & 3) === 0) this.debris.puff(at, way, born);

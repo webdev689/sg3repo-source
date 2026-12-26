@@ -2,8 +2,8 @@
 //! lane and its two guns walk it: every round flies on its own, and the first thing in its way takes it, whether a
 //! creature, cover, the soil or the player.
 
-use super::TOLD;
 use super::blast::{ARTILLERY, girth, height};
+use super::flight::{Attack, BOMB_END, Fletcher, GUN_END, vector};
 use super::sight::{Met, along, dot, meets, unit_of};
 use crate::destruction::collapse::ROUND;
 use crate::json::Writer;
@@ -16,8 +16,8 @@ use alloc::vec::Vec;
 
 /// When the bomb hits, and when the guns open, from the throw.
 pub(crate) const HIT: f64 = 3.4;
-const OPENS: f64 = 2.6;
-const LONG: f64 = 36.;
+pub(super) const OPENS: f64 = 2.6;
+pub(super) const LONG: f64 = 36.;
 const HALF: f64 = 3.5;
 const COUNT: u32 = 156;
 const RATE: f64 = 65.;
@@ -28,12 +28,7 @@ const SHARD: f64 = 1.9;
 /// What a round takes of a vehicle's hull, where its armour lets it in.
 const HULL: f64 = 9.;
 const SPLASH: f64 = 1.3;
-const FIRING: f64 = COUNT as f64 / RATE;
-/// The pass: how far back it opens fire, how fast it flies, and its height as the guns open and stop.
-const BACK: f64 = 84.;
-const PACE: f64 = 62.;
-const TOP: f64 = 42.;
-const LOW: f64 = 18.;
+pub(super) const FIRING: f64 = COUNT as f64 / RATE;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Shot {
@@ -47,10 +42,7 @@ struct Shot {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Pass {
-    from: [f64; 3],
-    way: [f64; 2],
-    /// How much higher it flies to clear what stands under it.
-    lift: f64,
+    flight: Fletcher,
     next: u32,
     random: Random,
     shots: Vec<Shot>,
@@ -59,69 +51,29 @@ pub(crate) struct Pass {
     aims: [[f64; 3]; 2],
 }
 
-/// The jet at `t` seconds after its first shot: where it is, and its right, up and back.
-struct Craft {
-    at: [f64; 3],
-    axes: [[f64; 3]; 3],
-}
-impl Craft {
-    fn place(&self, [x, y, z]: [f64; 3]) -> [f64; 3] {
-        let [right, up, nose] = self.axes;
-        core::array::from_fn(|i| self.at[i] + x * right[i] + y * up[i] + z * nose[i])
-    }
-}
-
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
-    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-}
-
 impl Pass {
-    fn craft(&self, t: f64) -> Craft {
-        let [dx, dz] = self.way;
-        let sink = (TOP - LOW) / FIRING;
-        let after = max(0., t - FIRING);
-        let on = -BACK + PACE * t;
-        let up = if t < FIRING { LOW + sink * (FIRING - t) } else { LOW - sink * after + 15. * after * after };
-        let climb = 30. * after - sink;
-        let nose = unit_of([dx * PACE, climb, dz * PACE]);
-        let roll = 0.05 * libm::sin(t * 2.3) - 0.95 * clamp(after * 0.8, 0., 1.);
-        let right = unit_of(cross([0., 1., 0.], nose));
-        let over = cross(nose, right);
-        let (cos, sin) = (libm::cos(roll), libm::sin(roll));
-        let axes = [
-            core::array::from_fn(|i| right[i] * cos + over[i] * sin),
-            core::array::from_fn(|i| over[i] * cos - right[i] * sin),
-            nose,
-        ];
-        Craft { at: [self.from[0] + dx * on, self.from[1] + up + self.lift, self.from[2] + dz * on], axes }
-    }
     /// Metres along the lane, and to its right.
     fn lane(&self, x: f64, z: f64) -> [f64; 2] {
-        let ([dx, dz], [px, pz]) = (self.way, [x - self.from[0], z - self.from[2]]);
+        let ([dx, dz], [px, pz]) = (self.flight.way, [x - self.flight.from[0], z - self.flight.from[2]]);
         [px * dx + pz * dz, pz * dx - px * dz]
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>, age: f64) {
-        let craft = self.craft(age - OPENS);
-        let vector = |out: &mut Writer<'_>, key: &'static str, value: [f64; 3]| {
-            out.open(key, "[");
-            for part in value {
-                out.number("", part);
-            }
-            out.close("]");
-        };
         out.open("jet", "{");
-        vector(out, "at", craft.at);
-        for (key, axis) in ["right", "up", "nose"].into_iter().zip(craft.axes) {
-            vector(out, key, axis);
-        }
+        self.flight.craft(age).write(out);
+        out.number("crossingY", self.flight.crossing_y());
         for (key, aim) in ["left", "other"].into_iter().zip(self.aims) {
             vector(out, key, aim);
         }
         out.close("}");
         out.whole("fired", self.next);
         out.open("lane", "{");
-        for (key, value) in [("x", self.from[0]), ("z", self.from[2]), ("dx", self.way[0]), ("dz", self.way[1])] {
+        for (key, value) in [
+            ("x", self.flight.from[0]),
+            ("z", self.flight.from[2]),
+            ("dx", self.flight.way[0]),
+            ("dz", self.flight.way[1]),
+        ] {
             out.number(key, value);
         }
         out.close("}");
@@ -144,37 +96,18 @@ impl Run {
             self.strike_charge(at, &ARTILLERY, army);
             self.happened("bomb", at, [0., 1., 0.], "soil", 0.);
         }
-        age < HIT + 0.95 + TOLD
+        age < BOMB_END
     }
 
-    /// The lane starts just short of the beacon and runs away from whoever threw it.
-    pub(crate) fn strafe_pass(&self, [x, y, z]: [f64; 3], yaw: f64, seed: u32) -> Pass {
-        let way = [libm::sin(yaw), -libm::cos(yaw)];
-        let mut pass = Pass {
-            from: [x - 2. * way[0], y, z - 2. * way[1]],
-            way,
-            lift: 0.,
+    pub(crate) fn strafe_pass(&self, at: [f64; 3], yaw: f64, seed: u32) -> Pass {
+        Pass {
+            flight: Fletcher::plan(self.land.as_deref(), at, yaw, Attack::Guns),
             next: 0,
             random: Random { state: seed },
             shots: Vec::new(),
             claims: Vec::new(),
             aims: [[0., -1., 0.]; 2],
-        };
-        // It flies higher when a hill or a tower stands under it, wing tip to wing tip.
-        let mut lift = 0.;
-        let mut t = -1.3;
-        while t < FIRING + 3. {
-            let craft = pass.craft(t);
-            for side in [-7., 0., 7.] {
-                let [x, y, z] = craft.place([side, 0., 0.]);
-                if self.land.as_ref().is_some_and(|land| land.open(x, z)) {
-                    lift = max(lift, self.floor_under(x, z, 200.) + 7. - y);
-                }
-            }
-            t += 0.05;
         }
-        pass.lift = lift;
-        pass
     }
 
     /// Where a round is meant to go. The guns sweep the lane, and one of three is loose; the others take a creature.
@@ -220,21 +153,23 @@ impl Run {
         }
         let on = far + loose() * 1.2;
         let off = clamp(sway + loose() * 1.1, -HALF, HALF);
-        let [dx, dz] = pass.way;
-        let (x, z) = (pass.from[0] + on * dx - off * dz, pass.from[2] + on * dz + off * dx);
+        let [dx, dz] = pass.flight.way;
+        let (x, z) = (pass.flight.from[0] + on * dx - off * dz, pass.flight.from[2] + on * dz + off * dx);
         [x, self.floor_under(x, z, 24.), z]
     }
 
     fn strafe_shot(&self, pass: &mut Pass, index: u32) -> Shot {
         let side: i8 = if index.is_multiple_of(2) { 1 } else { -1 };
-        let craft = pass.craft(f64::from(index) / RATE);
+        let craft = pass.flight.craft(OPENS + f64::from(index) / RATE);
         let breech = craft.place([f64::from(side) * 2.42, -1., 0.27]);
         let aim = self.strafe_aim(pass, index, f64::from(side));
         let way = unit_of([aim[0] - breech[0], aim[1] - breech[1], aim[2] - breech[2]]);
         pass.aims[usize::from(side > 0)] = way;
         let at = along(breech, way, 2.6);
-        let met = self.met(at, way, 170.);
-        Shot { at, way, side, index, left: met.map_or(170., |met| met.far), met }
+        // A shot from above a ridge may need more than the usual 170 m to reach its aim.
+        let reach = max(170., hypot(&[aim[0] - at[0], aim[1] - at[1], aim[2] - at[2]]) + 12.);
+        let met = self.met(at, way, reach);
+        Shot { at, way, side, index, left: met.map_or(reach, |met| met.far), met }
     }
 
     /// Whether the pass is still in the sky or on the ground.
@@ -244,7 +179,7 @@ impl Run {
             let shot = self.strafe_shot(pass, pass.next);
             if pass.next == 0 {
                 self.happened("guns", shot.at, shot.way, "sky", 0.);
-                self.loud(pass.from[0], pass.from[2]);
+                self.loud(pass.flight.from[0], pass.flight.from[2]);
             }
             pass.next += 1;
             pass.shots.push(shot);
@@ -253,7 +188,7 @@ impl Run {
         let there = self.standing();
         shots.retain_mut(|shot| self.strafe_fly(shot, clock, dt, &there));
         pass.shots = shots;
-        clock < FIRING + 5.
+        age < GUN_END
     }
 
     fn strafe_fly(&mut self, shot: &mut Shot, clock: f64, dt: f64, there: &[(usize, Player)]) -> bool {

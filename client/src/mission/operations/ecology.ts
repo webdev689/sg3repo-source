@@ -205,18 +205,24 @@ export function earthOf(op: Operation, paint: Albedo) {
 /** A squad's glades are exact circles. They leave the neighbouring grass and the wear map alone. */
 export type Planting = ReturnType<typeof paintField> & { cleared?: (x: number, z: number) => boolean };
 
-export function groundTile(
-  g: FieldG,
+export type Raise = (x: number, z: number, span: number, high: number) => void;
+
+/** The same seeded placements feed the landscape and the flight grid. Survey mode skips the art, shade and
+ *  triangles and keeps the full-grown outlines even if a later order clears a tree. */
+export function growth(
   op: Operation,
-  paint: Planting,
+  paint: Pick<Planting, 'mask' | 'wear' | 'cleared'>,
   a: number,
   b: number,
   size: number,
-  distant = false,
-  cuts?: readonly Cut[],
+  mode: { raise: Raise } | { g: FieldG; albedo: Uint32Array; distant: boolean; cuts: readonly Cut[] | undefined },
 ) {
+  const surveying = 'raise' in mode;
+  const g = surveying ? undefined : mode.g,
+    distant = !surveying && mode.distant,
+    cuts = surveying ? undefined : mode.cuts;
   const { count, extent } = gridOf(op);
-  const { heights, province, land } = op;
+  const { province, land } = op;
   const r = random(op.seed + a * 301 + b * 7393);
   // The field kit's loose stones and crystal spikes put their two foot
   // vertices first on each side quad. Extend the hidden skirt on the low
@@ -224,13 +230,13 @@ export function groundTile(
   const sunk = ([x, y, z]: Point): Point => [x, Math.min(y, op.height(x, z) - 0.52), z];
   const rooted: Pick<G, 'quad' | 'tri' | 'rod'> = {
     quad(a, b, c, d, col) {
-      g.quad(sunk(a), sunk(b), c, d, col);
+      g?.quad(sunk(a), sunk(b), c, d, col);
     },
     tri(a, b, c, col) {
-      g.tri(a, b, c, col);
+      g?.tri(a, b, c, col);
     },
     rod(a, b, width, col, n) {
-      g.rod(a, b, width, col, n);
+      g?.rod(a, b, width, col, n);
     },
   };
   // Loose stones and crystals draw from the field kit's generator too. Always finish the shape,
@@ -244,8 +250,9 @@ export function groundTile(
   };
   // Bake contact shade into the corners, instead of laying a nearly coplanar triangle under a trunk. The tile's rim
   // stays clear, because the next tile lights the same corners and knows nothing of this one's trees.
-  const shade = new Float32Array((size + 1) ** 2);
+  const shade = new Float32Array(surveying ? 0 : (size + 1) ** 2);
   const shadow = (x: number, z: number, width: number, amount: number) => {
+    if (surveying) return;
     const u = (x + extent) / step - a,
       v = (z + extent) / step - b,
       reach = Math.min(2.8, 0.88 + width * 0.099);
@@ -288,18 +295,17 @@ export function groundTile(
       for (let t = 0; t < 3; t++) {
         const u = x + (r() - 0.5) * 5,
           v = z + (r() - 0.5) * 5,
-          H = height * (t === 0 ? 1 : 0.18 + r() * 0.56);
-        crystal(
-          (cleared || paint.cleared?.(u, v) ? omit : spiked) as G,
-          u,
-          op.height(u, v) - 0.38,
-          v,
-          H,
-          H * (0.082 + r() * 0.09),
-          H * (0.42 - r() * 0.57),
-          H * (r() - 0.4) * 0.53,
-          t === 0,
-        );
+          H = height * (t === 0 ? 1 : 0.18 + r() * 0.56),
+          radius = H * (0.082 + r() * 0.09),
+          dx = H * (0.42 - r() * 0.57),
+          dz = H * (r() - 0.4) * 0.53;
+        if (surveying) {
+          if (H > 5)
+            mode.raise(u + dx / 2, v + dz / 2, Math.max(Math.abs(dx), Math.abs(dz)) / 2 + radius, op.height(u, v) + H);
+          continue;
+        }
+        const pen = cleared || paint.cleared?.(u, v) ? omit : spiked;
+        crystal(pen as G, u, op.height(u, v) - 0.38, v, H, radius, dx, dz, t === 0);
       }
       continue;
     }
@@ -309,7 +315,7 @@ export function groundTile(
       for (let t = 0; t < 4; t++) {
         const [u, v, tall] = [x + (r() - 0.5) * 1.7, z + (r() - 0.5) * 1.7, 0.7 + r() * 2.1];
         const foot: Point = [u, op.height(u, v) - 0.3, v];
-        (cleared || paint.cleared?.(u, v) ? omit : g).rod(
+        (cleared || paint.cleared?.(u, v) || surveying ? omit : mode.g).rod(
           foot,
           [u + (r() - 0.5) * tall, y + tall, v + (r() - 0.5) * tall],
           0.05 + r() * 0.08,
@@ -340,11 +346,20 @@ export function groundTile(
           ];
         };
         const ring = (m: number, up: number) => Array.from({ length: 6 }, (_, j) => pt(j, m, up));
-        const shades = ring(0, 0).map(() => [r() * 0.22, 0.35 + r() * 0.2]);
+        const shades = Array.from({ length: 6 }, () => [r() * 0.22, 0.35 + r() * 0.2]);
+        if (surveying) {
+          if (h > 4) mode.raise(x + (h * tilt) / 2, z, w * 1.3 + (h * tilt) / 2, y + h + w * 0.12);
+          continue;
+        }
         const layers = [ring(1, -w * 0.84).map(sunk), ring(0.83, h * 0.68), ring(0.61, h)];
         const ink = (layer: number, side: number, shade: number) => tone(color, top, shades[side]![layer - 1]!, shade);
-        if (!cleared) hewn(g, layers, ink, top, a * 301 + b * 73 + k, distant);
-      } else rock((cleared ? omit : loose) as G, x, y - w * 0.21, z, w, w * (0.48 + r() * 0.8), w * 0.86, true);
+        if (!cleared) hewn(mode.g, layers, ink, top, a * 301 + b * 73 + k, distant);
+      } else {
+        const h = w * (0.48 + r() * 0.8);
+        if (surveying) {
+          if (h > 4) mode.raise(x, z, w * 1.3, y + h * 1.14);
+        } else rock((cleared ? omit : loose) as G, x, y - w * 0.21, z, w, h, w * 0.86, true);
+      }
       continue;
     }
     if (
@@ -376,9 +391,29 @@ export function groundTile(
     if (type % 4 === 0) shadow(x + w * 0.08, z + w * 0.13, w, 0.32);
     // Only omit plants after the wind shader has brought them below the soil.
     if (distant && h < 3.4) continue;
-    const tint = tone(0xffffff, paint.albedo[nearest]!, 0.14, 0.9 + 0.16 * cluster);
-    plant(g, type, x, y, z, h, tint, dx, dz);
+    if (surveying) {
+      if (h > 5) mode.raise(x, z, w * 0.55, y + h);
+      continue;
+    }
+    const tint = tone(0xffffff, mode.albedo[nearest]!, 0.14, 0.9 + 0.16 * cluster);
+    plant(mode.g, type, x, y, z, h, tint, dx, dz);
   }
+  return shade;
+}
+
+export function groundTile(
+  g: FieldG,
+  op: Operation,
+  paint: Planting,
+  a: number,
+  b: number,
+  size: number,
+  distant = false,
+  cuts?: readonly Cut[],
+) {
+  const { count, extent } = gridOf(op),
+    { heights } = op;
+  const shade = growth(op, paint, a, b, size, { g, albedo: paint.albedo, distant, cuts });
   let [shallow, deep] = [false, false];
   const soils = Array.from({ length: (size + 1) ** 2 }, (_, k) =>
     cornerOf(op, paint, a + (k % (size + 1)), b + Math.floor(k / (size + 1)), 1 - shade[k]!),
@@ -480,6 +515,13 @@ function sheet(g: FieldG, x0: number, z0: number, x1: number, z1: number, under:
   g.ground([x1, 0, z0], [x0, 0, z1], [x1, 0, z1], b, c, d);
 }
 
+/** The same backdrop vertices feed the drawn mountains and the flight survey. */
+export function backdropAxis(extent: number) {
+  const axis: number[] = [];
+  for (let t = -extent - 1056; t <= extent + 1056; t += Math.abs(t + 0.5) < extent + 224 ? 16 : 32) axis.push(t);
+  return axis;
+}
+
 /** The land past the survey's edge, in steps of 16 m and then 32. Against the edge it takes in every corner of the
  *  ground inside, so no gap opens between the two. */
 export function backdrop(g: FieldG, op: Operation, paint: Albedo) {
@@ -512,8 +554,7 @@ export function backdrop(g: FieldG, op: Operation, paint: Albedo) {
   };
   type Node = ReturnType<typeof node>;
   const tri = (a: Node, b: Node, c: Node) => g.ground(a.p, b.p, c.p, a.s, b.s, c.s);
-  const axis: number[] = [];
-  for (let t = -extent - 1056; t <= extent + 1056; t += Math.abs(t + 0.5) < extent + 224 ? 16 : 32) axis.push(t);
+  const axis = backdropAxis(extent);
   for (let i = 1; i < axis.length; i++)
     for (let j = 1; j < axis.length; j++) {
       const [x0, x1, z0, z1] = [axis[i - 1]!, axis[i]!, axis[j - 1]!, axis[j]!];

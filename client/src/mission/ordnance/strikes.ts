@@ -7,27 +7,13 @@ import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
 import type { G } from '../render/g.ts';
 import { AIR } from '../render/focus.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
-import { MOST, STRIKE_AT, touched } from '../render/strikeGround.ts';
+import { MOST, STRIKE_AT, touched, shadeFlights } from '../render/strikeGround.ts';
 import type { Host, Run } from '../run.ts';
 import type { Arms } from '../scene/elsewhere.ts';
 import type { Field } from '../scene/frame.ts';
 import type { Alight } from './flames.ts';
-import {
-  bomb,
-  bomber,
-  breechAt,
-  type Craft,
-  drawBomb,
-  drawGun,
-  drawJet,
-  GONE,
-  gun,
-  MUZZLE,
-  over,
-  spin,
-  strafer,
-} from './jet.ts';
-import { add, along, Brush, clamp, exp, hypot, max, min, mix, mul, norm, rng, sin, sub, UP, type V } from './kit.ts';
+import { bomb, aircraft, breechAt, drawBomb, drawGun, drawJet, flightKey, gun, MUZZLE, spin } from './jet.ts';
+import { add, along, Brush, clamp, exp, hypot, max, min, mix, mul, norm, sin, sub, UP, type V } from './kit.ts';
 import { aglow, type Lamp, Lamps } from './lamps.ts';
 import { Lobs } from './lobs.ts';
 import { type Comfort, FLASH, Moments, WAKE } from './moments.ts';
@@ -38,7 +24,6 @@ import { arc, lay, marked, shaft, standing } from './warnings.ts';
 
 const WHITE: V = [1, 0.86, 0.55];
 const HOT: V = [1, 0.36, 0.16];
-const flicker = rng(77);
 
 /** How long a beam's tail takes to fall. */
 const TAIL = 0.2;
@@ -95,7 +80,7 @@ export class Strikes {
   /** Each beam's tail, falling after it is cut. */
   private tails: { at: V; born: number }[] = [];
   /** The strikes whose jet has gone over its spot. */
-  private readonly crossed = new Set<number>();
+  private readonly crossed = new Set<string>();
   /** The burnt bodies whose last flakes are in the air. */
   private readonly crumbled = new Set<number>();
 
@@ -261,46 +246,39 @@ export class Strikes {
   }
 
   /** The Fletcher, on a strike or down a lane, with its shadow, its bomb and its guns. Says what light they make. */
-  private jets({ g, comfort }: Scene, works: readonly StrikeWork[], t: number) {
+  private jets({ g, comfort, soil }: Scene, works: readonly StrikeWork[], t: number) {
     const lamps: (readonly [number, number, number, number])[] = [];
     const { brush, moments } = this;
-    const shade = (craft: Craft, ground: number) => {
-      if (craft.at[1] - ground >= 70) return;
-      this.layer.uniform.set([...craft.at, 1], STRIKE_AT.craft);
-      this.layer.uniform.set(over(craft), STRIKE_AT.way);
-    };
+    shadeFlights(this.layer.uniform, works, soil);
     for (const work of works) {
+      const plane = work.bomber ?? work.jet;
+      if (!plane) continue;
+      const craft = aircraft(plane);
+      drawJet(g, brush, craft, work, comfort.steady);
       const spot: V = [work.x, work.y, work.z];
-      if (work.slot === PIECE.artillery) {
-        const [since, yaw] = [work.age - BOMB.over, work.yaw + 0.3];
-        if (since > GONE) continue;
-        const craft = bomber(spot, yaw, since);
-        drawJet(g, brush, craft, flicker());
-        shade(craft, spot[1]);
-        if (work.age < BOMB.hits && BOMB.hits - work.age < BOMB.falls) drawBomb(g, bomb(spot, yaw, work.age));
-        if (since > -0.05 && !this.crossed.has(work.seed)) {
-          this.crossed.add(work.seed);
-          moments.kick(craft.at, 1.5, t);
-          for (let i = 0; i < 5; i++)
-            moments.debris.soil(add(spot, [(flicker() - 0.5) * 14, 0.1, (flicker() - 0.5) * 14]), t);
-        }
+      const [x, , z] = craft.at;
+      const sinceOver = work.age - BOMB.over;
+      const over = work.bomber ? sinceOver > -0.05 && sinceOver < 0.16 : hypot(x - work.x, z - work.z) < 12;
+      if (over && !this.crossed.has(flightKey(work))) {
+        this.crossed.add(flightKey(work));
+        moments.flyby(work, craft.at, t);
+      }
+      if (work.bomber) {
+        const { release } = work.bomber;
+        if (release && work.age >= BOMB.hits - BOMB.falls && work.age < BOMB.hits)
+          drawBomb(g, bomb(spot, release, work.age));
       } else if (work.jet) {
-        const craft = strafer(work.jet);
         const since = work.age - PASS.opens;
-        drawJet(g, brush, craft, flicker());
-        shade(craft, spot[1]);
-        if (hypot(craft.at[0] - spot[0], craft.at[2] - spot[2]) < 12 && !this.crossed.has(work.seed)) {
-          this.crossed.add(work.seed);
-          moments.kick(craft.at, 1.3, t);
-        }
         const firing = Moments.firing(work);
         for (const side of [-1, 1]) {
           const aim = side < 0 ? work.jet.left : work.jet.other;
-          const target = work.fired ? aim : norm(sub(spot, breechAt(craft, side)));
+          // The right gun fires first. The other aim stays at the vertical placeholder until its own shot.
+          const aimed = (work.fired ?? 0) >= (side > 0 ? 1 : 2);
+          const target = aimed ? aim : norm(sub(spot, breechAt(craft, side)));
           const { at, way } = gun(craft, target, side, since);
           drawGun(g, at, way, spin(since, t));
           const muzzle = along(at, way, MUZZLE + 0.1);
-          if (!firing) continue;
+          if (!firing || !aimed) continue;
           if (comfort.steady) moments.debris.flare(muzzle, 0.55, 0.45);
           else if (t - moments.glint[side < 0 ? 0 : 1] < 0.021) moments.debris.flare(muzzle, 1.05, 1);
         }

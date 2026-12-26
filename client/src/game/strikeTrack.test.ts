@@ -89,7 +89,7 @@ const lane = { x: 0, y: 0, z: -48, dx: 0, dz: 1 } as NonNullable<StrikeWork['lan
 test('each piece sounds once as its beacon locks, timed to what is still to come', () => {
   const pieces = [
     [PIECE.artillery, {}, ['strike.thud', 'strike.flyby']],
-    [PIECE.strafe, { lane }, ['strike.thud', 'strike.flyby', 'strike.hits', 'strike.guns']],
+    [PIECE.strafe, { lane }, ['strike.thud', 'strike.flyby', 'strike.guns']],
     [PIECE.beam, {}, ['strike.thud', 'beam.charge']],
     [PIECE.barrage, {}, ['strike.thud']],
     [PIECE.walking, {}, ['strike.thud']],
@@ -110,6 +110,43 @@ test('each piece sounds once as its beacon locks, timed to what is still to come
   assert.ok(Math.abs(jet.after! - 1.18) < 1e-9, 'overhead 2.68 s after the call');
 });
 
+test('the flyby follows altitude while the beacon thud stays on the ground', () => {
+  const bomber = { at: [0, 220, 4], right: [-1, 0, 0], up: [0, 1, 0], nose: [0, 0, -1], crossingY: 151.6 } as const;
+  for (const [slot, fields] of [
+    [PIECE.artillery, { bomber }],
+    [PIECE.strafe, { jet: { ...bomber, left: bomber.nose, other: bomber.nose }, lane }],
+  ] as const) {
+    const hear = listener();
+    hear([]);
+    const sounds = hear([work(slot, 1.4, fields)]) as StrikeSound[];
+    assert.equal(sounds[0]!.far, 30);
+    assert.equal(sounds[1]!.far, Math.hypot(30, 150));
+    if (slot === PIECE.strafe) assert.equal(sounds[2]!.far, sounds[1]!.far);
+  }
+});
+
+test('simultaneous passes start their hit tracks independently when each actually reaches its lane', () => {
+  const hear = listener();
+  const shot = [1, 30, 0, 0, -1, 0] as const;
+  const run = (x: number, age: number, fired: number, flying: number) =>
+    work(PIECE.strafe, age, {
+      x,
+      lane: { ...lane, x },
+      fired,
+      shots: Array.from({ length: flying }, () => shot),
+    });
+  hear([]);
+  hear([run(2, 1.4, 0, 0), run(-3, 1.4, 0, 0)]);
+  assert.deepEqual(hear([run(2, 3, 26, 26), run(-3, 3, 26, 26)]), []);
+  const a = hear([run(2, 3.05, 30, 30), run(-3, 3.05, 30, 29)]) as StrikeSound[];
+  assert.deepEqual(voices(a), ['strike.hits']);
+  assert.ok(a[0]!.pan < 0 && a[0]!.after === 0);
+  const b = hear([run(2, 3.6, 65, 64), run(-3, 3.6, 65, 25)]) as StrikeSound[];
+  assert.deepEqual(voices(b), ['strike.hits']);
+  assert.ok(b[0]!.pan > 0);
+  assert.deepEqual(hear([run(2, 3.7, 71, 61), run(-3, 3.7, 71, 27)]), []);
+});
+
 test('a strike called while the page was away from the mission is not heard as it catches up, and the next is', () => {
   for (const slot of [PIECE.artillery, PIECE.strafe]) {
     const hear = listener();
@@ -123,8 +160,8 @@ test('a strike called while the page was away from the mission is not heard as i
 
 test('what a strike called while the page was away has yet to do is heard as it does it, and once', () => {
   for (const [slot, age, wanted] of [
-    [PIECE.strafe, 1.5, { 'strike.flyby': 4.729, 'strike.hits': 2.97, 'strike.guns': 2.6 }],
-    [PIECE.strafe, 2.7, { 'strike.flyby': 4.729, 'strike.hits': 2.97 }],
+    [PIECE.strafe, 1.5, { 'strike.flyby': 4.729, 'strike.guns': 2.6 }],
+    [PIECE.strafe, 2.7, { 'strike.flyby': 4.729 }],
     [PIECE.artillery, 1.5, { 'strike.flyby': 2.68 }],
     [PIECE.beam, 1.5, {}],
     [PIECE.beam, 6, {}],
@@ -147,11 +184,11 @@ test('what a strike called while the page was away has yet to do is heard as it 
   const early = listener();
   early([]);
   for (const age of [1, 1.02]) assert.deepEqual(early([work(PIECE.strafe, age, { lane })], [], { t: 6.1 + age }), []);
-  assert.equal(early([work(PIECE.strafe, 1.4, { lane })], [], { t: 7.5 }).length, 4);
+  assert.equal(early([work(PIECE.strafe, 1.4, { lane })], [], { t: 7.5 }).length, 3);
   // A jet still to pass far down the lane, which was heard called before the link dropped, is on its way already.
   const hear = listener({ brought: [], p: { x: 0, z: 54, y: 1.6, yaw: 0 } as FieldRun['p'] });
   hear([]);
-  assert.equal(hear([work(PIECE.strafe, 1.4, { lane })]).length, 4);
+  assert.equal(hear([work(PIECE.strafe, 1.4, { lane })]).length, 3);
   assert.deepEqual(hear([work(PIECE.strafe, 5, { lane })], [], { t: 7.1 }), []);
   assert.deepEqual(hear([work(PIECE.strafe, 5.02, { lane })], [], { t: 7.12 }), []);
 });

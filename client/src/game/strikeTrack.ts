@@ -1,6 +1,6 @@
 // What a commander's strikes sound like from where the player stands: each at the moment the rules say it happens, or
 // at the time of its call a thing is due, and those that go on for as long as they burn.
-import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/ordnance/clock.ts';
+import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased, resolvedRounds } from '../mission/ordnance/clock.ts';
 import { mastiffDue } from '../mission/mount.ts';
 import { lands } from '../mission/operations/comingDown.ts';
 import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
@@ -31,22 +31,21 @@ export function heardAt(ear: Run['p'], x: number, z: number): { far: number; pan
 function locked(work: StrikeWork, run: Run): StrikeSound[] {
   const { slot, age, x, z, lane } = work;
   const { far, pan } = heardAt(run.p, x, z);
+  const altitude = (work.bomber ?? work.jet)?.crossingY;
+  const overhead = altitude === undefined ? far : Math.hypot(far, altitude - run.p.y);
   const thud: StrikeSound = { voice: 'strike.thud', far, pan, rate: 1.4, gain: 0.6 };
   switch (slot) {
     case PIECE.artillery:
-      return [thud, { voice: 'strike.flyby', after: BOMB.over - age, far, pan }];
+      return [thud, { voice: 'strike.flyby', after: BOMB.over - age, far: overhead, pan }];
     case PIECE.strafe: {
       if (!lane) return [thud];
       const along = (run.p.x - lane.x) * lane.dx + (run.p.z - lane.z) * lane.dz;
       const over = Math.max(0.2, Math.min(3, (COMES.from + along) / COMES.speed));
       const start = PASS.opens - age;
-      const middle = PASS.long * 0.45;
-      const lands = heardAt(run.p, lane.x + lane.dx * middle, lane.z + lane.dz * middle);
       return [
         thud,
-        { voice: 'strike.flyby', after: start + over, far, pan },
-        { voice: 'strike.hits', after: start + 0.37, ...lands },
-        { voice: 'strike.guns', after: start, far: GUNS_FAR, pan },
+        { voice: 'strike.flyby', after: start + over, far: overhead, pan },
+        { voice: 'strike.guns', after: start, far: Math.max(GUNS_FAR, overhead), pan },
       ];
     }
     case PIECE.beam:
@@ -58,7 +57,14 @@ function locked(work: StrikeWork, run: Run): StrikeSound[] {
   }
 }
 
-const same = (one: StrikeWork) => (other: StrikeWork) => one.slot === other.slot && one.seed === other.seed;
+// Two commanders can throw on the same tick. Their beacons do not share a first impact.
+const same = (one: StrikeWork) => (other: StrikeWork) =>
+  one.slot === other.slot &&
+  one.seed === other.seed &&
+  one.x === other.x &&
+  one.z === other.z &&
+  one.army === other.army;
+
 /** The strikes whose beacons lock in the tick that made `run`, after the one that made `last`. */
 const locking = (run: Run, last: Run) => {
   const down = (from: Run) => (from.works ?? []).filter(({ age }) => age >= callClock.land);
@@ -231,6 +237,13 @@ export class StrikeTrack {
       const was = last.works?.find(same(work));
       if (now.includes(work)) locked(work, run).forEach(say);
       else if (missed.some(same(work))) toCome(work, run).forEach(say);
+      // An elevated pass can keep its first round in flight long after a low one would have struck. Start
+      // the impact track once, at the first resolution in this lane, even when two passes overlap.
+      if (work.lane && was && !resolvedRounds(was) && resolvedRounds(work)) {
+        const { x, z, dx, dz } = work.lane;
+        const middle = PASS.long * 0.45;
+        say({ voice: 'strike.hits', after: 0, ...heardAt(run.p, x + dx * middle, z + dz * middle) });
+      }
       // The Railcannon ticks over to each enemy it turns to while it aims.
       if (work.slot === PIECE.railcannon && was && work.target !== undefined && work.target !== was.target)
         say({ voice: 'strike.tick', far: 0, pan: 0, rate: 1.5, gap: 0.25 });

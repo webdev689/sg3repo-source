@@ -12,6 +12,7 @@ use crate::whole::Reader;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+mod flight;
 #[cfg(test)]
 #[path = "../tests/common/ground.rs"]
 pub(crate) mod ground;
@@ -48,6 +49,8 @@ pub struct Land {
     along: usize,
     /// Centimetres, west to east and north to south.
     heights: Arc<[i16]>,
+    /// The visible high ground beyond what the squad walks on.
+    peaks: Option<flight::Peaks>,
     flags: Arc<[u8]>,
     /// The mission's edge: the way out over each side, `[x, z]`, and how far that way the squad may go.
     sides: Vec<[f64; 3]>,
@@ -66,7 +69,7 @@ impl Land {
     /// that way it lies in millimetres; then the count of solids, each its kind, its centre and size in millimetres
     /// and its turn in millionths of a radian, a row of four rails bearings first and last; then the buildings, by
     /// count: each its first solid, how many it has, what it can take, the least blow it feels, 1 for metal and 2 for
-    /// one that never falls, and the stages each solid is there at, 1 whole, 2 torn and 4 fallen.
+    /// one that never falls, stages (1 whole, 2 torn, 4 fallen), then the optional flight grid in `flight.rs`.
     #[must_use]
     pub fn read(bytes: &[u8]) -> Option<Self> {
         let mut from = Reader(bytes);
@@ -115,6 +118,13 @@ impl Land {
                 return None;
             }
         }
+        let peaks = if from.0.is_empty() {
+            None
+        } else {
+            let east = west + (across - 1) as f64 * step;
+            let south = north + (along - 1) as f64 * step;
+            Some(flight::Peaks::read(&mut from, [west, north, east, south])?)
+        };
         // FNV-1a over the bytes: two runs on other ground never agree.
         let print =
             bytes.iter().fold(0x811c_9dc5_u32, |print, &byte| (print ^ u32::from(byte)).wrapping_mul(16_777_619));
@@ -125,6 +135,7 @@ impl Land {
             across,
             along,
             heights,
+            peaks,
             flags,
             sides,
             field,

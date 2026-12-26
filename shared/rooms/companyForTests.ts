@@ -24,6 +24,13 @@ interface Exports {
   company_state(): bigint;
 }
 
+interface SeenFletcher {
+  readonly at: readonly [number, number, number];
+  readonly nose: readonly [number, number, number];
+  readonly crossingY: number;
+  readonly release?: readonly [number, number, number];
+}
+
 /** What a test reads of a page's state. */
 export interface SeenState {
   readonly t: number;
@@ -34,7 +41,14 @@ export interface SeenState {
     readonly left?: number;
     readonly ready: boolean;
   }[];
-  readonly works?: readonly { readonly slot: number; readonly anothers?: true }[];
+  readonly works?: readonly {
+    readonly slot: number;
+    readonly anothers?: true;
+    readonly y: number;
+    readonly jet?: SeenFletcher;
+    readonly bomber?: SeenFletcher;
+    readonly fired?: number;
+  }[];
   readonly vehicles?: readonly {
     readonly x: number;
     readonly z: number;

@@ -182,6 +182,20 @@ fn the_strafing_run_walks_its_lane_and_leaves_what_is_beside_it() {
 }
 
 #[test]
+fn a_tall_mast_beside_the_lane_raises_the_guns_without_losing_rounds() {
+    let mast = (0, [8.35, LEVEL, 12.], [0.2, 214., 0.2], 0.45);
+    let mut rig = deployed(&[mast], [STRAFE, 2, 3, 4]);
+    assert!(call(&mut rig, STRAFE));
+    wait(&mut rig, 7.);
+    assert!(at(&rig, "guns")[0].0[1] > LEVEL + 214.);
+    let hits = ["roundHit", "roundOff"].map(|what| at(&rig, what));
+    assert_eq!(hits.iter().map(Vec::len).sum::<usize>(), 156);
+    for ([x, y, _], _) in hits.into_iter().flatten() {
+        assert!((y - LEVEL).abs() < 0.01 && x.abs() < 4.6);
+    }
+}
+
+#[test]
 fn the_beam_burns_for_eight_seconds_follows_what_is_near_and_keeps_off_the_player() {
     let mut rig = deployed(&[], [BEAM, 2, 3, 4]);
     let ids = [(6., 18.), (-7., 12.), (9., 10.), (2., 8.)].map(|(x, z)| creature(&mut rig, Kind::Husk, x, z));

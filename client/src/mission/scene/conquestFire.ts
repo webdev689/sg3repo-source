@@ -8,7 +8,7 @@ import { wisp } from '../field/paint.ts';
 import { airframe } from '../field/strike.ts';
 import { shining } from '../operations/siteKit.ts';
 import { BOMB, FALL, PIECE } from '../ordnance/clock.ts';
-import { bomb, bomber, drawBomb, placed } from '../ordnance/jet.ts';
+import { aircraft, bomb, drawBomb, placed, wake, flightFade } from '../ordnance/jet.ts';
 import { falling, vesselOver } from '../ordnance/sky.ts';
 import type { FieldG, G, Point } from '../render/g.ts';
 import type { Floor } from '../vehicles/vehicle.ts';
@@ -57,34 +57,37 @@ function perimeter(g: G, mark: Mark, floor: Floor, steady: boolean) {
 /** Smoke follows actual positions of the bomb leaving the belly. The strike layer draws the aircraft and bomb;
  * in a view without that layer the same meshes and flight paths are submitted directly. */
 function flyover(g: FieldG, work: StrikeWork, see: BattleView, steady: boolean) {
-  const { x, y, z, age } = work;
-  const spot: Point = [x, y, z],
-    yaw = work.yaw + 0.3;
-  const elapsed = age - BOMB.over;
-  if (elapsed > 2.5) return;
-  const craft = bomber(spot, yaw, elapsed);
-  if (see(craft.at, 35, 340)) {
-    const p = placed(craft);
+  const { x, y, z, age, bomber } = work;
+  if (!bomber) return;
+  const spot: Point = [x, y, z];
+  const craft = aircraft(bomber);
+  const eye: Point = [g.cam.x, g.cam.y, g.cam.z];
+  const path = wake(g, work, craft);
+  if (see(craft.at, 35, Infinity)) {
+    const p = path[0]!;
     if (!g.strikes) airframe(g, p);
-    if (!steady)
+    const fade = flightFade(eye, craft.at);
+    if (!steady && fade)
       for (const s of [-1, 1]) {
-        g.glow(...p(s * 2.51, 0.16, -6.5), 2.7, '#7ce5ff', 1.46);
-        for (let i = 1; i <= 6; i++) {
-          const earlier = placed(bomber(spot, yaw, elapsed - 0.061 * i));
-          const size = 0.41 + 0.21 * i;
-          g.sprite(wisp(0), ...earlier(s * 8.15, 0.2, -2.6), size * 1.8, size);
+        g.glow(...p(s * 2.51, 0.16, -6.5), 2.7, '#7ce5ff', 1.46 * fade);
+        for (let i = 1; i < path.length; i++) {
+          const size = (0.41 + 0.21 * i) * fade;
+          g.sprite(wisp(0), ...path[i]!(s * 8.15, 0.2, -2.6), size * 1.8, size);
         }
       }
   }
   const left = BOMB.hits - age;
-  if (left <= 0 || left > BOMB.falls || !see(spot, 32)) return;
-  const body = bomb(spot, yaw, age);
+  const { release } = bomber;
+  if (!release || left <= 0 || left > BOMB.falls) return;
+  const body = bomb(spot, release, age);
+  if (!see(body.at, 32, Infinity)) return;
   if (!g.strikes) drawBomb(g, body);
-  if (steady) return;
-  g.glow(...placed(body)(0, 0, -1.25), 1.53, '#ffae53', 1.1);
+  const fade = flightFade(eye, body.at);
+  if (steady || !fade) return;
+  g.glow(...placed(body)(0, 0, -1.25), 1.53, '#ffae53', 1.1 * fade);
   for (let i = 1; i <= 6 && left + 0.04 * i < BOMB.falls; i++) {
-    const trail = bomb(spot, yaw, age - 0.04 * i);
-    g.sprite(wisp(3), ...placed(trail)(0, 0, -1.1), 0.32 + 0.1 * i, 0.31 + 0.08 * i);
+    const trail = bomb(spot, release, age - 0.04 * i);
+    g.sprite(wisp(3), ...placed(trail)(0, 0, -1.1), (0.32 + 0.1 * i) * fade, (0.31 + 0.08 * i) * fade);
   }
 }
 

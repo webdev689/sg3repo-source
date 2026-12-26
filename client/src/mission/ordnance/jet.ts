@@ -3,9 +3,27 @@
 import { BOMB, PASS } from './clock.ts';
 import { airframe, breechOf } from '../field/strike.ts';
 import type { G } from '../render/g.ts';
-import { add, along, type Brush, clamp, cos, cross, exp, heading, max, mul, norm, PI, sin, UP } from './kit.ts';
+import {
+  add,
+  along,
+  type Brush,
+  clamp,
+  cos,
+  cross,
+  dot,
+  exp,
+  heading,
+  hypot,
+  sub,
+  max,
+  mul,
+  norm,
+  PI,
+  sin,
+  UP,
+} from './kit.ts';
 import type { V } from './kit.ts';
-import type { StrafingJet } from '../../rules/ordnance.ts';
+import type { Fletcher, StrikeWork } from '../../rules/ordnance.ts';
 
 /** Where it is, and the ways its right, its back and its nose point. */
 export interface Craft {
@@ -17,34 +35,18 @@ export const placed =
   (a: number, b: number, c: number): V =>
     along(along(along(at, x, a), y, b), z, c);
 
-const SPEED = 88;
-const HIGH = 19;
-/** How long the jet is drawn for once it has crossed. */
-export const GONE = 6;
+/** Both payloads take the pose the rules flew, including the roll and the pitch of the path. */
+export const aircraft = ({ at, right, up, nose }: Fletcher): Craft => ({ at, axes: [right, up, nose] });
 
-/** The jet `t` seconds after it crosses `over`, flying the way `yaw` points. */
-export function bomber(over: V, yaw: number, t: number): Craft {
-  const climb = max(0, t - 0.7);
-  const way: V = [sin(yaw), 0, -cos(yaw)];
-  const high = HIGH + 7 * climb * climb + max(0, -t - 0.5) * 7;
-  const lean = clamp((14 * climb - (t < -0.5 ? 7 : 0)) / SPEED, -0.1, 0.9);
-  return {
-    at: add(along(over, way, t * SPEED), [0, high, 0]),
-    axes: heading(add(way, [0, lean, 0]), -0.95 * clamp(climb * 1.1)),
-  };
-}
-
-/** The bomb: it leaves the belly at the jet's own speed and place, and its fins drag it back until it falls almost
- *  straight. */
-export function bomb(over: V, yaw: number, age: number): Craft {
+/** The fins slow the bomb from the jet's speed at release to a vertical impact on the beacon. */
+export function bomb(over: V, release: V, age: number): Craft {
   const u = clamp(1 - (BOMB.hits - age) / BOMB.falls);
-  const way: V = [sin(yaw), 0, -cos(yaw)];
-  const back = (BOMB.falls - (BOMB.hits - BOMB.over)) * SPEED;
-  const drag = (BOMB.falls * SPEED) / back;
-  const fall = HIGH - 1.5;
+  const back: V = [release[0] - over[0], 0, release[2] - over[2]];
+  const drag = BOMB.falls / (BOMB.falls - (BOMB.hits - BOMB.over));
+  const fall = release[1] - over[1];
   return {
-    at: add(along(over, way, -back * (1 - u) ** drag), [0, fall * (1 - 0.35 * u - 0.65 * u * u), 0]),
-    axes: heading(add(mul(way, BOMB.falls * SPEED * (1 - u) ** (drag - 1) + 0.01), [0, -fall * (0.35 + 1.3 * u), 0])),
+    at: add(along(over, back, (1 - u) ** drag), [0, fall * (1 - 0.35 * u - 0.65 * u * u), 0]),
+    axes: heading(add(mul(back, -drag * (1 - u) ** (drag - 1) - 0.0001), [0, -fall * (0.35 + 1.3 * u), 0])),
   };
 }
 
@@ -76,19 +78,90 @@ export function drawBomb(g: G, craft: Craft): void {
   }
 }
 
-/** The fighter, its engines burning and its wing tips drawing air. */
-export function drawJet(g: G, brush: Brush, craft: Craft, flicker: number): void {
-  const p = placed(craft);
-  airframe(g, p);
-  for (const s of [-1, 1]) {
-    const from = p(s * 2.51, 0.16, -5.5);
-    brush.ribbon(from, p(s * 2.51, 0.16, -11.5 - 1.5 * flicker), 0.75, 0.2, [0.45, 0.85, 0.8], 1.3, true);
-    brush.ribbon(from, p(s * 2.51, 0.16, -19), 1.3, 0.3, [0.16, 0.45, 0.5], 0.5, true);
-    brush.ribbon(p(s * 8.15, 0.2, -22), p(s * 8.15, 0.2, -2.6), 0.03, 0.09, [0.7, 0.72, 0.74], 0.35);
+interface Sample {
+  age: number;
+  clock: number;
+  craft: Craft;
+  distance: number;
+}
+const wakes = new WeakMap<G, Map<string, Sample[]>>();
+export const flightKey = (work: StrikeWork) => [work.seed, work.slot, work.army, work.x, work.z].join('/');
+
+/** Resample the last 20 metres of actual wing and nozzle positions. Both passes can draw the same frame. */
+export function wake(g: G, work: StrikeWork, craft: Craft) {
+  let flights = wakes.get(g);
+  if (!flights) {
+    flights = new Map();
+    wakes.set(g, flights);
   }
+  const key = flightKey(work);
+  let path = flights.get(key);
+  if (!path) {
+    if (flights.size >= 16) flights.delete(flights.keys().next().value!);
+    path = [];
+    flights.set(key, path);
+  }
+  const { age } = work;
+  const clock = g.cam?.skyTime ?? age;
+  const prev = path[0];
+  const dt = prev ? age - prev.age : 0;
+  const step = prev ? hypot(...sub(craft.at, prev.craft.at)) : 0;
+  if (
+    prev &&
+    (dt < 0 ||
+      dt > 0.2 ||
+      clock < prev.clock ||
+      clock - prev.clock > 0.2 ||
+      step > dt * 950 + 0.01 ||
+      dot(craft.axes[2], prev.craft.axes[2]) < 0.5)
+  )
+    path.length = 0;
+  if (!path.length || dt > 0) path.unshift({ age, clock, craft, distance: path.length ? prev!.distance + step : 0 });
+  const start = path[0]!.distance;
+  const points = [placed(craft)];
+  let i = 1;
+  for (let d = 4; d <= 20; d += 4) {
+    while (i < path.length && start - path[i]!.distance < d) i++;
+    if (i >= path.length) break;
+    const a = path[i - 1]!,
+      b = path[i]!;
+    const from = placed(a.craft),
+      to = placed(b.craft);
+    const u = (a.distance - start + d) / (a.distance - b.distance);
+    points.push((x, y, z) => {
+      const p = from(x, y, z);
+      return along(p, sub(to(x, y, z), p), u);
+    });
+  }
+  path.length = Math.min(path.length, i + 1, 48);
+  return points;
 }
 
-export const strafer = ({ at, right, up, nose }: StrafingJet): Craft => ({ at, axes: [right, up, nose] });
+export const flightFade = (eye: V, at: V) => clamp((720 - hypot(...sub(eye, at))) / 320);
+
+/** Keep a short hot core attached to each engine. Cooler exhaust and wing vortices follow the turn. */
+export function drawJet(g: G, brush: Brush, craft: Craft, work: StrikeWork, steady: boolean): void {
+  const path = wake(g, work, craft);
+  const p = path[0]!;
+  airframe(g, p);
+  const fade = flightFade(brush.layer.view.eye, craft.at);
+  if (!fade) return;
+  const burn = steady ? 0 : 0.75 * sin(work.age * 43 + (work.seed % 31));
+  for (const s of [-1, 1]) {
+    const jet = (at: typeof p) => at(s * 2.51, 0.16, -5.5);
+    const tip = (at: typeof p) => at(s * 8.15, 0.2, -2.6);
+    const tail = p(s * 2.51, 0.16, -12.25 - burn);
+    if (steady) brush.ribbon(tail, jet(p), 0.2, 0.75, [0.45, 0.85, 0.8], 0.85 * fade);
+    else brush.ribbon(jet(p), tail, 0.75, 0.2, [0.45, 0.85, 0.8], 1.3 * fade, true);
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i - 1]!,
+        b = path[i]!;
+      const k = 1 - i / 6;
+      if (i <= 4) brush.ribbon(jet(b), jet(a), 1.3 - 0.3 * i, 1.6 - 0.3 * i, [0.16, 0.45, 0.5], 0.46 * k * fade);
+      brush.ribbon(tip(b), tip(a), 0.09 - 0.014 * i, 0.104 - 0.014 * i, [0.7, 0.72, 0.74], 0.35 * k * fade);
+    }
+  }
+}
 
 /** Where the breech of the gun on `side` is: -1 for the left. */
 export const breechAt = (craft: Craft, side: number): V => placed(craft)(...breechOf(side));
@@ -106,7 +179,8 @@ export const spin = (t: number, time: number): number =>
 
 /** One slung rotary gun, firing along `way`, its barrels turned by `roll`. */
 export function drawGun(g: G, at: V, way: V, roll: number): void {
-  const [x, y] = [norm(cross(UP, way)), cross(way, norm(cross(UP, way)))];
+  const x = norm(cross(Math.abs(way[1]) === 1 ? [0, 0, 1] : UP, way));
+  const y = cross(way, x);
   const p = (a: number, b: number, c: number): V => {
     const [cs, sn] = [cos(roll), sin(roll)];
     return along(along(along(at, x, a * cs - b * sn), y, a * sn + b * cs), way, c);
@@ -125,8 +199,3 @@ export function drawGun(g: G, at: V, way: V, roll: number): void {
 }
 /** How far along a gun its muzzle is. */
 export const MUZZLE = 2.6;
-/** The shadow's own two numbers: the way it flies over the ground. */
-export const over = ({ axes: [, , nose] }: Craft): readonly [number, number] => {
-  const flat = norm([nose[0], 0, nose[2]]);
-  return [flat[0], flat[2]];
-};

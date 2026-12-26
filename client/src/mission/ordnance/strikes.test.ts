@@ -4,18 +4,24 @@ import { test } from 'node:test';
 import type { MissionInput } from '../../rules/input.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import { holdGround, holdRegion } from '../operations/holdGround.ts';
+import { groundFor, survey } from '../operations/missionAt.ts';
+import type { MissionGround } from '../operations/missionGround.ts';
 import { firsts } from '../operations/provinces.ts';
 import type { G } from '../render/g.ts';
 import { MOST, SCAR_FINE, SCAR_SIDE, STRIKE_AT, STRIKE_FLOATS, touched, TOUCHED } from '../render/strikeGround.ts';
 import { Cards, type StrikeLayer } from '../render/strikeLayer.ts';
 import type { Run } from '../run.ts';
+import { BOMB, PIECE } from './clock.ts';
+import { aircraft, bomb, placed } from './jet.ts';
+import { Brush, hypot, sub, type V } from './kit.ts';
+import { Moments } from './moments.ts';
 import { Scars } from './scars.ts';
 import { type Scene, Strikes, trackOrdnance } from './strikes.ts';
 
 const MODULE = new WebAssembly.Module(
   readFileSync(new URL('../../../../generated/wasm/mission.wasm', import.meta.url)),
 );
-const BROUGHT = ['barrage', 'beam', 'railcannon', 'strafe'];
+const BROUGHT = ['artillery', 'beam', 'railcannon', 'strafe'];
 const ORDNANCE = Object.fromEntries(BROUGHT.map((id) => [id, 1]));
 const INTRO = { seed: 1, vessel: 'Rook', livery: 0, commander: true, rack: 0, ordnance: ORDNANCE, brought: BROUGHT };
 const ARMORY = { foundry: 'Dorset', variant: 0, sight: 0 };
@@ -25,9 +31,8 @@ const FILE = {
   intro: INTRO,
 };
 
-/** Four pieces brought to a held machine, played by the real rules, and their strikes drawn every sixth tick. */
-function brought() {
-  const { land, orders } = holdGround(holdRegion(firsts[0]!, 96), 0);
+/** Four pieces brought to the field, played by the real rules, and their strikes drawn every sixth tick. */
+function brought({ land, orders, region }: MissionGround = holdGround(holdRegion(firsts[0]!, 96), 0)) {
   const mission = missionFrom(MODULE);
   mission.make(FILE, { assist: false, story: false, steady: true }, 1847);
   mission.deploy(land, orders);
@@ -45,7 +50,9 @@ function brought() {
     shown: false,
   } as unknown as StrikeLayer;
   const strikes = new Strikes(layer);
-  const g = new Proxy({}, { get: () => () => ({ x: 0, y: 0, depth: 1, k: 1 }) }) as G;
+  const lights: V[] = [];
+  const glow = (x: number, y: number, z: number) => lights.push([x, y, z]);
+  const g = new Proxy({}, { get: (_, key) => (key === 'glow' ? glow : () => ({ x: 0, y: 0, depth: 1, k: 1 })) }) as G;
   /** A frame six ticks on, seen from `off` metres beside the player. */
   const frame = (input: MissionInput = {}, off = 0) => {
     for (let i = 0; i < 6; i++) {
@@ -55,13 +62,21 @@ function brought() {
     const run = mission.state() as unknown as Run;
     [eye[0], eye[2]] = [run.p.x + off, run.p.z];
     for (const batch of [layer.shards, layer.dust, layer.flames, layer.sky, layer.jet]) batch.count = 0;
+    lights.length = 0;
     strikes.draw({
-      ...{ g, run, field: { solids: [] }, comfort: { steady: true, shake: 0 }, soil: () => 0, beacon: () => undefined },
+      ...{
+        g,
+        run,
+        field: { solids: [] },
+        comfort: { steady: true, shake: 0 },
+        soil: region.height,
+        beacon: () => undefined,
+      },
       body: () => ({ y: 0, tall: 1, high: 1, wide: 1 }),
     } as unknown as Scene);
     return layer.uniform[STRIKE_AT.touched]!;
   };
-  return { frame, layer, run: () => mission.state()! };
+  return { frame, layer, lights, run: () => mission.state()! };
 }
 
 test('the ground is spared while pieces are only brought, warned from the call on, and burnt where a strike was', () => {
@@ -120,4 +135,75 @@ test('each thing a strike lays on the ground is said to, one by one', () => {
   // What the vessel, the hot air and the bodies read is none of the ground's.
   for (const at of [STRIKE_AT.decks + 2, STRIKE_AT.hullAt, STRIKE_AT.misc + 1, STRIKE_AT.misc + 2, STRIKE_AT.scars + 2])
     assert.equal(says(at, 1), TOUCHED.not);
+});
+
+// The original departures went through the slopes beyond the squad's ground.
+for (const [kind, at, turns] of [
+  ['open', 'kestrel/tempest-bay', [1, 4]],
+  ['conquest', 'tern/chain-ridge', [11, 8]],
+] as const)
+  test(`both Fletcher strikes clear the mountains of ${at} in ${kind}`, () => {
+    const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null } as const;
+    const made = survey({ at, kind, level: 1, day: 20_000, won: 1, cause: { front: 0, sides } });
+    const field = groundFor(made, null);
+    for (const [i, call] of ['artillery', 'strafe'].entries()) {
+      const { frame, run, lights } = brought(field);
+      frame({ look: [(turns[i]! * Math.PI) / 6, 0], acts: [{ call }] });
+      frame({ acts: ['ordnance'] });
+      let seen = 0,
+        away = false,
+        delivered = false;
+      for (let n = 0; n < 104; n++) {
+        frame();
+        const work = run().works?.find(({ army }) => !army);
+        if (!work) {
+          if (seen) break;
+          continue;
+        }
+        const jet = call === 'artillery' ? work.bomber : work.jet;
+        assert.ok(jet);
+        const point = placed(aircraft(jet));
+        if (seen === 0) assert.ok(jet.at[1] > work.y + 120 && jet.nose[1] < 0);
+        seen++;
+        away = jet.at[1] > work.y + 500 && jet.nose[1] > 0;
+        const nose = point(0, -0.34, 6.2);
+        assert.ok(
+          lights.some((at) => hypot(...sub(at, nose)) < 1e-6),
+          'the airframe follows the simulated pose',
+        );
+        for (const [x, y, z] of [nose, jet.at, point(-8.45, -0.12, -3.37), point(8.45, -0.12, -3.37)])
+          assert.ok(y > field.region.height(x, z), `${call} at ${work.age} s`);
+        if (work.bomber?.release && work.age > BOMB.hits - BOMB.falls) {
+          const target: V = [work.x, work.y, work.z];
+          const start = bomb(target, work.bomber.release, BOMB.hits - BOMB.falls);
+          assert.ok(hypot(...sub(start.at, work.bomber.release)) < 1e-6);
+          assert.deepEqual(bomb(target, work.bomber.release, BOMB.hits).at, target);
+          delivered = true;
+        }
+        if (work.fired === 156) delivered = true;
+      }
+      assert.ok(seen > 50 && away && delivered, call);
+      assert.ok(!run().works?.some(({ army }) => !army));
+    }
+  });
+
+test('only a low pass disturbs the ground, and its dust follows the hillside', () => {
+  const soil = (x: number, z: number) => 40 + x / 4 - z / 3;
+  const moments = new Moments(new Brush({} as StrikeLayer), soil);
+  const dirt: V[] = [],
+    kicks: number[] = [];
+  moments.debris.soil = (at) => void dirt.push(at);
+  moments.kick = (_, power) => void kicks.push(power);
+  const bomber = { at: [0, 60, 0], nose: [0, 0, -1], up: [0, 1, 0], right: [1, 0, 0] } as const;
+  const work = { slot: PIECE.artillery, x: 0, y: 40, z: 0, seed: 4, age: BOMB.over, yaw: 0, bomber };
+  moments.flyby(work, [0, 160, 0], 0);
+  moments.comfort.steady = true;
+  moments.flyby(work, bomber.at, 0);
+  assert.equal(kicks.length + dirt.length, 0);
+  moments.comfort.steady = false;
+  moments.flyby({ ...work, y: 60 }, bomber.at, 0);
+  assert.equal(dirt.length, 0);
+  moments.flyby(work, bomber.at, 0);
+  assert.ok(kicks.length > 0 && dirt.length > 0);
+  for (const [x, y, z] of dirt) assert.equal(y, soil(x, z) + 0.1);
 });

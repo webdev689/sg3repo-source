@@ -57,6 +57,38 @@ test('both Fletcher racks share a turn only for the commander who called the jet
   ]);
 });
 
+test('two commanders see the same dive, payload and climbing turn for both Fletcher calls', async () => {
+  for (const call of ['artillery', 'strafe'] as const) {
+    const { ada, ben, pass } = await together({ ada: bringing(FILES.ada, 'strafe', 'artillery', 'boost', 'supply') });
+    pass(4);
+    let calls = 0,
+      frames = 0,
+      drop = false,
+      away = false;
+    const strike = (page: CompanyPage) => page.state().works?.find((work) => work.jet || work.bomber);
+    for (let tick = 0; tick < 106; tick++) {
+      pass(0.1, (page) => (page === ada && calls++ < 2 ? { acts: calls === 1 ? [{ call }] : ['ordnance'] } : {}));
+      const mine = strike(ada),
+        other = strike(ben);
+      if (!mine) {
+        assert.equal(other, undefined);
+        continue;
+      }
+      assert.ok(other?.anothers && !mine.anothers);
+      const jet = mine.bomber ?? mine.jet;
+      assert.ok(jet && Number.isFinite(jet.crossingY));
+      assert.deepEqual(jet, other.bomber ?? other.jet);
+      assert.equal(mine.fired, other.fired);
+      if (frames === 0) assert.ok(jet.nose[1] < 0);
+      if (mine.bomber?.release || mine.fired === 156) drop = true;
+      away = jet.nose[1] > 0 && jet.at[1] - mine.y > 500;
+      frames++;
+    }
+    assert.ok(frames > 50 && drop && away, call);
+    assert.equal(strike(ada), undefined);
+  }
+});
+
 test('a squadmate pilots the Mastiff with its caller’s ammunition, in the one seat both see', async () => {
   const file = bringing(FILES.ada, 'mastiff', 'supply', 'artillery', 'boost');
   file.intro.ordnance['mastiff'] = 3;
