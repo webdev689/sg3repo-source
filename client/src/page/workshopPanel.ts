@@ -106,7 +106,18 @@ function comparison(heat: boolean, variant: number, w: MarketWeapon, next: Marke
     .join('');
 }
 
-function progression(board: GearBoard, gun: CrewGun, w: MarketWeapon) {
+function context(board: GearBoard, gun: CrewGun, book: Catalog) {
+  const maker = book.founders[board.pledge!];
+  const person = board.crew.find((entry) => entry.id === gun.carrier);
+  const handling = person?.traits.find((trait) => trait.id.startsWith('H'));
+  const innate = maker.intrinsic ? `<p><b>${text(maker.intrinsic)}</b> · ${text(maker.rule)}</p>` : '';
+  const carrier =
+    person && handling ? `<p><b>${text(person.call)} · ${text(handling.name)}</b> · ${text(handling.text)}</p>` : '';
+  return `<details data-trait="context"><summary>${mark('perk')}Field effects <span>Mastery ${gun.mastery.level}</span></summary>
+  <p>Stats show the weapon and its fittings before field effects.</p>${innate}${carrier}
+  <p><b>Mastery</b> · +${gun.mastery.level * 10}% weapon XP from mission Credits. Raise mastery at the crew console.</p></details>`;
+}
+function progression(board: GearBoard, gun: CrewGun, w: MarketWeapon, book: Catalog) {
   const plan = upgradePlan(w);
   const leveling = plan?.kind === 'upgrade';
   const short = plan ? Math.max(0, plan.cost - amount(board, plan.item)) : 0;
@@ -114,6 +125,13 @@ function progression(board: GearBoard, gun: CrewGun, w: MarketWeapon) {
   const rank = w.plus ?? 0;
   const readout = leveling ? w.xp + ' / ' + w.perLevel + ' XP' : 'Overcharge · +' + rank + ' / 10';
   const ready = plan?.ready && !short;
+  const nextDamage = plan
+    ? weaponStats(
+        gun.variant,
+        w.archetype,
+        tuningOf(leveling ? { ...w, level: w.level + 1 } : { ...w, plus: rank + 1 }),
+      ).damage
+    : 0;
   const label = plan
     ? leveling
       ? '+1% base damage'
@@ -140,7 +158,8 @@ function progression(board: GearBoard, gun: CrewGun, w: MarketWeapon) {
   return `<section class="wkDevelopment"><div class="wkPair"><h3>Weapon level ${w.level}${w.plus ? ' +' + w.plus : ''}</h3>
  <small>${readout}</small></div>
  <div class="wkXp ${ready ? 'wkReady' : ''}">${progress(leveling ? 'Weapon XP' : 'Overcharge', leveling ? w.xp : rank, leveling ? w.perLevel : 10, readout)}</div>
- <div class="wkPair"><p>${cost}<br><span>${label}</span>${next}</p>${action}</div>
+ <div class="wkPair"><p>${cost}<br><span>${label}</span>${plan ? `<br>Damage ${number(weaponStats(gun.variant, w.archetype, tuningOf(w)).damage)} → ${number(nextDamage)}` : ''}${next}</p>${action}</div>
+ ${context(board, gun, book)}
  ${perks ? '<h3>Weapon traits</h3>' + perks : '<p>No rolled traits on this copy.</p>'}
  <div class="wkPair wkBreak"><span>${
    gun.carrier
@@ -192,7 +211,18 @@ function receiver(board: GearBoard, book: Catalog, gun: CrewGun, name: string, s
  <div class="wkRender" style="--tier:${gradeInk[w.tier]}">${rarityFrame(w.tier)}${fittedArt(book, board.pledge!, variant, next)}
  <small>${change ? 'Preview · ' + change : next.skin ? itemName(next.skin) : 'Standard finish'}${change === 'Finish preview' && next.skin ? ' · ' + itemName(next.skin) : ''}</small></div>
  <div class="wkSlots">${fitted}</div>
- <section class="wkData">${comparison(board.pledge === 'Crimson', variant, w, next)}</section>${progression(board, gun, w)}`;
+ <section class="wkData">${comparison(board.pledge === 'Crimson', variant, w, next)}</section>${progression(board, gun, w, book)}`;
+}
+
+function matching(value: Stack, gun?: CrewGun, slot?: Slot) {
+  return (
+    value.hold === vessel &&
+    !!slot &&
+    isPart(value.item) &&
+    hardware[value.item][1] === slot &&
+    !!gun &&
+    compatible(gun.variant, value.item)
+  );
 }
 
 function grid(
@@ -204,6 +234,9 @@ function grid(
   gun?: CrewGun,
   picked?: Stack,
 ) {
+  const matchCell =
+    hold === vessel && state.slot ? board.cargo?.find((stack) => matching(stack, gun, state.slot)) : undefined;
+  const first = matchCell ?? board.cargo?.find((stack) => stack.hold === hold);
   const cells = Array.from({ length: gridSize(hold) }, (_empty, cell) => {
     const value = atCell(board, { hold, cell });
     const label = value
@@ -226,21 +259,12 @@ function grid(
       ? partIcon(book, name, value.item, value.tier) + (value.count > 1 ? '<b>' + value.count + '</b>' : '')
       : '';
     const selected = !!value && value === picked;
-    const match = !!(
-      value &&
-      hold === vessel &&
-      state.slot &&
-      isPart(value.item) &&
-      hardware[value.item][1] === state.slot &&
-      gun &&
-      compatible(gun.variant, value.item)
-    );
-    const focusCell =
-      picked?.hold === hold ? selected : cell === (board.cargo?.find((a) => a.hold === hold)?.cell ?? 0);
+    const match = value && matching(value, gun, state.slot);
+    const focusCell = picked?.hold === hold ? selected : cell === (first?.cell ?? 0);
     return `<button type="button" class="${match ? 'wkMatch' : state.slot && value ? 'wkDim' : ''}" tabindex="${focusCell ? '0' : '-1'}" data-cell="${cell}" draggable="${!!value}" aria-label="${label}" title="${label}"
  ${value ? 'style="--tier:' + tone + '"' : ''} aria-pressed="${!!value && value === picked}">${show}</button>`;
   }).join('');
-  return `<div class="wkGrid" data-hold="${text(hold)}">${cells}</div>`;
+  return `<div class="wkGrid" role="group" aria-label="${hold === vessel ? 'Vessel storage' : 'Starfarer pack'}" data-hold="${text(hold)}">${cells}</div>`;
 }
 function selection(gun: CrewGun | undefined, state: Bench, picked?: Stack) {
   const part = state.slot && gun?.weapon?.attachments?.[state.slot];
@@ -317,7 +341,7 @@ function confirmation(state: Bench, w: MarketWeapon, name: string, selected?: St
             ? '? This attempt is guaranteed.'
             : '? Failure consumes the materials but keeps your rank and raises your next chance. The fifth attempt is guaranteed.');
   return `<div class="wkVeil"><section role="alertdialog" aria-modal="true" aria-labelledby="wkQuestion" aria-describedby="wkTerms"><h2 id="wkQuestion">${state.confirm === 'dismantle' ? 'Dismantle ' + text(name) + '?' : state.confirm === 'skin' ? 'Apply finish?' : 'Attempt overcharge?'}</h2><small>${text(name)} · ${tag(w.level, w.plus)} · ${text(w.id)}</small><p id="wkTerms">${note}</p>
- <div class="wkBtns">${cmd('cancel', 'Cancel')}${cmd('confirm', 'Confirm', false, state.confirm === 'dismantle' ? 'wkRisk' : 'wkGo')}</div></section></div>`;
+ <div class="wkBtns">${cmd('cancel', 'Cancel')}${cmd('confirm', state.confirm === 'skin' ? 'Apply finish' : state.confirm === 'push' ? 'Attempt ' + plan?.target : 'Dismantle', false, state.confirm === 'dismantle' ? 'wkRisk' : 'wkGo')}</div></section></div>`;
 }
 
 export function matchesFilter(copy: CrewGun, filter?: string) {
@@ -332,6 +356,7 @@ export function workshopPanel(board: GearBoard, book: Catalog, state: Bench) {
   const nameOf = (copy: CrewGun) => book.founders[board.pledge!].arms[copy.variant >> 1]!;
   const name = gun ? nameOf(gun) : '';
   const picked = atCell(board, state.picked);
+  const matches = state.slot && board.cargo?.some((stack) => matching(stack, gun, state.slot));
   const supplies = materials.map((key) => `<span>${itemName(key)} <b>${amount(board, key)}</b></span>`).join('');
   const visible = board.guns.filter((copy) => matchesFilter(copy, state.filter));
   const filters = ['', 'carried', 'spare', ...family]
@@ -369,6 +394,6 @@ export function workshopPanel(board: GearBoard, book: Catalog, state: Bench) {
  <div class="wkPair"><h3>Vessel storage</h3><small>${board.cargo?.filter((value) => value.hold === vessel).length ?? 0} / 64</small></div>
  <section class="wkPick">${selection(gun, state, picked)}</section>
  ${grid(board, book, name, vessel, state, gun, picked)}${pack}</aside>
- </div><footer role="status">${text(state.message || (state.slot ? 'Matching parts are highlighted in storage.' : picked ? 'Select a destination to transfer or use the item actions.' : 'Select a mount to see matching parts. Select a stored part to preview it.'))}</footer></div>
+ </div><footer role="status">${text(state.message || (state.slot ? (matches ? 'Matching parts are highlighted in storage.' : 'No matching parts in vessel storage.') : picked ? 'Select a destination to transfer or use the item actions.' : 'Select a mount to see matching parts. Select a stored part to preview it.'))}</footer></div>
  ${state.confirm && gun?.weapon ? confirmation(state, gun.weapon, name, picked) : ''}`;
 }

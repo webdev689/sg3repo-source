@@ -8,7 +8,7 @@ export const inspectionLook = `
 #pause .sfFrameInfo .sfPerksTitle,#pause .sfFrameInfo+.sfPerksTitle{margin-block:.8em .32em}
 #pause .sfFrameInfo .sfPerksTitle small{text-align:right}
 #pause .sfGunFile .sfRack:has(.mkGun){width:100%;height:100%;display:grid;place-items:center;grid-template-rows:minmax(0,1fr)}
-#pause .sfGunFile .sfRack .mkGun{position:relative;width:90%;height:96%;filter:drop-shadow(.13em .6em .24em #040916ad)}
+#pause .sfGunFile .sfRack .mkGun{background-position:center;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;position:relative;width:90%;height:96%;filter:drop-shadow(.13em .6em .24em #040916ad)}
 #pause #sfItemTitle svg{color:var(--gold);width:1.05em}
 #pause .siSheet .sfGunTitle{padding-block-start:1.05em}
 #pause .siSheet .sfGunTitle h2{font-size:2.08em;overflow-wrap:anywhere}

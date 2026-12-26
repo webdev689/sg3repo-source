@@ -3,6 +3,7 @@
 import { archetypesFor, variantFor } from '../armory.ts';
 import { addCargo, yieldFor } from './cargo.ts';
 import { gunRecord, perkPool } from './marketWeapon.ts';
+import type { Sortie } from './sortie.ts';
 import { roll } from './recruitIdentity.ts';
 import { armory, armorySize, GUNS_MOST, type Roster, storeGun } from './recruitRoster.ts';
 
@@ -19,7 +20,12 @@ export { GUNS_MOST };
 const FRAMES = 10;
 
 /** Puts the weapon found on the mission `id`, flown at difficulty `level`, in the armory of `crew`: what it is. */
-export function storeFind(crew: Roster, { id, place }: { id: string; place: string }, level: number) {
+export function storeFind(
+  crew: Roster,
+  { id, place }: { id: string; place: string },
+  level: number,
+  pending: readonly Sortie[] = [],
+) {
   const { seed, commander, faction } = crew;
   if (!faction) throw Error('Choose a faction before arming a crew.');
   const chance = (what: string) => roll(seed, commander, id, 'weapon', what);
@@ -37,7 +43,7 @@ export function storeFind(crew: Roster, { id, place }: { id: string; place: stri
   const variant = variantFor(frame, archetype);
   const idOfFind = storeGun(crew, variant, `Recovered on ${place}.`, { found: { rarity, perks } });
   crew.guns.at(-1)!['archetype'] = archetype;
-  const recycled = makeRoom(crew);
+  const recycled = makeRoom(crew, pending);
   if (!recycled.length) return { variant, tier: rarity, archetype };
   return {
     variant,
@@ -50,11 +56,12 @@ export function storeFind(crew: Roster, { id, place }: { id: string; place: stri
 
 /** Lets the plainest spares go while there are too many, free issue before a find that is no better. One that somebody
  *  carries, that is on loan, or that was bought, as its receipt says, is no spare. */
-function makeRoom(crew: Roster) {
+function makeRoom(crew: Roster, pending: readonly Sortie[]) {
   const over = armorySize(crew) - GUNS_MOST;
   if (over <= 0) return [];
   const kept = new Set([
     ...crew.soldiers.map(({ weapon }) => weapon),
+    ...pending.flatMap(({ team }) => team.map(({ gun }) => gun)),
     ...(crew.market?.weapons.map(({ gun }) => gun) ?? []),
   ]);
   const worth = (gun: Roster['guns'][number]) =>

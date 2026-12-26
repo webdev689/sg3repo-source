@@ -88,7 +88,7 @@ export const weaponLook = `${rarityStyle}
 #pause .sfIssued .sfWeapon{height:21.65em}
 #pause .sfIssued .sfRack{display:grid;place-items:center;container-type:size}
 #pause .sfIssued .pGun{width:min(88cqw,211cqh);filter:drop-shadow(0 .41em .26em #03091499)}
-#pause .pGun[data-field-icon]{background:var(--field-icon,none) center/contain no-repeat;image-rendering:pixelated}
+#pause .pGun[data-field-icon]{background-image:var(--field-icon,none);background-size:contain;background-repeat:no-repeat;background-position:center;image-rendering:pixelated}
 #pause .sfFitting{display:grid;grid-template-columns:1fr 1fr;gap:.51em;margin-top:.75em}
 #pause .sfFitting>div{display:flex;align-items:stretch;background:#091624;border:1px solid var(--edge)}
 #pause .sfFitting span{display:grid;flex:1;text-align:center;align-content:center;line-height:1.25}

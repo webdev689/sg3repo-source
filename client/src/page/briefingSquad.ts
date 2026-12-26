@@ -7,7 +7,7 @@ import { going, type Muster, type Mustered } from '../../../shared/crew/muster.t
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { issueOf, suppliesOf, type Supplies, utilities, utilityOf } from '../../../shared/crew/supplies.ts';
 import { toldOf } from '../../../shared/rooms/rally.ts';
-import { artSight, skinFilter, weaponClass } from '../platform/armory.ts';
+import { skinFilter, weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 import { difficulties, revives } from '../platform/difficulty.ts';
@@ -15,7 +15,8 @@ import { type ItemArt, lootIcon } from '../platform/loot.ts';
 import { sent } from '../platform/warWords.ts';
 import { own, type Spot } from './briefingCompany.ts';
 import { button, heading, kinds, type Reading } from './briefingPanel.ts';
-import { type Catalog, picture } from './fieldArmory.ts';
+import type { Catalog } from './fieldArmory.ts';
+import { mountedPicture } from './fittedArt.ts';
 import { ordnance } from '../platform/ordnance.ts';
 import { ordnanceBadge } from './operationsPanel.ts';
 import { rarityFrame } from './rarityFrame.ts';
@@ -92,7 +93,7 @@ function weapon(fit: ArmoryChoice | undefined, { gun }: BriefingMenu, book: Cata
   if (!fit) return [gun.name, '', `<i class="brGun" style="--row:${(gun.icon * 100) / 16}%"></i>`] as const;
   const { foundry, variant } = fit,
     made = FOUNDRY_MODELS[foundry][variant >> 1]!,
-    shown = book ? picture(book, made, artSight(fit)) : 'none',
+    shown = book ? mountedPicture(book, made, fit) : 'none',
     family = classes[weaponClass(variant)]!,
     cadence = archetypeName(fit.archetype ?? archetypeOf(variant)),
     tint = fit.skin ? ';filter:' + skinFilter(fit.skin) : '';

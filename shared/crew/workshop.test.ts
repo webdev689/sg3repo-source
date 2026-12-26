@@ -243,6 +243,8 @@ test('a maxed sniper carries all three mounted bonuses, its active traits and it
     variant: 5,
     archetype: 'burst',
     sight: 1,
+    under: 'laser',
+    feed: 'extended',
     skin: 'dusk',
     tuning: { damage: 69, spread: 37, mag: 77, capacity: 30 },
     perks: before.perks.map((one) => one.name),
@@ -255,6 +257,8 @@ test('a maxed sniper carries all three mounted bonuses, its active traits and it
   for (const item of ['grip', 'scope', 'light'] as const) act({ kind: 'fit', gun: spare, item, tier: 4 });
   assert.deepEqual(deployed().gun.tuning, { damage: 69, mag: 25, recoil: 30, range: 30, reload: 30 });
   assert.equal(deployed().gun.sight, 3);
+  assert.equal(deployed().gun.under, 'grip');
+  assert.equal(deployed().gun.feed, 'light');
   for (const item of ['laser', 'dot', 'extended'] as const) assert.equal(countCargo(get(), item, 4), 1);
   act({ kind: 'fit', gun: spare, item: 'optic', tier: 4 });
   assert.equal(deployed().gun.sight, 2);

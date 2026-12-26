@@ -102,6 +102,18 @@ export function sortingFloor(mesh: DistrictMesh, high: number) {
     mesh.box(axle, 2.123, -2.569, 0.104, 1.3, 0.057, honey, glow);
     mesh.tube([axle, high - 0.32, 1.83], [axle, high - 0.32, shopDoor], 0.109, copper, metal, 8);
   }
+  // Pressure gauges sit on the cold side of the shield. The capillary
+  // lines run to the two copper headers above and below the service panel.
+  const panel = outer + 0.14;
+  mesh.box(panel, 1.935, -3.11, 0.134, 0.988, 1.043, plum, metal);
+  for (const sign of sides) {
+    const z = -3.11 + sign * 0.237;
+    mesh.tube([panel, 1.048, z], [panel, 2.82, z], 0.045, steel, metal, 6);
+    mesh.tube([panel + 0.047, 2.012, z], [panel + 0.122, 2.012, z], 0.204, copper, metal, 10);
+    mesh.tube([panel + 0.119, 2.012, z], [panel + 0.133, 2.012, z], 0.163, chalk, metal, 10);
+    mesh.beam([panel + 0.144, 1.974, z], [panel + 0.144, 2.1, z + sign * 0.078], 0.023, coal);
+    mesh.box(panel + 0.078, 1.692, z, 0.067, 0.07, 0.319, sign === 1 ? honey : fire, glow);
+  }
   // A striped, low barrier keeps the street open across the loading apron.
   for (let i = -2; i <= 2; i++) {
     mesh.box(x + i * 0.968, 0.597, -2.46, 0.13, 1.19, 0.16, iron, metal);

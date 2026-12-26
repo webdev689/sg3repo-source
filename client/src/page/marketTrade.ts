@@ -153,7 +153,8 @@ export function tradeDetails(item: TradeItem) {
   }
 }
 
-export function tradeDialog(item: MarketItem, board: MarketBoard) {
+export function tradeDialog(offer: MarketOffer, board: MarketBoard) {
+  const { item } = offer;
   if (item.kind === 'sale') {
     const credits = count(board.credits + item.credits * item.count);
     const shards = count(board.shards + item.shards * item.count);
@@ -163,11 +164,20 @@ export function tradeDialog(item: MarketItem, board: MarketBoard) {
       action: 'Sell ' + payment(item),
     };
   }
-  if (item.kind === 'exchange')
+  if (item.kind === 'exchange') {
+    const balance = (offer.held ?? 0) - item.amount;
+    const left = (offer.remaining ?? 1) - 1;
+    const stock =
+      left > 0 ? `${count(left)} more ${left === 1 ? 'trade' : 'trades'} today.` : 'This is the last trade today.';
+    const terms =
+      balance < 0
+        ? `Need ${count(-balance)} more ${itemName(item.cost)}.`
+        : `You’ll have ${count(balance)} × ${itemName(item.cost)} left. ${stock}`;
     return {
       title: 'Trade for ' + text(item.name) + '?',
-      body: `Give up ${item.amount} × ${itemName(item.cost)} from vessel storage for 1 × ${text(item.name)}.`,
+      body: `Give up ${item.amount} × ${itemName(item.cost)} from vessel storage for 1 × ${text(item.name)}. ${terms}`,
       action: 'Confirm trade',
     };
+  }
   return;
 }

@@ -1,31 +1,55 @@
 import { type Part, type ItemKey, isPart } from '../../../shared/crew/cargo.ts';
+import { mountsOf } from '../../../shared/crew/weaponKit.ts';
 import type { MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
-import { artSight, skinFilter } from '../platform/armory.ts';
+import { type ArmoryChoice, type Foundry, artSight, skinFilter } from '../platform/armory.ts';
 import { cargoIcon } from './cargoIcon.ts';
 import { type Catalog, picture } from './fieldArmory.ts';
-import type { Foundry } from '../../../shared/armory.ts';
+import { bankIcon, layered } from './fittedLayers.ts';
+
 const index: Record<Part, number> = { dot: 1, optic: 2, scope: 3, grip: 1, laser: 2, extended: 1, light: 2 };
-function url(book: Catalog, name: string, key: string) {
+function imageOf(book: Catalog, name: string, key: string) {
   const image = book.icons['fit/' + name + '/' + key];
-  return image && /^[a-zA-Z0-9+/]+=*$/.test(image) ? 'url(data:image/png;base64,' + image + ')' : '';
+  return image && /^[a-zA-Z0-9+/]+=*$/.test(image) ? image : '';
+}
+function sprite(pic: string) {
+  return `url(data:image/png;base64,${pic})`;
 }
 export function partIcon(book: Catalog, name: string, item: ItemKey, tier: number) {
-  const sprite = isPart(item) && url(book, name, item);
-  return sprite
-    ? `<i aria-hidden="true" style="display:block;width:100%;height:100%;background:${sprite} center/contain no-repeat;image-rendering:pixelated"></i>`
-    : cargoIcon(item, tier);
+  const image = isPart(item) && imageOf(book, name, item);
+  if (image)
+    return `<i aria-hidden="true" style="display:block;width:100%;height:100%;background:${sprite(image)} center/contain no-repeat;image-rendering:pixelated"></i>`;
+  if ((item === 'extended' || item === 'light') && book.founders.Crimson?.arms.includes(name))
+    return bankIcon(item === 'extended');
+  return cargoIcon(item, tier);
 }
-/** Prefer the exact orthographic bake, then the same model's fitted sight if a combination wasn't baked. */
+
+/** Keep authored practice variants unchanged. For issued guns use the fullest available bake,
+ * then add only the mounts absent from that profile. Never infer hardware from a stat bonus. */
+export function mountedPicture(book: Catalog, name: string, arm: ArmoryChoice) {
+  if (!arm.tuning) return picture(book, name, artSight(arm));
+  const { sight, under, feed } = arm;
+  const rail = under ? index[under] : 0,
+    mag = feed ? index[feed] : 0;
+  const source = (key: string) => imageOf(book, name, key);
+  const exact = source('' + sight + rail + mag);
+  if (exact) return sprite(exact);
+  const missing: Part[] = [];
+  let base = source('' + sight + rail + '0');
+  if (base) {
+    if (feed) missing.push(feed);
+  } else {
+    const withFeed = source('00' + mag);
+    base = withFeed || source('000');
+    if (under) missing.push(under);
+    if (feed && !withFeed) missing.push(feed);
+    // In the original sheet pistols lack sight renders and Rouge starts with the optic.
+    if (sight && (base || artSight(arm) === 0)) missing.push(sight === 1 ? 'dot' : sight === 2 ? 'optic' : 'scope');
+  }
+  return layered(base ? sprite(base) : picture(book, name, artSight(arm)), name, arm, !!base, missing, source);
+}
+
 export function fittedArt(book: Catalog, foundry: Foundry, variant: number, weapon?: MarketWeapon) {
   const name = book.founders[foundry].arms[Math.floor(variant / 2)]!;
-  const parts = weapon?.attachments;
-  const sight = parts?.sight ? index[parts.sight.item] : 0;
-  const under = parts?.under ? index[parts.under.item] : 0;
-  const mag = parts?.mag ? index[parts.mag.item] : 0;
-  const source =
-    url(book, name, '' + sight + under + mag) ||
-    url(book, name, '' + sight + under + '0') ||
-    url(book, name, sight + '00') ||
-    picture(book, name, artSight({ foundry, variant, sight, tuning: {} }));
+  const source = mountedPicture(book, name, { foundry, variant, ...mountsOf(weapon?.attachments), tuning: {} });
   return `<i class="mkGun" aria-hidden="true" style="background-image:${source};filter:${skinFilter(weapon?.skin)}"></i>`;
 }

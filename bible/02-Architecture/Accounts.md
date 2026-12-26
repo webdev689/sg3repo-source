@@ -127,12 +127,14 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   overwrites the other. A crew is made the first time it is asked for once the save names a Foundry, and is paid what
   the commander's missions earned since, once. What became of whoever flew them is settled then too, once each
   ([[The Crew Between Missions]]). The page says only what it wants (`shared/crew/crewOrder.ts`); the same desks as on
-  a page that plays alone do it, at the accounts' clock and prices. Recruiting and buying are done only while a copy of
-  [[The Shared City]] says the player is in it. The three vendor services are Market, Black Market and Pawn.
+  a page that plays alone do it, at the accounts' clock and prices. Recruiting and trading require the exact
+  commander slot reported by [[The Shared City]] at request and commit. Migration `0017_place_slot.sql` leaves
+  older attendance records unverified until the next room update. The three vendors are Market, Black Market and Pawn.
   Only Black Market sells weapons. Existing serials and paid receipts stay with the crew. Equipping and training
   are done from the vessel. Of two orders at once one is done, and the other is refused as the board changed.
-  A crew is at most 1.5 MB, which its memorial
-  fills at about 4,000 fallen, and goes with its commander.
+  Crew and earnings writes check that the save and prior record still match, so a late write cannot transfer
+  another commander's gear or pay after slot replacement. A crew is at most 1.5 MB, which its memorial fills at
+  about 4,000 fallen, and goes with its commander.
 - **Earnings.** Each commander has a row for lifetime pay and pending mission reports (`earnings.ts`, `earnings`).
   Only the room that ran a mission adds its result (`ForRooms.pay`). The crew saves the latest settled mission ID
   alongside its rewards. The next payment clears acknowledged reports. If 64 reports are still waiting, the room

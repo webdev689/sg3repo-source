@@ -250,6 +250,9 @@ test('a modular serial displays sustained cadence, handling, ammunition and perk
     variant: 9,
     archetype: 'burst' as const,
     tuning: { recoil: 20, spread: 12 },
+    under: 'grip' as const,
+    feed: 'light' as const,
+    skin: 'glacier' as const,
     perks: ['Deadeye'],
     damage: 28,
     mag: 12,
@@ -287,6 +290,9 @@ test('a modular serial displays sustained cadence, handling, ammunition and perk
     '−12% spread',
     'Burst',
     'Optic',
+    'Grip',
+    'Light Mag',
+    'Glacier finish',
     'Deadeye',
   ])
     assert.ok(detail.includes(shown), shown);

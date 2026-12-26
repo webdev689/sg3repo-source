@@ -6,6 +6,17 @@ use crate::json::{Value, Writer};
 use Archetype::{Burst, High, Low, Medium};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Under {
+    Grip,
+    Laser,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Feed {
+    Extended,
+    Light,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Archetype {
     Low,
     Medium,
@@ -208,6 +219,24 @@ impl super::Loadout {
         if let Some(tuning) = self.tuning {
             out.text("archetype", self.archetype.name());
             tuning.write(out);
+            if let Some(under) = self.under {
+                out.text(
+                    "under",
+                    match under {
+                        Under::Grip => "grip",
+                        Under::Laser => "laser",
+                    },
+                );
+            }
+            if let Some(feed) = self.feed {
+                out.text(
+                    "feed",
+                    match feed {
+                        Feed::Extended => "extended",
+                        Feed::Light => "light",
+                    },
+                );
+            }
         }
         if let Some(skin) = self.skin {
             out.text("skin", skin.name());
@@ -270,6 +299,8 @@ mod tests {
             r#""tuning":{"cooldown":0}"#,
             r#""tuning":[] "#,
             r#""skin":"other""#,
+            r#""tuning":{},"feed":"grip""#,
+            r#""tuning":{},"under":"light""#,
             r#""sight":3,"tuning":{}"#,
         ] {
             assert_eq!(kit(bad), None, "{bad}");
@@ -278,6 +309,26 @@ mod tests {
         let raw = parse(r#"{"foundry":"Crimson","variant":4,"sight":3,"skin":"dusk","tuning":{"damage":70}}"#).unwrap();
         assert_eq!(Loadout::parse(&raw).unwrap().sight, 3);
         assert_eq!(Loadout::read(&raw, Some(Gun::Crimson)), Loadout::new(Gun::Crimson, 4, 0));
+    }
+
+    #[test]
+    fn issued_mounts_round_trip_without_applying_bonuses_twice() {
+        let plain = Loadout::new(Gun::Jovian, 8, 0).unwrap();
+        for rail in ["grip", "laser"] {
+            for feed in ["light", "extended"] {
+                let raw =
+                    format!(r#"{{"foundry":"Jovian","variant":8,"tuning":{{}},"under":"{rail}","feed":"{feed}"}}"#);
+                let value = parse(&raw).unwrap();
+                let issued = Loadout::parse(&value).unwrap();
+                assert_eq!(issued.stats().mag, plain.stats().mag);
+                assert_eq!(Loadout::read(&value, Some(Gun::Jovian)), Some(plain));
+                let mut text = crate::json::Text::default();
+                let mut writer = Writer::new(&mut text);
+                issued.write_gear(&mut writer);
+                assert!(text.0.contains(&format!(r#""under":"{rail}""#)));
+                assert!(text.0.contains(&format!(r#""feed":"{feed}""#)));
+            }
+        }
     }
 
     #[test]

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { sent, sortie } from '../../shared/crew/crewForTests.ts';
 import type { CrewOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner, type CommanderFile } from '../../shared/crew/crewOwner.ts';
-import { gearDesk } from '../../shared/crew/gearDesk.ts';
+import { boardOf, gearDesk } from '../../shared/crew/gearDesk.ts';
 import { marketKey } from '../../shared/crew/market.ts';
 import { marketDesk } from '../../shared/crew/marketDesk.ts';
 import { diagnose, HEALS } from '../../shared/crew/medical.ts';
@@ -14,8 +14,9 @@ import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
 import { pay } from './earnings.ts';
+import { crewOf } from './crews.ts';
 import { PLACE_MS, stay } from './places.ts';
-import { keepSave, loadSave } from './saves.ts';
+import { deleteSave, keepSave, loadSave } from './saves.ts';
 
 const file: CommanderFile = {
   alias: 'Mariner',
@@ -289,4 +290,122 @@ test('an outfit the crew bought is its commander’s to wear as their save loads
   assert.deepEqual(JSON.parse(await load(had)), { ...file, wardrobe: { headset: 4, outfit: 1 | (1 << outfit!) } });
   const read = await tripsOf(() => loadSave(deps.database, id, savedGame(0), clock.now));
   assert.equal(read.length, 1, 'the player waits on the database once');
+});
+
+test('only the commander slot actually in Sol Court can purchase, pin, refresh or hire', async () => {
+  const { crew, save, buying, hiring, deps, id, clock } = await world();
+  // Identical saves can have identical revisions and applicants across different commander slots.
+  await save(file, 1);
+  const read = async (slot: number) => (await crew(undefined, slot)).body['crew'] as string;
+  const first = await read(0);
+  const other = await read(1);
+  const order = hiring(other);
+  assert.ok(order.desk === 'recruit' && order.action.kind === 'hire');
+  const { id: candidate, revision } = order.action;
+  const pin = { desk: 'recruit', faction: 'Jovian', action: { kind: 'pin', id: candidate, revision } };
+  const refresh = { desk: 'recruit', faction: 'Jovian', action: { kind: 'refresh', revision } };
+  for (const request of [buying(other), pin, refresh, order]) {
+    assert.equal((await crew(request, 1)).status, 409);
+    assert.equal(await read(1), other);
+  }
+  await stay(deps.database, 0, [{ account: id, network: 'home', slot: 1 }], [id], clock.now);
+  assert.equal((await crew(buying(first), 0)).status, 409, 'changing slot in the same room ends the old authorization');
+  assert.equal(await read(0), first);
+  const granted = await crew(refresh, 1);
+  assert.equal(granted.body['refused'], null);
+  const current = await read(1);
+  assert.equal(current, granted.body['crew']);
+  assert.match(String((await crew(refresh, 1)).body['refused']), /changed/);
+  const bought = await crew(buying(current), 1);
+  assert.equal(bought.body['refused'], null);
+  assert.equal(wallet(await read(1)), wallet(other) - 300);
+  assert.equal(await read(0), first);
+});
+
+test('changing commander slots between a counter read and commit cancels that transaction', async () => {
+  const {
+    crew,
+    buying,
+    deps: { database },
+    id,
+    clock,
+  } = await world();
+  const before = (await crew()).body['crew'];
+  const pending = crewOf(database, id, 0, clock.now, buying(before));
+  await stay(database, 0, [{ account: id, network: 'home', slot: 1 }], [id], clock.now);
+  assert.ok((await pending).refused);
+  assert.equal((await crew()).body['crew'], before);
+});
+
+test('a pending purchase cannot recreate deleted crew data on the replacement save', async () => {
+  const {
+    crew,
+    buying,
+    deps: { database },
+    id,
+    clock,
+    save,
+  } = await world();
+  const before = (await crew()).body['crew'];
+  const pending = crewOf(database, id, 0, clock.now, buying(before));
+  const deleted = deleteSave(database, id, savedGame(0));
+  const fresh = save({ ...file, alias: 'Kite', intro: { seed: 111 } });
+  await Promise.all([deleted, fresh]);
+  assert.ok((await pending).refused);
+  const next = JSON.parse((await crew()).body['crew'] as string) as Roster;
+  assert.equal(next.commander, 'Kite');
+  assert.equal(next.credits, wallet(before));
+  assert.equal(next.market, undefined);
+});
+
+test('deleting a commander ends its counter access, leaving other slots alone', async () => {
+  const {
+    crew,
+    buying,
+    deps: { database },
+    id,
+    save,
+    clock,
+  } = await world();
+  await save(file, 1);
+  await deleteSave(database, id, savedGame(1));
+  const before = (await crew()).body['crew'];
+  assert.equal((await crew(buying(before))).status, 200);
+  await deleteSave(database, id, savedGame(0));
+  await save({ ...file, intro: { seed: 111 } });
+  const after = (await crew()).body['crew'];
+  assert.equal((await crew(buying(after))).status, 409);
+  const here = [{ account: id, network: 'home', slot: 0 }];
+  await stay(database, 0, here, [], clock.now);
+  assert.equal((await crew(buying(after))).status, 409, 'a heartbeat from the old session grants nothing');
+  await stay(database, 0, here, [id], clock.now);
+  assert.equal((await crew(buying(after))).status, 200);
+});
+
+test('a weapon loss committed while a fitting order waits prevents recovery of the lost part', async () => {
+  const {
+    crew,
+    deps: { database },
+    id,
+    clock,
+  } = await world();
+  const before = JSON.parse((await crew()).body['crew'] as string) as Roster;
+  const lead = before.soldiers[0]!;
+  const gun = lead.weapon;
+  const fitting = { item: 'laser', tier: 4 };
+  before.guns[0]!.attachments = { under: fitting };
+  await database.prepare('UPDATE crews SET body = ?2 WHERE account_id = ?1').bind(id, JSON.stringify(before)).run();
+  const revision = boardOf(before).revision;
+  const lost = sortie('missing', [sent(lead, { status: 'left', gun, shots: 1 })], { at: clock.now, credits: 0 });
+  const loss = pay(database, id, savedGame(0), JSON.stringify({ alias: file.alias, credits: 0, sortie: lost }));
+  const waiting = crewOf(database, id, 0, clock.now, {
+    desk: 'workshop',
+    order: { revision, kind: 'remove', slot: 'under', gun },
+  });
+  assert.ok(await loss);
+  assert.ok((await waiting).refused);
+  const after = JSON.parse((await crew()).body['crew'] as string) as Roster;
+  assert.equal(after.reports[0]!.id, lost.id);
+  assert.ok(!after.guns.some(({ id }) => id === gun));
+  assert.deepEqual(after.cargo, before.cargo);
 });

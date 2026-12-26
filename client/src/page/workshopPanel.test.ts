@@ -181,3 +181,34 @@ test('a packed sight needs storing first, and dismantling names each recovered f
   const warning = show({ gun: spare, confirm: 'dismantle' });
   assert.match(warning, /id="wkTerms">[^<]*Isotope Long Range, Rare Light Mag/);
 });
+
+test('a mount moves the tab stop to compatible inventory and reports when none fits', () => {
+  const { crew, show, spare } = fixture();
+  addCargo(crew, 'grip', 0, 1);
+  addCargo(crew, 'scope', 1, 1);
+  assert.match(show({ slot: 'sight' }), /No matching parts/);
+  addCargo(crew, 'dot', 3, 1);
+  assert.match(show({ slot: 'sight' }), /class="wkMatch" tabindex="0" data-cell="2"/);
+  assert.match(show({ gun: spare, slot: 'sight' }), /class="wkMatch" tabindex="0" data-cell="1"/);
+});
+test('workshop separates foundry and carrier effects from upgrade damage and model mastery', () => {
+  const { crew, starter } = fixture();
+  const board = boardOf(crew);
+  const catalog = {
+    ...book,
+    founders: {
+      ...book.founders,
+      Jovian: { ...maker('Jovian'), intrinsic: 'Hydraulic Pressure', rule: 'Pressure recovers.' },
+    },
+  };
+  const crewMate = board.crew[0]!;
+  const fitted = {
+    ...board,
+    crew: [{ ...crewMate, traits: [{ id: 'H1', name: 'Steady', text: 'Each shot adds 5% less recoil.' }] }],
+    guns: board.guns.map((copy) => ({ ...copy, mastery: { level: 3, xp: 0 } })),
+  };
+  const show = workshopPanel(fitted, catalog, { gun: starter.id, pack: crewMate.id });
+  assert.match(show, /Hydraulic Pressure.*Pressure recovers.*Steady.*5% less recoil/);
+  assert.match(show, /\+30% weapon XP/);
+  assert.match(show, /Damage [\d.]+ → [\d.]+/);
+});

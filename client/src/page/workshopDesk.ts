@@ -64,7 +64,7 @@ export function openWorkshop(
       control.tabIndex = 0;
     }
     control.focus({ preventScroll: true });
-    if (control.matches(':focus-visible')) control.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (control.matches(':focus-visible') || grid) control.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function paint(focus = '') {
     const scroll = (selector: string) => dialog.querySelector(selector)?.scrollTop ?? 0;
@@ -149,7 +149,10 @@ export function openWorkshop(
     } finally {
       waiting = false;
       dialog.removeAttribute('aria-busy');
-      if (dialog.isConnected && dialog.open) paint(change.kind === 'push' ? '[data-wk=push]' : focus);
+      if (dialog.isConnected && dialog.open) {
+        const progress = change.kind === 'push' || change.kind === 'upgrade';
+        paint(progress ? '[data-wk=push]:enabled, [data-wk=upgrade]:enabled, [data-trait=context] summary' : focus);
+      }
     }
   }
   function cellOf(target: EventTarget | null): Address | undefined {
@@ -170,7 +173,8 @@ export function openWorkshop(
     );
     let cell = matching?.cell ?? 0;
     if (!matching) while (cell < gridSize(hold) && atCell(board, { hold, cell })) cell++;
-    if (cell >= gridSize(hold)) return report('Pack full. Choose an occupied cell to swap.');
+    if (cell >= gridSize(hold))
+      return report((hold === vessel ? 'Vessel storage' : 'Pack') + ' full. Choose an occupied cell to swap.');
     move({ hold, cell });
   }
   function action(id: string) {
@@ -227,9 +231,14 @@ export function openWorkshop(
       clear();
       if (slot !== mount) state.slot = mount as Slot;
       if (state.slot && small()) state.pane = 'storage';
-      paint('[data-mount="' + mount + '"]');
+      const mobile = state.slot && small();
+      paint(mobile ? '[data-hold=vessel] [data-cell][tabindex="0"]' : '[data-mount="' + mount + '"]');
       const inventory = dialog.querySelector('.wkStock');
-      if (inventory) inventory.scrollTop = 0;
+      if (inventory) {
+        inventory.scrollTop = 0;
+        if (mobile && document.activeElement instanceof HTMLElement)
+          document.activeElement.scrollIntoView({ block: 'nearest' });
+      }
       return;
     }
     const address = cellOf(button);

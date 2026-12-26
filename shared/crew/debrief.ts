@@ -222,7 +222,7 @@ function memorialize(
 }
 
 /** Keeps `report`, with what those before the last few came to, and lets go of the loans none of them names. */
-function file(crew: Roster, report: Report) {
+function file(crew: Roster, report: Report, pending: readonly Sortie[]) {
   crew.reports.unshift(report);
   for (const { success, results } of crew.reports.splice(REPORTS_MOST)) {
     const { missions, wins, kills, rescues } = crew.tally ?? { missions: 0, wins: 0, kills: 0, rescues: 0 };
@@ -234,8 +234,16 @@ function file(crew: Roster, report: Report) {
     };
   }
   const told = new Set(crew.reports.flatMap(({ results }) => results.map(({ id }) => id)));
+  // A returned loan may still be out in a different room. Keep it for the report window,
+  // and always through the last pending mission that names it, even on a long reconnect.
+  for (const { team } of pending) for (const { id } of team) told.add(id);
+  const cutoff = crew.reports.length === REPORTS_MOST ? crew.reports.at(-1)!.at : -1;
   const gone = new Set(
-    crew.soldiers.flatMap(({ id, loan, status }) => (loan && status === 'retired' && !told.has(id) ? [id] : [])),
+    crew.soldiers.flatMap(({ id, loan, status, revokedAt }) =>
+      loan && status === 'retired' && !told.has(id) && !(typeof revokedAt === 'number' && revokedAt >= cutoff)
+        ? [id]
+        : [],
+    ),
   );
   crew.soldiers = crew.soldiers.filter(({ id }) => !gone.has(id));
   crew.guns = crew.guns.filter(({ loanTo }) => !gone.has(loanTo as string));
@@ -243,7 +251,7 @@ function file(crew: Roster, report: Report) {
 
 /** Settles `sortie` with `crew`, once: whether it did. It is nothing to a crew that has settled it already, or that
  *  had no one there. */
-export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
+export function debrief(crew: Roster, sortie: Sortie, now: number, pending: readonly Sortie[] = []): boolean {
   if (crew.reports.some(({ id }) => id === sortie.id)) return false;
   // Someone is off duty from the mission's end, however long after it their crew hears of it.
   const ended = Math.min(sortie.at, now);
@@ -264,23 +272,27 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   for (const person of unarmed) if (person.status === 'active' && crew.soldiers.includes(person)) issue(crew, person);
   const { id, place, objective, primary, credits, weapon } = sortie;
   const home = own.some(({ sent }) => sent.status !== 'left');
-  const found = !home || weapon === undefined ? {} : { found: storeFind(crew, sortie, weapon) };
+  const found = !home || weapon === undefined ? {} : { found: storeFind(crew, sortie, weapon, pending) };
   const success = primary && sortie.team.some(({ status }) => status === 'standing');
   const caches = home && sortie.caches;
   if (caches) unpack(crew, caches);
-  file(crew, {
-    ...(caches && { caches }),
-    id,
-    at: ended,
-    place,
-    objective,
-    primary,
-    credits,
-    success,
-    results,
-    saved,
-    ...found,
-  });
+  file(
+    crew,
+    {
+      ...(caches && { caches }),
+      id,
+      at: ended,
+      place,
+      objective,
+      primary,
+      credits,
+      success,
+      results,
+      saved,
+      ...found,
+    },
+    pending,
+  );
   // Whoever is fit goes first, and the reserves step up to the places of the fallen.
   const fit = (who: string) => (people.get(who)?.recoveryUntil ?? 0) <= now;
   const reserves = crew.soldiers.flatMap((one) =>

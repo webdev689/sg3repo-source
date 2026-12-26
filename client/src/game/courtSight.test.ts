@@ -204,6 +204,15 @@ if (stage)
       ['vendor-0', 'vendor-1', 'vendor-3'],
     );
     const actors = scene.people.map(courtResident);
+    const medic = actors.find((person) => person.id === 'square-medic')!;
+    const [sellerX, sellerZ] = staff.find((person) => person.id === 'vendor-1')!.track[0]!;
+    const [callerX, callerZ, heading] = medic.track.find((pose) => pose[3] === 'talk')!;
+    assert.equal(
+      courtObstructed(sight, callerX, callerZ, sellerX, sellerZ),
+      false,
+      'medic calls through the Market opening',
+    );
+    assert.ok(Math.cos(heading - Math.atan2(sellerX - callerX, sellerZ - callerZ)) > 0.96);
     assert.deepEqual(
       actors.filter(canAddress).map(({ id }) => id),
       staff.map(({ id }) => id),

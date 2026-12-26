@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { shopDesk, shopDoor } from './marketPlan.ts';
+import { shopDesk, shopDoor, shopWidth } from './marketPlan.ts';
+import { freightLock, streetCase } from './marketService.ts';
 import { counters, marketFor } from '../platform/market.ts';
 import { clearMarket } from './courtArcades.ts';
 import { courtObstructed, courtSight } from './courtSight.ts';
@@ -97,6 +98,29 @@ test('shop geometry leaves headroom and a clear centre aisle after removing the 
       if (z < -0.79) assert.ok(Math.abs(vertices[i + 2]! - centreZ) > 1.26, id + ' low projection ' + z);
     }
   }
+});
+
+test('the side exhibits and shutter locks fit the existing outer wall clearance on both rows', () => {
+  const { city } = market();
+  const wall = shopWidth + 0.19;
+  const original = city.blocks.length;
+  for (const [index, id] of counters.entries()) {
+    const mesh = new DistrictMesh(city, index, () => assert.fail('unexpected street lettering'), true);
+    const side = id === 'convenience' ? -1 : 1;
+    const [, , edge] = mesh.world(side * wall, 0, 0);
+    for (const first of [true, false]) streetCase(mesh, id, side * wall, first ? -2.04 : -0.52, first);
+    const cases = mesh.finish();
+    for (let i = 0; i < cases.length; i += 12) {
+      assert.ok(Math.abs(cases[i + 2]! - edge) < 0.25, id + ' street clearance');
+      assert.ok(cases[i + 1]! < 1.9, id + ' sign clearance');
+    }
+    freightLock(mesh, id, 2.01);
+    const points = mesh.finish();
+    assert.ok(points.length > cases.length && cases.length > 0);
+    for (let i = cases.length; i < points.length; i += 12)
+      assert.ok(Math.abs(points[i]!) < shopDesk + 2.26, id + ' delivery lane');
+  }
+  assert.equal(city.blocks.length, original);
 });
 
 test('the three sellers stay in talk range and visible from the front and both diagonals', () => {

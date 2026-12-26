@@ -62,7 +62,7 @@ export function squareLife(city: City): void {
     14,
     loop(
       152,
-      [-12.35, 0.94, 'left', 'wave', 'talk', 'read'],
+      [-12.35, 2.39, 'left', 'wave', 'talk', 'read'],
       [-11.15, 0.87, 'via'],
       [-11.19, -1.35, 'near', 'glanceLeft'],
       [-12.35, -0.93, 'left', 'read', 'glanceRight'],

@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-function addOutfitting(book, root) {
+async function addOutfitting(book, root) {
   const read = (...names) => fs.readFileSync(path.join(root, ...names));
   const parts = JSON.parse(read('attachments', 'manifest.json')).items;
   for (const [foundry, maker] of Object.entries(book.founders)) {
@@ -28,6 +28,16 @@ function addOutfitting(book, root) {
           if (key) book.icons[key] = image;
         }
       }
+      if (name === 'Longwatch') {
+        // The base solid in the model kit carries the long scope in slot zero.
+        const rails = await require('./inventory.cjs').longwatchRail();
+        for (const [key, image] of Object.entries(rails)) {
+          book.icons[prefix + '3' + key.slice(1)] = book.icons[prefix + key];
+          book.icons[prefix + key] = image;
+        }
+        book.icons.Longwatch3 = book.icons[prefix + '300'];
+        book.icons.Longwatch = book.icons[prefix + '000'];
+      }
       for (const item of ['dot', 'optic', 'scope', 'long', 'laser', 'extended', 'light']) {
         const compatible = parts.filter((part) => part.foundry === foundry && part.part === item);
         const art = compatible.find((part) => part.guns.includes(id)) ?? compatible[0];
@@ -43,6 +53,7 @@ if (require.main === module) {
   const [root, input, output] = process.argv.slice(2);
   if (!root || !input || !output || path.resolve(input) === path.resolve(output))
     throw Error('Use export-root catalog.json new-catalog.json');
-  const book = addOutfitting(JSON.parse(fs.readFileSync(input)), root);
-  fs.writeFileSync(output, JSON.stringify(book));
+  addOutfitting(JSON.parse(fs.readFileSync(input)), root).then((book) =>
+    fs.writeFileSync(output, JSON.stringify(book)),
+  );
 }

@@ -3,8 +3,10 @@ import { marketMark } from './marketArt.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { lootIcon, lootTier } from '../platform/loot.ts';
-import { archetypeName, FOUNDRY_MODELS } from '../../../shared/armory.ts';
-import { itemName } from '../../../shared/crew/cargo.ts';
+import { archetypeName, FOUNDRY_MODELS, variantFor } from '../../../shared/armory.ts';
+import { gunRecord } from '../../../shared/crew/marketWeapon.ts';
+import { standardRoll } from '../../../shared/crew/recruitRoster.ts';
+import { itemInfo, itemName } from '../../../shared/crew/cargo.ts';
 import { gradeInk } from './rarityFrame.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { RecruitBoard, RecruitCandidate, RecruitPayment } from '../../../shared/crew/recruitDesk.ts';
@@ -72,9 +74,6 @@ function tile(person: RecruitCandidate, index: number, active: boolean, pinned: 
  <canvas aria-hidden="true"></canvas>${pinned ? `<span class="evPinMark">${pin}</span>` : ''}<b>${text(person.call)}</b></button>`;
 }
 
-// Holds the second row's space, so the panel keeps its height from one applicant to the next.
-const emptyRow = `<div class="evHold" aria-hidden="true">${icon('')}<span><small>&nbsp;</small><b>&nbsp;</b></span></div>`;
-
 function equipment({ kit, faction }: RecruitCandidate) {
   const item = (name: string, tier: number) =>
     `<span style="color:${gradeInk[tier]}">${lootTier(tier)} ${text(name)}</span>`;
@@ -83,6 +82,28 @@ function equipment({ kit, faction }: RecruitCandidate) {
   const parts = [under, sight, mag].map((part) => (part ? item(itemName(part.item), part.tier) : '')).join('');
   return `<div class="evIssue" role="group" aria-label="Starting gear">
  <b>${gun} · ${archetypeName(kit.archetype)}</b><div>${parts || '<span>No attachments</span>'}</div></div>`;
+}
+
+// Use the same trait validation and unlock levels as the serial the recruit brings aboard.
+function issuedWeapon({ kit, faction }: RecruitCandidate) {
+  return gunRecord({ id: '', f: faction, type: variantFor(0, kit.archetype), history: [], ...standardRoll(), ...kit });
+}
+
+function kitDetails(person: RecruitCandidate) {
+  const weapon = issuedWeapon(person);
+  const parts = Object.values(person.kit.attachments)
+    .map(
+      ({ item, tier }) =>
+        `<p><b style="color:${gradeInk[tier]}">${lootTier(tier)} ${text(itemName(item))}</b> · ${text(itemInfo(item, tier))}</p>`,
+    )
+    .join('');
+  const perks = weapon?.perks
+    .map(
+      ({ name, level, text: effect }) =>
+        `<li><div><div class="sfTrait"><b>${text(name)}</b><small>Level ${level}</small></div><p>${text(effect)}</p></div></li>`,
+    )
+    .join('');
+  return `<h3>Starting gear</h3><div class="evIssue"><b>${lootTier(person.kit.rarity)} ${text(FOUNDRY_MODELS[person.faction][0])} · ${archetypeName(person.kit.archetype)}</b>${parts || '<p>No attachments</p>'}</div>${perks ? '<h3>Weapon traits</h3><ul>' + perks + '</ul>' : '<p>No weapon traits.</p>'}`;
 }
 
 function detail(person: RecruitCandidate) {
@@ -98,11 +119,11 @@ function detail(person: RecruitCandidate) {
     })
     .join('');
   return `<section class="evFile" aria-label="Selected applicant">
- <div class="evName"><h3>${text(person.call)}</h3><strong>${text(person.name)}</strong><button type="button" id="sfOpen" aria-haspopup="dialog">${idIcon} View ID</button></div>
+ <div class="evName"><h3>${text(person.call)}</h3><strong>${text(person.name)}</strong><button type="button" id="sfOpen" aria-haspopup="dialog" aria-controls="sfCard" aria-label="View ID, trait effects and starting gear">${idIcon} ID &amp; gear</button></div>
  <p class="evQuote">“${text(person.quote)}”</p>
  <div class="evDetail">${props.map(([label, value]) => `<div><small>${label}</small><b>${text(value!)}</b></div>`).join('')}</div>
  ${equipment(person)}
- <div class="evTraits">${traits}${person.traits.length < 3 ? emptyRow : ''}</div>
+ <div class="evTraits">${traits}</div>
  </section>`;
 }
 
@@ -119,7 +140,7 @@ function actions(board: RecruitBoard, person: RecruitCandidate) {
     : board.armoryFull
       ? 'Armory full · Dismantle a spare first'
       : short
-        ? 'Not enough Credits'
+        ? 'Not enough Credits · Need ' + (person.price - board.credits).toLocaleString('en-US') + ' more'
         : '';
   return `<button type="button" id="evPin" aria-pressed="${keep}" title="Keep one applicant when the recruits refresh">${pin}${keep ? 'Unpin' : 'Pin'}</button>
  ${reason ? `<p class="evWarning">${reason}</p>` : ''}
@@ -153,7 +174,7 @@ export function applicants(board: RecruitBoard, active: number) {
  <div class="evStrip" role="group" aria-label="Applicants">${tiles}</div></section>
  ${person ? detail(person) : '<p>No applications available.</p>'}
  <div class="evActions">${person ? actions(board, person) : ''}</div>
- ${person ? identityCard(person) : ''}`;
+ ${person ? identityCard(person, undefined, kitDetails(person)) : ''}`;
 }
 
 export function refreshConfirmation(board: RecruitBoard) {
@@ -174,16 +195,25 @@ export function confirmation(board: RecruitBoard, person: RecruitCandidate) {
   const pay = (mode: RecruitPayment, label: string, disabled = false) =>
     `<button type="button" data-pay="${mode}" ${disabled ? 'disabled' : ''}>${label}</button>`;
   const name = districts[factions.indexOf(board.faction)]!.faction;
+  const remaining = board.credits - person.price;
+  const balance =
+    remaining < 0
+      ? `Need ${(-remaining).toLocaleString('en-US')} more Credits to pay in cash.`
+      : `Paying with Credits leaves ${remaining.toLocaleString('en-US')}.`;
   const payments = [
     board.replacements ? pay('replacement', 'Replacement · ' + board.replacements) : '',
     board.offers ? pay('offer', 'Free offer · ' + board.offers) : '',
     pay('credits', coin + person.price + ' Credits', person.price > board.credits),
   ].join('');
+  const perks = issuedWeapon(person)
+    ?.perks.map((perk) => text(perk.name) + ' (Lv ' + perk.level + ')')
+    .join(' · ');
   return `<dialog class="evConfirm" aria-labelledby="evQuestion">
  <div class="evLabel">${name}</div>
  <h3 id="evQuestion">Recruit ${text(person.call)}?</h3>
- <p>${text(person.name)} will take one berth aboard your vessel and bring this gear.</p>
+ <p>${text(person.name)} will fill berth ${board.active + 1} of ${board.berths}.</p>
  ${equipment(person)}
- ${person.kit.perks.length ? `<p>Weapon traits · ${person.kit.perks.map(text).join(' · ')}</p>` : ''}
+ ${perks ? `<p>Weapon traits · ${perks}</p>` : ''}
+ <p class="evBalance">${balance}</p>
  <div class="evChoices"><button type="button" id="evCancel" autofocus>Cancel</button>${payments}</div></dialog>`;
 }

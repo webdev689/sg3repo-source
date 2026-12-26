@@ -85,7 +85,8 @@ function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, 
   // A reconnect can include more reports than fit in the visible history. Advance the receipt together
   // with the crew write, including missions whose last soldier has since left the roster.
   const first = sorties.findIndex(({ id }) => id === crew.settledFlight) + 1;
-  for (const sortie of sorties.slice(first)) {
+  const pending = sorties.slice(first);
+  for (const [index, sortie] of pending.entries()) {
     crew.settledFlight = sortie.id;
     settled = true;
     const { credits, team } = sortie;
@@ -94,7 +95,8 @@ function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, 
       continue;
     // Before their debrief, as a gun left behind is gone after it.
     trainSquad(crew, credits, team);
-    debrief(crew, sortie, now);
+    // A later receipt can still need a returned loan or a serial that changed hands.
+    debrief(crew, sortie, now, pending.slice(index + 1));
   }
   // The first is the intro's, from before the foundry issued the crew its guns.
   // Only a legacy payment without a manifest can stand in for the guns that actually fired.

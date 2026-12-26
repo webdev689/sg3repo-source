@@ -106,6 +106,9 @@ export interface ArmoryChoice {
   readonly archetype?: Archetype;
   readonly tuning?: WeaponTuning;
   readonly skin?: WeaponSkin;
+  /** Visual mounts from the issued serial. The tuning numbers also include legacy upgrades. */
+  readonly under?: 'grip' | 'laser';
+  readonly feed?: 'extended' | 'light';
   /** The active perks of a crew's own gun. */
   readonly perks?: readonly string[];
 }

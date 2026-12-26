@@ -100,14 +100,14 @@ export async function pay(database: Db, account: string, game: string, paid: str
   for (let tries = 0; tries < TRIES; tries++) {
     const row = await database
       .prepare(
-        `SELECT json_extract(saves.body, '$.alias') AS alias, json_extract(saves.body, '$.intro.seed') AS seed,
+        `SELECT saves.body AS file, json_extract(saves.body, '$.alias') AS alias, json_extract(saves.body, '$.intro.seed') AS seed,
          earnings.body AS body, json_extract(crews.body, '$.settledFlight') AS settled FROM saves
          LEFT JOIN crews ON crews.account_id = saves.account_id AND crews.game = saves.game
          LEFT JOIN earnings ON earnings.account_id = saves.account_id AND earnings.game = saves.game
          WHERE saves.account_id = ?1 AND saves.game = ?2`,
       )
       .bind(account, game)
-      .first<{ alias: string | null; seed: unknown; body: string | null; settled: string | null }>();
+      .first<{ file: string; alias: string | null; seed: unknown; body: string | null; settled: string | null }>();
     if (!row || row.alias !== said['alias']) return false;
     // A room from before says no seed, and what is no number is none to a room.
     const seed = typeof row.seed === 'number' ? row.seed : null;
@@ -137,7 +137,7 @@ export async function pay(database: Db, account: string, game: string, paid: str
         -RECEIPTS_MOST,
       ),
     };
-    if (await keepBeside(database, 'earnings', account, game, JSON.stringify(next), row.body)) return true;
+    if (await keepBeside(database, 'earnings', account, game, JSON.stringify(next), row.body, row.file)) return true;
   }
   // The room asks again: it is as an outage to it.
   throw new Error('what a mission paid could not be added');

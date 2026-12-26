@@ -245,15 +245,25 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
       if (!same(entry)) return '';
       const active = index === selected;
       const title =
-        text(each.item.name) + ' · ' + summary(each, book) + (each.remaining === 0 ? ' · Sold out today' : '');
-      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}" aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}<b>${text(entry.kind === 'utility' ? lootTier(entry.tier) : entry.name)}</b></button>`;
+        text(each.item.name) +
+        ' · ' +
+        summary(each, book) +
+        (each.owned
+          ? ' · Owned'
+          : each.remaining === 0
+            ? ' · Sold out today'
+            : each.price
+              ? ' · ' + each.price + ' ' + money(entry).name
+              : '');
+      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}"${each.owned || each.remaining === 0 ? ' data-stock="' + (each.owned ? 'Owned' : 'Sold out') + '"' : ''} aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}<b>${text(entry.kind === 'utility' ? lootTier(entry.tier) : entry.name)}</b></button>`;
     })
     .join('');
   return `${manifest}${tabs}<div class="evRail${isSupply(item) ? ' mkPermanent' : ''}"><h3>${racks[id]}</h3><i></i>
  ${board.resetsAt && !isSupply(item) ? `<div>${clock}Refresh <time></time></div>` : `<div>In stock</div>`}</div>
  ${board.items.length > 1 ? `<div class="mkStrip" role="group" aria-label="Stock">${cards}</div>` : ''}
  <section class="mkProduct">
- <div class="mkLine"><div><h3>${text(item.name)}</h3><small>${summary(offer, book)}</small></div></div>
+ <div class="mkLine"><div><h3>${text(item.name)}</h3><small>${summary(offer, book)}</small></div>
+ ${offer.price && !offer.owned ? `<b class="mkPrice">${offer.price.toLocaleString('en-US')} ${purse.name}</b>` : ''}</div>
  ${artBox(offer, book, board.pledge)}${values(offer, book)}
  </section>
  <div class="evActions">${actions(offer, worn, board)}</div>
@@ -290,10 +300,19 @@ export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoar
     gives = text(detail) + ' · ' + (offer.held ?? 0) + ' → ' + ((offer.held ?? 0) + 1) + ' in vessel storage.';
   }
   const purse = money(item);
-  const trade = tradeDialog(item, board);
+  const trade = tradeDialog(offer, board);
+  const balance = board[currencyOf(item)] - price;
+  const missing = item.kind === 'exchange' ? item.amount > (offer.held ?? 0) : balance < 0;
+  const blocked = offer.owned || offer.remaining === 0 || (board.armoryFull && item.kind === 'weapon') || missing;
+  const funds =
+    balance < 0
+      ? `Need ${(-balance).toLocaleString('en-US')} more ${purse.name}.`
+      : `You’ll have ${balance.toLocaleString('en-US')} ${purse.name} left.`;
+  const perks = offer.weapon?.perks.map((perk) => text(perk.name) + ' (Lv ' + perk.level + ')').join(' · ');
+  const summary = perks ? `<div class="evIssue">Weapon traits · ${perks}</div>` : '';
   return `<dialog class="evConfirm" aria-labelledby="evQuestion">
  <div class="evLabel">${marketNames[id]}</div><h3 id="evQuestion">${trade?.title ?? `Buy ${text(label)}?`}</h3>
- <p>${trade?.body ?? `${gives} You’ll have ${(board[currencyOf(item)] - price).toLocaleString('en-US')} ${purse.name} left.`}</p>
+ ${summary}<p>${trade?.body ?? `${gives} ${funds}`}</p>
  <div class="evChoices"><button type="button" id="evCancel" autofocus>Cancel</button>
- <button type="button" data-pay="buy">${trade?.action ?? `Confirm ${purse.icon} ${price}`}</button></div></dialog>`;
+ <button type="button" data-pay="buy"${blocked ? ' disabled' : ''}>${trade?.action ?? `Confirm ${purse.icon} ${price} ${purse.name}`}</button></div></dialog>`;
 }

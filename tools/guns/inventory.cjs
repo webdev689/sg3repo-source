@@ -150,10 +150,12 @@ function partsOf(id) {
         }
   return { gun, pose, detail, parts, rows };
 }
-async function capture(id) {
-  const { pose, detail, parts, rows } = partsOf(id);
+async function capture(id, layout = partsOf(id)) {
+  const { pose, detail, parts, rows } = layout;
+  const used = new Set(Object.values(rows).flat());
   const layers = {};
   for (const [key, { shader, mount }] of Object.entries(parts)) {
+    if (!used.has(key)) continue;
     const [x, y, z] = mount;
     const o = { ...pose, label: id + ' / ' + key, T: [pose.T[0] + z, pose.T[1] + y, -x] };
     const batch = { id: key, shader, poses: [o] };
@@ -190,7 +192,27 @@ async function write(id) {
   );
   console.log(id, Object.keys(bank.rows).length, 'loadouts at both native sizes');
 }
-module.exports = { partsOf, capture, write };
+// Workbench slot zero includes the factory scope. The campaign can issue Longwatch
+// without glass. Render its slotted rail with the same trim, pose and legible side details.
+async function longwatchRail() {
+  const id = 'longwatch',
+    layout = partsOf(id);
+  const rows = Object.fromEntries(
+    Object.entries(layout.rows)
+      .filter(([key]) => key.startsWith('0-0-'))
+      .map(([key, layers]) => [key, ['rail', ...layers.slice(1)]]),
+  );
+  const icon = modelIcon(await capture(id, { ...layout, rows }));
+  const coat = skinned(0, 0, maker(id), id);
+  const pictures = {};
+  for (const key of Object.keys(rows)) {
+    const [sight, barrel, grip, mag] = key.split('-').map(Number);
+    const draw = icon({ coat, step: 0 }, { sight, barrel, grip, mag });
+    pictures['0' + grip + mag] = png(Buffer.from(draw.px(false)), 128, 56).toString('base64');
+  }
+  return pictures;
+}
+module.exports = { partsOf, capture, write, longwatchRail };
 if (require.main === module)
   (async () => {
     for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.values(FOUNDERS).flat()) await write(id);

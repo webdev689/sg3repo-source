@@ -408,3 +408,31 @@ test('incremental payouts cannot evict the first overlapping award and reopen th
   assert.equal(settled.guns[0]!.xp, 112);
   assert.equal(settled.soldiers[0]!.missions, lead.missions + 12);
 });
+
+test('replacing a slot while a flight is paying transfers no earnings to the new commander', async () => {
+  for (const existing of [false, true]) {
+    const { pays, crew, database, id, save, read } = await world();
+    if (existing) await pays(mission('previous', { seed: 9 }));
+    const lead = (await crew()).soldiers[0]!;
+    const pending = pays(
+      mission('last', {
+        seed: 9,
+        sortie: sortie('last', [sent(lead, { gun: lead.weapon, shots: 50 })], {
+          weapon: 4,
+          caches: [{ kind: 'alloy', seed: 15 }],
+        }),
+      }),
+    );
+    const deleted = deleteSave(database, id, game);
+    const fresh = save({ ...file, intro: { seed: 10 } });
+    await Promise.all([deleted, fresh]);
+    assert.equal(await pending, false);
+    const next = await crew();
+    assert.deepEqual((await read()).haul, file.haul);
+    assert.equal(next.reports.length, 0);
+    assert.equal(next.guns.length, 1);
+    assert.equal(next.guns[0]!.xp, 0);
+    assert.equal(next.cargo, undefined);
+    assert.equal(next.shards ?? 0, 0);
+  }
+});

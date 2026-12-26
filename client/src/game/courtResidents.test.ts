@@ -52,6 +52,24 @@ test('only the three staffed shops in High Market accept trade inquiries', () =>
   }
 });
 
+test('Black Market speech agrees with the current pledge, daily finish and weapon rack', () => {
+  const seller = courtResident(npc('vendor-0'));
+  for (let day = 0; day < 21; day++) {
+    const time = day * 86_400_000;
+    const [unpledged] = counterLines(seller, time, null);
+    assert.match(unpledged!, /choose a foundry/i);
+    for (const pledge of factions) {
+      const { items } = stockFor('black', time, { pledge });
+      const [said] = counterLines(seller, time, pledge);
+      assert.equal(said, vendorGreeting('black', items));
+      const weapon = items.find((item) => item.kind === 'weapon')!;
+      const offer = items.find((item) => item.kind === 'skin') ?? items.find((item) => item.kind === 'part')!;
+      assert.ok(said.includes(weapon.name) && !unpledged!.includes(weapon.name));
+      assert.ok(said.includes(offer.name) && unpledged!.includes(offer.name));
+    }
+  }
+});
+
 test('the four envoys say their own three lines and point at landmarks instead of named citizens', () => {
   for (const [i, landmark] of ['presses', 'pumps', 'seed trays', 'watch post'].entries()) {
     const source = npc('envoy-' + i);

@@ -161,3 +161,26 @@ test('only the pledged hall offers a daily redraw and the confirmation names the
   assert.equal(refreshConfirmation(spent), '');
   assert.equal(refreshConfirmation({ ...board, pledge: 'Dorset' }), '');
 });
+
+test('ID and payment explain the incoming serial, its trait gates and the remaining balance', () => {
+  const list = browse(data.commander, 'Jovian', day);
+  const base = list.candidates[0]!;
+  const person = {
+    ...base,
+    kit: {
+      ...base.kit,
+      rarity: 2,
+      perks: ['Deadeye', 'Momentum'],
+      attachments: { mag: { item: 'light' as const, tier: 2 } },
+    },
+  };
+  const board = { ...list, candidates: [person], pledge: list.faction, credits: person.price + 1145 };
+  const id = applicants(board, 0).split('id="sfCard"')[1]!;
+  assert.match(id, /Rare Light Mag.*\+20% reload speed/);
+  assert.match(id, /Deadeye.*Level 5.*weak-point/);
+  assert.match(id, /Momentum.*Level 10.*direct kill/);
+  const confirm = confirmation(board, person);
+  assert.match(confirm, /Deadeye \(Lv 5\).*Momentum \(Lv 10\)/);
+  assert.match(confirm, /leaves 1,145/);
+  assert.match(confirmation({ ...board, credits: person.price - 12, offers: 1 }, person), /Need 12 more Credits/);
+});

@@ -212,7 +212,11 @@ test('the Black Market previews the exact archetype, traits, available sights an
       assert.ok(shelf.includes(archetypeName(row.item.roll.archetype)));
       assert.ok(shelf.includes(weaponStats(row.item.variant, row.item.roll.archetype).rpm + ' RPM'));
       assert.doesNotMatch(shelf, /Legacy name|Old description|data-frame=/);
-      for (const perk of row.weapon.perks) assert.ok(shelf.includes(perk.name));
+      for (const perk of row.weapon.perks) {
+        assert.ok(shelf.includes(perk.name));
+        assert.ok(confirm.includes(perk.name + ' (Lv ' + perk.level + ')'));
+      }
+      assert.ok(shelf.includes(row.price + ' Credits'));
     }
   }
   assert.equal(rates.size, 4);
@@ -256,6 +260,12 @@ test('Pawn shows precise costs, daily limits, empty salvage and the complete two
   const stocked = { ...board, items: [{ ...board.items[3]!, remaining: 0, held: 6 }] };
   const spent = shelves(data, stocked, 0);
   assert.match(spent, /Sold out today/);
+  const trade = orderSummary('tailor', { ...board.items[3]!, remaining: 3, held: 14 }, board);
+  assert.match(trade, /9 × Materials left\. 2 more/);
+  const refused = orderSummary('tailor', board.items[3]!, board);
+  assert.match(refused, /Need 5 more Materials/);
+  assert.match(refused, /data-pay="buy" disabled/);
+  assert.doesNotMatch(refused, /-5 ×/);
   assert.doesNotMatch(spent, /id="mkBuy"/);
   assert.match(orderSummary('tailor', board.items[3]!, board), /Give up 5 × Materials/);
   const crew = newRoster('Rook');

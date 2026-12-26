@@ -1,6 +1,7 @@
 // The mounted firearm or a verified service record supplies the roll. Catalog
 // comparisons use the same dossier, but never synthesize rounds or active buffs.
 import { archetypeName, archetypeOf, archetypesFor, weaponStats } from '../../../shared/armory.ts';
+import { itemName } from '../../../shared/crew/cargo.ts';
 import { glassNames } from '../platform/armory.ts';
 import { effectDetails, type WeaponEffect } from './weaponEffects.ts';
 import type { GunCarried } from '../platform/messages.ts';
@@ -248,7 +249,9 @@ export function campaignWeapon(gun: GunCarried) {
       arm.foundry,
       cadence,
       glassNames[arm.sight],
-      arm.skin,
+      arm.under && itemName(arm.under),
+      arm.feed && itemName(arm.feed),
+      arm.skin && itemName(arm.skin) + ' finish',
       recoil && '−' + recoil + '% recoil',
       spread && '−' + spread + '% spread',
     ]

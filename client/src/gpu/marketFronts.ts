@@ -4,6 +4,7 @@
 import type { MarketId } from '../platform/market.ts';
 import type { DistrictMesh } from './districtMesh.ts';
 import { brass, coal, glow, iron, metal, sides, steel } from './industrialFrame.ts';
+import { streetCase, freightLock } from './marketService.ts';
 import { finish } from './marketSigns.ts';
 import { shopDoor as door, shopWidth as wall } from './marketPlan.ts';
 import { shopFixtures } from './marketFixtures.ts';
@@ -30,6 +31,7 @@ function structure(mesh: DistrictMesh, id: MarketId, high: number) {
   mesh.box(0, 0.008, centre, 2 * wall, 0.016, depth, iron, metal);
   for (const side of sides) {
     const x = side * (wall + 0.095);
+    const street = side === (id === 'convenience' ? -1 : 1);
     mesh.box(x, high / 2, centre, 0.19, high, depth, body, metal);
     mesh.block(x, centre, 0.19, depth);
     mesh.block(side * (wall - 0.294), -2.36, 0.59, 2.91);
@@ -41,6 +43,7 @@ function structure(mesh: DistrictMesh, id: MarketId, high: number) {
       mesh.box(side * (outside + 0.01), 1.68, z, 0.038, 2.91, 1.34, base, metal);
       mesh.box(side * (outside + 0.042), 1.12, z, 0.054, 1.6, 1.18, body, metal);
       mesh.box(side * (outside + 0.083), 0.44, z, 0.051, 0.065, 1.12, trim);
+      if (street && (row === 1 || row === 2)) streetCase(mesh, id, side * outside, z, row === 1);
       for (let i = 0; i < 5; i++)
         mesh.box(
           side * (outside + 0.063),
@@ -58,7 +61,7 @@ function structure(mesh: DistrictMesh, id: MarketId, high: number) {
     mesh.box(side * outside, high - 0.332, centre, 0.27, 0.146, depth, trim, metal);
     // The outer lane is the first view from Arrivals. The same painted
     // fascia faces incoming visitors here and at the main door.
-    if (side === (id === 'black' || id === 'tailor' ? 1 : -1)) {
+    if (street) {
       const z = centre - 0.26;
       mesh.box(side * (outside + 0.134), 2.45, z, 0.144, 1.02, 4.67, body, metal);
       mesh.box(side * (outside + 0.22), 2.45, z, 0.057, 0.907, 4.536, base, metal);
@@ -90,8 +93,10 @@ function structure(mesh: DistrictMesh, id: MarketId, high: number) {
   mesh.marketPanel('counter', 0.58, -0.462, 3.749, 0.716);
   mesh.box(0, 0.128, -0.436, 4.11, 0.138, 0.071, iron, metal);
   mesh.box(0, 0.091, -0.478, 3.52, 0.029, 0.023, light, glow);
-  mesh.lamp(0, 2.4, -0.55, 3.03, '#ffe6c4', 1.07);
-  mesh.lamp(0, 2.7, 1.17, 2.53, light, 0.75);
+  // Both lamps reach the seller. Keep Ada's light hair and face legible
+  // under the amber fill, including at the night lighting peak.
+  mesh.lamp(0, 2.4, -0.55, 3.03, '#ffe6c4', id === 'black' ? 0.56 : 1.07);
+  mesh.lamp(0, 2.7, 1.17, 2.53, light, id === 'black' ? 0.32 : 0.75);
   // Light wells, exposed cross-beams and suspended stock rail.
   for (const z of [-4.18, -2.47, -0.81, 1.14]) {
     mesh.box(0, high - 0.36, z, 4.47, 0.28, 0.21, iron, metal);
@@ -167,14 +172,11 @@ function entrance(mesh: DistrictMesh, id: MarketId, high: number) {
     } else if (id === 'convenience') {
       mesh.box(x, 1.64, -0.837, 0.477, 0.17, 0.07, accent, glow);
       mesh.box(x, 1.64, -0.837, 0.17, 0.477, 0.07, accent, glow);
-    } else if (id === 'tailor') {
+    } else {
       mesh.tube([x, 1.63, -0.783], [x, 1.63, -0.948], 0.253, brassPlate, metal, 10);
       mesh.tube([x, 1.63, -0.947], [x, 1.63, -0.965], 0.196, coal, metal, 10);
       mesh.box(x, 1.63, -0.981, 0.242, 0.033, 0.025, accent, glow, 0.05);
       for (let j = 0; j < 3; j++) mesh.box(x, 0.218 + j * 0.104, -0.882, 0.63, 0.054, 0.055, brassPlate, metal);
-    } else {
-      for (let i = 0; i < 3; i++)
-        mesh.beam([x - 0.186, 1.22 + i * 0.244, -0.853], [x + 0.186, 1.428 + i * 0.244, -0.853], 0.105, brass);
     }
   }
   mesh.box(0, lintel + 0.566, -0.537, 4.86, 1.132, 1.326, base, metal);
@@ -199,6 +201,7 @@ function service(mesh: DistrictMesh, id: MarketId) {
       mesh.box(side * 1.784, 0.476 + i * 0.239, back + 0.043, 0.622, 0.109, 0.093, body, metal);
   }
   for (let i = 0; i < 14; i++) mesh.box(0, 0.118 + i * 0.178, back + 0.081, 1.522, 0.124, 0.061, base, metal);
+  freightLock(mesh, id, back);
   mesh.box(0, 3.09, back + 0.055, 3.63, 0.785, 0.159, iron, metal);
   mesh.marketPanel('awning', 3.092, back + 0.149, 3.45, 0.64, true);
   mesh.lamp(0, 2.92, back + 0.391, 2.1, light, 0.84);

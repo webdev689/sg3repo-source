@@ -32,6 +32,14 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy .mkProduct{background:var(--plate);border:1px solid #496078;box-shadow:var(--raised);margin-bottom:1.08em}
 #envoy .mkLine{display:flex;gap:.6em;align-items:center;justify-content:space-between;padding:.85em 1.15em;background:#09152472}
 #envoy .mkLine h3{font-size:2.32em;color:var(--gold)}
+#envoy .mkLine .mkPrice{color:var(--ice);font:1.05em var(--small);white-space:nowrap}
+#envoy .mkTile[data-stock]:after{content:attr(data-stock);position:absolute;top:.25em;right:.25em;font:.86em var(--small);color:var(--ice);background:#03131bf0;padding:.15em .4em}
+@media (aspect-ratio < 1/1){
+ #envoy[data-market] .mkTabs button,#envoy[data-market] .evActions button{min-height:34px}
+ #envoy .mkLine .mkPrice{font-size:1.1em}
+ #envoy .mkLine h3{font-size:2em}
+ #envoy .mkFacts b{font-size:1.2em}
+}
 #envoy .mkLine small,#envoy .mkFacts small,#envoy .sfNumbers small{
 font:.93em/1.3 var(--small);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 #envoy .mkLine small{display:block;margin-top:.22em}

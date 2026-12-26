@@ -1,5 +1,6 @@
 // The fitting of a weapon from the pause menu's inventory: its presses, in the weapon's own inspection dialog.
-import { artSight, skinFilter, type ArmoryChoice } from '../platform/armory.ts';
+import { skinFilter, type ArmoryChoice } from '../platform/armory.ts';
+import { mountedPicture } from './fittedArt.ts';
 import type { Paused } from '../platform/messages.ts';
 import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
 
@@ -18,7 +19,10 @@ export function wireArmory(
   void fetchCatalog().then(
     (book) => {
       if (!dialog.isConnected) return;
-      root.style.setProperty('--field-icon', picture(book, gun.name, artSight(gun.armory)));
+      root.style.setProperty(
+        '--field-icon',
+        gun.armory ? mountedPicture(book, gun.name, gun.armory) : picture(book, gun.name, 0),
+      );
       if (gun.armory?.tuning) {
         if (!gun.armory.skin) return;
         const filter = skinFilter(gun.armory.skin) + ' drop-shadow(0 .41em .26em #03091499)';

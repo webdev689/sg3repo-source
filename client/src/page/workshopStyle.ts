@@ -88,7 +88,11 @@ export const workshopStyle = `
  #envoy #wk .wkData{gap:.5em 1em}
 }
 #envoy #wk :is(.wkNav,.wkMobilePick){display:none}
-#envoy #wk .wkIdentity{justify-content:flex-start;gap:.86em}
+#envoy #wk .wkIdentity{justify-content:flex-start;gap:.86em;overflow-wrap:anywhere}
+#envoy #wk .wkIdentity>div{min-width:0}
+#envoy #wk .wkIdentity .wkSerial{flex-shrink:0;max-width:36%}
+#envoy #wk .wkDevelopment details p b{color:var(--text)}
+#envoy #wk .wkDevelopment details p+p{padding-top:.08em}
 #envoy #wk .wkCrest{width:4.15em;height:4.15em;display:flex;align-items:center;justify-content:center}
 #envoy #wk .wkCrest :is(svg,img,i){display:block;width:100%;height:100%;object-fit:contain}
 #envoy #wk .wkSerial{margin-left:auto}
@@ -163,7 +167,7 @@ export const workshopStyle = `
  #envoy #wk .wkCrest{width:3.1em;height:3.1em}
  #envoy #wk .wkIdentity{gap:.56em}
  #envoy #wk .wkIdentity small{font-size:.68em}
- #envoy #wk .wkIdentity h2{font-size:2.3em}
+ #envoy #wk .wkIdentity h2{font-size:clamp(1.65em,7vw,2.3em)}
  #envoy #wk .wkSupplies{order:3;width:100%;font-size:.78em;flex-wrap:wrap;gap:.25em}
  #envoy #wk .wkMain>main{padding:.65em}
  #envoy #wk .wkMain .wkStock{padding:.8em}

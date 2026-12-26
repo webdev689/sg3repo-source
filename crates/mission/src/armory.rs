@@ -6,7 +6,7 @@ use crate::parts::Action;
 use crate::run::Run;
 use crate::tables::{Arms, FACTION_KEYS, Gun};
 
-use frames::{Archetype, Skin, Tuning, VARIANTS};
+use frames::{Archetype, Feed, Skin, Tuning, Under, VARIANTS};
 
 mod frames;
 pub(crate) mod handling;
@@ -48,6 +48,9 @@ pub struct Loadout {
     /// Some, even with all bonuses zero, marks an issued modular copy.
     tuning: Option<Tuning>,
     skin: Option<Skin>,
+    // Preserve the visible parts separately from the additive stat bonuses.
+    under: Option<Under>,
+    feed: Option<Feed>,
     /// Only a copy of a crew's own has any.
     perks: perks::Perks,
 }
@@ -71,6 +74,8 @@ impl Loadout {
             archetype: VARIANTS.get(variant as usize)?.0,
             tuning: None,
             skin: None,
+            under: None,
+            feed: None,
             perks: perks::Perks::default(),
         })
     }
@@ -98,6 +103,20 @@ impl Loadout {
             kit.tuning = Some(Tuning::read(raw.get("tuning"))?);
             if let Some(skin) = raw.get("skin") {
                 kit.skin = Some(Skin::read(skin)?);
+            }
+            if let Some(part) = raw.get("under") {
+                kit.under = Some(match part.text()? {
+                    "grip" => Under::Grip,
+                    "laser" => Under::Laser,
+                    _ => return None,
+                });
+            }
+            if let Some(part) = raw.get("feed") {
+                kit.feed = Some(match part.text()? {
+                    "extended" => Feed::Extended,
+                    "light" => Feed::Light,
+                    _ => return None,
+                });
             }
             if let Some(sight) = raw.get("sight") {
                 let max = if matches!(kit.variant, 4 | 5) { 3 } else { 2 };

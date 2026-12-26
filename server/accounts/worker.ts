@@ -39,12 +39,15 @@ export class ForRooms extends WorkerEntrypoint<Env> {
   }
 
   keepSave(account: string, game: string, body: string, first?: boolean): Promise<boolean> {
-    return keepSave(this.env.DB, account, game, body, Date.now(), first);
+    return keepSave(this.env.DB, account, game, body, Date.now(), first ?? true);
   }
 
   /** The crew of the commander in `slot`, its JSON, with their last missions settled; null for one who has none. */
   async crew(account: string, slot: number): Promise<string | null> {
-    return (await crewOf(this.env.DB, account, slot, Date.now())).crew;
+    const { crew, refused } = await crewOf(this.env.DB, account, slot, Date.now());
+    // Missing crew data after a failed read is not an unissued starter.
+    if (refused) throw Error(refused);
+    return crew;
   }
 
   pay(account: string, game: string, paid: string): Promise<boolean> {

@@ -199,9 +199,17 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     access.innerHTML = recruitmentLabel(board);
     listing.innerHTML = applicants(board, selected);
     clock();
+    const refresh = root.querySelector<HTMLButtonElement>('#evRefresh');
+    if (refresh)
+      refresh.onclick = () => {
+        if (!board || openModal()) return;
+        const dialog = refreshConfirmation(board);
+        const revision = board.revision;
+        if (dialog) promptFor(dialog, () => commit({ kind: 'refresh', revision }));
+      };
     const person = board.candidates[selected];
     if (!person) {
-      get('#evExit').focus();
+      (refresh && !refresh.disabled ? refresh : get('#evExit')).focus();
       return;
     }
     const draw = (canvas: HTMLCanvasElement, who = person) => {
@@ -235,14 +243,6 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
         });
         service.showModal();
       };
-    const refresh = root.querySelector<HTMLButtonElement>('#evRefresh');
-    if (refresh)
-      refresh.onclick = () => {
-        if (!board || openModal()) return;
-        const dialog = refreshConfirmation(board);
-        const revision = board.revision;
-        if (dialog) promptFor(dialog, () => commit({ kind: 'refresh', revision }));
-      };
     const pin = root.querySelector<HTMLButtonElement>('#evPin');
     if (pin) pin.onclick = () => commit({ kind: 'pin', revision: board!.revision, id: person.id });
     const main = root.querySelector<HTMLButtonElement>('#evHire');
@@ -253,6 +253,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     const modal = openModal();
     const focused = document.activeElement;
     if (modal?.id === 'wk' && across && focused instanceof HTMLSelectElement) {
+      if (modal.hasAttribute('aria-busy')) return;
       const count = focused.options.length;
       for (let step = 0; step < count; step++) {
         focused.selectedIndex = (focused.selectedIndex + direction + count) % count;
@@ -278,7 +279,14 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       return;
     }
     if (!modal && across && shop?.cycle(direction)) return;
-    if (!modal && across && board && board.candidates.length) {
+    if (
+      !modal &&
+      across &&
+      board &&
+      board.candidates.length &&
+      focused instanceof HTMLElement &&
+      focused.hasAttribute('data-candidate')
+    ) {
       const count = board.candidates.length;
       paint((selected + direction + count) % count);
       return;
@@ -457,12 +465,12 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
           const tabs = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-section]'));
           const index = tabs.findIndex((button) => button === active);
           tabs[(index + direction + tabs.length) % tabs.length]?.focus();
-        } else {
+        } else if (active?.hasAttribute('data-item')) {
           const rack = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-item]'));
           const index = rack.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
           const next = rack[(index + direction + rack.length) % rack.length];
           if (next) present(Number(next.dataset['item']));
-        }
+        } else return false;
         return true;
       },
     };

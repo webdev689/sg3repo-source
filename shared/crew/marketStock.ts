@@ -125,9 +125,14 @@ export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): stri
     case 'black': {
       const skin = items.find((item) => item.kind === 'skin');
       const part = items.find((item) => item.kind === 'part');
+      const weapon = items.find((item) => item.kind === 'weapon');
+      if (!weapon) {
+        const offer = skin ? `${skin.name} finish` : (part?.name ?? 'new stock');
+        return `Take a look at the ${offer}. Choose a foundry for weapons.`;
+      }
       return skin
-        ? `I have a ${skin.name} finish today. Check the cases for weapons and parts.`
-        : `Looking for a ${part?.name ?? 'new sight'}? I’ll match the weapons to your foundry.`;
+        ? `I have the ${skin.name} finish today. Take a look at the ${weapon.name}.`
+        : `The ${weapon.name} just came in. Today’s parts include the ${part?.name ?? 'new sight'}.`;
     }
     case 'convenience':
       return `Supplies for the crew, and today’s outfit is ${items.find((item) => item.kind === 'outfit')?.name ?? 'on display'}.`;

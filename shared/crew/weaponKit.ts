@@ -1,4 +1,4 @@
-import { archetypesFor, type Archetype, type WeaponTuning } from '../armory.ts';
+import { archetypesFor, type Archetype, type WeaponTuning, type ArmoryChoice } from '../armory.ts';
 import { bonus, hardware, isPart, isSkin, parts, slots, validStack, type Slot, type Part, type Skin } from './cargo.ts';
 import { perkPool, type MarketWeapon } from './marketWeapon.ts';
 import { roll } from './recruitIdentity.ts';
@@ -108,17 +108,25 @@ export function tuningOf(weapon: MarketWeapon): WeaponTuning {
   }
   return tuning;
 }
-export function fittedGun(weapon: MarketWeapon) {
-  const tuning = tuningOf(weapon),
-    item = weapon.attachments?.sight?.item;
+export function mountsOf(parts?: Fittings): Pick<ArmoryChoice, 'sight' | 'under' | 'feed'> {
+  const item = parts?.sight?.item;
   const sight = item === 'dot' ? 1 : item === 'optic' ? 2 : item === 'scope' ? 3 : 0;
-  const { archetype, skin } = weapon;
+  const under = parts?.under?.item,
+    feed = parts?.mag?.item;
   return {
     sight,
+    ...((under === 'grip' || under === 'laser') && { under }),
+    ...((feed === 'extended' || feed === 'light') && { feed }),
+  };
+}
+export function fittedGun(weapon: MarketWeapon): Omit<ArmoryChoice, 'foundry' | 'variant'> {
+  const { archetype, skin } = weapon;
+  return {
+    ...mountsOf(weapon.attachments),
     ...(archetype && { archetype }),
     ...(skin && { skin }),
     // An empty tuning record still identifies an issued serial. Pre-workshop
     // saves have no attachments field and must not inherit a practice sight.
-    tuning,
+    tuning: tuningOf(weapon),
   };
 }
