@@ -1,8 +1,15 @@
 # The guns drawn in code
 
-The kit that draws Stargrim's coded guns, and the four guns made with it: the M16, Barrage, Longwatch (the sniper) and
-a plain test gun. Every picture comes from code: the gun at the ready with the hands on it, the aimed views, the reload,
-the shot and the inventory picture. None of it is in the game yet.
+This source kit draws the first-person views, hands, shot, reload or vent, and flat inventory art. The workbench uses
+the game's frame order. It has two frames per weapon plus a hidden test fixture. Mission integration is separate.
+
+| Family        | Dorset       | Crimson   |
+| ------------- | ------------ | --------- |
+| Carbine       | Sentry (M16) | Claret    |
+| Heavy carbine | Barrage      | Sanguine  |
+| Sniper        | Longwatch    | Rouge     |
+| Shotgun       | Breacher     | Insurgent |
+| Handgun       | Marshal      | Carmine   |
 
 Read these first. They hold what the owner has settled, in the owner's words, and what has been turned down:
 
@@ -11,18 +18,36 @@ Read these first. They hold what the owner has settled, in the owner's words, an
 
 ## Running it
 
-It needs Node, and Playwright with its Chromium, which are no part of the game: `npm install --no-save playwright` and
-`npx playwright install chromium` where they are missing. It draws in software, so no graphics card is needed.
-From this folder:
+Use Node 22 or later and Playwright with Chromium. Install the local tool with
+`npm install --no-save playwright` and `npx playwright install chromium`, or set `CHROMIUM` to an existing browser.
+The flat portrait pass uses Python 3 and software GLES 3 on Linux (Mesa, `libEGL.so.1`, `libGLESv2.so.2`).
+Set `MESA=1` to use that renderer for first-person views as well. It needs no GPU. The first bake builds the cache.
+Run `node build.cjs` once for the entire workbench. Later builds can name the weapons that changed.
 
 | Command                         | What it does                                                                                    |
 | ------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `node build.cjs longwatch`      | Draws every picture of one gun, in two or three minutes. With no name, all of them              |
+| `node build.cjs longwatch`      | Build one gun and refresh the attachment catalog                                                |
 | `node check/show.cjs longwatch` | Two sheets in `out/show/`: the gun with each part on, and its whole reload                      |
+| `node inventory.cjs`            | Rebuild the 450 flat loadouts at both inventory sizes                                           |
+| `node attachments/build.cjs`    | Rebuild the individual fitting sprites and the slot map                                         |
+| `node standalone.cjs`           | Bundle a single offline workbench at `out/workbench.html` with the optional local range         |
 | `node serve.cjs`                | Serves the page, and says where: pick a gun, its parts, its colour, move the hand, fire, reload |
 | `./check.sh longwatch`          | Builds the guns named, then runs every check. It ends "every check passed", or with what failed |
 
 `out/` and `page/guns/` are built, and not in git. CI checks the code's layout and lint, and does not draw the guns.
+
+## Inventory
+
+`inventory.cjs` uses each receiver, fittings, magazines and their actual mount offsets. The camera looks at the side.
+It resolves occlusion before sampling the 128 × 56 and 64 × 28 grids independently. An attachment can be hidden behind
+the body in profile. Each part also has an unobstructed portrait. Finishes and designs use gun coordinates at runtime.
+
+- `out/inventory/<gun>/<sight>-<barrel>-<grip>-<mag>-<width>.png` holds the transparent factory images.
+- `out/attachments/manifest.json` maps each gun and slot to the shared fitting IDs and both PNG paths. An empty
+  position means the bare mount. Longwatch's first position is the fitted scope. Marshal's two cassettes follow
+  the frame. Crimson uses fixed thermal cores. Handguns keep their integral sights.
+- `kit/crimson-sights.js` defines Claret's glass for the foundry. Dorset shares the original `kit/parts` sights.
+- `page/guns/` holds generated programs, including the interactive paint layers and inventory buttons.
 
 ## Changing a gun
 
@@ -46,9 +71,8 @@ One folder in `guns/`. The test gun is the least there can be: a solid and `gun.
 Only where its detail is placed by hand:
 
 - `ink.js`: the ready view.
-- `icon.js`: the inventory picture, a list of parts from back to front, made of the shapes in `page/src/icon.js`, which
-  lights them all alike and draws the small picture from the same parts. The bore runs along row 19, or a row of the
-  gun's own that `check/icons.cjs` is told, with two pixels free all round.
+- The three legacy `icon.js` files remain references for the original artwork checks. The workbench gets new
+  portraits from the solids. Register new models in `FOUNDERS` and the page script list.
 
 Only where it differs from the rifle, named in `gun.js`:
 
@@ -57,7 +81,7 @@ Only where it differs from the rifle, named in `gun.js`:
   with `pull` has the bolt's handle hauled that far back, as `solid.glsl` draws it.
 - `scope`, a sniper's scope in place of the iron sight, with `glass.js`, its ink on the gun, and `aim.js`, what the eye
   sees through it.
-- `variant`, which of the game's guns it plays as: 0 and 1 the Sentry, 2 and 3 Barrage, 4 and 5 Longwatch.
+- `variant`, which of the game's guns it plays as: 0–1 carbine, 2–3 heavy, 4–5 sniper, 6–7 shotgun, 8–9 handgun.
 
 The kit gives the rest without a line written: the camera, the light, every sight, barrel, grip and magazine with their
 aimed views, both hands, the reload, the colours and designs, the shot, and an inventory picture.
@@ -76,13 +100,14 @@ aimed views, both hands, the reload, the colours and designs, the shot, and an i
   git, and the page says so in its place. `check/play.cjs` and `check/rigid.*` need it, and Python with NumPy and Pillow.
 - `check/`:
 
-| Check             | What it holds                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------- |
-| `touch`, `steady` | No finger sunk in or off the metal, and no thumb that jumps as the hand slides                          |
-| `holes`, `arm`    | Nothing shows through the hand, and the gun and arm run off the screen's bottom in every picture        |
-| `frozen`          | Every approved picture is the one kept in `frozen.json`                                                 |
-| `adjust`          | Every slider over its whole travel, and dragging, on each gun, grip and hand                            |
-| `fire`, `laser`   | Nothing of a shot on the crosshair, and a beam that leaves the lens on the gun's own lines and is short |
-| `icons`           | Every inventory picture a gun can have                                                                  |
-| `page`            | Desktop and phone sizes: every choice changes the picture, and holds are kept                           |
-| `play`, `rigid`   | In the play area, the gun shoots, reloads and runs, and its sight moves with it                         |
+| Check                            | What it holds                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `touch`, `steady`                | No finger sunk in or off the metal, and no thumb that jumps as the hand slides                          |
+| `holes`, `arm`                   | Nothing shows through the hand, and the gun and arm run off the screen's bottom in every picture        |
+| `frozen`                         | Every approved picture is the one kept in `frozen.json`                                                 |
+| `adjust`                         | Every slider over its whole travel, and dragging, on each gun, grip and hand                            |
+| `fire`, `laser`                  | Nothing of a shot on the crosshair, and a beam that leaves the lens on the gun's own lines and is short |
+| `icons`                          | Legacy painted reference pictures                                                                       |
+| `model-inventory`, `attachments` | Native sizes, silhouettes, finishes, mounts and exported PNG pixels                                     |
+| `page`                           | Desktop and phone sizes: every choice changes the picture, and holds are kept                           |
+| `play`, `rigid`                  | In the play area, the gun shoots, reloads and runs, and its sight moves with it                         |

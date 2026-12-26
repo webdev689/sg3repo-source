@@ -1,9 +1,7 @@
-// The play area: the game's own rules and handling (range/), with the gun as the page has it. It loads when it is
-// reached.
+// Load the optional SG3 range when it scrolls into view. It takes the current workbench loadout.
 {
-  const { CALM, step, $, whole, moved, glow, opened, reel, fit, muzzle, fired, sill, scope, variant } = WORKBENCH,
+  const { CALM, step, $, whole, moved, glow, opened, reel, fit, muzzle, fired, variant } = WORKBENCH,
     OLD = Symbol('a newer gun is wanted'),
-    ABSENT = 'range.js did not load',
     box = $('range'),
     wait = $('wait');
   const paint = (q) => {
@@ -14,8 +12,9 @@
     return c;
   };
   // The gun in every picture the play area shows: ready, aimed, and its reload, each as the room's lamps light it
-  // too, and the first two as its own fire does. It makes way for the page after every few. What moves on one is
-  // drawn again by the play area as it shows it, ten times a second (`live`).
+  // too, and
+  // the first two as its own fire does. It makes way for the page after every few.
+  // What moves on one is drawn again by the play area as it shows it, ten times a second (`live`).
   async function gun(old) {
     const dark = (l) => ({ ...l, lens: 0 }),
       [held, a] = ['ready', 'aim'].map(whole),
@@ -24,6 +23,7 @@
       beams = new Map(),
       all = await opened(),
       made = new Map();
+    if (old()) throw OLD;
     const picture = (l, q = l.image) => {
       const now = (n) => {
         enliven(l, n);
@@ -51,10 +51,14 @@
         const d = dark(l);
         return [shine(l, picture(d)), picture(d, glow(l, 'lamp'))];
       },
-      fire = [r, a].map((l) => picture(l, glow(l, 'fire'))),
+      fire = [r, a].map((l) =>
+        CALM && ['sanguine', 'claret', 'rouge', 'insurgent', 'carmine'].includes(WORKBENCH.model())
+          ? picture(l)
+          : picture(l, glow(l, 'fire')),
+      ),
       [ready, aim] = [held, a].map(pair);
     const film = async (c) => {
-      const k = c.slice(0, 3).join();
+      const k = JSON.stringify([c[0], c[1], c[2], c[4]]);
       if (!made.has(k)) {
         if (made.size % 3 === 2) await new Promise((n) => setTimeout(n));
         if (old()) throw OLD;
@@ -65,6 +69,7 @@
     const reload = [],
       views = [0, 1].map(fired);
     for (const c of reel()) {
+      if (old()) throw OLD;
       const [p, l] = await film(c);
       reload.push([p, c[3], l]);
     }
@@ -76,71 +81,81 @@
       reload,
       live,
       beams,
-      jolt: JOLT,
-      shot: (shots, aim, kick) => shoot(shots, { ...views[+aim], kick }),
+      jolt: WORKBENCH.recoilProfile(held),
+      shot: (shots, aim, kick, loose) => shoot(shots, { ...views[+aim], kick, loose }),
       side: shoot.SIDE,
       quiet: KIT.barrel[fit.barrel].quiet,
-      muzzle: { ready: muzzle(), aim: [96, sill()] },
-      mark: 54,
-      zoom: (scope() || KIT.sight[fit.sight]).zoom || 1,
-      glass: scope()?.glass,
+      muzzle: { ready: muzzle(), aim: [96, WORKBENCH.SILL[fit.sight]] },
+      mark: WORKBENCH.mark,
+      zoom: (WORKBENCH.scope() || KIT.sight[fit.sight]).zoom || 1,
+      glass: WORKBENCH.scope()?.glass,
     };
   }
-  const loadout = () => ({ variant: variant(), sight: fit.sight, grip: fit.grip, mag: fit.mag });
+  const loadout = () => ({
+    foundry: WORKBENCH.foundry(),
+    variant: variant(),
+    sight: WORKBENCH.model() === 'rouge' ? [0, 1, 1, 2][fit.sight] : WORKBENCH.sightOf(),
+    grip: fit.grip,
+    mag: WORKBENCH.model() === 'marshal' ? 0 : fit.mag,
+  });
   const onStats = (s) => {
     $('stats').hidden = false;
     $('stats').textContent =
-      `${s.mag} rounds, ${s.reload} s reload, ${s.rpm} rounds a minute, ${s.damage} damage, ${s.range} m range, ${Math.round(s.recoil * 100)}% recoil`;
+      `${s.mag} ${s.thermal ? 'shots before venting' : 'rounds'}, ${s.reload} s ${s.thermal ? 'vent' : 'reload'}, ${s.rpm} rounds a minute, ${s.damage} damage, ${s.range} m range, ${Math.round(s.recoil * 100)}% recoil`;
   };
   async function load() {
     wait.textContent = 'Loading the play area…';
     try {
       await new Promise((ok, no) => {
         const s = document.createElement('script');
+        if (window.StargrimRange) return ok();
         s.src = 'range/range.js';
         s.onload = ok;
-        s.onerror = () => no(Error(ABSENT));
+        s.onerror = () => no(Error('range.js did not load'));
         document.head.append(s);
       });
-      let fitted = '',
-        range,
+      let range,
         due = 0,
         turn = 0;
       // A drag of a slider changes the gun many times a second: the play area takes it once it rests.
       const take = async () => {
-        const mine = ++turn,
+        const mine = turn,
           want = JSON.stringify(loadout());
+        if (!range) return;
         try {
           const next = await gun(() => mine !== turn);
           if (mine !== turn || !range) return;
-          range.setGun(next);
-          if (want !== fitted) {
-            fitted = want;
-            range.setLoadout(JSON.parse(want));
-          }
+          range.setGun(next, JSON.parse(want));
         } catch (e) {
-          if (e !== OLD) throw e;
+          if (e !== OLD) {
+            console.error(e);
+            $('stats').textContent = 'Could not fit this selection.';
+          }
         }
       };
       addEventListener('gun', () => {
+        turn++;
         clearTimeout(due);
-        due = setTimeout(take, 200);
+        if (range) due = setTimeout(take, 200);
       });
-      fitted = JSON.stringify(loadout());
-      range = await StargrimRange.mount(box, {
-        base: 'range/',
-        gun: await gun(() => 0),
-        loadout: JSON.parse(fitted),
-        onStats,
-      });
-      wait.remove();
-      if (turn) take(); // it was changed while this loaded
+      for (;;) {
+        const mine = turn,
+          selection = loadout();
+        try {
+          const initial = await gun(() => mine !== turn);
+          if (mine !== turn) continue;
+          range = await StargrimRange.mount(box, { base: 'range/', gun: initial, loadout: selection, onStats });
+          wait.remove();
+          if (mine !== turn) take();
+          break;
+        } catch (e) {
+          if (e !== OLD) throw e;
+        }
+      } // it was changed while this loaded
     } catch (e) {
       console.error(e);
       wait.textContent =
-        e.message === ABSENT
-          ? 'The play area is not in this copy of the page. Everything else works.'
-          : 'The play area could not start in this browser. The rest of the page still works.';
+        'The firing range needs the local SG3 range pack. You can still inspect, fit, fire and reload each weapon above.';
     }
   }
   new IntersectionObserver(

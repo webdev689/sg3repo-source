@@ -13,7 +13,8 @@ const SHOULDER = [
 ];
 const FOOT = 116; // the last row of the picture, below the screen's edge
 // An arm hung between a wrist and a shoulder: the elbow of two bones, `a` and `b` long, on the side the arm is
-// wanted. The shoulder gives a little to a hand that is further off than the arm is long.
+// wanted. The shoulder
+// gives a little to a hand that is further off than the arm is long.
 function hung(wrist, want, shoulder, a, b) {
   let n = V.sub(shoulder, wrist),
     d = V.len(n);
@@ -33,6 +34,10 @@ function hung(wrist, want, shoulder, a, b) {
 // itself, so what is further off is smaller. Gives the row the hand's shader reads.
 function handRow(pose, at, R, steel, { f, unit: u, hold, keep = 0.6, sag = 0, right = 0, low = 0 }) {
   const h = skeleton(pose);
+  if (pose.contacts) {
+    h.joints = pose.contacts;
+    h.web = true;
+  }
   h.hold = hold || pose.hold;
   const c = palm(h),
     r = flipped(
@@ -57,8 +62,8 @@ function handRow(pose, at, R, steel, { f, unit: u, hold, keep = 0.6, sag = 0, ri
         return [at[0] + q[0] * u, at[1] - q[1] * u, at[2] - q[2] * u];
       },
       own = (e) => V.add(c, back([(e[0] - at[0]) / u, (at[1] - e[1]) / u, (at[2] - e[2]) / u]));
-    // The elbow hangs lower until the arm leaves the picture by its bottom, clear of its side; a hand on the gun lets
-    // it hang out of sight, if it can.
+    // The elbow hangs lower until the arm leaves the picture by its bottom, clear of its side; a hand on the gun
+    // lets it hang out of sight, if it can.
     const px = (q) => {
         const k = f / Math.max(0.1, q[2]);
         return [96 + q[0] * k, 54 - q[1] * k, k * u * (q === E ? 9 : 14)];
@@ -74,13 +79,16 @@ function handRow(pose, at, R, steel, { f, unit: u, hold, keep = 0.6, sag = 0, ri
         }
         return -1;
       };
+    // With the stockless receiver raised, tuck the right shoulder forward into the hold.
+    const brace = right && low,
+      shoulder = brace ? [-0.146, -0.224, 0.028] : SHOULDER[right];
     let E, S;
     for (let n = 0; n < 150; n++, sag += 0.02) {
-      [E, S] = hung(eye(h.wrist), V.unit([w[0], -w[1] - sag, -w[2]]), SHOULDER[right], FORE * u, UPPER * u);
-      if (right || (leaves() > 6 && !(low && sag < 0.8 && px(E)[1] < FOOT))) break;
+      [E, S] = hung(eye(h.wrist), V.unit([w[0], -w[1] - sag, -w[2]]), shoulder, FORE * u, UPPER * u);
+      if ((right && !low) || (brace && sag > 1.3) || (leaves() > 6 && !(low && sag < 0.8 && px(E)[1] < FOOT))) break;
     }
-    // no nearer than the eye can see
     if (S[2] < 0.11) S = E[2] > 0.12 ? V.mix(E, S, (E[2] - 0.11) / (E[2] - S[2])) : V.add(E, [-0.05, -0.2, 0]);
+    // no nearer than the eye can see
     h.elbow = own(E);
     h.shoulder = own(S);
   }
@@ -107,3 +115,103 @@ function handRow(pose, at, R, steel, { f, unit: u, hold, keep = 0.6, sag = 0, ri
   return d;
 }
 if (typeof module !== 'undefined') module.exports = { handRow };
+// Carmine. Both sets of contacts are authored on the handle in receiver
+// space (mm), before perspective, recoil or mirroring. The index enters
+// the guard from the right. Three fingers wrap the front strap. The other
+// palm seals the left panel and its fingers close outside that first curl.
+// Both hand materials share these bones and the same forearm solver.
+function carmineGrips(aim = false) {
+  const hand = (right, wrist, along, side, index, middle, ring, pinky, thumb) => {
+    const sign = right ? -1 : 1,
+      size = 1.04;
+    const orient = ([x, y, z]) => [x * sign, -y, -z];
+    const at = wrist.map((v, i) => (v * (i === 0 ? sign : 1)) / 1000);
+    const turn = angles(orient(along), orient(side));
+    const local = (p) => V.mul(orient(V.sub(p, wrist)), 0.001 / (HAND * size));
+    const contacts = Object.fromEntries(
+      Object.entries({ index, middle, ring, pinky, thumb }).map(([n, points]) => [n, points.map(local)]),
+    );
+    const pose = { ...GRIP.pose, turn, elbow: right ? [2.42, 0.7] : [2.91, 0.35], contacts, hold: [0, 0, 0] };
+    return { right, size, pose, at };
+  };
+  const trigger = hand(
+    1,
+    aim ? [14, -49, 84] : [5, -56, 90],
+    [0.39, -0.17, 1],
+    [-0.1, 1, 0.12],
+    [
+      [32, -45, 158],
+      [25, -46, 193],
+      [9, -47, 204],
+      [-6, -47, 199],
+    ],
+    [
+      [33, -63, 158],
+      [21, -70, 186],
+      [-3, -70, 190],
+      [-22, -69, 180],
+    ],
+    [
+      [33, -79, 154],
+      [21, -85, 181],
+      [-4, -86, 185],
+      [-21, -84, 175],
+    ],
+    [
+      [28, -94, 148],
+      [18, -99, 181],
+      [-1, -100, 184],
+      [-17, -99, 177],
+    ],
+    aim
+      ? [
+          [7, -34, 83],
+          [-7, -30, 79],
+          [-25, -19, 89],
+          [-41, -16, 120],
+        ]
+      : [
+          [6, -46, 97],
+          [-15, -41, 94],
+          [-31, -29, 116],
+          [-35, -17, 161],
+        ],
+  );
+  const support = hand(
+    0,
+    aim ? [-42, -58, 121] : [-49, -57, 119],
+    [0.31, -0.42, 1],
+    [0.08, 1, 0.14],
+    [
+      [-37, -70, 176],
+      [-16, -70, 202],
+      [11, -71, 203],
+      [28, -72, 196],
+    ],
+    [
+      [-39, -83, 177],
+      [-18, -84, 198],
+      [9, -85, 198],
+      [28, -86, 190],
+    ],
+    [
+      [-38, -98, 172],
+      [-16, -99, 195],
+      [8, -100, 196],
+      [25, -100, 190],
+    ],
+    [
+      [-35, -111, 165],
+      [-14, -113, 187],
+      [6, -114, 188],
+      [20, -114, 181],
+    ],
+    [
+      [-37, -59, 138],
+      [-30, -53, 156],
+      [-28, -48, 177],
+      [-26, -42, 197],
+    ],
+  );
+  return { trigger, support };
+}

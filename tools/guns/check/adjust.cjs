@@ -5,19 +5,23 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({
+      executablePath: process.env.CHROMIUM,
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     }),
     L = [];
   let bad = 0;
-  const jobs = [];
-  for (const gun of process.argv[2] ? [+process.argv[2]] : [0, 1, 2, 3])
-    for (const grip of [0, 1]) for (const skin of [3, 6]) jobs.push([gun, grip, skin]);
+  const jobs = [],
+    url = 'file://' + __dirname + '/../' + (process.env.PAGE || 'page') + '/index.html',
+    page = await b.newPage({ reducedMotion: 'reduce' });
+  await page.goto(url);
+  const guns = await page.evaluate(() => Object.entries(GUNS).map(([name, g]) => ({ name, pistol: !!g.pistol })));
+  await page.close();
+  for (const gun of process.argv[2] ? [+process.argv[2]] : guns.keys())
+    for (const grip of guns[gun].pistol ? [0] : [0, 1]) for (const skin of [3, 6]) jobs.push([gun, grip, skin]);
   const one = async ([gun, grip, skin]) => {
-    const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage(),
-      who =
-        ['m16  ', 'test ', 'barrage ', 'longw '][gun] +
-        (grip ? 'long ' : 'guard') +
-        (skin === 6 ? ' bionic' : ' human ');
+    const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }),
+      { name, pistol } = guns[gun],
+      who = name.padEnd(11) + (grip ? 'long ' : 'guard') + (skin === 6 ? ' bionic' : ' human ');
     p.on('pageerror', (e) => {
       bad = 1;
       L.push('ERR ' + e.message);
@@ -28,12 +32,24 @@ const { chromium } = require('playwright');
       },
       { v: 9, near: false, skin, ground: 1, fit: { gun, grip } },
     );
-    await p.goto('file://' + __dirname + '/../' + (process.env.PAGE || 'page') + '/index.html');
-    await p.waitForTimeout(500);
+    await p.goto(url);
+    await p.evaluate(
+      ({ gun, grip, name }) => {
+        const W = WORKBENCH;
+        if (W.model() !== name) W.$('fit-gun').children[gun].click();
+        if (W.model() !== name || W.fit.grip !== grip) throw new Error('Wrong hold on ' + name);
+      },
+      { gun, grip, name },
+    );
     const say = (ok, ...t) => {
       if (!ok) bad = 1;
       L.push(who + ' ' + t.join(' ') + (ok ? '' : '   <-- WRONG'));
     };
+    if (pistol) {
+      say((await p.locator('#fine').isHidden()) && (await p.locator('#fit-grip').isHidden()), 'fixed brace');
+      await p.close();
+      return;
+    }
     const r = await p.evaluate(() => {
       const N = 192 * 116,
         old = stack;
@@ -108,7 +124,7 @@ const { chromium } = require('playwright');
       const [lo, hi, still, least, most, leap] = r[k],
         arm = k === 'arm';
       say(
-        (arm || still < 4) && least >= (gun ? 30 : 60) && most <= (gun ? 5 : 4) && leap <= 6,
+        (arm || still < 4) && least >= (name === 'm16' ? 60 : 30) && most <= (name === 'm16' ? 4 : 5) && leap <= 6,
         k.padEnd(8),
         `${lo}..${hi}`.padEnd(10),
         'idle steps',
@@ -132,7 +148,8 @@ const { chromium } = require('playwright');
             ['round', 15],
           ]) {
         const e = document.getElementById(k);
-        e.value = v;
+        // A short handguard can start ahead of the M16's drag position. Leave travel in both directions.
+        e.value = v > +e.min && v < +e.max ? v : Math.round((+e.min + +e.max) / 2);
         e.dispatchEvent(new Event('input'));
       }
     }, grip);

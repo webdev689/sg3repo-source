@@ -6,42 +6,67 @@ const { chromium } = require('playwright'),
 (async () => {
   const { address, server } = await serve(require('path').join(__dirname, '../page')),
     b = await chromium.launch({
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+      executablePath: process.env.CHROMIUM || undefined,
+      args: [
+        '--use-gl=angle',
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
+        '--ignore-gpu-blocklist',
+        '--disable-accelerated-2d-canvas',
+        '--disable-gpu-watchdog',
+      ],
     });
-  await Promise.all(
-    [0, 1, 2].map(async (sight) => {
-      const c = await b.newContext({ viewport: { width: 960, height: 640 } }),
-        p = await c.newPage();
-      p.on('pageerror', (e) => console.log('ERR', e.message));
-      await p.addInitScript((f) => {
-        localStorage.rifle2 = JSON.stringify({
-          v: 9,
-          near: false,
-          skin: 3,
-          ground: 1,
-          fit: { sight: f, grip: 0, mag: 1, colour: 0, design: 0 },
-        });
-      }, sight);
-      await p.goto(address + 'index.html');
-      await p.waitForTimeout(300);
-      await p.evaluate(() => document.getElementById('range').scrollIntoView({ block: 'start' }));
-      await p.waitForSelector('.sr-cover button', { timeout: 25000 });
-      await p.locator('.sr-cover button').click();
-      await p.waitForTimeout(900);
-      const box = await p.locator('#range canvas').first().boundingBox(),
-        name = (i) => `${__dirname}/../out/rg-${sight}-${i}.png`;
-      await p.keyboard.down('k');
-      await p.waitForTimeout(1200);
-      await p.screenshot({ path: name(0), clip: box });
-      await p.keyboard.down('j');
-      for (let i = 1; i < 13; i++) await p.screenshot({ path: name(i), clip: box });
-      fs.writeFileSync(
-        `${__dirname}/../out/rg-${sight}.json`,
-        JSON.stringify(await p.evaluate(() => Array.from(WORKBENCH.whole('aim').image.data))),
-      );
-      await c.close();
-    }),
-  );
+  for (const sight of [0, 1, 2]) {
+    const c = await b.newContext({ viewport: { width: 960, height: 640 } }),
+      p = await c.newPage();
+    p.on('pageerror', (e) => console.log('ERR', e.message));
+    await p.addInitScript((f) => {
+      localStorage.rifle2 = JSON.stringify({
+        v: 9,
+        near: false,
+        skin: 3,
+        ground: 1,
+        model: 'm16',
+        fit: { sight: f, grip: 0, mag: 1, colour: 0, design: 0 },
+      });
+    }, sight);
+    await p.goto(address + 'index.html');
+    await p.waitForTimeout(300);
+    await p.evaluate(() => document.getElementById('range').scrollIntoView({ block: 'start' }));
+    await p.waitForSelector('.sr-cover button', { timeout: 90000 });
+    await p.locator('.sr-cover button').click();
+    await p.waitForTimeout(900);
+    // Capture the live HUD at its native pixel grid each frame. Browser
+    // screenshots can skip a whole kick when the room renders in software.
+    await p.keyboard.down('k');
+    await p.waitForTimeout(1200);
+    await p.keyboard.down('j');
+    const samples = await p.evaluate(async () => {
+      const hud = document.querySelectorAll('#range canvas')[1];
+      const c = document.createElement('canvas');
+      c.width = 192;
+      c.height = 108;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.imageSmoothingEnabled = false;
+      const frames = [];
+      for (let i = 0; i < 13; i++) {
+        await new Promise(requestAnimationFrame);
+        const w = (hud.height * 16) / 9;
+        ctx.clearRect(0, 0, 192, 108);
+        ctx.drawImage(hud, (hud.width - w) / 2, 0, w, hud.height, 0, 0, 192, 108);
+        frames.push(c.toDataURL().split(',')[1]);
+      }
+      return frames;
+    });
+    samples.forEach((data, i) =>
+      fs.writeFileSync(`${__dirname}/../out/rg-${sight}-${i}.png`, Buffer.from(data, 'base64')),
+    );
+    fs.writeFileSync(
+      `${__dirname}/../out/rg-${sight}.json`,
+      JSON.stringify(await p.evaluate(() => Array.from(WORKBENCH.whole('aim').image.data))),
+    );
+    await c.close();
+  }
   await b.close();
   server.close();
 })();

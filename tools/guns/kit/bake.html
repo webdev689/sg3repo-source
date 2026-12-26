@@ -176,6 +176,7 @@ void main() {
     );
     gl.uniform1f(pr.f, o.f);
     gl.uniform1f(pr.pull, o.pull || 0);
+    if (pr.ventLift != null) gl.uniform1f(pr.ventLift, o.lift || 0);
     gl.uniform1f(pr.ortho, o.ortho || 0);
     gl.uniform2fv(pr.mid, o.mid || [96, 54]);
     gl.uniform3fv(pr.fireAt, o.fireAt || [0.1, 0.05, 1.6]);
@@ -189,6 +190,9 @@ void main() {
     gl.readPixels(0, 0, W, H, gl.RGBA, gl.FLOAT, a);
     gl.readBuffer(gl.COLOR_ATTACHMENT1);
     gl.readPixels(0, 0, W, H, gl.RGBA, gl.FLOAT, b);
+    return window.resolvePixels(o, a, b, e);
+  };
+  window.resolvePixels = (o, a, b, e) => {
     const w = W / 4,
       h = H / 4,
       cel = [];

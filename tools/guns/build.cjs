@@ -44,6 +44,11 @@ const KNOWN = [
   'glass',
   'aim',
   'scope',
+  'ready',
+  'pistol',
+  'thermal',
+  'fittings',
+  'pump',
 ];
 // `glass`: the ink of a scope that is the gun's own, laid on in every picture. `aim`: that scope before the eye
 // (kit/aimed.js). `scope`: its name, its zoom, and what stays in focus in it, as the game's `scopes` has it.
@@ -51,6 +56,7 @@ const KNOWN = [
 // (guns/barrage/moves.js), and `ink`, a last pass over its pictures. `variant`: whose numbers of the game's own it
 // plays with, where they are not the Sentry's.
 const PARTS = {
+  scope: [null, 'scopeRail'],
   dot: ['kit/parts/dot', 'rail'],
   optic: ['kit/parts/optic', 'rail'],
   long: ['kit/parts/long', 'under'],
@@ -59,11 +65,7 @@ const PARTS = {
   brake: ['kit/parts/brake', 'muzzle'],
 };
 const GLASS = { dot: require('./kit/parts/dot.js'), optic: require('./kit/parts/optic.js') };
-const MAGS = {
-    basic: { LONG: '.1300', OPEN: 0 },
-    extended: { LONG: '.1750', OPEN: 0 },
-    light: { LONG: '.1200', OPEN: 1 },
-  },
+const MAGS = require('./kit/mags.js'),
   LIT = { up: 5, top: 1.9, lines: 1, base: -0.85, lamp: 2.2, shine: 3.1 },
   FIRE = [-0.03, 0.05, 0.95],
   BOX = [-0.15, -0.28, -0.36, 0.15, 0.2, 1.46];
@@ -73,7 +75,7 @@ const posed = (o) =>
       const s = stand(p);
       return { ...s, name, ...(p.pull && { pull: p.pull }), fireAt: FIRE.map((v, i) => v + s.T[i]), box: BOX };
     }),
-  still = { ...posed({ ready: READY })[0], as: stand(POSES.b2) };
+  standard = { ...posed({ ready: READY })[0], as: stand(POSES.b2) };
 // A part that stands elsewhere on this gun is moved with the gun's own axes.
 const on = (s, [x, y, z]) => ({
   ...s,
@@ -117,7 +119,8 @@ async function build(name) {
   const dir = 'guns/' + name + '/',
     sides = {},
     gun = require(P(dir + 'gun.js')),
-    side = gun.icon ? [] : SIDES,
+    still = gun.ready ? { ...posed({ ready: gun.ready })[0], as: stand(gun.ready) } : standard,
+    side = name === 'test' ? SIDES : [],
     { ms, poses = POSES, pulled = PULLED, reload = RELOAD } = gun.moves || {},
     moved = posed(poses),
     off = [],
@@ -147,24 +150,32 @@ async function build(name) {
     t.tidy();
     rest ? (ready[id] = t.rows()) : ((moves[id] ??= {})[o.name] = t.rows());
   };
-  for (const rail of [0, 1])
+  for (const rail of gun.pistol ? [0] : [0, 1])
     jobs.push({
       src: [P(dir + 'solid.glsl')],
       define: { RAIL: rail, MOVED: 1 },
-      poses: [still, ...moved, ...side],
+      poses: [still, ...moved.map((s) => ({ ...s, lift: poses[s.name].lift })), ...side],
       done: finish(rail ? 'rail' : 'iron', rail ? null : gun.glass, gun.ink, gun.moves?.ink),
     });
   for (const id in PARTS) {
+    const part = gun.fittings?.[id];
+    if ((id === 'scope' && !part) || (gun.pistol && !['brake', 'silencer'].includes(id))) continue;
     const [f, at] = PARTS[id],
-      m = gun.mounts[at] || (at === 'light' && gun.mounts.under) || [0, 0, 0];
+      m = gun.mounts[part?.seat || at] || (at === 'light' && gun.mounts.under) || [0, 0, 0];
     for (const [define, poses] of [
       [{}, [still, ...moved]],
       [{ SIDE: 1 }, side],
     ])
       if (poses.length)
-        jobs.push({ define, src: [P(f + '.glsl')], poses: poses.map((s) => on(s, m)), done: finish(id, GLASS[id]) });
+        jobs.push({
+          define,
+          src: [P(part?.file || f + '.glsl')],
+          poses: poses.map((s) => on(s, gun.pump && id === 'long' && s.pull ? [m[0], m[1], m[2] - s.pull] : m)),
+          done: finish(id, part ? part.ready : GLASS[id]),
+        });
   }
   for (const id in MAGS) {
+    if ((gun.thermal && id !== 'basic') || (gun.pistol && id === 'light')) continue;
     const seat = [...new Map(reload.filter((r) => r[1]).map((r) => [r[0] + '-' + r[1], r])).values()].map(([g, m]) => ({
       ...on(
         carried(
@@ -224,9 +235,10 @@ async function build(name) {
   fs.mkdirSync(P('page/guns'), { recursive: true });
   // The page plays the same poses the pictures were drawn from.
   fs.copyFileSync(P('kit/poses.js'), P('page/guns/poses.js'));
+  fs.copyFileSync(P('kit/model-icon.js'), P('page/guns/model-icon.js'));
   fs.writeFileSync(
     P(`page/guns/${name}.js`),
-    `// Written by build.cjs. Each picture: stuff and tone in one byte, depth in two, 30000 to the metre, and the lamp's and the fire's light in one.\n(globalThis.GUNS??={}).${name}={feel:${gun.feel},${gun.clasps ? `clasps:[${gun.clasps.map(({ gap, ...c }) => `{gap:${gap},...${JSON.stringify(c)}}`)}],` : ''}...${JSON.stringify({ name: gun.name, tips: gun.tips, port: gun.port, starts: gun.starts, mounts: gun.mounts, span: gun.span, thumb: gun.thumb, variant: gun.variant, moving: gun.moves && { ms, pulled, reload }, scope: gun.scope, eyes: aimed.eyes(gun) })},\nparts:${JSON.stringify(P1)},\naims:${JSON.stringify(A1)},\nsides:${JSON.stringify(gun.icon ? null : Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, v.map((r) => pack(r, 56))])))}}\n${gun.icon ? fs.readFileSync(P(dir + gun.icon), 'utf8') : ''}`,
+    `// Written by build.cjs. Each picture: stuff and tone in one byte, depth in two, 30000 to the metre, and the lamp's and the fire's light in one.\n(globalThis.GUNS??={}).${name}={feel:${gun.feel},${gun.clasps ? `clasps:[${gun.clasps.map(({ gap, ...c }) => `{gap:${gap},...${JSON.stringify(c)}}`)}],` : ''}...${JSON.stringify({ name: gun.name, ready: gun.ready, thermal: gun.thermal, pistol: gun.pistol, pump: gun.pump, tips: gun.tips, port: gun.port, starts: gun.starts, mounts: gun.mounts, span: gun.span, thumb: gun.thumb, variant: gun.variant, moving: gun.moves && { ms, pulled, reload, vents: gun.moves.vents }, scope: gun.scope, eyes: aimed.eyes(gun) })},\nparts:${JSON.stringify(P1)},\naims:${JSON.stringify(A1)},\nsides:${JSON.stringify(name !== 'test' ? null : Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, v.map((r) => pack(r, 56))])))}}\n`,
   );
   fs.writeFileSync(
     P(`page/guns/${name}-moves.js`),
@@ -243,7 +255,15 @@ async function build(name) {
   );
 }
 (async () => {
-  for (const n of process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(P('guns'))) await build(n);
+  const selected = process.argv.slice(2);
+  const ids = selected.length
+    ? selected
+    : fs.readdirSync(P('guns')).filter((name) => fs.existsSync(P('guns/' + name + '/gun.js')));
+  for (const id of ids) {
+    await build(id);
+    if (id !== 'test') await require('./inventory.cjs').write(id);
+  }
+  if (ids.some((id) => id !== 'test')) await require('./attachments/build.cjs').build();
 })().catch((e) => {
   console.error(String(e.stack || e).slice(0, 1800));
   process.exit(1);

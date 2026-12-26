@@ -11,6 +11,8 @@ run() {
 # The hand's arithmetic and the pictures.
 (
   run icons node check/icons.cjs
+  run portraits node check/model-inventory.cjs
+  run attachments node check/attachments.cjs
   run touch node check/touch.cjs
   for gun in guns/*/; do run "steady-$(basename "$gun")" node check/steady.cjs "$(basename "$gun")"; done
 ) &
@@ -21,11 +23,7 @@ run fire node check/fire.cjs
 run laser node check/laser.cjs
 # The page, and every slider of it on each gun, by the order of the page's own list.
 run page node check/page.cjs &
-run sliders-m16 node check/adjust.cjs 0 &
-wait
-run sliders-test node check/adjust.cjs 1 &
-run sliders-barrage node check/adjust.cjs 2 &
-run sliders-longwatch node check/adjust.cjs 3 &
+run sliders node check/adjust.cjs
 wait
 run arm node check/arm.cjs
 if [ -e page/range/range.js ]; then

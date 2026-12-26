@@ -1,0 +1,160 @@
+// Orthographic model portraits. Resolve the nearest material before sampling each native grid.
+'use strict';
+const fs = require('node:fs'),
+  path = require('node:path');
+const { bake, sample, png } = require('./inspect.cjs');
+const { surfaces, assemble, project } = require('./kit/icon-bake.cjs');
+const mags = require('./kit/mags.js');
+const here = (...parts) => path.join(__dirname, ...parts);
+const read = (file) => fs.readFileSync(here(file), 'utf8');
+const { skinned, maker, modelIcon, FOUNDERS } = new Function(
+  'module',
+  ['page/src/finish.js', 'page/src/skin.js', 'kit/model-icon.js'].map(read).join('\n;') +
+    '\nreturn {skinned,maker,modelIcon,FOUNDERS}',
+)();
+const R = [
+  [0, 0, 1],
+  [0, 1, 0],
+  [-1, 0, 0],
+];
+const out = here('out', 'inventory');
+const sizes = [
+  [128, 56],
+  [64, 28],
+];
+// At a native pixel, a narrow violet inlay can either vanish or overwhelm
+// the steel. Expose the best-covered facets first, preserving glass, contours
+// and the underlying depth. Only pixels with actual trim samples qualify.
+function dorsetTrim({ ink, cells }) {
+  const sheen = [],
+    shadow = [];
+  let area = 0,
+    glass = 0;
+  ink.forEach((code, i) => {
+    if (code === 255) return;
+    area++;
+    const k = code >> 4,
+      t = code & 15;
+    if (k === 5 && t >= 7 && t <= 11) glass++;
+    const trim = cells[i]?.types[3];
+    if (!trim || !code || ![0, 1, 3, 4].includes(k)) return;
+    const lit = k === 3 && t >= 7 && t <= 13;
+    const value = trim.area * (1 + trim.total / trim.area / 14);
+    (lit ? sheen : shadow).push({ i, value });
+  });
+  const min = Math.ceil(0.012 * area) - glass,
+    max = Math.floor(0.048 * area) - glass;
+  if (sheen.length > max) {
+    for (const { i } of sheen.sort((a, b) => b.value - a.value).slice(Math.max(0, max))) ink[i] = 0x36;
+  } else if (sheen.length < min) {
+    for (const { i } of shadow.sort((a, b) => b.value - a.value).slice(0, min - sheen.length)) ink[i] = 0x38;
+  }
+}
+async function capture(id) {
+  const dir = 'guns/' + id + '/',
+    gun = require(here(dir, 'gun.js'));
+  const base =
+    id === 'sanguine'
+      ? [0.3, 0.06, 490]
+      : id === 'rouge'
+        ? [0.395, 0.055, 397]
+        : gun.pistol
+          ? [0.36, 0.048, 1060]
+          : gun.tips.Basic > 0.8
+            ? [0.36, 0.055, 419]
+            : gun.thermal
+              ? [0.3, 0.062, 598]
+              : [0.3, 0.061, 472];
+  const [center, offset, ortho] = base;
+  const pose = {
+    R,
+    T: [-center, offset, 0],
+    ortho,
+    mid: [320, 160],
+    box: [-0.21, -0.32, -0.55, 0.21, 0.21, 1.5],
+    f: 134,
+  };
+  const layers = {};
+  async function layer(key, file, defines = {}, mount = [0, 0, 0]) {
+    const shader = [
+      '#define CLOSE 1',
+      '#define INSPECT 1',
+      ...Object.entries(defines).map(([k, v]) => '#define ' + k + ' ' + v),
+      read('kit/solid.glsl'),
+      read(file),
+    ].join('\n');
+    const [x, y, z] = mount;
+    const o = { ...pose, label: id + ' / ' + key, T: [-center + z, offset + y, -x] };
+    const batch = { id: key, shader, poses: [o] };
+    await bake(batch);
+    const points = surfaces(sample(batch, 0));
+    if (!points.length) throw Error('Missing solid ' + o.label);
+    layers[key] = { id: key, points };
+  }
+  await layer('iron', dir + 'solid.glsl', { RAIL: 0, MOVED: 1 });
+  if (!gun.pistol) await layer('rail', dir + 'solid.glsl', { RAIL: 1, MOVED: 1 });
+  for (const [key, seat] of Object.entries({
+    dot: 'rail',
+    optic: 'rail',
+    scope: 'scopeRail',
+    long: 'under',
+    laser: 'light',
+    silencer: 'muzzle',
+    brake: 'muzzle',
+  })) {
+    const part = gun.fittings?.[key];
+    if ((key === 'scope' && !part) || (gun.pistol && seat !== 'muzzle')) continue;
+    const mount = gun.mounts[part?.seat || seat] || (seat === 'light' ? gun.mounts.under : undefined);
+    await layer(key, part?.file || 'kit/parts/' + key + '.glsl', seat === 'muzzle' ? { SIDE: 1 } : {}, mount);
+  }
+  const count = gun.thermal ? 1 : gun.pistol ? 2 : 3;
+  for (const [key, defs] of Object.entries(mags).slice(0, count))
+    await layer(key, gun.mag ? dir + gun.mag.solid : 'kit/parts/mag.glsl', defs, gun.mounts.well);
+  const rows = {};
+  for (const sight of gun.pistol ? [0] : gun.fittings?.scope ? [0, 1, 2, 3] : [0, 1, 2])
+    for (const barrel of [0, 1, 2])
+      for (const grip of gun.pistol ? [0] : [0, 1, 2])
+        for (let mag = 0; mag < count; mag++) {
+          const keys = [
+            sight ? 'rail' : 'iron',
+            ['', 'dot', 'optic', 'scope'][sight],
+            ['', 'silencer', 'brake'][barrel],
+            ['', 'long', 'laser'][grip],
+            Object.keys(mags)[mag],
+          ].filter(Boolean);
+          const key = [sight, barrel, grip, mag].join('-');
+          const scene = assemble(
+            keys.map((k) => layers[k]),
+            { ...pose, label: id + '/' + key },
+          );
+          rows[key] = sizes.map(([w, h]) => project(scene, w, h, gun.thermal ? undefined : dorsetTrim));
+        }
+  return { R, rows };
+}
+async function write(id) {
+  const bank = await capture(id);
+  const icon = modelIcon(bank),
+    coat = skinned(0, 0, maker(id), id);
+  const folder = path.join(out, id);
+  fs.mkdirSync(folder, { recursive: true });
+  fs.mkdirSync(here('page/guns'), { recursive: true });
+  for (const key of Object.keys(bank.rows)) {
+    const [sight, barrel, grip, mag] = key.split('-').map(Number);
+    const draw = icon({ coat, step: 0 }, { sight, barrel, grip, mag });
+    for (const [i, [w, h]] of sizes.entries())
+      fs.writeFileSync(path.join(folder, key + '-' + w + '.png'), png(Buffer.from(draw.px(i === 1)), w, h));
+  }
+  fs.writeFileSync(
+    here('page/guns/' + id + '-inventory.js'),
+    'GUNS.' + id + '.icon=modelIcon(' + JSON.stringify(bank) + ');\n',
+  );
+  console.log(id, Object.keys(bank.rows).length, 'loadouts at both native sizes');
+}
+module.exports = { capture, write };
+if (require.main === module)
+  (async () => {
+    for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.values(FOUNDERS).flat()) await write(id);
+  })().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });

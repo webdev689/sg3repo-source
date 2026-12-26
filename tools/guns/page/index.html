@@ -2,387 +2,125 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>M16</title>
-    <meta
-      name="claude:search"
-      content="A workbench page for pixel art guns drawn entirely by code: the M16 rifle and Barrage, a machine gun. A person picks a gun and swaps its sight (iron sight, red dot, optic), its grip (none, long grip, laser sight), its magazine (basic, extended, light; on Barrage a drum, a box and a slim box), its colour and its painted design, and sees the first-person ready view with the hand on it, the aimed view and the inventory picture change together. Sliders move the hand. A play area runs the game's own rules in the page: walk, aim, fire and reload the rifle at targets with the chosen parts fitted. Also called gunsmith, firing range, shooting range, weapon attachments, weapon skins, viewmodel test."
-    />
+    <title>Stargrim Armory</title>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" />
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg: #15131d;
-        --panel: #211d2e;
-        --scene: #4a5058;
-        --ink: #f1eef8;
-        --soft: #b9b2cb;
-        --lilac: #c3a6ee;
-        --dark: #1a1426;
-      }
-      * {
-        box-sizing: border-box;
-        min-width: 0;
-      }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--ink);
-        font:
-          500 16px/1.5 'Chakra Petch',
-          ui-sans-serif,
-          system-ui,
-          sans-serif;
-        overflow-x: clip;
-      }
-      main {
-        max-width: 1240px;
-        margin-inline: auto;
-        padding: clamp(16px, 2.5vw, 32px) max(2vw, 16px) 40px;
-      }
-      h1 {
-        font-size: clamp(32px, 5vw, 48px);
-        line-height: 1.05;
-        margin: 0 0 12px;
-        font-weight: 700;
-      }
-      h2 {
-        font-size: 26px;
-        line-height: 1.15;
-        margin: 36px 0 4px;
-        font-weight: 700;
-      }
-      h3 {
-        font-size: 16px;
-        margin: 0 0 6px;
-        font-weight: 700;
-      }
-      p {
-        margin: 0 0 14px;
-        color: var(--soft);
-        max-width: 70ch;
-      }
-      figure {
-        margin: 0;
-        position: relative;
-        background: var(--scene);
-        display: grid;
-        place-items: center;
-      }
-      canvas {
-        display: block;
-        width: 100%;
-        height: auto;
-        image-rendering: pixelated;
-      }
-      #ready {
-        touch-action: none;
-        cursor: grab;
-      }
-      #ready:active {
-        cursor: grabbing;
-      }
-      figcaption {
-        position: absolute;
-        left: 0;
-        top: 0;
-        background: var(--dark);
-        padding: 3px 10px;
-        font-size: 15px;
-        pointer-events: none;
-      }
-      #views {
-        display: grid;
-        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-        gap: 6px;
-      }
-      #views > :first-child {
-        grid-row: span 2;
-        align-content: end;
-      }
-      #hand h2 {
-        margin-top: 18px;
-      }
-      @media (min-width: 761px) and (min-height: 800px) {
-        #views {
-          position: sticky;
-          top: 0;
-          z-index: 1;
-          background: var(--bg);
-          padding-block: 6px;
-        }
-      }
-      #icon {
-        padding: 34px 5% 10px;
-        align-content: space-evenly;
-      }
-      #small {
-        width: 128px;
-        height: 56px;
-      }
-      #slots {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
-        gap: 18px 28px;
-        margin-block: 18px;
-      }
-      .row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-      }
-      .slot .row {
-        align-items: stretch;
-      }
-      .bar {
-        margin-block: 12px;
-      }
-      #ground {
-        margin-left: auto;
-      }
-      #bars {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-        gap: 0 28px;
-      }
-      label {
-        display: grid;
-        grid-template-columns: 8em minmax(0, 1fr) 4.2em;
-        gap: 10px;
-        align-items: center;
-      }
-      output {
-        text-align: right;
-      }
-      input {
-        width: 100%;
-        height: 44px;
-        margin: 0;
-        accent-color: var(--lilac);
-      }
-      button {
-        font: inherit;
-        color: var(--ink);
-        background: var(--panel);
-        border: 2px solid transparent;
-        border-radius: 4px;
-        min-height: 44px;
-        min-width: 44px;
-        padding: 6px 14px;
-        cursor: pointer;
-        text-align: left;
-        line-height: 1.2;
-      }
-      button small {
-        display: block;
-        font-size: 14px;
-        color: var(--soft);
-      }
-      button i {
-        display: inline-block;
-        width: 18px;
-        height: 18px;
-        margin-right: 8px;
-        vertical-align: -3px;
-        background: var(--c);
-        border: 1px solid #0008;
-      }
-      button:hover {
-        border-color: #5b4d7c;
-      }
-      button[aria-pressed='true'],
-      #copy {
-        background: var(--lilac);
-        color: var(--dark);
-        font-weight: 700;
-      }
-      button[aria-pressed='true'] small {
-        color: var(--dark);
-      }
-      #hands button[style] {
-        padding: 0;
-        background: var(--c);
-      }
-      #hands button[style][aria-pressed='true'] {
-        border-color: #fff;
-        box-shadow: 0 0 0 2px var(--lilac);
-      }
-      :focus-visible {
-        outline: 3px solid #fff;
-        outline-offset: 2px;
-      }
-      #range {
-        position: relative;
-        width: 100%;
-        aspect-ratio: 16/9;
-        max-height: 94svh;
-        background: #0b0a11;
-        display: grid;
-        place-items: center;
-        margin-bottom: 10px;
-      }
-      #wait {
-        margin: 0;
-        padding: 16px;
-        text-align: center;
-      }
-      #range button {
-        text-align: center;
-        line-height: 1;
-      }
-      #range canvas {
-        image-rendering: auto;
-      }
-      #stats {
-        color: var(--ink);
-        margin-bottom: 6px;
-      }
-      #said {
-        margin: 0;
-        overflow-wrap: anywhere;
-        user-select: all;
-      }
-      #no {
-        background: #7b2338;
-        color: #fff;
-        padding: 12px 16px;
-      }
-      @media (max-width: 760px) {
-        #bench {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 6px;
-        }
-        #views {
-          display: contents;
-        }
-        #hand,
-        #slots {
-          grid-column: 1/-1;
-        }
-        #views > :first-child {
-          grid-column: 1/-1;
-          grid-row: auto;
-          position: sticky;
-          top: 0;
-          z-index: 1;
-        }
-        #icon figcaption,
-        #views figcaption {
-          font-size: 14px;
-        }
-        #ground {
-          margin-left: 0;
-        }
-        #small {
-          width: 64px;
-          height: 28px;
-        }
-        #views > :nth-child(2) {
-          align-content: end;
-        }
-      }
-      @media (max-width: 632px) {
-        #range {
-          aspect-ratio: auto;
-          max-height: none;
-          height: calc(56.25vw + 230px);
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main>
-      <h1 id="name">M16</h1>
-      <p id="no" hidden>This browser can’t draw the hand (it needs WebGL 2), so only the gun is shown.</p>
+    <main id="top">
+      <header>
+        <div class="line"><b>STARGRIM</b><span>Armory &nbsp; / &nbsp; Workbench</span></div>
+        <a class="primary" href="#field">Firing range</a>
+      </header>
+      <p id="no" hidden>WebGL 2 is unavailable. The weapon views can still be inspected without the hand.</p>
       <section id="bench">
-        <div id="views">
-          <figure>
-            <canvas
-              id="ready"
-              width="192"
-              height="108"
-              role="img"
-              aria-label="Ready view: the gun at the lower right with the left hand holding it"
-            ></canvas>
-            <figcaption>Ready</figcaption>
-          </figure>
-          <figure>
-            <canvas
-              id="aim"
-              width="192"
-              height="108"
-              role="img"
-              aria-label="Aimed view through the chosen sight"
-            ></canvas>
-            <figcaption>Aimed</figcaption>
-          </figure>
-          <figure id="icon">
-            <canvas
-              id="sprite"
-              width="128"
-              height="56"
-              role="img"
-              aria-label="Inventory picture, seen from the right"
-            ></canvas
-            ><canvas id="small" width="64" height="28" aria-hidden="true"></canvas>
-            <figcaption>Inventory</figcaption>
-          </figure>
-        </div>
-        <div id="hand">
-          <h2>Hand position</h2>
-          <p>
-            Drag on the ready picture, or use the sliders. Each grip keeps its own position, and the fingers close on it
-            by themselves.
-          </p>
-          <div id="bars"></div>
-          <div class="row bar">
-            <button id="fire">Fire</button><button id="reload">Play reload</button
-            ><button id="near" aria-pressed="false">Close up</button><button id="reset">Reset the hand</button
-            ><button id="copy">Copy my grip</button>
-            <p id="said" role="status"></p>
+        <aside id="armory">
+          <h3>Foundry</h3>
+          <select aria-label="Foundry" id="make">
+            <option>Dorset</option>
+            <option>Crimson</option>
+          </select>
+          <select aria-label="Weapon" id="picker"></select>
+          <div class="row" id="fit-gun" role="group" aria-label="Weapon"></div>
+        </aside>
+        <article>
+          <div class="identity">
+            <div>
+              <div class="kicker" id="maker"></div>
+              <h1 id="name"></h1>
+              <div id="series"></div>
+            </div>
+            <div class="trait">
+              <strong id="tech"></strong>
+              <p id="rule"></p>
+            </div>
           </div>
-          <div class="row bar">
-            <div class="row" id="hands" role="group" aria-label="Hand"></div>
+          <div id="views">
+            <figure>
+              <canvas id="ready" width="192" height="108" role="img" aria-label="Ready view"></canvas>
+              <figcaption>Ready</figcaption>
+              <button id="near" aria-pressed="false">Close up</button>
+            </figure>
+            <figure>
+              <canvas id="aim" width="192" height="108" role="img" aria-label="Aimed view"></canvas>
+              <figcaption id="slotname"></figcaption>
+            </figure>
+            <figure id="icon">
+              <canvas id="sprite" width="128" height="56" aria-label="Inventory sprite"></canvas>
+              <div id="compact">
+                <canvas id="small" width="64" height="28" aria-label="Compact inventory sprite"></canvas
+                ><small>64 × 28</small>
+              </div>
+              <figcaption>Inventory · 128 × 56</figcaption>
+            </figure>
+          </div>
+          <div class="actions">
+            <div><button id="fire">Fire</button><button id="reload">Reload</button></div>
             <div class="row" id="ground" role="group" aria-label="Backdrop"></div>
           </div>
-        </div>
-        <div id="slots">
-          <div class="slot">
-            <h3 id="t-gun">Gun</h3>
-            <div class="row" id="fit-gun" role="group" aria-labelledby="t-gun"></div>
+          <div class="stats" id="ratings"></div>
+          <nav><span>Configuration</span><button id="factory">Reset fittings</button></nav>
+          <div id="slots">
+            <div>
+              <section class="slot">
+                <h3 id="t-frame">Frame</h3>
+                <div class="row" id="fit-frame" role="group" aria-labelledby="t-frame"></div>
+              </section>
+              <p id="trait"></p>
+            </div>
+            <section class="slot">
+              <h3 id="t-sight">Sight</h3>
+              <div class="row" id="fit-sight" role="group" aria-labelledby="t-sight"></div>
+            </section>
+            <section class="slot">
+              <h3 id="t-barrel">Barrel</h3>
+              <div class="row" id="fit-barrel" role="group" aria-labelledby="t-barrel"></div>
+            </section>
+            <section class="slot">
+              <h3 id="t-grip">Grip</h3>
+              <div class="row" id="fit-grip" role="group" aria-labelledby="t-grip"></div>
+            </section>
+            <section class="slot">
+              <h3 id="t-mag"><span id="maglabel">Magazine</span></h3>
+              <div class="row" id="fit-mag" role="group" aria-labelledby="t-mag"></div>
+            </section>
+            <section>
+              <h3>Hand</h3>
+              <div class="row" id="hands" role="group" aria-label="Hand"></div>
+            </section>
+            <section class="slot">
+              <h3 id="t-colour">Finish</h3>
+              <div class="row" id="fit-colour" role="group" aria-labelledby="t-colour"></div>
+            </section>
+            <section class="slot">
+              <h3 id="t-design">Pattern</h3>
+              <div class="row" id="fit-design" role="group" aria-labelledby="t-design"></div>
+            </section>
           </div>
-          <div class="slot">
-            <h3 id="t-sight">Sight</h3>
-            <div class="row" id="fit-sight" role="group" aria-labelledby="t-sight"></div>
-          </div>
-          <div class="slot">
-            <h3 id="t-barrel">Barrel</h3>
-            <div class="row" id="fit-barrel" role="group" aria-labelledby="t-barrel"></div>
-          </div>
-          <div class="slot">
-            <h3 id="t-grip">Grip</h3>
-            <div class="row" id="fit-grip" role="group" aria-labelledby="t-grip"></div>
-          </div>
-          <div class="slot">
-            <h3 id="t-mag">Magazine</h3>
-            <div class="row" id="fit-mag" role="group" aria-labelledby="t-mag"></div>
-          </div>
-          <div class="slot">
-            <h3 id="t-colour">Colour</h3>
-            <div class="row" id="fit-colour" role="group" aria-labelledby="t-colour"></div>
-          </div>
-          <div class="slot">
-            <h3 id="t-design">Design</h3>
-            <div class="row" id="fit-design" role="group" aria-labelledby="t-design"></div>
-          </div>
-        </div>
+          <details id="fine">
+            <summary>Adjust support hand</summary>
+            <div id="hand">
+              <p>Drag the ready view to shift your hold, or adjust each joint below.</p>
+              <div id="bars"></div>
+              <div class="row">
+                <button id="reset">Reset hand</button><button id="copy">Copy grip</button>
+                <p id="said" role="status"></p>
+              </div>
+            </div>
+          </details>
+        </article>
       </section>
-      <h2>Play area</h2>
-      <p>The game’s own rules and handling, with the gun as you have it above. Change a part and it changes here.</p>
-      <div id="range"><p id="wait" role="status">The play area loads when you reach it.</p></div>
-      <p id="stats" hidden></p>
+      <section id="field">
+        <div class="identity">
+          <div>
+            <p class="kicker" id="rangeName"></p>
+            <h2>Firing range</h2>
+          </div>
+          <a href="#top">Workbench ↑</a>
+        </div>
+        <div id="range"><p id="wait" role="status">Preparing the range…</p></div>
+        <p id="stats" hidden></p>
+      </section>
     </main>
     <script src="src/skeleton.js"></script>
     <script src="src/shader.js"></script>
@@ -392,21 +130,52 @@
     <script src="src/kit.js"></script>
     <script src="src/skin.js"></script>
     <script src="src/live.js"></script>
+    <script src="src/photonic.js"></script>
     <script src="src/shot.js"></script>
     <script src="src/icon.js"></script>
+    <script src="guns/model-icon.js"></script>
     <script src="src/stack.js"></script>
     <script src="src/grip.js"></script>
     <script src="src/gun.js"></script>
     <script src="src/hand.js"></script>
     <script src="src/moves.js"></script>
+    <script src="src/catalog.js"></script>
     <script src="guns/m16.js"></script>
     <script src="guns/m16-moves.js"></script>
+    <script src="guns/m16-inventory.js"></script>
     <script src="guns/test.js"></script>
     <script src="guns/test-moves.js"></script>
     <script src="guns/barrage.js"></script>
     <script src="guns/barrage-moves.js"></script>
+    <script src="guns/barrage-inventory.js"></script>
     <script src="guns/longwatch.js"></script>
     <script src="guns/longwatch-moves.js"></script>
+    <script src="guns/longwatch-inventory.js"></script>
+    <script src="guns/breacher.js"></script>
+    <script src="guns/breacher-moves.js"></script>
+    <script src="guns/breacher-inventory.js"></script>
+    <script src="guns/marshal.js"></script>
+    <script src="guns/marshal-moves.js"></script>
+    <script src="guns/marshal-inventory.js"></script>
+    <script src="guns/claret.js"></script>
+    <script src="guns/claret-moves.js"></script>
+    <script src="guns/claret-inventory.js"></script>
+    <script src="guns/sanguine.js"></script>
+    <script src="guns/sanguine-moves.js"></script>
+    <script src="guns/sanguine-inventory.js"></script>
+    <script src="guns/rouge.js"></script>
+    <script src="guns/rouge-moves.js"></script>
+    <script src="guns/rouge-inventory.js"></script>
+    <script src="guns/insurgent.js"></script>
+    <script src="guns/insurgent-moves.js"></script>
+    <script src="guns/insurgent-inventory.js"></script>
+    <script src="guns/carmine.js"></script>
+    <script src="guns/carmine-moves.js"></script>
+    <script src="guns/carmine-inventory.js"></script>
+    <script src="guns/catalog.js"></script>
+    <script src="src/cues.js"></script>
+    <script src="src/vent.js"></script>
+    <script src="src/rig.js"></script>
     <script src="src/page.js"></script>
     <script src="src/play.js"></script>
   </body>

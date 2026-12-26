@@ -62,10 +62,16 @@ const RAKE = [0.917, 0.4],
     );
   };
 const holdsOf = (
-  { feel, clasps = [], mounts: { under, well, hand = [0, 0, 0] }, span = [0.205, 0.45], thumb = 0.036 },
+  {
+    feel,
+    clasps = [],
+    mounts: { under, well, hand = [0, 0, 0], cradle = [0, 0, 0] },
+    span = [0.205, 0.45],
+    thumb = 0.036,
+  },
   which = 0,
 ) => ({
-  guard: { gap: feel, turn: (p) => p, back: (p) => p, mid: [0, 0, 0], span, thumb },
+  guard: { gap: feel, turn: (p) => p, back: (p) => p, mid: cradle, span, thumb },
   long: {
     gap: (q) => Math.min(feel(q), longGrip(from(q, under))),
     ...UPRIGHT,

@@ -1,0 +1,737 @@
+@font-face {
+  font-family: Space;
+  src: url(range/art/space-grotesk.woff2);
+}
+@font-face {
+  font-family: DM;
+  src: url(range/art/dm-mono.woff2);
+}
+:root {
+  color-scheme: dark;
+  --amber: #f2c17e;
+  --sig: #bd94ff;
+  --edge: #314152;
+  --mute: #96aabb;
+  --ivory: #edf1eb;
+  --ice: #79dbc8;
+  --scene: #4a5058;
+  scroll-padding: 10px;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  color: var(--ivory);
+  background: radial-gradient(ellipse at 52% -360px, #203347, #080f17 65%);
+  font:
+    15px/1.45 Space,
+    sans-serif;
+}
+main {
+  max-width: 1480px;
+  margin: auto;
+  padding: 0 clamp(14px, 2.8vw, 44px) 50px;
+}
+header,
+.line,
+.identity,
+.actions,
+.status,
+nav,
+.group,
+.actions > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header,
+.status,
+.identity,
+nav {
+  justify-content: space-between;
+}
+header {
+  height: 76px;
+  border-bottom: 1px solid var(--edge);
+  margin-bottom: 24px;
+}
+header b {
+  font-size: 20px;
+  letter-spacing: 0.2em;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header b:before {
+  content: '';
+  display: block;
+  background: var(--amber);
+  width: 32px;
+  height: 32px;
+  clip-path: polygon(46% 0, 57% 34%, 100% 50%, 57% 59%, 48% 100%, 35% 60%, 0 50%, 35% 35%);
+}
+header span,
+nav span,
+figcaption,
+.label,
+.stats small,
+.kicker,
+.status,
+h3,
+summary,
+output {
+  font:
+    12px/1.4 DM,
+    monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+header .line {
+  gap: 20px;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+h1,
+h2 {
+  font-size: clamp(28px, 3vw, 50px);
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+h2 {
+  font-size: 32px;
+}
+h3 {
+  margin-bottom: 9px;
+}
+a,
+button,
+select {
+  font: inherit;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 9px 15px;
+  background: #192737;
+  border: 1px solid #344656;
+  border-radius: 3px;
+}
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 3px;
+}
+button:hover,
+a:hover {
+  border-color: var(--ice);
+}
+button[aria-pressed='true'] {
+  border-color: var(--ice);
+  color: #caffe9;
+  background: #163839;
+}
+button small {
+  font: 11px/1.2 DM;
+  color: var(--mute);
+}
+a.primary,
+#fire {
+  background: var(--amber);
+  border-color: #efce9c;
+  color: #171719;
+  font-weight: bold;
+}
+a.primary:after {
+  content: '↘';
+  padding-left: 9px;
+}
+#fire {
+  background: var(--ice);
+  border-color: #9deede;
+}
+#no {
+  padding: 14px;
+  background: #642a2f;
+}
+#bench {
+  display: grid;
+  grid-template-columns: clamp(182px, 16vw, 216px) minmax(0, 1fr);
+  gap: 24px;
+}
+#armory {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+}
+#make,
+#picker {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  background: #101a25;
+}
+#picker {
+  display: none;
+}
+#fit-gun {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+#fit-gun button {
+  width: 100%;
+  justify-content: flex-start;
+  flex-direction: column;
+  align-items: start;
+  gap: 1px;
+  font-weight: bold;
+  color: #c7d6e1;
+  font-size: 15px;
+  padding: 7px 12px 8px;
+  background: #111e2c;
+  border-color: #243648;
+  border-left: 3px solid #314558;
+}
+#fit-gun button:hover {
+  border-color: #879aac;
+}
+#fit-gun button[aria-pressed='true'] {
+  color: var(--ivory);
+  border-color: color-mix(in srgb, var(--sig) 60%, #0a1019);
+  border-left-color: var(--sig);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sig) 17%, #0d1521), #111d2c);
+}
+#fit-gun canvas {
+  width: min(100%, 116px);
+  align-self: center;
+  filter: drop-shadow(0 4px 2px #0007);
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+#maker,
+.kicker {
+  color: var(--sig);
+}
+#name {
+  margin: 5px 0;
+}
+#series {
+  color: var(--mute);
+  font-size: 15px;
+}
+.identity {
+  padding: 0 0 20px;
+}
+.trait {
+  max-width: 45%;
+  font-size: 14px;
+  color: #bed0de;
+  border-left: 2px solid var(--sig);
+  padding-left: 15px;
+}
+.trait strong {
+  color: var(--ivory);
+  display: block;
+  margin-bottom: 4px;
+}
+#views {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+figure {
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  position: relative;
+  background-color: var(--scene);
+  background-image:
+    linear-gradient(90deg, #cadaeb0a 1px, transparent 1px), linear-gradient(#cadaeb0a 1px, transparent 1px),
+    radial-gradient(ellipse at center, #fff1, transparent 72%);
+  background-size:
+    32px 32px,
+    32px 32px,
+    100% 100%;
+  box-shadow:
+    inset 0 0 0 1px #cbd9fb1a,
+    inset 0 0 45px #0b182b38;
+}
+figcaption {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  padding: 4px 8px;
+  background: #0b1420dd;
+  color: #d9e3eb;
+  pointer-events: none;
+  letter-spacing: 0.05em;
+  font-size: 11px;
+}
+#ready {
+  touch-action: none;
+}
+#near {
+  position: absolute;
+  right: 7px;
+  top: 6px;
+  color: #d9e3eb;
+  background: #101b27b0;
+  border-color: #ceddf32b;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+#icon {
+  grid-column: 1/-1;
+  grid-template-columns: 1fr auto;
+  min-height: 172px;
+  background-color: #142233;
+  padding: 14px 18px;
+  gap: 18px;
+}
+#icon #sprite {
+  width: min(460px, 85%);
+  margin-bottom: -18px;
+  max-height: 200px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 3px #0308149a);
+}
+#compact {
+  border-left: 1px solid var(--edge);
+  padding: 15px 15px 15px 34px;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+#small {
+  width: 128px;
+}
+#compact small {
+  font: 11px DM;
+  color: var(--mute);
+}
+.actions {
+  justify-content: space-between;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#ground button {
+  padding: 7px 12px;
+  font-size: 13px;
+}
+#ground button[aria-pressed='true'] {
+  border-color: #94acba;
+  background: #202f3c;
+  color: white;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 18px 0;
+  border: 1px solid var(--edge);
+  padding: 14px 0;
+  background: #0e1924;
+}
+.stats div {
+  padding-left: clamp(12px, 2.2vw, 36px);
+}
+.stats div + div {
+  border-left: 1px solid var(--edge);
+}
+.stats small {
+  font-size: 11px;
+}
+.stats b {
+  font: 20px DM;
+  display: block;
+  margin-top: 4px;
+}
+nav {
+  border-bottom: 1px solid var(--edge);
+  padding: 6px 0 12px;
+  margin-bottom: 17px;
+}
+nav span {
+  color: var(--amber);
+}
+#factory {
+  color: var(--ice);
+  background: none;
+  border-color: transparent;
+  padding-right: 1px;
+}
+#slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.slot .row {
+  align-items: stretch;
+}
+.slot button {
+  flex-direction: column;
+  font-size: 14px;
+  flex: 1;
+  padding-inline: 8px;
+  line-height: 1.2;
+}
+#fit-colour button {
+  padding: 7px;
+  flex-basis: 70px;
+}
+button i {
+  background: var(--c);
+  width: 25px;
+  height: 11px;
+  border-radius: 1px;
+  box-shadow: 0 0 0 1px #8fa5b649;
+}
+#hands {
+  padding-top: 5px;
+}
+#hands button[style] {
+  padding: 0;
+  background: var(--c);
+}
+#hands button[aria-pressed='true'] {
+  outline: 2px solid var(--ice);
+  outline-offset: 2px;
+}
+#trait {
+  color: var(--mute);
+  font-size: 14px;
+  margin-top: 8px;
+}
+#fine {
+  margin-top: 24px;
+  border-block: 1px solid var(--edge);
+  padding: 14px 0;
+}
+summary {
+  cursor: pointer;
+  padding: 7px 0;
+  color: var(--ice);
+}
+#bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 25px;
+  margin: 12px 0;
+}
+#fine p {
+  color: #abc0d4;
+  font-size: 14px;
+}
+label {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr) 4.4em;
+  gap: 10px;
+  align-items: center;
+}
+input {
+  width: 100%;
+  height: 44px;
+  accent-color: var(--ice);
+}
+output {
+  text-align: right;
+}
+#field {
+  margin-top: 40px;
+}
+#field .identity {
+  margin-top: 7px;
+}
+#range {
+  display: grid;
+  place-items: center;
+  position: relative;
+  background: #0b1319;
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: 94svh;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+}
+#range canvas {
+  image-rendering: auto;
+}
+#stats {
+  color: #bad2df;
+  font: 13px DM;
+  margin: 15px 0;
+}
+#wait {
+  padding: 10px;
+}
+#said {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 940px) {
+  #bench {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  #armory {
+    position: static;
+  }
+  #fit-gun,
+  #make,
+  #armory h3 {
+    display: none;
+  }
+  #picker {
+    display: block;
+  }
+  header {
+    height: 66px;
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 670px) {
+  #slots,
+  #bars {
+    grid-template-columns: 1fr;
+  }
+  #views {
+    gap: 4px;
+  }
+  header b {
+    font-size: 16px;
+  }
+  header b:before {
+    width: 22px;
+    height: 22px;
+  }
+  header span {
+    display: none;
+  }
+  header a {
+    font-size: 14px;
+    padding: 8px;
+  }
+  #views figure:not(#icon) figcaption {
+    font-size: 9px;
+    left: 4px;
+    top: 4px;
+    padding: 2px 4px;
+  }
+  #near {
+    position: static;
+  }
+  #views #near {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    padding: 4px;
+    font-size: 10px;
+    background: none;
+    border: none;
+    color: transparent;
+  }
+  #near:after {
+    content: '⤢';
+    font-size: 22px;
+    color: white;
+    position: absolute;
+    top: 0;
+    right: 6px;
+  }
+  #icon {
+    min-height: 112px;
+    padding: 12px 6px 6px;
+    gap: 6px;
+  }
+  #icon figcaption {
+    top: 3px;
+    left: 5px;
+    font-size: 9px;
+    padding: 2px 4px;
+  }
+  #icon #sprite {
+    margin-top: 8px;
+    margin-bottom: 0;
+    width: 96%;
+  }
+  #compact {
+    padding: 7px;
+  }
+  #compact small {
+    font-size: 9px;
+  }
+  #small {
+    width: 64px;
+  }
+  .trait {
+    max-width: 50%;
+    font-size: 12px;
+    padding-left: 8px;
+  }
+  #series {
+    font-size: 12px;
+  }
+  .kicker {
+    font-size: 10px;
+  }
+  .identity {
+    padding-bottom: 12px;
+  }
+  #range {
+    aspect-ratio: auto;
+    height: calc(56.25vw + 208px);
+    max-height: none;
+  }
+  .stats div {
+    padding-left: 6px;
+  }
+  .stats b {
+    font-size: 15px;
+  }
+  .stats small {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  .actions > div {
+    gap: 6px;
+  }
+  .actions button {
+    padding: 7px 12px;
+  }
+  .actions .row {
+    width: 100%;
+  }
+  #ground button {
+    flex: 1;
+  }
+  .actions {
+    gap: 8px;
+  }
+  .actions > div:first-child {
+    flex: 1;
+  }
+  .actions > div:first-child button {
+    flex: 1;
+  }
+  .slot button {
+    font-size: 13px;
+  }
+  .slot .row {
+    gap: 5px;
+  }
+  #fit-design button {
+    flex-basis: 29%;
+  }
+  #field h2 {
+    font-size: 24px;
+  }
+  #rangeName {
+    font-size: 11px;
+  }
+}
+@media (min-width: 941px) and (max-height: 730px) {
+  #fit-gun canvas {
+    width: 86px;
+  }
+  #fit-gun button {
+    padding: 4px 9px;
+  }
+}
+/* Keep the fittings on screen as they change, leaving the lower pane free for controls. */
+#views {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #0c1621;
+  box-shadow: 0 5px 14px #05091066;
+}
+#slots,
+#fine {
+  scroll-margin-top: 60svh;
+}
+#views figure:not(#icon) canvas {
+  width: min(100%, 54svh);
+}
+#icon {
+  min-height: min(172px, 22svh);
+}
+#icon #sprite {
+  max-height: 20svh;
+}
+@media (max-height: 610px) and (orientation: landscape) {
+  #views {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  #icon {
+    grid-column: auto;
+    padding: 8px;
+    grid-template-columns: 1fr;
+  }
+  #icon #sprite {
+    margin: 8px 0 0;
+  }
+  #icon #compact {
+    display: none;
+  }
+  #icon figcaption {
+    font-size: 9px;
+    top: 2px;
+    left: 3px;
+    padding: 1px;
+  }
+}
+@media (max-width: 670px) {
+  #icon {
+    min-height: min(112px, 18svh);
+  }
+  .stats b {
+    font-size: clamp(12px, 3.6vw, 15px);
+  }
+  #slots button,
+  #fit-gun button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  #near {
+    font-size: 0 !important;
+    width: 44px;
+  }
+  #icon #sprite {
+    max-height: 16svh;
+  }
+}
+
+.slot .row button img {
+  display: block;
+  image-rendering: pixelated;
+  margin: 0 auto 5px;
+  object-fit: contain;
+}
+.slot .row button:has(img) {
+  padding: 5px 10px;
+}
