@@ -112,6 +112,22 @@ function checkPicture(id, fit, entry, w, h) {
   occupied.delete(q[0]);
   for (const j of q) for (const k of [j - w, j - 1, j + 1, j + w]) if (occupied.delete(k)) q.push(k);
   assert.equal(occupied.size, 0, name + ' floating part');
+  if (['m16', 'longwatch', 'barrage'].includes(id)) {
+    // Check in gun space. The zoom and pixel grid move with each fit.
+    assert(
+      points.some(({ k, point: [, , z] }) => k === 3 && z < -0.12),
+      name + ' missing cheek inlay',
+    );
+    assert(
+      points.some(({ k, t, point: [, y, z] }) => (k || t) && z > 0 && z < 0.059 && y < -0.078),
+      name + ' missing trigger guard',
+    );
+  }
+  if (id === 'longwatch') {
+    // Ahead of the handguard, only the factory brake has broad wings.
+    const wings = points.some(({ k, t, point: [x, , z] }) => (k || t) && z > 0.8 && z < 0.9 && x > 0.03);
+    assert.equal(wings, !fit.barrel, name + ' factory brake must come off for a muzzle fitting');
+  }
   if (foundry === 'Dorset') {
     const ratio = violet / points.length;
     if (ratio < 0.01 || ratio > 0.05) violetFailures.push(name + ' ' + (ratio * 100).toFixed(2) + '%');

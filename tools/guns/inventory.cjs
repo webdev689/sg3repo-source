@@ -3,7 +3,7 @@
 const fs = require('node:fs'),
   path = require('node:path');
 const { bake, sample, png } = require('./inspect.cjs');
-const { surfaces, assemble, project } = require('./kit/icon-bake.cjs');
+const { surfaces, assemble, project, rim } = require('./kit/icon-bake.cjs');
 const mags = require('./kit/mags.js');
 const here = (...parts) => path.join(__dirname, ...parts);
 const read = (file) => fs.readFileSync(here(file), 'utf8');
@@ -50,9 +50,17 @@ function dorsetTrim({ ink, cells }) {
     for (const { i } of shadow.sort((a, b) => b.value - a.value).slice(0, min - sheen.length)) ink[i] = 0x38;
   }
 }
+
+function rifleTrim(grid) {
+  rim(grid, true);
+  dorsetTrim(grid);
+}
+
 async function capture(id) {
   const dir = 'guns/' + id + '/',
     gun = require(here(dir, 'gun.js'));
+  const rifle = ['m16', 'longwatch', 'barrage'].includes(id);
+  const detail = gun.thermal ? undefined : rifle ? rifleTrim : dorsetTrim;
   const base =
     id === 'sanguine'
       ? [0.3, 0.06, 490]
@@ -81,6 +89,7 @@ async function capture(id) {
       '#define INSPECT 1',
       ...Object.entries(defines).map(([k, v]) => '#define ' + k + ' ' + v),
       read('kit/solid.glsl'),
+      ...(defines.RIFLE_PROFILE ? [read('kit/parts/rifle-grip.glsl')] : []),
       read(file),
     ].join('\n');
     const [x, y, z] = mount;
@@ -91,8 +100,15 @@ async function capture(id) {
     if (!points.length) throw Error('Missing solid ' + o.label);
     layers[key] = { id: key, points };
   }
-  await layer('iron', dir + 'solid.glsl', { RAIL: 0, MOVED: 1 });
-  if (!gun.pistol) await layer('rail', dir + 'solid.glsl', { RAIL: 1, MOVED: 1 });
+  // Longwatch's large factory brake comes off when a muzzle part is fitted.
+  // Keep that choice independent of the scope or rail.
+  for (const rail of gun.pistol ? [0] : [0, 1]) {
+    const key = rail ? 'rail' : 'iron';
+    const defines = { RAIL: rail, MOVED: 1 };
+    if (rifle) defines.RIFLE_PROFILE = 1;
+    await layer(key, dir + 'solid.glsl', defines);
+    if (id === 'longwatch') await layer(key + '-bare', dir + 'solid.glsl', { ...defines, FITTED_MUZZLE: 1 });
+  }
   for (const [key, seat] of Object.entries({
     dot: 'rail',
     optic: 'rail',
@@ -116,7 +132,7 @@ async function capture(id) {
       for (const grip of gun.pistol ? [0] : [0, 1, 2])
         for (let mag = 0; mag < count; mag++) {
           const keys = [
-            sight ? 'rail' : 'iron',
+            (sight ? 'rail' : 'iron') + (barrel && id === 'longwatch' ? '-bare' : ''),
             ['', 'dot', 'optic', 'scope'][sight],
             ['', 'silencer', 'brake'][barrel],
             ['', 'long', 'laser'][grip],
@@ -127,7 +143,7 @@ async function capture(id) {
             keys.map((k) => layers[k]),
             { ...pose, label: id + '/' + key },
           );
-          rows[key] = sizes.map(([w, h]) => project(scene, w, h, gun.thermal ? undefined : dorsetTrim));
+          rows[key] = sizes.map(([w, h]) => project(scene, w, h, detail));
         }
   return { R, rows };
 }

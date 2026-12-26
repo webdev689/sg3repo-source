@@ -9,11 +9,72 @@ const vec2 GUARD[8] = vec2[8](vec2(-.0242, -.0130), vec2(-.0242, .0100), vec2(-.
 const vec2 BUTT[8] = vec2[8](vec2(-.0110, -.0300), vec2(-.0225, -.0110), vec2(-.0215, .0060), vec2(-.0105, .0180),
                              vec2(.0105, .0180), vec2(.0215, .0060), vec2(.0225, -.0110), vec2(.0110, -.0300));
 float ell(vec2 p, float a, float b) { return (length(p / vec2(a, b)) - 1.) * min(a, b); }
+#ifdef INSPECT
+// In profile the whole stock is visible. The cheek rests on the existing comb,
+// with a tapered web down to the ridged pad and a pressed seam along its foot.
+vec2 stockSide(vec3 p) {
+  float y = p.y, z = p.z;
+  float web = slab(p, -.0200, .0200, -.1020, .0060, -.2700, -.0860, .0060);
+  web = max(web, ((z + .0860) * .48 - y - .0260) * .90);
+  vec2 d = vec2(web, float(RUBBER) + LIGHT * .45);
+  vec3 cheek = p - vec3(.0200, 0., 0.);
+  d = near(d, part(bar(cheek, vec2(-.2530, -.0830), vec2(-.1160, -.0180), .0075, .0030), RUBBER));
+  d = near(d, part(slab(p, .0190, .0270, -.0330, .0080, -.2590, -.1450, .0040), RUBBER));
+  d = near(d, part(slab(p, .0260, .0280, -.0190, -.0090, -.2390, -.1630, .0010), COPPER));
+  float pad = slab(p, -.0250, .0250, -.1110, .0200, -.2830, -.2630, .0050);
+  pad = max(pad, -max(.0210 - p.x, abs(cell(y, .0230)) - .0050));
+  d = near(d, part(pad, RUBBER));
+  d = near(d, part(rodx(p - vec3(0., -.0790, -.2450), .0090, .0200, .0280), STEEL));
+  return near(d, part(rodz(p, .0260, -.0970, -.0840), STEEL));
+}
+
+// The right face carries the bolt, its violet insert, a deflector and the
+// controls above the trigger. The release sits in a bevelled panel on the well.
+vec2 receiverSide(vec3 p) {
+  vec2 d = part(slab(p, .0070, .0130, -.0020, .0110, .0650, .1330, .0020), STEEL);
+  d = near(d, part(slab(p, .0110, .0140, -.0020, .0110, .0650, .0790, .0010), COPPER));
+  d = near(d, part(slab(p, .0130, .0220, -.0150, -.0090, .0440, .1430, .0020), STEEL));
+  d = near(d, part(slab(p, .0140, .0260, -.0120, .0160, .0300, .0430, .0040), PLATE));
+  d = near(d, part(rodx(p - vec3(0., .0030, -.0090), .0110, .0100, .0220), PLATE));
+  d = near(d, part(rodx(p - vec3(0., -.0300, .0000), .0090, .0100, .0150), STEEL));
+  vec3 selector = p - vec3(.0180, 0., 0.);
+  d = near(d, part(bar(selector, vec2(-.0190, -.0390), vec2(.0020, -.0290), .0045, .0040), STEEL));
+  float rim = slab(p, .0130, .0220, -.0670, -.0250, .0710, .1400, .0040);
+  rim = max(rim, -slab(p, .0150, .0250, -.0600, -.0320, .0780, .1330, .0030));
+  d = near(d, part(rim, PLATE));
+  return near(d, part(slab(p, .0140, .0200, -.0490, -.0360, .0810, .1090, .0030), STEEL));
+}
+
+// Six broad moulded ribs, a metal end cap, then the sight block,
+// barrel step and slotted tip. Keep the muzzle seat clear for either fitting.
+vec2 guardSide(vec3 p) {
+  vec2 d = part(slab(p, .0160, .0260, -.0200, .0150, .1850, .4270, .0040), RUBBER);
+  float rib = cell(p.z - .1860, .0400);
+  float cover = box(vec3(p.x - .0280, p.y + .0030, rib), vec3(.0060, .0220, .0120), .0040);
+  d = near(d, vec2(max(cover, abs(p.z - .3060) - .1200), float(RUBBER) + LIGHT * .40));
+  float lower = slab(p, -.0140, .0140, -.0340, -.0220, .3150, .4450, .0015);
+  lower = max(lower, -max(p.y + .0290, abs(cell(p.z, .0260)) - .0050));
+  d = near(d, part(lower, PLATE));
+  d = near(d, part(slab(p, .0210, .0300, -.0220, .0150, .4290, .4610, .0030), PLATE));
+  d = near(d, part(rodx(p - vec3(0., -.0030, .4450), .0080, .0280, .0350), STEEL));
+  d = near(d, part(slab(p, -.0140, .0140, -.0240, .0200, .4750, .5290, .0040), PLATE));
+  d = near(d, part(rodx(p - vec3(0., -.0040, .4910), .0080, .0120, .0190), STEEL));
+  d = near(d, part(rodz(p, .0155, .5520, .5740), STEEL));
+  d = near(d, part(rodz(p, .0135, .6660, .6840), PLATE));
+  float tip = max(rodz(p, .0165, .6930, .7300), -slab(p, .0050, .0200, -.0050, .0050, .7000, .7240, .0020));
+  tip = min(tip, rodz(p, .0122, .7280, .7440));
+  return near(d, part(tip, STEEL));
+}
+#endif
 vec2 solid(vec3 p) {
   vec2 d = vec2(9., 0.);
   float x = p.x, y = p.y, z = p.z, ax = abs(x), l = length(p.xy), a = atan(x, y);
   // Upper receiver: the bolt tube, the shoulders and rail over it, a bead of a seam under the rail.
   float up = min(rodz(p, .0162, -.0260, .1500), prism(p, UPPER, -.0240, .1500));
+#ifdef INSPECT
+  up = max(up, -slab(p, .0060, .0220, -.0070, .0150, .0510, .1390, .0030));
+  d = near(stockSide(p), near(receiverSide(p), guardSide(p)));
+#endif
   d = near(d, part(up, PLATE));
   if (ax < .0112 && z > .1440 && z < .1500)
     d = near(d, part(slab(p, -.0112, .0112, .0205, .0250, .1440, .1500, .0006), PLATE));
@@ -58,19 +119,29 @@ vec2 solid(vec3 p) {
   d = near(d, part(slab(p, -.0250, .0250, .0260, .0480, .5080, .5300, .0010), STEEL));
   d = near(d, part(slab(p, -.0044, .0044, .0460, .0655, .5120, .5190, .0002), STEEL));
 #else
+#ifdef INSPECT
+  float fr = bar(p, vec2(.4650, .0100), vec2(.5120, .0560), .0060, .0056);
+  d = near(d, part(slab(p, -.0024, .0024, .0520, .0720, .5150, .5190, .0004), STEEL));
+  d = near(d, part(length(p - vec3(0., .0740, .5170)) - .0050, BEAD));
+#else
   float fr = bar(p, vec2(.4820, .0140), vec2(.5120, .0560), .0050, .0056);
+#endif
   fr = min(fr, bar(p, vec2(.5270, .0140), vec2(.5240, .0560), .0050, .0056));
   d = near(d, part(fr, STEEL));
   d = near(d, part(slab(p, -.0100, .0100, .0480, .0545, .5060, .5290, .0010), STEEL));
   d = near(d, part(slab(vec3(ax, y, z), .0066, .0112, .0520, .0735, .5080, .5270, .0010), STEEL));
+#ifndef INSPECT
   d = near(d, part(slab(p, -.0024, .0024, .0520, .0610, .5150, .5190, .0004), STEEL));
   d = near(d, part(length(p - vec3(0., .0632, .5160)) - .0032, BEAD));
+#endif
 #endif
 #else
   // The front sight folded back along the rail, out of the glass's way.
   d = near(d, part(slab(p, -.0056, .0056, .0140, .0215, .4760, .5260, .0014), STEEL));
 #endif
+#ifndef INSPECT
   d = near(d, part(rodz(p, .0122, .6980, .7440), STEEL));
+#endif
 
 #if RAIL == 0
   // Carry handle: a foot clamped to the rail, a front leg, a bar that climbs to the rear, open between.
@@ -143,11 +214,24 @@ vec2 solid(vec3 p) {
   d = near(d, part(slab(p, -.0240, .0240, -.0130, .0030, -.2700, -.0980, .0016), RUBBER));
 #ifdef MOVED
   // What only a tilt shows: the kit's grip in the right hand, the trigger in its guard.
+#ifdef RIFLE_PROFILE
+  // Keep daylight under the trigger and a full-width edge on the guard
+  // after reduction. Use the kit grip with its original tang in place.
+  vec3 sideGrip = p + vec3(0., .0470, .0140);
+  sideGrip.yz *= .795;
+  sideGrip -= vec3(0., .0470, .0140);
+  d = near(d, profileGrip(sideGrip));
+  float guard = slab(p, -.0090, .0090, -.0980, -.0440, -.0170, .0730, .0080);
+  guard = max(guard, -slab(p, -.0200, .0200, -.0870, -.0340, -.0060, .0630, .0080));
+  d = near(d, part(guard, STEEL));
+  d = near(d, vec2(bar(p, vec2(.0280, -.0460), vec2(.0120, -.0740), .0065, .0085), float(STEEL) + LIGHT));
+#else
   d = near(d, grip(p));
   d = near(d, part(max(slab(p, -.0070, .0070, -.0720, -.0440, -.0020, .0640, .0040),
                        -slab(p, -.0200, .0200, -.0680, -.0300, .0030, .0600, .0040)),
                    PLATE));
   d = near(d, part(bar(p, vec2(.0300, -.0460), vec2(.0220, -.0650), .0024, .0036), STEEL));
+#endif
 #endif
   return d;
 }

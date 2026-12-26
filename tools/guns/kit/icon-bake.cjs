@@ -180,4 +180,45 @@ function project(scene, w, h, detail) {
   };
   return entry;
 }
-module.exports = { surfaces, assemble, project };
+
+// One bright native pixel along the upper-left edge of each step, a dark
+// lip on the opposite face. Hide the little successive steps of cylinders.
+// Fittings fill their own canvas. At the much coarser rifle pitch, use
+// shallower steps and keep the brightest metal samples on rolled edges.
+function rim({ ink, depth, w, zStep, pitch, cells }, rifle = false) {
+  const step = rifle ? Math.max(0.007, pitch * 0.75) : pitch * 2.8;
+  const source = ink.slice();
+  for (let i = 0; i < source.length; i++) {
+    if (!source[i] || source[i] === 255) continue;
+    const type = source[i] >> 4;
+    if (rifle && ![0, 1, 4, 10, 11, 12].includes(type)) continue;
+    const edge = (offset) => {
+      const j = i + offset;
+      if (source[j] === 255 || (!source[j] && !depth[j])) return 1;
+      const z = (depth[j] - depth[i]) * zStep;
+      if (Math.abs(z) > step) return Math.sign(z);
+      if (type === source[j] >> 4) return 0;
+      return rifle ? 0.45 : 0.55;
+    };
+    const up = edge(-w),
+      left = edge(-1),
+      down = edge(w),
+      right = edge(1);
+    const lit = Math.max(0, up, left * (rifle ? 0.7 : 0.57));
+    const shade = rifle
+      ? Math.max(0, down, right * 0.5, -up, -left * 0.65)
+      : Math.max(0, down, right * 0.48, -up * 0.84, -left * 0.5);
+    let tone = source[i] & 15;
+    if (rifle) {
+      const m = cells[i].types[type];
+      const sheen = Math.min(1, m.hi / m.area / 2);
+      if (lit > 0) tone = Math.max(tone, 4 + lit * (type === 4 || type === 12 ? 5.4 : 7) + sheen);
+      if (shade > 0 && lit < 0.55) tone = Math.min(tone, Math.max(3, tone * (1 - 0.29 * shade)));
+      else if (!lit && tone > 6) tone += sheen;
+    } else if (lit > 0) tone = Math.max(tone, (type === 3 ? 7 : type === 4 ? 4 : 6) + 5.5 * lit);
+    else if (shade > 0) tone *= 1 - 0.41 * shade;
+    ink[i] = (type << 4) | Math.max(1, Math.min(14, Math.round(tone)));
+  }
+}
+
+module.exports = { surfaces, assemble, project, rim };
