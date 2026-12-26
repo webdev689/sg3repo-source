@@ -13,7 +13,11 @@ export const PADS = 4;
 /** The most bytes a page's word may have. */
 export const SAY_MOST = 8192;
 
-/** Open country 800 m across, a walled place to hold, or command posts to take from another faction. */
+/** Survey width in metres for open missions and Conquest. Part of the room handshake so an old page
+ * cannot plan a landing on a different field from the room. */
+export const FIELD_METRES = 1000;
+
+/** Open country, a walled place to hold, or command posts to take from another faction. */
 export type MissionKind = 'open' | 'hold' | 'conquest';
 const KINDS: readonly unknown[] = ['open', 'hold', 'conquest'] satisfies MissionKind[];
 export interface Spot {

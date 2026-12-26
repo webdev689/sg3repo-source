@@ -1,12 +1,23 @@
-// A fight for command posts: which 800 m of a region it is over, which of its places are the posts, and what has been
+// A fight for command posts: which part of a region it is over, which of its places are the posts, and what has been
 // put up round them to fight from. Each side starts from an end of the field, with the middle still up for grabs.
 import { type Find, findsAt } from '../../../../shared/missionPay.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
 import { fortify, type Outpost } from './conquestWorks.ts';
 import { standsWhole, type FieldPart } from './fieldDamage.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
+import { buildings, pitch, solids } from './missionGround.ts';
 import type { Region } from './regions.ts';
-import { circles, edge, openGround, spotsOf, strew, type OpenGround, type Spot } from './sortiePlan.ts';
+import {
+  circles,
+  edge,
+  openGround,
+  radius,
+  spotsOf,
+  strew,
+  surveyLimit,
+  type OpenGround,
+  type Spot,
+} from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
 
 export type Holder = 'ours' | 'theirs' | null;
@@ -44,7 +55,7 @@ const posts = 5;
 /** Metres between two posts at the least, and beyond which more is no better; how long a field is at the least, and
  *  how long it is best. */
 const apart = [95, 135] as const,
-  long = [260, 400] as const;
+  long = [260, radius] as const;
 /** The part of a post's circle there has to be room to stand in. */
 const roomy = 0.62;
 /** How much further than it is straight the way between two posts may be, times. */
@@ -56,11 +67,9 @@ const reach = 14,
 /** How near the lane anything is put up or lies, and how far what is put up is from the way out and where the squad
  *  lands; and how far the lane keeps from a post's flag and from the way out. */
 const clearOf = { lane: 5, find: 3.5, exit: 9, landing: 5, flag: 7 };
-/** The most steps a lane is made of, as `crates/mission/src/conquest.rs` takes one. */
-const steps = 380;
-/** The land packet's limits on individual solids and groups that break as one (land.rs). */
-const solids = 4096,
-  buildings = 1024;
+/** Target spacing budget, then the hard limit including both ends in `Conquest::read`. */
+const steps = 380,
+  laneLimit = 400;
 
 /** The part of the ground within a post's circle that a soldier can stand on. */
 function room(ground: OpenGround, at: XZ) {
@@ -114,14 +123,18 @@ function inOrder(five: readonly Spot[], turned: boolean) {
 /** The fight `seed` makes of a region between two sides at a difficulty, 0 to 4. The same four make the same one. */
 export function planConquest(region: Region, seed: number, level: number, sides: Sides): ConquestPlan {
   const r = random(seed ^ region.seed ^ 0x6c0e);
-  for (const centre of circles(region, r).slice(0, 12)) {
+  let selected: ReturnType<typeof fill>;
+  for (const centre of circles(region, r).slice(0, surveyLimit)) {
     const field = fill(region, centre, level, sides, r);
     if (!field) continue;
-    const { places, ...rest } = field,
-      holders = held[sides.attacks ? 'attacks' : 'defends'];
-    return { ...rest, seed, posts: places.map((spot, n) => ({ ...spot, holder: holders[n]! })), level, sides };
+    // A connected infantry route can strand the reserves. Prefer a surveyed drive through at least three posts.
+    if (!selected || field.lane.length) selected = field;
+    if (field.lane.length) break;
   }
-  throw new Error(`No fight fits region ${region.seed}`);
+  if (!selected) throw new Error(`No fight fits region ${region.seed}`);
+  const { places, ...rest } = selected,
+    holders = held[sides.attacks ? 'attacks' : 'defends'];
+  return { ...rest, seed, posts: places.map((spot, n) => ({ ...spot, holder: holders[n]! })), level, sides };
 }
 
 function fill(region: Region, centre: XZ, level: number, sides: Sides, r: () => number) {
@@ -204,8 +217,7 @@ function fill(region: Region, centre: XZ, level: number, sides: Sides, r: () => 
       }
     if (!placed) return undefined;
   }
-  const original = new Set(parts.flatMap((part) => (part.built ? [part.built.of] : [])));
-  if (original.size + outposts.length > buildings || lane.length > 400) return undefined;
+  if (found.groups + outposts.length > buildings) return undefined;
   return { region, centre, ground, parts: [...parts, ...cover], outposts, places, ...keeps, finds };
 }
 
@@ -267,11 +279,37 @@ function laneOver(ground: OpenGround, open: Uint8Array, places: readonly XZ[], e
     stops[0]!,
     ...stops.slice(1).flatMap((to, n) => ways.between(stops[n]!, to).map(([x, z]) => ({ x, z }))),
   ];
-  return { lane: eased(corners, (at) => wide[ground.near(at)] === mark), stops: best.length };
+  const clear = (a: XZ, b: XZ) =>
+    flags.every((flag) => offSegment(a, b, flag) > clearOf.flag) && crosses(ground, wide, mark, a, b);
+  const lane = eased(corners, clear);
+  return { lane, stops: lane.length ? best.length : 0 };
+}
+
+/** Visit every sample crossed by the segment, including a short diagonal cut through a blocked bend. */
+function crosses(ground: OpenGround, wide: Uint8Array, mark: number, a: XZ, b: XZ) {
+  let id = ground.near(a);
+  const end = ground.near(b),
+    dx = Math.abs(b.x - a.x),
+    dz = Math.abs(b.z - a.z),
+    east = Math.sign(b.x - a.x),
+    south = Math.sign(b.z - a.z),
+    start = ground.place(id);
+  let x = (pitch / 2 + (start.x - a.x) * east) * dz,
+    z = (pitch / 2 + (start.z - a.z) * south) * dx;
+  while (wide[id] === mark) {
+    if (id === end) return true;
+    const i = id % ground.side === end % ground.side ? Infinity : x,
+      j = Math.floor(id / ground.side) === Math.floor(end / ground.side) ? Infinity : z;
+    id = ground.step(id, i <= j ? east : 0, j <= i ? south : 0);
+    if (i <= j) x += pitch * dz;
+    if (j <= i) z += pitch * dx;
+  }
+  return false;
 }
 
 /** A line with its corners rounded off, wherever that leaves it on ground it `can` take. */
-function eased(corners: readonly XZ[], can: (at: XZ) => boolean): XZ[] {
+function eased(corners: readonly XZ[], can: (a: XZ, b: XZ) => boolean): XZ[] {
+  if (corners.length > laneLimit) return [];
   const step = Math.max(
     3,
     length(
@@ -286,24 +324,27 @@ function eased(corners: readonly XZ[], can: (at: XZ) => boolean): XZ[] {
     for (let k = 1; k <= parts; k++)
       line.push({ x: from.x + ((to.x - from.x) * k) / parts, z: from.z + ((to.z - from.z) * k) / parts });
   }
+  // Rounding every stretch separately can exceed the packet even at the target spacing. Keep all the bends.
+  if (line.length > laneLimit) return corners.every((b, i) => !i || can(corners[i - 1]!, b)) ? [...corners] : [];
   for (let pass = 0; pass < 8; pass++)
     for (let n = 1; n < line.length - 1; n++) {
       const [a, b, c] = [line[n - 1]!, line[n]!, line[n + 1]!],
         at = { x: (a.x + 2 * b.x + c.x) / 4, z: (a.z + 2 * b.z + c.z) / 4 };
-      if (can(at)) line[n] = at;
+      if (can(a, at) && can(at, c)) line[n] = at;
     }
-  return line;
+  return line.every((b, i) => !i || can(line[i - 1]!, b)) ? line : [];
+}
+
+function offSegment(from: XZ, to: XZ, { x, z }: XZ) {
+  const [dx, dz] = [to.x - from.x, to.z - from.z],
+    t = Math.max(0, Math.min(1, ((x - from.x) * dx + (z - from.z) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(from.x + dx * t - x, from.z + dz * t - z);
 }
 
 /** Metres from a point to a line of others. */
-export function fromLine(line: readonly XZ[], { x, z }: XZ) {
+export function fromLine(line: readonly XZ[], at: XZ) {
   let least = Infinity;
-  for (const [n, to] of line.entries()) {
-    const from = line[Math.max(0, n - 1)]!,
-      [dx, dz] = [to.x - from.x, to.z - from.z],
-      t = Math.max(0, Math.min(1, ((x - from.x) * dx + (z - from.z) * dz) / (dx * dx + dz * dz || 1)));
-    least = Math.min(least, Math.hypot(from.x + dx * t - x, from.z + dz * t - z));
-  }
+  for (const [n, to] of line.entries()) least = Math.min(least, offSegment(line[Math.max(0, n - 1)]!, to, at));
   return least;
 }
 

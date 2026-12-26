@@ -31,10 +31,10 @@ code:
 ---
 # Operations
 
-Whole regions made from a seed: land, roads, towns, a city and the weather over them, for squads to come back to under
-different orders. The game plays three missions on them ([[Operations Are Built in the Game Itself Now]]): Operation,
-jobs in open country 800 m across; Defense, a walled place about 200 m across to hold; and [[Conquest]], a battle for
-command posts between two factions. Players read Extraction for what these notes call the way out
+A seed gives a region its land, roads, towns, city and weather. Squads can return to it under
+different orders ([[Operations Are Built in the Game Itself Now]]). An Operation sends the squad into open
+country for three jobs. In Defense the squad holds a walled place about 200 m across. In [[Conquest]] two
+factions fight for command posts. Players read Extraction for what these notes call the way out
 ([[The Galaxy's Text Says What Is There, With One Name for Each Thing]]). Which of the three a place has is
 decided by the war there ([[The War]]). A commander warps to a planet, picks a region on the galaxy
 map, plans the mission and locks it in there, and goes down by a transmat pad ([[The Vessel's Stations]]).
@@ -218,6 +218,21 @@ digs, the edge and the solids. Movement, rounds, blasts, frags, loot, orbital su
 instead of the opening's map. What one pays, and what lies on its ground to take home, is in [[The Economy]]; what
 becomes of who went, in [[The Crew Between Missions]]; what it does for the war, in [[The War]]. [[Conquest]] is the
 third of them, with its own note; the squad, the way out and what both share below are its as well.
+
+**Field size.** Open missions and Conquest use a 1,000 m survey, a provisional size for playtesting. The boundary
+sits 6 m inside it on each side, leaving a 988 m playable diameter before terrain and obstacles. The briefing and
+the room share the width in `shared/rooms/rally.ts`. The wrist fits the full survey at overview zoom. Each planner
+can check up to twelve locations if mountains, water or buildings divide the first choice. Defense uses its own
+walls and gates.
+
+The briefing reserves the squad's landing pad around each machine and nest that the rules add to the field.
+A press there moves the landing to the nearest valid pad. The readout names the obstruction and the distance
+moved, even for a short correction. A Company pin can move on the screen to stay legible. Pressing its initial
+still picks the ground its tip points to.
+
+After building the mission WebAssembly, run `node tools/survey/field.check.ts` to check both missions on every
+landable region. The command also accepts the kind, shard number and count, day, wins and difficulty. For example,
+`node tools/survey/field.check.ts open 0 1 20813 0 mixed` rotates the five difficulties between regions.
 
 **In the open** (`sortie.rs`, planned by `sortiePlan.ts`). Three jobs in any order, then the way out: start a machine
 and stay by it for a minute, break the nests of one camp, and carry a cell to its cradle.

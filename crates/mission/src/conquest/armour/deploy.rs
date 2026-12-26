@@ -1,6 +1,6 @@
 //! Choosing and rechecking clear ground for a field vehicle, including on maps without a continuous road.
 
-use super::{AGAIN, CLEAR, Crew, Driver, Duty, END, FIRST, Fall, Frame, HALF, LANDS, Roam, Side, Vehicle, apart};
+use super::{AGAIN, CLEAR, Crew, Driver, Duty, END, FIRST, Fall, Frame, HALF, LANDS, POOL, Roam, Side, Vehicle, apart};
 use crate::conquest::Conquest;
 use crate::run::Run;
 use crate::vehicle::arms::Arms;
@@ -89,8 +89,11 @@ impl Conquest {
                 && run.t >= self.armour.retry[index]
                 && (reserve || self.armies[index].worn(threshold))
             {
-                let along =
-                    self.armour.lane.as_ref().map(|lane| if side == Side::Ours { END } else { lane.long() - END });
+                // A partial corridor may start at a neutral or enemy flag. Only use its apron if it serves home.
+                let along = self.armour.lane.as_ref().and_then(|lane| {
+                    let end = if side == Side::Ours { 0. } else { lane.long() };
+                    (apart(lane.at(end), self.posts[home].at) <= POOL).then_some(end + END * side.way())
+                });
                 self.armour.tanks[index] = self.dispatch(run, Frame::Meerkat, side, home, along);
                 self.armour.retry[index] = run.t + 1.;
             }
@@ -326,7 +329,27 @@ impl Conquest {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::conquest::lane::Lane;
     use crate::conquest::tests::{begun, change};
+
+    #[test]
+    fn a_partial_vehicle_lane_cannot_drop_reserves_at_a_distant_flag() {
+        change(&mut begun(), |fight, run| {
+            let side = Side::Ours;
+            let home = fight.posts[0].at;
+            let frame = Frame::Meerkat;
+            let lane = Lane::new(&[[0., -300.], [0., -200.]]).expect("a partial lane");
+            let pad = Fall { frame, side, spot: lane.at(END), yaw: lane.heading(END, 1.), at: run.t };
+            assert!(pad.clear(run) && pad.departure(run) && fight.available(run, pad));
+            assert!(apart(pad.spot, home) > 400.);
+            fight.armour.lane = Some(lane);
+            fight.armies[side as usize].strength *= 0.49;
+            fight.armour.walkers = [true; 2];
+            fight.send_vehicles(run, 1. / 60.);
+            let drop = fight.armour.falls.iter().find(|fall| fall.frame == frame).expect("a reserve tank");
+            assert!(apart(drop.spot, home) <= 32.1);
+        });
+    }
 
     #[test]
     fn reserve_waits_for_a_secure_post_then_uses_the_other_garrison() {

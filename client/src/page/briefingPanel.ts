@@ -1,5 +1,6 @@
 // What the planning of a mission says: which it is, its jobs and how hard it is, and how near the enemy the squad
 // lands. The map beside it is `briefingMap.ts`'s, and the pads are `briefingSquad.ts`'s.
+import { FIELD_METRES } from '../../../shared/rooms/rally.ts';
 import { difficultyLevels, hardestAt } from '../../../shared/crew/commanderCareer.ts';
 import type {
   BriefDrop,
@@ -19,12 +20,13 @@ import { missionNames } from '../platform/warWords.ts';
 import { hears, sees, shifted } from './briefingMap.ts';
 import { plainText as text } from './starfarerService.ts';
 
+const fieldSize = `${FIELD_METRES} m`;
 export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: string, words: string]>> = {
-  open: [missionNames.open, '800 m', 'Do the jobs in any order. Then call the transmat and extract.'],
+  open: [missionNames.open, fieldSize, 'Do the jobs in any order. Then call the transmat and extract.'],
   hold: [missionNames.hold, '200 m', 'Protect the machine until it finishes. Then extract.'],
   conquest: [
     missionNames.conquest,
-    '800 m',
+    fieldSize,
     'Drain enemy reinforcements or hold every post for 20 seconds. Then extract.',
   ],
 };

@@ -6,7 +6,7 @@ import { missionFrom } from '../../rules/mission.ts';
 import type { FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import { chartPixels } from './groundChart.ts';
-import { distance, random } from './land.ts';
+import { distance, random, type XZ } from './land.ts';
 import { landing } from './landings.ts';
 import { generateRegion } from './regions.ts';
 import { sortieGround } from './sortieGround.ts';
@@ -194,6 +194,47 @@ test('a landing is where it was asked for, or as near as can be and says why', (
       }
     assert.ok(stayed && moved, `${at}: ${stayed} stayed, ${moved} moved`);
     assert.equal(dropAt(plan, { x: plan.centre.x + 2 * edge, z: plan.centre.z }).why, 'Past the edge');
+  }
+});
+
+test('a landing on a machine or nest moves the whole pad clear and the rules accept the new point', () => {
+  const { plan, seed } = made[0]!,
+    machine = plan.jobs.find((job) => job.task === 'machine')!,
+    nests = plan.camps.flatMap((camp) => camp.nests);
+  assert.ok(nests.length > 0);
+  for (const obstacle of [machine, ...nests]) {
+    const drop = dropAt(plan, obstacle);
+    assert.equal(drop.why, obstacle === machine ? 'Machine on pad' : 'Nest on pad');
+    assert.ok(distance(drop, obstacle) > 4);
+    assert.equal(dropAt(plan, drop).moved, 0);
+    assert.ok(distance(landed(plan, seed, drop).p, drop) < 0.1);
+  }
+});
+
+test('moving a rejected landing chooses the closest valid pad in survey order, including ties and the rim', () => {
+  const { plan } = made[0]!,
+    { centre, ground, jobs, exit } = plan,
+    machine = jobs.find((job) => job.task === 'machine')!,
+    top = Math.max(...[...jobs, exit].map((spot) => ground.heights[ground.near(spot)]!)),
+    requests: XZ[] = [
+      machine,
+      { x: machine.x + 1, z: machine.z - 1 },
+      { x: centre.x + edge, z: centre.z },
+      { x: centre.x - edge - 5, z: centre.z + 0.75 },
+      { x: centre.x + edge, z: centre.z - edge },
+    ];
+  for (const asked of requests) {
+    const drop = dropAt(plan, asked);
+    assert.ok(drop.why);
+    let best = -1,
+      least = Infinity;
+    for (let id = 0; id < ground.room.length; id++) {
+      if (ground.room[id] !== 2) continue;
+      const { x, z } = ground.place(id);
+      const squared = (x - asked.x) ** 2 + (z - asked.z) ** 2;
+      if (squared < least && !ground.refuses(id, top)) [best, least] = [id, squared];
+    }
+    assert.equal(ground.near(drop), best);
   }
 });
 

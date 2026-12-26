@@ -41,6 +41,9 @@ test('the landing is read by the very ranges the rules give a guard', () => {
 test('a landing that was moved says why and how far, and one put a step aside does not', () => {
   const moved = dropAt(0, 0, { why: 'Mountainside', moved: 31.6 });
   assert.equal(landingRead(map, moved).moved, 'Mountainside. Moved 32 m.');
+  for (const why of ['Machine on pad', 'Nest on pad']) {
+    assert.equal(landingRead(map, { ...moved, why, moved: 4.47 }).moved, `${why}. Moved 4 m.`);
+  }
   assert.equal(shifted({ ...moved, moved: 4 }), false);
   assert.equal(landingRead(map, { ...moved, moved: 4 }).moved, '');
   assert.equal(
@@ -53,6 +56,10 @@ test('a landing that was moved says why and how far, and one put a step aside do
 
 test('the orders number the jobs as the map does, count every place held, and take no markup from a name', () => {
   const orders = ordersPanel('open', 2, map, 12);
+  assert.deepEqual(
+    [...orders.matchAll(/<small>(\d+) m<\/small>/g)].map((entry) => entry[1]),
+    ['1000', '200', '1000'],
+  );
   assert.deepEqual(
     [...orders.matchAll(/data-do="job:(\d)"/g)].map(([, n]) => n),
     ['0', '1', '2'],

@@ -8,6 +8,7 @@ import { conquestGround } from './conquestGround.ts';
 import { fromLine, landsBy, planConquest, postRadius, type ConquestPlan } from './conquestPlan.ts';
 import { distance, type XZ } from './land.ts';
 import { landing } from './landings.ts';
+import { survey } from './missionAt.ts';
 import { generateRegion } from './regions.ts';
 import { edge } from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
@@ -99,6 +100,38 @@ test('every post has something to fight from, and none of it stands in the way o
     assert.ok(plan.posts.filter((post) => fromLine(plan.lane, post) < 30).length >= 3, `${at}: a lane to nowhere`);
   }
   assert.ok(lanes >= 2, 'vehicles have nowhere to go');
+});
+
+test('the whole vehicle lane clears the ground and flags, including between transmitted points', () => {
+  // The winding route at Clear Vein comes close to the packet limit and has long stretches between points.
+  const at = 'suture/clear-vein',
+    sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null } as const,
+    field = survey({ at, kind: 'conquest', level: 4, day: 20_000, won: 1, cause: { front: 0, sides } });
+  assert.ok(field.kind === 'conquest' && field.plan.lane.length);
+  for (const { plan, at: site } of [...made, { plan: field.plan, at }]) {
+    const { ground, lane, posts, exit } = plan;
+    if (!lane.length) continue;
+    assert.ok(lane.length <= 400, site);
+    for (const flag of [...posts, exit]) assert.ok(fromLine(lane, flag) > 7, site);
+    for (let n = 1; n < lane.length; n++) {
+      const a = lane[n - 1]!,
+        b = lane[n]!,
+        steps = Math.ceil(distance(a, b) / 0.1);
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps,
+          id = ground.near({ x: a.x + t * (b.x - a.x), z: a.z + t * (b.z - a.z) });
+        let [low, high] = [Infinity, -Infinity];
+        for (let j = -1; j <= 1; j++)
+          for (let i = -1; i <= 1; i++) {
+            const sample = ground.step(id, i, j);
+            assert.ok(ground.room[sample] === 2 && ground.clear(id, i, j), site);
+            low = Math.min(low, ground.heights[sample]!);
+            high = Math.max(high, ground.heights[sample]!);
+          }
+        assert.ok(high - low < 2.6, site);
+      }
+    }
+  }
 });
 
 test('landed outposts fit the mission protocol and leave the road, flags, landings and extraction clear', () => {

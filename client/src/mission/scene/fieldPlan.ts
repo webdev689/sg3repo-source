@@ -20,10 +20,12 @@ type Project = ReturnType<typeof view>;
 export const scan = ({ worlds }: { readonly worlds?: readonly string[] | undefined }) =>
   worlds?.includes('crystal') ? 90 : 60;
 
-/** Round the player: near enough to steer by, or the whole of a place 200 m across or a mission's 800 m. */
+/** Round the player: near enough to steer by, or the whole field inside the 216 px chart area. */
 export function fieldView(x: number, z: number, zoom: boolean): Project {
   const chart = field?.chart,
-    scale = zoom ? 3.72 : chart ? 0.27 : 1,
+    // Walled sites keep their existing scale. Fit a full open field without changing the close view.
+    overview = chart ? (run.hold ? 0.27 : 216 / chart.metres) : 1,
+    scale = zoom ? 3.72 : overview,
     [cx, cz] = zoom
       ? [x, z]
       : chart
@@ -31,15 +33,22 @@ export function fieldView(x: number, z: number, zoom: boolean): Project {
         : run.hold
           ? [run.hold.core.x, run.hold.core.z]
           : [x, z],
-    gutter = zoom ? 84 : 0;
+    gutter = zoom ? 84 : 0,
+    // The wrist clips at 74 and 296. Leave the same room for the boundary on both sides.
+    middle = chart && !run.hold && !zoom ? 185 : 188;
   return {
     scale,
     cx,
     cz,
     gutter,
     across: (u) => 264 + gutter / 2 + (u - cx) * scale,
-    down: (v) => 188 + (v - cz) * scale,
+    down: (v) => middle + (v - cz) * scale,
   };
+}
+
+/** All field destinations fit the overview. Leave room for the corners of the selected diamond even at the rim. */
+export function fieldPin({ across, down }: Project, { x, z }: { x: number; z: number }) {
+  return { x: across(x), y: Math.max(89, Math.min(281, down(z))), angle: undefined };
 }
 
 /** The pad out, never so small that it is lost on the map of a whole mission. */
@@ -229,7 +238,8 @@ function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
       ctx.setLineDash([]);
       ctx.strokeRect(across(job.to.x) - 3.5, down(job.to.z) - 3.5, 7, 7);
     }
-    marker(across(at.x), down(at.z), id, false, muted);
+    const point = whole ? fieldPin(project, at) : { x: across(at.x), y: down(at.z) };
+    marker(point.x, point.y, id, false, muted);
   }
 }
 
