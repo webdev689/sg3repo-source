@@ -483,3 +483,64 @@ fn soldiers_fight_from_the_craters_between_them() {
     assert!(dug * 10 > open * 11, "{dug} with craters, {open} without");
     assert!((after - before).abs() < before * 0.3, "{after} left with craters, {before} without");
 }
+
+#[test]
+fn every_company_seat_sees_one_shared_army_order_and_replays_it() {
+    use crate::squad::{Commander, Manifest};
+    use crate::worlds::Worlds;
+
+    let mut ground = land(5);
+    let mut bytes = orders(7, 1, true);
+    // Put Crimson in the field. The commanders carry different weapons regardless of those colours.
+    bytes[16..20].copy_from_slice(&0_i32.to_le_bytes());
+    let operation = Operation::read(&bytes, &mut ground).expect("a fight");
+    let view = |run: &mut Run| {
+        let mut text = crate::json::Text::default();
+        let mut out = Writer::new(&mut text);
+        out.open("", "{");
+        conquest(run).write_directive(&mut out);
+        out.close("}");
+        text.0
+    };
+    for seats in 1..=SEATS {
+        let commanders = (0..seats)
+            .map(|seat| {
+                let mut profile = Profile::new_file();
+                profile.alias = format!("Kestrel{seat}");
+                profile.starter = Some(FACTION_KEYS[(seat + 1) % FACTION_KEYS.len()]);
+                Commander { profile, options: Options::default(), kit: None }
+            })
+            .collect();
+        let manifest = Manifest { commanders, mates: Vec::new(), soldiers: Vec::new(), worlds: Worlds::default() };
+        let mut room = Run::company(ground.clone(), operation.clone(), &manifest, 7).expect("a Company");
+        let mut replay = room.clone();
+        let pads: [Input; SEATS] = core::array::from_fn(|seat| Input {
+            held: Held { z: 1., x: (seat as f64 - 1.5) * 0.1, ..Held::default() },
+            look: None,
+            acts: Vec::new(),
+        });
+        let mut witnessed = false;
+        for tick in 0..60 * 24 {
+            let inputs = core::array::from_fn(|seat| (seat < seats).then_some(&pads[seat]));
+            room.tick_company(inputs);
+            replay.tick_company(inputs);
+            assert_eq!(room.said(), replay.said());
+            if tick == 0 {
+                let fight = conquest(&room);
+                assert_eq!(fight.colours, [Gun::Crimson, Gun::Dorset]);
+                assert_eq!(fight.armies.each_ref().map(|army| army.strength.ceil()), LEVELS[1].strength);
+                assert_eq!(Side::BOTH.map(|side| fight.soldiers(&room, side).count() as u32), LEVELS[1].most);
+            }
+            if tick % 60 == 0 {
+                let order = view(&mut room);
+                witnessed |= order != "{}";
+                for seat in 0..seats {
+                    assert_eq!(room.seen_by(seat, view), order);
+                }
+                assert_eq!(room.fingerprint(), replay.fingerprint());
+                assert_eq!(conquest(&room), conquest(&replay));
+            }
+        }
+        assert!(witnessed, "no shared assignment for {seats} seats");
+    }
+}
