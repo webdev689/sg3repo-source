@@ -384,7 +384,8 @@ export function groundClearance(field: Field, around: Position, reach = 7): type
     }
     const under = (t: number) => {
       const [x, z] = [mix(eye.x, desired.x, t), mix(eye.z, desired.z, t)];
-      return mix(eye.y, desired.y, t) < field.height(x, z) + 2 * radius;
+      const y = mix(eye.y, desired.y, t);
+      return y < field.height(x, z, y) + 2 * radius;
     };
     // Open ground does not rise and fall within a step of about a metre, and where it is met is found to a few
     // centimetres, so that the boom does not jump from step to step.
@@ -412,7 +413,8 @@ export function skyClear(field: Field, eye: Position, [x, y, z]: readonly [numbe
   for (let i = 1; i <= strides; i++) {
     // Finer near the eye, where a rise hides more.
     const t = (i / strides) ** 2;
-    if (mix(eye.y, there.y, t) < field.height(mix(eye.x, there.x, t), mix(eye.z, there.z, t))) return false;
+    const y = mix(eye.y, there.y, t);
+    if (y < field.height(mix(eye.x, there.x, t), mix(eye.z, there.z, t), y)) return false;
   }
   const [ax, az] = [there.x - eye.x, there.z - eye.z],
     flat = hypot(ax, az) || 1;

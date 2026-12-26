@@ -12,6 +12,7 @@ use crate::whole::Reader;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+mod decks;
 mod flight;
 #[cfg(test)]
 #[path = "../tests/common/ground.rs"]
@@ -97,6 +98,8 @@ impl Land {
                 1 => Kind::Bay,
                 2 => Kind::Rail,
                 3 => Kind::Piece,
+                // 4 to 7 are left for stairs, each way up and each kind of building.
+                8 => Kind::Deck,
                 _ => return None,
             };
             let centre = [from.metres()?, from.metres()?, from.metres()?];
@@ -128,7 +131,7 @@ impl Land {
         // FNV-1a over the bytes: two runs on other ground never agree.
         let print =
             bytes.iter().fold(0x811c_9dc5_u32, |print, &byte| (print ^ u32::from(byte)).wrapping_mul(16_777_619));
-        from.0.is_empty().then_some(Self {
+        let mut land = Self {
             west,
             north,
             step,
@@ -142,7 +145,9 @@ impl Land {
             way: Arc::default(),
             nears: [const { None }; 4],
             print,
-        })
+        };
+        land.mark_decks();
+        from.0.is_empty().then_some(land)
     }
 
     /// The ground's corners, west, north, east and south.
@@ -168,10 +173,9 @@ impl Land {
         [[east, south], corners(row), corners(row + 1)]
     }
 
-    /// How high the ground stands, before any crater. A square is the two triangles it is drawn as, split from its
-    /// north-east corner to its south-west one, so whoever stands on it stands on what is seen.
-    #[must_use]
-    pub fn height(&self, x: f64, z: f64) -> f64 {
+    /// How high the ground stands, before any crater and under any deck. A square is the two triangles it is drawn as,
+    /// split from its north-east corner to its south-west one, so whoever stands on it stands on what is seen.
+    pub(crate) fn bed(&self, x: f64, z: f64) -> f64 {
         let [[east, south], [nw, ne], [sw, se]] = self.over(x, z);
         if east + south <= 1. {
             nw + (ne - nw) * east + (sw - nw) * south
@@ -214,13 +218,6 @@ impl Land {
         self.flags[self.nearest(x, z)] & flag != 0
     }
 
-    /// Whether a body can stand here as far as the ground goes: on the map, and neither too steep nor too deep.
-    #[must_use]
-    pub fn open(&self, x: f64, z: f64) -> bool {
-        let [west, north, east, south] = self.corners();
-        (west..=east).contains(&x) && (north..=south).contains(&z) && !self.flagged(x, z, CLOSED)
-    }
-
     /// Whether a blast leaves a crater here.
     pub(crate) fn digs(&self, x: f64, z: f64) -> bool {
         !self.flagged(x, z, PAVED)
@@ -243,8 +240,9 @@ impl Land {
         way.map(|part| part / far)
     }
 
-    /// A step as far as the mission's edge and the ground let the squad go, along either where it cannot go on.
-    pub(crate) fn walk(&self, from: [f64; 2], x: f64, z: f64) -> (f64, f64) {
+    /// A step as far as the mission's edge and the ground let one of the squad go whose soles are at `feet`, along
+    /// either where it cannot go on.
+    pub(crate) fn walk(&self, from: [f64; 2], x: f64, z: f64, feet: f64) -> (f64, f64) {
         let (mut x, mut z) = (x, z);
         for [dx, dz, reach] in &self.sides {
             let over = x * dx + z * dz - reach;
@@ -253,12 +251,13 @@ impl Land {
             }
         }
         let [old_x, old_z] = from;
+        let opens = |x: f64, z: f64| self.opens(x, z, feet) && !self.ledge(from, [x, z], feet, STEP);
         // Whoever stands on closed ground already may walk off it.
-        if self.open(x, z) || !self.open(old_x, old_z) {
+        if opens(x, z) || !self.opens(old_x, old_z, feet) {
             (x, z)
-        } else if self.open(x, old_z) {
+        } else if opens(x, old_z) {
             (x, old_z)
-        } else if self.open(old_x, z) {
+        } else if opens(old_x, z) {
             (old_x, z)
         } else {
             (old_x, old_z)
@@ -284,7 +283,7 @@ impl Land {
 
     /// The same for a body whose soles are at `feet`, whatever it stands on.
     pub(crate) fn stands(&self, x: f64, feet: f64, z: f64, pad: f64) -> bool {
-        self.open(x, z) && !self.field.blocked([x, feet + STEP, z], pad, BODY - STEP)
+        self.opens(x, z, feet) && !self.field.blocked([x, feet + STEP, z], pad, BODY - STEP)
     }
 
     /// Whether a creature's way may go here: as `free`, and through a mission's gates whether or not they are shut.
@@ -300,13 +299,14 @@ impl Land {
             return true;
         }
         let paces = max(1., libm::ceil(span / self.step));
-        let mut at = 1.;
+        let (mut at, mut last) = (1., [x, z]);
         while at <= paces {
             let t = at / paces;
-            if !self.open(x + (tx - x) * t, z + (tz - z) * t) {
+            let next = [x + (tx - x) * t, z + (tz - z) * t];
+            if !self.open(next[0], next[1]) || !self.joins(last, next) {
                 return false;
             }
-            at += 1.;
+            (at, last) = (at + 1., next);
         }
         let shin = |t: f64| self.height(x + (tx - x) * t, z + (tz - z) * t) + STEP;
         self.field.clear([x, z], [tx, tz], pad, BODY - STEP, shin)
@@ -328,9 +328,14 @@ impl Run {
         self.land = Some(alloc::boxed::Box::new(land));
     }
 
-    /// The floor under a body, before any crater and leaving out every solid on it.
+    /// The floor under whoever walks, before any crater and leaving out every solid on it but a bridge's deck.
     pub(crate) fn floor(&self, x: f64, z: f64) -> f64 {
         self.land.as_ref().map_or_else(|| crate::maze::deck(x, z), |land| land.height(x, z))
+    }
+
+    /// The same for a body whose soles are at `feet`, which may be under a bridge.
+    pub(crate) fn floor_from(&self, x: f64, z: f64, feet: f64) -> f64 {
+        self.land.as_ref().map_or_else(|| crate::maze::deck(x, z), |land| land.floor_by(x, z, feet))
     }
 
     /// Where the open ground's own zero is: a mission's ground at a point, and nought in the opening's yard.
@@ -348,7 +353,7 @@ impl Run {
         let unit = 1. / max(1e-9, hypot(&dir));
         let over = |metres: f64| {
             let [x, y, z]: [f64; 3] = core::array::from_fn(|i| from[i] + dir[i] * unit * metres);
-            y - land.height(x, z) + self.crater_depth(x, z)
+            y - land.bed(x, z) + self.crater_depth(x, z)
         };
         let (mut near, mut gap) = (0., over(0.));
         while near < reach {

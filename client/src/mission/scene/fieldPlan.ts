@@ -272,7 +272,9 @@ export function fieldPlan(project: Project) {
   ctx.lineWidth = 0.8;
   // The picture of a whole mission has its buildings already.
   const near = !chart || scale > 1 ? field.solids : [];
-  for (const [i, { x, z, w, d, yaw }] of near.entries()) {
+  for (const [i, { x, z, w, d, yaw, kind }] of near.entries()) {
+    // A bridge is on the picture already, as the road it carries.
+    if (kind === 'deck') continue;
     const [u, v] = [across(x), down(z)],
       far = (Math.hypot(w, d) / 2) * scale;
     if (u < 60 - far || u > 466 + far || v < 74 - far || v > 296 + far || !field.stands(i)) continue;

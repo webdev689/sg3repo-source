@@ -148,14 +148,15 @@ impl Run {
         ];
         let foot = |[across, back]: [f64; 2]| {
             let [x, _, z] = car.point([across, 0., back]);
-            [x, max(land.height(x, z), land.top(x, z, RADIUS, car.y + BODY)), z]
+            [x, max(land.floor_by(x, z, car.y), land.top(x, z, RADIUS, car.y + BODY)), z]
         };
         let clear = |&[x, y, z]: &[f64; 3]| {
-            let ground = land.height(x, z);
+            let ground = land.floor_by(x, z, car.y);
             ground - car.y < LEVEL
                 && y <= max(ground, car.y) + STEP
                 && self.hull_at(x, z, 0.4, y) == 0.
                 && land.stands(x, y, z, 0.4)
+                && !car.overhangs(land, [x, z])
         };
         if car.fielded {
             return spots.map(foot).into_iter().filter(clear).find(|&[x, y, z]| {
@@ -188,6 +189,7 @@ impl Run {
                 let [x, _, z] = car.point([side * far * libm::cos(turn), 0., far * libm::sin(turn)]);
                 let y = land.height(x, z);
                 if land.past(x, z).is_none()
+                    && !car.overhangs(land, [x, z])
                     && land.stands(x, y, z, 0.4)
                     && self.hull_at(x, z, 0.4, y) == 0.
                     && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))
@@ -196,7 +198,7 @@ impl Run {
                 }
             }
         }
-        [car.x, max(land.height(car.x, car.z), land.top(car.x, car.z, RADIUS, car.y + BODY)), car.z]
+        [car.x, max(land.floor_by(car.x, car.z, car.y), land.top(car.x, car.z, RADIUS, car.y + BODY)), car.z]
     }
 
     /// A tick at the gun, in place of all that a soldier on foot does. The crosshair is the camera's middle, so the gun
@@ -219,7 +221,7 @@ impl Run {
         };
         self.sit(&car);
         let look = [self.player.yaw, self.player.pitch];
-        let [start, way] = gunner.sights.hang(&car, look, self.aim, |x, z| self.floor(x, z));
+        let [start, way] = gunner.sights.hang(&car, look, self.aim, |x, z| self.floor_from(x, z, car.y));
         let (far, met) = self.meets(&car, start, way, REACH);
         let mut aim: [f64; 3] = core::array::from_fn(|i| start[i] + way[i] * far);
         match met {

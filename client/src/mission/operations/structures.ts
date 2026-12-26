@@ -2,6 +2,7 @@
 // nobody walks or shoots through a wall they can see, and nothing unseen stops them. Plants stop nobody.
 import type { G, Point } from '../render/g.ts';
 import { FLOATS, box, rod } from '../render/geometry.ts';
+import { decks } from './decks.ts';
 import { burrow, crown, gateposts, gridLink, zones } from './districts.ts';
 import { growth, worn } from './ecology.ts';
 import { escorts } from './escorts.ts';
@@ -244,6 +245,8 @@ export function structures(region: Region): Standing[] {
   });
   drawn({ of: 'mast', ...everywhere }, (g) => gridLink(g, region));
   if (region.tunnel.length) drawn({ of: 'tunnel', ...everywhere }, (_, stands) => rockOver(region, stands));
+  // A deck is over anybody's head, and under their feet.
+  all.push(standing({ of: 'deck', ...everywhere }, () => ({ stands: decks(region), tops: [] })));
   for (const s of region.sites)
     drawn({ of: 'site' + s.id, at: s, far: 80 }, (g) => {
       drawYard(g, s, region.seed + s.id, terrain);

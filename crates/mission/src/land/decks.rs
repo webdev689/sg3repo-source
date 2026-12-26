@@ -1,0 +1,100 @@
+//! The decks of a mission's road bridges. Each is a solid of the field over ground of its own, so one point of the land
+//! can have two floors. A creature or a soldier of the armies only ever keeps to the deck. A pilot, a vehicle, a round
+//! and a look can pass under it too, and which floor is theirs goes by how high they are.
+
+use super::way::Patch;
+use super::{CLOSED, Land, STEP};
+use crate::destruction::field::Part;
+use crate::maths::{hypot, max};
+
+/// A deck is over the land by this sample.
+const DECK: u8 = 4;
+/// How far apart a walk on or off a deck is looked at, metres.
+const PACE: f64 = 0.25;
+
+// Marked functions are called in so many places that a copy in each would outgrow the WebAssembly modules' budgets.
+impl Land {
+    /// Marks the samples by every deck, so that nowhere else is ever searched for one.
+    pub(super) fn mark_decks(&mut self) {
+        let mut flags = self.flags.to_vec();
+        for [x, z, reach] in self.field.decks() {
+            // Far enough past a deck that a step of one sample onto it starts or ends by a mark.
+            for at in Patch::about(self, [x, z, reach + 2. * self.step]).samples(self) {
+                flags[at] |= DECK;
+            }
+        }
+        self.flags = flags.into();
+    }
+
+    /// How high the deck over a point is, where there is one that a body whose soles are at `feet` is not under.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    fn deck(&self, x: f64, z: f64, feet: f64) -> Option<f64> {
+        if !self.flagged(x, z, DECK) {
+            return None;
+        }
+        let top = self.field.around(x, z, 0.).filter(|part| part.deck()).map(Part::top).reduce(max);
+        top.filter(|&top| top <= feet + STEP)
+    }
+
+    /// How high whoever walks here stands, before any crater: on the deck of a bridge, or on the ground.
+    #[must_use]
+    pub fn height(&self, x: f64, z: f64) -> f64 {
+        self.floor_by(x, z, f64::INFINITY)
+    }
+
+    /// The same for a body whose soles are at `feet`, which may be under the deck.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub(crate) fn floor_by(&self, x: f64, z: f64, feet: f64) -> f64 {
+        let bed = self.bed(x, z);
+        self.deck(x, z, feet).map_or(bed, |top| max(top, bed))
+    }
+
+    /// Whether whoever walks can stand here: on the map, and on a deck or on ground neither too steep nor too deep.
+    #[must_use]
+    pub fn open(&self, x: f64, z: f64) -> bool {
+        self.opens(x, z, f64::INFINITY)
+    }
+
+    /// The same for a body whose soles are at `feet`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub(crate) fn opens(&self, x: f64, z: f64, feet: f64) -> bool {
+        let [west, north, east, south] = self.corners();
+        (west..=east).contains(&x)
+            && (north..=south).contains(&z)
+            && (!self.flagged(x, z, CLOSED) || self.deck(x, z, feet).is_some())
+    }
+
+    /// Whether going from one point to another is over the side of the deck a body at `feet` is on, to more than `drop`
+    /// below. Under most decks is the bed of a gorge or a strip of bank that nobody could climb out of.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub(crate) fn ledge(&self, [x, z]: [f64; 2], [tx, tz]: [f64; 2], feet: f64, drop: f64) -> bool {
+        self.deck(x, z, feet).is_some() && self.floor_by(x, z, feet) - self.floor_by(tx, tz, feet) > drop
+    }
+
+    /// Whether whoever walks can go from one point to another as decks have it: on or off one where it meets the road,
+    /// and never up or down its side. The two are no further apart than two samples.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub(crate) fn joins(&self, [x, z]: [f64; 2], [tx, tz]: [f64; 2]) -> bool {
+        if !self.flagged(x, z, DECK) && !self.flagged(tx, tz, DECK) {
+            return true;
+        }
+        let paces = max(1., libm::ceil(hypot(&[tx - x, tz - z]) / PACE));
+        let stand = |t: f64| {
+            let (x, z) = (x + (tx - x) * t, z + (tz - z) * t);
+            (self.deck(x, z, f64::INFINITY).is_some(), self.height(x, z))
+        };
+        let (mut at, mut last) = (1., stand(0.));
+        while at <= paces {
+            let next = stand(at / paces);
+            if next.0 != last.0 && (next.1 - last.1).abs() > STEP {
+                return false;
+            }
+            (at, last) = (at + 1., next);
+        }
+        true
+    }
+}
+
+#[cfg(test)]
+#[path = "decks_tests.rs"]
+mod tests;

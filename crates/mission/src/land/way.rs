@@ -43,7 +43,7 @@ pub(super) struct Way {
 
 /// Some of the ground's samples: the first column and row, and those past the last.
 #[derive(Clone, Copy)]
-struct Patch {
+pub(super) struct Patch {
     left: usize,
     top: usize,
     right: usize,
@@ -52,7 +52,7 @@ struct Patch {
 
 impl Patch {
     /// Those within `reach` metres of a point, and half a sample over.
-    fn about(land: &Land, [x, z, reach]: [f64; 3]) -> Self {
+    pub(super) fn about(land: &Land, [x, z, reach]: [f64; 3]) -> Self {
         let (first, last) = (land.nearest(x - reach, z - reach), land.nearest(x + reach, z + reach));
         let across = land.across;
         Self { left: first % across, top: first / across, right: last % across + 1, bottom: last / across + 1 }
@@ -68,7 +68,7 @@ impl Patch {
         }
     }
 
-    fn samples(self, land: &Land) -> impl Iterator<Item = usize> + use<> {
+    pub(super) fn samples(self, land: &Land) -> impl Iterator<Item = usize> + use<> {
         let across = land.across;
         (self.top..self.bottom).flat_map(move |row| (self.left..self.right).map(move |column| row * across + column))
     }
@@ -99,10 +99,11 @@ impl Way {
             let ([x, z], [tx, tz]) = (land.place(at), land.place(to));
             let mut between = core::iter::successors(Some(1.), |part| Some(part + 1.)).take_while(|&part| part < parts);
             let bare = wide.slot(land, at).is_some_and(|slot| !near[slot]);
-            bare || between.all(|part| {
-                let t = part / parts;
-                land.passable(x + (tx - x) * t, z + (tz - z) * t, ROOM)
-            })
+            bare || land.joins([x, z], [tx, tz])
+                && between.all(|part| {
+                    let t = part / parts;
+                    land.passable(x + (tx - x) * t, z + (tz - z) * t, ROOM)
+                })
         };
         let joins = |at: usize, dx: isize, dz: isize| {
             let stands = |at: usize| wide.slot(land, at).is_some_and(|slot| open[slot]);

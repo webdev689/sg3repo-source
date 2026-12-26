@@ -120,9 +120,10 @@ export function groundChart(ground: Samples, within: Within, parts: readonly Fie
   pen.globalCompositeOperation = 'source-atop';
   pen.fillStyle = built;
   for (const part of parts) {
-    const { x, z, w, d, yaw, id } = part;
-    // A map of 800 m has no use for a fence post or a boulder, nor for what a building will leave if it falls.
-    if (!standsWhole(part) || id.startsWith('rock') || Math.max(w, d) < 2) continue;
+    const { x, z, w, d, yaw, id, kind } = part;
+    // A map of 800 m has no use for a fence post or a boulder, nor for what a building will leave if it falls. A
+    // bridge is the road it carries.
+    if (!standsWhole(part) || kind === 'deck' || id.startsWith('rock') || Math.max(w, d) < 2) continue;
     const [cos, sin] = [Math.cos(yaw) * scale, Math.sin(yaw) * scale];
     pen.setTransform(cos, -sin, sin, cos, (x - ground.west) * scale, (z - ground.north) * scale);
     pen.fillRect(-w / 2, -d / 2, w, Math.max(1, d));

@@ -14,6 +14,7 @@ pub extern "C" fn field_part(x: f64, y: f64, z: f64, width: f64, height: f64, de
         0 => Kind::Shell,
         1 => Kind::Bay,
         2 => Kind::Rail,
+        8 => Kind::Deck,
         _ => return 0,
     };
     AREA.with(|area| u32::from(area.borrow_mut().register([x, y, z], [width, height, depth], yaw, kind)))
