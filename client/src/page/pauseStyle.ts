@@ -1,5 +1,6 @@
 import { kit } from '../platform/kitSurface.ts';
 import { panelInk } from './panelInk.ts';
+import { surfaceInk } from './starfarerSurface.ts';
 import { commanderLook } from './commanderLook.ts';
 import { weaponLook } from './weaponLook.ts';
 // The overlay follows the field HUD's graphite plates, amber selection and teal status lights.
@@ -12,6 +13,30 @@ import { artAt } from '../platform/art.ts';
 import { starfarerStyle } from './starfarerStyle.ts';
 
 export const pauseStyle = `
+/* The two confirmation cards replace Pause. Keep their choices legible at the smallest field size. */
+#panel.view-clear .card{
+ ${panelInk}${surfaceInk}
+ width:min(92%,39em);max-height:94%;padding:1.5em 2em;font:clamp(13px,min(1.25vw,2.14dvh),26px)/1.3 Space,sans-serif;
+ background:var(--grain),linear-gradient(126deg,#1b3043,#0a1420);box-shadow:var(--raised);border:1px solid;border-color:var(--edge)
+}
+#panel.view-clear .badge{font:.9em var(--small);gap:.8em;margin-bottom:.92em;color:var(--gold)}
+#panel.view-clear .badge .crest{width:2.25em;height:1.75em;color:inherit}
+#panel.view-clear .badge i{height:1px;border:0;background:var(--rail)}
+#panel.view-clear h1{font:2.5em/1.06 var(--title);margin-bottom:.3em;color:var(--text)}
+#panel.view-clear p{font:1.06em/1.46 Space;margin:0;color:#c5d8e4}
+#panel.view-clear .row{gap:.8em;padding-top:1em;margin-top:1.2em;border-top:1px solid var(--line)}
+#panel.view-clear .row button{flex:1;min-height:max(42px,2.86em);font:1.05em Space;letter-spacing:.02em;padding:.45em .75em}
+#panel.view-clear #keep{background:${kit.resume};color:${kit.resumeText}}
+#panel.view-clear #keep:before,#panel.view-clear #keep:after{display:none}
+#panel.view-clear #keep:focus-visible,#panel.view-clear[data-pad] #keep:focus{outline:2px solid #17423e;outline-offset:-4px;box-shadow:none}
+#panel.view-clear #erase{background:linear-gradient(#492b2d,#251c23);color:#ffc4ae}
+#panel.view-clear .row button:hover{filter:brightness(1.14)}
+@media(max-height:360px){
+ #panel.view-clear .card{padding:.8em 1.2em}
+ #panel.view-clear .badge{margin-bottom:.5em}
+ #panel.view-clear h1{font-size:2em}
+ #panel.view-clear .row{margin-top:.72em;padding-top:.66em}
+}
 #panel.view-paused{background:linear-gradient(90deg,#040a15b0,#08101a77,#040a15b0);justify-content:center;align-items:center}
 #pause{
 ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:var(--text);letter-spacing:0;
@@ -41,7 +66,11 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 #pause .pPaused,#pause .pLocation,#pause time{display:flex;align-items:center;gap:.86em;text-transform:uppercase;font:1em var(--small);color:var(--muted);letter-spacing:.04em}
 #pause .pPaused{border-left:1px solid var(--line);padding-left:1.2em;margin-right:auto;gap:.54em;color:var(--gold)}
 #pause .pPaused:before{content:'';height:.85em;width:.23em;background:currentColor;box-shadow:.39em 0 currentColor;margin-right:.39em}
+#pause .pPaused[data-live]{white-space:nowrap;flex:none;gap:.72em;padding:.48em .72em;border:1px solid #a77b47;background:linear-gradient(102deg,#4d3523,#281f1c);box-shadow:var(--socket)}
 #pause .pPaused[data-live]:before{width:.7em;margin:0;clip-path:polygon(0 0,100% 50%,0 100%);box-shadow:none}
+#pause .pHerald time{flex:none;padding:.35em .54em;background:#06101de0;box-shadow:var(--socket)}
+#pause .pHerald #continue{flex:none;min-height:max(32px,2.5em)}
+#pause .pHerald .pLocation{overflow-wrap:anywhere}
 #pause header b{color:#5d7589}
 #pause time{color:var(--ice);font-size:1.1em}
 #pause :is(#continue,#cmPlay){padding:0 .95em;gap:.85em;min-height:2.34em;color:${kit.resumeText};background:${kit.resume};border:0;font:1.05em Space;letter-spacing:.02em;clip-path:polygon(0 0,100% 0,100% calc(100% - .45em),calc(100% - .45em) 100%,0 100%)}
@@ -198,12 +227,19 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 #pause .local{display:grid;gap:.7em;line-height:1.35;color:var(--muted);padding-top:.9em;border-top:1px solid var(--line)}
 #pause #clear{color:#ffb8a1;background:none;border:1px solid #714f4e;text-decoration:none}
 #pause #return{width:100%;margin-top:.75em}
-#pause .controls{font:.97em/1.24 var(--small);table-layout:auto;letter-spacing:0;width:100%}
+#pause .controls{font:max(11px,.97em)/1.32 var(--small);table-layout:fixed;border-collapse:separate;border-spacing:0;letter-spacing:0;width:100%;overflow-wrap:anywhere}
 #pause .controls tr{height:2.24em}
 #pause .controls thead{position:sticky;top:calc(-1 * var(--p));background:#101c2a;box-shadow:0 1px var(--line)}
-#pause .controls tbody tr:nth-child(even){background:#1a2e42}
+#pause .controls tbody tr:nth-child(odd){background:#1a2e428f}
 #pause .controls :is(th,td){padding:.3em .5em;text-transform:none;font:inherit}
 #pause .controls th{font:1em Space;text-align:left}
+#pause .controls th[scope=rowgroup]{text-transform:uppercase;letter-spacing:.07em;color:var(--gold);font:.93em/1.4 var(--small);background:var(--plate);border-block:1px solid #42596b;padding:.42em .7em}
+#pause .controls th[scope=rowgroup]:before{content:'';display:inline-block;margin-right:.6em;width:.22em;height:.78em;transform:skew(-11deg);background:var(--gold)}
+#pause .controls :is(th,td):not(:first-child){border-left:1px solid #33475a87}
+#pause .controls td{color:#c9dae6}
+#pause .controls th[scope=col]:first-child{width:36%}
+#pause .controls th[scope=col]{padding-block:.56em;background:var(--hard)}
+@media(hover:hover){#pause .controls tbody tr:hover{background:#21435a}}
 #pause .controlhint{font:1em/1.4 Space;color:var(--muted);margin:.89em 0 .12em .48em}
 
 @media(max-height:560px),(max-width:900px){
@@ -265,8 +301,8 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
  #pause #itemInfo:has(.pStat) .pStat:nth-child(2){display:none}
 }
 @media(max-aspect-ratio:1/1){
- #stage:has(#panel.view-paused:not([hidden])){width:100vw;height:100vh;height:100dvh}
- #panel.view-paused{inset:0;width:100%;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#060f1a}
+ #stage:has(#panel:is(.view-paused,.view-clear):not([hidden])){width:100vw;height:100vh;height:100dvh}
+ #panel:is(.view-paused,.view-clear){inset:0;width:100%;height:100%;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#060f1a}
 }
 @media(max-width:560px),(max-aspect-ratio:4/5),(max-height:303px){
  #pause{font-size:clamp(11px,2.95vw,16px);width:98%;height:98%;max-height:none;--gap:.7em;--g:.76em;--p:.82em}
@@ -341,4 +377,20 @@ ${bannerStyle}
 ${wardrobeStyle}
 ${socialStyle}
 ${settingsStyle}
+/* The squad keeps fighting during an online pause. Keep that state beside Resume even on a short phone. */
+#pause .pHerald .pPaused[data-live]{display:flex}
+@media(orientation:landscape) and (max-height:560px){
+ #pause:has(#pauseView3){font-size:clamp(10px,2.04dvh,11px)}
+ #pause header.pHerald{height:4em;padding-left:4.6em;gap:.9em}
+ #pause .pHerald .pLocation{display:flex;font-size:1.04em;gap:.48em}
+ #pause .pHerald img{width:9.25em}
+ #pause .pHerald #continue{min-height:3.2em;padding-inline:1.34em}
+ #pause nav[role=tablist]:has(#pauseTab3) .pTab{font-size:1.48em;height:2.4em}
+ #pause .pHerald .pPaused{font-size:1em}
+}
+@media(max-width:500px){
+ #pause .pHerald:has([data-live]) img{display:none}
+ #pause .pHerald:has([data-live]) .pPaused{font-size:.91em}
+ #pause .pHerald:has([data-live]) .pLocation{display:none}
+}
 `;

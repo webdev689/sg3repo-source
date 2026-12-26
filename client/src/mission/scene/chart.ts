@@ -56,7 +56,7 @@ function aid(x: number, y: number) {
   rect(x - 4.5, y - 1.25, 9, 2.5, mint);
   rect(x - 1.25, y - 4.5, 2.5, 9, mint);
 }
-function plot(w: Wrist, stops: Stop[], active: number, route: string) {
+function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: boolean) {
   w.pins.length = 0;
   const { p } = run,
     yard = outside();
@@ -249,7 +249,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string) {
       return;
     }
     marker(x, y, s.mark ?? i + 1, i === active, s.done ? mint : i === active ? route : amber, s.done);
-    if (stops.length === 2 && !s.done && w.progress >= 0.97 && w.raised)
+    if (pair && !s.done && w.progress >= 0.97 && w.raised)
       w.pins.push({ x: mapX + (x - 60) * fit, y: mapY + (y - 74) * fit, key: i === 0 ? 'focusA' : 'focusB' });
   });
   ctx.save();
@@ -372,10 +372,10 @@ export function chart(w: Wrist) {
   const [title, stops, action, hint] = orders(tracked);
   // An open mission's jobs and a fight's posts come in order, the one tracked first.
   const follows = tracking(run, tracked),
-    ordered = follows !== undefined;
-  const pinned = ordered
-    ? stops.length === 2 && follows
-    : stops.length === 2 && tracked >= 0 && !!stops[tracked] && !stops[tracked].done;
+    ordered = follows !== undefined,
+    // Defense can show a gate and the machine together, but neither accepts a pin.
+    pair = stops.length === 2 && (ordered || !missionOf(run));
+  const pinned = pair && (ordered ? follows : tracked >= 0 && !!stops[tracked] && !stops[tracked].done);
   const active = ordered
     ? 0
     : pinned
@@ -391,12 +391,11 @@ export function chart(w: Wrist) {
   rect(49, 55, end - 49, 0.75, '#81adb451');
   if (!touchMode) cap(padMode ? 'A' : 'E', end - 70, 39, glow);
   text(w.zoom ? 'ZOOM OUT' : 'ZOOM IN', end - 3, 43, 10.5, glow, 'right', 'Space');
-  plot(w, stops, active, route);
+  plot(w, stops, active, route, pair);
 
   const x = projection.divider + 12,
     width = projection.right - 16 - x;
   const right = x + width;
-  const pair = stops.length === 2;
   const completed = stops.filter((s) => s.done).length;
   text(title, x + 3, 86, 16, paper, 'left', 'Space');
   if (pair && !ordered) text(completed + ' / 2', right - 3, 86, 11.5, muted, 'right');

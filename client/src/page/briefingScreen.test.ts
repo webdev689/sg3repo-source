@@ -315,3 +315,81 @@ test('nothing is locked in until the accounts have said the crew, and the soldie
   await new Promise(setImmediate);
   assert.equal(said(), alone);
 });
+
+test('a preview leaves objective ranges and announcements tied to the chosen landing', () => {
+  const { map, screen, key } = open();
+  map();
+  const read = root().querySelector('#brRead'),
+    heard = root().querySelector('#brHeard'),
+    orders = root().querySelector('#brOrders');
+  const first = heard.textContent;
+  assert.match(orders.innerHTML, /brRange">50 m/);
+  key('d', 'KeyD');
+  const near = { ...drop, x: 30, asked: { x: 30, z: 0 } };
+  screen.show({ aim: near });
+  assert.match(read.innerHTML, />Preview</);
+  assert.equal(heard.textContent, first);
+  assert.match(orders.innerHTML, /brRange">50 m/);
+  screen.show({ drop: near });
+  assert.match(orders.innerHTML, /brRange">40 m/);
+  assert.match(heard.textContent, /Job 1 40 m/);
+  screen.show({ aim: drop });
+  assert.match(read.innerHTML, />Landing</);
+});
+
+test('the prompts follow touch, controller and keyboard without reacting to stick drift', () => {
+  const { map, screen, key } = open(mapOf(), crew, { touch: true });
+  map();
+  const flags = root().flags;
+  screen.pad({ standard: true, axes: [0.1, 0], buttons: [], pressed: [] });
+  assert.equal(flags.get('data-touch'), true);
+  screen.pad({ standard: true, axes: [], buttons: [], pressed: [false, false, true] });
+  assert.equal(flags.get('data-pad'), true);
+  assert.equal(flags.get('data-touch'), false);
+  key('Shift');
+  assert.equal(flags.get('data-pad'), false);
+  root().dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch' }));
+  assert.equal(flags.get('data-touch'), true);
+});
+
+test('unplugging a displaced stick abandons its preview and never lands on its own', () => {
+  const { map, screen, asked, frame, key, up } = open();
+  map();
+  const start = performance.now();
+  screen.pad({ standard: true, axes: [1, 0], buttons: [], pressed: [] });
+  frame(start + 50);
+  assert.deepEqual(actions(asked), ['aim']);
+  screen.show({ aim: { ...drop, x: 12 } });
+  screen.pad(null);
+  for (const step of [100, 150, 200]) frame(start + step);
+  assert.deepEqual(actions(asked), ['aim']);
+  assert.match(root().querySelector('#brRead').innerHTML, />Landing</);
+  key('w', 'KeyW');
+  up('w', 'KeyW');
+  frame(start + 300);
+  assert.deepEqual(asked.at(-1), { action: 'drop', x: 0, z: -4 });
+});
+test('focus loss, hiding the page and returning from the squad cancel unconfirmed movement', () => {
+  const { map, screen, asked, key, up, frame } = open();
+  map();
+  for (const reset of [
+    () => window.dispatchEvent(new Event('blur')),
+    () => {
+      page.hidden = true;
+      page.dispatchEvent(new Event('visibilitychange'));
+      page.hidden = false;
+    },
+    () => {
+      key('e', 'KeyE');
+      key('q', 'KeyQ');
+    },
+  ]) {
+    key('d', 'KeyD');
+    reset();
+    screen.show({ aim: { ...drop, x: 4 } });
+    up('d', 'KeyD');
+    frame(performance.now() + 50);
+    assert.match(root().querySelector('#brRead').innerHTML, />Landing</);
+  }
+  assert.deepEqual(actions(asked), ['aim', 'aim', 'aim']);
+});

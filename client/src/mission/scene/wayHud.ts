@@ -2,6 +2,7 @@
 import type { WayOut } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { length } from '../operations/ways.ts';
+import { gold, ice, red } from './draw.ts';
 import { field } from './frame.ts';
 import type { PromptLook } from './prompt.ts';
 import { strip } from './strip.ts';
@@ -43,22 +44,32 @@ export const clock = (seconds: number) => {
   return whole < 100 ? `${whole} S` : `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 };
 
-/** The way out under the compass, once the squad may take it. `done` is what there is no more of to do. */
-export function wayStrip({ phase, clock: left, span }: WayOut, done: string) {
-  if (phase === 'arriving') strip('TRANSMAT ARRIVES', clock(left), 1 - left / span);
-  else if (phase === 'closing') strip('TRANSMAT LEAVES', clock(left), 1 - left / span);
-  else strip(`${done} / CALL TRANSMAT`, '', 1);
+// At the edge of the ring the rules still count the soldier as inside (Run::board).
+const outside = (run: Seen, exit: WayOut) => far(run, exit) > exit.radius;
+
+/** The way out under the compass. The ring says where the player stands, never who will get out. */
+export function wayStrip(run: Seen, exit: WayOut, done: string) {
+  const { phase, clock: left, span } = exit;
+  if (phase === 'ready') return strip(done, 'CALL TRANSMAT', 1, { tone: gold });
+  if (phase !== 'arriving' && phase !== 'closing') return;
+  const closing = phase === 'closing',
+    away = outside(run, exit);
+  strip(closing ? 'TRANSMAT LEAVES' : 'TRANSMAT ARRIVES', clock(left), 1 - left / span, {
+    position: away ? 'OUTSIDE' : 'IN RING',
+    tone: away ? (closing ? red : gold) : ice,
+  });
 }
 
 export const wayHint = (run: Seen, exit: WayOut): Prompt | undefined =>
-  exit.phase === 'closing' && far(run, exit) > exit.radius ? ['Get inside the ring'] : undefined;
+  exit.phase === 'closing' && outside(run, exit) ? ['Get inside the ring'] : undefined;
 
 export function wayOrders(run: Seen, exit: WayOut, use: string): Orders {
+  if (exit.phase === 'gone') return ['Extraction', [], 'The transmat has left.', ''];
   const called = exit.phase !== 'ready';
   return [
     'Extract',
     [stop(run, exit, 'Transmat', called ? 'Called' : 'Ready to call')],
-    called ? 'Be inside the ring when it leaves.' : `${use}   Call it from the pad`,
-    called ? 'It does not wait for anyone.' : '',
+    called ? 'Be inside the ring when it leaves.' : `${use}   Hold to call the transmat at the pad`,
+    called ? `${exit.phase === 'closing' ? 'Leaves' : 'Arrives'} in ${clock(exit.clock)}` : '',
   ];
 }

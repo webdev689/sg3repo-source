@@ -18,18 +18,27 @@ export const missionOf = ({ hold, sortie, conquest }: Kinds) => hold ?? sortie ?
 /** `tracked` is the job or the post the player picked on the wrist. */
 export const missionPins = (run: On, tracked = -1) =>
   run.hold ? holdPins(run) : run.conquest ? conquestPins(run, tracked) : sortiePins(run, tracked);
-export const missionStrips = (run: On) =>
-  run.hold ? holdStrips(run.hold) : run.conquest ? conquestStrips(run) : sortieStrips(run);
+export const missionStrips = (run: On, tracked = -1) =>
+  run.hold ? holdStrips(run) : run.conquest ? conquestStrips(run, tracked) : sortieStrips(run, tracked);
 export const missionHint = (run: On, use: string) =>
   run.hold ? holdHint(run, use) : run.conquest ? conquestHint(run, use) : sortieHint(run, use);
 export const missionTasks = (run: On, use: string, tracked = -1) =>
   run.hold ? holdOrders(run, use) : run.conquest ? conquestOrders(run, use, tracked) : sortieOrders(run, use, tracked);
 
-/** Whether the one tracked can still be, on a mission whose jobs or posts the player picks from; nothing on others. */
-export const tracking = ({ sortie, conquest }: Kinds, tracked: number) =>
-  sortie ? tracks({ sortie }, tracked) : conquest ? !!conquest.posts[tracked] && !conquest.won : undefined;
+/** When the wrist switches to extraction, its inputs must stop picking jobs or posts too. */
+function selectable({ sortie, conquest }: Kinds) {
+  const mission = sortie ?? conquest;
+  return mission && !mission.outcome && mission.exit.phase === 'locked';
+}
+
+/** Whether the one tracked can still be, or nothing when the wrist lists no choices. */
+export function tracking(run: Kinds, tracked: number) {
+  if (!selectable(run)) return;
+  return run.sortie ? tracks({ sortie: run.sortie }, tracked) : !!run.conquest?.posts[tracked];
+}
 /** The place among them of the first or the second the wrist lists. */
 export function listed(run: { readonly p: Place } & Kinds, tracked: number, second: boolean): number | undefined {
+  if (!selectable(run)) return;
   const { p, sortie, conquest } = run,
     n = Number(second);
   if (sortie) {

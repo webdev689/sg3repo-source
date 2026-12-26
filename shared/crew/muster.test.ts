@@ -45,7 +45,9 @@ test('a gun goes down with the perks its level has woken, and no others', () => 
     gun = file.crew!.guns.find(({ id }) => id === first!.weapon)!;
   Object.assign(gun, { rarity: 3, perks: ['Momentum', 'Deadeye', 'Entrenched'], level: 11 });
   file.write(file.crew!);
-  assert.deepEqual(muster(open, 'Mariner', now)!.crew[0]!.gun?.perks, ['Momentum', 'Deadeye']);
+  const lead = muster(open, 'Mariner', now)!.crew[0]!;
+  assert.equal(lead.grade?.tier, 3);
+  assert.deepEqual(lead.gun?.perks, ['Momentum', 'Deadeye']);
 });
 
 test('a soldier who recovers, or has no gun, cannot go down until then', () => {

@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import type { InputEvent } from '../platform/input.ts';
 import type { MissionAct } from '../rules/input.ts';
 import type { Fall, SquadState } from '../rules/squad.ts';
+import { spot, touchButtons } from '../mission/scene/touch.ts';
+import { orbitalLayout } from '../mission/scene/quickOrbitals.ts';
 import { squadLayout } from '../mission/scene/squadHud.ts';
 import { controls, hear } from './controls.ts';
-import { key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
-import type { FieldRun } from './menuState.ts';
+import { key, KIT, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
+import { pausedOf, type FieldRun } from './menuState.ts';
 
 const hold = { phase: 'ready', core: { x: 0, z: 0 }, exit: { phase: 'locked' }, gates: [] } as unknown as NonNullable<
   FieldRun['hold']
@@ -24,6 +26,22 @@ function withSquad(squad = squadOf(), fields: Partial<FieldRun> = {}) {
   return { shell, send, tick, asked: (pad?: ReturnType<typeof padOf>) => tick(pad).acts };
 }
 const orders: MissionAct[] = ['follow', 'holdPosition', 'regroup', 'revive'];
+const pack: Partial<FieldRun> = {
+  brought: [{ slot: 13, id: 'pack', ready: true, wait: 0 }],
+  gun: 'Lobber',
+  ammo: { Lobber: 1 },
+  heavy: { spares: 0, pack: 2 },
+  support: {
+    available: [false, true, true, true],
+    selected: 0,
+    cooldown: [0, 0, 0, 0],
+    strikes: 1,
+    flight: null,
+    crate: null,
+    impact: null,
+    target: null,
+  },
+};
 
 test('each order is given with the key held and its number, once, and the number does nothing else', () => {
   for (const [n, order] of orders.entries()) {
@@ -41,11 +59,21 @@ test('each order is given with the key held and its number, once, and the number
 });
 
 test('a soldier can fire with the orders open, and a call to the vessel and an order are never open at once', () => {
-  const { shell, send, tick } = withSquad();
+  const { shell, send, tick, asked } = withSquad(undefined, pack);
   send(key('t'), key('j'));
   assert.equal(tick().fire, true);
   send(key('q'));
   assert.ok(shell.orders.open && !shell.orbitalsOpen);
+  send(key('q', false), key('t', false));
+  assert.equal(asked(), undefined, 'a competing shortcut cancels a tap');
+  send(key('q'), key('t'));
+  assert.ok(shell.orbitalsOpen && !shell.orders.open);
+  send(key('t', false), key('q', false));
+  assert.equal(asked(), undefined);
+  asked(padOf([13]));
+  assert.deepEqual(asked(padOf([13, 12, 1])), ['holdPosition']);
+  assert.ok(!shell.orbitalsOpen);
+  assert.equal(asked(padOf()), undefined);
 });
 
 test('a controller gives orders with the pad held down and a face button, which then does nothing of its own', () => {
@@ -60,13 +88,17 @@ test('a controller gives orders with the pad held down and a face button, which 
 });
 
 test('a finger opens the orders by their tab, gives one, and shuts them by the tab again', () => {
-  const { shell, send, asked } = withSquad();
+  const { shell, send, asked } = withSquad(undefined, pack);
   shell.touchMode = true;
   painted(shell);
-  const layout = squadLayout({ l: 0, r: 0, t: 0, b: 0, x: 0, y: 0, w: 768, h: 432 }, true, 3);
+  const edge = { l: 0, r: 0, t: 0, b: 0, x: 0, y: 0, w: 768, h: 432 };
+  const layout = squadLayout(edge, true, 3);
+  const orbital = orbitalLayout(edge, true, [13]);
   const touch = (x: number, y: number) => send(pointer('down', 'touch', x, y), pointer('up', 'touch', x, y));
   touch(layout.left + 10, layout.tab + 10);
   assert.ok(shell.orders.open);
+  touch(orbital.right - 10, orbital.top + 10);
+  assert.ok(shell.orders.open && !shell.orbitalsOpen);
   touch(layout.left + layout.half + 20, layout.list + 10);
   assert.deepEqual(asked(), ['holdPosition']);
   assert.ok(!shell.orders.open);
@@ -87,6 +119,27 @@ test('nobody gives orders who has nobody to give them to, or who is on the groun
   }
 });
 
+test('pause keeps aid for other players and shows orders only for the local commander’s own crew', () => {
+  const squad = squadOf();
+  const commander = { ...squad.mates[0]!, seat: 1 };
+  const crew = squad.mates[1]!;
+  for (const [mates, owner, canOrder] of [
+    [[commander], 1, false],
+    [[commander, crew], 1, false],
+    [[commander, crew], 0, true],
+  ] as const) {
+    const company = { seat: 0, names: ['One', 'Two'], owners: [0, 1, owner], level: 1 };
+    const { shell, send, asked } = withSquad({ ...squad, mates }, { ...pack, company, context: 'deployment' });
+    const run = shell.run!;
+    const pause = pausedOf(KIT, run, run.profile, { touch: false, pad: false, storable: true });
+    assert.ok(pause.squad);
+    assert.equal(pause.canOrder, canOrder);
+    send(key('t'));
+    assert.equal(shell.orders.open, canOrder);
+    assert.deepEqual(asked(), canOrder ? undefined : ['refill']);
+  }
+});
+
 test('in Last Stand the numbers choose who the player goes on as, among those still standing', () => {
   const last = squadOf([down, null, down], 0);
   const byKey = withSquad(last);
@@ -99,4 +152,100 @@ test('in Last Stand the numbers choose who the player goes on as, among those st
   const revives = withSquad(squadOf([down, null, down], 1));
   revives.send(key('1'));
   assert.notDeepEqual(revives.asked(), [{ take: 1 }], 'while a revive is left somebody comes instead');
+});
+
+test('T and D-pad down refill once on release with orders available, never after an order', () => {
+  const { shell, send, asked } = withSquad(undefined, pack);
+  send(key('t'));
+  assert.equal(asked(), undefined);
+  shell.run = { ...shell.run!, t: 3.2 };
+  send(key('t', false));
+  assert.deepEqual(asked(), ['refill']);
+  send(key('t'), key('1'), key('t', false));
+  assert.deepEqual(asked(), ['follow']);
+  assert.equal(asked(padOf([13])), undefined);
+  assert.deepEqual(asked(padOf()), ['refill']);
+  assert.deepEqual(asked(padOf([13, 2])), ['regroup']);
+  assert.equal(asked(padOf()), undefined);
+});
+
+test('holding orders to read them and letting go never uses the pack', () => {
+  const { shell, send, asked } = withSquad(undefined, pack);
+  send(key('t'));
+  shell.run = { ...shell.run!, t: 3.26 };
+  send(key('t', false));
+  assert.equal(asked(), undefined);
+  assert.ok(!shell.orders.active);
+  asked(padOf([13]));
+  shell.run = { ...shell.run, t: 4 };
+  assert.equal(asked(padOf()), undefined);
+  assert.ok(!shell.orders.active);
+  send(key('t'), key('5'), key('t', false));
+  assert.equal(asked(), undefined, 'a missed number was still an attempt to order');
+  send(key('t'), key('t', true, true), key('t', false));
+  assert.equal(asked(), undefined, 'a repeating key is held even if the room has not advanced');
+});
+
+test('a held Down on reconnect needs a release before another tap, unlike a first press', () => {
+  const { shell, asked } = withSquad(undefined, pack);
+  assert.equal(asked(padOf([13])), undefined);
+  assert.ok(shell.orders.open);
+  assert.equal(asked(), undefined);
+  assert.ok(!shell.orders.active);
+  assert.deepEqual(shell.bindings, [], 'the disconnected pad holds no vehicle controls');
+  assert.equal(asked(), undefined);
+  assert.equal(asked(padOf([13])), undefined);
+  assert.ok(!shell.orders.active);
+  assert.equal(asked(padOf()), undefined);
+  assert.equal(asked(padOf([13])), undefined);
+  assert.deepEqual(asked(padOf()), ['refill']);
+});
+
+test('a pause or scene change cancels a pending refill even if play resumes before keyup', () => {
+  for (const interrupt of [{ paused: true }, { step: 'siege' }, { dead: true }] as const) {
+    const { shell, send, asked } = withSquad(undefined, pack);
+    const run = shell.run!;
+    send(key('t'));
+    shell.stepped({ ...run, ...interrupt }, []);
+    shell.stepped(run, []);
+    send(key('t', false));
+    assert.equal(asked(), undefined);
+  }
+  const { asked } = withSquad(undefined, pack);
+  asked(padOf([13]));
+  assert.deepEqual(asked(padOf([9])), ['pause'], 'Start at the same time as release wins');
+});
+
+test('FILL bypasses orders and soldiers without orders refill on press', () => {
+  const { shell, send, asked } = withSquad(undefined, pack);
+  shell.touchMode = true;
+  painted(shell);
+  const [x, y] = spot(touchButtons().find(([label]) => label === 'FILL')!);
+  send(pointer('down', 'touch', x, y), pointer('up', 'touch', x, y));
+  assert.deepEqual(asked(), ['refill']);
+  assert.ok(!shell.orders.open);
+  const solo = withSquad({ ...squadOf(), mates: [] }, pack);
+  solo.send(key('t'));
+  assert.deepEqual(solo.asked(), ['refill']);
+  solo.send(key('t', false));
+  assert.equal(solo.asked(), undefined);
+  assert.deepEqual(solo.asked(padOf([13])), ['refill']);
+  assert.equal(solo.asked(padOf()), undefined);
+});
+
+test('losing focus, disconnecting or losing eligibility cancels the pending refill', () => {
+  const { shell, send, asked } = withSquad(undefined, pack);
+  for (const cancel of [{ kind: 'blur' }, { kind: 'lock', held: false }, key('meta', false)] as const) {
+    send(key('t'), cancel, key('t', false));
+    assert.equal(asked(), undefined);
+  }
+  asked(padOf([13]));
+  assert.equal(asked(), undefined);
+  assert.equal(asked(padOf()), undefined);
+  send(key('t'));
+  shell.run = { ...shell.run!, heavy: { pack: 2, spares: 2 } };
+  send(key('t', false), key('t'));
+  shell.run = { ...shell.run, ...pack };
+  send(key('t', false));
+  assert.equal(asked(), undefined);
 });

@@ -34,6 +34,10 @@ test('a squad is told what its mission did, that its front had closed, or that i
     words = (change: object) => news(change).text,
     share = (change: object) => news(change).front.share?.map((part) => part.toFixed(2)) ?? null;
   assert.equal(words({}), 'Front moved 6% your way. You hold 62%.');
+  assert.equal(words({ moved: 0.035, bar: 0.515 }), 'Front moved 3.5% your way. You hold 51.5%.');
+  assert.equal(words({ moved: 0.0002, bar: 0.505 }), 'Front moved under 0.1% your way. You hold 50.5%.');
+  assert.equal(words({ moved: -0.003, bar: 0.0002 }), 'Front moved 0.3% your way. You hold over 99.9%.');
+  assert.equal(words({ moved: 0.0002, bar: 0.0002 }), 'Front moved under 0.1% your way. You hold under 0.1%.');
   assert.equal(words({ moved: 0 }), 'The front closed before your mission ended.');
   assert.equal(words({ moved: null }), 'The war could not be reached, so your mission did not count.');
   assert.equal(words({ settled: 'Jovian' }), 'Walled Garden is now held by Jovian.');

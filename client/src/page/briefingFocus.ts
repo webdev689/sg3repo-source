@@ -56,3 +56,31 @@ export function refills() {
     if (held) part.querySelector<HTMLElement>(`[data-do="${held}"]`)?.focus({ preventScroll: true });
   };
 }
+
+/** Keep the highlighted field marker in sync with the button pointed at or reached from the keys. */
+export function watchOrders(orders: HTMLElement, signal: AbortSignal, highlight: (index: number | undefined) => void) {
+  for (const [came, over] of [
+    ['pointerover', true],
+    ['pointerout', false],
+    ['focusin', true],
+    ['focusout', false],
+  ] as const)
+    orders.addEventListener(
+      came,
+      ({ target }) => {
+        const act = target instanceof Element && target.closest<HTMLElement>('[data-do]')?.dataset['do'];
+        highlight(over && act && /^(job|post):/.test(act) ? Number(act.split(':')[1]) : undefined);
+      },
+      { signal },
+    );
+}
+
+/** Keycaps follow the last input used, even with a controller attached to a touch screen. */
+export function inputMethod(root: HTMLElement, signal: AbortSignal) {
+  const set = (source: 'touch' | 'pad' | 'keys') => {
+    root.toggleAttribute('data-pad', source === 'pad');
+    root.toggleAttribute('data-touch', source === 'touch');
+  };
+  root.addEventListener('pointerdown', (event) => set(event.pointerType === 'touch' ? 'touch' : 'keys'), { signal });
+  return set;
+}

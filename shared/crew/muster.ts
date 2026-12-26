@@ -3,7 +3,6 @@
 import type { ArmoryChoice } from '../armory.ts';
 import { gearDesk } from './gearDesk.ts';
 import { gunRecord } from './marketWeapon.ts';
-import type { Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import type { Starfarer } from './starfarer.ts';
 import { suppliesOf, type Supplies } from './supplies.ts';
@@ -11,6 +10,8 @@ import { suppliesOf, type Supplies } from './supplies.ts';
 export interface Mustered {
   readonly person: Starfarer;
   readonly gun: ArmoryChoice | null;
+  /** Only the local armory knows this serial. It stays off the flight manifest. */
+  readonly grade?: { readonly tier: number; readonly rarity: string };
   readonly unfit: 'Recovering' | 'No weapon' | null;
 }
 export interface Muster {
@@ -31,12 +32,6 @@ export function going({ crew }: Muster, ids: readonly (string | null)[], own?: A
   });
 }
 
-/** The perks a gun's level has woken. */
-function perksOf(gun: Roster['guns'][number]) {
-  const woken = gunRecord(gun)?.perks.filter(({ active }) => active) ?? [];
-  return woken.length ? { perks: woken.map(({ name }) => name) } : {};
-}
-
 /** The crew of `commander` at `now`; null for one who has none, or nobody in it. */
 export function muster(open: () => RecruitStore, commander: string, now: number): Muster | null {
   const { crew } = recruitFile(open, commander),
@@ -47,12 +42,17 @@ export function muster(open: () => RecruitStore, commander: string, now: number)
     squad: [...squad],
     supplies: suppliesOf(crew.market),
     crew: aboard.map((person) => {
-      const { weapon, recoveryUntil } = soldiers.find(({ id }) => id === person.id)!;
+      const { weapon: weaponId, recoveryUntil } = soldiers.find(({ id }) => id === person.id)!;
       // A soldier on loan carries the faction's own, which the vessel's armory leaves out.
-      const held = guns.find((gun) => gun.id === weapon && gun['lost'] === false);
+      const held = guns.find((gun) => gun.id === weaponId && gun['lost'] === false);
+      const weapon = held && gunRecord(held),
+        perks = weapon?.perks.filter(({ active }) => active).map(({ name }) => name);
       return {
         person,
-        gun: held ? { foundry: faction, variant: held['type'] as number, sight: 0, ...perksOf(held) } : null,
+        ...(weapon && { grade: { tier: weapon.tier, rarity: weapon.rarity } }),
+        gun: held
+          ? { foundry: faction, variant: held['type'] as number, sight: 0, ...(perks?.length && { perks }) }
+          : null,
         unfit: recoveryUntil > now ? 'Recovering' : held ? null : 'No weapon',
       };
     }),

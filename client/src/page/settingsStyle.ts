@@ -14,12 +14,17 @@ export const settingsStyle = `
 #pause .stMain{border:1px solid var(--edge);background:var(--grain),linear-gradient(145deg,#172c40,#0c1726 67%,#071020);box-shadow:var(--socket)}
 #pause .stMain article{height:100%;display:flex;flex-direction:column}
 #pause .stHead{display:flex;align-items:center;gap:1.32em;padding:1.08em 1.35em;border-bottom:1px solid #536e84;background:var(--plate);box-shadow:var(--raised)}
-#pause .stHead h2{color:var(--text);font-size:2.04em;flex:none}
+#pause .stHead h2{color:var(--text);font-size:2.04em;flex:none;display:flex;align-items:center;gap:.38em;text-shadow:0 2px 1px #020a13}
+#pause .stHead h2:before{content:'';height:.68em;width:.14em;background:var(--gold);transform:skewX(-11deg)}
+#pause .stHead:after{content:'';height:1px;flex:1;background:var(--rail);box-shadow:0 1px #020d18}
 #pause .stHead p{padding-left:1.32em;border-left:1px solid #496276;line-height:1.32;font-size:1em;color:#c3d4df}
-#pause .stRows{overflow:auto;flex:1;min-height:0;padding:.38em 1.35em .65em}
+#pause .stRows{overflow:auto;overscroll-behavior:contain;scroll-padding-block:1em;flex:1;min-height:0;padding:.38em 1.35em .65em}
 #pause .stRow{display:flex;align-items:center;gap:1.5em;margin:0;min-height:4.45em;padding:.62em .13em;border-bottom:1px solid var(--line);text-transform:none;font:1em Space;letter-spacing:0;position:relative;color:var(--text)}
 #pause .stRow:last-child{border-bottom-color:transparent}
-#pause .stRow:focus-within{background:linear-gradient(90deg,#38536844,#2d405b0d)}
+#pause .stRow:focus-within{background:linear-gradient(90deg,#38536877,#2d405b22)}
+#pause .stRow:focus-within .stLabel strong{color:var(--ice)}
+#pause .stRow:focus-within output{border-color:var(--ice)}
+#pause .stRow:has(input[type=range]){cursor:pointer}
 #pause .stLabel{display:grid;gap:.34em;flex:1}
 #pause .stLabel strong{font:1.17em/1.2 Space}
 #pause .stLabel small{font:.95em/1.4 Space;color:var(--muted)}
@@ -41,7 +46,7 @@ export const settingsStyle = `
 #pause .stFoot .pSymbol{height:1.36em;color:var(--ice)}
 #pause .stFoot :is(button,#return,#clear),#pause .stRows button{letter-spacing:.01em;min-height:2.8em;font:1.03em Space;text-transform:none;background:var(--plate);box-shadow:var(--raised);padding:.52em 1.25em;border:1px solid #526a7d;margin:0;width:auto;color:var(--text)}
 #pause .stFoot #return{color:#122531;background:var(--ice);border-color:var(--ice)}
-#pause #pauseView3 .stFoot :is([data-do=quit],[data-do=confirmQuit]){border-color:#965a50;color:#ffc4ae;background:linear-gradient(#492b2d,#251c23)}
+#pause #pauseView3 .stFoot :is([data-do=quit],[data-do=confirmQuit],#return[data-leave]){border-color:#965a50;color:#ffc4ae;background:linear-gradient(#492b2d,#251c23)}
 #pause .stRows .stAct button{flex:none;min-width:11em;text-align:center}
 #pause #acForm .stRow:last-child{border-bottom-color:var(--line)}
 #pause .stAct :is(label,strong){text-transform:none;margin:0}
@@ -60,7 +65,11 @@ export const settingsStyle = `
 #pause .stRows .info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:.84em;padding:1em 0;color:var(--muted)}
 #pause .stRows .info b{color:var(--text);text-align:right}
 #pause .stRows summary{color:var(--gold);cursor:pointer;padding:.85em 0;border-bottom:1px solid var(--line)}
-#pause .stRows .controls thead{top:0}
+#pause .stRows .controls thead{position:sticky;top:0;z-index:1}
+#pause #stGroup-bindings .stRows{padding-top:0}
+#pause .stRail button:focus-visible,#panel[data-pad] #pause .stRail button:focus{outline-offset:-4px}
+#pause .stFoot #return[data-leave]:focus-visible,#panel[data-pad] #pause .stFoot #return[data-leave]:focus{outline-color:#ffdfcc}
+#pause .stFoot #return:not([data-leave]):focus-visible,#panel[data-pad] #pause .stFoot #return:not([data-leave]):focus{outline-color:#17423e}
 #pause .stRows p{margin:.62em 0}
 @media(min-width:561px) and (max-aspect-ratio:5/4),(max-width:780px){
  #pause .stRail button i:last-child{display:none}
@@ -78,7 +87,39 @@ export const settingsStyle = `
  #pause .stRows{padding:.28em 1.2em .6em}
  #pause .stFoot{padding-top:.55em}
 }
-@media(max-width:680px) and (orientation:portrait),(max-width:560px){
+@media(orientation:landscape) and (max-height:560px){
+ #pause #pauseView3:not([hidden]){padding:.48em .7em;gap:.44em .7em;font-size:max(11px,1em)}
+ #pause .stRail button{flex-basis:2.85em;gap:.56em}
+ #pause .stRail button span{font-size:1.29em}
+ #pause .stHead{padding:.5em .93em;gap:.8em}
+ #pause .stHead p{padding-left:.86em}
+ #pause .stRows{padding:.18em .93em .32em}
+ #pause .stRow{gap:.9em;min-height:3.5em;padding-block:.18em}
+ #pause .stScale{gap:.6em}
+ #pause .stScale input{height:3.1em}
+ #pause .stLabel{gap:.2em}
+ #pause .stLabel small{font-size:1em}
+ #pause .stFoot{padding-top:.42em;gap:.52em}
+ #pause .stFoot :is(button,#return,#clear){padding:.4em .7em;min-height:3.1em}
+ #pause .stFoot>span{font-size:.95em}
+}
+@media(orientation:landscape) and (max-width:650px){
+ #pause #pauseView3:not([hidden]){grid-template-columns:minmax(105px,24%) minmax(0,1fr)}
+ #pause .stRail button{padding-inline:.45em;gap:.42em}
+ #pause .stRail button span{font-size:1.17em}
+ #pause .stHead p{font-size:.93em}
+ #pause .stFoot :is(button,#return,#clear){padding-inline:.52em}
+ #pause .stFoot>span{font-size:.92em;gap:.42em}
+ #pause .stScale{width:46%}
+ #pause .stSecret{width:60%}
+}
+@media(orientation:landscape) and (max-width:500px){
+ #pause .stRail button .pSymbol,#pause .stFoot>span,#pause .stHead p{display:none}
+ #pause .stFoot{justify-content:flex-end}
+ #pause .stGauge,#pause .stAct{display:grid;gap:.25em}
+ #pause .stScale,#pause .stSecret{width:100%}
+}
+@media(max-width:680px) and (orientation:portrait){
  #pause #pauseView3:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.68em;padding:.82em}
  #pause .stRail{display:grid;grid-template-columns:repeat(3,1fr);gap:.36em;max-height:10.5em}
  #pause .stRail button{padding:.25em .5em;gap:.44em;min-height:max(35px,3em);justify-content:center}

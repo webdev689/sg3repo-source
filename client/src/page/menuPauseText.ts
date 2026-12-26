@@ -102,115 +102,125 @@ export function pauseVessel(run: Paused): string {
   );
 }
 
-/** The Controls tab: each action's keys, or touch, and the pad's. */
+type Binding = [action: string, keys: string, pad: string, touch: string];
+
+/** The reference follows the same context as the tabs and the ordnance actually sent down. */
 function pauseControls(run: Paused): string {
   const context = pauseContext(run);
-  const court = context === 'city';
-  const deck = context === 'vessel';
-  const controls = run.rescue
-    ? [
-        ['Move', 'WASD', 'Left stick', 'Drag left'],
-        ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
-        ['Carry / Set down', 'E', 'A', 'Use'],
-        ['Revive', 'Hold E', 'Hold A', 'Hold USE'],
-        ['Codex', 'M', 'View', 'Codex'],
-        ['Pause / Resume', 'P / Esc', 'Start', 'II / Resume'],
-      ]
-    : [
-        ['Move / Sprint', 'WASD / Shift', 'Left stick / L3', 'Drag left / farther'],
-        ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
-        ...(court
-          ? [
-              ['Interact', 'E / Enter', 'A', 'Tap'],
-              ['Back', 'Q / Backspace', 'B', 'Back'],
-              ['City directory', 'Tab', 'View', 'Tap location'],
-              ['Board vessel', 'Hold N', 'Hold Y', 'Hold Vessel'],
-            ]
-          : deck
-            ? [
-                ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
-                ['Sol Court, at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
-              ]
-            : [
-                ['Codex', 'M', 'View', 'Codex'],
-                ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
-                ['Zoom map', 'E / Enter', 'A', 'Tap map'],
-                ['Close codex', 'Esc / M', 'B / View', 'Tap ×'],
-                ...(context === 'deployment' ? [['Starfarer', 'I', 'Start', 'Pause']] : []),
-                ['Jump / Climb', 'Space', 'LB', 'Jump / Climb'],
-                ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
-                ...(run.drill || run.practice ? [] : [['Boost pack', 'Space in air', 'LB in air', 'Boost in air']]),
-                ['Interact', 'E', 'A', 'Use'],
-                ...(run.drill || run.practice || (run.tool && !run.haul?.field.medkit.some((count) => count > 0))
-                  ? []
-                  : [
-                      [
-                        context === 'deployment' ? 'Use Medpatch / Inspect Utility' : 'Use Medpatch',
-                        'F',
-                        'D-pad left',
-                        'Utility',
-                      ],
-                    ]),
-                ['Frag grenade', 'G', 'RB', 'Throw'],
-                ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
-                ...(run.squad
-                  ? [
-                      ['Order the squad', 'Hold T + number', 'Hold ↓ + face button', 'Squad / order'],
-                      ['Revive a squadmate', 'Hold E', 'Hold A', 'Hold USE'],
-                      ['Carry / Set down', 'E', 'A', 'Use'],
-                    ]
-                  : []),
-                ...(run.brought
-                  ? [
-                      ['Aim the call', 'Keep holding the number', 'Keep holding the button', 'Slide'],
-                      ['Throw / Put away', 'Let go / Right-click', 'Let go / LT', 'Let go / Menu'],
-                    ]
-                  : run.ordnance === 'ready'
-                    ? [['Throw armed beacon', 'Q', 'D-pad up', 'Cast']]
-                    : []),
-                ...(run.drill ? [['Change hand', 'H', 'D-pad right', 'Hand']] : []),
-                ...(brings(run, 'pack') ? [['Refill ordnance', 'T', 'D-pad down', 'Fill']] : []),
-                ...(brings(run, 'lobber') ? [['Grenades hit / bounce', 'V', 'D-pad right', 'Fuse']] : []),
-                ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
-                ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],
-                ...(run.boost === null
-                  ? [
-                      ['Draw / Sheathe blade', 'Z', 'Hold B', 'Draw blade / Sheathe'],
-                      ['Strike / Chain', 'Hold click or J', 'Hold RT', 'Hold Strike'],
-                    ]
-                  : []),
-                ['Reload', 'R', 'X', 'R'],
-                ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
-                ...(run.tool
-                  ? [
-                      ['Repair Tool in hand / Put away', 'F', 'D-pad left', 'Utility'],
-                      ['Repair a vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
-                    ]
-                  : []),
-              ]),
-        ['Mute / Unmute', 'U', 'Settings', 'Settings'],
-        ['Pause / Resume', 'P / Esc', 'Start', court || deck ? 'Pause / Resume' : 'II / Resume'],
-      ];
+  const field = context === 'deployment';
+  const practice = run.drill || run.practice;
+  const boost = !practice && (!field || run.boost !== null || brings(run, 'boost'));
+  const groups: string[] = [];
+  function group(title: string, rows: Binding[]) {
+    const actions = rows.map(
+      ([action, keys, pad, touch]) =>
+        `<tr><th scope="row">${action}</th><td>${run.touch ? touch : keys}</td><td>${pad}</td></tr>`,
+    );
+    groups.push(`<tbody><tr><th scope="rowgroup" colspan="3">${title}</th></tr>${actions.join('')}</tbody>`);
+  }
+  const move: Binding[] = [
+    run.rescue
+      ? ['Move', 'WASD', 'Left stick', 'Drag left']
+      : ['Move / Sprint', 'WASD / Shift', 'Left stick / L3', 'Drag left / farther'],
+    ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
+  ];
+  const codex: Binding = ['Codex', 'M', 'View', 'Codex'];
+  const carry: Binding = ['Carry / Set down', 'E', 'A', 'Use'];
+  const system: Binding[] = [];
+  let hint = '';
+  if (run.rescue) {
+    group('Rescue', [...move, carry, ['Revive', 'Hold E', 'Hold A', 'Hold USE'], codex]);
+    hint = 'Hold interact near your squadmate until the bar fills. Letting go or moving away resets progress.';
+  } else if (context === 'city') {
+    group('Sol Court', [
+      ...move,
+      ['Interact', 'E / Enter', 'A', 'Tap'],
+      ['Back', 'Q / Backspace', 'B', 'Back'],
+      ['City directory', 'Tab', 'View', 'Tap location'],
+      ['Board vessel', 'Hold N', 'Hold Y', 'Hold Vessel'],
+    ]);
+  } else if (context === 'vessel') {
+    group('Vessel', [
+      ...move,
+      ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
+      ['Sol Court, at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
+    ]);
+    group('Mission planning', [
+      ['Choose a region', 'Left / Right', 'D-pad left / right', 'Tap region'],
+      ['Plan mission', 'Enter', 'Point and press A', 'Plan mission'],
+      ['Choose landing', 'WASD', 'Left stick', 'Tap map'],
+      ['Mission / Squad', 'Q / E', 'LB / RB', 'Tap tab'],
+      ['Back', 'Esc / Backspace', 'B', 'Back'],
+      ['Transmat pad · Ready / Stop', 'E', 'A', 'Ready / Stop'],
+    ]);
+    hint = 'Lock in the mission at the galaxy console to open the transmat pads.';
+  } else {
+    move.push(['Jump / Climb', 'Space', 'LB', 'Jump / Climb'], ['Crouch / Slide', 'C', 'R3', 'Low / Slide']);
+    if (boost) move.push(['Boost pack', 'Space in air', 'LB in air', 'Boost in air']);
+    move.push(['Interact', 'E', 'A', 'Use']);
+    group('Movement', move);
+    group('Navigation', [
+      codex,
+      ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
+      ['Zoom map', 'E / Enter', 'A', 'Tap map'],
+      ['Close codex', 'Esc / M', 'B / View', 'Tap ×'],
+    ]);
+    const weapons: Binding[] = [
+      ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
+      ['Reload', 'R', 'X', 'R'],
+      ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
+      ['Frag grenade', 'G', 'RB', 'Throw'],
+      ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],
+      ['Draw / Sheathe blade', 'Z', 'Hold B', 'Draw blade / Sheathe'],
+      ['Strike / Chain', 'Hold click or J', 'Hold RT', 'Hold Strike'],
+    ];
+    if (run.drill) weapons.push(['Change hand', 'H', 'D-pad right', 'Hand']);
+    if (run.tool)
+      weapons.push(
+        ['Repair Tool in hand / Put away', 'F', 'D-pad left', 'Utility'],
+        ['Repair a vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
+      );
+    else if (!practice)
+      weapons.push([field ? 'Use Medpatch / Inspect Utility' : 'Use Medpatch', 'F', 'D-pad left', 'Utility']);
+    group('Combat', weapons);
+    const calls: Binding[] = [['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item']];
+    if (run.brought)
+      calls.push(
+        ['Aim the call', 'Keep holding the number', 'Keep holding the button', 'Slide'],
+        ['Throw / Put away', 'Let go / Right-click', 'Let go / LT', 'Let go / II (pause)'],
+      );
+    else if (run.ordnance === 'ready') calls.push(['Throw armed beacon', 'Q', 'D-pad up', 'Cast']);
+    if (brings(run, 'pack')) calls.push(['Refill ordnance', 'Tap T', 'Tap D-pad down', 'Fill']);
+    if (brings(run, 'lobber')) calls.push(['Grenades hit / bounce', 'V', 'D-pad right', 'Fuse']);
+    group('Ordnance', calls);
+    if (run.squad) {
+      const squad: Binding[] = [];
+      if (run.canOrder)
+        squad.push(
+          ['Order the squad', 'Hold T + number', 'Hold ↓ + face button', 'Squad / order'],
+          ['Cancel orders', 'Release held T', 'Release held ↓', 'Tap Squad again'],
+        );
+      squad.push(['Revive a squadmate', 'Hold E', 'Hold A', 'Hold USE'], carry);
+      group('Squad', squad);
+    }
+    if (field) system.push(['Starfarer', 'I', 'Start', 'Pause (II)']);
+    hint = 'Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.';
+    if (boost && run.boost === null) {
+      hint += field ? ' Call the boost pack from Orbitals.' : ' Call the boost pack at the west relay or outside.';
+      hint += ' Jump again in midair to boost.';
+    }
+  }
+  if (!run.rescue) system.push(['Mute / Unmute', 'U', 'Settings', 'Settings']);
+  system.push([
+    'Pause / Resume',
+    'P / Esc',
+    'Start',
+    context === 'city' || context === 'vessel' ? 'Pause / Resume' : 'II / Resume',
+  ]);
+  group('Menu', system);
   return (
-    '<table id="controls" class="controls"><thead><tr><th>Action</th><th>' +
-    (run.touch ? 'Touch' : 'Keyboard') +
-    '</th><th>Controller</th></tr></thead><tbody>' +
-    controls
-      .map(
-        ([action, keys, pad, touch]) =>
-          '<tr><th scope="row">' + action + '</th><td>' + (run.touch ? touch : keys) + '</td><td>' + pad + '</td></tr>',
-      )
-      .join('') +
-    '</tbody></table>' +
-    (court || deck
-      ? ''
-      : run.rescue
-        ? '<div class="controlhint">Hold interact near your squadmate until the bar fills. Letting go or moving away resets progress.</div>'
-        : '<div class="controlhint">Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.' +
-          (run.drill || run.practice || run.boost !== null
-            ? ''
-            : ' Call the boost pack at the west relay or outside. Jump again in midair to boost.') +
-          '</div>')
+    `<table id="controls" class="controls"><thead><tr><th scope="col">Action</th><th scope="col">${run.touch ? 'Touch' : 'Keyboard'}</th><th scope="col">Controller</th></tr></thead>${groups.join('')}</table>` +
+    (hint ? `<div class="controlhint">${hint}</div>` : '')
   );
 }
 
@@ -327,7 +337,7 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
     (run.practice
       ? ''
       : '<button type="button" id="clear">Reset settings</button><button type="button" id="switch">Switch commander</button>') +
-    `<button type="button" id="return">${run.practice ? 'Back to title' : run.place ? 'Leave mission' : 'Save & title'}</button>`;
+    `<button type="button" id="return"${run.place && !run.practice ? ' data-leave' : ''}>${run.practice ? 'Back to title' : run.place ? 'Leave mission' : 'Save & title'}</button>`;
   const note = run.practice
     ? 'Practice keeps your campaign save intact.'
     : run.shared && !run.alone
@@ -404,6 +414,6 @@ export function pausedCard(
   const next = run.pad ? 'RB' : 'E';
   const hint = (key: string) => (run.touch || intro ? '' : `<kbd aria-hidden="true">${key}</kbd>`);
   return `<div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu"${prefs.steady ? ' data-reduced-motion' : ''}>
- ${pauseHeader(run.place ?? 'Raum <b>/</b> ' + location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner, run.shared && !run.alone)}
+ ${pauseHeader(run.place ? plain(run.place) : field ? 'Mission' : 'Raum <b>/</b> ' + location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner, run.shared && !run.alone)}
  <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${intro ? '' : commanderDialogs(command) + socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary) : ''}</div>`;
 }

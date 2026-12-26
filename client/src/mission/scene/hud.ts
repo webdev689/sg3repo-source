@@ -92,9 +92,9 @@ function conquestRide(mount: Mount, target: number) {
   drawMates(run, () => undefined);
   gunReadings(run.conquest!, mount);
   drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...foesOf(run.conquest!, 160).map(foePin)]);
-  missionStrips(run);
+  missionStrips(run, target);
   // How it is driven and left, while it stands or somebody is on their way out of it.
-  const prompt = missionHint(run, touchMode ? 'Use' : padMode ? 'A' : 'E'),
+  const prompt = missionHint(run, touchMode ? 'OUT' : padMode ? 'A' : 'E'),
     speed = Math.abs(run.vehicles?.find(({ id }) => id === mount.id)?.speed ?? 0);
   if (prompt && (speed < 3 || run.conquest?.use?.held))
     hint(`${speed < 3 ? `${touchMode || padMode ? 'Stick' : 'W S'}   Drive     ` : ''}${prompt[0]}`, prompt[1]);
@@ -147,14 +147,11 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
         : s === 'strafe'
           ? 'FLETCHER / RING IN'
           : 'WAVE 0' + run.wave + ' / FLETCHER IN';
-    strip(
-      label,
-      seconds + ' S',
-      progress,
-      s === 'siege' ? [10, 21].map((at) => fieldClock('siege', at).progress) : [],
+    strip(label, seconds + ' S', progress, {
+      ticks: s === 'siege' ? [10, 21].map((at) => fieldClock('siege', at).progress) : [],
       road,
-    );
-  } else if (missionOf(run)) missionStrips(run);
+    });
+  } else if (missionOf(run)) missionStrips(run, target);
   drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, iconAtlas.small);
   drawSquad(ARMORY, run, mode, ordersOpen);
   drawSuccessors(ARMORY, run, mode);
