@@ -1,11 +1,13 @@
 // The Breacher keeps the kit's sights, muzzle fittings and grips. The laser clamps to the fixed shroud.
 // The long grip and the support hand ride the pump, which draws back in the last part of the reload.
+const planes = require('../../kit/planes.js');
 module.exports = {
   name: 'Breacher',
+  ink: planes,
   variant: 6,
   pump: true,
   mag: { solid: 'mag.glsl' },
-  moves: require('./moves.js'),
+  moves: { ...require('./moves.js'), ink: planes },
   eye: [0, 0.064, -0.088],
   // The palm bridges the channels between ribs. The corners are rounded where the thumb meets the shield.
   feel: (q) =>
@@ -17,7 +19,7 @@ module.exports = {
     ),
   starts: {
     guard: { along: 39, round: 29, twist: 23, off: -6, arm: 4, fingers: 100 },
-    long: { along: -7, round: 24, twist: 20, off: -14, arm: 8, fingers: 100 },
+    long: { along: -7, round: 19, twist: 25, off: -16, arm: 8, fingers: 100 },
   },
   span: [0.3, 0.431],
   thumb: 0.043,

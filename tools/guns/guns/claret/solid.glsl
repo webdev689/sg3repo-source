@@ -2,6 +2,9 @@
 // Local Z runs toward the emitter. Every fillet, recess and bolt casts its own shadow.
 // Travel supplied by the vent animation. Unset for ready, aim and inventory.
 uniform float ventLift;
+// The case is as slim as a Dorset receiver, and the barrel group with it. What the hand holds and what a sight clamps
+// to keep the kit's own width.
+const float SLIM=.68,BORE=.80;
 float shell(vec3 p,float halfwidth,float y0,float y1,float z0,float z1,float bevel){
   float boxd=slab(p,-halfwidth,halfwidth,y0,y1,z0,z1,.00125);
   return max(boxd,(abs(p.x)-halfwidth+max(p.y-y1,y0-p.y)+bevel)*.7071);
@@ -56,20 +59,6 @@ vec2 cabinet(vec3 p){
   d=near(d,part(slab(p,-.030,.030,-.071,-.061,.042,.165,.002),RUBBER));
   d=near(d,part(slab(q,.031,.035,-.057,-.029,.050,.075,.004),RUBBER));
   d=near(d,part(slab(q,.033,.038,-.051,-.030,.051,.073,.006),STEEL));
-  d=near(d,part(slab(p,-.016,.016,-.051,-.030,-.061,.047,.002),PLATE));
-  d=near(d,part(max(slab(p,-.009,.009,-.090,-.040,-.012,.055,.009),
-                    -slab(p,-.020,.020,-.082,-.033,-.007,.049,.004)),STEEL));
-  d=near(d,part(bar(p,vec2(.021,-.048),vec2(.010,-.073),.003,.005),RUBBER));
-  vec3 hand=p+vec3(0.,.025,.006);
-  // A broad tang carries the curving backstrap into the heel of the receiver.
-  d=near(d,part(slab(p,-.016,.016,-.067,-.040,-.040,.005,.006),PLATE));
-  d=near(d,part(bar(p,vec2(-.050,-.042),vec2(-.034,-.074),.007,.014),RUBBER));
-  d=near(d,grip(hand));
-  vec3 handle=hand-vec3(0.,-.079,-.025);
-  handle.zy=turn(-.4115)*handle.zy;
-  d=near(d,part(box(handle+vec3(0.,.046,0.),vec3(.020,.009,.025),.0045),STEEL));
-  d=near(d,part(box(handle+vec3(0.,.053,0.),vec3(.018,.004,.023),.002),RUBBER));
-  d=near(d,part(max(box(handle,vec3(.016,.032,.021),.004),abs(cell(handle.y+.012,.028))-.0035),STEEL));
   // Plain graphite service panel. The front sleeve slides towards the muzzle,
   // uncovering the staggered heat pipes without crossing the accessory mount.
   vec3 cover=q-vec3(.038,.001,.186);
@@ -85,6 +74,24 @@ vec2 cabinet(vec3 p){
   facet=max(facet,(abs(cover.y)+abs(cover.z-.064)-.069)*.7071);
   d=near(d,part(facet,PLATE));
   d=near(d,part(slab(cover,.004,.005,-.014,-.012,.015,.113,.0004),STEEL));
+  return d;
+}
+// The trigger, its guard and the right hand's grip.
+vec2 hold(vec3 p){
+  vec2 d=part(slab(p,-.016,.016,-.051,-.030,-.061,.047,.002),PLATE);
+  d=near(d,part(max(slab(p,-.009,.009,-.090,-.040,-.012,.055,.009),
+                    -slab(p,-.020,.020,-.082,-.033,-.007,.049,.004)),STEEL));
+  d=near(d,part(bar(p,vec2(.021,-.048),vec2(.010,-.073),.003,.005),RUBBER));
+  vec3 hand=p+vec3(0.,.025,.006);
+  // A broad tang carries the curving backstrap into the heel of the receiver.
+  d=near(d,part(slab(p,-.016,.016,-.067,-.040,-.040,.005,.006),PLATE));
+  d=near(d,part(bar(p,vec2(-.050,-.042),vec2(-.034,-.074),.007,.014),RUBBER));
+  d=near(d,grip(hand));
+  vec3 handle=hand-vec3(0.,-.079,-.025);
+  handle.zy=turn(-.4115)*handle.zy;
+  d=near(d,part(box(handle+vec3(0.,.046,0.),vec3(.020,.009,.025),.0045),STEEL));
+  d=near(d,part(box(handle+vec3(0.,.053,0.),vec3(.018,.004,.023),.002),RUBBER));
+  d=near(d,part(max(box(handle,vec3(.016,.032,.021),.004),abs(cell(handle.y+.012,.028))-.0035),STEEL));
   return d;
 }
 vec2 emitter(vec3 p){
@@ -107,16 +114,7 @@ vec2 emitter(vec3 p){
 }
 vec2 upper(vec3 p){
   vec3 q=vec3(abs(p.x),p.yz);
-  // Ribbed top spine with two continuous edge runners, and lateral cooling shutters.
-  // The optic foot sits at .0292. Mill the rail flat under the clamp.
-#if RAIL==1
-  float teeth=slab(p,-.0112,.0112,.024,.0292,-.018,.394,.0006);
-#else
-  float teeth=slab(p,-.0112,.0112,.024,.032,-.018,.394,.001);
-  teeth=max(teeth,-max(max(.029-p.y,abs(p.x)-.0078),abs(cell(p.z+.018,.022))-.005));
-#endif
-  vec2 d=part(teeth,STEEL);
-  d=near(d,part(slab(q,.0115,.030,.026,.030,.032,.156,.001),STEEL));
+  vec2 d=part(slab(q,.0115,.030,.026,.030,.032,.156,.001),STEEL);
   d=near(d,part(slab(q,.0135,.028,.029,.031,.039,.148,.00075),RUBBER));
   float seam=abs(cell(q.z-.039,.026));
   d=near(d,part(max(slab(q,.016,.026,.030,.0315,.039,.143,.0005),seam-.005),COPPER));
@@ -137,36 +135,30 @@ vec2 upper(vec3 p){
   d=near(d,part(rody(q-vec3(.027,0.,-.012),.004,.029,.033),STEEL));
   d=near(d,part(slab(q,.029,.035,.023,.029,.166,.406,.001),STEEL));
   d=near(d,part(slab(q,.0295,.032,.028,.030,.180,.397,.0005),BRASS));
+  return d;
+}
+vec2 top(vec3 p){
+  // Ribbed top spine with two continuous edge runners, and lateral cooling shutters.
+  // The optic foot sits at .0292. Mill the rail flat under the clamp.
+#if RAIL==1
+  float teeth=slab(p,-.0112,.0112,.024,.0292,-.018,.394,.0006);
+#else
+  float teeth=slab(p,-.0112,.0112,.024,.032,-.018,.394,.001);
+  teeth=max(teeth,-max(max(.029-p.y,abs(p.x)-.0078),abs(cell(p.z+.018,.022))-.005));
+#endif
+  vec2 d=part(teeth,STEEL);
 #if RAIL==0
-  // Two pin lights frame a deep U. The raised front blade carries the third point.
-  d=near(d,part(shell(p,.021,.027,.041,-.013,.016,.003),STEEL));
-  vec3 sight=p-vec3(0.,0.,-.002);
-  float cov=slab(sight,-.019,.019,.035,.071,-.009,.009,.0015);
-  float notch=min(max(abs(p.x)-.008,.064-p.y),length(p.xy-vec2(0.,.064))-.008);
-  cov=max(cov,(abs(p.x)-.019+p.y-.071+.005)*.7071);
-  d=near(d,part(max(cov,-notch),PLATE));
-  d=near(d,part(slab(q,.010,.016,.060,.064,-.012,-.010,.0005),COPPER));
-  d=near(d,part(slab(q,.011,.015,.061,.063,-.0126,-.011,.0003),HOT));
-  d=near(d,part(slab(p,-.013,.013,.041,.048,-.0118,-.010,.001),RUBBER));
-  d=near(d,part(slab(p,-.010,.010,.043,.046,-.0121,-.011,.0005),BRASS));
-  d=near(d,part(rodx(p-vec3(0.,.045,.001),.0045,-.022,.022),STEEL));
-  // Screw heads, witness marks and a copper inlay on the shooter-facing shoulders.
-  vec3 pin=q-vec3(.014,.051,-.012);
-  d=near(d,part(rodz(pin,.0035,-.0004,.003),RUBBER));
-  d=near(d,part(max(hexz(pin,.0024,-.0009,.0003),.00045-abs(pin.x+pin.y)),STEEL));
-  d=near(d,part(slab(q,.009,.017,.066,.067,-.0113,-.010,.00035),STEEL));
-  d=near(d,part(slab(q,.006,.017,.038,.039,-.014,-.012,.00035),BRASS));
-  vec3 front=p-vec3(0.,0.,.409);
-  d=near(d,part(shell(front,.017,.021,.052,-.020,.016,.005),PLATE));
-  d=near(d,part(slab(front,-.004,.004,.047,.0655,-.005,.004,.001),STEEL));
-  d=near(d,part(slab(front,-.0025,.0025,.060,.066,-.006,-.003,.0006),BEAD));
-  d=near(d,part(slab(vec3(abs(front.x)-max(front.y-.05,0.)*.23,front.yz),.012,.017,.047,.075,-.008,.007,.0008),STEEL));
+  d=near(d,cradle(p-vec3(0.,.0655,-.010),.0112,.0365,.0060));
+  d=near(d,spur(p-vec3(0.,.0655,.409),.0400,.0105));
 #endif
   return d;
 }
+vec2 slim(vec2 d,float by){return vec2(d.x*by,d.y);}
 vec2 solid(vec3 p){
-  vec2 d=cabinet(p);
-  if(.388-p.z<d.x)d=near(d,emitter(p));
-  if(.019-p.y<d.x)d=near(d,upper(p));
+  vec3 c=vec3(p.x/SLIM,p.yz);
+  vec2 d=slim(cabinet(c),SLIM);
+  d=near(d,hold(p));
+  if(.388-p.z<d.x)d=near(d,slim(emitter(vec3(p.xy/BORE,p.z)),BORE));
+  if(.019-p.y<d.x)d=near(near(d,slim(upper(c),SLIM)),top(p));
   return d;
 }

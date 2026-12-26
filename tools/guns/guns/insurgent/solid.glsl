@@ -1,6 +1,10 @@
 // Insurgent. One casting and five open windows along the sight rib.
 // Shapes are shared by both cameras, the inspection bench and inventory.
 uniform float ventLift;
+// The case is as slim as a Dorset receiver. The barrel keeps its roundness, and what the hand holds or a sight clamps to
+// keeps the kit's own width.
+const float SLIM=.68,BORE=.80;
+vec2 slim(vec2 d,float by){return vec2(d.x*by,d.y);}
 const vec2 TANG[8]=vec2[8](
  vec2(-.058,-.010),vec2(-.027,.021),vec2(.019,.021),vec2(.037,-.015),
  vec2(.036,-.089),vec2(-.021,-.089),vec2(-.057,-.056),vec2(-.058,-.038));
@@ -26,7 +30,36 @@ vec2 stud(vec3 q,float z,float y,float x){
  d=near(d,part(hexz(pin.zyx,.0046,0.,.0025),STEEL));
  return near(d,part(hexz(pin.zyx,.0019,.002,.0028),PLATE));
 }
-vec2 solid(vec3 p){
+vec2 hold(vec3 p,vec3 q){
+ vec2 d=part(profile(q,BIRD,.020,.007),STEEL);
+ float pad=profile(q,INSET,.022,.004);
+ float checkering=min(abs(cell(p.y+p.z,.009)),abs(cell(p.y-p.z,.009)));
+ d=near(d,vec2(pad+clamp(.0009-checkering,0.,.00065),float(RUBBER)+(checkering<.001?DARK:0.)));
+ d=near(d,part(bar(p,vec2(-.162,-.125),vec2(-.120,-.179),.004,.021),PLATE));
+ d=near(d,part(ringz((p-vec3(0.,-.149,-.154)).zyx,.008,.003,-.005,.005),PLATE));
+ d=near(d,stud(q,-.125,-.124,.022));
+ return d;
+}
+vec2 muzzle(vec3 p){
+ vec2 d=part(ringz(p,.022,.005,.492,.521),RUBBER);
+ d=near(d,part(ringz(p,.022,.004,.514,.527),STEEL));
+ d=near(d,part(ringz(p,.023,.004,.511,.515),PLATE));
+ d=near(d,part(ringz(p,.017,.0017,.502,.524),COPPER));
+ d=near(d,part(rodz(p,.016,.504,.514),RUBBER));
+ return d;
+}
+vec2 top(vec3 p){
+#if RAIL==0
+ vec2 d=part(slab(p,-.0150,.0150,.031,.050,.004,.047,.004),PLATE);
+ d=near(d,cradle(p-vec3(0.,.0760,.005),.0126,.0270,.0072));
+ return near(d,spur(p-vec3(0.,.0760,.461),.0195,.0125));
+#else
+ vec2 d=part(slab(p,-.018,.018,.031,.052,.006,.110,.002),STEEL);
+ d=near(d,part(slab(p,-.019,.019,.050,.0575,.004,.155,.001),PLATE));
+ return near(d,part(max(slab(p,-.016,.016,.056,.060,.007,.147,.001),abs(cell(p.z,.014))-.005),STEEL));
+#endif
+}
+vec2 body(vec3 p){
  vec3 q=vec3(abs(p.x),p.yz);
  // Exposed return tube under the slab-sided upper casing.
  vec3 lower=p+vec3(0.,.064,0.);
@@ -35,13 +68,6 @@ vec2 solid(vec3 p){
  d=near(d,part(slab(q,.019,.026,-.071,-.066,.166,.272,.002),STEEL));
  if(p.z<.067){
   d=near(d,part(profile(q,TANG,.031,.005),PLATE));
-  d=near(d,part(profile(q,BIRD,.020,.007),STEEL));
-  float pad=profile(q,INSET,.022,.004);
-  float checkering=min(abs(cell(p.y+p.z,.009)),abs(cell(p.y-p.z,.009)));
-  d=near(d,vec2(pad+clamp(.0009-checkering,0.,.00065),float(RUBBER)+(checkering<.001?DARK:0.)));
-  d=near(d,part(bar(p,vec2(-.162,-.125),vec2(-.120,-.179),.004,.021),PLATE));
-  d=near(d,part(ringz((p-vec3(0.,-.149,-.154)).zyx,.008,.003,-.005,.005),PLATE));
-  d=near(d,stud(q,-.125,-.124,.022));
   // A recessed pivot and short dog-leg latch sit above the web of the hand.
   vec3 pivot=q-vec3(0.,-.010,-.033);
   d=near(d,part(rodx(pivot,.014,.028,.032),RUBBER));
@@ -102,49 +128,35 @@ vec2 solid(vec3 p){
   if(ventLift>.05){
    d=near(d,part(slab(vec3(q.xy,rz),.024,.034,.032,.034,-.022,.022,.0005),BEAD));
   }
-#if RAIL==0
-  d=near(d,part(slab(p,-.023,.023,.031,.055,.006,.047,.004),PLATE));
-  float notch=min(max(q.x-.0065,.067-p.y),length(p.xy-vec2(0.,.067))-.0065);
-  d=near(d,part(max(slab(p,-.021,.021,.048,.073,.009,.029,.002),-notch),STEEL));
-  d=near(d,part(slab(q,.008,.019,.059,.071,.007,.011,.001),RUBBER));
-  d=near(d,part(slab(q,.010,.016,.066,.069,.006,.008,.0005),BEAD));
-  d=near(d,part(slab(p,-.013,.013,.041,.044,.005,.008,.0008),COPPER));
-  d=near(d,part(bar(p,vec2(.441,.052),vec2(.461,.064),.004,.015),PLATE));
-  d=near(d,part(slab(p,-.0035,.0035,.055,.0695,.456,.467,.0008),STEEL));
-  d=near(d,part(slab(p,-.002,.002,.064,.0695,.454,.457,.0005),BEAD));
-  d=near(d,part(slab(q,.013,.018,.052,.073,.457,.480,.002),PLATE));
-#else
-  d=near(d,part(slab(p,-.020,.020,.031,.052,.006,.110,.002),STEEL));
-  d=near(d,part(slab(p,-.023,.023,.050,.0575,.004,.155,.001),PLATE));
-  d=near(d,part(max(slab(p,-.018,.018,.056,.060,.007,.147,.001),abs(cell(p.z,.014))-.005),STEEL));
-#endif
  }
  if(p.z>.198){
   // Ribbed support shoe with five rounded finger recesses and two end stops.
   vec3 flank=vec3(q.xy,p.z-.288-.023*clamp(round((p.z-.288)/.023),0.,4.));
-  float channel=slab(flank,.036,.058,-.118,-.077,-.008,.008,.0075);
-  d=near(d,part(max(slab(p,-.043,.043,-.111,-.043,.248,.411,.006),-channel),PLATE));
-  d=near(d,part(slab(flank,.035,.038,-.110,-.078,-.007,.007,.003),RUBBER));
+  float channel=slab(flank,.036,.058,-.104,-.066,-.008,.008,.0075);
+  d=near(d,part(max(slab(p,-.043,.043,-.080,-.043,.248,.411,.006),-channel),PLATE));
+  d=near(d,part(slab(flank,.035,.038,-.079,-.062,-.007,.007,.003),RUBBER));
   d=near(d,part(slab(q,.041,.0435,-.054,-.050,.259,.400,.001),STEEL));
-  d=near(d,part(slab(p,-.041,.041,-.116,-.074,.393,.410,.004),STEEL));
-  d=near(d,part(slab(p,-.040,.040,-.112,-.083,.247,.260,.004),STEEL));
+  d=near(d,part(slab(p,-.041,.041,-.083,-.058,.393,.410,.004),STEEL));
+  d=near(d,part(slab(p,-.040,.040,-.082,-.062,.247,.260,.004),STEEL));
   d=near(d,stud(q,.398,-.062,.043));
   // Offset lower plug, scallop in the nose, and perforated sling lug.
-  d=near(d,part(max(slab(p,-.038,.038,-.092,-.026,.418,.505,.005),-slab(q,.031,.063,-.053,-.024,.452,.519,.005)),PLATE));
+  d=near(d,part(max(slab(p,-.038,.038,-.079,-.026,.418,.505,.005),-slab(q,.031,.063,-.053,-.024,.452,.519,.005)),PLATE));
   d=near(d,part(slab(q,.030,.034,-.052,-.024,.451,.505,.003),RUBBER));
   d=near(d,part(slab(q,.033,.035,-.043,-.039,.461,.494,.001),COPPER));
   d=near(d,stud(q,.490,-.066,.038));
   float sling=slab(p,-.013,.013,-.117,-.080,.451,.491,.005);
   sling=max(sling,(-p.z-p.y+.354)*.7071);
   d=near(d,part(max(sling,-rodx(p-vec3(0.,-.104,.477),.0058,-.018,.018)),STEEL));
-  d=near(d,part(rodz(lower,.017,.495,.515),STEEL));
-  d=near(d,part(rodz(lower,.014,.514,.518),RUBBER));
-  d=near(d,part(ringz(lower,.009,.0015,.517,.5185),PLATE));
-  d=near(d,part(ringz(p,.022,.005,.492,.521),RUBBER));
-  d=near(d,part(ringz(p,.022,.004,.514,.527),STEEL));
-  d=near(d,part(ringz(p,.023,.004,.511,.515),PLATE));
-  d=near(d,part(ringz(p,.017,.0017,.502,.524),COPPER));
-  d=near(d,part(rodz(p,.016,.504,.514),RUBBER));
+  d=near(d,part(rodz(lower,.017,.495,.507),STEEL));
+  d=near(d,part(rodz(lower,.014,.506,.510),RUBBER));
+  d=near(d,part(ringz(lower,.009,.0015,.509,.5105),PLATE));
  }
+ return d;
+}
+vec2 solid(vec3 p){
+ vec2 d=slim(body(vec3(p.x/SLIM,p.yz)),SLIM);
+ if(p.z<.067)d=near(d,hold(p,vec3(abs(p.x),p.yz)));
+ if(p.y>.0)d=near(d,top(p));
+ if(p.z>.198)d=near(d,slim(muzzle(vec3(p.xy/BORE,p.z)),BORE));
  return d;
 }

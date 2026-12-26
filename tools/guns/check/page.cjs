@@ -1,11 +1,14 @@
 // Workbench at desktop and phone sizes. Keep the range shut while testing
 // individual fittings, as check/play.cjs covers its own full reload build.
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'),
+  serve = require('../serve.cjs');
 const models = {
   Dorset: ['m16', 'barrage', 'longwatch', 'breacher', 'marshal'],
   Crimson: ['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'],
 };
 (async () => {
+  // Served, as a browser lets no page opened from disk fetch its sounds.
+  const { address, server } = await serve(require('path').join(__dirname, '../page'));
   const b = await chromium.launch({
     executablePath: process.env.CHROMIUM,
     args: [
@@ -39,7 +42,7 @@ const models = {
       if (await p.locator('#no').isVisible()) no('WebGL hand unavailable');
       await p.locator('#fine summary').evaluate((e) => e.click());
     };
-    await p.goto('file://' + __dirname + '/../page/index.html');
+    await p.goto(address + 'index.html');
     await open();
     await p.screenshot({ path: __dirname + '/../out/page-' + n + '.png', fullPage: true });
     const issues = await p.evaluate(() => {
@@ -195,6 +198,7 @@ const models = {
     for (const entry of cases) await inspect(entry);
   } finally {
     await b.close();
+    server.close();
   }
   process.exitCode = bad;
   console.log(bad ? 'PAGE WRONG' : 'page right');

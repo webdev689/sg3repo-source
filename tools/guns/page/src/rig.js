@@ -185,32 +185,10 @@ function armoryRig(state) {
         }
     return h;
   }
-  function sightRing(l) {
-    const dot = (x, y, c) => l.image.data.set([...c, 255], ((y + 62) * 192 + 96 + x) * 4);
-    for (let x = -5; x <= 4; x++) {
-      dot(x, 5, Math.abs(x) < 3 ? [167, 194, 210] : [33, 45, 54]);
-      dot(x, 6, Math.abs(x) < 2 ? [255, 87, 69] : [52, 65, 76]);
-    }
-    for (let y = -5; y <= 5; y++)
-      for (let x = -5; x <= 5; x++) {
-        const r = Math.hypot(x, y);
-        if (r >= 4.12 && r <= 5.1)
-          dot(
-            x,
-            y,
-            !thermal() ? (y < 2 ? [222, 211, 248] : [150, 124, 196]) : y < 2 ? [195, 235, 247] : [143, 194, 213],
-          );
-        if (r === 1) dot(x, y, [236, 65, 62]);
-        if (r === 0) dot(x, y, [255, 226, 193]);
-      }
-    if (l.plain) l.plain.set(l.image.data);
-    return l;
-  }
   function whole(name) {
     if (name === 'aim') {
       const { body, at } = sighted();
-      if (sidearm()) return sightRing(layers(body, thermal() ? bracedHands(at, at.offset) : null, at, 108));
-      return layers(body, null, at, 108);
+      return layers(body, sidearm() ? bracedHands(at, at.offset) : null, at, 108);
     }
     const body = join([...chosen(), KIT.mag[fit.mag].part].map((n) => pic('parts', n)));
     const h = sidearm() ? bracedHands(rest()) : handAt(own(), rest(), holdsOf(gun())[held()].size, 0, undefined, 0, 1);
@@ -306,17 +284,23 @@ function armoryRig(state) {
           ? 0
           : 20 + (300 * (age - hold)) / (duration - hold);
   }
-  function recoilProfile(held) {
-    if (!sidearm()) return kickFor(frame(), model(), fit.sight);
-    const mask = new Uint8Array(N);
-    const { body, hand, image } = held;
-    if (hand)
-      for (let p = 0; p < N; p++)
-        if (hand.z[p] && (!body.z[p] || hand.z[p] < body.z[p]) && image.data[p * 4 + 3]) mask[p] = hand.side[p];
-    // The captive cell sits between the palms, behind the barrel joint.
-    const cell = pic('parts', KIT.mag[fit.mag].part);
-    for (let p = 0; p < N; p++) if (!mask[p] && cell.z[p] && cell.z[p] === body.z[p]) mask[p] = 3;
-    return kickFor(frame(), model(), fit.sight, muzzle(), mask);
+  // A handgun's kick is drawn from its model once its moves are open (moves.js), each picture when it is first shown.
+  function recoilProfile() {
+    if (!sidearm()) return kickFor(frame(), model());
+    const all = gun().opened,
+      kept = [];
+    return carmineProfile(
+      rest(),
+      gun().tips[KIT.barrel[fit.barrel].name],
+      all &&
+        ((n) => {
+          if (!kept[n]) {
+            const l = enliven(moved(all, ['jump' + n, 'in', 'own']), state.step);
+            kept[n] = [canvasOf(l.image), canvasOf(glow(l, 'fire'))];
+          }
+          return kept[n];
+        }),
+    );
   }
   function prepareShot(seed, canvases = [$('ready'), $('aim')], close = state.near) {
     const variant = frame(),
@@ -324,7 +308,7 @@ function armoryRig(state) {
       quiet = !!KIT.barrel[fit.barrel].quiet;
     const ease = KIT.grip[fit.grip].kick || 1,
       held = whole('ready'),
-      profile = recoilProfile(held);
+      profile = recoilProfile();
     const spacing = 60 / stats().rpm / (variant === 1 ? 2.25 : 1),
       count = heavy() ? (variant === 3 ? 8 : 3) : variant <= 3 ? (variant === 1 ? 3 : 5) : 1;
     const interval = 60000 / stats().rpm;

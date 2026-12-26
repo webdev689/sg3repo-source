@@ -1,6 +1,6 @@
 // Fixed photonic accumulator. The inspection slot exposes three ceramic
 // jackets, with a captive lock wheel set low on the rear corner.
-vec2 solid(vec3 p){
+vec2 core(vec3 p){
  vec3 q=vec3(abs(p.x),p.yz);
  vec2 d=part(slab(p,-.040,.040,-.177,-.045,.056,.177,.016),RUBBER);
  float win=slab(q,.028,.064,-.134,-.070,.115,.159,.007);
@@ -26,3 +26,6 @@ vec2 solid(vec3 p){
  d=near(d,part(max(skirt,abs(cell(p.z+.003,.026))-.0045),STEEL));
  return d;
 }
+// As slim as the gun it sits in.
+const float SLIM=.70;
+vec2 solid(vec3 p){vec2 d=core(vec3(p.x/SLIM,p.yz));return vec2(d.x*SLIM,d.y);}

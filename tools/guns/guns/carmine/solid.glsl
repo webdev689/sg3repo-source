@@ -1,6 +1,9 @@
 // The same shapes drive aim, inspection, hand-held poses and native inventory.
 // Local +Z points forward, +Y up. Pressurized vanes hinge along the sight line.
 uniform float ventLift;
+// The slide is as slim as a handgun's: only the barrel keeps its roundness, and the grip the width the hands hold.
+const float SLIM=.74,BORE=.80;
+vec2 slim(vec2 d,float by){return vec2(d.x*by,d.y);}
 const vec2 BODY[8]=vec2[8](
  vec2(.126,.007),vec2(.138,.029),vec2(.149,.037),vec2(.408,.037),
  vec2(.409,.016),vec2(.382,.016),vec2(.374,-.004),vec2(.126,-.004));
@@ -23,24 +26,49 @@ vec2 stud(vec3 q,float z,float y,float x){
  d=near(d,part(rodx(pin,.0032,.0002,.00155),STEEL));
  return near(d,part(hexz(pin.zyx,.00135,.001,.0019),PLATE));
 }
-vec2 solid(vec3 p){
+// The grip, its guard and the trigger.
+vec2 hold(vec3 p,vec3 q){
+ vec2 d=part(profile(q,HANDLE,.017,.006),RUBBER);
+ float inset=profile(q,SCALES,.019,.003);
+ float knurl=abs(cell(p.y+p.z,.005))+abs(cell(p.y-p.z,.005));
+ d=near(d,vec2(inset+clamp(.002-knurl,0.,.00085),float(RUBBER)+(knurl<.0018?DARK:0.)));
+ d=near(d,part(bar(p,vec2(.120,-.121),vec2(.182,-.128),.004,.019),PLATE));
+ d=near(d,part(bar(p,vec2(.119,-.126),vec2(.182,-.133),.0035,.020),STEEL));
+ d=near(d,stud(q,.149,-.109,.019));
+ d=near(d,stud(q,.159,-.055,.019));
+ float guard=slab(p,-.009,.009,-.062,-.029,.176,.223,.007);
+ guard=max(guard,-slab(p,-.025,.025,-.057,-.030,.182,.218,.006));
+ d=near(d,part(guard,PLATE));
+ d=near(d,part(bar(p,vec2(.194,-.033),vec2(.192,-.048),.0038,.006),STEEL));
+ d=near(d,part(bar(p,vec2(.193,-.047),vec2(.189,-.054),.003,.006),STEEL));
+ return d;
+}
+vec2 muzzle(vec3 p){
+ // Large cross-port through the exposed cylindrical nose. There is a
+ // separate dark bore, luminous liner and rolled edge at the mouth.
+ float port=rodx(p-vec3(0.,0.,.395),.011,-.044,.044);
+ float muzzle=ringz(p,.016,.005,.356,.422);
+ vec2 d=part(max(muzzle,-port),STEEL);
+ d=near(d,part(max(rodz(p,.012,.357,.381),-port),RUBBER));
+ d=near(d,part(ringz(p,.018,.003,.416,.424),PLATE));
+ d=near(d,part(ringz(p,.012,.0017,.415,.421),COPPER));
+ d=near(d,part(max(ringz(p,.0215,.001,.385,.405),-port),PLATE));
+ return d;
+}
+vec2 sights(vec3 p,vec3 q){
+ // Crimson's cradle, cut small for a handgun, and its blade.
+ vec2 d=part(slab(p,-.0125,.0125,.034,.0385,.192,.228,.0015),STEEL);
+ // Farther from the eye than a long gun's, so its walls are over twice as thick.
+ vec2 c=cradle((p-vec3(0.,.062,.200))*.42,.0078,.0100,.0040);
+ d=near(d,vec2(max(c.x/.42,p.y<.0425?abs(p.x)-.0190:-1.),c.y)); // its foot no wider than the slide
+ d=near(d,part(slab(p,-.0024,.0024,.036,.062,.368,.380,.0006),STEEL));
+ return near(d,part(slab(p,-.0019,.0019,.0570,.0622,.3668,.3685,.0004),BEAD));
+}
+vec2 body(vec3 p){
  vec3 q=vec3(abs(p.x),p.yz);
  // Recessed frame underneath the slide. The guard joins the lip of the cell.
  vec2 d=part(profile(q,FRAME,.024,.003),PLATE);
  if(p.z<.246){
-  d=near(d,part(profile(q,HANDLE,.017,.006),RUBBER));
-  float inset=profile(q,SCALES,.019,.003);
-  float knurl=abs(cell(p.y+p.z,.005))+abs(cell(p.y-p.z,.005));
-  d=near(d,vec2(inset+clamp(.002-knurl,0.,.00085),float(RUBBER)+(knurl<.0018?DARK:0.)));
-  d=near(d,part(bar(p,vec2(.120,-.121),vec2(.182,-.128),.004,.019),PLATE));
-  d=near(d,part(bar(p,vec2(.119,-.126),vec2(.182,-.133),.0035,.020),STEEL));
-  d=near(d,stud(q,.149,-.109,.019));
-  d=near(d,stud(q,.159,-.055,.019));
-  float guard=slab(p,-.009,.009,-.062,-.029,.176,.223,.007);
-  guard=max(guard,-slab(p,-.025,.025,-.057,-.030,.182,.218,.006));
-  d=near(d,part(guard,PLATE));
-  d=near(d,part(bar(p,vec2(.194,-.033),vec2(.192,-.048),.0038,.006),STEEL));
-  d=near(d,part(bar(p,vec2(.193,-.047),vec2(.189,-.054),.003,.006),STEEL));
   // Concentric rear pivot and tapered heel. A short latch crosses the frame.
   vec3 pivot=q-vec3(0.,-.018,.125);
   d=near(d,part(rodx(pivot,.017,.020,.026),RUBBER));
@@ -107,15 +135,6 @@ vec2 solid(vec3 p){
   d=near(d,part(slab(q,.009,.015,-.017,-.013,.104,.111,.001),RUBBER));
  }
  if(p.z>.270){
-  // Large cross-port through the exposed cylindrical nose. There is a
-  // separate dark bore, luminous liner and rolled edge at the mouth.
-  float port=rodx(p-vec3(0.,0.,.395),.011,-.044,.044);
-  float muzzle=ringz(p,.016,.005,.356,.422);
-  d=near(d,part(max(muzzle,-port),STEEL));
-  d=near(d,part(max(rodz(p,.012,.357,.381),-port),RUBBER));
-  d=near(d,part(ringz(p,.018,.003,.416,.424),PLATE));
-  d=near(d,part(ringz(p,.012,.0017,.415,.421),COPPER));
-  d=near(d,part(max(ringz(p,.0215,.001,.385,.405),-port),PLATE));
   // Four U-shaped grooves cut through a silver jacket. The steel fingers
   // wrap around the underside. Each has its own separate dark channel.
   float z=p.z-.314-clamp(round((p.z-.314)/.024),0.,3.)*.024;
@@ -143,20 +162,14 @@ vec2 solid(vec3 p){
   d=near(d,part(max(leaf,-max(abs(cell(p.z-.239,.019))-.0018,.006-flap.x)),PLATE));
   d=near(d,part(slab(flap,.001,.003,.001,.0025,.242,.350,.0005),STEEL));
   if(ventLift>.04)d=near(d,part(slab(q,.014,.021,.036,.038,.243,.350,.001),BEAD));
-  // Rear gate with paired luminous dots. The dot at the front blade is
-  // drawn on the calibrated centre by the shared iron sight rasterizer.
-  d=near(d,part(slab(p,-.022,.022,.034,.041,.192,.228,.002),STEEL));
-  float rear=slab(p,-.021,.021,.040,.055,.198,.220,.002);
-  float notch=min(max(q.x-.007,.049-p.y),length(p.xy-vec2(0.,.049))-.007);
-  d=near(d,part(max(max(rear,-notch),(q.x+p.y-.072)*.707107),PLATE));
-  d=near(d,part(slab(q,.008,.018,.044,.053,.197,.201,.001),RUBBER));
-  d=near(d,part(rodz(q-vec3(.012,.050,0.),.0019,.196,.199),BEAD));
-  d=near(d,part(slab(p,-.010,.010,.039,.041,.191,.194,.0006),COPPER));
-  d=near(d,part(slab(p,-.012,.012,.036,.043,.359,.389,.001),STEEL));
-  d=near(d,part(slab(p,-.003,.003,.041,.050,.369,.380,.0007),PLATE));
-#ifndef AIMED
-  d=near(d,part(slab(p,-.002,.002,.046,.050,.368,.371,.0005),BEAD));
-#endif
  }
+ return d;
+}
+vec2 solid(vec3 p){
+ vec3 q=vec3(abs(p.x),p.yz);
+ vec2 d=slim(body(vec3(p.x/SLIM,p.yz)),SLIM);
+ if(p.z<.246)d=near(d,hold(p,q));
+ if(p.z>.270)d=near(d,slim(muzzle(vec3(p.xy/BORE,p.z)),BORE));
+ if(p.y>.009)d=near(d,sights(p,q));
  return d;
 }

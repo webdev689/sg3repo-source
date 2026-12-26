@@ -74,4 +74,13 @@ const RELOAD = [
   ['b1', 'in', 'back', 44],
   ['b2', 'in', 'own', 43],
 ];
-if (typeof module !== 'undefined') module.exports = { READY, POSES, PULLED, carried, RELOAD };
+// A handgun's kick: the gun and both hands turned up about the wrists and pushed back, so much of the way for each of
+// JUMPS. It is drawn from the model like any other move, as the poses jump0, jump1 and on.
+const JUMPS = [0.15, 0.35, 0.6, 0.8, 1, -0.06],
+  jumped = (k, shift = [0, 0, 0]) => ({
+    about: [0, -0.07, 0.1],
+    turn: [-1.5 * k, 11 * k, -5 * k],
+    shift: [0.002 * k, 0.004 * k, -0.016 * k].map((v, i) => v + shift[i]),
+  }),
+  jumps = (ready) => Object.fromEntries(JUMPS.map((k, i) => ['jump' + i, jumped(k, ready.shift)]));
+if (typeof module !== 'undefined') module.exports = { READY, POSES, PULLED, carried, RELOAD, jumps };

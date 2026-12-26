@@ -176,7 +176,12 @@ async function build(name) {
   }
   for (const id in MAGS) {
     if ((gun.thermal && id !== 'basic') || (gun.pistol && id === 'light')) continue;
-    const seat = [...new Map(reload.filter((r) => r[1]).map((r) => [r[0] + '-' + r[1], r])).values()].map(([g, m]) => ({
+    const jumps = Object.keys(poses)
+      .filter((k) => k.startsWith('jump'))
+      .map((k) => [k, 'in']);
+    const seat = [
+      ...new Map([...reload.filter((r) => r[1]), ...jumps].map((r) => [r[0] + '-' + r[1], r])).values(),
+    ].map(([g, m]) => ({
       ...on(
         carried(
           moved.find((s) => s.name === g),

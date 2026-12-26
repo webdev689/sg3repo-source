@@ -93,3 +93,33 @@ vec2 grip(vec3 p) {
   o = near(o, part(max(max(side - .0010, abs(g.y - .0330) - .0050), ax - .0150), PLATE));
   return near(o, part(max(max(side - .0012, abs(g.y + .0480) - .0030), ax - .0150), STEEL));
 }
+// Crimson's own iron sight, about the line of sight and its rear face: a cradle of eight sides, open at the top, on a
+// waisted stem. An ember line burns along the floor of it, and a lit pip on either side stands level with the front
+// bead. `r` is half the opening, `floor` how far below the line the stem reaches, `open` half the gap at the top.
+float eight(vec2 u) { u = abs(u); return max(max(u.x, u.y), (u.x + u.y) * .70710678); }
+vec2 cradle(vec3 p, float r, float floor_, float open) {
+  float o = eight(p.xy), x = abs(p.x), horn = clamp(p.y / r, 0., 1.);
+  // The wall thins toward the two points, and the points are cut on the slant.
+  float wall = .0036 - .0014 * horn, gap = open + .45 * max(0., p.y - r) - x;
+  float ring = max(max(o - r - wall, r - o), p.y > 0. ? gap : -1.);
+  float lean = p.z - .0050 * horn;
+  vec2 d = part(max(ring, abs(lean - .0045) - .0045 + .0012 * horn), PLATE);
+  // A bright inner lip, set back, which the light runs round.
+  d = near(d, part(max(max(max(o - r - .0008, r - .0007 - o), p.y > 0. ? gap + .0004 : -1.), abs(lean - .0052) - .0030), STEEL));
+  float ember = max(max(o - r - .0023, r + .0011 - o), p.y + r * .52);
+  d = near(d, part(max(ember, abs(p.z) - .0004), COPPER));
+  d = near(d, part(slab(vec3(x, p.yz), r + .0009, r + .0026, -.0010, .0010, -.0005, .0010, .0003), HOT));
+  // The stem, and the foot it is pinned to.
+  float drop = -p.y - r, waist = .0052 + .55 * max(0., drop - .0085);
+  d = near(d, part(max(max(x - waist, abs(p.y + (floor_ + r) * .5) - (floor_ - r) * .5), abs(p.z - .0048) - .0040), STEEL));
+  return near(d, part(slab(p, -.0125, .0125, -floor_ - .001, -floor_ + .0035, -.004, .018, .001), PLATE));
+}
+// Its front sight: a blade that tapers to a lit tip, between two short leaning wings.
+vec2 spur(vec3 p, float floor_, float wide) {
+  float x = abs(p.x), down = -p.y / floor_;
+  vec2 d = part(max(max(x - .0024 - .0052 * down * down, abs(p.y + floor_ * .5) - floor_ * .5), abs(p.z) - .004), STEEL);
+  d = near(d, part(slab(p, -.0019, .0019, -.0050, .0002, -.0052, -.0035, .0004), BEAD));
+  float wing = x - wide - .22 * max(0., p.y + floor_ * .55);
+  d = near(d, part(max(abs(wing) - .0030, max(abs(p.z) - .006, max(p.y + .0010, -floor_ - p.y))), PLATE));
+  return near(d, part(slab(p, -wide - .003, wide + .003, -floor_ - .001, -floor_ * .72, -.012, .012, .0012), PLATE));
+}

@@ -2,6 +2,10 @@
 // All measurements in the local gun frame. The guard at the bottom of the
 // barrel is a closed extrusion with a recessed round cap at its forward end.
 uniform float ventLift;
+// The case is as slim as a Dorset receiver. The barrel keeps its roundness, and what the hand holds or a sight clamps to
+// keeps the kit's own width.
+const float SLIM=.76,BORE=.84;
+vec2 slim(vec2 d,float by){return vec2(d.x*by,d.y);}
 
 const vec2 BUTT[8]=vec2[8](
  vec2(-.305,.019),vec2(-.192,.019),vec2(-.162,-.004),vec2(-.056,-.004),
@@ -22,7 +26,49 @@ vec2 stud(vec3 q,float z,float y,float x){
  d=near(d,part(hexz(pin.zyx,.004,0.,.0025),STEEL));
  return near(d,part(hexz(pin.zyx,.0016,.002,.0027),PLATE));
 }
-vec2 solid(vec3 p){
+vec2 hold(vec3 p){
+ vec3 hand=p+vec3(0.,.025,.006);
+ vec2 d=grip(hand);
+ vec3 palm=hand-vec3(0.,-.079,-.025);
+ palm.zy=turn(-.4115)*palm.zy;
+ d=near(d,part(box(palm+vec3(0.,.045,0.),vec3(.020,.011,.027),.006),RUBBER));
+ d=near(d,part(box(palm+vec3(0.,.053,0.),vec3(.019,.004,.026),.002),PLATE));
+ d=near(d,part(box(palm+vec3(0.,.004,0.),vec3(.016,.031,.020),.006),RUBBER));
+ return d;
+}
+vec2 emitter(vec3 p){
+ // The nose sleeve slides towards the receiver to vent the emitter coils.
+ vec2 d=part(rodz(p,.020,.289,.806),STEEL);
+ d=near(d,part(rodz(p,.033,.293,.319),RUBBER));
+ d=near(d,part(rodz(p,.0255,.305,.400),RUBBER));
+ d=near(d,part(max(rodz(p,.028,.320,.394),abs(cell(p.z,.012))-.003),STEEL));
+ d=near(d,part(rodz(p,.026,.322,.394),BEAD));
+ vec3 sleeve=p+vec3(0.,0.,.058*ventLift);
+ d=near(d,part(ringz(sleeve,.030,.004,.309,.402),PLATE));
+ d=near(d,part(ringz(sleeve,.030,.005,.394,.406),STEEL));
+ d=near(d,part(ringz(sleeve,.032,.0025,.315,.322),PLATE));
+ d=near(d,part(ringz(p,.020,.002,.404,.411),RUBBER));
+ // Satin floating barrel and metal shroud with an oblique exit plane.
+ d=near(d,part(rodz(p,.024,.765,.799),RUBBER));
+ float bevel=(p.z-.902-.56*p.y)*.872;
+ float hole=length(vec2(p.z-.811+.23*p.y,p.y+.002))-.014;
+ float shroud=max(max(ringz(p,.026,.006,.777,.921),bevel),-hole);
+ d=near(d,part(shroud,PLATE));
+ d=near(d,part(rodz(p,.0205,.803,.845),RUBBER));
+ d=near(d,part(ringz(p,.019,.002,.845,.858),COPPER));
+ d=near(d,part(max(ringz(p,.026,.0065,.868,.921),abs(bevel+.004)-.004),STEEL));
+ d=near(d,part(ringz(p,.029,.003,.780,.786),PLATE));
+ return d;
+}
+// The folding iron set.
+vec2 top(vec3 p){
+ vec2 d=part(slab(p,-.0150,.0150,.045,.054,-.047,-.018,.002),STEEL);
+ d=near(d,part(max(slab(p,-.0140,.0140,.046,.053,-.007,.245,.001),abs(cell(p.z,.019))-.006),STEEL));
+ d=near(d,part(slab(p,-.012,.012,.041,.054,.256,.284,.002),PLATE));
+ d=near(d,cradle(p-vec3(0.,.070,-.042),.0100,.0185,.0052));
+ return near(d,spur(p-vec3(0.,.070,.272),.0185,.0080));
+}
+vec2 body(vec3 p){
  vec3 q=vec3(abs(p.x),p.yz);
  vec2 d=part(slab(p,-.026,.026,-.070,-.034,.175,.545,.004),PLATE);
  if(p.z<-.008){
@@ -88,26 +134,6 @@ vec2 solid(vec3 p){
                    -slab(p,-.016,.016,-.087,-.036,-.009,.049,.004)),RUBBER));
   d=near(d,part(bar(p,vec2(.018,-.045),vec2(.027,-.077),.004,.005),RUBBER));
   d=near(d,part(slab(p,-.018,.018,-.070,-.039,-.039,.006,.006),RUBBER));
-  vec3 hand=p+vec3(0.,.025,.006);
-  d=near(d,grip(hand));
-  vec3 palm=hand-vec3(0.,-.079,-.025);
-  palm.zy=turn(-.4115)*palm.zy;
-  d=near(d,part(box(palm+vec3(0.,.045,0.),vec3(.020,.011,.027),.006),RUBBER));
-  d=near(d,part(box(palm+vec3(0.,.053,0.),vec3(.019,.004,.026),.002),PLATE));
-  d=near(d,part(box(palm+vec3(0.,.004,0.),vec3(.016,.031,.020),.006),RUBBER));
-#if RAIL==0
-  // Folding iron set, recessed rear notch and one lit front post.
-  d=near(d,part(slab(p,-.025,.025,.045,.054,-.047,-.018,.002),STEEL));
-  float rear=slab(p,-.022,.022,.048,.077,-.043,-.024,.003);
-  float notch=min(max(q.x-.007,.069-p.y),length(p.xy-vec2(0.,.069))-.007);
-  d=near(d,part(max(rear,-notch),RUBBER));
-  d=near(d,part(slab(q,.010,.018,.067,.070,-.044,-.042,.0006),BEAD));
-  d=near(d,part(max(slab(p,-.018,.018,.046,.053,-.007,.245,.001),abs(cell(p.z,.019))-.006),STEEL));
-  d=near(d,part(slab(p,-.014,.014,.041,.058,.256,.284,.002),PLATE));
-  d=near(d,part(slab(p,-.003,.003,.055,.070,.267,.277,.0006),STEEL));
-  d=near(d,part(slab(p,-.002,.002,.066,.070,.266,.269,.0005),BEAD));
-  d=near(d,part(slab(q,.012,.016,.050,.077,.265,.279,.001),STEEL));
-#endif
  }
  if(p.z>.219){
   // Slim lower channel, its exposed trough and recessed nose cap.
@@ -120,27 +146,15 @@ vec2 solid(vec3 p){
   d=near(d,part(rodz(cap,.016,.541,.551),STEEL));
   d=near(d,part(rodz(cap,.012,.550,.553),RUBBER));
   d=near(d,part(rodz(cap,.008,.552,.554),PLATE));
-  // The nose sleeve slides towards the receiver to vent the emitter coils.
-  d=near(d,part(rodz(p,.020,.289,.806),STEEL));
-  d=near(d,part(rodz(p,.033,.293,.319),RUBBER));
-  d=near(d,part(rodz(p,.0255,.305,.400),RUBBER));
-  d=near(d,part(max(rodz(p,.028,.320,.394),abs(cell(p.z,.012))-.003),STEEL));
-  d=near(d,part(rodz(p,.026,.322,.394),BEAD));
-  vec3 sleeve=p+vec3(0.,0.,.058*ventLift);
-  d=near(d,part(ringz(sleeve,.030,.004,.309,.402),PLATE));
-  d=near(d,part(ringz(sleeve,.030,.005,.394,.406),STEEL));
-  d=near(d,part(ringz(sleeve,.032,.0025,.315,.322),PLATE));
-  d=near(d,part(ringz(p,.020,.002,.404,.411),RUBBER));
-  // Satin floating barrel and metal shroud with an oblique exit plane.
-  d=near(d,part(rodz(p,.024,.765,.799),RUBBER));
-  float bevel=(p.z-.902-.56*p.y)*.872;
-  float hole=length(vec2(p.z-.811+.23*p.y,p.y+.002))-.014;
-  float shroud=max(max(ringz(p,.026,.006,.777,.921),bevel),-hole);
-  d=near(d,part(shroud,PLATE));
-  d=near(d,part(rodz(p,.0205,.803,.845),RUBBER));
-  d=near(d,part(ringz(p,.019,.002,.845,.858),COPPER));
-  d=near(d,part(max(ringz(p,.026,.0065,.868,.921),abs(bevel+.004)-.004),STEEL));
-  d=near(d,part(ringz(p,.029,.003,.780,.786),PLATE));
  }
+ return d;
+}
+vec2 solid(vec3 p){
+ vec2 d=slim(body(vec3(p.x/SLIM,p.yz)),SLIM);
+ if(p.z<.358)d=near(d,hold(p));
+#if RAIL==0
+ if(p.z<.358)d=near(d,top(p));
+#endif
+ if(p.z>.219)d=near(d,slim(emitter(vec3(p.xy/BORE,p.z)),BORE));
  return d;
 }

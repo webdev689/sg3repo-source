@@ -177,7 +177,7 @@
     const [x, y] = project(tip);
     const cel = pistol ? carmineCel(shots.at(-1).age * 1000 + 0.000001) : 0;
     const base = [x - SIDE - kick[0], y - kick[1]];
-    const profile = pistol ? carmineProfile(aimed ? undefined : base.map(Math.floor)) : null;
+    const profile = pistol ? carmineProfile(at, tip) : null;
     const arc = profile?.arcs[aimed ? 1 : 0][cel],
       spin = arc ? Math.atan2(arc.b, arc.a) : 0;
     const origin = pistol ? profile.project(profile, cel, base, !!aimed) : base;

@@ -1,6 +1,6 @@
 // Captive power unit. A stepped armor plate protects the charge gauge and
 // leaves a diagonal strip of the black, ribbed heat sink visible.
-vec2 solid(vec3 p){
+vec2 core(vec3 p){
  vec3 q=vec3(abs(p.x),p.yz);
  vec2 d=part(slab(p,-.028,.028,-.160,-.040,.052,.146,.006),RUBBER);
  d=near(d,part(slab(p,-.032,.032,-.081,-.044,.050,.149,.003),PLATE));
@@ -21,3 +21,6 @@ vec2 solid(vec3 p){
  d=near(d,part(hexz((q-vec3(0.,-.141,.072)).zyx,.003,.031,.033),PLATE));
  return d;
 }
+// As slim as the gun it sits in.
+const float SLIM=.76;
+vec2 solid(vec3 p){vec2 d=core(vec3(p.x/SLIM,p.yz));return vec2(d.x*SLIM,d.y);}

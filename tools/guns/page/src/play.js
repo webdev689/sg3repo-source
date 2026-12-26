@@ -81,7 +81,7 @@
       reload,
       live,
       beams,
-      jolt: WORKBENCH.recoilProfile(held),
+      jolt: WORKBENCH.recoilProfile(),
       shot: (shots, aim, kick, loose) => shoot(shots, { ...views[+aim], kick, loose }),
       side: shoot.SIDE,
       quiet: KIT.barrel[fit.barrel].quiet,

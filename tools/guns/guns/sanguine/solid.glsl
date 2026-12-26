@@ -1,10 +1,68 @@
 // Sanguine • fixed receiver, two ported blast doors and twin recoil spars.
 uniform float ventLift;
+// The case is as slim as a Dorset receiver. The barrel keeps its roundness, and what the hand holds or a sight clamps to
+// keeps the kit's own width.
+const float SLIM=.70,BORE=.80;
+vec2 slim(vec2 d,float by){return vec2(d.x*by,d.y);}
 vec2 fastener(vec3 q,float y,float z,float h){
  vec3 pin=q-vec3(h,y,z);
  return near(part(rodx(pin,.007,-.006,.001),RUBBER),part(hexz(pin.zyx,.0048,0.,.0026),STEEL));
 }
-vec2 solid(vec3 p){
+vec2 hold(vec3 p){
+ vec2 d=part(slab(p,-.016,.016,-.067,-.040,-.040,.005,.006),PLATE);
+ // Trigger, tang and standard right-hand grip.
+ d=near(d,part(max(slab(p,-.009,.009,-.090,-.040,-.012,.057,.009),
+                   -slab(p,-.020,.020,-.082,-.033,-.007,.049,.004)),STEEL));
+ d=near(d,part(bar(p,vec2(.021,-.041),vec2(.010,-.073),.003,.005),RUBBER));
+ vec3 hand=p+vec3(0.,.025,.006);
+ d=near(d,part(bar(p,vec2(-.050,-.042),vec2(-.034,-.074),.007,.014),RUBBER));
+ d=near(d,grip(hand));
+ vec3 handle=hand-vec3(0.,-.079,-.025);
+ handle.zy=turn(-.4115)*handle.zy;
+ d=near(d,part(box(handle+vec3(0.,.046,0.),vec3(.020,.009,.025),.0045),STEEL));
+ d=near(d,part(box(handle+vec3(0.,.053,0.),vec3(.018,.004,.023),.002),RUBBER));
+ d=near(d,part(max(box(handle,vec3(.016,.032,.021),.004),abs(cell(handle.y+.012,.028))-.0035),STEEL));
+ return d;
+}
+vec2 muzzle(vec3 p){
+ // Short upper tube over a ported, two-step muzzle shroud.
+ vec3 top=p-vec3(0.,.047,0.);
+ vec2 d=part(rodz(top,.016,.516,.563),PLATE);
+ d=near(d,part(ringz(top,.010,.003,.550,.622),STEEL));
+ d=near(d,part(rodz(top,.008,.553,.614),RUBBER));
+ d=near(d,part(rodz(p,.037,.538,.581),RUBBER));
+ d=near(d,part(ringz(p,.035,.003,.561,.577),PLATE));
+ float hole=length(vec2(p.y,p.z-.627))-.014;
+ d=near(d,part(max(ringz(p,.027,.007,.578,.663),-hole),STEEL));
+ d=near(d,part(rodz(p,.021,.575,.659),RUBBER));
+ d=near(d,part(ringz(p,.025,.006,.660,.671),PLATE));
+ d=near(d,part(ringz(p,.018,.002,.655,.665),COPPER));
+ d=near(d,part(slab(p,-.012,.012,-.054,-.042,.549,.617,.002),STEEL));
+ d=near(d,part(slab(p,-.012,.012,-.082,-.056,.524,.550,.005),PLATE));
+ d=near(d,part(ringz((p-vec3(0.,-.088,.537)).zyx,.012,.003,-.003,.003),STEEL));
+ return d;
+}
+// The sights, on a toothed carry bridge.
+vec2 top(vec3 p){
+ // The carrier stops short of the removable rail. Eleven separate crosscuts.
+ vec2 d=part(slab(p,-.012,.012,.039,.046,.129,.501,.001),STEEL);
+ float teeth=slab(p,-.0135,.0135,.044,.052,.143,.494,.001);
+ d=near(d,part(max(teeth,abs(cell(p.z-.143,.032))-.011),PLATE));
+#if RAIL==0
+ d=near(d,part(bar(p,vec2(-.052,.028),vec2(-.036,.049),.008,.014),PLATE));
+ d=near(d,part(bar(p,vec2(.092,.033),vec2(.080,.049),.008,.013),PLATE));
+ float bridge=slab(p,-.0125,.0125,.044,.052,-.046,.098,.0015);
+ d=near(d,part(max(bridge,abs(cell(p.z+.043,.018))-.0065),PLATE));
+ d=near(d,part(slab(p,-.0105,.0105,.042,.048,-.044,.096,.001),STEEL));
+ d=near(d,cradle(p-vec3(0.,.076,-.050),.0120,.0265,.0066));
+ d=near(d,spur(p-vec3(0.,.076,.537),.0380,.0125));
+#else
+ d=near(d,part(slab(p,-.018,.018,.028,.043,-.052,.148,.002),STEEL));
+ d=near(d,part(slab(p,-.020,.020,.037,.043,-.046,.142,.001),PLATE));
+#endif
+ return d;
+}
+vec2 body(vec3 p){
  vec3 q=vec3(abs(p.x),p.yz);
  // Rear bridge and exposed guide rods. The butt pad is recessed between teeth.
  vec2 d=part(slab(p,-.033,.033,-.043,.034,-.134,.121,.008),PLATE);
@@ -36,48 +94,7 @@ vec2 solid(vec3 p){
   d=near(d,part(slab(q,.029,.033,.033,.035,.004,.055,.001),BEAD));
   d=near(d,part(slab(p,-.041,.041,-.050,.041,.078,.121,.004),PLATE));
   d=near(d,fastener(q,.025,.094,.041));
-  // Trigger, tang and standard right-hand grip.
-  d=near(d,part(max(slab(p,-.009,.009,-.090,-.040,-.012,.057,.009),
-                    -slab(p,-.020,.020,-.082,-.033,-.007,.049,.004)),STEEL));
-  d=near(d,part(bar(p,vec2(.021,-.041),vec2(.010,-.073),.003,.005),RUBBER));
-  vec3 hand=p+vec3(0.,.025,.006);
-  d=near(d,part(slab(p,-.016,.016,-.067,-.040,-.040,.005,.006),PLATE));
-  d=near(d,part(bar(p,vec2(-.050,-.042),vec2(-.034,-.074),.007,.014),RUBBER));
-  d=near(d,grip(hand));
-  vec3 handle=hand-vec3(0.,-.079,-.025);
-  handle.zy=turn(-.4115)*handle.zy;
-  d=near(d,part(box(handle+vec3(0.,.046,0.),vec3(.020,.009,.025),.0045),STEEL));
-  d=near(d,part(box(handle+vec3(0.,.053,0.),vec3(.018,.004,.023),.002),RUBBER));
-  d=near(d,part(max(box(handle,vec3(.016,.032,.021),.004),abs(cell(handle.y+.012,.028))-.0035),STEEL));
  }
-#if RAIL==0
- // A toothed carry bridge with the notch cut through its rear stop.
- d=near(d,part(bar(p,vec2(-.052,.028),vec2(-.032,.069),.010,.021),PLATE));
- d=near(d,part(bar(p,vec2(.092,.033),vec2(.077,.069),.010,.021),PLATE));
- d=near(d,part(slab(p,-.021,.021,.058,.066,-.039,.098,.002),STEEL));
- float bridge=slab(p,-.020,.020,.064,.071,-.042,.098,.0015);
- d=near(d,part(max(bridge,abs(cell(p.z+.043,.018))-.0065),PLATE));
- vec3 back=p-vec3(0.,0.,-.040);
- float notch=min(max(abs(p.x)-.007,.074-p.y),length(p.xy-vec2(0.,.074))-.007);
- d=near(d,part(max(slab(back,-.022,.022,.054,.083,-.012,.010,.003),-notch),STEEL));
- d=near(d,part(slab(q,.008,.020,.069,.080,-.054,-.051,.001),RUBBER));
- d=near(d,part(slab(q,.010,.017,.073,.076,-.055,-.053,.0006),BEAD));
- d=near(d,part(slab(p,-.014,.014,.052,.056,-.051,-.049,.0008),COPPER));
- d=near(d,fastener(q,.060,.084,.021));
- vec3 front=p-vec3(0.,0.,.537);
- d=near(d,part(bar(front,vec2(-.036,.041),vec2(0.,.058),.006,.015),STEEL));
- d=near(d,part(slab(front,-.004,.004,.051,.076,-.006,.005,.001),STEEL));
- d=near(d,part(slab(front,-.0025,.0025,.070,.076,-.007,-.005,.0005),BEAD));
- vec3 ear=vec3(q.x-max(0.,p.y-.059)*.20,p.y,front.z);
- d=near(d,part(slab(ear,.014,.019,.040,.085,-.007,.008,.0015),STEEL));
-#else
- d=near(d,part(slab(p,-.022,.022,.028,.043,-.052,.148,.002),STEEL));
- d=near(d,part(slab(p,-.025,.025,.037,.043,-.046,.142,.001),PLATE));
-#endif
- // The carrier stops short of the removable rail. Eleven separate crosscuts.
- d=near(d,part(slab(p,-.015,.015,.039,.046,.129,.501,.001),STEEL));
- float teeth=slab(p,-.018,.018,.044,.052,.143,.494,.001);
- d=near(d,part(max(teeth,abs(cell(p.z-.143,.032))-.011),PLATE));
  if(p.z>.070&&p.z<.601){
   // Deep black plenum visible behind two rolled stainless oval lips.
   vec3 port=q-vec3(0.,-.012,p.z<.4045?.357:.452);
@@ -121,22 +138,12 @@ vec2 solid(vec3 p){
    d=near(d,part(max(slab(q,.021,.034,.041,.041+.014*ventLift,.15,.359,.001),slots),BEAD));
   }
  }
- if(p.z>.479){
-  // Short upper tube over a ported, two-step muzzle shroud.
-  vec3 top=p-vec3(0.,.047,0.);
-  d=near(d,part(rodz(top,.016,.516,.563),PLATE));
-  d=near(d,part(ringz(top,.010,.003,.550,.622),STEEL));
-  d=near(d,part(rodz(top,.008,.553,.614),RUBBER));
-  d=near(d,part(rodz(p,.037,.538,.581),RUBBER));
-  d=near(d,part(ringz(p,.035,.003,.561,.577),PLATE));
-  float hole=length(vec2(p.y,p.z-.627))-.014;
-  d=near(d,part(max(ringz(p,.027,.007,.578,.663),-hole),STEEL));
-  d=near(d,part(rodz(p,.021,.575,.659),RUBBER));
-  d=near(d,part(ringz(p,.025,.006,.660,.671),PLATE));
-  d=near(d,part(ringz(p,.018,.002,.655,.665),COPPER));
-  d=near(d,part(slab(p,-.012,.012,-.054,-.042,.549,.617,.002),STEEL));
-  d=near(d,part(slab(p,-.012,.012,-.082,-.056,.524,.550,.005),PLATE));
-  d=near(d,part(ringz((p-vec3(0.,-.088,.537)).zyx,.012,.003,-.003,.003),STEEL));
- }
+ return d;
+}
+vec2 solid(vec3 p){
+ vec2 d=slim(body(vec3(p.x/SLIM,p.yz)),SLIM);
+ if(p.z<.147)d=near(d,hold(p));
+ d=near(d,top(p));
+ if(p.z>.479)d=near(d,slim(muzzle(vec3(p.xy/BORE,p.z)),BORE));
  return d;
 }

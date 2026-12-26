@@ -46,10 +46,10 @@ const jobs = (gun, solid, P, write) =>
   Object.entries(eyes(gun)).flatMap(([id, eye]) => {
     const done = (key, rows, faults) => {
       if (!gun.pistol) return write(key, rows, faults);
-      // The handgun projector sits eight rows below centre before the range crops to the mark.
+      // A handgun's sights sit eight rows below centre before the range crops to the mark.
       write(
         key,
-        rows.map((_, p) => (p < 67 * W ? 0 : rows[p - 8 * W])),
+        rows.map((_, p) => (p < 8 * W ? 0 : rows[p - 8 * W])),
         faults,
       );
     };

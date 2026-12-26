@@ -273,6 +273,8 @@
     const turn = (playing = ++sequence),
       claret = hasVents();
     const startSound = window.armoryCue?.(frame(), 'fire', model());
+    if (sidearm()) await opened(gun());
+    if (turn !== playing) return;
     const plan = prepareShot(performance.now() | 0);
     const sound = await startSound;
     if (turn !== playing) return;

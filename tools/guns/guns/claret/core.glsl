@@ -1,6 +1,6 @@
 // Claret's transverse cell. Both faces are built from the same radial section.
 // The upper arc nests inside the receiver, so the socket holds the drum throughout venting.
-vec2 solid(vec3 p){
+vec2 core(vec3 p){
   vec2 u=abs(vec2(p.z-.108,p.y+.080));
   float r=length(u), x=abs(p.x);
   float bound=max(r-.054,x-.045);
@@ -34,3 +34,6 @@ vec2 solid(vec3 p){
   d=near(d,part(max(r-.014,x-.043),BEAD));
   return near(d,part(max(r-.010,x-.044),HOT));
 }
+// As slim as the gun it sits in.
+const float SLIM=.68;
+vec2 solid(vec3 p){vec2 d=core(vec3(p.x/SLIM,p.yz));return vec2(d.x*SLIM,d.y);}

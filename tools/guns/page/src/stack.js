@@ -53,7 +53,8 @@ function stack(gun, hand, skin, coat, { R, T, offset = 0 }, w = 192, h = 108, st
           tall = 0;
         if (x && e < w) for (let c = x; c < e; c++) tall = Math.max(tall, h - 1 - roof(c));
         const deep = !arm || tall <= 12 ? h : 12 - (tall - 12) * 6;
-        if (x && e < w)
+        // An opening more than a sliver both ways is a real one, however low the arm.
+        if (x && e < w && !(arm && Math.min(tall, e - x) > 5))
           for (let c = x; c < e; c++) {
             const y = roof(c),
               top = y * w + c;
