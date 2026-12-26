@@ -68,6 +68,18 @@ test('the Meerkat is drawn as large as the rules make it', () => {
   assert.equal(SCALE, one('vehicle.rs', 'MEERKAT_SCALE'));
 });
 
+test("a gate's way and bars, and the Repair Tool's hands and bit, are the room's", () => {
+  const drawn = (file: string, name: string) =>
+    Number(new RegExp(`\\b${name} = ([\\d.]+)`).exec(source(`client/src/mission/${file}`))?.[1]);
+  for (const [file, name, theirs, constant] of [
+    ['scene/holdWorld.ts', 'opening', 'hold.rs', 'OPENING'],
+    ['scene/holdWorld.ts', 'tall', 'hold.rs', 'BARS'],
+    ['arms/repairTool.ts', 'raises', 'repairs.rs', 'RAISES'],
+    ['arms/repairTool.ts', 'ramp', 'repairs.rs', 'BRACE'],
+  ] as const)
+    assert.equal(drawn(file, name), one(theirs, constant), name);
+});
+
 test("the stores stand where the room's do", () => {
   const theirs = [...rust('tables.rs').matchAll(/store\(([-\d.]+), ([-\d.]+), (\d+), (true|false)\)/g)].map(
     ([, x, z, id, cell]) => ({ x: Number(x), z: Number(z), id: Number(id), type: cell === 'true' ? 'cell' : 'aid' }),
