@@ -38,6 +38,8 @@ export function pickFor(id: string): ArtName | '' | undefined {
 }
 
 const RATE = 24_000;
+/** How long a pick that failed is left before a shot asks for it again. */
+const AGAIN_MS = 10_000;
 /** Where the whistle in each maker's heavy strike stands 0.14 s in, Hz; it falls at one rate in all four. */
 const WHISTLE: Readonly<Record<string, number>> = { Crimson: 398, Jovian: 445, Saturnian: 539, Dorset: 352 };
 /** The heavy strike `id` without the ring and the falling whistle of its wind-up, which the owner heard as weird: a
@@ -85,14 +87,16 @@ export class ArmorySound {
     return this.pending.then(() => this.warm(audio, load, Object.keys(this.sheet!.index.takes)));
   }
 
-  /** Decodes the picks of `takes` not heard yet. One that fails leaves the kit's own take, and is asked for again. */
+  /** Decodes the picks of `takes` not heard yet. One that fails leaves the kit's own take, and is asked for again after
+   *  a while, not at each shot until then. */
   private async warm(audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio, takes: readonly string[]) {
     const cold = new Set(takes.map(pickFor).filter((pick) => pick && !this.picked.has(pick)) as ArtName[]);
     const fetched = async (pick: ArtName) => {
       const buffer = await load(pick)
         .then((bytes) => audio.decodeAudioData(bytes))
         .catch(() => undefined);
-      if (buffer) this.picked.set(pick, buffer);
+      if (!buffer) return void setTimeout(() => this.coming.delete(pick), AGAIN_MS);
+      this.picked.set(pick, buffer);
       this.coming.delete(pick);
     };
     await Promise.all(
