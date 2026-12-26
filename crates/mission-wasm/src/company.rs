@@ -113,7 +113,7 @@ pub extern "C" fn company_events() -> u64 {
 /// The mission as the player sees it (`Page::state`), handed over; `null` without one.
 #[unsafe(no_mangle)]
 pub extern "C" fn company_state() -> u64 {
-    door::hand_over(with_page(Page::state).unwrap_or_else(|| "null".to_owned()).into_bytes())
+    door::hand_over(crate::after_marks(|marks| with_page(|page| page.state(marks))).into_bytes())
 }
 
 /// How many of the room's ticks wait to be taken, while the page catches up with it.

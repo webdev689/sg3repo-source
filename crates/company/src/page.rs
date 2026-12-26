@@ -6,6 +6,7 @@ use crate::turn::{Frame, Pen, Reader, Taken, Turn};
 use alloc::collections::VecDeque;
 use alloc::string::String;
 use alloc::vec::Vec;
+use mission::parts::Mark;
 use mission::squad::{Place, Word};
 use mission::{Event, Input, Run};
 use rules::TICK_HZ;
@@ -238,10 +239,10 @@ impl Page {
         core::mem::take(&mut self.said)
     }
 
-    /// What the page shows, as its own player's (`Run::state_json`).
-    pub fn state(&mut self) -> String {
+    /// What the page shows, as its own player's, but for `marks` where it has them already (`Run::state_after`).
+    pub fn state(&mut self, marks: &mut Vec<Mark>) -> String {
         let seat = self.seat;
-        self.shown.eased(&self.off, |run| run.seen_by(seat, |run| run.state_json()))
+        self.shown.eased(&self.off, |run| run.seen_by(seat, |run| run.state_after(marks)))
     }
 
     /// Whether the page's run came out otherwise than the room's, which it never should: it must begin again.

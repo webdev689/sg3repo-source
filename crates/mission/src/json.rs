@@ -214,6 +214,10 @@ pub trait Sink {
     fn raw(&mut self, text: &str);
     /// A number.
     fn number(&mut self, value: f64);
+    /// Whether it is a fingerprint, which takes what a page has no use for too.
+    fn prints(&self) -> bool {
+        false
+    }
     /// A field's name, after a comma where something came before it.
     fn key(&mut self, comma: bool, key: &str) {
         self.raw(if comma { ",\"" } else { "\"" });
@@ -277,8 +281,9 @@ impl Text {
     }
 }
 
-/// FNV-1a over what would be written, each number by its eight little-endian bytes rather than its digits: two
-/// states with the same fingerprint wrote the same text, to the bit of every number.
+/// FNV-1a over what would be written, each number by its eight little-endian bytes rather than its digits, and over
+/// what the text leaves out (`Writer::unseen`): two states with the same fingerprint are the same, to the bit of every
+/// number.
 #[derive(Debug)]
 pub struct Fingerprint(pub u64);
 
@@ -303,6 +308,10 @@ impl Sink for Fingerprint {
 
     fn number(&mut self, value: f64) {
         self.bytes(&value.to_bits().to_le_bytes());
+    }
+
+    fn prints(&self) -> bool {
+        true
     }
 }
 
@@ -345,6 +354,13 @@ impl<'sink> Writer<'sink> {
         self.text("", key);
         self.sink.raw(":");
         self.fresh = true;
+    }
+
+    /// What no page reads, which `write` writes into a fingerprint and no text has.
+    pub fn unseen(&mut self, write: impl FnOnce(&mut Self)) {
+        if self.sink.prints() {
+            write(self);
+        }
     }
 
     /// Opens an object (`{`) or an array (`[`).

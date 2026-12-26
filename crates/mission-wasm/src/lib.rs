@@ -11,14 +11,18 @@ mod field;
 use mission::json::{Text, Value, Writer, parse};
 use mission::land::Land;
 use mission::operation::Operation;
+use mission::parts::Mark;
 use mission::profile::normalize;
 use mission::squad::Kits;
 use mission::{Input, Options, Run};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 thread_local! {
     /// The instance's run. WebAssembly here has one thread, so this is the module's own.
     static RUN: RefCell<Option<Run>> = const { RefCell::new(None) };
+    /// The marks the page was last handed, of whichever run, which it keeps: they seldom change, and a state has them
+    /// only once they have.
+    static MARKS: Cell<Vec<Mark>> = const { Cell::new(Vec::new()) };
 }
 
 /// What became of a make, as `mission_make` answers it.
@@ -140,10 +144,18 @@ pub fn events() -> String {
     .unwrap_or_else(|| "[]".to_owned())
 }
 
-/// The run's state as JSON (`Run::state_json`); `null` without a run.
+/// The state `read` writes after the marks the page has (`Run::state_after`); `null` where it writes none.
+fn after_marks(read: impl FnOnce(&mut Vec<Mark>) -> Option<String>) -> String {
+    let mut marks = MARKS.take();
+    let state = read(&mut marks);
+    MARKS.set(marks);
+    state.unwrap_or_else(|| "null".to_owned())
+}
+
+/// The run's state as JSON, but for the marks where the page has them already; `null` without a run.
 #[must_use]
 pub fn state() -> String {
-    with_run(|run| run.state_json()).unwrap_or_else(|| "null".to_owned())
+    after_marks(|marks| with_run(|run| run.state_after(marks)))
 }
 
 /// The run's file as JSON, as the reference saves it; `null` without a run.

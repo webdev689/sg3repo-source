@@ -542,7 +542,7 @@ pub fn fingerprint() -> u64 {
     let mut print = Fingerprint::default();
     while pilot.fly() {
         let mut out = Writer::new(&mut print);
-        pilot.run.write(&mut out);
+        pilot.run.write(&mut out, true);
         for event in pilot.run.drain() {
             event.write(&mut out);
         }

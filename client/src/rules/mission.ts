@@ -282,7 +282,6 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly hitKind: '' | 'hit' | 'kill' | 'guard';
   readonly incoming?: readonly { readonly born: number; readonly bearing: number; readonly loss: number }[];
   readonly from: number | null;
-  readonly n: number;
   readonly marks: readonly {
     readonly x: number;
     readonly z: number;
@@ -333,15 +332,12 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly aim: number;
   readonly recoil: number;
   readonly walk: number;
-  readonly stepTimer: number;
   readonly door: number;
   readonly kills: number;
   readonly alarm: number;
   readonly used: Readonly<Record<string, number>>;
   readonly repair: number;
   readonly amount: number | null;
-  readonly chain: number;
-  readonly lastKill: number;
   readonly frag: {
     readonly x: number;
     readonly y: number;
@@ -371,8 +367,6 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly profile: MissionFile;
   readonly options: MissionOptions;
   readonly saved: MissionFile | null;
-  readonly random: number;
-  readonly scatter: number;
 }
 
 /** A run of the mission. */
@@ -407,7 +401,7 @@ const TICKED = ['ticked', 'no run', 'not an input', 'busy'];
 
 /** The mission of the compiled `mission-wasm` module. Throws if the module is not its door: other exports. */
 export function missionFrom(module: WebAssembly.Module): Mission {
-  const { exports, lent, handed, read } = missionWasm(module);
+  const { exports, lent, handed, read, state } = missionWasm(module);
   return {
     make(saved, options, seed) {
       const made = handed({ saved, options, seed }, (address, length) => exports.mission_make(address, length));
@@ -425,7 +419,7 @@ export function missionFrom(module: WebAssembly.Module): Mission {
       if (deployed !== 0) throw new Error(`mission.wasm refused to deploy: ${DEPLOYED[deployed] ?? String(deployed)}`);
     },
     events: () => read(exports.mission_events()) as MissionEvent[],
-    state: () => read(exports.mission_state()) as MissionState | null,
+    state: () => state(exports.mission_state()),
     profile: () => read(exports.mission_profile()) as MissionFile | null,
     fingerprint: () => BigInt.asUintN(64, exports.mission_fingerprint()),
     agreement: () => BigInt.asUintN(64, exports.mission_agreement()),
