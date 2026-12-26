@@ -3,6 +3,7 @@
 import { FrameGuard } from '../../client/src/gpu/frameGuard.ts';
 import { configureCanvas, requestDevice, watchDevice } from '../../client/src/gpu/start.ts';
 import { flora, panthers, rgba, species } from '../../client/src/mission/field/kit.ts';
+import { understory } from '../../client/src/mission/field/understory.ts';
 import { deploy, type Deployment } from '../../client/src/mission/operations/deployments.ts';
 import { paintField } from '../../client/src/mission/operations/ecology.ts';
 import { FieldDamage, fieldRay } from '../../client/src/mission/operations/fieldDamage.ts';
@@ -13,6 +14,7 @@ import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion, type Region } from '../../client/src/mission/operations/regions.ts';
 import { forecast, operationScene } from '../../client/src/mission/operations/scene.ts';
 import type { Camera, FieldG, Picture } from '../../client/src/mission/render/g.ts';
+import { plantSheet } from '../../client/src/mission/render/foliage.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
 import type { Answer, Ask, Draw } from './messages.ts';
 import { shot, walkEye } from './views.ts';
@@ -71,6 +73,7 @@ async function start(ask: Extract<Ask, { type: 'start' }>) {
       species.map(({ rect }) => rect),
       flora,
     ),
+    atlas(ask.understory, [plantSheet], understory),
     atlas(ask.convoy, headings, panthers),
   ]);
   const pen = await renderer(device, () => context.getCurrentTexture(), undefined, true);

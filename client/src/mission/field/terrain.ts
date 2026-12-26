@@ -2,10 +2,10 @@
 // stains, rocks and crystals the rest of Raum builds from.
 import type { Colour, G, Point } from '../render/g.ts';
 import { apron, height, roadZ, xs, zs } from './ground.ts';
+import { fringe, rooted, shoulder, yardEdges, type Footprints } from './fringes.ts';
 import {
   abs,
   cos,
-  flora,
   floor,
   ground,
   hypot,
@@ -206,11 +206,7 @@ export function terrain(g: G): void {
   // Mixing small ground cover into stands ties roots to the terrain. Group by
   // species to avoid per-blade texture changes.
   const grove: { k: number; x: number; z: number; h: number }[] = [];
-  function plant(k: number, x: number, z: number, s: number): void {
-    if (apron(x, z, 1) || abs(z - roadZ) < 6) return;
-    // Keep the three approach lanes through the shoulder free of reeds.
-    // Do this after sampling so the rest of the seeded grove is unchanged.
-    if (z > -151 && z < -145 && abs(x) < 15) return;
+  function stand(k: number, x: number, z: number, s: number): void {
     const h = species[k]!.meters * s;
     grove.push({ k, x, z, h });
   }
@@ -221,21 +217,34 @@ export function terrain(g: G): void {
     const v = sin(x * 0.19 + z * 0.1) + cos(z * 0.24 - x * 0.06);
     const family = abs(x) < 25 && z > -100 ? 8 : v > 0.52 ? 0 : v < -0.48 ? 8 : 4;
     const k = rand() < 0.18 ? 0 : rand() < 0.51 ? 1 : 2;
-    plant(k + family, x, z, R(0.6, 1.28));
-    if (i % 2 === 0) plant(family + 3, x + 1.6, z - 0.3, R(0.68, 1.3));
+    stand(k + family, x, z, R(0.6, 1.28));
+    if (i % 2 === 0) {
+      const a = x * 0.68 + z * 0.13,
+        reach = 1.22 + sin(z) * 0.47;
+      stand(family + 3, x + reach * sin(a), z + reach * cos(a), R(0.68, 1.3));
+    }
   }
   for (let i = 0; i < 138; i++) {
-    const flank = (i % 2 ? 1 : -1) * R(49.3, 59);
-    plant((i % 3) * 4 + (i % 11 === 0 ? 0 : 1 + (i % 3)), flank, R(-144, -86), R(0.48, 1.26));
+    // Mineral fans infect nearby growth. A stand can carry all three sizes of understory.
+    const flank = (i % 2 ? 1 : -1) * R(49.3, 59),
+      z = R(-144, -86);
+    const nearFan = flank < 0 ? abs(z + 94) < 11 : abs(z + 116) < 8;
+    const row = nearFan ? 8 : sin(z * 0.33 + flank * 0.1) > 0 ? 0 : 4;
+    stand(row + (i % 11 === 0 ? 0 : 1 + (i % 3)), flank, z, R(0.48, 1.26));
   }
   for (const { k, x, z, h } of grove.sort((a, b) => a.k - b.k)) {
-    const c = flora[k];
-    if (c) g.sprite(c, x, height(x, z) - h * 0.026, z, (h * c.width) / c.height, h);
+    if (!rooted(g, k, x, z, h, shoulder)) continue;
+    // Broken ground under arches and sedges near the walk. Leave the distant silhouettes alone.
+    if (abs(x) < 73 && z > -171 && (k % 4 === 0 || k % 4 === 3)) {
+      const angle = x - z * 0.71,
+        spread = k % 4 ? 0.54 : 1.34;
+      fringe(g, x + spread * cos(angle), z + spread * sin(angle), k - (k % 4), shoulder, 0.94 + 0.23 * cos(x + z));
+    }
   }
 }
 
 /** Small pebbles settle into new impact hollows; they never float over the cuts. */
-export function grit(g: G, depth: (x: number, z: number) => number) {
+export function grit(g: G, depth: (x: number, z: number) => number, panels: Footprints = []) {
   for (let i = 0; i < 255; i++) {
     const x = R(-44, 44),
       z = R(-141, -89),
@@ -243,4 +252,5 @@ export function grit(g: G, depth: (x: number, z: number) => number) {
     if (hypot(x, z + 101) < 3.1) continue;
     rock(g, x, -depth(x, z), z, r, r * 0.47, r * 0.76, true);
   }
+  yardEdges(g, depth, panels);
 }

@@ -1,7 +1,7 @@
 // What stands on a stretch of road once the Axis has passed over it: fans of red crystal, cords and ribs of flesh
-// grown over the paving, and the plants it keeps.
+// grown over the paving. The plants share their footing with the unturned verge in roadTiles.ts.
 import type { RoadState } from '../../rules/vehicles.ts';
-import { cos, flora, floor, max, pick, R, rand, sin, species, tau, vein, type V } from '../field/kit.ts';
+import { cos, floor, pick, R, rand, sin, tau, vein, type V } from '../field/kit.ts';
 import { marrow, scab, tendril } from '../field/infection.ts';
 import { crystal } from '../field/terrain.ts';
 import { FINISH } from '../render/geometry.ts';
@@ -155,16 +155,4 @@ export function overgrow(g: G, road: RoadState, index: number, spared?: Wave['sp
     g.rod([x, y - 0.2, z], [x + R(-0.2, 0.2), y + R(0.5, 1.4), z], 0.3, vein[3]!, 6);
     g.box(x, y + 1.1, z, 0.24, 0.24, 0.24, lit(0xffb27a), R(0, 3), R(0, 1));
   }
-  const first = max(
-    0,
-    species.findIndex(({ id }) => id.startsWith('axis')),
-  );
-  if (flora.length)
-    for (let i = 0; i < 26; i++) {
-      const [x, y, z] = at((rand() < 0.5 ? -1 : 1) * (5 + 62 * rand() ** 1.7), z0 - TILE * rand());
-      const kind = first + floor(rand() * 4),
-        plant = species[kind]!,
-        h = plant.meters * R(0.7, 1.5);
-      g.sprite(flora[kind]!, x, y - 0.06, z, (h * plant.rect[2]) / plant.rect[3], h, undefined, true);
-    }
 }

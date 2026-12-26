@@ -54,6 +54,13 @@ export interface Gate extends XZ {
   yaw: number;
 }
 export type CarKind = 'car' | 'van' | 'truck' | 'bus';
+export const carSize: Record<CarKind, readonly [number, number, number]> = {
+  car: [4.5, 1.4, 1.86],
+  van: [5.6, 2.2, 2.1],
+  truck: [8.4, 3.2, 2.5],
+  bus: [12, 3.2, 2.6],
+};
+
 export interface Car extends XZ {
   yaw: number;
   kind: CarKind;

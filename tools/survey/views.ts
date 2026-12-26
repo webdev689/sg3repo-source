@@ -2,6 +2,7 @@
 import type { Deployment } from '../../client/src/mission/operations/deployments.ts';
 import type { FieldDamage } from '../../client/src/mission/operations/fieldDamage.ts';
 import { galleryCamera } from '../../client/src/mission/operations/gallery.ts';
+import { defaults } from '../../client/src/mission/operations/geography.ts';
 import { distance, type XZ } from '../../client/src/mission/operations/land.ts';
 import type { Station } from '../../client/src/mission/operations/layout.ts';
 import { orders, type SiteKind } from '../../client/src/mission/operations/provinces.ts';
@@ -18,6 +19,7 @@ type Spot = XZ & { y: number };
 const labels: Record<string, string> = {
   ...landmarkNames,
   ...cityLabels,
+  growth: 'Ground cover',
   rail: 'Roadside cover',
   hollow: 'Hunt basin',
   asphalt: 'Broken asphalt',
@@ -45,6 +47,21 @@ export const roadViews: Record<RoadStyle, string> = {
 export const subject = (key: string) => key.split('-')[0]!;
 export const title = (key: string) => labels[subject(key)] ?? orders[subject(key) as SiteKind][0];
 
+// Fixed camera marks on one reproducible survey of each terrain. These only choose the lens. The region,
+// rooted plants and rubble are exactly those of the mission, including the effects of a blast.
+const plots = {
+  spore: [-400.97, -93.43],
+  frost: [-104.59, 243.12],
+  cinder: [29.2, 223.08],
+  ocean: [460.9, 105.52],
+  desert: [-7.13, -102.87],
+  crystal: [368.5, 366.11],
+  storm: [-80.66, 500],
+} as const;
+export const studySeed = 7314;
+export const hasPlot = (op: Deployment) =>
+  op.seed === studySeed && op.radius === 1024 && op.shape === defaults[op.province.terrain] && !heldPlace(op);
+
 /** Every view a region has, in the groups the menu lists. */
 export function viewGroups(op: Deployment): [string, string[]][] {
   const styles = new Set(op.roads.filter((r) => !r.street).map((r) => roadStyle(op, r, op.roads.indexOf(r))));
@@ -62,7 +79,16 @@ export function viewGroups(op: Deployment): [string, string[]][] {
         ...(op.tunnel.length ? ['hairpin', 'pass'] : []),
       ],
     ],
-    ['Land', ['wide', 'over', 'ridge', ...(op.brief.mode === 'Boss hunt' ? ['hollow'] : [])]],
+    [
+      'Land',
+      [
+        ...(hasPlot(op) ? ['growth'] : []),
+        'wide',
+        'over',
+        'ridge',
+        ...(op.brief.mode === 'Boss hunt' ? ['hollow'] : []),
+      ],
+    ],
   ];
   return groups.filter(([, keys]) => keys.length);
 }
@@ -112,6 +138,17 @@ export function shot(op: Deployment, key: string, u = 0): Camera {
     return look([x, y, z], to, fov);
   };
 
+  if (kind === 'growth' && hasPlot(op)) {
+    const [x, z] = plots[op.province.terrain];
+    // Track the same clump from boot level to standing height. Keep the centre sight on nearby soil.
+    const t = u - 0.41,
+      angle = t * 0.94,
+      back = 2.8 + t * 1.42;
+    const target = { x, y: land(x, z - 2.8) + 0.15, z: z - 2.8 };
+    const px = x - Math.sin(angle) * back,
+      pz = target.z + Math.cos(angle) * back;
+    return look([px, land(px, pz) + 0.85 + 0.84 * u * u, pz], target, 0.72 + 0.4 * u);
+  }
   if (kind === 'gallery') return galleryCamera(op, u);
   const town = op.landmarks.find((h) => h.city)?.city;
   if (town && cityKeys.includes(kind)) {
@@ -259,5 +296,18 @@ export function routeCamera(
     let high = y + 63;
     for (let j = 1; j <= 6; j++) high = Math.max(high, site.height(x, z + 8 * j) + 44);
     return { x, y: high, z: z + 48, yaw: 0, pitch: Math.atan2(y - high, 48), fov: 1.11 };
+  };
+}
+
+/** A short arc round a living stand. Free look stays at the selected height until the player walks. */
+export function plotRail(op: Deployment) {
+  const at = (t: number) => shot(op, 'growth', t);
+  return {
+    seconds: 12,
+    at,
+    says(t: number) {
+      const p = at(t);
+      return (p.y - op.height(p.x, p.z)).toFixed(2) + ' m above ground';
+    },
   };
 }

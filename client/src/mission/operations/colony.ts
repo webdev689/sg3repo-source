@@ -16,6 +16,7 @@ import {
   yellow,
   type SiteKit,
 } from './siteKit.ts';
+import type { Cleared } from './clearance.ts';
 import type { Terrain } from './provinces.ts';
 
 export const sides = [-1, 1] as const;
@@ -23,7 +24,7 @@ export const asphalt = 0x424344;
 export const char = 0x292528;
 export const glass = glazed(0x23373b);
 
-export function colony(kit: SiteKit, terrain: Terrain) {
+export function colony(kit: SiteKit, terrain: Terrain, cleared?: Cleared) {
   const { box, tri, quad, bar, rnd, drum } = kit;
   const palettes: Record<Terrain, readonly [number, number, number]> = {
     spore: [0x547060, 0xbd7240, 0xc0b393],
@@ -145,6 +146,21 @@ export function colony(kit: SiteKit, terrain: Terrain) {
       if (rnd() < 0.45) kit.crate(u, z, paint, 0.97);
     }
   }
-  return { ...kit, terrain, paint, accent, wallTint, breach, rubble, stain, light, fence, tank, awning, caseLine };
+  return {
+    ...kit,
+    terrain,
+    cleared,
+    paint,
+    accent,
+    wallTint,
+    breach,
+    rubble,
+    stain,
+    light,
+    fence,
+    tank,
+    awning,
+    caseLine,
+  };
 }
 export type Colony = ReturnType<typeof colony>;

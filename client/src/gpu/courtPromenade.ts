@@ -99,15 +99,26 @@ export function promenade(city: City, mesh: DistrictMesh, index: number, palette
     }
     const clumps = Math.ceil(length / 0.38);
     for (let i = 0; i < clumps; i++) {
-      const along = z + ((i + 0.5) / clumps - 0.5) * (length - 0.27);
-      const h = 0.53 + 0.134 * Math.sin(i * 1.9 + offset);
-      city.flora.push([...mesh.world(x - out * 0.23, top, along), 0.69, h, 'fern.' + ((i + index) % 4)]);
+      // Stagger the short inner row against taller blooms. Keep the two roots inside the soil even at the ends.
+      const phase = z + i * 2.17 + index;
+      const along = z + ((i + 0.5) / clumps - 0.5) * (length - 0.27) + 0.055 * Math.cos(phase);
+      const h = 0.49 + 0.13 * Math.sin(i * 1.9 + offset);
       city.flora.push([
-        ...mesh.world(x + out * 0.18, top, along + 0.063),
-        0.83,
-        h + 0.18,
-        flower + '.' + ((i + 2) % 4),
+        ...mesh.world(x - out * (0.23 + 0.07 * Math.sin(phase)), top, along),
+        0.39 + 0.53 * h,
+        h,
+        'fern.' + ((i + index) % 4),
       ]);
+      city.flora.push([
+        ...mesh.world(x + out * (0.16 + 0.09 * Math.cos(phase)), top, along + 0.089),
+        0.8 + 0.08 * Math.sin(phase),
+        0.68 + 0.16 * Math.cos(phase * 0.56),
+        flower + '.' + ((i + 2 + index) % 4),
+      ]);
+      // Short chips interrupt the exposed soil at the inner edge. Half their height is buried in the bed.
+      const chip = x - out * (0.413 + 0.049 * Math.sin(phase * 1.77));
+      const size = 0.054 + 0.016 * Math.cos(phase * 1.23);
+      mesh.box(chip, top + 0.018, along, size, size * 0.53, size * 1.72, i % 3 ? '#655044' : '#936e4f', 4, phase);
     }
   }
   switch (index) {
@@ -132,13 +143,16 @@ export function promenade(city: City, mesh: DistrictMesh, index: number, palette
       for (const side of sides) bed(6.25, -5.85 + side * 1.29, 1.21, 0.5, 'leaf');
       break;
     case 2: {
-      bed(6.15, -6.42, 3.88, 0.59, 'mallow');
+      const planter = 6.15,
+        rim = 0.59;
+      bed(planter, -6.42, 3.88, rim, 'mallow');
       bed(6.88, -15.49, 2.34, 0.49, 'leaf');
       const height = 3.27;
       city.flora.push([...mesh.world(out * 6.88, 0.491, -15.49), (height * 212) / 192, height, 'copper.2']);
       for (let i = 0; i < 6; i++) {
-        const h = 0.29 + 0.15 * Math.sin(i * 3.74);
-        city.flora.push([...mesh.world(out * 5.483, 0.599 - h, -8.03 + i * 0.64), 0.37, h, 'trailing.' + (i % 4)]);
+        const h = 0.44 + 0.11 * Math.sin(i * 3.74);
+        const anchor = mesh.world(out * (planter - 0.644), rim - h, -8.03 + i * 0.64);
+        city.flora.push([...anchor, 0.69 * h, h, 'trailing.' + (i % 4), Math.PI / 2]);
       }
       beacon(mesh, out * 6.88, -17.16, palette);
       break;

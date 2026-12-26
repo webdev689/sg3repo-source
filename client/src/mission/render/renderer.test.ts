@@ -623,3 +623,33 @@ test('a falling soldier casts the full cell with the spray filter enabled', asyn
   assert.deepEqual([...vertices.data.slice(0, 8)], [1, 0, -3, -2, 2, 2, 0, 0]);
   assert.deepEqual([...vertices.data.slice(16, 24)], [1, 0, -3, 2, 0, 2, 1, 1]);
 });
+
+test('the 32 ground-cover cells use one upload, one draw and no mip smaller than a cell per texel', async () => {
+  const { g, passes, uploads, copies } = await made();
+  const page = picture('understory', 256, 512);
+  for (let turn = 0; turn < 2; turn++) {
+    g.begin({ ...CAM, yaw: turn }, true);
+    g.cache('bed', () => {
+      for (let cell = 0; cell < 32; cell++)
+        g.sprite(page, cell, 0, -7, 0.5, 0.25, undefined, { cell, mirror: cell % 2 === 0, tint: 0xe1d2c3 });
+    });
+    g.end();
+    const steps = passes.at(-1)!;
+    assert.deepEqual(steps.filter((s) => 'draw' in s).slice(1), [{ draw: 32 * 6, first: 0 }]);
+    const saved = steps.find((s) => 'vertices' in s);
+    assert.ok(saved);
+    const data: Float32Array = saved.vertices.data;
+    for (let i = 0; i < 32; i++) {
+      const start = i * 48;
+      assert.deepEqual(
+        [...data.slice(start + 3, start + 8)],
+        [i % 2 === 0 ? -0.5 : 0.5, -0.25, 0xe1d2c3, 2 * (i + 1), 0],
+      );
+      assert.equal(data[start + 14], 2 * (i + 1) + 1);
+      assert.equal(data[start + 23], 1);
+    }
+  }
+  assert.equal(uploads.length, 1);
+  assert.equal(uploads[0]![1].mipLevelCount, 7);
+  assert.equal(copies.length, 6);
+});

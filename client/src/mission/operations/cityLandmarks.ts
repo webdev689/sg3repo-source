@@ -1,7 +1,9 @@
 // The one thing each ward is known by. From any roof or street end at least one of these shows, and no two share a
 // silhouette, so the eye always knows which way it faces: the spire, the cooling towers, the vaulted hall, the gantry,
 // the park, the crane over the frame that never got finished, and the growth that came down on the housing.
-import { flora, cos, sin, tau } from '../field/kit.ts';
+import { cos, sin, tau } from '../field/kit.ts';
+import { plant as herb, sprig } from '../field/understory.ts';
+import { gardenRow } from './groundCover.ts';
 import { storey, type Building, type Form } from './cityPlan.ts';
 import type { Stage } from './breakable.ts';
 import { houses, lookOf } from './buildings.ts';
@@ -17,25 +19,43 @@ const paving = 0x6b6c68;
 /** The world's own planting: living, dry, or a little of each. */
 export function plant(c: Colony, x: number, y: number, z: number, kind: number, size = 1): void {
   const row = c.terrain === 'spore' || c.terrain === 'ocean' ? 0 : 4;
-  const picture = flora[row + kind];
-  if (!picture) return;
-  const h = [6.4, 1.8, 1.1, 0.42][kind]! * size,
-    w = [5.6, 1.9, 1.5, 1.4][kind]! * size;
-  const [u, v, q] = c.p(x, y, z);
-  c.g.sprite(picture, u, v, q, w, h, undefined, true);
+  const h = [6.4, 1.8, 1.1, 0.42][kind]! * size;
+  const root = c.p(x, y, z);
+  if (c.cleared?.(root[0], root[2])) return;
+  herb(c.g, row + kind, ...root, h, tone(0xffffff, c.paint, 0.1));
+}
+
+/** Short plants tucked around a street tree or along a raised trough. */
+export function border(c: Colony, x: number, y: number, z: number, w: number, d: number, seed: number) {
+  const side = Math.max(2, Math.round((w + d) * 0.8)),
+    row = gardenRow(c.terrain);
+  for (let i = 0; i < side; i++) {
+    const along = ((i + 0.2 + 0.6 * hash(seed, 16, i)) / side - 0.5) * (Math.max(w, d) - 0.54),
+      cross = (i % 2 ? 1 : -1) * (0.22 + 0.19 * hash(seed, 17, i)) * (Math.min(w, d) - 0.65);
+    const root = c.p(x + (w >= d ? along : cross), y, z + (w >= d ? cross : along));
+    if (c.cleared?.(root[0], root[2])) continue;
+    const kind = row + Math.floor(4 * hash(seed, 18, i));
+    const h = (0.22 + 0.16 * hash(seed, 19, i)) * (Math.min(w, d) < 1.5 ? 0.71 : 1);
+    sprig(c.g, kind, ...root, h, tone(0xffffff, c.paint, 0.09));
+  }
 }
 /** A tree in a square of earth, or a low bed where nothing tall would live. */
 export function planter(c: Colony, x: number, z: number, w: number, d: number, seed: number, level: Level): void {
   c.box(x, 0.42, z, w, 0.62, d, concrete);
   c.box(x, 0.7, z, w - 0.36, 0.12, d - 0.36, 0x3d3329);
   if (level === 2) return;
+  if (Math.min(w, d) < 1.5) {
+    if (!level) border(c, x, 0.76, z, w, d, seed);
+    return;
+  }
   const n = Math.max(1, Math.round((w * d) / 9));
   for (let i = 0; i < n; i++) {
     const u = x + (hash(seed, 1, i) - 0.5) * (w - 1.2),
       v = z + (hash(seed, 2, i) - 0.5) * (d - 1.2);
-    if (i % 3 === 0 && hash(seed, 3, i) < 0.8) plant(c, u, 0.7, v, 0, 0.8 + 0.4 * hash(seed, 4, i));
-    else plant(c, u, 0.7, v, 1 + (i % 3), 1 + 0.5 * hash(seed, 5, i));
+    if (i % 3 === 0 && hash(seed, 3, i) < 0.8) plant(c, u, 0.76, v, 0, 0.8 + 0.4 * hash(seed, 4, i));
+    else plant(c, u, 0.76, v, 1 + (i % 3), 1 + 0.5 * hash(seed, 5, i));
   }
+  if (!level) border(c, x, 0.76, z, w, d, seed);
 }
 
 function spire(c: Colony, b: Building, level: Level, look: Look) {
@@ -242,9 +262,9 @@ function park(c: Colony, b: Building, level: Level) {
               : 0x566339;
   box(0, 0.12, 0, b.w, 0.26, b.d, lawn);
   // Two paths cross at a round pool. The shorter way over is always the diagonal.
+  const px = 2.1,
+    pz = (px * hw) / hd;
   for (const s of [-1, 1]) {
-    const px = 2.1,
-      pz = (2.1 * hw) / hd;
     quad(
       [-hw, 0.27, s * hd - s * px],
       [-hw + pz, 0.27, s * hd],
@@ -262,8 +282,12 @@ function park(c: Colony, b: Building, level: Level) {
   for (let i = 0; i < Math.round((b.w * b.d) / 95); i++) {
     const x = (hash(b.seed, 12, i) - 0.5) * (b.w - 4),
       z = (hash(b.seed, 13, i) - 0.5) * (b.d - 4);
-    if (Math.hypot(x, z) < 10.5 || Math.abs(Math.abs(x / hw) - Math.abs(z / hd)) < 0.12) continue;
-    plant(c, x, 0.2, z, i % 5 < 3 ? 0 : 1 + (i % 3), 0.85 + 0.6 * hash(b.seed, 14, i));
+    // Allow space for the entire ring of low plants as well as the tree.
+    const diagonal = Math.abs(Math.abs(x) * hd - Math.abs(z) * hw);
+    if (Math.hypot(x, z) < 10.5 || diagonal < px * hw + 1.65 * Math.hypot(hw, hd)) continue;
+    if ((Math.abs(x + hw * 0.62) < 7.2 && Math.abs(z) < 10.9) || Math.hypot(x - hw * 0.62, z) < 6.2) continue;
+    plant(c, x, 0.25, z, i % 5 < 3 ? 0 : 1 + (i % 3), 0.85 + 0.6 * hash(b.seed, 14, i));
+    if (!level) border(c, x, 0.25, z, 2.6, 2.5, b.seed + i);
   }
   if (level === 2) return;
   for (const s of [-1, 1]) {

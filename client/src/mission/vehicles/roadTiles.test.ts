@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { FieldG } from '../render/g.ts';
-import { drawRoad, fires, phases, type Wave } from './roadTiles.ts';
+import { flora, species } from '../field/kit.ts';
+import { plant, sprig, understory } from '../field/understory.ts';
+import type { FieldG, Picture, Point } from '../render/g.ts';
+import { roadX } from './road.ts';
+import { drawRoad, fires, phases, TILE, type Wave } from './roadTiles.ts';
 
 const road = { base: 80, half: 7, bends: [[46, 190, 0.4]], hills: [[9, 210, 1.2]] } as const;
 const cam = { x: 0, y: 90, z: -4000, yaw: 0, pitch: 0 };
@@ -69,4 +72,69 @@ test('something always burns along the road, off its lanes and before the camera
     }
   }
   assert.ok(seen.size > 20 && seen.size < 60, `${seen.size} places`);
+});
+
+test('old and new plants take root on the actual roadside triangles and change with the Axis, clear of the ring', () => {
+  const z0 = cam.z,
+    z1 = z0 - TILE;
+  const spared = [roadX(road, z0 - 22) + 13, z0 - 22, 8] as const;
+  const ground: [Point, Point, Point][] = [];
+  const roots: Parameters<FieldG['sprite']>[] = [];
+  const calls: Partial<FieldG> = {
+    cache(_id, draw) {
+      draw();
+    },
+    ground(a, b, c) {
+      if (a[2] <= z0 && a[2] > z1) ground.push([a, b, c]);
+    },
+    sprite(...root) {
+      if (root[3] <= z0 && root[3] > z1) roots.push(root);
+    },
+  };
+  const g = new Proxy(calls, { get: (o, k): unknown => Reflect.get(o, k) ?? (() => undefined) }) as FieldG;
+  // Barycentric height from the submitted triangles, independent of road layout and the land noise.
+  const grade = (x: number, z: number) => {
+    for (const [a, b, c] of ground) {
+      const cross = (p: Point, q: Point, u: number, v: number) => (p[0] - u) * (q[2] - v) - (q[0] - u) * (p[2] - v);
+      const area = cross(a, b, c[0], c[2]);
+      const u = cross(b, c, x, z) / area,
+        v = cross(c, a, x, z) / area;
+      if (u >= 0 && v >= 0 && u + v <= 1) return a[1] * u + b[1] * v + c[1] * (1 - u - v);
+    }
+    assert.fail('root outside its tile');
+  };
+  flora.push(...species.map(() => ({}) as Picture));
+  understory.push({} as Picture);
+  try {
+    for (const front of [0, 270, 2000]) {
+      ground.length = roots.length = 0;
+      const crossing = front === 270,
+        turned = front === 2000;
+      drawRoad(g, road, cam, turned ? { ...wave(2000), spared } : crossing ? wave(front) : undefined);
+      let small = 0;
+      const families = new Set<number>();
+      for (const [sheet, x, y, z, width, h, , style] of roots) {
+        assert.ok(typeof style === 'object');
+        assert.ok(Math.abs(x - roadX(road, z)) - width / 2 > road.half + 3);
+        if (turned) assert.ok(Math.hypot(x - spared[0], z - spared[1]) - width / 2 > spared[2] - 0.1);
+        const little = sheet === understory[0];
+        if (little) small++;
+        const kind = little ? style.cell! % 16 : flora.indexOf(sheet);
+        if (little) families.add(Math.floor(kind / 4));
+        if (!crossing) assert.equal(Math.floor(kind / 4), turned ? 2 : 1);
+        const check: Pick<FieldG, 'sprite'> = {
+          sprite(page, _x, foot) {
+            assert.equal(sheet, page);
+            assert.ok(Math.abs(y - foot) < 1e-7, 'plant at ' + [x, y, z].join());
+          },
+        };
+        (little ? sprig : plant)(check, kind, x, grade(x, z), z, h);
+      }
+      if (crossing) assert.deepEqual([...families].sort(), [1, 2]);
+      assert.ok(small > 4 && small <= 70 && roots.length > small);
+    }
+  } finally {
+    flora.length = 0;
+    understory.length = 0;
+  }
 });
