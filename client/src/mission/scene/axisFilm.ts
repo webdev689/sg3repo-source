@@ -73,7 +73,7 @@ export function drawAxis(c: Camera, chase: PursuitState) {
     zenith = tone(tone(0x46555f, 0x20242c, sky.dark), 0x1a0c14, sky.red);
   const air = roadAir(mix(0.1, 0.92, sky.dark), haze, zenith, mix(700, 1500, sky.red));
   air.weather = { wave: [0.83, 0.56, 0.4], climate: 0, fixed: true, lightning };
-  g.begin({ ...c, skyTime: run.t, atmosphere: air }, true);
+  g.begin({ ...c, skyTime: run.t, steadyLeaves: steady, atmosphere: air }, true);
   drawRoad(g, chase.road, g.cam, wave);
   // The war goes quiet at the cut, once the Axis is in sight. Its wave puts the road's fires out.
   if (u < 21.2) horizon(g, g.cam, t, steady);

@@ -3,6 +3,7 @@ import { hemRow, sitting, seatPanels, residentPixel, type ActorCut } from './cou
 import { wake } from './raumWake.ts';
 import { localPoint, pair, position, resident, type City, type Rect, type ResidentFrame } from './raumData.ts';
 import { diff, dot, plus, scaled, type Pose, type V, type View } from './raumPath.ts';
+import { courtSun } from './raumShaders.ts';
 
 // Preserve the full city budget alongside the body and one contact quad per commander.
 export const CARD_LIMIT = 5000 + 2 * COURT_LIMIT;
@@ -72,19 +73,101 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     if (!seat || trousers.has(outfit)) continue;
     trousers.set(outfit, seatFabric(city.cutData, outfit));
   }
-  const plants = city.flora.map(([x, y, z, w, h, name]) => ({
-    x,
-    y,
-    z,
-    w,
-    h,
-    region: rect(name),
-    still: /^(fruit|litter)\./.test(name),
-    trailing: name.startsWith('trailing.'),
-    copper: name.startsWith('copper.'),
-  }));
+  const litter: { at: V; across: V; along: V; region: Rect; radius: number }[] = [];
+  // The original workshops have rows of cuttings at a shared lip height and no explicit rail angles.
+  // Read their axis once after relocation. An isolated cutting keeps its original free-facing mount.
+  const cuttings = city.flora.filter((plant) => plant[5].startsWith('trailing.') && plant[6] === undefined);
+  function railOf(x: number, high: number, z: number, width: number): V | undefined {
+    for (const [otherX, low, otherZ, , h] of cuttings) {
+      if (Math.abs(low + h - high) > 0.001) continue;
+      const across = Math.abs(otherX - x),
+        along = Math.abs(otherZ - z);
+      const gap = Math.max(across, along);
+      if (gap > width * 0.5 && gap < width * 1.2 && Math.min(across, along) < gap * 0.12)
+        return across > along ? [1, 0, 0] : [0, 0, 1];
+    }
+    return undefined;
+  }
+  const plants = city.flora.flatMap(([x, y, z, w, h, name, angle]) => {
+    const region = rect(name);
+    const phase = x * 3.71 + z * 5.38 + y * 1.13;
+    if (name.startsWith('litter.')) {
+      // Fallen leaves lie flat. Their rotation and footprint belong to the pavement.
+      const cosine = Math.cos(phase),
+        sine = Math.sin(phase);
+      const halfWidth = w * 0.5,
+        halfDepth = (halfWidth * region[3]) / region[2];
+      litter.push({
+        at: [x, y, z],
+        across: [halfWidth * cosine, 0, halfWidth * sine],
+        along: [halfDepth * sine, 0, -halfDepth * cosine],
+        region,
+        radius: Math.hypot(halfWidth, halfDepth),
+      });
+      return [];
+    }
+    const trailing = name.startsWith('trailing.');
+    const copper = name.startsWith('copper.');
+    const still = name.startsWith('fruit.');
+    const travel = h * (still ? 0 : copper ? 0.012 : trailing ? 0.052 : 0.036);
+    const warmth = 0.055 * Math.sin(phase);
+    // Light the whole clump from a single world direction. Facing the camera must not turn it toward the sun.
+    const normal: V = [0.28 * Math.sin(phase), 0.96, 0.28 * Math.cos(phase)];
+    const rail: V | undefined =
+      angle !== undefined ? [Math.cos(angle), 0, Math.sin(angle)] : trailing ? railOf(x, y + h, z, w) : undefined;
+    const tip: V = still ? white : [1.03 + warmth, 1.02, 1 - warmth];
+    const root: V = still ? white : [0.71 + warmth, 0.76, 0.8 - warmth];
+    const bottom = trailing ? tip : root,
+      top = trailing ? root : tip;
+    // Split on a native row. The trunk stays rigid, and a hanging stem bends less at the rail than at its tip.
+    let joint: { height: number; lower: Rect; upper: Rect; tint: V } | undefined;
+    if (h > 1 && (copper || trailing)) {
+      const [left, first, width, rows] = region;
+      const upper = Math.round(rows * 2048 * (copper ? 2 / 3 : 0.36)) / 2048;
+      const height = 1 - upper / rows;
+      joint = {
+        height,
+        upper: [left, first, width, upper],
+        lower: [left, first + upper, width, rows - upper],
+        tint: plus(scaled(bottom, 1 - height), scaled(top, height)),
+      };
+    }
+    return [
+      {
+        x,
+        y,
+        z,
+        w,
+        h,
+        region,
+        trailing,
+        copper,
+        phase,
+        travel,
+        bottom,
+        top,
+        normal,
+        rail,
+        joint,
+        wave: x * 0.63 + z * 0.34,
+      },
+    ];
+  });
+  // Gusts roll through a row together, with a faster ripple in individual fronds.
+  const bend = ({ travel, wave, phase }: (typeof plants)[number], time: number) =>
+    travel * (0.76 * Math.sin(1.54 * time - wave) + 0.24 * Math.sin(3.49 * time - phase));
   const copper = plants.filter((plant) => plant.copper);
-  function quad(a: V, b: V, third: V, fourth: V, region: Rect, mat: number, colour = white, normal = sky) {
+  function quad(
+    a: V,
+    b: V,
+    third: V,
+    fourth: V,
+    region: Rect,
+    mat: number,
+    colour = white,
+    normal = sky,
+    upper = colour,
+  ) {
     const [left, top, w, h] = region;
     // Residents use one grey multiplier. Carry their strip's first and last columns, then
     // rows, in the free channels: its neighbours on the sheet touch it.
@@ -93,16 +176,16 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       Math.round(start * size) * 4096 + Math.round((start + length) * size) - 1;
     const green = strip ? ends(left, w, atlasWidth) : colour[1];
     const blue = strip ? ends(top, h, atlasHeight) : colour[2];
-    function point(centre: V, horizontal: number, t: number) {
+    function point(centre: V, horizontal: number, t: number, tint = colour) {
       buffer[k] = centre[0];
       buffer[k + 1] = centre[1];
       buffer[k + 2] = centre[2];
       buffer[k + 3] = normal[0];
       buffer[k + 4] = normal[1];
       buffer[k + 5] = normal[2];
-      buffer[k + 6] = colour[0];
-      buffer[k + 7] = green;
-      buffer[k + 8] = blue;
+      buffer[k + 6] = tint[0];
+      buffer[k + 7] = strip ? green : tint[1];
+      buffer[k + 8] = strip ? blue : tint[2];
       buffer[k + 9] = horizontal;
       buffer[k + 10] = t;
       buffer[k + 11] = mat;
@@ -110,12 +193,12 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     }
     point(a, left, top + h);
     point(b, left + w, top + h);
-    point(third, left + w, top);
-    point(third, left + w, top);
-    point(fourth, left, top);
+    point(third, left + w, top, upper);
+    point(third, left + w, top, upper);
+    point(fourth, left, top, upper);
     point(a, left, top + h);
   }
-  function card(centre: V, x: V, y: V, region: Rect, material: number, col = white, n = sky) {
+  function card(centre: V, x: V, y: V, region: Rect, material: number, col = white, n = sky, upper = col) {
     quad(
       diff(diff(centre, x), y),
       diff(plus(centre, x), y),
@@ -125,7 +208,29 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       material,
       col,
       n,
+      upper,
     );
+  }
+  // The street projection uses the very same split, wind displacement and crop as the tree in the solid pass.
+  function plantCard(plant: (typeof plants)[number], base: V, across: V, rise: V, lean: number, material: 23 | 24) {
+    const { bottom, top, normal, rail, region, trailing, joint } = plant;
+    const wind: V = rail ? scaled(rail, lean * (0.8 * rail[0] + 0.6 * rail[2])) : [0.8 * lean, 0, 0.6 * lean];
+    const lower = trailing ? plus(base, wind) : base;
+    const upper = plus(trailing ? base : plus(base, wind), rise);
+    const left = diff(lower, across),
+      right = plus(lower, across);
+    const farLeft = diff(upper, across),
+      farRight = plus(upper, across);
+    if (!joint) {
+      quad(left, right, farRight, farLeft, region, material, bottom, normal, top);
+      return;
+    }
+    const pivot = plus(base, scaled(rise, joint.height));
+    const arc = trailing ? plus(pivot, scaled(wind, 0.14)) : pivot;
+    const inner = diff(arc, across),
+      outer = plus(arc, across);
+    quad(left, right, outer, inner, joint.lower, material, bottom, normal, joint.tint);
+    quad(inner, outer, farRight, farLeft, joint.upper, material, joint.tint, normal, top);
   }
   return function build(
     cam: View,
@@ -136,6 +241,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     aspect = 16 / 9,
     conversationStart = 0,
     crowd?: readonly ResidentFrame[],
+    steady = false,
   ) {
     k = 0;
     const { eye, right, up, front } = cam,
@@ -170,22 +276,21 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
           a.skyward ? 17 : a.lit ? 12 : 13,
         );
       }
-      for (const { x, y, z, w, h, region, still, trailing } of plants) {
-        if (!inFrame(x, y + h * 0.5, z, w * 0.5 + h * 0.024, h * 0.5)) continue;
-        const offset: V = [eye[0] - x, 0, eye[2] - z],
-          distance = Math.max(0.001, Math.hypot(...offset));
-        if (dot(offset, front) > w || distance < 0.08) continue;
-        const axis: V = [offset[2] / distance, 0, -offset[0] / distance];
-        const lean = still ? 0 : 0.012 * h * Math.sin(t * 1.54 + x * 3 + z);
-        card(
-          [x + lean, y + h * 0.5, z],
-          scaled(axis, w * 0.5),
-          [trailing ? -lean : lean, h * 0.5, 0],
-          region,
-          23,
-          white,
-          scaled(offset, 1 / distance),
-        );
+      for (const { at, across, along, region, radius } of litter) {
+        if (inFrame(...at, radius, 0)) card(at, across, along, region, 23);
+      }
+      for (const plant of plants) {
+        const { x, y, z, w, h, rail, travel } = plant;
+        if (!inFrame(x, y + h * 0.5, z, w * 0.5 + travel, h * 0.5)) continue;
+        let axis = rail;
+        if (!axis) {
+          const offsetX = eye[0] - x,
+            offsetZ = eye[2] - z;
+          const distance = Math.hypot(offsetX, offsetZ);
+          if (distance < 0.08) continue;
+          axis = [offsetZ / distance, 0, -offsetX / distance];
+        }
+        plantCard(plant, [x, y, z], scaled(axis, w * 0.5), [0, h, 0], steady ? 0 : bend(plant, t), 23);
       }
     }
     // Leave the transfer volume clear in the reverse shot. Walkers keep their clocks.
@@ -308,10 +413,29 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       );
     }
     if (ground) {
-      for (const { x, z, w, h, region } of copper)
-        if (inFrame(x + 0.38 * h, 0.043, z + 0.63 * h, 0.5 * w + 0.74 * h, 0)) {
-          card([x + 0.38 * h, 0.043, z + 0.63 * h], [0.43 * w, 0, -0.245 * w], [0.38 * h, 0, 0.63 * h], region, 24);
+      // The copper trees start on raised soil. Project both ends onto the street, even with the trunk offscreen.
+      const [sunX, sunY, sunZ] = courtSun;
+      const length = Math.hypot(sunX, sunZ);
+      for (const plant of copper) {
+        const { x, y, z, w, h, travel } = plant;
+        const pavement = 0.043;
+        const footX = x - (sunX * (y - pavement)) / sunY,
+          footZ = z - (sunZ * (y - pavement)) / sunY;
+        const castX = -(sunX * h) / sunY,
+          castZ = -(sunZ * h) / sunY;
+        if (
+          inFrame(footX + castX / 2, pavement, footZ + castZ / 2, Math.hypot(w, (h * length) / sunY) * 0.5 + travel, 0)
+        ) {
+          plantCard(
+            plant,
+            [footX, pavement, footZ],
+            [(-sunZ * w) / (2 * length), 0, (sunX * w) / (2 * length)],
+            [castX, 0, castZ],
+            steady ? 0 : bend(plant, t),
+            24,
+          );
         }
+      }
     }
     const shadow = k / 12;
     if (t >= 30.3 || cam.shuttle) {

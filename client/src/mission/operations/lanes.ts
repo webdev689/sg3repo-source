@@ -1,9 +1,12 @@
 import { roadside } from './roadside.ts';
-import { random, noise, step, type XZ } from './land.ts';
-import { mix, sm, flora, species } from '../field/kit.ts';
+import { gridOf, random, noise, step, type XZ } from './land.ts';
+import { mix, sm, species } from '../field/kit.ts';
+import { plant } from '../field/understory.ts';
 import type { FieldG, G, Point, Soil } from '../render/g.ts';
 import type { Operation, Road } from './layout.ts';
-import { tone } from './ecology.ts';
+import { tone, type Planting } from './ecology.ts';
+import { disturbed, footpath } from './clearance.ts';
+import type { Cut } from './fieldDamage.ts';
 import { roadPainting, roadStyle, type RoadStyle } from './roadWear.ts';
 import { provinces } from './provinces.ts';
 
@@ -25,36 +28,24 @@ function chip(g: G, at: SurfacePoint, r: () => number, x: number, t: number, siz
 /** The ground's own colour at a place, so whatever is worn into it starts from there. */
 type Soiled = (x: number, z: number) => number;
 
-/** Cup washboards, narrow the surviving asphalt and let loose earth carry a ragged
- * shoulder down onto the graded terrain. Keep the full width at joints and bridges. */
-export function paving(
-  g: FieldG,
-  road: Road,
-  seed: number,
-  index: number,
-  op?: Operation,
-  painting = roadPainting,
-  earth: (x: number, z: number) => Soil = () => ({ light: [0.4, 0.4, 0.4], slope: 0, sun: 1 }),
-) {
+// The roots on a shoulder follow the same torn edge as the paving.
+function profile(road: Road, seed: number, index: number, op?: Operation) {
   const { line, minor } = road;
-  if (line.length < 2) return;
   const world = op?.province ?? provinces[0];
-  const style: RoadStyle = op
+  const pavingStyle: RoadStyle = op
     ? roadStyle(op, road, index)
     : line.some((p) => p.bridge)
       ? 'Causeway'
       : minor
         ? 'Gravel'
         : 'Freight';
-  const mud = style === 'Twin track',
-    gravel = style === 'Gravel',
-    broken = style === 'Broken asphalt';
+  const mud = pavingStyle === 'Twin track',
+    gravel = pavingStyle === 'Gravel',
+    broken = pavingStyle === 'Broken asphalt';
   const loose = mud || gravel;
   const seedId = seed + Math.imul(index + 1, 9021);
   const r = random(seedId),
     n = noise(seedId);
-  const sheet = painting(world, style);
-  const verge = mud ? sheet : painting(world, 'Gravel');
   const wild = random(seedId ^ 0xd1bf47ac);
   const edge = minor ? 3.5 : 5;
   const aggregate = tone(world.land[4], 0x908374, 0.53);
@@ -136,6 +127,107 @@ export function paving(
     };
     return { p, uv, left, right, distress, flanks, deck, vergePoint };
   });
+  return { samples, end, world, pavingStyle, loose, mud, broken, gravel, shoulder, aggregate, wet, r, wild, edge };
+}
+
+/** Index rooted plants by terrain tile. Paving stays cached when a blast takes the verge out,
+ * and rebuilding a cell need only visit its own shoulders. */
+export function verges(op: Operation, paint: Planting) {
+  type Stem = { slot: number; x: number; y: number; z: number; h: number; tint: number; dx: number; dz: number };
+  const stands = new Map<number, Stem[]>();
+  const { extent, count } = gridOf(op);
+  op.roads.forEach((road, index) => {
+    if (road.street || road.line.length < 2) return;
+    const { samples, end, world, loose, broken, shoulder, wet, wild, edge } = profile(road, op.seed, index, op);
+    for (let i = 4; i < end - 3; i++) {
+      const a = samples[i - 1]!,
+        b = samples[i]!;
+      const age = mix(a.distress, b.distress, 0.5);
+      for (const side of [-1, 1]) {
+        // Flora grows from the same graded earth as the adjacent biome. Keep it away
+        // from the intersection itself, but let sedge spread onto a neglected verge.
+        if (
+          !a.deck &&
+          !b.deck &&
+          wild() < (wet ? 0.75 : world.terrain === 'frost' ? 0.14 : 0.36) * (loose || broken ? 1 : 0.47)
+        ) {
+          const x = side * a.flanks[side < 0 ? 0 : 1]!,
+            y = side * b.flanks[side < 0 ? 0 : 1]!;
+          const row = wet ? 0 : world.terrain === 'crystal' ? 8 : 4;
+          const stems = 1 + Math.floor(wild() * (wet ? 5 : 3));
+          for (let k = 0; k < stems; k++) {
+            const slot = row + (wild() < 0.26 ? 2 : 3);
+            const sp = species[slot]!;
+            const t = wild(),
+              delta = (loose ? -0.32 : 0.05) + wild() ** 1.9 * 2.4;
+            const from = a.p(x + side * delta),
+              to = b.p(y + side * delta);
+            const px = mix(from[0], to[0], t),
+              pz = mix(from[2], to[2], t);
+            const ground = op.height(px, pz);
+            const h = sp.meters * (0.61 + 0.97 * wild());
+            if (ground <= 0 || Math.max(Math.abs(px), Math.abs(pz)) >= extent || op.roadDistance(px, pz) <= edge)
+              continue;
+            const cell = Math.round((px + extent) / step) + Math.round((pz + extent) / step) * count;
+            const belt = paint.mask[cell];
+            if (
+              paint.wear[cell] ||
+              belt === 4 ||
+              belt === 6 ||
+              paint.cleared?.(px, pz) ||
+              op.sites.some((p) => (p.x - px) ** 2 + (p.z - pz) ** 2 < 30 ** 2)
+            )
+              continue;
+            const dx = op.height(px + 0.5, pz) - op.height(px - 0.5, pz),
+              dz = op.height(px, pz + 0.5) - op.height(px, pz - 0.5);
+            if (Math.hypot(dx, dz) > 0.72) continue;
+            const id = Math.floor((px + extent) / 128) + Math.floor((pz + extent) / 128) * (extent / 64);
+            const bucket = stands.get(id) ?? [];
+            bucket.push({
+              slot,
+              x: px,
+              y: ground,
+              z: pz,
+              h,
+              tint: tone(0xffffff, shoulder, 0.18 + 0.07 * age),
+              dx,
+              dz,
+            });
+            stands.set(id, bucket);
+          }
+        }
+      }
+    }
+  });
+  return (g: Pick<G, 'sprite'>, id: number, cuts?: readonly Cut[]) => {
+    const stems = stands.get(id);
+    if (stems)
+      for (const { slot, x, y, z, h, tint, dx, dz } of stems)
+        if (!disturbed(cuts, x, z)) plant(g, slot, x, y, z, h, tint, dx, dz);
+  };
+}
+
+/** Cup washboards, narrow the surviving asphalt and let loose earth carry a ragged
+ * shoulder down onto the graded terrain. Keep the full width at joints and bridges. */
+export function paving(
+  g: FieldG,
+  road: Road,
+  seed: number,
+  index: number,
+  op?: Operation,
+  painting = roadPainting,
+  earth: (x: number, z: number) => Soil = () => ({ light: [0.4, 0.4, 0.4], slope: 0, sun: 1 }),
+) {
+  const { line, minor } = road;
+  if (line.length < 2) return;
+  const { samples, end, world, pavingStyle, loose, mud, broken, gravel, shoulder, aggregate, r } = profile(
+    road,
+    seed,
+    index,
+    op,
+  );
+  const sheet = painting(world, pavingStyle);
+  const verge = mud ? sheet : painting(world, 'Gravel');
   for (let i = 1; i < end; i++) {
     const a = samples[i - 1]!,
       b = samples[i]!,
@@ -170,33 +262,6 @@ export function paving(
         const outerA = a.vergePoint(x, false),
           outerB = b.vergePoint(y, false);
         g.tile(verge, a.p(u), outerA, outerB, b.p(v), [offset, a.uv, offset - side * (loose ? 0.22 : 0.11), b.uv]);
-        // Flora grows from the same graded earth as the adjacent biome. Keep it away
-        // from the intersection itself, but let sedge spread onto a neglected verge.
-        if (
-          active &&
-          op &&
-          !a.deck &&
-          !b.deck &&
-          wild() < (wet ? 0.75 : world.terrain === 'frost' ? 0.14 : 0.36) * (loose || broken ? 1 : 0.47)
-        ) {
-          const row = wet ? 0 : world.terrain === 'crystal' ? 8 : 4;
-          const stems = 1 + Math.floor(wild() * (wet ? 5 : 3));
-          for (let k = 0; k < stems; k++) {
-            const slot = row + (wild() < 0.26 ? 2 : 3);
-            const sp = species[slot]!,
-              img = flora[slot];
-            const t = wild(),
-              delta = (loose ? -0.32 : 0.05) + wild() ** 1.9 * 2.4;
-            const from = a.p(x + side * delta),
-              to = b.p(y + side * delta);
-            const px = mix(from[0], to[0], t),
-              pz = mix(from[2], to[2], t);
-            const ground = op.height(px, pz);
-            const h = sp.meters * (0.61 + 0.97 * wild());
-            if (img && ground > 0)
-              g.sprite(img, px, ground - h * 0.07, pz, (h * sp.rect[2]) / sp.rect[3], h, undefined, true);
-          }
-        }
         // Past the berm it is open ground, trodden at first. The wear is spent where it goes under the land, a little
         // before its foot, so there the two are one colour.
         const trodden = ([x, , z]: Point, wear: number): Soil => {
@@ -231,7 +296,7 @@ export function paving(
       }
     }
   }
-  roadside(g, line, seed + 72 * index, minor, style, op?.height);
+  roadside(g, line, seed + 72 * index, minor, pavingStyle, op?.height);
 }
 
 // The height function is affine inside a terrain triangle. Split each strip
@@ -283,13 +348,7 @@ export function trailMarkers(g: G, op: Operation, soil: Soiled = () => op.provin
   for (const [k, trail] of op.trails.entries()) {
     // Feet only wear the ground a little paler than it lies.
     const pale = op.province.terrain === 'frost' ? 0x98a3a6 : 0x8f775b;
-    // The route steps from one corner of the survey grid to the next. Feet cut those corners.
-    const path = trail.map((v, j) => {
-      const span = trail.slice(Math.max(0, j - 2), j + 3);
-      return span.length < 5
-        ? v
-        : { x: span.reduce((sum, p) => sum + p.x, 0) / 5, z: span.reduce((sum, p) => sum + p.z, 0) / 5 };
-    });
+    const path = footpath(trail);
     const edges = path.map((v, j) => {
       const prev = path[j - 1] ?? v,
         next = path[j + 1] ?? v;

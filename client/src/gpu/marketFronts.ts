@@ -157,12 +157,22 @@ function dispensary(city: City, mesh: DistrictMesh, high: number) {
     for (const y of [1.079, 2.06]) mesh.box(x, y, -0.467, 0.209, 0.131, 0.135, green, metal);
     mesh.box(1.28 * side, high + 0.451, -0.636, 1.37, 0.224, 0.783, green);
     mesh.box(1.28 * side, high + 0.57, -0.636, 1.39, 0.067, 0.81, trim, metal);
+    const rim = high + 0.6035;
+    mesh.box(1.28 * side, rim, -0.636, 1.28, 0.026, 0.69, '#45382f', 4);
     for (let j = 0; j < 4; j++) {
       const along = (0.794 + j * 0.31) * side;
       const h = 0.456 + Math.sin(8.87 * j + side) * 0.124;
-      city.flora.push([...mesh.world(along, high + 0.561, -0.748), 0.694, h, 'fern.' + j]);
-      if (j % 2)
-        city.flora.push([...mesh.world(along, high + 0.29, -1.052), 0.294, 0.322, 'trailing.' + ((side + 1 + j) % 4)]);
+      city.flora.push([...mesh.world(along, rim, -0.69 + 0.114 * Math.sin(j * 2.97 + side)), 0.694, h, 'fern.' + j]);
+      if (j % 2) {
+        const drop = 0.41 + 0.067 * Math.sin(j * 3.74 + side);
+        city.flora.push([
+          ...mesh.world(along, rim - drop, -1.045),
+          0.69 * drop,
+          drop,
+          'trailing.' + ((side + 1 + j) % 4),
+          Math.PI / 2,
+        ]);
+      }
     }
   }
   // Scalloped drop edge with individual stripes above the service opening.

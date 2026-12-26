@@ -4,7 +4,7 @@
 import type { Colour } from '../render/g.ts';
 import { breakable, carOf, solids, type Breakable, type Make, type Solid } from './breakable.ts';
 import { bay } from './buildings.ts';
-import { spanX, type CarKind, type City } from './cityPlan.ts';
+import { spanX, carSize, type City } from './cityPlan.ts';
 import { posts } from './cityFringe.ts';
 import type { XZ } from './land.ts';
 import { checkpoint } from './cityStreets.ts';
@@ -30,13 +30,6 @@ export interface CityPart {
   yaw: number;
   paint: Colour;
 }
-const bulk: Record<CarKind, readonly [number, number, number]> = {
-  car: [4.5, 1.4, 1.86],
-  van: [5.6, 2.2, 2.1],
-  truck: [8.4, 3.2, 2.5],
-  bus: [12, 3.2, 2.6],
-};
-
 /** Every solid of a city, wall bays first and in wall order. */
 export function cityParts(city: City): CityPart[] {
   const parts: CityPart[] = rings(city)
@@ -81,8 +74,8 @@ export function cityParts(city: City): CityPart[] {
       });
   }
   city.cars.forEach((c, i) => {
-    const [w, h, d] = bulk[c.kind];
-    raise('car-' + i, c, c.yaw, carOf(c.wreck, bulk[c.kind]), () => [[0, 0, w, d, 0, h]]);
+    const [w, h, d] = carSize[c.kind];
+    raise('car-' + i, c, c.yaw, carOf(c.wreck, carSize[c.kind]), () => [[0, 0, w, d, 0, h]]);
   });
   posts(city).forEach((p, i) => shell('post-' + i, p.x, p.z, 1.5, 1.5, 0, 1.25, p.yaw));
   checkpoint(city).forEach((p, i) => shell('checkpoint-' + i, p.x, p.z, p.w, p.d, 0, p.h, p.yaw));
