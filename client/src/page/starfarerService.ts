@@ -8,7 +8,10 @@ export const plainText = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 export interface Readings extends PortraitCondition, Partial<ServiceReadings> {
+  /** The opening's search team, for a soldier in the field. */
   readonly fieldTeam?: string;
+  /** Where a mission other than the intro is. */
+  readonly place?: string;
   readonly stamina: number;
 }
 

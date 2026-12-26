@@ -21,6 +21,9 @@ export function inspectionTitle(
  <button id="${prefix}Close" type="button" ${prefix === 'fo' ? 'data-fo="close"' : 'autofocus'} aria-label="Close ${label}">Close <i aria-hidden="true"></i></button></div>`;
 }
 
+/** Only the opening's search has a team to name: on a mission, as aboard, a soldier stands under their faction. */
+const teamOf = (run?: Readings) => (run?.place ? undefined : run?.fieldTeam);
+
 export function starfarerPanel(person: Starfarer | null, run: Readings, footer = '') {
   const meters = `<div class="pVitals">${meter('Health', run.hp, run.maxHp, run.hp <= (run.maxHp ?? 100) * 0.25)}${meter('Stamina', run.stamina, run.maxStamina, run.tired)}</div>`;
   if (!person)
@@ -30,7 +33,7 @@ export function starfarerPanel(person: Starfarer | null, run: Readings, footer =
   return `<article class="pPane pCard sfProfile">
  <div class="sfHero"><div class="pHead"><span class="sfMini"><canvas data-star="portrait" aria-hidden="true"></canvas></span>
  <div><h4>${rank}</h4><h2 title="${plainText(call)}">${plainText(call)}</h2></div>${meters}</div>${experience(person)}</div>
- <div class="pDock"><span class="sfPennant" aria-hidden="true">${run.fieldTeam ? crest : factionGlyph(person.faction)}</span><canvas class="sfBody" ${body} aria-label="${plainText(person.name)}"></canvas></div>
+ <div class="pDock"><span class="sfPennant" aria-hidden="true">${teamOf(run) ? crest : factionGlyph(person.faction)}</span><canvas class="sfBody" ${body} aria-label="${plainText(person.name)}"></canvas></div>
  <div class="sfInspect"><div class="sfOrigin"><div><small>Birthplace</small><b>${plainText(birthplace)}</b></div>
  <button id="sfOpen" type="button" aria-haspopup="dialog" aria-controls="sfCard" aria-label="View Starfarer ID and traits">${idIcon} View ID</button></div>${conditionSummary(person, run)}</div>
  ${footer}</article>`;
@@ -44,7 +47,8 @@ const kinds: Record<string, readonly [string, string]> = {
 };
 /** A trait's kind and its badge, by its id: a Starfarer may lack any kind, so its place in the list does not tell. */
 export const traitKind = (id: string) => kinds[id[0] ?? ''] ?? ['', ''];
-export function identityCard(person: Starfarer, run?: Readings, assignment = run?.fieldTeam): string {
+export function identityCard(person: Starfarer, run?: Readings): string {
+  const assignment = teamOf(run);
   const { call, rank, name, id, birthplace, job, faction, personality, missions, kills, rescues } = person;
   const emblem = assignment ? crest : factionGlyph(faction);
   const traits = person.traits

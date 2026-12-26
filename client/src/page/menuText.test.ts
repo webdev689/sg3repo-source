@@ -17,6 +17,7 @@ import { effectDetails } from './weaponEffects.ts';
 import { pauseBeacon, pausedCard, pauseGun, pauseVessel } from './menuPauseText.ts';
 import { pauseObjective } from './introObjective.ts';
 import { phases, stageOf } from '../platform/introStage.ts';
+import { missionNames } from '../platform/warWords.ts';
 import { completeCard, defeatCard, freshPrefs, memoryOf } from './menuText.ts';
 
 test('a command memory carries the family and shelter without an equipment grant', () => {
@@ -776,4 +777,15 @@ test('an uncreated commander stays anonymous while the assigned survivor carries
   assert.match(pauseView(field, 0), /Vesper[\s\S]*data-field-actor/);
   assert.match(pauseView(field, 1), /Commander silhouette/);
   assert.doesNotMatch(field, /commanderActor|data-command-face|ccOpen|ccCard|Unassigned|Jovian/);
+});
+
+test('a mission’s soldier shows their own faction, never the opening’s search team', () => {
+  for (const place of Object.values(missionNames)) {
+    const run = deployedAt('operation', { place, soldier: lead, fieldTeam: 'Search Four' });
+    const card = pausedCard(run, freshPrefs(false));
+    assert.match(card, /<small>Faction<\/small><strong>Jovian<\/strong>/, place);
+    assert.doesNotMatch(card, /Search Four|Assignment/, place);
+    assert.ok(card.includes(`<span class="sfPennant" aria-hidden="true">${factionGlyph('Jovian')}`), place);
+    assert.match(pauseView(card, 0), /data-field-actor/, 'the live soldier still fills the panel');
+  }
 });
