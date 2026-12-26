@@ -49,7 +49,8 @@ Longitude runs east and the chart's latitude runs south, both in radians. Rotate
 that local frame. An unknown host gives no sky assignment. No neighbours come from another system.
 
 Sol Court and the wreck share the landing reference frame pending a survey of their exact locations. The
-atlas evaluates the 184 chart regions and the two Raum locations. Only Raum is playable in this campaign.
+atlas evaluates the 184 chart regions and the two Raum locations. The intro plays on Raum, and [[Operations]] on every
+planet with ground.
 The first Nacre region demonstrates two moons and distant Kestrel. A different region can have all three
 below its horizon. A region never rerolls a sky.
 
