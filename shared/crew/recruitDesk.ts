@@ -6,7 +6,6 @@ import {
   hire,
   newRoster,
   openingRecruit,
-  pledge,
   preview,
   refresh,
   type Applicant,
@@ -35,8 +34,7 @@ export interface RecruitBoard {
   resetsAt: number;
   revision: string;
 }
-export type RecruitAction =
-  { kind: 'pledge'; revision: string } | { kind: 'pin' | 'hire'; revision: string; id: string; mode?: RecruitPayment };
+export type RecruitAction = { kind: 'pin' | 'hire'; revision: string; id: string; mode?: RecruitPayment };
 
 const dayMs = 86400000;
 /** The day at `now`, for a commander and a faction that can recruit on it. */
@@ -134,11 +132,6 @@ export function recruitDesk(
     return shown;
   }
   if (action.revision !== shown.revision) throw Error(stale);
-  if (action.kind === 'pledge') {
-    const joined = pledge(crew, faction, day, now, service);
-    file.write(joined);
-    return board(joined, faction, day, service);
-  }
   if (crew.faction !== faction) throw Error('Recruit from your pledged faction.');
   const person = crew.candidates.find((entry) => entry.id === action.id);
   if (!person) throw Error(stale);
