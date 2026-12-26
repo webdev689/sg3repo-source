@@ -99,7 +99,9 @@ export interface RoamState {
   readonly jet?: number;
   /** Vertical speed in metres per second, positive climbing. */
   readonly vy?: number;
-  /** Touchdown impulse, fading from 1 to 0 in half a second. */
+  /** How much faster than its hull a Mastiff's legs still go since a blow, metres a second ahead and to its right. */
+  readonly legs?: readonly [ahead: number, side: number];
+  /** Touchdown impulse, fading to 0 in half a second from how hard it came down, 1 at the most. */
   readonly impact?: number;
   readonly tumbles: boolean;
   /** It has come to rest off its wheels. */

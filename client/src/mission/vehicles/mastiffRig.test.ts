@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MASTIFF_RECHARGE, type RoamState } from '../../rules/vehicles.ts';
 import { type Axes, bank, compose, type Drawer, move, tilt, turn } from '../field/pantherRig.ts';
-import { MASTIFF_STRIDE } from '../mount.ts';
+import { MASTIFF_STRIDE, mastiffPace } from '../mount.ts';
 import type { Model, Picture, Point } from '../render/g.ts';
 import { ELBOW, WRIST } from './mastiffGun.ts';
 import { thrust } from './mastiffJets.ts';
@@ -168,4 +168,15 @@ test('on a running landing the boots stay put as the walker moves over them', ()
   const contact = draw(boosted({ jet: 3.6, impact: 1 }, 10));
   const sink = draw({ ...boosted({ jet: 3.5, impact: 0.8 }, 10), z: frame.z - 1 });
   for (const i of [5, 8]) meets(sink.parts[i]!.origin, contact.parts[i]!.origin, 'touchdown');
+});
+
+test('a blow that stops the hull leaves the legs at the pace they had', () => {
+  for (const over of [0.2, 0.7, 1.3]) {
+    const left = over * (MASTIFF_STRIDE / 2);
+    const before = draw({ ...boosted({}, 10), left });
+    const after = draw({ ...boosted({ legs: [9, 0] }, 1), left });
+    assert.deepEqual(after.soles, before.soles);
+    assert.deepEqual([after.lifts, after.seat], [before.lifts, before.seat]);
+    assert.equal(mastiffPace(boosted({ legs: [3, 4] })), 0.5);
+  }
 });

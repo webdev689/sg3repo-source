@@ -4,7 +4,7 @@
 import { MASTIFF_PLANTED, MASTIFF_RECHARGE, type VehicleState } from '../../rules/vehicles.ts';
 import { abs, cl, cos, hypot, max, min, mix, PI, sin, sm } from '../field/kit.ts';
 import { type Axes, bank, compose, type Drawer, move, place, tilt, turn } from '../field/pantherRig.ts';
-import { MASTIFF_STRIDE, mastiffStep } from '../mount.ts';
+import { MASTIFF_STRIDE, mastiffLegs, mastiffStep } from '../mount.ts';
 import { along, cross, dot, norm, sub } from '../ordnance/kit.ts';
 import type { Model, Picture, Point } from '../render/g.ts';
 import { barrel, bolt, BORE, brace, ELBOW, fist, receiver, upper, WRIST } from './mastiffGun.ts';
@@ -49,12 +49,13 @@ function link(a: Point, b: Point, across: Point): Axes {
 /** A footfall is a half stride. The walk has no suspension phase. At a run both soles clear
  * the deck between toe-off and the next strike. Use distance so replay and remote poses agree. */
 function gait(car: VehicleState) {
-  const pace = hypot(car.speed, car.slip);
+  const [ahead, side] = mastiffLegs(car);
+  const pace = hypot(ahead, side);
   const moving = sm(pace / 2.1);
   const sprint = sm((pace - 6.5) / 3.1);
   const step = mastiffStep(car);
-  const sideStep = car.slip / max(0.01, pace);
-  const forward = car.speed / max(0.01, pace);
+  const sideStep = side / max(0.01, pace);
+  const forward = ahead / max(0.01, pace);
   const pivot = cl(abs(car.yawRate) * 0.6);
   const { windup = 0, jet = 0, impact = 0, vy = 0, contact = 1 } = car.roam ?? {};
   const age = MASTIFF_RECHARGE - jet;

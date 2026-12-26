@@ -6,9 +6,14 @@ import type { GunSeatState, RideSeatState, RideState, SightsState, VehicleState 
 /** Metres from one left footfall to the next. Even steps plant the left sole and odd ones the right. */
 export const MASTIFF_STRIDE = 4.8;
 export const mastiffStep = (car: Pick<VehicleState, 'left'>) => car.left / (MASTIFF_STRIDE / 2);
+/** How fast the Mastiff's legs go, metres a second ahead and to its right. A blow stops the hull before them. */
+export const mastiffLegs = ({ speed, slip, roam }: Pick<VehicleState, 'speed' | 'slip' | 'roam'>) => {
+  const [ahead, side] = roam?.legs ?? [0, 0];
+  return [speed + ahead, slip + side] as const;
+};
 /** Share of the Mastiff's full run on level ground (stride in drive.rs). */
-export const mastiffPace = (car: Pick<VehicleState, 'speed' | 'slip'>) =>
-  Math.min(1, Math.hypot(car.speed, car.slip) / 10);
+export const mastiffPace = (car: Pick<VehicleState, 'speed' | 'slip' | 'roam'>) =>
+  Math.min(1, Math.hypot(...mastiffLegs(car)) / 10);
 
 /** The last fifth of a belt shows on the gauge and trips the pilot's reserve warning once. */
 export const beltLow = ([left, all]: readonly [number, number]) => left > 0 && left * 5 <= all;

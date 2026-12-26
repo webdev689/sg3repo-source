@@ -141,7 +141,7 @@ const fn line(belts: bool) -> Line {
 /// with its engine beaten, it climbs whatever a soldier can walk up.
 const LOW_RANGE: f64 = 0.45;
 
-fn approach(a: f64, b: f64, step: f64) -> f64 {
+pub(super) fn approach(a: f64, b: f64, step: f64) -> f64 {
     a + clamp(b - a, -step, step)
 }
 
