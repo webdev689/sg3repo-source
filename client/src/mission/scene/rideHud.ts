@@ -281,7 +281,6 @@ export function hull({ turret, frame }: VehicleState, hp: number, maxHp: number,
 export const foePin = ({ car, raider }: Foe): Waypoint => ({
   id: 0,
   focus: false,
-  progress: 0,
   threat: raider.charge > 0 ? 'boss' : 'contact',
   bearing: atan2(car.x - g.cam.x, g.cam.z - car.z),
   distance: Math.ceil(hypot(car.x - g.cam.x, car.z - g.cam.z)),
