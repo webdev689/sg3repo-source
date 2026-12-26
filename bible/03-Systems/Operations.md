@@ -130,6 +130,8 @@ and the survey's cameras all read that one plan, so a wall that is drawn is a wa
 - **The scar**: a crystal has torn one housing block open. Buildings are fallen, torn or scorched by how near they
   stand.
 - **Outside**: a patrol track and lamps by the wall, and up to eight yards by the gates.
+- **Left on its streets**: cars, vans, trucks and buses, each with two bodies and its own damage (`parked.ts`), and two
+  guard booths at every gate that face the road in and serve the lane (`gatehouse.ts`).
 
 A town has the same split (`townPlan.ts`, drawn by `hamlets.ts` and `homes.ts`): lanes, a square, a hall, a water tower,
 and homes with gardens. An overrun one is broken towards its heart.
@@ -250,6 +252,11 @@ and stay by it for a minute, break the nests of one camp, and carry a cell to it
   wrist's tasks, `fieldPlan.ts` its map, and `sortieWorld.ts` and `nests.ts` draw the jobs and the nests. Nests,
   camps and breaches are all made of the same growth (`growth.ts`): hooked crystal, roots, split soil and the plates
   it lifts. The wrist's map marks every camp, and who walks only within 60 m.
+- **A job shows its own state.** Each of a machine's four faces says whether it waits, runs, has stopped with nobody
+  inside its ring, or is done (`machinePanels.ts`). The cell is one model on the ground, in the hand and in its cradle,
+  whose clamps close over it. A nest's seams open as it takes damage.
+- **The way out**, in both missions, has eight guides round it. As it closes, five lights on each go out, one every
+  three seconds.
 
 **The hold** (`hold.rs`, planned by `holdPlan.ts`). A minute to set up, then waves at one outer gate, and later two,
 each called five seconds ahead. They make for a machine that must stand for five minutes; then the way out opens.
@@ -259,7 +266,8 @@ each called five seconds ahead. They make for a machine that must stand for five
   and for the shut gate they meet (`foes/siege.rs`). One turns on a soldier it sees within 20 m or is shot by.
 - **A squadmate opens a shut gate** only to reach somebody who is down, on Regroup, or as the way out closes. Told to
   follow, they wait on the player's side of it.
-- `holdWorld.ts` draws the machine, the bars and the way out; `holdHud.ts` has its strips, pins and prompts.
+- `holdWorld.ts` draws the machine, the bars and the way out; `holdHud.ts` has its strips, pins and prompts. The
+  machine's faces show its health, and a gate's lamps turn red whenever the compass marks that gate.
 
 **The squad** (`squad.rs`), by the [[Game Design]]'s sections 3 and 4.
 

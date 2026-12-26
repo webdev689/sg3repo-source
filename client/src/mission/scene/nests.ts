@@ -99,13 +99,23 @@ function nest(x: number, z: number, left: number, seed: number, hurt: number, t:
   const pace = t * mix(6.5, 2.2, left) + rand(3) * 6,
     beat = prefs.steady ? 0.5 : 0.5 + 0.5 * sin(pace),
     sides = near(x, z) > far ? 6 : 12;
+  // The skin caves in along three staggered seams, exposing the hot tissue inside even with motion reduced.
+  const torn = clamp((0.8 - left) / 0.65),
+    gap = sides / 3,
+    splitAt = (k: number) => (k + seed) % gap === 0;
   const rows = skin.map(([r, up, colour], level) => {
     const wave = prefs.steady ? 0.5 : 0.5 + 0.5 * sin(pace - level * 0.8),
       swell = 1 + 0.05 * wave + 0.07 * hurt;
     const ring = Array.from({ length: sides + 1 }, (_, k): Point => {
-      const a = ((k % sides) * 2 * pi) / sides + level * 0.13 + rand(1),
+      const cut = splitAt(k) && level > 0 && level < 5 ? torn : 0,
+        a = ((k % sides) * 2 * pi) / sides + level * 0.13 + rand(1) + cut * (level % 2 ? 0.18 : -0.12),
         // Three lobes, so that it is no egg.
-        out = wide * r * swell * (1 + 0.09 * cos(a * 3 + rand(2) * 6) + 0.08 * (rand((k % sides) + 60) - 0.5)),
+        out =
+          wide *
+          r *
+          swell *
+          (1 - cut * (level === 1 ? 0.18 : 0.51)) *
+          (1 + 0.09 * cos(a * 3 + rand(2) * 6) + 0.08 * (rand((k % sides) + 60) - 0.5)),
         [px, pz] = [x + cos(a) * out, z + sin(a) * out];
       return [px, y + (level ? 0 : grade(px, pz) - y) + tall * up * (level > 3 ? 1 + 0.03 * beat : 1), pz];
     });
@@ -113,9 +123,18 @@ function nest(x: number, z: number, left: number, seed: number, hurt: number, t:
   });
   for (let b = 1; b < rows.length; b++) {
     const [low, high] = [rows[b - 1]!, rows[b]!],
-      shade = shaded(high.tint, 0.78);
+      shade = shaded(high.tint, 0.78),
+      bruise = shaded(high.tint, 1 - 0.82 * torn);
     for (let k = 0; k < sides; k++) {
-      g.quad(low.ring[k]!, high.ring[k]!, high.ring[k + 1]!, low.ring[k + 1]!, k % 2 ? high.tint : shade);
+      const split = torn > 0 && splitAt(k) && b > 1;
+      g.quad(
+        low.ring[k]!,
+        high.ring[k]!,
+        high.ring[k + 1]!,
+        low.ring[k + 1]!,
+        split ? bruise : k % 2 ? high.tint : shade,
+      );
+      if (split && sides > 6 && b < 5) g.rod(low.ring[k]!, high.ring[k]!, 0.07 * torn, shining(0xffac71), 4);
       if (sides > 6 && k % 3 === 0 && b < 5)
         g.rod(low.ring[k]!, high.ring[k]!, 0.045 - 0.006 * b, shining(shaded(0xff6a58, 0.5 + 0.5 * beat)), 3);
     }
