@@ -2,7 +2,9 @@
 // What the page does for a player who stands ready on a pad, with no screen, is here as well.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import type { BriefDrop, BriefingChoice, BriefingMenu, BriefMap } from '../platform/briefing.ts';
+import { crewOf, now } from '../../../shared/crew/crewForTests.ts';
+import { rankForService, rankNames } from '../../../shared/crew/serviceRank.ts';
+import type { BriefCompany, BriefDrop, BriefingChoice, BriefingMenu, BriefMap } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { CrewBook } from './crewBook.ts';
 import { briefingScreen } from './briefingScreen.ts';
@@ -63,6 +65,7 @@ const crew: CrewBook = {
   open: () => ({ getItem: () => null, setItem: () => undefined }),
   ask: () => Promise.resolve(),
   watch: () => () => undefined,
+  now: () => Date.now(),
 };
 const names = [
   ...['document', 'window', 'Element', 'HTMLElement', 'HTMLButtonElement', 'ResizeObserver'],
@@ -292,6 +295,98 @@ test('a site with no mission says so, and the way on stays shut', () => {
   page.activeElement = page.body;
   key('Enter');
   assert.deepEqual(asked, []);
+});
+
+/** The squad's step open on the crew `made`, its first two pads with a body each, and how often each was drawn. */
+function squadOf(made: ReturnType<typeof crewOf>, more: Partial<CrewBook> = {}) {
+  const opened = open(mapOf(), { ...crew, open: made.open, ...more });
+  const drawn = [0, 0];
+  const bodies = drawn.map((_none, pad) => {
+    const body = new Piece();
+    body.dataset['body'] = String(pad);
+    return Object.defineProperty(body, 'width', { set: () => void drawn[pad]!++ });
+  });
+  const squad = root().querySelector('#brStep1');
+  squad.querySelectorAll = (asked) => (asked === '[data-body]' ? bodies : []);
+  opened.map();
+  page.activeElement = page.body;
+  opened.key('Enter');
+  return { ...opened, drawn, squad };
+}
+
+test('a soldier on a pad is drawn once however often the room is heard, and again once they look otherwise', () => {
+  let read: () => void = () => undefined;
+  const made = crewOf(2);
+  const { screen, drawn } = squadOf(made, { watch: (update) => ((read = update), () => undefined) });
+  assert.deepEqual(drawn, [1, 1]);
+  const you = { ...{ name: 'Mariner', leads: true, ready: false, down: false, mark: null, squad: [] }, at: 'pads' };
+  const company = {
+    ...{ mates: [you], you: 0, plan: null, locked: false, refused: null, flown: null },
+  } as BriefCompany;
+  for (let told = 0; told < 5; told++) screen.show({ company });
+  assert.deepEqual(drawn, [1, 1]);
+  made.have(({ soldiers }) => void (soldiers[1]!.bionics = ['left arm']));
+  read();
+  assert.deepEqual(drawn, [1, 2]);
+  made.have(({ soldiers }) => void Object.assign(soldiers[0]!, { points: 30, rank: rankNames[rankForService(30)] }));
+  read();
+  assert.deepEqual(drawn, [2, 2], 'their rank is on the picture');
+});
+
+test('whoever is back on duty while the briefing is open can be chosen from then on', ({ mock }) => {
+  // The device's clock is five hours behind the accounts'.
+  const [minute, behind] = [60_000, 300 * 60_000];
+  mock.timers.enable({ apis: ['Date', 'setTimeout'], now: now - behind });
+  const made = crewOf(3);
+  made.have(({ soldiers }) => {
+    [soldiers[1]!.recoveryUntil, soldiers[2]!.recoveryUntil] = [now + 10 * minute, now + 30 * minute];
+  });
+  const { squad, screen } = squadOf(made, { now: () => Date.now() + behind });
+  const recovering = () => squad.innerHTML.split('Recovering</small>').length - 1;
+  const seen = [recovering()];
+  for (const minutes of [9, 2, 18, 2]) {
+    mock.timers.tick(minutes * minute);
+    seen.push(recovering());
+  }
+  assert.deepEqual(seen, [2, 2, 1, 1, 0]);
+  screen.show(null);
+});
+
+test('the pads are the player’s as somebody is back on duty, and filled from the crew’s own squad once anybody can go', ({
+  mock,
+}) => {
+  const minute = 60_000;
+  mock.timers.enable({ apis: ['Date', 'setTimeout'], now });
+  const made = crewOf(3);
+  const [you, mate, last] = made.crew().soldiers.map(({ id }) => id);
+  const off = (minutes: readonly number[]) =>
+    made.have(({ soldiers }) => minutes.forEach((many, n) => (soldiers[n]!.recoveryUntil = now + many * minute)));
+  off([0, 10, 20]);
+  const { squad, screen, asked } = squadOf(made);
+  const chosen = () => /<article class="brPad[^>]* data-chosen aria-label="(Pad \d)"/.exec(squad.innerHTML)?.[1];
+  const press = (what: string) => {
+    const button = new Button();
+    button.dataset['do'] = what;
+    root().dispatchEvent(Object.defineProperty(new Event('click'), 'target', { value: button }));
+  };
+  assert.equal(chosen(), 'Pad 2');
+  press('pad:0');
+  asked.length = 0;
+  mock.timers.tick(11 * minute);
+  assert.deepEqual([chosen(), asked], ['Pad 1', []]);
+  press(`who:${you}`);
+  asked.length = 0;
+  mock.timers.tick(10 * minute);
+  assert.deepEqual([chosen(), asked], ['Pad 1', []], 'whoever was taken off stays off');
+  press(`who:${last}`);
+  assert.deepEqual(asked, [{ action: 'stand', squad: [last] }]);
+  screen.show(null);
+
+  off([90, 30, 90]);
+  const { opened, asked: later } = squadOf(made);
+  assert.deepEqual(opened, [{ action: 'stand', squad: [] }]);
+  mock.timers.tick(10 * minute);
+  assert.deepEqual(later, [{ action: 'stand', squad: [mate] }]);
 });
 
 test('nothing is locked in until the accounts have said the crew, and the soldier of the file goes where they cannot', async () => {

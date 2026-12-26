@@ -53,6 +53,7 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
   let day = 20_000,
     war: War | null = WAR,
     leader: string | null = 'ada';
+  const time = { now };
   const over: { how: boolean | null; done: boolean } = { how: null, done: false };
   const paid: (Paid & { readonly account: string })[] = [],
     counted: Fought[] = [];
@@ -67,7 +68,7 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
       };
       return real && { ...real, ended: () => over.how, result };
     },
-    ...{ ground, leader: () => leader, today: () => day, seed: () => 4242, now: () => now, war: () => war },
+    ...{ ground, leader: () => leader, today: () => day, seed: () => 4242, now: () => time.now, war: () => war },
     pay: ({ account }, owed) => Promise.resolve(paid.push({ account, ...owed }) > 0),
     count: (fought) => {
       if (accounts.deaf-- > 0) return Promise.reject(new Error('the accounts are starting over'));
@@ -115,7 +116,7 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
       JSON.stringify({ slot: 0, crew: null, file: JSON.stringify({ ...FILES[account], haul: { bank: { credits } } }) }),
     );
   return {
-    ...{ arrives, pass, gone, restarts, over, paid, pays, counted, kept, accounts, door, clock },
+    ...{ arrives, pass, gone, restarts, over, paid, pays, counted, kept, accounts, door, clock, time },
     tomorrow: () => (day += 1),
     wages: (next: War | null) => (war = next),
     leads: (next: string | null) => (leader = next),

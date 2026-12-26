@@ -6,8 +6,9 @@ import { Frames, FromRoomBody, Ground, Rally as Rallied, Stretch } from '../../g
 import { Say as Said, ToRoom, ToRoomBody, Turns } from '../../generated/messages/ts/to_room.ts';
 import { type ArmoryChoice, FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
 import { commandRecord } from '../../shared/crew/commandRecord.ts';
-import { going, type Muster, muster } from '../../shared/crew/muster.ts';
+import { going, type Muster, mustered } from '../../shared/crew/muster.ts';
 import { openingRecruit } from '../../shared/crew/recruitRoster.ts';
+import { recruitFile } from '../../shared/crew/recruitSave.ts';
 import { crewKeys, fieldRecord, type Starfarer, starfarerRecord } from '../../shared/crew/starfarer.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { type FlownGround, type Rally, type Say, sayOf, type Soldier } from '../../shared/rooms/rally.ts';
@@ -26,9 +27,10 @@ export interface Arrived {
   readonly file: string | null;
   readonly crew: string | null;
 }
-/** One of those a commander takes down: their id in the crew, and what the rest are told of them. */
+/** One of those a commander takes down: their id in the crew and their gun's, and what the rest are told of them. */
 export interface Goer {
   readonly id: string;
+  readonly held: string | null;
   readonly soldier: Soldier;
 }
 
@@ -61,13 +63,20 @@ export function arrivedOf(saved: string | null, now: number) {
       setItem: () => undefined,
     };
     try {
-      crew = muster(() => store, alias, now);
-      wins = commandRecord(JSON.parse(held), alias)?.wins ?? 0;
+      const { crew: kept } = recruitFile(() => store, alias);
+      crew = kept && mustered(kept, now);
+      wins = commandRecord(kept, alias)?.wins ?? 0;
     } catch (error) {
       console.error('A crew could not be read, and its commander goes without it:', error);
     }
   }
   return { slot: Number(slot ?? 0), file, crew, wins };
+}
+
+/** The seed of the intro in a commander's file, null for none. */
+export function seedOf({ intro }: Record<string, unknown>): number | null {
+  const seed = row(intro) && intro['seed'];
+  return typeof seed === 'number' ? seed : null;
 }
 
 /** Who goes down for a commander: those of their crew they named as `ids` who can, their crew's own squad where they
@@ -77,27 +86,27 @@ export function goersOf(
   ids: Say['squad'],
 ): Goer[] {
   const own = row(file['armory']) ? (file['armory'] as unknown as ArmoryChoice) : undefined;
-  const told = (
-    { id, name, call, faction, seed, points }: Starfarer,
-    gun: ArmoryChoice | null,
-    who: Starfarer | null,
-  ) => ({
-    id,
-    soldier: clean({
-      ...{ name, call, faction: isFoundry(faction) ? faction : 'Crimson', seed, points, gun },
-      field: who && fieldRecord(who),
-    }),
-  });
-  if (crew) return going(crew, ids.length ? ids : crew.squad, own).map(({ person, gun }) => told(person, gun, person));
-  const { alias, intro, soldierServicePoints: points } = file,
-    seed = row(intro) ? Number(intro['seed'] ?? 0) : 0;
+  const told = (person: Starfarer, gun: ArmoryChoice | null, held: string | null): Goer => {
+    const { id, name, call, faction, seed, points } = person;
+    return {
+      ...{ id, held },
+      soldier: clean({
+        ...{ name, call, faction: isFoundry(faction) ? faction : 'Crimson', seed, points, gun },
+        field: fieldRecord(person),
+      }),
+    };
+  };
+  if (crew)
+    return going(crew, ids.length ? ids : crew.squad, own).map(({ person, gun, held }) => told(person, gun, held));
+  const { alias, soldierServicePoints: points } = file,
+    seed = seedOf(file) ?? 0;
   const served = {
     seed: Number.isSafeInteger(seed) ? seed : 0,
     points: Number.isSafeInteger(points) ? Number(points) : 0,
   };
   const name = typeof alias === 'string' ? alias : RECRUIT.alias,
     one = starfarerRecord(openingRecruit(name, served), name);
-  return one ? [told(one, own ?? null, one)] : [];
+  return one ? [told(one, own ?? null, null)] : [];
 }
 
 const isFoundry = (value: unknown): value is Foundry =>

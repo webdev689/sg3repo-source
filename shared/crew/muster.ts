@@ -11,6 +11,10 @@ import { suppliesOf, type Supplies } from './supplies.ts';
 export interface Mustered {
   readonly person: Starfarer;
   readonly gun: ArmoryChoice | null;
+  /** That gun's own id aboard, which is told to nobody but whoever settles the mission. */
+  readonly held: string | null;
+  /** When they are back on duty, null for whoever is. */
+  readonly back: number | null;
   readonly unfit: 'Recovering' | 'No weapon' | null;
 }
 export interface Muster {
@@ -24,10 +28,10 @@ export interface Muster {
  *  goes down as, with the sight on the commander's `own` where it is the same gun. */
 export function going({ crew }: Muster, ids: readonly (string | null)[], own?: ArmoryChoice) {
   return ids.flatMap((id, pad) => {
-    const { person, gun, unfit } = crew.find((one) => one.person.id === id) ?? {};
+    const { person, gun, held = null, unfit } = crew.find((one) => one.person.id === id) ?? {};
     if (!person || !gun || unfit) return [];
     const same = !pad && own?.foundry === gun.foundry && own.variant === gun.variant;
-    return [{ person, gun: same ? { ...gun, sight: own.sight } : gun }];
+    return [{ person, gun: same ? { ...gun, sight: own.sight } : gun, held }];
   });
 }
 
@@ -37,11 +41,29 @@ function perksOf(gun: Roster['guns'][number]) {
   return woken.length ? { perks: woken.map(({ name }) => name) } : {};
 }
 
+const fitness = (back: number | null, gun: ArmoryChoice | null) =>
+  back === null ? (gun ? null : 'No weapon') : 'Recovering';
+
+/** `was` as it is at `now`, with whoever is back on duty since: the very same where nobody is. */
+export function mustersAt(was: Muster, now: number): Muster {
+  const rested = ({ back }: Mustered) => back !== null && back <= now;
+  if (!was.crew.some(rested)) return was;
+  return {
+    ...was,
+    crew: was.crew.map((one) => (rested(one) ? { ...one, back: null, unfit: fitness(null, one.gun) } : one)),
+  };
+}
+
 /** The crew of `commander` at `now`; null for one who has none, or nobody in it. */
 export function muster(open: () => RecruitStore, commander: string, now: number): Muster | null {
-  const { crew } = recruitFile(open, commander),
-    aboard = crew ? squadFirst(crew) : [];
-  if (!crew?.faction || !aboard.length) return null;
+  const { crew } = recruitFile(open, commander);
+  return crew && mustered(crew, now);
+}
+
+/** Those of `crew` as they are at `now`; null for one with nobody in it. */
+export function mustered(crew: Roster, now: number): Muster | null {
+  const aboard = squadFirst(crew);
+  if (!crew.faction || !aboard.length) return null;
   const { faction, soldiers, guns, squad } = crew;
   return {
     squad: [...squad],
@@ -50,11 +72,9 @@ export function muster(open: () => RecruitStore, commander: string, now: number)
       const { weapon, recoveryUntil } = soldiers.find(({ id }) => id === person.id)!;
       // A soldier on loan carries the faction's own, which the vessel's armory leaves out.
       const held = guns.find((gun) => gun.id === weapon && gun['lost'] === false);
-      return {
-        person,
-        gun: held ? { foundry: faction, variant: held['type'] as number, sight: 0, ...perksOf(held) } : null,
-        unfit: recoveryUntil > now ? 'Recovering' : held ? null : 'No weapon',
-      };
+      const gun = held ? { foundry: faction, variant: held['type'] as number, sight: 0, ...perksOf(held) } : null;
+      const back = recoveryUntil > now ? recoveryUntil : null;
+      return { person, gun, held: held?.id ?? null, back, unfit: fitness(back, gun) };
     }),
   };
 }

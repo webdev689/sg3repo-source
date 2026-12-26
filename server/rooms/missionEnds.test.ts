@@ -132,6 +132,70 @@ test('a mission that is over pays everyone who went, once, and tells each when i
   assert.equal(ada.rally!.start, null);
 });
 
+test('the accounts are told the weapon each went down with, and no page is told any by its id', async () => {
+  const hers = crewOf(2, 'Harrow');
+  const { arrives, pass, over, paid } = pads({ ada: hers });
+  const [first, second] = hers.crew().soldiers.map(({ weapon }) => weapon);
+  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(hers) });
+  const ben = await arrives('ben', { ready: true });
+  pass(3.2);
+  for (const page of [ada, ben]) page.lands();
+  over.how = true;
+  pass(1);
+  assert.deepEqual(
+    paid.map(({ sortie }) => sortie.team.map(({ gun }) => gun)),
+    [
+      [first, undefined, second],
+      [undefined, undefined, undefined],
+    ],
+  );
+  for (const page of [ada, ben]) assert.ok(!JSON.stringify(page.rally).includes(`"${first}"`));
+});
+
+test('the accounts are told whose intro each had, and from when to when their page was heard on the mission', async () => {
+  const intro = { seed: 7 };
+  const { ada, ben, pass, gone, time, over, paid } = await together({ ben: { ...FILES.ben, intro } });
+  pass(1);
+  time.now += 60_000;
+  pass(1);
+  // Ben comes back by choice, and Ada's page goes silent, though its link is still up.
+  ben.says({ down: null });
+  Object.assign(ada, { flown: undefined, says: () => undefined });
+  time.now += 60_000;
+  pass(1);
+  gone(ada);
+  time.now += 60_000;
+  over.how = true;
+  pass(1);
+  assert.deepEqual(
+    paid.map(({ account, seed, began, until }) => [account, seed, began - now, until - now]),
+    [
+      ['ada', null, 0, 60_000],
+      ['ben', 7, 0, 60_000],
+    ],
+  );
+});
+
+test('whoever is back on duty while the squad waits at the pads goes with it, though the page says nothing new', async () => {
+  const hers = crewOf(2, 'Harrow'),
+    [lead, hurt] = idsOf(hers);
+  hers.have((crew) => void (crew.soldiers[1]!.recoveryUntil = now + 60_000));
+  const { arrives, pass, time } = pads({ ada: hers }),
+    ada = await arrives('ada', { flight: HOLD, squad: [lead!, hurt!] }),
+    ben = await arrives('ben');
+  const seen = () => ben.rally!.commanders[0]!.squad.length;
+  time.now += 59_000;
+  pass(1.1);
+  assert.equal(seen(), 1);
+  time.now += 1000;
+  pass(1.1);
+  assert.equal(seen(), 2, 'the rest see them too');
+  for (const page of [ada, ben]) page.says({ ready: true });
+  pass(3.2);
+  const { soldiers } = JSON.parse(ada.rally!.start!.manifest) as { soldiers: { id: string }[] };
+  assert.equal(soldiers.length, 3);
+});
+
 test('whoever was on a mission goes on the next as it left them, and not before that is known', async () => {
   const hers = crewOf(2, 'Harrow');
   const { arrives, pass, over, kept, accounts } = pads({ ada: hers });

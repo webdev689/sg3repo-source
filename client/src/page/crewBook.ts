@@ -14,6 +14,8 @@ export interface CrewBook {
   readonly ask: (order?: CrewOrder) => Promise<void>;
   /** Calls `update` each time the crew is written elsewhere or read again, until what it answers is called. */
   readonly watch: (update: () => void) => () => void;
+  /** The time by the clock of whoever keeps the crew, which the desks' day and an injury's end are by. */
+  readonly now: () => number;
 }
 
 /** Whether a crew has been read, there or not. */
@@ -39,6 +41,7 @@ const deviceCrew = (open: () => RecruitStore, owner: CrewReader): CrewBook => ({
     window.addEventListener('storage', update);
     return () => window.removeEventListener('storage', update);
   },
+  now: () => Date.now(),
 });
 
 export class CrewBooks {
@@ -48,12 +51,15 @@ export class CrewBooks {
   private readonly waiting = new Map<number, (refused: string | null) => void>();
   private readonly updates = new Set<() => void>();
   private asks = 0;
+  /** How far the accounts' clock is ahead of this device's, milliseconds. */
+  private ahead = 0;
 
   constructor(choose: (choice: Choice) => void) {
     this.choose = choose;
   }
 
-  heard({ slot, crew, ask, refused }: CrewSaid): void {
+  heard({ slot, crew, now, ask, refused }: CrewSaid): void {
+    if (now !== undefined) this.ahead = now - Date.now();
     if (crew !== undefined && crew !== this.crews.get(slot)) {
       this.crews.set(slot, crew);
       // A copy: a watcher may stop and watch again while it is called, and the set would come round to it for ever.
@@ -89,6 +95,7 @@ export class CrewBooks {
         this.updates.add(update);
         return () => this.updates.delete(update);
       },
+      now: () => Date.now() + this.ahead,
     };
   }
 }

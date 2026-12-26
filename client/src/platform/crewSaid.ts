@@ -23,6 +23,8 @@ export interface CrewSaid {
   readonly kind: 'crew';
   readonly slot: number;
   readonly crew?: string | null;
+  /** When they said it, by their own clock, milliseconds since 1970. */
+  readonly now?: number;
   readonly ask?: number;
   readonly refused: string | null;
 }

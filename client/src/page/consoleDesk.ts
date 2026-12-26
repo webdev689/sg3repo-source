@@ -49,7 +49,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
     board = gearDesk(crew.open, data.commander);
     life = quarters(crew.open, data.commander);
   };
-  const resters = () => (life?.bunks ?? []).flatMap((bunk) => (resting(bunk, Date.now()) ? [bunk.id] : [])).join();
+  const resters = () => (life?.bunks ?? []).flatMap((bunk) => (resting(bunk, crew.now()) ? [bunk.id] : [])).join();
   const leave = () => root.querySelector<HTMLElement>('#evExit')!.focus({ preventScroll: true });
   const carried = (id: string) => board?.guns.find(({ carrier }) => carrier === id)?.id;
 
@@ -57,7 +57,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
   function present(focus = '') {
     if (!board || !life || !book) return;
     off = resters();
-    const view = { crew: localCrew(crew.open, data.commander), board, life, now: Date.now(), who, gun };
+    const view = { crew: localCrew(crew.open, data.commander), board, life, now: crew.now(), who, gun };
     listing.innerHTML = consoleBoard(data, view, book);
     const draw = (canvas: HTMLCanvasElement, id: string) => {
       const person = board!.crew.find((each) => each.id === id)!;
@@ -201,7 +201,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
       if (resters() !== off)
         return present(document.activeElement?.hasAttribute('data-gun') ? chosen('gun') : chosen('who'));
       for (const timer of listing.querySelectorAll<HTMLElement>('[data-until]'))
-        timer.textContent = deskTime(Number(timer.dataset['until']), Date.now());
+        timer.textContent = deskTime(Number(timer.dataset['until']), crew.now());
     },
     /** Along the row the focus is in: the weapons', or the Starfarers'. */
     cycle(direction: number) {

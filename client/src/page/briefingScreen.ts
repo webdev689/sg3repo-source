@@ -58,6 +58,9 @@ import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import type { PanelCue } from './panelSound.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 
+/** The longest wait for somebody to be back on duty, milliseconds: one past 24 days would not wait at all. */
+const WAIT_MOST = 3_600_000;
+
 /** Who stood on the pads the last time, for the commander whose they are. */
 interface Left {
   readonly commander: string;
@@ -172,6 +175,16 @@ function openBriefing(
       if (pen) keyMark(pen, key.dataset['mark']!);
     }
   }
+  /** What each picture of a soldier shows: it is drawn again only once it would show another. */
+  const drawn = new WeakMap<HTMLCanvasElement, string>();
+  function draw(canvas: HTMLCanvasElement, person: Starfarer | null | undefined, how: 'body' | 'portrait') {
+    if (!person) return;
+    const { seed, faction, bionics, points } = person,
+      shown = JSON.stringify([how, seed, faction, bionics, points]);
+    if (drawn.get(canvas) === shown) return;
+    drawn.set(canvas, shown);
+    void drawStarfarer(canvas, person, how).catch(() => (canvas.hidden = true));
+  }
   function crew() {
     const shared = (company?.mates.length ?? 0) > 1,
       row = squad.querySelector('.brCrew')?.scrollLeft;
@@ -179,8 +192,6 @@ function openBriefing(
     if (row) squad.querySelector('.brCrew')?.scrollTo({ left: row });
     plan();
     const stood = everyone(menu, aboard, mine(), spots());
-    const draw = (canvas: HTMLCanvasElement, person: Starfarer | null | undefined, how: 'body' | 'portrait') =>
-      person && void drawStarfarer(canvas, person, how).catch(() => (canvas.hidden = true));
     for (const canvas of squad.querySelectorAll<HTMLCanvasElement>('[data-body]'))
       draw(canvas, stood[Number(canvas.dataset['body'])]?.record, 'body');
     for (const canvas of squad.querySelectorAll<HTMLCanvasElement>('[data-face]'))
@@ -188,22 +199,30 @@ function openBriefing(
   }
   function plan() {
     const many = everyone(menu, aboard, mine(), spots()).filter(Boolean).length;
-    get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop), many, war?.perks);
+    fill(get('#brPlan'), planPanel(kind, level, map && drop && landingRead(map, drop), many, war?.perks));
   }
-  /** Reads the crew as it is now, and stands on the pads whoever stood there, or else its own squad. */
-  function readCrew() {
+  let rested: ReturnType<typeof setTimeout> | undefined;
+  /** Reads the crew as it is now, and again as the next of it is back on duty. Whoever stood on the pads stands there,
+   *  or else its own squad. Where only somebody's `rest` is over, the pads stay as the player has them, unless nobody
+   *  could go before. */
+  function readCrew(rest = false) {
+    const time = crewed.now();
     let now: Muster | null;
     try {
-      now = muster(crewed.open, menu.commander, Date.now());
+      now = muster(crewed.open, menu.commander, time);
     } catch {
       return;
     }
-    const was = aboard ? pads.on : menu.squad.length ? menu.squad : left?.on;
+    clearTimeout(rested);
+    const back = Math.min(...(now?.crew ?? []).flatMap((one) => one.back ?? []));
+    if (back < Infinity) rested = setTimeout(readCrew, Math.min(back - time, WAIT_MOST), true);
+    const was = aboard ? pads.on : menu.squad.length ? menu.squad : left?.on,
+      stay = rest && aboard?.crew.some(({ unfit }) => !unfit);
     aboard = now;
-    if (now) pads = padsOf(now, was?.some(Boolean) ? was : undefined);
+    if (now && !stay) pads = padsOf(now, was?.some(Boolean) ? was : undefined);
     if (step) crew();
     foot();
-    tell();
+    if (!stay) tell();
   }
   /** Who stands on the player's pads, those they have in no fuller Company too. */
   const chosen = () => (aboard ? pads.on.filter((id) => id !== null) : []);
@@ -498,6 +517,7 @@ function openBriefing(
     },
     dispose() {
       closed.abort();
+      clearTimeout(rested);
       unwatch();
       resized.disconnect();
       cancelAnimationFrame(due);
@@ -527,7 +547,10 @@ export function briefingScreen(
   function gather({ gather: ids, fit }: Extract<BriefingSaid, { gather: unknown }>) {
     let now: Muster | null = null;
     try {
-      now = last ? muster(crewOf(last).open, last.commander, Date.now()) : null;
+      if (last) {
+        const book = crewOf(last);
+        now = muster(book.open, last.commander, book.now());
+      }
     } catch {
       // Nobody can be named from a crew that is not read.
     }

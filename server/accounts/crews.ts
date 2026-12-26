@@ -95,5 +95,6 @@ export async function crew({ request, deps, now }: Asked, session: Session): Pro
   const counter = order?.desk === 'market' || order?.desk === 'recruit';
   if (counter && !(await inCity(deps.database, session.account, now)))
     return refused(409, 'Sol Court does not have you on its list yet: try again in a moment.');
-  return json(await crewOf(deps.database, session.account, slot, now, order));
+  // With the time it was read at, by which the page works out the desks' day and an injury's end.
+  return json({ ...(await crewOf(deps.database, session.account, slot, now, order)), now });
 }

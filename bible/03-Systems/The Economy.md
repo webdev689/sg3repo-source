@@ -35,6 +35,12 @@ What a commander earns and what they spend it on. Why each costs and pays what i
   the room that ran it, once for each mission. The commander's file and their crew each remember how much of it they
   have had, and take the rest as they are next read. So neither can lose any, or have any twice, whichever is written
   last. The file takes the Credits and the Alloy, and the crew the Credits and the Shards.
+- **Missions flown at once are paid once.** The room says when each commander went down and when their page was last
+  heard from there. Two that share more than a minute were flown by pages that play as one commander in two rooms:
+  together they give the most of each thing that either pays, and one weapon. What became of the Starfarers on both is
+  settled all the same.
+- **A deleted commander's pay is nobody's.** The room says the callsign and the intro's seed of who went, and pay for
+  another than the commander in that slot now is refused.
 
 ### Supplies
 

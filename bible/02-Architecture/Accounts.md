@@ -73,7 +73,7 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 | `GET /v1/war` | a live session | Cloudflare's 240 a minute per address | The war as it stands, asked each minute from a vessel's deck ([[The War]]) |
 | `POST /v1/social/ask` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
 | `GET /v1/commanders` | a live session | Cloudflare's 240 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
-| `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The crew of the commander in the slot it names, after doing the order it brings, if any; and why an order was refused |
+| `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The crew of the commander in the slot it names, after doing the order it brings, if any; the time it was read at; and why an order was refused |
 | `POST /v1/commanders/delete` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Deletes the commander in one slot, and answers what is left |
 
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the
@@ -131,9 +131,10 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   [[The Shared City]] says the player is in it; equipping and training are done from the vessel. Of two orders at once
   one is done, and the other is refused as the board changed. A crew is at most 1.5 MB, which its memorial
   fills at about 4,000 fallen, and goes with its commander.
-- **Earnings.** All that missions ever paid each commander, and the last three missions, are a row of their own
-  (`earnings.ts`, `earnings`), which only the room that ran the mission adds to (`ForRooms.pay`), once for each. The
-  save and the crew take what they have yet to have as they are read ([[The Economy]]).
+- **Earnings.** All that missions ever paid each commander, the last three missions, and when the last eight that paid
+  were flown, are a row of their own (`earnings.ts`, `earnings`), which only the room that ran the mission adds to
+  (`ForRooms.pay`), once for each. Whether it is paid at all, or was flown beside another, is judged there. The save
+  and the crew take what they have yet to have as they are read ([[The Economy]]).
 - **The war** is one row, a version and a body (`war.ts`), brought to the hour by whoever asks after it first. Only a
   mission's room adds to it, through `ForRooms.count` ([[The War]]).
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),

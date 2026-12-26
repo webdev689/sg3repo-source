@@ -26,6 +26,7 @@ const fate = {
 const team = ['s1-1', 's1-1', 's2-2', 's2-9'].map((id, pad) => ({
   seat: pad % 2,
   id,
+  held: `g${pad}`,
   name: `Ivo ${pad}`,
   call: `Vale ${pad}`,
 }));
@@ -35,8 +36,9 @@ const result: Result = {
 };
 const flown = { planned, team, result, ended: true };
 const done = { id: 'm1', at: 1_766_600_000_000 };
+const went = { alias: null, seed: 7, began: done.at - 60_000, until: done.at };
 const pay = (change: object = {}, there = true, seat = 0) => {
-  const { credits, alloy, shards, sortie } = payOf({ ...flown, ...change }, { seat, there, alias: null }, done);
+  const { credits, alloy, shards, sortie } = payOf({ ...flown, ...change }, { seat, there, went }, done);
   assert.deepEqual(sortieOf(JSON.parse(JSON.stringify(sortie))), sortie, 'the accounts take it as it is said');
   return { paid: [credits, alloy, shards], sortie };
 };
@@ -90,6 +92,14 @@ test('each commander is told what became of everyone, their own by the ids their
       ['other-1', 's2-2'],
       ['s1-1', 'other-2'],
     ],
+  );
+  assert.deepEqual(
+    [hers, theirs].map(({ team }) => team.map(({ gun }) => gun)),
+    [
+      ['g0', undefined, 'g2', undefined],
+      [undefined, 'g1', undefined, 'g3'],
+    ],
+    'and the weapons their own went with, which no other crew is told',
   );
   const { id, at, place, objective, primary, credits } = hers;
   assert.deepEqual({ id, at }, done);

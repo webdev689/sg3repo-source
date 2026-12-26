@@ -86,10 +86,10 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       choose({ kind: 'envoy', action: 'next' });
     };
   function clock() {
-    if (board) get('time').textContent = deskTime(board.resetsAt, Date.now());
+    if (board) get('time').textContent = deskTime(board.resetsAt, crew.now());
   }
   function load() {
-    return inspectRecruitBoard(crew.open, data.commander, faction, Date.now(), data.survivor);
+    return inspectRecruitBoard(crew.open, data.commander, faction, crew.now(), data.survivor);
   }
   /** Does an order, one at a time, then `done`; a refusal is said over the desk as it is then. */
   async function carry(order: CrewOrder, done: () => void) {
@@ -283,10 +283,10 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     let stock: MarketBoard | undefined;
     let book: Catalog | undefined;
     const paired = id === 'armory';
-    const read = () => marketDesk(crew.open, data.commander, id);
+    const read = () => marketDesk(crew.open, data.commander, id, crew.now());
     function tickClock() {
       const timer = root.querySelector('time');
-      if (timer && stock?.resetsAt) timer.textContent = deskTime(stock.resetsAt, Date.now());
+      if (timer && stock?.resetsAt) timer.textContent = deskTime(stock.resetsAt, crew.now());
     }
     function present(index: number, frame = false) {
       if (!stock) return;
@@ -386,7 +386,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     return {
       update: updateMarket,
       refresh() {
-        if (stock?.resetsAt && Date.now() >= stock.resetsAt) updateMarket('A new shipment has arrived.');
+        if (stock?.resetsAt && crew.now() >= stock.resetsAt) updateMarket('A new shipment has arrived.');
         else tickClock();
       },
       cycle(direction: number) {
@@ -405,7 +405,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   function refresh() {
     if (shop) return shop.refresh();
     if (!board) return;
-    if (Date.now() >= board.resetsAt) update('New applications received.');
+    if (crew.now() >= board.resetsAt) update('New applications received.');
     else clock();
   }
   const sync = shop?.update ?? update;
