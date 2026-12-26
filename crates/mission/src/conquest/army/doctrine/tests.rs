@@ -150,13 +150,15 @@ fn the_room_compares_both_orders_but_the_page_sees_just_the_allied_assignment() 
 }
 
 #[test]
-fn a_saturnian_guard_needs_a_live_report_or_an_alarm_at_a_held_post() {
+fn a_saturnian_guard_needs_two_live_witnesses_or_an_alarm_at_a_held_post() {
     change(&mut begun(), |fight, run| {
         line(fight, Gun::Saturnian);
         let [x, z] = fight.posts[0].at;
         let sighting = |fight: &mut Conquest, gap, time| {
             fight.friends[0].march.as_mut().unwrap().report = Some(([x + gap, z], time));
         };
+        fight.friends[1].march.as_mut().unwrap().report = Some(([x + 36., z], run.t));
+        assert_eq!(fight.field_post(run, Side::Ours, 0, 2), None);
         for (gap, when) in [(65., run.t), (32., run.t - 4.)] {
             sighting(fight, gap, when);
             assert_eq!(fight.field_post(run, Side::Ours, 0, 2), None);

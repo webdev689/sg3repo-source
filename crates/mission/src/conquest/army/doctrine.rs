@@ -32,7 +32,7 @@ impl Conquest {
     /// distance and exclusion of other flag fights are exactly those used by a patrol.
     fn relief_call(&self, run: &Run, side: Side, goal: usize) -> bool {
         let post = &self.posts[goal];
-        post.holder == Some(side) && (self.alarm(run, side, goal) || self.reports(run, side, post.at) > 0.)
+        post.holder == Some(side) && (self.alarm(run, side, goal) || self.reports(run, side, post.at) >= 2.)
     }
 
     /// Patrols are away from the line. A straggler alone cannot lead a column.
