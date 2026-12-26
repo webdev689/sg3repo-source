@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { guns } from './arms/guns.ts';
 import { SCALE } from './field/meerkatGauge.ts';
-import { carapace } from './scene/bulwark.ts';
+import { bulwarkHealth, carapace } from './scene/bulwark.ts';
 import { issues, REACH, STRIKE, swing } from './hostiles/soldierIssue.ts';
 import { fragClock } from '../platform/itemFacts.ts';
 import { bulwarkTime, enemySize, stature, stores } from './scene/shared.ts';
@@ -56,11 +56,7 @@ test("the Bulwark's strike, death cues, shell and health are the room's", () => 
     names.map((name) => one('tables.rs', name)),
   );
   assert.equal(carapace, one('foes.rs', 'CARAPACE'));
-  // The vault's meters fill from each part's full health: the shoulders', then the core's.
-  const [core, shoulder] = /const full = part === 2 \? (\d+) : (\d+)/
-    .exec(source('client/src/mission/scene/vault.ts'))!
-    .slice(1)
-    .map(Number);
+  const { core, shoulder } = bulwarkHealth;
   assert.deepEqual(constant('foes.rs', 'BULWARK_HEALTH'), [shoulder, shoulder, core]);
 });
 

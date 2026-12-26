@@ -33,6 +33,9 @@ export const MARKUP = `<div id="screen">
 </section>
 <div id="notice" role="status" hidden></div>`;
 
+/** Seconds the title takes to fade once the player starts, its picture by the style and its score by the player. */
+export const FADE = 0.62;
+
 /** The player's style, and last, the one rule of the game's own: the player lies over the game's canvas, which waits
  *  beneath it. */
 export const STYLE = `:root{--ink:#070a11;--shell:#fff1d3;--steel:#b1bfcd;--ember:#e5b371}
@@ -46,7 +49,7 @@ button:disabled{cursor:default}
 [hidden]{display:none!important}
 svg{display:block;fill:currentColor;shape-rendering:crispEdges;flex-shrink:0}
 #screen{position:absolute;top:0;right:0;bottom:0;left:0;overflow:hidden;display:flex;justify-content:center;align-items:center;background:var(--ink);opacity:0}
-#screen.on{opacity:1}#screen.exit{opacity:0;transition:opacity .62s ease-in-out}
+#screen.on{opacity:1}#screen.exit{opacity:0;transition:opacity ${FADE}s ease-in-out}
 #picture{display:block;width:min(max(100vw,177.777778vh),209.150327vh,111.111111vw);height:min(max(56.25vw,100vh),117.647059vh,62.5vw);position:relative;z-index:1;flex:none;background:var(--ink)}
 video{position:absolute;z-index:0;width:1px;height:1px;left:50%;top:50%;pointer-events:none}
 #glow{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:.62}

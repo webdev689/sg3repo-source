@@ -22,7 +22,7 @@ import {
   V_LOOP,
 } from './openingClock.ts';
 import { correct, cue, type Deck } from './openingFilm.ts';
-import { faces, MARKUP, STYLE } from './openingLook.ts';
+import { FADE, faces, MARKUP, STYLE } from './openingLook.ts';
 import { openPicture, type Picture } from './openingPicture.ts';
 import { openAudio, type SoundHost } from './sound.ts';
 
@@ -483,10 +483,9 @@ export class Opening {
     cancelAnimationFrame(this.raf);
     this.front.video.pause();
     this.back.video.pause();
-    const duration = 0.62;
-    this.gain(0, duration);
+    this.gain(0, FADE);
     this.part('screen').className = 'exit';
-    setTimeout(() => this.finish(true), duration * 1000 + 30);
+    setTimeout(() => this.finish(true), FADE * 1000 + 30);
   }
 
   /** Lets go of the film, the score, the device and every handler, and hands the page to the game, `begun` where the

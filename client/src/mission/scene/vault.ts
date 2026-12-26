@@ -7,7 +7,7 @@ import type { Camera } from '../render/g.ts';
 import { EYE_FOV } from '../render/geometry.ts';
 import type { Host, Player } from '../run.ts';
 import { fade, gold, rect, still, text, white } from './draw.ts';
-import { braced } from './bulwark.ts';
+import { braced, bulwarkHealth } from './bulwark.ts';
 import { objective } from './lockHud.ts';
 import { hashFloat } from './effects.ts';
 import { Hostiles } from './elsewhere.ts';
@@ -340,7 +340,7 @@ function seal(open: boolean, dead: boolean, pulse: number, crack: number) {
 // Positive X is always outboard. Both halves of the core empty toward
 // the center, each shoulder empties toward its corresponding terminal.
 function channel(e: Host, part: number, x: number, w: number, reverse: boolean) {
-  const full = part === 2 ? 54 : 33,
+  const full = part === 2 ? bulwarkHealth.core : bulwarkHealth.shoulder,
     armor = (part === 2 && (e.mask & 3) !== 3) || braced(e, run.t);
   const solid = clamp(e.parts[part]! / full);
   const trail = clamp(vitalEcho(e, part, run.t) / full);
