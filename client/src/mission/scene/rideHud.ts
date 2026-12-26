@@ -1,9 +1,16 @@
 // The readings of a player in a vehicle's turret, in the chase and on a battlefield alike: the crosshair and where the
 // barrel truly points, the hull and the heat, and who is about to fire.
 import { fullHealth } from '../../platform/fieldSoldier.ts';
-import type { Arms, GunSeatState, PursuitState, Supplies, VehicleState } from '../../rules/vehicles.ts';
+import {
+  frameName,
+  type Arms,
+  type GunSeatState,
+  type PursuitState,
+  type Supplies,
+  type VehicleState,
+} from '../../rules/vehicles.ts';
 import type { Point } from '../render/g.ts';
-import type { Mount } from '../mount.ts';
+import { beltLow, type Mount } from '../mount.ts';
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
 import { ARMORY } from '../arms/sheets.ts';
@@ -189,13 +196,26 @@ const GUNS: Readonly<Record<Exclude<Arms, 'rack'>, string>> = {
   auto: 'Autocannon',
   cannon: 'Cannon',
   launcher: 'Launcher',
+  machine: 'Machine gun',
 };
 /** Seconds between two rounds of the gun that is loaded by hand, as the rules have it. */
 export const LOADS = 2.1;
 
+/** The belt belongs to the frame. Its caller's rank sets the capacity, even when a different pilot takes over. */
+export function beltOf(rounds: NonNullable<Mount['rounds']>) {
+  const [left, capacity] = rounds;
+  const low = beltLow(rounds);
+  return {
+    low,
+    label: !left ? 'EMPTY' : low ? 'LOW' : 'BELT',
+    tone: !left ? C.warn : low ? C.gold : C.hot,
+    bars: left ? Math.ceil((10 * left) / capacity) : 0,
+  } as const;
+}
+
 /** A vehicle's gun, with its foot at `foot`: how hot it is, or how far its next shell is in, and its rounds left. */
 export function gunPanel({ turret, roam, frame }: VehicleState, { rounds }: Mount, foot: number) {
-  const arms = roam?.arms ?? (frame === 'meerkat' ? 'cannon' : 'roof');
+  const arms = roam?.arms ?? (frame === 'mastiff' ? 'machine' : frame === 'meerkat' ? 'cannon' : 'roof');
   if (!rounds || arms === 'rack') return;
   const { bevel, box, text: write } = fieldPen(ctx, ARMORY);
   const { x, hub: wide } = fieldLayout(edge);
@@ -203,16 +223,23 @@ export function gunPanel({ turret, roam, frame }: VehicleState, { rounds }: Moun
     share = loads ? 1 - clamp(turret.wait / LOADS) : clamp(turret.heat),
     top = foot - 42;
   const [left, all] = rounds;
+  const belt = arms === 'machine' ? beltOf(rounds) : undefined;
   bevel(x, top, wide, 42, 5, C.ink, '#101b29ef', true);
   write(GUNS[arms], x + 9, top + 6);
-  const said = left ? (loads ? (share < 1 ? 'LOADING' : 'READY') : turret.locked ? 'COOLING' : 'HEAT') : 'EMPTY';
-  write(said, x + wide - 9, top + 6, turret.locked || !left ? C.warn : C.cloud, 1, 1);
+  // The last burst still has to cool even after the Mastiff runs dry.
+  const said =
+    !left && !belt ? 'EMPTY' : loads ? (share < 1 ? 'LOADING' : 'READY') : turret.locked ? 'COOLING' : 'HEAT';
+  write(said, x + wide - 9, top + 6, turret.locked || said === 'EMPTY' ? C.warn : C.cloud, 1, 1);
   for (let i = 0; i < 18; i++) {
-    const lit = left && i < 18 * share - 0.01;
+    const lit = (belt || left) && i < 18 * share - 0.01;
     box(x + 9 + i * 8, top + 17, 6, 6, !lit ? '#394649' : loads ? C.teal : i > 13 ? C.warn : C.gold);
   }
-  write('AMMO', x + 9, top + 30, C.cloud);
-  write(`${left} / ${all}`, x + wide - 9, top + 30, left < all / 4 ? (left ? C.gold : C.warn) : C.hot, 1, 1);
+  if (belt) {
+    write(belt.label, x + 9, top + 30, belt.tone);
+    for (let i = 0; i < 10; i++) box(x + 44 + i * 5, top + 30, 3, 7, i < belt.bars ? belt.tone : '#394649');
+  } else write('AMMO', x + 9, top + 30, C.cloud);
+  const tone = belt?.tone ?? (left < all / 4 ? (left ? C.gold : C.warn) : C.hot);
+  write(`${left} / ${all}`, x + wide - 9, top + 30, tone, 1, 1);
 }
 
 /** What is left on a Panther's rack, with its foot at `foot`: a crate for each. */
@@ -246,7 +273,7 @@ export function hull({ turret, frame }: VehicleState, hp: number, maxHp: number,
       hideStamina: true,
       turret: true,
     },
-    { ...pilot(), callsign: frame === 'meerkat' ? 'Meerkat' : 'Panther' },
+    { ...pilot(), callsign: frameName[frame] },
   );
 }
 

@@ -15,6 +15,8 @@ use crate::tables::Gun;
 
 /// Seconds the hands take to fill them from the pack.
 const FILL: f64 = 1.25;
+/// A charge carries a fixed pair. A deeper weapon belt does not enlarge the pack.
+const PER_CHARGE: u32 = 2;
 /// When, in a change of tank or drum, the old one is unlocked, is out of the hand, and the new one locks.
 const OFF: f64 = 0.64;
 const AWAY: f64 = 1.12;
@@ -160,7 +162,7 @@ impl Run {
         true
     }
 
-    /// One press fills every spare from the pack.
+    /// One press adds up to two spares. If the belt is full, use a spare to reload an empty gun.
     pub(crate) fn refill(&mut self) {
         let Some(gun) = self.gun.filter(|gun| gun.ordnance() && self.brings()) else { return };
         if !self.heavy_ready() {
@@ -169,8 +171,12 @@ impl Run {
         match self.heavy.pack {
             None => self.advise("You have no Ordnance Pack yet."),
             Some(0) => self.advise("The Ordnance Pack is empty. Call another."),
-            Some(_) if self.heavy.spares >= self.heavy.belt && self.rounds(gun) != Some(0) => {
-                self.advise("Your spares are full.");
+            Some(_) if self.heavy.spares >= self.heavy.belt => {
+                if self.rounds(gun) == Some(0) {
+                    self.change_magazine(gun);
+                } else {
+                    self.advise("Your spares are full.");
+                }
             }
             Some(_) => {
                 self.sprint = false;
@@ -206,6 +212,7 @@ impl Run {
                 _ => {
                     self.load(gun, arms.mag);
                     self.heavy.spares = self.heavy.spares.saturating_sub(1);
+                    self.heavy.held = false;
                     self.heavy.drum.fill();
                     self.sound(arms.reload_fx);
                 }
@@ -231,17 +238,17 @@ impl Run {
         }
         if self.action == Action::Fill && self.act >= FILL {
             self.heavy.pack = self.heavy.pack.map(|left| left.saturating_sub(1));
-            self.heavy.spares = self.heavy.belt;
+            self.heavy.spares = (self.heavy.spares + PER_CHARGE).min(self.heavy.belt);
             self.heavy.owed = self.gun.and_then(|gun| self.rounds(gun)) == Some(0);
             self.pose(Action::Equip);
             self.sound("packFilled");
             self.advise(match self.heavy.pack {
-                Some(1) => "Spares filled. One refill left.",
-                Some(2) => "Spares filled. Two refills left.",
-                Some(3) => "Spares filled. Three refills left.",
-                Some(4) => "Spares filled. Four refills left.",
-                Some(5) => "Spares filled. Five refills left.",
-                _ => "Spares filled. The pack is empty.",
+                Some(1) => "Spares added. One refill left.",
+                Some(2) => "Spares added. Two refills left.",
+                Some(3) => "Spares added. Three refills left.",
+                Some(4) => "Spares added. Four refills left.",
+                Some(5) => "Spares added. Five refills left.",
+                _ => "Spares added. The pack is empty.",
             });
         }
         if self.heavy.owed && self.action == Action::Idle {

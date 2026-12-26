@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { type Mission, missionFrom } from '../../rules/mission.ts';
+import type { RideState, RoamState } from '../../rules/vehicles.ts';
 import { basis, project } from '../render/geometry.ts';
 import type { Run } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { rideCamera } from './rideCamera.ts';
-import { mountOf } from '../mount.ts';
+import { MASTIFF_STRIDE, mountOf } from '../mount.ts';
 import { roadY } from '../vehicles/road.ts';
+import { falling } from '../vehicles/rounds.ts';
 import { REF_SCREEN } from './screen.ts';
 
 const MODULE = new WebAssembly.Module(
@@ -44,4 +46,59 @@ test('a look the rules have yet to see leaves the hull where it was on the scree
     return project(cam, basis(cam), ride.x, ride.y + 2.5, ride.z).x;
   };
   for (const yaw of [-0.04, 0.02, 0.06]) assert.ok(Math.abs(across(yaw) - across(0)) < 0.5, `${across(yaw)}`);
+});
+
+/** Hold the chassis and sight still to isolate the response of the camera. */
+function mastiff(roam: Partial<RoamState> = {}, { speed = 0, step = 0.1, close = 0, shake = 1, steady = false } = {}) {
+  const base = falling({ frame: 'mastiff', side: null }, [4, 2, -8], 0, 0);
+  const car = { ...base, speed, left: (step * MASTIFF_STRIDE) / 2, roam: { contact: 1, ...roam } };
+  const ride: RideState = {
+    id: car.id,
+    chair: 'wheel',
+    close,
+    stuck: 0,
+    target: [0, 0, 0],
+    marked: null,
+    tilt: [-0.52, 0.8],
+    boom: [9.5, 1.45, 5.25, 0.055],
+  };
+  const run = { p: { yaw: 0.72, pitch: -0.14 }, t: 7, shake: 0, vehicles: [car], ride } as unknown as Run;
+  setFrame({ run, prefs: { shake, steady }, screen: REF_SCREEN } as unknown as Frame);
+  return rideCamera(run, ride, steady, () => 0);
+}
+
+test('Mastiff steps alternate, strengthen with speed and stop shaking the eye in flight or down the sights', () => {
+  const walking = mastiff({}, { speed: 6.5 });
+  const running = mastiff({}, { speed: 10 });
+  assert.ok(Math.abs(running.roll!) > 2 * Math.abs(walking.roll!));
+  assert.ok(running.fov! > walking.fov!);
+  assert.ok(Math.abs(mastiff({}, { speed: 10, step: 1.1 }).roll! + running.roll!) < 1e-8);
+  assert.equal(mastiff({}, { speed: 10, shake: 0.5 }).roll, running.roll! / 2);
+  assert.equal(mastiff({ contact: 0 }, { speed: 10 }).roll, 0);
+  assert.deepEqual(mastiff({}, { close: 1, speed: 10 }), mastiff({}, { close: 1 }));
+});
+
+test('the Mastiff pulls back at ignition, settles after landing and always keeps the same sight ray', () => {
+  const rest = mastiff();
+  const crouch = mastiff({ windup: 1 });
+  const up = mastiff({ jet: 4.85, contact: 0, vy: 9 });
+  const down = mastiff({ impact: 0.9 });
+  assert.ok(crouch.fov! < rest.fov! && up.fov! > rest.fov!);
+  assert.ok(up.z > rest.z && down.z < rest.z && down.fov! < rest.fov!);
+  assert.deepEqual(mastiff({ jet: 3, impact: 0 }), rest);
+  const { F: forward } = basis(rest);
+  for (const view of [crouch, up, down, mastiff({}, { speed: 10 })]) {
+    const aim = project(
+      view,
+      basis(view),
+      rest.x + 10 * forward[0],
+      rest.y + 10 * forward[1],
+      rest.z + 10 * forward[2],
+    );
+    assert.ok(Math.hypot(aim.x - 384, aim.y - 216) < 1e-6);
+  }
+  for (const roam of [{ windup: 1 }, { jet: 4.85, contact: 0 }, { impact: 0.9 }]) {
+    assert.deepEqual(mastiff(roam, { speed: 10, steady: true }), rest);
+    assert.deepEqual(mastiff(roam, { speed: 10, shake: 0 }), rest);
+  }
 });

@@ -348,7 +348,12 @@ impl Run {
                 self.armory_strike(index, gun, power * 0.45, struck.part, at);
             }
         } else {
-            let dmg = if gun == Gun::Gatling { 1.5 } else { 2.0 };
+            // Three rounds drop a Minor Husk with a called Gatling. The vault keeps its original organ counts.
+            let dmg = match gun {
+                Gun::Gatling if self.brings() => 1.75,
+                Gun::Gatling => 1.5,
+                _ => 2.,
+            };
             self.bullet_hit(index, gun, dmg, best.part, [x, y, z]);
         }
     }

@@ -37,7 +37,11 @@ fn flat(solids: &[Solid]) -> Run {
 
 fn car(run: &Run, frame: Frame, [x, z]: [f64; 2]) -> Vehicle {
     let mut car = Vehicle::new(1, frame, None, [x, 0., z], 0.);
-    let arms = if frame == Frame::Panther { Arms::Roof } else { Arms::Cannon };
+    let arms = match frame {
+        Frame::Panther => Arms::Roof,
+        Frame::Meerkat => Arms::Cannon,
+        Frame::Mastiff => Arms::Machine,
+    };
     car.roam = Some(Roam::new(arms, 0));
     car.rest(&Ground::about(run, &car));
     car
@@ -62,7 +66,7 @@ fn state(car: &Vehicle) -> Roam {
 
 #[test]
 fn it_stands_level_and_still_on_its_springs() {
-    for frame in [Frame::Panther, Frame::Meerkat] {
+    for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
         let mut run = flat(&[]);
         let mut car = car(&run, frame, [0., 0.]);
         let knocks = drive(&mut run, &mut car, 3., NONE, false);
@@ -75,7 +79,8 @@ fn it_stands_level_and_still_on_its_springs() {
 
 #[test]
 fn each_reaches_its_own_top_speed_and_stops() {
-    for (frame, low, high) in [(Frame::Panther, 22.5, 24.5), (Frame::Meerkat, 10.4, 11.4)] {
+    for (frame, low, high) in [(Frame::Panther, 22.5, 24.5), (Frame::Meerkat, 10.4, 11.4), (Frame::Mastiff, 6.49, 6.51)]
+    {
         let mut run = flat(&[]);
         let mut car = car(&run, frame, [0., 180.]);
         drive(&mut run, &mut car, 11., AHEAD, false);
@@ -112,7 +117,7 @@ fn a_belt_turns_on_the_spot_and_a_wheel_does_not() {
 
 #[test]
 fn a_wall_stops_it_and_bends_its_front_and_it_can_back_away() {
-    for frame in [Frame::Panther, Frame::Meerkat] {
+    for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
         let mut run = flat(&[(0, [0., 0., -30.], [20., 4., 1.], 0.)]);
         let mut car = car(&run, frame, [0., 0.]);
         let knocks = drive(&mut run, &mut car, 5., AHEAD, false);
@@ -145,7 +150,7 @@ fn a_crate_breaks_at_speed_and_a_tank_leans_through_what_it_meets_slowly() {
 #[test]
 fn a_low_step_is_driven_over() {
     let mut run = flat(&[(0, [0., 0., -12.], [20., 0.3, 5.], 0.)]);
-    for frame in [Frame::Panther, Frame::Meerkat] {
+    for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
         let mut car = car(&run, frame, [0., 0.]);
         let mut high = 0.;
         for _ in 0..50 {
@@ -263,9 +268,10 @@ fn what_comes_from_orbit_finds_an_enemys_vehicle() {
 
 #[test]
 fn a_called_vehicle_shoots_an_enemys_and_never_its_own() {
-    for arms in [Arms::Autocannon, Arms::Cannon, Arms::Launcher] {
+    for arms in [Arms::Autocannon, Arms::Cannon, Arms::Launcher, Arms::Machine] {
+        let frame = if arms == Arms::Machine { Frame::Mastiff } else { Frame::Meerkat };
         let (mut run, id) = hunted(Frame::Panther);
-        let mut mine = Vehicle::new(8, Frame::Meerkat, None, [2., 0., 24.], 0.);
+        let mut mine = Vehicle::new(8, frame, None, [2., 0., 24.], 0.);
         mine.roam = Some(Roam::new(arms, 0));
         mine.rest(&Ground::about(&run, &mine));
         run.vehicles.push(mine);
@@ -286,7 +292,7 @@ fn a_called_vehicle_shoots_an_enemys_and_never_its_own() {
             left.push(run.vehicle(id).map_or(0., |car| car.hp));
         }
         assert!(left.last().is_some_and(|&hp| hp < 80.), "{}: {:?}", arms.name(), left.last());
-        assert!((run.vehicle(8).expect("mine").hp - Frame::Meerkat.hull()).abs() < 1e-9);
+        assert!((run.vehicle(8).expect("mine").hp - frame.hull()).abs() < 1e-9);
     }
 }
 
@@ -298,7 +304,9 @@ fn hill(degrees: f64) -> Run {
 
 #[test]
 fn each_climbs_what_a_soldier_can_walk_up_from_a_standstill_and_beaten_up() {
-    for (frame, harm) in [Frame::Panther, Frame::Meerkat].into_iter().flat_map(|frame| [(frame, 0.), (frame, 1.)]) {
+    for (frame, harm) in
+        [Frame::Panther, Frame::Meerkat, Frame::Mastiff].into_iter().flat_map(|frame| [(frame, 0.), (frame, 1.)])
+    {
         for degrees in [10., 20., 30., 40.] {
             let mut run = hill(degrees);
             let mut car = car(&run, frame, [0., -20.]);
@@ -314,6 +322,7 @@ fn each_climbs_what_a_soldier_can_walk_up_from_a_standstill_and_beaten_up() {
             // Held there on the brake, it sets off up again as soon as it is asked to.
             for back in [false, true] {
                 car.yaw = if back { core::f64::consts::PI } else { 0. };
+                car.turret.yaw = car.yaw;
                 car.rest(&Ground::about(&run, &car));
                 drive(&mut run, &mut car, 3., BRAKE, false);
                 let low = car.y;
@@ -372,3 +381,110 @@ fn a_gun_that_cannot_tilt_as_far_as_it_is_asked_still_points_that_way_over_the_g
         }
     }
 }
+
+#[test]
+fn mastiff_drives_and_shoots_from_one_seat_and_walks_relative_to_its_look() {
+    use crate::Held;
+    use crate::vehicle::seats::Chair;
+    let mut run = flat(&[]);
+    let mastiff = car(&run, Frame::Mastiff, [0., 0.]);
+    run.vehicles.push(mastiff);
+    assert!(!run.vacant_chair(&mastiff, Chair::Gun));
+    assert!(Chair::Wheel.guns(&mastiff));
+    run.stage.play = true;
+    (run.player.x, run.player.z, run.player.motion.height) = (-2., 0., 0.);
+    for _ in 0..26 {
+        run.t += DT;
+        run.work_door(true, DT);
+    }
+    assert!(run.riding());
+    // While the hips still face north, look east. Left now means north.
+    run.player.yaw = core::f64::consts::FRAC_PI_2;
+    for _ in 0..60 {
+        run.t += DT;
+        run.rides(&Held { x: -1., fire: true, ..Held::default() }, DT);
+    }
+    let moved = run.vehicles[0];
+    assert!(moved.z < -4. && moved.x.abs() < 0.14, "{moved:?}");
+    assert!(moved.yaw > 1.2 && moved.turret.yaw > 1.4);
+    assert!(moved.motion.travel[0] > 4. && !moved.braced());
+    assert_eq!(moved.rounds(), [228, 240]);
+    for _ in 0..36 {
+        run.t += DT;
+        run.rides(&Held { brake: true, ..Held::default() }, DT);
+    }
+    assert!(run.vehicles[0].braced());
+    assert!(!state(&run.vehicles[0]).tumbles());
+}
+
+#[test]
+fn mastiff_sprints_in_any_direction_and_a_wall_stops_its_stride() {
+    for (ahead, right) in [(1., 0.), (-1., 0.), (0., 1.), (1., -1.)] {
+        let mut run = flat(&[]);
+        let mut walker = car(&run, Frame::Mastiff, [0., 0.]);
+        let moves = Controls { throttle: ahead, steer: right, brake: false };
+        drive(&mut run, &mut walker, 2., moves, true);
+        let pace = hypot(&[walker.motion.speed, walker.motion.slip]);
+        assert!((pace - 10.).abs() < 0.01 && state(&walker).tumble.is_none());
+        assert!((walker.motion.travel[0] - hypot(&[walker.x, walker.z])).abs() < 0.02);
+    }
+    let mut run = flat(&[(0, [0., 0., -18.], [20., 5., 1.], 0.)]);
+    let mut walker = car(&run, Frame::Mastiff, [0., 0.]);
+    drive(&mut run, &mut walker, 4., AHEAD, true);
+    let before = walker.motion.travel[0];
+    drive(&mut run, &mut walker, 1., AHEAD, true);
+    assert!(walker.z > -17. && walker.motion.travel[0] - before < 0.4, "{walker:?}");
+}
+
+#[test]
+fn mastiff_machine_gun_locks_and_cools_without_using_rounds() {
+    let mut run = flat(&[]);
+    let walker = car(&run, Frame::Mastiff, [0., 0.]);
+    assert_eq!(walker.gun().0, [0.42, 3.4, -1.]);
+    assert!((walker.muzzle()[2] + 3.36).abs() < 1e-9);
+    assert_eq!(Arms::Machine.stock(3), 360);
+    run.vehicles.push(walker);
+    for _ in 0..240 {
+        run.t += DT;
+        run.vehicles[0].cycle(DT);
+        run.pull(1);
+    }
+    assert_eq!(run.vehicles[0].turret.spent, 47);
+    assert!(run.vehicles[0].turret.locked);
+    assert!(run.pull(1).is_none());
+    for _ in 0..210 {
+        run.vehicles[0].cycle(DT);
+    }
+    assert!(!run.vehicles[0].turret.locked);
+    assert_eq!(run.vehicles[0].rounds(), [193, 240]);
+    assert!(run.pull(1).is_some());
+    assert_eq!(run.vehicles[0].rounds(), [192, 240]);
+}
+
+#[test]
+fn mastiff_bracing_cuts_kick_and_a_wall_intercepts_even_within_the_barrel() {
+    let shot = |brace| {
+        let mut run = flat(&[]);
+        let mut walker = car(&run, Frame::Mastiff, [0., 0.]);
+        drive(&mut run, &mut walker, 1., if brace { BRAKE } else { NONE }, false);
+        assert_eq!(walker.braced(), brace);
+        run.vehicles.push(walker);
+        run.shell(&walker);
+        (run.shake, run.vehicles[0].motion.rates[0])
+    };
+    let (shake, kick) = shot(false);
+    let (braced, steady) = shot(true);
+    assert!(braced < shake * 0.5 && steady < kick * 0.5);
+    let mut run = flat(&[(0, [0., 0., -2.], [5., 5., 0.4], 0.)]);
+    let walker = car(&run, Frame::Mastiff, [0., 0.]);
+    let at = run.falls_on(&walker).expect("a wall in the line of fire");
+    assert!(at[2] > -2. && at[2] < -1.5);
+    run.shell(&walker);
+    assert!(run.works.rounds.is_empty());
+}
+
+#[path = "boost_tests.rs"]
+mod boost;
+
+#[path = "balance_tests.rs"]
+mod balance;
