@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { AIR } from './focus.ts';
+import type { Camera } from './g.ts';
 import { renderer } from './renderer.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { frameOf, recordingDevice, screen, picture, CAM, made, type Buffer, type Step } from './rendererForTests.ts';
 import { WORLD_SHADER } from './shader.ts';
+import { MASK } from './wornMask.ts';
+import { WORN, wornAs } from './wornShader.ts';
 
-test('the sky skips depth, shapes, sprites and models write it, glow adds without writes', async () => {
+test('the sky gives way to all that is drawn, shapes, sprites and models write depth, glow adds without writes', async () => {
   const { pipelines } = await made();
   const states = pipelines
     .filter(({ desc }) => !desc.label)
@@ -17,7 +21,7 @@ test('the sky skips depth, shapes, sprites and models write it, glow adds withou
       desc.primitive?.cullMode,
     ]);
   assert.deepEqual(states, [
-    [4, 'always', false, false, 'none'],
+    [4, 'greater-equal', false, false, 'none'],
     [0, 'greater-equal', true, false, 'none'],
     [1, 'greater-equal', true, false, 'none'],
     [2, 'greater-equal', true, false, 'none'],
@@ -41,6 +45,17 @@ test('the sky skips depth, shapes, sprites and models write it, glow adds withou
       blend: { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } },
     },
   ]);
+});
+
+test('only what has cut-out edges says which samples it covers, so the rest may be hidden before it is shaded', async () => {
+  const [whole, cut] = ['whole_fragment', 'world_fragment'];
+  for (const outdoors of [false, true]) {
+    const { device, pipelines } = recordingDevice();
+    await renderer(device, () => screen, undefined, outdoors);
+    const world = pipelines.filter(({ mode }) => mode >= 0);
+    const entries = Object.fromEntries(world.map(({ mode, desc }) => [mode, desc.fragment?.entryPoint]));
+    assert.deepEqual(entries, { 0: whole, 1: cut, 2: cut, 3: whole, 4: whole, 5: whole, 6: cut });
+  }
 });
 
 test("edges are smoothed: every colour pipeline takes four samples a pixel, which the frame's pass averages into its target", async () => {
@@ -84,7 +99,7 @@ test('poses from cached and moving models share one upload, one mesh draw per pa
   const steps = passes[0]!;
   assert.deepEqual(
     steps.filter((s) => 'pipeline' in s).map((s) => s.pipeline),
-    [4, 6, 5],
+    [6, 4, 5],
   );
   assert.deepEqual(
     steps.filter((s) => 'instances' in s),
@@ -211,7 +226,7 @@ test('model culling accounts for wide phone and tall tablet projections at the s
   assert.equal(paint(768, 576), 3);
 });
 
-test('a frame draws the sky, then every batch without its glow in the order named, the frame last, then the glows', async () => {
+test('a frame draws every solid shape, the sky past them, what blends over both, the frame last, then the glows', async () => {
   const { g, passes } = await made();
   const [one, two] = [picture('one'), picture('two')];
   g.begin(CAM, false);
@@ -223,33 +238,58 @@ test('a frame draws the sky, then every batch without its glow in the order name
   });
   g.tile(two, [0, 0, -7], [1, 0, -7], [1, 1, -7], [0, 1, -7]);
   g.box(0, 0, -6, 1, 1, 1, '#808080');
+  g.sprite(two, 0, 0, -5, 1, 1);
   g.end();
   const steps = passes[0] ?? [];
   const [cached, dynamic] = steps.flatMap((step) => ('vertices' in step ? [step.vertices] : []));
   assert.notEqual(cached, dynamic);
   assert.deepEqual(steps, [
     { group: 1, picture: undefined },
-    { pipeline: 4 },
-    { draw: 3, first: 0 },
     { vertices: cached },
     { pipeline: 0 },
     { draw: 3, first: 0 },
-    { group: 1, picture: one },
-    { pipeline: 2 },
-    { draw: 6, first: 3 },
     { vertices: dynamic },
-    { pipeline: 0 },
     { draw: 36, first: 0 },
     { group: 1, picture: two },
     { pipeline: 1 },
     { draw: 6, first: 36 },
+    { group: 1, picture: undefined },
+    { depths: [0, 0] },
+    { pipeline: 4 },
+    { draw: 3, first: 0 },
+    { depths: [1, 0] },
+    { group: 1, picture: one },
+    { vertices: cached },
+    { pipeline: 2 },
+    { draw: 6, first: 3 },
+    { group: 1, picture: two },
+    { vertices: dynamic },
+    { draw: 6, first: 42 },
+    { group: 1, picture: undefined },
     { vertices: cached },
     { pipeline: 5 },
     { draw: 6, first: 9 },
     { vertices: dynamic },
-    { pipeline: 5 },
-    { draw: 6, first: 42 },
+    { draw: 6, first: 48 },
   ]);
+});
+
+test('no leaf is blended before the ground behind it is drawn, whichever batch either is in', async () => {
+  const gpu = recordingDevice(),
+    g = await renderer(gpu.device, () => screen, undefined, true);
+  g.begin(CAM, true);
+  for (const cell of ['near', 'far'])
+    g.cache(cell, () => {
+      g.sprite(picture(cell), 0, 0, -9, 1, 1);
+      g.tri([0, 0, -9], [1, 0, -9], [0, 1, -9], '#808080');
+    });
+  g.end();
+  let pipeline = NaN;
+  const drawn = gpu.passes.at(-1)!.flatMap((step) => {
+    if ('pipeline' in step) pipeline = step.pipeline;
+    return 'draw' in step ? [pipeline] : [];
+  });
+  assert.deepEqual(drawn, [0, 0, 4, 2, 2]);
 });
 
 test('a cached batch is built once, and drawn only on the frames that name it', async () => {
@@ -257,7 +297,7 @@ test('a cached batch is built once, and drawn only on the frames that name it', 
   let built = 0;
   const walls = () => {
     built++;
-    g.box(0, 0, -6, 1, 1, 1, '#808080');
+    g.box(0, 0, -16, 1, 1, 1, '#808080');
   };
   for (const named of [true, false, true]) {
     g.begin(CAM, false);
@@ -475,7 +515,7 @@ test('an impact replaces only its terrain buffer and keeps atlas crop coordinate
       'terrain',
       () => {
         built++;
-        g.tile(atlas, [0, 0, -1], [1, 0, -1], [1, 0, 0], [0, 0, 0], [0.25, 0.5, 0.75, 1]);
+        g.tile(atlas, [0, 0, -16], [1, 0, -16], [1, 0, -15], [0, 0, -15], [0.25, 0.5, 0.75, 1]);
       },
       key,
     );
@@ -510,10 +550,11 @@ test('the field light window stays fixed through head turns and selects distinct
   function paint(x: number, yaw: number, sunKey = 'briar-1', terrainKey = 'briar') {
     const start = gpu.passes.length;
     g.begin({ ...CAM, x, yaw, atmosphere: { ...atmosphere, sunKey, terrainKey } }, true);
-    const quad = () => g.quad([-1, 0, -1], [-1, 0, 1], [1, 0, 1], [1, 0, -1], 0x948276);
+    const quad = () => g.quad([-1, 0, -16], [-1, 0, -14], [1, 0, -14], [1, 0, -16], 0x948276);
     g.cache('ops-cell0', quad, terrainKey, 'both');
     g.cache('ops-cell1', quad, terrainKey, 'visible');
     g.cache('ops-cell2', quad, terrainKey, 'light');
+    g.cache('ops-cell3', quad, terrainKey, 'unseen');
     g.end();
     return gpu.passes.slice(start);
   }
@@ -524,6 +565,7 @@ test('the field light window stays fixed through head turns and selects distinct
     const buffers: Buffer[] = [];
     for (const step of p) {
       if ('vertices' in step) bound = step.vertices;
+      if ('depths' in step) bound = undefined;
       if ('draw' in step && bound) buffers.push(bound);
     }
     return buffers;
@@ -546,6 +588,111 @@ test('the field light window stays fixed through head turns and selects distinct
   assert.ok([...cast, ...seen].every((b) => b.destroyed));
 });
 
+/** A mission's renderer, and a frame of it on the ground `terrainKey` with one part of the land and one nest. */
+async function afield() {
+  const gpu = recordingDevice(),
+    g = await renderer(gpu.device, () => screen, undefined, true);
+  const air = { haze: 0, zenith: 0, water: 0, visibility: 900, front: 0, moons: [], sunKey: 'day' };
+  const built: string[] = [];
+  const paint = (terrainKey: string) => {
+    const [passes, buffers] = [gpu.passes.length, gpu.buffers.length];
+    g.begin({ ...CAM, atmosphere: { ...air, terrainKey } }, true);
+    for (const key of ['ops-cell0', 'nest-ground/1/2'])
+      g.cache(key, () => {
+        built.push(key);
+        g.tri([0, 0, -9], [1, 0, -9], [0, 1, -9], 0x948276);
+      });
+    g.end();
+    return { passes: gpu.passes.length - passes, buffers: gpu.buffers.slice(buffers) };
+  };
+  return { ...gpu, g, built, paint };
+}
+
+test("the home vessel's picture gives way to the next, and nothing of the last stays on the GPU", async () => {
+  const { device, textures } = recordingDevice();
+  const { strikes } = await renderer(device, () => screen, undefined, true);
+  const before = textures.length;
+  for (const name of ['mark', 'refitted'])
+    strikes!.vessel(picture(name) as unknown as ImageBitmap, picture(name + ' lamps') as unknown as ImageBitmap);
+  assert.deepEqual(
+    textures.slice(before).map(({ destroyed }) => destroyed),
+    [true, true, false, false],
+  );
+});
+
+test('every pass a mission makes of the GPU is timed: the frame, a new sun map, a jet of flame and a scope', async () => {
+  const { device } = recordingDevice();
+  let timed = 0;
+  const g = await renderer(
+    device,
+    () => screen,
+    () => (timed++, undefined),
+    true,
+  );
+  const atmosphere = { haze: 0, zenith: 0, water: 0, visibility: 900, front: 0, moons: [], sunKey: 'day' };
+  const passes = (glass?: Camera['glass'], flames = 0) => {
+    timed = 0;
+    g.begin({ ...CAM, atmosphere, ...(glass && { glass }) }, true);
+    for (let i = 0; i < flames; i++) g.strikes!.jet.next();
+    g.end();
+    return timed;
+  };
+  assert.equal(passes(), 2);
+  assert.equal(passes(), 1);
+  assert.equal(passes([188, 188, 188, 14]), 5, 'with the three smaller copies of the frame that its blur reads');
+  assert.equal(passes(undefined, 3), 2);
+});
+
+test('on other ground all that was kept of the last goes, the pieces of its mission among them', async () => {
+  const { built, paint } = await afield();
+  const { buffers } = paint('briar');
+  assert.equal(buffers.length, 2);
+  paint('briar');
+  assert.deepEqual(built, ['ops-cell0', 'nest-ground/1/2']);
+  paint('mire');
+  assert.ok(buffers.every(({ destroyed }) => destroyed));
+  assert.deepEqual(built.slice(2), ['ops-cell0', 'nest-ground/1/2']);
+});
+
+test('released, a renderer keeps nothing of the mission it drew, and draws the next one whole', async () => {
+  const { g, built, paint, textures, buffers } = await afield();
+  const [kept, held] = [textures.length, buffers.length];
+  const art = picture('art');
+  assert.equal(paint('briar').passes, 2, "the sun's map and the frame");
+  assert.equal(paint('briar').passes, 1);
+  const manned = () => {
+    g.begin({ ...CAM, glass: [188, 188, 188, 14] }, true);
+    g.sprite(art, 0, 0, -4, 1, 1);
+    // A clean hull, and one with wear, whose pipelines are made by the second frame.
+    for (const wear of [undefined, wornAs({ sides: [0, 0, 0, 0], dirt: 1 }, WORN.panther, WORN.hull)]) {
+      const hull = { texture: art, vertices: new Float32Array(24) };
+      g.model(hull, [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1, -9], [1, 1, 1], wear);
+    }
+    g.end();
+  };
+  manned();
+  await new Promise(setImmediate);
+  const drawn = textures.slice(kept);
+  assert.equal(drawn.length, 5, 'the picture, the two targets, what is seen through a scope, and the mask of wear');
+  manned();
+  g.release();
+  const left = <T extends { destroyed: boolean }>(made: T[]) => made.filter(({ destroyed }) => !destroyed);
+  assert.deepEqual(
+    left(drawn).map(({ width }) => width),
+    [MASK],
+  );
+  assert.equal(left(textures).length, kept + 1);
+  assert.deepEqual(
+    left(buffers.slice(held)).map(({ size }) => size),
+    [AIR.floats * 4],
+    "of the ground, the frame, the hulls and their poses nothing, and the scope's few numbers",
+  );
+  g.release();
+  assert.equal(paint('briar').passes, 2, "the sun's map is drawn again");
+  assert.equal(built.length, 4);
+  assert.equal(textures.length, kept + drawn.length + 2, 'the two targets again');
+});
+
 test('field sprite edges preserve partial colour coverage without changing opaque depth or the regular renderer', async () => {
   for (const field of [false, true]) {
     const gpu = recordingDevice();
@@ -561,95 +708,4 @@ test('field sprite edges preserve partial colour coverage without changing opaqu
       } else assert.equal(target.blend, undefined);
     }
   }
-});
-
-test('only the active crops enter the light map, sharing the body upload and clearing on an empty frame', async () => {
-  const { g, passes, frame, uploads, pipelines, drawnInto } = await made();
-  const atlas = picture('patrol');
-  const pipeline = pipelines.find(({ desc }) => desc.label === 'Cast actors')!.desc;
-  assert.equal(pipeline.depthStencil?.depthCompare, 'less');
-  assert.equal(pipeline.depthStencil?.format, 'depth16unorm');
-  assert.deepEqual(pipeline.fragment?.targets, []);
-  g.begin(CAM, true);
-  g.cast(atlas, 2, -0.25, -8, 3, 2.5, [0.125, 0.25, 0.25, 0.5]);
-  g.cast(atlas, 3, -0.25, -9, 3, 2.5, [0.625, 0.5, 0.75, 0.75]);
-  g.sprite(atlas, 2, -0.25, -8, 3, 2.5);
-  g.contact(2, 0.02, -8, 0.5, 0.25);
-  g.end();
-  assert.equal(uploads.length, 1);
-  assert.equal(frame()[AT.hasActors], 1);
-  assert.equal(passes.length, 2);
-  assert.equal(drawnInto[0], undefined);
-  const light = passes[0]!;
-  assert.deepEqual(
-    light.filter((step) => 'draw' in step),
-    [{ draw: 12, first: 12 }],
-  );
-  const vertices = light.find((step) => 'vertices' in step)!.vertices;
-  assert.deepEqual([...vertices.data.slice(12 * 8, 13 * 8)], [2, -0.25, -8, -1.5, 2.5, 0, 0.125, 0.25]);
-  assert.deepEqual(
-    passes[1]!.flatMap((s) => ('pipeline' in s ? [s.pipeline] : [])),
-    [4, 2, 3],
-  );
-  g.begin(CAM, false);
-  g.end();
-  assert.equal(frame()[AT.hasActors], 0);
-  assert.equal(passes.length, 3);
-});
-
-test('a contact shadow over uneven ground lies on it at every corner, and over level ground is one flat quad', async () => {
-  const { g, passes } = await made();
-  const rise = (x: number, z: number) => 0.2 * x - 0.1 * z;
-  for (const over of [undefined, rise]) {
-    g.begin(CAM, true);
-    g.contact(2, 0.02, -8, 0.6, 0.3, 1, undefined, over);
-    g.end();
-    const { vertices } = passes.at(-1)!.find((step) => 'vertices' in step)!;
-    const { draw } = passes.at(-1)!.find((step) => 'draw' in step && step.draw !== 3) as { draw: number };
-    assert.equal(draw, over ? 6 * 4 * 4 : 6);
-    for (let i = 0; i < draw * 8; i += 8) {
-      const [x, y, z] = vertices.data.slice(i, i + 3);
-      assert.ok(Math.abs(y! - 0.02 - (over?.(x!, z!) ?? 0)) < 1e-6);
-    }
-  }
-});
-
-test('a falling soldier casts the full cell with the spray filter enabled', async () => {
-  const { g, passes } = await made();
-  g.begin(CAM, false);
-  g.cast(picture('fall'), 1, 0, -3, 4, 2, 'fall');
-  g.end();
-  const vertices = passes[0]!.find((step) => 'vertices' in step)!.vertices;
-  assert.deepEqual([...vertices.data.slice(0, 8)], [1, 0, -3, -2, 2, 2, 0, 0]);
-  assert.deepEqual([...vertices.data.slice(16, 24)], [1, 0, -3, 2, 0, 2, 1, 1]);
-});
-
-test('the 32 ground-cover cells use one upload, one draw and no mip smaller than a cell per texel', async () => {
-  const { g, passes, uploads, copies } = await made();
-  const page = picture('understory', 256, 512);
-  for (let turn = 0; turn < 2; turn++) {
-    g.begin({ ...CAM, yaw: turn }, true);
-    g.cache('bed', () => {
-      for (let cell = 0; cell < 32; cell++)
-        g.sprite(page, cell, 0, -7, 0.5, 0.25, undefined, { cell, mirror: cell % 2 === 0, tint: 0xe1d2c3 });
-    });
-    g.end();
-    const steps = passes.at(-1)!;
-    assert.deepEqual(steps.filter((s) => 'draw' in s).slice(1), [{ draw: 32 * 6, first: 0 }]);
-    const saved = steps.find((s) => 'vertices' in s);
-    assert.ok(saved);
-    const data: Float32Array = saved.vertices.data;
-    for (let i = 0; i < 32; i++) {
-      const start = i * 48;
-      assert.deepEqual(
-        [...data.slice(start + 3, start + 8)],
-        [i % 2 === 0 ? -0.5 : 0.5, -0.25, 0xe1d2c3, 2 * (i + 1), 0],
-      );
-      assert.equal(data[start + 14], 2 * (i + 1) + 1);
-      assert.equal(data[start + 23], 1);
-    }
-  }
-  assert.equal(uploads.length, 1);
-  assert.equal(uploads[0]![1].mipLevelCount, 7);
-  assert.equal(copies.length, 6);
 });

@@ -57,7 +57,8 @@ export interface MemberOfAccess {
   readonly roles: readonly string[];
 }
 
-const bitsOf = (value: unknown): bigint => {
+/** A permission field as Discord sends it, a number in words; one that is not a number holds nothing. */
+export const bitsOf = (value: unknown): bigint => {
   try {
     return typeof value === 'string' || typeof value === 'number' ? BigInt(value) : 0n;
   } catch {
@@ -193,11 +194,4 @@ export function mentionRefusal(
   const open = new Set(server.roles.filter((role) => role.mentionable).map((role) => role.id));
   const closed = roleIds.find((id) => !open.has(id));
   return closed ? { role: closed, why: 'mention' } : null;
-}
-
-/** The names of the bits in `need` that `have` lacks, for a setup check's words. */
-export function missing(have: bigint, need: bigint): string[] {
-  return Object.entries(PERMISSION)
-    .filter(([name, bit]) => name !== 'ALL' && (need & bit) !== 0n && (have & bit) === 0n)
-    .map(([name]) => name);
 }

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { now, sent, sortie } from '../../shared/crew/crewForTests.ts';
+import { minute, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import type { Paid } from '../rooms/missionPay.ts';
 import { accounts } from './accountsForTests.ts';
 import { crewOf } from './crews.ts';
-import { pay } from './earnings.ts';
+import { type Earnings, pay } from './earnings.ts';
 import { deleteSave, keepSave, loadSave } from './saves.ts';
 
 const game = savedGame(0);
@@ -14,7 +14,11 @@ const file = {
   ...{ alias: 'Mariner', pledge: 'Jovian', intro: { seed: 9 } },
   haul: { bank: { credits: 426, alloy: 6, medkit: [1, 0, 0, 0, 0] }, field: { credits: 1 } },
 };
-const mission = (id: string, more: Partial<Paid> = {}): Paid => ({
+interface Row {
+  readonly body: string;
+}
+/** What a mission paid, as a room from before it said whose intro or when says it. */
+const mission = (id: string, more: Partial<Paid> = {}) => ({
   ...{ alias: 'Mariner', credits: 100, alloy: 10, shards: 20 },
   sortie: sortie(id, [sent({ id: 'other-0', call: 'Vale', name: 'Ivo Moss' })]),
   ...more,
@@ -94,6 +98,91 @@ test('two rooms that pay one commander at once both do, and nobody is paid who i
   await deleteSave(database, id, game);
   assert.equal(await rows('earnings'), 0, 'what they were paid goes with them');
   assert.equal(await pays(mission('m5')), false);
+});
+
+test('what a mission paid is no other commander’s, though they have the slot and the callsign now', async () => {
+  const { pays, read, crew, save, database, id } = await world();
+  assert.equal(await pays(mission('m1', { seed: 9 })), true);
+  await deleteSave(database, id, game);
+  for (const next of [
+    { ...file, intro: { seed: 99 } },
+    { alias: 'Mariner', save: 'cell' },
+  ]) {
+    await save(next);
+    assert.equal(await pays(mission('m2', { seed: 9 })), false);
+    assert.deepEqual((await read()).haul, 'haul' in next ? file.haul : undefined);
+  }
+  assert.equal(await pays(mission('m2', { seed: null })), true, 'one with no intro is still who they were');
+  await save({ ...file, intro: { seed: '9' } });
+  assert.equal(await pays(mission('m2b', { seed: null })), true, 'nor is a seed that is no number one');
+  await save({ ...file, intro: { seed: 99 } });
+  assert.equal(await pays(mission('m3', { seed: null })), false);
+  assert.equal(await pays(mission('m3')), true, 'a room from before says no seed');
+  assert.equal((await crew()).shards, 60);
+});
+
+/** When a mission was flown, in minutes from `now`. */
+const flownFor = (began: number, until: number) => ({ began: now + began * minute, until: now + until * minute });
+
+test('missions flown at once pay the most any of them does, however many there are', async () => {
+  const { pays, crew, database, id } = await world();
+  const { credits: before } = await crew();
+  const armed = (each: string, more: Partial<Paid>) => {
+    const flown = mission(each, more);
+    return { ...flown, sortie: { ...flown.sortie, credits: flown.credits, weapon: 4 } };
+  };
+  const paid = async () => {
+    const row = await database.prepare('SELECT body FROM earnings WHERE account_id = ?1').bind(id).first<Row>();
+    const { credits, alloy, shards, sorties } = JSON.parse(row!.body) as Earnings;
+    return { sums: [credits, alloy, shards], last: sorties.at(-1)! };
+  };
+  assert.equal(await pays(armed('m0', flownFor(0, 10))), true);
+  assert.deepEqual([(await paid()).sums, (await paid()).last.weapon], [[100, 10, 20], 4]);
+  assert.equal(await pays(armed('m1', { ...flownFor(4, 16), credits: 140, alloy: 8 })), true);
+  const { sums, last } = await paid();
+  assert.deepEqual([sums, last.id, last.credits, last.weapon], [[140, 10, 20], 'm1', 40, undefined]);
+  for (let each = 2; each < 12; each++) await pays(armed(`m${each}`, flownFor(1, 9)));
+  assert.deepEqual((await paid()).sums, [140, 10, 20]);
+  assert.equal((await crew()).credits, before + 140);
+  assert.equal(await pays(armed('next', flownFor(16, 25))), true);
+  assert.deepEqual((await paid()).sums, [240, 20, 40], 'and the one after them is paid in full');
+});
+
+test('missions flown one after another are all paid in full, whichever the accounts hear of first', async () => {
+  for (const order of [
+    [0, 1, 2],
+    [2, 1, 0],
+  ]) {
+    const { pays, read, crew } = await world();
+    // The first two rooms' clocks are half a minute apart.
+    const all = [flownFor(0, 10.5), flownFor(10, 20), flownFor(20, 30)];
+    for (const each of order) await pays(mission(`m${each}`, all[each]));
+    assert.deepEqual([(await read()).haul.paid, (await crew()).shards], [[300, 30], 60]);
+  }
+});
+
+test('a mission nobody came back to costs the next one nothing, and one that does not say when is paid', async () => {
+  const waited = mission('solo', { ...flownFor(0, 4), credits: 0, alloy: 0 });
+  // It was let go long after its commander went down with their Company.
+  const company = mission('company', flownFor(5, 20));
+  for (const order of [
+    [waited, company],
+    [company, waited],
+  ]) {
+    const { pays, read, crew } = await world();
+    for (const each of order) await pays(each);
+    assert.deepEqual([(await read()).haul.paid, (await crew()).shards], [[100, 10], 40]);
+    await pays(mission('m3'));
+    await pays(mission('m4', { began: now + 9 * minute, until: now }));
+    assert.deepEqual((await read()).haul.paid, [300, 30]);
+  }
+});
+
+test('one left open elsewhere, which earned no Credits, takes none from the mission they flew', async () => {
+  const { pays, read, crew } = await world();
+  await pays(mission('idle', { ...flownFor(0, 30), credits: 0, alloy: 0 }));
+  await pays(mission('flown', flownFor(5, 25)));
+  assert.deepEqual([(await read()).haul.paid, (await crew()).shards], [[100, 10], 20], 'the Shards once');
 });
 
 test('a pay that others keep getting in before is one the room asks for again', async () => {

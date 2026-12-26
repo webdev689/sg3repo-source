@@ -60,5 +60,5 @@ Save:
   its armor; a Husk's steps; a Flicker hurt, stunned and dying; the orbital call hitting the ground; and the hum on a
   recording.
 
-Links: [[Using the Sound Board]], [[Picking Sounds on Freesound]], [[The Hollow Orbit's Parts]],
+Links: [[Using the Sound Board]], [[Picking Sounds on Freesound]], [[The Score and the Sounds]],
 [[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]]

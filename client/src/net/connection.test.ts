@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Builder } from 'flatbuffers';
 import { FromRoom, FromRoomBody, Welcome } from '../../../generated/messages/ts/from_room.ts';
-import { INPUTS_MOST } from '../../../generated/messages/ts/rules.ts';
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
@@ -338,7 +337,7 @@ test('a join that fails for a reason no one foresaw is logged, and joined again'
 
 test('the game sends on through a hiccup in the link, as many inputs as the room takes in one bunch', () => {
   assert.ok(UNHEARD_MOST >= 1.5 * 60, 'a second and a half of ticks');
-  assert.ok(UNHEARD_MOST + INPUTS_MOST < MESSAGES_BURST, 'and no bunch the room would take for a flood');
+  assert.ok(UNHEARD_MOST < MESSAGES_BURST, 'and no bunch the room would take for a flood');
 });
 
 test('past the most inputs sent with no word from the room, the game waits for it before sending more', async () => {

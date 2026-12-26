@@ -20,6 +20,8 @@ const BRIDGE: &[&str] = &[
     "client/src/page/opening.ts",
     "client/src/page/openingFilm.ts",
     "client/src/page/openingLook.ts",
+    // How much of that film the browser has in hand, which only its video tells.
+    "client/src/page/besideFilm.ts",
     // The Hollow Orbit's menus, as ChatGPT built them: forms, sliders and tabs a keyboard, a pad and a screen reader
     // work, over a stage that holds the canvas, kept in their own markup and style.
     "client/src/page/menu.ts",
@@ -39,6 +41,7 @@ const BRIDGE: &[&str] = &[
     // A transmat pad's briefing: the landing map a pointer, keys or a stick work, the orders beside it and the squad.
     "client/src/page/briefingScreen.ts",
     "client/src/page/briefingFocus.ts",
+    "client/src/page/briefingPictures.ts",
     "client/src/page/menuKeys.ts",
     "client/src/page/menuLook.ts",
     // The title's commander screen: slots and presses a keyboard, a pad and a screen reader work, in the menus' panel.

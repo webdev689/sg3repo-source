@@ -108,6 +108,8 @@ function open(menu: Partial<Commanders> = {}) {
   const buttons = new Map<string, Record<string, unknown>>();
   let html = '';
   let written = 0;
+  /** What the status line was set to, each time it was. */
+  const said: string[] = [];
   const element = {
     ownerDocument: { activeElement: null as { id: string } | null },
     hasAttribute: () => false,
@@ -128,7 +130,12 @@ function open(menu: Partial<Commanders> = {}) {
         buttons.set(id, {
           focus: () => (element.ownerDocument.activeElement = { id }),
           style: { setProperty() {} },
-          textContent: '',
+          get textContent() {
+            return said.at(-1) ?? '';
+          },
+          set textContent(text: string) {
+            said.push(text);
+          },
         });
       return buttons.get(id);
     },
@@ -140,7 +147,7 @@ function open(menu: Partial<Commanders> = {}) {
   );
   const press = (id: string) => (element.querySelector(`#${id}`)?.['onclick'] as () => void)();
   const focused = () => element.ownerDocument.activeElement?.id;
-  return { panel, chosen, press, html: () => html, focused, written: () => written };
+  return { panel, chosen, press, html: () => html, focused, written: () => written, said };
 }
 
 test('Delete held to its end is answered on the screen at once, by a Mac keyboard too', () => {
@@ -153,6 +160,17 @@ test('Delete held to its end is answered on the screen at once, by a Mac keyboar
     assert.match(html(), /Deleting…/);
     assert.equal(html().match(/id="cm(?:Play|Delete)"[^>]* disabled/g)?.length, 2, 'nothing is pressed meanwhile');
   }
+});
+
+test('the warning is said once for a whole hold, and taken back as Delete is let go', () => {
+  const { panel, said } = open();
+  panel.key({ type: 'keydown', key: 'Delete' } as KeyboardEvent);
+  for (let now = 0; now < DELETE_MS; now += 16) panel.frame(now, false, false);
+  assert.equal(said.length, 1);
+  assert.match(said[0]!, /for good/);
+  panel.key({ type: 'keyup', key: 'Delete' } as KeyboardEvent);
+  for (const now of [DELETE_MS, DELETE_MS + 16]) panel.frame(now, false, false);
+  assert.deepEqual(said.slice(1), ['']);
 });
 
 test("the game's answer to what the screen says already draws nothing again", () => {

@@ -37,7 +37,7 @@ Told that the Lobber, a grenade launcher still in development, was not on the sc
 | Buying is held, and saving a name or paint is one press | Alloy cannot be got back, and a name can |
 | It is made in Stargrim's own style, not Helldivers 2's | It is what the owner asked of the last Helldivers reference ([[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]) |
 
-What each group holds is in [[What the Vessel Unlocks and Upgrades]].
+What each group holds is in [[The Vessel's Stations]].
 
 Links: [[The Vessel's Stations]], [[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]],
 [[Stargrim UI Consistency Law]]

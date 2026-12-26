@@ -269,9 +269,10 @@ export const ROUTES: readonly Route[] = [
     path: '/v1/ticket',
     auth: 'live',
     atCloudflare: 'tokens',
-    // A page waiting for a room spends a ticket on each try, one every 15 seconds at its slowest: 240 an hour. One that
-    // waits for both its rooms, its player's own and a shared place's, takes 480, which this stays above.
-    limits: [{ kind: 'ticket', by: 'account', most: 600, window: HOUR }],
+    // A page waiting for a room spends a ticket on each try, one every 15 seconds at its slowest: 240 an hour. One in a
+    // Company waits for three, its player's own, a shared place's and the mission's, and takes some 730, which this
+    // stays above.
+    limits: [{ kind: 'ticket', by: 'account', most: 900, window: HOUR }],
     answer: ticket,
   },
   // Asked every half minute by each game played, so nothing here is counted in the database.

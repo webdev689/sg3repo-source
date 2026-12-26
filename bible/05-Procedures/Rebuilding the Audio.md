@@ -7,13 +7,12 @@ code:
 ---
 # Rebuilding the Audio
 
-ChatGPT's audio studio for [[The Original Audio v15 Mix]], kept as it came. The game plays its outdoor loop for the
-flight over Raum ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]) and fifteen of its
-seventeen hull contacts. The owner's Freesound picks play for the other two
-([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
+ChatGPT's audio studio for [[The Original Audio v15 Mix]], kept as it came. The game plays two of its seventeen hull
+contacts, the wire's snap and the nest's rustle. The owner's Freesound picks play for the other fifteen and for the
+flight over Raum ([[Every Synthesised Sound but the Music Gives Way to a Freesound Pick]]).
 
 The offline instruments generate 217 WAV masters from code. The six speech takes use
-the game’s own `client/src/page/blurbVoice.ts` and `client/src/platform/blurbPlan.ts`. The build reads
+the game’s own `client/src/speech/blurbVoice.ts` and `client/src/platform/blurbPlan.ts`. The build reads
 no recordings and needs no release download. It leaves the game and its asset stage
 untouched. The approved kit still supplies the encoded runtime assets and audition edits.
 

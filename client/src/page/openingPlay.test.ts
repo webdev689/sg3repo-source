@@ -64,7 +64,7 @@ function decoder(arrives: () => boolean) {
   return video;
 }
 
-function opened(test: TestContext, load: () => Promise<ArrayBuffer>, arrives = () => true) {
+function opened(test: TestContext, load: () => Promise<ArrayBuffer>, arrives = () => true, draws = () => true) {
   test.mock.timers.enable({ apis: ['setTimeout'] });
   const parts = new Map<string, Record<string, unknown>>();
   const part = (id: string) => {
@@ -87,7 +87,11 @@ function opened(test: TestContext, load: () => Promise<ArrayBuffer>, arrives = (
     removeEventListener() {},
   };
   const [painted, ended, muted]: [number[], boolean[], boolean[]] = [[], [], []];
-  const picture = { paint: (video: { currentTime: number }) => painted.push(video.currentTime), close() {} };
+  const paint = (video: { currentTime: number }) => {
+    if (!draws()) throw new Error('the graphics card takes no frame of a film');
+    painted.push(video.currentTime);
+  };
+  const picture = { paint, close() {} };
   const player = new Opening(
     page as unknown as Document,
     shell as unknown as HTMLElement,
@@ -166,6 +170,19 @@ test('a film whose download drops is asked for again; the game starts without it
   await never.begin();
   await never.wait(50);
   assert.deepEqual(never.ended, [false]);
+});
+
+test('the game starts without a film whose frames the graphics card stops taking', async (context) => {
+  let next: () => void = () => undefined;
+  globalThis.requestAnimationFrame = (then) => ((next = () => then(0)), 0);
+  let taken = 3;
+  const { begin, plays, ended } = opened(context, score, undefined, () => taken-- > 0);
+  await begin();
+  next();
+  assert.ok(plays());
+  assert.deepEqual(ended, []);
+  next();
+  assert.deepEqual(ended, [false]);
 });
 
 test('a film refused because the player looked at another tab as it loaded plays as they come back', async (context) => {

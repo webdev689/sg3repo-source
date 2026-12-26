@@ -20,7 +20,7 @@ The owner's word while the mission was being made to fill every screen
 
 | Call | Where |
 |---|---|
-| A screen held upright gets no screen or words of its own: it shows the landscape picture fitted, as a 16∶9 stage was | [[The Hollow Orbit's Parts]] |
+| A screen held upright gets no screen or words of its own: it shows the landscape picture fitted, as a 16∶9 stage was | [[The Screen and the Menus]] |
 
 Links: [[Every Screen Size and Mobile From the Start]],
 [[The Game Is Built for Every Screen Size and Mobile From the Ground Up]]

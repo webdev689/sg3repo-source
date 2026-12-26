@@ -285,10 +285,10 @@ fn a_mission_with_strikes_in_it_steps_the_same_twice() {
             for _ in 0..ticks(1.6) {
                 rig.run.tick(&Input { held: Held { x: 0.4, ..IDLE }, ..Input::default() });
             }
-            seen.push(rig.run.state_json());
+            seen.push((rig.run.state_json(), rig.run.fingerprint()));
         }
         wait(&mut rig, 20.);
-        seen.push(rig.run.state_json());
+        seen.push((rig.run.state_json(), rig.run.fingerprint()));
         seen
     };
     assert_eq!(play(), play());
@@ -351,4 +351,17 @@ fn mixed_ranks_pay_for_the_racks_used_and_share_the_aircraft() {
     assert!(!call(&mut rig, STRAFE));
     rig.run.t += 2.;
     assert!(call(&mut rig, STRAFE));
+}
+
+#[test]
+fn a_strike_runs_along_the_throw_wherever_its_caller_looks_after_it() {
+    for piece in [STRAFE, WALKING] {
+        let mut rig = deployed(&[], [piece, 2, 3, 4]);
+        assert!(call(&mut rig, piece));
+        rig.until(1., IDLE, |run| run.thrown.is_some());
+        rig.run.player.yaw = core::f64::consts::FRAC_PI_2;
+        wait(&mut rig, 1.);
+        let [strike] = &rig.run.works.strikes[..] else { panic!("it is on its way") };
+        assert!(strike.piece == piece && strike.yaw == 0., "{piece} runs along {}", strike.yaw);
+    }
 }

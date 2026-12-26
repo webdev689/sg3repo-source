@@ -4,12 +4,15 @@ use super::super::crash::Ground;
 use super::super::drive::Controls;
 use super::super::{Frame, Vehicle};
 use super::{Knock, Roam};
+use crate::flicker::Flicker;
 use crate::land::Land;
 use crate::land::ground::{self, Ground as Course, Solid};
 use crate::maths::{angle, hypot, max};
 use crate::run::Run;
+use crate::stage::Stage;
+use crate::tables::Kind;
 use crate::tick::DT;
-use crate::{Options, Profile};
+use crate::{Input, Options, Profile};
 
 const AHEAD: Controls = Controls { throttle: 1., steer: 0., brake: false };
 const BRAKE: Controls = Controls { throttle: 0., steer: 0., brake: true };
@@ -129,6 +132,37 @@ fn a_wall_stops_it_and_bends_its_front_and_it_can_back_away() {
         drive(&mut run, &mut car, 3., Controls { throttle: -1., ..NONE }, false);
         assert!(car.z - frame.size()[2] > -26., "{} is held at {}", frame.name(), car.z);
     }
+}
+
+#[test]
+fn a_walkers_legs_run_down_the_pace_a_wall_took_from_it_at_once() {
+    let mut run = flat(&[(0, [0., 0., -30.], [20., 6., 1.], 0.)]);
+    let mut car = car(&run, Frame::Mastiff, [0., 0.]);
+    let pace = |car: &Vehicle| car.motion.speed + state(car).legs[0];
+    let mut hit = false;
+    for _ in 0..600 {
+        let was = car;
+        drive(&mut run, &mut car, DT / 2., AHEAD, true);
+        if !hit && car.motion.speed < was.motion.speed - 1. {
+            hit = true;
+            assert!(was.motion.speed > 9. && car.motion.speed < 1.);
+        } else if !hit {
+            assert_eq!(state(&car).legs, [0.; 2]);
+        }
+        assert!(pace(&was) - pace(&car) < 0.5, "{} after {}", pace(&car), pace(&was));
+    }
+    assert!(hit);
+    assert_eq!(state(&car).legs, [0.; 2]);
+}
+
+#[test]
+fn a_blow_from_either_way_counts_while_the_legs_still_run_down_the_last() {
+    for had in [0., 0.4, 5.] {
+        for left in [had - 9., had + 9.] {
+            assert!((super::eased(had, left, DT / 2.) - left).abs() < 0.25);
+        }
+    }
+    assert_eq!([super::eased(0., 0.3, DT / 2.), super::eased(0.1, -0.1, DT / 2.)], [0.; 2]);
 }
 
 #[test]
@@ -256,7 +290,7 @@ fn what_comes_from_orbit_finds_an_enemys_vehicle() {
     use crate::ordnance::{BEAM, RAILCANNON};
     for (piece, seconds, wreck) in [(RAILCANNON, 4., true), (BEAM, 9., false)] {
         let (mut run, id) = hunted(Frame::Meerkat);
-        run.begin_piece(piece, 0., 0., crate::ordnance::LOCK);
+        run.begin_piece(&crate::support::Flight { slot: piece, age: crate::ordnance::LOCK, x: 0., z: 0., yaw: 0. });
         for _ in 0..(seconds * 60.) as usize {
             run.t += DT;
             run.advance_works(DT);
@@ -264,6 +298,50 @@ fn what_comes_from_orbit_finds_an_enemys_vehicle() {
         let hp = run.vehicle(id).expect("it lies there").hp;
         assert!(if wreck { hp == 0. } else { hp < 300. }, "{piece}: {hp}");
     }
+}
+
+#[test]
+fn aim_assistance_never_marks_one_between_two_places() {
+    let mut run = flat(&[]);
+    (run.player.x, run.player.z) = (0., 20.);
+    let [shifts, stands] = [0., 0.5].map(|x| run.spawn(Kind::Husk, x, -10., 0.));
+    for foe in &mut run.host {
+        foe.t = 1.;
+    }
+    let mark = |run: &Run| run.near_middle([0., 1.2, 20.], [0., 0., -1.]).map(|(id, _)| id);
+    assert_eq!(mark(&run), Some(run.host[shifts].id), "the one ahead");
+    let mut foe = run.host[shifts].clone();
+    foe.flicker = Some(Flicker::new(1847, false));
+    let phased = (0..1200).any(|_| {
+        run.advance_flicker(&mut foe, DT);
+        foe.phased()
+    });
+    assert!(phased, "it never moves off");
+    (foe.x, foe.z) = (0., -10.);
+    run.host[shifts] = foe;
+    assert_eq!(mark(&run), Some(run.host[stands].id), "the one a round can hit");
+    run.host.truncate(1);
+    assert_eq!(mark(&run), None);
+}
+
+#[test]
+fn a_gravity_well_draws_in_and_closes_though_its_owner_has_got_in() {
+    let mut run = flat(&[]);
+    run.stage = Stage { play: true, combat: true, outside: true, field_support: true, mission: 1, ..Stage::default() };
+    run.land.as_mut().expect("land").lead(0., -100., 2.);
+    let mut mine = Vehicle::new(8, Frame::Panther, None, [2., 0., 24.], 0.);
+    mine.roam = Some(Roam::new(Arms::Roof, 0));
+    mine.rest(&Ground::about(&run, &mine));
+    run.vehicles.push(mine);
+    run.take_gun(8);
+    let foe = run.spawn(Kind::Husk, 4., -10., 0.);
+    run.host[foe].t = 1.;
+    run.open_well(0., -10.);
+    for _ in 0..150 {
+        run.tick(&Input::default());
+    }
+    assert!(run.gunner.is_some() && run.well.is_none(), "it never closes");
+    assert!(run.host[foe].hp < run.host[foe].full, "it never bit");
 }
 
 #[test]

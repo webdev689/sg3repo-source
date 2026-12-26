@@ -3,6 +3,7 @@
 // (`company.ts`).
 import { exportsUnlike, takeOut } from '../../../shared/doors.ts';
 import type { MissionInput } from './input.ts';
+import type { MissionState } from './mission.ts';
 
 /** The module's exports, as its doors call them. */
 interface Exports {
@@ -84,6 +85,8 @@ export function missionWasm(module: WebAssembly.Module) {
       exports.release(address, bytes.length);
     }
   };
+  const read = (packed: bigint): unknown => JSON.parse(new TextDecoder().decode(takeOut(exports, packed)));
+  let marks: MissionState['marks'] = [];
   return {
     exports,
     lent,
@@ -91,6 +94,14 @@ export function missionWasm(module: WebAssembly.Module) {
     handed: <T>(value: unknown, call: (address: number, length: number) => T): T => lent(written(value), call),
     /** What an export handed over, as it is and parsed. */
     taken: (packed: bigint): Uint8Array => takeOut(exports, packed),
-    read: (packed: bigint): unknown => JSON.parse(new TextDecoder().decode(takeOut(exports, packed))),
+    read,
+    /** The run's state one handed over; null before there is a run. It leaves its marks out where they are those of the
+     *  state read before it, whichever run's that was. */
+    state: (packed: bigint): MissionState | null => {
+      const state = read(packed) as (Omit<MissionState, 'marks'> & Partial<Pick<MissionState, 'marks'>>) | null;
+      if (!state) return null;
+      marks = state.marks ?? marks;
+      return Object.assign(state, { marks });
+    },
   };
 }

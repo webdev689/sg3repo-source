@@ -5,7 +5,7 @@ import { basis } from '../render/geometry.ts';
 import { facing } from '../field/fronts.ts';
 import { bay, pairedAction, releaseWeight, takeWeight, type CarryAction, type Point } from '../recovery.ts';
 import type { G, Picture } from '../render/g.ts';
-import { repainted } from '../render/repainted.ts';
+import { fill, repainted } from '../render/repainted.ts';
 import type { Look, Run } from '../run.ts';
 import { clamp, cos, ease, hypot, mix, sin } from '../scene/shared.ts';
 import { footed } from '../scene/level.ts';
@@ -73,7 +73,7 @@ function bodyOf(tone: number, breath: number) {
   let body = fallen.get(key);
   if (!body) {
     body = canvas(plain.width, plain.height);
-    const pen = body.getContext('2d')!;
+    const pen = body.getContext('2d', { willReadFrequently: true })!;
     pen.drawImage(plain, 0, 0);
     const image = pen.getImageData(0, 0, plain.width, plain.height);
     const pixels = new Uint32Array(image.data.buffer);
@@ -214,9 +214,6 @@ export function layDown(g: G, body: Picture, x: number, z: number, ground: numbe
 
 function actor(sheet: Uint32Array) {
   const picture = repainted(width, height);
-  const ctx = picture.getContext('2d')!;
-  const pixels = ctx.createImageData(width, height);
-  const dst = new Uint32Array(pixels.data.buffer);
   let last = -1,
     dressed = '';
   let heads: Uint32Array[] = [];
@@ -237,8 +234,8 @@ function actor(sheet: Uint32Array) {
       last = -1;
     }
     if (cell !== last) {
-      rescueCell(sheet, cell, dst, heads[cell < stride ? 0 : cell % 8]!, skins[kit.tone]!, passenger);
-      ctx.putImageData(pixels, 0, 0);
+      const head = heads[cell < stride ? 0 : cell % 8]!;
+      fill(picture, (pixels) => rescueCell(sheet, cell, pixels, head, skins[kit.tone]!, passenger));
       g.dirty(picture);
       last = cell;
     }
@@ -281,7 +278,7 @@ export async function loadRescueCarry(): Promise<void> {
   const [image] = await Promise.all([artPicture('mission/crew/carry'), load(), loadBody()]);
   try {
     if (image.width !== pitch || image.height !== 35 * height) throw Error('Incomplete rescue atlas');
-    const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d', { willReadFrequently: true })!;
     ctx.drawImage(image, 0, 0);
     atlas = new Uint32Array(ctx.getImageData(0, 0, image.width, image.height).data.buffer);
   } finally {

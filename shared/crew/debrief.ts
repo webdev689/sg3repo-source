@@ -14,13 +14,13 @@ import {
   TICKETS,
 } from './medical.ts';
 import { roll } from './recruitIdentity.ts';
-import { aboard, type Applicant, issue, keepManned, returnLoan, type Roster } from './recruitRoster.ts';
+import { type Applicant, deployed, issue, keepManned, returnLoan, type Roster } from './recruitRoster.ts';
 import { rankForService, rankNames, serviceThresholds } from './serviceRank.ts';
 import type { Sent, Sortie } from './sortie.ts';
 import { unlink } from './training.ts';
 import { storeFind } from './weaponFind.ts';
 
-export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb'>, Checkup {
+export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb' | 'gun'>, Checkup {
   readonly points: number;
   readonly rank: string;
   readonly effect?: Effect;
@@ -105,11 +105,19 @@ function serve(person: Applicant, { status }: Sent, { primary, place }: Sortie, 
   return points;
 }
 
-/** Their weapon is gone with them for good, bought or issued, and standard issue is free. */
-function loseGun(crew: Roster, person: Applicant) {
-  crew.guns = crew.guns.filter(({ id }) => id !== person.weapon);
-  if (crew.market) crew.market.weapons = crew.market.weapons.filter(({ gun }) => gun !== person.weapon);
-  person.weapon = '';
+/** The weapons that whoever was left behind went with are gone for good, bought or issued. Answers who has none for it,
+ *  those who went first: they, or whoever was handed theirs since. */
+function loseGuns(crew: Roster, own: readonly (Member & { person: Applicant })[]): Applicant[] {
+  const left = own.filter(({ sent }) => sent.status === 'left');
+  const lost = new Set(left.map(({ sent, person }) => sent.gun ?? person.weapon));
+  crew.guns = crew.guns.filter(({ id }) => !lost.has(id));
+  if (crew.market) crew.market.weapons = crew.market.weapons.filter(({ gun }) => gun === undefined || !lost.has(gun));
+  const everyone = new Set([...own.map(({ person }) => person), ...crew.soldiers]);
+  const unarmed = [...everyone].filter((person) =>
+    person.weapon ? lost.has(person.weapon) : left.some((member) => member.person === person),
+  );
+  for (const person of unarmed) person.weapon = '';
+  return unarmed;
 }
 
 function treat(person: Applicant, found: Checkup, effect: Effect | undefined, { place }: Sortie, ended: number) {
@@ -126,7 +134,6 @@ function treat(person: Applicant, found: Checkup, effect: Effect | undefined, { 
 const extraction = { standing: 'Extracted standing', carried: 'Carried to extraction', left: 'Left behind' } as const;
 
 function settle(
-  crew: Roster,
   member: Member & { person: Applicant },
   team: readonly Member[],
   sortie: Sortie,
@@ -146,11 +153,7 @@ function settle(
   person.latestMission = title;
   write(person, `${title} · ${extraction[sent.status]}`);
   const points = serve(person, sent, sortie, team);
-  if (sent.status === 'left') loseGun(crew, person);
-  if (found.outcome !== 'dead') {
-    treat(person, found, effect, sortie, ended);
-    if (sent.status === 'left' && !person.loan) issue(crew, person);
-  }
+  if (found.outcome !== 'dead') treat(person, found, effect, sortie, ended);
   delete person.conversation;
   if (effect?.id === 'E7')
     person.conversation = say(person.personality, 'quiet').replace('{place}', () => sortie.place);
@@ -232,7 +235,7 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   if (crew.reports.some(({ id }) => id === sortie.id)) return false;
   // Someone is off duty from the mission's end, however long after it their crew hears of it.
   const ended = Math.min(sortie.at, now);
-  const people = new Map(aboard(crew).map((person) => [person.id, person]));
+  const people = new Map(deployed(crew).map((person) => [person.id, person]));
   const team = sortie.team.map((sent, pad): Member => {
     const person = people.get(sent.id);
     return { sent, person, found: diagnose(sent, person?.bionics ?? [], sortie.id, pad) };
@@ -240,10 +243,13 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   const own = team.filter((member): member is Member & { person: Applicant } => !!member.person);
   if (!own.length) return false;
   const saved = hasten(crew, new Set(own.map(({ sent }) => sent.id)), ended);
-  const results = own.map((member) => settle(crew, member, team, sortie, ended));
+  const results = own.map((member) => settle(member, team, sortie, ended));
   remember(team, sortie);
+  const unarmed = loseGuns(crew, own);
   // Only once everyone who went has their points, as a mentor's are given to their junior too.
   for (const member of own) if (member.found.outcome === 'dead') memorialize(crew, member, own, sortie, ended);
+  // Standard issue is free to those who live.
+  for (const person of unarmed) if (person.status === 'active' && crew.soldiers.includes(person)) issue(crew, person);
   const { id, place, objective, primary, credits, weapon } = sortie;
   const found = weapon === undefined ? {} : { found: storeFind(crew, sortie, weapon) };
   const success = primary && sortie.team.some(({ status }) => status === 'standing');
@@ -255,7 +261,7 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   );
   crew.squad = [...crew.squad.filter(fit), ...crew.squad.filter((who) => !fit(who))];
   crew.squad.push(...reserves.slice(0, 4 - crew.squad.length));
-  if (own.some(({ person, found }) => person.loan && found.injury)) returnLoan(crew, now);
+  if (own.some(({ person, found }) => person.status === 'loan' && found.injury)) returnLoan(crew, now);
   keepManned(crew, now);
   return true;
 }

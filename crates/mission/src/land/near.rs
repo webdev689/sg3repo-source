@@ -2,13 +2,12 @@
 //! for the squadmates who keep by them. `Way` says beforehand which samples of the ground can be walked at all.
 
 use super::Land;
+use super::spread::spread;
 use super::way::STEPS;
 use crate::foes::navigation::RADIUS;
-use alloc::collections::BinaryHeap;
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
-use core::cmp::Reverse;
 
 /// How far about the place it leads from, metres.
 pub(crate) const REACH: f64 = 40.;
@@ -69,8 +68,8 @@ impl Land {
     /// How far a walk it is to the soldier with this pad, metres. Infinitely far from out of reach of them.
     pub(crate) fn walk_to(&self, pad: u32, [x, z]: [f64; 2]) -> f64 {
         let near = self.nears.get(pad as usize).and_then(Option::as_ref);
-        let cost = near.and_then(|near| near.slot(self, self.nearest(x, z)).map(|slot| near.cost[slot]));
-        cost.filter(|&cost| cost != NONE).map_or(f64::INFINITY, |tenths| f64::from(tenths) * 0.1 * self.step)
+        let tenths = near.map_or(NONE, |near| near.walk(self, [x, z]));
+        if tenths == NONE { f64::INFINITY } else { f64::from(tenths) * 0.1 * self.step }
     }
 
     /// Where to head for the soldier with this pad: for an enemy after them, or another who goes to them.
@@ -92,29 +91,12 @@ impl Near {
         let (left, top) = ((root % land.across).saturating_sub(out), (root / land.across).saturating_sub(out));
         let wide = 2 * out + 1;
         let mut near = Self { at, broken: land.field.broken(), left, top, wide, cost: vec![NONE; wide * wide] };
-        let mut heap = BinaryHeap::new();
-        for sample in land.doors(at) {
-            if let Some(slot) = near.slot(land, sample) {
-                near.cost[slot] = 0;
-                heap.push(Reverse((0, sample)));
-            }
-        }
-        while let Some(Reverse((spent, at))) = heap.pop() {
-            if near.slot(land, at).is_none_or(|slot| spent > near.cost[slot]) {
-                continue;
-            }
-            for (step, &(dx, dz, price)) in STEPS.iter().enumerate() {
-                // Walking the step backwards, as `Way` does.
-                let Some(from) = land.step_from(at, -dx, -dz).filter(|&from| land.way.leads(from, step)) else {
-                    continue;
-                };
-                let Some(slot) = near.slot(land, from) else { continue };
-                if spent + price < near.cost[slot] {
-                    near.cost[slot] = spent + price;
-                    heap.push(Reverse((spent + price, from)));
-                }
-            }
-        }
+        let doors = land.doors(at).into_iter().filter_map(|sample| near.slot(land, sample)).collect();
+        // The land's edge may cut it short to the east and the south.
+        let size = [wide.min(land.across - left), wide.min(land.along - top), wide];
+        spread(&mut near.cost, size, doors, false, |[column, row], step| {
+            land.way.leads((top + row) * land.across + left + column, step)
+        });
         near
     }
 
@@ -123,6 +105,20 @@ impl Near {
         let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot]);
         let beside = STEPS.iter().filter_map(|&(dx, dz, _)| land.step_from(at, dx, dz));
         beside.filter(|&at| cost(at) != NONE && fits(at)).min_by_key(|&at| cost(at))
+    }
+
+    /// How far a walk it is from here, tenths of a sample. Whoever is squeezed up to something solid, where the sample
+    /// nearest them is shut, goes by the best beside it that can be walked to straight.
+    fn walk(&self, land: &Land, [x, z]: [f64; 2]) -> u32 {
+        let cost = |at: usize| self.slot(land, at).map(|slot| self.cost[slot]);
+        let at = land.nearest(x, z);
+        match cost(at) {
+            Some(NONE) => {
+                let beside = self.beside(land, at, |at| land.straight([x, z], land.place(at), RADIUS));
+                beside.and_then(cost).map_or(NONE, |tenths| tenths + STEPS[0].2)
+            }
+            known => known.unwrap_or(NONE),
+        }
     }
 
     fn slot(&self, land: &Land, at: usize) -> Option<usize> {

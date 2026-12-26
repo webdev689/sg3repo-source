@@ -15,7 +15,7 @@ const pad = 2;
 const rises = 1.22;
 
 /** Half a machine's width, metres: the rules' `CORE`. */
-const core = 1.6;
+export const core = 1.6;
 /** The lamps of a gauge on the machine's sides. */
 const lamps = 6;
 /** The four corners of a thing on the ground, as sides of its middle. */

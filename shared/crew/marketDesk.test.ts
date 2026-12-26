@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Foundry } from '../armory.ts';
+import { enlist } from './crewForTests.ts';
 import { counters, marketKey, type MarketId } from './market.ts';
 import { localMarketGlyphs, marketDesk, type MarketBoard, type MarketOrder } from './marketDesk.ts';
 import { recruitDesk } from './recruitDesk.ts';
@@ -34,10 +35,7 @@ function setup() {
   const saved = () => JSON.parse(records.get(primary)!) as Roster;
   const show = (id: MarketId, receipt?: MarketOrder, time = 0) => marketDesk(open, owner, id, time, receipt);
   const buy = (id: MarketId, slot = 0, time = 0) => show(id, order(show(id, undefined, time), slot), time);
-  const pledge = (faction: Foundry = 'Crimson') => {
-    const { revision } = recruitDesk(open, owner, faction, 0);
-    return recruitDesk(open, owner, faction, 0, { kind: 'pledge', revision });
-  };
+  const pledge = (faction: Foundry = 'Crimson') => enlist(open, owner, faction, 0);
   return { open, saved, show, buy, records, pledge, writes: () => count };
 }
 

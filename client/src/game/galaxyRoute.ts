@@ -1,7 +1,6 @@
 // Route from the physical bridge into the same chart that paints the glass. The room keeps
 // stepping the orbit run throughout. Inspecting a world never sends a move or writes a save.
 import { ChartFocus } from '../gpu/chartFocus.ts';
-import { fetchPart } from '../gpu/conquestAtlas.ts';
 import { ConquestPass } from '../gpu/conquestPass.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { type Aboard, Keel, type Camera, type Registry } from '../mission/keel/keel.ts';
@@ -10,6 +9,7 @@ import { EYE_FOV } from '../mission/render/geometry.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { clamp, ease } from '../mission/scene/shared.ts';
 import { C, type Signal } from '../mission/arms/painter.ts';
+import { fetchArt } from '../platform/fetchArt.ts';
 import type { InputEvent } from '../platform/input.ts';
 import { vesselName } from '../platform/vesselName.ts';
 import type { View } from '../platform/messages.ts';
@@ -55,10 +55,10 @@ export function chartShip(bitmap: ImageBitmap, frames: Atlas) {
 async function loadChart(device: GPUDevice): Promise<Chart> {
   const [{ Conquest }, data, topology, frames, png] = await Promise.all([
     import('./conquest.ts'),
-    fetchPart('mission/keel/chart-scenario').then((response) => response.json() as Promise<Campaign>),
-    fetchPart('mission/keel/chart-territories').then((response) => response.json() as Promise<Topology>),
-    fetchPart('mission/keel/chart-hud').then((response) => response.json() as Promise<Atlas>),
-    fetchPart('mission/keel/chart-atlas').then((response) => response.blob()),
+    fetchArt('mission/keel/chart-scenario').then((response) => response.json() as Promise<Campaign>),
+    fetchArt('mission/keel/chart-territories').then((response) => response.json() as Promise<Topology>),
+    fetchArt('mission/keel/chart-hud').then((response) => response.json() as Promise<Atlas>),
+    fetchArt('mission/keel/chart-atlas').then((response) => response.blob()),
   ]);
   const bitmap = await createImageBitmap(png, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   try {

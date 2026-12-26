@@ -92,7 +92,7 @@ fn reaction(foe: &Enemy, gun: Gun, bearing: f64, across: f64, height: f64) -> (u
 }
 
 impl Run {
-    /// The same footprint as the induction deck in scene/world.ts. The raised cap
+    /// The same footprint as the induction deck in scene/effects.ts. The raised cap
     /// covers the soil. A shot through a moving joint uses that joint's deck.
     pub(crate) fn rifle_floor(&self, x: f64, z: f64) -> f64 {
         let dz = z + 101.;
@@ -248,7 +248,7 @@ impl Run {
                 for _ in 0..2 {
                     let surface = self.rifle_floor(x + vx * flight, z + vz * flight);
                     let gap = y - surface - if surface > 0. { 0.004 } else { 0.023 };
-                    flight = (vy + libm::sqrt(vy * vy + 26.4 * max(0., gap))) / 13.2;
+                    flight = (vy + roots::sqrt(vy * vy + 26.4 * max(0., gap))) / 13.2;
                 }
                 foe.drops.push(Drop { x, y, z, vx, vy, vz, born: self.t, amber: false, flight });
                 wound.n += 1;

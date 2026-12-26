@@ -5,8 +5,10 @@
 import type { Clock } from '../../shared/rooms/clock.ts';
 import type { Present } from '../accounts/places.ts';
 
-/** How often a place says who is in it, milliseconds. */
+/** How often a place says who is in it, milliseconds, and how soon again after a word that failed, each wait twice the
+ *  last until it is as long: it also hears then who leads it and what war there is, which its players wait for. */
 const AGAIN_MS = 60_000;
+const SOON_MS = 1000;
 
 export interface Attending {
   readonly clock: Clock;
@@ -22,7 +24,8 @@ export interface Attending {
 export function attendance({ clock, there, tell, letGo }: Attending): (came: string | null) => void {
   let landed: string[] = [];
   let [telling, again] = [false, false];
-  let stop: (() => void) | null = null;
+  let [wait, soon] = [AGAIN_MS, SOON_MS];
+  let stop: (() => void) | undefined;
   const say = async (): Promise<void> => {
     again = true;
     if (telling) return;
@@ -33,18 +36,17 @@ export function attendance({ clock, there, tell, letGo }: Attending): (came: str
       landed = [];
       try {
         const gone = await tell(people, came);
+        [wait, soon] = [AGAIN_MS, SOON_MS];
         if (gone.length > 0) letGo(gone);
       } catch (error) {
-        // Said again within the minute: until then friends are sent to where they were.
         landed = [...came, ...landed];
+        [wait, soon] = [soon, Math.min(2 * soon, AGAIN_MS)];
         console.error('A place could not say who is in it:', error);
       }
     }
     telling = false;
-    if (there().length === 0) {
-      stop?.();
-      stop = null;
-    } else stop ??= clock.every(AGAIN_MS, () => void say());
+    stop?.();
+    stop = there().length > 0 ? clock.after(wait, () => void say()) : undefined;
   };
   return (came) => {
     if (came !== null) landed.push(came);

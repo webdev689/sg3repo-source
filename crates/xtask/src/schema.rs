@@ -65,11 +65,10 @@ fn make(flatc: &Path, root: &Path, out: &Path) -> Result<u32, String> {
 /// sends.
 fn rules_ts() -> String {
     use rules::recovery::{LIFT_TICKS, LOWER_TICKS, REACH, REVIVE_TICKS};
-    use rules::{ACTS_MOST, INPUTS_MOST, SLACK_TICKS, TICK_HZ};
+    use rules::{ACTS_MOST, SLACK_TICKS, TICK_HZ};
     format!(
         "// Made by `cargo xtask schema` from the rules.\n\
          export const TICK_HZ = {TICK_HZ};\n\
-         export const INPUTS_MOST = {INPUTS_MOST};\n\
          export const ACTS_MOST = {ACTS_MOST};\n\
          export const SLACK_TICKS = {SLACK_TICKS};\n\
          export const RECOVERY_REACH = {REACH};\n\
@@ -264,7 +263,6 @@ mod tests {
             rules_ts(),
             "// Made by `cargo xtask schema` from the rules.\n\
              export const TICK_HZ = 60;\n\
-             export const INPUTS_MOST = 8;\n\
              export const ACTS_MOST = 256;\n\
              export const SLACK_TICKS = 6;\n\
              export const RECOVERY_REACH = 1.65;\n\

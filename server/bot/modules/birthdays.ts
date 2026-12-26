@@ -12,6 +12,7 @@ import {
   privateReply,
   subcommandOf,
 } from '../kit.ts';
+import { slotsFor } from '../slots.ts';
 import type { ServerModule } from './module.ts';
 import { serversWith } from './stats.ts';
 
@@ -84,8 +85,6 @@ async function wish(
 ): Promise<boolean> {
   const found = recordOf(recordOf(member).user);
   const user = found.id ? found : { id: userId };
-  // slots.ts reads the registry, which names this module: imported when used, so neither loads half-made
-  const { slotsFor } = await import('../slots.ts');
   const vars = await slotsFor(context, guildId, user, config.message);
   const payload = messagePayload(config.message, vars, context.now());
   const ping = config.pingMember !== false;

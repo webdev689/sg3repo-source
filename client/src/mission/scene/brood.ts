@@ -5,9 +5,10 @@ import type { Host, Pod } from '../run.ts';
 import { braced, carapace } from './bulwark.ts';
 import { shellGuard } from './bulwarkFx.ts';
 import { gold } from './draw.ts';
-import { floorStamp, groundStamp, hashFloat } from './effects.ts';
 import { g, prefs } from './frame.ts';
+import { groundStamp } from './groundStamp.ts';
 import { clamp, cos, ease, hypot, max, min, mix, pi, sin } from './shared.ts';
+import { floorStamp, hashFloat } from './smoke.ts';
 
 // Each shoulder sheds a fixed fan of splinters. The splinters ricochet once,
 // then lie where they landed. Evaluate from age so a seek or pause is exact.

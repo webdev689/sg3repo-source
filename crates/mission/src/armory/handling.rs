@@ -166,7 +166,7 @@ impl Run {
         let mut hits = 0;
         let mut critical = 0;
         for _ in 0..pellets {
-            let error = libm::sqrt(self.random.draw()) * shot.spread * if shell { 0.98 } else { 0.58 } * relative;
+            let error = roots::sqrt(self.random.draw()) * shot.spread * if shell { 0.98 } else { 0.58 } * relative;
             if error <= 1. {
                 hits += 1;
                 if shot.aimed && error < 0.2 {

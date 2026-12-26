@@ -33,24 +33,27 @@ for (const clip of Object.keys(frames) as Clip[]) {
   starts[clip] = each;
   each += frames[clip];
 }
-const sheets: Partial<Record<Army, Spans>> = {};
+/** Each army asked for, with its cells once they are in. One let go while they load takes them with it. */
+const sheets: Partial<Record<Army, { cells?: Spans }>> = {};
 // A section on the march shows some three hundred cells a second, and the largest crowd 90 at once.
 const cels = new Cels<undefined>(width, height, 384);
 
 export async function loadSoldiers(army: Army = 'Dorset') {
-  const name = army.toLowerCase() as Lowercase<Army>;
-  sheets[army] ??= new Spans(await inflated(`mission/soldiers/${name}`), LOOKS * each * 8);
+  const name = army.toLowerCase() as Lowercase<Army>,
+    sheet = (sheets[army] ??= {});
+  sheet.cells ??= new Spans(await inflated(`mission/soldiers/${name}`), LOOKS * each * 8);
 }
+export const dropSoldiers = (army: Army) => delete sheets[army];
 
 /** Whose look a soldier has: his army's, or Dorset's, which are always there, until his own are loaded. */
-const dressed = (army: Army): Army => (sheets[army] ? army : 'Dorset');
+const dressed = (army: Army): Army => (sheets[army]?.cells ? army : 'Dorset');
 
 const cellOf = (look: number, [clip, frame]: Pose, dir: number) => (look * each + starts[clip] + frame) * 8 + dir;
 
 /** Where the barrel's mouth, or the blade's tip, is painted in a cell. */
 export type Socket = (cell: number, army: Army) => readonly [number, number];
 const painted: Socket = (cell, army) => {
-  const { extra } = sheets[army]!;
+  const { extra } = sheets[army]!.cells!;
   return [extra[2 * cell]!, extra[2 * cell + 1]!];
 };
 
@@ -133,10 +136,13 @@ function body(
 ) {
   const [x, y, z] = pos;
   const painted = (cell: number) =>
-    cels.get(g, `${army}${cell}`, (pixels) => void sheets[army]!.copy(cell, pixels)).ink;
-  // Blood decals never become a second caster. The light sees the same exposure of the clean uniform from its own side.
-  const lit = painted(cellOf(look, pose, soldierDirection(lightYaw, heading)));
-  g.cast(lit, x, y - (height - pivot) * unit, z, width * unit, height * unit, [0, 0, 1, 1]);
+    cels.get(g, `${army}${cell}`, (pixels) => void sheets[army]!.cells!.copy(cell, pixels)).ink;
+  if (g.casts) {
+    // Blood decals never become a second caster. The light sees the same exposure of the clean uniform from its own
+    // side.
+    const lit = painted(cellOf(look, pose, soldierDirection(lightYaw, heading)));
+    g.cast(lit, x, y - (height - pivot) * unit, z, width * unit, height * unit, [0, 0, 1, 1]);
+  }
   const cell = cellOf(look, pose, soldierDirection(g.cam.yaw, heading));
   const ink = painted(cell);
   g.contact(x, ground, z, foot, 0.3, 1, [ink, width / 2, pivot], rise);

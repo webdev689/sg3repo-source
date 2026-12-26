@@ -19,4 +19,4 @@ the owner answered
   battle loop already does, never from its first bar.
 - The sky's theme still starts from its first bar when the player first comes out under the sky.
 
-Links: [[The Hollow Orbit's Parts]], [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]
+Links: [[The Score and the Sounds]], [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]

@@ -34,7 +34,7 @@ export const BOT = '900000000000000098';
 export const ALERTS = '900000000000000032';
 export const SAFETY: readonly ServerModule[] = [moderationModule, logsModule, automodModule, antiraidModule];
 /** A route of a test's own, tried before the rest: its method, its path under the API, and its answer. */
-export type Extra = readonly [string, RegExp, (found: RegExpExecArray, body: Settings) => Response];
+export type Extra = readonly [string, RegExp, (found: RegExpExecArray, body: Settings) => Response | Promise<Response>];
 
 /** A Discord that remembers. `inner` answers whatever this one does not, such as the sign-in's routes. */
 export function safetyDiscord(inner?: Fetch) {
@@ -88,7 +88,8 @@ export function safetyDiscord(inner?: Fetch) {
       }
       case 'GET /guilds/:id/members/:id': {
         const roles = state.members.get(idIn(/(\d+)$/));
-        return roles ? reply({ user: { id: idIn(/(\d+)$/) }, roles }) : unknown();
+        const communication_disabled_until = state.timeouts.get(idIn(/(\d+)$/)) ?? null;
+        return roles ? reply({ user: { id: idIn(/(\d+)$/) }, roles, communication_disabled_until }) : unknown();
       }
       case 'PATCH /guilds/:id/members/:id':
         if (!state.members.has(idIn(/(\d+)$/))) return unknown();
@@ -103,6 +104,11 @@ export function safetyDiscord(inner?: Fetch) {
         return reply(null);
       case 'DELETE /guilds/:id/bans/:id':
         return state.bans.delete(idIn(/(\d+)$/)) ? reply(null) : unknown();
+      case 'GET /guilds/:id/bans/:id': {
+        const user = { id: idIn(/(\d+)$/) };
+        if (state.bans.has(user.id)) return reply({ user, reason: '' });
+        return reply({ code: 10026, message: 'Unknown Ban' }, 404);
+      }
       case 'GET /guilds/:id/bans':
         return reply(
           [...state.bans.keys()].map((id) => ({ user: { id, username: `user${id.slice(-2)}` }, reason: '' })),

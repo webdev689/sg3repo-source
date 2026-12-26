@@ -10,6 +10,7 @@ import {
   avatarUrl,
   blankEmbed,
   emojiOf,
+  sameEmoji,
   escapeText,
   fillSlots,
   messageField,
@@ -320,6 +321,11 @@ test('message law: link buttons go in rows of five, each with an https link and 
   assert.deepEqual(asEdit({ embeds: [] }), { content: '', components: [], embeds: [] }, 'an edit clears the rest');
   assert.deepEqual(emojiOf('<a:spin:900000000000000078>'), { id: '900000000000000078', name: 'spin', animated: true });
   assert.equal(emojiOf('  '), null);
+  assert.equal(sameEmoji({ name: '⭐' }, '⭐\uFE0F'), true);
+  assert.equal(sameEmoji({ name: '❤\uFE0F' }, '❤'), true);
+  assert.equal(sameEmoji({ name: '🔥' }, '⭐'), false);
+  assert.equal(sameEmoji({ id: '900000000000000078', name: 'spun' }, '<a:spin:900000000000000078>'), true);
+  assert.equal(sameEmoji({ name: '' }, ''), false, 'no emoji set matches none');
 });
 
 test('message law: the placeholders a message names are found in its words, embeds and buttons', () => {

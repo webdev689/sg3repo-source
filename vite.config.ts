@@ -1,7 +1,8 @@
 import { createReadStream, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
-import { ART } from './client/src/platform/art.ts';
+import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite';
+import { ART, ART_AT } from './client/src/platform/art.ts';
+import type { Note } from './client/src/platform/soundSheet.ts';
 import { KINDS } from './server/art/serve.ts';
 
 /** The staged builds `npm run dev` serves the art from (`tools/stargrim/intake.py --stage`): `../sg3-reference`
@@ -19,14 +20,23 @@ function span(asked: string | undefined, size: number): [number, number] | null 
   return first >= 0 && first <= last && (from !== '' || to !== '') ? [first, last] : null;
 }
 
+/** What has a browser open its connection to the art at `address` as it reads the page, not once the page's code
+ *  first asks for a file: as every file is asked for, with no credentials. Nothing where the page's own server has
+ *  the art. */
+export const connection = (address: string): HtmlTagDescriptor[] =>
+  address === ''
+    ? []
+    : [{ tag: 'link', attrs: { rel: 'preconnect', href: address, crossorigin: '' }, injectTo: 'head-prepend' }];
+
 /** Serves `/art/<hash>.<ending>` from the staged builds, as the art's Worker serves it from its bucket: a part where
- *  a range asks one, as a video seeks by ranges. */
+ *  a range asks one, as a video seeks by ranges. Has the page connect to the art early. */
 function art(): Plugin {
   const files = new Map<string, string>(
     Object.values(ART).map(([from, hash]) => [`/${hash}${from.slice(from.lastIndexOf('.'))}`, from]),
   );
   return {
     name: 'stargrim-art',
+    transformIndexHtml: () => connection(ART_AT),
     configureServer(server) {
       server.middlewares.use('/art', (request, response) => {
         const from = files.get((request.url ?? '').split('?')[0] ?? '');
@@ -66,6 +76,27 @@ function art(): Plugin {
   };
 }
 
+/** The fields of a sound sheet's row that are only its notes to the tools. */
+const NOTES: Readonly<Record<keyof Note, true>> = { use: true, heard: true, hits: true, lasts: true, waits: true };
+
+/** The sound sheet as the game is built with it: every row, which is whatever has a `use`, without its notes. */
+export const builtSheet = (text: string): string =>
+  JSON.stringify(
+    JSON.parse(text, (_name, row: { readonly use?: unknown } | null) =>
+      typeof row?.use === 'string'
+        ? Object.fromEntries(Object.entries(row).filter(([field]) => !(field in NOTES)))
+        : row,
+    ),
+  );
+
+/** Builds the game with the sheet as its code reads it. The dev server, the tests and the tools have the whole one. */
+const sounds = (): Plugin => ({
+  name: 'stargrim-sounds',
+  apply: 'build',
+  enforce: 'pre',
+  transform: { filter: { id: /\/platform\/sounds\.json$/ }, handler: builtSheet },
+});
+
 // The game, or with `--mode panel` the bot's panel, which the website serves at /panel/.
 // No cross-origin isolation headers: the threads talk by messages, not shared memory, so nothing needs them.
 export default defineConfig(({ mode }) =>
@@ -73,9 +104,9 @@ export default defineConfig(({ mode }) =>
     ? { root: 'site/panel', base: '/panel/', build: { outDir: '../../target/served/panel', emptyOutDir: true } }
     : {
         root: 'client',
-        plugins: [art()],
+        plugins: [art(), sounds()],
         // The game's thread loads its parts as it needs them, so its workers are modules that can be split.
-        worker: { format: 'es' },
+        worker: { format: 'es', plugins: () => [sounds()] },
         build: { outDir: '../dist', emptyOutDir: true },
       },
 );

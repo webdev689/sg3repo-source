@@ -5,10 +5,10 @@ import { DeepReach } from '../wreck/wreck.ts';
 import { height } from './ground.ts';
 import { crystal, fan, rock } from './terrain.ts';
 import { abs, ground, iron, lerpPoint, pick, R, rand, sin, type V } from './kit.ts';
-import { skin } from './paint.ts';
+import type { Skin } from './paint.ts';
 
 /** The frigate's hull, plated and broken, from the bow at z -86 aft. */
-export function beached(g: G): void {
+export function beached(g: G, skin: Skin): void {
   const F = DeepReach.colors,
     deep = F.abyss,
     crust = F.plate,

@@ -54,5 +54,5 @@ How to use them: [[Building and Testing]].
 
 - No Shores' own layers and entry points, its Vite plugins, its scripts for the messages, WebAssembly, server, site
   and desktop app, and their packages: each comes with the part that needs it.
-- The split of the check into parts and shares run side by side: one job runs the whole check.
+- The shares a part of the check is cut into: CI runs its four parts side by side, each whole ([[Running the Checks]]).
 - The stylesheet read as text, which only No Shores' font used, and Vite's client types, which nothing reads.

@@ -1,6 +1,6 @@
 //! The reference's maths as its browser does it: JavaScript's `Math.max`, `Math.min`, `Math.round`, `Math.hypot` and
-//! `| 0`, each to the bit, and the rest through `libm` alone, so a run gives the same numbers natively and as
-//! WebAssembly. The helpers keep logic.js's own names and argument order.
+//! `| 0`, each to the bit, square roots as the machine takes them (`roots`), and the rest through `libm` alone, so a
+//! run gives the same numbers natively and as WebAssembly. The helpers keep logic.js's own names and argument order.
 
 /// `Math.max` of two: NaN if either is, and +0 over -0.
 #[must_use]
@@ -59,6 +59,8 @@ pub fn ease(x: f64) -> f64 {
 
 /// `Math.hypot` as V8 computes it, for any count: each value over the largest, squared and summed with Kahan's
 /// compensation, then the root times the largest. Its answer is not `libm::hypot`'s in the last bit.
+// Called in so many places that a copy in each would outgrow the WebAssembly modules' budgets.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 #[must_use]
 pub fn hypot(values: &[f64]) -> f64 {
     let mut largest = 0.0;
@@ -87,7 +89,7 @@ pub fn hypot(values: &[f64]) -> f64 {
         compensation = (preliminary - sum) - summand;
         sum = preliminary;
     }
-    libm::sqrt(sum) * largest
+    roots::sqrt(sum) * largest
 }
 
 /// `Math.round` as V8 computes it: up to the next whole number unless that is more than a half away.
@@ -143,7 +145,7 @@ mod tests {
         // What V8's `Math.hypot` gives: for 6.37 and 3.88, a bit over the plain root of the sum of the squares.
         assert_eq!(hypot(&[3.0, 4.0]), 5.0);
         assert_eq!(hypot(&[6.37, 3.88]), 7.458_639_286_089_656);
-        assert_eq!(libm::sqrt(6.37 * 6.37 + 3.88 * 3.88), 7.458_639_286_089_655);
+        assert_eq!(roots::sqrt(6.37 * 6.37 + 3.88 * 3.88), 7.458_639_286_089_655);
         assert_eq!(hypot(&[0.1, 0.2, 0.3]), 0.374_165_738_677_394_17);
         assert_eq!(hypot(&[f64::NAN, f64::INFINITY]), f64::INFINITY);
         assert!(hypot(&[f64::NAN, 1.0]).is_nan());

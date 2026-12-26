@@ -112,8 +112,9 @@ The checks are in the source kept beside each weapon's private page, and a new w
 | `check/hold.py`, the Lobber's | The hand and the drum in every picture of the reload | The fingertips reach 1 to 16 pixels past the drum's rim, the hand covers 2 to 40 hundredths of the drum, neither jumps, and the drum leaves and meets the gun within 2 pixels of its seat |
 | `check/sink.cjs`, the Lobber's | Where shots really come down, aimed over level ground | Each rung of the ladder is within a pixel of its distance |
 
-Then look: beside the game's own guns on the soldier at the same size, and in the hand on a phone held both ways, a
-tablet, a desktop and a wide screen ([[Every Screen Size and Mobile From the Start]]).
+Then look: beside the game's own guns on the soldier at the same size, and in the hand on a phone held sideways, a
+tablet, a desktop and a wide screen ([[Every Screen Size and Mobile From the Start]],
+[[The Game Plays in Landscape Only]]).
 
 ## What the game does not do yet
 

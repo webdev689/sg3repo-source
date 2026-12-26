@@ -129,7 +129,7 @@ impl Pilot {
         let me = &self.run.player;
         let dist = hypot(&[dx, dz]);
         let yaw = libm::atan2(dx, -dz) + libm::asin(offset / dist);
-        let pitch = libm::atan2(y - me.y, libm::sqrt(dist * dist - offset * offset));
+        let pitch = libm::atan2(y - me.y, roots::sqrt(dist * dist - offset * offset));
         let (a, b) = (angle(yaw - me.yaw), pitch - me.pitch);
         let dt = crate::tick::DT;
         Held {
@@ -544,7 +544,7 @@ pub fn fingerprint() -> u64 {
     let mut print = Fingerprint::default();
     while pilot.fly() {
         let mut out = Writer::new(&mut print);
-        pilot.run.write(&mut out);
+        pilot.run.write(&mut out, true);
         for event in pilot.run.drain() {
             event.write(&mut out);
         }

@@ -1,27 +1,28 @@
 // The region supplies positions, the rules own contacts, support collapse and cuts. Order changes keep the same
 // area's damage.
 import { basis, zoom } from '../render/geometry.ts';
-import type { G, Camera, Point, Colour } from '../render/g.ts';
-import { cutBounds, depthOf } from '../scene/fragments.ts';
+import type { G, Camera, Point, Colour, Usage } from '../render/g.ts';
+import { cutBounds, cutsInto, depthOf } from '../scene/fragments.ts';
 import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
 import { bulk, lotOf, standsAt, type Solid, type Stage } from './breakable.ts';
 import { cityParts, type Built } from './cityParts.ts';
+import type { XZ } from './land.ts';
+import { strewn } from './outcrops.ts';
 import { siteFrame } from './siteKit.ts';
-import { gapTo, type Landmark, type Region } from './regions.ts';
-import { planTown, planYard, type Town } from './townPlan.ts';
+import { gapTo, type Landmark, type Outskirt, type Region } from './regions.ts';
+import { planOf } from './townPlan.ts';
 
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
 export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay' | 'piece'; paint: Colour; built?: Built };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
 export type Cut = Crater;
 type Dug = { key: string; cuts: Cut[] };
-const cutKey = ({ x, z, radius, depth, tx, tz, lip }: Cut) => [x, z, radius, depth, tx, tz, lip].join();
 export type Snapshot = {
   contact?: { id: number; x: number; y: number; z: number };
   parts: readonly Changed[];
   buildings?: readonly { id: number; stage: Stage; at: number; dx: number; dz: number }[];
-  craters: Cut[];
+  craters: readonly Cut[];
 };
 /** How far down a building is, how far it was before, when it came down and the way it was pushed. */
 export type Down = Readonly<{ stage: Stage; was: Stage; at: number; dx: number; dz: number }>;
@@ -62,9 +63,9 @@ export function fieldParts(op: Region): FieldPart[] {
   const pieces: FieldPart[] = [];
   const row = (name: string, x: number, y: number, z: number, angle: number) =>
     void pieces.push(...barricade(name, x, () => y, z, angle));
-  const lots = (town: Town, h: Pick<Landmark, 'x' | 'y' | 'z' | 'angle' | 'seed'>, name: string) => {
+  const lots = (h: Landmark | Outskirt, name: string) => {
     const { p, mirror } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
-    town.lots.forEach((lot, i) => {
+    planOf(h).lots.forEach((lot, i) => {
       if (lot.kind === 'garden') return;
       const breaks = lotOf(lot),
         of = `${name}-lot-${i}`,
@@ -95,11 +96,10 @@ export function fieldParts(op: Region): FieldPart[] {
         const [x, , z] = p(sign * 6, 0, h.radius + 1.7);
         row(h.kind + sign, x, op.height(x, z) - 0.035, z, h.angle);
       }
-      if (h.kind === 'village' || h.kind === 'overrun')
-        lots(planTown(h.seed, h.radius, h.kind === 'overrun'), h, h.kind);
+      if (h.kind === 'village' || h.kind === 'overrun') lots(h, h.kind);
     }
   }
-  op.outskirts.forEach((h, i) => lots(planYard(h.kind, h.seed, h.radius), h, 'yard' + i));
+  op.outskirts.forEach((h, i) => lots(h, 'yard' + i));
   for (const site of op.sites) {
     for (const s of [-1, 1]) {
       const x = site.x + Math.cos(site.angle) * s * 7 - Math.sin(site.angle) * 29;
@@ -124,15 +124,27 @@ export function fieldRay(camera: Camera, width: number, height: number, u = 0.5,
 export function digs(op: Region, x: number, z: number) {
   if (Math.max(Math.abs(x), Math.abs(z)) > op.radius - 4 || op.height(x, z) < 0.65 || op.roadDistance(x, z) < 10)
     return false;
-  if (op.sites.some((s) => Math.hypot(s.x - x, s.z - z) < 37)) return false;
-  if (op.landmarks.some((s) => gapTo(s, x, z) < (s.city ? 1 : 3))) return false;
-  if (op.outskirts.some((s) => gapTo(s, x, z) < 3)) return false;
-  return true;
+  // Most are far off to one side, which costs less to see than how far.
+  const by = (s: XZ, far: number) => Math.abs(s.x - x) < far && Math.abs(s.z - z) < far;
+  if (op.sites.some((s) => by(s, 37) && Math.hypot(s.x - x, s.z - z) < 37)) return false;
+  if (op.landmarks.some((s) => (s.city ? gapTo(s, x, z) < 1 : by(s, s.radius + 3) && gapTo(s, x, z) < 3))) return false;
+  return !op.outskirts.some((s) => by(s, s.radius + 3) && gapTo(s, x, z) < 3);
 }
 
 /** The seconds after which nothing of what broke still moves, and how far from it, in metres, any of it may lie. */
 const SETTLED = 6,
   STREWN = 30;
+/** Whether a crater is as it was: a second blast in its place deepens it. */
+export const sameCut = (a: Cut, b: Cut) =>
+  a.x === b.x &&
+  a.z === b.z &&
+  a.depth === b.depth &&
+  a.radius === b.radius &&
+  a.tx === b.tx &&
+  a.tz === b.tz &&
+  a.lip === b.lip;
+/** A crater told apart from any other, and from itself once it is deeper. */
+const cutKey = ({ x, z, radius, depth, tx, tz, lip }: Cut) => [x, z, radius, depth, tx, tz, lip].join();
 
 /** What `parts` of a region and its soil have lost, as it is drawn. The rules own what breaks: `take` hears it. */
 export class FieldWear {
@@ -141,14 +153,15 @@ export class FieldWear {
   protected readonly changed = new Map<string, Changed>();
   /** The buildings that are not whole, by the name their pieces share. */
   readonly down = new Map<string, Down>();
-  protected readonly effects = new Map<number, { e: ImpactArt; at: number }>();
+  /** What was hit, with the craters that what fell from it may lie in. */
+  protected readonly effects = new Map<number, { e: ImpactArt; at: number; pits: string }>();
   private readonly tiles = new Map<number, Dug>();
   private readonly cover = new Map<number, Dug>();
   private readonly railRows: readonly FieldPart[];
   protected groundEffects: { e: ImpactArt; at: number }[] = [];
-  craters: Cut[] = [];
-  /** The craters told apart from any others, for what lies in them. */
-  private dug = '';
+  craters: readonly Cut[] = [];
+  /** Goes up with each change the sun's shadows show: a part broken or whole again, a building come down a stage, a
+   *  crater. What only scars a part leaves its shadow as it was. */
   version = 0;
   constructor(region: Region, parts: readonly FieldPart[] = fieldParts(region)) {
     this.region = region;
@@ -162,7 +175,6 @@ export class FieldWear {
     this.changed.clear();
     this.down.clear();
     this.craters = [];
-    this.dug = '';
     this.groundEffects.length = 0;
     this.version++;
   }
@@ -190,15 +202,19 @@ export class FieldWear {
   }
   /** The damage as the rules have it at `time`. */
   take(snap: Snapshot, time: number) {
+    let shows =
+      snap.craters.length !== this.craters.length || snap.craters.some((c, i) => !sameCut(c, this.craters[i]!));
     for (const hit of snap.parts) {
       const part = this.parts[hit.id]!,
         prev = this.changed.get(part.id);
       if (prev?.hp === hit.hp) continue;
+      shows ||= hit.hp === 0 || prev?.hp === 0;
       this.changed.set(part.id, hit);
       const y = part.y - part.h / 2 + hit.scar;
       const c = snap.contact;
       const pt: Point = c?.id === hit.id ? [c.x, c.y, c.z] : [part.x, y, part.z];
       this.effects.set(hit.id, {
+        pits: '',
         at: time,
         e: { ...part, dx: hit.dx, dz: hit.dz, seed: hit.id + 1, broken: hit.hp === 0, hit: pt },
       });
@@ -207,24 +223,25 @@ export class FieldWear {
       const { of } = this.parts[id]!.built!,
         was = this.stage(of);
       if (stage === was) continue;
+      shows = true;
       this.down.set(of, { stage, was, at, dx, dz });
       this.shed(id, was, stage, { at, dx, dz });
     }
     this.craters = snap.craters;
-    this.dug = this.craters.map(cutKey).join('/');
     this.tiles.clear();
     this.cover.clear();
-    // A bare rubble surface has no province. Only wet outcrops own seedlings up to
-    // 11 m beyond their tile. All surfaces need one 40 cm step for the last triangle.
-    const tileSpread = this.region.province?.climate === 'rain' ? 11.4 : 0.4;
+    // A bare rubble surface has no province. Only wet outcrops strew seedlings beyond their
+    // own tile. All surfaces need one 40 cm step for the last triangle.
+    const within = { west: 0, east: 0, across: 0 },
+      reach = this.region.province?.climate === 'rain' ? strewn : within;
     for (const cut of this.craters) {
       const [left, top, right, bottom] = cutBounds(cut),
         key = '/' + cutKey(cut);
-      const mark = (tiles: Map<number, Dug>, span: number, spread: number) => {
+      const mark = (tiles: Map<number, Dug>, span: number, { west, east, across }: typeof within) => {
         const n = (this.region.radius * 2) / span;
         const tile = (v: number) => Math.max(0, Math.min(n - 1, Math.floor((v + this.region.radius) / span)));
-        for (let i = tile(left - spread); i <= tile(right + spread); i++)
-          for (let j = tile(top - spread); j <= tile(bottom + spread); j++) {
+        for (let i = tile(left - 0.4 - east); i <= tile(right + 0.4 + west); i++)
+          for (let j = tile(top - 0.4 - across); j <= tile(bottom + 0.4 + across); j++) {
             const id = i + n * j;
             const dug = tiles.get(id);
             if (dug) {
@@ -233,10 +250,15 @@ export class FieldWear {
             } else tiles.set(id, { key, cuts: [cut] });
           }
       };
-      mark(this.tiles, 128, tileSpread);
-      mark(this.cover, 64, 0.4);
+      mark(this.tiles, 128, reach);
+      mark(this.cover, 64, within);
     }
-    this.version++;
+    for (const effect of this.effects.values()) {
+      const { x, z } = effect.e,
+        near = this.craters.filter((cut) => cutsInto(cut, x - STREWN, z - STREWN, x + STREWN, z + STREWN));
+      effect.pits = near.map(cutKey).join('/');
+    }
+    if (shows) this.version++;
   }
   /** Throws what a building lost off it, or the glass and sparks off a car. */
   private shed(first: number, was: Stage, now: Stage, { at, dx, dz }: Pick<Down, 'at' | 'dx' | 'dz'>) {
@@ -256,6 +278,7 @@ export class FieldWear {
       low = now === 1 && !make.metal ? Math.min(top(1), high - 2) : foot,
       h = high - low;
     this.effects.set(first, {
+      pits: '',
       at,
       e: { ...part, y: low + h / 2, h, dx, dz, seed: first + 1, broken: !make.metal, quiet: !make.metal },
     });
@@ -265,7 +288,7 @@ export class FieldWear {
     revision: string,
     time: number,
     steady: boolean,
-    visible: (x: number, z: number, r: number, y: number, h: number) => 'both' | 'light' | 'visible' | undefined,
+    visible: (x: number, z: number, r: number, y: number, h: number) => Usage | undefined,
   ) {
     // One static buffer per row. Losing a bearing must not rebuild the
     // intact barricades in other yards or draw distant rows behind the eye.
@@ -302,7 +325,7 @@ export class FieldWear {
         usage,
       );
     }
-    for (const [i, { e, at }] of this.effects) {
+    for (const [i, { e, at, pits }] of this.effects) {
       const age = time - at;
       if (!e.broken && age > 2.4) {
         this.effects.delete(i);
@@ -313,7 +336,7 @@ export class FieldWear {
         // Rubble at rest stays for the whole mission, so it is built once, and only what is in view is drawn.
         const usage = visible(e.x, e.z, STREWN, e.y, STREWN);
         if (!usage || usage === 'light') continue;
-        const revision = [this.dug, e.dx, e.dz, e.hit].join();
+        const revision = [pits, e.dx, e.dz, e.hit].join();
         g.cache('ops-rubble' + i, () => drawImpact(g, e, age, this.grade, true), revision, 'visible');
       } else drawImpact(g, e, age, this.grade, steady);
     }

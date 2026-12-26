@@ -4,7 +4,7 @@
 // accounts cannot answer nothing changes, so no member loses a role for the accounts being away.
 
 import { PLEDGES_MOST } from '../../accounts/linked.ts';
-import { type Settings, recordOf, textOf } from '../law/settings.ts';
+import { type Settings, recordOf, recordsOf, textOf } from '../law/settings.ts';
 import { type BotContext, errorWords } from '../kit.ts';
 import { type RestResult, UNKNOWN } from '../rest.ts';
 import type { ServerModule } from './module.ts';
@@ -23,7 +23,7 @@ interface Change {
 
 /** The role each faction's members hold, by its foundry; a faction with no role set is left out. */
 function factionRoles(config: Settings): Map<string, string> {
-  const entries = Array.isArray(config.factions) ? config.factions.map(recordOf) : [];
+  const entries = recordsOf(config.factions);
   return new Map(entries.filter((entry) => entry.role).map((entry) => [textOf(entry.faction), textOf(entry.role)]));
 }
 
@@ -83,7 +83,7 @@ async function sweep(context: BotContext, guildId: string, roles: Map<string, st
       context.log(`[bot] game: Discord did not list the members for the faction roles: ${page.message}`);
       return;
     }
-    const members = (Array.isArray(page.json) ? page.json : []).map(recordOf);
+    const members = recordsOf(page.json);
     const people = members.filter((member) => !recordOf(member.user).bot && !member.pending);
     const pledges = await pledgesOf(
       context,

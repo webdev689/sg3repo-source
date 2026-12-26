@@ -4,6 +4,7 @@
 
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { SLOTS } from '../../../shared/rooms/roomNames.ts';
+import type { CrewSaid } from '../platform/crewSaid.ts';
 import type { AccountSaid, DiscordCame } from '../platform/messages.ts';
 import type { Store } from '../platform/platform.ts';
 
@@ -158,11 +159,11 @@ export class AccountLink {
   /** The crew of the commander in `slot`, after doing `order` where one is given: its JSON, or null for one who has
    *  none, and why the order was not done, in words. Only the words where the accounts said nothing of the crew. Throws
    *  as `social` does. */
-  async crew(slot: number, order?: CrewOrder): Promise<{ crew?: string | null; refused: string | null }> {
+  async crew(slot: number, order?: CrewOrder): Promise<Omit<CrewSaid, 'kind' | 'slot' | 'ask'>> {
     const answer = await this.send('POST', '/v1/crew', { slot, ...(order && { order }) }, await this.token());
-    const { crew, refused, error } = answer.body;
+    const { crew, refused, now, error } = answer.body;
     if (answer.status === 200 && (typeof crew === 'string' || crew === null))
-      return { crew, refused: typeof refused === 'string' ? refused : null };
+      return { crew, refused: typeof refused === 'string' ? refused : null, ...(typeof now === 'number' && { now }) };
     if (typeof error === 'string') return { refused: error };
     throw new SignInDown('the accounts did not answer');
   }

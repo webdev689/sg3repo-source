@@ -26,6 +26,8 @@ export interface Sent {
   readonly cause: string;
   readonly site: string;
   readonly limb?: Limb;
+  /** The weapon they went with, by its id aboard: said of this crew's own alone, and of none before it was. */
+  readonly gun?: string;
 }
 
 export interface Sortie {
@@ -56,9 +58,11 @@ function sentOf(raw: unknown): Sent | null {
   if (!how || !label(id) || !label(call) || !label(name) || !amount(maxHp) || !maxHp) return null;
   if (!amount(damage) || !whole(downs) || !whole(kills) || !Array.isArray(rescued)) return null;
   const limb = limbs.find((each) => each === raw['limb']);
+  const gun = raw['gun'];
   return {
     ...{ id, call, name, status: how, maxHp, damage, downs, kills, lastStand: lastStand === true },
     ...{ rescued: [...new Set(rescued.filter(label))], cause: word(cause), site: word(site), ...(limb && { limb }) },
+    ...(label(gun) && { gun }),
   };
 }
 

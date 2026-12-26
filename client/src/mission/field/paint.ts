@@ -95,20 +95,31 @@ export function peat(): OffscreenCanvas {
 // Metal, scored along the direction of re-entry. A single paint layer is
 // sampled across ribbed sections of skin, using the same foundry colors as
 // the pressure vessel below it. Panels are lit independently.
-/** The hull's plating, one of four 320×224 panels. */
-export function skin(n: number): OffscreenCanvas {
+/** Paints one of the four 320×224 panels of the hull's plating. */
+export type Skin = (n: number) => OffscreenCanvas;
+/** The hull's plating. The two waves of wear every panel shares are worked out once, and kept only as long as this. */
+export function plating(): Skin {
+  const long = new Float64Array(320 * 224),
+    cross = new Float64Array(320 * 224);
+  for (let y = 0, i = 0; y < 224; y++)
+    for (let x = 0; x < 320; x++, i++) {
+      long[i] = 3 * sin(x * 0.25 + y * 0.31);
+      cross[i] = 3 * sin(x * 0.117 - y * 0.053);
+    }
+  return (n) => skin(n, long, cross);
+}
+function skin(n: number, long: Float64Array, cross: Float64Array): OffscreenCanvas {
   const c = rgba(320, 224),
     o = c.getContext('2d')!,
     p = o.createImageData(320, 224);
   const paint = [plate, '#23384b', '#263947', '#30404a'][n]!;
   const raw = parseInt(paint.slice(1), 16),
     base = [raw >> 16, (raw >> 8) & 255, raw & 255];
-  for (let y = 0; y < 224; y++)
-    for (let x = 0; x < 320; x++) {
-      const i = (x + y * 320) * 4;
-      const wear = R(-4, 4) + 3 * sin(x * 0.25 + y * 0.31) + 3 * sin(x * 0.117 - y * 0.053) - 0.14 * max(0, y - 144);
-      for (let k = 0; k < 3; k++) p.data[i + k] = base[k]! + wear;
-      p.data[i + 3] = 255;
+  for (let y = 0, i = 0; y < 224; y++)
+    for (let x = 0; x < 320; x++, i++) {
+      const wear = R(-4, 4) + long[i]! + cross[i]! - 0.14 * max(0, y - 144);
+      for (let k = 0; k < 3; k++) p.data[4 * i + k] = base[k]! + wear;
+      p.data[4 * i + 3] = 255;
     }
   o.putImageData(p, 0, 0);
   const box = (x: number, y: number, w: number, h: number, col: string): void => {

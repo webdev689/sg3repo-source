@@ -93,4 +93,4 @@ if (stage) {
     }
     assert.equal(sum.digest('hex'), '141bd928dc8311e109df0ee4a02174d2f4fb085ca74bdb1eebdd6e0a65e1613d');
   });
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

@@ -53,4 +53,4 @@ check on timing and length; and asked whether to build only its first version:
 | The combat music's choices | As it is, the area's own music, none, or one of two older tracks the game no longer plays | New music is the owner's to ask for |
 
 Links: [[Using the Sound Board]], [[Changing a Sound]], [[Picking Sounds on Freesound]],
-[[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], [[The Hollow Orbit's Parts]]
+[[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], [[The Score and the Sounds]]

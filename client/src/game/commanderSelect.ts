@@ -19,7 +19,7 @@ const MET = { seed: 0, vessel: '', livery: 0, commander: true } as const;
 
 /** Steps that a file from before the finale or its vessel's film was kept at, as `saved_at` in the rules' `steps.rs`
  *  reads them. */
-const KEPT_AT: Partial<Record<string, Step>> = { extract: 'repair', commission: 'boarding' };
+export const KEPT_AT: Partial<Record<string, Step>> = { extract: 'repair', commission: 'boarding' };
 
 /** What a slot's file says of its commander, or null for none: a file the rules would not resume is none. */
 export function commanderOf(file: string | null): CommanderSaid | null {
@@ -73,6 +73,13 @@ export class CommanderSelect {
   /** Whether the screen open now is the one a room joined again opens: closed meanwhile, it would blink. */
   get stays(): boolean {
     return this.shell.route === 'commanders' && this.next === 'choose' && this.shell.stage?.screen === 'title';
+  }
+
+  /** Whether the commander about to be played is past the intro: the one chosen while the screen shows the slots, else
+   *  the run's. */
+  get cleared(): boolean {
+    const chosen = this.shell.route === 'commanders' && this.kept;
+    return !!(chosen ? this.said(this.chosen) : this.shell.run?.saved)?.cleared;
   }
 
   /** Opens the screen, asking what the slots keep. Open already, as the room is joined again, it goes on showing them

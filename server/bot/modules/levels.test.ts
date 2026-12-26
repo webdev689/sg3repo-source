@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { GUILD, TARGET, TEXT_CHANNEL, countOf, standWorker } from '../botForTests.ts';
 import { writeConfig } from '../store.ts';
 import { actorOf, interactionFrom, standCommunity } from './communityForTests.ts';
-import { BOARD_PAGE, levelOf, levelsModule, publicBoard, rewardRoles, xpToNext } from './levels.ts';
+import { BOARD_PAGE, award, levelOf, levelsModule, publicBoard, rewardRoles, xpToNext } from './levels.ts';
 import { textOf } from '../law/settings.ts';
 
 const ROLE_A = '900000000000000041';
@@ -91,6 +91,35 @@ test('levels: voice earns by the minute up to a cap; a no-experience channel ear
   bot.clock.now += 10 * 60_000 + 5_000;
   await voice(null);
   assert.deepEqual(rowOf(bot, 'xp, voice_minutes'), { xp: 50, voice_minutes: 10 });
+});
+
+test("levels: a level-up asks Discord only for the reward roles the member's own do not match yet", async () => {
+  const rewards = Array.from({ length: 10 }, (_unused, index) => ({
+    level: index + 1,
+    role: `9100000000000000${10 + index}`,
+  }));
+  const bot = await standCommunity({ levels: { ...LEVELS_ON, rewards } }, [levelsModule]);
+  const config = await bot.settingsOf('levels');
+  const sent: string[] = [];
+  const { rest } = bot.context;
+  const context = {
+    ...bot.context,
+    rest: {
+      ...rest,
+      put: (path: string) => (sent.push(`PUT ${path.slice(-2)}`), rest.put(path, undefined)),
+      del: (path: string) => (sent.push(`DELETE ${path.slice(-2)}`), rest.del(path)),
+    },
+  };
+  const upTo = (level: number) =>
+    Array.from({ length: level }, (_unused, index) => xpToNext(index)).reduce((sum, need) => sum + need, 0);
+  await award(context, GUILD, author, upTo(5), config, { quiet: true });
+  assert.equal(sent.length, 10, 'without the roles the member holds, every one is sent');
+  sent.length = 0;
+  await award(context, GUILD, author, upTo(6) - upTo(5) - 60, config, { quiet: true });
+  const roles = rewards.slice(0, 5).map((reward) => reward.role);
+  const chatted = { guild_id: GUILD, channel_id: TEXT_CHANNEL, author, member: { roles }, content: 'hi' };
+  await levelsModule.events?.MESSAGE_CREATE?.(context, chatted, config);
+  assert.deepEqual(sent, ['PUT 15'], 'the sixth alone is new');
 });
 
 test('levels: minutes in a voice channel listed as giving no experience earn nothing', async () => {

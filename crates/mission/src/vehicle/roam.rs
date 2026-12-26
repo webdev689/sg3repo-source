@@ -5,7 +5,7 @@ use super::arms::Arms;
 use super::boost::Boost;
 use super::condition::{Condition, Place};
 use super::crash::{Bump, Ground};
-use super::drive::{Controls, Feel, follow};
+use super::drive::{Controls, Feel, approach, follow};
 use super::springs::Springs;
 use super::tumble::Tumble;
 use super::{Frame, Vehicle};
@@ -22,6 +22,11 @@ const QUIET: f64 = 0.22;
 const CATCHES: f64 = 7.45;
 /// And with no turret on its roof.
 const LOW: f64 = 8.6;
+/// More of a change of pace than this in a step, metres a second, is a blow. How fast a walker's legs then take it up:
+/// this share of what is left a second, but never slower or faster than these, metres a second squared.
+const JOLT: f64 = 0.5;
+const EASES: f64 = 10.;
+const RATES: [f64; 2] = [0.1, 25.];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Roam {
@@ -34,6 +39,8 @@ pub(crate) struct Roam {
     pub(super) springs: Springs,
     pub(super) boost: Boost,
     pub(super) tumble: Option<Tumble>,
+    /// How much faster than its hull a walker's legs still go, ahead and to its right, since a blow took off its pace.
+    legs: [f64; 2],
     /// How soft the ground under it is, and what it has felt lately, ahead and to its right.
     rough: f64,
     felt: [f64; 2],
@@ -67,6 +74,15 @@ const fn blows(frame: Frame) -> [f64; 5] {
     }
 }
 
+/// How much faster than its hull a walker's legs go after a step they began `had` faster and would end `left` faster.
+/// Without a blow they keep to the hull's pace, and again once it has caught up with them.
+fn eased(had: f64, left: f64, dt: f64) -> f64 {
+    if had * left <= 0. && left.abs() < JOLT {
+        return 0.;
+    }
+    approach(left, 0., clamp(left.abs() * EASES, RATES[0], RATES[1]) * dt)
+}
+
 impl Roam {
     pub(crate) fn new(arms: Arms, by: usize) -> Self {
         Self {
@@ -77,6 +93,7 @@ impl Roam {
             springs: Springs::default(),
             boost: Boost::default(),
             tumble: None,
+            legs: [0.; 2],
             rough: 0.,
             felt: [0.; 2],
             hand: false,
@@ -107,6 +124,14 @@ impl Roam {
         self.tumble.is_some_and(|tumble| tumble.rests)
     }
 
+    /// Whether a wreck of it has come to rest, on the ground or on its side. Off level ground the springs never quite
+    /// do, though they no longer move it, and it is stepped for as long as it burns.
+    pub(crate) fn lies(&self) -> bool {
+        let springs = self.springs.contact > 0. && self.springs.vy == 0.;
+        let still = springs && self.legs == [0.; 2] && self.boost.rests();
+        self.tumble.map_or(still, |tumble| tumble.rests)
+    }
+
     /// Whether it is on its wheels, near enough still, for whoever would get in, get out or mend it.
     pub(crate) fn settled(&self, car: &Vehicle, pace: f64) -> bool {
         let speed = hypot(&[car.motion.speed, car.motion.slip]);
@@ -130,6 +155,7 @@ impl Roam {
         if car.frame == Frame::Mastiff {
             out.flag("braced", car.braced());
             out.number("vy", self.springs.vy);
+            out.list("legs", &self.legs);
             self.boost.write(out);
         }
         for (key, value) in [("rough", self.rough), ("traverse", self.traverse)] {
@@ -181,9 +207,12 @@ impl Vehicle {
             let walked = hypot(&[self.x - was.x, self.z - was.z]);
             let pivot = angle(self.yaw - was.yaw).abs() * 0.85;
             self.motion.travel = [was.motion.travel[0] + max(walked, pivot) * roam.springs.contact; 2];
+            let ran = [was.motion.speed + roam.legs[0], was.motion.slip + roam.legs[1]];
+            let left = [ran[0] - self.motion.speed, ran[1] - self.motion.slip];
+            roam.legs = [0, 1].map(|i| eased(roam.legs[i], left[i], dt));
         }
         let land = roam.springs.land;
-        let blow = if self.frame == Frame::Mastiff { roam.touch_down() } else { land };
+        let blow = if self.frame == Frame::Mastiff { roam.touch_down(was.motion.travel[0]) } else { land };
         let catches = if self.racked() { LOW } else { CATCHES };
         if bump.is_none() && wheels && contact >= 0.5 && self.motion.slip.abs() > catches && (caught || land > 6.7) {
             self.tips_over(&mut roam, ground);
@@ -311,6 +340,17 @@ impl Vehicle {
         motion.slip -= power * sin * 0.62 * (1. - 0.75 * planted);
         motion.rates[0] = clamp(motion.rates[0] + power * cos * 0.78, -2.6, 2.6);
         motion.rates[1] = clamp(motion.rates[1] + power * sin * 0.92, -2.6, 2.6);
+    }
+
+    /// Lost: it stops where it is, and a walker's legs run down the pace it had.
+    pub(crate) fn halt(&mut self) {
+        let was = [self.motion.speed, self.motion.slip];
+        (self.motion.speed, self.motion.slip, self.motion.yaw_rate) = (0., 0., 0.);
+        let Some(roam) = &mut self.roam else { return };
+        roam.springs.vy = 0.;
+        if self.frame == Frame::Mastiff {
+            roam.legs = [0, 1].map(|i| roam.legs[i] + was[i]);
+        }
     }
 
     /// Set down on the ground as it stands, at rest.

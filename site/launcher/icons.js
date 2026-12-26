@@ -33,8 +33,6 @@ const icons = {
   speaker: '<path d="M3 9h4l6-5v16l-6-5H3zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
   mute: '<path d="M3 9h4l6-5v16l-6-5H3zm13 0 6 6m0-6-6 6"/>',
   alert: '<path d="M2 20 12 3l10 17zM12 10v4m0 3v.1"/>',
-  check: '<path d="m4 12 5 5L20 6"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
 };
 function icon(key) {
   return (

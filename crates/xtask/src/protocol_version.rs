@@ -1,5 +1,6 @@
 //! The protocol's version: the first four bytes, big-endian, of a SHA-256 over the compiled schemas, the mission's
-//! agreement fingerprint and a digest of what the mission is built from, as the room and the page step its runs alike.
+//! agreement fingerprint and a digest of what the mission is built from, as the room and the page step its runs alike,
+//! and read alike what a Company's room and pages tell each other, which the schemas hold as bytes and JSON.
 //! Any change to the compiled schemas moves it, a field renamed too, and so does one to the fingerprint or to anything
 //! the mission is built from, a comment there too: the agreement's one scripted flight does not reach all the mission
 //! does. A comment in a schema or a schema laid out afresh leaves it as it was, so no page reloads for nothing. The
@@ -10,12 +11,15 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 /// What the mission is built from, from the repository's root: the Rust in each folder, but its tests' own files, and
-/// each other file whole, the ones its Rust includes and its pinned agreement. The protocol crate's build takes them
-/// the same way, to refuse a version made before they last changed.
-const MISSION: [&str; 5] = [
+/// each other file whole, the ones its Rust includes, its pinned agreement and the shapes of a Company's JSON. The
+/// protocol crate's build takes them the same way, to refuse a version made before they last changed.
+const MISSION: [&str; 8] = [
+    "crates/company/src",
     "crates/mission/src",
+    "crates/roots/src",
     "crates/rules/src",
     "crates/mission/agreed.txt",
+    "shared/rooms/rally.ts",
     "tools/stargrim/bulwark-poses.tsv",
     "tools/stargrim/dorset-impact.tsv",
 ];
@@ -128,6 +132,10 @@ mod tests {
         let files = [
             ("crates/mission/src/foes/navigation.rs", "const WIDTH: usize = 61;\n"),
             ("crates/mission/src/profile_tests.rs", "fn a_test() {}\n"),
+            ("crates/company/src/turn.rs", "const FIRE: u8 = 1;\n"),
+            ("crates/company/src/turn_tests.rs", "fn a_test() {}\n"),
+            ("shared/rooms/rally.ts", "export const PADS = 4;\n"),
+            ("crates/roots/src/lib.rs", "pub fn sqrt() {}\n"),
             ("crates/rules/src/lib.rs", "pub const TICK_HZ: u32 = 60;\n"),
             ("crates/mission/agreed.txt", "mission.agreement 0\n"),
             ("tools/stargrim/bulwark-poses.tsv", "pose\n"),
@@ -139,13 +147,20 @@ mod tests {
         }
         let version_now = || version(&[b"one".to_vec()], &[7, mission_digest(&root).unwrap()]).unwrap();
         let before = version_now();
-        std::fs::write(root.join(files[1].0), "fn another_test() {}\n").unwrap();
-        assert_eq!(version_now(), before, "a test's own file");
-        std::fs::write(root.join(files[0].0), "const WIDTH: usize = 62;\n").unwrap();
-        assert_ne!(version_now(), before, "a mission source");
-        let before = version_now();
-        std::fs::write(root.join("tools/stargrim/dorset-impact.tsv"), "changed joint\n").unwrap();
-        assert_ne!(version_now(), before, "the soldier reaction table");
+        for tests in ["crates/mission/src/profile_tests.rs", "crates/company/src/turn_tests.rs"] {
+            std::fs::write(root.join(tests), "fn another_test() {}\n").unwrap();
+            assert_eq!(version_now(), before, "{tests}");
+        }
+        for built_from in [
+            "crates/mission/src/foes/navigation.rs",
+            "crates/company/src/turn.rs",
+            "shared/rooms/rally.ts",
+            "tools/stargrim/dorset-impact.tsv",
+        ] {
+            let before = version_now();
+            std::fs::write(root.join(built_from), "changed\n").unwrap();
+            assert_ne!(version_now(), before, "{built_from}");
+        }
         std::fs::remove_dir_all(&root).unwrap();
     }
 

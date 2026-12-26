@@ -90,9 +90,9 @@ fn a_mission_with_buildings_in_it_steps_the_same_twice() {
         for _ in 0..ticks(24.) {
             rig.tick(IDLE);
         }
-        rig.run.state_json()
+        (rig.run.state_json(), rig.run.fingerprint())
     });
-    assert!(runs[0].contains(r#""buildings":[{"#));
+    assert!(runs[0].0.contains(r#""buildings":[{"#));
     assert_eq!(runs[0], runs[1]);
 }
 

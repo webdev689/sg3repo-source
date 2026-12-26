@@ -13,7 +13,7 @@ import { fakeBucket, fakeDiscord, fakeGateway, fakeSql, interactionKeys, type Ro
 import type { BotContext } from './kit.ts';
 import type { ServerModule } from './modules/module.ts';
 import { STATE_COOKIE } from './auth.ts';
-import { type Registry, moduleHandlers, registryOf } from './registry.ts';
+import { REGISTRY, type Registry, moduleHandlers, registryOf } from './registry.ts';
 import { createRest } from './rest.ts';
 import { type Db, type Statement, writeConfig } from './store.ts';
 import { type Env, type Execution, handle } from './worker.ts';
@@ -175,11 +175,11 @@ export async function ticketFor(bot: StoodWorker, userId = MOD, nowMs?: number):
 }
 
 /** The panel trading a ticket for a session, from its own origin. */
-export const exchangeRequest = (ticket: string) =>
+export const exchangeRequest = (ticket: string, more?: string) =>
   new Request('https://bot.test/v1/auth/exchange', {
     method: 'POST',
     headers: { origin: ORIGIN, 'content-type': 'application/json' },
-    body: JSON.stringify({ ticket }),
+    body: JSON.stringify({ ticket, more }),
   });
 
 /** Sign a user in through the whole flow and answer their panel token. */
@@ -206,7 +206,8 @@ export const bodyOf = async (answer: Response): Promise<Record<string, unknown>>
 
 /**
  * The Gateway's side of the bot with the given modules' settings saved and on: a dispatcher, its cache, a context,
- * a fake Discord, and the server seen with every channel the settings name.
+ * a fake Discord, and the server seen with every channel the settings name. `send` hands over an event and waits for
+ * what its handlers left for later too; `dispatcher.dispatch` for the handlers alone, as the Gateway's queue does.
  */
 export async function standGateway(settings: Readonly<Record<string, unknown>>, modules: readonly ServerModule[] = []) {
   const database = freshDatabase();
@@ -214,6 +215,7 @@ export async function standGateway(settings: Readonly<Record<string, unknown>>, 
   const clock = { now: Date.now() };
   const cache = createCache(fakeSql());
   const lines: string[] = [];
+  const later: Promise<unknown>[] = [];
   const dispatcher = createDispatcher({ database, now: () => clock.now, cache, log: (line) => lines.push(line) });
   const channels = new Set<string>();
   for (const [moduleId, config] of Object.entries(settings)) {
@@ -233,7 +235,8 @@ export async function standGateway(settings: Readonly<Record<string, unknown>>, 
     log: (line) => lines.push(line),
     config: (guildId, moduleId) => dispatcher.config(guildId, moduleId),
     snapshot: (guildId) => dispatcher.snapshot(guildId),
-    later: () => {},
+    later: (work) => void later.push(work),
+    registry: REGISTRY,
     cache,
     memory: new Map(),
   };
@@ -244,7 +247,10 @@ export async function standGateway(settings: Readonly<Record<string, unknown>>, 
   for (const id of channels)
     if (!known.some((channel) => channel.id === id)) known.push({ id, name: `channel-${id.slice(-2)}`, type: 0 });
   await dispatcher.dispatch('GUILD_CREATE', guild);
-  const send: typeof dispatcher.dispatch = (type, data) => dispatcher.dispatch(type, data);
+  const send: typeof dispatcher.dispatch = async (type, data) => {
+    await dispatcher.dispatch(type, data);
+    await Promise.all(later.splice(0));
+  };
   return { database, discord, clock, cache, context, dispatcher, lines, send };
 }
 

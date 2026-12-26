@@ -18,9 +18,10 @@ import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
 import { toolPrompt, toolUp } from '../repairs.ts';
 import { missionPins, missionStrips } from './missionHud.ts';
-import { drawMates } from './squadHud.ts';
+import { drawMates, squadPins } from './squadHud.ts';
 import { bracket, crosshair, foePin, gunPanel, hull, LOADS, rackPanel } from './rideHud.ts';
 import { clamp, cos, hypot, max, pi, sin } from './shared.ts';
+import { strikeWarnings } from './strikeHud.ts';
 import { strikeFlash } from './strikeScene.ts';
 
 type Car = VehicleState & { readonly roam: RoamState };
@@ -357,7 +358,8 @@ export function calledRide(target: number) {
   panel(own, ride);
   if (run.dead) return;
   knocks(own);
-  drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...foes.map(foePin)]);
+  strikeWarnings();
+  drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...squadPins(run), ...foes.map(foePin)]);
   missionStrips(run, target);
   const said = advice(own, ride);
   if (said) hint(...said);

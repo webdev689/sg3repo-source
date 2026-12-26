@@ -27,7 +27,7 @@ the game should play those recordings raw or its edited takes of them, the owner
 - Where the owner's pick is the recording the game's take was made from, the game keeps its edited take: only the
   owner's 16 new picks come in.
 
-Links: [[The Hollow Orbit's Parts]], [[Rebuilding the Audio]], [[Checking the Stargrim Builds]],
+Links: [[The Score and the Sounds]], [[Rebuilding the Audio]], [[Checking the Stargrim Builds]],
 [[The Original Audio v15 Mix]], [[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]]
 
 ## Claude's calls

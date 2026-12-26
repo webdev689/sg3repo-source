@@ -8,7 +8,6 @@ import {
   basePermissions,
   levelOf,
   mentionRefusal,
-  missing,
   openRefusal,
   roleNameRefusal,
   roleRefusal,
@@ -65,13 +64,10 @@ test('access: a grant raises a member to manager at most, and only with the role
   assert.equal(levelOf(held, { user_id: '2', roles: [] }, { grants }), 'none');
 });
 
-test('access: levels are ordered and missing bits are named', () => {
+test('access: levels are ordered', () => {
   assert.deepEqual(LEVELS, ['none', 'viewer', 'moderator', 'manager', 'owner']);
   assert.ok(atLeast('owner', 'manager'));
   assert.ok(!atLeast('moderator', 'manager'));
-  assert.deepEqual(missing(PERMISSION.SEND_MESSAGES, PERMISSION.SEND_MESSAGES | PERMISSION.EMBED_LINKS), [
-    'EMBED_LINKS',
-  ]);
 });
 
 test("access: naming a role is held to Discord's rule; the owner is held only to a givable role", () => {

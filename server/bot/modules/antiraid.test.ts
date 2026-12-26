@@ -1,10 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GUILD, countOf } from '../botForTests.ts';
+import { GUILD, LOG_CHANNEL, countOf } from '../botForTests.ts';
 import { pruneMemory } from '../kit.ts';
+import { moduleHandlers, registryOf } from '../registry.ts';
 import type { Actor } from './module.ts';
 import { RAID_TOLD_GROUP, RAID_TOLD_ONE_BY_ONE, antiraidModule, startRaid } from './antiraid.ts';
+import { invitesModule } from './invites.ts';
 import { ALERTS, standSafetyGateway } from './safetyForTests.ts';
+import { welcomeModule } from './welcome.ts';
 
 const author = (id: string) => ({ id, username: `user${id.slice(-2)}` });
 const raids = (bot: Awaited<ReturnType<typeof standSafetyGateway>>) =>
@@ -164,4 +167,63 @@ test("raid guard: the joins counted toward a raid outlive the Gateway memory's p
   if (bot.context.memory) pruneMemory(bot.context.memory, bot.clock.now);
   await bot.send('GUILD_MEMBER_ADD', { guild_id: GUILD, user: author('900000000000000103'), roles: [] });
   assert.equal(raids(bot), 1);
+});
+
+/** Every module that heeds raid mode as a member joins, in the registry's order; the questions asked of the raid's
+ *  row are counted, and the first one asked after `failNext` fails. */
+async function standJoins() {
+  const greeting = '900000000000000033';
+  const bot = await standSafetyGateway({
+    antiraid: { joinCount: 3, joinSeconds: 30, raidAction: 'timeout', raiseVerification: false, alertChannel: ALERTS },
+    logs: { memberChannel: LOG_CHANNEL },
+    welcome: { joinChannel: greeting, leaveChannel: greeting },
+    invites: {},
+  });
+  bot.discord.state.extra = [['GET', /^\/guilds\/\d+\/invites$/, () => Response.json([{ code: 'abc', uses: 1 }])]];
+  bot.dispatcher.use(moduleHandlers(bot.context, registryOf([welcomeModule, invitesModule])));
+  const asked = { raids: 0, failNext: false };
+  const prepare = bot.database.prepare.bind(bot.database);
+  bot.database.prepare = (sql) => {
+    if (!sql.startsWith('SELECT * FROM raid_mode')) return prepare(sql);
+    asked.raids++;
+    if (!asked.failNext) return prepare(sql);
+    asked.failNext = false;
+    return prepare('SELECT * FROM no_such_table WHERE guild_id = ?');
+  };
+  const say = (type: string, id: string) => {
+    bot.discord.state.members.set(id, []);
+    return bot.send(type, { guild_id: GUILD, user: author(id), roles: [] });
+  };
+  const counts = () => ({
+    logged: bot.discord.postsTo(LOG_CHANNEL).length,
+    greeted: bot.discord.postsTo(greeting).length,
+    invites: bot.cache.invites(GUILD).counts.size,
+  });
+  return { bot, asked, say, counts };
+}
+
+test('raid guard: a join or a leave asks once whether raid mode is on, however many modules heed it', async () => {
+  const { asked, say, counts } = await standJoins();
+  await say('GUILD_MEMBER_ADD', '900000000000000101');
+  assert.deepEqual([asked.raids, counts()], [1, { logged: 1, greeted: 1, invites: 1 }]);
+  await say('GUILD_MEMBER_REMOVE', '900000000000000101');
+  assert.deepEqual([asked.raids, counts()], [2, { logged: 2, greeted: 2, invites: 1 }]);
+});
+
+test('raid guard: the join that starts a raid is logged, then dealt with and not greeted', async () => {
+  const { bot, say, counts } = await standJoins();
+  await say('GUILD_MEMBER_ADD', '900000000000000101');
+  await say('GUILD_MEMBER_ADD', '900000000000000102');
+  await say('GUILD_MEMBER_ADD', '900000000000000103');
+  assert.equal(raids(bot), 1);
+  assert.deepEqual([...bot.discord.state.timeouts.keys()], ['900000000000000103']);
+  assert.deepEqual(counts(), { logged: 3, greeted: 2, invites: 0 });
+});
+
+test('raid guard: a raider is still timed out when the log, which asks first, cannot read whether a raid is on', async () => {
+  const { bot, asked, say } = await standJoins();
+  await startRaid(bot.context, GUILD, { raidAction: 'timeout' }, 10, 'One.');
+  asked.failNext = true;
+  await say('GUILD_MEMBER_ADD', '900000000000000101');
+  assert.ok(bot.discord.state.timeouts.has('900000000000000101'));
 });

@@ -156,6 +156,7 @@ name = "mission"
 version = "0.0.0"
 dependencies = [
  "libm",
+ "roots",
  "rules",
 ]
 
@@ -267,6 +268,13 @@ dependencies = [
  "protocol",
  "room",
  "rules",
+]
+
+[[package]]
+name = "roots"
+version = "0.0.0"
+dependencies = [
+ "libm",
 ]
 
 [[package]]

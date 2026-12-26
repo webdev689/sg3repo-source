@@ -23,7 +23,6 @@ export interface Waypoint {
   letter?: string;
   side?: PostHolder;
   focus: boolean;
-  progress: number;
   threat?: 'boss' | 'contact';
   /** One of the squad is down there. */
   aid?: boolean;
@@ -45,7 +44,7 @@ function supply({ p, soldier, dead }: Run): Waypoint[] {
   const [x, z] = soldier.supply;
   const [dx, dz] = [x - p.x, p.z - z];
   const distance = Math.ceil(Math.hypot(dx, dz));
-  return [{ id: 0, focus: false, progress: 0, supply: true, bearing: Math.atan2(dx, dz), distance }];
+  return [{ id: 0, focus: false, supply: true, bearing: Math.atan2(dx, dz), distance }];
 }
 
 export function navigation(run: Run, target = -1, drill = false) {
@@ -66,7 +65,7 @@ export function navigation(run: Run, target = -1, drill = false) {
     return result();
   }
 
-  const add = (x: number, z: number, id = 0, focus = false, progress = 0, through = false) => {
+  const add = (x: number, z: number, id = 0, focus = false, through = false) => {
     const path: [number, number][] = drill ? [[x, z]] : passage(run, x, z);
     const next = through ? transitTurn(run, path) : path[0];
     if (!next) return;
@@ -77,7 +76,6 @@ export function navigation(run: Run, target = -1, drill = false) {
       focus,
       bearing,
       distance: Math.ceil(drill ? distance(x, z) : routeLength(run, path)),
-      progress,
     });
   };
   // When the wrist objective becomes a hostile, put that target on the tape once.
@@ -87,14 +85,13 @@ export function navigation(run: Run, target = -1, drill = false) {
     waypoints.push({
       id: 0,
       focus: false,
-      progress: 0,
       threat: kind,
       bearing: Math.atan2(x - p.x, p.z - z),
       distance: Math.ceil(distance(x, z)),
     });
   };
   const travel = transit(s, p.z, complete, clear, run.furthestZ, !!run.rack);
-  if (travel) add(0, travel.z, 0, false, 0, true);
+  if (travel) add(0, travel.z, 0, false, true);
   else if (s === 'search' && run.rack) {
     const guide = intakeGuide(run, false, false);
     ready = run.rack.near >= 0;
@@ -120,13 +117,13 @@ export function navigation(run: Run, target = -1, drill = false) {
   } else if (pending.length && (s === 'pad' || s === 'breach' || s === 'survivors')) {
     const selected = sites[target];
     for (const site of selected && !selected.linked ? [selected] : pending) {
-      add(site.x, site.z, sites.indexOf(site) + 1, site === selected || site === current, site.progress);
+      add(site.x, site.z, sites.indexOf(site) + 1, site === selected || site === current);
     }
   } else if (complete && !clear && (s === 'pad' || s === 'breach' || s === 'survivors')) {
     const close = live.reduce((a, b) => (distance(a.x, a.z) <= distance(b.x, b.z) ? a : b));
     threat(close, 'contact');
   } else if (complete && clear && (s === 'breach' || s === 'survivors'))
-    add(0, s === 'breach' ? powerExit : launchZ, 0, false, 0, true);
+    add(0, s === 'breach' ? powerExit : launchZ, 0, false, true);
   return result();
 }
 

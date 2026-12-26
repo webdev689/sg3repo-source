@@ -4,7 +4,7 @@
 
 import { escapeText } from '../law/message.ts';
 import { PERMISSION } from '../law/access.ts';
-import { recordOf, type Settings, textOf } from '../law/settings.ts';
+import { recordOf, recordsOf, type Settings, textOf } from '../law/settings.ts';
 import {
   type BotContext,
   type Interaction,
@@ -22,7 +22,6 @@ import {
   type Asker,
   type BanChange,
   BOT_NAME,
-  OWN_BAN_S,
   TITLES,
   actFor,
   askBanChange,
@@ -174,7 +173,10 @@ async function unwarn(context: BotContext, guildId: string, caseNo: number) {
     : { ok: false, message: `Case ${caseNo} is not a warning that still counts.` };
 }
 
-/** Lock or unlock a channel for @everyone, keeping every other permission the channel sets. */
+/**
+ * Lock or unlock a channel for @everyone, keeping every other permission the channel sets. An unlock gives sending back
+ * as it stood before the bot's lock; where the bot holds no lock, it lets everyone send.
+ */
 async function setLock(context: BotContext, guildId: string, channelId: string, lock: boolean, reason: string) {
   const channel = await context.rest.get(`/channels/${channelId}`);
   if (!channel.ok) return 'Discord did not let the bot read this channel.';
@@ -184,26 +186,26 @@ async function setLock(context: BotContext, guildId: string, channelId: string, 
   );
   const allowed = BigInt(textOf(everyone.allow ?? '0'));
   const held = await context.database
-    .prepare('SELECT allowed FROM channel_locks WHERE guild_id = ? AND channel_id = ?')
+    .prepare('SELECT allowed, denied FROM channel_locks WHERE guild_id = ? AND channel_id = ?')
     .bind(guildId, channelId)
-    .first<{ allowed: string }>();
+    .first<{ allowed: string; denied: string }>();
   const allow = lock ? allowed & ~SEND_BITS : allowed | BigInt(held?.allowed ?? '0');
   const denied = BigInt(textOf(everyone.deny ?? '0'));
-  const deny = lock ? denied | SEND_BITS : denied & ~SEND_BITS;
+  const deny = lock ? denied | SEND_BITS : (denied & ~SEND_BITS) | BigInt(held?.denied ?? '0');
   const done = await context.rest.put(
     `/channels/${channelId}/permissions/${guildId}`,
     { type: 0, allow: String(allow), deny: String(deny) },
     { reason: reason || (lock ? 'Locked' : 'Unlocked') },
   );
   if (!done.ok) return 'The bot lacks Manage Roles or Manage Channels here.';
-  // A channel locked twice keeps what it let before the first.
+  // A channel locked twice keeps what it was before the first.
   await context.database
     .prepare(
       lock
-        ? 'INSERT OR IGNORE INTO channel_locks (guild_id, channel_id, allowed) VALUES (?, ?, ?)'
+        ? 'INSERT OR IGNORE INTO channel_locks (guild_id, channel_id, allowed, denied) VALUES (?, ?, ?, ?)'
         : 'DELETE FROM channel_locks WHERE guild_id = ? AND channel_id = ?',
     )
-    .bind(...[guildId, channelId, ...(lock ? [String(allowed & SEND_BITS)] : [])])
+    .bind(...[guildId, channelId, ...(lock ? [String(allowed & SEND_BITS), String(denied & SEND_BITS)] : [])])
     .run();
   return lock ? 'This channel is locked.' : 'This channel is unlocked.';
 }
@@ -213,7 +215,7 @@ async function purge(context: BotContext, channelId: string, count: number, only
   const page = await context.rest.get(`/channels/${channelId}/messages`, { query: { limit: 100 } });
   if (!page.ok) return 'Discord did not let the bot read this channel.';
   const young = context.now() - PURGE_AGE_MS;
-  const ids = (Array.isArray(page.json) ? page.json.map(recordOf) : [])
+  const ids = recordsOf(page.json)
     .filter((message) => !message.pinned && (!onlyUser || recordOf(message.author).id === onlyUser))
     .filter((message) => Date.parse(String(message.timestamp)) > young)
     .slice(0, count)
@@ -296,10 +298,6 @@ async function onCommand(context: BotContext, interaction: Interaction, config: 
 /** Lift the temporary bans whose time is up, a bounded number a tick. */
 async function minute(context: BotContext): Promise<void> {
   const nowS = Math.floor(context.now() / 1000);
-  await context.database
-    .prepare('DELETE FROM bot_ban_asks WHERE at < ?')
-    .bind(nowS - OWN_BAN_S)
-    .run();
   const due = await context.database
     .prepare(
       "SELECT guild_id, case_no, user_id, user_name FROM mod_cases WHERE expires_at > 0 AND expires_at <= ? AND active = 1 AND action = 'ban' ORDER BY expires_at LIMIT ?",
@@ -310,9 +308,7 @@ async function minute(context: BotContext): Promise<void> {
     const guildId = String(row.guild_id);
     const found = await context.config(guildId, 'moderation');
     const userId = String(row.user_id);
-    const lifted = await askBanChange(context, guildId, userId, 'unban', () =>
-      context.rest.del(`/guilds/${guildId}/bans/${userId}`, { reason: `Case ${String(row.case_no)} ended` }),
-    );
+    const lifted = await askBanChange(context, guildId, userId, 'unban', `Case ${String(row.case_no)} ended`);
     // An unknown ban was lifted by hand already. A refusal (the bot lost Ban Members, or left the server) is tried
     // again in an hour, so it never holds the head of the line for every other server; anything else, next tick.
     if (!lifted.ok && lifted.status === 403) {
@@ -349,7 +345,8 @@ const onBanChange =
   (change: BanChange): EventHandler =>
   async (context, data) => {
     const [guildId, userId] = [String(data.guild_id), String(recordOf(data.user).id)];
-    if (!(await takeOwnBanChange(context, guildId, userId, change))) await endBanCases(context, guildId, userId);
+    data.byBot = await takeOwnBanChange(context, guildId, userId, change);
+    if (!data.byBot) await endBanCases(context, guildId, userId);
   };
 const events: Readonly<Record<string, EventHandler>> = {
   GUILD_BAN_ADD: onBanChange('ban'),
@@ -390,7 +387,7 @@ const views: Readonly<Record<string, ViewReader>> = {
   async bans(context, guildId) {
     const answer = await context.rest.get(`/guilds/${guildId}/bans`, { query: { limit: 100 } });
     if (!answer.ok) return { rows: [], next: '', note: 'The bot lacks Ban Members, or Discord did not answer.' };
-    const bans = Array.isArray(answer.json) ? answer.json.map(recordOf) : [];
+    const bans = recordsOf(answer.json);
     return {
       rows: bans.map((ban) => {
         const user = recordOf(ban.user);

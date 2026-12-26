@@ -8,8 +8,8 @@ rust-version = "1.97"
 publish = false
 
 [workspace.dependencies]
-# Default features off: `arch` swaps in each target's own instructions, which round exactly too; off, every target
-# takes the same software path, so the rules' agreement never rests on that.
+# Default features off: `arch` swaps in each target's own instructions. Off, every target takes the same software path,
+# so the rules' agreement rests on the machine for square roots alone (`crates/roots`).
 libm = { version = "=0.2.16", default-features = false }
 # The same version as the flatc that writes the code (tools/install-flatc.sh) and as the page's npm runtime.
 flatbuffers = "=25.9.23"
@@ -41,6 +41,10 @@ strip = true
 opt-level = 2
 [profile.release.package.company]
 opt-level = 2
+
+# The repo checks read every line of the repository before every commit: built so, they take 5 seconds, not 9.
+[profile.dev.package.xtask]
+opt-level = 1
 
 # The tests fight whole missions, so the rules under them are built to run faster. Their assertions and overflow checks
 # stay on, as they are with every build but the release.

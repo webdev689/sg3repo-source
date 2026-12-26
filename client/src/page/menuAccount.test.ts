@@ -24,14 +24,13 @@ import {
 const always = () => true;
 
 test('solo campaigns ask only for a callsign and describe local saves', () => {
-  const html = localPilotCard(true);
+  const html = localPilotCard();
   assert.match(html, /Solo campaign/);
   assert.match(html, /their commander/);
   assert.match(html, /id="alias"[^>]*maxlength="18"/);
   assert.match(html, /id="submitLocal"[^>]*>Continue/);
   assert.match(html, /saves in this browser/);
   assert.doesNotMatch(html, /password|switchAccount|sign in|online account|consent/i);
-  assert.match(localPilotCard(false), /Progress lasts this session/);
 });
 
 test('registration refuses a username outside 3 to 18 letters, digits or underscores, in the words given', () => {
@@ -46,7 +45,7 @@ test("sign-in takes any username the accounts take, up to 20, which registration
   assert.equal(entryRefusal('x'.repeat(20), 'longenough', always, true), null);
   assert.deepEqual(entryRefusal('x'.repeat(21), 'longenough', always, true), { why: NAMED_REFUSED, field: 'alias' });
   assert.deepEqual(entryRefusal('Kes-trel', 'longenough', always, true), { why: NAMED_REFUSED, field: 'alias' });
-  assert.match(accountCard(true, true), /maxlength="20"/);
+  assert.match(accountCard(true), /maxlength="20"/);
 });
 
 test('registration asks the browser only once the username passes, then wants eight characters of password', () => {
@@ -61,23 +60,22 @@ test('registration asks the browser only once the username passes, then wants ei
 });
 
 test('registration says the progress is kept on the account, and that the password is not', () => {
-  assert.match(accountCard(true), /Your progress is saved to your account\./);
-  assert.match(accountCard(false), /Progress lasts this session\./);
-  assert.match(accountCard(true), /Your password is never stored as you type it\./);
-  const signIn = accountCard(true, true);
+  assert.match(accountCard(), /Your progress is saved to your account\./);
+  assert.match(accountCard(), /Your password is never stored as you type it\./);
+  const signIn = accountCard(true);
   assert.match(signIn, /<h1 id="dialogTitle">Sign in<\/h1>/);
   assert.match(signIn, /autocomplete="current-password"/);
   assert.doesNotMatch(signIn, /consent|Terms of Service/, 'a returning player has already accepted the terms');
-  assert.match(accountCard(true), /id="switchAccount">Sign in</);
+  assert.match(accountCard(), /id="switchAccount">Sign in</);
   assert.match(signIn, /id="switchAccount">Create account</);
-  assert.doesNotMatch(accountCard(true), /discarded|Demo|preview|local account/i);
+  assert.doesNotMatch(accountCard(), /discarded|Demo|preview|local account/i);
 });
 
 /** The account form opened over made-up controls, a new player's or one `returning`. */
 function form(returning: boolean, discord = false) {
   const controls = new Map<string, Record<string, unknown>>();
   const part = (id: string) => {
-    const [, label = ''] = new RegExp(`id="${id}"[^>]*>([^<]*)`).exec(accountCard(true, returning)) ?? [];
+    const [, label = ''] = new RegExp(`id="${id}"[^>]*>([^<]*)`).exec(accountCard(returning)) ?? [];
     const control = { value: '', textContent: label, disabled: false, checkValidity: () => true };
     const focus = () => (focused = id);
     if (!controls.has(id)) controls.set(id, { ...control, focus });
@@ -91,7 +89,7 @@ function form(returning: boolean, discord = false) {
     click: (id: string, act: () => void) => (part(id)['onclick'] = act),
     choose: (choice: Choice) => chosen.push(choice),
   };
-  const asked = { kind: 'account', storable: true, online: true, discord } as const;
+  const asked = { kind: 'account', online: true, discord } as const;
   openAccount(menus as unknown as Menus, asked, returning);
   const submit = () => {
     [part('alias')['value'], part('pass')['value']] = ['Kestrel', 'longenough'];
@@ -138,14 +136,14 @@ test('Discord is a way in from either form, and says so while it opens', () => {
 });
 
 test('an account Discord keeps is asked a callsign and no password', () => {
-  const card = accountCard(true, false, true);
+  const card = accountCard(false, true);
   assert.match(card, /Choose a username/);
   assert.match(card, /id="consent"/);
   assert.doesNotMatch(card, /id="pass"|id="discord"|never stored/);
   const { chosen, submit } = form(false, true);
   submit();
   assert.deepEqual(chosen, [{ kind: 'register', alias: 'Kestrel', password: '' }]);
-  assert.match(accountCard(true, true, true), /id="pass"/, 'another account is still signed in to by its password');
+  assert.match(accountCard(true, true), /id="pass"/, 'another account is still signed in to by its password');
 });
 
 test('a refusal that comes under an open policy waits for the form, and does not take its focus', () => {
@@ -180,7 +178,7 @@ test('creation offers facial features and view controls while holding the unmark
 });
 
 test('registration keeps an uncommissioned ship unnamed', () => {
-  for (const card of [accountCard(true), accountCard(true, true), localPilotCard(false)]) {
+  for (const card of [accountCard(), accountCard(true), localPilotCard()]) {
     assert.doesNotMatch(card, /Iron Vow/);
   }
 });

@@ -39,6 +39,14 @@ export interface ChannelField extends FieldBase {
   readonly kinds?: readonly number[];
   readonly default: string;
 }
+/** A setting for a channel the bot posts in. */
+export const textChannel = (label: string, help?: string): ChannelField => ({
+  type: 'channel',
+  kinds: [CHANNEL_KIND.TEXT, CHANNEL_KIND.ANNOUNCEMENT],
+  label,
+  ...(help ? { help } : {}),
+  default: '',
+});
 /**
  * What the bot does with the role a role setting holds. `give` hands it to members, so whoever saves it must be able
  * to give it in Discord; `open` opens a channel the bot makes to it, which in Discord needs Manage Roles; `name` only
@@ -105,6 +113,8 @@ export const LIST_HARD_MAX = 250;
 /** A value read as a group of settings, or nothing when it is not one. */
 export const recordOf = (value: unknown): Settings =>
   value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Settings) : {};
+/** A list of groups by the same rule; none for anything but a list. */
+export const recordsOf = (value: unknown): Settings[] => (Array.isArray(value) ? value : []).map(recordOf);
 
 /** A value Discord or a saved config gave as text: a string as it is, a number or a flag in words, anything else ''. */
 export const textOf = (value: unknown): string =>
@@ -256,11 +266,10 @@ function checkMessage(
     const strange = [...textOf(text ?? '').matchAll(/\{([a-z_]+)\}/g)].find((found) => !fills.has(found[1] ?? ''));
     if (strange) errors.push({ path: where, message: `This message cannot fill {${strange[1]}}.` });
   };
-  const listOf = (held: unknown) => (Array.isArray(held) ? held : []).map(recordOf);
-  listOf(message.embeds).forEach((embed, i) =>
+  recordsOf(message.embeds).forEach((embed, i) =>
     LINK_PARTS.forEach((part) => linkFits(embed[part], `${path}.embeds[${i}].${part}`)),
   );
-  listOf(message.buttons).forEach((button, i) => linkFits(button.url, `${path}.buttons[${i}].url`));
+  recordsOf(message.buttons).forEach((button, i) => linkFits(button.url, `${path}.buttons[${i}].url`));
   if (messageSize(message) > LIMITS.total) return bad(`The embeds hold at most ${LIMITS.total} characters together.`);
   return message;
 }

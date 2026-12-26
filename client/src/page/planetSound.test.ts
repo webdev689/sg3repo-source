@@ -5,7 +5,7 @@ import type { FromMusic, ToMusic } from '../music/composer.ts';
 import type { Sting } from '../music/stings.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { SOUNDS } from '../platform/soundSheet.ts';
-import type { AskMusic } from './musicThread.ts';
+import type { AskMusic } from './soundThread.ts';
 import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
 

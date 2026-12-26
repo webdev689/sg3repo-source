@@ -5,10 +5,11 @@
 import type { CourtFigure } from '../../gpu/courtFigures.ts';
 import type { Stamps } from '../../gpu/gpuTimer.ts';
 import type { Overhead } from '../render/g.ts';
-import { artAt, type ArtName } from '../../platform/art.ts';
+import { worldAtlas } from '../../gpu/conquestAtlas.ts';
 import { hangarOf, parkedIn } from '../../../../shared/crew/hangar.ts';
 import { factions } from '../../../../shared/crew/portrait.ts';
 import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
+import { artTable, inflated } from '../fetch.ts';
 import { insignia } from '../insignia.ts';
 import { markings, type Pattern } from './markings.ts';
 import { liveryOf, patternOf } from '../../platform/liveries.ts';
@@ -23,7 +24,7 @@ import { hullPieces } from './hullPieces.ts';
 import { HANGAR, SPACE } from './kit.ts';
 import { adaptMaterials } from './adapter.ts';
 import { aloft, type Aloft } from './aloft.ts';
-import { type DeckCamera, type Group, inflate, joinedDeck, look, widened } from './frame.ts';
+import { type DeckCamera, type Group, joinedDeck, look, widened } from './frame.ts';
 import { paper, rgb } from './ink.ts';
 import { drawSheet, type Index, makeMaterials, type Materials } from './pixels.ts';
 import { type Neighbour, REACH, sitting } from './hullPictures.ts';
@@ -71,8 +72,7 @@ export interface Camera {
 /** Who else is on the deck, as the camera sees them on a picture of that shape. */
 export type Aboard = (c: Camera, aspect: number) => readonly CourtFigure[];
 
-const keelRecipe = { version: 1, replace: { floor: 'deck', wall: 'wall', grate: 'grate', hazard: 'lip' } };
-const makeKeel = adaptMaterials(makeMaterials, keelRecipe);
+const makeKeel = adaptMaterials(makeMaterials, { floor: 'deck', wall: 'wall', grate: 'grate', hazard: 'lip' });
 
 let badges: Awaited<ReturnType<typeof insignia>> = [];
 let carrier: { source: Scene; image: ImageData } | undefined;
@@ -91,14 +91,9 @@ export function deckBlocks() {
 
 /** The ship `name` of the art: its parts and its vertices, unzipped. */
 async function unpack(name: 'deck' | 'hull'): Promise<Parts & Pick<Ship, 'buffer'>> {
-  const fetched = async (art: ArtName) => {
-    const response = await fetch(artAt(art));
-    if (!response.ok || !response.body) throw Error(`Could not restore the Keel's ${art}: ${response.status}`);
-    return response;
-  };
   const [parts, buffer] = await Promise.all([
-    fetched(`mission/keel/${name}-parts`).then((response) => response.json() as Promise<Parts>),
-    fetched(`mission/keel/${name}`).then((response) => inflate(response.body!)),
+    artTable<Parts>(`mission/keel/${name}-parts`),
+    inflated(`mission/keel/${name}`, 'gzip'),
   ]);
   return { ...parts, buffer };
 }
@@ -223,6 +218,9 @@ export const Keel = {
   /** Loads the deck and the hull, paints their atlases and readies the renderer on `device`, its
    *  pictures drawn into textures of `format`, each pass timed by `stamps`. */
   async prepare(device: GPUDevice, format: GPUTextureFormat, stamps: Stamps): Promise<void> {
+    // The renderer's largest picture needs nothing of the deck, so it comes beside it. The renderer asks again for
+    // one that failed.
+    worldAtlas(device).catch(() => undefined);
     const [deck, hull, marks] = await Promise.all([unpack('deck'), unpack('hull'), insignia()]);
     badges = marks;
     gpu = device;

@@ -1,7 +1,7 @@
 // The view from a vehicle: the camera the rules place behind its turret, how the ground and what hits the hull shake
 // it, and, in one that was called down, its driver's (`driveCamera.ts`).
 import { MASTIFF_RECHARGE, type RideState, type VehicleState } from '../../rules/vehicles.ts';
-import { called, gunned, mastiffPace, mastiffStep, type Mount } from '../mount.ts';
+import { called, gunned, mastiffBlow, mastiffPace, mastiffStep, type Mount } from '../mount.ts';
 import type { Camera } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import type { Floor } from '../vehicles/vehicle.ts';
@@ -47,9 +47,10 @@ function mastiffRide(
   const sprint = ease((pace - 0.65) / 0.31);
   const age = MASTIFF_RECHARGE - (roam.jet ?? 0);
   const lift = ease(age / 0.13) * ease((0.78 - age) / 0.58);
-  const landing = roam.impact ? pulse(1 - roam.impact) : 0;
+  const left = roam.settle ?? 0;
+  const landing = left && mastiffBlow(roam) * pulse(1 - left);
   const charge = max(ease(roam.windup ?? 0), 1 - ease(age / 0.115));
-  const strike = roam.contact * (1 - charge) * (1 - (roam.impact ?? 0)) * pace ** 2 * pulse(step % 1);
+  const strike = roam.contact * (1 - charge) * (1 - left) * pace ** 2 * pulse(step % 1);
   view.roll = gain * (side * 0.021 * strike + 0.026 * landing - 0.009 * lift);
   view.fov += gain * (0.048 * sprint + 0.012 * strike + 0.104 * lift - 0.027 * charge - 0.046 * landing);
   const clear = 1 - ease((mount.boom[3] - UNDER) / 0.3);

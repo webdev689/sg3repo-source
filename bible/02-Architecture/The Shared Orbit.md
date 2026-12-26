@@ -54,8 +54,9 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
   pass hangs the pictures in its sky ([[GPU Drawing]]). A picture belongs to where the vessel hangs, so one that comes
   to hang elsewhere is drawn anew, from its other side. So fifty cost little more than one ([[Performance]]).
 - **Over a mission** (`overhead`) the same pictures hang where `ahead` places them for the whole squad alike. They are
-  drawn after the sky and before the ground, through the sky's own clouds. A picture costs about 35 ms of this machine's
-  processor, so on a mission the page rests ten times as long as one took before the next, and the nearest come first.
+  drawn right after the sky, through its own clouds and at the farthest depth, so any ground hides them. A picture
+  costs about 35 ms of this machine's processor, so on a mission the page rests ten times as long as one took before
+  the next, and the nearest come first.
 - **Names** show only over a vessel the windows show some of, which the graphics card counts, and keep clear of the
   location, the compass and the way to Sol Court. Where two would run into each other the nearer vessel has its name,
   and the farthest few have none.
@@ -68,6 +69,6 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
 - Blocking a player does not hide their vessel.
 - Where many are around a planet, the vessels behind the bridge and beyond its windows' frames are not seen, only
   listed.
-- A full orbit of fifty has the database read about 22,000 rows for each player each hour. The rooms' free allowance
-  runs out before the database's does.
+- A full orbit of fifty has the database read about 13,000 rows each hour for a player alone, and about 28,000 for one
+  of a Company of four.
 - Tried with two real pages, and one among scripted players, on one machine: not between two homes.

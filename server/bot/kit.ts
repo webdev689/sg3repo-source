@@ -7,6 +7,7 @@ import { recordOf, textOf } from './law/settings.ts';
 import type { LinkedCommander } from '../accounts/linked.ts';
 import type { Cache } from './cache.ts';
 import { sha256Hex } from './crypto.ts';
+import type { Registry } from './registry.ts';
 import type { Rest, RestResult } from './rest.ts';
 import { type Db, type ReadSettings, type Snapshot, readConfig } from './store.ts';
 
@@ -19,6 +20,8 @@ export const NO_PINGS = Object.freeze({ parse: [] as string[] });
 export const BOT_PREFIX = 'bot:';
 /** What a person is told when Discord could not be reached, so nothing was changed. */
 export const NO_ANSWER = 'Discord did not answer. Try again in a minute.';
+/** How long a deferred answer's result waits before it is sent again, where Discord had no deferral to draw it over. */
+export const DEFERRAL_WAIT_MS = 1_000;
 /** Discord's limit on a message's nonce, in characters. */
 const NONCE_MAX = 25;
 /** An embed's edge colour where a module names none. */
@@ -68,6 +71,8 @@ export interface BotContext {
   readonly config: (guildId: string, moduleId: string) => Promise<ReadSettings | null>;
   readonly snapshot: (guildId: string) => Promise<Snapshot | null>;
   readonly later: (work: Promise<unknown>) => void;
+  /** Every module there is, handed over so a module reaches another without loading the list that names them both. */
+  readonly registry: Registry;
   /** Drops what this side and the Gateway keep of a module's settings, so a save made outside the panel acts now. */
   readonly forget?: (guildId: string, moduleId: string) => Promise<void>;
   readonly cache?: Cache;
@@ -111,22 +116,38 @@ export interface InteractionReply {
 
 /**
  * Module settings read once and kept a while. The Gateway object keeps them until the panel saves; a Worker isolate
- * cannot hear the save, so it keeps them only briefly.
+ * cannot hear the save, so it keeps them only briefly. `snapshot` hands over the server's snapshot where the caller
+ * holds it, which saves its read: the caller then forgets the server when a channel or an emoji of it comes or goes,
+ * as settings are read without those it lacks.
  */
-export function createConfigCache(database: Db, now: () => number, keepMs: number) {
+export function createConfigCache(
+  database: Db,
+  now: () => number,
+  keepMs: number,
+  snapshot?: (guildId: string) => Promise<Snapshot | null>,
+) {
   const kept = new Map<string, { value: ReadSettings | null; at: number }>();
+  /** Raised as anything is forgotten: a read that began before may hold what was there before, so it is not kept. */
+  let forgets = 0;
   return {
     async get(guildId: string, moduleId: string): Promise<ReadSettings | null> {
       const key = `${guildId}:${moduleId}`;
       const hit = kept.get(key);
       if (hit && now() - hit.at < keepMs) return hit.value;
-      const value = await readConfig(database, guildId, moduleId);
+      const began = forgets;
+      const value = await readConfig(database, guildId, moduleId, await snapshot?.(guildId));
+      if (began !== forgets) return value;
       if (kept.size > 5_000) kept.clear();
       kept.set(key, { value, at: now() });
       return value;
     },
     forget(guildId: string, moduleId: string): void {
+      forgets++;
       kept.delete(`${guildId}:${moduleId}`);
+    },
+    forgetServer(guildId: string): void {
+      forgets++;
+      for (const key of kept.keys()) if (key.startsWith(`${guildId}:`)) kept.delete(key);
     },
   };
 }
@@ -331,7 +352,12 @@ export function deferred(
         data = { content: 'Something went wrong. Try again in a minute.' };
       }
       const path = `/webhooks/${String(interaction.application_id)}/${String(interaction.token)}/messages/@original`;
-      await context.rest.call('PATCH', path, { json: { allowed_mentions: NO_PINGS, ...data } });
+      const draw = () => context.rest.call('PATCH', path, { json: { allowed_mentions: NO_PINGS, ...data } });
+      const drawn = await draw();
+      // work that ends at once can have its result reach Discord before the deferral it is drawn over
+      if (drawn.ok || drawn.status !== 404) return;
+      await new Promise((resolve) => setTimeout(resolve, DEFERRAL_WAIT_MS));
+      await draw();
     })(),
   );
   return { type: REPLY.DEFERRED, data: ephemeral ? { flags: EPHEMERAL } : {} };

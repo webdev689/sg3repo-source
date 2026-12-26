@@ -6,6 +6,7 @@ import { drawFieldStrip, fieldCell, gearPlate, stripWidth } from '../mission/sce
 import type { Screen } from '../mission/scene/screen.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
+import type { Platform } from '../platform/platform.ts';
 import type { MissionState } from '../rules/mission.ts';
 import { locationLabel } from './courtHud.ts';
 import type { Shell } from './shell.ts';
@@ -150,5 +151,26 @@ export class GlassTap {
       next.push(event);
     }
     return { next, open };
+  }
+  /** The events left for the deck, and whether the player asked for the station: by a press on its glass or its prompt,
+   *  by E, or by a pad's A. Which of them it was says what they play with. */
+  asked(
+    shell: Shell,
+    { pad, view }: Pick<Platform, 'pad' | 'view'>,
+    screen: Screen,
+    events: readonly InputEvent[],
+    hits: (x: number, y: number) => boolean,
+  ) {
+    const { next, open } = this.read(events, view, screen, hits, shell.locked);
+    const key = events.some(
+      (event) => event.kind === 'key' && event.down && !event.repeat && event.key.toLowerCase() === 'e',
+    );
+    const button = !!pad?.standard && !!pad.pressed[0] && !shell.bindings[0];
+    const asked = key || button || !!open;
+    if (asked) {
+      [shell.padMode, shell.touchMode] = [button, open === 'touch'];
+      this.clear();
+    }
+    return { next, asked };
   }
 }

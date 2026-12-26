@@ -37,21 +37,24 @@ servers upload (`stargrim-bot-media`), and one Durable Object holding Discord's 
 runs; `worker.ts` routes and keeps the clock.
 
 - **The law** (`law/`): what the bot and the panel both run. Each module's settings, tables and acts are declared once;
-  a save is checked against them, a member's Discord permissions become a panel level, and a message is built within
-  Discord's limits.
+  a save is checked against them, a member's Discord permissions become a panel level (none while they are timed out
+  there), and a message is built within Discord's limits.
 - **Interactions** arrive signed at `/v1/discord/interactions`, and a bad signature is refused. `/panel` links to the
   panel; the rest goes to the module that owns it, where that module is on.
 - **Sign-in** is Discord's OAuth2 with PKCE, coming back to `/v1/auth/discord/callback`. The panel keeps its session in
   the tab's own storage, never the storage the game's pages share.
-- **The Gateway** keeps one connection and a snapshot of each server, which the panel's pickers draw from.
+- **The Gateway** keeps one connection and a snapshot of each server, which the panel's pickers draw from. Its own
+  memory holds the channel each thread is in, so a channel a setting lists covers its threads and a forum its posts.
 - **The clock** runs each minute: the Gateway checked on, each module's minute, and once an hour old rows swept and
   each server the bot left a month ago forgotten: its rows, its pictures and the Gateway's memory of it.
 - **While Discord does not answer**, what the clock was to post waits. A giveaway is drawn once, and its winners are
   told in the first minute Discord answers; a feed with an item untold is read again each minute; a scheduled
   announcement is tried each minute until a quarter hour past its time. Each goes with a nonce (`postOnce` in
   `kit.ts`), so Discord makes no second post of one it took in the past few minutes without its answer arriving.
-- **In raid mode** nothing posts for each member who joins or leaves, no welcome, direct message or log line: each
-  post's rate limit would hold back the timeouts of those after. The clock gives those who stay their roles.
+- **Log lines** go out beside the events, each channel's in order, so a burst of them never holds auto-mod back. Past
+  200 waiting for one channel, one line says how many were left out.
+- **In raid mode** nothing posts for each member who joins or leaves, no welcome, direct message or log line: a
+  welcome's rate limit would hold back the timeouts of those after. The clock gives those who stay their roles.
 - **The layout** (`layout/`) builds Stargrim's server: its roles, channels, rules, guide and first news, in the words
   of the website.
 
@@ -97,3 +100,10 @@ and the server layout, each in `modules/` and named in `registry.ts`.
 - The faction roles need the bot's Manage Roles, its own role above the four, and the Server Members intent.
 - Public Bot must be off on the bot's page in the Discord Developer Portal: while it is on, anyone can add the bot to
   their server and upload to it.
+
+## Limits
+
+- The faction roles were tried with a stand-in for Discord. A raid on the server and a real outage of Discord are tested
+  offline only.
+- The panel counts sign-in starts in each of Cloudflare's isolates, not across them (`server/bot/auth.ts`). It stays so
+  on purpose until starts flood it.

@@ -4,7 +4,7 @@ import { latticeLook, latticePigment, type LatticeLook } from './appearance.ts';
 import { indexAt, type Anim } from './anim.ts';
 import { separate } from './sever.ts';
 import type { G, Picture } from '../render/g.ts';
-import { repainted } from '../render/repainted.ts';
+import { fill, repainted } from '../render/repainted.ts';
 
 export type Resident = 'skitter' | 'husk';
 type Page = { w: number; h: number; n: number; anims: Record<string, Anim> };
@@ -15,8 +15,8 @@ type Actor = {
   look: LatticeLook | undefined;
   colors: Uint32Array;
   index: number;
-  ctx: OffscreenCanvasRenderingContext2D;
-  part?: { ctx: OffscreenCanvasRenderingContext2D; center: number; side: number };
+  picture: OffscreenCanvas;
+  part?: { picture: OffscreenCanvas; center: number; side: number };
 };
 
 // The wounds cache can see the same canvas both before and after a pose change.
@@ -41,9 +41,6 @@ export class LatticeBank {
   private readonly offsets: Uint32Array;
   private readonly fixed = new Map<number, Picture>();
   private readonly actors = new Map<number, Actor>();
-  private readonly image: ImageData;
-  private readonly pixels: Uint32Array;
-  private split?: { image: ImageData; pixels: Uint32Array };
   private seed = 0;
 
   constructor(kind: Resident, page: Page, variants: Source[], raw: ArrayBuffer) {
@@ -102,8 +99,6 @@ export class LatticeBank {
         b = this.offsets[i + 1]!;
       requireBank(a < b && bytes[b - 1] === 255);
     }
-    this.image = new ImageData(page.w, page.h);
-    this.pixels = new Uint32Array(this.image.data.buffer);
   }
 
   beginRun(seed: number) {
@@ -113,19 +108,38 @@ export class LatticeBank {
 
   private actor(id: number, look?: LatticeLook): Actor {
     const shape = look ? this.shapes[look.host * 8 + look.family]! : this.originals[id % this.page.n]!;
-    const ctx = repainted(this.page.w, this.page.h).getContext('2d')!;
+    const picture = repainted(this.page.w, this.page.h);
     // A single body uses a small subset of the 7,503 Husk colours. A large wave should
     // only pay for the colours that actually appear on screen.
     const colors = look ? new Uint32Array(this.palette.length) : this.palette;
-    return { shape, ctx, look, colors, index: -1 };
+    return { shape, picture, look, colors, index: -1 };
   }
 
   private paint(actor: Actor, index: number, cutTick?: number) {
-    const { pixels, bytes, offsets, page } = this;
+    const { page } = this;
+    fill(actor.picture, (pixels) => {
+      this.decode(pixels, actor, index);
+      if (cutTick === undefined) return;
+      const { motion } = actor.shape,
+        mirrored = !!actor.look?.mirrored;
+      const part = (actor.part ??= {
+        picture: repainted(page.w, page.h),
+        center: 0,
+        side: (mirrored ? -1 : 1) * (this.kind === 'husk' && motion < 2 ? -1 : 1),
+      });
+      part.center = fill(part.picture, (cast) => separate(pixels, cast, page.w, this.kind, motion, mirrored, cutTick));
+    });
+    // A rollback can show the same death cel with a different cause.
+    actor.index = cutTick === undefined ? index : -2 - index;
+    markExposure(actor.picture, actor.index);
+  }
+
+  /** Draws the cel `index` in the actor's own colours into clear `pixels`. */
+  private decode(pixels: Uint32Array, actor: Actor, index: number) {
+    const { bytes, offsets, page } = this;
     const { look, colors } = actor;
     const step = look?.mirrored ? -1 : 1;
     const end = offsets[index + 1]! - 1;
-    pixels.fill(0);
     let p = offsets[index]!;
     while (p < end) {
       const x = bytes[p++]!,
@@ -143,24 +157,6 @@ export class LatticeBank {
         dst += step;
       }
     }
-    if (cutTick !== undefined) {
-      if (!this.split) {
-        const image = new ImageData(page.w, page.h);
-        this.split = { image, pixels: new Uint32Array(image.data.buffer) };
-      }
-      const motion = actor.shape.motion;
-      const part = (actor.part ??= {
-        ctx: repainted(page.w, page.h).getContext('2d')!,
-        center: 0,
-        side: step * (this.kind === 'husk' && motion < 2 ? -1 : 1),
-      });
-      part.center = separate(pixels, this.split.pixels, page.w, this.kind, motion, !!look?.mirrored, cutTick);
-      part.ctx.putImageData(this.split.image, 0, 0);
-    }
-    actor.ctx.putImageData(this.image, 0, 0);
-    // A rollback can show the same death cel with a different cause.
-    actor.index = cutTick === undefined ? index : -2 - index;
-    markExposure(actor.ctx.canvas, actor.index);
   }
 
   /** Scripted echoes have no spawn and continue to use the exact original campaign art. */
@@ -178,16 +174,16 @@ export class LatticeBank {
       if (fixed) return fixed;
       const original = this.actor(key);
       this.paint(original, original.shape.offset + cel);
-      this.fixed.set(cel, original.ctx.canvas);
-      return original.ctx.canvas;
+      this.fixed.set(cel, original.picture);
+      return original.picture;
     }
-    return this.pose(action, seconds, key, dir, live, false).ctx.canvas;
+    return this.pose(action, seconds, key, dir, live, false).picture;
   }
 
   sever(seconds: number, id: number, live: Pick<G, 'dirty'>) {
     const actor = this.pose('death', seconds, id >>> 0, 0, live, true);
-    const { ctx, center, side } = actor.part!;
-    return { body: actor.ctx.canvas, part: ctx.canvas, center, side };
+    const { picture, center, side } = actor.part!;
+    return { body: actor.picture, part: picture, center, side };
   }
 
   private pose(action: string, seconds: number, key: number, dir: number, live: Pick<G, 'dirty'>, cut: boolean) {
@@ -205,8 +201,8 @@ export class LatticeBank {
     const index = offset + indexAt(clip, seconds);
     if ((cut ? -2 - index : index) !== actor.index) {
       this.paint(actor, index, cut ? index - offset - clip.base : undefined);
-      if (cut) live.dirty(actor.part!.ctx.canvas);
-      live.dirty(actor.ctx.canvas);
+      if (cut) live.dirty(actor.part!.picture);
+      live.dirty(actor.picture);
     }
     return actor;
   }

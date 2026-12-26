@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { GUILD, MOD, TARGET, countOf, guildWithRanks } from '../botForTests.ts';
-import { recordOf } from '../law/settings.ts';
-import { standEngagement } from './engagementForTests.ts';
+import { BOT_ROLE, GUILD, MOD, MOD_ROLE, TARGET, countOf, guildWithRanks } from '../botForTests.ts';
+import { BOT_PERMISSIONS } from '../layout/stargrim.ts';
+import { PERMISSION } from '../law/access.ts';
+import { recordOf, recordsOf } from '../law/settings.ts';
+import { BOT_ID, standEngagement } from './engagementForTests.ts';
 import { tempVoiceModule } from './tempVoice.ts';
 
 const HUB = '900000000000000080';
@@ -104,4 +106,81 @@ test('voice rooms: a room stays while anyone is still in it', async () => {
   assert.equal(bot.world.state.gone.includes(room), false, 'one member is still there');
   await voice(bot, MOD, null);
   assert.ok(bot.world.state.gone.includes(room));
+});
+
+test('voice rooms: a mute or a camera turned on while still in the hub makes no second room', async () => {
+  const bot = await standEngagement({ tempvoice: { hub: HUB } }, [tempVoiceModule]);
+  const made = () =>
+    bot.world.state.calls.filter((call) => call.method === 'POST' && call.path === `/guilds/${GUILD}/channels`).length;
+  await voice(bot, TARGET, HUB);
+  await voice(bot, TARGET, HUB);
+  assert.equal(made(), 1);
+  await voice(bot, TARGET, null);
+  await voice(bot, TARGET, HUB);
+  assert.equal(made(), 2, 'joining the hub anew does');
+});
+
+test('voice rooms: leaving a channel someone is still in asks the database nothing', async () => {
+  const bot = await standEngagement({ tempvoice: { hub: HUB } }, [tempVoiceModule]);
+  const lounge = '900000000000000081';
+  await voice(bot, TARGET, lounge);
+  await voice(bot, MOD, lounge);
+  let asked = 0;
+  const prepare = bot.database.prepare.bind(bot.database);
+  bot.database.prepare = (sql) => (asked++, prepare(sql));
+  await voice(bot, TARGET, null);
+  assert.equal(asked, 0);
+});
+
+test("voice rooms: a room takes its category's permissions, with its owner's laid over them", async () => {
+  const category = '900000000000000082';
+  const stood = async (permission_overwrites: object[] | null) => {
+    const bot = await standEngagement({ tempvoice: { hub: HUB, category } }, [tempVoiceModule]);
+    if (permission_overwrites) bot.world.state.channels.set(category, { id: category, type: 4, permission_overwrites });
+    await voice(bot, TARGET, HUB);
+    return bot;
+  };
+  const roomIn = (bot: Stood) => bot.world.state.channels.get(roomNow(bot));
+  const bits = String((1n << 4n) | (1n << 20n) | (1n << 24n));
+  const owner = { id: TARGET, type: 1, allow: bits, deny: '0' };
+  const hidden = { id: GUILD, type: 0, allow: '0', deny: String(1n << 10n) };
+  assert.deepEqual(roomIn(await stood([hidden]))?.permission_overwrites, [hidden, owner]);
+  assert.deepEqual(roomIn(await stood([]))?.permission_overwrites, [owner], 'an open category adds nothing');
+  const quiet = { id: TARGET, type: 1, allow: '1024', deny: String((1n << 20n) | (1n << 21n)) };
+  const over = { ...owner, allow: String(BigInt(bits) | 1024n), deny: String(1n << 21n) };
+  assert.deepEqual(roomIn(await stood([hidden, quiet]))?.permission_overwrites, [hidden, over]);
+  assert.equal(rooms(await stood(null)), 0, 'a category that cannot be read makes no room, never an open one');
+});
+
+test('voice rooms: a room leaves out what its category sets and the bot may not, but never what keeps it private', async () => {
+  const category = '900000000000000082';
+  const deafen = 1n << 23n;
+  const invited = BOT_PERMISSIONS.reduce((all, name) => all | PERMISSION[name], 0n);
+  const { CONNECT, MANAGE_ROLES, VIEW_CHANNEL } = PERMISSION;
+  /** What the bot asks for in a category staff run, where it holds `held` in the server. */
+  const asked = async (held: bigint) => {
+    const bot = await standEngagement({ tempvoice: { hub: HUB, category } }, [tempVoiceModule]);
+    const role = recordsOf(guildWithRanks().roles).find(({ id }) => id === BOT_ROLE);
+    await bot.send('GUILD_ROLE_UPDATE', { guild_id: GUILD, role: { ...role, permissions: String(held) } });
+    bot.world.state.members.set(BOT_ID, [BOT_ROLE]);
+    const permission_overwrites = [
+      { id: GUILD, type: 0, allow: '0', deny: String(VIEW_CHANNEL | deafen) },
+      { id: MOD_ROLE, type: 0, allow: String(CONNECT | VIEW_CHANNEL | MANAGE_ROLES | deafen), deny: '0' },
+      { id: TARGET, type: 1, allow: String(deafen), deny: String(deafen) },
+    ];
+    bot.world.state.channels.set(category, { id: category, type: 4, permission_overwrites });
+    await voice(bot, TARGET, HUB);
+    const made = bot.world.state.channels.get(roomNow(bot))!.permission_overwrites as Record<string, string>[];
+    return made.map(({ allow = '', deny = '' }) => [BigInt(allow), BigInt(deny)]);
+  };
+  const owner = PERMISSION.MANAGE_CHANNELS | CONNECT | PERMISSION.MOVE_MEMBERS;
+  const plain = [
+    [0n, VIEW_CHANNEL],
+    [CONNECT | VIEW_CHANNEL, 0n],
+    [owner, 0n],
+  ];
+  assert.deepEqual(await asked(invited), plain, 'as invited');
+  assert.deepEqual(await asked(0n), plain, 'with nothing: Discord is to refuse a private room, not to open it');
+  const whole = await asked(PERMISSION.ADMINISTRATOR);
+  assert.deepEqual(whole[1], [CONNECT | VIEW_CHANNEL | MANAGE_ROLES | deafen, 0n], 'an administrator sets all of it');
 });

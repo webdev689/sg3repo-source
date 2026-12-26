@@ -106,7 +106,9 @@ test("the owner's picks play for the Dorset guns' parts and the blades, and the 
     assert.equal(pickFor('shard' + maker), 'freesound/blade.impact');
 });
 
-test('a pick plays at its own pitch once decoded, and one that fails leaves the kit its take', async () => {
+/** A Longwatch whose shot has a pick, which `load` fetches, heard as the buffer and the speed of each take. `more` is
+ *  what its clock has besides. */
+function longwatch(load: () => Promise<ArrayBuffer>, more: object = {}) {
   const takes = { Longwatch: [0, 1], 'Longwatch-clear': [0, 1] };
   const events = {
     fireLongwatch0: [
@@ -118,38 +120,70 @@ test('a pick plays at its own pitch once decoded, and one that fails leaves the 
   const sheet = new ArrayBuffer(6 + header.length);
   new DataView(sheet).setUint32(0, header.length, true);
   new Uint8Array(sheet, 4).set(header);
-  let offline = true;
-  const load = (name: string) =>
-    name === 'mission/arms/cues'
-      ? Promise.resolve(sheet.slice(0))
-      : offline
-        ? Promise.reject(Error('offline'))
-        : Promise.resolve(new ArrayBuffer(1));
   const [pick, own] = [{ pick: true }, { getChannelData: () => new Float32Array(1) }];
   const audio = {
     currentTime: 1,
     createBuffer: () => own,
     decodeAudioData: () => Promise.resolve(pick),
+    ...more,
   } as unknown as BaseAudioContext;
   const kit = new ArmorySound();
   const heard: unknown[] = [];
   const fire = () =>
     kit.play(
       audio,
-      load,
+      (name) => (name === 'mission/arms/cues' ? Promise.resolve(sheet.slice(0)) : load()),
       'fireLongwatch0',
       1,
       0,
       () => true,
       (sample) => heard.push([sample.buffer, sample.rate]),
     );
-  await fire();
+  return { fire, heard, pick, own };
+}
+
+test('a pick plays at its own pitch once decoded, and one that fails is asked for again only after a while', async ({
+  mock,
+}) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  let [asks, offline] = [0, true];
+  const load = () => (asks++, offline ? Promise.reject(Error('offline')) : Promise.resolve(new ArrayBuffer(1)));
+  const { fire, heard, pick, own } = longwatch(load);
+  for (let shot = 0; shot < 6; shot++) await fire();
+  assert.deepEqual(heard.splice(0), Array(6).fill([own, 1.2]), "each shot is the kit's take meanwhile");
+  assert.equal(asks, 1);
   offline = false;
+  mock.timers.tick(10_000);
+  await fire();
+  assert.deepEqual([heard, asks], [[[pick, 1]], 2]);
+});
+
+test("a pick that is late leaves each shot the kit's take, and is asked for once", async () => {
+  let asks = 0;
+  let arrive = (_bytes: ArrayBuffer) => {};
+  const load = () => {
+    asks++;
+    return new Promise<ArrayBuffer>((resolve) => (arrive = resolve));
+  };
+  const { fire, heard, pick, own } = longwatch(load);
+  await fire();
   await fire();
   assert.deepEqual(heard, [
     [own, 1.2],
-    [pick, 1],
+    [own, 1.2],
   ]);
+  assert.equal(asks, 1);
+  arrive(new ArrayBuffer(1));
+  await fire();
+  assert.deepEqual(heard[2], [pick, 1]);
+  assert.equal(asks, 1);
+});
+
+test('on an offline clock, which waits, a shot is always its pick', async () => {
+  const slow = () => new Promise<ArrayBuffer>((resolve) => setTimeout(() => resolve(new ArrayBuffer(1)), 60));
+  const { fire, heard, pick } = longwatch(slow, { startRendering: () => {} });
+  await fire();
+  assert.deepEqual(heard, [[pick, 1]]);
 });
 
 test("the heavy strike loses its wind-up's whistle and keeps its body and its blow", () => {
@@ -183,12 +217,7 @@ test("the heavy strike loses its wind-up's whistle and keeps its body and its bl
 });
 
 test('a weapon rack or a figure whose download stalls gives up in time, and the next opening asks again', async (context) => {
-  let limits: AbortController[] = [];
-  context.mock.method(AbortSignal, 'timeout', () => {
-    const limit = new AbortController();
-    limits.push(limit);
-    return limit.signal;
-  });
+  context.mock.timers.enable({ apis: ['setTimeout'] });
   const stalls = context.mock.method(globalThis, 'fetch', (_address: string, options?: RequestInit) => {
     return new Promise<Response>((_resolve, reject) =>
       options?.signal?.addEventListener('abort', () => reject(new Error('stalled'))),
@@ -199,12 +228,15 @@ test('a weapon rack or a figure whose download stalls gives up in time, and the 
   for (const open of [fetchCatalog, figure]) {
     for (const opening of ['the first', 'the next']) {
       stalls.mock.resetCalls();
-      limits = [];
       const loading = open();
+      const refused = assert.rejects(loading, /stalled/);
       assert.ok(stalls.mock.callCount() > 0, `${opening} opening asks`);
-      assert.equal(limits.length, stalls.mock.callCount(), 'each file has its limit');
-      for (const limit of limits) limit.abort();
-      await assert.rejects(loading, /stalled/);
+      // The stall, the wait before the second try, and the stall of that.
+      for (const passed of [30_000, 2000, 30_000]) {
+        context.mock.timers.tick(passed);
+        await new Promise(setImmediate);
+      }
+      await refused;
     }
   }
 });

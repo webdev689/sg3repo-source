@@ -7,7 +7,6 @@
 import { syncCrew } from '../../shared/crew/commanderCrew.ts';
 import { type CrewOrder, orderOf, runOrder } from '../../shared/crew/crewOrder.ts';
 import { type CommanderFile, crewOwner } from '../../shared/crew/crewOwner.ts';
-import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { stale } from '../../shared/crew/recruitSave.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
@@ -75,13 +74,9 @@ export async function crewOf(
   return { crew: null, refused: stale };
 }
 
-/** `save`, as `loadSave` gives it for `account` and `game`, with the outfits its commander's crew bought open. */
-export async function dressed(database: Db, account: string, game: string, save: string): Promise<string> {
-  const row = await database
-    .prepare('SELECT body FROM crews WHERE account_id = ?1 AND game = ?2')
-    .bind(account, game)
-    .first<{ body: string }>();
-  const bought = row ? ((JSON.parse(row.body) as Roster).market?.outfits ?? []) : [];
+/** A commander's file, its JSON, with the `outfits` their crew bought open: a list of numbers as JSON, or null. */
+export function dressed(save: string, outfits: string | null): string {
+  const bought = JSON.parse(outfits ?? '[]') as number[];
   if (!bought.length) return save;
   const file = JSON.parse(save) as { wardrobe?: { headset: number; outfit: number } };
   // A bit for each piece, as the rules read them (`Profile::has_outfit`, crates/mission/src/profile.rs).
@@ -100,5 +95,6 @@ export async function crew({ request, deps, now }: Asked, session: Session): Pro
   const counter = order?.desk === 'market' || order?.desk === 'recruit';
   if (counter && !(await inCity(deps.database, session.account, now)))
     return refused(409, 'Sol Court does not have you on its list yet: try again in a moment.');
-  return json(await crewOf(deps.database, session.account, slot, now, order));
+  // With the time it was read at, by which the page works out the desks' day and an injury's end.
+  return json({ ...(await crewOf(deps.database, session.account, slot, now, order)), now });
 }

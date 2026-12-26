@@ -28,7 +28,7 @@ pub enum Unread {
     Refused(InvalidFlatbuffer),
     /// A body this room does not know.
     Unknown,
-    /// More inputs than a page sends at once: how many it held.
+    /// More inputs than a message may have: how many it held.
     TooMany(usize),
     /// Acts no page's run took: over `ACTS_MOST` bytes, not JSON, an act the run does not know, a second for one
     /// input, or for an input the message does not hold.

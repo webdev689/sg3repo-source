@@ -13,8 +13,10 @@ export interface Statement {
 
 export interface Db {
   prepare(sql: string): Statement;
-  /** Runs the statements in order as one transaction: every write lands, or none does. */
-  batch(statements: Statement[]): Promise<readonly { readonly meta: { readonly changes: number } }[]>;
+  /** Runs the statements in order as one transaction, in one trip: every write lands, or none does. */
+  batch<Row = unknown>(
+    statements: Statement[],
+  ): Promise<readonly { readonly results: Row[]; readonly meta: { readonly changes: number } }[]>;
 }
 
 /** Keeps `body` in `table` beside the save of the commander `account` has in `game`, unless it no longer has `before`

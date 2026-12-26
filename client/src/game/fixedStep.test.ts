@@ -33,3 +33,15 @@ test('a tick held back is one tick fewer played, at any frame rate', () => {
   step.holdBack();
   assert.equal(step.advance(1 / 120), 0, 'a frame that has not made up the tick plays none');
 });
+
+test('a frame plays its ticks until one lets the rest go, which no later frame makes up', () => {
+  const step = new FixedStep();
+  const played = (seconds: number, letsGo: boolean) => {
+    let ticks = 0;
+    step.play(seconds, () => ((ticks += 1), letsGo));
+    return ticks;
+  };
+  assert.equal(played(0.14, false), 8);
+  for (let frame = 0; frame < 5; frame++) assert.equal(played(0.14, true), 1, 'a page behind its mission');
+  assert.equal(played(1.5 / 60, false), 1);
+});

@@ -31,6 +31,9 @@ export class WarLink {
   private readonly clock: Clock;
   private readonly today: () => number;
   private askedAt = -Infinity;
+  /** The least and the most hours to add to the device's time, by which every answer since its clock was last set came
+   *  in the hour it names. */
+  private agree: readonly [least: number, most: number] = [-Infinity, Infinity];
 
   constructor(accounts: Pick<AccountLink, 'war'>, clock: Clock, today = Date.now) {
     [this.accounts, this.clock, this.today] = [accounts, clock, today];
@@ -39,7 +42,13 @@ export class WarLink {
   /** The hour it is by the war's own clock, with the part of it gone, for what is left of a front. It is the day's
    *  time and not the page's own clock, which starts with the page. */
   get hour(): number {
-    return Math.max(this.war?.hour ?? 0, this.today() / 3_600_000);
+    return Math.max(this.war?.hour ?? 0, this.time);
+  }
+
+  /** The device's own time, moved no further than the answers ask. */
+  private get time(): number {
+    const [least, most] = this.agree;
+    return this.today() / 3_600_000 + Math.min(Math.max(0, least), most);
   }
 
   /** What is known of it is out of date: asked again at the next frame on deck. */
@@ -56,7 +65,12 @@ export class WarLink {
       (body) => {
         const heard = body && warOf(body);
         // One asked for since is the news.
-        if (heard && this.askedAt === now) this.war = heard;
+        if (!heard || this.askedAt !== now) return;
+        this.war = heard;
+        const least = heard.hour - this.today() / 3_600_000,
+          both = [Math.max(least, this.agree[0]), Math.min(least + 1, this.agree[1])] as const;
+        // None agrees with them all once the clock has been set, or an answer has come late: the newest is right.
+        this.agree = both[0] <= both[1] ? both : [least, least + 1];
       },
       // One that fails is asked again in a minute, and the map stays as it was.
       () => undefined,

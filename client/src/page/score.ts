@@ -1,6 +1,6 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 import { watchReport, type FoundryReport } from './foundrySound.ts';
-// The mission and the game share the page's context, mixer, studio masters and voice budget.
+// The mission and the game share the page's context, mixer, recordings and voice budget.
 import type { BlurbLine, MixLevels, ScoreCommand, Spot } from '../platform/messages.ts';
 import type { FallSound, RescueSound } from '../platform/soundSaid.ts';
 import { SpeechFocus, Ducking, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn } from './scoreMixer.ts';
@@ -17,7 +17,7 @@ import { StrikeSounds } from './strikeSound.ts';
 import type { HeldSound, StrikeSound } from '../platform/strikeSounds.ts';
 import { HomeScore } from './homeScore.ts';
 import { isSting, PlanetScore } from './planetScore.ts';
-import type { AskMusic } from './musicThread.ts';
+import type { AskMusic, AskVoice } from './soundThread.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { effectGain } from './soundMeasure.ts';
@@ -95,11 +95,12 @@ export class Score {
   private readonly load: LoadAudio;
   /** The planet a mission is on and its music, where there is a thread to make it. */
   private readonly music: AskMusic | undefined;
+  private readonly voice: AskVoice | undefined;
   private planets: PlanetScore | null = null;
   private world: PlanetMusic | null = null;
 
-  constructor(load: LoadAudio = fetchAudio, music?: AskMusic) {
-    [this.load, this.music] = [load, music];
+  constructor(load: LoadAudio = fetchAudio, music?: AskMusic, voice?: AskVoice) {
+    [this.load, this.music, this.voice] = [load, music, voice];
   }
   /** Plays on `audio`, the page's one context, from the player's first key or press: the buses made and the banks
    *  fetched the first time, and the audio woken unless the score is paused. */
@@ -108,7 +109,7 @@ export class Score {
       this.audio = audio;
       try {
         this.buses = wire(audio, this.level, this.voiceLevel, this.channels);
-        this.speaker = new BlurbPlayer(audio, this.buses.speech);
+        this.speaker = new BlurbPlayer(audio, this.buses.speech, this.voice);
         this.bank = new AudioBank(audio, this.load, true);
         if (this.fielded) this.aftermath('prepare');
         this.dialogue = new DialogueEffects(audio, this.buses.dry, this.bank, this.load);
@@ -147,9 +148,9 @@ export class Score {
   home(action: Extract<ScoreCommand, { kind: 'home' }>['action']): void {
     if (!this.audio || !this.buses) return;
     this.arrival ??= new HomeScore(this.audio, this.buses.home, this.load);
-    if (action === 'prepare') {
-      void this.arrival.prepare().catch((error: unknown) => console.warn('Raum prefetch failed', error));
-      return;
+    if (action === 'prepare' || action === 'court') {
+      const ready = action === 'court' ? this.arrival.warmCourt() : this.arrival.prepare();
+      return void ready.catch((error: unknown) => console.warn('Raum prefetch failed', error));
     }
     if (action === 'transmit') return this.arrival.transmit();
     // Preloading can overlap Venn. Only the cut to flight, a seek or leaving the court ends a line.
@@ -523,7 +524,7 @@ export class Score {
     const { piece, level } = cue.standIn ? MUSIC[cue.standIn]! : cue;
     const lead =
       silence || planet || (cue.mood && this.planets?.making) || !piece ? Promise.resolve(undefined) : read(piece);
-    // The flight over Raum plays the studio's outdoor loop. Every other room keeps its v3 take.
+    // The flight over Raum plays the open air the owner picked for it. Every other room keeps its v3 take.
     const bed = ROOMS[room]?.told
       ? Promise.resolve(undefined)
       : read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);

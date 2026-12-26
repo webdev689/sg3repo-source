@@ -95,6 +95,47 @@ test('role menus: publishing posts, then edits; a reactions menu reacts and answ
   assert.equal(gone?.data?.content, 'This menu is no longer offered.');
 });
 
+test('role menus: only a reactions menu answers reactions, and with none no reaction asks the database anything', async () => {
+  const bot = await standCommunity({ rolemenus: { menus: [MENU] } }, [roleMenusModule]);
+  const config = await bot.settingsOf('rolemenus');
+  await roleMenusModule.actions?.publish?.(bot.context, GUILD, { name: 'colours' }, actorOf(), config);
+  bot.world.members.set(TARGET, { roles: [ROLE_B] });
+  const messageId = bot.posts(TEXT_CHANNEL)[0]?.id;
+  const react = (type: string, emoji: object) =>
+    bot.send(type, { guild_id: GUILD, message_id: messageId, user_id: TARGET, emoji });
+  let asked = 0;
+  const prepare = bot.database.prepare.bind(bot.database);
+  bot.database.prepare = (sql) => (asked++, prepare(sql));
+  await react('MESSAGE_REACTION_ADD', { name: '🔴' });
+  await react('MESSAGE_REACTION_REMOVE', { name: 'blue', id: '900000000000000099' });
+  assert.deepEqual(bot.world.members.get(TARGET)?.roles, [ROLE_B], 'the buttons alone change its roles');
+  assert.equal(asked, 0);
+});
+
+test('role menus: an emoji set with the sign some keyboards end it with is the same emoji', async () => {
+  const options = [{ role: ROLE_A, label: 'Star', emoji: '⭐\uFE0F' }];
+  const bot = await standCommunity({ rolemenus: { menus: [{ ...MENU, style: 'reactions', options }] } }, [
+    roleMenusModule,
+  ]);
+  const config = await bot.settingsOf('rolemenus');
+  await roleMenusModule.actions?.publish?.(bot.context, GUILD, { name: 'colours' }, actorOf(), config);
+  bot.world.members.set(TARGET, { roles: [] });
+  const reaction = { message_id: bot.posts(TEXT_CHANNEL)[0]?.id, user_id: TARGET, emoji: { name: '⭐' } };
+  await bot.send('MESSAGE_REACTION_ADD', { guild_id: GUILD, ...reaction });
+  assert.deepEqual(bot.world.members.get(TARGET)?.roles, [ROLE_A]);
+});
+
+test('role menus: where one is chosen at a time, a new role Discord refuses leaves the member the one they had', async () => {
+  const bot = await standCommunity({}, []);
+  bot.world.members.set(TARGET, { roles: [ROLE_A] });
+  bot.world.refusedRoles.add(ROLE_B);
+  for (const how of ['press', 'pick'] as const) {
+    const change = await applyChoice(bot.context, GUILD, TARGET, [ROLE_A], { ...MENU, mode: 'unique' }, [ROLE_B], how);
+    assert.deepEqual([change.given, change.taken, change.notGiven, change.notTaken], [[], [], [ROLE_B], []], how);
+    assert.deepEqual(bot.world.members.get(TARGET)?.roles, [ROLE_A]);
+  }
+});
+
 test('role menus: a reaction from a member Discord cannot read changes no role', async () => {
   const menus = [{ ...MENU, style: 'reactions', mode: 'unique' }];
   const bot = await standCommunity({ rolemenus: { menus } }, [roleMenusModule]);

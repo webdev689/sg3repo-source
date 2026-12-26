@@ -109,14 +109,16 @@ impl Rifle {
         out.number("step", self.step);
         out.whole("rounds", self.rounds);
         out.whole("burst", self.burst);
-        out.number("think", self.think);
-        point(out, "course", &self.course);
-        if let Some(mark) = self.trail {
-            point(out, "trail", &mark);
-        } else {
-            out.null("trail");
-        }
-        out.number("guard", self.guard);
+        out.unseen(|out| {
+            out.number("think", self.think);
+            point(out, "course", &self.course);
+            if let Some(mark) = self.trail {
+                point(out, "trail", &mark);
+            } else {
+                out.null("trail");
+            }
+            out.number("guard", self.guard);
+        });
     }
 
     /// What his gun sounds like from where he stands.

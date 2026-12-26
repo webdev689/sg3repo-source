@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { planTrail } from './trails.ts';
 
-const dry = { water: 0, height: () => 12, roadDistance: () => Infinity };
+const dry = { radius: 768, water: 0, height: () => 12, roadDistance: () => Infinity };
 
 test('the same road gives the same covered shortcut, including the two off-grid pad centres', () => {
   const start = { x: -261.3, z: 0.6 },

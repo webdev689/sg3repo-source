@@ -84,6 +84,14 @@ const round: readonly (readonly [number, number])[] = Array.from({ length: (2 * 
   return [(n % wide) - clear, Math.floor(n / wide) - clear] as const;
 }).filter(([i, j]) => Math.hypot(i, j) <= clear + 0.2);
 
+/** The steps east and south to the four samples beside one. */
+const sideways = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
 /** Why nobody lands at a point. */
 export type Refusal =
   | 'Past the edge'
@@ -161,20 +169,16 @@ export class OpenGround extends Samples {
   }
   /** The sample some steps east and south of one, or -1 off the square. */
   step(id: number, east: number, south: number) {
-    const [i, j] = [(id % this.side) + east, Math.floor(id / this.side) + south];
-    return Math.min(i, j) < 0 || Math.max(i, j) >= this.side ? -1 : j * this.side + i;
+    const i = (id % this.side) + east,
+      j = Math.floor(id / this.side) + south;
+    return i < 0 || j < 0 || i >= this.side || j >= this.side ? -1 : j * this.side + i;
   }
   /** Marks what can be reached from a sample, and says how much that is. `mark` takes the place of `from`. */
   flood(start: number, from: number, mark: number, room = this.room) {
     const queue = [start];
     room[start] = mark;
     for (const id of queue)
-      for (const [i, j] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const) {
+      for (const [i, j] of sideways) {
         const next = this.step(id, i, j);
         if (next < 0 || room[next] !== from || !this.clear(id, i, j)) continue;
         room[next] = mark;
@@ -246,18 +250,20 @@ export function circles(region: Region, r: () => number): XZ[] {
     const [x, z] = [((id % wide) - count) * grain, (Math.floor(id / wide) - count) * grain];
     walks[id] = Number(region.height(x, z) > 0.3 && !steep(x, z));
   }
-  const found: { at: XZ; open: number; places: number }[] = [];
+  // The middles are whole samples apart, so each has the same samples round it, that many on from its own.
+  const found: { at: XZ; open: number; places: number }[] = [],
+    far = radius / grain,
+    past = -limit / grain - Math.floor(-limit / grain),
+    under: number[] = [];
+  for (let v = Math.ceil(past - far); v <= past + far; v++)
+    for (let u = Math.ceil(past - far); u <= past + far; u++)
+      if (Math.hypot(u - past, v - past) <= far) under.push(v * wide + u);
   for (let x = -limit; x <= limit; x += 48)
     for (let z = -limit; z <= limit; z += 48) {
-      let [all, open] = [0, 0];
-      const [i, j, far] = [x / grain, z / grain, radius / grain];
-      for (let u = Math.ceil(i - far); u <= i + far; u++)
-        for (let v = Math.ceil(j - far); v <= j + far; v++) {
-          if (Math.hypot(u - i, v - j) > far) continue;
-          all++;
-          open += walks[(v + count) * wide + u + count] ?? 0;
-        }
-      found.push({ at: { x, z }, open: open / all, places: placesOf(region, { x, z }, edge - 40).length });
+      const middle = (Math.floor(z / grain) + count) * wide + Math.floor(x / grain) + count;
+      let open = 0;
+      for (const on of under) open += walks[middle + on]!;
+      found.push({ at: { x, z }, open: open / under.length, places: placesOf(region, { x, z }, edge - 40).length });
     }
   const enough = Math.min(5, Math.max(...found.map(({ places }) => places))),
     fit = found.filter(({ places }) => places >= enough),
@@ -292,7 +298,7 @@ const camped = (of: Pick<SortiePlan, 'camps'> | number) =>
 /** A circle's ground with what stands on it, and all of it a squad could come down on, a few metres apart; nothing
  *  where too little of it can be walked. */
 export function openGround(region: Region, centre: XZ) {
-  const parts = partsWithin(region, (at) => distance(at, centre) < radius + 8),
+  const parts = partsWithin(region, centre, radius + 8, (at) => distance(at, centre) < radius + 8),
     ground = new OpenGround(region, centre, parts);
   // Water or a cliff can part a circle: the mission's is the widest part of it.
   let [widest, most] = [-1, 0];

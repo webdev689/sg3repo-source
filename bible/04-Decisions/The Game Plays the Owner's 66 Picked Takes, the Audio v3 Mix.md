@@ -14,6 +14,6 @@ Asked whether the 66 takes in the v3 mix (`Stargrim-Selected-Audio-v3.zip`) are 
 - The game plays the 66 takes of the v3 mix, at their saved levels.
 - The takes are no longer an open proposal.
 
-Links: [[The Hollow Orbit's Parts]], [[Checking the Stargrim Builds]], [[The Stargrim Builds' Proposals]]
+Links: [[The Score and the Sounds]], [[Checking the Stargrim Builds]], [[The Stargrim Builds' Proposals]]
 
 Replaced by [[The Original Audio v15 Mix]].

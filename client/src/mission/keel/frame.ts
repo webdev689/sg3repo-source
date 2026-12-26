@@ -2,6 +2,7 @@
 // 20-byte vertex, the ship's gzipped buffer, which groups a frame draws, and the camera's basis and focal lengths.
 
 import type { Orbit } from '../../gpu/bridge.ts';
+import type { Slot } from './pixels.ts';
 
 /** One draw of a ship: a run of its triangles, shown by its module slot's tier, in a zone of the deck. */
 export interface Group {
@@ -39,11 +40,6 @@ export const VERTEX: GPUVertexBufferLayout = {
     { shaderLocation: 2, offset: 16, format: 'unorm8x4' },
   ],
 };
-
-/** The bytes of a gzipped stream. */
-export function inflate(stream: ReadableStream<BufferSource>): Promise<ArrayBuffer> {
-  return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-}
 
 /** Whether the ship carries `g`: fixed, or fitted at its slot's level. What a basic slot shows goes with its first
  *  upgrade, and each level keeps what the ones before it added. */
@@ -115,10 +111,15 @@ export function look({
 }
 
 /** Keep the passage, crew recess, Operations and hangar at their authored coordinates.
- *  The first threshold feet are at -5.126, the old bay furniture starts at -5.78. */
-export function joinedDeck<T extends { groups: Group[]; blocks?: readonly { z: number }[] }>(deck: T) {
+ *  The first threshold feet are at -5.126, the old bay furniture starts at -5.78.
+ *  The bay's glazing alone showed the painted sky, the dearest tile of the atlas, so that is not painted either. */
+export function joinedDeck<
+  T extends { groups: Group[]; blocks?: readonly { z: number }[]; atlas: { tiles: Readonly<Record<string, Slot>> } },
+>(deck: T) {
+  const tiles = Object.fromEntries(Object.entries(deck.atlas.tiles).filter(([key]) => key !== 'sky'));
   return {
     ...deck,
+    atlas: { ...deck.atlas, tiles },
     groups: deck.groups.filter((g) => g.zone !== 'command'),
     blocks: deck.blocks?.filter((b) => b.z >= -5.5) ?? [],
   };

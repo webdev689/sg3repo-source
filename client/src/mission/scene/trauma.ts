@@ -26,6 +26,8 @@ type Boot = Spot & { born: number; direction: number; strength: number };
 const deposits = new WeakMap<Particle[], Trauma>();
 export const surfaceFor = (fx: Particle[]) => deposits.get(fx);
 export const dryTime = 22;
+/** How many bodies' wounds and pools are kept: more than a fight fells round one place. */
+const BODIES = 256;
 
 // First body or knee contact on each Deaths v2 strip. The impact starts at cel one.
 // A follow-up can ground the body before that contact, but never before the hit.
@@ -176,6 +178,12 @@ export class Trauma {
       [this.prints, 48],
     ] as const) {
       if (list.length > limit) list.splice(0, list.length - limit);
+    }
+    // A body still in the roster would lay its pool again, so the oldest of those that have left it go first.
+    for (const kept of [this.pools, this.wounds]) {
+      if (kept.size <= BODIES) continue;
+      const here = new Set(s.host.map(({ id }) => id));
+      for (const id of kept.keys()) if (kept.size > BODIES && !here.has(id)) kept.delete(id);
     }
   }
 

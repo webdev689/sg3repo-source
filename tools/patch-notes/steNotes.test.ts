@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { LINES_MOST, LINE_MOST } from '../../shared/patchNoteFile.ts';
 import {
   NOT_A_VERB,
   STE_INSTRUCTION_MOST,
@@ -65,6 +66,13 @@ test('a list item holds six sentences at most, and a full stop in a number or af
     'The bell rings 1.5s later now.',
     'Tools, e.g. the axe, wear less.',
   ]);
+});
+
+test('no more items, and none longer, than the launcher shows', () => {
+  const items = (count: number) => Array.from({ length: count }, () => '- Ships sail.').join('\n');
+  assert.deepEqual([rules(items(LINES_MOST)), rules(items(LINES_MOST + 1))], [[], ['cut']]);
+  const long = (count: number) => `- ${'Ships sail. '.repeat(3)}**${'x'.repeat(count - 36)}**`;
+  assert.deepEqual([rules(long(LINE_MOST)), rules(long(LINE_MOST + 1))], [[], ['cut']]);
 });
 
 test('no semicolon: STE writes two sentences', () => {
@@ -168,7 +176,7 @@ test('the check runs as a program: 1 with each finding named, 0 where the notes 
   const root = fileURLToPath(REPO);
   const broken = runCheck(root, described("- Picking a lock doesn't cost anything."));
   assert.equal(broken.status, 1);
-  assert.match(broken.stdout, /break STE in 2 places/);
+  assert.match(broken.stdout, /break STE, or are cut, in 2 places/);
   assert.match(broken.stdout, /"Picking" is an -ing form/);
   assert.match(broken.stdout, /"doesn't" is a contraction/);
   const kept = runCheck(root, described('- You now pick a lock in a game. A pick that breaks is gone.'));

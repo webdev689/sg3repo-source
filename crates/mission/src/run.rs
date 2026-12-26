@@ -534,7 +534,7 @@ impl Run {
             return;
         }
         if self.rides_in().is_some() {
-            return self.hull_takes([x, z], amt);
+            return self.hull_takes(cause, [x, z], amt);
         }
         if self.harm_mate(cause, amt) {
             return;

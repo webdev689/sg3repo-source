@@ -17,7 +17,8 @@ export interface Planet {
   readonly regions: readonly string[];
 }
 
-const HOLDERS: Readonly<Record<string, Holder>> = {
+/** Who holds a region, by the letter it is written with. */
+export const HOLDERS: Readonly<Record<string, Holder>> = {
   'C': 'Crimson',
   'J': 'Jovian',
   'S': 'Saturnian',

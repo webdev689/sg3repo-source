@@ -25,7 +25,7 @@ export const MARKUP = `<canvas id="overlay" aria-hidden="true"></canvas>
 <div id="loading" role="status">ACQUIRING SIGNAL</div>`;
 
 /** ChatGPT's style, but for its faces, which `faces` brings, and its portrait's pixels, which `showEven` sizes. */
-const CHATGPT = `:root{--ice:#95d8d7;--sand:#ecba75;--fg:#f2efdf;--dim:#b8c3ca;--line:#324453;--deep:#09111c;--gold:#ffd493;--rail:#162533;--dark:#070d16;color-scheme:dark}
+const CHATGPT = `:root{--ice:#95d8d7;--sand:#ecba75;--fg:#f2efdf;--dim:#b8c3ca;--line:#324453;--gold:#ffd493;--rail:#162533;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body,html{background:#030609;color:var(--fg);margin:0;overflow:hidden;height:100%;user-select:none;-webkit-user-select:none}

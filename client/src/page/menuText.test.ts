@@ -17,6 +17,7 @@ import { effectDetails } from './weaponEffects.ts';
 import { pauseBeacon, pausedCard, pauseGun, pauseVessel } from './menuPauseText.ts';
 import { pauseObjective } from './introObjective.ts';
 import { phases, stageOf } from '../platform/introStage.ts';
+import { missionNames } from '../platform/warWords.ts';
 import { completeCard, defeatCard, freshPrefs, memoryOf } from './menuText.ts';
 
 test('a command memory carries the family and shelter without an equipment grant', () => {
@@ -312,11 +313,8 @@ test('the pack offers a reload or draw only when a carried gun can be used on re
   const primary = { name: 'Rifle', icon: 3, mag: 20, feed: 'Rounds', ammo: 11, active: true, action: 'idle' };
   const support = { ...primary, name: 'Gatling', active: false };
   const run = deployedAt('boss', { primary, support, canOperate: true });
-  const items = packItems(run);
-  assert.deepEqual(
-    items.slice(0, 2).map((item) => item.action),
-    ['reload', 'secondary'],
-  );
+  assert.equal(packItems(run)[0]?.action, 'reload');
+  assert.equal(packItems({ ...run, primary: { ...primary, active: false } })[0]?.action, 'primary');
   assert.equal(packItems({ ...run, primary: { ...primary, ammo: 20 } })[0]?.action, undefined);
   assert.ok(packItems({ ...run, canOperate: false }).every((item) => !item.action));
   assert.deepEqual(packItems({ ...run, step: 'orbit' }), []);
@@ -336,12 +334,10 @@ test('only the in-hand gun with a field snapshot offers weapon inspection', () =
   const run = deployedAt('boss', { primary, support, canOperate: true });
   const items = packItems(run);
   assert.equal(items[0]?.effects, effects);
-  assert.equal(items[1]?.effects, undefined);
   assert.equal(items[0]?.action, 'reload');
   assert.match(pausedCard(run, freshPrefs(false)), /id="inspectBuffs" aria-controls="packBuffs"/);
   const swapped = packItems({ ...run, primary: { ...primary, active: false }, support: { ...support, active: true } });
   assert.equal(swapped[0]?.effects, undefined);
-  assert.equal(swapped[1]?.effects, effects);
   const carried = pausedCard(
     { ...run, primary: { ...primary, active: false }, support: { ...support, active: true }, inspectBuffs: true },
     freshPrefs(false),
@@ -529,8 +525,8 @@ test('the field pack and debrief ignore retired stock without converting it to m
   const field = { credits: 317, alloy: 38, plate: [2, 1, 2, 1, 2], medkit: [1, 2, 1, 0, 0] };
   const run = deployedAt('boss', { primary, support, haul: { bank, field } });
   const items = packItems(run).filter((item) => item.available);
-  assert.equal(items.length, 8);
-  assert.equal(new Set(items.map((item) => item.id)).size, 8);
+  assert.equal(items.length, 7);
+  assert.equal(new Set(items.map((item) => item.id)).size, 7);
   const loot = items.filter((item) => item.id.startsWith('Loot'));
   assert.equal(loot.length, 5);
   assert.ok(loot.every((item) => !item.action && item.detail.includes('Carried')));
@@ -618,7 +614,7 @@ test('equipped items stay out of the field pack and stats follow each weapon def
     ['Lootcredits0', 'Lootalloy0', 'Lootmedkit2', 'Lootmedkit1', 'Lootmedkit0'],
   );
   assert.match(inspectItem(items[0]!), /Magazine.*188 RPM.*1.56 s/);
-  assert.match(inspectItem(items[1]!), /500 RPM.*2.72 s/);
+  assert.match(inspectItem(packItems({ ...run, primary: support })[0]!), /500 RPM.*2.72 s/);
   assert.match(inspectItem(bag[2]!), /Rare Medpatch.*Utility × 3\/3 · 75% max HP/);
   assert.equal(bag.find((i) => i.id === 'Lootcredits0')?.count, '37');
   assert.equal(field.credits, 37);
@@ -766,4 +762,15 @@ test('an uncreated commander stays anonymous while the assigned survivor carries
   assert.match(pauseView(field, 0), /Vesper[\s\S]*data-field-actor/);
   assert.match(pauseView(field, 1), /Commander silhouette/);
   assert.doesNotMatch(field, /commanderActor|data-command-face|ccOpen|ccCard|Unassigned|Jovian/);
+});
+
+test('a mission’s soldier shows their own faction, never the opening’s search team', () => {
+  for (const place of Object.values(missionNames)) {
+    const run = deployedAt('operation', { place, soldier: lead, fieldTeam: 'Search Four' });
+    const card = pausedCard(run, freshPrefs(false));
+    assert.match(card, /<small>Faction<\/small><strong>Jovian<\/strong>/, place);
+    assert.doesNotMatch(card, /Search Four|Assignment/, place);
+    assert.ok(card.includes(`<span class="sfPennant" aria-hidden="true">${factionGlyph('Jovian')}`), place);
+    assert.match(pauseView(card, 0), /data-field-actor/, 'the live soldier still fills the panel');
+  }
 });

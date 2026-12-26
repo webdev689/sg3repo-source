@@ -131,7 +131,7 @@ test('pause keeps aid for other players and shows orders only for the local comm
     const company = { seat: 0, names: ['One', 'Two'], owners: [0, 1, owner], level: 1 };
     const { shell, send, asked } = withSquad({ ...squad, mates }, { ...pack, company, context: 'deployment' });
     const run = shell.run!;
-    const pause = pausedOf(KIT, run, run.profile, { touch: false, pad: false, storable: true });
+    const pause = pausedOf(KIT, run, run.profile, { touch: false, pad: false });
     assert.ok(pause.squad);
     assert.equal(pause.canOrder, canOrder);
     send(key('t'));

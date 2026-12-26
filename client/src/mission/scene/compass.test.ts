@@ -38,16 +38,14 @@ test('the two ground relays keep their wrist IDs through selection, reordering, 
   );
   run.p.x = 33;
   run.p.z = -129;
-  run.sites[1]!.progress = 0.6;
   assert.equal(navigation(run).current, run.sites[1]);
-  assert.equal(navigation(run).waypoints[0]!.progress, 0.6);
   assert.equal(navigation(run).waypoints[0]!.id, 2);
-  run.sites[1]!.linked = true;
+  run.sites = [run.sites[0]!, { ...run.sites[1]!, linked: true }];
   assert.deepEqual(
     navigation(run, 1).waypoints.map((m) => m.id),
     [1],
   );
-  run.sites[0]!.linked = true;
+  run.sites = run.sites.map((site) => ({ ...site, linked: true }));
   run.p.x = 0;
   run.p.z = -101;
   assert.equal(navigation(run).ready, true);
@@ -58,7 +56,7 @@ test('the two ground relays keep their wrist IDs through selection, reordering, 
   run.host = [
     { t: 1, hp: 10, x: 0, z: -125 },
     { t: 2, hp: 8, x: 5, z: -101 },
-  ] as Run['host'];
+  ] as unknown as Run['host'];
   const contact = navigation(run);
   assert.equal(contact.ready, false);
   assert.deepEqual(
@@ -92,7 +90,7 @@ test('compass wraps north and separates coincident targets while preserving thei
 });
 test('three places behind one another each keep a readable pin, in order, wherever they lie', () => {
   const rad = Math.PI / 180,
-    three = [3, 1, 2].map((id) => ({ id, bearing: (60 + id) * rad, distance: 9, focus: id === 1, progress: 0 }));
+    three = [3, 1, 2].map((id) => ({ id, bearing: (60 + id) * rad, distance: 9, focus: id === 1 }));
   for (const turn of [0, 60, 61.5, 160, 200, 300]) {
     const at = pins(turn * rad, three).map(({ x }) => x);
     assert.ok(
@@ -127,7 +125,7 @@ test('an interior compass pin leads around a bulkhead, using the next traversabl
 test('the boss pin follows the Bulwark and the air strike retains the wrist transmat destination', () => {
   const run = yard();
   run.step = 'boss';
-  run.host = [{ kind: 'bulwark', x: 10, z: -89, t: 1, hp: 8 }] as Run['host'];
+  run.host = [{ kind: 'bulwark', x: 10, z: -89, t: 1, hp: 8 }] as unknown as Run['host'];
   const target = navigation(run).waypoints[0]!;
   assert.equal(target.threat, 'boss');
   assert.equal(target.bearing, Math.PI / 2);
@@ -209,9 +207,9 @@ test('a waypoint shows by its shape whether it is the nearest, another, the trac
 
 test('a staged relay guard holds back the transmat bearing without disclosing a hidden enemy', () => {
   const run = yard();
-  for (const site of run.sites) site.linked = true;
+  run.sites = run.sites.map((site) => ({ ...site, linked: true }));
   run.p.z = -101;
-  run.host = [{ t: -0.1, hp: 10, x: 5, z: -101 }] as Run['host'];
+  run.host = [{ t: -0.1, hp: 10, x: 5, z: -101 }] as unknown as Run['host'];
   assert.deepEqual(navigation(run).waypoints, []);
   assert.equal(navigation(run).ready, false);
   run.host[0]!.t = 0;

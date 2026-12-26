@@ -8,8 +8,7 @@ pub const TICK_HZ: u32 = 60;
 /// One tick, in seconds.
 pub const TICK_SECONDS: f64 = 1.0 / TICK_HZ as f64;
 
-/// The most inputs a page's message holds: the newest, sent again each time with those before it not yet answered
-/// for, so a message lost costs nothing.
+/// The most inputs a page's message holds, one after another. The room passes over those it has.
 pub const INPUTS_MOST: usize = 8;
 /// The most bytes one input's acts may have as JSON: far past the most a tick takes (a look confirmed, about 90).
 pub const ACTS_MOST: usize = 256;

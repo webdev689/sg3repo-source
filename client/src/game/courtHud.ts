@@ -245,7 +245,7 @@ export function street(
   const faceSpeaker = route?.arrived && (city.target < 4 || city.target >= 6) && Math.abs(route.angle) > 0.66;
   const pin =
     route && (!route.arrived || faceSpeaker)
-      ? [{ bearing: player.yaw + route.angle, distance: route.distance, id: 0, progress: 0, focus: true }]
+      ? [{ bearing: player.yaw + route.angle, distance: route.distance, id: 0, focus: true }]
       : [];
   drawCompass(ctx, tape, player.yaw, pin);
   if (dest && (!route?.arrived || faceSpeaker)) {

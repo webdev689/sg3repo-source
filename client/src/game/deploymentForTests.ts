@@ -1,4 +1,6 @@
 // A deployed mission in the real rules, for the tests.
+import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
+import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import type { Goer } from '../platform/briefing.ts';
 import { missionFrom } from '../rules/mission.ts';
@@ -23,6 +25,12 @@ const { alone, askedMission, Deployment, groundOf, supplied } = await import('./
 export const OPTIONS = { assist: false, story: false, steady: false };
 const FILE = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Dorset' };
 const pen = {} as FieldG;
+
+/** Three of a crew, as the briefing's page names them. */
+export const squad: Goer[] = [0, 1, 2].map((variant) => {
+  const record = openingRecruit('Mercer', { seed: variant + 5, points: 0, kills: 0 });
+  return { record: starfarerRecord(record, 'Mercer')!, gun: { foundry: 'Jovian', variant: variant * 2, sight: 0 } };
+});
 
 /** The mission an address asks for, in the rules of `module`, played alone with whoever goes down. */
 export function flight(module: WebAssembly.Module, search: string, file: unknown = FILE, goers: readonly Goer[] = []) {

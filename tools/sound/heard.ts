@@ -1,6 +1,11 @@
 // How a sound comes across: how long it takes to hit, how long it lasts, and how loud the ear hears it. Two sounds of
 // one peak can be 10 dB apart to the ear, as a long crunch is from a tap, so each is weighed as broadcasters weigh
 // loudness (ITU-R BS.1770: a filter for the head and the ear's own fall-off, over its loudest 0.4 s).
+import { SOUNDS, type Note, type Sound } from '../../client/src/platform/soundSheet.ts';
+
+/** A sound of the sheet with its notes, which the tools have and the built game does not. */
+export type Noted = Sound & Note;
+export const NOTED = SOUNDS as Readonly<Record<string, Noted>>;
 
 export interface Heard {
   /** Seconds until it first comes within 6 dB of its loudest. */

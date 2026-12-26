@@ -53,8 +53,7 @@ piece and 30, 50 and 80 for its ranks ([[Everything a Commander Earns Is a Long 
 What each rank of the other pieces gives was settled later:
 [[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]].
 
-Where Alloy comes from is a decision of its own: [[Alloy Is Found Only on Missions, by Hand]]. What is left open is in
-[[What the Vessel Unlocks and Upgrades]].
+Where Alloy comes from is a decision of its own: [[Alloy Is Found Only on Missions, by Hand]].
 
 Links: [[Ordnance Takes Its Numbers From Helldivers 2]],
 [[The Vessel's Console Holds the Crew, and Its Screen the Ship]], [[The Vessel's Stations]],

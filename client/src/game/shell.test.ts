@@ -6,6 +6,7 @@ import { stageOf } from '../platform/introStage.ts';
 import { inMission, pauseContext } from '../platform/missionAccess.ts';
 import type { MissionAct } from '../rules/input.ts';
 import { controls, hear } from './controls.ts';
+import type { FieldRun } from './menuState.ts';
 import { fileOf, key, LOOK, padOf, painted, pointer, PREFS, runAt, scene, shellAt, VIEW } from './shellForTests.ts';
 
 test('a scene cues the score, sets the skip button, the practice keys and the canvas, and opens its menu', () => {
@@ -24,7 +25,7 @@ test('a scene cues the score, sets the skip button, the practice keys and the ca
   assert.equal(shell.route, 'account');
   assert.deepEqual(said.at(-1), {
     kind: 'menu',
-    menu: { kind: 'account', storable: true, online: true, discord: false },
+    menu: { kind: 'account', online: true, discord: false },
     prefs: PREFS,
   });
   clear();
@@ -65,6 +66,22 @@ test("the run's hooks: a sound with a voice plays, the crossing's end pauses the
     menu: { kind: 'complete', vesselName: 'Iron Vow', practice: false },
     prefs: PREFS,
   });
+});
+
+test("a shared mission's end said twice opens its card once, and one that ended otherwise opens its own", () => {
+  const { shell, said, clear } = shellAt('search');
+  const ends = (kind: 'defeat' | 'finish', how: string, t: number) => {
+    clear();
+    const sortie = { outcome: how, jobs: [], calls: [], exit: { phase: 'shut' }, t } as unknown as NonNullable<
+      FieldRun['sortie']
+    >;
+    shell.stepped(runAt('operation', { sortie, dead: how === 'down' }), [{ kind }]);
+    return said.flatMap((out) => (out.kind === 'menu' && out.menu?.kind === 'outcome' ? [out.menu.how] : []));
+  };
+  assert.deepEqual(ends('defeat', 'down', 60), ['down']);
+  assert.deepEqual(ends('defeat', 'down', 60.4), []);
+  assert.deepEqual(ends('finish', 'out', 61), ['out']);
+  assert.deepEqual(ends('finish', 'out', 61.4), []);
 });
 
 test("keys between ticks are the next tick's acts, taken once; a key held repeats no act", () => {
@@ -518,7 +535,7 @@ test('a solo campaign names its pilot in the current room without requesting cre
   shell.stepped(runAt('account'), [scene('account', 'crossing')]);
   assert.deepEqual(said.at(-1), {
     kind: 'menu',
-    menu: { kind: 'account', storable: true, online: false, discord: false },
+    menu: { kind: 'account', online: false, discord: false },
     prefs: PREFS,
   });
   clear();

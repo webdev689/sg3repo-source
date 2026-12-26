@@ -6,7 +6,7 @@ import { FLOATS, box, rod } from '../render/geometry.ts';
 import { burrow, crown, gateposts, gridLink } from './districts.ts';
 import { worn } from './ecology.ts';
 import { escorts } from './escorts.ts';
-import { distance, gridOf, step } from './land.ts';
+import { distance, gridOf, step, type XZ } from './land.ts';
 import { outcrops } from './outcrops.ts';
 import type { Region } from './regions.ts';
 import { drawLandmark } from './settlements.ts';
@@ -86,12 +86,18 @@ class Stands {
   }
   /** The corners of what a maker of triangles made, each once. */
   private made(triangles: readonly number[]) {
-    const corners = new Map<string, Point>();
+    const corners: Point[] = [],
+      names: string[] = [];
     for (let i = 0; i < triangles.length; i += FLOATS) {
-      const point: Point = [triangles[i]!, triangles[i + 1]!, triangles[i + 2]!];
-      corners.set(point.map((v) => v.toFixed(3)).join(), point);
+      const [x, y, z] = [triangles[i]!, triangles[i + 1]!, triangles[i + 2]!];
+      // Most come again just as they were, and a number is slow to write out.
+      if (corners.some(([u, v, w]) => u === x && v === y && w === z)) continue;
+      const name = [x, y, z].map((v) => v.toFixed(3)).join(),
+        known = names.indexOf(name);
+      if (known < 0) names.push(name);
+      corners[known < 0 ? corners.length : known] = [x, y, z];
     }
-    this.shape([...corners.values()]);
+    this.shape(corners);
   }
   readonly pen: Pick<G, 'box' | 'rod' | 'tri' | 'quad'> = {
     box: (x, y, z, w, h, d, color, ry = 0, rx = 0, rz = 0) => {
@@ -156,20 +162,45 @@ function rockOver(region: Region, stands: Stands) {
   }
 }
 
-/** What stands at the region's open places and on its open ground, by what it belongs to. */
-export function structures(region: Region): { of: string; stands: Stand[] }[] {
-  const { terrain } = region.province,
-    all: { of: string; stands: Stand[] }[] = [];
-  const drawn = (of: string, paint: (g: G, stands: Stands) => void) => {
-    const stands = new Stands(region);
-    paint(stands.pen as G, stands);
-    all.push({ of, stands: outer(stands.found) });
+/** What stands in one place. */
+export interface Standing {
+  readonly of: string;
+  /** Which of a region's tiles rocks lie on. */
+  readonly tile?: number;
+  readonly at: XZ;
+  /** No solid here has its middle further than this from `at`, metres. */
+  readonly far: number;
+  /** Its solids, made once they are first asked for: a mission needs only those near it. */
+  readonly stands: readonly Stand[];
+}
+function standing(place: Omit<Standing, 'stands'>, make: () => readonly Stand[]): Standing {
+  let made: readonly Stand[] | undefined;
+  return {
+    ...place,
+    get stands() {
+      return (made ??= make());
+    },
   };
+}
+
+/** What stands at the region's open places and on its open ground, by what it belongs to. */
+export function structures(region: Region): Standing[] {
+  const { terrain } = region.province,
+    all: Standing[] = [],
+    everywhere = { at: { x: 0, z: 0 }, far: Infinity };
+  const drawn = (place: Omit<Standing, 'stands'>, paint: (g: G, stands: Stands) => void) =>
+    all.push(
+      standing(place, () => {
+        const stands = new Stands(region);
+        paint(stands.pen as G, stands);
+        return outer(stands.found);
+      }),
+    );
   for (const h of region.landmarks) {
     // A city and a village have their own solids, by the building.
     if (h.city || h.kind === 'village' || h.kind === 'overrun') continue;
-    drawn(h.kind, (g, stands) => {
-      drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, terrain, h.radius);
+    drawn({ of: h.kind, at: h, far: h.radius + 40 }, (g, stands) => {
+      drawLandmark(g, h, terrain);
       if (h.kind !== 'convoy') return;
       const { p, mirror } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
       for (const [u, w, turn] of escorts) {
@@ -178,39 +209,36 @@ export function structures(region: Region): { of: string; stands: Stand[] }[] {
       }
     });
   }
-  drawn('gatepost', (g) => {
+  drawn({ of: 'gatepost', ...everywhere }, (g) => {
     for (const h of region.landmarks) if (h.kind !== 'platform' && !h.city) gateposts(g, region, h);
   });
-  drawn('mast', (g) => gridLink(g, region));
-  if (region.tunnel.length) drawn('tunnel', (_, stands) => rockOver(region, stands));
-  region.sites.forEach((s) =>
-    drawn('site' + s.id, (g) => {
+  drawn({ of: 'mast', ...everywhere }, (g) => gridLink(g, region));
+  if (region.tunnel.length) drawn({ of: 'tunnel', ...everywhere }, (_, stands) => rockOver(region, stands));
+  for (const s of region.sites)
+    drawn({ of: 'site' + s.id, at: s, far: 80 }, (g) => {
       drawYard(g, s, region.seed + s.id, terrain);
       drawSite(g, s.kind, s.x, s.y, s.z, s.angle, region.seed + s.id * 1111);
-    }),
-  );
+    });
   const { extent, count } = gridOf(region),
     chunk = 32,
+    wide = chunk * step,
     tiles = (count - 1) / chunk,
     wear = worn(region),
-    rocks = new Stands(region),
     nothing = { sprite() {}, tri() {}, quad() {} } as unknown as G;
-  for (let id = 0; id < tiles * tiles; id++) {
-    const corner = (v: number) => v * chunk * step - extent;
-    withFieldSeed(region.seed + 19391 * id, () =>
-      outcrops(
-        nothing,
-        region,
-        wear,
-        corner(id % tiles),
-        corner(Math.floor(id / tiles)),
-        chunk * step,
-        id,
-        false,
-        (rock) => rocks.add(rock),
-      ),
+  for (let tile = 0; tile < tiles * tiles; tile++) {
+    const [west, north] = [(tile % tiles) * wide - extent, Math.floor(tile / tiles) * wide - extent],
+      at = { x: west + wide / 2, z: north + wide / 2 };
+    // Half across the tile from corner to corner, and as far past it as its rocks are strewn.
+    const place = { of: 'rock', tile, at, far: wide * Math.SQRT1_2 + 60 };
+    all.push(
+      standing(place, () => {
+        const rocks = new Stands(region);
+        withFieldSeed(region.seed + 19391 * tile, () =>
+          outcrops(nothing, region, wear, west, north, wide, tile, false, (rock) => rocks.add(rock)),
+        );
+        return rocks.found;
+      }),
     );
   }
-  all.push({ of: 'rock', stands: rocks.found });
   return all;
 }

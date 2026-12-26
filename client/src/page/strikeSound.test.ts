@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SOUNDS, takesOf } from '../platform/soundSheet.ts';
-import { STRIKE_SOUNDS, type StrikeSound } from '../platform/strikeSounds.ts';
+import { MASTIFF_SHEET, STRIKE_SOUNDS, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { Sample } from './audioBank.ts';
 import type { Buses } from './scoreMixer.ts';
 import { testBuffer } from './scoreForTests.ts';
@@ -74,11 +74,21 @@ test('every sound of a strike plays, and one whose recording is missing plays no
   }
 });
 
-test('all of their recordings are fetched before the first is called for', async () => {
+test('all of their recordings are fetched before the first is called for, but for the Mastiff’s', async () => {
   const { sounds, fetched } = studio();
   await sounds.prepare();
   for (const name of STRIKE_SOUNDS)
-    for (const id of takesOf(SOUNDS[name]!)) assert.ok(fetched.includes(id), `${name}: ${id}`);
+    for (const id of takesOf(SOUNDS[name]!)) assert.equal(fetched.includes(id), !id.startsWith('mastiff.'), id);
+});
+
+test('the Mastiff’s sheet is fetched once one is due, and again by a sound of its that is missing', () => {
+  const { sounds, started, fetched } = studio(true);
+  sounds.play(MASTIFF_SHEET);
+  assert.deepEqual(fetched, ['mastiff.drive']);
+  sounds.play({ voice: 'strike.thud', far: 0, pan: 0 });
+  assert.equal(fetched.length, 1);
+  sounds.play({ voice: 'mastiff.step', far: 0, pan: 0 });
+  assert.deepEqual([fetched.length, started.length], [2, 0]);
 });
 
 test('a sound comes as late as it is far, and the jet is overhead when it is due', () => {
@@ -87,6 +97,16 @@ test('a sound comes as late as it is far, and the jet is overhead when it is due
   assert.deepEqual([soon.when, Math.round(soon.offset * 100)], [10, 68], 'it starts part of the way in');
   const late = heard({ voice: 'strike.flyby', after: 3 }).started[0]!;
   assert.deepEqual([Math.round(late.when * 100), late.offset], [1132, 0]);
+});
+
+test('a gun run due a while ago is heard from where it would be, and one already over not at all', () => {
+  for (const voice of ['strike.guns', 'strike.hits']) {
+    const whole = heard({ voice, after: 1 }).started[0]!;
+    assert.deepEqual([whole.when, whole.offset], [11, 0]);
+    const late = heard({ voice, after: -1 }).started[0]!;
+    assert.deepEqual([late.when, late.offset], [10, 1], voice);
+    assert.equal(heard({ voice, after: -20 }).started.length, 0, voice);
+  }
 });
 
 test('a near blast dulls the hearing until it is over, and a far one leaves it alone', () => {

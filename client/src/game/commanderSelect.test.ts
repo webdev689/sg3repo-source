@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { body } from '../../../shared/rustForTests.ts';
 import type { Commanders } from '../platform/messages.ts';
-import { commanderOf } from './commanderSelect.ts';
+import { commanderOf, KEPT_AT } from './commanderSelect.ts';
 import { controls, hear } from './controls.ts';
 import { fileOf, key, LOOK, padOf, runAt, scene, shellAt, VIEW } from './shellForTests.ts';
 
@@ -59,12 +60,10 @@ test("a file says its commander's name, look and checkpoint; one the rules would
   for (const file of [null, 'null', '{broken', '7', '{}', '{"alias":"a","save":"breach","look":{}}'])
     assert.equal(commanderOf(file), null, String(file));
   assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: 'toString' })), null);
-  // One kept at the intro's old ending resumes at the cut ring: its slot must not look empty.
-  for (const [kept, now] of [
-    ['extract', 'repair'],
-    ['commission', 'boarding'],
-  ])
-    assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: kept }))?.save, now);
+  // One kept at the intro's old ending resumes at the cut ring, as the rules read it: its slot must not look empty.
+  const read = [...body('steps.rs', 'saved_at').matchAll(/"(\w+)" => "(\w+)"/g)].map(([, kept, now]) => [kept!, now]);
+  assert.deepEqual(KEPT_AT, Object.fromEntries(read));
+  for (const [kept, now] of read) assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: kept }))?.save, now);
 });
 
 test('the title start shows the four slots, whose they are, and the chosen commander dressed', async () => {
@@ -88,6 +87,24 @@ test("the figure shown is met or not by the chosen commander's own story, never 
   assert.equal(figures.at(-1)?.intro?.commander, false);
   choose('choose', 1);
   assert.equal(figures.at(-1)?.intro?.commander, true);
+});
+
+test('the commander about to be played is past the intro or not by the slot chosen, and by the run with no screen up', async () => {
+  const done = fileOf({ alias: 'Mariner', save: 'orbit', cleared: true });
+  const { shell, choose, welcomed } = await opened([JSON.stringify(done), null, JSON_OF('Kestrel'), null]);
+  const { commanders } = shell;
+  assert.equal(commanders.cleared, true);
+  choose('choose', 1);
+  assert.equal(commanders.cleared, false, 'an empty slot is a new commander');
+  choose('choose', 0);
+  assert.equal(commanders.cleared, true);
+  choose('play', 2);
+  assert.equal(commanders.cleared, false, 'while the room is joined again as them');
+  welcomed();
+  assert.equal(shell.route, '');
+  assert.equal(commanders.cleared, false);
+  shell.stepped(runAt('title', { saved: done }), []);
+  assert.equal(commanders.cleared, true);
 });
 
 test('a commander in another slot joins the room again, and begins only once the room has their file', async () => {
@@ -337,7 +354,6 @@ test("a commander Discord keeps the account of is asked a callsign alone, and Se
   const form = said.findLast((each) => each.kind === 'menu' && each.menu !== null);
   assert.deepEqual(form?.kind === 'menu' && form.menu, {
     kind: 'account',
-    storable: true,
     online: true,
     discord: true,
   });

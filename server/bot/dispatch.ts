@@ -8,6 +8,7 @@ import type { Cache, CachedMember } from './cache.ts';
 import { createConfigCache, errorWords } from './kit.ts';
 import type { DispatchHandler } from './registry.ts';
 import type { EventData } from './modules/module.ts';
+import { inChannels, keepThreads } from './threads.ts';
 import {
   type Db,
   type ReadSettings,
@@ -46,7 +47,7 @@ export interface DispatchDeps {
 }
 
 export interface Dispatcher {
-  /** Write the counts that moved since their last write. */
+  /** Write the counts that moved since their last write, and the snapshots whose write failed. */
   flush(): Promise<void>;
   dispatch(type: string, data: EventData): Promise<void>;
   /** A module's settings in a server, read once and kept until the panel saves them or they grow old. */
@@ -64,9 +65,8 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
   const { cache } = deps;
   const snapshots = new Map<string, Snapshot>();
   const nowS = () => Math.floor(deps.now() / 1000);
-  const configs = createConfigCache(deps.database, deps.now, CONFIG_KEEP_MS);
   const added: Record<string, DispatchHandler[]> = {};
-  /** When each server's snapshot was last written, and the servers whose count has moved since. */
+  /** When each server's snapshot was last written, and the servers whose copy in memory is ahead of it. */
   const written = new Map<string, number>();
   const dirty = new Set<string>();
 
@@ -78,13 +78,20 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
     if (stored) snapshots.set(id, stored);
     return stored;
   };
+  const configs = createConfigCache(deps.database, deps.now, CONFIG_KEEP_MS, snapshotFor);
 
+  /** Keep a snapshot and write it. A failed write is left to the next flush, so what the event does next goes on. */
   const save = async (snapshot: Snapshot) => {
     snapshot.updatedAt = nowS();
     snapshots.set(snapshot.guildId, snapshot);
     written.set(snapshot.guildId, deps.now());
     dirty.delete(snapshot.guildId);
-    await writeSnapshot(deps.database, snapshot);
+    try {
+      await writeSnapshot(deps.database, snapshot);
+    } catch (error) {
+      dirty.add(snapshot.guildId);
+      log(`[bot] a server's snapshot was not written: ${errorWords(error)}`);
+    }
   };
 
   /** A change to the member count alone: kept in memory, written at most once a COUNT_WRITE_MS. */
@@ -98,6 +105,12 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
     const snapshot = await snapshotFor(idOf(guildId));
     if (snapshot && change(snapshot) !== false) await save(snapshot);
   };
+  /** A server's channels or emoji come or go: its settings name them, and are read afresh against those it has. */
+  const withOwn = (guildId: unknown, change: (snapshot: Snapshot) => void) =>
+    withSnapshot(guildId, (snapshot) => {
+      change(snapshot);
+      configs.forgetServer(snapshot.guildId);
+    });
 
   const keepRole = (data: EventData) =>
     withSnapshot(data.guild_id, (snapshot) => {
@@ -109,7 +122,10 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
   const keepChannel = async (data: EventData) => {
     if (!data.guild_id || THREADS.has(Number(data.type))) return;
     await withSnapshot(data.guild_id, (snapshot) => {
-      snapshot.channels = [...snapshot.channels.filter((held) => held.id !== idOf(data.id)), channelOf(data)];
+      const others = snapshot.channels.filter((held) => held.id !== idOf(data.id));
+      // settings name a channel by its id: one already held, only renamed or moved, changes none of them
+      if (others.length === snapshot.channels.length) configs.forgetServer(snapshot.guildId);
+      snapshot.channels = [...others, channelOf(data)];
     });
   };
 
@@ -129,6 +145,7 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
       if (data.unavailable) return;
       await save(snapshotOfGuild(data, nowS()));
       const guildId = idOf(data.id);
+      configs.forgetServer(guildId);
       // The server arrives with everyone in voice now: whoever the cache holds beyond that left while the bot was away,
       // and everyone's time counts from now, so none is paid for an outage.
       const states = listOf(data.voice_states)
@@ -149,7 +166,9 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
         snapshot.icon = data.icon ? textOf(data.icon) : null;
         snapshot.ownerId = textOf(data.owner_id ?? snapshot.ownerId);
         if (Array.isArray(data.roles)) snapshot.roles = data.roles.map(roleOf);
-        if (Array.isArray(data.emojis)) snapshot.emojis = emojisOf(data.emojis);
+        if (!Array.isArray(data.emojis)) return;
+        snapshot.emojis = emojisOf(data.emojis);
+        configs.forgetServer(snapshot.guildId);
       });
     },
     async GUILD_DELETE(data) {
@@ -160,7 +179,7 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
       });
     },
     async GUILD_EMOJIS_UPDATE(data) {
-      await withSnapshot(data.guild_id, (snapshot) => {
+      await withOwn(data.guild_id, (snapshot) => {
         snapshot.emojis = emojisOf(data.emojis);
       });
     },
@@ -175,7 +194,7 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
     CHANNEL_UPDATE: keepChannel,
     async CHANNEL_DELETE(data) {
       if (!data.guild_id) return;
-      await withSnapshot(data.guild_id, (snapshot) => {
+      await withOwn(data.guild_id, (snapshot) => {
         snapshot.channels = snapshot.channels.filter((channel) => channel.id !== idOf(data.id));
       });
     },
@@ -218,11 +237,13 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
 
       return Promise.resolve();
     },
-    // A message's words are kept only where the logs module is on: chat is not stored where no one asked for it.
+    // A message's words are kept only where a log can show them: chat is not stored where no one asked for it. A bot's
+    // are kept too: the log of a deletion knows by them that it was a bot's.
     async MESSAGE_CREATE(data) {
       if (!data.guild_id || !cache || data.webhook_id) return;
       const logs = await configs.get(idOf(data.guild_id), 'logs');
-      if (!logs?.enabled) return;
+      if (!logs?.enabled || !logs.config.messageChannel) return;
+      if (inChannels(deps, idOf(data.channel_id), logs.config.ignoreChannels)) return;
       const author = recordOf(data.author);
       cache.putMessage({
         id: idOf(data.id),
@@ -272,6 +293,7 @@ export function createDispatcher(deps: DispatchDeps): Dispatcher {
     },
     async dispatch(type, data) {
       try {
+        keepThreads(cache, type, data);
         await keep[type]?.(data);
       } catch (error) {
         log(`[bot] keeping the snapshot on ${type} failed: ${errorWords(error)}`);

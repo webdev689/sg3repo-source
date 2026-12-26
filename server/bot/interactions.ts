@@ -14,7 +14,6 @@ import {
   TYPE,
   privateReply,
 } from './kit.ts';
-import type { Registry } from './registry.ts';
 
 /** Discord's interactions are small; anything past this is not one. */
 export const INTERACTION_MAX = 32 * 1024;
@@ -23,7 +22,7 @@ const UNKNOWN = 'That is not something this bot knows yet.';
 
 /** POST /v1/discord/interactions. */
 export async function interactionRoute(
-  context: BotContext & { readonly nowS: number; readonly registry: Registry },
+  context: BotContext & { readonly nowS: number },
   request: Request,
 ): Promise<Response> {
   if (request.method !== 'POST') return fail('method', 405);
@@ -47,10 +46,7 @@ export async function interactionRoute(
 }
 
 /** The answer to one interaction: `/panel` the bot's own, everything else its module's where the module is on. */
-async function answer(
-  context: BotContext & { readonly registry: Registry },
-  interaction: Interaction,
-): Promise<InteractionReply> {
+async function answer(context: BotContext, interaction: Interaction): Promise<InteractionReply> {
   const isCommand = interaction.type === TYPE.COMMAND || interaction.type === TYPE.AUTOCOMPLETE;
   // Discord takes only choices as the answer to options being typed: a message there reads as the options failing
   const refuse = (words: string): InteractionReply =>

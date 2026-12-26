@@ -1,6 +1,7 @@
 // The authoring kit schedules a sequence of mono 24 kHz takes for each gun and blade action.
 import { ART, type ArtName } from '../platform/art.ts';
 import type { LoadAudio, Sample } from './audioBank.ts';
+import { shortly } from './scoreMixer.ts';
 
 type Note = [id: string, ms: number, gain: number, rate: number, pan?: number];
 type Index = { takes: Record<string, [number, number]>; events: Record<string, Note[]> };
@@ -37,6 +38,8 @@ export function pickFor(id: string): ArtName | '' | undefined {
 }
 
 const RATE = 24_000;
+/** How long a pick that failed is left before a shot asks for it again. */
+const AGAIN_MS = 10_000;
 /** Where the whistle in each maker's heavy strike stands 0.14 s in, Hz; it falls at one rate in all four. */
 const WHISTLE: Readonly<Record<string, number>> = { Crimson: 398, Jovian: 445, Saturnian: 539, Dorset: 352 };
 /** The heavy strike `id` without the ring and the falling whistle of its wind-up, which the owner heard as weird: a
@@ -66,6 +69,8 @@ export class ArmorySound {
   private sheet?: { data: DataView; index: Index };
   private readonly decoded = new Map<string, AudioBuffer>();
   private readonly picked = new Map<ArtName, AudioBuffer>();
+  /** The picks on their way, which every shot until they are in waits on, rather than asking again. */
+  private readonly coming = new Map<ArtName, Promise<void>>();
   /** Fetches the kit's sheet, and once there is a clock to decode them, the picks, before the first shot. */
   prepare(load: LoadAudio, audio?: Pick<BaseAudioContext, 'decodeAudioData'> | null) {
     this.pending ??= load('mission/arms/cues')
@@ -82,15 +87,23 @@ export class ArmorySound {
     return this.pending.then(() => this.warm(audio, load, Object.keys(this.sheet!.index.takes)));
   }
 
-  /** Decodes the picks of `takes` not heard yet. One that fails leaves the kit's own take, and is asked for again. */
+  /** Decodes the picks of `takes` not heard yet. One that fails leaves the kit's own take, and is asked for again after
+   *  a while, not at each shot until then. */
   private async warm(audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio, takes: readonly string[]) {
     const cold = new Set(takes.map(pickFor).filter((pick) => pick && !this.picked.has(pick)) as ArtName[]);
+    const fetched = async (pick: ArtName) => {
+      const buffer = await load(pick)
+        .then((bytes) => audio.decodeAudioData(bytes))
+        .catch(() => undefined);
+      if (!buffer) return void setTimeout(() => this.coming.delete(pick), AGAIN_MS);
+      this.picked.set(pick, buffer);
+      this.coming.delete(pick);
+    };
     await Promise.all(
-      [...cold].map(async (pick) => {
-        const buffer = await load(pick)
-          .then((bytes) => audio.decodeAudioData(bytes))
-          .catch(() => undefined);
-        if (buffer) this.picked.set(pick, buffer);
+      [...cold].map((pick) => {
+        const coming = this.coming.get(pick) ?? fetched(pick);
+        this.coming.set(pick, coming);
+        return coming;
       }),
     );
   }
@@ -120,12 +133,12 @@ export class ArmorySound {
     if (!this.sheet) await this.prepare(load);
     const notes = (this.sheet!.index.events[name] ?? []).filter(([id]) => pickFor(id) !== '');
     const picks = notes.map(([id]) => pickFor(id));
-    if (picks.some((pick) => pick && !this.picked.has(pick)))
-      await this.warm(
-        audio,
-        load,
-        notes.map(([id]) => id),
-      );
+    if (picks.some((pick) => pick && !this.picked.has(pick))) {
+      const takes = notes.map(([id]) => id);
+      const warm = this.warm(audio, load, takes);
+      // A pick that is late leaves this shot the kit's own take. An offline clock stands still, so there none is late.
+      await ('startRendering' in audio ? warm : shortly(warm));
+    }
     if (!current() || audio.currentTime - t > 0.12) return;
     const start = Math.max(t, audio.currentTime + 0.002);
     for (const [index, [id, delay, gain, rate, offset = 0]] of notes.entries()) {

@@ -100,9 +100,9 @@ export const KEEP_APART_MS = 3000;
 interface Keeping {
   readonly files: Map<unknown, Waiting>;
   done: Promise<void>;
-  /** Ends the wait between two keeps, and has no more of them. */
-  hurry: () => void;
-  hurried: boolean;
+  /** How many more keeps the next follows at once, and what ends the wait after one that it does not. */
+  hurried: number;
+  endWait: () => void;
 }
 
 interface Waiting {
@@ -233,9 +233,8 @@ export class RoomHost {
     // as that one played on and saved while the file loaded: a player who joins again plays on from the newest.
     let saved: string | null | undefined;
     for (;;) {
-      const keeping = this.keeping.get(signed.account);
-      keeping?.hurry();
-      saved = await (keeping?.done ?? Promise.resolve())
+      this.hurry(signed.account);
+      saved = await (this.keeping.get(signed.account)?.done ?? Promise.resolve())
         .then(() => this.hosting.saves.load(signed))
         .catch((error: unknown) => {
           console.error("The room could not load the player's file:", error);
@@ -365,8 +364,8 @@ export class RoomHost {
     const keeping: Keeping = {
       files: new Map([[key, waiting]]),
       done: Promise.resolve(),
-      hurry: () => (keeping.hurried = true),
-      hurried: false,
+      hurried: 0,
+      endWait: () => undefined,
     };
     this.keeping.set(account, keeping);
     keeping.done = this.keepAll(account, keeping);
@@ -401,18 +400,27 @@ export class RoomHost {
     this.keeping.delete(account);
   }
 
-  /** Waits out the time between two keeps, unless the account's player leaves or joins again. */
+  /** Waits out the time between two keeps, unless the account's player has left or joined again since. */
   private apart(keeping: Keeping): Promise<void> | undefined {
     const { clock, keepApartMs } = this.hosting;
-    if (keepApartMs === undefined || keeping.hurried) return undefined;
+    if (keepApartMs === undefined) return undefined;
+    if (keeping.hurried > 0) return void (keeping.hurried -= 1);
     return new Promise((over) => {
       const stop = clock.after(keepApartMs, over);
-      keeping.hurry = () => {
-        keeping.hurried = true;
+      keeping.endWait = () => {
         stop();
         over();
       };
     });
+  }
+
+  /** Has the files of `account` that wait to be kept follow the one under way at once, as its player leaves or joins
+   *  again. Those its run saves later wait as ever, as a page can have it save on every tick. */
+  private hurry(account: string): void {
+    const keeping = this.keeping.get(account);
+    if (!keeping) return;
+    keeping.hurried = keeping.files.size + 1;
+    keeping.endWait();
   }
 
   /** Whether a player is away. Each new input the room received from them buys them two ticks, up to the away time
@@ -447,7 +455,7 @@ export class RoomHost {
     held.stopWaiting();
     if (held.state === 'playing') {
       this.keepSaved(held);
-      this.keeping.get(held.commander.account)?.hurry();
+      this.hurry(held.commander.account);
       this.call(() => this.door.leave(held.player));
       this.hosting.changed?.(null);
     } else this.doneJoining(held.network);

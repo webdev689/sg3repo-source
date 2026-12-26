@@ -54,7 +54,7 @@ export interface VehicleState {
 export const frameName = { panther: 'Panther', meerkat: 'Meerkat', mastiff: 'Mastiff' } as const;
 /** Seconds to recharge from ignition, as in the Mastiff's drive. */
 export const MASTIFF_RECHARGE = 5;
-/** Remaining touchdown impulse above which both boots are planted together. */
+/** The share of a touchdown's half second still left above which both boots are planted together. */
 export const MASTIFF_PLANTED = 0.64;
 
 /** The Panther's roof gun or supply rack, the Meerkat's gun, or the Mastiff's machine gun arm. */
@@ -99,8 +99,14 @@ export interface RoamState {
   readonly jet?: number;
   /** Vertical speed in metres per second, positive climbing. */
   readonly vy?: number;
-  /** Touchdown impulse, fading from 1 to 0 in half a second. */
+  /** How much faster than its hull a Mastiff's legs still go since a blow, metres a second ahead and to its right. */
+  readonly legs?: readonly [ahead: number, side: number];
+  /** Touchdown impulse, fading to 0 in half a second from how hard it came down, 1 at the most. */
   readonly impact?: number;
+  /** What is left of that half second, from 1 to 0, however hard it came down. */
+  readonly settle?: number;
+  /** How far it had walked as it last came down, on the count of `left`. */
+  readonly trod?: number;
   readonly tumbles: boolean;
   /** It has come to rest off its wheels. */
   readonly tipped: boolean;

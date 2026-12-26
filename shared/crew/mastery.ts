@@ -2,6 +2,7 @@
 // carried. A copy keeps its own level and is lost with it; mastery stays, and speeds up every copy after.
 import { gunLevels, gunXp } from './marketWeapon.ts';
 import type { Roster } from './recruitRoster.ts';
+import type { Sent } from './sortie.ts';
 
 export interface Mastery {
   /** The levels claimed. */
@@ -39,11 +40,17 @@ export function raiseMastery(crew: Roster, variant: number): void {
 
 /** Teaches the guns of those who `went` what a mission that paid `earned` Credits gives: all of it to each, a tenth
  *  more for each level of its model's mastery, and to each model once.
- *  shortcut: the squad as its pay arrives stands for who went, for a mission that does not say who did. */
-export function trainSquad(crew: Roster, earned: number, went: readonly string[] = crew.squad): void {
-  const carried = went.flatMap((id) => {
-    const weapon = crew.soldiers.find((person) => person.id === id)?.weapon;
-    return crew.guns.find((gun) => gun.id === weapon) ?? [];
+ *  shortcut: the squad as its pay arrives stands for who went, and what they hold then for what they went with, for a
+ *  mission that does not say. */
+export function trainSquad(
+  crew: Roster,
+  earned: number,
+  went: readonly Pick<Sent, 'id' | 'gun'>[] = crew.squad.map((id) => ({ id })),
+): void {
+  const carried = went.flatMap(({ id, gun: named }) => {
+    const weapon = named ?? crew.soldiers.find((person) => person.id === id)?.weapon;
+    // A loan taken back meanwhile holds nothing, and the gun they carried still says it was lent to them.
+    return crew.guns.find((gun) => gun.id === weapon || (!named && gun['loanTo'] === id)) ?? [];
   });
   const models = new Set(carried.map((gun) => gun['type'] as number));
   for (const gun of carried) {

@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { G } from '../render/g.ts';
+import { flora, species } from '../field/kit.ts';
+import type { G, Picture, Point } from '../render/g.ts';
+import { disturbed, type Cleared } from './clearance.ts';
 import { worn } from './ecology.ts';
+import type { Cut } from './fieldDamage.ts';
+import { planHold } from './holdPlan.ts';
+import { distance, type XZ } from './land.ts';
 import { landing } from './landings.ts';
+import { partsWithin } from './missionGround.ts';
 import { outcrops } from './outcrops.ts';
+import { firsts } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 import { structures } from './structures.ts';
 
@@ -21,10 +28,34 @@ const over = (x: number, z: number, of?: string) =>
 
 test('every place in open country has solids of its own, and the same region always the same ones', () => {
   const kinds = region.landmarks.filter((h) => !h.city && h.kind !== 'village' && h.kind !== 'overrun');
-  assert.equal(all.length, kinds.length + region.sites.length + 3, 'and the gateposts, the masts and the rocks');
-  for (const { of, stands } of all)
+  const [rocks, places] = [true, false].map((rock) => all.filter(({ of }) => (of === 'rock') === rock));
+  assert.equal(places!.length, kinds.length + region.sites.length + 2, 'and the gateposts and the masts');
+  assert.ok(rocks!.flatMap(({ stands }) => stands).length > 20);
+  assert.equal(new Set(rocks!.map(({ tile }) => tile)).size, 256);
+  for (const { of, stands } of places!)
     if (!['platform', 'gatepost', 'mast'].includes(of)) assert.ok(stands.length > 20, `${of} ${stands.length}`);
   assert.deepEqual(structures(generateRegion(province, seed, shape)), all);
+});
+
+test('a mission has every solid on its part of a region, however little of the rest is made', () => {
+  for (const [i, world] of firsts.entries()) {
+    const seed = 7314 + i,
+      land = i % 2 ? generateRegion(world, seed, undefined, 1024, planHold) : generateRegion(world, seed),
+      [middle] = land.landmarks;
+    for (const at of [middle!, land.sites[i % 6]!, { x: 616, z: -616 }]) {
+      const [round, square] = [
+        (p: XZ) => distance(p, at) < 408,
+        (p: XZ) => Math.max(Math.abs(p.x - at.x), Math.abs(p.z - at.z)) < 173,
+      ];
+      const [near, held] = [partsWithin(land, at, 408, round), partsWithin(land, at, 173 * Math.SQRT2, square)];
+      assert.ok(near.length > 100 && near.length > held.length, `${world.id} ${near.length} ${held.length}`);
+      assert.equal(new Set(near.map(({ id }) => id)).size, near.length, 'each by a name of its own');
+      assert.deepEqual(near, partsWithin(land, at, Infinity, round), world.id);
+      assert.deepEqual(held, partsWithin(land, at, Infinity, square), world.id);
+    }
+    for (const { of, at, far, stands } of structures(land))
+      for (const stand of stands) assert.ok(distance(stand, at) <= far, `${world.id} ${of} ${distance(stand, at)}`);
+  }
 });
 
 test('a solid stands at a height a body meets, and is of a size the rules take', () => {
@@ -44,6 +75,7 @@ test('a burnt-out escort stops a body, and the road beside it does not', () => {
     assert.ok(Math.hypot(x - convoy.x, z - convoy.z) < convoy.radius);
     assert.ok(over(x, z, 'convoy').length);
   }
+  assert.ok(all.some(({ of, stands }) => of === 'rock' && stands.length));
   const { line } = region.roads[0]!,
     clear = line.filter(({ x, z }) => !over(x, z, 'rock').length);
   assert.equal(clear.length, line.length);
@@ -80,18 +112,40 @@ test('the rock over a mountain tunnel is solid to where the hillside takes it in
   assert.ok(walled > 60, `${walled}`);
 });
 
-test('the rocks a glade is cleared of plants among still lie where the rules have them', () => {
-  const drawn: number[][] = [],
-    bare = new Uint8Array(region.heights.length).fill(1),
-    stone = (grown?: Uint8Array) => {
-      const found: number[] = [];
-      for (let id = 0; id < 40; id++) {
-        const pen = { sprite: () => assert.ok(!grown, 'a plant in a glade'), tri() {}, quad: () => found.push(id) };
-        outcrops(pen as unknown as G, region, worn(region), -200 + id * 10, -200, 64, id, false, undefined, grown);
-      }
-      return found;
+test('a cleared place and a blast take plants from among the rocks, which lie where the rules have them', () => {
+  const wet = generateRegion(firsts[0]!, 7314),
+    bare = worn(wet),
+    old = flora.splice(0, flora.length, ...species.map(() => ({}) as Picture));
+  const drawn = (cuts?: readonly Cut[], cleared?: Cleared) => {
+    const plants: XZ[] = [],
+      rocks: Point[][] = [];
+    const pen: Pick<G, 'sprite' | 'tri' | 'quad'> = {
+      sprite: (_image, x, _y, z) => void plants.push({ x, z }),
+      tri: (...[a, b, c]) => void rocks.push([a, b, c]),
+      quad: (...[a, b, c, d]) => void rocks.push([a, b, c, d]),
     };
-  drawn.push(stone(), stone(bare));
-  assert.ok(drawn[0]!.length > 20);
-  assert.deepEqual(drawn[1], drawn[0]);
+    for (const id of [101, 102, 117, 133]) {
+      const [x, z] = [(id % 16) * 128 - wet.radius, Math.floor(id / 16) * 128 - wet.radius];
+      outcrops(pen as G, wet, bare, x, z, 128, id, false, undefined, cuts, cleared);
+    }
+    return { plants, rocks };
+  };
+  try {
+    const whole = drawn(),
+      glade = drawn(undefined, () => true),
+      hit = whole.plants[Math.floor(whole.plants.length / 2)]!,
+      cuts = [{ ...hit, radius: 1.4, depth: 0.4 }],
+      blasted = drawn(cuts);
+    assert.ok(whole.plants.length > 300 && whole.rocks.length > 200);
+    assert.equal(glade.plants.length, 0);
+    assert.deepEqual(glade.rocks, whole.rocks);
+    assert.ok(blasted.plants.length < whole.plants.length);
+    assert.deepEqual(
+      blasted.plants,
+      whole.plants.filter(({ x, z }) => !disturbed(cuts, x, z)),
+    );
+    assert.deepEqual(blasted.rocks, whole.rocks);
+  } finally {
+    flora.splice(0, flora.length, ...old);
+  }
 });

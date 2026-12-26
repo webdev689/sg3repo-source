@@ -80,7 +80,7 @@ pub(crate) fn meets(from: [f64; 3], way: [f64; 3], foot: [f64; 3], wide: f64, hi
     if inside < 0. || flat < 1e-9 {
         return None;
     }
-    let half = libm::sqrt(inside);
+    let half = roots::sqrt(inside);
     let (mut near, mut far) = (max(0., (-on - half) / flat), min(step, (-on + half) / flat));
     if way[1].abs() > 1e-6 {
         let (low, top) = ((foot[1] - from[1]) / way[1], (foot[1] + high - from[1]) / way[1]);

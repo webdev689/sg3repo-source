@@ -40,6 +40,7 @@ const colour = (hex: string): RGB => [
 ];
 const pack = (red: number, green: number, blue: number, alpha = 255) =>
   (red | (green << 8) | (blue << 16) | (alpha << 24)) >>> 0;
+const ink = (hex: string) => pack(...colour(hex.slice(1)));
 
 // Receiver swatches from the R5 Claret, Horizon, Furrow and Sentry.
 const receivers = {
@@ -188,6 +189,7 @@ export function bladeAtlas(buffer: ArrayBuffer) {
   const side = new DataView(buffer, data.byteOffset + table.soldierStart);
   const { rows, icon } = soldierIndex(side, table.cells);
   const { first, third } = table;
+  const hilt = Object.fromEntries(Object.entries(third.hipPaint).map(([code, hex]) => [code, ink(hex)]));
 
   function sample(state: BladeState, walking: boolean, seconds: number) {
     const { action, p, settle, settleMs } = state;
@@ -292,6 +294,8 @@ export function bladeAtlas(buffer: ArrayBuffer) {
     bodyRamp: (hand: number, skin: number, foundry: Foundry, steady: boolean, gun: Uint32Array | null = icon) =>
       soldierRamp(side, hand, hand === 6 ? skin : hand, foundry, steady, gun),
     mount: third,
+    /** The paint of each letter of the hilt at the hip, whose edge is lit as the foundry's. */
+    hiltRamp: (foundry: Foundry): Record<string, number> => ({ ...hilt, e: ink(accents[foundry]) }),
     contact: (clip: Clip, dir: number) => table.timing[clip]?.contact[dir],
     stepped: (state: BladeState) => held(state, table.timing[state.action]?.length),
   };

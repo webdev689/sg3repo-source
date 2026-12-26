@@ -16,6 +16,7 @@ use crate::operation::Hands;
 use crate::ordnance::sight::along;
 use crate::parts::Action;
 use crate::run::Run;
+use crate::squad::Cause;
 
 /// Seconds E is held to get in or out.
 const TAKES: f64 = 0.4;
@@ -190,6 +191,8 @@ impl Run {
         self.cancel_burst();
         self.patch = None;
         self.put_by();
+        self.douse();
+        self.service.owed = false;
         self.pose(Action::Idle);
         (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
         let view = View { heading: car.yaw, looked: -1., ..View::default() };
@@ -420,8 +423,12 @@ impl Run {
         });
     }
 
-    /// Something hit whoever is in a called vehicle: its hull takes it, and its riders feel it.
-    pub(crate) fn hull_takes(&mut self, [x, z]: [f64; 2], amount: f64) {
+    /// Something hit whoever is in a called vehicle: its hull takes it, and its riders feel it. A blast reaches each of
+    /// them, who all sit at one place, and the hull takes it once.
+    pub(crate) fn hull_takes(&mut self, cause: Cause, [x, z]: [f64; 2], amount: f64) {
+        if matches!(cause, Cause::Blast) && self.crew().any(|own| own.seat < self.seat) {
+            return;
+        }
         let Some(car) = self.rides_in().and_then(|id| self.vehicle(id)).copied() else { return };
         if car.roam.is_some() && car.alive() {
             let eased = if self.options.story { 0.45 } else { 1. };

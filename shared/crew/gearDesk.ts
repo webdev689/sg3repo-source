@@ -45,15 +45,21 @@ const armory = ({ guns }: Roster) => guns.filter((gun) => gun['lost'] === false 
 /** The rarest first, then the highest level. A gun keeps its place whoever carries it. */
 const rankOf = ({ weapon }: CrewGun) => (weapon ? weapon.tier * 100 + weapon.level : 0);
 
+/** Those aboard, the squad first. */
+export function squadFirst(crew: Roster): readonly Starfarer[] {
+  const place = ({ id }: { id: string }) => (crew.squad.indexOf(id) + 5) % 5;
+  return aboard(crew)
+    .sort((first, second) => place(first) - place(second))
+    .flatMap((person) => starfarerRecord(person, crew.commander) ?? []);
+}
+
 /** The board for `crew`, whose revision is every desk's of the console: an order names the one it was given on. */
 export function boardOf(crew: Roster): GearBoard {
   const people = aboard(crew);
-  const place = ({ id }: { id: string }) => (crew.squad.indexOf(id) + 5) % 5;
-  const sorted = [...people].sort((first, second) => place(first) - place(second));
   return {
     pledge: crew.faction,
     berths: crew.berths,
-    crew: sorted.flatMap((person) => starfarerRecord(person, crew.commander) ?? []),
+    crew: squadFirst(crew),
     guns: armory(crew)
       .map((gun) => {
         const weapon = gunRecord(gun);

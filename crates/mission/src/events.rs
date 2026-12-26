@@ -339,12 +339,8 @@ pub struct Input {
 
 impl Input {
     /// Input in `json` is `{x, z, turn, tilt, sprint, aim, fire, interact, brake, mend, look: [yaw, pitch],
-    /// acts: [...]}`, every field optional. An act is a command's name, one of `begin`, `boardVessel`,
-    /// `practiceVault`, `throwDrill`, `steel` and `pause`, or a keyed object `{"account": alias}`,
-    /// `{"look": {face, ...}}`, `{"armory": {foundry, variant, sight}}`, `{"wardrobe": {outfit, headset}}`,
-    /// `{"wearTitle": title}`, `{"history": {origin, path}}`, `{"editLook": {origin, path}}`,
-    /// `{"pledge": {origin, path, foundry}}`, `{"retry": flip}`, `{"options": {assist, story, steady}}` or
-    /// `{"title": save}`. A number that is not finite reads as 0; anything else unknown is refused whole.
+    /// acts: [...]}`, every field optional and each act as `act` reads it. A number that is not finite reads as 0;
+    /// anything else unknown is refused whole.
     #[must_use]
     pub fn from_json(json: &Value) -> Option<Self> {
         let Value::Object(_) = json else { return None };
@@ -417,7 +413,12 @@ fn piece(id: &Value) -> Option<usize> {
     ORDNANCE.iter().position(|ordnance| ordnance.id == id)
 }
 
-/// One act from its JSON.
+/// One act from its JSON: a command's name, `begin`, `boardVessel`, `practiceVault`, `throwDrill`, `steel`, `pause`,
+/// or an object of one key: `{"account": alias}`, `{"look": {face, ...}}`, `{"armory": {foundry, variant, sight}}`,
+/// `{"wardrobe": {outfit, headset}}`, `{"wearTitle": title}`, `{"history": {origin, path}}`,
+/// `{"editLook": {origin, path}}`, `{"pledge": {origin, path, foundry}}`, `{"commission": {name, livery, interior}}`,
+/// `{"module": {module, level}}`, `{"ordnance": {id, rank}}`, `{"call": id}`, `{"bring": {place, id}}`,
+/// `{"warp": world}`, `{"take": slot}`, `{"retry": flip}`, `{"options": {assist, story, steady}}`, `{"title": save}`.
 fn act(value: &Value) -> Option<Act> {
     if let Some(name) = value.text() {
         return Some(match name {

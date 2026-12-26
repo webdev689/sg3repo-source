@@ -357,7 +357,10 @@ impl Run {
                     if run.gunner.is_none() {
                         run.brunt.push(shot.way[0] * 2.4, shot.way[2] * 2.4);
                     }
-                    run.harm(Cause::Gunfire, x - shot.way[0], z - shot.way[2], hurt);
+                    // A hull takes a round once: from the one of its crew it hit, or else from the first of them.
+                    if !run.crew().any(|own| mine == Some(own.seat) || mine != Some(seat) && own.seat < seat) {
+                        run.harm(Cause::Gunfire, x - shot.way[0], z - shot.way[2], hurt);
+                    }
                 });
             }
         }

@@ -15,6 +15,9 @@ esac
 case " $* " in *" --message-format=json"*) exec "$real" "$@" ;; esac
 [ -z "${CARGO_LOCK_HELD:-}" ] || exec "$real" "$@"
 lock=${CARGO_LOCK:-/tmp/cargo-build.lock}
+# The repo checks run before every commit and build only xtask, so they take turns among themselves and never wait
+# behind another checkout's long build or tests.
+case " $* " in *" xtask repo "*) lock=$lock.repo ;; esac
 # An ancestor `flock` naming the lock (whole, or relative to its own folder) holds it: waiting on it would never end.
 pid=$PPID
 while [ "$pid" -gt 1 ] && read -r stat 2>/dev/null </proc/"$pid"/stat; do

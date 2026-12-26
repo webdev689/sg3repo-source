@@ -20,13 +20,15 @@ pub struct CrateRule {
 /// Why a door crate holds unsafe code.
 const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and Rust";
 
-/// Every crate of the workspace. The rules reach nothing, the mission nothing but software maths and the rules, and the
-/// room and the Company nothing but the mission and the rules, so each runs the same anywhere; only xtask, the tools,
+/// Every crate of the workspace. The rules and the roots reach nothing, the mission nothing but software maths, the
+/// rules and the roots, and the room and the Company nothing but the mission and the rules, so each runs the same
+/// anywhere. The roots use the standard library for the machine's square root and nothing else. Only xtask, the tools,
 /// runs commands, and it never reaches the protocol.
 pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "rules", workspace: &[], outside: &[], unsafe_code: None, no_std: true },
-    CrateRule { name: "room", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: false },
-    CrateRule { name: "company", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: false },
+    CrateRule { name: "roots", workspace: &[], outside: &[], unsafe_code: None, no_std: false },
+    CrateRule { name: "room", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: true },
+    CrateRule { name: "company", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: true },
     CrateRule {
         name: "protocol",
         workspace: &["mission", "room", "rules"],
@@ -42,7 +44,7 @@ pub const CRATES: &[CrateRule] = &[
         unsafe_code: Some(DOOR),
         no_std: false,
     },
-    CrateRule { name: "mission", workspace: &["rules"], outside: &["libm"], unsafe_code: None, no_std: true },
+    CrateRule { name: "mission", workspace: &["roots", "rules"], outside: &["libm"], unsafe_code: None, no_std: true },
     CrateRule {
         name: "mission-wasm",
         workspace: &["company", "door", "mission"],

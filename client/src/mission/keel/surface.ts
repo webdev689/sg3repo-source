@@ -21,7 +21,6 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
   const paint = /^(paint|stripe|amber|hazard|caution|wall|service|ceiling|hull|seam|band|floor|mark|ivory)/.test(key);
   const soft = ['rubber', 'seat', 'coal'].includes(key),
     glass = key === 'glass' || key === 'darkGlass';
-  const brass = ['brass', 'copper', 'trim'].includes(key);
   const panel = key === 'wall' || key === 'floor' || key === 'ceiling';
   const band = key === 'hazard' || key === 'caution',
     keys = key === 'keys';
@@ -40,7 +39,6 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
   const count = panel || micro ? 2 : 1;
   const size = panel ? 128 : band || keys ? 32 : 64,
     n = count * size;
-  const meters = (n / 64) * (exterior ? 0.95 : 1);
   const N = n * n,
     R = rng(key + '/assembly'),
     wearR = rng(key + '/wear'),
@@ -48,15 +46,8 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
   const col = rgb(colors[key]!),
     pick = (h: number) => Math.floor(R() * h),
     wr = (h: number) => Math.floor(wearR() * h);
-  const metal = glass || soft ? 2 : brass ? 219 : paint ? 26 : keys || key === 'circuit' ? 36 : 153;
-  const rough = glass ? 64 : soft ? 211 : brass ? 123 : paint ? 158 : keys ? 133 : 145;
   const color = new Uint8ClampedArray(4 * N),
-    heights = new Int16Array(N),
-    surfaceM = new Uint8ClampedArray(N),
-    surfaceR = new Uint8ClampedArray(N);
-  const output = new Uint8ClampedArray(4 * N),
-    normal = new Uint8ClampedArray(4 * N),
-    emission = new Uint8ClampedArray(4 * N);
+    heights = new Int16Array(N);
   const pal = [0.18, 0.32, 0.48, 0.65, 0.79, 0.91, 1, 1.1, 1.23, 1.43, 1.64].map((f) =>
     col.map((v, j) => cap(v * f + (f > 1 ? (f - 1) * 29 : 0) * (j === 2 ? 0.86 : 1))),
   );
@@ -72,7 +63,7 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
   ];
   let ox = 0,
     oy = 0;
-  function fill(x: number, y: number, w: number, h: number, s: Shade = 6, d = 0, mt = metal, rg = rough, em = 0) {
+  function fill(x: number, y: number, w: number, h: number, s: Shade = 6, d = 0) {
     const c = typeof s === 'number' ? pal[s]! : s;
     const x0 = Math.max(0, x | 0),
       y0 = Math.max(0, y | 0),
@@ -86,13 +77,6 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
         color[o + 2] = c[2]!;
         color[o + 3] = 255;
         heights[u] = d;
-        surfaceR[u] = rg;
-        surfaceM[u] = mt;
-        if (!em && emission[o + 3]) emission.fill(0, o, o + 4);
-        if (em) {
-          for (let k = 0; k < 3; k++) emission[o + k] = c[k]! * em;
-          emission[o + 3] = 255;
-        }
       }
   }
   function lip(x: number, y: number, w: number, h: number, a = 8, b = 2, d = 2) {
@@ -110,10 +94,10 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
   function stud(x: number, y: number, lit = false) {
     fill(x - 1, y - 2, 3, 5, 2, -4);
     fill(x - 2, y - 1, 5, 3, 2, -4);
-    fill(x - 1, y - 1, 3, 3, lit ? 9 : 7, 2, 189, 118);
-    fill(x - 1, y + 1, 3, 1, 4, 2, 188, 148);
+    fill(x - 1, y - 1, 3, 3, lit ? 9 : 7, 2);
+    fill(x - 1, y + 1, 3, 1, 4, 2);
     fill(x, y - 1, 1, 2, 2, -2);
-    fill(x - 1, y - 1, 1, 1, 9, 2, 192, 132);
+    fill(x - 1, y - 1, 1, 1, 9, 2);
   }
   function vent(x: number, y: number, w: number, rows: number) {
     fill(x - 1, y - 1, w + 2, 4 * rows + 1, 2, -5);
@@ -258,8 +242,8 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
         const x = 2 + pick(40),
           y = 2 + j * 6,
           len = 7 + pick(14);
-        fill(x, y, len, 1, brassColor, 1, 172);
-        fill(x + len - 1, y, 1, 7, brassColor, 1, 172);
+        fill(x, y, len, 1, brassColor, 1);
+        fill(x + len - 1, y, 1, 7, brassColor, 1);
       }
       for (const [x, y, w, h] of [
         [6, 5, 18, 13],
@@ -267,13 +251,13 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
         [7, 33, 18, 21],
         [36, 42, 19, 14],
       ] as const) {
-        for (let j = y + 2; j < y + h - 1; j += 3) fill(x - 2, j, w + 4, 1, brassColor, 2, 178);
-        fill(x, y, w, h, voidColor, 3, 34);
+        for (let j = y + 2; j < y + h - 1; j += 3) fill(x - 2, j, w + 4, 1, brassColor, 2);
+        fill(x, y, w, h, voidColor, 3);
         lip(x, y, w, h, 7, 1, 3);
         fill(x + 3, y + 3, 4, 2, 9, 3);
         for (let j = 0; j < 4; j++) fill(x + 4 + j * 2, y + h - 5, 1, 2, 4, 3);
       }
-      for (let j = 0; j < 4; j++) fill(7 + j * 5, 23, 3, 4, lcd[j], 3, 0, 116, 0.54);
+      for (let j = 0; j < 4; j++) fill(7 + j * 5, 23, 3, 4, lcd[j], 3);
     } else if (type === 'grate') {
       fill(0, 0, 64, 64, 0, -6);
       for (let y = 0; y < 64; y += 8) {
@@ -315,7 +299,7 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
                   [48, 66, 81],
                   [126, 153, 164],
                 ][pick(4)]!;
-          fill(x, y, 4, 4, ink, 2, 12, 116, bright ? 0.67 : 0);
+          fill(x, y, 4, 4, ink, 2);
           fill(x, y + 3, 4, 1, 3, 1);
           fill(
             x,
@@ -324,9 +308,6 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
             1,
             ink.map((v) => v * 1.22),
             3,
-            32,
-            111,
-            bright ? 0.8 : 0,
           );
         }
     } else if (glass) {
@@ -341,7 +322,7 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
         fill(0, i + 1, 64, 1, 7, 1);
       }
     } else if (type === 'brushed') {
-      for (let i = 0; i < 59; i++) fill(pick(55), pick(64), 3 + pick(16), 1, pick(2) ? 5 : 7, 0, 186, 110);
+      for (let i = 0; i < 59; i++) fill(pick(55), pick(64), 3 + pick(16), 1, pick(2) ? 5 : 7);
     } else if (micro) {
       // Sparse countersunk fasteners on the large castings. Quiet flats on small fittings.
       const body = type.startsWith('hull') || type === 'band';
@@ -424,14 +405,8 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
   for (let i = 0; i < N; i++) {
     if (worn[i]) {
       heights[i]! -= 1;
-      if (worn[i] === 1) {
-        for (let k = 0; k < 3; k++) color[i * 4 + k]! *= 0.72;
-        surfaceR[i]! += 18;
-      } else {
-        for (let k = 0; k < 3; k++) color[i * 4 + k] = color[i * 4 + k]! * 0.55 + [170, 182, 185][k]! * 0.45;
-        surfaceR[i] = 117;
-        surfaceM[i] = 190;
-      }
+      if (worn[i] === 1) for (let k = 0; k < 3; k++) color[i * 4 + k]! *= 0.72;
+      else for (let k = 0; k < 3; k++) color[i * 4 + k] = color[i * 4 + k]! * 0.55 + [170, 182, 185][k]! * 0.45;
     }
   }
   // Use periodic low-frequency fields rather than independent salt noise.
@@ -476,12 +451,7 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
         T = heights[at(x, y - 1)]!,
         B = heights[at(x, y + 1)]!;
       const dx = (L - R) * 0.108,
-        dy = (B - T) * 0.108,
-        norm = 127 / Math.sqrt(1 + dx * dx + dy * dy);
-      normal[p] = Math.round(128 + norm * dx);
-      normal[p + 1] = Math.round(128 + norm * dy);
-      normal[p + 2] = Math.round(128 + norm);
-      normal[p + 3] = 255;
+        dy = (B - T) * 0.108;
       const cavity = Math.min(1, Math.max(0, (L + T + R + B - 4 * d) / 16));
       const field = blocks[(y >> 2) * (n >> 2) + (x >> 2)]!,
         noise = grain();
@@ -499,22 +469,6 @@ export function surface(key: string, { colors, exterior, age, rng, tiles }: Shop
         const c = color[p + k]! * (1 + directional - dust) * gain + scuff + film * (k === 0 ? 13 : k === 1 ? 5 : -2);
         color[p + k] = Math.min(255, Math.round(Math.max(0, c) / 3) * 3);
       }
-      output[p] = 255 - Math.round(86 * cavity);
-      output[p + 1] = surfaceR[i]! + Math.round(dust * 68 + film * 52 + cloud * 11) + field * 2;
-      output[p + 2] = surfaceM[i]!;
-      output[p + 3] = 255;
     }
-  const lit = keys || key === 'circuit';
-  tiles[key] = {
-    key,
-    w: n,
-    h: n,
-    metres: meters,
-    emission: lit ? 'keys' : false,
-    alpha: false,
-    canvas: wrapMap(color, n, n),
-    normal: wrapMap(normal, n, n),
-    orm: wrapMap(output, n, n),
-    emit: lit ? wrapMap(emission, n, n) : null,
-  };
+  tiles[key] = { w: n, h: n, canvas: wrapMap(color, n, n) };
 }

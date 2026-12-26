@@ -147,4 +147,4 @@ if (stage) {
         });
       }
   });
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

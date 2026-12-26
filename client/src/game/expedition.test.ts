@@ -5,6 +5,7 @@ import type { Planned, Rally } from '../../../shared/rooms/rally.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
+import { leaveChart } from './campaign.ts';
 import type { Departure } from './departure.ts';
 import type { Deployment } from './deployment.ts';
 import type { Locked, Site } from './missionPlan.ts';
@@ -128,6 +129,20 @@ test('the pads are closed until whoever leads has locked a mission in, and say w
   assert.deepEqual(says({ locked: true }), [true, 'TRANSMAT PAD', 'PREPARING']);
 });
 
+test('a mission locked in outlives a campaign made anew for the same commander, and none made for another', () => {
+  const { missions, chart, lock } = aboard(true, false);
+  const pads = (next: 'go' | null) => {
+    // As the game does where the campaign's room was lost, or another commander is played.
+    missions.stop();
+    leaveChart({ ...chart, stop: () => undefined }, missions.briefing, { next });
+    missions.frame(true, 0, []);
+    return [missions.called, missions.pads.plate.label];
+  };
+  lock();
+  assert.deepEqual(pads(null), [true, 'TRANSMAT PAD']);
+  assert.deepEqual(pads('go'), [false, 'PADS CLOSED']);
+});
+
 test('a Company is heard from aboard and from the city, and whoever leads says what they locked in', () => {
   const lead = aboard(true),
     none = { flight: null, locked: false, squad: [], mark: null };
@@ -207,6 +222,17 @@ test('the way back from a mission is held until what it paid is in the player’
   seen.aboard = true;
   pass(0.1);
   assert.deepEqual([seen.home, seen.left, missions.mission, missions.briefing.won], [1, 1, undefined, 1]);
+});
+
+test('what was kept to draw a mission is let go as the player leaves it, and no sooner', () => {
+  const { seen, pass, missions } = back(null, ['Harrow', 'Quill']);
+  let released = 0;
+  // The route's own, which only a load makes.
+  Object.assign(missions.route, { kit: [undefined, { release: () => void released++ }, undefined] });
+  pass(TRANSFER.cover / 2);
+  assert.deepEqual([seen.home, released], [0, 0]);
+  pass(TRANSFER.cover);
+  assert.deepEqual([seen.home, released], [1, 1]);
 });
 
 test('one alone who leaves theirs is held for what they found, and one who leaves a Company down there is not', () => {

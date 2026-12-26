@@ -6,10 +6,11 @@ import { vein } from '../field/kit.ts';
 import { lattice, shining } from '../operations/siteKit.ts';
 import type { Colour, Point } from '../render/g.ts';
 import { rgb } from '../render/geometry.ts';
-import { floorStamp, groundStamp, hashFloat } from './effects.ts';
 import { field, g } from './frame.ts';
 import { grade } from './level.ts';
+import { groundStamp } from './groundStamp.ts';
 import { abs, atan2, cos, hypot, max, min, pi, sin } from './shared.ts';
+import { floorStamp, hashFloat } from './smoke.ts';
 
 /** How alive a growth is: with a light in it, without one, or dead. */
 export type Life = 'hot' | 'live' | 'dead';

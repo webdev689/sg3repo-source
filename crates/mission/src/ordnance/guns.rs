@@ -83,7 +83,7 @@ impl Salvo {
                 let mut to = [cx, cz];
                 if piece != RAILCANNON {
                     for _ in 0..24 {
-                        let (turn, far) = (random.draw() * TAU, reach * libm::sqrt(random.draw()));
+                        let (turn, far) = (random.draw() * TAU, reach * roots::sqrt(random.draw()));
                         to = [cx + libm::cos(turn) * far, cz + libm::sin(turn) * far];
                         // Two of one salvo never fall in the same hole.
                         let clear = min(11., reach * 0.8);

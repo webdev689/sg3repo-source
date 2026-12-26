@@ -385,6 +385,9 @@ export function storePurchases(crew: Roster) {
 
 export const aboard = ({ soldiers }: Roster) =>
   soldiers.filter(({ status }) => status === 'active' || status === 'loan');
+/** Whoever a mission can bring back: those aboard, and a loan the faction took back while they were still out on it. */
+export const deployed = ({ soldiers }: Roster) =>
+  soldiers.filter(({ status, loan }) => status === 'active' || status === 'loan' || (status === 'retired' && loan));
 
 export function returnLoan(crew: Roster, now: number) {
   const loan = crew.soldiers.find((member) => member.status === 'loan');

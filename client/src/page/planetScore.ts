@@ -7,7 +7,7 @@ import type { Part } from '../music/render.ts';
 import { RATE, type Stereo } from '../music/sound.ts';
 import { type Sting, STINGS } from '../music/stings.ts';
 import type { Mood, PlanetMusic } from '../platform/planetMusic.ts';
-import type { AskMusic } from './musicThread.ts';
+import type { AskMusic } from './soundThread.ts';
 import { gainOn, link } from './scoreMixer.ts';
 
 /** How much of each layer a mood is made of. */

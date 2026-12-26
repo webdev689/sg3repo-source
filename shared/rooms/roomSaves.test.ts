@@ -224,6 +224,53 @@ test('a run that saves on every tick is kept once in a while, its newest file, a
   assert.equal(asked.at(-1), '"last"', 'kept as they leave, not after the wait');
 });
 
+test('a run that saves on every tick is kept no more often once its player joins from another tab', async () => {
+  const { door, saving } = savingDoor();
+  let [kept, heard] = [0, 0];
+  // The accounts take more than a tick over each, so a newer file always waits.
+  const keep = () => new Promise<boolean>((over) => clock.after(20, () => over(++kept > 0)));
+  // Its page plays on all the while.
+  const plays = { ...door, received: () => ++heard };
+  const { host, clock } = hosted(undefined, plays, Object.assign(new SavesForTests(), { keep }));
+  const saveFor = async (millis: number) => {
+    for (const until = clock.now() + millis; clock.now() < until;) {
+      saving(`"${clock.now()}"`);
+      clock.advance(STEP_MS);
+      await settled();
+    }
+  };
+  await joined(host, '203.0.113.9', 'same');
+  await saveFor(5000);
+  const again = joined(host, '203.0.113.9', 'same');
+  await saveFor(1000);
+  kept = 0;
+  await saveFor(60_000);
+  assert.ok(kept >= 19 && kept <= 22, `${kept} keeps in a minute`);
+  await again;
+});
+
+test('a player who joins again waits for every file of theirs to be kept, and not between them', async () => {
+  const { door, saving } = savingDoor();
+  const kept: string[] = [];
+  const keep = (_whose: Signed, file: string) =>
+    new Promise<boolean>((over) => clock.after(100, () => over(kept.push(file) > 0)));
+  const { host, clock } = hosted(undefined, door, Object.assign(new SavesForTests(), { keep }));
+  await joined(host, '203.0.113.9', 'same');
+  // One is under way, a newer one waits, and so does one of another of their commanders.
+  for (const file of ['"older"', '"newer"']) {
+    saving(file);
+    for (let tick = 0; tick < 2; tick++) clock.advance(STEP_MS);
+  }
+  void host.keep({ account: 'same', slot: 1 }, '"another"');
+  let back = false;
+  void joined(host, '203.0.113.9', 'same').then(() => (back = true));
+  for (let time = 0; time < KEEP_APART_MS / 2; time += STEP_MS) {
+    await settled();
+    clock.advance(STEP_MS);
+  }
+  assert.deepEqual([back, kept], [true, ['"older"', '"newer"', '"another"']]);
+});
+
 test("each slot of an account has its own file: one commander's run is never made from another's, nor kept over it", async () => {
   const { host, clock, saves } = hosted();
   const second = await joined(host, '203.0.113.9', 'same#1');

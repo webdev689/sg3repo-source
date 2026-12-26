@@ -18,13 +18,11 @@ import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
 import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
-import type { Particle, Run } from '../mission/run.ts';
-import { loadAftermath } from '../mission/hostiles/aftermath.ts';
-import { Arms, Crew, Hostiles, Raum } from '../mission/scene/elsewhere.ts';
+import type { Particle } from '../mission/run.ts';
+import { followBlood, loadAftermath } from '../mission/hostiles/aftermath.ts';
+import { Arms, Crew, Hostiles } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
 import { loadTravel } from '../mission/crew/combat.ts';
-import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
-import { prepareWrist } from '../mission/scene/wristArt.ts';
 import { deckForeground, paint } from '../mission/scene/paint.ts';
 import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
 import { AccountLink } from '../net/accounts.ts';
@@ -36,14 +34,14 @@ import { openMissionLink } from '../net/missionLink.ts';
 import { SocialLink } from '../net/socialLink.ts';
 import { SquadLink } from '../net/squadLink.ts';
 import { WarLink } from '../net/warLink.ts';
-import { artAt } from '../platform/art.ts';
-import { faces } from '../platform/fonts.ts';
 import { defaultVolume } from '../platform/preferences.ts';
 import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { loadCompany } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
 import { loadMission, type MissionOptions } from '../rules/mission.ts';
+import { bootParts } from './bootParts.ts';
+import { campaignTick, leaveChart, leftMission, settingsIn, startsAs } from './campaign.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
 import { askedMission, type Step, supplied } from './deployment.ts';
@@ -71,6 +69,8 @@ import { deckCards } from './vesselHud.ts';
 import { warmUp } from './warmUp.ts';
 import { Warp } from './warp.ts';
 
+export { preload } from './bootParts.ts';
+
 /** The settings before the page says its own: the reference's. */
 const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: defaultVolume, sens: 1, saver: false };
 
@@ -78,19 +78,6 @@ const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: 
 const FRAME_MOST_S = 0.14;
 
 const optionsOf = ({ assist, story, steady }: Prefs): MissionOptions => ({ assist, story, steady });
-
-/** Loads the three faces into the thread's own fonts, which its 2D layer draws with. */
-async function loadFonts(): Promise<void> {
-  const fonts = (self as unknown as { fonts: FontFaceSet }).fonts;
-  await Promise.all(faces().map(async (face) => fonts.add(await face.load())));
-}
-
-/** The title's poster, `img#title`. */
-async function loadPoster(): Promise<ImageBitmap> {
-  const answer = await fetch(artAt('mission/title/poster'));
-  if (!answer.ok) throw new Error(`the poster did not load: ${answer.status}`);
-  return createImageBitmap(await answer.blob());
-}
 
 /** The title film as the 2D layer reads it: before the page shows a picture, not yet ready, so the poster shows. */
 const filmOf = (film: FilmSaid | null, poster: ImageBitmap): Film => ({
@@ -118,25 +105,19 @@ export async function runGame(
   const timer = meter && GpuTimer.forDevice(device, (milliseconds) => meter.gpuTook(milliseconds));
   meter?.timeWith(timer);
   const stamps = () => timer?.writes();
+  const blood = platform.prefs?.blood !== false;
   const booted = Promise.all([
     renderer(device, () => layers.world, stamps),
-    loadMission(),
-    loadPoster(),
+    bootParts(),
     Keel.prepare(device, layers.bridge.format, stamps),
-    Crew.ready,
-    prepareWrist(),
-    loadRescueCarry(),
-    Raum.ready,
-    Arms.ready,
-    Hostiles.ready,
-    loadAftermath(platform.prefs?.blood !== false),
-    loadFonts(),
+    loadAftermath(blood),
   ]);
-  const [world, mission, poster] = await booted.catch((error: unknown) => {
+  const [world, [mission, poster]] = await booted.catch((error: unknown) => {
     const why = error instanceof Error ? error.message : String(error);
     platform.menus({ kind: 'loading', loading: { kind: 'failed', why } });
     throw error;
   });
+  followBlood(blood, 'Dorset');
 
   const bound = askedMission(platform.search);
   const place = placeOf(platform.search);
@@ -280,50 +261,39 @@ export async function runGame(
     where: () => (home.active ? 'city' : commandDeck(shell.run) ? 'vessel' : null),
     aboard: () => stageOf(mission.state()!.step).screen === 'hub',
     left: () => {
-      const back = mission.state()!;
       sparks = [];
-      shell.made(back, [{ kind: 'scene', step: back.step, prev: 'meeting' }]);
+      rejoined = leftMission(shell, mission.state()!, rejoined);
       crew?.ask(slot());
-      // Left to switch commander, which is done at the title.
-      if (shell.switching) shell.act({ title: true });
     },
   });
   galaxy.plans = (from, site) => missions.briefing.open(from, site);
   if (bound) await missions.route.prepare();
-  /** Steps the run a tick with `held` and what the shell asks of it, as the room will. */
-  const tick = (held: MissionInput): void => {
+  /** Steps the run a tick with `held` and what the shell asks of it: whether it has yet to catch up with a mission. */
+  const tick = (held: MissionInput): boolean => {
     const before = shell.run;
     const asked: MissionInput = { ...held, ...shell.take() };
-    // The campaign waits out a mission, hearing only of the settings.
-    const settings = (asked.acts ?? []).filter((act) => typeof act === 'object' && 'options' in act);
-    const input = missions.mission ? { acts: rejoined ? [...settings, 'begin' as const] : settings } : asked;
+    for (const act of asked.acts ?? []) handed = settingsIn(act) ?? handed;
+    const { run, events } = campaignTick({ mission, link }, asked, !!missions.mission, rejoined);
     rejoined = false;
-    mission.tick(input);
-    for (const act of input.acts ?? []) if (typeof act === 'object' && 'options' in act) handed = act.options;
-    link.ticked(input, mission.fingerprint());
-    const run = mission.state();
-    if (!run) return;
     if (missions.mission) {
-      mission.events();
       const next = missions.tick(asked);
       if (next?.odds !== undefined) landed(next, next.odds);
       else if (next) {
         sparks = sparked(sparks, before, next.run, next.events, shell.prefs.damageNumbers !== false);
         shell.stepped(next.run, next.events);
       }
-      return;
+      return !!next?.behind;
     }
+    if (!run) return false;
     if (before?.step !== run.step) courtArrival = home.active && stageOf(run.step).screen === 'hub';
-    const events = mission.events();
     sparks = sparked(sparks, before, run, events, shell.prefs.damageNumbers !== false);
     shell.stepped(run, events);
-    if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare();
+    if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare(run.step);
+    return false;
   };
 
   let started = false;
   link.onStart(({ saved, seed, options }) => {
-    // The opening's start, as the title's, is for a commander to be chosen, but for a mission the address asked for.
-    const next = started ? shell.next : platform.begun && bound === undefined ? 'choose' : null;
     // Joined as whoever this browser is now.
     social?.read();
     let file: unknown = null;
@@ -339,14 +309,16 @@ export async function runGame(
     Hostiles.beginRun(seed);
     const run = mission.state();
     if (!run) return;
-    // A room lost and joined again by the same commander leaves the mission as it was.
-    const stays = !!missions.mission && next === 'go' && !shell.commanders.next;
-    if (stays) rejoined = !!was && stageOf(was).screen !== 'title';
-    else {
+    const { next, stays, owed } = startsAs({
+      ...{ started, next: shell.next, begun: platform.begun, bound: !!bound },
+      ...{ inMission: !!missions.mission, switching: !!shell.commanders.next, was, owed: rejoined },
+    });
+    rejoined = owed;
+    if (!stays) {
       sparks = [];
       courtArrival = false;
       missions.stop();
-      galaxy.stop();
+      leaveChart(galaxy, missions.briefing, shell.commanders);
       home.stop();
       crewConsole.leave();
       shell.made(run, mission.events());
@@ -360,7 +332,12 @@ export async function runGame(
     started = shell.initialized = true;
     if (bound && missions.route.state === 'ready') missions.goTo(bound, supplied(file, platform.search), handed);
     platform.menus({ kind: 'loading', loading: null });
-    warmUp(world, () => shell.run?.step);
+    warmUp(world, () => ({
+      step: shell.run?.step ?? '',
+      cleared: shell.commanders.cleared,
+      choosing: shell.route === 'commanders',
+      panels: shell.run?.cover ?? [],
+    }));
   });
 
   // Online the accounts keep the crew, and the page has it from them; alone the page keeps it.
@@ -459,14 +436,14 @@ export async function runGame(
         // A paused or fallen run plays its ticks too, which the rules stand it still in: the room hears from the page
         // as long as it plays, and never lets a player waiting on a menu go as away.
         if (link.holdBack()) steps.holdBack();
-        for (let ticks = steps.advance(seconds); ticks > 0; ticks--) {
+        steps.play(seconds, () => {
           const step = shell.run?.step;
-          tick(home.active ? {} : held);
-          if (shell.run?.step !== step) {
-            steps = new FixedStep();
-            break;
-          }
-        }
+          // Each takes seconds of a mission being caught up with, so a frame plays one, and still draws.
+          if (tick(home.active ? {} : held)) return true;
+          if (shell.run?.step === step) return false;
+          steps = new FixedStep();
+          return true;
+        });
         if (!visiting && home.active) home.step(shell, 0, []);
         const current = shell.run;
         if (
@@ -516,7 +493,7 @@ export async function runGame(
         } else if ((painting || resized) && run && profile) {
           resized = false;
           const shown = paint({
-            run: { ...run, p: { ...run.p, ...shell.facing() }, fx: sparks, dead: run.dead ? 1 : 0 } as unknown as Run,
+            run: { ...run, p: { ...run.p, ...shell.facing() }, fx: sparks, dead: run.dead ? 1 : 0 },
             profile,
             prefs: shell.prefs,
             ctx: layers.ctx,

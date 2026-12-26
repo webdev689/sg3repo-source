@@ -47,7 +47,7 @@ pub fn cell_ray(store: Store, me: &Player) -> f64 {
     if side.abs() > 0.343 {
         return f64::INFINITY;
     }
-    let reach = libm::sqrt(max(0.0, 0.343 * 0.343 - side * side));
+    let reach = roots::sqrt(max(0.0, 0.343 * 0.343 - side * side));
     let tan = libm::tan(me.pitch);
     let slope = if tan == 0.0 || tan.is_nan() { 1e-12 } else { tan };
     let (a, b) = ((0.09 - me.y) / slope, (1.39 - me.y) / slope);

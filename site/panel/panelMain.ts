@@ -47,6 +47,8 @@ interface Me {
   readonly user?: User;
   readonly owner?: boolean;
   readonly guilds?: ReadonlyArray<{ readonly id: string; readonly name: string; readonly level: string }>;
+  /** How many more servers Discord did not answer for. */
+  readonly unchecked?: number;
 }
 interface Gateway {
   readonly state?: string;
@@ -193,11 +195,21 @@ function serversPage(): void {
     ]),
   );
   const none = 'You cannot manage any server the bot is in. Ask a server owner to give your role panel access.';
-  show([bar(), windowOf('Your servers', [cards.length ? element('div', { class: 'grid' }, cards) : para(none)])]);
+  const left = signedIn?.unchecked ?? 0;
+  const more = `Discord did not answer for ${left} more ${left === 1 ? 'server' : 'servers'}. Try again in a minute.`;
+  show([
+    bar(),
+    windowOf('Your servers', [
+      cards.length ? element('div', { class: 'grid' }, cards) : para(none),
+      ...(left ? [para(more)] : []),
+    ]),
+  ]);
 }
 
 async function gatewayAct(action: 'restart' | 'stop'): Promise<void> {
+  const asked = routeNo;
   const answer = await api.call('POST', '/v1/panel/gateway', { action });
+  if (asked !== routeNo) return;
   if (!answer.ok) failPage(answer);
   else void route();
 }
@@ -319,6 +331,9 @@ async function modulePage(guildId: string, moduleId: string): Promise<void> {
   const enabled = element('input', { id: 'module-on', type: 'checkbox' });
   enabled.checked = saved.enabled;
   enabled.disabled = disabled;
+  const savedLine = element('p', { class: 'small' }, [
+    saved.updatedAt ? `Last saved ${when(saved.updatedAt)}.` : 'Never saved: these are the defaults.',
+  ]);
   let rev = saved.rev;
   const stateNow = (): string => JSON.stringify({ config: form.read(), enabled: enabled.checked });
   let savedState = stateNow();
@@ -334,6 +349,7 @@ async function modulePage(guildId: string, moduleId: string): Promise<void> {
     if (result.ok) {
       rev = result.body.rev;
       savedState = sent;
+      savedLine.textContent = `Last saved ${when(Math.floor(Date.now() / 1000))}.`;
       form.mark([]);
       // a saved welcome card looks new: its address changes, and the previews draw it
       if (result.body.preview?.cardUrl !== undefined) {
@@ -364,9 +380,7 @@ async function modulePage(guildId: string, moduleId: string): Promise<void> {
             form.element,
             element('div', { class: 'acts' }, [...(disabled ? [] : [save]), back]),
             status,
-            element('p', { class: 'small' }, [
-              saved.updatedAt ? `Last saved ${when(saved.updatedAt)}.` : 'Never saved: these are the defaults.',
-            ]),
+            savedLine,
           ]
         : [element('div', { class: 'acts' }, [back])]),
     ]),

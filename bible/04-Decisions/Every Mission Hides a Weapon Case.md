@@ -46,7 +46,7 @@ The owner may change any of them.
 | The case stays shut until the crew is home, and the crew console names the weapon | Nobody leaves early over a plain one |
 | The weapon is of the commander's own foundry, in any frame but a handgun | The build's rule |
 | It starts at level 1, so its perks wake at levels 5, 10, 15 and 20 | The [[Game Design]]'s rule for every weapon |
-| An armory holds 300. Past that a find takes the place of the plainest spare one found | A crew's file has a limit |
+| An armory holds 300. Past that a find takes the place of the plainest spare, one issued free or found | A crew's file has a limit |
 
 Links: [[The Crew Between Missions]], [[Operations]], [[The Economy]],
 [[Harder Missions Open With the Commander's Level]]

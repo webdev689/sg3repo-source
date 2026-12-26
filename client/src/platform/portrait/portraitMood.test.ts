@@ -15,7 +15,7 @@ test('a hit restarts the flinch, then the face settles into the current injury',
 });
 test('injuries follow the trauma and critical HUD thresholds and override fatigue and aim', () => {
   assert.deepEqual(
-    [25, 25.1, 34.9, 35].map((hp) => portraitMood({ ...fresh, p: { hp, tired: true }, aim: 1 })),
+    [25, 25.1, 34.9, 35].map((health) => portraitMood({ ...fresh, p: { hp: health, tired: true }, aim: 1 })),
     ['critical', 'wounded', 'wounded', 'winded'],
   );
   assert.equal(portraitMood({ ...fresh, aim: 1 }), 'focused');

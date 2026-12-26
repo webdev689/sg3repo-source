@@ -11,6 +11,7 @@ use mission::json::{Value, parse};
 use mission::operation::Operation;
 use mission::ordnance::Landed;
 use mission::ordnance::{ARTILLERY, BEAM, FLAMETHROWER, LOBBER, PACK, STRAFE};
+use mission::parts::Ordnance;
 use mission::soldier::Soldier;
 use mission::squad::{Commander, Kits, Manifest, SEATS};
 use mission::tables::{Gun, Kind, Step};
@@ -58,8 +59,8 @@ fn a_company_of_one_plays_as_that_commander_would_alone() {
         let input = Input { held, look: Some((n as f64 * 0.002 - 1., -0.05)), acts };
         alone.tick(&input);
         company.tick_company([Some(&input), None, None, None]);
-        let (one, other) = (alone.state_json(), company.state_json());
-        assert_eq!(one, other, "tick {n}");
+        assert_eq!(alone.state_json(), company.state_json(), "tick {n}");
+        assert_eq!(alone.fingerprint(), company.fingerprint(), "tick {n}");
         fought |= alone.host.iter().any(|foe| foe.hp < foe.full);
         fell |= alone.player.hp < 100.;
     }
@@ -598,4 +599,55 @@ fn two_flamethrowers_burn_apart_and_each_is_told_whose_fuel_it_is() {
     let mate = party.other(0, 1);
     assert!(press(&mate).is_none_or(|press| press == 0.));
     assert!(matches!(mate.get("gun"), Some(Value::Text(gun)) if gun == "Jovian"));
+}
+
+#[test]
+fn whoever_goes_down_lets_go_of_the_beacon_they_had_ready() {
+    let mut party = Party::new(2, &[]);
+    party.put(0, [0., 150.]);
+    party.put(1, [1.5, 150.]);
+    party.run.seen_by(0, |run| run.support.calls.brought = [ARTILLERY, STRAFE, BEAM, 2]);
+    party.play(&[], &[(0, Act::Call { piece: ARTILLERY })]);
+    party.ticks(0.5, &[]);
+    let ready = |party: &mut Party| party.run.seen_by(0, |run| run.ordnance == Ordnance::Ready);
+    let marked = |party: &mut Party| {
+        let support = party.view(0).get("support").cloned().expect("a wrist");
+        !matches!(support.get("target"), None | Some(Value::Null))
+    };
+    assert!(ready(&mut party) && marked(&mut party));
+    party.fell(0);
+    assert!(!ready(&mut party) && !marked(&mut party), "it is still shown where they lie");
+    party.ticks(12., &[(1, USE)]);
+    assert!(!down(&party.squad(0)));
+    party.command(0, Command::Ordnance);
+    assert!(party.run.seen_by(0, |run| run.support.flight.is_none()), "it went though nothing was chosen");
+}
+
+#[test]
+fn what_falls_on_a_mission_leaves_ammo_for_every_commander_with_a_finished_file() {
+    let mut party = Party::new(2, &[]);
+    for seat in 0..2 {
+        party.put(seat, [1.5 * seat as f64, 150.]);
+        party.run.seen_by(seat, |run| {
+            (run.player.yaw, run.player.pitch) = (0., 0.);
+            (run.profile.cleared, run.profile.save) = (true, Step::Orbit);
+            run.profile.armory = Loadout::new(Gun::Dorset, 0, 0);
+        });
+    }
+    for n in 0..120 {
+        let [across, along] = [n % 12, n / 12].map(f64::from);
+        let foe = party.run.spawn(Kind::Husk, across - 5.5, 126. + along, 0.);
+        let foe = &mut party.run.host[foe];
+        (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (9000 + n, 1., 1., 1., 1.);
+    }
+    assert!(throw(&mut party, 0, ARTILLERY));
+    party.ticks(4., &[]);
+    let felled = party.run.host.iter().filter(|foe| foe.hp <= 0.).count();
+    assert!(felled > 80, "{felled} fell of {}", party.run.host.len());
+    for seat in 0..2 {
+        let drops = party.view(seat).get("loot").and_then(|loot| loot.get("drops")).cloned();
+        let Some(Value::Array(drops)) = drops else { panic!("seat {seat} finds nothing") };
+        let ammo = |drop: &&Value| drop.get("kind").and_then(Value::text) == Some("ammo");
+        assert!(drops.iter().filter(ammo).count() > 0, "seat {seat}: {drops:?}");
+    }
 }

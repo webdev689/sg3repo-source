@@ -3,6 +3,7 @@
 // throws and never logs the token. A 429 short enough to wait out is waited out once; a longer one comes back as
 // `down`, so a clock job can try again on its next firing.
 
+import { jsonOf } from './http.ts';
 import { recordOf, textOf } from './law/settings.ts';
 
 export const DISCORD_API = 'https://discord.com/api/v10';
@@ -141,7 +142,7 @@ export function createRest(options: {
     const headers: Record<string, string> = { authorization: `Bot ${token}`, 'user-agent': USER_AGENT };
     if (given.json !== undefined) headers['content-type'] = 'application/json';
     if (given.reason) headers['x-audit-log-reason'] = reasonHeader(given.reason);
-    const body = given.json !== undefined ? JSON.stringify(given.json) : given.form;
+    const body = given.json !== undefined ? jsonOf(given.json) : given.form;
     try {
       return await send(url.toString(), {
         method,

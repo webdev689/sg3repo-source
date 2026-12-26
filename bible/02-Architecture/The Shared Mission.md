@@ -64,8 +64,8 @@ and every page plays the same. A player in no Company has a room of their own fo
 - **Joined from everywhere.** In a Company each page joins the room from the vessel's deck and the city too, saying only
   where its commander is and, of whoever leads, the mission locked in (`SquadLink.watches`). A page at the console says
   what it plans as it changes (`SquadLink.musters`). Only those at the pads are asked to be ready and go
-  down. What was locked in is forgotten by the page as the squad goes down, and by the room as the mission ends, so the
-  next is always chosen anew.
+  down. What was locked in is forgotten by the page as the squad goes down or another commander is chosen, and by the
+  room as the mission ends, so the next is always chosen anew.
 - **Nobody is on their page's word.** A page names who stands on its pads and nothing else. The room has each
   commander's file and crew from the accounts as they join (`ForRooms.crew`), and takes from them each soldier's
   faction, body, traits, drills, limbs, effects and rank, their weapon and its perks ([[Starfarers in the Field]]), and
@@ -85,8 +85,11 @@ and every page plays the same. A player in no Company has a room of their own fo
   mark. A page whose own came out otherwise is sent the room's.
 - **Every 5 s** the room tells its run's fingerprint. A page whose run differs begins again from the start with all the
   turns, at most twice; after that it is let go.
-- **Coming back.** The room keeps every turn since the start, in pieces of 2 s. A page that returns takes them as fast
-  as it can while it goes on drawing.
+- **Coming back.** The room keeps every turn since the start, in pieces of 2 s. A page that returns takes up to 4 s of
+  the mission in one tick, and plays only that tick in a frame until it has caught up, so it goes on drawing
+  (`Page::behind`, `game/fixedStep.ts`). Of what it missed it is told the last half second, that the mission began,
+  and how it ended. A seat is its commander's alone: a player who joins as another of their
+  commanders has left the mission.
 - **Who is away.** A commander not heard from holds on for 0.2 s, stands still to 2 s, and then their soldier acts as a
   squadmate until they are heard again. A little spare is kept of each one's turns against a link that bunches them,
   as few as it needs.
@@ -103,7 +106,8 @@ and every page plays the same. A player in no Company has a room of their own fo
   landing where there is no front or a squad with a commander who has no side there, and puts the front, the sides and
   what the commanders' planets send into the mission's start.
 - **The next one.** The room reads each crew from the accounts again after a mission, and nobody goes on another before
-  that, so whoever was lost or hurt stays behind.
+  that, so whoever was lost or hurt stays behind. No room knows of a mission in another: two pages that play as one
+  commander in two rooms can fly both, and are paid as for one ([[The Economy]]).
 - **Whoever leaves the Company meanwhile**, or whose Company ends, stays on the mission to its end. One who also loses
   the room cannot come back to it.
 
@@ -111,11 +115,13 @@ and every page plays the same. A player in no Company has a room of their own fo
 
 - `crates/company`'s tests play a mission over a link that loses, bunches and drops, and hold both runs to the room's.
   Its commanders call down strikes, and every page hears each one once.
-- `tools/company/company.test.ts` joins the pages' real link to the real room by their bytes alone.
+- `tools/company/company.test.ts` joins the pages' real link to the real room by their bytes alone, and
+  `comingBack.test.ts` beside it brings back pages that were away or came out otherwise.
 
 ## Limits
 
-- Making a mission's ground holds the room for about a second, at the pads, before anyone is down.
+- Making a mission's ground holds the room for about a second, at the pads, before anyone is down. The same mission
+  again takes a few hundredths of one, since the land and the mission last made are kept (`missionAt.ts`).
 - A soldier shown to others is a guess for as long as their turns take to arrive. No shot is judged by where its target
   stood on the shooter's screen: the room's run alone says what was hit.
 - Four real pages went down to one mission on one machine, with local rooms and accounts and a software GPU, and

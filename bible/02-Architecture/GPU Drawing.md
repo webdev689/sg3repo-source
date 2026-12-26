@@ -20,6 +20,8 @@ code:
   - client/src/gpu/raumDraw.ts#raumDraw
   - client/src/gpu/actorShadow.ts#ACTOR_SHADOW
   - client/src/gpu/missionShadow.ts#castPipeline
+  - client/src/mission/render/g.ts
+  - client/src/mission/render/shader.ts
 ---
 # GPU Drawing
 
@@ -44,6 +46,14 @@ world sprites, surface detail and overlays.
   ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw into
   textures of their own. Every frame redraws the stack, so a resized canvas is filled, and a paused run, or Sol Court
   behind a menu, is painted again once its layers are sized anew.
+- **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,
+  `box`, `rod`, `tile`, `sprite`, `glow`, `model`), over WebGPU in place of its WebGL 2: the same 32-byte vertex, the
+  same lighting on the CPU, six modes, and cached and streamed batches. All that is solid is drawn first, then the sky
+  where nothing solid stands, then what blends with what is behind it, as a leaf's edge does, and last glow, added
+  without depth writes. A picture's texture is let go once the picture goes 600 frames undrawn, and made again if it
+  is drawn again; all that is kept of a mission goes at once as the player leaves it. Its shader, and the
+  wreck's and Raum's light, are WGSL translations. The draws match the reference bit for bit; a few pixels differ
+  where an edge lies exactly on pixel centres, which the two APIs give to opposite triangles, and where grain rounds.
 - **Nothing crawls.** A pixel crawls where it holds one point of the scene rather than the average of all it covers: as
   the eye moves by a hair, the point falls on the far side of an edge and the pixel changes all at once. So every
   edge is averaged, whatever makes it: a model's, a picture's, a cut-out's, a pattern's, the screen's own. The rules
@@ -114,6 +124,8 @@ world sprites, surface detail and overlays.
   kept in the tab's session storage, and only while it is shown; past that it shows the player the line.
 - **GPU time.** With `?perf`, a ring of three query sets times every pass of each frame on the GPU (`Stamps`, which
   the world's renderer, the Keel's, Sol Court's and the stack's take), read back without waiting on it, for the readout.
+  Not timed is what is drawn to be kept: a picture's smaller copies, a vessel drawn into a picture, and the chart on
+  the bridge's table, which is drawn again about six times a second.
 
 ## Limits
 
@@ -128,6 +140,10 @@ world sprites, surface detail and overlays.
 - The galaxy chart's planets stay on whole pixels, so a slow pan moves them a pixel at a time.
 - The crossing's passage reads one of its four depth samples. Sol Court's sun shadow covers about two thirds of Slip
   Exchange and The Terraces (unchecked in play).
+- How the steady picture looks in motion on a real graphics card, and what Sol Court's smoothed edges and pictures cost
+  there, is not known.
+- Every shader passes the engine Firefox uses, for Windows, the Mac and Linux, and CI holds that. Whether Raum itself
+  opens in Firefox, no one has said.
 
 ## Crossing and transfer
 

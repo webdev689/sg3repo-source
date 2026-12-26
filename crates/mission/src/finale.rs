@@ -105,7 +105,7 @@ impl Run {
             Step::Repair => {
                 self.leave_panther();
                 self.sound("clear");
-                self.player.hp = 100.;
+                self.player.hp = self.soldier.max_hp();
                 self.frags = 2;
                 self.venn("Damnit, transmat is only going one way.", 5.2);
             }
@@ -119,7 +119,7 @@ impl Run {
             }
             Step::Chase => {
                 self.take_the_road(FAST);
-                self.player.hp = 100.;
+                self.player.hp = self.soldier.max_hp();
                 self.com("Transmat is ten klicks out. Stay frosty.".into(), 4.4, "Kovac");
             }
             Step::Tank => {
@@ -130,7 +130,7 @@ impl Run {
                     chase.pace = FAILING;
                     chase.ride
                 });
-                self.player.hp = 100.;
+                self.player.hp = self.soldier.max_hp();
                 if let Some(car) = ride.and_then(|id| self.car(id)) {
                     car.hp = car.full;
                 }

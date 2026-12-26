@@ -1,84 +1,80 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { blurbPlan, voiceOf } from '../platform/blurbPlan.ts';
 import type { BlurbLine } from '../platform/messages.ts';
-import { blurbSamples, speechRate } from './blurbVoice.ts';
+import { BlurbPlayer } from './blurb.ts';
+import { studio } from './scoreForTests.ts';
 
-const call: BlurbLine = {
-  speaker: 'Iles',
-  text: 'Venn, Search Four. All four on the ground.',
-  channel: 'radio',
-  duration: 3.7,
-};
-function power(samples: Float32Array) {
-  let sum = 0;
-  for (const value of samples) sum += value * value;
-  return Math.sqrt(sum / samples.length);
-}
+const line: BlurbLine = { speaker: 'Iles', text: 'Venn, Search Four.', channel: 'radio', duration: 2 };
 
-test('a voice follows its speaker between locations and no other line advances its noise', () => {
-  assert.equal(speechRate, 48_000);
-  const members = ['Iles', 'Reyes', 'Venn', 'You', 'Okafor', 'Kit Alam', 'Teo Ames', 'Ada Pell'];
-  const reference = blurbSamples(call);
-  assert.equal(new Set(members.map((name) => voiceOf(name).pitchHz)).size, members.length);
-  for (const name of members) {
-    const line = { ...call, speaker: name };
-    const samples = blurbSamples(line);
-    for (const { begin, length } of blurbPlan(line).grains) {
-      const syllable = samples.subarray(Math.ceil(begin * speechRate), Math.floor((begin + length) * speechRate));
-      assert.ok(power(syllable) > 0.001, 'each mouth gesture has a vocal burst');
-    }
-    assert.equal(samples.length, Math.round(speechRate * line.duration));
-    assert.ok(samples.every((sample) => Number.isFinite(sample) && Math.abs(sample) <= 0.76));
-    assert.ok(power(samples) > 0.055 && power(samples) < 0.095);
-    if (name !== call.speaker) assert.notDeepEqual(samples, reference);
-  }
-  assert.deepEqual(blurbSamples(call), reference);
-});
-
-test('a radio, a recording and a person in the room share one rhythm and differ in tone', () => {
-  const copy: BlurbLine = { ...call, channel: 'recording' };
-  const near: BlurbLine = { ...call, channel: 'near' };
-  assert.deepEqual(blurbPlan(copy).grains, blurbPlan(call).grains);
-  assert.deepEqual(blurbPlan(near).grains, blurbPlan(call).grains);
-  assert.notDeepEqual(blurbSamples(copy), blurbSamples(call));
-  assert.notDeepEqual(blurbSamples(near), blurbSamples(call));
-  assert.notDeepEqual(blurbSamples(near), blurbSamples(copy));
-});
-
-test('punctuation leaves a breath and an empty caption is silent', () => {
-  const original = { ...call, text: 'West. East?' };
-  const grains = blurbPlan(original).grains;
-  const opening = grains[0]!;
-  const answer = grains[1]!;
-  assert.ok(answer.begin - opening.begin - opening.length > 0.25);
-  assert.equal(answer.end, '?');
-  assert.ok(
-    blurbSamples(original)
-      .subarray(Math.ceil((opening.begin + opening.length) * speechRate), Math.floor(answer.begin * speechRate))
-      .every((value) => value === 0),
-  );
-  for (const text of ['', '  ', '…']) {
-    assert.ok(blurbSamples({ ...call, text }).every((value) => value === 0));
-  }
-  assert.equal(blurbSamples({ ...call, duration: NaN }).length, 0);
-  assert.equal(blurbSamples({ ...call, duration: 600 }).length, 12 * speechRate);
-});
-
-test('a sealed mouth and a held pose produce exact silence while both open syllables sound', () => {
-  const clip = blurbSamples({
-    ...call,
-    speaker: 'Venn',
-    channel: 'near',
-    duration: 1.5,
-    beats: [
-      [0, 0.6, '1200'],
-      [1, 1.5, '0340'],
-    ],
+/** A speaker whose lines a thread of its own makes, which answers when it is told to. The first line it is asked for
+ *  is the one that wakes it: a thread that is "awake" has answered it, and it is left out. */
+async function booth(awake = true) {
+  const { audio, context, voices } = studio();
+  const asked: { said: BlurbLine; answer: (voice: Float32Array) => void; fail: () => void }[] = [];
+  const speaker = new BlurbPlayer(audio, audio.destination, (said) => {
+    return new Promise((answer, failed) => asked.push({ said, answer, fail: () => failed(Error('stopped')) }));
   });
-  const segment = (begin: number, end: number) => power(clip.subarray(begin * speechRate, end * speechRate));
-  assert.ok(segment(0, 0.3) > 0.03);
-  assert.equal(segment(0.3, 1.125), 0);
-  assert.ok(segment(1.125, 1.375) > 0.03);
-  assert.equal(segment(1.375, 1.5), 0);
+  const turn = () => new Promise<void>((done) => setImmediate(done));
+  if (awake) {
+    asked.splice(0)[0]!.answer(made());
+    await turn();
+  }
+  return { speaker, context, voices, asked, turn };
+}
+const made = () => new Float32Array(2 * 48_000).fill(0.5);
+
+test('a line made elsewhere counts as spoken at once and starts as far in as its caption is', async () => {
+  const { speaker, context, voices, asked, turn } = await booth();
+  speaker.play(line, 0.5, 0.8, -0.2);
+  assert.deepEqual([speaker.active, voices.length, asked.length], [true, 0, 1]);
+  // Whoever speaks walks on while the line is made.
+  speaker.move(0.3, 0.6);
+  context.currentTime += 0.25;
+  asked[0]!.answer(made());
+  await turn();
+  const [voice] = voices;
+  assert.equal(voice!.offset, 0.75);
+  assert.deepEqual([voice!.next!.gain.targets[0]![0], voice!.next!.next!.pan.value], [0.3, 0.6]);
+  assert.equal(speaker.active, true);
+  context.currentTime += 1.3;
+  assert.equal(speaker.active, false, 'it ends with its caption');
+  speaker.play(line);
+  assert.deepEqual([asked.length, voices.length], [1, 2], 'a line kept is said again without an ask');
+});
+
+test('a line stopped, replaced or answered past its end is never heard', async () => {
+  const { speaker, context, voices, asked, turn } = await booth();
+  speaker.play(line);
+  speaker.stop();
+  assert.equal(speaker.active, false);
+  asked[0]!.answer(made());
+  await turn();
+  assert.equal(voices.length, 0);
+  speaker.play({ ...line, text: 'One.' });
+  speaker.play({ ...line, text: 'Two.' });
+  asked[1]!.answer(made());
+  await turn();
+  assert.equal(voices.length, 0);
+  context.currentTime += 2.1;
+  asked[2]!.answer(made());
+  await turn();
+  assert.deepEqual([voices.length, speaker.active], [0, false]);
+});
+
+test('a thread that breaks leaves the line to the page', async () => {
+  const { speaker, voices, asked, turn } = await booth();
+  speaker.play(line);
+  asked[0]!.fail();
+  await turn();
+  assert.equal(voices.length, 1);
+});
+
+test('until its thread has answered once, and after it failed to, the page makes each line at once', async () => {
+  const { speaker, voices, asked, turn } = await booth(false);
+  speaker.play(line);
+  assert.deepEqual([voices.length, asked.length], [1, 1], 'a thread still on its way holds up no line');
+  asked[0]!.fail();
+  await turn();
+  speaker.play({ ...line, text: 'Four.' });
+  assert.deepEqual([voices.length, asked.length], [2, 1]);
 });

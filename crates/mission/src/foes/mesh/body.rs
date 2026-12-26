@@ -2,7 +2,8 @@
 //! or a drive. These profiles add no crossings or live behaviours.
 
 use super::AGENT;
-use crate::foes::{BULWARK_ADVANCE, BULWARK_WOUND_GAIN, HUSK_SWAY, SKITTER_PACE};
+use crate::foes::bulwark::{BULWARK_ADVANCE, BULWARK_WOUND_GAIN};
+use crate::foes::{HUSK_SWAY, SKITTER_PACE};
 use crate::navigation::Agent;
 use crate::tables::{BULWARK_ASPECT, Kind};
 use crate::{deck, faction};

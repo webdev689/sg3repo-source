@@ -37,5 +37,6 @@ No Shores' character selection at the title, asked for by the owner
 
 ## What stays behind
 
-- The shared vault, the test room, prestige and the houses, and Discord's sign-in.
+- The shared vault, the test room, prestige and the houses, and Discord's sign-in (since brought over,
+  [[Discord Sign-In and the Account's Own Acts]]).
 - No Shores' look, its words for places, and its painted figures.

@@ -35,7 +35,7 @@ What the commander can walk up to and use on their vessel's deck
 
 | Station | Where | What it opens |
 |---|---|---|
-| The galaxy map | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
+| The galaxy map | The bridge | The Conquest chart ([[The Keel and Its Galaxy Map]]) |
 | Operations | The large screen before the hangar rail | The vessel: its name and paint, its inside, its ordnance and its modules |
 | The four transmat pads | The bridge, under its windows | The way down to a mission ([[Operations]]) |
 | The crew console | The passage | The crew, what each carries, and the vessel's stores |
@@ -190,15 +190,16 @@ the commander's currencies stay along the top.
 
 ## Limits
 
-- The weapon handed over at the console is kept, but a mission does not issue it yet: the room does not read the crew's
-  gear.
-- Nothing earns mastery until missions pay, as the intro teaches no gun
-  ([[Commander Mastery and Levels Grow With Each Mission]]).
 - Armor and helmets do not exist in the game yet, and there is one kind of throwable, so only weapons and utilities are
   chosen.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
-- Nothing pays Alloy until missions are in the game ([[Alloy Is Found Only on Missions, by Hand]]), so only a commander
-  who already has some can buy.
 - The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The
   schematic's outline is the upgraded one too, and the bridge's own room looks the same either way.
+- The crew console was opened with the key, a weapon equipped and one traded in a local browser on a software GPU, with
+  local rooms and accounts, at a desktop's and a phone's sizes. A mastery was claimed and a title worn there too, with
+  pay a mission would bring written into the file by hand.
+- The large screen was tried there with the mouse, the keys and a scripted pad at nine sizes, and the vessel's paint and
+  patterns with it. How either station goes with a real pad, a finger or a real graphics card, no one has said.
+- The game's own code drew the Panther and each Meerkat in the hangar on a software GPU, in eight liveries and at each
+  level of the bays. A visitor's view of them is tested offline.

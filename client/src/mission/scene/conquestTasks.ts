@@ -20,7 +20,7 @@ export interface PostTask {
 const far = ({ x, z }: Place, to: Place) => Math.hypot(to.x - x, to.z - z);
 
 /** What one of the squad counts for at a post against any other soldier's one (`conquest/post.rs`). */
-const weight = 2;
+export const weight = 2;
 
 /** How a post goes: whether the squad's side gains on it, loses it, or neither can. */
 export function trendOf({ p, squad, conquest }: InFight, post: ConquestPost): 'ours' | 'theirs' | 'even' | null {

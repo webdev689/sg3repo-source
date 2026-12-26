@@ -2,7 +2,6 @@
 // up to where it is locked in. What the mission is, and where a soldier can land, is the game's to say
 // (`game/briefing.ts`), and in a Company so is what the others chose, which their room keeps for all of them.
 import { type Muster, muster } from '../../../shared/crew/muster.ts';
-import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { suppliesOf } from '../../../shared/crew/supplies.ts';
 import type {
   BriefCompany,
@@ -28,7 +27,7 @@ import {
 } from './briefingCompany.ts';
 import { landingDrive, letters, ways } from './briefingDrive.ts';
 import { focusAmong, refills, watchOrders, inputMethod } from './briefingFocus.ts';
-import { keyMark, nearMark, onMap, paintMap } from './briefingMap.ts';
+import { keyMark, mapView, nearMark, onMap } from './briefingMap.ts';
 import {
   backButton,
   briefStage,
@@ -39,6 +38,7 @@ import {
   readAloud,
   readPanel,
 } from './briefingPanel.ts';
+import { squadPictures } from './briefingPictures.ts';
 import {
   everyone,
   goersOf,
@@ -55,9 +55,10 @@ import {
 import { briefingStyle } from './briefingStyle.ts';
 import type { CrewBook } from './crewBook.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
-import { drawOrdnance } from './operationsDesk.ts';
 import type { PanelCue } from './panelSound.ts';
-import { drawStarfarer } from './starfarerArt.ts';
+
+/** The longest wait for somebody to be back on duty, milliseconds: one past 24 days would not wait at all. */
+const WAIT_MOST = 3_600_000;
 
 /** Who stood on the pads the last time, for the commander whose they are. */
 interface Left {
@@ -114,21 +115,10 @@ function openBriefing(
     /** The player has a say in where the squad lands: they pick it, or mark it for whoever does. */
     lands = () => !drop?.fixed && (leads() || !!company?.plan);
 
-  // The map is painted once a frame at most, whatever moved.
-  let due = 0;
-  function paint() {
-    due ||= requestAnimationFrame(() => {
-      due = 0;
-      const pen = canvas.getContext('2d'),
-        dense = Math.min(2, window.devicePixelRatio || 1),
-        size = Math.round(canvas.clientWidth * dense);
-      if (!pen || !map || !drop || !size) return;
-      if (canvas.width !== size) canvas.width = canvas.height = size;
-      paintMap(pen, { map, drop, aim: ready ? aim : undefined, job: lit, marks: marksOf(company) }, size, dense);
-    });
-  }
-  const resized = new ResizeObserver(paint);
-  resized.observe(canvas);
+  const { paint, stop } = mapView(
+    canvas,
+    () => map && drop && { map, drop, aim: ready ? aim : undefined, job: lit, marks: marksOf(company) },
+  );
 
   const fill = refills();
   /** The way on: to the squad once there is a map, and to locked in with somebody on the player's own pad. */
@@ -183,44 +173,41 @@ function openBriefing(
       if (pen) keyMark(pen, key.dataset['mark']!);
     }
   }
+  const draw = squadPictures(squad);
   function crew() {
     const shared = (company?.mates.length ?? 0) > 1,
       row = squad.querySelector('.brCrew')?.scrollLeft;
     fill(squad, squadPanel({ ...menu, ...(war && { war }) }, aboard, mine(), { spots: spots(), shared, book }));
     if (row) squad.querySelector('.brCrew')?.scrollTo({ left: row });
     plan();
-    for (const icon of squad.querySelectorAll<HTMLCanvasElement>('canvas[data-icon]')) drawOrdnance(icon);
-    const stood = everyone(menu, aboard, mine(), spots());
-    const draw = (canvas: HTMLCanvasElement, person: Starfarer | null | undefined, how: 'body' | 'portrait') =>
-      person && void drawStarfarer(canvas, person, how).catch(() => (canvas.hidden = true));
-    for (const canvas of squad.querySelectorAll<HTMLCanvasElement>('[data-body]'))
-      draw(canvas, stood[Number(canvas.dataset['body'])]?.record, 'body');
-    for (const canvas of squad.querySelectorAll<HTMLCanvasElement>('[data-face]'))
-      draw(canvas, aboard?.crew.find(({ person }) => person.id === canvas.dataset['face'])?.person, 'portrait');
+    draw(everyone(menu, aboard, mine(), spots()), aboard?.crew ?? []);
   }
   function plan() {
     const many = everyone(menu, aboard, mine(), spots()).filter(Boolean).length;
-    get('#brPlan').innerHTML = planPanel(
-      kind,
-      level,
-      ready && map && drop ? landingRead(map, drop) : undefined,
-      many,
-      war?.perks,
-    );
+    const landing = ready && map && drop ? landingRead(map, drop) : undefined;
+    fill(get('#brPlan'), planPanel(kind, level, landing, many, war?.perks));
   }
-  /** Reads the crew as it is now, and stands on the pads whoever stood there, or else its own squad. */
-  function readCrew() {
+  let rested: ReturnType<typeof setTimeout> | undefined;
+  /** Reads the crew as it is now, and again as the next of it is back on duty. Whoever stood on the pads stands there,
+   *  or else its own squad. Where only somebody's `rest` is over, the pads stay as the player has them, unless nobody
+   *  could go before. */
+  function readCrew(rest = false) {
+    const time = crewed.now();
     let now: Muster | null;
     try {
-      now = muster(crewed.open, menu.commander, Date.now());
+      now = muster(crewed.open, menu.commander, time);
     } catch {
       return;
     }
-    const was = aboard ? pads.on : menu.squad.length ? menu.squad : left?.on;
+    clearTimeout(rested);
+    const back = Math.min(...(now?.crew ?? []).flatMap((one) => one.back ?? []));
+    if (back < Infinity) rested = setTimeout(readCrew, Math.min(back - time, WAIT_MOST), true);
+    const was = aboard ? pads.on : menu.squad.length ? menu.squad : left?.on,
+      stay = rest && aboard?.crew.some(({ unfit }) => !unfit);
     aboard = now;
-    if (now) pads = padsOf(now, was?.some(Boolean) ? was : undefined);
+    if (now && !stay) pads = padsOf(now, was?.some(Boolean) ? was : undefined);
     if (step) crew();
-    tell();
+    if (!stay) tell();
     foot();
   }
   /** Who stands on the player's pads, those they have in no fuller Company too. */
@@ -525,9 +512,9 @@ function openBriefing(
     },
     dispose() {
       closed.abort();
+      clearTimeout(rested);
       unwatch();
-      resized.disconnect();
-      cancelAnimationFrame(due);
+      stop();
       drive.stop();
       map?.picture.close();
       root.remove();
@@ -554,7 +541,10 @@ export function briefingScreen(
   function gather({ gather: ids, fit }: Extract<BriefingSaid, { gather: unknown }>) {
     let now: Muster | null = null;
     try {
-      now = last ? muster(crewOf(last).open, last.commander, Date.now()) : null;
+      if (last) {
+        const book = crewOf(last);
+        now = muster(book.open, last.commander, book.now());
+      }
     } catch {
       // Nobody can be named from a crew that is not read.
     }

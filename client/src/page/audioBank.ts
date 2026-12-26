@@ -5,7 +5,8 @@ import { mastiffSounds } from './mastiffSound.ts';
 import { flickerSounds } from './flickerSound.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
-import { ART, fetchArt, type ArtName } from '../platform/art.ts';
+import { ART, type ArtName } from '../platform/art.ts';
+import { ArtNotLoaded, fetchArt } from '../platform/fetchArt.ts';
 import { MUSIC, SOUNDS, takesOf } from '../platform/soundSheet.ts';
 import { STRIKE_SOUNDS } from '../platform/strikeSounds.ts';
 
@@ -29,7 +30,7 @@ const EARLY = [
 export function loadEarly(load: LoadAudio = fetchAudio, early: readonly ArtName[] = EARLY): LoadAudio {
   const ahead = new Map<ArtName, Promise<ArrayBuffer>>(early.map((name) => [name, load(name)]));
   // A failed download is fetched again when it is asked for.
-  for (const bytes of ahead.values()) bytes.catch(() => undefined);
+  for (const [name, bytes] of ahead) bytes.catch(() => ahead.delete(name));
   return (name) => {
     const bytes = ahead.get(name);
     ahead.delete(name);
@@ -37,13 +38,14 @@ export function loadEarly(load: LoadAudio = fetchAudio, early: readonly ArtName[
   };
 }
 
-// The playback path retries a failed read or decode once with fresh bytes. Put the
-// retry inside the shared promise so aliases and warm-up cannot each open a request.
+// The playback path retries a failed read or decode once with fresh bytes, but not a file of the art given up on,
+// which has had its second try. Put the retry inside the shared promise so aliases and warm-up cannot each open a
+// request.
 export async function retryAudio<T>(read: () => Promise<T>, retry: boolean): Promise<T> {
   try {
     return await read();
   } catch (error) {
-    if (!retry) throw error;
+    if (!retry || error instanceof ArtNotLoaded) throw error;
     return read();
   }
 }
@@ -72,8 +74,8 @@ export interface Sample {
   readonly partial?: boolean;
 }
 
-// The effects and rooms are the v3 mix's. The flight over Raum's outdoor loop and the wreck's hull contacts come from
-// the studio, and the music from files of its own.
+// The effects and rooms are the v3 mix's. The wreck's hull contacts, and the level and loop of the flight over Raum's
+// room, come from the studio's index, and the music from files of its own.
 /** The flight over Raum's room: the open air the owner picked for it alone, in the place of the studio's loop. */
 export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';
@@ -116,6 +118,9 @@ const ALBUM: Readonly<Record<string, number>> = {
   'album/title': 19.2, 'album/survey': 19.2, 'album/wreck': 19.2, 'album/identity': 38.4, 'album/signal': 19.2,
   'album/hunt': 38.4, 'album/bulwark': 38.4, 'album/release': 19.2, 'album/sky': 19.2, 'album/siege': 38.4,
 };
+/** The one track of the album still to be heard once the campaign's last film is over, and the cues from there on. */
+const KEPT = 'album/title';
+const AFTER = ['terms', 'vessel'];
 const INDEXES = { 'audio-v3/index': 3, 'studio/index': 15 } as const;
 type Index = keyof typeof INDEXES;
 type Decoder = Pick<BaseAudioContext, 'decodeAudioData' | 'createBuffer'>;
@@ -323,12 +328,17 @@ export class AudioBank {
   }
 
   /** Decode only the next shot's long takes while this one plays. Keep speculative failures out of the active scene
-   *  and retry on demand. A composed piece is minutes long, so those that neither play now nor come next are let go. */
+   *  and retry on demand. Music takes megabytes decoded, so a composed piece that neither plays now nor comes next is
+   *  let go, and the album with it once the campaign is over. */
   ahead(cue: string): void {
     const [rooms, cues] = NEXT[cue] ?? [[], []];
     const pieces = cues.map((name) => MUSIC[name]?.piece);
+    const over = (key: string) =>
+      key.startsWith(COMPOSED)
+        ? key !== MUSIC[cue]?.piece && !pieces.includes(key)
+        : AFTER.includes(cue) && Object.hasOwn(ALBUM, key) && key !== KEPT;
     for (const key of this.decoded.keys())
-      if (key.startsWith(COMPOSED) && key !== MUSIC[cue]?.piece && !pieces.includes(key)) {
+      if (over(key)) {
         this.decoded.delete(key);
         this.samples.delete(key);
       }

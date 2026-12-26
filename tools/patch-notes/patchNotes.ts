@@ -3,7 +3,8 @@
 // in plain words for players: an optional title after a colon (else the pull request's own), then a list item each;
 // any other words there (a footer) are not notes. Markdown is taken out, as the launcher and Discord show words alone.
 //
-//     gh api 'repos/<owner>/<repo>/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100' |
+//     gh pr list --state merged --base main --limit 200 --json number,title,body,mergedAt \
+//       --jq 'map({number, title, body, merged_at: .mergedAt})' |
 //       node tools/patch-notes/patchNotes.ts > patch-notes.json
 import { readFileSync } from 'node:fs';
 import { LINES_MOST, LINE_MOST, NOTES_MOST, type PatchNote, TITLE_MOST } from '../../shared/patchNoteFile.ts';

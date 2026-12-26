@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { type Mission, type MissionEvent, missionFrom } from './mission.ts';
+import { loadModule, type Mission, type MissionEvent, missionFrom, MissionNotLoaded } from './mission.ts';
 
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 const PLAIN = { assist: false, story: false, steady: false };
@@ -21,6 +21,28 @@ function fresh(saved: unknown = null): Mission {
   mission.make(saved, PLAIN, 1847);
   return mission;
 }
+
+test('a module that does not download is asked for once more, and only then named as not loaded', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(globalThis, 'fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+  let failures = 1;
+  const compiled = t.mock.method(WebAssembly, 'compileStreaming', async (source: Promise<Response>) => {
+    if (failures-- > 0) await source;
+    void source.catch(() => undefined);
+    return MODULE;
+  });
+  /** What a load comes to, its second try let come. */
+  const load = async () => {
+    const loading = loadModule().catch((error: unknown) => error);
+    await new Promise(setImmediate);
+    t.mock.timers.tick(2000);
+    return loading;
+  };
+  assert.ok((await load()) === MODULE);
+  failures = 2;
+  assert.ok((await load()) instanceof MissionNotLoaded);
+  assert.equal(compiled.mock.callCount(), 4);
+});
 
 test('the WebAssembly flies the campaign to the fingerprint the crate pins', () => {
   assert.equal(missionFrom(MODULE).agreement().toString(16).padStart(16, '0'), pinned('mission.agreement'));
@@ -99,12 +121,12 @@ test('a saved file is resumed by the crossing, and what is no input steps nothin
   assert.equal(mission.profile()?.alias, 'Returned');
 });
 
-/** A run resumed through the crossing to the search, where the player looks about. */
-function searching(): Mission {
-  const mission = fresh({ version: 3, alias: 'Looker', rescueDone: true, save: 'search', starter: 'Jovian' });
+/** A run resumed through the crossing, to the search unless told, where the player looks about. */
+function searching(save = 'search'): Mission {
+  const mission = fresh({ version: 3, alias: 'Looker', rescueDone: true, save, starter: 'Jovian' });
   mission.tick({ acts: ['begin'] });
   for (let tick = 0; tick < 180 && mission.state()?.step === 'crossing'; tick++) mission.tick();
-  assert.equal(mission.state()?.step, 'search');
+  assert.equal(mission.state()?.step, save);
   return mission;
 }
 
@@ -146,6 +168,23 @@ test('the look the page sends turns the player where play is under way', () => {
   mission.tick({ look: [0.5, 9] });
   assert.equal(mission.state()?.p.yaw, 0.5);
   assert.equal(mission.state()?.p.pitch, 1.26);
+});
+
+test('a run read every tick has the marks of one read now and then, and a new run has none', () => {
+  const [often, seldom] = [searching('breach'), searching('breach')];
+  let most = 0;
+  for (let tick = 1; tick <= 480; tick++) {
+    // A frag burns the floor, and then another beside it.
+    const input = tick % 220 === 1 ? { look: [tick / 300, 0] as const, acts: ['frag' as const] } : {};
+    for (const mission of [often, seldom]) mission.tick(input);
+    const { marks } = often.state()!;
+    if (tick % 60 !== 0) continue;
+    assert.deepEqual(marks, seldom.state()!.marks);
+    most = marks.length;
+  }
+  assert.ok(most > 1, `${String(most)} marks`);
+  often.make(null, PLAIN, 1847);
+  assert.deepEqual(often.state()!.marks, []);
 });
 
 test('a look that is not finite is no look, as the room reads it', () => {

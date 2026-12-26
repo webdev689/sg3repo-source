@@ -10,7 +10,7 @@ import { counters, marketNames, type MarketId } from '../../../shared/crew/marke
 import { marketDesk } from '../../../shared/crew/marketDesk.ts';
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
-import { recruitDesk } from '../../../shared/crew/recruitDesk.ts';
+import { enlist } from '../../../shared/crew/crewForTests.ts';
 import { envoyStage } from './envoyPanel.ts';
 import { type Catalog } from './fieldArmory.ts';
 import { bought, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
@@ -123,8 +123,7 @@ test(
           files.set(k, value);
         },
       });
-      const { revision } = recruitDesk(open, data.commander, foundry, 0);
-      recruitDesk(open, data.commander, foundry, 0, { kind: 'pledge', revision });
+      enlist(open, data.commander, foundry, 0);
       const seen = new Set<number>();
       for (let day = 0; day < 10; day++) {
         const board = marketDesk(open, data.commander, 'armory', day * 86400000);

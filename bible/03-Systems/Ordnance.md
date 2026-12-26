@@ -107,6 +107,8 @@ Use. A weapon goes in the second slot, beside the commander's own gun.
 | Refill from the pack | T, tapped | D-pad down, tapped | Fill |
 | Change the Lobber's fuse | V | D-pad right | Fuse |
 
+With a squad to order, a tap of T or of D-pad down refills, and a hold opens the orders ([[Operations]]).
+
 One fully upgraded weapon and pack supply at most 17 magazine loads, counting the loaded one, four spares and
 six pairs from the pack. Spending a charge with only one space left forfeits its second spare. A full belt and
 an empty weapon trigger a normal reload without spending a charge.
@@ -167,3 +169,12 @@ Both Panthers, the three Meerkat variants and the Mastiff arrive in drop frames.
 2. Give it its work in a file of its own in `crates/mission/src/ordnance`, its clock in `clock.ts`, its picture in
    `mission/ordnance` and its readout in `strikeCue.ts`.
 3. Play it with `?operation=hold&seed=3&bring=` and four pieces' ids in the address.
+
+## Limits
+
+- A script used the strikes, the Flamethrower, the Lobber, the Ordnance Pack and the vehicles in the real mission,
+  looked at frame by frame on a software GPU at a desktop's, a tablet's and a phone's size.
+- A player has driven a called Panther, and what they reported is mended
+  ([[The Squad Rides in a Called Vehicle, and It Climbs What a Soldier Can]]). No one has said yet how the rest go in a
+  person's hands, how any goes with the pad's and the phone's own buttons, or how they sound in play. Their sounds are
+  measured.

@@ -39,6 +39,7 @@ const rest = {
   aim: 0,
   p: { x: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, bob: 0 },
   armory: arm,
+  trace: null,
 } as const;
 const field = fieldFrame(rest, 0, false);
 const bank: ActorBank = {
@@ -166,4 +167,4 @@ if (stage) {
     }
     assert.equal(seen.size, 55);
   });
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 import { flora, species, withFieldSeed } from '../field/kit.ts';
@@ -6,6 +7,7 @@ import type { Colour, FieldG, Picture } from '../render/g.ts';
 import { FINISH } from '../render/geometry.ts';
 import { backdrop, gentle, groundTile, paintField, soil } from './ecology.ts';
 import { gridOf, step } from './land.ts';
+import { landing } from './landings.ts';
 import { outcrops } from './outcrops.ts';
 import { provinces } from './provinces.ts';
 import { generateRegion, type Region } from './regions.ts';
@@ -184,6 +186,54 @@ test('neighbouring triangles agree on the light and slope of every corner they s
   ] as const)
     withFieldSeed(i + j, () => groundTile(g as FieldG, op, paint, i * 32, j * 32, 32));
   assert.ok(shared > 9000);
+});
+
+// A new mark needs a stated reason: the ground was meant to look otherwise, or a new version of Node rounds a sine
+// otherwise in its last bit.
+const mark = (...parts: readonly (Uint8Array | Uint32Array | Float64Array)[]) => {
+  const sum = createHash('sha256');
+  for (const { buffer, byteOffset, byteLength } of parts) sum.update(new Uint8Array(buffer, byteOffset, byteLength));
+  return sum.digest('hex').slice(0, 16);
+};
+
+test('the ground of each kind of planet, and what blasts leave of it, looks as it did', () => {
+  const pits = [
+    { x: 41, z: 38, radius: 2.6, depth: 0.36 },
+    { x: 42.5, z: 38, radius: 2.6, depth: 0.72 },
+    { x: 43, z: 40.4, radius: 5, depth: 0.9, lip: 0.4 },
+    { x: 52, z: 61, radius: 2, depth: 0.5, lip: 0.3, tx: 66, tz: 74 },
+    { x: 300, z: 38, radius: 2.6, depth: 0.36 },
+  ];
+  // The marks of the whole region's colours, then of one tile with the blasts in it.
+  const looks = {
+    'juniper/sower-fen': '1a27d63b115b9e84 55eb50bb9eafd405',
+    'tern/chain-ridge': '992f512f921cea2e 10a5e04356cbe448',
+    'rusk/last-bore': 'ceee99854447423c c5c43a9088b9d859',
+    'nacre/breakwater': '22146ace1a2a1790 aa7f320981ae056e',
+    'brindle/canvas-road': 'bb11cf5bc299c282 7d1542b7981450f0',
+    'castor/rotor-beach': '6e1393612132f490 9dd33561e104f33c',
+    'thorn/needle-field': 'a714e7aa19e3be2c 998255ea42812edb',
+  };
+  const seen = Object.keys(looks).map((at) => {
+    const { province, seed, shape } = landing(at)!,
+      op = generateRegion(province, seed, shape),
+      { albedo, wear, mask } = paintField(op),
+      corners: number[] = [];
+    const g: Pick<FieldG, 'ground' | 'tri' | 'quad' | 'rod' | 'sprite'> = {
+      ground(p, q, r, a, b, c) {
+        corners.push(...p, ...q, ...r);
+        for (const { light, slope, sun } of [a, b, c]) corners.push(...light, slope, sun);
+      },
+      tri() {},
+      rod() {},
+      quad() {},
+      sprite() {},
+    };
+    withFieldSeed(1, () => groundTile(g as FieldG, op, { albedo, wear, mask }, 256, 256, 32, false, pits));
+    assert.ok(corners.length > 24 * 2000, at);
+    return [at, mark(albedo, wear, mask) + ' ' + mark(new Float64Array(corners))];
+  });
+  assert.deepEqual(Object.fromEntries(seen), looks);
 });
 
 test('the ground tells how level it is without a step where bare rock begins to show', () => {

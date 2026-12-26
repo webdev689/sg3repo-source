@@ -10,6 +10,8 @@ import { depthOf } from './fragments.ts';
 import { field, g, road, run } from './frame.ts';
 import { clamp, cos, hypot, max, sin } from './shared.ts';
 
+type Craters = Parameters<typeof depthOf>[0];
+
 /** The ground's own height: a mission's at a point, a road's along it, and nought in the wreck and the yard. */
 export const grade = (x: number, z: number) => field?.height(x, z) ?? (road ? roadY(road, z) : 0);
 
@@ -22,15 +24,13 @@ export const craterDepth = (x: number, z: number) => depthOf(run.craters, x, z);
 export const relief = (x: number, z: number) => grade(x, z) - craterDepth(x, z);
 
 /** How far the ground is drawn over its own level at `x`, `z`: up on the yard's transmat pad, or down in a crater. The
- *  pad runs out past its lip, so that a mark laid across it never dips under its steps. */
-export const groundAt = (x: number, z: number) =>
-  (field ? 0 : 0.12 * clamp(2 * (2.75 - hypot(x, z + 101)))) || relief(x, z);
+ *  pad runs out past its lip, so that a mark laid across it never dips under its steps. `craters` may be only those
+ *  that reach the point. */
+export const groundAt = (x: number, z: number, craters: Craters = run.craters) =>
+  (field ? 0 : 0.12 * clamp(2 * (2.75 - hypot(x, z + 101)))) || grade(x, z) - depthOf(craters, x, z);
 
 /** Where a soldier's boots are: on the ground, or up on what they have climbed. */
-export function boots(
-  { x, z, lift = -Infinity }: Pick<Host, 'x' | 'z' | 'lift'>,
-  craters: Parameters<typeof depthOf>[0] = run.craters,
-) {
+export function boots({ x, z, lift = -Infinity }: Pick<Host, 'x' | 'z' | 'lift'>, craters: Craters = run.craters) {
   const dug = depthOf(craters, x, z);
   return max(onRing(x, z) ? 0.121 : grade(x, z) - dug, lift - dug);
 }

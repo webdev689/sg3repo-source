@@ -10,7 +10,6 @@ import { handsFull } from '../squad.ts';
 import { edge, g, prefs, profile, run } from './frame.ts';
 import { heavyHands } from './heavySight.ts';
 import { pi } from './shared.ts';
-import { stageOf } from '../../platform/introStage.ts';
 
 /** The arms' state: the gun in hand and its rounds, the hands' action, and the HUD panel's readings. */
 export interface WeaponState {
@@ -22,7 +21,6 @@ export interface WeaponState {
   sprint: boolean;
   stepPhase: number;
   yaw: number;
-  ordnanceAge: number;
   gun: Gun | null;
   heavy?: HeavyHands;
   /** The seconds the player still burns. */
@@ -34,12 +32,8 @@ export interface WeaponState {
   age: number;
   walk: number;
   aim: number;
-  hit: number;
-  fatal: boolean;
   steady: boolean;
   tone: string | number;
-  ordnance: Run['ordnance'] | 'drill';
-  hud: boolean;
   stamina: number;
   tired?: boolean;
   lagHp: number;
@@ -50,7 +44,6 @@ export interface WeaponState {
   secondary: Gun | '' | null;
   secondaryAmmo: number;
   hurt: number;
-  fromAngle: number;
 }
 
 /** The arms' state this frame. */
@@ -73,7 +66,6 @@ export function weaponState(): WeaponState {
     sprint: run.sprint,
     stepPhase: p.bob / (pi * 2),
     yaw: p.yaw,
-    ordnanceAge: stageOf(run.step).heavyInbound ? run.age : 0,
     gun,
     ammo: ammo[gun!] || 0,
     hp: p.hp,
@@ -82,12 +74,8 @@ export function weaponState(): WeaponState {
     age: run.act,
     walk: run.walk,
     aim: run.aim,
-    hit: run.hit,
-    fatal: run.hitKind === 'kill',
     steady: prefs.steady,
     tone: handOf(run, profile),
-    ordnance: run.ordnance,
-    hud: true,
     stamina: p.stam,
     ...(p.tired !== undefined ? { tired: p.tired } : {}),
     lagHp: p.lag,
@@ -96,6 +84,5 @@ export function weaponState(): WeaponState {
     secondary: other,
     secondaryAmmo: ammo[other as Gun] || 0,
     hurt: run.hurt,
-    fromAngle: run.from || 0,
   };
 }

@@ -21,7 +21,7 @@ export interface Clip {
 }
 
 /** A gun: its name, magazine, seconds between shots, reload and its commit (when the rounds count), sound, icon cel,
- *  feed, zoom and kind; its clips by name, filled in as `Arms.ready` settles. */
+ *  feed and kind; its clips by name, filled in as `Arms.ready` settles. */
 export interface Gun {
   name: string;
   mag: number;
@@ -30,7 +30,6 @@ export interface Gun {
   fx: string;
   icon: number;
   feed: string;
-  zoom: number;
   type: string;
   commit: number;
   clips: Record<string, Clip>;
@@ -65,7 +64,6 @@ export const guns: Record<string, Gun> = {
     fx: 'plasma',
     icon: 0,
     feed: 'heat',
-    zoom: 1,
     type: 'rifle',
     commit: 1.12,
     clips: {},
@@ -78,7 +76,6 @@ export const guns: Record<string, Gun> = {
     fx: 'gun',
     icon: 4,
     feed: 'fluid',
-    zoom: 1,
     type: 'rifle',
     commit: 0.93,
     clips: {},
@@ -91,7 +88,6 @@ export const guns: Record<string, Gun> = {
     fx: 'beam',
     icon: 8,
     feed: 'charge',
-    zoom: 1.12,
     type: 'rifle',
     commit: 1.006,
     clips: {},
@@ -104,7 +100,6 @@ export const guns: Record<string, Gun> = {
     fx: 'auto',
     icon: 12,
     feed: 'magazine',
-    zoom: 1,
     type: 'rifle',
     commit: 1.064,
     clips: {},
@@ -117,7 +112,6 @@ export const guns: Record<string, Gun> = {
     fx: 'gatling',
     icon: 16,
     feed: 'drum',
-    zoom: 1.4,
     type: 'gatling',
     commit: 2.12,
     clips: {},
@@ -130,7 +124,6 @@ export const guns: Record<string, Gun> = {
     fx: 'flameStart',
     icon: 100,
     feed: 'fuel',
-    zoom: 1,
     type: 'flamethrower',
     commit: 1.92,
     clips: carried,
@@ -143,7 +136,6 @@ export const guns: Record<string, Gun> = {
     fx: 'lobFire',
     icon: 101,
     feed: 'grenades',
-    zoom: 1,
     type: 'lobber',
     commit: 1.92,
     clips: carried,
@@ -183,8 +175,6 @@ export interface WeaponState {
   time?: number;
   steady?: boolean;
   tone?: string | number;
-  skin?: string | number;
-  hud?: boolean;
   hp?: number;
   lagHp?: number;
   maxHp?: number;
@@ -196,12 +186,6 @@ export interface WeaponState {
   orbitalWrist?: number;
   secondary?: string | null;
   secondaryAmmo?: number;
-  hit?: number;
-  fatal?: boolean;
   hurt?: number;
-  fromAngle?: number;
   yaw?: number;
-  contrast?: boolean;
-  ordnance?: string;
-  ordnanceAge?: number;
 }

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { crewOwner, type CrewOwner } from './crewOwner.ts';
+import { factions } from './portrait.ts';
+import { enlist } from './crewForTests.ts';
 import {
   newRoster,
   type OpeningService,
@@ -97,7 +99,7 @@ test('another tab enlisting during confirmation wins without a second grant or a
   const delayed = () => ({
     getItem: (key: string) => {
       if (key === primary) reads++;
-      return reads < 3 ? null : winner.open().getItem(key);
+      return reads < 2 ? null : winner.open().getItem(key);
     },
     setItem: () => assert.fail('Cannot replace a newly committed roster'),
   });
@@ -136,4 +138,42 @@ test('supplies from when they were sold one at a time are paid back once, with t
   assert.equal(settled([2, 1, 0, 1, 0]).credits, credits);
   assert.equal(settled([5, 1, 0, 1, 0]).credits, credits + 15 * 3, 'only those brought home since');
   assert.equal(settled([]).credits, credits + 15 * 3);
+});
+
+test('settling a crew that has enlisted leaves the file it would have enlisted with, whoever it starts with', () => {
+  const when = Date.UTC(2026, 11, 25, 9);
+  for (const faction of factions)
+    for (const survivor of [undefined, service]) {
+      const [direct, before] = [browser(), browser()];
+      assert.deepEqual(syncCrew(direct.open, owner(name, faction, survivor), when), { faction });
+      enlist(before.open, name, faction, when, survivor);
+      assert.deepEqual(syncCrew(before.open, owner(name, faction, survivor), when), { faction });
+      assert.deepEqual([...direct.data], [...before.data]);
+    }
+});
+
+test('a settled crew is read once each time it is asked for', () => {
+  const { open, data } = browser();
+  syncCrew(open, owner(name, 'Crimson', service));
+  let reads = 0;
+  const counted = () => ({
+    getItem: (key: string) => (reads++, data.get(key) ?? null),
+    setItem: () => assert.fail('nothing to write'),
+  });
+  assert.deepEqual(syncCrew(counted, owner(name, 'Crimson', service)), { faction: 'Crimson' });
+  assert.equal(reads, 1);
+});
+
+test('a crew file with a name every object has, or a number past counting, is refused however deep it lies', () => {
+  const { open, data } = browser();
+  syncCrew(open, owner(name, 'Crimson', service));
+  const good = data.get(primary)!;
+  assert.ok(good.includes('"mastery":{}'));
+  const holding = (inside: string) => good.replace('"mastery":{}', `"mastery":{},"kept":${inside}`);
+  data.set(primary, holding('{"a":[{"b":1e300}]}'));
+  assert.equal(checkCrew(open, name).error, undefined);
+  for (const bad of ['{"__proto__":{}}', '[{"constructor":1}]', '{"a":{"prototype":1}}', '[[1e999]]', '{"a":-1e400}']) {
+    data.set(primary, holding(bad));
+    assert.match(checkCrew(open, name).error ?? '', /unreadable/, bad);
+  }
 });

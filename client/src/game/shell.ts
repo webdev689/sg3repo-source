@@ -53,6 +53,8 @@ export class Shell {
   readonly commanders: CommanderSelect;
   readonly refit = new Refit(this);
   route: Route | '' = '';
+  /** What the card of a mission's end says while it is open, but for its clock. */
+  private ended = '';
   padMode = false;
   readonly wrist = new Wrist();
   readonly quick = new QuickCall();
@@ -79,7 +81,6 @@ export class Shell {
   /** Whether a menu was open at the pad's last read: the press that closed it is not the game's. */
   menuHeld = false;
   initialized = false;
-  readonly storable = true;
   prefs: Prefs;
   run: FieldRun | null = null;
   /** The look the mouse or a finger left the player at, which the next tick takes. */
@@ -152,8 +153,7 @@ export class Shell {
       ...(this.look && { look: this.look }),
       ...(acts.length > 0 && { acts }),
     };
-    this.triggerTap = false;
-    this.look = null;
+    [this.triggerTap, this.look] = [false, null];
     return taken;
   }
 
@@ -216,8 +216,7 @@ export class Shell {
     this.wantLock = true;
     this.out.lock(true);
   }
-  /** Of input nothing else reads now, whether the page has the mouse. One granted late, under a `screen` of the page's,
-   *  is let go again. */
+  /** Of input nothing else reads now, whether the page has the mouse; under a `screen` of the page's it is let go. */
   hearLock(events: readonly InputEvent[], screen = false): void {
     for (const event of events) if (event.kind === 'lock') this.locked = event.held;
     if (screen && this.locked) this.release();
@@ -374,10 +373,8 @@ export class Shell {
         const { form } = stageOf(run.step);
         const change = creationChoice(choice, profile, form, this.route === 'foundry');
         if (!change) return;
-        if ('preview' in change) {
-          this.edits = change.preview.intro ? change.preview : { ...this.edits, ...change.preview };
-          return;
-        }
+        if ('preview' in change)
+          return void (this.edits = change.preview.intro ? change.preview : { ...this.edits, ...change.preview });
         if (choice.kind === 'confirmLook') turn(0);
         this.act(change.act);
         if (choice.kind === 'confirmHistory') this.sound();
@@ -411,9 +408,7 @@ export class Shell {
         if (this.route === 'paused') this.out.pauseActor(profile);
         return;
       case 'resume':
-        if (this.route === 'paused') this.togglePause();
-        else this.refit.leave();
-        return;
+        return this.route === 'paused' ? this.togglePause() : this.refit.leave();
       case 'saveTitle':
       case 'switchCommander':
         this.act({ title: true });
@@ -469,7 +464,7 @@ export class Shell {
   openMenu(kind: Opened, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
     const { run, profile } = this;
     if (!run || !profile) return;
-    const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable, localCrew: this.localCrew };
+    const played = { touch: this.touchMode, pad: this.padMode, localCrew: this.localCrew };
     const menu =
       kind === 'paused'
         ? pausedOf(this.kit, run, profile, played, focus, court)
@@ -479,7 +474,10 @@ export class Shell {
             discord: this.commanders.discord,
             settled: this.out.settled(),
           });
-    this.route = menu.kind;
+    const ended = menu.kind === 'outcome' ? JSON.stringify({ ...menu, seconds: 0 }) : '';
+    // A page's own copy of a shared mission can end before the room's does, whose end says the same again.
+    if (ended && this.route === 'outcome' && ended === this.ended) return;
+    [this.route, this.ended] = [menu.kind, ended];
     const actor = menu.kind === 'paused' && menu.context !== 'intro';
     if (kind === 'create' || actor) turn(0);
     if (kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);
@@ -550,7 +548,8 @@ export class Shell {
   /** `show(step, prev)`: the score's cue, the menus, the skip button and the canvas's name as a step begins. */
   private show(step: Step, prev: Step): void {
     this.out.score({ kind: 'cue', name: this.music.scene(step) });
-    if (!this.commanders.stays) this.closeMenu();
+    // A scene ends the pause of a mission played alone. A Company's begins under the menu of one who waited for it.
+    if (!this.commanders.stays && !this.paused) this.closeMenu();
     this.edits = {};
     const stage = stageOf(step);
     this.skipLabel = stage.cutIn ? (this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys') : 'scene';

@@ -1,6 +1,7 @@
 // Where everything in a township or a roadside yard stands, as plain data: the painters, the collision and the chart
 // all read this one plan. Local frame of the plot, its road arriving at +z and its ground level at y=0.
 import { random, type XZ } from './land.ts';
+import type { LandmarkKind } from './settlements.ts';
 
 export type LotKind =
   | 'cottage'
@@ -276,4 +277,18 @@ export function planYard(kind: YardKind, seed: number, radius: number): Town {
           if (put(lot, hand * x, z + (r() - 0.5) * 0.8, (r() - 0.5) * 0.06 + (r() < 0.5 ? Math.PI : 0), 1.5)) left--;
   }
   return town;
+}
+
+type Settled = { readonly kind: YardKind | LandmarkKind; readonly seed: number; readonly radius: number };
+const plans = new WeakMap<Settled, Town>();
+/** The plan of the town or yard at `h`, made once: its seed settles it, and it takes several milliseconds. */
+export function planOf(h: Settled): Town {
+  const { kind, seed, radius } = h,
+    ruined = kind === 'overrun';
+  let plan = plans.get(h);
+  if (!plan) {
+    plan = ruined || kind === 'village' ? planTown(seed, radius, ruined) : planYard(kind as YardKind, seed, radius);
+    plans.set(h, plan);
+  }
+  return plan;
 }

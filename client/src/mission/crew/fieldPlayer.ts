@@ -4,7 +4,7 @@ import { actorPose } from './actorPose.ts';
 import { bladeOutfit } from './bladeOutfit.ts';
 import { bladeSoldier, beltHilt } from '../arms/blade.ts';
 import type { G, Point } from '../render/g.ts';
-import { repainted } from '../render/repainted.ts';
+import { fill, repainted } from '../render/repainted.ts';
 import type { Look, Run } from '../run.ts';
 import { cos, sin } from '../scene/shared.ts';
 import { rig, skins } from './atlas.ts';
@@ -57,16 +57,14 @@ export function fieldActor() {
   const dst = new Uint32Array(pixels.data.buffer);
   let heads: Uint32Array[] = [];
   const deck = repainted(width, height);
-  const small = deck.getContext('2d')!;
-  small.imageSmoothingEnabled = false;
-  const spritePixels = small.createImageData(width, height);
+  deck.getContext('2d')!.imageSmoothingEnabled = false;
   const visibleHead = new Uint8Array(width * height);
-  const native = new Uint32Array(spritePixels.data.buffer);
   let previous = '',
     dressed = '';
   let body: ReturnType<typeof character>;
   let dress: Dressing;
   let melee: ReturnType<typeof bladeOutfit>;
+  let blade: ReturnType<typeof bladeSoldier> | undefined;
   let sight: ReturnType<typeof sightSample> | undefined;
   let hold: Hold | undefined;
   let joints: Int16Array | undefined;
@@ -94,7 +92,7 @@ export function fieldActor() {
     }
     if (run.blade && run.gun && !f.kneel) {
       sight = undefined;
-      return bladeSoldier(run, run.blade, f.look, kit.tone, steel, steady, boostPack, melee, g);
+      return (blade ??= bladeSoldier())(run, run.blade, f.look, kit.tone, steel, steady, boostPack, melee, g);
     }
     sight = sightSample(run, sight);
     hold = holdSample(run, hold);
@@ -130,30 +128,31 @@ export function fieldActor() {
                   visibleHead,
                   dress,
                 );
-        native.set(sprite.pixels);
-        // The Ordnance Pack goes over the Boost Pack, which works under it.
-        if (pack !== undefined) ordnancePack(native, visibleHead, joints!, state.dir, pack);
-        else if (boostPack) {
-          if ('step' in state) {
-            const sprint = state.clip === 'Sprint';
-            rack(
-              native,
-              state.dir,
-              state.gun,
-              sprint ? 'sprint' : state.step < 0 ? 'idle' : 'walk',
-              sprint ? state.index : Math.max(0, state.step),
-              visibleHead,
-            );
-          } else if (
-            !['boost', 'slide', 'mantle', 'climb', 'stow', 'draw', 'lowStow', 'lowDraw'].includes(state.clip)
-          ) {
-            // The transfer clips already own the weapon slot on the back.
-            rack(native, state.dir, state.gun, state.clip === 'jump' ? 'jump' : 'low', state.index, visibleHead);
+        fill(deck, (native) => {
+          native.set(sprite.pixels);
+          // The Ordnance Pack goes over the Boost Pack, which works under it.
+          if (pack !== undefined) ordnancePack(native, visibleHead, joints!, state.dir, pack);
+          else if (boostPack) {
+            if ('step' in state) {
+              const sprint = state.clip === 'Sprint';
+              rack(
+                native,
+                state.dir,
+                state.gun,
+                sprint ? 'sprint' : state.step < 0 ? 'idle' : 'walk',
+                sprint ? state.index : Math.max(0, state.step),
+                visibleHead,
+              );
+            } else if (
+              !['boost', 'slide', 'mantle', 'climb', 'stow', 'draw', 'lowStow', 'lowDraw'].includes(state.clip)
+            ) {
+              // The transfer clips already own the weapon slot on the back.
+              rack(native, state.dir, state.gun, state.clip === 'jump' ? 'jump' : 'low', state.index, visibleHead);
+            }
           }
-        }
-        small.putImageData(spritePixels, 0, 0);
-        // The hilt is drawn for the fitted R5 soldier alone, the body its mount was made for.
-        if ('atlas' in state && !isOwn(state.gun)) beltHilt(small, run, state);
+          // The hilt is drawn for the fitted R5 soldier alone, the body its mount was made for.
+          if ('atlas' in state && !isOwn(state.gun)) beltHilt(native, run, state);
+        });
       } else {
         const pose = fieldPose(rig, f);
         closeup(body(f.clip, f.frame, f.dir, pose), dst);
@@ -168,10 +167,12 @@ export function fieldActor() {
         fieldGear(pen, f, pose);
       }
       if (g) g.dirty(state ? deck : image);
-      else if (!state) {
-        small.clearRect(0, 0, width, height);
-        small.drawImage(image, 0, 0, width, height);
-      }
+      else if (!state)
+        fill(
+          deck,
+          () => undefined,
+          (pen) => pen.drawImage(image, 0, 0, width, height),
+        );
       previous = cell;
     }
     return g && !state ? image : deck;

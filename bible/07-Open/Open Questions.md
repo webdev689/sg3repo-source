@@ -10,7 +10,6 @@ The game's own open questions are in section 7 of the [[Game Design]].
 
 - [[The End Cards' Smallest Text on a Phone]]
 - [[Operations' Names and Mission Types]]
-- [[What the Vessel Unlocks and Upgrades]]
 - [[What the Vehicles Still Need Settled]]
 - [[What the Strikes Still Need Settled]]
 - [[What the Ordnance Weapons Still Need Settled]]

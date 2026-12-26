@@ -28,16 +28,26 @@ export interface Result {
     readonly rescued: readonly number[];
   }[];
 }
-/** A soldier who went, by the seat of the commander whose crew has them under `id`. */
+/** A soldier who went, by the seat of the commander whose crew has them under `id`, and the gun they went with under
+ *  `held`. */
 export interface Gone {
   readonly seat: number;
   readonly id: string;
+  readonly held: string | null;
   readonly name: string;
   readonly call: string;
 }
-export interface Paid {
-  /** The callsign they went by: whoever has their slot by now may be another. */
+/** Who a commander was as they went down, and when they were there. */
+export interface Went {
+  /** Their callsign, and the seed of their intro where their file has one: whoever has their slot by now may be
+   *  another, by the same callsign too. */
   readonly alias: string | null;
+  readonly seed: number | null;
+  /** When they went down, and when their page was last heard from there, in milliseconds since 1970. */
+  readonly began: number;
+  readonly until: number;
+}
+export interface Paid extends Went {
   readonly credits: number;
   readonly alloy: number;
   readonly shards: number;
@@ -50,7 +60,7 @@ const objectives = { open: 'Operation', hold: 'Defense', conquest: 'Conquest' } 
  *  there for its end is paid neither Credits nor Alloy. Shards are everyone's as they are found. */
 export function payOf(
   { planned, team, result, ended }: { planned: Planned; team: readonly Gone[]; result: Result; ended: boolean },
-  { seat, there, alias }: { readonly seat: number; readonly there: boolean; readonly alias: string | null },
+  { seat, there, went }: { readonly seat: number; readonly there: boolean; readonly went: Went },
   { id, at }: { readonly id: string; readonly at: number },
 ): Paid {
   const { won, credits: left, alloy, shards, weapons } = result,
@@ -64,14 +74,17 @@ export function payOf(
   // Two crews may have people by the same id, as one name and faction draw the same recruits.
   const ids = team.map((one, pad) => (one.seat === seat ? one.id : `other-${pad}`));
   return {
-    ...{ alias, credits, alloy: home ? alloy : 0, shards },
+    ...{ ...went, credits, alloy: home ? alloy : 0, shards },
     sortie: {
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
       ...(armed && { weapon: planned.level }),
-      team: result.team.map(({ rescued, ...fate }, pad) => ({
-        ...{ id: ids[pad]!, name: team[pad]!.name, call: team[pad]!.call, ...fate, site: '' },
-        rescued: rescued.map((other) => ids[other]!),
-      })),
+      team: result.team.map(({ rescued, ...fate }, pad) => {
+        const { name, call, held, seat: whose } = team[pad]!;
+        return {
+          ...{ id: ids[pad]!, name, call, ...fate, site: '', rescued: rescued.map((other) => ids[other]!) },
+          ...(whose === seat && held !== null && { gun: held }),
+        };
+      }),
     },
   };
 }

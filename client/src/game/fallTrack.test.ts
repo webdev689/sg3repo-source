@@ -32,7 +32,7 @@ function field() {
 
 test('the worker sends each new contact once, holds direction across a finish and cuts on retry', () => {
   const tick = field();
-  const wound = { wounds: [{ born: 1, j: 3 }] };
+  const wound = { wounds: [{ born: 1, j: 1, x: 0, y: 1, z: -16, yaw: 0 }] };
   const fall = { ...wound, fall: 'reach', downAt: 2, downYaw: Math.PI / 2 } as const;
   const finish = { ...fall, finishAt: 0.8, finishZone: 'arm' } as const;
   assert.deepEqual(tick(0, [], { step: 'boss' }), []);

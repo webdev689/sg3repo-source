@@ -39,8 +39,8 @@ pub use to_room::{ACTS_MOST, ToRoom, Unread, options_from_bits, read_to_room};
 pub const PROTOCOL: u32 = include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../generated/messages/rust/version.rs"));
 
 /// The most bytes a message to a room may have; a longer one is refused before anything reads it. The longest honest
-/// message, 8 inputs each with the longest acts, is about 2900 bytes. The verifier's limits bound only what it reads,
-/// while the host has already taken in every byte it was handed, so this bounds that.
+/// message, the 8 inputs it may hold each with the longest acts, is about 2900 bytes. The verifier's limits bound only
+/// what it reads, while the host has already taken in every byte it was handed, so this bounds that.
 pub const MESSAGE_MOST: usize = 4096;
 
 #[cfg(test)]

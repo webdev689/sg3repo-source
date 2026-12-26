@@ -30,4 +30,4 @@ Each is the owner's to change.
 | A tracked waypoint has a second frame, a threat an exclamation mark, a place without a number a target | `mission/scene/compassPin.ts` |
 | A tail stands on the true bearing, and the sight takes the waypoint's color once the player faces it | `mission/scene/compass.ts` |
 
-Links: [[The Hollow Orbit's Parts]], [[Sol Court Market Walk]], [[Breakables Use Visual Cues]]
+Links: [[The Screen and the Menus]], [[Sol Court Market Walk]], [[Breakables Use Visual Cues]]

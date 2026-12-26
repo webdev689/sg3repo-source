@@ -48,6 +48,7 @@ impl Run {
             return;
         }
         let prev = self.age;
+        self.works.noises.clear();
         self.t += dt;
         self.age += dt;
         self.act += dt * self.quickness();
@@ -142,6 +143,7 @@ impl Run {
         }
         // A gunner's trigger is the vehicle's.
         if self.gunner.is_some() {
+            self.tend_well(dt);
             return true;
         }
         self.advance_blade(held);

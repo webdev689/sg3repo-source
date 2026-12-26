@@ -1,21 +1,23 @@
 import type { G, Point } from '../render/g.ts';
 import { gridOf, step, random } from './land.ts';
-import type { Operation } from './layout.ts';
 import { tau, species } from '../field/kit.ts';
 import { plant } from '../field/understory.ts';
-import { disturbed } from './clearance.ts';
+import { disturbed, type Cleared } from './clearance.ts';
 import type { Cut } from './fieldDamage.ts';
 import { tone } from './ecology.ts';
-import { isRegion } from './districts.ts';
-import { gapTo } from './regions.ts';
+import { gapTo, type Region } from './regions.ts';
 import { cast } from './provinces.ts';
 import { hewn } from './rocks.ts';
+
+/** How far from the middle of its stand a seedling may root, in metres: to the west, to the east, and to the north or
+ *  the south. A stand by the edge of its tile strews some of them over the next. */
+export const strewn = { west: 10, east: 11, across: 6 } as const;
 
 // Group slopes into joints, fans and windrows. Keep the long faces parallel inside a cell
 // but vary the cap and the fracture across the group.
 export function outcrops(
   g: G,
-  op: Operation,
+  op: Region,
   wear: Uint8Array,
   x0: number,
   z0: number,
@@ -24,10 +26,9 @@ export function outcrops(
   distant = false,
   /** Told of each boulder too large to step over, as the box it fills. */
   boulder?: (rock: { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number }) => void,
-  /** Where no plant grows either. The rocks lie as they would without it. */
-  bare?: Uint8Array,
+  /** Where a blast or a cleared place leaves no plant. The rocks lie as they would without either. */
   cuts?: readonly Cut[],
-  cleared?: (x: number, z: number) => boolean,
+  cleared?: Cleared,
 ) {
   const { count, extent } = gridOf(op);
   const r = random(id * 2731 + op.seed);
@@ -37,7 +38,7 @@ export function outcrops(
     sand = p.terrain === 'desert',
     coal = p.terrain === 'cinder',
     struck = p.terrain === 'storm';
-  const plots = isRegion(op) ? op.landmarks : [],
+  const plots = op.landmarks,
     sample = (x: number, z: number) => Math.round((x + extent) / step) + Math.round((z + extent) / step) * count;
   const clear = (x: number, z: number, span: number) =>
     Math.max(Math.abs(x), Math.abs(z)) < extent &&
@@ -54,15 +55,14 @@ export function outcrops(
     if (wet && y0 < 38) {
       const row = op.sites.some((s) => s.kind === 'siphon' && Math.hypot(cx - s.x, cz - s.z) < 81) ? 8 : 0;
       for (let j = 0; j < 14; j++) {
-        const x = cx + r() * 21 - 10,
-          z = cz + r() * 12 - 6,
+        const x = cx + r() * (strewn.west + strewn.east) - strewn.west,
+          z = cz + r() * (2 * strewn.across) - strewn.across,
           y = op.height(x, z);
         if (!clear(x, z, 0) || y < -0.15) continue;
         const slot = row + (y < 6 ? 1 : (j % 3) + 1),
           sp = species[slot]!;
         const h = sp.meters * (r() + 1.15) * (y < 8 ? 1.45 : 1);
-        if (y <= 0 || (distant && h < 3.4) || bare?.[sample(x, z)] || cleared?.(x, z) || disturbed(cuts, x, z))
-          continue;
+        if (y <= 0 || (distant && h < 3.4) || cleared?.(x, z) || disturbed(cuts, x, z)) continue;
         const dx = op.height(x + 0.5, z) - op.height(x - 0.5, z),
           dz = op.height(x, z + 0.5) - op.height(x, z - 0.5);
         if (Math.hypot(dx, dz) > 0.72) continue;

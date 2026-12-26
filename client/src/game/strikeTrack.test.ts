@@ -50,6 +50,29 @@ test('the sounds are readied as ordnance comes into play, and nothing is said of
   assert.deepEqual(listener({})([], [happened('bomb')]), []);
 });
 
+test('the Mastiff’s own sheet is asked for once, as one is brought or as another player calls one down', () => {
+  const sheet = 'mastiff.sheet';
+  const slot = (number: number) => ({ slot: number }) as NonNullable<FieldRun['brought']>[number];
+  const own = listener({ brought: [slot(PIECE.artillery), slot(PIECE.mastiff)] });
+  assert.deepEqual(voices(own([])), ['prepare', sheet]);
+  assert.deepEqual(own([]), []);
+  const hear = listener({ brought: [slot(PIECE.artillery)] });
+  assert.deepEqual(voices(hear([])), ['prepare']);
+  const down = (frame: string) => ({ falls: [{ frame, at: 3, x: 0, z: 0 }] }) as unknown as Partial<FieldRun>;
+  assert.ok(!voices(hear([], [], down('panther'))).includes(sheet));
+  assert.deepEqual(
+    voices(hear([], [], down('mastiff'))).filter((voice) => voice === sheet),
+    [sheet],
+  );
+  assert.ok(!voices(hear([], [], down('mastiff'))).includes(sheet));
+  // The page drops all but `prepare` behind an open menu, and a shared mission goes on there.
+  const away = listener({ brought: [slot(PIECE.artillery)] });
+  away([]);
+  for (let i = 0; i < 2; i++) assert.deepEqual(away([], [], { ...down('mastiff'), paused: true }), []);
+  const back = voices(away([], [], down('mastiff')));
+  assert.equal(back.filter((voice) => voice === sheet).length, 1, 'it is asked for as the menu closes');
+});
+
 test('a building is heard to give way, and to strike the ground as its roof does', () => {
   const hear = listener();
   hear([]);
@@ -61,8 +84,9 @@ test('a building is heard to give way, and to strike the ground as its roof does
   assert.deepEqual(voices(hear([], [happened('wrecked', { size: 1.5 })])), ['called.ram']);
 });
 
+const lane = { x: 0, y: 0, z: -48, dx: 0, dz: 1 } as NonNullable<StrikeWork['lane']>;
+
 test('each piece sounds once as its beacon locks, timed to what is still to come', () => {
-  const lane = { x: 0, y: 0, z: -48, dx: 0, dz: 1 } as NonNullable<StrikeWork['lane']>;
   const pieces = [
     [PIECE.artillery, {}, ['strike.thud', 'strike.flyby']],
     [PIECE.strafe, { lane }, ['strike.thud', 'strike.flyby', 'strike.hits', 'strike.guns']],
@@ -84,6 +108,65 @@ test('each piece sounds once as its beacon locks, timed to what is still to come
   hear([]);
   const jet = hear([work(PIECE.artillery, 1.5)])[1] as StrikeSound;
   assert.ok(Math.abs(jet.after! - 1.18) < 1e-9, 'overhead 2.68 s after the call');
+});
+
+test('a strike called while the page was away from the mission is not heard as it catches up, and the next is', () => {
+  for (const slot of [PIECE.artillery, PIECE.strafe]) {
+    const hear = listener();
+    hear([]);
+    const missed = work(slot, 5, { lane });
+    assert.deepEqual(hear([missed], [], { t: 7.1 }), []);
+    assert.deepEqual(hear([missed], [], { t: 7.12 }), []);
+    assert.deepEqual(voices(hear([missed, work(slot, 1.4, { seed: 8 })], [], { t: 7.14 }))[0], 'strike.thud');
+  }
+});
+
+test('what a strike called while the page was away has yet to do is heard as it does it, and once', () => {
+  for (const [slot, age, wanted] of [
+    [PIECE.strafe, 1.5, { 'strike.flyby': 4.729, 'strike.hits': 2.97, 'strike.guns': 2.6 }],
+    [PIECE.strafe, 2.7, { 'strike.flyby': 4.729, 'strike.hits': 2.97 }],
+    [PIECE.artillery, 1.5, { 'strike.flyby': 2.68 }],
+    [PIECE.beam, 1.5, {}],
+    [PIECE.beam, 6, {}],
+    [PIECE.railcannon, 1.5, {}],
+  ] as const) {
+    const hear = listener();
+    hear([]);
+    // It takes in what it missed four seconds at a time, and the first of them are long over by the last.
+    for (const t of [7.1, 11.1]) assert.deepEqual(hear([work(slot, age, { lane, seed: t })], [], { t }), []);
+    const now = age + 0.02;
+    const said = hear([work(slot, now, { lane, seed: 11.1 })], [], { t: 11.12 }) as StrikeSound[];
+    assert.deepEqual(
+      Object.fromEntries(said.map(({ voice, after = 0 }) => [voice, Math.round((now + after) * 1000) / 1000])),
+      wanted,
+      `piece ${slot} at ${age}`,
+    );
+    assert.deepEqual(hear([work(slot, now + 0.02, { lane, seed: 11.1 })], [], { t: 11.14 }), []);
+  }
+  // One whose beacon is still in the air by then is heard from its lock, as any other.
+  const early = listener();
+  early([]);
+  for (const age of [1, 1.02]) assert.deepEqual(early([work(PIECE.strafe, age, { lane })], [], { t: 6.1 + age }), []);
+  assert.equal(early([work(PIECE.strafe, 1.4, { lane })], [], { t: 7.5 }).length, 4);
+  // A jet still to pass far down the lane, which was heard called before the link dropped, is on its way already.
+  const hear = listener({ brought: [], p: { x: 0, z: 54, y: 1.6, yaw: 0 } as FieldRun['p'] });
+  hear([]);
+  assert.equal(hear([work(PIECE.strafe, 1.4, { lane })]).length, 4);
+  assert.deepEqual(hear([work(PIECE.strafe, 5, { lane })], [], { t: 7.1 }), []);
+  assert.deepEqual(hear([work(PIECE.strafe, 5.02, { lane })], [], { t: 7.12 }), []);
+});
+
+test('a motor let go is heard in the mission it was worked hard in, and not in the next', () => {
+  const car = (throttle: number) => ({
+    ...{ id: 1, x: 0, z: 0, wrecked: null, throttle, rpm: 0.6, gear: 2, speed: 10, slip: 0 },
+    ...{ turret: { fired: null }, roam: { arms: 'cannon' } },
+  });
+  const drives = (t: number, throttle: number) => ({ t, vehicles: [car(throttle)] }) as unknown as Partial<FieldRun>;
+  const hear = listener();
+  for (const t of [60, 60.02]) hear([], [], drives(t, 1));
+  assert.deepEqual(voices(hear([], [], drives(60.04, 0))), ['called.lift']);
+  hear([], [], drives(60.06, 1));
+  for (const t of [1, 1.02]) assert.deepEqual(hear([], [], drives(t, 0)), [], 'another mission’s vehicle');
 });
 
 test('what the rules say happened is heard, from where it did', () => {

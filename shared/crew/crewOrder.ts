@@ -13,11 +13,7 @@ import { isUtility } from './supplies.ts';
 import { drills } from './training.ts';
 
 export type CrewOrder =
-  | {
-      readonly desk: 'recruit';
-      readonly faction: RecruitFaction;
-      readonly action: Exclude<RecruitAction, { kind: 'pledge' }>;
-    }
+  | { readonly desk: 'recruit'; readonly faction: RecruitFaction; readonly action: RecruitAction }
   | { readonly desk: 'market'; readonly id: MarketId; readonly order: MarketOrder }
   | { readonly desk: 'gear'; readonly order: GearOrder }
   | { readonly desk: 'mastery'; readonly order: MasteryOrder }

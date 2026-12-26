@@ -41,11 +41,11 @@ impl Run {
     /// Room between it and each of the others.
     pub(super) fn apart(&self, index: usize, foe: &mut Enemy, dt: f64) {
         for (other, peer) in self.host.iter().enumerate() {
-            if other == index || peer.hp <= 0.0 || peer.t <= 0.0 {
+            // Most of a crowd is nowhere near, which is told first as it settles nearly all of them.
+            if (foe.x - peer.x).abs() >= 0.91 || (foe.z - peer.z).abs() >= 0.91 {
                 continue;
             }
-            // Most of a crowd is nowhere near.
-            if (foe.x - peer.x).abs() >= 0.91 || (foe.z - peer.z).abs() >= 0.91 {
+            if other == index || peer.hp <= 0.0 || peer.t <= 0.0 {
                 continue;
             }
             // Nor is one up on something in the way of one below.

@@ -5,7 +5,8 @@ import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { freshPrefs } from './menuText.ts';
 import { PadReader } from './input.ts';
-import { menuPad, PadEdges, type Panel, recordKeys, recordMove, stopFrom, tabFrom } from './menuKeys.ts';
+import { menuPad, PadEdges, type Panel, pauseTabs, recordKeys } from './menuKeys.ts';
+import { recordMove, showsCrew, stopFrom, tabFrom } from './menuKeys.ts';
 
 test('Up and Down wrap round the stops and, from none, reach the end they point to; Left and Right reach the first', () => {
   assert.equal(stopFrom(2, 1, 3, false), 0);
@@ -273,6 +274,13 @@ test('Escape goes back from the history and the erasing, and does nothing in the
     press(menu, 'Escape');
     assert.deepEqual(done, heard, route);
   }
+});
+
+test('a changed crew draws the tabs that show it again, and never those that hold what a player types', () => {
+  assert.deepEqual(
+    pauseTabs.filter((_tab, index) => showsCrew(index)),
+    ['Starfarer', 'Commander'],
+  );
 });
 
 test("Left and Right, keys or pad, step the desktop app's choice through its options and stop at either end", () => {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Overhead } from './g.ts';
 import { overhead } from './overhead.ts';
 
-test('the vessels over a mission are drawn over the sky and under everything else, the farthest first', async () => {
+test('the vessels over a mission give way to the ground and hide nothing drawn later, the farthest first', async () => {
   let made: GPURenderPipelineDescriptor | undefined;
   let placed: number[] = [];
   const device = {
@@ -20,7 +20,8 @@ test('the vessels over a mission are drawn over the sky and under everything els
     (picture) => (groups++, picture),
     { format: 'bgra8unorm', depth: 'depth32float' },
   );
-  assert.equal(made!.depthStencil!.depthWriteEnabled, false, 'the ground drawn next hides them');
+  assert.equal(made!.depthStencil!.depthCompare, 'greater-equal', 'the ground drawn before hides them');
+  assert.equal(made!.depthStencil!.depthWriteEnabled, false);
   const pass = {
     setPipeline() {},
     setVertexBuffer() {},

@@ -8,24 +8,29 @@ import { test } from 'node:test';
 import { latticeLook } from './appearance.ts';
 import { exposure, LatticeBank } from './lattice.ts';
 import type { Anim } from './anim.ts';
-import type { G } from '../render/g.ts';
+import type { G, Picture } from '../render/g.ts';
+import { sent } from '../render/repainted.ts';
 import { scarred } from './blood.ts';
 import type { Cut } from '../scene/trauma.ts';
-
-globalThis.ImageData = class {
-  data: Uint8ClampedArray;
-  constructor(w: number, h: number) {
-    this.data = new Uint8ClampedArray(w * h * 4);
-  }
-} as unknown as typeof ImageData;
 
 class Canvas {
   pixels: number[] = [];
   draws = 0;
+  readonly width: number;
+  readonly height: number;
+  constructor(width: number, height: number) {
+    [this.width, this.height] = [width, height];
+  }
   readonly getContext = (kind: '2d') => {
     assert.equal(kind, '2d');
     return {
       canvas: this,
+      createImageData: (width: number, height: number) => ({
+        width,
+        height,
+        data: new Uint8ClampedArray(width * height * 4),
+      }),
+      getImageData: () => assert.fail('a body is read back from its canvas'),
       putImageData: (img: ImageData) => {
         this.pixels = Array.from(new Uint32Array(img.data.buffer));
       },
@@ -115,6 +120,24 @@ test('each spawn owns one surface, keeps its silhouette on death and mirrors the
   assert.notEqual(first, next);
   assert.equal(exposure(first), exposure(next));
   assert.equal(fixed, bank.frame('idle', 0, 1, 0));
+});
+
+test('a body, and the part a blade took of it, are sent to the GPU as they were painted', () => {
+  const bank = sample().open();
+  const live = { dirty: () => {} };
+  const shown = (picture: Picture) => {
+    // Nothing is sent of a picture with nothing in it.
+    let texels = [0, 0];
+    const writeTexture = (_to: unknown, data: Uint32Array) => void (texels = [...data]);
+    assert.ok(sent({ writeTexture } as unknown as GPUQueue, picture, {} as GPUTexture));
+    return texels;
+  };
+  for (let id = 1; id <= 24; id++)
+    for (const cut of [false, true]) {
+      const pictures = cut ? bank.sever(5, id, live) : { body: bank.frame('walk', 0, id, 1, live), part: undefined };
+      for (const picture of [pictures.body, pictures.part])
+        if (picture) assert.deepEqual(shown(picture), (picture as unknown as Canvas).pixels);
+    }
 });
 
 test('dry wounds cannot freeze animation when a surface is reused', () => {
@@ -224,4 +247,4 @@ if (stage) {
       },
     );
   }
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

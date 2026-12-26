@@ -8,18 +8,32 @@ import type { Pen } from './pen.ts';
 const faction: Partial<Record<Gun, number>> = { Jovian: 1, Saturnian: 2, Dorset: 3 };
 const jumpStart = 30;
 const rows = jumpStart + 24;
-let sheet: ImageBitmap;
+const wide = 32 * 48;
 let texels: Uint32Array;
 let loading: Promise<void> | undefined;
 
 export function loadRack(): Promise<void> {
   return (loading ??= artPicture('mission/crew/rack').then((image) => {
-    if (image.width !== 32 * 48 || image.height !== rows * 48) throw Error('Incomplete Boost Pack atlas');
-    sheet = image;
-    const pen = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    if (image.width !== wide || image.height !== rows * 48) throw Error('Incomplete Boost Pack atlas');
+    const pen = new OffscreenCanvas(wide, image.height).getContext('2d', { willReadFrequently: true })!;
     pen.drawImage(image, 0, 0);
-    texels = new Uint32Array(pen.getImageData(0, 0, image.width, image.height).data.buffer);
+    texels = new Uint32Array(pen.getImageData(0, 0, wide, image.height).data.buffer);
+    image.close();
   }));
+}
+
+let crop: Pen | undefined;
+/** The pack's cell at `column` and `row`, on a canvas of its own. */
+function cell(column: number, row: number): OffscreenCanvas {
+  crop ??= new OffscreenCanvas(48, 48).getContext('2d')!;
+  const image = crop.createImageData(48, 48),
+    pixels = new Uint32Array(image.data.buffer);
+  for (let y = 0; y < 48; y++) {
+    const start = (row * 48 + y) * wide + column * 48;
+    pixels.set(texels.subarray(start, start + 48), y * 48);
+  }
+  crop.putImageData(image, 0, 0);
+  return crop.canvas;
 }
 
 /** Rows are in derive_rack.py order. Passive jump mounts follow the entire spine track. */
@@ -49,7 +63,7 @@ export function rack(
   if (pen instanceof Uint32Array) {
     const rear = dir >= 3 && dir <= 5;
     for (let y = 0; y < 48; y++) {
-      let src = (row * 48 + y) * sheet.width + column * 48;
+      let src = (row * 48 + y) * wide + column * 48;
       let at = (y + 16) * 96 + 24;
       for (let x = 0; x < 48; x++, src++, at++) {
         const c = texels[src]!;
@@ -60,6 +74,6 @@ export function rack(
   }
   pen.save();
   pen.globalCompositeOperation = dir >= 3 && dir <= 5 ? 'source-over' : 'destination-over';
-  pen.drawImage(sheet, column * 48, row * 48, 48, 48, 24, 16, 48, 48);
+  pen.drawImage(cell(column, row), 24, 16, 48, 48);
   pen.restore();
 }

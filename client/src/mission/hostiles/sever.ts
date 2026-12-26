@@ -42,7 +42,8 @@ function joint(kind: Resident, motion: number, tick: number) {
 // A one-pixel torn edge on the native seam. Fixed across all exposures.
 const edge = (i: number) => ((i * 5 + Math.floor(i / 3)) % 3) - 1;
 
-/** Partition the native decode before upload. No readback, resampling or duplicate tissue. */
+/** Partition the native decode before upload, into a `part` that is clear. No readback, resampling or duplicate
+ *  tissue. */
 export function separate(
   body: Uint32Array,
   part: Uint32Array,
@@ -53,7 +54,6 @@ export function separate(
   tick: number,
 ) {
   const leaves = joint(kind, motion, tick);
-  part.fill(0);
   let sum = 0,
     count = 0;
   for (let i = 0; i < body.length; i++) {

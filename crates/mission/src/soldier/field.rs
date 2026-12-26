@@ -187,16 +187,18 @@ impl Run {
                 None => out.null("supply"),
             }
         }
-        for (key, value) in [
-            ("still", service.still),
-            ("walked", service.walked),
-            ("again", service.again),
-            ("up", max(0., service.up - self.t)),
-        ] {
-            out.number(key, value);
-        }
-        out.flag("checked", service.checked);
-        out.flag("owed", service.owed);
+        out.unseen(|out| {
+            for (key, value) in [
+                ("still", service.still),
+                ("walked", service.walked),
+                ("again", service.again),
+                ("up", max(0., service.up - self.t)),
+            ] {
+                out.number(key, value);
+            }
+            out.flag("checked", service.checked);
+            out.flag("owed", service.owed);
+        });
         out.close("}");
     }
 }

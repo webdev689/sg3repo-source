@@ -2,6 +2,7 @@
 // ground reads, and the player's vessel in the sky. `ordnance/` fills them; nothing is drawn in a frame that gave
 // nothing.
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
+import { type Stamps, timing } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
 import { AIR } from './focus.ts';
@@ -119,6 +120,7 @@ export async function strikeLayer(
   format: GPUTextureFormat,
   depth: GPUTextureFormat,
   frame: GPUBindGroupLayout,
+  stamps: Stamps,
 ): Promise<StrikePasses> {
   const both = SHADER_STAGE.vertex | SHADER_STAGE.fragment;
   const layout = device.createBindGroupLayout({
@@ -217,10 +219,10 @@ export async function strikeLayer(
   /** The jet's small picture, made again when the screen's shape changes. */
   let small: { wide: number; view: GPUTextureView; group: GPUBindGroup; texture: GPUTexture } | null = null;
   const smooth = device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
-  let ship: GPUBindGroup | null = null;
+  let ship: { readonly group: GPUBindGroup; readonly textures: readonly GPUTexture[] } | null = null;
 
   /** A picture of the vessel on the GPU, with its smaller copies. */
-  function picture(source: ImageBitmap): GPUTextureView {
+  function picture(source: ImageBitmap): GPUTexture {
     const { width, height } = source;
     const texture = device.createTexture({
       size: [width, height],
@@ -232,7 +234,7 @@ export async function strikeLayer(
     const encoder = device.createCommandEncoder();
     mipmaps(encoder, texture);
     device.queue.submit([encoder.finish()]);
-    return texture.createView();
+    return texture;
   }
 
   const [shards, clouds, flames, streaks, lengths] = batches.map(({ cards }) => cards) as [
@@ -279,14 +281,13 @@ export async function strikeLayer(
       );
     },
     vessel(hullPicture, lamps) {
-      ship = device.createBindGroup({
-        layout: hullLayout,
-        entries: [
-          { binding: 0, resource: picture(hullPicture) },
-          { binding: 1, resource: picture(lamps) },
-          { binding: 2, resource: smooth },
-        ],
-      });
+      const textures = [picture(hullPicture), picture(lamps)];
+      const entries = [...textures.map((texture) => texture.createView()), smooth].map((resource, binding) => ({
+        binding,
+        resource,
+      }));
+      for (const old of ship?.textures ?? []) old.destroy();
+      ship = { textures, group: device.createBindGroup({ layout: hullLayout, entries }) };
     },
     went(body) {
       if (bodies === MOST.bodies) return 0;
@@ -329,6 +330,7 @@ export async function strikeLayer(
         small = { wide, texture, view, group: device.createBindGroup({ layout: jetLayout, entries }) };
       }
       const pass = encoder.beginRenderPass({
+        ...timing(stamps),
         colorAttachments: [{ view: small.view, loadOp: 'clear', clearValue: [0, 0, 0, 0], storeOp: 'store' }],
       });
       pass.setPipeline(heat);
@@ -342,7 +344,7 @@ export async function strikeLayer(
       if (!sailing || !ship) return false;
       pass.setPipeline(hull);
       pass.setBindGroup(1, group);
-      pass.setBindGroup(2, ship);
+      pass.setBindGroup(2, ship.group);
       pass.draw(4);
       return true;
     },

@@ -4,7 +4,7 @@
 import { MASTIFF_PLANTED, MASTIFF_RECHARGE, type VehicleState } from '../../rules/vehicles.ts';
 import { abs, cl, cos, hypot, max, min, mix, PI, sin, sm } from '../field/kit.ts';
 import { type Axes, bank, compose, type Drawer, move, place, tilt, turn } from '../field/pantherRig.ts';
-import { MASTIFF_STRIDE, mastiffStep } from '../mount.ts';
+import { MASTIFF_STRIDE, mastiffBlow, mastiffLegs, mastiffStep } from '../mount.ts';
 import { along, cross, dot, norm, sub } from '../ordnance/kit.ts';
 import type { Model, Picture, Point } from '../render/g.ts';
 import { barrel, bolt, BORE, brace, ELBOW, fist, receiver, upper, WRIST } from './mastiffGun.ts';
@@ -30,6 +30,14 @@ function rig(texture: Picture, fine: boolean) {
   return built;
 }
 
+let skin: Picture | undefined;
+/** Builds the next of the three things one is drawn from: its texture, then its far and its near rig. Asked for on
+ *  successive frames ahead of time, no single frame has to build them all as one falls in. */
+export function readyMastiff(): void {
+  if (skin) rig(skin, rigs[0].has(skin));
+  else skin = mastiffSkin();
+}
+
 /** The bend of two equal links in the plane given by pole. The last few centimetres of travel are
  * taken by the rams when the bearing reaches the edge of its envelope. */
 function hinge(a: Point, b: Point, pole: Point, length: number) {
@@ -49,34 +57,39 @@ function link(a: Point, b: Point, across: Point): Axes {
 /** A footfall is a half stride. The walk has no suspension phase. At a run both soles clear
  * the deck between toe-off and the next strike. Use distance so replay and remote poses agree. */
 function gait(car: VehicleState) {
-  const pace = hypot(car.speed, car.slip);
+  const [ahead, side] = mastiffLegs(car);
+  const pace = hypot(ahead, side);
   const moving = sm(pace / 2.1);
   const sprint = sm((pace - 6.5) / 3.1);
   const step = mastiffStep(car);
-  const sideStep = car.slip / max(0.01, pace);
-  const forward = car.speed / max(0.01, pace);
+  const sideStep = side / max(0.01, pace);
+  const forward = ahead / max(0.01, pace);
   const pivot = cl(abs(car.yawRate) * 0.6);
-  const { windup = 0, jet = 0, impact = 0, vy = 0, contact = 1 } = car.roam ?? {};
+  const { windup = 0, jet = 0, settle: left = 0, trod = 0, vy = 0, contact = 1 } = car.roam ?? {};
   const age = MASTIFF_RECHARGE - jet;
   const lifted = contact === 0 && jet > 0 && age < 2.4;
+  const lands = !lifted && left > 0 && jet > 0;
+  const since = (1 - left) * 0.5;
+  const blow = mastiffBlow(car.roam);
+  // How fast it falls, or fell. A soft landing catches the legs still half tucked, and goes on from there.
+  const fall = lifted ? -vy : 10 * blow;
   // The last foot pushes off. The opposite knee takes the lead, then both feet reach down.
-  const flight = lifted ? sm(age / 0.21) : 0;
-  const tuck = flight * sm((vy + 10) / 7);
+  const flight = lifted ? sm(age / 0.21) : lands && age - since < 2.4 ? sm((left - 0.7) / 0.3) : 0;
+  const tuck = flight * sm((10 - fall) / 7);
   const load = max(sm(windup), lifted ? 1 - sm(age / 0.115) : 0);
-  const touch = sm(impact / MASTIFF_PLANTED);
+  const touch = sm(left / MASTIFF_PLANTED);
   // Reach ahead while braking in the air. As the knees compress, the feet travel back relative
   // to the pelvis at ground speed. Once the suspension rebounds the ordinary stride takes over.
   const halfPlant = (1 - MASTIFF_PLANTED) * 0.25;
-  const catchStep = lifted
-    ? halfPlant * sm((-vy - 4) / 6)
-    : impact > 0 && jet > 0
-      ? max(-halfPlant, halfPlant - (1 - impact) * 0.5) * touch
-      : 0;
-  const reach = min(10, pace) * catchStep;
+  const catchStep = lifted ? halfPlant : lands ? max(-halfPlant, halfPlant - since) * touch : 0;
+  const reach = min(10, pace) * (catchStep * sm((fall - 4) / 6));
   const ready = lifted ? 1 : max(load, touch);
   const settle = (1 - ready) * (contact > 0 ? 1 : 0);
-  const lead = step % 2 < 1 ? 1 : -1;
-  return { moving, sprint, step, sideStep, forward, pivot, reach, tuck, load, impact, ready, settle, lead };
+  // The knee that led in the air still does as the walker runs on over its planted feet.
+  const lead = (lands ? mastiffStep({ left: trod }) : step) % 2 < 1 ? 1 : -1;
+  // The knee folds over the planted foot first. The heavier cell follows, then settles once.
+  const crush = load * 0.38 + blow * left ** 2 * sin(since * 15.6) * 0.72;
+  return { moving, sprint, step, sideStep, forward, pivot, reach, tuck, crush, ready, settle, lead };
 }
 
 function poseFoot(car: VehicleState, side: number, gaitNow: ReturnType<typeof gait>) {
@@ -141,13 +154,10 @@ export function mountMastiff(
   const landing =
     landed !== undefined && landed >= 0 ? Math.exp(-landed * 5.6) * sin(min(PI * 2, landed * 12)) * 0.68 : 0;
   const stride = gait(car);
-  const { step, sprint, moving, settle, impact, load, tuck, forward, sideStep } = stride;
+  const { step, sprint, moving, settle, crush, tuck, forward, sideStep } = stride;
   const cycle = step * PI;
   const roll = sin(cycle) * moving * settle;
   const run = sprint * settle;
-  const plant = (1 - impact) * 0.5;
-  // The knee folds over the planted foot first. The heavier cell follows, then settles once.
-  const crush = load * 0.38 + impact ** 2 * sin(plant * 15.6) * 0.72;
   const sway = roll * (0.095 + 0.045 * run);
   const shock = landing + dead * 1.24;
   const bob = mix(0.079 + 0.067 * cos(cycle * 2), 0.163 + 0.147 * cos(cycle * 2 - 1.48), run);

@@ -126,6 +126,8 @@ export function lastDue(item: Pick<Announcement, 'repeat' | 'at'> & { weekday?: 
   const match = /^(?:(\d{4})-(\d{2})-(\d{2}) )?(\d{2}):(\d{2})$/.exec(String(item.at ?? ''));
   if (!match) return 0;
   const [year, month, day, hour, minute] = match.slice(1).map(Number) as [number, number, number, number, number];
+  // no clock shows it: the time it names can lie ahead, and would be due again each minute until then
+  if (hour > 23 || minute > 59) return 0;
   const date = new Date(now);
   const today = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
   const atOn = (dayStart: number) => dayStart + hour * HOUR_MS + minute * 60_000;
@@ -154,6 +156,19 @@ export function lastDue(item: Pick<Announcement, 'repeat' | 'at'> & { weekday?: 
   }
 }
 
+/**
+ * When an announcement last went out by the schedule, in milliseconds, or 0. It may have gone out under a name it had
+ * before, so the names now gone count too, and a rename sends nothing twice.
+ */
+async function lastSent(context: BotContext, guildId: string, items: readonly Announcement[], name: string) {
+  const { results } = await context.database
+    .prepare('SELECT name, sent_at FROM announce_sent WHERE guild_id = ?')
+    .bind(guildId)
+    .all<{ name: string; sent_at: number }>();
+  const counted = results.filter((row) => row.name === name || !items.some((item) => item.name === row.name));
+  return Math.max(0, ...counted.map((row) => Number(row.sent_at))) * 1000;
+}
+
 /** Send what has fallen due in every server with announcements on. */
 async function minute(context: BotContext) {
   const now = context.now();
@@ -161,49 +176,50 @@ async function minute(context: BotContext) {
     const found = await context.config(guildId, 'announce');
     // the server is read only once an announcement is due
     let snapshot: Snapshot | null | undefined;
-    for (const item of itemsOf(found?.config ?? {})) {
+    const items = itemsOf(found?.config ?? {});
+    for (const item of items) {
       const due = lastDue(item, now);
       const channels = channelsOf(item);
       if (!due || now - due > LATE_MAX_MS || !channels.length) continue;
-      const sent = await context.database
-        .prepare('SELECT sent_at FROM announce_sent WHERE guild_id = ? AND name = ?')
-        .bind(guildId, item.name)
-        .first<{ sent_at: number }>();
-      if (sent && Number(sent.sent_at) * 1000 >= due) continue;
+      const sentMs = await lastSent(context, guildId, items, item.name);
+      if (sentMs >= due) continue;
       if (snapshot === undefined) snapshot = await context.snapshot(guildId);
       const message = announcement(item, snapshot, now);
       if (!message) continue;
-      const mark = (sentAt: number) =>
+      const mark = (atMs: number) =>
         context.database
           .prepare('INSERT OR REPLACE INTO announce_sent (guild_id, name, sent_at) VALUES (?, ?, ?)')
-          .bind(guildId, item.name, sentAt)
+          .bind(guildId, item.name, Math.floor(atMs / 1000))
           .run();
       // Marked first, so no run sends it twice, and put back where Discord did not answer, so the next minute tries.
-      await mark(Math.floor(now / 1000));
-      if ((await postAll(context, guildId, item, channels, message, due)).down) await mark(sent?.sent_at ?? 0);
+      await mark(now);
+      if ((await postAll(context, guildId, item, channels, message, due)).down) await mark(sentMs);
     }
   }
 }
 
 /**
  * After a save: forget the posts of announcements no longer set to edit, renamed or gone, and of channels taken off
- * one, so a name used again later posts afresh instead of editing an old post.
+ * one, so a name used again later posts afresh instead of editing an old post. One set to post keeps when each
+ * channel was told, with no id to edit, so one still tried in another channel is not sent here again.
  */
 async function saved(context: BotContext, guildId: string, config: Settings) {
-  const keep = new Set(
-    itemsOf(config)
-      .filter((item) => item.mode === 'edit')
-      .flatMap((item) => channelsOf(item).map((channel) => `${item.name}\n${channel}`)),
+  const modes = new Map(
+    itemsOf(config).flatMap((item) => channelsOf(item).map((channel) => [`${item.name}\n${channel}`, item.mode])),
   );
   const held = await context.database
-    .prepare('SELECT name, channel_id FROM announce_posts WHERE guild_id = ?')
+    .prepare('SELECT name, channel_id, message_id FROM announce_posts WHERE guild_id = ?')
     .bind(guildId)
-    .all<{ name: string; channel_id: string }>();
-  for (const row of held.results.filter((each) => !keep.has(`${each.name}\n${each.channel_id}`)))
+    .all<{ name: string; channel_id: string; message_id: string }>();
+  for (const row of held.results) {
+    const key = `${row.name}\n${row.channel_id}`;
+    if (modes.has(key) && (modes.get(key) === 'edit' || !row.message_id)) continue;
+    const forget = modes.has(key) ? "UPDATE announce_posts SET message_id = ''" : 'DELETE FROM announce_posts';
     await context.database
-      .prepare('DELETE FROM announce_posts WHERE guild_id = ? AND name = ? AND channel_id = ?')
+      .prepare(`${forget} WHERE guild_id = ? AND name = ? AND channel_id = ?`)
       .bind(guildId, row.name, row.channel_id)
       .run();
+  }
   return '';
 }
 

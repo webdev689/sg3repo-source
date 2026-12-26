@@ -218,7 +218,7 @@ fn arc(from: [f64; 3], to: [f64; 3], Gun { speed, drop, .. }: Gun) -> f64 {
     let (far, high) = (max(0.5, hypot(&[to[0] - from[0], to[2] - from[2]])), to[1] - from[1]);
     let square = speed * speed;
     let under = square * square - drop * (drop * far * far + 2. * high * square);
-    if under < 0. { FRAC_PI_4 } else { libm::atan((square - libm::sqrt(under)) / (drop * far)) }
+    if under < 0. { FRAC_PI_4 } else { libm::atan((square - roots::sqrt(under)) / (drop * far)) }
 }
 
 impl Turret {

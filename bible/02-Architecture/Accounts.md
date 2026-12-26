@@ -67,12 +67,13 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 | `POST /v1/discord/start` | a live session | the same | Where to send the page for Discord, and the nonce it keeps |
 | `GET /v1/discord/callback` | anyone | Cloudflare's 10 a minute per address first; then 20 in 10 minutes per address | Discord sends the player here, and this sends them back to the page |
 | `POST /v1/discord/finish` | a live session | Cloudflare's 240 a minute per address | Links Discord, or answers a session for the account it is linked to |
-| `POST /v1/ticket` | a live session | Cloudflare's 240 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none), and for the city the copy to ask first |
+| `POST /v1/ticket` | a live session | Cloudflare's 240 a minute per address first; then 900 an hour per account, above the tries of a page that waits for three rooms (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none), and for the city the copy to ask first |
 | `POST /v1/social` | a live session | Cloudflare's 240 a minute per address | The player's friends, Company, requests, invites and blocks ([[Friends and Companies]]) |
 | `POST /v1/orbit` | a live session | Cloudflare's 240 a minute per address | Says which commander is on deck, and answers whose vessels are around the planet ([[The Shared Orbit]]) |
+| `GET /v1/war` | a live session | Cloudflare's 240 a minute per address | The war as it stands, asked each minute from a vessel's deck ([[The War]]) |
 | `POST /v1/social/ask` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
 | `GET /v1/commanders` | a live session | Cloudflare's 240 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
-| `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The crew of the commander in the slot it names, after doing the order it brings, if any; and why an order was refused |
+| `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The crew of the commander in the slot it names, after doing the order it brings, if any; the time it was read at; and why an order was refused |
 | `POST /v1/commanders/delete` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Deletes the commander in one slot, and answers what is left |
 
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the
@@ -117,9 +118,10 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   the accounts trust the rooms: the service binding is the only way in.
 - **Saves.** Each account keeps one save for each of its four commanders (`saves.ts`, `savedGame` in
   `shared/rooms/roomNames.ts`): the room loads the one its ticket's slot names when a player joins, and keeps it each
-  time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. The one loaded or kept
-  last is the commander last played, whose vessel a Company is aboard and whose faction Discord shows. A save is JSON
-  of at most 12 KB under a game's name, and goes with its account.
+  time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. The one loaded to play
+  or kept last is the commander last played, whose vessel a Company is aboard and whose faction Discord shows; one a
+  mission's room only looks at, as it settles what they came back with, is not. A save is JSON of at most 12 KB under a
+  game's name, and goes with its account.
 - **Crews.** Each commander's crew is a row of its own (`crews.ts`, `crews`): its Starfarers, their gear, the vessel's
   stores, what was bought and the Credits left. Only the accounts write it and only the room writes the save, so neither
   overwrites the other. A crew is made the first time it is asked for once the save names a Foundry, and is paid what
@@ -129,9 +131,10 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   [[The Shared City]] says the player is in it; equipping and training are done from the vessel. Of two orders at once
   one is done, and the other is refused as the board changed. A crew is at most 1.5 MB, which its memorial
   fills at about 4,000 fallen, and goes with its commander.
-- **Earnings.** All that missions ever paid each commander, and the last three missions, are a row of their own
-  (`earnings.ts`, `earnings`), which only the room that ran the mission adds to (`ForRooms.pay`), once for each. The
-  save and the crew take what they have yet to have as they are read ([[The Economy]]).
+- **Earnings.** All that missions ever paid each commander, the last three missions, and when the last eight that paid
+  were flown, are a row of their own (`earnings.ts`, `earnings`), which only the room that ran the mission adds to
+  (`ForRooms.pay`), once for each. Whether it is paid at all, or was flown beside another, is judged there. The save
+  and the crew take what they have yet to have as they are read ([[The Economy]]).
 - **The war** is one row, a version and a body (`war.ts`), brought to the hour by whoever asks after it first. Only a
   mission's room adds to it, through `ForRooms.count` ([[The War]]).
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),
@@ -175,11 +178,13 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   name's ceiling of 100, which counts guesses from everywhere.
   A browser already signed in stays signed in. Whether such a sign-in should ask for a check instead waits on the
   owner ([[A Check Before Signing In]]).
-- A password's hashing, 100,000 rounds, takes more processor time than the Workers Free plan's 10 ms a request, so
-  sign-ins and new passwords may need the paid plan's limits; one new password account went through live on it. Guests
-  hash no password.
+- A password's hashing, 100,000 rounds, takes more processor time than the Workers Free plan's 10 ms a request, which
+  the paid plan the account is on does not hold it to ([[The Server]]). One new password account went through live.
+  Guests hash no password.
 - Cloudflare counts in each of its locations apart, so its limits are near, not exact; the database's limits
   hold across them.
 - A player with no Discord linked who forgets their password has no way back: the accounts keep no email. Discord, once
   linked, cannot be unlinked but by deleting the account.
 - The page goes to Discord with a full load, so a mission resumes at its last checkpoint.
+- Discord sign-in was tried with a stand-in for Discord, and a real outage of the accounts only in the tests and a local
+  browser.

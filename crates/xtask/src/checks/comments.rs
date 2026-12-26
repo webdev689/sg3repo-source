@@ -1,6 +1,7 @@
 use super::html::is_page;
 use super::marked_comments::marked_comments;
 use super::script_comments::script_comments;
+use super::vault_names::names_the_vault;
 use super::{Problem, is_script};
 
 /// A comment says why in at most this many lines. Lines inside a doc comment's code example do not count.
@@ -374,32 +375,6 @@ fn history_marker(words: &str, vault: &[String]) -> Option<&'static str> {
 const SHOUTED: [&str; 4] = ["README", "CLAUDE", "AGENTS", "LICENSE"];
 /// Words that begin a sentence about a note of music or a written one, never a note of the bible's name.
 const NOT_NAMES: [&str; 8] = ["A", "An", "The", "One", "Each", "Every", "This", "Its"];
-
-/// The vault's own names, which a comment may not point at: each note's title and each folder's name.
-pub fn vault_names(files: &[String]) -> Vec<String> {
-    let mut names = std::collections::BTreeSet::new();
-    for inside in files.iter().filter_map(|path| path.strip_prefix(super::vault::VAULT_ROOT)) {
-        let mut parts: Vec<&str> = inside.split('/').collect();
-        let file = parts.pop().unwrap_or_default();
-        names.extend(parts.into_iter().map(str::to_owned));
-        names.extend(file.strip_suffix(".md").map(str::to_owned));
-    }
-    names.into_iter().collect()
-}
-
-/// Whether `prose` holds one of the vault's names, as a whole word in its own case: one of several words or a
-/// hyphen (`The Room`, `02-Architecture`) anywhere, any as a folder (`Templates/`). A one-word title alone is an
-/// ordinary word (`Messages`), caught only as a note's name (`the Messages note`).
-fn names_the_vault(prose: &str, vault: &[String]) -> bool {
-    vault.iter().any(|name| {
-        prose.match_indices(name.as_str()).any(|(at, _)| {
-            let after = &prose[at + name.len()..];
-            let whole = !prose[..at].ends_with(|ch: char| ch.is_alphanumeric() || ch == '-')
-                && !after.starts_with(char::is_alphanumeric);
-            whole && (name.contains([' ', '-']) || after.starts_with('/'))
-        })
-    })
-}
 
 /// A wiki link to a note outside inline code (a note's name starts with a capital, unlike a nested list's numbers),
 /// a note's file by its name (a markdown file whose name starts with a capital, but the readme's kin), one of the

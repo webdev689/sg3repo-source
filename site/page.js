@@ -64,7 +64,12 @@ function spy() {
     (v, el, i) => (el.getBoundingClientRect().top < height + Math.min(innerHeight * 0.28, 215) ? i : v),
     -1,
   );
-  if (Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight) index = zones.length - 1;
+  // On a tall window the page ends before its last sections can rise to the top: there the one chosen is marked, or the
+  // last of them.
+  if (Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight) {
+    const aimed = links.findIndex((a) => a.hash === location.hash);
+    index = aimed > index ? aimed : zones.length - 1;
+  }
   if (index !== active) {
     links.forEach((a) => a.removeAttribute('aria-current'));
     links[index]?.setAttribute('aria-current', 'location');
@@ -73,6 +78,7 @@ function spy() {
   $('#bar').classList.toggle('solid', window.scrollY > 20);
 }
 window.addEventListener('scroll', spy, { passive: true });
+window.addEventListener('hashchange', spy);
 window.addEventListener('resize', () => {
   spy();
   if (innerWidth > 980) menu();

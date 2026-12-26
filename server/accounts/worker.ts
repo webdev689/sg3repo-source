@@ -1,6 +1,6 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { handle } from './api.ts';
-import { crewOf, dressed } from './crews.ts';
+import { crewOf } from './crews.ts';
 import { pay } from './earnings.ts';
 import { sweep } from './housekeeping.ts';
 import { type LinkedCommander, linkedCommander, linkedPledges } from './linked.ts';
@@ -33,9 +33,8 @@ export class ForRooms extends WorkerEntrypoint<Env> {
     return redeem(this.env.DB, ticket, room, Date.now());
   }
 
-  async loadSave(account: string, game: string): Promise<string | null> {
-    const save = await loadSave(this.env.DB, account, game, Date.now());
-    return save && dressed(this.env.DB, account, game, save);
+  loadSave(account: string, game: string, played?: boolean): Promise<string | null> {
+    return loadSave(this.env.DB, account, game, Date.now(), played);
   }
 
   keepSave(account: string, game: string, body: string, first?: boolean): Promise<boolean> {

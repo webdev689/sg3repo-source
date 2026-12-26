@@ -47,7 +47,8 @@ Links: [[The Testground Brings the Forge Over for One Human in Outfits, in Grim 
 
 ## Claude's calls
 
-Each is the owner's to change.
+Each was the testground rifle's, and went with it. [[The Armory and the Honorblade]] holds today's guns and their
+sights, and [[Sniper Scopes Blur the World Around Them, and First Person Sees Wider]] how wide the view is.
 
 | Call | Where |
 |---|---|

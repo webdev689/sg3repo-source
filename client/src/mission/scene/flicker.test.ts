@@ -13,7 +13,8 @@ import { enemySize } from './shared.ts';
 globalThis.OffscreenCanvas = class {
   readonly getContext = (kind: string) => {
     assert.equal(kind, '2d');
-    return { canvas: this, fillRect() {}, putImageData() {} };
+    const createImageData = (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) });
+    return { canvas: this, createImageData, fillRect() {}, putImageData() {} };
   };
 } as unknown as typeof OffscreenCanvas;
 
@@ -267,12 +268,6 @@ test('retreat reverses the stride without reversing the host’s gaze, and unsum
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage)
   test('the staged pose bank keeps the painted bore attached through recoil and mirroring', () => {
-    globalThis.ImageData = class {
-      data: Uint8ClampedArray;
-      constructor(w: number, h: number) {
-        this.data = new Uint8ClampedArray(w * h * 4);
-      }
-    } as unknown as typeof ImageData;
     const bytes = inflateSync(readFileSync(join(stage, ART['mission/hostiles/flicker'][0])));
     const art = new FlickerArt(new Uint8Array(bytes).buffer);
     for (const seed of [9, 179, 1847]) {
@@ -293,3 +288,4 @@ if (stage)
       assert.ok(positions.size > 2);
     }
   });
+else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

@@ -29,4 +29,4 @@ saved sounds in the game:
 - The boss's core opening and the boss releasing its brood came with the owner's second picks, and its rage was picked
   again there ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]).
 
-Links: [[Using the Sound Board]], [[Picking Sounds on Freesound]], [[The Hollow Orbit's Parts]]
+Links: [[Using the Sound Board]], [[Picking Sounds on Freesound]], [[The Score and the Sounds]]

@@ -10,7 +10,7 @@ export type Footprints = readonly { readonly x: number; readonly z: number }[];
 let sockets: Footprints = [],
   version = 0;
 
-/** Warm-up has no panels. On a room snapshot, only a change of footprint invalidates the yard. */
+/** On a room snapshot, only a change of footprint invalidates the yard. */
 export function yardRevision(panels: Footprints) {
   if (panels.length !== sockets.length || panels.some((p, i) => sockets[i]!.x !== p.x || sockets[i]!.z !== p.z)) {
     sockets = panels.map(({ x, z }) => ({ x, z }));

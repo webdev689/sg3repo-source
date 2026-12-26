@@ -1,4 +1,4 @@
-// The driven vehicles of a frame, drawn with their wear, then their clear glass over all that is behind it. The
+// The driven vehicles of a frame, drawn with their wear, and their clear glass over all that is behind it. The
 // pipelines are made the first time one is there, so a mission without a vehicle never waits for them; until they are
 // ready a vehicle is drawn clean, with every other model.
 import { SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
@@ -46,7 +46,7 @@ async function make(device: GPUDevice, { format, depth, vertex, frame, shadows, 
       multisample: { count: SAMPLES },
       depthStencil: { format: depth, depthWriteEnabled: !blend, depthCompare: 'greater-equal' },
     });
-  const [pipeline, glass, mipmaps] = await Promise.all([
+  const [solid, glass, mipmaps] = await Promise.all([
     drawn('worn vehicles'),
     drawn('vehicle glass', OVER),
     mipmapper(device, 'rgba8unorm'),
@@ -75,12 +75,13 @@ async function make(device: GPUDevice, { format, depth, vertex, frame, shadows, 
     }
     return made;
   };
-  return { pipeline, glass, bind };
+  return { solid, glass, bind };
 }
 
 export function wornModels(device: GPUDevice, world: World) {
   // Each has a buffer of its own for its poses: two draws of one fleet in a frame would share the last one's.
-  const kinds = [0, 1].map(() => ({ fleet: modelFleet(device, WORN_FLOATS), poses: new Map<Model, number[]>() }));
+  const kind = () => ({ fleet: modelFleet(device, WORN_FLOATS), poses: new Map<Model, number[]>() });
+  const kinds = { solid: kind(), glass: kind() };
   let made: Awaited<ReturnType<typeof make>> | undefined;
   let asked = false;
   return {
@@ -94,28 +95,26 @@ export function wornModels(device: GPUDevice, world: World) {
         );
       }
       if (!made) return false;
-      const { poses } = kinds[pose.at(-1) === WORN.glass ? 1 : 0]!;
+      const { poses } = kinds[pose.at(-1) === WORN.glass ? 'glass' : 'solid'];
       const rows = poses.get(mesh);
       if (rows) rows.push(...pose);
       else poses.set(mesh, [...pose]);
       return true;
     },
-    /** Draws them and forgets their poses. `texture` is an atlas's own. False when there were none. */
+    /** Draws the solid parts, or the glass, and forgets their poses. `texture` is an atlas's own. */
     draw(
+      part: keyof typeof kinds,
       pass: GPURenderPassEncoder,
       planes: () => ReturnType<typeof modelPlanes>,
       frame: number,
       texture: (atlas: Picture) => GPUTexture,
-    ): boolean {
-      if (!made || !kinds.some(({ poses }) => poses.size)) return false;
-      const { pipeline, glass, bind } = made;
-      for (const [i, { fleet, poses }] of kinds.entries()) {
-        const drawnAs = i ? glass : pipeline;
-        fleet.draw(pass, drawnAs, [poses], planes, frame, (atlas) => pass.setBindGroup(1, bind(texture(atlas))));
-        poses.clear();
-      }
-      return true;
+    ): void {
+      if (!made) return;
+      const { [part]: pipeline, bind } = made;
+      const { fleet, poses } = kinds[part];
+      fleet.draw(pass, pipeline, [poses], planes, frame, (atlas) => pass.setBindGroup(1, bind(texture(atlas))));
+      poses.clear();
     },
-    prune: (oldest: number) => kinds.forEach(({ fleet }) => fleet.prune(oldest)),
+    prune: (oldest: number) => Object.values(kinds).forEach(({ fleet }) => fleet.prune(oldest)),
   };
 }

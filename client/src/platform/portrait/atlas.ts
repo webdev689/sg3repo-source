@@ -1,5 +1,5 @@
 // The original Commander v5 rig serves both actors. Only small comms portraits use the mission's skin ramps.
-import { fetchArt } from '../art.ts';
+import { fetchArt } from '../fetchArt.ts';
 import type { Ramp } from '../../../../shared/crew/look.ts';
 import { validateRig, type Rig } from './rig.ts';
 

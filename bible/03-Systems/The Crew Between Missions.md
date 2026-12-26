@@ -23,7 +23,8 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 
 - **The room that ran the mission says what happened** (`missionPay.ts`), and the accounts keep the last three with
   what they paid (`earnings.ts`, [[The Economy]]). Each says the place, the objective, the pay and, for each Starfarer
-  who went, how they got out, the damage they took, how often they went down, their kills and whom they rescued.
+  who went, how they got out, the damage they took, how often they went down, their kills and whom they rescued. Of the
+  commander's own it says the weapon each went with too, which no other crew is told.
 - **The crew settles each mission once**, by its name, the next time the crew is asked for (`syncCrew`). The room asks
   as soon as it has paid, before anyone goes on another ([[Accounts]]).
 - Every roll comes from the mission and who went, so asking again never changes the answer. What became of somebody is
@@ -48,10 +49,13 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 - **Service points.** The primary objective gives 1 to everyone who went, and getting out gives 1 more. A Starfarer on
   loan earns none.
 - **An effect** may stay with them for their next deployments, good or bad ([[Starfarers in the Field]]).
-- **Left behind, their weapon is gone for good.** Whoever lives gets a standard one free, and a lost weapon that was
-  bought can be bought again.
+- **Left behind, their weapon is gone for good**: the one they went with, whoever was handed it at the console since.
+  Whoever lives and has none for it gets a standard one free, and a lost weapon that was bought can be bought again.
+- **The weapons that went are the ones that learn**, whoever holds them by the end
+  ([[Commander Mastery and Levels Grow With Each Mission]]).
 - **The fallen** leave the crew for its memorial, and a fit reserve takes their place in the squad.
-- **With no one fit and no Credits to hire**, the faction lends a Starfarer until one is fit again.
+- **With no one fit and no Credits to hire**, the faction lends a Starfarer until one is fit again. One taken back
+  while on a mission still brings home its report and the weapon found.
 
 ## A weapon found
 
@@ -81,4 +85,8 @@ The crew's file keeps the last 12 missions in full, and only the totals of those
 
 - The intro sends no hired Starfarer, and a mission flown with no account is run by no room. Neither hurts, promotes or
   loses anyone.
-- A Starfarer off duty stays in the squad behind those who are fit, and cannot be put on a pad (`muster.ts`).
+- A Starfarer off duty stays in the squad behind those who are fit, and cannot be put on a pad (`muster.ts`). Once
+  they are back they can be, with the briefing still open: its page and the room each judge it as time goes by.
+- A weapon brought home from a mission's case: the rules, the room, the accounts and the console are each tested offline
+  with the next one's own words, and the game's code drew the case on a software GPU. No one has said yet that they
+  brought one home in play.

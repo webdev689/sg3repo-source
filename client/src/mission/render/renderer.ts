@@ -1,12 +1,12 @@
 // The Hollow Orbit's world renderer over WebGPU, drawing what ChatGPT's `src/render.js` draws, the way it draws it:
 // shapes built on the CPU between `begin` and `end`, cached batches built once and drawn on each frame that names
-// them, then at `end` the sky, every batch's plain faces, tiles and sprites with depth, and last their glows added
-// without depth writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the
-// reference's do.
+// them. `end` draws all that is solid, nothing of it covered by the sky, which comes after; then what blends with
+// what is behind it: every batch's sprites and contact marks, vehicles' glass, and last the glows, added without depth
+// writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the reference's do.
 import { actorDepth, actorSampler } from '../../gpu/actorShadow.ts';
 import { castPipeline, CONTACT_BLEND, shadowLayout } from '../../gpu/missionShadow.ts';
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
-import { unstamped } from '../../gpu/gpuTimer.ts';
+import { timing, unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
 import { focuser } from './focus.ts';
@@ -17,7 +17,6 @@ import {
   type Basis,
   type Bucket,
   type Mode,
-  type Spec,
   basis,
   billboard,
   box,
@@ -41,13 +40,14 @@ import { columns, gradeKey, rows } from './foliage.ts';
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
+import { gap, type Piece, pieces, within } from './pieces.ts';
 import { sent, steps } from './repainted.ts';
 import { strikeLayer } from './strikeLayer.ts';
 import { wornModels } from './wornModels.ts';
 
-/** A batch on the GPU: its specs in drawing order, and the buffer of their vertices (none when it has none). */
+/** A batch on the GPU: its pieces in drawing order, and the buffer of their vertices (none when it has none). */
 interface Batch {
-  readonly specs: readonly Spec[];
+  readonly pieces: readonly Piece[];
   readonly buffer: GPUBuffer | null;
   readonly models: Bucket['models'];
 }
@@ -114,26 +114,29 @@ export async function renderer(
     ],
   });
   // Group 2 holds what shades the world: the fixed sun over an outdoor study, the moving bodies everywhere else.
-  const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX) : undefined;
+  const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX, stamps) : undefined;
   const receivers = sunlight?.layout ?? shadowLayout(device);
   // Group 3, in a mission alone, is what the strikes do to the ground.
-  const strikes = outdoorStudy ? await strikeLayer(device, format, DEPTH, frameLayout) : undefined;
+  const strikes = outdoorStudy ? await strikeLayer(device, format, DEPTH, frameLayout, stamps) : undefined;
   const layout = device.createPipelineLayout({
     bindGroupLayouts: [frameLayout, pictureLayout, receivers, ...(strikes ? [strikes.layout] : [])],
   });
-  // The sky is drawn with no depth test, as the reference draws it; glow tests depth but never writes it.
+  // The sky and the glow test depth but never write it.
   const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
     if (mode === 4) return { module, entryPoint: 'sky_corner' };
     if (mode === 6) return { module, entryPoint: 'model_vertex', buffers: [VERTEX, POSE], constants: { mode } };
     return { module, entryPoint: 'world_vertex', buffers: [VERTEX], constants: { mode } };
   };
+  // Only a picture's edges are cut out sample by sample. What fills its pixels says nothing of its samples, so that the
+  // card may hide it behind what is nearer before it shades it.
+  const entry = (mode: 4 | 6 | Mode) => (mode === 1 || mode === 2 || mode === 6 ? 'world_fragment' : 'whole_fragment');
   const made = (mode: 4 | 6 | Mode, blend?: GPUBlendState) =>
     device.createRenderPipelineAsync({
       layout,
       vertex: vertex(mode),
       fragment: {
         module,
-        entryPoint: 'world_fragment',
+        entryPoint: entry(mode),
         constants: { mode },
         targets: [{ format, ...(blend && { blend }) }],
       },
@@ -142,7 +145,7 @@ export async function renderer(
       depthStencil: {
         format: DEPTH,
         depthWriteEnabled: mode !== 4 && mode !== 5 && mode !== 3,
-        depthCompare: mode === 4 ? 'always' : 'greater-equal',
+        depthCompare: 'greater-equal',
       },
     });
   const [sky, plain, tiled, sprited, glowing, modeled, contact, caster, mipmaps, focus] = await Promise.all([
@@ -155,7 +158,7 @@ export async function renderer(
     made(3, CONTACT_BLEND),
     sunlight ? undefined : castPipeline(device, module, frameLayout, pictureLayout, VERTEX),
     mipmapper(device, 'rgba8unorm'),
-    focuser(device, format),
+    focuser(device, format, stamps),
   ]);
   const pipelines: Record<Exclude<Mode, 7>, GPURenderPipeline> = {
     0: plain,
@@ -164,16 +167,12 @@ export async function renderer(
     3: contact,
     5: glowing,
   };
-  const shadow = actorDepth(device).createView();
-  const shadeGroup =
-    sunlight?.group ??
-    device.createBindGroup({
-      layout: receivers,
-      entries: [
-        { binding: 0, resource: shadow },
-        { binding: 1, resource: actorSampler(device) },
-      ],
-    });
+  const bodies = () => {
+    const shadow = actorDepth(device).createView();
+    const entries = [shadow, actorSampler(device)].map((resource, binding) => ({ binding, resource }));
+    return { shadow, group: device.createBindGroup({ layout: receivers, entries }) };
+  };
+  const { shadow, group: shadeGroup } = sunlight ? { shadow: undefined, group: sunlight.group } : bodies();
 
   const uniforms = new Float32Array(FRAME_FLOATS);
   const frameBuffer = device.createBuffer({
@@ -216,6 +215,10 @@ export async function renderer(
     marked = new WeakSet<Picture>(),
     statics = new Map<string, { batch: Batch; revision: string }>();
   let lastTerrain: string | undefined;
+  const forget = () => {
+    for (const { batch } of statics.values()) batch.buffer?.destroy();
+    statics.clear();
+  };
   let frames = 0,
     // The smaller copies of the frame's uploads, drawn before the frame that shows them.
     copies: GPUCommandEncoder | null = null;
@@ -244,6 +247,7 @@ export async function renderer(
     tx.drawn = frames;
     return tx.group;
   }
+  const textureOf = (c: Picture): GPUTexture => (useTex(c), textures.get(c)!.texture);
 
   // The frame's vertices are packed into `spare` and copied into `dynamic`, both kept and grown as frames grow.
   let spare: Float32Array | null = null,
@@ -252,11 +256,12 @@ export async function renderer(
   function finish(o: Bucket, stable: boolean): Batch {
     const { specs, data, count } = pack(o, stable ? null : spare);
     const { models } = o;
-    if (!count) return { specs, models, buffer: null };
+    if (!count) return { pieces: [], models, buffer: null };
     if (stable) {
+      const kept = pieces(specs, data);
       const buffer = device.createBuffer({ size: data.byteLength, usage: vertices });
       device.queue.writeBuffer(buffer, 0, data);
-      return { specs, models, buffer };
+      return { pieces: kept, models, buffer };
     }
     spare = data;
     if (!dynamic || dynamic.size < data.byteLength) {
@@ -264,7 +269,7 @@ export async function renderer(
       dynamic = device.createBuffer({ size: data.byteLength, usage: vertices });
     }
     device.queue.writeBuffer(dynamic, 0, data, 0, count);
-    return { specs, models, buffer: dynamic };
+    return { pieces: [{ specs }], models, buffer: dynamic };
   }
 
   let m: Basis = basis({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 }),
@@ -307,16 +312,10 @@ export async function renderer(
       uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
       uniforms.set(rgb(out ? '#44555f' : '#111822'), AT.zenith);
       const air = c.atmosphere;
-      // Do not leave hundreds of unseen cells resident after switching worlds.
+      // Do not leave hundreds of unseen cells resident after switching worlds, nor what stood on them.
       // Keep the cache when changing orders or using the lower gallery.
       if (air?.terrainKey && air.terrainKey !== lastTerrain) {
-        if (lastTerrain)
-          for (const [key, item] of statics) {
-            if (key.startsWith('ops-')) {
-              item.batch.buffer?.destroy();
-              statics.delete(key);
-            }
-          }
+        forget();
         lastTerrain = air.terrainKey;
       }
       uniforms[AT.front] = air?.front ?? -1;
@@ -367,8 +366,8 @@ export async function renderer(
           b = prev;
         }
       }
-      if (sunlight && usage !== 'visible') casters.push(entry.batch);
-      if (usage !== 'light') list.push(entry.batch);
+      if (sunlight && (usage === 'light' || usage === 'both')) casters.push(entry.batch);
+      if (usage === 'visible' || usage === 'both') list.push(entry.batch);
     },
     model(mesh, x, y, z, origin, tint, wear) {
       if (!mesh.vertices.length || (wear && worn?.take(mesh, [...x, ...y, ...z, ...origin, ...tint, ...wear]))) return;
@@ -379,17 +378,7 @@ export async function renderer(
     ground: (...corners) => ground(b.plain, ...corners),
     box: (...shape) => box(b.plain, ...shape),
     rod: (p, q, r, c, sides) => rod(b.plain, p, q, r, c, roundly(r, sides)),
-    tile(c, p, q, r, s, uv) {
-      const batch = group(b.tile, c);
-      if (!uv) return sheet(batch, p, q, r, s, WHITE);
-      const [left, top, right, bottom] = uv;
-      v(batch, p, WHITE, left, top);
-      v(batch, q, WHITE, right, top);
-      v(batch, r, WHITE, right, bottom);
-      v(batch, p, WHITE, left, top);
-      v(batch, r, WHITE, right, bottom);
-      v(batch, s, WHITE, left, bottom);
-    },
+    tile: (c, p, q, r, s, uv) => sheet(group(b.tile, c), p, q, r, s, WHITE, uv),
     sprite(c, x, y, z, w, h, deck, sway, went) {
       // Foliage has neither an eye-ray adjustment nor a strike body. Use those two fields for tint and
       // a one-based cell number instead. Zero is a whole picture from the original herbarium.
@@ -400,7 +389,9 @@ export async function renderer(
       const slot = sway ? cell : went && strikes?.went(went);
       billboard(group(b.sprite, c), [x, y, z], size, g.cam, deck, slot, leaves ? gradeKey(leaves.dx, leaves.dz) : 0);
     },
+    casts: !!caster,
     cast(c, x, y, z, w, h, uv) {
+      if (!caster) return;
       const [l, t, r, d] = uv && uv !== 'fall' ? uv : [0, 0, 1, 1];
       const mode = uv === 'fall' ? 2 : uv ? 0 : 1;
       const p: Point = [x, y, z];
@@ -420,31 +411,34 @@ export async function renderer(
       // A cached ground mark belongs to the world even if a rolled or pitched camera first sees this tile.
       const rightX = detail ? 1 : m.R[0],
         rightZ = detail ? 0 : m.R[2];
-      const corner = (u: number, d: number) => {
+      const corner = (u: number, d: number): Point => {
         const [s, t] = [2 * u - 1, 2 * d - 1];
         const px = x + rightX * s * across - rightZ * t * depth,
           pz = z + rightZ * s * across + rightX * t * depth;
-        v(batch, [px, y + (rise?.(px, pz) ?? 0), pz], source, u, d);
+        return [px, y + (rise?.(px, pz) ?? 0), pz];
       };
       // As fine as `groundStamp` cuts a mark laid over the same ground.
       const cut = rise ? Math.max(1, Math.ceil(Math.max(across, depth) * 6)) : 1;
-      for (let j = 0; j < cut; j++)
+      /** The corners along one line of its cuts, which the parts on both sides of it share. */
+      const line = (d: number) => Array.from({ length: cut + 1 }, (_, i) => corner(i / cut, d));
+      let above = line(0);
+      for (let j = 0; j < cut; j++) {
+        const [t, d] = [j / cut, (j + 1) / cut],
+          below = line(d);
         for (let i = 0; i < cut; i++) {
-          const [l, r, t, d] = [i / cut, (i + 1) / cut, j / cut, (j + 1) / cut];
-          corner(l, t);
-          corner(r, t);
-          corner(r, d);
-          corner(l, t);
-          corner(r, d);
-          corner(l, d);
+          const at = [i / cut, t, (i + 1) / cut, d] as const;
+          sheet(batch, above[i]!, above[i + 1]!, below[i + 1]!, below[i]!, source, at);
         }
+        above = below;
+      }
     },
     glow: (...shape) => glow(b.glow, m, ...shape),
     overhead: (ships) => void (aloft = ships),
     end() {
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
       list.push(finish(b, false));
-      const active = !!caster && list.some(({ specs }) => specs.some(({ mode }) => mode === 7));
+      const cast = ({ pieces }: Batch) => pieces.flatMap(({ specs }) => specs.filter(({ mode }) => mode === 7));
+      const active = !!caster && !!shadow && list.some((batch) => cast(batch).length > 0);
       uniforms[AT.hasActors] = Number(active);
       device.queue.writeBuffer(frameBuffer, 0, uniforms);
       strikes?.upload();
@@ -465,19 +459,19 @@ export async function renderer(
       const encoder = device.createCommandEncoder();
       sunlight?.bake(encoder, g.cam, frameGroup, casters, useTex);
       if (active) {
-        const timed = stamps();
         const light = encoder.beginRenderPass({
-          ...(timed && { timestampWrites: timed }),
+          ...timing(stamps),
           colorAttachments: [],
           depthStencilAttachment: { view: shadow, depthLoadOp: 'clear', depthClearValue: 1, depthStoreOp: 'store' },
         });
         light.setPipeline(caster);
         light.setBindGroup(0, frameGroup);
-        for (const { buffer, specs } of list) {
-          if (!buffer || !specs.some(({ mode }) => mode === 7)) continue;
-          light.setVertexBuffer(0, buffer);
-          for (const { mode, tex, len, off } of specs) {
-            if (mode !== 7 || !tex) continue;
+        for (const batch of list) {
+          const specs = cast(batch);
+          if (!batch.buffer || !specs.length) continue;
+          light.setVertexBuffer(0, batch.buffer);
+          for (const { tex, len, off } of specs) {
+            if (!tex) continue;
             light.setBindGroup(1, useTex(tex));
             light.draw(len, 1, off);
           }
@@ -485,9 +479,8 @@ export async function renderer(
         light.end();
       }
       strikes?.heat(encoder, frameGroup, screen.width, screen.height);
-      const timed = stamps();
       const pass = encoder.beginRenderPass({
-        ...(timed && { timestampWrites: timed }),
+        ...timing(stamps),
         colorAttachments: [
           {
             view: samples.createView(),
@@ -508,6 +501,34 @@ export async function renderer(
       pass.setBindGroup(1, blank);
       pass.setBindGroup(2, shadeGroup);
       if (strikes) pass.setBindGroup(3, strikes.group);
+      // All but the farthest plane: a field is seen past it.
+      const sides = planes().slice(0, 5);
+      // Every piece that may show, in the order the frame named the batches.
+      const seen: (Piece & { readonly buffer: GPUBuffer; readonly far: number })[] = [];
+      for (const { buffer, pieces } of list)
+        for (const piece of pieces)
+          if (buffer && within(piece, sides)) seen.push({ specs: piece.specs, buffer, far: gap(piece, g.cam) });
+      const faces = (drawn: typeof seen, ...modes: readonly Mode[]) => {
+        let using: GPURenderPipeline | undefined, from: GPUBuffer | undefined;
+        for (const { specs, buffer } of drawn)
+          for (const { mode, tex, off, len } of specs) {
+            if (mode === 7 || !modes.includes(mode)) continue;
+            if (tex) pass.setBindGroup(1, useTex(tex));
+            if (from !== buffer) pass.setVertexBuffer(0, (from = buffer));
+            if (using !== pipelines[mode]) pass.setPipeline((using = pipelines[mode]));
+            pass.draw(len, 1, off);
+          }
+      };
+      // Over open country the nearest come first, so that less of the land is shaded only to be hidden. Of two faces at
+      // one depth the later shows, so elsewhere the order they are named in stands.
+      faces(sunlight ? [...seen].sort((a, b) => a.far - b.far) : seen, 0, 1);
+      const models = list.map((batch) => batch.models);
+      fleet.draw(pass, modeled, models, planes, frames, (atlas) => pass.setBindGroup(1, useTex(atlas)));
+      worn?.draw('solid', pass, planes, frames, textureOf);
+      // Whatever its own depth, all that is past the ground is drawn at the farthest there is: any ground hides it.
+      const { width, height } = screen;
+      pass.setBindGroup(1, blank);
+      pass.setViewport(0, 0, width, height, 0, 0);
       pass.setPipeline(sky);
       pass.draw(3);
       hang?.(pass, aloft);
@@ -515,26 +536,12 @@ export async function renderer(
         pass.setBindGroup(1, blank);
         pass.setBindGroup(2, shadeGroup);
       }
-      for (const glowPass of [false, true]) {
-        for (const { buffer, specs } of list) {
-          if (buffer) pass.setVertexBuffer(0, buffer);
-          for (const { mode, tex, off, len } of specs) {
-            if (mode === 7 || (mode === 5) !== glowPass) continue;
-            if (tex) pass.setBindGroup(1, useTex(tex));
-            pass.setPipeline(pipelines[mode]);
-            pass.draw(len, 1, off);
-          }
-        }
-        if (glowPass) continue;
-        const models = list.map((batch) => batch.models);
-        fleet.draw(pass, modeled, models, planes, frames, (atlas) => pass.setBindGroup(1, useTex(atlas)));
-        const wears = worn?.draw(pass, planes, frames, (atlas) => {
-          useTex(atlas);
-          return textures.get(atlas)!.texture;
-        });
-        // The glows read no picture, but one of their own layout still has to be bound.
-        if (wears) pass.setBindGroup(1, blank);
-      }
+      pass.setViewport(0, 0, width, height, 0, 1);
+      faces(seen, 2, 3);
+      worn?.draw('glass', pass, planes, frames, textureOf);
+      // The glows read no picture, but one of their own layout still has to be bound.
+      pass.setBindGroup(1, blank);
+      faces(seen, 5);
       strikes?.over(pass);
       pass.end();
       if (glass || hot) focus.draw(encoder, screen, glass, hot);
@@ -548,6 +555,17 @@ export async function renderer(
       }
       fleet.prune(frames - UNDRAWN_MOST);
       worn?.prune(frames - UNDRAWN_MOST);
+    },
+    release() {
+      forget();
+      sunlight?.forget();
+      for (const held of [depth, samples, dynamic]) held?.destroy();
+      depth = samples = dynamic = spare = null;
+      focus.release();
+      for (const { texture } of textures.values()) texture.destroy();
+      textures.clear();
+      fleet.prune(Infinity);
+      worn?.prune(Infinity);
     },
   };
   return g;

@@ -178,13 +178,53 @@ export type MissionEvent =
   | OrdnanceEvent
   | { readonly kind: 'clear' };
 
-/** The run's state, every field logic.js's `r` holds that the pictures and the sounds read, under its names. `dead`
- *  is a flag where the reference kept 0 or 1; `random` and `scatter` are the run's two generators. */
 export interface RescueState {
   readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' | 'loss' | 'done';
   readonly age: number;
 }
 
+/** What the utility slot has, in the hand or a press away, and how many: a Medpatch, and the milliseconds it is into
+ *  its part of the film, or the Repair Tool, how it runs and the machine it is held to. */
+export interface UtilityState {
+  readonly held: boolean;
+  readonly stock: number;
+  readonly item:
+    | { readonly kind: 'medkit'; readonly grade: number; readonly phase: 'idle' | 'enter' | 'use'; readonly ms: number }
+    | {
+        readonly kind: 'repairTool';
+        readonly grade: number;
+        readonly target: {
+          readonly mechanical: true;
+          readonly category: 'vehicle';
+          readonly hp: number;
+          readonly max: number;
+        } | null;
+        readonly approved: boolean;
+        readonly up: number;
+        readonly advance: number;
+        readonly rest: number;
+        readonly spin: number;
+        readonly braced: number;
+      };
+}
+
+/** A brood pod: where it surfaces, where its root runs from, when it hatches, and how it ended. */
+export interface Pod {
+  readonly id: number;
+  readonly kind: 'pod';
+  readonly x: number;
+  readonly z: number;
+  readonly fromX: number;
+  readonly fromZ: number;
+  readonly born: number;
+  readonly hatch: number;
+  readonly hatched: number | null;
+  readonly cancelled: number | null;
+  readonly shot: boolean;
+}
+
+/** The run's state, every field logic.js's `r` holds that the pictures and the sounds read, under its names. `dead`
+ *  is a flag where the reference kept 0 or 1. */
 export interface MissionState extends MotorState, OrdnanceState {
   readonly land?: LandState;
   readonly hold?: HoldState;
@@ -194,8 +234,20 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly worlds?: readonly string[];
   /** The soldiers of a mission, the player's own among them. */
   readonly squad?: SquadState;
+  /** The opening's low panels: their bounds, and what has been shot off them. */
+  readonly cover: readonly {
+    readonly x: number;
+    readonly z: number;
+    readonly high: number;
+    readonly side: boolean;
+    readonly hp: number;
+    readonly at: number;
+    readonly dx: number;
+    readonly dz: number;
+    readonly scar: number;
+  }[];
   /** What blasts have dug out of the open ground. */
-  readonly craters?: Crater[];
+  readonly craters: readonly Crater[];
   readonly rack?: RackState;
   readonly blade?: BladeState;
   readonly armory?: ArmoryState;
@@ -203,6 +255,9 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly well?: Well;
   readonly rescue?: RescueState | null;
   readonly loot?: MissionLoot;
+  readonly utility?: UtilityState;
+  /** What the slot last gave, and when. */
+  readonly utilityConfirmation?: { readonly kind: 'medkit'; readonly at: number };
   readonly furthestZ?: number;
   readonly bridge?: number;
   readonly fallAt?: number;
@@ -271,6 +326,9 @@ export interface MissionState extends MotorState, OrdnanceState {
     readonly progress: number;
   }[];
   readonly host: readonly MissionEnemy[];
+  /** Interleaved Fletcher rounds on the two rotary guns, null for an unmodified fire lane. */
+  readonly fletcher?: readonly (readonly [x: number, z: number] | null)[];
+  readonly brood: readonly Pod[];
   readonly note: {
     readonly who: string;
     readonly text: string;
@@ -284,7 +342,6 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly hitKind: '' | 'hit' | 'kill' | 'guard';
   readonly incoming?: readonly { readonly born: number; readonly bearing: number; readonly loss: number }[];
   readonly from: number | null;
-  readonly n: number;
   readonly marks: readonly {
     readonly x: number;
     readonly z: number;
@@ -294,8 +351,18 @@ export interface MissionState extends MotorState, OrdnanceState {
     readonly seed: number;
     readonly born: number;
   }[];
+  /** The Bulwark's rupture flash. `y` is its height. */
   readonly discharge: { readonly x: number; readonly y: number; readonly z: number; readonly born: number } | null;
-  readonly shock: (Volley & { readonly born: number }) | null;
+  /** A Bulwark strike landing, and where its two middle claws struck the deck; `contactMask` skips a broken side. */
+  readonly shock:
+    | (Volley & {
+        readonly born: number;
+        readonly contactX: number;
+        readonly contactZ: number;
+        readonly contactMask: number;
+        readonly clawHits: readonly [readonly [number, number], readonly [number, number]];
+      })
+    | null;
   readonly trace: {
     readonly x: number;
     readonly y: number;
@@ -335,15 +402,12 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly aim: number;
   readonly recoil: number;
   readonly walk: number;
-  readonly stepTimer: number;
   readonly door: number;
   readonly kills: number;
   readonly alarm: number;
   readonly used: Readonly<Record<string, number>>;
   readonly repair: number;
   readonly amount: number | null;
-  readonly chain: number;
-  readonly lastKill: number;
   readonly frag: {
     readonly x: number;
     readonly y: number;
@@ -373,8 +437,6 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly profile: MissionFile;
   readonly options: MissionOptions;
   readonly saved: MissionFile | null;
-  readonly random: number;
-  readonly scatter: number;
 }
 
 /** A run of the mission. */
@@ -409,7 +471,7 @@ const TICKED = ['ticked', 'no run', 'not an input', 'busy'];
 
 /** The mission of the compiled `mission-wasm` module. Throws if the module is not its door: other exports. */
 export function missionFrom(module: WebAssembly.Module): Mission {
-  const { exports, lent, handed, read } = missionWasm(module);
+  const { exports, lent, handed, read, state } = missionWasm(module);
   return {
     make(saved, options, seed) {
       const made = handed({ saved, options, seed }, (address, length) => exports.mission_make(address, length));
@@ -427,7 +489,7 @@ export function missionFrom(module: WebAssembly.Module): Mission {
       if (deployed !== 0) throw new Error(`mission.wasm refused to deploy: ${DEPLOYED[deployed] ?? String(deployed)}`);
     },
     events: () => read(exports.mission_events()) as MissionEvent[],
-    state: () => read(exports.mission_state()) as MissionState | null,
+    state: () => state(exports.mission_state()),
     profile: () => read(exports.mission_profile()) as MissionFile | null,
     fingerprint: () => BigInt.asUintN(64, exports.mission_fingerprint()),
     agreement: () => BigInt.asUintN(64, exports.mission_agreement()),
@@ -437,13 +499,19 @@ export function missionFrom(module: WebAssembly.Module): Mission {
 /** The mission's module did not download or compile: the connection's doing, or a cache's, not the module's. */
 export class MissionNotLoaded extends Error {}
 
-/** The mission's module, fetched and compiled. Throws `MissionNotLoaded` where it does not download or compile. */
+/** How long a download that failed is left before it is asked for again, milliseconds. */
+const AGAIN_MS = 2000;
+const compiled = () =>
+  WebAssembly.compileStreaming(fetch(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
+
+/** The mission's module, fetched and compiled, and asked for once more where that fails. Throws `MissionNotLoaded`
+ *  where it fails again. */
 export const loadModule = (): Promise<WebAssembly.Module> =>
-  WebAssembly.compileStreaming(fetch(new URL('../../../generated/wasm/mission.wasm', import.meta.url))).catch(
-    (error: unknown) => {
+  compiled()
+    .catch(() => new Promise((again) => setTimeout(again, AGAIN_MS)).then(compiled))
+    .catch((error: unknown) => {
       throw new MissionNotLoaded(`mission.wasm did not load: ${String(error)}`);
-    },
-  );
+    });
 
 /** The mission, loaded as the page starts. */
 export const loadMission = async (): Promise<Mission> => missionFrom(await loadModule());

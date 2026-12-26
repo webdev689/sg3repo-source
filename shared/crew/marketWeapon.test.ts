@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { enlist } from './crewForTests.ts';
 import { marketKey } from './market.ts';
 import { marketDesk, type MarketOrder } from './marketDesk.ts';
 import { marketStats } from './marketWeapon.ts';
-import { recruitDesk } from './recruitDesk.ts';
 import { newRoster, type Roster } from './recruitRoster.ts';
 import { crewKeys } from './starfarer.ts';
 
@@ -19,8 +19,7 @@ function counter() {
       records.set(name, value);
     },
   });
-  const { revision } = recruitDesk(open, owner, maker, 0);
-  recruitDesk(open, owner, maker, 0, { kind: 'pledge', revision });
+  enlist(open, owner, maker, 0);
   const view = (order?: MarketOrder, time = 0) => marketDesk(open, owner, 'armory', time, order);
   const read = () => JSON.parse(records.get(key)!) as Roster;
   const save = (crew: Roster) => records.set(key, JSON.stringify(crew));

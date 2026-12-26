@@ -6,11 +6,12 @@ import { marrow, scab } from '../field/infection.ts';
 import { shining } from '../operations/siteKit.ts';
 import type { Point } from '../render/g.ts';
 import { red } from './draw.ts';
-import { floorStamp, groundStamp, hashFloat } from './effects.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { bed, fissure, hook, plate, root, shaded, stand, taint } from './growth.ts';
 import { grade } from './level.ts';
+import { groundStamp } from './groundStamp.ts';
 import { clamp, cos, ease, hypot, pi, sin } from './shared.ts';
+import { floorStamp, hashFloat } from './smoke.ts';
 import { nearest, type Place } from './wayHud.ts';
 
 /** Nothing of a breach is drawn from further than this, metres. */
@@ -23,8 +24,8 @@ const surges = 4,
   thrown = 0.95;
 /** Seconds one takes to die back once the last is up. */
 const dies = 2.6;
-/** The most scars the ground keeps. */
-const kept = 12;
+/** The most scars the ground shows. */
+const most = 12;
 
 type Opening = NonNullable<SortieState['breach']>;
 /** What has closed on this mission, when, and what the last frame showed open. */
@@ -234,13 +235,15 @@ const layers: Readonly<Record<string, readonly [steps: number, draw: Layer]>> = 
   ],
 };
 
+/** What a layer of one is kept under. */
+const kept = (name: string, { x, z }: Place) => `mouth/${name}/${x}/${z}`;
+
 /** One that is `part` of the way through the ground, or what is left of it. */
 function grown(at: Place, part: number, open: boolean, dead = false) {
   const y = grade(at.x, at.z);
   for (const [name, [steps, draw]] of Object.entries(layers)) {
-    const now = Math.ceil(part * steps) / steps,
-      key = `mouth/${name}/${at.x}/${at.z}`;
-    g.cache(key, () => draw(at, now, open, dead), [y, now, open, dead].join(), 'visible');
+    const now = Math.ceil(part * steps) / steps;
+    g.cache(kept(name, at), () => draw(at, now, open, dead), [y, now, open, dead].join(), 'visible');
   }
 }
 
@@ -286,7 +289,10 @@ function scarred(sortie: SortieState) {
   if (t < last.t) scars = [];
   if (!breach || breach.mouths[0]?.x !== last.mouths[0]?.x) {
     const [first] = last.mouths;
-    if (first && t >= last.t) scars = [...scars, ...last.mouths.map((at) => ({ at, since: t }))].slice(-kept);
+    if (first && t >= last.t) scars = [...scars, ...last.mouths.map((at) => ({ at, since: t }))];
+    // Those it shows no more leave nothing behind in the card's memory.
+    for (const { at } of scars.splice(0, scars.length - most))
+      for (const name in layers) g.cache(kept(name, at), () => undefined, 'gone', 'unseen');
     last = { t, mouths: breach?.mouths ?? [] };
   } else last = { t, mouths: last.mouths };
   for (const { at, since } of scars) {

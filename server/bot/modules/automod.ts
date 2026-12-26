@@ -6,9 +6,10 @@
 
 import { escapeText, COLOURS } from '../law/message.ts';
 import { PERMISSION, basePermissions } from '../law/access.ts';
-import { recordOf, type Settings, textOf } from '../law/settings.ts';
+import { recordOf, recordsOf, type Settings, textOf } from '../law/settings.ts';
 import { type BotContext, botUserId, embed, postTo } from '../kit.ts';
 import type { CachedMessage } from '../cache.ts';
+import { inChannels } from '../threads.ts';
 import type { EventData, EventHandler, ServerModule } from './module.ts';
 import { type Who, idsOf, moderate } from './moderationCases.ts';
 
@@ -29,7 +30,13 @@ export const CAPS_MIN_LETTERS = 12;
 /** The recent messages held for each member, newest last. */
 const SEEN_KEPT = 40;
 
-const INVITE = /(?:discord(?:app)?\.com\/invite|discord\.gg)\/[\w-]+/i;
+/**
+ * An invite and its code, written as a link or not. A slash after the code is taken with it, plain or encoded: the
+ * address can climb back over the code (`code/../other`), so what is captured then is no server's code.
+ */
+const INVITE = /(?:discord(?:app)?\.com\/invite|discord\.gg)\/([\w-]+[/\\%]?)/gi;
+/** A link that is an invite itself, not one with an invite further along its address. */
+const INVITE_LINK = new RegExp(`^https?://(?:www\\.)?${INVITE.source}`, 'i');
 /** A link as Discord's chat finds one: from the scheme to the first space or `<`. */
 const LINK = /https?:\/\/[^\s<>]+/gi;
 /**
@@ -98,7 +105,7 @@ export async function syncRules(
   const existing = await context.rest.get(path);
   if (!existing.ok) return "Discord's AutoMod was not updated: the bot needs Manage Server.";
   const ours = new Map(
-    (Array.isArray(existing.json) ? existing.json.map(recordOf) : [])
+    recordsOf(existing.json)
       .filter((rule) => String(rule.name).startsWith(RULE_PREFIX))
       .map((rule) => [String(rule.name), String(rule.id)]),
   );
@@ -136,17 +143,35 @@ const allowedHost = (host: string, allowed: readonly string[]) =>
   host !== '' && allowed.some((site) => host === site || host.endsWith(`.${site}`));
 const isOn = (config: Settings, filter: string) => (config[filter] ?? 'off') !== 'off';
 
-/** What a message breaks, first match, or null. Flood and repeats read the member's recent messages from `seen`. */
+/** The invite codes a message is judged by: whether one is the server's own. */
+type InviteCodes = { has(code: string): boolean };
+const NO_INVITES: InviteCodes = new Set<string>();
+
+/**
+ * The server's own invites as the Gateway's cache holds them, read only for a message with an invite in it. Discord is
+ * never asked: a raid of invites would fill the bot's one queue of requests.
+ */
+const ownInvites = (context: BotContext, guildId: string, content: string): InviteCodes =>
+  content.search(INVITE) < 0 ? NO_INVITES : (context.cache?.invites(guildId).counts ?? NO_INVITES);
+
+/**
+ * What a message breaks, first match, or null. Flood and repeats read the member's recent messages from `seen`; an
+ * invite whose code is in `own` leads to this server, and breaks nothing.
+ */
 export function breaks(
   config: Settings,
   content: string,
   seen: readonly Seen[],
   now: number,
+  own: InviteCodes = NO_INVITES,
 ): { filter: string; why: string } | null {
-  if (isOn(config, 'invites') && INVITE.test(content)) return { filter: 'invites', why: 'an invite link' };
+  const isOwn = (code: string | undefined) => code !== undefined && own.has(code);
+  if (isOn(config, 'invites') && [...content.matchAll(INVITE)].some(([, code]) => !isOwn(code)))
+    return { filter: 'invites', why: 'an invite link' };
   if (isOn(config, 'links')) {
     const allowed = idsOf(config.allowedSites).map((site) => site.toLowerCase());
     for (const [link] of content.matchAll(LINK)) {
+      if (isOwn(INVITE_LINK.exec(link)?.[1])) continue;
       const host = hostOf(link);
       if (!allowedHost(host, allowed)) return { filter: 'links', why: host ? `a link to ${host}` : 'a broken link' };
     }
@@ -177,7 +202,7 @@ async function watchedAuthor(context: BotContext, data: EventData, config: Setti
   const guildId = textOf(data.guild_id);
   const roles = idsOf(recordOf(data.member).roles);
   const exemptRoles = idsOf(config.exemptRoles);
-  if (idsOf(config.exemptChannels).includes(String(data.channel_id))) return null;
+  if (inChannels(context, String(data.channel_id), config.exemptChannels)) return null;
   if (roles.some((id) => exemptRoles.includes(id))) return null;
   const snapshot = await context.snapshot(guildId);
   if (!snapshot) return null;
@@ -198,6 +223,7 @@ async function dealWith(
   config: Settings,
   who: Who,
   broken: { filter: string; why: string },
+  content: string,
 ) {
   const guildId = String(data.guild_id);
   const channelId = String(data.channel_id);
@@ -229,11 +255,22 @@ async function dealWith(
         title: 'Auto-mod',
         color: COLOURS.gold,
         description: `Deleted a message by ${escapeText(who.name)} (${who.id}) in <#${channelId}>: ${broken.why}.`,
-        fields: [{ name: 'Words', value: escapeText(textOf(data.content ?? '')).slice(0, 1000) || '*(no words)*' }],
+        fields: [{ name: 'Words', value: escapeText(content).slice(0, 1000) || '*(no words)*' }],
         timestamp: now,
       }),
     ],
   });
+}
+
+/**
+ * A new message's words: its own, and those of a message forwarded in it. One forwarded from this server is left out:
+ * its words were judged where they were written, and may be staff's.
+ */
+function wordsOf(data: EventData): string {
+  const own = textOf(data.content ?? '');
+  if (recordOf(data.message_reference).guild_id === data.guild_id || !Array.isArray(data.message_snapshots)) return own;
+  const forwarded = data.message_snapshots.map((held) => textOf(recordOf(recordOf(held).message).content ?? ''));
+  return [own, ...forwarded].filter(Boolean).join('\n');
 }
 
 const events: Readonly<Record<string, EventHandler>> = {
@@ -246,11 +283,11 @@ const events: Readonly<Record<string, EventHandler>> = {
     const now = context.now();
     const held = memory.get(key);
     const seen = (Array.isArray(held) ? (held as Seen[]) : []).filter((entry) => now - entry.at <= WINDOW_MS);
-    const content = textOf(data.content ?? '');
-    const broken = breaks(config, content, seen, now);
+    const content = wordsOf(data);
+    const broken = breaks(config, content, seen, now, ownInvites(context, String(data.guild_id), content));
     seen.push({ at: now, words: content.trim().toLowerCase() });
     memory.set(key, seen.slice(-SEEN_KEPT));
-    if (broken) await dealWith(context, data, config, who, broken);
+    if (broken) await dealWith(context, data, config, who, broken, content);
   },
   async MESSAGE_UPDATE(context, data, config) {
     if (typeof data.content !== 'string') return;
@@ -262,8 +299,9 @@ const events: Readonly<Record<string, EventHandler>> = {
     const who = await watchedAuthor(context, data, config);
     if (!who) return;
     // an edit sends no new message, so the flood and repeat filters, which count messages sent, read none
-    const broken = breaks(config, data.content, [], context.now());
-    if (broken) await dealWith(context, data, config, who, broken);
+    const own = ownInvites(context, String(data.guild_id), data.content);
+    const broken = breaks(config, data.content, [], context.now(), own);
+    if (broken) await dealWith(context, data, config, who, broken, data.content);
   },
 };
 

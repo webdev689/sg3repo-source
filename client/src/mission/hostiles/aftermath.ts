@@ -17,13 +17,14 @@ const armies: Partial<Record<Army, FallSet>> = {};
 // The relay's 128 dead can all lie in one view, each in a cell of its own.
 const cels = new Cels<number>(256, 128, 144);
 
-/** Loads an army's falls as the player's blood setting has them, and starts on its other looks. */
+/** Loads an army's falls as the player's blood setting has them. */
 export async function loadAftermath(blood: boolean, army: Army = 'Dorset') {
   const falls = (armies[army] ??= new FallSet(army));
   if (!falls.shown) await falls.load(blood);
-  falls.follow(blood);
 }
-/** Follows the setting, each frame a soldier of the army is drawn. */
+export const dropAftermath = (army: Army) => delete armies[army];
+/** Follows the setting, each frame a soldier of the army is drawn, and first has the army's other looks fetched. No
+ *  mission waits for those, and they are large: what waits on the falls has the rest it waits for before it asks. */
 export const followBlood = (blood: boolean, army: Army) => armies[army]?.follow(blood);
 
 // Project the contact under the travelled boots, knees or torso. A detached

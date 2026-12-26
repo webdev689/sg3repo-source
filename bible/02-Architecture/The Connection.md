@@ -101,6 +101,8 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
 
 ## Limits
 
-- Two rooms at most: the player's own, and Sol Court while they walk it or their Company's vessel while they are aboard,
-  over a connection of its own that says nothing to the player ([[The Shared City]], [[The Shared Vessel]]).
+- Three rooms at most, each over a connection of its own: the player's own; Sol Court while they walk it, or their
+  Company's vessel while they are aboard, which says nothing to the player ([[The Shared City]], [[The Shared Vessel]]);
+  and the room of the pads and the missions, which one in a Company keeps from the deck and the city too, and one in
+  none asks once from the deck ([[The Shared Mission]]).
 - A room lost before the first checkpoint puts the player back at the title, what they typed in the account form gone.

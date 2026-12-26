@@ -26,7 +26,8 @@ round of checks whenever `main` has moved:
   deploy that follows goes live, without asking the owner each time.
 - **CI passes with the latest `main` in the branch.** If `main` has moved, it is brought in and the checks run again
   before the merge.
-- **The live game updates with every change**, though each update empties the rooms. Sign-in goes live with it.
+- **The live game updates with every change**, though one that changes what the rooms are built of empties them. Any
+  other leaves them up, with the missions under way ([[Deploying]]). Sign-in goes live with it.
 - **Game design still goes to the owner**: a choice that is theirs is asked, one question at a time, as before.
 
 ## Claude's calls

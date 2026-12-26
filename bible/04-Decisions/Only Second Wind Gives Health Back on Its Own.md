@@ -11,7 +11,7 @@ status: in force
 ## What it settles
 
 A Starfarer's health comes back on its own only if they rolled the trait **Second Wind**, in the intro as anywhere
-else ([[The Hollow Orbit's Parts]]). Everyone else is healed by a medical cartridge, a Medpatch
+else ([[The Soldier's Body and Moves]]). Everyone else is healed by a medical cartridge, a Medpatch
 ([[The Utility Slot Uses a Medpatch]]) or the mission itself.
 
 ## Claude's calls

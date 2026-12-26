@@ -153,6 +153,85 @@ test('left behind, someone loses their weapon for good and is issued a standard 
   assert.equal(shop().items.find(({ item }) => marketKey(item) === key)!.owned, 1);
 });
 
+/** A crew of `size` with a weapon found on its first mission, handed to its first Starfarer, and how to hand more. */
+function armedCrew(size: number) {
+  const { open, crew, fly, have } = crewOf(size);
+  const hand = (id: string, gun: string) =>
+    gearDesk(open, 'Mariner', { revision: gearDesk(open, 'Mariner')!.revision, id, gun });
+  const people = crew().soldiers;
+  fly([sortie('armed', [sent({ id: 'other-0', call: 'Rook', name: 'Ada Lake' }), sent(people[0]!)], { weapon: 4 })]);
+  const plain = people.map(({ weapon }) => weapon);
+  const found = crew().guns.find((gun) => gun['standard'] === false)!.id;
+  hand(people[0]!.id, found);
+  const held = () => Object.fromEntries(crew().soldiers.map(({ id, weapon }) => [id, weapon]));
+  const guns = () => crew().guns.map(({ id }) => id);
+  return { crew, fly, have, hand, held, guns, people, plain, found };
+}
+
+test('left behind, someone loses the weapon they went with, whatever they were handed while they were away', () => {
+  const how = { status: 'left' } as const;
+  const { crew, fly, hand, held, guns, people, plain, found } = armedCrew(1);
+  const [lead] = people as [Applicant];
+  const mission = missionFor(lead, how, 'injured');
+  hand(lead.id, plain[0]!);
+  fly([sortie(mission, [sent(lead, { ...how, gun: found })])]);
+  assert.deepEqual([guns(), held()], [plain, { [lead.id]: plain[0] }], 'the one in their hands is still theirs');
+  assert.equal(crew().reports.length, 2);
+  const old = armedCrew(1);
+  old.hand(lead.id, plain[0]!);
+  old.fly([sortie(mission, [sent(lead, how)])]);
+  assert.deepEqual(old.guns()[0], found, 'a mission that does not say costs the one they hold');
+  assert.deepEqual([old.guns().length, old.held()[lead.id]], [2, old.guns()[1]]);
+});
+
+test('a weapon left behind is gone from whoever holds it by then, who is issued a standard one', () => {
+  const how = { status: 'left' } as const;
+  for (const both of [false, true]) {
+    const { crew, fly, hand, held, guns, people, plain, found } = armedCrew(2);
+    const [lead, mate] = people as [Applicant, Applicant];
+    const team = [sent(lead, { ...how, gun: found }), sent(mate, { ...(both && how), gun: plain[1]! })];
+    const lives = (mission: string) => team.every((one, pad) => diagnose(one, [], mission, pad).outcome !== 'dead');
+    const mission = Array.from({ length: 500 }, (_none, each) => `m${each}`).find(lives)!;
+    // They swap weapons while both are away.
+    hand(lead.id, plain[1]!);
+    fly([sortie(mission, team)]);
+    const { [lead.id]: hers, [mate.id]: theirs } = held();
+    assert.ok(!guns().includes(found) && guns().includes(plain[0]!));
+    assert.equal(guns().length, 3);
+    assert.equal(new Set([hers, theirs, plain[0]]).size, 3, 'one each, and the spare');
+    assert.equal(hers === plain[1], !both);
+    const issued = crew().guns.find(({ id }) => id === theirs)!;
+    assert.deepEqual([issued['standard'], issued['issuedTo']], [true, mate.id]);
+  }
+});
+
+test('a weapon that is no longer aboard is neither lost again nor taught, and the crew still settles', () => {
+  const { crew, fly, hand, held, guns, have, people, plain, found } = armedCrew(1);
+  const [lead] = people as [Applicant];
+  hand(lead.id, plain[0]!);
+  have((all) => (all.guns = all.guns.filter(({ id }) => id !== found)));
+  const how = { status: 'left', gun: found } as const;
+  assert.deepEqual(fly([sortie(missionFor(lead, how, 'injured'), [sent(lead, how)])]), { faction: 'Jovian' });
+  assert.deepEqual([guns(), held()], [plain, { [lead.id]: plain[0] }]);
+  assert.deepEqual([crew().reports.length, crew().guns[0]!['xp']], [2, 100], 'only what the first mission taught it');
+});
+
+test('a mission teaches the weapon they went with, not the one they were handed since', () => {
+  const { crew, fly, hand, people, plain, found } = armedCrew(1);
+  const [lead] = people as [Applicant];
+  hand(lead.id, plain[0]!);
+  const learned = () => Object.fromEntries(crew().guns.map((gun) => [gun.id, gun['xp']]));
+  const before = learned();
+  fly([sortie('m1', [sent(lead, { gun: found })])]);
+  assert.deepEqual(learned(), { ...before, [found]: 100 });
+  fly([sortie('m2', [sent(lead)])]);
+  assert.deepEqual(
+    learned(),
+    { [plain[0]!]: (before[plain[0]!] as number) + 100, [found]: 100 },
+    'or where it is not said',
+  );
+});
+
 test('the fallen leave the crew for the memorial, their weapon stays if it was carried out, and a reserve steps up', () => {
   const { open, crew, fly, have } = crewOf(5);
   const reserve = crew().soldiers.at(-1)!;
@@ -212,6 +291,33 @@ test('with everyone off duty and no Credits for another, the faction lends someo
   assert.equal(owner.faction, 'Jovian');
 });
 
+test('a loan taken back while on a mission still brings home its report, its lessons and the weapon found', () => {
+  const how = { status: 'carried', kills: 5 } as const;
+  /** What a crew comes to whose only fit one, a loan, flies a mission, the crew `read` meanwhile or not. */
+  const flown = (outcome: Checkup['outcome'], read: boolean) => {
+    const { crew, fly } = crewOf(1);
+    const [lead] = crew().soldiers as [Applicant];
+    fly([sortie(missionFor(lead, how, 'injured'), [sent(lead, how)], { credits: 0 })]);
+    const loan = crew().soldiers.find(({ status }) => status === 'loan')!;
+    if (read) fly([], now + 61 * minute);
+    const id = missionFor(loan, how, outcome, 5000);
+    const ended = now + 70 * minute;
+    assert.deepEqual(fly([sortie(id, [sent(loan, how)], { at: ended, weapon: 4 })], ended), { faction: 'Jovian' });
+    const { reports, guns, mastery, soldiers, memorial, squad } = crew();
+    const found = guns.filter((gun) => gun['standard'] === false).length;
+    const lent = soldiers.filter(({ status }) => status === 'loan').length;
+    return { reports, found, mastery, lent, memorial, squad, lead: lead.id };
+  };
+  for (const outcome of ['injured', 'dead'] as const) {
+    const whole = flown(outcome, false);
+    const read = flown(outcome, true);
+    assert.deepEqual([whole.reports.length, whole.found, whole.lent], [2, 1, 0]);
+    assert.equal(read.reports[0]!.results[0]!.outcome, outcome);
+    assert.deepEqual(read, whole, `${outcome}: read or not, the crew comes to the same`);
+    assert.deepEqual([read.memorial.length, read.squad], [Number(outcome === 'dead'), [read.lead]]);
+  }
+});
+
 test('the crew’s file stays small however long it serves, and its totals keep counting', () => {
   const { crew, fly, kept } = crewOf(4);
   const sizes: number[] = [];
@@ -244,6 +350,9 @@ test('what is said of a mission is read whole or not at all', () => {
     { ...good, team: [{ ...who, status: 'gone' }] },
   ])
     assert.equal(sortieOf(bad), null);
+  const armed = (gun: unknown) => sortieOf({ ...good, team: [{ ...who, gun }] })!.team[0]!;
+  assert.equal(armed('g2').gun, 'g2');
+  assert.ok(!('gun' in armed(7)), 'a weapon it does not name well is one it does not say');
 });
 
 test('a weapon brought out of a mission is in the armory once, named in its report, and free to carry', () => {

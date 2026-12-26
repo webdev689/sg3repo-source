@@ -46,7 +46,7 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
   along that, a word and a tenth of a second behind the newest, so they walk smoothly though the words come early, late
   or out of step with the room. Their legs move as long as they do, and stand once their words stop, each a little out
   of step with the next. They wear their own look and carry their name, level and title
-  ([[The Hollow Orbit's Parts]]), nearest first within 60 metres; one nearer than 0.55 metres is not drawn, as they
+  ([[Sol Court Market Walk]]), nearest first within 60 metres; one nearer than 0.55 metres is not drawn, as they
   would fill the view. Players walk through each other, and one who leaves is gone at once.
 - The pause menu's Social list names everyone in the city, near or far, and follows who comes and goes while it is open.
 
@@ -60,3 +60,4 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
 - Filling every copy takes 32 networks of 16 accounts each.
 - Others walk with one walking picture, whatever their pace, so a runner's feet slide.
 - A full city sends each player some 13 KB a second.
+- Tried with real pages and scripted players on one machine. How it goes between two homes, no one has said.

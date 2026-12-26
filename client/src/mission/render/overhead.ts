@@ -1,5 +1,5 @@
-// The vessels in orbit over a mission: their pictures hung in the sky before any ground is drawn, so whatever stands on
-// it hides them, and the clouds thin them as they do the moons (`overhead_fragment` in `shader.ts`).
+// The vessels in orbit over a mission: their pictures hung in the sky, as far off as the renderer draws it, so whatever
+// stands on the ground hides them, and the clouds thin them as they do the moons (`overhead_fragment` in `shader.ts`).
 import { SAMPLES } from '../../gpu/surface.ts';
 import { BUFFER_USAGE } from '../../gpu/usage.ts';
 import type { Overhead } from './g.ts';
@@ -33,7 +33,7 @@ export async function overhead(
       targets: [{ format: targets.format, blend: { color: over, alpha: over } }],
     },
     multisample: { count: SAMPLES },
-    depthStencil: { format: targets.depth, depthWriteEnabled: false, depthCompare: 'always' },
+    depthStencil: { format: targets.depth, depthWriteEnabled: false, depthCompare: 'greater-equal' },
   });
   const places = device.createBuffer({
     size: most * place.arrayStride,

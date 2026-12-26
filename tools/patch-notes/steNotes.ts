@@ -1,10 +1,11 @@
 // Where a pull request's patch notes break the rules of Simplified Technical English (STE) that a machine can read:
-// a sentence's and an item's length, semicolons, -ing verb forms, contractions and complex verbs. It reads the notes as
-// the launcher's notes are read (`sectionOf`). The approved words, one topic a sentence and the active voice are the
-// writer's, so a clean run is not proof the notes are STE.
+// a sentence's and an item's length, semicolons, -ing verb forms, contractions and complex verbs. It also finds what
+// the launcher would cut from them. It reads the notes as the launcher's notes are read (`sectionOf`). The approved
+// words, one topic a sentence and the active voice are the writer's, so a clean run is not proof the notes are STE.
 //
 //     node tools/patch-notes/steNotes.ts <description.md> [<title.txt>]   (or - for stdin)
 import { readFileSync } from 'node:fs';
+import { LINES_MOST, LINE_MOST } from '../../shared/patchNoteFile.ts';
 import { LIST_MARK, plainOf, sectionOf } from './patchNotes.ts';
 
 /** STE: the most words in a sentence that describes. */
@@ -88,7 +89,7 @@ const HELPING = new RegExp(
   'gi',
 );
 
-export type SteRule = 'length' | 'paragraph' | 'semicolon' | 'ing' | 'contraction' | 'helping-verb';
+export type SteRule = 'cut' | 'length' | 'paragraph' | 'semicolon' | 'ing' | 'contraction' | 'helping-verb';
 export interface SteFinding {
   readonly rule: SteRule;
   readonly message: string;
@@ -150,14 +151,23 @@ function ingForms(sentence: string, title: boolean): string[] {
   return found;
 }
 
-/** Where a description's patch notes break STE's rules a machine can read: none where they keep them or are none
- *  (a heading with no list item is no notes, as the launcher shows nothing for it). The pull request's title `pulled`
- *  is read where the notes give none the launcher shows, as the launcher shows it then (`noteOf`). */
+/** Where a description's patch notes break STE's rules a machine can read, or are longer than the launcher shows: none
+ *  where they keep to both or are none (a heading with no list item is no notes, as the launcher shows nothing for it).
+ *  The pull request's title `pulled` is read where the notes give none the launcher shows, as the launcher shows it
+ *  then (`noteOf`). */
 export function steFindings(description: string | null, pulled = ''): SteFinding[] {
   const section = description === null ? null : sectionOf(description);
   if (!section || section.lines.length === 0) return [];
   const findings: SteFinding[] = [];
   const find = (rule: SteRule, message: string) => findings.push({ rule, message });
+  const shown = section.lines.map(plainOf).filter((line) => line !== '');
+  if (shown.length > LINES_MOST) {
+    find('cut', `${shown.length} items, the launcher shows ${LINES_MOST} and leaves out the rest: join or drop some`);
+  }
+  for (const line of shown.filter(({ length }) => length > LINE_MOST)) {
+    const start = line.slice(0, 60);
+    find('cut', `an item of ${line.length} characters, the launcher cuts it at ${LINE_MOST}: "${start}…"`);
+  }
   const title = plainOf(section.title) ? section.title : pulled;
   const paragraphs = [
     ...(title ? [{ title: true, text: title }] : []),
@@ -211,7 +221,7 @@ export function steReport(description: string, pulled = ''): { readonly passed: 
   const listed = findings.map((finding) => `- ${finding.message}`).join('\n');
   return {
     passed: false,
-    report: `the patch notes break STE in ${places} (bible/01-Rules/Patch Notes.md):\n${listed}`,
+    report: `the patch notes break STE, or are cut, in ${places} (bible/01-Rules/Patch Notes.md):\n${listed}`,
   };
 }
 

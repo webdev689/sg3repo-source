@@ -21,7 +21,7 @@ prototype on the game's own systems next.
 |---|---|
 | The shared rules learn to stand on any mission's ground first | Every other system asks them for its floors and walls |
 | The hold is the first mission built this way | It is the one the owner chose to try first |
-| One player and their own soldiers to begin with, then a Company of up to four | Players in one room do not see each other yet |
+| One player and their own soldiers to begin with, then a Company of up to four. Both are in the game: [[The Shared Mission]] | Players in one room did not see each other then |
 | The prototype's mission mode is gone from the survey's page | The game plays both missions, so its page only shows the land |
 
 The squad of the player's own soldiers follows the [[Game Design]]'s rules. What those leave open is Claude's call too,
@@ -39,12 +39,14 @@ under the words in [[Drop Points and Enemy Spawns Follow Helldivers 2]]:
 | A squadmate's rounds leave a cold line, the enemy's an amber one | Which way a shot goes has to be read at a glance |
 | What they say is stand-in words, with no voice | The owner chooses the voices |
 
+## Settled since
+
+When players may first go on one of these missions. Claude asked whether to merge them live but only at their own
+address, and the owner answered "Merge 188 hidden". Asked then whether to start the way in from the vessel's pads, the
+owner answered "Start the pads now". Players go down by the pads ([[The Vessel's Stations]], [[The Shared Mission]]).
+
 ## Not settled
 
-- When players may first go on one of these missions. Until the owner says so, nothing in the live game leads to one.
-  It is live, but only at its own address. Claude asked whether to merge it that way, and the owner answered "Merge 188
-  hidden". Asked then whether to start the way in from the vessel's pads, the owner answered "Start the pads now". That
-  way in is built, and is merged only once the owner says players may go.
 - Everything the prototype's notes call a stand-in. It is still one when it moves into the game.
 
 Links: [[Operations]], [[The First Smaller Mission Is to Hold a Place]],

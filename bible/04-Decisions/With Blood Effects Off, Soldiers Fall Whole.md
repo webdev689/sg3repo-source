@@ -20,8 +20,8 @@ Blood effects off, should soldiers fall with no blood and no lost limbs?", the o
 | Call | Why |
 |---|---|
 | The falls are the kit's own, drawn with its `gore` switched off, so armour still chips and a blast still throws | ChatGPT made that drawing for this setting |
-| The other factions' falls, the oil and the bionic wounds stay in the pack | "Future proofing": no enemy in the game could show them yet |
+| The oil and the bionic wounds stay in the pack. The other factions' falls came in with [[Conquest]], and are bloodless too with the setting off | "Future proofing": no enemy in the game could show them yet |
 | A fall still sounds the same with the setting off | The owner hears each sound change first ([[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]]) |
 
-Links: [[The Enemies]], [[The Hollow Orbit's Parts]], [[Checking the Stargrim Builds]],
+Links: [[The Enemies]], [[Checking the Stargrim Builds]],
 [[The Stargrim Builds' Proposals]]

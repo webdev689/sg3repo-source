@@ -4,7 +4,7 @@
 // its ticket.
 
 import { fillSlots } from '../law/message.ts';
-import { type Settings, recordOf, textOf } from '../law/settings.ts';
+import { type Settings, recordOf, recordsOf, textOf } from '../law/settings.ts';
 import {
   BOT_PREFIX,
   type BotContext,
@@ -169,7 +169,7 @@ export async function transcript(
       query: { limit: 100, ...(before ? { before } : {}) },
     });
     if (!page.ok) return null;
-    const list = Array.isArray(page.json) ? page.json.map(recordOf) : [];
+    const list = recordsOf(page.json);
     const newer = after ? list.filter((message) => laterThan(String(message.id), after)) : list;
     all.push(...newer);
     if (newer.length < 100) break;
@@ -179,7 +179,7 @@ export async function transcript(
   const text = all
     .reverse()
     .map((message) => {
-      const attached = Array.isArray(message.attachments) ? message.attachments.map(recordOf) : [];
+      const attached = recordsOf(message.attachments);
       const files = attached.map((file) => ` [${String(file.url)}]`).join('');
       const author = recordOf(message.author);
       const name = textOf(author.global_name || author.username || '?');
@@ -307,18 +307,17 @@ async function onCommand(context: BotContext, interaction: Interaction, config: 
   if (!ticket) return privateReply('Use this inside an open ticket.');
   if (!isStaff(interaction.member, config)) return privateReply('Only staff can change who is in a ticket.');
   const userId = textOf(optionOf(interaction, 'member') ?? '');
-  const done =
-    sub === 'add'
-      ? await context.rest.put(`/channels/${channelId}/permissions/${userId}`, {
-          type: 1,
-          allow: String(MEMBER_BITS),
-          deny: '0',
-        })
-      : await context.rest.del(`/channels/${channelId}/permissions/${userId}`);
-  if (!done.ok) return privateReply('The bot could not change that.');
-  return privateReply(
-    sub === 'add' ? `<@${userId}> can see this ticket now.` : `<@${userId}> can no longer see this ticket.`,
-  );
+  const path = `/channels/${channelId}/permissions/${userId}`;
+  return deferred(context, interaction, async () => {
+    const done =
+      sub === 'add'
+        ? await context.rest.put(path, { type: 1, allow: String(MEMBER_BITS), deny: '0' })
+        : await context.rest.del(path);
+    if (!done.ok) return { content: 'The bot could not change that.' };
+    return {
+      content: sub === 'add' ? `<@${userId}> can see this ticket now.` : `<@${userId}> can no longer see this ticket.`,
+    };
+  });
 }
 
 const WHO = [{ type: 6, name: 'member', description: 'Who', required: true }];

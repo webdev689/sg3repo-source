@@ -10,6 +10,7 @@ code:
   - client/src/page/openingLook.ts
   - client/src/page/openingPicture.ts
   - client/src/page/main.ts
+  - client/src/page/besideFilm.ts
   - client/src/page/sound.ts
 ---
 # The Opening
@@ -43,7 +44,8 @@ commander ([[The Commander Slots]]).
   where a machine asks for reduced motion too; Skip goes to the title.
 - **Nothing but the film holds the film up.** The score downloads as the page opens, ahead of the game's own sounds,
   and the film as Begin shows. A film ready to play waits a second and a half for its score, then starts, and the
-  score joins it in its place; with no score, or a sound device that never answers, it plays silent. A film whose
+  score joins it in its place; with no score, or a sound device that never answers, it plays silent. What the game
+  boots with comes only while the film can spare the link (`besideFilm.ts`, [[The Game Thread]]). A film whose
   download drops is asked for once more. One the browser refuses because the player is looking at another tab waits
   for them to come back.
 - **Hidden, then shown.** A hidden page pauses the film and the score, and shown again resumes both at the clock's
@@ -64,5 +66,8 @@ commander ([[The Commander Slots]]).
 
 - A browser that cannot play the film starts the game without the opening, where the kit's player would stop on a
   notice; so does a film with no first frame after a minute.
-- On a slow connection the score joins late: about 13 seconds into the film at 10 Mbit/s, measured offline.
+- On a slow connection the score joins late: about 10 seconds into the film at 10 Mbit/s, measured offline.
 - The kit plays in browsers with VP9 and Ogg Vorbis, such as Firefox and Chrome. Safari on a phone is not yet checked.
+- **An open fault**: the owner saw the film not play on the live site. No session has seen that there, nor watched the
+  film on a real graphics card, and the cause is not known. The game starts without a film whose frames cannot be drawn,
+  tested offline; that is one possible cause, not proven to be the owner's.

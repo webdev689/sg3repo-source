@@ -21,4 +21,4 @@ On a listening page with each place as it sounded and with #115's change, the ow
 - For these two places only, it replaces the "Keep it as now" of
   [[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]].
 
-Links: [[The Hollow Orbit's Parts]], [[Changing a Sound]], [[ChatGPT Builds, and Claude Integrates Its Pull Requests]]
+Links: [[The Score and the Sounds]], [[Changing a Sound]], [[ChatGPT Builds, and Claude Integrates Its Pull Requests]]

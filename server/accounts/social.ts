@@ -5,7 +5,7 @@
  */
 
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
-import { INVITE_MS, companyOf, decline, invite, join, keepPresent, lead, leave, remove } from './companies.ts';
+import { INVITE_MS, decline, invite, join, lead, leave, presentCompany, remove } from './companies.ts';
 import type { Db } from './database.ts';
 import { FRIENDS_MOST, NO_ONE, type Refusal, accountNamed, befriend, block, unblock, unfriend } from './friends.ts';
 import { bodyOf, json, refused } from './http.ts';
@@ -17,12 +17,15 @@ export const PLAYING_MS = 100_000;
 /** How old a player's last ask grows before it is written again: every other one of the game's, as each is a row. */
 const SEEN_AGAIN_MS = 45_000;
 
-/** A player's row as the read finds them: `city` is 1 in a city with a place left, 0 in a full one, null in none. */
+/** A player's row as the read finds them: `city` is 1 in a city with a place left, 0 in a full one, null in none. One
+ *  who asked, or was asked, says too whether it is `accepted` and whether the player reading made it. */
 interface Row {
   readonly id: string;
   readonly name: string;
   readonly online: number;
   readonly city: number | null;
+  readonly accepted?: number;
+  readonly mine?: number;
 }
 
 /** The columns and joins that show a player; `?2` is now and `?3` is when one last seen still plays. */
@@ -40,48 +43,44 @@ const shown = ({ name, online, city }: Row) => ({
 
 /** All of it for account `own`, whose username is `username`. */
 async function socialOf(database: Db, own: string, username: string, now: number) {
-  await database
+  const here = database
     .prepare(
       'INSERT INTO seen (account_id, seen_at) VALUES (?1, ?2) ON CONFLICT DO UPDATE SET seen_at = ?2 WHERE seen_at <= ?3',
     )
-    .bind(own, now, now - SEEN_AGAIN_MS)
-    .run();
-  await keepPresent(database, own, now);
-  const company = await companyOf(database, own);
-  const people = async <More>(sql: string, ...more: (string | number)[]) =>
-    (
-      await database
-        .prepare(sql)
-        .bind(own, now, now - PLAYING_MS, ...more)
-        .all<Row & More>()
-    ).results;
-  const [ties, invites, members, blocked] = await Promise.all([
-    people<{ accepted: number; mine: number }>(
-      `SELECT people.*, friends.accepted, friends.asker_id = ?1 AS mine FROM (${PERSON}) AS people
-       JOIN friends ON people.id = CASE WHEN friends.asker_id = ?1 THEN friends.asked_id ELSE friends.asker_id END
-       WHERE friends.asker_id = ?1 OR (friends.asked_id = ?1 AND friends.accepted = 1) OR friends.rowid IN (
-         SELECT rowid FROM friends WHERE asked_id = ?1 AND accepted = 0
-         AND asker_id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?1)
-         ORDER BY created_at DESC LIMIT ${FRIENDS_MOST})
-       ORDER BY people.name COLLATE NOCASE`,
-    ),
-    people<{ mine: number }>(
-      `SELECT people.*, sent.from_id = ?1 AS mine FROM (${PERSON}) AS people
-       JOIN company_invites AS sent ON people.id = CASE WHEN sent.from_id = ?1 THEN sent.to_id ELSE sent.from_id END
-       WHERE (sent.from_id = ?1 OR sent.to_id = ?1) AND sent.created_at >= ?4
-       AND (sent.from_id = ?1 OR sent.from_id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?1)) ORDER BY sent.created_at DESC`,
-      now - INVITE_MS,
-    ),
-    company
-      ? people(
-          `${PERSON} WHERE accounts.id != ?1 AND accounts.id IN (SELECT value FROM json_each(?4))`,
-          JSON.stringify(company.members),
-        )
-      : [],
-    people(
-      `${PERSON} JOIN blocks ON blocks.blocked_id = accounts.id WHERE blocks.blocker_id = ?1 ORDER BY blocks.created_at`,
-    ),
+    .bind(own, now, now - SEEN_AGAIN_MS);
+  const company = await presentCompany(database, own, now, here);
+  const read = await database.batch<Row>([
+    database
+      .prepare(
+        `SELECT people.*, friends.accepted, friends.asker_id = ?1 AS mine FROM (${PERSON}) AS people
+         JOIN friends ON people.id = CASE WHEN friends.asker_id = ?1 THEN friends.asked_id ELSE friends.asker_id END
+         WHERE friends.asker_id = ?1 OR (friends.asked_id = ?1 AND friends.accepted = 1) OR friends.rowid IN (
+           SELECT rowid FROM friends WHERE asked_id = ?1 AND accepted = 0
+           AND asker_id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?1)
+           ORDER BY created_at DESC LIMIT ${FRIENDS_MOST})
+         ORDER BY people.name COLLATE NOCASE`,
+      )
+      .bind(own, now, now - PLAYING_MS),
+    database
+      .prepare(
+        `SELECT username AS name, from_id = ?1 AS mine FROM company_invites
+         JOIN accounts ON accounts.id = CASE WHEN from_id = ?1 THEN to_id ELSE from_id END
+         WHERE (from_id = ?1 OR to_id = ?1) AND company_invites.created_at >= ?2
+         AND (from_id = ?1 OR from_id NOT IN (SELECT blocked_id FROM blocks WHERE blocker_id = ?1))
+         ORDER BY company_invites.created_at DESC`,
+      )
+      .bind(own, now - INVITE_MS),
+    database
+      .prepare(`${PERSON} WHERE accounts.id != ?1 AND accounts.id IN (SELECT value FROM json_each(?4))`)
+      .bind(own, now, now - PLAYING_MS, JSON.stringify(company?.members ?? [])),
+    database
+      .prepare(
+        `SELECT username AS name FROM blocks JOIN accounts ON accounts.id = blocked_id WHERE blocker_id = ?1
+         ORDER BY blocks.created_at`,
+      )
+      .bind(own),
   ]);
+  const [ties = [], invites = [], members = [], blocked = []] = read.map(({ results }) => results);
   const names = (rows: readonly Row[]) => rows.map((row) => row.name);
   return {
     username,

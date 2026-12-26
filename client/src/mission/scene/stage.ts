@@ -3,8 +3,8 @@
 import type { Camera } from '../render/g.ts';
 import { prefs, g, run } from './frame.ts';
 import { abs, cos, ease, hypot, min, pi, sin, stores } from './shared.ts';
-import { hashFloat } from './effects.ts';
-import { ring } from './world.ts';
+import { ring } from './ring.ts';
+import { hashFloat } from './smoke.ts';
 import { fieldDrop } from './support.ts';
 import { boostRelay } from './traversal.ts';
 
@@ -171,31 +171,10 @@ export function embers(t: number, _c: Camera, out: boolean) {
     }
   }
 }
-// Heavy two-leaf pressure seal. Its latch drives, pistons and guide teeth
-// stay independent of the static hull. All clearance follows run.door.
-/** The vault's pressure seal, opening with `run.door`. */
-export function aperture() {
-  const move = run.door,
-    open = ease((move - 0.13) / 0.87),
-    unhook = ease(move / 0.18);
-  const warm = move > 0;
-  g.cache('seal-housing', () => {
-    for (const j of [-1, 1]) {
-      const x = 2.65 * j;
-      g.box(x, 2.16, -79.79, 0.51, 4.32, 0.58, '#18232d');
-      g.box(x, 2.12, -79.46, 0.36, 4.23, 0.08, '#46545c');
-      g.box(x, 2.28, -79.395, 0.18, 3.32, 0.08, '#0a1823');
-      for (let i = 0; i < 6; i++) g.box(x, 1.08 + i * 0.47, -79.32, 0.135, 0.388, 0.065, '#7e8482');
-      for (let i = 0; i < 3; i++) g.box(x, 0.16 + i * 0.19, -79.29, 0.46, 0.078, 0.17, '#776347');
-    }
-    g.box(0, 4.37, -79.9, 5.7, 0.76, 0.77, '#202938');
-    g.box(0, 4.1, -79.46, 5.28, 0.1, 0.2, '#677074');
-    for (let i = 0; i < 23; i++) g.box((i - 11) * 0.202, 4.4, -79.45, 0.107, 0.28, 0.053, '#111a25', 0, 0, -0.25);
-    for (let j = 0; j < 4; j++) g.box(0, 0.018, -80.45 + j * 0.21, 4.84, 0.018, 0.084, '#4b5356');
-  });
-  const led = warm ? '#9feade' : '#e49753';
+/** The door's two leaves, `wide` apart from the middle and their latches drawn back by `unhook`. */
+function leaves(wide: number, unhook: number, led: string) {
   for (const s of [-1, 1]) {
-    const x = s * (1.25 + open * 2.65);
+    const x = s * wide;
     const plate = (u: number, v: number, w: number, h: number, d: number, z: number, col: string, a = 0) =>
       g.box(x + s * u, v, z, w, h, d, col, 0, 0, s * a);
     plate(0, 2.03, 2.51, 4.16, 0.28, -80, '#18242e');
@@ -223,11 +202,41 @@ export function aperture() {
       plate(u - 0.252, 2 + k * 0.194, 0.232, 0.159, 0.141, -79.344, '#5c605c');
     }
     plate(-0.46, 2, 0.68, 0.067, 0.03, -79.33, led);
-    g.glow(x - 0.46 * s, 2, -79.26, 0.89, led, 0.54);
-    for (let k = 0; k < 3; k++) {
-      g.box(s * (0.32 + k * 0.57), 4.25, -79.31, 0.34, 0.086, 0.04, led);
-      if (warm) g.glow(s * (0.32 + k * 0.57), 4.25, -79.28, 0.61, led, 0.7);
+    for (let k = 0; k < 3; k++) g.box(s * (0.32 + k * 0.57), 4.25, -79.31, 0.34, 0.086, 0.04, led);
+  }
+}
+
+// Heavy two-leaf pressure seal. Its latch drives, pistons and guide teeth
+// stay independent of the static hull. All clearance follows run.door.
+/** The vault's pressure seal, opening with `run.door`. */
+export function aperture() {
+  const move = run.door,
+    open = ease((move - 0.13) / 0.87),
+    unhook = ease(move / 0.18);
+  const warm = move > 0;
+  g.cache('seal-housing', () => {
+    for (const j of [-1, 1]) {
+      const x = 2.65 * j;
+      g.box(x, 2.16, -79.79, 0.51, 4.32, 0.58, '#18232d');
+      g.box(x, 2.12, -79.46, 0.36, 4.23, 0.08, '#46545c');
+      g.box(x, 2.28, -79.395, 0.18, 3.32, 0.08, '#0a1823');
+      for (let i = 0; i < 6; i++) g.box(x, 1.08 + i * 0.47, -79.32, 0.135, 0.388, 0.065, '#7e8482');
+      for (let i = 0; i < 3; i++) g.box(x, 0.16 + i * 0.19, -79.29, 0.46, 0.078, 0.17, '#776347');
     }
+    g.box(0, 4.37, -79.9, 5.7, 0.76, 0.77, '#202938');
+    g.box(0, 4.1, -79.46, 5.28, 0.1, 0.2, '#677074');
+    for (let i = 0; i < 23; i++) g.box((i - 11) * 0.202, 4.4, -79.45, 0.107, 0.28, 0.053, '#111a25', 0, 0, -0.25);
+    for (let j = 0; j < 4; j++) g.box(0, 0.018, -80.45 + j * 0.21, 4.84, 0.018, 0.084, '#4b5356');
+  });
+  const led = warm ? '#9feade' : '#e49753';
+  const wide = 1.25 + open * 2.65;
+  // The leaves stand still but for the few seconds they take to open.
+  const draw = () => leaves(wide, unhook, led);
+  if (move === 0 || move === 1) g.cache('seal-leaves', draw, String(move), 'visible');
+  else draw();
+  for (const s of [-1, 1]) {
+    g.glow(s * (wide - 0.46), 2, -79.26, 0.89, led, 0.54);
+    if (warm) for (let k = 0; k < 3; k++) g.glow(s * (0.32 + k * 0.57), 4.25, -79.28, 0.61, led, 0.7);
   }
   if (warm && move < 1) {
     for (let i = 0; i < 22; i++) {

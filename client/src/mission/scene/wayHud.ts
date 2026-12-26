@@ -30,7 +30,6 @@ export const pin = (run: Seen, to: Place, focus: boolean, more?: Partial<Waypoin
   focus,
   bearing: Math.atan2(to.x - run.p.x, run.p.z - to.z),
   distance: Math.ceil(more?.threat || more?.aid ? far(run, to) : length(run.p, way(run, to))),
-  progress: 0,
   ...more,
 });
 

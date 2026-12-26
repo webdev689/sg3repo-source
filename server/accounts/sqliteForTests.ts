@@ -5,42 +5,56 @@ import type { Db, Statement, Value } from './database.ts';
 /** A statement on SQLite that a batch can run at once, inside its transaction. Each method answers as D1's do: a
  *  failure rejects its promise, never throws, and a row is a plain object. */
 class Prepared implements Statement {
+  readonly sql: string;
   readonly #sqlite: DatabaseSync;
-  readonly #sql: string;
+  readonly #trips: string[][];
   readonly #values: Value[];
 
-  constructor(sqlite: DatabaseSync, sql: string, values: Value[] = []) {
+  constructor(sqlite: DatabaseSync, trips: string[][], sql: string, values: Value[] = []) {
+    this.sql = sql;
     this.#sqlite = sqlite;
-    this.#sql = sql;
+    this.#trips = trips;
     this.#values = values;
   }
 
   bind(...values: Value[]): Statement {
-    return new Prepared(this.#sqlite, this.#sql, values);
+    return new Prepared(this.#sqlite, this.#trips, this.sql, values);
   }
 
   first<Row>(): Promise<Row | null> {
-    return later(() => {
-      const row = this.#sqlite.prepare(this.#sql).get(...this.#values);
+    return this.#trip(() => {
+      const row = this.#sqlite.prepare(this.sql).get(...this.#values);
       return row === undefined ? null : ({ ...row } as Row);
     });
   }
 
   all<Row>(): Promise<{ readonly results: Row[] }> {
-    return later(() => ({
+    return this.#trip(() => ({
       results: this.#sqlite
-        .prepare(this.#sql)
+        .prepare(this.sql)
         .all(...this.#values)
         .map((row) => ({ ...row }) as Row),
     }));
   }
 
   run(): Promise<{ readonly meta: { readonly changes: number } }> {
-    return later(() => ({ meta: { changes: this.runNow() } }));
+    return this.#trip(() => ({ meta: { changes: this.runNow() } }));
+  }
+
+  #trip<T>(work: () => T): Promise<T> {
+    this.#trips.push([this.sql]);
+    return later(work);
   }
 
   runNow(): number {
-    return Number(this.#sqlite.prepare(this.#sql).run(...this.#values).changes);
+    return Number(this.#sqlite.prepare(this.sql).run(...this.#values).changes);
+  }
+
+  /** The rows it returns, or for one that returns none, how many it changed. */
+  inBatch<Row>(): { readonly results: Row[]; readonly meta: { readonly changes: number } } {
+    const statement = this.#sqlite.prepare(this.sql);
+    if (statement.columns().length === 0) return { results: [], meta: { changes: this.runNow() } };
+    return { results: statement.all(...this.#values).map((row) => ({ ...row }) as Row), meta: { changes: 0 } };
   }
 }
 
@@ -48,8 +62,9 @@ class Prepared implements Statement {
 const later = <T>(work: () => T): Promise<T> => new Promise((resolve) => resolve(work()));
 
 /** A fresh database in memory, its tables made by the accounts' own migrations in order. Foreign keys hold, as they
- *  do on D1. */
-export function sqliteForTests(): Db {
+ *  do on D1. `trips` are the times it was asked, each the statements that went together. */
+export function sqliteForTests(): Db & { readonly trips: string[][] } {
+  const trips: string[][] = [];
   const sqlite = new DatabaseSync(':memory:', { enableForeignKeyConstraints: true });
   const migrations = new URL('migrations/', import.meta.url);
   for (const name of readdirSync(migrations)
@@ -57,14 +72,16 @@ export function sqliteForTests(): Db {
     .sort()) {
     sqlite.exec(readFileSync(new URL(name, migrations), 'utf8'));
   }
-  const batch = (statements: Statement[]) =>
+  const batch = <Row>(statements: Statement[]) =>
     later(() => {
+      const prepared = statements.map((each) => {
+        if (!(each instanceof Prepared)) throw new Error('a batch takes only statements of its own database');
+        return each;
+      });
+      trips.push(prepared.map(({ sql }) => sql));
       sqlite.exec('BEGIN');
       try {
-        const results = statements.map((each) => {
-          if (!(each instanceof Prepared)) throw new Error('a batch takes only statements of its own database');
-          return { meta: { changes: each.runNow() } };
-        });
+        const results = prepared.map((each) => each.inBatch<Row>());
         sqlite.exec('COMMIT');
         return results;
       } catch (error) {
@@ -72,5 +89,5 @@ export function sqliteForTests(): Db {
         throw error;
       }
     });
-  return { prepare: (sql) => new Prepared(sqlite, sql), batch };
+  return { prepare: (sql) => new Prepared(sqlite, trips, sql), batch, trips };
 }

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Run } from '../run.ts';
 import { equipment, equipmentTarget, fieldStrip, stripTarget } from './gear.ts';
 import { edges, REF_SCREEN } from './screen.ts';
-import { fragClock } from './shared.ts';
+import { fragClock } from '../../platform/itemFacts.ts';
 
 function yard() {
   return {
@@ -47,7 +47,7 @@ test('a last throw keeps the live fuse visible until detonation, including acros
   run.action = 'idle';
   run.step = 'chase';
   assert.equal(equipment(run, {})?.fuse, fragClock.fuse - 0.5);
-  run.frag!.age = fragClock.fuse;
+  run.frag = { age: fragClock.fuse } as Run['frag'];
   assert.equal(equipment(run, {}), null);
   run.step = 'pad';
   assert.equal(equipment(run, {})?.frags, 0);
@@ -126,7 +126,7 @@ test('the intro keeps supply counts and points to pause without offering inacces
 test('practice hides utility and replaces the field shortcut with ordinary pause', () => {
   const run = yard(),
     edge = edges(REF_SCREEN);
-  for (const file of [{ practice: true }, { drill: true }]) {
+  for (const file of [{ practice: true }, { drill: true }] as const) {
     assert.equal(equipment(run, { ...file, haul })?.utility, false);
     for (const mode of ['keys', 'pad'] as const) {
       const shortcut = fieldStrip(run, file, edge, mode).cells.at(-1)!;

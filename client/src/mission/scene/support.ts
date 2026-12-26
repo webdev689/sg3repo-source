@@ -4,13 +4,14 @@ import { callClock, strikes } from '../ordnance/clock.ts';
 import type { Point } from '../render/g.ts';
 import type { Thrown } from '../run.ts';
 import { handsOf } from '../squad.ts';
-import { floorStamp, groundStamp, hashFloat } from './effects.ts';
 import { Arms } from './elsewhere.ts';
 import { fragBurstFX, fragCloud } from './fragFx.ts';
 import { field, g, prefs, run } from './frame.ts';
+import { groundStamp } from './groundStamp.ts';
 import { soil } from './level.ts';
 import { dropped } from './settled.ts';
 import { clamp, cos, ease, hypot, max, mix, pi, sin } from './shared.ts';
+import { floorStamp, hashFloat } from './smoke.ts';
 import { transmatFX } from './transmat.ts';
 import { strikeRadius } from './supportCue.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -174,8 +175,12 @@ function airDrop(x: number, z: number, seconds: number) {
 function supplies(x: number, z: number, elapsed: number) {
   const y = soil(x, z);
   const pulse = prefs.steady ? 0.54 : 0.57 + 0.22 * sin(run.t * 5.2);
-  const settle = prefs.steady ? 0 : 0.066 * sin(pi * clamp(elapsed / 0.22));
-  caseBody(x, y + settle, z, 0, 1, field ? dropped(x, z, 0.89, y + settle) : undefined);
+  const bounce = prefs.steady || elapsed >= 0.22 ? 0 : 0.066 * sin((pi * elapsed) / 0.22);
+  const lies = field ? dropped(x, z, 0.89, y + bounce) : undefined;
+  const draw = () => caseBody(x, y + bounce, z, 0, 1, lies);
+  // Once it has come to rest it is built again only where the ground under it changes.
+  if (bounce) draw();
+  else g.cache(`crate/${x}/${z}`, draw, [y, lies?.rx, lies?.rz].join(), 'visible');
   g.light(x, y + 1, z, aqua, pulse * 0.43, 3.2);
   g.glow(x, y + 1, z, 1.05, aqua, pulse * 0.42);
   if (elapsed >= 0.74) return;

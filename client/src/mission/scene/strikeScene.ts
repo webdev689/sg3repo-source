@@ -29,12 +29,18 @@ function hang(layer: StrikeLayer): void {
   const { intro, pledge } = home;
   const of = JSON.stringify([intro?.vessel, intro?.livery, intro?.modules, pledge]);
   if (portrait?.of === of && portrait.layer === layer) return;
+  portrait?.hull?.close();
   const drawn: NonNullable<typeof portrait> = { of, layer, hull: null };
   portrait = drawn;
   Keel.aloft(home).then(
     ({ hull, lamps }) => {
-      if (portrait !== drawn) return;
+      // Another was asked for before this one was drawn.
+      if (portrait !== drawn) {
+        for (const unshown of [hull, lamps]) unshown.close();
+        return;
+      }
       layer.vessel(hull, lamps);
+      lamps.close();
       drawn.hull = hull;
     },
     // The sky goes without it: nothing the player calls depends on the picture.
@@ -56,7 +62,6 @@ const BUILD: Record<Host['kind'], readonly [high: number, wide: number]> = {
   soldier: [1.8, 0.42],
   skitter: [0.75, 0.36],
   husk: [1.9, 0.42],
-  fallen: [1.5, 0.42],
   bulwark: [4, 1.6],
   nest: [1.4, 0.9],
 };
@@ -68,9 +73,10 @@ export const bodyOf: Scene['body'] = (e: Host) => {
   return { y: ground - risen + (e.ordeal?.up ?? 0), tall: enemySize[e.kind], high, wide };
 };
 
-/** How long a burnt body lies, the last of it crumbling, and how soon one torn apart is gone: `operation.rs` clears
- *  them. */
-const [LIES, CRUMBLES, TORN] = [7, 3, 0.55];
+/** How long a burnt body lies, until `operation.rs` clears it. */
+export const LIES = 7;
+/** How long the last of it crumbles, and how soon one torn apart is gone. */
+const [CRUMBLES, TORN] = [3, 0.55];
 /** What a strike did to `e`, as its body shows it. */
 export function ordealOf({ ordeal, hp, downAt }: Host): Went | undefined {
   if (!ordeal) return undefined;

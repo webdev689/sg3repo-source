@@ -3,7 +3,7 @@
 // embeds, or one embed. Placeholders travel as written. What the settings cannot hold is left out and named.
 
 import { DEFAULT_COLOUR, LIMITS, type LinkButton, blankEmbed, emojiOf, rowsOf } from './message.ts';
-import { type SavedMessage, type Settings, recordOf } from './settings.ts';
+import { type SavedMessage, type Settings, recordOf, recordsOf } from './settings.ts';
 
 /** A colour number as `#rrggbb`. */
 const hexOf = (value: unknown) =>
@@ -12,7 +12,6 @@ const hexOf = (value: unknown) =>
     : DEFAULT_COLOUR;
 
 const textOf = (text: unknown): string => (typeof text === 'string' ? text : '');
-const listOf = (held: unknown): Settings[] => (Array.isArray(held) ? held : []).map(recordOf);
 
 /** An emoji as the settings write it. */
 const emojiText = (emoji: unknown) => {
@@ -37,7 +36,7 @@ const embedFrom = (given: unknown): Settings => {
     description: textOf(embed.description),
     thumbnail: textOf(recordOf(embed.thumbnail).url),
     image: textOf(recordOf(embed.image).url),
-    fields: listOf(embed.fields).map((field) => ({
+    fields: recordsOf(embed.fields).map((field) => ({
       name: textOf(field.name),
       value: textOf(field.value),
       inline: field.inline === true,
@@ -76,8 +75,8 @@ export function messageFromJson(text: string): { message: SavedMessage; left: st
   if (embeds.length > LIMITS.embeds) left.push(`${embeds.length - LIMITS.embeds} embeds past ten`);
   const buttons: Settings[] = [];
   let others = 0;
-  for (const row of listOf(held.components)) {
-    for (const part of listOf(row.components)) {
+  for (const row of recordsOf(held.components)) {
+    for (const part of recordsOf(row.components)) {
       if (part.type === 2 && part.style === 5 && typeof part.url === 'string')
         buttons.push({ label: textOf(part.label), emoji: emojiText(part.emoji), url: part.url });
       else others++;
@@ -105,9 +104,9 @@ const kept = (parts: Settings): Settings =>
  */
 export function messageToJson(message: unknown, nowMs = Date.now()): Settings {
   const saved = recordOf(message);
-  const embeds = listOf(saved.embeds).map((embed) => {
+  const embeds = recordsOf(saved.embeds).map((embed) => {
     const colour = textOf(embed.color);
-    const fields = listOf(embed.fields);
+    const fields = recordsOf(embed.fields);
     return kept({
       color: /^#[0-9a-fA-F]{6}$/.test(colour) ? parseInt(colour.slice(1), 16) : undefined,
       author: embed.authorName
@@ -129,7 +128,7 @@ export function messageToJson(message: unknown, nowMs = Date.now()): Settings {
       timestamp: embed.timestamp === true ? new Date(nowMs).toISOString() : undefined,
     });
   });
-  const buttons = listOf(saved.buttons).map(
+  const buttons = recordsOf(saved.buttons).map(
     (button) =>
       kept({
         type: 2,

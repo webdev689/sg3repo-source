@@ -8,6 +8,7 @@ import { fieldLayout } from '../arms/hud.ts';
 import { edge, near, run } from './frame.ts';
 import { bracket, crosshair, gunPanel, hull } from './rideHud.ts';
 import { max } from './shared.ts';
+import { strikeFlash } from './strikeScene.ts';
 
 /** Metres within which a soldier on foot is shown the enemy's vehicles. */
 const told = 85;
@@ -25,6 +26,7 @@ export function gunReadings(conquest: NonNullable<Run['conquest']>, ride: Mount)
   damageNumbers(false);
   for (const foe of foesOf(conquest, 160)) bracket(foe, ride.marked === foe.car.id, false);
   crosshair(car, ride);
+  strikeFlash();
   feedback();
   hull(car, max(0, car.hp), car.full);
   gunPanel(car, ride, fieldLayout(edge).foot);

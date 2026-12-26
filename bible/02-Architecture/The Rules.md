@@ -3,6 +3,7 @@ type: system
 status: live
 code:
   - crates/rules/src/lib.rs
+  - crates/roots/src/lib.rs
   - crates/mission/src/stage.rs
   - client/src/platform/missionStage.ts
   - client/src/platform/introStage.ts
@@ -30,8 +31,9 @@ same to the bit wherever they run, so the room never has to correct a prediction
   ([[The Intro Stays Contained, and Its Systems Carry Over]]). The page has its own (`platform/missionStage.ts`), which
   the intro's table fills from the run's step (`platform/introStage.ts`).
 - Each crate that steps builds without the standard library and depends on `libm` for its maths, with its `arch`
-  feature off, so every target takes the same software path. Each is pure: no clock, no random number, nothing of
-  the platform.
+  feature off, so every target takes the same software path. A square root is the machine's own (`crates/roots`), which
+  every machine rounds the same: in software it costs many times as much, and a full fight takes one to two thousand a
+  tick. Each crate is pure: no clock, no random number, nothing of the platform.
 
 ## Through WebAssembly
 
@@ -41,6 +43,12 @@ same to the bit wherever they run, so the room never has to correct a prediction
 - The mission has its door for the page, `mission-wasm`, and the room has `room-wasm`, which holds the mission too.
   Whoever loads a module checks its exports by name and kind (`shared/doors.ts`); the room's host also checks the
   protocol in `room.wasm`'s layout against the one it was built with.
+- The page reads a mission's state as JSON each tick, which costs a lone player's page more than the rules' own tick,
+  so the text has only what the page draws or says; the fingerprint is over the rest too (`Writer::unseen`). The marks
+  on the ground are left out while they stay as the page last read them, and it puts back those it kept
+  (`rules/missionWasm.ts`). `MissionState` (`rules/mission.ts`) is its one type, which the drawing's `Run` is made
+  from; `game/writtenState.test.ts` plays the opening and each kind of mission and has the compiler hold the states
+  met there to that type, so a field that none of its runs reaches goes unchecked.
 - `cargo xtask wasm` builds them for release into `generated/wasm/` ([[The Doors Import Nothing]]). The toolchain's
   library source, where rust-src is installed, is written as `/rustc/` and the compiler's commit, as a toolchain
   without it writes it, so the bytes are the same either way.

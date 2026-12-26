@@ -2,7 +2,7 @@
 
 import { GAME_SLOTS } from './gameShape.ts';
 import type { BotModule } from './modules.ts';
-import { CHANNEL_KIND, type ChannelField, type ListField, type RoleUse, type TextField } from './settings.ts';
+import { type ListField, type RoleUse, type TextField, textChannel, textOf } from './settings.ts';
 import { messageField, COLOURS, DEFAULT_COLOUR, hexOf } from './message.ts';
 
 const KEY: TextField = {
@@ -14,13 +14,6 @@ const KEY: TextField = {
   pattern: '[a-z0-9-]{1,32}',
   patternHelp: 'Use lower case letters, numbers and dashes.',
 };
-const text = (label: string, help?: string): ChannelField => ({
-  type: 'channel',
-  kinds: [CHANNEL_KIND.TEXT, CHANNEL_KIND.ANNOUNCEMENT],
-  label,
-  ...(help ? { help } : {}),
-  default: '',
-});
 const colour = (label: string, hex: string): TextField => ({
   type: 'text',
   label,
@@ -53,7 +46,7 @@ export const WELCOME_SHAPE: BotModule = {
   view: 'manager',
   edit: 'manager',
   schema: {
-    joinChannel: text('Welcome channel'),
+    joinChannel: textChannel('Welcome channel'),
     joinMessage: messageField('Welcome message', {
       vars: [...MEMBER_SLOTS, 'welcome_card'],
       content: 'Welcome {user} to {server}! You are member {count}.',
@@ -63,7 +56,7 @@ export const WELCOME_SHAPE: BotModule = {
       help: 'Empty sends none.',
       vars: [...MEMBER_SLOTS, 'welcome_card'],
     }),
-    leaveChannel: text('Goodbye channel'),
+    leaveChannel: textChannel('Goodbye channel'),
     leaveMessage: messageField('Goodbye message', { vars: MEMBER_SLOTS, content: '{name} left the server.' }),
     card: {
       type: 'group',
@@ -148,7 +141,7 @@ export const LEVELS_SHAPE: BotModule = {
         { value: 'dm', label: 'In a direct message' },
       ],
     },
-    announceChannel: text('Level-up channel'),
+    announceChannel: textChannel('Level-up channel'),
     levelUpPing: { type: 'bool', label: 'Mention the member in the post', default: true },
     levelMessage: messageField('Level-up message', {
       vars: ['user', 'name', 'level', 'server', 'avatar', ...GAME_SLOTS],
@@ -248,7 +241,7 @@ export const ROLEMENUS_SHAPE: BotModule = {
         label: 'Menu',
         fields: {
           name: KEY,
-          channel: text('Channel'),
+          channel: textChannel('Channel'),
           title: { type: 'text', label: 'Title', max: 100, default: 'Pick your roles' },
           description: { type: 'text', label: 'Words', multiline: true, max: 1000, default: '' },
           style: {
@@ -348,6 +341,12 @@ export const ANNOUNCE_SHAPE: BotModule = {
       of: {
         type: 'group',
         label: 'Announcement',
+        clash: ({ at }) => {
+          const [day = '', time] = textOf(at).split(' ');
+          return !time || new Date(`${day}T00:00Z`).toJSON()?.startsWith(day)
+            ? null
+            : { path: 'at', message: 'No calendar has that day.' };
+        },
         fields: {
           name: KEY,
           channels: {
@@ -356,7 +355,7 @@ export const ANNOUNCE_SHAPE: BotModule = {
             help: 'It is posted in each of them.',
             max: ANNOUNCE_CHANNELS_MAX,
             default: [],
-            of: text('Channel'),
+            of: textChannel('Channel'),
           },
           message: messageField('Message', { vars: ['server', 'server_icon'] }),
           mode: {
@@ -398,7 +397,7 @@ export const ANNOUNCE_SHAPE: BotModule = {
             help: 'HH:MM. Once needs the date too: YYYY-MM-DD HH:MM.',
             max: 16,
             default: '12:00',
-            pattern: '(\\d{4}-\\d{2}-\\d{2} )?\\d{2}:\\d{2}',
+            pattern: '(\\d{4}-\\d{2}-\\d{2} )?([01]\\d|2[0-3]):[0-5]\\d',
             patternHelp: 'Use HH:MM, or YYYY-MM-DD HH:MM.',
           },
           weekday: {

@@ -4,6 +4,7 @@ status: live
 code:
   - client/src/platform/art.ts#ART
   - client/src/platform/art.ts#artAt
+  - client/src/platform/fetchArt.ts#fetchArt
   - server/art/wrangler.jsonc
   - server/art/worker.ts
   - server/art/serve.ts#serve
@@ -33,6 +34,12 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   it comes from, the SHA-256 of its bytes and its size. The game asks for a file by its name there (`artAt`).
 - **Named by its bytes.** Each file is served as its hash and its ending, so a name is never reused: a file once
   fetched is kept for good, and art that changes is a new name in the table.
+- **Fetched one way** (`client/src/platform/fetchArt.ts`). A file is whole in hand before anything reads it. One that
+  fails is asked for once more, two seconds later, as the rules' own module is; one that fails again refuses the start
+  with the line that says to check the connection ([[The Game Thread]]). A slow link is never given up while it moves:
+  it has stalled only once no file under way has received a byte for 30 seconds, since some fifty share it as the game
+  starts and one may rightly wait for long. The film and the page's own fonts come as the browser fetches them, and a
+  soldier's own gun as its part of one file (`mission/crew/actorBank.ts`).
 - **The art's Worker** (`server/art/`) serves `/<hash>.<ending>` out of the bucket `stargrim-art`: whole, or the part
   a `Range` asks, as a video seeks by ranges, or not again where the page holds it already. Any page may read it, as
   a video or a texture from another origin must be allowed to be read to be drawn. It only reads; `/health` names
@@ -45,6 +52,9 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   The field portrait and ID both draw from the shared live portrait rig, in blocks of two by two
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]). The deploy checks
   the Worker again after each upload batch and stops if any file is missing ([[Deploying]]).
+- **Its address is reached early.** The art's Worker is another origin than the page's, so the built page names it at
+  the top of its head (`connection` in `vite.config.ts`), and the browser connects as it reads the page, not once the
+  page's code first asks for a file.
 - **Played on this machine.** `npm run dev` serves the art at the page's own `/art` from the staged builds,
   `../sg3-reference` beside the checkout unless `STARGRIM_REFERENCE` names another, as the Worker serves it.
   `python3 -B tools/stargrim/art.py --stage <staged builds>` checks the table against them.
@@ -68,6 +78,9 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   ([[The Opening Film Always Plays]]). It needs Linux on x86-64 with Node, g++ and Python, and takes half a minute.
 - **Freesound's picks** are files of the table too, `freesound/<cue>`, which the `freesound` workflow puts into the
   bucket itself ([[Picking Sounds on Freesound]]).
+- **Kept though nothing shows them**, until the owner says otherwise: two fonts and the seals of the pause menu, and the
+  crew's first atlas (`pause/display`, `pause/signal`, `pause/seals`, `mission/crew/native`). So are the takes a
+  Freesound pick replaces ([[The Score and the Sounds]]).
 - **Licences.** The fonts' licences are served beside them, as files of the art.
 
 The stage command and asset boundaries are in [[Checking the Stargrim Builds]].

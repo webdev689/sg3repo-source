@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commandRecord } from './commandRecord.ts';
+import { enlist } from './crewForTests.ts';
 import { districts } from './districts.ts';
 import { factions, starfarerHead } from './portrait.ts';
 import { inspectRecruitBoard, recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
@@ -27,16 +28,16 @@ function storage() {
   const saved = () => JSON.parse(data.get(primary)!) as Roster;
   const show = (action?: RecruitAction, time = midnight, faction: RecruitFaction = 'Crimson') =>
     recruitDesk(open, commander, faction, time, action);
-  const pledge = () => show({ kind: 'pledge', revision: show().revision });
+  const pledge = () => enlist(open, commander, 'Crimson', midnight);
   return { data, open, saved, show, pledge };
 }
 
 test('Sol Court applicants retain the published seed streams, statements, portraits and field traits', () => {
   // Portable Recruits v2, newRoster('Mercer',12345), pledge('Crimson').
-  const { data, show, saved } = storage();
+  const { data, open, show, saved } = storage();
   data.set(legacy, JSON.stringify({ ...newRoster(commander), seed: 12345 }));
   const draft = show(undefined, 0);
-  const list = show({ kind: 'pledge', revision: draft.revision }, 0);
+  const list = enlist(open, commander, 'Crimson', 0);
   assert.deepEqual(list.candidates, draft.candidates);
   assert.deepEqual(
     list.candidates.map((person) => [person.id, person.name, person.call, person.seed]),
@@ -105,7 +106,7 @@ test('visiting every envoy leaves the account alone and presents six distinct re
 });
 
 test('a pledge sticks, a single pin survives vacancies and the oldest unpinned pair rotate once per UTC day', () => {
-  const { data, pledge, show } = storage();
+  const { data, open, pledge, show } = storage();
   const list = pledge(),
     pin = list.candidates[0]!,
     next = list.candidates[1]!;
@@ -116,7 +117,7 @@ test('a pledge sticks, a single pin survives vacancies and the oldest unpinned p
   const visiting = show(undefined, midnight, 'Jovian');
   assert.equal(visiting.pledge, 'Crimson');
   assert.equal(visiting.pinned, '');
-  assert.throws(() => show({ kind: 'pledge', revision: visiting.revision }, midnight, 'Jovian'), /permanent/);
+  assert.throws(() => enlist(open, commander, 'Jovian', midnight), /permanent/);
   assert.throws(
     () => show({ kind: 'pin', id: visiting.candidates[0]!.id, revision: visiting.revision }, midnight, 'Jovian'),
     /pledged/,

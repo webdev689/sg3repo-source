@@ -122,7 +122,7 @@ test('the hourly clock takes a forgotten server’s pictures out of the bucket, 
   assert.deepEqual(told?.body, { guildIds: ['gone'] }, 'the Gateway is told to forget it too');
 });
 
-test('the Gateway forgets a server it is told to: its messages, members, voice seats and invites; others stay', async () => {
+test('the Gateway forgets a server it is told to: its messages, members, voice seats, invites and threads; others stay', async () => {
   const sql = fakeSql();
   const storage = {
     sql,
@@ -138,6 +138,7 @@ test('the Gateway forgets a server it is told to: its messages, members, voice s
     gateway.cache.putMember(guildId, 'u', { nick: 'nick', roles: ['r'] });
     gateway.cache.putVoice(guildId, 'u', 'c', 1);
     gateway.cache.putInvites(guildId, [{ code: 'code', uses: 1, inviterId: 'u' }], 1);
+    gateway.cache.putThread(`t-${guildId}`, guildId, 'c');
   }
   const told = { method: 'POST', body: JSON.stringify({ guildIds: ['gone'] }) };
   assert.equal((await gateway.fetch(new Request('https://gateway/forget', told))).status, 200);
@@ -145,7 +146,7 @@ test('the Gateway forgets a server it is told to: its messages, members, voice s
     .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
     .toArray()
     .map((row) => String(row.name));
-  assert.equal(tables.length, 5);
+  assert.equal(tables.length, 6);
   const count = (table: string, guildId: string) =>
     Number(sql.exec(`SELECT COUNT(*) AS n FROM ${table} WHERE guild_id = ?`, guildId).toArray()[0]?.n);
   for (const table of tables) {

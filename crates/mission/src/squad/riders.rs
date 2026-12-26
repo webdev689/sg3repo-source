@@ -119,8 +119,7 @@ impl Run {
     pub(super) fn get_out(&mut self, at: usize) {
         let Some(seat) = self.squad.as_mut().and_then(|squad| squad.mates[at].seat.take()) else { return };
         let Some(car) = self.vehicle(seat.car).copied() else { return };
-        let [x, z] = self.step_out(&car, seat.chair);
-        let height = self.floor(x, z);
+        let [x, height, z] = self.step_out(&car, seat.chair);
         let Some(squad) = &mut self.squad else { return };
         let mate = &mut squad.mates[at];
         let me = &mut mate.body;

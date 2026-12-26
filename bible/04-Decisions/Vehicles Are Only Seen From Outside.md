@@ -21,7 +21,7 @@ Each is the owner's to change.
 | Which seats | Every one: the driver's, the gunner's and the passengers' |
 | A view from the hood, or through a sight on the roof | Counts as first person. Aiming brings the outside view closer instead |
 | With a wall close behind | The lens rises over the vehicle, and never drops into the cabin |
-| The cabin, its dials and the hands on its controls | Not modelled for a new vehicle, and left out when the Panther comes over: nothing shows them |
+| The cabin, its dials and the hands on its controls | Nothing is seen from inside. A Panther that was called down shows its cabin through its clear windows ([[Called Vehicles]]); a Meerkat has none |
 | The vessel and the shuttles, which players walk about in | Not vehicles here. They stay in first person |
 
 Links: [[How the World Is Drawn]], [[Carrying Someone Is Always in Third Person]],

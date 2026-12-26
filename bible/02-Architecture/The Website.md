@@ -14,6 +14,7 @@ code:
   - tools/stargrim/atlas.mjs.in
   - tools/stargrim/check_site.py
   - server/site/_headers
+  - tools/site/pictures.ts
   - eslint.config.js
 ---
 # The Website
@@ -33,6 +34,14 @@ gameplay, its universe, its factions and its media, and says where its developme
   builds `film/planets.json` with `atlas.mjs.in`. It shows geography only. The game owns the live front.
 - **The press library** lists downloads and their sizes in `files.json`. The deploy checks the staged files, previews,
   captions and the contents of the press kit before publishing.
+- **The Archive's five clips and some of its stills** show early builds and their words. Recording them again from the
+  present game takes a new pack.
+- **The deploy gives each picture of the press library a small thumbnail** (`tools/site/pictures.ts`). The staged list
+  alone names them, so the page in `site/` works with the packs as they are, and what a visitor saves is a pack's own
+  file.
+- **A browser keeps its media, and the launcher's, for a day** (`_headers`), and asks for the pages, the scripts and the
+  styles again on each visit. A new pack that must show at once brings new file names. The sprites and the atlas's
+  `planets.json` are asked for again too, as the page reads them by code that must match them.
 - **Its words** say what the game is, its goal, how it is built and what plays now, from the owner's
   [[Game Design]] and the [[Hand-off]]; the design's author appendix stays off it.
 - **Its foot links the Discord bot's panel** at `/panel/`, a page of its own ([[The Discord Bot]]).

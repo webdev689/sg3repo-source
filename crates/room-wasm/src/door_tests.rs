@@ -59,7 +59,8 @@ impl Browser {
         Browser { player, prints: vec![run.fingerprint()], run, sent: Vec::new(), saved: None }
     }
 
-    /// Plays a tick as the page does: its own run first, then the newest 8 inputs, as a page on a lossy link sends.
+    /// Plays a tick as the page does, its own run first. It sends the newest 8 inputs where a page sends one, so that
+    /// the room is seen to pass over those it has.
     fn play(&mut self, tick: mission::Input) {
         self.run.tick(&tick);
         for event in self.run.drain() {

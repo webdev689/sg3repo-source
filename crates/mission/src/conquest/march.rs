@@ -366,6 +366,10 @@ impl Conquest {
         let beside = self.soldiers(run, march.side).filter(|other| other.id != foe.id).map(|other| [other.x, other.z]);
         for [x, z] in beside.chain([squad]) {
             let (ax, az) = (at[0] - x, at[1] - z);
+            // Most of an army is nowhere near.
+            if ax.abs() >= SPACING || az.abs() >= SPACING {
+                continue;
+            }
             let gap = hypot(&[ax, az]);
             if gap < SPACING {
                 let push = 1.5 * (SPACING - gap) / max(0.05, gap);

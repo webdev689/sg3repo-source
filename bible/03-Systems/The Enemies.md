@@ -9,6 +9,7 @@ code:
   - crates/mission/src/faction/deployment.rs
   - crates/mission/src/casualty/falls.rs
   - crates/mission/src/foes/bite.rs
+  - crates/mission/src/foes/bulwark.rs
   - crates/mission/src/foes/climb.rs
   - crates/mission/src/foes/throng.rs
   - crates/mission/tests/ranks.rs
@@ -26,6 +27,11 @@ code:
   - tools/stargrim/span_pack.py
   - tools/stargrim/soldier_blade.cjs.in
   - tools/stargrim/soldier-looks.tsv
+  - crates/mission/src/casualty.rs
+  - client/src/mission/hostiles/soldier.ts
+  - client/src/mission/hostiles/aftermath.ts
+  - client/src/mission/hostiles/lying.test.ts
+  - tools/stargrim/dorset-impact.tsv
 ---
 # The Enemies
 
@@ -89,7 +95,20 @@ and `MISSION_CREDITS` in `loot/roll.rs`.
   be turned left for right. The four slow ones come in one.
 - The page loads Dorset's own falls first and the looks and versions behind them. Until those arrive, a soldier falls in
   the plain look.
-- With Blood effects off the same looks and versions fall whole ([[With Blood Effects Off, Soldiers Fall Whole]]).
+- **Dorset casualties** start with the mission's impact location and damage. The Sentry rig hands off to one of
+  sixteen Deaths v2 motions in eight directions at 20 Hz. A second hit during a long reaction uses the moving joints
+  from `tools/stargrim/dorset-impact.tsv`. It can end the reaction once, while the Sentry follows its original throw.
+  The mission owns settled drips. The renderer handles wounds and wet boot prints.
+- **A soldier's picture** lies over his blood and over the highest ground it covers, a crater's rim or the transmat's
+  pad, while his shadow and the blood follow the ground itself (`footed`, `rising` and `groundAt` in
+  `scene/level.ts`). The part of a fallen soldier's picture below its ground line is folded out over the ground
+  (`billboard` in `render/geometry.ts`), so his blood, rifle and limbs lie flat from any distance. The dead Lattice
+  lie the same way.
+- **A fall's sound** is the owner's pick, played from the body
+  ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]).
+- **With Blood effects off** the same looks and versions fall whole: the kit's own bloodless drawing of each fall
+  plays instead, a file fetched only then, and a finishing shot takes no limb
+  ([[With Blood Effects Off, Soldiers Fall Whole]]).
 
 ### The Lattice
 
@@ -116,8 +135,21 @@ and `MISSION_CREDITS` in `loot/roll.rs`.
 
 - No enemy comes as an Elite.
 - A shot's warning is seen and not heard, but for the sounds each gun already made.
-- Measured offline with 110 soldiers up: the rules take 0.15 ms a tick and the state is 88 KB. Unpacked, the soldiers
-  and their falls take about 97 MB of the page's memory, which no phone has been tried with.
+- Measured offline with 110 soldiers up: the rules take 0.15 ms a tick and the state is 88 KB.
+- Unpacked, Dorset's soldiers and their falls take about 97 MB of the page's memory, and another faction's 49 to 56.
+  Dorset's are always kept, as they stand in for an army still loading. A [[Conquest]] loads the two armies that fight
+  in it as it is planned, and each landing lets go of any other (`armies.ts`). So one under way takes 206 MB at most,
+  and while one is planned all four armies can be held, about 255 MB, until the squad lands. No phone has been tried
+  with either.
 - Measured offline with a scripted shooter who strafes in the open and never takes cover, 24 fights each on the normal
   difficulty: a poor shot lives through the relays' guard in 20 and an average or good one in all, and at least 23
   live through the Siege. With the 68 soldiers of before, all did.
+- No one has said yet how these are in play: enemies who climb, whose way up was seen only in still frames
+  ([[Adaptive Navigation]] says where they get to), so how much harder they make a hold is not known; the ranks of
+  soldiers and Lattice, their aim lines, blades and looks, and soldiers who fall with Blood effects off, all drawn by
+  the game's own code in a browser; and riflemen who hold their distance
+  ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
+- The scripted pilot wins the relays' horde. How hard it is for a person, and how it runs on a phone or a real graphics
+  card, is not known.
+- What a kill leaves on a mission is tested offline only, and so is the intro's ammo case, whose picture was drawn
+  outside the game ([[Enemies in the Intro Rarely Drop Ammo]]).

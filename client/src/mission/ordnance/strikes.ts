@@ -6,7 +6,7 @@ import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
 import type { G } from '../render/g.ts';
 import { AIR } from '../render/focus.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
-import { MOST, STRIKE_AT } from '../render/strikeGround.ts';
+import { MOST, STRIKE_AT, touched } from '../render/strikeGround.ts';
 import type { Host, Run } from '../run.ts';
 import type { Arms } from '../scene/elsewhere.ts';
 import type { Field } from '../scene/frame.ts';
@@ -207,6 +207,7 @@ export class Strikes {
     moments.flames.draw(run.fire, alight, t, comfort.steady, run.company?.seat ?? 0, nozzle);
     moments.draw(t);
     moments.scars.upload();
+    uniform[STRIKE_AT.touched] = touched(uniform, moments.scars.burnt);
   }
   /** Hot air over the nearest of what burns bends what is behind it, unless the player keeps the picture still. */
   private shimmer({ g, comfort }: Scene, lit: readonly Lamp[], beams: readonly Lamp[], t: number): void {
@@ -457,5 +458,3 @@ function burning(run: Run, { body }: Scene): Alight[] {
   }
   return out;
 }
-/** How much brighter than the world the white of a blast is, 0 to 1: the display lays it over everything. */
-export const whiteOf = (strikes: Strikes | null): number => strikes?.moments.white ?? 0;

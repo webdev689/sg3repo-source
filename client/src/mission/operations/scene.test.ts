@@ -3,14 +3,15 @@ import { test } from 'node:test';
 import { pantherHeading } from './escorts.ts';
 import { SKY_WORLDS } from '../../platform/skyCatalog.ts';
 import type { Camera, FieldG, Point } from '../render/g.ts';
-import { generateOperation } from './layout.ts';
+import { gridOf } from './land.ts';
 import { provinces } from './provinces.ts';
+import { generateRegion } from './regions.ts';
 import { forecast, operationScene } from './scene.ts';
 
 const camera: Camera = { x: 0, y: 48, z: 0, yaw: 0, pitch: 0 };
 
 test('each world retains its chart sky as the front passes and visibility falls', () => {
-  const terrain = generateOperation(provinces[1], 1041);
+  const terrain = generateRegion(provinces[1], 1041);
   for (const province of provinces) {
     const op = { ...terrain, province };
     const clear = forecast(op, camera, 0, 0),
@@ -26,7 +27,7 @@ test('each world retains its chart sky as the front passes and visibility falls'
 });
 
 test('turning in place keeps snowflakes in the overlapping part of both views', () => {
-  const op = generateOperation(provinces[1], 1041),
+  const op = generateRegion(provinces[1], 1041),
     draw = operationScene(op);
   function snow(yaw: number) {
     const vertices: Point[] = [];
@@ -51,7 +52,7 @@ test('turning in place keeps snowflakes in the overlapping part of both views', 
 });
 
 test('portrait, wide and downward views retain tiles beneath the camera and preserve the identity of the terrain', () => {
-  const op = generateOperation(provinces[0], 7314);
+  const op = generateRegion(provinces[0], 7314);
   const draw = operationScene(op);
   function coverage(width: number, height: number, pitch: number, yaw: number, locked: boolean) {
     const tiles = new Map<string, string>();
@@ -64,7 +65,7 @@ test('portrait, wide and downward views retain tiles beneath the camera and pres
         if (locked) assert.equal(c.atmosphere?.weather?.lightning, 0);
       },
       cache(k, _draw, _rev, kind) {
-        if (k.startsWith('ops-cell') && kind !== 'light') tiles.set(k, kind ?? 'both');
+        if (k.startsWith('ops-cell') && kind !== 'light' && kind !== 'unseen') tiles.set(k, kind ?? 'both');
       },
       viewport() {
         return [width, height];
@@ -81,11 +82,80 @@ test('portrait, wide and downward views retain tiles beneath the camera and pres
   const c = coverage(800, 450, -1.565, Math.PI, false);
   assert.ok(a.key.length > 0);
   assert.equal(a.key, b.key);
-  for (const k of ['ops-cell65', 'ops-cell66', 'ops-cell77', 'ops-cell78']) {
+  for (const k of ['ops-cell119', 'ops-cell120', 'ops-cell135', 'ops-cell136']) {
     assert.equal(a.tiles.get(k), 'both');
     assert.equal(b.tiles.get(k), 'both');
   }
   for (const k of c.tiles.keys()) assert.ok(b.tiles.has(k), k);
+});
+
+test('a step aside and back rebuilds no ground twice, and a walk away and back brings its detail again', () => {
+  const op = generateRegion(provinces[0], 7314);
+  const draw = operationScene(op);
+  const looks = new Map<string, string[]>();
+  const g: Partial<FieldG> = {
+    ...{ cam: camera, begin() {}, tri() {}, sprite() {}, end() {} },
+    cache(key, _draw, revision = '') {
+      const seen = looks.get(key) ?? [];
+      looks.set(key, seen);
+      if (key.startsWith('ops-cell') && seen.at(-1) !== revision) seen.push(revision);
+    },
+  };
+  // From high up, looking down, where the whole of the region is asked for, a line of cells lies 542 m to the east.
+  const at = (x: number) => draw(g as FieldG, { ...camera, x, y: 900, pitch: -1.5 }, 35, 0);
+  const changed = () => [...looks.values()].map(({ length }) => length - 1).filter((times) => times > 0);
+  const [line] = Array.from({ length: 200 }, (_, x) => x).filter((x) => {
+    looks.clear();
+    for (const step of [x, x + 3]) at(step);
+    return changed().length > 0;
+  });
+  assert.ok(line !== undefined);
+  looks.clear();
+  for (let i = 0; i < 20; i++) at(line + 3 * (i % 2));
+  assert.deepEqual(
+    [...new Set(changed())].filter((times) => times > 1),
+    [],
+  );
+  looks.clear();
+  for (const x of [line - 40, line + 40, line - 40]) at(x);
+  assert.ok(changed().every((times) => times <= 2) && changed().includes(2));
+});
+
+test('the ground behind the eye is made a square a frame, nearest first, until turning round makes nothing', () => {
+  const op = generateRegion(provinces[0], 7314),
+    draw = operationScene(op);
+  const looks = new Map<string, string>();
+  let made: { id: number; unseen: boolean }[] = [];
+  const g: Partial<FieldG> = {
+    ...{ cam: camera, begin() {}, tri() {}, sprite() {}, end() {} },
+    cache(key, _draw, revision = '', usage) {
+      if (!key.startsWith('ops-cell') || looks.get(key) === revision) return;
+      looks.set(key, revision);
+      made.push({ id: Number(key.slice(8)), unseen: usage === 'unseen' });
+    },
+  };
+  const frame = (yaw: number) => {
+    made = [];
+    draw(g as FieldG, { ...camera, yaw }, 35, 0);
+    return made;
+  };
+  assert.ok(frame(0).length > 10 && made.every(({ unseen }) => !unseen), 'what is in view is all there at once');
+  const behind: number[] = [];
+  while (frame(0).length) {
+    assert.deepEqual([made.length, made[0]!.unseen], [1, true]);
+    behind.push(made[0]!.id);
+    assert.ok(behind.length <= 256);
+  }
+  assert.ok(behind.length > 10);
+  const { count, extent } = gridOf(op),
+    wide = (count - 1) / 32,
+    middle = (n: number) => (n + 0.5) * 128 - extent,
+    far = behind.map((id) => Math.hypot(middle(id % wide), middle(Math.floor(id / wide))));
+  assert.deepEqual(
+    far,
+    far.toSorted((a, b) => a - b),
+  );
+  for (let turn = 1; turn < 40; turn++) assert.equal(frame((turn * Math.PI) / 20).length, 0);
 });
 
 test('Panther views hold their silhouette at a sector boundary and advance across the wrap', () => {

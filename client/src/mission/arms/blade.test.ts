@@ -378,4 +378,4 @@ if (stage) {
     assert.deepEqual(palette(null), palette(empty));
     assert.notDeepEqual(palette(null), palette(empty.fill(0xffaabbcc)));
   });
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

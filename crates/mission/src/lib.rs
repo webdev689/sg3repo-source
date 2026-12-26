@@ -1,8 +1,9 @@
 //! The Hollow Orbit's mission: the reference's `logic.js`, `createRun(profile, hooks)`, translated rule for rule. A
 //! [`Run`] steps at the game's fixed 60 Hz tick with what the player holds and looks at, applies the commands and the
 //! forms' entries a tick carries, and says what the reference's hooks heard as [`Event`]s. Its maths is JavaScript's
-//! where JavaScript's is exact and `libm`'s elsewhere, so it gives the same result to the bit wherever it runs,
-//! natively in a room or as WebAssembly in a page; its state reads as JSON under the reference's own names.
+//! where JavaScript's is exact, the machine's for a square root (`roots`) and `libm`'s elsewhere, so it gives the same
+//! result to the bit wherever it runs, natively in a room or as WebAssembly in a page; its state reads as JSON under
+//! the reference's own names.
 #![cfg_attr(not(test), no_std)]
 
 extern crate alloc;

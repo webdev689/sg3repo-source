@@ -5,8 +5,9 @@
 import type { Picture, Point } from '../render/g.ts';
 import { Arms } from './elsewhere.ts';
 import { g } from './frame.ts';
+import { groundStamp } from './groundStamp.ts';
 import { atan2, cos, ease, hypot, pi, sin } from './shared.ts';
-import { floorStamp, groundStamp, hashFloat } from './effects.ts';
+import { floorStamp, hashFloat } from './smoke.ts';
 
 /** What a link brings: its name, its picture, and how high the ground under it is, where that is open country. */
 export interface Brought {

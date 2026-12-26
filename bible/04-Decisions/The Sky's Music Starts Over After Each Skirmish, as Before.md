@@ -24,4 +24,4 @@ took this one, with before and after on a listening page.
 |---|---|
 | The theme starts on the battle music's next bar line, at most 2.4 s later, instead of at once | The battle's last bar is played whole, so no beat is cut short |
 
-Links: [[The Hollow Orbit's Parts]], [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]
+Links: [[The Score and the Sounds]], [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]

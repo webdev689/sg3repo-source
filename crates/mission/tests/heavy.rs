@@ -333,7 +333,7 @@ fn two_runs_given_the_same_keys_stay_alike() {
         hold(&mut rig, FIRE, 1.);
         take(&mut rig, LOBBER);
         hold(&mut rig, FIRE, 1.4);
-        rig.run.state_json()
+        (rig.run.state_json(), rig.run.fingerprint())
     };
     assert_eq!(play(), play());
 }

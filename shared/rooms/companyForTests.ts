@@ -50,9 +50,10 @@ export interface SeenState {
   };
 }
 
-const words = (json: string): Uint8Array => {
+/** What a page says of where it is and what it would do, as it sends it. */
+export const sayBytes = (say: Say): Uint8Array => {
   const builder = new Builder(256);
-  const said = Said.createSay(builder, builder.createString(json));
+  const said = Said.createSay(builder, builder.createString(JSON.stringify(say)));
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Say, said));
   return builder.asUint8Array().slice();
 };
@@ -66,6 +67,8 @@ const turnsBytes = (turns: Uint8Array): Uint8Array => {
 export class CompanyPage {
   rally: Rally | undefined;
   closed: number | null = null;
+  /** How many bytes each message of the room's had. */
+  readonly sizes: number[] = [];
   /** The ground the room sent, where the page's own was another. */
   sent: FlownGround | undefined;
   /** The mission the page is on, once it has its ground. */
@@ -88,7 +91,7 @@ export class CompanyPage {
   /** Says what has changed, or, with nothing changed, that the page is still there. */
   says(change: Partial<Say> = {}): void {
     this.say = { ...this.say, ...change };
-    this.host.message(this.socket, words(JSON.stringify(this.say)));
+    this.host.message(this.socket, sayBytes(this.say));
   }
 
   leaves(): void {
@@ -144,6 +147,7 @@ export class CompanyPage {
   }
 
   private hear(bytes: Uint8Array): void {
+    this.sizes.push(bytes.length);
     const message = FromRoom.getRootAsFromRoom(new ByteBuffer(bytes.slice()));
     const [rally, ground, frames] = [new Rallied(), new Ground(), new Frames()];
     if (message.bodyType() === FromRoomBody.Rally && message.body(rally))

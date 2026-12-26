@@ -65,6 +65,20 @@ test('a deflected shot does not make a wound and a blast moves contacts away fro
   assert.equal(field.spray[0]?.tier, 3);
 });
 
+test('a long fight keeps the pools of whoever fell last and of every body still there', () => {
+  const field = new Trauma();
+  const body = (id: number) => ({ ...target, id, kind: 'soldier', hp: 0, x: 3 * id, age: 5 }) as MissionEnemy;
+  for (let id = 2; id <= 700; id++) field.advance({ ...sample, t: id, trace: null, host: [body(1), body(id)] });
+  assert.equal(field.pools.size, 256);
+  assert.ok(field.pools.has(1) && field.pools.has(700) && !field.pools.has(3));
+  const crowd = Array.from({ length: 300 }, (_, i) => body(1000 + i));
+  for (const t of [800, 801]) field.advance({ ...sample, t, trace: null, host: crowd });
+  assert.deepEqual(
+    [...field.pools.keys()],
+    crowd.map(({ id }) => id),
+  );
+});
+
 test('a wet step leaves three progressively lighter prints on the same boot and dry remains transfer nothing', () => {
   for (const age of [-0.25, 2, dryTime + 1]) {
     const field = new Trauma();

@@ -93,8 +93,9 @@ export type ScoreCommand =
       readonly pan?: number;
     }
   | { readonly kind: 'blurbMove'; readonly gain: number; readonly pan: number }
-  /** A number is a position in the flight score, in seconds. */
-  | { readonly kind: 'home'; readonly action: 'prepare' | 'transmit' | 'stop' | number }
+  /** `prepare` readies the flight down to the city and the city, `court` the city alone. A number is a position in the
+   *  flight's score, in seconds. */
+  | { readonly kind: 'home'; readonly action: 'prepare' | 'court' | 'transmit' | 'stop' | number }
   | { readonly kind: 'cue'; readonly name: string }
   /** The planet a mission is on, whose music is made ready; or none any more. */
   | { readonly kind: 'planet'; readonly planet: PlanetMusic | null }
@@ -223,7 +224,6 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly title?: number;
   /** The checkpoint the profile is saved at. */
   readonly save: string;
-  readonly storable: boolean;
   readonly practice: boolean;
   readonly drill: boolean;
   /** Whether the player last played by touch, or by pad. */
@@ -287,9 +287,8 @@ export interface Paused extends Partial<ServiceReadings> {
 /** A menu The Hollow Orbit shows, with the state it shows. */
 export type Menu =
   | FoundryMenu
-  /** Registration: whether progress can be kept in this browser. */
-  /** `discord`: Discord keeps the account already, so its callsign alone is asked. */
-  | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean; readonly discord: boolean }
+  /** Registration. `discord`: Discord keeps the account already, so its callsign alone is asked. */
+  | { readonly kind: 'account'; readonly online: boolean; readonly discord: boolean }
   | OperationsMenu
   /** Registry values are provisional until the player commissions the ship. */
   | {
@@ -442,7 +441,7 @@ export type Choice =
   /** The pause menu closes: Resume, its Escape or P, or the pad's B or Start. */
   | { readonly kind: 'resume' }
   /** Resume the mission with a request for the carried weapon. */
-  | { readonly kind: 'packAction'; readonly action: 'primary' | 'secondary' | 'reload' }
+  | { readonly kind: 'packAction'; readonly action: 'primary' | 'reload' }
   /** The pause menu's Save & title (Back to title in practice). */
   | { readonly kind: 'saveTitle' }
   /** Save, and back to the title's commander screen for another commander. */
@@ -487,6 +486,8 @@ export type ToGame =
       readonly faction: RecruitFaction | null;
     }
   | Asked<GameCalls>
+  /** Before the start: whether the opening's film can spare the link for what the game boots with. */
+  | { readonly kind: 'preload'; readonly comes: boolean }
   | { readonly kind: 'view'; readonly view: View }
   /** The input since the last, and the pad where it changed: null as the last pad goes. */
   | { readonly kind: 'input'; readonly events: readonly InputEvent[]; readonly pad?: Pad | null }

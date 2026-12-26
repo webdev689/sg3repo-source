@@ -36,6 +36,12 @@ export class Scars {
     this.layer.scars.fill(0);
     this.dirty.fill(1);
   }
+  /** Whether any burn lies on the ground it holds, where the player may see it. */
+  get burnt(): boolean {
+    const [x, z] = this.centre;
+    // A burn paints up to three texels past its reach.
+    return this.burns.some((one) => max(abs(one.x - x), abs(one.z - z)) < Scars.reach + one.reach + 1);
+  }
   /** The middle of the ground it holds, in metres. */
   get centre(): readonly [number, number] {
     return [this.middle[0] / SCAR_FINE, this.middle[1] / SCAR_FINE];

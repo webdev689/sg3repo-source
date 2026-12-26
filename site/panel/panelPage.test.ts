@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { moduleOf } from '../../server/bot/law/modules.ts';
+import { defaults } from '../../server/bot/law/settings.ts';
 import { FakeElement, boxFor, buttonsNamed, settle, withDocument } from './domForTests.ts';
 import { BOT_ORIGIN, TOKEN_KEY } from './panelApi.ts';
 import { startPanel } from './panelMain.ts';
@@ -314,6 +316,23 @@ test("the server layout's page is its plan and its build, with no settings to sa
   }, world.globals);
 });
 
+test("the servers' list says how many Discord did not answer for, so a server left out is not taken for lost", async () => {
+  let unchecked = 2;
+  const guilds = [{ id: SERVER_A, name: 'Raum Station', level: 'moderator' }];
+  const world = browser('', () => ({ user: { username: 'ann' }, guilds, unchecked }), 'panel-token');
+  await withDocument(async () => {
+    const root = new FakeElement('div');
+    startPanel(root as unknown as HTMLElement);
+    await settle();
+    assert.match(textOf(root), /Raum Station.*Discord did not answer for 2 more servers\. Try again in a minute\./);
+    unchecked = 0;
+    world.move('#');
+    await settle();
+    assert.match(textOf(root), /Raum Station/);
+    assert.doesNotMatch(textOf(root), /did not answer/);
+  }, world.globals);
+});
+
 test('a sign-in that came back refused says why in words and clears the address', async () => {
   const world = browser('#error=denied', () => ({}));
   await withDocument(async () => {
@@ -424,6 +443,135 @@ test('a page with changes not saved asks before it is left or signed out of, and
     await settle(10);
     assert.equal(world.confirms.asked.length, 3);
     assert.match(textOf(root), /Your servers/, 'a yes leaves');
+  }, world.globals);
+});
+
+/** What the bot answers for a server page, and for a module's page with its settings at their defaults. */
+const OVERVIEW = {
+  guild: { id: SERVER_A, name: 'Raum Station', icon: null, memberCount: 12 },
+  level: 'owner',
+  modules: [],
+  channels: [],
+  roles: [],
+};
+const savedOf = (moduleId: string) => ({
+  config: defaults(moduleOf(moduleId)?.schema ?? assert.fail(moduleId)),
+  enabled: true,
+  rev: 0,
+  canEdit: true,
+});
+
+test('a restart that answers after the owner moved on to a module leaves what they typed there', async () => {
+  let release: ((answer: unknown) => void) | undefined;
+  const world = browser(
+    '',
+    (path) => {
+      if (path === '/v1/panel/me') return { user: { username: 'ann' }, owner: true, guilds: [] };
+      if (path === '/v1/panel/gateway') return new Promise((resolve) => (release = resolve));
+      return path === `/v1/panel/g/${SERVER_A}` ? OVERVIEW : savedOf('core');
+    },
+    'panel-token',
+  );
+  await withDocument(async () => {
+    const root = new FakeElement('div');
+    startPanel(root as unknown as HTMLElement);
+    await settle();
+    world.move(`#g=${SERVER_A}`);
+    await settle(10);
+    buttonsNamed(root, 'Restart')[0]?.click();
+    world.move(`#g=${SERVER_A}&m=core`);
+    await settle(10);
+    boxFor(root, 'Card color')?.type('#123456');
+    assert.ok(release, 'the restart is on its way');
+    release({ ok: true });
+    await settle(10);
+    assert.equal(boxFor(root, 'Card color')?.value, '#123456');
+  }, world.globals);
+});
+
+test("a table can be read again, an act that works reads the open ones again, and a save is told in the page's note", async () => {
+  let state = 'Ends soon';
+  let answers = true;
+  const older = { rows: [{ prize: 'Second', state: 'Ended' }] };
+  let late: ((answer: unknown) => void) | undefined;
+  let slow = false;
+  const listed = `/v1/panel/g/${SERVER_A}/m/giveaways/v/list`;
+  const world = browser(
+    `#g=${SERVER_A}&m=giveaways`,
+    (path, init) => {
+      if (path === '/v1/panel/me') return { user: { username: 'ann' }, guilds: [] };
+      if (path === `/v1/panel/g/${SERVER_A}`) return OVERVIEW;
+      if (path === listed) return { rows: [{ prize: 'First', state }], next: 'before=1' };
+      if (path === `${listed}?before=1`) return slow ? new Promise((resolve) => (late = resolve)) : older;
+      if (path.includes('/a/')) {
+        if (!answers) return new Response(JSON.stringify({ ok: false, message: 'Not now.' }), { status: 400 });
+        state = 'Ended';
+        return { ok: true, message: 'Drawn: 1 winner.' };
+      }
+      return init.method === 'PUT' ? { ...savedOf('giveaways'), rev: 1 } : savedOf('giveaways');
+    },
+    'panel-token',
+  );
+  await withDocument(async () => {
+    const root = new FakeElement('div');
+    startPanel(root as unknown as HTMLElement);
+    await settle(10);
+    const press = async (name: string): Promise<void> => {
+      buttonsNamed(root, name)[0]?.click();
+      await settle();
+    };
+    const reads = (): number => world.calls.filter((call) => call.path.startsWith(listed)).length;
+    const rows = (): string[] =>
+      root.findAll((node) => node.tagName === 'TR' && node.children[0]?.tagName === 'TD').map(textOf);
+    const end = moduleOf('giveaways')?.actions?.find((action) => action.id === 'end')?.label ?? assert.fail();
+    await press(end);
+    assert.equal(reads(), 0, 'a table no one opened is not read');
+    state = 'Ends soon';
+    await press('Show');
+    await press('More');
+    assert.deepEqual([rows().length, buttonsNamed(root, 'More').length], [2, 0]);
+    await press('Refresh');
+    assert.deepEqual([rows().length, reads()], [1, 3], 'read again from its start');
+    assert.match(rows()[0] ?? '', /Ends soon/);
+    await press(end);
+    assert.match(rows()[0] ?? '', /Ended/);
+    assert.deepEqual([rows().length, reads()], [1, 4]);
+    slow = true;
+    await press('More');
+    await press(end);
+    assert.ok(late, 'the older page is on its way');
+    late(older);
+    await settle();
+    assert.deepEqual([rows().length, reads()], [1, 6], 'an older answer is not added to the table read since');
+    answers = false;
+    await press(end);
+    assert.equal(reads(), 6, 'an act refused changes nothing to read');
+    assert.match(textOf(root), /Never saved: these are the defaults\./);
+    await press('Save');
+    assert.doesNotMatch(textOf(root), /Never saved/);
+    assert.match(textOf(root), /Last saved /);
+  }, world.globals);
+});
+
+test('the audit log offers older entries only from a full page', async () => {
+  const entries = (from: number, count: number) =>
+    Array.from({ length: count }, (_entry, i) => ({ id: from - i, at: 1, actorId: '7', action: 'module.save' }));
+  const world = browser(
+    `#g=${SERVER_A}&audit`,
+    (path) => {
+      if (path === '/v1/panel/me') return { user: { username: 'ann' }, guilds: [] };
+      return { entries: path.endsWith('?before=51') ? entries(50, 49) : entries(100, 50) };
+    },
+    'panel-token',
+  );
+  await withDocument(async () => {
+    const root = new FakeElement('div');
+    startPanel(root as unknown as HTMLElement);
+    await settle(10);
+    buttonsNamed(root, 'Older')[0]?.click();
+    await settle(10);
+    assert.equal(root.findAll((node) => node.tagName === 'TR').length, 50, 'the head and the last forty-nine');
+    assert.deepEqual(buttonsNamed(root, 'Older'), []);
   }, world.globals);
 });
 

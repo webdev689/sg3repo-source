@@ -5,11 +5,13 @@ import type { Arms, DropState, RoundState, VehicleState } from '../../rules/vehi
 import { max, min, mix, type V } from '../field/kit.ts';
 import { wisp } from '../field/paint.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
+import { mastiffDue } from '../mount.ts';
 import type { Point } from '../render/g.ts';
 import { LANDS } from '../vehicles/dropFrame.ts';
 import { cabinReady, insideOf, loadCabin } from '../vehicles/cabin.ts';
 import { JetWash } from '../vehicles/mastiffJets.ts';
 import { Brass } from '../vehicles/mastiffBrass.ts';
+import { readyMastiff } from '../vehicles/mastiffRig.ts';
 import { loadMotors, motors } from '../vehicles/motorPool.ts';
 import { drawFall, landing, tracer } from '../vehicles/rounds.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
@@ -34,7 +36,7 @@ const NAMES: Readonly<Record<Arms, string>> = {
   machine: 'mastiff',
 };
 /** How long each round's tracer is and half how wide, metres, and how fast it drops, as the rules have it. */
-const ROUND = {
+export const ROUND = {
   machine: [2.4, 0.032, 6],
   auto: [3.4, 0.055, 4],
   cannon: [4.6, 0.1, 6],
@@ -45,8 +47,9 @@ const ROUND = {
 const [VEHICLES, AGAIN] = [14, 5];
 let asked = -AGAIN;
 
-/** Has the models come as soon as anyone may need them, and not before. */
+/** Has the models come as soon as anyone may need them, and not before. The Mastiff's are built here, not loaded. */
 function ready(): boolean {
+  if (mastiffDue(run)) readyMastiff();
   if (motors && cabinReady()) return true;
   const { t, brought, falls, vehicles } = run;
   const due =

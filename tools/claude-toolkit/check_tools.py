@@ -425,7 +425,8 @@ def _():
 
 @check('scanners')
 def _():
-    """the pinned gitleaks finds a key planted in a scratch repository's history, and shellcheck names a bad script"""
+    """the pinned gitleaks, with the repository's own rules where it has them, finds a key planted beside an item's
+    name in a scratch repository's history, and nothing else there; shellcheck names a bad script"""
     probs = []
     rc, v = sh(['gitleaks', 'version'])
     if v.strip() != '8.30.0':
@@ -437,13 +438,17 @@ def _():
         tmp = tempfile.mkdtemp()
         try:
             key = 'AKIA' + 'QYLPMN5HHHFPZAM2'  # split so a scan of this repository does not find it here
-            open(tmp + '/k.py', 'w').write(f'aws_access_key_id = "{key}"\n')
-            for c in (['init', '-q'], ['add', 'k.py'], ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'k']):
+            rules = os.path.join(KIT, '../../.gitleaks.toml')
+            item = "key: 'throwable/Frag', " if os.path.exists(rules) else ''    # which only those rules let pass
+            if item:
+                shutil.copy(rules, tmp)
+            open(tmp + '/k.py', 'w').write(f'{item}aws_access_key_id = "{key}"\n')
+            for c in (['init', '-q'], ['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'k']):
                 sh(['git', '-C', tmp] + c)
             os.remove(tmp + '/k.py')     # gone from the tree, still in the history the scan reads
             rc, o = sh(['gitleaks', 'git', '--no-banner', '--redact', tmp])
-            if rc != 1 or 'leaks found' not in o:
-                probs.append(f'gitleaks found no key in a history holding one: {o[-150:]}')
+            if rc != 1 or 'leaks found: 1' not in o:
+                probs.append(f'gitleaks did not find the one key of a history holding one: {o[-150:]}')
             open(tmp + '/s.sh', 'w').write('#!/bin/bash\nrm -rf $1/*\n')
             rc, o = sh(['shellcheck', tmp + '/s.sh'])
             if rc == 0 or 'SC2086' not in o:
@@ -1305,6 +1310,10 @@ def _():
         clip = push({'crates/gear/src/lib.rs': 'fn b() {}\n'}, 'clippy')
         lock = push({'Cargo.lock': '# lock\n'})
         shared = push({'shared/rooms/host.ts': 'export const a = 1;\n'})
+        scripts = [push({f: 'export const a = 1;\n'})[2] for f in ('site/panel/x.ts', 'tools/crawl/run.mjs',
+                                                                    'desktop/src/main.cts', 'desktop/tsconfig.json')]
+        sheet = push({'site/site.css': 'a {}\n'})
+        skipped = push({'bible/a.ts': 'a\n', 'tools/claude-toolkit/a.js': 'a\n'})
         rust_config = [push({f: 'x\n'})[2] for f in ('clippy.toml', 'rustfmt.toml', 'rust-toolchain.toml',
                                                       '.cargo/config.toml', 'crates/gear/to_room.fbs')]
         open(tmp + '/log', 'w').close()
@@ -1324,12 +1333,16 @@ def _():
         and 'clippy' not in plain[2],
         'repo check refusal names it': repo[0] and '`cargo xtask repo` failed' in repo[1],
         'rust: fmt and clippy': rust[0] == 0 and 'cargo fmt --all -- --check' in rust[2]
-        and 'clippy -q --workspace --all-targets --locked -- -D warnings' in rust[2],
+        and 'clippy -q --workspace --all-targets --features mission-wasm/operations --locked -- -D warnings' in rust[2],
         'fmt refusal names cargo fmt --all': fmt[0] and 'Run `cargo fmt --all`' in fmt[1],
         'clippy refusal': clip[0] and 'clippy' in clip[1],
         'Cargo.lock: fmt and clippy': lock[0] == 0 and 'clippy' in lock[2],
         'shared/: Prettier, ESLint and the type check': shared[0] == 0 and 'npm run -s format:check' in shared[2]
         and 'npm run -s lint' in shared[2] and 'npm run -s check:types' in shared[2],
+        'a script in any folder: Prettier, ESLint and the type check': all(
+            f'npm run -s {step}' in ran for step in ('format:check', 'lint', 'check:types') for ran in scripts),
+        'a stylesheet: Prettier alone': 'format:check' in sheet[2] and 'lint' not in sheet[2],
+        'the vault and the kit: no npm': skipped[0] == 0 and 'npm' not in skipped[2],
         "Rust's config and the schemas: fmt and clippy": all('fmt' in ran and 'clippy' in ran for ran in rust_config),
         'a commit not HEAD: refused before any check': rc_old and 'is not its HEAD' in o_old and not ran_old,
         'a worktree push: the checks get no GIT_DIR': 'cargo xtask repo' in tree and '[git_dir=/' not in tree,
@@ -1337,7 +1350,7 @@ def _():
     bad = [k for k, v in checks.items() if not v]
     out('FAIL' if bad else 'PASS', 'push guard gates', f'wrong: {bad}; {(repo[1] + fmt[1] + clip[1] + o_old)[-200:]}' if bad
         else 'runs `cargo xtask repo` on every push, rustfmt and clippy when Rust, its config or a schema changed, and '
-        'Prettier, ESLint and the type check when shared/ changed; refuses a push of a commit '
+        'Prettier, ESLint and the type check when a script in any folder changed; refuses a push of a commit '
         'that is not HEAD; a refusal names the fixing command')
 
 fails = [r for r in results if r[0] == 'FAIL']

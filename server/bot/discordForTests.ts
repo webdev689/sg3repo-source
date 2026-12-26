@@ -71,6 +71,8 @@ export function fakeDiscord(routes: Readonly<Record<string, Route>> = {}, member
     calls.push(call);
     const key = `${call.method} ${call.path}`;
     let route = routes[key] ?? base[key];
+    // an interaction's own answer, drawn over its deferral
+    if (!route && call.method === 'PATCH' && call.path.endsWith('/messages/@original')) route = () => [200, {}];
     const member = /^\/api\/v10\/guilds\/(\d+)\/members\/(\d+)$/.exec(call.path);
     if (!route && call.method === 'GET' && member) {
       const roles = members.get(member[2] ?? '');

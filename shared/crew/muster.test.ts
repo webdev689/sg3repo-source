@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { syncCrew } from './commanderCrew.ts';
 import { crewOwner } from './crewOwner.ts';
-import { muster } from './muster.ts';
+import { muster, mustersAt } from './muster.ts';
 import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
 import { recruitFile } from './recruitSave.ts';
 
@@ -60,6 +60,20 @@ test('a soldier who recovers, or has no gun, cannot go down until then', () => {
   const unfitAt = (when: number) => muster(open, 'Mariner', when)!.crew.map(({ unfit }) => unfit);
   assert.deepEqual(unfitAt(now), ['Recovering', 'No weapon']);
   assert.deepEqual(unfitAt(now + 1), [null, 'No weapon']);
+});
+
+test('a muster kept for a while has whoever is back since, and is the same one where nobody is', () => {
+  const open = vessel(),
+    file = recruitFile(open, 'Mariner'),
+    [first, second] = file.crew!.soldiers;
+  [first!.recoveryUntil, second!.recoveryUntil, second!.weapon] = [now + 10, now + 20, ''];
+  file.write(file.crew!);
+  const kept = muster(open, 'Mariner', now)!;
+  assert.equal(mustersAt(kept, now + 9), kept);
+  for (const later of [now + 10, now + 20])
+    assert.deepEqual(mustersAt(kept, later), muster(open, 'Mariner', later), 'as one read then');
+  const all = mustersAt(kept, now + 20);
+  assert.equal(mustersAt(all, now + 30), all);
 });
 
 test('a commander with no crew musters nobody', () => {

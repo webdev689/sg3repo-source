@@ -328,6 +328,7 @@ if (stage)
       }
     }
   });
+else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
 
 test('adjacent speaking strips keep their full UV spans and their own safe sampling rows', () => {
   // A six-row face and a one-row collar meet at the same physical seam,

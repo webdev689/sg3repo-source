@@ -1,12 +1,13 @@
 //! The run as the page reads it: its state as JSON under the reference's own names (`step`, `p.x`, `host[i].status`,
-//! `hitKind`, ...), and a fingerprint of the same, every number to the bit, so the room and the page can tell they
-//! agree. One writer serves both.
+//! `hitKind`, ...), and a fingerprint of the same and of what no page reads (`Writer::unseen`), every number to the
+//! bit, so the room and the page can tell they agree. One writer serves both.
 
 use crate::json::{Fingerprint, Text, Writer};
-use crate::parts::{Enemy, Frag, Pod, Thrown, Volley};
+use crate::parts::{Enemy, Frag, Mark, Pod, Thrown, Volley};
 use crate::run::Run;
 use crate::support::BOOST;
 use alloc::string::String;
+use alloc::vec::Vec;
 
 /// A number that may not be there, as `null` when it is not.
 fn maybe(out: &mut Writer<'_>, key: &str, value: Option<f64>) {
@@ -56,7 +57,7 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
     out.number("z", foe.z);
     out.whole("id", foe.id);
     if let Some(at) = foe.stagger {
-        out.number("stagger", at);
+        out.unseen(|out| out.number("stagger", at));
     }
     out.number("t", foe.t);
     out.number("appearance", foe.appearance);
@@ -92,7 +93,7 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
         out.number("", part);
     }
     out.close("]");
-    out.whole("round", foe.round);
+    out.unseen(|out| out.whole("round", foe.round));
     out.flag("wind", foe.wind);
     out.flag("dealt", foe.dealt);
     match &foe.volley {
@@ -122,11 +123,11 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
         None => out.null("echo"),
     }
     maybe(out, "shattered", foe.shattered);
-    maybe(out, "lastBreak", foe.last_break.map(f64::from));
+    out.unseen(|out| maybe(out, "lastBreak", foe.last_break.map(f64::from)));
     maybe(out, "downAt", foe.down_at);
-    maybe(out, "killAt", foe.kill_at);
+    out.unseen(|out| maybe(out, "killAt", foe.kill_at));
     maybe(out, "broodId", foe.brood_id.map(f64::from));
-    out.flag("severed", foe.severed);
+    out.unseen(|out| out.flag("severed", foe.severed));
     if let Some(direction) = foe.blade_cut {
         out.text("bladeCut", direction);
     }
@@ -146,17 +147,13 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
         out.open("", "{");
         #[allow(clippy::cast_precision_loss, reason = "a shoulder, 0 or 1")]
         out.number("j", wound.j as f64);
-        for (key, value) in [
-            ("x", wound.x),
-            ("y", wound.y),
-            ("z", wound.z),
-            ("yaw", wound.yaw),
-            ("born", wound.born),
-            ("next", wound.next),
-        ] {
+        for (key, value) in [("x", wound.x), ("y", wound.y), ("z", wound.z), ("yaw", wound.yaw), ("born", wound.born)] {
             out.number(key, value);
         }
-        out.whole("n", wound.n);
+        out.unseen(|out| {
+            out.number("next", wound.next);
+            out.whole("n", wound.n);
+        });
         out.close("}");
     }
     out.close("]");
@@ -260,20 +257,36 @@ impl Run {
     /// The run's state as JSON, under logic.js's names.
     #[must_use]
     pub fn state_json(&self) -> String {
-        let mut text = Text::default();
-        self.write(&mut Writer::new(&mut text));
+        self.written(true)
+    }
+
+    /// The same for a page that keeps the `marks` it read last, which it leaves out where they are still the run's.
+    /// All of them are compared, as a pool grows where it lies.
+    #[must_use]
+    pub fn state_after(&self, marks: &mut Vec<Mark>) -> String {
+        let changed = *marks != self.marks;
+        if changed {
+            marks.clone_from(&self.marks);
+        }
+        self.written(changed)
+    }
+
+    fn written(&self, marks: bool) -> String {
+        // Room for most of them at once, in place of growing to it again each tick.
+        let mut text = Text(String::with_capacity(32 << 10));
+        self.write(&mut Writer::new(&mut text), marks);
         text.0
     }
 
-    /// A fingerprint of everything `state_json` writes, every number by its bits.
+    /// A fingerprint of everything `state_json` writes and of what it leaves out, every number by its bits.
     #[must_use]
     pub fn fingerprint(&self) -> u64 {
         let mut print = Fingerprint::default();
-        self.write(&mut Writer::new(&mut print));
+        self.write(&mut Writer::new(&mut print), true);
         print.0
     }
 
-    pub(crate) fn write(&self, out: &mut Writer<'_>) {
+    pub(crate) fn write(&self, out: &mut Writer<'_>, marks: bool) {
         out.open("", "{");
         out.text("step", self.step.name());
         self.write_rack(out);
@@ -371,10 +384,12 @@ impl Run {
             pod(out, each);
         }
         out.close("]");
-        out.whole("broodCalls", self.brood_calls);
-        out.whole("broodKills", self.brood_kills);
-        out.whole("podsBroken", self.pods_broken);
-        maybe(out, "seededAt", self.seeded_at);
+        out.unseen(|out| {
+            out.whole("broodCalls", self.brood_calls);
+            out.whole("broodKills", self.brood_kills);
+            out.whole("podsBroken", self.pods_broken);
+            maybe(out, "seededAt", self.seeded_at);
+        });
         match &self.note {
             Some(note) => {
                 out.open("note", "{");
@@ -404,20 +419,22 @@ impl Run {
             }
             out.close("]");
         }
-        out.whole("n", self.n);
-        out.open("marks", "[");
-        for mark in &self.marks {
-            out.open("", "{");
-            out.number("x", mark.x);
-            out.number("z", mark.z);
-            out.text("type", mark.kind.name());
-            out.number("radius", mark.radius);
-            out.number("level", mark.level);
-            out.number("seed", f64::from(mark.seed));
-            out.number("born", mark.born);
-            out.close("}");
+        out.unseen(|out| out.whole("n", self.n));
+        if marks {
+            out.open("marks", "[");
+            for mark in &self.marks {
+                out.open("", "{");
+                out.number("x", mark.x);
+                out.number("z", mark.z);
+                out.text("type", mark.kind.name());
+                out.number("radius", mark.radius);
+                out.number("level", mark.level);
+                out.number("seed", f64::from(mark.seed));
+                out.number("born", mark.born);
+                out.close("}");
+            }
+            out.close("]");
         }
-        out.close("]");
         match self.discharge {
             Some(at) => {
                 out.open("discharge", "{");
@@ -436,7 +453,7 @@ impl Run {
                 out.number("born", shock.born);
                 out.number("contactX", shock.contact_x);
                 out.number("contactZ", shock.contact_z);
-                out.number("contactYaw", shock.contact_yaw);
+                out.unseen(|out| out.number("contactYaw", shock.contact_yaw));
                 out.whole("contactMask", shock.contact_mask);
                 out.open("clawHits", "[");
                 for hit in shock.claw_hits {
@@ -463,15 +480,11 @@ impl Run {
             None => out.null("thrown"),
         }
         out.text("respawn", self.respawn.name());
-        for (key, value) in [
-            ("aim", self.aim),
-            ("recoil", self.recoil),
-            ("walk", self.walk),
-            ("stepTimer", self.step_timer),
-            ("door", self.door),
-        ] {
-            out.number(key, value);
-        }
+        out.number("aim", self.aim);
+        out.number("recoil", self.recoil);
+        out.number("walk", self.walk);
+        out.unseen(|out| out.number("stepTimer", self.step_timer));
+        out.number("door", self.door);
         out.whole("kills", self.kills);
         self.loot.write(out);
         out.number("alarm", self.alarm);
@@ -486,8 +499,10 @@ impl Run {
         out.close("}");
         out.number("repair", self.repair);
         maybe(out, "amount", self.amount);
-        out.whole("chain", self.chain);
-        out.number("lastKill", self.last_kill);
+        out.unseen(|out| {
+            out.whole("chain", self.chain);
+            out.number("lastKill", self.last_kill);
+        });
         match &self.frag {
             Some(flying) => frag(out, flying),
             None => out.null("frag"),
@@ -512,8 +527,10 @@ impl Run {
             Some(saved) => saved.write(out, "saved"),
             None => out.null("saved"),
         }
-        out.whole("random", self.random.state);
-        out.whole("scatter", self.scatter.state);
+        out.unseen(|out| {
+            out.whole("random", self.random.state);
+            out.whole("scatter", self.scatter.state);
+        });
         out.close("}");
     }
 }

@@ -2,9 +2,10 @@
 // stays fixed to the world grid while the eye moves. A new window shifts by whole
 // texels, so a stationary fence never slides across its shadow.
 import { SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
+import { type Stamps, timing } from '../../gpu/gpuTimer.ts';
 import { LEAF } from './foliage.ts';
 import type { Camera, Picture } from './g.ts';
-import type { Spec } from './geometry.ts';
+import { type Piece, within } from './pieces.ts';
 import { RAUM_MOON } from '../../platform/skyCatalog.ts';
 
 const size = 2048;
@@ -84,12 +85,24 @@ export function lightWindow(c: Camera) {
   const uv = (x: number, slope: number) => Math.floor((x - (c.y * slope) / 0.84) / stride + 0.5);
   return [uv(c.x, light[0]) * stride, uv(c.z, light[2]) * stride] as const;
 }
-type Casters = { readonly specs: readonly Spec[]; readonly buffer: GPUBuffer | null };
+/** The planes the window lies between, as `sunUV` leans the world onto it. */
+const windowSides = (c: Camera) => {
+  const [u, v] = lightWindow(c),
+    [lx, lz] = [-light[0] / 0.84, -light[2] / 0.84];
+  return [
+    [1, lx, 0, radius - u],
+    [-1, -lx, 0, radius + u],
+    [0, lz, 1, radius - v],
+    [0, -lz, -1, radius + v],
+  ] as const;
+};
+type Casters = { readonly pieces: readonly Piece[]; readonly buffer: GPUBuffer | null };
 export async function fieldShadows(
   device: GPUDevice,
   frame: GPUBindGroupLayout,
   pictures: GPUBindGroupLayout,
   vertices: GPUVertexBufferLayout,
+  stamps: Stamps,
 ) {
   const layout = device.createBindGroupLayout({
     entries: [
@@ -143,24 +156,31 @@ export async function fieldShadows(
     const window = stamp + '/' + lightWindow(c).join();
     if (window === last) return;
     const pass = encoder.beginRenderPass({
+      ...timing(stamps),
       colorAttachments: [],
       depthStencilAttachment: { view, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
     });
     pass.setBindGroup(0, globals);
+    const sides = windowSides(c);
     for (const isLeaf of [false, true]) {
       pass.setPipeline(isLeaf ? leaf : solid);
       for (const b of items) {
         if (!b.buffer) continue;
         pass.setVertexBuffer(0, b.buffer);
-        for (const s of b.specs) {
-          if (isLeaf ? s.mode !== 2 : s.mode !== 0 && s.mode !== 1) continue;
-          if (isLeaf && s.tex) pass.setBindGroup(1, use(s.tex));
-          pass.draw(s.len, 1, s.off);
+        for (const piece of b.pieces) {
+          if (!within(piece, sides)) continue;
+          for (const s of piece.specs) {
+            if (isLeaf ? s.mode !== 2 : s.mode !== 0 && s.mode !== 1) continue;
+            if (isLeaf && s.tex) pass.setBindGroup(1, use(s.tex));
+            pass.draw(s.len, 1, s.off);
+          }
         }
       }
     }
     pass.end();
     last = window;
   }
-  return { group, layout, bake };
+  /** The next frame draws the map again: what is kept under the same names may be another mission's. */
+  const forget = () => void (last = '');
+  return { group, layout, bake, forget };
 }

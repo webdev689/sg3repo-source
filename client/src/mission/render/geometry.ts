@@ -66,10 +66,10 @@ export function rgb(s: Colour): Rgb {
   return c;
 }
 
-/** The camera's basis, as `begin` makes it. */
 /** First person's view, radians high: 103° across a 16∶9 screen. */
 export const EYE_FOV = 1.23;
 
+/** The camera's basis, as `begin` makes it. */
 export function basis(c: Camera): Basis {
   const co = Math.cos(c.yaw),
     si = Math.sin(c.yaw),
@@ -200,14 +200,23 @@ export function v(a: number[], p: Point, c: Rgb, u = 0, t = 0): void {
   a.push(p[0], p[1], p[2], c[0], c[1], c[2], u, t);
 }
 
-/** Two triangles from four corners, the texture's corners at p (0,0), q (1,0), r (1,1) and s (0,1). */
-export function sheet(a: number[], p: Point, q: Point, r: Point, s: Point, c: Rgb): void {
-  v(a, p, c, 0, 0);
-  v(a, q, c, 1, 0);
-  v(a, r, c, 1, 1);
-  v(a, p, c, 0, 0);
-  v(a, r, c, 1, 1);
-  v(a, s, c, 0, 1);
+/** Two triangles from four corners round a texture, or round the part of it between `left`, `top`, `right` and
+ *  `bottom`: p is its left top corner, q the right top one, r the right bottom one and s the left bottom one. */
+export function sheet(
+  a: number[],
+  p: Point,
+  q: Point,
+  r: Point,
+  s: Point,
+  c: Rgb,
+  [left, top, right, bottom]: readonly [number, number, number, number] = [0, 0, 1, 1],
+): void {
+  v(a, p, c, left, top);
+  v(a, q, c, right, top);
+  v(a, r, c, right, bottom);
+  v(a, p, c, left, top);
+  v(a, r, c, right, bottom);
+  v(a, s, c, left, bottom);
 }
 
 /** A sprite `size` across and up, standing at `foot`. The strip of it below `deck` lies at the depth where the eye's

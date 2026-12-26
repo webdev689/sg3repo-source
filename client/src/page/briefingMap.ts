@@ -346,3 +346,29 @@ export function keyMark(pen: Pen, mark: string) {
     gateMark(pen, 24, mark === 'outer' ? 36 : 24, 0, mark === 'inner', 15, 1.7);
   else campMark(...middle, { size: mark as CampSize }, 1.7);
 }
+
+/** Paints on `canvas` what is `shown` now, once a frame at most whatever moved, and again as its size changes. */
+export function mapView(canvas: HTMLCanvasElement, shown: () => Parameters<typeof paintMap>[1] | undefined) {
+  let due = 0;
+  function paint() {
+    due ||= requestAnimationFrame(() => {
+      due = 0;
+      const pen = canvas.getContext('2d'),
+        dense = Math.min(2, window.devicePixelRatio || 1),
+        size = Math.round(canvas.clientWidth * dense),
+        scene = shown();
+      if (!pen || !scene || !size) return;
+      if (canvas.width !== size) canvas.width = canvas.height = size;
+      paintMap(pen, scene, size, dense);
+    });
+  }
+  const resized = new ResizeObserver(paint);
+  resized.observe(canvas);
+  return {
+    paint,
+    stop: () => {
+      resized.disconnect();
+      cancelAnimationFrame(due);
+    },
+  };
+}

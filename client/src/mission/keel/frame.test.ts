@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync } from 'node:zlib';
+import { ART } from '../../platform/art.ts';
+import type { Index } from './pixels.ts';
 import {
   culled,
   type DeckCamera,
   type Group,
-  inflate,
+  joinedDeck,
   look,
   shown,
   VERTEX,
@@ -36,13 +40,6 @@ test('a vertex is 20 bytes: position f32×3, uv unorm16×2 and lighting unorm8×
       [16, 'unorm8x4'],
     ],
   );
-});
-
-test("a ship's gzipped buffer comes back whole", async () => {
-  const bytes = Uint8Array.from({ length: 4000 }, (_, i) => (i * 37) & 255);
-  const stream = new Response(gzipSync(bytes)).body;
-  assert.ok(stream);
-  assert.deepEqual(new Uint8Array(await inflate(stream)), bytes);
 });
 
 test('a basic part goes with the first level fitted, and each level keeps what the ones before it added', () => {
@@ -98,3 +95,29 @@ test('a wider picture than 16∶9 widens the field of view across and keeps it d
   const down = (hfov: number, w: number, h: number) => viewOf({ eye: [0, 0, 0], yaw: 0, pitch: 0, hfov }, w, h, 0)[17]!;
   close([down(widened(51, 1024, 432), 1024, 432)], [down(51, 768, 432)]);
 });
+
+const stage = process.env.STARGRIM_REFERENCE;
+if (stage)
+  test('no part of the joined deck shows the sky it leaves unpainted, nor any other tile it lacks', () => {
+    const read = (name: 'mission/keel/deck' | 'mission/keel/deck-parts') => readFileSync(join(stage, ART[name][0]));
+    const deck = JSON.parse(read('mission/keel/deck-parts').toString()) as { groups: Group[]; atlas: Index };
+    const { groups, atlas } = joinedDeck(deck);
+    assert.deepEqual(
+      Object.keys(deck.atlas.tiles).filter((key) => !atlas.tiles[key]),
+      ['sky'],
+    );
+    const vertices = gunzipSync(read('mission/keel/deck'));
+    const [width, height] = atlas.size;
+    const tiles = Object.values(atlas.tiles);
+    const within = (at: number, start: number, size: number) => at >= start - 1 && at <= start + size + 1;
+    for (const { name, first, count } of groups)
+      for (let corner = first; corner < first + count; corner++) {
+        const u = (vertices.readUInt16LE(corner * VERTEX_BYTES + 12) / 65535) * width;
+        const v = (vertices.readUInt16LE(corner * VERTEX_BYTES + 14) / 65535) * height;
+        assert.ok(
+          tiles.some(({ x, y, w, h }) => within(u, x, w) && within(v, y, h)),
+          `${name} at ${u}, ${v}`,
+        );
+      }
+  });
+else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

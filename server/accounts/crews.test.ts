@@ -13,10 +13,9 @@ import { economy, type Roster } from '../../shared/crew/recruitRoster.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
-import { dressed } from './crews.ts';
 import { pay } from './earnings.ts';
 import { PLACE_MS, stay } from './places.ts';
-import { keepSave } from './saves.ts';
+import { keepSave, loadSave } from './saves.ts';
 
 const file: CommanderFile = {
   alias: 'Mariner',
@@ -64,14 +63,14 @@ async function world(kept: CommanderFile | null = file) {
 }
 
 test('a commander has a crew from their foundry on: their survivor aboard, and what their missions paid', async () => {
-  const { crew, save, rows } = await world({ ...file, pledge: null });
-  assert.deepEqual((await crew()).body, { crew: null, refused: null });
+  const { crew, save, rows, clock } = await world({ ...file, pledge: null });
+  assert.deepEqual((await crew()).body, { crew: null, refused: null, now: clock.now });
   assert.equal(await rows('crews'), 0);
   await save(file);
   const { crew: first } = (await crew()).body;
   const { faction, soldiers, squad, credits } = JSON.parse(first as string) as Roster;
   assert.deepEqual([faction, soldiers.length, squad.length, credits], ['Jovian', 1, 1, economy.start + 426]);
-  assert.deepEqual((await crew()).body, { crew: first, refused: null }, 'read again as it was kept');
+  assert.deepEqual((await crew()).body, { crew: first, refused: null, now: clock.now }, 'read again as it was kept');
   await save({ ...file, haul: { bank: { credits: 490 } } });
   assert.equal(wallet((await crew()).body['crew']), economy.start + 490);
 });
@@ -174,43 +173,81 @@ test('what became of those a mission took is settled once, and a drill is learne
   assert.equal((await crew({ desk: 'quarters', order: { ...order.order, drills: ['Rest'] } })).status, 400);
 });
 
-test('a crew with a long memorial still has its missions settled', async () => {
-  const { deps, id, crew, clock } = await world();
+test('whoever is left behind loses the weapon they went with, though they were handed another meanwhile', async () => {
+  const { crew, deps, id: account, clock } = await world();
+  const page = (body: unknown) => () => ({ getItem: () => body as string, setItem: () => undefined });
+  const now = async () => JSON.parse((await crew()).body['crew'] as string) as Roster;
+  const flies = (id: string, how: Partial<Parameters<typeof sent>[1]>, more = {}) => {
+    const flown = sortie(id, [sent(lead!, how)], { at: clock.now, credits: 0, ...more });
+    const paid = { alias: 'Mariner', credits: 0, alloy: 0, shards: 0, sortie: flown };
+    return pay(deps.database, account, savedGame(0), JSON.stringify(paid));
+  };
+  const [lead] = (await now()).soldiers;
+  await flies('m0', {}, { weapon: 4 });
+  const { guns } = await now();
+  const found = guns.find((gun) => gun['standard'] === false)!.id;
+  const hand = async (gun: string) => {
+    const { revision } = gearDesk(page((await crew()).body['crew']), 'Mariner')!;
+    const { body } = await crew({ desk: 'gear', order: { revision, id: lead!.id, gun } });
+    assert.equal(body['refused'], null);
+  };
+  await hand(found);
+  // The mission is under way as the console hands them the plain one again.
+  await hand(lead!.weapon);
+  await flies('m1', { status: 'left', gun: found });
+  const { guns: kept, reports } = await now();
+  assert.deepEqual([kept.some(({ id }) => id === found), reports[0]!.id], [false, 'm1']);
+  assert.ok(!JSON.stringify(reports).includes(`"${found}"`), 'a report names no weapon by its id');
+});
+
+test('a crew that remembers two thousand fallen still settles its missions and hires', async () => {
+  const { crew, deps, id: account, clock, hiring } = await world();
   const kept = JSON.parse((await crew()).body['crew'] as string) as Roster;
-  const fallen = (serial: number): Roster['memorial'][number] => ({
-    ...{ id: `sabcdef-${serial}`, call: `Hinge-${serial}`, name: 'Theo Ward', faction: 'Jovian', seed: 293654238 },
-    ...{ rank: 'Recruit', missions: 2, kills: 15, rescues: 0, at: clock.now, mission: `5fa90a69-6adb-${serial}` },
-    ...{ place: 'High Kite', cause: 'Rifle fire', survivors: [`sabcdeg-${serial}`], authors: [`sabcdeg-${serial}`] },
-    messages: [`Finch-${serial} · I kept your place at the table. Nobody has sat in it, and nobody will.`],
-  });
-  kept.memorial = Array.from({ length: 2000 }, (_none, serial) => fallen(serial));
-  await deps.database.prepare('UPDATE crews SET body = ?1').bind(JSON.stringify(kept)).run();
-  const flown = sortie('after', [sent(kept.soldiers[0]!)], { at: clock.now });
-  assert.ok(
-    await pay(deps.database, id, savedGame(0), JSON.stringify({ alias: 'Mariner', credits: 0, sortie: flown })),
-  );
-  const { body } = await crew();
-  const after = JSON.parse(body['crew'] as string) as Roster;
-  assert.deepEqual([body['refused'] ?? null, after.reports[0]?.id, after.memorial.length], [null, 'after', 2000]);
+  const [lead] = kept.soldiers;
+  const { id, call, name, faction, seed, rank } = lead!;
+  const how = { status: 'carried', cause: 'a rifle' } as const;
+  const mission = Array.from({ length: 500 }, (_none, each) => `m${each}`).find(
+    (each) => diagnose(sent(lead!, how), [], each, 0).outcome === 'dead',
+  )!;
+  kept.memorial = Array.from({ length: 2000 }, (_none, each) => ({
+    ...{ id: `f${each}`, call: `${call} ${each}`, name, faction, seed, rank, missions: 12, kills: 140, rescues: 3 },
+    ...{ at: clock.now, mission: `00000000-0000-4000-8000-00000000${1000 + each}`, place: 'Cold Harbor, Tern' },
+    ...{ cause: 'a rifle', survivors: [id, id, id], authors: [id], messages: [`${call} · We will hold your place.`] },
+  }));
+  const file = JSON.stringify(kept);
+  assert.ok(file.length > 600_000, `${file.length} characters`);
+  await deps.database.prepare('UPDATE crews SET body = ?1 WHERE account_id = ?2').bind(file, account).run();
+  const flown = sortie(mission, [sent(lead!, how)], { at: clock.now });
+  const paid = { alias: 'Mariner', credits: 100, alloy: 0, shards: 0, sortie: flown };
+  await pay(deps.database, account, savedGame(0), JSON.stringify(paid));
+  const { crew: settled, refused } = (await crew()).body;
+  assert.equal(refused, null);
+  const { memorial, reports, credits } = JSON.parse(settled as string) as Roster;
+  assert.deepEqual([memorial.length, memorial[0]!.id, reports[0]!.id], [2001, id, mission]);
+  const hired = (await crew(hiring(settled))).body;
+  assert.deepEqual([hired['refused'], wallet(hired['crew'])], [null, credits - economy.hire]);
 });
 
 test("a crew goes with its commander, whose slot's next one starts with none of it", async () => {
-  const { ask, token, crew, save, rows, hiring } = await world();
+  const { ask, token, crew, save, rows, hiring, clock } = await world();
   await save(file, 1);
   const other = (await crew(undefined, 1)).body['crew'];
   await crew(hiring((await crew()).body['crew']));
   assert.equal(await rows('crews'), 2);
   await ask('POST', '/v1/commanders/delete', { token, body: { slot: 0 } });
   assert.equal(await rows('crews'), 1);
-  assert.deepEqual((await crew()).body, { crew: null, refused: null });
+  assert.deepEqual((await crew()).body, { crew: null, refused: null, now: clock.now });
   assert.equal((await crew(undefined, 1)).body['crew'], other);
   await save(file);
   assert.equal(wallet((await crew()).body['crew']), economy.start + 426);
 });
 
 test('an outfit the crew bought is its commander’s to wear as their save loads, beside any they had', async () => {
-  const { deps, id, crew, buying } = await world();
-  const load = (save: object) => dressed(deps.database, id, savedGame(0), JSON.stringify(save));
+  const { deps, id, crew, buying, save, clock, tripsOf } = await world();
+  const load = async (saved: CommanderFile) => {
+    await save(saved);
+    return (await loadSave(deps.database, id, savedGame(0), clock.now))!;
+  };
   assert.equal(await load(file), JSON.stringify(file), 'nothing bought, nothing changed');
   const poor = (await crew(buying((await crew()).body['crew'], 'tailor'))).body;
   assert.match(poor['refused'] as string, /enough Shards/);
@@ -220,9 +257,11 @@ test('an outfit the crew bought is its commander’s to wear as their save loads
   const bought = (await crew(buying((await crew()).body['crew'], 'tailor'))).body;
   assert.equal(bought['refused'], null);
   const [outfit] = (JSON.parse(bought['crew'] as string) as Roster).market!.outfits;
-  const opened = JSON.parse(await load(file)) as object;
+  const opened = JSON.parse(await load(file)) as CommanderFile;
   assert.deepEqual(opened, { ...file, wardrobe: { headset: 0, outfit: 1 << outfit! } });
   assert.deepEqual(JSON.parse(await load(opened)), opened, 'the same once the room has kept it');
   const had = { ...file, wardrobe: { headset: 4, outfit: 1 } };
   assert.deepEqual(JSON.parse(await load(had)), { ...file, wardrobe: { headset: 4, outfit: 1 | (1 << outfit!) } });
+  const read = await tripsOf(() => loadSave(deps.database, id, savedGame(0), clock.now));
+  assert.equal(read.length, 1, 'the player waits on the database once');
 });

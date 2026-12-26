@@ -1,0 +1,79 @@
+# The tests that hold the client's code to the game's real art, which is not in git: with none of it, as on the check's
+# machines, they are passed over. The art they read is fetched from where the game plays it, each file held to its hash
+# in the table. No key, and no part of the check: it needs the network and stargrim.com.
+name: art-tests
+
+on:
+  pull_request:
+    paths:
+      - client/src/**
+      - .github/workflows/art-tests.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: art-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  art-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      # The page's own script names the art's address, as the deploy wrote it there. The folders are those the tests
+      # read: a file one of them needs from another is missing, and its test says so.
+      - name: The art these tests read
+        shell: bash
+        env:
+          FOLDERS: mission/(arms|crew|field|hostiles|keel|ordnance|soldiers)|pause|raum
+        run: |
+          unnamed() { echo "::error::The live page names no $1, by which this art is found."; exit 1; }
+          page=$(curl -fsS --retry 3 https://stargrim.com/play/)
+          script=$(grep -oE '/play/assets/index-[^"]+\.js' <<< "$page" | sort -u) || unnamed "script"
+          code=$(curl -fsS --retry 3 "https://stargrim.com$script")
+          art=$(grep -oE 'https://stargrim-art\.[a-z0-9-]+\.workers\.dev' <<< "$code" | sort -u) ||
+            unnamed "address of the art"
+          sed -nE "s#^  '($FOLDERS)/[^']+': \['([^']+)', '([0-9a-f]{64})'.*#\4  \3#p" client/src/platform/art.ts > sums
+          mv sums "$RUNNER_TEMP/" && mkdir "$RUNNER_TEMP/art" && cd "$RUNNER_TEMP/art"
+          while read -r sha path; do
+            printf 'url = "%s/%s.%s"\noutput = "%s"\n' "$art" "$sha" "${path##*.}" "$path"
+          done < ../sums > ../asks
+          codes=$(curl -sS --retry 3 --parallel --create-dirs -w '%{http_code}\n' -K ../asks | sort -u | xargs)
+          case "$codes" in
+            200)
+              sha256sum --check --quiet ../sums
+              echo "STARGRIM_REFERENCE=$PWD" >> "$GITHUB_ENV"
+              ;;
+            *404*) echo "::warning::The game does not serve this change's new art before its deploy: run this by hand then." ;;
+            *) echo "::error::The art answered ${codes:-nothing}."; exit 1 ;;
+          esac
+      - name: Rust toolchain (rust-toolchain.toml)
+        if: env.STARGRIM_REFERENCE != ''
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: env.STARGRIM_REFERENCE != ''
+        with:
+          shared-key: wasm
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.STARGRIM_REFERENCE != ''
+        with:
+          path: target/flatc
+          key: flatc-${{ runner.os }}-${{ hashFiles('tools/install-flatc.sh') }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.STARGRIM_REFERENCE != ''
+        with:
+          node-version: 22.23.5
+          cache: npm
+      - name: The tests of the staged art
+        if: env.STARGRIM_REFERENCE != ''
+        shell: bash
+        run: |
+          npm ci
+          cargo xtask schema && cargo xtask wasm
+          git grep -l STARGRIM_REFERENCE -- 'client/*.test.ts' | xargs node --test

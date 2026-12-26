@@ -87,7 +87,6 @@ export function rangeFrame({ armory, shots }: Take, seconds: number, steady: boo
     time,
     ammo: rounds,
     steady,
-    hud: false,
     armory: { ...armory, rounds, shot: ready ? -1 : shot },
   };
   return { time, state, phase: time / duration };
