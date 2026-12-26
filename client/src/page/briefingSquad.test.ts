@@ -8,6 +8,9 @@ import type { BriefCompany, BriefingMenu } from '../platform/briefing.ts';
 import { type Perk, PERKS } from '../../../shared/war/perks.ts';
 import { companyCue, marked, marksOf, matesPanel, pickWords, sharedFoot, spotsOf } from './briefingCompany.ts';
 import { ordnanceBadge } from './operationsPanel.ts';
+import { squadPictures } from './briefingPictures.ts';
+import { ordnance } from '../platform/ordnance.ts';
+import { EMBLEM_WIDTH, EMBLEM_HEIGHT, drawOrdnanceEmblem } from '../platform/ordnanceEmblems.ts';
 import { rarityFrame } from './rarityFrame.ts';
 import { goersOf, kept, type Pads, padsOf, planPanel, put, squadPanel, squadWords, within } from './briefingSquad.ts';
 
@@ -255,4 +258,36 @@ test('a rarity stays with the fitted gun when soldiers change pads, and is never
   assert.match(after, /Call d.*Call a.*Rare/s);
   assert.doesNotMatch(squadPanel(menu, crew, slots), /gunFrame/);
   assert.match(before, /2 \/ 4 pads.*Pad 3 selected/);
+});
+
+test('a squad change replaces every support icon with the exact badge shown at the vessel', () => {
+  const simulated = () => {
+    const strokes: unknown[] = [];
+    return {
+      strokes,
+      fillStyle: '',
+      clearRect() {
+        strokes.length = 0;
+      },
+      fillRect(...values: number[]) {
+        strokes.push([...values, this.fillStyle]);
+      },
+    };
+  };
+  const pen = simulated();
+  const badge = { dataset: { icon: '' }, width: EMBLEM_WIDTH, height: EMBLEM_HEIGHT, getContext: () => pen };
+  const draw = squadPictures({
+    querySelectorAll: (which: string) => (which === 'canvas[data-icon]' ? [badge] : []),
+  } as unknown as HTMLElement);
+  for (const { id, name, tint } of ordnance) {
+    const shown = squadPanel({ ...menu, support: [name] }, null, padsOf(crewOf([])));
+    const tag = ordnanceBadge(id);
+    assert.ok(shown.includes(tag), id);
+    assert.ok(tag.includes(`width="${badge.width}" height="${badge.height}"`), id);
+    badge.dataset.icon = id;
+    draw([], []);
+    const station = simulated();
+    assert.ok(drawOrdnanceEmblem(station, id, tint));
+    assert.deepEqual(pen.strokes, station.strokes, id);
+  }
 });
