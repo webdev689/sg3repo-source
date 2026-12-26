@@ -34,6 +34,8 @@ gameplay, its universe, its factions and its media, and says where its developme
   builds `film/planets.json` with `atlas.mjs.in`. It shows geography only. The game owns the live front.
 - **The press library** lists downloads and their sizes in `files.json`. The deploy checks the staged files, previews,
   captions and the contents of the press kit before publishing.
+- **The Archive's five clips and some of its stills** show early builds and their words. Recording them again from the
+  present game takes a new pack.
 - **The deploy gives each picture of the press library a small thumbnail** (`tools/site/pictures.ts`). The staged list
   alone names them, so the page in `site/` works with the packs as they are, and what a visitor saves is a pack's own
   file.

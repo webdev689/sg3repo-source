@@ -83,3 +83,10 @@ notarize them once they are set.
 
 A pull request that changes the app packs it for Linux and starts the packed app on the game's own build, drawing on
 SwiftShader, until its log says the game's adapter came up.
+
+## Limits
+
+- It has been tried on Linux over SwiftShader alone: not on Windows, a Mac or a real graphics card.
+- Going to Discord and back is tested offline only, and so is the rule by which a deploy builds the Mac app alone after
+  a build of it failed.
+- Old releases stay in the bucket on purpose.

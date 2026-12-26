@@ -83,3 +83,8 @@ script, its road and its films belong to the intro.
 - The crew are drawn from the soldier's own clips, which have none for the change: each is part soldier and part Husk,
   divided along the edge as it climbs.
 - The hull reads Iron Vow, the name the registry offers, until the player names the vessel.
+- The scripted pilot plays it to the flight home, and the game's own code drew its every beat on a software GPU. Nobody
+  is known to have played it since its films were made anew, so how hard the chase is for a person is not known.
+- The owner has heard its music on a listening page, and had the Axis's and the dead's made again. No one has said how
+  it and the films' sounds are in play. The commander's shadow on a tall screen, as the two talk the Foundries over,
+  was seen in a browser alone.

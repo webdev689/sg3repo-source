@@ -42,3 +42,14 @@ all of it fits a screen of any shape.
   reference; the hands and the reticle by the screen's middle and foot. A finger is placed by the same offsets, and the
   left thumb steers on the reference's share of the width. The menus' style gives the safe area to the game as the
   canvas's scroll margins. A screen taller than wide shows the 16∶9 picture across its width, with bars.
+
+## Limits
+
+- The captions and the deck's HUD were tried in a local browser on a software GPU. The field prompts, the compass's
+  waypoints and the commander screen were drawn in one outside the game.
+- Past their tests and a local browser, no one has said how these go: a controller at the opening, on Play and out of
+  the pause menu; the commander screen with a real pad or finger; two pads at once; a phone turned end for end; the
+  prompts and the healing slot in a fight; and the pointer handed back as a screen shuts, after an Escape above all.
+- ChatGPT's unused pieces stay on purpose until the owner says otherwise: Starfarer's relay form with its weapon
+  inspection, the pause menu's readings of a gun, the beacon and the vessel that only the tests ask for, and the files
+  of the art that nothing shows ([[The Art]]).

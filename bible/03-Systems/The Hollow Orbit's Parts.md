@@ -195,3 +195,6 @@ personal fire and their own support strikes. Service points follow the existing 
   awakening ends on v3.3.1's page and the fight starts on v3.3's, in the same view: the body visibly changes there.
   Beside v3.3's own vault page, the brood, the roar and the right-first death land within a few hundredths of a
   second of it; the two were not compared pixel for pixel.
+- The meeting and the orbit are not yet compared side by side with ChatGPT's build. No one has said how the rescue and
+  the relay battle go on touch, how the alerts over the Bulwark's fight and the envoys' lines read in play, or whether
+  the throw drill's trauma and director effects show at the wreck's height.

@@ -196,3 +196,10 @@ the commander's currencies stay along the top.
   Operations does not open.
 - The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The
   schematic's outline is the upgraded one too, and the bridge's own room looks the same either way.
+- The crew console was opened with the key, a weapon equipped and one traded in a local browser on a software GPU, with
+  local rooms and accounts, at a desktop's and a phone's sizes. A mastery was claimed and a title worn there too, with
+  pay a mission would bring written into the file by hand.
+- The large screen was tried there with the mouse, the keys and a scripted pad at nine sizes, and the vessel's paint and
+  patterns with it. How either station goes with a real pad, a finger or a real graphics card, no one has said.
+- The game's own code drew the Panther and each Meerkat in the hangar on a software GPU, in eight liveries and at each
+  level of the bays. A visitor's view of them is tested offline.

@@ -366,6 +366,16 @@ at a nest has no name of its own.
 - Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Buildings have no insides, but for the receiving bay.
+- The owner has played missions with a Company, one of them on Grim. How hard a mission is for people where the enemy
+  holds the jobs from the start, no one has said ([[Enemies Hold the Jobs, and Few Walk Between Them]]).
+- Alone, a script has played a mission's planning in the whole game, from the console to the ground and back. A
+  Company's is held by the room's tests, and its screens were looked at on seven sizes, the difficulties' padlocks on
+  five. The results screen was seen on its own, not at the end of a mission played.
+- How the planning, the field display, the pause guide and the results go with a controller or a phone in the hand is
+  not known.
+- Breaking buildings and fighting from craters were tried by a script, which called real strikes on a home and a tower
+  in a mission, looked at frame by frame. How a collapse sounds is measured, and no one has said how it is in play. How
+  strong each building is, and how often breaking one makes a fight better, only play will tell.
 
 ## Where the city's ideas come from
 

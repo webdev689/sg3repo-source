@@ -289,3 +289,10 @@ Try interacting at Arrivals, the north lookout and both market pads. No local tr
 and clicks, taps and interaction keys should leave the commander in place. Check that the
 conversations at the counters still work. Hold N from a district to return to the vessel.
 Keep holding through arrival, then release and hold again. Only the fresh hold should return you to Sol Court.
+
+## Limits
+
+- Recruiting and buying online were tried on one machine: a Starfarer hired in a local browser on a software GPU, with
+  local rooms and accounts, and the Frag pouch and a Medpatch grade bought at the counters' own screens in a page
+  outside the game. How either goes at the Armory and the Tailor, with a pad or a finger, in Safari or in the live game,
+  no one has said.

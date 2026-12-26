@@ -103,3 +103,4 @@ In Conquest the side that controls the planet has 20 more reinforcements as well
 - The numbers are Claude's, tried in simulated months and never with players.
 - A gas giant has no ground, so no front opens there and its regions keep their first holders.
 - The war is not told outside the game: neither the site nor Discord shows it.
+- One battle won in a local browser on a software GPU, with local rooms and accounts, moved its front.

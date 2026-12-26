@@ -108,3 +108,13 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   fails.
 - **The commander says the recruit’s callsign** by radio and aboard ship, made with the line from English spelling
   (`speech/nameVoice.ts`); one with no Latin letter or digit is said as Four.
+
+## Limits
+
+- The owner has played with the levelled effects, the first recordings and the first album's music in
+  ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]],
+  [[The Intro's Music and Its Fights Turn Into Each Other]]), and picked the later recordings by ear on the sound board.
+- Measured and tested offline, with no word yet of how they are in play: the later recordings, the vessel's theme, the
+  flight over Raum, the enemies' steps, the heartbeat, the close rounds, the Bulwark's roar from where it stands, and
+  Sol Court's and the menus' sounds. Hale's breathing was heard as a clip.
+- The takes a Freesound pick replaces stay in the art's table on purpose, so that a dropped pick falls back.

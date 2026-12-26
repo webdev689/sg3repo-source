@@ -114,3 +114,8 @@ account, commander and save made since is lost: only the owner decides on one, a
 2. `npx wrangler d1 time-travel restore stargrim-accounts --timestamp <time>` goes back to it.
 
 It is no copy elsewhere: a database deleted, or a Cloudflare account lost, takes its history with it.
+
+## Limits
+
+- What a deploy does when its rooms fail is tested offline only (`tools/deploy/deploy.test.ts`). The step that stops a
+  failed job run again once `main` has moved on has no test.

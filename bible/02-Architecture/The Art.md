@@ -78,6 +78,9 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   ([[The Opening Film Always Plays]]). It needs Linux on x86-64 with Node, g++ and Python, and takes half a minute.
 - **Freesound's picks** are files of the table too, `freesound/<cue>`, which the `freesound` workflow puts into the
   bucket itself ([[Picking Sounds on Freesound]]).
+- **Kept though nothing shows them**, until the owner says otherwise: two fonts and the seals of the pause menu, and the
+  crew's first atlas (`pause/display`, `pause/signal`, `pause/seals`, `mission/crew/native`). So are the takes a
+  Freesound pick replaces ([[The Score and the Sounds]]).
 - **Licences.** The fonts' licences are served beside them, as files of the art.
 
 The stage command and asset boundaries are in [[Checking the Stargrim Builds]].

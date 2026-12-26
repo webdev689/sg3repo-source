@@ -144,3 +144,12 @@ and `MISSION_CREDITS` in `loot/roll.rs`.
 - Measured offline with a scripted shooter who strafes in the open and never takes cover, 24 fights each on the normal
   difficulty: a poor shot lives through the relays' guard in 20 and an average or good one in all, and at least 23
   live through the Siege. With the 68 soldiers of before, all did.
+- No one has said yet how these are in play: enemies who climb, whose way up was seen only in still frames
+  ([[Adaptive Navigation]] says where they get to), so how much harder they make a hold is not known; the ranks of
+  soldiers and Lattice, their aim lines, blades and looks, and soldiers who fall with Blood effects off, all drawn by
+  the game's own code in a browser; and riflemen who hold their distance
+  ([[Riflemen Hold Their Distance Instead of Overwhelming the Player]]).
+- The scripted pilot wins the relays' horde. How hard it is for a person, and how it runs on a phone or a real graphics
+  card, is not known.
+- What a kill leaves on a mission is tested offline only, and so is the intro's ammo case, whose picture was drawn
+  outside the game ([[Enemies in the Intro Rarely Drop Ammo]]).

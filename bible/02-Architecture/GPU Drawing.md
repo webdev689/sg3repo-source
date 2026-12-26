@@ -140,6 +140,10 @@ world sprites, surface detail and overlays.
 - The galaxy chart's planets stay on whole pixels, so a slow pan moves them a pixel at a time.
 - The crossing's passage reads one of its four depth samples. Sol Court's sun shadow covers about two thirds of Slip
   Exchange and The Terraces (unchecked in play).
+- How the steady picture looks in motion on a real graphics card, and what Sol Court's smoothed edges and pictures cost
+  there, is not known.
+- Every shader passes the engine Firefox uses, for Windows, the Mac and Linux, and CI holds that. Whether Raum itself
+  opens in Firefox, no one has said.
 
 ## Crossing and transfer
 

@@ -161,3 +161,4 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
   added up.
 - Each push to main that changes what the rooms are built of deploys them, with `PAGES` set to the game's pages; any
   other leaves them up ([[Deploying]]).
+- What one very large message costs a live room before it is refused is not measured.

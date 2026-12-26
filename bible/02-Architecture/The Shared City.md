@@ -60,3 +60,4 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
 - Filling every copy takes 32 networks of 16 accounts each.
 - Others walk with one walking picture, whatever their pace, so a runner's feet slide.
 - A full city sends each player some 13 KB a second.
+- Tried with real pages and scripted players on one machine. How it goes between two homes, no one has said.
