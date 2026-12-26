@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Front, Result, War } from '../../shared/war/war.ts';
+import { report, type Front, type Result, type War } from '../../shared/war/war.ts';
 import { accounts } from './accountsForTests.ts';
 import { sweep } from './housekeeping.ts';
 import { HOUR } from './limits.ts';
-import { count, theWar } from './war.ts';
+import { count, roomWar, theWar } from './war.ts';
 
 function galaxy() {
   const { deps, clock, ask, guest } = accounts();
@@ -151,4 +151,77 @@ test('each hourly sweep processes an indexed, bounded batch of old debriefs', as
   assert.equal(await rows('war_receipts'), 4);
   await sweep(database, clock.now + HOUR);
   assert.equal(await rows('war_receipts'), 0);
+});
+
+test('an earlier worker can write during rollout but cannot spend the same mission twice', async () => {
+  const { look, mission, says, database, rows } = galaxy();
+  const initial = await look();
+  const front = initial.fronts.find(({ attacker }) => attacker === null)!;
+  const recent = { Crimson: 300000, Jovian: 300000, Saturnian: 300000, Dorset: 300000 };
+  const old = mission(front, { out: false });
+  // Earlier workers wrote only the war row, unaware of the separate receipts table.
+  const write = (version: number, war: War) =>
+    database
+      .prepare(
+        `INSERT INTO war (id, version, body) VALUES (1, ?1 + 1, ?2)
+         ON CONFLICT (id) DO UPDATE SET version = excluded.version, body = excluded.body WHERE version = ?1`,
+      )
+      .bind(version, JSON.stringify(war))
+      .run();
+  const paid = report({ ...initial, recent }, old);
+  await write(1, paid.war);
+  for (let index = 0; index < 80; index++) await says(mission(front, { out: false }));
+  const before = await look();
+  assert.ok(before.counted.every(({ id }) => id !== old.id));
+  const answered = await says(old);
+  assert.deepEqual(answered, { moved: paid.moved, bar: paid.war.counted[0]!.bar });
+  const undeserved = report(before, old);
+  assert.notEqual(undeserved.war, before);
+  await assert.rejects(write((await rows())[0]!.version, undeserved.war), /war_receipts/);
+  assert.deepEqual(await look(), before);
+});
+
+test('malformed reports cannot query a paid mission or bind invalid data to the database', async () => {
+  const { look, says, mission } = galaxy();
+  const flown = mission(lattices(await look()));
+  assert.ok((await says(flown)).delivery);
+  const before = await look();
+  for (const bad of [null, { ...flown, id: {} }, { ...flown, out: 1 }, { ...flown, pledges: null }])
+    assert.deepEqual(await says(bad as Result), { moved: 0, bar: 0 });
+  assert.deepEqual(await look(), before);
+});
+
+test('id-only receipts protect their original liberations past 72 hours, then expire even if others open', async () => {
+  const { clock, look, mission, says, database } = galaxy();
+  const initial = await look();
+  const front = initial.fronts.find(({ attacker }) => attacker === null)!;
+  const legacy = mission(front, { out: false });
+  const recent = { Crimson: 300000, Jovian: 300000, Saturnian: 300000, Dorset: 300000 };
+  const body = { ...initial, fronts: [{ ...front, steady: 130 }], recent, counted: [{ id: legacy.id, moved: 0.02 }] };
+  await database.prepare('UPDATE war SET body = ?1').bind(JSON.stringify(body)).run();
+  for (let index = 0; index < 70; index++) await says(mission(front, { out: false }));
+  assert.ok((await look()).counted.every(({ id }) => id !== legacy.id));
+  for (const age of [72, 96]) {
+    clock.now = age * HOUR;
+    const before = await look();
+    const alive = before.fronts.find((each) => each.region === front.region && each.opened === front.opened)!;
+    await sweep(database, clock.now);
+    assert.deepEqual(await says(legacy), { moved: 0.02, bar: alive.bar });
+    assert.deepEqual(await look(), before);
+  }
+  const other = { ...(await look()), fronts: [{ ...front, opened: front.opened + 1 }] };
+  await database.prepare('UPDATE war SET body = ?1').bind(JSON.stringify(other)).run();
+  await sweep(database, 120 * HOUR);
+  assert.equal(await database.prepare('SELECT id FROM war_receipts').first(), null);
+});
+
+test('the room sees the database version for same-hour settlements without storing it inside the war', async () => {
+  const { database, clock, mission, says, rows } = galaxy();
+  const before = await roomWar(database, clock.now);
+  await says(mission(lattices(before)));
+  const after = await roomWar(database, clock.now);
+  assert.equal(after.hour, before.hour);
+  assert.equal(after.version, before.version + 1);
+  assert.deepEqual(await rows(), [{ version: after.version }]);
+  assert.ok(!Object.hasOwn(await theWar(database, clock.now), 'version'));
 });

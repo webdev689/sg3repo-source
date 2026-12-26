@@ -34,6 +34,8 @@ const ELIGIBLE = `FROM json_each(?1) AS seats
   JOIN saves AS s ON s.account_id = b.account_id AND s.game = json_extract(seats.value, '$.game')
   WHERE b.seal IS NULL AND b.chosen_at < json_extract(seats.value, '$.began')
     AND b.faction = json_extract(seats.value, '$.faction') AND b.faction = json_extract(s.body, '$.pledge')
+    AND COALESCE(json_type(s.body, '$.alias'), 'null') IN ('text', 'null')
+    AND COALESCE(json_type(s.body, '$.intro.seed'), 'null') IN ('integer', 'real', 'null')
     AND json_extract(s.body, '$.alias') IS json_extract(seats.value, '$.alias')
     AND json_extract(s.body, '$.intro.seed') IS json_extract(seats.value, '$.seed')`;
 
@@ -42,16 +44,40 @@ export async function back(database: Db, war: War, result: Fought, now: number) 
   const votes: Backing[] = [];
   const seats = new Map<string, Voter>();
   // A reported pledge can back only one seat. Reject an inconsistent roster without losing the ground result.
+  const began = result.voters?.[0]?.began;
+  if (!result.out || !Array.isArray(result.voters) || result.voters.length > 4) return { war, votes };
   const remaining = [...result.pledges];
-  if (result.out)
-    for (const voter of result.voters ?? []) {
-      if (seats.has(voter.account)) continue;
-      const index = remaining.indexOf(voter.faction);
-      if (index === -1 || slotOf(voter.slot) === null || !Number.isSafeInteger(voter.began) || voter.began > now)
+  for (const voter of result.voters as readonly Voter[]) {
+    if (
+      !voter ||
+      typeof voter.account !== 'string' ||
+      !voter.account ||
+      slotOf(voter.slot) === null ||
+      (voter.alias !== null && typeof voter.alias !== 'string') ||
+      (voter.seed !== null && !Number.isFinite(voter.seed)) ||
+      !Number.isSafeInteger(voter.began) ||
+      voter.began < 0 ||
+      voter.began > now ||
+      voter.began !== began
+    )
+      return { war, votes };
+    const earlier = seats.get(voter.account);
+    if (earlier) {
+      if (
+        earlier.slot !== voter.slot ||
+        earlier.faction !== voter.faction ||
+        earlier.alias !== voter.alias ||
+        earlier.seed !== voter.seed
+      )
         return { war, votes };
-      remaining.splice(index, 1);
-      seats.set(voter.account, voter);
+      continue;
     }
+    const index = remaining.indexOf(voter.faction);
+    if (index === -1) return { war, votes };
+    remaining.splice(index, 1);
+    const { account, slot, faction, alias, seed, began: launched } = voter;
+    seats.set(account, { account, slot, faction, alias, seed, began: launched });
+  }
   if (!seats.size) return { war, votes };
   const players = [...seats.values()].map((seat) => ({ ...seat, game: savedGame(seat.slot) }));
   const { results } = await database

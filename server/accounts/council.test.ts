@@ -335,3 +335,160 @@ test('a delayed endorsement cannot replace a more recent choice made on another 
     counted: true,
   });
 });
+
+test('a private read delayed at midnight shows the new round and its matching clock', async () => {
+  const { player, post, read, deps, clock, initial } = await council();
+  const { token } = await player('ada');
+  await post(token);
+  const end = initial.councils!.Jovian.ends;
+  clock.now = end * HOUR - 1;
+  let resume!: () => void;
+  deps.tokens.limit = () =>
+    new Promise((done) => {
+      resume = () => done({ success: true });
+    });
+  const delayed = read(token);
+  clock.now++;
+  resume();
+  const { body } = await delayed;
+  assert.equal(body['hour'], end);
+  assert.equal(body['now'], clock.now);
+  assert.ok(!body['ballot']);
+});
+
+test('two slow endorsements are ordered by arrival, with eligibility starting only once chosen', async () => {
+  const { player, post, choice, clock, deps, mission, report, look } = await council();
+  const ada = await player('ada');
+  const queue: (() => void)[] = [];
+  deps.tokens.limit = () =>
+    new Promise((done) => {
+      queue.push(() => done({ success: true }));
+    });
+  const earlier = post(ada.token);
+  clock.now++;
+  const later = post(ada.token, choice('Jovian', 1));
+  clock.now++;
+  const before = mission([ada.seat()]);
+  queue.shift()!();
+  assert.equal((await earlier).status, 200);
+  clock.now++;
+  queue.shift()!();
+  assert.equal((await later).status, 200);
+  await report(before);
+  assert.equal(tally(await look(), 'Jovian', 1), 0);
+  clock.now++;
+  await report(mission([ada.seat()]));
+  assert.equal(tally(await look(), 'Jovian', 1), 1);
+});
+
+test('reaffirming the current choice supersedes an older pending edit and preserves a flight in progress', async () => {
+  const { player, post, choice, clock, deps, mission, report, look } = await council();
+  const ada = await player('ada');
+  await post(ada.token);
+  clock.now++;
+  const flight = mission([ada.seat()]);
+  const accept = deps.tokens.limit.bind(deps.tokens);
+  let resume!: () => void;
+  deps.tokens.limit = () =>
+    new Promise((done) => {
+      resume = () => done({ success: true });
+    });
+  const delayed = post(ada.token, choice('Jovian', 1));
+  deps.tokens.limit = accept;
+  clock.now++;
+  assert.equal((await post(ada.token)).status, 200);
+  resume();
+  assert.equal((await delayed).status, 409);
+  await report(flight);
+  assert.equal(tally(await look()), 1);
+});
+
+test('contradictory seats and malformed identity evidence carry ground but no votes', async () => {
+  const { player, post, clock, look, report, mission } = await council();
+  const ada = await player('ada'),
+    ben = await player('ben');
+  await post(ada.token);
+  await post(ben.token);
+  clock.now += 2;
+  const seats = [
+    [ada.seat(), { ...ben.seat(), began: clock.now - 1 }],
+    [ada.seat(), { ...ada.seat(), slot: 1 }],
+    [ada.seat(), { ...ben.seat(), alias: true }],
+    [ada.seat(), { ...ben.seat(), seed: true }],
+    [ada.seat(), null],
+    { account: 'ada' },
+  ];
+  for (const voters of seats) {
+    const result = await report(mission([ada.seat(), ben.seat()], { voters: voters as Voter[] }));
+    assert.ok(result.moved);
+    assert.equal(tally(await look()), 0);
+  }
+  await report(mission([ada.seat(), ben.seat()]));
+  assert.equal(tally(await look()), 2);
+});
+
+test('a flight still checking seats at midnight cannot add a vote to the closed round', async () => {
+  const { player, post, database, clock, initial, mission, look, rows } = await council();
+  const ada = await player('ada');
+  await post(ada.token);
+  const closes = initial.councils!.Jovian.ends * HOUR;
+  clock.now = closes - 1;
+  const flight = mission([ada.seat()]);
+  let first = true;
+  const result = await count(database, flight, () => {
+    if (first) {
+      first = false;
+      return clock.now;
+    }
+    return closes;
+  });
+  clock.now = closes;
+  const after = await look();
+  assert.equal(after.councils!.Jovian.previous!.total, 0);
+  assert.equal(tally(after), 0);
+  assert.equal(await rows('war_receipts'), 1);
+  assert.ok(result.moved);
+});
+
+test('a private choice leaves the public version alone until the mission commits', async () => {
+  const { player, post, read, clock, mission, report, database } = await council();
+  const ada = await player('ada');
+  const before = await read(ada.token);
+  assert.equal(before.body['version'], 1);
+  assert.equal((await post(ada.token)).body['version'], 1);
+  clock.now++;
+  const flight = mission([ada.seat()]);
+  await report(flight);
+  await report(flight);
+  const after = await read(ada.token);
+  assert.equal(after.body['version'], 2);
+  assert.equal((await post(ada.token)).body['version'], 2);
+  assert.equal((await database.prepare('SELECT version FROM war').first<{ version: number }>())!.version, 2);
+});
+
+test('a clock just behind the shared war cannot return yesterday with today’s ballot', async () => {
+  const { player, read, post, clock, choice, look, initial } = await council();
+  const { token } = await player('ada');
+  clock.now = initial.councils!.Jovian.ends * HOUR;
+  const next = await look();
+  assert.equal((await post(token, choice('Jovian', 0, 0, next))).status, 200);
+  clock.now--;
+  const { body } = await read(token);
+  assert.equal(body['hour'], next.hour);
+  assert.equal(body['now'], next.hour * HOUR);
+});
+
+test('a boolean in a replaced save cannot impersonate seed one and an old commander without a seed still qualifies', async () => {
+  const { player, post, clock, look, report, mission, database } = await council();
+  const ada = await player('ada');
+  await post(ada.token);
+  clock.now++;
+  const save = (intro?: unknown) =>
+    keepSave(database, 'ada', savedGame(0), JSON.stringify({ alias: 'Quill', pledge: 'Jovian', intro }), clock.now);
+  await save({ seed: true });
+  await report(mission([{ ...ada.seat(), seed: 1 }]));
+  assert.equal(tally(await look()), 0);
+  await save();
+  await report(mission([{ ...ada.seat(), seed: null }]));
+  assert.equal(tally(await look()), 1);
+});
