@@ -102,13 +102,13 @@ export class Samples {
   }
 
   /** The ground the rules read: `sides` are the mission's edge, each the way out over it and how far that is. */
-  land(sides: readonly (readonly [number, number])[], parts: readonly FieldPart[]) {
+  land(sides: readonly (readonly [number, number])[], parts: readonly FieldPart[], paved?: Uint8Array) {
     const out = new Bytes();
     out.whole(form).metres(this.west, this.north, pitch).whole(this.side, this.side);
     for (const height of this.heights) out.centimetres(height);
     for (let id = 0; id < this.shut.length; id++) {
       const { x, z } = this.place(id);
-      out.byte(Number(this.shut[id]! > 0) + 2 * Number(!digs(this.region, x, z)));
+      out.byte(Number(this.shut[id]! > 0) + 2 * Number(paved?.[id] || !digs(this.region, x, z)));
     }
     out.whole(sides.length);
     for (const [turn, far] of sides) out.turn(turn).metres(far);

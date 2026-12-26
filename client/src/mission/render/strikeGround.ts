@@ -16,7 +16,7 @@ export const STRIKE_AT = {
   decks: 108,
   beam: 120,
   beamUp: 124,
-  /** Where each call is aimed: 1 while it is aimed, 2 once it is locked, 3 as the beam burns. */
+  /** Where each call is aimed: 1 while it is aimed, 2 once it is locked, 3 as the beam burns, 4 for allied fire. */
   marks: 128,
   /** Each warning's shape (`ZONE`), how far it reaches, and the way it runs. */
   zones: 144,
@@ -260,10 +260,15 @@ fn warned(p: vec3f, i: u32) -> f32 {
 // The warnings lie over the haze, so a call far off still reads.
 fn strikeWarned(col: vec3f, p: vec3f, fog: f32) -> vec3f {
   if(strikes.hullAt.w<${TOUCHED.warned}.){return col;}
-  var red=0.; var gold=0.;
+  var red=0.; var gold=0.; var ally=0.;
   for(var i=0;i<8;i++){red=max(red,landing(p,i));}
-  for(var i=0u;i<4u;i++){let a=warned(p,i); if(strikes.marks[i].w<1.5){gold=max(gold,a);}else{red=max(red,a);}}
+  for(var i=0u;i<4u;i++){
+    let a=warned(p,i); let state=strikes.marks[i].w;
+    if(state<1.5){gold=max(gold,a);}else if(state>3.5){ally=max(ally,a);}else{red=max(red,a);}
+  }
+  // An allied observer cannot hurt us. Keep hostile lines visible wherever their footprints cross.
+  let base=mix(col,vec3f(.25,1.,.78),clamp(ally,0.,1.)*(1.-fog*.6));
   let tone=select(vec3f(1.,.325,.18),vec3f(1.,.792,.466),gold>red);
-  return mix(col,tone*(1.02+.1*sin(strikes.misc.z*9.)),clamp(max(red,gold),0.,1.)*(1.-fog*.6));
+  return mix(base,tone*(1.02+.1*sin(strikes.misc.z*9.)),clamp(max(red,gold),0.,1.)*(1.-fog*.6));
 }
 `;

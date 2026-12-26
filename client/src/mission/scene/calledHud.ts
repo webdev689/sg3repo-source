@@ -200,7 +200,7 @@ function stance({ roam, braking }: Car, pace: number) {
 }
 
 /** Its panel, where a soldier's weapon is on foot, and its gun's over it for whoever has that. */
-function panel(car: Car, ride: Seat) {
+export function drivePanel(car: Car, ride: Seat | Mount) {
   const pen = fieldPen(ctx, ARMORY),
     { bevel, box, text: write } = pen;
   const { x, foot, hub: wide } = fieldLayout(edge);
@@ -355,7 +355,7 @@ export function calledRide(target: number) {
   calledNames();
   const left = own.full * (1 - worn(own));
   hull(own, max(0, left), own.full);
-  panel(own, ride);
+  drivePanel(own, ride);
   if (run.dead) return;
   knocks(own);
   strikeWarnings();

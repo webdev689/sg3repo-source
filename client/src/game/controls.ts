@@ -103,7 +103,7 @@ function interaction(shell: Shell, source: Source) {
   const { run } = shell;
   // A crate or a weapon in reach is the next press, even beside a vehicle to get into.
   const taking =
-    run && !seatIn(run) && ((!missionOf(run) && run.support?.crate?.near) || run.landed?.some(({ near }) => near));
+    run && !mountOf(run) && ((!missionOf(run) && run.support?.crate?.near) || run.landed?.some(({ near }) => near));
   const holds = run && held(run) && !taking && !shell.wrist.active && !shell.route && shell.playable();
   if (holds) shell.interaction.press(source);
   // A mission has things that take one press as well, such as a supply crate.
@@ -404,7 +404,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   };
   const run = shell.run;
   if (!run) return input;
-  const ride = seatIn(run);
+  const ride = run.conquest ? run.ride : seatIn(run);
   if (!pad?.pressed[ride ? SEAT_OUT : 0]) shell.interaction.release('pad');
   if (ride) seatKeys(shell, ride, input);
   // The ship's deck has its own input handoff and no field support, and neither has a turret.

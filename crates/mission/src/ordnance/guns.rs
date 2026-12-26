@@ -22,6 +22,8 @@ const AIMS: f64 = 1.25;
 /// The way up to the vessel from any point of the ground, one metre long.
 pub(crate) const SEE: [f64; 3] = [0.269_273_939_226_447_9, 0.817_794_926_539_582_4, -0.508_628_551_872_179_4];
 
+/// A forward observer gets one short, tight salvo on the marked group.
+pub(crate) const BATTERY_REACH: f64 = 9.;
 /// How a call is fired, in seconds after the lock and metres round the beacon.
 struct Order {
     first: f64,
@@ -72,8 +74,13 @@ pub(crate) struct Salvo {
 }
 
 impl Salvo {
-    pub(crate) fn planned(piece: u32, rank: u32, [x, _, z]: [f64; 3], yaw: f64, seed: u32) -> Self {
-        let Order { first, salvos, shells, gap, rest, reach, step } = order(piece, rank);
+    pub(crate) fn planned(piece: u32, rank: u32, [x, _, z]: [f64; 3], yaw: f64, seed: u32, battery: bool) -> Self {
+        let mut pattern = order(piece, rank);
+        if battery {
+            pattern.salvos = 1;
+            pattern.reach = BATTERY_REACH;
+        }
+        let Order { first, salvos, shells, gap, rest, reach, step } = pattern;
         let mut random = Random { state: seed };
         let mut rounds: Vec<Round> = Vec::new();
         for salvo in 0..salvos {
@@ -81,7 +88,7 @@ impl Salvo {
             let (cx, cz) = (x + libm::sin(yaw) * on, z - libm::cos(yaw) * on);
             for gun in 0..shells {
                 let mut to = [cx, cz];
-                if piece != RAILCANNON {
+                if piece != RAILCANNON && (!battery || gun > 0) {
                     for _ in 0..24 {
                         let (turn, far) = (random.draw() * TAU, reach * roots::sqrt(random.draw()));
                         to = [cx + libm::cos(turn) * far, cz + libm::sin(turn) * far];
@@ -100,25 +107,34 @@ impl Salvo {
         Self { rounds, salvos, reach, target: None }
     }
 
-    pub(crate) fn write(&self, out: &mut Writer<'_>) {
-        out.open("rounds", "[");
-        for round in self.rounds.iter().filter(|round| !round.done) {
-            out.open("", "{");
-            out.number("x", round.x);
-            out.number("z", round.z);
-            out.number("at", round.at);
-            out.whole("gun", round.gun);
-            out.whole("salvo", round.salvo);
-            if let Some([x, y, z]) = round.foot {
-                out.open("foot", "[");
-                for value in [x, y, z] {
-                    out.number("", value);
-                }
-                out.close("]");
+    pub(crate) fn imminent(&self, age: f64) -> impl Iterator<Item = [f64; 2]> {
+        self.rounds.iter().filter(move |round| !round.done && round.at - age <= 2.65).map(|round| [round.x, round.z])
+    }
+
+    pub(crate) fn write(&self, out: &mut Writer<'_>, observer: bool) {
+        for (done, key) in [(false, "rounds"), (true, "landed")] {
+            if done && !observer {
+                break;
             }
-            out.close("}");
+            out.open(key, "[");
+            for round in self.rounds.iter().filter(|round| round.done == done) {
+                out.open("", "{");
+                out.number("x", round.x);
+                out.number("z", round.z);
+                out.number("at", round.at);
+                out.whole("gun", round.gun);
+                out.whole("salvo", round.salvo);
+                if let Some([x, y, z]) = round.foot {
+                    out.open("foot", "[");
+                    for value in [x, y, z] {
+                        out.number("", value);
+                    }
+                    out.close("]");
+                }
+                out.close("}");
+            }
+            out.close("]");
         }
-        out.close("]");
         out.whole("salvos", self.salvos);
         out.number("reach", self.reach);
         if let Some(target) = self.target {
@@ -158,9 +174,16 @@ impl Run {
     }
 
     /// Whether the guns have more to fire or to follow.
-    pub(crate) fn salvo(&mut self, salvo: &mut Salvo, piece: u32, age: f64) -> bool {
+    pub(crate) fn salvo(
+        &mut self,
+        salvo: &mut Salvo,
+        piece: u32,
+        age: f64,
+        army: Option<crate::conquest::Side>,
+    ) -> bool {
         let rail = piece == RAILCANNON;
         if rail
+            && army.is_none()
             && (LOCK..LOCK + AIMS - 0.1).contains(&age)
             && let Some(strike) = salvo.rounds.first().map(|round| [round.x, round.z])
         {
@@ -193,7 +216,7 @@ impl Run {
                     WALKING => &WALKING_SHELL,
                     _ => &ORBITAL_SHELL,
                 };
-                self.burst_charge(foot, charge);
+                self.strike_charge(foot, charge, army);
                 let on = if round.solid { "wall" } else { "soil" };
                 self.happened(if rail { "slugHit" } else { "shellHit" }, foot, unit_of(SEE), on, 0.);
             }

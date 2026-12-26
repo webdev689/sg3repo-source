@@ -33,7 +33,14 @@ fn with(frame: Frame, side: Side, along: f64) -> (Run, u32) {
 fn send(run: &mut Run, frame: Frame, side: Side, along: f64) -> u32 {
     change(run, |fight, run| {
         fight.armour.pool = None;
-        fight.armour.falls.push(Fall { frame, side, along, at: run.t });
+        let lane = fight.armour.lane.as_ref().expect("a lane");
+        let mut fall = Fall { frame, side, spot: lane.at(along), yaw: lane.heading(along, side.way()), at: run.t };
+        if !fall.clear(run) {
+            let near = (1..=20).flat_map(|n| [along + f64::from(n), along - f64::from(n)]);
+            fall =
+                near.map(|on| Fall { spot: lane.at(on), ..fall }).find(|fall| fall.clear(run)).expect("a clear drop");
+        }
+        fight.armour.falls.push(fall);
     });
     quiet(run, LANDS + LEAVES + 0.1, Held::default());
     run.vehicles.last().expect("a vehicle").id
@@ -96,8 +103,13 @@ fn run_colours(run: &Run) -> [crate::tables::Gun; 2] {
 #[test]
 fn an_army_at_half_its_strength_sends_its_meerkat_once_but_never_theirs_on_the_first_difficulty() {
     for (level, theirs) in [(0, 0), (1, 1)] {
-        let mut run = deployed(&mut land(5), &orders(7, level, true));
-        ticks(&mut run, 1, Held::default());
+        let mut run = if level == 1 {
+            begun()
+        } else {
+            let mut run = deployed(&mut land(5), &orders(7, level, true));
+            ticks(&mut run, 1, Held::default());
+            run
+        };
         stand(&mut run, FAR);
         change(&mut run, |fight, _| {
             for army in &mut fight.armies {
@@ -139,15 +151,15 @@ fn a_driver_goes_on_to_the_next_post_that_is_not_theirs_and_stops_short_of_it() 
         fastest = max(fastest, now.motion.speed);
         most = max(most, apart([last.x, last.z], [now.x, now.z]) * 60.);
         assert!((now.y - run.floor(now.x, now.z)).abs() < 1.2, "on the ground");
-        assert!(now.motion.slip == 0. && now.motion.pitch.abs() < 0.7 && now.motion.roll.abs() < 0.7);
+        assert!(now.motion.slip.abs() < 7. && now.motion.pitch.abs() < 0.7 && now.motion.roll.abs() < 0.7);
         last = now;
     }
-    assert!((5.0..=paces(Frame::Panther)[0] + 0.1).contains(&fastest), "{fastest}");
-    assert!(most < 11., "it never jumps along the lane: {most}");
+    assert!((5.0..=14.).contains(&fastest), "{fastest}");
+    assert!(most < 15., "it never jumps across the field: {most}");
     let fight = conquest(&run);
-    let open = fight.posts.iter().zip(&fight.armour.stops).filter(|(post, _)| post.holder != Some(Side::Ours));
-    let near = open.filter_map(|(_, stop)| *stop).map(|stop| (stop - crew(&run, id).along).abs()).fold(f64::MAX, min);
-    assert!((SHORT - 2.0..SHORT + 2.).contains(&near), "it waits {near} m off the post");
+    let open = fight.posts.iter().filter(|post| post.holder != Some(Side::Ours));
+    let near = open.map(|post| apart(post.at, [last.x, last.z])).fold(f64::MAX, min);
+    assert!((11.0..17.).contains(&near), "it waits {near} m off the post, at ({}, {})", last.x, last.z);
     assert!(last.motion.speed.abs() < 0.2);
 }
 
@@ -161,6 +173,11 @@ fn a_vehicle_of_the_squads_side_stops_for_the_squad_and_pushes_nobody_into_the_g
     assert!(hull.gap(run.player.x, run.player.z) > 0.6, "it stops short");
     assert!(hull.motion.speed.abs() < 0.3);
     assert_eq!(run.player.hp, 100.);
+    let stood = [run.player.x, run.player.z];
+    quiet(&mut run, 18., Held::default());
+    let away = car(&run, id);
+    assert!(away.gap(stood[0], stood[1]) > 15., "the crew can pass an idle commander");
+    assert!(apart(stood, [run.player.x, run.player.z]) < 0.5, "the driver went around the soldier");
 }
 
 #[test]
@@ -259,15 +276,15 @@ fn a_meerkats_shell_goes_where_whoever_it_is_after_was_and_its_breech_is_open_af
 fn a_commander_takes_a_gun_drives_and_gets_out_beside_it() {
     let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
     manned(&mut run, id);
-    let from = crew(&run, id).along;
+    let from = car(&run, id);
     quiet(&mut run, 3., Held { z: 1., interact: false, ..USE });
-    assert!(crew(&run, id).along > from + 12., "W drives it on");
+    assert!(from.local(car(&run, id).x, car(&run, id).z)[1] > 12., "W drives it on");
     quiet(&mut run, 3., Held { z: -1., interact: false, ..USE });
-    let here = crew(&run, id).along;
+    let here = car(&run, id);
     quiet(&mut run, 2., Held { z: -1., interact: false, ..USE });
-    assert!(crew(&run, id).along < here - 5., "and S back");
-    quiet(&mut run, 2., Held::default());
-    assert!(car(&run, id).motion.speed.abs() < 0.1, "it stands when nobody drives");
+    assert!(here.local(car(&run, id).x, car(&run, id).z)[1] < -5., "and S back");
+    quiet(&mut run, 2., Held { brake: true, ..Held::default() });
+    assert!(car(&run, id).motion.speed.abs() < 0.1, "the brake holds it still");
     let hull = car(&run, id);
     assert!(apart([run.player.x, run.player.z], [hull.x, hull.z]) < 1.);
     run.command(crate::Command::Frag);
@@ -327,19 +344,21 @@ fn a_gun_a_commander_takes_runs_out_and_getting_out_brings_it_no_more() {
     assert_eq!(car(&run, id).turret.spent, 31, "still none");
 }
 
-#[test]
-fn riflemen_aim_at_whoever_has_a_vehicles_gun_and_its_hull_takes_it() {
+/// The same occupied Panther under rifle fire, with and without a radio link to the ship.
+fn watched_panther(radio: bool) -> (Run, u32, bool) {
     let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
     manned(&mut run, id);
-    let full = car(&run, id).hp;
     let place = car(&run, id).point([14., 0., 0.]);
-    change(&mut run, |_, run| {
+    change(&mut run, |fight, run| {
+        if !radio {
+            fight.radio_silence();
+        }
         for off in [-2., 2.] {
             let at = run.enlist(crate::rank::Class::Light, crate::rank::Rank::Minor, place[0], place[2] + off, 0.);
             run.host[at].march = Some(super::super::March::new(Side::Theirs, 0, run.host[at].id));
         }
     });
-    let mut aimed = false;
+    let (mut aimed, mut rail) = (false, false);
     for _ in 0..60 * 20 {
         change(&mut run, |fight, run| {
             fight.friends.clear();
@@ -348,10 +367,38 @@ fn riflemen_aim_at_whoever_has_a_vehicles_gun_and_its_hull_takes_it() {
         });
         ticks(&mut run, 1, Held::default());
         aimed |= run.host.iter().any(|foe| foe.status == crate::parts::Status::Attack);
+        rail |= run.works.strikes.iter().any(|strike| {
+            strike.piece == RAILCANNON && matches!(strike.by, crate::ordnance::Caller::Observer(Side::Theirs, _))
+        });
     }
-    let lost = full - car(&run, id).hp;
-    assert!(aimed && (4.0..80.).contains(&lost), "{lost} of {full}");
+    assert!(aimed);
+    (run, id, rail)
+}
+
+#[test]
+fn riflemen_aim_at_whoever_has_a_vehicles_gun_and_its_hull_takes_it() {
+    let (run, id, rail) = watched_panther(false);
+    assert!(!rail);
+    let hull = car(&run, id);
+    let lost = hull.full - hull.hp;
+    assert!((4.0..80.).contains(&lost), "{lost} of {}", hull.full);
     assert_eq!(run.player.hp, 100.);
+}
+
+#[test]
+fn those_riflemen_can_call_the_railcannon_on_a_stationary_driver() {
+    let (mut run, id, rail) = watched_panther(true);
+    assert!(rail, "a visible stationary Panther merits a railcannon strike");
+    // The call may only just have cleared the radio at 20 s. Give that order its full
+    // lock and descent, keeping the same driver stationary and the reinforcement queue closed.
+    for _ in 0..60 * 3 {
+        if !car(&run, id).alive() || !run.works.strikes.iter().any(|strike| strike.piece == RAILCANNON) {
+            break;
+        }
+        change(&mut run, |fight, _| fight.armies.iter_mut().for_each(super::super::army::Army::rest));
+        ticks(&mut run, 1, Held::default());
+    }
+    assert!(!car(&run, id).alive() && run.gunner.is_none(), "hull {}, time {}", car(&run, id).hp, run.t);
 }
 
 #[test]
@@ -455,4 +502,291 @@ fn the_weapons_brought_down_harm_an_enemys_vehicle_and_never_their_own_sides() {
             }
         }
     }
+}
+
+/// A flat firing range, no surveyed road. One full-height wall lies on the direct approach to C.
+fn range(frame: Frame, wall: bool) -> (Run, u32) {
+    use crate::land::Land;
+    use crate::land::ground::{self, Ground};
+
+    let solids = [(0, [140., -1., 155.], [22., 6., 3.], 0.)];
+    let bytes = ground::bytes(&Ground {
+        west: -360,
+        north: -360,
+        side: 181,
+        height: &|_, _| 0.,
+        flags: &|_, _| 0,
+        sides: &[(0., 354.), (90., 354.), (180., 354.), (270., 354.)],
+        solids: if wall { &solids } else { &[] },
+    });
+    let mut ground = Land::read(&bytes).expect("range");
+    // A four-metre sample describes this flat 720 m field exactly. The wall keeps its full collision shape.
+    ground.step = 4.;
+    let mut run = deployed(&mut ground, &orders(7, 1, true));
+    ticks(&mut run, 1, Held::default());
+    stand(&mut run, FAR);
+    change(&mut run, |fight, run| {
+        let places: Vec<_> = fight.posts.iter().map(|post| post.at).collect();
+        fight.armour = Armour::new(&[], &places, true);
+        fight.armour.falls.push(Fall { frame, side: Side::Ours, spot: [140., 192.], yaw: 0., at: run.t });
+    });
+    quiet(&mut run, LANDS + LEAVES + 0.1, Held::default());
+    let id = run.vehicles.first().expect("a vehicle without a lane").id;
+    (run, id)
+}
+
+#[test]
+fn a_commander_steers_both_ways_with_an_independent_gun_and_a_real_handbrake() {
+    let (mut run, id) = range(Frame::Panther, false);
+    manned(&mut run, id);
+    run.player.yaw = 0.;
+    let start = car(&run, id);
+    let mut other = run.clone();
+    for (drive, side) in [(&mut run, 1.), (&mut other, -1.)] {
+        quiet(drive, 2.1, Held { x: side, z: 0.7, ..Held::default() });
+        let hull = car(drive, id);
+        let [across, ahead] = start.local(hull.x, hull.z);
+        assert!(across * side > 3. && ahead > 3., "crossed {across}, advanced {ahead}");
+        assert!(side * hull.yaw > 0.5 && hull.turret.yaw.abs() < 0.1, "the turret tracks the sight");
+        assert!(hull.roam.is_none(), "the called-vehicle loop must leave the crew alone");
+        let pace = hull.motion.speed;
+        quiet(drive, 0.35, Held { sprint: true, ..Held::default() });
+        assert!(car(drive, id).motion.speed < pace - 1.);
+        assert!(crew(drive, id).gear.expect("detached running gear").condition.dirt > 0.);
+        let wire = drive.state_json();
+        assert!(wire.contains("\"gear\":{") && wire.contains("\"hand\":true"));
+    }
+}
+
+#[test]
+fn tracks_pivot_in_place_and_the_squad_climbs_out_only_after_braking() {
+    let (mut run, id) = range(Frame::Meerkat, false);
+    manned(&mut run, id);
+    let start = car(&run, id);
+    quiet(&mut run, 1.4, Held { x: 1., ..Held::default() });
+    let turned = car(&run, id);
+    assert!(turned.yaw - start.yaw > 0.75);
+    assert!(apart([start.x, start.z], [turned.x, turned.z]) < 0.5);
+    assert!(turned.motion.travel[0] * turned.motion.travel[1] < 0.);
+    quiet(&mut run, 2., Held { z: 1., ..Held::default() });
+    assert!(car(&run, id).motion.speed > 5.);
+    change(&mut run, |fight, run| fight.dismount(run));
+    assert!(run.gunner.is_some());
+    quiet(&mut run, 1., Held { brake: true, ..Held::default() });
+    quiet(&mut run, 0.6, USE);
+    assert!(run.gunner.is_none());
+}
+
+#[test]
+fn field_vehicles_cannot_pass_through_intact_buildings_or_the_edge() {
+    let (mut run, id) = range(Frame::Panther, true);
+    manned(&mut run, id);
+    quiet(&mut run, 5., Held { z: 1., ..Held::default() });
+    let stopped = car(&run, id);
+    assert!(stopped.z > 158. && stopped.z < 162., "stopped at {}", stopped.z);
+    assert!(crew(&run, id).gear.expect("detached running gear").condition.sides[0] > 0.);
+    quiet(&mut run, 31., Held { z: -1., ..Held::default() });
+    let edge = car(&run, id);
+    assert!(edge.z > 349. && edge.z + edge.frame.size()[2] <= 354.001, "edge at {}", edge.z);
+}
+
+#[test]
+fn an_unmanned_panther_finds_a_way_round_a_building_to_cover_a_post() {
+    let (mut run, id) = range(Frame::Panther, true);
+    let mut off = 0.;
+    for _ in 0..80 {
+        quiet(&mut run, 0.25, Held::default());
+        let hull = car(&run, id);
+        off = max(off, (hull.x - 140.).abs());
+        assert!(hull.x < 128. || hull.x > 152. || (hull.z - 155.).abs() >= 2.5, "stayed out of the building");
+    }
+    let last = car(&run, id);
+    let near = apart([last.x, last.z], POSTS[2].0);
+    assert!(off > 12. && near < 17., "went {off} m around, {near} m left ({}, {})", last.x, last.z);
+    assert!(last.motion.speed.abs() < 0.5);
+}
+
+#[test]
+fn a_damaged_pool_crew_tracks_directional_damage_and_rechecks_a_blocked_drop() {
+    let (mut run, id) = range(Frame::Panther, false);
+    manned(&mut run, id);
+    let hull = car(&run, id);
+    let [x, _, z] = hull.point([9., 0., 0.]);
+    run.batter_hull(id, 40., [x, z], false);
+    quiet(&mut run, 0.1, Held::default());
+    let [front, right, rear, left] = crew(&run, id).gear.expect("detached running gear").condition.sides;
+    assert!(right > 0.3 && front + rear + left == 0.);
+    change(&mut run, |fight, run| {
+        fight.armour.tanks[1] = true;
+        fight.armour.falls.push(Fall {
+            frame: Frame::Meerkat,
+            side: Side::Theirs,
+            spot: [hull.x, hull.z],
+            yaw: 0.,
+            at: run.t - LANDS,
+        });
+    });
+    quiet(&mut run, 0.1, Held::default());
+    assert_eq!(run.vehicles.len(), 1);
+    assert!(!conquest(&run).armour.tanks[1], "the blocked tank can be ordered again");
+    let pool = conquest(&run).armour.motor_pool().expect("pool on open ground");
+    change(&mut run, |fight, _| {
+        fight.posts[pool] = super::super::Post::new(POSTS[pool].0, Some(Side::Theirs));
+    });
+    quiet(&mut run, FIRST + LANDS + 0.25, Held::default());
+    assert!(run.vehicles.iter().any(|car| car.hostile && car.frame == Frame::Panther));
+}
+
+#[test]
+fn field_guns_follow_the_suspended_hull_and_point_back_at_the_world_target() {
+    for frame in [Frame::Panther, Frame::Meerkat] {
+        let mut car = Vehicle::new(7, frame, Some(Gun::Jovian), [0.; 3], -0.9);
+        car.fielded = true;
+        car.motion.pitch = 0.12;
+        car.motion.roll = -0.18;
+        let target = [18., 7., -32.];
+        for _ in 0..120 {
+            car.aim(target, 1. / 60.);
+        }
+        let (from, line) = (car.muzzle(), car.gun().1);
+        let ray: [f64; 3] = core::array::from_fn(|i| target[i] - from[i]);
+        let alignment = (0..3).map(|i| line[i] * ray[i]).sum::<f64>() / hypot(&ray);
+        assert!(alignment > 0.99999, "off the sight on a slope: {alignment}");
+    }
+}
+
+#[test]
+fn a_crew_can_break_from_its_duel_when_a_real_strike_is_called() {
+    let (mut run, id) = with(Frame::Meerkat, Side::Theirs, 250.);
+    let hull = car(&run, id);
+    let [x, _, z] = hull.point([0., 0., -4.]);
+    run.begin_piece(&crate::support::Flight { slot: ARTILLERY, x, z, yaw: run.player.yaw, age: crate::ordnance::LOCK });
+    let mut guard = crew(&run, id);
+    guard.duty = Duty::Open;
+    change(&mut run, |fight, run| {
+        let rest = fight.driving_orders(run, &mut guard, &hull, 1. / 60.);
+        assert!(rest.brake);
+        fight.direct_fire(run);
+        let evade = fight.driving_orders(run, &mut guard, &hull, 1. / 60.);
+        assert!(!evade.brake && evade.throttle.abs() == 1., "get clear of the impact zone");
+    });
+}
+
+#[test]
+fn a_crew_circling_in_a_pocket_reassigns_to_another_post() {
+    let (mut run, id) = with(Frame::Meerkat, Side::Theirs, 300.);
+    let hull = car(&run, id);
+    change(&mut run, |fight, run| {
+        let mut crew = *fight.armour.crews.iter().find(|one| one.id == id).expect("a driver");
+        crew.driver = Driver::default();
+        let mut first = None;
+        for n in 0..26 {
+            let mut moving = hull;
+            moving.x += if n % 2 == 0 { 2. } else { -2. };
+            moving.motion.speed = 3.;
+            run.t += 0.5;
+            fight.t += 0.5;
+            fight.driving_orders(run, &mut crew, &moving, 0.5);
+            if n == 0 {
+                first = crew.driver.post;
+            }
+        }
+        assert!(first.is_some() && crew.driver.post.is_some());
+        assert_ne!(crew.driver.post, first);
+    });
+}
+
+#[test]
+fn grim_stages_forward_sections_only_on_clear_approaches_and_one_escort_per_army() {
+    let mut run = deployed(&mut land(5), &orders(7, 4, true));
+    ticks(&mut run, 1, Held::default());
+    let fight = conquest(&run);
+    assert_eq!(fight.aims(), 4);
+    for (side, count) in [(Side::Ours, 24), (Side::Theirs, 28)] {
+        assert_eq!(fight.soldiers(&run, side).count(), count);
+        // Only the vanguard takes the direct road. The two wings have independent paths and
+        // muster short of their own crossing or at a safe post when the approach is blocked.
+        let direct = fight.bound(side, 0).0;
+        assert!(direct < fight.posts.len() && fight.posts[direct].holder != Some(side));
+        let [left, right] = [1, 2].map(|id| fight.bound(side, id).0);
+        assert!(left > fight.posts.len() && right > fight.posts.len() && left != right);
+        for man in fight.soldiers(&run, side).take(12) {
+            let team = man.march.unwrap().section;
+            let to = fight.bound(side, team).1;
+            let at = [man.x, man.z];
+            let home = fight.posts.iter().any(|post| post.holder == Some(side) && apart(post.at, at) < 10.);
+            assert!(home || (35.0..75.0).contains(&apart(at, to)));
+            assert_eq!(fight.around(&run, side.other(), [man.x, man.z], 34.), 0.);
+        }
+        assert_eq!(fight.around(&run, side, POSTS[2].0, 28.), 0.);
+    }
+    change(&mut run, |fight, run| {
+        fight.t = 5.01;
+        fight.send_vehicles(run, 0.);
+        assert_eq!(fight.armour.falls.len(), 2);
+        // Even if a pool call beats a delayed escort, a second call must not stack on top of it.
+        fight.armour.escorts = [false; 2];
+        fight.t += 1.1;
+        run.t += 1.1;
+        fight.send_vehicles(run, 0.);
+        assert_eq!(fight.armour.falls.len(), 2);
+        run.t += LANDS + 0.01;
+        fight.land_vehicles(run);
+        fight.t += LANDS + 0.01;
+        fight.send_vehicles(run, 0.);
+        assert!(fight.armour.falls.is_empty());
+        for side in Side::BOTH {
+            assert_eq!(fight.armour.crews.iter().filter(|crew| crew.side == side).count(), 1);
+        }
+        for a in &mut fight.armies {
+            a.strength *= 0.71;
+        }
+        fight.send_vehicles(run, 0.);
+        assert_eq!(fight.armour.falls.len(), 2);
+        assert!(fight.armour.falls.iter().all(|fall| fall.frame == Frame::Meerkat));
+    });
+}
+
+#[test]
+fn a_clear_pad_facing_a_wall_is_not_a_departure_route() {
+    let (run, _) = range(Frame::Panther, true);
+    let fall = Fall { frame: Frame::Panther, side: Side::Ours, spot: [140., 164.], yaw: 0., at: run.t };
+    assert!(fall.clear(&run));
+    assert!(!fall.departure(&run));
+    assert!(Fall { yaw: core::f64::consts::PI, ..fall }.departure(&run));
+}
+
+#[path = "mastiff_tests.rs"]
+mod mastiff;
+
+#[test]
+fn a_hidden_section_does_not_screen_a_visible_flanker_from_the_gunner() {
+    let (mut run, id) = range(Frame::Panther, true);
+    let mut gunner = crew(&run, id);
+    gunner.looks = 0.;
+    change(&mut run, |fight, run| {
+        for x in 138..143 {
+            run.enlist(crate::rank::Class::Light, crate::rank::Rank::Minor, f64::from(x), 147., 0.);
+        }
+        let at = run.enlist(crate::rank::Class::Light, crate::rank::Rank::Minor, 193., 192., 0.);
+        let visible = run.host[at].id;
+        fight.crew_fires(run, &mut gunner, 1. / 60.);
+        assert_eq!(gunner.mark, Some(Mark::Soldier(visible)));
+    });
+}
+
+#[test]
+fn taking_a_gun_inherits_the_crews_reload_but_keeps_the_commanders_stock() {
+    let (mut run, id) = range(Frame::Meerkat, false);
+    let mut gunner = crew(&run, id);
+    gunner.duty = Duty::Warn;
+    gunner.age = 2.;
+    gunner.aim = car(&run, id).point([0., 1., -42.]);
+    change(&mut run, |fight, run| fight.crew_fires(run, &mut gunner, 1. / 60.));
+    assert_eq!(gunner.duty, Duty::Open);
+    manned(&mut run, id);
+    assert!(run.pull(id).is_none());
+    assert_eq!(car(&run, id).turret.spent, 0);
+    quiet(&mut run, 2., FIRE);
+    assert_eq!(car(&run, id).turret.spent, 1);
 }

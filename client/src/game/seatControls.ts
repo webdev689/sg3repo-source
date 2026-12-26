@@ -1,6 +1,6 @@
 // The controls of whoever is in a vehicle that was called down, each way the game is played, and the keys to its other
 // seats for whoever stands beside it.
-import { called, drives, gunned, mountOf, type Seat } from '../mission/mount.ts';
+import { called, drives, gunned, mountOf, type Seat, type Mount } from '../mission/mount.ts';
 import type { Pad } from '../platform/input.ts';
 import type { MissionCommand } from '../rules/input.ts';
 import type { Held } from './controls.ts';
@@ -35,16 +35,16 @@ export function seatOf(shell: Shell, key: string): MissionCommand | undefined {
   return hatch.does === chair || hatch[chair] ? command : undefined;
 }
 
-export function seatKeys(shell: Shell, seat: Seat, input: Held): void {
+export function seatKeys(shell: Shell, seat: Seat | Mount, input: Held): void {
   const down = (key: string) => shell.pressed.has(key);
-  if (gunned(seat)) input.aim ||= down(seat.chair === 'wheel' ? 'q' : 'z');
-  if (!drives(seat)) return;
-  input.brake = down(pilotsMastiff(shell.run, seat) ? 'c' : ' ');
-  input.mend = down('x');
+  if (gunned(seat)) input.aim ||= down(!called(seat) || seat.chair === 'wheel' ? 'q' : 'z');
+  if (called(seat) && !drives(seat)) return;
+  input.brake = down(called(seat) && pilotsMastiff(shell.run, seat) ? 'c' : ' ');
+  if (called(seat)) input.mend = down('x');
 }
 
 /** The pad. Whether it asks to get out. */
-export function seatPad(shell: Shell, seat: Seat, pad: Pad, input: Held): boolean {
+export function seatPad(shell: Shell, seat: Seat | Mount, pad: Pad, input: Held): boolean {
   const axis = (i: number) => stick(pad.axes[i] || 0);
   const held = (i: number) => !!pad.pressed[i],
     tap = (i: number) => held(i) && !shell.bindings[i];
@@ -55,16 +55,18 @@ export function seatPad(shell: Shell, seat: Seat, pad: Pad, input: Held): boolea
     input.fire ||= held(7) && !shell.waitForTrigger;
     input.aim ||= held(6);
   }
-  if (drives(seat)) {
+  if (!called(seat) || drives(seat)) {
     input.x += axis(0);
     // A car's pedals are its triggers. The tank's fire its gun, so its stick is both.
     input.z += gunned(seat) ? -axis(1) : Number(held(7) && !shell.waitForTrigger) - Number(held(6));
-    const walks = pilotsMastiff(shell.run, seat);
+    const walks = called(seat) && pilotsMastiff(shell.run, seat);
     if (walks && tap(0)) shell.act('jump');
     input.brake ||= held(walks ? 1 : 0);
     input.sprint ||= held(2) || (walks && held(10));
-    input.mend ||= held(gunned(seat) ? 4 : 5);
-    if (tap(11)) shell.act('reload');
+    if (called(seat)) {
+      input.mend ||= held(gunned(seat) ? 4 : 5);
+      if (tap(11)) shell.act('reload');
+    }
   }
   if (tap(9)) shell.togglePause();
   return tap(SEAT_OUT);

@@ -48,7 +48,7 @@ impl Roam {
         self.springs.contact >= 0.5 && self.springs.air == 0. && !self.tumbles()
     }
 
-    pub(super) fn ask_boost(&mut self) {
+    pub(crate) fn ask_boost(&mut self) {
         if self.planted() && self.boost.jet == 0 && !self.boost.pending() {
             self.boost.windup = CROUCH + 1;
         }

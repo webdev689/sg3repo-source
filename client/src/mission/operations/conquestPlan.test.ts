@@ -101,6 +101,42 @@ test('every post has something to fight from, and none of it stands in the way o
   assert.ok(lanes >= 2, 'vehicles have nowhere to go');
 });
 
+test('landed outposts fit the mission protocol and leave the road, flags, landings and extraction clear', () => {
+  for (const { at, plan } of made) {
+    const { outposts, parts, posts, lane, landings, exit } = plan;
+    assert.ok(parts.length <= 4096 && lane.length <= 400, at);
+    assert.ok(new Set(parts.flatMap((p) => (p.built ? [p.built.of] : []))).size <= 1024, at);
+    assert.ok(
+      outposts.some((site) => site.kind === 'bunker'),
+      at,
+    );
+    assert.ok(
+      outposts.some((site) => site.kind === 'freight'),
+      at,
+    );
+    assert.ok(
+      outposts.some((site) => site.kind === 'relay'),
+      at,
+    );
+    for (const site of outposts) {
+      assert.ok(
+        site.parts.every((p) => parts.includes(p)),
+        at,
+      );
+      assert.ok(fromLine(lane, site) > 5 + site.radius, at);
+      assert.ok(
+        landings.every((p) => distance(p, site) > 5 + site.radius),
+        at,
+      );
+      assert.ok(
+        posts.every((p) => distance(p, site) > 3.2 + site.radius),
+        at,
+      );
+      assert.ok(distance(site, exit) > 9 + site.radius, at);
+    }
+  }
+});
+
 test('what a mission pays lies about the field, on ground a soldier can walk to and off the vehicles’ lane', () => {
   for (const { at, plan } of made) {
     const { finds, ground, posts, landings, exit, level, lane } = plan,

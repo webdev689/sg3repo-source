@@ -117,9 +117,15 @@ pub(super) fn change(run: &mut Run, with: impl FnOnce(&mut Conquest, &mut Run)) 
 
 /// A fight on its first tick, attacking on Normal.
 pub(super) fn begun() -> Run {
-    let mut run = deployed(&mut land(5), &orders(7, 1, true));
-    ticks(&mut run, 1, Held::default());
-    run
+    // Share the initial bake of the five paths. Each test owns a fresh copy of the run and its damage.
+    static START: std::sync::OnceLock<Run> = std::sync::OnceLock::new();
+    START
+        .get_or_init(|| {
+            let mut run = deployed(&mut land(5), &orders(7, 1, true));
+            ticks(&mut run, 1, Held::default());
+            run
+        })
+        .clone()
 }
 
 pub(super) fn ticks(run: &mut Run, count: usize, held: Held) {

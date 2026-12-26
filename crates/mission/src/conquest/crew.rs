@@ -11,6 +11,7 @@ use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{HitKind, Stain};
 use crate::run::Run;
 use crate::squad::Cause;
+use crate::vehicle::arms::Trigger;
 use crate::vehicle::{Frame, Vehicle};
 use alloc::vec::Vec;
 
@@ -21,7 +22,8 @@ const KEEPS: f64 = 0.7;
 const fn sight(frame: Frame) -> f64 {
     match frame {
         Frame::Panther => 62.,
-        Frame::Meerkat | Frame::Mastiff => 84.,
+        Frame::Meerkat => 84.,
+        Frame::Mastiff => 76.,
     }
 }
 /// A Panther's warning, its burst, a round's share of a second, and its rest between two.
@@ -106,7 +108,7 @@ impl Crew {
 
     /// How far through its warning it is, 0 to 1.
     pub(super) fn charge(&self, frame: Frame) -> f64 {
-        let warning = if frame == Frame::Panther { WARN } else { LAY };
+        let warning = if frame == Frame::Meerkat { LAY } else { WARN };
         if self.duty == Duty::Warn { unit(self.age / warning) } else { 0. }
     }
 }
@@ -123,7 +125,10 @@ impl Conquest {
             crew.looks = LOOKS;
             crew.mark = self.finds(run, &car, crew);
         }
-        let at = crew.mark.and_then(|mark| self.stands_at(run, crew.side, mark));
+        // Keep the last visible point when cover breaks the track. The gun holds both angle and range
+        // through the last part of a tank warning, even if the target runs straight away.
+        let still = crew.duty == Duty::Open || tank && crew.duty == Duty::Warn && crew.age > LAY - STILL;
+        let at = crew.mark.filter(|_| !still).and_then(|mark| self.in_sights(run, &car, crew.side, mark));
         let step = if matches!(crew.duty, Duty::Hold) || tank { f64::INFINITY } else { TRACKS * dt };
         match at {
             Some(at) => {
@@ -134,10 +139,14 @@ impl Conquest {
             None if matches!(crew.duty, Duty::Hold | Duty::Open) => crew.aim = car.point([0., 2.4, -40.]),
             None => {}
         }
-        let (now, still) =
-            (run.t, crew.duty == Duty::Open || tank && crew.duty == Duty::Warn && crew.age > LAY - STILL);
+        let now = run.t;
         let Some(held) = run.car(crew.id) else { return };
         held.cycle(dt);
+        if held.frame == Frame::Mastiff {
+            held.lay(crew.aim, dt);
+            self.machine_gun(run, crew, at.is_some());
+            return;
+        }
         let off = if still { 0. } else { held.aim(crew.aim, dt) };
         let muzzle = held.muzzle();
         match crew.duty {
@@ -146,19 +155,23 @@ impl Conquest {
                 run.sound_at(if tank { "tankLay" } else { "raiderLay" }, muzzle[0], muzzle[2]);
             }
             Duty::Warn if crew.age >= if tank { LAY } else { WARN } => {
-                crew.turn(Duty::Fire);
-                crew.rounds = 0;
                 if tank {
-                    held.turret.fired = Some(now);
-                    let (way, far) = (held.gun().1, hypot(&[crew.aim[0] - muzzle[0], crew.aim[2] - muzzle[2]]));
+                    // A commander boarding mid-reload inherits the same breech, but keeps their own stock.
+                    if !held.fire(now) {
+                        return;
+                    }
+                    let line: [f64; 3] = core::array::from_fn(|i| crew.aim[i] - muzzle[i]);
+                    let (way, far) = (held.gun().1, hypot(&line));
                     let to = core::array::from_fn(|i| muzzle[i] + way[i] * far);
                     self.lob(run, crew.id, muzzle, to, None);
                     crew.turn(Duty::Open);
+                } else {
+                    crew.turn(Duty::Fire);
+                    crew.rounds = 0;
                 }
             }
-            Duty::Fire if crew.age >= f64::from(crew.rounds) * BEAT => {
+            Duty::Fire if crew.age >= f64::from(crew.rounds) * BEAT && held.fire(now) => {
                 crew.rounds += 1;
-                held.turret.fired = Some(now);
                 self.crew_round(run, crew, muzzle);
                 if crew.rounds >= BURST {
                     crew.turn(Duty::Hold);
@@ -174,6 +187,42 @@ impl Conquest {
         }
     }
 
+    /// The belt, recoil, rate of fire, heat and projectile are the pilot's. The crew warns before committing
+    /// a short burst, then takes its finger off the trigger to scan and switch firing positions.
+    fn machine_gun(&mut self, run: &mut Run, crew: &mut Crew, visible: bool) {
+        let now = run.t;
+        let Some(car) = run.car(crew.id) else { return };
+        let (from, direction) = car.gun();
+        let delta: [f64; 3] = core::array::from_fn(|i| crew.aim[i] - from[i]);
+        let alignment = crate::ordnance::sight::dot(direction, delta) / max(0.1, hypot(&delta));
+        if car.rounds()[0] == 0 || car.turret.locked {
+            crew.turn(Duty::Hold);
+            crew.mark = None;
+            return;
+        }
+        match crew.duty {
+            Duty::Hold if visible && crew.cool <= 0. && alignment > 0.996 => {
+                crew.turn(Duty::Warn);
+                run.sound_at("raiderLay", from[0], from[2]);
+            }
+            Duty::Warn if crew.age >= WARN => {
+                crew.turn(Duty::Fire);
+                crew.rounds = 0;
+            }
+            Duty::Fire if crew.age > 1.25 || crew.rounds >= 10 => {
+                crew.turn(Duty::Hold);
+                crew.cool = 1.4;
+            }
+            Duty::Fire if alignment > 0.992 && car.fire(now) => {
+                crew.rounds += 1;
+                car.turret.spent += 1;
+                let shot = *car;
+                self.against(run, crew.side, |run| run.launch_round(&shot, Trigger::Crew(crew.side)));
+            }
+            _ => {}
+        }
+    }
+
     /// Where whoever a gun is on is hit, while they are there to be.
     fn stands_at(&self, run: &Run, side: Side, mark: Mark) -> Option<[f64; 3]> {
         match mark {
@@ -182,15 +231,25 @@ impl Conquest {
             }
             Mark::Soldier(id) => {
                 let foe = self.soldiers(run, side.other()).find(|foe| foe.id == id)?;
-                Some([foe.x, foe.lift + 1.1, foe.z])
+                Some([foe.x, run.soles(foe) + 1.1, foe.z])
             }
             Mark::Hull(id) => run.vehicle(id).filter(|car| car.alive()).map(|car| [car.x, car.y + 1.3, car.z]),
         }
     }
 
+    /// The same test on acquisition and tracking. Neither a friendly hull nor a wreck is transparent.
+    fn in_sights(&self, run: &Run, car: &Vehicle, side: Side, mark: Mark) -> Option<[f64; 3]> {
+        let to = self.stands_at(run, side, mark)?;
+        let eye = car.gun().0;
+        let line = core::array::from_fn(|i| to[i] - eye[i]);
+        let blocked = run.vehicles.iter().any(|other| {
+            other.id != car.id && mark != Mark::Hull(other.id) && other.intercept(eye, line, 1.).is_some()
+        });
+        (!blocked && run.land.as_deref()?.sees(&run.damage, eye, to)).then_some(to)
+    }
+
     /// Whom a gun goes for: whoever it sees nearest, and another vehicle before anybody on foot.
     fn finds(&self, run: &Run, car: &Vehicle, crew: &Crew) -> Option<Mark> {
-        let land = run.land.as_deref()?;
         let tank = car.frame == Frame::Meerkat;
         let mut all: Vec<(f64, Mark)> = Vec::new();
         let mut adds = |share: f64, at: [f64; 2], mark: Mark| {
@@ -211,46 +270,54 @@ impl Conquest {
             }
         }
         all.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let eye = car.gun().0;
-        let seen = |mark: Mark| self.stands_at(run, crew.side, mark).is_some_and(|at| land.sees(&run.damage, eye, at));
-        all.into_iter().take(5).find_map(|(_, mark)| seen(mark).then_some(mark))
+        all.into_iter().map(|(_, mark)| mark).find(|&mark| self.in_sights(run, car, crew.side, mark).is_some())
     }
 
     /// One round of a Panther's burst: at whoever of the squad its line passes, and by chance at a soldier.
     fn crew_round(&mut self, run: &mut Run, crew: &Crew, from: [f64; 3]) {
         let [luck, across, up] = [0; 3].map(|_| self.random.draw());
-        let far = hypot(&[crew.aim[0] - from[0], crew.aim[2] - from[2]]);
+        let Some(car) = run.vehicle(crew.id) else { return };
+        let (_, way) = car.gun();
+        let wanted: [f64; 3] = core::array::from_fn(|i| crew.aim[i] - from[i]);
+        let far = hypot(&wanted);
         let wide = 0.012 * far;
-        let (dx, dz) = ((crew.aim[0] - from[0]) / max(0.1, far), (crew.aim[2] - from[2]) / max(0.1, far));
         let aside = (across - 0.5) * 2. * wide;
-        let to = [crew.aim[0] - dz * aside, crew.aim[1] + (up - 0.5) * wide, crew.aim[2] + dx * aside];
-        let line: [f64; 3] = core::array::from_fn(|i| to[i] - from[i]);
-        let stop = run.land.as_deref().and_then(|land| land.field.nearest(from, line, 1.)).map(|(_, at)| at);
-        let mark = core::array::from_fn(|i| from[i] + line[i] * stop.unwrap_or(1.));
+        let spread = [-way[2] * aside, (up - 0.5) * wide, way[0] * aside];
+        let line = core::array::from_fn(|i| way[i] * far + spread[i]);
+        // The driver can put a ridge or another hull between the muzzle and the target during a burst.
+        let (stop, hull) = Self::first_hit(run, Some(crew.id), from, line);
+        let mark = core::array::from_fn(|i| from[i] + line[i] * stop);
         if let Some(car) = run.car(crew.id) {
             car.turret.mark = mark;
         }
         run.sound_at("raiderShot", from[0], from[2]);
-        if stop.is_some() {
+        if stop < 1. || hull.is_some() {
             run.burst(mark, "#c7a884", 4, 2.6);
-            return;
-        }
-        match crew.mark {
-            Some(Mark::Hull(id)) if luck < 0.8 => {
-                run.burst(mark, "#ffc26a", 4, 2.6);
+            if let Some(id) = hull
+                && luck < 0.8
+                && run.vehicle(id).is_some_and(|other| other.alive() && other.hostile == (crew.side == Side::Ours))
+            {
                 run.batter_hull(id, DENTS, [from[0], from[2]], true);
             }
+            return;
+        }
+        let hit = |[x, y, z]: [f64; 3]| {
+            let along =
+                ((x - from[0]) * line[0] + (z - from[2]) * line[2]) / max(0.01, line[0] * line[0] + line[2] * line[2]);
+            let past = clamp(along, 0., 1.);
+            let level = from[1] + line[1] * past;
+            let off = hypot(&[from[0] + line[0] * past - x, from[2] + line[2] * past - z]);
+            off < NEAR && level < y + 0.35 && level > y - 1.7
+        };
+        match crew.mark {
             Some(Mark::Soldier(id)) if luck < LUCK * (1. - 0.5 * far / sight(Frame::Panther)) => {
-                self.cut_down(run, crew.side, id, CUTS, mark);
+                let target = self.soldiers(run, crew.side.other()).find(|foe| foe.id == id);
+                if target.is_some_and(|foe| hit([foe.x, run.soles(foe) + 1.6, foe.z])) {
+                    self.cut_down(run, crew.side, id, CUTS, mark);
+                }
             }
             Some(Mark::Squad(_)) => {
-                let hit = |&(_, [x, y, z]): &(u32, [f64; 3])| {
-                    let past = clamp((x - from[0]) * dx + (z - from[2]) * dz, 0., far + 2.);
-                    let level = from[1] + line[1] * past / max(0.1, far);
-                    let off = hypot(&[from[0] + dx * past - x, from[2] + dz * past - z]);
-                    off < NEAR && level < y + 0.35 && level > y - 1.7
-                };
-                if let Some((slot, _)) = run.afoot().into_iter().find(hit) {
+                if let Some((slot, _)) = run.afoot().into_iter().find(|&(_, at)| hit(at)) {
                     run.stand_in(slot);
                     run.harm(Cause::Gunfire, from[0], from[2], ROUND);
                     run.stand_back();
@@ -260,15 +327,32 @@ impl Conquest {
         }
     }
 
+    /// Nearest intersection for rifles, turrets and shells, in ray lengths, with the struck vehicle if any.
+    pub(super) fn first_hit(run: &Run, source: Option<u32>, from: [f64; 3], line: [f64; 3]) -> (f64, Option<u32>) {
+        let mut stop = 1.;
+        if let Some(land) = run.land.as_deref() {
+            stop = min(stop, run.land_reach(land, from, line, max(0.1, hypot(&line))));
+            stop = land.field.nearest(from, line, stop).map_or(stop, |(_, at)| at);
+        }
+        run.first_hull(source, from, line, stop).map_or((stop, None), |(at, id)| (at, Some(id)))
+    }
+
     /// A soldier of the other side from `side` is hit by something nobody of the squad fired.
     pub(super) fn cut_down(&mut self, run: &mut Run, side: Side, id: u32, damage: f64, at: [f64; 3]) {
+        self.against(run, side, |run| run.struck_by_army(id, damage, &["blast", "cross", "back"], at));
+    }
+
+    /// Present only the opposing army to the shared projectile and casualty paths. The firing side stays
+    /// on the round after a takeover or destruction, even if it lands several ticks later.
+    pub(crate) fn against<T>(&mut self, run: &mut Run, side: Side, act: impl FnOnce(&mut Run) -> T) -> T {
         if side == Side::Theirs {
             core::mem::swap(&mut self.friends, &mut run.host);
         }
-        run.struck_by_army(id, damage, &["blast", "cross", "back"], at);
+        let result = act(run);
         if side == Side::Theirs {
             core::mem::swap(&mut self.friends, &mut run.host);
         }
+        result
     }
 
     /// A tank's shell on its way to a point, or to the first thing before it.
@@ -279,15 +363,7 @@ impl Conquest {
         run.sound_at("cannon", from[0], from[2]);
         run.shake = max(run.shake, 0.3 * (1. - unit(run.near(from[0], from[2]) / 40.)));
         let line: [f64; 3] = core::array::from_fn(|i| to[i] - from[i]);
-        let mut stop = 1.;
-        if let Some(land) = run.land.as_deref() {
-            let long = max(0.1, hypot(&line));
-            stop = min(stop, run.land_reach(land, from, line, long));
-            stop = land.field.nearest(from, line, stop).map_or(stop, |(_, at)| at);
-        }
-        for car in run.vehicles.iter().filter(|car| car.id != id) {
-            stop = car.intercept(from, line, stop).map_or(stop, |contact| contact.at);
-        }
+        let (stop, _) = Self::first_hit(run, Some(id), from, line);
         let to = core::array::from_fn(|i| from[i] + line[i] * stop);
         let lands = run.t + max(0.1, hypot(&line) * stop / FLIGHT);
         self.armour.shells.push(Shell { from, to, born: run.t, lands, side, seat });
@@ -319,15 +395,19 @@ impl Conquest {
         let sees = |run: &Run, at: [f64; 3]| {
             run.land.as_deref().is_none_or(|land: &Land| land.sees(&run.damage, [x, max(y, ground + 0.6), z], at))
         };
+        // Measure to the body, including the vertical gap on roofs, in craters and under airbursts.
+        let distance = |[sx, sy, sz]: [f64; 3]| hypot(&[x - sx, max(0., (y - sy).abs() - 1.), z - sz]);
         let struck: Vec<_> = self
             .soldiers(run, shell.side.other())
-            .map(|foe| (foe.id, [foe.x, foe.lift + 1., foe.z]))
-            .filter(|&(_, at)| apart([at[0], at[2]], [x, z]) < REACH && sees(run, at))
+            .map(|foe| {
+                let at = [foe.x, run.soles(foe) + 1., foe.z];
+                (foe.id, at, distance(at))
+            })
+            .filter(|&(_, at, far)| far < REACH && sees(run, at))
             .collect();
         match shell.seat {
             Some(seat) => run.as_commander(seat, |run| {
-                for (id, at) in struck {
-                    let far = apart([at[0], at[2]], [x, z]);
+                for (id, _, far) in struck {
                     if let Some(index) = run.host.iter().position(|foe| foe.id == id) {
                         (run.hit, run.hit_kind) = (1., HitKind::Hit);
                         run.splash_soldier(index, far, KILLS * share(far), crate::casualty::Blast::Local);
@@ -336,13 +416,12 @@ impl Conquest {
                 run.blast_hulls(shell.to, REACH * 0.7, HOLES);
             }),
             None => {
-                for (id, at) in struck {
-                    let far = apart([at[0], at[2]], [x, z]);
+                for (id, at, far) in struck {
                     self.cut_down(run, shell.side, id, KILLS * share(far), at);
                 }
                 let foes = run.vehicles.iter().filter(|car| car.alive() && car.hostile == (shell.side == Side::Ours));
                 let hulls: Vec<_> =
-                    foes.map(|car| (car.id, car.gap(x, z))).filter(|hull| hull.1 < REACH * 0.7).collect();
+                    foes.map(|car| (car.id, car.blast_gap(shell.to))).filter(|hull| hull.1 < REACH * 0.7).collect();
                 for (id, gap) in hulls {
                     let from = [shell.from[0], shell.from[2]];
                     run.batter_hull(id, HOLES * (1. - 0.7 * unit(gap / (REACH * 0.7))), from, false);
@@ -351,7 +430,7 @@ impl Conquest {
         }
         if shell.side == Side::Theirs {
             for (slot, at) in run.afoot() {
-                let far = apart([at[0], at[2]], [x, z]);
+                let far = distance([at[0], at[1] - 0.7, at[2]]);
                 if far < REACH && sees(run, at) {
                     run.stand_in(slot);
                     run.harm(Cause::Blast, shell.from[0], shell.from[2], HURTS * share(far));
@@ -372,6 +451,7 @@ impl Run {
         car.hp = max(0., car.hp - amount * share);
         car.struck = Some(now);
         let (place, lost) = (car.local(from[0], from[1]), amount * share / car.full);
+        car.hit_from = place;
         if let Some(roam) = &mut car.roam {
             roam.condition.shot(place, car.frame, lost);
         }

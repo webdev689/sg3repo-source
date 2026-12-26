@@ -25,6 +25,13 @@ const RAISE_RANGE: f64 = 1.85;
 /// What a vehicle's hull takes of a round at whoever is in it.
 const DENTS: f64 = 0.25;
 
+/// Only actual contact throws sparks. A shot can also run out of range in open air.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Impact {
+    Body,
+    Surface,
+}
+
 /// The public fields drive the visible rifle, tracer and warning. Private fields
 /// stay in the fingerprint too, even when two soldiers happen to have the same pose.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,6 +44,8 @@ pub struct Rifle {
     pub aim: [f64; 3],
     pub tracer: [f64; 3],
     pub fired: Option<f64>,
+    pub(crate) launch: [f64; 3],
+    pub(crate) impact: Option<Impact>,
     pub reloading: bool,
     pub suppressed: f64,
     pub facing: f64,
@@ -61,6 +70,8 @@ impl Rifle {
             aim: [0.; 3],
             tracer: [0.; 3],
             fired: None,
+            launch: [0.; 3],
+            impact: None,
             reloading: false,
             suppressed: 0.,
             facing: core::f64::consts::PI,
@@ -81,7 +92,7 @@ impl Rifle {
         age >= self.class.issue().lock
     }
 
-    pub(crate) fn write(&self, foe: &Enemy, out: &mut Writer<'_>) {
+    pub(crate) fn write(&self, foe: &Enemy, now: f64, out: &mut Writer<'_>) {
         fn point(out: &mut Writer<'_>, key: &str, at: &[f64]) {
             out.open(key, "[");
             for &value in at {
@@ -99,6 +110,19 @@ impl Rifle {
         point(out, "tracer", &self.tracer);
         if let Some(time) = self.fired {
             out.number("fired", time);
+            // For the brief time a shot can be seen or heard. A moving firer no longer owns its origin.
+            if foe.march.is_some() && now - time < 0.25 {
+                point(out, "launch", &self.launch);
+                if let Some(hit) = self.impact {
+                    out.text(
+                        "impact",
+                        match hit {
+                            Impact::Surface => "surface",
+                            Impact::Body => "body",
+                        },
+                    );
+                }
+            }
         } else {
             out.null("fired");
         }
@@ -199,7 +223,7 @@ impl Run {
                 return false;
             }
             let (t, gap) = along(from, ray, peer.x, peer.z);
-            t > 0. && t < end && gap < 0.38 * 0.38 && from[1] + t * ray[1] < 1.85
+            t > 0. && t < end && gap < 0.38 * 0.38 && (0.0..1.85).contains(&(from[1] + t * ray[1] - self.soles(peer)))
         })
     }
 
@@ -211,7 +235,7 @@ impl Run {
         let eye = [me.x, me.y, me.z];
         let ray = delta(eye, [shot.x, shot.y, shot.z]);
         let (t, gap) = along(eye, ray, foe.x, foe.z);
-        t > 0. && t <= 1. && gap < 1.22 * 1.22 && (0.1..2.15).contains(&(me.y + t * ray[1]))
+        t > 0. && t <= 1. && gap < 1.22 * 1.22 && (0.1..2.15).contains(&(me.y + t * ray[1] - self.soles(foe)))
     }
 
     /// Wingmen can move together, but should not all draw a bead on the player in one tick. A crowd presses with
@@ -281,6 +305,12 @@ impl Run {
         }
         gun.tracer = core::array::from_fn(|i| muzzle[i] + ray[i] * impact);
         gun.fired = Some(self.t);
+        gun.launch = muzzle;
+        gun.impact = if hit && wall.is_none() && soil >= t {
+            Some(if hull.is_some() { Impact::Surface } else { Impact::Body })
+        } else {
+            (impact < end).then_some(Impact::Surface)
+        };
         self.enemy_sound(gun.report(), foe.x, foe.z);
         if hit && wall.is_none() && soil >= t {
             let damage = issue.damage * foe.rank.might();
@@ -342,7 +372,16 @@ impl Run {
             gun.reloading = false;
             return self.scatter_from_strafe(foe, gun, dt);
         }
-        if self.reloads(foe, gun, dt) {
+        let loading = self.reloads(foe, gun, dt);
+        // A Conquest soldier can move while changing magazines. Breaking aim to escape an incoming round
+        // cancels that burst completely, so acquiring the squad again always gives the whole warning.
+        if foe.march.is_some() && (loading || self.in_danger(foe)) {
+            if foe.status == Status::Attack {
+                gun.lower(foe, max(foe.cool, 0.48));
+            }
+            return self.march(foe, gun, dt);
+        }
+        if loading {
             return;
         }
         // A round past the shoulder does not turn a Major aside; one that lands does.
@@ -393,7 +432,7 @@ impl Run {
             let visible = dist < issue.sight && self.rifle_sight(muzzle, chest);
             let marched = foe.march.is_some();
             if let Some(march) = &mut foe.march {
-                march.saw(visible.then_some([me.x, me.z]));
+                march.saw(visible.then_some([me.x, me.z]), self.t);
             }
             if visible
                 && foe.march.is_none_or(|march| march.prefers(dist))

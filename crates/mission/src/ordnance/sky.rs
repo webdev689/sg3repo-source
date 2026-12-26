@@ -139,9 +139,9 @@ impl Pass {
 
 impl Run {
     /// The bomb. Whether it is still to come, or its jet still in the sky.
-    pub(crate) fn artillery(&mut self, age: f64, dt: f64, at: [f64; 3]) -> bool {
+    pub(crate) fn artillery(&mut self, age: f64, dt: f64, at: [f64; 3], army: Option<crate::conquest::Side>) -> bool {
         if age >= HIT && age - dt < HIT {
-            self.burst_charge(at, &ARTILLERY);
+            self.strike_charge(at, &ARTILLERY, army);
             self.happened("bomb", at, [0., 1., 0.], "soil", 0.);
         }
         age < HIT + 0.95 + TOLD

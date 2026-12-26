@@ -124,3 +124,36 @@ test('nothing is heard while the run is paused, or as it changes scene', () => {
   assert.deepEqual(tick(1, { paused: true }, { hp: 20 }), []);
   assert.deepEqual(tick(1.1, { step: 'boss' }, { hp: 20 }), []);
 });
+
+test('the closest audible pass wins from either army, on its original line and at the listener’s elevation', () => {
+  const tick = mission();
+  const shot = (id: number, x: number, y: number) =>
+    foe('soldier', id, 70, 40, { rifle: { fired: 1, launch: [x, y, -11], tracer: [x, y, 12] } });
+  const ear = { y: 22 };
+  tick(0, {}, ear);
+  const heard = tick(
+    1,
+    { host: [shot(1, 1.4, 22), shot(2, 0.1, 29)], conquest: { friends: [shot(3, -0.52, 22)] } },
+    ear,
+  );
+  assert.equal(heard.length, 1);
+  assert.equal(heard[0]![0], 'fight.near');
+  assert.ok(heard[0]![1] < 0);
+});
+
+test('hard contacts ring at the actual point and time of impact, once only', () => {
+  const tick = mission();
+  const wall = {
+    host: [
+      foe('soldier', 1, -8, -3, { rifle: { fired: 1, launch: [-8, 22, -3], tracer: [2, 22, -3], impact: 'surface' } }),
+    ],
+  };
+  const ear = { y: 22 };
+  tick(0, {}, ear);
+  assert.deepEqual(tick(1, wall, ear), []);
+  assert.deepEqual(tick(1.06, wall, ear), []);
+  const [hit] = tick(1.07, wall, ear);
+  assert.equal(hit?.[0], 'ricochet');
+  assert.ok(hit[1] > 0);
+  assert.deepEqual(tick(1.09, wall, ear), []);
+});

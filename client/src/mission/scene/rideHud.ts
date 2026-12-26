@@ -10,7 +10,7 @@ import {
   type VehicleState,
 } from '../../rules/vehicles.ts';
 import type { Point } from '../render/g.ts';
-import { beltLow, type Mount } from '../mount.ts';
+import { beltLow, bracketSize, type Mount } from '../mount.ts';
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
 import { ARMORY } from '../arms/sheets.ts';
@@ -28,7 +28,7 @@ import { angle, atan2, clamp, cos, ease, hypot, min, mix, pi, sin } from './shar
 /** Corner brackets round an enemy's vehicle: its hull, how far off it is, and how near it is to firing. A tank's hull
  *  is on its own meter where there is one. */
 export function bracket({ car, raider }: Foe, marked: boolean, metered: boolean) {
-  const [tall, wide] = car.frame === 'meerkat' ? [2 * SCALE, 2.2] : [2.7, 1.5];
+  const [tall, wide] = bracketSize(car);
   const mid = g.project(car.x, car.y + tall / 2, car.z);
   const far = hypot(car.x - g.cam.x, car.z - g.cam.z);
   if (mid.depth < 1 || mid.x < edge.l + 12 || mid.x > 756 + edge.r || mid.y < 30 || mid.y > edge.h - 20) {
@@ -81,7 +81,7 @@ export function bracket({ car, raider }: Foe, marked: boolean, metered: boolean)
   }
   if (marked) text(Math.ceil(far) + ' M', 0, h + 12, 9, white, 'center');
   ctx.restore();
-  if (raider.duty !== 'open') return;
+  if (raider.duty !== 'open' || car.frame !== 'meerkat') return;
   // The way in: its breech.
   const breech = g.project(car.x, car.y + 1.62 * SCALE, car.z);
   const beat = prefs.steady ? 0 : 2 * sin(run.t * 14);

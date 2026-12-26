@@ -123,7 +123,8 @@ impl Run {
             let fall = self.works.falls.remove(index);
             self.lands(&fall);
         }
-        let called: Vec<Vehicle> = self.vehicles.iter().filter(|car| car.roam.is_some()).copied().collect();
+        let called: Vec<Vehicle> =
+            self.vehicles.iter().filter(|car| car.roam.is_some() && !car.fielded).copied().collect();
         for car in called {
             if !car.alive() {
                 if car.wrecked.is_some_and(|at| now - at > BURNS) {

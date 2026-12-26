@@ -15,6 +15,7 @@ pub mod ranks;
 pub(crate) mod sight;
 pub(crate) mod sky;
 
+use crate::conquest::Side;
 use crate::json::Writer;
 use crate::maths::Random;
 use crate::parts::Ordnance as Wrist;
@@ -191,12 +192,18 @@ pub struct Works {
     pub(crate) noises: Vec<([f64; 2], f64)>,
 }
 
+/// Only a commander can earn personal credit or spend a vessel's supplies.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Caller {
+    Commander(usize),
+    Observer(Side, u32),
+}
+
 /// One strike on its way or at work.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Strike {
     pub piece: u32,
-    /// The seat of the commander who called it.
-    pub(crate) by: usize,
+    pub(crate) by: Caller,
     /// Seconds since its beacon left the hand.
     pub age: f64,
     pub at: [f64; 3],
@@ -250,13 +257,27 @@ impl Run {
     pub(crate) fn begin_piece(&mut self, &Flight { slot: piece, age, x, z, yaw }: &Flight) {
         let seed = self.seed_piece();
         let at = [x, self.floor_under(x, z, 24.), z];
+        self.launch(piece, at, yaw, seed, age, Caller::Commander(self.seat));
+    }
+
+    pub(crate) fn launch(&mut self, piece: u32, at: [f64; 3], yaw: f64, seed: u32, age: f64, by: Caller) {
+        let rank = match by {
+            Caller::Commander(_) => self.support.calls.rank(piece),
+            Caller::Observer(..) => 1,
+        };
         let work = match piece {
             ARTILLERY => Work::Artillery,
             STRAFE => Work::Strafe(alloc::boxed::Box::new(self.strafe_pass(at, yaw, seed))),
             BEAM => Work::Beam(alloc::boxed::Box::new(beam::Beam::over(at))),
-            _ => Work::Guns(guns::Salvo::planned(piece, self.support.calls.rank(piece), at, yaw, seed)),
+            _ => Work::Guns(guns::Salvo::planned(
+                piece,
+                rank,
+                at,
+                yaw,
+                seed,
+                piece == BARRAGE && matches!(by, Caller::Observer(..)),
+            )),
         };
-        let by = self.seat;
         self.works.strikes.push(Strike { piece, by, age, at, yaw, seed, hurt: Vec::new(), killed: 0, work });
     }
 
@@ -284,12 +305,24 @@ impl Run {
         }
         for mut strike in core::mem::take(&mut self.works.strikes) {
             strike.age += dt;
+            if let Caller::Observer(side, _) = strike.by {
+                let on = match &mut strike.work {
+                    Work::Artillery => self.artillery(strike.age, dt, strike.at, Some(side)),
+                    Work::Guns(salvo) => self.salvo(salvo, strike.piece, strike.age, Some(side)),
+                    _ => false,
+                };
+                if on {
+                    self.works.strikes.push(strike);
+                }
+                continue;
+            }
+            let Caller::Commander(seat) = strike.by else { continue };
             let stood = self.health();
-            let on = self.as_commander(strike.by, |run| match &mut strike.work {
-                Work::Artillery => run.artillery(strike.age, dt, strike.at),
+            let on = self.as_commander(seat, |run| match &mut strike.work {
+                Work::Artillery => run.artillery(strike.age, dt, strike.at, None),
                 Work::Strafe(pass) => run.strafe(pass, strike.age, dt),
                 Work::Beam(beam) => run.beam(beam, strike.age, dt),
-                Work::Guns(salvo) => run.salvo(salvo, strike.piece, strike.age),
+                Work::Guns(salvo) => run.salvo(salvo, strike.piece, strike.age, None),
             });
             for ((same, left), (id, hp)) in self.health().into_iter().zip(stood) {
                 if same == id && left < hp && hp > 0. {
@@ -341,7 +374,11 @@ impl Run {
         for strike in &self.works.strikes {
             out.open("", "{");
             out.whole("slot", strike.piece);
-            if strike.by != self.seat {
+            if let Caller::Observer(side, id) = strike.by {
+                out.text("army", side.name());
+                out.whole("observer", id);
+            }
+            if strike.by != Caller::Commander(self.seat) {
                 out.flag("anothers", true);
             }
             out.number("age", strike.age);
@@ -356,7 +393,7 @@ impl Run {
                 Work::Artillery => {}
                 Work::Strafe(pass) => pass.write(out, strike.age),
                 Work::Beam(beam) => beam.write(out),
-                Work::Guns(salvo) => salvo.write(out),
+                Work::Guns(salvo) => salvo.write(out, matches!(strike.by, Caller::Observer(..))),
             }
             out.close("}");
         }

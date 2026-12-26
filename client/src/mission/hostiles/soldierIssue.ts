@@ -60,3 +60,6 @@ export const swing = [70, 70, 70, 80, 80, 80, 330, 70, 60, 80, 200, 160] as cons
 /** Seconds from the draw to the blow, and how far it reaches (`crates/mission/src/faction/swing.rs`). */
 export const STRIKE = 0.85;
 export const REACH = 2.3;
+
+/** Seconds to the end of an actual rifle trace, including the readable minimum at point blank. */
+export const rifleTravel = (length: number) => Math.min(0.154, Math.max(0.065, length / 285));

@@ -160,10 +160,12 @@ test('a fight for posts is heard as each changes hands, as a tank comes for them
   const [ours, theirs] = [{ holder: 'ours' }, { holder: 'theirs' }],
     none = { holder: null };
   const field = { exit, outcome: null, won: null, armour: { falls: [] }, posts: [none, none] };
-  const tank = (side: string) => ({ armour: { falls: [{ side, frame: 'meerkat' }] } });
+  const heavy = (side: string, frame = 'meerkat') => ({ armour: { falls: [{ side, frame }] } });
   const told = [
     ...[{}, { posts: [ours, none] }, { posts: [none, none] }, { posts: [ours, theirs] }],
-    ...[tank('ours'), tank('theirs'), { won: 40 }, { won: 40, outcome: 'out' }],
+    ...[heavy('ours'), heavy('theirs'), heavy('theirs', 'mastiff'), heavy('theirs', 'mastiff')],
+    { won: 40 },
+    { won: 40, outcome: 'out' },
   ].map((state, nth) => {
     heard.length = 0;
     track.follow(
@@ -173,5 +175,5 @@ test('a fight for posts is heard as each changes hands, as a tank comes for them
     );
     return heard.join();
   });
-  assert.deepEqual(told, ['', 'job.done', '', 'job.done,wave', '', 'wave', 'job.all', 'mission.won']);
+  assert.deepEqual(told, ['', 'job.done', '', 'job.done,wave', '', 'wave', 'wave', '', 'job.all', 'mission.won']);
 });

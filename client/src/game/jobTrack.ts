@@ -58,15 +58,18 @@ function sortie(now: SortieState, last: SortieState, says: Says): void {
   if (now.breach && !last.breach) says('wave');
 }
 
-/** A fight for posts: one taken, by the squad or by those who fight beside it, one lost, a tank sent down to the enemy,
- *  and the field won. */
+/** A post taken or lost, heavy armour inbound for the enemy, or the field won. */
 function posts(now: ConquestState, last: ConquestState, says: Says): void {
   const to = (side: string) => now.posts.some(({ holder }, nth) => holder === side && last.posts[nth]?.holder !== side),
-    tanks = ({ armour }: ConquestState) =>
-      armour.falls.filter((fall) => fall.side === 'theirs' && fall.frame === 'meerkat');
+    heavy = now.armour.falls.some(
+      (fall) =>
+        fall.side === 'theirs' &&
+        (fall.frame === 'meerkat' || fall.frame === 'mastiff') &&
+        !last.armour.falls.some((was) => was.side === fall.side && was.frame === fall.frame && was.at === fall.at),
+    );
   if (now.won !== null && last.won === null) return says('job.all');
   if (to('ours')) says('job.done');
-  if (to('theirs') || tanks(now).length > tanks(last).length) says('wave');
+  if (to('theirs') || heavy) says('wave');
 }
 
 /** Everything the run's jobs say between `last` and it. */

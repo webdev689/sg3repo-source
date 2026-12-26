@@ -98,10 +98,17 @@ function conquestRide(mount: Mount, target: number) {
   drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...squadPins(run), ...foes]);
   missionStrips(run, target);
   // How it is driven and left, while it stands or somebody is on their way out of it.
-  const prompt = missionHint(run, touchMode ? 'OUT' : padMode ? 'A' : 'E'),
+  const prompt = missionHint(run, touchMode ? 'OUT' : padMode ? 'Y' : 'E'),
     speed = Math.abs(run.vehicles?.find(({ id }) => id === mount.id)?.speed ?? 0);
-  if (prompt && (speed < 3 || run.conquest?.use?.held))
-    hint(`${speed < 3 ? `${touchMode || padMode ? 'Stick' : 'W S'}   Drive     ` : ''}${prompt[0]}`, prompt[1]);
+  const keys = touchMode
+    ? 'Stick   Drive'
+    : padMode
+      ? 'Left stick   Drive     A   Brake'
+      : 'W A S D   Drive     Space   Brake';
+  if (prompt && (speed < 3 || run.conquest?.use?.held)) {
+    const said = speed < 3 ? `${keys}     ${prompt[0]}` : 'Braking to get out';
+    hint(said, prompt[1]);
+  }
 }
 /** The HUD of the steps the player moves in. */
 export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen), ordersOpen = false) {

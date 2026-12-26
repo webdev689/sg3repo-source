@@ -59,6 +59,8 @@ test('a post that has just changed hands is told of from anywhere, and a field a
     falls: [{ frame: 'meerkat', side: 'theirs', x: 0, z: 0, yaw: 0, at: 58 } as const],
   };
   assert.equal(says(-200, { armour }), 'Enemy Meerkat lands');
+  const walker = { ...armour, falls: [{ ...armour.falls[0]!, frame: 'mastiff' as const }] };
+  assert.equal(says(-200, { armour: walker }), 'Enemy Mastiff lands');
   assert.equal(says(50, { armies: [{ ...army, sweep: 0.4 }, army] }), 'Hold every post');
 });
 
@@ -97,7 +99,7 @@ test('the prompt teaches how a post is taken until one is, and then offers the t
   assert.equal(hint({ t: 5, posts: but(1, { changed: 4 }) }), undefined);
   assert.equal(hint({ t: 30 }), undefined);
   assert.equal(hint({ use: { does: 'call', held: 0.6, seconds: 1.2 } }), 'E   Hold · Call transmat');
-  assert.equal(hint({ use: { does: 'man', held: 0, seconds: 0.4 } }), 'E   Hold · Take the gun');
+  assert.equal(hint({ use: { does: 'man', held: 0, seconds: 0.4 } }), 'E   Hold · Drive and fire');
 });
 
 test('what lies on the field is named as it is taken, and counted on the wrist once it is', () => {
@@ -112,4 +114,28 @@ test('what lies on the field is named as it is taken, and counted on the wrist o
     conquestOrders(at(-50, state({ finds: [lies] })), 'E')[3],
     'Each soldier lost costs that side 1 reinforcement.',
   );
+});
+
+test('the motor pool and the closest incoming fire appear on the live tally', () => {
+  const armour = { ...state().armour, pool: { post: 2, wait: 8 } };
+  const run = at(50, state({ armour }));
+  assert.equal(postLine(run)?.label, 'Post C   Take the motor pool');
+  assert.match(conquestOrders(run, 'E')[2], /Post C has the motor pool/);
+  const shell = { slot: 5, army: 'theirs', observer: 2, age: 1.4, x: 44, y: 12, z: 0, yaw: 0, seed: 1 } as const;
+  assert.match(postLine({ ...run, works: [shell] })!.label, /Enemy artillery.*2.0 s.*6 m/);
+  const ally = { ...shell, army: 'ours', x: 48 } as const;
+  assert.match(postLine({ ...run, works: [shell, ally] })!.label, /Enemy/);
+  assert.match(postLine({ ...run, works: [ally, { ...shell, x: 36 }] })!.label, /Allied/);
+  assert.match(postLine({ ...run, works: [shell, { ...shell, x: 41, age: 2.4 }] })!.label, /1.0 s.*9 m/);
+  assert.equal(postLine({ ...run, works: [{ ...shell, age: 3.41 }] })!.label, postLine(run)?.label);
+});
+
+test('nearby sections report a contact between posts without obscuring capture or warning text', () => {
+  const order = { section: 2, task: 'support', x: 74, z: 0, toX: 110, toZ: 42, post: 3, count: 3 } as const;
+  const maneuvers = [order];
+  assert.match(says(50, { maneuvers }) ?? '', /Section 3 in contact +24 m/);
+  assert.equal(says(-150, { maneuvers }), undefined);
+  assert.equal(says(50, { maneuvers: [{ ...order, task: 'screen' }] }), undefined);
+  assert.equal(says(0, { maneuvers }), 'Taking post C');
+  assert.equal(says(50, { maneuvers, armies: [army, { ...army, sweep: 0.4 }] }), 'They hold every post');
 });

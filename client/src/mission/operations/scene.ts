@@ -14,6 +14,8 @@ import { cityScene } from './cityScene.ts';
 import { drawFalls, drawLandmark, drawYardAt } from './settlements.ts';
 import { gridLink, plotDetail, snowShed } from './districts.ts';
 import { gridOf, step, type XZ } from './land.ts';
+import type { ConquestPlan } from './conquestPlan.ts';
+import { drawOutposts, clearWorks } from './outpostArt.ts';
 import { clearances, type Orders } from './clearance.ts';
 import { paving, trailMarkers, verges } from './lanes.ts';
 import type { Region } from './regions.ts';
@@ -24,12 +26,26 @@ export function operationScene(
   paint = paintField(op),
   damage?: FieldWear,
   landings: readonly XZ[] = [],
-  orders?: Orders,
+  orders?: Orders & { conquest?: ConquestPlan },
 ) {
   const { extent, count } = gridOf(op);
-  const { cleared, key, keyAt } = clearances(op.trails, landings, orders);
-  const revision = [op.province.id, op.seed, op.shape, op.radius].join('-'),
-    mission = revision + '/' + key;
+  const conquest = orders?.conquest;
+  const { cleared: glade, key, keyAt } = clearances(op.trails, landings, orders);
+  const revision = [op.province.id, op.seed, op.shape, op.radius].join('-');
+  const works = conquest ? [conquest.seed, conquest.level, conquest.sides.ours, conquest.sides.theirs].join('-') : '';
+  const surface = works ? revision + '/' + works : revision;
+  const mission = surface + '/' + key;
+  // Tint the bare soil but keep the region's original wear for the seeded boulder and plant streams.
+  // Only the final decoration yields to the engineers, just as it does to a landing zone.
+  let cleared = glade;
+  if (conquest) {
+    const wear = paint.wear.slice();
+    clearWorks(conquest, { ...paint, wear });
+    cleared = (x, z) => {
+      const at = Math.round((x + extent) / step) + Math.round((z + extent) / step) * count;
+      return wear[at] !== paint.wear[at] || glade(x, z);
+    };
+  }
   const planting = { ...paint, cleared };
   const roadside = verges(op, planting);
   const chunk = 32,
@@ -63,7 +79,7 @@ export function operationScene(
     // A change of orders leaves the road network and remote ground in the cache. Allow
     // for a neighbouring wet stand and for the offset spikes of a crystal.
     const spread = op.province.climate === 'rain' ? strewn.east : 2.5,
-      ground = revision + keyAt(x - span / 2, z - span / 2, span, spread);
+      ground = surface + keyAt(x - span / 2, z - span / 2, span, spread);
     const made: { distant?: boolean; cuts?: string } = {};
     const [y, margin] = [(top + bottom) * 0.5, (top - bottom) * 0.5 + 55];
     return { id, key: 'ops-cell' + id, i, j, x, z, y, margin, ground, made };
@@ -226,8 +242,9 @@ export function operationScene(
     const direction = Math.atan2(cam.z - z, cam.x - x) - a;
     heading = pantherHeading(direction, heading);
     const image = panthers[heading];
-    if (image) g.sprite(image, x, deploy.y - 0.26, z, 6, 4);
+    if (image && !conquest) g.sprite(image, x, deploy.y - 0.26, z, 6, 4);
     damage?.draw(g, mission, fieldTime, steady, visible);
+    if (conquest && damage) drawOutposts(g, conquest, damage, mission, visible, remote, steady ? undefined : fieldTime);
     also?.(g);
     drift(g, op, t, air);
     g.end();

@@ -1,11 +1,10 @@
 // A fight for command posts: which 800 m of a region it is over, which of its places are the posts, and what has been
-// put up round them to fight from. By the shape Star Wars Battlefront gives one: each side starts from an end of the
-// field, with the ground between them nobody's. Every number here is Claude's, under the owner's leave.
+// put up round them to fight from. Each side starts from an end of the field, with the middle still up for grabs.
 import { type Find, findsAt } from '../../../../shared/missionPay.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
-import { barricade, type FieldPart } from './fieldDamage.ts';
+import { fortify, type Outpost } from './conquestWorks.ts';
+import { standsWhole, type FieldPart } from './fieldDamage.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
-import { bearing } from './missionGround.ts';
 import type { Region } from './regions.ts';
 import { circles, edge, openGround, spotsOf, strew, type OpenGround, type Spot } from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
@@ -16,8 +15,10 @@ export interface Post extends Spot {
 }
 export interface ConquestPlan {
   readonly region: Region;
-  /** What stands on the region's own ground, then the barricades of the fight. */
+  readonly seed: number;
+  /** What stands on the region's own ground, then both armies’ fieldworks. */
   readonly parts: readonly FieldPart[];
+  readonly outposts: readonly Outpost[];
   readonly ground: OpenGround;
   readonly centre: XZ;
   readonly level: number;
@@ -27,7 +28,7 @@ export interface ConquestPlan {
   /** Where the squad lands by each post, wherever that is held by its own side. */
   readonly landings: readonly XZ[];
   readonly exit: XZ;
-  /** The way for vehicles from the squad's end to the other, wide enough for a Meerkat; empty where there is none. */
+  /** A surveyed corridor for vehicle deployment, wide enough for a Meerkat. Empty on broken ground. */
   readonly lane: readonly XZ[];
   readonly finds: readonly Find[];
 }
@@ -54,9 +55,12 @@ const reach = 14,
   steep = 2.6;
 /** How near the lane anything is put up or lies, and how far what is put up is from the way out and where the squad
  *  lands; and how far the lane keeps from a post's flag and from the way out. */
-const clearOf = { lane: 5, find: 3.5, exit: 9, landing: 5, row: 5.5, flag: 7 };
+const clearOf = { lane: 5, find: 3.5, exit: 9, landing: 5, flag: 7 };
 /** The most steps a lane is made of, as `crates/mission/src/conquest.rs` takes one. */
 const steps = 380;
+/** The land packet's limits on individual solids and groups that break as one (land.rs). */
+const solids = 4096,
+  buildings = 1024;
 
 /** The part of the ground within a post's circle that a soldier can stand on. */
 function room(ground: OpenGround, at: XZ) {
@@ -111,16 +115,16 @@ function inOrder(five: readonly Spot[], turned: boolean) {
 export function planConquest(region: Region, seed: number, level: number, sides: Sides): ConquestPlan {
   const r = random(seed ^ region.seed ^ 0x6c0e);
   for (const centre of circles(region, r).slice(0, 12)) {
-    const field = fill(region, centre, level, r);
+    const field = fill(region, centre, level, sides, r);
     if (!field) continue;
     const { places, ...rest } = field,
       holders = held[sides.attacks ? 'attacks' : 'defends'];
-    return { ...rest, posts: places.map((spot, n) => ({ ...spot, holder: holders[n]! })), level, sides };
+    return { ...rest, seed, posts: places.map((spot, n) => ({ ...spot, holder: holders[n]! })), level, sides };
   }
   throw new Error(`No fight fits region ${region.seed}`);
 }
 
-function fill(region: Region, centre: XZ, level: number, r: () => number) {
+function fill(region: Region, centre: XZ, level: number, sides: Sides, r: () => number) {
   const found = openGround(region, centre);
   if (!found) return undefined;
   const { parts, ground, stands } = found,
@@ -158,8 +162,11 @@ function fill(region: Region, centre: XZ, level: number, r: () => number) {
   if (!exit || landings.some((at) => !at)) return undefined;
   const lane = laneOf(ground, places, exit),
     keeps = { lane, exit, landings: landings as XZ[] },
-    cover = coverOf(ground, places, keeps, r);
-  for (const part of cover) ground.block(part);
+    clear = approaches(places, keeps),
+    works = fortify(ground, places, sides, clear, solids - parts.length, r);
+  if (!works) return undefined;
+  const { parts: cover, outposts } = works;
+  for (const part of cover) if (standsWhole(part)) ground.block(part);
   for (let id = 0; id < ground.room.length; id++) if (ground.room[id] === 2) ground.room[id] = 1;
   ground.flood(ground.near(places[0]!), 1, 2);
   if (![...places, ...keeps.landings, exit].every((at) => ground.room[ground.near(at)] === 2)) return undefined;
@@ -167,8 +174,39 @@ function fill(region: Region, centre: XZ, level: number, r: () => number) {
     (at) => ground.room[ground.near(at)] === 2 && (!lane.length || fromLine(lane, at) > clearOf.find),
   );
   // The enemy's own end, which a fight can be won without: the case is there for a squad that goes that far.
-  const finds = strew(places, places[4]!, [...places, ...keeps.landings, exit], shuffled(free, r), findsAt(level));
-  return { region, centre, ground, parts: [...parts, ...cover], places, ...keeps, finds };
+  const far = places[4]!,
+    occupied = [...places, ...keeps.landings, exit];
+  const finds = strew(places, far, occupied, shuffled(free, r), findsAt(level));
+  // Defences can occupy the last of the broad landing pads. A case only needs a soldier's room, so try
+  // the finer walking grid before choosing another patch of the region.
+  const weapon = finds.findIndex((find) => find.kind === 'weapon');
+  if (weapon < 0) return undefined;
+  if (distance(finds[weapon]!, far) >= 26) {
+    const by = ground.near(far),
+      others = [...occupied, ...finds.filter((find) => find.kind !== 'weapon')];
+    let placed = false;
+    for (let j = -12; j <= 12 && !placed; j++)
+      for (let i = -12; i <= 12; i++) {
+        const id = ground.step(by, i, j);
+        if (id < 0 || ground.room[id] !== 2 || !ground.clear(id, 1, 1) || !ground.clear(id, -1, -1)) continue;
+        const point = ground.place(id),
+          away = distance(far, point);
+        if (
+          away < 8 ||
+          away >= 26 ||
+          others.some((p) => distance(point, p) < 6.1) ||
+          fromLine(lane, point) < clearOf.find
+        )
+          continue;
+        finds[weapon] = { ...finds[weapon]!, ...point };
+        placed = true;
+        break;
+      }
+    if (!placed) return undefined;
+  }
+  const original = new Set(parts.flatMap((part) => (part.built ? [part.built.of] : [])));
+  if (original.size + outposts.length > buildings || lane.length > 400) return undefined;
+  return { region, centre, ground, parts: [...parts, ...cover], outposts, places, ...keeps, finds };
 }
 
 /** Whether a Meerkat has room at a sample, on ground it can drive over. */
@@ -269,56 +307,18 @@ export function fromLine(line: readonly XZ[], { x, z }: XZ) {
   return least;
 }
 
-/** Barricades round every post, and along the ways between them. */
-function coverOf(
-  ground: OpenGround,
-  places: readonly XZ[],
-  { lane, exit, landings }: Pick<ConquestPlan, 'lane' | 'exit' | 'landings'>,
-  r: () => number,
-): FieldPart[] {
-  const rows: XZ[] = [],
-    found: FieldPart[] = [];
-  const floor = (x: number, z: number) => ground.region.height(x, z) - 0.035;
-  /** Puts one up where there is room, `angle` the way it runs from east to south. */
-  const put = (at: XZ, angle: number) => {
-    const ends = [-2.2, -1.1, 0, 1.1, 2.2].map((k) => ({
-        x: at.x + k * Math.cos(angle),
-        z: at.z + k * Math.sin(angle),
-      })),
-      heights = ends.map(({ x, z }) => floor(x, z));
-    const free =
-      ends.every((end) => ground.room[ground.near(end)] === 2) &&
-      Math.max(...heights) - Math.min(...heights) < 1.1 &&
-      rows.every((other) => distance(other, at) > clearOf.row) &&
-      distance(at, exit) > clearOf.exit &&
-      landings.every((other) => distance(other, at) > clearOf.landing) &&
-      (!lane.length || ends.every((end) => fromLine(lane, end) > clearOf.lane));
-    if (!free) return;
-    rows.push(at);
-    found.push(...barricade(`cover-${rows.length}`, at.x, floor, at.z, angle));
-  };
-  for (const { x, z } of places) {
-    const first = r() * Math.PI;
-    for (let n = 0; n < 8; n++) {
-      const turn = first + (n * Math.PI) / 4 + (r() - 0.5) * 0.4,
-        out = n % 2 ? 6 + r() * 2 : 10.5 + r() * 3;
-      put({ x: x + out * Math.sin(turn), z: z - out * Math.cos(turn) }, turn + (r() - 0.5) * 0.5);
-    }
-  }
-  for (const [n, from] of places.entries())
-    for (const to of places.slice(n + 1, n + 3)) {
-      const far = distance(from, to),
-        way = { x: (to.x - from.x) / far, z: (to.z - from.z) / far },
-        across = bearing(way);
-      for (let k = 24 + r() * 8; k < far - 22; k += 17 + r() * 8) {
-        const aside = (r() - 0.5) * 26;
-        put(
-          { x: from.x + way.x * k - way.z * aside, z: from.z + way.z * k + way.x * aside },
-          across + (r() - 0.5) * 0.9,
-        );
-      }
-    }
-  return found;
+/** A six metre opening from the nearest vehicle route into the circle. Wherever the road cannot reach,
+ * leave a deployment approach from the squad's pad. Each army can still come in off road. */
+function approaches(places: readonly XZ[], { lane, exit, landings }: Pick<ConquestPlan, 'lane' | 'exit' | 'landings'>) {
+  const entries = places.map((post, n) => {
+    const near = lane.reduce((a, b) => (distance(post, a) < distance(post, b) ? a : b), landings[n]!);
+    return [post, near];
+  });
+  return (at: XZ, radius: number) =>
+    distance(at, exit) > clearOf.exit + radius &&
+    landings.every((by) => distance(at, by) > clearOf.landing + radius) &&
+    entries.every((line) => fromLine(line, at) > 3.2 + radius) &&
+    fromLine(lane, at) > clearOf.lane + radius;
 }
 
 /** Which of its side's posts a squad that asked for a point lands by. */
