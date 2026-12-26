@@ -9,6 +9,14 @@ export interface FrontNews {
   readonly share: readonly [was: number, now: number] | null;
 }
 
+// An open front can be within a fraction of a point of either end. Rounding must not announce a victory.
+export function frontPercent(share: number, fixed = false): string {
+  const shown = (share * 100).toFixed(1);
+  if (share > 0 && shown === '0.0') return 'under 0.1%';
+  if (share < 1 && shown === '100.0') return 'over 99.9%';
+  return `${fixed ? shown : Number(shown)}%`;
+}
+
 /** One who went, and how they came home, as the crew's debrief has it. */
 export interface Returned {
   readonly record: Starfarer | null;
@@ -38,6 +46,8 @@ export type Asked = { readonly done: boolean } & (
 export type Outcome = {
   readonly kind: 'outcome';
   readonly how: 'out' | 'left' | 'lost' | 'down';
+  /** The work can be done before the squad falls on the way to the transmat. */
+  readonly primary: boolean;
   readonly world: string;
   /** Where on it, for a mission at one of the galaxy map's places. */
   readonly site: string;

@@ -5,7 +5,7 @@ import type { Told } from '../../../shared/rooms/rally.ts';
 import type { Cause } from '../../../shared/war/cause.ts';
 import type { Holder } from '../../../shared/war/galaxy.ts';
 import type { Control, Front, News } from '../../../shared/war/war.ts';
-import type { FrontNews } from '../platform/outcome.ts';
+import { frontPercent, type FrontNews } from '../platform/outcome.ts';
 
 /** The colors of the chart's own factions, the Lattice's alert, and the ice of land nobody holds. */
 export const holderColor = (holder: Holder): string =>
@@ -64,11 +64,6 @@ export function newsWords({ what, by: winner, from }: News, place: string): stri
   return `${who} took ${place}${from === null ? '' : ` from ${named(from)}`}.`;
 }
 
-const hundredths = (part: number) => {
-  const whole = Math.round(Math.abs(part) * 100);
-  return whole === 0 && part ? 'under 1%' : `${whole}%`;
-};
-
 /** What a mission did, for the end of it: how much further the front is the squad's way. */
 export function toldNews(
   { moved, bar, settled }: Told,
@@ -81,9 +76,10 @@ export function toldNews(
   if (!moved) return plain('The front closed before your mission ended.');
   // The Lattice's attack is met by pushing it back, as a defense is.
   const attacks = cause?.sides ? cause.sides.attacks : moved > 0,
-    now = attacks ? bar : 1 - bar;
+    now = attacks ? bar : 1 - bar,
+    gain = Math.abs(moved);
   return {
-    text: `Front moved ${hundredths(moved)} your way. You hold ${hundredths(now)}.`,
-    front: { site, share: [now - Math.abs(moved), now] },
+    text: `Front moved ${frontPercent(gain)} your way. You hold ${frontPercent(now)}.`,
+    front: { site, share: [Math.max(0, now - gain), now] },
   };
 }

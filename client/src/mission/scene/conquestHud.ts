@@ -4,7 +4,9 @@ import { inkOf, letters, postMark, sideInk } from '../../platform/postMark.ts';
 import type { ConquestState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { postsWanted, trendOf, type InFight } from './conquestTasks.ts';
-import { gold, ink, rect, text, white } from './draw.ts';
+import { C } from '../arms/painter.ts';
+import { stripPlate } from './strip.ts';
+import { gold, rect, text, white } from './draw.ts';
 import { foundLine, takes } from './finds.ts';
 import { ctx, edge, g, near, run as live } from './frame.ts';
 import { relief } from './level.ts';
@@ -30,15 +32,15 @@ export function conquestPins(run: Sent, tracked = -1): Waypoint[] {
   if (exit.phase !== 'locked') return [pin(run, exit, true)];
   return postsWanted(run, tracked)
     .map(({ post, letter }, n) => ({ post, letter, first: n === 0 }))
-    .filter(({ post }) => far(run, post) > post.radius)
+    .filter(({ post }) => far(run, post) >= post.radius)
     .map(({ post, letter, first }) => pin(run, post, first, { letter, side: post.holder }));
 }
 
 interface Line {
   readonly label: string;
-  /** How far along it is, from 0 to 1, and whether its middle is marked. */
-  readonly share?: number;
-  readonly half?: boolean;
+  /** A side holding every post, or the flag at one post, signed as it is on the map. */
+  readonly sweep?: number;
+  readonly hold?: number;
   readonly tone: string;
 }
 
@@ -47,7 +49,7 @@ interface Line {
 export function postLine(run: InFight): Line | undefined {
   const { posts, armies, armour, t } = run.conquest,
     [ours, theirs] = armies;
-  if (theirs.sweep > 0) return { label: 'They hold every post', share: theirs.sweep, tone: sideInk.theirs };
+  if (theirs.sweep > 0) return { label: 'They hold every post', sweep: theirs.sweep, tone: sideInk.theirs };
   const fall = armour.falls.at(-1);
   if (fall)
     return {
@@ -62,15 +64,15 @@ export function postLine(run: InFight): Line | undefined {
       whole = Math.abs(post.hold) >= 1;
     if (whole && post.holder === 'ours' && trend !== 'theirs')
       return ours.sweep > 0
-        ? { label: 'Hold every post', share: ours.sweep, tone: sideInk.ours }
+        ? { label: 'Hold every post', sweep: ours.sweep, tone: sideInk.ours }
         : { label: `Post ${letters[at]} is yours`, tone: sideInk.ours };
     if (whole && post.holder === 'theirs' && trend !== 'ours')
       return { label: `Clear post ${letters[at]}`, tone: sideInk.theirs };
     const says = trend === 'ours' ? 'Taking' : trend === 'theirs' ? 'Losing' : 'Fight for';
     const tone = trend === 'even' || !trend ? white : sideInk[trend];
-    return { label: `${says} ${name}`, share: (post.hold + 1) / 2, half: true, tone };
+    return { label: `${says} ${name}`, hold: post.hold, tone };
   }
-  if (ours.sweep > 0) return { label: 'Hold every post', share: ours.sweep, tone: sideInk.ours };
+  if (ours.sweep > 0) return { label: 'Hold every post', sweep: ours.sweep, tone: sideInk.ours };
   const [last] = posts
     .map(({ changed, holder }, n) => ({ since: t - (changed ?? -Infinity), holder, letter: letters[n]! }))
     .filter(({ since, holder }) => since < told && holder)
@@ -87,46 +89,63 @@ function army(side: 'ours' | 'theirs', { strength, full }: ConquestState['armies
   const out = side === 'ours' ? -1 : 1,
     left = Math.ceil(strength),
     tone = sideInk[side],
-    wide = 50,
+    wide = 56,
     x = out < 0 ? -half + 5 : half - 5 - wide,
     long = wide * clamp(strength / full);
   text(
     String(left),
     out < 0 ? x + 1 : x + wide - 1,
-    12,
-    12,
+    13.5,
+    11.5,
     left <= few ? gold : white,
     out < 0 ? 'left' : 'right',
-    'Space',
   );
-  text(out < 0 ? 'YOURS' : 'ENEMY', out < 0 ? x + wide : x, 11, 7.5, tone, out < 0 ? 'right' : 'left');
-  rect(x, 15.5, wide, 2.5, '#363f42');
+  text(out < 0 ? 'YOURS' : 'ENEMY', out < 0 ? x + wide : x, 13, 8.5, tone, out < 0 ? 'right' : 'left', 'Space');
+  rect(x, 15.5, wide, 2.5, C.steel);
   rect(out < 0 ? x : x + wide - long, 15.5, long, 2.5, tone);
 }
 
+/** The flag lowers to neutral before the other side can raise theirs. Each side fills toward its own tally.
+ *  A sweep, by contrast, is one clock across the full width. */
+function situation({ label, tone, hold, sweep }: Line) {
+  stripPlate(half, 58, 16);
+  const share = hold ?? sweep;
+  if (share === undefined) return text(label, 0, 11.5, 10, tone, 'center', 'Space');
+  const reach = half - 6,
+    level = clamp(Math.abs(share)),
+    ink = hold === undefined ? tone : hold > 0 ? sideInk.ours : hold < 0 ? sideInk.theirs : white;
+  text(label, -reach, 10, 9.5, tone, 'left', 'Space');
+  if (hold) text(hold > 0 ? 'YOURS' : 'ENEMY', reach - 31, 10, 9, ink, 'right', 'Space');
+  text(Math.floor(level * 100) + '%', reach, 10, 10, ink, 'right');
+  rect(-reach, 12.5, reach * 2, 2, C.steel);
+  if (hold === undefined) rect(-reach, 12.5, reach * 2 * level, 2, tone);
+  else {
+    rect(hold > 0 ? -reach * level : 0, 12.5, reach * level, 2, ink);
+    rect(-0.5, 12, 1, 3, white);
+  }
+}
+
 /** Under the compass: what both armies have left with the posts between them, and the line for what matters now. */
-export function conquestStrips(run: Sent) {
+export function conquestStrips(run: Sent, tracked = -1) {
   if (!fighting(run) || run.conquest.outcome) return;
   const { posts, armies, exit } = run.conquest;
-  if (exit.phase !== 'locked') return wayStrip(exit, 'CONQUEST WON');
+  if (exit.phase !== 'locked') return wayStrip(run, exit, 'CONQUEST WON');
   ctx.save();
-  ctx.translate(384 + (edge.l + edge.r) * 0.5, edge.t + 36);
-  rect(-half, 0, half * 2, 21, '#081320d9');
+  stripPlate(half, 36, 21);
   army('ours', armies[0]);
   army('theirs', armies[1]);
-  for (const [n, post] of posts.entries())
-    postMark(ctx, (n - (posts.length - 1) / 2) * 22, 10, { ...post, letter: letters[n]! }, 0.86);
-  const line = postLine(run);
-  if (line) {
-    rect(-half, 22, half * 2, 15, '#081320d9');
-    text(line.label, 0, 32, 9, line.tone, 'center');
-    if (line.share !== undefined) {
-      rect(-half + 2, 35, half * 2 - 4, 2, '#363f42');
-      rect(-half + 2, 35, (half * 2 - 4) * clamp(line.share), 2, line.tone);
-      if (line.half) rect(-0.5, 34, 1, 3, ink);
-    }
+  for (const [n, post] of posts.entries()) {
+    const x = (n - (posts.length - 1) / 2) * 21;
+    postMark(ctx, x, 10, { ...post, letter: letters[n]! }, 0.86);
+    if (n === tracked) rect(x - 7, 18.5, 14, 2, gold);
   }
   ctx.restore();
+  const line = postLine(run);
+  if (line) {
+    ctx.save();
+    situation(line);
+    ctx.restore();
+  }
 }
 
 const does = { call: 'Call transmat', man: 'Take the gun', leave: 'Get out' } as const;

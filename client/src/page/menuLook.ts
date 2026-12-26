@@ -198,12 +198,12 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw DM;letter-spacing:-.02em
  #panel #memory{font-size:1.58cqw}
  #panel .issue{height:4.5cqw}
  #panel .choice>.l:before,#panel .choice>.r:before{width:1cqw;height:1cqw}
- #panel:where(:not(.view-paused,.view-foundry)) button:not(.primary,.l,.r,[data-pick],.link){font-size:1.48cqw;min-height:5.25cqw}
+ #panel:where(:not(.view-paused,.view-outcome,.view-foundry)) button:not(.primary,.l,.r,[data-pick],.link){font-size:1.48cqw;min-height:5.25cqw}
  #panel.view-account .note{font-size:1.58cqw}
  #panel .controls{font-size:1.41cqw}
  #panel .controls tr{height:2.94cqw}
- #panel .choice>span,#panel .note,#panel:where(:not(.view-paused,.view-foundry)) .controls thead th,#panel .fieldhead,#panel .badge,#panel .gauge,#panel .issue{font-size:1.4cqw}
- #panel .choice output,#panel:where(:not(.view-foundry)) button.primary,#panel .check,#panel:where(:not(.view-paused,.view-foundry)) p:not(.note){font-size:1.7cqw}
+ #panel .choice>span,#panel .note,#panel:where(:not(.view-paused,.view-outcome,.view-foundry)) .controls thead th,#panel .fieldhead,#panel .badge,#panel .gauge,#panel .issue{font-size:1.4cqw}
+ #panel .choice output,#panel:where(:not(.view-foundry)) button.primary,#panel .check,#panel:where(:not(.view-paused,.view-outcome,.view-foundry)) p:not(.note){font-size:1.7cqw}
  #panel .choice>.l,#panel .choice>.r,#panel:where(:not(.view-foundry)) button.primary{min-height:5.3cqw}
  #panel .at-skin,#panel .at-color{grid-template-columns:9cqw 14cqw 4cqw 10cqw 4cqw}
  #panel .at-origin,#panel .at-path{grid-template-columns:1fr 4cqw 19cqw 4cqw}

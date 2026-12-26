@@ -10,5 +10,11 @@ test('leaving a mission is asked first, with what it costs the player and what b
   }
   assert.match(asked(true), /down is left behind\. Anyone with an enemy near comes back injured/);
   assert.match(asked(false), /fight on with the squad/);
-  assert.match(confirmCard({ kind: 'clear' }), /Reset settings\?/);
+});
+
+test('a settings reset over a live mission never says the game is paused', () => {
+  const reset = confirmCard({ kind: 'clear' });
+  assert.match(reset, /Reset settings\?.*default settings on this device.*campaign progress/s);
+  assert.doesNotMatch(reset, /paused/i);
+  assert.match(reset, /id="keep" class="primary".*id="erase"[^>]*>Reset</s);
 });

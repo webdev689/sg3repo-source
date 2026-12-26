@@ -52,12 +52,12 @@ function changeTab(menu: Panel, step: number) {
   else if (menu.firstPauseTab !== TAB_COUNT - 1) menu.pauseSelect(menu.pauseTab + step);
 }
 
+const CONTROL = 'button:enabled, input:enabled, select:enabled';
+
 /** What the arrows, Tab and the pad stop at in `panel`, shown: with `simple`, one stop per field, as each selector's
  *  swatches and its back arrow are passed over, and the tabs' pages too. */
 export function recordNodes(panel: HTMLElement, simple = false): HTMLElement[] {
-  return [
-    ...panel.querySelectorAll<HTMLElement>('button:not(:disabled),select,input,[role=tabpanel],.pScroll[tabindex]'),
-  ].filter(
+  return [...panel.querySelectorAll<HTMLElement>(`${CONTROL},[role=tabpanel],.pScroll[tabindex]`)].filter(
     (node) =>
       node.offsetWidth &&
       node.offsetHeight &&
@@ -134,21 +134,26 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
   // Enter a group's first setting directly from the rail. Returning from its
   // first control must land on the same group, even after the table scrolls.
   if (menu.route === 'paused' && control) {
+    const category = () =>
+      menu.panel.querySelector<HTMLElement>('button[data-category][aria-pressed=true]') ?? undefined;
+    if (key === 'ArrowDown' && control.id === 'pauseTab3') return recordFocus(category());
     if (key === 'ArrowRight' && control.hasAttribute?.('data-category')) {
       control.click();
       const group = menu.panel.querySelector<HTMLElement>('[data-settings]:not([hidden])');
       recordFocus(
-        group?.querySelector<HTMLElement>('input,button') ?? group?.querySelector<HTMLElement>('.stRows') ?? undefined,
+        group?.querySelector<HTMLElement>(CONTROL) ?? group?.querySelector<HTMLElement>('.stRows') ?? undefined,
       );
       return;
     }
     const group = control.closest?.('[data-settings]');
     if (
       group &&
-      ((key === 'ArrowUp' && group.querySelector('input,button') === control) ||
+      ((key === 'ArrowUp' &&
+        (group.querySelector(CONTROL) === control ||
+          (control.classList?.contains('stRows') && control.scrollTop <= 0))) ||
         (key === 'ArrowLeft' && control.tagName !== 'SELECT' && (control as HTMLInputElement).type !== 'range'))
     ) {
-      recordFocus(menu.panel.querySelector<HTMLElement>('button[data-category][aria-pressed=true]') ?? undefined);
+      recordFocus(category());
       return;
     }
   }
@@ -525,7 +530,6 @@ export function bindInventory(menu: Menus, run: Paused): void {
   });
 }
 
-const CONTROL = 'button:enabled, input:enabled, select:enabled';
 /** Hears the stage's menus: the mouse coming onto a control or the focus moving to it, a piece of the commander's
  *  look changed, and a purchase the player cannot pay for. */
 export function hearPanels(stage: HTMLElement, play: (cue: PanelCue) => void): void {

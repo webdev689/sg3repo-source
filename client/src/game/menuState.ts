@@ -16,6 +16,7 @@ import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { serviceReadings } from '../platform/fieldSoldier.ts';
 import { debriefed, pauseContext, type Deployment } from '../platform/missionAccess.ts';
 import { missionOf } from '../mission/scene/missionHud.ts';
+import { commands } from '../mission/scene/squadHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
 import type { FieldUtility } from '../mission/arms/fieldUtility.ts';
@@ -208,7 +209,7 @@ export function pausedOf(
     ...(run.brought && { brought: run.brought.map(({ slot }) => slot) }),
     ...(run.tool && { tool: true as const }),
     ordnance: run.ordnance,
-    ...(run.squad?.mates.length && { squad: true }),
+    ...(run.squad?.mates.length && { squad: true, canOrder: commands(run) }),
     frags: run.frags,
     age: run.age,
     time: run.t,

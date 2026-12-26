@@ -12,6 +12,7 @@ import type {
   MissionKind,
 } from '../platform/briefing.ts';
 import { difficulties } from '../platform/difficulty.ts';
+import { frontPercent } from '../platform/outcome.ts';
 import { artAt } from '../platform/art.ts';
 import type { Mark } from './briefingCompany.ts';
 import { missionNames } from '../platform/warWords.ts';
@@ -24,7 +25,7 @@ export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: s
   conquest: [
     missionNames.conquest,
     '800 m',
-    'Hold more command posts than the enemy until they run out of soldiers. Then extract.',
+    'Drain enemy reinforcements or hold every post for 20 seconds. Then extract.',
   ],
 };
 const held: Readonly<Record<CampSize, string>> = {
@@ -35,7 +36,7 @@ const held: Readonly<Record<CampSize, string>> = {
   heavy: 'Large camp',
 };
 const many = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
-const key = (name: string) => `<kbd aria-hidden="true">${name}</kbd>`;
+const key = (name: string, pad: string) => `<kbd aria-hidden="true"><span>${name}</span><span>${pad}</span></kbd>`;
 export const button = (act: string, label: string, more = '') =>
   `<button type="button" data-do="${act}"${more && ` ${more}`}>${label}</button>`;
 export const heading = (label: string) => `<div class="brLine"><h3>${label}</h3><i></i></div>`;
@@ -46,7 +47,7 @@ export const steps = ['Mission', 'Squad'] as const;
 export const briefStage = ({ world, site }: Pick<BriefingMenu, 'world' | 'site'>) =>
   `<div class="brFrame"><header><img src="${artAt('pause/logo')}" alt="Stargrim">
  <h1 id="brTitle">${text(world)}</h1><span class="brWhere">${text(site)}</span>${button('back', '')}</header>
- <nav role="tablist" aria-label="Plan mission">${key('Q')}${steps
+ <nav role="tablist" aria-label="Plan mission">${key('Q', 'LB')}${steps
    .map((name, i) =>
      button(
        `step:${i}`,
@@ -54,11 +55,11 @@ export const briefStage = ({ world, site }: Pick<BriefingMenu, 'world' | 'site'>
        `role="tab" id="brTab${i}" aria-controls="brStep${i}"`,
      ),
    )
-   .join('')}${key('E')}</nav>
+   .join('')}${key('E', 'RB')}</nav>
  <div class="brStep brBrief" id="brStep0" role="tabpanel" aria-labelledby="brTab0">
  <div class="brGround"><div class="brMap"><canvas id="brMap" tabindex="0" role="application" aria-label="Mission map. The arrow keys move the landing." aria-describedby="brHeard"></canvas><p id="brWait"></p></div>
  <div id="brRead"></div><section id="brKeys"></section></div>
- <article id="brOrders"></article></div>
+ <article id="brOrders" aria-label="Mission orders"></article></div>
  <div class="brStep brSquad" id="brStep1" role="tabpanel" aria-labelledby="brTab1"></div>
  <footer><ul id="brMates" aria-label="Your Company"></ul><p id="brSaid"></p><p id="brHeard" role="status"></p>${button('next', '')}</footer></div>`;
 
@@ -85,7 +86,9 @@ export function jobWords(job: BriefJob): [asks: string, where: string] {
 }
 
 /** How many of each place the enemy holds, and the wait for the transmat: what a harder mission has more of. */
-function facts({ camps, gates, posts, arrival, kind }: BriefMap): string {
+function facts({ camps, gates, posts, arrival, kind }: BriefMap, war?: BriefWar): string {
+  // The Transmitter applies the Desert bonus to all three kinds (worlds.rs).
+  const wait = war?.perks.includes('desert') ? arrival * 0.8 : arrival;
   const guards = camps.filter(({ size }) => size === 'post').length,
     nested = camps.filter(({ size }) => size !== 'post' && size !== 'job').length;
   const has = (whose: 'ours' | 'theirs' | null) => posts.filter(({ holder }) => holder === whose).length;
@@ -105,7 +108,7 @@ function facts({ camps, gates, posts, arrival, kind }: BriefMap): string {
             ['Outer gates', gates.filter(({ inner }) => !inner).length],
             ['Inner gates', gates.filter(({ inner }) => inner).length],
           ];
-  return [...rows, ['Transmat wait', `${arrival} s`]]
+  return [...rows, ['Transmat wait', `${wait} s`]]
     .map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`)
     .join('');
 }
@@ -142,12 +145,13 @@ const notes: Readonly<Record<MissionKind, string>> = {
 
 /** The front the mission is flown on: whose attack it is, how far it has got, and how long is left. */
 export function frontPanel({ title, sides: [attack, defense], bar, left }: BriefFront): string {
-  const side = ({ name, color, own }: typeof attack, how: string) =>
-    `<span style="--side:${color}"${own ? ' data-own' : ''}><b>${name}</b><small>${how}${own ? ', your side' : ''}</small></span>`;
-  const got = Math.round(bar * 100);
-  return `<section class="brFront"><header><b>${title}</b>${left === null ? '' : `<small>${left} left</small>`}</header>
- <div class="brBar" role="img" aria-label="${attack.name} ${got}%, ${defense.name} ${100 - got}%" style="--got:${got}%;--on:${attack.color};--off:${defense.color}"><i></i></div>
- <div class="brSides">${side(attack, 'Attacking')}${side(defense, 'Defending')}</div></section>`;
+  const got = frontPercent(bar),
+    leftOver = frontPercent(1 - bar);
+  const side = ({ name, color, own }: typeof attack, how: string, share: string) =>
+    `<span style="--side:${color}"${own ? ' data-own' : ''}><b>${text(name)} <strong>${share}</strong></b><small>${how}${own ? ', your side' : ''}</small></span>`;
+  return `<section class="brFront"><div class="brBattle"><b>${text(title)}</b>${left === null ? '' : `<small>${text(left)} left</small>`}</div>
+ <div class="brBar" role="img" aria-label="${text(attack.name)} ${got}, ${text(defense.name)} ${leftOver}" style="--got:${bar * 100}%;--on:${attack.color};--off:${defense.color}"><i></i></div>
+ <div class="brSides">${side(attack, 'Attacking', got)}${side(defense, 'Defending', leftOver)}</div></section>`;
 }
 
 /** Where each of the Company would land, which whoever `leads` can take, and the player's own they can take back. */
@@ -175,6 +179,7 @@ export function ordersPanel(
   own: number | null,
   war?: BriefWar,
   landings: readonly Mark[] = [],
+  drop?: BriefDrop,
 ): string {
   const leads = own !== null,
     hardest = leads ? hardestAt(own) : difficulties.length - 1,
@@ -193,23 +198,26 @@ export function ordersPanel(
     const bars = `<i aria-hidden="true">${'<u></u>'.repeat(i + 1)}</i>`;
     return button(`level:${i}`, `${bars}<b>${each}</b>`, choice(i === level));
   });
-  const posts = map?.posts.map(({ letter, name, holder }, i) => {
+  const range = (place: { x: number; z: number }) =>
+    drop ? `<small class="brRange">${metres(between(drop, place))}</small>` : '';
+  const posts = map?.posts.map((post, i) => {
+    const { letter, name, holder } = post;
     const whose = holder === 'ours' ? 'Your post' : holder === 'theirs' ? 'Enemy post' : 'Open post';
-    const said = `<i class="brPost" data-holder="${holder ?? 'none'}" aria-hidden="true"><b>${letter}</b></i><span><b>${text(name)}</b><small>${whose}</small></span>`;
+    const said = `<i class="brPost" data-holder="${holder ?? 'none'}" aria-hidden="true"><b>${letter}</b></i><span><b>${text(name)}</b><small>${whose}</small></span>${range(post)}`;
     return `<li>${holder === 'ours' && leads ? button(`post:${i}`, said, `title="Land by post ${letter}"`) : `<div>${said}</div>`}</li>`;
   });
   const jobs = map?.jobs.map((job, i) => {
     const [asks, where] = jobWords(job),
       open = map.kind === 'open' && leads;
-    const said = `<i class="brNumber" aria-hidden="true"><b>${i + 1}</b></i><span><b>${asks}</b><small>${text(where)}</small></span>`;
+    const said = `<i class="brNumber" aria-hidden="true"><b>${i + 1}</b></i><span><b>${asks}</b><small>${text(where)}</small></span>${range(job)}`;
     return `<li>${open ? button(`job:${i}`, said, `title="Land near this job"`) : `<div>${said}</div>`}</li>`;
   });
   return `${war?.front ? frontPanel(war.front) : ''}<div class="brKinds" role="group" aria-label="Mission">${missions.join('')}</div>
  <p>${words}</p>
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
- <dl${map ? '' : ' data-wait'}>${map ? facts(map) : ''}</dl>
- ${heading(kind === 'conquest' ? 'Command posts' : 'Jobs')}<ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
+ <dl${map ? '' : ' data-wait'}>${map ? facts(map, war) : ''}</dl>
+ <div class="brLine"><h3>${kind === 'conquest' ? 'Command posts' : 'Jobs'}</h3><i></i>${drop ? '<small>From landing</small>' : ''}</div><ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
  ${map ? marksPanel(landings, map, leads) : ''}`;
 }
 
@@ -268,12 +276,12 @@ export function landingRead(map: BriefMap, drop: BriefDrop): Reading {
   };
 }
 
-export const readPanel = ({ tone, title, moved, rows }: Reading) =>
-  `<div class="brTone" data-tone="${tone}"><i aria-hidden="true"></i><span><b>${title}</b>${moved && `<small>${moved}</small>`}</span></div>
+export const readPanel = ({ tone, title, moved, rows }: Reading, preview = false) =>
+  `<div class="brTone" data-tone="${tone}"><i aria-hidden="true"></i><span><small class="brMode">${preview ? 'Preview' : 'Landing'}</small><b>${title}</b>${moved && `<small class="brMoved">${moved}</small>`}</span></div>
  <dl>${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 /** The same for a screen reader, in one breath. */
 export const readAloud = ({ title, moved, rows }: Reading) =>
   `${moved} ${title}. ${rows.map(([name, value]) => `${name} ${value}`).join(', ')}.`.trim();
 
-export const nextButton = (label: string) => `<span>${label}</span>${key('Enter')}`;
-export const backButton = (step: number) => `<span>${step ? 'Back' : 'Galaxy map'}</span>${key('Esc')}`;
+export const nextButton = (label: string) => `<span>${label}</span>${key('Enter', 'A')}`;
+export const backButton = (step: number) => `<span>${step ? 'Back' : 'Galaxy map'}</span>${key('Esc', 'B')}`;

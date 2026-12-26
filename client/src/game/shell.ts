@@ -171,7 +171,8 @@ export class Shell {
   }
   /** The run after a tick, and what it said. */
   stepped(run: FieldRun, events: readonly MissionEvent[]): void {
-    if (this.run?.step !== run.step || run.dead || run.paused) this.quick.reset();
+    if (this.run?.step !== run.step || run.dead || run.paused)
+      for (const chord of [this.quick, this.orders]) chord.reset();
     // Finish can arrive on an early skip. Never announce a deck line over the next scene.
     const { note, say } = events.some((event) => event.kind === 'finish')
       ? { note: null, say: '' }
@@ -235,6 +236,7 @@ export class Shell {
 
   beginOrbitals(caller: Caller): void {
     if (!this.run || this.route || this.wrist.active || !this.playable()) return;
+    if (this.orders.active) return this.orders.cancelTap();
     if (caller === 'tab' && this.orbitalsOpen) return this.quick.reset();
     if (!this.quick.begin(this.run, caller)) return;
     this.bladeInput.clear();

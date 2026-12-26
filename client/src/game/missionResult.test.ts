@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
+import { creditsFor } from '../../../shared/missionPay.ts';
 import { resultOf } from './missionResult.ts';
 import { runAt } from './shellForTests.ts';
 
@@ -29,7 +30,7 @@ const over = (outcome: 'out' | 'down' | null, more: object = {}) =>
     sortie: {
       ...{ outcome, t: 61, finds: [], exit: { phase: outcome === 'out' ? 'gone' : 'locked' } },
       jobs: [
-        { task: 'machine', state: 'runs' },
+        { task: 'machine', state: 'running' },
         { task: 'nest', camp: 1, state: 'open' },
         { task: 'carry', state: 'done' },
       ],
@@ -41,6 +42,22 @@ const over = (outcome: 'out' | 'down' | null, more: object = {}) =>
 test('nothing is told of a mission before it is over', () => {
   assert.equal(resultOf(over(null)), null);
   assert.equal(resultOf(runAt('orbit')), null);
+});
+
+test('a squad that falls after finishing its work is credited for it both on the screen and in its pay', () => {
+  for (const phase of ['locked', 'ready', 'arriving', 'closing'] as const) {
+    const ended = { outcome: 'down', t: 285, finds: [], exit: { phase } },
+      army = { strength: 12, full: 90 },
+      primary = phase !== 'locked';
+    for (const mission of [
+      { hold: { ...ended, core: { hp: 23, full: 100 } } },
+      { conquest: { ...ended, posts: [], armies: [army, army] } },
+    ]) {
+      const result = resultOf(over('down', { sortie: undefined, squad: undefined, ...mission }))!;
+      assert.equal(result.primary, primary);
+      assert.equal(result.paid?.credits, creditsFor(result.level, { primary, won: false }));
+    }
+  }
 });
 
 test('the results name the site, each job as it stood, and everyone by their pad with how they came home', () => {
@@ -70,4 +87,42 @@ test('one alone with no crew is the soldier of their file, and walked out only w
   };
   assert.deepEqual(alone('out', 40), [[null, 'standing', 7, true]]);
   assert.deepEqual(alone('down', 0), [[null, 'left', 7, true]]);
+});
+
+test('in Last Stand another crew’s soldier can extract the player, but only their own crew brings home a weapon', () => {
+  const run = over('out'),
+    finds = [
+      { x: 1, z: 0, taken: 8, kind: 'alloy', count: 2 },
+      { x: 2, z: 0, taken: 11, kind: 'shards', count: 10 },
+      { x: 3, z: 0, taken: 15, kind: 'weapon', count: 1 },
+    ] as const;
+  const jobs = run.sortie!.jobs.filter(({ state }) => state === 'done');
+  const result = (rescued: boolean) =>
+    resultOf({
+      ...run,
+      sortie: { ...run.sortie!, jobs, finds, credits: 17 },
+      squad: {
+        ...run.squad!,
+        me: 2,
+        charges: 0,
+        mates: run.squad!.mates.map((mate, slot) => ({
+          ...mate,
+          slot,
+          out: slot === 1 && rescued,
+          fall: { state: 'down', age: 1, by: null } as const,
+        })),
+      },
+    })!;
+  const escaped = result(false);
+  assert.deepEqual(
+    escaped.team.map(({ you, status, of }) => [you, status, of]),
+    [
+      [false, 'left', 'Harrow'],
+      [false, 'left', ''],
+      [true, 'standing', 'Harrow'],
+    ],
+  );
+  assert.deepEqual(escaped.paid, { credits: 217, alloy: 2, shards: 10, weapon: 0 });
+  assert.equal(result(true).team[1]!.status, 'carried');
+  assert.deepEqual(result(true).paid, { ...escaped.paid, weapon: 1 });
 });

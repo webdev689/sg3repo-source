@@ -104,7 +104,7 @@ Use. A weapon goes in the second slot, beside the commander's own gun.
 
 | | Keys | Pad | Touch |
 |---|---|---|---|
-| Refill from the pack | T | D-pad down | Fill |
+| Refill from the pack | T, tapped | D-pad down, tapped | Fill |
 | Change the Lobber's fuse | V | D-pad right | Fuse |
 
 One fully upgraded weapon and pack supply at most 17 magazine loads, counting the loaded one, four spares and

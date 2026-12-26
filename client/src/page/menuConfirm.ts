@@ -23,7 +23,7 @@ export function confirmCard({ leaves }: Asked): string {
     : ([
         'Device settings',
         'Reset settings?',
-        'Restore the default settings on this device? Your game will stay paused.',
+        'Restore the default settings on this device? Your campaign progress will be kept.',
         'Reset',
       ] as const);
   return card(

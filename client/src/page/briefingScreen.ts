@@ -27,7 +27,7 @@ import {
   spotsOf,
 } from './briefingCompany.ts';
 import { landingDrive, letters, ways } from './briefingDrive.ts';
-import { focusAmong, refills } from './briefingFocus.ts';
+import { focusAmong, refills, watchOrders, inputMethod } from './briefingFocus.ts';
 import { keyMark, nearMark, onMap, paintMap } from './briefingMap.ts';
 import {
   backButton,
@@ -55,6 +55,7 @@ import {
 import { briefingStyle } from './briefingStyle.ts';
 import type { CrewBook } from './crewBook.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
+import { drawOrdnance } from './operationsDesk.ts';
 import type { PanelCue } from './panelSound.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 
@@ -138,7 +139,7 @@ function openBriefing(
       fixed = !!drop?.fixed;
     if (menu.shared)
       return sharedFoot(company && { ...company, locked }, step, ready, { squad, fixed, leads: leads() });
-    const said = step ? squad[1] : pickWords({ shown: ready, fixed, locked });
+    const said = step ? squad[1] : pickWords({ shown: ready, fixed, locked }, kind);
     return { act: nexts.at(step)!, said, can: ready && (!step || squad[0]) };
   }
   function foot() {
@@ -148,24 +149,34 @@ function openBriefing(
     fill(next, nextButton(act));
     fill(get('[data-do=back]'), backButton(step));
     next.disabled = !can;
+    get<HTMLButtonElement>('#brTab1').disabled = !ready && !step;
     if ((menu.shared || failed) && words !== line.textContent) get('#brHeard').textContent = words;
     line.textContent = words;
     line.toggleAttribute('data-refused', !!failed);
     line.toggleAttribute('data-locked', !failed && locked);
   }
   function read(aloud = false) {
-    const spot = aim ?? drop,
+    const spot = ready && (aim ?? drop),
       reading = map && spot && landingRead(map, spot);
-    get('#brRead').innerHTML = reading ? readPanel(reading) : '';
-    if (aloud && map && drop) get('#brHeard').textContent = readAloud(landingRead(map, drop));
+    fill(get('#brRead'), reading ? readPanel(reading, !!aim) : '');
+    if (aloud && ready && map && drop) get('#brHeard').textContent = readAloud(landingRead(map, drop));
+  }
+  function ordersNow() {
+    const own = leads() ? menu.commanderLevel : null,
+      marks = marksOf(company);
+    fill(orders, ordersPanel(kind, level, ready ? map : undefined, own, war, marks, ready ? drop : undefined));
   }
   function brief() {
-    const own = leads() ? menu.commanderLevel : null;
-    fill(orders, ordersPanel(kind, level, ready ? map : undefined, own, war, marksOf(company)));
+    ordersNow();
+    orders.setAttribute('aria-busy', String(!ready && !failed));
     fill(get('#brKeys'), keysPanel(kind));
     for (const part of ['.brMap', '#brRead']) get(part).toggleAttribute('data-wait', !ready);
     get('#brWait').textContent = failed ? 'No map' : ready ? '' : world ? 'Surveying the land' : 'No landing yet';
-    canvas.toggleAttribute('data-fixed', !lands());
+    canvas.toggleAttribute('data-fixed', !ready || !lands());
+    canvas.tabIndex = ready && lands() ? 0 : -1;
+    const hint = drop?.fixed && ready ? 'The landing is fixed.' : 'The arrow keys move the landing.';
+    canvas.setAttribute('aria-label', 'Mission map. ' + hint);
+    read();
     for (const key of get('#brKeys').querySelectorAll<HTMLCanvasElement>('[data-mark]')) {
       key.width = key.height = 48;
       const pen = key.getContext('2d');
@@ -178,6 +189,7 @@ function openBriefing(
     fill(squad, squadPanel({ ...menu, ...(war && { war }) }, aboard, mine(), { spots: spots(), shared, book }));
     if (row) squad.querySelector('.brCrew')?.scrollTo({ left: row });
     plan();
+    for (const icon of squad.querySelectorAll<HTMLCanvasElement>('canvas[data-icon]')) drawOrdnance(icon);
     const stood = everyone(menu, aboard, mine(), spots());
     const draw = (canvas: HTMLCanvasElement, person: Starfarer | null | undefined, how: 'body' | 'portrait') =>
       person && void drawStarfarer(canvas, person, how).catch(() => (canvas.hidden = true));
@@ -188,7 +200,13 @@ function openBriefing(
   }
   function plan() {
     const many = everyone(menu, aboard, mine(), spots()).filter(Boolean).length;
-    get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop), many, war?.perks);
+    get('#brPlan').innerHTML = planPanel(
+      kind,
+      level,
+      ready && map && drop ? landingRead(map, drop) : undefined,
+      many,
+      war?.perks,
+    );
   }
   /** Reads the crew as it is now, and stands on the pads whoever stood there, or else its own squad. */
   function readCrew() {
@@ -202,8 +220,8 @@ function openBriefing(
     aboard = now;
     if (now) pads = padsOf(now, was?.some(Boolean) ? was : undefined);
     if (step) crew();
-    foot();
     tell();
+    foot();
   }
   /** Who stands on the player's pads, those they have in no fuller Company too. */
   const chosen = () => (aboard ? pads.on.filter((id) => id !== null) : []);
@@ -214,6 +232,10 @@ function openBriefing(
     ask({ action: 'stand', squad: chosen() });
   }
   function show(to: number) {
+    if (to !== step) {
+      cancel();
+      lit = undefined;
+    }
     step = to;
     for (const n of [0, 1]) {
       get(`#brStep${n}`).hidden = n !== step;
@@ -230,6 +252,7 @@ function openBriefing(
   function pick(to: MissionKind, hard: number) {
     if (to === kind && hard === level && !failed) return;
     [kind, level, ready, failed, aim, lit, locked] = [to, hard, false, '', undefined, undefined, false];
+    cancel();
     ask({ action: 'mission', mission: kind, level });
     brief();
     foot();
@@ -256,19 +279,18 @@ function openBriefing(
     foot();
   }
   function back() {
-    if (step) show(0);
+    if (step) turn(0);
     else ask({ action: 'leave' });
   }
   function forward() {
     if (!footNow().can) return;
     if (step) return ask({ action: 'lock', squad: chosen() });
-    show(1);
-    next.focus({ preventScroll: true });
+    turn(1);
   }
   function turn(to: number) {
     if (to === step || (to && !ready)) return;
     show(to);
-    next.focus({ preventScroll: true });
+    (next.disabled ? get(`#brTab${step}`) : next).focus({ preventScroll: true });
   }
 
   root.addEventListener(
@@ -291,21 +313,10 @@ function openBriefing(
     },
     { signal },
   );
-  for (const [came, over] of [
-    ['pointerover', true],
-    ['pointerout', false],
-    ['focusin', true],
-    ['focusout', false],
-  ] as const)
-    orders.addEventListener(
-      came,
-      ({ target }) => {
-        const act = target instanceof Element && target.closest<HTMLElement>('[data-do^="job:"]')?.dataset['do'];
-        lit = over && act ? Number(act.slice(4)) : undefined;
-        paint();
-      },
-      { signal },
-    );
+  watchOrders(orders, signal, (index) => {
+    lit = index;
+    paint();
+  });
 
   /** The point of the ground under the pointer. */
   const under = ({ clientX, clientY }: PointerEvent) => {
@@ -319,6 +330,10 @@ function openBriefing(
   }
   /** The map is being pressed, from a press that began on it. */
   let held = false;
+  function cancel() {
+    drive.stop();
+    forget();
+  }
   function forget() {
     [aim, aiming, held] = [undefined, false, false];
     read();
@@ -337,6 +352,7 @@ function openBriefing(
   canvas.addEventListener('pointerleave', forget, { signal });
   canvas.addEventListener('pointercancel', forget, { signal });
 
+  const method = inputMethod(root, signal);
   const drive = landingDrive({
     map: () => (open() && !step ? map : undefined),
     from: () => (aim ?? drop)!.asked,
@@ -350,18 +366,18 @@ function openBriefing(
     if (!(one instanceof HTMLButtonElement) || !root.contains(one)) return undefined;
     return failed || !one.matches('[aria-pressed=true], [aria-selected=true]') ? one : undefined;
   }
-  const { along, toward } = focusAmong(root, (one) => one === canvas && !lands());
+  const { along, toward } = focusAmong(root, (one) => one === canvas && !open());
   /** Moves whichever part of the step shown has more than fits, by so many pixels. */
   function scroll(far: number) {
-    for (const part of [orders, get('#brStep0'), squad]) part.scrollTop += far;
+    for (const part of step ? [squad] : [orders, get('#brStep0')]) part.scrollTop += far;
   }
 
-  // Heard on the page before the game's window: every key is the briefing's while it is open.
   document.addEventListener(
     'keydown',
     (event) => {
       event.stopPropagation();
       if (event.ctrlKey || event.altKey || event.metaKey) return;
+      method('keys');
       const { key, code, repeat } = event,
         onMapNow = document.activeElement === canvas,
         way = letters[code] ?? (onMapNow && key in ways ? key : undefined);
@@ -381,7 +397,7 @@ function openBriefing(
         toward(ways[key]!);
       } else if (key === 'PageUp' || key === 'PageDown') {
         event.preventDefault();
-        scroll(orders.clientHeight * (key === 'PageUp' ? -0.8 : 0.8));
+        scroll((step ? squad : orders).clientHeight * (key === 'PageUp' ? -0.8 : 0.8));
       } else if (code === 'KeyQ' || code === 'KeyE') {
         if (!repeat) turn(code === 'KeyQ' ? 0 : 1);
       } else if (key === 'Enter' || key === ' ') {
@@ -403,20 +419,20 @@ function openBriefing(
     },
     { signal },
   );
-  window.addEventListener('blur', () => drive.rest(), { signal });
+  window.addEventListener('blur', cancel, { signal });
+  document.addEventListener('visibilitychange', () => document.hidden && cancel(), { signal });
   show(0);
   brief();
   get('#brTab0').focus({ preventScroll: true });
   readCrew();
   const unwatch = crewed.watch(readCrew);
-  // The accounts may have written the crew since the page last read it, or never say it; one that cannot be read at all
-  // leaves the soldier of the commander's file.
+  // Keep the commander's soldier if the accounts cannot supply a crew.
   const unread = () => {
     if (aboard !== undefined || !root.isConnected) return;
     aboard = null;
     if (step) crew();
-    foot();
     tell();
+    foot();
   };
   crewed.ask().then(unread, unread);
   fetchCatalog().then(
@@ -440,7 +456,10 @@ function openBriefing(
     locked = !!now?.locked;
     if (plan && (!leads() || !world)) {
       const same = plan.kind === kind && plan.level === level && plan.world === world && plan.site === site;
-      if (!same) [ready, failed, aim, lit] = [false, '', undefined, undefined];
+      if (!same) {
+        [ready, failed, lit] = [false, '', undefined];
+        cancel();
+      }
       ({ kind, level, world, site } = plan);
       place();
     }
@@ -456,6 +475,7 @@ function openBriefing(
   }
   return {
     left: (): Left => ({ commander: menu.commander, on: pads.on }),
+    cancel,
     locked: () => locked,
     heard(said: Exclude<BriefingSaid, { open: BriefingMenu } | AtPads>) {
       if ('company' in said) return gather(said.company);
@@ -466,26 +486,33 @@ function openBriefing(
         if (step && sent) crew();
         return;
       }
-      if ('failed' in said) [failed, ready] = [said.failed, false];
+      if ('failed' in said) [failed, ready, aiming] = [said.failed, false, false];
       else if ('map' in said) {
         // One picked since is still on its way.
         if (said.map.kind !== kind || said.map.level !== level) return said.map.picture.close();
         map?.picture.close();
-        [map, drop, aim, ready, failed] = [said.map, said.drop, undefined, true, ''];
-      } else if ('drop' in said) [drop, aim, aiming] = [said.drop, undefined, false];
-      else if (aiming) aim = said.aim;
-      if (!('aim' in said) && !('drop' in said && !('map' in said))) {
+        [map, drop, aim, ready, failed, aiming] = [said.map, said.drop, undefined, true, '', false];
+      } else if ('drop' in said) {
+        if (!ready) return;
+        [drop, aim, aiming] = [said.drop, undefined, false];
+      } else if (aiming && ready && !step) aim = said.aim;
+      else return;
+      const landed = 'drop' in said && !('map' in said);
+      if (!('aim' in said) && !landed) {
         brief();
         foot();
         // The way on is what a player wants first, once it is open to them.
-        if (document.activeElement === get('#brTab0')) next.focus({ preventScroll: true });
+        if (document.activeElement === get('#brTab0') && !next.disabled) next.focus({ preventScroll: true });
       }
+      if (landed) ordersNow();
       read(!('aim' in said));
-      if (step) plan();
+      if (step && !('aim' in said)) plan();
       paint();
     },
     pad(sample: Pad, tap: (i: number) => boolean) {
+      if (document.hidden) return;
       const [x = 0, y = 0, , down = 0] = sample.axes;
+      if (sample.pressed.some(Boolean) || sample.axes.some((axis) => Math.abs(axis) > 0.28)) method('pad');
       drive.push(x, y);
       if (Math.abs(down) > 0.25) scroll(down * 16);
       if (tap(1) || tap(9)) back();
@@ -566,6 +593,7 @@ export function briefingScreen(
         was = buttons;
       buttons = held;
       if (sample) live?.pad(sample, (i) => !!held[i] && !was[i]);
+      else live?.cancel();
     },
   };
 }
