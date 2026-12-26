@@ -332,6 +332,7 @@ impl core::fmt::Debug for Writer<'_> {
     }
 }
 
+// The state's many fields share one function for each of these in the WebAssembly modules, in place of a copy each.
 impl<'sink> Writer<'sink> {
     /// A writer at the start of `sink`.
     pub fn new(sink: &'sink mut dyn Sink) -> Self {
@@ -364,6 +365,7 @@ impl<'sink> Writer<'sink> {
     }
 
     /// Opens an object (`{`) or an array (`[`).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn open(&mut self, key: &str, bracket: &str) {
         self.lead(key);
         self.sink.raw(bracket);
@@ -371,12 +373,12 @@ impl<'sink> Writer<'sink> {
     }
 
     /// Closes what `open` opened, with `}` or `]`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn close(&mut self, bracket: &str) {
         self.sink.raw(bracket);
         self.fresh = false;
     }
 
-    // Share a single numeric field writer across the many state fields in the WebAssembly modules.
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn number(&mut self, key: &str, value: f64) {
         self.lead(key);
@@ -387,11 +389,13 @@ impl<'sink> Writer<'sink> {
         self.number(key, f64::from(value));
     }
 
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn text(&mut self, key: &str, value: &str) {
         self.lead(key);
         self.quoted(value);
     }
 
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn flag(&mut self, key: &str, value: bool) {
         self.lead(key);
         self.sink.raw(if value { "true" } else { "false" });
@@ -406,6 +410,7 @@ impl<'sink> Writer<'sink> {
         self.close("]");
     }
 
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn null(&mut self, key: &str) {
         self.lead(key);
         self.sink.raw("null");

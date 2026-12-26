@@ -13,15 +13,21 @@ const TABLE: &[u8] = include_bytes!("../../../tools/stargrim/bulwark-poses.tsv")
 pub const CELL: [f64; 2] = [208.0, 172.0];
 
 /// A cell of the two pages: its organs' centres (the screen-left shoulder, the screen-right one, the chest) and its
-/// two middle hooks (`contactsAt` rows 5 and 8), pixels from the top left.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Cell {
-    pub sites: [[f64; 2]; 3],
-    pub hooks: [[f64; 2]; 2],
+/// two middle hooks (`contactsAt` rows 5 and 8), from the top left. They are in quarters of a pixel, as finely as the
+/// table has them: as doubles the cells are 63 KB of each module that holds the rules, and so a quarter of that.
+#[derive(Clone, Copy)]
+struct Cell {
+    sites: [[u16; 2]; 3],
+    hooks: [[u16; 2]; 2],
 }
 
 /// Every cell, by page (`bulwark`, then `bulwark-open`) and its index there.
-pub static CELLS: [[Cell; 396]; 2] = cells();
+static CELLS: [[Cell; 396]; 2] = cells();
+
+/// Quarters of a pixel, in pixels.
+fn pixels(at: [u16; 2]) -> [f64; 2] {
+    at.map(|quarters| f64::from(quarters) / 4.)
+}
 
 /// A clip each variant has, in the order its cells lie on its page: its name, frames, length and whether it loops.
 const CLIPS: [(&str, usize, f64, bool); 6] = [
@@ -37,29 +43,30 @@ const VARIANT: usize = 156;
 /// The two endings, `death` on the first page and `deathR` on the second, after both variants: frames and length.
 const ENDING: (usize, f64) = (84, 4.2);
 
-/// The number at `at`, as JavaScript reads the decimal, and the place of the byte that ends it.
-const fn number(start: usize) -> (f64, usize) {
-    let negative = TABLE[start] == b'-';
-    let mut at = if negative { start + 1 } else { start };
-    let (mut whole, mut scale, mut point) = (0_u64, 1.0, false);
+/// The number at `at`, as its digits and what they are over, and the place of the byte that ends it.
+const fn number(mut at: usize) -> ([u32; 2], usize) {
+    let (mut digits, mut over, mut point) = (0, 1, false);
     while at < TABLE.len() {
         let byte = TABLE[at];
         if byte == b'.' {
             point = true;
         } else if byte.is_ascii_digit() {
-            whole = whole * 10 + (byte - b'0') as u64;
+            digits = digits * 10 + (byte - b'0') as u32;
             if point {
-                scale *= 10.0;
+                over *= 10;
             }
         } else {
             break;
         }
         at += 1;
     }
-    // Both are exact, so the quotient is the decimal's nearest double, as parsing it is.
-    #[allow(clippy::cast_precision_loss, reason = "the table's numbers have at most six digits")]
-    let value = whole as f64 / scale;
-    (if negative { -value } else { value }, at)
+    ([digits, over], at)
+}
+
+#[allow(clippy::cast_possible_truncation, reason = "a cell is 208 pixels wide")]
+const fn quarters([digits, over]: [u32; 2]) -> u16 {
+    assert!((digits * 4).is_multiple_of(over), "a place in the table is finer than a quarter of a pixel");
+    (digits * 4 / over) as u16
 }
 
 /// The place after the tab that ends the field at `at`.
@@ -72,7 +79,7 @@ const fn skip(start: usize) -> usize {
 }
 
 const fn cells() -> [[Cell; 396]; 2] {
-    let mut cells = [[Cell { sites: [[f64::NAN; 2]; 3], hooks: [[f64::NAN; 2]; 2] }; 396]; 2];
+    let mut cells = [[Cell { sites: [[0; 2]; 3], hooks: [[0; 2]; 2] }; 396]; 2];
     let mut at = 0;
     while TABLE[at] != b'\n' {
         at += 1;
@@ -80,18 +87,17 @@ const fn cells() -> [[Cell; 396]; 2] {
     at += 1;
     while at < TABLE.len() {
         let page = if TABLE[at + 7] == b'-' { 1 } else { 0 };
-        let (index, end) = number(skip(at));
+        let ([index, _], end) = number(skip(at));
         at = skip(skip(skip(end + 1)));
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a cell's index, under 396")]
         let cell = &mut cells[page][index as usize];
         // Six numbers of sites, then each hook's x, y, weight and radius, of which the rules read x and y.
         let mut k = 0;
         while k < 14 {
             let (value, end) = number(at);
             if k < 6 {
-                cell.sites[k / 2][k % 2] = value;
+                cell.sites[k / 2][k % 2] = quarters(value);
             } else if k < 8 || k >= 10 && k < 12 {
-                cell.hooks[(k - 6) / 4][k % 2] = value;
+                cell.hooks[(k - 6) / 4][k % 2] = quarters(value);
             }
             at = end + 1;
             k += 1;
@@ -126,7 +132,7 @@ pub fn locate(action: &str, age: f64, mask: u32) -> (usize, usize) {
 #[must_use]
 pub fn points_at(action: &str, age: f64, mask: u32) -> [[f64; 3]; 3] {
     let (page, index) = locate(action, age, mask);
-    let sites = CELLS[page][index].sites;
+    let sites = CELLS[page][index].sites.map(pixels);
     core::array::from_fn(|k| [sites[k][0] / CELL[0], 1.0 - sites[k][1] / CELL[1], POINTS[k][2]])
 }
 
@@ -135,5 +141,5 @@ pub fn points_at(action: &str, age: f64, mask: u32) -> [[f64; 3]; 3] {
 #[must_use]
 pub fn hooks_at(action: &str, age: f64, mask: u32) -> [[f64; 2]; 2] {
     let (page, index) = locate(action, age, mask);
-    CELLS[page][index].hooks
+    CELLS[page][index].hooks.map(pixels)
 }
