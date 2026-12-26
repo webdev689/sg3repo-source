@@ -6,7 +6,6 @@ import { CompanyNews } from '../../client/src/game/companyCall.ts';
 import { together as shared } from '../../client/src/game/sharedPlay.ts';
 import { fileOf, shellAt } from '../../client/src/game/shellForTests.ts';
 import { makeGround } from '../../client/src/mission/operations/missionAt.ts';
-import type { MissionGround } from '../../client/src/mission/operations/missionGround.ts';
 import type { FieldG } from '../../client/src/mission/render/g.ts';
 import { apart, bound, flight, land, none, pads, together } from './pagesForTests.ts';
 
@@ -124,7 +123,7 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
   const play = shared(ben.link, ben.rules, start, 1, file);
   assert.deepEqual(play.company, { seat: 1, names: ['Harrow', 'Quill'], owners: [0, 1], level: 1 });
   ada.link.lands(ada.rules, land);
-  assert.equal(play.land(land as MissionGround, { assist: false, story: false, steady: false }), 4242);
+  assert.equal(play.land(land, { assist: false, story: false, steady: false }), 4242);
   ben.play = play;
   await pass(1);
   const { profile } = play.state();
@@ -154,7 +153,7 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
 test('a menu opened while waiting on the land for the rest stays open as the mission begins', async () => {
   const { ada, ben, pass } = await bound(),
     play = shared(ben.link, ben.rules, ben.link.rally!.start!, 1, null),
-    mission = new Deployment({} as FieldG, play, land as MissionGround),
+    mission = new Deployment({} as FieldG, play, land),
     { shell, score } = shellAt('orbit'),
     menu = () => [shell.route, shell.paused, score.some(({ kind }) => kind === 'cue')];
   const { run, events } = mission.land(OPTIONS);
@@ -185,7 +184,7 @@ test('one alone on a mission stops it with a menu, goes on from there, and is pa
   const start = link.rally!.start!;
   link.bound(start);
   const play = (ada.play = shared(link, ada.rules, start, 0, null));
-  play.land(land as MissionGround, { assist: false, story: false, steady: false });
+  play.land(land, { assist: false, story: false, steady: false });
   await pass(1);
   play.tick({ acts: ['pause'] });
   const stopped = play.state().t;

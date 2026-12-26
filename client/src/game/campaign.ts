@@ -41,16 +41,18 @@ interface Start {
   readonly switching: boolean;
   /** The step the campaign was at until then. */
   readonly was: Step | undefined;
+  /** Whether it is owed its way on from the title by a join before this one, as no tick has been played since. */
+  readonly owed: boolean;
 }
 
 /** How a campaign goes on that its room has made anew: what it does `next` at the title, whether the mission the player
  *  is on `stays` over it, and whether the campaign is then `owed` its way on from the title. */
-export function startsAs({ started, next, begun, bound, inMission, switching, was }: Start) {
+export function startsAs({ started, next, begun, bound, inMission, switching, was, owed }: Start) {
   // The opening's start, as the title's, is for a commander to be chosen, but for a mission the address asked for.
-  const then = started ? next : begun && !bound ? 'choose' : null;
+  const then = started ? (next ?? (owed ? 'go' : null)) : begun && !bound ? 'choose' : null;
   // A room lost and joined again by the same commander leaves the mission as it was.
   const stays = inMission && then === 'go' && !switching;
-  return { next: then, stays, owed: stays && !!was && stageOf(was).screen !== 'title' };
+  return { next: then, stays, owed: stays && (owed || (!!was && stageOf(was).screen !== 'title')) };
 }
 
 /** Shows the campaign, which waited at `back`, to a player who comes off a mission. One who left to switch commander

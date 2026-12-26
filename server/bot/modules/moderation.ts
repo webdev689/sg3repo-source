@@ -4,7 +4,7 @@
 
 import { escapeText } from '../law/message.ts';
 import { PERMISSION } from '../law/access.ts';
-import { recordOf, type Settings, textOf } from '../law/settings.ts';
+import { recordOf, recordsOf, type Settings, textOf } from '../law/settings.ts';
 import {
   type BotContext,
   type Interaction,
@@ -215,7 +215,7 @@ async function purge(context: BotContext, channelId: string, count: number, only
   const page = await context.rest.get(`/channels/${channelId}/messages`, { query: { limit: 100 } });
   if (!page.ok) return 'Discord did not let the bot read this channel.';
   const young = context.now() - PURGE_AGE_MS;
-  const ids = (Array.isArray(page.json) ? page.json.map(recordOf) : [])
+  const ids = recordsOf(page.json)
     .filter((message) => !message.pinned && (!onlyUser || recordOf(message.author).id === onlyUser))
     .filter((message) => Date.parse(String(message.timestamp)) > young)
     .slice(0, count)
@@ -387,7 +387,7 @@ const views: Readonly<Record<string, ViewReader>> = {
   async bans(context, guildId) {
     const answer = await context.rest.get(`/guilds/${guildId}/bans`, { query: { limit: 100 } });
     if (!answer.ok) return { rows: [], next: '', note: 'The bot lacks Ban Members, or Discord did not answer.' };
-    const bans = Array.isArray(answer.json) ? answer.json.map(recordOf) : [];
+    const bans = recordsOf(answer.json);
     return {
       rows: bans.map((ban) => {
         const user = recordOf(ban.user);

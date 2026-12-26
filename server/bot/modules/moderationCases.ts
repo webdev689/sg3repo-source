@@ -3,7 +3,7 @@
 // line are the same wherever the act starts. Discord's own permissions decide who may act; role order decides on whom.
 
 import { escapeText, COLOURS } from '../law/message.ts';
-import { recordOf, type Settings, textOf } from '../law/settings.ts';
+import { recordOf, recordsOf, type Settings, textOf } from '../law/settings.ts';
 import { PERMISSION } from '../law/access.ts';
 import {
   type BotContext,
@@ -371,7 +371,7 @@ async function stepAfterWarning(context: BotContext, act: Act, nowS: number): Pr
     .bind(act.guildId, act.user.id, days ? nowS - days * 86_400 : 0)
     .first<{ count: number }>();
   const count = Number(row?.count ?? 0);
-  const steps = Array.isArray(act.config.steps) ? act.config.steps.map(recordOf) : [];
+  const steps = recordsOf(act.config.steps);
   const step = steps.find((candidate) => Number(candidate.warnings) === count);
   if (!step || !isAction(step.action)) return;
   const botId = await botIdOf(context);

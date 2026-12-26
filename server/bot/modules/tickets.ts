@@ -4,7 +4,7 @@
 // its ticket.
 
 import { fillSlots } from '../law/message.ts';
-import { type Settings, recordOf, textOf } from '../law/settings.ts';
+import { type Settings, recordOf, recordsOf, textOf } from '../law/settings.ts';
 import {
   BOT_PREFIX,
   type BotContext,
@@ -169,7 +169,7 @@ export async function transcript(
       query: { limit: 100, ...(before ? { before } : {}) },
     });
     if (!page.ok) return null;
-    const list = Array.isArray(page.json) ? page.json.map(recordOf) : [];
+    const list = recordsOf(page.json);
     const newer = after ? list.filter((message) => laterThan(String(message.id), after)) : list;
     all.push(...newer);
     if (newer.length < 100) break;
@@ -179,7 +179,7 @@ export async function transcript(
   const text = all
     .reverse()
     .map((message) => {
-      const attached = Array.isArray(message.attachments) ? message.attachments.map(recordOf) : [];
+      const attached = recordsOf(message.attachments);
       const files = attached.map((file) => ` [${String(file.url)}]`).join('');
       const author = recordOf(message.author);
       const name = textOf(author.global_name || author.username || '?');

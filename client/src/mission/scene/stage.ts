@@ -3,8 +3,8 @@
 import type { Camera } from '../render/g.ts';
 import { prefs, g, run } from './frame.ts';
 import { abs, cos, ease, hypot, min, pi, sin, stores } from './shared.ts';
-import { hashFloat } from './effects.ts';
-import { ring } from './world.ts';
+import { ring } from './ring.ts';
+import { hashFloat } from './smoke.ts';
 import { fieldDrop } from './support.ts';
 import { boostRelay } from './traversal.ts';
 

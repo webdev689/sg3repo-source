@@ -6,7 +6,7 @@
 
 import { escapeText, COLOURS } from '../law/message.ts';
 import { PERMISSION, basePermissions } from '../law/access.ts';
-import { recordOf, type Settings, textOf } from '../law/settings.ts';
+import { recordOf, recordsOf, type Settings, textOf } from '../law/settings.ts';
 import { type BotContext, botUserId, embed, postTo } from '../kit.ts';
 import type { CachedMessage } from '../cache.ts';
 import { inChannels } from '../threads.ts';
@@ -105,7 +105,7 @@ export async function syncRules(
   const existing = await context.rest.get(path);
   if (!existing.ok) return "Discord's AutoMod was not updated: the bot needs Manage Server.";
   const ours = new Map(
-    (Array.isArray(existing.json) ? existing.json.map(recordOf) : [])
+    recordsOf(existing.json)
       .filter((rule) => String(rule.name).startsWith(RULE_PREFIX))
       .map((rule) => [String(rule.name), String(rule.id)]),
   );

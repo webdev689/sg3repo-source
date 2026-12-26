@@ -1,77 +1,25 @@
-// The world's effects (`effects.js`): the stamps laid on the floor and the hash every effect scatters by, the stains,
-// the transmat's induction pad, the Bulwark's lock warning, strike and rupture, the shot's flash, and the lost team's
-// bodies.
+// The world's effects (`effects.js`): the stains, the transmat's induction pad, the Bulwark's lock warning, strike and
+// rupture, the shot's flash, and the lost team's bodies.
 // Spatial effects receive the same world coordinates used by combat and interaction tests.
 import { deckLevel } from '../wreck/incline.ts';
 import { FINISH } from '../render/geometry.ts';
-import type { Picture, Point } from '../render/g.ts';
+import type { Point } from '../render/g.ts';
 import { discharges } from './weaponFire.ts';
 import type { Host, Shock, Volley } from '../run.ts';
 import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
+import { creature } from './creature.ts';
 import { gold, ice, red } from './draw.ts';
 import { Hostiles } from './elsewhere.ts';
-import { cutsInto } from './fragments.ts';
-import { g, outside, prefs, profile, run } from './frame.ts';
-import { groundAt, inOpen, rising } from './level.ts';
+import { g, outside, prefs, run } from './frame.ts';
+import { groundStamp } from './groundStamp.ts';
+import { inOpen } from './level.ts';
+import { ring } from './ring.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
-import { settle } from './settledStains.ts';
 import { warningFloor } from './warning.ts';
 import { gravityWell } from './well.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
-import { creature, ring } from './world.ts';
-export { floorStamp, hashFloat, type Brush } from './smoke.ts';
+export { hashFloat } from './smoke.ts';
 
-/** `c` laid flat at height `y`, `w` by `d`, turned by `a`. One on the open ground that moves and changes no more has a
- *  name, `settled`, that no other mark of the frame has. */
-export function groundStamp(
-  c: Picture,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  d: number,
-  a = 0,
-  soil = false,
-  settled?: unknown,
-) {
-  // Only subdivide decals that overlap uneven ground. Their height is deck-relative.
-  const radius = hypot(w, d) * 0.5;
-  const uneven = soil
-    ? rising(x, z, radius)
-    : (!profile.drill && deckLevel(run.ramps, x, z) > 0) ||
-      run.ramps?.some(
-        (face) => x + radius >= face.x0 && x - radius <= face.x1 && z + radius >= face.z0 && z - radius <= face.z1,
-      );
-  if (uneven) {
-    const parts = Math.min(18, Math.max(1, Math.ceil(max(w, d) * 3)));
-    const pits = soil ? run.craters.filter((pit) => cutsInto(pit, x - radius, z - radius, x + radius, z + radius)) : [];
-    /** The corners along one line of its cuts, which the parts on both sides of it share. */
-    const line = (v: number) =>
-      Array.from({ length: parts + 1 }, (_, i): Point => {
-        const dx = w * (i / parts - 0.5),
-          dz = d * (v - 0.5);
-        const sx = x + dx * cos(a) - dz * sin(a),
-          sz = z + dx * sin(a) + dz * cos(a);
-        return [sx, y + (soil ? groundAt(sx, sz, pits) : deckLevel(run.ramps, sx, sz)), sz];
-      });
-    const cut = () => {
-      let above = line(0);
-      for (let j = 0; j < parts; j++) {
-        const [t, b] = [j / parts, (j + 1) / parts];
-        const below = line(b);
-        for (let i = 0; i < parts; i++)
-          g.tile(c, above[i]!, above[i + 1]!, below[i + 1]!, below[i]!, [i / parts, t, (i + 1) / parts, b]);
-        above = below;
-      }
-    };
-    if (!soil || settled === undefined) return cut();
-    const dug = pits.flatMap((pit) => [pit.x, pit.z, pit.radius, pit.depth, pit.lip, pit.tx, pit.tz]);
-    return settle(settled, [c, x, y, z, w, d, a, ...dug], cut);
-  }
-  const p = (u: number, v: number) =>
-    [x + w * u * cos(a) - d * v * sin(a), y, z + w * u * sin(a) + d * v * cos(a)] as const;
-  g.tile(c, p(-0.5, -0.5), p(0.5, -0.5), p(0.5, 0.5), p(-0.5, 0.5));
-}
 /** The stains on the floor near the camera. */
 export function floorDamage() {
   for (const m of run.marks) {

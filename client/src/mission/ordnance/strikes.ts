@@ -458,5 +458,3 @@ function burning(run: Run, { body }: Scene): Alight[] {
   }
   return out;
 }
-/** How much brighter than the world the white of a blast is, 0 to 1: the display lays it over everything. */
-export const whiteOf = (strikes: Strikes | null): number => strikes?.moments.white ?? 0;

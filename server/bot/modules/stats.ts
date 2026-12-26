@@ -2,7 +2,7 @@
 // clock updates every ten minutes, and only a name that changed.
 
 import { fillSlots } from '../law/message.ts';
-import { CHANNEL_KIND, recordOf, textOf } from '../law/settings.ts';
+import { CHANNEL_KIND, recordsOf, textOf } from '../law/settings.ts';
 import type { BotContext } from '../kit.ts';
 import type { Snapshot, SnapshotChannel } from '../store.ts';
 import type { ServerModule } from './module.ts';
@@ -44,7 +44,7 @@ async function minute(context: BotContext): Promise<void> {
     const snapshot = await context.snapshot(guildId);
     if (!config || !snapshot) continue;
     const numbers = statsOf(snapshot);
-    const counters = Array.isArray(config.counters) ? config.counters.map(recordOf) : [];
+    const counters = recordsOf(config.counters);
     for (const counter of counters) {
       const channelId = textOf(counter.channel ?? '');
       if (!channelId) continue;

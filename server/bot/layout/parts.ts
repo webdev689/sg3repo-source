@@ -4,7 +4,7 @@
 // and left as its maker set it. Only a part the layout made gets the layout's details, and only as it is made.
 
 import { PERMISSION, type PermissionName, basePermissions } from '../law/access.ts';
-import { type Settings, recordOf, textOf } from '../law/settings.ts';
+import { type Settings, recordOf, recordsOf, textOf } from '../law/settings.ts';
 import { type BotContext, botUserId } from '../kit.ts';
 import type { RestResult } from '../rest.ts';
 import { CHANNELS, CHANNEL_TYPE, type LayoutChannel, type Overwrite, ROLES } from './stargrim.ts';
@@ -62,7 +62,7 @@ export async function look(context: BotContext, guildId: string, act: boolean): 
   const botId = await botUserId(rest, String(context.vars.DISCORD_BOT_TOKEN ?? ''));
   const memberAnswer = botId ? await rest.get(`/guilds/${guildId}/members/${botId}`) : null;
   if (!memberAnswer?.ok) return 'Discord did not say what the bot may do here. Try again in a minute.';
-  const roles = (Array.isArray(guild.roles) ? guild.roles : []).map(recordOf);
+  const roles = recordsOf(guild.roles);
   const held = (Array.isArray(recordOf(memberAnswer.json).roles) ? recordOf(memberAnswer.json).roles : []) as unknown[];
   const botRoles = held.map(String);
   const botPermissions = basePermissions(
@@ -89,7 +89,7 @@ export async function look(context: BotContext, guildId: string, act: boolean): 
     act,
     guild,
     roles,
-    channels: (Array.isArray(channelsAnswer.json) ? channelsAnswer.json : []).map(recordOf),
+    channels: recordsOf(channelsAnswer.json),
     botId,
     botPermissions,
     botTop,

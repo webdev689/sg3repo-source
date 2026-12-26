@@ -8,7 +8,7 @@ import type { Host, Particle, Spot } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
 import { flickerGround, dryTime, surfaceFor, type Cut } from './trauma.ts';
 import { g, outside, prefs, run } from './frame.ts';
-import { groundStamp } from './effects.ts';
+import { groundStamp } from './groundStamp.ts';
 import { groundAt, standing } from './level.ts';
 import { clamp, cos, ease, enemySize, max, min, pi, sin, stature } from './shared.ts';
 

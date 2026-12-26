@@ -4,8 +4,8 @@ import type { Well } from '../../rules/enemies.ts';
 import { g, prefs, run } from './frame.ts';
 import { relief } from './level.ts';
 import { cos, ease, pi, sin } from './shared.ts';
+import { ring } from './ring.ts';
 import { hashFloat } from './smoke.ts';
-import { ring } from './world.ts';
 
 const tint = '#e2b2ff';
 const rings = 3;

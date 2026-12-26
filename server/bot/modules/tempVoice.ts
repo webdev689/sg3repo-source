@@ -3,7 +3,7 @@
 // A room no one could be moved into goes at once, and one left empty while the bot was away goes when it is back.
 
 import { fillSlots } from '../law/message.ts';
-import { recordOf, textOf } from '../law/settings.ts';
+import { recordOf, recordsOf, textOf } from '../law/settings.ts';
 import type { BotContext } from '../kit.ts';
 import type { EventHandler, ServerModule } from './module.ts';
 
@@ -26,7 +26,7 @@ async function roomOverwrites(context: BotContext, categoryId: string, ownerId: 
   const category = categoryId ? await context.rest.get(`/channels/${categoryId}`) : null;
   if (category && !category.ok) return null;
   const held = recordOf(category?.json).permission_overwrites;
-  const taken = (Array.isArray(held) ? held : []).map(recordOf);
+  const taken = recordsOf(held);
   const theirs = taken.find((over) => over.id === ownerId);
   return [
     ...taken
@@ -44,7 +44,7 @@ async function roomOverwrites(context: BotContext, categoryId: string, ownerId: 
 /** The server arrives with everyone in voice now: a room with no one in it was left while the bot was away. */
 const onGuild: EventHandler = async (context, data) => {
   if (data.unavailable) return;
-  const states = Array.isArray(data.voice_states) ? data.voice_states.map(recordOf) : [];
+  const states = recordsOf(data.voice_states);
   const seated = new Set(states.map((state) => textOf(state.channel_id ?? '')));
   const rooms = await context.database
     .prepare('SELECT channel_id FROM temp_voice WHERE guild_id = ?')

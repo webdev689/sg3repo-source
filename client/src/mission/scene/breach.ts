@@ -6,11 +6,12 @@ import { marrow, scab } from '../field/infection.ts';
 import { shining } from '../operations/siteKit.ts';
 import type { Point } from '../render/g.ts';
 import { red } from './draw.ts';
-import { floorStamp, groundStamp, hashFloat } from './effects.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { bed, fissure, hook, plate, root, shaded, stand, taint } from './growth.ts';
 import { grade } from './level.ts';
+import { groundStamp } from './groundStamp.ts';
 import { clamp, cos, ease, hypot, pi, sin } from './shared.ts';
+import { floorStamp, hashFloat } from './smoke.ts';
 import { nearest, type Place } from './wayHud.ts';
 
 /** Nothing of a breach is drawn from further than this, metres. */

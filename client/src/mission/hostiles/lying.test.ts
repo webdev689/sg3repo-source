@@ -32,7 +32,7 @@ const { drawAftermath, followBlood, loadAftermath } = await import('./aftermath.
 const { drawSoldier, loadSoldiers, soldierDirection, soldierPose } = await import('./soldier.ts');
 const { boots } = await import('../scene/level.ts');
 const { entryPose } = await import('../scene/scare.ts');
-const { groundStamp } = await import('../scene/effects.ts');
+const { groundStamp } = await import('../scene/groundStamp.ts');
 const { depthOf } = await import('../scene/destruction.ts');
 
 const ranks = artAt('mission/aftermath/dorset-ranks');

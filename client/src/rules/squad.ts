@@ -80,11 +80,6 @@ export interface Squadmate {
   readonly heavy?: Pick<HeavyState, 'pack' | 'press'>;
   /** Seconds before a commander other than the one whose they are may go on as them in Last Stand. */
   readonly held?: number;
-  /** Of one nobody plays, which nothing drawn reads: whom they aim at, the way they steer and when they fire again. */
-  readonly target?: number | null;
-  readonly steerX?: number | null;
-  readonly steerZ?: number | null;
-  readonly rests?: number;
 }
 
 export interface SquadState {

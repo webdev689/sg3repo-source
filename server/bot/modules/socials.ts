@@ -4,7 +4,7 @@
 // Feeds are read through the fetch the module is made with, so tests fake it.
 
 import { escapeText, fillSlots } from '../law/message.ts';
-import { type Settings, recordOf, textOf } from '../law/settings.ts';
+import { type Settings, recordsOf, textOf } from '../law/settings.ts';
 import { type BotContext, errorWords, postOnce } from '../kit.ts';
 import { type Fetch, USER_AGENT } from '../rest.ts';
 import { serversWith } from './stats.ts';
@@ -347,7 +347,7 @@ async function feedReads(context: BotContext): Promise<FeedRead[]> {
   const reads: FeedRead[] = [];
   for (const guildId of await serversWith(context, 'socials')) {
     const config = (await context.config(guildId, 'socials'))?.config;
-    const feeds = Array.isArray(config?.feeds) ? config.feeds.map(recordOf) : [];
+    const feeds = recordsOf(config?.feeds);
     for (const feed of feeds) {
       const url = feedUrl(feed);
       const channel = textOf(feed.channel ?? '');

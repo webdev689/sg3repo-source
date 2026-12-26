@@ -117,7 +117,7 @@ export function vesselHud(
   const distance = Math.hypot(p.x - to.x, p.z - to.z);
   const bearing = Math.atan2(to.x - p.x, p.z - to.z);
   const track = !!guide && !(landing ? onPad(p) : atTable(p));
-  drawCompass(ctx, tape, p.yaw, track ? [{ bearing, distance, id: 0, progress: 0, focus: true }] : []);
+  drawCompass(ctx, tape, p.yaw, track ? [{ bearing, distance, id: 0, focus: true }] : []);
   if (track) {
     pen.bevel(324, 33, 120, 20, 5, C.ink, C.glass, true);
     pen.text(landing ? 'TRANSMAT' : 'GALAXY MAP', 334, 40, C.ice);

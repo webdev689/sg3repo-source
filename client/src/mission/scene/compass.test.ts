@@ -38,9 +38,7 @@ test('the two ground relays keep their wrist IDs through selection, reordering, 
   );
   run.p.x = 33;
   run.p.z = -129;
-  run.sites = [run.sites[0]!, { ...run.sites[1]!, progress: 0.6 }];
   assert.equal(navigation(run).current, run.sites[1]);
-  assert.equal(navigation(run).waypoints[0]!.progress, 0.6);
   assert.equal(navigation(run).waypoints[0]!.id, 2);
   run.sites = [run.sites[0]!, { ...run.sites[1]!, linked: true }];
   assert.deepEqual(
@@ -92,7 +90,7 @@ test('compass wraps north and separates coincident targets while preserving thei
 });
 test('three places behind one another each keep a readable pin, in order, wherever they lie', () => {
   const rad = Math.PI / 180,
-    three = [3, 1, 2].map((id) => ({ id, bearing: (60 + id) * rad, distance: 9, focus: id === 1, progress: 0 }));
+    three = [3, 1, 2].map((id) => ({ id, bearing: (60 + id) * rad, distance: 9, focus: id === 1 }));
   for (const turn of [0, 60, 61.5, 160, 200, 300]) {
     const at = pins(turn * rad, three).map(({ x }) => x);
     assert.ok(

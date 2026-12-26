@@ -3,7 +3,7 @@
 // settings count it. A message from a channel that some who see the board cannot see is never shown: a ticket's, say.
 
 import { COLOURS, escapeText, sameEmoji } from '../law/message.ts';
-import { type Settings, recordOf, textOf } from '../law/settings.ts';
+import { type Settings, recordOf, recordsOf, textOf } from '../law/settings.ts';
 import { type BotContext, embed, postTo } from '../kit.ts';
 import { openToReadersOf } from '../audience.ts';
 import { inChannels } from '../threads.ts';
@@ -11,7 +11,7 @@ import type { EventData, ServerModule } from './module.ts';
 
 /** How many stars a message has, by the settings' rules. */
 async function starsOf(context: BotContext, message: Settings, config: Settings): Promise<number> {
-  const reactions = Array.isArray(message.reactions) ? message.reactions.map(recordOf) : [];
+  const reactions = recordsOf(message.reactions);
   const reaction = reactions.find((candidate) => sameEmoji(candidate.emoji, config.emoji));
   let count = Number(reaction?.count ?? 0);
   if (count && !config.selfStar) {
@@ -28,7 +28,7 @@ async function starsOf(context: BotContext, message: Settings, config: Settings)
 }
 
 function starPost(message: Settings, stars: number, config: Settings, guildId: string) {
-  const files = Array.isArray(message.attachments) ? message.attachments.map(recordOf) : [];
+  const files = recordsOf(message.attachments);
   const image = files.find((file) => /^image\//.test(textOf(file.content_type ?? '')));
   const author = recordOf(message.author);
   const channelId = String(message.channel_id);
