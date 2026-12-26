@@ -2,10 +2,10 @@
 // tool, the disabled Panther and the crew who climb aboard it.
 import type { FieldUtility } from './arms/fieldUtility.ts';
 import { SCALE } from './field/meerkatGauge.ts';
-import type { MotorState, VehicleState } from '../rules/vehicles.ts';
+import { frameName, type MotorState, type VehicleState } from '../rules/vehicles.ts';
 
 /** Half a hull's width and length, and how near it the tool works, metres. */
-const half = { panther: [1.3, 2.52], meerkat: [1.1 * SCALE, 1.75 * SCALE] } as const;
+const half = { panther: [1.3, 2.52], meerkat: [1.1 * SCALE, 1.75 * SCALE], mastiff: [1.35, 1.15] } as const;
 const REACH = 2.1;
 
 /** Where the Repair Tool lands, on the far side of the ring (`TOOL` in `finale.rs`). */
@@ -58,7 +58,7 @@ export function toolPrompt(run: Bench, touch: boolean, pad: boolean): ToolPrompt
   const car = mendable(run);
   if (!car) return { prompt: 'Stand beside a damaged vehicle' };
   return {
-    prompt: `Hold ${works}   Repair the ${car.frame === 'panther' ? 'Panther' : 'Meerkat'}`,
+    prompt: `Hold ${works}   Repair the ${frameName[car.frame]}`,
     reading: Math.floor((100 * car.hp) / car.full) + '%',
     progress: car.hp / car.full,
   };

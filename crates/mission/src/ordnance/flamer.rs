@@ -42,7 +42,7 @@ impl Jet {
 impl Run {
     /// One tick of the jet. The last of a tank comes out in coughs.
     pub(crate) fn burn_fuel(&mut self, dt: f64, trigger: bool) {
-        let fuel = self.rounds(Gun::Flamethrower).unwrap_or(0);
+        let mut fuel = self.rounds(Gun::Flamethrower).unwrap_or(0);
         let ready = trigger && self.heavy_ready() && self.player.hp > 0.;
         let firing = ready && fuel > 0;
         if ready && fuel == 0 && !self.heavy.held {
@@ -71,21 +71,18 @@ impl Run {
         }
         let jet = &mut self.heavy.jet;
         jet.press = if firing { min(most, jet.press + dt * 9.) } else { max(0., jet.press - dt * 3.4) };
-        if jet.press > 0.06 {
+        // The tail still draws from the tank while pressure falls after release.
+        if fuel > 0 && jet.press > 0.06 {
             jet.owed += dt * RATE * (0.25 + 0.75 * jet.press);
         }
-        while self.heavy.jet.owed >= 1. {
+        while fuel > 0 && self.heavy.jet.owed >= 1. {
             self.heavy.jet.owed -= 1.;
-            let left = self.rounds(Gun::Flamethrower).unwrap_or(0);
-            if left == 0 && self.heavy.jet.press < 0.12 {
-                break;
-            }
             self.throw_fuel(self.heavy.jet.press);
-            if firing && left > 0 {
-                self.load(Gun::Flamethrower, left - 1);
-                if left == 1 {
-                    self.advise("Tank empty.");
-                }
+            fuel -= 1;
+            self.load(Gun::Flamethrower, fuel);
+            if fuel == 0 {
+                self.heavy.jet.owed = 0.;
+                self.advise("Tank empty.");
             }
         }
     }

@@ -14,8 +14,9 @@ use core::f64::consts::TAU;
 const FALL: f64 = 7.4;
 const DRAG: f64 = 0.34;
 const LIFE: f64 = 1.55;
-/// The harm of one glob's touch. The rest comes from burning.
-const TOUCH: f64 = 0.075;
+/// Harm on contact, before the burn. Loose fuel includes the Tactical Beam's spray.
+const STREAM: f64 = 0.1;
+const LOOSE: f64 = 0.075;
 /// How many of them tell on a vehicle's hull, and what each of those takes of it.
 const TELLS: f64 = 0.12;
 const HULL: f64 = 4.;
@@ -34,7 +35,7 @@ struct Glob {
     size: f64,
     push: f64,
     met: Vec<u32>,
-    /// What broke off a hard face or fell from one.
+    /// What broke off a hard face, fell from one or scattered from the beam.
     loose: bool,
     /// The seat of whoever's fire it is.
     by: usize,
@@ -241,7 +242,8 @@ impl Run {
                 continue;
             }
             glob.met.push(foe.id);
-            self.scorch(index, TOUCH * glob.push, 4.2, glob.by);
+            let touch = if glob.loose { LOOSE } else { STREAM };
+            self.scorch(index, touch * glob.push, 4.2, glob.by);
             glob.size *= 0.62;
             // Some of it stays on the body, the rest goes on to whatever is behind.
             if glob.size < 0.3 {

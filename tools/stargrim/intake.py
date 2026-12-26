@@ -17,8 +17,12 @@ from zipfile import BadZipFile, ZipFile
 
 HERE = Path(__file__).resolve().parent
 RELEASE = "https://github.com/webdev689/sg3repo-source/releases/download/sg3-handoff-1/"
-# The owner's upload of this volume is attached to the release's description, not held among its files.
-ELSEWHERE = {"Stargrim-Long-Gun-Hands-R1.zip": "https://github.com/user-attachments/files/36773700/"}
+# The first volume is a release attachment. The Mastiff bank is pinned to its reviewed media commit.
+ELSEWHERE = {
+    "Stargrim-Long-Gun-Hands-R1.zip": "https://github.com/user-attachments/files/36773700/",
+    "Stargrim-Mastiff-R4.bin": "https://raw.githubusercontent.com/webdev689/sg3repo-source/"
+                             "d764e6758cbe11cc607405c1ed34a0560c36892c/mastiff/",
+}
 MISSION = "Stargrim-The-Hollow-Orbit-v3.3.1"
 PLAY_SHA = "6d180456c786e4b3ed3228d292e85ccf291ea657472fcf11a81084736ac97d6e"
 
@@ -123,7 +127,7 @@ def locate(folder, temp, selected, volumes, download):
 
 def extract(path, folder):
     folder.mkdir()
-    if path.suffix == ".html":
+    if path.suffix in (".html", ".bin"):
         shutil.copyfile(path, folder / path.name)
     elif path.suffix == ".zip":
         with ZipFile(path) as archive:

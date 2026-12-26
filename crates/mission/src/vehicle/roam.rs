@@ -2,6 +2,7 @@
 //! trials had them. Whoever moves one asks for a step at a time and is told what it struck.
 
 use super::arms::Arms;
+use super::boost::Boost;
 use super::condition::{Condition, Place};
 use super::crash::{Bump, Ground};
 use super::drive::{Controls, Feel, follow};
@@ -31,6 +32,7 @@ pub(crate) struct Roam {
     pub rank: u32,
     pub condition: Condition,
     pub(super) springs: Springs,
+    pub(super) boost: Boost,
     pub(super) tumble: Option<Tumble>,
     /// How soft the ground under it is, and what it has felt lately, ahead and to its right.
     rough: f64,
@@ -60,6 +62,7 @@ pub(crate) enum Knock {
 const fn blows(frame: Frame) -> [f64; 5] {
     match frame {
         Frame::Panther => [0.041, 0.32, 0.066, 0.045, 0.72],
+        Frame::Mastiff => [0.04, 0.3, 0.056, 0.04, 0.52],
         Frame::Meerkat => [0.06, 0.4, 0.1, 0.06, 0.9],
     }
 }
@@ -72,6 +75,7 @@ impl Roam {
             rank: 1,
             condition: Condition::default(),
             springs: Springs::default(),
+            boost: Boost::default(),
             tumble: None,
             rough: 0.,
             felt: [0.; 2],
@@ -106,10 +110,14 @@ impl Roam {
     /// Whether it is on its wheels, near enough still, for whoever would get in, get out or mend it.
     pub(crate) fn settled(&self, car: &Vehicle, pace: f64) -> bool {
         let speed = hypot(&[car.motion.speed, car.motion.slip]);
-        self.tumble.is_none() && speed < pace && self.springs.vy.abs() <= 0.4 && self.springs.contact >= 0.5
+        self.tumble.is_none()
+            && !self.boost.pending()
+            && speed < pace
+            && self.springs.vy.abs() <= 0.4
+            && self.springs.contact >= 0.5
     }
 
-    pub(super) fn write(&self, frame: Frame, crew: u32, supplies: Option<[u32; 2]>, out: &mut Writer<'_>) {
+    pub(super) fn write(&self, car: &Vehicle, crew: u32, supplies: Option<[u32; 2]>, out: &mut Writer<'_>) {
         out.open("roam", "{");
         out.text("arms", self.arms.name());
         out.whole("by", self.by as u32);
@@ -118,7 +126,12 @@ impl Roam {
             out.list("supplies", &rack.map(f64::from));
         }
         self.condition.write(out);
-        self.springs.write(frame, out);
+        self.springs.write(car.frame, out);
+        if car.frame == Frame::Mastiff {
+            out.flag("braced", car.braced());
+            out.number("vy", self.springs.vy);
+            self.boost.write(out);
+        }
         for (key, value) in [("rough", self.rough), ("traverse", self.traverse)] {
             out.number(key, value);
         }
@@ -139,8 +152,8 @@ impl Vehicle {
         if let Some(tumble) = roam.tumble {
             return self.tumbles(roam, tumble, ground, dt);
         }
-        let belts = self.frame == Frame::Meerkat;
-        let caught = !belts && roam.hand && !hand && roam.rough > 0.52;
+        let wheels = self.frame == Frame::Panther;
+        let caught = wheels && roam.hand && !hand && roam.rough > 0.52;
         roam.rough = follow(roam.rough, ground.rough(self.x, self.z), 9., dt);
         roam.hand = hand;
         let was = *self;
@@ -153,16 +166,30 @@ impl Vehicle {
         let speed = [sin * ahead + cos * side, sin * side - cos * ahead];
         roam.felt = [0, 1].map(|i| follow(roam.felt[i], step.felt[i], 15., dt));
         roam.springs = self.bear(&roam.springs, ground, roam.felt, dt);
+        if self.frame == Frame::Mastiff && self.y > was.y {
+            let top = ground.headroom(&was);
+            if self.y > top {
+                self.y = top;
+                roam.springs.vy = min(0., roam.springs.vy);
+            }
+        }
         let moved = dx.abs() + dz.abs() + step.turn.abs() > 1e-6;
         let bump = if moved { ground.bump(self, None) } else { None };
         let mut knock = bump.and_then(|bump| self.crash(&was, bump, speed, &mut roam, ground));
+        if self.frame == Frame::Mastiff {
+            // A step counts only after collisions. A turn in place still carries each foot around the hips.
+            let walked = hypot(&[self.x - was.x, self.z - was.z]);
+            let pivot = angle(self.yaw - was.yaw).abs() * 0.85;
+            self.motion.travel = [was.motion.travel[0] + max(walked, pivot) * roam.springs.contact; 2];
+        }
         let land = roam.springs.land;
+        let blow = if self.frame == Frame::Mastiff { roam.touch_down() } else { land };
         let catches = if self.racked() { LOW } else { CATCHES };
-        if bump.is_none() && !belts && contact >= 0.5 && self.motion.slip.abs() > catches && (caught || land > 6.7) {
+        if bump.is_none() && wheels && contact >= 0.5 && self.motion.slip.abs() > catches && (caught || land > 6.7) {
             self.tips_over(&mut roam, ground);
         }
         if land > 1.75 {
-            roam.condition.lands(land, [self.motion.pitch, self.motion.roll]);
+            roam.condition.lands(blow, [self.motion.pitch, self.motion.roll]);
             knock.get_or_insert(Knock::Landed { speed: land });
         }
         self.roam = Some(roam);

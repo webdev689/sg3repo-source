@@ -5,8 +5,8 @@ use common::deployed::{at, creature, deployed, ranked, state, wait};
 use common::{IDLE, Rig, ticks};
 use mission::json::Value;
 use mission::ordnance::{
-    ARTILLERY, BARRAGE, BEAM, FLAMETHROWER, LOBBER, MEERKAT_CANNON, PACK, PANTHER, PANTHER_SUPPLY, RAILCANNON, STRAFE,
-    WALKING, limit, ranks,
+    ARTILLERY, BARRAGE, BEAM, FLAMETHROWER, LOBBER, MASTIFF, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER,
+    PACK, PANTHER, PANTHER_SUPPLY, RAILCANNON, STRAFE, WALKING, limit, ranks,
 };
 use mission::parts::{Action, Ordnance};
 use mission::tables::Kind;
@@ -49,17 +49,24 @@ fn waits(rig: &mut Rig, piece: u32) -> f64 {
 #[test]
 fn every_piece_waits_as_long_as_its_rank_says() {
     for (piece, table) in [
+        (1, ranks::WEAPON_WAIT),
+        (LOBBER, ranks::WEAPON_WAIT),
         (FLAMETHROWER, ranks::WEAPON_WAIT),
-        (PACK, ranks::WEAPON_WAIT),
-        (PANTHER, ranks::VEHICLE_WAIT),
-        (PANTHER_SUPPLY, ranks::VEHICLE_WAIT),
+        (PACK, ranks::PACK_WAIT),
+        (PANTHER, ranks::PANTHER_WAIT),
+        (PANTHER_SUPPLY, ranks::RACK_WAIT),
+        (MASTIFF, ranks::MASTIFF_WAIT),
+        (MEERKAT_AUTOCANNON, ranks::MEERKAT_WAIT),
+        (MEERKAT_CANNON, ranks::MEERKAT_WAIT),
+        (MEERKAT_LAUNCHER, ranks::MEERKAT_WAIT),
+        (WALKING, ranks::WALKING_WAIT),
         (BEAM, ranks::BEAM_WAIT),
         (BARRAGE, ranks::BARRAGE_WAIT),
         (RAILCANNON, ranks::RAIL_WAIT),
         (SUPPLY, mission::refit::SUPPLY_WAIT),
     ] {
         for (rank, seconds) in (1..).zip(table) {
-            let mut rig = ranked(rank, [piece, 1, 3, 4]);
+            let mut rig = ranked(rank, [piece, ARTILLERY, STRAFE, BOOST]);
             assert!((waits(&mut rig, piece) - seconds).abs() < 1.5, "{piece} at rank {rank}");
         }
     }
@@ -67,7 +74,7 @@ fn every_piece_waits_as_long_as_its_rank_says() {
 
 #[test]
 fn the_jet_brings_more_and_comes_back_sooner() {
-    for (rank, bombs, runs) in [(1, 1, 4), (2, 1, 4), (3, 2, 5), (4, 2, 5)] {
+    for (rank, bombs, runs) in [(1, 1, 3), (2, 1, 3), (3, 2, 4), (4, 2, 4)] {
         let mut rig = ranked(rank, [ARTILLERY, STRAFE, 2, 3]);
         for (piece, most) in [(ARTILLERY, bombs), (STRAFE, runs)] {
             let mut sent = 0;
@@ -78,8 +85,8 @@ fn the_jet_brings_more_and_comes_back_sooner() {
                 rig.run.t += 15.;
             }
         }
-        // The last pass sent it away by itself, for as long as the quicker of the two takes.
-        let away = [150., 120., 120., 100.][rank as usize - 1];
+        // The last pass sent it away by itself, for as long as the slower rack needs.
+        let away = [150., 135., 135., 135.][rank as usize - 1];
         rig.run.t += away - 20.;
         assert!(!call(&mut rig, ARTILLERY), "rank {rank}");
         rig.run.t += 5.;
@@ -131,7 +138,7 @@ fn a_weapon_and_the_pack_come_with_what_their_callers_rank_gives() {
         }
         assert_eq!((told(&rig, "heavy", "spares"), told(&rig, "heavy", "belt")), (Some(spares), Some(spares)));
         assert_eq!((told(&rig, "heavy", "pack"), told(&rig, "heavy", "packed")), (Some(refills), Some(refills)));
-        // A drum gone, the pack fills the belt as far as it came.
+        // A single missing spare is topped up without exceeding capacity.
         hold(&mut rig, Held { fire: true, ..IDLE }, 0.1);
         hold(&mut rig, IDLE, 0.6);
         rig.command(Command::Reload);
@@ -146,24 +153,28 @@ fn a_weapon_and_the_pack_come_with_what_their_callers_rank_gives() {
 
 #[test]
 fn a_vehicle_comes_with_a_stronger_hull_and_then_more_to_fire() {
-    for (rank, hull, rounds) in [(1, 1., 31.), (2, 1.25, 31.), (3, 1.25, 46.), (4, 1.25, 46.)] {
-        let mut rig = ranked(rank, [MEERKAT_CANNON, 1, 2, 3]);
-        assert!(call(&mut rig, MEERKAT_CANNON));
-        wait(&mut rig, 6.);
-        let car = *rig.run.vehicles.last().expect("it is down");
-        assert!((car.hp - Frame::Meerkat.hull() * hull).abs() < 1e-9 && (car.full - car.hp).abs() < 1e-9);
-        (rig.run.player.x, rig.run.player.z) = (car.x - car.frame.size()[0] - 1., car.z);
-        hold(&mut rig, USE, 0.6);
-        let Some(Value::Array(left)) = state(&rig).get("ride").and_then(|ride| ride.get("rounds")).cloned() else {
-            panic!("nobody is at its gun")
-        };
-        assert_eq!(left[1].number(), Some(rounds), "rank {rank}");
+    for (piece, frame, stock) in
+        [(MEERKAT_CANNON, Frame::Meerkat, [31., 31., 46., 46.]), (MASTIFF, Frame::Mastiff, [240., 240., 360., 360.])]
+    {
+        for ((rank, hull), rounds) in (1..).zip([1., 1.25, 1.25, 1.25]).zip(stock) {
+            let mut rig = ranked(rank, [piece, 1, 2, 3]);
+            assert!(call(&mut rig, piece));
+            wait(&mut rig, 6.);
+            let car = *rig.run.vehicles.last().expect("it is down");
+            assert!((car.hp - frame.hull() * hull).abs() < 1e-9 && (car.full - car.hp).abs() < 1e-9);
+            (rig.run.player.x, rig.run.player.z) = (car.x - car.frame.size()[0] - 1., car.z);
+            hold(&mut rig, USE, 0.6);
+            let Some(Value::Array(left)) = state(&rig).get("ride").and_then(|ride| ride.get("rounds")).cloned() else {
+                panic!("nobody is at its gun")
+            };
+            assert_eq!(left[1].number(), Some(rounds), "rank {rank}");
+        }
     }
 }
 
 #[test]
 fn the_boost_pack_charges_faster_and_then_takes_less_out_of_a_soldier() {
-    for (rank, ticks, stamina) in [(1, 180, 14.), (2, 150, 14.), (3, 150, 10.), (4, 120, 10.)] {
+    for (rank, ticks, stamina) in [(1, 180, 14.), (2, 150, 14.), (3, 150, 12.), (4, 135, 12.)] {
         let mut rig = ranked(rank, [BOOST, 1, 2, 3]);
         rig.run.profile.boost_pack = true;
         rig.command(Command::Jump);

@@ -4,6 +4,7 @@
 
 pub(crate) mod arms;
 mod boom;
+mod boost;
 pub(crate) mod condition;
 pub(crate) mod crash;
 pub(crate) mod drive;
@@ -30,6 +31,8 @@ pub enum Frame {
     Panther,
     /// The one-seat tank: two belts, 40 km/h and a cannon.
     Meerkat,
+    /// A single pilot walks and aims the braced heavy machine gun.
+    Mastiff,
 }
 
 /// The gun a frame's turret carries.
@@ -63,6 +66,7 @@ impl Frame {
         match self {
             Self::Panther => "panther",
             Self::Meerkat => "meerkat",
+            Self::Mastiff => "mastiff",
         }
     }
 
@@ -72,6 +76,7 @@ impl Frame {
         match self {
             Self::Panther => 165.,
             Self::Meerkat => 680.,
+            Self::Mastiff => 460.,
         }
     }
 
@@ -80,6 +85,7 @@ impl Frame {
     pub const fn size(self) -> [f64; 3] {
         match self {
             Self::Panther => [1.3, 2.18, 2.52],
+            Self::Mastiff => [1.35, 2.5, 1.15],
             Self::Meerkat => [1.1 * MEERKAT_SCALE, 1.35 * MEERKAT_SCALE, 1.75 * MEERKAT_SCALE],
         }
     }
@@ -100,6 +106,23 @@ impl Frame {
                 cool: 0.44,
                 ready: 0.45,
             },
+            Self::Mastiff => {
+                let gun = arms::Arms::Machine.gun();
+                Mount {
+                    ring: [0., 2.5, 0.],
+                    joint: [0.42, 3.4, -1.],
+                    barrel: gun.barrel,
+                    house: [1.62, 1.6, 1.12],
+                    traverse: 3.8,
+                    tilt: 2.8,
+                    low: -0.75,
+                    high: 0.8,
+                    gap: gun.gap,
+                    heat: gun.heat,
+                    cool: gun.cool,
+                    ready: gun.clears,
+                }
+            }
             Self::Meerkat => Mount {
                 ring: [0., 1.3 * MEERKAT_SCALE, 0.22 * MEERKAT_SCALE],
                 joint: [0., 1.5 * MEERKAT_SCALE, -0.36 * MEERKAT_SCALE],
@@ -215,7 +238,7 @@ impl Vehicle {
 
     /// Where the gun tilts, and the way it points.
     pub(crate) fn gun(&self) -> ([f64; 3], [f64; 3]) {
-        if self.roam.is_some() {
+        if self.roam.is_some() || self.frame == Frame::Mastiff {
             let (joint, [_, _, back]) = self.trunnion();
             return (joint, back.map(|part| -part));
         }
@@ -319,6 +342,11 @@ impl Vehicle {
         self.plan().way_out(&other.plan()).map(|(way, deep)| way.map(|part| part * deep))
     }
 
+    /// The walker can pass right over a soldier without pushing them aside or giving them a roof to stand on.
+    pub(crate) fn overhead(&self, feet: f64) -> bool {
+        self.frame == Frame::Mastiff && self.y >= feet + crate::land::BODY
+    }
+
     /// Whether a body of `radius` at a place on the ground is inside the hull's footprint.
     pub(crate) fn covers(&self, x: f64, z: f64, radius: f64) -> bool {
         let [half, _, long] = self.frame.size();
@@ -369,7 +397,7 @@ impl Vehicle {
         maybe(out, "fired", self.turret.fired);
         out.close("}");
         if let Some(roam) = &self.roam {
-            roam.write(self.frame, crew, self.racked().then(|| self.rounds()), out);
+            roam.write(self, crew, self.racked().then(|| self.rounds()), out);
         }
         maybe(out, "struck", self.struck);
         maybe(out, "wrecked", self.wrecked);
@@ -386,8 +414,8 @@ fn maybe(out: &mut Writer<'_>, key: &str, value: Option<f64>) {
 
 impl Run {
     /// The height a vehicle's hull adds where a body of `radius` stands, for whoever is on foot beside it.
-    pub(crate) fn hull_at(&self, x: f64, z: f64, radius: f64) -> f64 {
-        let over = |car: &&Vehicle| car.covers(x, z, radius);
+    pub(crate) fn hull_at(&self, x: f64, z: f64, radius: f64, feet: f64) -> f64 {
+        let over = |car: &&Vehicle| !car.overhead(feet) && car.covers(x, z, radius);
         self.vehicles.iter().filter(over).fold(0., |high, car| max(high, car.frame.size()[1]))
     }
 

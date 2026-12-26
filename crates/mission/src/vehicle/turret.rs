@@ -21,6 +21,7 @@ impl Frame {
         match self {
             Self::Panther => [[7.2, 4.9], [0.8, 1.3], [3.15, 3.25]],
             Self::Meerkat => [[10.6, 7.4], [1.3, 2.2], [4.7, 4.6]],
+            Self::Mastiff => super::boom::hangs(self).0,
         }
     }
 }

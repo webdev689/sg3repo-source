@@ -18,6 +18,13 @@ test('a hull is measured from its sides, however it is turned', () => {
   assert.ok(Math.abs(hullGap(panther({ yaw: Math.PI / 2 }), { x: 24.52, z: -96 }) - 2) < 1e-9);
 });
 
+test('the Repair Tool reaches the Mastiff by the depth of its own hull', () => {
+  const vehicles = [panther({ frame: 'mastiff' })];
+  const at = (ahead: number) => toolPrompt({ ...slot(true), vehicles, p: { x: 20, z: -96 - ahead } }, false, false);
+  assert.equal(at(3.24)?.prompt, 'Hold Click   Repair the Mastiff');
+  assert.equal(at(3.26)?.prompt, 'Stand beside a damaged vehicle');
+});
+
 test('only a damaged hull of their own side, within reach of whoever carries the tool, can be mended', () => {
   const near = { p: { x: 22, z: -96 }, tool: true as const };
   assert.equal(mendable(yard(near))?.id, 1);

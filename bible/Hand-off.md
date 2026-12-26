@@ -107,15 +107,18 @@ session's start reads them from GitHub, and each one's detail stays in it.
   were audited on 24 December, and what was found is fixed.
 - **All the ordnance from the owner's private pages** ([[Ordnance]]): the Fletcher's Artillery Strike and Strafing Run,
   the Tactical Beam, the Orbital and Walking Barrages, the Railcannon, the Flamethrower, the Lobber, the Ordnance Pack,
-  both Panthers and the Meerkat's three types, each unlocked in the Ordnance tab with four ranks, where four pieces are
-  picked for a mission. The intro's own strikes stay in it, and every commander has the Artillery Strike from the start
-  ([[The Intro's Own Orbitals Stay in the Intro]]). On a mission each has their own four, and everyone sees, hears and
-  is hurt by all of it ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]]).
+  both Panthers, the Meerkat's three types and the Mastiff, each unlocked in the Ordnance tab with four ranks, where
+  four pieces are picked for a mission. The intro's own strikes stay in it, and every commander has the Artillery
+  Strike from the start ([[The Intro's Own Orbitals Stay in the Intro]]). On a mission each has their own four, and
+  everyone sees, hears and is hurt by all of it ([[What the Strikes Still Need Settled]],
+  [[What the Ordnance Weapons Still Need Settled]]).
 - **The vehicles are driven anywhere on a mission** ([[Called Vehicles]]), on Conquest's own: each comes down in its
   drop frame, climbs what a soldier can and takes the AI squad along
   ([[The Squad Rides in a Called Vehicle, and It Climbs What a Soldier Can]]). The Panther seats four, and their guns
   can run out ([[Vehicles Have Limited Ammo in the Field]]). The hangar shows those its commander owns, in the vessel's
   paint, to visitors too ([[The Hangar Holds the Vehicles a Commander Owns]]).
+- **The Mastiff, ChatGPT's one-seat walker**, sprints, jumps on its jets and braces its machine gun
+  ([[Called Vehicles]]), and ChatGPT set the limits and damage of all 18 field pieces again ([[Ordnance]]).
 - **A mission's buildings and ground break, but never wholly** ([[Buildings and Ground Break, but Never Wholly]]):
   homes and city blocks are torn open and then brought down by weapons strong enough, towers lose their tops, parked
   cars burn out, and what is left still stops a round. A crater hides whoever is down in it, and soldiers fight from it
@@ -125,7 +128,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
   once for every mission, and looks for Shards. No person has won a mission for its pay yet. Everything
   earned is a long grind at Helldivers 2's pace ([[Everything a Commander Earns Is a Long Grind]]): the whole vessel is
-  about 200 wins on Grim or 480 on Normal. A kill on a mission rarely
+  about 210 wins on Grim or 500 on Normal. A kill on a mission rarely
   leaves a few Credits or ammo, and nothing else
   ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]).
 - **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 5,
