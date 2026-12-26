@@ -2,6 +2,7 @@
 use super::*;
 use crate::destruction::Pit;
 use crate::events::Held;
+use crate::faction::SPACING;
 use crate::land::ground::{self, Bytes, Ground, Solid};
 use crate::operation::Operation;
 use crate::parts::Status;
@@ -362,6 +363,33 @@ fn no_two_soldiers_of_the_two_armies_are_the_same_one_to_the_page() {
         ids.sort_unstable();
         ids.dedup();
         assert_eq!(ids.len(), many);
+    }
+}
+
+#[test]
+fn a_soldier_gives_way_to_a_comrade_nearer_than_a_shoulders_width() {
+    let begun = begun();
+    // How far he gets in a tick with a comrade this far off.
+    let steps = |[x, z]: [f64; 2]| {
+        let (mut run, mut from) = (begun.clone(), [0.; 2]);
+        change(&mut run, |fight, run| {
+            fight.friends.truncate(2);
+            let [foe, comrade] = &mut fight.friends[..] else { panic!("no two soldiers") };
+            foe.march = Some(march::March::new(Side::Ours, 1, 1));
+            from = [foe.x, foe.z];
+            (comrade.x, comrade.z) = (foe.x + x, foe.z + z);
+            fight.friends_act(run, 1. / 60.);
+        });
+        let foe = &conquest(&run).friends[0];
+        [foe.x - from[0], foe.z - from[1]]
+    };
+    let alone = steps([50., 50.]);
+    assert!(alone[0] != 0. && alone[1] != 0., "he runs aslant, so that a push along either axis turns him: {alone:?}");
+    for [x, z] in [[1., 0.], [-1., 0.], [0., 1.], [0., -1.]] {
+        let off = |gap: f64| steps([x * gap, z * gap]);
+        assert_eq!(off(SPACING * 1.01), alone);
+        let near = off(SPACING * 0.99);
+        assert!((near[0] - alone[0]) * x + (near[1] - alone[1]) * z < 0., "{near:?} beside one at {x}, {z}");
     }
 }
 
