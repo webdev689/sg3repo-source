@@ -4,6 +4,7 @@ import { kit } from '../platform/kitSurface.ts';
 import { initial, select } from './conquestInput.ts';
 import { drawMenus } from './conquestMenus.ts';
 import type { Bounds, ChartState, Paint, World } from './conquestTypes.ts';
+import { relayLead } from '../../../shared/war/fleet.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 
 function briefing(): ChartState {
@@ -148,6 +149,18 @@ test('the map key lists the keys for whoever has them, and not on a touch screen
   assert.ok(words().includes('Turn the map') && words().includes('CONTROLS'));
   state.touched = true;
   assert.ok(!words().includes('Turn the map') && !words().includes('CONTROLS'));
+});
+
+test('the map key gives a fleet battle to the better rate of marks, as the rules do', () => {
+  assert.ok(relayLead(2, 3, 1, 1) < 0 && relayLead(2, 2, 0, 0) === 0);
+  const state = briefing();
+  state.modal = 'guide';
+  state.theater = { war: warWith(), hour: HOUR_NOW, pledge: 'Crimson' };
+  const said = visible(state)
+    .labels.map(([text]) => text)
+    .join(' ');
+  assert.match(said, /The side with more marks per successful extraction wins\./);
+  assert.match(said, /Equal rates draw\. A side that never extracts also draws\./);
 });
 
 test('the war report shows every front, which way it leads and how long is left, and what has happened', () => {

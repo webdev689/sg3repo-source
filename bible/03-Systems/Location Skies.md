@@ -53,7 +53,7 @@ Lasting growth follows the chart's region sites. A Lattice advance past the open
 first veins. Held ground stays transformed after departure, even on a later visit. A successful defence
 removes the incursion and taking a region back clears its growth. Watching does not advance the war.
 
-The Axis waits without firing once the last assault closes, until it leaves. An expired report cannot
+The Axis and its beam disappear as soon as the last assault ends. An expired report cannot
 award ground. There are no live attacks during travel. Reduced motion holds a quiet pose. The scripted
 burn on Raum remains part of the film.
 

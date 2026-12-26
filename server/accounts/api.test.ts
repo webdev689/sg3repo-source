@@ -53,6 +53,7 @@ test('every route declares its method, path, who may ask, and its limits, as thi
     ['POST /v1/ticket', 'live', "Cloudflare's tokens by address", ['ticket by account: 900 in 60 min']],
     ['POST /v1/social', 'live', "Cloudflare's tokens by address", []],
     ['GET /v1/war', 'live', "Cloudflare's tokens by address", []],
+    ['POST /v1/council', 'live', "Cloudflare's tokens by address", ['council by account: 30 in 1 min']],
     ['POST /v1/orbit', 'live', "Cloudflare's tokens by address", []],
     ['POST /v1/social/ask', 'live', "Cloudflare's tokens by address", ['social by account: 60 in 60 min']],
   ]);

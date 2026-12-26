@@ -126,9 +126,14 @@ const emblem = ['.##...##.', '.##...##.', '.........', '####.####', '####.####',
 const rank = ['..#..', '.###.', '##.##', '#...#', '..#..', '.###.'];
 const cross = ['.##.', '.##.', '####', '####', '.##.', '.##.'];
 
+// A solo Conquest still has the army's revive pool. Showing it must never open a squad menu.
+export const revivePanel = (run: Party) =>
+  !run.dead && (run.conquest || run.squad?.mates.length) ? run.squad : undefined;
+export const aidOrder = (charges: number) => (charges ? 'REVIVE' : 'CARRY');
+
 /** The squad's rows, the tab and its orders. */
 export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boolean) {
-  const squad = party(run);
+  const squad = revivePanel(run);
   if (!squad) return;
   const touch = mode === 'touch',
     pen = fieldPen(ctx, signal),
@@ -192,7 +197,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
         box(x + 1, y + 4, 1, tall - 8, able ? squadTint : C.blue);
         if (!touch)
           keycap(pen, mode === 'pad' ? buttons[i]! : String(i + 1), x + 4, line - 5, able ? C.ice : C.blue, 13);
-        text(name, x + (touch ? 9 : 21), line - 3, able ? C.ice : C.blue);
+        text(i === 3 ? aidOrder(squad.charges) : name, x + (touch ? 9 : 21), line - 3, able ? C.ice : C.blue);
       });
   }
   ctx.restore();

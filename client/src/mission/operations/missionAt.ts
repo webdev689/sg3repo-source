@@ -1,6 +1,6 @@
 // The mission at a landing site, as whoever chooses it, the page that flies it and the room that runs it all make it:
 // the same kind, difficulty and seed give the same ground wherever they are made.
-import type { MakeGround, Planned, Spot } from '../../../../shared/rooms/rally.ts';
+import { type MakeGround, type Planned, sameTerrain, type Spot } from '../../../../shared/rooms/rally.ts';
 import { conquestGround } from './conquestGround.ts';
 import { planConquest, type ConquestPlan } from './conquestPlan.ts';
 import { holdGround, holdRegion, type HoldGround } from './holdGround.ts';
@@ -25,15 +25,20 @@ export function missionSeed(site: Pick<Landing, 'seed'>, day: number, won: numbe
 /** The land of the landing site last asked for, made as it is needed: its open country, and its walled place. */
 let last: { readonly at: string; open?: Region; walled?: Region } | undefined;
 /** The mission last made, and what it was made of. */
-let kept: { readonly of: string; readonly made: Surveyed } | undefined;
+let kept: { readonly named: Omit<Planned, 'drop'>; readonly made: Surveyed } | undefined;
 
 /** Makes a mission, which takes up to a second, or gives the last one again where it is the same. Throws where there
  *  is no landing for it. */
 export function survey(named: Omit<Planned, 'drop'>): Surveyed {
-  const { at, kind, level, day, won, cause } = named;
+  const { at, kind, level, cause } = named;
   // A place to hold is the same on every day, whoever comes for it.
-  const of = JSON.stringify(kind === 'hold' ? [at, kind, level] : [at, kind, level, day, won, cause?.sides]);
-  if (kept?.of !== of) kept = { of, made: afresh(named) };
+  const holding = kind === 'hold' && kept?.named.kind === kind && kept.named.at === at && kept.named.level === level;
+  if (!kept || (!holding && !sameTerrain(kept.named, named))) kept = { named, made: afresh(named) };
+  // Marks can change during planning. Keep the surveyed terrain and replace only the immutable orders.
+  const { made } = kept;
+  if (made.kind === 'conquest' && cause?.sides && JSON.stringify(made.plan.sides) !== JSON.stringify(cause.sides)) {
+    kept = { named, made: { ...made, plan: { ...made.plan, sides: cause.sides } } };
+  }
   return kept.made;
 }
 function afresh({ at, kind, level, day, won, cause }: Omit<Planned, 'drop'>): Surveyed {

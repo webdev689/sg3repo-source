@@ -70,7 +70,8 @@ export function arrivedOf(saved: string | null, now: number) {
       console.error('A crew could not be read, and its commander goes without it:', error);
     }
   }
-  return { slot: Number(slot ?? 0), file, crew, wins };
+  const pledge = isFoundry(file.pledge) ? file.pledge : null;
+  return { slot: Number(slot ?? 0), file, crew, wins, name: callsignOf(alias), pledge };
 }
 
 /** The seed of the intro in a commander's file, null for none. */
