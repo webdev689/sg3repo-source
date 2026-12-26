@@ -357,6 +357,18 @@ test('a raised rim, a lip-only change, and a furrow cross only the affected tile
   assert.equal(depthOf([cut], 23.07, 22.64), 0);
   assert.ok(disturbed([cut], 23.07, 22.64));
   assert.equal(disturbed([cut], 23.07, 23), false);
+  // A root nearly a whole triangle away from a corner that a lip only just lifts goes with it.
+  const pit = [{ x: 3.22, z: 3.22, radius: 2.5, depth: 0.5, lip: 0.2 }];
+  let moved = 0;
+  for (let i = 0; i < 17; i++)
+    for (let j = 0; j < 17; j++) {
+      if (depthOf(pit, i * 0.4, j * 0.4) === 0) continue;
+      moved++;
+      assert.ok(
+        disturbed(pit, (i - 0.98) * 0.4, (j + 0.01) * 0.4) && disturbed(pit, (i + 0.01) * 0.4, (j - 0.98) * 0.4),
+      );
+    }
+  assert.ok(moved > 150);
   wear.take({ parts: [], craters: [{ ...cut, lip: 0.25 }] }, 1);
   assert.notEqual(wear.tileKey(136), key);
   assert.notEqual(wear.coverCuts(16, 16)?.key, cover);
