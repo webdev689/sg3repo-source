@@ -16,24 +16,21 @@ export interface Piece {
 const SQUARE = 512;
 const FACE = 3 * FLOATS;
 
+// It runs over every vertex of a cell in the frame that builds it, so it compares in place and makes nothing for each.
 function boxOf(specs: readonly Spec[], data: Float32Array): Box {
-  let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  const low: [number, number, number] = [Infinity, Infinity, Infinity],
+    high: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   for (const { mode, off, len } of specs)
     for (let i = off * FLOATS; i < (off + len) * FLOATS; i += FLOATS) {
-      const [x, y, z] = [data[i]!, data[i + 1]!, data[i + 2]!];
       // The shader stands a sprite on its foot, as wide and as high as its colour says. The wind bends it under 1 m.
       const reach = mode === 2 ? Math.max(Math.abs(data[i + 3]!), Math.abs(data[i + 4]!)) + 1 : 0;
-      x0 = Math.min(x0, x - reach);
-      y0 = Math.min(y0, y - reach);
-      z0 = Math.min(z0, z - reach);
-      x1 = Math.max(x1, x + reach);
-      y1 = Math.max(y1, y + reach);
-      z1 = Math.max(z1, z + reach);
+      for (let axis = 0; axis < 3; axis++) {
+        const at = data[i + axis]!;
+        if (at - reach < low[axis]!) low[axis] = at - reach;
+        if (at + reach > high[axis]!) high[axis] = at + reach;
+      }
     }
-  return [
-    [x0, y0, z0],
-    [x1, y1, z1],
-  ];
+  return [low, high];
 }
 
 /** The pieces of a batch to be kept, one for each square of a wide one. The faces of each of its draws are then put in
@@ -47,7 +44,7 @@ export function pieces(specs: readonly Spec[], data: Float32Array): readonly Pie
     const whole = data.slice(spec.off * FLOATS, (spec.off + spec.len) * FLOATS),
       faces = new Map<string, number[]>();
     for (let face = 0; face < whole.length; face += FACE)
-      group(faces, [whole[face]!, whole[face + 2]!].map((v) => Math.floor(v / SQUARE)).join()).push(face);
+      group(faces, `${Math.floor(whole[face]! / SQUARE)},${Math.floor(whole[face + 2]! / SQUARE)}`).push(face);
     let { off } = spec;
     for (const [square, held] of faces) {
       squares.set(square, [...(squares.get(square) ?? []), { ...spec, off, len: 3 * held.length }]);
