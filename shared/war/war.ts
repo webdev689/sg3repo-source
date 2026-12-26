@@ -337,10 +337,19 @@ function muster(war: War): War {
 
 /** The Axis comes to a planet the factions still have, for several of its regions at once. */
 function arrive(war: War, draw: number, sizes: ReadonlyMap<Holder, number>): War {
-  const theirs = (planet: string) =>
-    PLANETS.get(planet)!.regions.filter(
-      (region) => hasGround(region) && attackable(war, region, sizes) && free(war, region),
-    );
+  const theirs = (planet: string) => {
+    // All three must be legal together. A single exposed region cannot pay for three attacks.
+    const left = new Map(sizes);
+    const places: string[] = [];
+    for (const region of PLANETS.get(planet)!.regions) {
+      if (!hasGround(region) || !free(war, region) || !attackable(war, region, left)) continue;
+      const holder = holderOf(war, region);
+      left.set(holder, left.get(holder)! - 1);
+      places.push(region);
+      if (places.length === GRASPS) break;
+    }
+    return places;
+  };
   const reach = [...PLANETS.keys()].filter((planet) => theirs(planet).length >= GRASPS);
   // Where the Lattice attacks already, that attack would count as one of the Axis's: it goes there only if it must.
   const raided = war.fronts.flatMap(({ region, attacker }) => (attacker === 'Lattice' ? planetOf(region)!.id : []));
@@ -352,9 +361,18 @@ function arrive(war: War, draw: number, sizes: ReadonlyMap<Holder, number>): War
     { ...war, axis: { planet, until: war.hour + STAND, took: 0 } },
     { what: 'arrived', place: planet, by: 'Lattice', from: null },
   );
-  return theirs(planet)
-    .slice(0, GRASPS)
-    .reduce((now, region) => open(now, region, 'Lattice', STAND), come);
+  return theirs(planet).reduce((now, region) => open(now, region, 'Lattice', STAND), come);
+}
+
+/** A final mission can drive off the Axis between ticks. Release its planet before checking any ballots. */
+function finishAxis(now: War): War {
+  const { axis } = now;
+  if (axis && !now.fronts.some((front) => front.attacker === 'Lattice' && planetOf(front.region)!.id === axis.planet)) {
+    now = { ...now, axis: null };
+    // It is driven off by those who kept most of what it came for.
+    if (axis.took * 2 < GRASPS) now = noted(now, { what: 'repelled', place: axis.planet, by: null, from: 'Lattice' });
+  }
+  return now;
 }
 
 /** An hour of the war: every front nobody fights at moves by itself, those at their end are settled, and others open
@@ -378,13 +396,7 @@ function hourOn(war: War): War {
     if (front.bar >= 1 || (front.bar <= 0 && front.attacker !== null) || over || idle)
       now = settle(now, front, idle ? front.bar >= 1 : front.bar > 0.5);
   }
-  const { axis } = now;
-  if (axis && !now.fronts.some((front) => front.attacker === 'Lattice' && planetOf(front.region)!.id === axis.planet)) {
-    now = { ...now, axis: null };
-    // It is driven off by those who kept most of what it came for.
-    if (axis.took * 2 < GRASPS) now = noted(now, { what: 'repelled', place: axis.planet, by: null, from: 'Lattice' });
-  }
-  return dispatch(openCouncils(muster(closeCouncils(reconnect(now)))));
+  return dispatch(openCouncils(muster(closeCouncils(reconnect(finishAxis(now))))));
 }
 
 /** The most hours it is brought on by at once: one left for longer goes on from where it was. */
@@ -392,8 +404,8 @@ const CATCHES_UP = 24 * 14;
 /** The war as it stands at an hour. */
 export function step(war: War, hour: number): War {
   if (hour - war.hour > CATCHES_UP) war = { ...war, hour: hour - CATCHES_UP };
-  war = openCouncils(closeCouncils(war));
-  if (!war.fleets) war = dispatch(war);
+  war = openCouncils(closeCouncils(finishAxis(war)));
+  if (!war.orbits || FACTIONS.some((name) => !war.fleets?.[name])) war = dispatch(war);
   while (war.hour < hour) war = hourOn(war);
   return war;
 }
@@ -408,9 +420,33 @@ export function shares({ level, out, pledges }: Pick<Result, 'level' | 'out' | '
   return due;
 }
 
+/** Room reports cross the worker boundary. Check the ground facts before receipt lookup or any award.
+ *  A missing or malformed optional relay observation is handled separately by fleetResult. */
+export function validResult(result: Result): boolean {
+  if (
+    !result ||
+    typeof result.id !== 'string' ||
+    !result.id.trim() ||
+    typeof result.region !== 'string' ||
+    !hasGround(result.region) ||
+    !Number.isSafeInteger(result.opened) ||
+    result.opened < 0 ||
+    typeof result.out !== 'boolean' ||
+    !Number.isInteger(result.level) ||
+    !INFLUENCE[result.level] ||
+    !Array.isArray(result.pledges) ||
+    result.pledges.length > 4
+  )
+    return false;
+  // Iterate every seat, including a hole in a sparse roster.
+  for (const faction of result.pledges as Result['pledges']) if (!FACTIONS.includes(faction)) return false;
+  return true;
+}
+
 /** A mission won came home. Its front moves for the side its commanders fought on; the war is as it was where it tells
  *  of no front there is, or was counted already. `moved` is how far it went, for them to be told. */
 export function report(war: War, result: Result): { readonly war: War; readonly moved: number } {
+  if (!validResult(result)) return { war, moved: 0 };
   const told = war.counted.find(({ id }) => id === result.id);
   if (told) {
     const other = told.region !== undefined && (told.region !== result.region || told.opened !== result.opened);
@@ -418,14 +454,6 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
   }
   const front = war.fronts.find(({ region, opened }) => region === result.region && opened === result.opened);
   if (!front) return { war, moved: 0 };
-  if (
-    !result.id ||
-    !Number.isInteger(result.level) ||
-    !INFLUENCE[result.level] ||
-    result.pledges.length > 4 ||
-    result.pledges.some((name) => !FACTIONS.includes(name))
-  )
-    return { war, moved: 0 };
   const due = shares(result);
   const contest = isContest(front);
   // Two factions at war never fly together, and the other two have no part in it.
@@ -454,7 +482,7 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
     fronts: war.fronts.map((each) => (each === front ? moved : each)),
   };
   const ended = bar >= 1 || (bar <= 0 && front.attacker !== null);
-  const next = ended ? settle(after, moved, bar >= 1) : after;
+  const next = ended ? finishAxis(settle(after, moved, bar >= 1)) : after;
   const delta = bar - front.bar;
   const receipt: Receipt = {
     id: result.id,

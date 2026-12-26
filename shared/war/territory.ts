@@ -58,9 +58,18 @@ export type MapState = Pick<War, 'held' | 'fronts' | 'rests' | 'hour'>;
 export const free = (war: MapState, region: string): boolean =>
   !war.fronts.some((front) => front.region === region) && !(war.rests[region]! > war.hour);
 
-export function attackable(war: MapState, region: string, sizes: ReadonlyMap<Holder, number>): boolean {
+/** Defenders can lose every active front before the next muster. Reserve that ground for both thresholds. */
+export function attackable(
+  war: MapState,
+  region: string,
+  sizes: ReadonlyMap<Holder, number>,
+  refuge = REFUGE,
+): boolean {
   const holder = holderOf(war, region);
-  return !!holder && holder !== 'Lattice' && (sizes.get(holder) ?? 0) > REFUGE;
+  if (!holder || holder === 'Lattice') return false;
+  const count = sizes.get(holder) ?? 0;
+  if (count > refuge + war.fronts.length) return true;
+  return count - war.fronts.filter((front) => front.defender === holder).length > refuge;
 }
 
 export const near = (war: MapState, region: string, holder: Holder): boolean =>

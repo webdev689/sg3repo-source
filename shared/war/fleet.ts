@@ -98,7 +98,15 @@ export function taskFor(
 export function fleetResult(war: War, result: Result): { war: War; fleet?: FleetCredit } {
   const { region, opened, pledges, out, fleet } = result;
   const [side] = pledges;
-  if (!fleet || !side || !pledges.every((faction) => faction === side)) return { war };
+  if (
+    !fleet ||
+    typeof fleet.secured !== 'boolean' ||
+    !Number.isSafeInteger(fleet.hour) ||
+    fleet.hour < 0 ||
+    !side ||
+    !pledges.every((faction) => faction === side)
+  )
+    return { war };
   const front = war.fronts.find((active) => active.region === region && active.opened === opened);
   if (!front || !front.attacker || front.attacker === 'Lattice' || ![front.attacker, front.defender].includes(side))
     return { war };

@@ -67,3 +67,29 @@ test('a watch cannot be assigned to a different fleet, a broken flight or an imp
   const extra = { ...now.fleets, Unverified: { ...party, route: null } };
   assert.equal(warOf({ ...now, fleets: extra })?.fleets, undefined);
 });
+
+test('an announced fleet operation needs a paired route or its own current watch', () => {
+  const enRoute = begin(480000);
+  const now = step(enRoute, 480003);
+  assert.deepEqual(warOf({ ...enRoute })?.fleets, enRoute.fleets);
+  assert.equal(warOf({ ...now, orbits: now.orbits!.slice(1) })?.fleets, undefined);
+  const fleets = enRoute.fleets!;
+  const ship = fleets.Crimson;
+  for (const change of [{ order: 'defense' }, { front: null, order: 'patrol' }, { front: null, order: 'recovery' }]) {
+    assert.equal(warOf({ ...enRoute, fleets: { ...fleets, Crimson: { ...ship, ...change } } })?.fleets, undefined);
+  }
+});
+
+test('posts need their own ground and a valid supply state, while a cut line keeps the lost depot name', () => {
+  const now = begin(480000);
+  const region = 'nacre/east-pier';
+  const post = { owner: 'Crimson', loads: 2, source: 'nacre/lantern-shoal' };
+  const read = (edit: object) => warOf({ ...now, posts: { [region]: { ...post, ...edit } } })?.posts;
+  assert.ok(read({}));
+  assert.equal(read({ owner: 'Jovian' }), undefined);
+  assert.equal(read({ loads: 1 }), undefined);
+  assert.equal(read({ loads: 1, source: null, cut: now.hour }), undefined);
+  const source = 'nacre/gannet-sound';
+  assert.equal(read({ source }), undefined);
+  assert.ok(read({ source, cut: now.hour }));
+});

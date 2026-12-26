@@ -3,6 +3,7 @@
 import type { Foundry } from '../armory.ts';
 import { hasGround, planetOf } from './galaxy.ts';
 import {
+  attackable,
   control,
   draws,
   FACTIONS,
@@ -65,9 +66,7 @@ function aim(war: Field, faction: Foundry, region: string): Proposal['aim'] {
 
 /** Apply the extra Council protections at publication, voting, close and the actual attack. */
 function exposed(war: Field, region: string, sizes: ReturnType<typeof holdings>): boolean {
-  const defender = holderOf(war, region);
-  const atRisk = war.fronts.filter((front) => front.defender === defender).length;
-  return planetOf(region)!.id !== war.axis?.planet && (sizes.get(defender) ?? 0) - atRisk > COUNCIL_REFUGE;
+  return planetOf(region)!.id !== war.axis?.planet && attackable(war, region, sizes, COUNCIL_REFUGE);
 }
 
 /** Today's map may have changed since publication. Never redirect a vote at another holder or a different objective. */

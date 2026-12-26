@@ -75,7 +75,7 @@ function service(war: War, ship: Fleet): Fleet {
   if (ship.order !== 'recovery' || displaced(war, ship)) return returnHome(war, ship);
   if (ship.route.length) return ship;
   const left = repairHours(ship);
-  const arrived = war.fleets?.[ship.faction].route.length;
+  const arrived = war.fleets?.[ship.faction]?.route.length;
   if (arrived) return { ...ship, until: war.hour + left };
   if (ship.until - left >= war.hour) return ship;
   const hull = ship.hull.map((n) => Math.min(100, n + 25));
@@ -105,11 +105,15 @@ function resolve(ships: Navy, orbit: Orbit): Orbit {
 
 /** Close a naval action with the ground front. Nothing can carry a blockade into a later fight for that region. */
 export function standDown(war: War, front: Front): War {
-  if (!war.fleets || !war.orbits) return war;
+  if (!war.fleets) return war;
   const ships = { ...war.fleets };
-  const orbits = war.orbits.filter((battle) => {
+  let defeated: Foundry | undefined;
+  const orbits = (war.orbits ?? []).filter((battle) => {
     if (battle.region !== front.region || battle.front !== front.opened) return true;
-    if (battle.winner === undefined) resolve(ships, battle);
+    if (battle.winner === undefined) {
+      const { winner } = resolve(ships, battle);
+      if (winner) defeated = winner === battle.attacker ? battle.defender : battle.attacker;
+    }
     return false;
   });
   let changed = false;
@@ -117,9 +121,9 @@ export function standDown(war: War, front: Front): War {
     const ship = ships[faction];
     if (!targets(ship, front) && !displaced(war, ship)) continue;
     changed = true;
-    ships[faction] = returnHome(war, ship);
+    ships[faction] = returnHome(war, ship, defeated === faction);
   }
-  return changed || orbits.length !== war.orbits.length ? { ...war, fleets: ships, orbits } : war;
+  return changed || orbits.length !== war.orbits?.length ? { ...war, fleets: ships, orbits } : war;
 }
 
 function priority(war: War, front: Contest) {
@@ -151,7 +155,7 @@ function open(war: War, front: Contest, ships: Navy, orbits: Orbit[]) {
   const arrival = war.hour + Math.max(raid.route.length, guard.route.length);
   const until = arrival + WATCH;
   const order = guard.route.length && !raid.route.length ? 'interception' : duty;
-  ships[attacker] = { ...raid, until: raid.route.length ? raid.until : until };
+  ships[attacker] = { ...raid, order: 'invasion', until: raid.route.length ? raid.until : until };
   ships[defender] = { ...guard, order, until: guard.route.length ? guard.until : until };
   if (arrival > war.hour) return;
   orbits.push({
@@ -204,7 +208,9 @@ export function dispatch(war: War): War {
   const busy = new Set<Foundry>();
   const orbits: Orbit[] = [];
   const released = new Set<string>();
+  // A watch cannot survive a missing formation. Newly commissioned ships must travel from home.
   for (const old of war.orbits ?? []) {
+    if (!war.fleets?.[old.attacker] || !war.fleets?.[old.defender]) continue;
     if (
       !choices.some(
         (front) =>

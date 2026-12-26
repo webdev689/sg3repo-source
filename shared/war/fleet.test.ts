@@ -231,3 +231,20 @@ test('a month of hourly and batched orders agree. No fleet fights two regions or
   }
   assert.deepEqual(war, step(step(step(first, opened + 240), opened + 480), opened + 720));
 });
+
+test('a ground capture makes a defeated fleet withdraw just as it would at watch expiry', () => {
+  const one = report(rendezvous(), run('missed', defender, false)).war;
+  const flight = run('took', attacker);
+  const victory = report(one, flight).war;
+  const normal = step(victory, battle(victory).ends).fleets![defender];
+  const fronts = one.fronts.map((front) => (front.region === region ? { ...front, bar: 0.9999 } : front));
+  const immediate = report({ ...one, fronts }, flight).war;
+  const retreat = immediate.fleets![defender];
+  assert.equal(landing(victory, defender), region);
+  assert.ok(normal.route.length);
+  assert.deepEqual(retreat.hull, normal.hull);
+  assert.deepEqual(retreat.route, normal.route);
+  assert.equal(retreat.front, null);
+  assert.equal(retreat.until, immediate.hour + retreat.route.length);
+  assert.ok(!immediate.orbits?.some((watch) => watch.region === region));
+});
