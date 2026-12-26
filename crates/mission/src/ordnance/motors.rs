@@ -2,7 +2,7 @@
 //! left of it once its hull is gone.
 
 use super::ranks::{HULL, at};
-use super::{MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER, PANTHER_SUPPLY};
+use super::{MASTIFF, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER, PANTHER_SUPPLY};
 use crate::json::Writer;
 use crate::maths::{max, min};
 use crate::run::Run;
@@ -48,19 +48,24 @@ pub(crate) const fn motor(piece: u32) -> Option<Arms> {
         MEERKAT_CANNON => Some(Arms::Cannon),
         MEERKAT_LAUNCHER => Some(Arms::Launcher),
         PANTHER_SUPPLY => Some(Arms::Rack),
+        MASTIFF => Some(Arms::Machine),
         _ => None,
     }
 }
 
 const fn frame(arms: Arms) -> Frame {
-    if matches!(arms, Arms::Roof | Arms::Rack) { Frame::Panther } else { Frame::Meerkat }
+    match arms {
+        Arms::Roof | Arms::Rack => Frame::Panther,
+        Arms::Autocannon | Arms::Cannon | Arms::Launcher => Frame::Meerkat,
+        Arms::Machine => Frame::Mastiff,
+    }
 }
 
 impl Run {
     /// Where a vehicle thrown this far would stand: on open, level ground, walking the throw back toward its caller.
     pub(crate) fn level_ground(&self, arms: Arms, far: f64) -> Option<[f64; 2]> {
         let (me, land) = (self.player, self.land.as_ref()?);
-        let [half, _, long] = frame(arms).size();
+        let [half, ..] = frame(arms).size();
         let mut distance = far;
         while distance >= NEAREST {
             let (x, z) = (me.x + distance * libm::sin(me.yaw), me.z - distance * libm::cos(me.yaw));
@@ -71,10 +76,7 @@ impl Run {
                 let ground = Ground::about(self, &car);
                 car.rest(&ground);
                 let level = car.motion.pitch.abs() < STEEP && car.motion.roll.abs() < STEEP;
-                let falls = self.works.falls.iter().all(|fall| {
-                    let [across, ahead] = car.local(fall.at[0], fall.at[2]);
-                    across.abs() > half * 2. + 1. || ahead.abs() > long * 2. + 1.
-                });
+                let falls = self.works.falls.iter().all(|fall| car.clears_drop(frame(fall.arms), fall.at, fall.yaw));
                 if level && falls && ground.bump(&car, None).is_none() {
                     return Some([x, z]);
                 }
@@ -95,6 +97,7 @@ impl Run {
             Arms::Cannon => "Meerkat Cannon coming down",
             Arms::Launcher => "Meerkat Launcher coming down",
             Arms::Rack => "Panther Supply coming down",
+            Arms::Machine => "Mastiff coming down",
         };
         self.advise(words);
     }

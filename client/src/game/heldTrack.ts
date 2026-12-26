@@ -20,7 +20,9 @@ type Run = Pick<MissionState, 't' | 'step' | 'age' | 'dead' | 'paused' | 'p' | '
 
 /** Each frame's own motor and ground: how fast its recording runs, idling and flat out, and how fast its tyres' or
  *  tracks' does at 20 m/s. */
-const MOTORS: Readonly<Record<VehicleState['frame'], readonly [idle: number, flat: number, ground: number]>> = {
+const MOTORS: Readonly<
+  Record<Exclude<VehicleState['frame'], 'mastiff'>, readonly [idle: number, flat: number, ground: number]>
+> = {
   panther: [0.6, 1.16, 1],
   meerkat: [0.4, 0.74, 0.62],
 };
@@ -33,10 +35,11 @@ export function motorOf(car: VehicleState, ear: Ear, own: boolean, was?: Vehicle
   const [across, ahead] = [car.x - ear.x, ear.z - car.z];
   const far = own ? 0 : Math.hypot(across, ahead);
   if (!car.running || car.wrecked !== null || far > HALF * HEARD) return [];
-  const [idle, flat, ground] = MOTORS[car.frame];
   const near = 1 / (1 + (far / HALF) ** 2),
     pan = own ? 0 : 0.8 * Math.sin(Math.atan2(across, ahead) - ear.yaw),
     pace = Math.min(1.2, Math.abs(car.speed) / 20);
+  if (car.frame === 'mastiff') return gearBeds(car, was, dt, near, pan);
+  const [idle, flat, ground] = MOTORS[car.frame];
   return [
     {
       id: 'motor' + car.id,

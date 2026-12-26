@@ -427,7 +427,7 @@ fn a_beaten_army_leaves_only_wrecks() {
 
 #[test]
 fn the_weapons_brought_down_harm_an_enemys_vehicle_and_never_their_own_sides() {
-    for (gun, seconds, least) in [(Gun::Lobber, 5., 200.), (Gun::Flamethrower, 8., 60.)] {
+    for (gun, seconds) in [(Gun::Lobber, 5.), (Gun::Flamethrower, 8.)] {
         for side in Side::BOTH {
             let (mut run, id) = with(Frame::Meerkat, side, 40.);
             let hull = car(&run, id);
@@ -442,10 +442,16 @@ fn the_weapons_brought_down_harm_an_enemys_vehicle_and_never_their_own_sides() {
                 quiet(&mut run, 1. / 60., FIRE);
             }
             let lost = hull.hp - run.vehicle(id).map_or(0., |car| car.hp);
-            if side == Side::Theirs {
-                assert!(lost >= least, "{gun:?} took {lost}");
-            } else {
+            if gun == Gun::Lobber {
+                assert_eq!(run.rounds(gun), Some(0), "the whole drum was fired");
+            }
+            if side == Side::Ours {
                 assert_eq!(lost, 0., "{gun:?} on their own");
+            } else if gun == Gun::Lobber {
+                // Each of six grenades can take at most 40, less where the burst is off the plate.
+                assert!((180.0..=240.).contains(&lost), "a drum took {lost}");
+            } else {
+                assert!(lost >= 60., "{gun:?} took {lost}");
             }
         }
     }

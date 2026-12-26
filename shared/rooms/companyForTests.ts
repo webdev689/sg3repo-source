@@ -28,13 +28,20 @@ interface Exports {
 export interface SeenState {
   readonly t: number;
   readonly soldier: { readonly maxHp: number };
-  readonly brought: readonly { readonly id: string }[];
+  readonly brought: readonly {
+    readonly id: string;
+    readonly wait: number;
+    readonly left?: number;
+    readonly ready: boolean;
+  }[];
   readonly works?: readonly { readonly slot: number; readonly anothers?: true }[];
   readonly vehicles?: readonly {
     readonly x: number;
     readonly z: number;
-    readonly roam?: { readonly supplies?: readonly number[] };
+    readonly frame: string;
+    readonly roam?: { readonly arms: string; readonly crew: number; readonly supplies?: readonly number[] };
   }[];
+  readonly ride?: { readonly rounds?: readonly number[] };
   readonly tail?: { readonly left: number };
   readonly p: { readonly x: number; readonly z: number; readonly hp: number };
   readonly squad: {

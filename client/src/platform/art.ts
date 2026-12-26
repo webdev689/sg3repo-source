@@ -157,6 +157,7 @@ export const ART = {
   'music/elegy': ['derived/finale/elegy.wav', 'd9226441c4f936caaf4d321b4d4cbf6c36ed99c49301f5717f80b3fbc187b6d2', 4300844],
   'music/terms': ['derived/finale/terms.wav', '3e4f04a77b52f252ed6265c7c4e1e5692df8b7b975714334ebb69c9f3a636e3c', 3686444],
   'music/vessel': ['derived/vessel/theme.wav', 'cf9d5456f41d32b378e604fcb353c8e04b5b462fd0ed0c0f6521f5b4b726844d', 3686444],
+  'mission/mastiff/voice': ['derived/mastiff_voice/cues.bin', '0f78098ec155f005277a564202c8259b034f370fbf25e4a78d8e69c3e781cefd', 873243],
   'mission/flicker/voice': ['derived/flicker_voice/cues.bin', 'fdd900ef340fbc4fc09b8b8abc7a42b5c1c61f877b58410a62801a59df878cfc', 557695],
   'mission/hostiles/husk': ['derived/lattice/husk.bin', '404b99e8c0c57460c357f75622a1979085cf1756dc7919da1934a5f543f32022', 14443239],
   'mission/hostiles/skitter': ['derived/lattice/skitter.bin', 'c0abd683ad8ad92067d7bbd254f727339cad843dbbbee2bfa376acad9294fe21', 2191182],

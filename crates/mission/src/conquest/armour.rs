@@ -31,14 +31,14 @@ const ON: f64 = 8.;
 const fn costs(frame: Frame) -> f64 {
     match frame {
         Frame::Panther => 5.,
-        Frame::Meerkat => 12.,
+        Frame::Meerkat | Frame::Mastiff => 12.,
     }
 }
 /// How fast each goes, metres a second: by itself, and with one of the squad at the gun.
 const fn paces(frame: Frame) -> [f64; 2] {
     match frame {
         Frame::Panther => [9., 15.],
-        Frame::Meerkat => [4.4, 7.],
+        Frame::Meerkat | Frame::Mastiff => [4.4, 7.],
     }
 }
 /// The share of that it goes backwards at.
@@ -408,7 +408,8 @@ impl Conquest {
     pub(crate) fn gives_way(&mut self, run: &Run, car: &Vehicle) {
         let Some(land) = &run.land else { return };
         for foe in self.friends.iter_mut().filter(|foe| foe.hp > 0. && foe.t >= 0.) {
-            if car.covers(foe.x, foe.z, ELBOW - 0.05)
+            if !car.overhead(foe.lift)
+                && car.covers(foe.x, foe.z, ELBOW - 0.05)
                 && let Some([x, z]) = car.aside(land, foe.x, foe.z)
             {
                 (foe.x, foe.z, foe.lift) = (x, z, land.height(x, z));

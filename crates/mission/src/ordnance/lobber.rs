@@ -55,21 +55,24 @@ pub(crate) struct Shot {
     /// How hard the view shakes beside it, and how far off that is still felt.
     shake: [f64; 2],
 }
-/// The Lobber's grenade, which the Meerkat's launcher fires too.
-pub(crate) const LOB: Shot = Shot {
+/// Three direct hits from the handheld Lobber break a Nest.
+const LOB: Shot = Shot {
     what: "lob",
-    harm: 7.,
+    harm: 8.,
     near: 0.7,
     reach: 4.2,
     hurt: 45.,
     danger: 3.4,
-    hull: 80.,
+    // One starter load (18 grenades) can just defeat a Meerkat if every grenade lands against its hull.
+    hull: 40.,
     cracks: 1.52,
     fells: Blow::of(8, 1.2, 2.5),
     scorch: 1.55,
     hole: [1.12, 0.62, 0.06],
     shake: [0.52, 24.],
 };
+/// The Meerkat's launcher shares the blast shape and danger to the squad.
+pub(crate) const GRENADE: Shot = Shot { harm: 7., hull: 28., ..LOB };
 /// The Meerkat's cannon.
 pub(crate) const SHELL: Shot = Shot {
     what: "tankShell",
@@ -78,7 +81,7 @@ pub(crate) const SHELL: Shot = Shot {
     reach: 5.5,
     hurt: 58.,
     danger: 4.6,
-    hull: 72.,
+    hull: 90.,
     cracks: 2.4,
     fells: CANNON,
     scorch: 2.2,

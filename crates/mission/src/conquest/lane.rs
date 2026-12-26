@@ -107,7 +107,7 @@ impl Lane {
         let next = if (wish - next).abs() < 0.08 { wish } else { next };
         let steer = match car.frame {
             Frame::Panther => libm::atan(self.bend(along, way) * WHEELBASE) / LOCK,
-            Frame::Meerkat => self.bend(along, way) * now.abs() * 0.4,
+            Frame::Meerkat | Frame::Mastiff => self.bend(along, way) * now.abs() * 0.4,
         };
         // The driveline is there for how it looks and sounds. No hill holds it on its lane.
         let controls = Controls {

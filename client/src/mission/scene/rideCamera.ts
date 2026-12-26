@@ -1,8 +1,7 @@
 // The view from a vehicle: the camera the rules place behind its turret, how the ground and what hits the hull shake
 // it, and, in one that was called down, its driver's (`driveCamera.ts`).
-import type { VehicleState } from '../../rules/vehicles.ts';
-import { called, gunned, type Mount } from '../mount.ts';
-import type { RideState } from '../../rules/vehicles.ts';
+import { MASTIFF_RECHARGE, type RideState, type VehicleState } from '../../rules/vehicles.ts';
+import { called, gunned, mastiffPace, mastiffStep, type Mount } from '../mount.ts';
 import type { Camera } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import type { Floor } from '../vehicles/vehicle.ts';
@@ -22,9 +21,46 @@ function hung(car: VehicleState, { boom }: Mount, yaw: number, pitch: number, fl
 
 const driving = new DriveCamera();
 /** A called vehicle's lens by how far it is tipped up over the roof, from the hip, and down the sights. */
-const LENS = { panther: [1.76, 1.45, 2.9], meerkat: [1.72, 1.42, 2.7] } as const;
+const LENS = { panther: [1.76, 1.45, 2.9], meerkat: [1.72, 1.42, 2.7], mastiff: [1.55, 1.31, 2.55] } as const;
 /** How far under the look a boom runs that is not tipped up at all. */
 const UNDER = 0.055;
+
+/** One sharp impulse and a much smaller rebound. Both ends meet the resting pose. */
+const pulse = (phase: number) => 1.8 * sin(4 * Math.PI * phase) * Math.exp(-5.5 * phase);
+
+/** The feet and the booster move the eye along the sight line and roll it about that line.
+ * The room leaves 25 cm behind the eye. Stay inside that allowance and ease off over a wall. */
+function mastiffRide(
+  view: Camera & { fov: number },
+  car: VehicleState,
+  mount: Mount,
+  look: Run['p'],
+  strength: number,
+  floor: Floor,
+) {
+  const { roam } = car;
+  const gain = strength * (1 - mount.close) ** 2;
+  if (!roam || !gain) return;
+  const step = mastiffStep(car);
+  const side = Math.floor(step) % 2 ? 1 : -1;
+  const pace = mastiffPace(car);
+  const sprint = ease((pace - 0.65) / 0.31);
+  const age = MASTIFF_RECHARGE - (roam.jet ?? 0);
+  const lift = ease(age / 0.13) * ease((0.78 - age) / 0.58);
+  const landing = roam.impact ? pulse(1 - roam.impact) : 0;
+  const charge = max(ease(roam.windup ?? 0), 1 - ease(age / 0.115));
+  const strike = roam.contact * (1 - charge) * (1 - (roam.impact ?? 0)) * pace ** 2 * pulse(step % 1);
+  view.roll = gain * (side * 0.021 * strike + 0.026 * landing - 0.009 * lift);
+  view.fov += gain * (0.048 * sprint + 0.012 * strike + 0.104 * lift - 0.027 * charge - 0.046 * landing);
+  const clear = 1 - ease((mount.boom[3] - UNDER) / 0.3);
+  const pull = gain * clear * clamp(0.085 * strike + 0.18 * lift - 0.05 * charge - 0.15 * landing, -0.16, 0.18);
+  if (!pull) return;
+  const back = pull * cos(look.pitch);
+  const x = view.x - back * sin(look.yaw);
+  const y = view.y - pull * sin(look.pitch);
+  const z = view.z + back * cos(look.yaw);
+  if (y >= floor(x, z) + 0.55) Object.assign(view, { x, y, z });
+}
 
 /** The camera: the eye and the look are the rules', so the crosshair and the gun agree. */
 export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: Floor): Camera {
@@ -41,12 +77,15 @@ export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: F
     }
     const [, , , tip, down = 0] = mount.boom,
       [hip, over, sights] = LENS[car.frame];
-    return {
+    const view = {
       ...hung(car, mount, p.yaw, p.pitch, floor),
+      roll: 0,
       yaw: p.yaw + jolt,
       pitch: p.pitch - down + jolt * 0.7,
       fov: lens(mix(mix(hip, over, min(1, tip - UNDER)), sights, mount.close)),
     };
+    if (car.frame === 'mastiff') mastiffRide(view, car, mount, p, strength, floor);
+    return view;
   }
   if (!gunned(mount)) throw new Error('A seat without a gun is only in a called vehicle');
   const eye = hung(car, mount, p.yaw, p.pitch, floor);

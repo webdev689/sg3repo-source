@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { hangarOf } from '../../shared/crew/hangar.ts';
 import { CLOSES } from '../../shared/rooms/closes.ts';
 import { SavesForTests, hosted, joined } from '../../shared/rooms/hostForTests.ts';
 import { inputsBytes, walkBytes } from '../../shared/rooms/pageForTests.ts';
@@ -168,8 +169,12 @@ test('a deck holds as many as its door says, and names its vessel once that is k
   host.message(page, walkBytes());
   clock.advance(TICK_MS);
   assert.equal(page.vessel(), null);
-  for (const pledge of ['Jovian', null]) {
-    vessel = { name: 'Night Heron', livery: 3, pledge, modules: 5, planet: 'Kestrel', hangar: 3, interior: 26 };
+  const lifts = hangarOf({ pantherSupply: 3, mastiff: 1 });
+  for (const [pledge, hangar] of [
+    ['Jovian', 3],
+    [null, lifts],
+  ] as const) {
+    vessel = { name: 'Night Heron', livery: 3, pledge, modules: 5, planet: 'Kestrel', hangar, interior: 26 };
     clock.advance(TICK_MS);
     assert.deepEqual(page.vessel(), vessel);
   }
