@@ -1,7 +1,7 @@
 import { createReadStream, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
-import { ART } from './client/src/platform/art.ts';
+import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite';
+import { ART, ART_AT } from './client/src/platform/art.ts';
 import { KINDS } from './server/art/serve.ts';
 
 /** The staged builds `npm run dev` serves the art from (`tools/stargrim/intake.py --stage`): `../sg3-reference`
@@ -19,14 +19,23 @@ function span(asked: string | undefined, size: number): [number, number] | null 
   return first >= 0 && first <= last && (from !== '' || to !== '') ? [first, last] : null;
 }
 
+/** What has a browser open its connection to the art at `address` as it reads the page, not once the page's code
+ *  first asks for a file: as every file is asked for, with no credentials. Nothing where the page's own server has
+ *  the art. */
+export const connection = (address: string): HtmlTagDescriptor[] =>
+  address === ''
+    ? []
+    : [{ tag: 'link', attrs: { rel: 'preconnect', href: address, crossorigin: '' }, injectTo: 'head-prepend' }];
+
 /** Serves `/art/<hash>.<ending>` from the staged builds, as the art's Worker serves it from its bucket: a part where
- *  a range asks one, as a video seeks by ranges. */
+ *  a range asks one, as a video seeks by ranges. Has the page connect to the art early. */
 function art(): Plugin {
   const files = new Map<string, string>(
     Object.values(ART).map(([from, hash]) => [`/${hash}${from.slice(from.lastIndexOf('.'))}`, from]),
   );
   return {
     name: 'stargrim-art',
+    transformIndexHtml: () => connection(ART_AT),
     configureServer(server) {
       server.middlewares.use('/art', (request, response) => {
         const from = files.get((request.url ?? '').split('?')[0] ?? '');

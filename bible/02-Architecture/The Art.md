@@ -49,6 +49,9 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   The field portrait and ID both draw from the shared live portrait rig, in blocks of two by two
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]). The deploy checks
   the Worker again after each upload batch and stops if any file is missing ([[Deploying]]).
+- **Its address is reached early.** The art's Worker is another origin than the page's, so the built page names it at
+  the top of its head (`connection` in `vite.config.ts`), and the browser connects as it reads the page, not once the
+  page's code first asks for a file.
 - **Played on this machine.** `npm run dev` serves the art at the page's own `/art` from the staged builds,
   `../sg3-reference` beside the checkout unless `STARGRIM_REFERENCE` names another, as the Worker serves it.
   `python3 -B tools/stargrim/art.py --stage <staged builds>` checks the table against them.
