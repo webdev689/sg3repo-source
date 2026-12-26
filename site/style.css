@@ -262,6 +262,26 @@ p {
   --rim: #fff;
   color: #0b0c11;
 }
+/* Discord's own colour, so it is known at a glance. */
+.discord {
+  --fill: #5865f2;
+  --rim: #b5bcff;
+}
+.discord:hover,
+.discord:focus-visible {
+  --fill: #4752c4;
+  --rim: #fff;
+  color: #fff;
+}
+.discord svg {
+  width: 22px;
+  height: 22px;
+}
+/* Phones drop the other buttons' marks for room, never this one. */
+.hero .actions .btn.discord svg {
+  display: block;
+  width: 22px;
+}
 .primary svg {
   width: 18px;
   height: 18px;
@@ -470,6 +490,10 @@ h1 img {
   display: flex;
   gap: 16px;
   margin: clamp(26px, 2.4vw, 42px) 0 0 0.2vw;
+}
+/* The three stand in one row, past the words above them. */
+.lead .actions {
+  width: max-content;
 }
 .actions .btn {
   min-height: clamp(52px, 4.05vw, 66px);
@@ -2189,6 +2213,15 @@ input[type='range'] {
   }
   #historyTabs {
     margin: 24px 0 12px;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .lead .actions {
+    width: auto;
+    flex-wrap: wrap;
+  }
+  .lead .discord {
+    flex-basis: 100%;
   }
 }
 @media (max-width: 700px) {

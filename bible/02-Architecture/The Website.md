@@ -44,6 +44,8 @@ gameplay, its universe, its factions and its media, and says where its developme
   `planets.json` are asked for again too, as the page reads them by code that must match them.
 - **Its words** say what the game is, its goal, how it is built and what plays now, from the owner's
   [[Game Design]] and the [[Hand-off]]; the design's author appendix stays off it.
+- **Join Discord** is the third button under the logo, and in the foot
+  ([[Discord Stands Front and Center on the Website and the Launcher]]).
 - **Its foot links the Discord bot's panel** at `/panel/`, a page of its own ([[The Discord Bot]]).
 - **Its Download part, in the nav, offers the desktop app** for each platform at `/download/` ([[The Desktop App]]).
 - **Over HTTPS alone** (`server/site/https.ts`, `_headers`): an address asked for over HTTP is sent to the same one over
