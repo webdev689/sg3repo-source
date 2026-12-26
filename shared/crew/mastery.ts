@@ -43,7 +43,8 @@ export function raiseMastery(crew: Roster, variant: number): void {
 export function trainSquad(crew: Roster, earned: number, went: readonly string[] = crew.squad): void {
   const carried = went.flatMap((id) => {
     const weapon = crew.soldiers.find((person) => person.id === id)?.weapon;
-    return crew.guns.find((gun) => gun.id === weapon) ?? [];
+    // A loan taken back meanwhile holds nothing, and the gun they carried still says it was lent to them.
+    return crew.guns.find((gun) => gun.id === weapon || gun['loanTo'] === id) ?? [];
   });
   const models = new Set(carried.map((gun) => gun['type'] as number));
   for (const gun of carried) {

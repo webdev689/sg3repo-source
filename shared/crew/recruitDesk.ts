@@ -39,7 +39,8 @@ export type RecruitAction =
   { kind: 'pledge'; revision: string } | { kind: 'pin' | 'hire'; revision: string; id: string; mode?: RecruitPayment };
 
 const dayMs = 86400000;
-function utcDay(commander: string, faction: RecruitFaction, now: number) {
+/** The day at `now`, for a commander and a faction that can recruit on it. */
+export function utcDay(commander: string, faction: RecruitFaction, now: number) {
   if (!crewLabel(commander) || !factions.includes(faction)) throw Error('Choose a commander and faction.');
   if (!Number.isSafeInteger(now) || now < 0 || now >= 8640000000000000) throw Error('Check the date on this device.');
   return Math.floor(now / dayMs);

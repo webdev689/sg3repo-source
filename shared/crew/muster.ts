@@ -1,7 +1,7 @@
 // Who of a commander's crew can go down on a mission: everyone aboard with the gun they carry, the crew's own squad
 // first, and why those cannot who cannot.
 import type { ArmoryChoice } from '../armory.ts';
-import { gearDesk } from './gearDesk.ts';
+import { squadFirst } from './gearDesk.ts';
 import { gunRecord } from './marketWeapon.ts';
 import type { Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
@@ -40,8 +40,8 @@ function perksOf(gun: Roster['guns'][number]) {
 /** The crew of `commander` at `now`; null for one who has none, or nobody in it. */
 export function muster(open: () => RecruitStore, commander: string, now: number): Muster | null {
   const { crew } = recruitFile(open, commander),
-    aboard = gearDesk(open, commander)?.crew;
-  if (!crew?.faction || !aboard?.length) return null;
+    aboard = crew ? squadFirst(crew) : [];
+  if (!crew?.faction || !aboard.length) return null;
   const { faction, soldiers, guns, squad } = crew;
   return {
     squad: [...squad],

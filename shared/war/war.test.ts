@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hasGround, planetOf } from './galaxy.ts';
+import { hasGround, planetOf, REGIONS } from './galaxy.ts';
 import {
   begin,
   control,
@@ -197,7 +197,7 @@ test('the Axis comes on a Friday evening for one planet, and goes when its regio
   assert.deepEqual([came.getUTCDay(), came.getUTCHours()], [5, 18]);
   const { planet } = war.axis,
     there = () => war.fronts.filter((front) => fronts.incursion(front) && planetOf(front.region)!.id === planet);
-  assert.ok(there().length >= 3);
+  assert.equal(there().length, 3);
   assert.equal(war.news.find(({ what }) => what === 'arrived')?.place, planet);
   for (const front of there()) war = carry(war, front, ['Saturnian']);
   war = step(war, war.hour + 1);
@@ -217,6 +217,43 @@ test('the Axis comes every Friday however much the Lattice has, and is not drive
     assert.ok(holdings(war).get('Lattice')! * 3 <= 164, `the Lattice has ${holdings(war).get('Lattice')}`);
   }
   assert.deepEqual([came, driven], [52, 0], 'nobody was there to drive it off');
+});
+
+test('while the Axis is over a planet no other attack is there, and it is gone after its three days', () => {
+  let war = begin(START),
+    came = 0;
+  // Busy enough for the Lattice to have up to three attacks open at once.
+  for (let hour = 1; hour <= 26 * 168; hour++) {
+    const before = war.axis;
+    war = step(war, START + hour);
+    const { axis } = war;
+    if (axis) {
+      if (axis.planet !== before?.planet || axis.until !== before.until) came++;
+      const there = war.fronts.filter(({ region }) => planetOf(region)!.id === axis.planet).filter(fronts.incursion);
+      assert.ok(
+        there.length <= 3 && there.every(({ opened }) => opened === axis.until - 72),
+        `hour ${hour}: ${axis.planet}`,
+      );
+      assert.ok(war.hour < axis.until, `hour ${hour}: over ${axis.planet} with no time left`);
+    }
+    for (let flown = 0; flown < 12; flown++) {
+      const front = war.fronts[(hour * 7 + flown * 5) % war.fronts.length]!;
+      const holder = front.attacker && front.attacker !== 'Lattice' ? front.attacker : FACTIONS[(hour + flown) % 4]!;
+      war = report(war, mission(front, [holder])).war;
+    }
+  }
+  assert.equal(came, 26);
+});
+
+test('the Axis comes to a planet the Lattice leaves alone, and to an attacked one only where all are', () => {
+  let war = begin(START);
+  while (war.hour % 168 !== 41) war = step(war, war.hour + 1);
+  const places = new Map(REGIONS.filter(hasGround).map((region) => [planetOf(region)!.id, region]));
+  const raids = [...places.values()].map((region) => ({ ...find(war, 'incursion'), region, ends: null }));
+  const comesTo = (fronts: Front[]) => step({ ...war, rests: {}, fronts }, war.hour + 1).axis?.planet;
+  assert.ok(comesTo(raids), 'it stays away');
+  for (const planet of ['tern', 'rusk'])
+    assert.equal(comesTo(raids.filter(({ region }) => planetOf(region)!.id !== planet)), planet);
 });
 
 test('a year nobody plays leaves every faction its land and the Lattice at bay', () => {
