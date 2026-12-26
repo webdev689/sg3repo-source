@@ -84,7 +84,8 @@ A mission recorded with three players, drawn again on the same machine with noth
 | A page's tick of the rules, with 48 enemies or more, at 133 ms of delay | 0.9 ms | 0.4 to 0.6 ms |
 
 The rules' WebAssembly by itself, four commanders on one mission with a scripted player each, 133 ms from the room,
-on the same kind of machine with all of its cores busy with other work; the middle one of 1,800 ticks:
+on the same kind of machine with all of its cores busy with other work. The time of a tick or a state is the middle one
+of 1,350, after 450 to warm up; in the crowded row it is the middle one of 3,912 with 48 enemies or more:
 
 | | Before | After |
 |---|---|---|
@@ -96,7 +97,7 @@ on the same kind of machine with all of its cores busy with other work; the midd
 | The same: the state the page reads after it | 0.84 ms | 0.53 ms |
 | Open country with 48 to 116 enemies and three commanders: a page's tick | 1.6 ms | 1.0 ms |
 
-Every state and fingerprint came out the same before and after.
+Every fingerprint came out the same before and after, and so did all that a page reads of the states compared.
 
 Fletcher's pass over the yard, played the same way on a 4-core machine with nothing sent to its software GPU, 60
 frames a second with about 110 riflemen:
