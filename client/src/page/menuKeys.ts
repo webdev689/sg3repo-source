@@ -118,6 +118,27 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
   const list = recordNodes(menu.panel, true);
   if (!list.length) return;
   let control = menu.panel.ownerDocument.activeElement as HTMLElement | null;
+  if (menu.route === 'operations' && control?.closest?.('.opFilm:modal')) {
+    const seek = list.find((node) => node.id === 'opSeek') as HTMLInputElement | undefined;
+    const across = key === 'ArrowLeft' || key === 'ArrowRight';
+    // Native keys step the range. The pad emits a single input at each press.
+    if (control === seek && across) {
+      if (pad) {
+        if (key === 'ArrowRight') seek.stepUp();
+        else seek.stepDown();
+        seek.dispatchEvent(new Event('input'));
+      }
+      return;
+    }
+    if (seek && control !== seek && !across) return recordFocus(seek);
+    const other = control.id === 'opZoom' || (control === seek && key === 'ArrowUp') ? 'opPlayback' : 'opZoom';
+    return recordFocus(menu.panel.ownerDocument.getElementById(other) ?? undefined);
+  }
+  // The label is selected on focus. Up from the first preview control must not
+  // silently switch to the last piece in the catalogue.
+  if (menu.route === 'operations' && key === 'ArrowUp' && control?.id === 'opPlayback') {
+    return recordFocus(menu.panel.querySelector<HTMLElement>(PICKED) ?? undefined);
+  }
   const row = control?.closest?.('.choice');
   if (row) control = row.querySelector<HTMLElement>('[data-side=next]');
   const i = control ? list.indexOf(control) : -1;
@@ -180,7 +201,15 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     row.querySelector<HTMLElement>(step < 0 ? '[data-side=prev]' : '[data-side=next]')?.click();
     return;
   }
-  // Across the large screen: from a row of its list to the button that buys it, and back.
+  // Every piece has a preview, even after the last rank removes its buy button.
+  if (menu.route === 'operations' && control) {
+    const play = list.find((node) => node.id === 'opPlayback');
+    const zoom = list.find((node) => node.id === 'opZoom');
+    if (step === 1 && play && control.hasAttribute('data-ordnance')) return recordFocus(play);
+    if (step === 1 && control === play && zoom) return recordFocus(zoom);
+    if (step === -1 && control === zoom) return recordFocus(play);
+  }
+  // Across the large screen, to the button that buys what is picked and back.
   if (menu.route === 'operations') {
     return recordFocus(menu.panel.querySelector<HTMLElement>(step > 0 ? '#opBuy,#opSave' : PICKED) ?? undefined);
   }
@@ -375,6 +404,8 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
   }
   // A press held as the commander screen changes under it never presses what comes next.
   if (menu.route === 'commanders' && event.repeat && (key === 'Enter' || key === ' ')) return stop();
+  if (menu.route === 'operations' && event.repeat && (key === 'Enter' || key === ' ') && target.closest?.('.opFilm'))
+    return stop();
   const { type: typed } = target as HTMLInputElement;
   const typing = typed === 'text' || typed === 'password';
   // A letter typed in Settings' password is the password's, never a shortcut.
@@ -405,6 +436,7 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     stop();
     recordMove(menu, key);
   } else if (key === 'Tab') {
+    if (menu.route === 'operations' && target.closest?.('.opFilm:modal')) return;
     const list = recordNodes(menu.panel).filter((node) => node.tabIndex !== -1);
     if (list.length) {
       const to = tabFrom(list.indexOf(target), list.length, event.shiftKey);

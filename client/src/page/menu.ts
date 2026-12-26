@@ -215,7 +215,8 @@ export class Menus implements Panel {
     this.account?.frame(performance.now(), this.edges.held(0));
     this.operations?.frame(performance.now(), !!tap?.(0), this.edges.held(0));
     if (!tap || !this.route) return;
-    const card = this.panel.querySelector<HTMLDialogElement>('#pause dialog[open]');
+    // The operations viewer owns its pad controls, both inline and enlarged.
+    const card = this.panel.querySelector<HTMLDialogElement>('#pause dialog[open]:not(.opFilm)');
     if (card) cardPad(card, tap);
     else menuPad(this, tap);
   }

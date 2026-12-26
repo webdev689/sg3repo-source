@@ -104,6 +104,24 @@ class IntakeTests(unittest.TestCase):
         volumes = {row["file"] for row in intake.read_rows("delivery.tsv", "volume").values()}
         self.assertLessEqual(set(intake.ELSEWHERE), volumes)
 
+    def test_ordnance_films_fetch_one_pinned_archive_and_work_offline_afterwards(self):
+        pack = intake.read_rows("packs.tsv", "key")["ordnance-film"]
+        volume = intake.read_rows("delivery.tsv", "volume")[pack["volume"]]
+        name = pack["file"]
+        for field in ("file", "bytes", "sha256"):
+            self.assertEqual(pack[field], volume[field])
+        data = archive((pack["entry"], b"preview"))
+        item = dict(pack, **record(name, data))
+        self.request.side_effect = [io.BytesIO(data)]
+        for fetch in (True, False):
+            paths = intake.locate(self.cache, self.scratch, {"ordnance-film": item},
+                                  {pack["volume"]: item}, fetch)
+            self.assertEqual(paths["ordnance-film"].read_bytes(), data)
+        self.request.assert_called_once()
+        url = self.request.call_args.args[0]
+        self.assertTrue(url.endswith("/ordnance/" + name))
+        self.assertRegex(url, r"^https://raw\.githubusercontent\.com/webdev689/sg3repo-source/[a-f0-9]{40}/")
+
     def test_a_split_pack_is_put_together_from_its_pinned_parts_and_shares_its_cache(self):
         for name, (source, parts) in intake.SPLIT.items():
             with self.subTest(name=name):

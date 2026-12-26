@@ -451,3 +451,45 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   const touch = page({ squad: true, canOrder: true, touch: true, brought: [13] });
   assert.match(touch, /Let go \/ II \(pause\).*Refill ordnance.*Fill.*Squad \/ order.*Tap Squad again/);
 });
+
+test('Right reaches both film controls at maximum rank and Left returns to the selected row', () => {
+  const { menu } = menuOn('operations');
+  let focused = 'op-lobber';
+  let modal = false;
+  const buttons = ['op-lobber', 'op-supply', 'opPlayback', 'opZoom'].map((id) => ({
+    id,
+    offsetWidth: 45,
+    offsetHeight: 45,
+    tabIndex: 0,
+    getAttribute: () => null,
+    hasAttribute: (key: string) => key === 'data-ordnance' && id.startsWith('op-'),
+    closest: (selector: string) => (modal && selector === '.opFilm:modal' ? {} : null),
+    focus: () => {
+      focused = id;
+    },
+  }));
+  const panel = {
+    ownerDocument: {
+      get activeElement() {
+        return buttons.find((b) => b.id === focused);
+      },
+      getElementById: (id: string) => buttons.find((b) => b.id === id),
+    },
+    querySelector: () => buttons[0],
+    querySelectorAll: () => buttons,
+  } as unknown as HTMLElement;
+  const move = (key: string, id: string) => {
+    recordMove({ ...menu, panel }, key, true);
+    assert.equal(focused, id);
+  };
+  move('ArrowRight', 'opPlayback');
+  move('ArrowUp', 'op-lobber');
+  move('ArrowRight', 'opPlayback');
+  move('ArrowRight', 'opZoom');
+  modal = true;
+  move('ArrowDown', 'opPlayback');
+  move('ArrowUp', 'opZoom');
+  modal = false;
+  move('ArrowLeft', 'opPlayback');
+  move('ArrowLeft', 'op-lobber');
+});

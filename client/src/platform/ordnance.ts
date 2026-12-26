@@ -1,6 +1,7 @@
 // The ordnance a vessel sends down, by kind: what each is, and what each of its ranks gives. The rules hold the same
 // numbers and sell the same ranks (`crates/mission/src/refit.rs`).
 import { broughtIcon } from './ordnanceIcons.ts';
+import { mint } from './ordnancePlate.ts';
 import { C, type Painter } from './portrait/painter.ts';
 
 /** What unlocking a piece of ordnance costs, Alloy, then each rank after its first. */
@@ -133,7 +134,7 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: '#93e4b5', issued: 1 },
+    ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: mint, issued: 1 },
     about: 'Refills primary reserves and frags. Restores 40 health before crew bonuses.',
     ranks: [{ wait: 150 }, { wait: 135 }, { wait: 120 }, { wait: 105 }],
   },
@@ -213,42 +214,10 @@ export const rankOf = (piece: Ordnance, bought: Readonly<Record<string, number>>
 
 /** A piece's icon, 16 by 14, as the call menu draws it. */
 export function ordnanceIcon(pen: Painter, id: string, x: number, y: number, ink: string): void {
-  const { box, line } = pen;
-  if (id === 'supply') {
-    box(x, y + 2, 16, 3, C.blue);
-    box(x + 1, y + 5, 14, 8, '#425866');
-    for (const i of [2, 12]) box(x + i, y + 2, 2, 11, '#8699a1');
-    box(x + 5, y + 8, 6, 2, ink);
-    box(x + 7, y + 6, 2, 6, ink);
-  } else if (id === 'strike') {
-    for (const i of [0, 5, 10]) {
-      line(x + i, y + 9, x + i + 4, y + 1, ink);
-      line(x + i + 1, y + 9, x + i + 5, y + 1, ink);
-      box(x + i, y + 9, 3, 1, ink);
-    }
-    box(x, y + 12, 13, 1, C.cloud);
-    box(x + 4, y + 11, 6, 1, C.hot);
-  } else if (id === 'boost') boostIcon(pen, x, y, ink);
-  else if (id === 'gatling') {
-    for (const row of [4, 7]) box(x + 8, y + row, 8, 2, '#8699a1');
-    box(x + 12, y + 3, 1, 7, '#647689');
-    box(x + 2, y + 3, 7, 7, ink);
-    box(x + 4, y + 1, 4, 1, C.blue);
-    box(x, y + 5, 2, 6, '#647689');
-    box(x + 5, y + 10, 2, 3, '#647689');
-  } else broughtIcon(pen, id, x, y, ink);
+  broughtIcon(pen, id, x, y, ink);
 }
 
 /** The same twin jets identify the pack in Orbitals and above the weapon. */
 export function boostIcon(pen: Painter, x: number, y: number, ink: string): void {
-  const { box, mask } = pen;
-  box(x + 5, y + 1, 6, 9, '#647689');
-  box(x + 6, y + 2, 4, 7, '#293643');
-  mask(x + 6, y + 2, ['.##.', '#..#', '....', '.##.', '#..#'], ink);
-  for (const i of [0, 11]) {
-    box(x + i + 1, y + 2, 3, 8, C.blue);
-    box(x + i, y + 7, 5, 2, ink);
-    box(x + i + 1, y + 11, 3, 1, ink);
-    box(x + i + 2, y + 13, 1, 1, ink);
-  }
+  ordnanceIcon(pen, 'boost', x, y, ink);
 }
