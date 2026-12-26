@@ -36,6 +36,8 @@ const lines = [sounds['Airstrikes and orbital fire'], sounds['Ordnance weapons']
 );
 /** The sounds only a mission with ordnance needs. */
 export const STRIKE_SOUNDS: ReadonlySet<string> = new Set(lines);
+/** No sound of its own: it has the page fetch the Mastiff's, whose sheet is large and which few missions need. */
+export const MASTIFF_SHEET: StrikeSound = { voice: 'mastiff.sheet', far: 0, pan: 0 };
 
 /** The Fletcher's gun run: how many rounds it fires, and how many each second. */
 export const GUN_RUN = { rounds: 156, rate: 65 } as const;

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ART } from '../platform/art.ts';
 import { SOUNDS, takesOf } from '../platform/soundSheet.ts';
+import { MASTIFF_SHEET } from '../platform/strikeSounds.ts';
 import { AudioBank } from './audioBank.ts';
 import { Score } from './score.ts';
 import { manifest, studio } from './scoreForTests.ts';
@@ -42,7 +43,7 @@ test('Mastiff effects use a single sheet, reject a damaged take atomically and r
   }
 });
 
-test('an ordnance mission warms the voices before a Mastiff round, a step and the drive play on their own paths', async () => {
+test('a mission with a Mastiff warms the voices before its round, a step and the drive play on their own paths', async () => {
   const { audio, voices, load } = studio();
   let reads = 0;
   const score = new Score((name) => {
@@ -51,9 +52,13 @@ test('an ordnance mission warms the voices before a Mastiff round, a step and th
     return Promise.resolve(bankBytes());
   });
   score.unlock(audio);
+  const settled = () => new Promise<void>((resolve) => setImmediate(resolve));
   score.strike('prepare');
   await score.ready();
-  await new Promise<void>((resolve) => setImmediate(resolve));
+  await settled();
+  assert.equal(reads, 0, 'a mission without one never asks for them');
+  score.strike(MASTIFF_SHEET);
+  await settled();
   assert.equal(reads, 1);
   const start = voices.length;
   score.fx('mastiffShot');

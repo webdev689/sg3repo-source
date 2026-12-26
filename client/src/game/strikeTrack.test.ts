@@ -50,6 +50,29 @@ test('the sounds are readied as ordnance comes into play, and nothing is said of
   assert.deepEqual(listener({})([], [happened('bomb')]), []);
 });
 
+test('the Mastiff’s own sheet is asked for once, as one is brought or as another player calls one down', () => {
+  const sheet = 'mastiff.sheet';
+  const slot = (number: number) => ({ slot: number }) as NonNullable<FieldRun['brought']>[number];
+  const own = listener({ brought: [slot(PIECE.artillery), slot(PIECE.mastiff)] });
+  assert.deepEqual(voices(own([])), ['prepare', sheet]);
+  assert.deepEqual(own([]), []);
+  const hear = listener({ brought: [slot(PIECE.artillery)] });
+  assert.deepEqual(voices(hear([])), ['prepare']);
+  const down = (frame: string) => ({ falls: [{ frame, at: 3, x: 0, z: 0 }] }) as unknown as Partial<FieldRun>;
+  assert.ok(!voices(hear([], [], down('panther'))).includes(sheet));
+  assert.deepEqual(
+    voices(hear([], [], down('mastiff'))).filter((voice) => voice === sheet),
+    [sheet],
+  );
+  assert.ok(!voices(hear([], [], down('mastiff'))).includes(sheet));
+  // The page drops all but `prepare` behind an open menu, and a shared mission goes on there.
+  const away = listener({ brought: [slot(PIECE.artillery)] });
+  away([]);
+  for (let i = 0; i < 2; i++) assert.deepEqual(away([], [], { ...down('mastiff'), paused: true }), []);
+  const back = voices(away([], [], down('mastiff')));
+  assert.equal(back.filter((voice) => voice === sheet).length, 1, 'it is asked for as the menu closes');
+});
+
 test('a building is heard to give way, and to strike the ground as its roof does', () => {
   const hear = listener();
   hear([]);
