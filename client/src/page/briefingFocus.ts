@@ -44,7 +44,7 @@ export function focusAmong(root: HTMLElement, skipped: (one: HTMLElement) => boo
 /** Puts `html` in a part, with the focus and the scroll as they were. What is there already is left alone, as a press
  *  on a part that is replaced under it is lost. */
 export function refills() {
-  const shown = new Map<HTMLElement, string>();
+  const shown = new WeakMap<HTMLElement, string>();
   return (part: HTMLElement, html: string) => {
     if (shown.get(part) === html) return;
     shown.set(part, html);

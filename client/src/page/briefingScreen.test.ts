@@ -2,7 +2,9 @@
 // What the page does for a player who stands ready on a pad, with no screen, is here as well.
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import type { BriefDrop, BriefingChoice, BriefingMenu, BriefMap } from '../platform/briefing.ts';
+import { crewOf } from '../../../shared/crew/crewForTests.ts';
+import { rankForService, rankNames } from '../../../shared/crew/serviceRank.ts';
+import type { BriefCompany, BriefDrop, BriefingChoice, BriefingMenu, BriefMap } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { CrewBook } from './crewBook.ts';
 import { briefingScreen } from './briefingScreen.ts';
@@ -293,6 +295,42 @@ test('a site with no mission says so, and the way on stays shut', () => {
   page.activeElement = page.body;
   key('Enter');
   assert.deepEqual(asked, []);
+});
+
+/** The squad's step open on the crew `made`, its first two pads with a body each, and how often each was drawn. */
+function squadOf(made: ReturnType<typeof crewOf>, more: Partial<CrewBook> = {}) {
+  const opened = open(mapOf(), { ...crew, open: made.open, ...more });
+  const drawn = [0, 0];
+  const bodies = drawn.map((_none, pad) => {
+    const body = new Piece();
+    body.dataset['body'] = String(pad);
+    return Object.defineProperty(body, 'width', { set: () => void drawn[pad]!++ });
+  });
+  const squad = root().querySelector('#brStep1');
+  squad.querySelectorAll = (asked) => (asked === '[data-body]' ? bodies : []);
+  opened.map();
+  page.activeElement = page.body;
+  opened.key('Enter');
+  return { ...opened, drawn, squad };
+}
+
+test('a soldier on a pad is drawn once however often the room is heard, and again once they look otherwise', () => {
+  let read: () => void = () => undefined;
+  const made = crewOf(2);
+  const { screen, drawn } = squadOf(made, { watch: (update) => ((read = update), () => undefined) });
+  assert.deepEqual(drawn, [1, 1]);
+  const you = { ...{ name: 'Mariner', leads: true, ready: false, down: false, mark: null, squad: [] }, at: 'pads' };
+  const company = {
+    ...{ mates: [you], you: 0, plan: null, locked: false, refused: null, flown: null },
+  } as BriefCompany;
+  for (let told = 0; told < 5; told++) screen.show({ company });
+  assert.deepEqual(drawn, [1, 1]);
+  made.have(({ soldiers }) => void (soldiers[1]!.bionics = ['left arm']));
+  read();
+  assert.deepEqual(drawn, [1, 2]);
+  made.have(({ soldiers }) => void Object.assign(soldiers[0]!, { points: 30, rank: rankNames[rankForService(30)] }));
+  read();
+  assert.deepEqual(drawn, [2, 2], 'their rank is on the picture');
 });
 
 test('nothing is locked in until the accounts have said the crew, and the soldier of the file goes where they cannot', async () => {

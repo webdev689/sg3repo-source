@@ -172,6 +172,16 @@ function openBriefing(
       if (pen) keyMark(pen, key.dataset['mark']!);
     }
   }
+  /** What each picture of a soldier shows: it is drawn again only once it would show another. */
+  const drawn = new WeakMap<HTMLCanvasElement, string>();
+  function draw(canvas: HTMLCanvasElement, person: Starfarer | null | undefined, how: 'body' | 'portrait') {
+    if (!person) return;
+    const { seed, faction, bionics, points } = person,
+      shown = JSON.stringify([how, seed, faction, bionics, points]);
+    if (drawn.get(canvas) === shown) return;
+    drawn.set(canvas, shown);
+    void drawStarfarer(canvas, person, how).catch(() => (canvas.hidden = true));
+  }
   function crew() {
     const shared = (company?.mates.length ?? 0) > 1,
       row = squad.querySelector('.brCrew')?.scrollLeft;
@@ -179,8 +189,6 @@ function openBriefing(
     if (row) squad.querySelector('.brCrew')?.scrollTo({ left: row });
     plan();
     const stood = everyone(menu, aboard, mine(), spots());
-    const draw = (canvas: HTMLCanvasElement, person: Starfarer | null | undefined, how: 'body' | 'portrait') =>
-      person && void drawStarfarer(canvas, person, how).catch(() => (canvas.hidden = true));
     for (const canvas of squad.querySelectorAll<HTMLCanvasElement>('[data-body]'))
       draw(canvas, stood[Number(canvas.dataset['body'])]?.record, 'body');
     for (const canvas of squad.querySelectorAll<HTMLCanvasElement>('[data-face]'))
@@ -188,7 +196,7 @@ function openBriefing(
   }
   function plan() {
     const many = everyone(menu, aboard, mine(), spots()).filter(Boolean).length;
-    get('#brPlan').innerHTML = planPanel(kind, level, map && drop && landingRead(map, drop), many, war?.perks);
+    fill(get('#brPlan'), planPanel(kind, level, map && drop && landingRead(map, drop), many, war?.perks));
   }
   /** Reads the crew as it is now, and stands on the pads whoever stood there, or else its own squad. */
   function readCrew() {
