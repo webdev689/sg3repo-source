@@ -1,6 +1,6 @@
 // First Fleets share the Keel's fitted hulls and sky, but have no presence slots, commander levels or player names.
 import { factions } from '../../../shared/crew/portrait.ts';
-import type { Fleet, Fleets } from '../../../shared/war/fleet.ts';
+import { type Fleet, type Fleets, onStation } from '../../../shared/war/fleet.ts';
 import type { Neighbour } from '../mission/keel/hullPictures.ts';
 import { liveries, liveryCode } from '../platform/liveries.ts';
 import { withLevel } from '../platform/vesselModules.ts';
@@ -65,7 +65,7 @@ export class FleetShips {
     if (!view) return visible;
     for (const faction of factions) {
       const fleet = view.fleets[faction];
-      const here = fleet.at === view.planet;
+      const here = onStation(fleet, view.planet);
       let passage = this.present.get(faction);
       if (!passage && !here) continue;
       if (!passage) {

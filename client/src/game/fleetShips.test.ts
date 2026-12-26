@@ -25,9 +25,9 @@ function wing(faction: Fleet['faction'], planet = 'nacre', hull: Fleet['hull'] =
   return {
     faction,
     at: planet,
-    region: 'nacre/east-pier',
+    region: planet === 'nacre' ? 'nacre/east-pier' : 'tern/cold-harbor',
     front: 40,
-    route: planet === 'nacre' ? [] : ['nacre'],
+    route: [],
     hull,
     order: 'interception',
     council: false,
@@ -176,4 +176,19 @@ test('the deck follows the flown ship and the mission follows its own planet, in
   trip.vessels(orbit, null, profile, false);
   assert.equal(visible.at(-1)!.length, 12);
   assert.ok(visible.at(-1)!.every(({ id }) => id.startsWith('high:')));
+});
+
+test('a route leaves both skies immediately for new viewers and plays one departure for witnesses', () => {
+  const transit = { ...fleets, Crimson: { ...wing('Crimson'), region: 'tern/cold-harbor', route: ['tern'] } };
+  for (const facing of [undefined, 0.5]) {
+    const navy = new FleetShips();
+    assert.equal(navy.frame(watching('nacre'), 0, false, facing).length, 12);
+    const outs = watching('nacre', transit);
+    const passing = navy.frame(outs, 2400, false, facing);
+    assert.equal(passing.length, 12);
+    assert.equal(navy.frame(outs, 5001, false, facing).length, 9);
+    assert.equal(new FleetShips().frame(outs, 6000, false, facing).length, 9);
+    assert.equal(navy.frame(watching('tern', transit), 7000, true, facing).length, 0);
+    assert.equal(navy.frame(watching('nacre', transit), 8000, true, facing).length, 9);
+  }
 });

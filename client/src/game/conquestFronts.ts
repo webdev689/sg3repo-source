@@ -1,6 +1,6 @@
 // The war's marks on the galaxy map: a front by its kind, the line an attack comes along, the Axis over its planet, and
 // whose a region is. Each kind has a shape of its own and each holder an emblem, so no mark is told by its color alone.
-import type { Fleets } from '../../../shared/war/fleet.ts';
+import { type Fleets, onStation } from '../../../shared/war/fleet.ts';
 import type { Holder } from '../../../shared/war/galaxy.ts';
 import { FACTIONS } from '../../../shared/war/war.ts';
 import type { ChartState, Paint, World, XY } from './conquestTypes.ts';
@@ -312,7 +312,7 @@ export function assaults(
     }
 }
 const stationed = (fleets: Fleets, world: string) =>
-  FACTIONS.filter((faction) => fleets[faction].at === world && !fleets[faction].route.length);
+  FACTIONS.filter((faction) => onStation(fleets[faction], world));
 
 /** A ship in transit has left the last world reached. Only fleets on station mark the planet. */
 export function localFleet({ theater, world }: ChartState) {
