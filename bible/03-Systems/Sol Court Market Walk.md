@@ -35,6 +35,41 @@ friends ([[Friends and Companies]]). A first visit retains the completed meeting
 retains the vessel checkpoint. Follow [[Stargrim UI Consistency Law]] for tab availability. Hold N, Y or Vessel to
 leave. Returning to Sol Court starts a fresh walk with no marked destination.
 
+## Return to Raum
+
+The end of the mission hands the ship to Homecoming. The arrival flight, transfer and walkable Sol Court share
+the same game worker (`game/homecoming.ts`, `game/homeRoute.ts`, `game/homeInput.ts`). Four faction districts open off
+the court, each built in `gpu/districts.ts` and the `gpu/district*.ts` beside it. Each envoy works behind the original
+desk at the end of the district street. The four workshops face their gates. Open promenades with benches and planting
+take their former places beside the square. High Market's west row
+houses the Black Market and Convenience Market, with the Armory and Tailor across the memorial in the east.
+The sellers and envoys use the same conversation camera and inspection controls. The Armory checks
+the commander's pledge before showing or selling weapons. The Black Market sells throwables.
+Only these eight staffed counters and the commander's own gathering take an interaction (`game/courtResidents.ts`).
+`gpu/courtLife.ts` assigns each original local once. Sixteen civilians work around the square and four more
+in each district. Each faction posts four uniformed staff alongside its envoy. Four people work along the
+north span and lookout. Six more civilians rest on the original garden benches, promenade seats and orchard rim.
+With the four market sellers the scene has 66 people before the commander's party.
+`game/courtCrowd.ts` samples each track once per frame for the actor, contact shadow and incidental speech.
+See [[Sol Court Market Walk]] for the shift assignments, counter bindings, daily display source and remaining room work.
+
+Online, the other commanders in the city stand and walk in it on the crew rig, each under a plate with their name,
+level and title (`game/commanderPlates.ts`, `game/courtActors.ts`, `gpu/courtFigures.ts`, `gpu/courtSight.ts`), as the
+room says ([[The Shared City]]). The route to each district (`game/courtGuide.ts`) leads the compass's pin
+([[Sol Court Market Walk]]).
+
+The first flight shows the commissioned vessel's name, colors, pattern and confirmed insignia on the
+orbital carrier. The separate Kestrel shuttle takes the commander down to Arrivals automatically.
+Walk between the markets, lookout and districts. The envoys read the pledge for recruitment.
+Hold N for 1.25 seconds anywhere in Sol Court to board the named vessel. Hold N again on the deck to transmat back
+to Arrivals. On a pad, hold Y. On touch, hold the destination button. Each trip requires a fresh hold
+(`game/travelHold.ts` and `game/boardHold.ts`). Releasing early cancels it.
+
+On first boarding the client sends one `boardVessel` act. The room mounts the orbit checkpoint only for a living,
+debriefed commander on a paused, cleared run saved at orbit outside practice. A refusal releases the scan.
+Repeat trips in the same visit keep the commander's place on the deck. See [[Location Skies]] for
+the position of the moon, and [[Checking the Stargrim Builds]].
+
 ## Aboard the vessel
 
 The deck reuses the Court nameplate, compass, transfer tab and control strip. The plate

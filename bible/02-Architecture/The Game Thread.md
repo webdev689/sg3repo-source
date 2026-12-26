@@ -106,6 +106,11 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   next frame is asked for only once the GPU has done the one before, so at most one waits on it. With the battery saver
   on, at most 30 frames a second are drawn, those between skipped whole ([[Touch Screens Get a Battery Saver]]). A part
   that throws is reported, and the other parts and the frames go on.
+- **The loop** (`game/shell.ts`, ChatGPT's `game.js`): keys, the mouse, a pad and fingers made into the run's acts;
+  the menus' routing; the run's hooks to the score and the menus. Beside it are `game/controls.ts` (the input, with
+  ChatGPT's fingers among it), `game/menuState.ts`, `game/sparks.ts` (the particles) and `game/layers.ts` (the stacked
+  canvases, [[GPU Drawing]]). `page/film.ts` plays the title film and posts its frames to the game. Each player's run
+  is stepped by [[The Room]] too, and the page's is held to it ([[Prediction]]).
 - **Faults.** An error nothing caught in either thread (the page hears its own on its window), a message that cannot
   be read, and a WebGPU error no one caught each reach the page; the game thread sends each different one once, up to
   32. The page logs the fault and counts it in the readout; a fault before the game has started stops it, and one

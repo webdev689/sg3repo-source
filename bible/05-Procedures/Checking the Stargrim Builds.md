@@ -177,6 +177,10 @@ Only `--play` runs code from the verified mission package.
   If a cached file fails verification, move that file out of the cache before fetching it again.
 - To inspect the inventory, run `python3 -B tools/stargrim/intake.py --list`.
   To test the loader without media or network access, run `python3 -B tools/stargrim/test_intake.py`.
+- Side by side with ChatGPT's build at 1280×720, the beats from the search to the extract differ in under 0.3% of
+  their pixels. The title and the crossing differ where the film plays in real time, the account screen where its
+  words are Stargrim's own, and the survey by about a tick, its cause unchecked. The boss, the meeting and the orbit
+  were not compared. Other shapes than 16∶9 have no reference to hold to: ChatGPT drew only 16∶9.
 
 ## Check the launcher
 
