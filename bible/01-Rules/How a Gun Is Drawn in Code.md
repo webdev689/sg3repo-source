@@ -20,22 +20,26 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 3. **Few and bold.** A part smaller than a pixel is made larger or left out. Four big ribs read as ribs; a dozen small
    ones turn to speckle.
 4. **One accent colour for each maker.** The ordnance weapons have brass and amber. Dorset's guns have violet and no
-   gold, in the colours [[How Dorset's Guns Are Shaded]] gives. The accent is a trim, and the gun is its metal.
+   gold, in the colours [[How Dorset's Guns Are Shaded]] gives. Crimson's have a lit red on dark grey. The accent is a
+   trim, and the gun is its metal. Two makers' guns of one kind never look alike, in shape as in sight
+   ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]).
 5. **One showpiece on each gun.** The Flamethrower has its dial and the Lobber its drum. The owner chooses it.
 6. **The aimed view is the gun's own model, seen square on by an eye close behind the sight**
    ([[The Aimed Views Are the Gun Itself, Seen Close and Clean]]). The light comes from its shape, in 8 whole tones, and
    only the glass and what is lit on it are placed by the pixel. It is cut as hard as the ready view: flats and not
    fades, black between parts, a lit lip under every cut ([[The Aimed View Is Cut as Hard as the Ready View]]). Edges
-   and faces are clean, with no grit on them. An edge that runs along the gun points to the crosshair.
+   and faces are clean, with no grit on them. An edge that runs along the gun points to the crosshair. No hand shows,
+   but for a handgun's two. An iron sight is thin and open, and hides little of what is aimed at.
 7. **The ready view is the reload's own gun** ([[The Ready View Is the Reload's Own Gun]]): the same model, in the same
    light, as large as it is there. It stands upright with its barrel at the crosshair, and its stock shows. Nothing is
    painted over it, and its ironsights least of all.
-8. **The inventory picture is the gun square from the right,** each part as big as it is on the gun, and the barrel and
-   what is on it along the bore ([[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]]). A gun's
-   picture is a list of its parts, each made of the kit's plates, tubes, slots, bolts and rails, which all take one
-   light: a worn top edge, a flat face in two or three tones, a dark foot. No speckle and no fades. The small picture,
-   64 by 28, is made from the same parts at that size, and is never the large one shrunk. A gun without its own gets one
-   from its model.
+8. **The inventory picture is the gun's own model, square from the right,** with the parts it has on, each as big as it
+   is on the gun ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]). One light falls on them
+   all: a worn top edge, a flat face in two or three tones, a dark foot. No speckle and no fades. The small picture, 64
+   by 28, is taken from the model at that size, and is never the large one shrunk. Each part has a picture of its own
+   too.
+9. **A gun is slim in the hand.** The ready view looks almost straight down it, where width is most of what is seen. The
+   M16 is the measure.
 
 ## A gun that takes parts
 
@@ -98,8 +102,8 @@ to build, look at, check and add one.
 ## How it moves
 
 1. **A move turns the model in front of the camera** and draws it again for each picture, in the same light. A picture
-   is never turned, squeezed or slid to make a move. The kick and the run alone are shifts of the picture, and are the
-   game's own.
+   is never turned, squeezed or slid to make a move. The run and a long gun's kick alone are shifts of the picture, and
+   are the game's own. A handgun turns up too far for that, so its kick is the model turned.
 2. **The left hand goes from the owner's own hold to the magazine and back.** While it has the magazine, the two move as
    one. The right hand stays on the grip, its thumb over it and its fingers round the front, and is seen when the gun
    tilts. A magazine in the hand has the design of its inventory picture, from its top down
@@ -166,8 +170,8 @@ Perspective is checked on the model, as the kit does. The approved pictures of a
 pixel without being asked for is named. Every inventory picture a gun can have, large and small, is looked at too: none
 may run into its frame, come apart, sit off the bore or go outside Dorset's share of violet.
 
-The Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. The rifle, Barrage, the
-sniper and the kit are in `tools/guns/`, where ChatGPT improves them
+The Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. The kit, and Dorset's and
+Crimson's ten guns, are in `tools/guns/`, where ChatGPT improves them
 ([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]).
 
 Links: [[Every Weapon Is Seen From One Permanent View]], [[The Aimed Views Are the Gun Itself, Seen Close and Clean]],
@@ -177,4 +181,5 @@ Links: [[Every Weapon Is Seen From One Permanent View]], [[The Aimed Views Are t
 [[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]],
 [[The Whole Arm Is Drawn, and Always Runs Off the Bottom]], [[Barrage's Reload Follows the Owner's Clip]],
 [[Longwatch Is Drawn in Code, and Aims Through a Black Cross]],
+[[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]],
 [[ChatGPT Improves the Guns Drawn in Code, From the Repository]], [[How the World Is Drawn]]

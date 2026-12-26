@@ -19,6 +19,9 @@ and the handle look right:
 
 > "Approve both"
 
+The pictures have since been replaced by ones taken from each gun's own model
+([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]). What it says of the carry handle holds.
+
 ## What it settles
 
 - Both guns' inventory pictures are drawn anew, and every sight, barrel, grip and magazine on them. These replace the

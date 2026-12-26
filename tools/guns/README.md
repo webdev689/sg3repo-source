@@ -50,7 +50,7 @@ absent from the first-person bake. To refresh these three profiles and their par
 
 - `out/inventory/<gun>/<sight>-<barrel>-<grip>-<mag>-<width>.png` holds the transparent factory images.
 - `out/attachments/manifest.json` maps each gun and slot to the shared fitting IDs and both PNG paths. An empty
-  position means the bare mount. Longwatch's first position is the fitted scope. Marshal's two cassettes follow
+  position means the bare mount. Longwatch's first position is the fitted scope. Marshal's two cylinders follow
   the frame. Crimson uses fixed thermal cores. Handguns keep their integral sights.
 - `kit/crimson-sights.js` defines Claret's glass for the foundry. Dorset shares the original `kit/parts` sights.
 - `page/guns/` holds generated programs, including the interactive paint layers and inventory buttons.
@@ -96,7 +96,7 @@ aimed views, both hands, the reload, the colours and designs, the shot, and an i
 
 - `kit/`: `view.js` the one camera, for every weapon; `bake.*` the solid seen through it, 192 by 108, and 8 rows below
   the screen's edge; `form.js` the light on a gun in the hand; `ink.js` the pens for detail placed by hand; `aimed.js`
-  and `shade.js` the aimed views and their light; `planes.js` one tone to a plate, for a gun of flat plates; `film.js`
+  and `shade.js` the aimed views and their light; `planes.js` one tone to a plate, for the seven newest guns; `film.js`
   and `poses.js` the reload; `parts/` each part once, for every gun; `straight.js` the perspective check, which stops the
   build where a face that runs along the gun is not quite along the bore.
 - `page/`: the page, and in `src/` what it draws live: the hand (`skeleton.js`, `grip.js`, `gun.js`, `hand.js`,
