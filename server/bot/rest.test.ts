@@ -66,6 +66,10 @@ test('rest: every call carries the bot token, the User-Agent and a JSON body; th
   assert.match(headers['user-agent'] ?? '', /^DiscordBot \(https:\/\/[^,]+, \d+\)$/);
   assert.equal(headers['x-audit-log-reason'], 'spam%20%26%20scam');
   assert.equal(seen[0]?.body, '{"delete_message_seconds":0}');
+  await rest.post('/channels/333333333333333333/messages', {
+    embeds: [{ description: 'whole 🚀, cut 🚀'.slice(0, 15) }],
+  });
+  assert.equal(seen[1]?.body, '{"embeds":[{"description":"whole 🚀, cut "}]}', 'half a character is never sent');
   assert.equal(reasonHeader('x'.repeat(600)).length, 512);
   assert.equal(reasonHeader('half a pair \ud83d'), encodeURIComponent('half a pair \ufffd'), 'never thrown at');
 });

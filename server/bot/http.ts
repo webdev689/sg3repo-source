@@ -29,8 +29,14 @@ export function corsFor(vars: Vars, request: Request): HeaderSet {
   };
 }
 
+/** `body` as JSON, less the half of a character that words cut to a length can end in, which Discord may refuse. */
+export const jsonOf = (body: unknown): string =>
+  JSON.stringify(body, (_key, value: unknown) =>
+    typeof value === 'string' ? value.replace(/\p{Surrogate}/gu, '') : value,
+  );
+
 export function json(body: unknown, status = 200, headers: HeaderSet = {}): Response {
-  return new Response(JSON.stringify(body), {
+  return new Response(jsonOf(body), {
     status,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
   });
