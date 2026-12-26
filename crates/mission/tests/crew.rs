@@ -1,18 +1,23 @@
-//! Several commanders with one vehicle: its hull pays once for what hits it, however many it carries.
+//! Several commanders with one vehicle: its hull pays once for what hits it, however many it carries, and two that are
+//! called to one place come down side by side.
 mod common;
 
 use common::IDLE;
 use common::party::{Party, USE};
-use mission::ordnance::{ARTILLERY, BEAM, LOBBER, Landed, PANTHER, STRAFE};
+use mission::ordnance::{ARTILLERY, BEAM, LOBBER, Landed, MEERKAT_CANNON, PANTHER, STRAFE};
 use mission::vehicle::Vehicle;
 use mission::{Act, Command, Held};
 
-/// One of them throws a piece where they look.
-fn throw(party: &mut Party, seat: usize, piece: u32) {
+/// One of them throws a piece where they look: where its beacon is shown to land, or nothing where there is no room.
+fn throws(party: &mut Party, seat: usize, piece: u32) -> Option<[f64; 2]> {
     party.run.seen_by(seat, |run| run.support.calls.brought = [piece, 2, 3, 4]);
     party.play(&[], &[(seat, Act::Call { piece })]);
     party.command(seat, Command::Ordnance);
-    assert!(party.run.seen_by(seat, |run| run.support.flight.is_some()), "{piece} was not thrown");
+    party.run.seen_by(seat, |run| run.support.flight.map(|flight| [flight.x, flight.z]))
+}
+
+fn throw(party: &mut Party, seat: usize, piece: u32) {
+    assert!(throws(party, seat, piece).is_some(), "{piece} was not thrown");
 }
 
 fn look(party: &mut Party, seat: usize, yaw: f64) {
@@ -93,4 +98,57 @@ fn a_blast_and_a_burn_take_as_much_of_a_hull_however_many_ride_in_it() {
     }
     let lost = [1, 2, 3].map(shelled);
     assert!(alike(&lost), "a grenade: {lost:?}");
+}
+
+/// How far a hull that faces along the map reaches from its middle, east and south.
+fn spans(car: &Vehicle) -> [f64; 2] {
+    let [half, _, long] = car.frame.size();
+    if libm::sin(car.yaw).abs() < 0.5 { [half, long] } else { [long, half] }
+}
+
+#[test]
+fn two_vehicles_called_to_one_place_come_down_beside_each_other() {
+    let east = core::f64::consts::FRAC_PI_2;
+    for [one, two] in [[PANTHER, MEERKAT_CANNON], [MEERKAT_CANNON, PANTHER], [PANTHER, PANTHER]] {
+        for apart in [0, 5, 20, 40] {
+            // The first looks 30 m north. The second stands beside them, or looks across at it a little aside.
+            for (from, yaw) in [([1.5, 150.], 0.), ([-30., 123.7], east)] {
+                let mut party = Party::new(2, &[]);
+                for (seat, at, yaw) in [(0, [0., 150.], 0.), (1, from, yaw)] {
+                    party.put(seat, at);
+                    party.run.seen_by(seat, |run| (run.player.yaw, run.player.pitch) = (yaw, libm::asin(10. / 24.)));
+                }
+                let shown = throws(&mut party, 0, one).expect("there is room");
+                for _ in 0..apart {
+                    party.tick(&[]);
+                }
+                throw(&mut party, 1, two);
+                party.ticks(5., &[]);
+                let [first, other] = &party.run.vehicles[..] else { panic!("both land") };
+                let case = format!("{one} and {two}, {apart} ticks apart, the second at {yaw}");
+                let off = libm::hypot(first.x - shown[0], first.z - shown[1]);
+                assert!(off < 1e-9, "{case}: the first lands {off} m from where it was shown");
+                let ([wide, deep], [half, long]) = (spans(first), spans(other));
+                let gaps = [(first.x - other.x).abs() - wide - half, (first.z - other.z).abs() - deep - long];
+                assert!(gaps.iter().any(|&gap| gap > 0.9), "{case}: {gaps:?} between them");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_vehicle_with_no_room_beside_one_that_is_coming_down_is_not_thrown() {
+    for apart in [0, 5, 40] {
+        let mut party = Party::new(2, &[]);
+        for seat in 0..2 {
+            party.put(seat, [1.5 * seat as f64, 150.]);
+            party.run.seen_by(seat, |run| (run.player.yaw, run.player.pitch) = (0., libm::asin(-10. / 24.)));
+        }
+        throw(&mut party, 0, PANTHER);
+        for _ in 0..apart {
+            party.tick(&[]);
+        }
+        // Ten metres off, the second would have to land on the first or on whoever calls it.
+        assert_eq!(throws(&mut party, 1, PANTHER), None, "{apart} ticks apart");
+    }
 }

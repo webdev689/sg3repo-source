@@ -13,6 +13,7 @@ use crate::vehicle::crash::Ground;
 use crate::vehicle::drive::Controls;
 use crate::vehicle::roam::Roam;
 use crate::vehicle::{Frame, Vehicle};
+use alloc::vec::Vec;
 
 /// Seconds a vehicle takes to come down, as in the chase (`dropFrame.ts` draws it), and until its engine turns.
 const LANDS: f64 = 2.39;
@@ -61,7 +62,16 @@ impl Run {
     /// Where a vehicle thrown this far would stand: on open, level ground, walking the throw back toward its caller.
     pub(crate) fn level_ground(&self, arms: Arms, far: f64) -> Option<[f64; 2]> {
         let (me, land) = (self.player, self.land.as_ref()?);
-        let [half, _, long] = frame(arms).size();
+        let [half, ..] = frame(arms).size();
+        // Those on their way down, and those the other commanders have thrown sooner than this one: the first keeps its
+        // place, and whoever comes after looks for room beside it.
+        let mine = self.support.flight;
+        let others = self.squad.iter().flat_map(|squad| squad.commanders()).filter_map(|own| own.support.flight);
+        let sooner = others.filter(|other| mine.is_none_or(|mine| other.age > mine.age));
+        let thrown = sooner.filter_map(|other| Some((motor(other.slot)?, [other.x, 0., other.z], other.yaw)));
+        let falls = self.works.falls.iter().map(|fall| (fall.arms, fall.at, fall.yaw));
+        let hull = |(arms, at, yaw)| Vehicle::new(0, frame(arms), None, at, yaw);
+        let coming: Vec<Vehicle> = falls.chain(thrown).map(hull).collect();
         let mut distance = far;
         while distance >= NEAREST {
             let (x, z) = (me.x + distance * libm::sin(me.yaw), me.z - distance * libm::cos(me.yaw));
@@ -72,11 +82,8 @@ impl Run {
                 let ground = Ground::about(self, &car);
                 car.rest(&ground);
                 let level = car.motion.pitch.abs() < STEEP && car.motion.roll.abs() < STEEP;
-                let falls = self.works.falls.iter().all(|fall| {
-                    let [across, ahead] = car.local(fall.at[0], fall.at[2]);
-                    across.abs() > half * 2. + 1. || ahead.abs() > long * 2. + 1.
-                });
-                if level && falls && ground.bump(&car, None).is_none() {
+                let clear = !coming.iter().any(|other| car.crowds(other));
+                if level && clear && ground.bump(&car, None).is_none() {
                     return Some([x, z]);
                 }
             }
@@ -107,7 +114,7 @@ impl Run {
             let fall = self.works.falls.remove(index);
             self.lands(&fall);
         }
-        let called: alloc::vec::Vec<Vehicle> = self.vehicles.iter().filter(|car| car.roam.is_some()).copied().collect();
+        let called: Vec<Vehicle> = self.vehicles.iter().filter(|car| car.roam.is_some()).copied().collect();
         for car in called {
             if !car.alive() {
                 if car.wrecked.is_some_and(|at| now - at > BURNS) {
