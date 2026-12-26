@@ -46,11 +46,13 @@ function catalog() {
             part = choice.part.split(' ')[1];
             source = gun.mag ? 'guns/' + key + '/' + gun.mag.solid : 'kit/parts/mag.glsl';
             name =
-              foundry === 'Saturnian'
-                ? name + (key === 'thresher' ? ' drum' : ' cell')
-                : gun.pistol
-                  ? ['Six-round cassette', 'Nine-round cassette'][index]
-                  : name + ' magazine';
+              key === 'equinox'
+                ? ['Six-charge cylinder', 'Nine-charge cylinder'][index]
+                : foundry === 'Saturnian'
+                  ? name + (key === 'thresher' ? ' drum' : ' cell')
+                  : gun.pistol
+                    ? ['Six-round cassette', 'Nine-round cassette'][index]
+                    : name + ' magazine';
           } else {
             if (!part || (gun.pistol && slot !== 'barrel')) return null;
             if (slot === 'sight') {
@@ -107,6 +109,7 @@ const frames = {
   thresher: [26, 204, -203, -4],
   solstice: [45, 209, -199, -18],
   sickle: [53, 207, -96, -12],
+  equinox: [157, 261, -37, 37],
   breacher: [60, 170, -117, 0],
   marshal: [159, 274, -51, 28],
 };

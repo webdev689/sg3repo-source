@@ -151,16 +151,17 @@
       const q = at.R.map((r, i) => r[2] * depth + r[0] * lateral + r[1] * height + at.T[i]);
       return [OX + (F * q[0]) / q[2] + kick[0], CY - (F * q[1]) / q[2] + kick[1]];
     };
-  const { furrowPixels, thresherPixels, solsticePixels, sicklePixels, saturnianShot } = saturnianDischarge({
-    ramp,
-    lot,
-    held,
-    spritePixels,
-    nozzle,
-    OX,
-    CY,
-    put,
-  });
+  const { furrowPixels, thresherPixels, solsticePixels, sicklePixels, equinoxPixels, saturnianShot } =
+    saturnianDischarge({
+      ramp,
+      lot,
+      held,
+      spritePixels,
+      nozzle,
+      OX,
+      CY,
+      put,
+    });
   function claretShot(
     shots,
     { heavy, sniper, shotgun, concussion, pistol, quickdraw, at, tip, fire, aimed, marked, kick },
@@ -572,6 +573,7 @@
     thresherPixels,
     solsticePixels,
     sicklePixels,
+    equinoxPixels,
     claret: claretSide,
     claretPixels,
     sanguinePixels,

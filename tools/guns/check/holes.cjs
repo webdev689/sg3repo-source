@@ -41,6 +41,7 @@ async function inspect(dir, index, inspectGun) {
           'thresher',
           'solstice',
           'sickle',
+          'equinox',
         ])
           if (!names.includes(id)) throw new Error('Missing gun ' + id);
       }

@@ -9,7 +9,7 @@ the game's frame order. Each weapon has two frames. A separate test fixture stay
 | Heavy carbine | Barrage      | Sanguine  | Thresher  |
 | Sniper        | Longwatch    | Rouge     | Solstice  |
 | Shotgun       | Breacher     | Insurgent | Sickle    |
-| Handgun       | Marshal      | Carmine   | —         |
+| Handgun       | Marshal      | Carmine   | Equinox   |
 
 Read these first. They hold what the owner has settled, in the owner's words, and what has been turned down:
 
@@ -81,6 +81,28 @@ Run `node build.cjs sickle` after the initial bake. With the practice pack, use 
 for cue alignment, `node check/play.cjs sickle` for the range and `node check/rigid.cjs sickle` followed by
 `python3 check/rigid.py` for the three sights. The Sickle slot appears immediately after Solstice in the workbench.
 
+## Equinox
+
+High Caliber carries six charges and Quickdraw carries nine. Switching frames changes the visible cylinder as well as
+the firing rate and recharge time. Both hands stay on the grip. The cylinder slides out, turns through one third of
+a revolution and seats again. The upper bridge carries open irons and a broken ring that moves with the receiver.
+
+Use `node build.cjs equinox` after the first bake. Run `node check/fire.cjs equinox` for the first shot and both
+views. With the practice pack, use `node check/play.cjs equinox` to switch frames and `node check/rigid.cjs equinox`
+followed by `python3 check/rigid.py` to compare the sights and receiver under recoil.
+
+## Soldier sprites
+
+Use Node 24, Python 3.11 or later and the original `Stargrim-Armory-v13-Handguns-R5.html` from
+`tools/stargrim/packs.tsv`. Set `ARMORY` to its path. From this directory run `node field/build.cjs`, then
+`python3 -B field/actors.py "$ARMORY" --check`. The encoder checks the pack, projects the inventory solids into the
+R5 hand sockets and preserves the existing actor keys. Add `--samples` for 96 × 80 RGBA samples in the JSON output.
+The five Jovian weapons keep their native R5 sprites in this branch.
+
+The stock bank has a single Equinox key. It uses High Caliber by default. To render a separate Quickdraw chunk, use
+`python3 -B field/actors.py "$ARMORY" --key Equinox/0 --fit 0-0-0-1 --output out/field/quickdraw.bin`.
+Use `--output out/field/actors.bin` alone in place of `--check` to generate the full bank for review.
+
 ## Inventory
 
 `inventory.cjs` uses each receiver, fittings, magazines and their actual mount offsets. The camera looks at the side.
@@ -95,7 +117,7 @@ absent from the first-person bake. To refresh these three profiles and their par
 
 - `out/inventory/<gun>/<sight>-<barrel>-<grip>-<mag>-<width>.png` holds the transparent factory images.
 - `out/attachments/manifest.json` maps each gun and slot to the shared fitting IDs and both PNG paths. An empty
-  position means the bare mount. Longwatch's first position is the fitted scope. Marshal's two cylinders follow
+  position means the bare mount. Longwatch's first position is the fitted scope. The Marshal and Equinox cylinders follow
   the frame. Crimson uses fixed thermal cores. Handguns keep their integral sights.
 - `kit/crimson-sights.js` defines Claret's glass for the foundry. Dorset shares the original `kit/parts` sights.
 - `page/guns/` holds generated programs, including the interactive paint layers and inventory buttons.

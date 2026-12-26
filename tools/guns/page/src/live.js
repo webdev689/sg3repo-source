@@ -98,15 +98,18 @@ function carmineAim(k) {
     gap = CARMINE_BORE[1] - CARMINE_MARK[1];
   return { x, y, a, b, from: CARMINE_MARK, port: [x - b * gap, y + a * gap] };
 }
-// At the ready the gun itself is drawn kicked, so only its muzzle and the way the bore points are followed here.
-function carmineReady(k, at, tip) {
-  const home = stand().T,
-    to = stand(
-      jumped(
-        k,
-        at.T.map((v, i) => v - home[i]),
-      ),
+// The firing picture and the ports on its barrel turn about the same wrist.
+function handgunStand(k, at) {
+  const home = stand().T;
+  return stand(
+    jumped(
+      k,
+      at.T.map((v, i) => v - home[i]),
     ),
+  );
+}
+function carmineReady(k, at, tip) {
+  const to = handgunStand(k, at),
     bore = (s) => [tip, tip + 0.8].map((z) => seen(s, [0, 0, z])),
     way = ([p, q]) => Math.atan2(q[1] - p[1], q[0] - p[0]),
     rest = bore(at),

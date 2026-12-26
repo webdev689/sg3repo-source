@@ -311,13 +311,12 @@ function armoryRig(state) {
         }),
     );
   }
-  function prepareShot(seed, canvases = [$('ready'), $('aim')], close = state.near) {
+  function prepareShot(seed, canvases = [$('ready'), $('aim')], close = state.near, profile = recoilProfile()) {
     const variant = frame(),
       claret = hasVents(),
       quiet = !!KIT.barrel[fit.barrel].quiet;
     const ease = KIT.grip[fit.grip].kick || 1,
-      held = whole('ready'),
-      profile = recoilProfile();
+      held = whole('ready');
     const spacing = 60 / stats().rpm / (variant === 1 ? 2.25 : 1),
       count = heavy() ? (variant === 3 ? 8 : 3) : variant <= 3 ? (variant === 1 ? 3 : 5) : 1;
     const interval = 60000 / stats().rpm,
@@ -415,12 +414,12 @@ function armoryRig(state) {
     });
   const SILL = [60, 74, 89, 94],
     sill = () =>
-      foundry() === 'Saturnian'
-        ? [60, 74, 83, 92]
-        : gun().scope
-          ? [54 + gun().scope.glass[1], 74, 89]
-          : sidearm()
-            ? [72, 74, 89, 94]
+      sidearm()
+        ? [72, 74, 89, 94]
+        : foundry() === 'Saturnian'
+          ? [60, 74, 83, 92]
+          : gun().scope
+            ? [54 + gun().scope.glass[1], 74, 89]
             : rifle()
               ? [60, 74, 89, 91]
               : SILL,

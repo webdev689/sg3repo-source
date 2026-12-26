@@ -6,9 +6,11 @@ const { chromium } = require('playwright'),
 (async () => {
   const model = process.argv[2] || 'm16',
     solstice = model === 'solstice',
-    controlled = solstice || model === 'sickle',
+    pistol = ['equinox', 'marshal', 'carmine'].includes(model),
+    controlled = pistol || solstice || model === 'sickle',
     dpr = Number(process.env.RANGE_DPR || 1),
-    sights = solstice ? [0, 1, 2, 3] : [0, 1, 2],
+    sights = pistol ? [0] : solstice ? [0, 1, 2, 3] : [0, 1, 2],
+    run = { model },
     out = __dirname + '/../out/';
   // Only a completed run publishes its model. Never read a scope from
   // an earlier run if loading or capturing a sight fails.
@@ -66,6 +68,7 @@ const { chromium } = require('playwright'),
     // screenshots can skip a whole kick when the room renders in software.
     await p.keyboard.down('k');
     await p.waitForTimeout(1200);
+    if (pistol) run.arcs = await p.evaluate(() => WORKBENCH.recoilProfile().arcs[1]);
     await p.evaluate(() => {
       const hud = document.querySelectorAll('#range canvas')[1];
       const c = document.createElement('canvas');
@@ -74,9 +77,14 @@ const { chromium } = require('playwright'),
       const ctx = c.getContext('2d', { willReadFrequently: true });
       ctx.imageSmoothingEnabled = false;
       window.captureAim = () => {
-        const w = (hud.height * 16) / 9;
+        // The HUD is twice the room's size. Round in room pixels before
+        // doubling so a handgun's raised sight stays on the native grid.
+        const mark = WORKBENCH.mark,
+          scale = Math.ceil(hud.height / 2 / (108 - mark)),
+          x = 2 * Math.round(hud.width / 4) - 96 * scale,
+          y = 2 * Math.round(hud.height / 4) - mark * scale;
         ctx.clearRect(0, 0, 192, 108);
-        ctx.drawImage(hud, (hud.width - w) / 2, 0, w, hud.height, 0, 0, 192, 108);
+        ctx.drawImage(hud, x, y, 192 * scale, 108 * scale, 0, 0, 192, 108);
         return c.toDataURL().split(',')[1];
       };
     });
@@ -118,7 +126,7 @@ const { chromium } = require('playwright'),
   }
   try {
     for (const sight of sights) await capture(sight);
-    fs.writeFileSync(out + 'rg-run.json', JSON.stringify({ model }));
+    fs.writeFileSync(out + 'rg-run.json', JSON.stringify(run));
   } finally {
     await b.close();
     server.close();

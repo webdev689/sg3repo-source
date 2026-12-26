@@ -25,9 +25,9 @@ assert.deepEqual(
   Object.keys(icons),
   items.map((item) => item.id),
 );
-assert.equal(items.length, 55);
+assert.equal(items.length, 57);
 assert.equal(items.filter((item) => item.foundry === 'Dorset').length, 21);
-assert.equal(Object.keys(byGun).length, 14);
+assert.equal(Object.keys(byGun).length, 15);
 
 const seen = new Set();
 function checkImage(bytes, w, h, item) {
@@ -96,13 +96,13 @@ for (const item of items) {
 
 let mounts = 0;
 for (const [key, slots] of Object.entries(byGun)) {
-  const pistol = ['marshal', 'carmine'].includes(key);
+  const pistol = ['marshal', 'carmine', 'equinox'].includes(key);
   const expected = {
     sight: pistol ? [] : key === 'longwatch' ? [0, 1, 2] : ['rouge', 'solstice'].includes(key) ? [1, 2, 3] : [1, 2],
     barrel: [1, 2],
     grip: pistol ? [] : [1, 2],
     mag:
-      key === 'marshal'
+      key === 'marshal' || key === 'equinox'
         ? [0, 1]
         : ['m16', 'barrage', 'longwatch', 'breacher', 'furrow', 'thresher', 'solstice', 'sickle'].includes(key)
           ? [0, 1, 2]
@@ -122,6 +122,7 @@ for (const [key, slots] of Object.entries(byGun)) {
   }
 }
 for (const index of [1, 2]) {
+  assert.equal(byGun.equinox.barrel[index], byGun.furrow.barrel[index]);
   for (const key of ['barrage', 'longwatch', 'breacher']) assert.equal(byGun[key].sight[index], byGun.m16.sight[index]);
   for (const key of ['sanguine', 'rouge', 'insurgent'])
     assert.equal(byGun[key].sight[index], byGun.claret.sight[index]);

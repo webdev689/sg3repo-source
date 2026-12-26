@@ -9,15 +9,18 @@ const serve = require('../serve.cjs');
   });
   const { server, address } = await serve(require('node:path').join(__dirname, '../page'));
   try {
-    const inspect = (weapon) => {
+    const inspect = async (weapon) => {
       const { model, fit, whole, fired, muzzle, sill, recoilProfile } = WORKBENCH;
+      const initial = { ...fit };
       const check = (condition, failure) => {
         if (!condition) throw Error(failure + ' ' + JSON.stringify(fit));
       };
       check(model() === weapon, 'Missing ' + weapon);
       const lmg = weapon === 'thresher',
         sniper = weapon === 'solstice',
-        shotgun = weapon === 'sickle';
+        shotgun = weapon === 'sickle',
+        pistol = weapon === 'equinox';
+      const steps = pistol && (await WORKBENCH.opened());
       const shot = (ms) => [{ age: ms / 1000, seed: 4 }];
       const sprite = (ms, options = {}, pixelsFor = shoot[weapon + 'Pixels']) => {
         const pixels = new Map();
@@ -40,10 +43,15 @@ const serve = require('../serve.cjs');
           [0, 1].map(() => document.createElement('canvas')),
           false,
         );
-      if (sniper || shotgun) {
+      if (sniper || shotgun || pistol) {
         check(sprite(0) !== sprite(0, {}, shoot.furrowPixels), 'Carbine signature on ' + weapon);
         check(sprite(0) !== sprite(0, {}, shoot.thresherPixels), 'Heavy signature on ' + weapon);
-        if (shotgun) {
+        if (pistol) {
+          check(sprite(0) !== sprite(0, {}, shoot.sicklePixels), 'Shotgun signature on handgun');
+          check(sprite(0) !== sprite(0, { quickdraw: true }), 'Missing Quickdraw pulse');
+          check(!WORKBENCH.legal('sight', 1) && !WORKBENCH.legal('grip', 1), 'Unexpected handgun attachment');
+          check(WORKBENCH.mark === 62 && sill() === 72, 'Wrong handgun sight height');
+        } else if (shotgun) {
           check(sprite(0) !== sprite(0, {}, shoot.solsticePixels), 'Sniper signature on shotgun');
           const spread = (concussion) => {
             let reach = 0;
@@ -59,11 +67,13 @@ const serve = require('../serve.cjs');
         }
         fit.sight = sniper ? 3 : 0;
         const exposures = [];
-        for (const [frame, rpm] of (sniper ? [60, 96] : [78, 150]).entries()) {
+        for (const [frame, rpm] of (pistol ? [100, 150] : sniper ? [60, 96] : [78, 150]).entries()) {
           fit.frame = frame;
+          if (pistol) fit.mag = frame;
           const plan = prepare();
           check(plan.count === 1 && plan.spacing === 60 / rpm, 'Incorrect single-shot timing');
-          if (sniper) check(fired(0).powered === !frame, 'Wrong sniper frame');
+          if (pistol) check(fired(0).quickdraw === !!frame, 'Wrong handgun frame');
+          else if (sniper) check(fired(0).powered === !frame, 'Wrong sniper frame');
           else check(fired(0).concussion === !!frame, 'Wrong shotgun frame');
           // Each shot reuses the same storage. Retain the sight exposure
           // to catch a disconnected frame selector in the live compositor.
@@ -96,8 +106,9 @@ const serve = require('../serve.cjs');
       }
 
       let pictures = 0;
-      for (fit.frame = 0; fit.frame < 2; fit.frame++)
-        for (fit.sight = 0; fit.sight < (sniper ? 4 : 3); fit.sight++)
+      for (fit.frame = 0; fit.frame < 2; fit.frame++) {
+        if (pistol) fit.mag = fit.frame;
+        for (fit.sight = 0; fit.sight < (pistol ? 1 : sniper ? 4 : 3); fit.sight++)
           for (fit.barrel = 0; fit.barrel < 3; fit.barrel++)
             for (const aim of [0, 1]) {
               const view = fired(aim);
@@ -107,12 +118,18 @@ const serve = require('../serve.cjs');
               check(view.id === weapon && Number.isFinite(my), 'Missing discharge mount');
               for (const mode of ['loose', 'calm'])
                 check(!shoot(shot(0), { ...view, [mode]: true }).data.some(Boolean), 'Flash in ' + mode);
-              for (const ease of [1, KIT.grip[1].kick])
+              const profile = recoilProfile();
+              for (const ease of pistol ? [1] : [1, KIT.grip[1].kick])
                 for (const ms of [0, 20, 40, 60, 80, 100, 250]) {
-                  const profile = recoilProfile();
                   const age = lmg ? WORKBENCH.shotPhase(ms, fit.frame ? 80 : 250) : ms;
                   const kick = jolt(age, ease, profile)[aim ? 'drop' : 'kick'];
                   const [dx, dy] = kick;
+                  const cel = pistol ? carmineCel(ms) : 0;
+                  // The handgun draws a new picture at each wrist angle.
+                  // Test visibility against that exposure, including both hands.
+                  const jump = pistol && !aim && ms < 40 && 'jump' + CARMINE_JUMP[cel];
+                  const wrist = jump && WORKBENCH.moved(steps, [jump, 'in', 'own']).image.data;
+                  const [tx, ty] = jump ? seen(steps.stands[jump], [0, 0, view.tip]) : [mx + dx, my + dy];
                   const { width, data } = shoot(shot(ms), { ...view, kick });
                   let count = 0,
                     visible = 0,
@@ -122,8 +139,17 @@ const serve = require('../serve.cjs');
                     if (!data[i]) continue;
                     const x = ((i >> 2) % width) - shoot.SIDE - dx;
                     const y = Math.floor((i >> 2) / width) - dy;
-                    check(Math.hypot(x + 0.5 - mx, y + 0.5 - my) < 24, 'Stray shot');
-                    if (aim) {
+                    // Released flecks stay at the old muzzle while the wrists lift.
+                    const released = pistol && ms >= 40;
+                    check(
+                      Math.hypot(x + 0.5 - mx + (released ? dx : 0), y + 0.5 - my + (released ? dy : 0)) < 24,
+                      'Stray shot',
+                    );
+                    if (aim && pistol) {
+                      const arc = profile.arcs[1][cel];
+                      check(Math.hypot(x + dx + 0.5 - arc.x, y + dy + 0.5 - arc.y) > 5, 'Flash on moving handgun mark');
+                      check(Math.hypot(x + dx + 0.5 - 96, y + dy + 0.5 - WORKBENCH.mark) > 5, 'Flash on point of aim');
+                    } else if (aim) {
                       // The optic's lower edge is curved. Read the aperture at this column.
                       let edge = my;
                       if (fit.sight) {
@@ -140,9 +166,15 @@ const serve = require('../serve.cjs');
                     check(data[i - 2] >= data[i - 3] && data[i - 2] >= data[i - 1], 'Unexpected casing or flame');
                     if (data[i - 3] === 255) {
                       core++;
-                      if (Math.hypot(x + 0.5 - mx, y + 0.5 - my) <= 1) atTip++;
+                      if (Math.hypot(x + dx + 0.5 - tx, y + dy + 0.5 - ty) <= 1) atTip++;
                     }
-                    if (gun[4 * (x + y * 192) + 3] < 255) visible++;
+                    const [sx, sy] =
+                      pistol && aim
+                        ? profile.inverse(profile, cel, [x + dx, y + dy], true)
+                        : wrist
+                          ? [x + dx, y + dy]
+                          : [x, y];
+                    if ((wrist || gun)[4 * (sx + sy * 192) + 3] < 255) visible++;
                     count++;
                   }
                   if (fit.barrel === 1 || ms >= 100 || (aim && ms >= 40)) check(count === 0, 'Lingering discharge');
@@ -151,13 +183,17 @@ const serve = require('../serve.cjs');
                     check(visible > 0 && count < 100, 'Hidden or oversize flash');
                     if (ms === 0) check(core > 0, 'Missing hot core');
                     if (shotgun && !aim && ms === 0) check(atTip > 0, 'Flash misses the upper emitter');
+                    if (pistol && !aim && ms === 0) check(atTip > 0, 'Flash misses the handgun emitter');
                   }
                   pictures++;
                 }
             }
+      }
+      Object.assign(fit, initial);
       return pictures;
     };
-    for (const name of ['furrow', 'thresher', 'solstice', 'sickle']) {
+    for (const name of ['furrow', 'thresher', 'solstice', 'sickle', 'equinox']) {
+      if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
       const page = await browser.newPage();
       await page.addInitScript((model) => (localStorage.rifle2 = JSON.stringify({ v: 10, model })), name);
       await page.goto(address + 'index.html');

@@ -31,7 +31,7 @@
     ground = 1,
     near = false,
     fit = {
-      gun: Math.max(0, NAMES.indexOf('sickle')),
+      gun: Math.max(0, NAMES.indexOf('equinox')),
       sight: 0,
       barrel: 0,
       grip: 0,
@@ -48,6 +48,7 @@
     heavy = () => model() === 'sanguine' || model() === 'thresher',
     shotgun = () => model() === 'insurgent' || model() === 'sickle',
     sidearm = () => !!gun().pistol,
+    frameReservoir = () => sidearm() && !thermal(),
     hasVents = thermal;
   const frame = () => ((gun().variant || 0) & ~1) + fit.frame,
     stats = () => ARMORY.types[frame()];
@@ -274,14 +275,36 @@
       }
     }
   }
+  // A cold two-hand render can outlast the whole kick on a slow GPU. Build
+  // each wrist pose once per selection, before the audio clock can run.
+  // The workbench and the range wait on the same current selection.
+  let wrist;
+  function warmRecoil() {
+    if (!sidearm()) return recoilProfile();
+    if (wrist) return wrist;
+    const current = gun();
+    const pending = (async () => {
+      await opened(current);
+      if (wrist !== pending) return;
+      const profile = recoilProfile();
+      for (let i = 0; i < JUMPS.length; i++) {
+        if (wrist !== pending) return;
+        profile.frames(i);
+        if (i + 1 < JUMPS.length) await new Promise((done) => setTimeout(done));
+      }
+      return profile;
+    })();
+    wrist = pending;
+    return pending;
+  }
   async function burst() {
     cancelVent();
     const turn = (playing = ++sequence),
       stepped = hasVents() || foundry() === 'Saturnian';
     const startSound = window.armoryCue?.(frame(), 'fire', model());
-    if (sidearm()) await opened(gun());
+    const profile = await warmRecoil();
     if (turn !== playing) return;
-    const plan = prepareShot(performance.now() | 0);
+    const plan = prepareShot(performance.now() | 0, undefined, near, profile);
     const sound = await startSound;
     if (turn !== playing) return;
     if (sound) fireSound = sound(plan);
@@ -319,7 +342,7 @@
   const press = (box, i) => [...$(box).children].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
   function legal(k, i) {
     if (k === 'sight') return gun().pistol ? i === 0 : i === 3 ? rifle() : i >= 0 && i <= 2;
-    if (k === 'mag' && model() === 'marshal') return i === fit.frame;
+    if (k === 'mag' && frameReservoir()) return i === fit.frame;
     if ((k === 'grip' && gun().pistol) || (k === 'mag' && thermal())) return i === 0;
     return true;
   }
@@ -327,7 +350,7 @@
     playing = 0;
     cancelVent();
     for (const k of ['sight', 'grip', 'mag']) {
-      if (k === 'mag' && model() === 'marshal') fit.mag = fit.frame;
+      if (k === 'mag' && frameReservoir()) fit.mag = fit.frame;
       if (!legal(k, fit[k])) fit[k] = 0;
       const list = $('fit-' + k);
       Array.from(list.children, (el, i) => (el.disabled = el.hidden = !legal(k, i)));
@@ -370,9 +393,9 @@
       model() === 'solstice' ? 'Penumbra 2.25×' : model() === 'rouge' ? 'Ruby 2.25×' : 'Long 2.25×';
     $('fit-sight').children[2].textContent = beam ? 'Meridian 2×' : thermal() ? 'Garnet 2×' : 'Optic 2×';
     $('fit-sight').firstChild.textContent = gun().scope?.name || KIT.sight[0].name;
-    // Marshal pairs each cylinder with its frame. Show it on that choice.
+    // Each revolver pairs its cylinder with its frame. Show it on that choice.
     const slots = ['sight', 'grip', 'mag', 'barrel'];
-    if (model() === 'marshal') slots.push('frame');
+    if (frameReservoir()) slots.push('frame');
     for (const slot of slots) {
       const ids = globalThis.ATTACHMENTS?.byGun[model()]?.[slot === 'frame' ? 'mag' : slot];
       Array.from($('fit-' + slot).children).forEach((button, i) => {
@@ -405,6 +428,14 @@
     document.documentElement.style.setProperty('--scene', GROUNDS[ground][1]);
     keep();
     show();
+    wrist = undefined;
+    if (sidearm()) {
+      const selected = gun();
+      const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 16));
+      idle(() => {
+        if (gun() === selected && !playing) warmRecoil();
+      });
+    }
     dispatchEvent(new Event('gun'));
   }
   const button = (box, text, go, colour) => {
@@ -430,7 +461,7 @@
       const b = button('fit-' + k, q.name, () => {
         if (k === 'gun') {
           if (fit.gun !== i) {
-            if (model() === 'marshal') fit.mag = 0;
+            if (frameReservoir()) fit.mag = 0;
             if (longGlass(NAMES[i])) fit.sight = 3;
             fit.frame = (q.variant || 0) & 1;
           }
@@ -553,6 +584,7 @@
   $('reload').onclick = () => play(reel());
   window.WORKBENCH = {
     CALM,
+    warmRecoil,
     recoilProfile,
     get mark() {
       return sidearm() ? 62 : 54;

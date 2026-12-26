@@ -57,7 +57,7 @@ function rifleTrim(grid) {
   dorsetTrim(grid);
 }
 
-async function capture(id) {
+function partsOf(id) {
   const dir = 'guns/' + id + '/',
     gun = require(here(dir, 'gun.js'));
   const rifle = ['m16', 'longwatch', 'barrage'].includes(id);
@@ -86,8 +86,8 @@ async function capture(id) {
     box: [-0.21, -0.32, -0.55, 0.21, 0.21, 1.5],
     f: 134,
   };
-  const layers = {};
-  async function layer(key, file, defines = {}, mount = [0, 0, 0]) {
+  const parts = {};
+  function layer(key, file, defines = {}, mount = [0, 0, 0]) {
     const shader = [
       '#define CLOSE 1',
       '#define INSPECT 1',
@@ -96,13 +96,7 @@ async function capture(id) {
       ...(defines.RIFLE_PROFILE ? [read('kit/parts/rifle-grip.glsl')] : []),
       ...(file === dir + 'solid.glsl' ? sources(gun, file) : [file]).map(read),
     ].join('\n');
-    const [x, y, z] = mount;
-    const o = { ...pose, label: id + ' / ' + key, T: [-center + z, offset + y, -x] };
-    const batch = { id: key, shader, poses: [o] };
-    await bake(batch);
-    const points = surfaces(sample(batch, 0));
-    if (!points.length) throw Error('Missing solid ' + o.label);
-    layers[key] = { id: key, points };
+    parts[key] = { shader, mount };
   }
   // Longwatch's large factory brake comes off when a muzzle part is fitted.
   // Keep that choice independent of the scope or rail.
@@ -110,8 +104,8 @@ async function capture(id) {
     const key = rail ? 'rail' : 'iron';
     const defines = { RAIL: rail, MOVED: 1 };
     if (rifle || maker(id) === 'Saturnian') defines.RIFLE_PROFILE = 1;
-    await layer(key, dir + 'solid.glsl', defines);
-    if (id === 'longwatch') await layer(key + '-bare', dir + 'solid.glsl', { ...defines, FITTED_MUZZLE: 1 });
+    layer(key, dir + 'solid.glsl', defines);
+    if (id === 'longwatch') layer(key + '-bare', dir + 'solid.glsl', { ...defines, FITTED_MUZZLE: 1 });
   }
   for (const [key, seat] of Object.entries({
     dot: 'rail',
@@ -125,11 +119,11 @@ async function capture(id) {
     const part = gun.fittings?.[key];
     if ((key === 'scope' && !part) || (gun.pistol && seat !== 'muzzle')) continue;
     const mount = gun.mounts[part?.seat || seat] || (seat === 'light' ? gun.mounts.under : undefined);
-    await layer(key, part?.file || 'kit/parts/' + key + '.glsl', seat === 'muzzle' ? { SIDE: 1 } : {}, mount);
+    layer(key, part?.file || 'kit/parts/' + key + '.glsl', seat === 'muzzle' ? { SIDE: 1 } : {}, mount);
   }
   const count = gun.thermal ? 1 : gun.pistol ? 2 : 3;
   for (const [key, defs] of Object.entries(mags).slice(0, count))
-    await layer(key, gun.mag ? dir + gun.mag.solid : 'kit/parts/mag.glsl', defs, gun.mounts.well);
+    layer(key, gun.mag ? dir + gun.mag.solid : 'kit/parts/mag.glsl', defs, gun.mounts.well);
   const rows = {};
   for (const sight of gun.pistol ? [0] : gun.fittings?.scope ? [0, 1, 2, 3] : [0, 1, 2])
     for (const barrel of [0, 1, 2])
@@ -143,12 +137,29 @@ async function capture(id) {
             Object.keys(mags)[mag],
           ].filter(Boolean);
           const key = [sight, barrel, grip, mag].join('-');
-          const scene = assemble(
-            keys.map((k) => layers[k]),
-            { ...pose, label: id + '/' + key },
-          );
-          rows[key] = sizes.map(([w, h]) => project(scene, w, h, detail));
+          rows[key] = keys;
         }
+  return { gun, pose, detail, parts, rows };
+}
+async function capture(id) {
+  const { pose, detail, parts, rows } = partsOf(id);
+  const layers = {};
+  for (const [key, { shader, mount }] of Object.entries(parts)) {
+    const [x, y, z] = mount;
+    const o = { ...pose, label: id + ' / ' + key, T: [pose.T[0] + z, pose.T[1] + y, -x] };
+    const batch = { id: key, shader, poses: [o] };
+    await bake(batch);
+    const points = surfaces(sample(batch, 0));
+    if (!points.length) throw Error('Missing solid ' + o.label);
+    layers[key] = { id: key, points };
+  }
+  for (const [key, keys] of Object.entries(rows)) {
+    const scene = assemble(
+      keys.map((k) => layers[k]),
+      { ...pose, label: id + '/' + key },
+    );
+    rows[key] = sizes.map(([w, h]) => project(scene, w, h, detail));
+  }
   return { R, rows };
 }
 async function write(id) {
@@ -170,7 +181,7 @@ async function write(id) {
   );
   console.log(id, Object.keys(bank.rows).length, 'loadouts at both native sizes');
 }
-module.exports = { capture, write };
+module.exports = { partsOf, capture, write };
 if (require.main === module)
   (async () => {
     for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.values(FOUNDERS).flat()) await write(id);

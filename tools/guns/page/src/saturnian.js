@@ -2,15 +2,20 @@
 // with a broader white face and a pair of swept vanes that break away.
 // Solstice pinches the two rail tips into a white line, then sheds two arcs.
 // Sickle opens a short fan from the upper emitter. Its lower jaw stays dark.
+// Equinox throws a broken crescent from its lower barrel as both wrists lift.
 function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put }) {
   const jade = ramp('000000 0d8068 14bc79 2cee86 68ffac b9ffd7 f3fff6 ffffff');
   const density = [0, 144, 218, 255, 255, 255, 255, 255];
 
   function pulse(shots, options, mark) {
     const { x, y, size, barrel, profile = 1, ports, rails, eye, kick = [0, 0] } = options;
-    const { heavy, impact, sniper, powered = true, shotgun, concussion } = options;
+    const { heavy, impact, sniper, powered = true, shotgun, concussion, pistol, quickdraw, arc } = options;
     let { dx, dy } = options;
     if (barrel === 1) return;
+    let charge = 1;
+    if (pistol && quickdraw) charge = 0.76;
+    else if (sniper) charge = powered ? 1.1 : 0.87;
+    else if (heavy) charge = impact ? 1.23 : 1.12;
     const len = Math.hypot(dx, dy);
     const axial = len ? held(0, 1, profile) : 0;
     dx = len ? dx / len : 1;
@@ -31,7 +36,6 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
       if (f >= 5) continue;
       const roll = (i) => lot(seed, i);
       const brake = barrel === 2;
-      const charge = sniper ? (powered ? 1.1 : 0.87) : heavy ? (impact ? 1.23 : 1.12) : 1;
       const flare = (0.89 + 0.22 * roll(0)) * (brake ? 0.75 : 1) * charge;
       const peak = f ? 5 : 7;
       if (eye >= 2) {
@@ -39,6 +43,19 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
         // lobes of the pulse are visible at the lower lip of the sight.
         if (f > 1) continue;
         for (const s of [-1, 1]) {
+          if (arc) {
+            // The emitter is hidden behind the slide. Let the tips of the
+            // crescent clear the cheeks of the moving notch on each side.
+            const side = (u, v) => [x + s * u * arc.a + v * arc.b, y + s * u * arc.b - v * arc.a];
+            const reach = (brake ? 6.8 : 5.4) * charge + 1.8 * roll(7 + s);
+            const lip = side(6, 1.6);
+            const mid = side(7 + reach * 0.53, 3 + roll(11 + s));
+            const end = side(7 + reach, 6.3 + 1.8 * roll(14 + s) - f);
+            line(lip, mid, peak - 1, peak);
+            line(mid, end, peak, 1);
+            if (!quickdraw && !f) line(mid, side(7 + reach * 0.81, 6.1), peak - 1, 3);
+            continue;
+          }
           // Follow the lower rim of both round lenses as the sight kicks.
           const radius = y - kick[1] - CY - 1;
           const side = (u, v) => {
@@ -106,7 +123,16 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
           line(along(0, s * width * 0.36), head, peak, 3);
           const r = flare * (f ? 0.61 : 0.47) * (0.86 + 0.25 * roll(12 + s));
           const c = along(hub, s * r);
-          if (shotgun) {
+          if (pistol) {
+            // The two ends of the ring curl forward and separate as it
+            // opens. Quickdraw spends less energy on the trailing edge.
+            const joint = along(hub - cross * r * 0.64, s * r * 0.71);
+            const tip = along(hub + r * (f ? 0.87 : 0.52), s * r * 0.84);
+            line(ridge, joint, peak, peak - 1);
+            line(joint, c, peak - 1, 4);
+            line(c, tip, 4, 1);
+            if (!quickdraw && !f) line(blink, joint, peak, 3);
+          } else if (shotgun) {
             // One connected white nose on Rifled. Concussion splits the
             // same pressure front into four short teeth to either side.
             const span = flare * (concussion ? 0.67 : 0.46) * (f ? 1.13 : 1);
@@ -186,12 +212,32 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
     spritePixels(pulse, jade, density, shots, { ...options, shotgun: true }, pixel);
   }
 
-  const emitters = { furrow: furrowPixels, thresher: thresherPixels, solstice: solsticePixels, sickle: sicklePixels };
+  function equinoxPixels(shots, options, pixel) {
+    spritePixels(pulse, jade, density, shots, { ...options, pistol: true }, pixel);
+  }
+
+  const emitters = {
+    furrow: furrowPixels,
+    thresher: thresherPixels,
+    solstice: solsticePixels,
+    sickle: sicklePixels,
+    equinox: equinoxPixels,
+  };
   function saturnianShot(shots, options) {
     const { at, tip, fire, aimed, marked, kick = [0, 0], id } = options;
     if (fire === 'none') return;
-    const project = nozzle(at, kick);
+    const pistol = id === 'equinox';
+    const cel = pistol ? carmineCel(1000 * shots.at(-1).age + 1e-6) : 0;
+    const arc = pistol && aimed ? CARMINE_KICK.arcs[1][cel] : null;
+    let project = nozzle(at, kick);
     const [x, y] = project(tip);
+    // The range supplies the rounded muzzle displacement. Turn the bore
+    // and the brake ports with the kicked model about that precise pixel.
+    if (pistol && !aimed) {
+      const pose = handgunStand(JUMPS[CARMINE_JUMP[cel]] || 0, at);
+      const [u, v] = nozzle(pose, [0, 0])(tip);
+      project = nozzle(pose, [x - u, y - v]);
+    }
     const [a, b] = project(tip + 0.8);
     const eye = aimed ? (marked ? 4 : aimed === 1.4 ? 2 : 3) : 1;
     const barrel = fire === 'sides' ? 2 : 0;
@@ -201,19 +247,20 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
     const rails = id === 'solstice' && !barrel && !aimed ? [-1, 1].map((s) => project(tip, 0, s * 0.033)) : null;
     // The mounted brake moves the exit farther from the camera. Project
     // the collar width and its span down the bore from the same exit.
-    const size = 2 * Math.abs(project(tip, 0.045)[0] - x);
+    const size = 2 * Math.abs(project(tip, pistol ? 0.036 : 0.045)[0] - x);
     const profile = Math.hypot(a - x, b - y) / size;
-    const view = { ...options, x, y, dx: a - x, dy: b - y, size, barrel, eye, ports, rails, kick, profile };
+    const view = { ...options, x, y, dx: a - x, dy: b - y, size, barrel, eye, ports, rails, kick, profile, arc };
     const pixels = emitters[id] || furrowPixels;
     pixels(shots, view, (i, j, r, g, b, alpha) => {
       const X = i + 0.5 - OX,
-        Y = j + 0.5 - CY;
-      const u = X - kick[0],
-        v = Y - kick[1];
-      if (X * X + Y * Y < 30 || u * u + v * v < (eye > 2 ? 100 : 30)) return;
+        Y = j + 0.5 - (arc ? CARMINE_MARK[1] : CY);
+      const u = X - (arc ? arc.x - CARMINE_MARK[0] : kick[0]),
+        v = arc ? j + 0.5 - arc.y : Y - kick[1];
+      const clear = arc ? 35 * (arc.a * arc.a + arc.b * arc.b) : eye > 2 ? 100 : 30;
+      if (X * X + Y * Y < 30 || u * u + v * v < clear) return;
       if (aimed && marked && Math.abs(u) < 7) return;
       put(i, j, [r, g, b], alpha);
     });
   }
-  return { furrowPixels, thresherPixels, solsticePixels, sicklePixels, saturnianShot };
+  return { furrowPixels, thresherPixels, solsticePixels, sicklePixels, equinoxPixels, saturnianShot };
 }

@@ -5,6 +5,8 @@ const { runInNewContext } = require('node:vm');
 const { missionFrom } = require('../../../client/src/rules/mission.ts');
 const { FOUNDRY_MODELS } = require('../../../shared/armory.ts');
 const { KIT } = require('../page/src/kit.js');
+const { stand } = require('../kit/view.js');
+const { carried } = require('../kit/poses.js');
 
 const read = (name) => readFileSync(__dirname + '/../page/' + name);
 const { types, founders } = runInNewContext(read('src/catalog.js') + '\nARMORY');
@@ -17,7 +19,7 @@ const { events, takes } = JSON.parse(sheet.toString('utf8', 4, pcm));
 // A light cell removes a quarter of the time, so a short gesture can
 // disappear. The first visible hold must be within one tick of its sound.
 function checkChargeFrames(weapon, moves, reload, charge) {
-  for (const scale of [1, 0.75]) {
+  for (const scale of weapon === 'Equinox' ? [1] : [1, 0.75]) {
     const ticks = Math.round(15 * reload * scale);
     const names = Array.from(
       { length: ticks },
@@ -46,6 +48,29 @@ function checkCues(weapon, variant, reload) {
     stages.map((stage) => 'Saturnian-' + source + '-' + stage),
   );
   assert.equal(fire[0][1], 0);
+  if (weapon === 'Equinox') {
+    const { pistol, moves } = require('../guns/equinox/gun.js');
+    assert.equal(pistol, true);
+    assert.equal(takes[weapon][1], 17040);
+    assert.equal(takes[weapon + '-cycle'][1], 3840);
+    assert.equal(fire[1][1], 142);
+    // Both hands stay wrapped around the grip. The cylinder stays on the
+    // moving axle through the third of a turn shared by both chamber counts.
+    let turn = 0;
+    for (const [pose, cell, hand] of moves.reload) {
+      assert.equal(hand, 'own', pose);
+      const { pull } = moves.poses[pose];
+      const g = stand(moves.poses[pose]);
+      const rotor = carried(g, moves.pulled[cell]);
+      assert(
+        rotor.T.every((v, i) => Math.abs(v - g.T[i] + pull * g.R[i][0]) < 1e-7),
+        pose + ' off axle',
+      );
+      turn = Math.max(turn, moves.pulled[cell][4]);
+    }
+    assert.equal(turn, 120);
+    checkChargeFrames(weapon, moves, reload, charge);
+  }
   if (weapon === 'Furrow') {
     assert.equal(takes[weapon][1], 6000);
     const marks = variant === 0 ? [178, 270, 622, 1150] : [181, 273, 630, 1165];
@@ -57,8 +82,6 @@ function checkCues(weapon, variant, reload) {
   if (weapon === 'Solstice') {
     assert.equal(takes[weapon][1], 11808);
     const moves = require('../guns/solstice/moves.js');
-    const { stand } = require('../kit/view.js');
-    const { carried } = require('../kit/poses.js');
     const pin = [0, -0.04, 0.182];
     const anchor = ({ R, T }) => R.map((row, i) => T[i] + row.reduce((s, c, k) => s + c * pin[k], 0));
     // The contact point stays captive in the front bearing even on the

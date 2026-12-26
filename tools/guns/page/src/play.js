@@ -110,9 +110,18 @@
       },
       fire = [r, a].map((l) =>
         CALM &&
-        ['furrow', 'thresher', 'solstice', 'sickle', 'sanguine', 'claret', 'rouge', 'insurgent', 'carmine'].includes(
-          WORKBENCH.model(),
-        )
+        [
+          'furrow',
+          'thresher',
+          'solstice',
+          'sickle',
+          'equinox',
+          'sanguine',
+          'claret',
+          'rouge',
+          'insurgent',
+          'carmine',
+        ].includes(WORKBENCH.model())
           ? picture(l)
           : picture(l, glow(l, 'fire')),
       ),
@@ -133,6 +142,8 @@
       const [p, l] = await film(c);
       reload.push([p, c[3], l]);
     }
+    const jolt = await WORKBENCH.warmRecoil();
+    if (old()) throw OLD;
     return {
       ready: ready[0],
       aim: aim[0],
@@ -141,7 +152,7 @@
       reload,
       live,
       beams,
-      jolt: WORKBENCH.recoilProfile(),
+      jolt,
       shot: (shots, aim, kick, loose) => shoot(shots, { ...views[+aim], kick, loose }),
       side: shoot.SIDE,
       quiet: KIT.barrel[fit.barrel].quiet,
@@ -156,7 +167,7 @@
     variant: variant(),
     sight: ['rouge', 'solstice'].includes(WORKBENCH.model()) ? [0, 1, 1, 2][fit.sight] : WORKBENCH.sightOf(),
     grip: fit.grip,
-    mag: WORKBENCH.model() === 'marshal' ? 0 : fit.mag,
+    mag: variant() >= 8 ? 0 : fit.mag,
   });
   const onStats = (s) => {
     $('stats').hidden = false;

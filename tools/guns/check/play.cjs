@@ -28,6 +28,7 @@ const { chromium } = require('playwright'),
     [1280, 900, 'thresher', 'thresher', 7152],
     [1280, 900, 'solstice', 'solstice', 11808],
     [1280, 900, 'sickle', 'sickle', 14304],
+    [1280, 900, 'equinox', 'equinox', 17040],
     [1280, 900, 'breacher', 'breacher', 12552],
     [1280, 900, 'marshal', 'marshal', 14640],
     [1280, 900, 'claret', 'claret', 17280],
@@ -100,6 +101,16 @@ const { chromium } = require('playwright'),
             ['sight', 2, own('36 rounds', '48 rounds', '4 rounds')],
           ]
         : {
+            equinox: [
+              [
+                ['frame', 1, '9 rounds'],
+                ['barrel', 2, '150 rounds a minute'],
+              ],
+              [
+                ['frame', 0, '6 rounds'],
+                ['barrel', 0, '100 rounds a minute'],
+              ],
+            ],
             sickle: [
               [
                 ['sight', 1, '100 damage'],
@@ -174,6 +185,11 @@ const { chromium } = require('playwright'),
       out[0] !== '5 rounds, 1.5 s reload, 78 rounds a minute, 100 damage, 34 m range, 100% recoil'
     )
       say.push('Wrong initial Rifled frame: ' + out[0]);
+    if (
+      model === 'equinox' &&
+      out[0] !== '6 rounds, 1.8 s reload, 100 rounds a minute, 75 damage, 31 m range, 100% recoil'
+    )
+      say.push('Wrong initial High caliber frame: ' + out[0]);
     // The workbench debounces a burst of clicks into one loadout. Verify
     // every slot and its expected stat after the room applies the change.
     for (const choice of choices) {
@@ -263,6 +279,7 @@ const { chromium } = require('playwright'),
     await p.keyboard.down('j');
     await p.waitForFunction((length) => heard.includes(length), shot, { timeout: 5000 }).catch(() => {});
     await p.keyboard.up('j');
+    if (model === 'equinox') await p.waitForFunction(() => heard.includes(3840));
     const heard = await p.evaluate(() => heard);
     if (!heard.includes(shot)) say.push('ITS SHOT IS NOT HEARD, but ' + [...new Set(heard)]);
     out.push('gun drawn ' + there + '%, shot heard ' + heard.filter((l) => l === shot).length + ' times');
@@ -344,8 +361,8 @@ const { chromium } = require('playwright'),
       await p.keyboard.up('j');
       await p.waitForTimeout(500);
       await p.keyboard.press('r');
-      // Sickle queues the recharge until the Rifled cooldown finishes.
-      const r = await film(model === 'sickle' ? 2000 : 1600);
+      // Sickle and Equinox queue the recharge until their cooldown finishes.
+      const r = await film(model === 'equinox' ? 2400 : model === 'sickle' ? 2000 : 1600);
       if (r < 4) say.push('THE RELOAD SHOWS ' + r + ' PICTURES');
       await p.keyboard.down('Shift');
       await p.keyboard.down('w');
