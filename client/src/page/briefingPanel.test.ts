@@ -250,10 +250,14 @@ test('the briefing identifies a fleet relay, a full watch or a blockade without 
   const first = panel({ fleet: task });
   assert.match(first, /Guard the relay at C/);
   assert.match(first, /Ends 02:00 UTC/);
-  assert.match(first, /Crimson <strong>1\/2.*Jovian <strong>0\/2/);
+  assert.match(first, /Crimson <strong>1\/2.*Jovian <strong>0\/2/s);
   assert.match(first, /Hold post C when you win, then extract/);
   assert.match(first, /Fleet relay/);
   assert.match(first, /Both sides must extract/);
+  assert.match(first, /Unopposed marks damage escorts only/);
+  const swing = panel({ fleet: { ...task, theirs: 2, theirRuns: 3 } });
+  assert.match(swing, /67%/);
+  assert.match(swing, /Next run with C · lead +Without C · trail/);
   assert.match(panel({ fleet: { ...task, ourRuns: 6 } }), /in 6[+] runs/);
   assert.doesNotMatch(first, /post:2/);
   assert.match(panel({ fleet: { ...task, job: 'raid' } }), /Raid the relay at C/);

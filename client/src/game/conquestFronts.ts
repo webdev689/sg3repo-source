@@ -311,8 +311,7 @@ export function assaults(
       if (from) assault(paint, from, [spot.x, spot.y], front.attacker, time, spot.mini ? 13 : spot.globe * 1.5 + 5);
     }
 }
-const stationed = (fleets: Fleets, world: string) =>
-  FACTIONS.filter((faction) => onStation(fleets[faction], world));
+const stationed = (fleets: Fleets, world: string) => FACTIONS.filter((faction) => onStation(fleets[faction], world));
 
 /** A ship in transit has left the last world reached. Only fleets on station mark the planet. */
 export function localFleet({ theater, world }: ChartState) {

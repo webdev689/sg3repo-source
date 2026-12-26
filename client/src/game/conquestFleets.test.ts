@@ -168,7 +168,10 @@ test('all four fleet rows, close, locate and the existing chart tools fit from p
       'East Pier, Nacre',
       '5h 30m',
       'Council / Invasion',
-      'Jovian 0/2    Crimson 1/2 in 1 run',
+      'Pending',
+      '0/2 · No runs',
+      '1/2 · 1 run',
+      'Next run with C · tie     Without C · trail',
       'Raid / Hold post C, win and extract.',
       '100%',
       '79%',
@@ -261,18 +264,24 @@ test('a live watch turns into control, a draw or a repair berth on new reports',
   };
   assert.ok(update({ ...battle, guard: 2 }, battle.hour + 1).includes('Guard complete / Awaiting result'));
   const tied = update({ ...battle, guard: 2, raid: 2, guardRuns: 4 }, battle.hour + 2);
-  assert.ok(tied.includes('Jovian 2/2 in 2 runs    Crimson 2/2 in 4 runs'));
-  assert.ok(tied.includes('Fewer extractions break the tie.'));
+  assert.ok(tied.includes('2/2 · 2 runs') && tied.includes('2/2 · 4 runs'));
+  assert.ok(tied.includes('Jovian leads on fewer extractions.'));
   assert.ok(update(battle, battle.ends).includes('Awaiting report'));
   assert.ok(update({ ...battle, winner: null }, battle.ends + 1).includes('Unopposed'));
   const win = update({ ...battle, raidRuns: 1, winner: 'Crimson' }, battle.ends + 1);
   assert.ok(win.includes('Crimson controls orbit') && win.includes('2h 0m'));
-  assert.ok(update({ ...battle, guard: 0, winner: null }, battle.ends + 1).includes('Orbit tied'));
+  assert.ok(update({ ...battle, guard: 0, winner: null }, battle.ends + 1).includes('No extractions'));
+  assert.ok(update({ ...battle, raid: 1, winner: null }, battle.ends + 1).includes('Orbit tied'));
+  const leading = update({ ...battle, raid: 2, raidRuns: 3 }, battle.hour + 1);
+  assert.ok(leading.includes('100%') && leading.includes('67%') && leading.includes('LEADS'));
+  assert.ok(leading.includes('Next run with C · lead     Without C · trail'));
+  const full = update({ ...battle, raid: 2, guard: 2 }, battle.hour + 1);
+  assert.ok(full.includes('Equal rates. Neither side leads.') && !full.includes('LEADS'));
   navigation.activate('dir-fleet-Saturnian');
   const docked = { ...fleets.Saturnian, at: 'juniper', route: [], until: battle.hour + 5 };
   state.theater = { ...theater, war: { ...war, fleets: { ...fleets, Saturnian: docked } }, hour: battle.hour + 2 };
   const { words } = screen(state);
-  assert.ok(words.includes('REPAIR') && words.includes('3h 0m') && words.includes('Repairing all three hulls.'));
+  assert.ok(words.includes('REPAIR') && words.includes('3h 0m') && words.includes('Repairing damaged hulls.'));
 });
 
 test('the world shortcut and chart marker show only forces in orbit and prefer the local pledge', () => {

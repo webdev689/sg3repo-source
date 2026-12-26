@@ -18,23 +18,40 @@ export function supplyCard(state: ChartState, tight: boolean, small: boolean) {
   if (!post) return null;
   const { owner, status, source, hours, staged, support, loads } = post;
   const threatened = status === 'linked' && source && !!fightAt(theater, source);
+  const fight = fightAt(theater, region);
+  const watching = war.orbits?.find((one) => one.region === region && one.front === fight?.front.opened);
+  const winner = watching?.winner;
+  const involved = pledge && fight && sideOf(fight.front, pledge);
+  const denied = involved && winner && winner !== pledge;
+  const escorted = winner === owner && loads === POST_LOADS && fight?.front.defender === owner;
   const ready = (status === 'linked' || status === 'orbital') && !threatened;
   const cut = status === 'cut';
-  const condition = {
-    linked: threatened ? 'Route at risk' : 'Supplied',
-    orbital: 'Orbital supply',
-    cut: source ? 'Route cut' : 'Isolated',
-    building: loads ? 'Building' : 'Unbuilt',
-    staged: 'Awaiting capture',
-  }[status];
+  const condition =
+    denied && owner === pledge
+      ? 'Blockaded'
+      : escorted
+        ? 'Escorted'
+        : {
+            linked: threatened ? 'Route at risk' : 'Supplied',
+            orbital: 'Orbital supply',
+            cut: source ? 'Route cut' : 'Isolated',
+            building: loads ? 'Building' : 'Unbuilt',
+            staged: 'Awaiting capture',
+          }[status];
   const lines = [];
   if (source) {
     const lead = cut ? 'Lost ' : threatened && pledge === owner ? 'Defend ' : 'From ';
     lines.push(lead + named(state, source));
   }
-  if (cut) lines.push('Supply resumes in ' + timeLeft(war.hour + hours - hour));
-  const fight = fightAt(theater, region);
-  if (pledge && fight && sideOf(fight.front, pledge)) {
+  if (cut) lines.push('Route restored in ' + timeLeft(war.hour + hours - hour));
+  if (watching && involved && winner) {
+    const end = Math.min(watching.until, fight?.front.ends ?? Infinity);
+    const time = hour < end ? timeLeft(end - hour) : 'Updating';
+    lines.push(winner + ' controls orbit · ' + time);
+    if (denied) lines.push('Flank blocked. Regular pads open.');
+    else if (escorted && cut) lines.push('Escort bypasses the cut.');
+  }
+  if (pledge && fight && involved) {
     if (owner !== pledge) lines.push(`Your loads on capture  ${staged}/${POST_LOADS}`);
     if (support) lines.push(support === region ? 'Check for a flank landing.' : 'Flank via ' + named(state, support));
     else if ((owner === pledge ? loads : staged) < POST_LOADS) {
@@ -43,7 +60,16 @@ export function supplyCard(state: ChartState, tight: boolean, small: boolean) {
     } else if (status === 'staged' || owner !== pledge) lines.push('Take the region to build.');
   }
   const step = tight ? 14 : small ? 16 : 20;
-  return { owner, loads, lines, condition, cut, ready, step, height: step * (3 + lines.length) };
+  return {
+    owner,
+    loads,
+    lines,
+    condition,
+    cut: !!denied || (cut && !escorted),
+    ready: !!escorted || ready,
+    step,
+    height: step * (3 + lines.length),
+  };
 }
 
 export function drawSupply(

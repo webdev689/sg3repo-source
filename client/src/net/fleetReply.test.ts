@@ -46,3 +46,24 @@ test('an invalid route, score, hull, winner, timed-out notification or duplicate
     undefined,
   );
 });
+
+test('a watch cannot be assigned to a different fleet, a broken flight or an impossible arrival time', () => {
+  const now = step(begin(480000), 480003);
+  const watch = now.orbits![0]!;
+  const party = now.fleets![watch.attacker];
+  const check = (change: object) =>
+    warOf({ ...now, fleets: { ...now.fleets, [watch.attacker]: { ...party, ...change } } });
+  assert.ok(check({})?.fleets);
+  for (const change of [
+    { front: watch.front - 1 },
+    { front: null, order: 'patrol' },
+    { at: 'tern', region: 'tern/cold-harbor' },
+    { until: now.hour - 1 },
+    { order: 'recovery' },
+    { order: 'defense' },
+    { until: now.hour + 2, route: [party.at === 'tern' ? 'nacre' : 'tern', party.at] },
+  ])
+    assert.equal(check(change)?.fleets, undefined);
+  const extra = { ...now.fleets, Unverified: { ...party, route: null } };
+  assert.equal(warOf({ ...now, fleets: extra })?.fleets, undefined);
+});

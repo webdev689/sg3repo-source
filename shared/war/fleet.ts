@@ -115,19 +115,28 @@ export function fleetResult(war: War, result: Result): { war: War; fleet?: Fleet
   const runs = orbit[field] ?? marks;
   const credit = fleet.secured === true;
   if (!credit && runs >= RUN_LIMIT) return { war, fleet: { job, marks, status: 'missed' } };
-  const next = marks + Number(credit);
-  const update = { ...orbit, [job]: next, [field]: Math.min(RUN_LIMIT, runs + 1) };
+  const next = afterExtraction(marks, runs, credit);
+  const update = { ...orbit, [job]: next.marks, [field]: next.runs };
   const orbits = war.orbits!.map((entry) => (entry === orbit ? update : entry));
   const awarded: FleetCredit = credit
-    ? { job, marks: next, status: 'scored' }
+    ? { job, marks: next.marks, status: 'scored' }
     : { job, marks, status: 'missed', countedRun: true };
   return { war: { ...war, orbits }, fleet: awarded };
 }
 
+/** The next successful extraction under the same rules for the live result and a planning forecast. */
+export function afterExtraction(marks: number, runs: number, secured: boolean) {
+  if (marks >= MARKS) return { marks, runs };
+  return { marks: marks + Number(secured), runs: Math.min(RUN_LIMIT, runs + 1) };
+}
+
+export const relayLead = (ours: number, runs: number, theirs: number, rivalRuns: number) =>
+  ours * rivalRuns - theirs * runs;
+
 /** An unanswered watch damages escorts, but cannot close a landing. Count captures per successful extraction
  *  through the second mark. Cross multiplication keeps a solo 1/1 tied with a perfect 2/2. */
 export function victor({ raid, guard, attacker, defender, raidRuns = raid, guardRuns = guard }: Orbit) {
-  const lead = raid * guardRuns - guard * raidRuns;
+  const lead = relayLead(raid, raidRuns, guard, guardRuns);
   return lead === 0 ? null : lead > 0 ? attacker : defender;
 }
 

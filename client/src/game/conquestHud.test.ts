@@ -328,6 +328,26 @@ test('the forward post follows deliveries and a cut route without moving the mis
     const severed = see(cut);
     assert.ok(severed.includes('Lost Lantern Shoal, Nacre') && severed.some((line) => line.startsWith('Route cut')));
     assert.ok(!severed.includes('Check for a flank landing.'));
+    const orbit = {
+      region,
+      front: HOUR_NOW,
+      hour: HOUR_NOW,
+      ends: HOUR_NOW + 6,
+      until: HOUR_NOW + 9,
+      attacker: 'Dorset',
+      defender: 'Crimson',
+      raid: 2,
+      guard: 1,
+      guardRuns: 2,
+    } as const;
+    const blockaded = see({ ...built, orbits: [{ ...orbit, winner: 'Dorset' }] });
+    assert.ok(blockaded.includes('Blockaded') && blockaded.includes('Flank blocked. Regular pads open.'));
+    assert.ok(!blockaded.includes('Supplied') && !blockaded.includes('Check for a flank landing.'));
+    const protectedPost = see({ ...cut, orbits: [{ ...orbit, winner: 'Crimson', guard: 2, raidRuns: 3 }] });
+    assert.ok(protectedPost.includes('Escorted') && protectedPost.includes('Escort bypasses the cut.'));
+    assert.ok(protectedPost.includes('Check for a flank landing.'));
+    const unrelated = see({ ...built, orbits: [{ ...orbit, front: HOUR_NOW - 1, winner: 'Dorset' }] });
+    assert.deepEqual(unrelated, ready);
   }
 });
 

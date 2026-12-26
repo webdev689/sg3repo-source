@@ -1,5 +1,7 @@
 // The ship log reads the latest campaign report. Only a jump confirmed by the accounts advances a fleet.
-import { CONTROL, fleetName, MARKS, RUN_LIMIT, type Fleet, type Order, type Orbit } from '../../../shared/war/fleet.ts';
+import { fleetName, type Fleet, type Order, type Orbit } from '../../../shared/war/fleet.ts';
+import { supportFor } from '../../../shared/war/supply.ts';
+import { drawRates, watchLines } from './fleetReadout.ts';
 import { FACTIONS } from '../../../shared/war/war.ts';
 import { target } from './conquestBallot.ts';
 import { chartAction, clamp, mast } from './conquestBars.ts';
@@ -41,43 +43,19 @@ function orderLine(fleet: Fleet) {
 
 function dispatch(state: ChartState, fleet: Fleet, battle?: Orbit) {
   const { war, hour } = state.theater!;
-  const { route, front, faction, order, at } = fleet;
+  const { route, front, faction, order, at, region } = fleet;
   if (route.length) {
     const leg = named(state, at) + ' to ' + named(state, route[0]!);
     const next = war.hour + 1 - hour;
     return [leg, next > 0 ? 'Next jump in ' + timeLeft(next) : 'Updating course', 'Fleets in transit cannot fight.'];
   }
   if (battle) {
-    const { attacker, defender, raid, guard, ends, winner, until } = battle;
-    const tally = (marks: number, runs = marks) =>
-      marks +
-      '/' +
-      MARKS +
-      (runs ? ' in ' + runs + (runs === RUN_LIMIT ? '+' : '') + (runs === 1 ? ' run' : ' runs') : '');
-    const score =
-      attacker + ' ' + tally(raid, battle.raidRuns) + '    ' + defender + ' ' + tally(guard, battle.guardRuns);
-    if (hour >= (winner === undefined ? ends : until)) return [score, 'Awaiting report', 'The last watch has ended.'];
-    if (winner === null && !!(battle.raidRuns ?? raid) !== !!(battle.guardRuns ?? guard))
-      return [score, 'Unopposed', 'Hull damage only. No flank blocked.'];
-    if (winner === null) return [score, 'Orbit tied', 'Neither side secured a blockade.'];
-    if (winner)
-      return [
-        score,
-        winner + ' controls orbit',
-        winner === defender ? 'Rival flank denied. Full post guarded.' : 'Rival flank denied on this front.',
-      ];
-    if (raid === MARKS && guard === MARKS)
-      return [score, 'Both fleets at full marks', 'Fewer extractions break the tie.'];
-    const ours = faction === attacker;
-    const job = ours ? 'Raid' : 'Guard';
-    return [
-      score,
-      (ours ? raid : guard) >= MARKS ? job + ' complete / Awaiting result' : job + ' / Hold post C, win and extract.',
-      'Better relay rate denies flanks for ' + CONTROL + 'h.',
-    ];
+    const active = war.fronts.find((one) => one.region === region && one.opened === front);
+    const escorted = !!active && supportFor(war, active, battle.defender) === region;
+    return ['', ...watchLines(battle, faction, hour, escorted)];
   }
   if (order === 'recovery')
-    return [orderLine(fleet), 'Repairing all three hulls.', 'Unavailable until repairs finish.'];
+    return [orderLine(fleet), 'Repairing damaged hulls.', 'Restores 25 points per hull each hour.'];
   if (front === null) return [orderLine(fleet), 'Awaiting a new assignment.', 'No active fleet objective.'];
   const rival = Object.values(war.fleets!).find(
     (one) => one !== fleet && one.region === fleet.region && one.front === front && one.route.length,
@@ -132,8 +110,8 @@ function hulls(ui: Paint, fleet: Fleet, { x, y, w, h }: Bounds) {
     const color = value <= 30 ? '#ff8976' : value < 70 ? gold : ice;
     const label = i === 0 ? 'Flagship' : 'Escort ' + i;
     const top = y + h * 0.35;
-    ui.text(label, left, top, size, text, 'signal', 'left', width * 0.59);
-    ui.text(value + '%', left + width, top, size, color, 'mono', 'right', width * 0.38);
+    ui.text(label + (value ? '' : ' / Out'), left, top, size, value ? text : color, 'signal', 'left', width * 0.63);
+    ui.text(value + '%', left + width, top, size, color, 'mono', 'right', width * 0.36);
     ui.rect(left, y + h * 0.67, width, 4, kit.line);
     if (value) ui.rect(left, y + h * 0.67, (width * value) / 100, 4, color);
   }
@@ -146,9 +124,12 @@ function activity(ui: Paint, state: ChartState, fleet: Fleet, { x, y, w, h }: Bo
     span = w - 2 * pad;
   const size = small ? 11 : 16,
     title = small ? 17 : 27;
+  const { war, hour: clock } = state.theater!;
+  const battle = war.orbits?.find((one) => one.region === fleet.region && one.front === fleet.front);
+  const extra = battle ? (small ? 26 : 47) : 0;
   const head = small ? 42 : 74,
     foot = small ? 90 : 150;
-  const base = y + h - foot;
+  const base = y + h - foot - extra;
   const field = { x, y: y + head, w, h: base - y - head };
   const { faction, route, until, region } = fleet;
   const place = target(state, region);
@@ -166,8 +147,6 @@ function activity(ui: Paint, state: ChartState, fleet: Fleet, { x, y, w, h }: Bo
   const tint = holderColor(faction);
   const badge = min(head * 0.73, w * 0.098);
   const nameX = left + badge + pad * 0.6;
-  const { war, hour: clock } = state.theater!;
-  const battle = war.orbits?.find((one) => one.region === region && one.front === fleet.front);
   const open = battle?.winner === undefined;
   const end = battle ? (open ? battle.ends : battle.until) : until;
   const remaining = end <= clock ? 'Updating' : timeLeft(end - clock);
@@ -197,12 +176,14 @@ function activity(ui: Paint, state: ChartState, fleet: Fleet, { x, y, w, h }: Bo
   ui.text(named(state, region), nameX, y + head * 0.73, size, tint, 'signal', 'left', left + span - width - nameX);
   ui.text(action, left + span, y + head * 0.32, size, muted, 'mono', 'right', width);
   ui.text(remaining, left + span, y + head * 0.73, size, gold, 'mono', 'right', width);
-  ui.gradient(x, base, w, foot, ...kit.nav);
+  ui.gradient(x, base, w, foot + extra, ...kit.nav);
+  const panel = base + extra;
   const lines = dispatch(state, fleet, battle);
-  ui.text(lines[0]!, left, base + foot * 0.14, size + 1, gold, 'mono', 'left', span);
-  ui.text(lines[1]!, left, base + foot * 0.35, title, text, 'display', 'left', span);
-  ui.text(lines[2]!, left, base + foot * 0.54, size, muted, 'signal', 'left', span);
-  hulls(ui, fleet, { x: left - 4, y: base + foot * 0.66, w: span + 8, h: foot * 0.31 });
+  if (battle) drawRates(ui, battle, { x: left, y: base + 3, w: span, h: extra + foot * 0.2 });
+  else ui.text(lines[0]!, left, base + foot * 0.14, size + 1, gold, 'mono', 'left', span);
+  ui.text(lines[1]!, left, panel + foot * 0.35, title, text, 'display', 'left', span);
+  ui.text(lines[2]!, left, panel + foot * 0.54, size, muted, 'signal', 'left', span);
+  hulls(ui, fleet, { x: left - 4, y: panel + foot * 0.66, w: span + 8, h: foot * 0.31 });
   ui.clip(null);
 }
 
@@ -226,6 +207,15 @@ function card(ui: Paint, state: ChartState, fleet: Fleet, { x, y, w, h }: Bounds
   const to = route.at(-1);
   const place = to ? named(state, at) + ' > ' + named(state, to) : named(state, at) + ' orbit';
   ui.text(place, left, y + h * 0.7, row, holderColor(faction), 'mono', 'left', span * 0.9);
+  if (h >= 52) {
+    const n = (span - 8) / 3;
+    for (const [index, integrity] of fleet.hull.entries()) {
+      const start = left + index * (n + 4);
+      ui.rect(start, y + h * 0.48, n, 3, kit.line);
+      const color = integrity > 50 ? ice : integrity ? gold : '#ff8976';
+      ui.rect(start, y + h * 0.48, integrity ? (n * integrity) / 100 : Math.min(n, 4), 3, color);
+    }
+  }
   if (chosen) ui.image('icon-forward', left + span - 5, y + h * 0.7, 12, 12, gold);
 }
 
