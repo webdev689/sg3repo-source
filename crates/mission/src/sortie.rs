@@ -196,8 +196,8 @@ impl Sortie {
             let mut camp = Camp::new(size, from.metres()?, from.metres()?, LEVELS[level].guards[size as usize]);
             for _ in 0..from.count(0, 4)? {
                 let at = [from.metres()?, from.metres()?];
-                // Like a gate's bars, it stops bodies and not rounds: those are for the nest itself.
-                camp.nests.push(camps::Nest::new(at, stand(at, camps::NEST, Solid::Gate)?));
+                // It stops bodies and not rounds: those are for the nest itself.
+                camp.nests.push(camps::Nest::new(at, stand(at, camps::NEST, Solid::Nest)?));
             }
             if (size == Size::Post) != camp.nests.is_empty() {
                 return None;

@@ -7,6 +7,7 @@ use common::country::{
 };
 use common::ground::{self, Bytes, Ground, Solid};
 use common::{FIRE, IDLE, PLAIN, Rig, ticks};
+use core::f64::consts::{FRAC_PI_2, PI};
 use mission::flicker::Flicker;
 use mission::json::{Value, parse};
 use mission::land::Land;
@@ -118,7 +119,7 @@ fn a_camp_put_away_and_come_back_to_has_who_was_left() {
 fn a_shot_near_a_camp_brings_it_and_one_far_off_does_not() {
     for (far, comes) in [(38., true), (70., false)] {
         let mut rig = deployed(3, 1);
-        stand(&mut rig, [LIGHT[0], LIGHT[1] + far], core::f64::consts::PI);
+        stand(&mut rig, [LIGHT[0], LIGHT[1] + far], PI);
         rig.tick(FIRE);
         let before = nearest(&rig);
         rig.ticks(ticks(6.), IDLE);
@@ -129,7 +130,7 @@ fn a_shot_near_a_camp_brings_it_and_one_far_off_does_not() {
 #[test]
 fn a_strike_from_orbit_brings_a_camp_a_shot_there_would_not() {
     let mut rig = deployed(3, 1);
-    stand(&mut rig, [LIGHT[0], LIGHT[1] + 70.], core::f64::consts::PI);
+    stand(&mut rig, [LIGHT[0], LIGHT[1] + 70.], PI);
     rig.run.support.calls.brought = [ARTILLERY, 2, 3, 4];
     rig.act(&Act::Call { piece: ARTILLERY });
     rig.tick(IDLE);
@@ -205,6 +206,51 @@ fn a_nest_stops_bodies_takes_rounds_and_goes_to_one_frag() {
     assert!(health(&rig) <= 0., "a frag at its foot left it standing");
     assert_eq!(number(&list(&list(&sortie(&rig), "camps")[2], "nests")[0], "left"), 0.);
 }
+/// Whether a creature three metres behind a nest gets to a soldier so far past it, `turn` round it.
+fn gets_past(rig: &mut Rig, [x, z]: [f64; 2], kind: Kind, turn: f64, far: f64) -> bool {
+    let (sin, cos) = (libm::sin(turn), libm::cos(turn));
+    stand(rig, [x + sin * far, z + cos * far], 0.);
+    let at = rig.run.spawn(kind, x - sin * 3., z - cos * 3., 0.);
+    let id = rig.run.host[at].id;
+    for _ in 0..ticks(30.) {
+        rig.run.host.retain(|foe| foe.kind == Kind::Nest || foe.id == id);
+        rig.tick(IDLE);
+        if rig.run.player.hp < 100. {
+            rig.run.host.retain(|foe| foe.kind == Kind::Nest);
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn a_nest_holds_nobody_up_and_its_ground_is_open_once_it_falls() {
+    let nest = [LIGHT[0] - 3., LIGHT[1] + 4.];
+    let mut rig = deployed(6, 1);
+    for kind in [Kind::Husk, Kind::Skitter] {
+        for far in [4., 8.] {
+            for step in 0..12 {
+                let turn = f64::from(step) * PI / 6.;
+                assert!(gets_past(&mut rig, nest, kind, turn, far), "{kind:?} at {turn}, {far} m past it");
+            }
+        }
+    }
+    let standing = |foe: &&mut Enemy| foe.kind == Kind::Nest && hypot(&[foe.x - nest[0], foe.z - nest[1]]) < 1.;
+    rig.run.host.iter_mut().find(standing).expect("the nest").hp = 0.;
+    rig.tick(IDLE);
+    stand(&mut rig, [nest[0], nest[1] + 8.], 0.);
+    let at = rig.run.spawn(Kind::Husk, nest[0], nest[1] - 3., 0.);
+    let id = rig.run.host[at].id;
+    let mut least = f64::INFINITY;
+    for _ in 0..ticks(5.) {
+        rig.run.host.retain(|foe| foe.id == id);
+        rig.tick(IDLE);
+        let foe = &rig.run.host[0];
+        least = min(least, hypot(&[foe.x - nest[0], foe.z - nest[1]]));
+    }
+    assert!(least < 0.5, "it goes round where the nest was, {least} m off");
+}
+
 
 #[test]
 fn nests_gone_a_camp_is_clear_and_leaves_supplies_and_its_job_is_done() {
@@ -227,7 +273,7 @@ fn nests_gone_a_camp_is_clear_and_leaves_supplies_and_its_job_is_done() {
 fn nests_hatch_more_only_while_their_camp_hunts() {
     let hatched = |fires: bool| {
         let mut rig = deployed(8, 2);
-        stand(&mut rig, [LIGHT[0], LIGHT[1] + 40.], core::f64::consts::PI);
+        stand(&mut rig, [LIGHT[0], LIGHT[1] + 46.], PI);
         for _ in 0..ticks(40.) {
             rig.run.player.hp = 100.;
             rig.run.host.retain(|foe| foe.kind == Kind::Nest || foe.t < 30. || foe.id % 2 == 0);
@@ -390,7 +436,7 @@ fn the_jobs_in_any_order_then_the_way_out() {
     let mut rig = deployed(11, 1);
     assert_eq!(exit(&rig), "locked");
     // A cell is carried with no running, and anything else done puts it down.
-    stand(&mut rig, [CELL[0], CELL[1] + 2.], core::f64::consts::FRAC_PI_2);
+    stand(&mut rig, [CELL[0], CELL[1] + 2.], FRAC_PI_2);
     swept(&mut rig, 0.7, USE);
     let cell = |rig: &Rig| list(&sortie(rig), "jobs")[2].clone();
     let held = |rig: &Rig| matches!(cell(rig).get("held"), Some(Value::Bool(true)));
