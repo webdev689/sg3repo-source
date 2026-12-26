@@ -272,7 +272,6 @@ impl Run {
         if self.land.is_none() {
             return;
         }
-        self.works.noises.clear();
         for mut strike in core::mem::take(&mut self.works.strikes) {
             strike.age += dt;
             let stood = self.health();

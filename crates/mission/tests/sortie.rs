@@ -13,7 +13,7 @@ use mission::json::{Value, parse};
 use mission::land::Land;
 use mission::maths::{hypot, max, min};
 use mission::operation::Operation;
-use mission::ordnance::ARTILLERY;
+use mission::ordnance::{ARTILLERY, MEERKAT_CANNON, PANTHER};
 use mission::parts::{Enemy, Frag, Status};
 use mission::sortie::{FORM, Sortie};
 use mission::squad::Kits;
@@ -140,6 +140,50 @@ fn a_strike_from_orbit_brings_a_camp_a_shot_there_would_not() {
     assert!(nearest(&rig) < before - 8., "{} {before}", nearest(&rig));
 }
 
+/// Whether the light camp hunts a commander in a vehicle `far` from its nearest, a second after they do this in it.
+fn hears(piece: u32, gunner: bool, held: Held, far: f64) -> bool {
+    let mut rig = deployed(3, 1);
+    // It comes down facing east, out of everyone's earshot.
+    stand(&mut rig, [LIGHT[0] + 85., LIGHT[1] + 40.], FRAC_PI_2);
+    rig.run.support.calls.brought = [piece, 2, 3, 4];
+    rig.act(&Act::Call { piece });
+    rig.tick(IDLE);
+    rig.command(Command::Ordnance);
+    rig.ticks(ticks(6.), IDLE);
+    let car = rig.run.vehicles[0];
+    stand(&mut rig, [car.x, car.z + car.frame.size()[0] + 1.], 0.);
+    if gunner {
+        rig.command(Command::SeatGun);
+    } else {
+        rig.ticks(ticks(0.5), USE);
+    }
+    rig.tick(IDLE);
+    let near = |foe: &&Enemy| foe.hp > 0. && hypot(&[foe.x - LIGHT[0], foe.z - LIGHT[1]]) < 40.;
+    let southmost = rig.run.host.iter().filter(near).max_by(|a, b| a.z.total_cmp(&b.z)).expect("a guard");
+    (rig.run.vehicles[0].x, rig.run.vehicles[0].z) = (southmost.x, southmost.z + far);
+    rig.tick(IDLE);
+    let hunted = |rig: &Rig| sortie(rig).get("hunted") == Some(&Value::Bool(true));
+    assert!(!hunted(&rig), "they know of it already");
+    rig.ticks(ticks(1.), held);
+    hunted(&rig)
+}
+
+#[test]
+fn a_vehicle_is_heard_by_its_engine_and_by_its_guns_and_not_while_it_stands_silent() {
+    let drive = Held { z: 1., ..IDLE };
+    for (piece, gunner, held, far, heard) in [
+        (PANTHER, true, IDLE, 33., false),
+        (PANTHER, true, FIRE, 45., true),
+        (PANTHER, true, FIRE, 55., false),
+        (PANTHER, false, drive, 33., true),
+        (PANTHER, false, drive, 40., false),
+        (MEERKAT_CANNON, false, FIRE, 64., true),
+        (MEERKAT_CANNON, false, FIRE, 76., false),
+    ] {
+        assert_eq!(hears(piece, gunner, held, far), heard, "{piece} at {far} m, {held:?}");
+    }
+}
+
 #[test]
 fn a_soldier_lying_low_is_made_out_from_half_as_far() {
     let noticed = |low: bool| {
@@ -206,6 +250,7 @@ fn a_nest_stops_bodies_takes_rounds_and_goes_to_one_frag() {
     assert!(health(&rig) <= 0., "a frag at its foot left it standing");
     assert_eq!(number(&list(&list(&sortie(&rig), "camps")[2], "nests")[0], "left"), 0.);
 }
+
 /// Whether a creature three metres behind a nest gets to a soldier so far past it, `turn` round it.
 fn gets_past(rig: &mut Rig, [x, z]: [f64; 2], kind: Kind, turn: f64, far: f64) -> bool {
     let (sin, cos) = (libm::sin(turn), libm::cos(turn));
@@ -250,7 +295,6 @@ fn a_nest_holds_nobody_up_and_its_ground_is_open_once_it_falls() {
     }
     assert!(least < 0.5, "it goes round where the nest was, {least} m off");
 }
-
 
 #[test]
 fn nests_gone_a_camp_is_clear_and_leaves_supplies_and_its_job_is_done() {

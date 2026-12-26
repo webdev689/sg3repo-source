@@ -422,6 +422,7 @@ impl Run {
         }
         self.attend(inputs.map(|input| input.is_some()));
         let prev = self.age;
+        self.works.noises.clear();
         self.t += DT;
         self.age += DT;
         self.end_shocks();

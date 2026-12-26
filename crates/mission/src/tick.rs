@@ -48,6 +48,7 @@ impl Run {
             return;
         }
         let prev = self.age;
+        self.works.noises.clear();
         self.t += dt;
         self.age += dt;
         self.act += dt * self.quickness();

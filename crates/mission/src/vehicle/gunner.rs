@@ -11,6 +11,7 @@ use crate::operation::Operation;
 use crate::ordnance::blast::girth;
 use crate::parts::{Action, HitKind, Trace};
 use crate::run::Run;
+use crate::sortie::bands::SHOT;
 use crate::tables::Gun;
 use crate::traversal::Motion;
 
@@ -255,6 +256,11 @@ impl Run {
     pub(super) fn turret_shot(&mut self, car: &Vehicle, way: [f64; 3], reach: f64) {
         self.sound("turretShot");
         self.recoil = min(1., self.recoil + 0.34);
+        if car.roam.is_some() {
+            // It is heard as far as a rifle.
+            let [x, _, z] = car.muzzle();
+            self.works.noises.push(([x, z], SHOT));
+        }
         self.trace = Some(self.roof_round(car, way, reach));
     }
 
