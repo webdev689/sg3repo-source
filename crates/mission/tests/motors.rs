@@ -603,3 +603,40 @@ fn a_walker_astride_a_narrow_wall_can_be_walked_off_it_boosted_off_it_and_left()
     hold(&mut rig, USE, 0.6);
     assert!(state(&rig).get("ride").is_none(), "its pilot is sealed in");
 }
+
+#[test]
+fn a_walker_lost_in_mid_leap_comes_down_where_it_was_lost() {
+    let mut rig = seated(MASTIFF);
+    hold(&mut rig, AHEAD, 1.);
+    rig.command(Command::Jump);
+    hold(&mut rig, AHEAD, 0.5);
+    let high = car(&rig);
+    assert!(gauge(&rig, "contact") == 0. && high.y - LEVEL > 2.);
+    rig.run.vehicles[0].hp = 0.;
+    wait(&mut rig, 2.);
+    let wreck = car(&rig);
+    assert!(!wreck.alive() && (wreck.y - LEVEL).abs() < 0.05, "it hangs {} m up", wreck.y - LEVEL);
+    assert!((wreck.x - high.x).abs() < 0.2 && (wreck.z - high.z).abs() < 0.2);
+}
+
+#[test]
+fn a_hull_lost_at_a_run_stops_there_and_a_walker_puts_its_feet_down() {
+    for piece in [PANTHER, MASTIFF] {
+        let mut rig = seated(piece);
+        hold(&mut rig, AHEAD, 1.5);
+        let ran = car(&rig);
+        assert!(ran.motion.speed > 5.);
+        rig.run.vehicles[0].hp = 0.;
+        rig.tick(IDLE);
+        let lost = car(&rig);
+        wait(&mut rig, 2.);
+        let wreck = car(&rig);
+        assert_eq!([wreck.x, wreck.z, wreck.motion.speed], [lost.x, lost.z, 0.]);
+        assert!((ran.z - lost.z).abs() < 0.3 && (wreck.y - lost.y).abs() < 0.05);
+        if piece == MASTIFF {
+            assert!(matches!(chassis(&rig).get("legs"), Some(Value::Array(legs)) if legs[0].number() == Some(0.)));
+        } else {
+            assert_eq!([wreck.y, wreck.motion.pitch], [lost.y, lost.motion.pitch], "it lies as it was hit");
+        }
+    }
+}

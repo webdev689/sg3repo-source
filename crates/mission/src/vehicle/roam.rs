@@ -124,6 +124,12 @@ impl Roam {
         self.tumble.is_some_and(|tumble| tumble.rests)
     }
 
+    /// Whether a wreck of it has come to rest, on the ground or on its side.
+    pub(crate) fn lies(&self) -> bool {
+        let still = self.springs.contact > 0. && self.springs.vy == 0. && self.legs == [0.; 2];
+        self.tumble.map_or(still, |tumble| tumble.rests)
+    }
+
     /// Whether it is on its wheels, near enough still, for whoever would get in, get out or mend it.
     pub(crate) fn settled(&self, car: &Vehicle, pace: f64) -> bool {
         let speed = hypot(&[car.motion.speed, car.motion.slip]);
@@ -332,6 +338,17 @@ impl Vehicle {
         motion.slip -= power * sin * 0.62 * (1. - 0.75 * planted);
         motion.rates[0] = clamp(motion.rates[0] + power * cos * 0.78, -2.6, 2.6);
         motion.rates[1] = clamp(motion.rates[1] + power * sin * 0.92, -2.6, 2.6);
+    }
+
+    /// Lost: it stops where it is, and a walker's legs run down the pace it had.
+    pub(crate) fn halt(&mut self) {
+        let was = [self.motion.speed, self.motion.slip];
+        (self.motion.speed, self.motion.slip, self.motion.yaw_rate) = (0., 0., 0.);
+        let Some(roam) = &mut self.roam else { return };
+        roam.springs.vy = 0.;
+        if self.frame == Frame::Mastiff {
+            roam.legs = [0, 1].map(|i| roam.legs[i] + was[i]);
+        }
     }
 
     /// Set down on the ground as it stands, at rest.
