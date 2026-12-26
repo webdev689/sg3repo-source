@@ -86,10 +86,15 @@ impl Sortie {
             let band = &self.bands[roam.band];
             let since = ROUSED[usize::from(roam.band >= self.camps.len())];
             let able = foe.hp > 0. && foe.t > 0.5 && foe.kind == Kind::Husk && foe.flicker.is_none();
-            let free = foe.status != Status::Attack
-                && CALLS_FROM.contains(&apart(run.nearest_soldier([foe.x, foe.z]), [foe.x, foe.z]));
             let due = band.hunts(t) && !band.sent && band.tries < TRIES && t > max(band.roused + since, band.rallies);
-            (able && free && due).then_some((Call { id: foe.id, band: roam.band, left: CALLS }, foe.x, foe.z))
+            let at = [foe.x, foe.z];
+            // How far the nearest soldier is costs the most to ask, so it is asked last.
+            let near = || CALLS_FROM.contains(&apart(run.nearest_soldier(at), at));
+            (able && due && foe.status != Status::Attack && near()).then_some((
+                Call { id: foe.id, band: roam.band, left: CALLS },
+                foe.x,
+                foe.z,
+            ))
         });
         if let Some((call, x, z)) = caller {
             self.bands[call.band].tries += 1;
