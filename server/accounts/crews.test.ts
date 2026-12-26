@@ -174,6 +174,26 @@ test('what became of those a mission took is settled once, and a drill is learne
   assert.equal((await crew({ desk: 'quarters', order: { ...order.order, drills: ['Rest'] } })).status, 400);
 });
 
+test('a crew with a long memorial still has its missions settled', async () => {
+  const { deps, id, crew, clock } = await world();
+  const kept = JSON.parse((await crew()).body['crew'] as string) as Roster;
+  const fallen = (serial: number): Roster['memorial'][number] => ({
+    ...{ id: `sabcdef-${serial}`, call: `Hinge-${serial}`, name: 'Theo Ward', faction: 'Jovian', seed: 293654238 },
+    ...{ rank: 'Recruit', missions: 2, kills: 15, rescues: 0, at: clock.now, mission: `5fa90a69-6adb-${serial}` },
+    ...{ place: 'High Kite', cause: 'Rifle fire', survivors: [`sabcdeg-${serial}`], authors: [`sabcdeg-${serial}`] },
+    messages: [`Finch-${serial} · I kept your place at the table. Nobody has sat in it, and nobody will.`],
+  });
+  kept.memorial = Array.from({ length: 2000 }, (_none, serial) => fallen(serial));
+  await deps.database.prepare('UPDATE crews SET body = ?1').bind(JSON.stringify(kept)).run();
+  const flown = sortie('after', [sent(kept.soldiers[0]!)], { at: clock.now });
+  assert.ok(
+    await pay(deps.database, id, savedGame(0), JSON.stringify({ alias: 'Mariner', credits: 0, sortie: flown })),
+  );
+  const { body } = await crew();
+  const after = JSON.parse(body['crew'] as string) as Roster;
+  assert.deepEqual([body['refused'] ?? null, after.reports[0]?.id, after.memorial.length], [null, 'after', 2000]);
+});
+
 test("a crew goes with its commander, whose slot's next one starts with none of it", async () => {
   const { ask, token, crew, save, rows, hiring } = await world();
   await save(file, 1);

@@ -179,7 +179,8 @@ Plan mission, over a region on the galaxy map, opens the planning screen at the 
   and one on somebody in the row beneath puts them on it, or swaps the two. Whoever recovers or has no weapon stays
   aboard. A commander with no crew goes down as the soldier of their file, alone.
 - **Lock in** closes the screen and the map, and opens the pads. Any change after it closes them until it is locked in
-  again. Ready on a pad counts three, which can be called off, and a hidden page calls it off too (`departure.ts`) and
+  again. Another landing site only looked at is locked in for nobody, and the one that was is again once the map is
+  left. Ready on a pad counts three, which can be called off, and a hidden page calls it off too (`departure.ts`) and
   tells the room so before it stops drawing. Who goes is read from the crew as it is then, so one hurt or unarmed since
   stays aboard.
 - A site's mission is the same all day, for anyone, until it is won (`missionSeed`).
