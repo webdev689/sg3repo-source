@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gunned, needs } from '../mission/mount.ts';
+import { hullGap } from '../mission/repairs.ts';
 import type { Run } from '../mission/run.ts';
 import { DriveCamera } from '../mission/scene/driveCamera.ts';
 import type { StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionInput } from '../rules/input.ts';
 import { controls, hear } from './controls.ts';
 import { broughtMission } from './deploymentForTests.ts';
+import type { FieldRun } from './menuState.ts';
 import { gearBeds, motorsHeard } from './motorTrack.ts';
 import { looksBehind, seatIn, seatOf } from './seatControls.ts';
 import { key, padOf, shellAt, VIEW } from './shellForTests.ts';
@@ -84,6 +86,23 @@ test('beside a Panther each key takes its own seat, and in one the same key or E
   );
   tick({}, 2, { acts: ['seatLeft'] });
   assert.equal(state().ride, undefined);
+});
+
+test('beside a damaged Panther, D-pad left takes the Repair Tool out as offered, and then the seat', () => {
+  const { state, tick, car } = beside('panther');
+  // Its doors reach a little further than the tool.
+  for (let i = 0; i < 60 && hullGap(car()!, state().p) > 1.5; i++) tick({ z: 1 });
+  for (const [hurt, held, does] of [
+    [true, false, 'utility'],
+    [true, true, 'seatLeft'],
+    [false, false, 'seatLeft'],
+  ] as const) {
+    const vehicles = state().vehicles!.map((car) => (hurt && car.roam ? { ...car, hp: car.full / 2 } : car));
+    const tool = { tool: true, utility: { item: { kind: 'repairTool' }, held }, vehicles };
+    const { shell } = shellAt('operation', { ...state(), ...tool } as unknown as Partial<FieldRun>, false);
+    controls(shell, padOf([14]));
+    assert.deepEqual(shell.take().acts, [does]);
+  }
 });
 
 test('a Panther with a rack has four seats and no gun, and says what is left on it', () => {

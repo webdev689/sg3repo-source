@@ -204,9 +204,15 @@ export function hatchHint(): Parameters<typeof hint> | undefined {
   }[hatch.does];
   // A damaged one can be mended first.
   const tool = toolUp(run) ? undefined : toolPrompt(run, touchMode, padMode);
+  // The pad's left takes the tool out before it takes a seat.
+  const left = hatch.left && !(tool && padMode);
   const gun = hatch.gun && hatch.does !== 'gun',
-    rear = (hatch.left || hatch.right) && hatch.does === 'wheel';
-  const [front, behind] = touchMode ? ['FRONT', 'RIDE'] : padMode ? ['RB', 'D-pad ← →'] : ['G', 'J K'];
+    rear = (left || hatch.right) && hatch.does === 'wheel';
+  const [front, behind] = touchMode
+    ? ['FRONT', 'RIDE']
+    : padMode
+      ? ['RB', tool ? 'D-pad →' : 'D-pad ← →']
+      : ['G', 'J K'];
   // With no turret the gunner's seat is one more to ride in.
   const rides = [gun && car.roam.supplies ? front : '', rear ? behind : ''].filter(Boolean).join(' ');
   const others = [

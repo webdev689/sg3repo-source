@@ -17,9 +17,10 @@ import { inCity } from './places.ts';
 import type { Asked } from './routes.ts';
 import type { Session } from './sessions.ts';
 
-/** The most a crew holds, characters of its JSON: a full armory and more than 2,000 of the fallen, of whom none is ever
- *  let go. A few of its characters take two or three bytes, and a row of the database holds 2,000,000 bytes. */
-export const CREW_MOST = 1_000_000;
+/** The most a crew holds, characters of its JSON, a few of them of more than one byte: a row holds 2,000,000 bytes. One
+ *  with every berth filled and every weapon bought is 15,000, and each of its fallen some 350 more.
+ *  shortcut: about 4,000 fallen fill it, and no mission settles after; give the memorial a table before then. */
+export const CREW_MOST = 1_500_000;
 /** How often an ask is done again as another of the same account's was kept meanwhile. */
 const TRIES = 3;
 

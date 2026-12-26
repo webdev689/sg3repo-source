@@ -207,7 +207,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]]). Both have the whole arm, held as the owner
   set it ([[The Whole Arm Is Drawn, and Always Runs Off the Bottom]]), and Barrage has a reload after the owner's clip
   ([[Barrage's Reload Follows the Owner's Clip]]), all approved. On a screen wider than 16 to 9 the stock ends in a
-  straight cut at the right in the reload, which is the next thing to mend. The next gun is the owner's to name.
+  straight cut at the right in the reload, which is still to mend. Barrage's violet is one thin line
+  ([[Barrage's Violet Is One Thin Line]]). The next gun is the sniper, without a bipod: the owner likes its first look,
+  and its magazines, reload, aimed view and inventory picture are still to come.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the

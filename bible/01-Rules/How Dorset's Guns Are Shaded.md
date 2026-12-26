@@ -38,9 +38,9 @@ The front sight's bead is white. The inventory picture may mix a step from the t
 
 | View | Its places |
 | --- | --- |
-| In the hand | The ring in front of the receiver, an inlay under the rear sight, two rings on the laser, and in a reload the magazine's rounds and foot |
+| In the hand | An inlay under the rear sight, two rings on the laser, and in a reload the magazine's rounds. The M16 has a ring in front of the receiver and a violet foot to its magazine; Barrage has one thin line along its top edge ([[Barrage's Violet Is One Thin Line]]) |
 | Aimed | The same inlay |
-| Inventory | The bolt, a plate in the stock's cheek and the cartridges, and on the M16 the ring and the magazine's foot |
+| Inventory | The bolt, a plate in the stock's cheek and the cartridges, on the M16 the ring and the magazine's foot, and on Barrage the line |
 
 ## How it is checked
 

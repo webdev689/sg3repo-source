@@ -63,6 +63,9 @@ wait ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Mi
 | Repair, while it stands | Hold X | Hold RB, or LB in a Meerkat | Fix |
 | Put it back on its wheels | R | R3 | Stuck |
 
+Beside a damaged Panther with a Repair Tool, the prompt has the pad's D-pad left take the tool out, and that is what it
+does. Once the tool is out, the same button takes the left seat.
+
 The view is always from outside ([[Vehicles Are Only Seen From Outside]]). Each gun's sight has two marks: the
 crosshair is where its gunner looks, and the ring is where a round fired now would land, however the hull stands. A
 Meerkat's ring turns green when they meet, and the Panther's goes.

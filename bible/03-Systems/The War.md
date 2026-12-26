@@ -95,8 +95,8 @@ In Conquest the side that controls the planet has 20 more reinforcements as well
   commanders' pledges over the rooms' own binding ([[The Shared Mission]]). A page cannot. Each mission has a name and
   counts once, however often it is told.
 - **A front that closed while a mission flew** is moved by nothing, and the page says so.
-- **The page** asks for the war on deck, each minute, and again after a mission. Until it is heard, or signed out, the
-  map says there is no report, every landing site has missions, and nothing counts.
+- **The page** asks for the war on deck and at the galaxy map, each minute, and again after a mission. Until it is
+  heard, or signed out, the map says there is no report, every landing site has missions, and nothing counts.
 
 ## Limits
 

@@ -148,6 +148,28 @@ test('whoever leads a Company chooses its mission, and locks it in once the room
   assert.deepEqual([briefing.locked, chart.landing, room.last.locked], [undefined, undefined, false]);
 });
 
+test('another site only looked at is not locked in for the rest, and the one that was stays so', async () => {
+  const room = new Room(),
+    { chart, shell, briefing, ask, map } = planning(room);
+  briefing.open(shell, site);
+  room.rally = rallyOf(1, [mate(1)], { planned: { ...planned, level: 1 } });
+  ask();
+  await map();
+  ask({ action: 'lock', squad: ['a'] });
+  assert.equal(room.last.locked, true);
+  const other = { at: 'juniper/sower-fen', world: 'Juniper', site: 'Sower Fen' };
+  briefing.open(shell, other);
+  assert.deepEqual([room.last.flight?.at, room.last.locked], [other.at, false]);
+  // The page says who stands there as it opens, and the room may have no mission for it.
+  ask({ action: 'stand', squad: ['a', 'b'] });
+  room.rally = rallyOf(1, [mate(1)], { planned: { ...planned, at: other.at }, refused: 'quiet' });
+  ask();
+  assert.equal(room.last.locked, false);
+  ask({ action: 'leave' });
+  const { flight, locked, squad } = briefing.tells(room.rally);
+  assert.deepEqual([flight?.at, locked, squad, chart.landing], [site.at, true, ['a'], site]);
+});
+
 test('the rest of a Company see the mission as it is chosen, and set who they take on it', async () => {
   const room = new Room(),
     { said, chart, shell, briefing, ask, map } = planning(room, { leads: false });

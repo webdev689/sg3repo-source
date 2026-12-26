@@ -419,7 +419,7 @@ export async function runGame(
           if (aboard) platform.menus({ kind: 'news', text: aboard });
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
-        missions.frame(!!deck && !navigating, seconds, choices);
+        missions.frame(!!deck, seconds, choices, navigating);
         missions.route.step(seconds);
         const run = shell.run;
         painting = false;
