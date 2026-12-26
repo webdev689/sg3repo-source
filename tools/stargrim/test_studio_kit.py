@@ -207,6 +207,12 @@ class StudioTests(unittest.TestCase):
         self.assertLessEqual({path.split("/")[0] for _, path, *_ in studio_kit.held(table)}, {
             "bulwark", "derived", "freesound", "homecoming", "mission", "motion", "studio"})
 
+    def test_first_person_arms_are_derived_from_the_mission_pack(self):
+        table = art.table(art.TABLE.read_text(encoding="utf-8"))
+        arms = [row for row in table if row[1].startswith("derived/arms/")]
+        self.assertIn("derived/arms/armory.json", {row[1] for row in arms})
+        self.assertFalse(studio_kit.held(arms))
+
     def test_a_shared_asset_has_one_bucket_object(self):
         studio_kit.stage(self.files, self.kit, self.stage)
         alias = ("another/name", *self.files[-1][1:])
