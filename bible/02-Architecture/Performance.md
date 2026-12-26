@@ -124,6 +124,10 @@ With crews who drive, observers and larger armies, a [[Conquest]] with nobody pl
 Grim, where it took 0.05 ms, and 0.16 ms on Hard. Ninety-nine ticks in a hundred are under 0.6 ms, and the worst took
 9 ms.
 
+The survey of the peaks around a mission, which the Fletcher flies by ([[Ordnance]]), makes a place's ground take 0.15
+to 0.25 s longer the first time, where it took 0.6 to 1.2 s, and up to 9 ms longer after that. Measured on seven places
+on a 4-core machine, each three times. What the rules read of the ground is 16 to 26 KB larger for it.
+
 Fletcher's pass over the yard, played the same way on a 4-core machine with nothing sent to its software GPU, 60
 frames a second with about 110 riflemen:
 
