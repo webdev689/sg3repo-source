@@ -371,17 +371,7 @@ export async function renderer(
     ground: (...corners) => ground(b.plain, ...corners),
     box: (...shape) => box(b.plain, ...shape),
     rod: (p, q, r, c, sides) => rod(b.plain, p, q, r, c, roundly(r, sides)),
-    tile(c, p, q, r, s, uv) {
-      const batch = group(b.tile, c);
-      if (!uv) return sheet(batch, p, q, r, s, WHITE);
-      const [left, top, right, bottom] = uv;
-      v(batch, p, WHITE, left, top);
-      v(batch, q, WHITE, right, top);
-      v(batch, r, WHITE, right, bottom);
-      v(batch, p, WHITE, left, top);
-      v(batch, r, WHITE, right, bottom);
-      v(batch, s, WHITE, left, bottom);
-    },
+    tile: (c, p, q, r, s, uv) => sheet(group(b.tile, c), p, q, r, s, WHITE, uv),
     sprite(c, x, y, z, w, h, deck, sway, went) {
       // A negative packed height flags flexible foliage without adding a second sprite batch.
       const size: Rgb = [w, sway && g.cam.atmosphere ? -h : h, 1];
@@ -404,24 +394,26 @@ export async function renderer(
     contact(x, y, z, across, depth, opacity = 0.56, sole, rise) {
       const batch = group(b.contact, sole?.[0] ?? null);
       const source: Rgb = sole ? [opacity, sole[1], sole[2] - 1] : [opacity, 0, -1];
-      const corner = (u: number, d: number) => {
+      const corner = (u: number, d: number): Point => {
         const [s, t] = [2 * u - 1, 2 * d - 1];
         const px = x + m.R[0] * s * across - m.R[2] * t * depth,
           pz = z + m.R[2] * s * across + m.R[0] * t * depth;
-        v(batch, [px, y + (rise?.(px, pz) ?? 0), pz], source, u, d);
+        return [px, y + (rise?.(px, pz) ?? 0), pz];
       };
       // As fine as `groundStamp` cuts a mark laid over the same ground.
       const cut = rise ? Math.max(1, Math.ceil(Math.max(across, depth) * 6)) : 1;
-      for (let j = 0; j < cut; j++)
+      /** The corners along one line of its cuts, which the parts on both sides of it share. */
+      const line = (d: number) => Array.from({ length: cut + 1 }, (_, i) => corner(i / cut, d));
+      let above = line(0);
+      for (let j = 0; j < cut; j++) {
+        const [t, d] = [j / cut, (j + 1) / cut],
+          below = line(d);
         for (let i = 0; i < cut; i++) {
-          const [l, r, t, d] = [i / cut, (i + 1) / cut, j / cut, (j + 1) / cut];
-          corner(l, t);
-          corner(r, t);
-          corner(r, d);
-          corner(l, t);
-          corner(r, d);
-          corner(l, d);
+          const at = [i / cut, t, (i + 1) / cut, d] as const;
+          sheet(batch, above[i]!, above[i + 1]!, below[i + 1]!, below[i]!, source, at);
         }
+        above = below;
+      }
     },
     glow: (...shape) => glow(b.glow, m, ...shape),
     overhead: (ships) => void (aloft = ships),

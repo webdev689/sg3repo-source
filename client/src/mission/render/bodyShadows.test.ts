@@ -49,7 +49,11 @@ test('only the active crops enter the light map, sharing the body upload and cle
 
 test('a contact shadow over uneven ground lies on it at every corner, and over level ground is one flat quad', async () => {
   const { g, passes } = await made();
-  const rise = (x: number, z: number) => 0.2 * x - 0.1 * z;
+  let asked = 0;
+  const rise = (x: number, z: number) => {
+    asked++;
+    return 0.2 * x - 0.1 * z;
+  };
   for (const over of [undefined, rise]) {
     g.begin(CAM, true);
     g.contact(2, 0.02, -8, 0.6, 0.3, 1, undefined, over);
@@ -57,6 +61,7 @@ test('a contact shadow over uneven ground lies on it at every corner, and over l
     const { vertices } = passes.at(-1)!.find((step) => 'vertices' in step)!;
     const { draw } = passes.at(-1)!.find((step) => 'draw' in step && step.draw !== 3) as { draw: number };
     assert.equal(draw, over ? 6 * 4 * 4 : 6);
+    assert.equal(asked, over ? 5 * 5 : 0, 'the ground is asked for once at each corner of its cuts');
     for (let i = 0; i < draw * 8; i += 8) {
       const [x, y, z] = vertices.data.slice(i, i + 3);
       assert.ok(Math.abs(y! - 0.02 - (over?.(x!, z!) ?? 0)) < 1e-6);
