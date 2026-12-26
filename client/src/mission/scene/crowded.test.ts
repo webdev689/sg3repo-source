@@ -194,6 +194,25 @@ test('what stands still on a mission is built once, and again only when it chang
   assert.ok(fight({ holder: 'theirs' }, 7) > 50, 'a post that is taken shows it');
 });
 
+test('of a camp’s nests, only the skins in view are built anew in a frame', () => {
+  const { g, drawn } = pen();
+  const beats = (...at: [x: number, z: number][]) => {
+    const nests = at.map(([x, z]) => ({ x, z, left: 1 }));
+    const camp = { x: 0, z: 0, size: 'nest', radius: 9, cleared: null, nests };
+    const sortie = { t: 5, jobs: [], camps: [camp], caches: [], finds: [], breach: null, exit: { phase: 'locked' } };
+    frame(g, { sortie });
+    drawSortie();
+    // What stands still of it is built by now.
+    drawn();
+    drawSortie();
+    return drawn();
+  };
+  const one = beats([0, -20]);
+  assert.ok(one > 60);
+  assert.equal(beats([0, -20], [0, 20], [-40, -5], [60, 9]), one, 'and none behind the eye or beside its view');
+  assert.equal(beats([15.5, -10]), one, 'one beside the view, whose glow shows in it');
+});
+
 test('of a long fight’s breaches, only the scars the ground still shows are kept', () => {
   const { g, keeps } = pen();
   const rest = { jobs: [], camps: [], caches: [], finds: [], call: null, exit: { phase: 'locked' } };

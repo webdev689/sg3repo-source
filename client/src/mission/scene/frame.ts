@@ -6,6 +6,7 @@ import type { GroundChart } from '../operations/groundChart.ts';
 import type { Aboard } from '../keel/keel.ts';
 import type { Wrist } from '../wrist.ts';
 import type { Camera, FieldG } from '../render/g.ts';
+import { basis, modelPlanes, zoom } from '../render/geometry.ts';
 import type { Prefs, Profile, Run } from '../run.ts';
 import type { RoadState } from '../../rules/vehicles.ts';
 import { edges, REF_SCREEN, type Edges, type Screen } from './screen.ts';
@@ -131,6 +132,9 @@ export function setFrame(frame: Frame): void {
 export function playable() {
   return !!run && stageOf(run.step).play && !run.paused && !run.dead && !frozen;
 }
+
+/** The sides of the view in this frame: what lies wholly outside them is not drawn at all. */
+export const viewSides = () => modelPlanes(g.cam, basis(g.cam), ...zoom(...(g.viewport?.() ?? [768, 432])));
 
 /** The player's distance to a point on the floor. */
 export const near = (x: number, z: number) => hypot(x - run.p.x, z - run.p.z);

@@ -46,7 +46,8 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   has no gun, whose picture is twice the size.
 - **Of a horde, only the bodies in view are posed.** On a mission a body casts no shadow but the one at its feet, so
   one out of view changes nothing the player sees. A soldier in the yard is drawn as far out of view as Raum's low sun
-  can throw his shadow into it.
+  can throw his shadow into it. A camp's nest beats, so its skin is made anew in each frame, and only while the nest is
+  in view.
 - **What stands still is built once.** On a mission the gates, the machine, the way out, the camps' growth, an open
   breach, the supply cases, the command posts and rubble that has come to rest are kept with `g.cache`, each built
   again only when it changes; so are the panels that still stand in the wreck and the yard, by stretches of 9 m. Drawn
