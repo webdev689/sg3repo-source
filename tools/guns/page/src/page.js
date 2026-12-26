@@ -31,7 +31,7 @@
     ground = 1,
     near = false,
     fit = {
-      gun: Math.max(0, NAMES.indexOf('undertow')),
+      gun: Math.max(0, NAMES.indexOf('horizon')),
       sight: 0,
       barrel: 0,
       grip: 0,

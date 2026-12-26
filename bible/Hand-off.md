@@ -34,16 +34,18 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
-- **Dorset's and Crimson's ten guns are drawn in code**, in `tools/guns/` with the kit that draws them, where ChatGPT
-  improves them ([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]). They are not in the game. The owner
-  has approved how all ten look, in the hand, aimed and in the inventory
-  ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]], [[How a Gun Is Drawn in Code]]). A
-  private page on claude.ai shows them. The older page, of the first three, has a play area that runs the game's own
-  rules; the ten have not been tried in one here since they were slimmed. Still open: the first three guns' fire, the
-  laser and Longwatch's second reload, which the owner has not spoken of by themselves
-  ([[A Coded Gun's Fire Is Drawn With It]], [[Longwatch Is Drawn in Code, and Aims Through a Black Cross]]); what the
-  barrels do; and the stock's straight cut at the right in a reload on a screen wider than 16 to 9. The page has not run
-  on a phone or a real graphics card.
+- **The coded guns go into the game next.** The owner's word on the hold, 2026-12-26: "The weapon work is in". Fifteen
+  are drawn in `tools/guns/`, Dorset's, Crimson's and Jovian's, in the hand, aimed, in the inventory and on the
+  soldier who carries them; Saturnian's five keep their finished art. Dorset's and Crimson's looks are the owner's
+  approved ones ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]],
+  [[How a Gun Is Drawn in Code]]). The mission still plays the older sheets, whose bank tells soldiers apart by weapon
+  and sight alone: to show each barrel, grip and magazine it needs a wider one. Still open: what the barrels do, and the
+  stock's straight cut at the right in a reload on a screen wider than 16 to 9.
+- **With them go the owner's approved drawings that are not in the repository yet**: the Honorblade's new model and
+  attacks, the choppier throws, and the hands that climb, take a ledge and hold the wrist map. Their sources are in
+  `bake/hands-sources.json` of the owner's private gun page on claude.ai. So are two new grenades, Inferno, which
+  spreads fire, and Vortex, which pulls enemies in. A soldier carries one kind of grenade in a mission. What each costs,
+  and how strong it is, is the owner's to say. The Gatling, the Flamethrower and the Lobber still show the old hands.
 - **How guns are going to change** is the owner's and Claude's to work out next, and is not settled.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. Still theirs
   to say: what Sol Court plays, and whether the boss's roar, slam and steps should be several recordings too.

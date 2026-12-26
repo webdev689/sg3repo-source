@@ -47,7 +47,7 @@ const pulled = {
   align: rock(lip, 8, 0.076),
   engage: rock(lip, 2, 0.023),
 };
-const move = { along: -12, round: 56, twist: 20, off: -2, arm: 12, fingers: 1 };
+const move = { along: -12, round: 56, twist: 62, off: -2, arm: 20, fingers: 1 };
 const clasps = [
   { gap: (q) => box(q, -0.018, 0.018, -0.19, -0.073, 0.052, 0.16, 0.004), mid: [0, -0.132, 0.106], move },
   {
