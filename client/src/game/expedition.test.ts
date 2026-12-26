@@ -244,6 +244,30 @@ const planned = { at: 'briar/walled-garden', kind: 'conquest', level: 1, drop: n
 const sides = { ours: 'Saturnian', theirs: 'Jovian', attacks: false, garrison: 'ours' } as const;
 const came = { number: 3, at: planned.at, moved: -0.06, bar: 0.38, settled: undefined };
 
+test('the war is asked after at the galaxy map too, where nobody stands ready on a pad', () => {
+  const asked: boolean[] = [];
+  const parts = {
+    ...{ platform: { menus: () => undefined }, shell: shellAt('orbit').shell, guns: KIT.guns, squad: null },
+    ...{ load: () => Promise.reject(new Error('not asked for')), file: () => null, options: () => ({}) },
+    ...{ chart: chartOf(), company: () => null, line: () => undefined, landed: () => undefined },
+    ...{ left: () => undefined, war: { frame: (onDeck: boolean) => void asked.push(onDeck) } },
+  };
+  const trip = new Expedition(parts as unknown as ConstructorParameters<typeof Expedition>[0]);
+  const stood: boolean[] = [];
+  Object.assign(trip.pads, { stands: () => true });
+  Object.assign(trip, { departure: { frame: (_seconds: number, stands: boolean) => void stood.push(stands) } });
+  trip.frame(true, 0, []);
+  trip.frame(true, 0, [], true);
+  trip.frame(false, 0, []);
+  assert.deepEqual(
+    [asked, stood],
+    [
+      [true, true, false],
+      [true, false, false],
+    ],
+  );
+});
+
 test('what a mission did to its front is told once, however often the room says it, and the war is asked after', () => {
   const said: MenuSaid[] = [];
   const squad = { rally: null as Rally | null, line: null, frame: () => undefined, leave: () => undefined };

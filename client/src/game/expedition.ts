@@ -191,14 +191,15 @@ export class Expedition {
     return next;
   }
 
-  /** Each frame, with whether the player is on the deck, where the war is asked after: the room is heard as long as
-   *  they plan a mission, stand ready for one or are on it, or are in a Company. */
-  frame(onDeck: boolean, seconds: number, choices: readonly Choice[]) {
+  /** Each frame, with whether the player is on the deck, where the war is asked after, and whether they are at its
+   *  galaxy map: the room is heard as long as they plan a mission, stand ready for one or are on it, or are in a
+   *  Company. */
+  frame(onDeck: boolean, seconds: number, choices: readonly Choice[], charting = false) {
     const { squad, line, war, shell } = this.parts;
     war?.frame(onDeck);
     // What the player locked in is no more to go by once somebody else leads them.
     if (!this.sets) this.briefing.unlock();
-    this.departure.frame(seconds, onDeck && this.pads.stands(shell), choices);
+    this.departure.frame(seconds, onDeck && !charting && this.pads.stands(shell), choices);
     this.listens();
     squad?.frame();
     // Elsewhere, a room out of reach for a while is nothing to read of.
