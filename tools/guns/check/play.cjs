@@ -4,208 +4,272 @@ const { chromium } = require('playwright'),
 (async () => {
   const { address, server } = await serve(require('path').join(__dirname, '../page')),
     b = await chromium.launch({
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+      executablePath: process.env.CHROMIUM,
+      args: [
+        '--disable-accelerated-2d-canvas',
+        '--disable-gpu-watchdog',
+        '--use-gl=angle',
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
+        '--ignore-gpu-blocklist',
+      ],
     });
   let bad = 0;
-  await Promise.all(
-    [
-      [1280, 900, 'd'],
-      [390, 844, 'm'],
-      [844, 390, 'l'],
-      [1100, 800, 's'],
-    ]
-      .filter((q) => !process.argv[2] || q[2] === process.argv[2])
-      .map(async ([w, h, n]) => {
-        const touch = /[ml]/.test(n),
-          c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }),
-          p = await c.newPage(),
-          say = [];
-        p.on('pageerror', (e) => say.push('ERR ' + e.message));
-        p.on(
-          'console',
-          (m) =>
-            m.type() === 'error' &&
-            !/fonts.googleapis|ERR_FAILED|ERR_BLOCKED|style-src/.test(m.text()) &&
-            say.push('LOG ' + m.text().slice(0, 160)),
-        );
-        p.on('response', (r) => r.status() >= 400 && !r.url().includes('favicon') && say.push('GONE ' + r.url()));
-        const gun = { m: 1, l: 2, d: 0, s: 3 }[n],
-          own = (a, b, c) => [a, a, b, c][gun];
-        await p.addInitScript((g) => {
-          localStorage.rifle2 = JSON.stringify({ v: 9, fit: { gun: g } });
-          window.heard = [];
-          const play = AudioBufferSourceNode.prototype.start;
-          AudioBufferSourceNode.prototype.start = function (...a) {
-            heard.push(this.buffer?.length);
-            return play.apply(this, a);
-          };
-        }, gun);
-        await p.goto(address + 'index.html');
-        await p.waitForTimeout(400);
-        const early = await p.evaluate(() => !!window.StargrimRange);
-        await p.evaluate(() => document.getElementById('range').scrollIntoView({ block: 'center' }));
-        await p
-          .waitForFunction(
-            () =>
-              !document.getElementById('stats').hidden ||
-              /could not/.test(document.getElementById('wait')?.textContent || ''),
-            null,
-            { timeout: 20000 },
-          )
-          .catch(() => say.push('NEVER LOADED: ' + n));
-        const stats = () => p.textContent('#stats'),
-          out = [await stats()];
-        for (const [k, i, want] of [
-          ['grip', 1, ' 75% recoil'],
-          ['grip', 2, own('22.5 m range', '25 m range', '112.5 m range')],
-          ['mag', 1, own('48 rounds', '64 rounds', '6 rounds')],
-          ['mag', 2, own('1.125 s', '1.8 s', '1.125 s')],
-          ['sight', 1, own('36 rounds', '48 rounds', '4 rounds')],
-          ['sight', 2, own('36 rounds', '48 rounds', '4 rounds')],
-        ]) {
-          await p.evaluate(([k, i]) => document.querySelector('#fit-' + k).children[i].click(), [k, i]);
-          await p
-            .waitForFunction((w) => document.getElementById('stats').textContent.includes(w), want, { timeout: 9000 })
-            .catch(() => say.push(k + ' ' + i + ' does not give ' + want));
-          out.push(await stats());
-          // Below the screen's edge the arm keeps its slope, so a lifted gun never shows it cut off.
-          const arm = await p.evaluate(() => {
-            const q = WORKBENCH.whole('ready').image,
-              left = (y) => {
-                for (let x = 0; x < 192; x++) if (q.data[(y * 192 + x) * 4 + 3]) return x;
-                return 192;
-              };
-            return [q.height, left(107), left(q.height - 1)];
-          });
-          if (arm[0] < 116 || (!gun && arm[2] > arm[1] - 6)) say.push('THE ARM IS CUT OFF ' + arm);
-        }
-        const box = await p.evaluate(() => {
-          const r = document.getElementById('range').getBoundingClientRect();
-          return [r.width | 0, r.height | 0, document.documentElement.scrollWidth > innerWidth];
+  // Keep desktop and touch coverage independent of the hidden test model
+  // and of script registration order. The last column is the shot's sample count.
+  const cases = [
+    [1280, 900, 'd', 'm16', 8184],
+    [390, 844, 'm', 'm16', 8184],
+    [844, 390, 'l', 'barrage', 10056],
+    [1100, 800, 's', 'longwatch', 15144],
+    [1280, 900, 'breacher', 'breacher', 12552],
+    [1280, 900, 'marshal', 'marshal', 14640],
+    [1280, 900, 'claret', 'claret', 17280],
+    [1280, 900, 'sanguine', 'sanguine', 17280],
+    [1280, 900, 'rouge', 'rouge', 29280],
+    [1280, 900, 'insurgent', 'insurgent', 14880],
+    [1280, 900, 'carmine', 'carmine', 17040],
+  ].filter((q) => !process.argv[2] || process.argv.slice(2).includes(q[2]));
+  async function inspect([w, h, n, model, shot]) {
+    console.log('Range', n, model);
+    const touch = n === 'm' || n === 'l',
+      // A low DPR can reduce the world pass on CPU-only builders without
+      // changing layout or the native 192 x 108 gun overlay.
+      c = await b.newContext({
+        viewport: { width: w, height: h },
+        hasTouch: touch,
+        isMobile: touch,
+        deviceScaleFactor: Number(process.env.RANGE_DPR || 1),
+      }),
+      p = await c.newPage(),
+      say = [];
+    p.on('pageerror', (e) => say.push('ERR ' + e.message));
+    p.on(
+      'console',
+      (m) =>
+        m.type() === 'error' &&
+        !/fonts.googleapis|ERR_FAILED|ERR_BLOCKED|style-src/.test(m.text()) &&
+        say.push('LOG ' + m.text().slice(0, 160)),
+    );
+    p.on('response', (r) => r.status() >= 400 && !r.url().includes('favicon') && say.push('GONE ' + r.url()));
+    await p.addInitScript((g) => {
+      localStorage.rifle2 = JSON.stringify({ v: 10, model: g });
+      window.heard = [];
+      const play = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...a) {
+        heard.push(this.buffer?.length);
+        return play.apply(this, a);
+      };
+    }, model);
+    await p.goto(address + 'index.html');
+    await p.waitForTimeout(400);
+    if ((await p.evaluate(() => WORKBENCH.model())) !== model) throw Error('Wrong selection: ' + model);
+    const early = await p.evaluate(() => !!window.StargrimRange);
+    await p.evaluate(() => document.getElementById('range').scrollIntoView({ block: 'center' }));
+    await p.waitForFunction(
+      () =>
+        !document.getElementById('stats').hidden ||
+        /could not|needs the local/i.test(document.getElementById('wait')?.textContent || ''),
+      null,
+      { timeout: 90000 },
+    );
+    if (early) say.push('Loaded before scrolling to the range');
+    if (await p.locator('#stats').isHidden()) throw Error(n + ' ' + (await p.textContent('#wait')) + ' ' + say);
+    const stats = () => p.textContent('#stats'),
+      out = [await stats()];
+    console.log(n, 'loaded', out[0]);
+    const standard = ['m16', 'barrage', 'longwatch'].indexOf(model);
+    const own = (a, b, c) => [a, b, c][standard];
+    const choices =
+      standard >= 0
+        ? [
+            ['grip', 1, '75% recoil'],
+            ['grip', 2, own('22.5 m range', '25 m range', '112.5 m range')],
+            ['mag', 1, own('48 rounds', '64 rounds', '6 rounds')],
+            ['mag', 2, own('1.125 s', '1.8 s', '1.125 s')],
+            ['sight', 1, own('36 rounds', '48 rounds', '4 rounds')],
+            ['sight', 2, own('36 rounds', '48 rounds', '4 rounds')],
+          ]
+        : {
+            breacher: [
+              ['mag', 1, '8 rounds'],
+              ['mag', 2, '1.125 s'],
+              ['frame', 1, '8 rounds'],
+            ],
+            marshal: [['frame', 1, '9 rounds']],
+            claret: [['frame', 1, '24 shots before venting']],
+            sanguine: [['frame', 0, '24 shots before venting']],
+            rouge: [['sight', 3, '4 shots before venting']],
+            insurgent: [['frame', 1, '8 shots before venting']],
+            carmine: [['frame', 1, '9 shots before venting']],
+          }[model];
+    for (const [k, i, want] of choices) {
+      await p.evaluate(
+        ([k, i]) => {
+          const button = document.querySelector('#fit-' + k).children[i];
+          if (!button.offsetHeight || button.disabled) throw Error('Unavailable option ' + k + ' ' + i);
+          button.click();
+        },
+        [k, i],
+      );
+      await p
+        .waitForFunction(
+          (w) => {
+            const { dataset } = document.getElementById('range');
+            const { model, fit, variant } = WORKBENCH;
+            const sight = model() === 'rouge' ? [0, 1, 1, 2][fit.sight] : fit.sight;
+            return (
+              dataset.variant === String(variant()) &&
+              dataset.sight === String(sight) &&
+              document
+                .getElementById('stats')
+                .textContent.split(', ')
+                .some((field) => field === w || field === w + ' reload')
+            );
+          },
+          want,
+          { timeout: 90000 },
+        )
+        .catch(async () => {
+          throw Error(
+            model + ' ' + k + ' ' + i + ' does not give ' + want + '. Got ' + (await stats()) + ' ' + say.join(', '),
+          );
         });
-        await p.locator('.sr-cover button').click();
-        await p.waitForTimeout(700);
-        // The gun picked is the gun in the hands, and it is heard: its shot's take is told by its length. The picture
-        // is as high as the screen, in its middle.
-        const there = await p.evaluate(async () => {
+      out.push(await stats());
+      // Below the screen's edge the arm keeps its slope, so a lifted gun never shows it cut off.
+      const arm = await p.evaluate(() => {
+        const q = WORKBENCH.whole('ready').image,
+          left = (y) => {
+            for (let x = 0; x < 192; x++) if (q.data[(y * 192 + x) * 4 + 3]) return x;
+            return 192;
+          };
+        return [q.height, left(107), left(q.height - 1)];
+      });
+      if (arm[0] < 116 || (model === 'm16' && arm[2] > arm[1] - 6)) say.push('THE ARM IS CUT OFF ' + arm);
+    }
+    const box = await p.evaluate(() => {
+      const r = document.getElementById('range').getBoundingClientRect();
+      return [r.width | 0, r.height | 0, document.documentElement.scrollWidth > innerWidth];
+    });
+    console.log(n, 'fitted', out.at(-1));
+    await p.locator('.sr-cover button').click();
+    const weapon = await p.getAttribute('#range', 'data-weapon');
+    if (weapon?.toLowerCase() !== (model === 'm16' ? 'sentry' : model))
+      say.push('Wrong weapon in the range: ' + weapon);
+    // The gun picked is the gun in the hands, and it is heard: its shot's take is told by its length. The picture
+    // is as high as the screen, in its middle.
+    const there = await p.evaluate(async () => {
+      const o = [...document.querySelectorAll('#range canvas')][1],
+        q = WORKBENCH.whole('ready').image.data,
+        c = document.createElement('canvas');
+      c.width = 192;
+      c.height = 108;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.imageSmoothingEnabled = false;
+      let best = 0;
+      for (let k = 0; k < 6; k++) {
+        await new Promise(requestAnimationFrame);
+        x.clearRect(0, 0, 192, 108);
+        const w = (o.height * 16) / 9;
+        x.drawImage(o, (o.width - w) / 2, 0, w, o.height, 0, 0, 192, 108);
+        const d = x.getImageData(0, 0, 192, 108).data,
+          l = Math.max(0, (1 - o.width / w) * 96);
+        let all = 0,
+          on = 0;
+        for (let i = 3; i < d.length; i += 4) {
+          const c = (i >> 2) % 192;
+          if (q[i] && c >= l && c < 192 - l) {
+            all++;
+            on += d[i] > 200;
+          }
+        }
+        best = Math.max(best, on / all);
+      }
+      return Math.round(best * 100);
+    });
+    if (there < 80) say.push('THE GUN IS NOT DRAWN: ' + there + '% of it');
+    await p.keyboard.down('j');
+    await p.waitForFunction((length) => heard.includes(length), shot, { timeout: 5000 }).catch(() => {});
+    await p.keyboard.up('j');
+    const heard = await p.evaluate(() => heard);
+    if (!heard.includes(shot)) say.push('ITS SHOT IS NOT HEARD, but ' + [...new Set(heard)]);
+    out.push('gun drawn ' + there + '%, shot heard ' + heard.filter((l) => l === shot).length + ' times');
+    // Down a sniper's scope, and only there, the world is out of focus round the glass.
+    if (model === 'longwatch') {
+      const soft = () =>
+          p.evaluate(() => {
+            const e = document.querySelector('.sr-blur');
+            return !e.hidden && /blur/.test(getComputedStyle(e).backdropFilter);
+          }),
+        aim = async () => {
+          await p.keyboard.down('k');
+          await p.waitForTimeout(1100);
+          const s = await soft();
+          await p.keyboard.up('k');
+          await p.waitForTimeout(700);
+          return [s, await soft()].join();
+        };
+      const other = await aim();
+      await p.evaluate(() => document.querySelector('#fit-sight').children[0].click());
+      await p.waitForFunction(() => document.getElementById('range').dataset.sight === '0');
+      const own = await aim();
+      if (other !== 'false,false' || own !== 'true,false') say.push('THE BLUR IS WRONG: ' + other + ' / ' + own);
+      out.push('blur ' + own);
+    }
+    if (!touch) {
+      // The game advances at most 140 ms per animation frame. Measure the
+      // simulated duration even on a machine using a software WebGL renderer.
+      const film = (duration) =>
+        p.evaluate(async (ms) => {
           const o = [...document.querySelectorAll('#range canvas')][1],
-            q = WORKBENCH.whole('ready').image.data,
             c = document.createElement('canvas');
           c.width = 192;
           c.height = 108;
-          const x = c.getContext('2d', { willReadFrequently: true });
-          x.imageSmoothingEnabled = false;
-          let best = 0;
-          for (let k = 0; k < 6; k++) {
-            await new Promise(requestAnimationFrame);
+          const x = c.getContext('2d', { willReadFrequently: true }),
+            seen = new Set();
+          let last = performance.now();
+          while (ms > 0) {
+            const now = await new Promise(requestAnimationFrame);
+            ms -= Math.min(140, Math.max(0, now - last));
+            last = now;
             x.clearRect(0, 0, 192, 108);
-            const w = (o.height * 16) / 9;
-            x.drawImage(o, (o.width - w) / 2, 0, w, o.height, 0, 0, 192, 108);
-            const d = x.getImageData(0, 0, 192, 108).data,
-              l = Math.max(0, (1 - o.width / w) * 96);
-            let all = 0,
-              on = 0;
-            for (let i = 3; i < d.length; i += 4) {
-              const c = (i >> 2) % 192;
-              if (q[i] && c >= l && c < 192 - l) {
-                all++;
-                on += d[i] > 200;
-              }
-            }
-            best = Math.max(best, on / all);
+            x.imageSmoothingEnabled = false;
+            x.drawImage(o, 0, 0, 192, 108);
+            const d = x.getImageData(60, 20, 120, 80).data;
+            let h = 0;
+            for (let i = 0; i < d.length; i += 16) h = (h * 31 + d[i] + d[i + 3]) % 1e9;
+            seen.add(h);
           }
-          return Math.round(best * 100);
-        });
-        if (there < 80) say.push('THE GUN IS NOT DRAWN: ' + there + '% of it');
-        await p.keyboard.down('j');
-        await p.waitForTimeout(900);
-        await p.keyboard.up('j');
-        const shot = own(8184, 10056, 15144),
-          heard = await p.evaluate(() => heard);
-        if (!heard.includes(shot)) say.push('ITS SHOT IS NOT HEARD, but ' + [...new Set(heard)]);
-        out.push('gun drawn ' + there + '%, shot heard ' + heard.filter((l) => l === shot).length + ' times');
-        // Down a sniper's scope, and only there, the world is out of focus round the glass.
-        if (gun === 3) {
-          const soft = () =>
-              p.evaluate(() => {
-                const e = document.querySelector('.sr-blur');
-                return !e.hidden && /blur/.test(getComputedStyle(e).backdropFilter);
-              }),
-            aim = async () => {
-              await p.keyboard.down('k');
-              await p.waitForTimeout(1100);
-              const s = await soft();
-              await p.keyboard.up('k');
-              await p.waitForTimeout(700);
-              return [s, await soft()].join();
-            };
-          const other = await aim();
-          await p.evaluate(() => document.querySelector('#fit-sight').children[0].click());
-          await p.waitForTimeout(2500);
-          const own = await aim();
-          if (other !== 'false,false' || own !== 'true,false') say.push('THE BLUR IS WRONG: ' + other + ' / ' + own);
-          out.push('blur ' + own);
-        }
-        if (!touch) {
-          // This machine draws a few pictures a second, so these only say that the moves play; film.cjs keeps every
-          // picture to look at.
-          const film = (ms, keys) =>
-            p.evaluate(
-              async ([ms, keys]) => {
-                const o = [...document.querySelectorAll('#range canvas')][1],
-                  c = document.createElement('canvas');
-                c.width = 192;
-                c.height = 108;
-                const x = c.getContext('2d', { willReadFrequently: true }),
-                  seen = new Set(),
-                  t0 = performance.now();
-                for (const k of keys) dispatchEvent(new KeyboardEvent('keydown', { code: k, key: k, bubbles: true }));
-                while (performance.now() - t0 < ms) {
-                  await new Promise(requestAnimationFrame);
-                  x.clearRect(0, 0, 192, 108);
-                  x.imageSmoothingEnabled = false;
-                  x.drawImage(o, 0, 0, 192, 108);
-                  const d = x.getImageData(60, 20, 120, 80).data;
-                  let h = 0;
-                  for (let i = 0; i < d.length; i += 16) h = (h * 31 + d[i] + d[i + 3]) % 1e9;
-                  seen.add(h);
-                }
-                for (const k of keys) dispatchEvent(new KeyboardEvent('keyup', { code: k, key: k, bubbles: true }));
-                return seen.size;
-              },
-              [ms, keys],
-            );
-          await p.keyboard.down('j');
-          await p.waitForTimeout(400);
-          await p.keyboard.up('j');
-          await p.waitForTimeout(500);
-          await p.keyboard.press('r');
-          const r = await film(1600, []);
-          if (r < 4) say.push('THE RELOAD SHOWS ' + r + ' PICTURES');
-          await p.keyboard.down('Shift');
-          await p.keyboard.down('w');
-          const q = await film(700, []);
-          await p.keyboard.up('w');
-          await p.keyboard.up('Shift');
-          if (q < 2) say.push('THE RUN SHOWS ' + q + ' PICTURES');
-          out.push('reload ' + r + ' pictures, run ' + q);
-        }
-        await p.screenshot({ path: __dirname + '/../out/play-' + n + '-cover.png' });
-        if (say.length || box[2]) bad = 1;
-        console.log(
-          n,
-          'loaded before it was reached:',
-          early,
-          '| box',
-          box.join(' '),
-          '|',
-          say.join(' ; ') || 'no errors',
-        );
-        if (!touch) console.log(out.join('\n'));
-        await c.close();
-      }),
-  );
-  await b.close();
-  server.close();
+          return seen.size;
+        }, duration);
+      await p.keyboard.down('j');
+      await p.waitForTimeout(400);
+      await p.keyboard.up('j');
+      await p.waitForTimeout(500);
+      await p.keyboard.press('r');
+      const r = await film(1600);
+      if (r < 4) say.push('THE RELOAD SHOWS ' + r + ' PICTURES');
+      await p.keyboard.down('Shift');
+      await p.keyboard.down('w');
+      const q = await film(700);
+      await p.keyboard.up('w');
+      await p.keyboard.up('Shift');
+      if (q < 2) say.push('THE RUN SHOWS ' + q + ' PICTURES');
+      out.push('reload ' + r + ' pictures, run ' + q);
+    }
+    await p.screenshot({ scale: 'css', path: __dirname + '/../out/play-' + n + '-cover.png' });
+    if (say.length || box[2]) bad = 1;
+    console.log(n, 'loaded before it was reached:', early, '| box', box.join(' '), '|', say.join(' ; ') || 'no errors');
+    if (!touch) console.log(out.join('\n'));
+    await c.close();
+  }
+  try {
+    if (!cases.length) throw Error('No matching range check');
+    // One active WebGL range at a time keeps the frame count meaningful.
+    for (const entry of cases) await inspect(entry);
+  } finally {
+    await b.close();
+    server.close();
+  }
   process.exitCode = bad;
 })();

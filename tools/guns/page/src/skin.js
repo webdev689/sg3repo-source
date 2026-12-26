@@ -99,19 +99,21 @@ const NEBULA = {
 DESIGNS.push({ name: 'Nebula', live: NEBULA });
 // A coat: every stuff's ramp, in eight steps and in halves, plain and as the design has it, and `tone`, which of them
 // a pixel of paint takes and how far it is lifted. Outlines and worn edges are left bare.
-function skinned(colour, design) {
+function skinned(colour, design, foundry = 'Dorset', id) {
+  const steel = foundry === 'Crimson' ? CLARET_METAL : STEEL;
   const c = COLOURS[colour],
     { mark, live } = DESIGNS[design],
     on = ([h, g]) =>
-      STEEL.map((r, k) =>
-        k === 0 || k === 1 || k === 4 ? tint(STEEL[k === 4 ? 4 : 1], h, g * (k === 4 ? 1.12 : 1)) : r,
+      steel.map((r, k) =>
+        k === 0 || k === 1 || k === 4 ? tint(steel[k === 4 ? 4 : 1], h, g * (k === 4 ? 1.12 : 1)) : r,
       );
-  const steps = [c.base ? on(c.base) : STEEL, ...(live ? live.hues : [c.alt]).map(on)],
+  const steps = [c.base ? on(c.base) : steel, ...(live ? live.hues : [c.alt]).map(on)],
     finishes = steps.map((r) => r.map(halves));
   const paint = (k, s) => s > 0 && s < 14 && (k === 0 || k === 1 || k === 4),
     tone = (k, s, g, x, y, step = 0) =>
       !paint(k, s) ? [0, 0] : live ? live.at(g, step) : [mark && mark(g, x, y) ? 1 : 0, 0];
   return {
+    optics: foundry === 'Crimson' && id !== 'carmine' ? CLARET_GLASS : null,
     steps,
     finishes,
     finish: finishes[0],
@@ -127,3 +129,31 @@ function skinned(colour, design) {
 // What keeps the finish it came with, whatever the gun's colour: every sight with glass in it.
 const FACTORY = skinned(0, 0);
 if (typeof module !== 'undefined') module.exports = { COLOURS, DESIGNS, skinned, FACTORY };
+
+const FOUNDERS = {
+  Dorset: ['m16', 'barrage', 'longwatch', 'breacher', 'marshal'],
+  Crimson: ['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'],
+};
+const maker = (id) => (FOUNDERS.Crimson.includes(id) ? 'Crimson' : 'Dorset');
+const CLARET_COPPER = row('160e11 391a1c 6d3027 9e4c36 c96c48 e99669 fdbd87 ffe1ba');
+// Claret has a blued shell with small copper inlays. The light bars use Crimson's trim.
+const CLARET_METAL = STEEL.map(
+  (r, i) =>
+    ({
+      0: row('070b10 171d25 2d363f 434e59 65717a 89959b b8c1c2 e6edeb'),
+      1: row('06080e 10141a 1b232c 2b353e 434f5b 64717c 98a6b0 dbe0e4'),
+      3: row('230d16 43121c 641622 96222c c6393d ff554a ffa290 ffe9dc'),
+      4: row('05060a 0a1018 131923 1d2631 2c3741 435055 7c8786 adbbc3'),
+      8: CLARET_COPPER,
+      9: row('490814 9d0a13 d51b22 fc3424 ff6751 ffb694 fff1cd fffffa'),
+    })[i] || r,
+);
+
+// Fixed graphite, silver and ruby optics. This palette is independent of the
+// moving paint on the receiver and is shared by ready, sighted and vent views.
+const CLARET_GLASS = (() => {
+  const tones = CLARET_METAL.map(halves);
+  tones[5] = halves(row('120d16 23101e 5e2133 842943 ae4954 db756b ffa47d fff6ed'));
+  tones[6] = halves(row('510614 8f0a1b ba0e20 ee1022 ff2f2f ff634a ffb482 fff5d5'));
+  return { shade: (k, s) => tones[k][s] };
+})();

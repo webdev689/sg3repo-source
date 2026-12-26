@@ -12,7 +12,23 @@ const GLASS = {
   dot: { file: 'kit/parts/dot.glsl', ...require('./parts/dot.aim.js') },
   optic: { file: 'kit/parts/optic.glsl', ...require('./parts/optic.aim.js') },
 };
-const eyes = (gun) => ({ iron: gun.aim?.eye || gun.eye, dot: GLASS.dot.eye, optic: GLASS.optic.eye });
+const glass = (gun, id) => {
+  const part = gun.fittings?.[id];
+  if (!part?.aim) return GLASS[id];
+  const { aim } = part,
+    mount = gun.mounts[part.seat] || [0, 0, 0];
+  return { ...aim, local: aim.eye, eye: aim.eye.map((v, i) => v + mount[i]) };
+};
+const eyes = (gun) => ({
+  iron: gun.aim?.eye || gun.eye,
+  ...(gun.pistol
+    ? {}
+    : {
+        dot: glass(gun, 'dot').eye,
+        optic: glass(gun, 'optic').eye,
+        ...(gun.fittings?.scope ? { scope: glass(gun, 'scope').eye } : {}),
+      }),
+});
 // A gun whose own sight is a scope sets its own eye and what is placed there by the pixel (`aim`). What is placed by
 // the pixel, once the solids stand. put(x,y,stuff,tone,depth); spot: a point of the gun in the picture, metres off
 // the sight line and off the eye.
@@ -26,8 +42,17 @@ const bead = ({ put }) => {
 };
 // jobs(gun, its solid, done): what bake.cjs is to draw. done(name, rows, faults) is called for each picture; the gun
 // under a sight comes apart from the sight, for it takes the player's colour.
-const jobs = (gun, solid, P, done) =>
+const jobs = (gun, solid, P, write) =>
   Object.entries(eyes(gun)).flatMap(([id, eye]) => {
+    const done = (key, rows, faults) => {
+      if (!gun.pistol) return write(key, rows, faults);
+      // A handgun's sights sit eight rows below centre before the range crops to the mark.
+      write(
+        key,
+        rows.map((_, p) => (p < 8 * W ? 0 : rows[p - 8 * W])),
+        faults,
+      );
+    };
     const layers = [],
       s = {
         R: stand().R,
@@ -37,7 +62,7 @@ const jobs = (gun, solid, P, done) =>
         fireAt: [0, 0.02, 0.95],
         fine: 1,
       },
-      g = GLASS[id],
+      g = glass(gun, id),
       want = g ? 2 : 1;
     const end = () => {
       const K = Array(N).fill(-1),
@@ -98,9 +123,36 @@ const jobs = (gun, solid, P, done) =>
       layers[n] = t;
       if (layers.filter(Boolean).length === want) end();
     };
+    const extras = Object.entries(gun.fittings || {})
+      .filter(([, p]) => !p.aim)
+      .map(([key, part]) => {
+        const seat = gun.mounts[part.seat];
+        const pose = { ...s, T: s.T.map((v, i) => v + seat[i]) };
+        return {
+          src: [P(part.file)],
+          define: { CLOSE: 1, AIMED: 1 },
+          poses: [pose],
+          done: (j, o, c) => {
+            const t = ink.easel(c, o);
+            light(t, ink);
+            t.tidy();
+            done(id + ' ' + key, t.rows().slice(0, N), straight(id + ' ' + key, c, o, part.slants));
+          },
+        };
+      });
     return [
+      ...extras,
       { src: [solid], define: { RAIL: g ? 1 : 0, MOVED: 1, AIMED: 1, CLOSE: 1 }, poses: [s], done: draw(0) },
-      ...(g ? [{ src: [P(g.file)], define: { CLOSE: 1 }, poses: [s], done: draw(1) }] : []),
+      ...(g
+        ? [
+            {
+              src: [P(g.file)],
+              define: { CLOSE: 1 },
+              poses: [g.local ? { ...s, T: g.local.map((v) => -v || 0) } : s],
+              done: draw(1),
+            },
+          ]
+        : []),
     ];
   });
 module.exports = { jobs, eyes };

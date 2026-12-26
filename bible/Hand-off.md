@@ -34,39 +34,17 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
-- **Three guns drawn in code, a trial rifle, Barrage and Longwatch**, are in `tools/guns/` with the kit that draws them,
-  where ChatGPT improves them ([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]). They are not in the
-  game ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner and Claude
-  meanwhile work out how guns are going to change, which is not settled. A private page on claude.ai shows them. The
-  owner has set the rifle's grip and its colours, which are Dorset's from here on
-  ([[How Dorset's Guns Are Shaded]]), has approved its aimed view and the hand's thumb, and has yet to choose its
-  showpiece. It takes sights, barrels, grips, magazines, colours and designs ([[A Gun Takes Its Parts in Slots]],
-  [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]), and the page has a play area that runs the
-  game's own rules and handling. Its ready view is the permanent one for every weapon
-  ([[Every Weapon Is Seen From One Permanent View]]), and the owner has set the hand on the handguard and on the long
-  grip in it. The owner has yet to say what the barrels do. The page has not run on a phone or a real graphics card. The
-  parts' amounts are Claude's, for the trial. One kit now makes it and every gun after it
-  ([[One Kit Makes Every Gun Drawn in Code]]). The owner keeps the game's own run, wants the sights up at once, and gave
-  an example for the reload, which now follows it and is approved. Its glass sights keep their own finish, and it has a
-  design that moves and a laser with a beam ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). Its aimed
-  views are the gun itself, seen square on from close behind each sight, with clean edges
-  ([[The Aimed Views Are the Gun Itself, Seen Close and Clean]]), and its red dot is one solid housing. Its fire, smoke
-  and spent cases are now its own ([[A Coded Gun's Fire Is Drawn With It]]), made much smaller after the owner found the
-  first "too much". That awaits the owner's eye. Its ready view is the reload's own gun, stood upright, and approved
-  ([[The Ready View Is the Reload's Own Gun]]). Its grip and the hand on it and its magazines are new and approved
-  ([[A Hand Really Holds the Grip, the Light Is Clamped On, and a Magazine Shows Its Design]]). Its shadows are softer,
-  as the owner chose, and its laser is smaller and points ahead, which awaits the owner's eye
-  ([[A Coded Gun's Shadows Are Softer, and Its Laser Is Small and Points Ahead]]). Barrage is the second, approved with
-  a drum, a box and a slim box that go in from below, and its rounds are the owner's to set
-  ([[Barrage Is Drawn in Code, and Fed From a Magazine Under Its Middle]]). Both have new inventory pictures, large and
-  small, and Barrage's carry handle shows when aimed
-  ([[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]]). Both have the whole arm, held as the owner
-  set it ([[The Whole Arm Is Drawn, and Always Runs Off the Bottom]]), and Barrage has a reload after the owner's clip
-  ([[Barrage's Reload Follows the Owner's Clip]]), all approved. On a screen wider than 16 to 9 the stock ends in a
-  straight cut at the right in the reload, which is still to mend. Barrage's violet is one thin line
-  ([[Barrage's Violet Is One Thin Line]]). For Longwatch, the sniper, the owner has approved the magazines and picked
-  the black cross in its scope. Its second reload, with no slap, and its inventory picture await the owner's eye
-  ([[Longwatch Is Drawn in Code, and Aims Through a Black Cross]]).
+- **Dorset's and Crimson's ten guns are drawn in code**, in `tools/guns/` with the kit that draws them, where ChatGPT
+  improves them ([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]). They are not in the game. The owner
+  has approved how all ten look, in the hand, aimed and in the inventory
+  ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]], [[How a Gun Is Drawn in Code]]). A
+  private page on claude.ai shows them. The older page, of the first three, has a play area that runs the game's own
+  rules; the ten have not been tried in one here since they were slimmed. Still open: the first three guns' fire, the
+  laser and Longwatch's second reload, which the owner has not spoken of by themselves
+  ([[A Coded Gun's Fire Is Drawn With It]], [[Longwatch Is Drawn in Code, and Aims Through a Black Cross]]); what the
+  barrels do; and the stock's straight cut at the right in a reload on a screen wider than 16 to 9. The page has not run
+  on a phone or a real graphics card.
+- **How guns are going to change** is the owner's and Claude's to work out next, and is not settled.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. Still theirs
   to say: what Sol Court plays, and whether the boss's roar, slam and steps should be several recordings too.
 - **The owner edits the game's text on the text board** ([[Using the Text Board]]), a private page on claude.ai, and

@@ -40,6 +40,20 @@ vec2 solid(vec3 p) {
     // Its rim: a groove inside each edge, and a window down each side.
     d = near(d, part(max(rodz(q, .0546, -.0110, .0110), abs(q.y) - .0230), COPPER));
     d = near(d, part(max(max(abs(r - .0310) - .0070, abs(a + 1.0472) - .5200), abs(q.z) - .0315), COPPER));
+#ifdef INSPECT
+    // Edge-on, the caps hide the spokes. Show their rolled steel edges,
+    // the rebates inside them and the two lips of the cartridge window.
+    vec3 cap = vec3(q.xy, abs(z));
+    float band = length(vec2(r - .0530, cap.z - .0320)) - .0056;
+    d = near(d, vec2(band, float(STEEL) + (q.y < -.0230 ? LIGHT : 0.)));
+    d = near(d, part(rodz(cap, .0545, .0170, .0265), RUBBER));
+    vec3 lip = vec3(ax, abs(q.y), z);
+    d = near(d, part(slab(lip, .0440, .0540, .0200, .0280, -.0170, .0170, .0020), STEEL));
+    d = near(d, part(slab(lip, .0520, .0550, .0000, .0040, -.0140, .0140, .0010), RUBBER));
+    // The lower bridge catches light between the rims.
+    d = near(d, vec2(slab(vec3(ax, q.y, z), .0150, .0400, -.0490, -.0370, -.0290, .0290, .0030),
+                     float(STEEL) + LIGHT * .45));
+#endif
   }
 #endif
   return near(d, lips(p));

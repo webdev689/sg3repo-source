@@ -346,6 +346,7 @@ function easel(coat, step) {
 // A gun's own picture; or, for one with none, its solid seen square from the right with the chosen parts on, at the
 // larger scale unless its barrel is too long for it.
 function drawIcon(coat, fit, gun = GUNS.m16, step = 0, small) {
+  if (gun.icon?.model) return gun.icon({ coat, step }, fit).px(small);
   if (gun.icon) return gun.icon(easel(coat, step), fit).px(small);
   const B = KIT.barrel[fit.barrel],
     far = (gun.tips.Basic + (B.parts.length ? 0.06 : 0)) * 150 + 43 > 126 ? 1 : 0,

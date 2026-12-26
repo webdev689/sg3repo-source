@@ -1,20 +1,6 @@
-// steady.cjs lengths... : where the thumb's tip is drawn at each step along the gun and round it; a smooth hand has
+// steady.cjs [gun] : where the thumb's tip is drawn at each step along the gun and round it; a smooth hand has
 // no jumps, by the camera the owner chose
-const K = require('./core.cjs'),
-  HOLDS = K.holdsOf(K.GUNS[process.argv[2] || 'm16']),
-  seen = (at, h, p, o) => {
-    return K.seen(
-      {
-        R: [
-          [1, 0, 0],
-          [0, 1, 0],
-          [0, 0, 1],
-        ],
-        T: K.T,
-      },
-      K.sense(h, at, o).toGun(p),
-    ).slice(0, 2);
-  };
+const K = require('./core.cjs');
 const runs = {
   along: [...Array(18)].map((_, i) => ({ along: -110 + i * 10, round: 31, twist: -25, off: -3, arm: 20 })),
   round: [...Array(16)].map((_, i) => ({ along: -20, round: i * 4, twist: -25, off: -3, arm: 20 })),
@@ -39,8 +25,25 @@ const runs = {
   })),
   shut: [...Array(9)].map((_, i) => ({ hold: 'long', along: -30 + i * 5, round: 49, twist: -1, off: -14, arm: 15 })),
 };
-for (const r of [K.SHAPE.reach]) {
-  K.SHAPE.reach = r;
+for (const name of process.argv[2] ? [process.argv[2]] : Object.keys(K.GUNS)) {
+  const gun = K.GUNS[name];
+  // The braced pistol has no slider. Its fingers must stay planted as the wrists change for the sight picture.
+  if (gun.pistol) {
+    const ready = K.carmineGrips(),
+      aim = K.carmineGrips(true);
+    for (const hand of ['trigger', 'support'])
+      for (const finger of K.FINGERS) {
+        const first = K.contacts(ready[hand], finger),
+          second = K.contacts(aim[hand], finger);
+        const delta = Math.max(...first.map((p, i) => K.V.len(K.V.sub(p, second[i]))));
+        if (!(delta < 1e-6)) throw new Error(name + ' ' + hand + ' ' + finger + ' slipped on the grip');
+      }
+    console.log(name, 'both sets of fingers stayed on the grip');
+    continue;
+  }
+  const HOLDS = K.holdsOf(gun),
+    view = K.stand(gun.ready),
+    seen = (at, h, p, o) => K.seen(view, K.sense(h, at, o).toGun(p)).slice(0, 2);
   for (const n in runs) {
     let was,
       most = 0;
@@ -60,7 +63,8 @@ for (const r of [K.SHAPE.reach]) {
       was = d;
       return d.map((v) => v.toFixed(0)).join(',');
     });
-    if (most > { along: 1.3, round: 5.2, long: 5.2, shut: 5.2 }[n]) process.exitCode = 1;
-    console.log(r, n.padEnd(6), 'biggest jump', most.toFixed(1), 'px |', t.join(' '));
+    const fail = !(most <= (n === 'along' ? 1.3 : 5.2));
+    if (fail) process.exitCode = 1;
+    console.log(name, n.padEnd(6), 'biggest jump', most.toFixed(1), 'px |', t.join(' '), fail ? '<-- BAD' : '');
   }
 }

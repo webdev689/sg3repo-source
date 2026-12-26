@@ -4,6 +4,7 @@
 // two shots are the same, and what one leaves in the air outlives the next. Ages are in seconds.
 {
   const ramp = (s) => s.split(' ').map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  const HULL = ramp('17111d 251c2b 3e344f 635272 937bb0 bca9cb e6d8ef faf6ff');
   const FLAME = ramp('3a0f0c 7a1f12 c23a16 ee6a1c ff9a34 ffc85e ffeaa6 fffdf0'),
     SMOKE = ramp('191a22 262833 383b48 4f5361 6b707e 8b909c acb0ba d2d5dc'),
     EMBERS = ramp('22120f 3d1d16 64301d 934c26 c47436 e6a35a fbd090 fff0d0'),
@@ -99,22 +100,189 @@
     for (let k = 0; k < 3; k++) px[j + k] = (c[k] * b + px[j + k] * was) / all;
     px[j + 3] = all * 255;
   };
+  const { ION, opacity, photonic } = crimsonDischarge({ ramp, mix, held, lot });
+  // Soldier sprites supply their own projected muzzle and bore direction.
+  // 'size' is the length of the main streak in native side-view pixels.
+  // 'profile' is the projected bore length / full length. A zero-length
+  // direction also selects an end-on muzzle. No canvas required for a bake.
+  function claretPixels(
+    shots,
+    {
+      x,
+      y,
+      dx = 1,
+      dy = 0,
+      size = 18,
+      barrel = 0,
+      calm = false,
+      profile = 1,
+      heavy = false,
+      sniper = false,
+      shotgun = false,
+      concussion = false,
+      pistol = false,
+      quickdraw = false,
+    },
+    pixel,
+  ) {
+    if (!shots.length || calm || size <= 0) return;
+    // Local indices allow negative sprite offsets and arbitrary atlas positions.
+    const radius = Math.ceil(4 * size) + 4,
+      width = 2 * radius;
+    const left = Math.floor(x) - radius,
+      top = Math.floor(y) - radius,
+      lit = new Map();
+    photonic(
+      shots,
+      { x, y, dx, dy, size, barrel, profile, heavy, sniper, shotgun, concussion, pistol, quickdraw },
+      (i, j, v) => {
+        const p = i - left + (j - top) * width;
+        if (v > (lit.get(p) || 0)) lit.set(p, v);
+      },
+    );
+    for (const [p, v] of lit) pixel((p % width) + left, Math.floor(p / width) + top, ...ION[v], opacity[v]);
+  }
+  function sanguinePixels(shots, options, pixel) {
+    claretPixels(shots, { ...options, heavy: true }, pixel);
+  }
+  function rougePixels(shots, options, pixel) {
+    claretPixels(shots, { ...options, sniper: true }, pixel);
+  }
+  function insurgentPixels(shots, options, pixel) {
+    claretPixels(shots, { ...options, shotgun: true }, pixel);
+  }
+  function carminePixels(shots, options, pixel) {
+    claretPixels(shots, { ...options, pistol: true }, pixel);
+  }
+  function claretSide(ctx, shots, options) {
+    ctx.save();
+    claretPixels(shots, options, (x, y, r, g, b, a) => {
+      ctx.fillStyle = 'rgba(' + [r, g, b, a / 255] + ')';
+      ctx.fillRect(x, y, 1, 1);
+    });
+    ctx.restore();
+  }
+  const changed = new Uint32Array(W * 136),
+    ionHeat = new Uint8Array(W * 136);
+  function claretShot(
+    shots,
+    { heavy, sniper, shotgun, concussion, pistol, quickdraw, at, tip, fire, aimed, marked, kick },
+  ) {
+    const project = (depth) => {
+      const q = at.R.map((r, i) => r[2] * depth + at.T[i]);
+      return [OX + (F * q[0]) / q[2] + kick[0], CY - (F * q[1]) / q[2] + kick[1]];
+    };
+    // The same projected sockets drive the sprite, the plasma core and both
+    // brake vents. Anchor the flash to the actual kick provided by the range.
+    const [x, y] = project(tip);
+    const cel = pistol ? carmineCel(shots.at(-1).age * 1000 + 0.000001) : 0;
+    const base = [x - SIDE - kick[0], y - kick[1]];
+    const profile = pistol ? carmineProfile(at, tip) : null;
+    const arc = profile?.arcs[aimed ? 1 : 0][cel],
+      spin = arc ? Math.atan2(arc.b, arc.a) : 0;
+    const origin = pistol ? profile.project(profile, cel, base, !!aimed) : base;
+    const along = (depth) => {
+      const p = project(depth);
+      if (!pistol) return p;
+      const q = profile.project(profile, cel, [p[0] - SIDE - kick[0], p[1] - kick[1]], !!aimed);
+      return [x + q[0] - origin[0], y + q[1] - origin[1]];
+    };
+    const [a, b] = along(tip + 0.8);
+    const eye = aimed ? (marked ? 4 : aimed === 1.4 ? 2 : 3) : 1;
+    const barrel = fire === 'sides' ? 2 : fire === 'none' ? 1 : 0;
+    const ports = barrel === 2 ? [along(tip - 0.101), along(tip - 0.229)] : null;
+    const size = pistol ? 16 : sniper ? 19 : shotgun || barrel === 2 ? 18 : 17;
+    let count = 0;
+    photonic(
+      shots,
+      {
+        x,
+        y,
+        dx: a - x,
+        dy: b - y,
+        size,
+        barrel,
+        ports,
+        spin,
+        eye,
+        heavy,
+        sniper,
+        shotgun,
+        concussion,
+        pistol,
+        quickdraw,
+      },
+      (i, j, v) => {
+        if (i < 0 || i >= W || j < 0 || j >= 136) return;
+        const holo = pistol && aimed;
+        const X = i + 0.5 - OX - (holo ? arc.x - 96 : kick[0]),
+          Y = j + 0.5 - (holo ? arc.y : CY + kick[1]);
+        if (holo && X * X + Y * Y < 35 * (arc.a * arc.a + arc.b * arc.b)) return;
+        if ((shotgun || pistol) && eye === 2 && Math.abs(X) < 5) return;
+        if (
+          (i + 0.5 - OX) ** 2 + (j + 0.5 - (holo ? 62 : CY)) ** 2 < 30 ||
+          X * X + Y * Y < (eye >= 3 ? 100 : 30) ||
+          (marked && aimed && Math.abs(X) < 7)
+        )
+          return;
+        const p = i + j * W;
+        if (!ionHeat[p]) changed[count++] = p;
+        if (v > ionHeat[p]) ionHeat[p] = v;
+      },
+    );
+    for (let n = 0; n < count; n++) {
+      const p = changed[n],
+        v = ionHeat[p];
+      put(p % W, Math.floor(p / W), ION[v], opacity[v]);
+      ionHeat[p] = 0;
+    }
+  }
   // `shots`: [{age,seed}], the newest last. The view: `at` where the gun stands, `tip` the end of its barrel, `port`
   // its ejection port and `fire` how its barrel burns. `aimed`, when the eye is over the bore, is how much further
   // the fire reaches out from behind the sight; more is then kept clear about the crosshair, and the smoke parts to
   // either side. `rim` is the sight's right edge in each row: what comes from the port shows only past it, never
   // through the glass. `marked`: its reticle goes on down to that edge, so no tongue runs up it. `kick` is how far
   // the gun has jumped, in pixels; `calm`, no fire.
-  function shoot(shots, { at, tip, port, fire, aimed, rim, marked, kick = [0, 0], calm }) {
+  function shoot(
+    shots,
+    { at, tip, port, fire, aimed, rim, marked, kick = [0, 0], calm, id, concussion, quickdraw, loose },
+  ) {
+    if (['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'].includes(id)) {
+      px.fill(0);
+      if (!calm && !loose && shots.length)
+        claretShot(shots, {
+          heavy: id === 'sanguine',
+          sniper: id === 'rouge',
+          shotgun: id === 'insurgent',
+          concussion,
+          pistol: id === 'carmine',
+          quickdraw,
+          at,
+          tip,
+          fire,
+          aimed,
+          marked,
+          kick,
+        });
+      return buffer;
+    }
     px.fill(0);
-    const room = aimed ? 5 : 0,
+    // The handgun's zoom centers the raised hologram, while hip fire uses
+    // the view center. Keep both the point of aim and the moving ring clear.
+    const holo = aimed && id === 'marshal',
+      mark = holo ? CARMINE_MARK[1] : CY,
+      arc = holo && shots.length ? CARMINE_KICK.arcs[1][carmineCel(shots.at(-1).age * 1000)] : null,
+      room = aimed ? 5 : 0,
       past = (x, y) => !aimed || !(x - SIDE <= rim[y]),
       eye = (p) => at.R.map((r, i) => V.dot(r, p) + at.T[i]),
       onto = (p) => {
         const q = eye(p);
         return [OX + (F * q[0]) / q[2], CY - (F * q[1]) / q[2], q[2]];
       },
-      far = (x, y) => Math.hypot(x - CX - SIDE, y - CY),
+      far = (x, y) => {
+        const distance = Math.hypot(x - OX, y - mark);
+        return arc ? Math.min(distance, Math.hypot(x - SIDE - arc.x, y - arc.y)) : distance;
+      },
       clear = (x, y, r) => held(0, 1, (far(x + 0.5, y + 0.5) - r - room) / 6);
     const last = shots.length - 1,
       end = [0, 0, tip],
@@ -292,13 +460,15 @@
           const v = Math.round(heat[y * W + x]);
           if (
             v < 1 ||
-            (aimed && far(x + 0.5, y + 0.5) < (hidden && y < CY + 2 ? 11 : 4)) ||
+            (aimed && far(x + 0.5, y + 0.5) < (hidden && y < mark + 2 ? 11 : 4)) ||
             (c > 1 && grain(x * 0.8, y * 0.8, seed + c) < (c - 1) * 0.24)
           )
             continue;
           put(x, y, FLAME[Math.min(7, v)], v > 2 ? 255 : v > 1 ? 225 : 150);
         }
     }
+    if (id === 'marshal') return buffer;
+    const shell = id === 'breacher';
     // Cases: turned brass, thrown out to the right, up and a little ahead, end over end. The mouth is open and black,
     // the head has its rim and cap.
     for (const { age, seed } of shots) {
@@ -346,12 +516,15 @@
               y,
             ]);
         };
-      const LONG = 0.028,
+      const LONG = shell ? 0.048 : 0.028,
         step = 0.42 / k;
       for (let s = 0; s <= LONG; s += step) {
         const e = s / LONG,
-          r =
-            e < 0.04
+          r = shell
+            ? e < 0.08
+              ? 0.007
+              : 0.006
+            : e < 0.04
               ? 0.0032
               : e < 0.11
                 ? 0.0027
@@ -371,8 +544,8 @@
         }
       }
       for (const [s, r, m] of [
-        [-LONG / 2, 0.0031, 0],
-        [LONG / 2, 0.002, 1],
+        [-LONG / 2, shell ? 0.007 : 0.0031, 0],
+        [LONG / 2, shell ? 0.006 : 0.002, 1],
       ])
         for (let q = 0; q <= r; q += step * 0.8)
           for (let a = 0; a < 6.283; a += step / Math.max(q, 0.0008)) {
@@ -391,9 +564,17 @@
           [0, -1],
         ])
           if (!cell.has((y + b) * 1000 + x + a) && past(x + a, y + b)) put(x + a, y + b, BRASS[0]);
-      for (const [, s, x, y] of cell.values()) if (past(x, y)) put(x, y, BRASS[s]);
+      for (const [, s, x, y] of cell.values()) if (past(x, y)) put(x, y, shell && s > 1 ? HULL[s] : BRASS[s]);
     }
     return buffer;
   }
-  globalThis.shoot = Object.assign(shoot, { SIDE });
+  globalThis.shoot = Object.assign(shoot, {
+    SIDE,
+    claret: claretSide,
+    claretPixels,
+    sanguinePixels,
+    rougePixels,
+    insurgentPixels,
+    carminePixels,
+  });
 }

@@ -5,16 +5,19 @@ const { chromium } = require('playwright'),
   serve = require('../serve.cjs');
 (async () => {
   const { address, server } = await serve(require('path').join(__dirname, '../page')),
-    b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+    b = await chromium.launch({
+      executablePath: process.env.CHROMIUM || undefined,
+      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    });
   let bad = 0;
-  for (const g of [0, 1, 2, 3]) {
+  for (const g of ['m16', 'test', 'barrage', 'longwatch', 'breacher', 'claret', 'sanguine', 'rouge', 'insurgent']) {
     const c = await b.newContext(),
       p = await c.newPage();
     p.on('pageerror', (e) => {
       bad = 1;
       console.log('ERR', e.stack.slice(0, 300));
     });
-    await p.addInitScript((g) => (localStorage.rifle2 = JSON.stringify({ v: 9, fit: { gun: g, grip: 2 } })), g);
+    await p.addInitScript((g) => (localStorage.rifle2 = JSON.stringify({ v: 9, model: g, fit: { grip: 2 } })), g);
     await p.goto(address + 'index.html');
     await p.waitForTimeout(500);
     const r = await p.evaluate(() => {
@@ -59,7 +62,7 @@ const { chromium } = require('playwright'),
     });
     if (r.say.length) bad = 1;
     console.log(
-      ['M16', 'Test gun', 'Barrage', 'Longwatch'][g],
+      g,
       'laser',
       r.off,
       'degrees off the bore, its beam',

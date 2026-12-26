@@ -7,6 +7,7 @@ const { chromium } = require('playwright'),
   K = __dirname + '/frozen.json';
 (async () => {
   const b = await chromium.launch({
+      executablePath: process.env.CHROMIUM || undefined,
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     }),
     now = {};
@@ -20,6 +21,9 @@ const { chromium } = require('playwright'),
       await p.addInitScript((s) => (localStorage.rifle2 = JSON.stringify({ v: 9, skin: s, near: false })), skin);
       await p.goto('file://' + __dirname + '/../' + (process.env.PAGE || 'page') + '/index.html');
       await p.waitForTimeout(400);
+      // Keep the approved painted icons under test alongside the first-person
+      // frames. The live, model-derived replacements are checked by model-inventory.
+      for (const id of ['m16', 'barrage']) await p.addScriptTag({ path: __dirname + '/../guns/' + id + '/icon.js' });
       Object.assign(
         now,
         await p.evaluate((skin) => {

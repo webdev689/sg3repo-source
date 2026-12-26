@@ -8,7 +8,13 @@
     ['fingers', 'Fingers closed', 0, 100, '%'],
     ['arm', 'Forearm', -40, 40, '°'],
   ];
-  const SLOTS = { gun: Object.values(GUNS), ...KIT, colour: COLOURS, design: DESIGNS };
+  const SLOTS = {
+    gun: Object.values(GUNS),
+    ...KIT,
+    frame: [{ name: 'I' }, { name: 'II' }],
+    colour: COLOURS,
+    design: DESIGNS,
+  };
   // The step of what moves; it stands still for a person who has asked their machine for less motion.
   let step = 0;
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -18,12 +24,35 @@
     ['Bright', '#a9b4bb'],
   ];
   const NAMES = Object.keys(GUNS);
+  const saveKey = 'rifle2';
   // Each gun keeps its own holds.
   let holds = Object.fromEntries(NAMES.map((n) => [n, structuredClone(GUNS[n].starts)])),
     skin = 3,
     ground = 1,
-    near = true,
-    fit = { gun: 0, sight: 0, barrel: 0, grip: 0, mag: 0, colour: 0, design: 0 };
+    near = false,
+    fit = {
+      gun: Math.max(0, NAMES.indexOf('breacher')),
+      sight: 0,
+      barrel: 0,
+      grip: 0,
+      mag: 0,
+      frame: 0,
+      colour: 0,
+      design: 0,
+    };
+  const model = () => NAMES[fit.gun],
+    foundry = () => maker(model()),
+    thermal = () => foundry() === 'Crimson';
+  const rifle = () => model() === 'rouge',
+    heavy = () => model() === 'sanguine',
+    shotgun = () => model() === 'insurgent',
+    sidearm = () => !!gun().pistol,
+    hasVents = thermal;
+  const frame = () => ((gun().variant || 0) & ~1) + fit.frame,
+    stats = () => ARMORY.types[frame()];
+  const sightOf = () => fit.sight;
+  const scope = () => (fit.sight ? undefined : gun().scope);
+  const finish = () => skinned(fit.colour, fit.design, foundry(), model());
   const gun = () => GUNS[NAMES[fit.gun]],
     held = () => KIT.grip[fit.grip].hold,
     move = () => holds[NAMES[fit.gun]][held()],
@@ -35,9 +64,9 @@
       return [Math.max(lo, a), Math.min(hi, b)];
     }; // no slider runs on past the gun's own handguard
   try {
-    const o = JSON.parse(localStorage.rifle2 || '{}'),
-      // a page kept without its guns' names holds the M16's alone
+    const o = JSON.parse(localStorage[saveKey] || '{}'),
       kept = o.holds || (o.v >= 8 && o.moves ? { m16: o.moves } : {});
+    // before there were two guns, every hold was the M16's
     for (const n of NAMES)
       for (const h in holds[n])
         for (const b of BARS) {
@@ -48,191 +77,60 @@
         }
     if (o.skin >= 0 && o.skin < 7) skin = o.skin;
     if (GROUNDS[o.ground]) ground = o.ground;
-    near = o.near !== false;
-    for (const k in fit) if (SLOTS[k][o.fit?.[k]]) fit[k] = o.fit[k];
+    near = !!o.near;
+    for (const k in fit) if (Number.isInteger(o.fit?.[k]) && SLOTS[k][o.fit[k]]) fit[k] = o.fit[k];
+    if (NAMES.includes(o.model)) fit.gun = NAMES.indexOf(o.model);
+    if (!Number.isInteger(o.fit?.frame)) fit.frame = (gun().variant || 0) & 1;
   } catch {}
   const keep = () => {
     try {
-      localStorage.rifle2 = JSON.stringify({ v: 9, holds, skin, ground, near, fit });
+      localStorage[saveKey] = JSON.stringify({ v: 10, model: model(), holds, skin, ground, near, fit });
     } catch {}
   };
-  // The ready picture goes on below the screen's edge, arm and all: the game lifts it as the gun kicks and as the
-  // player walks.
-  const TALL = 116,
-    N = 192 * TALL;
-  const pictures = new Map(),
-    pic = (kind, id) => {
-      const g = gun(),
-        k = g.name + kind + id;
-      if (!pictures.has(k)) pictures.set(k, open(g[kind][id], bought(id)));
-      return pictures.get(k);
-    };
-  const ramps = SKINS.map((r) =>
-    Array.from({ length: 16 }, (_, i) => [0, 2, 4].map((k) => parseInt(r.slice(i * 6 + k, i * 6 + k + 2), 16))),
-  );
-  let brush = null;
-  try {
-    brush = handRenderer(document.createElement('canvas').getContext('webgl2', { antialias: false }), {
-      w: 192,
-      h: TALL,
-      ss: 3,
-      cols: 1,
-      lines: 1,
-    });
-  } catch {
-    $('no').hidden = false;
-  }
-  const REST = stand(READY),
-    SQUARE = stand().R,
-    chosen = () => [...KIT.sight[fit.sight].parts, ...KIT.barrel[fit.barrel].parts, ...KIT.grip[fit.grip].parts];
-  // Aimed: the sight and the gun under it, two pictures that make one, for only the gun takes the player's colour;
-  // and where the gun stands before the eye behind that sight.
-  const sighted = () => {
-    const id = KIT.sight[fit.sight].aim;
-    return {
-      body: join([id + ' gun', id].filter((n) => gun().aims[n]).map((n) => pic('aims', n))),
-      at: { R: SQUARE, T: gun().eyes[id].map((v) => -v) },
-    };
-  };
-  // The hand's own hold on the gun, and the one it takes on the magazine, solved once for each change.
-  const solved = new Map(),
-    grasp = (hold, m) => {
-      const k = JSON.stringify([fit.gun, fit.mag, hold, m]);
-      if (!solved.has(k)) {
-        if (solved.size > 40) solved.clear();
-        solved.set(k, regrip(GRIP, GRIP.from, m, ELBOW, holdsOf(gun(), fit.mag)[hold]));
-      }
-      return solved.get(k);
-    };
-  const own = () => grasp(held(), { ...move(), fingers: move().fingers / 100 }),
-    onMag = () => grasp('mag', gun().clasps?.[fit.mag].move || MAGHOLD);
-  // The hand drawn: held at a place of the gun's (or the magazine's) own axes, which stand before the eye as `s`
-  // says. A right hand is a
-  const inMirror = ({ R, T }) => ({
-      R: R.map((r, i) => r.map((v, j) => (!i === !j ? v : -v))),
-      T: [-T[0], T[1], T[2]],
-    }),
-    FROM_RIGHT = LOOKS.map((v, i) => (i === 16 ? -v : v));
-  // left one drawn in a mirror, lit from the other side. Each is kept once it is drawn: most changes to a gun leave
-  // its hands as they were.
-  const drawn = new Map();
-  function handAt(g, s, size = 1, right = 0, keep, sag, low) {
-    if (!brush) return null;
-    const steel = skin === 6 ? 1 : 0,
-      key = JSON.stringify([g.pose, g.at, s, size, right, keep, sag, low, steel]);
-    if (drawn.has(key)) return drawn.get(key);
-    if (drawn.size > 90) drawn.clear();
-    if (right) s = inMirror(s);
-    const at = V.add(
-        s.R.map((r) => V.dot(r, g.at)),
-        s.T,
-      ),
-      u = at[2] / F;
-    const o = brush.render(
-        handRow(
-          g.pose,
-          at,
-          s.R[0].map((_, j) => s.R.map((r) => r[j])),
-          steel,
-          { hold: HOLD, f: F, unit: HAND * size, keep, sag, right, low },
-        ),
-        1,
-        [0, 0],
-        right ? FROM_RIGHT : LOOKS,
-        steel,
-      ),
-      hand = { v: new Float32Array(N), z: new Float32Array(N), part: new Float32Array(N) };
-    for (let i = 0; i < N; i++)
-      if (o[i * 4] >= 0) {
-        const j = right ? i - (i % 192) + 191 - (i % 192) : i;
-        hand.v[j] = o[i * 4];
-        hand.part[j] = o[i * 4 + 3];
-        hand.z[j] = Math.max(0.05, at[2] - o[i * 4 + 2] * u);
-      }
-    drawn.set(key, hand);
-    return hand;
-  }
-  // Two hands as one picture: the nearer covers the other.
-  function both(a, b) {
-    if (!a || !b) return a || b;
-    a = { v: a.v.slice(), z: a.z.slice(), part: a.part.slice() };
-    for (let i = 0; i < N; i++) if (b.z[i] > 0 && (!a.z[i] || b.z[i] < a.z[i])) for (const k in a) a[k][i] = b[k][i];
-    return a;
-  }
-  function layers(body, hand, at, rows = TALL) {
-    const coat = skinned(fit.colour, fit.design),
-      log = coat.live && [],
-      lens = hand && KIT.grip[fit.grip].lens,
-      image = new ImageData(stack(body, hand, ramps[skin], coat, at, 192, rows, step, log), 192, rows);
-    return {
-      body,
-      hand,
-      at,
-      rows,
-      image,
-      coat,
-      log: log && Float32Array.from(log),
-      lens: lens && V.add(lens, gun().mounts.light || gun().mounts.under),
-      plain: log || lens ? image.data.slice() : null,
-    };
-  }
-  function whole(name) {
-    // Aimed, no hand or arm is drawn.
-    if (name === 'aim') {
-      const { body, at } = sighted();
-      return layers(body, null, at, 108);
-    }
-    return layers(
-      join([...chosen(), KIT.mag[fit.mag].part].map((n) => pic('parts', n))),
-      handAt(own(), REST, holdsOf(gun())[held()].size, 0, undefined, 0, 1),
-      REST,
-    );
-  }
-  const right = (s) => {
-    const g = grasp('trigger', GRASP);
-    return handAt(
-      { ...g, pose: { ...g.pose, bend: [[24, 14], ...g.pose.bend.slice(1)] } },
-      s,
-      holdsOf(gun()).trigger.size,
-      1,
-    );
-  };
-  // A picture of a move: the gun as it stands in it, its magazine wherever that is, and the hand.
-  function moved(all, [pose, mag, place]) {
-    const s = all.stands[pose],
-      size = holdsOf(gun())[held()].size || 1,
-      parts = chosen().map((n) => all.part(n, pose)),
-      m = mag && all.part(KIT.mag[fit.mag].part, pose + '-' + mag);
-    if (m) parts.push(m);
-    // The hand in a picture, before the eye; or on its way, some part of the way from its place in one picture to its
-    // place in another.
-    const there = ([pose, mag, place]) => {
-      if (Array.isArray(place)) return passing(...place.slice(0, 2).map(there), place[2]);
-      const s = all.stands[pose];
-      if (place === 'own') return eyed(own(), s, { size, keep: 1, low: 1 });
-      if (place === 'mag') return eyed(onMag(), carried(s, (gun().moving?.pulled || PULLED)[mag]), { sag: 0.35 });
-      const h = PLACES[place](own(), onMag(), gun(), s.pull);
-      return h.eye ? eyed(h, EYE, { keep: 1 }) : eyed(h, s, { sag: 1 });
-    };
-    const h = place && there([pose, mag, place]),
-      hand = h && handAt(h, EYE, h.size, 0, 1, h.sag, h.low);
-    return { ...layers(join(parts), both(right(s), hand), s) };
-  }
-  // How a light falls on a picture: `lamp`, from above, or `fire`, at the muzzle.
-  const TALLY = [-0.03, 0.05, 0.95],
-    glow = (l, which) => {
-      const d = lit(
-        l.image.data,
-        l.body,
-        l.hand,
-        l.at.T.map((v, i) => v + TALLY[i]),
-        which,
-        192,
-        l.rows,
-      );
-      return Object.assign(new ImageData(d, 192, l.rows), { v: d.v, fire: which === 'fire' });
-    };
-  let playing = 0;
+  const {
+    whole,
+    moved,
+    glow,
+    carmineSightView,
+    canvasOf,
+    shotPhase,
+    recoilProfile,
+    prepareShot,
+    reel,
+    sill,
+    fired,
+    muzzle,
+  } = armoryRig({
+    $,
+    CALM,
+    fit,
+    model,
+    foundry,
+    thermal,
+    rifle,
+    heavy,
+    shotgun,
+    sidearm,
+    hasVents,
+    frame,
+    stats,
+    scope,
+    finish,
+    gun,
+    held,
+    move,
+    get skin() {
+      return skin;
+    },
+    get near() {
+      return near;
+    },
+    get step() {
+      return step;
+    },
+  });
+  let playing = 0,
+    sequence = 0;
   // The two pictures as they stand, so that what moves on them is drawn again without the rest.
   const shown = {},
     crop = (name) => (near && name === 'ready' ? [80, 45, 112, 63] : [0, 0, 192, 108]),
@@ -243,7 +141,16 @@
         c.width = w;
         c.height = h;
       }
-      c.getContext('2d').putImageData(enliven(shown[name], step).image, -x, -y);
+      const ctx = c.getContext('2d'),
+        img = enliven(shown[name], step).image;
+      if (name === 'aim' && sidearm()) {
+        ctx.save();
+        ctx.resetTransform();
+        ctx.clearRect(0, 0, w, h);
+        carmineSightView(ctx);
+        ctx.drawImage(canvasOf(img), 0, 0);
+        ctx.restore();
+      } else ctx.putImageData(img, -x, -y);
     };
   const draw = (name) => {
       shown[name] = whole(name);
@@ -256,11 +163,7 @@
       ])
         $(i)
           .getContext('2d')
-          .putImageData(
-            new ImageData(drawIcon(skinned(fit.colour, fit.design), fit, gun(), step, small), w, (w * 7) / 16),
-            0,
-            0,
-          );
+          .putImageData(new ImageData(drawIcon(finish(), fit, gun(), step, small), w, (w * 7) / 16), 0, 0);
     };
   if (!CALM)
     setInterval(() => {
@@ -269,108 +172,218 @@
       step++;
       if (!playing && shown.ready) put('ready');
       if (live) {
-        put('aim');
+        if (!playing) put('aim');
         icons();
       }
     }, 100);
-  // Plays a move on the ready picture, once.
+  // Use a single clock for the sound and the drawings. A browser that misses a
+  // frame catches up at the next one instead of delaying the final locking click.
+  let ventSound = null,
+    fireSound = null;
+  function cancelVent() {
+    if (fireSound) {
+      fireSound.stop();
+      fireSound = null;
+    }
+    if (ventSound) {
+      ventSound.stop();
+      ventSound = null;
+    }
+    const box = $('views');
+    if (!box.classList.contains('venting')) return;
+    box.classList.remove('venting');
+    box.querySelector('figcaption').textContent = 'Ready';
+    $('reload').removeAttribute('aria-busy');
+  }
+  // Match SG3's reloadTime and frame lookup in the range. Only the artwork
+  // steps at 15 Hz. The fitted timer, audio and render loop run independently.
+  function ventCel(cells, ageMs) {
+    const duration = cells.reduce((total, c) => total + c[3], 0);
+    const tick = Math.floor((Math.max(0, ageMs) * 15) / 1000 + 1e-7);
+    if (tick + 1 >= (duration * 15) / 1000 - 1e-7) return cells.length - 1;
+    let ms = (tick * 1000) / 15;
+    for (let i = 0; i < cells.length - 1; i++) {
+      if (ms < cells[i][3]) return i;
+      ms -= cells[i][3];
+    }
+    return cells.length - 1;
+  }
   async function play(cells) {
-    const turn = ++playing,
-      g = gun();
+    cancelVent();
+    const turn = (playing = ++sequence),
+      g = gun(),
+      focus = hasVents();
+    const startSound = window.armoryCue?.(frame(), 'reload', model());
     try {
+      if (focus) {
+        $('views').classList.add('venting');
+        $('views').querySelector('figcaption').textContent = 'Preparing vent…';
+        $('reload').setAttribute('aria-busy', 'true');
+      }
       const all = await opened(g);
       if (turn !== playing) return;
-      const films = [];
+      const films = [],
+        claret = focus;
+      let duration = 0,
+        previous;
       for (const c of cells) {
-        films.push([moved(all, c), c[3]]);
+        duration += c[3];
+        // A held drawing is one composite. No second hand render or in-between.
+        const key = claret && JSON.stringify([c[0], c[1], c[2], c[4]]);
+        const l = claret && key === previous ? films.at(-1).l : moved(all, c);
+        films.push({ l, end: duration });
+        previous = key;
         if (films.length % 3 === 0) await new Promise((r) => setTimeout(r));
         if (turn !== playing) return;
       }
-      const c = $('ready');
-      c.width = 192;
-      c.height = 108;
+      const sound = await startSound;
+      if (turn !== playing) return;
+      const c = $('ready'),
+        [sx, sy, sw, sh] = crop('ready');
+      c.width = sw;
+      c.height = sh;
       const x = c.getContext('2d');
-      for (const [f, ms] of films) {
-        x.putImageData(enliven(f, step).image, 0, 0);
-        await new Promise((r) => setTimeout(r, ms));
-        if (turn !== playing) return;
+      if (focus) {
+        $('views').querySelector('figcaption').textContent = 'Venting';
+        $('reload').removeAttribute('aria-busy');
+      }
+      if (sound) ventSound = sound();
+      const start = performance.now();
+      let last = -1;
+      for (;;) {
+        const t = performance.now() - start;
+        if (t >= duration || turn !== playing) break;
+        let i = claret ? ventCel(cells, t) : Math.max(last, 0);
+        if (!claret) while (i + 1 < films.length && films[i].end <= t) i++;
+
+        if (films[last]?.l !== films[i].l) x.putImageData(enliven(films[i].l, step).image, -sx, -sy);
+        last = i;
+        await new Promise((done) => requestAnimationFrame(done));
       }
     } finally {
       if (turn === playing) {
         playing = 0;
+        cancelVent();
         show();
       }
     }
   }
-  // Five rounds on both pictures, at the rifle's own rate, moved and lit as in the play area.
-  const canvasOf = (q) => {
-    const c = document.createElement('canvas');
-    c.width = q.width;
-    c.height = q.height;
-    c.getContext('2d').putImageData(q, 0, 0);
-    return c;
-  };
-  function burst() {
-    const turn = ++playing,
-      ease = KIT.grip[fit.grip].kick || 1,
-      quiet = KIT.barrel[fit.barrel].quiet,
-      seed = performance.now() | 0;
-    const both = ['ready', 'aim'].map((n, aim) => {
-      const l = enliven(whole(n), step);
-      return { c: $(n), aim, view: fired(aim), gun: canvasOf(l.image), glow: canvasOf(glow(l, 'fire')) };
-    });
-    for (const { c, aim } of both) {
-      const [l, t, w, h] = crop(aim ? 'aim' : 'ready');
-      c.width = w;
-      c.height = h;
-      c.getContext('2d').translate(-l, -t);
-    }
-    let t = 0,
-      last = performance.now(); // while the page is busy, as when the play area loads, the burst waits
-    const frame = () => {
+  async function burst() {
+    cancelVent();
+    const turn = (playing = ++sequence),
+      claret = hasVents();
+    const startSound = window.armoryCue?.(frame(), 'fire', model());
+    if (sidearm()) await opened(gun());
+    if (turn !== playing) return;
+    const plan = prepareShot(performance.now() | 0);
+    const sound = await startSound;
+    if (turn !== playing) return;
+    if (sound) fireSound = sound(plan);
+    const start = performance.now();
+    let last = start,
+      t = 0;
+    const animate = () => {
       if (turn !== playing) return;
       const now = performance.now();
-      t += Math.min(0.05, (now - last) / 1000);
+      t = claret ? (now - start) / 1000 : t + Math.min(0.05, (now - last) / 1000);
       last = now;
-      const n = Math.min(4, Math.floor(t / 0.1));
-      if (t > 1.3) {
+      if (t > plan.duration) {
         playing = 0;
+        fireSound = null;
+
         show();
         return;
       }
-      const shots = Array.from({ length: n + 1 }, (_, i) => ({ age: t - i * 0.1, seed: seed + i })),
-        { kick, drop, light } = jolt(shots[n].age * 1000, ease);
-      for (const { c, aim, view, gun, glow } of both) {
-        const x = c.getContext('2d'),
-          [dx, dy] = aim ? drop : kick;
-        x.clearRect(0, 0, 192, 108);
-        x.drawImage(canvasOf(shoot(shots, { ...view, kick: [dx, dy] })), -shoot.SIDE, 0);
-        x.drawImage(gun, dx, dy);
-        if (!quiet && light) {
-          x.globalAlpha = light;
-          x.drawImage(glow, dx, dy);
-          x.globalAlpha = 1;
-        }
-      }
-      requestAnimationFrame(frame);
+      plan.draw(t);
+      requestAnimationFrame(animate);
     };
-    frame();
+    animate();
   }
   let due = 0;
   const show = () => {
     due ||= requestAnimationFrame(() => {
       due = 0;
-      if (!playing) draw('ready');
-      draw('aim');
+      if (!playing) {
+        draw('ready');
+        draw('aim');
+      }
       icons();
     });
   };
   const press = (box, i) => [...$(box).children].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  function legal(k, i) {
+    if (k === 'sight') return gun().pistol ? i === 0 : i === 3 ? rifle() : i >= 0 && i <= 2;
+    if (k === 'mag' && model() === 'marshal') return i === fit.frame;
+    if ((k === 'grip' && gun().pistol) || (k === 'mag' && thermal())) return i === 0;
+    return true;
+  }
   function sync() {
     playing = 0;
-    const move = holds[NAMES[fit.gun]][held()];
-    document.title = $('name').textContent = gun().name;
+    cancelVent();
+    for (const k of ['sight', 'grip', 'mag']) {
+      if (k === 'mag' && model() === 'marshal') fit.mag = fit.frame;
+      if (!legal(k, fit[k])) fit[k] = 0;
+      const list = $('fit-' + k);
+      Array.from(list.children, (el, i) => (el.disabled = el.hidden = !legal(k, i)));
+      list.parentElement.hidden = (k === 'grip' && !!gun().pistol) || (k === 'mag' && (thermal() || sidearm()));
+    }
+    $('fine').hidden = !!gun().pistol;
+    $('ready').style.cursor = gun().pistol ? 'auto' : 'grab';
+    $('reload').textContent = thermal() ? 'Vent core' : 'Reload';
+    $('fire').textContent = frame() <= 3 ? 'Fire burst' : 'Fire';
+    const spec = ARMORY.founders[foundry()];
+    document.documentElement.style.setProperty('--sig', spec.color);
+    $('maker').textContent = spec.full;
+    $('series').textContent = (heavy() ? 'LMG' : stats().family) + ' / ' + spec.tech;
+    const info = stats(),
+      mag = fit.mag === 1 && !sidearm() ? [48, 32, 32, 64, 6, 15, 8, 12, 8, 12][frame()] : info.mag;
+    $('ratings').innerHTML = [
+      ['Damage', info.damage],
+      ['RPM', info.rpm],
+      ['Range', info.range * (fit.grip === 2 ? 1.25 : 1) + ' m'],
+      [thermal() ? 'To vent' : 'Loaded', mag],
+      [thermal() ? 'Vent' : 'Reload', +(info.reload * (fit.mag === 2 ? 0.75 : 1)).toFixed(3) + ' s'],
+    ]
+      .map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>')
+      .join('');
+    $('tech').textContent = spec.intrinsic;
+    $('rule').textContent = spec.rule;
+    $('trait').textContent = stats().note;
+    for (const [i, b] of Array.from($('fit-frame').children).entries())
+      b.textContent = ARMORY.types[(frame() & ~1) + i].name;
+    $('maglabel').textContent = 'Magazine';
+    const factoryButton = $('fit-colour').firstChild;
+    factoryButton.lastChild.textContent = 'Factory';
+    factoryButton
+      .querySelector('i')
+      .style.setProperty('--c', 'rgb(' + skinned(0, 0, foundry(), model()).finish[1][8] + ')');
+    $('fit-mag').firstChild.textContent = frame() >> 1 === 1 ? 'Drum' : 'Basic';
+    $('fit-sight').children[1].textContent = thermal() ? 'Cinder red dot' : 'Red dot';
+    $('fit-sight').children[3].textContent = model() === 'rouge' ? 'Ruby 2.25×' : 'Long 2.25×';
+    $('fit-sight').children[2].textContent = thermal() ? 'Garnet 2×' : 'Optic 2×';
     $('fit-sight').firstChild.textContent = gun().scope?.name || KIT.sight[0].name;
+    // Marshal pairs each cylinder with its frame. Show it on that choice.
+    const slots = ['sight', 'grip', 'mag', 'barrel'];
+    if (model() === 'marshal') slots.push('frame');
+    for (const slot of slots) {
+      const ids = globalThis.ATTACHMENTS?.byGun[model()]?.[slot === 'frame' ? 'mag' : slot];
+      Array.from($('fit-' + slot).children).forEach((button, i) => {
+        const id = ids?.[i],
+          src = globalThis.ATTACHMENTS?.icons[id];
+        button.querySelector('img')?.remove();
+        if (src) button.prepend(Object.assign(document.createElement('img'), { alt: '', src, width: 64, height: 28 }));
+      });
+    }
+    $('slotname').textContent = $('fit-sight').children[fit.sight].textContent;
+    $('fit-gun')
+      .querySelectorAll('button')
+      .forEach((el, i) => (el.hidden = NAMES[i] === 'test' || maker(NAMES[i]) !== foundry()));
+    $('make').value = foundry();
+    $('picker').value = String(fit.gun);
+    $('rangeName').textContent = gun().name + ' / ' + stats().name;
+    $('near').textContent = near ? 'Full view' : 'Close up';
+    const move = holds[NAMES[fit.gun]][held()];
+    document.title = $('name').textContent = model() === 'm16' ? 'Sentry · M16' : gun().name;
     for (const q of BARS) {
       const [k, , , , unit] = q;
       [$(k).min, $(k).max] = range(q);
@@ -406,7 +419,34 @@
   );
   for (const k in SLOTS)
     SLOTS[k].forEach((q, i) => {
-      const b = button('fit-' + k, q.name, () => (fit[k] = i));
+      const b = button('fit-' + k, q.name, () => {
+        if (k === 'gun') {
+          if (fit.gun !== i) {
+            if (model() === 'marshal') fit.mag = 0;
+            if (NAMES[i] === 'rouge') fit.sight = 3;
+            fit.frame = (q.variant || 0) & 1;
+          }
+          for (const item of Object.values(GUNS)) if (item !== q) delete item.opened;
+        }
+        fit[k] = i;
+      });
+      if (k === 'gun' && NAMES[i] !== 'test') {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 28;
+        b.prepend(c);
+        c.getContext('2d').putImageData(
+          new ImageData(
+            drawIcon(skinned(0, 0, maker(NAMES[i]), NAMES[i]), { sight: 0, grip: 0, mag: 0, barrel: 0 }, q, 0, true),
+            64,
+            28,
+          ),
+          0,
+          0,
+        );
+        b.style.order = FOUNDERS[maker(NAMES[i])].indexOf(NAMES[i]);
+        if (NAMES[i] === 'm16') b.lastChild.textContent = 'Sentry · M16';
+      }
       if (q.does) b.append(Object.assign(document.createElement('small'), { textContent: q.does }));
       if (k === 'colour') {
         const c = document.createElement('i');
@@ -414,6 +454,16 @@
         b.prepend(c);
       }
     });
+  for (const [brand, ids] of Object.entries(FOUNDERS)) {
+    const opt = document.createElement('optgroup');
+    opt.label = brand;
+    for (const id of ids)
+      if (GUNS[id])
+        opt.append(
+          new Option((id === 'm16' ? 'Sentry · M16' : GUNS[id].name) + ' · ' + brand, String(NAMES.indexOf(id))),
+        );
+    $('picker').append(opt);
+  }
   GROUNDS.forEach(([n], i) => button('ground', n, () => (ground = i)));
   $('bars').innerHTML = BARS.map(
     ([k, n, lo, hi]) =>
@@ -453,6 +503,7 @@
     let from = null;
     const c = $('ready');
     c.onpointerdown = (e) => {
+      if (gun().pistol) return;
       from = [e.clientX, e.clientY, { ...move() }];
       c.setPointerCapture(e.pointerId);
     };
@@ -471,50 +522,29 @@
     };
     c.onpointerup = c.onpointercancel = () => (from = null);
   }
+  $('make').onchange = (e) => {
+    const i = NAMES.findIndex(
+      (n) => maker(n) === e.target.value && n !== 'test' && (GUNS[n].variant || 0) >> 1 === frame() >> 1,
+    );
+    if (i >= 0) $('fit-gun').children[i].click();
+  };
+  $('picker').onchange = (e) => $('fit-gun').children[+e.target.value].click();
+  $('factory').onclick = () => {
+    Object.assign(fit, { sight: rifle() ? 3 : 0, grip: 0, barrel: 0, mag: 0, colour: 0, design: 0 });
+    sync();
+  };
   sync();
-  // The reload at the length the chosen magazine gives it.
-  const reel = () =>
-    (gun().moving?.reload || RELOAD).map(([p, m, h, t]) => [
-      p,
-      m,
-      h,
-      (t / 1000) * (gun().moving?.ms || 1500) * (fit.mag === 2 ? 0.75 : 1),
-    ]);
   $('fire').onclick = burst;
   $('reload').onclick = () => play(reel());
-  // What a shot is drawn from (shot.js): where the gun stands before the eye, the end of its barrel, its port. Aimed,
-  // the eye is over the bore, as high as puts the muzzle under the lowest open row of the sight; its port stays the
-  // gun's own height below it.
-  const rimOf = (z) =>
-    Array.from({ length: 108 }, (_, y) => {
-      let x = 191;
-      while (x >= 0 && !z[y * 192 + x]) x--;
-      return x;
-    });
-  // Down a sniper's scope the shot comes up from below the glass, as in the game.
-  const scope = () => (fit.sight ? undefined : gun().scope),
-    sill = () => (scope() ? 54 + scope().glass[1] : [60, 74, 89][fit.sight]),
-    fired = (aim) => {
-      const b = KIT.barrel[fit.barrel],
-        tip = gun().tips[b.name],
-        z = 0.25,
-        low = ((sill() - CY) * (tip + z)) / F,
-        [x, y, to] = gun().port;
-      return {
-        at: aim ? { R: SQUARE, T: [0, -low, z] } : REST,
-        tip,
-        port: aim ? [x, y + low - 0.064, to] : [x, y, to],
-        fire: b.fire,
-        aimed: aim && [1.4, 1.25, 1.25][fit.sight],
-        marked: fit.sight === 2 || !!scope(),
-        rim: aim && rimOf(sighted().body.z),
-        calm: CALM,
-      };
-    };
-  // Where the end of the barrel is drawn: its length is in metres.
-  const muzzle = () => seen(REST, [0, 0, gun().tips[KIT.barrel[fit.barrel].name]]).slice(0, 2).map(Math.round);
   window.WORKBENCH = {
     CALM,
+    recoilProfile,
+    get mark() {
+      return sidearm() ? 62 : 54;
+    },
+    prepareShot,
+    shotPhase,
+    hand: () => skin,
     step: () => step,
     $,
     whole,
@@ -522,12 +552,21 @@
     glow,
     opened: () => opened(gun()),
     reel,
+    ventCel,
     fit,
     muzzle,
     fired,
-    sill,
+    get SILL() {
+      return sill();
+    },
+    variant: frame,
+    foundry,
+    sightOf,
     scope,
-    variant: () => gun().variant ?? 0,
+    sill: () => sill()[fit.sight],
+    model,
+    legal,
+    finish,
     quiet: () => !!KIT.barrel[fit.barrel].quiet,
   }; // for the play area
 }

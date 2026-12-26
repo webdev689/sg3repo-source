@@ -1,7 +1,23 @@
 // touch.cjs : on each thing a hand can hold, nothing sunk in past a pixel, every finger that holds it on the metal,
 // and the thumb's last two joints on it. Its first is under the skin between thumb and palm; gaps.py sees that
 // nothing shows through there
-const { regrip, GRIP, ELBOW, holdsOf, skeleton, sense, solids, V, FINGERS, girth, GRASP, GUNS } = require('./core.cjs');
+const {
+  regrip,
+  GRIP,
+  ELBOW,
+  holdsOf,
+  skeleton,
+  sense,
+  solids,
+  V,
+  FINGERS,
+  girth,
+  GRASP,
+  GUNS,
+  MAGHOLD,
+  carmineGrips,
+  contacts,
+} = require('./core.cjs');
 // The holds the owner set by eye that no solver would: how deep, and how far off, each was when they set it. Every
 // other keeps the strict rule.
 const CHOSEN = { 'barrage guard': [-4.6, 1.8], 'barrage long': [-4.1, 7.4] };
@@ -30,16 +46,40 @@ const rows = process.argv[2]
       ['long', { round: 15 }],
       ['long', { round: 40, twist: -20 }],
     ];
-for (const name in GUNS)
-  for (const [hold, m, own] of [
-    ...['guard', 'long'].map((h) => [
-      h,
-      { ...GUNS[name].starts[h], fingers: GUNS[name].starts[h].fingers / 100 },
-      CHOSEN[name + ' ' + h],
-    ]),
-    ...rows,
-  ]) {
-    const HOLDS = holdsOf(GUNS[name]);
+for (const [name, gun] of Object.entries(GUNS)) {
+  // A sidearm uses two sets of fixed contacts, never a sliding guard or vertical grip.
+  if (gun.pistol) {
+    const [x, y, z] = gun.mounts.hand;
+    const { trigger, support } = carmineGrips();
+    // The index crosses inside the common guard opening. Below it, the right fingers wrap the front strap
+    // and the left curl closes over them in the opposite direction.
+    const [, , a, b] = contacts(trigger, 'index');
+    const index = a[0] > x && b[0] < x && b[1] > y - 0.057 && b[1] < y - 0.036 && b[2] > z && b[2] < z + 0.036;
+    const wraps = (hand, f, sign) => {
+      const finger = contacts(hand, f);
+      return (finger[0][0] - x) * sign > 0 && (finger[3][0] - x) * sign < 0 && finger[2][2] > z - 0.006;
+    };
+    const closed = FINGERS.slice(1).every((f) => wraps(trigger, f, 1)) && FINGERS.every((f) => wraps(support, f, -1));
+    const fail = !index || !closed;
+    bad += fail;
+    console.log(name, 'pistol index in guard', index, 'two-hand wrap', closed, fail ? '<-- BAD' : '');
+  }
+  const cases = gun.pistol
+    ? []
+    : [
+        ...['guard', 'long'].map((h) => [
+          h,
+          { ...gun.starts[h], fingers: gun.starts[h].fingers / 100 },
+          CHOSEN[name + ' ' + h],
+        ]),
+        ...rows,
+      ];
+  if (gun.thermal && !gun.pistol) cases.push(['trigger', { ...GRASP, along: 3 }]);
+  if (!gun.thermal) {
+    for (const [i, clasp] of (gun.clasps || [{}]).entries()) cases.push(['mag', clasp.move || MAGHOLD, undefined, i]);
+  }
+  for (const [hold, m, own, mag] of cases) {
+    const HOLDS = holdsOf(gun, mag);
     const g = regrip(
         GRIP,
         GRIP.from,
@@ -75,11 +115,11 @@ for (const name in GUNS)
       tb = Math.max(...[2, 3].map((k) => s.gap(h.joints.thumb[k], girth('thumb')[k]))),
       press = Math.max(0, -(m.off || 0) / 1000) / s.u,
       [least, most] = own || [-1.3 - press, 1],
-      fail = deep < least || Math.max(...off, tb) > most;
+      fail = !(deep >= least && Math.max(...off, tb) <= most);
     bad += fail;
     console.log(
       name.padEnd(5),
-      hold,
+      hold === 'mag' ? 'mag ' + mag : hold,
       JSON.stringify(m).padEnd(38),
       'deepest',
       deep.toFixed(2),
@@ -91,4 +131,5 @@ for (const name in GUNS)
       fail ? '<-- BAD' : '',
     );
   }
+}
 process.exitCode = bad ? 1 : 0;

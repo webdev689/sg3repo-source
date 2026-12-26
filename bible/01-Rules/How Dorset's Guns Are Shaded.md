@@ -29,8 +29,8 @@ The front sight's bead is white. The inventory picture may mix a step from the t
    side, then flat bands that darken away from the light. In the hand only the outline is the first step, and the
    darkest shadow is the second ([[A Coded Gun's Shadows Are Softer, and Its Laser Is Small and Points Ahead]]).
 3. **Violet is a trim:** 1 to 5 parts in 100 of the gun.
-4. **The aimed view is the gun alone.** No hand or arm shows. The sight has no row of notches under it, and no knob,
-   stud or button stands out from its sides.
+4. **The aimed view is the gun alone.** No hand or arm shows, but for the two on Marshal, the handgun. The sight has no
+   row of notches under it, and no knob, stud or button stands out from its sides.
 5. **No made-up sides.** The aimed gun shows only what is there from behind it. The trial M16's is the rear end
    of its own carry handle. Its sight is open at the top, between two posts.
 
@@ -40,7 +40,7 @@ The front sight's bead is white. The inventory picture may mix a step from the t
 | --- | --- |
 | In the hand | An inlay under the rear sight, two rings on the laser, and in a reload the magazine's rounds. The M16 has a ring in front of the receiver and a violet foot to its magazine; Barrage has one thin line along its top edge ([[Barrage's Violet Is One Thin Line]]); the sniper has a collar where its handguard meets the body, a thin ring in its scope and a violet foot to its magazine |
 | Aimed | The same inlay; on the sniper, a thin ring inside its scope |
-| Inventory | The bolt, a plate in the stock's cheek and the cartridges, on the M16 the ring and the magazine's foot, and on Barrage the line |
+| Inventory | The bolt, a plate in the stock's cheek and the cartridges, on the M16 the ring and the magazine's foot, on Barrage the line, and on Marshal two thin bands by its cylinder |
 
 ## How it is checked
 
@@ -48,4 +48,5 @@ By eye, beside the trial M16 at one scale. Then count: no pixel is gold, and the
 without the hand.
 
 Links: [[Dorset's Guns in Code Are Blue Steel and Violet]], [[How a Gun Is Drawn in Code]], [[Weapon Perspective]],
-[[Longwatch Is Drawn in Code, and Aims Through a Black Cross]]
+[[Longwatch Is Drawn in Code, and Aims Through a Black Cross]],
+[[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]

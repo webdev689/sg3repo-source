@@ -5,6 +5,7 @@ const KIT = {
     { name: 'Iron sight', parts: ['iron'], aim: 'iron' },
     { name: 'Red dot', parts: ['rail', 'dot'], aim: 'dot', zoom: 1.01 },
     { name: 'Optic', parts: ['rail', 'optic'], aim: 'optic', zoom: 2 },
+    { name: 'Long scope', parts: ['rail', 'scope'], aim: 'scope', zoom: 2.25 },
   ],
   barrel: [
     { name: 'Basic', parts: [], fire: 'star' },

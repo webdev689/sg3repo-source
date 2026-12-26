@@ -11,6 +11,7 @@ const [name = 'm16', parts = '{}'] = process.argv.slice(2),
 
 (async () => {
   const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
   // The page with these parts on the gun, and what `take` brings back from it.
@@ -42,26 +43,33 @@ const [name = 'm16', parts = '{}'] = process.argv.slice(2),
   };
   fs.mkdirSync(OUT, { recursive: true });
 
-  const looks = Object.entries({ sight: [0, 1, 2], grip: [0, 1, 2], mag: [0, 1, 2] }).flatMap(([slot, picks]) =>
-    picks.map((pick) => ({ slot, pick })),
-  );
-  const [reload, ...rows] = await Promise.all([
-    visit(chosen, async () => {
-      const all = await WORKBENCH.opened(),
-        canvas = document.createElement('canvas');
-      return WORKBENCH.reel().map((stand, i) => {
-        const { image } = WORKBENCH.moved(all, stand);
-        Object.assign(canvas, { width: image.width, height: image.height });
-        canvas.getContext('2d').putImageData(image, 0, 0);
-        return [`${i} ${stand[0]}`, canvas.toDataURL()];
-      });
-    }),
-    ...looks.map(({ slot, pick }) =>
-      visit({ ...chosen, [slot]: pick }, () =>
+  const looks = Object.entries(
+    await visit(chosen, () =>
+      Object.fromEntries(
+        ['sight', 'barrel', 'grip', 'mag', 'frame'].map((slot) => [
+          slot,
+          Array.from(WORKBENCH.$('fit-' + slot).children, (_, i) => i).filter((i) => WORKBENCH.legal(slot, i)),
+        ]),
+      ),
+    ),
+  ).flatMap(([slot, picks]) => picks.map((pick) => ({ slot, pick })));
+  const reload = await visit(chosen, async () => {
+    const all = await WORKBENCH.opened(),
+      canvas = document.createElement('canvas');
+    return WORKBENCH.reel().map((stand, i) => {
+      const { image } = WORKBENCH.moved(all, stand);
+      Object.assign(canvas, { width: image.width, height: image.height });
+      canvas.getContext('2d').putImageData(image, 0, 0);
+      return [`${i} ${stand[0]}`, canvas.toDataURL()];
+    });
+  });
+  const rows = [];
+  for (const { slot, pick } of looks)
+    rows.push(
+      await visit({ ...chosen, [slot]: pick }, () =>
         ['ready', 'aim', 'sprite'].map((id) => document.getElementById(id).toDataURL()),
       ).then((urls) => urls.map((url, i) => [`${slot} ${pick}, ${['ready', 'aimed', 'inventory'][i]}`, url])),
-    ),
-  ]);
+    );
   await sheet('looks', rows.flat(), 3);
   await sheet('reload', reload, 5);
   await browser.close();
