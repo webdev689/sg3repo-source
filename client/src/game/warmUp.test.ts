@@ -6,8 +6,10 @@ import { drawConduit } from '../mission/wreck/conduit.ts';
 import { ship } from '../mission/wreck/rooms.ts';
 import type { Asked } from './warmUp.ts';
 
-// Raum and the actors need their pictures loaded, so Raum is only seen to be drawn.
-const parts = 'Raum={survey:()=>({z:-120}),draw:(g)=>g.cache("raum")},Arms={},Crew={},Hostiles={},Keel={},Wreck={}';
+// Raum and the actors need their pictures loaded, so Raum is only seen to be drawn, and with which panels in its yard.
+const raum =
+  '{survey:()=>({z:-120}),draw(g,...given){g.cache("raum");g.cache("raum-grit",0,JSON.stringify(given[8]))}}';
+const parts = `Raum=${raum},Arms={},Crew={},Hostiles={},Keel={},Wreck={}`;
 registerHooks({
   resolve(specifier, context, next) {
     if (/\/(elsewhere|raum)\.ts$/.test(specifier))
@@ -16,6 +18,7 @@ registerHooks({
   },
 });
 const { warmUp } = await import('./warmUp.ts');
+const { Raum } = await import('../mission/field/raum.ts');
 const { glide, pathIn } = await import('../mission/scene/camera.ts');
 
 // The glows' pictures are drawn once, on a canvas that shows nothing.
@@ -42,11 +45,13 @@ function blank() {
   };
 }
 
+const panels = [{ x: -7, z: -96 }];
 /** A new commander at `step`, with no commander screen up, but for `changes`. */
 const asked = (step: string, changes: Partial<Asked> = {}): Asked => ({
   step,
   cleared: false,
   choosing: false,
+  panels,
   ...changes,
 });
 
@@ -65,6 +70,16 @@ test('what the story shows first is built behind the title, in the order it show
   world.begin({ x: 0, y: 1.6, z: 300, yaw: 0, pitch: 0 }, false);
   ship(world, 0, [], false, [], 430, 0, true);
   assert.deepEqual(built.slice(ahead), [], 'nothing of the way in is left to build as it is shown');
+});
+
+test("the yard is built ahead among the run's own panels, so the first frame outside builds none of it", (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { world, built } = blank();
+  warmUp(world, () => asked('title'));
+  t.mock.timers.tick(1000);
+  const ahead = built.length;
+  Raum.draw(world, 3, -1, [], undefined, [], false, -1, undefined, panels);
+  assert.deepEqual(built.slice(ahead), []);
 });
 
 test('a player who has left the title is not held up by it', (t) => {

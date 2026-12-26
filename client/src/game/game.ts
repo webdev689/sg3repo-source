@@ -336,6 +336,7 @@ export async function runGame(
       step: shell.run?.step ?? '',
       cleared: shell.commanders.cleared,
       choosing: shell.route === 'commanders',
+      panels: shell.run?.cover ?? [],
     }));
   });
 
