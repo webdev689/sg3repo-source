@@ -2,6 +2,7 @@
 import { arrivals } from '../../platform/difficulty.ts';
 import { FACTIONS } from '../../../../shared/war/war.ts';
 import { landsBy, type ConquestPlan } from './conquestPlan.ts';
+import { foundations } from './conquestWorks.ts';
 import type { XZ } from './land.ts';
 import { bearing, Bytes, type MissionGround } from './missionGround.ts';
 import { roundEdge } from './sortieGround.ts';
@@ -30,6 +31,6 @@ export function conquestGround(plan: ConquestPlan, seed: number, asked: XZ | nul
   out.whole(lane.length);
   for (const at of lane) out.point(at);
   out.finds(finds);
-  const land = ground.land(roundEdge(centre), parts);
+  const land = ground.land(roundEdge(centre), parts, foundations(ground, plan.outposts));
   return { region, parts, conquest: plan, drop, facing, land, orders: out.done() };
 }

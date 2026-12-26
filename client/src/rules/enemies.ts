@@ -52,6 +52,9 @@ export interface SoldierState {
     locked: boolean;
     aim: [number, number, number];
     tracer: [number, number, number];
+    /** Conquest rounds keep the actual origin for 250 ms. Only a solid contact or a hit marks the end. */
+    launch?: [number, number, number];
+    impact?: 'body' | 'surface';
     fired: number | null;
     reloading: boolean;
     suppressed: number;

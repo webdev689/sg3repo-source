@@ -3,9 +3,11 @@
 import { sideInk } from '../../platform/postMark.ts';
 import type { ConquestState } from '../../rules/operation.ts';
 import type { RaiderState, VehicleState } from '../../rules/vehicles.ts';
+import { withGear } from '../mount.ts';
 import type { Run } from '../run.ts';
-import { drawFall, landing, shell, tracer } from '../vehicles/rounds.ts';
+import { landing, shell, tracer } from '../vehicles/rounds.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
+import { barrelWake, hullWake, type BattleView } from './conquestEffects.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { relief } from './level.ts';
 
@@ -34,7 +36,7 @@ export const foesOf = ({ armour }: Pick<ConquestState<unknown>, 'armour'>, withi
   );
 
 /** Every vehicle with what it fires, over the mission's ground. `mark` puts the squad's side's mark over a place. */
-export function drawArmour(mark: (x: number, y: number, z: number, size: number) => void) {
+export function drawArmour(mark: (x: number, y: number, z: number, size: number) => void, see: BattleView) {
   const { conquest, vehicles = [], t, trace, ride } = run;
   if (!conquest) return;
   const { armour } = conquest,
@@ -45,21 +47,29 @@ export function drawArmour(mark: (x: number, y: number, z: number, size: number)
     if (!crew || off > seen) continue;
     const foe = crew.side === 'theirs',
       mine = ride?.id === car.id;
-    const { muzzle } = drawVehicle(g, car, t, steady, relief, crew, { foe });
-    if (!foe && !mine && car.wrecked === null) mark(car.x, car.y + (car.frame === 'meerkat' ? 5.2 : 3.4), car.z, 1.6);
-    if (car.frame === 'meerkat' || car.turret.fired === null) continue;
+    if (!foe && !mine && car.wrecked === null) {
+      const high = car.frame === 'mastiff' ? 5.8 : car.frame === 'meerkat' ? 5.2 : 3.4;
+      mark(car.x, car.y + high, car.z, 1.6);
+    }
+    // A Mastiff keeps its own seat and ballistic rounds. Its jets, casings and rig are drawn together in drawCalled.
+    if (car.roam) continue;
+    const rig = withGear(car, conquest);
+    const { muzzle } = drawVehicle(g, rig, t, steady, relief, crew, { foe });
+    if (!steady) {
+      hullWake(g, rig, t, see, relief);
+      barrelWake(g, rig, muzzle, t, mine, see);
+    }
+    if (car.wrecked !== null || car.frame === 'meerkat' || car.turret.fired === null) continue;
     const age = t - car.turret.fired;
-    if (foe) tracer(g, muzzle, crew.tracer, age, '#ff8238', '#fff0c0', 0.055);
-    else tracer(g, muzzle, crew.tracer, age, '#ffd27a', '#ffffff', 0.05);
+    // Give a distant burst the same minimum screen width without enlarging the gunner's own rounds.
+    const width = !steady && !mine ? Math.min(0.14, off * 0.0017) : 0;
+    if (foe) tracer(g, muzzle, crew.tracer, age, '#ff8238', '#fff0c0', Math.max(0.055, width));
+    else tracer(g, muzzle, crew.tracer, age, '#ffd27a', '#ffffff', Math.max(0.05, width));
     if (!mine || !trace) continue;
     landing(g, [trace.x, trace.y, trace.z], t - trace.born, trace.impact, trace.born * 7, steady);
     if (!steady && age < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5);
   }
   for (const one of armour.shells) shell(g, one, t);
-  for (const { frame, side, x, z, yaw, at } of armour.falls)
-    drawFall(g, { frame, side: conquest[side] }, [x, relief(x, z), z], yaw, t - at, t, steady, relief, {
-      foe: side === 'theirs',
-    });
 }
 
 /** Every vehicle the player knows of from above, for the wrist's map. */

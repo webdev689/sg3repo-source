@@ -63,7 +63,7 @@ export function paintWorld(c: Camera) {
       drawHold();
       drawSortie();
       drawConquest();
-      if (run.brought) drawCalled();
+      if (run.brought || run.conquest) drawCalled();
       drawRepairs();
       fieldDrop();
       if (run.brought) drawLanded();

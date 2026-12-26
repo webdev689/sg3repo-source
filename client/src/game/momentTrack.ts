@@ -4,6 +4,7 @@
 import { fullHealth } from '../platform/fieldSoldier.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { injury } from '../platform/portrait/portraitMood.ts';
+import { rifleTravel } from '../mission/hostiles/soldierIssue.ts';
 import { flight } from '../mission/scene/worldLoot.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState } from '../rules/mission.ts';
@@ -12,7 +13,7 @@ type Send = (voice: string, pan: number, gain: number) => void;
 type Place = (voice: string, x: number, z: number, half: number) => void;
 type Run = Pick<
   MissionState,
-  't' | 'step' | 'dead' | 'paused' | 'p' | 'soldier' | 'host' | 'support' | 'loot' | 'incoming' | 'brought'
+  't' | 'step' | 'dead' | 'paused' | 'p' | 'soldier' | 'host' | 'support' | 'loot' | 'incoming' | 'brought' | 'conquest'
 >;
 
 /** For each enemy: its footstep, how far it goes to each, metres, and how far off it is heard at half its level. A
@@ -84,10 +85,12 @@ export class MomentTrack {
     };
     const nearest = new Nearest(run.p),
       before = new Map(last.host.map((foe) => [foe.id, foe]));
-    this.steps(run, before, nearest);
+    this.steps(run.host, before, nearest);
+    if (run.conquest?.friends && last.conquest?.friends)
+      this.steps(run.conquest.friends, new Map(last.conquest.friends.map((ally) => [ally.id, ally])), nearest, true);
     this.voices(run, before, nearest);
     nearest.sound(place);
-    if (!run.incoming?.some((hit) => hit.born > last.t)) nearRound(run, last, place);
+    rounds(run, last, place);
     if (run.p.hp > 0 && injury(run.p.hp, fullHealth(run)) === 'critical') {
       if (run.t - this.beat >= BEAT_S) {
         this.beat = run.t;
@@ -109,18 +112,24 @@ export class MomentTrack {
     }
   }
 
-  private steps(run: Run, last: Map<number, MissionEnemy>, nearest: Nearest): void {
-    for (const foe of run.host) {
+  private steps(
+    army: readonly MissionEnemy[],
+    last: Map<number, MissionEnemy>,
+    nearest: Nearest,
+    friendly = false,
+  ): void {
+    for (const foe of army) {
+      const key = friendly ? -1 - foe.id : foe.id;
       const was = last.get(foe.id);
       // A Flicker walks on nothing, and has its own voice.
       const feet = FEET[foe.kind];
       if (!feet || !was || foe.hp <= 0 || foe.t < 0 || foe.flicker) {
-        this.walked.delete(foe.id);
+        this.walked.delete(key);
         continue;
       }
       const [voice, stride, half] = feet;
-      const walked = (this.walked.get(foe.id) ?? 0) + Math.hypot(foe.x - was.x, foe.z - was.z);
-      this.walked.set(foe.id, walked % stride);
+      const walked = (this.walked.get(key) ?? 0) + Math.hypot(foe.x - was.x, foe.z - was.z);
+      this.walked.set(key, walked % stride);
       if (walked >= stride) nearest.add(voice, foe, half);
     }
   }
@@ -145,14 +154,44 @@ export class MomentTrack {
   }
 }
 
-/** A round fired this tick whose way passes the player: heard where it passes, not where it ends. */
-function nearRound(run: Run, last: Run, place: Place): void {
-  for (const { rifle, x, z } of run.host) {
-    if (!rifle || rifle.fired === null || rifle.fired <= last.t) continue;
-    const [alongX, alongZ] = [rifle.tracer[0] - x, rifle.tracer[2] - z];
-    const share = ((run.p.x - x) * alongX + (run.p.z - z) * alongZ) / (alongX ** 2 + alongZ ** 2);
-    const [passX, passZ] = [x + alongX * share, z + alongZ * share];
-    if (share > 0 && share < 1 && Math.hypot(passX - run.p.x, passZ - run.p.z) < CLOSE)
-      return place('fight.near', passX, passZ, 2);
+/** Play only the closest pass and hard impact per tick. A round in free flight cannot sound a hit. */
+function rounds(run: Run, last: Run, place: Place): void {
+  const { p, t } = run;
+  const hurt = run.incoming?.some((hit) => hit.born > last.t);
+  let gap = CLOSE,
+    nearX = 0,
+    nearZ = 0;
+  let surface = 22,
+    hitX = 0,
+    hitZ = 0;
+  for (const army of [run.host, run.conquest?.friends ?? []]) {
+    for (const { rifle, x, z } of army) {
+      if (!rifle || rifle.fired === null || rifle.fired > t) continue;
+      const { launch, tracer, fired, impact } = rifle;
+      if (fired <= last.t && !(launch && impact === 'surface')) continue;
+      // Old snapshots and the relay encounter only give the marksman's feet.
+      const [fromX, fromY, fromZ] = launch ?? [x, p.y, z];
+      const [toX, toY, toZ] = tracer;
+      const rayX = toX - fromX,
+        rayY = toY - fromY,
+        rayZ = toZ - fromZ;
+      if (impact === 'surface' && launch) {
+        const arrival = fired + rifleTravel(Math.hypot(rayX, rayY, rayZ));
+        if (arrival > last.t && arrival <= t) {
+          const range = Math.hypot(toX - p.x, toY - p.y, toZ - p.z);
+          if (range < surface) [surface, hitX, hitZ] = [range, toX, toZ];
+        }
+      }
+      if (hurt || fired <= last.t) continue;
+      const share = ((p.x - fromX) * rayX + (p.z - fromZ) * rayZ) / (rayX * rayX + rayZ * rayZ);
+      if (!(share > 0 && share < 1)) continue;
+      const passX = fromX + rayX * share,
+        passZ = fromZ + rayZ * share;
+      const height = launch ? fromY + rayY * share - p.y : 0;
+      const distance = Math.hypot(passX - p.x, height, passZ - p.z);
+      if (distance < gap) [gap, nearX, nearZ] = [distance, passX, passZ];
+    }
   }
+  if (gap < CLOSE) place('fight.near', nearX, nearZ, 2);
+  if (surface < 22) place('ricochet', hitX, hitZ, 6);
 }

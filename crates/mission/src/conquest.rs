@@ -21,6 +21,7 @@ use alloc::vec::Vec;
 
 mod armour;
 mod army;
+mod battery;
 mod crew;
 mod lane;
 mod march;
@@ -33,6 +34,7 @@ use post::Post;
 
 /// The form `Conquest::read` takes.
 pub const FORM: i32 = 3;
+const MAX_POSTS: u16 = 7;
 
 /// How many times the squad can bring one of its own back, by difficulty.
 pub(crate) const REVIVES: [u32; 5] = [5, 4, 4, 3, 3];
@@ -66,7 +68,7 @@ impl Side {
             Self::Theirs => Self::Ours,
         }
     }
-    const fn name(self) -> &'static str {
+    pub(crate) const fn name(self) -> &'static str {
         match self {
             Self::Ours => "ours",
             Self::Theirs => "theirs",
@@ -89,9 +91,9 @@ struct Level {
 const LEVELS: [Level; 5] = [
     Level { strength: [110., 90.], most: [12, 12], aims: 2, press: 0, rear: 8 },
     Level { strength: [110., 130.], most: [12, 14], aims: 3, press: 1, rear: 12 },
-    Level { strength: [105., 150.], most: [12, 17], aims: 3, press: 2, rear: 16 },
-    Level { strength: [98., 182.], most: [12, 20], aims: 4, press: 2, rear: 20 },
-    Level { strength: [96., 186.], most: [12, 22], aims: 4, press: 3, rear: 24 },
+    Level { strength: [105., 150.], most: [16, 20], aims: 3, press: 2, rear: 16 },
+    Level { strength: [98., 182.], most: [20, 24], aims: 4, press: 2, rear: 20 },
+    Level { strength: [96., 186.], most: [24, 28], aims: 4, press: 3, rear: 24 },
 ];
 
 /// What E does.
@@ -116,10 +118,12 @@ pub struct Conquest {
     colours: [Gun; 2],
     attacks: bool,
     posts: Vec<Post>,
-    /// The way to each post, by its place in the list, and last to the way out.
+    crossings: Vec<army::front::Crossing>,
+    /// The way to each post, then extraction, then the routes between the posts.
     roads: Arc<[Road]>,
     armies: [Army; 2],
     armour: Armour,
+    battery: alloc::boxed::Box<battery::Battery>,
     /// The squad's side of the field: soldiers as the enemy's are, on the other side.
     friends: Vec<Enemy>,
     pub(crate) finds: Finds,
@@ -159,7 +163,7 @@ impl Conquest {
         let landing = [from.metres()?, from.metres()?, from.turn()?];
         let exit = [from.metres()?, from.metres()?];
         let mut posts = Vec::new();
-        for _ in 0..from.count(3, 7)? {
+        for _ in 0..from.count(3, MAX_POSTS)? {
             posts.push(Post::new([from.metres()?, from.metres()?], whose(from.count(0, 2)?)));
         }
         let mut lane = Vec::new();
@@ -171,12 +175,14 @@ impl Conquest {
             return None;
         }
         land.lead(landing[0], landing[1], land.step * 1.5);
-        let places: Vec<_> = posts.iter().map(|post| post.at).chain([exit]).collect();
+        let mut places: Vec<_> = posts.iter().map(|post| post.at).chain([exit]).collect();
         let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && land.reaches(x, z);
         if !reached([landing[0], landing[1]]) || !places.iter().all(|&at| reached(at)) || !finds.within(reached) {
             return None;
         }
         let at: Vec<_> = posts.iter().map(|post| post.at).collect();
+        let crossings = army::front::crossings(&posts, land);
+        places.extend(crossings.iter().map(|crossing| crossing.at));
         let armour = Armour::new(&lane, &at, level > 0);
         let rules = &LEVELS[level];
         let armies = Side::BOTH.map(|side| {
@@ -190,9 +196,11 @@ impl Conquest {
             colours,
             attacks,
             posts,
+            crossings,
             roads: places.into_iter().map(|at| land.road(at, land.step * 1.5)).collect(),
             armies,
             armour,
+            battery: alloc::boxed::Box::default(),
             friends: Vec::new(),
             finds,
             exit: Transmitter::new(exit[0], exit[1], arrival),
@@ -239,7 +247,7 @@ impl Conquest {
                 self.next = self.t + 4.;
             }
             Some(Use::Man(id)) => run.take_gun(id),
-            Some(Use::Leave) => run.leave_gun(),
+            Some(Use::Leave) => self.dismount(run),
             Some(Use::Take(id)) => self.finds.take(run, id, self.t),
             None => {}
         }
@@ -253,6 +261,7 @@ impl Conquest {
         self.t += dt;
         run.back(self.outcome.is_none() && self.armies[0].strength > 0.);
         self.send_medics(run);
+        self.direct_fire(run);
         self.friends_act(run, dt);
         self.armour_acts(run, dt);
         self.count(run);
@@ -341,6 +350,7 @@ impl Conquest {
             post.write(out);
         }
         out.close("]");
+        self.maneuvers(out);
         out.open("armies", "[");
         for army in &self.armies {
             army.write(out, SWEEP);
@@ -348,7 +358,7 @@ impl Conquest {
         out.close("]");
         out.open("friends", "[");
         for foe in &self.friends {
-            crate::state::enemy(out, foe, run.sunk(foe));
+            crate::state::enemy(out, foe, run.sunk(foe), run.t);
         }
         out.close("]");
         out.open("medics", "[");

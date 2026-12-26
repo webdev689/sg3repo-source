@@ -1,5 +1,6 @@
 // The readout of the strikes a commander calls: a strip that says what each is doing and shows the vessel it comes
 // from, marks over who it can reach, a tag on the spot, the way out of it, and what it did.
+import { exposed } from '../ordnance/observer.ts';
 import { PIECE, strikes } from '../ordnance/clock.ts';
 import { broughtIcon } from '../../platform/ordnanceIcons.ts';
 import { pieceOf } from '../../platform/ordnance.ts';
@@ -7,13 +8,15 @@ import { vesselName } from '../../platform/vesselName.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
 import { REACH } from '../ordnance/warnings.ts';
 import { vesselOver } from '../ordnance/sky.ts';
+import { bracketSize } from '../mount.ts';
+import type { VehicleState } from '../../rules/vehicles.ts';
 import type { Host } from '../run.ts';
 import { white, rect, text } from './draw.ts';
 import { ctx, edge, field, g, near, prefs, profile, run, touchMode } from './frame.ts';
 import { painter } from '../../platform/portrait/painter.ts';
 import { atan2, clamp, max, min, sin } from './shared.ts';
 import { soil } from './level.ts';
-import { biggest, strikeCue, strikeResult, wayOut, within } from './strikeCue.ts';
+import { biggest, fireMission, strikeCue, strikeResult, wayOut, within } from './strikeCue.ts';
 import { bodyOf, vesselPicture } from './strikeScene.ts';
 
 const [gold, red, ice, ink, smoke] = ['#f5c580', '#ff8159', '#79f2d6', '#07101b', '#9fb0b8'];
@@ -62,8 +65,8 @@ function strip(): void {
 }
 
 /** A gold mark over the head of each enemy in reach; corners round the one it is after. */
-function mark(e: Host, after: boolean): void {
-  const { y, high } = bodyOf(e);
+function mark(e: Host | VehicleState, after: boolean): void {
+  const { y, high } = 'frame' in e ? { y: e.y, high: bracketSize(e)[0] } : bodyOf(e);
   const top = g.project(e.x, y + high + 0.35, e.z);
   if (top.depth <= 0 || top.x < 8 || top.x > 760 + edge.r || top.y < 14 || top.y > 420 + edge.b) return;
   const s = clamp(98 / top.depth, 3.4, 8);
@@ -82,7 +85,8 @@ function mark(e: Host, after: boolean): void {
   }
   const foot = g.project(e.x, y, e.z);
   const tall = max(9, foot.y - top.y);
-  const [wide, middle] = [tall * 0.42, top.y + tall / 2];
+  const wide = 'frame' in e ? (tall * bracketSize(e)[1]) / high : tall * 0.42;
+  const middle = top.y + tall / 2;
   const arm = min(6, wide * 0.5);
   for (const [colour, width] of [
     [ink, 3.2],
@@ -106,13 +110,18 @@ function marks(): void {
   const { selected = 0, target, flight } = run.support ?? {};
   if (!flight && target && (selected === PIECE.beam || selected === PIECE.railcannon)) {
     const reach = target.reach ?? REACH[selected]![1];
-    const pick = selected === PIECE.railcannon ? biggest(run.host, target, reach) : null;
+    const pick = selected === PIECE.railcannon ? biggest(run.host, target, reach, run.vehicles) : null;
     for (const foe of run.host) if (within(foe, target, reach)) mark(foe, foe === pick);
+    if (pick && 'frame' in pick) mark(pick, true);
   }
   for (const { slot, target: id, foot, rounds } of run.works ?? []) {
     if (id === undefined || (slot === PIECE.railcannon ? !rounds?.length : !foot)) continue;
     const foe = run.host.find((one) => one.id === id && one.hp > 0);
     if (foe) mark(foe, true);
+    else if (slot === PIECE.railcannon) {
+      const car = run.vehicles?.find((one) => one.id === id && one.hostile && one.wrecked === null && one.hp > 0);
+      if (car) mark(car, true);
+    }
   }
 }
 
@@ -160,10 +169,19 @@ const plate = (said: string, y: number, tone: string) => {
 /** Which way is out, while there is still time to take it. */
 function escape(works: readonly StrikeWork[], y: number): boolean {
   let out: [number, number] | null = null;
-  for (const work of works) out = wayOut(work, run.p) ?? out;
+  const player = exposed(run);
+  let risk: ReturnType<typeof fireMission>;
+  for (const work of works) {
+    const bearing = wayOut(work, player);
+    if (!bearing) continue;
+    const call = fireMission(work, player);
+    if (risk && (!call || call.left >= risk.left)) continue;
+    out = bearing;
+    risk = call;
+  }
   if (!out) return false;
-  if (!prefs.steady && sin(run.t * 20) < -0.6) return true;
-  plate('GET CLEAR', y, red);
+  if (!risk && !prefs.steady && sin(run.t * 20) < -0.6) return true;
+  plate(risk ? `GET CLEAR    ${risk.label.toUpperCase()}` : 'GET CLEAR', y, red);
   ctx.save();
   ctx.translate(384 + edge.x, y + 42);
   ctx.rotate(atan2(out[0], -out[1]) - run.p.yaw);

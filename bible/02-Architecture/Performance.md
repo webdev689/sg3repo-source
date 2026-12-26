@@ -120,6 +120,10 @@ of 1,350, after 450 to warm up; in the crowded row it is the middle one of 3,912
 
 Every fingerprint came out the same before and after, and so did all that a page reads of the states compared.
 
+With crews who drive, observers and larger armies, a [[Conquest]] with nobody playing takes 0.24 ms a tick on average on
+Grim, where it took 0.05 ms, and 0.16 ms on Hard. Ninety-nine ticks in a hundred are under 0.6 ms, and the worst took
+9 ms.
+
 Fletcher's pass over the yard, played the same way on a 4-core machine with nothing sent to its software GPU, 60
 frames a second with about 110 riflemen:
 

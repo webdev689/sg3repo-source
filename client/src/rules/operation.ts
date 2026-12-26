@@ -153,6 +153,17 @@ export interface ConquestState<Soldier = MissionEnemy> extends Finds {
   readonly theirs: Army;
   readonly attacks: boolean;
   readonly posts: readonly ConquestPost[];
+  /** Friendly orders, measured from the centre of each section to its next crossing. */
+  readonly maneuvers?: readonly {
+    readonly task: 'flank' | 'support' | 'screen';
+    readonly section: number;
+    readonly count: number;
+    readonly x: number;
+    readonly z: number;
+    readonly toX: number;
+    readonly toZ: number;
+    readonly post: number;
+  }[];
   readonly armies: readonly [ours: ConquestArmy, theirs: ConquestArmy];
   /** The soldiers who fight beside the squad. */
   readonly friends: readonly Soldier[];

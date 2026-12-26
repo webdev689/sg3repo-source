@@ -67,8 +67,8 @@ drives are in [[Called Vehicles]].
 - **The Meerkat's hatch, sight head and wheel arms are parts of their own**. Each moves where a commander has the tank,
   and rests elsewhere.
 - **A gun on open ground** (`gunner.rs`) is a commander's from beside the hull, E, and shoots soldiers as well as hulls.
-  It shares its aim and its heat with the chase's (`turret.rs`). Whoever has it drives ahead and back along the lane. It
-  has the rounds a called vehicle's does ([[Vehicles Have Limited Ammo in the Field]]).
+  It shares its aim and its heat with the chase's (`turret.rs`). Whoever has it has the wheel as well, and steers it
+  where they like. It has the rounds a called vehicle's does ([[Vehicles Have Limited Ammo in the Field]]).
 - **What harms a hull** is the armory's points, 14 to one of the hull's: a rifle does little, a frag a good deal, and
   the Kinetic strike all of a Panther. Of the vessel's ordnance the railcannon finishes any vehicle and picks one before
   a soldier, the beam follows one and is through a Meerkat in seven seconds, and the jet's rounds do little. A grenade
@@ -88,7 +88,7 @@ drives are in [[Called Vehicles]].
 ## Limits
 
 - The Autocannon and the Launcher types of the Meerkat only come when they are called ([[Called Vehicles]]).
-- In [[Conquest]] the gunner sets its pace and the lane steers it. Only one that was called down is steered.
 - Recruits cannot fall, and nobody rides beside the gunner of one that was not called down.
-- A vehicle does not follow the routes that soldiers walk ([[Adaptive Navigation]]).
+- Only an army's crew in [[Conquest]] finds its own way over open ground, and the soldiers' routes only tell it how far
+  a place is ([[Adaptive Navigation]]).
 - How the Repair Tool goes on a mission's vehicle with a real pad or on a real phone, no one has said.

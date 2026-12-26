@@ -3,6 +3,7 @@
 
 use crate::Event;
 use crate::casualty::Blast as Source;
+use crate::conquest::Side;
 use crate::destruction::Pit;
 use crate::destruction::field::building::Blow;
 use crate::maths::{max, min, unit};
@@ -146,19 +147,31 @@ pub(crate) const fn mass(kind: Kind) -> f64 {
 
 impl Run {
     /// Bursts a charge at a point. Walls do not shelter a creature from one this size.
-    pub(crate) fn burst_charge(&mut self, [x, y, z]: [f64; 3], charge: &Charge) {
+    pub(crate) fn strike_charge(&mut self, [x, y, z]: [f64; 3], charge: &Charge, army: Option<Side>) {
         self.blast_land([x, y + 0.6, z], charge.edge);
         self.pummel([x, y, z], Blow::of(charge.fells, charge.core, charge.edge));
-        self.blow(y, [x, z], charge);
-        self.blast_hulls([x, y, z], charge.edge, charge.hull);
+        if let Some(side) = army {
+            self.army_charge(side, [x, y, z], charge);
+        } else {
+            self.blow(y, [x, z], charge);
+            self.blast_hulls([x, y, z], charge.edge, charge.hull);
+        }
         let [wide, deep, lip] = charge.pit;
         if y - self.grade(x, z) < 1.75 && self.land.as_ref().is_some_and(|land| land.digs(x, z)) {
             self.damage.dig_pit(Pit { x, z, radius: wide, depth: deep, lip, to: None });
         }
         self.stain(x, z, Stain::Scorch, wide * 0.9);
         self.loud(x, z);
-        self.feel_charge(x, z, charge);
-        self.others_too(|run| run.feel_charge(x, z, charge));
+        let affect = |run: &mut Self| {
+            // An army round is paid for by a manned hull already. Never hit its crew twice.
+            if army.is_none() {
+                run.feel_charge(x, z, charge);
+            } else {
+                run.shake = max(run.shake, charge.shake[0] * (1. - unit(run.near(x, z) / charge.shake[1])));
+            }
+        };
+        affect(self);
+        self.others_too(affect);
     }
 
     /// Everything within earshot hears it.

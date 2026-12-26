@@ -234,8 +234,9 @@ export function drawVehicle(
     }
     if (car.running) {
       exhaust(g, car, mount, t, steady, fine);
-      g.glow(...top(-0.108, 1.77, -1.077), 0.64, '#66e8ff', 0.84 * burns(0, 0.75));
-      g.glow(...top(0.26, 1.77, -1.108), 0.36, '#a4fbff', 1.25 * burns(0, 0.51));
+      g.glow(...top(-0.108, 1.77, -1.077), 0.64, foe ? '#ffb45c' : '#66e8ff', 0.84 * burns(0, 0.75));
+      g.glow(...top(0.26, 1.77, -1.108), 0.36, foe ? '#ff893e' : '#a4fbff', 1.25 * burns(0, 0.51));
+      if (foe && warm > 0) g.glow(...top(0.26, 1.77, -1.12), 0.75 + warm, '#ff3928', warm);
       for (const side of [-1, 1])
         g.glow(...top(side * 0.83, 1.71, 1.53), 0.57 + heat * 0.27, '#ff491b', (0.37 + heat) * burns(2, 0.84));
     }

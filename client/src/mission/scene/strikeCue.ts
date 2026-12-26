@@ -13,6 +13,8 @@ import {
   callClock,
   strikes,
 } from '../ordnance/clock.ts';
+import { observerImpact, type Position } from '../ordnance/observer.ts';
+import type { VehicleState } from '../../rules/vehicles.ts';
 import { REACH } from '../ordnance/warnings.ts';
 import { GUN_RUN } from '../../platform/strikeSounds.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
@@ -115,10 +117,8 @@ export function strikeResult(works: readonly StrikeWork[] | undefined): { said: 
 }
 
 /** The way out of the harm that is coming, a direction over the ground, or null where the player is clear of it. */
-export function wayOut(
-  work: StrikeWork,
-  { x, z }: { readonly x: number; readonly z: number },
-): [number, number] | null {
+export function wayOut(work: StrikeWork, player: Position): [number, number] | null {
+  const { x, z } = player;
   const { slot, age, yaw } = work;
   const ahead = [Math.sin(yaw), -Math.cos(yaw)] as const;
   const from = (cx: number, cz: number, reach: number): [number, number] | null => {
@@ -127,6 +127,10 @@ export function wayOut(
     if (far >= reach) return null;
     return far < 0.01 ? [ahead[0], ahead[1]] : [dx / far, dz / far];
   };
+  if (work.army) {
+    const shot = observerImpact(work, player);
+    return shot?.danger ? from(shot.x, shot.z, Infinity) : null;
+  }
   if (slot === PIECE.artillery) return age < BOMB.hits ? from(work.x, work.z, HARM.artillery) : null;
   if (slot === PIECE.beam) {
     if (age >= FIRES + BURNS) return null;
@@ -156,16 +160,45 @@ export const standing = ({ hp, appearance }: Pick<Host, 'hp' | 'appearance'>) =>
 
 /** The one the railcannon would take from `at`: the one with the most health there, and the nearest of those. It passes
  *  over a nest, as the rules do. */
-export function biggest(host: readonly Host[], at: { readonly x: number; readonly z: number }, reach: number) {
-  let best: Host | null = null;
+export function biggest(
+  host: readonly Host[],
+  at: { readonly x: number; readonly z: number },
+  reach: number,
+  vehicles: readonly VehicleState[] = [],
+) {
+  let best: Host | VehicleState | null = null;
   let most = -Infinity;
   for (const foe of host) {
     const far = hypot(foe.x - at.x, foe.z - at.z);
     const worth = foe.full * 100 - far;
-    if (!standing(foe) || foe.kind === 'nest' || far > reach || worth <= most) continue;
+    if (!standing(foe) || foe.t < 0 || foe.flicker?.invulnerable || foe.kind === 'nest' || far > reach || worth <= most)
+      continue;
     [best, most] = [foe, worth];
+  }
+  for (const car of vehicles) {
+    if (!car.hostile || car.wrecked !== null || car.hp <= 0) continue;
+    const far = hypot(car.x - at.x, car.z - at.z);
+    const worth = car.full * 100 - far;
+    if (far > reach || worth <= most) continue;
+    [best, most] = [car, worth];
   }
   return best;
 }
 export const within = (foe: Host, at: { readonly x: number; readonly z: number }, reach: number) =>
   standing(foe) && hypot(foe.x - at.x, foe.z - at.z) <= reach;
+
+/** An observer calls a fixed grid. Label the impact that the ground and escape arrow show. */
+export function fireMission(work: StrikeWork, player?: Position) {
+  const shot = observerImpact(work, player);
+  if (!work.army || !shot) return;
+  const side = work.army;
+  const whose = side === 'ours' ? 'Allied' : 'Enemy';
+  const gun =
+    work.slot === PIECE.barrage
+      ? `barrage ${shot.number}/${SHELLS}`
+      : work.slot === PIECE.artillery
+        ? 'artillery'
+        : 'railcannon';
+  const left = shot.hit - work.age;
+  return { ...shot, side, left, label: `${whose} ${gun}   ${seconds(left)}` };
+}

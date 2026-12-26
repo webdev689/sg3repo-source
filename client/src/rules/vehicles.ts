@@ -232,6 +232,11 @@ type Side = 'ours' | 'theirs';
 export interface CrewState extends Pick<RaiderState, 'id' | 'age' | 'charge'> {
   readonly side: Side;
   readonly duty: 'hold' | 'warn' | 'fire' | 'open';
+  /** Suspension and wear on the army's chassis. The player takes both controls together. */
+  readonly gear?: RoamState;
+  readonly post?: number | null;
+  /** Friendly driver diverting to support a contact. */
+  readonly support?: readonly [number, number];
   /** Where its last round went. */
   readonly tracer: Place;
   /** The pad of whoever of the squad has its gun. */
@@ -257,7 +262,7 @@ export interface MotorState {
   readonly pursuit?: PursuitState;
   /** The player carries a Repair Tool. */
   readonly tool?: true;
-  /** The player's place in a vehicle: at the gun of one that keeps to a lane, or in any seat of one called down. */
+  /** The player's place in a vehicle: at the wheel and gun of an army vehicle, or in any seat of one called down. */
   readonly ride?: RideState;
   /** The pads of whoever of the squad is in a vehicle that was called down. */
   readonly seated?: readonly number[];

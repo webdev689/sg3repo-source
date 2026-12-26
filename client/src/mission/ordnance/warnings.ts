@@ -1,6 +1,7 @@
 // What warns of a strike before it comes: the arc a beacon will take, the shaft that stands on it once it is locked,
 // and the marks on the ground, one for each call, which the ground's own shader draws where the harm really ends.
 import { BOMB, FIRES, OPENS, PASS, PIECE, callClock, strikes } from './clock.ts';
+import { exposed, observerImpact, type Position } from './observer.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
 import { MOST, STRIKE_AT, ZONE } from '../render/strikeGround.ts';
 import type { Run } from '../run.ts';
@@ -23,8 +24,9 @@ interface Mark {
   slot: number;
   at: V;
   yaw: number;
-  /** 1 aimed, 2 locked, 3 burning. */
+  /** 1 aimed, 2 locked, 3 burning, 4 allied observer. */
   state: number;
+  danger?: boolean;
   close: number;
   salvo: number;
   reach?: number | undefined;
@@ -33,9 +35,21 @@ interface Mark {
 /** How far the wait before a call's blow has run: 1 as it locks, 0 as it strikes. */
 const left = (age: number, strikes: number) => clamp((strikes - age) / (strikes - callClock.land));
 
-function working(work: StrikeWork): Mark | null {
+function working(work: StrikeWork, player: Position): Mark | null {
   const { slot, age, x, y, z, yaw, reach } = work;
   const mark: Mark = { slot, at: [x, y, z], yaw, state: 2, close: 0, salvo: 0, reach };
+  if (work.army) {
+    const shot = observerImpact(work, player);
+    if (!shot) return null;
+    return {
+      ...mark,
+      at: [shot.x, shot.y, shot.z],
+      state: work.army === 'ours' ? 4 : 2,
+      danger: shot.danger,
+      reach: shot.radius,
+      close: 1 - shot.progress,
+    };
+  }
   switch (slot) {
     case PIECE.artillery:
       return age < BOMB.hits ? { ...mark, close: left(age, BOMB.hits) } : null;
@@ -57,12 +71,13 @@ function working(work: StrikeWork): Mark | null {
 
 /** Every call there is to warn of: the one being aimed, the one in the air and those at work. */
 export function marked(run: Run, ground: (x: number, z: number) => number): Mark[] {
-  const { x, z } = run.p;
+  const player = exposed(run);
+  const { x, z } = player;
   const far = ({ at }: Mark) => hypot(at[0] - x, at[2] - z);
-  // shortcut: a Company can have more at work than the four the ground's shader takes; the nearest are marked.
+  // Keep a threatened hull's warning even if closer allied calls fill the four shader slots.
   const out = (run.works ?? [])
-    .flatMap((work) => working(work) ?? [])
-    .sort((a, b) => far(b) - far(a))
+    .flatMap((work) => working(work, player) ?? [])
+    .sort((a, b) => Number(!!a.danger) - Number(!!b.danger) || far(b) - far(a))
     .slice(-MOST.marks);
   const { selected = 0, target, flight } = run.support ?? {};
   const spot = flight ?? target;
@@ -107,12 +122,13 @@ export function shaft(brush: Brush, work: StrikeWork, vessel: V, time: number): 
   const ends = slot === PIECE.artillery ? BOMB.hits : slot === PIECE.strafe ? PASS.opens + 0.4 : (OPENS[slot] ?? FIRES);
   if (age >= ends) return;
   const foot: V = [work.x, work.y + 0.15, work.z];
-  const grown = clamp((age - callClock.land) * 3.2);
+  const grown = clamp((age - (work.army ? 0 : callClock.land)) * 3.2);
+  const colour: V = work.army === 'ours' ? [0.25, 1, 0.78] : HOT;
   const top = along(foot, jet ? [0, 1, 0] : norm(sub(vessel, foot)), 2 + (jet ? 50 : 30) * grown);
   const pulse = 1 + 0.2 * sin(time * 26);
   const on = slot === PIECE.strafe ? 1 - clamp((age - PASS.opens) * 2.5) : 1;
-  brush.ribbon(top, foot, 0.04, (jet ? 0.18 : 0.16) * pulse * on, HOT, (jet ? 0.95 : 0.9) * on);
-  brush.ribbon(top, foot, jet ? 0.35 : 0.3, jet ? 0.95 : 0.8, HOT, (jet ? 0.17 : 0.15) * on);
+  brush.ribbon(top, foot, 0.04, (jet ? 0.18 : 0.16) * pulse * on, colour, (jet ? 0.95 : 0.9) * on);
+  brush.ribbon(top, foot, jet ? 0.35 : 0.3, jet ? 0.95 : 0.8, colour, (jet ? 0.17 : 0.15) * on);
 }
 /** Whether a call's beacon still stands where it landed. */
 export const standing = ({ slot, age }: StrikeWork): boolean =>

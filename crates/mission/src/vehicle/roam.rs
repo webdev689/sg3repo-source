@@ -51,7 +51,7 @@ pub(crate) struct Roam {
     leans: Option<(usize, f64, f64)>,
     quiet: f64,
     /// How fast its turret turns.
-    pub(super) traverse: f64,
+    pub(crate) traverse: f64,
 }
 
 /// What a step ran into.
@@ -142,8 +142,8 @@ impl Roam {
             && self.springs.contact >= 0.5
     }
 
-    pub(super) fn write(&self, car: &Vehicle, crew: u32, supplies: Option<[u32; 2]>, out: &mut Writer<'_>) {
-        out.open("roam", "{");
+    pub(crate) fn write(&self, key: &str, car: &Vehicle, crew: u32, supplies: Option<[u32; 2]>, out: &mut Writer<'_>) {
+        out.open(key, "{");
         out.text("arms", self.arms.name());
         out.whole("by", self.by as u32);
         out.whole("crew", crew);

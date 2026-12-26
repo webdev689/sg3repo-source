@@ -1,22 +1,10 @@
-//! The way for vehicles over a battlefield, from the squad's end of it to the other. The page lays it where a Meerkat
-//! has room, so a vehicle keeps to it as to a rail: it goes ahead and back along it, and never into a wall.
+//! A corridor the planner has surveyed for clear drop sites. Its distance and bearing are used only on deployment.
 
 use super::apart;
-use crate::maths::{angle, clamp, max, min};
-use crate::vehicle::drive::Controls;
-use crate::vehicle::{Frame, Vehicle};
+use crate::maths::{clamp, max};
 use alloc::vec::Vec;
 
-/// The least lane there is any use for, metres.
 const LEAST: f64 = 60.;
-/// How hard a vehicle picks up, slows for what is ahead of it, and is turned aside by a bend, metres a second each
-/// second.
-const GAINS: f64 = 4.2;
-const SLOWS: f64 = 5.;
-const LEANS: f64 = 3.4;
-/// From a Panther's front axle to its back one, and how far its wheels turn.
-const WHEELBASE: f64 = 3.4;
-const LOCK: f64 = 0.48;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Lane {
@@ -71,55 +59,5 @@ impl Lane {
             }
         }
         best
-    }
-
-    /// How sharply it bends about there, radians a metre, to the right of whoever goes along it `way`.
-    fn bend(&self, along: f64, way: f64) -> f64 {
-        angle(self.heading(along + 2.5 * way, way) - self.heading(along - 2.5 * way, way)) / 5.
-    }
-
-    /// Puts a vehicle on it.
-    pub(super) fn set(&self, car: &mut Vehicle, along: f64, way: f64) {
-        [car.x, car.z] = self.at(along);
-        car.yaw = self.heading(along, way);
-    }
-
-    /// Drives a vehicle that faces `way` for a moment, at up to `pace` metres a second, back where that is below zero,
-    /// with `room` metres to where it has to have stopped. Returns how far along it is by then.
-    pub(super) fn drive(
-        &self,
-        car: &mut Vehicle,
-        (along, way): (f64, f64),
-        pace: f64,
-        room: f64,
-        floor: &dyn Fn(f64, f64) -> f64,
-        dt: f64,
-    ) -> f64 {
-        let goes = if pace < 0. { -way } else { way };
-        let room = min(room, if goes > 0. { self.long() - along } else { along });
-        let bends = [0., 4., 8.].map(|far| self.bend(along + far * goes, way).abs());
-        let sharp = bends.into_iter().fold(0.004, max);
-        let most = min(roots::sqrt(LEANS / sharp), roots::sqrt(2. * SLOWS * max(0., room)));
-        let wish = clamp(pace, -most, most);
-        let now = car.motion.speed;
-        let slows = wish * now < 0. || wish.abs() < now.abs();
-        let next = now + clamp(wish - now, -1., 1.) * if slows { SLOWS * 1.4 } else { GAINS } * dt;
-        let next = if (wish - next).abs() < 0.08 { wish } else { next };
-        let steer = match car.frame {
-            Frame::Panther => libm::atan(self.bend(along, way) * WHEELBASE) / LOCK,
-            Frame::Meerkat | Frame::Mastiff => self.bend(along, way) * now.abs() * 0.4,
-        };
-        // The driveline is there for how it looks and sounds. No hill holds it on its lane.
-        let controls = Controls {
-            throttle: if slows && wish.abs() + 0.6 < now.abs() { 0. } else { clamp(wish / 9., -1., 1.) },
-            steer: clamp(steer, -1., 1.),
-            brake: slows && wish.abs() + 0.6 < now.abs(),
-        };
-        self.set(car, along, way);
-        car.drive(controls, floor, dt);
-        (car.motion.speed, car.motion.slip) = (next, 0.);
-        let along = clamp(along + next * way * dt, 0., self.long());
-        self.set(car, along, way);
-        along
     }
 }

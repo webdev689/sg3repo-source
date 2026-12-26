@@ -1,5 +1,7 @@
 // The vehicle the player is in, in the opening's chase and on a mission's own ground alike, and what they do in it.
+import { SCALE } from './field/meerkatGauge.ts';
 import { stageOf } from '../platform/introStage.ts';
+import type { ConquestState } from '../rules/operation.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type {
   GunSeatState,
@@ -16,6 +18,10 @@ export const mastiffDue = ({ brought, falls, vehicles }: Pick<MissionState, 'bro
   !!brought?.some(({ slot }) => slot === PIECE.mastiff) ||
   !!falls?.some(({ frame }) => frame === 'mastiff') ||
   !!vehicles?.some(({ frame }) => frame === 'mastiff');
+
+/** Height and half-width of the vehicle as seen through the gun and strike sights, turret included. */
+export const bracketSize = (car: VehicleState): readonly [number, number] =>
+  car.frame === 'mastiff' ? [5, 2] : car.frame === 'meerkat' ? [2 * SCALE, 2.2] : [2.7, 1.5];
 
 /** Metres from one left footfall to the next. Even steps plant the left sole and odd ones the right. */
 export const MASTIFF_STRIDE = 4.8;
@@ -46,7 +52,7 @@ export function mountOf({ step, pursuit, ride }: Pick<MissionState, 'step' | 'pu
 }
 /** Whether the player has its gun. */
 export const gunned = (ride: RideState): ride is Mount => 'boom' in ride;
-/** Whether it was called down, and is driven where its driver likes. */
+/** Whether it came from a commander’s vehicle call. */
 export const called = (ride: RideState): ride is Seat => 'chair' in ride;
 /** Whether a side is bent enough to mend, or the vehicle caught fast, for the buttons a driver has. */
 export function needs({ ride, vehicles }: Pick<MissionState, 'ride' | 'vehicles'>): {
@@ -63,3 +69,9 @@ export function needs({ ride, vehicles }: Pick<MissionState, 'ride' | 'vehicles'
 }
 /** Whether the player drives it so. */
 export const drives = (ride: RideState | undefined) => !!ride && called(ride) && ride.chair === 'wheel';
+
+/** The shared visual and sound rig reads the running gear, without giving an army vehicle a second set of seats. */
+export function withGear(car: VehicleState, battle: ConquestState<unknown> | undefined): VehicleState {
+  const gear = !car.roam && battle?.armour.crews.find(({ id }) => id === car.id)?.gear;
+  return gear ? { ...car, roam: gear } : car;
+}

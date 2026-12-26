@@ -1,7 +1,11 @@
 // What the player is told of a fight for command posts: who has which, what each army has left, how the post they stand
 // at goes, and the way out once the field is won.
+import { exposed } from '../ordnance/observer.ts';
 import { inkOf, letters, postMark, sideInk } from '../../platform/postMark.ts';
 import type { ConquestState } from '../../rules/operation.ts';
+import { frameName } from '../../rules/vehicles.ts';
+import type { StrikeWork } from '../../rules/ordnance.ts';
+import { fireMission } from './strikeCue.ts';
 import type { Waypoint } from './compass.ts';
 import { postsWanted, trendOf, type InFight } from './conquestTasks.ts';
 import { C } from '../arms/painter.ts';
@@ -40,20 +44,39 @@ interface Line {
   readonly label: string;
   /** A side holding every post, or the flag at one post, signed as it is on the map. */
   readonly sweep?: number;
+  /** Time to impact follows the observer’s clock, independent of control of a post. */
+  readonly progress?: number;
   readonly hold?: number;
   readonly tone: string;
 }
 
 /** What the line under the tally says: a field about to be won or lost, a vehicle coming down, the post the player
  *  stands at, or the last to have changed hands. */
-export function postLine(run: InFight): Line | undefined {
+export function postLine(run: InFight & { readonly works?: readonly StrikeWork[] | undefined }): Line | undefined {
   const { posts, armies, armour, t } = run.conquest,
     [ours, theirs] = armies;
   if (theirs.sweep > 0) return { label: 'They hold every post', sweep: theirs.sweep, tone: sideInk.theirs };
+  const player = exposed(run);
+  let nearest = 90;
+  let urgent = Infinity;
+  let radio: Line | undefined;
+  for (const work of run.works ?? []) {
+    const call = fireMission(work, player);
+    if (!call) continue;
+    const off = Math.hypot(player.x - call.x, player.z - call.z);
+    // In overlapping fire the escape arrow selects the earliest dangerous round, even over a closer allied call.
+    if (call.danger) {
+      if (call.left >= urgent) continue;
+      urgent = call.left;
+    } else if (urgent < Infinity || off >= nearest) continue;
+    nearest = off;
+    radio = { label: `${call.label}   ${Math.ceil(off)} m`, tone: sideInk[call.side], progress: call.progress };
+  }
+  if (radio) return radio;
   const fall = armour.falls.at(-1);
   if (fall)
     return {
-      label: `${fall.side === 'ours' ? 'Your' : 'Enemy'} ${fall.frame === 'panther' ? 'Panther' : 'Meerkat'} lands`,
+      label: `${fall.side === 'ours' ? 'Your' : 'Enemy'} ${frameName[fall.frame]} lands`,
       tone: sideInk[fall.side],
     };
   const at = posts.findIndex((post) => far(run, post) < post.radius);
@@ -77,7 +100,22 @@ export function postLine(run: InFight): Line | undefined {
     .map(({ changed, holder }, n) => ({ since: t - (changed ?? -Infinity), holder, letter: letters[n]! }))
     .filter(({ since, holder }) => since < told && holder)
     .sort((a, b) => a.since - b.since);
-  if (!last) return undefined;
+  if (!last) {
+    const help = run.conquest.maneuvers
+      ?.filter((order) => order.task === 'support' && far(run, order) < 120)
+      .sort((a, b) => far(run, a) - far(run, b))[0];
+    if (help) return { label: `Section ${help.section + 1} in contact   ${Math.ceil(far(run, help))} m`, tone: gold };
+    const pool = armour.pool;
+    const post = pool && posts[pool.post];
+    if (!pool || !post) return;
+    const name = `Post ${letters[pool.post]}`;
+    if (!post.holder) return { label: `${name}   Take the motor pool`, tone: gold };
+    if (pool.wait <= 12 && pool.wait > 0) {
+      const side = post.holder === 'ours' ? 'Allied' : 'Enemy';
+      return { label: `${name}   ${side} Panther in ${Math.ceil(pool.wait)} s`, tone: inkOf(post.holder) };
+    }
+    return;
+  }
   // It may never have been the player's side's, so it is not said to be lost.
   const label = last.holder === 'ours' ? `Post ${last.letter} taken` : `Enemy took post ${last.letter}`;
   return { label, tone: inkOf(last.holder) };
@@ -107,9 +145,9 @@ function army(side: 'ours' | 'theirs', { strength, full }: ConquestState['armies
 
 /** The flag lowers to neutral before the other side can raise theirs. Each side fills toward its own tally.
  *  A sweep, by contrast, is one clock across the full width. */
-function situation({ label, tone, hold, sweep }: Line) {
+function situation({ label, tone, hold, sweep, progress }: Line) {
   stripPlate(half, 58, 16);
-  const share = hold ?? sweep;
+  const share = hold ?? sweep ?? progress;
   if (share === undefined) return text(label, 0, 11.5, 10, tone, 'center', 'Space');
   const reach = half - 6,
     level = clamp(Math.abs(share)),
@@ -148,7 +186,7 @@ export function conquestStrips(run: Sent, tracked = -1) {
   }
 }
 
-const does = { call: 'Call transmat', man: 'Take the gun', leave: 'Get out' } as const;
+const does = { call: 'Call transmat', man: 'Drive and fire', leave: 'Get out' } as const;
 export function conquestHint(run: Sent, use: string): Prompt | undefined {
   if (!fighting(run) || run.conquest.outcome) return;
   const { use: offer, exit, finds, t, posts } = run.conquest;
@@ -176,7 +214,9 @@ export function conquestOrders(run: Sent, use: string, tracked = -1): Orders {
           post.holder === 'theirs' ? 'Enemy post' : !post.holder ? 'Open post' : post.hold < 1 ? 'Defend it' : 'Yours';
         return stop(run, post, `Post ${letter}`, says, { mark: letter });
       }),
-    'Hold more posts than they do.',
+    run.conquest.armour.pool
+      ? `Post ${letters[run.conquest.armour.pool.post]} has the motor pool.`
+      : 'Hold more posts than they do.',
     foundLine(run.conquest) || 'Each soldier lost costs that side 1 reinforcement.',
   ];
 }
@@ -210,6 +250,11 @@ export function drawPosts() {
     ];
     ctx.strokeText(`${Math.ceil(off)} M`, x, y + 18);
     ctx.fillText(`${Math.ceil(off)} M`, x, y + 18);
+    if (n === conquest.armour.pool?.post && off < 200 && aim < 0.5) {
+      ctx.strokeText('MOTOR POOL', x, y + 28);
+      ctx.fillStyle = gold;
+      ctx.fillText('MOTOR POOL', x, y + 28);
+    }
     ctx.restore();
   }
 }
