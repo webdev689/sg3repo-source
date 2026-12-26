@@ -43,7 +43,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | From a page not allowed | 403: only the origins in `PAGES`, apart by spaces, or with none, the loopback address's, as the accounts allow ([[Accounts]]) |
 | Built on another protocol | Taken and closed: the game was updated |
 | To a room that does not exist | Taken and closed: no such room |
-| Past 20 a minute from one address (an IPv6 address by its /64), counted by Cloudflare's rate limit binding `JOINS`, or then past 60 from one network (an IPv6 address by its /48), counted by `NETWORK_JOINS`; joins of the city are counted apart from joins of a player's own room | Taken and closed: too many joins from the network |
+| Past 20 a minute from one address (an IPv6 address by its /64), counted by Cloudflare's rate limit binding `JOINS`, or then past 60 from one network (an IPv6 address by its /48), counted by `NETWORK_JOINS`; joins of the city, a vessel and a Company's mission are counted together, apart from joins of a player's own rooms | Taken and closed: too many joins from the network |
 | Any other | Sent to the room's object, one for each name |
 
 - A page never reads a refused upgrade's status, so a refusal the page acts on is taken and closed with its reason.
@@ -98,11 +98,12 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
     time to take them in. Answers go out once after a fire's ticks, when due. With no one playing it stops ticking.
   - An input the room does not take closes its socket with the reason.
   - Online, a player is let go as away once they fall 30 seconds behind in new inputs, a placeholder
-    ([[How Long a Player Can Be Away]]): each input the room had not had buys them two ticks, up to 30 seconds ahead,
-    and a player who just joined starts with 30 seconds. A page sends a new input each tick it plays, at any frame
+    ([[How Long a Player Can Be Away]]), or ten minutes in the room of a mission of their own
+    ([[The Shared Mission]]): each input the room had not had buys them two ticks, up to that long ahead,
+    and a player who just joined starts with all of it. A page sends a new input each tick it plays, at any frame
     rate, so one that keeps up with half of them, losing frames or bunched by its link, is kept. A page that stopped
-    (a hidden tab, a closed lid) is let go 30 seconds after its last input, and a socket kept open without playing
-    (the same inputs again, empty ones, hellos, or a new one now and then) about 30 seconds after it last played, so
+    (a hidden tab, a closed lid) is let go that long after its last input, and a socket kept open without playing
+    (the same inputs again, empty ones, hellos, or a new one now and then) about that long after it last played, so
     neither keeps a place. It is checked as answers go out, from the number of the player's last input the room
     received (`room_received`). Alone no place is shared, and the player is never let go.
   - A call into the room that throws, a WebAssembly trap, is logged once, closes every socket as failed and tells
@@ -130,7 +131,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 | 4002 | Built on another protocol | The game was updated: reload the page. |
 | 4003 | No hello in 5 seconds, or a ticket that signs in no one | The room could not check your sign-in: join again. |
 | 4004 | No such room | There is no such room: reload the page. |
-| 4005 | Online, a player fell 30 seconds behind in new inputs, one every two ticks | You were away too long: play to join again. |
+| 4005 | Online, a player fell 30 seconds behind in new inputs, one every two ticks, or ten minutes in a mission of their own | You were away too long: play to join again. |
 | 4006 | Alone, the room's thread or its WebAssembly did not load | The game failed to load: check your connection, then reload. |
 | 4007 | The room's run came out otherwise than the page's ([[Prediction]]) | Your game fell out of step with the room: joining again. |
 
