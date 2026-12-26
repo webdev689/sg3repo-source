@@ -9,6 +9,10 @@ import { gapTo, type Region } from './regions.ts';
 import { cast } from './provinces.ts';
 import { hewn } from './rocks.ts';
 
+/** How far from the middle of its stand a seedling may root, in metres: to the west, to the east, and to the north or
+ *  the south. A stand by the edge of its tile strews some of them over the next. */
+export const strewn = { west: 10, east: 11, across: 6 } as const;
+
 // Group slopes into joints, fans and windrows. Keep the long faces parallel inside a cell
 // but vary the cap and the fracture across the group.
 export function outcrops(
@@ -51,8 +55,8 @@ export function outcrops(
     if (wet && y0 < 38) {
       const row = op.sites.some((s) => s.kind === 'siphon' && Math.hypot(cx - s.x, cz - s.z) < 81) ? 8 : 0;
       for (let j = 0; j < 14; j++) {
-        const x = cx + r() * 21 - 10,
-          z = cz + r() * 12 - 6,
+        const x = cx + r() * (strewn.west + strewn.east) - strewn.west,
+          z = cz + r() * (2 * strewn.across) - strewn.across,
           y = op.height(x, z);
         if (!clear(x, z, 0) || y < -0.15) continue;
         const slot = row + (y < 6 ? 1 : (j % 3) + 1),

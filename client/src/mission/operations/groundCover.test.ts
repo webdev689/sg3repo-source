@@ -332,7 +332,7 @@ test('clear the actual paths, caches, vehicle lanes, carry destination and hold 
   assert.ok(hold.cleared(87, 0) && hold.cleared(42, 0) && hold.cleared(103, 2));
 });
 
-test('only wet outcrops must rebuild for a crater ten metres across the tile boundary', () => {
+test('only wet outcrops must rebuild for a crater ten metres across the tile boundary, as far as they strew', () => {
   const cut = { x: 10, z: 32, radius: 1, depth: 0.4 };
   for (const province of provinces) {
     const wear = new FieldWear({ ...region, province }, []);
@@ -342,6 +342,45 @@ test('only wet outcrops must rebuild for a crater ten metres across the tile bou
     assert.equal(wear.tileCuts(135)?.[0], wet ? cut : undefined, province.id);
     assert.equal(wear.coverCuts(15, 16), undefined);
     assert.equal(wear.coverCuts(16, 16)?.cuts[0], cut);
+    // Six metres is the furthest that a seedling roots north or south of its stand.
+    wear.take({ parts: [], craters: [{ ...cut, z: 8 }] }, 1);
+    assert.equal(wear.tileCuts(119), undefined, province.id);
+  }
+});
+
+test('a crater marks the tile of every seedling it takes, however far outside that tile the seedling roots', () => {
+  const old = flora.splice(0, flora.length, ...species.map(() => ({}) as Picture)),
+    wear = new FieldWear(region, []);
+  try {
+    let strays = 0;
+    for (let id = 0; id < 256; id++) {
+      const [left, top] = [(id % 16) * 128 - region.radius, Math.floor(id / 16) * 128 - region.radius];
+      const roots: XZ[] = [];
+      const g: Pick<G, 'sprite' | 'quad' | 'tri'> = {
+        ...{ quad() {}, tri() {} },
+        sprite: (_image, x, _y, z) => void roots.push({ x, z }),
+      };
+      outcrops(g as G, region, paint.wear, left, top, 128, id);
+      for (const { x, z } of roots) {
+        if (x >= left && x < left + 128 && z >= top && z < top + 128) continue;
+        strays++;
+        // The crater lies as far outside the tile as it can and still take the seedling.
+        for (const [dx, dz] of [
+          [-1.5, 0],
+          [1.5, 0],
+          [0, -1.5],
+          [0, 1.5],
+        ] as const) {
+          const craters = [{ x: x + dx, z: z + dz, radius: 1.4, depth: 0.5 }];
+          if (!disturbed(craters, x, z)) continue;
+          wear.take({ parts: [], craters }, 0);
+          assert.ok(wear.tileCuts(id), `${x} ${z} of ${id}`);
+        }
+      }
+    }
+    assert.ok(strays > 500);
+  } finally {
+    flora.splice(0, flora.length, ...old);
   }
 });
 
