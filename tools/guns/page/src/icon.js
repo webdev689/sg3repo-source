@@ -373,3 +373,42 @@ function drawIcon(coat, fit, gun = GUNS.m16, step = 0, small) {
     }
   return px;
 }
+
+// The picker uses the compact inventory bake and the factory fitting.
+function pickerIcon(id, gun) {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 28;
+
+  c.getContext('2d').putImageData(
+    new ImageData(
+      drawIcon(
+        skinned(0, 0, maker(id), id),
+        { sight: id === 'solstice' ? 3 : 0, grip: 0, mag: 0, barrel: 0 },
+        gun,
+        0,
+        true,
+      ),
+      64,
+      28,
+    ),
+    0,
+    0,
+  );
+  return c;
+}
+
+function attachmentIcons(get, model, paired) {
+  // Each revolver pairs its cylinder with its frame. Show it on that choice.
+  const slots = ['sight', 'grip', 'mag', 'barrel'];
+  if (paired) slots.push('frame');
+  for (const slot of slots) {
+    const ids = globalThis.ATTACHMENTS?.byGun[model]?.[slot === 'frame' ? 'mag' : slot];
+    Array.from(get('fit-' + slot).children).forEach((button, i) => {
+      const id = ids?.[i],
+        src = globalThis.ATTACHMENTS?.icons[id];
+      button.querySelector('img')?.remove();
+      if (src) button.prepend(Object.assign(document.createElement('img'), { alt: '', src, width: 64, height: 28 }));
+    });
+  }
+}

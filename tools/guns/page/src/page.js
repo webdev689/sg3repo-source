@@ -393,18 +393,7 @@
       model() === 'solstice' ? 'Penumbra 2.25×' : model() === 'rouge' ? 'Ruby 2.25×' : 'Long 2.25×';
     $('fit-sight').children[2].textContent = beam ? 'Meridian 2×' : thermal() ? 'Garnet 2×' : 'Optic 2×';
     $('fit-sight').firstChild.textContent = gun().scope?.name || KIT.sight[0].name;
-    // Each revolver pairs its cylinder with its frame. Show it on that choice.
-    const slots = ['sight', 'grip', 'mag', 'barrel'];
-    if (frameReservoir()) slots.push('frame');
-    for (const slot of slots) {
-      const ids = globalThis.ATTACHMENTS?.byGun[model()]?.[slot === 'frame' ? 'mag' : slot];
-      Array.from($('fit-' + slot).children).forEach((button, i) => {
-        const id = ids?.[i],
-          src = globalThis.ATTACHMENTS?.icons[id];
-        button.querySelector('img')?.remove();
-        if (src) button.prepend(Object.assign(document.createElement('img'), { alt: '', src, width: 64, height: 28 }));
-      });
-    }
+    attachmentIcons($, model(), frameReservoir());
     $('slotname').textContent = $('fit-sight').children[fit.sight].textContent;
     $('fit-gun')
       .querySelectorAll('button')
@@ -470,25 +459,7 @@
         fit[k] = i;
       });
       if (k === 'gun' && NAMES[i] !== 'test') {
-        const c = document.createElement('canvas');
-        c.width = 64;
-        c.height = 28;
-        b.prepend(c);
-        c.getContext('2d').putImageData(
-          new ImageData(
-            drawIcon(
-              skinned(0, 0, maker(NAMES[i]), NAMES[i]),
-              { sight: NAMES[i] === 'solstice' ? 3 : 0, grip: 0, mag: 0, barrel: 0 },
-              q,
-              0,
-              true,
-            ),
-            64,
-            28,
-          ),
-          0,
-          0,
-        );
+        b.prepend(pickerIcon(NAMES[i], q));
         b.style.order = FOUNDERS[maker(NAMES[i])].indexOf(NAMES[i]);
         if (NAMES[i] === 'm16') b.lastChild.textContent = 'Sentry · M16';
       }
