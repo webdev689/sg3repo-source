@@ -2,7 +2,7 @@
 // (`server/rooms/mission.ts`), for the tests: both are real, joined by nothing but the bytes that cross between them.
 import { type Dial, Unreached } from '../../client/src/net/channels.ts';
 import type { Play } from '../../client/src/game/deployment.ts';
-import { makeGround } from '../../client/src/mission/operations/missionAt.ts';
+import { groundFor, survey } from '../../client/src/mission/operations/missionAt.ts';
 import { SquadLink } from '../../client/src/net/squadLink.ts';
 import { companyFrom, type SharedMission } from '../../client/src/rules/company.ts';
 import type { MissionInput } from '../../client/src/rules/input.ts';
@@ -18,7 +18,8 @@ import { MISSION_WASM, ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts'
 /** What one who sets nothing for the mission says. */
 export const none = { flight: null, locked: false, squad: [], mark: null } as const;
 export const flight: Flight = { at: 'juniper/sower-fen', kind: 'hold', level: 1, drop: null };
-export const land = makeGround({ ...flight, day: 20_000, won: 0, cause: null })!;
+/** The mission's ground as a page makes it for itself; `makeGround`, which a room calls, gives only the bytes of it. */
+export const land = groundFor(survey({ ...flight, day: 20_000, won: 0, cause: null }), flight.drop);
 
 export interface Page {
   readonly link: SquadLink;

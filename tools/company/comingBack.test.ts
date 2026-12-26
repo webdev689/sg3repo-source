@@ -5,7 +5,6 @@ import '../../client/src/game/deploymentForTests.ts';
 import type { Step } from '../../client/src/game/deployment.ts';
 import { together as shared } from '../../client/src/game/sharedPlay.ts';
 import { makeGround } from '../../client/src/mission/operations/missionAt.ts';
-import type { MissionGround } from '../../client/src/mission/operations/missionGround.ts';
 import type { FieldG } from '../../client/src/mission/render/g.ts';
 import { companyFrom } from '../../client/src/rules/company.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
@@ -19,7 +18,7 @@ function shownTo(ben: Page) {
   const steps: Step[] = [],
     start = ben.link.rally!.start!,
     play = shared(ben.link, ben.rules, start, 1, null),
-    mission = new Deployment({} as FieldG, play, land as MissionGround);
+    mission = new Deployment({} as FieldG, play, land);
   ben.play = { ...play, tick: (input) => void steps.push(mission.tick(input)!) };
   return steps;
 }
