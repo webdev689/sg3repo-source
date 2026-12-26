@@ -1,0 +1,97 @@
+# One run, on this branch: draws the coded guns' pack from the sources here (tools/guns/README.md, "Into the mission")
+# and adds it to the sg3-handoff-1 release, where a deploy fetches it. It adds only the very file packs.tsv pins, and
+# never replaces one. This file goes once it has run.
+name: coded-guns-pack
+
+on:
+  push:
+    branches: [claude/determined-cori-hdcy95]
+    paths: [.github/workflows/coded-guns-pack.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+      - name: What draws the guns
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python3 -m venv "$RUNNER_TEMP/baker"
+          "$RUNNER_TEMP/baker/bin/pip" install -q Pillow==13.0.0 numpy==2.5.3
+          echo "$RUNNER_TEMP/baker/bin" >> "$GITHUB_PATH"
+          npm install -g playwright@1.63.0
+          playwright install --with-deps chromium chromium-headless-shell
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+      - name: The guns in the hand
+        working-directory: tools/guns
+        env:
+          MESA: 1
+        run: |
+          node inventory.cjs
+          node mission.cjs m16 barrage longwatch breacher marshal furrow thresher & a=$!
+          node mission.cjs solstice sickle equinox claret sanguine rouge insurgent & b=$!
+          node mission.cjs carmine horizon firmament warden oracle undertow & c=$!
+          wait $a && wait $b && wait $c
+          mkdir -p out/coded-guns
+          python3 -B mission.py out/mission out/inventory out/coded-guns/firearms.json
+          sha256sum out/coded-guns/firearms.json
+      - name: The soldiers who carry them
+        working-directory: tools/guns
+        run: |
+          python3 -B ../stargrim/intake.py "$RUNNER_TEMP/packs" --fetch --only armory
+          node field/build.cjs
+          python3 -B field/actors.py "$RUNNER_TEMP/packs/Stargrim-Armory-v13-Handguns-R5.html" --jobs 4 \
+            --output out/coded-guns/actors.bin
+          sha256sum out/coded-guns/actors.bin
+      - name: One file of both
+        working-directory: tools/guns/out/coded-guns
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("Stargrim-Coded-Guns-R1.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as pack:
+              for name in ("firearms.json", "actors.bin"):
+                  entry = zipfile.ZipInfo(name, (2026, 12, 26, 0, 0, 0))
+                  entry.compress_type = zipfile.ZIP_DEFLATED
+                  entry.external_attr = 0o644 << 16
+                  with open(name, "rb") as file:
+                      pack.writestr(entry, file.read())
+          PY
+          sha256sum Stargrim-Coded-Guns-R1.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coded-guns
+          path: tools/guns/out/coded-guns/
+          compression-level: 0
+          retention-days: 7
+  release:
+    needs: draw
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: coded-guns
+          path: ${{ runner.temp }}/pack
+      - name: Only the file packs.tsv pins, onto the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pack=Stargrim-Coded-Guns-R1.zip
+          sum=$(awk -F '\t' -v name="$pack" '$3 == name { print $5 }' tools/stargrim/packs.tsv)
+          echo "$sum  $RUNNER_TEMP/pack/$pack" | sha256sum --check
+          gh release upload sg3-handoff-1 "$RUNNER_TEMP/pack/$pack" --repo "$GITHUB_REPOSITORY"

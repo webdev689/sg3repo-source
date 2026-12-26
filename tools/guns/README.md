@@ -186,6 +186,7 @@ node inventory.cjs
 node mission.cjs m16 barrage longwatch breacher marshal
 mkdir -p out/coded-guns
 python3 -B mission.py out/mission out/inventory out/coded-guns/firearms.json
+node field/build.cjs
 python3 -B field/actors.py "$ARMORY" --output out/coded-guns/actors.bin
 ```
 
