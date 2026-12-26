@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 from zipfile import ZipFile, ZipInfo
 
 if __package__:
@@ -116,22 +117,28 @@ class IntakeTests(unittest.TestCase):
         for broken in (b"1324", b"123", b"12345"):
             with self.subTest(broken=broken):
                 parts = [broken[:1], broken[1:2], broken[2:3], broken[3:]]
-                self.request.side_effect = [io.BytesIO(part) for part in parts * 3]
+                self.request.side_effect = [io.BytesIO(part) for part in parts * 4]
                 with self.assertRaises(ValueError):
                     intake.fetch(self.cache, row)
                 self.assertEqual(list(self.cache.iterdir()), [])
 
     def test_failed_download_is_never_cached(self):
-        self.request.side_effect = [io.BytesIO(self.wrapped[:-1]) for _ in range(3)]
+        self.request.side_effect = [io.BytesIO(self.wrapped[:-1]) for _ in range(4)]
         with self.assertRaises(ValueError):
             self.locate(True)
-        self.assertEqual(self.request.call_count, 3)
+        self.assertEqual(self.request.call_count, 4)
         self.assertEqual(list(self.cache.iterdir()), [])
 
     def test_a_download_cut_off_is_fetched_again(self):
         self.request.side_effect = [ConnectionResetError(), io.BytesIO(self.wrapped[:-1]), io.BytesIO(self.wrapped)]
         self.assertEqual(self.locate(True)["sample"].read_bytes(), self.content)
         self.assertEqual(self.bundle.read_bytes(), self.wrapped)
+
+    def test_a_source_too_busy_three_times_is_waited_for(self):
+        busy = HTTPError("https://example.test", 503, "Backend.max_conn reached", None, None)
+        self.request.side_effect = [busy, busy, busy, io.BytesIO(self.wrapped)]
+        self.assertEqual(self.locate(True)["sample"].read_bytes(), self.content)
+        self.assertGreaterEqual(sum(call.args[0] for call in intake.time.sleep.call_args_list), 60)
 
     def test_missing_pack_requires_explicit_fetch(self):
         with self.assertRaisesRegex(ValueError, "Missing"):

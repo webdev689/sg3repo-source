@@ -1,5 +1,5 @@
 // What the planet's music is to be on a mission, from how the mission stands.
-import { missionOf } from '../mission/scene/missionHud.ts';
+import { missionOf } from '../mission/activeMission.ts';
 import type { Mood } from '../platform/planetMusic.ts';
 import type { MissionState } from '../rules/mission.ts';
 
