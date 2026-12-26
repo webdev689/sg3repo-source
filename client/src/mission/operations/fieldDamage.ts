@@ -214,6 +214,9 @@ export class FieldWear {
     this.dug = this.craters.map(cutKey).join('/');
     this.tiles.clear();
     this.cover.clear();
+    // A bare rubble surface has no province. Only wet outcrops own seedlings up to
+    // 11 m beyond their tile. All surfaces need one 40 cm step for the last triangle.
+    const tileSpread = this.region.province?.climate === 'rain' ? 11.4 : 0.4;
     for (const cut of this.craters) {
       const [left, top, right, bottom] = cutBounds(cut),
         key = '/' + cutKey(cut);
@@ -230,9 +233,7 @@ export class FieldWear {
             } else tiles.set(id, { key, cuts: [cut] });
           }
       };
-      // The wet outcrop can own seedlings 11 m over a boundary. Each 64 m detail square
-      // owns only its own roots. Keep one extra 40 cm step for the cut's last triangle.
-      mark(this.tiles, 128, this.region.province.climate === 'rain' ? 11.4 : 0.4);
+      mark(this.tiles, 128, tileSpread);
       mark(this.cover, 64, 0.4);
     }
     this.version++;

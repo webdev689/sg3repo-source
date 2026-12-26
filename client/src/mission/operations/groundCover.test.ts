@@ -228,6 +228,19 @@ test('clear the actual paths, caches, vehicle lanes, carry destination and hold 
   assert.ok(hold.cleared(87, 0) && hold.cleared(42, 0) && hold.cleared(103, 2));
 });
 
+test('only wet outcrops must rebuild for a crater ten metres across the tile boundary', () => {
+  const cut = { x: 10, z: 32, radius: 1, depth: 0.4 };
+  for (const province of provinces) {
+    const wear = new FieldWear({ ...region, province }, []);
+    wear.take({ parts: [], craters: [cut] }, 0);
+    assert.equal(wear.tileCuts(136)?.[0], cut);
+    const wet = province.terrain === 'ocean' || province.terrain === 'spore';
+    assert.equal(wear.tileCuts(135)?.[0], wet ? cut : undefined, province.id);
+    assert.equal(wear.coverCuts(15, 16), undefined);
+    assert.equal(wear.coverCuts(16, 16)?.cuts[0], cut);
+  }
+});
+
 test('a raised rim, a lip-only change, and a furrow cross only the affected tiles', () => {
   const wear = new FieldWear(region, []);
   const cut = { x: -10, z: 20, tx: 65, tz: 20, radius: 2, depth: 0.7, lip: 0.15 };
