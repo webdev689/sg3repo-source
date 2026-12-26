@@ -115,11 +115,10 @@ function handRow(pose, at, R, steel, { f, unit: u, hold, keep = 0.6, sag = 0, ri
   return d;
 }
 if (typeof module !== 'undefined') module.exports = { handRow };
-// The two hands on a handgun, in the gun's own axes and in millimetres: the wrist, the way the hand runs and the way
-// its
-// thumb's side faces, then the joints of each finger and of the thumb, knuckle to tip. The right hand's index goes
-// through the guard, its thumb lies along the frame and its other fingers close round the front of the grip until
-// their tips show on the left of it. The left hand cups them from below.
+// The two hands on a handgun, in the gun's own axes and in millimetres: the wrist, the way the hand runs and the
+// way its thumb's side faces, then the joints of each finger and of the thumb, knuckle to tip. The right hand's
+// index goes through the guard, its thumb lies along the frame and its other fingers close round the front of the
+// grip until their tips show on the left of it. The left hand cups them from below.
 const HANDGUN = {
   ready: {
     trigger: {
