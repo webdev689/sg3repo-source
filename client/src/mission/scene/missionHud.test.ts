@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ConquestState, HoldState, SortieState, WayOut } from '../../rules/operation.ts';
 import { setFrame, type Frame } from './frame.ts';
-import { listed, missionHint, missionPins, missionStrips, missionTasks, tracking } from './missionHud.ts';
+import { listed, missionHint, missionOf, missionPins, missionStrips, missionTasks, tracking } from './missionHud.ts';
 import { screenOf } from './screen.ts';
 
 const p = { x: 0, z: 0 };
@@ -84,6 +84,15 @@ function draw(run: Parameters<typeof missionStrips>[0], tracked = -1) {
   missionStrips(run, tracked);
   return words;
 }
+
+test('the field and the sound use the active mission state, including during extraction', () => {
+  assert.equal(missionOf({}), undefined);
+  assert.equal(missionOf({ hold }), hold);
+  assert.equal(missionOf({ sortie }), sortie);
+  assert.equal(missionOf({ conquest }), conquest);
+  const ready = { ...sortie, exit: { ...exit, phase: 'ready' as const } };
+  assert.equal(missionOf({ sortie: ready }), ready);
+});
 
 test('a numbered job follows the codex and compass when tracking switches and when a job finishes', () => {
   const run = { p, sortie };
