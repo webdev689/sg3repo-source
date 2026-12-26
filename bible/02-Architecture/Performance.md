@@ -83,6 +83,21 @@ A mission recorded with three players, drawn again on the same machine with noth
 | The same: passes of the GPU a frame, and pictures copied from a canvas | 240 and 34 | 1 and none |
 | A page's tick of the rules, with 48 enemies or more, at 133 ms of delay | 0.9 ms | 0.4 to 0.6 ms |
 
+The rules' WebAssembly by itself, four commanders on one mission with a scripted player each, 133 ms from the room,
+on the same kind of machine with all of its cores busy with other work; the middle one of 1,800 ticks:
+
+| | Before | After |
+|---|---|---|
+| A Conquest: the room's tick | 0.25 ms | 0.19 ms |
+| The same: a page's tick | 2.2 ms | 1.3 ms |
+| The same: the state the page reads after it ([[The Rules]]) | 0.55 ms | 0.36 ms |
+| The same: all four pages joining | 0.77 s | 0.46 s |
+| Open country: a page's tick | 1.8 ms | 1.4 ms |
+| The same: the state the page reads after it | 0.84 ms | 0.53 ms |
+| Open country with 48 to 116 enemies and three commanders: a page's tick | 1.6 ms | 1.0 ms |
+
+Every state and fingerprint came out the same before and after.
+
 Fletcher's pass over the yard, played the same way on a 4-core machine with nothing sent to its software GPU, 60
 frames a second with about 110 riflemen:
 
