@@ -301,3 +301,16 @@ fn a_shell_ends_a_nest_where_it_stands_and_the_railcannon_leaves_it_be() {
     assert!(dead.hp <= 0. && dead.ordeal.toss.is_none() && dead.ordeal.gone.is_none(), "{dead:?}");
     assert_eq!((dead.x, dead.z), (1., 20.));
 }
+
+#[test]
+fn a_strike_runs_along_the_throw_wherever_its_caller_looks_after_it() {
+    for piece in [STRAFE, WALKING] {
+        let mut rig = deployed(&[], [piece, 2, 3, 4]);
+        assert!(call(&mut rig, piece));
+        rig.until(1., IDLE, |run| run.thrown.is_some());
+        rig.run.player.yaw = core::f64::consts::FRAC_PI_2;
+        wait(&mut rig, 1.);
+        let [strike] = &rig.run.works.strikes[..] else { panic!("it is on its way") };
+        assert!(strike.piece == piece && strike.yaw == 0., "{piece} runs along {}", strike.yaw);
+    }
+}

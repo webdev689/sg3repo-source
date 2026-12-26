@@ -280,3 +280,28 @@ fn a_dented_hull_is_mended_at_the_wheel() {
     hold(&mut rig, Held { mend: true, ..IDLE }, 1.7);
     assert!(sides(&rig) < 1e-6 && rig.log.count("repair") == 1);
 }
+
+#[test]
+fn it_faces_along_the_throw_and_lands_where_it_was_last_shown_clear_of_its_caller() {
+    // A long wall close to the east, as the look comes round to it before the beacon leaves the hand, or after.
+    let wall = (0, [5., LEVEL, 40.], [2., 8., 60.], 0.);
+    for released in [false, true] {
+        let mut rig = deployed(&[wall], [PANTHER, 2, 3, 4]);
+        assert!(call(&mut rig, PANTHER));
+        if released {
+            rig.until(1., IDLE, |run| run.thrown.is_some());
+        }
+        for _ in 0..12 {
+            rig.run.player.yaw += core::f64::consts::FRAC_PI_2 / 12.;
+            rig.tick(IDLE);
+        }
+        let shown = rig.run.support.flight.expect("it is in the air");
+        let caller = [rig.run.player.x, rig.run.player.z];
+        wait(&mut rig, 5.);
+        let car = car(&rig);
+        let [east, north] = [car.x - caller[0], caller[1] - car.z];
+        assert!((car.x - shown.x).abs() < 0.1 && (car.z - shown.z).abs() < 0.1, "{car:?} shown at {shown:?}");
+        assert!(libm::hypot(east, north) > 6.4, "it came down on its caller: {east} {north}");
+        assert!((car.yaw - libm::atan2(east, north)).abs() < 0.01, "it faces {}", car.yaw);
+    }
+}

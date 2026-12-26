@@ -251,7 +251,7 @@ fn what_comes_from_orbit_finds_an_enemys_vehicle() {
     use crate::ordnance::{BEAM, RAILCANNON};
     for (piece, seconds, wreck) in [(RAILCANNON, 4., true), (BEAM, 9., false)] {
         let (mut run, id) = hunted(Frame::Meerkat);
-        run.begin_piece(piece, 0., 0., crate::ordnance::LOCK);
+        run.begin_piece(&crate::support::Flight { slot: piece, age: crate::ordnance::LOCK, x: 0., z: 0., yaw: 0. });
         for _ in 0..(seconds * 60.) as usize {
             run.t += DT;
             run.advance_works(DT);

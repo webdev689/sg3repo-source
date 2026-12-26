@@ -7,6 +7,7 @@ use crate::json::Writer;
 use crate::maths::{max, min};
 use crate::run::Run;
 use crate::squad::Cause;
+use crate::support::Flight;
 use crate::vehicle::arms::Arms;
 use crate::vehicle::crash::Ground;
 use crate::vehicle::drive::Controls;
@@ -85,10 +86,10 @@ impl Run {
     }
 
     /// The beacon has locked: the frame leaves orbit.
-    pub(crate) fn drop_vehicle(&mut self, piece: u32, arms: Arms, x: f64, z: f64) {
+    pub(crate) fn drop_vehicle(&mut self, arms: Arms, &Flight { slot, x, z, yaw, .. }: &Flight) {
         self.sound_at("dropCall", x, z);
-        let (at, rank) = ([x, self.floor(x, z), z], self.support.calls.rank(piece));
-        self.works.falls.push(Fall { arms, by: self.seat, rank, at, yaw: self.player.yaw, born: self.t });
+        let (at, rank) = ([x, self.floor(x, z), z], self.support.calls.rank(slot));
+        self.works.falls.push(Fall { arms, by: self.seat, rank, at, yaw, born: self.t });
         let words = match arms {
             Arms::Roof => "Panther coming down",
             Arms::Autocannon => "Meerkat Autocannon coming down",

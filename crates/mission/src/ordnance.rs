@@ -21,7 +21,7 @@ use crate::maths::Random;
 use crate::parts::Ordnance as Wrist;
 use crate::refit::ORDNANCE;
 use crate::run::Run;
-use crate::support::{BOOST, GATLING, SUPPLY};
+use crate::support::{BOOST, Flight, GATLING, SUPPLY};
 use crate::vehicle::Vehicle;
 use crate::vehicle::arms::Round;
 use alloc::vec::Vec;
@@ -237,9 +237,9 @@ impl Run {
     }
 
     /// The beacon has locked: the piece starts its own work.
-    pub(crate) fn begin_piece(&mut self, piece: u32, x: f64, z: f64, age: f64) {
+    pub(crate) fn begin_piece(&mut self, &Flight { slot: piece, age, x, z, yaw }: &Flight) {
         let seed = self.seed_piece();
-        let (yaw, at) = (self.player.yaw, [x, self.floor_under(x, z, 24.), z]);
+        let at = [x, self.floor_under(x, z, 24.), z];
         let work = match piece {
             ARTILLERY => Work::Artillery,
             STRAFE => Work::Strafe(alloc::boxed::Box::new(self.strafe_pass(at, yaw, seed))),

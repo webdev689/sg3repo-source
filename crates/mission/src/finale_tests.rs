@@ -255,7 +255,7 @@ fn a_beacon_in_the_air_lands_before_anyone_drives_off() {
     run.wave = 6;
     run.vehicles[0].running = true;
     (run.player.x, run.player.z) = (PANTHER[0], PANTHER[1] + 3.);
-    run.support.flight = Some(crate::support::Flight { slot: 1, age: 0., x: 30., z: -100. });
+    run.support.flight = Some(crate::support::Flight { slot: 1, age: 0., x: 30., z: -100., yaw: 0. });
     assert!(!run.use_in_yard());
     run.support.flight = None;
     assert!(run.use_in_yard());

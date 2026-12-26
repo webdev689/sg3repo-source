@@ -391,7 +391,7 @@ fn a_rifle_a_frag_and_a_strike_wear_an_enemys_hull_and_never_their_own_sides() {
 /// Calls a piece down at a place and holds the vehicle where it is until all of it is over.
 fn called(run: &mut Run, piece: u32, [x, z]: [f64; 2], seconds: f64) {
     let still = run.vehicles[0];
-    run.begin_piece(piece, x, z, crate::ordnance::LOCK);
+    run.begin_piece(&crate::support::Flight { slot: piece, age: crate::ordnance::LOCK, x, z, yaw: run.player.yaw });
     for _ in 0..(seconds * 60.) as u32 {
         (run.vehicles[0].x, run.vehicles[0].z, run.vehicles[0].yaw) = (still.x, still.z, still.yaw);
         quiet(run, 1. / 60., Held::default());
