@@ -30,9 +30,9 @@ export interface RepairArt {
   readonly grip: ImageBitmap;
 }
 
-const ramp = 0.35;
-/** Seconds it takes to come up into the hand, as the rules have it (`repairs.rs`), and from how many texels below. */
-const raises = 0.3;
+/** Seconds the cutter spins up before it bites, and those it takes to come up into the hand, as the rules have them
+ *  (`repairs.rs`), and from how many texels below. */
+export const [ramp, raises] = [0.35, 0.3];
 const below = 62;
 /** Its sheets (`derive_drill.py`), in texels from the crosshair: a cell's box, how many pictures push it from the
  *  ready to the work, and its bit's tip and its lamp at work. */

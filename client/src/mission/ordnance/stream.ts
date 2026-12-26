@@ -8,7 +8,7 @@ import { ceil, clamp, cos, dot, exp, hypot, max, min, mix, norm, sin, type V } f
 
 /** How the rules throw it: its speed, its fall, and how far it is sent above the sight where it meets it
  *  (`crates/mission/src/ordnance/{flamer,fire}.rs`). */
-const FUEL = { speed: 26, fall: 7.4, over: 0.55, meet: 13 } as const;
+export const FUEL = { speed: 26, fall: 7.4, over: 0.55, meet: 13 } as const;
 /** Two pieces further apart than this in time were not one squeeze of the trigger. */
 const JOINED = 0.07;
 

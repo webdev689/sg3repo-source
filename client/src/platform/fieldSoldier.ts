@@ -8,7 +8,7 @@ export const fullHealth = (run: Pick<Deployed, 'soldier'>) => run.soldier?.maxHp
 export const patchable = (run: Deployed) => run.p.hp < fullHealth(run) && !run.soldier?.bionicArm;
 
 /** The health Second Wind works below and up to (`second_wind.rs`). */
-const ceiling = 50;
+export const ceiling = 50;
 
 /** What Second Wind is about, for whoever holds it. */
 function windStatus({ p, soldier }: Deployed) {

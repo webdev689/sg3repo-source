@@ -31,7 +31,7 @@ const NAMES: Readonly<Record<Arms, string>> = {
   launcher: 'meerkatLauncher',
 };
 /** How long each round's tracer is and half how wide, metres, and how fast it drops, as the rules have it. */
-const ROUND = { auto: [3.4, 0.055, 4], cannon: [4.6, 0.1, 6], launcher: [1.1, 0.055, 16] } as const;
+export const ROUND = { auto: [3.4, 0.055, 4], cannon: [4.6, 0.1, 6], launcher: [1.1, 0.055, 16] } as const;
 
 /** The numbers the rules know the vehicles by begin here, and the seconds until a load that failed is asked again. */
 const [VEHICLES, AGAIN] = [14, 5];

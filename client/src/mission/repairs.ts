@@ -6,10 +6,12 @@ import type { MotorState, VehicleState } from '../rules/vehicles.ts';
 
 /** Half a hull's width and length, and how near it the tool works, metres. */
 const half = { panther: [1.3, 2.52], meerkat: [1.1 * SCALE, 1.75 * SCALE] } as const;
-const REACH = 2.1;
+export const REACH = 2.1;
 
-/** Where the Repair Tool lands, on the far side of the ring (`TOOL` in `finale.rs`). */
+/** Where the Repair Tool lands, on the far side of the ring, and how many seconds into the repairs, as the rules send
+ *  it (`TOOL` and `DELIVERED` in `finale.rs`). */
 export const landing = { x: 0, z: -102.7 } as const;
+export const delivered = 5.4;
 
 type Place = { readonly x: number; readonly z: number };
 export type Bench = MotorState & { readonly p: Place; readonly utility?: FieldUtility };

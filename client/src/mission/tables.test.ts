@@ -1,8 +1,8 @@
 // The page draws from its own copies of the room's figures; each is read here from the room's Rust, as it stands.
 import { callClock } from './ordnance/clock.ts';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { body, constant, one, rust } from '../../../shared/rustForTests.ts';
 import { guns } from './arms/guns.ts';
 import { SCALE } from './field/meerkatGauge.ts';
 import { bulwarkHealth, carapace } from './scene/bulwark.ts';
@@ -11,30 +11,6 @@ import { fragClock } from '../platform/itemFacts.ts';
 import { bulwarkTime, enemySize, stature, stores } from './scene/shared.ts';
 import { orbitalStatus } from './scene/quickOrbitals.ts';
 import { strikeRadius } from './scene/supportCue.ts';
-
-const source = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
-const rust = (file: string) => source(`crates/mission/src/${file}`);
-
-/** The numbers of `const name` in `file`: one, a list, or a struct's fields in order; `17.0 / 20.0` as its quotient. */
-function constant(file: string, name: string): number[] {
-  const value = new RegExp(`\\bconst ${name}: [^=]+= ([^;]+);`).exec(rust(file))?.[1];
-  assert.ok(value, `${name} is in ${file}`);
-  return [...value.matchAll(/-?\d+\.?\d*(?: \/ \d+\.?\d*)?/g)].map(([n]) =>
-    n
-      .split(' / ')
-      .map(Number)
-      .reduce((a, b) => a / b),
-  );
-}
-const one = (file: string, name: string) => constant(file, name)[0];
-
-/** The body of `fn name` in `file`, to the end of its function. */
-function body(file: string, name: string): string {
-  const text = rust(file),
-    start = text.indexOf(`fn ${name}(`);
-  assert.ok(start >= 0, `fn ${name} is in ${file}`);
-  return text.slice(start, text.indexOf('\n    }\n', start));
-}
 
 test('each kind stands as tall as the room makes it', () => {
   const theirs = [...body('tables.rs', 'size').matchAll(/Self::(\w+) => ([\d.]+)/g)];

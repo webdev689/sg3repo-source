@@ -74,9 +74,10 @@ export const bodyOf: Scene['body'] = (e: Host) => {
   return { y: ground - risen + (e.ordeal?.up ?? 0), tall: enemySize[e.kind], high, wide };
 };
 
-/** How long a burnt body lies, the last of it crumbling, and how soon one torn apart is gone: `operation.rs` clears
- *  them. */
-const [LIES, CRUMBLES, TORN] = [7, 3, 0.55];
+/** How long a burnt body lies, until `operation.rs` clears it. */
+export const LIES = 7;
+/** How long the last of it crumbles, and how soon one torn apart is gone. */
+const [CRUMBLES, TORN] = [3, 0.55];
 /** What a strike did to `e`, as its body shows it. */
 export function ordealOf({ ordeal, hp, downAt }: Host): Went | undefined {
   if (!ordeal) return undefined;
