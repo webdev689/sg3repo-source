@@ -141,7 +141,6 @@ function stageAt(step: string): MissionStage {
     transmat: step === 'pad' ? 'power' : one(step, 'siege', 'strafe') ? 'open' : step === 'repair' ? 'cut' : null,
     mounted: one(step, 'chase', 'tank'),
     inPerson: one(step, 'boarding', 'foundries', 'meeting'),
-    callFilm: step === 'radio',
     squadRadio: one(step, 'survey', 'descent'),
     homeward: homeward.includes(step),
   };
