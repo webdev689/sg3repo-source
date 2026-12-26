@@ -657,3 +657,24 @@ fn a_hull_lost_at_a_run_stops_there_and_a_walker_puts_its_feet_down() {
         }
     }
 }
+
+#[test]
+fn a_walker_lost_as_it_crouches_or_lands_still_straightens_its_legs() {
+    for landing in [false, true] {
+        let mut rig = seated(MASTIFF);
+        rig.command(Command::Jump);
+        rig.tick(IDLE);
+        for _ in 0..common::ticks(if landing { 3. } else { 0. }) {
+            if gauge(&rig, "settle") > 0. {
+                break;
+            }
+            rig.tick(IDLE);
+        }
+        let bends = |rig: &Rig| ["windup", "settle", "impact"].map(|name| gauge(rig, name));
+        assert!(bends(&rig)[usize::from(landing)] > 0., "it bends: {:?}", bends(&rig));
+        rig.run.vehicles[0].hp = 0.;
+        wait(&mut rig, 1.);
+        assert!(!car(&rig).alive() && (car(&rig).y - LEVEL).abs() < 0.05);
+        assert_eq!(bends(&rig), [0.; 3]);
+    }
+}

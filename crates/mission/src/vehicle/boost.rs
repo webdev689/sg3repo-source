@@ -28,6 +28,11 @@ impl Boost {
         self.windup > 0
     }
 
+    /// Whether the legs are straight, neither crouching for a leap nor settling after a landing.
+    pub(super) fn rests(&self) -> bool {
+        !self.pending() && self.left == 0
+    }
+
     pub(super) fn write(&self, out: &mut Writer<'_>) {
         let progress = if self.pending() { CROUCH + 1 - self.windup } else { 0 };
         out.number("windup", f64::from(progress) / f64::from(CROUCH));

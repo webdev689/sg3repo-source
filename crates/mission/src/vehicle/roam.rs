@@ -124,9 +124,11 @@ impl Roam {
         self.tumble.is_some_and(|tumble| tumble.rests)
     }
 
-    /// Whether a wreck of it has come to rest, on the ground or on its side.
+    /// Whether a wreck of it has come to rest, on the ground or on its side. Off level ground the springs never quite
+    /// do, though they no longer move it, and it is stepped for as long as it burns.
     pub(crate) fn lies(&self) -> bool {
-        let still = self.springs.contact > 0. && self.springs.vy == 0. && self.legs == [0.; 2];
+        let springs = self.springs.contact > 0. && self.springs.vy == 0.;
+        let still = springs && self.legs == [0.; 2] && self.boost.rests();
         self.tumble.map_or(still, |tumble| tumble.rests)
     }
 
