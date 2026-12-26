@@ -65,6 +65,7 @@ fn both_armies_signal_then_hit_only_the_opposition_without_player_credit() {
         assert!(matches!(shot.by, Caller::Observer(by, _) if by == side));
         assert!(run.state_json().contains("\"anothers\":true"));
         assert!(run.state_json().contains("\"observer\""));
+        assert!(run.state_json().contains("\"bomber\""), "the observer flies the same Fletcher");
         assert!(conquest(&run).incoming(side.other(), [0., 301.]).is_some());
         assert!(conquest(&run).incoming(side, [0., 301.]).is_none());
         wait(&mut run, 193);

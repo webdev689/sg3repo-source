@@ -24,12 +24,17 @@ export interface BroughtPiece {
   readonly away?: boolean;
 }
 
-/** The Fletcher on its gun run: where it is, the ways its right wing, its back and its nose point, and its guns. */
-export interface StrafingJet {
+/** The Fletcher on either pass, with its nose along the flight path. */
+export interface Fletcher {
+  /** Absolute altitude over the beacon for the flyby mix, known before the attack. */
+  readonly crossingY?: number;
   readonly at: Triple;
   readonly right: Triple;
   readonly up: Triple;
   readonly nose: Triple;
+}
+
+export interface StrafingJet extends Fletcher {
   readonly left: Triple;
   readonly other: Triple;
 }
@@ -58,6 +63,8 @@ export interface StrikeWork {
   readonly z: number;
   readonly yaw: number;
   readonly seed: number;
+  /** The bomb leaves the belly at this point, even on a pass raised to clear a ridge. */
+  readonly bomber?: Fletcher & { readonly release?: Triple };
   readonly jet?: StrafingJet;
   readonly fired?: number;
   readonly lane?: { readonly x: number; readonly z: number; readonly dx: number; readonly dz: number };

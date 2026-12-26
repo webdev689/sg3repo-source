@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { MissionState } from '../rules/mission.ts';
-import type { Host } from '../mission/run.ts';
+import type { Host, Run } from '../mission/run.ts';
+import { marked } from '../mission/ordnance/warnings.ts';
 import { broughtMission, landed } from './deploymentForTests.ts';
 import { controls, hear } from './controls.ts';
 import { edge } from '../mission/scene/frame.ts';
@@ -176,7 +177,7 @@ test('the readout says what a strike is doing from the aim to what it did, in th
   };
   const thrown = ['AIMING', 'THROWING', 'BEACON OUT'];
   assert.deepEqual(said('artillery'), [...thrown, 'INCOMING']);
-  assert.deepEqual(said('strafe'), [...thrown, 'INCOMING', 'FIRING']);
+  assert.deepEqual(said('strafe'), [...thrown, 'INCOMING', 'FIRING', 'INCOMING']);
   assert.deepEqual(said('beam'), [...thrown, 'CHARGING', 'FIRING']);
   assert.deepEqual(said('railcannon'), [...thrown, 'AIMING', 'FIRED']);
   const salvos = [1, 2, 3, 4, 5].map((salvo) => `SALVO ${salvo} OF 5`);
@@ -206,4 +207,23 @@ test('the way out of a strike leads away from it, and only while there is harm t
   const pass = { ...work, slot: PIECE.strafe, age: 1, ...(lane && { lane }) };
   assert.ok(Math.abs(wayOut(pass, { x: 1, z: -10 })![0]) === 1, 'across the lane, never along it');
   assert.ok(settled(pass) > 2.6);
+});
+
+test('a high strafe keeps its warning, escape direction and result in step with the last airborne round', () => {
+  const lane = { x: 0, z: 0, dx: 0, dz: -1 };
+  const shot = [0, 90, -30, 0, -1, 0] as const;
+  const pass = { slot: PIECE.strafe, x: 0, y: 0, z: -2, age: 5.81, yaw: 0, seed: 23, lane, fired: 156, shots: [shot] };
+  const player = { x: 1, z: -10 };
+  const active = { works: [pass], p: player } as unknown as Run;
+  assert.ok(wayOut(pass, player));
+  assert.equal(strikeCue(active)?.state, 'INCOMING');
+  assert.equal(strikeCue(active)?.left, '1');
+  assert.equal(strikeResult([pass]), null);
+  assert.equal(marked(active, () => 0)[0]?.close, -155 / 156);
+  const finished = { ...pass, shots: [], killed: 2 };
+  const done = { ...active, works: [finished] };
+  assert.equal(wayOut(finished, player), null);
+  assert.equal(strikeCue(done), null);
+  assert.equal(strikeResult([finished])?.said, '2 KILLED');
+  assert.equal(marked(done, () => 0).length, 0);
 });

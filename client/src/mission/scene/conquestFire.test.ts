@@ -26,14 +26,14 @@ globalThis.OffscreenCanvas = class {
 
 const level = () => 0;
 
-function instrument() {
+function instrument(layer = true) {
   const rods: Parameters<FieldG['rod']>[] = [],
     glows: Parameters<FieldG['glow']>[] = [],
     smoke: Parameters<FieldG['sprite']>[] = [],
     chips: Parameters<FieldG['tri']>[] = [];
   const pen: Partial<FieldG> = {
     cam: { x: 0, y: 1.8, z: 0, yaw: 0, pitch: 0 },
-    strikes: {} as NonNullable<FieldG['strikes']>,
+    ...(layer ? { strikes: {} as NonNullable<FieldG['strikes']> } : {}),
     rod: (...v) => void rods.push(v),
     glow: (...v) => void glows.push(v),
     sprite: (...v) => void smoke.push(v),
@@ -77,6 +77,34 @@ test('only observer actions draw, and out-of-view and expired impacts emit no ge
   assert.deepEqual(mission({ ...order, age: -1 }), empty);
   assert.deepEqual(mission({ ...order, z: 300, age: BOMB.hits + 0.17 }), empty);
   assert.deepEqual(mission({ ...order, age: BOMB.hits + 3 }), empty);
+});
+
+test('the observer flyover follows the banked aircraft and the elevated release even without the strike layer', () => {
+  const work: StrikeWork = {
+    ...order,
+    age: BOMB.hits - BOMB.falls,
+    bomber: {
+      at: [5, 39, -92],
+      right: [-0.8, 0.6, 0],
+      up: [0.6, 0.8, 0],
+      nose: [0, 0, -1],
+      release: [4.1, 37.8, -92],
+    },
+  };
+  const show = (layer: boolean) => {
+    const { g, see, calls } = instrument(layer);
+    g.quad = () => {};
+    armyFire(g, [work], g.cam, false, see, level);
+    return calls;
+  };
+  const effects = show(true);
+  const fallback = show(false);
+  assert.deepEqual(effects.glows.slice(-3), fallback.glows.slice(-3));
+  assert.deepEqual(effects.smoke, fallback.smoke);
+  assert.ok(effects.glows.some(([, y, z]) => y > 40 && z === -85.5));
+  assert.ok(effects.glows.some(([, y, z]) => y > 37 && y < 40 && z < -90));
+  assert.equal(effects.chips.length, 0);
+  assert.ok(fallback.chips.length > 0);
 });
 
 test('a strike can skip the whole approach and still draw the same bounded impact', () => {
@@ -255,4 +283,30 @@ test('a field Mastiff renders one articulated body and a ballistic shot without 
       side === 'theirs',
     );
   }
+});
+
+test('a distant observer pass stays visible, traces banked tips and forgets old paths after a cut', () => {
+  const { g, see, calls } = instrument(false);
+  g.quad = () => {};
+  const fly = (age: number, x: number, z: number, bank = false) => {
+    calls.smoke.length = 0;
+    const bomber: NonNullable<StrikeWork['bomber']> = {
+      at: [x, 80, z],
+      nose: [0, 0, -1],
+      right: bank ? [0.8, 0.6, 0] : [1, 0, 0],
+      up: bank ? [-0.6, 0.8, 0] : [0, 1, 0],
+    };
+    armyFire(g, [{ ...order, age, bomber }], g.cam, false, see, level);
+    return calls.smoke.map((s) => s.slice(1, 4));
+  };
+  const t = BOMB.hits - BOMB.falls - 0.5;
+  assert.deepEqual(fly(t, 0, -420, true), []);
+  assert.ok(calls.chips.length > 0);
+  const wake = fly(t + 0.05, 0, -424);
+  assert.equal(wake.length, 2);
+  assert.ok(wake.some(([, y]) => Number(y) > 84));
+  assert.deepEqual(fly(t + 0.05, 0, -424), wake);
+  assert.deepEqual(fly(t, 0, -420, true), []);
+  assert.deepEqual(fly(t + 0.05, 0, -100), []);
+  assert.deepEqual(fly(t + 0.4, 0, -124), []);
 });

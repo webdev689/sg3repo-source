@@ -16,14 +16,19 @@ export const strikes = (slot: number): boolean => slot >= PIECE.artillery && slo
 
 /** The Artillery Strike: the bomb hits, and the jet is over the beacon a little before. */
 export const BOMB = { hits: 3.4, over: 3.4 - 0.72, falls: 0.98 } as const;
-/** The Strafing Run: when the guns open, how long they fire, and when the first round lands; and its lane, metres. */
+/** The Strafing Run: when the guns open, how long they fire and their lane, metres. */
 export const PASS = {
   opens: 2.6,
   fires: GUN_RUN.rounds / GUN_RUN.rate,
-  lands: 2.6 + 0.36,
+  rounds: GUN_RUN.rounds,
   long: 36,
   half: 3.5,
 } as const;
+/** A high flight keeps rounds in the air longer. Audio, lane paint and warnings all use the same count. */
+export const resolvedRounds = (work: StrikeWork) => Math.max(0, (work.fired ?? 0) - (work.shots?.length ?? 0));
+export const laneLive = (work: StrikeWork) =>
+  work.fired === undefined ? work.age < PASS.opens + PASS.fires : resolvedRounds(work) < PASS.rounds;
+
 /** When the vessel fires its beam, and how long that burns. */
 export const FIRES = 3.4;
 export const BURNS = 8;

@@ -1,10 +1,9 @@
 // What stands at a region's places in open country, as solids. Each is made from the very shapes that draw it, so
 // nobody walks or shoots through a wall they can see, and nothing unseen stops them. Plants stop nobody.
-import { withFieldSeed } from '../field/kit.ts';
 import type { G, Point } from '../render/g.ts';
 import { FLOATS, box, rod } from '../render/geometry.ts';
-import { burrow, crown, gateposts, gridLink } from './districts.ts';
-import { worn } from './ecology.ts';
+import { burrow, crown, gateposts, gridLink, zones } from './districts.ts';
+import { growth, worn } from './ecology.ts';
 import { escorts } from './escorts.ts';
 import { distance, gridOf, step, type XZ } from './land.ts';
 import { outcrops } from './outcrops.ts';
@@ -16,6 +15,7 @@ import { drawYard } from './yards.ts';
 
 /** An upright box: its middle, its size, and its turn as `geometry.ts` turns one. */
 export type Stand = { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
+type Top = { x: number; z: number; high: number; span: number };
 
 /** What a body walks over, and what it walks under, metres above the ground. */
 const over = 0.5,
@@ -68,9 +68,15 @@ function hull(points: readonly Point[], foot: number): Stand | undefined {
 /** The renderer's calls, kept as solids. */
 class Stands {
   readonly found: Stand[] = [];
+  readonly tops: Top[] = [];
   private readonly region: Region;
   constructor(region: Region) {
     this.region = region;
+  }
+  /** The aircraft can hit a suspended dish or a thin aerial that stops no soldier. Keep high points of static
+   *  geometry before the body-height cut. The remaining low trim fits under the flight's five-metre margin. */
+  private top(x: number, z: number, high: number, span: number) {
+    if (high > this.region.height(x, z) + 5) this.tops.push({ x, z, high, span });
   }
   add(stand: Stand | undefined) {
     if (!stand || Math.max(stand.w, stand.d) < slight) return;
@@ -82,6 +88,19 @@ class Stands {
   }
   private shape(points: readonly Point[]) {
     const [x, , z] = points[0]!;
+    let left = x,
+      right = x,
+      north = z,
+      south = z,
+      high = -Infinity;
+    for (const [u, y, v] of points) {
+      left = Math.min(left, u);
+      right = Math.max(right, u);
+      north = Math.min(north, v);
+      south = Math.max(south, v);
+      high = Math.max(high, y);
+    }
+    this.top((left + right) / 2, (north + south) / 2, high, Math.max(right - left, south - north) / 2);
     this.add(hull(points, this.region.height(x, z)));
   }
   /** The corners of what a maker of triangles made, each once. */
@@ -101,13 +120,17 @@ class Stands {
   }
   readonly pen: Pick<G, 'box' | 'rod' | 'tri' | 'quad'> = {
     box: (x, y, z, w, h, d, color, ry = 0, rx = 0, rz = 0) => {
-      if (!rx && !rz) return this.add({ x, y, z, w, h, d, yaw: ry });
+      if (!rx && !rz) {
+        this.top(x, z, y + h / 2, Math.hypot(w, d) / 2);
+        return this.add({ x, y, z, w, h, d, yaw: ry });
+      }
       const out: number[] = [];
       box(out, x, y, z, w, h, d, color, ry, rx, rz);
       this.made(out);
     },
     rod: (p, q, r, color, sides) => {
-      if (2 * r < slight && Math.hypot(q[0] - p[0], q[2] - p[2]) < slight) return;
+      if (2 * r < slight && Math.hypot(q[0] - p[0], q[2] - p[2]) < slight)
+        return this.top(p[0], p[2], Math.max(p[1], q[1]) + r, slight + r);
       const out: number[] = [];
       rod(out, p, q, r, color, sides);
       this.made(out);
@@ -172,13 +195,20 @@ export interface Standing {
   readonly far: number;
   /** Its solids, made once they are first asked for: a mission needs only those near it. */
   readonly stands: readonly Stand[];
+  /** High parts of the drawn shapes that do not have a solid of their own. */
+  readonly tops: readonly Top[];
 }
-function standing(place: Omit<Standing, 'stands'>, make: () => readonly Stand[]): Standing {
-  let made: readonly Stand[] | undefined;
+type Place = Omit<Standing, 'stands' | 'tops'>;
+type Survey = Pick<Standing, 'stands' | 'tops'>;
+function standing(place: Place, make: () => Survey): Standing {
+  let made: Survey | undefined;
   return {
     ...place,
     get stands() {
-      return (made ??= make());
+      return (made ??= make()).stands;
+    },
+    get tops() {
+      return (made ??= make()).tops;
     },
   };
 }
@@ -188,12 +218,12 @@ export function structures(region: Region): Standing[] {
   const { terrain } = region.province,
     all: Standing[] = [],
     everywhere = { at: { x: 0, z: 0 }, far: Infinity };
-  const drawn = (place: Omit<Standing, 'stands'>, paint: (g: G, stands: Stands) => void) =>
+  const drawn = (place: Place, paint: (g: G, stands: Stands) => void) =>
     all.push(
       standing(place, () => {
         const stands = new Stands(region);
         paint(stands.pen as G, stands);
-        return outer(stands.found);
+        return { stands: outer(stands.found), tops: stands.tops };
       }),
     );
   for (const h of region.landmarks) {
@@ -223,8 +253,8 @@ export function structures(region: Region): Standing[] {
     chunk = 32,
     wide = chunk * step,
     tiles = (count - 1) / chunk,
-    wear = worn(region),
-    nothing = { sprite() {}, tri() {}, quad() {} } as unknown as G;
+    wear = worn(region);
+  let mask: ReturnType<typeof zones> | undefined;
   for (let tile = 0; tile < tiles * tiles; tile++) {
     const [west, north] = [(tile % tiles) * wide - extent, Math.floor(tile / tiles) * wide - extent],
       at = { x: west + wide / 2, z: north + wide / 2 };
@@ -233,10 +263,26 @@ export function structures(region: Region): Standing[] {
     all.push(
       standing(place, () => {
         const rocks = new Stands(region);
-        withFieldSeed(region.seed + 19391 * tile, () =>
-          outcrops(nothing, region, wear, west, north, wide, tile, false, (rock) => rocks.add(rock)),
-        );
-        return rocks.found;
+        const raise = (x: number, z: number, span: number, high: number) => rocks.tops.push({ x, z, span, high });
+        outcrops(raise, region, wear, west, north, wide, tile, false, (rock) => rocks.add(rock));
+        let read = false;
+        return {
+          stands: rocks.found,
+          get tops() {
+            if (!read) {
+              growth(
+                region,
+                { wear, mask: (mask ??= zones(region)) },
+                (west + extent) / step,
+                (north + extent) / step,
+                chunk,
+                { raise },
+              );
+              read = true;
+            }
+            return rocks.tops;
+          },
+        };
       }),
     );
   }

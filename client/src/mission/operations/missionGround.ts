@@ -4,6 +4,7 @@
 import type { Find, FindKind } from '../../../../shared/missionPay.ts';
 import type { Make } from './breakable.ts';
 import { digs, fieldParts, solidKind, type FieldPart } from './fieldDamage.ts';
+import { flightGround } from './flightGround.ts';
 import { footing } from './footing.ts';
 import { distance, type XZ } from './land.ts';
 import type { Region } from './regions.ts';
@@ -126,6 +127,13 @@ export class Samples {
       out
         .whole(first, stages.length, make.strength, make.least, Number(!!make.metal) + 2 * Number(!!make.stays))
         .whole(...stages);
+    const far = (this.side - 1) * pitch;
+    const bounds = [this.west, this.north, this.west + far, this.north + far] as const;
+    out.whole(0x31524941); // AIR1
+    for (const peak of flightGround(this.region, bounds, parts, solidsOf(this.region))) {
+      out.byte(peak & 255);
+      out.byte(peak >> 8);
+    }
     return out.done();
   }
 }

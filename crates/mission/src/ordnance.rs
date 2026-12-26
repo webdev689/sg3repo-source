@@ -7,6 +7,7 @@ pub(crate) mod blast;
 pub(crate) mod body;
 pub(crate) mod fire;
 pub(crate) mod flamer;
+mod flight;
 pub(crate) mod guns;
 pub(crate) mod heavy;
 pub(crate) mod lobber;
@@ -219,7 +220,7 @@ pub struct Strike {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Work {
-    Artillery,
+    Artillery(flight::Fletcher),
     Strafe(alloc::boxed::Box<sky::Pass>),
     Beam(alloc::boxed::Box<beam::Beam>),
     Guns(guns::Salvo),
@@ -266,7 +267,13 @@ impl Run {
             Caller::Observer(..) => 1,
         };
         let work = match piece {
-            ARTILLERY => Work::Artillery,
+            ARTILLERY => {
+                let attack = match by {
+                    Caller::Commander(_) => flight::Attack::Bomb,
+                    Caller::Observer(..) => flight::Attack::Observer,
+                };
+                Work::Artillery(flight::Fletcher::plan(self.land.as_deref(), at, yaw, attack))
+            }
             STRAFE => Work::Strafe(alloc::boxed::Box::new(self.strafe_pass(at, yaw, seed))),
             BEAM => Work::Beam(alloc::boxed::Box::new(beam::Beam::over(at))),
             _ => Work::Guns(guns::Salvo::planned(
@@ -307,7 +314,7 @@ impl Run {
             strike.age += dt;
             if let Caller::Observer(side, _) = strike.by {
                 let on = match &mut strike.work {
-                    Work::Artillery => self.artillery(strike.age, dt, strike.at, Some(side)),
+                    Work::Artillery(_) => self.artillery(strike.age, dt, strike.at, Some(side)),
                     Work::Guns(salvo) => self.salvo(salvo, strike.piece, strike.age, Some(side)),
                     _ => false,
                 };
@@ -319,7 +326,7 @@ impl Run {
             let Caller::Commander(seat) = strike.by else { continue };
             let stood = self.health();
             let on = self.as_commander(seat, |run| match &mut strike.work {
-                Work::Artillery => run.artillery(strike.age, dt, strike.at, None),
+                Work::Artillery(_) => run.artillery(strike.age, dt, strike.at, None),
                 Work::Strafe(pass) => run.strafe(pass, strike.age, dt),
                 Work::Beam(beam) => run.beam(beam, strike.age, dt),
                 Work::Guns(salvo) => run.salvo(salvo, strike.piece, strike.age, None),
@@ -390,7 +397,7 @@ impl Run {
             out.whole("killed", strike.killed);
             out.whole("hurt", strike.hurt.len() as u32);
             match &strike.work {
-                Work::Artillery => {}
+                Work::Artillery(flight) => flight.write_bomber(out, strike.age),
                 Work::Strafe(pass) => pass.write(out, strike.age),
                 Work::Beam(beam) => beam.write(out),
                 Work::Guns(salvo) => salvo.write(out, matches!(strike.by, Caller::Observer(..))),

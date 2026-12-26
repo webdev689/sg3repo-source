@@ -11,12 +11,12 @@ import {
   SALVOS,
   SHELLS,
   callClock,
+  laneLive,
   strikes,
 } from '../ordnance/clock.ts';
 import { observerImpact, type Position } from '../ordnance/observer.ts';
 import type { VehicleState } from '../../rules/vehicles.ts';
 import { REACH } from '../ordnance/warnings.ts';
-import { GUN_RUN } from '../../platform/strikeSounds.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
 import type { Host, Run } from '../run.ts';
 
@@ -39,7 +39,7 @@ export interface Cue {
   readonly full: number;
 }
 
-const ROUNDS = GUN_RUN.rounds;
+const ROUNDS = PASS.rounds;
 const { ceil, hypot, max, min } = Math;
 const share = (value: number) => max(0, min(1, value));
 const seconds = (left: number) => (ceil(max(0, left) * 10) / 10).toFixed(1) + ' s';
@@ -52,12 +52,17 @@ function ends({ slot, salvos = SALVOS }: Pick<StrikeWork, 'slot' | 'salvos'>): n
   if (slot === PIECE.railcannon) return OPENS[slot]!;
   return OPENS[slot]! + EVERY[slot]! * (salvos - 1) + SHELLS - 1;
 }
-export const settled = (work: StrikeWork): number => ends(work) + (SETTLES[work.slot] ?? 0.1);
+export const settled = (work: StrikeWork): number =>
+  work.slot === PIECE.strafe && laneLive(work) && work.shots?.length
+    ? Infinity
+    : ends(work) + (SETTLES[work.slot] ?? 0.1);
 
 function working(work: StrikeWork): Cue | null {
   const { slot, age, salvos = SALVOS } = work;
   // The guns say so for a moment yet.
-  if (age >= ends(work) && slot < PIECE.barrage) return null;
+  if (slot === PIECE.strafe) {
+    if (!laneLive(work)) return null;
+  } else if (age >= ends(work) && slot < PIECE.barrage) return null;
   const cue = (state: string, left: string, full: number): Cue => ({
     slot,
     state,
@@ -67,8 +72,9 @@ function working(work: StrikeWork): Cue | null {
   });
   if (slot === PIECE.artillery) return cue('INCOMING', seconds(BOMB.hits - age), 1 - age / BOMB.hits);
   if (slot === PIECE.strafe) {
-    if (age < PASS.opens) return cue('INCOMING', seconds(PASS.lands - age), 1 - age / PASS.opens);
+    if (age < PASS.opens) return cue('INCOMING', seconds(PASS.opens - age), 1 - age / PASS.opens);
     const rounds = max(0, ROUNDS - (work.fired ?? 0));
+    if (!rounds && work.shots?.length) return cue('INCOMING', String(work.shots.length), work.shots.length / ROUNDS);
     return cue('FIRING', String(rounds), rounds / ROUNDS);
   }
   if (slot === PIECE.beam) {
@@ -139,7 +145,7 @@ export function wayOut(work: StrikeWork, player: Position): [number, number] | n
   }
   if (slot === PIECE.strafe) {
     const { lane } = work;
-    if (!lane || age >= PASS.lands + PASS.fires) return null;
+    if (!lane || !laneLive(work)) return null;
     const [dx, dz] = [x - lane.x, z - lane.z];
     const [on, side] = [dx * lane.dx + dz * lane.dz, dz * lane.dx - dx * lane.dz];
     const beyond = hypot(max(-on, 0, on - PASS.long), max(0, Math.abs(side) - PASS.half));

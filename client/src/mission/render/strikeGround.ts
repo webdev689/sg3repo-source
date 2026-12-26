@@ -2,6 +2,13 @@
 // blast, the beam and the fires, the soil thrown along it, and where it is burnt, melted or still glowing after. The
 // world's own shader takes these in at `strikeLit` and `strikeWarned`; the trial pages' shaders say the same in GLSL.
 
+import type { StrikeWork } from '../../rules/ordnance.ts';
+import { sunSlope } from './fieldShadows.ts';
+
+// One pass per commander and one per army. Each needs a position and the inverse of the projected axes.
+const flights = 6;
+const bodyStart = 192 + flights * 8;
+
 /** Where each of the uniform's fields starts, in floats. */
 export const STRIKE_AT = {
   /** The fires near enough to matter: where each is and how bright. */
@@ -33,16 +40,15 @@ export const STRIKE_AT = {
   misc: 184,
   /** The middle of the ground the scars are kept for, and how far they reach from it. Then whether the vessel fires. */
   scars: 188,
-  /** The jet, for its shadow, and the way it flies. */
+  /** The jets and their shadows, two vectors each. */
   craft: 192,
-  way: 196,
   /** What each body a strike has reached went through: how far it has charred, whether it burns, how much of it is
    *  left, 1 to 0, and how far it has turned over. */
-  bodies: 200,
+  bodies: bodyStart,
   /** The way the newest fuel of each commander's Flamethrower flies, by their seat. */
-  along: 296,
+  along: bodyStart + 96,
 } as const;
-export const STRIKE_FLOATS = 312;
+export const STRIKE_FLOATS = STRIKE_AT.along + 16;
 /** How many of each the ground can show at once. */
 export const MOST = { fires: 8, lands: 8, blasts: 3, scorch: 6, marks: 4, bodies: 24 } as const;
 
@@ -53,11 +59,45 @@ export const TOUCHED = { not: 0, lit: 1, warned: 2 } as const;
 /** Which of them this uniform's strikes do. `burnt` is whether a burn lies on the ground the scars are kept for. */
 export function touched(uniform: Float32Array, burnt: boolean): number {
   const any = (from: number, to: number) => uniform.subarray(from, to).some((value) => value !== 0);
-  const { fires, lands, rims, blasts, scorch, decks, beam, marks, zones, shock, hullAt, misc, craft, way } = STRIKE_AT;
+  const { fires, lands, rims, blasts, scorch, decks, beam, marks, zones, shock, hullAt, misc, craft } = STRIKE_AT;
   if (any(lands, rims) || any(marks, zones)) return TOUCHED.warned;
   const scorched = uniform.subarray(scorch, decks).some((age, i) => i % 4 === 3 && age >= 0);
-  const lit = any(fires, lands) || any(blasts, scorch) || any(beam, beam + 4) || any(shock, hullAt) || any(craft, way);
+  const lit =
+    any(fires, lands) || any(blasts, scorch) || any(beam, beam + 4) || any(shock, hullAt) || uniform[craft + 3]! > 0;
   return burnt || scorched || lit || uniform[misc + 3] !== 1 ? TOUCHED.lit : TOUCHED.not;
+}
+
+/** Invert the banked wing and nose after projecting them onto the same sun plane as terrain. An edge-on
+ *  wing fades out before that plane becomes singular. The caller clears the uniform once each frame. */
+export function shadeFlights(
+  uniform: Float32Array,
+  works: readonly StrikeWork[],
+  soil: (x: number, z: number) => number,
+) {
+  const [sx, sz] = sunSlope;
+  let slot: number = STRIKE_AT.craft;
+  for (const work of works) {
+    const jet = work.jet ?? work.bomber;
+    if (!jet) continue;
+    const {
+      at: [x, y, z],
+      right: r,
+      nose: n,
+    } = jet;
+    const height = y - soil(x, z);
+    if (height >= 112 || height <= 0) continue;
+    const rx = r[0] - sx * r[1],
+      rz = r[2] - sz * r[1];
+    const nx = n[0] - sx * n[1],
+      nz = n[2] - sz * n[1];
+    const det = rx * nz - rz * nx;
+    if (Math.abs(det) <= 0.045) continue;
+    const fade = Math.min(1, (112 - height) / 64);
+    const alpha = fade * fade * (3 - 2 * fade) * Math.min(1, (Math.abs(det) - 0.045) / 0.2);
+    uniform.set([x, y, z, alpha, nz / det, -nx / det, -rz / det, rx / det], slot);
+    slot += 8;
+    if (slot >= bodyStart) break;
+  }
 }
 
 /** The shapes of a warning. */
@@ -70,11 +110,12 @@ export const SCAR_FINE = 8;
 
 /** The uniform in WGSL, bound as `group`. */
 export const strikeUniform = (group: number) => /* wgsl */ `
+struct FlightShade { at: vec4f, axes: vec4f }
 struct Strikes {
   fires: array<vec4f,8>, lands: array<vec4f,8>, rims: array<vec4f,2>, blasts: array<vec4f,3>, scorch: array<vec4f,6>,
   decks: array<vec4f,3>, beam: vec4f, beamUp: vec4f, marks: array<vec4f,4>, zones: array<vec4f,4>, close: vec4f,
-  salvo: vec4f, shock: vec4f, hullAt: vec4f, hullX: vec4f, hullY: vec4f, misc: vec4f, scars: vec4f, craft: vec4f,
-  way: vec4f, bodies: array<vec4f,24>, along: array<vec4f,4>,
+  salvo: vec4f, shock: vec4f, hullAt: vec4f, hullX: vec4f, hullY: vec4f, misc: vec4f, scars: vec4f,
+  craft: array<FlightShade,${flights}>, bodies: array<vec4f,24>, along: array<vec4f,4>,
 }
 @group(${group}) @binding(0) var<uniform> strikes: Strikes;
 @group(${group}) @binding(1) var scarred: texture_2d<f32>;`;
@@ -118,13 +159,23 @@ fn lamps(p: vec3f, N: vec3f) -> vec3f {
   }
   return sum;
 }
-// The jet's own shadow, thrown along the sun onto whatever is below it.
+// Project onto the banked airframe. Multiple passes cast independent silhouettes without darkening twice.
 fn craftShade(p: vec3f) -> f32 {
-  let craft=strikes.craft; if(craft.w<.5){return 1.;}
-  let sun=vec3f(castSlope.x,1.,castSlope.y); let q=p+sun*(craft.y-p.y)-craft.xyz; if(craft.y<p.y){return 1.;}
-  let w=strikes.way.xy; var a=floor(vec2f(q.x*w.y-q.z*w.x,q.x*w.x+q.z*w.y)*7.+.5)/7.; a.x=abs(a.x);
-  let body=step(a.x,1.45)*step(abs(a.y),6.); let wing=step(a.x,8.3)*step(a.y,1.9-.5*a.x)*step(-3.5,a.y);
-  return 1.-.72*max(body,wing);
+  var amount=0.;
+  for(var i=0;i<${flights};i++){
+    let plane=strikes.craft[i];
+    if(plane.at.w<=0.){break;}
+    if(plane.at.y<=p.y){continue;}
+    let q=sunUV(p)-sunUV(plane.at.xyz);
+    if(dot(q,q)>400.){continue;}
+    var a=floor(vec2f(dot(q,plane.axes.xy),dot(q,plane.axes.zw))*7.+.5)/7.;
+    a.x=abs(a.x);
+    let body=step(a.x,clamp(1.55-.21*max(0.,a.y),.38,1.55))*step(abs(a.y-.5),5.55);
+    let wing=step(a.x,8.45)*step(a.y,2.48-.55*a.x)*step(-3.72+.04*a.x,a.y);
+    let engine=step(abs(a.x-2.51),.94)*step(abs(a.y+1.88),3.66);
+    amount=max(amount,plane.at.w*max(engine,max(body,wing)));
+  }
+  return 1.-.72*amount;
 }
 fn plates(x: vec2f) -> f32 {
   let c=floor(x); var a=9.; var b=9.;

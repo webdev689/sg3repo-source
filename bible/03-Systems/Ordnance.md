@@ -5,6 +5,8 @@ code:
   - crates/mission/src/ordnance.rs
   - crates/mission/src/ordnance
   - crates/mission/src/support.rs
+  - crates/mission/src/land/flight.rs
+  - client/src/mission/operations/flightGround.ts
   - client/src/platform/ordnance.ts#ordnance
   - client/src/platform/strikeSounds.ts#STRIKE_SOUNDS
   - client/src/game/quickCall.ts#QuickCall
@@ -78,12 +80,34 @@ Before the first mission, the intro's own calls keep their one press, and its Ki
 
 | Piece | What it does |
 |---|---|
-| Artillery Strike | The Fletcher drops one bomb, 3.4 s after the throw |
+| Artillery Strike | The Fletcher releases one bomb at 2.42 s. It hits at 3.4 s |
 | Strafing Run | The Fletcher fires 156 rounds down a lane 36 m long |
 | Tactical Beam | The vessel burns the ground for 8 s, following the nearest enemy |
 | Orbital Barrage | Fifteen shells, in five salvos, inside 36 m |
 | Walking Barrage | Five salvos of three, each 25 m further from the player |
 | Railcannon | One shot at the biggest enemy within 30 m |
+
+When a beacon locks or an army observer calls, the room plans the Fletcher's dive, attack and climbing bank.
+The observer's earlier warning gives it a longer descent. The sweep covers both wings through the turn.
+It includes water, steep ground, tree crowns, crystal spires, standing structures and mountains beyond the
+squad's boundary. The jet holds its line through the attack. It banks clear of the beacon after the bomb pass
+or after firing its last round. The bank curves the flight sideways. If clearance would require a higher
+pass or steeper climb, the pilot checks the other exit and takes the lower route. A distant ridge can
+steepen the approach or departure. An obstacle close to the beacon can also raise the attack.
+The bomb still lands at the beacon, and the gun run still opens at 2.6 s. Each shot can travel far enough
+from the raised aircraft to reach its aim. The first thing in the way still takes the hit.
+
+The page and room append the same `AIR1` grid to the mission ground. It records high points in 16 m squares out to
+512 m past the survey. The walking surface keeps its own resolution. The flight takes its position and pitch from
+`ordnance/flight.rs`, and the page draws the original Fletcher at that pose. The intro keeps its scripted pass.
+
+The room gives each jet's height at the beacon in `crossingY`. The flyby mix accounts for altitude. The first
+round to finish its flight starts that lane's impact sound. Its warning remains until every round has
+finished flying. The readout counts down to the guns opening, then shows rounds to fire and any still in
+flight after the burst. Exhaust and wing trails follow recent positions.
+A high pass leaves the ground quiet. In steady view there is no camera kick or flyby dust. Each of the four
+commanders and the two armies can have a separate shadow under a low jet. Its outline follows pitch and bank,
+and fades as the jet climbs.
 
 Core / outer damage to creatures is 36 / 2.5 for a bomb, 24 / 2.5 for an orbital shell and 27 / 1.5 for a walking
 shell. The walking pattern rewards lining up the salvo. Both patterns tighten by 15% at rank 4. A strafing round

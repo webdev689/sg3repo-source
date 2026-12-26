@@ -4,7 +4,7 @@ import { tau, species } from '../field/kit.ts';
 import { plant } from '../field/understory.ts';
 import { disturbed, type Cleared } from './clearance.ts';
 import type { Cut } from './fieldDamage.ts';
-import { tone } from './ecology.ts';
+import { tone, type Raise } from './ecology.ts';
 import { gapTo, type Region } from './regions.ts';
 import { cast } from './provinces.ts';
 import { hewn } from './rocks.ts';
@@ -16,7 +16,8 @@ export const strewn = { west: 10, east: 11, across: 6 } as const;
 // Group slopes into joints, fans and windrows. Keep the long faces parallel inside a cell
 // but vary the cap and the fracture across the group.
 export function outcrops(
-  g: G,
+  /** Draw the shapes, or keep just the bounds of the tall ones for a flight. */
+  pen: G | Raise,
   op: Region,
   wear: Uint8Array,
   x0: number,
@@ -30,6 +31,8 @@ export function outcrops(
   cuts?: readonly Cut[],
   cleared?: Cleared,
 ) {
+  const g = typeof pen === 'function' ? undefined : pen,
+    raise = typeof pen === 'function' ? pen : undefined;
   const { count, extent } = gridOf(op);
   const r = random(id * 2731 + op.seed);
   const p = op.province,
@@ -66,7 +69,8 @@ export function outcrops(
         const dx = op.height(x + 0.5, z) - op.height(x - 0.5, z),
           dz = op.height(x, z + 0.5) - op.height(x, z - 0.5);
         if (Math.hypot(dx, dz) > 0.72) continue;
-        plant(g, slot, x, y, z, h, tone(0xffffff, p.land[0], 0.17, 0.94 + (0.12 * (j % 5)) / 4), dx, dz);
+        if (h > 5) raise?.(x, z, ((h * sp.rect[2]) / sp.rect[3]) * 0.55, y + h);
+        if (g) plant(g, slot, x, y, z, h, tone(0xffffff, p.land[0], 0.17, 0.94 + (0.12 * (j % 5)) / 4), dx, dz);
       }
       continue;
     }
@@ -92,6 +96,7 @@ export function outcrops(
         cap = ice ? cast(p, 0xd4dde3) : coal ? 0x443534 : p.land[4];
       const phase = tilt + r() * 0.57;
       boulder?.({ x: x + (top * lean) / 2, y: y + top / 2, z, w: width * 1.7, h: top, d: depth * 1.7, yaw: 0 });
+      if (top > 4) raise?.(x + (top * lean) / 2, z, width * 1.4 + Math.abs(top * lean) / 2, y + top + width * 0.14);
       const ring = layers.map((f, j) =>
         Array.from({ length: n }, (_, v): Point => {
           const a = (v * tau) / n + phase,
@@ -116,7 +121,7 @@ export function outcrops(
         const [factor, own] = shades[side]![layer - 1]!;
         return tone(base, cap, factor, own * shade);
       };
-      hewn(g, ring, ink, cap, id * 97 + i * 11 + k, distant);
+      if (g) hewn(g, ring, ink, cap, id * 97 + i * 11 + k, distant);
     }
   }
 }

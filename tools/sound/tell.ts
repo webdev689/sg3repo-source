@@ -153,13 +153,24 @@ const shells = (opens: number, every: number, place: (salvo: number, shell: numb
     const [x, z] = place(salvo, shell);
     return [[lands - FALL, 'shell', x, z] as const, [lands, 'shellHit', x, z] as const];
   });
+// The flat test range takes 0.36 s from muzzle to ground. As in a live pass, each shot still in flight
+// counts until it lands. Only the count is read by the mixer.
+const travel = 0.36;
+const firedAt = (age: number) =>
+  Math.max(0, Math.min(PASS.rounds, Math.ceil(((age - PASS.opens) * PASS.rounds) / PASS.fires)));
+function flightSample(age: number) {
+  const fired = firedAt(age);
+  const shots = Array<readonly [number, number, number, number, number, number]>(fired - firedAt(age - travel));
+  return { fired, shots };
+}
+
 /** Each call: when it is thrown, its piece, how long it is at work, and what comes of it. */
 const calls: Readonly<Record<'jets' | 'vessel', readonly (readonly [number, number, number, readonly Happens[]])[]>> = {
   jets: [
     [1, PIECE.artillery, 6, [[BOMB.hits, 'bomb', 4, -30]]],
     [
       ...([9, PIECE.strafe, 7] as const),
-      [...Array(52).keys()].map((nth) => [PASS.lands + (nth * 3) / 65, 'roundOff', 0, 6 - nth * 0.7] as const),
+      [...Array(52).keys()].map((nth) => [PASS.opens + travel + (nth * 3) / 65, 'roundOff', 0, 6 - nth * 0.7] as const),
     ],
   ],
   vessel: [
@@ -203,7 +214,7 @@ function called(which: 'jets' | 'vessel', seconds: number): [number, Said][] {
       const [x, z] = [(6 * (age - FIRES)) / BURNS, -24 + (10 * (age - FIRES)) / BURNS];
       works.push({
         ...{ slot, age, x: 0, y: 0, z: -24, yaw: 0, seed: slot },
-        ...(slot === PIECE.strafe && { lane }),
+        ...(slot === PIECE.strafe && { lane, ...flightSample(age) }),
         ...(burning && { foot: [x, 0, z] as const }),
       });
       for (const [when, what, east, south] of happens)

@@ -1,6 +1,6 @@
 // What warns of a strike before it comes: the arc a beacon will take, the shaft that stands on it once it is locked,
 // and the marks on the ground, one for each call, which the ground's own shader draws where the harm really ends.
-import { BOMB, FIRES, OPENS, PASS, PIECE, callClock, strikes } from './clock.ts';
+import { BOMB, FIRES, OPENS, PASS, PIECE, callClock, strikes, laneLive, resolvedRounds } from './clock.ts';
 import { exposed, observerImpact, type Position } from './observer.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
 import { MOST, STRIKE_AT, ZONE } from '../render/strikeGround.ts';
@@ -54,8 +54,8 @@ function working(work: StrikeWork, player: Position): Mark | null {
     case PIECE.artillery:
       return age < BOMB.hits ? { ...mark, close: left(age, BOMB.hits) } : null;
     case PIECE.strafe:
-      if (age >= PASS.lands + PASS.fires + 0.1) return null;
-      mark.close = age < PASS.lands ? left(age, PASS.lands) : -clamp((age - PASS.lands) / PASS.fires, 0.001, 1);
+      if (!laneLive(work)) return null;
+      mark.close = age < PASS.opens ? left(age, PASS.opens) : -resolvedRounds(work) / PASS.rounds;
       return mark;
     case PIECE.beam:
       if (work.foot) return { ...mark, at: work.foot, state: 3 };
