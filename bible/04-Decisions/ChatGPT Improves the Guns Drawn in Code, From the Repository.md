@@ -25,6 +25,7 @@ Each is the owner's to change.
 | Call | Why |
 | --- | --- |
 | The whole kit goes over, with the four guns, the page and the checks, in `tools/guns/` | A gun is made of the kit as much as of its own folder. |
+| The sliders for the hand stand open under the pictures | The owner, of ChatGPT's page, which folded them away: "Add the hand adjustments back to this new tool". |
 | The page's play area stays out | It holds the game's art and sounds, which are not kept in git. |
 | Claude does not redraw a gun while ChatGPT works on them | Two versions of one gun would have to be merged by hand. |
 | The pictures the owner approved are named when they change, and do not hold ChatGPT back | The owner asked for the guns to be improved. A change nobody meant should still be seen. |

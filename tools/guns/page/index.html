@@ -58,6 +58,15 @@
             <div><button id="fire">Fire</button><button id="reload">Reload</button></div>
             <div class="row" id="ground" role="group" aria-label="Backdrop"></div>
           </div>
+          <section id="fine">
+            <nav>
+              <span>Hand position</span>
+              <div class="row"><button id="reset">Reset hand</button><button id="copy">Copy grip</button></div>
+            </nav>
+            <p>Drag the ready view to shift your hold, or adjust each joint below.</p>
+            <div id="bars"></div>
+            <p id="said" role="status"></p>
+          </section>
           <div class="stats" id="ratings"></div>
           <nav><span>Configuration</span><button id="factory">Reset fittings</button></nav>
           <div id="slots">
@@ -97,17 +106,6 @@
               <div class="row" id="fit-design" role="group" aria-labelledby="t-design"></div>
             </section>
           </div>
-          <details id="fine">
-            <summary>Adjust support hand</summary>
-            <div id="hand">
-              <p>Drag the ready view to shift your hold, or adjust each joint below.</p>
-              <div id="bars"></div>
-              <div class="row">
-                <button id="reset">Reset hand</button><button id="copy">Copy grip</button>
-                <p id="said" role="status"></p>
-              </div>
-            </div>
-          </details>
         </article>
       </section>
       <section id="field">

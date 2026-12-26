@@ -18,6 +18,10 @@ idea, and asked whether the look goes into the repository:
 
 > "I love it. They also sent a pr over with the fixed inventory view"
 
+Then, of Rouge, Crimson's sniper:
+
+> "Can you fix the crimson sight on its sniper. Its a little too large"
+
 ## What it settles
 
 - All ten of Dorset's and Crimson's guns are drawn in code, and look as the owner saw them on that page.
@@ -26,6 +30,8 @@ idea, and asked whether the look goes into the repository:
 - Marshal is a slim revolver with a notch for a sight, and looks nothing like Carmine.
 - Each gun's inventory picture is ChatGPT's: the gun's own model, seen flat from the side. These replace the pictures
   made from a list of parts ([[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]]).
+
+- Rouge's scope is smaller in the hand than ChatGPT drew it.
 
 They are in the repository and not in the game.
 
@@ -38,6 +44,7 @@ Each is the owner's to change.
 | Marshal is a revolver, reloaded by its cylinder | It is the plainest way for it to differ from Carmine, and is slim. |
 | Crimson's guns are a quarter to a third narrower, and no shorter or lower | Their width was the fault, and their side view was not. |
 | Carmine has a smaller ring than the long guns | Theirs is wider than its slide. |
+| Rouge's scope is seven tenths of its first size, a little further forward, and its aimed view is as it was | In the hand it is then about as large as Longwatch's, and the gun shows. |
 | Both handguns are held in two hands, and the hands show when aimed | ChatGPT drew them so, and a handgun held out at arm's length shows them. |
 | A handgun's kick is its model turned, picture by picture | It turns up so far that a shifted picture came apart. |
 

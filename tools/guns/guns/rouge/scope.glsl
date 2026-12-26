@@ -1,6 +1,6 @@
 // Ruby 2.25×. The faceted sleeve, instrument block and ocular are three
 // separate housings. The glass is recessed behind the hard lip at each end.
-vec2 solid(vec3 p){
+vec2 full(vec3 p){
  vec3 q=p-vec3(0.,.114,0.);
  vec3 side=vec3(abs(q.x),q.yz);
  float r=length(q.xy);
@@ -75,3 +75,7 @@ vec2 solid(vec3 p){
  }
  return d;
 }
+// Made smaller about the foot of its clamps, so that it still sits on the rail.
+const float SIZE=.7;
+const vec3 FOOT=vec3(0.,.047,0.);
+vec2 solid(vec3 p){vec2 d=full((p-FOOT)/SIZE+FOOT);return vec2(d.x*SIZE,d.y);}

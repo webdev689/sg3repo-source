@@ -3,6 +3,7 @@
 // under their upper edge and lit along their lower, a pin in the near one, and in the far one the slot that the
 // bolt's handle runs in, which is lit above and dark below.
 const planes = require('../../kit/planes.js'),
+  brake = require('./brake.js'),
   PANELS = [
     [0.008, 0.2],
     [-0.23, -0.052, -0.076],
@@ -47,6 +48,7 @@ module.exports = (t, ink) => {
   };
   const knob = (g) => g[0] < -0.0275 && Math.abs(g[1] + 0.0045) < 0.008 && g[2] > 0.05 && g[2] < 0.155;
   for (let i = 0; i < W * H; i++) {
+    if (G[i] && !t.rim(i)) brake(t, i, ink);
     if (G[i] && knob(G[i]) && !t.rim(i)) {
       K[i] = ink.STEEL;
       S[i] = G[i][1] > -0.0045 ? 5.5 : 2.5;

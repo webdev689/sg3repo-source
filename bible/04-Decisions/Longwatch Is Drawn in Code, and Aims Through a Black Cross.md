@@ -29,12 +29,17 @@ And of its first reload, which ended with an open palm that slapped the bolt hom
 
 > "Do a better reload with no slap"
 
+And of its muzzle, in the hand:
+
+> "Also the shading on the Dorset sniper muzzle seems a little off"
+
 ## What it settles
 
 - The third gun drawn in code is Dorset's sniper, in blue steel with a little violet and without a bipod.
 - Its scope has the black cross with the lit chevron.
 - Its three magazines are approved.
 - No palm slaps its bolt.
+- Its muzzle is shaded anew.
 
 The reload made since has no answer from the owner. It is in the repository and not in the game, as the other coded guns
 are ([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]).
@@ -49,6 +54,7 @@ Each is the owner's to change.
 | Its violet is a collar where the handguard meets the body, small inlays, a thin ring in the scope, and its magazine's foot and rounds | The owner wanted accents that are not overbearing. |
 | It has a rail on top with a spare sight folded down, and a carry handle folded on its right | Both are on the owner's picture or on guns like it, and clear of the scope. |
 | In the reload the magazine swings off its front lip, a new one hooks in there and rocks home, and a fist hauls the bolt back and lets it go | It is how a rifle of this size is loaded, and has no slap. |
+| The muzzle brake is lit as the rest of the gun is, the same at the ready and in the reload: a dark top with a lit near edge, a slit for each port and a lit lower lip | Its top was one flat bright bar and its ports ran into the black outline. |
 | The bolt's handle is on the left | On the right the player would never see it. |
 | It plays as the game's heavier Longwatch, with 4 rounds, and 6 in the long magazine | The trial needed figures, and the owner has given none for the long one. |
 
