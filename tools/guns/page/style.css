@@ -83,7 +83,6 @@ figcaption,
 .kicker,
 .status,
 h3,
-summary,
 output {
   font:
     12px/1.4 DM,
@@ -134,8 +133,7 @@ select {
 }
 button:focus-visible,
 a:focus-visible,
-select:focus-visible,
-summary:focus-visible {
+select:focus-visible {
   outline: 2px solid var(--ice);
   outline-offset: 3px;
 }
@@ -429,20 +427,16 @@ button i {
   margin-top: 8px;
 }
 #fine {
-  margin-top: 24px;
-  border-block: 1px solid var(--edge);
-  padding: 14px 0;
+  margin-top: 12px;
 }
-summary {
-  cursor: pointer;
-  padding: 7px 0;
-  color: var(--ice);
+#fine nav {
+  margin-bottom: 10px;
 }
 #bars {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 0 25px;
-  margin: 12px 0;
+  margin: 6px 0;
 }
 #fine p {
   color: #abc0d4;
@@ -450,7 +444,7 @@ summary {
 }
 label {
   display: grid;
-  grid-template-columns: 7em minmax(0, 1fr) 4.4em;
+  grid-template-columns: 8em minmax(0, 1fr) 4.4em;
   gap: 10px;
   align-items: center;
 }
@@ -515,8 +509,7 @@ output {
   }
 }
 @media (max-width: 670px) {
-  #slots,
-  #bars {
+  #slots {
     grid-template-columns: 1fr;
   }
   #views {

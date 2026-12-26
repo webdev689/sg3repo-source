@@ -40,7 +40,7 @@ const models = {
       await p.evaluate(() => document.fonts.ready);
       await draw();
       if (await p.locator('#no').isVisible()) no('WebGL hand unavailable');
-      await p.locator('#fine summary').evaluate((e) => e.click());
+      if (!(await p.locator('#bars').isVisible())) no('hand controls hidden');
     };
     await p.goto(address + 'index.html');
     await open();
@@ -49,7 +49,7 @@ const models = {
       const small = [...document.querySelectorAll('button,select')]
         .filter((b) => b.offsetHeight && (b.offsetHeight < 44 || b.offsetWidth < 44))
         .map((b) => b.id || b.textContent);
-      const obscured = [...document.querySelectorAll('#bars input,#hand button,#slots button')]
+      const obscured = [...document.querySelectorAll('#bars input,#fine button,#slots button')]
         .filter((e) => e.offsetHeight)
         .filter((e) => {
           e.scrollIntoView({ block: 'end' });
