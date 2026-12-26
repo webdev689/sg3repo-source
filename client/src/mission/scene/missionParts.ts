@@ -6,6 +6,7 @@ import { gold, ice } from './draw.ts';
 import { transmatPad } from './effects.ts';
 import { g, prefs } from './frame.ts';
 import { grade } from './level.ts';
+import { jacket, reading, type Mode } from './machinePanels.ts';
 import { footing, seat } from './settled.ts';
 import { clamp, cos, ease, pi, sin } from './shared.ts';
 
@@ -16,8 +17,6 @@ const rises = 1.22;
 
 /** Half a machine's width, metres: the rules' `CORE`. */
 export const core = 1.6;
-/** The lamps of a gauge on the machine's sides. */
-const lamps = 6;
 /** The four corners of a thing on the ground, as sides of its middle. */
 export const corners = [-1, 1].flatMap((i) => [-1, 1].map((j) => [i, j] as const));
 
@@ -26,7 +25,7 @@ export const corners = [-1, 1].flatMap((i) => [-1, 1].map((j) => [i, j] as const
 export function machine(
   { x, z }: { readonly x: number; readonly z: number },
   ink: string | undefined,
-  { beats, full, t }: { beats: number; full: number; t: number },
+  { mode, beats, full, t }: { mode: Mode; beats: number; full: number; t: number },
 ) {
   const under = seat(x, z, core),
     ground = under.high,
@@ -34,8 +33,7 @@ export function machine(
     lit = ink && shining(parseInt(ink.slice(1), 16));
   const box = (dx: number, y: number, dz: number, w: number, h: number, d: number, color: Colour) =>
     g.box(x + dx, ground + y, z + dz, w, h, d, color);
-  // At least one lamp shows where its gauge is.
-  const shown = lit ? Math.max(1, Math.ceil(full * lamps - 0.5)) : 0;
+  const armoured = mode === 'defense' || mode === 'lost';
   const drum = (low: number, high: number, r: number, color: Colour) =>
     g.rod([x, ground + low, z], [x, ground + high, z], r, color, 8);
   const pipe = (r: number, color: Colour, ...way: Point[]) => {
@@ -88,26 +86,29 @@ export function machine(
       pipe(0.09, '#8a5a33', [i * 0.98, 0.5, j * 0.7], [i * 0.98, 1.3, j * 0.7], [i * 0.6, 1.62, j * 0.56]);
       pipe(0.05, '#1a232b', [i * 0.7, 0.5, j * 1.04], [i * 0.7, 2.1, j * 1.04], [i * 0.52, 2.5, j * 0.66]);
     }
-    for (let n = 0; n < lamps; n++) {
-      const color = lit && n < shown ? lit : '#33424d';
-      for (const side of [-1, 1]) {
-        box(side * 0.86, 0.86 + n * 0.32, 0, 0.06, 0.2, 0.62, color);
-        box(0, 0.86 + n * 0.32, side * 0.86, 0.62, 0.2, 0.06, color);
-      }
-    }
+    jacket(x, ground, z, armoured);
   };
-  g.cache(`machine/${x}/${z}`, body, [ground, ink, shown].join(), 'visible');
+  g.cache(`machine/${x}/${z}`, body, [under.low, ground, ink, armoured].join(), 'both');
+  reading(x, ground, z, mode, full, ink);
   if (ink) for (const [i, j] of corners) g.glow(x + i * 1.2, ground + 3.34, z + j * 1.2, 0.6, ink, beat);
   if (ink) g.glow(x, ground + 3.9, z, 1.4, ink, beat);
 }
 
 /** The circle something works in, laid on the ground, dashed or whole so that it is told apart without its colour. */
-export function groundRing(x: number, z: number, radius: number, color: string, dashed: boolean, wide = 0.035) {
+export function groundRing(
+  x: number,
+  z: number,
+  radius: number,
+  color: string,
+  dashed: boolean,
+  wide = 0.035,
+  lift = 0,
+) {
   const parts = 72,
     at = (i: number): Point => {
       const a = (i * 2 * pi) / parts,
         [u, v] = [x + cos(a) * radius, z + sin(a) * radius];
-      return [u, grade(u, v) + 0.05, v];
+      return [u, grade(u, v) + lift + 0.05, v];
     };
   for (let i = 0; i < parts; i++) {
     const [from, to] = [at(i), at(i + 0.93)];
@@ -117,16 +118,17 @@ export function groundRing(x: number, z: number, radius: number, color: string, 
 }
 
 /** The same circle where only its colour or its dashes ever change: it is built once for each. */
-export function stillRing(x: number, z: number, radius: number, color: string, dashed: boolean) {
-  const draw = () => groundRing(x, z, radius, color, dashed);
-  g.cache(`ring/${x}/${z}/${radius}`, draw, [grade(x, z), color, dashed].join(), 'visible');
+export function stillRing(x: number, z: number, radius: number, color: string, dashed: boolean, lift = 0) {
+  const draw = () => groundRing(x, z, radius, color, dashed, 0.035, lift);
+  g.cache(`ring/${x}/${z}/${radius}`, draw, [grade(x, z), color, dashed, lift].join(), 'visible');
 }
 
 /** The way out: the yard's own pad, dark until the squad may leave, and the circle it takes them from. */
-export function wayOut({ x, z, radius, phase, clock, span }: WayOut, t: number) {
+export function wayOut(exit: WayOut, t: number, lift = 0) {
+  const { x, z, radius, phase, clock, span } = exit;
   const ground = seat(x, z, pad);
   g.cache(`pad/${x}/${z}`, () => footing(x, z, pad * 0.72, ground, '#1a232b'), String(ground.high), 'visible');
-  const open = phase === 'closing' || phase === 'gone',
+  const open = phase === 'closing',
     called = phase === 'arriving' || open;
   transmatPad(t, {
     x,
@@ -136,7 +138,40 @@ export function wayOut({ x, z, radius, phase, clock, span }: WayOut, t: number) 
     on: open,
     charge: phase === 'arriving' ? clamp(1 - clock / span) : open ? 1 : 0,
     rise: open ? 1 : phase === 'arriving' ? ease((span - clock) / rises) : 0,
-    leaving: 0,
+    leaving: open && !prefs.steady ? ease(1 - clock / 0.7) : 0,
   });
-  if (phase !== 'locked') stillRing(x, z, radius, open ? ice : gold, !open);
+  if (phase === 'locked' || phase === 'gone') return;
+  stillRing(x, z, radius, open ? ice : gold, !open, lift);
+  approach(exit, lift);
+}
+
+/** Eight guides turn inward when the squad can leave. The lamps at each approach empty in step with the exit clock. */
+function approach({ x, z, radius, phase, clock, span }: WayOut, lift: number) {
+  const open = phase === 'closing',
+    ticks = open ? Math.ceil(clamp(clock / span) * 5) : 0,
+    lamp = shining(open && ticks > 1 ? 0x8ededa : 0xf5bf75);
+  const draw = () => {
+    for (let i = 0; i < 8; i++) {
+      const a = (i * pi) / 4,
+        c = cos(a),
+        s = sin(a);
+      const p = (u: number, inset: number): Point => {
+        const r = radius - inset,
+          px = x + c * r - s * u,
+          pz = z + s * r + c * u;
+        return [px, grade(px, pz) + lift + 0.085, pz];
+      };
+      const line = (a: Point, b: Point, col: Colour) => {
+        if (Math.abs(a[1] - b[1]) < 0.42) g.rod(a, b, 0.048, col, 4);
+      };
+      if (open) {
+        for (const side of [-1, 1]) line(p(side * 0.43, 0.49), p(0, 0.93), lamp);
+        for (let j = 0; j < 5; j++)
+          line(p((j - 2) * 0.26 - 0.088, 0.23), p((j - 2) * 0.26 + 0.088, 0.23), j < ticks ? lamp : '#34404a');
+      } else {
+        for (const side of [-1, 1]) line(p(side * 0.47, 0.19), p(side * 0.47, 0.66), lamp);
+      }
+    }
+  };
+  g.cache(`approach/${x}/${z}`, draw, [grade(x, z), radius, open, ticks, lift].join(), 'visible');
 }

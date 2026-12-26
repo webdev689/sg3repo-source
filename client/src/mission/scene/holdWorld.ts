@@ -1,11 +1,11 @@
-// What a mission to hold a place adds to its ground: the machine inside, the bars in its gates and the transmat pad
-// out. The bars are a plain shape: what they look like is the owner's to say.
+// The machine inside the walls, the bars in each gate and the transmat pad out.
 import type { HoldGate } from '../../rules/operation.ts';
-import type { Point } from '../render/g.ts';
+import { shining } from '../operations/siteKit.ts';
+import type { Colour, Point } from '../render/g.ts';
 import { gold, ice, red } from './draw.ts';
 import { drawFinds } from './finds.ts';
 import { g, prefs, run } from './frame.ts';
-import { struck } from './holdHud.ts';
+import { pressed, struck } from './holdHud.ts';
 import { grade } from './level.ts';
 import { machine, wayOut } from './missionParts.ts';
 import { sin } from './shared.ts';
@@ -17,30 +17,100 @@ const bars = 17,
   /** How much of them shows once they are drawn up into the gate's arch. */
   hung = 0.9;
 
-function grille(gate: HoldGate, t: number, id: number) {
+// The bridge starts above the bars. Tie the grille to it with a drive housing and leave sightlines through the bars.
+// Soldiers can fire through a shut gate. Its inner and outer warning lights follow the same call as the compass.
+function grille(gate: HoldGate, t: number, id: number, alarm: boolean) {
   const ground = grade(gate.x, gate.z),
     left = gate.hp / gate.full,
     since = gate.struck === null ? Infinity : t - gate.struck,
-    ink = left > 0.66 ? '#8896a0' : left > 0.33 ? '#a88468' : '#b5553f',
-    shake = since < 0.2 && !prefs.steady ? 0.06 * sin(t * 90) : 0,
+    wear = left > 0.66 ? 0 : left > 0.33 ? 1 : 2,
+    ink = ['#8896a0', '#a88468', '#b5553f'][wear]!,
+    shut = gate.bars === 'shut',
+    broken = gate.bars === 'broken',
+    flash = alarm || broken ? red : shut ? gold : ice,
+    lens = shining(parseInt(flash.slice(1), 16)),
+    yaw = Math.atan2(gate.outX, gate.outZ),
+    shake = shut && since < 0.2 && !prefs.steady ? 0.06 * sin(t * 90) : 0,
     wide = opening - 0.2;
-  const at = (along: number, y: number, out = shake): Point => [
+  const at = (along: number, y: number, out = 0): Point => [
     gate.x - gate.outZ * along + gate.outX * out,
     ground + y,
     gate.z + gate.outX * along + gate.outZ * out,
   ];
+  const block = (a: number, y: number, d: number, w: number, h: number, depth: number, col: Colour) =>
+    g.box(...at(a, y, d), w, h, depth, col, yaw);
+  const drive = () => {
+    block(0, 8.06, 0, 12, 0.64, 0.6, '#26323c');
+    block(0, 7.83, 0, 11.96, 0.16, 0.66, '#646f75');
+    for (const s of [-1, 1]) {
+      block(4.97 * s, 8.04, 0, 1.56, 0.64, 0.97, '#43515a');
+      block(5.68 * s, 8.04, 0, 0.13, 0.65, 1.04, '#d48840');
+      for (const f of [-1, 1]) {
+        block(4.88 * s, 8.02, f * 0.5, 1.15, 0.39, 0.12, '#151f24');
+        for (let k = 0; k < 3; k++) block((4.52 + k * 0.36) * s, 8.02, f * 0.568, 0.25, 0.18, 0.05, lens);
+        // Wide chevrons point down to an intact barrier, up to a clear passage.
+        const sign = shut ? -1 : 1;
+        for (const k of [-1, 1])
+          g.rod(
+            at(s * 2.55, 8.04 + sign * 0.17, 0.34 * f),
+            at(s * 2.55 + k * 0.6, 8.04 - sign * 0.13, 0.34 * f),
+            0.061,
+            lens,
+            4,
+          );
+      }
+    }
+  };
   const draw = () => {
     for (let i = 0; i < bars; i++) {
       const a = -wide + (i * 2 * wide) / (bars - 1);
-      // Broken bars stand as stumps bent into the place.
-      if (gate.bars === 'broken')
-        g.rod(at(a, 0, 0), at(a + 0.1, 0.35 + ((i * 7) % 5) * 0.16, -0.5), 0.07, '#7b4a3c', 4);
-      else g.rod(at(a, gate.bars === 'shut' ? 0 : tall - hung), at(a, tall), 0.07, ink, 4);
+      if (broken) {
+        const tip = 0.14 + ((i * 7 + id) % 5) * 0.073;
+        g.rod(at(a, 0), at(a + 0.1, tip, -0.5), 0.079, '#7b4a3c', 4);
+        g.rod(at(a, tall), at(a - 0.09, tall - 0.18 - 1.24 * tip, -tip), 0.07, ink, 4);
+      } else {
+        const foot = shut ? 0 : tall - hung;
+        const buckle = shut && i % 4 === 2 ? wear * 0.11 : 0;
+        if (buckle) {
+          const bend = at(a + 0.07, 2.6, shake - buckle);
+          g.rod(at(a, foot, shake), bend, 0.07, ink, 4);
+          g.rod(bend, at(a, tall, shake), 0.07, ink, 4);
+        } else g.rod(at(a, foot, shake), at(a, tall, shake), 0.07, ink, 4);
+      }
     }
-    if (gate.bars === 'shut') for (const y of [0.5, 2.6, 5.2, tall]) g.rod(at(-wide, y), at(wide, y), 0.1, ink, 4);
+    if (broken) return;
+    const base = shut ? 0 : tall - hung;
+    block(0, base + 0.21, shake, 11.83, 0.29, 0.28, '#303c43');
+    for (const s of [-1, 1])
+      for (let j = 0; j < 8; j++) {
+        const a = s * (0.18 + j * 0.72);
+        g.quad(
+          at(a, base + 0.08, shake - 0.15),
+          at(a + s * 0.31, base + 0.08, shake - 0.15),
+          at(a + s * 0.53, base + 0.34, shake - 0.15),
+          at(a + s * 0.22, base + 0.34, shake - 0.15),
+          '#de9d45',
+        );
+      }
+    if (!shut) return;
+    for (const h of [0.5, 2.6, 5.2]) g.rod(at(-wide, h, shake), at(wide, h, shake), 0.1, ink, 4);
+    for (const s of [-1, 1]) {
+      for (const a of [1.45, 4.35]) {
+        block(s * a, 2.6, shake, 0.27, 0.41, 0.28, '#39454d');
+        block(s * a, 5.2, shake, 0.27, 0.41, 0.28, '#39454d');
+      }
+      g.rod(at(0, 5.2, shake), at(s * 2.9, tall, shake), 0.078, ink, 4);
+      g.rod(at(s * 2.9, tall, shake), at(s * wide, 5.2, shake), 0.078, ink, 4);
+    }
   };
+  const key = [gate.x, ground, gate.z, yaw, gate.bars].join();
+  g.cache('hold-drive' + id, drive, key + '/' + flash, 'visible');
   if (shake) draw();
-  else g.cache('hold-gate' + id, draw, [gate.x, ground, gate.z, gate.bars, ink].join(), 'visible');
+  else g.cache('hold-gate' + id, draw, key + '/' + wear, 'visible');
+  if (alarm)
+    for (const s of [-1, 1])
+      for (const f of [-1, 1])
+        g.glow(...at(s * 4.88, 8.02, f * 0.64), 1.91, red, prefs.steady ? 0.67 : 0.58 + 0.25 * sin(t * 6));
   if (since < 0.5) g.glow(gate.x, ground + 1, gate.z, 1.6, red, 0.6 * (1 - since * 2));
 }
 
@@ -51,12 +121,14 @@ export function drawHold() {
   const { core, phase, exit } = hold,
     left = core.hp / core.full;
   machine(core, core.hp > 0 ? (left < 0.3 ? red : left < 0.65 ? gold : ice) : undefined, {
+    mode: core.hp > 0 ? 'defense' : 'lost',
     // The hold says when each was struck by its own clock.
     beats: phase === 'held' ? (struck(core, hold.t) ? 14 : 4) : 0,
     full: left,
     t: hold.t,
   });
-  hold.gates.forEach((gate, id) => grille(gate, hold.t, id));
+  hold.gates.forEach((gate, id) => grille(gate, hold.t, id, !hold.outcome && pressed(hold, gate)));
   drawFinds(hold.finds);
-  wayOut(exit, t);
+  // The exit is on the outer road. Its projected circle crosses the raised pavement beside it.
+  wayOut(exit, t, 0.17);
 }
