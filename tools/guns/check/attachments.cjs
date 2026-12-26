@@ -29,7 +29,26 @@ assert.equal(items.length, 57);
 assert.equal(items.filter((item) => item.foundry === 'Dorset').length, 21);
 assert.equal(Object.keys(byGun).length, 15);
 
-const seen = new Set();
+const saturnian = items.filter((p) => p.foundry === 'Saturnian');
+assert.equal(saturnian.length, 21);
+assert.equal(
+  saturnian.reduce((n, p) => n + p.guns.length, 0),
+  41,
+);
+assert.equal(saturnian.filter((p) => p.slot === 'mag').length, 14);
+assert.equal(byGun.solstice.sight[3], 'saturnian-solstice-scope');
+for (const id of ['furrow', 'thresher', 'solstice', 'sickle', 'equinox']) {
+  assert.deepEqual(byGun[id].barrel, byGun.furrow.barrel);
+  if (id !== 'equinox') assert.deepEqual(byGun[id].grip, byGun.furrow.grip);
+  const gun = require('../guns/' + id + '/gun.js');
+  for (const p of saturnian.filter((p) => p.guns.includes(id))) {
+    const path = p.slot === 'mag' ? 'guns/' + id + '/' + gun.mag.solid : gun.fittings[p.part].file;
+    assert.equal(path, p.source, id + ' model and part disagree');
+  }
+}
+
+const seen = new Set(),
+  areas = new Map();
 function checkImage(bytes, w, h, item) {
   const { id } = item;
   assert.deepEqual([...bytes.subarray(16, 26)], [0, 0, 0, w, 0, 0, 0, h, 8, 6], id + ' must be native RGBA');
@@ -44,7 +63,8 @@ function checkImage(bytes, w, h, item) {
   seen.add(key);
   const pixels = new Set(),
     colours = new Set();
-  let red = 0;
+  let red = 0,
+    jade = 0;
   for (let y = 0; y < h; y++) {
     const row = y * (w * 4 + 1);
     assert.equal(src[row], 0);
@@ -57,10 +77,15 @@ function checkImage(bytes, w, h, item) {
         g = src[i + 1],
         b = src[i + 2];
       if (item.foundry === 'Dorset') assert(b >= r, id + ' warm metal');
+      if (g > r + 40 && g > b + 17) jade++;
       if (r > g + 35 && r > b + 30) red++;
       pixels.add(y * w + x);
       colours.add(src.readUInt32BE(i));
     }
+  }
+  if (item.foundry === 'Saturnian') {
+    assert(jade > 0, id + ' missing jade');
+    areas.set(id + '/' + w, pixels.size);
   }
   if (item.foundry === 'Crimson') assert(red > 0, id + ' lost the foundry inlay');
   assert(colours.size >= 12 && pixels.size > w * h * 0.09, id + ' lost contrast or coverage');
@@ -92,6 +117,14 @@ for (const item of items) {
   assert.equal(icons[item.id], 'data:image/png;base64,' + small.toString('base64'));
   checkImage(large, ...sizes[0], item);
   checkImage(small, ...sizes[1], item);
+}
+
+// Independently normalized crops used to make the tallest cell look smallest.
+for (const key of ['furrow', 'thresher', 'solstice', 'sickle']) {
+  for (const [width] of sizes) {
+    const [normal, big, light] = byGun[key].mag.map((id) => areas.get(id + '/' + width));
+    assert(light < normal && normal < big, key + ' cell scale at ' + width);
+  }
 }
 
 let mounts = 0;

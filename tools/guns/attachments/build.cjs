@@ -195,14 +195,27 @@ function enamel(src) {
   return pixels;
 }
 
-async function portrait(item) {
+// The cells of a weapon use one camera. Fit the largest silhouette once,
+// preserving the relative length and width when switching capacity.
+async function cellFrame(items) {
+  const frame = { width: 0, height: 0 };
+  for (const item of items) {
+    const model = group(item);
+    await bake(model);
+    const { left, right, top, bottom } = sample(model, 0);
+    frame.width = Math.max(frame.width, right - left + 1);
+    frame.height = Math.max(frame.height, bottom - top + 1);
+  }
+  return frame;
+}
+async function portrait(item, frame) {
   const model = group(item);
   await bake(model);
   const src = sample(model, 0);
   const scene = assemble([{ id: item.part, points: enamel(src) }], src.o);
   // Both sizes use the unscaled model samples. Every edge is resolved
   // at its own pixel pitch, just as for a complete gun.
-  const pair = sizes.map(([w, h]) => project(scene, w, h, rim));
+  const pair = sizes.map(([w, h]) => project(scene, w, h, rim, frame));
   const coat = skinned(0, 0, item.foundry, item.guns[0]);
   const draw = modelIcon({ R: src.o.R, rows: { '0-0-0-0': pair } })(
     { coat, step: 0 },
@@ -215,8 +228,14 @@ async function build() {
   const manifest = catalog(),
     icons = {};
   fs.mkdirSync(path.join(output, 'sprites'), { recursive: true });
+  const framesByGun = new Map();
   for (const item of manifest.items) {
-    const [large, small] = await portrait(item);
+    const gun = item.guns[0];
+    if (item.foundry === 'Saturnian' && item.slot === 'mag' && !framesByGun.has(gun)) {
+      const cells = manifest.items.filter((p) => p.slot === 'mag' && p.guns[0] === gun);
+      framesByGun.set(gun, await cellFrame(cells));
+    }
+    const [large, small] = await portrait(item, item.slot === 'mag' ? framesByGun.get(gun) : undefined);
     fs.writeFileSync(path.join(output, item.large), large);
     fs.writeFileSync(path.join(output, item.small), small);
     icons[item.id] = 'data:image/png;base64,' + small.toString('base64');

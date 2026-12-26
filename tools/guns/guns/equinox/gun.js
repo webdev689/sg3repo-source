@@ -20,6 +20,7 @@ function ink(t, pens) {
 module.exports = {
   name: 'Equinox',
   pistol: true,
+  fittings: require('../../kit/saturnian-sights.js').muzzle,
   variant: 8,
   ready,
   eye,

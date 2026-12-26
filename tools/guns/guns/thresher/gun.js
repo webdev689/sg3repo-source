@@ -1,6 +1,6 @@
 // Thresher. A pair of feed guides straddles the receiver under an armoured hood.
 const planes = require('../../kit/planes.js');
-const { sights } = require('../../kit/saturnian-sights.js');
+const { fittings } = require('../../kit/saturnian-sights.js');
 const aim = require('../../kit/saturnian-iron.js');
 function ink(t, pens) {
   planes(t, pens);
@@ -16,7 +16,7 @@ function ink(t, pens) {
 module.exports = {
   name: 'Thresher',
   variant: 3,
-  fittings: sights,
+  fittings,
   aim,
   eye: aim.eye,
   ink,

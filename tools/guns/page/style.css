@@ -737,3 +737,78 @@ output {
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
 }
+
+#soldier {
+  border-block: 1px solid var(--edge);
+  margin-block: 14px;
+}
+#soldier summary {
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--ice);
+  cursor: pointer;
+  font-weight: 600;
+}
+#field-fit {
+  float: right;
+  color: var(--mute);
+  font:
+    12px/44px DM,
+    monospace;
+}
+.actor-review {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(270px, 1fr);
+  gap: 16px;
+  padding-bottom: 14px;
+  align-items: center;
+}
+.actor-review canvas {
+  width: min(100%, 384px);
+}
+.actor-tools,
+.actor-direction,
+#actor-poses,
+.actor-clock {
+  display: grid;
+  gap: 7px;
+  align-items: center;
+  text-align: center;
+}
+.actor-direction {
+  grid-template-columns: 44px 1fr 44px;
+}
+.actor-direction button {
+  font-size: 22px;
+  padding: 0;
+}
+#actor-poses {
+  grid-template-columns: repeat(3, 1fr);
+}
+#actor-poses button {
+  padding: 6px 3px;
+  font-size: 14px;
+}
+.actor-clock {
+  grid-template-columns: 74px 1fr;
+}
+.actor-clock input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--ice);
+}
+.actor-tools small {
+  font:
+    11px DM,
+    monospace;
+  color: var(--mute);
+}
+@media (max-width: 780px) {
+  .actor-review {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .actor-review canvas {
+    width: min(100%, 288px);
+  }
+}

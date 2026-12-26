@@ -99,6 +99,12 @@ Use Node 24, Python 3.11 or later and the original `Stargrim-Armory-v13-Handguns
 R5 hand sockets and preserves the existing actor keys. Add `--samples` for 96 × 80 RGBA samples in the JSON output.
 The five Jovian weapons keep their native R5 sprites in this branch.
 
+After both bakes, use `node standalone.cjs out/review.html "$ARMORY"` for the offline soldier inspector and
+`node check/field-viewer.cjs out/review.html` to exercise it. Select a Saturnian weapon and open **Third-person fit**
+below the firing controls. Turn through eight directions, change fittings or hands, and scrub the action.
+The inspector uses the factory finish and the same 96 × 80 renderer as the encoder. The optional preview reads
+the current fitting choices live. The stock bank stores only the mission's weapon and sight keys.
+
 The stock bank has a single Equinox key. It uses High Caliber by default. To render a separate Quickdraw chunk, use
 `python3 -B field/actors.py "$ARMORY" --key Equinox/0 --fit 0-0-0-1 --output out/field/quickdraw.bin`.
 Use `--output out/field/actors.bin` alone in place of `--check` to generate the full bank for review.
@@ -120,6 +126,8 @@ absent from the first-person bake. To refresh these three profiles and their par
   position means the bare mount. Longwatch's first position is the fitted scope. The Marshal and Equinox cylinders follow
   the frame. Crimson uses fixed thermal cores. Handguns keep their integral sights.
 - `kit/crimson-sights.js` defines Claret's glass for the foundry. Dorset shares the original `kit/parts` sights.
+- `kit/saturnian-sights.js` selects the Saturnian sights, muzzle parts and grips. Each weapon's cell portraits
+  share a camera scale so their sizes remain comparable. The laser's mounting catch is visible in side profile.
 - `page/guns/` holds generated programs, including the interactive paint layers and inventory buttons.
 
 ## Changing a gun

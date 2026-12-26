@@ -1,6 +1,6 @@
 // The emitter is the upper tube. The smaller tube below is the charging return.
 const planes = require('../../kit/planes.js');
-const { sights } = require('../../kit/saturnian-sights.js');
+const { fittings } = require('../../kit/saturnian-sights.js');
 const aim = require('../../kit/saturnian-iron.js');
 const ink = (t, pens) => {
   planes(t, pens);
@@ -16,7 +16,7 @@ const ink = (t, pens) => {
 module.exports = {
   name: 'Furrow',
   variant: 0,
-  fittings: sights,
+  fittings,
   aim,
   eye: aim.eye,
   ink,

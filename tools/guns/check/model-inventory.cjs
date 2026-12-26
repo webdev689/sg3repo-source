@@ -65,9 +65,28 @@ function checkPicture(id, fit, entry, w, h) {
   assert.equal(p.length, w * h * 4, name + ' dimensions');
   assert(filePixels(name, w, h).equals(p), name + ' PNG and workbench disagree');
   assert(!p.equals(painted), name + ' ignores finish');
+  if (foundry === 'Saturnian' && fit.grip === 2) {
+    // Check the visible side of the physical rail saddle, even on the
+    // white finish where a single metal pixel used to disappear.
+    for (const [colour, design] of [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [2, 1],
+    ]) {
+      const paint = skinned(colour, design, foundry, id);
+      const attached = drawIcon(paint, fit, gun, 3, w === 64);
+      const plain = drawIcon(paint, { ...fit, grip: 0 }, gun, 3, w === 64);
+      assert(
+        attached.some((v, i) => Math.abs(v - plain[i]) >= 26),
+        name + ' indistinct laser',
+      );
+    }
+  }
   const signature = createHash('sha256').update(p).digest('hex');
   // Only a far-side laser can be wholly hidden by the body in profile.
   if (seen.has(signature)) {
+    assert.notEqual(foundry, 'Saturnian', name + ' lost the laser catch');
     assert.equal(fit.grip, 2, name + ' duplicate of ' + seen.get(signature));
     assert.equal(seen.get(signature), [id + '/' + fit.sight, fit.barrel, 0, fit.mag, w].join('-'), name);
     hidden++;

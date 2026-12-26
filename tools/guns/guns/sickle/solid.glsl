@@ -58,11 +58,6 @@ vec2 solid(vec3 p) {
   vec3 shutter=s+vec3(0.,0.,pull*.57);
   d=near(d,part(slab(shutter,.026,.029,-.009,.009,.091,.166,.002),STEEL));
   d=near(d,part(slab(shutter,.028,.030,-.007,.004,.106,.159,.001),PLATE));
-  // Foundry badge on both cheeks, a pale orbital arc over a jade disc.
-  vec3 coin=s-vec3(0.,.001,.234);
-  d=near(d,part(rodx(coin,.019,.021,.028),RUBBER));
-  d=near(d,part(rodx(coin,.013,.026,.029),COPPER));
-  d=near(d,part(slab(vec3(coin.x,coin.y+.38*coin.z,coin.z),.028,.030,-.003,.003,-.027,.027,.001),STEEL));
 
   // Two unequal mouths with thick outer rings. Only the upper lens fires.
   d=near(d,part(rodz(p,.025,.602,.665),RUBBER));

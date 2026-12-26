@@ -1,7 +1,7 @@
 // The upper lens fires. The lower one is the return on the charge slide.
 // The support hand travels with the corrugated sleeve, even with a long grip.
 const planes = require('../../kit/planes.js');
-const { sights } = require('../../kit/saturnian-sights.js');
+const { fittings } = require('../../kit/saturnian-sights.js');
 const aim = require('../../kit/saturnian-iron.js');
 function ink(t, pens) {
   planes(t, pens);
@@ -19,7 +19,7 @@ function ink(t, pens) {
 module.exports = {
   name: 'Sickle',
   variant: 6,
-  fittings: sights,
+  fittings,
   pump: true,
   aim,
   eye: aim.eye,
@@ -42,7 +42,7 @@ module.exports = {
   mounts: {
     rail: [0, 0, 0],
     under: [0, -0.031, 0.018],
-    light: [-0.004, 0.002, -0.006],
+    light: [-0.002, 0.006, -0.006],
     muzzle: [0, 0, -0.044],
     well: [0, 0, 0],
   },

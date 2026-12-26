@@ -14,7 +14,7 @@ vec2 solid(vec3 p) {
   d=near(d,part(slab(p,-w,w,-h-.004,-h+.004,.073,.171,.002),RUBBER));
   d=near(d,part(slab(s,w-.003,w+.002,-h,-.036,.075,.083,.001),STEEL));
   if(large){
-    float sink=slab(s,.022,.024,-.074,-.055,.083,.156,.001);
+    float sink=slab(s,.022,.0255,-.074,-.055,.083,.156,.001);
     d=near(d,part(max(sink,abs(cell(p.z+.004,.016))-.0045),STEEL));
   }
 #if OPEN == 1

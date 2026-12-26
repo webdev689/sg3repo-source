@@ -17,12 +17,40 @@ function fieldPose(fx) {
   const key = gun.fit ?? [fit.sight, fit.barrel, fit.grip, fit.mag].join('-');
   const keys = gun.rows[key];
   if (!keys) throw Error('Missing field assembly ' + name + '/' + key);
-  fitted = { gun, keys, fx };
+  const pose = fx.reload >= 0 && fx.reload < 1 ? gun.reload?.find((row) => row.until > 1000 * fx.reload) : null;
+  fitted = { gun, keys, fx, pose };
+}
+
+// Run before the R5 elbow solver, so the forearm, glove and recorded socket
+// all follow the same grip. Keep the original arm and shoulder animation.
+function fieldSupport(pos, spec, mesh, grasp) {
+  if (!fitted) return pos(grasp, spec.support, spec.depth + 0.38);
+  const { gun, keys, pose } = fitted;
+  const stop = spec.pad || mesh.rear.reduce((n, p) => Math.max(n, -p[0]), 0);
+  fitted.back = stop / gun.shoulder;
+  const scale = ((spec.tip - spec.origin[0] + 0.65) * spec.scale) / (gun.tip - gun.hand);
+  const [lo, hi] = gun.guard;
+  let along = Math.min(hi, Math.max(lo, grasp / scale));
+  let down = spec.support;
+  if (keys.includes('long')) {
+    along = gun.grip[0] - gun.hand;
+    down = gun.grip[1] * 0.037;
+  }
+  // Sickle's hand and grip ride the pump on the way out and back in.
+  if (gun.pump && pose) along -= pose.angle * 1000;
+  return pos(along * scale, down, spec.depth + 0.38);
+}
+
+// R5 places the corona at front, but its individual rays used an unfitted
+// nose. Translate the ray basis by precisely the same amount as the socket.
+function fieldFlare(world, front, nose, face) {
+  if (!fitted?.gun.saturnian) return world;
+  const base = world(nose, face);
+  return (a, b, c) => world(a, b, c).map((v, i) => v + front[i] - base[i]);
 }
 
 function drawField(world, fieldDot, front, palm) {
-  const { gun, keys, fx } = fitted;
-  const pose = fx.reload >= 0 && fx.reload < 1 ? gun.reload?.find((row) => row.until > 1000 * fx.reload) : null;
+  const { gun, keys, pose } = fitted;
   // One basis per pose. Match the R5 grip and the original muzzle exactly,
   // including the local depth term used by the hands and the jacket.
   const o = world(0);
@@ -32,7 +60,7 @@ function drawField(world, fieldDot, front, palm) {
     along = axis(1, 0, 0);
   const forward = front.map((v, i) => (v - o[i]) / (gun.tip - gun.hand));
   const girth = gun.pistol ? 0.049 : gun.thermal ? 0.042 : 0.037;
-  const back = gun.back ?? girth;
+  const back = fitted.back ?? gun.back ?? girth;
   // The long suppressor can run off either edge on the longest sniper.
   // Shorten only the overhang, keeping the rail, hands and shoulder fixed.
   const tip = gun.ends[keys.find((key) => key in gun.ends)] ?? gun.tip;

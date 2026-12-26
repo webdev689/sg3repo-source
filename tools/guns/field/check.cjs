@@ -167,6 +167,51 @@
       assert.equal(start, 1000, weapon + ' complete recharge');
     }
   }
+  // Exercise each complete loadout with the original R5 arm solver and
+  // all eight directions. A muzzle part changes the socket and the pulse.
+  report.saturnianViews = 0;
+  for (const weapon of ['Furrow', 'Thresher', 'Solstice', 'Sickle', 'Equinox']) {
+    const gun = FIELD[weapon];
+    for (const row of Object.keys(gun.rows)) {
+      const [sight, barrel, grip, mag] = row.split('-').map(Number);
+      const fit = { sight, barrel, grip, mag };
+      for (let dir = 0; dir < 8; dir++) {
+        const label = [weapon, row, dir].join('/');
+        const data = { weapon, fit, sight, dir };
+        const cell = check({ ...data, aim: 1, shot: 30 }, label);
+        assert.deepEqual(fitted.keys, gun.rows[row], label + ' fired the wrong weapon');
+        if (!gun.pistol) assert(fitted.back > 0 && fitted.back < 0.05, label + ' shoulder fit');
+        const [x, y] = cell.anchor[0];
+        if (dir === 2 || dir === 6) {
+          const pulse = cell.before.some(Boolean) || cell.after.some(Boolean);
+          assert.equal(pulse, barrel !== 1, label + ' firing effect');
+          let attached = false;
+          for (let j = y - 1; j <= y + 1; j++)
+            for (let i = x - 1; i <= x + 1; i++) if (cell.frame[j * 96 + i]) attached = true;
+          assert(attached, label + ' detached emitter');
+        }
+        report.saturnianViews++;
+      }
+    }
+    if (!gun.pistol) {
+      const data = { weapon, dir: 2, aim: 1, sight: 0 };
+      const grip = check({ ...data, fit: { sight: 0, barrel: 0, grip: 1, mag: 0 } }, weapon + ' vertical');
+      const plain = check(data, weapon + ' guard');
+      assert.notDeepEqual(grip.outfit.arms, plain.outfit.arms, weapon + ' support hand did not move to the grip');
+    }
+  }
+  assert.equal(report.saturnianViews, 357 * 8);
+  for (const grip of [0, 1, 2]) {
+    const relative = (reload) => {
+      const fit = { sight: 0, barrel: 0, grip, mag: 0 };
+      const { anchor } = check({ weapon: 'Sickle', dir: 2, fit, reload }, 'Sickle pump');
+      return anchor[0][0] - anchor[2][0];
+    };
+    const seat = relative(0.13),
+      drawn = relative(0.46),
+      home = relative(0.9);
+    assert(drawn > seat + 1 && drawn > home + 1, 'Sickle support hand must ride the slide');
+  }
   // On the actor's left, the rotor is visible as it turns out of the yoke.
   const opening = { weapon: 'Equinox', dir: 6, sight: 0, reload: 0.46 };
   const rotors = [6, 9].map((capacity, mag) => {

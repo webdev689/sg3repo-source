@@ -70,4 +70,8 @@ const optic = sight('optic', -0.092, -0.003, 0.0188, {
     }
   },
 });
-module.exports = { sights: Object.freeze({ dot, optic }) };
+const part = (name, seat) => ({ file: 'kit/parts/saturnian/' + name + '.glsl', seat });
+const muzzle = Object.freeze({ silencer: part('silencer', 'muzzle'), brake: part('brake', 'muzzle') });
+const sights = Object.freeze({ dot, optic });
+const fittings = Object.freeze({ ...sights, ...muzzle, long: part('long', 'under'), laser: part('laser', 'light') });
+module.exports = { sights, fittings, muzzle };

@@ -1,4 +1,4 @@
-const { sights } = require('../../kit/saturnian-sights.js');
+const { fittings } = require('../../kit/saturnian-sights.js');
 const { F, CX, CY } = require('../../kit/view.js');
 
 const file = 'guns/solstice/scope.glsl',
@@ -73,6 +73,6 @@ function penumbra({ put }, { LENS, STEEL, POLY, TRIM, BEAD }) {
 }
 
 module.exports = {
-  ...sights,
+  ...fittings,
   scope: { file, seat: 'scopeRail', ready: coating, aim: { file, eye, ink: penumbra } },
 };

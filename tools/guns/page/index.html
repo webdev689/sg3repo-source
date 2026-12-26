@@ -59,6 +59,27 @@
             <div><button id="fire">Fire</button><button id="reload">Reload</button></div>
             <div class="row" id="ground" role="group" aria-label="Backdrop"></div>
           </div>
+          <details id="soldier" hidden>
+            <summary>Third-person fit <span id="field-fit"></span></summary>
+            <div class="actor-review">
+              <figure>
+                <canvas id="actor" width="96" height="80" aria-label="Soldier with selected fittings"></canvas>
+              </figure>
+              <div class="actor-tools">
+                <div class="actor-direction">
+                  <button id="actor-prev" aria-label="Rotate left">↶</button>
+                  <output id="actor-view"></output>
+                  <button id="actor-next" aria-label="Rotate right">↷</button>
+                </div>
+                <div id="actor-poses" role="group" aria-label="Soldier pose"></div>
+                <div class="actor-clock">
+                  <button id="actor-play">Play</button>
+                  <input id="actor-step" aria-label="Pose timing" type="range" min="0" max="1000" value="0" />
+                </div>
+                <small>Factory finish · 96 × 80</small>
+              </div>
+            </div>
+          </details>
           <section id="fine">
             <nav>
               <span>Hand position</span>

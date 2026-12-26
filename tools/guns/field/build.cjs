@@ -40,9 +40,11 @@ const views = axes.flatMap(([x, y, z]) => [
   [x, y, z],
   [x.map((n) => -n), y, z.map((n) => -n)],
 ]);
-async function surface(shader, pistol, pull) {
+async function surface(shader, pistol, pull, collective) {
   const center = [0, pull ? 0.035 : -0.04, pistol ? 0.35 : 0.46],
-    ortho = pistol ? 145 : 100;
+    // Resolve narrow charge strips before reducing to the R5 spatial grid.
+    pitch = pistol ? 145 : 100,
+    ortho = collective ? pitch * 1.34 : pitch;
   const poses = views.map((R) => ({
     R,
     T: R.map((r) => -r[1] * center[1] - r[2] * center[2]),
@@ -73,10 +75,12 @@ async function surface(shader, pistol, pull) {
         y = (Math.floor(j / w) + 0.5 - h / 2) / ortho,
         z = b[i + 3] - 1.5;
       const p = center.map((c, u) => c + x * R[0][u] + y * R[1][u] + z * R[2][u]);
-      const slot = p.map((v) => Math.round(v * ortho * 0.8)).join(',');
+      const slot = p.map((v) => Math.round(v * pitch * 0.8)).join(',');
       const k = Math.round(a[i + 1] * 16) - 1;
       const t = Math.min(15, Math.round(2 + a[i] * 11 + (k === 8 ? 2 : 0)));
-      const incidence = 1 - b[i + 1] ** 2 - b[i + 2] ** 2;
+      // Preserve the most face-on sample of each lit inlay, then let the
+      // soldier's depth pass decide which fragments are actually visible.
+      const incidence = 1 - b[i + 1] ** 2 - b[i + 2] ** 2 + (collective && (k === 2 || k === 9) ? 1 : 0);
       if (!cells.has(slot) || cells.get(slot)[3] < incidence) cells.set(slot, [p, k === 2 ? 3 : k, t, incidence]);
     }
   }
@@ -118,11 +122,22 @@ async function model(id) {
     if (angle)
       for (const name of ['iron', 'rail']) if (parts[name]) parts[name + '-' + angle] = { ...parts[name], pull: angle };
   for (const [name, { shader, mount, pull = 0 }] of Object.entries(parts)) {
-    const pts = await surface(shader, gun.pistol, pull);
+    const pts = await surface(shader, gun.pistol, pull, captive);
     const data = [];
     for (const [p, k, t] of pts) {
       const dye = ['dot', 'optic', 'scope'].includes(name) || k === 5 || k === 6 ? coat.optics || FACTORY : coat;
-      const [r, g, b] = dye.shade(k, t, p, 0, 0, 0);
+      // The small R5 silhouette loses metal highlights to the dark near
+      // face. Use the kit's own ramps with extra separation from carbon.
+      const tone = captive
+        ? k === 3 || k === 9
+          ? Math.max(9, t)
+          : k === 0
+            ? Math.min(13, t + 3)
+            : k === 1
+              ? Math.min(11, t + 1)
+              : t
+        : t;
+      const [r, g, b] = dye.shade(k, tone, p, 0, 0, 0);
       const [across, up, forward] = p.map((v, i) => Math.round((v + mount[i]) * 1000));
       data.push(forward, -up, -across, (255 << 24) | (b << 16) | (g << 8) | r);
     }
@@ -165,6 +180,17 @@ async function model(id) {
       id,
       tip: gun.tips.Basic * 1000,
       hand,
+      saturnian: captive,
+      // Match the R5 shoulder depth and hand stops to the measured receiver.
+      shoulder: captive && !gun.pistol ? hand - rear : undefined,
+      guard: captive && gun.span ? gun.span.map((z) => 1000 * z - hand) : undefined,
+      grip:
+        captive && !gun.pistol
+          ? [0, 1].map((axis) => {
+              const samples = at('long', axis);
+              return (Math.min(...samples) + Math.max(...samples)) * 0.5;
+            })
+          : undefined,
       ends,
       centers,
       back,
