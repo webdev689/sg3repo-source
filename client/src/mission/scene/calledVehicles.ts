@@ -34,7 +34,7 @@ const NAMES: Readonly<Record<Arms, string>> = {
   machine: 'mastiff',
 };
 /** How long each round's tracer is and half how wide, metres, and how fast it drops, as the rules have it. */
-const ROUND = {
+export const ROUND = {
   machine: [2.4, 0.032, 6],
   auto: [3.4, 0.055, 4],
   cannon: [4.6, 0.1, 6],

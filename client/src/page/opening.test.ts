@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { STYLE } from './openingLook.ts';
+import { FADE, STYLE } from './openingLook.ts';
 
 const source = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8');
 
@@ -12,7 +12,6 @@ test('Begin plays the film from its first frame on every machine, one that asks 
 });
 
 test('the title fades out over the time the player waits for it, whatever is asked of motion', () => {
-  assert.match(STYLE, /#screen\.exit\{opacity:0;transition:opacity \.62s/);
-  assert.match(source('./opening.ts'), /const duration = 0\.62;/);
+  assert.ok(STYLE.includes(`#screen.exit{opacity:0;transition:opacity ${FADE}s`));
   assert.doesNotMatch(STYLE, /reduced-motion:reduce\)\{[^}]*#screen/);
 });

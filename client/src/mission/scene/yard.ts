@@ -3,7 +3,7 @@
 import type { AllyState, MotorState } from '../../rules/vehicles.ts';
 import { recruitLook, trooper, along, type Stance } from '../crew/trooper.ts';
 import type { Point } from '../render/g.ts';
-import { landing } from '../repairs.ts';
+import { delivered, landing } from '../repairs.ts';
 import type { Gun } from '../run.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -62,9 +62,6 @@ function ally(each: AllyState) {
     g.glow(...from, 0.7, '#ffc36b', prefs.steady ? 0.6 : 1.5);
   }
 }
-
-/** When the tool comes down, as the rules send it (`finale.rs`). */
-const delivered = 5.4;
 
 /** The Repair Tool on the ring: its open case, the drill in it, and the light over it. */
 function toolCase(age: number) {

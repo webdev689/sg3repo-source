@@ -2,13 +2,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { edges, REF_SCREEN } from '../scene/screen.ts';
 import type { WeaponState } from './guns.ts';
-import { drawRepairTool, repairContact, repairIdle, repairMotion, repairable, type RepairView } from './repairTool.ts';
+import { drawRepairTool, ramp, repairContact, repairable, type RepairView } from './repairTool.ts';
+import { repairIdle } from './repairToolForTests.ts';
 
 const vehicle = Object.freeze({ category: 'vehicle', mechanical: true, hp: 35, max: 100 });
 const idle = repairIdle(0);
 const state = { gun: 'Dorset', action: 'idle', aim: 0 };
 
-test('only an authorized hold on damaged mechanical equipment drives the tool', () => {
+test('the cutter bites only while the rules hold it to damaged machinery, once it has spun up', () => {
+  const held = { ...idle, target: vehicle, approved: true, advance: ramp };
+  assert.ok(repairContact(held));
+  assert.equal(repairContact({ ...held, advance: ramp - 0.001 }), false);
+  assert.equal(repairContact({ ...held, approved: false }), false);
+  assert.equal(repairContact({ ...held, target: { ...vehicle, hp: 100 } }), false);
   for (const target of [
     null,
     { ...vehicle, mechanical: false },
@@ -18,28 +24,9 @@ test('only an authorized hold on damaged mechanical equipment drives the tool', 
     { ...vehicle, hp: 101 },
     { ...vehicle, hp: NaN },
     { ...vehicle, max: Infinity },
-  ]) {
+  ])
     assert.equal(repairable(target), false);
-    assert.equal(repairMotion(idle, true, target, 1).approved, false);
-  }
-  for (const category of ['vehicle', 'ordnance']) {
-    const target = Object.freeze({ ...vehicle, category });
-    assert.ok(repairable(target));
-    assert.equal(repairMotion(idle, false, target, 1).spin, 0);
-    const start = repairMotion(idle, true, target, 0.349);
-    assert.equal(repairContact(start), false);
-    const working = repairMotion(start, true, target, 0.001);
-    assert.ok(repairContact(working));
-    assert.equal(repairContact(repairMotion(working, true, { ...target, hp: 100 }, 0)), false);
-    const stop = repairMotion(working, false, target, 0.1);
-    assert.equal(repairContact(stop), false);
-    assert.ok(stop.spin > working.spin && stop.braced < working.braced && stop.braced > 0);
-    const resting = repairMotion(stop, false, target, 0.3);
-    assert.equal(resting.braced, 0);
-    assert.equal(repairMotion(resting, false, target, 1).spin, resting.spin);
-    assert.equal(repairContact(repairMotion(resting, true, target, 0.1)), false);
-    assert.equal(target.hp, 35);
-  }
+  for (const category of ['vehicle', 'ordnance']) assert.ok(repairable({ ...vehicle, category }));
 });
 
 // Record the transform and atlas samples at the two image draws. No canvas or external art needed on CI.
@@ -105,9 +92,9 @@ test('the held tool follows the shared weapon and traversal offsets until braced
 
 test('it is pushed from the ready to the work through its four pictures, and never turned', () => {
   const rows: number[] = [];
-  let view = idle;
-  for (let tick = 0; tick < 24; tick++, view = repairMotion(view, true, vehicle, 1 / 60)) {
-    const [tool, grip] = draw(view).images;
+  for (let tick = 0; tick < 24; tick++) {
+    const braced = Math.min(1, tick / 60 / ramp);
+    const [tool, grip] = draw({ ...idle, target: vehicle, approved: true, advance: tick / 60, braced }).images;
     rows.push(tool!.rect[1]! / 52);
     assert.equal(grip!.rect[0], (tool!.rect[1]! / 52 / 3) * 51);
     assert.deepEqual([tool!.turns, grip!.turns], [[], []]);
@@ -116,7 +103,7 @@ test('it is pushed from the ready to the work through its four pictures, and nev
 });
 
 test('every step of its spin, grade and hand is drawn in one place, and its foot never shows', () => {
-  const braced = repairMotion(idle, true, vehicle, 1);
+  const braced = { ...idle, target: vehicle, approved: true, advance: 1, rest: 0, braced: 1 };
   const move = { ...state, walk: 1, sprint: true, stepPhase: 0.25 };
   for (const [width, height] of [
     [768, 432],

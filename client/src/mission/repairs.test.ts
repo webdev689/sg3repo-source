@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AllyState, VehicleState } from '../rules/vehicles.ts';
-import { repairIdle } from './arms/repairTool.ts';
+import { repairIdle } from './arms/repairToolForTests.ts';
 import { hullGap, landing, mendable, toolPrompt, toolUp, yardGuide } from './repairs.ts';
 
 const panther = (fields: Partial<VehicleState> = {}) =>

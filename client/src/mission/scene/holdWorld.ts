@@ -10,11 +10,11 @@ import { grade } from './level.ts';
 import { machine, wayOut } from './missionParts.ts';
 import { sin } from './shared.ts';
 
-/** Half a gate's way through, as `hold.rs` bars it. */
-const opening = 6;
+/** Half a gate's way through, and how high the bars stand in it, as `hold.rs` bars it. */
+export const opening = 6,
+  tall = 7.8;
 const bars = 17,
-  /** How high the bars stand in a gate, and how much of them shows once they are drawn up into its arch. */
-  tall = 7.8,
+  /** How much of them shows once they are drawn up into the gate's arch. */
   hung = 0.9;
 
 function grille(gate: HoldGate, t: number, id: number) {

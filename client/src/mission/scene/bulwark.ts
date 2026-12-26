@@ -32,6 +32,8 @@ export function lockAdvice(v: Volley, p: Player, t: number, jump: string) {
 
 // Shared with foes::CARAPACE. This window reduces incoming damage without closing the socket.
 export const carapace = 1.2;
+/** The core's full health and each shoulder's, as foes::BULWARK_HEALTH has them: what their meters fill to. */
+export const bulwarkHealth = { core: 54, shoulder: 33 } as const;
 export const braced = (e: Host, t: number) => e.hp > 0 && typeof e.shattered === 'number' && t - e.shattered < carapace;
 
 /** Project a normal sidestep with the vault's 60 Hz acceleration and current momentum.

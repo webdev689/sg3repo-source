@@ -19,7 +19,7 @@ const MET = { seed: 0, vessel: '', livery: 0, commander: true } as const;
 
 /** Steps that a file from before the finale or its vessel's film was kept at, as `saved_at` in the rules' `steps.rs`
  *  reads them. */
-const KEPT_AT: Partial<Record<string, Step>> = { extract: 'repair', commission: 'boarding' };
+export const KEPT_AT: Partial<Record<string, Step>> = { extract: 'repair', commission: 'boarding' };
 
 /** What a slot's file says of its commander, or null for none: a file the rules would not resume is none. */
 export function commanderOf(file: string | null): CommanderSaid | null {
