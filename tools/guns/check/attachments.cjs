@@ -25,9 +25,10 @@ assert.deepEqual(
   Object.keys(icons),
   items.map((item) => item.id),
 );
-assert.equal(items.length, 36);
+assert.equal(items.length, 57);
+assert.equal(items.filter((item) => item.foundry === 'Jovian').length, 21);
 assert.equal(items.filter((item) => item.foundry === 'Dorset').length, 21);
-assert.equal(Object.keys(byGun).length, 10);
+assert.equal(Object.keys(byGun).length, 15);
 
 const seen = new Set();
 function checkImage(bytes, w, h, item) {
@@ -96,12 +97,16 @@ for (const item of items) {
 
 let mounts = 0;
 for (const [key, slots] of Object.entries(byGun)) {
-  const pistol = ['marshal', 'carmine'].includes(key);
+  const pistol = ['marshal', 'carmine', 'undertow'].includes(key);
   const expected = {
-    sight: pistol ? [] : key === 'longwatch' ? [0, 1, 2] : key === 'rouge' ? [1, 2, 3] : [1, 2],
+    sight: pistol ? [] : key === 'longwatch' ? [0, 1, 2] : ['rouge', 'oracle'].includes(key) ? [1, 2, 3] : [1, 2],
     barrel: [1, 2],
     grip: pistol ? [] : [1, 2],
-    mag: key === 'marshal' ? [0, 1] : ['m16', 'barrage', 'longwatch', 'breacher'].includes(key) ? [0, 1, 2] : [],
+    mag: ['marshal', 'undertow'].includes(key)
+      ? [0, 1]
+      : ['m16', 'barrage', 'longwatch', 'breacher', 'horizon', 'firmament', 'warden', 'oracle'].includes(key)
+        ? [0, 1, 2]
+        : [],
   };
   for (const [slot, indices] of Object.entries(expected)) {
     assert.deepEqual(
@@ -116,11 +121,23 @@ for (const [key, slots] of Object.entries(byGun)) {
     }
   }
 }
+const jovian = ['horizon', 'firmament', 'warden', 'oracle'];
+for (const key of jovian.slice(1))
+  for (const slot of ['sight', 'barrel', 'grip'])
+    assert.deepEqual(byGun[key][slot].slice(0, 3), byGun.horizon[slot].slice(0, 3));
+assert.deepEqual(byGun.undertow.barrel, byGun.horizon.barrel);
+assert.equal(byGun.oracle.sight[3], 'jovian-scope');
+assert.equal(
+  new Set([...jovian, 'undertow'].flatMap((key) => byGun[key].mag.filter(Boolean))).size,
+  14,
+  'Each Jovian gun needs its own reservoirs',
+);
 for (const index of [1, 2]) {
   for (const key of ['barrage', 'longwatch', 'breacher']) assert.equal(byGun[key].sight[index], byGun.m16.sight[index]);
   for (const key of ['sanguine', 'rouge', 'insurgent'])
     assert.equal(byGun[key].sight[index], byGun.claret.sight[index]);
   assert.notEqual(byGun.claret.sight[index], byGun.m16.sight[index]);
+  for (const peer of ['claret', 'm16']) assert.notEqual(byGun.horizon.sight[index], byGun[peer].sight[index]);
 }
 console.log(
   items.length,

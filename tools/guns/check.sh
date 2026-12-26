@@ -20,6 +20,12 @@ run holes node check/holes.cjs &
 run frozen node check/frozen.cjs &
 wait
 run fire node check/fire.cjs
+run hydraulic node check/hydraulic.cjs
+run horizon node check/horizon.cjs
+run firmament node check/firmament.cjs
+run warden node check/warden.cjs
+run oracle node check/oracle.cjs
+run undertow node check/undertow.cjs
 run laser node check/laser.cjs
 # The page, and every slider of it on each gun, by the order of the page's own list.
 run page node check/page.cjs &

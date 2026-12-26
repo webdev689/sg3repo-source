@@ -52,9 +52,7 @@
         return [shine(l, picture(d)), picture(d, glow(l, 'lamp'))];
       },
       fire = [r, a].map((l) =>
-        CALM && ['sanguine', 'claret', 'rouge', 'insurgent', 'carmine'].includes(WORKBENCH.model())
-          ? picture(l)
-          : picture(l, glow(l, 'fire')),
+        CALM && ['Crimson', 'Jovian'].includes(WORKBENCH.foundry()) ? picture(l) : picture(l, glow(l, 'fire')),
       ),
       [ready, aim] = [held, a].map(pair);
     const film = async (c) => {
@@ -81,7 +79,7 @@
       reload,
       live,
       beams,
-      jolt: WORKBENCH.recoilProfile(),
+      jolt: rangeKick(WORKBENCH.recoilProfile(), KIT.grip[fit.grip].kick),
       shot: (shots, aim, kick, loose) => shoot(shots, { ...views[+aim], kick, loose }),
       side: shoot.SIDE,
       quiet: KIT.barrel[fit.barrel].quiet,
@@ -96,7 +94,7 @@
     variant: variant(),
     sight: WORKBENCH.model() === 'rouge' ? [0, 1, 1, 2][fit.sight] : WORKBENCH.sightOf(),
     grip: fit.grip,
-    mag: WORKBENCH.model() === 'marshal' ? 0 : fit.mag,
+    mag: ['marshal', 'undertow'].includes(WORKBENCH.model()) ? 0 : fit.mag,
   });
   const onStats = (s) => {
     $('stats').hidden = false;

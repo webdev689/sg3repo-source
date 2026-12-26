@@ -100,7 +100,7 @@ DESIGNS.push({ name: 'Nebula', live: NEBULA });
 // A coat: every stuff's ramp, in eight steps and in halves, plain and as the design has it, and `tone`, which of them
 // a pixel of paint takes and how far it is lifted. Outlines and worn edges are left bare.
 function skinned(colour, design, foundry = 'Dorset', id) {
-  const steel = foundry === 'Crimson' ? CLARET_METAL : STEEL;
+  const steel = foundry === 'Crimson' ? CLARET_METAL : foundry === 'Jovian' ? JOVIAN_METAL : STEEL;
   const c = COLOURS[colour],
     { mark, live } = DESIGNS[design],
     on = ([h, g]) =>
@@ -113,7 +113,7 @@ function skinned(colour, design, foundry = 'Dorset', id) {
     tone = (k, s, g, x, y, step = 0) =>
       !paint(k, s) ? [0, 0] : live ? live.at(g, step) : [mark && mark(g, x, y) ? 1 : 0, 0];
   return {
-    optics: foundry === 'Crimson' && id !== 'carmine' ? CLARET_GLASS : null,
+    optics: foundry === 'Crimson' && id !== 'carmine' ? CLARET_GLASS : foundry === 'Jovian' ? JOVIAN_GLASS : null,
     steps,
     finishes,
     finish: finishes[0],
@@ -133,8 +133,9 @@ if (typeof module !== 'undefined') module.exports = { COLOURS, DESIGNS, skinned,
 const FOUNDERS = {
   Dorset: ['m16', 'barrage', 'longwatch', 'breacher', 'marshal'],
   Crimson: ['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'],
+  Jovian: ['horizon', 'firmament', 'warden', 'oracle', 'undertow'],
 };
-const maker = (id) => (FOUNDERS.Crimson.includes(id) ? 'Crimson' : 'Dorset');
+const maker = (id) => Object.keys(FOUNDERS).find((s) => FOUNDERS[s].includes(id)) || 'Dorset';
 const CLARET_COPPER = row('160e11 391a1c 6d3027 9e4c36 c96c48 e99669 fdbd87 ffe1ba');
 // Claret has a blued shell with small copper inlays. The light bars use Crimson's trim.
 const CLARET_METAL = STEEL.map(
@@ -155,5 +156,24 @@ const CLARET_GLASS = (() => {
   const tones = CLARET_METAL.map(halves);
   tones[5] = halves(row('120d16 23101e 5e2133 842943 ae4954 db756b ffa47d fff6ed'));
   tones[6] = halves(row('510614 8f0a1b ba0e20 ee1022 ff2f2f ff634a ffb482 fff5d5'));
+  return { shade: (k, s) => tones[k][s] };
+})();
+
+// Basalt receiver, cool slate shroud, ceramic reservoir, cobalt controls.
+const JOVIAN_METAL = STEEL.map(
+  (r, i) =>
+    ({
+      0: row('090b13 1b1e2b 303345 46495d 626679 87899c b3b6c6 e8eafa'),
+      1: row('060711 101321 1a1d2b 282c3d 3d4358 606982 939fb6 d8def0'),
+      3: row('070d32 0b186c 142cad 1e3feb 355dff 587fff 89b9ff e1f7ff'),
+      4: row('04060c 090c14 111521 1b2030 282e41 464d62 727d94 aeb7cb'),
+      5: row('060e20 092040 0d375a 18527b 2686ab 51bed5 a0eef2 eaffff'),
+      6: row('510617 890319 c0141e ee1925 ff3834 ff654a ffa480 fff4c8'),
+      8: row('171c29 475160 818d9e b1bec8 cad7da dce5e4 eff4f1 fffffa'),
+      9: row('301800 6f3407 a55d0d e18a16 ffb628 ffd856 fceba3 fffbda'),
+    })[i] || r,
+);
+const JOVIAN_GLASS = (() => {
+  const tones = JOVIAN_METAL.map(halves);
   return { shade: (k, s) => tones[k][s] };
 })();

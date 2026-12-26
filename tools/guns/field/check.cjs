@@ -1,0 +1,149 @@
+// Runs inside the verified R5 renderer, after the same hooks as the bank encoder.
+{
+  const assert = require('node:assert/strict');
+  const samples = process.argv.includes('--samples') ? {} : undefined;
+  const report = { guns: 0, loadouts: 0, poses: 0, silencerProfiles: 0, actorKeys: 0, nativeKeys: 0, samples };
+  const thermal = ['Claret', 'Sanguine', 'Rouge', 'Insurgent', 'Carmine'];
+  const pistols = ['Carmine', 'Marshal', 'Undertow'];
+  const names = [
+    ...thermal,
+    'Sentry',
+    'Barrage',
+    'Longwatch',
+    'Breacher',
+    'Marshal',
+    'Horizon',
+    'Firmament',
+    'Oracle',
+    'Warden',
+    'Undertow',
+  ];
+  assert.deepEqual(Object.keys(FIELD).sort(), names.slice().sort(), 'Incomplete field roster');
+
+  function check(fx, label) {
+    const cell = gunCell({ hand: 2, ...fx });
+    const { spine, arms, cloth } = cell.outfit;
+    const joints = [...spine, ...arms];
+    assert(joints.length === 30 && joints.every(Number.isFinite), label + ' invalid joints');
+    assert(cloth.length === 96 * 80 && cloth.some(Boolean), label + ' missing cloth');
+    assert.equal(cell.frame.length, 96 * 80, label + ' frame dimensions');
+    const [x, y] = cell.anchor[0];
+    assert(
+      Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x < 96 && y >= 0 && y < 80,
+      label + ' muzzle ' + [x, y],
+    );
+    if (FIELD[fx.weapon]) assert(fitted && fitted.gun === FIELD[fx.weapon], label + ' disconnected model');
+    else assert(!fitted, label + ' replaced an unrelated actor');
+    return cell;
+  }
+
+  const poses = {
+    ready: {},
+    walk: { walk: true, gait: 320 },
+    aim: { aim: 1 },
+    reload: { reload: 0.52 },
+    sprint: { sprint: 3 },
+    shot: { aim: 1, shot: 30 },
+  };
+  const capture = { ready: 2, aim: 1, reload: 2, shot: 2 };
+  for (const weapon of names) {
+    const { rows, layers } = FIELD[weapon];
+    for (const [key, points] of Object.entries(layers)) {
+      assert(
+        points.length && points.length % 4 === 0 && points.every(Number.isFinite),
+        weapon + '/' + key + ' surface',
+      );
+    }
+    const pistol = pistols.includes(weapon);
+    const sights = pistol ? 1 : ['Oracle', 'Rouge'].includes(weapon) ? 4 : 3;
+    const mags = thermal.includes(weapon) ? 1 : pistol ? 2 : 3;
+    const grips = pistol ? 1 : 3;
+    assert.equal(Object.keys(rows).length, sights * 3 * grips * mags, weapon + ' loadout count');
+    report.guns++;
+
+    // Derive legal fits independently of the bake. Keep the R5 pose and
+    // native sight fixed so a cached pose cannot masquerade as a fitted gun.
+    // Observe each surface read even if the actor occludes it in profile.
+    const used = new Set();
+    FIELD[weapon].layers = new Proxy(layers, {
+      get(parts, key) {
+        used.add(key);
+        return parts[key];
+      },
+    });
+    let basic;
+    for (let sight = 0; sight < sights; sight++)
+      for (let barrel = 0; barrel < 3; barrel++)
+        for (let grip = 0; grip < grips; grip++)
+          for (let mag = 0; mag < mags; mag++) {
+            const row = [sight, barrel, grip, mag].join('-');
+            const label = weapon + '/' + row;
+            assert(rows[row]?.length && rows[row].every((key) => Object.hasOwn(layers, key)), label + ' missing layer');
+            used.clear();
+            const cell = check({ weapon, dir: 2, sight: 0, fit: { sight, barrel, grip, mag } }, label);
+            assert.deepEqual(fitted.keys, rows[row], label + ' wrong layer selection');
+            assert.deepEqual(used, new Set(rows[row]), label + ' skipped or extra layer');
+            if (row === '0-0-0-0') basic = cell.frame.slice();
+            if (row === '0-1-0-0')
+              assert(
+                cell.frame.some((pixel, i) => pixel !== basic[i]),
+                label + ' stale barrel',
+              );
+            report.loadouts++;
+          }
+    FIELD[weapon].layers = layers;
+
+    // R5's Rouge has the 2x in slot 1 and the long scope in slot 2.
+    // The workbench Longwatch carries its long scope on the stock receiver.
+    const options = { Rouge: [0, 2, 3], Longwatch: [0, 1, 2, 0], Oracle: [0, 1, 2, 3], Marshal: [0, 0] };
+    const mapping = options[weapon] ?? (pistol ? [0] : [0, 1, 2]);
+    for (const [option, sight] of mapping.entries()) {
+      const label = weapon + '/' + option;
+      const mag = weapon === 'Marshal' ? option : 0;
+      const fx = weapon === 'Marshal' ? { sight: 0, capacity: mag ? 9 : 6 } : { sight: option };
+      check({ weapon, dir: 2, ...fx }, label);
+      assert.deepEqual(fitted.keys, rows[[sight, 0, 0, mag].join('-')], label + ' native mapping');
+      report.actorKeys++;
+    }
+
+    if (samples) samples[weapon] = {};
+    const sight = { Oracle: 3, Rouge: 2, Longwatch: 3 }[weapon] ?? 0;
+    for (let dir = 0; dir < 8; dir++) {
+      for (const [pose, state] of Object.entries(poses)) {
+        const label = [weapon, dir, pose].join('/');
+        const cell = check({ weapon, dir, sight, ...state }, label);
+        // At full extension Rouge's silencer used to leave the cell on both sides.
+        if (pose === 'aim' && (dir === 2 || dir === 6)) {
+          const fit = { sight: mapping[sight], barrel: 1, grip: 0, mag: 0 };
+          const silenced = check({ weapon, dir, sight, ...state, fit }, label + '/silencer');
+          const [x, y] = silenced.anchor[0];
+          const sign = dir === 2 ? 1 : -1;
+          assert(sign * (x - cell.anchor[0][0]) > 0, label + ' silencer left the socket at the bare muzzle');
+          assert(silenced.frame[y * 96 + x], label + ' missing silencer tip');
+          assert(!silenced.frame.some((pixel, i) => pixel && sign * ((i % 96) - x) > 1), label + ' misaligned tip');
+          report.silencerProfiles++;
+        }
+        if (pose === 'shot' && dir === 2)
+          assert(cell.after.some(Boolean) || cell.before.some(Boolean), label + ' flash');
+        if (samples && dir === capture[pose]) {
+          const rgba = Buffer.from(flat(cell).buffer).toString('base64');
+          samples[weapon][pose] = { rgba, anchor: cell.anchor[0], dir };
+        }
+        report.poses++;
+      }
+    }
+  }
+  // A native key immediately after a coded weapon must release the fitting.
+  for (const weapon of ['Furrow', 'Thresher', 'Solstice', 'Sickle', 'Equinox']) {
+    const count = weapon === 'Solstice' ? 4 : weapon === 'Equinox' ? 1 : 3;
+    for (let sight = 0; sight < count; sight++) {
+      check({ weapon, dir: 2, sight }, weapon + '/' + sight);
+      report.nativeKeys++;
+    }
+  }
+  assert.equal(report.loadouts, 807);
+  assert.equal(report.poses, 15 * 8 * 6);
+  assert.equal(report.silencerProfiles, 30);
+  assert.equal(report.actorKeys + report.nativeKeys, 56);
+  process.stdout.write(JSON.stringify(report) + '\n');
+}
