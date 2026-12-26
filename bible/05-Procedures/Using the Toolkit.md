@@ -44,7 +44,7 @@ its author ships it: the size, comments and assets checks skip it ([[Running the
 | ponytail | The smallest complete change, and a review before each merge. |
 | Caveman | Sub-agents and workers only are terse; replies to the owner stay in full sentences. |
 | rtk | Compacts `git status`, `git log` and `ls` only; reads, greps, diffs and tests stay exact. If an output looks cut, run it again as `rtk bypass <command>`. |
-| Secret scan | `gitleaks git <checkout>` reads every commit for keys. |
+| Secret scan | `gitleaks git <checkout>` reads every commit for keys. The repository's `.gitleaks.toml` lets the game's item keys pass, which read like real ones, so anything it reports is to be looked into. The check runs it too ([[Running the Checks]]). |
 | Shell lint | `shellcheck <script>`. |
 | MarkItDown | `markitdown <file>` turns an uploaded PDF, Word, Excel or PowerPoint file into Markdown. |
 | impeccable | The interface's design skill, for when there is an interface. |

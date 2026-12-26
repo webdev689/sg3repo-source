@@ -19,6 +19,7 @@ code:
   - .cargo/config.toml
   - clippy.toml
   - .github/workflows/check.yml
+  - .gitleaks.toml
   - tools/deploy/passed.sh
   - .github/workflows/art-tests.yml
   - .github/workflows/patch-notes.yml
@@ -101,9 +102,11 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 
 CI checks out the pull request's head, not the merge GitHub makes of it, so the verdict names the commit pushed. Each
 part's machine installs Node 22.23.5 and runs `npm ci` before its part, and keeps the Rust builds and the pinned flatc
-in caches: one of Rust's builds for `rust`, and one the other parts and the deploy share. The machine of `pixels` also
-gets the numpy and the Pillow the armory is baked with; where they are missing, the five Python tests that need them
-are passed over.
+in caches: one of Rust's builds for `rust`, and one the other parts and the deploy share. The machine of `rust` first
+reads every file for a key or a token with gitleaks, by the rules in `.gitleaks.toml`, and fails on one; a key added and
+taken out again within a pull request it does not see ([[Using the Toolkit]]). The machine of `pixels` also gets the
+numpy and the Pillow the armory is baked with; where they are missing, the five Python tests that need them are passed
+over.
 
 ## The tests of the real art
 

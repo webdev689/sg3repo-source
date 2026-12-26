@@ -425,7 +425,8 @@ def _():
 
 @check('scanners')
 def _():
-    """the pinned gitleaks finds a key planted in a scratch repository's history, and shellcheck names a bad script"""
+    """the pinned gitleaks, with the repository's own rules where it has them, finds a key planted beside an item's
+    name in a scratch repository's history, and nothing else there; shellcheck names a bad script"""
     probs = []
     rc, v = sh(['gitleaks', 'version'])
     if v.strip() != '8.30.0':
@@ -437,13 +438,17 @@ def _():
         tmp = tempfile.mkdtemp()
         try:
             key = 'AKIA' + 'QYLPMN5HHHFPZAM2'  # split so a scan of this repository does not find it here
-            open(tmp + '/k.py', 'w').write(f'aws_access_key_id = "{key}"\n')
-            for c in (['init', '-q'], ['add', 'k.py'], ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'k']):
+            rules = os.path.join(KIT, '../../.gitleaks.toml')
+            item = "key: 'throwable/Frag', " if os.path.exists(rules) else ''    # which only those rules let pass
+            if item:
+                shutil.copy(rules, tmp)
+            open(tmp + '/k.py', 'w').write(f'{item}aws_access_key_id = "{key}"\n')
+            for c in (['init', '-q'], ['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'k']):
                 sh(['git', '-C', tmp] + c)
             os.remove(tmp + '/k.py')     # gone from the tree, still in the history the scan reads
             rc, o = sh(['gitleaks', 'git', '--no-banner', '--redact', tmp])
-            if rc != 1 or 'leaks found' not in o:
-                probs.append(f'gitleaks found no key in a history holding one: {o[-150:]}')
+            if rc != 1 or 'leaks found: 1' not in o:
+                probs.append(f'gitleaks did not find the one key of a history holding one: {o[-150:]}')
             open(tmp + '/s.sh', 'w').write('#!/bin/bash\nrm -rf $1/*\n')
             rc, o = sh(['shellcheck', tmp + '/s.sh'])
             if rc == 0 or 'SC2086' not in o:

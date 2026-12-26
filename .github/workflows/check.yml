@@ -77,6 +77,18 @@ jobs:
           pins=$(cd tools/stargrim && python3 -B -c 'import derive_armory; print(*derive_armory.PINS)')
           "$RUNNER_TEMP/baker/bin/pip" install -q --disable-pip-version-check $pins
           echo "$RUNNER_TEMP/baker/bin" >> "$GITHUB_PATH"
+      # The repository is public: a key in it is refused here. A checkout this shallow reads as one commit that adds
+      # every file. The toolkit pins the scanner's version and its archive's checksum.
+      - name: No secret in the files
+        if: matrix.part == 'rust' && env.PASSED != 'true'
+        run: |
+          kit=tools/claude-toolkit/install-all.sh
+          url=$(grep -oE 'https://github.com/gitleaks/[^"$]+' "$kit")x64.tar.gz
+          sum=$(sed -nE 's/.*gl_target=x64; gl_sum=([0-9a-f]{64}).*/\1/p' "$kit")
+          curl -sSLf --retry 4 --retry-all-errors --retry-delay 3 -o "$RUNNER_TEMP/gitleaks.tgz" "$url"
+          echo "$sum  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c --quiet -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact .
       - name: cargo xtask check ${{ matrix.part }}
         if: env.PASSED != 'true'
         run: cargo xtask check ${{ matrix.part }}

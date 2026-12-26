@@ -1,0 +1,9 @@
+# The secret scan's rules: gitleaks' own, but for the game's item keys and one gun, which read like keys to a service.
+# Each pattern is held to what a rule matched, never to its line, so a real key beside an item's is still found.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The game's item keys, and a gun's name"
+regexTarget = "match"
+regexes = ['''^key: '(throwable|weapon)/[A-Za-z0-9/]+'$''', '''^key = 'Crimson/Gatling'$''']
