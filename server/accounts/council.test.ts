@@ -1,0 +1,270 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Foundry } from '../../shared/armory.ts';
+import { savedGame } from '../../shared/rooms/roomNames.ts';
+import type { War } from '../../shared/war/war.ts';
+import { accounts } from './accountsForTests.ts';
+import type { Fought, Voter } from './ballots.ts';
+import type { Db } from './database.ts';
+import { sweep } from './housekeeping.ts';
+import { HOUR } from './limits.ts';
+import { deleteSave, keepSave } from './saves.ts';
+import { newSession } from './sessions.ts';
+import { count, theWar } from './war.ts';
+
+const tally = (war: War, faction: Foundry = 'Jovian', choice = 0) => war.councils![faction].choices[choice]!.votes;
+
+async function council() {
+  const { ask, clock, deps, rows, guest } = accounts(),
+    { database } = deps;
+  const look = () => theWar(database, clock.now);
+  const initial = await look(),
+    front = initial.fronts.find(({ attacker }) => attacker === 'Lattice')!;
+  const save = (account: string, slot: number, pledge: Foundry | null, seed = 7) =>
+    keepSave(
+      database,
+      account,
+      savedGame(slot),
+      JSON.stringify({ alias: 'Quill', pledge, intro: { seed } }),
+      clock.now,
+    );
+  const player = async (account: string, faction: Foundry = 'Jovian', discord = false) => {
+    await database
+      .prepare('INSERT INTO accounts (id, username, discord_id, created_at) VALUES (?1, ?2, ?3, ?4)')
+      .bind(account, discord ? null : account, discord ? account : null, clock.now)
+      .run();
+    await save(account, 0, faction);
+    const token = await newSession(database, account, clock.now);
+    const seat = (slot = 0, pledged = faction): Voter => ({
+      account,
+      slot,
+      faction: pledged,
+      alias: 'Quill',
+      seed: 7,
+      began: clock.now,
+    });
+    return { token, seat };
+  };
+  const choice = (faction: Foundry = 'Jovian', index = 0, slot = 0, war = initial) => {
+    const round = war.councils![faction];
+    return { slot, opened: round.opened, region: round.choices[index]!.region };
+  };
+  const post = (token: string, body: unknown = choice()) => ask('POST', '/v1/council', { token, body });
+  const read = (token: string) => ask('GET', '/v1/war', { token });
+  let number = 0;
+  const mission = (voters: Voter[], patch: Partial<Fought> = {}): Fought => ({
+    id: 'flight-' + ++number,
+    region: front.region,
+    opened: front.opened,
+    level: 0,
+    out: true,
+    pledges: voters.map(({ faction }) => faction),
+    voters,
+    ...patch,
+  });
+  const report = (flight: Fought) => count(database, flight, clock.now);
+  return { clock, database, look, initial, save, player, choice, post, read, mission, report, rows, guest };
+}
+
+test('only a permanent account with its own saved pledge can endorse a current proposal', async () => {
+  const { player, post, guest, choice, save, look, rows } = await council();
+  const { token } = await player('ada');
+  assert.equal((await post(await guest())).status, 403);
+  await save('ada', 1, null);
+  for (const slot of [1, 2]) assert.equal((await post(token, { ...choice(), slot })).status, 403);
+  for (const body of [
+    null,
+    {},
+    { ...choice(), slot: 4 },
+    { ...choice(), slot: '0' },
+    { ...choice(), opened: 1.5 },
+    { ...choice(), region: 1 },
+    { ...choice(), faction: 'Crimson' },
+    { ...choice(), counted: true },
+  ])
+    assert.equal((await post(token, body)).status, 400);
+  for (const body of [
+    { ...choice(), opened: -24 },
+    { ...choice(), region: 'not-an-option' },
+  ])
+    assert.equal((await post(token, body)).status, 409);
+  assert.equal(await rows('council_ballots'), 0);
+  assert.equal((await post((await player('bea', 'Jovian', true)).token)).status, 200, 'Discord alone is sufficient');
+  assert.equal(tally(await look()), 0);
+});
+
+test('one account choice across slots, private until counted and earned only after the last change', async () => {
+  const { player, read, post, choice, look, clock, save, report, mission, database, rows } = await council();
+  const { token, seat } = await player('secret-owner'),
+    other = await player('other');
+  const posted = await post(token);
+  const { opened, region } = choice();
+  assert.equal(posted.body['now'], clock.now);
+  assert.equal(posted.response.headers.get('Cache-Control'), 'private, no-store');
+  assert.deepEqual(posted.body['ballot'], { opened, region, faction: 'Jovian', counted: false });
+  assert.deepEqual((await read(token)).body, posted.body);
+  assert.equal(Object.hasOwn((await read(other.token)).body, 'ballot'), false);
+  assert.equal(Object.hasOwn(await look(), 'ballot'), false);
+  assert.equal(Object.hasOwn(posted.body, 'counted'), false);
+  const before = seat();
+  clock.now++;
+  await save('secret-owner', 1, 'Dorset');
+  const changed = choice('Dorset', 0, 1);
+  assert.equal((await post(token, changed)).status, 200);
+  await report(mission([{ ...before, slot: 1, faction: 'Dorset' }]));
+  assert.equal(tally(await look(), 'Dorset'), 0, 'a mission already under way cannot count');
+  clock.now++;
+  await report(mission([seat()]));
+  assert.equal(tally(await look(), 'Dorset'), 0, 'another faction cannot cast the vote');
+  await save('secret-owner', 2, 'Dorset');
+  const launched = mission([seat(2, 'Dorset')]);
+  clock.now++;
+  await post(token, changed);
+  await report(launched);
+  await report(launched);
+  await report(mission([seat(1, 'Dorset')]));
+  const owner = await read(token);
+  assert.deepEqual(owner.body['ballot'], { opened, region: changed.region, faction: 'Dorset', counted: true });
+  assert.equal(owner.response.headers.get('Cache-Control'), 'private, no-store');
+  assert.equal(tally(await look(), 'Dorset'), 1);
+  assert.equal(tally(await look()), 0);
+  assert.equal(await rows('council_ballots'), 1);
+  const shared = JSON.stringify(await look());
+  for (const privateWord of ['secret-owner', 'Quill', 'chosen_at', 'seal'])
+    assert.equal(shared.includes(privateWord), false);
+  await deleteSave(database, 'secret-owner', savedGame(1));
+  await deleteSave(database, 'secret-owner', savedGame(2));
+  assert.equal((await post(token)).status, 409, 'erasing commanders cannot buy a second vote');
+  await database.prepare("DELETE FROM accounts WHERE id = 'secret-owner'").run();
+  assert.equal(await rows('council_ballots'), 0, 'private choices go with the account');
+  assert.equal(tally(await look(), 'Dorset'), 1, 'public totals are final');
+});
+
+test('a loss, stale front, forged pledge or replaced commander cannot seal an endorsement', async () => {
+  const { player, post, look, clock, save, mission, report } = await council();
+  const { token, seat } = await player('ada');
+  await post(token);
+  clock.now++;
+  for (const change of [{ out: false }, { opened: -1 }, { pledges: ['Crimson'] as const }])
+    await report(mission([seat()], change));
+  await save('ada', 0, 'Jovian', 8);
+  await report(mission([seat()]));
+  await save('ada', 0, 'Crimson');
+  await report(mission([seat()]));
+  assert.equal(tally(await look()), 0);
+});
+
+test('each human in a mixed Company backs their own faction once, even on concurrent retries', async () => {
+  const { player, post, choice, look, clock, mission, report } = await council();
+  const ada = await player('ada'),
+    ben = await player('ben', 'Dorset'),
+    cyd = await player('cyd');
+  await post(ada.token);
+  await post(ben.token, choice('Dorset'));
+  await post(cyd.token, choice('Jovian', 1));
+  clock.now++;
+  const squad = mission([ada.seat(), ben.seat(), cyd.seat(), ada.seat()]);
+  await Promise.all([report(squad), report(squad), report(mission([ada.seat(), cyd.seat()]))]);
+  const war = await look();
+  assert.deepEqual([tally(war), tally(war, 'Dorset'), tally(war, 'Jovian', 1), war.counted.length], [1, 1, 1, 2]);
+});
+
+test('a vote lock and its public tally roll back together, then recheck every seat on contention', async () => {
+  const { player, post, choice, look, clock, database, read, mission, report } = await council();
+  const ada = await player('ada'),
+    ben = await player('ben');
+  await post(ada.token);
+  await post(ben.token);
+  clock.now++;
+  const flight = mission([ada.seat(), ben.seat()]);
+  await database.prepare("CREATE TRIGGER fail BEFORE UPDATE ON war BEGIN SELECT RAISE(ABORT, 'offline'); END").run();
+  await assert.rejects(report(flight), /offline/);
+  await database.prepare('DROP TRIGGER fail').run();
+  assert.equal(tally(await look()), 0);
+  assert.deepEqual((await read(ada.token)).body['ballot'], {
+    opened: 0,
+    region: choice().region,
+    faction: 'Jovian',
+    counted: false,
+  });
+  let changed = false;
+  const racing: Db = {
+    prepare: (sql) => database.prepare(sql),
+    batch: async (statements) => {
+      if (!changed) {
+        changed = true;
+        clock.now++;
+        assert.equal((await post(ben.token, choice('Jovian', 1))).status, 200);
+      }
+      return database.batch(statements);
+    },
+  };
+  await count(racing, flight, clock.now);
+  assert.equal(changed, true);
+  assert.equal(tally(await look()), 1);
+  assert.equal(tally(await look(), 'Jovian', 1), 0);
+  assert.equal((await post(ada.token, choice('Jovian', 1))).status, 409);
+});
+
+test('the next round drops old choices and a delayed room cannot earn the next vote', async () => {
+  const { player, post, read, clock, look, choice, initial, mission, report, rows } = await council();
+  const { token, seat } = await player('ada');
+  await post(token);
+  clock.now++;
+  const before = seat();
+  await report(mission([before]));
+  clock.now = initial.councils!.Jovian.ends * HOUR;
+  const next = await look();
+  assert.equal(Object.hasOwn((await read(token)).body, 'ballot'), false);
+  assert.equal((await post(token)).status, 409);
+  const fresh = choice('Jovian', 0, 0, next);
+  assert.equal((await post(token, fresh)).status, 200);
+  assert.equal(await rows('council_ballots'), 1);
+  const front = next.fronts.find(({ attacker }) => attacker === 'Lattice' || attacker === null)!;
+  const patch = { region: front.region, opened: front.opened };
+  await report(mission([before], patch));
+  assert.equal(tally(await look()), 0);
+  clock.now++;
+  await report(mission([seat()], patch));
+  assert.equal(tally(await look()), 1);
+});
+
+test('a burst of missions across fronts preserves every independent vote and report', async () => {
+  const { player, post, clock, look, initial, mission, report } = await council();
+  const players = await Promise.all(Array.from({ length: 32 }, (_none, index) => player('seat-' + index)));
+  await Promise.all(players.map(async ({ token }) => assert.equal((await post(token)).status, 200)));
+  clock.now++;
+  const fronts = initial.fronts.filter(({ attacker }) => attacker === 'Lattice' || attacker === null);
+  await Promise.all(
+    Array.from({ length: 16 }, (_none, index) => {
+      const { region, opened } = fronts[index % fronts.length]!;
+      const people = players.slice(2 * index, 2 * index + 2).map(({ seat }) => seat());
+      return report(mission(people, { region, opened }));
+    }),
+  );
+  const war = await look();
+  assert.deepEqual([tally(war), war.counted.length], [players.length, 16]);
+});
+
+test('the sweep forgets expired choices without changing the result', async () => {
+  const { player, post, database, clock, initial, report, mission, rows, look } = await council();
+  const { token, seat } = await player('ada');
+  await post(token);
+  clock.now++;
+  await report(mission([seat()]));
+  clock.now = initial.councils!.Jovian.ends * HOUR;
+  await sweep(database, clock.now - 1);
+  assert.equal(await rows('council_ballots'), 1);
+  await sweep(database, clock.now);
+  assert.equal(await rows('council_ballots'), 0);
+  assert.equal((await look()).councils!.Jovian.previous!.total, 1);
+});
+
+test('the endorsement limit follows the account across devices without slowing other voters', async () => {
+  const { player, post, database, clock } = await council();
+  const { token } = await player('ada');
+  for (let retry = 0; retry < 30; retry++) assert.equal((await post(token)).status, 200);
+  const second = await newSession(database, 'ada', clock.now);
+  assert.equal((await post(second)).status, 429);
+  assert.equal((await post((await player('ben')).token)).status, 200);
+});

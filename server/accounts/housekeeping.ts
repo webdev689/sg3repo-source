@@ -10,10 +10,10 @@ export const GUESTS_SWEPT_MOST = 1000;
 
 /** Deletes, as one transaction: limits' counts whose window has ended (so an address in a key lives about two hours
  *  at most), tickets past their minute, Discord sign-ins never finished, places in the city or round a
- *  planet no longer said to be held, invitations that ran out, and guests unused for 30 days, each with every row
- *  that hangs off it. A guest has neither a username nor Discord, and is unused when no session of it was seen in
- *  that time. Any other account's lapsed session is kept, so the browser that comes back is told it lapsed; that ends
- *  it, and an account keeps 20 sessions at most. */
+ *  planet no longer said to be held, invitations that ran out, private choices of closed councils, and guests
+ *  unused for 30 days, each with every row that hangs off it. A guest has neither a username nor Discord, and
+ *  is unused when no session of it was seen in that time. Any other account's lapsed session is kept, so the
+ *  browser that comes back is told it lapsed. That ends it, and an account keeps 20 sessions at most. */
 export async function sweep(database: Db, now: number): Promise<void> {
   const idle = now - SESSION_IDLE_MS;
   await database.batch([
@@ -23,6 +23,13 @@ export async function sweep(database: Db, now: number): Promise<void> {
     database.prepare('DELETE FROM places WHERE until <= ?1').bind(now),
     database.prepare('DELETE FROM orbits WHERE until <= ?1').bind(now),
     database.prepare('DELETE FROM company_invites WHERE created_at < ?1').bind(now - INVITE_MS),
+    // A council closes for everyone together. Clear old choices in bounded batches, oldest first.
+    database
+      .prepare(
+        `DELETE FROM council_ballots WHERE account_id IN
+         (SELECT account_id FROM council_ballots WHERE ends_at <= ?1 ORDER BY ends_at LIMIT 1000)`,
+      )
+      .bind(now),
     database
       .prepare(
         `DELETE FROM accounts WHERE id IN (SELECT id FROM accounts WHERE username IS NULL AND discord_id IS NULL

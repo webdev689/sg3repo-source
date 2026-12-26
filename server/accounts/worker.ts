@@ -8,7 +8,8 @@ import { type Present, stay } from './places.ts';
 import { keepSave, loadSave } from './saves.ts';
 import { type Redeemed, redeem } from './tickets.ts';
 import { aboard } from './vessels.ts';
-import type { Result, War } from '../../shared/war/war.ts';
+import type { Fought } from './ballots.ts';
+import type { War } from '../../shared/war/war.ts';
 import { count, type Counted, theWar } from './war.ts';
 
 /** The bindings `wrangler.jsonc` declares. */
@@ -63,7 +64,7 @@ export class ForRooms extends WorkerEntrypoint<Env> {
   }
 
   /** Counts a mission one of the rooms ran for the war, once however often it is told. */
-  count(result: Result): Promise<Counted> {
+  count(result: Fought): Promise<Counted> {
     return count(this.env.DB, result, Date.now());
   }
 }

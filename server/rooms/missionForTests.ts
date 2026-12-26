@@ -10,7 +10,8 @@ import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/host
 import type { Flight, MakeGround, Say } from '../../shared/rooms/rally.ts';
 import { ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
-import type { Result as Fought, War } from '../../shared/war/war.ts';
+import type { War } from '../../shared/war/war.ts';
+import type { Fought } from '../accounts/ballots.ts';
 import { openMissionDoor } from './mission.ts';
 import type { Paid, Result } from './missionPay.ts';
 import type { Arrived } from './missionWords.ts';
@@ -54,7 +55,10 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
     war: War | null = WAR,
     leader: string | null = 'ada';
   const time = { now };
-  const over: { how: boolean | null; done: boolean } = { how: null, done: false };
+  const over: { how: boolean | null; done: boolean; status?: Result['team'][number]['status'][] } = {
+    how: null,
+    done: false,
+  };
   const paid: (Paid & { readonly account: string })[] = [],
     counted: Fought[] = [];
   /** Whether they answer, and how many more times they do not where a mission is to be counted for the war. */
@@ -64,7 +68,8 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
       const real = openCompanyDoor(ROOM_WASM, ...made);
       const result = () => {
         const all = JSON.parse(real!.result()) as Result;
-        return JSON.stringify(over.done ? { ...all, primary: true, won: over.how } : all);
+        const team = all.team.map((person, i) => ({ ...person, status: over.status?.[i] ?? person.status }));
+        return JSON.stringify(over.done ? { ...all, team, primary: true, won: over.how } : all);
       };
       return real && { ...real, ended: () => over.how, result };
     },

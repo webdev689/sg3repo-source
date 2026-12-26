@@ -30,11 +30,13 @@ import { type Clock, realClock } from '../../shared/rooms/clock.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { type Barred, type Cause, causeOf } from '../../shared/war/cause.ts';
 import { perksOf } from '../../shared/war/perks.ts';
-import type { Result as Fought, War } from '../../shared/war/war.ts';
+import type { War } from '../../shared/war/war.ts';
+import type { Fought } from '../accounts/ballots.ts';
 import type { Counted } from '../accounts/war.ts';
 import { callsignOf } from '../accounts/names.ts';
 import { welcomeBytes } from './fromRoom.ts';
-import { type Gone, type Paid, payOf, type Result, type Went } from './missionPay.ts';
+import { type Gone, type Paid, payOf, type Result } from './missionPay.ts';
+import { leave, type Seat, seatsOf, turns, votersOf } from './missionSeats.ts';
 import {
   arrivedOf,
   flownFile,
@@ -44,7 +46,6 @@ import {
   groundBytes,
   heardOf,
   rallyBytes,
-  seedOf,
 } from './missionWords.ts';
 
 /** The rules' own rate, and every other tick the pages are told what was taken. */
@@ -136,7 +137,7 @@ interface Flown {
   readonly ground: FlownGround;
   readonly door: CompanyDoor;
   /** Whose each seat is, and who they went as: they may leave and come back to it. */
-  readonly seats: readonly (Whose & { readonly went: Omit<Went, 'until'> })[];
+  readonly seats: readonly Seat[];
   /** Everyone who went, by their pad, and as of which tick each commander was last on it. */
   readonly team: readonly Gone[];
   /** The factions of those who went down. */
@@ -335,11 +336,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     told = null;
     flown = {
       ...{ start, ground: made, door, recent: [], clock: 0, told: 0 },
-      seats: all.map(({ account, slot, file }) => {
-        const { alias } = file;
-        const went = { alias: typeof alias === 'string' ? alias : null, seed: seedOf(file), began };
-        return { account, slot, went };
-      }),
+      seats: seatsOf(all, began),
       ...{ last: all.map(() => 0), heard: all.map(() => began), left: new Set() },
       team: team.map(({ seat, id, held, soldier: { name, call } }) => ({ seat, id, held, name, call })),
       pledges: all.flatMap(({ pledge }) => pledge ?? []),
@@ -375,10 +372,15 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   }
 
   /** Has the war count a mission whose work was done, and tells everyone what it did. */
-  async function counts({ start: { number, planned }, pledges }: Flown, id: string, out: boolean) {
+  async function counts(flight: Flown, id: string, result: Result) {
+    const {
+      start: { number, planned },
+      pledges,
+    } = flight;
     const { at, level, cause } = planned;
     if (!cause) return;
-    const fought = { id, region: at, opened: cause.front, level, out, pledges };
+    const voters = votersOf(flight, result, [...there.values()].filter(landed).map(seatOf));
+    const fought = { id, region: at, opened: cause.front, level, out: result.won, pledges, voters };
     for (const again of [...COUNTED_AGAIN, null])
       try {
         const { moved, bar, settled } = await parts.count(fought);
@@ -403,7 +405,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       const owed = payOf({ planned: start.planned, team, result, ended }, { seat, there, went }, done);
       void settleOne(whose, owed, start.number);
     }
-    if (ended && result.primary) void counts(flight, done.id, result.won);
+    if (ended && result.primary) void counts(flight, done.id, result);
   }
 
   /** Nobody is joined, so the room has no more ticks: a mission they were on waits as it is for one of them. */
@@ -508,7 +510,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       if (!commander) return false;
       there.delete(player);
       const seat = seatOf(commander);
-      if (seat >= 0) flown!.door.leave(seat);
+      if (seat >= 0) leave(flown!, seat);
       // One that has ended and been paid for has nothing to wait for.
       if (flown && !flown.over && !there.size) forsake(flown);
       plan();
@@ -524,7 +526,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       if (heard instanceof Uint8Array) {
         commander.heard += 1;
         // Turns of a mission that is over were on their way as it ended.
-        return landed(commander) ? flown!.door.hear(seatOf(commander), heard) : ANSWER.taken;
+        return landed(commander) ? turns(flown!, seatOf(commander), heard, TICK_HZ) : ANSWER.taken;
       }
       commander.heard += SAID_FOR;
       const was = JSON.stringify(commander.say),
@@ -542,7 +544,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       if (bound(commander)) flown!.left.delete(seatOf(commander));
       else if (before) {
         flown!.left.add(seatOf(commander));
-        flown!.door.leave(seatOf(commander));
+        leave(flown!, seatOf(commander));
       }
       commander.next = landed(commander) ? say.down!.from || 1 : 0;
       commander.owedGround = bound(commander) && say.down?.ground !== '' && !commander.next;

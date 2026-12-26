@@ -63,7 +63,14 @@ test('a mission whose work was done is counted once, and everyone is told what i
     pass(0.1);
     const [{ id, ...result } = { id: '' }, ...more] = counted;
     assert.deepEqual([more, new Set([id, ...paid.map(({ sortie }) => sortie.id)]).size, paid.length], [[], 1, 2]);
-    assert.deepEqual(result, { region: HOLD.at, opened: HOUR_NOW, level: 1, out, pledges: ['Jovian'] });
+    assert.deepEqual(result, {
+      region: HOLD.at,
+      opened: HOUR_NOW,
+      level: 1,
+      out,
+      pledges: ['Jovian'],
+      voters: out ? [{ account: 'ada', slot: 0, alias: 'Harrow', seed: null, faction: 'Jovian', began: now }] : [],
+    });
     for (const page of [ada, ben])
       assert.deepEqual(page.rally!.told, { number: 1, at: HOLD.at, moved: -0.12, bar: 0.38 });
   }
@@ -303,4 +310,41 @@ test('a player who comes back as another commander has left the mission of the o
   pass(3.2);
   assert.deepEqual([started(second), second.rally!.seat], [2, 0], 'and they go down on one of their own');
   assert.equal(paid.length, 1);
+});
+
+test('a carried commander earns a vote through a lag spike, one left behind does not', async () => {
+  const { ada, pass, over, counted } = await together({ ben: { ...FILES.ben, pledge: 'Dorset' } });
+  pass(3);
+  ada.flown = undefined;
+  pass(2.1);
+  Object.assign(over, { how: true, done: true, status: ['carried', 'left'] });
+  pass(0.1);
+  assert.deepEqual(
+    counted[0]!.voters?.map(({ account }) => account),
+    ['ada'],
+  );
+});
+
+test('one who left or disconnected cannot leave a soldier to cast their vote', async () => {
+  const { ada, ben, pass, over, counted, gone, arrives } = await together({ ben: { ...FILES.ben, pledge: 'Dorset' } });
+  await arrives('odd');
+  pass(1);
+  ada.says({ down: null });
+  gone(ben);
+  Object.assign(over, { how: true, done: true, status: ['standing', 'standing'] });
+  pass(0.1);
+  assert.deepEqual(counted[0]!.voters, []);
+});
+
+test('a few turns and a heartbeat cannot stand in for playing half the mission', async () => {
+  const { ada, pass, over, counted } = await together({ ben: { ...FILES.ben, pledge: 'Dorset' } });
+  pass(0.4);
+  ada.flown = undefined;
+  pass(1.5);
+  Object.assign(over, { how: true, done: true, status: ['standing', 'standing'] });
+  pass(0.1);
+  assert.deepEqual(
+    counted[0]!.voters?.map(({ account }) => account),
+    ['ben'],
+  );
 });
