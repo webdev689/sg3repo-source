@@ -101,7 +101,7 @@ export function packAction(kit: Kit, run: FieldRun, choice: Extract<Choice, { ki
   // The rules of a shared mission take no other gun in the field.
   if (choice.kind === 'armory') return run.company ? undefined : { armory: choice.selection };
   const { action } = choice;
-  const gun = action === 'secondary' ? carriedHeavy(run.ammo) : action === 'primary' ? profile.starter : run.gun;
+  const gun = action === 'primary' ? profile.starter : run.gun;
   if (!gun || run.ammo[gun] === undefined) return;
   if (action === 'reload') {
     const mag = run.armory?.foundry === gun ? run.armory.mag : kit.guns[gun].mag;

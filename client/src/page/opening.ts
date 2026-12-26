@@ -275,11 +275,7 @@ export class Opening {
 
   private stopAudio(): void {
     if (!this.voice) return;
-    try {
-      this.voice.stop();
-    } catch {
-      // Never started.
-    }
+    this.voice.stop();
     this.voice.disconnect();
     this.voice = null;
   }
@@ -380,7 +376,11 @@ export class Opening {
     }
     if (pos >= END - PREROLL && this.back.ready) correct(this.back, pos - PERIOD, this.time());
     correct(this.front, pos, this.time());
-    this.paint(this.front.video);
+    try {
+      this.paint(this.front.video);
+    } catch (error) {
+      return this.problem(error);
+    }
     if (time >= HIT && !this.part('skip').hidden) this.part('skip').hidden = true;
     if (time >= READY && this.phase === 'film') {
       this.phase = 'title';

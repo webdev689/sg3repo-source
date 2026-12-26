@@ -27,8 +27,8 @@ const DOOR: &str = "a WebAssembly door hands raw memory between JavaScript and R
 pub const CRATES: &[CrateRule] = &[
     CrateRule { name: "rules", workspace: &[], outside: &[], unsafe_code: None, no_std: true },
     CrateRule { name: "roots", workspace: &[], outside: &[], unsafe_code: None, no_std: false },
-    CrateRule { name: "room", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: false },
-    CrateRule { name: "company", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: false },
+    CrateRule { name: "room", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: true },
+    CrateRule { name: "company", workspace: &["mission", "rules"], outside: &[], unsafe_code: None, no_std: true },
     CrateRule {
         name: "protocol",
         workspace: &["mission", "room", "rules"],

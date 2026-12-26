@@ -231,8 +231,6 @@ test('wrist takes both mouse buttons off the weapon, mutes only on U and hands S
   shell.stepped(runAt('breach', { context: 'deployment', paused: true }), []);
   shell.choose({ kind: 'turnCommander', direction: 1 });
   assert.equal(asked.at(-1), 'actor');
-  shell.choose({ kind: 'packAction', action: 'secondary' });
-  assert.equal(shell.route, 'paused');
   shell.choose({ kind: 'packAction', action: 'reload' });
   assert.deepEqual(shell.take(), { acts: ['pause', 'reload'] });
   assert.equal(shell.route, '');

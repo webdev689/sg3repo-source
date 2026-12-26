@@ -1,10 +1,11 @@
 // Conquest WebGPU 2.1's fitted bridge. It shares the Keel's view and depth buffer
 // with the passage. The window pass only shades pixels left open by the ship.
 import { ART } from '../platform/art.ts';
+import { fetchArt } from '../platform/fetchArt.ts';
 import { SKY_WORLDS, skyAt } from '../platform/skyCatalog.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
 import { BRIDGE_SHADER } from './bridgeShader.ts';
-import { atlas, chartGlass, fetchPart, worldAtlas } from './conquestAtlas.ts';
+import { atlas, chartGlass, worldAtlas } from './conquestAtlas.ts';
 import { type Box, boxOf, joined, SAMPLES, slotsOf } from './surface.ts';
 import { BUFFER_USAGE } from './usage.ts';
 
@@ -56,7 +57,7 @@ export function orbitalView(planet: string) {
 }
 
 async function mesh(device: GPUDevice) {
-  const bytes = await (await fetchPart('mission/keel/bridge')).arrayBuffer();
+  const bytes = await (await fetchArt('mission/keel/bridge')).arrayBuffer();
   if (bytes.byteLength !== ART['mission/keel/bridge'][2] || bytes.byteLength % (3 * stride))
     throw new Error('Incomplete Iron Vow bridge');
   const buffer = device.createBuffer({ size: bytes.byteLength, usage: BUFFER_USAGE.vertex, mappedAtCreation: true });

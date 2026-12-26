@@ -67,9 +67,10 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 | `POST /v1/discord/start` | a live session | the same | Where to send the page for Discord, and the nonce it keeps |
 | `GET /v1/discord/callback` | anyone | Cloudflare's 10 a minute per address first; then 20 in 10 minutes per address | Discord sends the player here, and this sends them back to the page |
 | `POST /v1/discord/finish` | a live session | Cloudflare's 240 a minute per address | Links Discord, or answers a session for the account it is linked to |
-| `POST /v1/ticket` | a live session | Cloudflare's 240 a minute per address first; then 600 an hour per account, above two tabs' tries at a full room (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none), and for the city the copy to ask first |
+| `POST /v1/ticket` | a live session | Cloudflare's 240 a minute per address first; then 900 an hour per account, above the tries of a page that waits for three rooms (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none), and for the city the copy to ask first |
 | `POST /v1/social` | a live session | Cloudflare's 240 a minute per address | The player's friends, Company, requests, invites and blocks ([[Friends and Companies]]) |
 | `POST /v1/orbit` | a live session | Cloudflare's 240 a minute per address | Says which commander is on deck, and answers whose vessels are around the planet ([[The Shared Orbit]]) |
+| `GET /v1/war` | a live session | Cloudflare's 240 a minute per address | The war as it stands, asked each minute from a vessel's deck ([[The War]]) |
 | `POST /v1/social/ask` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
 | `GET /v1/commanders` | a live session | Cloudflare's 240 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
 | `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The crew of the commander in the slot it names, after doing the order it brings, if any; and why an order was refused |

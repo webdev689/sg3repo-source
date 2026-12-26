@@ -442,7 +442,7 @@ export type Choice =
   /** The pause menu closes: Resume, its Escape or P, or the pad's B or Start. */
   | { readonly kind: 'resume' }
   /** Resume the mission with a request for the carried weapon. */
-  | { readonly kind: 'packAction'; readonly action: 'primary' | 'secondary' | 'reload' }
+  | { readonly kind: 'packAction'; readonly action: 'primary' | 'reload' }
   /** The pause menu's Save & title (Back to title in practice). */
   | { readonly kind: 'saveTitle' }
   /** Save, and back to the title's commander screen for another commander. */

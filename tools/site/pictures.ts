@@ -20,7 +20,8 @@ export interface PressFiles {
   readonly groups: Readonly<Record<string, readonly (readonly [string, string, number, string])[]>>;
 }
 
-/** Writes the first picture's WebP into the website at `site`, and names it in the page. Answers its path. */
+/** Writes the first picture's WebP into the website at `site`, and names it in the page, and in the gallery as the
+ *  picture its tile shows: what the gallery saves stays the PNG. Answers its path. */
 async function lightenFirst(site: string): Promise<string> {
   const name = FIRST.replace('.png', '.webp');
   await sharp(join(site, 'art', FIRST))
@@ -28,6 +29,9 @@ async function lightenFirst(site: string): Promise<string> {
     .toFile(join(site, 'art', name));
   const page = join(site, 'index.html');
   writeFileSync(page, readFileSync(page, 'utf8').replaceAll(FIRST, name));
+  const gallery = join(site, 'gameplay.js');
+  const shown = `'art/${FIRST}'`;
+  writeFileSync(gallery, readFileSync(gallery, 'utf8').replace(`${shown}]`, `${shown}, 'art/${name}']`));
   return `art/${name}`;
 }
 

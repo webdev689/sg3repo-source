@@ -24,7 +24,7 @@ const painted = (width: number, height: number) =>
 /** The website's own page and list in a folder of their own, with a picture for each one they name. */
 async function staged(): Promise<string> {
   const site = mkdtempSync(join(tmpdir(), 'website-'));
-  for (const name of ['index.html', 'files.json']) copyFileSync(join(SITE, name), join(site, name));
+  for (const name of ['index.html', 'files.json', 'gameplay.js']) copyFileSync(join(SITE, name), join(site, name));
   const shown = new Set([`art/${FIRST}`, ...rowsOf(filesAt(site)).map((row) => row[3])]);
   for (const path of shown) {
     if (path.endsWith('.svg')) continue;
@@ -44,6 +44,8 @@ test("the page's first picture is sent as a WebP of the same pixels, by one name
     assert.match(page, /<link rel="preload" href="art\/Crimson-Flight\.webp" as="image"/);
     assert.match(page, /<img class="sky visible" src="art\/Crimson-Flight\.webp"/);
     assert.match(page, /<button data-scene="Crimson-Flight\.webp"/);
+    const gallery = readFileSync(join(site, 'gameplay.js'), 'utf8');
+    assert.match(gallery, /'Key art', 'art\/Crimson-Flight\.png', 'art\/Crimson-Flight\.webp'\]/);
     const [before, after] = [
       await pixels(join(site, 'art', FIRST)),
       await pixels(join(site, 'art/Crimson-Flight.webp')),

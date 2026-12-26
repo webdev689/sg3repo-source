@@ -24,8 +24,6 @@ export async function upload(device: GPUDevice, image: ImageBitmap, copies = 1) 
   return texture;
 }
 
-export const fetchPart = fetchArt;
-
 export async function atlas(device: GPUDevice, name: ArtName, copies: number) {
   const bitmap = await createImageBitmap(await (await fetchArt(name)).blob(), {
     premultiplyAlpha: 'none',
