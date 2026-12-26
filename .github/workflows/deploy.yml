@@ -103,7 +103,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets"
-          if ! curl -fsS -o /dev/null -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/stargrim-art"; then
+          if ! curl -fsS --retry 3 -o /dev/null -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "$api/stargrim-art"; then
             curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
               --data '{"name":"stargrim-art"}' "$api" > /dev/null
           fi
@@ -112,7 +113,8 @@ jobs:
             npx wrangler r2 bucket lifecycle add stargrim-art builds play/assets/ --expire-days 30 ||
               echo "::warning::The builds' old files are not cleared out: the bucket took no rule for them."
           fi
-          npx wrangler deploy --config server/art/wrangler.jsonc --var "COMMIT:$GITHUB_SHA" | tee "$RUNNER_TEMP/art.log"
+          bash tools/deploy/retry.sh npx wrangler deploy --config server/art/wrangler.jsonc \
+            --var "COMMIT:$GITHUB_SHA" | tee "$RUNNER_TEMP/art.log"
           art=$(grep -oE 'https://stargrim-art\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/art.log" | head -1)
           [ -n "$art" ] || { echo "::error::The art's deploy named no address."; exit 1; }
           echo "ART=$art" >> "$GITHUB_ENV"
@@ -145,6 +147,16 @@ jobs:
             jq -r '.result[0].status // "not one the key can read"')
           [ "$status" = active ] ||
             { echo "::error::$DOMAIN is $status: check the key's Zone access and the domain in Cloudflare."; exit 1; }
+          # The page's version up now, for the page and the rooms to go back to where one of them does not go live.
+          # Only where Cloudflare says there is no such Worker (10007, 10090) is there none, on the first deploy.
+          scripts="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts"
+          live=$(curl -sS --retry 3 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "$scripts/stargrim-site/deployments" |
+            jq -r 'if .success then .result.deployments | max_by(.created_on).versions | max_by(.percentage).version_id
+              elif any(.errors[]; .code == 10007 or .code == 10090) then "none" else "" end')
+          [[ $live =~ ^([0-9a-f-]{36}|none)$ ]] ||
+            { echo "::error::Cloudflare did not say which version of the page is up."; exit 1; }
+          echo "LIVE=$live" >> "$GITHUB_ENV"
       # The latest merged pull requests' patch notes, beside the launcher for the Discord bot, and written into this
       # run's copy of the launcher's feed alone, before it is staged.
       - name: The patch notes
@@ -194,7 +206,7 @@ jobs:
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"
           database() { # name, config, binding
-            held() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?name=$1" |
+            held() { curl -fsS --retry 3 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?name=$1" |
               jq -r --arg name "$1" '.result[] | select(.name == $name) | .uuid'; }
             if [ -z "$(held "$1")" ]; then
               curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
@@ -204,7 +216,7 @@ jobs:
             [ -n "$uuid" ] || { echo "::error::No database named $1 after making it."; exit 1; }
             sed -i "s/00000000-0000-0000-0000-000000000000/$uuid/" "$2"
             grep -q "$uuid" "$2"
-            npx wrangler d1 migrations apply "$3" --remote --config "$2"
+            bash tools/deploy/retry.sh npx wrangler d1 migrations apply "$3" --remote --config "$2"
           }
           database stargrim-accounts server/accounts/wrangler.jsonc DB
           database stargrim-bot server/bot/wrangler.jsonc BOT_DB
@@ -225,8 +237,8 @@ jobs:
           if [ -n "$DISCORD_CLIENT_SECRET" ]; then
             printf '%s' "$DISCORD_CLIENT_SECRET" | npx wrangler secret put DISCORD_CLIENT_SECRET --config "$config"
           fi
-          npx wrangler deploy --config "$config" --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" \
-            --var "DISCORD_CLIENT_ID:$DISCORD_CLIENT_ID" | tee "$RUNNER_TEMP/accounts.log"
+          bash tools/deploy/retry.sh npx wrangler deploy --config "$config" --var "PAGES:$PAGES" \
+            --var "COMMIT:$GITHUB_SHA" --var "DISCORD_CLIENT_ID:$DISCORD_CLIENT_ID" | tee "$RUNNER_TEMP/accounts.log"
           accounts=$(grep -oE 'https://stargrim-accounts\.[a-z0-9-]+\.workers\.dev' "$RUNNER_TEMP/accounts.log" |
             head -1)
           [ -n "$accounts" ] || { echo "::error::The accounts' deploy named no address."; exit 1; }
@@ -255,13 +267,20 @@ jobs:
           # The build's files go in the bucket first: until this version reaches Cloudflare's every place, one place's
           # page may ask another's version for them (`server/site/builds.ts`).
           for file in dist/assets/*; do
-            npx wrangler r2 object put "stargrim-art/play/assets/${file##*/}" --file "$file" --remote < /dev/null
+            bash tools/deploy/retry.sh npx wrangler r2 object put "stargrim-art/play/assets/${file##*/}" \
+              --file "$file" --remote < /dev/null
           done
-          npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN"
+          # Wrangler puts the version up and then ties the domain to it, so a deploy that fails may have its page live.
+          bash tools/deploy/retry.sh npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN" || {
+            [ "$LIVE" = none ] || bash tools/deploy/retry.sh npx wrangler rollback "$LIVE" \
+              --config server/site/wrangler.jsonc --yes --message "The page did not deploy"
+            echo "::error::The page did not deploy, so the last one is up."
+            exit 1
+          }
       # The rooms after the page: their deploy empties every room, and a page refused as old reloads once, onto this
-      # commit's page, which must be live by then. Nothing goes between the two, as a deploy that stopped there would
-      # leave the page beside rooms that refuse it. Rooms up that answer as this commit's build stay up, with the
-      # missions under way in them; any other answer, or none, deploys.
+      # commit's page, which must be live by then. Nothing goes between the two, and whichever does not go live takes
+      # the page back to the last one, so no failed deploy leaves the page beside rooms that refuse it. Rooms up that
+      # answer as this commit's build stay up, with the missions under way in them; any other answer, or none, deploys.
       - name: The rooms
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -272,18 +291,15 @@ jobs:
             echo "The rooms up are this commit's build already, and stay up."
             exit 0
           fi
-          # The page is live by now, and plays only in these rooms: tried three times, and if they never go live, the
-          # page goes back to the one the rooms still up play with.
-          for try in 1 2 3; do
-            npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGES" --var "COMMIT:$GITHUB_SHA" \
-              --var "BUILD:$ROOMS_BUILD" | tee "$RUNNER_TEMP/rooms.log" && break
-            if [ "$try" = 3 ]; then
-              npx wrangler rollback --config server/site/wrangler.jsonc --yes --message "The rooms did not deploy"
-              echo "::error::The rooms did not deploy, so the page went back to the last one."
-              exit 1
-            fi
-            sleep 10
-          done
+          # The page is live by now, and plays only in these rooms: if they never go live, it goes back to the one the
+          # rooms still up play with.
+          bash tools/deploy/retry.sh npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGES" \
+            --var "COMMIT:$GITHUB_SHA" --var "BUILD:$ROOMS_BUILD" | tee "$RUNNER_TEMP/rooms.log" || {
+            [ "$LIVE" = none ] || bash tools/deploy/retry.sh npx wrangler rollback "$LIVE" \
+              --config server/site/wrangler.jsonc --yes --message "The rooms did not deploy"
+            echo "::error::The rooms did not deploy, so the page went back to the last one."
+            exit 1
+          }
           grep -qF "$ROOMS" "$RUNNER_TEMP/rooms.log" ||
             { echo "::error::The rooms' deploy did not name the address the page was built for."; exit 1; }
       # Each is asked again for up to a minute, as the art was. The rooms name their build and their protocol, as those
@@ -309,12 +325,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx wrangler deploy --config server/www/wrangler.jsonc --domain "www.$DOMAIN"
+          bash tools/deploy/retry.sh npx wrangler deploy --config server/www/wrangler.jsonc --domain "www.$DOMAIN"
           # stargrim.pages.dev sends every address to the same one under stargrim.com/play/.
           mkdir -p "$RUNNER_TEMP/moved"
           echo "/* https://$DOMAIN/play/:splat 301" > "$RUNNER_TEMP/moved/_redirects"
           echo "<!doctype html><a href=\"https://$DOMAIN/play/\">Stargrim is at $DOMAIN</a>" > "$RUNNER_TEMP/moved/index.html"
-          npx wrangler pages deploy "$RUNNER_TEMP/moved" --project-name stargrim --branch main --commit-hash "$GITHUB_SHA"
+          bash tools/deploy/retry.sh npx wrangler pages deploy "$RUNNER_TEMP/moved" --project-name stargrim \
+            --branch main --commit-hash "$GITHUB_SHA"
       # A domain new to the Worker waits on its certificate, which can take minutes: the game is asked for up to about
       # ten. The root answers with the website, an address with no file answers 404, and www sends to the bare domain.
       - name: stargrim.com answers
@@ -359,7 +376,8 @@ jobs:
         run: |
           config=server/bot/wrangler.jsonc
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets"
-          if ! curl -fsS -o /dev/null -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/stargrim-bot-media"; then
+          if ! curl -fsS --retry 3 -o /dev/null -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "$api/stargrim-bot-media"; then
             curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' \
               --data '{"name":"stargrim-bot-media"}' "$api" > /dev/null
           fi
@@ -368,7 +386,7 @@ jobs:
             if [ -n "${!name}" ]; then vars+=(--var "$name:${!name}")
             else echo "::warning::The repository has no ${name/DISCORD_APPLICATION_ID/DISCORD_CLIENT_ID} secret: the bot runs without it."; fi
           done
-          npx wrangler deploy --config "$config" --domain "bot.$DOMAIN" "${vars[@]}"
+          bash tools/deploy/retry.sh npx wrangler deploy --config "$config" --domain "bot.$DOMAIN" "${vars[@]}"
           for name in DISCORD_BOT_TOKEN DISCORD_CLIENT_SECRET; do
             if [ -n "${!name}" ]; then printf '%s' "${!name}" | npx wrangler secret put "$name" --config "$config"
             else echo "::warning::The repository has no $name secret: the bot runs without it."; fi

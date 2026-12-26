@@ -69,7 +69,7 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 | `tsconfig.page-tests.json` | The tests of `page`, `platform` and the bot's panel | The DOM and Node's |
 | `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `mission`, `net`, `rules` and `room` | A worker's and Node's |
 | `tsconfig.server.json` | `server/`, but its tests, the aids only tests reach and the scripts a deploy runs | Cloudflare's Workers' (`@cloudflare/workers-types`) |
-| `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), the scripts a deploy runs (`server/bot/application.ts`, `server/rooms/build.ts`), the website's picture tool and tests (`tools/site/`), the launcher's tests, `shared/`, the patch notes' tools (`tools/patch-notes/`), the Freesound search (`tools/freesound/`), the sound's measure and its check (`tools/sound/`, but the bench), `vite.config.ts`, `eslint.config.js` | Node's, with WebAssembly's from `shared/nodeWebAssembly.d.ts` |
+| `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), the scripts a deploy runs (`server/bot/application.ts`, `server/rooms/build.ts`), the website's picture tool and tests (`tools/site/`), the launcher's tests, the deploy's tests (`tools/deploy/`), `shared/`, the patch notes' tools (`tools/patch-notes/`), the Freesound search (`tools/freesound/`), the sound's measure and its check (`tools/sound/`, but the bench), `vite.config.ts`, `eslint.config.js` | Node's, with WebAssembly's from `shared/nodeWebAssembly.d.ts` |
 
 - `tsconfig.json` lists the six, and `tsconfig.base.json` holds what they share: `strict`,
   `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noUnusedLocals`,

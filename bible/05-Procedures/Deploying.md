@@ -14,6 +14,7 @@ code:
   - server/site/_headers
   - server/site/builds.ts
   - tools/site/pictures.ts
+  - tools/deploy/retry.sh
   - server/bot/wrangler.jsonc
   - .github/workflows/desktop.yml
   - server/www/worker.ts#toBareDomain
@@ -43,7 +44,9 @@ and `server/rooms/build.ts` names by a hash of its code, its config and `PAGES` 
    then: a deploy that adds no art fetches nothing. It then asks again for each file it put, and stops the deploy if
    the art still lacks one. A download is tried three times.
 3. **The domain.** `stargrim.com` must be active in the Cloudflare account and the key able to read it, or the deploy
-   stops ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]).
+   stops ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). The version of `stargrim-site` up
+   is read here too, for steps 8 and 9 to go back to, and one Cloudflare does not name stops the deploy, but on the
+   first, which has none.
 4. **The patch notes**: the newest merged pull requests' patch notes, read from GitHub
    with the workflow's own token, which may read the pull requests, written into the run's copy of the launcher's
    feed before it is staged, and into `patch-notes.json` beside it for the Discord bot ([[The Launcher]]).
@@ -65,16 +68,17 @@ and `server/rooms/build.ts` names by a hash of its code, its config and `PAGES` 
    may hand out the page of one build and another be asked for its script while holding the other build's. The site
    reads a file its own version lacks from the bucket (`builds.ts`), so the page starts whichever build it is of;
    without its script it would stay empty and never try again. After a month with no deploy, the next one finds the
-   last build's files cleared out, and a page caught in its few seconds stays empty until opened again.
+   last build's files cleared out, and a page caught in its few seconds stays empty until opened again. Wrangler ties
+   the domain to a version once it is up, so a deploy that fails may have its page live: `stargrim-site` then goes back
+   to the version of step 3, and the deploy stops.
 9. **The rooms**, with the same `PAGES` and `COMMIT`, after the accounts, as their service binding reaches theirs
    ([[The Server]]), and after the page: their deploy empties every room, and a page the new rooms refuse as old
    reloads once, onto this commit's page, live by then. So rooms whose health answer names this commit's build and
    protocol stay up, with the missions under way in them, as after a change to the notes alone; any other answer, or
    none, deploys, with the build's name in `BUILD`. The protocol is part of the code, so rooms left up never refuse the
-   new page. Nothing runs between the page and the rooms, so no other failure leaves the new page beside rooms that
-   refuse it. Their deploy is tried three times; if it still fails, `stargrim-site` goes back to its last version, which
-   the rooms still up play with, and the deploy stops. It stops too if they answer on another address than the page was
-   built for.
+   new page. Nothing runs between the page and the rooms, and if the rooms' deploy still fails, `stargrim-site` goes
+   back to the version of step 3, which the rooms still up play with, and the deploy stops: so no failed deploy leaves
+   the new page beside rooms that refuse it. It stops too if they answer on another address than the page was built for.
 10. **Both answer**: the accounts' health answer must name this commit within a minute, and the rooms' its build and
     protocol, as rooms left up name the commit they came from, or the deploy stops.
 11. **www and the Pages project**: `www.stargrim.com` is the Worker `stargrim-www`
@@ -89,6 +93,9 @@ and `server/rooms/build.ts` names by a hash of its code, its config and `PAGES` 
 13. **The desktop app**, released only when its code changed since its last release, or for the Mac alone where its
     build failed then ([[The Desktop App]]): its installers packed on Windows, the Mac and Linux, put on R2 under
     `desktop/`, and asked of `stargrim.com/download/`.
+
+Each deploy of a Worker, the databases' migrations, the builds' files and the Pages project are tried three times, ten
+seconds apart (`tools/deploy/retry.sh`), as a moment's trouble at Cloudflare is no reason to stop.
 
 One deploy runs at a time, and none is stopped halfway. The desktop app's release holds no lock: the next deploy
 never waits on its installers. A room keeps nothing, so a deploy of the rooms empties every one and its players join
