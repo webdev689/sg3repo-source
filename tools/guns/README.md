@@ -1,7 +1,8 @@
 # The guns drawn in code
 
 This source kit draws the first-person views, hands, shot, reload or vent, flat inventory art and R5 soldier sprites. The workbench uses
-the game's frame order. Each weapon has two frames. A separate test fixture stays hidden. Mission integration is separate.
+the game's frame order. Each weapon has two frames. A separate test fixture stays hidden.
+The mission plays them too: see **Into the mission**.
 
 | Family        | Dorset       | Crimson   | Jovian    | Saturnian |
 | ------------- | ------------ | --------- | --------- | --------- |
@@ -174,6 +175,25 @@ python3 -B field/actors.py "$ARMORY" --key Horizon/1 --fit 1-1-2-0 --output out/
 
 The workbench can render all attachments. Selecting every combination in a live mission would require a
 wider client lookup than the current bank supports. The scripts write local files only.
+
+## Into the mission
+
+The mission plays the guns from one table, `firearms.json`, and the soldiers' bank, `actors.bin`. A deploy has no
+browser, so both are made here, hosted together and pinned as the `coded-guns` pack in `tools/stargrim/packs.tsv`.
+
+```sh
+node inventory.cjs
+node mission.cjs m16 barrage longwatch breacher marshal
+mkdir -p out/coded-guns
+python3 -B mission.py out/mission out/inventory out/coded-guns/firearms.json
+python3 -B field/actors.py "$ARMORY" --output out/coded-guns/actors.bin
+```
+
+- `mission.cjs` takes the names of the guns to draw. All twenty are needed before `mission.py` packs them. Run it for
+  three groups of guns at once: together they take some four minutes on four cores.
+- `mission.py` needs Pillow and numpy. The bank takes about 40 minutes.
+- Then set the pack's bytes and hash in `packs.tsv`, and those of the files `derive_armory.py` makes of it in
+  `client/src/platform/art.ts` (`bible/05-Procedures/Checking the Stargrim Builds.md`).
 
 ## Changing a gun
 

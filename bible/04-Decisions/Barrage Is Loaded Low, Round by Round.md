@@ -1,11 +1,11 @@
 ---
 type: decision
 date: 2026-12-23
-status: in force
+status: replaced
 ---
 # Barrage Is Loaded Low, Round by Round
 
-This is the Barrage in the game. The one drawn in code, still on its own page, takes a magazine from below
+Replaced by [[The Coded Guns Are the Game's Guns]]: Barrage takes a magazine from below
 ([[Barrage Is Drawn in Code, and Fed From a Magazine Under Its Middle]]).
 
 The owner, on seeing every gun with its new arms on one sheet:

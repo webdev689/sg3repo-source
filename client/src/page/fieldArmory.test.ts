@@ -13,7 +13,8 @@ test('handguns are iron only, Rouge and the three long scopes keep distinct glas
   for (const gun of ['Carmine', 'Undertow', 'Equinox', 'Marshal'])
     for (const variant of [8, 9]) assert.deepEqual(sightLabels(gun, variant), ['Irons']);
   assert.equal(sightLabels('Rouge', 4).length, 3);
-  for (const weapon of ['Longwatch', 'Solstice', 'Oracle']) assert.equal(sightLabels(weapon, 5).length, 4);
+  for (const weapon of ['Solstice', 'Oracle']) assert.equal(sightLabels(weapon, 5).length, 4);
+  assert.deepEqual(sightLabels('Longwatch', 5), ['2.25× sniper', 'Red dot', '2× prism']);
 });
 
 test('the authored sounds keep the interval and pan of each layer and discard a stale attack', async () => {

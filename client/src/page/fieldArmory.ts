@@ -1,6 +1,6 @@
 // The field inspector reads the same R5 catalog as the held weapon. Only the room can apply a selection.
 import { fetchArt } from '../platform/fetchArt.ts';
-import { sightLabels, viewKey, type ArmoryChoice, type Foundry } from '../platform/armory.ts';
+import { sightLabels, type ArmoryChoice, type Foundry } from '../platform/armory.ts';
 import { plainText as text } from './starfarerService.ts';
 
 export interface Catalog {
@@ -16,7 +16,8 @@ export interface Catalog {
     reload: number;
     note: string;
   }[];
-  icons: Record<string, string>;
+  /** Each gun's side view with each of its sights. */
+  icons: Record<string, string[]>;
 }
 let catalog: Promise<Catalog> | undefined;
 export function fetchCatalog() {
@@ -47,8 +48,8 @@ export function nextOption(book: Catalog, current: ArmoryChoice, index: number):
 }
 
 export function picture(book: Catalog, weapon: string, sight: number) {
-  const icon = book.icons[viewKey(weapon, sight)];
-  return icon && /^[a-zA-Z0-9+/]+=*$/.test(icon) ? 'url(data:image/png;base64,' + icon + ')' : 'none';
+  const icon = book.icons[weapon]?.[sight];
+  return icon && /^[a-zA-Z0-9+/]+=*$/.test(icon) ? 'url(data:image/webp;base64,' + icon + ')' : 'none';
 }
 
 export function fitting(book: Catalog, choice: ArmoryChoice, initial?: ArmoryChoice) {

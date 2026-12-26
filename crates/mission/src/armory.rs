@@ -76,7 +76,8 @@ impl Loadout {
     fn sight_count(foundry: Gun, variant: u32) -> u32 {
         match variant {
             0..=3 | 6..=7 => 3,
-            4..=5 if foundry == Gun::Crimson => 3, // Rouge has the long optic in its third slot.
+            // Rouge has the long optic in its third slot. Longwatch carries its scope where others have irons.
+            4..=5 if matches!(foundry, Gun::Crimson | Gun::Dorset) => 3,
             4..=5 => 4,
             8..=9 => 1,
             _ => 0,

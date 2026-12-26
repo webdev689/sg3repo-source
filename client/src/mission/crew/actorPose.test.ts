@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ART } from '../../platform/art.ts';
-import { type ArmoryState, viewKey } from '../../platform/armory.ts';
+import type { Firearm, GunAtlas } from '../arms/firearmAtlas.ts';
+import type { ArmoryState } from '../../platform/armory.ts';
 import { actions, actorIndex, decodeActor, type ActorBank } from './actorBank.ts';
 import { actorKey, actorPose } from './actorPose.ts';
 import { fieldFrame } from './fieldPose.ts';
@@ -60,7 +61,7 @@ const take = (state: Parameters<typeof actorPose>[1], steady = false) =>
 test('actors match the active foundry, optic and Marshal cylinder without taking over the Gatling', () => {
   assert.equal(actorKey('Dorset', arm), 'Marshal/0');
   assert.equal(actorKey('Dorset', { ...arm, mag: 9 }), 'Marshal/1');
-  assert.equal(actorKey('Dorset', { ...arm, weapon: 'Longwatch', sight: 3 }), 'Longwatch/3');
+  assert.equal(actorKey('Dorset', { ...arm, weapon: 'Oracle', sight: 3 }), 'Oracle/3');
   assert.equal(actorKey('Crimson', arm), 'Claret/0');
   assert.equal(actorKey('Gatling', arm), undefined);
   assert.equal(actorKey(null, arm), undefined);
@@ -95,9 +96,7 @@ if (stage) {
   test('the staged 55 views and both Marshal cylinders retain R5 contacts, recoil and the custom Commander head', async () => {
     const bytes = readFileSync(join(stage, ART['mission/crew/armory'][0]));
     const directory = actorIndex(new Uint8Array(bytes.subarray(0, 2048)).buffer, bytes.length);
-    const views = JSON.parse(readFileSync(join(stage, ART['mission/arms/firearms'][0]), 'utf8')) as {
-      views: Record<string, unknown>;
-    };
+    const guns = JSON.parse(readFileSync(join(stage, ART['mission/arms/firearms'][0]), 'utf8')) as GunAtlas;
     const head = new Uint32Array(96 * 80).fill(0xffe02bfe);
     const mask = new Uint8Array(head.length);
     const skin: Ramp = ['#222222', '#333333', '#444444', '#555555', '#666666', '#777777', '#888888'];
@@ -132,11 +131,11 @@ if (stage) {
         [75, 40],
       ],
     };
-    const seen = new Set<string>();
+    const seen = new Set<Firearm>();
     for (const [key, { start, length }] of directory) {
       const [weapon, option] = key.split('/');
-      const view = viewKey(weapon!, weapon === 'Marshal' ? 0 : Number(option));
-      assert.ok(views.views[view], key);
+      const view = guns[weapon!]!.views[weapon === 'Marshal' ? 0 : Number(option)];
+      assert.ok(view, key);
       seen.add(view);
       const part = new Blob([new Uint8Array(bytes.subarray(start, start + length))]);
       const atlas = await decodeActor(key, part);

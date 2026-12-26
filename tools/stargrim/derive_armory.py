@@ -1,5 +1,5 @@
-"""Read the final 55 iron and optic views, inspection icons, soldiers, blade and sound from the R5 release, and give
-its long guns the human hands it has only for the handguns, and Barrage the reload of `bake_barrage.py`."""
+"""The guns in the hand, their side views and the soldiers who carry them, as tools/guns draws them, and the blade and
+sound of the R5 release. The ordnance weapons still take their arms from the release's own guns, `long_guns`."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -7,16 +7,16 @@ import subprocess
 import tempfile
 
 if __package__:
-    from . import actor_armory, blade_art, render_env
+    from . import blade_art, render_env
 else:
-    import actor_armory
     import blade_art
     import render_env
 
-PACKS = ("armory", "long-gun-hands")
+PACKS = ("armory", "coded-guns")
 PINS = ("Pillow==13.0.0", "numpy==2.3.5")
 SOURCE = "armory/Stargrim-Armory-v13-Handguns-R5.html"
 HANDS = "long-gun-hands/hands.json"
+CODED = "coded-guns"
 DIGEST = "943129b7a3b323c56a69db4277765234a575e5cb921bebf1d8ef54195ebf617f"
 
 
@@ -26,10 +26,12 @@ def firearms(html):
     atlas = json.loads(data)
     if len(atlas["views"]) != 55 or not atlas["atlases"]:
         raise ValueError("incomplete Armory atlas")
-    # A menu can open before a weapon has been equipped. Keep the 128px side
-    # elevations available without decoding the actor or first-person sheets.
-    icons = {key: view["icon"] for key, view in atlas["views"].items()}
-    return {"firearms.json": data, "icons.json": json.dumps(icons, separators=(",", ":")).encode()}
+    return data
+
+
+def side_views(coded):
+    """Each gun's side view with each of its sights, for a menu that opens before any gun is in the hand."""
+    return {gun: [view["icon"] for view in art["views"]] for gun, art in json.loads(coded).items()}
 
 
 def fit_hands(data, pack):
@@ -77,16 +79,14 @@ def redraw(data):
 
 
 def long_guns(stage):
-    """The finished atlas of the guns in the hand."""
-    drawn = firearms((stage / SOURCE).read_bytes())["firearms.json"]
+    """The release's atlas of the guns in the hand, finished."""
+    drawn = firearms((stage / SOURCE).read_bytes())
     return redraw(fit_hands(drawn, (stage / HANDS).read_bytes()))
 
 
-def files(html):
+def files(html, coded):
     if sha256(html).hexdigest() != DIGEST:
         raise ValueError("expected Armory v13 R5")
-    out = firearms(html)
-    out["blade.bin"] = blade_art.derive(html)
     reader = Path(__file__).with_name("armory.cjs.in")
 
     def extract(section):
@@ -96,12 +96,14 @@ def files(html):
         ).stdout
 
     catalog = json.loads(extract("catalog"))
-    catalog["icons"] = json.loads(out["icons.json"])
-    out["icons.json"] = json.dumps(catalog, separators=(",", ":")).encode()
-    out["cues.bin"] = extract("cues")
-    return out
+    catalog["icons"] = side_views(coded)
+    return {
+        "firearms.json": coded, "icons.json": json.dumps(catalog, separators=(",", ":")).encode(),
+        "blade.bin": blade_art.derive(html), "cues.bin": extract("cues"),
+    }
 
 
 def derive(stage):
-    html = (stage / SOURCE).read_bytes()
-    return {**files(html), **actor_armory.files(html), "firearms.json": long_guns(stage)}
+    coded = stage / CODED
+    out = files((stage / SOURCE).read_bytes(), (coded / "firearms.json").read_bytes())
+    return {**out, "actors.bin": (coded / "actors.bin").read_bytes()}

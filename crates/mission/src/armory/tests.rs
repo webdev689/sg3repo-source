@@ -62,7 +62,8 @@ fn roster_has_twenty_weapons_with_two_variants_each_and_only_valid_sights() {
                 let legal = if variant >= 8 {
                     sight == 0
                 } else {
-                    sight <= 2 || (sight == 3 && gun != Gun::Crimson && (4..=5).contains(&variant))
+                    sight <= 2
+                        || (sight == 3 && !matches!(gun, Gun::Crimson | Gun::Dorset) && (4..=5).contains(&variant))
                 };
                 assert_eq!(input(&raw).is_some(), legal, "{raw}");
                 combos += u32::from(legal);
@@ -70,7 +71,7 @@ fn roster_has_twenty_weapons_with_two_variants_each_and_only_valid_sights() {
         }
     }
     assert_eq!(names.len(), 20);
-    assert_eq!(combos, 110);
+    assert_eq!(combos, 108);
     for value in [
         r#"{"foundry":"Gatling","variant":1,"sight":0}"#,
         r#"{"foundry":"Jovian","variant":10,"sight":0}"#,
@@ -115,6 +116,15 @@ fn pickup_precedes_selection_and_loadout_survives_save_and_checkpoint() {
     assert_eq!(crate::profile::normalize(&parse(&malformed).unwrap()).unwrap().armory, resumed.profile.armory);
     let mismatch = malformed.replace(r#""starter":"Dorset""#, r#""starter":"Jovian""#);
     assert!(crate::profile::normalize(&parse(&mismatch).unwrap()).unwrap().armory.is_none());
+}
+
+#[test]
+fn a_longwatch_saved_with_its_fourth_sight_keeps_its_scope() {
+    let run = range(Gun::Dorset, 4);
+    let saved = run.profile.json().replace(r#""sight":0"#, r#""sight":3"#);
+    let kept = crate::profile::normalize(&parse(&saved).unwrap()).unwrap().armory;
+    assert_eq!(kept, run.profile.armory);
+    assert!(kept.is_some() && Loadout::new(Gun::Dorset, 4, 3).is_none() && Loadout::new(Gun::Jovian, 4, 3).is_some());
 }
 
 #[test]

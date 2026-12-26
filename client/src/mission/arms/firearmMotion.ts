@@ -1,12 +1,8 @@
-// Timings and registration from Stargrim Armory v13 R5. Every point on a
-// handgun, including the muzzle effect, travels with the palms.
-import type { Clip, Firearm } from './firearmAtlas.ts';
-import { viewKey, type ArmoryState } from '../../platform/armory.ts';
+// Where the gun in the hand stands and which of its cels shows, on the room's clocks.
+import type { Clip, Firearm, Point as Shift } from './firearmAtlas.ts';
+import type { ArmoryState } from '../../platform/armory.ts';
 import type { WeaponState } from './guns.ts';
 import { guns } from './guns.ts';
-import { barrels, scopes } from './barrels.ts';
-import { aimedPort } from './sightFlash.ts';
-import { handguns } from './handgunKick.ts';
 import { reloadTime } from './reload.ts';
 import { usesJumpGrip } from './jump.ts';
 
@@ -74,15 +70,13 @@ export function gait(s: WeaponState, idleAge = s.action === 'idle' ? (s.age ?? 0
 }
 
 // A short first exposure remains visible through rapid bursts at 30 Hz.
-export function clock(start: number, c: Clip, shot: number, interval: number) {
-  const exposed = c.total - start;
-  const duration = Math.min(exposed, interval > 0 ? Math.max(56, interval) : exposed);
+export function clock(c: Clip, shot: number, interval: number) {
+  const duration = Math.min(c.total, interval > 0 ? Math.max(56, interval) : c.total);
   const active = shot >= 0 && shot < duration;
-  const first = c.ms[start ? 1 : 0]!,
+  const first = c.ms[0]!,
     hold = Math.min(duration * 0.25, 32, first);
   const phase =
-    start +
-    (duration === exposed ? shot : shot < hold ? 0 : first + ((exposed - first) * (shot - hold)) / (duration - hold));
+    duration === c.total ? shot : shot < hold ? 0 : first + ((c.total - first) * (shot - hold)) / (duration - hold);
   return { active, phase };
 }
 
@@ -98,9 +92,7 @@ export function firing(s: WeaponState, v: Firearm) {
   const loading = s.action === 'reload' && age < reload;
   const aim = s.aim > 0.5 && !s.blade && (s.action === 'fire' || s.action === 'idle');
   const shot = arm?.shot ?? (s.action === 'fire' ? age : -1);
-  const { active, phase } = clock(v.start, aim ? v.aim : v.fire, shot * 1000, (arm?.interval ?? gun.interval) * 1000);
-  const weapon = arm?.weapon ?? gun.name;
-  const shape = handguns[weapon];
+  const { active, phase } = clock(v, shot * 1000, (arm?.interval ?? gun.interval) * 1000);
   const moving = active && !loading;
   // The room restarts its action clock on the first 60 Hz tick after the
   // firing interval. Keep the range's shot clock through that transition,
@@ -109,52 +101,38 @@ export function firing(s: WeaponState, v: Firearm) {
     arm &&
     shot >= arm.interval &&
     (s.action === 'fire' || (s.action === 'idle' && Math.abs(shot - age - arm.interval) <= 1 / 60 + 1e-6));
-  const [dx, dy] = moving ? [0, 0] : gait(s, settled ? shot : undefined);
-  const tick = frame(aim ? v.aim : v.fire, phase);
-  const pose = moving && shape ? (aim ? shape.aim : shape.ready)[tick] : undefined;
-  const capacity = arm?.mag ?? gun.mag;
-  const rounds = arm?.rounds ?? s.ammo ?? capacity;
-  const fresh = arm?.loadedRounds ?? capacity;
+  const tick = frame(v, phase);
+  const steady = !!s.steady;
+  const kick = v.kick[aim ? 1 : 0][tick]!;
+  // A handgun's exposures already hold its turn.
+  const shift: Shift = moving
+    ? steady || v.turns
+      ? [0, 0]
+      : kick
+    : aim
+      ? [0, 0]
+      : gait(s, settled ? shot : undefined);
+  const side = ((arm?.variant ?? 0) & 1) as 0 | 1;
+  const load = v.reload[side];
+  const rounds = arm?.rounds ?? s.ammo ?? arm?.mag ?? gun.mag;
   return {
-    weapon,
-    sight: arm?.sight ?? 0,
     aim,
     moving,
-    phase,
-    dx,
-    dy,
+    steady,
     tick,
-    reload: loading ? Math.max(0, age / reload) : -1,
-    reloadCel: loading ? frame(v.reload, v.reload.total * (reloadTime(age, reload) / reload)) : -1,
+    shift,
+    /** How far the muzzle stands from where it rests. */
+    thrown: moving && !steady ? kick : shift,
+    frame: side,
+    reloadCel: loading ? frame(load, load.total * (reloadTime(age, reload) / reload)) : -1,
     rounds,
-    fresh,
-    capacity,
-    fill: rounds / capacity,
-    refill: fresh / capacity,
-    baked: pose?.baked ?? 0,
-    arc: s.steady ? undefined : pose?.arc,
+    fill: rounds / (arm?.mag ?? gun.mag),
   };
 }
 export type Firing = ReturnType<typeof firing>;
 
-export function handgunPort(f: Firing): Point | undefined {
-  const gun = handguns[f.weapon];
-  if (!gun) return;
-  if (f.aim) return f.arc?.port ?? [96, gun.bore - f.baked];
-  const [x, y] = f.arc?.port ?? gun.tip;
-  return [x + f.dx, y + f.dy];
-}
-
-export function firearmPort(f: Firing, view: Firearm): Point | undefined {
-  const barrel = barrels[f.weapon];
-  if (!barrel) return handgunPort(f);
-  const [x, y, bore, baked] = barrel;
-  if (f.aim) {
-    // Only Oracle's scope shows the barrel. Under the others a shot comes up from below the glass.
-    const scope = f.weapon === 'Oracle' ? undefined : scopes[viewKey(f.weapon, f.sight)];
-    if (scope) return [96, 54 + scope[1]];
-    return aimedPort(f.weapon, f.sight, f.moving ? f.tick : -1, bore);
-  }
-  const shift = f.moving ? (baked?.[f.tick] ?? view.fire.frames[f.tick]) : undefined;
-  return [x + f.dx + (shift?.[0] ?? 0), y + f.dy + (shift?.[1] ?? 0)];
+/** The end of the barrel on the cel. Down a sight that hides it, the lower edge of the glass a shot comes up from. */
+export function firearmPort(f: Firing, view: Firearm): Shift {
+  const [x, y] = view.port[f.aim ? 1 : 0];
+  return [x + f.thrown[0], y + f.thrown[1]];
 }

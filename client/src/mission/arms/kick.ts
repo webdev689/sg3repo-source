@@ -1,7 +1,6 @@
 // Use the authored exposure at the room's shot age. Hands and receiver already contain
 // recoilPx. Only the world takes sceneOffset and the firing impulse from the range.
 import { equip } from './firearmMotion.ts';
-import { handguns } from './handgunKick.ts';
 import { guns, type WeaponState } from './guns.ts';
 import type { Particle, Trace } from '../run.ts';
 import { isOwn } from './ordnanceArt.ts';
@@ -154,10 +153,9 @@ export function ironView(aim: boolean, h: number, gun: string | null, armory?: W
   // A jet leaves along its barrel, and a ladder's marks say where a grenade lands: both weapons stand by the middle
   // of the view, from the hip as well, so that their lines run to the reticle on every shape of screen.
   if (!isOwn(gun) && (!aim || guns[gun!]?.type !== 'rifle')) return { scale: 1, y: h - 432 };
-  const arm = equip(gun, armory);
-  const mark = arm ? (handguns[arm.weapon]?.mark ?? 54) : 54;
-  // The four pistol sights sit lower on their original cels. Align their
-  // mark to the eye, while still covering the player-side edge of the view.
+  // The four pistol sights sit lower on their cels. Align their mark to the
+  // eye, while still covering the player-side edge of the view.
+  const mark = (equip(gun, armory)?.variant ?? 0) >= 8 ? 62 : 54;
   const unit = Math.ceil(h / (108 - mark)) / 2;
   return { scale: unit / 4, y: Math.round(h / 2) - mark * unit };
 }

@@ -8,9 +8,8 @@ from unittest.mock import patch
 import zlib
 
 if __package__:
-    from . import actor_armory, art, blade_art, derive_armory, intake
+    from . import art, blade_art, derive_armory, intake
 else:
-    import actor_armory
     import art
     import blade_art
     import derive_armory
@@ -107,7 +106,7 @@ class ArmoryTest(unittest.TestCase):
         self.assertEqual("armory/" + row["file"], derive_armory.SOURCE)
         self.assertEqual(row["sha256"], derive_armory.DIGEST)
         with self.assertRaisesRegex(ValueError, "Armory v13 R5"):
-            derive_armory.files(b"<script>unknown release</script>")
+            derive_armory.files(b"<script>unknown release</script>", b"{}")
 
     def test_the_deploy_makes_the_armory_from_its_own_pack(self):
         rows = [row for row in art.table(art.TABLE.read_text(encoding="utf-8")) if row[1].startswith("derived/armory/")]
@@ -237,19 +236,16 @@ class ArmoryTest(unittest.TestCase):
             np.testing.assert_array_equal(cut[stays & (baker.y != 54)], scope[stays & (baker.y != 54)], name)
             self.assertFalse(cut[~stays].any(), name)
 
-    def test_inventory_includes_every_sight_and_no_sheet_data(self):
-        actors = set(actor_armory.keys())
-        self.assertEqual(len(actors), 56)
-        actors.remove("Marshal/1")  # Second reload capacity shares a side elevation.
-        views = {name: {"icon": str(i)} for i, name in enumerate(sorted(actors))}
+    def test_a_menu_gets_each_guns_side_view_with_each_sight_and_no_sheet(self):
+        guns = {"Rouge": {"sheet": "all", "views": [{"icon": "a", "held": [0]}, {"icon": "b"}]},
+                "Carmine": {"views": [{"icon": "c"}]}}
+        self.assertEqual(derive_armory.side_views(json.dumps(guns)), {"Rouge": ["a", "b"], "Carmine": ["c"]})
 
-        def extract():
-            data = json.dumps({"views": views, "atlases": ["sheet"]}).encode()
-            return derive_armory.firearms(b"})(" + data + b");\n</script>")
+    def test_a_release_without_all_its_views_is_refused(self):
+        def extract(count):
+            data = json.dumps({"views": dict.fromkeys(map(str, range(count))), "atlases": ["sheet"]}).encode()
+            return data, derive_armory.firearms(b"})(" + data + b");\n</script>")
 
-        out = extract()
-        self.assertEqual(json.loads(out["icons.json"]), {k: v["icon"] for k, v in views.items()})
-        self.assertNotIn(b"sheet", out["icons.json"])
-        del views["Carmine/0"]
+        self.assertEqual(*extract(55))
         with self.assertRaisesRegex(ValueError, "incomplete"):
-            extract()
+            extract(54)

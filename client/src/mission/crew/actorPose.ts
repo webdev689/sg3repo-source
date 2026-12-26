@@ -54,7 +54,7 @@ export function actorPose(
   const age = arm?.shot ?? (action === 'fire' ? act : stance.shot === undefined ? -1 : run.t - stance.shot);
   const fire = aim > 0.5 ? 'AimFire' : 'Fire';
   const clip = track(fire);
-  const { active, phase } = clock(0, clip, age * 1000, stats.interval * 1000);
+  const { active, phase } = clock(clip, age * 1000, stats.interval * 1000);
   if (active && (action === 'fire' || action === 'idle')) {
     if (steady) return pose(aim > 0.5 ? 'ADS' : 'Hip');
     return pose(fire, frameAt(clip.ms, phase));
