@@ -27,6 +27,8 @@ export interface Well {
   readonly born: number;
   readonly until: number;
   readonly radius: number;
+  /** When it next bites, which nothing drawn reads. */
+  readonly next?: number;
 }
 
 /** How strong an enemy is, weakest first (`crates/mission/src/rank.rs`). */

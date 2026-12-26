@@ -47,7 +47,8 @@ same to the bit wherever they run, so the room never has to correct a prediction
   so the text has only what the page draws or says; the fingerprint is over the rest too (`Writer::unseen`). The marks
   on the ground are left out while they stay as the page last read them, and it puts back those it kept
   (`rules/missionWasm.ts`). `MissionState` (`rules/mission.ts`) is its one type, which the drawing's `Run` is made
-  from; `game/writtenState.test.ts` has the compiler hold what the rules write to it.
+  from; `game/writtenState.test.ts` plays the opening and each kind of mission and has the compiler hold the states
+  met there to that type, so a field that none of its runs reaches goes unchecked.
 - `cargo xtask wasm` builds them for release into `generated/wasm/` ([[The Doors Import Nothing]]). The toolchain's
   library source, where rust-src is installed, is written as `/rustc/` and the compiler's commit, as a toolchain
   without it writes it, so the bytes are the same either way.
