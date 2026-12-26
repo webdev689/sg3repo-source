@@ -10,6 +10,7 @@ import { drawTable } from './conquestTable.ts';
 import { drawOrbit } from './conquestOrbit.ts';
 import { heading, kit, metal } from './conquestSurface.ts';
 import { councilNews } from './conquestBallot.ts';
+import { drawFleets } from './conquestFleets.ts';
 import { drawCouncil } from './conquestCouncil.ts';
 import { drawMenus } from './conquestMenus.ts';
 import { named } from './conquestLog.ts';
@@ -138,11 +139,12 @@ export class Conquest {
     const { navigation, paint } = this;
     const state = reduced ? { ...navigation.state, time: 2.25 } : navigation.state;
     const { width, height } = viewport(size);
-    const { stage, brief } = layout(width, height, state.modal === 'council');
+    const report = state.modal === 'fleets' ? drawFleets : state.modal === 'council' ? drawCouncil : null;
+    const { stage, brief } = layout(width, height, !!report);
     paint.begin(size, stage, state.yaw);
-    if (state.modal === 'council') {
+    if (report) {
       navigation.scrollMax = 0;
-      drawCouncil(paint, state, width, height, stage, brief);
+      report(paint, state, width, height, stage, brief);
       return;
     }
     paint.clip(stage);

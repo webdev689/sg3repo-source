@@ -1,5 +1,6 @@
 // The directory and map key share the game's canvas and input regions.
 // Only the body scrolls. A clipped row cannot mask a fixed tool.
+import { CONTROL, MARKS, RUN_LIMIT, WATCH } from '../../../shared/war/fleet.ts';
 import { COUNCIL_REFUGE } from '../../../shared/war/council.ts';
 import { type Paint, type ChartState, allegiance } from './conquestTypes.ts';
 
@@ -12,7 +13,7 @@ import { holderColor } from './frontWords.ts';
 const { gold, muted, text: pale, line: edge } = kit;
 export function drawMenus(ui: Paint, state: ChartState, width: number, height: number): number {
   const { modal, world, data, hover } = state;
-  if (!modal || modal === 'council' || (modal === 'war' && !state.theater)) return 0;
+  if (!modal || modal === 'fleets' || modal === 'council' || (modal === 'war' && !state.theater)) return 0;
   const short = height < 470,
     narrow = width < 600;
   const maxima = { worlds: [790, 740], guide: [620, 630], war: [680, 640] } as const;
@@ -267,6 +268,23 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
         say(
           `A defender needs more than ${COUNCIL_REFUGE} regions outside active attacks. Open a launched front with F, or R for the reserve.`,
         ) + 7;
+      cursor = heading('Faction fleets', left, cursor + 14, span);
+      cursor =
+        say(
+          'Ship symbols mark fleets in orbit. Open Fleets, pick a faction and select Locate to inspect its target. Fleets travel one jump per hour. War Council attacks take priority.',
+        ) + 7;
+      cursor =
+        say(
+          `Once both fleets arrive, each side has ${WATCH} hours to earn up to ${MARKS} marks. Hold post C, win and extract to earn one mark for your faction. The side with more marks wins.`,
+        ) + 7;
+      cursor =
+        say(
+          `If both sides reach ${MARKS} marks, the one that needed fewer successful extractions wins. Only the first ${RUN_LIMIT} extractions count toward this tiebreaker. A draw blocks neither flank.`,
+        ) + 7;
+      cursor =
+        say(
+          `Victory blocks the rival flank on that front for ${CONTROL} hours. A defending win also protects a fully supplied local post during a cut. Damaged ships may need to return for repairs.`,
+        ) + 7;
       cursor = heading('Lattice', left, cursor + 14, span);
       emblem(ui, 'Lattice', left + 17, cursor + 15, 26);
       cursor = say('The Lattice takes a region if nobody defends it, then spreads to the land beside it.', 44) + 17;
@@ -276,7 +294,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       ['Q  E', 'Turn the map'],
       ['T', 'Change the view'],
       ['M', 'Planets'],
-      ...(told ? [['F', 'War report'] as const, ['C', 'War Council'] as const] : []),
+      ...(told ? [['F', 'War report'] as const, ['C', 'War Council'] as const, ['L', 'Faction fleets'] as const] : []),
       ['Enter', 'Open'],
       ['Esc', 'Back'],
       ['B', 'Bridge'],

@@ -1,7 +1,7 @@
 // Chart navigation in CSS pixels. Toolbars keep the chart visible between them.
 import type { Paint, Bounds, ChartState } from './conquestTypes.ts';
 
-import { emblem } from './conquestFronts.ts';
+import { emblem, localFleet } from './conquestFronts.ts';
 import { holderColor } from './frontWords.ts';
 import { kit, metal } from './conquestSurface.ts';
 
@@ -80,14 +80,22 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
   paint.clip(null);
   paint.rect(0, height - 1, width, 1, '#020812');
   let right = width - inset;
-  const council = state.modal === 'council';
+  const council = state.modal === 'council',
+    fleets = state.modal === 'fleets',
+    report = council || fleets;
   const tools: [string, string, string][] = [];
-  if (!council) {
+  if (!report) {
     tools.push(['index', 'field', 'Planets'], ['legend', 'log', 'Map key']);
-    if (state.theater) tools.push(['war', 'war', 'War report'], ['council', 'team', 'War Council']);
+    if (state.theater)
+      tools.push(['war', 'war', 'War report'], ['fleets', 'ship', 'Fleets'], ['council', 'team', 'War Council']);
   }
   for (const [id, icon, label] of tools) {
-    const show = full || (id === 'council' && width >= 475);
+    const show =
+      width >= 1100 ||
+      (full && !state.theater) ||
+      (id === 'war' && full) ||
+      (id === 'council' && width >= 475) ||
+      (id === 'fleets' && width >= 565);
     const font = full ? 14 : 11;
     const span = show ? round(paint.width(label, font)) + 48 : key;
     right -= span;
@@ -96,14 +104,14 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
     paint.image('icon-' + icon, right + (show ? 21 : key / 2), mid, 16, 16, hot ? GOLD : TEXT);
     if (show) paint.text(label, right + 36, mid, font, hot ? GOLD : TEXT);
   }
-  if (council && state.theater?.pledge) {
+  if (report && state.theater?.pledge) {
     const who = state.theater.pledge,
       font = small ? 12 : full ? 19 : 16;
     paint.text(who.toUpperCase(), right, mid, font, holderColor(who), 'display', 'right');
     right -= paint.width(who.toUpperCase(), font, 'display') + font;
     emblem(paint, who, right, mid, font * 1.5);
     right -= font;
-  } else if (!council && width >= 660 && (width >= 1100 || (!full && width >= 780) || !state.theater)) {
+  } else if (!report && width >= 660 && (width >= 1320 || (!full && width >= 850) || !state.theater)) {
     const orbit = state.at ? state.at.name.toUpperCase() + ' ORBIT' : 'ORBIT UNKNOWN';
     const font = full ? 14 : 11;
     right -= inset;
@@ -114,7 +122,7 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
   }
   let left = inset;
   const span = small ? 72 : full ? 108 : 88;
-  const hot = button(paint, state, council ? 'dir-close' : 'bridge', left, 0, span, height);
+  const hot = button(paint, state, report ? 'dir-close' : 'bridge', left, 0, span, height);
   const tint = hot ? '#c2fff4' : kit.resume;
   const edge = left + span;
   paint.rect(left, y, span - 6, high, tint);
@@ -122,7 +130,7 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
   paint.triangle([edge - 6, y + high], [edge - 6, y + high - 6], [edge, y + high - 6], tint);
   paint.image('icon-back', left + (small ? 13 : 18), mid, 14, 14, kit.resumeText);
   paint.text(
-    council ? 'MAP' : 'BRIDGE',
+    report ? 'MAP' : 'BRIDGE',
     left + (small ? 24 : 30),
     mid,
     small ? 11 : full ? 15 : 13,
@@ -132,14 +140,14 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
     span - (small ? 30 : 38),
   );
   left += span + inset;
-  if (width >= 610) {
+  if (width >= 610 && right - left >= 250) {
     const logo = round(clamp(width * 0.122, 96, 185));
     paint.image('logo', left + logo / 2, mid, logo, round((logo * 360) / 1680));
     left += logo + inset;
     paint.rect(left, mid - 12, 1, 24, '#496378');
     left += inset;
   }
-  const title = council ? 'WAR COUNCIL' : 'GALAXY MAP';
+  const title = council ? 'WAR COUNCIL' : fleets ? 'FACTION FLEETS' : right - left < 85 ? 'MAP' : 'GALAXY MAP';
   const size = small ? 17 : round(clamp(width * 0.019, 19, 29));
   const labelWidth = Math.min(paint.width(title, size, 'display'), right - left - 9);
   const gap = right - left - labelWidth;
@@ -203,7 +211,27 @@ export function toolbar(paint: Paint, state: ChartState, stage: Bounds) {
   }
   const end = w - inset;
   const crumbs = ['Andromeda', state.sector.name, state.system.name, state.world.name].slice(0, state.level + 1);
-  const limit = (table ? left : end) - 5;
+  const local = !table && localFleet(state);
+  const fleetWidth = local ? 32 + local.forces.length * 18 + (w >= 540 ? 75 : 0) : 0;
+  if (local) {
+    const x = end - fleetWidth;
+    const hot = button(paint, state, local.id, x, top - key / 2, fleetWidth, key);
+    metal(paint, x, top - 15, fleetWidth, 30, 'plate', hot);
+    paint.image('icon-ship', x + 14, top, 15, 15, hot ? GOLD : TEXT);
+    local.forces.forEach((who, i) => emblem(paint, who, x + 32 + 18 * i, top, 17));
+    if (w >= 540)
+      paint.text(
+        local.forces.length === 1 ? '1 Fleet' : local.forces.length + ' Fleets',
+        end - 8,
+        top,
+        size,
+        hot ? GOLD : TEXT,
+        'signal',
+        'right',
+        65,
+      );
+  }
+  const limit = (table ? left : end - fleetWidth) - 5;
   let cursor = limit - crumbs.reduce((sum, label) => sum + round(paint.width(label, size, 'mono')) + 18, 0);
   for (let index = 0; index < crumbs.length; index++) {
     const name = (crumbs[index] ?? '').toUpperCase();

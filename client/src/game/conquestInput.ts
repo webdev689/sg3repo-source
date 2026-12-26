@@ -1,3 +1,6 @@
+import { FACTIONS } from '../../../shared/war/war.ts';
+import { fleetTarget } from './conquestFleets.ts';
+import { localFleet } from './conquestFronts.ts';
 import { focusSite } from './conquestOrbit.ts';
 import { layout } from './conquestHud.ts';
 import { chooseProposal, councilKey, inspectProposal, launched } from './conquestBallot.ts';
@@ -144,7 +147,7 @@ export class Navigation {
       searchKeys: false,
       filter: 'all',
       scroll: 0,
-      row: 0,
+      row: modal === 'fleets' ? FACTIONS.indexOf(this.state.theater?.pledge ?? FACTIONS[0]!) : 0,
     });
     this.scrollMax = 0;
   }
@@ -174,6 +177,17 @@ export class Navigation {
       );
       if (region) this.goTo(region);
       else chooseProposal(state, id);
+      return;
+    }
+    if (state.modal === 'fleets') {
+      const row = FACTIONS.findIndex((faction) => id === 'dir-fleet-' + faction);
+      if (row >= 0 && state.theater?.war.fleets) state.row = row;
+      const jump = fleetTarget(state);
+      if (jump && jump.id === id) {
+        select(state, jump.world);
+        state.site = jump.site;
+        this.navigate(state.at === jump.world ? 3 : 2);
+      }
       return;
     }
     if (id === 'dir-find') {
@@ -307,6 +321,14 @@ export class Navigation {
       this.goTo(id.slice(6));
       return;
     }
+    if (id === 'fleets' && state.theater) this.open('fleets');
+    if (id.startsWith('fleet-here-') && state.level >= 2) {
+      const local = localFleet(state);
+      if (local && id === local.id) {
+        this.open('fleets');
+        state.row = FACTIONS.indexOf(local.faction);
+      }
+    }
     if (id === 'council' && state.theater) this.open('council');
     if (id === 'war' && state.theater) this.open('war');
     if (id === 'index') this.open('worlds');
@@ -344,6 +366,13 @@ export class Navigation {
       else councilKey(state, key);
       return;
     }
+    if (state.modal === 'fleets') {
+      const next = ['ArrowDown', 'ArrowRight', 'PageDown'].includes(key);
+      if (next || ['ArrowUp', 'ArrowLeft', 'PageUp'].includes(key))
+        state.row = ((state.row ?? 0) + (next ? 1 : -1) + FACTIONS.length) % FACTIONS.length;
+      if (key === 'Enter') this.activate(fleetTarget(state)?.id ?? '');
+      return;
+    }
     if (key === 'PageDown' || key === 'PageUp') {
       const step = state.modal ? PAGE : Math.min(this.briefPage, PAGE);
       this.scroll(key === 'PageDown' ? step : -step);
@@ -375,6 +404,7 @@ export class Navigation {
       m: 'index',
       f: 'war',
       c: 'council',
+      l: 'fleets',
       t: 'camera',
       home: 'center',
       '+': 'zoom-in',
