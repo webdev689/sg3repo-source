@@ -20,7 +20,8 @@ type State = Parameters<typeof fieldFrame>[0];
 /** The guns this bake holds: an ordnance weapon's soldier has its own (`heavySoldier.test.ts`). */
 const baked = (Object.keys(guns) as Gun[]).filter((gun) => !isOwn(gun));
 const p = { x: -1.4, z: 431.2, vx: 0, vz: 0, yaw: 0, pitch: 0, bob: 0 };
-const rest: State = { p, gun: 'Crimson', aim: 0, action: 'idle', act: 0, t: 0, sprint: false, step: 'search' };
+const stance: State = { p, gun: 'Crimson', aim: 0, action: 'idle', act: 0, t: 0, sprint: false, step: 'search' };
+const rest = { ...stance, trace: null };
 const sample = (changes: Partial<State>, steady = false) => fieldFrame({ ...rest, ...changes }, 0, steady);
 
 test('the movement vector selects all eight native facings independently of the sight', () => {

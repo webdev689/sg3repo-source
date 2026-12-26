@@ -5,8 +5,8 @@ import type { Menus } from './menu.ts';
 import { accountCard, ALIAS, ALIAS_REFUSED, entryRefusal, localPilotCard, policyContents } from './menuText.ts';
 
 /** The local room already loaded any save before the crossing. Only a new pilot needs a callsign. */
-export function openLocalPilot(menus: Menus, storable: boolean): void {
-  menus.panel.innerHTML = localPilotCard(storable);
+export function openLocalPilot(menus: Menus): void {
+  menus.panel.innerHTML = localPilotCard();
   const fields = menus.part<HTMLFormElement>('signup');
   const alias = menus.part<HTMLInputElement>('alias');
   alias.oninput = () => {
@@ -27,7 +27,7 @@ export function openLocalPilot(menus: Menus, storable: boolean): void {
 
 /** Online registration or sign-in, as the game `asked` it. Refusals come in the account service's own words. */
 export function openAccount(menus: Menus, asked: Extract<Menu, { kind: 'account' }>, returning = false): void {
-  menus.panel.innerHTML = accountCard(asked.storable, returning, asked.discord);
+  menus.panel.innerHTML = accountCard(returning, asked.discord);
   const fields = menus.part<HTMLFormElement>('signup');
   const alias = menus.part<HTMLInputElement>('alias');
   // Discord keeps the account already: its new commander needs a callsign alone.

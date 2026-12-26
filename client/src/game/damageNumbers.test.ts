@@ -31,7 +31,7 @@ function show(
 ) {
   const cam = { x: 0, y: 1.6, z: 201, pitch: 0, yaw };
   return damageLabels(
-    { fx: sparks, t, walls, step: 'breach' } as Run,
+    { fx: sparks, t, walls, step: 'breach' } as unknown as Run,
     { cam, project: (x, y, z) => project(cam, basis(cam), x, y, z, screen.width, screen.height) },
     edges(screen),
     steady,

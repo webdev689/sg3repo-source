@@ -178,13 +178,53 @@ export type MissionEvent =
   | OrdnanceEvent
   | { readonly kind: 'clear' };
 
-/** The run's state, every field logic.js's `r` holds that the pictures and the sounds read, under its names. `dead`
- *  is a flag where the reference kept 0 or 1; `random` and `scatter` are the run's two generators. */
 export interface RescueState {
   readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' | 'loss' | 'done';
   readonly age: number;
 }
 
+/** What the utility slot has, in the hand or a press away, and how many: a Medpatch, and the milliseconds it is into
+ *  its part of the film, or the Repair Tool, how it runs and the machine it is held to. */
+export interface UtilityState {
+  readonly held: boolean;
+  readonly stock: number;
+  readonly item:
+    | { readonly kind: 'medkit'; readonly grade: number; readonly phase: 'idle' | 'enter' | 'use'; readonly ms: number }
+    | {
+        readonly kind: 'repairTool';
+        readonly grade: number;
+        readonly target: {
+          readonly mechanical: true;
+          readonly category: 'vehicle';
+          readonly hp: number;
+          readonly max: number;
+        } | null;
+        readonly approved: boolean;
+        readonly up: number;
+        readonly advance: number;
+        readonly rest: number;
+        readonly spin: number;
+        readonly braced: number;
+      };
+}
+
+/** A brood pod: where it surfaces, where its root runs from, when it hatches, and how it ended. */
+export interface Pod {
+  readonly id: number;
+  readonly kind: 'pod';
+  readonly x: number;
+  readonly z: number;
+  readonly fromX: number;
+  readonly fromZ: number;
+  readonly born: number;
+  readonly hatch: number;
+  readonly hatched: number | null;
+  readonly cancelled: number | null;
+  readonly shot: boolean;
+}
+
+/** The run's state, every field logic.js's `r` holds that the pictures and the sounds read, under its names. `dead`
+ *  is a flag where the reference kept 0 or 1. */
 export interface MissionState extends MotorState, OrdnanceState {
   readonly land?: LandState;
   readonly hold?: HoldState;
@@ -194,8 +234,20 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly worlds?: readonly string[];
   /** The soldiers of a mission, the player's own among them. */
   readonly squad?: SquadState;
+  /** The opening's low panels: their bounds, and what has been shot off them. */
+  readonly cover: readonly {
+    readonly x: number;
+    readonly z: number;
+    readonly high: number;
+    readonly side: boolean;
+    readonly hp: number;
+    readonly at: number;
+    readonly dx: number;
+    readonly dz: number;
+    readonly scar: number;
+  }[];
   /** What blasts have dug out of the open ground. */
-  readonly craters?: Crater[];
+  readonly craters: readonly Crater[];
   readonly rack?: RackState;
   readonly blade?: BladeState;
   readonly armory?: ArmoryState;
@@ -203,6 +255,9 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly well?: Well;
   readonly rescue?: RescueState | null;
   readonly loot?: MissionLoot;
+  readonly utility?: UtilityState;
+  /** What the slot last gave, and when. */
+  readonly utilityConfirmation?: { readonly kind: 'medkit'; readonly at: number };
   readonly furthestZ?: number;
   readonly bridge?: number;
   readonly fallAt?: number;
@@ -271,6 +326,9 @@ export interface MissionState extends MotorState, OrdnanceState {
     readonly progress: number;
   }[];
   readonly host: readonly MissionEnemy[];
+  /** Interleaved Fletcher rounds on the two rotary guns, null for an unmodified fire lane. */
+  readonly fletcher?: readonly (readonly [x: number, z: number] | null)[];
+  readonly brood: readonly Pod[];
   readonly note: {
     readonly who: string;
     readonly text: string;
@@ -293,8 +351,18 @@ export interface MissionState extends MotorState, OrdnanceState {
     readonly seed: number;
     readonly born: number;
   }[];
+  /** The Bulwark's rupture flash. `y` is its height. */
   readonly discharge: { readonly x: number; readonly y: number; readonly z: number; readonly born: number } | null;
-  readonly shock: (Volley & { readonly born: number }) | null;
+  /** A Bulwark strike landing, and where its two middle claws struck the deck; `contactMask` skips a broken side. */
+  readonly shock:
+    | (Volley & {
+        readonly born: number;
+        readonly contactX: number;
+        readonly contactZ: number;
+        readonly contactMask: number;
+        readonly clawHits: readonly [readonly [number, number], readonly [number, number]];
+      })
+    | null;
   readonly trace: {
     readonly x: number;
     readonly y: number;

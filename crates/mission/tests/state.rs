@@ -31,6 +31,7 @@ fn a_page_is_told_nothing_it_has_no_use_for_and_the_fingerprint_tells_of_it() {
         ["think", "course", "trail", "guard", "next"],
         ["broodCalls", "broodKills", "podsBroken", "seededAt", "stepTimer"],
         ["chain", "lastKill", "n", "random", "scatter"],
+        ["jump", "duck", "still", "walked", "owed"],
     ]
     .concat()
     {

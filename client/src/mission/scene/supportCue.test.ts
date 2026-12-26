@@ -141,7 +141,7 @@ test('a linked recorder exposes a touch replay only in range and between lines',
   run.note = { who: 'Reyes  /  East recorder', text: 'Playing', born: 2, end: 7 };
   assert.equal(offered(66), false);
   run.note = null;
-  run.sites[0]!.linked = false;
+  run.sites = [{ ...run.sites[0]!, linked: false }];
   assert.equal(offered(66), false);
 });
 

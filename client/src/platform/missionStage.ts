@@ -67,8 +67,6 @@ export interface MissionStage {
   readonly mounted: boolean;
   /** The speakers are in the room, not on the radio. */
   readonly inPerson: boolean;
-  /** A film of a radio call, whose caption sits lower. */
-  readonly callFilm: boolean;
   /** The squad's voices come over the radio here. */
   readonly squadRadio: boolean;
   /** The run heads home: the home's scene is made ready. */

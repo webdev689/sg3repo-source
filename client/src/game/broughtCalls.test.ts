@@ -17,7 +17,7 @@ import { key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts'
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 const FOUR = ['beam', 'barrage', 'railcannon', 'strafe'];
 const status = (run: MissionState, id: keyof typeof PIECE) =>
-  orbitalStatus({ ...run, profile: { boostPack: false, practice: false, drill: false } }, PIECE[id]);
+  orbitalStatus({ ...run, profile: { boostPack: false } }, PIECE[id]);
 
 test('each piece brought is thrown by its own key and waits as long as the vessel shows', () => {
   for (const [row, id] of (['beam', 'barrage', 'railcannon', 'strafe'] as const).entries()) {

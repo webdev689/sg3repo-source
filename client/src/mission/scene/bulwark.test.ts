@@ -33,7 +33,7 @@ test('the lock identifies all six volleys and delays the jump prompt until a hop
             { x: 0, z: 5 },
           ],
         ],
-      } as Volley,
+      } as unknown as Volley,
       { x, z: 2, motion: { height } } as Player,
       t,
       'SPACE   JUMP',

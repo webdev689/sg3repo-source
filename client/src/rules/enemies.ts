@@ -5,7 +5,7 @@ import type { OrdealState } from './ordnance.ts';
 export type BladeCut = 'left' | 'right' | 'rise' | 'plunge';
 
 /** A point on the floor. */
-interface Spot {
+export interface Spot {
   readonly x: number;
   readonly z: number;
 }
@@ -27,6 +27,8 @@ export interface Well {
   readonly born: number;
   readonly until: number;
   readonly radius: number;
+  /** When it next bites, which nothing drawn reads. */
+  readonly next?: number;
 }
 
 /** How strong an enemy is, weakest first (`crates/mission/src/rank.rs`). */
@@ -105,11 +107,29 @@ export interface FlickerState {
   shift?: { from: [number, number, number]; to: [number, number, number] };
 }
 
-/** An enemy, as logic.js keeps it. */
+/** A Bulwark's broken shoulder: which, 1 the right, where and facing which way it broke, and when. */
+export interface Wound extends Spot {
+  readonly j: number;
+  readonly y: number;
+  readonly yaw: number;
+  readonly born: number;
+}
+
+/** A drop of seep thrown from a broken shoulder, and the seconds until it lands. */
+export interface Drop extends Spot {
+  readonly y: number;
+  readonly vx: number;
+  readonly vy: number;
+  readonly vz: number;
+  readonly born: number;
+  readonly amber: boolean;
+  readonly flight: number;
+}
+
+/** An enemy, as logic.js keeps it. `t` runs from minus its spawn delay: it is hidden while below zero. */
 export interface MissionEnemy extends SoldierState {
   readonly bladeCut?: BladeCut;
   readonly flicker?: FlickerState;
-  readonly wounds?: readonly { readonly born: number; readonly j: number }[];
   readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier' | 'nest';
   readonly rank: Rank;
   readonly x: number;
@@ -118,10 +138,13 @@ export interface MissionEnemy extends SoldierState {
   readonly t: number;
   readonly appearance: number;
   readonly lift?: number;
+  /** Its pull up over something: how far through it is, 0 to 1, how high that is and which way it faces. */
+  readonly climb?: { readonly at: number; readonly rise: number; readonly yaw: number };
   /** How far a mission's ground has taken its body, 0 to 1. */
   readonly sunk?: number;
   /** What a strike did to it. */
   readonly ordeal?: OrdealState;
+  /** A real first-contact enemy, identified by the room until the opening approach ends. */
   readonly contact?: 'scout' | 'vent' | 'rush';
   readonly stumble?: number;
   readonly hp: number;
@@ -130,12 +153,25 @@ export interface MissionEnemy extends SoldierState {
   readonly age: number;
   readonly hurt: number;
   readonly cool: number;
+  /** The Bulwark's broken parts, a bit each. */
   readonly mask: number;
+  /** The Bulwark's three parts' health: two shoulders and the core. */
   readonly parts: readonly [number, number, number];
   readonly wind: boolean;
   readonly dealt: boolean;
   readonly volley: Volley | null;
+  /** Each part's health before its last hit, and when that hit came, for the meter's trail. */
   readonly echo: readonly ({ readonly was: number; readonly born: number } | null)[] | null;
   readonly shattered: number | null;
   readonly downAt: number | null;
+  /** The pod a hatchling rose from; null for every other enemy. */
+  readonly broodId: number | null;
+  /** The shoulder that broke first, 1 the right: it picks the death. */
+  readonly firstBreak: number | null;
+  /** The roar when the chest opens, while the recovery allows it. */
+  readonly rage: { readonly born: number; readonly end: number } | null;
+  /** Where each broken shoulder threw its shell. */
+  readonly wounds: readonly Wound[];
+  /** The seep a broken shoulder bleeds, in flight. */
+  readonly drops: readonly Drop[];
 }

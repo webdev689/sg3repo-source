@@ -81,7 +81,6 @@ export class Shell {
   /** Whether a menu was open at the pad's last read: the press that closed it is not the game's. */
   menuHeld = false;
   initialized = false;
-  readonly storable = true;
   prefs: Prefs;
   run: FieldRun | null = null;
   /** The look the mouse or a finger left the player at, which the next tick takes. */
@@ -465,7 +464,7 @@ export class Shell {
   openMenu(kind: Opened, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
     const { run, profile } = this;
     if (!run || !profile) return;
-    const played = { touch: this.touchMode, pad: this.padMode, storable: this.storable, localCrew: this.localCrew };
+    const played = { touch: this.touchMode, pad: this.padMode, localCrew: this.localCrew };
     const menu =
       kind === 'paused'
         ? pausedOf(this.kit, run, profile, played, focus, court)

@@ -21,7 +21,7 @@ const kit = {
   guns: { Crimson: gun, Jovian: gun, Dorset: gun, Saturnian: gun, Gatling: gun, Flamethrower: gun, Lobber: gun },
   options: { outfit: [] },
 };
-const played = { touch: false, pad: false, storable: true };
+const played = { touch: false, pad: false };
 const options = { assist: true, steady: false, story: false };
 
 function armed(deployed = true) {

@@ -1,7 +1,8 @@
 // The campaign's own run under the game: what a tick of it takes and says, and the chart let go of as it is made anew.
 import type { MissionLink } from '../net/missionLink.ts';
+import { stageOf } from '../platform/introStage.ts';
 import type { MissionAct, MissionInput } from '../rules/input.ts';
-import type { Mission } from '../rules/mission.ts';
+import type { Mission, Step } from '../rules/mission.ts';
 import type { Briefing } from './briefing.ts';
 import type { CommanderSelect } from './commanderSelect.ts';
 import type { GalaxyRoute } from './galaxyRoute.ts';
@@ -25,6 +26,31 @@ export function campaignTick({ mission, link }: Parts, asked: MissionInput, away
   mission.tick(input);
   link.ticked(input, mission.fingerprint());
   return { run: away ? null : mission.state(), events: mission.events() };
+}
+
+interface Start {
+  /** Whether the campaign has been shown since the page was opened. */
+  readonly started: boolean;
+  /** The shell's own: what a run made again does at the title. */
+  readonly next: Shell['next'];
+  /** Whether the opening before the game was played through, and whether the address asked for a mission. */
+  readonly begun: boolean;
+  readonly bound: boolean;
+  readonly inMission: boolean;
+  /** Whether it was made anew at the commander screen, or for the one chosen there. */
+  readonly switching: boolean;
+  /** The step the campaign was at until then. */
+  readonly was: Step | undefined;
+}
+
+/** How a campaign goes on that its room has made anew: what it does `next` at the title, whether the mission the player
+ *  is on `stays` over it, and whether the campaign is then `owed` its way on from the title. */
+export function startsAs({ started, next, begun, bound, inMission, switching, was }: Start) {
+  // The opening's start, as the title's, is for a commander to be chosen, but for a mission the address asked for.
+  const then = started ? next : begun && !bound ? 'choose' : null;
+  // A room lost and joined again by the same commander leaves the mission as it was.
+  const stays = inMission && then === 'go' && !switching;
+  return { next: then, stays, owed: stays && !!was && stageOf(was).screen !== 'title' };
 }
 
 /** Shows the campaign, which waited at `back`, to a player who comes off a mission. One who left to switch commander

@@ -224,7 +224,6 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly title?: number;
   /** The checkpoint the profile is saved at. */
   readonly save: string;
-  readonly storable: boolean;
   readonly practice: boolean;
   readonly drill: boolean;
   /** Whether the player last played by touch, or by pad. */
@@ -288,9 +287,8 @@ export interface Paused extends Partial<ServiceReadings> {
 /** A menu The Hollow Orbit shows, with the state it shows. */
 export type Menu =
   | FoundryMenu
-  /** Registration: whether progress can be kept in this browser. */
-  /** `discord`: Discord keeps the account already, so its callsign alone is asked. */
-  | { readonly kind: 'account'; readonly storable: boolean; readonly online: boolean; readonly discord: boolean }
+  /** Registration. `discord`: Discord keeps the account already, so its callsign alone is asked. */
+  | { readonly kind: 'account'; readonly online: boolean; readonly discord: boolean }
   | OperationsMenu
   /** Registry values are provisional until the player commissions the ship. */
   | {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { MISSION_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
 import type { MissionInput } from '../rules/input.ts';
 import { missionFrom, type MissionState } from '../rules/mission.ts';
-import { campaignTick, leaveChart, leftMission } from './campaign.ts';
+import { campaignTick, leaveChart, leftMission, startsAs } from './campaign.ts';
 import { fileOf, runAt, shellAt } from './shellForTests.ts';
 
 /** A campaign that keeps what its run and its room are told, and how often its state is written out. */
@@ -39,6 +39,22 @@ test('a campaign its room was lost on goes on from the title, whether or not the
     tick({}, away);
     assert.deepEqual([ticks[1]?.acts ?? [], told.length], [[], 2], 'once');
   }
+});
+
+test('the opening ends at the commander screen, but where the address asked for a mission', () => {
+  const opened = { started: false, next: null, inMission: false, switching: false, was: undefined };
+  const next = (begun: boolean, bound: boolean) => startsAs({ ...opened, begun, bound }).next;
+  assert.deepEqual([next(true, false), next(true, true), next(false, false)], ['choose', null, null]);
+  const later = startsAs({ ...opened, started: true, next: 'go', begun: true, bound: false });
+  assert.deepEqual(later, { next: 'go', stays: false, owed: false }, 'a room joined again goes by the shell');
+});
+
+test('a room lost on a mission and joined again leaves the mission as it was, but for another commander', () => {
+  const lost = { started: true, next: 'go', begun: true, bound: false, inMission: true, switching: false } as const;
+  assert.deepEqual(startsAs({ ...lost, was: 'orbit' }), { next: 'go', stays: true, owed: true });
+  assert.deepEqual(startsAs({ ...lost, was: 'title' }), { next: 'go', stays: true, owed: false }, 'it was there yet');
+  for (const other of [{ switching: true }, { next: 'choose' }, { next: null }, { inMission: false }] as const)
+    assert.deepEqual([startsAs({ ...lost, ...other, was: 'orbit' }).stays], [false], JSON.stringify(other));
 });
 
 test('a player back from a mission is on the deck, or at the commander screen if they left for it', async () => {

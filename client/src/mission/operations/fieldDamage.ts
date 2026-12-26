@@ -21,7 +21,7 @@ export type Snapshot = {
   contact?: { id: number; x: number; y: number; z: number };
   parts: readonly Changed[];
   buildings?: readonly { id: number; stage: Stage; at: number; dx: number; dz: number }[];
-  craters: Cut[];
+  craters: readonly Cut[];
 };
 /** How far down a building is, how far it was before, when it came down and the way it was pushed. */
 export type Down = Readonly<{ stage: Stage; was: Stage; at: number; dx: number; dz: number }>;
@@ -158,7 +158,7 @@ export class FieldWear {
   private readonly cover = new Map<number, Dug>();
   private readonly railRows: readonly FieldPart[];
   protected groundEffects: { e: ImpactArt; at: number }[] = [];
-  craters: Cut[] = [];
+  craters: readonly Cut[] = [];
   /** Goes up with each change the sun's shadows show: a part broken or whole again, a building come down a stage, a
    *  crater. What only scars a part leaves its shadow as it was. */
   version = 0;

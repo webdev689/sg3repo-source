@@ -25,7 +25,7 @@ test('a scene cues the score, sets the skip button, the practice keys and the ca
   assert.equal(shell.route, 'account');
   assert.deepEqual(said.at(-1), {
     kind: 'menu',
-    menu: { kind: 'account', storable: true, online: true, discord: false },
+    menu: { kind: 'account', online: true, discord: false },
     prefs: PREFS,
   });
   clear();
@@ -535,7 +535,7 @@ test('a solo campaign names its pilot in the current room without requesting cre
   shell.stepped(runAt('account'), [scene('account', 'crossing')]);
   assert.deepEqual(said.at(-1), {
     kind: 'menu',
-    menu: { kind: 'account', storable: true, online: false, discord: false },
+    menu: { kind: 'account', online: false, discord: false },
     prefs: PREFS,
   });
   clear();

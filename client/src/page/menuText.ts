@@ -201,7 +201,7 @@ export function row(key: string, label: string, options: readonly string[]): str
   );
 }
 
-export const localPilotCard = (storable: boolean): string =>
+export const localPilotCard = (): string =>
   card(
     badge('Stargrim', 'Solo campaign') +
       title('Choose a callsign') +
@@ -209,14 +209,14 @@ export const localPilotCard = (storable: boolean): string =>
       '<form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Callsign</label><span id="counter">0 / 18</span></div>' +
       '<input id="alias" type="text" required minlength="3" maxlength="18" placeholder="3–18 letters, 0–9 or _" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="go" aria-describedby="err">' +
       '<div id="err" role="alert"></div><p class="note">' +
-      (storable ? 'Your campaign saves in this browser. Return here to continue.' : 'Progress lasts this session.') +
+      'Your campaign saves in this browser. Return here to continue.' +
       '</p><button id="submitLocal" type="submit" class="primary">Continue</button></form>',
     bar('Raum  /  Orbit', 'The Hollow Orbit'),
   );
 
-/** Registration, or a `returning` player's sign-in, the progress kept where `storable`. Where `discord` keeps the
- *  account already, registration asks no password. */
-export const accountCard = (storable: boolean, returning = false, discord = false): string => {
+/** Registration, or a `returning` player's sign-in. Where `discord` keeps the account already, registration
+ *  asks no password. */
+export const accountCard = (returning = false, discord = false): string => {
   const bare = discord && !returning;
   return card(
     badge('Stargrim', 'Online account') +
@@ -248,8 +248,7 @@ export const accountCard = (storable: boolean, returning = false, discord = fals
       '<div id="err" role="alert"></div><p class="note">' +
       (returning
         ? 'Forgot your password? Sign in with Discord if you linked it, then set a new one in Settings.'
-        : (storable ? 'Your progress is saved to your account.' : 'Progress lasts this session.') +
-          (bare ? '' : ' Your password is never stored as you type it.')) +
+        : 'Your progress is saved to your account.' + (bare ? '' : ' Your password is never stored as you type it.')) +
       '</p><div class="row"><button id="submitLocal" type="submit" class="primary">' +
       (returning ? 'Sign in' : bare ? 'Continue' : 'Create account') +
       '</button>' +

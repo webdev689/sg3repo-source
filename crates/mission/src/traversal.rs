@@ -160,8 +160,10 @@ impl Motion {
         }
         out.flag("low", self.low);
         out.flag("armed", self.armed);
-        out.flag("jump", self.jump);
-        out.flag("duck", self.duck);
+        out.unseen(|out| {
+            out.flag("jump", self.jump);
+            out.flag("duck", self.duck);
+        });
         for (name, point) in [("from", self.origin), ("to", self.target)] {
             out.open(name, "[");
             for value in point {

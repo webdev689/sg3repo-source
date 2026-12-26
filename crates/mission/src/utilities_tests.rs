@@ -36,7 +36,7 @@ fn a_crate_fills_carried_firearms_even_when_wielding_ordnance() {
     assert_eq!(stock, 1);
     assert_eq!(run.rounds(Gun::Jovian), Some(Gun::Jovian.arms().mag));
     assert_eq!(run.rounds(Gun::Dorset), Some(36));
-    assert!(run.state_json().contains(r#""reserve":564,"supplyShare":6000,"magazineShare":720"#));
+    assert!(run.state_json().contains(r#""reserve":564"#));
     assert_eq!(run.gun, Some(Gun::Gatling));
     assert_eq!(run.rounds(Gun::Gatling), Some(17));
     assert_eq!((run.frags, run.player.hp, run.ordnance), (1, 43., before.ordnance));

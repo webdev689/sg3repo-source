@@ -130,18 +130,21 @@ impl Blade {
             out.number("impactMs", (now - at) * 1000.);
         }
         if let Some((cut, at)) = self.last {
-            out.text("last", cut.stroke().name);
-            out.number("end", at);
+            out.unseen(|out| {
+                out.text("last", cut.stroke().name);
+                out.number("end", at);
+            });
             if self.settling && (now - at) * 1000. < SETTLE_MS {
                 out.text("settle", cut.stroke().name);
                 out.number("settleMs", (now - at) * 1000.);
             }
         }
-        if let Some(queued) = self.queued {
-            out.text("queued", queued.stroke().name);
-        }
-        // The room fingerprints the held edges as well as the current pose.
-        out.flag("fire", self.fire);
+        out.unseen(|out| {
+            if let Some(queued) = self.queued {
+                out.text("queued", queued.stroke().name);
+            }
+            out.flag("fire", self.fire);
+        });
         out.close("}");
     }
 }

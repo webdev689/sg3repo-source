@@ -19,7 +19,6 @@ import { missionOf } from '../mission/scene/missionHud.ts';
 import { commands } from '../mission/scene/squadHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
-import type { FieldUtility } from '../mission/arms/fieldUtility.ts';
 import { yardGuide } from '../mission/repairs.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys } from '../mission/scene/shared.ts';
@@ -52,7 +51,6 @@ function named(kit: Kit, gun: Gun): MenuGun {
 export type FieldRun = MissionState &
   Deployment & {
     readonly weaponEffects?: WeaponEffectSnapshot;
-    readonly utility?: FieldUtility;
     /** Who is on each pad of a mission, by the places its rules give them, and whose they are on a shared one. */
     readonly members?: readonly Starfarer[];
     readonly company?: Company;
@@ -115,7 +113,6 @@ export function packAction(kit: Kit, run: FieldRun, choice: Extract<Choice, { ki
 export interface Played {
   readonly touch: boolean;
   readonly pad: boolean;
-  readonly storable: boolean;
   readonly localCrew?: boolean;
 }
 
@@ -180,7 +177,6 @@ export function pausedOf(
     ...(commander && !anonymous && profile.pledge && { pledge: profile.pledge }),
     ...(field && member.soldier && { soldier: member.soldier, fieldTeam: 'Search Four' }),
     save: profile.save,
-    storable: played.storable,
     practice: !!profile.practice,
     drill: !!profile.drill,
     touch: played.touch,
@@ -234,23 +230,23 @@ export function pausedOf(
   };
 }
 
-/** The menu `kind` opens on, of `run` played on `profile`, its parts named from `kit`; `kept` says how the player's
- *  progress is: whether it can be, online, and by Discord. */
+/** The menu `kind` opens on, of `run` played on `profile`, its parts named from `kit`; `how` says how they last
+ *  played, and whether they are online and by Discord. */
 export function menuOf(
   kit: Kit,
   kind: Exclude<Menu['kind'], 'paused' | 'commanders' | 'outcome'>,
   run: MissionState & Pick<FieldRun, 'company' | 'squad' | 'members' | 'sent'>,
   profile: MissionFile,
-  how: Pick<Played, 'storable' | 'touch' | 'pad'> & Readonly<Record<'online' | 'discord' | 'settled', boolean>>,
+  how: Pick<Played, 'touch' | 'pad'> & Readonly<Record<'online' | 'discord' | 'settled', boolean>>,
 ): Menu {
-  const { storable, online, discord, settled, touch, pad } = how;
+  const { online, discord, settled, touch, pad } = how;
   const over = resultOf(run);
   if (over) return over;
   switch (kind) {
     case 'foundry':
       return foundryMenu(profile, online);
     case 'account':
-      return { kind, storable, online, discord };
+      return { kind, online, discord };
     case 'commission':
       return {
         kind,

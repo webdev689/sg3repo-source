@@ -354,7 +354,6 @@ test("a commander Discord keeps the account of is asked a callsign alone, and Se
   const form = said.findLast((each) => each.kind === 'menu' && each.menu !== null);
   assert.deepEqual(form?.kind === 'menu' && form.menu, {
     kind: 'account',
-    storable: true,
     online: true,
     discord: true,
   });

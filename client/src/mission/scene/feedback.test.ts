@@ -60,7 +60,7 @@ test('suppression, interrupted sight, reload, death and Fletcher retire the atta
   for (const change of [
     { hp: 0 },
     { t: -0.01 },
-    { status: 'walk' },
+    { status: 'walk' as const },
     { wind: false },
     { rifle: { ...rifleman.rifle!, suppressed: 0.1 } },
     { rifle: { ...rifleman.rifle!, reloading: true } },
@@ -73,14 +73,14 @@ test('suppression, interrupted sight, reload, death and Fletcher retire the atta
 });
 
 test('the wrist and HUD wait for the full relay patrol without counting bodies', () => {
-  const body = { ...rifleman, hp: 0, status: 'death' };
+  const body = { ...rifleman, hp: 0, status: 'death' as const };
   assert.equal(relayGuard([body]), false);
   assert.equal(relayGuard([body, { ...rifleman, t: -0.2 }]), true);
   assert.equal(relayGuard([body, rifleman]), true);
 });
 
 test('hit confirmation follows the exact round even when the shoulder trail survives a later hit', () => {
-  const boss = { kind: 'bulwark', echo: [{ born: 1, was: 16 }, null, null] } as Host;
+  const boss = { kind: 'bulwark', echo: [{ born: 1, was: 16 }, null, null] } as unknown as Host;
   const event = { t: 1.1, hit: 1 - 5.2 * 0.1, host: [boss], hitKind: 'hit' as const };
   assert.equal(confirmed(event), 'weak');
   boss.shattered = 1;
