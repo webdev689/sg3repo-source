@@ -92,7 +92,7 @@ fn reaction(foe: &Enemy, gun: Gun, bearing: f64, across: f64, height: f64) -> (u
 }
 
 impl Run {
-    /// The same footprint as the induction deck in scene/world.ts. The raised cap
+    /// The same footprint as the induction deck in scene/effects.ts. The raised cap
     /// covers the soil. A shot through a moving joint uses that joint's deck.
     pub(crate) fn rifle_floor(&self, x: f64, z: f64) -> f64 {
         let dz = z + 101.;

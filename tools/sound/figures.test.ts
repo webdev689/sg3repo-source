@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { codeFiles, fingerprint } from './fingerprint.ts';
+import { codeFiles, drawnIn, fingerprint } from './fingerprint.ts';
 import { NOTED, type Heard, type Noted } from './heard.ts';
 import { TAKES } from './moments.ts';
 
@@ -23,8 +23,16 @@ test('the sound figures were measured on the sound as it stands', () => {
   );
 });
 
-test('a file that is only passed on by another counts as the sound’s code', () => {
-  assert.ok(codeFiles().includes('shared/loot.ts'), 'client/src/platform/loot.ts passes it on');
+test('a file counts as the sound’s code where another imports it or passes it on, and not for its types alone', () => {
+  const text = `import { play } from './play.ts';
+import type { Sound } from './sound.ts';
+export { bank } from './bank.ts';
+export type { Bank } from './types.ts';
+export * from './all.ts';
+export const later = () => import('./later.ts');
+import { readFileSync } from 'node:fs';`;
+  assert.deepEqual(drawnIn(text), ['./play.ts', './bank.ts', './all.ts', './later.ts']);
+  assert.ok(codeFiles().includes('client/src/page/score.ts'), 'and the bench draws in the score');
 });
 
 test('nothing measured reaches full scale, and each effect sounds', () => {
