@@ -27,8 +27,8 @@ The owner may change any of them.
 | Alloy a commander already has stays theirs | It was earned under the rules of its day |
 | The prices at the large screen stay as they are until missions pay | What a mission holds can be set to fit them |
 
-How much Alloy a mission holds and who gets it are in [[Missions Pay as Helldivers 2's Do]]. What it looks like is
-still open ([[What the Vessel Unlocks and Upgrades]]).
+How much Alloy a mission holds and who gets it are in [[Missions Pay as Helldivers 2's Do]]. Where it lies and how a
+find is marked are in [[The Economy]].
 
 Links: [[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]], [[Enemies in the Intro Rarely Drop Ammo]],
 [[Operations]], [[The Enemies]], [[The Vessel's Stations]], [[Game Design]],

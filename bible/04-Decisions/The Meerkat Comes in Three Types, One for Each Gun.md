@@ -37,4 +37,4 @@ Each is the owner's to change.
 
 Links: [[Game Design]], [[The Meerkat Is Slower Than the Panther and Larger Than It]],
 [[Vehicles Are Only Seen From Outside]], [[Vehicles Come Down From Orbit as the Meerkat Does]],
-[[What the Vessel Unlocks and Upgrades]]
+[[The Vessel's Stations]]
