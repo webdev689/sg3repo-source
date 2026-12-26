@@ -253,7 +253,7 @@ export class Stage {
     }
     if (kind === 'music') return [[[0, { kind: 'cue', name }]], 30];
     if (kind === 'rooms') {
-      MUSIC['only the room'] = { use: '', room: name, plays: 'room' };
+      MUSIC['only the room'] = { room: name, plays: 'room' };
       return [[[0, { kind: 'cue', name: 'only the room' }]], 12];
     }
     if (name === 'soldierFall') {

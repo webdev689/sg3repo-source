@@ -7,9 +7,23 @@ import sheet from './sounds.json' with { type: 'json' };
 /** A level in the sheet, dB, as the gain it is. */
 export const gainOf = (level: number): number => 10 ** (level / 20);
 
-export interface Sound {
+/** A row's notes to the tools: any of these on a sound, `use` alone on the rest. The game is built without them
+ *  (`vite.config.ts`), so no type of a row below has one. */
+export interface Note {
   /** What the player hears it for. */
   readonly use: string;
+  /** How loud the ear hears it, alone in the game's mix, LUFS: what `level` is set to give. This and the two below are
+   *  what the sound check holds its recording to (`tools/sound/figures.test.ts`), so another put in its place fits. */
+  readonly heard?: number;
+  /** The most seconds it may take to hit, where a slow swell suits it: any other hits at once. */
+  readonly hits?: number;
+  /** The most seconds it may last, where what it is heard with is over by then. */
+  readonly lasts?: number;
+  /** Its recording does not fit yet, and waits for the owner's pick on the sound board. */
+  readonly waits?: boolean;
+}
+
+export interface Sound {
   /** Its recording: the owner's Freesound pick of that name, or else the take of that name in the mixes. None where
    *  code builds the sound of several. */
   readonly recording?: string;
@@ -34,19 +48,10 @@ export interface Sound {
   readonly far?: boolean;
   /** The sounds that cut it short, each by name or by how its name begins (`fire*`). */
   readonly stoppedBy?: readonly string[];
-  /** How loud the ear hears it, alone in the game's mix, LUFS: what `level` is set to give. This and the two below are
-   *  what the sound check holds its recording to (`tools/sound/figures.test.ts`), so another put in its place fits. */
-  readonly heard?: number;
-  /** The most seconds it may take to hit, where a slow swell suits it: any other hits at once. */
-  readonly hits?: number;
-  /** The most seconds it may last, where what it is heard with is over by then. */
-  readonly lasts?: number;
   /** The grounds of the planets it is heard on, or `any` planet's: it is fetched only as a mission on one begins. */
   readonly on?: readonly Ground[] | 'any';
   /** The sound that plays where the planet's music, which it is made with, cannot be. */
   readonly standIn?: string;
-  /** Its recording does not fit yet, and waits for the owner's pick on the sound board. */
-  readonly waits?: boolean;
 }
 
 /** `table` with no names but its own, so none such as `constructor` is found in it. */
@@ -67,7 +72,7 @@ export const soundsOn = (ground?: Ground): string[] =>
   });
 
 /** What a sound the sheet does not name plays by. */
-const PLAIN: Sound = { use: '', level: 4.82 };
+const PLAIN: Sound = { level: 4.82 };
 
 /** The sheet's line for the sound `name`: a fitted gun's has no frame number there, and a blade's no maker. */
 export const soundOf = (name: string): Sound =>
@@ -75,7 +80,6 @@ export const soundOf = (name: string): Sound =>
 
 /** A sound inside a recorder's or a radio's line, as its script asks for it. */
 export interface Recorded {
-  readonly use: string;
   /** A `dialogue.` pick plays whole, at its own level. Any other is a short edit of the game's own sound. */
   readonly recording: string;
   /** Its length, seconds, which the caption's clock needs before the page fetches it. */
@@ -87,7 +91,6 @@ export const RECORDED: Readonly<Record<Take, Recorded>> = sheet.recorded;
 
 /** A scene's music. */
 export interface Cue {
-  readonly use: string;
   /** The room heard under it, of ROOMS. */
   readonly room: string;
   /** How loud, dB. */
@@ -120,7 +123,6 @@ export const MUSIC = bare<Cue>(sheet.music);
 
 /** A room's own sound, and how much of the effects it sends back as echoes. */
 export interface Room {
-  readonly use: string;
   readonly level: number;
   readonly echo: number;
   /** It is under the open sky, where the feet and the guns have their outdoor sounds. */

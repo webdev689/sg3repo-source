@@ -12,7 +12,7 @@ import { format, resolveConfig } from 'prettier';
 import { build } from 'vite';
 import { ART, type ArtName } from '../../../client/src/platform/art.ts';
 import { RECORDED, SOUNDS, type Take } from '../../../client/src/platform/soundSheet.ts';
-import type { Heard } from '../heard.ts';
+import { NOTED, type Heard } from '../heard.ts';
 import { openBench, type Page } from '../openBench.ts';
 import { servedAs, takesIn, type Offer, type Option } from './choices.ts';
 
@@ -92,8 +92,8 @@ async function fitted(page: Page, kind: Offer['kind'], name: string, option: Opt
       ...(others.length && { takes: fits.map((fit) => cents(fit.level - level)) }),
       ...(hits > AT_ONCE && { hits: Math.ceil(hits * 20) / 20 }),
     };
-    const most = SOUNDS[name]!.lasts ?? Infinity;
-    const wanted = SOUNDS[name]!.heard ?? fits[0]!.heard;
+    const most = NOTED[name]!.lasts ?? Infinity;
+    const wanted = NOTED[name]!.heard ?? fits[0]!.heard;
     for (const { hits, lasts, heard } of fits)
       console.log(
         id,
