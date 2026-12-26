@@ -3,6 +3,7 @@
 // The Keel uses the orbital view and the transit's streaks, so territory ink stays out. Whatever is finer than a screen
 // pixel here widens to one and dims as it does, or shows its mean: left finer, it winks as the world turns and the eye
 // moves. The streaks are not held to that: they are moving light for under four seconds.
+import { ORBIT } from './bridgeAxis.ts';
 import { WORLD_TILES } from './conquestWorlds.ts';
 
 export const BRIDGE_SKY = /* wgsl */ `
@@ -114,7 +115,7 @@ fn orbWarp(ray: vec3f, view: Pixel, time: f32) -> vec3f {
 // One planetary rotation is one horizontal unit. Keeping the high-frequency
 // layers in this frame avoids stretching the ground at the sides of a globe.
 fn orbBody(n: vec3f, world: i32, spin: f32) -> vec2f {
-  let pitch = select(select(0.085, -0.123, world == 5), 0.45, world == 0);
+  let pitch = select(select(${ORBIT.pitch.other}, ${ORBIT.pitch.nacre}, world == 5), ${ORBIT.pitch.raum}, world == 0);
   let up = n.y * cos(pitch) - n.z * sin(pitch);
   let south = n.z * cos(pitch) + n.y * sin(pitch);
   let axis = select(0.0, orbTau * 0.5, up < 0.0);
@@ -126,9 +127,13 @@ fn orbBody(n: vec3f, world: i32, spin: f32) -> vec2f {
 // The step between two such places, the short way round.
 fn orbStep(a: vec2f, b: vec2f) -> vec2f { let d = b - a; return vec2f(d.x - round(d.x), d.y); }
 
+// Start over Raum's rift coast and Nacre's archipelago.
+fn orbOffset(world: i32) -> f32 {
+  return select(select(0.0, 0.79, world == 0), -1.53, world == 5);
+}
+
 fn orbMaterial(body: Spot, world: i32, displacement: vec2f) -> vec4f {
-  // Start over Raum's rift coast and Nacre's archipelago.
-  let offset = select(select(0.0, 0.79, world == 0), -1.53, world == 5);
+  let offset = orbOffset(world);
   let coord = vec2f(0.5 + body.at.x + offset / orbTau, 0.5 + 2.0 * body.at.y) + displacement;
   let pixel = vec2f(fract(coord.x), saturate(coord.y)) * vec2f(512, 256);
   if (pixel.x < 0.5 || pixel.x > 511.5) { return planetMaterial(world, fract(coord.x), coord.y); }
@@ -271,13 +276,24 @@ fn orbGround(ray: vec3f, view: Pixel, center: vec3f, radius: f32, distance: f32,
     rgb += vec3f(1.0, 0.64, 0.26) * lights * detail;
   }
 
+  var light = vec3f(0.);
+  var clearing = 0.;
+  if (camera.strike.x > 0. || camera.growth[1].w > 0.) {
+    let span = min(.002, raySpan * distance / (radius * max(.04, -dot(normal, ray))));
+    let shift = changedGround(world,rgb,normal,body,relief,ridge,broad,day,span);
+    rgb = shift.land;
+    light = shift.light;
+    clearing = shift.open;
+  }
   if (weather.r > 0.0) {
     let cloudRadius = radius * 1.002;
     let top = orbSpot(ray, view, center, cloudRadius, world, spin);
     let clouds = orbWeather(top, weather.r, weather.g, time, day, detail);
-    let amount = clouds.a * select(1.0, 0.52, district);
+    let amount = clouds.a * select(1.0, 0.52, district) * (1. - clearing);
     rgb = mix(rgb, clouds.rgb, amount);
+    light *= 1. - .64 * amount;
   }
+  rgb += light;
   if (camera.focal.z > 0.0) { rgb = orbWound(rgb, normal, relief, ridge, time, camera.focal.z); }
   let facing = saturate(-dot(normal, ray));
   let haze = exp2(-10.5 * facing);
@@ -310,9 +326,9 @@ fn orbRings(ray: vec3f, view: Pixel, center: vec3f, radius: f32, axis: vec3f, ti
 
 fn bridgeSky(ray: vec3f, view: Pixel, world: i32, time: f32, ring: f32) -> vec3f {
   if (world < 0) { return orbSpace(ray, view, time); }
-  let center = vec3f(0., -cos(0.208), -sin(0.208));
-  let radius = 0.967;
-  let spin = time * 0.0008;
+  let center = windowCenter;
+  let radius = windowRadius;
+  let spin = camera.focal.w;
   var rgb = vec3f(0.);
   let axis = dot(center, ray);
   let tangent = sqrt(max(0.0, dot(center, center) - radius * radius));

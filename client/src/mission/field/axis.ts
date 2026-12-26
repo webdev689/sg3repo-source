@@ -25,10 +25,13 @@ export interface Axis {
   readonly power: number;
 }
 
+// The field and the bridge see the same mesh, through different projections.
+export type AxisDrawing = Pick<G, 'tri' | 'quad' | 'rod' | 'glow'>;
+
 type Turned = (r: number, a: number, h: number) => V;
 
 /** A long crystal from `foot` to `tip` through its widest ring, in `n` faces, a lit seam down every third edge. */
-function needle(g: G, at: Turned, r: number, belly: number, tip: number, n: number, spin: number) {
+function needle(g: AxisDrawing, at: Turned, r: number, belly: number, tip: number, n: number, spin: number) {
   const ring = (k: number, h: number, twist = 0) =>
     Array.from({ length: n }, (_, i) => at(r * k * (i % 2 ? 0.74 : 1), spin + twist + (i * tau) / n, h));
   const rows = [
@@ -50,7 +53,7 @@ function needle(g: G, at: Turned, r: number, belly: number, tip: number, n: numb
 }
 
 /** One of the blades round its light: a curved wall of crystal that stands away from it as it opens. */
-function blade(g: G, at: Turned, a: number, open: number, high: number) {
+function blade(g: AxisDrawing, at: Turned, a: number, open: number, high: number) {
   const steps = 9;
   const edge = (k: number, side: number): V => {
     const lift = (k - 0.42) * high;
@@ -76,7 +79,16 @@ function blade(g: G, at: Turned, a: number, open: number, high: number) {
 const min01 = (v: number) => cl(v);
 
 /** A broken ring of shards round it, tilted and turning on its own. */
-function halo(g: G, core: Point, r: number, n: number, tilt: number, turn: number, open: number, size: number) {
+function halo(
+  g: AxisDrawing,
+  core: Point,
+  r: number,
+  n: number,
+  tilt: number,
+  turn: number,
+  open: number,
+  size: number,
+) {
   const [ct, st] = [cos(tilt), sin(tilt)];
   for (let i = 0; i < n; i++) {
     // A gap or two in it: it was never whole.
@@ -114,7 +126,7 @@ function halo(g: G, core: Point, r: number, n: number, tilt: number, turn: numbe
 }
 
 /** Draws it at `t`. Under reduced motion nothing in it turns or beats. */
-export function drawAxisBody(g: G, { x, y, z, open, power }: Axis, t: number, steady: boolean) {
+export function drawAxisBody(g: AxisDrawing, { x, y, z, open, power }: Axis, t: number, steady: boolean) {
   const clock = steady ? 0 : t;
   const turned =
     (flip: 1 | -1): Turned =>
@@ -154,7 +166,14 @@ export function drawAxisBody(g: G, { x, y, z, open, power }: Axis, t: number, st
 }
 
 /** The strike from its foot to the ground at `floor`: `force` 0 to 1. */
-export function drawAxisBeam(g: G, { x, y, z }: Axis, floor: number, force: number, t: number, steady: boolean) {
+export function drawAxisBeam(
+  g: AxisDrawing,
+  { x, y, z }: Axis,
+  floor: number,
+  force: number,
+  t: number,
+  steady: boolean,
+) {
   if (force <= 0) return;
   const beat = steady ? 1 : 0.88 + 0.12 * sin(t * 47);
   const foot = y - ROOT;

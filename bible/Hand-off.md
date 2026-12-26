@@ -74,7 +74,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The owner has played the intro, and missions with a Company, one of them on Grim, and a player has driven a called
   Panther. No one has said yet how these are in a person's hands: the finale since its films were made anew, the strikes
   and the other vehicles, breaking buildings, enemies who climb or hold the jobs, planning a mission at the console, the
-  later sounds, or anything on a phone or a pad. Each note's Limits say what it was tried with instead.
+  Axis outside the bridge's windows with a guest aboard, the later sounds, or anything on a phone or a pad. Each note's
+  Limits say what it was tried with instead.
 - Two people from two homes, Firefox past the opening, Safari on a phone, the desktop app beyond Linux, and Discord
   itself for sign-in and roles.
 - The war's, Conquest's and the pay's numbers with real players.

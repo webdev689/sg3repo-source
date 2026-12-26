@@ -9,6 +9,9 @@ code:
   - client/src/gpu/bridge.ts
   - client/src/gpu/bridgeShader.ts
   - client/src/gpu/bridgeSky.ts
+  - client/src/gpu/bridgeAxis.ts
+  - client/src/mission/keel/axis.ts
+  - client/src/game/warp.ts
   - client/src/game/homecoming.ts
   - client/src/mission/scene/fieldUnit.ts
   - client/src/mission/scene/hud.ts
@@ -32,7 +35,27 @@ independent. The field lays moving ash over the moon. The city uses the cloud ma
 Iron Vow's windows use the commander's camera and saved planet. The bridge draws the Conquest globe below the ship. The
 same sky catalog supplies the moons and visible siblings beyond its limb. Other players' vessels hang in front of it
 ([[The Shared Orbit]]). The star field alone covers an unknown orbit. The lighting and cloud motion are visual effects.
-There is no running orbital clock.
+The neighbouring bodies keep their catalog bearings.
+
+## The Axis through the bridge windows
+
+When [[The War]] places the Axis over the vessel's planet, the commander can watch it from the deck.
+Guests see their host's orbit. The needle, blades, rings and beam come from [[The Intro's Finale]].
+The first blast falls four seconds into the assault. Every sixteen seconds the rings fold, the needle
+shifts to another bearing and a trace of light hangs over the old site. The shock opens the cloud cover
+before the red crystal and flesh spread. The deck, crew and other vessels can obscure the view.
+
+The deck follows the war clock through arrival and return visits. Joining an ongoing assault shows the
+current strike. The latest marks cool as the ground rotates. The three visible strike sites are staged
+for the windows. They do not select targets or decide ownership.
+
+Lasting growth follows the chart's region sites. A Lattice advance past the opening line brings the
+first veins. Held ground stays transformed after departure, even on a later visit. A successful defence
+removes the incursion and taking a region back clears its growth. Watching does not advance the war.
+
+The Axis waits without firing once the last assault closes, until it leaves. An expired report cannot
+award ground. There are no live attacks during travel. Reduced motion holds a quiet pose. The scripted
+burn on Raum remains part of the film.
 
 ## Chart and regions
 

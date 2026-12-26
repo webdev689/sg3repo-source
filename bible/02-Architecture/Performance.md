@@ -94,6 +94,10 @@ The deck with 49 other vessels around the planet, on the same machine: its frame
 which is within the spread between two runs, and the game thread's part 0.45 ms against 0.41. Drawing one vessel's
 picture took the thread about 30 ms, once for each.
 
+The Axis outside the bridge's windows, drawn the same way at 768×432 and from beside the glass: with no war to show, a
+frame took what it had taken, 0.44 to 0.45 s against 0.42 to 0.46. During a strike it took 0.46 to 0.53 s, and with the
+land held 0.45 to 0.53. No real graphics card has timed it.
+
 A mission recorded with three players, drawn again on the same machine with nothing sent to its software GPU:
 
 | | Before | After |
