@@ -32,10 +32,11 @@ pub(crate) struct Well {
 impl Well {
     pub(crate) fn write(self, out: &mut Writer<'_>) {
         out.open("well", "{");
-        for (key, value) in [("x", self.x), ("z", self.z), ("born", self.born), ("next", self.next), ("radius", REACH)]
-        {
+        for (key, value) in [("x", self.x), ("z", self.z), ("born", self.born)] {
             out.number(key, value);
         }
+        out.unseen(|out| out.number("next", self.next));
+        out.number("radius", REACH);
         out.number("until", self.born + LASTS);
         out.close("}");
     }
