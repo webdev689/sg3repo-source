@@ -6,8 +6,9 @@ import { Frames, FromRoomBody, Ground, Rally as Rallied, Stretch } from '../../g
 import { Say as Said, ToRoom, ToRoomBody, Turns } from '../../generated/messages/ts/to_room.ts';
 import { type ArmoryChoice, FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
 import { commandRecord } from '../../shared/crew/commandRecord.ts';
-import { going, type Muster, muster } from '../../shared/crew/muster.ts';
+import { going, type Muster, mustered } from '../../shared/crew/muster.ts';
 import { openingRecruit } from '../../shared/crew/recruitRoster.ts';
+import { recruitFile } from '../../shared/crew/recruitSave.ts';
 import { crewKeys, fieldRecord, type Starfarer, starfarerRecord } from '../../shared/crew/starfarer.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { type FlownGround, type Rally, type Say, sayOf, type Soldier } from '../../shared/rooms/rally.ts';
@@ -62,8 +63,9 @@ export function arrivedOf(saved: string | null, now: number) {
       setItem: () => undefined,
     };
     try {
-      crew = muster(() => store, alias, now);
-      wins = commandRecord(JSON.parse(held), alias)?.wins ?? 0;
+      const { crew: kept } = recruitFile(() => store, alias);
+      crew = kept && mustered(kept, now);
+      wins = commandRecord(kept, alias)?.wins ?? 0;
     } catch (error) {
       console.error('A crew could not be read, and its commander goes without it:', error);
     }

@@ -58,6 +58,9 @@ import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import type { PanelCue } from './panelSound.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 
+/** The longest wait for somebody to be back on duty, milliseconds: one past 24 days would not wait at all. */
+const WAIT_MOST = 3_600_000;
+
 /** Who stood on the pads the last time, for the commander whose they are. */
 interface Left {
   readonly commander: string;
@@ -198,20 +201,28 @@ function openBriefing(
     const many = everyone(menu, aboard, mine(), spots()).filter(Boolean).length;
     fill(get('#brPlan'), planPanel(kind, level, map && drop && landingRead(map, drop), many, war?.perks));
   }
-  /** Reads the crew as it is now, and stands on the pads whoever stood there, or else its own squad. */
-  function readCrew() {
+  let rested: ReturnType<typeof setTimeout> | undefined;
+  /** Reads the crew as it is now, and again as the next of it is back on duty. Whoever stood on the pads stands there,
+   *  or else its own squad. Where only somebody's `rest` is over, the pads stay as the player has them, unless nobody
+   *  could go before. */
+  function readCrew(rest = false) {
+    const time = crewed.now();
     let now: Muster | null;
     try {
-      now = muster(crewed.open, menu.commander, crewed.now());
+      now = muster(crewed.open, menu.commander, time);
     } catch {
       return;
     }
-    const was = aboard ? pads.on : menu.squad.length ? menu.squad : left?.on;
+    clearTimeout(rested);
+    const back = Math.min(...(now?.crew ?? []).flatMap((one) => one.back ?? []));
+    if (back < Infinity) rested = setTimeout(readCrew, Math.min(back - time, WAIT_MOST), true);
+    const was = aboard ? pads.on : menu.squad.length ? menu.squad : left?.on,
+      stay = rest && aboard?.crew.some(({ unfit }) => !unfit);
     aboard = now;
-    if (now) pads = padsOf(now, was?.some(Boolean) ? was : undefined);
+    if (now && !stay) pads = padsOf(now, was?.some(Boolean) ? was : undefined);
     if (step) crew();
     foot();
-    tell();
+    if (!stay) tell();
   }
   /** Who stands on the player's pads, those they have in no fuller Company too. */
   const chosen = () => (aboard ? pads.on.filter((id) => id !== null) : []);
@@ -506,6 +517,7 @@ function openBriefing(
     },
     dispose() {
       closed.abort();
+      clearTimeout(rested);
       unwatch();
       resized.disconnect();
       cancelAnimationFrame(due);

@@ -176,6 +176,26 @@ test('the accounts are told whose intro each had, and from when to when their pa
   );
 });
 
+test('whoever is back on duty while the squad waits at the pads goes with it, though the page says nothing new', async () => {
+  const hers = crewOf(2, 'Harrow'),
+    [lead, hurt] = idsOf(hers);
+  hers.have((crew) => void (crew.soldiers[1]!.recoveryUntil = now + 60_000));
+  const { arrives, pass, time } = pads({ ada: hers }),
+    ada = await arrives('ada', { flight: HOLD, squad: [lead!, hurt!] }),
+    ben = await arrives('ben');
+  const seen = () => ben.rally!.commanders[0]!.squad.length;
+  time.now += 59_000;
+  pass(1.1);
+  assert.equal(seen(), 1);
+  time.now += 1000;
+  pass(1.1);
+  assert.equal(seen(), 2, 'the rest see them too');
+  for (const page of [ada, ben]) page.says({ ready: true });
+  pass(3.2);
+  const { soldiers } = JSON.parse(ada.rally!.start!.manifest) as { soldiers: { id: string }[] };
+  assert.equal(soldiers.length, 3);
+});
+
 test('whoever was on a mission goes on the next as it left them, and not before that is known', async () => {
   const hers = crewOf(2, 'Harrow');
   const { arrives, pass, over, kept, accounts } = pads({ ada: hers });

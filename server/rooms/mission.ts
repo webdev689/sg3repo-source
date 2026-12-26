@@ -7,7 +7,7 @@
 
 import { FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
-import type { Muster } from '../../shared/crew/muster.ts';
+import { type Muster, mustersAt } from '../../shared/crew/muster.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import {
@@ -531,6 +531,13 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       const was = JSON.stringify(commander.say),
         before = bound(commander);
       const say = (commander.say = heard);
+      const crew = commander.crew && mustersAt(commander.crew, now());
+      if (crew !== commander.crew) {
+        // Somebody is back on duty, though the page may say no more than it did.
+        commander.crew = crew;
+        commander.goers = goersOf(commander, say.squad);
+        news();
+      }
       if (JSON.stringify(say) === was) return ANSWER.taken;
       commander.goers = goersOf(commander, say.squad);
       if (bound(commander)) flown!.left.delete(seatOf(commander));

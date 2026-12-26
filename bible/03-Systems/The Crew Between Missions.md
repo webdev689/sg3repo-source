@@ -85,4 +85,5 @@ The crew's file keeps the last 12 missions in full, and only the totals of those
 
 - The intro sends no hired Starfarer, and a mission flown with no account is run by no room. Neither hurts, promotes or
   loses anyone.
-- A Starfarer off duty stays in the squad behind those who are fit, and cannot be put on a pad (`muster.ts`).
+- A Starfarer off duty stays in the squad behind those who are fit, and cannot be put on a pad (`muster.ts`). Once
+  they are back they can be, with the briefing still open: its page and the room each judge it as time goes by.

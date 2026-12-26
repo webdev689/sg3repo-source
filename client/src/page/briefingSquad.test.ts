@@ -28,6 +28,7 @@ const crewOf = (squad: string[]): Muster => ({
       person: { ...record, id, call: `Call ${id}` },
       gun: id === 'c' ? null : { foundry: 'Dorset', variant: i, sight: 0 },
       held: id === 'c' ? null : `g${i}`,
+      back: id === 'b' ? 1 : null,
       unfit: id === 'b' ? 'Recovering' : id === 'c' ? 'No weapon' : null,
     };
   }),
