@@ -17,6 +17,7 @@ use alloc::vec::Vec;
 pub(crate) mod ground;
 mod near;
 mod spots;
+mod spread;
 mod trail;
 mod way;
 

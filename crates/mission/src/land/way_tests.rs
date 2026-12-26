@@ -1,6 +1,8 @@
 //! The ways across rolling ground with a walled yard in the middle: what opens them, and what stands in them.
-use super::super::{BODY, Land, STEP, ground};
-use crate::maths::Random;
+use super::super::{BODY, Land, STEP, ground, near};
+use super::{HERE, Heap, NONE, Road, STEPS, Way};
+use crate::maths::{Random, hypot};
+use core::cmp::Reverse;
 use std::vec::Vec;
 
 /// 80 m of ground, a sample each metre, with a yard of breakable walls round the place, rails across the way to it, a
@@ -22,7 +24,7 @@ fn yard() -> Land {
         north: -40,
         side: 81,
         height: &|x, z| 12. + 0.4 * libm::sin(x * 0.2) + 0.3 * libm::cos(z * 0.17),
-        flags: &|x, z| u8::from(crate::maths::hypot(&[x - 6., z - 5.]) < 3.),
+        flags: &|x, z| u8::from(hypot(&[x - 6., z - 5.]) < 3.),
         sides: &[(0., 40.), (90., 40.), (180., 40.), (270., 40.)],
         solids: &solids,
     });
@@ -69,7 +71,7 @@ fn a_straight_walk_is_one_a_body_can_take_every_step_of() {
             })
         };
         let straight = land.straight(from, to, 0.3);
-        let water = |[x, z]: [f64; 2]| crate::maths::hypot(&[x - 6., z - 5.]) < 16.;
+        let water = |[x, z]: [f64; 2]| hypot(&[x - 6., z - 5.]) < 16.;
         if walks(0.32) && !(water(from) || water(to)) {
             assert!(straight, "nothing stands between {from:?} and {to:?}");
             clear += 1;
@@ -109,16 +111,71 @@ fn whoever_walks_where_it_leads_gets_there_round_every_corner() {
         walked += 1;
         let there = (0..2000).any(|_| {
             let Some(to) = land.toward(at[0], at[1]) else { return true };
-            let gap = crate::maths::hypot(&[to[0] - at[0], to[1] - at[1]]);
+            let gap = hypot(&[to[0] - at[0], to[1] - at[1]]);
             let step = if gap > 0.06 { 0.06 / gap } else { 1. };
             let next = [at[0] + (to[0] - at[0]) * step, at[1] + (to[1] - at[1]) * step];
             // Nothing helps them along a wall.
             if land.free(next[0], next[1], crate::foes::navigation::RADIUS) {
                 at = next;
             }
-            crate::maths::hypot(&at) < 2.5
+            hypot(&at) < 2.5
         });
         assert!(there, "from {from:.1?} they stand at {at:.2?}");
     }
     assert!(walked > 200, "only {walked} set out");
+}
+
+#[test]
+fn a_road_takes_the_very_steps_a_heap_finds_where_many_are_as_short() {
+    let land = yard();
+    for (to, near) in [([0., 0.], 1.5), ([30., 31.], 4.), ([-39., 12.], 13.), ([2., -15.], 3.), ([400., 0.], 1.)] {
+        let Road(road) = land.road(to, near);
+        let samples = road.steps.len();
+        let mut plain = Way { next: vec![NONE; samples], cost: vec![u32::MAX; samples], steps: road.steps.clone() };
+        let mut heap = Heap::new();
+        for at in (0..samples).filter(|&at| road.steps[at] != 0) {
+            let [x, z] = land.place(at);
+            if hypot(&[x - to[0], z - to[1]]) <= near {
+                (plain.next[at], plain.cost[at]) = (HERE, 0);
+                heap.push(Reverse((0, at)));
+            }
+        }
+        plain.mend(&land, heap);
+        assert!(plain == *road, "to {to:?}");
+    }
+}
+
+#[test]
+fn a_walk_to_a_soldier_is_the_shortest_there_is_up_to_every_edge_of_the_ground() {
+    let mut land = yard();
+    let out = (near::REACH / land.step) as usize;
+    for at in [[0., 0.], [-39., 3.], [39., 38.], [5., -38.], [-20., 39.], [17., 0.], [37., -39.]] {
+        let root = land.nearest(at[0], at[1]);
+        let within = |sample: usize| {
+            [(root % land.across, sample % land.across), (root / land.across, sample / land.across)]
+                .iter()
+                .all(|&(root, at)| (root.saturating_sub(out)..root.saturating_sub(out) + 2 * out + 1).contains(&at))
+        };
+        // Every sample asks those a step off it, until none has anything nearer to say.
+        let mut cost = vec![u32::MAX; land.across * land.along];
+        for door in land.doors(at) {
+            cost[door] = 0;
+        }
+        let mut before = Vec::new();
+        while before != cost {
+            before.clone_from(&cost);
+            for from in (0..cost.len()).filter(|&from| within(from)) {
+                for (_, &(dx, dz, price)) in STEPS.iter().enumerate().filter(|&(step, _)| land.way.leads(from, step)) {
+                    let to = land.step_from(from, dx, dz).filter(|&to| within(to));
+                    cost[from] = cost[from].min(to.map_or(u32::MAX, |to| cost[to].saturating_add(price)));
+                }
+            }
+        }
+        land.nears = [const { None }; 4];
+        assert!(land.chart(0, at));
+        for (sample, &tenths) in cost.iter().enumerate() {
+            let far = if tenths == u32::MAX { f64::INFINITY } else { f64::from(tenths) * 0.1 * land.step };
+            assert!(land.walk_to(0, land.place(sample)) == far, "from {sample} to {at:?}");
+        }
+    }
 }
