@@ -30,7 +30,7 @@ upright, or fills the screen ([[Every Screen Size and Mobile From the Start]]). 
 | Call | Where |
 |---|---|
 | The picture always holds the whole 768×432: 432 high on a screen wider than 16∶9, 768 wide on a narrower one, so a 4∶3 tablet's HUD fits rather than overlapping | `client/src/mission/scene/screen.ts` |
-| The title's poster and the opening film cover the screen, cut by at most 7.5% of their height at the top and the bottom or 5% of their width at each side, so the film's captions, the logo and its start stay whole; a soft, dim copy of the picture fills what is left, in place of the bars the owner saw ("I notice the title screen has black bars on each side") | [[The Hollow Orbit's Parts]], [[The Opening]] |
-| The menus are sized by the screen's height, never wider than the screen | [[The Hollow Orbit's Parts]] |
+| The title's poster and the opening film cover the screen, cut by at most 7.5% of their height at the top and the bottom or 5% of their width at each side, so the film's captions, the logo and its start stay whole; a soft, dim copy of the picture fills what is left, in place of the bars the owner saw ("I notice the title screen has black bars on each side") | [[The Screen and the Menus]], [[The Opening]] |
+| The menus are sized by the screen's height, never wider than the screen | [[The Screen and the Menus]] |
 
-Links: [[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[The Hollow Orbit's Parts]]
+Links: [[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[The Screen and the Menus]]

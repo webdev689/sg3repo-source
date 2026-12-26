@@ -33,7 +33,7 @@ What the squad sees while one of them is not ready is among Claude's calls in
 each puts on its map, are in [[The Whole Company Is Told of a Mission and Marks Where to Land]].
 
 The game already settles three things this note first listed as open. Support is called in from the wrist and lands by
-beacon ([[The Hollow Orbit's Parts]]), and that carries over to every mission
+beacon ([[Ordnance]]), and that carries over to every mission
 ([[The Intro Stays Contained, and Its Systems Carry Over]]). Other players join through a Company of up to four
 ([[Friends and Companies]]). A soldier carries the five slots of the [[Game Design]].
 

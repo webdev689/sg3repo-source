@@ -51,6 +51,11 @@ expanded wreck, approach cues and search team records, with the owner's Freesoun
 sound has none ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). See [[First Contact]]
 for the path through the wreck and [[Checking the Stargrim Builds]] for the original intake.
 
+Notes of their own hold [[The Soldier's Body and Moves]], [[The Screen and the Menus]],
+[[The Score and the Sounds]] and [[The Keel and Its Galaxy Map]]. How the world is drawn is in [[GPU Drawing]], the
+loop in [[The Game Thread]], how soldiers fall in [[The Enemies]], and the arrival over Raum and the city after it in
+[[Sol Court Market Walk]].
+
 ## The first deployment
 
 The room rolls the Starfarer once at account confirmation and saves the seed in the version 3 file
@@ -91,7 +96,8 @@ The final confirmation makes the pledge permanent. The room keeps the background
 foundry in `Act::Pledge` at Pledge, and records the faction on the commander's profile. The local
 recruit desk gives the returning Starfarer a free berth, a squad place and the foundry's standard
 carbine. Their identity, service and personal kills carry over. Demonstration weapons stay in the
-preview, and the pledge grants no additional perks. The last film leads to the first flight over Raum.
+preview, and the pledge grants no additional perks. The last film leads to the first flight over Raum
+([[Sol Court Market Walk]]).
 
 [[The Commander Slots]] covers returning commanders. Files without `intro` keep the old creator
 and path-based weapon, including a partially completed story. Drills stay separate.
@@ -113,15 +119,17 @@ personal fire and their own support strikes. Service points follow the existing 
   seconds to attempt a revive. Releasing the control or walking out of reach clears the timer.
   The view stays under player control and the passage opens for movement as soon as the hold finishes.
   The scripted loss spends no shared charge. Only the
-  completed rescue persists as `rescueDone`. The same clock drives the two-person rig,
-  the aperture, the voices and the sound in the bay, where Hale's breathing is a recording
-  ([[Hale's Breathing Is the Recorded Breath, and Quieter]]). The carrying atlas comes from the 1.84.0 master
-  through `tools/stargrim/derive_rescue.py`.
+  completed rescue persists as `rescueDone`. The same clock drives the two-person rig
+  ([[The Soldier's Body and Moves]]), the aperture, the voices and the sound in the bay, where Hale's
+  breathing is a recording ([[Hale's Breathing Is the Recorded Breath, and Quieter]]). The carrying atlas
+  comes from the 1.84.0 master through `tools/stargrim/derive_rescue.py`.
 - **Raum** (`mission/field/`), the planet's exterior: its static batch cached and built from the reference's seed, the
   convoy and the smoke by the camera, the strike's clock, and two atlases from [[The Art]]. Held call for call and
   pixel for pixel until #56, which added a broken drive and deck frames outside the relay apron
   (`mission/field/wreckage.ts`) and varied the flight and convoy paths.
+  For the system, observer and horizon rules, see [[Location Skies]].
 - **The relay field** uses a Dorset detachment for this encounter. The survey patrols are scenery.
+  The wreck and the Bulwark keep their own enemy sets.
   At the wreck exit the mission takes over sixteen soldiers, adds twelve guards per relay and sends three
   counterattacks of twenty, twenty-eight and forty, Light, Heavy and Scout ([[The Enemies]]).
   Sighting reports expire. A soldier keeps his firing distance
@@ -134,6 +142,7 @@ personal fire and their own support strikes. Service points follow the existing 
   Fletcher tracks the remaining shooters until muzzle release. Its strike points stay fixed for as long as the yard is
   there. One stereo pass follows all 60 releases and impacts. The HUD and wrist mark the ring's inner circle during
   the flyover. The fight cuts the ring's coils, and the finale begins ([[The Intro's Finale]]).
+  Death of the local player resets the encounter when the checkpoint reloads.
 - **The Flicker** is a ranged Husk ([[The Enemies]]). One, a Minor, waits by the specimen glass on the way to the
   archive. The first descent past the bend cues the commander. The Flicker fires a harmless shot at the glass, shifts
   across the aisle, then tracks the player. The player can shoot throughout the introduction. Three hits in one charge
@@ -179,14 +188,10 @@ personal fire and their own support strikes. Service points follow the existing 
   scripted run flies the vault practice after the campaign, so its fingerprint covers the brood, the roar and both
   deaths; tests hold the poses, clips and clock to the three tables. The awakening stays v3.3.1's.
 
-## Earlier comparison limits
+## Limits
 
 - Where the Bulwark v3.3 differs from v3.3.1 outside its encounter, v3.3.1 stays: the gate opens 2.9 s after the
   death (v3.3 opens it at once). The boss's caption also comes from v3.3.1. The
   awakening ends on v3.3.1's page and the fight starts on v3.3's, in the same view: the body visibly changes there.
   Beside v3.3's own vault page, the brood, the roar and the right-first death land within a few hundredths of a
   second of it; the two were not compared pixel for pixel.
-
-For the system, observer and horizon rules, see [[Location Skies]].
-
-The playable intake and current route are described in [[First Contact]].

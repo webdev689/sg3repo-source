@@ -51,5 +51,5 @@ Each is the owner's to change.
 | Equipping a weapon another Starfarer carries | The two trade weapons, so no one is left without one |
 | What equipping costs | Nothing |
 
-Links: [[The Vessel's Stations]], [[The Hollow Orbit's Parts]], [[The Shared Vessel]], [[Game Design]],
+Links: [[The Vessel's Stations]], [[The Keel and Its Galaxy Map]], [[The Shared Vessel]], [[Game Design]],
 [[An Item Says What It Does Anywhere, and the Wallet Is the Commander's]]

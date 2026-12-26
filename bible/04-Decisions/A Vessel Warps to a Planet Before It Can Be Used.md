@@ -31,5 +31,5 @@ The galaxy map opened any planet's globe from anywhere, and the vessel never lef
 
 The warp plays the transmat's sound until the owner picks one for it.
 
-Links: [[Sol Court Is Reached Only From Raum]], [[The Vessel's Stations]], [[The Hollow Orbit's Parts]],
+Links: [[Sol Court Is Reached Only From Raum]], [[The Vessel's Stations]], [[The Keel and Its Galaxy Map]],
 [[The Shared Orbit]], [[The Shared Vessel]], [[Operations]]

@@ -16,9 +16,9 @@ all of it fits a screen of any shape.
 ## How it works
 
 - **The scenes, effects and HUD** (`mission/scene/`), `paint.js` and its companions line for line: the cameras, the
-  world through `G`, and the 2D layer over it. `frame.ts` holds what the reference's globals held; `paint(frame)`
-  returns what the page shows. Held call for call on 6,194 run states, and pixel for pixel on the same kind of
-  canvas.
+  world through `G` ([[GPU Drawing]]), and the 2D layer over it. `frame.ts` holds what the reference's globals held;
+  `paint(frame)` returns what the page shows. Held call for call on 6,194 run states, and pixel for pixel on the same
+  kind of canvas.
 - **Field prompts** (`scene/prompt.ts`) share one plate, the command strip's bevel with a raised key. A line is written
   as the wrist writes it, `E   Resupply · Health + frags`; `hud.ts#hint` places it between the loadout and the right
   thumb's controls. The rescue, the deck's first tips and the city directory draw theirs with the same plate

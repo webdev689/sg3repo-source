@@ -23,4 +23,4 @@ Replaced by [[Firing Shakes the View a Little Less, the Gatling Least]].
 | The share of the firing kick the view keeps from the hip | 40% |
 | The share it keeps aimed down the sights | 80% |
 
-Links: [[The Hollow Orbit's Parts]]
+Links: [[The Soldier's Body and Moves]]

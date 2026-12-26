@@ -34,5 +34,5 @@ What starts on the beat already keeps its place: [[A Passage's Music Starts on t
 [[The Bulwark's Music Comes In and Out on the Beat]] and
 [[The Sky's Music Starts Over After Each Skirmish, as Before]].
 
-Links: [[The Hollow Orbit's Parts]], [[The Planets' Music Is as Full as the Soundtrack]],
+Links: [[The Score and the Sounds]], [[The Planets' Music Is as Full as the Soundtrack]],
 [[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]]

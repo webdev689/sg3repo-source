@@ -10,8 +10,10 @@ code:
 ---
 # Sol Court Market Walk
 
-The city in [[The Hollow Orbit's Parts]] still enters through `game/homecoming.ts`. Use the same game worker,
-arrival clock, camera, crew, navigation, occlusion and WebGPU renderer for a walk after deploying or in a local review.
+The end of the mission ([[The Hollow Orbit's Parts]]) hands the ship to Homecoming. The arrival flight, transfer and
+walkable Sol Court share the same game worker (`game/homecoming.ts`, `game/homeRoute.ts`, `game/homeInput.ts`). Use it,
+with the same arrival clock, camera, crew, navigation, occlusion and WebGPU renderer, for a walk after deploying or in a
+local review.
 
 ## Finding a destination
 
@@ -29,38 +31,18 @@ helps the player face the speaker, then gives way to the regular interaction pro
 line of sight still determine who can answer.
 
 Online, up to 16 players share the city and see each other walk it ([[The Shared City]]).
+The other commanders in the city stand and walk in it on the crew rig, each under a plate with their name, level and
+title (`game/commanderPlates.ts`, `game/courtActors.ts`, `gpu/courtFigures.ts`, `gpu/courtSight.ts`), as the room says.
 
 Use P, Escape, Start or Pause to open the Commander tab. Social has the current instance roster and the player's
 friends ([[Friends and Companies]]). A first visit retains the completed meeting behind the menu. A later visit
 retains the vessel checkpoint. Follow [[Stargrim UI Consistency Law]] for tab availability. Hold N, Y or Vessel to
 leave. Returning to Sol Court starts a fresh walk with no marked destination.
 
-## Return to Raum
-
-The end of the mission hands the ship to Homecoming. The arrival flight, transfer and walkable Sol Court share
-the same game worker (`game/homecoming.ts`, `game/homeRoute.ts`, `game/homeInput.ts`). Four faction districts open off
-the court, each built in `gpu/districts.ts` and the `gpu/district*.ts` beside it. Each envoy works behind the original
-desk at the end of the district street. The four workshops face their gates. Open promenades with benches and planting
-take their former places beside the square. High Market's west row
-houses the Black Market and Convenience Market, with the Armory and Tailor across the memorial in the east.
-The sellers and envoys use the same conversation camera and inspection controls. The Armory checks
-the commander's pledge before showing or selling weapons. The Black Market sells throwables.
-Only these eight staffed counters and the commander's own gathering take an interaction (`game/courtResidents.ts`).
-`gpu/courtLife.ts` assigns each original local once. Sixteen civilians work around the square and four more
-in each district. Each faction posts four uniformed staff alongside its envoy. Four people work along the
-north span and lookout. Six more civilians rest on the original garden benches, promenade seats and orchard rim.
-With the four market sellers the scene has 66 people before the commander's party.
-`game/courtCrowd.ts` samples each track once per frame for the actor, contact shadow and incidental speech.
-See [[Sol Court Market Walk]] for the shift assignments, counter bindings, daily display source and remaining room work.
-
-Online, the other commanders in the city stand and walk in it on the crew rig, each under a plate with their name,
-level and title (`game/commanderPlates.ts`, `game/courtActors.ts`, `gpu/courtFigures.ts`, `gpu/courtSight.ts`), as the
-room says ([[The Shared City]]). The route to each district (`game/courtGuide.ts`) leads the compass's pin
-([[Sol Court Market Walk]]).
+## Arriving and boarding
 
 The first flight shows the commissioned vessel's name, colors, pattern and confirmed insignia on the
 orbital carrier. The separate Kestrel shuttle takes the commander down to Arrivals automatically.
-Walk between the markets, lookout and districts. The envoys read the pledge for recruitment.
 Hold N for 1.25 seconds anywhere in Sol Court to board the named vessel. Hold N again on the deck to transmat back
 to Arrivals. On a pad, hold Y. On touch, hold the destination button. Each trip requires a fresh hold
 (`game/travelHold.ts` and `game/boardHold.ts`). Releasing early cancels it.
@@ -84,7 +66,7 @@ At a desk the dialogue button shows the line number and total. Both use Large Ca
 
 ## Walk the city
 
-Keep the memorial in sight from Arrivals. The two market rows face each other across it.
+Keep the memorial in sight from Arrivals. High Market's two rows face each other across it.
 
 | Row | Seller | Goods |
 | --- | --- | --- |
@@ -95,6 +77,10 @@ Keep the memorial in sight from Arrivals. The two market rows face each other ac
 
 ## From the square to each faction
 
+Four faction districts open off the court, each built in `gpu/districts.ts` and the `gpu/district*.ts` beside it.
+The four workshops face their gates. Open promenades with benches and planting take their former places beside the
+square.
+
 From Arrivals, face the memorial. Follow the painted line through each covered gate. You can see the faction
 hall down the street. The original counter and the named envoy are inside, about 40 metres past the gate.
 
@@ -104,6 +90,8 @@ hall down the street. The original counter and the named envoy are inside, about
 | Far right, Slip Exchange | Pump rows, the weigh house and return manifold | Ren Ishii at Jovian Syndicate |
 | Near left, The Terraces | Seed trays, cisterns and the aqueduct | Mara Solis at Saturnian Collective |
 | Near right, Bastion Row | Watch towers, gallery and drill ground | Orin Vale at Dorset Consortium |
+
+Only these eight staffed counters and the commander's own gathering take an interaction (`game/courtResidents.ts`).
 
 The workshop is the original part from the published `raum/scene` asset. `gpu/districtAlley.ts` gives the hall
 a quarter turn into its street and moves the envoy, workshop mechanisms, lights, collision boxes and plant
@@ -132,9 +120,10 @@ look for four different silhouettes under the raised string lights.
 Walk up to each counter from both sides and check the seller's prompt. Keep the gap between shops open.
 The coloured deck markings lie flat and the overhead fittings stay clear of the player and the moving crowd.
 
-`gpu/courtLife.ts` runs the original local cast across the plaza and four avenues. Check the cargo returns empty,
-the pairs take turns speaking, the gate centres stay open and the four pad centres are free. At each hall,
-check for an active worker in the outer gallery. Check that the old booth locations have no prompt.
+`gpu/courtLife.ts` runs the original local cast across the plaza and four avenues, and assigns each original local
+once. Check the cargo returns empty, the pairs take turns speaking, the gate centres stay open and the four pad
+centres are free. At each hall, check for an active worker in the outer gallery. Check that the old booth locations
+have no prompt.
 
 ## Staffing and the north lookout
 
@@ -151,6 +140,7 @@ existing district arrival title, walk controls and hold to board. There is no se
 | North span and deck | A lamplighter, a porter and two observers | Lamp inspections, replacement parts and an exchange at the east rail |
 | Benches | Three garden visitors, two workers on the promenades and one in the Terraces | Sit down, check a wrist display, watch the crowd, stand and stretch or walk |
 
+The six on the benches rest on the original garden benches, promenade seats and orchard rim.
 The 66 actors exclude players and their party. The original 24 civilians keep their identities and work
 clothes. `gpu/courtSquare.ts` reuses the civilian wardrobe for additional jobs. `gpu/courtDetail.ts` selects
 the original envoy's faction index within each uniform set in the city actor atlas. Keep one sentry at each
@@ -158,7 +148,8 @@ gate and a second permanent post by the envoy. Each faction controls its own rou
 `gpu/courtShift.ts` uses the existing six samples per second and the atlas clip periods for every job.
 Paired tracks share a clock through travel, speech and the return journey.
 
-`game/courtCrowd.ts` handles local reactions. A gate guard needs an unobstructed front view and greets a
+`game/courtCrowd.ts` samples each track once per frame for the actor, contact shadow and incidental speech.
+It also handles local reactions. A gate guard needs an unobstructed front view and greets a
 visitor once until they leave and reapproach. Independent walkers pause for the commander, keep their load
 and resume their stride when the lane clears. A conversation partner stays on the shared clock. These
 reactions are local presentation and have no effect on room state, spending or assignment of soldiers.
@@ -201,9 +192,9 @@ the grade breakdown when a slot combines several stacks. Keep unknown slots free
 
 ## Stock and authority
 
-Approach a seller and interact to enter the same conversation view used at the faction desks. The camera
-stays at the stall. Tap a product to select it. Select it again or use Inspect to inspect it. Buying opens
-a separate confirmation showing what it brings, its cost and what is left. Leaving the desk returns
+Approach a seller and interact to enter the same conversation view, with the same inspection controls, used at the
+faction desks. The camera stays at the stall. Tap a product to select it. Select it again or use Inspect to inspect
+it. Buying opens a separate confirmation showing what it brings, its cost and what is left. Leaving the desk returns
 control at the original position. The sale never changes the active loadout or the commander's appearance.
 
 `shared/crew/market.ts` binds the seller to the shop. `shared/crew/marketStock.ts` supplies the scene, the page
@@ -239,8 +230,6 @@ any other piece. The accounts add the outfits a crew bought as they load its com
 so one can be worn from the next time the player joins; played alone, a bought outfit still opens nothing. The Tailor
 does not sell the two uniforms a commander is issued, nor headwear. `page/commanderWardrobe.ts` draws the Commander ID's
 racks. A locked piece can be tried on, never worn.
-
-Up to 16 players walk the city together ([[The Shared City]]).
 
 Online the counters work as they do alone, on the crew the accounts keep ([[Accounts]]). `shared/crew/crewOrder.ts`
 holds what a counter may be asked; the page sends it, and the accounts do it at their own clock and prices, for a

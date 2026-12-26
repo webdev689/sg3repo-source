@@ -52,5 +52,5 @@ no longer play at the levels the game gave them on 18 December.
 | The crossing's first sounds | Downloaded as the page opens: the mission's index and effects, the title's theme, the bridge's hum, the convoy's thruster | Fetched at the title's start, the crossing's flyby came too late and was dropped, and the title's theme started 4.3 s late (measured in Chromium) |
 | Under both | Everything plays as loud as it did | The soft clipper passed 1.112 of what it was sent under its knee, and the buses' sum keeps that gain; each limiter's own lift (2.9 and 0.57 dB, measured in Chromium) is taken back off after it |
 
-Links: [[The Hollow Orbit's Parts]], [[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]],
+Links: [[The Score and the Sounds]], [[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]],
 [[Picking Sounds on Freesound]], [[Changing a Sound]]

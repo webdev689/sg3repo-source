@@ -20,4 +20,4 @@ The owner's word on the jump, which held a soldier in a crouch for a quarter of 
   12.1 m from a stand, where it gave 1.75 m and 11 m. Its best, 2.8 m and 12.9 m, is the same, so it reaches nowhere
   new.
 
-Links: [[The Hollow Orbit's Parts]]
+Links: [[The Soldier's Body and Moves]]

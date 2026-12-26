@@ -15,7 +15,7 @@ change that brings them, never in a later pass:
 - **What the game or the page shows is placed by the screen**, its size and its safe area, clear of a notch, rounded
   corners and a home bar; never by fixed pixels made for one screen.
 - **Touch plays the game**: what a player does with keys, a mouse or a pad, a player on a phone can do by touch, as
-  ChatGPT's mission has it ([[The Hollow Orbit's Parts]]), and every screen sees at least the mission's wide view
+  ChatGPT's mission has it ([[The Screen and the Menus]]), and every screen sees at least the mission's wide view
   ([[The Mission Fills Every Screen]]).
 
 ## Why

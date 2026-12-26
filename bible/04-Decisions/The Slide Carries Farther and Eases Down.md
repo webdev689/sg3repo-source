@@ -27,4 +27,4 @@ locked to the heading it began on, and left a sprinting pilot crouched at its en
 | The slide turns toward the look at up to 1.8 radians a second | `crates/mission/src/traversal.rs` |
 | A jump out of a slide leaves at the slide's speed or Traversal v5's 6.85 m/s, the faster | `crates/mission/src/traversal.rs` |
 
-Links: [[The Hollow Orbit's Parts]]
+Links: [[The Soldier's Body and Moves]]

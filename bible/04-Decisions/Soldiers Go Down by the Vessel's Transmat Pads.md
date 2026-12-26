@@ -17,14 +17,14 @@ soldier in a full squad. Asked whether soldiers should go down by those instead 
 
 ## What it settles
 
-- A squad goes down to its mission by the vessel's transmat pads ([[The Hollow Orbit's Parts]]). Conquest's drop pod is
-  not used.
+- A squad goes down to its mission by the vessel's transmat pads ([[The Keel and Its Galaxy Map]]). Conquest's drop pod
+  is not used.
 - The Conquest build is there to take from for the missions, but not all of it.
 
 ## Settled since
 
 How vehicles arrive: [[Vehicles Come Down From Orbit as the Meerkat Does]]. Supplies come down by beacon
-([[The Hollow Orbit's Parts]]).
+([[Ordnance]]).
 
 ## Not settled
 

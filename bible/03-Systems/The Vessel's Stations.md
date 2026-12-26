@@ -35,7 +35,7 @@ What the commander can walk up to and use on their vessel's deck
 
 | Station | Where | What it opens |
 |---|---|---|
-| The galaxy map | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
+| The galaxy map | The bridge | The Conquest chart ([[The Keel and Its Galaxy Map]]) |
 | Operations | The large screen before the hangar rail | The vessel: its name and paint, its inside, its ordnance and its modules |
 | The four transmat pads | The bridge, under its windows | The way down to a mission ([[Operations]]) |
 | The crew console | The passage | The crew, what each carries, and the vessel's stores |

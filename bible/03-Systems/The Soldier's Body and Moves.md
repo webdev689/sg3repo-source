@@ -21,7 +21,7 @@ How a soldier moves, is seen and gets health back, and how one soldier lifts, ca
   Only `Event::Revived` returns the teammate to play and spends one charge from the shared pool.
   With zero charges, carrying remains available for extraction under [[Game Design]].
   `crates/rules/tests/recovery.rs` covers it. `squad/aid.rs` runs it for everyone on a mission
-  ([[Operations]], [[The Shared Mission]]), and the intro's rescue is scripted.
+  ([[Operations]], [[The Shared Mission]]), and the intro's rescue is scripted ([[The Hollow Orbit's Parts]]).
 - **Shared presentation** takes the teammate's name, the pickup or landing point, floor height and
   action age. Use the same paired rig and carry camera in every mission. During a revive the view
   stays in the helper's eyes, with the hold bar alone.

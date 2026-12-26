@@ -24,4 +24,4 @@ Replaces [[Firing Shakes the View Less, From the Hip Most of All]], once that we
 | Automatic and burst fire, one steady lift, not a kick each shot (ChatGPT's #163) | 3 px hip, 2 px aimed at most |
 | The Gatling's steady lift, the least of them | 2 px hip, 1 px aimed at most |
 
-Links: [[The Hollow Orbit's Parts]]
+Links: [[The Soldier's Body and Moves]]
