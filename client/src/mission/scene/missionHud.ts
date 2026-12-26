@@ -1,20 +1,15 @@
 // Which kind of mission the run is on, for the compass, the field display and the wrist.
-import type { ConquestState, HoldState, SortieState } from '../../rules/operation.ts';
+import type { MissionKinds } from '../activeMission.ts';
 import { conquestHint, conquestOrders, conquestPins, conquestStrips } from './conquestHud.ts';
 import { postsWanted, type InFight } from './conquestTasks.ts';
 import { holdHint, holdOrders, holdPins, holdStrips } from './holdHud.ts';
 import { sortieHint, sortieOrders, sortiePins, sortieStrips } from './sortieHud.ts';
 import { tasksLeft, tracks, type Place } from './sortieTasks.ts';
 
-interface Kinds {
-  readonly hold?: HoldState | undefined;
-  readonly sortie?: SortieState | undefined;
-  readonly conquest?: ConquestState<unknown> | undefined;
-}
-type On = Parameters<typeof sortiePins>[0] & Kinds & Pick<Partial<InFight>, 'squad'>;
+export { missionOf } from '../activeMission.ts';
 
-/** The mission's own state, in the opening nothing. */
-export const missionOf = ({ hold, sortie, conquest }: Kinds) => hold ?? sortie ?? conquest;
+type On = Parameters<typeof sortiePins>[0] & MissionKinds & Pick<Partial<InFight>, 'squad'>;
+
 /** `tracked` is the job or the post the player picked on the wrist. */
 export const missionPins = (run: On, tracked = -1) =>
   run.hold ? holdPins(run) : run.conquest ? conquestPins(run, tracked) : sortiePins(run, tracked);
@@ -26,18 +21,22 @@ export const missionTasks = (run: On, use: string, tracked = -1) =>
   run.hold ? holdOrders(run, use) : run.conquest ? conquestOrders(run, use, tracked) : sortieOrders(run, use, tracked);
 
 /** When the wrist switches to extraction, its inputs must stop picking jobs or posts too. */
-function selectable({ sortie, conquest }: Kinds) {
+function selectable({ sortie, conquest }: MissionKinds) {
   const mission = sortie ?? conquest;
   return mission && !mission.outcome && mission.exit.phase === 'locked';
 }
 
 /** Whether the one tracked can still be, or nothing when the wrist lists no choices. */
-export function tracking(run: Kinds, tracked: number) {
+export function tracking(run: MissionKinds, tracked: number) {
   if (!selectable(run)) return;
   return run.sortie ? tracks({ sortie: run.sortie }, tracked) : !!run.conquest?.posts[tracked];
 }
 /** The place among them of the first or the second the wrist lists. */
-export function listed(run: { readonly p: Place } & Kinds, tracked: number, second: boolean): number | undefined {
+export function listed(
+  run: { readonly p: Place } & MissionKinds,
+  tracked: number,
+  second: boolean,
+): number | undefined {
   if (!selectable(run)) return;
   const { p, sortie, conquest } = run,
     n = Number(second);
