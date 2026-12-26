@@ -80,7 +80,7 @@ Tap Boost with the feet down. The legs compress for a tenth of a second before t
 leap carries the walker about 15 m across level ground with 4.2 m of rise. Keep firing on the way over. The gun
 stays on its bearings as the knees tuck. Watch the recharge indicator for the next jump, five seconds after ignition.
 The jets flare before contact and the legs absorb a normal jump. A deeper drop can still damage the hull.
-Wait for ground contact to dismount.
+Wait for ground contact to dismount. The pilot gets out beside the walker, on top of whatever it stands on.
 
 Hold Brace until the brackets close around the crosshair. The feet must be down and the walker nearly still. Bracing
 reduces spread by 68% and recoil by 60% compared with standing free at the same heat. Fire in bursts. Holding fire

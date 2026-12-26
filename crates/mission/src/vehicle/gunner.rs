@@ -6,6 +6,7 @@ use super::turret::{REACH, Sights};
 use super::{Frame, Vehicle};
 use crate::events::{Event, Held};
 use crate::json::Writer;
+use crate::land::{BODY, STEP};
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::operation::Operation;
 use crate::ordnance::blast::girth;
@@ -13,12 +14,14 @@ use crate::parts::{Action, HitKind, Trace};
 use crate::run::Run;
 use crate::sortie::bands::SHOT;
 use crate::tables::Gun;
-use crate::traversal::Motion;
+use crate::traversal::{Motion, RADIUS};
 
 /// How far from a vehicle its gun can be taken, metres.
 pub(crate) const BOARDS: f64 = 2.4;
 /// How far beside the hull whoever gets out stands.
 const STEPS_OUT: f64 = 0.75;
+/// How far over or under it the ground there may be and still count as its own level.
+const LEVEL: f64 = 1.24;
 /// A round of a Panther's gun: the health it takes of a soldier, and of a hull.
 const ROUND: [f64; 2] = [1.3, 5.];
 /// Aim assistance takes whoever is this near the middle of the view, radians.
@@ -111,34 +114,38 @@ impl Run {
         self.pose(Action::Idle);
         self.aim = 0.;
         let Some(car) = self.vehicle(gunner.car).copied() else { return };
-        let [x, z] = self.step_out(&car, gunner.chair);
-        self.set_down(x, z);
+        let [x, height, z] = self.step_out(&car, gunner.chair);
+        let me = &mut self.player;
+        (me.x, me.y, me.z, me.motion) = (x, height + 1.61, z, Motion::standing(height));
+        (me.vx, me.vz) = (0., 0.);
     }
 
-    /// Where whoever leaves a seat stands: beside the hull, clear of everyone.
-    pub(crate) fn step_out(&self, car: &Vehicle, chair: Chair) -> [f64; 2] {
+    /// Where whoever leaves a seat stands, feet and all: beside the hull, clear of everyone, and on its own level
+    /// sooner than down off what it stands on. Where no side has room, the hull's own place has.
+    pub(crate) fn step_out(&self, car: &Vehicle, chair: Chair) -> [f64; 3] {
         let [half, _, long] = car.frame.size();
         // Those who sat on the right get out on the right.
         let right = matches!(chair, Chair::Gun | Chair::Right);
         let (aside, behind) = (if right { half + STEPS_OUT } else { -half - STEPS_OUT }, long + STEPS_OUT);
-        let spots = [[aside, 0.], [-aside, 0.], [aside, long], [-aside, long], [0., behind], [0., -behind]];
-        let mut spots = spots.map(|[across, back]| car.point([across, 0., back])).into_iter();
-        let stands = |&[x, _, z]: &[f64; 3]| {
-            self.hull_at(x, z, 0.4, car.y) == 0.
-                && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))
-                && (car.roam.is_none() || (self.floor(x, z) - car.y).abs() < 1.24)
-                && self.land.as_ref().is_some_and(|land| land.free(x, z, 0.4))
+        let Some(land) = &self.land else {
+            let [x, _, z] = car.point([aside, 0., 0.]);
+            return [x, self.floor(x, z), z];
         };
-        let [x, _, z] = spots.find(stands).unwrap_or_else(|| car.point([aside, 0., 0.]));
-        [x, z]
-    }
-
-    /// Puts the player on their feet at a place.
-    fn set_down(&mut self, x: f64, z: f64) {
-        let height = self.floor(x, z);
-        let me = &mut self.player;
-        (me.x, me.y, me.z, me.motion) = (x, height + 1.61, z, Motion::standing(height));
-        (me.vx, me.vz) = (0., 0.);
+        let foot = |[across, back]: [f64; 2]| {
+            let [x, _, z] = car.point([across, 0., back]);
+            [x, max(land.height(x, z), land.top(x, z, RADIUS, car.y + BODY)), z]
+        };
+        // Nobody climbs onto a crate beside the hull to get out of it.
+        let clear = |&[x, y, z]: &[f64; 3]| {
+            let ground = land.height(x, z);
+            ground - car.y < LEVEL
+                && y <= max(ground, car.y) + STEP
+                && self.hull_at(x, z, 0.4, car.y) == 0.
+                && land.stands(x, y, z, 0.4)
+        };
+        let worse = |&[x, y, z]: &[f64; 3]| (!self.vacant(0.5, |by, on| hypot(&[by - x, on - z])), car.y - y >= LEVEL);
+        let spots = [[aside, 0.], [-aside, 0.], [aside, long], [-aside, long], [0., behind], [0., -behind]];
+        spots.map(foot).into_iter().filter(clear).min_by_key(worse).unwrap_or_else(|| foot([0.; 2]))
     }
 
     /// A tick at the gun, in place of all that a soldier on foot does. The crosshair is the camera's middle, so the gun
