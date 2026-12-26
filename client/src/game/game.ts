@@ -310,11 +310,11 @@ export async function runGame(
     const run = mission.state();
     if (!run) return;
     const { next, stays, owed } = startsAs({
-      ...{ started, next: shell.next, begun: platform.begun, bound: !!bound, was },
-      ...{ inMission: !!missions.mission, switching: !!shell.commanders.next },
+      ...{ started, next: shell.next, begun: platform.begun, bound: !!bound },
+      ...{ inMission: !!missions.mission, switching: !!shell.commanders.next, was, owed: rejoined },
     });
-    if (stays) rejoined = owed;
-    else {
+    rejoined = owed;
+    if (!stays) {
       sparks = [];
       courtArrival = false;
       missions.stop();

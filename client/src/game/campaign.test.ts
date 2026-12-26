@@ -42,19 +42,31 @@ test('a campaign its room was lost on goes on from the title, whether or not the
 });
 
 test('the opening ends at the commander screen, but where the address asked for a mission', () => {
-  const opened = { started: false, next: null, inMission: false, switching: false, was: undefined };
+  const opened = { started: false, next: null, inMission: false, switching: false, was: undefined, owed: false };
   const next = (begun: boolean, bound: boolean) => startsAs({ ...opened, begun, bound }).next;
   assert.deepEqual([next(true, false), next(true, true), next(false, false)], ['choose', null, null]);
   const later = startsAs({ ...opened, started: true, next: 'go', begun: true, bound: false });
   assert.deepEqual(later, { next: 'go', stays: false, owed: false }, 'a room joined again goes by the shell');
 });
 
+const begun = { started: true, next: 'go', begun: true, bound: false } as const;
+const lost = { ...begun, inMission: true, switching: false, owed: false };
+
 test('a room lost on a mission and joined again leaves the mission as it was, but for another commander', () => {
-  const lost = { started: true, next: 'go', begun: true, bound: false, inMission: true, switching: false } as const;
   assert.deepEqual(startsAs({ ...lost, was: 'orbit' }), { next: 'go', stays: true, owed: true });
   assert.deepEqual(startsAs({ ...lost, was: 'title' }), { next: 'go', stays: true, owed: false }, 'it was there yet');
   for (const other of [{ switching: true }, { next: 'choose' }, { next: null }, { inMission: false }] as const)
     assert.deepEqual([startsAs({ ...lost, ...other, was: 'orbit' }).stays], [false], JSON.stringify(other));
+});
+
+test('a room joined twice before a tick owes the campaign what the first join did, but for another commander', () => {
+  // The first join left the campaign at its title, and no tick has taken it on from there.
+  const twice = { ...lost, was: 'title', owed: true } as const;
+  assert.deepEqual(startsAs(twice), { next: 'go', stays: true, owed: true });
+  const chosen = startsAs({ ...twice, next: 'choose', switching: true });
+  assert.deepEqual(chosen, { next: 'choose', stays: false, owed: false }, 'nor is it taken past the commander screen');
+  const back = startsAs({ ...twice, next: null, inMission: false });
+  assert.deepEqual(back, { next: 'go', stays: false, owed: false }, 'off the mission by then, it goes on by itself');
 });
 
 test('a player back from a mission is on the deck, or at the commander screen if they left for it', async () => {
