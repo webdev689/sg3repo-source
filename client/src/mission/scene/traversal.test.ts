@@ -24,7 +24,7 @@ function draw(step: Step, fitted: boolean, tired = false, drill = false, bonuses
     ammo: { Crimson: 14, Gatling: 92 },
     ...(bonuses && { weaponEffects: { weapon: 'Crimson', effects: [{ tag: 'Active', name: 'Momentum' }] } }),
   } as unknown as Run;
-  const profile = { boostPack: fitted, drill };
+  const profile = { boostPack: fitted, ...(drill && { drill }) };
   const edge = edges(REF_SCREEN);
   setFrame({
     run,

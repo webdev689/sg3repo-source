@@ -10,7 +10,8 @@ import { pin, view } from './shipPlan.ts';
 import { launchZ, rifleZ, sector, transit, unbriefed } from './guidance.ts';
 
 type Wall = Run['walls'][number];
-function scene(x: number, z: number, ...walls: Wall[]): Pick<Run, 'p' | 'walls' | 'cover'> {
+type Panel = ReturnType<typeof panel>;
+function scene(x: number, z: number, ...walls: Wall[]): Pick<Run, 'p' | 'walls'> & { cover: Panel[] } {
   return { p: { x, z, yaw: (Math.sign(x) * Math.PI) / 2 } as Run['p'], walls, cover: [] };
 }
 

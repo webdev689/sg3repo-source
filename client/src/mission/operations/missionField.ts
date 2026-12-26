@@ -24,7 +24,7 @@ export class MissionField implements Field {
   private readonly scene: ReturnType<typeof operationScene>;
   private seen: LandState['parts'] = [];
   private struck: NonNullable<LandState['buildings']> = [];
-  private pits: Cut[] = [];
+  private pits: readonly Cut[] = [];
 
   /** What a mission's map is drawn from; a walled place has none. */
   private readonly plan: Pick<SortiePlan, 'ground' | 'parts'> | undefined;
@@ -71,7 +71,7 @@ export class MissionField implements Field {
   }
 
   /** The ground as `run` has it now. */
-  follow({ land, craters = [], t }: MissionState) {
+  follow({ land, craters, t }: MissionState) {
     if (!land) return;
     const { parts, buildings = [] } = land;
     if (

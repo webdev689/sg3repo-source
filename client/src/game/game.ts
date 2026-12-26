@@ -18,7 +18,7 @@ import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
 import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
-import type { Particle, Run } from '../mission/run.ts';
+import type { Particle } from '../mission/run.ts';
 import { followBlood, loadAftermath } from '../mission/hostiles/aftermath.ts';
 import { Arms, Crew, Hostiles } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
@@ -492,7 +492,7 @@ export async function runGame(
         } else if ((painting || resized) && run && profile) {
           resized = false;
           const shown = paint({
-            run: { ...run, p: { ...run.p, ...shell.facing() }, fx: sparks, dead: run.dead ? 1 : 0 } as unknown as Run,
+            run: { ...run, p: { ...run.p, ...shell.facing() }, fx: sparks, dead: run.dead ? 1 : 0 },
             profile,
             prefs: shell.prefs,
             ctx: layers.ctx,

@@ -8,7 +8,7 @@ import type { Goer } from '../platform/briefing.ts';
 import { revives } from '../platform/difficulty.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { MissionInput } from '../rules/input.ts';
-import { flight as flown, landed as down, OPTIONS } from './deploymentForTests.ts';
+import { flight as flown, landed as down, OPTIONS, squad } from './deploymentForTests.ts';
 import type { Deployment as Sortie } from './deployment.ts';
 import type { Kit } from './menuState.ts';
 
@@ -20,12 +20,6 @@ const PLAYED = { storable: true, online: false, discord: false, settled: true, t
 
 const flight = (search: string, file?: unknown, goers?: readonly Goer[]) => flown(MODULE, search, file, goers).mission;
 const landed = (file?: unknown) => down(MODULE, file);
-
-/** Three of a crew, as the briefing's page names them. */
-const squad: Goer[] = [0, 1, 2].map((variant) => {
-  const record = openingRecruit('Mercer', { seed: variant + 5, points: 0, kills: 0 });
-  return { record: starfarerRecord(record, 'Mercer')!, gun: { foundry: 'Jovian', variant: variant * 2, sight: 0 } };
-});
 
 /** Plays until `done`, or a tenth of an hour. */
 function until(mission: Sortie, input: MissionInput, done: (step: NonNullable<ReturnType<Sortie['tick']>>) => boolean) {

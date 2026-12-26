@@ -8,7 +8,7 @@ import { drawOrbitals, orbitalHit, orbitalLayout, orbitalSlots, orbitalStatus } 
 function surface() {
   return {
     step: 'pad' as Run['step'],
-    profile: { boostPack: false, practice: false, drill: false },
+    profile: { boostPack: false },
     support: {
       selected: 0,
       available: [false, true, true, true],

@@ -16,7 +16,7 @@ import { key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts'
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 const FOUR = ['beam', 'barrage', 'railcannon', 'strafe'];
 const status = (run: MissionState, id: keyof typeof PIECE) =>
-  orbitalStatus({ ...run, profile: { boostPack: false, practice: false, drill: false } }, PIECE[id]);
+  orbitalStatus({ ...run, profile: { boostPack: false } }, PIECE[id]);
 
 test('each piece brought is thrown by its own key on the wrist, and counts and waits as Helldivers has it', () => {
   const waits = { beam: '5:00', barrage: '4:00', railcannon: '3:00', strafe: '15S' } as const;

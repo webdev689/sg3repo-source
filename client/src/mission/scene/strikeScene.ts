@@ -62,7 +62,6 @@ const BUILD: Record<Host['kind'], readonly [high: number, wide: number]> = {
   soldier: [1.8, 0.42],
   skitter: [0.75, 0.36],
   husk: [1.9, 0.42],
-  fallen: [1.5, 0.42],
   bulwark: [4, 1.6],
   nest: [1.4, 0.9],
 };

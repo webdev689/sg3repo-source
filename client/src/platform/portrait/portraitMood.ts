@@ -6,7 +6,7 @@ export interface Condition {
   dead: number;
   hurt: number;
   repair: number;
-  amount?: number;
+  amount?: number | null;
   incoming?: readonly { born: number; loss: number; bearing: number }[];
   aim: number;
 }

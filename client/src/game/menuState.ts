@@ -18,7 +18,6 @@ import { debriefed, pauseContext, type Deployment } from '../platform/missionAcc
 import { missionOf } from '../mission/scene/missionHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
-import type { FieldUtility } from '../mission/arms/fieldUtility.ts';
 import { yardGuide } from '../mission/repairs.ts';
 import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys } from '../mission/scene/shared.ts';
@@ -51,7 +50,6 @@ function named(kit: Kit, gun: Gun): MenuGun {
 export type FieldRun = MissionState &
   Deployment & {
     readonly weaponEffects?: WeaponEffectSnapshot;
-    readonly utility?: FieldUtility;
     /** Who is on each pad of a mission, by the places its rules give them, and whose they are on a shared one. */
     readonly members?: readonly Starfarer[];
     readonly company?: Company;
