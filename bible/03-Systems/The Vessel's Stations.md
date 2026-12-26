@@ -175,13 +175,15 @@ the commander's currencies stay along the top.
 ## The hangar
 
 - **It holds the commander's own vehicles** ([[The Hangar Holds the Vehicles a Commander Owns]]): the Panther or the
-  Panther Supply on the starboard lift, and one Meerkat on the port one. A lift with no vehicle is empty, with its
-  marking on the floor. Each is unlocked in the Ordnance tab and called down on a mission ([[Called Vehicles]]).
-- `hangar.ts` in `shared/crew` reads them from the ranks in the file, as one small number: which Panther, and which
-  Meerkat. The accounts send that number with the vessel's name and paint, and the leader's room passes it on, so a
-  visitor sees the leader's vehicles. The ranks themselves are not sent.
+  Panther Supply on the starboard lift, and one Meerkat on the port one. The Mastiff takes a free lift, the starboard
+  one first. With both taken it stands in place of the Panther, unless that is of a higher rank. A lift with no vehicle
+  is empty, with its marking on the floor. Each is unlocked in the Ordnance tab and called down on a mission
+  ([[Called Vehicles]]).
+- `hangar.ts` in `shared/crew` reads them from the ranks in the file, as one small number: which Panther, which
+  Meerkat, and whether a Mastiff. The accounts send that number with the vessel's name and paint, and the leader's
+  room passes it on, so a visitor sees the leader's vehicles. The ranks themselves are not sent.
 - `parked.ts` in the vessel's drawing poses each vehicle with the rig a mission drives it by, at rest, and makes one
-  still model of both in the deck's own vertices, which the deck's pass draws. Their art loads only for a vessel that
+  still model of them in the deck's own vertices, which the deck's pass draws. Their art loads only for a vessel that
   has one, and the hangar is drawn without them until then.
 - The camouflage on their sheet takes the livery's color and keeps its light and dark. The rest of the sheet stays.
 - Nobody walks in the hangar: the player looks down from the rail. So the vehicles stop no one.
