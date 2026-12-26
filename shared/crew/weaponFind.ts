@@ -40,10 +40,11 @@ export function storeFind(crew: Roster, { id, place }: { id: string; place: stri
   const idOfFind = storeGun(crew, variant, `Recovered on ${place}.`, { found: { rarity, perks } });
   crew.guns.at(-1)!['archetype'] = archetype;
   const recycled = makeRoom(crew);
-  if (!recycled.length) return { variant, tier: rarity };
+  if (!recycled.length) return { variant, tier: rarity, archetype };
   return {
     variant,
     tier: rarity,
+    archetype,
     recycled: recycled.map((gun) => Number(gun['rarity'])),
     converted: recycled.some((gun) => gun.id === idOfFind),
   };

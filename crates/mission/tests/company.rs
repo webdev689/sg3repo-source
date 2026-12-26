@@ -566,7 +566,10 @@ fn a_grenade_flies_once_a_tick_and_hurts_whoever_is_near_it() {
         party.put(seat, at);
         party.run.seen_by(seat, |run| (run.player.yaw, run.player.pitch) = (0., 0.05));
     }
+    let primary = |party: &mut Party| number(party.other(1, 0).get("armory").expect("a primary"), "rounds");
+    let loaded = primary(&mut party);
     arm(&mut party, &[LOBBER]);
+    assert!((primary(&mut party) - loaded).abs() < 1e-9, "ordnance ammunition never replaces the stowed magazine");
     let foe = party.run.spawn(Kind::Husk, 0., 128., 0.);
     let foe = &mut party.run.host[foe];
     (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (9001, 5., 5., 1., 1.);

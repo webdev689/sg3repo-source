@@ -189,7 +189,7 @@ pub(crate) struct Firearm {
     resonance: u32,
     target: u32,
     until: f64,
-    edge: perks::Edge,
+    pub(crate) edge: perks::Edge,
 }
 
 impl Default for Firearm {

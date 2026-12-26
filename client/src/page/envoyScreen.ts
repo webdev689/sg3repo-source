@@ -79,6 +79,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   function leave() {
     const modal = openModal();
     if (modal) {
+      if (modal.id === 'wk' && !modal.dispatchEvent(new Event('cancel', { cancelable: true }))) return;
       modal.close();
       return;
     }
@@ -249,6 +250,26 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   }
   function move(direction: number, across = false) {
     const modal = openModal();
+    const focused = document.activeElement;
+    if (modal?.id === 'wk' && across && focused instanceof HTMLSelectElement) {
+      const count = focused.options.length;
+      for (let step = 0; step < count; step++) {
+        focused.selectedIndex = (focused.selectedIndex + direction + count) % count;
+        if (!focused.options[focused.selectedIndex]?.disabled) break;
+      }
+      focused.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    if (
+      modal?.id === 'wk' &&
+      document.activeElement instanceof HTMLButtonElement &&
+      document.activeElement.hasAttribute('data-cell')
+    ) {
+      const current = document.activeElement;
+      const key = across ? (direction < 0 ? 'ArrowLeft' : 'ArrowRight') : direction < 0 ? 'ArrowUp' : 'ArrowDown';
+      current.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      if (document.activeElement !== current) return;
+    }
     if (modal?.querySelector('.sfTop')) {
       modal.scrollTop += direction * modal.clientHeight * 0.55;
       return;
@@ -260,7 +281,11 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       return;
     }
     const items = Array.from(
-      (modal ?? root).querySelectorAll<HTMLButtonElement>('button:enabled:not([tabindex="-1"])'),
+      (modal ?? root).querySelectorAll<HTMLElement>(
+        modal?.id === 'wk'
+          ? ':is(button:enabled:not([tabindex="-1"]),select:enabled,summary):not([inert] *)'
+          : 'button:enabled:not([tabindex="-1"])',
+      ),
     ).filter((button) => button.offsetWidth > 0);
     const active = items.findIndex((button) => button === document.activeElement);
     // With the focus on none, the way back starts at the last.
@@ -293,6 +318,8 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   function pad(tap: (i: number) => boolean) {
     if (tap(1) || tap(9)) leave();
     else if (tap(0) && document.activeElement instanceof HTMLButtonElement && root.contains(document.activeElement))
+      document.activeElement.click();
+    else if (tap(0) && document.activeElement instanceof HTMLElement && document.activeElement.matches('#wk summary'))
       document.activeElement.click();
     else if (tap(12) || tap(13)) move(tap(12) ? -1 : 1);
     else if (tap(14) || tap(15)) move(tap(14) ? -1 : 1, true);

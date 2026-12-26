@@ -1,4 +1,4 @@
-import { archetypeName, archetypeOf, archetypesFor, weaponStats, type Foundry } from '../../../shared/armory.ts';
+import { archetypeName, archetypeOf, type Foundry } from '../../../shared/armory.ts';
 import { fittedArt, partIcon } from './fittedArt.ts';
 import { glassNames } from '../platform/armory.ts';
 import { compatible } from '../../../shared/crew/weaponKit.ts';
@@ -32,7 +32,7 @@ import type { Catalog } from './fieldArmory.ts';
 import { rarityFrame } from './rarityFrame.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
-import { mark, weaponMeters, weaponDossier, weaponReference } from './weaponInspection.ts';
+import { mark, weaponMeters, weaponDossier, baseReference } from './weaponInspection.ts';
 
 const racks = {
   black: 'Daily shipment',
@@ -40,9 +40,7 @@ const racks = {
   convenience: 'Supply counter',
   tailor: 'Trading post',
 };
-const reference = weaponReference(
-  [0, 2, 4, 6, 8].flatMap((variant) => archetypesFor(variant).map((rate) => weaponStats(variant, rate))),
-);
+
 const heading: Partial<Record<MarketItem['kind'], string>> = {
   weapon: 'Weapon',
   outfit: 'Commander outfit',
@@ -119,7 +117,7 @@ function values(offer: MarketOffer, book?: Catalog) {
   if (item.kind === 'weapon' && book) {
     const base = marketStats(book.types[item.variant]!, weapon);
     const heat = item.id === 'Crimson';
-    return `<div class="sfNumbers">${weaponMeters(base, reference, heat ? 'Vent' : 'Reload')}<div class="sfAmmo">
+    return `<div class="sfNumbers">${weaponMeters(base, baseReference, heat ? 'Vent' : 'Reload')}<div class="sfAmmo">
   ${reading(heat ? 'Heat limit' : 'Magazine', base.mag)}${reading(heat ? 'Charge' : 'Capacity', base.capacity)}</div></div>`;
   }
   const { frags, patches } = issueOf({ pouch: true, patch: 0 });

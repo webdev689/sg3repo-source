@@ -9,8 +9,9 @@ import { findOdds, GUNS_MOST, storeFind } from './weaponFind.ts';
 const crewOf = (faction: (typeof factions)[number], seed = 7) => ({ ...newRoster('Mariner'), faction, seed });
 const find = (faction: (typeof factions)[number], mission: string, level: number) => {
   const crew = crewOf(faction);
-  const { variant, tier } = storeFind(crew, { id: mission, place: 'Relay' }, level);
+  const { variant, tier, archetype } = storeFind(crew, { id: mission, place: 'Relay' }, level);
   const [gun] = crew.guns;
+  assert.equal(archetype, gun!['archetype']);
   assert.deepEqual([crew.guns.length, gun!['type'], gun!['rarity']], [1, variant, tier]);
   return { gun: gun!, record: gunRecord(gun!)! };
 };

@@ -1,8 +1,9 @@
 // What the vessel's crew console draws: the commander's currencies, the Starfarers aboard, the vessel's armory with who
 // carries each gun, and its stores.
-import { archetypeName } from '../../../shared/armory.ts';
-import { contents } from '../../../shared/crew/fieldCargo.ts';
-import { itemName, yieldFor } from '../../../shared/crew/cargo.ts';
+import { archetypeName, type Archetype } from '../../../shared/armory.ts';
+import { partIcon } from './fittedArt.ts';
+import { recoveredStacks } from '../../../shared/crew/fieldCargo.ts';
+import { isPart, itemName, yieldFor } from '../../../shared/crew/cargo.ts';
 import { workshopStyle } from './workshopStyle.ts';
 import { careerOf } from '../../../shared/crew/commanderCareer.ts';
 import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
@@ -43,10 +44,10 @@ export function consoleStage({ name, index }: EnvoyMenu) {
 export const modelOf = (
   { pledge }: GearBoard,
   book: Catalog,
-  { variant, weapon }: Pick<CrewGun, 'variant' | 'weapon'>,
+  { variant, weapon, archetype = weapon?.archetype }: Pick<CrewGun, 'variant' | 'weapon'> & { archetype?: Archetype },
 ) => ({
   name: book.founders[pledge!].arms[Math.floor(variant / 2)]!,
-  frame: weapon?.archetype ? archetypeName(weapon.archetype) : book.types[variant]!.name,
+  frame: archetype ? archetypeName(archetype) : book.types[variant]!.name,
 });
 export function gunName(board: GearBoard, book: Catalog, gun: Pick<CrewGun, 'variant'>) {
   const { name, frame } = modelOf(board, book, gun);
@@ -142,15 +143,20 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
     store('medkit', patches, patch, 'medkit') +
     store(utilities.repairTool, 1, undefined, 'repairTool');
   const find = life.report?.found;
-  const loot = life.report?.caches?.flatMap(contents) ?? [];
+  const loot = recoveredStacks(life.report?.caches ?? []);
+  const partModel = book.founders[board.pledge!]?.arms[0] ?? '';
   const manifest = loot.length
     ? '<details class="cnNote"><summary>Recovered cargo · ' +
       loot.length +
-      ' stacks</summary>' +
+      (loot.length === 1 ? ' stack' : ' stacks') +
+      '</summary><div class="cnLoot">' +
       loot
-        .map(({ item, tier, count }) => itemName(item) + (tier ? ' · ' + lootTier(tier) : '') + ' ×' + count)
-        .join('<br>') +
-      '</details>'
+        .map(
+          ({ item, tier, count }) =>
+            `<div><span>${partIcon(book, partModel, item, tier)}</span><span>${isPart(item) ? `<small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : ''}${itemName(item)}</span><b>×${count}</b></div>`,
+        )
+        .join('') +
+      '</div></details>'
     : '';
   const returned = find?.recycled?.flatMap((tier) =>
     yieldFor(tier).map(([item, count]) => itemName(item) + ' ×' + count),
@@ -187,6 +193,11 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
 }
 
 export const consoleStyle = `${workshopStyle}${commanderXpStyle.replaceAll('#pause', '#envoy')}${quartersStyle}#envoy[data-console] .evManifest{justify-content:space-between}
+#envoy .cnLoot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14em,100%),1fr));gap:.4em;margin-top:.65em}
+#envoy .cnLoot>div{display:grid;align-items:center;grid-template-columns:3em 1fr auto;gap:.55em;padding:.45em .65em;background:#0c1926;color:var(--text)}
+#envoy .cnLoot>div>span:first-child{height:2.6em;display:grid;place-items:center}
+#envoy .cnLoot :is(svg,i){width:100%;height:100%}
+#envoy .cnLoot small{display:block;font:.83em var(--small);text-transform:uppercase}
 #envoy[data-console] .evFunds{margin:0}
 #envoy[data-console] .evRail{padding:.5em 0 .7em}
 #envoy[data-console] .evRail b{color:var(--text)}

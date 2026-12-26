@@ -566,7 +566,7 @@ impl Run {
             let shot = self.with_squad(|squad, run| {
                 let mate = &mut squad.mates[at];
                 mate.hurt = max(0., mate.hurt - dt * 1.54);
-                mate.act += dt;
+                mate.advance_action(run.t, dt);
                 mate.body.lag = mix(mate.body.lag, mate.body.hp, min(1., dt * 3.));
                 let afoot = mate.up() && mate.seat.is_none();
                 if afoot { squad.think(run, at, lift.map(|(_, door)| door), dt) } else { None }

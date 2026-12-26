@@ -49,7 +49,18 @@ export function contents({ kind, seed }: Cache) {
   if (pick('skin') < 0.012) add(skins[Math.floor(pick('finish') * skins.length)]!);
   return parcels;
 }
+/** Preserve first-seen order. A grade is part of the stack identity, just as in vessel storage. */
+export function recoveredStacks(caches: readonly Cache[]) {
+  const stacks = new Map<string, Parcel>();
+  for (const parcel of caches.flatMap(contents)) {
+    const key = parcel.item + '/' + parcel.tier;
+    const old = stacks.get(key);
+    if (old) old.count += parcel.count;
+    else stacks.set(key, parcel);
+  }
+  return [...stacks.values()];
+}
 export function unpack(crew: Roster, caches: readonly Cache[]) {
   if (!validCaches(caches)) throw Error('Invalid field manifest.');
-  for (const { item, tier, count } of caches.flatMap(contents)) addCargo(crew, item, tier, count);
+  for (const { item, tier, count } of recoveredStacks(caches)) addCargo(crew, item, tier, count);
 }

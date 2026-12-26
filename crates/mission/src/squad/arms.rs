@@ -67,14 +67,20 @@ impl Mate {
             }
     }
 
+    /// Like a commander's hands, a change of pace only affects the work still to do.
+    pub(super) fn advance_action(&mut self, now: f64, dt: f64) {
+        self.act += if self.action == Action::Reload {
+            dt * (self.soldier.reload_speed() + self.edge.hurry(self.kit, now, self.body.hp))
+        } else {
+            dt
+        };
+    }
+
     /// The reload and the shot in hand, as far as they have got.
-    pub(super) fn handle(&mut self, now: f64) {
+    pub(super) fn handle(&mut self) {
         let arms = self.kit.arms();
         match self.action {
-            Action::Reload
-                if self.act * (self.soldier.reload_speed() + self.edge.hurry(self.kit, now, self.body.hp))
-                    >= arms.reload =>
-            {
+            Action::Reload if self.act >= arms.reload => {
                 self.rounds = arms.mag;
                 (self.action, self.act) = (Action::Idle, 0.);
             }
@@ -297,11 +303,16 @@ mod tests {
         mate.rounds = 0;
         mate.reload();
         mate.body.hp = 30.;
-        mate.act = kit.arms().reload / 1.5;
-        mate.handle(6.);
+        let reload = kit.arms().reload;
+        mate.advance_action(6., reload / 1.5);
+        mate.handle();
         assert_eq!(mate.action, Action::Reload);
         mate.edge.aided(6., true);
-        mate.handle(6.);
+        mate.advance_action(6.01, 0.01);
+        mate.handle();
+        assert_eq!(mate.action, Action::Reload, "a new bonus cannot speed up work already done");
+        mate.advance_action(6.5, reload / 9.);
+        mate.handle();
         assert_eq!((mate.action, mate.rounds), (Action::Idle, 36));
     }
 }

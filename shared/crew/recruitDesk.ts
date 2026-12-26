@@ -156,6 +156,7 @@ export function recruitDesk(
   if (crew.faction !== faction) throw Error('Recruit from your pledged faction.');
   if (action.kind === 'refresh') redraw(crew, day);
   else {
+    if (crew.recruitDay !== day) throw Error(stale);
     const person = crew.candidates.find((entry) => entry.id === action.id);
     if (!person) throw Error(stale);
     if (action.kind === 'pin') crew.pinned = crew.pinned === person.id ? '' : person.id;

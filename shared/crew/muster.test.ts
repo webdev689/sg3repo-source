@@ -83,16 +83,25 @@ test('a commander with no crew musters nobody', () => {
   );
 });
 
-test('new plain serials keep iron sights through an upgrade even with a different practice sight', () => {
+test('plain serials keep iron sights through an upgrade even with a different practice sight', () => {
   const open = vessel();
-  const file = recruitFile(open, 'Mariner');
-  const serial = file.crew!.guns.find(({ id }) => id === file.crew!.soldiers[0]!.weapon)!;
-  for (const level of [1, 2]) {
+  for (const [level, legacy] of [
+    [1, false],
+    [2, false],
+    [1, true],
+  ] as const) {
+    const file = recruitFile(open, 'Mariner');
+    const serial = file.crew!.guns.find(({ id }) => id === file.crew!.soldiers[0]!.weapon)!;
+    if (legacy) {
+      delete serial['attachments'];
+      delete serial['archetype'];
+    }
     serial['level'] = level;
     file.write(file.crew!);
     const board = muster(open, 'Mariner', now)!;
     const first = board.crew[0]!;
-    const practice = { ...first.gun!, sight: 2 };
+    assert.deepEqual(first.gun?.tuning, level === 1 ? {} : { damage: 1 });
+    const practice = { ...first.gun, sight: 2 };
     assert.equal(going(board, [first.person.id], practice)[0]?.gun.sight, 0);
   }
 });

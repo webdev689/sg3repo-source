@@ -7,7 +7,8 @@ import { orderOf, runOrder } from './crewOrder.ts';
 import { districts } from './districts.ts';
 import { factions, starfarerHead } from './portrait.ts';
 import { inspectRecruitBoard, recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
-import { issue, newRoster, type Roster } from './recruitRoster.ts';
+import { issue, keepManned, newRoster, storeGun, type Roster } from './recruitRoster.ts';
+import { GUNS_MOST } from './weaponFind.ts';
 import { crewKeys, localCrew, selectedStarfarer, starfarerApplicant, starfarerRecord } from './starfarer.ts';
 
 /** A hall as a commander with no crew finds it. */
@@ -190,6 +191,38 @@ test('a visit cannot spend a refresh and an invalid refresh date never rolls the
   }
 });
 
+test('a clock rollback cannot pin or hire from a future roster even with the current preview', () => {
+  const { pledge, show, saved } = storage();
+  pledge();
+  const tomorrow = show(undefined, midnight + day);
+  const before = saved();
+  const earlier = show();
+  assert.deepEqual(earlier.candidates, tomorrow.candidates);
+  for (const kind of ['hire', 'pin'] as const)
+    assert.throws(() => show({ kind, id: earlier.candidates[0]!.id, revision: earlier.revision }), /changed/);
+  assert.deepEqual(saved(), before);
+});
+
+test('a full armory protects hire payments and candidates while allowing temporary relief for an injured crew', () => {
+  const { data, pledge, show, saved } = storage();
+  const board = pledge();
+  show({ kind: 'hire', id: board.candidates[0]!.id, revision: board.revision });
+  const crew = saved();
+  while (crew.guns.length < GUNS_MOST) storeGun(crew, 0, 'Spare.');
+  crew.soldiers[0]!.recoveryUntil = midnight + day;
+  crew.offers = crew.replacements = 1;
+  data.set(primary, JSON.stringify(crew));
+  const list = show();
+  for (const mode of ['credits', 'offer', 'replacement'] as const)
+    assert.throws(
+      () => show({ kind: 'hire', id: list.candidates[0]!.id, revision: list.revision, mode }),
+      /room in the armory/,
+    );
+  assert.deepEqual(saved(), crew);
+  assert.ok(keepManned(crew, midnight));
+  assert.equal(crew.soldiers.at(-1)!.status, 'loan');
+});
+
 test('every recruit brings the exact gear shown, including a mix of basic and fitted carbines', () => {
   const rarities = new Set<number>();
   const partTiers = new Set<number>();
@@ -361,6 +394,10 @@ test('invalid identities, corrupt saves, stale approvals and failed storage leav
     JSON.stringify({ ...crew, commander: 'Elsewhere' }),
     JSON.stringify({ ...crew, candidates: [crew.candidates[0], crew.candidates[0]] }),
     JSON.stringify({ ...crew, credits: -1 }),
+    JSON.stringify({ ...crew, repaid: -500 }),
+    JSON.stringify({ ...crew, repaid: 0.5 }),
+    JSON.stringify({ ...crew, settledFlight: 42 }),
+    JSON.stringify({ ...crew, settledFlight: '' }),
   ]) {
     data.set(primary, invalid);
     assert.throws(() => show(action), /unreadable/);

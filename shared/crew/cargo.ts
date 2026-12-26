@@ -133,15 +133,30 @@ export function takeCargo(crew: Roster, item: ItemKey, tier: number, count: numb
   stack.count -= count;
   if (!stack.count) crew.cargo!.splice(crew.cargo!.indexOf(stack), 1);
 }
-export function moveCargo(crew: Roster, from: Address, to: Address) {
+export function moveCargo(crew: Roster, from: Address, to: Address, units?: number) {
   if (!validCell(crew, from) || !validCell(crew, to)) throw Error('Unavailable storage space.');
   const locate = ({ hold, cell }: Address) => crew.cargo?.find((entry) => entry.hold === hold && entry.cell === cell);
   const source = locate(from),
     target = locate(to);
   if (!source || source === target) throw Error('Select another space.');
+  const moving = units ?? source.count;
+  if (!Number.isSafeInteger(moving) || moving < 1 || moving > source.count)
+    throw Error('Choose an available quantity.');
+  if (moving < source.count) {
+    if (from.hold === to.hold) throw Error('Move a partial stack to another pack or vessel storage.');
+    const same = matching(crew, source.item, source.tier, to.hold);
+    if (target && target !== same) throw Error('Choose a free space or a matching stack.');
+    if (same) {
+      if (!Number.isSafeInteger(same.count + moving)) throw Error('Storage limit reached.');
+      same.count += moving;
+    } else crew.cargo!.push({ ...to, item: source.item, tier: source.tier, count: moving });
+    source.count -= moving;
+    return;
+  }
   if (from.hold !== to.hold) {
     const same = matching(crew, source.item, source.tier, to.hold);
     if (same) {
+      if (target && target !== same) throw Error('Choose a free space or a matching stack.');
       if (!Number.isSafeInteger(same.count + source.count)) throw Error('Storage limit reached.');
       same.count += source.count;
       crew.cargo!.splice(crew.cargo!.indexOf(source), 1);
@@ -160,10 +175,16 @@ export function returnPacks(crew: Roster) {
     addCargo(crew, stack.item, stack.tier, stack.count);
   }
 }
+export function resale(key: ItemKey) {
+  const item = salvage.find((entry) => entry === key);
+  if (!item) return;
+  const [, , credits, shards] = goods[item];
+  return { credits, shards };
+}
 export function sellable(crew: Roster) {
   return salvage.flatMap((item) => {
     const count = countCargo(crew, item),
-      [, , credits, shards] = goods[item];
+      { credits, shards } = resale(item)!;
     return count ? [{ item, tier: 0, count, credits, shards }] : [];
   });
 }

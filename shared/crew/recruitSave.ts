@@ -125,7 +125,10 @@ function validate(crew: Roster, commander: string) {
       !invalidCount(crew.offers, 3) &&
       !invalidCount(crew.replacements),
   );
-  check([crew.banked, crew.shards, crew.found].every((count) => count === undefined || !invalidCount(count)));
+  check(
+    [crew.banked, crew.shards, crew.found, crew.repaid].every((count) => count === undefined || !invalidCount(count)),
+  );
+  check(crew.settledFlight === undefined || label(crew.settledFlight));
   check(crew.gunSerial === undefined || !invalidCount(crew.gunSerial, serialLimit));
   check(crew.recruitDay === undefined || !invalidCount(crew.recruitDay, 100000000));
   if (crew.recruitRefreshDay !== undefined)
@@ -213,6 +216,13 @@ function decode(raw: string, commander: string): { crew: Roster; aged: boolean }
     }
     const aged = paced(crew);
     validate(crew, commander);
+    // An imported crew can arrive without its counter or with gaps in its serials.
+    // Recover it before a loss or dismantling can remove the last trace of a gun.
+    for (const gun of crew.guns) {
+      const serial = Number.parseInt(gun.id.slice(1), 36);
+      if (serial > (crew.gunSerial ?? 0) && serial <= serialLimit && gun.id === 'g' + serial.toString(36))
+        crew.gunSerial = serial;
+    }
     return { crew, aged };
   } catch {
     throw Error(corrupt);

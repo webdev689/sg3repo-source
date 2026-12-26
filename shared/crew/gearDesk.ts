@@ -45,7 +45,7 @@ export const stale = 'The crew’s gear changed. Review it and choose again.';
 const armory = ({ guns }: Roster) => guns.filter((gun) => gun['lost'] === false && !gun['loan']);
 
 /** The rarest first, then the highest level. A gun keeps its place whoever carries it. */
-const rankOf = ({ weapon }: CrewGun) => (weapon ? weapon.tier * 100 + weapon.level : 0);
+const rankOf = ({ weapon }: CrewGun) => (weapon ? weapon.tier * 1000 + weapon.level * 11 + (weapon.plus ?? 0) : 0);
 
 /** Those aboard, the squad first. */
 export function squadFirst(crew: Roster): readonly Starfarer[] {

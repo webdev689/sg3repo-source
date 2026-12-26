@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
+import { addCargo, type ItemKey } from '../../../shared/crew/cargo.ts';
+import { boardOf } from '../../../shared/crew/gearDesk.ts';
+import { newRoster, pledge } from '../../../shared/crew/recruitRoster.ts';
+import { awardGun } from '../../../shared/crew/workshop.ts';
+import type { Catalog } from './fieldArmory.ts';
+import { workshopPanel, type Bench } from './workshopPanel.ts';
+
+const maker = (name: Foundry) => ({ arms: [...FOUNDRY_MODELS[name]], intrinsic: '', rule: '', tech: '' });
+const book: Catalog = {
+  founders: {
+    Crimson: maker('Crimson'),
+    Jovian: maker('Jovian'),
+    Saturnian: maker('Saturnian'),
+    Dorset: maker('Dorset'),
+  },
+  types: [],
+  icons: {},
+};
+
+function fixture(foundry: Foundry = 'Jovian') {
+  const now = 1_780_000_000_000;
+  const crew = pledge(newRoster('Kestrel'), foundry, Math.floor(now / 86400000), now, {
+    seed: 73,
+    points: 17,
+    kills: 2,
+  });
+  const starter = crew.guns[0]!;
+  const spare = awardGun(crew, 4, 3, 'spare', 'Field recovery.', 'burst');
+  const pack = crew.soldiers[0]!.id;
+  const show = (state: Partial<Bench> = {}) => workshopPanel(boardOf(crew), book, { gun: starter.id, pack, ...state });
+  const pick = (item: ItemKey) => {
+    const stack = crew.cargo?.find((one) => one.item === item);
+    assert.ok(stack);
+    return { hold: stack.hold, cell: stack.cell };
+  };
+  return { crew, starter, spare, show, pick };
+}
+
+test('a swap previews the parts gained and lost on the same serial without changing the board', () => {
+  const { crew, starter, pick } = fixture();
+  Object.assign(starter, { attachments: { mag: { item: 'extended', tier: 1 }, under: { item: 'laser', tier: 0 } } });
+  addCargo(crew, 'light', 2, 1);
+  addCargo(crew, 'grip', 4, 1);
+  const board = boardOf(crew);
+  const before = structuredClone(board);
+  const show = (item: ItemKey) => workshopPanel(board, book, { gun: starter.id, pack: '', picked: pick(item) });
+  const mag = show('light');
+  assert.match(mag, /Preview · Uncommon Extended Mag → Rare Light Mag/);
+  assert.match(mag, /data-wk="fit"[^>]*>Swap</);
+  assert.match(mag, /Reload time<\/span><strong>1\.5<b class="wkGain"> → 1\.25 s/);
+  assert.match(mag, /Magazine<\/span><strong>46<b class="wkLoss"> → 36</);
+  assert.match(mag, /Total ammo<\/span><strong>690<b class="wkLoss"> → 600</);
+  const grip = show('grip');
+  assert.match(grip, /Recoil<\/span><strong>100<b class="wkGain"> → 70%/);
+  assert.match(grip, /Spread<\/span><strong>91<b class="wkLoss"> → 100%/);
+  assert.deepEqual(board, before);
+});
+
+test('only snipers highlight and preview long range sights', () => {
+  const { crew, spare, show, pick } = fixture();
+  addCargo(crew, 'scope', 4, 1);
+  const picked = pick('scope');
+  assert.match(show({ slot: 'sight' }), /class="wkDim"[^>]+aria-label="Long Range/);
+  const carbine = show({ picked });
+  assert.match(carbine, /data-wk="fit"[^>]* disabled>Snipers only/);
+  assert.doesNotMatch(carbine, /Preview ·|wkGain|wkLoss/);
+  assert.match(show({ gun: spare, slot: 'sight' }), /class="wkMatch"[^>]+aria-label="Long Range/);
+  const sniper = show({ gun: spare, picked });
+  assert.match(sniper, /Jovian \/ Sniper · Burst/);
+  assert.match(sniper, /data-wk="fit" class="wkGo">Fit</);
+  assert.match(sniper, /Range<\/span><strong>60<b class="wkGain"> → 78 m/);
+});
+
+test('legacy cadence and an explicit medium roll on the same art key show different Crimson readings', () => {
+  const { starter, show } = fixture('Crimson');
+  delete starter['archetype'];
+  delete starter['attachments'];
+  const legacy = show();
+  assert.match(legacy, /Crimson \/ Carbine · High fire rate/);
+  assert.match(legacy, /Fire rate<\/span><strong>780 RPM/);
+  assert.match(legacy, /Heat limit<\/span><strong>36</);
+  Object.assign(starter, { archetype: 'medium' });
+  const medium = show();
+  assert.match(medium, /Crimson \/ Carbine · Medium fire rate/);
+  assert.match(medium, /Fire rate<\/span><strong>540 RPM/);
+  assert.match(medium, /Vent time<\/span><strong>1\.5 s/);
+  assert.match(medium, /Charge<\/span><strong>400</);
+});
+
+test('the rack distinguishes equipped and spare serials and supports an empty family', () => {
+  const { starter, spare, show } = fixture();
+  const rack = (filter: string) => Array.from(show({ filter }).matchAll(/data-serial="([^"]+)"/g), (hit) => hit[1]);
+  assert.deepEqual(rack('carried'), [starter.id]);
+  assert.deepEqual(rack('spare'), [spare]);
+  assert.deepEqual(rack('Sniper'), [spare]);
+  assert.deepEqual(rack('Carbine'), [starter.id]);
+  assert.match(show({ filter: 'Shotgun' }), /No matching weapons/);
+  assert.match(show(), /data-wk="dismantle"[^>]* disabled/);
+  assert.match(show({ gun: spare }), /data-wk="dismantle" class="wkRisk">Dismantle/);
+});
+
+test('a full XP bar distinguishes the next unlock from active and future traits and still checks stock', () => {
+  const { crew, starter, show } = fixture();
+  Object.assign(starter, { level: 9, xp: 1000, rarity: 3, perks: ['Momentum', 'Deadeye', 'Entrenched'] });
+  const before = show();
+  assert.match(before, /Momentum <span class="wkActive">Active/);
+  assert.match(before, /Deadeye <span class="">Upgrade to unlock/);
+  assert.match(before, /Entrenched <span class="">Level 15/);
+  assert.match(before, /Need 5 more/);
+  assert.match(before, /data-wk="upgrade"[^>]* disabled/);
+  addCargo(crew, 'material', 0, 5);
+  assert.match(show(), /data-wk="upgrade" class="wkGo">Upgrade to Level 10/);
+});
+
+test('the fifth overcharge attempt is guaranteed and +10 has no further purchase action', () => {
+  const { crew, starter, show } = fixture();
+  Object.assign(starter, { level: 20, xp: 0, plus: 9, failures: 4 });
+  addCargo(crew, 'anomalous', 0, 3);
+  const last = show();
+  assert.match(last, /Attempt 5 \/ 5 · Guaranteed/);
+  assert.match(last, /data-wk="push" class="wkGo">Attempt \+10/);
+  assert.match(show({ confirm: 'push' }), /Spend 3 Anomalous Material for a 100% chance at \+10/);
+  Object.assign(starter, { plus: 10, failures: 0 });
+  const capped = show();
+  assert.match(capped, /Overcharge · \+10 \/ 10/);
+  assert.match(capped, /All upgrades complete/);
+  assert.doesNotMatch(capped, /data-wk="(?:upgrade|push)"|\+11|undefined|NaN/);
+});

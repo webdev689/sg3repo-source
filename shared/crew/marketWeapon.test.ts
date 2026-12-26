@@ -4,7 +4,10 @@ import { enlist } from './crewForTests.ts';
 import { marketKey } from './market.ts';
 import { marketDesk, type MarketOrder } from './marketDesk.ts';
 import { marketStats } from './marketWeapon.ts';
-import { newRoster, type Roster } from './recruitRoster.ts';
+import { newRoster, storeGun, type Roster } from './recruitRoster.ts';
+import { recruitFile } from './recruitSave.ts';
+import { boardOf } from './gearDesk.ts';
+import { workshopDesk } from './workshop.ts';
 import { crewKeys } from './starfarer.ts';
 
 function counter() {
@@ -27,7 +30,7 @@ function counter() {
     const desk = view();
     return { key: marketKey(desk.items[0]!.item), revision: desk.revision };
   };
-  return { view, read, save, order };
+  return { view, read, save, order, open, owner };
 }
 
 test('stock previews match the actual standard copy without minting an ID, a handgun among them', () => {
@@ -47,6 +50,38 @@ test('stock previews match the actual standard copy without minting an ID, a han
   const purchased = view({ key: marketKey(frame.item), revision: desk.revision }, time).items[0]!;
   assert.equal(purchased.owned, 1);
   assert.deepEqual([purchased.weapon!.source, read().guns.at(-1)!.type], ['owned', 8]);
+});
+
+test('a weapon sharing a model and art key cannot claim a different firing profile at the Armory', () => {
+  // The base high-rate carbine and the new medium carbine use the same art and sound.
+  const { view, read, save, order } = counter();
+  const crew = read();
+  storeGun(crew, 0, 'Recovered.');
+  Object.assign(crew.guns[0]!, { archetype: 'medium', level: 12, xp: 80 });
+  save(crew);
+  const first = view().items[0]!;
+  assert.deepEqual([first.owned, first.weapon?.source, first.weapon?.level], [0, 'issue', 1]);
+  const paid = view(order()).items[0]!;
+  assert.equal(paid.owned, 1);
+  assert.equal(paid.weapon!.id, read().guns[1]!.id);
+  assert.deepEqual(read().guns[0], crew.guns[0]);
+  assert.throws(() => view(order()), /Already owned/);
+});
+
+test('an imported serial is never reissued after the last copy is dismantled and bought back', () => {
+  const { open, owner, view, read, save, order } = counter();
+  view(order());
+  const crew = read();
+  delete crew.gunSerial;
+  save(crew);
+  const gun = crew.guns[0]!.id;
+  const board = boardOf(recruitFile(open, owner).crew!);
+  workshopDesk(open, owner, { kind: 'dismantle', gun, revision: board.revision });
+  assert.equal(read().guns.length, 0);
+  view(order());
+  const fresh = read();
+  assert.notEqual(fresh.guns[0]!.id, gun);
+  assert.equal(fresh.market!.weapons[0]!.gun, fresh.guns[0]!.id);
 });
 
 test('a handgun bought before the armory took them is given to the crew at its next purchase', () => {

@@ -3,7 +3,8 @@ import type { GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { compatible } from '../../../shared/crew/weaponKit.ts';
 import { upgradePlan, type WorkshopAction, type WorkshopOrder } from '../../../shared/crew/workshop.ts';
 import type { Catalog } from './fieldArmory.ts';
-import { atCell, workshopPanel, type Bench } from './workshopPanel.ts';
+import { dismissInspection } from './inspect.ts';
+import { atCell, workshopPanel, matchesFilter, type Bench } from './workshopPanel.ts';
 
 export function openWorkshop(
   dialog: HTMLDialogElement,
@@ -24,7 +25,9 @@ export function openWorkshop(
       board.crew.find((person) => !person.loan)?.id ??
       '',
   };
+  const small = () => window.matchMedia('(max-width:760px)').matches;
   function clear() {
+    delete state.units;
     delete state.confirm;
     delete state.slot;
     delete state.picked;
@@ -32,16 +35,29 @@ export function openWorkshop(
   }
   function paint(focus = '') {
     const scroll = (selector: string) => dialog.querySelector(selector)?.scrollTop ?? 0;
-    const areas = ['main', '.wkStock', '.wkRack', '.wkShell'];
-    const horizontal = dialog.querySelector('.wkRack')?.scrollLeft ?? 0;
+    const areas = ['main', '.wkStock', '.wkList', '.wkShell'];
+    const horizontal = dialog.querySelector('.wkList')?.scrollLeft ?? 0;
     const past = areas.map(scroll);
+    const same = dialog.querySelector('[data-serial][aria-pressed=true]')?.getAttribute('data-serial') === state.gun;
+    const expanded = new Set(
+      Array.from(dialog.querySelectorAll<HTMLDetailsElement>('details[open]'), (element) => element.dataset['trait']),
+    );
     dialog.innerHTML = workshopPanel(board, book, state);
+    if (same)
+      for (const trait of dialog.querySelectorAll<HTMLDetailsElement>('details[data-trait]'))
+        trait.open = expanded.has(trait.dataset['trait']);
     for (const [i, selector] of areas.entries()) dialog.querySelector(selector)!.scrollTop = past[i]!;
-    dialog.querySelector('.wkRack')!.scrollLeft = horizontal;
+    dialog.querySelector('.wkList')!.scrollLeft = horizontal;
     const control = dialog.querySelector<HTMLButtonElement>(
       state.confirm ? '[data-wk=cancel]' : focus || '[data-wk=close]',
     );
-    control?.focus({ preventScroll: true });
+    const fallback = dialog.querySelector<HTMLButtonElement>('[data-wk=close]');
+    (control && control.offsetWidth ? control : fallback)?.focus({ preventScroll: true });
+    if ((!same || !focus || focus === '[data-wk="weapon"]') && !state.confirm) {
+      const pane = dialog.querySelector('main');
+      if (pane) pane.scrollTop = 0;
+      dialog.querySelector('[data-serial][aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
   function report(message: string) {
     state.message = message;
@@ -53,8 +69,12 @@ export function openWorkshop(
     if (waiting) return;
     waiting = true;
     const last = current();
-    const focus = document.activeElement;
-    const index = focus instanceof HTMLElement ? focus.dataset['cell'] : undefined;
+    const destination = change.kind === 'move' ? change.to : undefined;
+    const focus = destination
+      ? '[data-hold="' + destination.hold + '"] [data-cell="' + destination.cell + '"]'
+      : change.kind === 'fit' || change.kind === 'remove'
+        ? '[data-mount="' + (change.kind === 'fit' ? hardware[change.item][1] : change.slot) + '"]'
+        : '[data-serial][aria-pressed=true]';
     const msg = {
       move: 'Cargo transferred.',
       fit: 'Part fitted. Replaced parts return to vessel storage.',
@@ -68,19 +88,24 @@ export function openWorkshop(
       dialog.setAttribute('aria-busy', 'true');
       board = await submit({ ...change, revision: board.revision });
       clear();
-      if (!current()) state.gun = board.guns[0]?.id ?? '';
+      if (!current()) {
+        state.gun = board.guns[0]?.id ?? '';
+        delete state.filter;
+      }
+      if (small() && change.kind !== 'move') state.pane = 'weapon';
       state.message =
         change.kind === 'push' && last?.plus === current()?.plus
           ? 'Attempt failed. Rank protected. Next chance ' + upgradePlan(current()!)!.chance + '%.'
-          : msg[change.kind];
+          : change.kind === 'push'
+            ? 'Overcharge successful · +' + current()?.plus
+            : msg[change.kind];
     } catch (error) {
       delete state.confirm;
       state.message = error instanceof Error ? error.message : 'Change refused. Review storage.';
     } finally {
       waiting = false;
       dialog.removeAttribute('aria-busy');
-      if (dialog.isConnected && dialog.open)
-        paint(index !== undefined ? '[data-cell="' + index + '"]' : '[data-serial][aria-pressed=true]');
+      if (dialog.isConnected && dialog.open) paint(focus);
     }
   }
   function cellOf(target: EventTarget | null): Address | undefined {
@@ -90,7 +115,8 @@ export function openWorkshop(
     return;
   }
   function move(to: Address, from = state.picked) {
-    if (from && atCell(board, from)) void send({ kind: 'move', from, to });
+    const units = from && atCell(board, from) === atCell(board, state.picked) ? state.units : undefined;
+    if (from && atCell(board, from)) void send({ kind: 'move', from, to, ...(units !== undefined && { units }) });
   }
   function transfer(hold: string) {
     const stack = atCell(board, state.picked);
@@ -107,6 +133,13 @@ export function openWorkshop(
     const picked = atCell(board, state.picked);
     const gun = state.gun;
     if (id === 'close') return dialog.close();
+    if (id === 'storage' || id === 'weapon') {
+      state.pane = id;
+      paint('[data-wk="' + id + '"]');
+      const pane = dialog.querySelector(id === 'storage' ? '.wkStock' : 'main');
+      if (pane) pane.scrollTop = 0;
+      return;
+    }
     if (id === 'store' || id === 'pack') return transfer(id === 'store' ? vessel : state.pack);
     if (id === 'skin' || id === 'push' || id === 'dismantle') {
       state.confirm = id;
@@ -132,6 +165,12 @@ export function openWorkshop(
     if (!button || button.disabled) return;
     const { wk, serial, mount } = button.dataset;
     if (wk) return action(wk);
+    const quantity = Number(button.dataset['quantity']);
+    if (quantity) {
+      state.units = quantity;
+      paint('[data-quantity="' + quantity + '"]');
+      return;
+    }
     if (serial) {
       clear();
       state.gun = serial;
@@ -142,7 +181,10 @@ export function openWorkshop(
       const slot = state.slot;
       clear();
       if (slot !== mount) state.slot = mount as Slot;
+      if (state.slot && small()) state.pane = 'storage';
       paint('[data-mount="' + mount + '"]');
+      const inventory = dialog.querySelector('.wkStock');
+      if (inventory) inventory.scrollTop = 0;
       return;
     }
     const address = cellOf(button);
@@ -155,11 +197,25 @@ export function openWorkshop(
     paint('[data-hold="' + address.hold + '"] [data-cell="' + address.cell + '"]');
   };
   dialog.onchange = (event) => {
-    if (event.target instanceof HTMLSelectElement) {
-      state.pack = event.target.value;
+    if (waiting || !(event.target instanceof HTMLSelectElement)) return;
+    const field = event.target;
+    if (field.hasAttribute('data-filter')) {
+      const filter = field.value;
+      const first = board.guns.find((copy) => matchesFilter(copy, filter));
+      if (filter && !first) {
+        field.value = state.filter ?? '';
+        report('No weapons match this filter.');
+        return;
+      }
+      state.filter = filter;
+      if (filter && first) state.gun = first.id;
       clear();
-      paint('select');
+      paint('[data-filter]');
+      return;
     }
+    state.pack = field.value;
+    clear();
+    paint('[data-pack]');
   };
   dialog.ondragstart = (event) => {
     drag = cellOf(event.target);
@@ -188,7 +244,11 @@ export function openWorkshop(
   };
   dialog.onkeydown = (event) => {
     event.stopPropagation();
-    if (event.key === 'Escape' || event.key === 'Backspace') {
+    if (event.repeat && ['Enter', ' '].includes(event.key)) {
+      event.preventDefault();
+      return;
+    }
+    if (dismissInspection(event.key) || event.key === 'Backspace') {
       event.preventDefault();
       if (!waiting && !event.repeat) action(state.confirm ? 'cancel' : 'close');
     }
@@ -199,9 +259,16 @@ export function openWorkshop(
       const step = a.hold === vessel ? 8 : 6;
       const diff =
         ({ ArrowRight: 1, ArrowLeft: -1, ArrowUp: -step, ArrowDown: step } as Record<string, number>)[event.key] ?? 0;
-      dialog
-        .querySelector<HTMLButtonElement>('[data-hold="' + a.hold + '"] [data-cell="' + (a.cell + diff) + '"]')
-        ?.focus();
+      const next = a.cell + diff;
+      if (Math.abs(diff) === 1 && Math.floor(next / step) !== Math.floor(a.cell / step)) return;
+      const grid = dialog.querySelector('[data-hold="' + a.hold + '"]');
+      const cell = grid?.querySelector<HTMLButtonElement>('[data-cell="' + next + '"]');
+      if (grid && cell) {
+        for (const button of grid.querySelectorAll<HTMLButtonElement>('[data-cell][tabindex="0"]'))
+          button.tabIndex = -1;
+        cell.tabIndex = 0;
+        cell.focus();
+      }
     }
   };
   dialog.oncancel = (event) => {

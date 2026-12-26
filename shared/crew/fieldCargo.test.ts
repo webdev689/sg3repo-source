@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { countCargo, isPart, isSkin, parts, salvage, skins, validateCargo } from './cargo.ts';
 import { syncCrew } from './commanderCrew.ts';
 import { crewOf, now, sent, sortie } from './crewForTests.ts';
-import { contents, unpack, validCaches } from './fieldCargo.ts';
+import { contents, recoveredStacks, unpack, validCaches } from './fieldCargo.ts';
 import { boardOf } from './gearDesk.ts';
 import { newRoster } from './recruitRoster.ts';
 import { sortieOf } from './sortie.ts';
@@ -42,6 +42,8 @@ test('a new receipt cannot fall back to legacy leveling via missing or malformed
   const cache = { kind: 'weapon', seed: 1 } as const;
   const good = sortie('flight', [first, second], { weapon: 1, caches: [cache] });
   assert.deepEqual(sortieOf(good), good);
+  assert.deepEqual(sortieOf({ ...good, caches: [{ ...cache, untrusted: 'extra' }] }), good);
+  assert.equal(sortieOf({ ...good, team: [{ ...first, gun: second.gun }, second] }), null);
   assert.equal(sortieOf({ ...good, team: [first, { ...second, gun: undefined }] }), null);
   for (const shots of [undefined, null, -1, 0.3, 2 ** 32]) {
     assert.equal(sortieOf({ ...good, team: [first, { ...second, shots }] }), null);
@@ -128,4 +130,36 @@ test('in-flight swaps credit the deployed copy, cap the shot bonus and skip stal
     crew().guns.map((gun) => gun.xp),
     [200, 0],
   );
+});
+
+test('a tracked starter left in the field cannot destroy the serial assigned aboard in the meantime', () => {
+  const { crew, fly } = crewOf(1);
+  const lead = crew().soldiers[0]!;
+  fly([sortie('starter', [sent(lead, { shots: 0, status: 'left' })], { credits: 0 })]);
+  assert.equal(
+    crew().guns.some((gun) => gun.id === lead.weapon),
+    true,
+  );
+});
+
+test('the debrief lists exactly the stacks that reach storage, preserving different grades', () => {
+  const caches = Array.from({ length: 32 }, (_value, seed) => ({
+    seed,
+    kind: seed < 8 ? ('alloy' as const) : ('weapon' as const),
+  }));
+  const stacks = recoveredStacks(caches);
+  const raw = caches.flatMap(contents);
+  assert.ok(stacks.length < raw.length);
+  assert.ok(stacks.some((a) => stacks.some((b) => a.item === b.item && a.tier !== b.tier)));
+  assert.equal(new Set(stacks.map((a) => a.item + '/' + a.tier)).size, stacks.length);
+  const crew = newRoster('Mariner');
+  unpack(crew, caches);
+  assert.equal(crew.cargo!.length, stacks.length);
+  for (const { item, tier, count } of stacks) {
+    assert.equal(countCargo(crew, item, tier), count);
+    assert.equal(
+      count,
+      raw.reduce((sum, parcel) => sum + (parcel.item === item && parcel.tier === tier ? parcel.count : 0), 0),
+    );
+  }
 });

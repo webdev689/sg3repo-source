@@ -1,7 +1,7 @@
 // Portable Studio uses one permanent roll per serial. The market projects that
 // same copy without issuing gear, scoring a mission or touching the save.
 import { readMods, tuningOf, type Modifications } from './weaponKit.ts';
-import { weaponStats } from '../armory.ts';
+import { archetypeOf, weaponStats } from '../armory.ts';
 import { lootTier } from '../loot.ts';
 import type { MarketItem } from './market.ts';
 import { portableFrame, standardRoll, type Roster } from './recruitRoster.ts';
@@ -118,6 +118,9 @@ export function gunRecord(
 
 export function weaponHolding(crew: Roster, item: Extract<MarketItem, { kind: 'weapon' }>) {
   const receipt = crew.market?.weapons.find((entry) => entry.foundry === item.id && entry.variant === item.variant);
+  // Several cadences share the same R5 art key. Only the counter's own cadence
+  // can fulfill that offer or supply the progression shown on its card.
+  const cadence = archetypeOf(item.variant);
   const copies = crew.guns.filter(
     (gun) =>
       !gun.lost &&
@@ -125,6 +128,7 @@ export function weaponHolding(crew: Roster, item: Extract<MarketItem, { kind: 'w
       !gun.loanTo &&
       gun.f === item.id &&
       gun.type === item.variant &&
+      (gun.archetype === undefined || gun.archetype === cadence) &&
       gun.owner === crew.commander,
   );
   const owned = Math.max(copies.length, Number(!!receipt));

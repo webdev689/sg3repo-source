@@ -1,6 +1,7 @@
 // What a commander's crew takes from a mission once it is over: who came back and how, their service points and rank,
 // the effects that stay with them, and the fallen's place in the memorial. Sol Court Recruits v2's debrief, for the
 // people of one commander's crew: whoever else went is worked out the same way for what they did to each other.
+import type { Archetype } from '../armory.ts';
 import { say } from './crewLines.ts';
 import {
   advanceEffects,
@@ -36,6 +37,7 @@ export interface Report extends Omit<Sortie, 'team' | 'weapon'> {
   /** The weapon brought home, by its frame and rarity. */
   readonly found?: {
     readonly variant: number;
+    readonly archetype?: Archetype;
     readonly tier: number;
     readonly recycled?: readonly number[];
     readonly converted?: boolean;
@@ -63,8 +65,8 @@ export interface Fallen {
   reply?: string;
 }
 
-/** The reports a crew keeps, the newest first, and the lines of a Starfarer's record. A file's missions are fewer than
- *  the reports, so none is ever settled twice. */
+/** The reports a crew keeps, the newest first, and the lines of a Starfarer's record. The settlement cursor is
+ *  independent of how many of these reports still fit. */
 export const REPORTS_MOST = 12;
 const RECORD_MOST = 40;
 
@@ -116,7 +118,9 @@ function serve(person: Applicant, { status }: Sent, { primary, place }: Sortie, 
  *  those who went first: they, or whoever was handed theirs since. */
 function loseGuns(crew: Roster, own: readonly (Member & { person: Applicant })[]): Applicant[] {
   const left = own.filter(({ sent }) => sent.status === 'left');
-  const lost = new Set(left.map(({ sent, person }) => sent.gun ?? person.weapon));
+  // Old rooms did not name serials. A tracked pad with no serial went with an unowned starter,
+  // so a weapon issued meanwhile cannot be the one left behind.
+  const lost = new Set(left.map(({ sent, person }) => sent.gun ?? (sent.shots === undefined ? person.weapon : '')));
   crew.guns = crew.guns.filter(({ id }) => !lost.has(id));
   if (crew.market) crew.market.weapons = crew.market.weapons.filter(({ gun }) => gun === undefined || !lost.has(gun));
   const everyone = new Set([...own.map(({ person }) => person), ...crew.soldiers]);

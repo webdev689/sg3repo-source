@@ -48,7 +48,8 @@ export type Modification =
   | { kind: 'remove'; slot: Slot }
   | { kind: 'skin'; skin: Skin }
   | { kind: 'upgrade' | 'push' | 'dismantle' };
-export type WorkshopAction = ({ gun: string } & Modification) | { kind: 'move'; from: Address; to: Address };
+export type WorkshopAction =
+  ({ gun: string } & Modification) | { kind: 'move'; from: Address; to: Address; units?: number };
 export type WorkshopOrder = WorkshopAction & { revision: string };
 function address(raw: unknown) {
   if (!row(raw)) return;
@@ -63,7 +64,9 @@ export function workshopOrder(raw: Record<string, unknown>): WorkshopOrder | und
   if (kind === 'move') {
     const from = address(raw['from']),
       to = address(raw['to']);
-    if (from && to) return { revision, kind, from, to };
+    const units = raw['units'];
+    if (units !== undefined && (typeof units !== 'number' || !Number.isSafeInteger(units) || units < 1)) return;
+    if (from && to) return { revision, kind, from, to, ...(units !== undefined && { units }) };
     return;
   }
   if (typeof gun !== 'string' || !/^g[a-z0-9]+$/.test(gun)) return;
@@ -105,7 +108,7 @@ export function upgradePlan({ level, xp, plus = 0, failures = 0 }: MarketWeapon)
 }
 
 function change(crew: Roster, order: WorkshopAction) {
-  if (order.kind === 'move') return moveCargo(crew, order.from, order.to);
+  if (order.kind === 'move') return moveCargo(crew, order.from, order.to, order.units);
   const gun = crew.guns.find(
     (copy) =>
       copy.id === order.gun && copy['owner'] === crew.commander && !copy['lost'] && !copy['loan'] && !copy['loanTo'],

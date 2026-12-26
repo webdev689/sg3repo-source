@@ -364,7 +364,7 @@ test('a weapon brought out of a mission is in the armory once, named in its repo
   const { guns, reports } = crew();
   assert.equal(guns.length, 2);
   const found = guns.find((gun) => gun['standard'] === false)!;
-  assert.deepEqual(reports[0]!.found, { variant: found['type'], tier: found['rarity'] });
+  assert.deepEqual(reports[0]!.found, { variant: found['type'], tier: found['rarity'], archetype: found['archetype'] });
   assert.ok(!('weapon' in reports[0]!));
   const board = gearDesk(open, 'Mariner')!;
   gearDesk(open, 'Mariner', { revision: board.revision, id: lead.id, gun: found.id });

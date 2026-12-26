@@ -5,7 +5,8 @@ import { enlist } from './crewForTests.ts';
 import { marketKey, type MarketId } from './market.ts';
 import { marketDesk, type MarketOrder } from './marketDesk.ts';
 import { marketDay } from './marketLimits.ts';
-import { newRoster, type Roster } from './recruitRoster.ts';
+import { newRoster, storeGun, type Roster } from './recruitRoster.ts';
+import { GUNS_MOST } from './weaponFind.ts';
 import { crewKeys } from './starfarer.ts';
 import { issueOf, suppliesOf } from './supplies.ts';
 
@@ -77,6 +78,27 @@ test('Black Market sells the exact inspected serial roll, attachment grade and s
   assert.equal(saved().shards, board.shards - skin.price);
   assert.throws(() => buy('black', marketKey(skin.item), marketDay), /available/);
   assert.equal(shop('black', marketDay).items[0]!.remaining, 1);
+});
+
+test('both weapon counters reserve space for paid legacy handguns before spending funds or claiming stock', () => {
+  const { saved, shop, arrange, buy } = setup();
+  buy('convenience', 'reserve/sling');
+  arrange((crew) => {
+    while (crew.guns.length < GUNS_MOST - 1) storeGun(crew, 4, 'Spare.');
+    crew.market!.weapons.push({ foundry: 'Jovian', variant: 9 });
+  });
+  const before = saved();
+  for (const id of ['armory', 'black'] as const) {
+    const offer = shop(id).items[0]!;
+    assert.equal(offer.owned, 0);
+    assert.throws(() => buy(id, marketKey(offer.item)), /room in the armory/);
+    assert.deepEqual(saved(), before);
+  }
+  buy('tailor', 'material/material');
+  const after = saved();
+  assert.equal(after.guns.length, GUNS_MOST);
+  assert.equal(after.market!.weapons[0]!.gun, after.guns.at(-1)!.id);
+  assert.equal(shop('black').items[0]!.remaining, 1);
 });
 
 test('Pawn sells limited lots, tracks each exchange separately and resets with the next UTC day', () => {

@@ -39,6 +39,9 @@ What a commander earns and what they spend it on. Why each costs and pays what i
   the room that ran it, once for each mission. The commander's file and their crew each remember how much of it they
   have had, and take the rest as they are next read. So neither can lose any, or have any twice, whichever is written
   last. The file takes the Credits and the Alloy, and the crew the Credits and the Shards.
+- **The last 12 reports are for display.** The crew records its latest settled mission with the inventory
+  change. Accounts keep up to 64 mission manifests pending, in payment order. If the queue fills, a crew
+  sync frees room for the next retry. The newest 128 receipts and a time cutoff guard against double pay.
 - **Missions flown at once are paid once.** The room says when each commander went down and when their page was last
   heard from there. Two that share more than a minute were flown by pages that play as one commander in two rooms:
   together they give the most of each thing that either pays, and one weapon. What became of the Starfarers on both is
@@ -115,6 +118,9 @@ a Dusk, Glacier or Solar skin. Applying a skin consumes it. Replacing a finish d
 
 Open Weapon Workshop from the crew console. The vessel holds 64 stacks. Each active Starfarer has 12 pack
 slots. Drag between grids, or select a stack and its destination. Equal items of the same grade merge.
+Choose one, half (rounded down) or all when transferring between a pack and the vessel. A partial
+transfer needs an empty cell or a matching stack. Select a mount to see compatible parts and compare
+their stat changes before swapping. The armory can show equipped guns, spares or one family at a time.
 Return gear to the vessel to trade it, fit it or spend it. A departing Starfarer's pack returns to storage.
 
 ### Serial numbers and fittings
@@ -160,7 +166,9 @@ The fifth attempt always succeeds. Success clears the miss count. Level 20 at +1
 
 Dismantling an unassigned weapon returns its mounted parts and 2, 4, 6, 8 or 10 Materials by rarity.
 Rare, Legendary and Isotope also return 1, 2 or 3 High Grade Materials. Isotope adds one Anomalous Material.
-When a field find exceeds 300 guns, the least valuable unused spare becomes materials. Purchased, assigned,
+Weapon purchases and hires that issue a new gun require space within the 300-gun limit, including
+unclaimed paid weapons. An emergency loan can still keep the crew available. When a field find exceeds
+300 guns, the least valuable unused spare becomes materials. Purchased, assigned,
 loaned, fitted, trained or skinned guns stay safe. If the incoming find is the spare, the report shows its
 material return.
 

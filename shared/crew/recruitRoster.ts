@@ -11,6 +11,7 @@ import { biography, callKey, portraitSeed, roll } from './recruitIdentity.ts';
 import { rankForService, rankNames } from './serviceRank.ts';
 import { utilities } from './supplies.ts';
 import { recruitKit } from './weaponKit.ts';
+import { GUNS_MOST } from './weaponFind.ts';
 
 export type RecruitFaction = (typeof factions)[number];
 export type RecruitPayment = 'credits' | 'offer' | 'replacement';
@@ -113,6 +114,8 @@ export interface Roster {
   serial: number;
   /** The last few missions, the newest first, and what those before them came to. */
   reports: Report[];
+  /** Latest account mission applied, even if its squad no longer serves. */
+  settledFlight?: string;
   /** Its ranks, guns and mastery are counted as they are asked now (`crewPace.ts`). */
   paced?: true;
   tally?: { missions: number; wins: number; kills: number; rescues: number };
@@ -403,6 +406,18 @@ export function issue(crew: Roster, person: Applicant, kit?: ReturnType<typeof r
   });
 }
 
+// A legacy handgun receipt without a serial takes a slot on the next save.
+// Reserve those places before promising a new weapon at either counter or the hall.
+function hasGunSpace(crew: Roster) {
+  const owed =
+    crew.market?.weapons.filter((item) => item.gun === undefined && portableFrame(crew, item.foundry, item.variant))
+      .length ?? 0;
+  return crew.guns.length + owed < GUNS_MOST;
+}
+export function requireGunSpace(crew: Roster) {
+  if (!hasGunSpace(crew)) throw Error('Make room in the armory first.');
+}
+
 /** Run on a purchase or first pledge, never during preview. New copies start
  * unassigned and leave every Starfarer's loadout and weapon progress alone. */
 export function storePurchases(crew: Roster) {
@@ -439,7 +454,8 @@ export function keepManned(crew: Roster, now: number): boolean {
   const fit = own.some(({ recoveryUntil }) => recoveryUntil <= now);
   if (lent && fit) returnLoan(crew, now);
   if (lent || fit) return lent && fit;
-  const hires = own.length < crew.berths && crew.candidates.some(({ price }) => crew.credits >= price);
+  const hires =
+    own.length < crew.berths && hasGunSpace(crew) && crew.candidates.some(({ price }) => crew.credits >= price);
   if (hires || !(own.length || crew.memorial.length)) return false;
   const person = draw(crew);
   Object.assign(person, { status: 'loan', loan: true, price: 0, enlistedAt: now });
@@ -453,6 +469,7 @@ export function keepManned(crew: Roster, now: number): boolean {
 export function hire(crew: Roster, person: Applicant, mode: RecruitPayment, now: number) {
   if (crew.soldiers.filter((member) => member.status === 'active').length >= crew.berths)
     throw Error('No open berths on your vessel.');
+  requireGunSpace(crew);
   switch (mode) {
     case 'credits':
       if (crew.credits < person.price) throw Error('Not enough Credits.');

@@ -1,6 +1,6 @@
 // The mounted firearm or a verified service record supplies the roll. Catalog
 // comparisons use the same dossier, but never synthesize rounds or active buffs.
-import { archetypeName, archetypeOf } from '../../../shared/armory.ts';
+import { archetypeName, archetypeOf, archetypesFor, weaponStats } from '../../../shared/armory.ts';
 import { glassNames } from '../platform/armory.ts';
 import { effectDetails, type WeaponEffect } from './weaponEffects.ts';
 import type { GunCarried } from '../platform/messages.ts';
@@ -99,6 +99,10 @@ export function weaponReference(types: readonly Base[]): Base {
   };
 }
 
+export const baseReference = weaponReference(
+  [0, 2, 4, 6, 8].flatMap((variant) => archetypesFor(variant).map((rate) => weaponStats(variant, rate))),
+);
+
 export function weaponMeters(base: Base, ref: Base, timing: string) {
   const rpm = String(Math.round(base.rpm));
   const seconds = base.reload.toFixed(2) + ' s';
@@ -116,7 +120,7 @@ function bay(weapon: string, record: WeaponProgress | null, family: string, deta
     : family
       ? `<span>${text(family)}</span>`
       : '';
-  const level = record ? `<b class="sfLevel">LV ${record.level}</b>` : '';
+  const level = record ? `<b class="sfLevel">LV ${record.level}${record.plus ? ' +' + record.plus : ''}</b>` : '';
   const inspect =
     record && !detail
       ? `<button class="sfGunOpen" type="button" id="sfGunOpen" aria-label="Inspect ${text(weapon)}" aria-haspopup="dialog" aria-controls="sfGunCard">${mark('focus')} Inspect</button>`
@@ -134,6 +138,12 @@ export function progress(label: string, now: number, max: number, message: strin
 }
 function weaponLevel(gun: WeaponProgress) {
   const capped = gun.level >= gun.cap;
+  if (capped && gun.plus !== undefined) {
+    const rank = '+' + gun.plus + ' / +10';
+    return `<div class="sfLevelTrack"><div><h3>Overcharge</h3><b>${rank}</b></div>
+    ${progress('Overcharge rank', gun.plus, 10, rank)}
+    <div><span>Level ${gun.level}</span><strong>${gun.plus === 10 ? 'Maximum power' : 'Next rank +' + (gun.plus + 1)}</strong></div></div>`;
+  }
   const count = capped ? 'Max level' : gun.xp + ' / ' + gun.perLevel + ' XP';
   const goal = capped
     ? 'Level ' + gun.cap + (gun.plus ? ' +' + gun.plus : '')
@@ -146,7 +156,7 @@ function weaponLevel(gun: WeaponProgress) {
 }
 
 function perkRow(perk: Perk, gun: WeaponProgress, next: boolean) {
-  const needed = perk.remaining ? perk.remaining + ' XP to unlock' : 'Upgrade to unlock';
+  const needed = perk.remaining ? perk.remaining + ' XP to unlock' : 'Upgrade to level ' + perk.level + ' to unlock';
   const span = (perk.level - 1) * gun.perLevel;
   const track = next ? progress(perk.name, span - perk.remaining, span, needed) : '';
   return `<li class="sfPerk${perk.active ? ' sfActive' : ''}"><i>${mark('perk')}</i>

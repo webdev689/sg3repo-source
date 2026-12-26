@@ -87,11 +87,23 @@ export function sortieOf(raw: unknown): Sortie | null {
   if (caches !== undefined && !validCaches(caches)) return null;
   const weapon = raw['weapon'];
   const found = whole(weapon) && weapon < difficultyLevels.length ? { weapon } : {};
+  const serials = team.flatMap((one) => (one?.gun ? [one.gun] : []));
+  if (new Set(serials).size !== serials.length) return null;
   const sent = team.flatMap((each) =>
     each ? [{ ...each, rescued: each.rescued.filter((other) => other !== each.id && ids.has(other)) }] : [],
   );
   // A malformed modern receipt must not take the legacy path that levels a weapon automatically.
   const tracked = caches !== undefined || sent.some((one) => one.shots !== undefined);
   if (sent.length !== team.length || (tracked && sent.some((one) => one.shots === undefined))) return null;
-  return { id, at, place, objective, primary, credits, ...found, ...(caches && { caches }), team: sent };
+  return {
+    id,
+    at,
+    place,
+    objective,
+    primary,
+    credits,
+    ...found,
+    ...(caches && { caches: caches.map(({ kind, seed }) => ({ kind, seed })) }),
+    team: sent,
+  };
 }

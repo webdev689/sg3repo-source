@@ -4,7 +4,6 @@
  * the rest as they are next read: neither can lose any of it, or have any of it twice, whichever is written last.
  */
 
-import { REPORTS_MOST } from '../../shared/crew/debrief.ts';
 import type { MissionEarnings } from '../../shared/crew/crewOwner.ts';
 import { type Sortie, sortieOf } from '../../shared/crew/sortie.ts';
 import { type Db, keepBeside } from './database.ts';
@@ -22,10 +21,16 @@ interface Times {
 export interface Earnings extends Gains, MissionEarnings {
   /** When the last missions that gave them anything were flown, and what each gave. A row from before has none. */
   readonly flown?: readonly (Gains & Times)[];
+  /** A compact history survives removal of settled manifests from the queue. */
+  readonly receipts?: readonly Pick<Sortie, 'id' | 'at'>[];
+  /** End time of the newest discarded receipt. An older retry cannot become a new award. */
+  readonly closedThrough?: number;
 }
 
-/** The last missions kept, the newest last. The crew settles each as the room asks for it once it has paid. */
-const SORTIES_MOST = REPORTS_MOST;
+/** Only pending manifests need full crew and loot details. A room reads its crew before each launch and again
+ *  after paying. Refuse a stalled queue for retry rather than dropping the earliest unclaimed reward. */
+const PENDING_MOST = 64;
+const RECEIPTS_MOST = 128;
 const FLOWN_MOST = 8;
 /** How long two missions of one commander's may seem to be flown at once and both be paid in full, milliseconds: no two
  *  rooms' clocks are quite the same, and a page's last word may be late. */
@@ -73,25 +78,36 @@ export async function pay(database: Db, account: string, game: string, paid: str
     const row = await database
       .prepare(
         `SELECT json_extract(saves.body, '$.alias') AS alias, json_extract(saves.body, '$.intro.seed') AS seed,
-         earnings.body AS body FROM saves
+         earnings.body AS body, json_extract(crews.body, '$.settledFlight') AS settled FROM saves
+         LEFT JOIN crews ON crews.account_id = saves.account_id AND crews.game = saves.game
          LEFT JOIN earnings ON earnings.account_id = saves.account_id AND earnings.game = saves.game
          WHERE saves.account_id = ?1 AND saves.game = ?2`,
       )
       .bind(account, game)
-      .first<{ alias: string | null; seed: unknown; body: string | null }>();
+      .first<{ alias: string | null; seed: unknown; body: string | null; settled: string | null }>();
     if (!row || row.alias !== said['alias']) return false;
     // A room from before says no seed, and what is no number is none to a room.
     const seed = typeof row.seed === 'number' ? row.seed : null;
     if (said['seed'] !== undefined && said['seed'] !== seed) return false;
     const had = earningsOf(row.body);
-    if (had.sorties.some(({ id }) => id === sortie.id)) return true;
+    const receipts = [...(had.receipts ?? had.sorties.map(({ id, at }) => ({ id, at })))];
+    if (sortie.at <= (had.closedThrough ?? -1) || receipts.some(({ id }) => id === sortie.id)) return true;
+    const pending = had.sorties.slice(had.sorties.findIndex(({ id }) => id === row.settled) + 1);
+    if (pending.length >= PENDING_MOST) throw Error('Crew settlement has not caught up with mission pay.');
+    // Different rooms may finish out of order. The receipt clock bounds retries, never the order of debriefs.
+    receipts.push({ id: sortie.id, at: sortie.at });
+    receipts.sort((a, b) => b.at - a.at);
+    const closedThrough = receipts.splice(RECEIPTS_MOST)[0]?.at ?? had.closedThrough;
     const gains = gained(had, said, times);
-    const kept = gains.credits < whole(said['credits']) ? unarmed(sortie, gains.credits) : sortie;
+    const kept =
+      gains.credits < whole(said['credits']) ? unarmed(sortie, gains.credits) : { ...sortie, credits: gains.credits };
     const gave = times && (gains.credits || gains.alloy || gains.shards);
     const sum = (kind: keyof Gains) => Math.min(MOST, had[kind] + gains[kind]);
     const next: Earnings = {
       ...{ credits: sum('credits'), alloy: sum('alloy'), shards: sum('shards') },
-      sorties: [...had.sorties, kept].slice(-SORTIES_MOST),
+      sorties: [...pending, kept],
+      receipts,
+      ...(closedThrough !== undefined && { closedThrough }),
       flown: [...(had.flown ?? []), ...(gave ? [{ ...times, ...gains }] : [])].slice(-FLOWN_MOST),
     };
     if (await keepBeside(database, 'earnings', account, game, JSON.stringify(next), row.body)) return true;

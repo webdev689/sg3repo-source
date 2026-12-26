@@ -1,7 +1,7 @@
 // Crew console inspection, using the same ink and type as the Starfarer card.
 export const workshopStyle = `
 #envoy #cnWorkshop{padding:.8em 1em;width:100%;margin-bottom:.6em}
-#envoy #wk{position:fixed;inset:0;max-width:none;max-height:none;margin:auto;width:min(98vw,110em);height:min(96dvh,68em);padding:0;border:1px solid #587185;color:var(--text);background:var(--hard);font:clamp(12px,min(1.1vw,1.69dvh),25px)/1.35 Space,sans-serif;overflow:hidden;letter-spacing:0}
+#envoy #wk{position:fixed;inset:0;max-width:none;max-height:none;margin:auto;width:min(98vw,110em);height:min(96dvh,68em);padding:0;border:1px solid #587185;color:var(--text);background:var(--hard);font:clamp(12px,min(1.14vw,1.62dvh),25px)/1.35 Space,sans-serif;overflow:hidden;letter-spacing:0}
 #wk::backdrop{background:#040a13de}
 #envoy #wk .wkShell{display:grid;grid-template-rows:auto 1fr auto;height:100%;background:linear-gradient(117deg,#122437,#080f19 74%)}
 #envoy #wk :is(header,footer,.wkPair,.wkBtns,.wkSupplies){display:flex;align-items:center;justify-content:space-between;gap:.7em}
@@ -24,24 +24,23 @@ export const workshopStyle = `
 #envoy #wk :is(small,.wkGrade){font:.83em/1.3 var(--small);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
 #envoy #wk .wkSerial{text-align:right}
 #envoy #wk .wkGrade{color:var(--tier);font-size:.96em}
-#envoy #wk .wkRender{margin:1.1em 0 .75em;display:grid;place-items:center;position:relative;height:clamp(10em,25dvh,19em);border:1px solid #3c5061;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--tier) 13%,transparent),transparent 70%),repeating-linear-gradient(90deg,#49617922 0 1px,transparent 1px 2em),repeating-linear-gradient(#49617922 0 1px,transparent 1px 2em),#0e1b2a}
-#envoy #wk .wkRender:before,#envoy #wk .wkRender:after{content:"";position:absolute;top:-1px;bottom:-1px;width:.55em;border-block:2px solid var(--tier)}
-#envoy #wk .wkRender:before{left:-1px}#envoy #wk .wkRender:after{right:-1px}
+#envoy #wk .wkRender{margin:.85em 0 .75em;display:grid;place-items:center;position:relative;height:clamp(11em,23.3dvh,18em);border:1px solid #3c5061;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--tier) 13%,transparent),transparent 70%),repeating-linear-gradient(90deg,#49617922 0 1px,transparent 1px 2em),repeating-linear-gradient(#49617922 0 1px,transparent 1px 2em),#0e1b2a}
 #envoy #wk .wkRender small{position:absolute;bottom:.75em;left:.85em;color:var(--tier)}
-#envoy #wk .mkGun{width:94%;height:91%;position:static;display:block;image-rendering:pixelated;background:transparent no-repeat center/contain}
-#envoy #wk .wkRack{padding:.9em .7em;background:#060f19a3}
+#envoy #wk .mkGun{width:92%;height:77%;position:static;display:block;image-rendering:pixelated;background:transparent no-repeat center/contain}
+#envoy #wk .wkRack{display:grid;grid-template-rows:auto minmax(0,1fr);padding:.9em .7em;background:#060f19a3;overflow:hidden}
+#envoy #wk .wkList{overflow:auto;overscroll-behavior:contain}
 #envoy #wk .wkRack h3{margin:.15em .15em .7em}
 #envoy #wk .wkRack span{color:var(--muted)}
 #envoy #wk .wkRack button{width:100%;display:grid;text-align:left;justify-content:stretch;padding:.6em .8em;margin-bottom:.5em;gap:.2em;border-left:3px solid var(--tier)}
-#envoy #wk .wkRack .mkGun{height:4em;width:100%}
+#envoy #wk .wkRack .mkGun{height:3.65em;width:100%}
 #envoy #wk .wkRack b{font:1.28em/1.04 var(--title);text-transform:uppercase}
 #envoy #wk .wkSlots{display:grid;grid-template-columns:repeat(3,1fr);gap:.55em}
 #envoy #wk .wkSlots button{border-bottom:2px solid var(--tier);gap:.3em;padding:.52em .38em;justify-content:start;text-align:left}
 #envoy #wk .wkSlots small{font-size:.7em}
 #envoy #wk .wkSlots b{display:block;font-size:.96em;margin-top:.15em}
 #envoy #wk .wkMount{width:35%;height:2.7em;display:grid;place-items:center;color:var(--muted);font:1.15em var(--small)}
-#envoy #wk .wkData{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em 1.6em;margin:1.3em 0}
-#envoy #wk .wkData div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:1px solid #304358;padding-bottom:.32em;gap:.22em}
+#envoy #wk .wkData{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em 1.6em;margin:1.15em 0}
+#envoy #wk .wkData div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;position:relative;border-bottom:1px solid #304358;padding-bottom:.42em;gap:.22em}
 #envoy #wk :is(.wkData span,p,.wkBreak span){color:var(--muted);line-height:1.42}
 #envoy #wk .wkData strong{font: .98em var(--small)}
 #envoy #wk .wkDevelopment h3{color:var(--gold)}
@@ -51,7 +50,7 @@ export const workshopStyle = `
 #envoy #wk summary{cursor:pointer;padding:.65em}
 #envoy #wk summary span{float:right;color:var(--ice);font:.9em var(--small)}
 #envoy #wk details p{padding:0 .7em .8em}
-#envoy #wk .wkXp{background:#060f1a;height:.48em;margin-top:-.5em}
+#envoy #wk .wkXp{background:#060f1a;height:.51em;margin-top:-.45em}
 #envoy #wk .wkXp i{display:block;background:var(--gold);height:100%}
 #envoy #wk .wkBreak{padding-top:.8em;border-top:1px solid var(--line);font-size:.92em}
 #envoy #wk .wkStock{background:#0c1826}
@@ -88,20 +87,121 @@ export const workshopStyle = `
  #envoy #wk .wkSupplies{gap:.6em;font-size:.8em}
  #envoy #wk .wkData{gap:.5em 1em}
 }
+#envoy #wk :is(.wkNav,.wkMobilePick){display:none}
+#envoy #wk .wkIdentity{justify-content:flex-start;gap:.86em}
+#envoy #wk .wkCrest{width:4.15em;height:4.15em;display:flex;align-items:center;justify-content:center}
+#envoy #wk .wkCrest :is(svg,img,i){display:block;width:100%;height:100%;object-fit:contain}
+#envoy #wk .wkSerial{margin-left:auto}
+#envoy #wk .wkRender small{padding:.2em .45em;left:1em;right:1em;bottom:.55em;width:fit-content;background:#081420d9}
+#envoy #wk .wkRender>.gunFrame{--u:2px}
+#envoy #wk .wkRack .wkFilter{background:#071421;padding:.48em .08em .7em}
+#envoy #wk .wkRack h3{display:flex;justify-content:space-between;align-items:center;margin:.05em .08em .52em}
+#envoy #wk .wkRack h3 span{font:.6em var(--small)}
+#envoy #wk .wkFilter select{font-size:.95em;width:100%;padding:.3em;min-height:2.25em}
+#envoy #wk .wkRack .wkCadence{font-size:.72em;color:var(--tier);letter-spacing:0}
+#envoy #wk .wkMountGrade{color:var(--tier);font-size:.68em;margin-top:.22em}
+#envoy #wk .wkSlots button:not([title*="·"]) .wkMountGrade{color:var(--muted)}
+#envoy #wk .wkSlots b{line-height:1.16}
+#envoy #wk .wkData i{display:block;position:absolute;bottom:-1px;left:0;right:0;height:3px;background:#34465a}
+#envoy #wk .wkData em{display:block;height:100%;background:linear-gradient(to right,#5796ab,var(--ice))}
+#envoy #wk .wkData b{font-weight:600}
+#envoy #wk .wkXp>.sfAdvance{height:100%;margin:0;background:#060f1a}
+#envoy #wk .wkReady i{background:var(--ice)}
+#envoy #wk .wkMiss{margin-top:.3em}
+#envoy #wk .wkDevelopment summary{display:flex;align-items:center;gap:.58em;cursor:pointer}
+#envoy #wk .wkDevelopment summary svg{height:1.25em;width:1.25em;color:var(--gold)}
+#envoy #wk .wkDevelopment summary:after{content:'+';font:1.2em/1 var(--small);color:var(--muted)}
+#envoy #wk details[open] summary:after{content:'−'}
+#envoy #wk .wkDevelopment summary span{margin-left:auto;color:var(--muted)}
+#envoy #wk .wkDevelopment summary .wkActive{color:var(--ice)}
+#envoy #wk details[open]{border-color:var(--gold);background:#162637}
+#envoy #wk .wkPick{min-height:6.2em}
+#envoy #wk .wkGrid .wkMatch{border-color:var(--ice);box-shadow:inset 0 0 0 1px var(--ice)}
+#envoy #wk .wkGrid .wkDim:not(:hover):not(:focus){opacity:.45}
+#envoy #wk .wkGrid button[aria-pressed=true]{background:#443b29;box-shadow:inset 0 0 0 1px var(--gold)}
+#envoy #wk .wkAmount{display:flex;align-items:center;gap:.45em;margin-top:.55em;font-size:.9em}
+#envoy #wk .wkAmount button{min-width:3em;min-height:2.3em;padding:.2em .65em}
+#envoy #wk .wkVeil section{max-height:95dvh;overflow:auto}
+#envoy #wk .wkVeil small{margin-top:.5em}
+#envoy #wk .wkVeil h2{line-height:1.12}
+#envoy #wk .wkStock{scroll-padding-block-start:9em}
+#envoy #wk .wkStock .wkPick{position:sticky;top:-.25em;z-index:2;box-shadow:0 -.9em #0c1826,0 .4em #0c1826}
+#envoy #wk .wkStock .wkGrid{padding:.16em}
+#envoy #wk .wkGrid button:focus-visible{outline-offset:0}
+@media(max-width:980px),(max-height:570px){
+ #envoy #wk .wkMain{grid-template-columns:16% 47% 37%}
+ #envoy #wk .wkRack b{font-size:1.12em}
+ #envoy #wk .wkRack h3{font-size:1.14em}
+ #envoy #wk .wkRack .wkCadence{line-height:1.3}
+ #envoy #wk .wkRender>.gunFrame{--u:1px}
+ #envoy #wk .wkSlots button{align-items:center;text-align:center;gap:0}
+ #envoy #wk .wkSlots .wkMount{height:2em}
+ #envoy #wk .wkPick .wkBtns button{padding:.4em .66em}
+ #envoy #wk .wkSupplies{gap:.7em}
+}
 @media(max-width:760px){
- #envoy #wk .wkShell{display:block;overflow:auto}
- #envoy #wk .wkMain{display:flex;flex-direction:column}
- #envoy #wk .wkRack h3{display:none}
- #envoy #wk header{position:sticky;top:0;z-index:3}
- #envoy #wk .wkRack{display:flex;gap:.5em;align-items:center}
- #envoy #wk .wkRack button{width:8.5em;flex-shrink:0;margin-bottom:0}
- #envoy #wk header{flex-wrap:wrap}
- #envoy #wk header h1{font-size:1.65em}
- #envoy #wk .wkSupplies{order:3;width:100%}
- #envoy #wk .wkStock{order:1}
- #envoy #wk .wkSlots button{align-items:center;text-align:center}
- #envoy #wk .wkShell footer{position:sticky;bottom:0}
- #envoy #wk .wkPick{position:sticky;top:5.7em;z-index:1}
- #envoy #wk .wkMain>.wkStock{overflow:visible}
+ #envoy #wk{font-size:clamp(13px,2.8vw,15px)}
+ #envoy #wk .wkShell{grid-template-rows:auto auto 1fr auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ #envoy #wk .wkNav{display:grid;grid-template-columns:1fr 1fr;gap:.35em;padding:.45em .65em}
+ #envoy #wk .wkNav button{min-height:2.85em;font-weight:600}
+ #envoy #wk .wkMain{display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;min-height:0}
+ #envoy #wk [data-pane=weapon] .wkStock,#envoy #wk [data-pane=storage] :is(.wkRack,main){display:none}
+ #envoy #wk [data-pane=storage] .wkMain{grid-template-rows:1fr}
+ #envoy #wk .wkRack{display:grid;grid-template-columns:7.8em minmax(0,1fr);grid-template-rows:auto;gap:.45em;align-items:center;padding:.2em .65em .55em}
+ #envoy #wk .wkRack .wkFilter{background:none}
+ #envoy #wk .wkRack .wkFilter h3{font-size:1.06em}
+ #envoy #wk .wkRack .wkFilter select{min-height:3em;font-size:.9em}
+ #envoy #wk .wkList{display:flex;gap:.4em;align-items:stretch}
+ #envoy #wk .wkRack button{width:8em;flex-shrink:0;margin-bottom:0;gap:.05em}
+ #envoy #wk .wkRack button b{font-size:1.04em}
+ #envoy #wk .wkRack .mkGun{height:2.55em}
+ #envoy #wk .wkRack .wkCadence{font-size:.65em}
+ #envoy #wk header{flex-wrap:wrap;gap:.22em}
+ #envoy #wk header h1{font-size:1.55em}
+ #envoy #wk .wkCrest{width:3.1em;height:3.1em}
+ #envoy #wk .wkIdentity{gap:.56em}
+ #envoy #wk .wkIdentity small{font-size:.68em}
+ #envoy #wk .wkIdentity h2{font-size:2.3em}
+ #envoy #wk .wkSupplies{order:3;width:100%;font-size:.78em;flex-wrap:wrap;gap:.25em}
+ #envoy #wk .wkMain>main{padding:.65em}
+ #envoy #wk .wkMain .wkStock{padding:.8em}
+ #envoy #wk .wkRender{height:10em}
+ #envoy #wk .wkShell footer{padding:.6em .83em;font-size:.85em}
+ #envoy #wk .wkMobilePick{display:block;background:#142436;padding:.7em;border:1px solid #405570;margin-bottom:.7em}
+ #envoy #wk .wkMobilePick .wkAmount{margin-top:.35em}
+ #envoy #wk .wkStock .wkPick{min-height:5.5em}
+ #envoy #wk .wkGrid button{aspect-ratio:1}
+ #envoy #wk .wkData div{font-size:.93em}
+ #envoy #wk .wkData{row-gap:.65em}
+ #envoy #wk .wkVeil section{width:94vw;padding:1.2em}
+}
+@media(max-height:505px) and (max-width:760px){
+ #envoy #wk .wkMain{grid-template-columns:9em 1fr;grid-template-rows:1fr}
+ #envoy #wk .wkRack{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-items:stretch;gap:.12em}
+ #envoy #wk .wkList{display:block}
+ #envoy #wk .wkRack .wkFilter{padding:0}
+ #envoy #wk .wkRack .wkFilter h3{display:none}
+ #envoy #wk .wkRack .wkFilter select{min-height:2.45em}
+ #envoy #wk .wkRack button{margin-bottom:.45em}
+ #envoy #wk .wkNav{padding:.2em .65em}
+ #envoy #wk [data-pane=storage] .wkMain{grid-template-columns:1fr}
+ #envoy #wk .wkSupplies{font-size:.72em;width:100%}
+ #envoy #wk .wkShell footer{font-size:.8em;padding:.36em .7em}
+ #envoy #wk header button{min-height:2em;padding:.3em .7em}
+ #envoy #wk header{padding:.14em .5em}
+ #envoy #wk .wkNav button{min-height:2.25em}
+ #envoy #wk .wkMain .wkStock{padding:.5em .8em;scroll-padding-block-start:0}
+ #envoy #wk .wkStock .wkPick{position:static;box-shadow:none;margin:.25em 0;padding:.55em}
+}
+@media(min-width:510px) and (max-height:505px) and (max-width:760px){
+ #envoy #wk [data-pane=storage] .wkStock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:max-content max-content max-content max-content minmax(0,1fr);gap:.1em .8em;align-items:start}
+ #envoy #wk .wkStock .wkGrid:not([data-hold=vessel]){grid-column:2;grid-row:4}
+ #envoy #wk .wkStock .wkGrid b{font-size:.72em}
+ #envoy #wk .wkStock .wkGrid button{min-width:0;overflow:hidden}
+ #envoy #wk .wkStock .wkPick{grid-column:2;grid-row:1/3;font-size:.9em;min-height:max-content}
+ #envoy #wk .wkStock .wkGrid[data-hold=vessel]{grid-row:2/6;grid-column:1}
+ #envoy #wk .wkStock .wkPack{grid-column:2;grid-row:3;margin:.25em 0}
+ #envoy #wk .wkStock h3{font-size:1.12em}
+ #envoy #wk .wkStock .wkPack select{max-width:8em}
 }
 `;

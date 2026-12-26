@@ -8,7 +8,7 @@ import { rollTraits } from './weaponKit.ts';
 import { gunRecord, weaponHolding, type MarketWeapon } from './marketWeapon.ts';
 import { stockFor } from './marketStock.ts';
 import { roll } from './recruitIdentity.ts';
-import { newRoster, standardRoll, type Roster } from './recruitRoster.ts';
+import { newRoster, requireGunSpace, standardRoll, type Roster } from './recruitRoster.ts';
 import { recruitFile, savedMarket, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
 import { issueOf, suppliesOf } from './supplies.ts';
@@ -135,6 +135,7 @@ export function marketDesk(
   const item = offer.item;
   if (item.kind === 'weapon' && item.id !== crew.faction) throw Error('Only crews pledged to this foundry can buy it.');
   if (offer.owned) throw Error('Already owned.');
+  if (item.kind === 'weapon') requireGunSpace(crew);
   const purse = currencyOf(item),
     left = (crew[purse] ?? 0) - offer.price;
   if (left < 0) throw Error(`Not enough ${purse === 'shards' ? 'Shards' : 'Credits'}.`);

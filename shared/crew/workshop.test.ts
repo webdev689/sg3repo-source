@@ -187,3 +187,34 @@ test('crew order parser rejects impossible rarities, non-parts, invalid slots an
   assert.equal(grades.size, 5);
   assert.equal(pieces.size, 4);
 });
+
+test('split, combine and return a stack exactly once without overwriting a different item', () => {
+  const { get, open, order, act, pack } = fixture();
+  const address = (item: string) => ({
+    hold: vessel,
+    cell: get().cargo!.find((entry) => entry.hold === vessel && entry.item === item)!.cell,
+  });
+  const from = address('material'),
+    to = { hold: pack, cell: 0 };
+  const partial = order({ kind: 'move', from, to, units: 3 });
+  runOrder(open, owner, partial, now);
+  assert.throws(() => runOrder(open, owner, partial, now), /changed/);
+  assert.equal(countCargo(get(), 'material'), 7);
+  const second = { hold: pack, cell: 1 };
+  act({ kind: 'move', from: address('highGrade'), to: second });
+  const before = get();
+  for (const units of [2, 7, 8]) {
+    assert.throws(() => act({ kind: 'move', from, to: second, units }), /space|quantity/);
+  }
+  assert.throws(() => act({ kind: 'move', from, to: { hold: vessel, cell: 60 }, units: 2 }), /partial/);
+  assert.deepEqual(get(), before);
+  act({ kind: 'move', from, to, units: 2 });
+  assert.equal(countCargo(get(), 'material'), 5);
+  assert.equal(get().cargo!.find((entry) => entry.hold === pack && entry.cell === 0)!.count, 5);
+  act({ kind: 'move', from: to, to: from });
+  assert.equal(countCargo(get(), 'material'), 10);
+  assert.ok(validateCargo(get()));
+  for (const units of [0, -1, 1.5, NaN, Infinity, 2 ** 53, '2', null]) {
+    assert.equal(orderOf({ desk: 'workshop', order: { kind: 'move', revision: '1', from, to, units } }), null);
+  }
+});

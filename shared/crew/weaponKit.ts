@@ -112,11 +112,13 @@ export function fittedGun(weapon: MarketWeapon) {
   const tuning = tuningOf(weapon),
     item = weapon.attachments?.sight?.item;
   const sight = item === 'dot' ? 1 : item === 'optic' ? 2 : item === 'scope' ? 3 : 0;
-  const { archetype, skin, attachments } = weapon;
+  const { archetype, skin } = weapon;
   return {
     sight,
     ...(archetype && { archetype }),
     ...(skin && { skin }),
-    ...((attachments || archetype || skin || Object.keys(tuning).length) && { tuning }),
+    // An empty tuning record still identifies an issued serial. Pre-workshop
+    // saves have no attachments field and must not inherit a practice sight.
+    tuning,
   };
 }

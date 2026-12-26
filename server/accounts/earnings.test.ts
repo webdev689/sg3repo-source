@@ -274,3 +274,79 @@ test('room lots and primary fire reach the account once after reconnect, includi
   const capped = await crew();
   assert.deepEqual([capped.guns[0]!.level, capped.guns[0]!.xp], [1, 1000]);
 });
+
+test('a reconnect settles more than one report screen of finds once and clears acknowledged manifests', async () => {
+  const { pays, read, crew, database, id } = await world();
+  const before = await crew();
+  const first = before.soldiers[0]!;
+  const firstCache = { kind: 'alloy', seed: 23 } as const;
+  const receipt = (i: number) => {
+    const data = { credits: 10, alloy: 0, shards: 0, ...flownFor(i * 3, i * 3 + 2) };
+    const people = [sent(first, { gun: first.weapon, shots: 1 })];
+    return mission('away' + i, {
+      ...data,
+      sortie: sortie('away' + i, people, {
+        at: data.until,
+        credits: data.credits,
+        ...(i === 0 && { weapon: 2, caches: [firstCache] }),
+      }),
+    });
+  };
+  const queue = async () => {
+    const row = await database.prepare('SELECT body FROM earnings WHERE account_id = ?1').bind(id).first<Row>();
+    return JSON.parse(row!.body) as Earnings;
+  };
+  for (let i = 0; i < 19; i++) await pays(receipt(i));
+  const settled = await crew();
+  assert.equal(settled.guns.length, before.guns.length + 1);
+  assert.equal(settled.guns[0]!.xp, 19 * 11);
+  assert.equal(settled.soldiers[0]!.missions, first.missions + 19);
+  assert.equal(settled.reports.length, 12);
+  for (const { item, tier, count } of contents(firstCache)) assert.equal(countCargo(settled, item, tier), count);
+  assert.deepEqual(await crew(), settled, 'only the twelve latest reports are visible');
+  await pays(receipt(19));
+  assert.equal((await queue()).sorties.length, 1);
+  assert.equal(await pays(receipt(0)), true);
+  assert.deepEqual((await read()).haul.paid, [200, 0]);
+  assert.deepEqual((await crew()).cargo, settled.cargo);
+  for (let i = 20; i < 155; i++) {
+    await pays(receipt(i));
+    if (i % 12 === 0) await crew();
+  }
+  const after = await crew();
+  assert.equal(after.soldiers[0]!.missions, first.missions + 155);
+  assert.equal((await queue()).receipts?.length, 128);
+  assert.equal(await pays(receipt(0)), true, 'an old room retry cannot earn the weapon again');
+  assert.deepEqual((await read()).haul.paid, [1550, 0]);
+  assert.deepEqual(await crew(), after);
+});
+
+test('mission XP agrees with the account award when a stale manifest lists the wrong Credits', async () => {
+  const { pays, crew } = await world();
+  const initial = await crew();
+  const lead = initial.soldiers[0]!;
+  const result = sortie('real', [sent(lead, { shots: 2, gun: lead.weapon })], { credits: 900 });
+  await pays(mission(result.id, { credits: 20, sortie: result }));
+  const paid = await crew();
+  assert.equal(paid.guns[0]!.xp, 22);
+  assert.equal(paid.credits, initial.credits + 20);
+  assert.equal(paid.reports[0]?.credits, 20);
+});
+
+test('an interrupted crew write keeps all pending receipts until the next read and lets the room retry', async () => {
+  const { pays, crew, read } = await world();
+  const first = (await crew()).soldiers[0]!;
+  const data = (n: number) => {
+    const id = 'pending' + n;
+    const sortieData = sortie(id, [sent(first, { gun: first.weapon, shots: 1 })], { at: now + n, credits: 2 });
+    return mission(id, { credits: 2, alloy: 0, shards: 0, sortie: sortieData });
+  };
+  for (let i = 0; i < 64; i++) assert.ok(await pays(data(i)));
+  assert.ok(await pays(data(0)), 'an acknowledged retry does not need another place in the queue');
+  await assert.rejects(pays(data(64)), /settlement/);
+  assert.deepEqual((await read()).haul.paid, [128, 0]);
+  assert.equal((await crew()).guns[0]!.xp, 192);
+  assert.ok(await pays(data(64)));
+  assert.deepEqual((await read()).haul.paid, [130, 0]);
+  assert.equal((await crew()).guns[0]!.xp, 195);
+});
