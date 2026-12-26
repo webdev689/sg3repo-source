@@ -128,3 +128,23 @@ test('a failed war write leaves no receipt behind to block the retry', async () 
   await tell(flight);
   assert.deepEqual(await read(), after);
 });
+
+test('32 distinct Companies completing together move the same front once each and only finish one post', async () => {
+  const { database, read, tell } = await battle();
+  const recent = { Crimson: 200000, Jovian: 200000, Saturnian: 200000, Dorset: 200000 };
+  await database
+    .prepare('UPDATE war SET body = ?1 WHERE id = 1')
+    .bind(JSON.stringify({ ...(await read()), recent }))
+    .run();
+  const flights = Array.from({ length: 32 }, (_value, n) =>
+    mission('company-' + n, { pledges: ['Dorset', 'Dorset', 'Dorset', 'Dorset'] }),
+  );
+  const reports = await Promise.all(flights.map(tell));
+  assert.ok(reports.every(({ moved }) => moved < 0));
+  assert.deepEqual(reports.flatMap(({ delivery }) => delivery?.loads ?? []).sort(), [1, 2]);
+  const after = await read();
+  assert.equal(after.posts?.[region]?.loads, 2);
+  assert.equal(new Set(after.counted.map(({ id }) => id)).size, flights.length + 1);
+  assert.deepEqual(await Promise.all(flights.map(tell)), reports);
+  assert.deepEqual(await read(), after);
+});
