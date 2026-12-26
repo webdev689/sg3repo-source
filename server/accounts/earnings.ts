@@ -77,10 +77,11 @@ export async function pay(database: Db, account: string, game: string, paid: str
          WHERE saves.account_id = ?1 AND saves.game = ?2`,
       )
       .bind(account, game)
-      .first<{ alias: string | null; seed: number | null; body: string | null }>();
+      .first<{ alias: string | null; seed: unknown; body: string | null }>();
     if (!row || row.alias !== said['alias']) return false;
-    // A room from before says no seed.
-    if (said['seed'] !== undefined && said['seed'] !== row.seed) return false;
+    // A room from before says no seed, and what is no number is none to a room.
+    const seed = typeof row.seed === 'number' ? row.seed : null;
+    if (said['seed'] !== undefined && said['seed'] !== seed) return false;
     const had = earningsOf(row.body);
     if (had.sorties.some(({ id }) => id === sortie.id)) return true;
     const gains = gained(had, said, times);

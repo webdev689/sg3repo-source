@@ -113,10 +113,12 @@ test('what a mission paid is no other commander’s, though they have the slot a
     assert.deepEqual((await read()).haul, 'haul' in next ? file.haul : undefined);
   }
   assert.equal(await pays(mission('m2', { seed: null })), true, 'one with no intro is still who they were');
+  await save({ ...file, intro: { seed: '9' } });
+  assert.equal(await pays(mission('m2b', { seed: null })), true, 'nor is a seed that is no number one');
   await save({ ...file, intro: { seed: 99 } });
   assert.equal(await pays(mission('m3', { seed: null })), false);
   assert.equal(await pays(mission('m3')), true, 'a room from before says no seed');
-  assert.equal((await crew()).shards, 40);
+  assert.equal((await crew()).shards, 60);
 });
 
 /** When a mission was flown, in minutes from `now`. */

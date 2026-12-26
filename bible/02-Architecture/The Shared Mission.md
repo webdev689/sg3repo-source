@@ -106,7 +106,8 @@ and every page plays the same. A player in no Company has a room of their own fo
   landing where there is no front or a squad with a commander who has no side there, and puts the front, the sides and
   what the commanders' planets send into the mission's start.
 - **The next one.** The room reads each crew from the accounts again after a mission, and nobody goes on another before
-  that, so whoever was lost or hurt stays behind.
+  that, so whoever was lost or hurt stays behind. No room knows of a mission in another: two pages that play as one
+  commander in two rooms can fly both, and are paid as for one ([[The Economy]]).
 - **Whoever leaves the Company meanwhile**, or whose Company ends, stays on the mission to its end. One who also loses
   the room cannot come back to it.
 
