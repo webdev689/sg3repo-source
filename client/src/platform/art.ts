@@ -20,7 +20,7 @@ export const ART = {
   'air/desert': ['score-r5/planets/desert.wav', '21e6b29d1d8176189cd0a6e9df1920bc776f968a6027470456696161652bf612', 1931564],
   'air/crystal': ['score-r5/planets/crystal.wav', '20c8f2f0318564a63b171698a4f8ae58a74f81c9460923c040917a6ace8871a6', 1931564],
   'air/cinder': ['score-r5/planets/cinder.wav', '8dd4de77305f8d39f7974c8077de8bbaeaa13662df709d13267b0e39dc53eea1', 1931564],
-  'mission/crew/armory': ['derived/armory/actors.bin', '5e0a79c57df139840677b55ffff3ded0dbaec6e8b64ed81ebf9569faefdaaddf', 54723318],
+  'mission/crew/armory': ['derived/armory/actors.bin', 'e7e96e6a6e352df55aa56c56201cec870590fd89fe41e905cf947cadacd4f9ac', 53335604],
   'mission/utility/crate-0': ['field-utilities/crate-0.png', '30d9af3f34deaa04677f7bba0f11b99f8d1507f3372720c1f7132b19bc853aa9', 139537],
   'mission/utility/crate-1': ['field-utilities/crate-1.png', '1706ff9699cca548f42bd6dcdd6617c98c1822ab9fa36e9afeb7144ca5154782', 140210],
   'mission/utility/crate-2': ['field-utilities/crate-2.png', 'a965dbf8ec07d35741d75ed6074b48aa2df4bf568e324c236cfefc695bacc9b0', 140480],

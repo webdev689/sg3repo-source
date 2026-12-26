@@ -84,16 +84,16 @@ test('room shot age, rapid fire hold, steady and proportional reload survive a c
 
 test('an invalid or truncated R5 range table cannot select another sight', () => {
   const header = new TextEncoder().encode(
-    JSON.stringify(Object.fromEntries(Array.from({ length: 56 }, (_, i) => ['Gun/' + i, 2]))),
+    JSON.stringify(Object.fromEntries(Array.from({ length: 55 }, (_, i) => ['Gun/' + i, 2]))),
   );
+  assert.throws(() => actorIndex(header.buffer, 2157));
+  assert.equal(actorIndex(header.buffer, 2158).get('Gun/54')?.start, 2156);
   assert.throws(() => actorIndex(header.buffer, 2159));
-  assert.equal(actorIndex(header.buffer, 2160).get('Gun/55')?.start, 2158);
-  assert.throws(() => actorIndex(header.buffer, 2161));
 });
 
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage) {
-  test('the staged 55 views and both Marshal cylinders retain R5 contacts, recoil and the custom Commander head', async () => {
+  test('the staged 54 views and both Marshal cylinders retain R5 contacts, recoil and the custom Commander head', async () => {
     const bytes = readFileSync(join(stage, ART['mission/crew/armory'][0]));
     const directory = actorIndex(new Uint8Array(bytes.subarray(0, 2048)).buffer, bytes.length);
     const guns = JSON.parse(readFileSync(join(stage, ART['mission/arms/firearms'][0]), 'utf8')) as GunAtlas;
@@ -164,6 +164,6 @@ if (stage) {
         assert.deepEqual(anchors, sockets[weapon!], key);
       }
     }
-    assert.equal(seen.size, 55);
+    assert.equal(seen.size, 54);
   });
 } else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

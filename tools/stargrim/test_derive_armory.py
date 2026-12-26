@@ -8,8 +8,9 @@ from unittest.mock import patch
 import zlib
 
 if __package__:
-    from . import art, blade_art, derive_armory, intake
+    from . import actor_armory, art, blade_art, derive_armory, intake
 else:
+    import actor_armory
     import art
     import blade_art
     import derive_armory
@@ -240,6 +241,11 @@ class ArmoryTest(unittest.TestCase):
         guns = {"Rouge": {"sheet": "all", "views": [{"icon": "a", "held": [0]}, {"icon": "b"}]},
                 "Carmine": {"views": [{"icon": "c"}]}}
         self.assertEqual(derive_armory.side_views(json.dumps(guns)), {"Rouge": ["a", "b"], "Carmine": ["c"]})
+
+    def test_the_soldiers_bank_has_each_gun_with_each_sight_and_both_cylinders(self):
+        keys = list(actor_armory.keys())
+        self.assertEqual((len(keys), len(set(keys))), (55, 55))
+        self.assertEqual([key for key in keys if key.startswith("Longwatch")], [f"Longwatch/{i}" for i in range(3)])
 
     def test_a_release_without_all_its_views_is_refused(self):
         def extract(count):

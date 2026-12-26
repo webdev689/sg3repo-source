@@ -65,7 +65,7 @@ def program(html: bytes) -> bytes:
 def keys():
     for gun in GUNS:
         count = 3
-        if gun in ('Oracle', 'Solstice', 'Longwatch'):
+        if gun in ('Oracle', 'Solstice'):
             count = 4
         elif gun in ('Carmine', 'Undertow', 'Equinox'):
             count = 1

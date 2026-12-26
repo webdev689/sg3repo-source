@@ -33,7 +33,7 @@ export function actorIndex(bytes: ArrayBuffer, size: number) {
     entries.set(key, { start, length });
     start += length;
   }
-  if (start !== size || entries.size !== 56) throw Error('Incomplete R5 actor bank');
+  if (start !== size || entries.size !== 55) throw Error('Incomplete R5 actor bank');
   return entries;
 }
 

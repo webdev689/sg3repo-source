@@ -166,7 +166,7 @@ The R5 pass uses the existing garments, joint tracks, muzzle lights and pose clo
 weapon's held frames. A detached magazine follows the support hand. Add `--samples` to the check for
 base64 RGBA previews in the JSON report. The check covers 1,164 loadouts and eight directions for each of six actions.
 
-The mission bank has 56 keys. It selects a gun and sight, or the cylinder size on Marshal. All
+The mission bank has 55 keys. It selects a gun and sight, or the cylinder size on Marshal. All
 twenty guns use the new models. To encode one compressed chunk for a specific inventory combination, pass the four inventory indices in sight, barrel, grip, magazine order.
 
 ```sh
