@@ -26,6 +26,7 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   const draws: number[] = [];
   const counted: number[] = [];
   const frames: Float32Array[] = [];
+  let uploads = 0;
   const pass = {
     setPipeline() {},
     setVertexBuffer() {},
@@ -69,7 +70,8 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
       submit() {},
       writeTexture() {},
       writeBuffer(_buffer: GPUBuffer, _offset: number, data: Float32Array) {
-        if (data.length > 20) frames.push(data.slice());
+        if (data.length === 104) frames.push(data.slice());
+        if (data.length > 104) uploads++;
       },
     },
   } as unknown as GPUDevice;
@@ -143,4 +145,72 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   assert.deepEqual(first.slice(20, 28), Float32Array.of(12, 8, 432, 192, 7, 0, 0, 1));
   assert.deepEqual(first.slice(-4), Float32Array.of(...paint, 0));
   assert.ok(frames[2]!.slice(26, -4).every((value) => value === 0));
+
+  // Sky, the real Axis and its glow, the two nearer ships, then the crew.
+  const report = {
+    planet: 'Brindle',
+    elapsed: 6,
+    hour: 480018 + 6 / 3600,
+    steady: false,
+    present: true,
+    firing: true,
+    regions: [0, 0, 0, 0, 1],
+  };
+  const active = { planet: 'Brindle', time: 6, war: report };
+  draws.length = 0;
+  const before = uploads;
+  draw(scene, { ...cam, yaw: 0, orbit: active }, {}, target, [mate], ships);
+  assert.deepEqual(draws.slice(0, 2), [bytes / 48, 3]);
+  assert.ok(draws[2]! > 4000 && draws[3]! > 100);
+  assert.deepEqual(draws.slice(4), [6, 6, 12]);
+  assert.equal(uploads, before + 1);
+  const frame = frames.at(-1)!;
+  assert.ok(frame[76]! > 0 && frame[79] === 1 && frame[83]! > 0);
+  assert.deepEqual(frame.slice(92, 100), Float32Array.of(0, 0, 0, 0, 1, 0, 0, 5));
+  draw(scene, { ...cam, yaw: 0.1, orbit: active }, {}, target);
+  assert.equal(uploads, before + 1, 'looking around does not upload a second mesh for the same pose');
+  draws.length = 0;
+  draw(scene, { ...cam, orbit: { ...active, war: { ...report, elapsed: 7 } } }, {}, target);
+  assert.equal(uploads, before + 1, 'no upload when the player faces the passage');
+  assert.deepEqual(draws, [9, bytes / 48, 3]);
+  assert.ok(frames.at(-1)![83]! > frame[83]!, 'the wave continues to travel even when unseen');
+  const held = { ...report, present: false, firing: false, elapsed: 0, regions: [1, 1, 1, 0, 1] };
+  draws.length = 0;
+  draw(scene, { ...cam, orbit: { ...active, war: held } }, {}, target);
+  assert.deepEqual(draws, [9, bytes / 48, 3]);
+  const settled = frames.at(-1)!;
+  assert.ok(settled.slice(76, 92).every((value) => value === 0));
+  assert.deepEqual(settled.slice(92, 100), Float32Array.of(1, 1, 1, 0, 1, 0, 0, 5));
+  draw(scene, { ...cam, orbit: { ...active, time: 1e6, war: held } }, {}, target);
+  assert.equal(frames.at(-1)![19], frame[19], 'bounded spin follows the war clock across restarts');
+  assert.ok(frame[19]! >= 0 && frame[19]! < Math.PI * 2);
+  for (const streaks of [0.1, 0]) {
+    const arriving = { planet: 'Brindle', time: 2, skyTime: report.hour * 3600, streaks };
+    draw(scene, { ...cam, orbit: arriving }, {}, target);
+    assert.equal(frames.at(-1)![19], frame[19], 'same longitude in transit, waiting for a report and in orbit');
+    draw(scene, { ...cam, orbit: { ...arriving, skyTime: 0 } }, {}, target);
+    assert.equal(frames.at(-1)![19], 0, 'steady arrival');
+    assert.equal(frames.at(-1)![24], 0);
+  }
+  draw(scene, { ...cam, orbit: { ...active, planet: 'Nacre', war: held } }, {}, target);
+  assert.ok(
+    frames
+      .at(-1)!
+      .slice(76, 100)
+      .every((value) => value === 0),
+    'a different ship inherits no land',
+  );
+  draws.length = 0;
+  draw(scene, { ...cam, orbit: { planet: 'Brindle', time: 6 } }, {}, target);
+  assert.deepEqual(draws, [9, bytes / 48, 3]);
+  assert.ok(
+    frames
+      .at(-1)!
+      .slice(76, 100)
+      .every((value) => value === 0),
+    'leaving clears all strikes without changing planets',
+  );
+  draws.length = 0;
+  draw({ ...scene, ext: true }, { ...cam, orbit: active }, {}, target);
+  assert.deepEqual(draws, [9, 3], 'the scripted exterior is separate from the deck');
 });

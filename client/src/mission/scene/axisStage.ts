@@ -6,7 +6,7 @@ import type { Point } from '../render/g.ts';
 import type { Wave } from '../vehicles/roadTiles.ts';
 import { roadX, roadYaw } from '../vehicles/road.ts';
 import { landHeight } from '../vehicles/roadLand.ts';
-import { MARK, PACE, rolled, rolling, SHORT, SPARED, STRIKE, walkOf, type Who } from './axisClock.ts';
+import { MARK, PACE, rolled, rolling, SHORT, SPARED, STRIKE, walkOf, waveDistance, type Who } from './axisClock.ts';
 import { clamp, cos, ease, hypot, max, mix, sin } from './shared.ts';
 
 export interface Ground {
@@ -103,7 +103,7 @@ export function waveAt(ground: Ground, u: number): Wave | undefined {
   if (u < MARK.strikes) return undefined;
   const [x, , z] = ground.at(0, STRIKE);
   const [ax, , az] = ground.ring;
-  return { x, z, front: max(0.1, (u - MARK.strikes - 0.25) * PACE), spared: [ax, az, SPARED] };
+  return { x, z, front: waveDistance(u - MARK.strikes), spared: [ax, az, SPARED] };
 }
 
 /** Seconds since the wave passed the place, below zero until it does. */

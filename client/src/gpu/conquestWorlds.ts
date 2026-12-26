@@ -26,6 +26,13 @@ fn planetMaterial(world: i32, longitude: f32, latitude: f32) -> vec4f {
   return mix(top, bottom, blend.y);
 }
 
+// Geographic direction from the same atlas for the map and the vessel's orbit.
+fn regionNormal(world: i32, index: i32) -> vec3f {
+  let high = planetMeta(world, 4 + 2 * index);
+  let low = planetMeta(world, 5 + 2 * index);
+  return (high * 256.0 + low) * (2.0 / 257.0) - 1.0;
+}
+
 // Optical depths of the three ring bands, also used for their shadow on the sphere.
 fn planetBand(radius: f32) -> f32 {
   if (radius < 1.21 || radius > 1.815) { return 0.0; }
@@ -49,9 +56,7 @@ fn planetClouds(x: f32, y: f32) -> f32 {
 // Project a landing site to the visible or hidden hemisphere, positive south.
 // Each screen sample belongs to its nearest site on the sphere, including at the seam.
 fn planetSite(world: i32, index: i32, yaw: vec2f, pitch: vec2f) -> vec3f {
-  let high = planetMeta(world, 4 + 2 * index);
-  let low = planetMeta(world, 5 + 2 * index);
-  let unit = (high * 256.0 + low) * (2.0 / 257.0) - 1.0;
+  let unit = regionNormal(world,index);
   let face = dot(unit.xz, yaw);
   return vec3f(unit.x * yaw.y - unit.z * yaw.x, unit.y * pitch.y - face * pitch.x,
                unit.y * pitch.x + face * pitch.y);
