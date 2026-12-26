@@ -5,6 +5,9 @@ status: in force
 ---
 # Barrage Is Loaded Low, Round by Round
 
+This is the Barrage in the game. The one drawn in code, still on its own page, takes a magazine from below
+([[Barrage Is Drawn in Code, and Fed From a Magazine Under Its Middle]]).
+
 The owner, on seeing every gun with its new arms on one sheet:
 
 > "I notice with the barrage the pointer finger looks disconnected, and I really want to overhaul the animation and
