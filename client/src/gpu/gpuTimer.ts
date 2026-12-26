@@ -11,6 +11,11 @@ export const MOST_PASSES = 64;
 /** The stamps each pass a frame begins asks for, so the frame's GPU time is all its passes'; none while untimed. */
 export type Stamps = () => GPURenderPassTimestampWrites | undefined;
 export const unstamped: Stamps = () => undefined;
+/** What a pass's descriptor says of its stamps, if the frame is timed. */
+export const timing = (stamps: Stamps) => {
+  const timestampWrites = stamps();
+  return timestampWrites && { timestampWrites };
+};
 
 /** Bytes a pass's two stamps take. */
 const PASS_BYTES = 16;

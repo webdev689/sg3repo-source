@@ -84,9 +84,15 @@ export class MissionRoute {
     if (this.age >= 0) this.age = this.passage.sample(this.clock, this.ready(this.clock - this.began));
   }
 
+  /** Off the mission, whose land and pictures the pen lets go of: some 100 MB. */
+  leave() {
+    this.mission = undefined;
+    this.kit?.[1].release();
+  }
+
   /** Off any mission at once: another commander is played. */
   stop() {
-    this.mission = undefined;
+    this.leave();
     this.crossing = false;
     this.age = -1;
   }

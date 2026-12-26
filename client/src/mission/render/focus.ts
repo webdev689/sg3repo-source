@@ -2,6 +2,7 @@
 // what the glass shows. Over a fire the hot air bends what is behind it. While either is so the world is drawn into a
 // texture of its own, and one pass copies it to the screen, sharp in the glass and blurred into discs of light round
 // it. The scope's painted frame hides where the two meet.
+import { type Stamps, timing } from '../../gpu/gpuTimer.ts';
 import { mipmapper } from '../../gpu/mipmaps.ts';
 import { BUFFER_USAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import type { Camera } from './g.ts';
@@ -55,7 +56,7 @@ const OPEN = [1e6, 1e6, 0, 0] as const;
 const LEVELS = 4;
 
 /** The pass for screens of `format`: `world` gives the texture to draw a frame into, and `draw` copies it across. */
-export async function focuser(device: GPUDevice, format: GPUTextureFormat) {
+export async function focuser(device: GPUDevice, format: GPUTextureFormat, stamps: Stamps) {
   const module = device.createShaderModule({ code: FOCUS_SHADER });
   const [pipeline, mipmaps] = await Promise.all([
     device.createRenderPipelineAsync({
@@ -97,14 +98,20 @@ export async function focuser(device: GPUDevice, format: GPUTextureFormat) {
       if (hot) uniform.set(hot, AIR.at);
       uniform.set(shape ?? OPEN);
       device.queue.writeBuffer(glass, 0, uniform);
-      if (shape) mipmaps(encoder, world!);
+      if (shape) mipmaps(encoder, world!, stamps);
       const pass = encoder.beginRenderPass({
+        ...timing(stamps),
         colorAttachments: [{ view: screen.createView(), loadOp: 'clear', storeOp: 'store' }],
       });
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, group);
       pass.draw(3);
       pass.end();
+    },
+    /** Lets go of the picture the world is drawn into, until one is asked for again. */
+    release(): void {
+      world?.destroy();
+      world = undefined;
     },
   };
 }

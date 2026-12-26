@@ -5,8 +5,8 @@ import { COURT_LIMIT, courtLayers, courtTan, type CourtFigure } from './courtFig
 import { CARD_LIMIT, sprites } from './raumCards.ts';
 import { cityAssets, localPoint, motion, rest, shipName, visible, type Lamp, type ResidentFrame } from './raumData.ts';
 import { basis, scaled, type Pose, type View, type V } from './raumPath.ts';
-import { CROWD, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
-import { type Stamps, unstamped } from './gpuTimer.ts';
+import { CLOUDS, CROWD, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
+import { type Stamps, timing, unstamped } from './gpuTimer.ts';
 import { levels, mipmapper } from './mipmaps.ts';
 import { type Box, boxOf, joined, SAMPLES, slotsOf } from './surface.ts';
 import { BUFFER_USAGE as buffersFlag, TEXTURE_USAGE as textureFlag } from './usage.ts';
@@ -116,7 +116,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       fragment: { module: lens, entryPoint, targets: [{ format }] },
       ...(withDepth
         ? {
-            depthStencil: { ...depth, depthCompare: 'always', depthWriteEnabled: false },
+            depthStencil: { ...depth, depthWriteEnabled: false },
             multisample: { count: SAMPLES },
           }
         : {}),
@@ -297,7 +297,17 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       actorShade,
     ),
   );
-  let targets: { samples: GPUTexture; scene: GPUTexture; z: GPUTexture; post: GPUBindGroup } | undefined;
+  interface Targets {
+    readonly samples: GPUTexture;
+    readonly scene: GPUTexture;
+    readonly z: GPUTexture;
+    /** What the last pass reads: in the clouds the scene and its depth, else the scene alone. */
+    readonly clouded: GPUBindGroup;
+    readonly clear: GPUBindGroup;
+  }
+  let targets: Targets | undefined;
+  // Bound in place of a depth that nothing reads, so that a phone's GPU never has to write that out to memory.
+  const unread = texture(1, 1, depthFormat, SAMPLES).createView();
   function fit(w: number, h: number) {
     if (!targets || targets.scene.width !== w || targets.scene.height !== h) {
       targets?.samples.destroy();
@@ -306,7 +316,8 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       const samples = texture(w, h, format, SAMPLES);
       const scene = texture(w, h, format);
       const z = texture(w, h, depthFormat, SAMPLES);
-      targets = { samples, scene, z, post: bind(finish, ...base, scene.createView(), z.createView()) };
+      const post = (deep: GPUTextureView) => bind(finish, ...base, scene.createView(), deep);
+      targets = { samples, scene, z, clouded: post(z.createView()), clear: post(unread) };
     }
     return targets;
   }
@@ -342,6 +353,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
     const aspect = target.width / target.height,
       tan = courtTan(cam, aspect);
     const buffers = fit(target.width, target.height);
+    const clouded = t > CLOUDS[0] && t < CLOUDS[1];
     poses.clear();
     draws.length = 0;
     city.parts.forEach((part, i) => {
@@ -383,6 +395,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
     // local map, clearing it even when the last walker has just left view.
     if (t >= 52.5) {
       const pass = encoder.beginRenderPass({
+        ...timing(stamps),
         colorAttachments: [],
         depthStencilAttachment: { view: actorShade, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
       });
@@ -400,23 +413,16 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       storeOp: 'store',
       clearValue: [0, 0, 0, 1],
     });
-    const timed = () => {
-      const timestampWrites = stamps();
-      return timestampWrites && { timestampWrites };
-    };
     const pass = encoder.beginRenderPass({
-      ...timed(),
+      ...timing(stamps),
       colorAttachments: [{ ...colour(buffers.samples), resolveTarget: buffers.scene.createView(), storeOp: 'discard' }],
       depthStencilAttachment: {
         view: buffers.z.createView(),
         depthClearValue: 0,
         depthLoadOp: 'clear',
-        depthStoreOp: 'store',
+        depthStoreOp: clouded ? 'store' : 'discard',
       },
     });
-    pass.setPipeline(sky);
-    pass.setBindGroup(0, background);
-    pass.draw(3);
     pass.setPipeline(opaque);
     pass.setBindGroup(0, surfaces[0]!);
     pass.setVertexBuffer(0, mesh);
@@ -426,6 +432,10 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
     }
     pass.setVertexBuffer(0, flat);
     if (batch.solid) pass.draw(batch.solid);
+    // At the farthest depth, so it is shaded only where no part of the city stands.
+    pass.setPipeline(sky);
+    pass.setBindGroup(0, background);
+    pass.draw(3);
     if (batch.shadow > batch.solid) {
       pass.setPipeline(alpha);
       pass.setBindGroup(0, surfaces[1]!);
@@ -437,9 +447,9 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       pass.draw(batch.total - batch.shadow, 1, batch.shadow);
     }
     pass.end();
-    const post = encoder.beginRenderPass({ ...timed(), colorAttachments: [colour(target)] });
+    const post = encoder.beginRenderPass({ ...timing(stamps), colorAttachments: [colour(target)] });
     post.setPipeline(finish);
-    post.setBindGroup(0, buffers.post);
+    post.setBindGroup(0, clouded ? buffers.clouded : buffers.clear);
     post.draw(3);
     post.end();
     device.queue.submit([encoder.finish()]);

@@ -10,6 +10,7 @@ export interface Buffer {
   destroyed: boolean;
 }
 export interface Texture {
+  readonly label: string;
   readonly width: number;
   readonly height: number;
   readonly mipLevelCount: number;
@@ -26,7 +27,8 @@ export type Step =
   | { readonly vertices: Buffer }
   | { readonly poses: Buffer }
   | { readonly instances: number; readonly start: number; readonly count: number }
-  | { readonly draw: number; readonly first: number };
+  | { readonly draw: number; readonly first: number }
+  | { readonly depths: readonly [nearest: number, farthest: number] };
 
 /** The frame's uniform, among the buffers `gpu` was asked for: the strikes make theirs first. */
 export const frameOf = (gpu: ReturnType<typeof recordingDevice>) =>
@@ -63,10 +65,15 @@ export function recordingDevice() {
       buffers.push(buffer);
       return buffer;
     },
-    createTexture: ({ size, mipLevelCount = 1 }: { size: [number, number]; mipLevelCount?: number }) => {
+    createTexture: ({
+      size,
+      mipLevelCount = 1,
+      label = '',
+    }: Omit<GPUTextureDescriptor, 'size'> & { size: number[] }) => {
       const texture = {
-        width: size[0],
-        height: size[1],
+        label,
+        width: size[0]!,
+        height: size[1]!,
         depthOrArrayLayers: 1,
         mipLevelCount,
         destroyed: false,
@@ -122,6 +129,8 @@ export function recordingDevice() {
             steps.push(slot === 1 ? { poses: vertices } : { vertices }),
           draw: (count: number, instances = 1, first = 0, start?: number) =>
             steps.push(start === undefined ? { draw: count, first } : { count, instances, start }),
+          setViewport: (_x: number, _y: number, _w: number, _h: number, farthest: number, nearest: number) =>
+            steps.push({ depths: [nearest, farthest] }),
           end: () => undefined,
         };
       },

@@ -35,6 +35,26 @@ test('each layer of a texture has its levels drawn from its own level above', as
   assert.deepEqual(drawn, ['0:0 → 0:1', '0:1 → 0:2', '1:0 → 1:1', '1:1 → 1:2']);
 });
 
+test('one device makes one pipeline for each format, whoever asks, and one that failed is made again', async () => {
+  const made: string[] = [];
+  let broken = false;
+  const device = {
+    createShaderModule: () => ({}),
+    createRenderPipelineAsync: ({ fragment }: GPURenderPipelineDescriptor) => {
+      made.push([...fragment!.targets][0]!.format);
+      return broken ? Promise.reject(new Error('lost')) : Promise.resolve({});
+    },
+    createSampler: () => ({}),
+  } as unknown as GPUDevice;
+  const [one, two] = await Promise.all([mipmapper(device, 'rgba8unorm'), mipmapper(device, 'rgba8unorm')]);
+  assert.equal(one, two);
+  broken = true;
+  await assert.rejects(mipmapper(device, 'bgra8unorm'), /lost/);
+  broken = false;
+  await mipmapper(device, 'bgra8unorm');
+  assert.deepEqual(made, ['rgba8unorm', 'bgra8unorm', 'bgra8unorm']);
+});
+
 test('a picture in memory has the levels the GPU would draw of it, each pixel the average under its middle', () => {
   const pixels = (reds: number[], alpha = 255) => new Uint8ClampedArray(reds.flatMap((red) => [red, 0, 0, alpha]));
   const reds = (made: ReturnType<typeof shrunk>) =>

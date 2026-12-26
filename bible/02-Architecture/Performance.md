@@ -47,6 +47,11 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   breach, the supply cases, the command posts and rubble that has come to rest are kept with `g.cache`, each built
   again only when it changes; so are the panels that still stand in the wreck and the yard, by stretches of 9 m. Drawn
   anew each frame, broken cover slowed a mission more the longer it was fought over.
+- **What is kept is drawn only where it may be seen** (`render/pieces.ts`). Each batch that is kept, as
+  a cell of the land is, knows the box it fills: a frame leaves out those outside its view, and the sun's map those
+  outside its window. One wider than 512 m, as a region's roads and the mountains past it are, is cut by squares of
+  that size, each drawn or left out by itself. Over open country the nearest are drawn first, so that less of the land
+  is shaded only to be hidden.
 - **A mission's rules are built for speed.** A page plays the ticks the room has yet to answer again each time word
   comes from it, so its share of the work grows with the horde and with the player's delay ([[The Shared Mission]]).
 - **A battery saver on a touch screen.** On, the game draws at most 30 frames a second
@@ -57,7 +62,8 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   title's drills. Each is timed from the end of the last, so on a slow machine what the player asked for meanwhile,
   as the commanders at the title, is answered between two builds.
 - **Measured on the device.** `?perf` in the address shows each frame's time and its worst, the game thread's own
-  work, and the GPU's time for every pass in the frame: the world, the Keel's five or Sol Court's two, and the stack.
+  work, and the GPU's time for every pass in the frame: the world, with its maps of shadows and a scope's view, the
+  Keel's five or Sol Court's three, and the stack.
 
 ## Measured
 
