@@ -1,8 +1,13 @@
 // WebGPU 2.1's bridge materials, drawn into the Keel's colour, emission and
 // depth attachments. The Keel stores its scene bottom row first until composite.
+import { BRIDGE_AXIS } from './bridgeAxis.ts';
 import { BRIDGE_SKY } from './bridgeSky.ts';
 import { LUNAR_SKY } from './celestial.ts';
 import { SLOTS, SURFACE } from './surface.ts';
+
+// Seven sites and the count share two vec4s. Forward the normals flat from
+// three sky vertices instead of fetching up to fourteen texels per ground pixel.
+const sites = [0, 1, 2, 3, 4, 5, 6] as const;
 
 export const BRIDGE_SHADER = /* wgsl */ `
 ${LUNAR_SKY}${SURFACE}${SLOTS}
@@ -24,6 +29,11 @@ struct BridgeView {
   chart: vec4f,
   orbit: vec4f,
   bodies: array<Companion,6>,
+  // Strike scale, width, reflected light and beam force. Ground normals with radii.
+  strike: vec4f,
+  hits: array<vec4f,3>,
+  // Seven geographic regions at most. The last channel gives the count.
+  growth: array<vec4f,2>,
   // The deck's paint, and how far under way the vessel is.
   paint: vec4f,
 }
@@ -37,6 +47,7 @@ struct Output {
   @location(1) emission: vec4f,
 }
 
+${BRIDGE_AXIS}
 ${BRIDGE_SKY}
 
 fn companions(ray: vec3f, view: Pixel, background: vec3f) -> vec3f {
@@ -67,15 +78,27 @@ fn companions(ray: vec3f, view: Pixel, background: vec3f) -> vec3f {
 struct SkyVertex {
   @builtin(position) pos: vec4f,
   @location(0) ray: vec3f,
+  ${sites.map((i) => `@location(${i + 1}) @interpolate(flat) region${i}: vec4f,`).join('\n  ')}
+}
+
+fn groundSite(index:i32) -> vec4f {
+  if (index >= i32(camera.growth[1].w)) {return vec4f(0.);}
+  return vec4f(regionNormal(i32(camera.orbit.y),index),camera.growth[index/4][index%4]);
+}
+
+fn readSites(pixel: SkyVertex) {
+  territory = array<vec4f,7>(${sites.map((i) => `pixel.region${i}`).join(', ')});
 }
 
 @vertex fn windowVertex(@builtin(vertex_index) i:u32) -> SkyVertex {
   let corner = vec2f(f32((i<<1)&2u), f32(i&2u))*2.0 - 1.0;
   let xy = corner / camera.focal.xy;
-  return SkyVertex(vec4f(corner,1.,1.), camera.forward.xyz + camera.right.xyz*xy.x - camera.up.xyz*xy.y);
+  return SkyVertex(vec4f(corner,1.,1.), camera.forward.xyz + camera.right.xyz*xy.x - camera.up.xyz*xy.y,
+    ${sites.map((i) => `groundSite(${i})`).join(', ')});
 }
 
 @fragment fn windowColor(pixel:SkyVertex) -> Output {
+  readSites(pixel);
   let ray = normalize(pixel.ray);
   let across = dpdx(ray);
   let down = dpdy(ray);
@@ -86,7 +109,8 @@ struct SkyVertex {
   var color = vec3f(0.);
   if (jump < 1.) {color = bridgeSky(ray,view,i32(camera.orbit.y),time,camera.orbit.z);}
   if (jump > 0.) {color = saturate(mix(color,orbSpace(ray,view,time)*(1.-.72*jump) + orbWarp(ray,view,time),jump));}
-  return Output(vec4f(color,1.),vec4f(0.));
+  let echo = departingLight(ray);
+  return Output(vec4f(color+echo,1.),vec4f(echo,0.));
 }
 
 struct Placed {
@@ -146,7 +170,8 @@ struct Placed {
   let tint=camera.paint.rgb;
   let bright=mix(albedo.rgb,tint*max(albedo.r,max(albedo.g,albedo.b)),material.z);
   let litDeck=bright*(lamps+warm+panel+.19)*material.y+vec3f(.12,.21,.26)*rim*.4;
-  let c=mix(litDeck,bright*1.15,saturate(material.x));
+  let bounce = camera.strike.z * floorLight * (.12 + .88 * max(0.,dot(window,normal)));
+  let c=mix(litDeck + bright*vec3f(.98,.27,.095)*bounce,bright*1.15,saturate(material.x));
   return Output(vec4f(c,1.),vec4f(c*material.x,1.));
 }
 `;

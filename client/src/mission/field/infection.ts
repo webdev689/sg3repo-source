@@ -11,7 +11,7 @@ export const scab = ['#411326', '#842233', '#5c162b', '#270f1a'],
 
 // Split tendrils use connected rings. The three exposed faces alternate
 // iron-black outer bark, a blood-red inner surface and an ivory seam.
-export function tendril(g: G, points: readonly Point[], r: number, palette: readonly Colour[]): void {
+export function tendril(g: Pick<G, 'quad'>, points: readonly Point[], r: number, palette: readonly Colour[]): void {
   let last: V[] | undefined;
   for (let i = 0; i < points.length; i++) {
     const [x, y, z] = points[i]!,

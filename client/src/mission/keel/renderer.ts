@@ -9,6 +9,7 @@ import { SAMPLES, slotsOf } from '../../gpu/surface.ts';
 import type { Slot } from './pixels.ts';
 import { BUFFER_USAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { unstamped } from '../../gpu/gpuTimer.ts';
+import { windowAxis } from './axis.ts';
 import { prepareAboard } from './aboard.ts';
 import { culled, type DeckCamera, type Group, shown, type Tiers, VERTEX, viewOf } from './frame.ts';
 import { type Neighbour, PICTURE } from './hullPictures.ts';
@@ -105,6 +106,7 @@ export async function gpuRenderer(
   const uniform = (size: number) =>
     device.createBuffer({ size, usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination });
   const plainView = uniform(VIEW_BYTES);
+  const axis = windowAxis();
   const [scenePass, down, blur, finish, bridge, mipmaps, company, neighbours] = await Promise.all([
     device.createRenderPipelineAsync({
       layout: 'auto',
@@ -283,7 +285,16 @@ export async function gpuRenderer(
         run.draw(g.count, 1, g.first);
       }
     }
-    if (cam.orbit) bridge.draw(run, view, item.atlas, scene.paint, cam.orbit, scene.ext);
+    if (cam.orbit)
+      bridge.draw(
+        run,
+        view,
+        item.atlas,
+        scene.paint,
+        cam.orbit,
+        scene.ext,
+        scene.ext ? undefined : axis(cam.orbit, view),
+      );
     if (!scene.ext) {
       neighbours.hang(run, ships);
       company(run, aboard);

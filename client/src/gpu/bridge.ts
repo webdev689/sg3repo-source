@@ -4,6 +4,7 @@ import { ART } from '../platform/art.ts';
 import { fetchArt } from '../platform/fetchArt.ts';
 import { SKY_WORLDS, skyAt } from '../platform/skyCatalog.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
+import { ORBIT, type WindowStrike, type WindowWar } from './bridgeAxis.ts';
 import { BRIDGE_SHADER } from './bridgeShader.ts';
 import { atlas, chartGlass, worldAtlas } from './conquestAtlas.ts';
 import { type Box, boxOf, joined, SAMPLES, slotsOf } from './surface.ts';
@@ -86,6 +87,13 @@ export interface Orbit {
   planet: string;
   streaks?: number;
   wound?: number;
+  war?: WindowWar | undefined;
+  skyTime?: number | undefined;
+}
+
+/** A visit may show a host's sky and the guest's own ship preview on the same frame. */
+export function atWindow({ planet, war, streaks, wound }: Orbit) {
+  return war && war.planet === planet && !streaks && !wound ? war : undefined;
 }
 
 /** `draw` draws the bridge and its windows' sky, or with `outside` the sky alone, behind a vessel seen from space.
@@ -103,7 +111,36 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
       { shaderLocation: 3, offset: 32, format: 'float32x4' },
     ],
   };
-  const [room, sky, { buffer: geometry, corners }, steel, worlds] = await Promise.all([
+  const needle = async (glow: boolean) => {
+    const add: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one' };
+    const pipeline = await device.createRenderPipelineAsync({
+      layout: 'auto',
+      vertex: {
+        module,
+        entryPoint: 'needleVertex',
+        constants: { softLight: Number(glow) },
+        buffers: [
+          {
+            arrayStride: 32,
+            attributes: [
+              { shaderLocation: 0, offset: 0, format: 'float32x3' },
+              { shaderLocation: 1, offset: 12, format: 'float32x3' },
+              { shaderLocation: 2, offset: 24, format: 'float32x2' },
+            ],
+          },
+        ],
+      },
+      fragment: {
+        module,
+        entryPoint: glow ? 'needleGlow' : 'needleColor',
+        targets: glow ? targets.map((target) => ({ ...target, blend: { color: add, alpha: add } })) : targets,
+      },
+      depthStencil: { ...depth, depthWriteEnabled: !glow, depthCompare: 'less-equal' },
+      multisample: { count: SAMPLES },
+    });
+    return pipeline;
+  };
+  const [room, sky, { buffer: geometry, corners }, steel, worlds, body, light] = await Promise.all([
     device.createRenderPipelineAsync({
       layout: 'auto',
       vertex: { module, entryPoint: 'place', buffers: [vertices] },
@@ -122,8 +159,11 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     // Four pixels lie between a tile and the next, which keeps them apart three smaller copies down.
     atlas(device, 'mission/keel/bridge-atlas', 4),
     worldAtlas(device),
+    needle(false),
+    needle(true),
   ]);
-  const data = new Float32Array(32 + bodies * 8);
+  const offset = 28 + bodies * 8;
+  const data = new Float32Array(offset + 24 + 4);
   const uniform = device.createBuffer({
     size: data.byteLength,
     usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
@@ -145,6 +185,34 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
       { binding: 5, resource: grain },
     ],
   });
+  const binding = (pipeline: GPURenderPipeline) =>
+    device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: uniform } }],
+    });
+  const metal = binding(body),
+    shine = binding(light);
+  let points: GPUBuffer | undefined;
+  let uploaded: WindowStrike['mesh'] | undefined;
+  function drawAxis(pass: GPURenderPassEncoder, mesh: NonNullable<WindowStrike['mesh']>) {
+    if (!points || points.size < mesh.data.byteLength) {
+      points?.destroy();
+      points = device.createBuffer({
+        size: mesh.data.byteLength,
+        usage: BUFFER_USAGE.vertex | BUFFER_USAGE.copyDestination,
+      });
+    }
+    if (uploaded !== mesh) {
+      device.queue.writeBuffer(points, 0, mesh.data, 0, mesh.count);
+      uploaded = mesh;
+    }
+    pass.setVertexBuffer(0, points);
+    for (const part of mesh.specs) {
+      pass.setPipeline(part.mode === 5 ? light : body);
+      pass.setBindGroup(0, part.mode === 5 ? shine : metal);
+      pass.draw(part.len, 1, part.off);
+    }
+  }
   let observed: string | undefined;
   let bound: GPUTexture | undefined;
   let roomGroup: GPUBindGroup | undefined;
@@ -153,9 +221,12 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     view: Float32Array,
     chart: GPUTexture,
     paint: readonly number[],
-    { time, planet, streaks = 0, wound = 0 }: Orbit,
+    orbit: Orbit,
     outside = false,
+    strike?: WindowStrike,
   ) {
+    const { time, planet, streaks = 0, wound = 0 } = orbit;
+    const war = outside ? undefined : atWindow(orbit);
     const projected = chartGlass.get(device);
     const source = projected ?? chart;
     if (!roomGroup || source !== bound) {
@@ -179,9 +250,24 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
       data.set(orbitalView(planet), 24);
       observed = planet;
     }
-    data[24] = time;
-    data.set(paint, 28 + bodies * 8);
-    data[31 + bodies * 8] = streaks;
+    // Keep spin in radians before converting to f32. The planet and its last
+    // three impact normals must advance on the same clock after a suspended tab.
+    const clock = outside || wound ? undefined : orbit.skyTime;
+    const spinTime = clock ?? (war ? war.hour * 3600 : time);
+    const steady = war?.steady || clock === 0;
+    data[19] = steady ? 0 : (spinTime * ORBIT.spin) % (2 * Math.PI);
+    data[24] = steady ? 0 : time;
+    data.fill(0, offset, offset + 24);
+    if (war && war.regions.some((value) => value > 0)) {
+      data.set(war.regions, offset + 16);
+      data[offset + 23] = war.regions.length;
+    }
+    if (strike) {
+      data.set([strike.scale, strike.width, strike.flash, strike.force], offset);
+      strike.hits.forEach((hit, i) => data.set(hit, offset + 4 + i * 4));
+    }
+    data.set(paint, offset + 24);
+    data[offset + 27] = streaks;
     device.queue.writeBuffer(uniform, 0, data);
     if (!outside) {
       pass.setPipeline(room);
@@ -192,6 +278,7 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     pass.setPipeline(sky);
     pass.setBindGroup(0, windowGroup);
     pass.draw(3);
+    if (strike?.mesh) drawAxis(pass, strike.mesh);
   }
   return { draw, sheet: steel };
 }
