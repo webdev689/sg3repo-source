@@ -30,6 +30,8 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
   does a front between two factions that are neither the player's.
 - **The [[War Council]]** lets commanders direct their faction's next ordinary attack. A mission can count a
   vote for each participating player who extracts, with the same total influence as any other mission.
+- **[[Faction Fleets]]** travel between fronts. A squad that holds the relay and extracts can help its fleet
+  escort a post or blockade an enemy flank. The map shows where each fleet is headed and how its ships fared.
 - **[[Forward Posts]]** show delivered loads and the supply route. A working post can offer the squad a flank
   landing in a faction battle. The debrief confirms each load delivered.
 - **The planning screen** says what the mission is for, which side the squad is on, whose garrison the planet has and

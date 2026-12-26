@@ -1,0 +1,57 @@
+---
+type: system
+status: live
+code:
+  - shared/war/fleet.ts
+  - shared/war/fleetOrders.ts
+  - shared/war/war.ts
+  - shared/war/supply.ts
+  - server/accounts/war.ts
+  - server/rooms/missionPay.ts
+  - crates/mission/src/conquest.rs
+  - client/src/game/conquestFleets.ts
+  - client/src/game/fleetShips.ts
+  - tools/company/fleets.test.ts
+---
+# Faction Fleets
+
+Each Foundry keeps one First Fleet in [[The War]]. Its flagship and two escorts have individual hull integrity.
+A commander can look up all four fleets on the galaxy map with Fleets (L), locate their orders and see the ships
+in orbit. The ships fly their Foundry colours. A disabled hull disappears from the formation.
+
+## Orders
+
+- The account service advances the fleets on the shared hourly campaign clock. The war saves their positions, routes,
+  assignments, damage and any current contest. A commander logging out has no effect on an order.
+- Only a live faction against faction front can draw two fleets. A pair already travelling gets first consideration.
+  Attacks launched by the [[War Council]] get priority, as do threatened posts and their sources. A recently fought
+  region loses priority on release. Older fronts break equal priorities.
+- Both fleets must be free and have time to arrive and finish a six-hour watch before the front closes. Each moves
+  one chart border per hour. A fleet can pass a gas world. It cannot fight for one.
+- The attacker invades. The defender sends a defence or escorts a supply position. A defender racing to meet an
+  invader already in orbit intercepts it. Both must arrive before Companies can earn marks.
+
+## Holding the relay
+
+A Company flying [[Conquest]] during the watch can raid or guard the relay. The briefing and field display identify
+post C. Hold C when the field is won and get somebody out. The mission room reads the final flags. The account service
+checks the front and the watch the squad joined. Opposing Companies play separate missions against the garrison.
+
+- One qualifying mission earns one mark for its side, up to two. Solo and four-seat Companies count equally.
+  Flying without C still earns the ordinary result. An unsuccessful extraction earns no mark.
+- At six hours, more marks win. At two each, fewer successful extractions to earn both marks win. Six or more
+  extractions count alike. Further missions after two marks cannot change that side's count. Other ties are draws.
+- A winner denies the other side its optional flank landing here for up to three hours. A victorious defender can
+  keep a completed local post working through a supply cut. Normal landings remain open. See [[Forward Posts]].
+- Closing a ground front resolves outstanding damage and cancels control. No blockade carries into a new battle for
+  the same region. A late mission cannot add a mark to another watch. Fleets never move the ground bar themselves.
+
+## Losses and repair
+
+Use a base loss of 5 on a win, 8 on a draw and 20 on a defeat. The flagship loses that many points. The first escort
+loses twice that amount and the other loses the base amount. Each escort also loses five per opposing mark.
+Integrity stops at zero. The defeated fleet withdraws. Both sides stay committed through the three-hour interval.
+
+A disabled ship or a flagship at 50 or below sends the formation for repair when released from station.
+Where possible it withdraws to a different friendly world. Only full hours at the berth restore integrity,
+25 per hull per hour until all three reach 100. Lesser damage carries into the next engagement.
