@@ -79,8 +79,9 @@ def fetch(folder, row):
     print("Fetching", path.name, flush=True)
     with tempfile.TemporaryDirectory(dir=folder) as tmp:
         part = Path(tmp) / path.name
-        # A download refused or cut off is tried three times: one cut off cleanly reads as the wrong size.
-        for tries_left in (2, 1, 0):
+        # A download refused or cut off is tried four times, over two minutes, as a source can be too busy for one:
+        # one cut off cleanly reads as the wrong size.
+        for wait in (5, 30, 90, 0):
             try:
                 if path.name == SIGNAL:
                     remaining = int(row["bytes"])
@@ -99,10 +100,10 @@ def fetch(folder, row):
                         digest(response, row, output)
                 break
             except (OSError, HTTPException, ValueError):
-                if not tries_left:
+                if not wait:
                     raise
                 print("Fetching", path.name, "again", flush=True)
-                time.sleep(5)
+                time.sleep(wait)
         if path.exists():
             check_file(path, row)
         else:
