@@ -4,6 +4,7 @@ const { chromium } = require('playwright'),
   serve = require('../serve.cjs');
 const models = {
   Dorset: ['m16', 'barrage', 'longwatch', 'breacher', 'marshal'],
+  Jovian: ['horizon', 'firmament', 'warden', 'oracle', 'undertow'],
   Crimson: ['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'],
 };
 (async () => {
@@ -106,13 +107,21 @@ const models = {
         console.log('Workbench', n, model);
         await pick(maker, model);
         await click(p.locator('#factory'));
-        if (model === 'rouge') await fit('sight', 0);
+        if (maker === 'Jovian') {
+          const labels = await p.evaluate(() =>
+            ['#maglabel', '#fit-mag button', '#fit-sight button:nth-child(2)', '#fit-sight button:nth-child(3)']
+              .map((selector) => document.querySelector(selector).textContent)
+              .join('|'),
+          );
+          if (labels !== 'Reservoir|Basic|Tide red dot|Sounder 2×') no(model, 'wrong Jovian fittings', labels);
+        }
+        if (['rouge', 'oracle'].includes(model)) await fit('sight', 0);
         const start = await ink();
         if (seen.has(start)) no('same default pictures', model);
         seen.add(start);
-        const sidearm = model === 'marshal' || model === 'carmine';
+        const sidearm = ['marshal', 'carmine', 'undertow'].includes(model);
         const slots = {
-          sight: sidearm ? 1 : model === 'rouge' ? 4 : 3,
+          sight: sidearm ? 1 : ['rouge', 'oracle'].includes(model) ? 4 : 3,
           barrel: 3,
           grip: sidearm ? 0 : 3,
           mag: sidearm || maker === 'Crimson' ? 0 : 3,

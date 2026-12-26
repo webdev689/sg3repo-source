@@ -24,6 +24,11 @@ const { chromium } = require('playwright'),
     [1100, 800, 's', 'longwatch', 15144],
     [1280, 900, 'breacher', 'breacher', 12552],
     [1280, 900, 'marshal', 'marshal', 14640],
+    [1280, 900, 'horizon', 'horizon', 6168],
+    [1280, 900, 'firmament', 'firmament', 7512],
+    [1280, 900, 'oracle', 'oracle', 11232],
+    [1280, 900, 'undertow', 'undertow', 17040],
+    [1280, 900, 'warden', 'warden', 10440],
     [1280, 900, 'claret', 'claret', 17280],
     [1280, 900, 'sanguine', 'sanguine', 17280],
     [1280, 900, 'rouge', 'rouge', 29280],
@@ -78,7 +83,7 @@ const { chromium } = require('playwright'),
     const stats = () => p.textContent('#stats'),
       out = [await stats()];
     console.log(n, 'loaded', out[0]);
-    const standard = ['m16', 'barrage', 'longwatch'].indexOf(model);
+    const standard = model === 'horizon' ? 0 : ['m16', 'barrage', 'longwatch'].indexOf(model);
     const own = (a, b, c) => [a, b, c][standard];
     const choices =
       standard >= 0
@@ -97,6 +102,47 @@ const { chromium } = require('playwright'),
               ['frame', 1, '8 rounds'],
             ],
             marshal: [['frame', 1, '9 rounds']],
+            firmament: [
+              ['grip', 1, '75% recoil'],
+              ['grip', 2, '50 m range'],
+              ['mag', 1, '32 rounds'],
+              ['mag', 2, '1.35 s'],
+              ['sight', 1, '240 rounds a minute'],
+              ['frame', 1, '750 rounds a minute'],
+              ['sight', 2, '1.8 s'],
+              ['mag', 1, '64 rounds'],
+              ['mag', 0, '48 rounds'],
+            ],
+            undertow: [
+              ['barrel', 1, '6 rounds'],
+              ['barrel', 2, '1.8 s'],
+              ['frame', 1, '9 rounds'],
+              ['barrel', 0, '1.5 s'],
+            ],
+            oracle: [
+              ['grip', 1, '75% recoil'],
+              ['grip', 0, '90 m range'],
+              ['mag', 1, '6 rounds'],
+              ['mag', 2, '1.125 s'],
+              ['sight', 0, '60 rounds a minute'],
+              ['sight', 1, '120 damage'],
+              ['frame', 1, '96 rounds a minute'],
+              ['sight', 2, '1.5 s'],
+              ['mag', 1, '15 rounds'],
+              ['mag', 0, '10 rounds'],
+              ['sight', 3, '2 s'],
+            ],
+            warden: [
+              ['grip', 1, '75% recoil'],
+              ['grip', 2, '42.5 m range'],
+              ['mag', 1, '8 rounds'],
+              ['mag', 2, '1.125 s'],
+              ['sight', 1, '78 rounds a minute'],
+              ['frame', 1, '150 rounds a minute'],
+              ['sight', 2, '1.35 s'],
+              ['mag', 1, '12 rounds'],
+              ['mag', 0, '8 rounds'],
+            ],
             claret: [['frame', 1, '24 shots before venting']],
             sanguine: [['frame', 0, '24 shots before venting']],
             rouge: [['sight', 3, '4 shots before venting']],
@@ -246,8 +292,10 @@ const { chromium } = require('playwright'),
       await p.waitForTimeout(400);
       await p.keyboard.up('j');
       await p.waitForTimeout(500);
+      // Cover the last exposure, including Warden's closing action, before testing the run.
+      const reloadMs = await p.evaluate(() => WORKBENCH.reel().reduce((total, frame) => total + frame[3], 0));
       await p.keyboard.press('r');
-      const r = await film(1600);
+      const r = await film(Math.max(1600, reloadMs + 200));
       if (r < 4) say.push('THE RELOAD SHOWS ' + r + ' PICTURES');
       await p.keyboard.down('Shift');
       await p.keyboard.down('w');

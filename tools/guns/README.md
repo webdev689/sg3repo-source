@@ -1,15 +1,15 @@
 # The guns drawn in code
 
-This source kit draws the first-person views, hands, shot, reload or vent, and flat inventory art. The workbench uses
+This source kit draws the first-person views, hands, shot, reload or vent, flat inventory art and R5 soldier sprites. The workbench uses
 the game's frame order. It has two frames per weapon plus a hidden test fixture. Mission integration is separate.
 
-| Family        | Dorset       | Crimson   |
-| ------------- | ------------ | --------- |
-| Carbine       | Sentry (M16) | Claret    |
-| Heavy carbine | Barrage      | Sanguine  |
-| Sniper        | Longwatch    | Rouge     |
-| Shotgun       | Breacher     | Insurgent |
-| Handgun       | Marshal      | Carmine   |
+| Family        | Dorset       | Crimson   | Jovian    |
+| ------------- | ------------ | --------- | --------- |
+| Carbine       | Sentry (M16) | Claret    | Horizon   |
+| Heavy carbine | Barrage      | Sanguine  | Firmament |
+| Sniper        | Longwatch    | Rouge     | Oracle    |
+| Shotgun       | Breacher     | Insurgent | Warden    |
+| Handgun       | Marshal      | Carmine   | Undertow  |
 
 Read these first. They hold what the owner has settled, in the owner's words, and what has been turned down:
 
@@ -28,7 +28,7 @@ Run `node build.cjs` once for the entire workbench. Later builds can name the we
 | ------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `node build.cjs longwatch`      | Build one gun and refresh the attachment catalog                                                |
 | `node check/show.cjs longwatch` | Two sheets in `out/show/`: the gun with each part on, and its whole reload                      |
-| `node inventory.cjs`            | Rebuild the 450 flat loadouts at both inventory sizes                                           |
+| `node inventory.cjs`            | Rebuild all flat loadouts at both inventory sizes                                               |
 | `node attachments/build.cjs`    | Rebuild the individual fitting sprites and the slot map                                         |
 | `node standalone.cjs`           | Bundle a single offline workbench at `out/workbench.html` with the optional local range         |
 | `node serve.cjs`                | Serves the page, and says where: pick a gun, its parts, its colour, move the hand, fire, reload |
@@ -50,10 +50,57 @@ absent from the first-person bake. To refresh these three profiles and their par
 
 - `out/inventory/<gun>/<sight>-<barrel>-<grip>-<mag>-<width>.png` holds the transparent factory images.
 - `out/attachments/manifest.json` maps each gun and slot to the shared fitting IDs and both PNG paths. An empty
-  position means the bare mount. Longwatch's first position is the fitted scope. Marshal's two cylinders follow
-  the frame. Crimson uses fixed thermal cores. Handguns keep their integral sights.
+  position means the bare mount. Longwatch’s first position is the fitted scope. Marshal’s cylinders and Undertow’s
+  reservoirs follow the frame. Crimson uses fixed thermal cores. Handguns keep their integral sights.
 - `kit/crimson-sights.js` defines Claret's glass for the foundry. Dorset shares the original `kit/parts` sights.
+- The Jovian V and front fibre are in `kit/parts/jovian/iron.glsl` with a shared eye in `kit/jovian-iron.js`.
+  Run `node build.cjs horizon firmament warden oracle` after changes to these parts.
+- Horizon, Firmament, Warden and Oracle share the Tide red dot, Sounder 2×, barrel and grip fittings from `kit/jovian-sights.js`.
+  Each has three reservoirs. Horizon feeds behind the firing hand and keeps its forward block fixed. Firmament feeds
+  in front of the firing hand. Warden's ceramic upper hinges open for a single horizontal pressure cartridge.
+  Oracle accepts the Parallax 2.25× scope and feeds from the shoulder behind the grip.
+  The reload and both inventory sizes use the same socket on each gun. Hold the receiver still while the support
+  hand exchanges the reservoir. Both the workbench and range sample those drawings at 15 Hz.
+- Oracle uses the Powered and Tempered sniper frames. Rebuild with `node build.cjs oracle`.
+  Run `node check/oracle.cjs` for timing and receiver holds, then `node check/play.cjs oracle` for the range.
+- Undertow uses the handgun grip, holographic sight and shared Jovian barrel fittings. The High caliber and
+  Quickdraw frames load six- and nine-round reservoirs through the top saddle. Rebuild with `node build.cjs undertow`.
+  Run `node check/undertow.cjs` for timing and registration, then `node check/play.cjs undertow` for the range.
+- The Firmament LMG uses the Impact and Aggressive heavy carbine frames. Rebuild with `node build.cjs firmament`.
+  Run `node check/firmament.cjs` for reload timing, `node check/hydraulic.cjs` for the shot effects and
+  `node check/play.cjs firmament` for the firing range.
+- The Warden shotgun uses the Rifled and Concussion frames. Rebuild with `node build.cjs warden`.
+  Run `node check/warden.cjs` for hinge travel and sound timing, `node check/show.cjs warden` to inspect the
+  reload and `node check/play.cjs warden` for the firing range.
 - `page/guns/` holds generated programs, including the interactive paint layers and inventory buttons.
+
+## Third-person sprites
+
+Run these from `tools/guns`. Set `ARMORY` to the original Armory R5 HTML listed under `armory` in
+`tools/stargrim/packs.tsv`. The bank encoder needs Python 3.10+ and Node 24. The build verifies the pack
+and embedded renderer before using them. The HTML, generated data and live art stay outside Git.
+
+```sh
+node field/build.cjs
+python3 -B field/actors.py "$ARMORY" --check
+python3 -B field/actors.py "$ARMORY" --output out/field/actors.bin
+```
+
+Rebuild after model or fitting changes. The field build samples the inventory layers from six directions.
+The R5 pass uses the existing garments, joint tracks, muzzle lights and pose clocks. Reloads use the
+weapon's held frames. A detached magazine follows the support hand. Add `--samples` to the check for
+base64 RGBA previews in the JSON report. The check covers 807 loadouts and eight directions for each of six actions.
+
+The mission bank has 56 keys. It selects a gun and sight, or the cylinder size on Marshal. The five
+Saturnian guns keep the native artwork. The other 15 use the new models. To encode one compressed chunk
+for a specific inventory combination, pass the four inventory indices in sight, barrel, grip, magazine order.
+
+```sh
+python3 -B field/actors.py "$ARMORY" --key Horizon/1 --fit 1-1-2-0 --output out/field/horizon-fit.bin
+```
+
+The workbench can render all attachments. Selecting every combination in a live mission would require a
+wider client lookup than the current bank supports. The scripts write local files only.
 
 ## Changing a gun
 

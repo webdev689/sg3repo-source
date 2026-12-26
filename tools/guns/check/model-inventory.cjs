@@ -23,12 +23,12 @@ let pictures = 0,
 function* loadouts(id) {
   const gun = GUNS[id];
   for (const sight of KIT.sight.keys()) {
-    if ((gun.pistol && sight) || (sight === 3 && id !== 'rouge')) continue;
+    if ((gun.pistol && sight) || (sight === 3 && !['rouge', 'oracle'].includes(id))) continue;
     for (const barrel of KIT.barrel.keys()) {
       for (const grip of KIT.grip.keys()) {
         if (gun.pistol && grip) continue;
         for (const mag of KIT.mag.keys()) {
-          if ((gun.thermal && mag) || (id === 'marshal' && mag > 1)) continue;
+          if ((gun.thermal && mag) || (gun.pistol && mag > 1)) continue;
           yield { sight, barrel, grip, mag };
         }
       }
@@ -131,6 +131,40 @@ function checkPicture(id, fit, entry, w, h) {
   if (foundry === 'Dorset') {
     const ratio = violet / points.length;
     if (ratio < 0.01 || ratio > 0.05) violetFailures.push(name + ' ' + (ratio * 100).toFixed(2) + '%');
+  } else if (foundry === 'Jovian') {
+    // Warden loads in line with the bore. Undertow carries its reservoir above it.
+    const [, down, forward] = gun.clasps[fit.mag].mid.map((v, i) => v + gun.mounts.well[i]);
+    assert(['horizon', 'oracle'].includes(id) ? forward < -0.105 : forward > 0.1, name + ' wrong side of trigger');
+    if (id === 'undertow') {
+      assert(
+        down > 0 && points.some(({ k, point: [, y, z] }) => k === 3 && y > 0.026 && Math.abs(z - forward) < 0.04),
+        name + ' missing top reservoir',
+      );
+      for (const [height, depth] of [
+        [-0.05, 0.191],
+        [-0.052, 0.262],
+        [-0.109, 0.185],
+      ])
+        assert(
+          !points.some(({ point: [, y, z] }) => Math.abs(y - height) < 0.006 && Math.abs(z - depth) < 0.006),
+          name + ' closed frame opening',
+        );
+    }
+    if (id === 'warden') {
+      assert.equal(down, 0, name + ' cartridge off bore');
+      assert(
+        points.some(({ k, point: [, y, z] }) => k === 3 && Math.abs(y) < 0.02 && Math.abs(z - forward) < 0.05),
+        name + ' missing cartridge strip',
+      );
+    }
+    assert(
+      points.some(({ k, point: [, y, z] }) => k === 8 && Math.abs(y - down) < 0.05 && Math.abs(z - forward) < 0.05),
+      name + ' missing ceramic at the reservoir',
+    );
+    assert(
+      points.some(({ k }) => k === 3),
+      name + ' missing blue controls',
+    );
   } else assert(red > 0, name + ' missing crimson');
   // SIDE defines the true-length fittings. FPS tips are deliberately longer.
   const lengths = foundry === 'Dorset' ? [0, 0.864, 0.82] : [0, 0.97, 0.865];
@@ -178,7 +212,7 @@ for (const id of Object.values(FOUNDERS).flat()) {
   GUNS[id].icon = original;
   console.log(id, fits.length, 'fits at both sizes');
 }
-assert.equal(pictures, 900);
+assert.equal(pictures, 1614);
 assert(
   !violetFailures.length,
   violetFailures.length + ' outside 1–5% violet: ' + violetFailures.slice(0, 10).join(', '),

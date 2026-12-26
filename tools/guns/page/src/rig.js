@@ -57,12 +57,14 @@ function armoryRig(state) {
   // and where the gun stands before the eye behind that sight.
   const sighted = () => {
     const id = KIT.sight[fit.sight].aim;
-    const extra = [...KIT.barrel[fit.barrel].parts, ...KIT.grip[fit.grip].parts].map((k) => id + ' ' + k);
+    const extra = [...KIT.barrel[fit.barrel].parts, ...KIT.grip[fit.grip].parts, KIT.mag[fit.mag].part].map(
+      (k) => id + ' ' + k,
+    );
     const layers = [id + ' gun', ...extra, id].filter((k) => gun().aims[k]).map((k) => pic('aims', k));
     const body = join(layers);
     // Keep the collimated sight picture clear through the modeled aperture.
     // The opaque housing still occludes hardware below it by depth.
-    if (thermal() && id !== 'iron') {
+    if ((thermal() || foundry() === 'Jovian') && id !== 'iron') {
       const glass = layers.at(-1);
       for (let i = 0; i < 192 * 108; i++)
         if (glass.k[i] === LENS && glass.z[i] > 0 && body.z[i] > glass.z[i]) {
@@ -81,7 +83,18 @@ function armoryRig(state) {
       }
       return solved.get(k);
     };
-  const own = () => grasp(held(), { ...move(), fingers: move().fingers / 100 }),
+  const own = () => {
+      const grip = held(),
+        pose = move(),
+        fingers = pose.fingers / 100;
+      // The broad Jovian skids mask the fingertips. Relax the palm pressure
+      // as the hand opens, keeping the thumb planted on the jacket.
+      const off =
+        ['firmament', 'warden', 'oracle'].includes(model()) && grip === 'guard' && pose.off < 0
+          ? pose.off * fingers
+          : pose.off;
+      return grasp(grip, { ...pose, fingers, off });
+    },
     onMag = () => grasp('mag', gun().clasps?.[fit.mag].move || MAGHOLD);
   // The hand drawn: held at a place of the gun's (or the magazine's) own axes, which stand before the eye as `s`
   // says. A right hand is a
@@ -141,7 +154,7 @@ function armoryRig(state) {
   function layers(body, hand, at, rows = TALL, still = 0) {
     const coat = finish(),
       log = coat.live && [],
-      lens = hand && KIT.grip[fit.grip].lens,
+      lens = hand && !(model() === 'warden' && at.pull) && KIT.grip[fit.grip].lens,
       image = new ImageData(
         stack(body, hand, ramps[state.skin], coat, at, 192, rows, state.step, log, still),
         192,
@@ -185,10 +198,27 @@ function armoryRig(state) {
         }
     return h;
   }
+  function undertowRing(l) {
+    const dot = (x, y, c) => l.image.data.set([...c, 255], ((y + 62) * 192 + 96 + x) * 4);
+    for (let x = -5; x <= 4; x++) {
+      dot(x, 5, Math.abs(x) < 3 ? [167, 194, 210] : [33, 45, 54]);
+      dot(x, 6, Math.abs(x) < 2 ? [255, 87, 69] : [52, 65, 76]);
+    }
+    for (let y = -5; y <= 5; y++)
+      for (let x = -5; x <= 5; x++) {
+        const r = Math.hypot(x, y);
+        if (r >= 4.12 && r <= 5.1) dot(x, y, y < 2 ? [201, 241, 255] : [74, 137, 255]);
+        if (r === 1) dot(x, y, [236, 65, 62]);
+        if (r === 0) dot(x, y, [255, 226, 193]);
+      }
+    if (l.plain) l.plain.set(l.image.data);
+    return l;
+  }
   function whole(name) {
     if (name === 'aim') {
       const { body, at } = sighted();
-      return layers(body, sidearm() ? bracedHands(at, at.offset) : null, at, 108);
+      const l = layers(body, sidearm() ? bracedHands(at, at.offset) : null, at, gun().aimRows || 108);
+      return model() === 'undertow' ? undertowRing(l) : l;
     }
     const body = join([...chosen(), KIT.mag[fit.mag].part].map((n) => pic('parts', n)));
     const h = sidearm() ? bracedHands(rest()) : handAt(own(), rest(), holdsOf(gun())[held()].size, 0, undefined, 0, 1);
@@ -212,7 +242,8 @@ function armoryRig(state) {
   // A picture of a move: the gun as it stands in it, its magazine wherever that is, and the hand.
   function moved(all, [pose, mag, place, , vent]) {
     // End on the actual idle composite, including its hand shadow and edge cleanup.
-    if ((pose === 'home' && (hasVents() || sidearm())) || (pose === 'rest' && gun().pump)) return whole('ready');
+    if ((pose === 'home' && (hasVents() || sidearm() || foundry() === 'Jovian')) || (pose === 'rest' && gun().pump))
+      return whole('ready');
     const s = all.stands[pose],
       size = holdsOf(gun())[held()].size || 1,
       parts = chosen().map((n) => all.part(n, pose)),
@@ -227,7 +258,23 @@ function armoryRig(state) {
         const contact = gun().pump && s.pull ? shifted(own(), [0, 0, -s.pull]) : own();
         return eyed(contact, s, { size, keep: 1, low: 1 });
       }
-      if (place === 'mag') return eyed(onMag(), carried(s, (gun().moving?.pulled || PULLED)[mag]), { sag: 0.35 });
+      if (place === 'mag' || place === 'cap') {
+        let grip = onMag();
+        if (place === 'cap') {
+          // Keep the grip solver's cached pose intact when releasing the cell.
+          const cap = gun().clasps[fit.mag].cap;
+          grip = shifted(grip, [0, 0, 0], cap.open);
+          grip.at = V.add(gun().mounts.well, cap.at);
+          grip.pose.turn = cap.turn.map((deg) => (deg * Math.PI) / 180);
+          grip.pose.lay = undefined;
+          grip.pose.thumb = cap.thumb;
+        }
+        return eyed(
+          grip,
+          carried(s, (gun().moving?.pulled || PULLED)[mag]),
+          foundry() === 'Jovian' ? { sag: 0.85, low: 1 } : { sag: 0.35 },
+        );
+      }
       const h = PLACES[place](own(), onMag(), gun(), s.pull);
       return h.eye ? eyed(h, EYE, { keep: 1 }) : eyed(h, s, { sag: 1 });
     };
@@ -242,7 +289,7 @@ function armoryRig(state) {
         ? bracedHands(s)
         : both(handAt(carmineGrips().trigger, s, carmineGrips().trigger.size, 1, 0.74, 0.78, 1), hand)
       : both(right(s), hand);
-    const l = layers(join(parts), hands, s);
+    const l = layers(join(parts), hands, foundry() === 'Jovian' ? { ...s, cel: true } : s);
     if (vent) bankExhaust(l, s, vent, { heavy, rifle, shotgun, sidearm });
     return l;
   }
@@ -250,10 +297,11 @@ function armoryRig(state) {
   const TALLY = [-0.03, 0.05, 0.95],
     glow = (l, which) => {
       const photonic = which === 'fire' && hasVents();
-      const tip = photonic && gun().tips[KIT.barrel[fit.barrel].name];
-      const light = l.at.T.map((v, i) => v + (photonic ? l.at.R[i][2] * tip : TALLY[i]));
-      const d = lit(l.image.data, l.body, l.hand, light, which, 192, l.rows, photonic);
-      return Object.assign(new ImageData(d, 192, l.rows), { v: d.v, fire: which === 'fire', photonic });
+      const blue = which === 'fire' && (model() === 'oracle' || model() === 'undertow');
+      const tip = (photonic || blue) && gun().tips[KIT.barrel[fit.barrel].name];
+      const light = l.at.T.map((v, i) => v + (photonic || blue ? l.at.R[i][2] * tip : TALLY[i]));
+      const d = lit(l.image.data, l.body, l.hand, light, which, 192, l.rows, photonic, blue);
+      return Object.assign(new ImageData(d, 192, l.rows), { v: d.v, fire: which === 'fire', photonic, blue });
     };
   // Match SG3's 768 × 432 handgun view. The range owns this transform
   // during gameplay. The bench applies it to its own two canvases only.
@@ -305,12 +353,13 @@ function armoryRig(state) {
   function prepareShot(seed, canvases = [$('ready'), $('aim')], close = state.near) {
     const variant = frame(),
       claret = hasVents(),
+      jovian = foundry() === 'Jovian',
       quiet = !!KIT.barrel[fit.barrel].quiet;
     const ease = KIT.grip[fit.grip].kick || 1,
       held = whole('ready'),
       profile = recoilProfile();
     const spacing = 60 / stats().rpm / (variant === 1 ? 2.25 : 1),
-      count = heavy() ? (variant === 3 ? 8 : 3) : variant <= 3 ? (variant === 1 ? 3 : 5) : 1;
+      count = heavy() || model() === 'firmament' ? (variant === 3 ? 8 : 3) : variant <= 3 ? (variant === 1 ? 3 : 5) : 1;
     const interval = 60000 / stats().rpm;
     const sky = document.createElement('canvas');
     sky.width = 192 + shoot.SIDE * 2;
@@ -333,10 +382,10 @@ function armoryRig(state) {
       const shots = Array.from({ length: n + 1 }, (_, i) => ({ age: Math.max(0, t - i * spacing), seed: seed + i }));
       const age = shots[n].age * 1000,
         phase = claret && !rifle() && !shotgun() && !sidearm() ? shotPhase(age, interval) : age;
-      const { kick, drop, light } = jolt(phase, ease, profile);
+      const { kick, drop, light } = jolt(jovian ? pressureTime(shots[n].age) : phase, ease, profile);
       for (const { ctx, aim, view, gun, fire } of both) {
         const wrist = profile.draw,
-          cel = wrist ? carmineCel(phase) : 0;
+          cel = wrist ? carmineCel(jovian ? pressureTime(shots[n].age) : phase) : 0;
         const [dx, dy] = wrist
           ? profile.socket(profile, cel, aim ? CARMINE_BORE : profile.tip, !!aim)
           : aim
@@ -350,7 +399,7 @@ function armoryRig(state) {
           continue;
         }
         ctx.drawImage(gun, dx, dy);
-        if (!quiet && light && (!claret || !CALM)) {
+        if (!quiet && light && ((!claret && !jovian) || !CALM)) {
           ctx.globalAlpha = light;
           ctx.drawImage(fire, dx, dy);
           ctx.globalAlpha = 1;
@@ -366,6 +415,19 @@ function armoryRig(state) {
       quiet,
       duration: (count - 1) * spacing + (sidearm() ? 0.86 : rifle() || shotgun() ? 1.08 : 0.85),
     };
+  }
+  // Match SG3's reloadTime and frame lookup in the range. Only the artwork
+  // steps at 15 Hz. The fitted timer, audio and render loop run independently.
+  function ventCel(cells, ageMs) {
+    const duration = cells.reduce((total, c) => total + c[3], 0);
+    const tick = Math.floor((Math.max(0, ageMs) * 15) / 1000 + 1e-7);
+    if (tick + 1 >= (duration * 15) / 1000 - 1e-7) return cells.length - 1;
+    let ms = (tick * 1000) / 15;
+    for (let i = 0; i < cells.length - 1; i++) {
+      if (ms < cells[i][3]) return i;
+      ms -= cells[i][3];
+    }
+    return cells.length - 1;
   }
   // The reload at the length the chosen magazine gives it.
   const reel = () => {
@@ -402,7 +464,15 @@ function armoryRig(state) {
     });
   const SILL = [60, 74, 89, 94],
     sill = () =>
-      scope() ? [54 + scope().glass[1], 74, 89] : sidearm() ? [72, 74, 89, 94] : rifle() ? [60, 74, 89, 91] : SILL,
+      sidearm()
+        ? [72, 74, 89, 94]
+        : foundry() === 'Jovian'
+          ? [60, 74, 81, 76]
+          : scope()
+            ? [54 + scope().glass[1], 74, 89]
+            : rifle()
+              ? [60, 74, 89, 91]
+              : SILL,
     fired = (aim) => {
       const b = KIT.barrel[fit.barrel],
         tip = gun().tips[b.name],
@@ -416,8 +486,11 @@ function armoryRig(state) {
         fire: hasVents() && b.fire === 'star' ? 'pulse' : b.fire,
         kind: foundry(),
         id: model(),
+        tempered: model() === 'oracle' && frame() === 5,
+        parallax: model() === 'oracle' && fit.sight === 3,
+        aggressive: model() === 'firmament' && frame() === 3,
         quickdraw: sidearm() && frame() === 9,
-        concussion: shotgun() && frame() === 7,
+        concussion: (shotgun() || model() === 'warden') && frame() === 7,
 
         aimed: aim && [1.4, 1.25, 1.25, 1.25][fit.sight],
         marked: fit.sight >= 2 || !!scope(),
@@ -441,6 +514,7 @@ function armoryRig(state) {
     recoilProfile,
     prepareShot,
     reel,
+    ventCel,
     sill,
     fired,
     muzzle,

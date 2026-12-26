@@ -4,13 +4,29 @@
 const { chromium } = require('playwright'),
   serve = require('../serve.cjs');
 (async () => {
+  const guns = [
+    'm16',
+    'test',
+    'barrage',
+    'longwatch',
+    'breacher',
+    'claret',
+    'sanguine',
+    'rouge',
+    'insurgent',
+    'horizon',
+    'firmament',
+    'warden',
+    'oracle',
+  ].filter((id) => !process.argv[2] || process.argv.slice(2).includes(id));
+  if (!guns.length) throw Error('No matching laser check');
   const { address, server } = await serve(require('path').join(__dirname, '../page')),
     b = await chromium.launch({
       executablePath: process.env.CHROMIUM || undefined,
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
   let bad = 0;
-  for (const g of ['m16', 'test', 'barrage', 'longwatch', 'breacher', 'claret', 'sanguine', 'rouge', 'insurgent']) {
+  for (const g of guns) {
     const c = await b.newContext(),
       p = await c.newPage();
     p.on('pageerror', (e) => {

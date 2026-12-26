@@ -1,6 +1,6 @@
 // Compare the baked gun and the live hand by depth. Reconstruct the paint position from the gun pose.
 // For a moving finish, keep only its painted pixels, materials, tones and coordinates for the next redraw.
-function stack(gun, hand, skin, coat, { R, T, offset = 0 }, w = 192, h = 108, step = 0, log, still = 0) {
+function stack(gun, hand, skin, coat, { R, T, offset = 0, cel = false }, w = 192, h = 108, step = 0, log, still = 0) {
   const N = w * h,
     out = new Uint8ClampedArray(N * 4),
     front = (i) => hand && hand.z[i] > 0 && (!gun.z[i] || hand.z[i] < gun.z[i]),
@@ -123,6 +123,13 @@ function stack(gun, hand, skin, coat, { R, T, offset = 0 }, w = 192, h = 108, st
             break;
           }
         }
+        // Keep the large moving forearms in six ink tones. A single dark
+        // contour separates the glove or skin from the pack at contact.
+        if (cel) {
+          const edge =
+            (x && !held(i - 1)) || (x + 1 < w && !held(i + 1)) || (y && !held(i - w)) || (y + 1 < h && !held(i + w));
+          t = edge ? 0 : 3 * Math.round(t / 3);
+        }
         c = skin[Math.max(0, Math.min(15, Math.round(t)))];
       } else if (gun.z[i]) {
         let s = gun.s[i]; // and the hand's shadow falls on the gun, down and to the right; a dark line rounds it
@@ -144,7 +151,7 @@ function stack(gun, hand, skin, coat, { R, T, offset = 0 }, w = 192, h = 108, st
           q = gun.z[i] / F,
           e = [(x + 0.5 - CX) * q - T[0], (CY + offset - y - 0.5) * q - T[1], gun.z[i] - T[2]],
           g = [0, 1, 2].map((j) => R[0][j] * e[0] + R[1][j] * e[1] + R[2][j] * e[2]);
-        s = Math.max(0, s);
+        s = Math.max(0, cel ? 2 * Math.round(s / 2) : s);
         c = (gun.own[i] ? coat.optics || FACTORY : coat).shade(k, s, g, x, y, step);
         if (log && !gun.own[i] && coat.paint(k, s)) log.push(i, k, s, ...g);
       } else if (shut[i]) c = coat.finish[1][0];
@@ -156,7 +163,7 @@ function stack(gun, hand, skin, coat, { R, T, offset = 0 }, w = 192, h = 108, st
 // The same picture under a light, for the play area to lay over the plain one as strongly as the light is: the
 // lamps' above it,
 // and the fire's at the muzzle, each from how the light strikes the gun, and the hand's own round shape.
-function lit(px, gun, hand, at, which, w = 192, h = 108, photonic = false) {
+function lit(px, gun, hand, at, which, w = 192, h = 108, photonic = false, blue = false) {
   const N = w * h,
     out = new Uint8ClampedArray(px),
     fire = which === 'fire',
@@ -189,9 +196,9 @@ function lit(px, gun, hand, at, which, w = 192, h = 108, photonic = false) {
       } else v = Math.max(0, n[1] * 0.95 - n[0] * 0.12 - n[2] * 0.3) * 0.8;
     } else if (gun.z[i]) v = gun.s[i] ? (fire ? gun.l[i] >> 4 : gun.l[i] & 15) / 15 : 0;
     else v = i < w ? 0 : V[i - w]; // a closed sliver is lit as what it runs down from
-    if (photonic) {
+    if (photonic || blue) {
       // The baked lighting encodes surface orientation. Attenuate it from the
-      // installed emitter, and give the forward-facing bevels a narrow red edge.
+      // installed emitter and catch the forward-facing bevels.
       const palm = hand && hand.z[i] > 0 && (!gun.z[i] || hand.z[i] < gun.z[i]);
       const z = palm ? hand.z[i] : gun.z[i],
         x = (((i % w) + 0.5 - CX) * z) / F,
@@ -200,25 +207,27 @@ function lit(px, gun, hand, at, which, w = 192, h = 108, photonic = false) {
       const edge = !palm && (gun.s[i] >= 8 || gun.k[i] === 8);
       if (!palm && (gun.k[i] === 5 || gun.k[i] === 9)) v = 0;
       else if (z > 0) v = (v * (palm ? 0.32 : 0.93) + (edge ? 0.165 : 0.028)) / (1 + 3.4 * r * r);
-      if (!palm && gun.k[i] === 3 && gun.s[i] >= 5) v = Math.max(v, 0.21);
+      if (photonic && !palm && gun.k[i] === 3 && gun.s[i] >= 5) v = Math.max(v, 0.21);
     }
     V[i] = v;
-    shine(px, out, i, v, fire, photonic);
+    shine(px, out, i, v, fire, photonic, blue);
   }
   out.v = V;
   return out;
 }
 // A pixel under so much of a light, in four flat bands, as all its shading is.
-function shine(px, out, i, v, fire, photonic = false) {
+function shine(px, out, i, v, fire, photonic = false, blue = false) {
   v = Math.round(Math.min(1, v * (fire ? 3.4 : 1.25)) * 4) / 4;
   const full = Math.min(1, Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 80); // the dark lines stay dark
   for (let c = 0; c < 3; c++) {
     const b = px[i * 4 + c];
     out[i * 4 + c] = photonic
       ? b * (1 + v * [0.67, 0.105, 0.08][c]) + [109, 12, 10][c] * v * full
-      : fire
-        ? b * (1 + v * [0.5, 0.27, 0.05][c]) + [36, 19, 3][c] * v * full
-        : b * (1 + v * 0.75) + 20 * v * full;
+      : blue
+        ? b * (1 + v * [0.1, 0.36, 0.62][c]) + [7, 31, 64][c] * v * full
+        : fire
+          ? b * (1 + v * [0.5, 0.27, 0.05][c]) + [36, 19, 3][c] * v * full
+          : b * (1 + v * 0.75) + 20 * v * full;
   }
 }
 if (typeof module !== 'undefined') module.exports = { stack, lit };
