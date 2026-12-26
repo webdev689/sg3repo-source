@@ -1,22 +1,32 @@
 // The orders behind the Squad tab: held open by a key or a button, or by a press on the tab, and closed by the order
-// given. A fallen player's choice of whom to go on as is made with the same keys. The key and the button refill the
-// ordnance weapon too: a tap refills, and a hold gives orders.
-import { commands, successors } from '../mission/scene/squadHud.ts';
+// given. A fallen player's choice of whom to go on as is made with the same keys.
+import { mountOf } from '../mission/mount.ts';
+import { toolUp } from '../mission/repairs.ts';
+import { handsFull } from '../mission/squad.ts';
 import { canRefill } from '../mission/scene/touch.ts';
+import { commands, successors } from '../mission/scene/squadHud.ts';
 import type { MissionAct } from '../rules/input.ts';
 import type { FieldRun } from './menuState.ts';
 import type { Caller } from './quickCall.ts';
 import type { Shell } from './shell.ts';
 
 const given = ['follow', 'holdPosition', 'regroup', 'revive'] as const;
-/** A press this long is a hold and no tap, seconds of the run: a slow frame or a pause lengthens none. */
-export const HOLD_S = 0.26;
+
+/** A tap becomes a hold at the same point for the blade and squad controls. */
+export const holdSeconds = 0.26;
+
+function refillGun(shell: Shell) {
+  const { run } = shell;
+  if (!run?.brought || shell.route || shell.wrist.active || shell.quick.active || !shell.playable()) return null;
+  return canRefill(run) && !handsFull(run) && !toolUp(run) && !mountOf(run) ? run.gun : null;
+}
 
 export class SquadCall {
   private caller: Caller | null = null;
   private used = false;
-  /** When it was opened, on the run's clock. */
-  private since = 0;
+  private tap: { gun: FieldRun['gun']; start: number } | null = null;
+  /** After disconnect, a held D-pad down is still the old press until the pad reports a release. */
+  waitForRelease = false;
 
   get open() {
     return !!this.caller && !this.used;
@@ -27,24 +37,34 @@ export class SquadCall {
     return !!this.caller;
   }
 
-  begin(caller: Caller, t: number) {
-    if (!this.active) [this.caller, this.used, this.since] = [caller, false, t];
+  begin(caller: Caller, gun: FieldRun['gun'], start: number) {
+    if (this.active) return;
+    this.caller = caller;
+    this.tap = gun ? { gun, start } : null;
   }
 
-  /** What opened it is let go at `t`: whether that was a tap, which gave no order. */
-  release(caller: Caller, t = Infinity): boolean {
-    if (caller !== this.caller) return false;
-    const tapped = this.open && t - this.since < HOLD_S;
+  /** An attempted shortcut, including a miss, rules out a refill. */
+  cancelTap() {
+    this.tap = null;
+  }
+
+  /** Only a short physical tap can refill. Letting go after reading the orders just closes them. */
+  release(caller: Caller, shell?: Shell) {
+    if (caller !== this.caller) return;
+    const tap = this.tap;
     this.reset();
-    return tapped;
+    if (!tap || !shell?.run || !commands(shell.run)) return;
+    const { t } = shell.run;
+    if (t >= tap.start && t < tap.start + holdSeconds && tap.gun === refillGun(shell)) shell.act('refill');
   }
 
   reset() {
-    [this.caller, this.used] = [null, false];
+    [this.caller, this.used, this.tap] = [null, false, null];
   }
 
   /** The order at a place in the list, as the rules hear it. */
   order(run: FieldRun, index: number): MissionAct | undefined {
+    this.cancelTap();
     const order = given[index];
     if (!this.open || !order || !commands(run)) return undefined;
     if (this.caller === 'tab') this.reset();
@@ -53,18 +73,23 @@ export class SquadCall {
   }
 }
 
-/** Opens the orders, or shuts them on a second press of their tab. */
-export function openOrders(shell: Shell, caller: Caller) {
-  const { run, orders } = shell;
-  if (!run || shell.route || shell.wrist.active || shell.quick.active || !shell.playable() || !commands(run)) return;
-  if (caller === 'tab' && orders.open) orders.reset();
-  else orders.begin(caller, run.t);
+/** FILL has its own touch button. Only the keyboard and pad share it with orders. */
+export function refill(shell: Shell) {
+  if (!refillGun(shell)) return;
+  shell.orders.reset();
+  shell.act('refill');
 }
 
-/** The key or the button is let go: a tap of it refills from the pack. */
-export function letGo(shell: Shell, caller: Caller) {
+/** With no orders to give, T and D-pad down refill immediately. Otherwise wait for the chord. */
+export function openOrders(shell: Shell, caller: Caller) {
   const { run, orders } = shell;
-  if (run && orders.release(caller, run.t) && canRefill(run)) shell.act('refill');
+  if (!run || shell.route || shell.wrist.active || shell.quick.active || !shell.playable()) return;
+  if (!commands(run)) {
+    if (caller !== 'tab') refill(shell);
+    return;
+  }
+  if (caller === 'tab' && orders.open) orders.reset();
+  else orders.begin(caller, caller === 'tab' ? null : refillGun(shell), run.t);
 }
 
 /** What the choice at a place in the list on screen does: whom a fallen player goes on as, or an order. */

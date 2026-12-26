@@ -13,6 +13,8 @@ export interface Mustered {
   readonly gun: ArmoryChoice | null;
   /** That gun's own id aboard, which is told to nobody but whoever settles the mission. */
   readonly held: string | null;
+  /** Only the local armory knows this serial. It stays off the flight manifest. */
+  readonly grade?: { readonly tier: number; readonly rarity: string };
   /** When they are back on duty, null for whoever is. */
   readonly back: number | null;
   readonly unfit: 'Recovering' | 'No weapon' | null;
@@ -33,12 +35,6 @@ export function going({ crew }: Muster, ids: readonly (string | null)[], own?: A
     const same = !pad && own?.foundry === gun.foundry && own.variant === gun.variant;
     return [{ person, gun: same ? { ...gun, sight: own.sight } : gun, held }];
   });
-}
-
-/** The perks a gun's level has woken. */
-function perksOf(gun: Roster['guns'][number]) {
-  const woken = gunRecord(gun)?.perks.filter(({ active }) => active) ?? [];
-  return woken.length ? { perks: woken.map(({ name }) => name) } : {};
 }
 
 const fitness = (back: number | null, gun: ArmoryChoice | null) =>
@@ -69,12 +65,19 @@ export function mustered(crew: Roster, now: number): Muster | null {
     squad: [...squad],
     supplies: suppliesOf(crew.market),
     crew: aboard.map((person) => {
-      const { weapon, recoveryUntil } = soldiers.find(({ id }) => id === person.id)!;
+      const { weapon: weaponId, recoveryUntil } = soldiers.find(({ id }) => id === person.id)!;
       // A soldier on loan carries the faction's own, which the vessel's armory leaves out.
-      const held = guns.find((gun) => gun.id === weapon && gun['lost'] === false);
-      const gun = held ? { foundry: faction, variant: held['type'] as number, sight: 0, ...perksOf(held) } : null;
+      const held = guns.find((gun) => gun.id === weaponId && gun['lost'] === false);
+      const weapon = held && gunRecord(held),
+        perks = weapon?.perks.filter(({ active }) => active).map(({ name }) => name);
+      const gun = held
+        ? { foundry: faction, variant: held['type'] as number, sight: 0, ...(perks?.length && { perks }) }
+        : null;
       const back = recoveryUntil > now ? recoveryUntil : null;
-      return { person, gun, held: held?.id ?? null, back, unfit: fitness(back, gun) };
+      return {
+        ...{ person, gun, held: held?.id ?? null, back, unfit: fitness(back, gun) },
+        ...(weapon && { grade: { tier: weapon.tier, rarity: weapon.rarity } }),
+      };
     }),
   };
 }

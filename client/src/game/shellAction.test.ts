@@ -441,6 +441,21 @@ test('Q and D-pad up use the equipped row order, with one selection and one late
   }
 });
 
+test('disconnect while aiming after releasing D-pad up puts the beacon away instead of throwing on reconnect', () => {
+  const support = orbitalState([false, true, false, false]);
+  const brought = [{ slot: 2, id: 'supply', ready: true, wait: 0 }];
+  const { shell } = shellAt('operation', { support, brought });
+  controls(shell, padOf([12, 0]));
+  assert.deepEqual(shell.take(), { acts: [{ call: 'supply' }] });
+  shell.stepped(runAt('operation', { t: 4, ordnance: 'ready', support: { ...support, selected: 2 }, brought }), []);
+  controls(shell, padOf([0]));
+  assert.deepEqual(shell.take(), {});
+  controls(shell, null);
+  assert.deepEqual(shell.take(), { acts: ['cancelOrbital'] });
+  controls(shell, padOf());
+  assert.deepEqual(shell.take(), {});
+});
+
 test('a shifted number still chooses the row while sprinting, and Escape can cancel before the cast', () => {
   const support = orbitalState([false, true, true, true]);
   const { shell } = shellAt('pad', { support });

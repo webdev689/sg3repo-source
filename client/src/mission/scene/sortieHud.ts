@@ -4,8 +4,10 @@ import type { SortieJob, SortieState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';
 import { foundLine, takes } from './finds.ts';
-import { ctx, edge } from './frame.ts';
-import { strip } from './strip.ts';
+import { C } from '../arms/painter.ts';
+import { compassPin } from './compassPin.ts';
+import { ctx } from './frame.ts';
+import { strip, stripPlate } from './strip.ts';
 import { type Crewed, tasksLeft, tended } from './sortieTasks.ts';
 import type { Orders } from './watchOrders.ts';
 import { clock, far, nearest, pin, stop, wayHint, wayOrders, wayStrip, type Place, type Prompt } from './wayHud.ts';
@@ -38,41 +40,77 @@ export function sortiePins(run: Sent, tracked = -1): Waypoint[] {
   return pins;
 }
 
-/** The clock under the compass is for whatever will not wait. Below it: whether anyone is after the player, and what
- *  a camp near them has left. */
-export function sortieStrips(run: Sent) {
+// A band can still call during extraction. Keep its bearing and clock below the transmat's, even in the last seconds.
+function warning(run: On, below: boolean) {
+  const { call, breach } = run.sortie,
+    calls = caller(run);
+  const look = ({ x, z }: Place) => ({
+    road: Math.atan2(x - run.p.x, run.p.z - z) - (run.p.yaw ?? 0),
+    tone: red,
+    below,
+  });
+  if (call && calls) strip('STOP CALLER', clock(call.left), 1 - call.left / call.span, look(calls));
+  else if (breach && (breach.left > 0 || breach.below)) {
+    const at = look(nearest(run.p, breach.mouths));
+    if (breach.left > 0) strip('ENEMY BREACH', clock(breach.left), 1 - breach.left / breach.span, at);
+    else strip('BREACH OPEN', `${breach.below} TO COME`, 1, at);
+  } else return false;
+  return true;
+}
+
+/** The first job on the codex, beside the soldier's status. A nearby camp and a cell in hand take priority. */
+export function sortieStrips(run: Sent, tracked = -1) {
   if (!sent(run) || run.sortie.outcome) return;
-  const { sortie } = run,
-    { jobs, exit, call, breach, camps, hunted } = sortie,
-    machine = jobs.find((job) => job.task === 'machine' && job.state === 'running'),
-    done = jobs.filter(({ state }) => state === 'done').length;
-  const way = ({ x, z }: Place) => Math.atan2(x - run.p.x, run.p.z - z) - (run.p.yaw ?? 0);
-  const calls = caller(run);
-  if (call && calls) strip('STOP CALLER', clock(call.left), 1 - call.left / call.span, [], way(calls));
-  else if (breach && breach.left > 0)
-    strip('ENEMY BREACH', clock(breach.left), 1 - breach.left / breach.span, [], way(nearest(run.p, breach.mouths)));
-  else if (breach?.below) strip('BREACH OPEN', `${breach.below} TO COME`, 1, [], way(nearest(run.p, breach.mouths)));
-  else if (exit.phase !== 'locked') wayStrip(exit, 'JOBS DONE');
-  else if (machine?.task === 'machine') {
-    strip(
-      tended(run, machine) ? 'MACHINE RUNS' : 'MACHINE WAITS / GO BACK',
-      clock(machine.left),
-      1 - machine.left / machine.span,
-    );
-  } else strip('JOBS DONE', `${done}/${jobs.length}`, done / jobs.length);
+  const { jobs, exit, camps, hunted } = run.sortie,
+    leaving = exit.phase !== 'locked';
+  if (leaving) wayStrip(run, exit, 'JOBS DONE');
+  const warned = warning(run, leaving);
+  if (warned && leaving) return;
+  if (!leaving && !warned) {
+    const machine = jobs.find((job) => job.task === 'machine' && job.state === 'running');
+    if (machine?.task === 'machine') {
+      const running = tended(run, machine);
+      strip(
+        running ? 'MACHINE RUNS' : 'MACHINE WAITS / GO BACK',
+        clock(machine.left),
+        1 - machine.left / machine.span,
+        {
+          tone: running ? ice : gold,
+        },
+      );
+    } else {
+      const done = jobs.filter(({ state }) => state === 'done').length;
+      strip('JOBS DONE', `${done}/${jobs.length}`, done / jobs.length, {
+        ticks: jobs.slice(1).map((_, i) => (i + 1) / jobs.length),
+      });
+    }
+  }
   const camp = camps.find((one) => one.size !== 'post' && one.cleared === null && far(run, one) < one.radius + around);
   ctx.save();
-  ctx.translate(384 + (edge.l + edge.r) * 0.5, edge.t + 55);
-  rect(-98, 0, 196, 16, '#081320d9');
-  // A bar beside the word, so that being hunted is not told by color alone.
-  if (hunted) rect(-98, 0, 3, 16, red);
-  text(hunted ? 'HUNTED' : 'UNSEEN', -91, 11, 9, hunted ? red : ice);
+  stripPlate(98, 55, 16);
+  if (hunted) rect(-96, 4, 2, 8, red);
+  text(hunted ? 'HUNTED' : 'UNSEEN', -90, 11.5, 9.5, hunted ? red : ice, 'left', 'Space');
   if (camp) {
-    text('NESTS', 74, 11, 9, ice, 'right');
+    text('NESTS', 59, 11.5, 9, C.cloud, 'right', 'Space');
     const left = camp.nests.filter((nest) => nest.left > 0).length;
-    text(String(left), 92, 11, 9, white, 'right', 'Space');
-  } else if (exit.phase === 'locked' && jobs.some((job) => job.task === 'carry' && job.held))
-    text('CARRYING CELL', 92, 11, 9, gold, 'right');
+    text(`${left}/${camp.nests.length}`, 91, 11.5, 10, white, 'right');
+  } else if (!leaving) {
+    const remaining = tasksLeft(run, tracked),
+      next = remaining[0];
+    if (jobs.some((job) => job.task === 'carry' && job.held))
+      text('CARRYING CELL', 91, 11.5, 9.5, gold, 'right', 'Space');
+    else if (next?.job.task === 'machine' && next.job.state === 'running' && !warned) {
+      text('JOBS DONE', 59, 11.5, 9, C.cloud, 'right', 'Space');
+      text(`${jobs.length - remaining.length}/${jobs.length}`, 91, 11.5, 10, white, 'right');
+    } else if (next) {
+      const [title] = told(run, next.job);
+      text(title, 3, 11.5, 10, white, 'left', 'Space');
+      ctx.translate(-11, 8);
+      ctx.scale(0.88, 0.88);
+      ctx.textAlign = 'center';
+      compassPin(ctx, 0, 0, ice, { id: next.id, framed: next.id - 1 === tracked });
+    }
+  }
   ctx.restore();
 }
 

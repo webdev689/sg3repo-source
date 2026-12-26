@@ -85,7 +85,14 @@ export function landingDrive(over: Over) {
       stick = Math.hypot(x, y) > REST ? [x, y] : [0, 0];
       if (stick[0] || stick[1]) start();
     },
-    rest: () => down.clear(),
-    stop: () => cancelAnimationFrame(moving),
+    // Abandon the preview on focus loss or disconnect. Only a deliberate release commits it.
+    stop() {
+      cancelAnimationFrame(moving);
+      down.clear();
+      stick = [0, 0];
+      fast = false;
+      moving = 0;
+      point = undefined;
+    },
   };
 }

@@ -7,6 +7,8 @@ import { suppliesOf } from '../../../shared/crew/supplies.ts';
 import type { BriefCompany, BriefingMenu } from '../platform/briefing.ts';
 import { type Perk, PERKS } from '../../../shared/war/perks.ts';
 import { companyCue, marked, marksOf, matesPanel, pickWords, sharedFoot, spotsOf } from './briefingCompany.ts';
+import { ordnanceBadge } from './operationsPanel.ts';
+import { rarityFrame } from './rarityFrame.ts';
 import { goersOf, kept, type Pads, padsOf, planPanel, put, squadPanel, squadWords, within } from './briefingSquad.ts';
 
 type Mate = BriefCompany['mates'][number];
@@ -172,7 +174,8 @@ test('planning says who chooses, what a player can still do, and what is locked 
   assert.match(foot({ refused: 'sides', you: 0 }).said, /on the same side of that front/);
   assert.match(foot({ flown: 'yours' }).said, /Rejoin it at a transmat pad/);
   assert.equal(foot({ flown: 'theirs' }).can, false);
-  assert.equal(pickWords({ shown: true, fixed: true, locked: false }), '', 'one place to land is not picked');
+  assert.match(pickWords({ shown: true, fixed: false, locked: false }, 'conquest'), /nearest friendly post/);
+  assert.equal(pickWords({ shown: true, fixed: true, locked: false }, 'hold'), '', 'one place to land is not picked');
 });
 
 test('a Company sees where each of them is, and hears it as the mission is locked in', () => {
@@ -231,5 +234,25 @@ test('what the squad’s planets send is on their pads, and counted among what t
 
 test('the support listed is what the player brings', () => {
   const shown = squadPanel(menu, undefined, padsOf(crewOf([])));
-  assert.match(shown, /<ul><li>Gatling<\/li><li>Railcannon<\/li><\/ul>/);
+  assert.ok(shown.includes(ordnanceBadge('gatling') + '<span>Gatling</span>'));
+  assert.ok(shown.includes(ordnanceBadge('railcannon') + '<span>Railcannon</span>'));
+  assert.doesNotMatch(shown, /Artillery Strike/);
+  assert.match(squadPanel({ ...menu, support: [] }, null, padsOf(crewOf([]))), /None selected/);
+});
+
+test('a rarity stays with the fitted gun when soldiers change pads, and is never invented', () => {
+  const crew = crewOf(['a', 'd']);
+  const graded = {
+    ...crew,
+    crew: crew.crew.map((one, i) => (i ? one : { ...one, grade: { tier: 2, rarity: 'Rare' } })),
+  };
+  const slots = padsOf(graded);
+  const before = squadPanel(menu, graded, slots);
+  assert.ok(before.includes(rarityFrame(2)));
+  assert.equal(before.match(/class="gunFrame"/g)?.length, 1);
+  assert.match(before, /Call a.*Rare.*Call d/s);
+  const after = squadPanel(menu, graded, put({ ...slots, chosen: 1 }, 'a'));
+  assert.match(after, /Call d.*Call a.*Rare/s);
+  assert.doesNotMatch(squadPanel(menu, crew, slots), /gunFrame/);
+  assert.match(before, /2 \/ 4 pads.*Pad 3 selected/);
 });

@@ -104,7 +104,10 @@ export function mateMark(pen: Pen, x: number, y: number, { name, yours }: Pick<M
   if (yours) return;
   pen.font = `500 ${10 * k}px DM, monospace`;
   const right = x > pen.canvas.width / 2,
-    beside = x + (right ? -11 : 11) * k;
+    beside = x + (right ? -11 : 11) * k,
+    room = right ? beside : pen.canvas.width - beside;
+  // Leave the initial alone when the name would run into the compass, the scale or the canvas edge.
+  if (pen.measureText(name).width + 24 * k > room) return;
   pen.textAlign = right ? 'right' : 'left';
   pen.lineWidth = 3 * k;
   pen.strokeStyle = night;
@@ -223,7 +226,24 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     );
   }
   pen.restore();
-  if (kind !== 'hold') ring(pen, mid, mid, mid - dense, `${ice}a0`, 1.5 * dense);
+  if (kind !== 'hold') {
+    ring(pen, mid, mid, mid - dense, `${ice}a0`, 1.5 * dense);
+    // Compass bearings at 5° intervals, with the cardinal points and every 30° picked out.
+    for (let i = 0; i < 72; i++) {
+      const angle = (i * Math.PI) / 36,
+        long = i % 6 === 0;
+      const tick = (inset: number): [number, number] => [
+        mid + Math.sin(angle) * (mid - inset * k),
+        mid - Math.cos(angle) * (mid - inset * k),
+      ];
+      line(
+        pen,
+        [tick(2), tick(i % 18 === 0 ? 13 : long ? 8 : 4)],
+        long ? ice : '#b8d2d677',
+        long ? 1.5 * dense : dense,
+      );
+    }
+  }
 
   for (const spot of aim ? [drop, aim] : [drop]) {
     const camp = spot.camp === undefined ? undefined : camps[spot.camp];
@@ -233,7 +253,10 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
   for (const camp of camps) campMark(pen, across(camp.x), down(camp.z), camp, k);
   for (const { x, z, turn, inner } of gates) gateMark(pen, across(x), down(z), turn, inner, 6 * scale, k);
   exitMark(pen, across(exit.x), down(exit.z), k);
-  for (const { x, z, letter, holder } of posts) postMark(pen, across(x), down(z), { letter, holder }, k * 1.15);
+  for (const [index, { x, z, letter, holder }] of posts.entries()) {
+    if (index === lit) ring(pen, across(x), down(z), 16 * k, amber, 1.8 * k);
+    postMark(pen, across(x), down(z), { letter, holder }, k * (index === lit ? 1.4 : 1.15));
+  }
   for (const job of jobs) {
     if (job.task !== 'carry') continue;
     const [x, y] = [across(job.to.x), down(job.to.z)];
@@ -248,12 +271,16 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     jobMark(pen, across(job.x), down(job.z), String(n + 1), n === lit ? k * 1.25 : k, n === lit);
 
   let [landX, landY] = [across(drop.x), down(drop.z)];
-  // A squad that lands beside a job is marked clear of its number.
-  for (const { x, z } of jobs) {
+  // Keep the job number or command post letter readable beside the landing.
+  for (const { x, z } of posts.length ? posts : jobs) {
     const [aside, below] = [landX - across(x), landY - down(z)],
       far = Math.hypot(aside, below);
-    if (!far || far >= 20 * k) continue;
-    const out = (20 * k) / far - 1;
+    if (!far) {
+      landY += 22 * k;
+      continue;
+    }
+    if (far >= 22 * k) continue;
+    const out = (22 * k) / far - 1;
     [landX, landY] = [landX + aside * out, landY + below * out];
   }
   if (shifted(drop)) moved(pen, across(drop.asked.x), down(drop.asked.z), landX, landY, k);
@@ -318,4 +345,30 @@ export function keyMark(pen: Pen, mark: string) {
   else if (mark === 'outer' || mark === 'inner')
     gateMark(pen, 24, mark === 'outer' ? 36 : 24, 0, mark === 'inner', 15, 1.7);
   else campMark(...middle, { size: mark as CampSize }, 1.7);
+}
+
+/** Paints on `canvas` what is `shown` now, once a frame at most whatever moved, and again as its size changes. */
+export function mapView(canvas: HTMLCanvasElement, shown: () => Parameters<typeof paintMap>[1] | undefined) {
+  let due = 0;
+  function paint() {
+    due ||= requestAnimationFrame(() => {
+      due = 0;
+      const pen = canvas.getContext('2d'),
+        dense = Math.min(2, window.devicePixelRatio || 1),
+        size = Math.round(canvas.clientWidth * dense),
+        scene = shown();
+      if (!pen || !scene || !size) return;
+      if (canvas.width !== size) canvas.width = canvas.height = size;
+      paintMap(pen, scene, size, dense);
+    });
+  }
+  const resized = new ResizeObserver(paint);
+  resized.observe(canvas);
+  return {
+    paint,
+    stop: () => {
+      resized.disconnect();
+      cancelAnimationFrame(due);
+    },
+  };
 }

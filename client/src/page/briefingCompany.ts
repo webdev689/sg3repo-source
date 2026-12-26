@@ -1,7 +1,7 @@
 // Those a mission is planned with, one player or a Company, as each page shows them: whose each pad is, where each
 // would land, and what the player waits for. Whoever leads chooses the mission, and the rest their own squad.
 import { padsOf } from '../../../shared/rooms/rally.ts';
-import type { BriefCompany } from '../platform/briefing.ts';
+import type { BriefCompany, MissionKind } from '../platform/briefing.ts';
 import type { PanelCue } from './panelSound.ts';
 import { plainText as text } from './starfarerService.ts';
 
@@ -71,7 +71,12 @@ export function sharedFoot(
   if (flown) return held('Your Company is on a mission. You go on the next one.');
   if (!plan) return held(leads ? 'Preparing the mission.' : `Waiting for ${first} to choose a mission.`);
   if (refused) return held(leads ? barred[refused] : `Waiting for ${first} to choose another.`);
-  if (leads) return { act, said: step ? words : pickWords({ shown, fixed, locked }), can: shown && (!step || stands) };
+  if (leads)
+    return {
+      act,
+      said: step ? words : pickWords({ shown, fixed, locked }, plan.kind),
+      can: shown && (!step || stands),
+    };
   const chose = `${sentence(first)} ${locked ? 'locked in the mission.' : 'chooses the mission.'}`;
   if (step) return { act, said: stands ? `${words} ${chose}` : words, can: shown && stands };
   return { act, said: shown && !fixed && !locked ? `Mark where you would land. ${chose}` : chose, can: shown };
@@ -85,8 +90,13 @@ interface Decided {
   readonly leads: boolean;
 }
 /** What whoever chooses the mission is told beside its map. */
-export const pickWords = ({ shown, fixed, locked }: Omit<Decided, 'leads'>) =>
-  locked ? 'Locked in. A change closes the pads.' : shown && !fixed ? 'Pick a point on the map to land there.' : '';
+export function pickWords({ shown, fixed, locked }: Omit<Decided, 'leads'>, kind: MissionKind) {
+  if (locked) return 'Locked in. A change closes the pads.';
+  if (!shown || fixed) return '';
+  return kind === 'conquest'
+    ? 'Pick a point to land by the nearest friendly post.'
+    : 'Pick a point on the map to land there.';
+}
 
 /** Where the Company would land, as each has marked it on the map, by their place among the mates. */
 export interface Mark {

@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Paused } from '../platform/messages.ts';
+import { deployedAt, pausedAt } from './pausedForTests.ts';
+import { pausedCard } from './menuPauseText.ts';
+import { freshPrefs } from './menuText.ts';
 import { PadReader } from './input.ts';
 import { menuPad, PadEdges, type Panel, pauseTabs, recordKeys } from './menuKeys.ts';
 import { recordMove, showsCrew, stopFrom, tabFrom } from './menuKeys.ts';
@@ -345,6 +349,33 @@ test('a controller enters the active settings group and can return without passi
   assert.equal(active(), 'stPick-audio');
 });
 
+test('Down returns to the selected Settings category and Up leaves key bindings only at the top', () => {
+  const { menu, stop, active } = pausedStops();
+  const tab = stop('pauseTab3');
+  stop('stPick-audio');
+  const category = stop('stPick-bindings');
+  stop('stPick-account');
+  const group = { querySelector: (selector: string) => (selector === '.stRows' ? table : null) };
+  const table = Object.assign(stop('keyBindings'), {
+    classList: { contains: (name: string) => ['stRows', 'pScroll'].includes(name) },
+    scrollTop: 78,
+    clientHeight: 100,
+    closest: (name: string) => (name === '[data-settings]' ? group : null),
+  });
+  Object.assign(category, { hasAttribute: (name: string) => name === 'data-category', click() {} });
+  Object.assign(menu.panel, { querySelector: (name: string) => (name.startsWith('button') ? category : group) });
+  tab.focus();
+  press(menu, 'ArrowDown');
+  assert.equal(active(), 'stPick-bindings');
+  menuPad(menu, (button) => button === 15);
+  assert.equal(active(), 'keyBindings');
+  press(menu, 'ArrowUp');
+  assert.equal(table.scrollTop, 0);
+  assert.equal(active(), 'keyBindings');
+  menuPad(menu, (button) => button === 12);
+  assert.equal(active(), 'stPick-bindings');
+});
+
 test('Up and Down, keys or pad, scroll the open policy, whose one button is at its foot', () => {
   const { menu } = menuOn('policy');
   const card = { scrollTop: 0, clientHeight: 100 };
@@ -384,4 +415,39 @@ test('the registry keeps the caret and IME keys, while vertical arrows reach the
   assert.equal(active(), 'rpattern');
   assert.ok(press(form, 'ArrowDown'));
   assert.equal(active(), 'go');
+});
+
+test('wrist access, field audio and movement tips reflect the active controls', () => {
+  const page = (change: Partial<Paused>) => pausedCard(deployedAt('breach', change), freshPrefs(false));
+  const keys = page({});
+  for (const text of [keys, page({ touch: true })]) assert.doesNotMatch(text, /Switch view|third person/i);
+  assert.match(keys, /Codex<\/th><td>M<.*Starfarer<\/th><td>I<.*Start/);
+  assert.match(keys, /Mute \/ Unmute<\/th><td>U</);
+  assert.match(keys, /Call orbital<\/th><td>Hold Q \+ number<.*Hold ↑ \+ face button/);
+  assert.match(keys, /Track task<\/th><td>Up \/ Down<.*Zoom map<\/th><td>E \/ Enter<.*Close codex<\/th><td>Esc \/ M/);
+  assert.match(page({ touch: true }), /Tap pin or task.*Tap map.*Tap ×/);
+  assert.doesNotMatch(keys, /Arm from wrist|Focus map \/ orbitals|Choose route \/ payload/);
+  assert.doesNotMatch(page({ ordnance: 'locked' }), /Throw armed beacon/);
+  assert.match(page({ ordnance: 'ready' }), /Throw armed beacon<\/th><td>Q<.*D-pad up/);
+  const mission = page({ ordnance: 'ready', brought: [7, 8, 2, 6] });
+  assert.match(mission, /Aim the call<\/th><td>Keep holding the number<.*Let go \/ Right-click<.*Let go \/ LT/);
+  assert.doesNotMatch(mission, /Throw armed beacon|Refill ordnance|Grenades hit/);
+  const armed = page({ brought: [12, 13] });
+  assert.match(armed, /Refill ordnance<\/th><td>Tap T<\/td><td>Tap D-pad down<.*Grenades hit \/ bounce<\/th><td>V</);
+  assert.match(keys, /id="app"/);
+  assert.match(keys, /Use Medpatch \/ Inspect Utility<\/th><td>F<\/td><td>D-pad left</);
+  assert.match(pausedCard(pausedAt('breach'), freshPrefs(false)), /Call the boost pack at the west relay/);
+  assert.doesNotMatch(keys, /west relay/);
+  assert.match(page({ touch: true }), /Call orbital<\/th><td>Orbitals \/ item/);
+  assert.match(page({ touch: true, brought: [4] }), /Boost in air.*Starfarer<\/th><td>Pause/);
+  assert.doesNotMatch(page({ drill: true }), /boost pack/i);
+  assert.doesNotMatch(keys, /squad/i, 'nobody to order');
+  const team = page({ squad: true, canOrder: false });
+  assert.match(team, /Revive a squadmate.*Carry \/ Set down/);
+  assert.doesNotMatch(team, /Order the squad|Cancel orders/);
+  const crew = page({ squad: true, canOrder: true });
+  assert.match(crew, /Order the squad<\/th><td>Hold T \+ number<.*Hold ↓ \+ face button/);
+  assert.match(crew, /Cancel orders.*Release held T.*Release held ↓/);
+  const touch = page({ squad: true, canOrder: true, touch: true, brought: [13] });
+  assert.match(touch, /Let go \/ II \(pause\).*Refill ordnance.*Fill.*Squad \/ order.*Tap Squad again/);
 });

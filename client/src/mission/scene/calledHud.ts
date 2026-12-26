@@ -360,7 +360,7 @@ export function calledRide(target: number) {
   knocks(own);
   strikeWarnings();
   drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...squadPins(run), ...foes.map(foePin)]);
-  missionStrips(run);
+  missionStrips(run, target);
   const said = advice(own, ride);
   if (said) hint(...said);
 }

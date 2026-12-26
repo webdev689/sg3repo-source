@@ -38,4 +38,6 @@ the SG3 code to integrate, the fixtures to connect to the room and the reference
    - **Issues and bugs**: a review of the whole change, and tests of what it adds. A bug is fixed where the fix changes
      no design; where it would, Claude asks the owner.
 5. **One pull request** from the session's branch, done once `cargo xtask check` passes in CI on its head with
-   the latest `main` in it, and merged then, without asking ([[Claude Merges and Deploys Without Asking]]).
+   the latest `main` in it, and merged then, without asking ([[Claude Merges and Deploys Without Asking]]). GitHub
+   marks ChatGPT's as merged with it, and the launcher and Discord show that one's patch notes, so ours lists only
+   what Claude added for players, never the same notes again ([[Patch Notes]]).

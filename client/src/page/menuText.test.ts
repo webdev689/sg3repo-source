@@ -147,32 +147,19 @@ test('the archive leads to orbital support before the vault, without sending pla
   assert.match(pauseObjective(pausedAt('survivors'))[1], /Space .*west recorder.*east recorder’s carrier/);
 });
 
-test('wrist access, field audio and movement tips reflect the active controls', () => {
-  const page = (change: Partial<Paused>) => pausedCard(deployedAt('breach', change), freshPrefs(false));
-  const keys = page({});
-  for (const text of [keys, page({ touch: true })]) assert.doesNotMatch(text, /Switch view|third person/i);
-  assert.match(keys, /Codex<\/th><td>M<.*Starfarer<\/th><td>I<.*Start/);
-  assert.match(keys, /Mute \/ Unmute<\/th><td>U</);
-  assert.match(keys, /Call orbital<\/th><td>Hold Q \+ number<.*Hold ↑ \+ face button/);
-  assert.match(keys, /Track task<\/th><td>Up \/ Down<.*Zoom map<\/th><td>E \/ Enter<.*Close codex<\/th><td>Esc \/ M/);
-  assert.match(page({ touch: true }), /Tap pin or task.*Tap map.*Tap ×/);
-  assert.doesNotMatch(keys, /Arm from wrist|Focus map \/ orbitals|Choose route \/ payload/);
-  assert.doesNotMatch(page({ ordnance: 'locked' }), /Throw armed beacon/);
-  assert.match(page({ ordnance: 'ready' }), /Throw armed beacon<\/th><td>Q<.*D-pad up/);
-  const mission = page({ ordnance: 'ready', brought: [7, 8, 2, 6] });
-  assert.match(mission, /Aim the call<\/th><td>Keep holding the number<.*Let go \/ Right-click<.*Let go \/ LT/);
-  assert.doesNotMatch(mission, /Throw armed beacon|Refill ordnance|Grenades hit/);
-  const armed = page({ brought: [12, 13] });
-  assert.match(armed, /Refill ordnance<\/th><td>T<\/td><td>D-pad down<.*Grenades hit \/ bounce<\/th><td>V</);
-  assert.match(keys, /id="app"/);
-  assert.match(keys, /Use Medpatch \/ Inspect Utility<\/th><td>F<\/td><td>D-pad left</);
-  assert.match(keys, /Call the boost pack at the west relay/);
-  assert.match(page({ touch: true }), /Call orbital<\/th><td>Orbitals \/ item/);
-  assert.match(page({ touch: true }), /Pause.*Boost in air/);
-  assert.doesNotMatch(page({ drill: true }), /boost pack/i);
-  assert.doesNotMatch(keys, /squad/i, 'nobody to order');
-  assert.match(page({ squad: true }), /Order the squad<\/th><td>Hold T \+ number<.*Hold ↓ \+ face button/);
-  assert.match(page({ squad: true, touch: true }), /Order the squad<\/th><td>Squad \/ order/);
+test('field controls follow the issued pack, blade and active utility', () => {
+  const mission = deployedAt('operation', { place: 'Defense', shared: true, brought: [1, 2, 5, 7] });
+  const card = (change: Partial<Paused>) => pausedCard({ ...mission, ...change }, freshPrefs(false));
+  const bindings = (change: Partial<Paused>) => pauseView(card(change), 3);
+  assert.match(card({}), /data-live>Mission live<[\s\S]*pLocation">Defense</);
+  assert.match(card({}), /id="return" data-leave>Leave mission/);
+  assert.match(card({ place: '<b>Defense</b>' }), /pLocation">&lt;b&gt;Defense&lt;\/b&gt;/);
+  assert.doesNotMatch(bindings({}), /west relay|Boost pack|Boost in air/);
+  assert.match(bindings({}), /scope="rowgroup".*Movement.*Navigation.*Combat.*Ordnance.*Menu/);
+  assert.match(bindings({ brought: [4] }), /Call the boost pack from Orbitals/);
+  assert.match(bindings({ boost: 0, touch: true }), /Boost in air.*Draw \/ Sheathe blade.*Hold B.*Strike \/ Chain/);
+  assert.match(bindings({ tool: true }), /Repair Tool in hand \/ Put away/);
+  assert.doesNotMatch(bindings({ tool: true }), /Use Medpatch/);
 });
 
 test('the orbital guide follows the displayed order, manual casts and active deliveries', () => {
@@ -266,6 +253,9 @@ test('a shared orbit checkpoint names the right hub and shows the current contro
     } else {
       assert.doesNotMatch(bindings, /City directory/);
       assert.match(bindings, /Galaxy map at the table<\/th><td>E \/ M<\/td><td>A/);
+      assert.match(bindings, /Mission planning.*Choose landing<\/th><td>WASD<\/td><td>Left stick/);
+      assert.match(bindings, /Transmat pad · Ready \/ Stop<\/th><td>E<\/td><td>A/);
+      assert.match(touch, /Plan mission.*Tap map.*Ready \/ Stop/);
     }
   }
 });

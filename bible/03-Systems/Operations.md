@@ -193,6 +193,9 @@ Plan mission, over a region on the galaxy map, opens the planning screen at the 
   ring, and a job with guards on it glows under its own mark. Under it stands what the landing means, by the very ranges
   the rules use: guards see you land within 30 m of a place's edge, hear your shots within 48 m, or none is near.
   `briefingPanel.test.ts` reads those two from the rules.
+- **Each job and post says how far it is from the landing**, and the map lights the one that is pointed at. A landing
+  only looked at reads Preview, and is let go when the page loses the keyboard or the controller. The keys shown are
+  those of whatever was used last, the keyboard or a controller.
 - **Squad** has the four pads, filled from the crew's own squad (`shared/crew/muster.ts`, `briefingSquad.ts`). The
   player goes down as whoever is on the first, and an empty pad there keeps Lock in shut. A press on a pad chooses it,
   and one on somebody in the row beneath puts them on it, or swaps the two. Whoever recovers or has no weapon stays
@@ -268,8 +271,8 @@ each called five seconds ahead. They make for a machine that must stand for five
   enemy goes for whoever of the four it has reason to. An enemy still knows one soldier, `run.player`, so a squadmate it
   is after stands in the player's place for its tick, and every rule of the opening holds for them unchanged.
 - **Four orders**, Follow, Hold Position, Regroup and Revive, to all of them or to the one the player looks at: T held
-  and a number, D-pad down held and a face button, or the Squad tab by touch. A tap of T or of D-pad down refills an
-  ordnance weapon from the pack ([[Ordnance]]).
+  and a number, D-pad down held and a face button, or the Squad tab by touch. A tap of either refills from the
+  Ordnance Pack instead (`holdSeconds` in `squadCall.ts`), and so does a hold when there is nobody to order.
 - **Whoever falls** is revived in the shared recovery's time (`rules::recovery`) for one of the mission's shared
   revives, by the player or a squadmate, or carried when none is left (`squad/aid.rs`). A carrier walks, fires nothing
   and calls nothing in; firing sets the other down. Who is carried into the way out's circle is brought back.

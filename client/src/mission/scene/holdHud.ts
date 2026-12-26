@@ -2,10 +2,11 @@
 // use does here.
 import type { HoldGate, HoldState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
-import { ctx, edge } from './frame.ts';
+import { C } from '../arms/painter.ts';
+import { ctx } from './frame.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';
 import { foundLine, takes } from './finds.ts';
-import { strip } from './strip.ts';
+import { strip, stripPlate } from './strip.ts';
 import type { Orders } from './watchOrders.ts';
 import { clock, far, pin, stop, wayHint, wayOrders, wayStrip, type Place, type Prompt } from './wayHud.ts';
 
@@ -49,24 +50,32 @@ export function holdPins(run: Holding): Waypoint[] {
   return pins;
 }
 
+const healthOf = (core: HoldState['core']) => Math.ceil((core.hp / core.full) * 100);
+
 /** The clock under the compass, and below it how the machine and the inner gates stand. */
-export function holdStrips({ phase, clock: left, span, exit, core, gates: all, outcome }: HoldState) {
-  if (outcome) return;
-  if (phase === 'ready') strip('SET UP / FIRST WAVE', clock(left), 1 - left / span);
-  else if (phase === 'held') strip('HOLD FOR', clock(left), 1 - left / span);
-  else wayStrip(exit, 'DEFENSE DONE');
-  // Its work done, neither the machine nor its gates matter any more.
-  if (phase === 'done') return;
+export function holdStrips(run: Holding) {
+  if (!holding(run) || run.hold.outcome) return;
+  const { phase, clock: left, span, exit, core, gates: all, t } = run.hold;
+  if (phase === 'done') return wayStrip(run, exit, 'DEFENSE DONE');
+  strip(phase === 'ready' ? 'SET UP / FIRST WAVE' : 'HOLD FOR', clock(left), 1 - left / span);
   const inner = all.filter((gate) => gate.inner),
     shut = inner.filter(({ bars }) => bars === 'shut').length,
-    health = Math.ceil((core.hp / core.full) * 100);
+    hit = struck(core, t),
+    health = healthOf(core),
+    tone = hit || health < 30 ? red : health < 65 ? gold : ice;
   ctx.save();
-  ctx.translate(384 + (edge.l + edge.r) * 0.5, edge.t + 55);
-  rect(-98, 0, 196, 16, '#081320d9');
-  text('MACHINE', -91, 11, 9, ice);
-  text(health + '%', -34, 11, 9, health < 30 ? red : health < 65 ? gold : white, 'left', 'Space');
-  text('GATES SHUT', 74, 11, 9, ice, 'right');
-  text(shut + '/' + inner.length, 92, 11, 9, white, 'right', 'Space');
+  stripPlate(98, 55, 16);
+  rect(0, 3, 1, 10, C.lip);
+  text(hit ? 'MACHINE HIT' : 'MACHINE', -90, 10.5, 8.5, hit ? red : C.cloud, 'left', 'Space');
+  text(health + '%', -6, 10.5, 9.5, tone, 'right');
+  rect(-90, 12.5, 84, 2, C.steel);
+  rect(-90, 12.5, 84 * (core.hp / core.full), 2, tone);
+  text('GATES SHUT', 7, 10.5, 8.5, C.cloud, 'left', 'Space');
+  text(shut + '/' + inner.length, 91, 10.5, 9.5, white, 'right');
+  for (let n = 0; n < inner.length; n++) {
+    const stride = 86 / inner.length;
+    rect(7 + stride * n, 12.5, stride - 2, 2, n < shut ? ice : C.steel);
+  }
   ctx.restore();
 }
 
@@ -90,7 +99,7 @@ export function holdOrders(run: Holding, use: string): Orders {
     { attacked, open } = gates(run),
     found = foundLine(hold);
   if (hold.exit.phase !== 'locked') return wayOrders(run, hold.exit, use);
-  const machine = stop(run, hold.core, 'Machine', Math.ceil((hold.core.hp / hold.core.full) * 100) + '% left');
+  const machine = stop(run, hold.core, 'Machine', healthOf(hold.core) + '% left');
   if (hold.phase === 'ready')
     return [
       'Set up',

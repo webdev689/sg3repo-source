@@ -13,8 +13,7 @@ type Over = Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold' | 'conquest' 
 
 /** What a mission that is over paid the player, as its room works it out (`server/rooms/missionPay.ts`), for one that a
  *  room ran. */
-function paidFor({ company, squad, ...run }: Over) {
-  const over = missionOf(run)!;
+function paidFor({ company, squad }: Over, over: NonNullable<ReturnType<typeof missionOf>>, primary: boolean) {
   if (!company) return {};
   const won = over.outcome === 'out',
     found = (kind: FindKind) =>
@@ -25,8 +24,7 @@ function paidFor({ company, squad, ...run }: Over) {
   return {
     shared: true,
     paid: {
-      credits:
-        creditsFor(company.level, { primary: over.exit.phase !== 'locked', won }) + (won ? (over.credits ?? 0) : 0),
+      credits: creditsFor(company.level, { primary, won }) + (won ? (over.credits ?? 0) : 0),
       ...{ alloy: won ? found('alloy') : 0, shards: found('shards'), weapon: won && out ? found('weapon') : 0 },
     },
   };
@@ -69,10 +67,12 @@ export function resultOf(run: Over): Outcome | null {
     how = over?.outcome;
   if (!over || !how) return null;
   const { world, site } = siteAt(sent?.at ?? ''),
+    // The same condition as Run::result_json, independent of whether anyone made it home.
+    primary = over.exit.phase !== 'locked',
     all = {
-      ...({ kind: 'outcome', how, world, site, level: sent?.level ?? 0, seconds: over.t } as const),
+      ...({ kind: 'outcome', how, primary, world, site, level: sent?.level ?? 0, seconds: over.t } as const),
       ...{ team: teamOf(run, how), revives: squad ? ([squad.charges, squad.given] as const) : null },
-      ...paidFor(run),
+      ...paidFor(run, over, primary),
     };
   if (hold) return { ...all, machine: Math.ceil((hold.core.hp / hold.core.full) * 100) };
   if (sortie) return { ...all, jobs: jobsOf(sortie) };

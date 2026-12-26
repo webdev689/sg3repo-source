@@ -63,7 +63,9 @@ export function ordnanceOffer({ modules: fitted, ordnance: bought, bank }: Opera
 }
 
 type Mark = 'done' | 'open' | 'locked';
-const icon = (id: string): string => `<canvas class="opIcon" width="18" height="16" data-icon="${id}"></canvas>`;
+
+export const ordnanceBadge = (id: string): string =>
+  `<canvas class="opIcon" aria-hidden="true" width="18" height="16" data-icon="${id}"></canvas>`;
 
 const row = (data: string, name: string, note: string, mark: Mark, picked: boolean, before = ''): string =>
   `<button type="button" class="opRow" ${data} data-mark="${mark}" aria-pressed="${picked}">${before}<b>${name}</b>` +
@@ -103,7 +105,7 @@ export function ordnanceList(menu: OperationsMenu, picked: Picked): string {
         const has = place ? `Brought, ${place}` : `Rank ${rank}`;
         const note = rank ? has : `${RANK_ALLOY[0]} Alloy`;
         const data = `id="op-${piece.id}" data-ordnance="${piece.id}"`;
-        return row(data, piece.name, note, mark, picked.ordnance === piece.id, icon(piece.id));
+        return row(data, piece.name, note, mark, picked.ordnance === piece.id, ordnanceBadge(piece.id));
       });
       return section(name, `${has} / ${pieces.length}`, rows.join(''));
     })
@@ -117,7 +119,7 @@ const named = (over: string, name: string, about: string): string =>
   `<div class="opName"><h4>${over}</h4><h2>${name}</h2><p>${about}</p></div>`;
 const box = (name: string, inside: string): string => `<section><h4>${name}</h4>${inside}</section>`;
 const chips = (pieces: readonly Ordnance[], rank?: (piece: Ordnance) => string): string =>
-  `<ul class="opChips">${pieces.map((piece) => `<li>${icon(piece.id)}<span>${piece.name}</span>${rank ? `<b>${rank(piece)}</b>` : ''}</li>`).join('')}</ul>`;
+  `<ul class="opChips">${pieces.map((piece) => `<li>${ordnanceBadge(piece.id)}<span>${piece.name}</span>${rank ? `<b>${rank(piece)}</b>` : ''}</li>`).join('')}</ul>`;
 
 /** The foot of the screen's right half: the price and the button that pays it once it is held, or what there is
  *  instead. `key` is what works the button besides a press on it. */
@@ -178,7 +180,7 @@ function places(menu: OperationsMenu, piece: Ordnance): string {
     return (
       `<button type="button" class="opBring" id="opBring${place}" data-place="${place}" aria-pressed="${here}"` +
       `${has ? '' : ' aria-disabled="true"'} aria-label="Place ${place + 1}, ${there.name}${here ? '' : `. Put ${piece.name} here`}">` +
-      `<b>${place + 1}</b>${icon(id)}<span>${there.name}</span></button>`
+      `<b>${place + 1}</b>${ordnanceBadge(id)}<span>${there.name}</span></button>`
     );
   });
   const said = has ? 'Pick a place to bring this in' : 'Unlock it to bring it';
@@ -248,7 +250,7 @@ export function ordnancePicture({ id }: Ordnance): string {
   if (gun >= 0)
     return `<i class="pGun" style="background:url(${artAt('mission/ordnance/icons')}) 0 ${gun * 100}% / 100% 200%"></i>`;
   if (id === 'supply') return `<i class="opCrate">${lootIcon({ kind: 'ammo', tier: 0 })}</i>`;
-  return icon(id);
+  return ordnanceBadge(id);
 }
 
 /** What the vessel is called and the commander's money, at the head of the screen. */
