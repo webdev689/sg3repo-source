@@ -15,6 +15,8 @@ type Geometry = { id: string; x: number; y: number; z: number; w: number; h: num
 export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay' | 'piece'; paint: Colour; built?: Built };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
 export type Cut = Crater;
+type Dug = { key: string; cuts: Cut[] };
+const cutKey = ({ x, z, radius, depth, tx, tz, lip }: Cut) => [x, z, radius, depth, tx, tz, lip].join();
 export type Snapshot = {
   contact?: { id: number; x: number; y: number; z: number };
   parts: readonly Changed[];
@@ -140,7 +142,8 @@ export class FieldWear {
   /** The buildings that are not whole, by the name their pieces share. */
   readonly down = new Map<string, Down>();
   protected readonly effects = new Map<number, { e: ImpactArt; at: number }>();
-  private readonly tiles = new Map<number, string>();
+  private readonly tiles = new Map<number, Dug>();
+  private readonly cover = new Map<number, Dug>();
   private readonly railRows: readonly FieldPart[];
   protected groundEffects: { e: ImpactArt; at: number }[] = [];
   craters: Cut[] = [];
@@ -155,6 +158,7 @@ export class FieldWear {
   reset() {
     this.effects.clear();
     this.tiles.clear();
+    this.cover.clear();
     this.changed.clear();
     this.down.clear();
     this.craters = [];
@@ -176,7 +180,13 @@ export class FieldWear {
   }
   grade = (x: number, z: number) => this.region.height(x, z) - depthOf(this.craters, x, z);
   tileKey(id: number) {
-    return this.tiles.get(id) ?? '';
+    return this.tiles.get(id)?.key ?? '';
+  }
+  tileCuts(id: number) {
+    return this.tiles.get(id)?.cuts;
+  }
+  coverCuts(i: number, j: number) {
+    return this.cover.get(i + j * (this.region.radius / 32));
   }
   /** The damage as the rules have it at `time`. */
   take(snap: Snapshot, time: number) {
@@ -201,21 +211,30 @@ export class FieldWear {
       this.shed(id, was, stage, { at, dx, dz });
     }
     this.craters = snap.craters;
-    this.dug = this.craters.map(({ x, z, radius, depth, tx, tz }) => [x, z, radius, depth, tx, tz].join()).join('/');
+    this.dug = this.craters.map(cutKey).join('/');
     this.tiles.clear();
-    const n = this.region.radius / 64;
+    this.cover.clear();
+    // A bare rubble surface has no province. Only wet outcrops own seedlings up to
+    // 11 m beyond their tile. All surfaces need one 40 cm step for the last triangle.
+    const tileSpread = this.region.province?.climate === 'rain' ? 11.4 : 0.4;
     for (const cut of this.craters) {
-      const tile = (v: number) => Math.floor((v + this.region.radius) / 128);
-      const [left, top, right, bottom] = cutBounds(cut);
-      for (let i = tile(left); i <= tile(right); i++)
-        for (let j = tile(top); j <= tile(bottom); j++) {
-          const id = i + n * j;
-          const furrow = cut.tx === undefined ? '' : ',' + cut.tx + ',' + cut.tz;
-          this.tiles.set(
-            id,
-            this.tileKey(id) + '/' + cut.x + ',' + cut.z + ',' + cut.radius + ',' + cut.depth + furrow,
-          );
-        }
+      const [left, top, right, bottom] = cutBounds(cut),
+        key = '/' + cutKey(cut);
+      const mark = (tiles: Map<number, Dug>, span: number, spread: number) => {
+        const n = (this.region.radius * 2) / span;
+        const tile = (v: number) => Math.max(0, Math.min(n - 1, Math.floor((v + this.region.radius) / span)));
+        for (let i = tile(left - spread); i <= tile(right + spread); i++)
+          for (let j = tile(top - spread); j <= tile(bottom + spread); j++) {
+            const id = i + n * j;
+            const dug = tiles.get(id);
+            if (dug) {
+              dug.key += key;
+              dug.cuts.push(cut);
+            } else tiles.set(id, { key, cuts: [cut] });
+          }
+      };
+      mark(this.tiles, 128, tileSpread);
+      mark(this.cover, 64, 0.4);
     }
     this.version++;
   }

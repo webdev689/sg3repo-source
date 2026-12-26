@@ -177,7 +177,8 @@ export function cityShot(place: CityPlace, kind: string, u: number): Camera {
       );
     }
     case 'rail':
-      return local(south.x + 9.4 + 1.6 * u, 2.28, half.z + 20 - 3 * u, south.x + 8.4, 1, half.z + 10, 0.92);
+      // Stand on the road side of the checkpoint booth so both end supports remain exposed.
+      return local(south.x + 4.6 + 1.4 * u, 2.28, half.z + 20 - 3 * u, south.x + 8.4, 1, half.z + 10, 0.92);
     case 'earth':
       return local(south.x - 23 + 3 * u, 5.2, half.z + 19 - 5 * u, south.x - 20, 0.06, half.z + 9, 0.94);
     default:

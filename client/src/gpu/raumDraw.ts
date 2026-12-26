@@ -386,7 +386,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       );
     params.set([...(cam.figure?.at ?? [0, 0, 0]), cam.blink ?? 0], 148);
     if (t >= 52.5) lights(params, poses, cam.eye);
-    const batch = cards(cam, t, poses, speaker, layers(figures), aspect, conversationStart, crowd);
+    const batch = cards(cam, t, poses, speaker, layers(figures), aspect, conversationStart, crowd, steady);
     device.queue.writeBuffer(view, 0, params);
     device.queue.writeBuffer(models, 0, transforms);
     if (batch.data.length) device.queue.writeBuffer(flat, 0, batch.data);

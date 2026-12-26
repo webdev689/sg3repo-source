@@ -3,6 +3,7 @@
 import type { G } from '../render/g.ts';
 import { apron, height, roadZ } from './ground.ts';
 import { rock, stain } from './terrain.ts';
+import { fringe, rooted, shoulder } from './fringes.ts';
 import { abs, cos, flora, ground, lerpPoint, PI, pick, R, rand, sin, sm, species, stone, tau, type V } from './kit.ts';
 
 // Deformed banks, rolled plates and a section of the cowl thrown out into
@@ -156,11 +157,10 @@ export function trench(g: G): void {
         u = x + sin(a) * d,
         v = z + cos(a) * d;
       if (abs(v - roadZ) < 6 || apron(u, v, 1)) continue;
-      const id = k + (i > 0 ? pick([1, 2, 2, 3, 3, 3]) : 0),
-        c = flora[id];
-      if (!c) continue;
+      const id = k + (i > 0 ? pick([1, 2, 2, 3, 3, 3]) : 0);
+      if (!flora[id]) continue;
       const h = species[id]!.meters * R(0.48, 1.16);
-      g.sprite(c, u, height(u, v) - h * 0.03, v, (h * c.width) / c.height, h);
+      if (rooted(g, id, u, v, h, shoulder) && i % 5 === 0) fringe(g, u + sin(a), v + cos(a), k, shoulder);
       if (i % 4 === 2) stain(g, u, v, h * 0.46, h * 0.26, '#33272b');
     }
   }

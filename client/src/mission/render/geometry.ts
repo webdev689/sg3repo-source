@@ -213,7 +213,15 @@ export function sheet(a: number[], p: Point, q: Point, r: Point, s: Point, c: Rg
 /** A sprite `size` across and up, standing at `foot`. The strip of it below `deck` lies at the depth where the eye's
  *  ray meets the deck, or is folded out over a bed that the picture is laid along. `body` is the place among the
  *  strikes' own of what it went through, or 0: it travels in the texture's coordinates, in twos. */
-export function billboard(a: number[], foot: Point, size: Rgb, eye: Camera, deck?: number | Bed, body = 0): void {
+export function billboard(
+  a: number[],
+  foot: Point,
+  size: Rgb,
+  eye: Camera,
+  deck?: number | Bed,
+  body = 0,
+  slope = 0,
+): void {
   const [near, far] = [2 * body, 2 * body + 1],
     [x, y, z] = foot,
     h = Math.abs(size[1]);
@@ -234,6 +242,7 @@ export function billboard(a: number[], foot: Point, size: Rgb, eye: Camera, deck
     away = (x - eye.x) * Math.sin(eye.yaw) - (z - eye.z) * Math.cos(eye.yaw),
     // The eye's height over the deck, were the deck to run on to it at its own lean.
     over = eye.y - y - low - (bed?.toward ?? 0) * away;
+  if (slope) return strip(2 * slope, 2 * slope + 1, size, size);
   if (!(low > 0 && low < h && over > 0)) return strip(0, 1, size, size);
   const line = 1 - low / h;
   if (bed?.across !== undefined && away > 0) {
@@ -265,12 +274,12 @@ function norm(p: Point): Point {
 
 /** A flat triangle `pqr`, or with `s` the quad `pqrs`, lit once for its whole face: brighter as it faces up, south
  *  and a fixed sky, and a colour's bright channels lifted more than its dark ones. */
-export function face(out: number[], p: Point, q: Point, r: Point, s: Point | null, color: Colour): void {
+export function face(out: number[], p: Point, q: Point, r: Point, s: Point | null, color: Colour, settle = 0): void {
   const c = faceLight(p, q, r, color),
     finish = typeof color === 'number' ? color >>> 24 : 0;
   v(out, p, c, finish);
   v(out, q, c, finish);
-  v(out, r, c, finish);
+  v(out, r, c, finish, settle);
   if (s) {
     v(out, r, c, finish);
     v(out, s, c, finish);

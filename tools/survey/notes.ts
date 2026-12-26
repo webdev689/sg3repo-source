@@ -1,5 +1,6 @@
 // What the survey says under each view that is not an order's site.
 export const notes: Record<string, string> = {
+  growth: 'Grass, seed heads and loose stones follow the slope. Try a blast on bare ground next to a tuft.',
   city: 'Four arterials enter by four gates and meet at the exchange. The Lattice has torn a scar through the blocks.',
   skyline: 'The freight road runs straight at the south gate. The tallest roofs stand over the exchange.',
   outskirts: 'Depots, camps and markets have grown up along the gate roads, each level with the road it serves.',

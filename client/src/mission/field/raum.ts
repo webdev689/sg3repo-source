@@ -12,10 +12,13 @@ import { conflict } from './conflict.ts';
 import { district, viaduct } from './district.ts';
 import { drift, gust } from './drift.ts';
 import { height } from './ground.ts';
+import { yardRevision, type Footprints } from './fringes.ts';
 import { infection } from './infection.ts';
 import { beached } from './beached.ts';
 import { wreckage } from './wreckage.ts';
 import { floor, flora, panthers, reseed, rgba, species } from './kit.ts';
+import { plantSheet } from '../render/foliage.ts';
+import { understory } from './understory.ts';
 import { scars } from './scars.ts';
 import { fletcher, impactTrack, type Track } from './strike.ts';
 import { surface } from './surface.ts';
@@ -47,6 +50,7 @@ const infantry: Picture[] = [];
 const ready = Promise.all([
   loadCombat(),
   loadMotors(),
+  atlas('mission/field/understory', [plantSheet], understory),
   atlas('mission/field/fireteams', [[0, 0, 23 * 96, 32 * 80]], infantry),
   atlas(
     'mission/field/herbarium',
@@ -71,6 +75,7 @@ function draw(
   steady = false,
   counterattack?: number,
   open = -1,
+  panels: Footprints = [],
 ): void {
   g.cache('raum', () => {
     reseed();
@@ -93,10 +98,10 @@ function draw(
     'raum-grit',
     () => {
       reseed();
-      grit(g, depth);
+      grit(g, depth, panels);
       relayTrail(g, depth);
     },
-    revision,
+    revision + '/' + yardRevision(panels),
   );
   excavate(g, soil!, craters, depth);
   fieldLights(g, t, depth);

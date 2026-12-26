@@ -6,36 +6,33 @@ import { forecast, drift } from './weather.ts';
 export { forecast } from './weather.ts';
 import { panthers, withFieldSeed } from '../field/kit.ts';
 import type { Camera, FieldG } from '../render/g.ts';
-import { backdrop, earthOf, groundTile, paintField, worn } from './ecology.ts';
+import { backdrop, earthOf, groundTile, paintField } from './ecology.ts';
+import { groundCover } from './groundCover.ts';
 import { dressDeployment, isDeployment } from './deployments.ts';
 import type { FieldWear } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
 import { drawFalls, drawLandmark, drawYardAt } from './settlements.ts';
 import { gridLink, plotDetail, isRegion, snowShed } from './districts.ts';
 import { gridOf, step, type XZ } from './land.ts';
-import { paving, trailMarkers } from './lanes.ts';
+import { clearances, type Orders } from './clearance.ts';
+import { paving, trailMarkers, verges } from './lanes.ts';
 import type { Operation } from './layout.ts';
 import { drawSite } from './sites.ts';
-
-/** Metres round where a squad lands that nothing grows, so that nobody comes down with their face in a tree. */
-const glade = 12;
 
 export function operationScene(
   op: Operation,
   paint = paintField(op),
   damage?: FieldWear,
   landings: readonly XZ[] = [],
+  orders?: Orders,
 ) {
   const { extent, count } = gridOf(op);
   const ground = [op.province.id, op.seed, ...(isRegion(op) ? [op.shape, op.radius] : [])];
-  const revision = [...ground, ...landings.flatMap(({ x, z }) => [x, z])].join('-');
-  for (const { x, z } of landings)
-    for (let v = z - glade; v <= z + glade; v += step)
-      for (let u = x - glade; u <= x + glade; u += step)
-        if (Math.hypot(u - x, v - z) <= glade)
-          paint.wear[Math.round((u + extent) / step) + Math.round((v + extent) / step) * count] ||= 1;
-  /** The rocks lie as the rules have them (`structures.ts`), who know nothing of a glade. */
-  const loose = worn(op);
+  const { cleared, key, keyAt } = clearances(op.trails, landings, orders);
+  const revision = ground.join('-'),
+    mission = revision + '/' + key;
+  const planting = { ...paint, cleared };
+  const roadside = verges(op, planting);
   const chunk = 32,
     tiles = (count - 1) / chunk;
   const deploy = op.itinerary[0]!;
@@ -47,8 +44,8 @@ export function operationScene(
   const escorts: number[] = [];
   let heading: number | undefined;
   const town = isRegion(op) ? op.landmarks.find((h) => h.city)?.city : undefined,
-    city = town && cityScene(town, op.province.terrain, damage);
-  const sunlightKey = isRegion(op) && isDeployment(op) ? [revision, op.brief.mode, op.missionSeed].join('/') : revision;
+    city = town && cityScene(town, op.province.terrain, damage, cleared);
+  const sunlightKey = isRegion(op) && isDeployment(op) ? [mission, op.brief.mode, op.missionSeed].join('/') : mission;
   // Include neighbouring elevations. The longest rock fans extend past their parent tile.
   const bounds = Array.from({ length: tiles * tiles }, (_, id) => {
     const x = (id % tiles) * chunk,
@@ -61,7 +58,10 @@ export function operationScene(
         bottom = Math.min(bottom, h);
         top = Math.max(top, h);
       }
-    return { y: (top + bottom) * 0.5, margin: (top - bottom) * 0.5 + 55 };
+    // A change of orders leaves the road network and remote ground in the cache. Allow
+    // for a neighbouring wet stand and for the offset spikes of a crystal.
+    const stamp = keyAt(x * step - extent, z * step - extent, chunk * step, op.province.climate === 'rain' ? 11 : 2.5);
+    return { y: (top + bottom) * 0.5, margin: (top - bottom) * 0.5 + 55, revision: revision + stamp };
   });
   /** What is drawn plain, being far off: settlements as masses, and the land. Each keeps its state until the eye is
    *  well past the line, so that a step aside and back makes nothing again. */
@@ -91,6 +91,7 @@ export function operationScene(
           sunKey: sunlightKey + '/' + (closure ?? -1) + '/' + (damage?.version ?? 0),
         },
         skyTime: t,
+        steadyLeaves: steady,
       },
       true,
     );
@@ -131,37 +132,34 @@ export function operationScene(
         const usage = visible(x, z, chunk * step * 0.73 + 72, bound.y, bound.margin);
         if (!usage) continue;
         const key = 'ops-cell' + id,
-          distant = remote(key, { x, z }, 0, 520, 542);
+          distant = remote(key, { x, z }, 0, 520, 542),
+          dug = damage?.tileKey(id) ?? '',
+          cuts = damage?.tileCuts(id);
         g.cache(
           key,
           () =>
             withFieldSeed(op.seed + 19391 * id, () => {
-              groundTile(
-                g,
-                op,
-                paint,
-                i * chunk,
-                j * chunk,
-                chunk,
-                distant,
-                damage?.tileKey(id) ? damage.craters : undefined,
-              );
+              groundTile(g, op, planting, i * chunk, j * chunk, chunk, distant, cuts);
               outcrops(
                 g,
                 op,
-                loose,
+                paint.wear,
                 i * chunk * step - extent,
                 j * chunk * step - extent,
                 chunk * step,
                 id,
                 distant,
                 undefined,
-                paint.wear,
+                undefined,
+                cuts,
+                cleared,
               );
+              if (!distant) roadside(g, id, cuts);
             }),
-          revision + (distant ? '-far' : '-near') + (damage?.tileKey(id) ?? ''),
+          bound.revision + (distant ? '-far' : '-near') + dug,
           usage,
         );
+        if (usage !== 'light') groundCover(g, op, planting, cam, i, j, bound.revision, damage);
       }
     g.cache(
       'ops-lanes',
@@ -179,7 +177,7 @@ export function operationScene(
     );
     if (isRegion(op))
       op.landmarks.forEach((h, i) => {
-        if (h.city) return city?.(g, cam, revision, visible, steady ? undefined : fieldTime);
+        if (h.city) return city?.(g, cam, mission, visible, steady ? undefined : fieldTime);
         const usage = visible(h.x, h.z, h.radius + 132, h.y, 142);
         if (!usage) return;
         if (h.kind === 'convoy') drawEscorts(g, cam, h, escorts);
@@ -239,7 +237,7 @@ export function operationScene(
     heading = pantherHeading(direction, heading);
     const image = panthers[heading];
     if (image) g.sprite(image, x, deploy.y - 0.26, z, 6, 4);
-    damage?.draw(g, revision, fieldTime, steady, visible);
+    damage?.draw(g, mission, fieldTime, steady, visible);
     also?.(g);
     drift(g, op, t, air);
     g.end();
