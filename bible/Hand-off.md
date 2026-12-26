@@ -80,7 +80,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Limits say what it was tried with instead.
 - Two people from two homes, Firefox past the opening, Safari on a phone, the desktop app beyond Linux, and Discord
   itself for sign-in and roles.
-- The war's, Conquest's and the pay's numbers with real players.
+- The war's, Conquest's and the pay's numbers with real players. With few of them most fleet battles end in a draw, as
+  both sides must extract ([[Faction Fleets]]); in a simulated war of 12 missions a day, 764 of 810 did.
 
 ## Waits on the owner
 

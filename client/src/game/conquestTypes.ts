@@ -86,7 +86,9 @@ export interface ChartState {
   lon: number;
   lat: number;
   borders: boolean;
-  modal: '' | 'worlds' | 'guide' | 'war';
+  modal: '' | 'worlds' | 'guide' | 'war' | 'council' | 'fleets';
+  /** The proposal under inspection, scoped to its faction and round. Never a landing site. */
+  proposal?: string;
   scroll: number;
   query: string;
   searchKeys?: boolean;
@@ -96,7 +98,7 @@ export interface ChartState {
   systemsOpen?: boolean;
   /** The war as last told; null or none where there is no report of it. */
   theater?: Theater | null;
-  /** The row of the war report the keyboard is on. */
+  /** The report row or fleet under inspection. */
   row?: number;
 }
 export interface Bounds {

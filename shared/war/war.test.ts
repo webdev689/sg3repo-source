@@ -200,9 +200,12 @@ test('the Axis comes on a Friday evening for one planet, and goes when its regio
   assert.equal(there().length, 3);
   assert.equal(war.news.find(({ what }) => what === 'arrived')?.place, planet);
   for (const front of there()) war = carry(war, front, ['Saturnian']);
+  assert.equal(war.axis, null, 'the final mission lifts the exclusion immediately');
+  assert.equal(war.news.find(({ what }) => what === 'repelled')?.at, war.hour);
   war = step(war, war.hour + 1);
   assert.equal(war.axis, null);
   assert.equal(war.news.find(({ what }) => what === 'repelled')?.place, planet);
+  assert.equal(war.news.filter(({ what }) => what === 'repelled').length, 1);
 });
 
 test('the Axis comes every Friday however much the Lattice has, and is not driven off by losing to it', () => {

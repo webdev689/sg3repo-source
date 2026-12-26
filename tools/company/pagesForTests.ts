@@ -7,6 +7,7 @@ import { SquadLink } from '../../client/src/net/squadLink.ts';
 import { companyFrom, type SharedMission } from '../../client/src/rules/company.ts';
 import type { MissionInput } from '../../client/src/rules/input.ts';
 import { openMissionDoor } from '../../server/rooms/mission.ts';
+import { MissionOrders } from '../../server/rooms/missionOrders.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
 import { helloBytes } from '../../shared/rooms/pageForTests.ts';
@@ -46,8 +47,10 @@ export async function pads(alone = false) {
         file: JSON.stringify({ version: 3, alias, save: 'pad', starter: 'Jovian' }),
       }),
     );
+  const orders = new MissionOrders(() => Promise.resolve(WAR));
+  await orders.refresh();
   const door = openMissionDoor({
-    war: () => WAR,
+    orders,
     count: () => Promise.resolve({ moved: 0, bar: 0 }),
     open: openCompanyDoor.bind(null, ROOM_WASM),
     ...{ ground: () => land, leader: () => 'ada', today: () => 20_000, seed: () => 4242 },

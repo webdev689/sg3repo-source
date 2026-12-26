@@ -18,11 +18,11 @@ import { addressOf, networkKey } from '../accounts/address.ts';
 import { COMPANY_MOST } from '../accounts/companies.ts';
 import type { Present } from '../accounts/places.ts';
 import type { Flown } from '../accounts/vessels.ts';
-import type { War } from '../../shared/war/war.ts';
 import { attendance } from './attendance.ts';
 import { openCourtDoor } from './court.ts';
 import { COPY_FULL, companyIn, copyAsked, roomOf, soloIn } from './front.ts';
 import { openMissionDoor } from './mission.ts';
+import { accountReply, MissionOrders } from './missionOrders.ts';
 import type { Arrived } from './missionWords.ts';
 import type { Env } from './worker.ts';
 
@@ -44,8 +44,6 @@ export class RoomObject extends DurableObject<Env> {
   /** The vessel a Company is aboard here, and the account that leads them, once the accounts have said. */
   private vessel: Flown | null = null;
   private leader: string | null = null;
-  /** The war as the accounts last told a mission's room of it. */
-  private war: War | null = null;
   /** Whose mission is under way here: they stay to its end, whatever becomes of their Company meanwhile. */
   private flying: (account: string) => boolean = () => false;
 
@@ -71,36 +69,53 @@ export class RoomObject extends DurableObject<Env> {
     const saves: Saves = flies
       ? {
           load: arrived,
-          keep: ({ account, slot }, paid) => accounts.pay(account, savedGame(slot), paid),
+          keep: ({ account, slot }, paid) => accountReply(() => accounts.pay(account, savedGame(slot), paid)),
         }
       : { load, keep: ({ account, slot }, file, first) => accounts.keepSave(account, savedGame(slot), file, first) };
-    const boarded = async (people: Present[], whose: string): Promise<string[]> => {
-      const { gone, vessel, leader } = await accounts.aboard(whose, people);
-      [this.vessel, this.leader] = [vessel, leader];
-      return gone.filter((account) => !this.flying(account));
+    // A final membership check may finish before an older attendance poll. Never let the poll restore
+    // a leader or remove a pilot on the strength of the older roster.
+    let checked = 0,
+      applied = 0;
+    const boarded = async (people: Present[], whose: string) => {
+      const order = ++checked;
+      const { gone, vessel, leader } = await accountReply(() => accounts.aboard(whose, people));
+      return () => {
+        if (order <= applied) return [];
+        [applied, this.vessel, this.leader] = [order, vessel, leader];
+        return gone.filter((account) => !this.flying(account));
+      };
     };
+    const roster =
+      own?.place === 'mission'
+        ? async () => {
+            const publish = await boarded(this.host!.playing(), own.company);
+            return () => this.host!.letGo(publish(), CLOSES.elsewhere);
+          }
+        : undefined;
+    const orders = new MissionOrders(() => accounts.war(), undefined, roster);
     /** Tells the accounts who is here, and hears of the war where missions are flown. Answers whom to let go. What one
      *  of the two answers is gone by though the other fails, which has both asked again. */
     const tell = async (people: Present[], landed: string[]): Promise<string[]> => {
       const [said, heard] = await Promise.allSettled([
         own ? boarded(people, own.company) : flies ? [] : accounts.stay(copy, people, landed),
-        flies && accounts.war().then((war) => (this.war = war)),
+        flies && orders.refresh(),
       ]);
       if (said.status === 'rejected') throw said.reason;
+      const gone = typeof said.value === 'function' ? said.value() : said.value;
       if (heard.status === 'rejected') throw heard.reason;
-      return said.value;
+      return gone;
     };
     const door = () => {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
       if (flies) {
         const missions = openMissionDoor({
-          ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, war: () => this.war },
+          ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, orders },
           count: (result) => accounts.count(result),
           // Whoever is settled may have left, and be playing another of their commanders.
           load: (whose) => arrived(whose, false),
           // Nothing can be chosen before the war is known, so a Company's leader is not named until it is: their page
           // would ask them for a mission they may have locked in.
-          leader: () => solo ?? (this.war && this.leader),
+          leader: () => solo ?? (orders.war && this.leader),
           pay: (whose, paid) => this.host!.keep(whose, JSON.stringify(paid)),
         });
         this.flying = missions.flying;

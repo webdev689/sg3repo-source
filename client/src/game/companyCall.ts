@@ -47,6 +47,7 @@ const looks: Readonly<Record<Elsewhere, string>> = {
 export const cannotStart = (refused: NonNullable<Rally['refused']>, leads: boolean): string =>
   ({
     ground: 'That mission did not start.',
+    war: 'Unable to confirm the front. Try again.',
     quiet: 'No fighting there now.',
     sides: 'Everyone in your Company must be on the same side of that front.',
   })[refused] + (leads ? ' Plan another at the galaxy map.' : '');

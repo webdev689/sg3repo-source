@@ -5,6 +5,7 @@ use super::{CIRCLE, Conquest, Run, SQUAD, Side, Writer, apart};
 use crate::conquest::Post;
 use crate::land::Land;
 use crate::maths::{clamp, max, min};
+use crate::tables::Gun;
 use alloc::vec::Vec;
 
 type Point = [f64; 2];
@@ -14,6 +15,13 @@ pub(crate) struct Crossing {
     pub(crate) at: Point,
     /// The central gap, either flank, then the two supply routes.
     sector: usize,
+}
+
+#[cfg(test)]
+impl Crossing {
+    pub(crate) fn sector(&self) -> usize {
+        self.sector
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -107,7 +115,8 @@ impl Conquest {
     }
 
     /// No knowledge of unseen enemies. Reports decay, and never substitute for a soldier's own firing check.
-    fn reports(&self, run: &Run, side: Side, to: Point) -> f64 {
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub(super) fn reports(&self, run: &Run, side: Side, to: Point) -> f64 {
         self.soldiers(run, side)
             .filter_map(|man| man.march?.report)
             .filter(|&(at, when)| run.t - when < 4. && apart(at, to) < 65.)
@@ -191,7 +200,7 @@ impl Conquest {
 
     /// Keep a base of manoeuvre on the posts. Take a screen off the line for a threatened last spawn,
     /// when outnumbered on a slipping post or when the section is down to a lone survivor.
-    fn needed(&self, run: &Run, side: Side, goal: usize) -> bool {
+    pub(super) fn needed(&self, run: &Run, side: Side, goal: usize) -> bool {
         let held = self.posts.iter().filter(|point| point.holder == Some(side)).count();
         held == 0
             || self.posts.iter().enumerate().any(|(i, point)| {
@@ -205,12 +214,17 @@ impl Conquest {
     }
 
     pub(super) fn orders(&mut self, run: &Run, side: Side, id: usize, goal: usize) {
+        if let Some(post) = self.field_post(run, side, id, goal) {
+            self.armies[side as usize].sections[id].goal = post;
+            return;
+        }
         let team = &self.army(side).sections[id];
         let recalled = self.won.is_some()
             || team.count < 2
             || self.needed(run, side, goal)
             || self.committed(run, side, id).is_some();
         let mut next = team.patrol;
+        let mut assigned = None;
         let mut back = team.back;
         let mut last = team.last;
         if recalled {
@@ -234,10 +248,27 @@ impl Conquest {
                 next = None;
             } else {
                 order.support = contact;
+                // Dorset may turn a quiet patrol towards a new eyewitness report. An occupied
+                // crossing, an opening wing or a patrol already on station keeps its orders.
+                if !contact
+                    && order.arrived.is_none()
+                    && self.t >= 35.
+                    && self.colours[side as usize] == Gun::Dorset
+                    && self.can_direct(run, side, id)
+                    && let Some((scout, true)) = self.sortie(run, side, id, team.goal)
+                {
+                    last = Some(order.route);
+                    order = Patrol { until: min(order.until, scout.until), ..scout };
+                    assigned = Some(order.route);
+                }
                 next = Some(order);
             }
-        } else if self.t >= back && self.t > 3. {
-            next = self.sortie(run, side, id, goal);
+        } else if self.t >= back
+            && self.t > 3.
+            && let Some((patrol, directed)) = self.sortie(run, side, id, goal)
+        {
+            next = Some(patrol);
+            assigned = directed.then_some(patrol.route);
         }
         let section = &mut self.armies[side as usize].sections[id];
         if next.is_some() || section.push.is_some_and(|(post, ..)| post != goal) {
@@ -251,15 +282,19 @@ impl Conquest {
             section.goal = goal;
         }
         (section.patrol, section.last, section.back) = (next, last, back);
+        let post = section.goal;
+        if let Some(route) = assigned {
+            self.direct(side, id, post, Some(route));
+        }
     }
 
-    fn sortie(&self, run: &Run, side: Side, id: usize, goal: usize) -> Option<Patrol> {
+    fn sortie(&self, run: &Run, side: Side, id: usize, goal: usize) -> Option<(Patrol, bool)> {
         let army = self.army(side);
         let squad = &army.sections[id];
         let land = run.land.as_deref()?;
-        let live = army.sections.iter().filter(|team| team.count > 0);
-        let patrols = live.clone().filter_map(|team| team.patrol);
-        let n = live.clone().count();
+        let live = army.sections.iter().enumerate().filter(|(_, team)| team.count > 0);
+        let patrols = live.clone().filter(|(other, _)| *other != id).filter_map(|(_, team)| team.patrol);
+        let n = live.count();
         if n < 3 || patrols.clone().count() >= n / 2 || self.army(side).worn(0.12) {
             return None;
         }
@@ -271,6 +306,7 @@ impl Conquest {
             return None;
         }
         let mut best = (f64::NEG_INFINITY, None);
+        let doctrine = self.can_direct(run, side, id).then_some(self.colours[side as usize]);
         for (route, crossing) in self.crossings.iter().enumerate() {
             let road = self.roads.get(self.patrol_road(route))?;
             let at = crossing.at;
@@ -294,16 +330,27 @@ impl Conquest {
             } else {
                 0.
             };
-            let score = fresh + priority + sighted * 61. - detour * 0.35 - far * 0.6 - 90. * occupied as f64;
+            // Compare the same reachable bends as every other army. A single report weighs more
+            // than a wing preference. A scout needs a recent witness close to the proposed bend.
+            let preference = match doctrine {
+                Some(Gun::Jovian) if flank && occupied == 0 && self.posts[goal].holder != Some(side) => 42.,
+                Some(Gun::Dorset) if sighted > 0. && far <= 140. => 58.,
+                _ => 0.,
+            };
+            let score =
+                fresh + priority + preference + sighted * 61. - detour * 0.35 - far * 0.6 - 90. * occupied as f64;
             if score > best.0 {
                 best = (
                     score,
-                    Some(Patrol {
-                        route,
-                        until: self.t + min(85., 24. + far / 3.5),
-                        arrived: None,
-                        support: sighted > 0.,
-                    }),
+                    Some((
+                        Patrol {
+                            route,
+                            until: self.t + min(85., 24. + far / 3.5),
+                            arrived: None,
+                            support: sighted > 0.,
+                        },
+                        preference > 0.,
+                    )),
                 );
             }
         }

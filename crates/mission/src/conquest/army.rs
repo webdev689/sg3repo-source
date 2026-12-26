@@ -1,5 +1,6 @@
 //! One side's army: what it has left to send, the sections it fights in and which post each of them makes for.
 
+mod doctrine;
 pub(super) mod front;
 
 use super::march::March;
@@ -61,6 +62,8 @@ pub(super) struct Army {
     full: f64,
     most: u32,
     sections: Vec<Section>,
+    directive: Option<doctrine::Directive>,
+    next_directive: f64,
     /// Seconds until more come down, and how many have so far.
     wave: f64,
     sent: u32,
@@ -85,10 +88,22 @@ impl Army {
             full: strength,
             most,
             sections: (0..most.div_ceil(SECTION)).map(section).collect(),
+            directive: None,
+            next_directive: 5.,
             wave: WAVE,
             sent: 0,
             sweep: 0.,
         }
+    }
+
+    #[cfg(test)]
+    pub(super) fn target(&self, id: usize) -> usize {
+        self.sections[id].goal
+    }
+
+    #[cfg(test)]
+    pub(super) fn directed(&self, id: usize) -> bool {
+        self.directive.is_some_and(|order| usize::from(order.section) == id)
     }
 
     /// Nobody of it comes for a while.
@@ -334,6 +349,7 @@ impl Conquest {
     /// Where each section goes, and who comes down to join them.
     pub(super) fn command(&mut self, run: &mut Run, dt: f64) {
         for side in Side::BOTH {
+            self.review_directive(run, side);
             let tempo = self.tempo(side);
             let due = self.army(side).sections.iter().any(|team| team.orders <= dt);
             let push = if due { self.counterattack(run, side) } else { None };
@@ -359,6 +375,7 @@ impl Conquest {
             if side == Side::Ours || self.won.is_none() {
                 self.reinforce(run, side, dt);
             }
+            self.review_directive(run, side);
         }
         if self.won.is_some() && self.exit.phase == Exit::Arriving && self.rear > 0 && self.t >= self.next {
             self.next = self.t + REAR_GAP;
@@ -385,8 +402,12 @@ impl Conquest {
         let from = if section.count > 0 { Some(section.at) } else { self.landing_for(run, side, None) };
         let others = army.sections.iter().enumerate().filter(|&(other, section)| other != id && section.count > 0);
         // A patrol beyond the ridge is not a relief section already on the way.
-        let going: Vec<usize> =
-            others.filter(|(_, section)| section.patrol.is_none()).map(|(_, section)| section.goal).collect();
+        let mut going = [0_u8; super::MAX_POSTS as usize];
+        for (_, other) in others {
+            if other.patrol.is_none() {
+                going[other.goal] += 1;
+            }
+        }
         let way = |goal: usize| from.map_or(0., |from| land.by_road(&self.roads[goal], from));
         let open = (0..self.posts.len()).filter(|&goal| self.posts[goal].holder != Some(side)).map(way);
         let next = open.fold(f64::INFINITY, min);
@@ -394,7 +415,7 @@ impl Conquest {
         let held = self.posts.iter().filter(|post| post.holder == Some(side)).count();
         let worth = |goal: usize| {
             let post = &self.posts[goal];
-            let there = going.iter().filter(|&&other| other == goal).count() as f64;
+            let there = f64::from(going[goal]);
             // Count the squad's actual weight inside a circle, as the flag does. Pressure outside it
             // merits a guard, but the whole army need not abandon its offensive to chase a single scout.
             let [x, z] = post.at;

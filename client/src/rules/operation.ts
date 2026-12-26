@@ -153,6 +153,8 @@ export interface ConquestState<Soldier = MissionEnemy> extends Finds {
   readonly theirs: Army;
   readonly attacks: boolean;
   readonly posts: readonly ConquestPost[];
+  /** A friendly section's active doctrine order. Both indices start at zero. */
+  readonly directive?: { readonly section: number; readonly post: number };
   /** Friendly orders, measured from the centre of each section to its next crossing. */
   readonly maneuvers?: readonly {
     readonly task: 'flank' | 'support' | 'screen';

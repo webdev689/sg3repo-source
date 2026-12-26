@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TRANSFER } from '../gpu/passage.ts';
-import type { Planned, Rally } from '../../../shared/rooms/rally.ts';
+import { type Planned, type Rally, siteAt } from '../../../shared/rooms/rally.ts';
+import { warWith } from '../../../shared/war/warForTests.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
@@ -314,4 +315,49 @@ test('what a mission did to its front is told once, however often the room says 
   trip.route.mission = undefined;
   assert.equal(heard({ ...came, number: 5, bar: 0.32 }, null).length, 1, 'told on the deck as well');
   assert.equal(stale, 2);
+});
+
+test('a passenger hears only their own pending order, once per live mission', () => {
+  const said: MenuSaid[] = [];
+  const squad = { rally: null as Rally | null, line: null, frame: () => undefined, leave: () => undefined };
+  const report = warWith();
+  const { choices, opened } = report.councils!.Dorset;
+  const region = choices[0]!.region;
+  const ballot = { opened, region, faction: 'Dorset', counted: false };
+  const war = { war: { ...report, ballot }, hour: opened + 1, frame: () => undefined };
+  const trip = new Expedition({
+    ...{ platform: { menus: (one: MenuSaid) => void said.push(one) }, shell: shellAt('orbit').shell, guns: KIT.guns },
+    ...{ load: () => Promise.reject(new Error('not asked for')), file: () => null, options: () => ({}), squad },
+    ...{ chart: chartOf(), company: () => null, line: () => undefined, landed: () => undefined },
+    ...{ left: () => undefined, war },
+  } as unknown as ConstructorParameters<typeof Expedition>[0]);
+  trip.route.mission = { play: {}, tick: () => undefined } as unknown as Deployment;
+  const hear = (seed: number, pledge: string, online = true) => {
+    const cause = online ? { front: opened, sides: null } : null;
+    squad.rally = {
+      start: { number: seed, seed, planned: { ...planned, cause } },
+      player: 2,
+      seat: 1,
+      commanders: [
+        { player: 1, pledge: 'Dorset' },
+        { player: 2, pledge },
+      ],
+    } as unknown as Rally;
+    trip.frame(false, 0, []);
+    return said.splice(0);
+  };
+  assert.deepEqual(hear(1, 'Jovian'), [], 'the leader has a different pledge');
+  assert.deepEqual(hear(2, 'Dorset', false), []);
+  assert.deepEqual(hear(3, 'Dorset'), [
+    {
+      kind: 'news',
+      text: `War Council / ${siteAt(region).site}. Complete the primary and extract to count your vote.`,
+    },
+  ]);
+  assert.deepEqual(hear(3, 'Dorset'), []);
+  ballot.counted = true;
+  assert.deepEqual(hear(4, 'Dorset'), []);
+  ballot.counted = false;
+  war.hour = report.councils!.Dorset.ends;
+  assert.deepEqual(hear(5, 'Dorset'), []);
 });

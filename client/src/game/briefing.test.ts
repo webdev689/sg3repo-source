@@ -342,6 +342,7 @@ test('a fight between factions is shown once its soldiers are there, by the post
   asked[0]![1]();
   const { map: shown, drop } = await map();
   assert.equal(shown.kind, 'conquest');
+  assert.deepEqual(shown.sides, { ours: 'Jovian', theirs: 'Dorset' });
   assert.equal(shown.posts.map(({ letter }) => letter).join(''), 'ABCDE');
   const held = shown.posts.filter(({ holder }) => holder === 'ours');
   assert.equal(held.length, 1, 'an attacker starts with one post');
@@ -364,9 +365,82 @@ test('a fight between factions is shown once its soldiers are there, by the post
   ask();
   assert.deepEqual(asked.at(-1)![0], defends);
   asked.at(-1)![1]();
+  const { map: defending } = await map();
+  assert.deepEqual(defending.sides, { ours: 'Dorset', theirs: 'Jovian' });
+  assert.equal(defending.posts.filter(({ holder }) => holder === 'ours').length, 2, 'a defender starts with two');
+});
+
+test('a flank cut clears the proposed landing but keeps a wing commander’s chosen soldiers', async () => {
+  const room = new Room();
+  const { briefing, shell, ask, map } = planning(room, { leads: false });
+  const sides: Sides = { ours: 'Jovian', theirs: 'Dorset', attacks: true, garrison: 'theirs' };
+  const ready = (next: Sides, front = 42) =>
+    rallyOf(2, [mate(1), mate(2)], {
+      planned: { ...planned, kind: 'conquest', cause: { front, sides: next } },
+      locked: true,
+    });
+  room.rally = ready({ ...sides, supply: site.at });
+  briefing.open(shell, site);
+  ask();
+  const { drop } = await map();
+  ask({ action: 'mark', x: drop.x, z: drop.z });
+  ask({ action: 'lock', squad: ['pilot', 'mate'] });
+  assert.ok(briefing.tells(room.rally).mark);
+  assert.deepEqual(briefing.tells(ready(sides)), { flight: null, locked: false, squad: ['pilot', 'mate'], mark: null });
+  assert.deepEqual(briefing.tells(ready(sides, 43)).squad, []);
+});
+
+test('pending or failed army assets cannot lock a plan, and a stale failure cannot cover a replacement map', async () => {
+  const room = new Room();
+  const waiting: ((reason: Error) => void)[] = [];
+  const armies = () => new Promise<void>((_resolve, reject) => waiting.push(reject));
+  const { briefing, shell, said, ask, map } = planning(room, { armies, leads: false });
+  const sides: Sides = { ours: 'Jovian', theirs: 'Dorset', attacks: true, garrison: 'theirs' };
+  const fight: Planned = { ...planned, kind: 'conquest', cause: { front: 42, sides } };
+  const order = (planned: Planned) => rallyOf(2, [mate(1), mate(2)], { planned });
+  briefing.open(shell, site);
+  room.rally = order(fight);
+  ask();
+  assert.equal(ask({ action: 'lock', squad: ['a'] }), true);
+  assert.equal(briefing.active, true);
+  room.rally = order(planned);
+  ask();
+  assert.equal((await map()).map.kind, 'open');
+  waiting[0]!(new Error('late'));
+  await new Promise(setImmediate);
   assert.equal(
-    (await map()).map.posts.filter(({ holder }) => holder === 'ours').length,
-    2,
-    'a defender starts with two',
+    said.some((each) => each && 'failed' in each),
+    false,
   );
+  assert.equal(seen.closed, 1);
+  room.rally = order(fight);
+  ask();
+  waiting[1]!(new Error('unavailable'));
+  await new Promise(setImmediate);
+  assert.ok(said.some((each) => each && 'failed' in each));
+  assert.equal(seen.closed, 2);
+  assert.equal(ask({ action: 'lock', squad: ['a'] }), true);
+  assert.equal(briefing.active, true);
+});
+
+test('a locked review of the same region releases stale orders before asking for the new front', async () => {
+  const room = new Room();
+  const { briefing, shell, ask, map } = planning(room);
+  const order = (front: number) =>
+    rallyOf(1, [mate(1)], { planned: { ...planned, level: 1, cause: { front, sides: null } } });
+  briefing.open(shell, site);
+  room.rally = order(100);
+  ask();
+  await map();
+  ask({ action: 'lock', squad: ['a'] });
+  assert.ok(briefing.locked);
+  briefing.open(shell, site);
+  room.rally = order(101);
+  ask();
+  await map();
+  assert.equal(room.last.locked, false);
+  assert.equal(briefing.locked, undefined);
+  ask({ action: 'lock', squad: ['a'] });
+  assert.equal(room.last.locked, true);
+  assert.equal(briefing.tells(room.rally).locked, true);
 });
