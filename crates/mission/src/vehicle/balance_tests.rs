@@ -1,5 +1,6 @@
 //! Thirty seconds at the trigger on a cold gun, then individual hits on flesh and armour.
 use super::{Arms, DT, Frame, Roam, Run, Vehicle, car, flat, hunted};
+use crate::squad::Cause;
 use crate::tables::Kind;
 
 fn armed(run: &Run, arms: Arms, at: [f64; 2]) -> Vehicle {
@@ -92,7 +93,7 @@ fn the_covered_ring_protects_the_supply_crew() {
             run.work_door(true, DT);
         }
         assert!(run.riding());
-        run.hull_takes([0., -1.], 100.);
+        run.hull_takes(Cause::Claws, [0., -1.], 100.);
         assert!((mine.hp - run.vehicles[0].hp - loss).abs() < 1e-9, "{arms:?}");
     }
 }

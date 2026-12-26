@@ -7,7 +7,7 @@ use crate::maths::{clamp, ease, max, unit};
 use crate::parts::Action;
 use crate::run::Run;
 use crate::tick::DT;
-use crate::utilities::{Contact, Mechanical, RepairTool};
+use crate::utilities::{Contact, RepairTool};
 
 /// From how near a hull it reaches, metres.
 pub(crate) const REACH: f64 = 2.1;
@@ -162,7 +162,7 @@ impl Run {
         let mut cars = core::mem::take(&mut self.vehicles);
         let contact = target.and_then(|id| cars.iter_mut().find(|car| car.id == id)).map(|car| {
             let max_hp = car.full;
-            Contact { target: Mechanical::Vehicle(car.id), hp: &mut car.hp, max_hp }
+            Contact { target: car.id, hp: &mut car.hp, max_hp }
         });
         let full = contact.as_ref().map_or(0., |contact| contact.max_hp);
         let brace = BRACE * self.soldier.utility_time();

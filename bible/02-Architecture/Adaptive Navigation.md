@@ -69,8 +69,9 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
 - **Between any two places** (`land/trail.rs`), for a band that sets out for somewhere or a squadmate far from theirs.
 
 A wall that breaks opens all three where it stood, and only that part is worked out again. Shut gates turn none of them
-aside, since creatures break them. Whether a body can walk straight from one place to another (`Land::straight`) holds
-its whole height against every solid beside the line, so a handrail stops it as a wall does.
+aside, since creatures break them; a nest does, and its ground opens as it falls. Whether a body can walk straight from
+one place to another (`Land::straight`) holds its whole height against every solid beside the line, so a handrail stops
+it as a wall does.
 
 The searches above ran here too at first, over half-metre cells about the player, and took four fifths of a mission's
 tick; bots get out as often without them (measured offline).
@@ -86,7 +87,8 @@ alike ([[Every Enemy Climbs as the Player Does]]):
   From under a canopy it first comes out beside it.
 - **On its way** it goes over things only where every step up is one pull, and the way round is half as long again and
   6 m more, or it is within 3 m (`Course` in `foes/throng.rs`).
-- **Held up** below somebody for three looks, it tries further along: to one side, then the other, further each time.
+- **Held up** below somebody, or on its way over something, for three looks, it tries further along: to one side, then
+  the other, further each time.
 - **Up on something** it treads on tops, drops off an edge with the pilot's own gravity, and is not kept to the ground
   (`tread`, `scale`).
 

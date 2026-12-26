@@ -213,7 +213,7 @@ impl Sortie {
             if nest.left == 0. {
                 fell = true;
                 if let Some(land) = &mut run.land {
-                    land.field.bar(nest.solid, false);
+                    land.raze(nest.solid);
                 }
             }
         }

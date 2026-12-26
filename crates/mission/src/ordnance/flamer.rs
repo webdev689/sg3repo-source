@@ -87,6 +87,13 @@ impl Run {
         }
     }
 
+    /// The jet goes out at once, for whoever has no hand left for it.
+    pub(crate) fn douse(&mut self) {
+        if core::mem::take(&mut self.heavy.jet).lit {
+            self.sound("flameStop");
+        }
+    }
+
     /// One piece of fuel leaves the nozzle, `push` of full pressure behind it.
     fn throw_fuel(&mut self, push: f64) {
         let from = self.muzzle_of(HIP, AIMED);

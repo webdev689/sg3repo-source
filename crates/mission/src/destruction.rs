@@ -45,8 +45,9 @@ const ROWS: [(f64, f64); 14] = [
     (29., -122.),
 ];
 const COUNT: usize = ROWS.len() * 4;
+/// The most small craters, a grenade's or a round's, that the ground keeps.
 const HOLD: usize = 24;
-/// The most craters a mission's ground keeps once strikes dig it too.
+/// The most it keeps in all once a mission's strikes dig it too.
 const DUG: usize = 96;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -285,7 +286,7 @@ fn dig(cuts: &mut Vec<Pit>, x: f64, z: f64, y: f64, scale: f64) {
         if previous.depth < pit.depth {
             *previous = pit;
         }
-    } else if cuts.len() < HOLD {
+    } else if cuts.len() < DUG && cuts.iter().filter(|cut| cut.lip <= 0.).count() < HOLD {
         cuts.push(pit);
     }
 }
@@ -501,6 +502,22 @@ mod tests {
         assert!((range - 2.).abs() < 0.0002);
         assert_eq!(run.soil_range([0., 1.64, -99.], [0., -1., -1.]), 1.64);
         assert_eq!(run.cover_at(16., -108.), 0.);
+    }
+    #[test]
+    fn grenades_still_dig_where_strikes_have() {
+        let mut run = new_run();
+        for n in 0..30 {
+            run.damage.dig_pit(Pit { x: f64::from(n) * 20., z: 0., radius: 4., depth: 1., lip: 0.3, to: None });
+        }
+        for n in 0..30 {
+            super::dig(&mut run.damage.craters, f64::from(n) * 20., 50., 0., 1.);
+        }
+        assert_eq!(run.damage.craters.iter().filter(|cut| cut.lip <= 0.).count(), super::HOLD);
+        for n in 0..90 {
+            run.damage.dig_pit(Pit { x: f64::from(n) * 20., z: 90., radius: 4., depth: 1., lip: 0.3, to: None });
+        }
+        super::dig(&mut run.damage.craters, 0., 150., 0., 1.);
+        assert_eq!(run.damage.craters.len(), super::DUG);
     }
     /// `destruction.test.ts` holds the drawn ground to the same figures.
     #[test]

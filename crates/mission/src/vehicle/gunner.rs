@@ -11,6 +11,7 @@ use crate::operation::Operation;
 use crate::ordnance::blast::girth;
 use crate::parts::{Action, HitKind, Trace};
 use crate::run::Run;
+use crate::sortie::bands::SHOT;
 use crate::tables::Gun;
 use crate::traversal::Motion;
 
@@ -82,6 +83,8 @@ impl Run {
         self.cancel_burst();
         self.patch = None;
         self.put_by();
+        self.douse();
+        self.service.owed = false;
         self.pose(Action::Idle);
         (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
         self.gunner = Some(Gunner {
@@ -237,7 +240,7 @@ impl Run {
         let land = self.land.as_deref()?;
         let cars = self.vehicles.iter().filter(|car| car.hostile && car.alive());
         let hulls = cars.map(|car| (car.id, [car.x, car.y + car.frame.size()[1] * 0.62, car.z]));
-        let soldiers = self.host.iter().filter(|foe| foe.hp > 0. && foe.t >= 0.);
+        let soldiers = self.host.iter().filter(|foe| foe.hp > 0. && foe.t >= 0. && !foe.phased());
         let all = hulls.chain(soldiers.map(|foe| (foe.id, [foe.x, self.soles(foe) + 1.15, foe.z])));
         let mut best = (ASSIST, None);
         for (id, middle) in all {
@@ -255,6 +258,11 @@ impl Run {
     pub(super) fn turret_shot(&mut self, car: &Vehicle, way: [f64; 3], reach: f64) {
         self.sound("turretShot");
         self.recoil = min(1., self.recoil + 0.34);
+        if car.roam.is_some() {
+            // It is heard as far as a rifle.
+            let [x, _, z] = car.muzzle();
+            self.works.noises.push(([x, z], SHOT));
+        }
         self.trace = Some(self.roof_round(car, way, reach));
     }
 

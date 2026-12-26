@@ -1,6 +1,7 @@
 //! The way to one place that stays put, from everywhere on a mission's ground: worked out once as a mission starts,
 //! and shared by every creature that makes for it, however far from the player. A shut gate does not turn it aside.
-//! What breaks opens the ground it stood on, and nothing ever closes any, so only that is worked out again.
+//! What breaks, or a nest that falls, opens the ground it stood on, and nothing ever closes any, so only that is worked
+//! out again.
 
 use super::Land;
 use super::spread::spread;
@@ -261,6 +262,13 @@ impl Land {
             way.mend(self, heap);
         }
         self.way = shared;
+    }
+
+    /// A nest falls, and opens the ground it stood on.
+    pub(crate) fn raze(&mut self, id: usize) {
+        let before = self.field.broken();
+        self.field.raze(id);
+        self.reopen(before);
     }
 
     /// Whether the mission's own place can be reached from here.

@@ -99,12 +99,13 @@ impl Vehicle {
         Plan { at: [self.x, self.z], axes: [[cos, sin], [sin, -cos]], half: [wide, long] }
     }
 
-    /// A metre between incoming frames, allowing for a much shorter hull and a different heading.
-    pub(crate) fn clears_drop(&self, frame: Frame, at: [f64; 3], yaw: f64) -> bool {
-        let mut mine = self.plan();
-        mine.half = mine.half.map(|half| half + 1.);
-        let incoming = Self::new(0, frame, None, at, yaw).plan();
-        mine.way_out(&incoming).is_none()
+    /// Whether another hull is within about a metre of it, seen from above, whichever way each of them faces.
+    pub(crate) fn crowds(&self, other: &Self) -> bool {
+        let [mine, theirs] = [self, other].map(|car| {
+            let plan = car.plan();
+            Plan { half: plan.half.map(|half| half + 0.5), ..plan }
+        });
+        mine.way_out(&theirs).is_some()
     }
 
     /// How high its hull is over a point of its own plan, tilt and all.

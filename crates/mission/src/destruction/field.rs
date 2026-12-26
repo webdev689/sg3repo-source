@@ -24,6 +24,8 @@ pub enum Kind {
     Rail,
     /// A mission's gate. Its bars stop bodies and not rounds, and only the mission shuts, opens or breaks it.
     Gate,
+    /// A nest, which stops bodies as a gate's bars do. Its creature takes the rounds, and a way goes round it.
+    Nest,
     /// One solid of a building, which comes down with the rest of it.
     Piece,
 }
@@ -90,7 +92,7 @@ impl Part {
     pub(crate) fn strength(self) -> [f64; 2] {
         let Bounds { wx, wz, high, .. } = self.bounds;
         match self.kind {
-            Kind::Shell | Kind::Gate | Kind::Piece => [f64::INFINITY, 0.],
+            Kind::Shell | Kind::Gate | Kind::Nest | Kind::Piece => [f64::INFINITY, 0.],
             Kind::Rail => [7.5, 2.65],
             Kind::Bay if high < 1.4 && max(wx, wz) < 0.9 => [5.6, 1.7],
             Kind::Bay if high < 2.4 => [8.5, 3.1],
@@ -169,7 +171,7 @@ impl Part {
         impact
     }
     fn hit(self, from: [f64; 3], dir: [f64; 3], end: f64) -> Option<f64> {
-        if self.state.hp == 0 || self.kind == Kind::Gate {
+        if self.state.hp == 0 || matches!(self.kind, Kind::Gate | Kind::Nest) {
             return None;
         }
         self.bounds.intercept(self.local(from), self.rotate(dir), end)
@@ -192,7 +194,7 @@ impl Part {
         ])
     }
     fn strike(&mut self, force: u8, at: f64, dir: [f64; 2], y: f64) {
-        if (self.kind.breaks() || self.kind == Kind::Gate) && self.state.hp > 0 {
+        if (self.kind.breaks() || matches!(self.kind, Kind::Gate | Kind::Nest)) && self.state.hp > 0 {
             self.state.strike(force, at, dir, y - self.centre[1] + self.bounds.high * 0.5, self.bounds.high);
         }
     }
@@ -282,6 +284,11 @@ impl Field {
     /// Lets a gate's bars down, or up.
     pub(crate) fn bar(&mut self, id: usize, shut: bool) {
         self.parts[id].state.hp = if shut { SOUND.hp } else { 0 };
+    }
+    /// Takes a nest's body away for good.
+    pub(crate) fn raze(&mut self, id: usize) {
+        self.parts[id].state.hp = 0;
+        self.broken.push(id as u16);
     }
     pub(crate) fn broken(&self) -> usize {
         self.broken.len()
@@ -429,7 +436,7 @@ impl Field {
             Kind::Piece if self.metal(id) => "metal",
             Kind::Shell | Kind::Piece => "wall",
             Kind::Bay => "crate",
-            Kind::Rail | Kind::Gate => "metal",
+            Kind::Rail | Kind::Gate | Kind::Nest => "metal",
         }
     }
     /// Heat on everything breakable within reach of a point: a quarter of a panel's strength each fifth of a second.
@@ -523,7 +530,7 @@ impl Field {
         out.open("parts", "[");
         for (i, part) in self.parts.iter().enumerate() {
             let state = part.state;
-            if state.hp == SOUND.hp || matches!(part.kind, Kind::Gate | Kind::Piece) {
+            if state.hp == SOUND.hp || matches!(part.kind, Kind::Gate | Kind::Nest | Kind::Piece) {
                 continue;
             }
             out.open("", "{");

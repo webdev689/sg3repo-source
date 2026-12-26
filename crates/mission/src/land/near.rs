@@ -68,8 +68,8 @@ impl Land {
     /// How far a walk it is to the soldier with this pad, metres. Infinitely far from out of reach of them.
     pub(crate) fn walk_to(&self, pad: u32, [x, z]: [f64; 2]) -> f64 {
         let near = self.nears.get(pad as usize).and_then(Option::as_ref);
-        let cost = near.and_then(|near| near.slot(self, self.nearest(x, z)).map(|slot| near.cost[slot]));
-        cost.filter(|&cost| cost != NONE).map_or(f64::INFINITY, |tenths| f64::from(tenths) * 0.1 * self.step)
+        let tenths = near.map_or(NONE, |near| near.walk(self, [x, z]));
+        if tenths == NONE { f64::INFINITY } else { f64::from(tenths) * 0.1 * self.step }
     }
 
     /// Where to head for the soldier with this pad: for an enemy after them, or another who goes to them.
@@ -105,6 +105,20 @@ impl Near {
         let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot]);
         let beside = STEPS.iter().filter_map(|&(dx, dz, _)| land.step_from(at, dx, dz));
         beside.filter(|&at| cost(at) != NONE && fits(at)).min_by_key(|&at| cost(at))
+    }
+
+    /// How far a walk it is from here, tenths of a sample. Whoever is squeezed up to something solid, where the sample
+    /// nearest them is shut, goes by the best beside it that can be walked to straight.
+    fn walk(&self, land: &Land, [x, z]: [f64; 2]) -> u32 {
+        let cost = |at: usize| self.slot(land, at).map(|slot| self.cost[slot]);
+        let at = land.nearest(x, z);
+        match cost(at) {
+            Some(NONE) => {
+                let beside = self.beside(land, at, |at| land.straight([x, z], land.place(at), RADIUS));
+                beside.and_then(cost).map_or(NONE, |tenths| tenths + STEPS[0].2)
+            }
+            known => known.unwrap_or(NONE),
+        }
     }
 
     fn slot(&self, land: &Land, at: usize) -> Option<usize> {

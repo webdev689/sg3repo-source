@@ -52,7 +52,7 @@ pub enum Step {
     Pledge,
     Meeting,
     Orbit,
-    /// A mission on its own ground, whose own script runs it (`hold.rs`). The intro never comes here.
+    /// A mission on its own ground, whose own script runs it (`operation.rs`). The intro never comes here.
     Operation,
 }
 

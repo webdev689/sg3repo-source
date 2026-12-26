@@ -7,11 +7,13 @@ use crate::json::Writer;
 use crate::maths::{max, min};
 use crate::run::Run;
 use crate::squad::Cause;
+use crate::support::Flight;
 use crate::vehicle::arms::Arms;
 use crate::vehicle::crash::Ground;
 use crate::vehicle::drive::Controls;
 use crate::vehicle::roam::Roam;
 use crate::vehicle::{Frame, Vehicle};
+use alloc::vec::Vec;
 
 /// Seconds a vehicle takes to come down, as in the chase (`dropFrame.ts` draws it), and until its engine turns.
 const LANDS: f64 = 2.39;
@@ -66,6 +68,15 @@ impl Run {
     pub(crate) fn level_ground(&self, arms: Arms, far: f64) -> Option<[f64; 2]> {
         let (me, land) = (self.player, self.land.as_ref()?);
         let [half, ..] = frame(arms).size();
+        // Those on their way down, and those the other commanders have thrown sooner than this one: the first keeps its
+        // place, and whoever comes after looks for room beside it.
+        let mine = self.support.flight;
+        let others = self.squad.iter().flat_map(|squad| squad.commanders()).filter_map(|own| own.support.flight);
+        let sooner = others.filter(|other| mine.is_none_or(|mine| other.age > mine.age));
+        let thrown = sooner.filter_map(|other| Some((motor(other.slot)?, [other.x, 0., other.z], other.yaw)));
+        let falls = self.works.falls.iter().map(|fall| (fall.arms, fall.at, fall.yaw));
+        let hull = |(arms, at, yaw)| Vehicle::new(0, frame(arms), None, at, yaw);
+        let coming: Vec<Vehicle> = falls.chain(thrown).map(hull).collect();
         let mut distance = far;
         while distance >= NEAREST {
             let (x, z) = (me.x + distance * libm::sin(me.yaw), me.z - distance * libm::cos(me.yaw));
@@ -76,8 +87,8 @@ impl Run {
                 let ground = Ground::about(self, &car);
                 car.rest(&ground);
                 let level = car.motion.pitch.abs() < STEEP && car.motion.roll.abs() < STEEP;
-                let falls = self.works.falls.iter().all(|fall| car.clears_drop(frame(fall.arms), fall.at, fall.yaw));
-                if level && falls && ground.bump(&car, None).is_none() {
+                let clear = !coming.iter().any(|other| car.crowds(other));
+                if level && clear && ground.bump(&car, None).is_none() {
                     return Some([x, z]);
                 }
             }
@@ -87,10 +98,10 @@ impl Run {
     }
 
     /// The beacon has locked: the frame leaves orbit.
-    pub(crate) fn drop_vehicle(&mut self, piece: u32, arms: Arms, x: f64, z: f64) {
+    pub(crate) fn drop_vehicle(&mut self, arms: Arms, &Flight { slot, x, z, yaw, .. }: &Flight) {
         self.sound_at("dropCall", x, z);
-        let (at, rank) = ([x, self.floor(x, z), z], self.support.calls.rank(piece));
-        self.works.falls.push(Fall { arms, by: self.seat, rank, at, yaw: self.player.yaw, born: self.t });
+        let (at, rank) = ([x, self.floor(x, z), z], self.support.calls.rank(slot));
+        self.works.falls.push(Fall { arms, by: self.seat, rank, at, yaw, born: self.t });
         let words = match arms {
             Arms::Roof => "Panther coming down",
             Arms::Autocannon => "Meerkat Autocannon coming down",
@@ -109,7 +120,7 @@ impl Run {
             let fall = self.works.falls.remove(index);
             self.lands(&fall);
         }
-        let called: alloc::vec::Vec<Vehicle> = self.vehicles.iter().filter(|car| car.roam.is_some()).copied().collect();
+        let called: Vec<Vehicle> = self.vehicles.iter().filter(|car| car.roam.is_some()).copied().collect();
         for car in called {
             if !car.alive() {
                 if car.wrecked.is_some_and(|at| now - at > BURNS) {

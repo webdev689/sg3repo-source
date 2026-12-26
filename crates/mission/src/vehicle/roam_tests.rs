@@ -4,12 +4,15 @@ use super::super::crash::Ground;
 use super::super::drive::Controls;
 use super::super::{Frame, Vehicle};
 use super::{Knock, Roam};
+use crate::flicker::Flicker;
 use crate::land::Land;
 use crate::land::ground::{self, Ground as Course, Solid};
 use crate::maths::{angle, hypot, max};
 use crate::run::Run;
+use crate::stage::Stage;
+use crate::tables::Kind;
 use crate::tick::DT;
-use crate::{Options, Profile};
+use crate::{Input, Options, Profile};
 
 const AHEAD: Controls = Controls { throttle: 1., steer: 0., brake: false };
 const BRAKE: Controls = Controls { throttle: 0., steer: 0., brake: true };
@@ -256,7 +259,7 @@ fn what_comes_from_orbit_finds_an_enemys_vehicle() {
     use crate::ordnance::{BEAM, RAILCANNON};
     for (piece, seconds, wreck) in [(RAILCANNON, 4., true), (BEAM, 9., false)] {
         let (mut run, id) = hunted(Frame::Meerkat);
-        run.begin_piece(piece, 0., 0., crate::ordnance::LOCK);
+        run.begin_piece(&crate::support::Flight { slot: piece, age: crate::ordnance::LOCK, x: 0., z: 0., yaw: 0. });
         for _ in 0..(seconds * 60.) as usize {
             run.t += DT;
             run.advance_works(DT);
@@ -264,6 +267,50 @@ fn what_comes_from_orbit_finds_an_enemys_vehicle() {
         let hp = run.vehicle(id).expect("it lies there").hp;
         assert!(if wreck { hp == 0. } else { hp < 300. }, "{piece}: {hp}");
     }
+}
+
+#[test]
+fn aim_assistance_never_marks_one_between_two_places() {
+    let mut run = flat(&[]);
+    (run.player.x, run.player.z) = (0., 20.);
+    let [shifts, stands] = [0., 0.5].map(|x| run.spawn(Kind::Husk, x, -10., 0.));
+    for foe in &mut run.host {
+        foe.t = 1.;
+    }
+    let mark = |run: &Run| run.near_middle([0., 1.2, 20.], [0., 0., -1.]).map(|(id, _)| id);
+    assert_eq!(mark(&run), Some(run.host[shifts].id), "the one ahead");
+    let mut foe = run.host[shifts].clone();
+    foe.flicker = Some(Flicker::new(1847, false));
+    let phased = (0..1200).any(|_| {
+        run.advance_flicker(&mut foe, DT);
+        foe.phased()
+    });
+    assert!(phased, "it never moves off");
+    (foe.x, foe.z) = (0., -10.);
+    run.host[shifts] = foe;
+    assert_eq!(mark(&run), Some(run.host[stands].id), "the one a round can hit");
+    run.host.truncate(1);
+    assert_eq!(mark(&run), None);
+}
+
+#[test]
+fn a_gravity_well_draws_in_and_closes_though_its_owner_has_got_in() {
+    let mut run = flat(&[]);
+    run.stage = Stage { play: true, combat: true, outside: true, field_support: true, mission: 1, ..Stage::default() };
+    run.land.as_mut().expect("land").lead(0., -100., 2.);
+    let mut mine = Vehicle::new(8, Frame::Panther, None, [2., 0., 24.], 0.);
+    mine.roam = Some(Roam::new(Arms::Roof, 0));
+    mine.rest(&Ground::about(&run, &mine));
+    run.vehicles.push(mine);
+    run.take_gun(8);
+    let foe = run.spawn(Kind::Husk, 4., -10., 0.);
+    run.host[foe].t = 1.;
+    run.open_well(0., -10.);
+    for _ in 0..150 {
+        run.tick(&Input::default());
+    }
+    assert!(run.gunner.is_some() && run.well.is_none(), "it never closes");
+    assert!(run.host[foe].hp < run.host[foe].full, "it never bit");
 }
 
 #[test]

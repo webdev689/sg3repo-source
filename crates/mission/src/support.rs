@@ -46,6 +46,8 @@ pub struct Flight {
     pub age: f64,
     pub x: f64,
     pub z: f64,
+    /// The bearing it is thrown along.
+    pub yaw: f64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -262,7 +264,7 @@ impl Run {
                 self.support.strikes -= 1;
             }
             let [x, z] = self.field_target(slot);
-            self.support.flight = Some(Flight { slot, age: self.act, x, z });
+            self.support.flight = Some(Flight { slot, age: self.act, x, z, yaw: self.player.yaw });
         }
     }
 
@@ -361,7 +363,14 @@ impl Run {
             let previous = flight.age;
             flight.age += dt;
             if self.thrown.is_none() {
-                [flight.x, flight.z] = self.field_target(flight.slot);
+                let place = match motor(flight.slot) {
+                    // With no level ground along the look, a vehicle keeps the last there was.
+                    Some(arms) => self.level_ground(arms, self.throws(flight.slot)),
+                    None => Some(self.field_target(flight.slot)),
+                };
+                if let Some([x, z]) = place {
+                    (flight.x, flight.z, flight.yaw) = (x, z, self.player.yaw);
+                }
             }
             self.support.flight = Some(flight);
             (flight.age, previous)
@@ -381,14 +390,14 @@ impl Run {
                 // The strike keeps its own time from here, so that the hand is free for another call.
                 self.support.flight = None;
                 self.handed_over();
-                self.begin_piece(flight.slot, flight.x, flight.z, flight.age);
+                self.begin_piece(&flight);
                 return;
             }
             let vehicle = self.support.flight.and_then(|flight| Some((motor(flight.slot)?, flight)));
             if let Some((arms, flight)) = vehicle {
                 self.support.flight = None;
                 self.handed_over();
-                self.drop_vehicle(flight.slot, arms, flight.x, flight.z);
+                self.drop_vehicle(arms, &flight);
                 return;
             }
             if let Some(flight) = self.support.flight.filter(|flight| self.brings() && waits(flight.slot)) {

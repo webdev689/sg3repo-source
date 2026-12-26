@@ -232,9 +232,10 @@ and stay by it for a minute, break the nests of one camp, and carry a cell to it
   (`sortie/camps.rs`). A nest is destroyed by a frag, a strike or rounds, hatches more only while its camp hunts, and a
   camp with none left leaves supplies.
 - **Everyone walks in bands** (`sortie/bands.rs`). A guard sees 30 m, half that for a soldier lying low, and hears a
-  shot from 48 m, a frag from 65 and a strike from 95. A band finds its way round what stands between (`land/trail.rs`),
-  spreads out at a run (`foes/throng.rs`), and closes from every side. One that has lost its soldier looks round, then
-  goes home; one of it left behind takes up with another band.
+  shot from 48 m, a frag from 65 and a strike from 95. A called vehicle is heard from 34 m while it drives, its roof gun
+  from 48 and its other guns from 70. A band finds its way round what stands between (`land/trail.rs`), spreads out at a
+  run (`foes/throng.rs`), and closes from every side. One that has lost its soldier looks round, then goes home; one of
+  it left behind takes up with another band.
 - **Patrols** set out 100 to 150 m off, from a camp that still stands, and come sooner near a camp or a job that is
   held, and at the way out once every job is done. A **pack** knows where the squad is: they come while a machine runs,
   while a cell is carried, and once the way out is called.

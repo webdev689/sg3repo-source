@@ -79,6 +79,14 @@ impl Fire {
         self.globs.push(Glob { at, speed, born: now, seed, size: 1., push, met: Vec::new(), loose, by });
     }
 
+    /// The one with the least fuel goes out.
+    fn smother(&mut self) {
+        let least = self.patches.iter().enumerate().min_by(|a, b| a.1.fuel.total_cmp(&b.1.fuel));
+        if let Some((index, _)) = least {
+            self.patches.remove(index);
+        }
+    }
+
     /// The fires, and how long the player themselves still burns.
     pub(crate) fn write(&self, out: &mut Writer<'_>, alight: f64) {
         if self.globs.is_empty() && self.patches.is_empty() && alight <= 0. {
@@ -140,10 +148,7 @@ impl Run {
             return;
         }
         if fire.patches.len() >= MOST {
-            let least = fire.patches.iter().enumerate().min_by(|a, b| a.1.fuel.total_cmp(&b.1.fuel));
-            if let Some((index, _)) = least {
-                fire.patches.remove(index);
-            }
+            fire.smother();
         }
         let [seed, late] = [fire.random.draw() * 99., fire.random.draw() * 0.2];
         fire.patches.push(Patch {
@@ -373,6 +378,10 @@ impl Run {
             }
             self.works.fire.patches.push(patch);
         }
+        // Those that fuel ran on into, while the rest were away, count with them.
+        while self.works.fire.patches.len() > MOST {
+            self.works.fire.smother();
+        }
         if slow {
             self.spread();
         }
@@ -427,5 +436,43 @@ impl Run {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MOST;
+    use crate::land::Land;
+    use crate::land::ground::{self, Ground};
+    use crate::run::Run;
+    use crate::tick::DT;
+    use crate::{Options, Profile};
+
+    #[test]
+    fn no_more_burn_at_once_than_the_ground_takes_while_their_fuel_runs_on() {
+        let bytes = ground::bytes(&Ground {
+            west: -200,
+            north: -200,
+            side: 401,
+            height: &|_, _| 0.,
+            flags: &|_, _| 2,
+            sides: &[(0., 190.), (90., 190.), (180., 190.), (270., 190.)],
+            solids: &[],
+        });
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 1847);
+        run.stand_on(Land::read(&bytes).expect("a ground"));
+        let mut most = 0;
+        for tick in 0..240 {
+            if tick % 6 == 0 {
+                for n in 0..20 {
+                    let at = [f64::from(n) * 1.7 - 20., 0., f64::from(tick) * 0.1];
+                    run.soak(at, [0., 1., 0.], None, 6.5, 0.9, 0);
+                }
+            }
+            run.t += DT;
+            run.burn_ground(DT);
+            most = most.max(run.works.fire.patches.len());
+        }
+        assert_eq!(most, MOST);
     }
 }
