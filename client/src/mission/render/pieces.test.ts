@@ -42,6 +42,25 @@ test('what is kept is drawn only where it may show and, wider than 512 m, in pie
   );
 });
 
+test("the sun's map takes what stands high by where its shadow falls, not by where it stands", async () => {
+  const { device, passes } = recordingDevice();
+  const g = await renderer(device, () => screen, undefined, true);
+  const air = { haze: 0, zenith: 0, water: 0, visibility: 900, front: 0, moons: [], sunKey: 'day' };
+  g.begin({ ...CAM, z: 0, atmosphere: air }, true);
+  // The map reaches 160 m each way. At 100 m up the shadow falls 56 m east and 101 m south of what throws it.
+  const mast = (x: number, z: number) => () => g.tri([x, 100, z], [x + 1, 100, z], [x, 101, z], 0x948276);
+  const tower = (x: number, z: number) => () => g.box(x, 100, z, 1, 1, 1, 0x948276);
+  g.cache('west', mast(-190, 0), '', 'light');
+  g.cache('north', mast(0, -230), '', 'light');
+  g.cache('east', tower(140, 0), '', 'light');
+  g.cache('south', tower(0, 90), '', 'light');
+  g.end();
+  assert.deepEqual(
+    passes[0]!.flatMap((step) => ('draw' in step ? [step.draw] : [])),
+    [3, 3],
+  );
+});
+
 test('over open country the nearest cell is drawn first and whole, and the frame after them; indoors all is as named', async () => {
   for (const field of [true, false]) {
     const { device, passes, buffers } = recordingDevice();
