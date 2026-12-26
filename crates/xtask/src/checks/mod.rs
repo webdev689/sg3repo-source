@@ -13,6 +13,7 @@ mod note_history;
 mod script_comments;
 mod size;
 pub mod vault;
+mod vault_names;
 
 use crate::files::Repo;
 use std::fmt;
@@ -83,7 +84,7 @@ pub fn run_all(repo: &Repo) -> Vec<Problem> {
     problems.extend(size::check(&code));
     problems.extend(intro::check(&code));
     problems.extend(faces::check(&code));
-    let vault = comments::vault_names(&repo.files);
+    let vault = vault_names::vault_names(&repo.files);
     problems.extend(comments::check(&code, &vault));
     let (commented, skipped) = repo.sources(is_commented);
     problems.extend(unreadable(&skipped));

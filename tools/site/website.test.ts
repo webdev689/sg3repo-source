@@ -5,6 +5,13 @@ import { test } from 'node:test';
 const read = (name: string) => readFileSync(new URL(`../../site/${name}`, import.meta.url), 'utf8');
 const PAGE = read('index.html');
 
+test('the picture fetched ahead is the one first shown, and the one its own button chooses', () => {
+  const ahead = /<link rel="preload" href="art\/([^"]+)" as="image"/.exec(PAGE)?.[1];
+  assert.ok(ahead);
+  assert.equal(/<img class="sky visible" src="art\/([^"]+)"/.exec(PAGE)?.[1], ahead);
+  assert.equal(/<button data-scene="([^"]+)"/.exec(PAGE)?.[1], ahead);
+});
+
 test('a link to the website posted elsewhere shows its picture large', () => {
   const said = (name: string) =>
     new RegExp(`<meta\\s+(?:property|name)="${name}"\\s+content="([^"]+)"`).exec(PAGE)?.[1] ?? '';

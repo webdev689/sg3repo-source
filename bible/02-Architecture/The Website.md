@@ -12,6 +12,7 @@ code:
   - site/robots.txt
   - site/sitemap.xml
   - server/site/_headers
+  - tools/site/pictures.ts
   - eslint.config.js
 ---
 # The Website
@@ -26,6 +27,9 @@ gameplay, its universe, its factions and its media, and says where its developme
   its captions, the gameplay clips, the soundtrack, the sprites and the press kit, about 68 MB kept out of git. The
   deploy stages the pack, puts its `site/` at the domain's root and `site/`'s code over the pack's own
   ([[Deploying]]).
+- **The deploy makes its pictures lighter** (`tools/site/pictures.ts`): it sends the first one as a WebP of the same
+  pixels, and a small thumbnail for each picture in the press kit. The staged page and list alone name them, so the
+  page in `site/` works with the pack as it is, and what a visitor saves is the pack's own file.
 - **A browser keeps its media, and the launcher's, for a day** (`_headers`), and asks for the pages, the scripts and the
   styles again on each visit. A new pack that must show at once brings new file names. The sprites are asked for again
   too, as the page cuts them by a table of their own that must match them.

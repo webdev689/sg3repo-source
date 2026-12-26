@@ -240,7 +240,7 @@ if (stage) {
     }
     assert.equal(JSON.stringify(rig.bones), shared);
   });
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
 
 test('a field revive faces the selected teammate and plants the same knee anywhere on the map', () => {
   const run: State = { ...rest, step: 'siege', p: { ...p, x: 12, z: -24 } };

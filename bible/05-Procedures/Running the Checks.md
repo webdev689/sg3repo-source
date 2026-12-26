@@ -12,12 +12,16 @@ code:
   - crates/xtask/src/schema.rs
   - crates/xtask/src/wasm.rs
   - tools/crawl/flat.ts
+  - tools/crawl/orbit.ts
   - tools/crawl/run.ts
   - tools/crawl/scenes.ts
   - tools/crawl/standIn.ts
   - .cargo/config.toml
   - clippy.toml
   - .github/workflows/check.yml
+  - .gitleaks.toml
+  - tools/deploy/passed.sh
+  - .github/workflows/art-tests.yml
   - .github/workflows/patch-notes.yml
   - tools/patch-notes/steNotes.ts
   - tools/words/breaches.ts
@@ -26,16 +30,23 @@ code:
 ---
 # Running the Checks
 
-A change is done when `cargo xtask check` passes in CI on its pull request's head. CI runs it on every pull request,
-and Claude merges only once it is green on the head ([[Claude Merges and Deploys Without Asking]]): GitHub itself
-does not hold a merge back. On `main`, the deploy runs it first, through `check.yml`, and deploys a commit only once
-it passes ([[Deploying]]).
+A change is done when `cargo xtask check` passes in CI on its pull request's head. CI runs it on every pull request, in
+four parts side by side, and its job `check` passes only where all four did. Claude merges only once that one is green
+on the head ([[Claude Merges and Deploys Without Asking]]): GitHub itself does not hold a merge back. On `main`, the
+deploy runs it first, through `check.yml`, and deploys a commit only once it passes ([[Deploying]]). A merge that holds
+the very files of its pull request's head, whose `check` GitHub's Actions passed, passes at once there: a branch with
+the latest `main` in it merges so. On any doubt it is checked whole (`tools/deploy/passed.sh`), as is a merge that
+changes what the caches go by, a lock file or `check.yml` among them, since a pull request finds no caches but `main`'s
+and its own.
 
-- `cargo xtask check`: the repo checks, then the messages' code (`cargo xtask schema`), the WebAssembly
-  (`cargo xtask wasm`), and the toolchain's steps below. Its last line says passed or failed, and the commit it
-  covered. Clippy also refuses platform float maths, clocks, `HashMap` and `HashSet` ([[The Rules Agree to the Bit]]).
-  `cargo xtask` runs with `--locked`, so a `Cargo.lock` behind its manifests fails every command, never rewritten.
-- `cargo xtask repo`: the repo checks alone, in about a second, with no npm. Run it before every push; the toolkit's
+- `cargo xtask check`: the repo checks, then the messages' code (`cargo xtask schema`), the WebAssembly (`cargo xtask
+  wasm`), and the toolchain's steps below. Its last line says passed or failed, and the commit it covered. `cargo xtask
+  check <part>` runs one part alone, as each of CI's machines does: `rust` (the repo checks and Rust's steps),
+  `typescript` (format, lints, types, the shaders and the builds), `tests` (the TypeScript's) or `pixels` (the moving
+  pixels and the Python tools' tests); each makes the messages' code, and all but `rust` the WebAssembly. Clippy also
+  refuses platform float maths, clocks, `HashMap` and `HashSet` ([[The Rules Agree to the Bit]]). `cargo xtask` runs
+  with `--locked`, so a `Cargo.lock` behind its manifests fails every command, never rewritten.
+- `cargo xtask repo`: the repo checks alone, in about 5 seconds, with no npm. Run it before every push; the toolkit's
   commit and push guards run it too ([[Using the Toolkit]]).
 - `cargo xtask schema`: the messages' code from `crates/protocol`'s schemas, with the protocol's version, into
   `generated/messages`, its TypeScript rewritten into what Node runs, beside the rules' tick for the page
@@ -58,9 +69,10 @@ it passes ([[Deploying]]).
   Chrome, the eye moving by an eighth of a pixel at a time. It fails where more of a scene pops than `LIMITS` in
   `tools/crawl/run.ts` allows, a pop being a change of more than 72 of 255 in one step, or where a scene is one flat
   colour, as nothing of it drew. Pictures of plates and seams stand in for the art, which is not in git, and Chrome's
-  software GPU draws, so it takes about 15 seconds and needs no graphics card. Each scene and its pops are left in
-  `target/crawl/` as pictures. It needs Chrome, found where it is usually installed or named in `CHROME`, and fails
-  without it. A new renderer gets a scene of its own.
+  software GPU draws, so it needs no graphics card and takes about 15 seconds, a minute on CI's machines. Each scene and
+  its pops are left in `target/crawl/` as pictures. It needs Chrome, found where it is usually installed or named in
+  `CHROME`, and fails without it. A new renderer gets a scene of its own. It first reads back eight points of the
+  orbit's worlds (`orbit.ts`): a region's color is its current holder's, and a ring draws past the air.
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed
   file leads to each note whose `code:` names it, and that note to the decisions it links.
 
@@ -76,7 +88,7 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 | install (desktop app) | `npm ci --prefix desktop --ignore-scripts`, the same in `desktop/`: Electron's types, without Electron |
 | format (Rust) | `cargo fmt --all --check` |
 | format (TypeScript) | `npm run -s format:check` |
-| lints (Rust) | `cargo clippy --workspace --all-targets --locked -- -D warnings` |
+| lints (Rust) | `cargo clippy --workspace --all-targets --features mission-wasm/operations --locked -- -D warnings`, with the field only `npm run survey` builds |
 | lints (TypeScript) | `npm run -s lint` |
 | types (TypeScript) | `npm run -s check:types` |
 | shaders (valid WGSL) | `cargo xtask shaders`, run within the check |
@@ -88,8 +100,22 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 | build (panel) | `npm run -s build:panel`: the Discord bot's panel |
 | build (client) | `npm run -s build` |
 
-CI checks out the pull request's head, not the merge GitHub makes of it, so the verdict names the commit pushed. It
-installs Node 22.23.5 and runs `npm ci` before the check, and keeps the Rust builds and the pinned flatc in caches.
+CI checks out the pull request's head, not the merge GitHub makes of it, so the verdict names the commit pushed. Each
+part's machine installs Node 22.23.5 and runs `npm ci` before its part, and keeps the Rust builds and the pinned flatc
+in caches: one of Rust's builds for `rust`, and one the other parts and the deploy share. The machine of `rust` first
+reads every file for a key or a token with gitleaks, by the rules in `.gitleaks.toml`, and fails on one; a key added and
+taken out again within a pull request it does not see ([[Using the Toolkit]]). The machine of `pixels` also gets the
+numpy and the Pillow the armory is baked with; where they are missing, the five Python tests that need them are passed
+over.
+
+## The tests of the real art
+
+The game's art is not in git, so the client's tests that read it show as skipped in the check, one for each file, and
+`client/src/platform/art.test.ts` refuses a file whose tests of the art would vanish without a word. The workflow
+`art-tests` runs them on each pull request that changes the client, and by hand: it fetches the art they read from where
+the live game plays it, about 190 MB, and holds each file to its hash. A pull request with new art gets a warning
+instead, as only its deploy puts the art there: run the workflow by hand once it is live. On a machine with the staged
+builds ([[Checking the Stargrim Builds]]), run `STARGRIM_REFERENCE=<staged builds> node --test <the test's file>`.
 
 ## The patch notes' check
 

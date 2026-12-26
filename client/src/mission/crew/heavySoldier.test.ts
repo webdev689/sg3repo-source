@@ -124,4 +124,4 @@ if (stage) {
           assert.ok(added > (dir > 2 && dir < 6 ? 150 : dir ? 8 : -1), `${gun} ${dir}: ${added}`);
         }
   });
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

@@ -2,13 +2,14 @@ use super::Problem;
 
 /// Everything allowed at the top of the repository. A new top-level folder is a decision: add it here in the same
 /// change.
-pub const TOP_LEVEL: [&str; 36] = [
+pub const TOP_LEVEL: [&str; 37] = [
     ".cargo",
     ".claude",
     ".editorconfig",
     ".gitattributes",
     ".github",
     ".gitignore",
+    ".gitleaks.toml",
     ".prettierignore",
     ".prettierrc.json",
     "AGENTS.md",

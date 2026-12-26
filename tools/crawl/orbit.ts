@@ -1,7 +1,6 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { WORLDS } from './conquestWorlds.ts';
-import { BUFFER_USAGE, MAP_READ, TEXTURE_USAGE } from './usage.ts';
+// The orbit's worlds read back on Chrome's own GPU, beside the crawl's scenes: Node has no WebGPU to draw them with.
+import { WORLDS } from '../../client/src/gpu/conquestWorlds.ts';
+import { BUFFER_USAGE, MAP_READ, TEXTURE_USAGE } from '../../client/src/gpu/usage.ts';
 
 // One empty synthetic world. The atlas contains only two site normals, so each
 // faction must come from each draw's packed snapshot and cannot be a baked tint.
@@ -26,11 +25,9 @@ const PROBE =
   return drawWorld(point, info, control);
 }`;
 
-test('orbit uses the current holder for the selected site and draws rings beyond the atmosphere', async (t) => {
-  const adapter = await navigator.gpu?.requestAdapter();
-  if (!adapter) return t.skip('WebGPU adapter required for readback');
-  const device = await adapter.requestDevice();
-  t.after(() => device.destroy());
+/** Draws eight points of a world, and throws unless the selected region has its current holder's color, a ring draws
+ *  beyond the atmosphere, and a pixel's two halves read the same light. */
+export async function orbit(device: GPUDevice): Promise<void> {
   const module = device.createShaderModule({ code: PROBE });
   const format = 'rgba8unorm';
   const pipeline = await device.createRenderPipelineAsync({
@@ -79,15 +76,19 @@ test('orbit uses the current holder for the selected site and draws rings beyond
   encoder.copyTextureToBuffer({ texture: target }, { buffer: output }, [8, 1]);
   device.queue.submit([encoder.finish()]);
   await output.mapAsync(MAP_READ);
-  const pixels = new Uint8Array(output.getMappedRange()).slice();
+  const pixels = [...new Uint8Array(output.getMappedRange())];
   output.unmap();
-  // Bare world, first region with two different holders, air, a ring, then the antipodal region.
-  assert.deepEqual([...pixels.subarray(0, 4)], [6, 6, 12, 255]);
-  assert.deepEqual([...pixels.subarray(4, 8)], [60, 30, 36, 255]);
-  assert.deepEqual([...pixels.subarray(8, 12)], [24, 48, 66, 255]);
-  assert.equal(pixels[15], 0);
-  assert.ok((pixels[19] ?? 0) > 200);
-  assert.deepEqual([...pixels.subarray(20, 24)], [30, 54, 48, 255]);
-  assert.ok((pixels[24] ?? 0) > 140);
-  assert.deepEqual(pixels.subarray(24, 28), pixels.subarray(28, 32));
-});
+  const point = (index: number) => pixels.slice(index * 4, index * 4 + 4);
+  const drawn = (index: number, color: readonly number[]) => point(index).join() === color.join();
+  const wrong = Object.entries({
+    'the bare world': drawn(0, [6, 6, 12, 255]),
+    'a region in its first holder’s color': drawn(1, [60, 30, 36, 255]),
+    'the same region in its second’s': drawn(2, [24, 48, 66, 255]),
+    'nothing past the air': point(3)[3] === 0,
+    'the ring there': point(4)[3]! > 200,
+    'the region on the far side': drawn(5, [30, 54, 48, 255]),
+    'the light at the middle': point(6)[0]! > 140,
+    'both halves of the middle alike': drawn(6, point(7)),
+  }).flatMap(([what, held]) => (held ? [] : [what]));
+  if (wrong.length > 0) throw new Error(`the orbit's worlds draw wrong: ${wrong.join('; ')} (${pixels.join(' ')})`);
+}

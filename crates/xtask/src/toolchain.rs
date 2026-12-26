@@ -13,6 +13,29 @@ enum Program {
     Shaders,
 }
 
+/// A part of the check, which CI runs on a machine of its own beside the others.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Part {
+    /// The repo checks, and Rust's own.
+    Rust,
+    /// What reads the TypeScript without playing it, the shaders and the builds.
+    TypeScript,
+    /// The TypeScript's tests, the longest step of all.
+    Tests,
+    /// The moving pixels, and the tests of the tools written in Python.
+    Pixels,
+}
+
+impl Part {
+    /// Each part by the name it is asked for.
+    pub const NAMED: [(&str, Self); 4] =
+        [("rust", Self::Rust), ("typescript", Self::TypeScript), ("tests", Self::Tests), ("pixels", Self::Pixels)];
+
+    pub fn named(name: &str) -> Option<Self> {
+        Self::NAMED.iter().find(|(known, _)| *known == name).map(|(_, part)| *part)
+    }
+}
+
 /// One toolchain step: a name for the report, the program and its arguments.
 #[derive(Debug)]
 struct Step {
@@ -33,37 +56,60 @@ impl Step {
     }
 }
 
-/// The toolchains' own checks, Rust and TypeScript side by side, in the order a failure is cheapest to read: layout,
-/// then lints, types, the shaders, tests and the moving pixels, and the builds last: the Workers bundled as a deploy
-/// would bundle them, uploaded nowhere, and the client.
-const STEPS: [Step; 13] = [
-    Step { name: "format (Rust)", program: Program::Cargo, args: &["fmt", "--all", "--check"] },
-    Step { name: "format (TypeScript)", program: Program::Npm, args: &["run", "-s", "format:check"] },
-    Step {
-        name: "lints (Rust)",
-        program: Program::Cargo,
-        args: &["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"],
-    },
-    Step { name: "lints (TypeScript)", program: Program::Npm, args: &["run", "-s", "lint"] },
-    Step { name: "types (TypeScript)", program: Program::Npm, args: &["run", "-s", "check:types"] },
-    Step { name: "shaders (valid WGSL)", program: Program::Shaders, args: &[] },
-    Step {
-        name: "tests (Rust)",
-        program: Program::Cargo,
-        args: &["test", "--workspace", "--locked", "--no-fail-fast"],
-    },
-    Step { name: "tests (TypeScript)", program: Program::Npm, args: &["run", "-s", "test"] },
+/// The toolchains' own checks, each with the part it is in, Rust and TypeScript side by side, in the order a failure is
+/// cheapest to read: layout, then lints, types, the shaders, tests and the moving pixels, and the builds last: the
+/// Workers bundled as a deploy would bundle them, uploaded nowhere, and the client.
+const STEPS: [(Part, Step); 13] = [
+    (Part::Rust, Step { name: "format (Rust)", program: Program::Cargo, args: &["fmt", "--all", "--check"] }),
+    (
+        Part::TypeScript,
+        Step { name: "format (TypeScript)", program: Program::Npm, args: &["run", "-s", "format:check"] },
+    ),
+    // With the mission's field for the survey, which no other build here turns on.
+    (
+        Part::Rust,
+        Step {
+            name: "lints (Rust)",
+            program: Program::Cargo,
+            args: &[
+                "clippy",
+                "--workspace",
+                "--all-targets",
+                "--features",
+                "mission-wasm/operations",
+                "--locked",
+                "--",
+                "-D",
+                "warnings",
+            ],
+        },
+    ),
+    (Part::TypeScript, Step { name: "lints (TypeScript)", program: Program::Npm, args: &["run", "-s", "lint"] }),
+    (Part::TypeScript, Step { name: "types (TypeScript)", program: Program::Npm, args: &["run", "-s", "check:types"] }),
+    (Part::TypeScript, Step { name: "shaders (valid WGSL)", program: Program::Shaders, args: &[] }),
+    (
+        Part::Rust,
+        Step {
+            name: "tests (Rust)",
+            program: Program::Cargo,
+            args: &["test", "--workspace", "--locked", "--no-fail-fast"],
+        },
+    ),
+    (Part::Tests, Step { name: "tests (TypeScript)", program: Program::Npm, args: &["run", "-s", "test"] }),
     // The game's renderers, drawing in a headless Chrome.
-    Step { name: "moving pixels", program: Program::Npm, args: &["run", "-s", "crawl"] },
+    (Part::Pixels, Step { name: "moving pixels", program: Program::Npm, args: &["run", "-s", "crawl"] }),
     // The Stargrim builds' loader and the art's table, offline: no download and no media.
-    Step {
-        name: "tests (Python)",
-        program: Program::Python,
-        args: &["-B", "-m", "unittest", "discover", "-s", "tools/stargrim", "-p", "test_*.py"],
-    },
-    Step { name: "build (Workers)", program: Program::Npm, args: &["run", "-s", "bundle"] },
-    Step { name: "build (panel)", program: Program::Npm, args: &["run", "-s", "build:panel"] },
-    Step { name: "build (client)", program: Program::Npm, args: &["run", "-s", "build"] },
+    (
+        Part::Pixels,
+        Step {
+            name: "tests (Python)",
+            program: Program::Python,
+            args: &["-B", "-m", "unittest", "discover", "-s", "tools/stargrim", "-p", "test_*.py"],
+        },
+    ),
+    (Part::TypeScript, Step { name: "build (Workers)", program: Program::Npm, args: &["run", "-s", "bundle"] }),
+    (Part::TypeScript, Step { name: "build (panel)", program: Program::Npm, args: &["run", "-s", "build:panel"] }),
+    (Part::TypeScript, Step { name: "build (client)", program: Program::Npm, args: &["run", "-s", "build"] }),
 ];
 
 /// What every step runs with: Wrangler, which bundles the Workers, sends no metrics and asks Cloudflare for nothing,
@@ -96,13 +142,14 @@ fn needs_install(root: &Path) -> bool {
     }
 }
 
-/// Runs the install if it is needed, then each step, and stops at the first that fails, naming it and the command
-/// that runs it alone.
-pub fn run_all() -> Result<(), String> {
+/// Runs the installs that are needed, then each step of `part`, or of the whole check, and stops at the first that
+/// fails, naming it and the command that runs it alone.
+pub fn run(part: Option<Part>) -> Result<(), String> {
     let root = repo_root();
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
     let installs = INSTALLS.iter().filter(|(folder, _)| needs_install(&root.join(folder))).map(|(_, step)| step);
-    for step in installs.chain(&STEPS) {
+    let steps = STEPS.iter().filter(|(of, _)| part.is_none_or(|part| part == *of)).map(|(_, step)| step);
+    for step in installs.chain(steps) {
         println!("== {}: {}", step.name, step.command());
         let passed = match step.program {
             Program::Shaders => shaders::pass(),
@@ -126,11 +173,11 @@ pub fn run_all() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{INSTALLS, OFFLINE, Program, STEPS, needs_install};
+    use super::{INSTALLS, OFFLINE, Part, Program, STEPS, needs_install};
     use std::time::{Duration, SystemTime};
 
     fn at(name: &str) -> usize {
-        STEPS.iter().position(|step| step.name.starts_with(name)).expect(name)
+        STEPS.iter().position(|(_, step)| step.name.starts_with(name)).expect(name)
     }
 
     #[test]
@@ -142,7 +189,21 @@ mod tests {
         assert!(at("lints (TypeScript)") < at("types (TypeScript)") && at("types") < at("tests (TypeScript)"));
         assert!(at("types (TypeScript)") < at("shaders") && at("shaders") < at("tests (Rust)"));
         assert!(at("tests (TypeScript)") < at("build (Workers)"));
-        assert_eq!(STEPS.last().map(|step| step.name), Some("build (client)"));
+        assert_eq!(STEPS.last().map(|(_, step)| step.name), Some("build (client)"));
+    }
+
+    #[test]
+    fn ci_runs_each_part_of_the_check_by_its_name() {
+        let workflow = std::fs::read_to_string(crate::files::repo_root().join(".github/workflows/check.yml"));
+        let names = Part::NAMED.map(|(name, _)| name).join(", ");
+        assert!(workflow.expect("check.yml").contains(&format!("\n        part: [{names}]\n")), "{names}");
+        for (part, step) in &STEPS {
+            assert!(Part::NAMED.iter().any(|(_, named)| named == part), "{} is in no part CI runs", step.name);
+        }
+        for (name, part) in Part::NAMED {
+            assert_eq!(Part::named(name), Some(part));
+        }
+        assert_eq!(Part::named("everything"), None);
     }
 
     #[test]
@@ -159,7 +220,7 @@ mod tests {
     #[test]
     fn every_npm_step_runs_a_script_package_json_has() {
         let manifest = std::fs::read_to_string(crate::files::repo_root().join("package.json")).expect("package.json");
-        for step in STEPS.iter().filter(|step| step.program == Program::Npm) {
+        for (_, step) in STEPS.iter().filter(|(_, step)| step.program == Program::Npm) {
             let script = step.args.last().expect(step.name);
             assert!(manifest.contains(&format!("\"{script}\":")), "{}: no script \"{script}\"", step.name);
         }
@@ -167,10 +228,10 @@ mod tests {
 
     #[test]
     fn a_failing_step_names_the_command_that_runs_it_alone() {
-        assert_eq!(STEPS[0].command(), "cargo fmt --all --check");
-        assert_eq!(STEPS[at("lints (TypeScript)")].command(), "npm run -s lint");
+        assert_eq!(STEPS[0].1.command(), "cargo fmt --all --check");
+        assert_eq!(STEPS[at("lints (TypeScript)")].1.command(), "npm run -s lint");
         assert_eq!(INSTALLS.map(|(_, step)| step.command()), ["npm ci", "npm ci --prefix desktop --ignore-scripts"]);
-        assert_eq!(STEPS[at("shaders")].command(), "cargo xtask shaders");
+        assert_eq!(STEPS[at("shaders")].1.command(), "cargo xtask shaders");
     }
 
     #[test]

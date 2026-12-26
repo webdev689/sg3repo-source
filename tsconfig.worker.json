@@ -17,6 +17,7 @@
     "client/src/platform",
     "client/src/speech",
     "tools/crawl/flat.ts",
+    "tools/crawl/orbit.ts",
     "tools/crawl/scenes.ts",
     "tools/crawl/standIn.ts",
     "tools/survey/worker.ts"

@@ -117,7 +117,7 @@ if (stage) {
     for (let i = 0; i < rest.length; ++i)
       if (rest[i] !== breath[i]) assert.ok(i % 96 >= 31 && i % 96 <= 46 && Math.floor(i / 96) < 67);
   });
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
 
 test('whoever lies on the ground keeps the light off it with the body that is drawn there', () => {
   const body = {} as Parameters<typeof layDown>[1];

@@ -30,7 +30,7 @@ No Shores' own checks, run as `cargo xtask check` before anything merges
 - The shader check, with its tests, read at `22d1dc5`: every shader the client compiles validated as WGSL by naga,
   with the bitwise operators naga accepts unparenthesised and Chrome's Tint refuses.
 - Format, lints and tests for Rust, the workspace's lint settings, No Shores' maths lints in `clippy.toml` (the float
-  methods a platform may round its own way, the clocks, the hash maps), and one CI job that runs the whole check.
+  methods a platform may round its own way, the clocks, the hash maps), and the CI workflow that runs the whole check.
 - The rules those checks hold: [[Small Files]], [[Generated Files Stay Out of Git]] and
   [[Notes Say How It Works Now]].
 

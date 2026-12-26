@@ -40,7 +40,7 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 | `npm run bundle` | Bundles each Worker as a deploy would, into `target/workers/`, and uploads nothing. |
 | `npm run accounts` | Applies the accounts' migrations to a local D1 and serves the accounts with Wrangler on `http://127.0.0.1:8788`. |
 | `npm run rooms` | Serves the rooms with Wrangler on `http://127.0.0.1:8787`; beside `npm run accounts`, they redeem its tickets. |
-| `npm test` | Runs every `*.test.ts` in `client/`, `server/`, `shared/`, `site/`, `desktop/`, `tools/company/`, `tools/crawl/`, `tools/patch-notes/`, `tools/site/`, `tools/freesound/`, `tools/sound/`, `tools/survey/` and `tools/words/` with Node's own test runner. |
+| `npm test` | Runs every `*.test.ts` in `client/`, `server/`, `shared/`, `site/`, `desktop/`, `tools/company/`, `tools/crawl/`, `tools/deploy/`, `tools/patch-notes/`, `tools/site/`, `tools/freesound/`, `tools/sound/`, `tools/survey/` and `tools/words/` with Node's own test runner. |
 | `npm run survey` | Builds the look-round of [[Operations]]' regions into one file, `target/survey.html`. |
 | `npm run crawl` | Whether any scene's pixels crawl as the eye moves ([[Running the Checks]]). |
 | `npm run panel` | Serves the bot's panel with Vite, at `/panel/`. |
@@ -74,7 +74,7 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 | `tsconfig.page-tests.json` | The tests of `page`, `platform` and the bot's panel, and the survey's build, checks and tests (`tools/survey/`) | The DOM and Node's |
 | `tsconfig.worker-tests.json` | The tests of `game`, `gpu`, `mission`, `music`, `net`, `rules`, `room` and `speech`, and `tools/company/` | A worker's and Node's |
 | `tsconfig.server.json` | `server/`, but its tests, the aids only tests reach and the scripts a deploy runs | Cloudflare's Workers' (`@cloudflare/workers-types`) |
-| `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), the scripts a deploy runs (`server/bot/application.ts`, `server/rooms/build.ts`), the website's tests (`tools/site/`) and the launcher's, `shared/`, the patch notes' tools (`tools/patch-notes/`), the Freesound search (`tools/freesound/`), the sound's measure and its check (`tools/sound/`, but the bench), `vite.config.ts`, `eslint.config.js` | Node's, with WebAssembly's from `shared/nodeWebAssembly.d.ts` |
+| `tsconfig.node.json` | The server's tests, the aids only they reach (`*ForTests.ts`), the scripts a deploy runs (`server/bot/application.ts`, `server/rooms/build.ts`), the website's picture tool and tests (`tools/site/`), the launcher's tests, the deploy's tests (`tools/deploy/`), `shared/`, the patch notes' tools (`tools/patch-notes/`), the Freesound search (`tools/freesound/`), the sound's measure and its check (`tools/sound/`, but the bench), `vite.config.ts`, `eslint.config.js` | Node's, with WebAssembly's from `shared/nodeWebAssembly.d.ts` |
 
 - `tsconfig.json` lists the six, and `tsconfig.base.json` holds what they share: `strict`,
   `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitReturns`, `noUnusedLocals`,
@@ -113,6 +113,7 @@ Vite and Node strip the types without checking them, so a build or a test run pr
 | Prettier | 3.10.2 |
 | `@types/node` | 22.20.8 |
 | Wrangler | 4.173.1 |
+| `sharp`, which Wrangler brings too | 0.35.5 |
 | `@cloudflare/workers-types` | 5.20261210.1 |
 | `flatbuffers` (the page's runtime) | 25.9.23, the version of flatc and the Rust crate |
 | Node in CI | 22.23.5, through `actions/setup-node` pinned by its commit |

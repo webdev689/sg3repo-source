@@ -4,8 +4,8 @@ of that clone shares it. It refuses a push when
 1. the commit pushed is not the worktree's HEAD: the checks read the worktree.
 2. one of the quick checks fails on the worktree being pushed: `cargo xtask repo` always; `cargo fmt --all -- --check`
    and CI's clippy (`-D warnings`) when Rust, its config or a schema changed; Prettier when a file it reads changed,
-   and ESLint and the type check when TypeScript (client/, server/ or shared/) or its config changed. These are what
-   CI's full check most often fails on; the tests and the build stay CI's.
+   and ESLint and the type check when a script, a file of client/, server/ or shared/, or their config changed. These
+   are what CI's full check most often fails on; the tests and the build stay CI's.
 Branch deletes are not checked."""
 import os, subprocess, sys
 
@@ -30,9 +30,14 @@ TS_CONFIG = ('package.json', 'package-lock.json', 'eslint.config.js', 'vite.conf
              '.prettierignore')
 
 
+# What Prettier and ESLint are told to leave alone: the vault and the toolkit.
+LEFT_ALONE = ('bible/', 'tools/claude-toolkit/')
+
+
 def typescript(f):
     return (f.startswith(('client/', 'server/', 'shared/')) or f in TS_CONFIG
-            or (f.startswith('tsconfig') and f.endswith('.json')))
+            or (f.endswith(('.ts', '.cts', '.mts', '.js', '.cjs', '.mjs')) and not f.startswith(LEFT_ALONE))
+            or (f.startswith(('tsconfig', 'desktop/tsconfig')) and f.endswith('.json')))
 
 
 # Rust's own config, whose change can fail fmt or clippy with no .rs changed; the schemas make the protocol's code.
@@ -44,8 +49,8 @@ def rust(f):
 
 
 def pretty(f):
-    """A file Prettier reads: its .prettierignore leaves out the vault and the toolkit."""
-    return f.endswith(('.md', '.json', '.yml', '.yaml')) and not f.startswith(('bible/', 'tools/claude-toolkit/'))
+    """A file Prettier reads, beside the scripts."""
+    return f.endswith(('.md', '.json', '.yml', '.yaml', '.css', '.html')) and not f.startswith(LEFT_ALONE)
 
 
 def gate(files):
@@ -56,7 +61,8 @@ def gate(files):
     steps = [(['cargo', 'xtask', 'repo'], rerun)]
     if rust_changed:
         steps.append((['cargo', 'fmt', '--all', '--', '--check'], 'Run `cargo fmt --all`, commit, then push again.'))
-        steps.append((['cargo', 'clippy', '-q', '--workspace', '--all-targets', '--locked', '--', '-D', 'warnings'],
+        steps.append((['cargo', 'clippy', '-q', '--workspace', '--all-targets', '--features', 'mission-wasm/operations',
+                       '--locked', '--', '-D', 'warnings'],
                       'Fix each warning above, rerun that command, then push again.'))
     formatted = ts or any(pretty(f) for f in files)
     if formatted and not os.path.isdir('node_modules'):

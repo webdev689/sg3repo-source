@@ -94,3 +94,4 @@ if (stage)
     assert.deepEqual(positions.slice(-2), positions.slice(-5, -3));
     assert.equal(masks.length, copies.length);
   });
+else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

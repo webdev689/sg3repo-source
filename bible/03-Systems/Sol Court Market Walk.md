@@ -247,7 +247,8 @@ the other.
 
 ## Checks
 
-Run the court, homecoming, market, district and Raum tests with STARGRIM_REFERENCE pointing to staged assets.
+Run the court, homecoming, market, district and Raum tests with STARGRIM_REFERENCE pointing to staged assets, as
+GitHub does on each pull request that changes the client ([[Running the Checks]]).
 The staged tests read the real city, compare the walkable floor, follow a path from Arrivals to every counter
 and district and test sight against the complete geometry. Recheck the roster's authored clips and the
 daily display art, then walk the city in landscape on desktop and touch. Check every actor against the

@@ -1,8 +1,8 @@
 use super::*;
 use crate::checks::marked_comments::marked_comments;
 
-/// A made-up vault's names: notes' titles and folders.
-const VAULT: [&str; 5] = ["02-Architecture", "Messages", "Templates", "The Room", "Sign-In Goes Live"];
+/// A made-up vault's names, in order: notes' titles and folders.
+const VAULT: [&str; 6] = [".obsidian", "02-Architecture", "Messages", "Sign-In Goes Live", "Templates", "The Room"];
 
 fn problems_in(path: &str, text: &str) -> Vec<Problem> {
     check(&[(path.to_owned(), text.to_owned())], &VAULT.map(str::to_owned))
@@ -169,6 +169,9 @@ fn a_comment_that_names_the_vaults_own_notes_or_folders_is_a_problem() {
         "// see The Room\n",
         "// kept under 02-Architecture\n",
         "// copied from Templates/ as it stands\n",
+        "// The Room holds it\n",
+        "// as (The Room) says\n",
+        "// opened with .obsidian/ beside it\n",
         "// as Sign-In Goes Live asks\n",
         "// in The Messages note\n",
         "// what The Sailing note says\n",
@@ -185,17 +188,12 @@ fn a_word_a_note_is_named_by_passes_in_its_ordinary_sense() {
         "// the room holds its players; the templates are made at start\n",
         "// This note is a sound's, and Each note wraps\n",
         "// `The Room` is quoted code\n",
+        "// a pre-The Room draft, and The Roomy one\n",
         "// may 2026 ships sail\n",
     ];
     for case in cases {
         assert!(problems_in("shared/rooms/tokenBucket.ts", case).is_empty(), "{case}");
     }
-}
-
-#[test]
-fn the_vaults_names_are_its_notes_titles_and_its_folders() {
-    let files = ["bible/02-Architecture/The Room.md", "bible/Home.md", "bible/07-Open/Rules.base", "client/src/a.ts"];
-    assert_eq!(vault_names(&files.map(str::to_owned)), ["02-Architecture", "07-Open", "Home", "The Room"]);
 }
 
 #[test]
