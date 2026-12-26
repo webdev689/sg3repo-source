@@ -45,6 +45,7 @@ impl Run {
                 self.patch = None;
                 self.put_by();
                 self.service.owed = false;
+                self.disarm();
                 self.pose(Action::Idle);
                 (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
                 self.lay_down();

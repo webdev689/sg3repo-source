@@ -11,6 +11,7 @@ use mission::json::{Value, parse};
 use mission::operation::Operation;
 use mission::ordnance::Landed;
 use mission::ordnance::{ARTILLERY, BEAM, FLAMETHROWER, LOBBER, PACK, STRAFE};
+use mission::parts::Ordnance;
 use mission::soldier::Soldier;
 use mission::squad::{Commander, Kits, Manifest, SEATS};
 use mission::tables::{Gun, Kind, Step};
@@ -598,4 +599,26 @@ fn two_flamethrowers_burn_apart_and_each_is_told_whose_fuel_it_is() {
     let mate = party.other(0, 1);
     assert!(press(&mate).is_none_or(|press| press == 0.));
     assert!(matches!(mate.get("gun"), Some(Value::Text(gun)) if gun == "Jovian"));
+}
+
+#[test]
+fn whoever_goes_down_lets_go_of_the_beacon_they_had_ready() {
+    let mut party = Party::new(2, &[]);
+    party.put(0, [0., 150.]);
+    party.put(1, [1.5, 150.]);
+    party.run.seen_by(0, |run| run.support.calls.brought = [ARTILLERY, STRAFE, BEAM, 2]);
+    party.play(&[], &[(0, Act::Call { piece: ARTILLERY })]);
+    party.ticks(0.5, &[]);
+    let ready = |party: &mut Party| party.run.seen_by(0, |run| run.ordnance == Ordnance::Ready);
+    let marked = |party: &mut Party| {
+        let support = party.view(0).get("support").cloned().expect("a wrist");
+        !matches!(support.get("target"), None | Some(Value::Null))
+    };
+    assert!(ready(&mut party) && marked(&mut party));
+    party.fell(0);
+    assert!(!ready(&mut party) && !marked(&mut party), "it is still shown where they lie");
+    party.ticks(12., &[(1, USE)]);
+    assert!(!down(&party.squad(0)));
+    party.command(0, Command::Ordnance);
+    assert!(party.run.seen_by(0, |run| run.support.flight.is_none()), "it went though nothing was chosen");
 }
