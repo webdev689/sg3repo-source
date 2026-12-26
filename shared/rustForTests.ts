@@ -23,10 +23,9 @@ export function constant(file: string, name: string): number[] {
 }
 export const one = (file: string, name: string) => constant(file, name)[0];
 
-/** The body of `fn name` in `file`, to the end of its function. */
+/** The first `fn name` of `file` whole, to the brace that stands as far in as it does. */
 export function body(file: string, name: string): string {
-  const text = rust(file),
-    start = text.indexOf(`fn ${name}(`);
-  assert.ok(start >= 0, `fn ${name} is in ${file}`);
-  return text.slice(start, text.indexOf('\n    }\n', start));
+  const found = new RegExp(`^( *)(?:\\S.*\\b)?fn ${name}\\([^]*?^\\1}$`, 'm').exec(rust(file))?.[0];
+  assert.ok(found, `fn ${name} is in ${file}`);
+  return found;
 }

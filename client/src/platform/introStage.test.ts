@@ -1,6 +1,47 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { combatSteps, fragSteps, manual, phases, stageOf } from './introStage.ts';
+import { body } from '../../../shared/rustForTests.ts';
+import { combatSteps, fragSteps, manual, phases, reels, stageOf } from './introStage.ts';
+import type { MissionStage } from './missionStage.ts';
+
+/** Each step's name in the rules' own table, by what their Rust calls it. */
+const names = new Map(
+  [...body('tables.rs', 'name').matchAll(/Self::(\w+) => "(\w+)"/g)].map(([, step, name]) => [step!, name!]),
+);
+/** The steps a table of the rules lists. */
+function listed(table: string): Set<string | undefined> {
+  const steps = [...table.matchAll(/Self::(\w+)/g)].map(([, step]) => names.get(step!));
+  assert.ok(steps.length, 'the table is read');
+  return new Set(steps);
+}
+
+test("the steps, those played, fought and thrown in, and the films' lengths are the rules'", () => {
+  assert.deepEqual(new Set(Object.keys(phases)), new Set(names.values()));
+  assert.deepEqual(new Set(manual), listed(body('tables.rs', 'manual')));
+  assert.deepEqual(new Set(combatSteps), listed(body('tables.rs', 'combat')));
+  assert.deepEqual(new Set(fragSteps), listed(body('tables.rs', 'frag')));
+  const films = [...body('tables.rs', 'reel').matchAll(/Self::(\w+) => Some\(([\d.]+)\)/g)];
+  assert.deepEqual(reels, Object.fromEntries(films.map(([, step, seconds]) => [names.get(step!), Number(seconds)])));
+});
+
+test('each step asks of the shared systems what the rules have it ask', () => {
+  const asks = (what: keyof MissionStage) => new Set(Object.keys(phases).filter((step) => stageOf(step)[what]));
+  assert.deepEqual(asks('outside'), listed(body('tables.rs', 'outside')));
+  const stage = body('tables.rs', 'stage');
+  for (const [theirs, ours] of [
+    ['heavy', 'heavy'],
+    ['heavy_inbound', 'heavyInbound'],
+    ['heavy_landed', 'heavyLanded'],
+    ['field_support', 'fieldSupport'],
+    ['relay', 'relay'],
+    ['strafe', 'strafe'],
+    ['mounted', 'mounted'],
+    ['in_person', 'inPerson'],
+  ] as const) {
+    const steps = new RegExp(`\\b${theirs}: matches!\\(self, ([^)]+)\\)`).exec(stage)?.[1];
+    assert.deepEqual(asks(ours), listed(steps ?? ''), theirs);
+  }
+});
 
 test("the intro's tables cover its steps, and a mission's own", () => {
   assert.equal(Object.keys(phases).length, 36);

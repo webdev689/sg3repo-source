@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { body } from '../../../shared/rustForTests.ts';
 import type { Commanders } from '../platform/messages.ts';
-import { commanderOf } from './commanderSelect.ts';
+import { commanderOf, KEPT_AT } from './commanderSelect.ts';
 import { controls, hear } from './controls.ts';
 import { fileOf, key, LOOK, padOf, runAt, scene, shellAt, VIEW } from './shellForTests.ts';
 
@@ -59,12 +60,10 @@ test("a file says its commander's name, look and checkpoint; one the rules would
   for (const file of [null, 'null', '{broken', '7', '{}', '{"alias":"a","save":"breach","look":{}}'])
     assert.equal(commanderOf(file), null, String(file));
   assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: 'toString' })), null);
-  // One kept at the intro's old ending resumes at the cut ring: its slot must not look empty.
-  for (const [kept, now] of [
-    ['extract', 'repair'],
-    ['commission', 'boarding'],
-  ])
-    assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: kept }))?.save, now);
+  // One kept at the intro's old ending resumes at the cut ring, as the rules read it: its slot must not look empty.
+  const read = [...body('steps.rs', 'saved_at').matchAll(/"(\w+)" => "(\w+)"/g)].map(([, kept, now]) => [kept!, now]);
+  assert.deepEqual(KEPT_AT, Object.fromEntries(read));
+  for (const [kept, now] of read) assert.equal(commanderOf(JSON.stringify({ ...fileOf(), save: kept }))?.save, now);
 });
 
 test('the title start shows the four slots, whose they are, and the chosen commander dressed', async () => {

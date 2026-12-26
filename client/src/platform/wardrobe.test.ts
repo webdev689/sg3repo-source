@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { lookOf, wardrobeOf } from './wardrobe.ts';
+import { body } from '../../../shared/rustForTests.ts';
+import { lookOf, officer, wardrobeOf } from './wardrobe.ts';
 
 const look = { face: 0, skin: 2, hair: 1, color: 1, beard: 1, headset: 2, outfit: 1 };
 
@@ -18,4 +19,9 @@ test('a commander has the outfit they start in, no hat, and what they bought', (
   assert.deepEqual(lookOf(soldier), { ...look, headset: 0, outfit: 4 });
   assert.deepEqual(lookOf(officer), { ...look, headset: 0, outfit: 0 });
   assert.deepEqual(lookOf({ ...officer, wardrobe: { headset: 0b0100, outfit: 0b10 } }), look);
+});
+
+test("the checkpoints a commander is an officer from are the rules'", () => {
+  const theirs = [...body('steps.rs', 'officer').matchAll(/Step::(\w+)/g)].map(([, step]) => step!.toLowerCase());
+  assert.deepEqual([...officer].sort(), theirs.sort());
 });
