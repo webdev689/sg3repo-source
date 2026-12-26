@@ -41,10 +41,10 @@ const capitals: Record<string, number[]> = {
 
 const cream = '#ffebc2';
 const stockLabels = {
-  black: 'THROWABLES',
-  convenience: 'UTILITIES',
+  black: 'WEAPONS • PARTS',
+  convenience: 'KITS • COSMETICS',
   armory: 'PLEDGE REQUIRED',
-  tailor: 'OUTFITS • GLYPHS',
+  tailor: 'MATERIALS • TRADE',
 };
 function label(pen: Pen, text: string, x: number, y: number, scale: number, color: string, pitch = scale) {
   pen.fillStyle = color;
@@ -137,7 +137,7 @@ function fascia(pen: Pen, id: MarketId) {
       }
       for (const x of [48, 187]) paint(accent, x, 29, 18, 1);
       label(pen, name.split(' ')[0]!, 126, 7, 2, mid);
-      label(pen, 'MARKET • ' + stock, 126, 26, 1, cream);
+      label(pen, stock, 126, 26, 1, cream);
       break;
     case 'armory':
       // Structural blue plate with the outline of a pair of caliper jaws.
@@ -312,18 +312,39 @@ export function marketSigns(pen: Pen, tex: City['tex']) {
       if (id === 'black' || id === 'convenience') shelves(pen, id);
       else if (id === 'armory') rack(pen);
       else {
-        enamel(pen)(finish[id][0], 0, 0, w, h);
-        crest(pen, id, w / 2, 29, finish[id][3]);
+        const paint = enamel(pen);
+        const [base, mid, trim, accent] = finish[id];
+        paint(base, 0, 0, w, h);
+        paint(mid, 4, 4, w - 8, 36);
+        for (const y of [3, 40, h - 6]) paint(accent, 4, y, w - 8);
+        label(pen, 'SALVAGE', 50, 16, 2, cream);
+        label(pen, 'EXCHANGE', 171, 16, 2, cream);
+        crest(pen, id, w / 2, 22, accent);
+        // Sorted ingots and tagged cases behind the scales.
+        for (let row = 0; row < 2; row++) {
+          const shelf = 80 + row * 36;
+          for (let col = 0; col < 6; col++) {
+            const left = 7 + col * 35;
+            const tint = [accent, '#e09369', '#be92ff'][Math.floor(col / 2)]!;
+            paint(mid, left, shelf - 25, 33, 25);
+            paint(tint, left, shelf - 24, 33, 3);
+            paint(trim, left + 4, shelf - 21, 25, 16);
+            paint(base, left + 7, shelf - 18, 19, 9);
+            paint(tint, left + 10, shelf - 15, 13, 3);
+            paint(cream, left + 23, shelf - 19, 5, 3);
+          }
+          paint(trim, 4, shelf, w - 8, 3);
+        }
       }
     });
   }
   // The narrow service walk behind both rows has its own set of signs.
   const changes: Record<string, string> = {
-    NURSERY: 'SUPPLIES',
-    BAKEHOUSE: 'ORDNANCE',
+    NURSERY: 'MARKET',
+    BAKEHOUSE: 'BLACK MARKET',
     'OVEN 01': 'LOCKER',
     COMPRESSOR: 'ARMORY',
-    'FILTER EXCHANGE': 'TAILOR',
+    'FILTER EXCHANGE': 'PAWN',
   };
   for (const [key, rect] of Object.entries(tex)) {
     const name = changes[key.split('|')[0]!];
@@ -400,13 +421,13 @@ function rack(pen: Pen) {
 
 function fittings(pen: Pen, art: CounterArt) {
   const paint = enamel(pen);
-  const [base, mid, trim, accent] = finish.tailor;
+  const [base, mid, trim, accent] = finish.convenience;
   paint(base, 0, 0, 224, 128);
   for (const [i, name] of [art.uniform, art.emblem].entries()) {
     const centre = 57 + i * 110;
     const left = centre - 51;
     paint(mid, left, 9, 102, 105);
-    for (let x = left + 4; x < left + 99; x += 6) paint('#633956', x, 9, 2, 102);
+    for (let x = left + 4; x < left + 99; x += 6) paint('#286461', x, 9, 2, 102);
     for (const x of [left, left + 100]) paint(trim, x, 9, 2, 105);
     paint(base, left + 3, 19, 96, 15);
     paint(accent, left + 3, 18, 96);
@@ -428,9 +449,9 @@ function fittings(pen: Pen, art: CounterArt) {
   }
 }
 
-// Only the Tailor's small back panel changes at rollover.
+// Only the Market's small back panel changes at rollover.
 export function refreshDisplays(queue: GPUQueue, atlas: GPUTexture, tex: City['tex'], art: CounterArt) {
-  const panelRect = tex['market.back' + counters.indexOf('tailor')];
+  const panelRect = tex['market.back' + counters.indexOf('convenience')];
   if (!panelRect) return;
   const [x, y, w, h] = panelRect;
   const board = new OffscreenCanvas(w, h);

@@ -3,7 +3,8 @@
 mod common;
 
 use common::field::{ALLOY, CASE, DOCK, EXIT, LANDING, SHARDS, kits, land, orders};
-use common::{IDLE, PLAIN, SEED, file, ticks};
+use common::{FIRE, IDLE, PLAIN, SEED, file, ticks};
+use mission::armory::Loadout;
 use mission::json::{Value, parse};
 use mission::operation::Operation;
 use mission::soldier::Soldier;
@@ -24,9 +25,17 @@ fn squad() -> Run {
 
 /// The same on the mission `seed` makes.
 fn squad_from(seed: u32) -> Run {
+    mission(seed, false)
+}
+
+fn mission(seed: u32, fitted: bool) -> Run {
     let mut land = land(&[]);
     let operation = Operation::read(&orders(1), &mut land).expect("a sortie");
-    let commander = |gun| Commander { profile: file("Kestrel", Some(gun)), options: PLAIN, kit: None };
+    let commander = |gun| Commander {
+        profile: file("Kestrel", Some(gun)),
+        options: PLAIN,
+        kit: fitted.then(|| Loadout::new(gun, 0, 0).expect("a carbine")),
+    };
     let commanders = vec![commander(Gun::Crimson), commander(Gun::Jovian)];
     let mates = vec![(0, kits(1)[0])];
     Run::company(
@@ -260,4 +269,67 @@ fn nobody_out_leaves_everyone_behind_and_the_last_to_fall_stood_alone() {
     assert_eq!(soldier(&run, 2).get("lastStand"), Some(&Value::Bool(true)));
     assert_eq!(soldier(&run, 0).get("lastStand"), Some(&Value::Bool(false)));
     assert_eq!(result(&run).get("won"), Some(&Value::Bool(false)));
+}
+
+#[test]
+fn only_committed_primary_rounds_count_against_the_correct_deployment_pad() {
+    let mut run = mission(SEED, true);
+    play(&mut run, 1., [IDLE; 2]);
+    let shots = |run: &Run, pad| number(&soldier(run, pad), "shots") as u32;
+    let rounds = |run: &mut Run| run.seen_by(1, |run| run.rounds(Gun::Jovian).unwrap());
+    let before = rounds(&mut run);
+    play(&mut run, 0.5, [IDLE, FIRE]);
+    let spent = before - rounds(&mut run);
+    assert!(spent > 0 && spent < 30, "the trigger was held for thirty ticks");
+    assert_eq!([0, 1, 2].map(|pad| shots(&run, pad)), [0, spent, 0]);
+    play(&mut run, 0.5, [FIRE, IDLE]);
+    assert!(shots(&run, 0) > 0);
+    assert_eq!(shots(&run, 1), spent);
+    let target = run.spawn(Kind::Husk, 4., 125., 0.);
+    let foe = &mut run.host[target];
+    (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (9000, 1e6, 1e6, 1., 1.);
+    play(&mut run, 4., [IDLE; 2]);
+    assert!(shots(&run, 2) > 0, "an NPC's gun belongs to its own pad");
+    assert_eq!(shots(&run, 1), spent);
+    let mut starter = squad();
+    play(&mut starter, 1., [FIRE; 2]);
+    assert_eq!([0, 1].map(|pad| shots(&starter, pad)), [0; 2]);
+}
+
+#[test]
+fn each_seat_is_paid_the_lots_it_saw_and_took_once() {
+    let mut run = squad_from(WITH_SHARDS);
+    let preview = |run: &mut Run, seat, kind: &str| {
+        let state = parse(&run.seen_by(seat, |run| run.state_json())).unwrap();
+        let Some(Value::Array(finds)) = state.get("sortie").and_then(|job| job.get("finds")) else { panic!() };
+        let find = finds.iter().find(|row| row.get("kind").and_then(Value::text) == Some(kind)).unwrap();
+        number(find, "seed") as u32
+    };
+    let paid = |run: &Run, seat: usize| {
+        let report = result(run);
+        let Some(Value::Array(caches)) = report.get("caches") else { panic!() };
+        let Value::Array(own) = &caches[seat] else { panic!() };
+        own.iter()
+            .map(|one| (one.get("kind").and_then(Value::text).unwrap().to_owned(), number(one, "seed") as u32))
+            .collect::<Vec<_>>()
+    };
+    let alloy = [0, 1].map(|seat| preview(&mut run, seat, "alloy"));
+    let case = preview(&mut run, 1, "weapon");
+    assert_ne!(alloy[0], alloy[1]);
+    assert!(paid(&run, 0).is_empty() && paid(&run, 1).is_empty());
+    put(&mut run, 0, ALLOY);
+    put(&mut run, 1, CASE);
+    play(&mut run, 0.2, [USE; 2]);
+    assert!(paid(&run, 0).is_empty() && paid(&run, 1).is_empty());
+    play(&mut run, 1., [USE; 2]);
+    let one = paid(&run, 0);
+    let two = paid(&run, 1);
+    assert_eq!(one, vec![("alloy".to_owned(), alloy[0])]);
+    assert_eq!(two.len(), 2);
+    assert!(two.contains(&("alloy".to_owned(), alloy[1])) && two.contains(&("weapon".to_owned(), case)));
+    play(&mut run, 0.1, [IDLE; 2]);
+    play(&mut run, 1., [USE; 2]);
+    assert_eq!(paid(&run, 1), two);
+    let mut replay = squad_from(WITH_SHARDS);
+    assert_eq!(preview(&mut replay, 1, "weapon"), case, "the same mission on reconnect");
 }

@@ -12,7 +12,7 @@ import { CrewBooks } from './crewBook.ts';
 
 const alias = 'Mariner';
 const { primary } = crewKeys(alias);
-const order: CrewOrder = { desk: 'market', id: 'black', order: { revision: '1', key: 'throwable/Frag' } };
+const order: CrewOrder = { desk: 'market', id: 'convenience', order: { revision: '1', key: 'throwable/Frag' } };
 
 test('online the crew is only what the accounts said for that commander, and an order goes to them', async () => {
   const sent: Choice[] = [];
@@ -82,9 +82,9 @@ test("alone an order is done in this browser's storage, with nothing asked of th
   });
   syncCrew(open, { alias, faction: 'Jovian', earned: 300 });
   const book = new CrewBooks(() => assert.fail('nothing to ask')).book({ alias, localCrew: true }, 0, open);
-  const shop = () => marketDesk(book.open, alias, 'black');
+  const shop = () => marketDesk(book.open, alias, 'convenience');
   const { revision, items } = shop();
-  await book.ask({ desk: 'market', id: 'black', order: { revision, key: marketKey(items[0]!.item) } });
+  await book.ask({ desk: 'market', id: 'convenience', order: { revision, key: marketKey(items[0]!.item) } });
   assert.equal(shop().items[0]!.owned, 1);
   await assert.rejects(book.ask(order), /changed/);
 });

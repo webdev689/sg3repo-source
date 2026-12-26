@@ -1,8 +1,12 @@
 // The local portable save stays in the commander's original Studio slot. Check
 // every relationship the desk uses before allowing a write, including loans.
+import { validateCargo } from './cargo.ts';
+import { readMods } from './weaponKit.ts';
+import { validCaches } from './fieldCargo.ts';
 import { commandRecord } from './commandRecord.ts';
 import { paced } from './crewPace.ts';
 import { masteryLevels } from './mastery.ts';
+import { validTrade } from './marketLimits.ts';
 import { presetId } from './marketBanners.ts';
 import { factions } from './portrait.ts';
 import { attireFrom, defaults, style } from './look.ts';
@@ -81,6 +85,9 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
   check(!invalidCount(market.patches) && !invalidCount(market.lastPurchase, 8640000000000000 - 1));
   check(market.frags === undefined || !invalidCount(market.frags));
   check(market.pouch === undefined || market.pouch === true);
+  check(market.sling === undefined || market.sling === true);
+  check(market.case === undefined || market.case === true);
+  check(validTrade(market.trade, market.lastPurchase));
   check(market.patch === undefined || market.patch === 1 || market.patch === 2);
   const { glyphs, outfits, weapons } = market;
   check(Array.isArray(glyphs) && glyphs.every((id) => presetId(id) > 0) && new Set(glyphs).size === glyphs.length);
@@ -121,6 +128,8 @@ function validate(crew: Roster, commander: string) {
   check([crew.banked, crew.shards, crew.found].every((count) => count === undefined || !invalidCount(count)));
   check(crew.gunSerial === undefined || !invalidCount(crew.gunSerial, serialLimit));
   check(crew.recruitDay === undefined || !invalidCount(crew.recruitDay, 100000000));
+  if (crew.recruitRefreshDay !== undefined)
+    check(crew.faction && crew.recruitDay !== undefined && !invalidCount(crew.recruitRefreshDay, crew.recruitDay));
   check(
     row(crew.mastery) &&
       Object.values(crew.mastery).every((value) => !invalidCount(value)) &&
@@ -160,8 +169,12 @@ function validate(crew: Roster, commander: string) {
       check(gun.standard && !gun.loan && crew.soldiers.some((person) => person.id === gun.issuedTo && !person.loan));
     if (gun.loan || gun.loanTo !== undefined)
       check(gun.loan && crew.soldiers.some((person) => person.id === gun.loanTo && person.loan === true));
+    check(gun.purchased === undefined || gun.purchased === true);
+    check(readMods(gun));
     guns.set(gun.id, gun);
   }
+  check(validateCargo(crew));
+  for (const report of crew.reports) check(report.caches === undefined || validCaches(report.caches));
   validateMarket(crew, guns);
   const assigned = new Set<string>();
   for (const member of active) {

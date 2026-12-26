@@ -141,9 +141,9 @@ test('market lamps rise with their cord and the roof reuses only the nursery spr
   assert.ok(steam?.pts.every(([x, y, z]) => x < -15 && y > 3.9 && z < 0));
 });
 
-test('the Black Market presents the three capped frags and the Armory keeps the two strapped cases sealed', () => {
+test('the Market presents the three capped frags and the Armory keeps the two strapped cases sealed', () => {
   const { city } = market();
-  for (const id of ['black', 'armory'] as const) {
+  for (const id of ['black', 'convenience', 'armory'] as const) {
     const mesh = new DistrictMesh(city, counters.indexOf(id), () => [0, 0, 1, 1], true);
     furnishCounter(mesh, id);
     const points = mesh.finish();
@@ -159,7 +159,7 @@ test('the Black Market presents the three capped frags and the Armory keeps the 
       if (points[i + 4] === 1 && height === Math.fround(1.583)) capVertices++;
       if (points[i + 11] === glow && points[i + 3] === -1 && Math.abs(points[i]!) < 15.7) latchVertices++;
     }
-    assert.equal(capVertices / 6, id === 'black' ? 3 : 0, id);
+    assert.equal(capVertices / 6, id === 'convenience' ? 3 : 0, id);
     assert.equal(latchVertices / 6, id === 'armory' ? 4 : 0, id);
   }
 });

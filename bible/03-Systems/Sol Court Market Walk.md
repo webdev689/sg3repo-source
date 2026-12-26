@@ -7,6 +7,7 @@ code:
   - client/src/game/vesselHud.ts
   - client/src/gpu/marketStalls.ts
   - shared/crew/marketDesk.ts
+  - shared/crew/marketStock.ts
 ---
 # Sol Court Market Walk
 
@@ -70,10 +71,10 @@ Keep the memorial in sight from Arrivals. High Market's two rows face each other
 
 | Row | Seller | Goods |
 | --- | --- | --- |
-| West, north stall | Ada Pell, Black Market | Throwables: the Frag pouch |
-| West, south stall | Jun Heron, Convenience Market | Field utilities |
+| West, north stall | Ada Pell, Black Market | Daily weapons and attachments, occasional weapon skins |
+| West, south stall | Jun Heron, Market | Utilities, throwables, a daily outfit and a banner glyph |
 | East, north stall | Tal Beck, Armory | Two daily models from the pledged foundry, both variants of each |
-| East, south stall | Noa Rae, Tailor | One Commander outfit and one banner glyph each day |
+| East, south stall | Noa Rae, Pawn | Upgrade materials, trades and salvage sales |
 
 ## From the square to each faction
 
@@ -112,13 +113,13 @@ fallen leaves lie flat on the pavement, and none changes brightness as the view 
 `gpu/marketFronts.ts` builds the roofs, signs and approaches on those same counters. From the memorial,
 look for four different silhouettes under the raised string lights.
 
-- The Black Market has a ribbed freight shutter, grenade sign, a tray of frags and yellow hazard stripes.
+- The Black Market has a ribbed freight shutter, a locker sign, scopes on stands and yellow hazard stripes.
   Steam rises from the exhaust.
-- The Convenience Market has an illuminated cross, a supply counter and rooftop planters. Only the three
-  nursery nozzles mist the plants.
+- The Market has an illuminated cross, capped Frags and daily outfit and glyph samples. Only the three
+  nursery nozzles mist the rooftop planters.
 - The Armory has a brass anvil on the gantry. Follow the blue and gold chevrons to the vise and task lights.
-- The Tailor has shears above a peaked canopy. `gpu/marketDrapery.ts` folds the cloth around the
-  brass tiebacks, leaving the daily outfit and glyph visible from the runner.
+- Pawn has a balance sign, stacked bars and wire spools on a scale. The peaked canopy retains the cloth
+  and brass tiebacks from `gpu/marketDrapery.ts`.
 
 Walk up to each counter from both sides and check the seller's prompt. Keep the gap between shops open.
 The coloured deck markings lie flat and the overhead fittings stay clear of the player and the moving crowd.
@@ -201,7 +202,7 @@ it. Buying opens a separate confirmation showing what it brings, its cost and wh
 control at the original position. The sale never changes the active loadout or the commander's appearance.
 
 `shared/crew/market.ts` binds the seller to the shop. `shared/crew/marketStock.ts` supplies the scene, the page
-and the local order check. The Armory and Tailor change together at midnight UTC. A change updates the
+and the local order check. Daily stock and trade limits reset at midnight UTC. A change updates the
 greeting, closes any stale confirmation and refreshes the shelf. The starter uniform, starter glyph,
 duplicate Envoy slot and support weapon stay out of the daily selection.
 
@@ -210,18 +211,26 @@ Each day he offers two distinct models from the pledged foundry's R5 catalog, bo
 All ten model pairings appear once in ten days. The active weapon, district and earlier purchases never
 select the rack. The order check reads the saved pledge and the current UTC selection again.
 
-The Black Market sells the Frag pouch and the Convenience Market the two better grades of Medpatch, to any commander,
-once each and for every mission after ([[The Economy]]). They use the same items and artwork as the Starfarer's throw
-and utility slots.
+The Black Market offers two weapons from the pledged foundry, one copy of each per crew. Inspect shows
+the same archetype, rarity and traits the buyer receives. Four graded attachments rotate daily, even
+without a pledge. Every third day one single-use weapon skin joins the rack.
 
-`game/courtSamples.ts` supplies the Tailor's public samples. Stage the four original homecoming images
+The Market sells permanent crew supplies. Utilities include two Medpatch grades and the Medpatch case.
+Throwables include the Frag pouch and sling. The Cosmetics tab pairs one outfit with a daily banner glyph.
+
+Pawn sells limited stock of each material grade. Trade exchanges lower grades for higher ones. Sell loot
+shows salvage in vessel storage and pays for the selected stack in full. Items in recruits' packs stay
+with them. The purchase and trade limits are separate and persist across visits.
+
+`game/courtSamples.ts` supplies the Market's public samples. Stage the four original homecoming images
 and scene, Commander v5 rig and skins, the R5 catalog and Pause v2 unframed glyph sheet from
-[[Checking the Stargrim Builds]]. The Commander rig draws the outfit sample. The Armory loads the
-catalog only when a pledged commander opens the counter.
+[[Checking the Stargrim Builds]]. The Commander rig draws the outfit sample. The Armory and Black Market
+load the catalog when a pledged commander opens the counter.
 
-`shared/crew/marketDesk.ts` uses the same crew, balances and save validation as recruitment. The Tailor takes Shards and
-the other three take Credits, at the prices in [[The Economy]]. Inspection creates no record. Confirming rechecks the
-commander, stock, pledge, balance and ownership. A second submission of the same receipt cannot charge the crew again.
+`shared/crew/marketDesk.ts` uses the same crew, balances and save validation as recruitment. Cosmetics cost
+Shards. Other purchases cost Credits at the prices in [[The Economy]]. Inspection creates no record.
+Confirming rechecks the commander, stock, pledge, balances, ownership and any daily limits. Submitting
+the same receipt twice cannot charge the crew or sell the same salvage twice.
 
 The crew's armory takes every frame of the pledged foundry, its handguns among them. Those purchases become unassigned
 guns with serials, and a handgun bought before the armory took them becomes one at the crew's next purchase or change.
@@ -230,8 +239,8 @@ Purchased glyphs join the Commander picker alongside existing awards. A commande
 ([[A Commander Starts With One Outfit, and No Other Is Unlocked]]), no headwear
 ([[Headwear Is N-A Until Some Is Purchased]]), and what their saved file's `wardrobe` says they bought. The rules refuse
 any other piece. The accounts add the outfits a crew bought as they load its commander's save (`dressed`, `crews.ts`),
-so one can be worn from the next time the player joins; played alone, a bought outfit still opens nothing. The Tailor
-does not sell the two uniforms a commander is issued, nor headwear. `page/commanderWardrobe.ts` draws the Commander ID's
+so one can be worn the next time the player joins. Playing alone leaves a bought outfit locked. The Market
+excludes the two issued uniforms and headwear. `page/commanderWardrobe.ts` draws the Commander ID's
 racks. A locked piece can be tried on, never worn.
 
 Online the counters work as they do alone, on the crew the accounts keep ([[Accounts]]). `shared/crew/crewOrder.ts`
@@ -294,5 +303,4 @@ Keep holding through arrival, then release and hold again. Only the fresh hold s
 
 - Recruiting and buying online were tried on one machine: a Starfarer hired in a local browser on a software GPU, with
   local rooms and accounts, and the Frag pouch and a Medpatch grade bought at the counters' own screens in a page
-  outside the game. How either goes at the Armory and the Tailor, with a pad or a finger, in Safari or in the live game,
-  no one has said.
+  outside the game. The updated stalls still need live checks with a gamepad, touch controls and Safari.

@@ -10,8 +10,8 @@ export const finish = {
 // The desk badge and the public face of each counter share these eleven-pixel
 // insignia. Each row runs from the low bit on the left to bit ten on the right.
 export const marks: Record<MarketId, readonly number[]> = {
-  black: [960, 1120, 1120, 1008, 112, 508, 886, 1911, 886, 508, 112],
+  black: [248, 136, 1022, 1787, 1539, 2047, 1787, 1193, 1365, 1025, 2047],
   convenience: [248, 136, 1022, 2047, 1935, 1935, 1539, 1935, 1935, 2047, 1022],
   armory: [32, 112, 248, 248, 0, 248, 763, 2047, 1022, 508, 248],
-  tailor: [1025, 514, 260, 136, 80, 32, 476, 594, 594, 594, 396],
+  tailor: [32, 112, 1022, 292, 682, 1193, 2015, 494, 32, 248, 508],
 };

@@ -1,4 +1,5 @@
 // The crew console as the player works it: a Starfarer and a weapon chosen, and the weapon handed to them.
+import { openWorkshop } from './workshopDesk.ts';
 import { type GearBoard, gearDesk } from '../../../shared/crew/gearDesk.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { type Quarters, quarters, type QuartersOrder } from '../../../shared/crew/quarters.ts';
@@ -83,6 +84,46 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
       button.onclick = () => issue(button.dataset['utility'] as Utility);
     const equip = listing.querySelector<HTMLButtonElement>('#cnEquip');
     if (equip) equip.onclick = hand;
+    const bench = listing.querySelector<HTMLButtonElement>('#cnWorkshop');
+    if (bench)
+      bench.onclick = () => {
+        const show = listing.querySelector<HTMLDialogElement>('#wk')!;
+        openWorkshop(
+          show,
+          board!,
+          book!,
+          gun,
+          who,
+          async (order) => {
+            let next: GearBoard | null = null;
+            await carry({ desk: 'workshop', order }, () => {
+              read();
+              next = board;
+              sound('menu.wear');
+            });
+            if (!next) throw Error('Reopen the workshop to check stock.');
+            return next;
+          },
+          (chosenGun, pack) => {
+            read();
+            gun = chosenGun;
+            if (pack) who = pack;
+            present('#cnWorkshop');
+          },
+        );
+      };
+    const dossier = listing.querySelector<HTMLDialogElement>('#sfGunCard');
+    if (bench && dossier) {
+      const change = document.createElement('button');
+      change.className = 'evPrimary';
+      change.type = 'button';
+      change.textContent = 'Open workshop';
+      change.onclick = () => {
+        dossier.close();
+        bench.click();
+      };
+      dossier.querySelector('.sfGunFile')?.append(change);
+    }
     const master = listing.querySelector<HTMLButtonElement>('#cnMaster');
     if (master) master.onclick = raise;
     const bunk = life.bunks.find(({ id }) => id === who);

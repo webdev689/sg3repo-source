@@ -1,11 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { archetypeName, FOUNDRY_MODELS } from '../../../shared/armory.ts';
+import { lootTier } from '../../../shared/loot.ts';
+import { itemName } from '../../../shared/crew/cargo.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { inspectRecruitBoard, type RecruitFaction } from '../../../shared/crew/recruitDesk.ts';
 import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
-import { applicants, confirmation, deskTime, envoyStage, greeting, recruitmentLabel } from './envoyPanel.ts';
+import {
+  applicants,
+  confirmation,
+  deskTime,
+  envoyStage,
+  greeting,
+  recruitmentLabel,
+  refreshConfirmation,
+} from './envoyPanel.ts';
 
 /** A hall as a commander with no crew finds it. */
 const browse = (commander: string, faction: RecruitFaction, now: number) =>
@@ -110,4 +121,37 @@ test('a conversation shows the current line and advances only through the availa
   assert.match(greeting(data, 0), /1\/2/);
   assert.match(greeting(data, 1), /2\/2/);
   assert.equal(greeting({ ...data, lines: ['A & B'] }, 0), '<span>A &amp; B</span>');
+});
+
+test('the hall and payment prompt both show the issued frame and each attachment grade', () => {
+  const list = browse(data.commander, 'Jovian', day);
+  const board = { ...list, pledge: list.faction };
+  const person = board.candidates.find((candidate) => Object.keys(candidate.kit.attachments).length > 0)!;
+  const { kit } = person;
+  const sheet = applicants(board, board.candidates.indexOf(person));
+  for (const html of [sheet, confirmation(board, person)]) {
+    assert.ok(html.includes(lootTier(kit.rarity) + ' ' + FOUNDRY_MODELS[person.faction][0]));
+    assert.ok(html.includes(archetypeName(kit.archetype)));
+    for (const part of Object.values(kit.attachments))
+      assert.ok(html.includes(lootTier(part.tier) + ' ' + itemName(part.item)));
+  }
+});
+
+test('only the pledged hall offers a daily redraw and the confirmation names the protected candidate', () => {
+  const list = browse(data.commander, 'Jovian', day);
+  const kept = list.candidates[1]!;
+  const board = { ...list, pledge: list.faction, pinned: kept.id, canRefresh: true };
+  assert.doesNotMatch(applicants(list, 0), /evRefresh/);
+  const now = applicants(board, 0);
+  assert.match(now, /id="evRefresh"/);
+  assert.match(now, /Refresh 1\/1/);
+  const dialog = refreshConfirmation(board);
+  assert.ok(dialog.includes(kept.call + ' stays pinned.'));
+  assert.match(dialog, /midnight UTC/);
+  assert.match(dialog, /evCancel/);
+  assert.match(dialog, /data-pay="refresh"/);
+  const spent = { ...board, canRefresh: false };
+  assert.match(applicants(spent, 0), /id="evRefresh"[^>]*disabled/);
+  assert.equal(refreshConfirmation(spent), '');
+  assert.equal(refreshConfirmation({ ...board, pledge: 'Dorset' }), '');
 });

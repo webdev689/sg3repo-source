@@ -1,5 +1,6 @@
 // Armory v13 R5 gunThird. Use the room's shot and reload clocks for both
 // the animated crew sprite and the world-space tracer attachment.
+import { artSight } from '../../platform/armory.ts';
 import { clock, equip } from '../arms/firearmMotion.ts';
 import { guns } from '../arms/guns.ts';
 import type { Run } from '../run.ts';
@@ -13,7 +14,8 @@ export function actorKey(gun: string | null, armory?: Run['armory']) {
   const selected = equip(gun, armory);
   const weapon = selected?.weapon ?? guns[gun]?.name;
   if (!weapon) return;
-  const option = weapon === 'Marshal' && selected?.mag === 9 ? 1 : (selected?.sight ?? 0);
+  const quickdraw = selected?.tuning ? selected.variant === 9 : selected?.mag === 9;
+  const option = weapon === 'Marshal' && quickdraw ? 1 : artSight(selected);
   return weapon + '/' + option;
 }
 
@@ -37,6 +39,7 @@ export function actorPose(
     gun,
     key,
     atlas,
+    finish: arm?.skin,
     clip,
     index,
     dir,

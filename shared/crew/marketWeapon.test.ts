@@ -94,7 +94,7 @@ test('only the linked serial supplies upgrades, level XP and permanent perk orde
   const base = Object.freeze({ name: 'Auto', damage: 10, rpm: 780, range: 18, reload: 1.5, mag: 36, capacity: 600 });
   assert.deepEqual(marketStats(base, copy), {
     name: 'Auto',
-    damage: 11.6,
+    damage: 12.1,
     rpm: 811.2,
     range: 18.72,
     reload: 1.5 / 1.04,
@@ -137,7 +137,7 @@ test('invalid roll, XP or allocation never borrows preview values or exposes raw
   const crew = read();
   for (const change of [
     { level: 21 },
-    { xp: 1000 },
+    { xp: 1001 },
     { rarity: 2, perks: ['Field Medic'] },
     { rarity: 1, perks: ['Red Planet'] },
     { rarity: 2, perks: ['Red Planet', 'Withdrawal'] },

@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import { minute, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
-import type { Paid } from '../rooms/missionPay.ts';
+import { countCargo } from '../../shared/crew/cargo.ts';
+import { contents } from '../../shared/crew/fieldCargo.ts';
+import { payOf, type Paid } from '../rooms/missionPay.ts';
 import { accounts } from './accountsForTests.ts';
 import { crewOf } from './crews.ts';
 import { type Earnings, pay } from './earnings.ts';
@@ -202,4 +204,73 @@ test('a commander from before there was a haul is paid as any other', async () =
   await save({ alias: 'Mariner', pledge: 'Jovian' });
   await pays(mission('m1'));
   assert.deepEqual((await read()).haul, { bank: { credits: 100, alloy: 10 }, paid: [100, 10] });
+});
+
+test('room lots and primary fire reach the account once after reconnect, including a late room retry', async () => {
+  const { pays, crew } = await world();
+  const before = await crew();
+  const lead = before.soldiers[0]!;
+  const planned = {
+    at: 'kestrel/high-kite',
+    kind: 'open',
+    level: 1,
+    drop: null,
+    day: 20_000,
+    won: 0,
+    cause: null,
+  } as const;
+  const team = [{ id: lead.id, call: lead.call, name: lead.name, held: lead.weapon, seat: 0 }];
+  const first = [
+    { kind: 'weapon', seed: 13 },
+    { kind: 'alloy', seed: 17 },
+  ] as const;
+  const flight = (n: number, starts = 3 * n) => {
+    const result = {
+      primary: true,
+      won: true,
+      credits: [0],
+      alloy: 2,
+      shards: 0,
+      weapons: n ? [] : [0],
+      caches: [n ? [] : first],
+      team: [
+        {
+          status: 'standing',
+          maxHp: 100,
+          damage: 0,
+          downs: 0,
+          kills: 0,
+          lastStand: false,
+          cause: '',
+          rescued: [],
+          shots: 20,
+        },
+      ] as const,
+    };
+    const went = { alias: file.alias, seed: 9, ...flownFor(starts, starts + 2) };
+    return payOf(
+      { planned, team, result, ended: true },
+      { seat: 0, there: true, went },
+      { id: 'field' + n, at: went.until },
+    );
+  };
+  for (let i = 0; i < 5; i++) assert.equal(await pays(flight(i)), true);
+  assert.equal(await pays(flight(0)), true);
+  const home = await crew();
+  assert.equal(home.credits, before.credits + 500);
+  assert.equal(home.guns.length, before.guns.length + 1);
+  assert.equal(home.guns[0]!.xp, 600);
+  assert.equal(home.reports.length, 5);
+  assert.deepEqual(home.reports.at(-1)!.caches, first);
+  for (const { item, tier, count } of first.flatMap(contents)) assert.equal(countCargo(home, item, tier), count);
+  assert.deepEqual(await crew(), home);
+  const again = flight(0);
+  assert.equal(await pays({ ...again, sortie: { ...again.sortie, id: 'overlap' } }), true);
+  const checked = await crew();
+  assert.equal(checked.guns[0]!.xp, 600);
+  assert.deepEqual(checked.cargo, home.cargo);
+  assert.equal(checked.guns.length, home.guns.length);
+  for (let i = 5; i < 10; i++) assert.equal(await pays(flight(i)), true);
+  const capped = await crew();
+  assert.deepEqual([capped.guns[0]!.level, capped.guns[0]!.xp], [1, 1000]);
 });

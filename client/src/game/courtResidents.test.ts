@@ -41,8 +41,12 @@ test('only the four staffed shops in High Market accept trade inquiries', () => 
     const prior = counterLines(seller, midnight - 1);
     const today = counterLines(seller, midnight);
     const stock = marketStock(id, midnight);
-    for (const item of stock.items) assert.ok(today[0]!.includes(item.name));
-    assert.equal(prior[0] === today[0], stock.resetsAt === null);
+    assert.equal(today[0], vendorGreeting(id, stock.items));
+    assert.equal(prior[0], vendorGreeting(id, marketStock(id, midnight - 1).items));
+    if (id === 'convenience' || id === 'black') {
+      assert.ok(stock.items.some((item) => today[0]!.includes(item.name)));
+      assert.notEqual(prior[0], today[0]);
+    }
     assert.equal(seller.lines.length, 1);
     assert.equal(today[1], seller.lines[0]);
   }

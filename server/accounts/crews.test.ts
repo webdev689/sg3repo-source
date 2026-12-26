@@ -50,9 +50,13 @@ async function world(kept: CommanderFile | null = file) {
     const action = { kind: 'hire', revision: board.revision, id: board.candidates[0]!.id, mode } as const;
     return { desk: 'recruit', faction: 'Jovian', action };
   };
-  const buying = (body: unknown, counter: 'black' | 'tailor' = 'black'): CrewOrder => {
-    const shop = marketDesk(page(body), 'Mariner', counter, made.clock.now);
-    return { desk: 'market', id: counter, order: { revision: shop.revision, key: marketKey(shop.items[0]!.item) } };
+  const buying = (body: unknown, kind: 'throwable' | 'outfit' = 'throwable'): CrewOrder => {
+    const shop = marketDesk(page(body), 'Mariner', 'convenience', made.clock.now);
+    return {
+      desk: 'market',
+      id: 'convenience',
+      order: { revision: shop.revision, key: marketKey(shop.items.find(({ item }) => item.kind === kind)!.item) },
+    };
   };
   /** Arms the first aboard with the second's gun. */
   const arming = (body: unknown): CrewOrder => {
@@ -249,12 +253,12 @@ test('an outfit the crew bought is its commander’s to wear as their save loads
     return (await loadSave(deps.database, id, savedGame(0), clock.now))!;
   };
   assert.equal(await load(file), JSON.stringify(file), 'nothing bought, nothing changed');
-  const poor = (await crew(buying((await crew()).body['crew'], 'tailor'))).body;
+  const poor = (await crew(buying((await crew()).body['crew'], 'outfit'))).body;
   assert.match(poor['refused'] as string, /enough Shards/);
   const other = sent({ id: 'other-0', call: 'Vale', name: 'Ivo Moss' });
   const found = { alias: file.alias, credits: 0, alloy: 0, shards: 80, sortie: sortie('m1', [other]) };
   await pay(deps.database, id, savedGame(0), JSON.stringify(found));
-  const bought = (await crew(buying((await crew()).body['crew'], 'tailor'))).body;
+  const bought = (await crew(buying((await crew()).body['crew'], 'outfit'))).body;
   assert.equal(bought['refused'], null);
   const [outfit] = (JSON.parse(bought['crew'] as string) as Roster).market!.outfits;
   const opened = JSON.parse(await load(file)) as CommanderFile;

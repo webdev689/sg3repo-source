@@ -1,4 +1,3 @@
-// One 24-pixel drawing per destination. The Black Market and the Convenience Market show an item off the field HUD.
 import { C, type Painter } from '../mission/arms/painter.ts';
 import type { ItemArt } from '../platform/loot.ts';
 import { counters, type MarketId } from '../platform/market.ts';
@@ -87,33 +86,44 @@ function armory({ box, dot, bevel }: Painter) {
   box(9, 18, 2, 1, C.lip);
 }
 
-function shears({ box, bevel, line, dot }: Painter) {
-  // Steel blades, inset brass pivot and two open finger loops.
-  for (const mirrored of [false, true]) {
-    const mirrorX = (x: number) => (mirrored ? 23 - x : x);
-    for (let i = 0; i < 14; i++) {
-      const x = mirrorX(2 + i),
-        y = 1 + i;
-      const wide = i === 0 ? 0 : i < 4 ? 1 : 2;
-      box(x - wide, y, 2 * wide + 1, 1, C.ink);
-      if (i > 0) dot(x, y, i > 10 ? C.amber : C.cloud);
-      if (wide === 2) {
-        dot(mirrorX(1 + i), y, i > 10 ? C.gold : mirrored ? C.blue : C.ice);
-        dot(mirrorX(3 + i), y, i > 10 ? '#966036' : C.lip);
-      }
+// The pawnbroker's brass balance and pair of suspended trays.
+function balance({ box, bevel, line, dot }: Painter) {
+  bevel(5, 18, 14, 5, 2, C.ink, C.amber);
+  box(7, 19, 10, 1, C.hot);
+  box(9, 4, 6, 15, C.ink);
+  box(10, 5, 4, 13, C.amber);
+  box(10, 5, 1, 12, C.hot);
+  bevel(2, 3, 20, 5, 2, C.ink, C.amber);
+  box(4, 4, 16, 1, C.gold);
+  for (const x of [5, 18]) {
+    for (const direction of [-1, 1]) {
+      line(x, 7, x + direction * 4, 13, C.ink);
+      line(x, 7, x + direction * 3, 13, C.steel);
     }
-    const left = mirrored ? 12 : 1;
-    bevel(left, 13, 11, 10, 4, C.ink, '#9b613d');
-    bevel(left + 1, 14, 9, 8, 3, C.amber, C.gold);
-    bevel(left + 2, 15, 7, 6, 2, '#5f3a30', C.night);
-    line(left + 2, 16, left + 4, 14, C.hot);
-    box(left + 3, 21, 4, 1, '#d99154');
-    dot(left + 8, 18, C.gold);
+    bevel(x - 5, 12, 11, 5, 2, C.ink, C.blue);
+    box(x - 4, 13, 9, 1, C.ice);
+    box(x - 3, 14, 6, 1, C.steel);
   }
-  bevel(9, 8, 6, 6, 2, C.ink, C.amber);
-  box(11, 9, 2, 1, C.hot);
-  box(10, 10, 2, 1, C.gold);
-  dot(12, 11, C.ink);
+  bevel(9, 1, 6, 7, 2, C.ink, C.gold);
+  box(11, 3, 2, 3, C.night);
+  dot(11, 3, C.hot);
+}
+
+// Latches and an orange warning stripe identify bonded goods from the Black Market.
+function locker({ box, bevel, line }: Painter) {
+  bevel(7, 2, 10, 8, 2, C.ink, C.steel);
+  box(9, 5, 6, 3, C.night);
+  bevel(1, 6, 22, 16, 3, C.ink, '#713338');
+  box(2, 8, 20, 3, '#ba4c35');
+  box(2, 10, 20, 1, C.ink);
+  box(4, 7, 16, 1, C.hot);
+  for (const x of [3, 17]) {
+    bevel(x, 8, 4, 11, 1, C.ink, C.steel);
+    box(x + 1, 10, 2, 2, C.gold);
+    box(x + 1, 13, 2, 2, C.lip);
+  }
+  box(7, 13, 10, 6, C.night);
+  for (const x of [8, 11, 14]) line(x, 17, x + 2, 14, C.amber);
 }
 
 // Central square is marked by the suspended solar memorial on the approach from Arrivals.
@@ -177,13 +187,14 @@ function binoculars({ box, bevel, line, dot }: Painter) {
 }
 
 /** The shops whose sign is an item they sell. */
-const wares: Partial<Record<MarketId, ItemArt>> = { black: 'frag', convenience: 'medkit' };
+const wares: Partial<Record<MarketId, ItemArt>> = { convenience: 'medkit' };
 export const cityItem = (target: number): ItemArt | undefined => wares[counters[target - 6]!];
 
 export function citySymbol(pen: Painter, target: number) {
   const shop = counters[target - 6];
   if (shop === 'armory') armory(pen);
-  else if (shop === 'tailor') shears(pen);
+  else if (shop === 'tailor') balance(pen);
+  else if (shop === 'black') locker(pen);
   else if (target === 4) memorial(pen);
   else if (target === 5) binoculars(pen);
   else chart(pen);

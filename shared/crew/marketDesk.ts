@@ -1,19 +1,26 @@
 // A crew owns a single balance of Credits and of Shards. The shop and Commander screens read that same record.
 import type { Foundry } from '../armory.ts';
+import { addCargo, countCargo, itemName, sellable, takeCargo } from './cargo.ts';
+import { marketDay, remaining, reserve } from './marketLimits.ts';
+import { awardGun } from './workshop.ts';
 import { counters, currencyOf, marketKey, priceOf, type MarketId, type MarketItem } from './market.ts';
-import { weaponHolding, type MarketWeapon } from './marketWeapon.ts';
+import { rollTraits } from './weaponKit.ts';
+import { gunRecord, weaponHolding, type MarketWeapon } from './marketWeapon.ts';
 import { stockFor } from './marketStock.ts';
 import { roll } from './recruitIdentity.ts';
-import { newRoster, type Roster } from './recruitRoster.ts';
+import { newRoster, standardRoll, type Roster } from './recruitRoster.ts';
 import { recruitFile, savedMarket, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
-import { suppliesOf } from './supplies.ts';
+import { issueOf, suppliesOf } from './supplies.ts';
 
 export interface MarketOffer {
   item: MarketItem;
   price: number;
   owned: number;
   weapon?: MarketWeapon;
+  /** Current stock in inventory. For exchanges, the number of lower-grade inputs available. */
+  held?: number;
+  remaining?: number;
 }
 export interface MarketBoard {
   pledge: Foundry | null;
@@ -34,19 +41,54 @@ export function localMarketGlyphs(crew: unknown, commander: string): readonly nu
   return savedMarket(crew, commander)?.glyphs.slice() ?? [];
 }
 
-function holding(crew: Roster, item: MarketItem): Pick<MarketOffer, 'owned' | 'weapon'> {
-  const { pouch, patch } = suppliesOf(crew.market);
+const stockSeed = (crew: Roster, variant: number, now: number) =>
+  [crew.seed, Math.floor(now / marketDay), variant].join('/');
+
+function holding(crew: Roster, item: MarketItem, now: number): Pick<MarketOffer, 'owned' | 'weapon' | 'held'> {
+  const supplies = suppliesOf(crew.market);
+  const { pouch, patch } = supplies;
   switch (item.kind) {
     case 'throwable':
-      return { owned: Number(pouch) };
+      return { owned: Number(pouch), held: issueOf({ ...supplies, pouch: true }).frags };
+    case 'reserve':
+      return {
+        owned: Number(!!crew.market?.[item.id]),
+        held:
+          item.id === 'case'
+            ? issueOf({ ...supplies, case: true }).patches
+            : issueOf({ ...supplies, sling: true }).frags,
+      };
     case 'utility':
       // A better grade is issued in place of a lesser one, which is then no use to buy.
-      return { owned: Number(patch >= item.tier) };
+      return { owned: Number(patch >= item.tier), held: issueOf(supplies).patches };
     case 'outfit':
     case 'glyph':
       return { owned: Number(item.owned === true) };
-    case 'weapon':
-      return weaponHolding(crew, item);
+    case 'weapon': {
+      if (!item.roll) return weaponHolding(crew, item);
+      const { tier: rarity, archetype } = item.roll;
+      const perks = rollTraits(stockSeed(crew, item.variant, now), item.id, rarity);
+      const weapon = gunRecord({
+        id: '',
+        history: [],
+        f: item.id,
+        type: item.variant,
+        ...standardRoll(),
+        rarity,
+        archetype,
+        perks,
+        attachments: {},
+      });
+      return { owned: 0, ...(weapon && { weapon }) };
+    }
+    case 'sale':
+      return { owned: 0, held: item.count };
+    case 'exchange':
+      return { owned: 0, held: countCargo(crew, item.cost, 0) };
+    case 'part':
+    case 'skin':
+    case 'material':
+      return { owned: 0, held: countCargo(crew, item.id, item.kind === 'part' ? item.tier : 0) };
   }
 }
 
@@ -58,24 +100,19 @@ function offers(id: MarketId, now: number, crew: Roster): MarketBoard {
     pledge,
     ...(market && { earned: market.glyphs, outfits: market.outfits }),
   });
-  const items: MarketOffer[] = stock.items.map((item) => ({
-    item,
-    price: priceOf(item),
-    ...holding(crew, item),
-  }));
+  const rack = [...stock.items];
+  if (id === 'tailor') {
+    for (const { item, count, credits, shards, tier } of sellable(crew)) {
+      rack.push({ kind: 'sale', id: item, count, credits, shards, tier, name: itemName(item) });
+    }
+  }
+  const items: MarketOffer[] = rack.map((item) => {
+    const left = remaining(market, item, now);
+    return { item, price: priceOf(item), ...holding(crew, item, now), ...(left !== undefined && { remaining: left }) };
+  });
   // Bind the confirmation to the owner, counter, rotation, costs and current
   // holdings. A purchase is reconstructed from fresh stock, never from UI text.
-  const bound = [
-    crew.commander,
-    crew.seed,
-    id,
-    pledge,
-    credits,
-    shards,
-    stock.resetsAt,
-    market?.lastPurchase,
-    items.map((offer) => [marketKey(offer.item), offer.item.name, offer.price, offer.owned, offer.weapon]),
-  ];
+  const bound = [crew.commander, crew.seed, id, pledge, credits, shards, stock.resetsAt, market?.lastPurchase, items];
   const revision = String(roll(JSON.stringify(bound)));
   return { pledge, credits, shards, items, revision, resetsAt: stock.resetsAt };
 }
@@ -96,16 +133,20 @@ export function marketDesk(
   const offer = board.items.find((entry) => marketKey(entry.item) === order.key);
   if (!offer) throw Error('That item is not available here.');
   const item = offer.item;
-  if (id === 'armory' && (item.kind !== 'weapon' || item.id !== crew.faction))
-    throw Error('Only crews pledged to this foundry can buy it.');
+  if (item.kind === 'weapon' && item.id !== crew.faction) throw Error('Only crews pledged to this foundry can buy it.');
   if (offer.owned) throw Error('Already owned.');
   const purse = currencyOf(item),
     left = (crew[purse] ?? 0) - offer.price;
   if (left < 0) throw Error(`Not enough ${purse === 'shards' ? 'Shards' : 'Credits'}.`);
   const stores = (crew.market ??= { version: 1, patches: 0, outfits: [], glyphs: [], weapons: [], lastPurchase: now });
+  reserve(stores, item, now);
+  crew[purse] = left;
   switch (item.kind) {
     case 'throwable':
       stores.pouch = true;
+      break;
+    case 'reserve':
+      stores[item.id] = true;
       break;
     case 'utility':
       stores.patch = item.tier;
@@ -117,11 +158,32 @@ export function marketDesk(
       stores.glyphs.push(item.id);
       break;
     case 'weapon':
-      stores.weapons.push({ foundry: item.id, variant: item.variant });
+      if (item.roll) {
+        const seed = stockSeed(crew, item.variant, now);
+        awardGun(crew, item.variant, item.roll.tier, seed, 'Bought at the Black Market.', item.roll.archetype);
+        crew.guns.at(-1)!['purchased'] = true;
+      } else stores.weapons.push({ foundry: item.id, variant: item.variant });
+      break;
+    case 'sale': {
+      const credits = crew.credits + item.credits * item.count;
+      const shards = (crew.shards ?? 0) + item.shards * item.count;
+      if (!Number.isSafeInteger(credits) || !Number.isSafeInteger(shards)) throw Error('Wallet is full.');
+      takeCargo(crew, item.id, item.tier, item.count);
+      crew.credits = credits;
+      crew.shards = shards;
+      break;
+    }
+    case 'exchange':
+      takeCargo(crew, item.cost, 0, item.amount);
+      addCargo(crew, item.id, 0, 1);
+      break;
+    case 'part':
+    case 'skin':
+    case 'material':
+      addCargo(crew, item.id, item.kind === 'part' ? item.tier : 0, 1);
       break;
   }
   stores.lastPurchase = now;
-  crew[purse] = left;
   file.write(crew);
   return offers(id, now, crew);
 }

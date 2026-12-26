@@ -1,5 +1,5 @@
 use super::*;
-use crate::armory::Loadout;
+use crate::armory::{Loadout, SUPPLY};
 use crate::json::parse;
 use crate::parts::{Action, Options, Status};
 use crate::profile::Profile;
@@ -75,9 +75,9 @@ fn a_gun_keeps_its_perks_through_a_change_of_sight_and_no_other_gun_gains_them()
     let mut run = range(Gun::Dorset, 0, r#""Momentum""#);
     run.act(&Act::Pause);
     run.act(&Act::Armory { foundry: Gun::Dorset, variant: 0, sight: 1 });
-    assert!(run.perk(Perk::Momentum));
+    assert!(run.active_kit().unwrap().perks.has(Perk::Momentum));
     run.act(&Act::Armory { foundry: Gun::Dorset, variant: 3, sight: 0 });
-    assert!(!run.perk(Perk::Momentum));
+    assert!(!run.active_kit().unwrap().perks.has(Perk::Momentum));
 }
 
 #[test]
@@ -231,12 +231,28 @@ fn a_third_kill_in_four_seconds_opens_a_well_that_holds_and_wears_down() {
 fn the_page_is_told_what_each_perk_has_going() {
     let read = |run: &Run| parse(&run.state_json()).unwrap().get("armory").unwrap().clone();
     assert!(read(&range(Gun::Crimson, 0, "")).get("edge").is_none());
-    let mut run = range(Gun::Crimson, 0, r#""Cold Blooded","Red Planet""#);
+    let mut run = range(Gun::Crimson, 0, r#""Cold Blooded""#);
     kill(&mut run);
     run.t += 1.;
     let armory = read(&run);
     let edge = armory.get("edge").unwrap();
     assert_eq!(edge.get("stacks").unwrap().number(), Some(1.));
     assert_eq!(edge.get("killed").unwrap().number(), Some(1.));
+    let mut run = range(Gun::Crimson, 0, r#""Red Planet""#);
+    kill(&mut run);
+    run.t += 1.;
+    let armory = read(&run);
+    let edge = armory.get("edge").unwrap();
     assert_eq!(edge.get("chain"), Some(&Value::Array(alloc::vec![Value::Number(1.)])));
+}
+
+#[test]
+fn a_manifest_cannot_add_an_off_foundry_special_or_exceed_the_legendary_pool() {
+    let specials = r#""Cold Blooded","Red Planet","Withdrawal""#;
+    assert_eq!(armed(Gun::Jovian, 0, specials).perks, Perks::default());
+    let crimson = armed(Gun::Crimson, 0, specials);
+    assert_eq!(crimson.perks.0.count_ones(), 1);
+    assert!(crimson.perks.has(Perk::ColdBlooded));
+    let over = armed(Gun::Dorset, 0, r#""Scavenger","Deadeye","Entrenched","Momentum","Last Reserve""#);
+    assert_eq!(over.perks.0.count_ones(), 4);
 }

@@ -51,10 +51,10 @@ const welcome: Record<RecruitFaction, string> = {
 };
 
 const calls: Record<MarketId, string> = {
-  black: 'Frags are in the marked cases. Check the strap before you clip one on.',
+  black: 'I can find a different sight for that. Take a look in the cases.',
   convenience: 'Mind the seals. If the strip’s gone gray, bring it back.',
   armory: 'I get a new shipment from each foundry every day.',
-  tailor: 'Hold still a second. I’ve got a pin in that cuff.',
+  tailor: 'Put your salvage on the scale. We can settle up in Credits.',
 };
 
 // Ambient chatter stays on the recorded talk track. Look up the day's selection on approach,

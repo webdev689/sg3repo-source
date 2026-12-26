@@ -32,6 +32,7 @@ struct Find {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Finds {
     all: Vec<Find>,
+    lot: u32,
     credits: [u32; SEATS],
 }
 
@@ -45,12 +46,13 @@ impl Finds {
             let count = from.count(1, 100)?.into();
             all.push(Find { kind, count, x: from.metres()?, z: from.metres()?, taken: [None; SEATS] });
         }
-        Some(Self { all, credits: [0; SEATS] })
+        Some(Self { all, lot: 0, credits: [0; SEATS] })
     }
 
     /// Leaves the Shards at one of the places the ground has for them on one mission in four, and at none on the rest.
     /// The same place is the same ground each time, so `word` is the mission's own.
     pub(crate) fn hide(&mut self, word: u32) {
+        self.lot = word;
         let places = self.all.iter().filter(|find| find.kind == Kind::Shards).count() as u32;
         let kept = (word.is_multiple_of(SHARDS_ONE_IN) && places > 0).then(|| word / SHARDS_ONE_IN % places);
         let mut place = 0;
@@ -68,7 +70,15 @@ impl Finds {
 
     /// The one the player can take up from where they stand.
     pub(crate) fn near(&self, run: &Run) -> Option<usize> {
-        self.all.iter().position(|find| find.taken[run.seat].is_none() && run.near(find.x, find.z) < REACH)
+        // The wrist previews the nearest lot. Two lots within reach must not swap contents on pickup.
+        self.all
+            .iter()
+            .enumerate()
+            .filter(|(_, find)| find.taken[run.seat].is_none())
+            .map(|(id, find)| (id, run.near(find.x, find.z)))
+            .filter(|(_, distance)| *distance < REACH)
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|(id, _)| id)
     }
 
     /// The player has it and is told so, and so is everyone else unless each has their own.
@@ -97,12 +107,35 @@ impl Finds {
         self.all.iter().filter(|find| find.kind == kind && find.taken[seat].is_some()).map(|find| find.count).sum()
     }
 
+    fn seed(&self, id: usize, seat: usize) -> u32 {
+        self.lot.wrapping_add((id * SEATS + seat) as u32)
+    }
+
+    /// These receipts come from taken finds. The wrist and debrief resolve the same sealed lot.
+    pub(crate) fn write_caches(&self, out: &mut Writer<'_>, seats: usize) {
+        out.open("caches", "[");
+        for seat in 0..seats {
+            out.open("", "[");
+            for (id, find) in self.all.iter().enumerate() {
+                if find.taken[seat].is_some() {
+                    out.open("", "{");
+                    out.whole("seed", self.seed(id, seat));
+                    out.text("kind", find.kind.name());
+                    out.close("}");
+                }
+            }
+            out.close("]");
+        }
+        out.close("]");
+    }
+
     /// As the commander in `seat` finds them.
     pub(crate) fn write(&self, out: &mut Writer<'_>, seat: usize) {
         out.open("finds", "[");
-        for find in &self.all {
+        for (id, find) in self.all.iter().enumerate() {
             out.open("", "{");
             out.text("kind", find.kind.name());
+            out.whole("seed", self.seed(id, seat));
             out.whole("count", find.count);
             out.number("x", find.x);
             out.number("z", find.z);
@@ -126,13 +159,13 @@ mod tests {
         let find = |kind, x| Find { kind, count: 1, x, z: 0., taken: [None; SEATS] };
         let places = [find(Kind::Shards, 1.), find(Kind::Alloy, 2.), find(Kind::Shards, 3.), find(Kind::Weapon, 4.)];
         let left = |word| {
-            let mut finds = Finds { all: places.to_vec(), credits: [0; SEATS] };
+            let mut finds = Finds { lot: 0, all: places.to_vec(), credits: [0; SEATS] };
             finds.hide(word);
             finds.all.iter().map(|find| find.x).collect::<Vec<_>>()
         };
         assert_eq!([0, 4, 8].map(left), [vec![1., 2., 4.], vec![2., 3., 4.], vec![1., 2., 4.]]);
         assert_eq!([1, 2, 3].map(left), [vec![2., 4.], vec![2., 4.], vec![2., 4.]]);
-        let mut none = Finds { all: vec![find(Kind::Alloy, 2.)], credits: [0; SEATS] };
+        let mut none = Finds { lot: 0, all: vec![find(Kind::Alloy, 2.)], credits: [0; SEATS] };
         none.hide(0);
         assert_eq!(none.all.len(), 1, "a ground with no place for them");
     }

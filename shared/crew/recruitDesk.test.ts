@@ -1,11 +1,13 @@
+import { variantFor } from '../armory.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commandRecord } from './commandRecord.ts';
 import { enlist } from './crewForTests.ts';
+import { orderOf, runOrder } from './crewOrder.ts';
 import { districts } from './districts.ts';
 import { factions, starfarerHead } from './portrait.ts';
 import { inspectRecruitBoard, recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
-import { newRoster, type Roster } from './recruitRoster.ts';
+import { issue, newRoster, type Roster } from './recruitRoster.ts';
 import { crewKeys, localCrew, selectedStarfarer, starfarerApplicant, starfarerRecord } from './starfarer.ts';
 
 /** A hall as a commander with no crew finds it. */
@@ -133,6 +135,105 @@ test('a pledge sticks, a single pin survives vacancies and the oldest unpinned p
   assert.deepEqual(show(undefined, midnight).candidates, later.candidates);
 });
 
+test('one free manual refresh per UTC day keeps the pin, fills vacancies and survives reopening', () => {
+  const { data, open, pledge, show, saved } = storage();
+  const first = pledge();
+  const kept = first.candidates[3]!;
+  const pinned = show({ kind: 'pin', id: kept.id, revision: first.revision });
+  const board = show({ kind: 'hire', id: first.candidates[1]!.id, revision: pinned.revision });
+  const crew = saved();
+  assert.ok(board.canRefresh);
+  const action = { kind: 'refresh', revision: board.revision } as const;
+  const order = orderOf({ desk: 'recruit', faction: 'Crimson', action });
+  assert.ok(order);
+  runOrder(open, { alias: commander }, order, midnight + day - 1);
+  const fresh = show();
+  assert.equal(fresh.canRefresh, false);
+  assert.equal(fresh.pinned, kept.id);
+  assert.deepEqual(fresh.candidates[0], kept);
+  assert.equal(fresh.candidates.length, 6);
+  assert.ok(fresh.candidates.slice(1).every((person) => !board.candidates.some(({ id }) => id === person.id)));
+  assert.equal(fresh.credits, board.credits);
+  assert.deepEqual(saved().guns, crew.guns);
+  assert.deepEqual(saved().soldiers, crew.soldiers);
+  assert.equal(saved().recruitRefreshDay, midnight / day);
+  const stored = data.get(primary);
+  assert.throws(() => show(action), /changed/);
+  assert.throws(() => show({ kind: 'refresh', revision: fresh.revision }), /midnight/);
+  const earlier = show(undefined, midnight - day);
+  assert.equal(earlier.canRefresh, false);
+  assert.throws(() => show({ kind: 'refresh', revision: earlier.revision }, midnight - day), /midnight/);
+  const tomorrow = inspectRecruitBoard(open, commander, 'Crimson', midnight + day);
+  assert.ok(tomorrow.canRefresh);
+  assert.equal(data.get(primary), stored);
+  const next = show({ kind: 'refresh', revision: tomorrow.revision }, midnight + day);
+  assert.equal(next.canRefresh, false);
+  assert.deepEqual(next.candidates[0], kept);
+  assert.equal(saved().recruitRefreshDay, midnight / day + 1);
+});
+
+test('a visit cannot spend a refresh and an invalid refresh date never rolls the board', () => {
+  const { data, pledge, show, saved } = storage();
+  const visitor = show();
+  assert.equal(visitor.canRefresh, false);
+  assert.throws(() => show({ kind: 'refresh', revision: visitor.revision }), /pledged/);
+  pledge();
+  const foreign = show(undefined, midnight, 'Dorset');
+  assert.equal(foreign.canRefresh, false);
+  assert.throws(() => show({ kind: 'refresh', revision: foreign.revision }, midnight, 'Dorset'), /pledged/);
+  const crew = saved();
+  for (const recruitRefreshDay of [-1, 1.1, midnight / day + 1, 'yesterday']) {
+    const bad = JSON.stringify({ ...crew, recruitRefreshDay });
+    data.set(primary, bad);
+    assert.throws(() => show(), /unreadable/);
+    assert.equal(data.get(primary), bad);
+  }
+});
+
+test('every recruit brings the exact gear shown, including a mix of basic and fitted carbines', () => {
+  const rarities = new Set<number>();
+  const partTiers = new Set<number>();
+  const slots = new Set<number>();
+  for (const faction of factions) {
+    const { data, open, show, saved } = storage();
+    const when = midnight;
+    data.set(legacy, JSON.stringify({ ...newRoster(commander), credits: 600 }));
+    let board = enlist(open, commander, faction, when);
+    for (const person of board.candidates) {
+      const { kit } = person;
+      rarities.add(kit.rarity);
+      const parts = Object.values(kit.attachments);
+      slots.add(parts.length);
+      for (const part of parts) {
+        assert.notEqual(part.item, 'scope');
+        partTiers.add(part.tier);
+      }
+      board = show({ kind: 'hire', id: person.id, revision: board.revision }, when, faction);
+      const gun = saved().guns.find((entry) => entry.issuedTo === person.id)!;
+      assert.equal(gun.standard, true);
+      assert.deepEqual(gun, { ...gun, ...kit });
+    }
+    assert.equal(board.credits, 0);
+  }
+  assert.ok(rarities.size > 1 && partTiers.size > 1);
+  assert.ok(slots.has(0) && Math.max(...slots) >= 2);
+});
+
+test('free issue after losing a fitted carbine cannot duplicate the signing equipment', () => {
+  const { pledge, show, saved } = storage();
+  const first = pledge();
+  const fitted = first.candidates.find((person) => Object.keys(person.kit.attachments).length)!;
+  show({ kind: 'hire', revision: first.revision, id: fitted.id });
+  const crew = saved();
+  const person = crew.soldiers[0]!;
+  crew.guns[0]!.lost = true;
+  issue(crew, person);
+  const replacement = crew.guns.find((gun) => gun.id === person.weapon)!;
+  assert.equal(replacement.rarity, 0);
+  assert.deepEqual(replacement.perks, []);
+  assert.deepEqual(replacement.attachments, {});
+});
+
 test('hiring issues one owned firearm, fills a squad slot and links command and Starfarer without assigning a reserve', () => {
   const { data, open, pledge, show, saved } = storage();
   let board = pledge();
@@ -149,7 +250,7 @@ test('hiring issues one owned firearm, fills a squad slot and links command and 
   assert.equal(crew.soldiers[0]!.weapon, gun.id);
   assert.deepEqual(
     [gun.owner, gun.f, gun.issuedTo, gun.type, gun.rarity, gun.level, gun.xp],
-    [commander, 'Crimson', first.id, 0, 0, 1, 0],
+    [commander, 'Crimson', first.id, variantFor(0, first.kit.archetype), first.kit.rarity, 1, 0],
   );
   assert.equal(starfarerApplicant(crew.soldiers[0], commander), null);
   const record = selectedStarfarer(localCrew(open, '  MERCER '), '  MERCER ');

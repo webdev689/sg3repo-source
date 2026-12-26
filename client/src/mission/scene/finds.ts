@@ -1,5 +1,8 @@
 // What lies on a mission's ground to take home: drawn as what falls in the field is, with a light to know it by, and
 // what the player is told of it.
+import { contents } from '../../../../shared/crew/fieldCargo.ts';
+import { itemName, isPart, isSkin } from '../../../../shared/crew/cargo.ts';
+import { lootTier } from '../../../../shared/loot.ts';
 import type { Finds, FoundThing } from '../../rules/operation.ts';
 import { type FieldDrop, lootColor } from '../loot.ts';
 import { lootName } from '../../platform/loot.ts';
@@ -18,7 +21,22 @@ const words = ({ kind, count }: Pick<FoundThing, 'kind' | 'count'>) =>
 export function takes({ x, z }: Place, finds: Finds['finds']): string {
   const away = (one: FoundThing) => Math.hypot(one.x - x, one.z - z),
     left = finds.filter(({ taken }) => taken === null);
-  return left.length ? `Take ${words(left.reduce((one, other) => (away(other) < away(one) ? other : one)))}` : '';
+  if (!left.length) return '';
+  const nearest = left.reduce((one, other) => (away(other) < away(one) ? other : one));
+  const label = 'Take ' + words(nearest);
+  if (nearest.seed === undefined) return label;
+  // One wrist line. Keep rare finds legible on touch screens and show the whole manifest aboard.
+  const parcels = contents({ kind: nearest.kind, seed: nearest.seed });
+  const best =
+    parcels.find(({ item }) => isSkin(item)) ??
+    parcels.find(({ item }) => isPart(item)) ??
+    parcels.find(({ item }) => item === 'anomalous') ??
+    parcels[0];
+  if (!best) return label;
+  const { item, tier, count } = best;
+  const itemLabel = (isPart(item) ? lootTier(tier) + ' ' : '') + itemName(item) + (isSkin(item) ? ' skin' : '');
+  const more = parcels.length - 1;
+  return label + ' · ' + itemLabel + (count > 1 ? ' ×' + count : '') + (more ? ' +' + more : '');
 }
 
 /** What the player has found, alone and with the squad, for the wrist; nothing until they have. */

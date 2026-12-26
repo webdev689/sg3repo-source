@@ -133,7 +133,7 @@ const resources: Record<Exclude<ItemId, 'Frag' | 'medkit' | 'Medical cartridge' 
     slot: 'Wallet',
     category: 'Currency',
     purpose: 'Outfits and banner glyphs',
-    summary: 'Hidden on missions. The Tailor takes them for outfits and banner glyphs.',
+    summary: 'Hidden on missions. The Market takes them for outfits and glyphs. The Black Market sells weapon skins.',
     stats: [stat('Pickup', 'By hand')],
     notes: [
       note('Keeping them', 'Once anyone in the squad takes some, everyone keeps them, whatever happens next.'),

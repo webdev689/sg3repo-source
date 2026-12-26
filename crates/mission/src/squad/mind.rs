@@ -255,7 +255,7 @@ impl Squad {
 
     /// Their tick: what they do with their hands, where they go, whom they face, and the round they fire if they do.
     pub(super) fn think(&mut self, run: &mut Run, at: usize, door: Option<[f64; 2]>, dt: f64) -> Option<Shot> {
-        self.mates[at].handle();
+        self.mates[at].handle(run.t);
         // Down on one knee over somebody, or getting up themselves, they do nothing else.
         if self.busy(self.mates[at].slot) || run.t < self.mates[at].fresh - FRESH + RISES {
             let mate = &mut self.mates[at];

@@ -1,5 +1,7 @@
 // Sol Court Recruits v2. Keep the serial, random streams and portable crew fields
 // in sync with studio/crew/roster-base.ts and the standard issue in weapons.ts.
+import type { Cargo } from './cargo.ts';
+import { variantFor } from '../armory.ts';
 import type { Fallen, Report } from './debrief.ts';
 import { districts } from './districts.ts';
 import { fieldFrag } from './market.ts';
@@ -8,6 +10,7 @@ import { factions, starfarerLook } from './portrait.ts';
 import { biography, callKey, portraitSeed, roll } from './recruitIdentity.ts';
 import { rankForService, rankNames } from './serviceRank.ts';
 import { utilities } from './supplies.ts';
+import { recruitKit } from './weaponKit.ts';
 
 export type RecruitFaction = (typeof factions)[number];
 export type RecruitPayment = 'credits' | 'offer' | 'replacement';
@@ -71,6 +74,9 @@ export interface PersonalMarket {
   version: 1;
   /** What every soldier goes down with (`supplies.ts`). */
   pouch?: true;
+  sling?: true;
+  case?: true;
+  trade?: { day: number; counts: Record<string, number> };
   patch?: 1 | 2;
   /** Medpatches and Frags from when they were sold one at a time, until they are paid back (`commanderCrew.ts`). A page
    *  still open from then reads no crew without the first. */
@@ -116,6 +122,9 @@ export interface Roster {
   mastered?: Record<string, number>;
   memorial: Fallen[];
   recruitDay?: number;
+  /** Last manual redraw in UTC days. Midnight turnover is independent. */
+  recruitRefreshDay?: number;
+  cargo?: Cargo;
   market?: PersonalMarket;
 }
 
@@ -307,6 +316,15 @@ export function refresh(crew: Roster, day: number) {
   return true;
 }
 
+/** Keep the pin and replace every other card, including vacancies from today's hires. */
+export function redraw(crew: Roster, day: number) {
+  if (crew.recruitDay !== day || crew.recruitRefreshDay === day)
+    throw Error('You can refresh the recruitment board again at midnight UTC.');
+  crew.candidates = crew.candidates.filter((person) => person.id === crew.pinned);
+  fill(crew);
+  crew.recruitRefreshDay = day;
+}
+
 // The crew's armory takes every frame of the pledged foundry, its handguns among them, and no other foundry's. Both
 // free issue and purchases use the same serial issuer.
 export function portableFrame(crew: Pick<Roster, 'faction'>, foundry: RecruitFaction, variant: number) {
@@ -318,14 +336,21 @@ export function standardRoll() {
   return { rarity: 0, perks: [], level: 1, xp: 0, upgrades: {} };
 }
 
+/** Preview and issue the same foundry carbine without spending a gun serial at inspection time. */
+export function startingKit(person: Applicant) {
+  return recruitKit(person.seed, 0, person.faction);
+}
+
 interface Stored {
   issuedTo?: string;
   loanTo?: string;
-  /** The rarity and perks of one found on a mission; anything else is standard. */
+  /** Applicants arrive with a fixed loadout. Replacing a lost weapon only grants the basic frame. */
+  kit?: ReturnType<typeof recruitKit>;
+  /** The rarity and perks of one found on a mission. */
   found?: { rarity: number; perks: string[] };
 }
 
-export function storeGun(crew: Roster, type: number, history: string, { found, ...to }: Stored = {}) {
+export function storeGun(crew: Roster, type: number, history: string, { found, kit, ...to }: Stored = {}) {
   let serial = crew.gunSerial ?? crew.guns.length;
   let id: string;
   do {
@@ -336,9 +361,11 @@ export function storeGun(crew: Roster, type: number, history: string, { found, .
   crew.guns.push({
     id,
     f: crew.faction,
-    type,
+    type: kit ? variantFor(type, kit.archetype) : type,
     ...standardRoll(),
+    attachments: {},
     ...found,
+    ...kit,
     history: [history],
     standard: !found,
     lost: false,
@@ -366,11 +393,14 @@ export function pledge(crew: Roster, faction: RecruitFaction, day: number, now: 
 }
 
 /** Gives `person` a standard weapon, which costs nothing however many were lost. */
-export function issue(crew: Roster, person: Applicant) {
+export function issue(crew: Roster, person: Applicant, kit?: ReturnType<typeof recruitKit>) {
   person.throwable ||= fieldFrag.id;
   person.utility ||= utilities.medkit;
   const to = person.loan ? { loanTo: person.id } : { issuedTo: person.id };
-  person.weapon = storeGun(crew, 0, 'Assigned to ' + person.name + ' “' + person.call + '”.', to);
+  person.weapon = storeGun(crew, 0, 'Assigned to ' + person.name + ' “' + person.call + '”.', {
+    ...to,
+    ...(kit && { kit }),
+  });
 }
 
 /** Run on a purchase or first pledge, never during preview. New copies start
@@ -443,7 +473,7 @@ export function hire(crew: Roster, person: Applicant, mode: RecruitPayment, now:
   person.enlistedAt = now;
   person.record = ['Enlisted on Raum.'];
   crew.soldiers.push(person);
-  issue(crew, person);
+  issue(crew, person, startingKit(person));
   crew.candidates = crew.candidates.filter((entry) => entry.id !== person.id);
   if (crew.pinned === person.id) crew.pinned = '';
   if (!crew.candidates.length) fill(crew);

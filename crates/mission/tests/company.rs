@@ -246,7 +246,7 @@ fn what_one_has_in_their_hands_the_others_leave_there() {
 
 #[test]
 fn each_goes_down_with_what_their_commander_bought_and_a_supply_crate_fills_it_again() {
-    let bought = [Supplies::default(), Supplies { pouch: true, patch: 2 }];
+    let bought = [Supplies::default(), Supplies { pouch: true, patch: 2, ..Supplies::default() }];
     let mut party = Party::supplied(&bought, &[], Vec::new());
     let issue = [(2, [3, 0, 0, 0, 0]), (4, [0, 0, 3, 0, 0])];
     let kit = |run: &mut Run| (run.frags, run.profile.haul.field.medkit);
@@ -261,9 +261,19 @@ fn each_goes_down_with_what_their_commander_bought_and_a_supply_crate_fills_it_a
 }
 
 #[test]
+fn purchased_sling_and_case_stack_with_the_pouch_and_patch_grade() {
+    let full = Supplies { pouch: true, patch: 1, case: true, sling: true };
+    let sling = Supplies { sling: true, ..Supplies::default() };
+    let mut party = Party::supplied(&[sling, full], &[], Vec::new());
+    let kit = |run: &mut Run| (run.frags, run.profile.haul.field.medkit);
+    assert_eq!(party.run.seen_by(0, kit), (3, [3, 0, 0, 0, 0]));
+    assert_eq!(party.run.seen_by(1, kit), (5, [0, 4, 0, 0, 0]));
+}
+
+#[test]
 fn a_squadmate_heals_by_the_grade_their_commander_bought() {
     for (patch, healed) in [(0, 45.), (1, 70.), (2, 95.)] {
-        let supplies = [Supplies::default(), Supplies { pouch: false, patch }];
+        let supplies = [Supplies::default(), Supplies { pouch: false, patch, ..Supplies::default() }];
         let mut party = Party::supplied(&supplies, &[], Vec::new());
         party.run.seen_by(1, |run| run.player.hp = 20.);
         // With their commander gone they see to themselves.
@@ -365,9 +375,13 @@ fn a_company_is_read_from_the_words_of_its_room() {
         let one = one("null").replacen(r#""version":3"#, &format!(r#""version":3,"supplies":{supplies}"#), 1);
         of(&[one], "").expect("one").commanders[0].profile.supplies
     };
-    assert_eq!(issued(r#"{"pouch":true,"patch":2}"#), Supplies { pouch: true, patch: 2 });
-    assert_eq!(issued(r#"{"pouch":1,"patch":9}"#), Supplies { pouch: false, patch: 2 });
+    assert_eq!(issued(r#"{"pouch":true,"patch":2}"#), Supplies { pouch: true, patch: 2, ..Supplies::default() });
+    assert_eq!(issued(r#"{"pouch":1,"patch":9}"#), Supplies { pouch: false, patch: 2, ..Supplies::default() });
     assert_eq!(issued("null"), Supplies::default());
+    assert_eq!(
+        issued(r#"{"pouch":true,"case":true,"sling":true,"patch":1}"#),
+        Supplies { pouch: true, case: true, sling: true, patch: 1 }
+    );
     for wrong in [
         of(&[], ""),
         of(&[one("7")], ""),
@@ -383,7 +397,7 @@ fn a_company_is_read_from_the_words_of_its_room() {
 /// Each planet a squad's factions hold gives every one of its commanders something, and none of it is there without.
 #[test]
 fn what_their_planets_send_is_every_commanders() {
-    let bought = Supplies { pouch: true, patch: 1 };
+    let bought = Supplies { pouch: true, patch: 1, ..Supplies::default() };
     let words = |perks: &str| {
         let saved = Profile { supplies: bought, ..file("Kestrel", Some(Gun::Crimson)) }.json();
         let one =

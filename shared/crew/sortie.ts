@@ -1,5 +1,6 @@
 // What a mission did to the Starfarers who went, as the room that ran it has the accounts keep it beside what it paid
 // (`server/rooms/missionPay.ts`). The crew's debrief reads it from there, once (`debrief.ts`).
+import { type Cache, validCaches } from './fieldCargo.ts';
 import { type Limb, limbs } from './medical.ts';
 import { difficultyLevels } from './commanderCareer.ts';
 import { crewLabel as label, crewRow as row } from './starfarer.ts';
@@ -18,6 +19,8 @@ export interface Sent {
   readonly damage: number;
   readonly downs: number;
   readonly kills: number;
+  /** Primary rounds fired on this pad. Missing only on settlements from before round tracking. */
+  readonly shots?: number;
   /** The squadmates they raised or carried out. */
   readonly rescued: readonly string[];
   /** Whether they were the last one on their feet for a time. */
@@ -42,6 +45,8 @@ export interface Sortie {
   readonly credits: number;
   /** The difficulty it was flown at, where this commander brought the weapon hidden there out with them. */
   readonly weapon?: number;
+  /** Extracted cargo for this crew only. The kind and seed are the ones the field displayed. */
+  readonly caches?: readonly Cache[];
   readonly team: readonly Sent[];
 }
 
@@ -59,9 +64,12 @@ function sentOf(raw: unknown): Sent | null {
   if (!amount(damage) || !whole(downs) || !whole(kills) || !Array.isArray(rescued)) return null;
   const limb = limbs.find((each) => each === raw['limb']);
   const gun = raw['gun'];
+  const shots = raw['shots'];
+  if (shots !== undefined && (!whole(shots) || (shots > 0 && !label(gun)))) return null;
   return {
     ...{ id, call, name, status: how, maxHp, damage, downs, kills, lastStand: lastStand === true },
     ...{ rescued: [...new Set(rescued.filter(label))], cause: word(cause), site: word(site), ...(limb && { limb }) },
+    ...(shots !== undefined && { shots }),
     ...(label(gun) && { gun }),
   };
 }
@@ -75,10 +83,15 @@ export function sortieOf(raw: unknown): Sortie | null {
   if (!team.length || team.length > 4 || ids.size !== team.length) return null;
   if (!label(id) || !amount(at) || !label(place) || !label(objective) || typeof primary !== 'boolean') return null;
   if (!whole(credits)) return null;
+  const caches = raw['caches'];
+  if (caches !== undefined && !validCaches(caches)) return null;
   const weapon = raw['weapon'];
   const found = whole(weapon) && weapon < difficultyLevels.length ? { weapon } : {};
   const sent = team.flatMap((each) =>
     each ? [{ ...each, rescued: each.rescued.filter((other) => other !== each.id && ids.has(other)) }] : [],
   );
-  return sent.length === team.length ? { id, at, place, objective, primary, credits, ...found, team: sent } : null;
+  // A malformed modern receipt must not take the legacy path that levels a weapon automatically.
+  const tracked = caches !== undefined || sent.some((one) => one.shots !== undefined);
+  if (sent.length !== team.length || (tracked && sent.some((one) => one.shots === undefined))) return null;
+  return { id, at, place, objective, primary, credits, ...found, ...(caches && { caches }), team: sent };
 }

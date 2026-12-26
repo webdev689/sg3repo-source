@@ -45,18 +45,29 @@ export function raiseMastery(crew: Roster, variant: number): void {
 export function trainSquad(
   crew: Roster,
   earned: number,
-  went: readonly Pick<Sent, 'id' | 'gun'>[] = crew.squad.map((id) => ({ id })),
+  went: readonly Pick<Sent, 'id' | 'gun' | 'shots'>[] = crew.squad.map((id) => ({ id })),
 ): void {
-  const carried = went.flatMap(({ id, gun: named }) => {
-    const weapon = named ?? crew.soldiers.find((person) => person.id === id)?.weapon;
+  const tracked = went.some(({ shots }) => shots !== undefined);
+  const used = new Set<string>();
+  const models = new Set<number>();
+  for (const { id, gun: named, shots } of went) {
+    if (tracked && (!named || !shots || shots < 0 || !Number.isSafeInteger(shots))) continue;
+    const soldier = crew.soldiers.find((person) => person.id === id);
+    if (!soldier) continue;
+    const weapon = named ?? soldier.weapon;
     // A loan taken back meanwhile holds nothing, and the gun they carried still says it was lent to them.
-    return crew.guns.find((gun) => gun.id === weapon || (!named && gun['loanTo'] === id)) ?? [];
-  });
-  const models = new Set(carried.map((gun) => gun['type'] as number));
-  for (const gun of carried) {
+    const gun = crew.guns.find((copy) => copy.id === weapon || (!named && copy['loanTo'] === id));
+    if (!gun || used.has(gun.id)) continue;
+    used.add(gun.id);
+    models.add(gun['type'] as number);
     const { level, xp: had } = gun;
     if (typeof level !== 'number' || typeof had !== 'number') continue;
     const gain = Math.floor((earned * (10 + masteryOf(crew, gun['type'] as number).level)) / 10);
+    // Missing telemetry marks an old account settlement. Never auto-claim a new full bar.
+    if (shots !== undefined || had === gunXp) {
+      gun['xp'] = level >= gunLevels ? 0 : Math.min(gunXp, had + gain + Math.min(shots ?? 0, 100));
+      continue;
+    }
     const total = (level - 1) * gunXp + had + gain;
     gun['level'] = Math.min(gunLevels, Math.floor(total / gunXp) + 1);
     gun['xp'] = gun['level'] === gunLevels ? 0 : total % gunXp;

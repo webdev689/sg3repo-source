@@ -6,10 +6,10 @@ import { districts } from '../../../shared/crew/districts.ts';
 import { finish } from '../platform/marketSigns.ts';
 
 const goods = {
-  black: 'Throwables',
-  convenience: 'Utilities',
+  black: 'Weapons and parts',
+  convenience: 'Supplies and cosmetics',
   armory: 'Faction weapons',
-  tailor: 'Outfits and banner glyphs',
+  tailor: 'Materials and salvage',
 };
 // Targets 0–3 are halls, 4–5 are public landmarks, and 6–9 match the order of the physical stalls.
 export const destinations = [

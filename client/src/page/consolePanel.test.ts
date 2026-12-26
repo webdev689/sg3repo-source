@@ -30,9 +30,12 @@ function vessel() {
   });
   const survivor = { seed: 9, points: 14, kills: 3 };
   syncCrew(open, { alias: 'Rook', faction: 'Dorset', earned: 900, survivor }, now);
-  for (const id of ['armory', 'black'] as const) {
+  for (const id of ['armory', 'convenience'] as const) {
     const { revision, items } = marketDesk(open, 'Rook', id, now);
-    marketDesk(open, 'Rook', id, now, { revision, key: marketKey(items.find(({ owned }) => !owned)!.item) });
+    marketDesk(open, 'Rook', id, now, {
+      revision,
+      key: marketKey(items.find(({ owned, item }) => !owned && (id === 'armory' || item.kind === 'throwable'))!.item),
+    });
   }
   return { crew: localCrew(open, 'Rook'), board: gearDesk(open, 'Rook')!, life: quarters(open, 'Rook')!, now };
 }

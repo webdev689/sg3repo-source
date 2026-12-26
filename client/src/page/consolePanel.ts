@@ -1,5 +1,9 @@
 // What the vessel's crew console draws: the commander's currencies, the Starfarers aboard, the vessel's armory with who
 // carries each gun, and its stores.
+import { archetypeName } from '../../../shared/armory.ts';
+import { contents } from '../../../shared/crew/fieldCargo.ts';
+import { itemName, yieldFor } from '../../../shared/crew/cargo.ts';
+import { workshopStyle } from './workshopStyle.ts';
 import { careerOf } from '../../../shared/crew/commanderCareer.ts';
 import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
 import type { CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
@@ -36,9 +40,13 @@ export function consoleStage({ name, index }: EnvoyMenu) {
  <button id="evExit" type="button">${back} Leave</button><div id="evNotice" role="status"></div>`;
 }
 
-export const modelOf = ({ pledge }: GearBoard, book: Catalog, { variant }: Pick<CrewGun, 'variant'>) => ({
+export const modelOf = (
+  { pledge }: GearBoard,
+  book: Catalog,
+  { variant, weapon }: Pick<CrewGun, 'variant' | 'weapon'>,
+) => ({
   name: book.founders[pledge!].arms[Math.floor(variant / 2)]!,
-  frame: book.types[variant]!.name,
+  frame: weapon?.archetype ? archetypeName(weapon.archetype) : book.types[variant]!.name,
 });
 export function gunName(board: GearBoard, book: Catalog, gun: Pick<CrewGun, 'variant'>) {
   const { name, frame } = modelOf(board, book, gun);
@@ -84,7 +92,7 @@ function masteryTrack({ level, xp }: Mastery, credits: number | null) {
   return `<div class="sfLevelTrack cnMastery"><div><h3>Mastery</h3><b>${count}</b></div>
  ${progress('Mastery progress', next ? Math.min(xp, next.xp) : 1, next?.xp ?? 1, goal ? `${count}. ${goal}` : count)}
  <div><span>Level ${level} / ${masteryLevels.length}</span>${claim}</div>
- <p>Every copy of this weapon earns ${level ? `<b>${level * 10}% more XP</b>` : '10% more XP for each level'}. Mastery stays if a copy is lost.</p></div>`;
+ <p>Fire this weapon to earn XP from mission pay. Mastery grants ${level ? `<b>${level * 10}% more XP</b>` : '10% more XP for each level'}. Each of the first 100 rounds adds 1 XP.</p></div>`;
 }
 
 export const noOneAboard = '<p class="evLoading">No Starfarers aboard. Recruit them in Sol Court.</p>';
@@ -116,7 +124,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       const carrier = each.carrier && people.get(each.carrier);
       const held = carrier ? text(carrier.call) : 'Spare';
       const { name, frame } = modelOf(board, book, each);
-      return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book)}<b>${text(name)}</b><small>${text(frame)} · ${held}</small></button>`;
+      return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book, each.weapon)}<b>${text(name)}</b><small>${text(frame)} · ${held}</small></button>`;
     })
     .join('');
   const { patch } = board.supplies;
@@ -134,12 +142,29 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
     store('medkit', patches, patch, 'medkit') +
     store(utilities.repairTool, 1, undefined, 'repairTool');
   const find = life.report?.found;
-  const found = find
-    ? `<p class="cnNote">Brought home: <b style="color:${gradeInk[find.tier]}">${lootTier(find.tier)}</b> ${text(gunName(board, book, find))}</p>`
+  const loot = life.report?.caches?.flatMap(contents) ?? [];
+  const manifest = loot.length
+    ? '<details class="cnNote"><summary>Recovered cargo · ' +
+      loot.length +
+      ' stacks</summary>' +
+      loot
+        .map(({ item, tier, count }) => itemName(item) + (tier ? ' · ' + lootTier(tier) : '') + ' ×' + count)
+        .join('<br>') +
+      '</details>'
     : '';
+  const returned = find?.recycled?.flatMap((tier) =>
+    yieldFor(tier).map(([item, count]) => itemName(item) + ' ×' + count),
+  );
+  const overflow = returned?.length
+    ? `<p class="cnNote">Armory full · ${find?.converted ? 'Find' : 'Spare'} dismantled · ${text(returned.join(' · '))}</p>`
+    : '';
+  const found =
+    find && !find.converted
+      ? `<p class="cnNote">Brought home: <b style="color:${gradeInk[find.tier]}">${lootTier(find.tier)}</b> ${text(gunName(board, book, find))}</p>`
+      : '';
   const roll = chosen?.weapon;
   const level = roll
-    ? `<b style="color:${gradeInk[roll.tier]}">${roll.rarity}</b> · Level ${roll.level} / ${roll.cap}`
+    ? `<b style="color:${gradeInk[roll.tier]}">${roll.rarity}</b> · Level ${roll.level} / ${roll.cap}${roll.plus ? ' +' + roll.plus : ''}`
     : 'Not recorded';
   const { credits } = commandFunds(commandRecord(crew, data.commander), data.console?.bank);
   const weapon = chosen
@@ -153,13 +178,15 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
  ${rail('Starfarers', `Berths <b>${board.crew.filter(({ loan }) => !loan).length} / ${board.berths}</b>`)}
  ${tiles ? `<div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>` : noOneAboard}
  ${person && bunk ? member(person) + condition(bunk, now) + schooling(person, bunk) + identityCard(person) : ''}
- ${rail('Armory', `${board.guns.length} aboard`)}${weapon}
+ ${rail('Armory', `${board.guns.length} aboard`)}
+ <button id="cnWorkshop" type="button" aria-haspopup="dialog" class="evPrimary">${mark('focus')} Workshop &amp; storage</button>
+ <dialog id="wk" aria-label="Weapon workshop"></dialog>${manifest}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>
  ${rail(person ? `${text(person.call)} carries` : 'Each soldier carries', person && !person.loan ? 'Choose one utility' : '')}<div class="cnStores">${supplies}</div>
- ${lastMission(life)}${found}${memorial(life)}`;
+ ${lastMission(life)}${found}${overflow}${memorial(life)}`;
 }
 
-export const consoleStyle = `${commanderXpStyle.replaceAll('#pause', '#envoy')}${quartersStyle}#envoy[data-console] .evManifest{justify-content:space-between}
+export const consoleStyle = `${workshopStyle}${commanderXpStyle.replaceAll('#pause', '#envoy')}${quartersStyle}#envoy[data-console] .evManifest{justify-content:space-between}
 #envoy[data-console] .evFunds{margin:0}
 #envoy[data-console] .evRail{padding:.5em 0 .7em}
 #envoy[data-console] .evRail b{color:var(--text)}

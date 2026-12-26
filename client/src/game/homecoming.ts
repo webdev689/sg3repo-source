@@ -301,7 +301,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           desk = near;
           // The Commander rig reuses one canvas. Snapshot the garments once, including the next UTC change.
           const outfits =
-            shop === 'tailor'
+            shop === 'convenience'
               ? options.outfit.map((_name, outfit) => {
                   const actor = body({ ...defaults, ...frame.look, outfit }, 0, 'idle');
                   return actor.getContext('2d')!.getImageData(0, 0, actor.width, actor.height);

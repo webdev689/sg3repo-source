@@ -158,6 +158,7 @@ impl Run {
         }
         let shot = if let Some(kit) = self.equipped(gun) {
             let Some(shot) = self.armory_round(kit) else { return };
+            self.count_round(None);
             Some(shot)
         } else {
             if self.action == Action::Fire && self.act < arms.interval {

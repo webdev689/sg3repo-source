@@ -39,6 +39,8 @@ const BRIDGE: &[&str] = &[
     "client/src/page/envoyScreen.ts",
     // The vessel's crew console, open on that same menu: its rows of Starfarers and weapons, and the press that equips.
     "client/src/page/consoleDesk.ts",
+    // Native dialog, focus and drag events for the console’s modular weapon inspection and storage grids.
+    "client/src/page/workshopDesk.ts",
     "client/src/page/armoryPanel.ts",
     // A transmat pad's briefing: the landing map a pointer, keys or a stick work, the orders beside it and the squad.
     "client/src/page/briefingScreen.ts",

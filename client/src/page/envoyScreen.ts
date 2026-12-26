@@ -20,7 +20,15 @@ import { drawStarfarer } from './starfarerArt.ts';
 import { inspect } from './inspect.ts';
 import { identityCard } from './starfarerCard.ts';
 import { envoyStyle } from './envoyStyle.ts';
-import { applicants, confirmation, deskTime, envoyStage, greeting, recruitmentLabel } from './envoyPanel.ts';
+import {
+  applicants,
+  confirmation,
+  deskTime,
+  envoyStage,
+  greeting,
+  recruitmentLabel,
+  refreshConfirmation,
+} from './envoyPanel.ts';
 
 type DeskAction = Extract<CrewOrder, { desk: 'recruit' }>['action'];
 
@@ -142,6 +150,8 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       if (action.kind === 'pin') {
         notify(board.pinned ? current.call + ' will stay when the recruits refresh.' : 'Pin removed.');
         get('#evPin').focus({ preventScroll: true });
+      } else if (action.kind === 'refresh') {
+        notify('New recruits have arrived.');
       } else {
         sound('court.buy');
         notify(current.call + ' joined your crew.');
@@ -161,10 +171,13 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     });
   }
   function promptFor(html: string, submit: (method: string | undefined) => void) {
+    // A quick cancel and reopen can happen before the browser dispatches the prior close event.
+    root.querySelector('.evConfirm:not([open])')?.remove();
     root.insertAdjacentHTML('beforeend', html);
     const prompt = get<HTMLDialogElement>('.evConfirm');
     const former = document.activeElement;
     prompt.onclose = () => {
+      if (!prompt.isConnected) return;
       prompt.remove();
       if (former instanceof HTMLElement && former.isConnected) former.focus({ preventScroll: true });
     };
@@ -219,6 +232,14 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
           photo.hidden = true;
         });
         service.showModal();
+      };
+    const refresh = root.querySelector<HTMLButtonElement>('#evRefresh');
+    if (refresh)
+      refresh.onclick = () => {
+        if (!board || openModal()) return;
+        const dialog = refreshConfirmation(board);
+        const revision = board.revision;
+        if (dialog) promptFor(dialog, () => commit({ kind: 'refresh', revision }));
       };
     const pin = root.querySelector<HTMLButtonElement>('#evPin');
     if (pin) pin.onclick = () => commit({ kind: 'pin', revision: board!.revision, id: person.id });
@@ -304,6 +325,8 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
         if (outfit) canvas.getContext('2d')?.putImageData(outfit, 0, 0);
         else canvas.hidden = true;
       }
+      for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-section]'))
+        button.onclick = () => present(Number(button.dataset['section']));
       for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-item]')) {
         button.onclick = () => {
           if (button.getAttribute('aria-pressed') === 'true') get('#sfOpen').click();
@@ -319,6 +342,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
         frame ? '[data-frame][aria-pressed=true]' : '[data-item][aria-pressed=true]',
       );
       (start ?? get('#sfOpen')).focus({ preventScroll: true });
+      start?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     function purchase() {
       if (!stock || openModal()) return;
@@ -329,9 +353,12 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       promptFor(orderSummary(id, offer, stock, book), () => {
         void carry({ desk: 'market', id, order: { key, revision } }, () => {
           stock = read();
-          present(selected);
+          const next = stock.items.findIndex((row) => marketKey(row.item) === key);
+          // Selling the last stack removes its tile. Keep picking salvage while any remains.
+          const sale = stock.items.findIndex((row) => row.item.kind === 'sale');
+          present(next >= 0 ? next : Math.max(0, sale));
           sound('court.buy');
-          notify(bought(offer.item));
+          notify(bought(offer.item, offer.held));
         });
       });
     }
@@ -339,7 +366,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       if (!root.isConnected) return;
       try {
         const fresh = read();
-        if (!book && paired && fresh.pledge) {
+        if (!book && fresh.items.some((row) => row.item.kind === 'weapon')) {
           if (loading) return;
           loading = true;
           listing.innerHTML = '<p class="evLoading" role="status">Checking the rack…</p>';
@@ -391,9 +418,18 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       },
       cycle(direction: number) {
         if (!stock?.items.length) return false;
-        const count = stock.items.length;
-        const frame = paired && document.activeElement?.hasAttribute('data-frame');
-        present(frame ? selected ^ 1 : (selected + direction * (paired ? 2 : 1) + count) % count, frame);
+        const active = document.activeElement;
+        if (active?.hasAttribute('data-section')) {
+          const tabs = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-section]'));
+          const index = tabs.findIndex((button) => button === active);
+          tabs[(index + direction + tabs.length) % tabs.length]?.focus();
+        } else if (paired && active?.hasAttribute('data-frame')) present(selected ^ 1, true);
+        else {
+          const rack = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-item]'));
+          const index = rack.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
+          const next = rack[(index + direction + rack.length) % rack.length];
+          if (next) present(Number(next.dataset['item']) + (paired ? selected % 2 : 0));
+        }
         return true;
       },
     };

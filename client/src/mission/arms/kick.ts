@@ -103,7 +103,7 @@ type ViewShot = Pick<Shot, 'aim' | 'steady' | 'armory'> & { gun?: Shot['gun'] };
  * feed one continuous lift. Legacy Dorset auto uses its original feed label. */
 export function sustained(s: ViewShot) {
   const kit = equip(s.gun ?? null, s.armory);
-  return kit ? kit.variant <= 3 : s.gun === 'Gatling' || guns[s.gun!]?.fx === 'auto';
+  return kit ? kit.variant <= 3 || kit.archetype === 'burst' : s.gun === 'Gatling' || guns[s.gun!]?.fx === 'auto';
 }
 
 // Use the room's time, so a pause, a slow frame or a second render pass cannot
@@ -126,6 +126,7 @@ function burstLift(s: ViewShot, shots: readonly Pulse[], time: number) {
 /** Keep the same whole logical pixels for the range and the game. */
 export function recoilPixels(s: ViewShot, shots: readonly Pulse[], time: number, shake = 1) {
   if (s.steady || shake === 0) return { x: 0, y: 0 };
+  shake *= 1 - (equip(s.gun ?? null, s.armory)?.tuning?.recoil ?? 0) / 100;
   if (sustained(s)) return { x: 0, y: Math.round(shake * burstLift(s, shots, time)) };
   const kick = kickOf(shots, time, s.aim);
   return { x: Math.round(380 * shake * (EYE * kick.yaw)), y: Math.round(380 * shake * (EYE * kick.pitch)) };

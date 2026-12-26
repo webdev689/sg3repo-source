@@ -2,7 +2,10 @@ import { marketNames } from '../../../shared/crew/market.ts';
 import { marketMark } from './marketArt.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
-import { lootIcon } from '../platform/loot.ts';
+import { lootIcon, lootTier } from '../platform/loot.ts';
+import { archetypeName, FOUNDRY_MODELS } from '../../../shared/armory.ts';
+import { itemName } from '../../../shared/crew/cargo.ts';
+import { gradeInk } from './rarityFrame.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { RecruitBoard, RecruitCandidate, RecruitPayment } from '../../../shared/crew/recruitDesk.ts';
 import { factionGlyph } from './starfarerArt.ts';
@@ -45,7 +48,7 @@ export function envoyStage(data: EnvoyMenu) {
   const address = shop ? 'High Market' : ward.name;
   const name = shop ? marketNames[shop] : ward.faction;
   const job = shop
-    ? { armory: 'Quartermaster', black: 'Throwables dealer', convenience: 'Field supplier', tailor: 'Tailor' }[shop]
+    ? { armory: 'Quartermaster', black: 'Arms dealer', convenience: 'Outfitter', tailor: 'Pawnbroker' }[shop]
     : 'Faction envoy';
   return `<aside class="evScene">
   <div class="evPlace">${location} Sol Court <i></i> ${address}</div>
@@ -74,6 +77,16 @@ function tile(person: RecruitCandidate, index: number, active: boolean, pinned: 
 // Holds the second row's space, so the panel keeps its height from one applicant to the next.
 const emptyRow = `<div class="evHold" aria-hidden="true">${icon('')}<span><small>&nbsp;</small><b>&nbsp;</b></span></div>`;
 
+function equipment({ kit, faction }: RecruitCandidate) {
+  const item = (name: string, tier: number) =>
+    `<span style="color:${gradeInk[tier]}">${lootTier(tier)} ${text(name)}</span>`;
+  const gun = item(FOUNDRY_MODELS[faction][0], kit.rarity);
+  const { under, sight, mag } = kit.attachments;
+  const parts = [under, sight, mag].map((part) => (part ? item(itemName(part.item), part.tier) : '')).join('');
+  return `<div class="evIssue" role="group" aria-label="Starting gear">
+ <b>${gun} · ${archetypeName(kit.archetype)}</b><div>${parts || '<span>No attachments</span>'}</div></div>`;
+}
+
 function detail(person: RecruitCandidate) {
   const props = [
     ['Birthplace', person.birthplace],
@@ -90,6 +103,7 @@ function detail(person: RecruitCandidate) {
  <div class="evName"><h3>${text(person.call)}</h3><strong>${text(person.name)}</strong><button type="button" id="sfOpen" aria-haspopup="dialog">${idIcon} View ID</button></div>
  <p class="evQuote">“${text(person.quote)}”</p>
  <div class="evDetail">${props.map(([label, value]) => `<div><small>${label}</small><b>${text(value!)}</b></div>`).join('')}</div>
+ ${equipment(person)}
  <div class="evTraits">${traits}${person.traits.length < 3 ? emptyRow : ''}</div>
  </section>`;
 }
@@ -124,13 +138,31 @@ export function applicants(board: RecruitBoard, active: number) {
   const tiles = board.candidates
     .map((candidate, index) => tile(candidate, index, index === active, board.pinned === candidate.id))
     .join('');
+  const refresh =
+    board.pledge === board.faction
+      ? `<button type="button" id="evRefresh" aria-haspopup="dialog" ${board.canRefresh ? '' : 'disabled'}
+       title="Replace unpinned applicants once a day for free. Resets at midnight UTC.">Refresh ${board.canRefresh ? 1 : 0}/1</button>`
+      : '';
   return `${manifest}
  <section class="evCandidates" aria-label="Recruitment board">
- <div class="evRail"><h3>New recruits</h3><i></i><div title="At midnight UTC the two longest-waiting unpinned applicants leave and new recruits fill every opening.">${clock} Refresh <time></time></div></div>
+ <div class="evRail"><h3>New recruits</h3><i></i>${refresh}<div title="At midnight UTC the two longest-waiting unpinned applicants leave and new recruits fill every opening.">${clock} <time aria-label="Time to midnight UTC"></time></div></div>
  <div class="evStrip" role="group" aria-label="Applicants">${tiles}</div></section>
  ${person ? detail(person) : '<p>No applications available.</p>'}
  <div class="evActions">${person ? actions(board, person) : ''}</div>
  ${person ? identityCard(person) : ''}`;
+}
+
+export function refreshConfirmation(board: RecruitBoard) {
+  if (!board.canRefresh || board.pledge !== board.faction) return '';
+  const kept = board.candidates.find((entry) => entry.id === board.pinned);
+  const note = kept ? `${text(kept.call)} stays pinned.` : 'You can pin one recruit first to keep them.';
+  return `<dialog class="evConfirm" aria-labelledby="evQuestion">
+ <div class="evLabel">Daily refresh</div>
+ <h3 id="evQuestion">Replace unpinned recruits?</h3>
+ <p>All unpinned applicants will leave and new arrivals will fill the board. ${note}</p>
+ <p>You get one free refresh each day at midnight UTC.</p>
+ <div class="evChoices"><button type="button" id="evCancel" autofocus>Cancel</button>
+ <button type="button" data-pay="refresh">Refresh for free</button></div></dialog>`;
 }
 
 export function confirmation(board: RecruitBoard, person: RecruitCandidate) {
@@ -146,6 +178,8 @@ export function confirmation(board: RecruitBoard, person: RecruitCandidate) {
   return `<dialog class="evConfirm" aria-labelledby="evQuestion">
  <div class="evLabel">${name}</div>
  <h3 id="evQuestion">Recruit ${text(person.call)}?</h3>
- <p>${text(person.name)} will take one berth aboard your vessel and receive standard field equipment.</p>
+ <p>${text(person.name)} will take one berth aboard your vessel and bring this gear.</p>
+ ${equipment(person)}
+ ${person.kit.perks.length ? `<p>Weapon traits · ${person.kit.perks.map(text).join(' · ')}</p>` : ''}
  <div class="evChoices"><button type="button" id="evCancel" autofocus>Cancel</button>${payments}</div></dialog>`;
 }

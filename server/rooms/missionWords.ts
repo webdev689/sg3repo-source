@@ -85,7 +85,8 @@ export function goersOf(
   { file, crew }: { file: Record<string, unknown>; crew: Muster | null },
   ids: Say['squad'],
 ): Goer[] {
-  const own = row(file['armory']) ? (file['armory'] as unknown as ArmoryChoice) : undefined;
+  const selected = row(file['armory']) ? (file['armory'] as unknown as ArmoryChoice) : undefined;
+  const own = selected && { foundry: selected.foundry, variant: selected.variant, sight: selected.sight };
   const told = (person: Starfarer, gun: ArmoryChoice | null, held: string | null): Goer => {
     const { id, name, call, faction, seed, points } = person;
     return {

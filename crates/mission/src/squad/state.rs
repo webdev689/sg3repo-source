@@ -134,7 +134,7 @@ impl Mate {
         write_fall(out, self.fall.as_ref());
         let brought = self.own.as_ref().filter(|_| !away).and_then(|own| own.ordnance_weapon());
         out.text("gun", brought.unwrap_or(self.kit.foundry()).name());
-        self.kit.write_issued(out, self.rounds, self.trace.map_or(-1., |shot| t - shot.born));
+        self.kit.write_issued(out, self.rounds, self.trace.map_or(-1., |shot| t - shot.born), &self.edge, t);
         out.text("action", self.action.name());
         out.number("act", self.act);
         out.number("aim", self.aim);

@@ -9,7 +9,7 @@ import { ironView } from './kick.ts';
 import { hipFlash, turnFlash } from './muzzleFlash.ts';
 import { applyFlash } from './sightFlash.ts';
 import { grip } from './traversal.ts';
-import { viewKey } from '../../platform/armory.ts';
+import { artSight, skinFilter, viewKey } from '../../platform/armory.ts';
 export { firearmIcon } from './firearmAtlas.ts';
 
 type Context = OffscreenCanvasRenderingContext2D;
@@ -58,42 +58,76 @@ function fluid(g: Context, map: number[] | Uint32Array | undefined, level: numbe
     }
 }
 
+/** Pixel glass for the sidearms and the short Rouge sight. It moves on the same
+ * stepped recoil cel as the post and uses the same centre as ironView. */
+function glass(g: Context, f: Firing) {
+  if (!f.overlay || !f.aim) return;
+  const y = (handguns[f.weapon]?.mark ?? 54) - f.baked;
+  const optic = f.overlay === 2;
+  const w = optic ? 12 : 9;
+  const h = optic ? 10 : 7;
+  g.fillStyle = '#10253544';
+  g.fillRect(96 - w, y - h, 2 * w + 1, 2 * h);
+  g.fillStyle = '#151c25';
+  for (const edge of [-1, 1]) {
+    g.fillRect(95 + edge * w, y - h + 1, 3, h * 2 + 1);
+    g.fillRect(96 - w, y - 1 + edge * h, 2 * w + 1, 3);
+  }
+  g.fillStyle = '#75899a';
+  g.fillRect(97 - w, y - h - 1, 2 * w - 2, 1);
+  if (optic) {
+    g.fillStyle = '#91ffe4';
+    for (const side of [-1, 1]) g.fillRect(94 + side * 7, y, 5, 1);
+    g.fillRect(96, y + 4, 1, 4);
+  }
+  g.fillStyle = '#ff43357d';
+  g.fillRect(95, y - 1, 3, 3);
+  g.fillStyle = '#ff4d39';
+  g.fillRect(96, y, 1, 1);
+}
+
 function local(ctx: Context, v: Firearm, hand: number, f: Firing) {
   const layer = v.hands?.[hand],
     { rounds, fresh, fill, refill, phase, moving, tick, reload } = f;
+  const body = (tile: Tile | undefined, x = 0, y = 0, ammo?: number) => {
+    if (f.finish) ctx.filter = skinFilter(f.finish);
+    part(ctx, tile, x, y, ammo);
+    if (f.finish) ctx.filter = 'none';
+  };
   if (reload >= 0) {
     // Hold the hands and gun together. Keep ammunition changes on their original clock.
     const r = v.reload,
       i = f.reloadCel,
       feed = frame(r, r.total * reload);
     if (i === 0 && v.fluid) {
-      part(ctx, v.held);
+      body(v.held);
       part(ctx, layer?.held);
       fluid(ctx, v.fluid, fill);
     } else {
-      part(ctx, (f.capacity === 9 && r.quickdraw ? r.quickdraw : r.cells)[i], 0, 0, feed < 16 ? rounds : fresh);
-      if (layer) part(ctx, (f.capacity === 9 && layer.quickdraw ? layer.quickdraw : layer.reload)[i]);
+      body((f.quickdraw && r.quickdraw ? r.quickdraw : r.cells)[i], 0, 0, feed < 16 ? rounds : fresh);
+      if (layer) part(ctx, (f.quickdraw && layer.quickdraw ? layer.quickdraw : layer.reload)[i]);
       fluid(ctx, r.gauge?.[i], feed < 20 ? fill : refill);
       fluid(ctx, r.decoded?.[i], feed < (r.refillAt ?? 12) ? fill : refill);
     }
   } else if (f.aim) {
     const c = moving ? v.aim : v.rest,
       i = moving ? tick : 0;
-    part(ctx, c.cells[i], 0, 0, rounds);
+    body(c.cells[i], 0, 0, rounds);
     if (moving) applyFlash(ctx, c.cells[i]!);
     if (layer) part(ctx, moving ? layer.aim[i] : layer.rest);
     fluid(ctx, c.fluid?.[i], fill);
+    glass(ctx, f);
   } else {
     const c = v.fire;
     let dx = f.arc ? 0 : f.dx,
       dy = f.arc ? 0 : f.dy;
-    let body = v.held,
+    let receiver = v.held,
       eject;
     if (moving) {
       const [x, y, flash, casing, special] = c.frames[tick]!;
       dx += x;
       dy += y;
-      body = special ?? body;
+      receiver = special ?? receiver;
       eject = casing;
       const [u, w] = hipFlash(f.weapon, tick);
       ctx.save();
@@ -101,7 +135,7 @@ function local(ctx: Context, v: Firearm, hand: number, f: Firing) {
       part(ctx, flash, dx + u, dy + w);
       ctx.restore();
     }
-    part(ctx, body, dx, dy, rounds);
+    body(receiver, dx, dy, rounds);
     if (layer) part(ctx, moving ? layer.fire[tick] : layer.held, dx, dy);
     fluid(ctx, moving && c.maps ? c.maps[tick] : v.fluid, fill, dx, dy);
     if (moving && c.reflection && phase < v.start + 74) {
@@ -174,7 +208,7 @@ const lower = [0, 3, 8, 16, 26, 38, 50, 60],
   raise = [55, 48, 39, 26, 16, 8, 4, 1, -1, 0];
 export function drawFirearm(ctx: Context, s: WeaponState, hand: number, act: string, t: number) {
   const arm = equip(s.gun, s.armory);
-  const view = selectView(arm?.weapon ?? guns[s.gun!]!.name, arm?.sight ?? 0);
+  const view = selectView(arm?.weapon ?? guns[s.gun!]!.name, artSight(arm));
   if (!view) return;
   const [x, y] = grip(s);
   const offset = act === 'Lower' ? lower : act === 'Raise' ? raise : undefined;
@@ -185,13 +219,14 @@ export function drawFirearm(ctx: Context, s: WeaponState, hand: number, act: str
 
 export function scopeZoom(gun: string | null, armory: WeaponState['armory']) {
   const arm = equip(gun, armory);
-  return arm ? (lookup(arm.weapon, arm.sight)?.zoom ?? 1) : 1;
+  if (arm?.tuning && arm.variant >= 8 && arm.sight === 2) return 2;
+  return arm ? (lookup(arm.weapon, artSight(arm))?.zoom ?? 1) : 1;
 }
 
 /** What stays in focus down a sniper's scope on a screen `h` high, and the blur outside it at `strength`, 0 to 1. */
 export function scopeGlass(gun: string | null, armory: WeaponState['armory'], h: number, strength: number) {
   const arm = equip(gun, armory);
-  const shape = arm && scopes[viewKey(arm.weapon, arm.sight)];
+  const shape = arm && scopes[viewKey(arm.weapon, artSight(arm))];
   if (!shape) return;
   const unit = 4 * ironView(true, h, gun, armory).scale;
   return [shape[0] * unit, shape[1] * unit, shape[2] * unit, 3.5 * unit * strength] as const;

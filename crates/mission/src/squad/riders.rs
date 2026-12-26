@@ -182,7 +182,7 @@ impl Run {
             let ([x, y, z], me) = (car.point(car.frame.mount().ring), &mut mate.body);
             (me.x, me.y, me.z, me.motion) = (x, y + 0.8, z, Motion::standing(y - 0.8));
             (me.yaw, me.pitch) = (if guns { car.turret.yaw } else { car.yaw }, 0.);
-            mate.handle();
+            mate.handle(run.t);
             squad.mend(run, at, None, dt);
             if guns { squad.watch(run, at, &car, dt) } else { None }
         });

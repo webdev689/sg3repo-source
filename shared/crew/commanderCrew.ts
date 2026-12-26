@@ -91,7 +91,8 @@ function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, 
     settled = debrief(crew, sortie, now) || settled;
   }
   // The first is the intro's, from before the foundry issued the crew its guns.
-  if (!settled && banked !== undefined && pay) trainSquad(crew, pay);
+  // Only a legacy payment without a manifest can stand in for the guns that actually fired.
+  if (!sorties.length && banked !== undefined && pay) trainSquad(crew, pay);
   const manned = keepManned(crew, now);
   if (aged || settled || manned || back || crew.banked !== banked || shards > found) file.write(crew);
 }

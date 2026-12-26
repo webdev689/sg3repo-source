@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { countCargo, yieldFor } from './cargo.ts';
 import { gunRecord } from './marketWeapon.ts';
 import { factions } from './portrait.ts';
 import { newRoster, type PersonalMarket, storeGun } from './recruitRoster.ts';
@@ -83,4 +84,21 @@ test('the free guns nobody carries make room for a find before any other find do
   assert.equal(finds.length, 201);
   assert.ok([...finds, carried, lent, levelled].every((gun) => crew.guns.includes(gun)));
   assert.equal(crew.guns.filter((gun) => gun['standard'] === true).length, 98, 'two more than there was room for');
+});
+
+test('full armory protects purchased and trained serials and recycles an excess drop for its full yield', () => {
+  const crew = crewOf('Jovian');
+  for (let i = 0; i < GUNS_MOST; i++) {
+    storeGun(crew, 0, 'Spare.');
+    crew.guns.at(-1)![i % 2 ? 'purchased' : 'xp'] = i % 2 ? true : 30;
+  }
+  const original = crew.guns.map((gun) => gun.id);
+  const drop = storeFind(crew, { id: 'full', place: 'Relay' }, 4);
+  assert.deepEqual(
+    crew.guns.map((gun) => gun.id),
+    original,
+  );
+  assert.equal(drop.converted, true);
+  assert.deepEqual(drop.recycled, [drop.tier]);
+  for (const [item, count] of yieldFor(drop.tier)) assert.equal(countCargo(crew, item), count);
 });

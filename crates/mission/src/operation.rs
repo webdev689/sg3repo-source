@@ -236,7 +236,7 @@ impl Run {
     }
 
     pub(crate) const fn issued_patches(&self) -> u32 {
-        STACK + self.worlds.patches()
+        STACK + self.profile.supplies.case as u32 + self.worlds.patches()
     }
 
     /// The utility slot holds one thing: whoever brings a Repair Tool brings no Medpatches.

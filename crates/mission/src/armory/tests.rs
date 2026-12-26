@@ -405,3 +405,65 @@ fn a_reload_carried_across_the_ring_fills_whichever_kit_is_fitted() {
         }
     }
 }
+
+#[test]
+fn every_burst_completes_after_one_press_and_respects_its_group_cooldown() {
+    for variant in [1, 2, 5, 9] {
+        let raw = format!(r#"{{"foundry":"Jovian","variant":{variant},"archetype":"burst","tuning":{{"rpm":12}}}}"#);
+        let kit = Loadout::parse(&parse(&raw).unwrap()).unwrap();
+        let mut run = range(Gun::Jovian, variant);
+        run.profile.armory = Some(kit);
+        run.issue_primary(Gun::Jovian);
+        let initial = kit.arms().mag;
+        run.step_by(DT, &Held { fire: true, ..Held::default() });
+        assert_eq!(run.firearm.queue, 2);
+        let first = run.firearm.shot.unwrap();
+        assert!((run.firearm.next - first - 180. / kit.stats().rpm).abs() < 1e-6);
+        while run.t < first + kit.arms().interval * 2. + DT {
+            run.step_by(DT, &Held::default());
+        }
+        assert_eq!(run.firearm.queue, 0);
+        assert_eq!(run.firearm.rounds(kit), initial - 3);
+        run.shoot();
+        assert_eq!(run.firearm.rounds(kit), initial - 3);
+        while run.t + DT < run.firearm.next {
+            run.step_by(DT, &Held::default());
+        }
+        run.step_by(DT, &Held { fire: true, ..Held::default() });
+        assert_eq!(run.firearm.rounds(kit), initial - 4);
+    }
+}
+
+#[test]
+fn issued_tuning_reaches_the_shot_the_state_and_the_refit_guard() {
+    let raw = parse(
+        r#"{"foundry":"Dorset","variant":7,"sight":2,"skin":"glacier","archetype":"high",
+        "perks":["Entrenched"],"tuning":{"rpm":10,"damage":25,"range":30,"mag":24,"capacity":25,
+        "reload":20,"spread":15,"recoil":20}}"#,
+    )
+    .unwrap();
+    let kit = Loadout::parse(&raw).unwrap();
+    let mut run = range(Gun::Dorset, 7);
+    run.profile.armory = Some(kit);
+    run.issue_primary(Gun::Dorset);
+    let arm = kit.arms();
+    assert_eq!((arm.mag, kit.stats().capacity), (15, 188));
+    assert_eq!(arm.reload, 2. / 1.2);
+    assert_eq!(arm.interval, 60. / 250.8);
+    assert_eq!((kit.power(), kit.reach()), (47.5, 13.));
+    assert_eq!(run.poise(kit), [0.85, 0.8]);
+    run.player.motion.low = true;
+    assert_eq!(run.poise(kit), [0.85, 0.8 * 0.65]);
+    let shot = run.armory_round(kit).unwrap();
+    assert_eq!(shot.weight(13.), 47.5);
+    assert_eq!(run.firearm.rounds(kit), 14);
+    let shown = parse(&run.state_json()).unwrap();
+    let armory = shown.get("armory").unwrap();
+    assert_eq!(Loadout::parse(armory), Some(kit));
+    assert_eq!(armory.get("damage").unwrap().number(), Some(47.5));
+    assert_eq!(armory.get("reserve").unwrap().number(), Some(173.));
+    run.act(&Act::Pause);
+    run.act(&Act::Armory { foundry: Gun::Dorset, variant: 0, sight: 0 });
+    run.act(&Act::Armory { foundry: Gun::Dorset, variant: 7, sight: 1 });
+    assert_eq!(run.profile.armory, Some(kit));
+}

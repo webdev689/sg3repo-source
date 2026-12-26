@@ -4,6 +4,7 @@
  * the rest as they are next read: neither can lose any of it, or have any of it twice, whichever is written last.
  */
 
+import { REPORTS_MOST } from '../../shared/crew/debrief.ts';
 import type { MissionEarnings } from '../../shared/crew/crewOwner.ts';
 import { type Sortie, sortieOf } from '../../shared/crew/sortie.ts';
 import { type Db, keepBeside } from './database.ts';
@@ -24,7 +25,7 @@ export interface Earnings extends Gains, MissionEarnings {
 }
 
 /** The last missions kept, the newest last. The crew settles each as the room asks for it once it has paid. */
-const SORTIES_MOST = 3;
+const SORTIES_MOST = REPORTS_MOST;
 const FLOWN_MOST = 8;
 /** How long two missions of one commander's may seem to be flown at once and both be paid in full, milliseconds: no two
  *  rooms' clocks are quite the same, and a page's last word may be late. */
@@ -56,9 +57,9 @@ function gained({ flown = [] }: Earnings, said: Readonly<Record<string, unknown>
   return { credits: more('credits'), alloy: more('alloy'), shards: more('shards') };
 }
 
-/** A mission as its crew settles it once another flown beside it has been paid: for `credits`, and with no weapon. */
-function unarmed({ weapon: _weapon, ...sortie }: Sortie, credits: number): Sortie {
-  return { ...sortie, credits };
+/** Two simultaneous runs cannot duplicate the weapon, cargo or firing XP. The crew still faces both outcomes. */
+function unarmed({ caches: _caches, weapon: _weapon, team, ...sortie }: Sortie, credits: number): Sortie {
+  return { ...sortie, credits, team: team.map((one) => ({ ...one, shots: 0 })) };
 }
 
 /** Adds what a mission left the commander `account` has in `game` with, its JSON (`server/rooms/missionPay.ts`), once;

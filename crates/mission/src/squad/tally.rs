@@ -47,6 +47,7 @@ pub(super) struct Tally {
     /// All the health they lost, healed since or not, and how often they went down.
     damage: f64,
     downs: u32,
+    shots: u32,
     /// What last hit them.
     cause: Option<Cause>,
     /// Whom they brought back to their feet, a bit for each pad.
@@ -86,6 +87,13 @@ impl Squad {
 }
 
 impl Run {
+    /// Only a primary round committed by the simulation earns handling experience.
+    pub(crate) fn count_round(&mut self, mate: Option<usize>) {
+        let Some(squad) = &mut self.squad else { return };
+        let slot = mate.map_or(squad.me, |at| squad.mates[at].slot);
+        squad.tally(slot).shots += 1;
+    }
+
     /// Health one of the squad lost, by their place in `mates`, or the player.
     pub(crate) fn count_harm(&mut self, mate: Option<usize>, loss: f64, cause: Cause) {
         let Some(squad) = &mut self.squad else { return };
@@ -133,6 +141,7 @@ impl Run {
             out.whole("", seat as u32);
         }
         out.close("]");
+        finds.write_caches(out, self.seats());
         out.open("team", "[");
         let beset = |at| self.host.iter().any(|foe| foe.hp > 0. && foe.t >= 0. && apart([foe.x, foe.z], at) < BESET);
         for slot in 0..=squad.mates.len() as u32 {
@@ -167,6 +176,7 @@ impl Squad {
         out.number("damage", tally.damage);
         out.whole("downs", tally.downs);
         out.whole("kills", kills);
+        out.whole("shots", tally.shots);
         out.flag("lastStand", tally.alone);
         out.text("cause", tally.cause.map_or("", Cause::name));
         out.open("rescued", "[");

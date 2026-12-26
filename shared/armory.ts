@@ -17,10 +17,95 @@ export const FOUNDRY_MODELS = {
   Dorset: ['Sentry', 'Barrage', 'Longwatch', 'Breacher', 'Marshal'],
 } as const satisfies Record<Foundry, readonly string[]>;
 
+export type WeaponSkin = 'dusk' | 'glacier' | 'solar';
+export type Archetype = 'low' | 'medium' | 'high' | 'burst';
+
+/** Percentage bonuses from the issued copy. Reload affects speed, spread and recoil reduce error. */
+const limits = { damage: 70, rpm: 30, range: 50, reload: 60, mag: 80, capacity: 65, recoil: 40, spread: 40 };
+export type WeaponTuning = Partial<Record<keyof typeof limits, number>>;
+export function isWeaponTuning(value: unknown): value is WeaponTuning {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(
+      ([key, n]) =>
+        Object.hasOwn(limits, key) && Number.isInteger(n) && n >= 0 && n <= limits[key as keyof typeof limits],
+    )
+  );
+}
+
+/** R5 variants remain the art and sound keys. Rows are grouped by model in inventory order.
+ * Variant, cadence, damage, sustained rpm, effective metres, reload seconds, magazine, total rounds.
+ * The mission tests compare all fifteen rows with the firing rules. */
+const frames = [
+  [0, 'medium', 14, 540, 26, 1.5, 30, 400],
+  [0, 'high', 10, 780, 18, 1.5, 36, 600],
+  [1, 'burst', 20, 350, 35, 1.52, 24, 300],
+  [3, 'high', 12, 750, 20, 2.4, 48, 500],
+  [2, 'medium', 30, 240, 40, 1.8, 24, 200],
+  [2, 'burst', 25, 330, 34, 2, 30, 250],
+  [4, 'low', 120, 60, 90, 1.5, 4, 50],
+  [5, 'medium', 75, 96, 55, 2, 10, 80],
+  [5, 'burst', 48, 138, 60, 2, 12, 100],
+  [6, 'low', 100, 78, 34, 1.5, 5, 60],
+  [7, 'medium', 60, 150, 12, 1.8, 8, 100],
+  [7, 'high', 38, 228, 10, 2, 12, 150],
+  [8, 'low', 75, 100, 31, 1.8, 6, 80],
+  [9, 'high', 50, 150, 22, 1.5, 9, 120],
+  [9, 'burst', 28, 270, 21, 1.5, 12, 150],
+] as const;
+const legacy = ['high', 'burst', 'medium', 'high', 'low', 'medium', 'low', 'medium', 'low', 'high'] as const;
+const names = { low: 'Low fire rate', medium: 'Medium fire rate', high: 'High fire rate', burst: 'Burst' };
+export const archetypeName = (id: Archetype): string => names[id];
+
+/** A serial predating archetypes keeps its exact R5 stats and cadence. */
+export function archetypeOf(variant: number): Archetype {
+  const id = legacy[variant];
+  if (!id) throw new RangeError('Unknown weapon variant');
+  return id;
+}
+
+function family(variant: number) {
+  if (!Number.isInteger(variant) || !legacy[variant]) throw new RangeError('Unknown weapon variant');
+  const start = Math.floor(variant / 2) * 3;
+  return frames.slice(start, start + 3);
+}
+
+export function archetypesFor(variant: number): readonly Archetype[] {
+  return family(variant).map(([, id]) => id);
+}
+
+/** Resolve a cadence within the same model, keeping both variants of older saves valid. */
+function frameFor(variant: number, id: Archetype) {
+  const frame = family(variant).find(([, cadence]) => cadence === id);
+  if (!frame) throw new RangeError('Unsupported weapon archetype');
+  return frame;
+}
+
+export const variantFor = (variant: number, id: Archetype): number => frameFor(variant, id)[0];
+
+export function weaponStats(variant: number, archetype = archetypeOf(variant), tuning: WeaponTuning = {}) {
+  if (!isWeaponTuning(tuning)) throw new RangeError('Invalid weapon tuning');
+  const [, , damage, rpm, range, reload, mag, capacity] = frameFor(variant, archetype);
+  const increase = (base: number, bonus = 0) => (base * (100 + bonus)) / 100;
+  return {
+    damage: increase(damage, tuning.damage),
+    rpm: increase(rpm, tuning.rpm),
+    range: increase(range, tuning.range),
+    reload: reload / (1 + (tuning.reload ?? 0) / 100),
+    mag: Math.round(increase(mag, tuning.mag)),
+    capacity: Math.round(increase(capacity, tuning.capacity)),
+  };
+}
+
 export interface ArmoryChoice {
   readonly foundry: Foundry;
   readonly variant: number;
   readonly sight: number;
+  readonly archetype?: Archetype;
+  readonly tuning?: WeaponTuning;
+  readonly skin?: WeaponSkin;
   /** The active perks of a crew's own gun. */
   readonly perks?: readonly string[];
 }

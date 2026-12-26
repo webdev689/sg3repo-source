@@ -1,7 +1,7 @@
 // Timings and registration from Stargrim Armory v13 R5. Every point on a
 // handgun, including the muzzle effect, travels with the palms.
 import type { Clip, Firearm } from './firearmAtlas.ts';
-import { viewKey, type ArmoryState } from '../../platform/armory.ts';
+import { artSight, viewKey, type ArmoryState } from '../../platform/armory.ts';
 import type { WeaponState } from './guns.ts';
 import { guns } from './guns.ts';
 import { barrels, scopes } from './barrels.ts';
@@ -117,7 +117,10 @@ export function firing(s: WeaponState, v: Firearm) {
   const fresh = arm?.loadedRounds ?? capacity;
   return {
     weapon,
-    sight: arm?.sight ?? 0,
+    sight: artSight(arm),
+    overlay: arm?.tuning && !artSight(arm) ? arm.sight : 0,
+    finish: arm?.skin,
+    quickdraw: arm?.tuning ? arm.variant === 9 : capacity === 9,
     aim,
     moving,
     phase,

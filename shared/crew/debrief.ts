@@ -18,6 +18,8 @@ import { type Applicant, deployed, issue, keepManned, returnLoan, type Roster } 
 import { rankForService, rankNames, serviceThresholds } from './serviceRank.ts';
 import type { Sent, Sortie } from './sortie.ts';
 import { unlink } from './training.ts';
+import { returnPacks } from './cargo.ts';
+import { unpack } from './fieldCargo.ts';
 import { storeFind } from './weaponFind.ts';
 
 export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb' | 'gun'>, Checkup {
@@ -32,7 +34,12 @@ export interface Report extends Omit<Sortie, 'team' | 'weapon'> {
   /** Those it brought closer to duty, and by how many milliseconds. */
   readonly saved: readonly { readonly call: string; readonly sooner: number }[];
   /** The weapon brought home, by its frame and rarity. */
-  readonly found?: { readonly variant: number; readonly tier: number };
+  readonly found?: {
+    readonly variant: number;
+    readonly tier: number;
+    readonly recycled?: readonly number[];
+    readonly converted?: boolean;
+  };
 }
 /** One who died, as the vessel remembers them. */
 export interface Fallen {
@@ -160,6 +167,7 @@ function settle(
   const { id, call, status, maxHp, damage, downs, kills, rescued, cause, site } = sent;
   return {
     ...{ id, call, status, maxHp, damage, downs, kills, rescued, cause, site, ...found, points, rank: person.rank },
+    ...(sent.shots !== undefined && { shots: sent.shots }),
     ...(effect && { effect }),
   };
 }
@@ -251,9 +259,24 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   // Standard issue is free to those who live.
   for (const person of unarmed) if (person.status === 'active' && crew.soldiers.includes(person)) issue(crew, person);
   const { id, place, objective, primary, credits, weapon } = sortie;
-  const found = weapon === undefined ? {} : { found: storeFind(crew, sortie, weapon) };
+  const home = own.some(({ sent }) => sent.status !== 'left');
+  const found = !home || weapon === undefined ? {} : { found: storeFind(crew, sortie, weapon) };
   const success = primary && sortie.team.some(({ status }) => status === 'standing');
-  file(crew, { id, at: ended, place, objective, primary, credits, success, results, saved, ...found });
+  const caches = home && sortie.caches;
+  if (caches) unpack(crew, caches);
+  file(crew, {
+    ...(caches && { caches }),
+    id,
+    at: ended,
+    place,
+    objective,
+    primary,
+    credits,
+    success,
+    results,
+    saved,
+    ...found,
+  });
   // Whoever is fit goes first, and the reserves step up to the places of the fallen.
   const fit = (who: string) => (people.get(who)?.recoveryUntil ?? 0) <= now;
   const reserves = crew.soldiers.flatMap((one) =>
@@ -263,5 +286,6 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   crew.squad.push(...reserves.slice(0, 4 - crew.squad.length));
   if (own.some(({ person, found }) => person.status === 'loan' && found.injury)) returnLoan(crew, now);
   keepManned(crew, now);
+  returnPacks(crew);
   return true;
 }

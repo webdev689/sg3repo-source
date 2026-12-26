@@ -37,9 +37,9 @@ test('each counter carries the same eleven-pixel insignia as its menu badge', ()
   }
 });
 
-test('the Black Market advertises throwables and the Armory displays its full pledge requirement', () => {
+test('the Black Market advertises weapons and parts and the Armory displays its full pledge requirement', () => {
   for (const [id, words, centre, top] of [
-    ['black', 'THROWABLES', 84, 27],
+    ['black', 'WEAPONS • PARTS', 84, 27],
     ['armory', 'PLEDGE REQUIRED', 108, 26],
   ] as const) {
     const fascia = decal('market.awning' + counters.indexOf(id), 216, 40);

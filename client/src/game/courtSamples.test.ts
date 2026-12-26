@@ -5,7 +5,7 @@ import { presets } from '../../../shared/crew/marketBanners.ts';
 import { courtSamples } from './courtSamples.ts';
 import { marketStock } from './marketStock.ts';
 
-test('public displays draw just today’s Tailor samples and never load a public Armory rack', async (context) => {
+test('public displays draw just today’s Market samples and never load a public Armory rack', async (context) => {
   const oldFetch = globalThis.fetch;
   const oldBitmap = globalThis.createImageBitmap;
   const oldCanvas = globalThis.OffscreenCanvas;
@@ -45,14 +45,14 @@ test('public displays draw just today’s Tailor samples and never load a public
     }
   } as unknown as typeof OffscreenCanvas;
   for (let time = 0, i = 0; i < 45; i++) {
-    const stock = marketStock('tailor', time);
-    const glyph = stock.items[1]!;
+    const stock = marketStock('convenience', time);
+    const glyph = stock.items.at(-1)!;
     assert.ok(glyph.kind === 'glyph');
     const samples = await courtSamples(time);
     assert.deepEqual(requested.splice(0), [marksUrl]);
     assert.ok(!('weapons' in samples || 'names' in samples));
-    assert.equal(samples.outfitId, stock.items[0]?.id);
-    assert.equal(samples.uniform, stock.items[0]?.name);
+    assert.equal(samples.outfitId, stock.items.at(-2)?.id);
+    assert.equal(samples.uniform, stock.items.at(-2)?.name);
     assert.equal(samples.emblem, glyph.name);
     assert.ok(samples.glyph);
     assert.equal(samples.resetsAt, stock.resetsAt);
@@ -63,7 +63,7 @@ test('public displays draw just today’s Tailor samples and never load a public
   missing = marksUrl;
   const noGlyphs = await courtSamples(0);
   assert.equal(noGlyphs.glyph, null);
-  assert.equal(noGlyphs.uniform, marketStock('tailor', 0).items[0]!.name);
+  assert.equal(noGlyphs.uniform, marketStock('convenience', 0).items.at(-2)!.name);
   missing = '';
   markWidth = 320; // Earlier framed emblems cannot fill the bare 16-column strip.
   const oldArt = await courtSamples(0);

@@ -10,7 +10,17 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy .mkOwner,#envoy .mkOwned{display:flex;align-items:center;gap:.68em}
 #envoy .mkOwner svg,#envoy .mkOwned svg{height:1.7em;width:1.7em}
 #envoy .mkOwned{font:1.14em var(--small);text-transform:uppercase;color:var(--ice)}
-#envoy .mkStrip{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:.76em;margin-bottom:1.22em}
+#envoy .mkTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.46em;margin-bottom:.54em}
+#envoy .mkTabs button{font:1.1em var(--title);text-transform:uppercase;letter-spacing:.06em;min-height:2.45em;padding:.3em .24em;color:var(--muted)}
+#envoy .mkTabs [aria-pressed=true]{background:linear-gradient(110deg,#533c2b,#2c2630);border-color:var(--gold);box-shadow:inset 0 -.19em var(--gold);color:var(--gold)}
+#envoy .mkStrip{display:grid;grid-auto-columns:minmax(22%,1fr);grid-auto-flow:column;gap:.76em;margin:0 -.25em .72em;padding:.25em;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#baa77e #17202b}
+#envoy .mkStrip button{scroll-margin-inline:.25em}
+#envoy .mkStrip .mkTile>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#envoy .mkCargo{display:grid;place-items:center;width:95%;height:84%;min-height:0;filter:drop-shadow(0 .45em .22em #030717a8)}
+#envoy .mkCargo>*{display:block;width:100%;height:100%;max-width:100%;max-height:100%;min-height:0;object-fit:contain;image-rendering:pixelated}
+#envoy .mkSupply b{align-self:center;color:var(--ice);font:1.25em var(--small)}
+#envoy .mkBay .mkSupply b{font-size:2em}
+#envoy .mkFacts b{overflow-wrap:anywhere}
 #envoy .mkTile{position:relative;height:var(--stock);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;place-items:center;gap:0;background:var(--plate);border-color:#506477;box-shadow:var(--raised);padding:.16em}
 #envoy .mkTile>b{display:block;width:100%;font:1.12em/1.12 var(--title);padding:.28em 0;text-transform:uppercase;letter-spacing:.04em;background:#081423cf}
 #envoy .mkTile[aria-pressed=true]{box-shadow:0 0 0 1px var(--hard),0 0 0 2px var(--gold);border-color:var(--gold);background:linear-gradient(120deg,#624c38,#282838);outline:none}
@@ -37,10 +47,9 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
 #envoy .mkEmblem{position:absolute;right:-4%;top:50%;width:39%;transform:translateY(-50%);filter:grayscale(1);opacity:.115;z-index:-1}
 #envoy .mkBay .mkFabric{height:auto;aspect-ratio:4/1;max-height:93%;box-shadow:0 0 0 1px #627488,0 .34em 1em #0009;width:91%}
 #envoy .mkBay canvas{filter:drop-shadow(0 .45em .12em #040a16b5)}
-#envoy .mkBay[data-kind=outfit]{height:calc(var(--hero)*1.15)}
-#envoy .mkBay:is([data-kind=utility],[data-kind=throwable]){height:calc(var(--hero)*1.33)}
-#envoy .mkSupply{display:flex;justify-content:center;height:68%;width:85%;filter:drop-shadow(0 .55em .21em #0509168c)}
-#envoy .mkSupply svg{height:100%;width:auto}
+#envoy[data-market=black] .mkProduct .mkBay[data-kind=weapon]{height:calc(var(--hero)*.75)}
+#envoy .mkSupply{display:flex;justify-content:center;height:88%;width:85%;filter:drop-shadow(0 .55em .21em #0509168c)}
+#envoy .mkSupply svg{height:100%;width:auto;max-width:100%}
 #envoy .mkFacts{display:grid;grid-template-columns:1.4fr 1fr 1fr;padding:1.14em 1.27em;gap:.55em}
 #envoy .mkFacts b{display:block;font-size:1.1em;margin-top:.36em}
 #envoy[data-market] .evActions button{font:1.13em var(--small);min-height:3em;padding-inline:1.45em;letter-spacing:.04em}
@@ -61,8 +70,15 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
 #envoy .mkSealed svg{height:4.15em;width:4.15em}
 #envoy .mkSealed strong{display:block;font:1.55em var(--title);text-transform:uppercase;letter-spacing:.04em}
 #envoy .mkSealed small{color:var(--light)}
+@container (max-height:430px) and (aspect-ratio >= 1/1){
+ #envoy[data-market=black] .mkProduct .mkBay[data-kind=weapon]{height:calc(var(--hero)*.7)}
+ #envoy[data-market] .mkPermanent{display:none}
+ #envoy[data-market] .mkTabs{margin-bottom:.4em}
+ #envoy[data-market] .mkTabs button{font-size:1em}
+}
 @container (aspect-ratio < 1/1){
  #envoy[data-market] .evOffice h2{font-size:min(2.65em,6.45cqw)}
+ #envoy[data-market=tailor] .mkProduct .mkBay{height:calc(var(--hero)*.82)}
  #envoy .mkInspect .mkSplit{grid-template-columns:1fr;gap:0}
  #envoy .mkLine h3{font-size:2em}
  #envoy .mkFrames button{padding:0 .65em}

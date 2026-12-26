@@ -4,7 +4,8 @@ import { viewKey, type ArmoryState } from '../../platform/armory.ts';
 import { pagesFor, prepareView, type Firearm, type GunAtlas, type Tile } from './firearmAtlas.ts';
 import { clock, firearmPort, firing, frame, gait, handgunPort } from './firearmMotion.ts';
 import { breech, gripPin, handguns } from './handgunKick.ts';
-import { beltKey } from './firearms.ts';
+import { beltKey, scopeGlass, scopeZoom } from './firearms.ts';
+import { actorKey } from '../crew/actorPose.ts';
 import { ironView } from './kick.ts';
 import { pose } from './pose.ts';
 import { grip } from './traversal.ts';
@@ -297,4 +298,27 @@ test('the hands keep the old guns’ idle, walk and sprint shifts, timed by the 
   assert.deepEqual(firing({ ...walking, stepPhase: 0.05, sprint: true }, view).dy, 18);
   const aimed = { ...rest, gun: 'Dorset' as const, aim: 1, armory: arm };
   assert.deepEqual(handgunPort(firing({ ...aimed, walk: 1, stepPhase: 0.2 }, view)), handgunPort(firing(aimed, view)));
+});
+
+test('modular glass and Marshal quickdraw follow the model even when tuned magazine sizes overlap', () => {
+  const view = emptyView();
+  for (const variant of [8, 9]) {
+    for (const sight of [1, 2]) {
+      const armory = { ...arm, variant, sight, mag: variant === 8 ? 9 : 14, tuning: { mag: 50 } };
+      const model = firing({ ...state, aim: 1, armory }, view);
+      assert.equal(model.quickdraw, variant === 9);
+      assert.equal(model.sight, 0);
+      assert.equal(model.overlay, sight);
+      assert.equal(scopeZoom('Dorset', armory), sight === 2 ? 2 : 1);
+      assert.equal(actorKey('Dorset', armory), 'Marshal/' + (variant % 2));
+    }
+  }
+  for (const sight of [0, 1, 2, 3]) {
+    const armory = { ...arm, foundry: 'Crimson' as const, variant: 5, weapon: 'Rouge', sight, tuning: {} };
+    const model = firing({ ...state, gun: 'Crimson', aim: 1, armory }, view);
+    assert.equal(model.sight, Math.max(0, sight - 1));
+    assert.equal(model.overlay, sight === 1 ? 1 : 0);
+    assert.equal(actorKey('Crimson', armory), 'Rouge/' + model.sight);
+    assert.equal(!!scopeGlass('Crimson', armory, 432, 1), sight === 3);
+  }
 });

@@ -2,7 +2,8 @@
 import { paced } from './crewPace.ts';
 import { rankNames, rankForService } from './serviceRank.ts';
 
-import { fieldSources, hasFieldSource, personalities } from './fieldSources.ts';
+import { drills } from './training.ts';
+import { active, fieldSources, hasFieldSource, personalities } from './fieldSources.ts';
 import type { FieldEffect, FieldRecord, FieldSource } from './fieldSources.ts';
 import { utilityOf } from './supplies.ts';
 
@@ -56,14 +57,14 @@ export function starfarerApplicant(soldier: unknown, owner: string): Starfarer |
 
 /** What a record holds, each with its words. */
 export function fieldWords(record: FieldRecord, sources: readonly Trait[] = []) {
-  const { handling, skill, habit, conditioning, drills, effects } = record;
+  const { handling, skill, habit, conditioning } = record;
   // The same field calculator filters expired effects and resolves the affected limb.
   const rows = fieldSources(record).map((entry) => sources.find((source) => source.id === entry.id) ?? entry);
   return {
     traits: rows.filter(({ id }) => [handling, skill, habit, conditioning].includes(id)),
-    drills: rows.filter(({ id }) => drills.includes(id)),
+    drills: rows.filter(({ id }) => drills.some((drill) => drill === id)),
     effects: rows.flatMap((entry) => {
-      const effect = effects.find(({ id }) => id === entry.id);
+      const effect = /^[BE][1-8]$/.test(entry.id) && active(record, entry.id);
       return effect ? [{ ...entry, ...effect }] : [];
     }),
   };

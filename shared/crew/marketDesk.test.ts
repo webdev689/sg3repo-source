@@ -50,26 +50,28 @@ test('visits are read-only, an order bound to another commander’s board is ref
   }
   const locked = show('armory');
   assert.equal(locked.items.length, 0);
-  assert.equal(show('black').items[0]?.item.kind, 'throwable');
+  assert.equal(show('black').items[0]?.item.kind, 'part');
   assert.throws(() => show('armory', { revision: locked.revision, key: 'weapon/Crimson/1' }), /available/);
   assert.throws(() => marketDesk(open, ' ', 'convenience', 0), /commander/);
   assert.equal(writes(), 0);
 });
 test('a supply is sold once for every mission, and the better Medpatch stands for the lesser', () => {
   const { show, buy, pledge, saved, writes } = setup();
-  const pouch = show('black');
+  const pouch = show('convenience');
   assert.deepEqual(
-    pouch.items.map(({ price, owned }) => [price, owned]),
+    pouch.items.slice(2, 3).map(({ price, owned }) => [price, owned]),
     [[300, 0]],
   );
-  assert.equal(buy('black').items[0]!.owned, 1);
+  assert.equal(buy('convenience', 2).items[2]!.owned, 1);
   const count = writes();
-  assert.throws(() => show('black', order(pouch)), /changed/);
-  assert.throws(() => buy('black'), /owned/);
+  assert.throws(() => show('convenience', order(pouch, 2)), /changed/);
+  assert.throws(() => buy('convenience', 2), /owned/);
   assert.throws(() => show('black', { revision: show('black').revision, key: 'utility/medkit/2' }), /available/);
   assert.equal(writes(), count);
   assert.deepEqual(
-    show('convenience').items.map(({ price, owned }) => [price, owned]),
+    show('convenience')
+      .items.slice(0, 2)
+      .map(({ price, owned }) => [price, owned]),
     [
       [300, 0],
       [600, 0],
@@ -77,7 +79,7 @@ test('a supply is sold once for every mission, and the better Medpatch stands fo
   );
   const patches = buy('convenience', 1);
   assert.deepEqual(
-    patches.items.map(({ owned }) => owned),
+    patches.items.slice(0, 2).map(({ owned }) => owned),
     [1, 1],
   );
   assert.throws(() => buy('convenience'), /owned/);
@@ -171,7 +173,7 @@ test('legacy public weapon receipts survive but cannot influence the current fou
   assert.equal(show('black').items[0]?.owned, 0);
   pledge('Crimson');
   assert.ok(show('armory').items.every((entry) => entry.item.id === 'Crimson'));
-  buy('black');
+  buy('convenience', 2);
   assert.deepEqual(saved().market?.weapons, old.market.weapons);
   assert.equal(saved().guns.length, 0);
 });
@@ -229,25 +231,27 @@ test('only a paid, validated glyph reaches this commander’s banner collection,
   const { show, buy, records, saved } = setup();
   const legacySave = { ...newRoster(owner), credits: 400, shards: 130, commanderNote: 'Kept' };
   records.set(legacy, JSON.stringify(legacySave));
-  const list = show('tailor');
+  const list = show('convenience');
   assert.deepEqual(
-    list.items.map((offer) => offer.price),
+    list.items.slice(-2).map((offer) => offer.price),
     [75, 50],
   );
-  const glyph = list.items[1]!.item;
+  const glyph = list.items.at(-1)!.item;
   assert.ok(glyph.kind === 'glyph');
-  buy('tailor');
-  buy('tailor', 1);
+  buy('convenience', 5);
+  buy('convenience', 6);
   assert.deepEqual([saved().credits, saved().shards], [400, 5]);
-  assert.throws(() => buy('tailor', 1, day), /enough Shards/);
+  assert.throws(() => buy('convenience', 6, day), /enough Shards/);
   assert.deepEqual(
-    show('tailor').items.map((entry) => entry.owned),
+    show('convenience')
+      .items.slice(-2)
+      .map((entry) => entry.owned),
     [1, 1],
   );
   assert.deepEqual(localMarketGlyphs(saved(), ' MERCER '), [glyph.id]);
   assert.deepEqual(localMarketGlyphs(saved(), 'Other'), []);
-  assert.throws(() => buy('tailor'), /owned/);
-  assert.throws(() => buy('tailor', 1), /owned/);
+  assert.throws(() => buy('convenience', 5), /owned/);
+  assert.throws(() => buy('convenience', 6), /owned/);
   assert.equal(records.get(legacy), JSON.stringify(legacySave));
   assert.equal(records.get(primary + '.backup'), records.get(primary));
   assert.match(records.get(primary)!, /commanderNote/);
