@@ -261,7 +261,7 @@ if (stage) {
         assert.ok(hot > 8, `${look}/${dir} has ${hot}`);
       }
   });
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
 
 test('feet follow travel rather than render time and adopt the lasting limp', () => {
   const { e, gun } = guard();

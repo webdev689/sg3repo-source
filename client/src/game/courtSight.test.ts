@@ -235,3 +235,4 @@ if (stage)
         assert.equal(courtObstructed(sight, x, 28 * sign, x + 6, 28 * sign), true);
       }
   });
+else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

@@ -166,4 +166,4 @@ if (stage) {
     }
     assert.equal(seen.size, 55);
   });
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

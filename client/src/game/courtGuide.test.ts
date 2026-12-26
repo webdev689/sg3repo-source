@@ -124,3 +124,4 @@ if (stage)
     walk(7, goals[5], 0.067);
     walk(9, goals[0], 0.084);
   });
+else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
