@@ -13,7 +13,6 @@
     "site/panel/*ForTests.ts",
     "tools/survey/build.ts",
     "tools/survey/regionCheck.ts",
-    "tools/survey/sheets.ts",
     "tools/survey/sweep.ts",
     "tools/survey/*.test.ts",
     "tools/survey/*.check.ts"
