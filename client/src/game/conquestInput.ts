@@ -14,6 +14,7 @@ import {
 import { barred, type Fight, fightsOf } from './conquestWar.ts';
 import type { ChartEvent } from './conquestPointer.ts';
 
+const PAGE = 230;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 export function initial(data: Campaign, map: Topology): ChartState {
   const world = data.worlds.find((body) => body.id === 'nacre') ?? data.worlds[0]!;
@@ -67,6 +68,7 @@ export class Navigation {
   private lastWheel = -1;
   private savedScroll = 0;
   scrollMax = 0;
+  briefPage = PAGE;
   get briefScroll() {
     return this.state.modal ? this.savedScroll : this.state.scroll;
   }
@@ -343,7 +345,8 @@ export class Navigation {
       return;
     }
     if (key === 'PageDown' || key === 'PageUp') {
-      this.scroll(key === 'PageDown' ? 230 : -230);
+      const step = state.modal ? PAGE : Math.min(this.briefPage, PAGE);
+      this.scroll(key === 'PageDown' ? step : -step);
       return;
     }
     if (state.modal === 'worlds') {

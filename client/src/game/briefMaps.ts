@@ -1,7 +1,7 @@
 // The map of the ground a mission is flown on, as its planning shows it, and where on it a squad lands that asks for a
 // point.
 import { arrivals } from '../platform/difficulty.ts';
-import type { Planned } from '../../../shared/rooms/rally.ts';
+import { siteAt, type Planned } from '../../../shared/rooms/rally.ts';
 import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
 import { landsBy } from '../mission/operations/conquestPlan.ts';
 import { holdWithin } from '../mission/operations/holdGround.ts';
@@ -46,6 +46,8 @@ function conquestMap({ plan, level }: Extract<Surveyed, { kind: 'conquest' }>): 
       ...{ kind: 'conquest', level, west: chart.west, north: chart.north, metres: chart.metres },
       sides: { ours: plan.sides.ours, theirs: plan.sides.theirs },
       ...{ middle: centre, reach: edge, gates: [], camps: [], jobs: [], exit, arrival: arrivals[level]! },
+      ...(plan.sides.supply && { supply: siteAt(plan.sides.supply).site }),
+      ...(plan.flank && { flank: plan.flank }),
       posts: posts.map(({ x, z, name, holder }, n) => ({ x, z, name, holder, letter: letters[n]! })),
     },
     chart,
@@ -79,7 +81,10 @@ export function landsAt(made: Surveyed, asked: Planned['drop']): BriefDrop {
     const { x, z } = made.ground.hold.landing;
     return { x, z, asked: { x, z }, moved: 0, fixed: true };
   }
-  const { x, z, post } = landsBy(made.plan, asked),
+  const chosen = landsBy(made.plan, asked),
+    { x, z, post } = chosen,
     moved = asked ? Math.hypot(asked.x - x, asked.z - z) : 0;
+  if (chosen === made.plan.flank && asked)
+    return { x, z, post, asked, moved, flank: true, why: 'The flank uses a surveyed landing' };
   return { x, z, post, asked: asked ?? { x, z }, moved, why: 'You land by a post your side holds' };
 }

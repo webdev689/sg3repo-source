@@ -1,17 +1,15 @@
 // The one map used for ordinary attacks, the Council's proposals and the outcome of a captured region.
 import type { Foundry } from '../armory.ts';
-import { hasGround, type Holder, HOLDERS, PLANETS, REGIONS } from './galaxy.ts';
+import { beside, hasGround, type Holder, holderOf, PLACES, PLANETS, REGIONS } from './galaxy.ts';
 import type { War } from './war.ts';
 
 export const FACTIONS: readonly Foundry[] = ['Crimson', 'Jovian', 'Saturnian', 'Dorset'];
 /** No faction is attacked in its last few regions. */
 const REFUGE = 8;
 export const letterOf = (holder: Holder): string => holder?.[0] ?? '-';
-const PLACES: ReadonlyMap<string, number> = new Map(REGIONS.map((region, index) => [region, index]));
 export const GROUND = REGIONS.filter(hasGround);
 
-export const holderOf = (war: Pick<War, 'held'>, region: string): Holder =>
-  HOLDERS[war.held[PLACES.get(region) ?? -1] ?? '-'] ?? null;
+export { beside, holderOf };
 
 /** The change to the map a successful attack makes, also used to preview a proposal. */
 export function occupied(war: Pick<War, 'held'>, region: string, holder: Holder): string {
@@ -43,18 +41,6 @@ export function control(war: Pick<War, 'held'>, planet: string): { readonly stat
   }
   return { state: holders.every((holder) => holder === null) ? 'Unclaimed' : 'Contested', holder: null };
 }
-
-/** Every approach to a region is on its planet or one that borders it. All four Councils use the same chart. */
-const approaches = new Map<string, readonly string[]>();
-for (const planet of PLANETS.values()) {
-  const near = [planet.id, ...planet.borders].flatMap((id) => PLANETS.get(id)!.regions);
-  for (const region of planet.regions)
-    approaches.set(
-      region,
-      near.filter((other) => other !== region),
-    );
-}
-export const beside = (region: string): readonly string[] => approaches.get(region)!;
 
 /** Numbers from 0 to 1, the same for the same hour. */
 export function draws(hour: number): () => number {

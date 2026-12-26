@@ -41,10 +41,16 @@ test('a mission moves its front once, however often its room says so', async () 
   const { look, mission, says } = galaxy();
   const front = lattices(await look()),
     flown = mission(front);
-  const { moved, bar, settled } = await says(flown);
+  const { moved, bar, settled, delivery } = await says(flown);
   assert.ok(moved < 0, 'the Lattice is pushed back');
   assert.deepEqual([bar, settled], [front.bar + moved, undefined]);
-  assert.deepEqual(await says(flown), { moved, bar }, 'an answer that was lost is given again');
+  assert.deepEqual(delivery, {
+    region: front.region,
+    opened: front.opened,
+    loads: 1,
+    staged: front.defender !== 'Dorset',
+  });
+  assert.deepEqual(await says(flown), { moved, bar, delivery }, 'an answer that was lost is given again');
   assert.equal(lattices(await look()).bar, bar);
 });
 

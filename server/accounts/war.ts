@@ -4,6 +4,7 @@ import type { Foundry } from '../../shared/armory.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import { available } from '../../shared/war/council.ts';
 import { holderOf, begin, FACTIONS, type Front, report, step, type War } from '../../shared/war/war.ts';
+import type { Delivery } from '../../shared/war/supply.ts';
 import { REGIONS } from '../../shared/war/galaxy.ts';
 import { back, type Fought, seal } from './ballots.ts';
 import type { Db } from './database.ts';
@@ -86,6 +87,7 @@ export const theWar = (database: Db, now: number): Promise<War> => change(databa
 /** What came of a mission: how far its front moved, where that left it, and whose the region is if that settled it. */
 export interface Counted {
   readonly moved: number;
+  readonly delivery?: Delivery;
   readonly bar: number;
   readonly settled?: War['news'][number]['by'];
 }
@@ -97,10 +99,18 @@ export const count = (database: Db, result: Fought, now: number): Promise<Counte
     const ours = ({ region, opened }: Front) => region === result.region && opened === result.opened;
     const { war, moved } = report(before, result),
       [was, stands] = [before, war].map(({ fronts }) => fronts.find(ours));
-    const said =
-      stands || !moved
-        ? { moved, bar: stands?.bar ?? 0 }
-        : { moved, bar: (was?.bar ?? 0) + moved, settled: holderOf(war, result.region) };
+    const receipt = moved ? war.counted.find(({ id }) => id === result.id) : undefined;
+    const said: Counted =
+      receipt?.bar !== undefined
+        ? {
+            moved,
+            bar: receipt.bar,
+            ...(receipt.settled !== undefined && { settled: receipt.settled }),
+            ...(receipt.delivery && { delivery: receipt.delivery }),
+          }
+        : stands || !moved
+          ? { moved, bar: stands?.bar ?? 0 }
+          : { moved, bar: was ? was.bar + moved : Number(moved > 0), settled: holderOf(war, result.region) };
     if (before === war) return { war, said };
     return { ...(await back(database, war, result)), said };
   });

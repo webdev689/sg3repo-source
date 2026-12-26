@@ -45,6 +45,9 @@ export interface BriefMap {
   readonly posts: readonly BriefPost[];
   /** The two armies of the surveyed fight, even when the Company defends or the front has since moved. */
   readonly sides?: Pick<Sides, 'ours' | 'theirs'>;
+  /** The forward post surveyed the ground. Some fields have no clear alternative. */
+  readonly supply?: string;
+  readonly flank?: Point & { readonly post: number };
   readonly exit: Point;
   /** Seconds the way out takes to arrive. */
   readonly arrival: number;
@@ -60,6 +63,7 @@ export interface BriefDrop extends Point {
   readonly near?: number;
   /** The post it is beside, among the map's. */
   readonly post?: number;
+  readonly flank?: boolean;
   /** Nobody chose it, and nobody can. */
   readonly fixed?: boolean;
 }

@@ -2,6 +2,7 @@
 // (`report`). Each answers a new war and touches nothing else, so accounts keep it in one row and a test can run a
 // year of it. Who may land where, and for whom, is `cause.ts`; what a faction's planets give it, `perks.ts`.
 import type { Foundry } from '../armory.ts';
+import { deliver, type Delivery, type ForwardPost, receipts, reconnect, takeOver } from './supply.ts';
 import { type Council, closeCouncils, openCouncils, orderedAttack } from './council.ts';
 import { FIRST_HOLDERS, hasGround, type Holder, PLANETS, planetOf, REGIONS } from './galaxy.ts';
 import {
@@ -40,6 +41,8 @@ export interface Front {
   readonly steady: number;
   /** What each faction's commanders did there, in influence. */
   readonly pushed: Tally;
+  /** Stores waiting for their faction to win the region. */
+  readonly freight?: Partial<Tally>;
 }
 
 /** Two factions fight there, and no other has a part in it. */
@@ -75,9 +78,23 @@ export interface War {
   /** The planet the Axis stands over, until which hour, and how many of its regions the Lattice has taken since. */
   readonly axis: { readonly planet: string; readonly until: number; readonly took: number } | null;
   readonly news: readonly News[];
+  /** At most one construction site or working post per region, absent on older wars. */
+  readonly posts?: Readonly<Record<string, ForwardPost>>;
   /** The last missions counted and how far each moved its front, so one told twice counts once and is answered the
    *  same. */
-  readonly counted: readonly { readonly id: string; readonly moved: number }[];
+  readonly counted: readonly Receipt[];
+}
+
+/** Entries saved before forward posts store just the ID and movement. The original bar and outcome let a room
+ *  recover the same debrief after settlement, even if a different fight has since opened here. */
+interface Receipt {
+  readonly id: string;
+  readonly moved: number;
+  readonly region?: string;
+  readonly opened?: number;
+  readonly bar?: number;
+  readonly settled?: Holder;
+  readonly delivery?: Delivery;
 }
 
 /** What a mission that came home did. */
@@ -202,12 +219,18 @@ function settle(war: War, front: Front, won: boolean): War {
     winner = pushed[defender] >= total(pushed) * HOLDERS_SHARE ? defender : first;
   const { axis } = war,
     grasped = won && attacker === 'Lattice' && axis?.planet === planetOf(region)!.id;
-  const after = {
-    ...{ ...war, axis: grasped ? { ...axis, took: axis.took + 1 } : axis },
-    held: occupied(war, region, winner),
-    fronts: war.fronts.filter((each) => each !== front),
-    rests: { ...war.rests, [region]: war.hour + REST },
-  };
+  const fronts = war.fronts.filter((each) => each !== front);
+  const after = takeOver(
+    {
+      ...{ ...war, axis: grasped ? { ...axis, took: axis.took + 1 } : axis },
+      held: occupied(war, region, winner),
+      fronts,
+      counted: receipts(war.counted, fronts),
+      rests: { ...war.rests, [region]: war.hour + REST },
+    },
+    front,
+    winner,
+  );
   // One that all four gave up on is no news.
   if (attacker === null && !won) return after;
   const held = winner === defender;
@@ -349,7 +372,7 @@ function hourOn(war: War): War {
     // It is driven off by those who kept most of what it came for.
     if (axis.took * 2 < GRASPS) now = noted(now, { what: 'repelled', place: axis.planet, by: null, from: 'Lattice' });
   }
-  return openCouncils(muster(closeCouncils(now)));
+  return openCouncils(muster(closeCouncils(reconnect(now))));
 }
 
 /** The most hours it is brought on by at once: one left for longer goes on from where it was. */
@@ -376,9 +399,20 @@ export function shares({ level, out, pledges }: Pick<Result, 'level' | 'out' | '
  *  of no front there is, or was counted already. `moved` is how far it went, for them to be told. */
 export function report(war: War, result: Result): { readonly war: War; readonly moved: number } {
   const told = war.counted.find(({ id }) => id === result.id);
-  if (told) return { war, moved: told.moved };
+  if (told) {
+    const other = told.region !== undefined && (told.region !== result.region || told.opened !== result.opened);
+    return { war, moved: other ? 0 : told.moved };
+  }
   const front = war.fronts.find(({ region, opened }) => region === result.region && opened === result.opened);
   if (!front) return { war, moved: 0 };
+  if (
+    !result.id ||
+    !Number.isInteger(result.level) ||
+    !INFLUENCE[result.level] ||
+    result.pledges.length > 4 ||
+    result.pledges.some((name) => !FACTIONS.includes(name))
+  )
+    return { war, moved: 0 };
   const due = shares(result);
   const contest = isContest(front);
   // Two factions at war never fly together, and the other two have no part in it.
@@ -393,18 +427,29 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
   const forward = front.attacker === null || (contest && side === front.attacker);
   const bar = clamp(front.bar + (forward ? push : -push), 0, 1);
   const pushed = Object.fromEntries(FACTIONS.map((faction, n) => [faction, front.pushed[faction] + weighed[n]!]));
+  const unloaded = deliver(war, front, result);
   const moved = {
-    ...front,
+    ...unloaded.front,
     bar,
     pushed: pushed as Record<Foundry, number>,
     steady: contest ? 0 : war.hour + Math.floor(STEADIES / Math.max(1, war.vigor)),
   };
   const recent = Object.fromEntries(FACTIONS.map((faction) => [faction, war.recent[faction] + due[faction]]));
   const after: War = {
-    ...{ ...war, recent: recent as Record<Foundry, number> },
+    ...{ ...unloaded.war, recent: recent as Record<Foundry, number> },
     fronts: war.fronts.map((each) => (each === front ? moved : each)),
-    counted: [{ id: result.id, moved: bar - front.bar }, ...war.counted].slice(0, 64),
   };
   const ended = bar >= 1 || (bar <= 0 && front.attacker !== null);
-  return { war: ended ? settle(after, moved, bar >= 1) : after, moved: bar - front.bar };
+  const next = ended ? settle(after, moved, bar >= 1) : after;
+  const delta = bar - front.bar;
+  const receipt: Receipt = {
+    id: result.id,
+    region: front.region,
+    opened: front.opened,
+    bar,
+    moved: delta,
+    ...(ended && { settled: holderOf(next, front.region) }),
+    ...(unloaded.delivery && { delivery: unloaded.delivery }),
+  };
+  return { war: { ...next, counted: receipts([receipt, ...next.counted], next.fronts) }, moved: delta };
 }

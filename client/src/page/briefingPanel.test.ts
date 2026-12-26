@@ -196,3 +196,29 @@ test('a Company pin keeps its initial when the name would cover north on a small
   }
   assert.deepEqual(label, ['C', 'C', mate.name]);
 });
+
+test('a supplied route offers a surveyed flank, the same choice to suggest or select. No room means no button', () => {
+  const field: BriefMap = {
+    ...map,
+    kind: 'conquest',
+    jobs: [],
+    camps: [],
+    supply: 'East Pier',
+    flank: { x: 39, z: 27, post: 0 },
+    posts: [
+      { letter: 'A', name: 'City', holder: 'ours', x: 10, z: 0 },
+      { letter: 'B', name: 'Yard', holder: 'theirs', x: 300, z: 0 },
+    ],
+  };
+  const spot = dropAt(39, 27, { post: 0, flank: true });
+  const panel = (own: number | null, test: BriefMap) => ordersPanel('conquest', 2, test, own, undefined, [], spot);
+  assert.match(panel(30, field), /Land on the flank/);
+  assert.match(panel(30, field), /Via East Pier/);
+  assert.match(panel(30, field), /Selected/);
+  assert.match(panel(null, field), /Mark the flank for your leader/);
+  assert.equal(landingRead(field, spot).title, 'Flank landing by post A');
+  const { flank, ...noRoom } = field;
+  assert.ok(flank);
+  assert.match(panel(30, noRoom), /no clear flank/);
+  assert.doesNotMatch(panel(30, noRoom), /data-do="flank"/);
+});

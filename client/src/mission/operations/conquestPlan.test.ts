@@ -4,10 +4,12 @@ import { test } from 'node:test';
 import { findsAt } from '../../../../shared/missionPay.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
 import { missionFrom } from '../../rules/mission.ts';
+import type { Kits } from '../../rules/squad.ts';
 import { conquestGround } from './conquestGround.ts';
-import { fromLine, landsBy, planConquest, postRadius, type ConquestPlan } from './conquestPlan.ts';
+import { flankPickRadius, fromLine, landsBy, planConquest, postRadius, type ConquestPlan } from './conquestPlan.ts';
 import { distance, type XZ } from './land.ts';
 import { landing } from './landings.ts';
+import { makeGround, survey } from './missionAt.ts';
 import { generateRegion } from './regions.ts';
 import { edge } from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
@@ -30,11 +32,11 @@ const planned = ([at, level, sides]: (typeof PLACES)[number]) => {
 const made = PLACES.map((place) => ({ at: place[0], place, plan: planned(place) }));
 
 /** What the rules hold of a fight's first tick, for a squad that asked to land at a point. */
-function landed(plan: ConquestPlan, asked: XZ | null) {
+function landed(plan: ConquestPlan, asked: XZ | null, kits?: Kits) {
   const ground = conquestGround(plan, 5, asked),
     mission = missionFrom(MODULE);
   mission.make(FILE, { assist: false, story: false, steady: false }, 5);
-  mission.deploy(ground.land, ground.orders);
+  mission.deploy(ground.land, ground.orders, kits);
   mission.tick();
   return { ground, run: mission.state()! };
 }
@@ -182,4 +184,73 @@ test('the same region, seed and sides make the same fight to the byte', () => {
   const { place, plan } = made[0]!,
     bytes = ({ land, orders }: ReturnType<typeof conquestGround>) => [Buffer.from(land), Buffer.from(orders)];
   assert.deepEqual(bytes(conquestGround(planned(place), 5, null)), bytes(conquestGround(plan, 5, null)));
+});
+
+test('a supply route can open a side approach without moving the battlefield or the default landing', () => {
+  const offered = new Set<boolean>();
+  let refused = 0;
+  for (const { at, plan } of made) {
+    const { region, seed, level, sides } = plan,
+      linked = planConquest(region, seed, level, { ...sides, supply: at }),
+      { flank, ground, posts } = linked,
+      usual = landsBy(plan, null);
+    assert.equal(plan.flank, undefined);
+    assert.deepEqual(landsBy(linked, null), usual);
+    for (const p of posts) assert.deepEqual(landsBy(linked, p), landsBy(plan, p));
+    const before = conquestGround(plan, seed, null),
+      after = conquestGround(linked, seed, null);
+    assert.deepEqual(after.land, before.land);
+    assert.deepEqual(after.orders, before.orders);
+    if (!flank) {
+      refused++;
+      continue;
+    }
+    offered.add(sides.attacks);
+    assert.equal(flank.post, usual.post);
+    const post = posts[usual.post]!,
+      far = distance(flank, post);
+    assert.equal(post.holder, 'ours');
+    assert.ok(far > postRadius && far <= 54);
+    assert.ok(distance(flank, usual) >= 20);
+    assert.ok(posts.every((p) => p === post || distance(flank, p) > far));
+    for (const p of posts) if (p.holder !== 'ours') assert.ok(distance(flank, p) >= distance(usual, p) - 10);
+    assert.ok(ground.flat(ground.near(flank)) && ground.room[ground.near(flank)] === 2);
+    assert.ok(length(flank, new Ways(ground).between(flank, post)) <= far * 2.1);
+    assert.ok(distance(flank, linked.exit) > 9 && fromLine(linked.lane, flank) > 8);
+    assert.ok(linked.parts.every((p) => distance(flank, p) > 6 + Math.hypot(p.w, p.d) / 2));
+    assert.ok(linked.finds.every((p) => distance(flank, p) > 6));
+    assert.deepEqual(landsBy(linked, { x: flank.x + flankPickRadius, z: flank.z }), flank);
+    assert.notDeepEqual(landsBy(linked, { x: flank.x + flankPickRadius + 0.1, z: flank.z }), flank);
+    assert.deepEqual(landsBy({ ...linked, sides }, flank), usual, 'a stale request has no effect after a cut');
+    const kit = { foundry: sides.ours, variant: 0, sight: 0 },
+      { run } = landed(linked, flank, { me: null, mates: [kit, kit, kit] });
+    assert.ok(distance(run.p, flank) < 0.1, at);
+    assert.equal(run.squad!.mates.length, 3);
+    for (const { p } of run.squad!.mates) {
+      assert.ok(distance(p, flank) > 2 && distance(p, flank) < 6, at);
+      assert.ok(
+        posts.every((place) => distance(p, place) > postRadius),
+        at,
+      );
+    }
+  }
+  assert.equal(offered.size, 2, 'both attacking and defending forces have a usable side approach');
+  assert.ok(refused, 'an unsuitable hillside must keep the regular landing');
+});
+
+test('the room and the page agree on the selected flank and discard it on the same day after a cut', () => {
+  const at = 'calyx/battle-reef',
+    sides = { ours: 'Crimson', theirs: 'Dorset', attacks: false, garrison: null } as const,
+    site = { at, kind: 'conquest' as const, level: 4, day: 20_813, won: 0 },
+    linked = { ...site, cause: { front: 5, sides: { ...sides, supply: at } } },
+    cut = { ...site, cause: { front: 5, sides } },
+    page = survey(linked);
+  assert.ok(page.kind === 'conquest' && page.plan.flank);
+  const drop = page.plan.flank,
+    { land, orders } = conquestGround(page.plan, page.seed, drop);
+  // The room makes its own survey. Force a new one by looking at the front with the road cut.
+  const refused = makeGround({ ...cut, drop });
+  assert.deepEqual(refused, makeGround({ ...cut, drop: null }));
+  assert.notDeepEqual(refused?.orders, orders);
+  assert.deepEqual(makeGround({ ...linked, drop }), { land, orders });
 });

@@ -5,6 +5,7 @@ import type { ArmoryChoice, Foundry } from '../armory.ts';
 import { rankForService, rankNames } from '../crew/serviceRank.ts';
 import type { FieldRecord } from '../crew/fieldSources.ts';
 import { crewLabel, crewRow, fieldWords, type Starfarer } from '../crew/starfarer.ts';
+import type { Delivery } from '../war/supply.ts';
 import type { Barred, Cause } from '../war/cause.ts';
 import { hasGround, type Holder } from '../war/galaxy.ts';
 
@@ -44,6 +45,7 @@ export interface Told {
   /** How far it moved the front's bar, null where the accounts could not be reached to count it, and where the bar is
    *  now: 1 is the attackers', 0 the defenders'. */
   readonly moved: number | null;
+  readonly delivery?: Delivery;
   readonly bar: number;
   /** Whoever has the region, where this settled it. */
   readonly settled: Holder | undefined;

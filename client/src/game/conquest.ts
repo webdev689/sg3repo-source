@@ -5,7 +5,7 @@ import type { Campaign, ChartState, Landing, Topology } from './conquestTypes.ts
 import { ChartPaint, type Atlas } from './conquestPaint.ts';
 import { ChartPointer } from './conquestPointer.ts';
 import { Navigation, initial } from './conquestInput.ts';
-import { drawHud, layout, briefScrollMax } from './conquestHud.ts';
+import { drawHud, layout } from './conquestHud.ts';
 import { drawTable } from './conquestTable.ts';
 import { drawOrbit } from './conquestOrbit.ts';
 import { heading, kit, metal } from './conquestSurface.ts';
@@ -149,8 +149,13 @@ export class Conquest {
     if (state.level < 2) drawTable(paint, state, stage);
     else drawOrbit(paint, state, stage);
     paint.clip(null);
-    const limit = briefScrollMax(paint, state, width, height);
-    drawHud(paint, state.modal ? { ...state, scroll: navigation.briefScroll } : state, width, height);
+    const { limit, page } = drawHud(
+      paint,
+      state.modal ? { ...state, scroll: navigation.briefScroll } : state,
+      width,
+      height,
+    );
+    navigation.briefPage = page;
     navigation.scrollMax = state.modal ? drawMenus(paint, state, width, height) : limit;
     navigation.state.scroll = Math.min(navigation.state.scroll, navigation.scrollMax);
   }

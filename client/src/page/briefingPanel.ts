@@ -180,6 +180,22 @@ function marksPanel(marks: readonly Mark[], { jobs, posts }: BriefMap, leads: bo
   return `${heading('Landings marked')}<ul class="brMarks">${rows.join('')}</ul>`;
 }
 
+/** The same alternative as the amber marker. Only the leader can change the Company landing. */
+function flankRow(map: BriefMap, leads: boolean, drop?: BriefDrop): string {
+  if (!map.supply) return '';
+  const { flank } = map;
+  if (!flank) return `<p class="brNote">${text(map.supply)} found no clear flank. Use a friendly post.</p>`;
+  const title = `Flank by ${map.posts[flank.post]!.letter}`;
+  const route = 'Via ' + text(map.supply);
+  const label = leads ? 'Land on the flank' : 'Mark the flank for your leader';
+  const mark = '<i class="brFlankPin" aria-hidden="true"></i>';
+  const words = `<span><b>${title}</b><small>${route}</small></span>`;
+  const hint = drop?.flank ? 'Selected' : leads ? 'Land here' : 'Mark';
+  const more = `title="${label}" aria-label="${label}. ${title}. ${route}"`;
+  const row = button('flank', mark + words + `<small class="brRange">${hint}</small>`, more);
+  return `<ol class="brFlank"><li>${row}</li></ol>`;
+}
+
 /** The orders beside the map. With no `map` yet, only what is picked, which is whoever leads to change: `own` is their
  *  level, which opens the harder difficulties, and null for the rest, who go by the one chosen. */
 export function ordersPanel(
@@ -228,6 +244,7 @@ export function ordersPanel(
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
  <dl${map ? '' : ' data-wait'}>${map ? facts(map, war) : ''}</dl>
  ${kind === 'conquest' && map?.kind === 'conquest' && map.sides ? doctrinePanel(map.sides) : ''}
+ ${map ? flankRow(map, leads, drop) : ''}
  <div class="brLine"><h3>${kind === 'conquest' ? 'Command posts' : 'Jobs'}</h3><i></i>${drop ? '<small>From landing</small>' : ''}</div><ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
  ${map ? marksPanel(landings, map, leads) : ''}`;
 }
@@ -263,9 +280,10 @@ export function landingRead(map: BriefMap, drop: BriefDrop): Reading {
       ],
     };
   if (map.kind === 'conquest') {
+    const letter = map.posts[drop.post!]!.letter;
     const enemy = map.posts.filter(({ holder }) => holder === 'theirs').map((post) => between(post, drop));
     return {
-      ...{ tone: 'clear', title: `You land by post ${map.posts[drop.post!]!.letter}` },
+      ...{ tone: 'clear', title: drop.flank ? `Flank landing by post ${letter}` : `You land by post ${letter}` },
       moved: shifted(drop) ? `${drop.why}. Moved ${metres(drop.moved)}.` : '',
       rows: [['Enemy post', metres(Math.min(...enemy))], exit],
     };

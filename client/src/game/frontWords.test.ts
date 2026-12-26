@@ -50,3 +50,13 @@ test('time is told as a clock across a room is read', () => {
   assert.deepEqual([49, 21.72, 0.5, -1].map(timeLeft), ['2d 1h', '21h 44m', '30m', '0m']);
   assert.deepEqual([0.2, 5.9, 47, 50].map(longAgo), ['Just now', '5h ago', '47h ago', '2d ago']);
 });
+
+test('a room receipt distinguishes delivered from staged stores and keeps the influence range', () => {
+  const result = { at: 'nacre/east-pier', number: 12, moved: -0.1, bar: 0.4, settled: undefined };
+  const delivery = { region: result.at, opened: 10, loads: 1, staged: false };
+  const words = toldNews({ ...result, delivery }, null, 'East Pier');
+  assert.match(words.text, /Forward post 1\/2/);
+  assert.deepEqual(words.front, toldNews(result, null, 'East Pier').front);
+  assert.match(toldNews({ ...result, delivery: { ...delivery, staged: true } }, null, 'East Pier').text, /Staged 1\/2/);
+  assert.match(toldNews({ ...result, delivery, settled: 'Crimson' }, null, 'East Pier').text, /Load delivered/);
+});

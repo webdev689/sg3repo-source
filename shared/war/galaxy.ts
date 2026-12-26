@@ -220,3 +220,21 @@ export const hasGround = (region: string): boolean => {
   const planet = planetOf(region);
   return !!planet && planet.terrain !== 'gas' && begun.has(region);
 };
+
+/** Offsets into the shared map and its routes use the same order as the galaxy chart. */
+export const PLACES: ReadonlyMap<string, number> = new Map(REGIONS.map((region, index) => [region, index]));
+export const holderOf = (war: { readonly held: string }, region: string): Holder =>
+  HOLDERS[war.held[PLACES.get(region) ?? -1] ?? '-'] ?? null;
+
+const routes = new Map<string, readonly string[]>();
+for (const { id, borders, regions } of PLANETS.values()) {
+  const near = [id, ...borders].flatMap((planet) => PLANETS.get(planet)!.regions);
+  for (const region of regions)
+    routes.set(
+      region,
+      near.filter((other) => other !== region),
+    );
+}
+
+/** A region may be approached from the rest of its planet and its immediate neighbours. */
+export const beside = (region: string): readonly string[] => routes.get(region) ?? [];

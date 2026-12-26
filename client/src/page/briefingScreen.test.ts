@@ -515,3 +515,26 @@ test('focus loss, hiding the page and returning from the squad cancel unconfirme
   }
   assert.deepEqual(actions(asked), ['aim', 'aim', 'aim']);
 });
+
+test('the flank button sends the surveyed point and disappears when the supply route is lost', () => {
+  const posts = [
+    { letter: 'A', name: 'City', holder: 'ours', x: 10, z: 0 },
+    { letter: 'B', name: 'Yard', holder: 'theirs', x: 300, z: 0 },
+  ] as const;
+  const common = { kind: 'conquest', posts, jobs: [] } as const;
+  const first = mapOf({ ...common, supply: 'East Pier', flank: { x: 39, z: 27, post: 0 } });
+  const { asked, screen } = open(first, crew, { kind: 'conquest' });
+  const here = { ...drop, post: 0 };
+  screen.show({ map: first.map, drop: here });
+  const button = new Button();
+  button.dataset['do'] = 'flank';
+  const press = () => root().dispatchEvent(Object.defineProperty(new Event('click'), 'target', { value: button }));
+  press();
+  assert.deepEqual(asked.at(-1), { action: 'drop', x: 39, z: 27 });
+  screen.show({ map: mapOf(common).map, drop: here });
+  const count = asked.length;
+  press();
+  assert.equal(asked.length, count);
+  assert.doesNotMatch(root().querySelector('#brOrders').innerHTML, /data-do="flank"/);
+  screen.show(null);
+});

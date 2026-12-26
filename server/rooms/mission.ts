@@ -383,8 +383,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const fought = { id, region: at, opened: cause.front, level, out: result.won, pledges, voters };
     for (const again of [...COUNTED_AGAIN, null])
       try {
-        const { moved, bar, settled } = await parts.count(fought);
-        told = { number, at, moved, bar, settled };
+        const { moved, bar, settled, delivery } = await parts.count(fought);
+        told = { number, at, moved, bar, settled, ...(delivery && { delivery }) };
         return news();
       } catch (error) {
         console.error('A mission was not counted for the war:', error);

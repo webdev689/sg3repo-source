@@ -4,6 +4,7 @@ import { planetKinds } from '../platform/warWords.ts';
 import { groundSite, mission, passage, refusal, survey } from './conquestTypes.ts';
 import type { Bounds, ChartState, Paint, World } from './conquestTypes.ts';
 
+import { drawSupply, supplyCard } from './conquestSupply.ts';
 import { heading, kit, metal, rack, rim } from './conquestSurface.ts';
 import { holdingsBar } from './conquestFronts.ts';
 import { frontsPanel, givesPanel, reportHeights } from './conquestReport.ts';
@@ -64,7 +65,9 @@ function measure(paint: Paint, state: ChartState, width: number, height: number)
           : table
             ? round(clamp(box.h * 0.234, 132, 194))
             : round(clamp(box.h * 0.204, 116, 164));
-  const { fronts, gives } = reportHeights(state, { tight, small, text, gap, body });
+  const { fronts: fights, gives } = reportHeights(state, { tight, small, text, gap, body });
+  const post = supplyCard(state, tight, small);
+  const fronts = fights + (post?.height ?? 0);
   const resistance = tight ? 27 : small ? 33 : 48;
   const brief = wrap(paint, planetWords[state.world.id] ?? '', text, column - 18);
   const title = tight ? 42 : small && !spread ? 47 : 80;
@@ -127,6 +130,7 @@ function measure(paint: Paint, state: ChartState, width: number, height: number)
     resistance,
     row,
     fronts,
+    post,
     gives,
     brief,
     withBrief,
@@ -139,12 +143,6 @@ function measure(paint: Paint, state: ChartState, width: number, height: number)
   };
 }
 type Metrics = ReturnType<typeof measure>;
-
-/** Wheel and touch clamping share the painted rows' measurements. */
-export function briefScrollMax(paint: Paint, state: ChartState, width: number, height: number): number {
-  const { total, body } = measure(paint, state, width, height);
-  return Math.max(0, total - body);
-}
 
 const kindOf = ({ kind }: World) => planetKinds[kind as keyof typeof planetKinds];
 
@@ -398,7 +396,7 @@ function footer(paint: Paint, state: ChartState, metrics: Metrics) {
   chartAction(paint, { x, y, w: column, h: buttonHeight }, title, icon, size, hot, !!refused);
 }
 
-export function drawHud(paint: Paint, state: ChartState, width: number, height: number): void {
+export function drawHud(paint: Paint, state: ChartState, width: number, height: number) {
   const { stage } = layout(width, height);
   const metrics = measure(paint, state, width, height);
   const { box, body, pad, column, spread, head, strength, sites, total, reportHeight } = metrics;
@@ -420,6 +418,7 @@ export function drawHud(paint: Paint, state: ChartState, width: number, height: 
     // What is fought over comes first: it is what there is to do.
     frontsPanel(paint, state, metrics, { x: right, y: detail });
     const held = detail + fronts;
+    if (metrics.post) drawSupply(paint, metrics.post, right, held - metrics.post.height, column);
     regions(paint, state, metrics, right, held);
     if (row) resistance(paint, state, metrics, right, held + strength);
     if (gives) givesPanel(paint, state, metrics, { x: right, y: detail + metrics.details - reportHeight - gives });
@@ -434,4 +433,6 @@ export function drawHud(paint: Paint, state: ChartState, width: number, height: 
   if (box.x) paint.rect(box.x, box.y, 1, box.h, '#344650');
   else paint.rect(box.x, box.y, box.w, 1, '#344650');
   rim(paint, width, height);
+  // Keep one line in view between pages. On a phone the fixed controls can leave only 120 pixels.
+  return { limit, page: Math.max(1, body - metrics.text * 2) };
 }
