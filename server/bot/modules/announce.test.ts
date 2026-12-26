@@ -60,6 +60,9 @@ test('announcements: a time no clock shows is refused and has no due time, and n
     for (const repeat of ['once', 'hourly', 'daily', 'weekly'] as const)
       assert.equal(lastDue({ repeat, at: bad, weekday: '3' }, wednesday + 23 * 3_600_000), 0, `${repeat} ${bad}`);
   }
+  assert.equal(saves('2028-02-29 12:00'), true);
+  for (const bad of ['2026-02-31', '2026-02-29', '2026-04-31', '2026-13-01', '2026-01-00'])
+    assert.equal(saves(`${bad} 12:00`), false, `${bad}: no calendar has it`);
   for (let now = wednesday; now < wednesday + 7 * 86_400_000; now += 17 * 60_000)
     for (const repeat of ['hourly', 'daily', 'weekly'] as const)
       assert.ok(lastDue({ repeat, at: '23:59', weekday: '3' }, now) <= now, `${repeat} at ${now}`);
@@ -180,13 +183,16 @@ test('announcements: an edit refused by an outage posts no second copy; only a p
 test('announcements: a save forgets the posts of announcements renamed, no longer edited, or moved', async () => {
   const bot = await standCommunity({ announce: { messages: [EDITED] } }, [announceModule]);
   await sendOf(bot)('rules', [EDITED]);
+  const id = String(bot.posts(TEXT_CHANNEL)[0]?.id);
   const rows = () =>
-    (bot.database.raw.prepare('SELECT name FROM announce_posts').all() as Array<{ name: string }>).map(
-      (row) => row.name,
+    (bot.database.raw.prepare('SELECT message_id FROM announce_posts').all() as Array<{ message_id: string }>).map(
+      (row) => row.message_id,
     );
-  assert.deepEqual(rows(), ['rules']);
+  assert.deepEqual(rows(), [id]);
   await announceModule.saved?.(bot.context, GUILD, { messages: [EDITED] }, true);
-  assert.deepEqual(rows(), ['rules'], 'kept while it still edits there');
+  assert.deepEqual(rows(), [id], 'kept while it still edits there');
+  await announceModule.saved?.(bot.context, GUILD, { messages: [{ ...EDITED, mode: 'new' }] }, true);
+  assert.deepEqual(rows(), [''], 'set to post, only when it went out is kept');
   await announceModule.saved?.(bot.context, GUILD, { messages: [{ ...EDITED, name: 'server-rules' }] }, true);
   assert.deepEqual(rows(), [], "a rename forgets the old name's post");
 });
@@ -259,6 +265,32 @@ test('announcements: one due while Discord is down goes out once it answers, and
   bot.clock.now = Date.UTC(2026, 10, 19, 12, 0);
   await announceModule.minute?.(bot.context);
   assert.deepEqual(counts(), [3, 2], 'the next day it goes out to each, the edited one in place');
+});
+
+test('announcements: a save while one channel is still tried does not send it again where it went out', async () => {
+  for (const [before, after] of [
+    ['new', 'new'],
+    ['edit', 'new'],
+    ['new', 'edit'],
+  ] as const) {
+    const item = { ...NEWS_ITEM, ping: 'none' as const, role: '', mode: before };
+    const bot = await standEngagement({ announce: { messages: [item] } }, [announceModule]);
+    bot.world.state.extra.push(['POST', new RegExp(`/channels/${NEWS}/`), () => new Response(null, { status: 503 })]);
+    bot.clock.now = Date.UTC(2026, 10, 18, 12, 0);
+    await announceModule.minute?.(bot.context);
+    bot.database.raw
+      .prepare("UPDATE guild_config SET config = json_set(config, '$.messages[0].mode', ?) WHERE module = 'announce'")
+      .run(after);
+    bot.dispatcher.forget(GUILD, 'announce');
+    await announceModule.saved?.(bot.context, GUILD, { messages: [{ ...item, mode: after }] }, true);
+    bot.world.state.extra.length = 0;
+    // Discord holds a nonce for a few minutes only
+    for (const post of bot.world.posts(TEXT_CHANNEL)) delete post.nonce;
+    bot.clock.now += 10 * 60_000;
+    await announceModule.minute?.(bot.context);
+    const posts = [bot.world.posts(TEXT_CHANNEL).length, bot.world.posts(NEWS).length];
+    assert.deepEqual(posts, [1, 1], `from ${before} to ${after}`);
+  }
 });
 
 test('announcements: a post Discord took without an answer is not made twice', async () => {

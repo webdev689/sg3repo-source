@@ -201,7 +201,7 @@ export class Menus implements Panel {
       }
       case 'playing':
         this.canvas.setAttribute('aria-label', PLAYING[said.where]);
-        if (said.where !== 'title') this.canvas.focus({ preventScroll: true });
+        if (said.where !== 'title' && !this.route) this.canvas.focus({ preventScroll: true });
         return;
       case 'cursor':
         this.canvas.style.cursor = said.cursor;

@@ -2,7 +2,7 @@
 
 import { GAME_SLOTS } from './gameShape.ts';
 import type { BotModule } from './modules.ts';
-import { CHANNEL_KIND, type ChannelField, type ListField, type RoleUse, type TextField } from './settings.ts';
+import { CHANNEL_KIND, type ChannelField, type ListField, type RoleUse, type TextField, textOf } from './settings.ts';
 import { messageField, COLOURS, DEFAULT_COLOUR, hexOf } from './message.ts';
 
 const KEY: TextField = {
@@ -348,6 +348,12 @@ export const ANNOUNCE_SHAPE: BotModule = {
       of: {
         type: 'group',
         label: 'Announcement',
+        clash: ({ at }) => {
+          const [day = '', time] = textOf(at).split(' ');
+          return !time || new Date(`${day}T00:00Z`).toJSON()?.startsWith(day)
+            ? null
+            : { path: 'at', message: 'No calendar has that day.' };
+        },
         fields: {
           name: KEY,
           channels: {

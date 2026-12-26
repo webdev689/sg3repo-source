@@ -1,6 +1,5 @@
 // The Keel's console screens, as ChatGPT drew them inside `displays` in The Hollow Orbit's `assets/keel.js`: the ship
-// schematic, the star chart, the system monitor, the crew's suit projection and the cargo grid, in the displays'
-// palette.
+// schematic, the star chart, the system monitor and the crew's suit projection, in the displays' palette.
 import type { Console, Pen } from './displays.ts';
 
 export const deep = 0x091215,
@@ -14,8 +13,7 @@ export const deep = 0x091215,
   ice = 0xb8cdc1,
   white = 0xe1e6d6,
   sun = 0xe6b46f,
-  amber = 0xb57e4a,
-  brown = 0x463725;
+  amber = 0xb57e4a;
 const TAU = Math.PI * 2,
   clamp = (x: number) => Math.max(0, Math.min(1, x));
 
@@ -242,69 +240,6 @@ export function screenData({ line, text, header, mesh, ellipse, brackets, bar, r
     text('0' + (j + 1), 109, y, blue);
     bar(124, y, 26, [18, 22, 12][j]!, j === 2 ? sun : cyan, 3, 5);
     text(['69%', '85%', '46%'][j]!, 235, y, ice);
-  }
-}
-
-/** The cargo grid: a freight case in three planes and the hold's twenty bays. */
-export function screenCargo({ rect, line, path, text, header, mesh, poly, box, brackets, bar }: Pen): void {
-  header('CARGO GRID', 'BAY INDEX');
-  mesh(4, 18, 106, 105, 10);
-  brackets(4, 18, 106, 105, blue);
-  // Freight case built from three reading planes and edge braces.
-  poly([17, 48, 62, 34, 96, 50, 51, 65], blue, ice);
-  poly([17, 48, 51, 65, 51, 97, 17, 80], dim, ice);
-  poly([51, 65, 96, 50, 96, 82, 51, 97], grid, ice);
-  for (let i = 0; i < 3; i++) {
-    const x = 21 + i * 10,
-      y = 50 + i * 5;
-    poly([x, y, x + 44, y - 14, x + 47, y - 13, x + 3, y + 1], muted, cyan);
-    poly([x, y, x + 3, y + 1, x + 3, y + 33, x, y + 31], muted, cyan);
-  }
-  for (let i = 0; i < 2; i++) {
-    const x = 55 + i * 33,
-      y = 64 - i * 11;
-    poly([x, y, x + 4, y - 1, x + 4, y + 30, x, y + 32], blue, ice);
-  }
-  poly([62, 68, 85, 60, 85, 77, 62, 85], dim, blue);
-  path([64, 69, 75, 73, 83, 63], blue);
-  path([64, 82, 73, 72, 83, 75], blue);
-  path([68, 65, 68, 72, 78, 69, 78, 62], sun);
-  rect(71, 66, 5, 3, sun);
-  text('HOLD', 17, 24, blue);
-  text('01', 73, 24, sun);
-  bar(17, 105, 20, 14, blue);
-  text('14 / 20', 39, 114, ice);
-  for (let i = 0; i < 20; i++) {
-    const x = 115 + (i % 5) * 28,
-      y = 19 + Math.floor(i / 5) * 26;
-    const occupied = ![4, 9, 12, 16, 17, 19].includes(i);
-    box(x, y, 25, 24, occupied ? field : bg, occupied ? muted : grid);
-    if (!occupied) {
-      line(x + 5, y + 11, x + 19, y + 11, dim);
-      line(x + 12, y + 5, x + 12, y + 18, dim);
-      continue;
-    }
-    const c = i === 0 ? sun : cyan;
-    if (i === 0) {
-      rect(x + 1, y + 1, 23, 22, brown);
-      brackets(x, y, 25, 24, sun, 4);
-    }
-    if (i % 5 === 3) {
-      box(x + 4, y + 5, 17, 14, grid, blue);
-      rect(x + 11, y + 7, 3, 9, ice);
-      rect(x + 8, y + 10, 9, 3, ice);
-    } else if (i % 3 === 1) {
-      box(x + 8, y + 4, 9, 16, dim, c);
-      rect(x + 10, y + 2, 5, 2, c);
-      rect(x + 8, y + 10, 9, 3, blue);
-      rect(x + 10, y + 6, 1, 10, ice);
-    } else {
-      box(x + 4, y + 5, 17, 14, grid, c);
-      rect(x + 7, y + 6, 2, 12, c);
-      rect(x + 16, y + 6, 2, 12, c);
-      rect(x + 4, y + 10, 16, 2, c);
-      rect(x + 11, y + 11, 3, 3, amber);
-    }
   }
 }
 

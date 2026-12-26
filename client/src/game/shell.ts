@@ -548,7 +548,8 @@ export class Shell {
   /** `show(step, prev)`: the score's cue, the menus, the skip button and the canvas's name as a step begins. */
   private show(step: Step, prev: Step): void {
     this.out.score({ kind: 'cue', name: this.music.scene(step) });
-    if (!this.commanders.stays) this.closeMenu();
+    // A scene ends the pause of a mission played alone. A Company's begins under the menu of one who waited for it.
+    if (!this.commanders.stays && !this.paused) this.closeMenu();
     this.edits = {};
     const stage = stageOf(step);
     this.skipLabel = stage.cutIn ? (this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys') : 'scene';

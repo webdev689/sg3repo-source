@@ -142,17 +142,20 @@ function longwatch(load: () => Promise<ArrayBuffer>, more: object = {}) {
   return { fire, heard, pick, own };
 }
 
-test('a pick plays at its own pitch once decoded, and one that fails leaves the kit its take', async () => {
-  let offline = true;
-  const load = () => (offline ? Promise.reject(Error('offline')) : Promise.resolve(new ArrayBuffer(1)));
+test('a pick plays at its own pitch once decoded, and one that fails is asked for again only after a while', async ({
+  mock,
+}) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  let [asks, offline] = [0, true];
+  const load = () => (asks++, offline ? Promise.reject(Error('offline')) : Promise.resolve(new ArrayBuffer(1)));
   const { fire, heard, pick, own } = longwatch(load);
-  await fire();
+  for (let shot = 0; shot < 6; shot++) await fire();
+  assert.deepEqual(heard.splice(0), Array(6).fill([own, 1.2]), "each shot is the kit's take meanwhile");
+  assert.equal(asks, 1);
   offline = false;
+  mock.timers.tick(10_000);
   await fire();
-  assert.deepEqual(heard, [
-    [own, 1.2],
-    [pick, 1],
-  ]);
+  assert.deepEqual([heard, asks], [[[pick, 1]], 2]);
 });
 
 test("a pick that is late leaves each shot the kit's take, and is asked for once", async () => {

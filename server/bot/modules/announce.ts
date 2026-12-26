@@ -200,23 +200,26 @@ async function minute(context: BotContext) {
 
 /**
  * After a save: forget the posts of announcements no longer set to edit, renamed or gone, and of channels taken off
- * one, so a name used again later posts afresh instead of editing an old post.
+ * one, so a name used again later posts afresh instead of editing an old post. One set to post keeps when each
+ * channel was told, with no id to edit, so one still tried in another channel is not sent here again.
  */
 async function saved(context: BotContext, guildId: string, config: Settings) {
-  const keep = new Set(
-    itemsOf(config)
-      .filter((item) => item.mode === 'edit')
-      .flatMap((item) => channelsOf(item).map((channel) => `${item.name}\n${channel}`)),
+  const modes = new Map(
+    itemsOf(config).flatMap((item) => channelsOf(item).map((channel) => [`${item.name}\n${channel}`, item.mode])),
   );
   const held = await context.database
-    .prepare('SELECT name, channel_id FROM announce_posts WHERE guild_id = ?')
+    .prepare('SELECT name, channel_id, message_id FROM announce_posts WHERE guild_id = ?')
     .bind(guildId)
-    .all<{ name: string; channel_id: string }>();
-  for (const row of held.results.filter((each) => !keep.has(`${each.name}\n${each.channel_id}`)))
+    .all<{ name: string; channel_id: string; message_id: string }>();
+  for (const row of held.results) {
+    const key = `${row.name}\n${row.channel_id}`;
+    if (modes.has(key) && (modes.get(key) === 'edit' || !row.message_id)) continue;
+    const forget = modes.has(key) ? "UPDATE announce_posts SET message_id = ''" : 'DELETE FROM announce_posts';
     await context.database
-      .prepare('DELETE FROM announce_posts WHERE guild_id = ? AND name = ? AND channel_id = ?')
+      .prepare(`${forget} WHERE guild_id = ? AND name = ? AND channel_id = ?`)
       .bind(guildId, row.name, row.channel_id)
       .run();
+  }
   return '';
 }
 

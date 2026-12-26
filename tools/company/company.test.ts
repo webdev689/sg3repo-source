@@ -1,12 +1,16 @@
 // The pages of a Company, and of one alone, at the pads and on their mission, online.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { OPTIONS } from '../../client/src/game/deploymentForTests.ts';
 import { CompanyNews } from '../../client/src/game/companyCall.ts';
 import { together as shared } from '../../client/src/game/sharedPlay.ts';
-import { fileOf } from '../../client/src/game/shellForTests.ts';
+import { fileOf, shellAt } from '../../client/src/game/shellForTests.ts';
 import { makeGround } from '../../client/src/mission/operations/missionAt.ts';
 import type { MissionGround } from '../../client/src/mission/operations/missionGround.ts';
-import { apart, flight, land, none, pads, together } from './pagesForTests.ts';
+import type { FieldG } from '../../client/src/mission/render/g.ts';
+import { apart, bound, flight, land, none, pads, together } from './pagesForTests.ts';
+
+const { Deployment } = await import('../../client/src/game/deployment.ts');
 
 test('one aboard hears as their leader plans a mission and locks it in, each once, and comes to the pads for it', async () => {
   const { ada, ben, pass, musters } = await pads(),
@@ -145,6 +149,32 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
   await pass(1);
   assert.equal(play.state().paused, false);
   assert.ok(Math.abs(stands() - from) > 1);
+});
+
+test('a menu opened while waiting on the land for the rest stays open as the mission begins', async () => {
+  const { ada, ben, pass } = await bound(),
+    play = shared(ben.link, ben.rules, ben.link.rally!.start!, 1, null),
+    mission = new Deployment({} as FieldG, play, land as MissionGround),
+    { shell, score } = shellAt('orbit'),
+    menu = () => [shell.route, shell.paused, score.some(({ kind }) => kind === 'cue')];
+  const { run, events } = mission.land(OPTIONS);
+  shell.made(run, events);
+  ben.play = {
+    tick() {
+      const step = mission.tick(shell.take())!;
+      shell.stepped(step.run, step.events);
+    },
+  };
+  await pass(1);
+  shell.togglePause();
+  await pass(1);
+  assert.deepEqual(menu(), ['paused', true, false]);
+  ada.link.lands(ada.rules, land);
+  await pass(1);
+  assert.deepEqual(menu(), ['paused', true, true], 'the mission has begun, under the menu');
+  shell.togglePause();
+  await pass(1);
+  assert.deepEqual(menu().slice(0, 2), ['', false]);
 });
 
 test('one alone on a mission stops it with a menu, goes on from there, and is paid once they leave', async () => {

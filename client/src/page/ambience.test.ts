@@ -61,7 +61,9 @@ test("the flight over Raum's music goes round, and its room holds through pause 
   assert.equal(sky.stopTime, undefined);
 });
 
-test('a delayed survey score cannot follow a skip', async () => {
+test('a delayed survey score cannot follow a skip', async ({ mock }) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
   const { audio, load, context, voices } = studio();
   let finish!: () => void;
   const pending = new Promise<void>((resolve) => {
@@ -73,11 +75,15 @@ test('a delayed survey score cannot follow a skip', async () => {
   await score.ready();
   context.currentTime += 2;
   score.cue('survey');
-  await new Promise((resolve) => setTimeout(resolve, 85));
+  await settle();
+  assert.notEqual(score.state().location, 'flats', 'the room waits a moment for its music');
+  mock.timers.tick(45);
+  await settle();
   assert.equal(score.state().location, 'flats');
   score.cue('wreck');
   finish();
   await score.ready();
+  await settle();
   assert.equal(score.state().location, 'gallery');
   assert.ok(!voices.some((voice) => voice.buffer?.file === 'album/survey'));
 });
