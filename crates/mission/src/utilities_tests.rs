@@ -133,17 +133,15 @@ fn contact_must_be_continuous_and_cannot_transfer_between_machines() {
     let actor = field(Gun::Jovian);
     let mut tool = RepairTool::default();
     let mut hp = 55.;
-    let vehicle = Mechanical::Vehicle(9);
-    let orbital = Mechanical::Ordnance(9);
-    for target in [vehicle, vehicle, orbital, orbital] {
+    for target in [9, 9, 10, 10] {
         assert!(!tool.tick(&actor, Some(Contact { target, hp: &mut hp, max_hp: 60. }), 2, 60.));
     }
     assert_eq!(hp, 55.);
-    assert!(tool.tick(&actor, Some(Contact { target: orbital, hp: &mut hp, max_hp: 60. }), 2, 60.));
+    assert!(tool.tick(&actor, Some(Contact { target: 10, hp: &mut hp, max_hp: 60. }), 2, 60.));
     assert_eq!(hp, 56.);
     assert!(!tool.tick(&actor, None, 2, 60.));
     assert_eq!(tool.ticks(), 0);
-    assert!(!tool.tick(&actor, Some(Contact { target: orbital, hp: &mut hp, max_hp: 60. }), 2, 60.));
+    assert!(!tool.tick(&actor, Some(Contact { target: 10, hp: &mut hp, max_hp: 60. }), 2, 60.));
     assert_eq!(hp, 56.);
 }
 
@@ -151,7 +149,7 @@ fn contact_must_be_continuous_and_cannot_transfer_between_machines() {
 fn the_drill_caps_condition_and_stops_at_invalid_contacts() {
     let actor = field(Gun::Jovian);
     let mut tool = RepairTool::default();
-    let target = Mechanical::Vehicle(3);
+    let target = 3;
     let mut hp = 59.75;
     assert!(tool.tick(&actor, Some(Contact { target, hp: &mut hp, max_hp: 60. }), 0, 60.));
     assert_eq!(hp, 60.);
@@ -183,7 +181,7 @@ fn the_room_rechecks_the_actor_after_starting_a_use() {
         assert!(!blocked.use_medpatch(Medpatch::Common));
         assert!(!blocked.use_ammo_crate(&mut stock));
         let mut hp = 9.;
-        let contact = Contact { target: Mechanical::Vehicle(1), hp: &mut hp, max_hp: 10. };
+        let contact = Contact { target: 1, hp: &mut hp, max_hp: 10. };
         assert!(!RepairTool::default().tick(&blocked, Some(contact), 0, 60.));
         assert_eq!(hp, 9.);
         assert_eq!(stock, 1);

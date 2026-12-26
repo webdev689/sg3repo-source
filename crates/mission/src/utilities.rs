@@ -177,17 +177,10 @@ impl Run {
     }
 }
 
-/// Category is part of the identity, since a vehicle and a mechanical deployment can share a local ID.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Mechanical<Id> {
-    Vehicle(Id),
-    Ordnance(Id),
-}
-
 /// A held tool in reach of the named machine. The caller borrows condition from that machine for one tick.
 #[derive(Debug)]
 pub struct Contact<'a, Id> {
-    pub target: Mechanical<Id>,
+    pub target: Id,
     pub hp: &'a mut f64,
     pub max_hp: f64,
 }
@@ -195,7 +188,7 @@ pub struct Contact<'a, Id> {
 /// Only continuous contact with the same machine counts towards engagement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RepairTool<Id> {
-    target: Option<Mechanical<Id>>,
+    target: Option<Id>,
     ticks: u32,
 }
 
