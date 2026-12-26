@@ -272,13 +272,13 @@ export class Expedition {
     this.parts.squad?.frame();
   }
 
-  /** Off any mission and done planning one at once: another commander is played. */
+  /** Off any mission and done planning one at once: the campaign starts anew. What was locked in is not dropped here,
+   *  as the same commander may only have lost the room (`leaveChart`). */
   stop() {
     this.music();
     this.route.stop();
     this.departure.stop();
     this.briefing.leave();
-    this.briefing.unlock();
     this.parts.squad?.leave();
     this.heard = null;
     this.told.forget();

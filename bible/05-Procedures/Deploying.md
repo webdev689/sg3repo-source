@@ -54,8 +54,7 @@ and `server/rooms/build.ts` names by a hash of its code, its config and `PAGES` 
 5. **The website, the launcher and the panel**, staged into the folder the Worker
    `stargrim-site` (`server/site/`) serves: the website at the root ([[The Website]]), ChatGPT's launcher under
    `/launcher/` ([[The Launcher]]), and the Discord bot's panel built into `/panel/`. `tools/site/pictures.ts` writes
-   the website's first picture as a lighter file and its press kit's thumbnails there, and a picture the pack lacks
-   stops the deploy.
+   a thumbnail for each picture of its press library there, and a picture the pack lacks stops the deploy.
 6. **The databases.** The first deploy makes the D1 databases `stargrim-accounts` and `stargrim-bot`; each writes
    their ids into its own copies of their configs, as git keeps a stand-in, and applies the migrations not yet applied.
 7. **The accounts**, on their `workers.dev` address, with `PAGES` set to the game's pages, `https://stargrim.com` and

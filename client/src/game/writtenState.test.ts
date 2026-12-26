@@ -145,7 +145,7 @@ test('every state of the runs played, in the opening and on each kind of mission
     chained = squad.map((goer) => ({ ...goer, gun })),
     menders = squad.map(({ record, gun }) => ({ record: { ...record, utility: utilities.repairTool }, gun }));
   for (const [place, ticks, goers, brought] of [
-    ['open&at=juniper/sower-fen&level=5', 6000, chained, ['lobber', 'strafe', 'beam', 'flamethrower']],
+    ['open&at=juniper/sower-fen&level=5', 6000, chained, ['strafe', 'lobber', 'beam', 'flamethrower']],
     ['hold&seed=7031&level=4', 1800, menders, ['panther', 'barrage', 'railcannon', 'meerkatLauncher']],
     ['conquest&at=calyx/battle-reef&level=2', 2400, menders, ['walking', 'meerkatAuto', 'pantherSupply', 'gatling']],
   ] as const) {

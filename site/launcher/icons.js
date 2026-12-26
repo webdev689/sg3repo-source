@@ -22,6 +22,7 @@ const icons = {
   x: '<path d="M5 5l14 14M19 5 5 19"/>',
   search: '<circle cx="10.4" cy="10.4" r="6.9"/><path d="m16 16 5 5"/>',
   replay: '<path d="M4 8a9 9 0 1 1 0 8M4 3v6h6"/>',
+  book: '<path d="M3 4.5h6l3 2 3-2h6v14h-6l-3 2-3-2H3zm9 2v14"/>',
   target: '<circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6M11 12h2"/>',
   music:
     '<path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/>',

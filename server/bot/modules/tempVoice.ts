@@ -2,13 +2,17 @@
 // and moves them into it. When the last member leaves, the room is deleted. Who sits where is the Gateway's cache.
 // A room no one could be moved into goes at once, and one left empty while the bot was away goes when it is back.
 
+import { PERMISSION, basePermissions, bitsOf } from '../law/access.ts';
 import { fillSlots } from '../law/message.ts';
 import { recordOf, recordsOf, textOf } from '../law/settings.ts';
-import type { BotContext } from '../kit.ts';
+import { type BotContext, botUserId } from '../kit.ts';
+import { idsOf } from './moderationCases.ts';
 import type { EventHandler, ServerModule } from './module.ts';
 
 /** Manage Channels, Connect and Move Members: the owner may rename the room, lock it and still get in, and run it. */
-const ROOM_OWNER_BITS = (1n << 4n) | (1n << 20n) | (1n << 24n);
+const ROOM_OWNER_BITS = PERMISSION.MANAGE_CHANNELS | PERMISSION.CONNECT | PERMISSION.MOVE_MEMBERS;
+/** What keeps a room private, asked for even where the bot lacks it: Discord then refuses the room, never opens one. */
+const PRIVATE_BITS = PERMISSION.VIEW_CHANNEL | PERMISSION.CONNECT;
 const VOICE = 2;
 
 async function dropRoom(context: BotContext, roomId: string): Promise<void> {
@@ -18,25 +22,43 @@ async function dropRoom(context: BotContext, roomId: string): Promise<void> {
   await context.database.prepare('DELETE FROM temp_voice WHERE channel_id = ?').bind(roomId).run();
 }
 
+/** What the bot may set on a channel. Discord refuses one that sets a permission the bot does not hold in the server,
+ *  and Manage Roles from any but an administrator. All of them while it is not known what the bot holds. */
+async function settable(context: BotContext, guildId: string): Promise<bigint> {
+  const [botId, snapshot] = await Promise.all([
+    botUserId(context.rest, String(context.vars.DISCORD_BOT_TOKEN ?? '')),
+    context.snapshot(guildId),
+  ]);
+  const member = botId && snapshot ? await context.rest.get(`/guilds/${guildId}/members/${botId}`) : null;
+  if (!snapshot || !member?.ok) return PERMISSION.ALL;
+  const server = { id: guildId, owner_id: snapshot.ownerId, roles: snapshot.roles };
+  const held = basePermissions(server, { user_id: botId, roles: idsOf(recordOf(member.json).roles) });
+  return held === PERMISSION.ALL ? held : (held & ~PERMISSION.MANAGE_ROLES) | PRIVATE_BITS;
+}
+
 /**
- * A room's permissions: its category's, which a channel made with any of its own would not take, and over them the
- * owner's. Null while the category cannot be read: a private category never gets a room open to everyone.
+ * A room's permissions: its category's as far as the bot may set them, which a channel made with any of its own would
+ * not take, and over them the owner's. Null while the category cannot be read: a private category never gets a room
+ * open to everyone.
  */
-async function roomOverwrites(context: BotContext, categoryId: string, ownerId: string) {
+async function roomOverwrites(context: BotContext, guildId: string, categoryId: string, ownerId: string) {
   const category = categoryId ? await context.rest.get(`/channels/${categoryId}`) : null;
   if (category && !category.ok) return null;
-  const held = recordOf(category?.json).permission_overwrites;
-  const taken = recordsOf(held);
+  const taken = recordsOf(recordOf(category?.json).permission_overwrites);
+  const may = taken.length ? await settable(context, guildId) : 0n;
   const theirs = taken.find((over) => over.id === ownerId);
   return [
     ...taken
       .filter((over) => over !== theirs)
-      .map(({ id, type, allow, deny }) => ({ id, type, allow: String(allow), deny: String(deny) })),
+      .map(({ id, type, allow, deny }) => ({
+        ...{ id, type },
+        ...{ allow: String(bitsOf(allow) & may), deny: String(bitsOf(deny) & may) },
+      })),
     {
       id: ownerId,
       type: 1,
-      allow: String(BigInt(textOf(theirs?.allow ?? '0')) | ROOM_OWNER_BITS),
-      deny: String(BigInt(textOf(theirs?.deny ?? '0')) & ~ROOM_OWNER_BITS),
+      allow: String((bitsOf(theirs?.allow) & may) | ROOM_OWNER_BITS),
+      deny: String(bitsOf(theirs?.deny) & may & ~ROOM_OWNER_BITS),
     },
   ];
 }
@@ -75,7 +97,7 @@ const onVoice: EventHandler = async (context, data, config) => {
     name: textOf(member.nick || user.global_name || user.username || 'Member'),
   }).slice(0, 100);
   const limit = Number(config.limit) || 0;
-  const permission_overwrites = await roomOverwrites(context, textOf(config.category ?? ''), userId);
+  const permission_overwrites = await roomOverwrites(context, guildId, textOf(config.category ?? ''), userId);
   if (!permission_overwrites) return;
   const made = await context.rest.post(
     `/guilds/${guildId}/channels`,

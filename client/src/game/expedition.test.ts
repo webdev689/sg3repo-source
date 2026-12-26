@@ -5,6 +5,7 @@ import type { Planned, Rally } from '../../../shared/rooms/rally.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
+import { leaveChart } from './campaign.ts';
 import type { Departure } from './departure.ts';
 import type { Deployment } from './deployment.ts';
 import type { Locked, Site } from './missionPlan.ts';
@@ -126,6 +127,20 @@ test('the pads are closed until whoever leads has locked a mission in, and say w
   };
   assert.deepEqual(says({ locked: false }), [false, 'PADS CLOSED', 'LEADER CHOOSING']);
   assert.deepEqual(says({ locked: true }), [true, 'TRANSMAT PAD', 'PREPARING']);
+});
+
+test('a mission locked in outlives a campaign made anew for the same commander, and none made for another', () => {
+  const { missions, chart, lock } = aboard(true, false);
+  const pads = (next: 'go' | null) => {
+    // As the game does where the campaign's room was lost, or another commander is played.
+    missions.stop();
+    leaveChart({ ...chart, stop: () => undefined }, missions.briefing, { next });
+    missions.frame(true, 0, []);
+    return [missions.called, missions.pads.plate.label];
+  };
+  lock();
+  assert.deepEqual(pads(null), [true, 'TRANSMAT PAD']);
+  assert.deepEqual(pads('go'), [false, 'PADS CLOSED']);
 });
 
 test('a Company is heard from aboard and from the city, and whoever leads says what they locked in', () => {
