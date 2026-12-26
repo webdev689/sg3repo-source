@@ -9,11 +9,14 @@ import { raumDraw } from '../../client/src/gpu/raumDraw.ts';
 import { lens } from '../../client/src/gpu/raumPath.ts';
 import { BUFFER_USAGE, MAP_READ, TEXTURE_USAGE } from '../../client/src/gpu/usage.ts';
 import { even } from '../../client/src/mission/crew/even.ts';
+import { flora, species } from '../../client/src/mission/field/kit.ts';
+import { understory } from '../../client/src/mission/field/understory.ts';
 import { Keel } from '../../client/src/mission/keel/keel.ts';
 import { interiorCode } from '../../client/src/platform/interiors.ts';
-import { provinces } from '../../client/src/mission/operations/provinces.ts';
+import { provinces, type Province } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
 import { operationScene } from '../../client/src/mission/operations/scene.ts';
+import { plantSheet } from '../../client/src/mission/render/foliage.ts';
 import { EYE_FOV } from '../../client/src/mission/render/geometry.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
 import { roadAir } from '../../client/src/mission/vehicles/pursuitWorld.ts';
@@ -126,8 +129,7 @@ async function vessel(device: GPUDevice, target: GPUTexture): Promise<Record<str
 
 async function mission(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
   const world = await renderer(device, () => target);
-  const figure = new OffscreenCanvas(64, 96);
-  figure.getContext('2d')!.drawImage(await cutOut(), 0, 0);
+  const figure = await cutOut();
   // A bay's end wall stands on the line where the passage's light takes over from the bay's.
   const bay =
     (x: number, z: number): Draw =>
@@ -164,18 +166,27 @@ async function roads(device: GPUDevice, target: GPUTexture): Promise<Record<stri
   return { 'the road': from(0), 'the road the Axis has crossed': from(900) };
 }
 
-/** A yard in open country, among what stands in it: walls, sheds, drums and rock, each with the finish of its kind. */
-async function yard(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
-  const world = await renderer(device, () => target, undefined, true),
-    region = generateRegion(provinces[1], 7314),
-    draw = operationScene(region),
-    { x, z, angle } = region.sites.find(({ kind }) => kind === 'works')!;
-  const back = { x: x + 34 * Math.sin(angle), z: z + 34 * Math.cos(angle) };
+/** Two planets: a yard, among what stands in it, walls, sheds, drums and rock, each with the finish of its kind; and
+ *  open ground some way off another, its trees, its brush and the low plants among them close to the eye. */
+async function country(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
+  const [, , width, height] = plantSheet;
+  understory.push(await cutOut(width, height));
+  flora.push(...(await Promise.all(species.map(({ rect: [, , wide, high] }) => cutOut(wide, high)))));
+  const world = await renderer(device, () => target, undefined, true);
+  /** Towards a planet's works, `away` metres off and `turn` round from their front, the eye `high` over the ground. */
+  const from = (planet: Province, away: number, turn: number, high: number, pitch: number): Draw => {
+    const region = generateRegion(planet, 7314),
+      draw = operationScene(region),
+      { angle, ...works } = region.sites.find(({ kind }) => kind === 'works')!;
+    const [x, z] = [works.x + away * Math.sin(angle + turn), works.z + away * Math.cos(angle + turn)];
+    return (step) => {
+      const cam = { x, z, y: region.height(x, z) + high, pitch, fov: EYE_FOV };
+      draw(world, { ...cam, yaw: -angle - turn + step * eighth(EYE_FOV) }, 0, 0, undefined, true, 0, true);
+    };
+  };
   return {
-    "a planet's yard": (step) => {
-      const cam = { ...back, y: region.height(back.x, back.z) + 4, pitch: -0.1, fov: EYE_FOV };
-      draw(world, { ...cam, yaw: -angle + step * eighth(EYE_FOV) }, 0, 0, undefined, true, 0, true);
-    },
+    "a planet's yard": from(provinces[1], 34, 0, 4, -0.1),
+    "a planet's plants": from(provinces[0], 62, Math.PI / 4, 1.7, -0.4),
   };
 }
 
@@ -237,7 +248,7 @@ async function crawl() {
   });
   await orbit(device);
   if (fault) throw new Error(`the orbit's worlds: ${fault}`);
-  for (const made of [vessel, mission, roads, yard, city, chart, people])
+  for (const made of [vessel, mission, roads, country, city, chart, people])
     for (const [scene, draw] of Object.entries(await made(device, target))) {
       const { blank, popped, first, jumps } = await measured(device, target, draw);
       if (fault) throw new Error(`${scene}: ${fault}`);
