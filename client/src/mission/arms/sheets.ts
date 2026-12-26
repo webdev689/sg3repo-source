@@ -94,9 +94,11 @@ export function prepare(n?: unknown): Promise<void> {
     return live.loaded;
   }
   const entry: Tone = (requested = { tone, sheets: {}, loaded: Promise.resolve(), retryAt: Infinity });
+  const packed = artBytes(TONES[tone]!);
+  packed.catch(() => undefined); // It may fail before the tables are in, which is when it is heard.
   entry.loaded = armory()
     .then(async (t) => {
-      const pack = await artBytes(TONES[tone]!);
+      const pack = await packed;
       let at = 0;
       await Promise.all(
         t.art[tone]!.map(async ([key, size]) => {

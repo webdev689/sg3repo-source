@@ -5,6 +5,7 @@
 import type { CourtFigure } from '../../gpu/courtFigures.ts';
 import type { Stamps } from '../../gpu/gpuTimer.ts';
 import type { Overhead } from '../render/g.ts';
+import { worldAtlas } from '../../gpu/conquestAtlas.ts';
 import { hangarOf, parkedIn } from '../../../../shared/crew/hangar.ts';
 import { factions } from '../../../../shared/crew/portrait.ts';
 import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
@@ -188,6 +189,9 @@ export const Keel = {
   /** Loads the deck and the hull, paints their atlases and readies the renderer on `device`, its
    *  pictures drawn into textures of `format`, each pass timed by `stamps`. */
   async prepare(device: GPUDevice, format: GPUTextureFormat, stamps: Stamps): Promise<void> {
+    // The renderer's largest picture needs nothing of the deck, so it comes beside it. The renderer asks again for
+    // one that failed.
+    worldAtlas(device).catch(() => undefined);
     const [deck, hull, marks] = await Promise.all([unpack('deck'), unpack('hull'), insignia()]);
     badges = marks;
     gpu = device;
