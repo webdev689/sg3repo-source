@@ -66,7 +66,8 @@ const fn frame(arms: Arms) -> Frame {
 }
 
 impl Run {
-    /// Where a vehicle thrown this far would stand: on open, level ground, walking the throw back toward its caller.
+    /// Where a vehicle thrown this far would stand: on open, level ground it can drive away from, walking the throw
+    /// back toward its caller.
     pub(crate) fn level_ground(&self, arms: Arms, far: f64) -> Option<[f64; 2]> {
         let (me, land) = (self.player, self.land.as_ref()?);
         let [half, ..] = frame(arms).size();
@@ -87,10 +88,13 @@ impl Run {
                 let mut car = Vehicle::new(0, frame(arms), None, [x, land.height(x, z), z], me.yaw);
                 car.roam = Some(Roam::new(arms, self.seat));
                 let ground = Ground::about(self, &car);
+                // As it comes down, and once at rest: a hull settles up onto a low wall it came down across.
+                let lands = ground.bump(&car, None).is_none();
                 car.rest(&ground);
                 let level = car.motion.pitch.abs() < STEEP && car.motion.roll.abs() < STEEP;
                 let clear = !coming.iter().any(|other| car.crowds(other));
-                if level && clear && ground.bump(&car, None).is_none() {
+                let leaves = || car.frame.gets_away(self, [x, z], me.yaw);
+                if lands && level && clear && ground.bump(&car, None).is_none() && leaves() {
                     return Some([x, z]);
                 }
             }

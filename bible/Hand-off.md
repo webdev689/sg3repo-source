@@ -64,6 +64,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Another commander's Flamethrower jet bends as the player's own does in first person (`mission/ordnance/stream.ts`).
 - An Artillery Strike's scorches go on costing the graphics card for the rest of the mission (`strikeGround.ts`).
 - A road's bridge stands over dry ground at Rusk's Last Bore and at Ember's Ash House, both `Lava branches`.
+- Whoever walks or drives onto a road's bridge falls through it: its deck is drawn and is no solid (`structures.ts`), at
+  57 of the 164 landing places. A player reported it at Kestrel's Cloud Mill.
 - A creature can stand still beside a small turned block (`Near::ahead` in `crates/mission/src/land/near.rs`), and
   vehicles thrown at one place within a second, up to four, can rarely overlap.
 - A bot's announcement renamed while Discord is partly down goes out again to channels that had it (`announce.ts`).
