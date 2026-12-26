@@ -7,6 +7,8 @@ code:
   - shared/war/cause.ts
   - server/accounts/war.ts
   - server/rooms/mission.ts
+  - server/rooms/missionOrders.ts
+  - client/src/game/departure.ts
   - client/src/game/conquestSupply.ts
   - client/src/mission/operations/conquestPlan.ts
   - client/src/page/briefingMap.ts
@@ -49,8 +51,13 @@ placements, so supply cannot change the flags, roads, walls, finds, extraction o
 
 The flank must be reachable, within 54 m of that flag and at least 20 m sideways from the usual approach.
 It may be at most 10 m closer in a straight line to each unheld flag. Walking distances can differ. If the
-survey rejects every candidate, the squad uses the usual pads. Losing support before launch also leaves
-the ordinary pads. An active mission keeps its landing and terrain through a reconnect.
+survey rejects every candidate, the squad uses the usual pads.
+
+At the last tick the room checks the front, supply and fleet watch again. A lost flank clears the selected
+landing point, tells the Company and restarts the countdown on ordinary pads. The same field keeps the
+squad ready. A replacement front needs fresh confirmation. A score change alone leaves the countdown intact.
+Two failed reads of up to three seconds each return the Company to planning. The leader can unlock the mission
+or choose another. An active mission keeps its landing, terrain and watch through a reconnect.
 
 Forward posts change no damage, health, revives, reinforcements, rewards or influence. Check both sides
 and the normal landing in playtests. A shorter walk or better cover can still change the first engagement.

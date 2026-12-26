@@ -5,6 +5,8 @@ code:
   - shared/war
   - server/accounts/war.ts
   - server/accounts/migrations/0012_war.sql
+  - server/accounts/migrations/0015_war_receipts.sql
+  - server/accounts/warReceipts.ts
   - server/rooms/mission.ts
   - client/src/net/warLink.ts
   - client/src/game/frontWords.ts
@@ -95,8 +97,12 @@ In Conquest the side that controls the planet has 20 more reinforcements as well
 
 - **One value**: `War` in `shared/war/war.ts`, changed by an hour going by (`step`), a mission come home
   (`report`) and votes it earns (`addVote`). Each answers a new one with no clock or chance of its own.
-- **One row** of the accounts' database holds it, with a version. Whoever asks first after an hour has gone brings it
-  on. Two writers at once: the second reads again and tries again. There is no timer to fail.
+- **One versioned row** holds the shared campaign. The first request after an hour advances it. A writer
+  that loses a race reads the new state and retries.
+- **Private receipts** keep the original answer by mission ID beyond the recent history. Accounts save the
+  result, the campaign change and any votes together. The hourly sweep reviews up to 4,096 due receipts.
+  Review starts after 72 hours. Keep the receipt another day while the original front remains open.
+  A receipt from a previous mission can never replace the current debrief.
 - **Only a room can report.** The room that ran a mission sends its region, front, difficulty, outcome and the
   commanders' pledges over the rooms' own binding ([[The Shared Mission]]). A page cannot. Each mission has a name and
   counts once, however often it is told.

@@ -62,6 +62,9 @@ launch must wait for another mission. Both the front and the council must still 
 ## Keeping it
 
 The private choice and the public totals are separate. The accounts seal all qualifying choices and commit the
-mission and votes in one database transaction. The war's version guards against concurrent writers. A retry
-reads the updated result. A page receives only its own choice. The hourly sweep clears expired choices in batches.
+mission, receipt and votes in one database transaction. The war's version guards against concurrent writers.
+A delayed edit that predates the latest saved choice cannot overwrite it. Repeating the same choice preserves
+its original time. Once sealed, the account cannot vote again this round. A page receives only its own choice.
+The hourly sweep clears expired choices in batches. A launched front retains its Council priority for fleet
+dispatch after the next ballot opens.
 An older war acquires councils on the next read. Older rooms can still move a front without casting votes.

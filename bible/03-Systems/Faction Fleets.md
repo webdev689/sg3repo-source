@@ -11,6 +11,10 @@ code:
   - crates/mission/src/conquest.rs
   - client/src/game/conquestFleets.ts
   - client/src/game/fleetShips.ts
+  - client/src/game/fleetReadout.ts
+  - client/src/net/fleetReply.ts
+  - client/src/platform/relayWords.ts
+  - client/src/page/briefingPanel.ts
   - tools/company/fleets.test.ts
 ---
 # Faction Fleets
@@ -30,6 +34,9 @@ in orbit. The ships fly their Foundry colours. A disabled hull disappears from t
   one chart border per hour. A fleet can pass a gas world. It cannot fight for one.
 - The attacker invades. The defender sends a defence or escorts a supply position. A defender racing to meet an
   invader already in orbit intercepts it. Both must arrive before Companies can earn marks.
+- A Council front keeps its priority when the next ballot opens. The route and arrival hour belong to that
+  front. Interception ends on arrival. Once a ship departs, it leaves the bridge view and the sky over the old
+  world. The chart still shows its route. Reading the same hour again never advances a ship.
 
 ## Holding the relay
 
@@ -43,6 +50,10 @@ checks the front and the watch the squad joined. Opposing Companies play separat
   marks still damage enemy escorts. Compare marks per successful extraction through each side's second mark.
   Six or more extractions count alike. Equal rates draw. One capture in one run holds off a perfect two in two
   and beats two in three. Further missions after two marks cannot change that side's score.
+- The chart and the briefing show each side's rate, marks and runs. A side with no extractions is pending.
+  The forecast compares the next successful extraction with and without C at the current opposing score.
+  At one in one against two in three, taking C keeps the lead at 100%. Missing it drops the side to 50%,
+  behind the rival's 67%. Compare the underlying fractions before rounding the percentages for display.
 - A winner denies the other side its optional flank landing here for up to three hours. A victorious defender can
   keep a completed local post working through a supply cut. Normal landings remain open. See [[Forward Posts]].
 - Closing a ground front resolves outstanding damage and cancels control. No blockade carries into a new battle for
@@ -56,4 +67,5 @@ Integrity stops at zero. The defeated fleet withdraws. Both sides stay committed
 
 A disabled ship or a flagship at 50 or below sends the formation for repair when released from station.
 Where possible it withdraws to a different friendly world. Only full hours at the berth restore integrity,
-25 per hull per hour until all three reach 100. Lesser damage carries into the next engagement.
+25 per hull per hour until all three reach 100. A captured berth forces a new route, even during repair.
+The fleet keeps the repairs already earned. Lesser damage carries into the next engagement.
