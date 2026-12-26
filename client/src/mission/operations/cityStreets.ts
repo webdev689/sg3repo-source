@@ -1,6 +1,8 @@
 // The ground a city is walked on: carriageways and their markings, pavements, alleys, lamps, trees and the traffic
 // that never got out. Each street and block draws only what lies in its own rectangle.
 import { cos, sin } from '../field/kit.ts';
+import { parked } from './parked.ts';
+import { gatehouse } from './gatehouse.ts';
 import {
   inside,
   middle,
@@ -368,55 +370,27 @@ export function vehicle(c: Colony, v: Car, level: Level): void {
   const size = { car: [4.5, 1.86], van: [5.6, 2.1], truck: [8.4, 2.5], bus: [12, 2.6] }[kind] as [number, number];
   const [l, d] = size;
   const drop = wreck ? 0.16 : 0;
-  c.stain(x, z, l * 0.55, d * 0.72, wreck ? 0x1f1e1e : 0x2d2f30, 0.05);
-  if (kind === 'car') {
-    part(0, 0.72 - drop, 0, l, 0.56, d, col);
-    part(-0.22, 1.22 - drop, 0, 2.5, 0.5, d - 0.24, pane);
-    part(-0.3, 1.5 - drop, 0, 1.9, 0.1, d - 0.26, col);
-    if (level < 2) {
-      part(1.45, 1.02 - drop, 0, 1.4, 0.1, d - 0.16, tone(col, 0xffffff, 0.08));
-      part(0, 0.46 - drop, 0, l - 0.5, 0.2, d + 0.06, coal);
-    }
-  } else if (kind === 'van') {
-    part(-0.5, 1.36 - drop, 0, l - 1.2, 1.7, d, col);
-    part(2.05, 1 - drop, 0, 1.5, 0.98, d, col);
-    part(1.92, 1.72 - drop, 0, 0.9, 0.62, d - 0.12, pane, -0.2);
-  } else if (kind === 'truck') {
-    part(-1.3, 2 - drop, 0, l - 2.7, 2.5, d, wreck ? rust : v.paint);
-    part(2.95, 1.56 - drop, 0, 2.1, 1.9, d - 0.1, col);
-    part(3.6, 1.96 - drop, 0, 0.86, 0.8, d - 0.2, pane);
-    part(0, 0.62 - drop, 0, l - 0.4, 0.34, 1.3, coal);
-  } else {
-    part(0, 1.72 - drop, 0, l, 2.6, d, col);
-    part(0, 2.14 - drop, 0, l - 0.7, 0.9, d + 0.05, pane);
-    part(0, 3.1 - drop, 0, l - 1.6, 0.26, d - 0.5, steel);
-    part(0, 1.2 - drop, 0, l + 0.02, 0.24, d + 0.05, c.accent);
-  }
+  const hit = parked(c, v, level, { l, d, drop, col, pane });
   if (level === 2) return;
   const axle = kind === 'bus' ? 4 : l * 0.3;
+  const radius = kind === 'car' ? 0.34 : kind === 'van' ? 0.39 : 0.46;
   for (const e of [-1, 1])
     for (const s of [-1, 1]) {
-      if (wreck && e + s === 2) continue;
-      const r = kind === 'car' ? 0.34 : 0.46;
-      c.bar(at(e * axle, r, s * (d / 2 - 0.2)), at(e * axle, r, s * (d / 2 + 0.04)), r, coal, level ? 5 : 8);
-      if (!level) c.bar(at(e * axle, r, s * (d / 2)), at(e * axle, r, s * (d / 2 + 0.06)), r * 0.5, trim, 6);
+      const bare = wreck && e === hit.end && s === hit.side;
+      const r = bare ? radius * 0.56 : radius;
+      const wheel = (depth: number) => at(e * axle, r, s * (d / 2 + depth));
+      c.bar(wheel(-0.23), wheel(0.045), r, bare ? rust : coal, level ? 5 : 8);
+      if (!level) {
+        c.bar(wheel(0.04), wheel(0.067), r * 0.52, wreck ? frame : trim, 6);
+        // Recessed centre with a bright lip, only on the face the street sees.
+        const hub = (dx: number, dy: number) => at(e * axle + r * dx, r + r * dy, s * (d / 2 + 0.074));
+        c.quad(hub(-0.32, 0), hub(0, 0.32), hub(0.32, 0), hub(0, -0.17), bare ? rust : coal);
+        c.quad(hub(0, -0.17), hub(-0.32, 0), hub(0, -0.32), hub(0.32, 0), wreck ? rust : steel);
+      }
     }
   if (level) return;
-  for (const s of [-1, 1]) {
-    part(l / 2 + 0.01, 0.84 - drop, s * (d / 2 - 0.3), 0.06, 0.18, 0.4, wreck ? coal : lamp);
-    part(-l / 2 - 0.01, 0.84 - drop, s * (d / 2 - 0.3), 0.06, 0.18, 0.4, wreck ? coal : 0xa13a2e);
-    if (kind === 'bus')
-      for (let i = -4; i <= 4; i++) part(i * 1.24, 2.14 - drop, s * (d / 2 + 0.04), 0.1, 0.92, 0.04, col);
-    if (kind === 'car') part(-0.24, 1.22 - drop, s * (d / 2 - 0.1), 0.1, 0.5, 0.06, col);
-  }
-  part(l / 2, 0.5 - drop, 0, 0.12, 0.22, d - 0.2, frame);
-  if (wreck) {
-    // A door hangs, the bonnet is up and the glass is on the road.
-    part(l * 0.06, 0.95, d / 2 + 0.5, 1, 0.9, 0.07, col, 0.12);
-    part(l * 0.34, 1.34, 0, 1.1, 0.07, d - 0.3, tone(col, 0x9b492d, 0.3), 0.7);
-    for (let i = 0; i < 5; i++)
-      part((hash(i, 1) - 0.5) * l, 0.07, d * 0.7 + hash(i, 2), 0.3, 0.05, 0.2, i % 2 ? 0x58696c : orange, i);
-  }
+  part(l / 2, 0.5 - drop, 0, 0.14, 0.19, d - 0.12, frame, wreck ? 0.14 : 0);
+  part(-l / 2, 0.5 - drop, 0, 0.13, 0.19, d - 0.12, frame);
 }
 
 /** The guard's booth and the block beside it on either side of each gate's road, a booth before its block. */
@@ -480,11 +454,5 @@ export function gateway(c: Colony, city: City): void {
     }
     strip(0, 21, 11, 0.5, 0.048, tone(0xc4c3ae, base, 0.2));
   }
-  for (const { x, z, w, h, d, yaw } of checkpoint(city)) {
-    const booth = h > 2;
-    c.box(x, h / 2, z, w, h, d, booth ? c.wallTint : 0x5f6058, yaw);
-    if (booth) c.box(x, 1.9, z, 2.7, 1.1, 2.8, glazed(0x2b444a), yaw);
-    if (booth) c.box(x, 2.94, z, 3.2, 0.24, 4, c.paint, yaw);
-    else c.box(x, 1.14, z, 3.5, 0.14, 1.2, c.accent, yaw);
-  }
+  checkpoint(city).forEach((piece, i) => gatehouse(c, piece, city.seed, i));
 }

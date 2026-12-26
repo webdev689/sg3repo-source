@@ -22,7 +22,7 @@ const beside = 9;
 export const struck = ({ struck: at }: HoldState['core'], t: number) => at !== null && t - at < 3;
 
 const holding = (run: Holding): run is Held => !!run.hold;
-const pressed = ({ t }: HoldState, { called, struck: at, bars }: HoldGate) =>
+export const pressed = ({ t }: HoldState, { called, struck: at, bars }: HoldGate) =>
   (called !== null && t - called < marked) || (bars === 'shut' && at !== null && t - at < 1.5);
 
 /** The gates that need the player, the nearest first: those under attack, or while there is time, those still open. */
