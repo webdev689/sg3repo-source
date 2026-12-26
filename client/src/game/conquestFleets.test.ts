@@ -168,7 +168,7 @@ test('all four fleet rows, close, locate and the existing chart tools fit from p
       'East Pier, Nacre',
       '5h 30m',
       'Council / Invasion',
-      'Jovian 0/2    Crimson 1/2',
+      'Jovian 0/2    Crimson 1/2 in 1 run',
       'Raid / Hold post C, win and extract.',
       '100%',
       '79%',
@@ -264,7 +264,8 @@ test('a live watch turns into control, a draw or a repair berth on new reports',
   assert.ok(tied.includes('Jovian 2/2 in 2 runs    Crimson 2/2 in 4 runs'));
   assert.ok(tied.includes('Fewer extractions break the tie.'));
   assert.ok(update(battle, battle.ends).includes('Awaiting report'));
-  const win = update({ ...battle, winner: 'Crimson' }, battle.ends + 1);
+  assert.ok(update({ ...battle, winner: null }, battle.ends + 1).includes('Unopposed'));
+  const win = update({ ...battle, raidRuns: 1, winner: 'Crimson' }, battle.ends + 1);
   assert.ok(win.includes('Crimson controls orbit') && win.includes('2h 0m'));
   assert.ok(update({ ...battle, guard: 0, winner: null }, battle.ends + 1).includes('Orbit tied'));
   navigation.activate('dir-fleet-Saturnian');

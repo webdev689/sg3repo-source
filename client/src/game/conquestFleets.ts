@@ -1,5 +1,5 @@
 // The ship log reads the latest campaign report. Only a jump confirmed by the accounts advances a fleet.
-import { CONTROL, fleetName, MARKS, type Fleet, type Order, type Orbit } from '../../../shared/war/fleet.ts';
+import { CONTROL, fleetName, MARKS, RUN_LIMIT, type Fleet, type Order, type Orbit } from '../../../shared/war/fleet.ts';
 import { FACTIONS } from '../../../shared/war/war.ts';
 import { target } from './conquestBallot.ts';
 import { chartAction, clamp, mast } from './conquestBars.ts';
@@ -50,10 +50,15 @@ function dispatch(state: ChartState, fleet: Fleet, battle?: Orbit) {
   if (battle) {
     const { attacker, defender, raid, guard, ends, winner, until } = battle;
     const tally = (marks: number, runs = marks) =>
-      marks + '/' + MARKS + (marks === MARKS ? ' in ' + runs + ' runs' : '');
+      marks +
+      '/' +
+      MARKS +
+      (runs ? ' in ' + runs + (runs === RUN_LIMIT ? '+' : '') + (runs === 1 ? ' run' : ' runs') : '');
     const score =
       attacker + ' ' + tally(raid, battle.raidRuns) + '    ' + defender + ' ' + tally(guard, battle.guardRuns);
     if (hour >= (winner === undefined ? ends : until)) return [score, 'Awaiting report', 'The last watch has ended.'];
+    if (winner === null && !!(battle.raidRuns ?? raid) !== !!(battle.guardRuns ?? guard))
+      return [score, 'Unopposed', 'Hull damage only. No flank blocked.'];
     if (winner === null) return [score, 'Orbit tied', 'Neither side secured a blockade.'];
     if (winner)
       return [
@@ -68,7 +73,7 @@ function dispatch(state: ChartState, fleet: Fleet, battle?: Orbit) {
     return [
       score,
       (ours ? raid : guard) >= MARKS ? job + ' complete / Awaiting result' : job + ' / Hold post C, win and extract.',
-      '1 mark per flight. Win to deny flanks for ' + CONTROL + 'h.',
+      'Better relay rate denies flanks for ' + CONTROL + 'h.',
     ];
   }
   if (order === 'recovery')

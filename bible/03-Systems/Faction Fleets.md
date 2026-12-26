@@ -39,8 +39,10 @@ checks the front and the watch the squad joined. Opposing Companies play separat
 
 - One qualifying mission earns one mark for its side, up to two. Solo and four-seat Companies count equally.
   Flying without C still earns the ordinary result. An unsuccessful extraction earns no mark.
-- At six hours, more marks win. At two each, fewer successful extractions to earn both marks win. Six or more
-  extractions count alike. Further missions after two marks cannot change that side's count. Other ties are draws.
+- After six hours both sides need at least one successful extraction for control to change hands. Unanswered
+  marks still damage enemy escorts. Compare marks per successful extraction through each side's second mark.
+  Six or more extractions count alike. Equal rates draw. One capture in one run holds off a perfect two in two
+  and beats two in three. Further missions after two marks cannot change that side's score.
 - A winner denies the other side its optional flank landing here for up to three hours. A victorious defender can
   keep a completed local post working through a supply cut. Normal landings remain open. See [[Forward Posts]].
 - Closing a ground front resolves outstanding damage and cancels control. No blockade carries into a new battle for

@@ -167,14 +167,15 @@ function fleetPanel({ fleet, posts, sides, blockade }: BriefMap): string {
   const letter = text(relay.letter),
     full = ours >= MARKS;
   const task = job === 'raid' ? 'Raid the relay' : 'Guard the relay';
+  const runs = (n: number) => (n ? ' in ' + n + (n >= RUN_LIMIT ? '+' : '') + (n === 1 ? ' run' : ' runs') : '');
   const closes = new Date(ends * 3600000).toISOString().slice(11, 16);
   const how = full
     ? 'Your fleet has all its marks. The ground battle still counts.'
     : 'Hold post ' + letter + ' when you win, then extract for one mark.';
   return `<section class="brFront brFleet">
   <div class="brBattle"><b>${full ? 'Fleet order filled' : task + ' at ' + letter}</b><small>Ends ${closes} UTC</small></div>
-  <div class="brSides"><b>${text(sides.ours)} <strong>${ours}/${MARKS}</strong></b><b>${text(sides.theirs)} <strong>${theirs}/${MARKS}</strong></b></div>
-  <p>${how}</p><small>The side with more marks blocks enemy flanks for ${CONTROL}h. At ${MARKS}–${MARKS}, fewer extractions win. ${RUN_LIMIT} or more count alike.</small>
+  <div class="brSides"><b>${text(sides.ours)} <strong>${ours}/${MARKS}</strong>${runs(fleet.ourRuns ?? ours)}</b><b>${text(sides.theirs)} <strong>${theirs}/${MARKS}</strong>${runs(fleet.theirRuns ?? theirs)}</b></div>
+  <p>${how}</p><small>Both sides must extract to contest orbit. Higher marks per extraction win a ${CONTROL}h blockade. Count runs to the second mark. ${RUN_LIMIT}+ count as six.</small>
   </section>`;
 }
 

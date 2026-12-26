@@ -80,7 +80,7 @@ export function toldNews(
     : {
         scored: ` ${order} +1 · ${fleet.marks}/${MARKS}.`,
         full: ' Fleet marks already full.',
-        missed: fleet.countedRun ? ' Lost relay. Extraction counts for ties.' : ' No fleet mark earned.',
+        missed: fleet.countedRun ? ' Lost relay. Extraction counts toward relay rate.' : ' No fleet mark earned.',
         expired: ' The orbital contest ended.',
       }[fleet.status];
   if (settled !== undefined)

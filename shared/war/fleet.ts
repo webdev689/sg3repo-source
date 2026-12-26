@@ -52,6 +52,8 @@ export interface FleetTask {
   readonly ends: number;
   readonly ours: number;
   readonly theirs: number;
+  readonly ourRuns?: number;
+  readonly theirRuns?: number;
 }
 
 export interface FleetCredit {
@@ -84,6 +86,8 @@ export function taskFor(
     job: attacks ? 'raid' : 'guard',
     ours: attacks ? raid : guard,
     theirs: attacks ? guard : raid,
+    ourRuns: attacks ? (battle.raidRuns ?? raid) : (battle.guardRuns ?? guard),
+    theirRuns: attacks ? (battle.guardRuns ?? guard) : (battle.raidRuns ?? raid),
   };
 }
 
@@ -117,9 +121,10 @@ export function fleetResult(war: War, result: Result): { war: War; fleet?: Fleet
   return { war: { ...war, orbits }, fleet: awarded };
 }
 
-/** A full server cannot turn every action into a draw or decide it by who submits first. */
-export function victor({ raid, guard, attacker, defender, raidRuns, guardRuns }: Orbit) {
-  const lead = raid - guard || (raid === MARKS ? (guardRuns ?? guard) - (raidRuns ?? raid) : 0);
+/** An unanswered watch damages escorts, but cannot close a landing. Count captures per successful extraction
+ *  through the second mark. Cross multiplication keeps a solo 1/1 tied with a perfect 2/2. */
+export function victor({ raid, guard, attacker, defender, raidRuns = raid, guardRuns = guard }: Orbit) {
+  const lead = raid * guardRuns - guard * raidRuns;
   return lead === 0 ? null : lead > 0 ? attacker : defender;
 }
 

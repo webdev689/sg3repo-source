@@ -93,7 +93,7 @@ test('one score per extracted primary regardless of difficulty or seats, never f
 
 test('control denies the supplying side only on this front, with no residual order after the three hours', () => {
   const war = rendezvous();
-  const one = report(war, run('raid', attacker)).war;
+  const one = report(report(war, run('opposed', defender, false)).war, run('raid', attacker)).war;
   assert.equal(landing(one, defender), region);
   const until = battle(one).ends;
   assert.equal(battle(step(one, until - 1)).winner, undefined);
@@ -114,7 +114,7 @@ test('control denies the supplying side only on this front, with no residual ord
 });
 
 test('a winning escort keeps a completed post open during a cut without completing a partial one', () => {
-  const win = report(rendezvous(), run('kept', defender)).war;
+  const win = report(report(rendezvous(), run('opposed', attacker, false)).war, run('kept', defender)).war;
   const held = step(win, battle(win).ends);
   const cut = { owner: defender, loads: 2, source: null, cut: held.hour } as const;
   const during = { ...held, posts: { [region]: cut } };
@@ -123,7 +123,17 @@ test('a winning escort keeps a completed post open during a cut without completi
   assert.equal(landing({ ...during, posts: { [region]: { ...cut, loads: 1 } } }, defender), null);
 });
 
-test('full scores compare extractions rather than speed. Partial scores and equal efficiency draw', () => {
+test('an unanswered watch can damage hulls but cannot blockade absent players', () => {
+  const war = report(rendezvous(), run('first', attacker)).war;
+  const won = report(war, run('second', attacker)).war;
+  const ended = step(won, battle(won).ends);
+  assert.equal(battle(ended).winner, null);
+  assert.equal(landing(ended, defender), region);
+  assert.deepEqual(ended.fleets!.Crimson.hull, [92, 74, 82]);
+  assert.deepEqual(ended.fleets!.Jovian.hull, [92, 84, 92]);
+});
+
+test('equal rates draw and a single extraction can hold off several flights', () => {
   const war = rendezvous();
   const tie = battle(war);
   for (const score of [0, 1, 2]) assert.equal(victor({ ...tie, raid: score, guard: score }), null);
@@ -131,14 +141,18 @@ test('full scores compare extractions rather than speed. Partial scores and equa
   assert.equal(victor({ ...scores, raidRuns: 2, guardRuns: 3 }), attacker);
   assert.equal(victor({ ...scores, raidRuns: 4, guardRuns: 3 }), defender);
   assert.equal(victor({ ...scores, raidRuns: 3, guardRuns: 3 }), null);
-  assert.equal(victor({ ...scores, raid: 1, guard: 1, raidRuns: 2, guardRuns: 1 }), null);
+  assert.equal(victor({ ...scores, raid: 1, guard: 1, raidRuns: 2, guardRuns: 1 }), defender);
+  assert.equal(victor({ ...scores, raid: 1, raidRuns: 1, guardRuns: 2 }), null);
+  assert.equal(victor({ ...scores, raid: 1, raidRuns: 1, guardRuns: 3 }), attacker);
+  assert.equal(victor({ ...scores, raid: 1, raidRuns: 2, guardRuns: 3 }), defender);
+  assert.equal(victor({ ...scores, raid: 1, raidRuns: 2, guardRuns: 4 }), null);
   let played = war;
   for (let i = 0; i < 8; i++) played = report(played, run('miss' + i, attacker, false)).war;
   assert.equal(battle(played).raidRuns, RUN_LIMIT);
 });
 
 test('closing a ground front removes its battle and applies damage exactly once, including the final flight', () => {
-  const war = rendezvous();
+  const war = report(rendezvous(), run('opposed', defender, false)).war;
   const close = {
     ...war,
     fronts: war.fronts.map((active) => (active.region === region ? { ...active, bar: 0.98 } : active)),
@@ -154,7 +168,7 @@ test('closing a ground front removes its battle and applies damage exactly once,
 test('a disabled escort withdraws to repair, and no replacement hull appears while in transit', () => {
   const war = rendezvous();
   const hurt = { ...war, fleets: { ...war.fleets!, Crimson: { ...war.fleets!.Crimson, hull: [71, 30, 66] } } };
-  const lost = report(hurt, run('hit', attacker)).war;
+  const lost = report(report(hurt, run('opposed', defender, false)).war, run('hit', attacker)).war;
   let next = step(lost, battle(lost).ends);
   assert.equal(next.fleets!.Crimson.hull[1], 0);
   assert.equal(next.fleets!.Crimson.order, 'recovery');
