@@ -4,6 +4,63 @@
     OLD = Symbol('a newer gun is wanted'),
     box = $('range'),
     wait = $('wait');
+  // One optical layer sits between the room and the native weapon overlay.
+  // The camera supplies the aperture in scene pixels and the draw pass gives
+  // the offset in gun pixels. A resize never needs a readback of either canvas.
+  let field;
+  function optics(glass) {
+    let radius = 0,
+      x = 0,
+      y = 0;
+    const align = () => {
+      if (!radius || !field) return;
+      const scale = radius / glass[0];
+      const mask =
+        'radial-gradient(circle at ' +
+        (50 + (x * scale * 100) / field.clientWidth) +
+        '% ' +
+        (50 + (y * scale * 100) / field.clientHeight) +
+        '%, transparent ' +
+        radius +
+        'px, #000 ' +
+        (radius + scale * 2) +
+        'px)';
+      if (field.style.maskImage !== mask) field.style.maskImage = mask;
+    };
+    return {
+      glass,
+      focus(aperture, height) {
+        if (!glass || !aperture) {
+          if (field && !field.hidden) {
+            field.hidden = true;
+            delete box.dataset.scopeRadius;
+          }
+          radius = 0;
+          return;
+        }
+        if (!field) {
+          const canvas = box.querySelector('.sr-view canvas');
+          if (!canvas) return;
+          field = document.createElement('div');
+          field.className = 'sr-blur';
+          field.setAttribute('aria-hidden', 'true');
+          canvas.after(field);
+        }
+        if (field.hidden) field.hidden = false;
+        const next = (aperture[0] * field.clientHeight) / height;
+        if (radius !== next) {
+          radius = next;
+          box.dataset.scopeRadius = String(glass[0]);
+          align();
+        }
+      },
+      offset(delta) {
+        if (delta[0] === x && delta[1] === y) return;
+        [x, y] = delta;
+        align();
+      },
+    };
+  }
   const paint = (q) => {
     const c = document.createElement('canvas');
     c.width = q.width;
@@ -51,11 +108,7 @@
         const d = dark(l);
         return [shine(l, picture(d)), picture(d, glow(l, 'lamp'))];
       },
-      fire = [r, a].map((l) =>
-        CALM && ['sanguine', 'claret', 'rouge', 'insurgent', 'carmine'].includes(WORKBENCH.model())
-          ? picture(l)
-          : picture(l, glow(l, 'fire')),
-      ),
+      fire = [r, a].map((l) => (CALM && WORKBENCH.foundry() !== 'Dorset' ? picture(l) : picture(l, glow(l, 'fire')))),
       [ready, aim] = [held, a].map(pair);
     const film = async (c) => {
       const k = JSON.stringify([c[0], c[1], c[2], c[4]]);
@@ -73,6 +126,8 @@
       const [p, l] = await film(c);
       reload.push([p, c[3], l]);
     }
+    const jolt = await WORKBENCH.warmRecoil();
+    if (old()) throw OLD;
     return {
       ready: ready[0],
       aim: aim[0],
@@ -81,27 +136,27 @@
       reload,
       live,
       beams,
-      jolt: WORKBENCH.recoilProfile(),
+      jolt: rangeKick(jolt, KIT.grip[fit.grip].kick),
       shot: (shots, aim, kick, loose) => shoot(shots, { ...views[+aim], kick, loose }),
       side: shoot.SIDE,
       quiet: KIT.barrel[fit.barrel].quiet,
       muzzle: { ready: muzzle(), aim: [96, WORKBENCH.SILL[fit.sight]] },
       mark: WORKBENCH.mark,
       zoom: (WORKBENCH.scope() || KIT.sight[fit.sight]).zoom || 1,
-      glass: WORKBENCH.scope()?.glass,
+      ...optics(WORKBENCH.scope()?.glass),
     };
   }
   const loadout = () => ({
     foundry: WORKBENCH.foundry(),
     variant: variant(),
-    sight: WORKBENCH.model() === 'rouge' ? [0, 1, 1, 2][fit.sight] : WORKBENCH.sightOf(),
+    sight: ['rouge', 'solstice'].includes(WORKBENCH.model()) ? [0, 1, 1, 2][fit.sight] : WORKBENCH.sightOf(),
     grip: fit.grip,
-    mag: WORKBENCH.model() === 'marshal' ? 0 : fit.mag,
+    mag: variant() >= 8 ? 0 : fit.mag,
   });
   const onStats = (s) => {
     $('stats').hidden = false;
     $('stats').textContent =
-      `${s.mag} ${s.thermal ? 'shots before venting' : 'rounds'}, ${s.reload} s ${s.thermal ? 'vent' : 'reload'}, ${s.rpm} rounds a minute, ${s.damage} damage, ${s.range} m range, ${Math.round(s.recoil * 100)}% recoil`;
+      `${s.mag} ${s.thermal ? 'shots before venting' : 'rounds'}, ${+s.reload.toFixed(3)} s ${s.thermal ? 'vent' : 'reload'}, ${s.rpm} rounds a minute, ${s.damage} damage, ${s.range} m range, ${Math.round(s.recoil * 100)}% recoil`;
   };
   async function load() {
     wait.textContent = 'Loading the play area…';

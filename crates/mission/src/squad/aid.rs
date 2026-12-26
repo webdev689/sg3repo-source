@@ -123,7 +123,13 @@ impl Squad {
             self.fall(slot).is_some_and(|fall| fall.helper().is_some_and(|id| id != MEDIC))
                 || self.mates.iter().any(|mate| mate.up() && mate.errand == Some(slot))
         };
-        let lies = |&slot: &u32| self.fall(slot).is_some() && !ours(slot);
+        // The army may spend the Company's charges automatically on a commander's soldier, even during
+        // a reconnect. Leave the rest to direct aid, the Revive order and the squad's evacuation drill.
+        let lies = |&slot: &u32| {
+            self.fall(slot).is_some()
+                && (slot == self.me || self.mate(slot).is_some_and(|mate| mate.own.is_some()))
+                && !ours(slot)
+        };
         (0..MEDIC).filter(lies).filter_map(|slot| Some((slot, self.place(run, slot)?))).collect()
     }
 

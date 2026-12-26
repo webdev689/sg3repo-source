@@ -61,10 +61,10 @@ function assemble(layers, pose) {
 // Weight the true area covered by a surface inside each output pixel.
 // A small luminous aperture or a grazing metal edge must survive a footprint
 // containing many more dark samples. Do not paint in missing shapes.
-function project(scene, w, h, detail) {
+function project(scene, w, h, detail, frame = scene) {
   const { pose: o, l, t, width, height, pixels, near, far } = scene;
   const compact = w === 64;
-  const zoom = Math.min((w - 4) / width, (h - 4) / height);
+  const zoom = Math.min((w - 4) / frame.width, (h - 4) / frame.height);
   const cx = (l + width / 2 - W / 2) / o.ortho - o.T[0],
     cy = (H / 2 - t - height / 2) / o.ortho - o.T[1];
   const ox = (w - width * zoom) / 2 - l * zoom,

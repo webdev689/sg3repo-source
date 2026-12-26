@@ -5,7 +5,15 @@
 // Company's or, for a player in none, their own: whoever leads there chooses, and the rest have the same mission from
 // it.
 import { careerOf, hardestAt } from '../../../shared/crew/commanderCareer.ts';
-import { type Flight, type Planned, type Rally, type Say, siteAt } from '../../../shared/rooms/rally.ts';
+import {
+  type Flight,
+  type Planned,
+  type Rally,
+  type Say,
+  sameAssignment,
+  sameField,
+  siteAt,
+} from '../../../shared/rooms/rally.ts';
 import { frontAt, kindsOf } from '../../../shared/war/cause.ts';
 import { type Holder, planetOf } from '../../../shared/war/galaxy.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
@@ -63,6 +71,9 @@ export class Briefing {
   /** The mission the map is of, and what was made of it, nothing where that failed. */
   private named: Named | undefined;
   private made: Surveyed | undefined;
+  /** Even a reused survey has a new map request on each visit. Only a fully displayed map can be locked. */
+  private picture = 0;
+  private shown = false;
   /** Another mission is wanted than the one made. */
   private asked = false;
   private drop: BriefDrop | undefined;
@@ -124,7 +135,8 @@ export class Briefing {
     const { locked, own } = this,
       planned = rally?.planned;
     if (locked) return { flight: locked.flight, locked: true, squad: locked.squad, mark: null };
-    const { squad, mark } = own && planned && same(own.named, planned) ? own : { squad: [], mark: null };
+    const squad = own && planned && sameAssignment(own.named, planned) ? own.squad : [];
+    const mark = own && planned && sameField(own.named, planned) ? own.mark : null;
     return { flight: null, locked: false, squad, mark };
   }
 
@@ -140,6 +152,8 @@ export class Briefing {
     shell.release();
     this.hardest = hardestAt(commanderLevel);
     this.level = Math.min(this.level, this.hardest);
+    this.picture++;
+    this.shown = false;
     [this.active, this.site, this.asked, this.led] = [true, site, true, undefined];
     [this.squad, this.leader, this.heard, this.goers] = [room, leader, undefined, []];
     // One locked in there is gone on from.
@@ -167,7 +181,9 @@ export class Briefing {
 
   /** Makes the ground of a mission and shows it, with the landing on it where one is chosen. */
   private show(named: Named) {
-    const before = this.made && same(this.named, named) ? this.made : undefined;
+    const request = ++this.picture,
+      before = this.made && same(this.named, named) ? this.made : undefined;
+    this.shown = false;
     [this.asked, this.named, this.made] = [false, named, undefined];
     try {
       // It holds the thread for a second at most, behind the open screen.
@@ -175,14 +191,17 @@ export class Briefing {
         [map, chart] = mapOf(made);
       this.drop = landsAt(made, this.chosen);
       // Nobody goes down to a fight before its soldiers are there to be seen.
-      Promise.all([createImageBitmap(chart.picture), made.kind === 'conquest' && this.armies(made.plan.sides)]).then(
-        // One asked for since has its own map on the way.
-        ([picture]) =>
-          this.active && this.made === made
-            ? this.say({ map: { ...map, picture }, drop: this.drop! })
-            : picture.close(),
-        () => this.active && this.say({ failed: 'The map did not load. Choose the mission again.' }),
-      );
+      const army = made.kind === 'conquest' && this.armies(made.plan.sides);
+      void Promise.allSettled([createImageBitmap(chart.picture), army]).then(([image, ready]) => {
+        const current = this.active && request === this.picture;
+        if (!current || image.status === 'rejected' || ready.status === 'rejected') {
+          if (image.status === 'fulfilled') image.value.close();
+          if (current) this.say({ failed: 'The map did not load. Choose the mission again.' });
+          return;
+        }
+        this.shown = true;
+        this.say({ map: { ...map, picture: image.value }, drop: this.drop! });
+      });
     } catch {
       this.say({ failed: 'This site has no room for that mission. Choose Defense, or another landing site.' });
     }
@@ -207,6 +226,8 @@ export class Briefing {
         if (this.locks(shell)) return false;
       } else if (asked.action === 'mission') {
         this.unlock();
+        this.picture++;
+        this.shown = false;
         this.level = Math.min(asked.level, this.hardest);
         [this.kind, this.asked, this.chosen] = [asked.mission, true, null];
         // One that failed is made again.
@@ -248,7 +269,7 @@ export class Briefing {
   private locks(shell: Shell): boolean {
     const { site, named, made, drop, chosen, squad, goers, mark, leads } = this,
       rally = squad?.rally;
-    if (this.asked || !site || !named || !made || !drop) return false;
+    if (!this.shown || this.asked || !site || !named || !made || !drop) return false;
     if (squad && (!rally?.planned || rally.refused || !same(named, rally.planned))) return false;
     if (leads) {
       const flight: Flight = { at: named.at, kind: named.kind, level: named.level, drop: chosen };
@@ -344,11 +365,12 @@ export class Briefing {
       leads && this.asked && !!site && (['at', 'kind', 'level'] as const).some((key) => planned?.[key] !== mine[key]);
     const another = !!planned && !picking && (this.asked || !same(this.named, planned));
     // A mark is of the ground it was made on.
-    if (another && this.mark && !same(this.named, planned)) {
+    if (another && this.mark && !sameField(this.named, planned)) {
       this.mark = null;
       this.stands();
     }
-    if (rally?.refused && this.lockedHere) {
+    const locked = this.lockedHere;
+    if (locked && (rally?.refused || (planned && !picking && !sameAssignment(locked.named, planned)))) {
       this.unlock();
       this.stands();
     }

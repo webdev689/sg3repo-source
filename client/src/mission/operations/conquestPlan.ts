@@ -5,6 +5,7 @@ import type { Sides } from '../../../../shared/war/cause.ts';
 import { fortify, type Outpost } from './conquestWorks.ts';
 import { standsWhole, type FieldPart } from './fieldDamage.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
+import { pitch } from './missionGround.ts';
 import type { Region } from './regions.ts';
 import { circles, edge, openGround, spotsOf, strew, type OpenGround, type Spot } from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
@@ -27,6 +28,8 @@ export interface ConquestPlan {
   readonly posts: readonly Post[];
   /** Where the squad lands by each post, wherever that is held by its own side. */
   readonly landings: readonly XZ[];
+  /** An optional second approach to the foremost friendly post, surveyed after the fieldworks are in place. */
+  readonly flank?: XZ & { readonly post: number };
   readonly exit: XZ;
   /** A surveyed corridor for vehicle deployment, wide enough for a Meerkat. Empty on broken ground. */
   readonly lane: readonly XZ[];
@@ -35,6 +38,8 @@ export interface ConquestPlan {
 
 /** How far from its middle a post is fought for, as `post.rs` has it, metres. */
 export const postRadius = 12;
+/** The squad has to ask for the surveyed flank itself, within this many metres. */
+export const flankPickRadius = 12;
 /** Who has each post as the squad lands, from its own end: a side that attacks has less. */
 const held: Readonly<Record<'attacks' | 'defends', readonly Holder[]>> = {
   attacks: ['ours', null, null, 'theirs', 'theirs'],
@@ -118,8 +123,11 @@ export function planConquest(region: Region, seed: number, level: number, sides:
     const field = fill(region, centre, level, sides, r);
     if (!field) continue;
     const { places, ...rest } = field,
-      holders = held[sides.attacks ? 'attacks' : 'defends'];
-    return { ...rest, seed, posts: places.map((spot, n) => ({ ...spot, holder: holders[n]! })), level, sides };
+      holders = held[sides.attacks ? 'attacks' : 'defends'],
+      posts = places.map((spot, n) => ({ ...spot, holder: holders[n]! })),
+      plan = { ...rest, seed, posts, level, sides },
+      flank = sides.supply && flankFor(plan);
+    return flank ? { ...plan, flank } : plan;
   }
   throw new Error(`No fight fits region ${region.seed}`);
 }
@@ -321,8 +329,47 @@ function approaches(places: readonly XZ[], { lane, exit, landings }: Pick<Conque
     fromLine(lane, at) > clearOf.lane + radius;
 }
 
+/** A supply line gives the squad a side approach, never a new flag. Check the same walking grid
+ * after every other placement so a cut route cannot move a wall, a road, a find or a regular landing. */
+function flankFor(plan: ConquestPlan) {
+  const { posts, ground, parts, outposts, finds, lane, exit } = plan,
+    usual = landsBy(plan, null),
+    post = posts[usual.post]!,
+    enemy = posts.at(-1)!,
+    forward = distance(post, enemy),
+    across = (at: XZ) => ((at.x - post.x) * (enemy.z - post.z) - (at.z - post.z) * (enemy.x - post.x)) / forward,
+    top = Math.max(...[...posts, exit].map((at) => ground.heights[ground.near(at)]!));
+  const origin = ground.near(post),
+    range = 54,
+    steps = Math.floor(range / pitch),
+    options: XZ[] = [];
+  // Stay nearer to this post than any other and gain at most ten metres towards any flag we do not hold.
+  for (let j = -steps; j <= steps; j++)
+    for (let i = -steps; i <= steps; i++) {
+      const id = ground.step(origin, i, j);
+      if (id < 0 || ground.room[id] !== 2) continue;
+      const at = ground.place(id),
+        far = distance(at, post);
+      if (far > range || Math.abs(across(at)) < 18 || Math.abs(across(at) - across(usual)) < 20) continue;
+      if (posts.some((p) => p !== post && distance(at, p) <= far)) continue;
+      if (posts.some((p) => p.holder !== 'ours' && distance(at, p) < distance(usual, p) - 10)) continue;
+      if (ground.refuses(id, top) || distance(at, exit) <= clearOf.exit || finds.some((f) => distance(at, f) <= 6))
+        continue;
+      options.push(at);
+    }
+  const ways = new Ways(ground);
+  for (const at of options.sort((a, b) => distance(a, post) - distance(b, post))) {
+    if (fromLine(lane, at) <= 8 || outposts.some((site) => distance(at, site) <= site.radius + 6)) continue;
+    // Even a thin wall or a roof between the ground samples must leave room for all four soldiers.
+    if (parts.some((part) => distance(part, at) <= Math.hypot(part.w, part.d) / 2 + 6)) continue;
+    if (length(at, ways.between(at, post)) <= distance(at, post) * winding) return { ...at, post: usual.post };
+  }
+  return undefined;
+}
+
 /** Which of its side's posts a squad that asked for a point lands by. */
-export function landsBy({ posts, landings }: ConquestPlan, asked: XZ | null) {
+export function landsBy({ posts, landings, sides, flank }: ConquestPlan, asked: XZ | null) {
+  if (sides.supply && flank && asked && distance(asked, flank) <= flankPickRadius) return flank;
   const own = posts.flatMap(({ holder }, n) => (holder === 'ours' ? [n] : []));
   // The nearest to the other side, unless they say.
   const by = asked

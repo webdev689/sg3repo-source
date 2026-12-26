@@ -183,9 +183,12 @@ function openBriefing(
     draw(everyone(menu, aboard, mine(), spots()), aboard?.crew ?? []);
   }
   function plan() {
-    const many = everyone(menu, aboard, mine(), spots()).filter(Boolean).length;
+    const padsHere = spots(),
+      readyCrew = everyone(menu, aboard, mine(), padsHere),
+      many = readyCrew.filter(Boolean).length,
+      aiCrew = readyCrew.filter((soldier, i) => soldier && padsHere[i]!.nth > 0).length;
     const landing = ready && map && drop ? landingRead(map, drop) : undefined;
-    fill(get('#brPlan'), planPanel(kind, level, landing, many, war?.perks));
+    fill(get('#brPlan'), planPanel(kind, level, landing, many, war?.perks, aiCrew));
   }
   let rested: ReturnType<typeof setTimeout> | undefined;
   /** Reads the crew as it is now, and again as the next of it is back on duty. Whoever stood on the pads stands there,
@@ -246,9 +249,9 @@ function openBriefing(
   }
   /** Lands the squad at `spot`, or at the mark somebody has there; one who does not choose marks it, or takes back the
    *  mark they have there. */
-  function land(spot: { x: number; z: number }) {
+  function land(spot: { x: number; z: number }, exact = false) {
     if (!ready || !map || !lands()) return;
-    const near = nearMark(marksOf(company), spot, map.reach);
+    const near = exact && leads() ? undefined : nearMark(marksOf(company), spot, map.reach);
     if (leads()) {
       const { x, z } = near ?? spot;
       locked = false;
@@ -293,7 +296,8 @@ function openBriefing(
       else if (what === 'kind') pick(which as MissionKind, level);
       else if (what === 'level') pick(kind, n);
       else if (what === 'job' && map) land(map.jobs[n]!);
-      else if (what === 'post' && map) land(map.posts[n]!);
+      else if (what === 'post' && map) land(map.posts[n]!, true);
+      else if (what === 'flank' && map?.flank) land(map.flank, true);
       else if (what === 'mark') land(company!.mates[n]!.mark!);
       else if (what === 'unmark') ask({ action: 'unmark' });
       else if (what === 'pad' || what === 'who') stand(what === 'pad' ? { ...mine(), chosen: n } : put(mine(), which!));

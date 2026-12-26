@@ -4,6 +4,8 @@ import type { Foundry } from '../../../shared/armory.ts';
 import type { Told } from '../../../shared/rooms/rally.ts';
 import type { Cause } from '../../../shared/war/cause.ts';
 import type { Holder } from '../../../shared/war/galaxy.ts';
+import { MARKS } from '../../../shared/war/fleet.ts';
+import { POST_LOADS } from '../../../shared/war/supply.ts';
 import type { Control, Front, News } from '../../../shared/war/war.ts';
 import { frontPercent, type FrontNews } from '../platform/outcome.ts';
 
@@ -66,20 +68,31 @@ export function newsWords({ what, by: winner, from }: News, place: string): stri
 
 /** What a mission did, for the end of it: how much further the front is the squad's way. */
 export function toldNews(
-  { moved, bar, settled }: Told,
+  { moved, bar, settled, delivery, fleet }: Told,
   cause: Cause | null,
   site: string,
 ): { readonly text: string; readonly front: FrontNews } {
   const plain = (text: string) => ({ text, front: { site, share: null } });
-  if (settled !== undefined) return plain(`${site} is now held by ${settled ?? 'nobody'}.`);
+  const stores = delivery ? ` ${delivery.staged ? 'Staged' : 'Forward post'} ${delivery.loads}/${POST_LOADS}.` : '';
+  const order = fleet?.job === 'guard' ? 'Relay guard' : 'Relay raid';
+  const report = !fleet
+    ? ''
+    : {
+        scored: ` ${order} +1 · ${fleet.marks}/${MARKS}.`,
+        full: ' Fleet marks already full.',
+        missed: fleet.countedRun ? ' Lost relay. Extraction counts toward relay rate.' : ' No fleet mark earned.',
+        expired: ' The orbital contest ended.',
+      }[fleet.status];
+  if (settled !== undefined)
+    return plain(`${site} is now held by ${settled ?? 'nobody'}.${delivery ? ' Load delivered.' : ''}${report}`);
   if (moved === null) return plain('The war could not be reached, so your mission did not count.');
-  if (!moved) return plain('The front closed before your mission ended.');
+  if (!moved) return plain('The front closed before your mission ended.' + report);
   // The Lattice's attack is met by pushing it back, as a defense is.
   const attacks = cause?.sides ? cause.sides.attacks : moved > 0,
     now = attacks ? bar : 1 - bar,
     gain = Math.abs(moved);
   return {
-    text: `Front moved ${frontPercent(gain)} your way. You hold ${frontPercent(now)}.`,
+    text: `Front moved ${frontPercent(gain)} your way. You hold ${frontPercent(now)}.${stores}${report}`,
     front: { site, share: [Math.max(0, now - gain), now] },
   };
 }

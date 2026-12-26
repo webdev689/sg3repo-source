@@ -43,7 +43,17 @@ struct Told {
 }
 
 fn play(mut land: Land, seed: i32, level: i32, attacks: bool, skill: Option<Skill>, log: bool) -> Told {
-    let mut run = deployed(&mut land, &orders(seed, level, attacks));
+    let run = deployed(&mut land, &orders(seed, level, attacks));
+    play_until(run, seed, skill, log, |_, _| false)
+}
+
+fn play_until(
+    mut run: Run,
+    seed: i32,
+    skill: Option<Skill>,
+    log: bool,
+    mut stop: impl FnMut(&Run, u32) -> bool,
+) -> Told {
     let kit = Loadout::new(crate::tables::Gun::Jovian, 0, 0).expect("a gun");
     run.muster(&Kits { mates: vec![kit; skill.map_or(0, |skill| skill.mates)], ..Kits::default() });
     let mut told = Told { ended: None, won: None, t: 0., strength: [0.; 2], kills: 0, hurt: 0., downs: 0, captures: 0 };
@@ -98,7 +108,7 @@ fn play(mut land: Land, seed: i32, level: i32, attacks: bool, skill: Option<Skil
         told.strength = [0, 1].map(|at| fight.armies[at].strength);
         told.kills = run.kills;
         told.ended = run.ended();
-        if told.ended.is_some() {
+        if stop(&run, tick + 1) || told.ended.is_some() {
             break;
         }
     }
@@ -221,6 +231,146 @@ fn many() {
                     mean(&|told| f64::from(told.downs)),
                     mean(&|told| f64::from(told.captures)),
                 );
+            }
+        }
+    }
+}
+
+/// Record the real fight from above for comparison after play. Live sections are
+/// [side, section, x, z, headcount, next road, final post, on doctrine orders].
+/// Roads after the posts and exit are in the order of the crossings.
+fn frame(out: &mut Writer<'_>, run: &Run, tick: u32) {
+    let fight = conquest(run);
+    let metres = |point: [f64; 2]| point.map(f64::round);
+    out.open("", "{");
+    out.number("t", (f64::from(tick) / 6.).round() / 10.);
+    out.list("player", &metres([run.player.x, run.player.z]));
+    out.list("strength", &fight.armies.each_ref().map(|army| (army.strength * 10.).round() / 10.));
+    out.open("holders", "[");
+    for post in &fight.posts {
+        out.whole("", post.holder.map_or(0, |side| side as u32 + 1));
+    }
+    out.close("]");
+    out.open("sections", "[");
+    for side in Side::BOTH {
+        let army = &fight.armies[side as usize];
+        let mut groups = Vec::new();
+        for soldier in fight.soldiers(run, side) {
+            let Some(march) = soldier.march else { continue };
+            groups.resize(groups.len().max(march.section + 1), (0_u32, [0., 0.]));
+            let (count, [x, z]) = &mut groups[march.section];
+            *count += 1;
+            *x += soldier.x;
+            *z += soldier.z;
+        }
+        for (id, (count, sum)) in groups.into_iter().enumerate().filter(|(_, (count, _))| *count > 0) {
+            let [x, z] = metres(sum.map(|n| n / f64::from(count)));
+            out.open("", "[");
+            out.whole("", side as u32 + 1);
+            out.whole("", id as u32);
+            out.number("", x);
+            out.number("", z);
+            out.whole("", count);
+            out.whole("", fight.bound(side, id).0 as u32);
+            out.whole("", army.target(id) as u32);
+            out.flag("", army.directed(id));
+            out.close("]");
+        }
+    }
+    out.close("]");
+    out.close("}");
+}
+
+#[derive(Clone, Copy)]
+struct Trial {
+    terrain: u32,
+    seed: i32,
+    mates: usize,
+    seconds: u32,
+    colours: [Gun; 2],
+}
+
+impl Trial {
+    fn record(self, mut run: Run) -> String {
+        // Reuse one bake before the first tick. Nothing has been mustered yet.
+        change(&mut run, |fight, _| fight.colours = self.colours);
+        let fight = conquest(&run);
+        let mut text = crate::json::Text::default();
+        let mut out = Writer::new(&mut text);
+        out.open("", "{");
+        out.whole("terrain", self.terrain);
+        out.number("seed", f64::from(self.seed));
+        out.whole("level", fight.level as u32);
+        out.flag("attacks", fight.attacks);
+        out.whole("mates", self.mates as u32);
+        out.text("ours", &fight.colours[0].name().to_ascii_lowercase());
+        out.text("theirs", &fight.colours[1].name().to_ascii_lowercase());
+        out.open("posts", "[");
+        for post in &fight.posts {
+            out.list("", &post.at);
+        }
+        out.close("]");
+        out.open("crossings", "[");
+        for point in &fight.crossings {
+            let [x, z] = point.at;
+            out.list("", &[x.round(), z.round(), point.sector() as f64]);
+        }
+        out.close("]");
+        out.open("frames", "[");
+        let skill = Skill { mates: self.mates, ..FAIR };
+        let told = play_until(run, self.seed, Some(skill), false, |run, tick| {
+            let stop = tick >= self.seconds * 60 || conquest(run).won.is_some() || run.ended().is_some();
+            if tick == 1 || tick.is_multiple_of(120) || stop {
+                frame(&mut out, run, tick);
+            }
+            stop
+        });
+        out.close("]");
+        out.number("elapsed", (told.t * 10.).round() / 10.);
+        out.whole("downs", told.downs);
+        out.whole("kills", told.kills);
+        if told.won.is_some() || told.ended.is_some() {
+            out.flag("won", told.won.is_some());
+        } else {
+            out.null("won");
+        }
+        out.close("}");
+        text.0
+    }
+}
+
+/// Compare all six pairs in both colours, attacking and defending, alone and with three AI.
+/// Use LEVEL, SECONDS_PER_RUN, SEED and TERRAIN to repeat. Grep lines beginning with '{' for JSONL.
+/// The decision here is the end of the battle or loss of the squad, before extraction.
+#[test]
+#[ignore = "prints mirrored Conquest fights for offline balance review"]
+fn doctrine_trials() {
+    let setting = |name: &str, default| std::env::var(name).map_or(default, |value| value.parse::<u32>().expect(name));
+    let terrain = setting("TERRAIN", 5);
+    let seed = setting("SEED", 7) as i32;
+    let level = setting("LEVEL", 1) as i32;
+    let seconds = setting("SECONDS_PER_RUN", 2400);
+    assert!((1..=2400).contains(&seconds));
+    let mut ground = land(terrain);
+    // A single-threaded test runner prints the test name with no trailing line break.
+    println!();
+    for attacks in [true, false] {
+        let start = deployed(&mut ground, &orders(seed, level, attacks));
+        for (id, first) in FACTION_KEYS.into_iter().enumerate() {
+            for &second in &FACTION_KEYS[id + 1..] {
+                std::thread::scope(|scope| {
+                    let mut results = Vec::new();
+                    for mates in [0, 3] {
+                        for colours in [[first, second], [second, first]] {
+                            let run = start.clone();
+                            let trial = Trial { terrain, seed, mates, colours, seconds };
+                            results.push(scope.spawn(move || trial.record(run)));
+                        }
+                    }
+                    for result in results {
+                        println!("{}", result.join().expect("a mirrored fight"));
+                    }
+                });
             }
         }
     }

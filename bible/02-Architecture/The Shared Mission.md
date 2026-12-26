@@ -9,6 +9,8 @@ code:
   - crates/mission/src/squad/company.rs
   - server/rooms/mission.ts#openMissionDoor
   - server/rooms/missionPay.ts
+  - server/rooms/missionOrders.ts
+  - server/rooms/missionSeats.ts
   - shared/rooms/rally.ts
   - client/src/net/squadLink.ts#SquadLink
   - client/src/game/companyCall.ts#CompanyNews
@@ -101,12 +103,19 @@ and every page plays the same. A player in no Company has a room of their own fo
   accounts what each commander is paid and what became of everyone (`payOf`, `ForRooms.pay`), again and again for two
   minutes if they do not answer, and tells each page once that is kept.
 - **What it did for the war.** One whose work was done is also counted for its front, once (`ForRooms.count`), tried for
-  a minute while the accounts cannot be reached. Every page is told how far the front moved, or that it did not count.
+  up to six more times with the same evidence and mission ID. The waits total one minute. Each attempt has a
+  five-second deadline. Every page is told how far the front moved, or that it did not count.
+- **Returning to a seat.** Match the account, save slot, callsign and introduction seed from launch before
+  restoring control or showing payment. Old saves with no seed cannot distinguish a replacement with the same
+  callsign. A Company leaving the pads must complete a fresh countdown. At departure the room checks both the
+  current roster and the front, with one retry if a request fails.
 - **What a mission is for** is the room's to say (`shared/war/cause.ts`). It asks the accounts for the war, refuses a
   landing where there is no front or a squad with a commander who has no side there, and puts the front, the sides and
   what the commanders' planets send into the mission's start.
 - **The next one.** The room reads each crew from the accounts again after a mission, and nobody goes on another before
-  that, so whoever was lost or hurt stays behind. No room knows of a mission in another: two pages that play as one
+  that, so whoever was lost or hurt stays behind. A failed crew read gets one more attempt after one second.
+  Payment and crew calls each have a five-second deadline. No room knows of a mission in another: two pages that
+  play as one
   commander in two rooms can fly both, and are paid as for one ([[The Economy]]).
 - **Whoever leaves the Company meanwhile**, or whose Company ends, stays on the mission to its end. One who also loses
   the room cannot come back to it.

@@ -23,7 +23,9 @@ module.exports = (root) =>
           'content-type': types[path.extname(file)] ?? 'application/octet-stream',
           'content-security-policy': policy,
         });
-        answer.end(fs.readFileSync(file));
+        answer.end(
+          file === path.join(root, 'range/range.js') ? require('./range-script.cjs')(file) : fs.readFileSync(file),
+        );
       })
       .listen(0, '127.0.0.1', () => done({ address: `http://127.0.0.1:${server.address().port}/`, server }));
   });

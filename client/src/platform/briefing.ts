@@ -4,6 +4,7 @@ import type { ArmoryChoice } from '../../../shared/armory.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Supplies } from '../../../shared/crew/supplies.ts';
 import type { MissionKind, Rally, Soldier, Where } from '../../../shared/rooms/rally.ts';
+import type { Sides } from '../../../shared/war/cause.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 
 export type { MissionKind };
@@ -42,6 +43,14 @@ export interface BriefMap {
   readonly gates: readonly (Point & { readonly turn: number; readonly inner: boolean })[];
   /** The command posts two factions fight for, and who has each as the squad lands. */
   readonly posts: readonly BriefPost[];
+  /** The two armies of the surveyed fight, even when the Company defends or the front has since moved. */
+  readonly sides?: Pick<Sides, 'ours' | 'theirs'>;
+  /** The orbital contest assigned by the room, when this front has one. */
+  readonly fleet?: Sides['fleet'];
+  readonly blockade?: Sides['blockade'];
+  /** The forward post surveyed the ground. Some fields have no clear alternative. */
+  readonly supply?: string;
+  readonly flank?: Point & { readonly post: number };
   readonly exit: Point;
   /** Seconds the way out takes to arrive. */
   readonly arrival: number;
@@ -57,6 +66,7 @@ export interface BriefDrop extends Point {
   readonly near?: number;
   /** The post it is beside, among the map's. */
   readonly post?: number;
+  readonly flank?: boolean;
   /** Nobody chose it, and nobody can. */
   readonly fixed?: boolean;
 }

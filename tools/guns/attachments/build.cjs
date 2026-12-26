@@ -25,6 +25,8 @@ const sizes = [
   [64, 28],
 ];
 const sights = {
+  Jovian: [null, 'Tide red dot', 'Sounder 2×', 'Parallax 2.25×'],
+  Saturnian: [null, 'Arc red dot', 'Meridian 2×', 'Penumbra 2.25×'],
   Dorset: ['Sniper scope', 'Red dot', 'Optic 2×'],
   Crimson: [null, 'Cinder red dot', 'Garnet 2×', 'Ruby 2.25×'],
 };
@@ -44,7 +46,14 @@ function catalog() {
             if (gun.thermal || (gun.pistol && index > 1)) return null;
             part = choice.part.split(' ')[1];
             source = gun.mag ? 'guns/' + key + '/' + gun.mag.solid : 'kit/parts/mag.glsl';
-            name = gun.pistol ? ['Six-round cassette', 'Nine-round cassette'][index] : name + ' magazine';
+            name =
+              key === 'equinox'
+                ? ['Six-charge cylinder', 'Nine-charge cylinder'][index]
+                : foundry === 'Saturnian'
+                  ? name + (key === 'thresher' ? ' drum' : ' cell')
+                  : gun.pistol
+                    ? ['Six-round', 'Nine-round'][index] + (foundry === 'Jovian' ? ' reservoir' : ' cassette')
+                    : name + (foundry === 'Jovian' ? ' reservoir' : ' magazine');
           } else {
             if (!part || (gun.pistol && slot !== 'barrel')) return null;
             if (slot === 'sight') {
@@ -97,13 +106,27 @@ const frames = {
   m16: [50, 180, -242, -32],
   barrage: [48, 164, -250, -34],
   longwatch: [54, 205, -248, 0],
+  furrow: [55, 198, -200, -4],
+  thresher: [26, 204, -203, -4],
+  solstice: [45, 209, -199, -18],
+  sickle: [53, 207, -96, -12],
+  equinox: [157, 261, -37, 37],
   breacher: [60, 170, -117, 0],
+  horizon: [42, 170, -252, -34],
+  oracle: [41, 172, -216, -27],
+  warden: [-87, 103, -39, 39],
+  firmament: [-2, 218, -260, -30],
+  undertow: [-47, 51, -24, 26],
   marshal: [159, 274, -51, 28],
 };
 function group({ id, source, part, slot, guns, foundry }) {
   const dorset = foundry === 'Dorset';
   const integrated = part === 'scope' && dorset;
   let frame = frames[slot === 'mag' ? guns[0] : part];
+  if (foundry === 'Jovian' && part === 'scope') frame = [-92, 260, 17, 163];
+  if (foundry === 'Saturnian' && part === 'dot') frame = [-20, 105, 18, 108];
+  if (foundry === 'Saturnian' && part === 'optic') frame = [-48, 167, 17, 125];
+  if (foundry === 'Saturnian' && part === 'scope') frame = [-93, 338, 19, 137];
   if (integrated) frame = [-28, 348, 19, 128];
   if (dorset && part === 'silencer') frame = [720, 880, -27, 27];
   if (dorset && part === 'laser') frame = [193, 325, 0, 42];
@@ -179,14 +202,27 @@ function enamel(src) {
   return pixels;
 }
 
-async function portrait(item) {
+// The cells of a weapon use one camera. Fit the largest silhouette once,
+// preserving the relative length and width when switching capacity.
+async function cellFrame(items) {
+  const frame = { width: 0, height: 0 };
+  for (const item of items) {
+    const model = group(item);
+    await bake(model);
+    const { left, right, top, bottom } = sample(model, 0);
+    frame.width = Math.max(frame.width, right - left + 1);
+    frame.height = Math.max(frame.height, bottom - top + 1);
+  }
+  return frame;
+}
+async function portrait(item, frame) {
   const model = group(item);
   await bake(model);
   const src = sample(model, 0);
   const scene = assemble([{ id: item.part, points: enamel(src) }], src.o);
   // Both sizes use the unscaled model samples. Every edge is resolved
   // at its own pixel pitch, just as for a complete gun.
-  const pair = sizes.map(([w, h]) => project(scene, w, h, rim));
+  const pair = sizes.map(([w, h]) => project(scene, w, h, rim, frame));
   const coat = skinned(0, 0, item.foundry, item.guns[0]);
   const draw = modelIcon({ R: src.o.R, rows: { '0-0-0-0': pair } })(
     { coat, step: 0 },
@@ -199,8 +235,14 @@ async function build() {
   const manifest = catalog(),
     icons = {};
   fs.mkdirSync(path.join(output, 'sprites'), { recursive: true });
+  const framesByGun = new Map();
   for (const item of manifest.items) {
-    const [large, small] = await portrait(item);
+    const gun = item.guns[0];
+    if (item.foundry === 'Saturnian' && item.slot === 'mag' && !framesByGun.has(gun)) {
+      const cells = manifest.items.filter((p) => p.slot === 'mag' && p.guns[0] === gun);
+      framesByGun.set(gun, await cellFrame(cells));
+    }
+    const [large, small] = await portrait(item, item.slot === 'mag' ? framesByGun.get(gun) : undefined);
     fs.writeFileSync(path.join(output, item.large), large);
     fs.writeFileSync(path.join(output, item.small), small);
     icons[item.id] = 'data:image/png;base64,' + small.toString('base64');

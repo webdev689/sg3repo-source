@@ -1,6 +1,24 @@
 // The frame order is the same as the mission armory.
 const ARMORY = {
   'founders': {
+    'Jovian': {
+      'full': 'Jovian Syndicate',
+      'intrinsic': 'Hydraulic Pressure',
+      'color': '#54b4ff',
+      'arms': ['Horizon', 'Firmament', 'Oracle', 'Warden', 'Undertow'],
+      'tech': 'Fluid',
+      'rule':
+        'Pressure recovers between shots. Full pressure tightens spread by 45% and reduces recoil buildup by 35%.',
+    },
+    'Saturnian': {
+      'full': 'Saturnian Collective',
+      'intrinsic': 'Resonance',
+      'color': '#52e8a1',
+      'arms': ['Furrow', 'Thresher', 'Solstice', 'Sickle', 'Equinox'],
+      'tech': 'Beam',
+      'rule':
+        'Each consecutive hit on one target recovers 20% of range falloff, up to three times. A miss or changing targets breaks the chain.',
+    },
     'Dorset': {
       'full': 'Dorset Consortium',
       'intrinsic': 'Kinetic Penetration',

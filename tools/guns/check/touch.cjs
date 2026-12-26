@@ -75,7 +75,8 @@ for (const [name, gun] of Object.entries(GUNS)) {
         ...rows,
       ];
   if (gun.thermal && !gun.pistol) cases.push(['trigger', { ...GRASP, along: 3 }]);
-  if (!gun.thermal) {
+  // A captive cylinder leaves the support hand in its brace.
+  if (!gun.thermal && (!gun.pistol || gun.clasps)) {
     for (const [i, clasp] of (gun.clasps || [{}]).entries()) cases.push(['mag', clasp.move || MAGHOLD, undefined, i]);
   }
   for (const [hold, m, own, mag] of cases) {
