@@ -113,3 +113,14 @@ test('the Gatling call draws its entire compact inventory cell inside the select
     }
   }
 });
+
+test('a supply crate on mission ground can be replaced once its timer ends', () => {
+  const run = surface();
+  run.support.crate = { x: 0, z: -30, near: false };
+  const field = (wait: number) => ({ ...run, brought: [{ id: 'supply', slot: 2, ready: wait === 0, wait }] });
+  assert.equal(orbitalStatus(field(150), 2), '2:30');
+  assert.equal(orbitalStatus(field(0.1), 2), '1S');
+  assert.equal(orbitalStatus(field(0), 2), 'READY');
+  run.support.selected = 2;
+  assert.equal(orbitalStatus(field(0), 2), 'ARMED');
+});

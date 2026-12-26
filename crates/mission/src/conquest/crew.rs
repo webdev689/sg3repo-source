@@ -21,7 +21,7 @@ const KEEPS: f64 = 0.7;
 const fn sight(frame: Frame) -> f64 {
     match frame {
         Frame::Panther => 62.,
-        Frame::Meerkat => 84.,
+        Frame::Meerkat | Frame::Mastiff => 84.,
     }
 }
 /// A Panther's warning, its burst, a round's share of a second, and its rest between two.

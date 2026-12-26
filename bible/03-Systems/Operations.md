@@ -88,6 +88,25 @@ road under its own ground, level sites, dry footpaths, and a way round every cro
 checks 840 regions, one planet of each terrain in every formation. All 164 places of the galaxy map passed as well, and
 the rules took the place to hold in each.
 
+### What grows
+
+Trees, reeds, bracken and sedge stand in belts (`ecology.ts`), and among them, within 80 m of the eye, low plants and
+loose stones (`groundCover.ts`). They are only seen: nothing of them stops a step or a shot, and no message names them.
+
+- **Each planet's own.** Its terrain chooses among 32 low plants, living, dry, of the Axis or frosted, and how much is
+  stone. The planet's colours tint them and set how thick, tall and spread they grow, so two planets of one terrain
+  differ.
+- **Rooted.** A plant leans with the ground it stands on, and none grows where that is too steep. It keeps its place,
+  its shape and its shade as the eye turns.
+- **Kept clear** (`clearance.ts`): the footpaths, the roads, 12 m round where a squad lands, and what a mission places,
+  as its jobs, camps, caches, finds, command posts, the armies' lane, gates and the way out.
+- **A blast** takes the plants in its crater and on the lip, and no other changes, since each is placed by its own spot
+  on the ground.
+- **Reduced motion** holds them still. The weather over them goes on.
+
+`npm run survey -- --flora` opens the survey at ground level, with a guide to all 44 plants, and
+`node tools/survey/flora.check.ts` checks what is planted on all 31 planets.
+
 ## A city
 
 `planCity(seed, scale)` returns the whole city as data (`cityPlan.ts`). The painters, the contacts, the roads, the map
@@ -179,7 +198,8 @@ Plan mission, over a region on the galaxy map, opens the planning screen at the 
   and one on somebody in the row beneath puts them on it, or swaps the two. Whoever recovers or has no weapon stays
   aboard. A commander with no crew goes down as the soldier of their file, alone.
 - **Lock in** closes the screen and the map, and opens the pads. Any change after it closes them until it is locked in
-  again. Ready on a pad counts three, which can be called off, and a hidden page calls it off too (`departure.ts`) and
+  again. Another landing site only looked at is locked in for nobody, and the one that was is again once the map is
+  left. Ready on a pad counts three, which can be called off, and a hidden page calls it off too (`departure.ts`) and
   tells the room so before it stops drawing. Who goes is read from the crew as it is then, so one hurt or unarmed since
   stays aboard.
 - A site's mission is the same all day, for anyone, until it is won (`missionSeed`).

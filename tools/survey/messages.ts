@@ -10,6 +10,8 @@ export type Extent = 1024 | 1472;
 export interface Assets {
   mission: string;
   herbarium: string;
+  understory: string;
+  study: boolean;
   convoy: string;
 }
 export interface Hit {

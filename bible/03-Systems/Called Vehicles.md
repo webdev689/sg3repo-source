@@ -6,6 +6,7 @@ code:
   - crates/mission/src/squad/riders.rs
   - crates/mission/src/vehicle/arms.rs
   - crates/mission/src/vehicle/boom.rs
+  - crates/mission/src/vehicle/boost.rs
   - crates/mission/src/vehicle/condition.rs
   - crates/mission/src/vehicle/crash.rs
   - crates/mission/src/vehicle/driver.rs
@@ -18,18 +19,30 @@ code:
   - client/src/game/motorTrack.ts
   - client/src/mission/mount.ts
   - client/src/mission/vehicles/cabin.ts
+  - client/src/mission/scene/rideCamera.ts
+  - client/src/mission/vehicles/mastiffRig.ts
+  - client/src/mission/vehicles/mastiffJets.ts
+  - client/src/mission/vehicles/mastiffGun.ts
+  - client/src/mission/vehicles/mastiffHull.ts
+  - client/src/mission/vehicles/mastiffMetal.ts
+  - client/src/mission/vehicles/mastiffBrass.ts
   - client/src/mission/vehicles/rounds.ts
   - client/src/mission/vehicles/supplyRack.ts
   - client/src/mission/scene/calledVehicles.ts
   - client/src/mission/scene/calledHud.ts
+  - client/src/mission/scene/rideHud.ts
+  - client/src/platform/ordnance.ts
   - client/src/mission/render/wornModels.ts
   - client/src/mission/render/wornMask.ts
   - client/src/page/vehicleLoops.ts
+  - client/src/page/mastiffSound.ts
+  - client/src/page/audioBank.ts
+  - tools/stargrim/derive_mastiff_voice.py
 ---
 # Called Vehicles
 
-The Panther and the Meerkat's three types as a commander calls them down and drives them anywhere on a mission, each as
-its private page has it ([[All the Ordnance Goes Into the Game as Its Pages Have It]]). They are pieces of [[Ordnance]]
+Commanders can call down and drive Panthers, Meerkats and the Mastiff anywhere on a mission
+([[All the Ordnance Goes Into the Game as Its Pages Have It]]). They are pieces of [[Ordnance]]
 on the hulls, models and drivelines of [[Vehicles]].
 
 | Piece | Who it holds | Its gun | Rounds |
@@ -38,13 +51,65 @@ on the hulls, models and drivelines of [[Vehicles]].
 | Panther Supply | A driver and three riders | None: a rack of 8 supplies at its back | None |
 | Meerkat Autocannon | One, who drives and shoots | Six rounds a second at 150 m/s, and it overheats | 200 |
 | Meerkat Cannon | One | A shell every 2.1 s, with a burst of its own | 31 |
-| Meerkat Launcher | One | Lobbed rounds with the Lobber's burst, one every 0.62 s | 48 |
+| Meerkat Launcher | One | Lobbed grenades with a lighter anti-armor charge, one every 0.62 s | 48 |
+| Mastiff | One pilot | Right forearm machine gun, 12 rounds a second at 235 m/s | 240 |
 
 Nothing in the field gives one more rounds ([[Vehicles Have Limited Ammo in the Field]]).
 
-Each can be called 3 times in a mission, 7 minutes apart ([[Ordnance Takes Its Numbers From Helldivers 2]]), is unlocked
-in the Ordnance tab, and then stands in the hangar. Ranks 2 to 4 give more hull, more rounds or supplies, and a shorter
-wait ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
+Each vehicle has three calls before world bonuses. Rank 2 adds 25% hull and rank 3 adds 50% stock, rounded down.
+Rank 4 shortens the interval. See [[Ordnance]] for the exact timers. The armed Panther returns first, followed
+by the supply carrier and walker, then the tanks. Hits aimed at a rider transfer 52% to the covered supply
+carrier's hull and 60% to the armed Panther's hull.
+
+In a 30 s hold from cold at 60 Hz, the roof gun fires 98 rounds, autocannon 143, cannon 15, launcher 44 and
+Mastiff 171. Against a closed Meerkat, a direct cannon shell takes 90 hull, a launcher grenade 28. That gives
+the cannon a 1,350 to 1,232 advantage in that window, assuming every shot hits dead center. The launcher
+can spread those hits over a crowd. The first heat lock occurs at 15, 71, 33 and 47 rounds respectively for
+the roof gun, autocannon, launcher and walker. The cannon cycles without heat.
+
+## Mastiff
+
+The pilot moves relative to the sights. The hips turn to follow the gun, so the pilot can strafe past a doorway while
+covering it. Walking speed on level ground is 6.5 m/s. A sprint reaches 10 m/s. The sight ring predicts the point of
+impact. A wall between the shoulder and muzzle stops the round even if the barrel pokes through.
+
+Hold Sprint while moving. The walker leans into the run and lifts both feet between strides. The chase camera
+rolls with each footfall. Aiming dampens the movement, and the steady camera setting removes the extra motion.
+
+Tap Boost with the feet down. The legs compress for a tenth of a second before the twin jets fire. A full-speed
+leap carries the walker about 15 m across level ground with 4.2 m of rise. Keep firing on the way over. The gun
+stays on its bearings as the knees tuck. Watch the recharge indicator for the next jump, five seconds after ignition.
+The jets flare before contact and the legs absorb a normal jump. A deeper drop can still damage the hull.
+Wait for ground contact to dismount.
+
+Hold Brace until the brackets close around the crosshair. The feet must be down and the walker nearly still. Bracing
+reduces spread by 68% and recoil by 60% compared with standing free at the same heat. Fire in bursts. Holding fire
+from cold locks the gun after 47 shots. Watch the cooling fins and heat gauge until the lock clears.
+
+The right elbow carries the breech. The left fingers close around a fixed post behind the barrel jacket. The wrist
+follows the recoiling receiver, while the barrel and bolt travel separately. The feet follow the terrain and take
+the landing load. The drop, hangar and field all draw the same rig.
+
+At rank 1 the Mastiff has 460 hull and a single belt of 240 rounds. Rank 2 raises the hull to 575. Rank 3
+increases the belt to 360 rounds. Rank 4 cuts the wait between calls from six minutes to four and a half.
+
+The pilot sees the belt beneath the heat gauge. The low-ammo warning appears at 20% remaining, or 48 rounds
+on the base belt and 72 on the larger one. An empty gun shows a red sight and **NO AMMO**. The walker can
+still move, brace and boost. Changing pilots, repairing the hull and taking supplies leave the count unchanged.
+Each fresh drop comes with a full belt.
+
+The drive changes pitch with speed and gun heat. The legs are silent in flight. The pilot hears a short
+double clack as the count enters the last fifth of the belt, then the latch dropping open when the last round
+leaves. Each projectile has one positional report. The other vehicles keep their own sounds.
+
+The [Mastiff art and recordings](https://github.com/webdev689/sg3repo-source/tree/d764e6758cbe11cc607405c1ed34a0560c36892c/mastiff)
+include the range, its source, the five original recordings and the 17 cues. The installer downloads only the
+24 kHz bank if the asset server and local cache both lack it. It checks the size and hash against the game table.
+For offline staging, put `Stargrim-Mastiff-R4.bin` or the R4 or R3 range HTML in a cache outside the checkout.
+Run `python3 -B tools/stargrim/derive.py "$CACHE" --only mastiff_voice`. This command uses local files only.
+
+To try the walker locally, use
+`?operation=hold&seed=7031&bring=mastiff,supply,artillery,boost`.
 
 ## Getting in and driving
 
@@ -56,12 +121,19 @@ wait ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Mi
 | Ride in front of a Panther Supply | G | RB | Front |
 | Take from its rack, short of something | E | A | Use |
 | Drive the Panther | W A S D | Left stick and triggers | Left thumb |
+| Move and strafe in the Mastiff | W A S D | Left stick | Left thumb |
+| Sprint in the Mastiff | Shift | X or left stick click | Run |
+| Boost jump in the Mastiff | Space | A | Boost |
+| Brace the Mastiff | C | B | Brace |
 | Drive a Meerkat | W A S D | Left stick | Left thumb |
 | Brake, slide | Space, Shift | A, X | Brake, Slide |
 | Look behind, in a Panther | Q | LB | Back |
 | Aim, aim closer, fire | Mouse, right button, left button | Right stick, LT, RT | Right thumb, Aim, Fire |
 | Repair, while it stands | Hold X | Hold RB, or LB in a Meerkat | Fix |
 | Put it back on its wheels | R | R3 | Stuck |
+
+Beside a damaged Panther with a Repair Tool, the prompt has the pad's D-pad left take the tool out, and that is what it
+does. Once the tool is out, the same button takes the left seat.
 
 The view is always from outside ([[Vehicles Are Only Seen From Outside]]). Each gun's sight has two marks: the
 crosshair is where its gunner looks, and the ring is where a round fired now would land, however the hull stands. A

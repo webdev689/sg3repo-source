@@ -16,23 +16,47 @@ const flyovers = [
   { z: 31.8, h: 10.1 },
 ];
 const rowHeight = 3.38;
+const orchardBed = { x: 5.13, z: 33.34, soil: 0.87 };
+const vineBox = { yaw: 0.24, z: -0.96, depth: 0.65 };
 export function terracePlants(city: City, mesh: DistrictMesh) {
   for (const { side, z, edge, beds } of houses)
     for (let bed = 0; bed < beds; bed++)
       for (let sprig = 0; sprig < 9; sprig++) {
-        const pos = mesh.world(side * (edge - 0.92), 0.81 + bed * rowHeight, z + (sprig - 4) * 0.86);
+        const phase = z + bed * 4.09 + side * sprig * 2.73;
+        const pos = mesh.world(
+          side * (edge - 0.84 + 0.096 * Math.cos(phase)),
+          0.9 + bed * rowHeight,
+          z + (sprig - 4) * 0.86 + 0.085 * Math.sin(phase),
+        );
         city.flora.push([
           ...pos,
-          1.19,
-          1.06 + 0.3 * Math.sin(sprig * 11 + z),
-          (sprig % 3 ? 'fern.' : 'mallow.') + ((sprig + bed) % 4),
+          1.12 + 0.13 * Math.cos(phase),
+          1.02 + 0.28 * Math.sin(phase),
+          ((sprig + bed) % 3 ? 'fern.' : 'mallow.') + ((sprig + bed) % 4),
         ]);
       }
+  // Pin each pair to the actual front of its angled box. The second bridge has its own drape.
+  const cosine = Math.cos(vineBox.yaw),
+    sine = Math.sin(vineBox.yaw);
   for (const { z, h } of flyovers)
     for (let i = 0; i < 25; i++) {
-      const tall = 1.57 + 0.56 * Math.sin(i * 1.13);
-      city.flora.push([...mesh.world(i * 0.5 - 6, h - tall + 0.48, z - 1.33), 1.12, tall, 'trailing.' + (i % 4)]);
+      const tall = 1.57 + 0.56 * Math.sin(i * 1.13 + z);
+      // The two catches sit a little apart in depth so the loose ends may cross in a gust.
+      const along = i % 2 ? 0.26 : -0.26;
+      const lip = vineBox.depth * 0.5 + (i % 2 ? 0.013 : 0.005);
+      const x = Math.floor(i / 2) - 6 + along * cosine - lip * sine;
+      const front = z + vineBox.z - along * sine - lip * cosine;
+      const width = 0.517 + 0.043 * Math.cos(i * 1.7 + z);
+      city.flora.push([...mesh.world(x, h - tall + 0.48, front), width, tall, 'trailing.' + (i % 4), vineBox.yaw]);
     }
+  // Leave the seating ring clear and grow small clumps in the soil around the modelled trunk.
+  const { x, z, soil } = orchardBed;
+  for (let i = 0; i < 10; i++) {
+    const a = ((i + 0.15 * Math.sin(i * 2.4)) * Math.PI) / 5;
+    const radius = 0.63 + 0.07 * Math.cos(i * 1.9);
+    const pos = mesh.world(x + radius * Math.cos(a), soil - 0.01, z + radius * Math.sin(a));
+    city.flora.push([...pos, 0.46, 0.32 + 0.085 * Math.sin(i * 1.81), (i % 3 ? 'fern.' : 'mallow.') + (i % 4)]);
+  }
 }
 
 // A spine of water under overlapping crowns keeps the crop rows readable from both levels.
@@ -177,14 +201,25 @@ function marketTray(mesh: DistrictMesh, x: number, z: number, fruit: boolean) {
 
 // This ring of low seating doubles as the outer lip of an orchard planter.
 function orchard(mesh: DistrictMesh) {
-  const x = 5.13,
-    z = 33.34;
+  const { x, z, soil } = orchardBed;
   mesh.block(x, z, 3.15, 3.15);
   mesh.tube([x, 0, z], [x, 0.41, z], 1.41, pine, 1, 12);
   mesh.tube([x, 0.41, z], [x, 0.56, z], 1.57, wheat, 6, 12);
   mesh.tube([x, 0.56, z], [x, 0.83, z], 1.04, brass, 6, 12);
-  mesh.tube([x, 0.83, z], [x, 0.87, z], 0.99, '#694633', 0, 12);
-  mesh.tube([x, 0.87, z], [x - 0.18, 3.82, z], 0.27, '#815839', 1, 7);
+  mesh.tube([x, 0.83, z], [x, soil, z], 0.99, '#694633', 0, 12);
+  mesh.tube([x, soil, z], [x - 0.18, 3.82, z], 0.27, '#815839', 1, 7);
+  // Buttress roots emerge at the same trunk and disappear into soil between the low ferns.
+  for (let i = 0; i < 5; i++) {
+    const angle = (i + 0.25) * Math.PI * 0.4;
+    const reach = 0.55 + 0.14 * Math.cos(i * 2.83);
+    mesh.beam(
+      [x, soil + 0.22, z],
+      [x + reach * Math.cos(angle), soil - 0.07, z + reach * Math.sin(angle)],
+      0.14,
+      '#63432f',
+      1,
+    );
+  }
   for (let i = 0; i < 7; i++) {
     const angle = (i * 2 * Math.PI) / 7;
     const endX = x + 1.21 * Math.cos(angle),
@@ -272,7 +307,7 @@ export function saturnian(mesh: DistrictMesh) {
     for (let i = 0; i < 13; i++) {
       const x = i - 6,
         y = h - (Math.abs(x) < 2 ? 0.78 : 1.41 + 0.87 * Math.cos(i * 1.37 + z));
-      mesh.box(x, h + 0.39, z - 0.96, 1.1, 0.61, 0.65, garden, 0, 0.24);
+      mesh.box(x, h + 0.39, z + vineBox.z, 1.1, 0.61, vineBox.depth, garden, 0, vineBox.yaw);
       mesh.beam([x, h + 0.45, z - 1.09], [x + 0.26, y, z - 1.18], 0.22, '#3c944a', 0);
       mesh.beam([x + 0.26, y, z - 1.18], [x + 0.52, y + 0.55, z - 1.32], 0.27, '#95bd59', 0);
     }

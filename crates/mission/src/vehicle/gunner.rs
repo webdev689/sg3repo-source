@@ -121,7 +121,7 @@ impl Run {
         let spots = [[aside, 0.], [-aside, 0.], [aside, long], [-aside, long], [0., behind], [0., -behind]];
         let mut spots = spots.map(|[across, back]| car.point([across, 0., back])).into_iter();
         let stands = |&[x, _, z]: &[f64; 3]| {
-            self.hull_at(x, z, 0.4) == 0.
+            self.hull_at(x, z, 0.4, car.y) == 0.
                 && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))
                 && (car.roam.is_none() || (self.floor(x, z) - car.y).abs() < 1.24)
                 && self.land.as_ref().is_some_and(|land| land.free(x, z, 0.4))

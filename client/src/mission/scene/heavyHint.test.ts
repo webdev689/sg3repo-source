@@ -20,6 +20,8 @@ test('a first drum tells its three tips, each once and for a few seconds', () =>
 test('the pack’s tip waits until there is something to fill, and the Gatling has none of its own', () => {
   const heavy = { spares: 2, pack: 4 };
   assert.equal(heavyHint(lobber(1, 5, { heavy }), 'keys'), undefined);
+  assert.equal(heavyHint(lobber(1, 0, { heavy }), 'touch'), undefined, 'reload from the full belt');
+  assert.equal(heavyHint(lobber(1, 0, { heavy: { spares: 4, belt: 4, pack: 6 } }), 'pad'), undefined);
   assert.equal(heavyHint(lobber(2, 5, { heavy: { spares: 1, pack: 4 } }), 'keys'), 'T   Refill from the pack');
   const gatling = { gun: 'Gatling', ammo: { Gatling: 200 }, heavy };
   assert.equal(heavyHint(lobber(3, 0, gatling), 'keys'), undefined);

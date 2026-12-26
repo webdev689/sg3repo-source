@@ -82,7 +82,7 @@ export function orbitalStatus(run: State, slot: number) {
   if (!s) return 'OFF';
   const piece = run.brought?.find((one) => one.slot === slot);
   if (s.flight?.slot === slot || (slot === 1 && stageOf(run.step).heavyInbound)) return 'INBOUND';
-  if (slot === 2 && s.crate) return 'DEPLOYED';
+  if (slot === 2 && s.crate && !piece) return 'DEPLOYED';
   if (piece?.away) return 'REARMS ' + clock(piece.wait);
   if (piece && rearms(piece)) return 'REARM';
   if (piece ? piece.left === 0 : slot === 3 && s.strikes === 0) return 'EMPTY';
@@ -90,6 +90,7 @@ export function orbitalStatus(run: State, slot: number) {
   if (wait > 0) return clock(wait);
   if (!orbitalReady(run, slot) || s.flight) return 'WAIT';
   if (s.selected === slot) return 'ARMED';
+  if (piece && slot === 2 && s.crate) return 'READY';
   if (piece?.left !== undefined) return 'X' + piece.left;
   return slot === 3 ? 'X' + s.strikes : '';
 }

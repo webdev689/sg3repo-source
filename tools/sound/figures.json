@@ -1,5 +1,5 @@
 {
-  "fingerprint": "fb8f573f",
+  "fingerprint": "85df8b97",
   "art": [
     "album/bulwark",
     "album/bulwark.drums",
@@ -218,6 +218,7 @@
     "freesound/weak",
     "mission/arms/cues",
     "mission/flicker/voice",
+    "mission/mastiff/voice",
     "music/axis",
     "music/chase",
     "music/depart",
@@ -1692,6 +1693,125 @@
         "hits": 0.03,
         "lasts": 0.53,
         "heard": -39.1
+      },
+      "mastiff.drive": {
+        "peak": -29.5,
+        "loudest": -36.7,
+        "hits": 0.03,
+        "lasts": 5,
+        "heard": -38
+      },
+      "mastiff.step": {
+        "peak": -16.2,
+        "loudest": -23.1,
+        "hits": 0.03,
+        "lasts": 0.54,
+        "heard": -29.8
+      },
+      "mastiff.step.2": {
+        "peak": -15.3,
+        "loudest": -23.9,
+        "hits": 0.03,
+        "lasts": 0.54,
+        "heard": -29.9
+      },
+      "mastiff.step.3": {
+        "peak": -15.5,
+        "loudest": -23.8,
+        "hits": 0.03,
+        "lasts": 0.54,
+        "heard": -30
+      },
+      "mastiff.preload": {
+        "peak": -17.1,
+        "loudest": -28.1,
+        "hits": 0.03,
+        "lasts": 0.21,
+        "heard": -31.1
+      },
+      "mastiff.jet": {
+        "peak": -14.4,
+        "loudest": -22.9,
+        "hits": 0.03,
+        "lasts": 1.21,
+        "heard": -23.7
+      },
+      "mastiff.brake": {
+        "peak": -18,
+        "loudest": -26.8,
+        "hits": 0.02,
+        "lasts": 0.56,
+        "heard": -26.3
+      },
+      "mastiff.touch": {
+        "peak": -15.8,
+        "loudest": -22.6,
+        "hits": 0.01,
+        "lasts": 1.1,
+        "heard": -26.4
+      },
+      "mastiff.lock": {
+        "peak": -17.5,
+        "loudest": -27.7,
+        "hits": 0.03,
+        "lasts": 0.28,
+        "heard": -29.3
+      },
+      "mastiff.vent": {
+        "peak": -16.5,
+        "loudest": -27,
+        "hits": 0.08,
+        "lasts": 0.83,
+        "heard": -27
+      },
+      "mastiff.ready": {
+        "peak": -19.5,
+        "loudest": -29.2,
+        "hits": 0.04,
+        "lasts": 0.2,
+        "heard": -33.2
+      },
+      "mastiff.low": {
+        "peak": -18.1,
+        "loudest": -29,
+        "hits": 0.03,
+        "lasts": 0.27,
+        "heard": -29
+      },
+      "mastiff.empty": {
+        "peak": -17.3,
+        "loudest": -27.7,
+        "hits": 0.02,
+        "lasts": 0.34,
+        "heard": -28.1
+      },
+      "mastiffShot": {
+        "peak": -13.5,
+        "loudest": -24,
+        "hits": 0.01,
+        "lasts": 0.28,
+        "heard": -28.4
+      },
+      "mastiffShot.2": {
+        "peak": -14.8,
+        "loudest": -23.7,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -28.7
+      },
+      "mastiffShot.3": {
+        "peak": -13.4,
+        "loudest": -23.3,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -28.8
+      },
+      "mastiffShot.4": {
+        "peak": -12.3,
+        "loudest": -23.7,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -28.6
       },
       "called.belt": {
         "peak": -18.8,

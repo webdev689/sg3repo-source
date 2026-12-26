@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { hangarOf } from '../../../../shared/crew/hangar.ts';
-import { decodeMeerkat } from '../field/meerkatRig.ts';
+import { decodeMeerkat, type MeerkatRig } from '../field/meerkatRig.ts';
 import { decodePanther, LAMP } from '../field/pantherRig.ts';
 import type { Model, Picture, Point } from '../render/g.ts';
 import { VERTEX_BYTES } from './frame.ts';
@@ -54,6 +54,32 @@ test('the livery goes on the camouflage alone, dark where it was dark', () => {
     [1000, 700],
   ] as const)
     assert.deepEqual(ink(across, down), [88, 88, 88, 88], `${across}, ${down} is not armor`);
+});
+
+test('the Mastiff stands on either free lift and keeps its arm below the hoist', () => {
+  // Leave out the Panther's triangles so only the walker's geometry and the Panther's shadows reach the deck.
+  const blank = { vertices: new Float32Array(), texture: {} as Picture };
+  const panther = { hull: blank, turret: blank, barrel: blank, fl: blank, fr: blank, rl: blank, rr: blank };
+  const rigs = { panther, meerkat: {} as MeerkatRig };
+  for (const side of [1, -1]) {
+    const { buffer, groups } = park(hangarOf({ mastiff: 1, panther: side < 0 ? 1 : 0 }), rigs);
+    const positions = new Float32Array(buffer);
+    let floor = Infinity,
+      hoist = -Infinity;
+    assert.equal(groups[0]!.count, buffer.byteLength / VERTEX_BYTES);
+    for (let index = 0; index < positions.length; index += VERTEX_BYTES / 4) {
+      const x = positions[index]!,
+        y = positions[index + 1]!,
+        z = positions[index + 2]!;
+      if (side < 0 && x > 0) continue;
+      assert.ok(x * side > 0.7 && x * side < 5.3, 'inside the lift');
+      assert.ok(z > 24 && z < 31.6, 'clear of the gate');
+      floor = Math.min(floor, y);
+      if (z > 28.7 && z < 29.9) hoist = Math.max(hoist, y);
+    }
+    assert.ok(Math.abs(floor + 4.077) < 0.001, 'soles on the deck');
+    assert.ok(Number.isFinite(hoist) && hoist < -0.26, 'the lowered barrel passes under the hoist');
+  }
 });
 
 const stage = process.env.STARGRIM_REFERENCE;

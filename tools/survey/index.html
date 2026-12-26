@@ -322,6 +322,83 @@
         background: #111b1e;
         scrollbar-color: #486563 #0e1518;
       }
+      #herbarium summary {
+        color: var(--green);
+        cursor: pointer;
+        font: 13px DM;
+        text-transform: uppercase;
+        padding: 13px 0;
+      }
+      .specimens {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 2px;
+        margin: 6px 0 18px;
+      }
+      .specimens button {
+        padding: 0;
+        background: linear-gradient(#435255, #273739);
+        border-color: transparent;
+      }
+      .specimens button:hover,
+      .specimens button:focus-visible {
+        border-color: var(--green);
+      }
+      #specimen {
+        color: var(--text);
+        background: #111b1e;
+        border: 1px solid var(--line);
+        width: min(94vw, 460px);
+        padding: 16px;
+      }
+      #specimen::backdrop {
+        background: #080f12dc;
+      }
+      #specimen h2 {
+        font-size: clamp(24px, 5vw, 38px);
+        margin: 12px 0 5px;
+      }
+      #specimen p {
+        color: var(--gray);
+        font-size: 14px;
+      }
+      #specimen form {
+        margin-left: auto;
+      }
+      #specimen canvas,
+      .specimens canvas {
+        display: block;
+        width: 100%;
+        image-rendering: pixelated;
+      }
+      #specimen canvas {
+        margin: 12px auto 0;
+        width: min(100%, 58dvh);
+        background: linear-gradient(#526061, #2c3a3b);
+      }
+      @media (max-height: 480px) {
+        #specimen canvas {
+          width: min(100%, max(100px, 100dvh - 200px));
+        }
+      }
+      @media (max-height: 480px) and (min-width: 600px) {
+        #specimen[open] {
+          display: grid;
+          width: min(94vw, 714px);
+          grid-template-columns: min(42vw, 100dvh - 82px) 1fr;
+          grid-template-rows: auto 1fr 1fr;
+          column-gap: 20px;
+        }
+        #specimen h2 {
+          align-self: end;
+        }
+        #specimen canvas {
+          grid-area: 1 / 1 / 4 / 2;
+          align-self: center;
+          width: 100%;
+          margin: 0;
+        }
+      }
       #brief h2 {
         font-size: clamp(31px, 3.3vw, 56px);
         margin: 7px 0 12px;
@@ -463,6 +540,17 @@
     </style>
   </head>
   <body>
+    <dialog id="specimen" aria-labelledby="plantName">
+      <div class="row">
+        <button id="priorPlant" aria-label="Previous specimen">&lt;</button>
+        <small class="meta" aria-live="polite"></small>
+        <button id="nextPlant" aria-label="Next specimen">&gt;</button>
+        <form method="dialog"><button autofocus>Close</button></form>
+      </div>
+      <h2 id="plantName" aria-live="polite"></h2>
+      <p></p>
+      <canvas width="560" height="560"></canvas>
+    </dialog>
     <header>
       <div id="logo">
         <svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
@@ -535,6 +623,9 @@
       <div id="sheet"><canvas id="map" width="1024" height="1024" aria-label="Map of the region"></canvas></div>
       <aside id="brief">
         <p id="refused" class="meta" role="status" hidden></p>
+        <details id="herbarium" hidden>
+          <summary>Field flora / 44 specimens</summary>
+        </details>
         <span class="meta" id="sector"></span>
         <h2 id="shape"></h2>
         <div class="row">

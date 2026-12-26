@@ -4,6 +4,8 @@ import { cos, sin } from '../field/kit.ts';
 import { parked } from './parked.ts';
 import { gatehouse } from './gatehouse.ts';
 import {
+  carSize,
+  footprint,
   inside,
   middle,
   spanX,
@@ -18,7 +20,7 @@ import {
 import { char, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
 import { hash, type Level } from './facades.ts';
-import { plant, planter } from './cityLandmarks.ts';
+import { border, plant, planter } from './cityLandmarks.ts';
 import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow, glazed } from './siteKit.ts';
 import type { Terrain } from './provinces.ts';
 
@@ -78,6 +80,38 @@ function lines(c: Colony, f: Line, level: Level) {
     c.box(x, y, z, l, h, w, col, f.turn + spin);
   };
   return { strip, block, level };
+}
+
+/** Reserve the whole bed. A street can cross an alley, a station or a vehicle whose
+ *  centre lies on a different street. A wreck's door swings out by another half metre. */
+export function roomForBed(city: City, x: number, z: number, w: number, d: number) {
+  const u = w / 2,
+    v = d / 2;
+  const touches = (r: Rect) => x + u > r.x0 && x - u < r.x1 && z + v > r.z0 && z - v < r.z1;
+  const { line, keep } = city;
+  if (
+    Math.abs(x) + u > city.inner.x ||
+    Math.abs(z) + v > city.inner.z ||
+    city.streets.some(touches) ||
+    touches(city.cut) ||
+    (keep && Math.abs(x) < keep.half.x + u + 2 && Math.abs(z) < keep.half.z + v + 2) ||
+    city.blocks.some((b) => touches(b) && (b.alleys.some(touches) || b.buildings.some((h) => touches(footprint(h))))) ||
+    city.rails.some((p) => Math.hypot(p.x - x, p.z - z) < 2 + Math.hypot(u, v)) ||
+    (Math.abs(x - line.x) < 7 + u && z + v > line.z0 && z - v < line.z1)
+  )
+    return false;
+  return !city.cars.some((car) => {
+    const dx = x - car.x,
+      dz = z - car.z;
+    if (Math.abs(dx) > 8 || Math.abs(dz) > 8) return false;
+    const [l, , width] = carSize[car.kind],
+      c = cos(car.yaw),
+      s = sin(car.yaw);
+    return (
+      Math.abs(dx * c + dz * s) < l / 2 + u * Math.abs(c) + v * Math.abs(s) + 0.15 &&
+      Math.abs(dz * c - dx * s) < width / 2 + v * Math.abs(c) + u * Math.abs(s) + 0.62
+    );
+  });
 }
 
 export function carriage(c: Colony, city: City, s: Street, id: number, level: Level): void {
@@ -206,7 +240,8 @@ export function carriage(c: Colony, city: City, s: Street, id: number, level: Le
       );
       if (level || s.rank === 'lane') continue;
       const [u, v] = f.at(t + gap / 2, e * (edge + 1.15));
-      if (t + gap / 2 < long - 7 && free(u, v)) streetTree(c, u, v, seed + i * 2 + e);
+      if (t + gap / 2 < long - 7 && free(u, v) && roomForBed(city, u, v, 1.94, 1.94))
+        streetTree(c, u, v, seed + i * 2 + e);
     }
   if (s.rank === 'avenue' && level < 2 && long > 60) gantry(c, f, block, long * 0.56, edge);
 }
@@ -237,7 +272,8 @@ function lampPost(
 }
 function streetTree(c: Colony, x: number, z: number, seed: number) {
   c.box(x, 0.19, z, 1.7, 0.16, 1.7, 0x3a332b);
-  if (hash(seed, 30) < 0.74) plant(c, x, 0.2, z, 0, 0.82 + 0.36 * hash(seed, 31));
+  if (hash(seed, 30) < 0.74) plant(c, x, 0.27, z, 0, 0.82 + 0.36 * hash(seed, 31));
+  border(c, x, 0.27, z, 1.7, 1.7, seed);
   for (const s of [-1, 1]) {
     c.box(x + s * 0.92, 0.42, z, 0.09, 0.66, 1.9, frame);
     c.box(x, 0.42, z + s * 0.92, 1.9, 0.66, 0.09, frame);
@@ -341,8 +377,10 @@ export function pavement(c: Colony, city: City, b: Block, level: Level): void {
           c.drum(p, q, 0.1, 1, 0.1, e ? steel : yellow, 6);
         }
       else if (roll < 0.5) c.crate(u, v, roll < 0.46 ? steel : c.paint, 0.15);
-      else if (roll < 0.55) planter(c, u, v, 2.6, 1.1, seed + t, level);
-      else if (roll < 0.6) {
+      else if (roll < 0.55) {
+        const [width, depth] = turn ? ([1.1, 2.6] as const) : ([2.6, 1.1] as const);
+        if (roomForBed(city, u, v, width, depth)) planter(c, u, v, width, depth, seed + t, level);
+      } else if (roll < 0.6) {
         // A shelter over the stop.
         const [p, q] = at(t, 1.2),
           [a, g] = at(t, 1.9);
@@ -367,8 +405,7 @@ export function vehicle(c: Colony, v: Car, level: Level): void {
   const at = (a: number, y: number, b: number): [number, number, number] => [x + a * u - b * w, y, z + a * w + b * u];
   const part = (a: number, y: number, b: number, l: number, h: number, d: number, paint: number | string, roll = 0) =>
     c.box(...at(a, y, b), l, h, d, paint, yaw, 0, roll);
-  const size = { car: [4.5, 1.86], van: [5.6, 2.1], truck: [8.4, 2.5], bus: [12, 2.6] }[kind] as [number, number];
-  const [l, d] = size;
+  const [l, , d] = carSize[kind];
   const drop = wreck ? 0.16 : 0;
   const hit = parked(c, v, level, { l, d, drop, col, pane });
   if (level === 2) return;

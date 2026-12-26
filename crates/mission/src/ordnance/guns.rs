@@ -2,7 +2,7 @@
 //! goes forward salvo by salvo, and the railcannon picks the biggest enemy near the beacon. Every round's time and
 //! place is worked out once from the throw, so that everyone sees the same ones fall.
 
-use super::blast::{SHELL, SLUG};
+use super::blast::{ORBITAL_SHELL, SLUG, WALKING_SHELL};
 use super::ranks::{RAIL_REACH, SALVOS, SPREAD, at as ranked};
 use super::sight::{along, unit_of};
 use super::{LOCK, RAILCANNON, TOLD, WALKING};
@@ -188,7 +188,12 @@ impl Run {
             }
             if let Some(foot) = round.foot.filter(|_| age >= round.at) {
                 round.done = true;
-                self.burst_charge(foot, if rail { &SLUG } else { &SHELL });
+                let charge = match piece {
+                    RAILCANNON => &SLUG,
+                    WALKING => &WALKING_SHELL,
+                    _ => &ORBITAL_SHELL,
+                };
+                self.burst_charge(foot, charge);
                 let on = if round.solid { "wall" } else { "soil" };
                 self.happened(if rail { "slugHit" } else { "shellHit" }, foot, unit_of(SEE), on, 0.);
             }
@@ -197,3 +202,7 @@ impl Run {
         age < last + 0.1 + TOLD
     }
 }
+
+#[cfg(test)]
+#[path = "guns_tests.rs"]
+mod tests;

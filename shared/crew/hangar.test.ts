@@ -19,5 +19,16 @@ test('one of each stands there: the one of the highest rank, or the first of tho
   assert.equal(parked({ meerkatAuto: 1, meerkatCannon: 3, meerkatLauncher: 2 }).meerkat, 'cannon');
   assert.equal(parked({ meerkatLauncher: 2, meerkatCannon: 2 }).meerkat, 'cannon');
   assert.deepEqual(parked({ panther: 4, meerkatAuto: 4, meerkatLauncher: 4 }), { panther: 'roof', meerkat: 'auto' });
-  assert.ok(hangarOf({ pantherSupply: 4, meerkatLauncher: 4 }) < 256, 'the room sends it as one byte');
+});
+
+test('a Mastiff takes a free lift or wins the Panther’s on a tied rank', () => {
+  const full = hangarOf({ meerkatLauncher: 4, mastiff: 1 });
+  assert.ok(full < 256, 'the room sends it as one byte');
+  assert.deepEqual(parkedIn(full), { panther: null, meerkat: 'launcher', mastiff: true });
+  const both = { panther: 1, pantherSupply: 3, meerkatAuto: 1 };
+  assert.deepEqual(parked({ ...both, mastiff: 2 }), { panther: 'rack', meerkat: 'auto' });
+  assert.deepEqual(parked({ ...both, mastiff: 3 }), { panther: null, meerkat: 'auto', mastiff: true });
+  assert.deepEqual(parked({ panther: 4, mastiff: 1 }), { panther: 'roof', meerkat: null, mastiff: true });
+  assert.equal(hangarOf({ mastiff: 0 }), 0);
+  assert.deepEqual(parked({ mastiff: 1 }), { panther: null, meerkat: null, mastiff: true });
 });

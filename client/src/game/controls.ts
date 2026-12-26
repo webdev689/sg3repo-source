@@ -13,6 +13,7 @@ import { squadHit, successors } from '../mission/scene/squadHud.ts';
 import { drivenFor, coordinates, spot, steers, touchButtons } from '../mission/scene/touch.ts';
 import { abs, clamp, hypot } from '../mission/scene/shared.ts';
 import { mountOf } from '../mission/mount.ts';
+import { toolOffered } from '../mission/repairs.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { inMission } from '../platform/missionAccess.ts';
@@ -440,7 +441,8 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       if (tap(13)) openOrders(shell, 'pad');
       if (!b(13)) shell.orders.release('pad');
       for (let i = 0; i < 4; i++) if (!b(i)) quick?.loose('pad' + i);
-      if (tap(14) && !quick?.active && !seatOf(shell, 'j')) {
+      const left = tap(14) && !toolOffered(run) ? seatOf(shell, 'j') : undefined;
+      if (tap(14) && !quick?.active && !left) {
         shell.action('f');
         if (shell.route) {
           shell.bindings = [...pad.pressed];
@@ -471,7 +473,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
           if (tap(2)) shell.action('r');
           if (tap(3) && stage.screen !== 'hub') shell.action('x');
         }
-        const [left, right] = [tap(14) && seatOf(shell, 'j'), tap(15) && seatOf(shell, 'k')];
+        const right = tap(15) && seatOf(shell, 'k');
         if (left) shell.act(left);
         if (right) shell.act(right);
         if (tap(5)) shell.action('g');

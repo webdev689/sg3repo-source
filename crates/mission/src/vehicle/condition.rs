@@ -32,6 +32,7 @@ pub(super) struct Place {
 const fn reach(frame: Frame) -> [f64; 4] {
     match frame {
         Frame::Panther => [2.55, 1.35, 0.78, 1.62],
+        Frame::Mastiff => [1.15, 1.35, 0.75, 0.72],
         Frame::Meerkat => [1.65 * MEERKAT_SCALE, 1.06 * MEERKAT_SCALE, 0.62 * MEERKAT_SCALE, 1.1 * MEERKAT_SCALE],
     }
 }

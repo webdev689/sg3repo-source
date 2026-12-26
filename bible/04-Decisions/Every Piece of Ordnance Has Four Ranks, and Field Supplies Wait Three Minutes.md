@@ -40,6 +40,8 @@ before it gave.
 
 The Kinetic strike is the intro's alone since ([[The Intro's Own Orbitals Stay in the Intro]]), and has no ranks.
 
+The figures a mission uses since December 26 are ChatGPT's, sent over by the owner, and stand in [[Ordnance]].
+
 ### Where the figures come from
 
 [[Ordnance Takes Its Numbers From Helldivers 2|Helldivers 2 is the reference]]. Its ship upgrades were read on its wiki

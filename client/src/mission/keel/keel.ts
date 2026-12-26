@@ -273,11 +273,15 @@ export const Keel = {
     const hfov = widened(across(c.fov), target.width, target.height);
     inside = fitted(deck, profile);
     const hangar = profile?.intro?.hangar ?? hangarOf(profile?.intro?.ordnance);
-    const { panther, meerkat } = parkedIn(hangar);
+    const { panther, meerkat, mastiff } = parkedIn(hangar);
     paint(
       inside,
       { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet, streaks, wound } },
-      { ...tiersOf(inside.modules), starboard: panther ? 1 : 0, port: meerkat ? 1 : 0 },
+      {
+        ...tiersOf(inside.modules),
+        starboard: panther || mastiff ? 1 : 0,
+        port: meerkat || (panther && mastiff) ? 1 : 0,
+      },
       target,
       aboard?.(c, target.width / target.height),
       others,

@@ -12,6 +12,7 @@ code:
   - tools/stargrim/items.cjs.in
   - tools/stargrim/derive_drill.py
   - tools/stargrim/derive_throws.py
+  - tools/stargrim/derive_understory.py
   - client/src/mission/arms/throws.ts#drawThrow
   - client/src/platform/loot.ts#lootIcon
   - client/src/mission/itemArt.ts#drawItem
@@ -60,6 +61,8 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   pictures, a sheet in skin and one in steel, and `throw_cels.json` when each shows and where: `derive_throws.py`
   unpacks both. `arms/throws.ts` draws them, and gives the skin its tone. What flies and lands is built of flat faces in
   `arms/frag.ts` and `arms/beacon.ts`, to look the same.
+- **The low plants** are ChatGPT's: `tools/stargrim/understory_sheets.txt` holds the 32, packed as the drill is, and
+  `derive_understory.py` unpacks them into one sheet ([[Operations]]).
 - **The opening's film** is ChatGPT's own up to 72.96 seconds, a keyframe before its prompt. From there
   `derive_opening.py` draws the title again with the opening kit's renderer, its prompt changed to "PRESS START"
   ([[The Opening Film Always Plays]]). It needs Linux on x86-64 with Node, g++ and Python, and takes half a minute.

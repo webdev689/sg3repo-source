@@ -93,7 +93,7 @@ impl Raider {
     pub(super) fn new(id: u32, frame: Frame, lane: f64) -> Self {
         let back = match frame {
             Frame::Panther => 17. + f64::from(id % 3) * 4.5,
-            Frame::Meerkat => TAIL[0],
+            Frame::Meerkat | Frame::Mastiff => TAIL[0],
         };
         Self {
             id,
@@ -126,7 +126,7 @@ impl Raider {
     fn warning(&self) -> f64 {
         match self.frame {
             Frame::Panther => WARN,
-            Frame::Meerkat => LAY - 0.2 * self.phase as f64,
+            Frame::Meerkat | Frame::Mastiff => LAY - 0.2 * self.phase as f64,
         }
     }
 
@@ -136,7 +136,7 @@ impl Raider {
             Frame::Panther if contact.high < RUNNING_GEAR => LOW_BLOW,
             Frame::Panther => 1.,
             Frame::Meerkat if self.duty == Duty::Open => 1.,
-            Frame::Meerkat => ARMOUR,
+            Frame::Meerkat | Frame::Mastiff => ARMOUR,
         };
         if self.duty != Duty::Warn {
             return (share, false);
@@ -251,7 +251,7 @@ impl Run {
         let back = if ramming { 0.4 } else { raider.back };
         let top = match raider.frame {
             Frame::Panther => 24.15,
-            Frame::Meerkat => 11.2,
+            Frame::Meerkat | Frame::Mastiff => 11.2,
         };
         let [lane, eases] = way_round(&others, road, [car.x, car.z], car.frame.size()[0], lane);
         // Far back it gains faster than its engine could, to come from out of sight and still be in time.

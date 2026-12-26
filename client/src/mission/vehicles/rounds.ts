@@ -5,7 +5,7 @@ import { cl, cos, lerpPoint, max, min, sin, sm, type V } from '../field/kit.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
 import { wisp } from '../field/paint.ts';
 import type { G, Point } from '../render/g.ts';
-import { drawDrop, fallHeight, LANDS } from './dropFrame.ts';
+import { drawDrop, fallHeight, LANDS, LEAVES } from './dropFrame.ts';
 import { drawVehicle, type Floor, type Look } from './vehicle.ts';
 
 /** How long a tracer takes to reach what it was fired at. */
@@ -60,7 +60,7 @@ export function shell(g: G, { from, to, born, lands }: ShellState, t: number) {
 type Which = Pick<VehicleState, 'frame' | 'side'>;
 
 /** A vehicle in its drop frame, before the rules have it on the ground. */
-const falling = (which: Which, [x, y, z]: Point, yaw: number, high: number): VehicleState => ({
+export const falling = (which: Which, [x, y, z]: Point, yaw: number, high: number): VehicleState => ({
   ...which,
   id: 0,
   x,
@@ -101,8 +101,36 @@ export function drawFall(
   look?: Look,
 ) {
   if (age > 8) return;
-  drawDrop(g, spot, yaw, age, t, steady, which.frame === 'meerkat' ? SCALE : 1, look?.foe);
+  drawDrop(
+    g,
+    spot,
+    yaw,
+    age,
+    t,
+    steady,
+    which.frame === 'mastiff' ? 2.76 : which.frame === 'meerkat' ? SCALE : 1,
+    look?.foe,
+  );
   const high = fallHeight(age);
+  // The tall lifting frame hangs the walker from the eyes on its shoulders. The four
+  // slings draw up before the frame leaves, giving the pilot room to walk straight out.
+  const release = LEAVES * 0.45;
+  if (which.frame === 'mastiff' && high !== undefined && age < LANDS + release) {
+    const [x, y, z] = spot;
+    const raised = sm((age - LANDS) / release);
+    const at = (u: number, v: number, w: number): Point => [
+      x + cos(yaw) * u - sin(yaw) * w,
+      y + high + v,
+      z + sin(yaw) * u + cos(yaw) * w,
+    ];
+    for (const side of [-1, 1]) {
+      const eye = at(side * 1.14, 4.956, 0.379);
+      for (const end of [-1, 1]) {
+        const anchor = at(2.91 * side, 5.57, 2.16 * end);
+        g.rod(lerpPoint(eye, anchor, raised), anchor, 0.046, '#273139', 6);
+      }
+    }
+  }
   if (high !== undefined && age < LANDS)
     drawVehicle(g, falling(which, spot, yaw, high), t, steady, floor, undefined, look);
 }
