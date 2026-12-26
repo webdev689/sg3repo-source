@@ -1,10 +1,8 @@
 import type { G, Point } from '../render/g.ts';
 import { gridOf, step, random } from './land.ts';
-import type { Operation } from './layout.ts';
 import { tau, flora, species } from '../field/kit.ts';
 import { tone } from './ecology.ts';
-import { isRegion } from './districts.ts';
-import { gapTo } from './regions.ts';
+import { gapTo, type Region } from './regions.ts';
 import { cast } from './provinces.ts';
 import { hewn } from './rocks.ts';
 
@@ -12,7 +10,7 @@ import { hewn } from './rocks.ts';
 // but vary the cap and the fracture across the group.
 export function outcrops(
   g: G,
-  op: Operation,
+  op: Region,
   wear: Uint8Array,
   x0: number,
   z0: number,
@@ -32,7 +30,7 @@ export function outcrops(
     sand = p.terrain === 'desert',
     coal = p.terrain === 'cinder',
     struck = p.terrain === 'storm';
-  const plots = isRegion(op) ? op.landmarks : [],
+  const plots = op.landmarks,
     sample = (x: number, z: number) => Math.round((x + extent) / step) + Math.round((z + extent) / step) * count;
   const clear = (x: number, z: number, span: number) =>
     Math.max(Math.abs(x), Math.abs(z)) < extent &&

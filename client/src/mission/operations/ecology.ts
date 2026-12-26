@@ -1,4 +1,4 @@
-import { cutBounds, depthOf } from '../scene/fragments.ts';
+import { cutsInto, depthOf } from '../scene/fragments.ts';
 import type { Cut } from './fieldDamage.ts';
 // Shadows and the wrist survey use the same colour field as the rendered triangles.
 import { cl, mix, sm, flora, species, tau } from '../field/kit.ts';
@@ -9,16 +9,15 @@ import { hewn } from './rocks.ts';
 import { lattice, stony } from './siteKit.ts';
 import { hash } from './facades.ts';
 import { gridOf, random, step, type XZ } from './land.ts';
-import { gapTo } from './regions.ts';
-import { zones, tint, isRegion } from './districts.ts';
+import { gapTo, type Region } from './regions.ts';
+import { zones, tint } from './districts.ts';
 import type { Operation } from './layout.ts';
 import { cast, type Terrain } from './provinces.ts';
 
+const blend = (a: number, b: number, t: number, shade: number) =>
+  Math.max(0, Math.min(255, Math.round(mix(a & 255, b & 255, t) * shade)));
 export function tone(a: number, b: number, t: number, shade = 1) {
-  function value(n: number) {
-    return Math.max(0, Math.min(255, Math.round(mix((a >> n) & 255, (b >> n) & 255, t) * shade)));
-  }
-  return (value(16) << 16) | (value(8) << 8) | value(0);
+  return (blend(a >> 16, b >> 16, t, shade) << 16) | (blend(a >> 8, b >> 8, t, shade) << 8) | blend(a, b, t, shade);
 }
 /** What the planets of a terrain share, under the colours of their own land: worn earth, a foot trail, the shore, the
  *  gravel beside a road, and the beds a cliff shows where they are not its cap rock. */
@@ -32,26 +31,27 @@ export const earth: Record<Terrain, { bare: number; trail: number; shore: number
   storm: { bare: 0x4f5361, trail: 0x6a6c7c, shore: 0x4b5268, berm: 0x5b5f6d },
 };
 /** Where the ground is trodden or built on, sample by sample: nothing loose lies or grows there. */
-export function worn(op: Operation) {
+export function worn(op: Region) {
   const { count, extent } = gridOf(op),
-    wear = isRegion(op) ? op.reserved.slice() : new Uint8Array(op.heights.length);
+    wear = op.reserved.slice();
   for (const line of op.trails)
     for (const v of line) wear[Math.round((v.x + extent) / step) + count * Math.round((v.z + extent) / step)] = 1;
   return wear;
 }
 
-export function paintField(op: Operation) {
+export function paintField(op: Region) {
   const { count, extent } = gridOf(op);
   const { heights: h, land, province: p } = op;
   const albedo = new Uint32Array(h.length);
   const wear = worn(op);
   const mask = zones(op);
-  const yards = isRegion(op) ? [...op.landmarks.filter((h) => h.kind !== 'platform'), ...op.outskirts] : [];
-  const farm = isRegion(op) ? op.landmarks.find((h) => h.kind === 'village') : undefined;
+  const yards: Parameters<typeof gapTo>[0][] = [...op.landmarks.filter((h) => h.kind !== 'platform'), ...op.outskirts];
+  const farm = op.landmarks.find((h) => h.kind === 'village');
   // How far feet and wheels have worn the ground: whole inside a yard, and gone in tongues a few metres past it.
   const usedAt = (x: number, z: number) => {
     let most = 0;
     for (const h of yards) {
+      if (!h.city && (Math.abs(h.x - x) > h.radius + 30 || Math.abs(h.z - z) > h.radius + 30)) continue;
       const gap = gapTo(h, x, z);
       if (gap < 30) most = Math.max(most, 1 - sm((gap + 5 - 34 * (land.n(x, z, 27, 611) - 0.34)) / 15));
     }
@@ -363,6 +363,8 @@ export function groundTile(
   const soils = Array.from({ length: (size + 1) ** 2 }, (_, k) =>
     cornerOf(op, paint, a + (k % (size + 1)), b + Math.floor(k / (size + 1)), 1 - shade[k]!),
   );
+  const [west, north] = [a * step - extent, b * step - extent],
+    cut = cuts?.filter((p) => cutsInto(p, west, north, west + size * step, north + size * step)) ?? [];
   for (let j = b; j < b + size; j++)
     for (let i = a; i < a + size; i++) {
       const n = j * count + i,
@@ -386,11 +388,8 @@ export function groundTile(
       // A 2.6 m blast is smaller than the 4 m grid. Refine the two
       // original triangles locally so even a strike between vertices cuts
       // the visible ground. Boundary vertices sample the same height plane.
-      const near = cuts?.filter((p) => {
-        const [left, top, right, bottom] = cutBounds(p);
-        return right > u[0] && left < q[0] && bottom > u[2] && top < q[2];
-      });
-      if (near?.length) {
+      const near = cut.filter((p) => cutsInto(p, x, z, x + step, z + step));
+      if (near.length) {
         const at = (a: number, b: number): Point => {
           const x = u[0] + a * 0.4,
             z = u[2] + b * 0.4;
@@ -415,16 +414,15 @@ export function groundTile(
             sun: blend((s) => s.sun),
           };
         };
-        const node = (a: number, b: number) => {
-          const p = at(a, b);
+        const nodes = Array.from({ length: 121 }, (_, k) => {
+          const [a, b] = [k % 11, Math.floor(k / 11)],
+            p = at(a, b);
           return { p, s: soilAt(a, b, p) };
-        };
+        });
         for (let b = 0; b < 10; b++)
           for (let a = 0; a < 10; a++) {
-            const left = node(a, b),
-              right = node(a + 1, b),
-              back = node(a, b + 1),
-              end = node(a + 1, b + 1);
+            const k = b * 11 + a,
+              [left, right, back, end] = [nodes[k]!, nodes[k + 1]!, nodes[k + 11]!, nodes[k + 12]!];
             g.ground(left.p, back.p, right.p, left.s, back.s, right.s);
             g.ground(right.p, back.p, end.p, right.s, back.s, end.s);
           }

@@ -5,9 +5,9 @@ import type { Find, FindKind } from '../../../../shared/missionPay.ts';
 import type { Make } from './breakable.ts';
 import { digs, fieldParts, solidKind, type FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
-import type { XZ } from './land.ts';
+import { distance, type XZ } from './land.ts';
 import type { Region } from './regions.ts';
-import { structures } from './structures.ts';
+import { structures, type Standing } from './structures.ts';
 
 const form = 2;
 /** Metres between two samples of the ground: a creature's way round a corner needs them this near. */
@@ -130,32 +130,37 @@ export class Samples {
   }
 }
 
-const everything = new WeakMap<Region, readonly FieldPart[]>();
-/** All that is solid in a region: what can be broken and the city first, then what stands in open country. */
+const everything = new WeakMap<Region, { fixed: readonly FieldPart[]; open: readonly Standing[] }>();
+/** All that is solid in a region: what can be broken and the city, and what stands in open country, place by place. */
 function solidsOf(region: Region) {
-  const known = everything.get(region);
-  if (known) return known;
-  const open = structures(region).flatMap(({ of, stands }) =>
-      stands.map((stand, i): FieldPart => ({ ...stand, id: `${of}-stand-${i}`, kind: 'shell', paint: 0x858581 })),
-    ),
-    solids = [...fieldParts(region), ...open];
+  const solids = everything.get(region) ?? { fixed: fieldParts(region), open: structures(region) };
   everything.set(region, solids);
   return solids;
 }
 
-/** What stands on a mission's part of a region, a row of four rails and a building each by its first. */
-export function partsWithin(region: Region, within: (at: XZ) => boolean): FieldPart[] {
+/** What stands on a mission's part of a region, none of which is over `far` metres from `at`: a row of four rails and
+ *  a building each by its first. */
+export function partsWithin(region: Region, at: XZ, far: number, within: (at: XZ) => boolean): FieldPart[] {
+  const { fixed, open } = solidsOf(region),
+    near = open.filter((place) => distance(place.at, at) <= far + place.far);
   let rails = 0,
     row = false,
     building = '',
     stands = false;
-  return solidsOf(region).filter((part) => {
-    if (part.built) {
-      if (part.built.of !== building) [building, stands] = [part.built.of, within(part)];
-      return stands;
-    }
-    if (part.kind !== 'rail') return within(part);
-    if (rails++ % 4 === 0) row = within(part);
-    return row;
-  });
+  return [
+    ...fixed.filter((part) => {
+      if (part.built) {
+        if (part.built.of !== building) [building, stands] = [part.built.of, within(part)];
+        return stands;
+      }
+      if (part.kind !== 'rail') return within(part);
+      if (rails++ % 4 === 0) row = within(part);
+      return row;
+    }),
+    ...near.flatMap(({ of, tile = '', stands }) =>
+      stands.flatMap((stand, i): FieldPart[] =>
+        within(stand) ? [{ ...stand, id: `${of}${tile}-stand-${i}`, kind: 'shell', paint: 0x858581 }] : [],
+      ),
+    ),
+  ];
 }

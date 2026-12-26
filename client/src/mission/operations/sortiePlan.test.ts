@@ -4,13 +4,25 @@ import { test } from 'node:test';
 import { findsAt } from '../../../../shared/missionPay.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import type { FieldPart } from './fieldDamage.ts';
+import { footing } from './footing.ts';
 import { chartPixels } from './groundChart.ts';
-import { distance } from './land.ts';
+import { distance, random } from './land.ts';
 import { landing } from './landings.ts';
 import { generateRegion } from './regions.ts';
 import { sortieGround } from './sortieGround.ts';
 import { difficulties } from '../../platform/difficulty.ts';
-import { campRadius, dropAt, edge, firstDrop, OpenGround, planSortie, sizes, type SortiePlan } from './sortiePlan.ts';
+import {
+  campRadius,
+  circles,
+  dropAt,
+  edge,
+  firstDrop,
+  OpenGround,
+  planSortie,
+  radius,
+  sizes,
+  type SortiePlan,
+} from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
 
 const MODULE = new WebAssembly.Module(
@@ -39,6 +51,28 @@ function landed(plan: SortiePlan, seed: number, drop = firstDrop(plan)) {
   mission.tick();
   return mission.state()!;
 }
+
+test('a mission goes to the circles with the most ground to walk, on a region of either size', () => {
+  const { province, seed, shape } = landing('castor/rotor-beach')!;
+  for (const wide of [1024, 1472] as const) {
+    const region = generateRegion(province, seed, shape, wide),
+      steep = footing(region),
+      found = circles(region, random(1));
+    const samples = Array.from({ length: 2 * Math.floor(wide / 24) + 1 }, (_, n) => (n - Math.floor(wide / 24)) * 24);
+    const walked = found.map((at) => {
+      const inside = samples.flatMap((x) =>
+        samples.filter((z) => distance({ x, z }, at) <= radius).map((z) => region.height(x, z) > 0.3 && !steep(x, z)),
+      );
+      return inside.filter(Boolean).length / inside.length;
+    });
+    const near = 0.92 * Math.max(...walked),
+      few = walked.findIndex((share) => share <= near);
+    assert.ok(few > 1 && walked.length > few, `${wide}: ${few} of ${walked.length}`);
+    // Any of the best will do, in no order; the rest come the most to walk first.
+    for (const [n, share] of walked.slice(few).entries())
+      assert.ok(share <= near && share <= (walked[few + n - 1] ?? 1), `${wide}: ${n}`);
+  }
+});
 
 test('the rules take the mission of each kind of land, and the soldier stands where the map said', () => {
   for (const [i, { at, plan, seed, shape, level }] of made.entries()) {

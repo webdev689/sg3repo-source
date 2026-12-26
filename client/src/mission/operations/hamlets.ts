@@ -10,7 +10,7 @@ import { lotDown, lotDownFar } from './homeRuins.ts';
 import { gable, homes } from './homes.ts';
 import { lotRuin, TORN } from './ruin.ts';
 import { bone, coal, frame, insetKit, lamp, orange, rust, steel, trim, yellow } from './siteKit.ts';
-import { offLane, planTown, size, type Lane, type Lot, type LotKind, type Town } from './townPlan.ts';
+import { offLane, size, type Lane, type Lot, type LotKind, type Town } from './townPlan.ts';
 import { works } from './yardWork.ts';
 import type { Terrain } from './provinces.ts';
 
@@ -211,8 +211,7 @@ export function drawTown(c: Colony, town: Town, ruined: boolean, far: boolean, d
 }
 
 /** The company town at a landmark. A ruined one has grown a heart of crystal and been closed off at the road. */
-export function township(c: Colony, ruined: boolean, radius: number, far: boolean, down?: LotStage): void {
-  const town = planTown(c.seed, radius, ruined);
+export function township(c: Colony, town: Town, ruined: boolean, radius: number, far: boolean, down?: LotStage): void {
   drawTown(c, town, ruined, far, down);
   const { square } = town;
   if (ruined && square) {

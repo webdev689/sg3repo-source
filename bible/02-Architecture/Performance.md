@@ -53,6 +53,9 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   anew each frame, broken cover slowed a mission more the longer it was fought over. A stain on uneven ground is up to
   324 small tiles, so it is kept too once it stops spreading (`settledStains.ts`), and laid again only when it dries or
   a pit is dug under it.
+- **A mission's land is made ahead of the eye.** Its roads are painted while its map is read, one surface at a time
+  (`roadWear.ts`), and the squares of ground behind the commander are made one a frame, nearest first
+  (`operations/scene.ts`), so neither the landing nor the first look round waits for them all at once.
 - **What is kept is drawn only where it may be seen** (`render/pieces.ts`). Each batch that is kept, as
   a cell of the land is, knows the box it fills: a frame leaves out those outside its view, and the sun's map those
   outside its window. One wider than 512 m, as a region's roads and the mountains past it are, is cut by squares of

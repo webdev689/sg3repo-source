@@ -87,6 +87,9 @@ export interface Bed {
   readonly across?: number;
 }
 
+/** Where a batch is drawn: into the sun's shadow map, into the view, or into both. */
+export type Usage = 'light' | 'visible' | 'both';
+
 /** The renderer's calls. Everything between `begin` and `end` is one frame; `cache` builds its batch once, by key,
  *  and draws it on each frame that names it. */
 export interface G {
@@ -102,8 +105,9 @@ export interface G {
   /** Uploads `canvas` again before it is next drawn: its pixels changed. */
   dirty(canvas: Picture): void;
   /** Draws the batch `key`, built by `draw` the first time. A different revision replaces
-   * the key's GPU geometry, as for a shell crater. Use one revision per key each frame. */
-  cache(key: string, draw: () => void, revision?: string, usage?: 'light' | 'visible' | 'both'): void;
+   * the key's GPU geometry, as for a shell crater. Use one revision per key each frame. An
+   * unseen batch is built and drawn nowhere, to be there when it comes into view. */
+  cache(key: string, draw: () => void, revision?: string, usage?: Usage | 'unseen'): void;
   /** Place a model by the world directions of its three local axes, translation and RGB multiplier, and as `wear`
    *  has left it. */
   model(mesh: Model, x: Point, y: Point, z: Point, origin: Point, tint: Point, wear?: Wear): void;

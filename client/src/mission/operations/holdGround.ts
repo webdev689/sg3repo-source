@@ -9,7 +9,7 @@ import { heldPlace, planHold } from './holdPlan.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
 import { bearing, Bytes, partsWithin, Samples, type MissionGround } from './missionGround.ts';
 import type { Province } from './provinces.ts';
-import { generateRegion } from './regions.ts';
+import { generateRegion, type Region } from './regions.ts';
 import { arrivals } from '../../platform/difficulty.ts';
 
 const form = 1;
@@ -159,13 +159,22 @@ function ordersOf({ landing, core, exit, gates, finds }: HoldPlan, seed: number,
   return out.finds(finds).done();
 }
 
-/** The hold that `seed` makes on a planet at a difficulty, 0 to 4. The same three always make the same one. */
-export function holdGround(province: Province, seed: number, level: number): HoldGround {
-  const region = generateRegion(province, seed, 'Fallen city', 1024, planHold),
+/** The region that holds the walled place `seed` makes on a planet. */
+export const holdRegion = (province: Province, seed: number): Region =>
+  generateRegion(province, seed, 'Fallen city', 1024, planHold);
+
+/** The hold of such a region at a difficulty, 0 to 4. The same region always makes the same one. */
+export function holdGround(region: Region, level: number): HoldGround {
+  const { seed } = region,
     place = heldPlace(region)!,
     near = reach - apron / 2;
   // Only what stands on the ground the rules are given.
-  const parts = partsWithin(region, ({ x, z }) => Math.max(Math.abs(x - place.x), Math.abs(z - place.z)) < near);
+  const parts = partsWithin(
+    region,
+    place,
+    near * Math.SQRT2,
+    ({ x, z }) => Math.max(Math.abs(x - place.x), Math.abs(z - place.z)) < near,
+  );
   const hold = planOf(place, place.plan.keep!.gates, parts, seed, level),
     samples = new Samples(region, place, reach);
   return {

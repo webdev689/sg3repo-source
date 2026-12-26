@@ -5,7 +5,7 @@ import type { FieldG } from '../render/g.ts';
 import type { Profile } from '../run.ts';
 import type { Field } from '../scene/frame.ts';
 import { paintField, tone } from './ecology.ts';
-import { FieldWear, type Cut } from './fieldDamage.ts';
+import { FieldWear, sameCut, type Cut } from './fieldDamage.ts';
 import { groundChart } from './groundChart.ts';
 import type { XZ } from './land.ts';
 import type { MissionGround } from './missionGround.ts';
@@ -17,9 +17,6 @@ import { type Way, Ways } from './ways.ts';
 
 /** Samples of the ground a new way is looked for over in one frame, some 3 ms of it. */
 const looked = 6000;
-/** Whether a crater is as it was: a second blast in its place deepens it. */
-const sameCut = (a: Cut, b: Cut) =>
-  a.x === b.x && a.z === b.z && a.depth === b.depth && a.radius === b.radius && a.tx === b.tx && a.tz === b.tz;
 
 export class MissionField implements Field {
   private readonly g: FieldG;

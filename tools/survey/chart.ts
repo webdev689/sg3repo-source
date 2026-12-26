@@ -7,11 +7,11 @@ import { paintField, tone } from '../../client/src/mission/operations/ecology.ts
 import { distance, gridOf, step, type XZ } from '../../client/src/mission/operations/land.ts';
 import { orders, type SiteKind } from '../../client/src/mission/operations/provinces.ts';
 import { rings } from '../../client/src/mission/operations/ramparts.ts';
-import type { Region } from '../../client/src/mission/operations/regions.ts';
+import type { Landmark, Outskirt, Region } from '../../client/src/mission/operations/regions.ts';
 import { roadStyle, type RoadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import type { planRoute } from '../../client/src/mission/operations/route.ts';
 import { siteFrame } from '../../client/src/mission/operations/siteKit.ts';
-import { planTown, planYard, rim, type LotKind, type Town } from '../../client/src/mission/operations/townPlan.ts';
+import { planOf, rim, type LotKind } from '../../client/src/mission/operations/townPlan.ts';
 import type { Camera } from '../../client/src/mission/render/g.ts';
 
 type Pen = CanvasRenderingContext2D;
@@ -81,15 +81,16 @@ function relief(op: Region): ImageData {
 }
 
 /** A settlement's lanes and lots, or a yard's. */
-function town(g: Pen, op: Region, at: XZ & { angle: number; seed: number }, plan: Town, ruined = false) {
-  const { p } = siteFrame(at.x, 0, at.z, at.angle, at.seed);
+function town(g: Pen, op: Region, at: Landmark | Outskirt) {
+  const { p } = siteFrame(at.x, 0, at.z, at.angle, at.seed),
+    plan = planOf(at);
   const place = (q: XZ): XZ => {
     const [x, , z] = p(q.x, 0, q.z);
     return { x, z };
   };
   for (const lane of plan.lanes) stroke(g, op, lane.line.map(place), '#d9cba455', 2 * lane.half * scaleOf(op));
   for (const lot of plan.lots) {
-    g.fillStyle = lot.broken || ruined ? '#9c4553' : (lotInk[lot.kind] ?? '#ded3b6');
+    g.fillStyle = lot.broken || at.kind === 'overrun' ? '#9c4553' : (lotInk[lot.kind] ?? '#ded3b6');
     g.beginPath();
     for (const i of [0, 2, 8, 6]) g.lineTo(...on(op, place(rim(lot)[i]!)));
     g.fill();
@@ -119,10 +120,8 @@ export function baseMap(op: Region, sheet: HTMLCanvasElement): HTMLCanvasElement
     stroke(g, op, road.line, '#081316c0', road.minor ? 6 : 9);
     stroke(g, op, road.line, roadInk[style], road.minor ? 3.2 : 4, style === 'Twin track' ? [11, 5] : []);
   });
-  for (const h of op.landmarks)
-    if (h.kind === 'village' || h.kind === 'overrun')
-      town(g, op, h, planTown(h.seed, h.radius, h.kind === 'overrun'), h.kind === 'overrun');
-  for (const h of op.outskirts) town(g, op, h, planYard(h.kind, h.seed, h.radius));
+  for (const h of op.landmarks) if (h.kind === 'village' || h.kind === 'overrun') town(g, op, h);
+  for (const h of op.outskirts) town(g, op, h);
   g.fillStyle = '#ffffff';
   g.textAlign = 'left';
   g.fillText('200 m', 32, 977);

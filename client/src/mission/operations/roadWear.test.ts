@@ -1,34 +1,42 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import type { FieldG, G, Picture, Point } from '../render/g.ts';
 import { distance } from './land.ts';
 import { paving, roadStyle, trailMarkers } from './lanes.ts';
-import { generateOperation, type Operation } from './layout.ts';
-import { provinces, type Province } from './provinces.ts';
+import type { Operation } from './layout.ts';
+import { firsts, provinces, type Province } from './provinces.ts';
 import { generateRegion } from './regions.ts';
-import { paintStrip, stripWidth, stripHeight, type RoadStyle } from './roadWear.ts';
+import { paintAhead, paintStrip, roadPainting, stripWidth, stripHeight, type RoadStyle } from './roadWear.ts';
 
-const op = generateOperation(provinces[0], 7314);
+const op = generateRegion(provinces[0], 7314, 'Archipelago');
+
+const inland = generateRegion(provinces[0], 7314, 'Timberline');
 
 test('every seed carries all service surfaces and bridge links retain their deck', () => {
-  for (const province of provinces)
-    for (const seed of [1, 7314, 991723, 0xffa2bb0]) {
-      const region = { ...op, province, seed };
-      const assigned = region.roads.map((r, i) => roadStyle(region, r, i));
-      for (const kind of ['Twin track', 'Gravel', 'Broken asphalt', 'Freight', 'Causeway'] as const)
-        assert.ok(assigned.includes(kind));
-      region.roads.forEach((r, i) =>
-        assert.equal(
-          assigned[i] === 'Causeway',
-          r.line.some((s) => s.bridge),
-        ),
-      );
-      const returnTrip = { ...region, itinerary: region.itinerary.toReversed() };
-      assert.deepEqual(
-        returnTrip.roads.map((r, i) => roadStyle(returnTrip, r, i)),
-        assigned,
-      );
-    }
+  const trunks = [
+    [op, 'Causeway'],
+    [inland, 'Freight'],
+  ] as const;
+  for (const [land, trunk] of trunks)
+    for (const province of provinces)
+      for (const seed of [1, 7314, 991723, 0xffa2bb0]) {
+        const region = { ...land, province, seed };
+        const assigned = region.roads.map((r, i) => roadStyle(region, r, i));
+        for (const kind of ['Twin track', 'Gravel', 'Broken asphalt', trunk] as const)
+          assert.ok(assigned.includes(kind));
+        region.roads.forEach((r, i) =>
+          assert.equal(
+            assigned[i] === 'Causeway',
+            r.line.some((s) => s.bridge),
+          ),
+        );
+        const returnTrip = { ...region, itinerary: region.itinerary.toReversed() };
+        assert.deepEqual(
+          returnTrip.roads.map((r, i) => roadStyle(returnTrip, r, i)),
+          assigned,
+        );
+      }
 });
 
 function paint(world: Province, style: RoadStyle) {
@@ -49,6 +57,48 @@ test('grain and wear are baked once with opaque texels, broad tire ruts and plan
   assert.ok(green(64) > green(39) + 17);
   assert.ok(green(64) > green(89) + 17);
   for (let i = 3; i < dirt.length; i += 4) assert.equal(dirt[i], 255);
+});
+
+test('each road surface looks as it did', () => {
+  // A new mark needs a stated reason, as the ground's own do.
+  const looks = (['Freight', 'Broken asphalt', 'Gravel', 'Twin track', 'Causeway'] as const).map(
+    (style, i) => style + ' ' + createHash('sha256').update(paint(firsts[i]!, style)).digest('hex').slice(0, 16),
+  );
+  assert.deepEqual(looks, [
+    'Freight 6e5ad2b2e7faec04',
+    'Broken asphalt 3c25a4a3f9a6c34b',
+    'Gravel 1ed7394a96fecd6b',
+    'Twin track 273c5a203f90fce3',
+    'Causeway 087614f608c6b10e',
+  ]);
+});
+
+test('a land’s roads are painted one surface at a time, and those of the last two planets are kept', () => {
+  let painted = 0;
+  globalThis.OffscreenCanvas = class {
+    constructor() {
+      painted++;
+    }
+    readonly getContext = () => ({
+      createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }),
+      putImageData: () => undefined,
+    });
+  } as unknown as typeof OffscreenCanvas;
+  const styles = new Set(op.roads.map((road, i) => roadStyle(op, road, i)));
+  for (let n = 1; n <= styles.size; n++) {
+    assert.ok(paintAhead(op));
+    assert.equal(painted, n);
+  }
+  assert.equal(paintAhead(op), false);
+  // Drawing the roads then finds every surface made.
+  const g = new Proxy({}, { get: () => () => undefined }) as FieldG;
+  op.roads.forEach((road, i) => paving(g, road, op.seed, i, op));
+  assert.equal(painted, styles.size);
+  const [near, next] = [roadPainting(provinces[0], 'Gravel'), roadPainting(provinces[1], 'Gravel')];
+  assert.equal(roadPainting(provinces[0], 'Gravel'), near);
+  roadPainting(provinces[2], 'Gravel');
+  assert.equal(roadPainting(provinces[0], 'Gravel'), near, 'one gone back to is kept');
+  assert.notEqual(roadPainting(provinces[1], 'Gravel'), next);
 });
 
 // Collect the live mesh without a GPU. The two texture regions are identified by

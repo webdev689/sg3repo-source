@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { rand, withFieldSeed } from '../field/kit.ts';
 import { FLOATS } from '../render/geometry.ts';
 import { firsts, type Terrain } from './provinces.ts';
-import { drawLandmark, type LandmarkKind } from './settlements.ts';
+import { drawFalls, drawLandmark, type LandmarkKind } from './settlements.ts';
 import { siteFrame } from './siteKit.ts';
 import { capture } from './testMesh.ts';
-import { clash, offLane, planTown, planYard, rim, yardKinds } from './townPlan.ts';
+import { clash, offLane, planOf, planTown, planYard, rim, yardKinds } from './townPlan.ts';
 
 const kinds: LandmarkKind[] = [
   'village',
@@ -20,7 +20,7 @@ const kinds: LandmarkKind[] = [
   'platform',
 ];
 const mesh = (kind: LandmarkKind, seed: number, angle: number, terrain: Terrain, radius = 40, far = false) =>
-  capture((g) => drawLandmark(g, kind, -93, 38, 76, angle, seed, terrain, radius, far));
+  capture((g) => drawLandmark(g, { kind, x: -93, y: 38, z: 76, angle, seed, radius }, terrain, far));
 
 test('the same settlement regenerates across visits and leaves field randomness alone', () => {
   const first = mesh('overrun', 408, 0, 'ocean');
@@ -138,4 +138,20 @@ test('a town keeps to its ground and a carter can drive its street under every w
           );
         }
     }
+});
+
+test('a town is planned once, and its lots fall alike however often they are drawn', () => {
+  const town = { kind: 'village', x: 4, y: 2, z: 9, angle: 0.4, seed: 7717, radius: 68 } as const,
+    { lots } = planOf(town),
+    falling = lots.flatMap(({ kind }, i) => (kind === 'cottage' || kind === 'hall' ? [i] : [])).slice(0, 2);
+  assert.equal(falling.length, 2);
+  assert.equal(planOf(town).lots, lots);
+  assert.deepEqual(planOf(town), planTown(7717, 68, false));
+  const yard = { ...town, kind: 'depot' } as const;
+  assert.deepEqual(planOf(yard), planYard('depot', 7717, 68));
+  const down = new Map(falling.map((i) => ['village-lot-' + i, { stage: 1, was: 0, at: 3, dx: 1, dz: 0 } as const])),
+    fall = () => capture((g) => drawFalls(g, town, 'village-lot-', firsts[0]!.terrain, { down }, 3.5));
+  const first = fall();
+  assert.ok(first.length > 1000 * FLOATS);
+  assert.deepEqual(fall(), first);
 });

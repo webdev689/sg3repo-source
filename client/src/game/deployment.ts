@@ -6,7 +6,7 @@ import type { FieldG } from '../mission/render/g.ts';
 import { MissionField } from '../mission/operations/missionField.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
 import { difficulties } from '../platform/difficulty.ts';
-import { holdGround } from '../mission/operations/holdGround.ts';
+import { holdGround, holdRegion } from '../mission/operations/holdGround.ts';
 import { landing, type Landing } from '../mission/operations/landings.ts';
 import { conquestGround, type ConquestGround } from '../mission/operations/conquestGround.ts';
 import { planConquest } from '../mission/operations/conquestPlan.ts';
@@ -68,7 +68,7 @@ export function askedMission(search: string): Place | undefined {
 
 /** The ground of a mission nobody chose a landing on, which takes a second to make. */
 export function groundOf({ province, seed, shape, kind, level }: Place, file?: unknown): MissionGround {
-  if (kind === 'hold') return holdGround(province, seed, level);
+  if (kind === 'hold') return holdGround(holdRegion(province, seed), level);
   const region = generateRegion(province, seed, shape);
   if (kind === 'conquest') return conquestGround(planConquest(region, seed, level, drill(file ?? {})), seed, null);
   const plan = planSortie(region, seed, level);

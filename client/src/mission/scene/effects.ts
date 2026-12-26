@@ -10,7 +10,7 @@ import type { Host, Shock, Volley } from '../run.ts';
 import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
 import { gold, ice, red } from './draw.ts';
 import { Hostiles } from './elsewhere.ts';
-import { reaches } from './fragments.ts';
+import { cutsInto } from './fragments.ts';
 import { g, outside, prefs, profile, run } from './frame.ts';
 import { groundAt, inOpen, rising } from './level.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
@@ -44,7 +44,7 @@ export function groundStamp(
       );
   if (uneven) {
     const parts = Math.min(18, Math.max(1, Math.ceil(max(w, d) * 3)));
-    const pits = soil ? run.craters.filter((pit) => reaches(pit, x, z, radius)) : [];
+    const pits = soil ? run.craters.filter((pit) => cutsInto(pit, x - radius, z - radius, x + radius, z + radius)) : [];
     /** The corners along one line of its cuts, which the parts on both sides of it share. */
     const line = (v: number) =>
       Array.from({ length: parts + 1 }, (_, i): Point => {

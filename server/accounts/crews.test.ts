@@ -180,7 +180,7 @@ test('a crew that remembers a thousand fallen still settles its missions and hir
   const { id, call, name, faction, seed, rank } = lead!;
   const how = { status: 'carried', cause: 'a rifle' } as const;
   const mission = Array.from({ length: 500 }, (_none, each) => `m${each}`).find(
-    (each) => diagnose(sent(lead!, how), [], each).outcome === 'dead',
+    (each) => diagnose(sent(lead!, how), [], each, 0).outcome === 'dead',
   )!;
   kept.memorial = Array.from({ length: 1000 }, (_none, each) => ({
     ...{ id: `f${each}`, call: `${call} ${each}`, name, faction, seed, rank, missions: 12, kills: 140, rescues: 3 },

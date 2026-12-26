@@ -5,9 +5,10 @@ import type { Operation } from './layout.ts';
 import { provinces } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 
-/** Land of one shape, with a footpath along z at x = 40. */
+const footpath = [-50, 50].map((z) => ({ x: 40, z }));
+/** Land of one shape, with the footpath along it. */
 const land = (height: (x: number) => number) =>
-  ({ height, roads: [], trails: [[{ x: 40, z: -50 }, { x: 40, z: 50 }]] }) as unknown as Operation; // prettier-ignore
+  ({ height, radius: 64, roads: [], trails: [footpath] }) as unknown as Operation;
 
 test('a mountainside is shut, and a hill, a bank and a footpath are not', () => {
   const slope = (rise: number) => footing(land((x) => 100 + x * rise));
@@ -17,6 +18,23 @@ test('a mountainside is shut, and a hill, a bank and a footpath are not', () => 
   assert.ok(!slope(3)(40, 10), 'the footpath');
   assert.ok(!footing(land((x) => (x > 0 ? 2.5 : 0)))(0, 0), 'a bank');
   assert.ok(footing(land((x) => (x > 0 ? 8 : 0)))(0, 0), 'a cliff');
+  assert.ok(slope(1)(500, 0) && !slope(0.8)(500, 0), 'and past the edge of the land');
+});
+
+test('a region is judged once, and a square of it is the same whoever asks first', () => {
+  const region = generateRegion(provinces[1], 7001),
+    steep = footing(region),
+    afresh = footing({ ...region });
+  assert.equal(footing(region), steep);
+  assert.notEqual(afresh, steep);
+  let [first, second] = ['', ''];
+  for (let k = 0; k < 40_000; k++) {
+    const at = (n: number) => [(n % 200) * 9.7 - 970, Math.floor(n / 200) * 9.7 - 970] as const;
+    first += Number(steep(...at(k)));
+    second = Number(afresh(...at(39_999 - k))) + second;
+  }
+  assert.ok(first.includes('1') && first.includes('0'));
+  assert.equal(second, first);
 });
 
 test('the mountains of a region shut none of its roads, footpaths or sites', () => {

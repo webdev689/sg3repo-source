@@ -20,10 +20,10 @@ export function cutBounds({ x, z, radius, lip, tx = x, tz = z }: Cuts[number]) {
   return [Math.min(x, tx) - r, Math.min(z, tz) - r, Math.max(x, tx) + r, Math.max(z, tz) + r] as const;
 }
 
-/** Whether a cut changes the ground anywhere within `radius` of a point. */
-export function reaches(cut: Cuts[number], x: number, z: number, radius: number) {
+/** Whether a cut changes the ground anywhere between two corners, the first the lower in x and z. */
+export function cutsInto(cut: Cuts[number], x0: number, z0: number, x1: number, z1: number) {
   const [left, top, right, bottom] = cutBounds(cut);
-  return x + radius >= left && x - radius <= right && z + radius >= top && z - radius <= bottom;
+  return right > x0 && left < x1 && bottom > z0 && top < z1;
 }
 
 /** Depth below grade, matching Damage in the room: below zero on the lip a strike throws up. Soil cannot erode below

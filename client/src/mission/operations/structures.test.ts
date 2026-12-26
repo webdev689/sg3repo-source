@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { G } from '../render/g.ts';
 import { worn } from './ecology.ts';
+import { planHold } from './holdPlan.ts';
+import { distance, type XZ } from './land.ts';
 import { landing } from './landings.ts';
+import { partsWithin } from './missionGround.ts';
 import { outcrops } from './outcrops.ts';
+import { firsts } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 import { structures } from './structures.ts';
 
@@ -21,10 +25,34 @@ const over = (x: number, z: number, of?: string) =>
 
 test('every place in open country has solids of its own, and the same region always the same ones', () => {
   const kinds = region.landmarks.filter((h) => !h.city && h.kind !== 'village' && h.kind !== 'overrun');
-  assert.equal(all.length, kinds.length + region.sites.length + 3, 'and the gateposts, the masts and the rocks');
-  for (const { of, stands } of all)
+  const [rocks, places] = [true, false].map((rock) => all.filter(({ of }) => (of === 'rock') === rock));
+  assert.equal(places!.length, kinds.length + region.sites.length + 2, 'and the gateposts and the masts');
+  assert.ok(rocks!.flatMap(({ stands }) => stands).length > 20);
+  assert.equal(new Set(rocks!.map(({ tile }) => tile)).size, 256);
+  for (const { of, stands } of places!)
     if (!['platform', 'gatepost', 'mast'].includes(of)) assert.ok(stands.length > 20, `${of} ${stands.length}`);
   assert.deepEqual(structures(generateRegion(province, seed, shape)), all);
+});
+
+test('a mission has every solid on its part of a region, however little of the rest is made', () => {
+  for (const [i, world] of firsts.entries()) {
+    const seed = 7314 + i,
+      land = i % 2 ? generateRegion(world, seed, undefined, 1024, planHold) : generateRegion(world, seed),
+      [middle] = land.landmarks;
+    for (const at of [middle!, land.sites[i % 6]!, { x: 616, z: -616 }]) {
+      const [round, square] = [
+        (p: XZ) => distance(p, at) < 408,
+        (p: XZ) => Math.max(Math.abs(p.x - at.x), Math.abs(p.z - at.z)) < 173,
+      ];
+      const [near, held] = [partsWithin(land, at, 408, round), partsWithin(land, at, 173 * Math.SQRT2, square)];
+      assert.ok(near.length > 100 && near.length > held.length, `${world.id} ${near.length} ${held.length}`);
+      assert.equal(new Set(near.map(({ id }) => id)).size, near.length, 'each by a name of its own');
+      assert.deepEqual(near, partsWithin(land, at, Infinity, round), world.id);
+      assert.deepEqual(held, partsWithin(land, at, Infinity, square), world.id);
+    }
+    for (const { of, at, far, stands } of structures(land))
+      for (const stand of stands) assert.ok(distance(stand, at) <= far, `${world.id} ${of} ${distance(stand, at)}`);
+  }
 });
 
 test('a solid stands at a height a body meets, and is of a size the rules take', () => {
@@ -44,6 +72,7 @@ test('a burnt-out escort stops a body, and the road beside it does not', () => {
     assert.ok(Math.hypot(x - convoy.x, z - convoy.z) < convoy.radius);
     assert.ok(over(x, z, 'convoy').length);
   }
+  assert.ok(all.some(({ of, stands }) => of === 'rock' && stands.length));
   const { line } = region.roads[0]!,
     clear = line.filter(({ x, z }) => !over(x, z, 'rock').length);
   assert.equal(clear.length, line.length);

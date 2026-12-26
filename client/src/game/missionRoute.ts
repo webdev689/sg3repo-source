@@ -6,7 +6,10 @@ import type { Goer } from '../platform/briefing.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { SharedMission } from '../rules/company.ts';
 import type { Mission } from '../rules/mission.ts';
+import { surveyed } from '../mission/operations/missionAt.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
+import type { Region } from '../mission/operations/regions.ts';
+import { paintAhead } from '../mission/operations/roadWear.ts';
 import { alone, Deployment, groundOf, type Place, type Play } from './deployment.ts';
 
 /** What a mission is played with, which the opening's own cannot be, as each run keeps its own ground: its rules, its
@@ -29,6 +32,8 @@ export class MissionRoute {
   private crossing = false;
   private began = 0;
   private ready = always;
+  /** The lands whose roads are painted, none of them kept from being let go of. */
+  private readonly paved = new WeakSet<Region>();
 
   constructor(platform: Pick<Platform, 'sound' | 'menus'>, load: () => Promise<Kit>) {
     [this.platform, this.load] = [platform, load];
@@ -82,6 +87,13 @@ export class MissionRoute {
   step(elapsed: number) {
     this.clock += elapsed;
     if (this.age >= 0) this.age = this.passage.sample(this.clock, this.ready(this.clock - this.began));
+    else if (!this.mission) this.pave();
+  }
+
+  /** Paints the roads of the mission last planned, a surface a frame, which landing on it would else wait for. */
+  private pave() {
+    const land = surveyed();
+    if (land && !this.paved.has(land) && !paintAhead(land)) this.paved.add(land);
   }
 
   /** Off the mission, whose land and pictures the pen lets go of: some 100 MB. */

@@ -356,8 +356,8 @@ export async function renderer(
           b = prev;
         }
       }
-      if (sunlight && usage !== 'visible') casters.push(entry.batch);
-      if (usage !== 'light') list.push(entry.batch);
+      if (sunlight && (usage === 'light' || usage === 'both')) casters.push(entry.batch);
+      if (usage === 'visible' || usage === 'both') list.push(entry.batch);
     },
     model(mesh, x, y, z, origin, tint, wear) {
       if (!mesh.vertices.length || (wear && worn?.take(mesh, [...x, ...y, ...z, ...origin, ...tint, ...wear]))) return;
