@@ -582,3 +582,24 @@ fn a_pilot_with_no_room_on_any_side_gets_out_where_the_walker_is() {
     rig.tick(IDLE);
     assert!(state(&rig).get("ride").is_none() && !inside(&rig, &walls), "{:?}", rig.run.player);
 }
+
+#[test]
+fn a_walker_astride_a_narrow_wall_can_be_walked_off_it_boosted_off_it_and_left() {
+    // Only its belly reaches the wall. Both feet hang beside it.
+    let astride = || {
+        let mut rig = raised(&[(0, [30., LEVEL, 0.], [6., 3., 1.], 0.)], [30., 3., 0.]);
+        wait(&mut rig, 1.);
+        assert!((car(&rig).y - LEVEL - 2.68).abs() < 0.01, "it lies at {}", car(&rig).y - LEVEL);
+        rig
+    };
+    let mut rig = astride();
+    hold(&mut rig, AHEAD, 2.);
+    assert!(car(&rig).z < -2. && car(&rig).y - LEVEL < 0.1, "it hangs at {:?}", car(&rig));
+    let mut rig = astride();
+    rig.command(Command::Jump);
+    wait(&mut rig, 0.3);
+    assert!(car(&rig).y - LEVEL > 4., "it never left the wall");
+    let mut rig = astride();
+    hold(&mut rig, USE, 0.6);
+    assert!(state(&rig).get("ride").is_none(), "its pilot is sealed in");
+}
