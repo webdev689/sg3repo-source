@@ -10,7 +10,6 @@ import {
   field,
   grid,
   ice,
-  screenCargo,
   screenCrew,
   screenData,
   screenMap,
@@ -275,5 +274,4 @@ export function displays(
   // Technical projection of insulated work clothing. No text or interface
   // furniture is baked into the physical console. Equipment alters the drawing.
   draw('screenCrew', 432, 192, (pen) => screenCrew(pen, screen));
-  draw('screenCargo', 256, 128, (pen) => screenCargo(pen));
 }
