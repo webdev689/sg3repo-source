@@ -4,6 +4,7 @@ import type { Foundry } from '../../shared/armory.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import { available } from '../../shared/war/council.ts';
 import { holderOf, begin, FACTIONS, type Front, report, step, type War } from '../../shared/war/war.ts';
+import type { FleetCredit } from '../../shared/war/fleet.ts';
 import type { Delivery } from '../../shared/war/supply.ts';
 import { REGIONS } from '../../shared/war/galaxy.ts';
 import { back, type Fought, seal } from './ballots.ts';
@@ -88,6 +89,7 @@ export const theWar = (database: Db, now: number): Promise<War> => change(databa
 export interface Counted {
   readonly moved: number;
   readonly delivery?: Delivery;
+  readonly fleet?: FleetCredit;
   readonly bar: number;
   readonly settled?: War['news'][number]['by'];
 }
@@ -107,6 +109,7 @@ export const count = (database: Db, result: Fought, now: number): Promise<Counte
             bar: receipt.bar,
             ...(receipt.settled !== undefined && { settled: receipt.settled }),
             ...(receipt.delivery && { delivery: receipt.delivery }),
+            ...(receipt.fleet && { fleet: receipt.fleet }),
           }
         : stands || !moved
           ? { moved, bar: stands?.bar ?? 0 }

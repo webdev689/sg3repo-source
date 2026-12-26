@@ -1,6 +1,7 @@
 // A forward post belongs to the ground. A successful mission unloads one lot of construction stores, however many
 // seats flew. Stores on hostile ground wait with that front until the result decides who may build there.
 import type { Foundry } from '../armory.ts';
+import { orbitalControl } from './fleet.ts';
 import { beside, hasGround, holderOf, type Holder } from './galaxy.ts';
 import type { Front, Result, War } from './war.ts';
 
@@ -34,7 +35,7 @@ export interface SupplyView {
   readonly support: string | null;
 }
 
-type MapState = Pick<War, 'held' | 'posts' | 'fronts' | 'hour'>;
+type MapState = Pick<War, 'held' | 'posts' | 'fronts' | 'hour' | 'orbits'>;
 const foundry = (owner: Holder): owner is Foundry => !!owner && owner !== 'Lattice';
 const routes = new Map<string, readonly string[]>();
 
@@ -113,13 +114,14 @@ export function deliver(war: War, front: Front, result: Result): { war: War; fro
 }
 
 /** Leave ordinary history at 64 reports. Beyond that, keep only paid receipts while their front can still accept
- *  a retry. At most two per faction and front can be paid. The public snapshot never includes this list. */
+ *  a retry. Each faction has a cap on freight and marks. The public snapshot never includes this list. */
 export function receipts(counted: War['counted'], fronts: War['fronts']): War['counted'] {
   if (counted.length <= 64) return counted;
   return counted.filter(
-    ({ delivery }, n) =>
+    (entry, n) =>
       n < 64 ||
-      (delivery && fronts.some(({ region, opened }) => region === delivery.region && opened === delivery.opened)),
+      ((!!entry.delivery || entry.fleet?.status === 'scored' || !!entry.fleet?.countedRun) &&
+        fronts.some(({ region, opened }) => region === entry.region && opened === entry.opened)),
   );
 }
 
@@ -138,6 +140,12 @@ function ready(war: Omit<MapState, 'hour'>, region: string, owner: Foundry) {
  *  one alternative, and a post committed at home cannot also support an offensive. */
 export function supportFor(war: Omit<MapState, 'hour'>, front: Front, side: Foundry): string | null {
   if (!war.posts || !foundry(front.attacker) || !foundry(front.defender) || !hasGround(front.region)) return null;
+  const control = orbitalControl(war, front.region, front.opened);
+  if (control && control !== side) return null;
+  if (front.defender === side && control === side) {
+    const post = war.posts[front.region];
+    if (post?.owner === side && post.loads === POST_LOADS && holderOf(war, front.region) === side) return front.region;
+  }
   if (front.defender === side) return ready(war, front.region, side) ? front.region : null;
   if (front.attacker !== side) return null;
   return (

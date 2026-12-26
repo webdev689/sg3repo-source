@@ -2,6 +2,8 @@
 // (`report`). Each answers a new war and touches nothing else, so accounts keep it in one row and a test can run a
 // year of it. Who may land where, and for whom, is `cause.ts`; what a faction's planets give it, `perks.ts`.
 import type { Foundry } from '../armory.ts';
+import { type FleetCredit, type Fleets, fleetResult, type Orbit } from './fleet.ts';
+import { dispatch, standDown } from './fleetOrders.ts';
 import { deliver, type Delivery, type ForwardPost, receipts, reconnect, takeOver } from './supply.ts';
 import { type Council, closeCouncils, openCouncils, orderedAttack } from './council.ts';
 import { FIRST_HOLDERS, hasGround, type Holder, PLANETS, planetOf, REGIONS } from './galaxy.ts';
@@ -73,6 +75,8 @@ export interface War {
   readonly vigor: number;
   /** The hour each faction last began an attack: the one that has waited longest is next. */
   readonly struck: Tally;
+  readonly fleets?: Fleets;
+  readonly orbits?: readonly Orbit[];
   /** One public ballot per faction. Older saves acquire them on the next read. */
   readonly councils?: Readonly<Record<Foundry, Council>>;
   /** The planet the Axis stands over, until which hour, and how many of its regions the Lattice has taken since. */
@@ -95,6 +99,7 @@ interface Receipt {
   readonly bar?: number;
   readonly settled?: Holder;
   readonly delivery?: Delivery;
+  readonly fleet?: FleetCredit;
 }
 
 /** What a mission that came home did. */
@@ -108,6 +113,7 @@ export interface Result {
   readonly level: number;
   /** Its work was done, and somebody got out. */
   readonly out: boolean;
+  readonly fleet?: { readonly hour: number; readonly secured: boolean };
   /** The faction of each commander on it who has one. */
   readonly pledges: readonly Foundry[];
 }
@@ -169,7 +175,7 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
 export function begin(hour: number): War {
   const held = REGIONS.map((region) => letterOf(FIRST_HOLDERS.get(region)!)).join('');
   const calm = { fronts: [], rests: {}, axis: null, news: [], counted: [] };
-  return openCouncils(muster({ hour, held, ...calm, recent: none(), vigor: 1, struck: none() }));
+  return dispatch(openCouncils(muster({ hour, held, ...calm, recent: none(), vigor: 1, struck: none() })));
 }
 
 /** The influence that carries a front from one end to the other just now. */
@@ -220,16 +226,19 @@ function settle(war: War, front: Front, won: boolean): War {
   const { axis } = war,
     grasped = won && attacker === 'Lattice' && axis?.planet === planetOf(region)!.id;
   const fronts = war.fronts.filter((each) => each !== front);
-  const after = takeOver(
-    {
-      ...{ ...war, axis: grasped ? { ...axis, took: axis.took + 1 } : axis },
-      held: occupied(war, region, winner),
-      fronts,
-      counted: receipts(war.counted, fronts),
-      rests: { ...war.rests, [region]: war.hour + REST },
-    },
+  const after = standDown(
+    takeOver(
+      {
+        ...{ ...war, axis: grasped ? { ...axis, took: axis.took + 1 } : axis },
+        held: occupied(war, region, winner),
+        fronts,
+        counted: receipts(war.counted, fronts),
+        rests: { ...war.rests, [region]: war.hour + REST },
+      },
+      front,
+      winner,
+    ),
     front,
-    winner,
   );
   // One that all four gave up on is no news.
   if (attacker === null && !won) return after;
@@ -372,7 +381,7 @@ function hourOn(war: War): War {
     // It is driven off by those who kept most of what it came for.
     if (axis.took * 2 < GRASPS) now = noted(now, { what: 'repelled', place: axis.planet, by: null, from: 'Lattice' });
   }
-  return openCouncils(muster(closeCouncils(reconnect(now))));
+  return dispatch(openCouncils(muster(closeCouncils(reconnect(now)))));
 }
 
 /** The most hours it is brought on by at once: one left for longer goes on from where it was. */
@@ -381,6 +390,7 @@ const CATCHES_UP = 24 * 14;
 export function step(war: War, hour: number): War {
   if (hour - war.hour > CATCHES_UP) war = { ...war, hour: hour - CATCHES_UP };
   war = openCouncils(closeCouncils(war));
+  if (!war.fleets) war = dispatch(war);
   while (war.hour < hour) war = hourOn(war);
   return war;
 }
@@ -427,7 +437,8 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
   const forward = front.attacker === null || (contest && side === front.attacker);
   const bar = clamp(front.bar + (forward ? push : -push), 0, 1);
   const pushed = Object.fromEntries(FACTIONS.map((faction, n) => [faction, front.pushed[faction] + weighed[n]!]));
-  const unloaded = deliver(war, front, result);
+  const naval = fleetResult(war, result);
+  const unloaded = deliver(naval.war, front, result);
   const moved = {
     ...unloaded.front,
     bar,
@@ -450,6 +461,7 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
     moved: delta,
     ...(ended && { settled: holderOf(next, front.region) }),
     ...(unloaded.delivery && { delivery: unloaded.delivery }),
+    ...(naval.fleet && { fleet: naval.fleet }),
   };
   return { war: { ...next, counted: receipts([receipt, ...next.counted], next.fronts) }, moved: delta };
 }

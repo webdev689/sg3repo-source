@@ -1,10 +1,11 @@
-// The war for the galaxy as the accounts have it, asked as the player comes on deck, each minute they stay, and again
+// The accounts send the war when a player arrives, every minute on deck or on a mission, and again
 // once a mission of theirs has moved it. The map and the briefing go by this and never by a guess: until it is heard,
 // or for a page that plays alone, there is no war to show.
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { hasGround, REGIONS } from '../../../shared/war/galaxy.ts';
 import type { War } from '../../../shared/war/war.ts';
 import type { AccountLink } from './accounts.ts';
+import { fleetReply } from './fleetReply.ts';
 import { type Ballot, councilReply } from './councilReply.ts';
 
 const ASKS_MS = 60_000;
@@ -43,7 +44,19 @@ export function warOf(body: Readonly<Record<string, unknown>>): Reported | null 
   );
   if (!known) return null;
   const { recent, struck, axis } = body;
-  return { hour, held, fronts, rests, news, vigor, recent, struck, axis, ...councilReply(body, hour) } as Reported;
+  return {
+    hour,
+    held,
+    fronts,
+    rests,
+    news,
+    vigor,
+    recent,
+    struck,
+    axis,
+    ...fleetReply(body, hour, fronts as War['fronts']),
+    ...councilReply(body, hour),
+  } as Reported;
 }
 
 export class WarLink implements CouncilActions {
@@ -95,7 +108,7 @@ export class WarLink implements CouncilActions {
     return this.today() / 3_600_000 + Math.min(Math.max(0, least), most);
   }
 
-  /** What is known of it is out of date: asked again at the next frame on deck. */
+  /** What is known of it is out of date: asked again at the next active frame. */
   stale(): void {
     this.askedAt = -Infinity;
   }
@@ -164,10 +177,10 @@ export class WarLink implements CouncilActions {
   }
 
   /** Each frame, with whether the player is on the deck. */
-  frame(onDeck: boolean): void {
+  frame(active: boolean): void {
     const now = this.clock.now();
     if (this.revision !== this.accounts.revision) void this.war;
-    if (!onDeck || this.busy || now - this.askedAt < ASKS_MS) return;
+    if (!active || this.busy || now - this.askedAt < ASKS_MS) return;
     this.askedAt = now;
     const request = ++this.request;
     this.accounts.war().then(
