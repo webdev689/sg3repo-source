@@ -47,8 +47,11 @@ export interface OrbitalRound {
 /** A strike at work, from when its beacon left the hand. Which of the rest it has depends on its piece. */
 export interface StrikeWork {
   readonly slot: number;
-  /** Another commander of the Company called it. */
+  /** Someone other than this commander called it. */
   readonly anothers?: true;
+  /** A field observer's fire mission. No commander owns it. */
+  readonly army?: 'ours' | 'theirs';
+  readonly observer?: number;
   readonly age: number;
   readonly x: number;
   readonly y: number;
@@ -70,6 +73,8 @@ export interface StrikeWork {
   readonly killed?: number;
   readonly hurt?: number;
   readonly rounds?: readonly OrbitalRound[];
+  /** Confirmed army impacts retained through the last shell of a fire mission. */
+  readonly landed?: readonly OrbitalRound[];
   /** The salvos of a barrage, and how far from its beacon one of the vessel's guns reaches, metres. */
   readonly salvos?: number;
   readonly reach?: number;

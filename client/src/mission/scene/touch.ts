@@ -10,7 +10,7 @@ import { navigation } from './compass.ts';
 import { missionOf } from './missionHud.ts';
 import { canCall, landedNear } from './supportCue.ts';
 import { replaySite } from '../records.ts';
-import { called, gunned, mountOf, type Seat, needs } from '../mount.ts';
+import { called, gunned, mountOf, needs } from '../mount.ts';
 import { handsFull } from '../squad.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, run, touches } from './frame.ts';
@@ -36,10 +36,10 @@ export const drivenFor = (state: Parameters<typeof mountOf>[0]) => {
   return !!mount && (called(mount) ? mount.chair !== 'wheel' : !!state.pursuit);
 };
 /** The buttons of whoever is in a called vehicle, by what their seat has. */
-function seatButtons(mount: Seat): Button[] {
+function seatButtons(mount: NonNullable<Run['ride']>): Button[] {
   const arr: Button[] = [['OUT', 624, 240, 24, 'e']];
   if (gunned(mount)) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']);
-  if (mount.chair !== 'wheel') return arr;
+  if (called(mount) && mount.chair !== 'wheel') return arr;
   const { mend, recover } = needs(run);
   const walks = run.vehicles?.find(({ id }) => id === mount.id)?.frame === 'mastiff';
   arr.push([walks ? 'BRACE' : 'BRAKE', 609, 302, 25, 'brake'], [walks ? 'RUN' : 'SLIDE', 639, 357, 22, 'slide']);
@@ -85,7 +85,7 @@ export const touchButtons = (): Button[] => {
     return arr;
   }
   const mount = mountOf(run);
-  if (mount && called(mount)) return [...arr, ...seatButtons(mount)];
+  if (mount && (called(mount) || run.conquest)) return [...arr, ...seatButtons(mount)];
   if (mount) {
     arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']);
     // Nobody gets out in the middle of a chase.

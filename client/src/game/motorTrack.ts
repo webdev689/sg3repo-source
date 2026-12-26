@@ -3,10 +3,10 @@
 import type { HeldSound, StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
 import { MASTIFF_PLANTED, type VehicleState } from '../rules/vehicles.ts';
-import { beltLow, gunned, mastiffPace, mastiffStep } from '../mission/mount.ts';
+import { beltLow, gunned, mastiffPace, mastiffStep, withGear } from '../mission/mount.ts';
 import { LANDS, LEAVES } from '../mission/vehicles/dropFrame.ts';
 
-export type MotorRun = Pick<MissionState, 't' | 'vehicles' | 'falls' | 'ride'>;
+export type MotorRun = Pick<MissionState, 't' | 'vehicles' | 'falls' | 'ride' | 'conquest'>;
 type Place = (x: number, z: number) => Pick<StrikeSound, 'far' | 'pan'>;
 
 /** Seconds after the cannon fires that its breech runs back, and that it closes on the next shell. */
@@ -80,7 +80,8 @@ export function motorsHeard(
   worked: Set<number>,
 ): StrikeSound[] {
   const said: StrikeSound[] = [];
-  for (const car of run.vehicles ?? []) {
+  for (const hull of run.vehicles ?? []) {
+    const car = withGear(hull, run.conquest);
     const was = car.roam && last.vehicles?.find(({ id }) => id === car.id);
     if (was && car.wrecked === null) said.push(...works(car, was, from(car.x, car.z), worked));
   }
@@ -102,9 +103,15 @@ export function motorsHeard(
       said.push({ voice: 'mastiff.low', far: 0, pan: 0, after: 0.038 });
   }
   // The frame it came down in lets go of it, and flies off.
+  const left = (x: number, z: number, started: number) => {
+    const after = LEAVES - (run.t - started - LANDS);
+    if (after >= 0 && after <= LEAVES + 1 / 60) said.push({ voice: 'called.jets', ...from(x, z), after, gap: 0.2 });
+  };
   for (const { x, z, at } of last.falls ?? [])
-    if (!run.falls?.some((fall) => fall.at === at && fall.x === x))
-      said.push({ voice: 'called.jets', ...from(x, z), after: LEAVES - (run.t - at - LANDS), gap: 0.2 });
+    if (!run.falls?.some((fall) => fall.at === at && fall.x === x && fall.z === z)) left(x, z, at);
+  if (run.conquest)
+    for (const { x, z, at } of last.conquest?.armour.falls ?? [])
+      if (!run.conquest.armour.falls.some((fall) => fall.at === at && fall.x === x && fall.z === z)) left(x, z, at);
   for (const event of events) {
     if (event.kind !== 'ordnance') continue;
     const { what, x, z, size } = event;

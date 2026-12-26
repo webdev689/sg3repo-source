@@ -1,7 +1,7 @@
 // The vehicles commanders called down, on any mission's ground: on their way in their drop frame, standing, driven and
 // wrecked, their rounds in the air, and what is said of them to whoever is on foot.
 import { ordnance, pieceOf } from '../../platform/ordnance.ts';
-import type { Arms, DropState, RoundState, VehicleState } from '../../rules/vehicles.ts';
+import type { ArmourState, Arms, DropState, RoundState, VehicleState } from '../../rules/vehicles.ts';
 import { max, min, mix, type V } from '../field/kit.ts';
 import { wisp } from '../field/paint.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
@@ -80,7 +80,8 @@ function lidOf(id: number, since: number): number {
 }
 
 /** The falls seen, so that a frame flies off after the rules are done with it. */
-let falls: DropState[] = [];
+type Delivery = DropState | ArmourState['falls'][number];
+let falls: Delivery[] = [];
 
 /** The vehicle by the name its row on the vessel has. */
 export const nameOf = (arms: Arms) => ordnance.find(({ id }) => id === NAMES[arms])!.name;
@@ -130,10 +131,15 @@ function roofShot(car: VehicleState, { muzzle, gun }: ReturnType<typeof drawVehi
 export function drawCalled() {
   const { t, vehicles = [], rounds = [] } = run,
     { steady } = prefs;
-  const fresh = (run.falls ?? []).filter(({ at, x, z }) => !falls.some((e) => e.at === at && e.x === x && e.z === z));
-  falls = [...falls, ...fresh].filter(({ at }) => t >= at && t - at < GONE);
+  if (t < seen) {
+    lids.clear();
+    falls = [];
+  }
+  // Both kinds leave the rules on touchdown. Keep the frame until its slings withdraw and the jets carry it clear.
+  const incoming: Delivery[] = [...(run.falls ?? []), ...(run.conquest?.armour.falls ?? [])];
+  const fresh = incoming.filter(({ at, x, z }) => !falls.some((e) => e.at === at && e.x === x && e.z === z));
+  falls = [...falls, ...fresh].filter((fall) => t >= fall.at && t - fall.at < GONE && ('arms' in fall || run.conquest));
   const loaded = ready();
-  if (t < seen) lids.clear();
   const since = max(0, t - seen);
   seen = t;
   const { ride } = run;
@@ -147,7 +153,9 @@ export function drawCalled() {
         ({ frame, at, x, z }) => frame === car.frame && t - at >= LANDS && Math.hypot(car.x - x, car.z - z) < 1,
       );
     const landed = fall ? t - fall.at - LANDS : undefined;
-    const mount = drawVehicle(g, car, t, steady, soil, undefined, {
+    const crew = run.conquest?.armour.crews.find(({ id }) => id === car.id);
+    const mount = drawVehicle(g, car, t, steady, soil, crew, {
+      foe: crew ? crew.side === 'theirs' : !!car.hostile,
       lid: lidOf(car.id, since),
       sight,
       inside,
@@ -162,9 +170,19 @@ export function drawCalled() {
   wash.draw(g, t, soil, steady);
   if (!steady) brass.draw(g, t, soil);
   for (const one of rounds) round(one);
-  for (const { frame, arms, supplies, x, y, z, yaw, at } of falls)
-    if (loaded || frame === 'mastiff')
+  for (const fall of falls) {
+    const { frame, x, z, yaw, at } = fall;
+    if (!loaded && frame !== 'mastiff') continue;
+    if ('arms' in fall) {
+      const { arms, supplies, y } = fall;
       drawFall(g, { frame, side: null }, [x, y, z], yaw, t - at, t, steady, relief, { arms, supplies });
+    } else if (run.conquest) {
+      const side = run.conquest[fall.side];
+      drawFall(g, { frame, side }, [x, relief(x, z), z], yaw, t - at, t, steady, relief, {
+        foe: fall.side === 'theirs',
+      });
+    }
+  }
 }
 
 /** What is over them on the screen of whoever is on foot: where one comes down and how soon, and each one's name. */
@@ -194,8 +212,10 @@ export function calledNames() {
     text('Stand clear', spot.x, top + 33, 10, tone, 'center');
   }
   if (ride || run.aim > 0.5) return;
-  for (const { id, x, y, z, roam, frame, wrecked } of vehicles) {
-    if (!roam || wrecked !== null || hatch?.id === id || near(x, z) > 90) continue;
+  for (const { id, x, y, z, roam, frame, wrecked, hostile } of vehicles) {
+    if (!roam || hostile || wrecked !== null || hatch?.id === id || near(x, z) > 90) continue;
+    // Army vehicles already carry the allied marker or enemy brackets. Never give a hostile a friendly nameplate.
+    if (run.conquest?.armour.crews.some((crew) => crew.id === id)) continue;
     const at = g.project(x, y + (frame === 'mastiff' ? 5.55 : frame === 'meerkat' ? 2.6 * SCALE : 3.4), z);
     if (at.depth <= 0) continue;
     const name = nameOf(roam.arms);

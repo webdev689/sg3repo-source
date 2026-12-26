@@ -1,5 +1,6 @@
 // The strikes a commander calls, as the player sees them, from the beacon in the hand to the last ember. The rules
 // say where each one is and what it did; this turns that into cards, light and marks on the ground, once a frame.
+import { withGear } from '../mount.ts';
 import { beamBy, BOMB, BURNS, cased, FALL, FIRES, PASS, PIECE, callClock } from './clock.ts';
 import type { MissionEvent, MissionState } from '../../rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
@@ -133,7 +134,8 @@ export class Strikes {
       if (event.what === 'beamOff') this.tails.push({ at: [event.x, event.y, event.z], born: event.born });
     }
     moments.pass(t, dt);
-    moments.ruts.drive(run.vehicles ?? [], t, dt);
+    const vehicles = run.vehicles ?? [];
+    moments.ruts.drive(run.conquest ? vehicles.map((car) => withGear(car, run.conquest)) : vehicles, t, dt);
     const [x, , z] = layer.view.eye;
     moments.scars.follow(x, z);
 

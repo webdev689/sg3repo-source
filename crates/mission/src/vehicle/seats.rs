@@ -116,8 +116,16 @@ impl Run {
         }
         let me = &self.player;
         let level = |car: &&Vehicle| (me.motion.height - car.y).abs() < 1.8;
-        let near = self.vehicles.iter().filter(|car| car.alive() && car.running && car.gap(me.x, me.z) < BOARDS);
-        near.filter(|car| car.stands_by()).filter(level).min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
+        let near = self
+            .vehicles
+            .iter()
+            .filter(|car| !car.hostile && car.alive() && car.running && car.gap(me.x, me.z) < BOARDS);
+        near.filter(|car| car.stands_by())
+            .filter(level)
+            .filter(|car| {
+                !car.fielded || self.land.as_ref().is_some_and(|land| land.straight([me.x, me.z], [car.x, car.z], 0.15))
+            })
+            .min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
     }
 
     /// What E would do here, where the mission has nothing for it.
@@ -196,7 +204,14 @@ impl Run {
         self.pose(Action::Idle);
         (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
         let view = View { heading: car.yaw, looked: -1., ..View::default() };
-        self.gunner = Some(Gunner { car: id, sights: Sights::new(car.frame), pedal: 0., chair, view });
+        self.gunner = Some(Gunner {
+            car: id,
+            sights: Sights::new(car.frame),
+            controls: Controls::default(),
+            handbrake: false,
+            chair,
+            view,
+        });
         let (yaw, pitch) = if chair.guns(&car) { (car.turret.yaw, -0.05) } else { (car.yaw, -LIFT) };
         (self.player.yaw, self.player.pitch) = (angle(yaw), pitch);
         self.sit(&car);
@@ -215,6 +230,9 @@ impl Run {
         }
         if car.roam.is_some_and(|roam| roam.tumbles() && !roam.tipped()) {
             return self.advise("Wait for the Panther to settle");
+        }
+        if car.fielded && self.safe_exit(&car, gunner.chair).is_none() {
+            return self.advise("Exit blocked");
         }
         self.leave_gun();
         self.player.pitch = if car.frame == Frame::Panther { -0.1 } else { -0.05 };

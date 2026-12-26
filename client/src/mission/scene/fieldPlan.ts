@@ -1,9 +1,11 @@
 // The wrist map's plan of a mission's own ground: what stands on it now, with a held place's gates or an open mission's
 // camps and jobs, and the way out.
+import { exposed } from '../ordnance/observer.ts';
 import type { SortieState, WayOut } from '../../rules/operation.ts';
 import { campMark } from '../../platform/campMark.ts';
-import { inkOf, letters, postMark } from '../../platform/postMark.ts';
-import { gold, ice, red, rect } from './draw.ts';
+import { fireMission } from './strikeCue.ts';
+import { inkOf, letters, postMark, sideInk } from '../../platform/postMark.ts';
+import { gold, ice, red, rect, text } from './draw.ts';
 import { mapped } from './conquestArmour.ts';
 import { ctx, field, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
@@ -61,10 +63,47 @@ function scanned({ across, down, scale }: Project) {
 }
 
 /** The posts with the circles they are taken in, and every soldier who fights beside the squad. */
-function conquestPlan({ posts, friends, exit }: NonNullable<typeof run.conquest>, project: Project) {
+function conquestPlan({ posts, friends, exit, armour, maneuvers }: NonNullable<typeof run.conquest>, project: Project) {
   const { across, down, scale } = project;
   if (exit.phase !== 'locked') wayOut(exit, project);
   scanned(project);
+  // A wing for an advancing section, a bar for a screen and two wings for a call for support.
+  ctx.save();
+  for (const order of maneuvers ?? []) {
+    const x = across(order.toX),
+      y = down(order.toZ),
+      dx = x - across(order.x),
+      dy = y - down(order.z),
+      tint = order.task === 'support' ? gold : squadTint;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(dy, dx));
+    ctx.strokeStyle = tint;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 3]);
+    if (Math.hypot(dx, dy) > 8) {
+      ctx.beginPath();
+      ctx.moveTo(-Math.hypot(dx, dy), 0);
+      ctx.lineTo(-6, 0);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    for (let i = 0; i < (order.task === 'support' ? 2 : 1); i++) {
+      const back = order.task === 'screen' ? 0 : 3;
+      ctx.moveTo(-back - i * 4, -4);
+      ctx.lineTo(-i * 4, 0);
+      ctx.lineTo(-back - i * 4, 4);
+    }
+    ctx.stroke();
+    ctx.restore();
+    if (scale > 1) {
+      rect(x - 32, y + 9, 64, 13, '#06121ed9');
+      text(order.task.toUpperCase() + '  ' + order.count, x, y + 19, 9, tint, 'center');
+    }
+  }
+  ctx.restore();
   ctx.fillStyle = squadTint;
   for (const { x, z, hp, t } of friends) {
     if (hp <= 0 || t < 0) continue;
@@ -72,22 +111,62 @@ function conquestPlan({ posts, friends, exit }: NonNullable<typeof run.conquest>
     ctx.arc(across(x), down(z), scale > 1 ? 2.6 : 1.5, 0, Math.PI * 2);
     ctx.fill();
   }
+  // The line is the crew's intention, never a path it has to drive. Hide the other side's orders.
+  ctx.save();
+  for (const crew of armour.crews) {
+    if (crew.side !== 'ours' || crew.pad !== null) continue;
+    const post = crew.support ? { x: crew.support[0], z: crew.support[1] } : posts[crew.post ?? -1];
+    const car = run.vehicles?.find(({ id }) => id === crew.id);
+    if (!post || !car || car.wrecked !== null) continue;
+    ctx.beginPath();
+    ctx.setLineDash([3, 4]);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#79ead686';
+    ctx.moveTo(across(car.x), down(car.z));
+    ctx.lineTo(across(post.x), down(post.z));
+    ctx.stroke();
+  }
+  const player = exposed(run);
+  for (const work of run.works ?? []) {
+    const call = fireMission(work, player);
+    if (!call) continue;
+    const x = across(call.x),
+      y = down(call.z),
+      radius = Math.max(7, call.radius * scale);
+    ctx.setLineDash(call.side === 'ours' ? [3, 2] : []);
+    ctx.strokeStyle = sideInk[call.side];
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, radius * (1 - call.progress), 0, 2 * Math.PI);
+    ctx.stroke();
+  }
+  ctx.restore();
   for (const { car, ink } of mapped(run.conquest!, scan(run))) {
-    // A tank is the larger of the two, and each points the way it faces.
+    // The turret points separately. A walker's two shoulders and feet distinguish it from a hull at both zooms.
+    const walks = car.frame === 'mastiff';
     const k = Math.max(car.frame === 'meerkat' ? 1.35 : 1, scale * 0.5);
     ctx.save();
     ctx.translate(across(car.x), down(car.z));
     ctx.rotate(car.yaw);
     ctx.scale(k, k);
+    ctx.save();
+    ctx.rotate(car.turret.yaw - car.yaw);
+    rect(-0.8, -11, 1.6, 11, ink);
+    ctx.restore();
     ctx.beginPath();
-    for (const [x, y] of [
-      [0, -6.5],
-      [3.4, -3],
-      [3.4, 5],
-      [-3.4, 5],
-      [-3.4, -3],
-    ] as const)
-      ctx.lineTo(x, y);
+    if (walks) {
+      ctx.rect(-5.5, -4.5, 11, 6);
+      for (const s of [-1, 1]) ctx.rect(s * 3 - 1.5, 2.5, 3, 4);
+    } else {
+      ctx.moveTo(0, -6.5);
+      ctx.lineTo(3.4, -3);
+      ctx.lineTo(3.4, 5);
+      ctx.lineTo(-3.4, 5);
+      ctx.lineTo(-3.4, -3);
+    }
     ctx.closePath();
     [ctx.lineWidth, ctx.strokeStyle, ctx.fillStyle] = [2, '#06121e', ink];
     ctx.stroke();
@@ -100,6 +179,11 @@ function conquestPlan({ posts, friends, exit }: NonNullable<typeof run.conquest>
     ctx.arc(x, y, post.radius * scale, 0, Math.PI * 2);
     [ctx.lineWidth, ctx.strokeStyle] = [1, inkOf(post.holder)];
     ctx.stroke();
+    if (armour.pool?.post === n) {
+      rect(x - 8, y + 9, 16, 2, gold);
+      rect(x - 5, y + 11, 2, 2, gold);
+      rect(x + 3, y + 11, 2, 2, gold);
+    }
     postMark(ctx, x, y, { ...post, letter: letters[n]! }, scale > 1 ? 0.95 : 0.7);
   }
 }

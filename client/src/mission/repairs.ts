@@ -6,6 +6,8 @@ import { frameName, type MotorState, type VehicleState } from '../rules/vehicles
 
 /** Half a hull's width and length, and how near it the tool works, metres. */
 const half = { panther: [1.3, 2.52], meerkat: [1.1 * SCALE, 1.75 * SCALE], mastiff: [1.35, 1.15] } as const;
+/** Top of the hull without its turret, as in Frame::size. */
+export const hullHeight = { panther: 2.18, meerkat: 1.35 * SCALE, mastiff: 2.5 } as const;
 export const REACH = 2.1;
 
 /** Where the Repair Tool lands, on the far side of the ring, and how many seconds into the repairs, as the rules send

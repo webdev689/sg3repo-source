@@ -47,7 +47,7 @@ fn volley(out: &mut Writer<'_>, volley: &Volley) {
     out.number("finish", volley.finish);
 }
 
-pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
+pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64, now: f64) {
     out.open("", "{");
     out.text("kind", foe.kind.name());
     if let Some(flicker) = &foe.flicker {
@@ -179,7 +179,7 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64) {
     maybe(out, "downYaw", foe.down_yaw);
     if let Some(rifle) = &foe.rifle {
         out.open("rifle", "{");
-        rifle.write(foe, out);
+        rifle.write(foe, now, out);
         out.close("}");
     }
     if foe.kind == crate::tables::Kind::Soldier {
@@ -362,7 +362,7 @@ impl Run {
         self.write_well(out);
         out.open("host", "[");
         for foe in &self.host {
-            enemy(out, foe, self.sunk(foe));
+            enemy(out, foe, self.sunk(foe), self.t);
         }
         out.close("]");
         if !self.fletcher.is_empty() {

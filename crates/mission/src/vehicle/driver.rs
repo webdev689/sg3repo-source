@@ -3,7 +3,7 @@
 
 use super::crash::Ground;
 use super::drive::Controls;
-use super::roam::Knock;
+use super::roam::{Knock, Roam};
 use super::{Frame, Vehicle};
 use crate::casualty::Blast as Source;
 use crate::destruction::collapse::RAM;
@@ -58,32 +58,50 @@ impl Vehicle {
 impl Run {
     /// Moves a vehicle on, in two steps as its trial did.
     pub(crate) fn roams(&mut self, id: u32, controls: Controls, hand: bool, dt: f64) {
+        self.roll_hull(id, controls, hand, dt, None);
+        if let Some(car) = self.vehicle(id).filter(|car| car.alive()).copied() {
+            self.runs_down(car);
+        }
+    }
+
+    /// Shared suspension, drivetrain and impacts. Field armour has its own running gear and a stabilised gun.
+    /// Keep the field gear out of the live vehicle list so the called-vehicle loop never advances it a second time.
+    pub(crate) fn roll_hull(&mut self, id: u32, controls: Controls, hand: bool, dt: f64, mut field: Option<&mut Roam>) {
         for step in 0..2 {
             let Some(mut car) = self.vehicle(id).copied() else { return };
             if step == 0
                 && car.frame == Frame::Mastiff
                 && let Some(roam) = &mut car.roam
             {
-                let pilot = self.gunner.is_some_and(|seat| seat.car == id && seat.chair.drives());
+                let pilot = car.fielded || self.gunner.is_some_and(|seat| seat.car == id && seat.chair.drives());
                 roam.tick_boost(pilot && car.running && car.hp > 0.);
             }
             let heading = car.yaw;
+            if let Some(gear) = field.as_deref() {
+                car.roam = Some(*gear);
+            }
             let knock = car.step(controls, hand, &Ground::about(self, &car), dt / 2.);
-            if car.frame != Frame::Mastiff {
+            if let Some(gear) = field.as_deref_mut() {
+                if car.roam.is_some_and(|gear| gear.tipped()) {
+                    car.rest(&Ground::about(self, &car));
+                }
+                if let Some(next) = car.roam.take() {
+                    *gear = next;
+                }
+            } else if car.frame != Frame::Mastiff {
                 car.turret.yaw = angle(car.turret.yaw + angle(car.yaw - heading));
             }
+            // A collision can bring a wall down on this same hull. Its damage must survive the next substep.
             if let Some(held) = self.car(id) {
                 *held = car;
             }
             if let Some(knock) = knock {
+                car.roam = field.as_deref().copied().or(car.roam);
                 self.knocked(&car, knock);
             }
         }
-        if let Some(car) = self.vehicle(id).copied() {
-            if car.pace() > 1. {
-                self.works.noises.push(([car.x, car.z], HEARD));
-            }
-            self.runs_down(car);
+        if let Some(car) = self.vehicle(id).filter(|car| car.pace() > 1.) {
+            self.works.noises.push(([car.x, car.z], HEARD));
         }
     }
 

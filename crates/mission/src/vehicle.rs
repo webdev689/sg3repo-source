@@ -182,6 +182,10 @@ pub struct Vehicle {
     pub(crate) plate: f64,
     /// When a round last hit it, and when it was destroyed.
     pub struck: Option<f64>,
+    /// Where the last round hit in hull space, so a field crew can apply it to its own running gear.
+    pub(crate) hit_from: [f64; 2],
+    /// An army vehicle on open ground has a sprung hull and a field crew instead of a caller.
+    pub(crate) fielded: bool,
     pub wrecked: Option<f64>,
 }
 
@@ -214,6 +218,8 @@ impl Vehicle {
             hostile: false,
             plate: 1.,
             struck: None,
+            hit_from: [0.; 2],
+            fielded: false,
             wrecked: None,
         }
     }
@@ -238,7 +244,7 @@ impl Vehicle {
 
     /// Where the gun tilts, and the way it points.
     pub(crate) fn gun(&self) -> ([f64; 3], [f64; 3]) {
-        if self.roam.is_some() || self.frame == Frame::Mastiff {
+        if self.roam.is_some() || self.fielded || self.frame == Frame::Mastiff {
             let (joint, [_, _, back]) = self.trunnion();
             return (joint, back.map(|part| -part));
         }
@@ -253,19 +259,29 @@ impl Vehicle {
 
     pub(crate) fn muzzle(&self) -> [f64; 3] {
         let (joint, way) = self.gun();
-        let barrel = self.arms().map_or(self.frame.mount().barrel, |arms| arms.gun().barrel);
+        let barrel = if self.fielded && self.frame == Frame::Meerkat {
+            arms::Arms::Cannon.gun().barrel
+        } else {
+            self.arms().map_or(self.frame.mount().barrel, |arms| arms.gun().barrel)
+        };
         core::array::from_fn(|i| joint[i] + way[i] * barrel)
     }
 
     /// Turns the turret and tilts the gun toward a point of the world for a moment. Returns how far off it still is.
     pub(crate) fn aim(&mut self, at: [f64; 3], dt: f64) -> f64 {
         let mount = self.frame.mount();
-        let (joint, _) = self.gun();
-        let ring = self.point(mount.ring);
-        let (dx, dz) = (at[0] - ring[0], at[2] - ring[2]);
-        let yaw = libm::atan2(dx, -dz);
-        let far = max(0.5, hypot(&[at[0] - joint[0], at[2] - joint[2]]));
-        let pitch = clamp(libm::atan2(at[1] - joint[1], far), mount.low, mount.high);
+        let (yaw, pitch) = if self.fielded {
+            // Both sides use the same tilted joint and gun as a called vehicle. Preserve the field traverse rates.
+            let mut sight = *self;
+            sight.point_at(at);
+            (sight.turret.yaw, sight.turret.pitch)
+        } else {
+            let (joint, _) = self.gun();
+            let ring = self.point(mount.ring);
+            let (dx, dz) = (at[0] - ring[0], at[2] - ring[2]);
+            let far = max(0.5, hypot(&[at[0] - joint[0], at[2] - joint[2]]));
+            (libm::atan2(dx, -dz), clamp(libm::atan2(at[1] - joint[1], far), mount.low, mount.high))
+        };
         let off = angle(yaw - self.turret.yaw);
         self.turret.yaw = angle(self.turret.yaw + clamp(off, -mount.traverse * dt, mount.traverse * dt));
         let rise = pitch - self.turret.pitch;
@@ -370,6 +386,12 @@ impl Vehicle {
         hypot(&[max(0., across.abs() - half), max(0., ahead.abs() - long)])
     }
 
+    /// Distance to the hull from a burst, including clearance beneath an airborne vehicle.
+    pub(crate) fn blast_gap(&self, [x, y, z]: [f64; 3]) -> f64 {
+        let up = y - self.y;
+        hypot(&[self.gap(x, z), max(0., max(-up, up - self.frame.size()[1]))])
+    }
+
     /// `crew` is a bit for each of its seats that somebody has, where it was called down.
     pub(crate) fn write(&self, crew: u32, out: &mut Writer<'_>) {
         out.open("", "{");
@@ -397,7 +419,7 @@ impl Vehicle {
         maybe(out, "fired", self.turret.fired);
         out.close("}");
         if let Some(roam) = &self.roam {
-            roam.write(self, crew, self.racked().then(|| self.rounds()), out);
+            roam.write("roam", self, crew, self.racked().then(|| self.rounds()), out);
         }
         maybe(out, "struck", self.struck);
         maybe(out, "wrecked", self.wrecked);
@@ -421,10 +443,22 @@ impl Run {
 
     /// Where a round first meets a vehicle, in its own lengths. The one the player is in does not hide them.
     pub(crate) fn hull_hit(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<f64> {
-        let hit = |car: &Vehicle| car.intercept(from, ray, end).map(|contact| contact.at);
-        let mine = self.rides_in();
-        let theirs = |car: &&Vehicle| mine != Some(car.id);
-        self.vehicles.iter().filter(theirs).filter_map(hit).min_by(f64::total_cmp)
+        self.first_hull(self.rides_in(), from, ray, end).map(|(at, _)| at)
+    }
+
+    /// The nearest obstruction, including friendly vehicles and wrecks, independent of deployment order.
+    pub(crate) fn first_hull(
+        &self,
+        source: Option<u32>,
+        from: [f64; 3],
+        ray: [f64; 3],
+        end: f64,
+    ) -> Option<(f64, u32)> {
+        self.vehicles
+            .iter()
+            .filter(|car| Some(car.id) != source)
+            .filter_map(|car| car.intercept(from, ray, end).map(|contact| (contact.at, car.id)))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
     }
 
     #[must_use]

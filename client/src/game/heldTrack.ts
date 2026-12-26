@@ -1,7 +1,7 @@
 // What is heard for as long as it lasts: every running vehicle's motor and the ground under it, from where the player
 // is, and what goes on in the finale's films, whose own moments are told here too, on each film's clock.
 import { filmSound, heardBetween, type Ear } from '../mission/scene/filmSound.ts';
-import { mountOf } from '../mission/mount.ts';
+import { mountOf, withGear } from '../mission/mount.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
@@ -90,7 +90,7 @@ export class HeldTrack {
           ...machines(run),
           ...cars.flatMap(([car, ear, own]) => {
             const was = last?.vehicles?.find(({ id }) => id === car.id);
-            return motorOf(car, ear, own, was, run.t - (last?.t ?? run.t));
+            return motorOf(withGear(car, run.conquest), ear, own, was, run.t - (last?.t ?? run.t));
           }),
           ...(film?.held?.(run.age) ?? []),
           ...(run.brought ? strikeBeds(run) : []),

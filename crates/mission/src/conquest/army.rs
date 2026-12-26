@@ -1,8 +1,10 @@
 //! One side's army: what it has left to send, the sections it fights in and which post each of them makes for.
 
+pub(super) mod front;
+
 use super::march::March;
-use super::post::CIRCLE;
-use super::{Conquest, LEVELS, REAR, REAR_GAP, Side};
+use super::post::{CIRCLE, SQUAD};
+use super::{Conquest, LEVELS, REAR, REAR_GAP, Side, apart};
 use crate::extraction::Phase as Exit;
 use crate::json::Writer;
 use crate::maths::{max, min};
@@ -45,6 +47,11 @@ pub(super) struct Section {
     /// The middle of it.
     at: [f64; 2],
     orders: f64,
+    patrol: Option<front::Patrol>,
+    last: Option<usize>,
+    back: f64,
+    /// A short attack order shared with the covering pair. Never follows a section to a different post.
+    push: Option<(usize, f64, bool)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -63,7 +70,16 @@ pub(super) struct Army {
 
 impl Army {
     pub(super) fn new(strength: f64, most: u32) -> Self {
-        let section = |n: u32| Section { goal: 0, count: 0, at: [0.; 2], orders: f64::from(n) * 0.4 };
+        let section = |n: u32| Section {
+            patrol: None,
+            last: None,
+            back: 0.,
+            push: None,
+            goal: 0,
+            count: 0,
+            at: [0.; 2],
+            orders: f64::from(n) * 0.4,
+        };
         Self {
             strength,
             full: strength,
@@ -96,17 +112,120 @@ impl Army {
 }
 
 impl Conquest {
+    /// Faster reassessment on harder ground. Every class keeps its own damage, aim lock and warning.
+    pub(super) fn tempo(&self, side: Side) -> f64 {
+        match side {
+            Side::Ours => 1.,
+            Side::Theirs => [1.28, 1., 0.9, 0.8, 0.72][self.level],
+        }
+    }
+
     fn army(&self, side: Side) -> &Army {
         &self.armies[side as usize]
     }
 
     /// The road a section takes, where it ends, and how near its end is there.
     pub(super) fn bound(&self, side: Side, section: usize) -> (usize, [f64; 2], f64) {
-        let goal = self.army(side).sections[section].goal;
+        let team = &self.army(side).sections[section];
+        if self.won.is_none()
+            && let Some(patrol) = team.patrol
+        {
+            let road = self.posts.len() + 1 + patrol.route;
+            if road < self.roads.len() {
+                return (road, self.crossings[patrol.route].at, 12.);
+            }
+        }
+        let goal = team.goal;
         self.posts.get(goal).map_or((goal, [self.exit.x, self.exit.z], 14.), |post| (goal, post.at, CIRCLE * 0.8))
     }
 
-    /// Both armies on the posts they hold as the squad lands.
+    /// A section already on the way from a held post. A relief wave can use that approach only while
+    /// its side still has boots there. Keep the drop outside every other post and beyond contact range.
+    fn approach(&mut self, run: &Run, side: Side, home: [f64; 2], point: [f64; 2], opening: bool) -> Option<[f64; 2]> {
+        let [x, z] = point;
+        if self.level < 2 || self.won.is_some() || apart(home, point) < 105. {
+            return None;
+        }
+        // A supported approach can be pinned just beyond the ordinary relief radius.
+        let forward = !opening && self.t >= 55. && self.around(run, side, point, 40.) < 2.;
+        if !opening
+            && (apart(home, point) < 145. || self.around(run, side, point, if forward { 85. } else { 40. }) < 2.)
+        {
+            return None;
+        }
+        let eye = [x, run.floor(x, z) + 1.6, z];
+        let band = if opening {
+            [44., 66.]
+        } else if forward {
+            [88., 110.]
+        } else {
+            [56., 80.]
+        };
+        for _ in 0..3 {
+            let at = run.cover(&mut self.random, eye, band, Some(home))?;
+            if self.posts.iter().all(|post| apart(post.at, at) > 38.)
+                && (!forward || self.around(run, side, at, 60.) >= 2.)
+                && self.around(run, side.other(), at, PRESSED + 9.) == 0.
+                && (side == Side::Ours || run.nearest(at[0], at[1]) > 62.)
+                && self.incoming(side, at).is_none()
+                && Self::off_hulls(run, at)
+            {
+                return Some(at);
+            }
+        }
+        None
+    }
+
+    /// Come in from opposite ends of a crossing. An oblique line from the nearest garrison can pass
+    /// through a neutral flag, so sweep the friendly half of the approach for a clear, detached position.
+    fn wing(&self, run: &Run, side: Side, route: usize) -> Option<[f64; 2]> {
+        let land = run.land.as_deref()?;
+        let point = self.crossings[route].at;
+        let mut axis = [0.; 2];
+        for end in Side::BOTH {
+            let mut centre = [0.; 2];
+            let mut count = 0.;
+            for post in self.posts.iter().filter(|post| post.holder == Some(end)) {
+                centre = [centre[0] + post.at[0], centre[1] + post.at[1]];
+                count += 1.;
+            }
+            if count == 0. {
+                return None;
+            }
+            let sign = if side == end { 1. } else { -1. };
+            for i in 0..2 {
+                axis[i] += sign * centre[i] / count;
+            }
+        }
+        let bearing = libm::atan2(axis[0], axis[1]);
+        let road = self.roads.get(self.posts.len() + 1 + route)?;
+        let mut best = (f64::INFINITY, None);
+        for i in 0..36 {
+            let turn = bearing + if i % 2 == 0 { 1. } else { -1. } * f64::from(i / 2) * 0.074;
+            let out = 43. + f64::from(i % 4) * 4.;
+            let at @ [x, z] = [point[0] + out * libm::sin(turn), point[1] + out * libm::cos(turn)];
+            if !land.free(x, z, 1.)
+                || !land.reaches(x, z)
+                || land.past(x, z).is_some()
+                || self.posts.iter().any(|post| apart(post.at, at) < 51.)
+                || !run.vacant(25., |east, south| apart([east, south], at))
+                || self.around(run, side.other(), at, PRESSED + 9.) > 0.
+                || self.around(run, side, at, 19.) > 0.
+                || side == Side::Theirs && run.nearest(x, z) < 70.
+                || !Self::off_hulls(run, at)
+                || self.incoming(side, at).is_some()
+            {
+                continue;
+            }
+            let cost = land.by_road(road, at) + f64::from(i) * 0.55;
+            if cost < best.0 {
+                best = (cost, Some(at));
+            }
+        }
+        best.1
+    }
+
+    /// The vanguard takes the direct approach. The wings reach the same ground from opposite directions.
     pub(super) fn open(&mut self, run: &mut Run) {
         for side in Side::BOTH {
             let held: Vec<_> = self.posts.iter().filter(|post| post.holder == Some(side)).map(|post| post.at).collect();
@@ -115,17 +234,58 @@ impl Conquest {
             }
             for section in 0..self.army(side).sections.len() {
                 let left = self.army(side).most - SECTION * section as u32;
-                self.muster(run, side, section, held[section % held.len()], left.min(SECTION), false);
+                let home = held[section % held.len()];
+                let goal = self.posts.len() / 2;
+                let mut patrol = self.opening_route(section);
+                let target = patrol.map_or(self.posts[goal].at, |order| self.crossings[order.route].at);
+                let ahead = self.level >= 2 && (section == 0 || patrol.is_some());
+                let at = if let Some(order) = patrol {
+                    self.wing(run, side, order.route).or_else(|| self.approach(run, side, home, target, true))
+                } else if ahead {
+                    self.approach(run, side, home, target, true)
+                } else {
+                    None
+                };
+                // A failed staging search must not leave a wing marching out from the wrong garrison.
+                if at.is_none() {
+                    patrol = None;
+                }
+                if at.is_some() {
+                    let lead = &mut self.armies[side as usize].sections[section];
+                    lead.goal = goal;
+                    lead.patrol = patrol;
+                    lead.orders = if patrol.is_some() { 5. } else { 11. };
+                }
+                self.muster(run, side, section, at.unwrap_or(home), left.min(SECTION), false);
             }
         }
     }
 
     /// So many more of a side's soldiers about a place, for one of its sections.
-    fn muster(&mut self, run: &mut Run, side: Side, section: usize, at: [f64; 2], count: u32, down: bool) {
+    fn muster(&mut self, run: &mut Run, side: Side, section: usize, at: [f64; 2], count: u32, down: bool) -> u32 {
         let press = if side == Side::Theirs { LEVELS[self.level].press } else { 1 };
         for n in 0..count {
-            let Some(land) = run.land.as_deref() else { return };
-            let [x, z] = land.beside(&mut self.random, at, 1.5, 8.).unwrap_or(at);
+            let Some(land) = run.land.as_deref() else { return n };
+            // Check the actual boots, including troops still materialising. Exhausting the search
+            // must never stack replacements at an unchecked point under a vehicle or strike.
+            let mut place = None;
+            for trial in 0..12 {
+                let radius = if trial < 5 { 8. } else { 13. };
+                let Some(near) = land.beside(&mut self.random, at, 1.5, radius) else { continue };
+                if Self::off_hulls(run, near)
+                    && self.incoming(side, near).is_none()
+                    && run.vacant(1.2, |x, z| apart([x, z], near))
+                    && self
+                        .friends
+                        .iter()
+                        .chain(&run.host)
+                        .all(|other| other.hp <= 0. || apart([other.x, other.z], near) > 1.1)
+                {
+                    place = Some(near);
+                    break;
+                }
+            }
+            let Some([x, z]) = place else { return n };
             let army = &mut self.armies[side as usize];
             let (class, rank) = recruit(army.sent, press);
             army.sent += 1;
@@ -141,6 +301,7 @@ impl Conquest {
                 Side::Theirs => run.host.push(foe),
             }
         }
+        count
     }
 
     /// Whoever has fallen since, taken from what their side can still lose, and how each section stands.
@@ -173,13 +334,26 @@ impl Conquest {
     /// Where each section goes, and who comes down to join them.
     pub(super) fn command(&mut self, run: &mut Run, dt: f64) {
         for side in Side::BOTH {
+            let tempo = self.tempo(side);
+            let due = self.army(side).sections.iter().any(|team| team.orders <= dt);
+            let push = if due { self.counterattack(run, side) } else { None };
             for id in 0..self.army(side).sections.len() {
                 let section = &mut self.armies[side as usize].sections[id];
                 section.orders -= dt;
                 if section.orders <= 0. {
-                    section.orders = ORDERS + LONGER * self.random.draw();
-                    let goal = self.goal(run, side, id);
-                    self.armies[side as usize].sections[id].goal = goal;
+                    section.orders = (ORDERS + LONGER * self.random.draw()) * tempo;
+                    let goal = if let Some((post, pair)) = push
+                        && pair.contains(&id)
+                        && self.committed(run, side, id).is_none()
+                    {
+                        let team = &mut self.armies[side as usize].sections[id];
+                        team.back = self.t + 8.;
+                        team.push = Some((post, team.back, id == pair[0].min(pair[1])));
+                        post
+                    } else {
+                        self.goal(run, side, id)
+                    };
+                    self.orders(run, side, id, goal);
                 }
             }
             if side == Side::Ours || self.won.is_none() {
@@ -192,9 +366,8 @@ impl Conquest {
             let eye = [me[0], run.floor(me[0], me[1]) + 1.6, me[1]];
             let Some(at) = run.cover(&mut self.random, eye, REAR, None) else { return };
             let count = SECTION.min(self.rear);
-            self.rear -= count;
-            let section = self.rear as usize / SECTION as usize % self.army(Side::Theirs).sections.len();
-            self.muster(run, Side::Theirs, section, at, count, true);
+            let section = (self.rear - count) as usize / SECTION as usize % self.army(Side::Theirs).sections.len();
+            self.rear -= self.muster(run, Side::Theirs, section, at, count, true);
         }
     }
 
@@ -206,17 +379,29 @@ impl Conquest {
         let army = self.army(side);
         let section = &army.sections[id];
         let Some(land) = run.land.as_deref() else { return section.goal };
+        if let Some(post) = self.committed(run, side, id) {
+            return post;
+        }
         let from = if section.count > 0 { Some(section.at) } else { self.landing_for(run, side, None) };
         let others = army.sections.iter().enumerate().filter(|&(other, section)| other != id && section.count > 0);
-        let going: Vec<usize> = others.map(|(_, section)| section.goal).collect();
+        // A patrol beyond the ridge is not a relief section already on the way.
+        let going: Vec<usize> =
+            others.filter(|(_, section)| section.patrol.is_none()).map(|(_, section)| section.goal).collect();
         let way = |goal: usize| from.map_or(0., |from| land.by_road(&self.roads[goal], from));
         let open = (0..self.posts.len()).filter(|&goal| self.posts[goal].holder != Some(side)).map(way);
         let next = open.fold(f64::INFINITY, min);
         let next = if next.is_finite() { max(NEXT, next) } else { NEXT };
+        let held = self.posts.iter().filter(|post| post.holder == Some(side)).count();
         let worth = |goal: usize| {
             let post = &self.posts[goal];
             let there = going.iter().filter(|&&other| other == goal).count() as f64;
-            let foes = self.around(run, side.other(), post.at, PRESSED);
+            // Count the squad's actual weight inside a circle, as the flag does. Pressure outside it
+            // merits a guard, but the whole army need not abandon its offensive to chase a single scout.
+            let [x, z] = post.at;
+            let squad = f64::from(run.standing_within(x, z, CIRCLE)) * SQUAD;
+            let foes = self.around(run, side.other(), post.at, PRESSED) + if side == Side::Theirs { squad } else { 0. };
+            let contest = post.near[side.other() as usize] - post.near[side as usize]
+                + if side == Side::Theirs { squad } else { -squad };
             let value = match post.holder {
                 None => NOBODYS,
                 Some(holder) if holder != side => OTHERS,
@@ -226,7 +411,22 @@ impl Conquest {
             let far = min(4., way(goal) / next);
             let short = max(0., foes - (there + 1.) * f64::from(SECTION));
             let beside = side == Side::Ours && value > OWN && run.nearest(post.at[0], post.at[1]) < 45.;
+            // Commit a second section to break a contested tie or save the last reinforcement point.
+            // Keep a route to armour valuable enough to split a column between two neutral posts.
+            let defending = post.holder == Some(side);
+            let urgent = defending && (post.slips() || contest > 0.);
+            let tied = contest >= 0. && post.near[side as usize] > 0. && foes > 0.;
+            let relief = if urgent && held == 1 {
+                0.55
+            } else if urgent || tied {
+                0.3
+            } else {
+                0.
+            };
+            let pool = self.armour.motor_pool() == Some(goal) && (!defending || urgent);
             value - far * FAR - there * CROWDED - short * FEARED
+                + if there < 2. { relief } else { 0. }
+                + if pool { 0.2 } else { 0. }
                 + if section.goal == goal { GOING } else { 0. }
                 + if beside { BESIDE } else { 0. }
         };
@@ -256,6 +456,7 @@ impl Conquest {
         // Looked at again soon, unless some do come.
         army.wave = 0.7;
         let alive: u32 = army.sections.iter().map(|section| section.count).sum();
+        let ceiling = army.most;
         let room = army.most.min(libm::ceil(army.strength) as u32).saturating_sub(alive);
         let weakest = army.sections.iter().enumerate().min_by_key(|(_, section)| section.count);
         let Some((id, count)) = weakest.map(|(id, section)| (id, section.count)) else { return };
@@ -265,7 +466,22 @@ impl Conquest {
         }
         let goal = self.goal(run, side, id);
         let (at, wave) = match self.landing_for(run, side, Some(goal)) {
-            Some(at) => (at, WAVE),
+            Some(at) => {
+                let stressed = alive * 2 < ceiling;
+                let ahead = self
+                    .posts
+                    .get(goal)
+                    .map(|post| post.at)
+                    .and_then(|point| self.approach(run, side, at, point, false));
+                let gap = if self.level < 2 {
+                    WAVE
+                } else if stressed {
+                    4.5
+                } else {
+                    6.5
+                };
+                (ahead.unwrap_or(at), gap)
+            }
             // No post left to come down at: they come down short of the fight, and fewer of them.
             None => {
                 let from = self.posts.get(goal).map_or([self.exit.x, self.exit.z], |post| post.at);
@@ -274,10 +490,15 @@ impl Conquest {
                 (at, WAVE * 1.7)
             }
         };
+        if self.muster(run, side, id, at, count, true) == 0 {
+            return;
+        }
         let army = &mut self.armies[side as usize];
         army.wave = wave;
+        if army.sections[id].count < 2 {
+            army.sections[id].patrol = None;
+        }
         army.sections[id].goal = goal;
         run.sound_at("arrive", at[0], at[1]);
-        self.muster(run, side, id, at, count, true);
     }
 }

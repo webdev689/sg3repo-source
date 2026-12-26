@@ -20,12 +20,14 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 
 /** A place of each terrain, the kinds in turn, each at a difficulty of its own, and the marks of what is made there:
  *  the region, the land the rules are given and the orders. */
+// Conquest outposts add solids and undiggable foundations. The supply finds move clear of the new cover.
+// The region, heights, posts, landing pads and exit are unchanged on both fields.
 const pinned: readonly [Planned['at'], Planned['kind'], number, readonly [string, string, string]][] = [
   ['juniper/sower-fen', 'open', 0, ['de50d8d9f12ec802', 'acd6ecdeeb538d02', 'f8e147c5bbf83081']],
-  ['tern/chain-ridge', 'conquest', 1, ['45631b23a6407ca8', 'bf95dcdba939d623', '2bd1f8004057b36f']],
+  ['tern/chain-ridge', 'conquest', 1, ['45631b23a6407ca8', '5cb1b595fd795fa2', '07ac8bfb073ba369']],
   ['rusk/last-bore', 'hold', 2, ['f12d33e231eddb12', '21d7ac903ef684bf', 'bb8aaf5235f70ace']],
   ['nacre/breakwater', 'open', 3, ['284d18fda99167bd', 'c6b37f3849593262', '06726b6c365b787e']],
-  ['brindle/canvas-road', 'conquest', 4, ['424b99401cbf5d57', '01fd675cc881f87b', '57bae92581748096']],
+  ['brindle/canvas-road', 'conquest', 4, ['424b99401cbf5d57', '360b72cf113355f1', '519bb885ade798df']],
   ['castor/rotor-beach', 'hold', 1, ['b7fbd7a9eb46ca3a', '50fd8f3e58818515', 'd4d05f87b072c1d3']],
   ['thorn/needle-field', 'open', 4, ['842345e9d0131fa8', '10d2d3cf91ab972f', 'e3dce6349d58dfc3']],
 ];

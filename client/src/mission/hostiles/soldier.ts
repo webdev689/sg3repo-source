@@ -14,7 +14,7 @@ import { clamp, cos, ease, enemySize, hypot, pi, sin } from '../scene/shared.ts'
 import type { Cut } from '../scene/trauma.ts';
 import { scarred } from './blood.ts';
 import { Cels } from './cels.ts';
-import { issues, STRIKE, swing } from './soldierIssue.ts';
+import { issues, rifleTravel, STRIKE, swing } from './soldierIssue.ts';
 import { LOOKS, soldierLook } from './soldierLooks.ts';
 import { Spans } from './spans.ts';
 
@@ -198,7 +198,7 @@ export function rifleTrail(
   if (age < 0.09) g.glow(...flash, steady ? 0.36 : 0.94, '#ffb251', (1 - age / 0.09) * (steady ? 0.48 : 1.35));
   const length = hypot(origin[0] - end[0], origin[1] - end[1], origin[2] - end[2]);
   if (length < 0.02) return;
-  const travel = clamp(length / 285, 0.065, 0.154);
+  const travel = rifleTravel(length);
   const from = clamp((age - 0.035) / travel),
     to = clamp(age / travel);
   if (to <= from) return;
@@ -210,7 +210,7 @@ export function rifleTrail(
 }
 
 /** The colour of each army's rounds in the air: Dorset's burn as they always have, the others' as their guns do. */
-const tracers: Readonly<Record<Army, string>> = { ...accents, Dorset: '#ffc66d' };
+export const tracers: Readonly<Record<Army, string>> = { ...accents, Dorset: '#ffc66d' };
 
 export function drawSoldier(
   g: G,
@@ -245,7 +245,15 @@ export function drawSoldier(
     if (warn > 0) g.glow(...tip, 0.16 + 0.3 * warn, accents[army], warn * (steady ? 0.42 : 0.95));
     return;
   }
-  if (gun.fired !== null && t - gun.fired < 0.19) {
+  // Conquest draws the flight independently of this body, even if the shooter is behind us or has fallen.
+  if (gun.launch && gun.fired !== null) {
+    const age = t - gun.fired;
+    if (age >= 0 && age < 0.08 && pose[0] === 'AimFire') {
+      const light = (1 - age / 0.08) * (steady ? 0.44 : 1);
+      g.glow(...tip, steady ? 0.34 : 0.82, tracers[gun.faction], light * 1.5);
+      if (!steady) g.glow(...tip, 0.22, '#fff6d7', light * 1.9);
+    }
+  } else if (gun.fired !== null && t - gun.fired < 0.19) {
     // The feet can change course 140 ms after discharge, while the tracer
     // is still in flight. Its launch direction is the room's locked aim.
     const bearing = facing(gun.aim[0] - e.x, gun.aim[2] - e.z, g.cam.yaw);

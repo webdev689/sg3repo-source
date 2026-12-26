@@ -83,7 +83,7 @@ export function solids(b: Building): Solid[] {
 /** How far down a building is: 0 whole, 1 torn open, 2 fallen. */
 export type Stage = 0 | 1 | 2;
 /** At which stages a solid stands, a bit for each. */
-const [WHOLE, TORN, FALLEN] = [1, 2, 4];
+export const [WHOLE, TORN, FALLEN] = [1, 2, 4];
 export const standsAt = (stages: number, stage: Stage) => (stages & (1 << stage)) > 0;
 
 /** What a building can take, as `building.rs` counts it: its strength, and the least blow it feels. `metal` is a car.
@@ -102,7 +102,7 @@ export interface Breakable {
 
 /** An Artillery Strike hits for 40, a barrage's shell for 16, a cannon for 10, a grenade launcher for 8 and a grenade
  *  for 6: `collapse.rs` has them all. */
-const makes = {
+export const makes = {
   home: { strength: 24, least: 7 },
   hut: { strength: 12, least: 6 },
   frame: { strength: 6, least: 4 },
