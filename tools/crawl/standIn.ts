@@ -244,7 +244,11 @@ export function standIn(): void {
   };
 }
 
-/** A figure's picture: plates, a quarter of them cut out. */
-export const cutOut = async () => createImageBitmap(await plates(64, 96, 0.25));
+/** A cut-out's picture, a figure's unless a size is asked for: plates, a quarter of them cut out. */
+export async function cutOut(width = 64, height = 96) {
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext('2d')!.drawImage(await createImageBitmap(await plates(width, height, 0.25)), 0, 0);
+  return canvas;
+}
 export const sheet = async (width: number, height: number) =>
   createImageBitmap(await plates(width, height), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });

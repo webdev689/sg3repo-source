@@ -38,8 +38,9 @@ fn leafAt(slot:f32,local:vec2f)->vec2f {
 }
 `;
 
-/** These distances are inside the 80 m detail window. The fine layer withdraws before the stones. */
+/** How far off, in metres, the last of the loose stones has sunk from view. The finer leaves are gone before them. */
+export const sunkAt = 76;
 export const FADE = /* wgsl */ `
 fn blade(range:f32)->f32 {return 1.-smoothstep(38.,62.,range);}
-fn chip(range:f32)->f32 {return 1.-smoothstep(54.,76.,range);}
+fn chip(range:f32)->f32 {return 1.-smoothstep(54.,${sunkAt}.,range);}
 `;

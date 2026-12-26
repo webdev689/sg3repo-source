@@ -1,6 +1,6 @@
 import { basis, modelPlanes, zoom } from '../render/geometry.ts';
 import { drawEscorts, pantherHeading } from './escorts.ts';
-import { outcrops } from './outcrops.ts';
+import { outcrops, strewn } from './outcrops.ts';
 import { drawYard } from './yards.ts';
 import { forecast, drift } from './weather.ts';
 export { forecast } from './weather.ts';
@@ -62,7 +62,7 @@ export function operationScene(
       [x, z] = [i, j].map((corner) => (corner + chunk / 2) * step - extent) as [number, number];
     // A change of orders leaves the road network and remote ground in the cache. Allow
     // for a neighbouring wet stand and for the offset spikes of a crystal.
-    const spread = op.province.climate === 'rain' ? 11 : 2.5,
+    const spread = op.province.climate === 'rain' ? strewn.east : 2.5,
       ground = revision + keyAt(x - span / 2, z - span / 2, span, spread);
     const made: { distant?: boolean; cuts?: string } = {};
     const [y, margin] = [(top + bottom) * 0.5, (top - bottom) * 0.5 + 55];
@@ -81,7 +81,7 @@ export function operationScene(
     const draw = () =>
       withFieldSeed(op.seed + 19391 * id, () => {
         groundTile(g, op, planting, i, j, chunk, distant, cuts);
-        outcrops(g, op, paint.wear, x, z, span, id, distant, undefined, undefined, cuts, cleared);
+        outcrops(g, op, paint.wear, x, z, span, id, distant, undefined, cuts, cleared);
         if (!distant) roadside(g, id, cuts);
       });
     g.cache(key, draw, ground + (distant ? '-far' : '-near') + dug, usage);

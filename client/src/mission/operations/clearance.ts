@@ -1,5 +1,5 @@
 // The rules have already placed objectives and chosen routes. Only the decoration yields to them.
-import { depthOf } from '../scene/fragments.ts';
+import { cutsInto, depthOf } from '../scene/fragments.ts';
 import type { ConquestPlan } from './conquestPlan.ts';
 import type { Cut } from './fieldDamage.ts';
 import type { HoldPlan } from './holdGround.ts';
@@ -113,7 +113,8 @@ export function clearances(
 /** A cut can move the corners of the supporting 40 cm triangle even if the mathematical
  *  crater narrowly misses the root. Include the lip and the full length of a furrow. */
 export function disturbed(cuts: readonly Cut[] | undefined, x: number, z: number) {
-  if (!cuts?.length) return false;
+  // Most plants have no cut near them. The triangle's corners lie within half a metre of the root.
+  if (!cuts?.some((cut) => cutsInto(cut, x - 0.5, z - 0.5, x + 0.5, z + 0.5))) return false;
   if (depthOf(cuts, x, z) !== 0) return true;
   const u = Math.floor(x * 2.5) * 0.4,
     v = Math.floor(z * 2.5) * 0.4;

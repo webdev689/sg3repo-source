@@ -8,6 +8,7 @@ import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
 import { bulk, lotOf, standsAt, type Solid, type Stage } from './breakable.ts';
 import { cityParts, type Built } from './cityParts.ts';
 import type { XZ } from './land.ts';
+import { strewn } from './outcrops.ts';
 import { siteFrame } from './siteKit.ts';
 import { gapTo, type Landmark, type Outskirt, type Region } from './regions.ts';
 import { planOf } from './townPlan.ts';
@@ -229,17 +230,18 @@ export class FieldWear {
     this.craters = snap.craters;
     this.tiles.clear();
     this.cover.clear();
-    // A bare rubble surface has no province. Only wet outcrops own seedlings up to
-    // 11 m beyond their tile. All surfaces need one 40 cm step for the last triangle.
-    const tileSpread = this.region.province?.climate === 'rain' ? 11.4 : 0.4;
+    // A bare rubble surface has no province. Only wet outcrops strew seedlings beyond their
+    // own tile. All surfaces need one 40 cm step for the last triangle.
+    const within = { west: 0, east: 0, across: 0 },
+      reach = this.region.province?.climate === 'rain' ? strewn : within;
     for (const cut of this.craters) {
       const [left, top, right, bottom] = cutBounds(cut),
         key = '/' + cutKey(cut);
-      const mark = (tiles: Map<number, Dug>, span: number, spread: number) => {
+      const mark = (tiles: Map<number, Dug>, span: number, { west, east, across }: typeof within) => {
         const n = (this.region.radius * 2) / span;
         const tile = (v: number) => Math.max(0, Math.min(n - 1, Math.floor((v + this.region.radius) / span)));
-        for (let i = tile(left - spread); i <= tile(right + spread); i++)
-          for (let j = tile(top - spread); j <= tile(bottom + spread); j++) {
+        for (let i = tile(left - 0.4 - east); i <= tile(right + 0.4 + west); i++)
+          for (let j = tile(top - 0.4 - across); j <= tile(bottom + 0.4 + across); j++) {
             const id = i + n * j;
             const dug = tiles.get(id);
             if (dug) {
@@ -248,8 +250,8 @@ export class FieldWear {
             } else tiles.set(id, { key, cuts: [cut] });
           }
       };
-      mark(this.tiles, 128, tileSpread);
-      mark(this.cover, 64, 0.4);
+      mark(this.tiles, 128, reach);
+      mark(this.cover, 64, within);
     }
     for (const effect of this.effects.values()) {
       const { x, z } = effect.e,
