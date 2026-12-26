@@ -37,6 +37,36 @@ fn it_mends_while_held_beside_a_damaged_machine_and_stops_when_let_go() {
     assert!(run.tool_up(), "it stays in the hand between two holds");
 }
 
+#[test]
+fn the_cutter_spins_up_before_it_bites_and_runs_down_once_let_go() {
+    let mut run = beside(true);
+    let after = |run: &mut Run, held: &Held, ticks| {
+        hold(run, held, ticks);
+        run.tool.expect("carried")
+    };
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    let held = working();
+    let rises = after(&mut run, &held, 20);
+    assert!(rises.working && rises.advance < BRACE && rises.braced > 0.9 && rises.braced < 1.);
+    let bites = after(&mut run, &held, 1);
+    assert!(near(bites.advance, BRACE) && near(bites.braced, 1.) && near(bites.rest, 0.));
+    let (first, whole) = (bites.spin / BRACE, after(&mut run, &held, 60).spin - bites.spin);
+    assert!(first < whole * 0.75 && near(whole, 2.52), "{first} turns a second at first, then {whole}");
+
+    let slows = after(&mut run, &Held::default(), 6);
+    assert!(!slows.working && near(slows.advance, 0.) && near(slows.rest, 0.1));
+    assert!(near(slows.braced, 2. / 3.) && slows.spin > bites.spin + whole + 0.1, "it runs on as it is lowered");
+    let stands = after(&mut run, &Held::default(), 18);
+    assert!(near(stands.braced, 0.) && stands.spin > slows.spin);
+    assert!(near(after(&mut run, &Held::default(), 60).spin, stands.spin), "it has stopped");
+    let again = after(&mut run, &held, 6);
+    assert!(near(again.advance, 0.1) && again.braced < 0.3, "it spins up from the start again");
+
+    run.vehicles[0].hp = run.vehicles[0].full;
+    let done = after(&mut run, &held, 1);
+    assert!(!done.working && near(done.advance, 0.), "a whole hull stops it");
+}
+
 /// Whole ticks, as the room runs them.
 fn play(run: &mut Run, held: &Held, ticks: u32) {
     for _ in 0..ticks {

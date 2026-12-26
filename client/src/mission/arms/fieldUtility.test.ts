@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { ArtName } from '../../platform/art.ts';
 import { edges, REF_SCREEN } from '../scene/screen.ts';
 import { fieldArt, heldUtility, selectUtility, utilityArt, type UtilityItem } from './fieldUtility.ts';
-import { repairIdle } from './repairTool.ts';
+import { repairIdle } from './repairToolForTests.ts';
 
 const actor = { action: 'idle', aim: 0, gun: 'Dorset' };
 const patch = { kind: 'medkit', grade: 0, phase: 'idle', ms: 0 } as const;

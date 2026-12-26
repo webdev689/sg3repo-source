@@ -2,7 +2,7 @@
 // The motor clock moves the art only. It never grants condition or infers a hit from the reticle.
 import { supplyTier } from '../../platform/supplyGrades.ts';
 import type { Edges } from '../scene/screen.ts';
-import { clamp, ease, mix } from '../scene/shared.ts';
+import { ease, mix } from '../scene/shared.ts';
 import { fieldOffset } from './consumable.ts';
 import type { WeaponState } from './guns.ts';
 
@@ -42,10 +42,6 @@ const steps = 18;
 const tip = { x: 10, y: 11 };
 const lamp = { x: 28, y: 19 };
 
-export function repairIdle(grade: number): RepairView {
-  return { grade, target: null, approved: false, advance: 0, rest: 1, spin: 0, braced: 0 };
-}
-
 export function repairable(target: RepairTarget | null): boolean {
   return (
     target?.mechanical === true &&
@@ -55,19 +51,6 @@ export function repairable(target: RepairTarget | null): boolean {
     target.hp > 0 &&
     target.hp < target.max
   );
-}
-
-/** Step once per simulation update, in seconds. Releasing the trigger cuts contact before the spindle coasts. */
-export function repairMotion(s: RepairView, approved: boolean, target: RepairTarget | null, dt: number): RepairView {
-  const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
-  if (!approved || !repairable(target)) {
-    const rest = (s.approved ? 0 : s.rest) + step;
-    const spin = s.spin + step * 2.52 * clamp(1 - rest / 0.36) ** 2;
-    return { grade: s.grade, target, approved: false, advance: 0, rest, spin, braced: clamp(s.braced - step / 0.3) };
-  }
-  const advance = s.advance + step;
-  const spin = s.spin + step * (0.35 + 2.17 * ease(advance / 0.33));
-  return { grade: s.grade, target, approved: true, advance, rest: 0, spin, braced: clamp(s.braced + step / ramp) };
 }
 
 export function repairContact(view: RepairView): boolean {
