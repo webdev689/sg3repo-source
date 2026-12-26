@@ -43,6 +43,8 @@ settings, and Play, which opens the game at `/play/`.
 - **Its settings are the game's**: on the same domain, it reads and writes the browser's copy of the game's settings
   (`stargrim.hollow-orbit.3.mix`), the battery saver included ([[Touch Screens Get a Battery Saver]]), and keeps its
   own story timer, soundtrack volume and caption preferences beside them.
+- **Join Discord stands beside Play** on every page of it
+  ([[Discord Stands Front and Center on the Website and the Launcher]]).
 - **It checks for WebGPU** by requesting an adapter and device, then releasing the device before Play. It
   distinguishes missing support, a failed device request, a timeout and a lost connection.
 - **A policy** lets it reach nothing but its own files and Cloudflare's analytics, as the website's
