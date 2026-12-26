@@ -5,7 +5,7 @@
 // Company's or, for a player in none, their own: whoever leads there chooses, and the rest have the same mission from
 // it.
 import { careerOf, hardestAt } from '../../../shared/crew/commanderCareer.ts';
-import { type Flight, type Planned, type Rally, type Say, siteAt } from '../../../shared/rooms/rally.ts';
+import { type Flight, type Planned, type Rally, type Say, sameField, siteAt } from '../../../shared/rooms/rally.ts';
 import { frontAt, kindsOf } from '../../../shared/war/cause.ts';
 import { type Holder, planetOf } from '../../../shared/war/galaxy.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
@@ -124,7 +124,7 @@ export class Briefing {
     const { locked, own } = this,
       planned = rally?.planned;
     if (locked) return { flight: locked.flight, locked: true, squad: locked.squad, mark: null };
-    const { squad, mark } = own && planned && same(own.named, planned) ? own : { squad: [], mark: null };
+    const { squad, mark } = own && planned && sameField(own.named, planned) ? own : { squad: [], mark: null };
     return { flight: null, locked: false, squad, mark };
   }
 
@@ -344,7 +344,7 @@ export class Briefing {
       leads && this.asked && !!site && (['at', 'kind', 'level'] as const).some((key) => planned?.[key] !== mine[key]);
     const another = !!planned && !picking && (this.asked || !same(this.named, planned));
     // A mark is of the ground it was made on.
-    if (another && this.mark && !same(this.named, planned)) {
+    if (another && this.mark && !sameField(this.named, planned)) {
       this.mark = null;
       this.stands();
     }

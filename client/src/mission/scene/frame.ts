@@ -2,6 +2,7 @@
 // file and settings, the 2D layer and the world's renderer, and how the player is playing. `setFrame` binds them for
 // the frame, and every scene module reads them by the names the reference gives them, so each line still reads as
 // the line it came from. The run's own questions (`near`, `outside`, `readTag`) are asked here, of the bound run.
+import type { FleetTask } from '../../../../shared/war/fleet.ts';
 import type { GroundChart } from '../operations/groundChart.ts';
 import type { Aboard } from '../keel/keel.ts';
 import type { Wrist } from '../wrist.ts';
@@ -37,6 +38,8 @@ type Place = { readonly x: number; readonly z: number };
 
 /** A mission's own ground, in place of the wreck and the yard. */
 export interface Field {
+  /** An optional order on this deployment. A new chart report never changes it after launch. */
+  readonly fleetOrder?: FleetTask | undefined;
   height(x: number, z: number): number;
   /** The colour of its soil where that is turned over, `0xrrggbb`. */
   readonly bed?: number;

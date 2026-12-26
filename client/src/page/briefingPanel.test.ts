@@ -222,3 +222,41 @@ test('a supplied route offers a surveyed flank, the same choice to suggest or se
   assert.match(panel(30, noRoom), /no clear flank/);
   assert.doesNotMatch(panel(30, noRoom), /data-do="flank"/);
 });
+
+test('the briefing identifies a fleet relay, a full watch or a blockade without turning C into a landing', () => {
+  const field: BriefMap = {
+    ...map,
+    kind: 'conquest',
+    jobs: [],
+    camps: [],
+    sides: { ours: 'Crimson', theirs: 'Jovian' },
+    posts: [
+      { letter: 'A', name: 'Town', holder: 'ours', x: 10, z: 0 },
+      { letter: 'B', name: 'Yard', holder: 'ours', x: 20, z: 0 },
+      { letter: 'C', name: 'Tower', holder: null, x: 30, z: 0 },
+    ],
+  };
+  const task = {
+    job: 'guard',
+    faction: 'Crimson',
+    region: 'nacre/east-pier',
+    front: 3,
+    hour: 20,
+    ends: 26,
+    ours: 1,
+    theirs: 0,
+  } as const;
+  const panel = (changes: Partial<BriefMap>) => ordersPanel('conquest', 2, { ...field, ...changes }, 30);
+  const first = panel({ fleet: task });
+  assert.match(first, /Guard the relay at C/);
+  assert.match(first, /Ends 02:00 UTC/);
+  assert.match(first, /Crimson <strong>1\/2.*Jovian <strong>0\/2/);
+  assert.match(first, /Hold post C when you win, then extract/);
+  assert.match(first, /Fleet relay/);
+  assert.doesNotMatch(first, /post:2/);
+  assert.match(panel({ fleet: { ...task, job: 'raid' } }), /Raid the relay at C/);
+  assert.match(panel({ fleet: { ...task, ours: 2 } }), /Fleet order filled/);
+  assert.doesNotMatch(panel({ fleet: { ...task, ours: 2 } }), /Hold post C|Fleet relay/);
+  assert.match(panel({ blockade: 'Jovian' }), /Jovian orbital blockade/);
+  assert.doesNotMatch(panel({}), /brFleet|relay/);
+});

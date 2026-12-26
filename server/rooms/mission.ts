@@ -20,6 +20,7 @@ import {
   padsOf,
   type Planned,
   type Rally,
+  sameField,
   SAY_MOST,
   type Say,
   SILENT,
@@ -35,7 +36,7 @@ import type { Fought } from '../accounts/ballots.ts';
 import type { Counted } from '../accounts/war.ts';
 import { callsignOf } from '../accounts/names.ts';
 import { welcomeBytes } from './fromRoom.ts';
-import { type Gone, type Paid, payOf, type Result } from './missionPay.ts';
+import { countFor, type Gone, type Paid, payOf, type Result } from './missionPay.ts';
 import { leave, type Seat, seatsOf, turns, votersOf } from './missionSeats.ts';
 import {
   arrivedOf,
@@ -163,10 +164,6 @@ function hardestFor({ file }: Commander): number {
   const haul = file['haul'] as { readonly bank?: { readonly credits?: unknown } } | null | undefined;
   return hardestAt(careerOf(Number(haul?.bank?.credits ?? 0)).level);
 }
-/** Seconds before the accounts are asked again to count a mission, each time they could not be: they may be starting
- *  over, as when the game is deployed. */
-const COUNTED_AGAIN = [1, 2, 4, 8, 15, 30];
-
 const EMPTY: Uint8Array = new Uint8Array();
 /** The crew of a commander the accounts would not say anything of, none of whom can go. */
 const NOBODY: Muster = { crew: [], squad: [], supplies: suppliesOf() };
@@ -283,8 +280,16 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const unchanged = JSON.stringify(next) === JSON.stringify(planned),
       still = refused === 'ground' && unchanged ? refused : barred;
     if (unchanged && still === refused) return;
+    // A second Company's mark may arrive during countdown. Keep the pads ready and update the launch snapshot.
+    const sameDrop =
+      planned &&
+      planned.cause?.front === next.cause?.front &&
+      sameField(planned, next) &&
+      refused === still &&
+      planned.drop?.x === next.drop?.x &&
+      planned.drop?.z === next.drop?.z;
     [planned, refused] = [next, still];
-    calm();
+    if (!sameDrop) calm();
     news();
   }
   function calm() {
@@ -373,24 +378,10 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
 
   /** Has the war count a mission whose work was done, and tells everyone what it did. */
   async function counts(flight: Flown, id: string, result: Result) {
-    const {
-      start: { number, planned },
-      pledges,
-    } = flight;
-    const { at, level, cause } = planned;
-    if (!cause) return;
     const voters = votersOf(flight, result, [...there.values()].filter(landed).map(seatOf));
-    const fought = { id, region: at, opened: cause.front, level, out: result.won, pledges, voters };
-    for (const again of [...COUNTED_AGAIN, null])
-      try {
-        const { moved, bar, settled, delivery } = await parts.count(fought);
-        told = { number, at, moved, bar, settled, ...(delivery && { delivery }) };
-        return news();
-      } catch (error) {
-        console.error('A mission was not counted for the war:', error);
-        if (again !== null) await new Promise<void>((goes) => void after(again * 1000, goes));
-      }
-    told = { number, at, moved: null, bar: 0, settled: undefined };
+    const receipt = await countFor(parts, after, flight.start, { id, pledges: flight.pledges, voters }, result);
+    if (!receipt) return;
+    told = receipt;
     news();
   }
 

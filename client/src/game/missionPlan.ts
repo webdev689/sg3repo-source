@@ -1,6 +1,6 @@
 // A mission as it is planned at the galaxy console, from there to the pads: what its ground is made of, and what the
 // player locked in of it.
-import type { Flight, Planned } from '../../../shared/rooms/rally.ts';
+import { type Flight, type Planned, sameField } from '../../../shared/rooms/rally.ts';
 import type { Surveyed } from '../mission/operations/missionAt.ts';
 import type { BriefDrop } from '../platform/briefing.ts';
 import type { ConsoleView } from './galaxyRoute.ts';
@@ -27,7 +27,4 @@ export interface Own {
 }
 
 export const same = (one: Named | undefined, other: Named) =>
-  !!one &&
-  (['at', 'kind', 'level', 'day', 'won'] as const).every((key) => one[key] === other[key]) &&
-  // Which side they are on is part of the ground.
-  JSON.stringify(one.cause?.sides) === JSON.stringify(other.cause?.sides);
+  sameField(one, other) && JSON.stringify(one?.cause?.sides) === JSON.stringify(other.cause?.sides);

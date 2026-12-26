@@ -117,6 +117,12 @@ ${rarityStyle}
 #briefing #brOrders dl{border:1px solid #2c4155;min-height:2.35em;box-shadow:var(--socket);background:#0a1521}
 #briefing #brOrders dl div{flex:1 1 auto;white-space:nowrap;flex-direction:row;align-items:center;justify-content:space-between;gap:.3em;padding:.45em .65em}
 #briefing #brOrders dl div:first-child{border:0}
+#briefing .brFleet{border-left:3px solid var(--gold)}
+#briefing .brFleet .brBattle b{color:var(--gold)}
+#briefing .brFleet .brSides b{--side:${sideInk.ours}}
+#briefing .brFleet .brSides b+b{--side:${sideInk.theirs}}
+#briefing .brFleet p{line-height:1.24;color:var(--text)}
+#briefing .brFleet>small{line-height:1.25;white-space:normal}
 #briefing .brDoctrine{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5em),1fr));gap:.45em}
 #briefing .brDoctrine div{--tone:${sideInk.ours};padding:.42em .68em;background:var(--plate);border-left:.18em solid var(--tone);box-shadow:var(--raised)}
 #briefing .brDoctrine div+div{--tone:${sideInk.theirs}}

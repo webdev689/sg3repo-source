@@ -31,11 +31,13 @@ export class MissionField implements Field {
   private readonly plan: Pick<SortiePlan, 'ground' | 'parts'> | undefined;
   readonly route?: (from: XZ, to: XZ) => Way;
   readonly facing: number;
+  readonly fleetOrder: Field['fleetOrder'];
   home?: Profile;
 
   constructor(g: FieldG, ground: MissionGround & Partial<SortieGround & ConquestGround & HoldGround>) {
     const { region, parts, conquest, plan = conquest, drop, facing } = ground;
     [this.g, this.plan, this.facing] = [g, plan, facing];
+    this.fleetOrder = conquest?.sides.fleet;
     if (plan) {
       const ways = new Ways(plan.ground);
       this.route = (from, to) => ways.between(from, to, looked);

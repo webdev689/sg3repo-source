@@ -60,3 +60,25 @@ test('a room receipt distinguishes delivered from staged stores and keeps the in
   assert.match(toldNews({ ...result, delivery: { ...delivery, staged: true } }, null, 'East Pier').text, /Staged 1\/2/);
   assert.match(toldNews({ ...result, delivery, settled: 'Crimson' }, null, 'East Pier').text, /Load delivered/);
 });
+
+test('a fleet receipt adds only the accepted orbital result alongside the load and ordinary movement', () => {
+  const home = { at: 'nacre/east-pier', number: 4, moved: 0.1, bar: 0.7, settled: undefined };
+  const fleet = { job: 'raid', marks: 1, status: 'scored' } as const;
+  const delivery = { region: home.at, opened: 0, loads: 2, staged: true };
+  const done = toldNews({ ...home, delivery, fleet }, null, 'East Pier');
+  assert.deepEqual(done.front, toldNews(home, null, 'East Pier').front);
+  assert.match(done.text, /Staged 2\/2.*Relay raid \+1 · 1\/2/);
+  assert.match(
+    toldNews({ ...home, settled: 'Crimson', fleet: { ...fleet, job: 'guard' } }, null, 'East Pier').text,
+    /Relay guard \+1/,
+  );
+  assert.match(
+    toldNews({ ...home, fleet: { ...fleet, status: 'missed', countedRun: true } }, null, 'East Pier').text,
+    /Extraction counts for ties/,
+  );
+  for (const status of ['missed', 'expired', 'full'] as const) {
+    const words = toldNews({ ...home, fleet: { ...fleet, status } }, null, 'East Pier').text;
+    assert.doesNotMatch(words, /\+1/);
+    assert.match(words, /fleet mark|contest ended|Fleet marks already full/);
+  }
+});

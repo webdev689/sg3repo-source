@@ -45,6 +45,9 @@ export interface BriefMap {
   readonly posts: readonly BriefPost[];
   /** The two armies of the surveyed fight, even when the Company defends or the front has since moved. */
   readonly sides?: Pick<Sides, 'ours' | 'theirs'>;
+  /** The orbital contest assigned by the room, when this front has one. */
+  readonly fleet?: Sides['fleet'];
+  readonly blockade?: Sides['blockade'];
   /** The forward post surveyed the ground. Some fields have no clear alternative. */
   readonly supply?: string;
   readonly flank?: Point & { readonly post: number };

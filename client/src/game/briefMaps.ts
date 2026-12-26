@@ -45,6 +45,8 @@ function conquestMap({ plan, level }: Extract<Surveyed, { kind: 'conquest' }>): 
     {
       ...{ kind: 'conquest', level, west: chart.west, north: chart.north, metres: chart.metres },
       sides: { ours: plan.sides.ours, theirs: plan.sides.theirs },
+      ...(plan.sides.fleet && { fleet: plan.sides.fleet }),
+      ...(plan.sides.blockade && { blockade: plan.sides.blockade }),
       ...{ middle: centre, reach: edge, gates: [], camps: [], jobs: [], exit, arrival: arrivals[level]! },
       ...(plan.sides.supply && { supply: siteAt(plan.sides.supply).site }),
       ...(plan.flank && { flank: plan.flank }),

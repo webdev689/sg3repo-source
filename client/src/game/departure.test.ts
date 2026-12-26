@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Start } from '../../../shared/rooms/rally.ts';
+import type { ConquestGround } from '../mission/operations/conquestGround.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
 import { landing } from '../mission/operations/landings.ts';
 import type { BriefingChoice } from '../platform/briefing.ts';
@@ -148,4 +149,44 @@ test('one who is ready is told why the pads close, or that the mission is anothe
     assert.equal(departure.active, false);
     assert.match(news.at(-1)!, why);
   }
+});
+
+test('a fleet score during countdown preserves a ready player and the room supplies the updated launch order', () => {
+  const room = new Room();
+  const { down, departure, step } = pads(room, false);
+  const plan = (ours: number) => ({
+    ...planned,
+    at: 'nacre/east-pier',
+    kind: 'conquest' as const,
+    cause: {
+      front: 10,
+      sides: {
+        ours: 'Crimson',
+        theirs: 'Jovian',
+        attacks: false,
+        garrison: null,
+        fleet: {
+          hour: 10,
+          ends: 16,
+          job: 'guard',
+          faction: 'Crimson',
+          region: 'nacre/east-pier',
+          front: 10,
+          ours,
+          theirs: 0,
+        },
+      },
+    } as const,
+  });
+  room.rally = rallyOf(2, [ready(1), ready(2)], { locked: true, planned: plan(0) });
+  departure.begin();
+  room.rally = rallyOf(2, [ready(1), ready(2)], { locked: true, planned: plan(1), count: 2 });
+  step();
+  assert.equal(departure.active, true);
+  const newer = { ...start, planned: plan(1) };
+  room.rally = rallyOf(2, [ready(1), ready(2)], { locked: true, start: newer, planned: plan(1), seat: 1 });
+  step();
+  assert.deepEqual(room.bounds, [newer]);
+  const ground = down[0]!.ground as ConquestGround;
+  assert.deepEqual(ground.conquest.sides.fleet, newer.planned.cause.sides.fleet);
 });

@@ -339,6 +339,17 @@ impl Conquest {
         }
     }
 
+    /// The squad's flags, bit zero for post A. Ownership freezes when the field is won.
+    pub(crate) fn held_posts(&self) -> u32 {
+        let mut held = 0;
+        for (index, post) in self.posts.iter().enumerate() {
+            if post.holder == Some(Side::Ours) {
+                held |= 1 << index;
+            }
+        }
+        held
+    }
+
     pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
         out.open("conquest", "{");
         out.number("t", self.t);

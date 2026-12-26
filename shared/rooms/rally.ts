@@ -5,6 +5,7 @@ import type { ArmoryChoice, Foundry } from '../armory.ts';
 import { rankForService, rankNames } from '../crew/serviceRank.ts';
 import type { FieldRecord } from '../crew/fieldSources.ts';
 import { crewLabel, crewRow, fieldWords, type Starfarer } from '../crew/starfarer.ts';
+import type { FleetCredit } from '../war/fleet.ts';
 import type { Delivery } from '../war/supply.ts';
 import type { Barred, Cause } from '../war/cause.ts';
 import { hasGround, type Holder } from '../war/galaxy.ts';
@@ -37,6 +38,24 @@ export interface Planned extends Flight {
   /** What it is flown for; null on a page that plays alone, where nothing is. */
   readonly cause: Cause | null;
 }
+/** The fleet relay is post C, open to either side at deployment. Bit zero of the room result is post A. */
+export const RELAY_POST = 2;
+
+/** A change to the optional fleet task leaves the field and the squad's choice of landing intact. */
+export function sameField(one: Omit<Planned, 'drop'> | undefined, other: Omit<Planned, 'drop'>) {
+  if (!one) return false;
+  if (!(['at', 'kind', 'level', 'day', 'won'] as const).every((key) => one[key] === other[key])) return false;
+  const left = one.cause?.sides,
+    right = other.cause?.sides;
+  return (
+    left?.ours === right?.ours &&
+    left?.theirs === right?.theirs &&
+    left?.attacks === right?.attacks &&
+    left?.garrison === right?.garrison &&
+    left?.supply === right?.supply
+  );
+}
+
 /** What a mission that came home did to its front. */
 export interface Told {
   /** Which of the room's missions it was, and where. */
@@ -46,6 +65,7 @@ export interface Told {
    *  now: 1 is the attackers', 0 the defenders'. */
   readonly moved: number | null;
   readonly delivery?: Delivery;
+  readonly fleet?: FleetCredit;
   readonly bar: number;
   /** Whoever has the region, where this settled it. */
   readonly settled: Holder | undefined;

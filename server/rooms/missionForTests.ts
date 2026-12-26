@@ -12,7 +12,7 @@ import { ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
 import type { War } from '../../shared/war/war.ts';
 import type { Fought } from '../accounts/ballots.ts';
-import { openMissionDoor } from './mission.ts';
+import { type MissionRoom, openMissionDoor } from './mission.ts';
 import type { Paid, Result } from './missionPay.ts';
 import type { Arrived } from './missionWords.ts';
 
@@ -40,7 +40,11 @@ export const CAUSE = { front: HOUR_NOW, sides: null };
 
 /** The pads of a Company Ada leads, under the rooms' own host, or of Ada alone: a mission comes out as `over` says once
  *  that is set, with its work done or not. */
-export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof crewOf>>> = {}, files: object = {}) {
+export function pads(
+  crews: Partial<Record<keyof typeof FILES, ReturnType<typeof crewOf>>> = {},
+  files: object = {},
+  count?: MissionRoom['count'],
+) {
   const saves = new SavesForTests();
   /** The accounts have every crew as it is now. */
   const kept = () => {
@@ -55,10 +59,11 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
     war: War | null = WAR,
     leader: string | null = 'ada';
   const time = { now };
-  const over: { how: boolean | null; done: boolean; status?: Result['team'][number]['status'][] } = {
-    how: null,
-    done: false,
-  };
+  const over: { how: boolean | null; done: boolean; heldPosts?: number; status?: Result['team'][number]['status'][] } =
+    {
+      how: null,
+      done: false,
+    };
   const paid: (Paid & { readonly account: string })[] = [],
     counted: Fought[] = [];
   /** Whether they answer, and how many more times they do not where a mission is to be counted for the war. */
@@ -69,7 +74,9 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
       const result = () => {
         const all = JSON.parse(real!.result()) as Result;
         const team = all.team.map((person, i) => ({ ...person, status: over.status?.[i] ?? person.status }));
-        return JSON.stringify(over.done ? { ...all, team, primary: true, won: over.how } : all);
+        return JSON.stringify(
+          over.done ? { ...all, team, primary: true, won: over.how, heldPosts: over.heldPosts ?? all.heldPosts } : all,
+        );
       };
       return real && { ...real, ended: () => over.how, result };
     },
@@ -78,7 +85,7 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
     count: (fought) => {
       if (accounts.deaf-- > 0) return Promise.reject(new Error('the accounts are starting over'));
       counted.push(fought);
-      return Promise.resolve({ moved: -0.12, bar: 0.38 });
+      return count?.(fought) ?? Promise.resolve({ moved: -0.12, bar: 0.38 });
     },
     load: (whose) => (accounts.down ? Promise.reject(new Error('no answer')) : saves.load(whose)),
     after: (millis, fire) => clock.after(millis, fire),

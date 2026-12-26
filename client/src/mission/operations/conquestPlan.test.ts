@@ -254,3 +254,40 @@ test('the room and the page agree on the selected flank and discard it on the sa
   assert.notDeepEqual(refused?.orders, orders);
   assert.deepEqual(makeGround({ ...linked, drop }), { land, orders });
 });
+
+test('post C is open to both fleet roles on every difficulty and scores refresh without moving the ground', () => {
+  const region = 'nacre/east-pier',
+    front = 7;
+  for (const attacks of [false, true])
+    for (const level of [0, 1, 2, 3, 4]) {
+      const task = {
+        region,
+        front,
+        job: attacks ? ('raid' as const) : ('guard' as const),
+        faction: 'Crimson',
+        hour: 8,
+        ends: 14,
+        ours: 0,
+        theirs: 1,
+      } as const;
+      const named = (ours: number) => ({
+        at: region,
+        kind: 'conquest' as const,
+        day: 20813,
+        won: 0,
+        level,
+        cause: {
+          front,
+          sides: { ours: 'Crimson', theirs: 'Jovian', attacks, garrison: null, fleet: { ...task, ours } },
+        } as const,
+      });
+      const first = survey(named(0)),
+        next = survey(named(1));
+      assert.ok(first.kind === 'conquest' && next.kind === 'conquest');
+      assert.equal(first.plan.posts[2]?.holder, null);
+      assert.equal(first.plan.sides.fleet?.ours, 0);
+      assert.equal(next.plan.sides.fleet?.ours, 1);
+      assert.equal(next.plan.ground, first.plan.ground);
+      assert.equal(next.plan.posts, first.plan.posts);
+    }
+});

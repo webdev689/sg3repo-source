@@ -1,7 +1,7 @@
 // The way down from the transmat pads: the player stands on one and is ready for the mission that was locked in at the
 // galaxy console, and goes once everyone is. Online the room counts down for all of them; alone the page does.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
-import { type Planned, type Rally, siteAt } from '../../../shared/rooms/rally.ts';
+import { type Planned, type Rally, sameField, siteAt } from '../../../shared/rooms/rally.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { groundFor, survey } from '../mission/operations/missionAt.ts';
 import { landing } from '../mission/operations/landings.ts';
@@ -151,7 +151,7 @@ export class Departure {
         ? 'Nobody in your squad can go now. Check your crew.'
         : !planned || !locked
           ? 'The mission is being changed. The pads are closed.'
-          : same(this.named, planned)
+          : sameField(this.named, planned)
             ? ''
             : 'The mission changed. Look at it on the galaxy map.';
     if (!why) return;

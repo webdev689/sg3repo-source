@@ -161,3 +161,37 @@ test('the section order yields to contact, captures, incoming fire and imminent 
   const shell = { slot: 5, army: 'theirs', observer: 2, age: 1.4, x: 44, y: 12, z: 0, yaw: 0, seed: 1 } as const;
   assert.match(postLine({ ...at(50, state({ armour, directive })), works: [shell] })!.label, /Enemy artillery/);
 });
+
+test('a fleet relay follows post C through capture, extraction and a full watch without suppressing emergencies', () => {
+  const task = {
+    job: 'raid',
+    faction: 'Crimson',
+    region: 'nacre/east-pier',
+    front: 2,
+    hour: 6,
+    ends: 12,
+    ours: 1,
+    theirs: 0,
+  } as const;
+  const crew = (diff: Partial<ConquestState<unknown>> = {}) => at(-165, state({ t: 3, ...diff }));
+  const claimed = { posts: but(2, { holder: 'ours', hold: 1 }) };
+  assert.equal(postLine(crew(), task)?.label, 'Fleet raid · Take C');
+  assert.equal(postLine(crew(claimed), task)?.label, 'Fleet raid · Hold C');
+  assert.equal(
+    postLine(crew({ posts: but(2, { holder: 'theirs', hold: -1 }) }), { ...task, job: 'guard' })?.label,
+    'Fleet guard · Retake C',
+  );
+  assert.equal(postLine(crew({ armies: [army, { ...army, sweep: 0.4 }] }), task)?.label, 'They hold every post');
+  assert.equal(postLine(crew(), { ...task, ours: 2 }), undefined);
+  assert.equal(postLine(crew(), { ...task, faction: 'Jovian' }), undefined);
+  const orders = conquestOrders(crew(), 'E', 1, task);
+  assert.match(orders[2], /Fleet raid/);
+  assert.deepEqual(
+    orders[1],
+    conquestOrders(crew(), 'E', 1)[1],
+    'the marked post and its wrist row keep their positions',
+  );
+  const ready = { exit: { ...exit, phase: 'ready' as const }, won: 3 };
+  assert.match(conquestOrders(crew({ ...ready, ...claimed }), 'E', -1, task)[3], /Relay held/);
+  assert.match(conquestOrders(crew(ready), 'E', -1, task)[3], /Relay lost/);
+});

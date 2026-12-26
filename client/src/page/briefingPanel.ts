@@ -1,5 +1,7 @@
 // What the planning of a mission says: which it is, its jobs and how hard it is, and how near the enemy the squad
 // lands. The map beside it is `briefingMap.ts`'s, and the pads are `briefingSquad.ts`'s.
+import { RELAY_POST } from '../../../shared/rooms/rally.ts';
+import { CONTROL, MARKS, RUN_LIMIT } from '../../../shared/war/fleet.ts';
 import { difficultyLevels, hardestAt } from '../../../shared/crew/commanderCareer.ts';
 import type {
   BriefDrop,
@@ -154,6 +156,28 @@ export function frontPanel({ title, sides: [attack, defense], bar, left }: Brief
  <div class="brSides">${side(attack, 'Attacking', got)}${side(defense, 'Defending', leftOver)}</div></section>`;
 }
 
+/** A secondary order. Neither a hostile post nor an orbital contest changes who can choose a drop. */
+function fleetPanel({ fleet, posts, sides, blockade }: BriefMap): string {
+  if (blockade)
+    return `<section class="brFront brFleet"><div class="brBattle"><b>${text(blockade)} orbital blockade</b></div>
+    <p>Enemy ships block flank landings. Choose a friendly post.</p></section>`;
+  const relay = posts[RELAY_POST];
+  if (!fleet || !relay || !sides) return '';
+  const { ours, theirs, job, ends } = fleet;
+  const letter = text(relay.letter),
+    full = ours >= MARKS;
+  const task = job === 'raid' ? 'Raid the relay' : 'Guard the relay';
+  const closes = new Date(ends * 3600000).toISOString().slice(11, 16);
+  const how = full
+    ? 'Your fleet has all its marks. The ground battle still counts.'
+    : 'Hold post ' + letter + ' when you win, then extract for one mark.';
+  return `<section class="brFront brFleet">
+  <div class="brBattle"><b>${full ? 'Fleet order filled' : task + ' at ' + letter}</b><small>Ends ${closes} UTC</small></div>
+  <div class="brSides"><b>${text(sides.ours)} <strong>${ours}/${MARKS}</strong></b><b>${text(sides.theirs)} <strong>${theirs}/${MARKS}</strong></b></div>
+  <p>${how}</p><small>The side with more marks blocks enemy flanks for ${CONTROL}h. At ${MARKS}–${MARKS}, fewer extractions win. ${RUN_LIMIT} or more count alike.</small>
+  </section>`;
+}
+
 /** The field's two armies in the order of the tally, independent of who attacked. */
 function doctrinePanel({ ours, theirs }: NonNullable<BriefMap['sides']>): string {
   const ally = doctrine[ours],
@@ -228,7 +252,14 @@ export function ordersPanel(
     drop ? `<small class="brRange">${metres(between(drop, place))}</small>` : '';
   const posts = map?.posts.map((post, i) => {
     const { letter, name, holder } = post;
-    const whose = holder === 'ours' ? 'Your post' : holder === 'theirs' ? 'Enemy post' : 'Open post';
+    const order = map.fleet && map.fleet.ours < MARKS && i === RELAY_POST;
+    const whose = order
+      ? 'Fleet relay'
+      : holder === 'ours'
+        ? 'Your post'
+        : holder === 'theirs'
+          ? 'Enemy post'
+          : 'Open post';
     const said = `<i class="brPost" data-holder="${holder ?? 'none'}" aria-hidden="true"><b>${letter}</b></i><span><b>${text(name)}</b><small>${whose}</small></span>${range(post)}`;
     return `<li>${holder === 'ours' && leads ? button(`post:${i}`, said, `title="Land by post ${letter}"`) : `<div>${said}</div>`}</li>`;
   });
@@ -243,6 +274,7 @@ export function ordersPanel(
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
  <dl${map ? '' : ' data-wait'}>${map ? facts(map, war) : ''}</dl>
+ ${kind === 'conquest' && map?.kind === 'conquest' ? fleetPanel(map) : ''}
  ${kind === 'conquest' && map?.kind === 'conquest' && map.sides ? doctrinePanel(map.sides) : ''}
  ${map ? flankRow(map, leads, drop) : ''}
  <div class="brLine"><h3>${kind === 'conquest' ? 'Command posts' : 'Jobs'}</h3><i></i>${drop ? '<small>From landing</small>' : ''}</div><ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>

@@ -340,6 +340,21 @@ fn an_ally_brings_back_a_soldier_who_went_down_alone_while_a_revive_is_left() {
 }
 
 #[test]
+fn the_room_gets_the_flags_held_when_the_field_was_won() {
+    let mut run = begun();
+    run.muster(&Kits::default());
+    assert!(run.result_json().contains("\"heldPosts\":1,"));
+    change(&mut run, |fight, _| {
+        fight.posts[0] = Post::new(fight.posts[0].at, None);
+        fight.posts[2] = Post::new(fight.posts[2].at, Some(Side::Ours));
+        fight.armies[1].strength = 0.;
+    });
+    ticks(&mut run, 1, Held::default());
+    assert!(conquest(&run).won.is_some());
+    assert!(run.result_json().contains("\"heldPosts\":4,"));
+}
+
+#[test]
 fn what_lies_on_the_field_is_the_squads_to_take_home() {
     let mut run = begun();
     run.muster(&Kits::default());
