@@ -19,7 +19,7 @@ import { Keel } from '../mission/keel/keel.ts';
 import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle, Run } from '../mission/run.ts';
-import { loadAftermath } from '../mission/hostiles/aftermath.ts';
+import { followBlood, loadAftermath } from '../mission/hostiles/aftermath.ts';
 import { Arms, Crew, Hostiles } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
 import { loadTravel } from '../mission/crew/combat.ts';
@@ -104,17 +104,19 @@ export async function runGame(
   const timer = meter && GpuTimer.forDevice(device, (milliseconds) => meter.gpuTook(milliseconds));
   meter?.timeWith(timer);
   const stamps = () => timer?.writes();
+  const blood = platform.prefs?.blood !== false;
   const booted = Promise.all([
     renderer(device, () => layers.world, stamps),
     bootParts(),
     Keel.prepare(device, layers.bridge.format, stamps),
-    loadAftermath(platform.prefs?.blood !== false),
+    loadAftermath(blood),
   ]);
   const [world, [mission, poster]] = await booted.catch((error: unknown) => {
     const why = error instanceof Error ? error.message : String(error);
     platform.menus({ kind: 'loading', loading: { kind: 'failed', why } });
     throw error;
   });
+  followBlood(blood, 'Dorset');
 
   const bound = askedMission(platform.search);
   const place = placeOf(platform.search);

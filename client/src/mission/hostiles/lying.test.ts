@@ -28,7 +28,7 @@ globalThis.OffscreenCanvas = class {
   });
 } as unknown as typeof OffscreenCanvas;
 
-const { drawAftermath, loadAftermath } = await import('./aftermath.ts');
+const { drawAftermath, followBlood, loadAftermath } = await import('./aftermath.ts');
 const { drawSoldier, loadSoldiers, soldierDirection, soldierPose } = await import('./soldier.ts');
 const { boots } = await import('../scene/level.ts');
 const { entryPose } = await import('../scene/scare.ts');
@@ -50,6 +50,7 @@ mock.method(globalThis, 'fetch', (url: string) =>
   Promise.resolve(new Response(url === ranks ? unpainted(rankCells(3), 0) : unpainted(7824, joints))),
 );
 await loadAftermath(true);
+followBlood(true, 'Dorset');
 
 const pit = { x: 8, z: -112, radius: 2.3, depth: 0.26 };
 const pad = -101;
