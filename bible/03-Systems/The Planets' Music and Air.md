@@ -11,6 +11,7 @@ code:
   - client/src/platform/planetMusic.ts
   - client/src/page/soundThread.ts#soundThread
   - client/src/page/planetScore.ts#PlanetScore
+  - client/src/game/missionMood.ts#MissionMood
   - client/src/game/threatMusic.ts#ThreatMusic
   - client/src/game/airTrack.ts#AirTrack
   - client/src/game/jobTrack.ts#JobTrack
