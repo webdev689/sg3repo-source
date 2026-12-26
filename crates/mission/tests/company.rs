@@ -622,3 +622,32 @@ fn whoever_goes_down_lets_go_of_the_beacon_they_had_ready() {
     party.command(0, Command::Ordnance);
     assert!(party.run.seen_by(0, |run| run.support.flight.is_none()), "it went though nothing was chosen");
 }
+
+#[test]
+fn what_falls_on_a_mission_leaves_ammo_for_every_commander_with_a_finished_file() {
+    let mut party = Party::new(2, &[]);
+    for seat in 0..2 {
+        party.put(seat, [1.5 * seat as f64, 150.]);
+        party.run.seen_by(seat, |run| {
+            (run.player.yaw, run.player.pitch) = (0., 0.);
+            (run.profile.cleared, run.profile.save) = (true, Step::Orbit);
+            run.profile.armory = Loadout::new(Gun::Dorset, 0, 0);
+        });
+    }
+    for n in 0..120 {
+        let [across, along] = [n % 12, n / 12].map(f64::from);
+        let foe = party.run.spawn(Kind::Husk, across - 5.5, 126. + along, 0.);
+        let foe = &mut party.run.host[foe];
+        (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (9000 + n, 1., 1., 1., 1.);
+    }
+    assert!(throw(&mut party, 0, ARTILLERY));
+    party.ticks(4., &[]);
+    let felled = party.run.host.iter().filter(|foe| foe.hp <= 0.).count();
+    assert!(felled > 80, "{felled} fell of {}", party.run.host.len());
+    for seat in 0..2 {
+        let drops = party.view(seat).get("loot").and_then(|loot| loot.get("drops")).cloned();
+        let Some(Value::Array(drops)) = drops else { panic!("seat {seat} finds nothing") };
+        let ammo = |drop: &&Value| drop.get("kind").and_then(Value::text) == Some("ammo");
+        assert!(drops.iter().filter(ammo).count() > 0, "seat {seat}: {drops:?}");
+    }
+}
