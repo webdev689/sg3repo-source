@@ -180,11 +180,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
-- **Two guns drawn in code, a trial rifle and Barrage**, are on a private page on claude.ai with their source, and not
-  in the game ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner has set
-  the rifle's grip and its colours, which are Dorset's from here on ([[How Dorset's Guns Are Shaded]]), has approved its
-  aimed view and the hand's thumb, and has yet to choose its showpiece. It takes sights, barrels, grips, magazines,
-  colours and designs ([[A Gun Takes Its Parts in Slots]],
+- **Three guns drawn in code, a trial rifle, Barrage and Longwatch**, are in `tools/guns/` with the kit that draws them,
+  where ChatGPT improves them ([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]). They are not in the
+  game ([[Guns Drawn in Code Follow the Locked Guidelines]], [[How a Gun Is Drawn in Code]]). The owner and Claude
+  meanwhile work out how guns are going to change, which is not settled. A private page on claude.ai shows them. The
+  owner has set the rifle's grip and its colours, which are Dorset's from here on
+  ([[How Dorset's Guns Are Shaded]]), has approved its aimed view and the hand's thumb, and has yet to choose its
+  showpiece. It takes sights, barrels, grips, magazines, colours and designs ([[A Gun Takes Its Parts in Slots]],
   [[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]), and the page has a play area that runs the
   game's own rules and handling. Its ready view is the permanent one for every weapon
   ([[Every Weapon Is Seen From One Permanent View]]), and the owner has set the hand on the handguard and on the long
@@ -208,8 +210,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   set it ([[The Whole Arm Is Drawn, and Always Runs Off the Bottom]]), and Barrage has a reload after the owner's clip
   ([[Barrage's Reload Follows the Owner's Clip]]), all approved. On a screen wider than 16 to 9 the stock ends in a
   straight cut at the right in the reload, which is still to mend. Barrage's violet is one thin line
-  ([[Barrage's Violet Is One Thin Line]]). The next gun is the sniper, without a bipod: the owner likes its first look,
-  and its magazines, reload, aimed view and inventory picture are still to come.
+  ([[Barrage's Violet Is One Thin Line]]). For Longwatch, the sniper, the owner has approved the magazines and picked
+  the black cross in its scope. Its second reload, with no slap, and its inventory picture await the owner's eye
+  ([[Longwatch Is Drawn in Code, and Aims Through a Black Cross]]).
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. What was
   picked there is in ([[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]],
   [[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and the music is back to the
