@@ -1,19 +1,22 @@
-// A mission over open country: which 800 m of a region it is played on, and what is there. Its jobs stand at the
+// A mission over open country: which part of a region it is played on, and what is there. Its jobs stand at the
 // region's own places; the enemy's camps and posts are spaced as Helldivers 2 spaces its bases. Where the squad lands
 // is theirs to choose, on any ground a pad's light can set four soldiers down on.
 import { type Find, findsAt, pile } from '../../../../shared/missionPay.ts';
+import { FIELD_METRES } from '../../../../shared/rooms/rally.ts';
 import type { FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
-import { partsWithin, pitch, Samples } from './missionGround.ts';
+import { buildings, partsWithin, pitch, Samples, solids } from './missionGround.ts';
 import { orders } from './provinces.ts';
 import { landmarkNames, type Region } from './regions.ts';
 import { yardNames } from './townPlan.ts';
 
 /** How far a mission reaches from its middle, metres. */
-export const radius = 400;
+export const radius = FIELD_METRES / 2;
 /** The squad goes no further than this, inside the ground the rules are given. */
 export const edge = radius - 6;
+/** The most candidate circles either planner surveys at full resolution. */
+export const surveyLimit = 12;
 
 export interface Spot extends XZ {
   readonly name: string;
@@ -93,7 +96,9 @@ const sideways = [
 ] as const;
 
 /** Why nobody lands at a point. */
+type Obstruction = 'Machine on pad' | 'Nest on pad';
 export type Refusal =
+  | Obstruction
   | 'Past the edge'
   | 'Open water'
   | 'Open lava'
@@ -110,6 +115,8 @@ export class OpenGround extends Samples {
   readonly room: Uint8Array;
   /** Where something solid stands between two samples: 1 is on the way to the next one east, 2 to the next south. */
   private readonly parted: Uint8Array;
+  /** Sites placed by Sortie::read after the terrain was surveyed. */
+  private readonly occupied = new Map<number, Obstruction>();
 
   constructor(region: Region, centre: XZ, parts: readonly FieldPart[]) {
     super(region, centre, radius);
@@ -175,16 +182,29 @@ export class OpenGround extends Samples {
   }
   /** Marks what can be reached from a sample, and says how much that is. `mark` takes the place of `from`. */
   flood(start: number, from: number, mark: number, room = this.room) {
-    const queue = [start];
+    // Keep only the two active fronts. A kilometre of level ground can visit over 180,000 samples.
+    let front = [start],
+      next: number[] = [],
+      size = 0;
     room[start] = mark;
-    for (const id of queue)
-      for (const [i, j] of sideways) {
-        const next = this.step(id, i, j);
-        if (next < 0 || room[next] !== from || !this.clear(id, i, j)) continue;
-        room[next] = mark;
-        queue.push(next);
-      }
-    return queue.length;
+    while (front.length) {
+      size += front.length;
+      for (const id of front)
+        for (const [i, j] of sideways) {
+          const neighbor = this.step(id, i, j);
+          if (neighbor < 0 || room[neighbor] !== from || !this.clear(id, i, j)) continue;
+          room[neighbor] = mark;
+          next.push(neighbor);
+        }
+      front.length = 0;
+      [front, next] = [next, front];
+    }
+    return size;
+  }
+  /** Keep the whole landing pad clear of a machine or a nest without hiding the objective from the map. */
+  reserve(at: XZ, reason: Obstruction) {
+    const id = this.near(at);
+    for (const [i, j] of round) this.occupied.set(this.step(id, i, j), reason);
   }
   /** Whether there is flat, clear ground right round a sample, whether or not anyone can get there. */
   flat(id: number) {
@@ -203,6 +223,8 @@ export class OpenGround extends Samples {
     if (this.shut[id] === 2) return this.region.province.terrain === 'cinder' ? 'Open lava' : 'Open water';
     if (this.shut[id] === 1) return 'Mountainside';
     if (!this.room[id]) return 'No room to land';
+    const obstruction = this.occupied.get(id);
+    if (obstruction) return obstruction;
     if (this.room[id] !== 2) return 'No way in';
     if (this.heights[id]! > top + above) return 'Too high';
     if (this.flat(id)) return undefined;
@@ -238,7 +260,7 @@ function placesOf({ sites, landmarks, outskirts }: Region, centre: XZ, far: numb
   return found;
 }
 
-/** The 800 m circles of a region with the most ground to walk, of those with a place for every job, best first. */
+/** The circles of a region with the most ground to walk, of those with a place for every job, best first. */
 export function circles(region: Region, r: () => number): XZ[] {
   const grain = 24,
     count = Math.floor(region.radius / grain),
@@ -265,7 +287,9 @@ export function circles(region: Region, r: () => number): XZ[] {
       for (const on of under) open += walks[middle + on]!;
       found.push({ at: { x, z }, open: open / under.length, places: placesOf(region, { x, z }, edge - 40).length });
     }
-  const enough = Math.min(5, Math.max(...found.map(({ places }) => places))),
+  // One landmark-rich circle can be cut in two by lava. Leave the planners a full set of alternatives.
+  const byPlaces = found.map(({ places }) => places).sort((a, b) => b - a),
+    enough = Math.min(5, byPlaces[Math.min(surveyLimit, byPlaces.length) - 1]!),
     fit = found.filter(({ places }) => places >= enough),
     best = Math.max(...fit.map(({ open }) => open));
   // Any circle close to the best will do, so that one region holds more than one mission.
@@ -280,7 +304,7 @@ export function planSortie(region: Region, seed: number, difficulty: number): So
   const r = random(seed ^ region.seed ^ (difficulty * 0x9e37) ^ 0x5a17),
     all = camped(difficulty);
   let fullest: SortiePlan | undefined;
-  for (const centre of circles(region, r).slice(0, 12)) {
+  for (const centre of circles(region, r).slice(0, surveyLimit)) {
     const plan = fill(region, centre, difficulty, r);
     if (!plan || (fullest && camped(plan) <= camped(fullest))) continue;
     fullest = plan;
@@ -298,8 +322,11 @@ const camped = (of: Pick<SortiePlan, 'camps'> | number) =>
 /** A circle's ground with what stands on it, and all of it a squad could come down on, a few metres apart; nothing
  *  where too little of it can be walked. */
 export function openGround(region: Region, centre: XZ) {
-  const parts = partsWithin(region, centre, radius + 8, (at) => distance(at, centre) < radius + 8),
-    ground = new OpenGround(region, centre, parts);
+  const parts = partsWithin(region, centre, radius + 8, (at) => distance(at, centre) < radius + 8);
+  // Keep whole buildings. A dense candidate that cannot be sent to the rules gives way to the next circle.
+  const groups = new Set(parts.flatMap((part) => (part.built ? [part.built.of] : []))).size;
+  if (parts.length > solids || groups > buildings) return undefined;
+  const ground = new OpenGround(region, centre, parts);
   // Water or a cliff can part a circle: the mission's is the widest part of it.
   let [widest, most] = [-1, 0];
   for (let id = 0; id < ground.room.length; id++) {
@@ -318,14 +345,19 @@ export function openGround(region: Region, centre: XZ) {
       if (ground.room[id] === 2 && distance(ground.place(id), centre) < edge - 24 && ground.flat(id))
         stands.push(ground.place(id));
     }
-  return { parts, ground, stands };
+  return { parts, ground, stands, groups };
 }
 
 /** The nearest of `stands` to a point, between `from` and `to` metres of it. */
-export const beside = (stands: readonly XZ[], at: XZ, from: number, to: number) =>
-  stands
-    .filter((spot) => distance(spot, at) >= from - 4 && distance(spot, at) <= to)
-    .reduce<XZ | undefined>((a, b) => (a && distance(a, at) <= distance(b, at) ? a : b), undefined);
+export function beside(stands: readonly XZ[], at: XZ, from: number, to: number) {
+  let best: XZ | undefined,
+    least = Infinity;
+  for (const spot of stands) {
+    const far = distance(spot, at);
+    if (far >= from - 4 && far <= to && far < least) [best, least] = [spot, far];
+  }
+  return best;
+}
 
 /** Ground beside each of a circle's own places, no two of them close together. */
 export function spotsOf(region: Region, centre: XZ, stands: readonly XZ[], r: () => number): Spot[] {
@@ -397,6 +429,9 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
       for (let one = 0; one < count; one++) camp(size);
     if (camps.length > fullest.length) fullest = camps;
   }
+  // Sortie::read adds one solid for the machine and one for every nest. The case needs a second camp.
+  if (fullest.length < 2 || parts.length + 1 + fullest.reduce((sum, camp) => sum + camp.nests.length, 0) > solids)
+    return undefined;
   [camps, free] = [fullest, shuffled(stands, r)];
   // Supplies lie at the places no job is at, and every other post stands over some.
   const stores: XZ[] = [];
@@ -413,6 +448,8 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
     // The first of the strongest that no job sends the squad to.
     best = camps.slice(1).reduce((one, other) => (campRadius[other.size] > campRadius[one.size] ? other : one)),
     things = [...spots, ...camps.flatMap(({ nests }) => nests), ...stores];
+  ground.reserve(machine!, 'Machine on pad');
+  for (const camp of camps) for (const nest of camp.nests) ground.reserve(nest, 'Nest on pad');
   // Somebody holds each place of the other two jobs from the start.
   const garrisons = work.map(({ x, z }): Camp => ({ size: 'post', nests: [], x, z }));
   return {
@@ -483,20 +520,37 @@ export interface Drop extends XZ {
 const topOf = ({ ground, jobs, exit }: SortiePlan) =>
   Math.max(...[...jobs, exit].map((spot) => ground.heights[ground.near(spot)]!));
 
+/** Start in the nearest column, then walk out in both directions on each row. Once a pad fits,
+ *  farther points on that side cannot improve it. Break exact ties in the survey order. */
+function nearestPad(ground: OpenGround, asked: XZ, top: number) {
+  const { side, north, west, room } = ground,
+    column = Math.max(0, Math.min(side - 1, Math.ceil((asked.x - west) / pitch - 0.5)));
+  let best = -1,
+    least = Infinity;
+  for (let j = 0; j < side; j++) {
+    const dz = north + j * pitch - asked.z;
+    if (dz * dz > least) continue;
+    for (const dir of [-1, 1])
+      for (let i = dir < 0 ? column : column + 1; i >= 0 && i < side; i += dir) {
+        const dx = west + i * pitch - asked.x,
+          far = dx * dx + dz * dz,
+          id = j * side + i;
+        if (far > least || (far === least && id >= best)) break;
+        if (room[id] !== 2 || ground.refuses(id, top)) continue;
+        [best, least] = [id, far];
+        break;
+      }
+  }
+  return best;
+}
+
 /** The nearest ground to a point that a squad can come down on. */
 export function dropAt(plan: SortiePlan, asked: XZ): Drop {
   const { ground, camps } = plan,
     top = topOf(plan),
     why = ground.refuses(ground.near(asked), top);
-  let [best, least] = [-1, Infinity];
-  if (!why) best = ground.near(asked);
-  else
-    for (let id = 0; id < ground.room.length; id++) {
-      if (ground.room[id] !== 2) continue;
-      const far = distance(ground.place(id), asked);
-      if (far < least && !ground.refuses(id, top)) [best, least] = [id, far];
-    }
-  // The plan's own places can all be landed on, so there is always one.
+  const best = why ? nearestPad(ground, asked, top) : ground.near(asked);
+  // Extraction is always a flat, connected pad well clear of camps and machinery.
   const at = ground.place(best),
     gaps = camps.map((other) => distance(other, at)),
     near = Math.min(...gaps);

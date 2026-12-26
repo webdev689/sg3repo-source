@@ -115,7 +115,7 @@ function openBriefing(
     /** The player has a say in where the squad lands: they pick it, or mark it for whoever does. */
     lands = () => !drop?.fixed && (leads() || !!company?.plan);
 
-  const { paint, stop } = mapView(
+  const { paint, stop, pinAt } = mapView(
     canvas,
     () => map && drop && { map, drop, aim: ready ? aim : undefined, job: lit, marks: marksOf(company) },
   );
@@ -246,9 +246,9 @@ function openBriefing(
   }
   /** Lands the squad at `spot`, or at the mark somebody has there; one who does not choose marks it, or takes back the
    *  mark they have there. */
-  function land(spot: { x: number; z: number }) {
+  function land(spot: { x: number; z: number }, exact = false) {
     if (!ready || !map || !lands()) return;
-    const near = nearMark(marksOf(company), spot, map.reach);
+    const near = exact && leads() ? undefined : nearMark(marksOf(company), spot, map.reach);
     if (leads()) {
       const { x, z } = near ?? spot;
       locked = false;
@@ -292,8 +292,8 @@ function openBriefing(
       else if (what === 'step') turn(n);
       else if (what === 'kind') pick(which as MissionKind, level);
       else if (what === 'level') pick(kind, n);
-      else if (what === 'job' && map) land(map.jobs[n]!);
-      else if (what === 'post' && map) land(map.posts[n]!);
+      else if (what === 'job' && map) land(map.jobs[n]!, true);
+      else if (what === 'post' && map) land(map.posts[n]!, true);
       else if (what === 'mark') land(company!.mates[n]!.mark!);
       else if (what === 'unmark') ask({ action: 'unmark' });
       else if (what === 'pad' || what === 'who') stand(what === 'pad' ? { ...mine(), chosen: n } : put(mine(), which!));
@@ -308,7 +308,9 @@ function openBriefing(
   /** The point of the ground under the pointer. */
   const under = ({ clientX, clientY }: PointerEvent) => {
     const { left, top, width } = canvas.getBoundingClientRect();
-    return onMap(map!, width).ground(clientX - left, clientY - top);
+    const x = clientX - left,
+      y = clientY - top;
+    return pinAt(x, y, width) ?? onMap(map!, width).ground(x, y);
   };
   const open = () => ready && map && lands();
   function aimAt({ x, z }: { x: number; z: number }) {

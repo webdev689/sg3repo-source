@@ -5,6 +5,7 @@ import type { FieldG, Picture } from '../render/g.ts';
 import { groundTile, paintField } from './ecology.ts';
 import { flightGround } from './flightGround.ts';
 import { groundFor, survey } from './missionAt.ts';
+import { pitch } from './missionGround.ts';
 import { siteFrame } from './siteKit.ts';
 
 test('the flight survey carries the actual peaks and aerials beyond the Chain Ridge command posts', () => {
@@ -20,7 +21,7 @@ test('the flight survey carries the actual peaks and aerials beyond the Chain Ri
   assert.ok(made.kind === 'conquest');
   const { region, land } = groundFor(made, null);
   const { west, north, heights } = made.plan.ground;
-  const high = peaksOf(land, west, north);
+  const high = peaksOf(land, west, north, (made.plan.ground.side - 1) * pitch);
 
   // On the original departure this ridge was outside the playable survey. The summit inside it exceeds i16 cm.
   assert.ok(region.height(252, -292) > 380 && high(252, -292) >= region.height(252, -292));
@@ -42,11 +43,11 @@ test('the flight survey carries the actual peaks and aerials beyond the Chain Ri
   assert.equal(sky[33 * 66 + 32 + 2 + 29], 812);
 });
 
-function peaksOf(land: Uint8Array, west: number, north: number) {
+function peaksOf(land: Uint8Array, west: number, north: number, span: number) {
   const left = Math.floor(west / 16) * 16 - 512,
     top = Math.floor(north / 16) * 16 - 512,
-    w = Math.ceil((west + 800 + 512 - left) / 16),
-    h = Math.ceil((north + 800 + 512 - top) / 16);
+    w = Math.ceil((west + span + 512 - left) / 16),
+    h = Math.ceil((north + span + 512 - top) / 16);
   const start = land.length - w * h * 2;
   assert.equal(new TextDecoder().decode(land.subarray(start - 4, start)), 'AIR1');
   const view = new DataView(land.buffer, land.byteOffset + start, w * h * 2);
@@ -65,7 +66,7 @@ test('the flight grid covers the seeded tree crowns and inclined crystal tips in
       assert.ok(made.kind === 'open');
       const { west, north } = made.plan.ground;
       const { land, region } = groundFor(made, null);
-      const high = peaksOf(land, west, north);
+      const high = peaksOf(land, west, north, (made.plan.ground.side - 1) * pitch);
       let checked = 0;
       const check = (x: number, y: number, z: number) => {
         if (y <= region.height(x, z) + 15) return;

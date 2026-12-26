@@ -77,10 +77,12 @@ ${rarityStyle}
 #briefing #brRead dd{margin-top:.16em}
 #briefing .brTone b{display:block;color:var(--tone);font:1.5em/1.05 var(--title);letter-spacing:.02em}
 #briefing .brTone small{color:var(--text)}
-/* Do not resize the map under the pointer when terrain pushes a landing aside. */
-@media(min-aspect-ratio:1/1){
- #briefing #brRead{position:relative}
- #briefing .brMoved{position:absolute;bottom:calc(100% + .9em);left:.45em;padding:.4em .65em;background:#081524f2;border-left:2px solid var(--gold);pointer-events:none}
+/* Keep the correction below the map, with the same space for it before and after a press. */
+@media(aspect-ratio > 1/1){
+ #briefing #brRead{position:relative;padding-bottom:1.15em}
+ #briefing #brRead :is(.brTone,dl div){padding-block:.16em}
+ #briefing #brRead dd{margin-top:0}
+ #briefing #brRead .brMoved{position:absolute;bottom:.08em;left:.65em;right:.65em;color:var(--gold);font:.91em/1.1 Space,sans-serif}
 }
 #briefing #brOrders{display:flex;flex-direction:column;gap:.54em;overflow:auto;scroll-padding-block:.6em;overscroll-behavior:contain;padding:var(--p);border:1px solid;border-color:var(--edge);background:linear-gradient(125deg,#132536,#0d1927);box-shadow:var(--raised)}
 #briefing #brOrders>*{flex:none}

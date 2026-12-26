@@ -11,6 +11,9 @@ import type { Region } from './regions.ts';
 import { structures, type Standing } from './structures.ts';
 
 const form = 2;
+/** Packet limits shared by all fieldworks, as land.rs reads them. */
+export const solids = 4096,
+  buildings = 1024;
 /** Metres between two samples of the ground: a creature's way round a corner needs them this near. */
 export const pitch = 2;
 /** Water deeper than this, metres, is not walked through. */
@@ -31,11 +34,22 @@ export interface MissionGround {
 
 /** Little-endian numbers, one after another. */
 export class Bytes {
-  private readonly bytes: number[] = [];
+  // A dense city's thousands of solids used to allocate one JavaScript number per byte.
+  private bytes = new Uint8Array(512);
+  private length = 0;
+  private reserve(count: number) {
+    if (this.length + count <= this.bytes.length) return;
+    const next = new Uint8Array(Math.max(this.length + count, 2 * this.bytes.length));
+    next.set(this.bytes);
+    this.bytes = next;
+  }
   /** Whole numbers of four bytes. */
   whole(...values: number[]) {
-    for (const value of values)
-      for (let shift = 0; shift < 32; shift += 8) this.bytes.push((Math.round(value) >> shift) & 255);
+    this.reserve(4 * values.length);
+    for (const value of values) {
+      const word = Math.round(value);
+      for (let shift = 0; shift < 32; shift += 8) this.bytes[this.length++] = word >> shift;
+    }
     return this;
   }
   metres(...values: number[]) {
@@ -55,13 +69,16 @@ export class Bytes {
   }
   centimetres(metres: number) {
     const value = Math.max(-32768, Math.min(32767, Math.round(metres * 100)));
-    this.bytes.push(value & 255, (value >> 8) & 255);
+    this.reserve(2);
+    this.bytes[this.length++] = value;
+    this.bytes[this.length++] = value >> 8;
   }
   byte(value: number) {
-    this.bytes.push(value);
+    this.reserve(1);
+    this.bytes[this.length++] = value;
   }
   done() {
-    return Uint8Array.from(this.bytes);
+    return this.bytes.slice(0, this.length);
   }
 }
 

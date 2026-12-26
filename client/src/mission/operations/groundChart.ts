@@ -121,7 +121,7 @@ export function groundChart(ground: Samples, within: Within, parts: readonly Fie
   pen.fillStyle = built;
   for (const part of parts) {
     const { x, z, w, d, yaw, id } = part;
-    // A map of 800 m has no use for a fence post or a boulder, nor for what a building will leave if it falls.
+    // The overview has no use for a fence post or a boulder, nor for what a building will leave if it falls.
     if (!standsWhole(part) || id.startsWith('rock') || Math.max(w, d) < 2) continue;
     const [cos, sin] = [Math.cos(yaw) * scale, Math.sin(yaw) * scale];
     pen.setTransform(cos, -sin, sin, cos, (x - ground.west) * scale, (z - ground.north) * scale);

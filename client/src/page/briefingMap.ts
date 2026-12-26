@@ -21,8 +21,9 @@ const night = '#06121e',
 export const sees = 30,
   hears = 48;
 
-/** Whether the squad lands far enough from the point asked for to say so: the ground is known every 4 m. */
-export const shifted = ({ why, moved }: BriefDrop) => !!why && moved >= 8;
+/** A blocked objective is worth explaining even if a clear pad is only a few metres away. */
+export const shifted = ({ why, moved }: BriefDrop) =>
+  !!why && (moved >= 8 || (moved >= 0.5 && (why === 'Machine on pad' || why === 'Nest on pad')));
 
 /** Where a point of the ground is on a map `size` pixels across, and back. */
 export function onMap({ middle, reach }: Pick<BriefMap, 'middle' | 'reach'>, size: number) {
@@ -83,14 +84,22 @@ function landMark(pen: Pen, x: number, y: number, k: number, ink: string = ice) 
       1.8 * k,
     );
 }
-/** Where one of the Company would land: a pin with their initial, and their name beside it, toward the map's middle. */
-export function mateMark(pen: Pen, x: number, y: number, { name, yours }: Pick<Mark, 'name' | 'yours'>, k: number) {
+/** A Company pin points at the requested ground even if its head had to move away from a label or a map edge. */
+export function mateMark(
+  pen: Pen,
+  tipX: number,
+  tipY: number,
+  { name, yours }: Pick<Mark, 'name' | 'yours'>,
+  k: number,
+  { x, y: top } = { x: tipX, y: tipY - 15 * k },
+  fits?: (left: number, right: number) => boolean,
+) {
   const ink = yours ? kit.gold : paper,
-    top = y - 15 * k;
+    angle = Math.atan2(tipY - top, tipX - x),
+    length = Math.min(11 * k, Math.hypot(tipY - top, tipX - x));
   pen.beginPath();
-  pen.moveTo(x, y);
-  pen.lineTo(x - 5 * k, top + 5 * k);
-  pen.arc(x, top, 7.5 * k, Math.PI * 0.75, Math.PI * 0.25);
+  pen.moveTo(x + Math.cos(angle) * length, top + Math.sin(angle) * length);
+  pen.arc(x, top, 7.5 * k, angle + Math.PI / 4, angle - Math.PI / 4);
   pen.closePath();
   pen.fillStyle = night;
   pen.fill();
@@ -105,9 +114,11 @@ export function mateMark(pen: Pen, x: number, y: number, { name, yours }: Pick<M
   pen.font = `500 ${10 * k}px DM, monospace`;
   const right = x > pen.canvas.width / 2,
     beside = x + (right ? -11 : 11) * k,
-    room = right ? beside : pen.canvas.width - beside;
+    room = right ? beside : pen.canvas.width - beside,
+    width = pen.measureText(name).width;
   // Leave the initial alone when the name would run into the compass, the scale or the canvas edge.
-  if (pen.measureText(name).width + 24 * k > room) return;
+  if (width + 24 * k > room || fits?.(right ? beside - width : beside, right ? beside : beside + width) === false)
+    return;
   pen.textAlign = right ? 'right' : 'left';
   pen.lineWidth = 3 * k;
   pen.strokeStyle = night;
@@ -183,9 +194,65 @@ export interface Shown {
   readonly marks?: readonly Mark[];
 }
 
-/** How near a mark a press takes it, metres of a map that shows `reach` from its middle. */
-export const nearMark = (marks: readonly Mark[], { x, z }: Point, reach: number) =>
-  marks.find((mark) => Math.hypot(mark.x - x, mark.z - z) < reach * 0.045);
+/** A pair of nearby marks can share a hit area. Take the nearer, preferring one's own on the same spot. */
+export function nearMark(marks: readonly Mark[], { x, z }: Point, reach: number) {
+  let best: Mark | undefined,
+    nearest = reach * 0.045;
+  for (const mark of marks) {
+    const gap = Math.hypot(mark.x - x, mark.z - z);
+    if (gap < nearest || (gap === nearest && mark.yours && best)) [best, nearest] = [mark, gap];
+  }
+  return best;
+}
+
+/** The landing and the Company's initials share the open space around the map's fixed marks. */
+function labels(map: BriefMap, drop: BriefDrop, marks: readonly Mark[], size: number, k: number) {
+  const { across, down } = onMap(map, size);
+  const taken: { x: number; y: number; radius: number }[] = [];
+  const keep = ({ x, z }: Point, radius: number) => taken.push({ x: across(x), y: down(z), radius: radius * k });
+  keep(map.exit, 8);
+  for (const post of map.posts) keep(post, 14);
+  for (const job of map.jobs) {
+    keep(job, 12);
+    if (job.task === 'carry') keep(job.to, 7);
+  }
+  for (const camp of map.camps) if (camp.size !== 'job') keep(camp, camp.size === 'post' ? 5 : 10);
+
+  function place(originX: number, originY: number, radius: number) {
+    const inside = (other: number) => Math.min(size - radius, Math.max(radius, other));
+    // Look outwards from the real spot, in screen pixels. The field and its touch coordinates stay put.
+    for (let gap = 0; gap <= 64; gap += 4)
+      for (let n = 0; n < (gap ? 16 : 1); n++) {
+        const a = (n * Math.PI) / 8,
+          x = inside(originX + Math.sin(a) * gap * k),
+          y = inside(originY - Math.cos(a) * gap * k);
+        if (taken.some((other) => (other.x - x) ** 2 + (other.y - y) ** 2 < (radius + other.radius) ** 2)) continue;
+        const spot = { x, y, radius };
+        taken.push(spot);
+        return spot;
+      }
+    return { x: inside(originX), y: inside(originY), radius };
+  }
+  const land = place(across(drop.x), down(drop.z), 13 * k);
+  for (const mark of marks) keep(mark, 4);
+  const pins = marks.map((mark) => ({ mark, head: place(across(mark.x), down(mark.z) - 16.5 * k, 10 * k) }));
+  const names: { left: number; right: number; y: number }[] = [];
+  function fits(y: number, left: number, right: number) {
+    if (
+      taken.some(
+        (other) =>
+          Math.abs(y - other.y) < other.radius + 7 * k &&
+          left < other.x + other.radius &&
+          right > other.x - other.radius,
+      )
+    )
+      return false;
+    if (names.some((other) => Math.abs(y - other.y) < 14 * k && left < other.right && right > other.left)) return false;
+    names.push({ y, left, right });
+    return true;
+  }
+  return { land, pins, fits };
+}
 
 /** Paints the map `size` pixels across, `dense` of them to one of the page's. */
 export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Shown, size: number, dense: number) {
@@ -193,7 +260,8 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     { scale, across, down } = onMap(map, size),
     // The marks keep to a size that can be read, and shrink a little on a small map.
     k = dense * Math.max(0.78, Math.min(1.5, size / dense / 560)),
-    mid = size / 2;
+    mid = size / 2,
+    { land, pins, fits } = labels(map, drop, marks, size, k);
   pen.clearRect(0, 0, size, size);
   pen.save();
   if (kind !== 'hold') {
@@ -250,6 +318,33 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     if (camp && spot.near! < 170)
       ring(pen, across(camp.x), down(camp.z), (camp.reach + sees) * scale, `${warn}b0`, 1.2 * dense, [4 * k, 4 * k]);
   }
+  const [x, y] = [across(drop.x), down(drop.z)];
+  if (shifted(drop)) moved(pen, across(drop.asked.x), down(drop.asked.z), x, y, k);
+  if (land.x !== x || land.y !== y) {
+    line(
+      pen,
+      [
+        [x, y],
+        [land.x, land.y],
+      ],
+      ice,
+      1.6 * k,
+    );
+    ring(pen, x, y, 2 * k, ice, 2 * k);
+  }
+  // Several players can pick one landing. Keep their stems behind every initial.
+  for (const { mark, head } of pins)
+    line(
+      pen,
+      [
+        [across(mark.x), down(mark.z)],
+        [head.x, head.y],
+      ],
+      mark.yours ? kit.gold : paper,
+      1.4 * k,
+    );
+  for (const { mark, head } of pins)
+    mateMark(pen, across(mark.x), down(mark.z), mark, k * 1.1, head, (left, right) => fits(head.y, left, right));
   for (const camp of camps) campMark(pen, across(camp.x), down(camp.z), camp, k);
   for (const { x, z, turn, inner } of gates) gateMark(pen, across(x), down(z), turn, inner, 6 * scale, k);
   exitMark(pen, across(exit.x), down(exit.z), k);
@@ -270,22 +365,7 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
   for (const [n, job] of jobs.entries())
     jobMark(pen, across(job.x), down(job.z), String(n + 1), n === lit ? k * 1.25 : k, n === lit);
 
-  let [landX, landY] = [across(drop.x), down(drop.z)];
-  // Keep the job number or command post letter readable beside the landing.
-  for (const { x, z } of posts.length ? posts : jobs) {
-    const [aside, below] = [landX - across(x), landY - down(z)],
-      far = Math.hypot(aside, below);
-    if (!far) {
-      landY += 22 * k;
-      continue;
-    }
-    if (far >= 22 * k) continue;
-    const out = (22 * k) / far - 1;
-    [landX, landY] = [landX + aside * out, landY + below * out];
-  }
-  if (shifted(drop)) moved(pen, across(drop.asked.x), down(drop.asked.z), landX, landY, k);
-  landMark(pen, landX, landY, k * 1.2);
-  for (const mark of marks) mateMark(pen, across(mark.x), down(mark.z), mark, k * 1.1);
+  landMark(pen, land.x, land.y, k * 1.2);
   if (aim) {
     const [x, y] = [across(aim.x), down(aim.z)];
     if (shifted(aim)) moved(pen, across(aim.asked.x), down(aim.asked.z), x, y, k);
@@ -319,6 +399,7 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
   pen.fillStyle = paper;
   pen.textAlign = 'left';
   pen.fillText(`${step} m`, 2 * k, base - 9 * k);
+  return pins;
 }
 
 /** A cross on the point asked for, and a line of dots to where the squad comes down in place of it. */
@@ -350,6 +431,7 @@ export function keyMark(pen: Pen, mark: string) {
 /** Paints on `canvas` what is `shown` now, once a frame at most whatever moved, and again as its size changes. */
 export function mapView(canvas: HTMLCanvasElement, shown: () => Parameters<typeof paintMap>[1] | undefined) {
   let due = 0;
+  let pins: ReturnType<typeof paintMap> = [];
   function paint() {
     due ||= requestAnimationFrame(() => {
       due = 0;
@@ -359,13 +441,18 @@ export function mapView(canvas: HTMLCanvasElement, shown: () => Parameters<typeo
         scene = shown();
       if (!pen || !scene || !size) return;
       if (canvas.width !== size) canvas.width = canvas.height = size;
-      paintMap(pen, scene, size, dense);
+      pins = paintMap(pen, scene, size, dense);
     });
   }
   const resized = new ResizeObserver(paint);
   resized.observe(canvas);
   return {
     paint,
+    /** The initial can be several metres from its tip. A press on either must pick the same landing. */
+    pinAt(this: void, left: number, top: number, width: number) {
+      const ratio = canvas.width / width;
+      return pins.find(({ head }) => Math.hypot(left * ratio - head.x, top * ratio - head.y) <= head.radius)?.mark;
+    },
     stop: () => {
       resized.disconnect();
       cancelAnimationFrame(due);

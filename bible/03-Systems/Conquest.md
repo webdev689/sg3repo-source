@@ -210,7 +210,14 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
 ## The ground
 
 `planConquest(region, seed, level, sides)` finds five places of a region's own to fight over, 95 m apart or more, in a
-line from one side's end to the other's, with ground nobody holds in the middle.
+line from one side's end to the other's, with ground nobody holds in the middle. It uses the same field size as
+open [[Operations]] and favours a span of half that width between home posts. The planner prefers a vehicle route
+reaching at least three posts and keeps the first connected infantry layout if no surveyed route fits.
+Rounding a turn must leave both segments on drivable ground, at least 7 m from flags and extraction.
+When subdividing a route would exceed the 400-point limit, the planner checks the original bends instead.
+A reserve Meerkat can use a road end as its home approach only within 34 m of the home post. Shorter roads
+still serve the posts they reach. The army keeps its usual checks for a safe alternative landing.
+
 The outposts use the two Foundries' paint and insignia.
 A bunker has a firing slit, a vehicle bay has two open ends, and field offices, relays and freight divide the
 approaches. The seed and free ground determine which structures fit. Cover, clearance, navigation, shadows and

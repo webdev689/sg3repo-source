@@ -1,6 +1,6 @@
 import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.ts';
 import { yardPlan } from './yardPlan.ts';
-import { fieldPlan, fieldView, scan } from './fieldPlan.ts';
+import { fieldPin, fieldPlan, fieldView, scan } from './fieldPlan.ts';
 import { heading } from './compass.ts';
 import { orders, type Stop } from './watchOrders.ts';
 import { rescueStep } from './rescueGuide.ts';
@@ -220,7 +220,11 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     }
   stops.forEach((s, i) => {
     if (!s.done && !s.path.length) return;
-    const { x, y, angle } = pin(project, [p.x, p.z], s.done ? [[s.x, s.z]] : s.path);
+    // A path can brush the rim and return to the middle. Only the close view needs a continuation arrow.
+    const { x, y, angle } =
+      field?.chart && !run.hold && !w.zoom
+        ? fieldPin(project, s)
+        : pin(project, [p.x, p.z], s.done ? [[s.x, s.z]] : s.path);
     if (angle !== undefined) {
       // Only the followed route gets a continuation arrow. Two separate
       // stops often share one narrow doorway and would overlap here.
@@ -253,7 +257,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       w.pins.push({ x: mapX + (x - 60) * fit, y: mapY + (y - 74) * fit, key: i === 0 ? 'focusA' : 'focusB' });
   });
   ctx.save();
-  ctx.translate(across(p.x), down(p.z));
+  ctx.translate(px, py);
   ctx.rotate(p.yaw);
   const fov = ctx.createRadialGradient(0, 0, 0, 0, 0, 52);
   fov.addColorStop(0, '#b9f8ff65');
@@ -263,6 +267,12 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
   ctx.moveTo(0, 0);
   ctx.arc(0, 0, 52, -2.2, -0.94);
   ctx.fill();
+  ctx.restore();
+  // The cone ends at the map edge. Keep the whole heading arrow on the glass even at the north or south rim.
+  ctx.restore();
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.rotate(p.yaw);
   ctx.beginPath();
   ctx.moveTo(0, -9);
   ctx.lineTo(6, 6);
@@ -274,7 +284,6 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
   ctx.stroke();
   ctx.fillStyle = white;
   ctx.fill();
-  ctx.restore();
   ctx.restore();
   if (w.zoom) {
     // The position readout carries the native third-person pose. The arrow stays
