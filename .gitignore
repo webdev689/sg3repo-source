@@ -17,6 +17,10 @@ __pycache__/
 # What the TypeScript tools install and make, and Wrangler's local databases and builds.
 node_modules/
 /dist/
+# The guns drawn in code: their built pictures, what the checks draw, and the play area with the game's art.
+/tools/guns/out/
+/tools/guns/page/guns/
+/tools/guns/page/range/
 # The desktop app's build: the shell written out for Electron, its icon and its installers.
 desktop/out/
 .wrangler/
