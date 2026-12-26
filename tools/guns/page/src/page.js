@@ -31,7 +31,7 @@
     ground = 1,
     near = false,
     fit = {
-      gun: Math.max(0, NAMES.indexOf('furrow')),
+      gun: Math.max(0, NAMES.indexOf('thresher')),
       sight: 0,
       barrel: 0,
       grip: 0,
@@ -44,7 +44,7 @@
     foundry = () => maker(model()),
     thermal = () => foundry() === 'Crimson';
   const rifle = () => model() === 'rouge',
-    heavy = () => model() === 'sanguine',
+    heavy = () => model() === 'sanguine' || model() === 'thresher',
     shotgun = () => model() === 'insurgent',
     sidearm = () => !!gun().pistol,
     hasVents = thermal;
@@ -352,7 +352,7 @@
     $('trait').textContent = stats().note;
     for (const [i, b] of Array.from($('fit-frame').children).entries())
       b.textContent = ARMORY.types[(frame() & ~1) + i].name;
-    $('maglabel').textContent = beam ? 'Charge cell' : 'Magazine';
+    $('maglabel').textContent = model() === 'thresher' ? 'Charge drum' : beam ? 'Charge cell' : 'Magazine';
     const factoryButton = $('fit-colour').firstChild;
     factoryButton.lastChild.textContent = 'Factory';
     factoryButton

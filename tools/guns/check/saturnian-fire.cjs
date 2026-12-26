@@ -9,19 +9,17 @@ const serve = require('../serve.cjs');
   });
   const { server, address } = await serve(require('node:path').join(__dirname, '../page'));
   try {
-    const page = await browser.newPage();
-    await page.addInitScript(() => (localStorage.rifle2 = JSON.stringify({ v: 10, model: 'furrow' })));
-    await page.goto(address + 'index.html');
-    const report = await page.evaluate(() => {
+    const inspect = (weapon) => {
       const { model, fit, whole, fired, muzzle, sill, recoilProfile } = WORKBENCH;
       const check = (condition, failure) => {
         if (!condition) throw Error(failure + ' ' + JSON.stringify(fit));
       };
-      check(model() === 'furrow', 'Missing carbine');
+      check(model() === weapon, 'Missing ' + weapon);
+      const lmg = weapon === 'thresher';
       const shot = (ms) => [{ age: ms / 1000, seed: 4 }];
-      const sprite = (ms, options = {}) => {
+      const sprite = (ms, options = {}, pixelsFor = lmg ? shoot.thresherPixels : shoot.furrowPixels) => {
         const pixels = new Map();
-        shoot.furrowPixels(shot(ms), { x: -2, y: 1, ...options }, (x, y, ...rgba) => {
+        pixelsFor(shot(ms), { x: -2, y: 1, ...options }, (x, y, ...rgba) => {
           const key = x + ',' + y;
           check(Number.isInteger(x) && Number.isInteger(y) && !pixels.has(key), 'Invalid sprite grid');
           check(Math.hypot(x + 2, y - 1) < 24, 'Stray light in side view');
@@ -34,6 +32,30 @@ const serve = require('../serve.cjs');
       check(sprite(0, { calm: true }) === '[]' && sprite(0, { barrel: 1 }) === '[]', 'Hot quiet shot');
       check(sprite(0) === sprite(19.999) && sprite(20) === sprite(39.999), 'Unstable pulse');
       check(sprite(0) !== sprite(20) && sprite(40) !== '[]' && sprite(100) === '[]', 'Incorrect timing');
+      if (lmg) {
+        check(sprite(0) !== sprite(0, {}, shoot.furrowPixels), 'Carbine signature on heavy gun');
+        check(sprite(0) !== sprite(0, { impact: true }), 'Missing Impact flare');
+        for (const [frame, count, interval] of [
+          [0, 3, 250],
+          [1, 8, 80],
+        ]) {
+          fit.frame = frame;
+          const plan = WORKBENCH.prepareShot(
+            4,
+            [0, 1].map(() => document.createElement('canvas')),
+            false,
+          );
+          check(plan.count === count && plan.spacing * 1000 === interval, 'Incorrect volley');
+          check(fired(0).impact === !frame, 'Wrong discharge for frame');
+          // Each live shot holds its first picture for 20 ms and squeezes
+          // the remaining recoil sequence into the rest of the interval.
+          const at = (ms) => plan.draw(ms / 1000);
+          check(at(18).phase === 0 && at(20).phase === 20, 'Wrong initial recoil hold');
+          check(at((interval + 20) / 2).phase === 170, 'Kick clock out of step with the range');
+          check(at(interval).n === 1 && at(interval).phase === 0, 'Recoil did not restart');
+          check(at(count * interval + 1).phase === 320, 'Recoil did not settle');
+        }
+      }
 
       let pictures = 0;
       for (fit.frame = 0; fit.frame < 2; fit.frame++)
@@ -49,7 +71,8 @@ const serve = require('../serve.cjs');
               for (const ease of [1, KIT.grip[1].kick])
                 for (const ms of [0, 20, 40, 60, 80, 100, 250]) {
                   const profile = recoilProfile();
-                  const kick = jolt(ms, ease, profile)[aim ? 'drop' : 'kick'];
+                  const age = lmg ? WORKBENCH.shotPhase(ms, fit.frame ? 80 : 250) : ms;
+                  const kick = jolt(age, ease, profile)[aim ? 'drop' : 'kick'];
                   const [dx, dy] = kick;
                   const { width, data } = shoot(shot(ms), { ...view, kick });
                   let count = 0,
@@ -85,8 +108,15 @@ const serve = require('../serve.cjs');
                 }
             }
       return pictures;
-    });
-    console.log('Furrow:', report, 'discharge exposures and soldier sprite checks passed');
+    };
+    for (const name of ['furrow', 'thresher']) {
+      const page = await browser.newPage();
+      await page.addInitScript((model) => (localStorage.rifle2 = JSON.stringify({ v: 10, model })), name);
+      await page.goto(address + 'index.html');
+      const report = await page.evaluate(inspect, name);
+      console.log(name, report, 'discharge exposures and soldier sprite checks passed');
+      await page.close();
+    }
   } finally {
     await browser.close();
     server.close();

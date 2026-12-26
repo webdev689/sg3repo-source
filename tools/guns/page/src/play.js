@@ -52,7 +52,8 @@
         return [shine(l, picture(d)), picture(d, glow(l, 'lamp'))];
       },
       fire = [r, a].map((l) =>
-        CALM && ['furrow', 'sanguine', 'claret', 'rouge', 'insurgent', 'carmine'].includes(WORKBENCH.model())
+        CALM &&
+        ['furrow', 'thresher', 'sanguine', 'claret', 'rouge', 'insurgent', 'carmine'].includes(WORKBENCH.model())
           ? picture(l)
           : picture(l, glow(l, 'fire')),
       ),
@@ -101,7 +102,7 @@
   const onStats = (s) => {
     $('stats').hidden = false;
     $('stats').textContent =
-      `${s.mag} ${s.thermal ? 'shots before venting' : 'rounds'}, ${s.reload} s ${s.thermal ? 'vent' : 'reload'}, ${s.rpm} rounds a minute, ${s.damage} damage, ${s.range} m range, ${Math.round(s.recoil * 100)}% recoil`;
+      `${s.mag} ${s.thermal ? 'shots before venting' : 'rounds'}, ${+s.reload.toFixed(3)} s ${s.thermal ? 'vent' : 'reload'}, ${s.rpm} rounds a minute, ${s.damage} damage, ${s.range} m range, ${Math.round(s.recoil * 100)}% recoil`;
   };
   async function load() {
     wait.textContent = 'Loading the play area…';

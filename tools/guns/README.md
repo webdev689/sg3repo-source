@@ -6,7 +6,7 @@ the game's frame order. Each weapon has two frames. A separate test fixture stay
 | Family        | Dorset       | Crimson   | Saturnian |
 | ------------- | ------------ | --------- | --------- |
 | Carbine       | Sentry (M16) | Claret    | Furrow    |
-| Heavy carbine | Barrage      | Sanguine  | —         |
+| Heavy carbine | Barrage      | Sanguine  | Thresher  |
 | Sniper        | Longwatch    | Rouge     | —         |
 | Shotgun       | Breacher     | Insurgent | —         |
 | Handgun       | Marshal      | Carmine   | —         |
@@ -28,7 +28,7 @@ Run `node build.cjs` once for the entire workbench. Later builds can name the we
 | ------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `node build.cjs longwatch`      | Build one gun and refresh the attachment catalog                                                |
 | `node check/show.cjs longwatch` | Two sheets in `out/show/`: the gun with each part on, and its whole reload                      |
-| `node inventory.cjs`            | Rebuild the 531 flat loadouts at both inventory sizes                                           |
+| `node inventory.cjs`            | Rebuild the 612 flat loadouts at both inventory sizes                                           |
 | `node attachments/build.cjs`    | Rebuild the individual fitting sprites and the slot map                                         |
 | `node standalone.cjs`           | Bundle a single offline workbench at `out/workbench.html` with the optional local range         |
 | `node serve.cjs`                | Serves the page, and says where: pick a gun, its parts, its colour, move the hand, fire, reload |
@@ -46,6 +46,15 @@ After the first bake, use `node build.cjs furrow` and `node check/saturnian-fire
 With the local range pack installed, use Node 24 to run `node check/saturnian.cjs` from an SG3 checkout.
 This compares the armory data and sounds with the mission simulation. Run `node check/play.cjs furrow`
 for the interactive range and `node check/rigid.cjs furrow && python3 check/rigid.py` to check sight movement.
+
+## Thresher
+
+The Saturnian LMG opens on Aggressive. Switch to Impact for its slower, heavier shot. The two frames use the same
+three drums, exposed charge links, Arc and Meridian. The drum drops, the feed pays out, and the assembly retracts
+on the lock cue. The light drum shortens the whole movement by a quarter.
+
+Use `node build.cjs thresher` after the first bake. Run `node check/play.cjs thresher` for both frames in the range
+and `node check/rigid.cjs thresher && python3 check/rigid.py` for all three sights under recoil.
 
 ## Inventory
 

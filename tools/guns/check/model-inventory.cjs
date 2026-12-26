@@ -181,7 +181,7 @@ for (const id of Object.values(FOUNDERS).flat()) {
   GUNS[id].icon = original;
   console.log(id, fits.length, 'fits at both sizes');
 }
-assert.equal(pictures, 1062);
+assert.equal(pictures, 1224);
 assert(
   !violetFailures.length,
   violetFailures.length + ' outside 1–5% violet: ' + violetFailures.slice(0, 10).join(', '),

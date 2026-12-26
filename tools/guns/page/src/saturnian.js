@@ -1,10 +1,10 @@
-// Furrow. The emitter opens a thin jade collar around a white core. The
-// collar breaks on the second exposure. Only two grains of light escape.
+// Furrow opens a thin jade collar. Thresher discharges from one emitter,
+// with a broader white face and a pair of swept vanes that break away.
 function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put }) {
   const jade = ramp('000000 0d8068 14bc79 2cee86 68ffac b9ffd7 f3fff6 ffffff');
   const density = [0, 144, 218, 255, 255, 255, 255, 255];
 
-  function pulse(shots, { x, y, dx, dy, size, barrel, profile = 1, ports, eye, kick = [0, 0] }, mark) {
+  function pulse(shots, { x, y, dx, dy, size, barrel, profile = 1, ports, eye, kick = [0, 0], heavy, impact }, mark) {
     if (barrel === 1) return;
     const len = Math.hypot(dx, dy);
     const axial = len ? held(0, 1, profile) : 0;
@@ -26,7 +26,8 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
       if (f >= 5) continue;
       const roll = (i) => lot(seed, i);
       const brake = barrel === 2;
-      const flare = (0.89 + 0.22 * roll(0)) * (brake ? 0.75 : 1);
+      const charge = heavy ? (impact ? 1.23 : 1.12) : 1;
+      const flare = (0.89 + 0.22 * roll(0)) * (brake ? 0.75 : 1) * charge;
       const peak = f ? 5 : 7;
       if (eye >= 2) {
         // The barrel is behind the post or below the glass. Only two small
@@ -40,12 +41,17 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
             return [x + s * u, y - curve - v];
           };
           const root = (eye === 2 ? 4 : eye === 3 ? 2 : 7) + f;
-          const width = (brake ? 6 : 4) + 2 * roll(s + 4);
+          const width = (brake ? 6 : 4) * charge + 2 * roll(s + 4);
           const rise = (brake ? 1.5 : 2) + roll(s + 7) * 2 - f;
           const corner = side(root + width * 0.52, rise);
           line(side(root, 0.28), corner, peak, peak - 2);
           line(corner, side(root + width, rise + roll(s + 11) - 1), peak - 2, 1);
           line(side(root + 1, 0), side(root + width, 1), peak - 1, 2);
+          if (heavy) {
+            const heel = side(root + width * 0.65, 0.4);
+            line(corner, heel, peak - 1, peak);
+            line(heel, side(root + width + 1, rise), peak, 2);
+          }
         }
         continue;
       }
@@ -68,10 +74,21 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
           line(along(0, s * width * 0.36), head, peak, 3);
           const r = flare * (f ? 0.61 : 0.47) * (0.86 + 0.25 * roll(12 + s));
           const c = along(hub, s * r);
-          const kink = along(hub + cross * r * 0.8, s * r * 0.59);
-          line(along(hub - cross * r * 0.51, s * r * 0.83), c, 1, peak - 2);
-          line(c, kink, peak - 2, 2);
-          if (!f) line(kink, along(hub + cross * r, s * r * 0.19), 3, 1);
+          if (heavy) {
+            // The contact edge is square to the bore. The outer points
+            // sweep back on the first hold and peel forward on the second.
+            const lip = along(hub - cross * r * (f ? 0.32 : 0.78), s * r * 0.91);
+            const elbow = along(hub + cross * r * (f ? 0.89 : 0.38), s * r * 0.66);
+            line(lip, elbow, 1, peak - 1);
+            line(c, elbow, 3, peak - 1);
+            line(elbow, f ? along(hub + cross * r, s * r * 0.48) : ridge, peak - 1, f ? 1 : peak);
+            if (!f) line(ridge, along(hub - face, -s * width * 0.3), 5, peak);
+          } else {
+            const kink = along(hub + cross * r * 0.8, s * r * 0.59);
+            line(along(hub - cross * r * 0.51, s * r * 0.83), c, 1, peak - 2);
+            line(c, kink, peak - 2, 2);
+            if (!f) line(kink, along(hub + cross * r, s * r * 0.19), 3, 1);
+          }
           if (brake) {
             for (let i = 0; i < 2; i++) {
               const gap = i ? 0.34 : 0.14;
@@ -103,7 +120,11 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
     spritePixels(pulse, jade, density, shots, options, pixel);
   }
 
-  function saturnianShot(shots, { at, tip, fire, aimed, marked, kick }) {
+  function thresherPixels(shots, options, pixel) {
+    spritePixels(pulse, jade, density, shots, { ...options, heavy: true }, pixel);
+  }
+
+  function saturnianShot(shots, { at, tip, fire, aimed, marked, kick, heavy, impact }) {
     if (fire === 'none') return;
     const project = nozzle(at, kick);
     const [x, y] = project(tip);
@@ -115,8 +136,9 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
     // the collar width and its span down the bore from the same exit.
     const size = 2 * Math.abs(project(tip, 0.045)[0] - x);
     const profile = Math.hypot(a - x, b - y) / size;
-    const view = { x, y, dx: a - x, dy: b - y, size, barrel, eye, ports, kick, profile };
-    furrowPixels(shots, view, (i, j, r, g, b, alpha) => {
+    const view = { x, y, dx: a - x, dy: b - y, size, barrel, eye, ports, kick, profile, impact };
+    const pixels = heavy ? thresherPixels : furrowPixels;
+    pixels(shots, view, (i, j, r, g, b, alpha) => {
       const X = i + 0.5 - OX,
         Y = j + 0.5 - CY;
       const u = X - kick[0],
@@ -126,5 +148,5 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
       put(i, j, [r, g, b], alpha);
     });
   }
-  return { furrowPixels, saturnianShot };
+  return { furrowPixels, thresherPixels, saturnianShot };
 }

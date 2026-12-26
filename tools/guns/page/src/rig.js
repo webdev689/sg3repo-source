@@ -96,7 +96,10 @@ function armoryRig(state) {
   function handAt(g, s, size = 1, right = 0, keep, sag, low, offset = 0) {
     if (!brush) return null;
     const steel = state.skin === 6 ? 1 : 0,
-      key = JSON.stringify([g.pose, g.at, s, size, right, keep, sag, low, steel, offset]);
+      // At full draw the forearm crosses the bottom diagonally. Leave room for
+      // the wide side of its silhouette as well as the projected elbow.
+      clearance = model() === 'thresher' && !right && s === EYE ? 11 : 6,
+      key = JSON.stringify([g.pose, g.at, s, size, right, keep, sag, low, steel, offset, clearance]);
     if (drawn.has(key)) return drawn.get(key);
     if (drawn.size > 90) drawn.clear();
     if (right) s = inMirror(s);
@@ -111,7 +114,7 @@ function armoryRig(state) {
           at,
           s.R[0].map((_, j) => s.R.map((r) => r[j])),
           steel,
-          { hold: g.pose.hold || HOLD, f: F, unit: HAND * size, keep, sag, right, low },
+          { hold: g.pose.hold || HOLD, f: F, unit: HAND * size, keep, sag, right, low, clearance },
         ),
         1,
         [0, 0],
@@ -195,7 +198,9 @@ function armoryRig(state) {
     return layers(body, h, rest(), TALL, thermal() && !sidearm() ? 1 : 0);
   }
   const right = (s) => {
-    const braced = hasVents();
+    // Tuck the trigger elbow under the rolled drum without changing the finger pose.
+    const braced = hasVents(),
+      tucked = braced || model() === 'thresher';
     const g = grasp('trigger', braced ? { ...GRASP, along: 3 } : GRASP);
     const index = braced ? [50, 61] : [24, 14];
     const pose = { ...g.pose, bend: [index, ...g.pose.bend.slice(1)] };
@@ -204,9 +209,9 @@ function armoryRig(state) {
       s,
       holdsOf(gun()).trigger.size,
       1,
-      braced ? 0.74 : undefined,
-      braced ? 0.78 : 0,
-      braced ? 1 : 0,
+      tucked ? 0.74 : undefined,
+      tucked ? 0.78 : 0,
+      tucked ? 1 : 0,
     );
   };
   // A picture of a move: the gun as it stands in it, its magazine wherever that is, and the hand.
@@ -315,7 +320,8 @@ function armoryRig(state) {
       profile = recoilProfile();
     const spacing = 60 / stats().rpm / (variant === 1 ? 2.25 : 1),
       count = heavy() ? (variant === 3 ? 8 : 3) : variant <= 3 ? (variant === 1 ? 3 : 5) : 1;
-    const interval = 60000 / stats().rpm;
+    const interval = 60000 / stats().rpm,
+      clipRecoil = model() === 'thresher' || (claret && !rifle() && !shotgun() && !sidearm());
     const sky = document.createElement('canvas');
     sky.width = 192 + shoot.SIDE * 2;
     sky.height = 136;
@@ -336,7 +342,7 @@ function armoryRig(state) {
       const n = Math.min(count - 1, Math.floor(t / spacing + 1e-7));
       const shots = Array.from({ length: n + 1 }, (_, i) => ({ age: Math.max(0, t - i * spacing), seed: seed + i }));
       const age = shots[n].age * 1000,
-        phase = claret && !rifle() && !shotgun() && !sidearm() ? shotPhase(age, interval) : age;
+        phase = clipRecoil ? shotPhase(age, interval) : age;
       const { kick, drop, light } = jolt(phase, ease, profile);
       for (const { ctx, aim, view, gun, fire } of both) {
         const wrist = profile.draw,
@@ -432,6 +438,7 @@ function armoryRig(state) {
         id: model(),
         quickdraw: sidearm() && frame() === 9,
         concussion: shotgun() && frame() === 7,
+        impact: frame() === 2,
 
         aimed: aim && [1.4, 1.25, 1.25, 1.25][fit.sight],
         marked: fit.sight >= 2 || !!scope(),

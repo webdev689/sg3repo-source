@@ -47,7 +47,7 @@ function catalog() {
             source = gun.mag ? 'guns/' + key + '/' + gun.mag.solid : 'kit/parts/mag.glsl';
             name =
               foundry === 'Saturnian'
-                ? name + ' cell'
+                ? name + (key === 'thresher' ? ' drum' : ' cell')
                 : gun.pistol
                   ? ['Six-round cassette', 'Nine-round cassette'][index]
                   : name + ' magazine';
@@ -104,6 +104,7 @@ const frames = {
   barrage: [48, 164, -250, -34],
   longwatch: [54, 205, -248, 0],
   furrow: [55, 198, -200, -4],
+  thresher: [26, 204, -203, -4],
   breacher: [60, 170, -117, 0],
   marshal: [159, 274, -51, 28],
 };

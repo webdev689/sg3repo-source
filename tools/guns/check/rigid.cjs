@@ -16,8 +16,14 @@ const { chromium } = require('playwright'),
         '--disable-gpu-watchdog',
       ],
     });
+  // An interrupted run must not compare a new iron with an older gun's
+  // glass. Publish native reference pixels only after each full sequence.
+  for (const sight of [0, 1, 2]) fs.rmSync(__dirname + '/../out/rg-' + sight + '.json', { force: true });
   for (const sight of [0, 1, 2]) {
-    const c = await b.newContext({ viewport: { width: 960, height: 640 } }),
+    const c = await b.newContext({
+        viewport: { width: 960, height: 640 },
+        deviceScaleFactor: Number(process.env.RANGE_DPR || 1),
+      }),
       p = await c.newPage();
     p.on('pageerror', (e) => console.log('ERR', e.message));
     await p.addInitScript(
@@ -35,7 +41,7 @@ const { chromium } = require('playwright'),
     );
     await p.goto(address + 'index.html');
     await p.waitForTimeout(300);
-    if ((await p.evaluate(() => WORKBENCH.model())) !== (process.argv[2] || 'm16')) throw Error('Wrong carbine');
+    if ((await p.evaluate(() => WORKBENCH.model())) !== (process.argv[2] || 'm16')) throw Error('Wrong weapon');
     await p.evaluate(() => document.getElementById('range').scrollIntoView({ block: 'start' }));
     await p.waitForSelector('.sr-cover button', { timeout: 90000 });
     await p.locator('.sr-cover button').click();

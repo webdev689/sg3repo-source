@@ -107,7 +107,7 @@ async function capture(id) {
   for (const rail of gun.pistol ? [0] : [0, 1]) {
     const key = rail ? 'rail' : 'iron';
     const defines = { RAIL: rail, MOVED: 1 };
-    if (rifle || id === 'furrow') defines.RIFLE_PROFILE = 1;
+    if (rifle || maker(id) === 'Saturnian') defines.RIFLE_PROFILE = 1;
     await layer(key, dir + 'solid.glsl', defines);
     if (id === 'longwatch') await layer(key + '-bare', dir + 'solid.glsl', { ...defines, FITTED_MUZZLE: 1 });
   }

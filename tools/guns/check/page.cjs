@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'),
   serve = require('../serve.cjs');
 const models = {
-  Saturnian: ['furrow'],
+  Saturnian: ['furrow', 'thresher'],
   Dorset: ['m16', 'barrage', 'longwatch', 'breacher', 'marshal'],
   Crimson: ['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'],
 };

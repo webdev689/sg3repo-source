@@ -151,7 +151,16 @@
       const q = at.R.map((r, i) => r[2] * depth + r[0] * lateral + at.T[i]);
       return [OX + (F * q[0]) / q[2] + kick[0], CY - (F * q[1]) / q[2] + kick[1]];
     };
-  const { furrowPixels, saturnianShot } = saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put });
+  const { furrowPixels, thresherPixels, saturnianShot } = saturnianDischarge({
+    ramp,
+    lot,
+    held,
+    spritePixels,
+    nozzle,
+    OX,
+    CY,
+    put,
+  });
   function claretShot(
     shots,
     { heavy, sniper, shotgun, concussion, pistol, quickdraw, at, tip, fire, aimed, marked, kick },
@@ -230,11 +239,12 @@
   // the gun has jumped, in pixels; `calm`, no fire.
   function shoot(
     shots,
-    { at, tip, port, fire, aimed, rim, marked, kick = [0, 0], calm, id, concussion, quickdraw, kind, loose },
+    { at, tip, port, fire, aimed, rim, marked, kick = [0, 0], calm, id, concussion, quickdraw, kind, loose, impact },
   ) {
     if (kind === 'Saturnian') {
       px.fill(0);
-      if (!calm && !loose && shots.length) saturnianShot(shots, { at, tip, fire, aimed, marked, kick });
+      if (!calm && !loose && shots.length)
+        saturnianShot(shots, { at, tip, fire, aimed, marked, kick, heavy: id === 'thresher', impact });
       return buffer;
     }
     if (['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'].includes(id)) {
@@ -561,6 +571,7 @@
   globalThis.shoot = Object.assign(shoot, {
     SIDE,
     furrowPixels,
+    thresherPixels,
     claret: claretSide,
     claretPixels,
     sanguinePixels,

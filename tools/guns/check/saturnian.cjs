@@ -38,6 +38,30 @@ function checkCues(weapon, variant, reload) {
       marks,
     );
   }
+  if (weapon === 'Thresher') {
+    assert.equal(takes[weapon][1], 7152);
+    const moves = require('../guns/thresher/moves.js');
+    // The feed and spool must travel together even on the shorter light drum cycle.
+    for (const [pose, drum, hand] of moves.reload) {
+      const pull = moves.poses[pose].pull || 0;
+      const [drop, across, forward] = moves.pulled[drum];
+      assert.equal(drop, pull, pose);
+      assert.equal(across, 0, pose);
+      assert(Math.abs(forward + 0.18 * pull) < 1e-8, pose);
+      if (drop) assert.equal(hand, 'mag', pose);
+    }
+    for (const scale of [1, 0.75]) {
+      const ticks = Math.round(15 * reload * scale);
+      const names = Array.from(
+        { length: ticks },
+        (_, i) => moves.reload[Math.round((i * (moves.reload.length - 1)) / (ticks - 1))][0],
+      );
+      for (const [i, name] of ['brace', 'draw', 'release', 'lock'].entries()) {
+        const delta = (names.indexOf(name) * 1000) / 15 - charge[i][1] * scale;
+        assert(Math.abs(delta) < 1000 / 15, name + ' outside its sound cue');
+      }
+    }
+  }
   for (const cues of [fire, charge]) {
     let previous = -1;
     for (const [key, delay, volume, pitch] of cues) {
