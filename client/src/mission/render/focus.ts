@@ -98,7 +98,7 @@ export async function focuser(device: GPUDevice, format: GPUTextureFormat, stamp
       if (hot) uniform.set(hot, AIR.at);
       uniform.set(shape ?? OPEN);
       device.queue.writeBuffer(glass, 0, uniform);
-      if (shape) mipmaps(encoder, world!);
+      if (shape) mipmaps(encoder, world!, stamps);
       const pass = encoder.beginRenderPass({
         ...timing(stamps),
         colorAttachments: [{ view: screen.createView(), loadOp: 'clear', storeOp: 'store' }],

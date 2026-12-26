@@ -624,7 +624,7 @@ test('every pass a mission makes of the GPU is timed: the frame, a new sun map, 
   };
   assert.equal(passes(), 2);
   assert.equal(passes(), 1);
-  assert.equal(passes([188, 188, 188, 14]), 2);
+  assert.equal(passes([188, 188, 188, 14]), 5, 'with the three smaller copies of the frame that its blur reads');
   assert.equal(passes(undefined, 3), 2);
 });
 

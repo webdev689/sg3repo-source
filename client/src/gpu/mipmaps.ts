@@ -1,6 +1,7 @@
 // A texture's smaller copies, each half the size of the one above it, every pixel the average of the four above it.
 // Sampled from far away, a surface then shows the average of the pixels under each screen pixel; with the picture
 // alone it shows whichever one pixel lands there, a different one at each step the eye takes, and shimmers.
+import { type Stamps, timing, unstamped } from './gpuTimer.ts';
 
 /** Draws one level from the level above it: a triangle over the target, each pixel a filtered read of the four. */
 export const MIPMAP_SHADER = `
@@ -17,7 +18,7 @@ struct Corner { @builtin(position) position: vec4f, @location(0) uv: vec2f }
 /** How many levels a `width` by `height` texture has, down to one pixel. */
 export const levels = (width: number, height: number): number => 32 - Math.clz32(Math.max(width, height));
 
-type Mipmaps = (encoder: GPUCommandEncoder, texture: GPUTexture) => void;
+type Mipmaps = (encoder: GPUCommandEncoder, texture: GPUTexture, stamps?: Stamps) => void;
 const made = new WeakMap<GPUDevice, Map<GPUTextureFormat, Promise<Mipmaps>>>();
 
 /** Fills every level of a `format` texture below its first, each of its layers alone, in passes `encoder` records;
@@ -44,7 +45,7 @@ async function make(device: GPUDevice, format: GPUTextureFormat): Promise<Mipmap
     fragment: { module, entryPoint: 'average', targets: [{ format }] },
   });
   const smooth = device.createSampler({ minFilter: 'linear', magFilter: 'linear' });
-  return (encoder, texture) => {
+  return (encoder, texture, stamps = unstamped) => {
     for (let layer = 0; layer < texture.depthOrArrayLayers; layer++)
       for (let level = 1; level < texture.mipLevelCount; level++) {
         const one = (baseMipLevel: number) =>
@@ -63,6 +64,7 @@ async function make(device: GPUDevice, format: GPUTextureFormat): Promise<Mipmap
           ],
         });
         const pass = encoder.beginRenderPass({
+          ...timing(stamps),
           colorAttachments: [{ view: one(level), loadOp: 'clear', storeOp: 'store' }],
         });
         pass.setPipeline(pipeline);
