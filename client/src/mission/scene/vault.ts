@@ -9,13 +9,13 @@ import type { Host, Player } from '../run.ts';
 import { fade, gold, rect, still, text, white } from './draw.ts';
 import { braced, bulwarkHealth } from './bulwark.ts';
 import { objective } from './lockHud.ts';
-import { hashFloat } from './effects.ts';
+import { creature } from './creature.ts';
 import { Hostiles } from './elsewhere.ts';
 import { drawFieldArms } from './fieldArms.ts';
 import { ctx, edge, g, prefs, run } from './frame.ts';
 import { angle, atan2, clamp, cos, ease, hypot, max, min, mix, pi, sin, vitalEcho } from './shared.ts';
+import { hashFloat } from './smoke.ts';
 import { weaponState } from './weapon.ts';
-import { creature } from './world.ts';
 
 const round = Math.round,
   floor = Math.floor;

@@ -28,7 +28,8 @@ globalThis.OffscreenCanvas = class {
   }
   readonly getContext = () => ({ drawImage() {}, fillRect() {} });
 } as unknown as typeof OffscreenCanvas;
-const { floorDamage, groundStamp } = await import('./effects.ts');
+const { floorDamage } = await import('./effects.ts');
+const { groundStamp } = await import('./groundStamp.ts');
 const { fieldBlood, stagger } = await import('./spatter.ts');
 const { stain, surfaceFor } = await import('./trauma.ts');
 
