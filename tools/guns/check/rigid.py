@@ -40,7 +40,7 @@ for sight, name in enumerate(sights):
     if fired < 3:
         bad += 1
         print("TOO FEW FRAMES FIRED TO TELL")
-    elif model == "solstice" and len(set(moved)) < 2:
+    elif model in ("solstice", "sickle") and len(set(moved)) < 2:
         bad += 1
         print("NO CHANGE IN SIGHT AND GUN POSITION")
 sys.exit(bool(bad))

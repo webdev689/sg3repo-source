@@ -25,9 +25,9 @@ assert.deepEqual(
   Object.keys(icons),
   items.map((item) => item.id),
 );
-assert.equal(items.length, 52);
+assert.equal(items.length, 55);
 assert.equal(items.filter((item) => item.foundry === 'Dorset').length, 21);
-assert.equal(Object.keys(byGun).length, 13);
+assert.equal(Object.keys(byGun).length, 14);
 
 const seen = new Set();
 function checkImage(bytes, w, h, item) {
@@ -104,7 +104,7 @@ for (const [key, slots] of Object.entries(byGun)) {
     mag:
       key === 'marshal'
         ? [0, 1]
-        : ['m16', 'barrage', 'longwatch', 'breacher', 'furrow', 'thresher', 'solstice'].includes(key)
+        : ['m16', 'barrage', 'longwatch', 'breacher', 'furrow', 'thresher', 'solstice', 'sickle'].includes(key)
           ? [0, 1, 2]
           : [],
   };
@@ -125,6 +125,7 @@ for (const index of [1, 2]) {
   for (const key of ['barrage', 'longwatch', 'breacher']) assert.equal(byGun[key].sight[index], byGun.m16.sight[index]);
   for (const key of ['sanguine', 'rouge', 'insurgent'])
     assert.equal(byGun[key].sight[index], byGun.claret.sight[index]);
+  assert.equal(byGun.sickle.sight[index], byGun.furrow.sight[index]);
   assert.equal(byGun.solstice.sight[index], byGun.furrow.sight[index]);
   assert.equal(byGun.thresher.sight[index], byGun.furrow.sight[index]);
   assert.notEqual(byGun.furrow.sight[index], byGun.m16.sight[index]);

@@ -16,7 +16,8 @@ const serve = require('../serve.cjs');
       };
       check(model() === weapon, 'Missing ' + weapon);
       const lmg = weapon === 'thresher',
-        sniper = weapon === 'solstice';
+        sniper = weapon === 'solstice',
+        shotgun = weapon === 'sickle';
       const shot = (ms) => [{ age: ms / 1000, seed: 4 }];
       const sprite = (ms, options = {}, pixelsFor = shoot[weapon + 'Pixels']) => {
         const pixels = new Map();
@@ -39,28 +40,38 @@ const serve = require('../serve.cjs');
           [0, 1].map(() => document.createElement('canvas')),
           false,
         );
-      if (sniper) {
-        check(sprite(0) !== sprite(0, {}, shoot.furrowPixels), 'Carbine signature on sniper');
-        check(sprite(0) !== sprite(0, {}, shoot.thresherPixels), 'Heavy signature on sniper');
-        check(sprite(0) !== sprite(0, { powered: false }), 'Missing Tempered discharge');
-        check(WORKBENCH.legal('sight', 3), 'Missing long sight');
-        fit.sight = 3;
+      if (sniper || shotgun) {
+        check(sprite(0) !== sprite(0, {}, shoot.furrowPixels), 'Carbine signature on ' + weapon);
+        check(sprite(0) !== sprite(0, {}, shoot.thresherPixels), 'Heavy signature on ' + weapon);
+        if (shotgun) {
+          check(sprite(0) !== sprite(0, {}, shoot.solsticePixels), 'Sniper signature on shotgun');
+          const spread = (concussion) => {
+            let reach = 0;
+            shoot.sicklePixels(shot(0), { x: 0, y: 0, concussion }, (_, y) => {
+              reach = Math.max(reach, Math.abs(y + 0.5));
+            });
+            return reach;
+          };
+          check(spread(true) > spread(false), 'Missing Concussion fan');
+        } else {
+          check(sprite(0) !== sprite(0, { powered: false }), 'Missing Tempered discharge');
+          check(WORKBENCH.legal('sight', 3), 'Missing long sight');
+        }
+        fit.sight = sniper ? 3 : 0;
         const exposures = [];
-        for (const [frame, rpm] of [
-          [0, 60],
-          [1, 96],
-        ]) {
+        for (const [frame, rpm] of (sniper ? [60, 96] : [78, 150]).entries()) {
           fit.frame = frame;
           const plan = prepare();
           check(plan.count === 1 && plan.spacing === 60 / rpm, 'Incorrect single-shot timing');
-          check(fired(0).powered === !frame, 'Wrong sniper frame');
-          // Each shot reuses the same storage. Retain the scope exposure
+          if (sniper) check(fired(0).powered === !frame, 'Wrong sniper frame');
+          else check(fired(0).concussion === !!frame, 'Wrong shotgun frame');
+          // Each shot reuses the same storage. Retain the sight exposure
           // to catch a disconnected frame selector in the live compositor.
           exposures.push(shoot(shot(0), fired(1)).data.slice());
         }
         check(
           exposures[0].some((v, i) => v !== exposures[1][i]),
-          'Same long-scope pulse for both frames',
+          'Same aimed pulse for both frames',
         );
       }
       if (lmg) {
@@ -105,6 +116,7 @@ const serve = require('../serve.cjs');
                   const { width, data } = shoot(shot(ms), { ...view, kick });
                   let count = 0,
                     visible = 0,
+                    atTip = 0,
                     core = 0;
                   for (let i = 3; i < data.length; i += 4) {
                     if (!data[i]) continue;
@@ -126,7 +138,10 @@ const serve = require('../serve.cjs');
                       }
                     }
                     check(data[i - 2] >= data[i - 3] && data[i - 2] >= data[i - 1], 'Unexpected casing or flame');
-                    if (data[i - 3] === 255) core++;
+                    if (data[i - 3] === 255) {
+                      core++;
+                      if (Math.hypot(x + 0.5 - mx, y + 0.5 - my) <= 1) atTip++;
+                    }
                     if (gun[4 * (x + y * 192) + 3] < 255) visible++;
                     count++;
                   }
@@ -135,13 +150,14 @@ const serve = require('../serve.cjs');
                   else {
                     check(visible > 0 && count < 100, 'Hidden or oversize flash');
                     if (ms === 0) check(core > 0, 'Missing hot core');
+                    if (shotgun && !aim && ms === 0) check(atTip > 0, 'Flash misses the upper emitter');
                   }
                   pictures++;
                 }
             }
       return pictures;
     };
-    for (const name of ['furrow', 'thresher', 'solstice']) {
+    for (const name of ['furrow', 'thresher', 'solstice', 'sickle']) {
       const page = await browser.newPage();
       await page.addInitScript((model) => (localStorage.rifle2 = JSON.stringify({ v: 10, model })), name);
       await page.goto(address + 'index.html');

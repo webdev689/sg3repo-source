@@ -13,7 +13,10 @@ function coating({ K, S, G }, { LENS, STEEL, TRIM }) {
   for (let i = 0; i < K.length; i++) {
     if (K[i] === TRIM) S[i] = Math.max(4, S[i]);
     if (K[i] !== LENS || !G[i]) continue;
-    const [x, y, z] = G[i],
+    const [x, y, z] = G[i].map((v, j) => {
+        const seat = [0, 0.037, 0.06][j];
+        return seat + (v - seat) / 0.755;
+      }),
       w = z < 0 ? 0.0222 : 0.0305,
       u = x / w,
       v = (y - eye[1]) / w,

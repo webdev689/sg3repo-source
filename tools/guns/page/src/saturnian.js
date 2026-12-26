@@ -1,13 +1,14 @@
 // Furrow opens a thin jade collar. Thresher discharges from one emitter,
 // with a broader white face and a pair of swept vanes that break away.
 // Solstice pinches the two rail tips into a white line, then sheds two arcs.
+// Sickle opens a short fan from the upper emitter. Its lower jaw stays dark.
 function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put }) {
   const jade = ramp('000000 0d8068 14bc79 2cee86 68ffac b9ffd7 f3fff6 ffffff');
   const density = [0, 144, 218, 255, 255, 255, 255, 255];
 
   function pulse(shots, options, mark) {
     const { x, y, size, barrel, profile = 1, ports, rails, eye, kick = [0, 0] } = options;
-    const { heavy, impact, sniper, powered = true } = options;
+    const { heavy, impact, sniper, powered = true, shotgun, concussion } = options;
     let { dx, dy } = options;
     if (barrel === 1) return;
     const len = Math.hypot(dx, dy);
@@ -45,6 +46,22 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
             return [x + s * u, y - curve - v];
           };
           const root = (eye === 2 ? 4 : eye === 3 ? 2 : 7) + f;
+          if (shotgun) {
+            // Only a broken fan catches the sill. Keep the open post and
+            // the lower marks in the Meridian clear on both exposures.
+            const reach = (concussion ? 6.7 : 4.7) + (brake ? 1 : 0) + roll(s + 6);
+            const rise = 2.7 + roll(s + 9) - f;
+            const foot = side(root + 0.35, 0.45);
+            const bend = side(root + 0.35 * reach, rise * 0.46);
+            line(foot, bend, peak, peak);
+            line(bend, side(root + reach, 0.7), peak - 1, 1);
+            const count = concussion ? 4 : 2;
+            for (let i = 0; i < count; i++) {
+              const u = (i + 0.4) / count;
+              line(bend, side(root + reach * u, rise + roll(12 + i + s) * 0.62), peak - 1, 2);
+            }
+            continue;
+          }
           if (sniper) {
             // The two rails release together. Vary the spread per shot,
             // keeping the two fine hooks mirrored below the stadia.
@@ -89,7 +106,20 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
           line(along(0, s * width * 0.36), head, peak, 3);
           const r = flare * (f ? 0.61 : 0.47) * (0.86 + 0.25 * roll(12 + s));
           const c = along(hub, s * r);
-          if (sniper) {
+          if (shotgun) {
+            // One connected white nose on Rifled. Concussion splits the
+            // same pressure front into four short teeth to either side.
+            const span = flare * (concussion ? 0.67 : 0.46) * (f ? 1.13 : 1);
+            const count = concussion ? 4 : 2;
+            for (let i = 0; i < count; i++) {
+              const u = (i + 0.6) / count;
+              const reach = (1 - u * u * 0.63) * (0.84 + 0.23 * roll(42 + 4 * i + s));
+              const end = along(hub + span * reach * (axial + 0.24 * cross), s * span * u);
+              const root = along(hub + 0.09 * f * axial, s * u * width);
+              line(root, end, i ? peak - 1 : peak, 2);
+            }
+            if (!concussion) line(ridge, head, peak, peak - 1);
+          } else if (sniper) {
             // Foreshorten the split along the projected bore. The second
             // exposure peels the arcs forward and away from the core.
             const span = flare * (f ? 0.78 : 0.65);
@@ -152,7 +182,13 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
     spritePixels(pulse, jade, density, shots, { ...options, sniper: true }, pixel);
   }
 
-  function saturnianShot(shots, { at, tip, fire, aimed, marked, kick = [0, 0], id, impact, powered }) {
+  function sicklePixels(shots, options, pixel) {
+    spritePixels(pulse, jade, density, shots, { ...options, shotgun: true }, pixel);
+  }
+
+  const emitters = { furrow: furrowPixels, thresher: thresherPixels, solstice: solsticePixels, sickle: sicklePixels };
+  function saturnianShot(shots, options) {
+    const { at, tip, fire, aimed, marked, kick = [0, 0], id } = options;
     if (fire === 'none') return;
     const project = nozzle(at, kick);
     const [x, y] = project(tip);
@@ -167,8 +203,8 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
     // the collar width and its span down the bore from the same exit.
     const size = 2 * Math.abs(project(tip, 0.045)[0] - x);
     const profile = Math.hypot(a - x, b - y) / size;
-    const view = { x, y, dx: a - x, dy: b - y, size, barrel, eye, ports, rails, kick, profile, impact, powered };
-    const pixels = id === 'solstice' ? solsticePixels : id === 'thresher' ? thresherPixels : furrowPixels;
+    const view = { ...options, x, y, dx: a - x, dy: b - y, size, barrel, eye, ports, rails, kick, profile };
+    const pixels = emitters[id] || furrowPixels;
     pixels(shots, view, (i, j, r, g, b, alpha) => {
       const X = i + 0.5 - OX,
         Y = j + 0.5 - CY;
@@ -179,5 +215,5 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
       put(i, j, [r, g, b], alpha);
     });
   }
-  return { furrowPixels, thresherPixels, solsticePixels, saturnianShot };
+  return { furrowPixels, thresherPixels, solsticePixels, sicklePixels, saturnianShot };
 }

@@ -6,6 +6,8 @@ const { chromium } = require('playwright'),
 (async () => {
   const model = process.argv[2] || 'm16',
     solstice = model === 'solstice',
+    controlled = solstice || model === 'sickle',
+    dpr = Number(process.env.RANGE_DPR || 1),
     sights = solstice ? [0, 1, 2, 3] : [0, 1, 2],
     out = __dirname + '/../out/';
   // Only a completed run publishes its model. Never read a scope from
@@ -22,16 +24,17 @@ const { chromium } = require('playwright'),
         '--ignore-gpu-blocklist',
         '--disable-accelerated-2d-canvas',
         '--disable-gpu-watchdog',
+        ...(dpr < 1 ? ['--num-raster-threads=1'] : []),
       ],
     });
   async function capture(sight) {
     const c = await b.newContext({
         viewport: { width: 960, height: 640 },
-        deviceScaleFactor: Number(process.env.RANGE_DPR || 1),
+        deviceScaleFactor: dpr,
       }),
       p = await c.newPage();
     p.on('pageerror', (e) => console.log('ERR', e.message));
-    if (solstice) await p.clock.install();
+    if (controlled) await p.clock.install();
     await p.addInitScript(
       (f) => {
         localStorage.rifle2 = JSON.stringify({
@@ -48,14 +51,16 @@ const { chromium } = require('playwright'),
     await p.goto(address + 'index.html');
     await p.waitForTimeout(300);
     if ((await p.evaluate(() => WORKBENCH.model())) !== model) throw Error('Wrong weapon');
+    if (dpr < 1) await p.requestGC();
     await p.evaluate(() => document.getElementById('range').scrollIntoView({ block: 'start' }));
     await p.waitForSelector('.sr-cover button', { timeout: 90000 });
     await p.locator('.sr-cover button').click();
     await p.waitForTimeout(900);
-    if (solstice) {
+    if (controlled) {
       const slot = await p.evaluate(() => WORKBENCH.fit.sight);
-      if (slot !== sight || (await p.getAttribute('#range', 'data-sight')) !== String([0, 1, 1, 2][sight]))
-        throw Error('Wrong Solstice sight ' + sight);
+      const mounted = solstice ? [0, 1, 1, 2][sight] : sight;
+      if (slot !== sight || (await p.getAttribute('#range', 'data-sight')) !== String(mounted))
+        throw Error('Wrong ' + model + ' sight ' + sight);
     }
     // Capture the live HUD at its native pixel grid each frame. Browser
     // screenshots can skip a whole kick when the room renders in software.
@@ -76,10 +81,10 @@ const { chromium } = require('playwright'),
       };
     });
     const samples = [];
-    // A single Powered kick can pass between two software-rendered frames.
+    // A single kick can pass between two software-rendered frames.
     // Keep the real key, mission and HUD, advancing only the browser clock.
-    if (solstice) {
-      const timer = setTimeout(() => c.close({ reason: 'Solstice recoil capture timed out' }), 90000);
+    if (controlled) {
+      const timer = setTimeout(() => c.close({ reason: model + ' recoil capture timed out' }), 90000);
       try {
         await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 3000));
         await p.clock.runFor(128);

@@ -110,7 +110,7 @@
       },
       fire = [r, a].map((l) =>
         CALM &&
-        ['furrow', 'thresher', 'solstice', 'sanguine', 'claret', 'rouge', 'insurgent', 'carmine'].includes(
+        ['furrow', 'thresher', 'solstice', 'sickle', 'sanguine', 'claret', 'rouge', 'insurgent', 'carmine'].includes(
           WORKBENCH.model(),
         )
           ? picture(l)

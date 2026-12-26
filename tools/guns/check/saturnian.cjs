@@ -14,6 +14,22 @@ const sheet = read('range/art/cues.bin');
 const pcm = 4 + sheet.readUInt32LE(0);
 const { events, takes } = JSON.parse(sheet.toString('utf8', 4, pcm));
 
+// A light cell removes a quarter of the time, so a short gesture can
+// disappear. The first visible hold must be within one tick of its sound.
+function checkChargeFrames(weapon, moves, reload, charge) {
+  for (const scale of [1, 0.75]) {
+    const ticks = Math.round(15 * reload * scale);
+    const names = Array.from(
+      { length: ticks },
+      (_, i) => moves.reload[Math.round((i * (moves.reload.length - 1)) / (ticks - 1))][0],
+    );
+    for (const [i, name] of ['brace', 'draw', 'release', 'lock'].entries()) {
+      const delta = (names.indexOf(name) * 1000) / 15 - charge[i][1] * scale;
+      assert(Math.abs(delta) < 1000 / 15, weapon + ' ' + name + ' outside its sound cue in ' + ticks + ' frames');
+    }
+  }
+}
+
 function checkCues(weapon, variant, reload) {
   const suffix = weapon + (variant & 1);
   // The handgun shares the carbine's charge mechanism and has its own cycling sound.
@@ -60,17 +76,7 @@ function checkCues(weapon, variant, reload) {
       assert(Math.abs(travel * 480 - pulled[3]) < 1e-7, pose + ' detached collar');
       if (travel) assert.equal(hand, 'mag');
     }
-    for (const factor of [1, 0.75]) {
-      const n = Math.round(15 * reload * factor);
-      const names = Array.from(
-        { length: n },
-        (_, i) => moves.reload[Math.round((i * (moves.reload.length - 1)) / (n - 1))][0],
-      );
-      for (const [i, pose] of ['brace', 'draw', 'release', 'lock'].entries()) {
-        const delta = (names.indexOf(pose) * 1000) / 15 - charge[i][1] * factor;
-        assert(Math.abs(delta) < 1000 / 15, pose + ' outside Solstice cue');
-      }
-    }
+    checkChargeFrames(weapon, moves, reload, charge);
   }
   if (weapon === 'Thresher') {
     assert.equal(takes[weapon][1], 7152);
@@ -84,17 +90,23 @@ function checkCues(weapon, variant, reload) {
       assert(Math.abs(forward + 0.18 * pull) < 1e-8, pose);
       if (drop) assert.equal(hand, 'mag', pose);
     }
-    for (const scale of [1, 0.75]) {
-      const ticks = Math.round(15 * reload * scale);
-      const names = Array.from(
-        { length: ticks },
-        (_, i) => moves.reload[Math.round((i * (moves.reload.length - 1)) / (ticks - 1))][0],
-      );
-      for (const [i, name] of ['brace', 'draw', 'release', 'lock'].entries()) {
-        const delta = (names.indexOf(name) * 1000) / 15 - charge[i][1] * scale;
-        assert(Math.abs(delta) < 1000 / 15, name + ' outside its sound cue');
-      }
+    checkChargeFrames(weapon, moves, reload, charge);
+  }
+  if (weapon === 'Sickle') {
+    assert.equal(takes[weapon][1], 14304);
+    const { pump, moves } = require('../guns/sickle/gun.js');
+    // The support hand follows the fore-end while the cell stays seated.
+    assert.equal(pump, true);
+    assert.deepEqual(moves.pulled.in, [0, 0, 0, 0]);
+    for (const [pose, cell, hand] of moves.reload) {
+      assert.equal(cell, 'in', pose);
+      assert.equal(hand, 'own', pose);
     }
+    const { brace, draw, release, lock } = moves.poses;
+    assert.equal(brace.pull, 0);
+    assert(draw.pull > 0 && release.pull > draw.pull);
+    assert.equal(lock.pull, 0);
+    checkChargeFrames(weapon, moves, reload, charge);
   }
   for (const cues of [fire, charge]) {
     let previous = -1;

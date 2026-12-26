@@ -151,7 +151,7 @@
       const q = at.R.map((r, i) => r[2] * depth + r[0] * lateral + r[1] * height + at.T[i]);
       return [OX + (F * q[0]) / q[2] + kick[0], CY - (F * q[1]) / q[2] + kick[1]];
     };
-  const { furrowPixels, thresherPixels, solsticePixels, saturnianShot } = saturnianDischarge({
+  const { furrowPixels, thresherPixels, solsticePixels, sicklePixels, saturnianShot } = saturnianDischarge({
     ramp,
     lot,
     held,
@@ -571,6 +571,7 @@
     furrowPixels,
     thresherPixels,
     solsticePixels,
+    sicklePixels,
     claret: claretSide,
     claretPixels,
     sanguinePixels,

@@ -98,7 +98,7 @@ function armoryRig(state) {
     const steel = state.skin === 6 ? 1 : 0,
       // At full draw the forearm crosses the bottom diagonally. Leave room for
       // the wide side of its silhouette as well as the projected elbow.
-      clearance = (model() === 'thresher' || model() === 'solstice') && !right && s === EYE ? 11 : 6,
+      clearance = ['thresher', 'solstice', 'sickle'].includes(model()) && !right && s === EYE ? 11 : 6,
       key = JSON.stringify([g.pose, g.at, s, size, right, keep, sag, low, steel, offset, clearance]);
     if (drawn.has(key)) return drawn.get(key);
     if (drawn.size > 90) drawn.clear();
@@ -200,7 +200,7 @@ function armoryRig(state) {
   const right = (s) => {
     // Tuck the trigger elbow under the rolled drum without changing the finger pose.
     const braced = hasVents(),
-      tucked = braced || model() === 'thresher' || model() === 'solstice';
+      tucked = braced || ['thresher', 'solstice', 'sickle'].includes(model());
     const g = grasp('trigger', braced ? { ...GRASP, along: 3 } : GRASP);
     const index = braced ? [50, 61] : [24, 14];
     const pose = { ...g.pose, bend: [index, ...g.pose.bend.slice(1)] };

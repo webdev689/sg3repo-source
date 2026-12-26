@@ -10,7 +10,18 @@ const { chromium } = require('playwright'),
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
   let bad = 0;
-  const models = ['m16', 'test', 'barrage', 'longwatch', 'breacher', 'marshal', 'furrow', 'thresher', 'solstice'];
+  const models = [
+    'm16',
+    'test',
+    'barrage',
+    'longwatch',
+    'breacher',
+    'marshal',
+    'furrow',
+    'thresher',
+    'solstice',
+    'sickle',
+  ];
   for (const g of models) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(g)) continue;
     const c = await b.newContext({ viewport: { width: 1000, height: 800 } }),

@@ -2,7 +2,8 @@
 const { chromium } = require('playwright'),
   serve = require('../serve.cjs');
 (async () => {
-  const { address, server } = await serve(require('path').join(__dirname, '../page')),
+  const dpr = Number(process.env.RANGE_DPR || 1),
+    { address, server } = await serve(require('path').join(__dirname, '../page')),
     b = await chromium.launch({
       executablePath: process.env.CHROMIUM,
       args: [
@@ -12,6 +13,7 @@ const { chromium } = require('playwright'),
         '--use-angle=swiftshader',
         '--enable-unsafe-swiftshader',
         '--ignore-gpu-blocklist',
+        ...(dpr < 1 ? ['--num-raster-threads=1'] : []),
       ],
     });
   let bad = 0;
@@ -25,6 +27,7 @@ const { chromium } = require('playwright'),
     [1280, 900, 'furrow', 'furrow', 6000],
     [1280, 900, 'thresher', 'thresher', 7152],
     [1280, 900, 'solstice', 'solstice', 11808],
+    [1280, 900, 'sickle', 'sickle', 14304],
     [1280, 900, 'breacher', 'breacher', 12552],
     [1280, 900, 'marshal', 'marshal', 14640],
     [1280, 900, 'claret', 'claret', 17280],
@@ -42,7 +45,7 @@ const { chromium } = require('playwright'),
         viewport: { width: w, height: h },
         hasTouch: touch,
         isMobile: touch,
-        deviceScaleFactor: Number(process.env.RANGE_DPR || 1),
+        deviceScaleFactor: dpr,
       }),
       p = await c.newPage(),
       say = [];
@@ -68,6 +71,9 @@ const { chromium } = require('playwright'),
     await p.waitForTimeout(400);
     if ((await p.evaluate(() => WORKBENCH.model())) !== model) throw Error('Wrong selection: ' + model);
     const early = await p.evaluate(() => !!window.StargrimRange);
+    // Release the temporary inventory drawings before the room allocates
+    // its WebGL resources on a software builder.
+    if (dpr < 1) await p.requestGC();
     await p.evaluate(() => document.getElementById('range').scrollIntoView({ block: 'center' }));
     await p.waitForFunction(
       () =>
@@ -94,6 +100,26 @@ const { chromium } = require('playwright'),
             ['sight', 2, own('36 rounds', '48 rounds', '4 rounds')],
           ]
         : {
+            sickle: [
+              [
+                ['sight', 1, '100 damage'],
+                ['grip', 1, '75% recoil'],
+                ['mag', 1, '8 rounds'],
+              ],
+              [
+                ['frame', 1, '150 rounds a minute'],
+                ['sight', 2, '12 rounds'],
+                ['grip', 2, '15 m range'],
+              ],
+              [
+                ['mag', 2, '1.35 s'],
+                ['sight', 0, '60 damage'],
+              ],
+              [
+                ['frame', 0, '1.125 s'],
+                ['grip', 0, '34 m range'],
+              ],
+            ],
             solstice: [
               ['mag', 1, '6 rounds'],
               ['grip', 1, '75% recoil'],
@@ -143,37 +169,41 @@ const { chromium } = require('playwright'),
             insurgent: [['frame', 1, '8 shots before venting']],
             carmine: [['frame', 1, '9 shots before venting']],
           }[model];
-    for (const [k, i, want] of choices) {
-      await p.evaluate(
-        ([k, i]) => {
+    if (
+      model === 'sickle' &&
+      out[0] !== '5 rounds, 1.5 s reload, 78 rounds a minute, 100 damage, 34 m range, 100% recoil'
+    )
+      say.push('Wrong initial Rifled frame: ' + out[0]);
+    // The workbench debounces a burst of clicks into one loadout. Verify
+    // every slot and its expected stat after the room applies the change.
+    for (const choice of choices) {
+      const batch = Array.isArray(choice[0]) ? choice : [choice];
+      await p.evaluate((steps) => {
+        for (const [k, i] of steps) {
           const button = document.querySelector('#fit-' + k).children[i];
           if (!button.offsetHeight || button.disabled) throw Error('Unavailable option ' + k + ' ' + i);
           button.click();
-        },
-        [k, i],
-      );
+          if (WORKBENCH.fit[k] !== i) throw Error('Wrong option ' + k + ' ' + i);
+        }
+      }, batch);
       await p
         .waitForFunction(
-          (w) => {
+          (steps) => {
             const { dataset } = document.getElementById('range');
             const { model, fit, variant } = WORKBENCH;
             const sight = ['rouge', 'solstice'].includes(model()) ? [0, 1, 1, 2][fit.sight] : fit.sight;
+            const fields = document.getElementById('stats').textContent.split(', ');
             return (
               dataset.variant === String(variant()) &&
               dataset.sight === String(sight) &&
-              document
-                .getElementById('stats')
-                .textContent.split(', ')
-                .some((field) => field === w || field === w + ' reload')
+              steps.every(([k, i, w]) => fit[k] === i && (fields.includes(w) || fields.includes(w + ' reload')))
             );
           },
-          want,
+          batch,
           { timeout: 90000 },
         )
         .catch(async () => {
-          throw Error(
-            model + ' ' + k + ' ' + i + ' does not give ' + want + '. Got ' + (await stats()) + ' ' + say.join(', '),
-          );
+          throw Error(model + ' ' + JSON.stringify(batch) + '. Got ' + (await stats()) + ' ' + say.join(', '));
         });
       out.push(await stats());
       // Below the screen's edge the arm keeps its slope, so a lifted gun never shows it cut off.
@@ -186,6 +216,8 @@ const { chromium } = require('playwright'),
         return [q.height, left(107), left(q.height - 1)];
       });
       if (arm[0] < 116 || (model === 'm16' && arm[2] > arm[1] - 6)) say.push('THE ARM IS CUT OFF ' + arm);
+      // The outgoing loadout owns a full set of hand and lighting canvases.
+      if (dpr < 1 && (out.length - 1) % 3 === 0) await p.requestGC();
     }
     const box = await p.evaluate(() => {
       const r = document.getElementById('range').getBoundingClientRect();
@@ -312,7 +344,8 @@ const { chromium } = require('playwright'),
       await p.keyboard.up('j');
       await p.waitForTimeout(500);
       await p.keyboard.press('r');
-      const r = await film(1600);
+      // Sickle queues the recharge until the Rifled cooldown finishes.
+      const r = await film(model === 'sickle' ? 2000 : 1600);
       if (r < 4) say.push('THE RELOAD SHOWS ' + r + ' PICTURES');
       await p.keyboard.down('Shift');
       await p.keyboard.down('w');

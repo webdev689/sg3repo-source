@@ -1,6 +1,6 @@
 // Penumbra. A slender tube between two flared bells. The split jade seal is
 // set behind the eyecup, so the near edge hides it as the rifle rolls.
-vec2 solid(vec3 p) {
+vec2 penumbra(vec3 p) {
   vec3 q = p - vec3(0., .080, 0.);
   float x = abs(q.x), y = q.y, z = q.z;
   vec2 d = part(rodz(q, .015, -.008, .189), STEEL);
@@ -60,4 +60,18 @@ vec2 solid(vec3 p) {
     d = near(d, part(rodz(q, .0305, .298, .303), GLASS));
   }
   return d;
+}
+
+// The off-axis view foreshortens the tube around its saddle. Keep both
+// feet on the rail, including the roll to recharge. Preserve the original
+// eye relief and full-size aperture when aiming or inspecting the optic.
+vec2 solid(vec3 p) {
+#if defined(CLOSE)
+  return penumbra(p);
+#else
+  const vec3 saddle=vec3(0.,.037,.060);
+  const float scale=.755;
+  vec2 optic=penumbra(saddle+(p-saddle)/scale);
+  return vec2(optic.x*scale,optic.y);
+#endif
 }

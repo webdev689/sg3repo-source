@@ -8,7 +8,7 @@ the game's frame order. Each weapon has two frames. A separate test fixture stay
 | Carbine       | Sentry (M16) | Claret    | Furrow    |
 | Heavy carbine | Barrage      | Sanguine  | Thresher  |
 | Sniper        | Longwatch    | Rouge     | Solstice  |
-| Shotgun       | Breacher     | Insurgent | —         |
+| Shotgun       | Breacher     | Insurgent | Sickle    |
 | Handgun       | Marshal      | Carmine   | —         |
 
 Read these first. They hold what the owner has settled, in the owner's words, and what has been turned down:
@@ -28,7 +28,7 @@ Run `node build.cjs` once for the entire workbench. Later builds can name the we
 | ------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `node build.cjs longwatch`      | Build one gun and refresh the attachment catalog                                                |
 | `node check/show.cjs longwatch` | Two sheets in `out/show/`: the gun with each part on, and its whole reload                      |
-| `node inventory.cjs`            | Rebuild the 612 flat loadouts at both inventory sizes                                           |
+| `node inventory.cjs`            | Rebuild every loadout at both inventory sizes                                                   |
 | `node attachments/build.cjs`    | Rebuild the individual fitting sprites and the slot map                                         |
 | `node standalone.cjs`           | Bundle a single offline workbench at `out/workbench.html` with the optional local range         |
 | `node serve.cjs`                | Serves the page, and says where: pick a gun, its parts, its colour, move the hand, fire, reload |
@@ -62,11 +62,24 @@ The Saturnian sniper starts on Powered with the Penumbra 2.25× long scope. Temp
 and two moving collars. The short sights share Furrow's rail and iron posts. All four sight pictures move with
 the weapon under recoil. In the compact WebGL practice room the camera's lens and the current recoil offset
 place a masked blur behind the weapon. Taking the rifle off aim or fitting any short sight removes that blur.
+Penumbra uses a smaller housing at rest and through the recharge while keeping the original rail contact,
+aimed aperture and inventory profile.
 
 After the first bake, run `node build.cjs solstice`. Use `node check/saturnian.cjs` for the three cells and
 both firing rates, `node check/saturnian-fire.cjs` for the emitter, and `node check/play.cjs solstice` for
 live aiming and attachment changes. Run `node check/rigid.cjs solstice && python3 check/rigid.py` to compare
 the scope rim and receiver on the same firing frames. The range checks require the local practice room pack.
+
+## Sickle
+
+The Saturnian shotgun starts with open irons on the five-shot Rifled frame. Concussion has eight shots
+and a wider flash. The upper tube emits the shot. The lower tube guides the hand slide, which exposes
+the contacts under the jacket. Both the support hand and the optional vertical grip ride the slide.
+The fixed charge bank comes in three sizes. A light bank cuts the recharge time by a quarter.
+
+Run `node build.cjs sickle` after the initial bake. With the practice pack, use `node check/saturnian.cjs`
+for cue alignment, `node check/play.cjs sickle` for the range and `node check/rigid.cjs sickle` followed by
+`python3 check/rigid.py` for the three sights. The Sickle slot appears immediately after Solstice in the workbench.
 
 ## Inventory
 

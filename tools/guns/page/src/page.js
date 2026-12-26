@@ -31,8 +31,8 @@
     ground = 1,
     near = false,
     fit = {
-      gun: Math.max(0, NAMES.indexOf('solstice')),
-      sight: NAMES.includes('solstice') ? 3 : 0,
+      gun: Math.max(0, NAMES.indexOf('sickle')),
+      sight: 0,
       barrel: 0,
       grip: 0,
       mag: 0,
@@ -46,7 +46,7 @@
   const longGlass = (name) => name === 'rouge' || name === 'solstice';
   const rifle = () => longGlass(model()),
     heavy = () => model() === 'sanguine' || model() === 'thresher',
-    shotgun = () => model() === 'insurgent',
+    shotgun = () => model() === 'insurgent' || model() === 'sickle',
     sidearm = () => !!gun().pistol,
     hasVents = thermal;
   const frame = () => ((gun().variant || 0) & ~1) + fit.frame,
