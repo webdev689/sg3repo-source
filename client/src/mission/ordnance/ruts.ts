@@ -143,7 +143,8 @@ export class Ruts {
           if (impact > 0 && trail.impact === 0) {
             this.stamp(car, -1, now, impact);
             this.stamp(car, 1, now, impact);
-          } else if (impact < MASTIFF_PLANTED && step > (trail.step ?? step)) this.stamp(car, step % 2 ? 1 : -1, now);
+          } else if ((roam.settle ?? 0) < MASTIFF_PLANTED && step > (trail.step ?? step))
+            this.stamp(car, step % 2 ? 1 : -1, now);
         }
         trail.step = step;
         trail.impact = impact;

@@ -381,16 +381,25 @@ test('a Mastiff plants separate cleated soles in loose soil at the exact rig pos
     assert.equal(sounds[0]!.pan, 0.4);
     assert.ok(!gearBeds(actor, bot, 1 / 60, 1, 0).some(({ id }) => id.startsWith('legs')));
   }
-  const touchdown = step(2.5, { jet: 3.6, impact: 1 });
+  const touchdown = step(2.5, { jet: 3.6, impact: 0.6, settle: 1 });
   const soles = pads().slice(4);
   assert.equal(soles.length, 4, 'a simultaneous step and touchdown plant exactly two cleated soles');
   for (const side of [-1, 1]) {
     const [x, z] = mastiffFoot(touchdown, side);
     assert.equal(soles.filter(([east, south]) => Math.abs(x - east) < 0.001 && Math.abs(z - south) < 0.55).length, 2);
   }
-  step(2.5, { jet: 3.6, impact: 1 });
-  step(3, { jet: 3.5, impact: 0.8 });
+  step(2.5, { jet: 3.6, impact: 0.6, settle: 1 });
+  const settling = step(3, { jet: 3.5, impact: 0.48, settle: 0.8 });
   assert.equal(pads().length, 8, 'the settling legs leave no extra marks');
+  const steps = motorsHeard(
+    { vehicles: [settling], t: time },
+    { vehicles: [touchdown], t: 0 },
+    [],
+    () => ({ far: 0, pan: 0 }),
+    new Set(),
+  );
+  assert.deepEqual(steps, [], 'or sounds');
+  assert.ok(!gearBeds(settling, bot, 1, 1, 0).some(({ id }) => id.startsWith('legs')), 'and the pistons rest');
   step(3.5, { jet: 3.1 });
   assert.equal(pads().length, 10, 'normal steps resume as the jets recharge');
   ruts.reset();

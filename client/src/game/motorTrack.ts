@@ -37,7 +37,7 @@ function mastiffHeard(car: VehicleState, was: VehicleState, place: ReturnType<Pl
         { voice: 'mastiff.lock', ...place, gain: 0.62 * impact, rate: 0.82, after: 0.062 },
         { voice: 'mastiff.vent', ...place, gain: 0.52 * impact, rate: 0.89, after: 0.128 },
       );
-  } else if (impact < MASTIFF_PLANTED) {
+  } else if ((roam.settle ?? 0) < MASTIFF_PLANTED) {
     const beat = Math.floor(mastiffStep(car));
     if (beat > Math.floor(mastiffStep(was)))
       said.push({
@@ -160,7 +160,7 @@ export function gearBeds(car: VehicleState, was: VehicleState | undefined, dt: n
     dt > 0 &&
     roam.contact &&
     !roam.windup &&
-    (roam.impact ?? 0) < MASTIFF_PLANTED
+    (roam.settle ?? 0) < MASTIFF_PLANTED
   ) {
     // The pistons work hardest as a foot lifts. Their pitch and load follow distance, including a sidestep.
     const pace = unit((car.left - was.left) / dt / 10);

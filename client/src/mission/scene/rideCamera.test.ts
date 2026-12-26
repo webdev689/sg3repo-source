@@ -82,7 +82,7 @@ test('the Mastiff pulls back at ignition, settles after landing and always keeps
   const rest = mastiff();
   const crouch = mastiff({ windup: 1 });
   const up = mastiff({ jet: 4.85, contact: 0, vy: 9 });
-  const down = mastiff({ impact: 0.9 });
+  const down = mastiff({ impact: 0.9, settle: 0.9 });
   assert.ok(crouch.fov! < rest.fov! && up.fov! > rest.fov!);
   assert.ok(up.z > rest.z && down.z < rest.z && down.fov! < rest.fov!);
   assert.deepEqual(mastiff({ jet: 3, impact: 0 }), rest);
@@ -97,8 +97,19 @@ test('the Mastiff pulls back at ignition, settles after landing and always keeps
     );
     assert.ok(Math.hypot(aim.x - 384, aim.y - 216) < 1e-6);
   }
-  for (const roam of [{ windup: 1 }, { jet: 4.85, contact: 0 }, { impact: 0.9 }]) {
+  for (const roam of [{ windup: 1 }, { jet: 4.85, contact: 0 }, { impact: 0.9, settle: 0.9 }]) {
     assert.deepEqual(mastiff(roam, { speed: 10, steady: true }), rest);
     assert.deepEqual(mastiff(roam, { speed: 10, shake: 0 }), rest);
   }
+});
+
+test('a softer landing rocks the eye less, and as smoothly from the moment it touches', () => {
+  const rest = mastiff();
+  const falls = (hard: number) =>
+    [1, 0.9, 0.8, 0.6].map((settle) => mastiff({ impact: hard * settle, settle }).fov! - rest.fov!);
+  const [full, soft] = [falls(1), falls(0.6)];
+  assert.equal(soft[0], 0);
+  full.forEach((fall, i) => assert.ok(Math.abs(soft[i]! - fall * 0.6) < 1e-9));
+  const touches = mastiff({ impact: 0.6, settle: 1 }, { speed: 10 });
+  assert.ok(Math.abs(touches.roll!) < 1e-9, 'no step shakes it until the legs have settled');
 });

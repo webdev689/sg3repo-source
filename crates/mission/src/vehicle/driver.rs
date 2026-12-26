@@ -59,7 +59,7 @@ impl Run {
     /// Moves a vehicle on, in two steps as its trial did.
     pub(crate) fn roams(&mut self, id: u32, controls: Controls, hand: bool, dt: f64) {
         for step in 0..2 {
-            let Some(mut car) = self.vehicle(id).filter(|car| car.alive()).copied() else { return };
+            let Some(mut car) = self.vehicle(id).copied() else { return };
             if step == 0
                 && car.frame == Frame::Mastiff
                 && let Some(roam) = &mut car.roam

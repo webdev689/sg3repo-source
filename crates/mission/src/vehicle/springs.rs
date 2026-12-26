@@ -349,9 +349,12 @@ impl Vehicle {
         }
         let [counts, sinks] = set.belly;
         let middle = ground.floor(self.x, self.z, self.y + counts);
-        if middle < self.y + counts - 0.01 && y < middle - sinks {
+        let lies = middle < self.y + counts - 0.01 && y < middle - sinks;
+        if lies {
             (y, vy) = (middle - sinks, max(vy, 0.));
         }
+        // A walker on its belly pushes itself off with its legs, however far they hang.
+        let held = if lies && self.frame == Frame::Mastiff { 0.5 } else { 0. };
         let leans = Lean::of(pitch, roll);
         for wheel in wheels.clone() {
             y = max(y, road[wheel] - leans.rise(set.at(wheel)) - set.stop(wheel) * leans.up);
@@ -393,8 +396,8 @@ impl Vehicle {
         (self.y, self.motion.pitch, self.motion.roll, self.motion.rates) = (y, pitch, roll, [dips, tips]);
         Springs {
             vy,
-            air: if down == 0 { was.air + dt } else { 0. },
-            contact: f64::from(down.count_ones()) / every,
+            air: if down == 0 && held == 0. { was.air + dt } else { 0. },
+            contact: max(f64::from(down.count_ones()) / every, held),
             down,
             loads,
             grade: Grade { along: mix(was.grade.along, along, blend), across: mix(was.grade.across, across, blend) },

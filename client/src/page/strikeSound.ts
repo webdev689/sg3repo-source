@@ -1,7 +1,7 @@
 // The sounds of a commander's strikes. Each is heard from as far off as it is: later, quieter and duller. The blast, a
 // shell coming in, the jet overhead and its gun run are built here of several.
 import { gainOf, soundOf, takesOf } from '../platform/soundSheet.ts';
-import { GUN_RUN, LESS, STRIKE_SOUNDS, type StrikeSound } from '../platform/strikeSounds.ts';
+import { GUN_RUN, LESS, MASTIFF_SHEET, STRIKE_SOUNDS, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { AudioBank, Sample } from './audioBank.ts';
 import { gainOn, link, type Buses } from './scoreMixer.ts';
 import { Takes, Wobble } from './scoreTables.ts';
@@ -60,11 +60,17 @@ export class StrikeSounds {
     this.bank = bank;
   }
 
-  /** Fetches and decodes all of them before the first is called for. */
+  /** Fetches and decodes all of them but the Mastiff's before the first is called for. */
   async prepare(): Promise<void> {
-    const wanted = [...STRIKE_SOUNDS].flatMap((name) => takesOf(soundOf(name)));
+    const takes = [...STRIKE_SOUNDS].flatMap((name) => takesOf(soundOf(name)));
+    const wanted = takes.filter((id) => !id.startsWith('mastiff.'));
     await Promise.all([...new Set([...wanted, ...GUNS])].map((id) => this.bank.buffer(id)));
     for (const kind of ['guns', 'hits'] as const) this.gunRun(kind);
+  }
+
+  /** Any one of the Mastiff's sounds brings its whole sheet. */
+  private fetchMastiff(): void {
+    void this.bank.buffer('mastiff.drive').catch(() => undefined);
   }
 
   play(sound: StrikeSound): void {
@@ -85,6 +91,8 @@ export class StrikeSounds {
         return this.volley(voice === 'strike.guns' ? 'guns' : 'hits', after, far, pan);
       case 'strike.ring':
         return this.ring(far, pan);
+      case MASTIFF_SHEET.voice:
+        return this.fetchMastiff();
       default:
         return this.shot(sound);
     }
@@ -135,6 +143,8 @@ export class StrikeSounds {
     const ids = takesOf(line);
     const id = this.takes.next(voice, ids);
     const sample = id ? this.bank.peek(id) : builtLoop(audio, voice);
+    // A bad connection as one was called can have lost its sheet.
+    if (!sample && id?.startsWith('mastiff.')) this.fetchMastiff();
     if (!sample) return;
     const own = gainOf((id && line.takes?.[ids.indexOf(id)]) || 0);
     const side = this.panner(pan * Math.min(0.8, far / 6));

@@ -1,12 +1,13 @@
 // What a commander's strikes sound like from where the player stands: each at the moment the rules say it happens, or
 // at the time of its call a thing is due, and those that go on for as long as they burn.
 import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/ordnance/clock.ts';
+import { mastiffDue } from '../mission/mount.ts';
 import { lands } from '../mission/operations/comingDown.ts';
 import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
 import { motorsHeard, type MotorRun } from './motorTrack.ts';
 import { brokenOff } from './runClock.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
-import { LESS, type HeldSound, type StrikeSound } from '../platform/strikeSounds.ts';
+import { LESS, MASTIFF_SHEET, type HeldSound, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../rules/ordnance.ts';
 
@@ -71,6 +72,10 @@ const toCome = (work: StrikeWork, run: Run) => locked(work, run).filter(({ after
 /** Whether anyone brought a Flamethrower: a strike's own fire has its own sounds. */
 const burns = ({ brought, squad }: HeavyRun) =>
   brought?.some(({ slot }) => slot === PIECE.flamethrower) || squad?.mates.some(({ gun }) => gun === 'Flamethrower');
+
+/** Whether a Mastiff may be heard now. A shared mission goes on behind an open menu, but there the page plays nothing
+ *  and drops what is asked of it, so the walker's sounds are asked for once the menu is closed. */
+const hearsMastiff = (run: Run) => !run.paused && mastiffDue(run);
 
 /** What one thing the rules say happened sounds like. */
 function happened({ what, x, z, size, on }: OrdnanceEvent, run: Run): StrikeSound[] {
@@ -214,6 +219,7 @@ export class StrikeTrack {
     const cases = cased.splice(0);
     if (!run.brought) return;
     if (!last?.brought) this.send({ kind: 'strike', sound: 'prepare' });
+    if (hearsMastiff(run) && !(last && hearsMastiff(last))) this.send({ kind: 'strike', sound: MASTIFF_SHEET });
     if (!last || brokenOff(last.t, run.t)) {
       if (last && run.t > last.t) this.missed = locking(run, last);
       return this.worked.clear();

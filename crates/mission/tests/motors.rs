@@ -2,6 +2,7 @@
 mod common;
 
 use common::deployed::{LEVEL, at, creature, deployed, ranked, state, wait};
+use common::ground::Solid;
 use common::{IDLE, Rig};
 use mission::json::Value;
 use mission::maths::max;
@@ -40,7 +41,10 @@ fn car(rig: &Rig) -> Vehicle {
 
 /// One that is down, awake and settled, with whoever called it beside it.
 fn delivered(piece: u32) -> Rig {
-    let mut rig = deployed(&[], [piece, 2, 3, 4]);
+    delivered_among(&[], piece)
+}
+fn delivered_among(solids: &[Solid], piece: u32) -> Rig {
+    let mut rig = deployed(solids, [piece, 2, 3, 4]);
     assert!(call(&mut rig, piece), "there is level ground here");
     wait(&mut rig, 6.);
     let car = car(&rig);
@@ -49,7 +53,10 @@ fn delivered(piece: u32) -> Rig {
 }
 
 fn seated(piece: u32) -> Rig {
-    let mut rig = delivered(piece);
+    seated_among(&[], piece)
+}
+fn seated_among(solids: &[Solid], piece: u32) -> Rig {
+    let mut rig = delivered_among(solids, piece);
     hold(&mut rig, USE, 0.6);
     assert!(state(&rig).get("ride").is_some(), "{:?}", state(&rig).get("hatch"));
     rig.tick(IDLE);
@@ -428,6 +435,7 @@ fn a_boost_crouches_once_follows_gravity_and_recharges_from_ignition() {
         if let Some(hit) = landing {
             let wanted = max(0., 1. - f64::from(tick - hit) / 30.);
             assert!((impact - wanted).abs() < 1e-6, "{tick}: {impact}");
+            assert_eq!(gauge(&rig, "settle"), impact, "a leap on the level lands at full strength");
         }
         assert!((gauge(&rig, "jet") - f64::from(300 - tick) / 60.).abs() < 1e-6);
         assert_eq!(gauge(&rig, "windup"), 0.);
@@ -517,5 +525,159 @@ fn a_press_still_owed_out_of_a_sprint_is_forgotten_in_the_seat() {
         }
         wait(&mut rig, 1.);
         assert_eq!(rig.run.rounds(Gun::Dorset), Some(if seated { 20 } else { 19 }), "seated: {seated}");
+    }
+}
+
+/// A Mastiff with its pilot, moved to where a leap could have taken it.
+fn raised(solids: &[Solid], [x, high, z]: [f64; 3]) -> Rig {
+    let mut rig = seated_among(solids, MASTIFF);
+    let walker = &mut rig.run.vehicles[0];
+    (walker.x, walker.y, walker.z) = (x, LEVEL + high, z);
+    rig
+}
+
+/// Whether the player stands inside one of these solids, all of them square to the map.
+fn inside(rig: &Rig, solids: &[Solid]) -> bool {
+    let me = rig.run.player;
+    solids.iter().any(|(_, [x, base, z], [wide, high, deep], _)| {
+        let over = (me.x - x).abs() < wide / 2. && (me.z - z).abs() < deep / 2.;
+        over && me.motion.height < base + high - 0.1
+    })
+}
+
+#[test]
+fn a_pilot_gets_out_on_top_of_what_the_walker_stands_on_and_walks_away() {
+    let mut rig = raised(&[(0, [30., LEVEL, 0.], [10., 3., 10.], 0.)], [30., 3., 0.]);
+    wait(&mut rig, 1.);
+    assert!((car(&rig).y - LEVEL - 3.).abs() < 0.05, "it stands on the block");
+    hold(&mut rig, USE, 0.6);
+    assert!(state(&rig).get("ride").is_none());
+    let out = rig.run.player;
+    assert!((out.motion.height - LEVEL - 3.).abs() < 0.05, "out at {}", out.motion.height - LEVEL);
+    rig.run.player.yaw = 0.;
+    hold(&mut rig, AHEAD, 1.);
+    assert!(out.z - rig.run.player.z > 1.5, "held in place");
+}
+
+#[test]
+fn a_pilot_beside_a_crate_gets_out_on_the_other_side_and_not_onto_it() {
+    let mut rig = raised(&[(0, [27.8, LEVEL, 0.], [1.4, 1., 6.], 0.)], [30., 0., 0.]);
+    hold(&mut rig, USE, 0.6);
+    assert!(state(&rig).get("ride").is_none());
+    assert!(rig.run.player.x > 31. && (rig.run.player.motion.height - LEVEL).abs() < 0.01);
+}
+
+#[test]
+fn a_pilot_whose_walker_is_lost_in_the_air_beside_a_wall_lands_clear_of_it() {
+    let wall = (0, [27., LEVEL, 0.], [2.4, 8., 12.], 0.);
+    let mut rig = raised(&[wall], [30., 3., 0.]);
+    rig.run.vehicles[0].hp = 0.;
+    rig.tick(IDLE);
+    assert!(state(&rig).get("ride").is_none() && !inside(&rig, &[wall]), "{:?}", rig.run.player);
+    assert!(rig.run.player.motion.height - LEVEL < 0.1);
+}
+
+#[test]
+fn a_pilot_with_no_room_on_any_side_gets_out_where_the_walker_is() {
+    let around = [[-2., 0., 1.4, 9.], [2., 0., 1.4, 9.], [0., -2.2, 9., 1.4], [0., 2.2, 9., 1.4]];
+    let walls = around.map(|[x, z, wide, deep]| (0, [30. + x * 1.1, LEVEL, z], [wide, 6., deep], 0.));
+    let mut rig = raised(&walls, [30., 0., 0.]);
+    rig.run.vehicles[0].hp = 0.;
+    rig.tick(IDLE);
+    assert!(state(&rig).get("ride").is_none() && !inside(&rig, &walls), "{:?}", rig.run.player);
+}
+
+#[test]
+fn a_walker_astride_a_narrow_wall_can_be_walked_off_it_boosted_off_it_and_left() {
+    // Only its belly reaches the wall. Both feet hang beside it.
+    let astride = || {
+        let mut rig = raised(&[(0, [30., LEVEL, 0.], [6., 3., 1.], 0.)], [30., 3., 0.]);
+        wait(&mut rig, 1.);
+        assert!((car(&rig).y - LEVEL - 2.68).abs() < 0.01, "it lies at {}", car(&rig).y - LEVEL);
+        rig
+    };
+    let mut rig = astride();
+    hold(&mut rig, AHEAD, 2.);
+    assert!(car(&rig).z < -2. && car(&rig).y - LEVEL < 0.1, "it hangs at {:?}", car(&rig));
+    let mut rig = astride();
+    rig.command(Command::Jump);
+    wait(&mut rig, 0.3);
+    assert!(car(&rig).y - LEVEL > 4., "it never left the wall");
+    let mut rig = astride();
+    hold(&mut rig, USE, 0.6);
+    assert!(state(&rig).get("ride").is_none(), "its pilot is sealed in");
+}
+
+#[test]
+fn a_leap_at_a_run_lands_on_the_step_it_left_off_on() {
+    let mut rig = seated(MASTIFF);
+    hold(&mut rig, AHEAD, 1.);
+    rig.command(Command::Jump);
+    hold(&mut rig, AHEAD, 0.5);
+    let walked = car(&rig).motion.travel[0];
+    while gauge(&rig, "impact") == 0. {
+        assert_eq!(car(&rig).motion.travel[0], walked);
+        hold(&mut rig, AHEAD, 1. / 60.);
+    }
+    hold(&mut rig, AHEAD, 0.2);
+    assert!(car(&rig).motion.travel[0] > walked + 1. && gauge(&rig, "settle") > 0.5);
+    assert!((gauge(&rig, "trod") - walked).abs() < 1e-6);
+}
+
+#[test]
+fn a_walker_lost_in_mid_leap_comes_down_where_it_was_lost() {
+    let mut rig = seated(MASTIFF);
+    hold(&mut rig, AHEAD, 1.);
+    rig.command(Command::Jump);
+    hold(&mut rig, AHEAD, 0.5);
+    let high = car(&rig);
+    assert!(gauge(&rig, "contact") == 0. && high.y - LEVEL > 2.);
+    rig.run.vehicles[0].hp = 0.;
+    wait(&mut rig, 2.);
+    let wreck = car(&rig);
+    assert!(!wreck.alive() && (wreck.y - LEVEL).abs() < 0.05, "it hangs {} m up", wreck.y - LEVEL);
+    assert!((wreck.x - high.x).abs() < 0.2 && (wreck.z - high.z).abs() < 0.2);
+}
+
+#[test]
+fn a_hull_lost_at_a_run_stops_there_and_a_walker_puts_its_feet_down() {
+    for piece in [PANTHER, MASTIFF] {
+        let mut rig = seated(piece);
+        hold(&mut rig, AHEAD, 1.5);
+        let ran = car(&rig);
+        assert!(ran.motion.speed > 5.);
+        rig.run.vehicles[0].hp = 0.;
+        rig.tick(IDLE);
+        let lost = car(&rig);
+        wait(&mut rig, 2.);
+        let wreck = car(&rig);
+        assert_eq!([wreck.x, wreck.z, wreck.motion.speed], [lost.x, lost.z, 0.]);
+        assert!((ran.z - lost.z).abs() < 0.3 && (wreck.y - lost.y).abs() < 0.05);
+        if piece == MASTIFF {
+            assert!(matches!(chassis(&rig).get("legs"), Some(Value::Array(legs)) if legs[0].number() == Some(0.)));
+        } else {
+            assert_eq!([wreck.y, wreck.motion.pitch], [lost.y, lost.motion.pitch], "it lies as it was hit");
+        }
+    }
+}
+
+#[test]
+fn a_walker_lost_as_it_crouches_or_lands_still_straightens_its_legs() {
+    for landing in [false, true] {
+        let mut rig = seated(MASTIFF);
+        rig.command(Command::Jump);
+        rig.tick(IDLE);
+        for _ in 0..common::ticks(if landing { 3. } else { 0. }) {
+            if gauge(&rig, "settle") > 0. {
+                break;
+            }
+            rig.tick(IDLE);
+        }
+        let bends = |rig: &Rig| ["windup", "settle", "impact"].map(|name| gauge(rig, name));
+        assert!(bends(&rig)[usize::from(landing)] > 0., "it bends: {:?}", bends(&rig));
+        rig.run.vehicles[0].hp = 0.;
+        wait(&mut rig, 1.);
+        assert!(!car(&rig).alive() && (car(&rig).y - LEVEL).abs() < 0.05);
+        assert_eq!(bends(&rig), [0.; 3]);
     }
 }

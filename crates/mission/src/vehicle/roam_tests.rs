@@ -135,6 +135,37 @@ fn a_wall_stops_it_and_bends_its_front_and_it_can_back_away() {
 }
 
 #[test]
+fn a_walkers_legs_run_down_the_pace_a_wall_took_from_it_at_once() {
+    let mut run = flat(&[(0, [0., 0., -30.], [20., 6., 1.], 0.)]);
+    let mut car = car(&run, Frame::Mastiff, [0., 0.]);
+    let pace = |car: &Vehicle| car.motion.speed + state(car).legs[0];
+    let mut hit = false;
+    for _ in 0..600 {
+        let was = car;
+        drive(&mut run, &mut car, DT / 2., AHEAD, true);
+        if !hit && car.motion.speed < was.motion.speed - 1. {
+            hit = true;
+            assert!(was.motion.speed > 9. && car.motion.speed < 1.);
+        } else if !hit {
+            assert_eq!(state(&car).legs, [0.; 2]);
+        }
+        assert!(pace(&was) - pace(&car) < 0.5, "{} after {}", pace(&car), pace(&was));
+    }
+    assert!(hit);
+    assert_eq!(state(&car).legs, [0.; 2]);
+}
+
+#[test]
+fn a_blow_from_either_way_counts_while_the_legs_still_run_down_the_last() {
+    for had in [0., 0.4, 5.] {
+        for left in [had - 9., had + 9.] {
+            assert!((super::eased(had, left, DT / 2.) - left).abs() < 0.25);
+        }
+    }
+    assert_eq!([super::eased(0., 0.3, DT / 2.), super::eased(0.1, -0.1, DT / 2.)], [0.; 2]);
+}
+
+#[test]
 fn a_crate_breaks_at_speed_and_a_tank_leans_through_what_it_meets_slowly() {
     let crate_at = |z: f64| -> Solid { (1, [0., 0., z], [1.2, 1.2, 1.2], 0.) };
     let mut run = flat(&[crate_at(-40.)]);

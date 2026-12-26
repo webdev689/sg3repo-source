@@ -30,6 +30,8 @@ const THROWN: f64 = 45.;
 const LEFT: f64 = 15.;
 /// Seconds a wreck lies.
 const BURNS: f64 = 22.;
+/// The controls of one with nobody at the wheel.
+const PARKED: Controls = Controls { throttle: 0., steer: 0., brake: true };
 
 /// One on its way down.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -113,7 +115,8 @@ impl Run {
         self.advise(words);
     }
 
-    /// One tick of every called vehicle: those that land, those with nobody at the wheel, and those that are lost.
+    /// One tick of every called vehicle: those that land, those with nobody at the wheel, and those that are lost,
+    /// which come down first if they were in the air.
     pub(crate) fn advance_motors(&mut self, dt: f64) {
         let now = self.t;
         while let Some(index) = self.works.falls.iter().position(|fall| now - fall.born >= LANDS) {
@@ -126,6 +129,8 @@ impl Run {
                 if car.wrecked.is_some_and(|at| now - at > BURNS) {
                     self.vehicles.retain(|other| other.id != car.id);
                     self.burst([car.x, car.y + 0.8, car.z], "#8b8f96", 18, 3.);
+                } else if car.roam.is_some_and(|roam| !roam.lies()) {
+                    self.roams(car.id, PARKED, false, dt);
                 }
                 continue;
             }
@@ -146,7 +151,7 @@ impl Run {
                 })
             };
             if !aboard(true) {
-                self.roams(car.id, Controls { throttle: 0., steer: 0., brake: true }, false, dt);
+                self.roams(car.id, PARKED, false, dt);
             }
             if !aboard(false)
                 && let Some(car) = self.car(car.id)
@@ -196,6 +201,7 @@ impl Run {
         let now = self.t;
         if let Some(car) = self.car(car.id) {
             (car.wrecked, car.running) = (Some(now), false);
+            car.halt();
         }
     }
 

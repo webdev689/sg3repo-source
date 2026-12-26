@@ -13,7 +13,7 @@ import type { PlanetMusic } from '../../client/src/platform/planetMusic.ts';
 import { ART, type ArtName } from '../../client/src/platform/art.ts';
 import { defaultVolume } from '../../client/src/platform/preferences.ts';
 import { SOUNDS, type Sound, type Take } from '../../client/src/platform/soundSheet.ts';
-import { STRIKE_SOUNDS } from '../../client/src/platform/strikeSounds.ts';
+import { MASTIFF_SHEET, STRIKE_SOUNDS } from '../../client/src/platform/strikeSounds.ts';
 import { heardOf, NOTED, type Heard } from './heard.ts';
 import { asked, EFFECT_SECONDS, MOMENTS, onlyTake, STRIKE_AFTER, TAKES } from './moments.ts';
 import { saidIn, tell, type Said } from './tell.ts';
@@ -164,7 +164,7 @@ async function alone(name: string) {
         : { kind: 'fx', voice: asked(name), pan: 0 };
   const ready: [number, Said][] =
     said.kind === 'strike'
-      ? [[0, { kind: 'strike', sound: 'prepare' }]]
+      ? [[0, { kind: 'strike', sound: name.startsWith('mastiff') ? MASTIFF_SHEET : 'prepare' }]]
       : isSting(name)
         ? [[0, { kind: 'planet', planet: planetOf(SOUNDS[name]!) }]]
         : [];

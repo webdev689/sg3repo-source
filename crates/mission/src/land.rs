@@ -268,7 +268,12 @@ impl Land {
 
     /// Whether a creature of radius `pad` has room to stand here.
     pub(crate) fn free(&self, x: f64, z: f64, pad: f64) -> bool {
-        self.open(x, z) && !self.field.blocked([x, self.height(x, z) + STEP, z], pad, BODY - STEP)
+        self.stands(x, self.height(x, z), z, pad)
+    }
+
+    /// The same for a body whose soles are at `feet`, whatever it stands on.
+    pub(crate) fn stands(&self, x: f64, feet: f64, z: f64, pad: f64) -> bool {
+        self.open(x, z) && !self.field.blocked([x, feet + STEP, z], pad, BODY - STEP)
     }
 
     /// Whether a creature's way may go here: as `free`, and through a mission's gates whether or not they are shut.
