@@ -1,0 +1,122 @@
+// The receiver rolls out to expose the pressure block. Keep the muzzle low
+// as the support hand pulls the block, feeds a new one and cycles the primer.
+const { READY } = require('../../kit/poses.js');
+const { part, rock, seen, to } = require('../../kit/film.js')(
+  { turn: [-14, -6, -54], shift: [0.065, 0.076, 0.108] },
+  [0, -0.045, 0.005],
+  [0, -0.132, 0.17],
+);
+// The receiver has a fixed silhouette while the support arm works.
+// Give the primer stroke its own second drawing with a moving handle.
+const exchange = part(1);
+const prime = part(0.76, [1, -2, 10], [0.009, 0.001, 0.008]);
+const poses = {
+  check: part(0.14, [2, -3, 3], [0.008, 0.004, 0.002]),
+  ease: part(0.46, [1, -2, 2], [0.009, 0.003, 0.003]),
+  lean: exchange,
+  hold: exchange,
+  latch: exchange,
+  free: exchange,
+  draw: exchange,
+  clear: exchange,
+  cast: exchange,
+  empty: exchange,
+  rise: exchange,
+  show: exchange,
+  turn: exchange,
+  guide: exchange,
+  feed: exchange,
+  lock: exchange,
+  seat: part(1, [2, 2, 3], [0.01, 0.014, -0.003]),
+  brace: exchange,
+  catch: prime,
+  haul: { ...prime, pull: 0.091 },
+  snap: { ...part(0.52, [1, 0, 6], [0.005, 0.003, 0.011]), pull: 0.025 },
+  recover: part(0.21, [0, 1, 4], [0.003, 0.007, 0.001]),
+  home: READY,
+};
+const lip = [0, -0.056, 0.226];
+const pulled = {
+  in: [0, 0, 0, 0],
+  crack: rock(lip, 3, 0.018),
+  drop: rock(lip, 6, 0.055),
+  out: seen(poses.clear, 76, 108, 0.404, 14, 7, -12),
+  gone: seen(poses.cast, 72, 135, 0.384, 24, 12, -28),
+  new: seen(poses.rise, 36, 127, 0.341, 16, 47, -44),
+  present: seen(poses.show, 47, 93, 0.361, 11, 40, -41),
+  line: seen(poses.turn, 61, 88, 0.398, 6, 27, -29),
+  meet: seen(poses.guide, 75, 96, 0.443, 7, 13, -14),
+  engage: rock(lip, 4, 0.043),
+  push: rock(lip, 1, 0.015),
+};
+const move = { along: -8, round: 50, twist: 20, off: -2, arm: 12, fingers: 1 };
+// The leading edge is raked. The extended shoe and the light shell have
+// separate contact surfaces so the hand travels with the actual fitting.
+const clasps = [
+  {
+    gap: (q) => box([q[0], q[1], q[2] - 0.28 * (q[1] + 0.13)], -0.025, 0.025, -0.192, -0.073, 0.051, 0.161, 0.004),
+    mid: [0, -0.132, 0.106],
+    move,
+  },
+  {
+    gap: (q) => box([q[0], q[1], q[2] - 0.28 * (q[1] + 0.13)], -0.028, 0.028, -0.235, -0.073, 0.051, 0.161, 0.004),
+    mid: [0, -0.147, 0.102],
+    move: { ...move, along: -13 },
+  },
+  {
+    gap: (q) => box([q[0], q[1], q[2] - 0.28 * (q[1] + 0.13)], -0.019, 0.019, -0.165, -0.073, 0.058, 0.154, 0.004),
+    mid: [0, -0.12, 0.109],
+    move: { ...move, along: -4 },
+  },
+];
+const charge = { seat: 1, brace: 1, catch: 2, haul: 3, snap: 4, recover: 4, home: 4, ready: 4 };
+function ink({ paint, at, W }, { TRIM, PLATE, HOT }, name = 'ready') {
+  const [pose, cell] = name.split('-'),
+    level = charge[pose] || 0;
+  const lines = name === 'ready' ? [1, 2, 3].map((i) => Math.floor(at([0, 0.036, -0.037 - i * 0.016])[1])) : null;
+  const used = ['check', 'ease', 'lean', 'hold', 'latch', 'free', 'draw', 'clear', 'cast'].includes(pose);
+  paint(([x, y, z], i, k) => {
+    if (k === HOT) return [HOT, 5];
+    if (k !== TRIM) return;
+    if (cell) return used ? (y > -0.063 ? [HOT, 4] : [PLATE, 2]) : [TRIM, 5];
+    if (z < -0.033 && y > 0.027) {
+      const n = (-0.037 - z) / 0.016;
+      return (lines ? lines.includes(Math.floor(i / W)) : n % 1 < 0.2)
+        ? [PLATE, 1]
+        : n < level
+          ? [TRIM, 5]
+          : [PLATE, 2];
+    }
+    if (z < -0.045 && y < 0.007) return level ? [TRIM, 5] : [HOT, 4];
+    if (z > 0.257 && y < 0.031) return level ? [TRIM, x < -0.023 ? 5 : 4] : [PLATE, 3];
+    return [TRIM, 5];
+  });
+}
+// Thousandths of the frame's reload interval. Five changes coincide with
+// the Jovian depleted, clear, fresh, seated and rest recordings.
+const reload = [
+  ['check', 'in', 'own', 37],
+  ['ease', 'in', to('ease', 'in', 'own', 'mag', 0.3), 37],
+  ['lean', 'in', to('lean', 'in', 'own', 'mag', 0.74), 37],
+  ['hold', 'in', 'mag', 38],
+  ['latch', 'in', 'mag', 38],
+  ['free', 'crack', 'mag', 38],
+  ['draw', 'drop', 'mag', 38],
+  ['clear', 'out', 'mag', 38],
+  ['cast', 'gone', 'mag', 37],
+  ['empty', null, null, 80],
+  ['rise', 'new', 'mag', 40],
+  ['show', 'present', 'mag', 42],
+  ['turn', 'line', 'mag', 42],
+  ['guide', 'meet', 'mag', 40],
+  ['feed', 'engage', 'mag', 40],
+  ['lock', 'push', 'mag', 40],
+  ['seat', 'in', 'mag', 58],
+  ['brace', 'in', to('brace', 'in', 'mag', 'bolt', 0.45), 38],
+  ['catch', 'in', 'bolt', 38],
+  ['haul', 'in', 'haul', 58],
+  ['snap', 'in', to('snap', 'in', 'haul', 'own', 0.48), 38],
+  ['recover', 'in', to('recover', 'in', 'haul', 'own', 0.88), 38],
+  ['home', 'in', 'own', 70],
+];
+module.exports = { ms: 1800, poses, pulled, reload, clasps, ink };

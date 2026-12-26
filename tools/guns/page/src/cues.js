@@ -28,7 +28,7 @@
         for (let i = 0; i < count; i++) out[i] = sheet.getInt16(4 + head + 2 * (offset + i), true) / 32768;
         buffers[key] = buffer;
       }
-      return ({ count = 1, spacing = 0, quiet = false } = {}) => {
+      return ({ count = 1, spacing = 0, quiet = false, delayScale = 1 } = {}) => {
         const nodes = [],
           t = context.currentTime;
         const gains = [];
@@ -42,7 +42,7 @@
             node.buffer = buffers[key];
             node.playbackRate.value = pitch;
             node.connect(gain);
-            node.start(t + delay / 1000 + i * spacing);
+            node.start(t + (delay * delayScale) / 1000 + i * spacing);
             nodes.push(node);
           }
         }

@@ -3,7 +3,9 @@
 const { chromium } = require('playwright'),
   serve = require('../serve.cjs');
 const models = {
+  Saturnian: ['furrow', 'thresher', 'solstice', 'sickle', 'equinox'],
   Dorset: ['m16', 'barrage', 'longwatch', 'breacher', 'marshal'],
+  Jovian: ['horizon', 'firmament', 'warden', 'oracle', 'undertow'],
   Crimson: ['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'],
 };
 (async () => {
@@ -40,7 +42,8 @@ const models = {
       await p.evaluate(() => document.fonts.ready);
       await draw();
       if (await p.locator('#no').isVisible()) no('WebGL hand unavailable');
-      if (!(await p.locator('#bars').isVisible())) no('hand controls hidden');
+      const fixed = await p.evaluate(() => !!GUNS[WORKBENCH.model()].pistol);
+      if ((await p.locator('#bars').isVisible()) === fixed) no('wrong hand controls');
     };
     await p.goto(address + 'index.html');
     await open();
@@ -106,13 +109,23 @@ const models = {
         console.log('Workbench', n, model);
         await pick(maker, model);
         await click(p.locator('#factory'));
-        if (model === 'rouge') await fit('sight', 0);
+        if (maker === 'Jovian') {
+          const labels = await p.evaluate(() =>
+            ['#maglabel', '#fit-mag button', '#fit-sight button:nth-child(2)', '#fit-sight button:nth-child(3)']
+              .map((selector) => document.querySelector(selector).textContent)
+              .join('|'),
+          );
+          if (labels !== 'Reservoir|Basic|Tide red dot|Sounder 2×') no(model, 'wrong Jovian fittings', labels);
+        }
+        if (['rouge', 'oracle', 'solstice'].includes(model)) await fit('sight', 0);
         const start = await ink();
         if (seen.has(start)) no('same default pictures', model);
         seen.add(start);
-        const sidearm = model === 'marshal' || model === 'carmine';
+        const cylinder = ['marshal', 'undertow', 'equinox'].includes(model);
+        const sidearm = cylinder || model === 'carmine';
         const slots = {
-          sight: sidearm ? 1 : model === 'rouge' ? 4 : 3,
+          ...(cylinder && { frame: 2 }),
+          sight: sidearm ? 1 : ['rouge', 'oracle', 'solstice'].includes(model) ? 4 : 3,
           barrel: 3,
           grip: sidearm ? 0 : 3,
           mag: sidearm || maker === 'Crimson' ? 0 : 3,
@@ -124,7 +137,7 @@ const models = {
           if ((await buttons.count()) !== count) throw Error(model + ' wrong choices in ' + k);
           const broken = await buttons.evaluateAll(
             async (items, [model, k]) => {
-              const ids = ATTACHMENTS.byGun[model][k];
+              const ids = ATTACHMENTS.byGun[model][k === 'frame' ? 'mag' : k];
               if (!ids) return [];
               const bad = [];
               for (const [i, item] of items.entries()) {
@@ -140,6 +153,7 @@ const models = {
           if (broken.length) no(model, k, 'bad attachment pictures', broken);
           for (let i = 1; i < count; i++) {
             await fit(k, i);
+            if (k === 'frame' && (await p.evaluate(() => WORKBENCH.fit.mag)) !== i) no('wrong cylinder', model);
             const t = await ink();
             if (seen.has(t)) no(model, k, i, 'changed nothing');
             seen.add(t);
