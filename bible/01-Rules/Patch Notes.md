@@ -16,7 +16,8 @@ another. [[Plain Text]] holds for every line as well.
    adjective. No -ing verb form outside a name. No helping verb that makes a complex verb ("has been", "have fixed").
 3. **Sentences.** One topic. 25 words at most. An instruction is 20 words at most, in the imperative, its condition
    first. An article or "this" before a noun where it fits. No noun cluster past three words.
-4. **Items.** Each list item is a paragraph: one topic, six sentences at most.
+4. **Items.** Each list item is a paragraph: one topic, six sentences at most. The launcher and Discord show 12 items
+   of 300 characters at most, so an update with more puts what goes together in one item, the most noticed first.
 5. **Punctuation.** No semicolons. No contractions.
 
 STE counts a hyphenated word, a number with its unit, and a name in bold, code or quotes as one word each.
