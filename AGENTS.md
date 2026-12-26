@@ -6,6 +6,7 @@ actual heads and main. Keep private files and links outside Git. If a record is 
 GitHub before relying on an earlier status.
 
 - Follow [client instructions](client/AGENTS.md) for playable work and the reuse rules for all changes.
+- For the guns drawn in code, start at [their guide](tools/guns/README.md).
 - At each approval, preserve the exact sources, assets, tests and restore instructions outside scratch.
   Record the revision before starting the next milestone. Keep unfinished changes distinct.
 - Before a push, check the reviewed path and asset plan with `tools/stargrim/checkpoint.py`.
