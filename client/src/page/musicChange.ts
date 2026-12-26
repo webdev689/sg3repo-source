@@ -54,7 +54,9 @@ export function changeTo(to: string, now: Now): Change {
   // A fight comes in on the next beat; what follows one waits until it has played its bar out.
   const starts = repairing ? undefined : turns ? (joins ? 'beat' : 'bar') : cue.starts,
     beat = was?.beat ?? BEAT,
-    wait = !sounding && joins ? 0 : starts === 'bar' ? 4 * beat : starts === 'beat' ? beat : 0;
+    // The planet's worker kept its own beat. Only its album fallback has a clock here.
+    offPlanet = to === 'vessel' && was?.mood,
+    wait = !sounding && (joins || offPlanet) ? 0 : starts === 'bar' ? 4 * beat : starts === 'beat' ? beat : 0;
   if (epoch !== null && wait) epoch += Math.ceil((earliest - epoch) / wait) * wait;
   // A film's piece that comes late joins its picture where it has got to.
   else if (epoch === null || starts) epoch = starts === 'film' ? now.begin : earliest;

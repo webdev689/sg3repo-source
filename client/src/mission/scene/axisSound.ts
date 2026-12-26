@@ -37,8 +37,9 @@ const moments: FilmSound['moments'] = [
   [HEARD, 'axis.strike', 0, 1],
   [MARK.takes - 0.8, 'ring.wake', 0, 1],
   [MARK.takes, 'transmat', 0, 1],
-  [MARK.struck - 0.15, 'axis.crystal', -0.5, 1],
-  [MARK.struck + 0.1, 'axis.flesh', 0.2, 1],
+  [MARK.struck - 0.15, 'axis.crystal', -0.5, 0.49],
+  [MARK.struck, 'axis.front', 0, 1],
+  [MARK.struck + 0.1, 'axis.flesh', 0.2, 0.62],
   [MARK.struck + 0.7, 'axis.crystal', 0.55, 0.7],
   [MARK.struck + 2.1, 'looseGlass', -0.3, 0.35],
   ...change(CHANGE.Adair, -0.1),
@@ -59,7 +60,10 @@ function steps(from: number, to: number) {
   const [was, now] = [walkOf('You', from), walkOf('You', to)];
   if (!was || !now) return [];
   const stride = now.pace > 2.5 ? 1.35 : 0.78;
-  return Math.floor(now.walked / stride) > Math.floor(was.walked / stride) ? ([['step', 0, 1]] as const) : [];
+  if (Math.floor(now.walked / stride) <= Math.floor(was.walked / stride)) return [];
+  // Let the first few footfalls out of the blast emerge through the rolling tail.
+  const cover = ease((to - HEARD + 0.08) / 0.08) * (1 - ease((to - HEARD - 0.4) / 1.1));
+  return [['step', 0, 1 - 0.69 * cover]] as const;
 }
 
 /** The ride's own motion `u` seconds in, for its motor to be heard by. */
@@ -80,13 +84,18 @@ function held(u: number): HeldSound[] {
   const taking = ease((u - MARK.takes + 2.4) / 2.2);
   const ring = clamp((u - MARK.parks - 1) / 6) * (0.45 + 0.55 * taking) * (1 - ease((u - MARK.takes - 0.5) / 1.4));
   const throat = down * (0.35 + 0.65 * Math.max(charge, 0.7 * calls, ease((u - 23) / 5) * 0.5));
+  // Pull the continuous sounds back at the flash, keeping every loop alive through the delay.
+  // The ring comes back for the transmat first. Leave room for the low tail of the strike.
+  const hush = ease((u - MARK.strikes + 0.04) / 0.14);
+  const air = (back: number) => 1 - 0.88 * hush * (1 - ease((u - HEARD) / (back - HEARD)));
+  const sky = air(MARK.struck - 0.4);
   const on = (id: string, voice: string, gain: number, rate: number) =>
     gain > 0.01 ? [{ id, voice, gain, pan: 0, rate }] : [];
   return [
-    ...on('ring', 'ring.hold', ring, 0.9 + 0.35 * taking),
-    ...on('deep', 'axis.deep', down, 0.8 + 0.3 * charge),
-    ...on('throat', 'axis.throat', throat, 0.9 + 0.5 * charge - 0.15 * calls),
-    ...on('wave', 'axis.wave', wave, 0.7 + 0.5 * wave),
+    ...on('ring', 'ring.hold', ring * air(MARK.takes - 0.6), 0.9 + 0.35 * taking),
+    ...on('deep', 'axis.deep', down * sky, 0.8 + 0.3 * charge),
+    ...on('throat', 'axis.throat', throat * sky, 0.9 + 0.5 * charge - 0.15 * calls),
+    ...on('wave', 'axis.wave', 0.67 * wave, 0.7 + 0.5 * wave),
   ];
 }
 

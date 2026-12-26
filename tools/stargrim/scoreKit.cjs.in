@@ -149,16 +149,21 @@ function section(kind, f, held, expression, pan, roll, slide) {
     const rise = min(attack * (0.76 + 0.64 * roll()), held * 0.31);
     const scoop = (blown ? -0.0065 : -0.003) * (0.35 + 1.4 * roll());
     const depth = (0.6 + 0.65 * roll()) * waver * 0.0005776;
-    const throat = kind === 'choir' ? 0.83 + 0.34 * roll() : 0.96 + 0.08 * roll();
+    const voice = kind === 'men';
+    const solo = kind === 'alone';
+    const throat = kind === 'choir' ? 0.83 + 0.34 * roll() : voice ? 0.89 + 0.22 * roll() : 0.96 + 0.08 * roll();
     const modes = [];
     for (let j = 1; j <= min(92, floor(15600 / tuned)); j++) {
       const hz = tuned * j * throat;
       const phase = (2 * roll() - 1) * (kind === 'horn' ? 0.55 : 1.6);
       const weight = partial(kind, j, hz, tuned, roll) * (0.87 + 0.26 * roll());
-      modes.push([j, weight * exp(-hz / dark), weight * exp(-hz / bright), phase]);
+      // The low voices start behind closed lips. When the mouth opens, the second
+      // resonance comes forward instead of just adding treble to the same hum.
+      const vowel = voice ? 0.72 + 0.75 * bump(hz, 485, 96) + 0.63 * bump(hz, 915, 137) : 1;
+      modes.push([j, weight * exp(-hz / dark), weight * vowel * exp(-hz / bright), phase]);
     }
     const [soft, loud] = turns(modes);
-    const air = kind === 'breath' ? 0.089 : kind === 'men' ? 0.045 : kind === 'bow' ? 0.053 : 0.019;
+    const air = kind === 'breath' ? 0.089 : voice ? 0.022 : kind === 'bow' ? 0.053 : 0.019;
     let [spot, press, speed, power, breath] = [roll() * TABLE, 0, (tuned * TABLE) / R, 0, 0];
     for (let i = 0; i < count; i += 32) {
       const block = min(32, count - i);
@@ -179,9 +184,21 @@ function section(kind, f, held, expression, pan, roll, slide) {
         if (kind === 'choir') press1 *= 0.6;
         if (kind === 'strings') press1 *= 0.79;
         if (kind === 'brass') press1 = min(1, press1 + 0.53 * accent);
+        // Stagger a breath across the section. For the lone bow, let the pitch
+        // settle before vibrato starts and take weight off the end of a stroke.
+        if (voice) {
+          const opening = smooth(x * 3.4) * smooth((1 - x) * 2.8);
+          curve *= 0.82 + 0.18 * opening + 0.06 * sin(phase1 + 2.1 * now);
+          press1 *= 0.18 + 0.82 * opening;
+        }
+        if (solo) {
+          curve *= 1 - 0.28 * smooth((x - 0.72) / 0.28);
+          press1 = min(1, press1 * 0.76 + 0.23 * exp(-now * 6));
+        }
         const swing = sin(phase1 + TAU * rate * now + 0.31 * sin(3 * now)) * (1 - exp(-4.1 * now));
         speed1 *= pow(slide, smooth(x));
-        speed1 *= 1 + depth * (swing + 0.25 * sin(5.6 * now + phase2)) + scoop * exp(-now * 21);
+        const vibrato = solo ? smooth((now - 0.12) / 0.47) * (1.28 - 0.48 * x) : 1;
+        speed1 *= 1 + depth * vibrato * (swing + 0.25 * sin(5.6 * now + phase2)) + scoop * exp(-now * 21);
         const shape = smooth(now / rise) * smooth((total - now - start) / release);
         power1 = curve * shape * (1 + expression * 0.35 * (2 * x - 1));
       }

@@ -158,6 +158,21 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   persistence. The archive also includes the master prints, original instruments, QA and listening player.
   Do not regenerate the native client's TypeScript with the portable packer.
 
+## Check the score
+
+The `score-r5` volume holds eight whole-bar pieces, two Axis impacts and seven terrain recordings.
+Intake joins its six parts from the pinned media commit and checks the full ZIP before caching it.
+Run these commands from the checkout to check an empty cache and all 17 runtime files.
+
+```sh
+python3 -B tools/stargrim/intake.py ../score-cache --fetch --only score-r5
+STARGRIM_SCORE_CACHE=../score-cache python3 -B tools/stargrim/test_composed.py
+```
+
+For a local session, stage that pack beside the others in the reference folder. Check [[Changing a Sound]] after
+changing the sound sheet or the mixer. The entry points are [[The Intro's Finale]], [[The Planets' Music and Air]]
+and the bridge in [[The Hollow Orbit's Parts]].
+
 ## Get an earlier playable reference
 
 Use Python 3.10 or later, Node 24 and the zstd command. Allow 9 GB of free space including scratch space.

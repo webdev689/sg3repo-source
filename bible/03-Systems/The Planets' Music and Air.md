@@ -38,7 +38,8 @@ is made with (`tools/stargrim/vesselTheme.cjs.in`).
 - **It is arranged as the soundtrack is** (`arrange.ts`), which the owner asked for in
   [[The Planets' Music Is as Full as the Soundtrack]]: a figure turns through every chord, a second voice sings under
   every tune, and each phrase grows to its sixth bar and lets go. It is heard in the soundtrack's hall and has its
-  finish (`render.ts`).
+  finish (`render.ts`). The composer places the chord's four notes together and chooses octaves for both halves
+  of the tune and its answer. The answer stays below the tune even when the lead changes hands.
 - **It is made in layers** which fit one another: the bed, the tune, the pulse, the fight, and what the way out adds.
   The game moves the layers and never the music (`planetScore.ts`), so nothing starts over when a fight does. A layer
   comes in on the half beat, rises within a bar and dies away over a second or two.
@@ -50,8 +51,9 @@ is made with (`tools/stargrim/vesselTheme.cjs.in`).
 | Fight | Something is after the player, and for 5 seconds more. While a place is held | The drums, the brass and the strings, and no tune |
 | Last | From the call for the way out until the mission is over | The fight, and more drums, bells and voices over it |
 
-The thread starts with the first mission and makes two parts of about ten seconds ahead. Each takes it one to four
-seconds. Until the first is there, only the planet's air is heard. If the music cannot be made, or breaks off, the
+The thread starts with the first mission and makes two parts of about ten seconds ahead. Every part carries the
+extraction layer, silent until the call. That lets the voices and drums enter on the next half beat even if the player
+calls halfway through a part. Until the first part arrives, only the planet's air is heard. If the music fails, the
 album's *Last open ground* and *Run in low* stand in for it, as they played before, and an alarm and a chime stand in
 for the call of enemies and a job done.
 
@@ -77,7 +79,9 @@ Somebody who comes back to a mission hears nothing of what they missed.
 
 The game makes it up as the player walks (`airTrack.ts`), on the Ambience slider.
 
-- **What goes on:** each ground has up to three beds: a low wind, and rain, surf, lava, cinders or insects. They follow
+- **Ground recordings.** Only the current terrain loads its twenty-second recording from `score-r5/planets`.
+  Its extra 120 ms overlaps the next pass. Cover and the passing weather change how much carries to the player.
+- **Weather and wildlife.** Wind, rain, surf, lava, cinders and insects follow
   the weather that is drawn, to the metre: rain is heard as its front comes over, and the insects stop under it. The
   wind comes in gusts with quiet between them, and from its own side as the player turns. None of them hisses like
   static ([[A Planet's Air Has No Static]]), so the rain is muffled.

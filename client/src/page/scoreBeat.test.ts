@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MUSIC } from '../platform/soundSheet.ts';
+import { AudioBank } from './audioBank.ts';
 import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
 import { BEAT } from './scoreTables.ts';
@@ -103,12 +104,12 @@ test('a composed piece is let go once it neither plays nor comes next', async ()
   const score = new Score(load);
   score.unlock(audio);
   const fetched = (file: string) => files.filter((name) => name === file).length;
-  for (const cue of ['mend', 'depart', 'chase', 'tank', 'axis', 'elegy']) {
+  const run = ['mend', 'depart', 'chase', 'tank', 'axis', 'elegy', 'vessel', 'terms', 'vessel'];
+  for (const cue of run) {
     score.cue(cue);
     await score.ready();
   }
-  for (const file of ['mend', 'depart', 'chase', 'tank', 'axis', 'elegy'])
-    assert.equal(fetched('music/' + file), 1, file);
+  for (const file of new Set(run)) assert.equal(fetched('music/' + file), 1, file);
   score.cue('mend');
   await score.ready();
   assert.equal(fetched('music/mend'), 2);
@@ -127,4 +128,60 @@ test('after the last film the album is let go but for the title, which a command
   score.cue('siege');
   await score.ready();
   assert.deepEqual([fetched('album/siege'), fetched('album/title')], [2, 1]);
+});
+
+test('skipping a film during decode cannot put the retired piece back into the bank', async () => {
+  const { audio, load, files } = studio();
+  let arrive = () => {};
+  const held = new Promise<void>((resolve) => (arrive = resolve));
+  const bank = new AudioBank(audio, (name) => (name === 'music/axis' ? held.then(() => load(name)) : load(name)));
+  const first = bank.buffer('music/axis');
+  bank.ahead('vessel', 'title');
+  assert.ok(!files.includes('music/terms'), 'a direct visit has no pledge to fetch');
+  arrive();
+  await first;
+  assert.equal(bank.peek('music/axis'), undefined);
+  await bank.buffer('music/axis');
+  assert.equal(files.filter((key) => key === 'music/axis').length, 2);
+});
+
+test('gunfire keeps the chase crossfade and the first downbeat of the Meerkat intact', async () => {
+  const { audio, context, load, voices } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  score.cue('depart');
+  await score.ready();
+  context.currentTime += 13;
+  for (const name of ['chase', 'tank']) {
+    score.cue(name);
+    await score.ready();
+    const voice = voices.find(({ buffer }) => buffer?.file === 'music/' + name)!;
+    assert.ok(voice.startTime! > context.currentTime);
+    score.fx('gatling');
+    assert.equal(voices.at(-1)?.buffer?.file, 'freesound/gatling');
+    assert.equal(voice.next!.gain.targets.length, 0, 'the opening is protected');
+    context.currentTime = voice.startTime! + 2;
+    score.fx('gatling');
+    assert.equal(voice.next!.gain.targets.length, 2, 'a later hit still lifts the piece');
+    context.currentTime += 0.1;
+  }
+});
+
+test('the four Foundry instruments keep to their marks even when the deck is partway through a beat', async () => {
+  const { audio, context, load, voices } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  score.cue('vessel');
+  await score.ready();
+  context.currentTime += 5.08;
+  const first = context.currentTime + 0.012;
+  score.cue('terms');
+  await score.ready();
+  const terms = voices.filter(({ buffer }) => buffer?.file === 'music/terms');
+  assert.equal(terms.length, 1);
+  assert.ok(Math.abs(terms[0]!.startTime! - terms[0]!.offset! - first) < 1e-6);
+  context.currentTime += 30;
+  score.cue('terms');
+  await score.ready();
+  assert.equal(voices.filter(({ buffer }) => buffer?.file === 'music/terms').length, 1);
 });

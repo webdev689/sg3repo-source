@@ -1896,12 +1896,19 @@
       },
       "axis.strike": {
         "use": "The Axis strikes, heard across the land",
-        "recording": "blast.near",
-        "rate": 0.5,
-        "level": 13.42,
+        "recording": "axis/pressure",
+        "level": 16.45,
         "gap": 4,
         "rank": 8,
-        "heard": -16.5
+        "heard": -13.5
+      },
+      "axis.front": {
+        "use": "The pressure wave reaches the ring",
+        "recording": "axis/front",
+        "level": 11.5,
+        "gap": 4,
+        "rank": 8,
+        "heard": -18
       },
       "axis.crystal": {
         "use": "The ground turning to crystal",
@@ -1995,7 +2002,7 @@
     "The missions": {
       "job.start": {
         "use": "A job of a mission begun",
-        "level": 4.1,
+        "level": 6.2,
         "on": "any",
         "rank": 5,
         "ducks": 1.4,
@@ -2121,6 +2128,62 @@
       }
     },
     "The planets' air": {
+      "air.land.spore": {
+        "use": "Moist leaves and the low calls below the canopy",
+        "recording": "air/spore",
+        "level": 5.4,
+        "on": ["spore"],
+        "heard": -25,
+        "hits": 6
+      },
+      "air.land.frost": {
+        "use": "The ice shelf flexes under a scouring wind",
+        "recording": "air/frost",
+        "level": 5.8,
+        "on": ["frost"],
+        "heard": -25,
+        "hits": 6
+      },
+      "air.land.cinder": {
+        "use": "Vents under the cooling basalt",
+        "recording": "air/cinder",
+        "level": 5.4,
+        "on": ["cinder"],
+        "heard": -25,
+        "hits": 6
+      },
+      "air.land.ocean": {
+        "use": "Water pulling through the sea caves",
+        "recording": "air/ocean",
+        "level": 4.7,
+        "on": ["ocean"],
+        "heard": -25,
+        "hits": 6
+      },
+      "air.land.desert": {
+        "use": "Wind driving grains across the canyon",
+        "recording": "air/desert",
+        "level": 1.5,
+        "on": ["desert"],
+        "heard": -25,
+        "hits": 6
+      },
+      "air.land.crystal": {
+        "use": "Mineral growth and the creaking of the glass",
+        "recording": "air/crystal",
+        "level": 2.8,
+        "on": ["crystal"],
+        "heard": -25,
+        "hits": 6
+      },
+      "air.land.storm": {
+        "use": "Charge building under the cloud deck",
+        "recording": "air/storm",
+        "level": 3.6,
+        "on": ["storm"],
+        "heard": -25,
+        "hits": 6
+      },
       "air.gale": {
         "use": "A hard wind over a planet",
         "recording": "air.gale",
@@ -2452,7 +2515,7 @@
       "use": "On a planet, with nobody about",
       "room": "planet",
       "standIn": "sky",
-      "level": -4,
+      "level": -1.6,
       "mood": "calm",
       "fade": 1.6
     },
@@ -2460,7 +2523,7 @@
       "use": "On a planet, near a place that is held",
       "room": "planet",
       "standIn": "sky",
-      "level": -4,
+      "level": -1.8,
       "mood": "near",
       "fade": 1.6
     },
@@ -2468,7 +2531,7 @@
       "use": "On a planet, in a fight",
       "room": "planet",
       "standIn": "siege",
-      "level": -8,
+      "level": -4,
       "mood": "fight",
       "fight": true
     },
@@ -2476,7 +2539,7 @@
       "use": "On a planet, at the way out",
       "room": "planet",
       "standIn": "siege",
-      "level": -8,
+      "level": -3.5,
       "mood": "last",
       "fight": true
     },
@@ -2529,16 +2592,18 @@
       "use": "Aboard the Iron Vow",
       "room": "bridge",
       "piece": "music/vessel",
-      "level": -11.76,
+      "level": -10.5,
+      "roomTrim": -5.5,
       "starts": "beat",
-      "beat": 0.8
+      "beat": 0.8,
+      "returns": { "bars": 36, "mission.won": 12, "mission.lost": 25 }
     },
     "terms": {
       "use": "The Foundries, talked over",
       "room": "bridge",
       "piece": "music/terms",
       "level": -11.4,
-      "starts": "beat",
+      "starts": "film",
       "fade": 1.6,
       "beat": 0.8
     }

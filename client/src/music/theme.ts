@@ -99,6 +99,7 @@ const LILTING: readonly (readonly number[])[] = [
 ];
 
 export interface Theme {
+  readonly ground: Ground;
   readonly seed: number;
   /** The note its scale starts on, near the D over middle C the album is in. */
   readonly tonic: number;
@@ -158,6 +159,7 @@ export function themeOf(id: string, ground: Ground): Theme {
     lead = pick(chance, kind.leads),
     tune: Tune = { steps: pick(chance, SHAPES), beats: pick(chance, kind.rolls ? LILTING : EVEN) };
   return {
+    ground,
     seed,
     // A to G sharp, so every tune stays where its instruments sing.
     tonic: 57 + Math.floor(chance() * 12),

@@ -23,10 +23,14 @@ ELSEWHERE = {
     "Stargrim-Mastiff-R4.bin": "https://raw.githubusercontent.com/webdev689/sg3repo-source/"
                              "d764e6758cbe11cc607405c1ed34a0560c36892c/mastiff/",
 }
-# The web pack is split for transport. Verify the original complete ZIP before it enters the cache.
-SIGNAL = "Stargrim-Signal-R2.zip"
-SIGNAL_SOURCE = ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"
-                 "e843d6b85823b5431945dfa9884779d884a280bc/signal/")
+# Two packs are split for transport, each pinned to the commit that was read, never the head of its branch: where its
+# parts are and how many. The complete ZIP is verified before it enters the cache.
+SPLIT = {
+    "Stargrim-Signal-R2.zip": ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"
+                               "e843d6b85823b5431945dfa9884779d884a280bc/signal/", 4),
+    "Stargrim-Score-R5.zip": ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"
+                              "6558230d8bf188a073c75ef6dc1960c33d89cebf/score/", 6),
+}
 MISSION = "Stargrim-The-Hollow-Orbit-v3.3.1"
 PLAY_SHA = "6d180456c786e4b3ed3228d292e85ccf291ea657472fcf11a81084736ac97d6e"
 
@@ -71,6 +75,21 @@ def check_file(path, row):
         digest(stream, row)
 
 
+def join(path, row):
+    """Put a split pack's parts together and verify it whole. A short, long or wrong part leaves no cache entry."""
+    source, parts = SPLIT[row["file"]]
+    remaining = int(row["bytes"])
+    with path.open("wb") as output:
+        for number in range(1, parts + 1):
+            with urlopen(f"{source}{row['file']}.{number:02d}", timeout=120) as response:
+                while block := response.read(1024 * 1024):
+                    remaining -= len(block)
+                    if remaining < 0:
+                        raise ValueError("Oversized " + row["file"])
+                    output.write(block)
+    check_file(path, row)
+
+
 def fetch(folder, row):
     path = folder / row["file"]
     if path.exists():
@@ -83,17 +102,8 @@ def fetch(folder, row):
         # one cut off cleanly reads as the wrong size.
         for wait in (5, 30, 90, 0):
             try:
-                if path.name == SIGNAL:
-                    remaining = int(row["bytes"])
-                    with part.open("wb") as output:
-                        for number in range(1, 5):
-                            with urlopen(f"{SIGNAL_SOURCE}{SIGNAL}.{number:02d}", timeout=120) as response:
-                                while block := response.read(1024 * 1024):
-                                    remaining -= len(block)
-                                    if remaining < 0:
-                                        raise ValueError("Oversized " + SIGNAL)
-                                    output.write(block)
-                    check_file(part, row)
+                if path.name in SPLIT:
+                    join(part, row)
                 else:
                     source = ELSEWHERE.get(path.name, RELEASE) + quote(path.name)
                     with urlopen(source, timeout=120) as response, part.open("wb") as output:
