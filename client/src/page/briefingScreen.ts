@@ -194,7 +194,7 @@ function openBriefing(
   function readCrew() {
     let now: Muster | null;
     try {
-      now = muster(crewed.open, menu.commander, Date.now());
+      now = muster(crewed.open, menu.commander, crewed.now());
     } catch {
       return;
     }
@@ -527,7 +527,10 @@ export function briefingScreen(
   function gather({ gather: ids, fit }: Extract<BriefingSaid, { gather: unknown }>) {
     let now: Muster | null = null;
     try {
-      now = last ? muster(crewOf(last).open, last.commander, Date.now()) : null;
+      if (last) {
+        const book = crewOf(last);
+        now = muster(book.open, last.commander, book.now());
+      }
     } catch {
       // Nobody can be named from a crew that is not read.
     }

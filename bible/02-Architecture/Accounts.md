@@ -72,7 +72,7 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 | `POST /v1/orbit` | a live session | Cloudflare's 240 a minute per address | Says which commander is on deck, and answers whose vessels are around the planet ([[The Shared Orbit]]) |
 | `POST /v1/social/ask` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
 | `GET /v1/commanders` | a live session | Cloudflare's 240 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
-| `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The crew of the commander in the slot it names, after doing the order it brings, if any; and why an order was refused |
+| `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The crew of the commander in the slot it names, after doing the order it brings, if any; the time it was read at; and why an order was refused |
 | `POST /v1/commanders/delete` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Deletes the commander in one slot, and answers what is left |
 
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the

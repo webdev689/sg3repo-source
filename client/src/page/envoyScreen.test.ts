@@ -14,6 +14,7 @@ class Piece extends EventTarget {
   readonly isConnected = true;
   private readonly found = new Map<string, Piece[]>();
   innerHTML = '';
+  textContent = '';
   setAttribute = () => undefined;
   toggleAttribute = () => undefined;
   readonly within: Piece[] = [];
@@ -71,6 +72,7 @@ const blank: CrewBook = {
   open: () => ({ getItem: () => null, setItem: () => assert.fail('a desk writes no crew itself') }),
   ask: () => Promise.resolve(),
   watch: () => () => undefined,
+  now: () => 0,
 };
 
 /** A key pressed with the focus on no control, as a click on empty space leaves it; whether the game heard it too. */
@@ -116,6 +118,8 @@ test('a desk opened before the accounts said the crew waits for it, then shows i
       updates.add(update);
       return () => updates.delete(update);
     },
+    // By the crew's own clock the day has an hour and a half left, whatever this device says.
+    now: () => 22.5 * 3_600_000,
   };
   const screen = envoyScreen(
     () => undefined,
@@ -131,6 +135,7 @@ test('a desk opened before the accounts said the crew waits for it, then shows i
   crew = blank.open;
   for (const update of updates) update();
   assert.match(listing(), /class="evTile"/);
+  assert.equal(page.body.within[0]!.querySelector('time')!.textContent, '01:30:00');
   screen.show(null);
   assert.equal(updates.size, 0, 'a desk left no longer follows the crew');
 });

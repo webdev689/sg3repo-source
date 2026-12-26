@@ -39,6 +39,79 @@ test('the war is asked for on deck, each minute, and again once a mission has mo
   assert.equal(asked, 3);
 });
 
+test('what is left of a front is by the war’s hour and not by a device’s clock that is hours off', async () => {
+  for (const ahead of [-7.25, -0.5, 0, 0.75, 7.25]) {
+    const time = { today: (HOUR_NOW + 0.5 + ahead) * 3_600_000 };
+    const link = new WarLink(
+      { war: () => Promise.resolve({ ...war }) },
+      { now: () => 0 } as ConstructorParameters<typeof WarLink>[1],
+      () => time.today,
+    );
+    link.frame(true);
+    await new Promise(setImmediate);
+    const heard = link.hour - HOUR_NOW;
+    assert.ok(heard >= 0 && heard <= 1, `a clock ${ahead} hours ahead reads ${heard} into the hour`);
+    if (Math.abs(ahead) <= 0.5) assert.equal(heard, 0.5 + ahead, 'one that may be right is as it is');
+    time.today += 1_800_000;
+    assert.ok(Math.abs(link.hour - HOUR_NOW - heard - 0.5) < 1e-6, 'and it goes on by it');
+  }
+});
+
+/** A page's war at `time.passed` hours past its first, on a device whose clock is `time.ahead` hours off: how far into
+ *  it the page has it once the accounts are heard, which is after `time.wait`. */
+function pageAt(time: { passed: number; ahead: number; wait?: Promise<void> }) {
+  const link = new WarLink(
+    {
+      war: async () => {
+        const hour = HOUR_NOW + Math.floor(time.passed);
+        await time.wait;
+        return { ...war, hour };
+      },
+    },
+    { now: () => 0 } as ConstructorParameters<typeof WarLink>[1],
+    () => (HOUR_NOW + time.passed + time.ahead) * 3_600_000,
+  );
+  return async () => {
+    link.stale();
+    link.frame(true);
+    await new Promise(setImmediate);
+    return link.hour - HOUR_NOW;
+  };
+}
+const near = (read: number, right: number) => assert.ok(Math.abs(read - right) < 1e-6, `${read} for ${right}`);
+
+test('a device’s clock that is right is gone by from the next answer, whatever was heard before', async () => {
+  const time: Parameters<typeof pageAt>[0] = { passed: 0.25, ahead: 5 },
+    read = pageAt(time);
+  assert.equal(await read(), 1);
+  // It is set right while the page is open.
+  Object.assign(time, { passed: 0.5, ahead: 0 });
+  near(await read(), 0.5);
+  // It sleeps with an answer on its way.
+  let wake = () => undefined as void;
+  time.wait = new Promise((done) => (wake = done));
+  await read();
+  time.passed = 4.75;
+  wake();
+  await new Promise(setImmediate);
+  delete time.wait;
+  near(await read(), 4.75);
+});
+
+test('a device’s clock that is less than an hour off comes to the war’s hour and stays with it', async () => {
+  for (const ahead of [-0.6, 0.6]) {
+    const time = { passed: 0, ahead },
+      read = pageAt(time);
+    for (let minute = 0, was = 0; minute < 180; minute++) {
+      time.passed = minute / 60;
+      const now = await read();
+      assert.ok(now >= was - 0.02, `${ahead} ahead, ${minute} minutes on: ${now} after ${was}`);
+      if (minute >= 60) assert.ok(Math.abs(now - time.passed) < 0.02, `${ahead} ahead, ${minute} minutes on: ${now}`);
+      was = now;
+    }
+  }
+});
+
 test('what is no war of this map is none', () => {
   assert.ok(warOf({ ...war }));
   for (const other of [

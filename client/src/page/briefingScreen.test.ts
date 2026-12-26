@@ -63,6 +63,7 @@ const crew: CrewBook = {
   open: () => ({ getItem: () => null, setItem: () => undefined }),
   ask: () => Promise.resolve(),
   watch: () => () => undefined,
+  now: () => Date.now(),
 };
 const names = [
   ...['document', 'window', 'Element', 'HTMLElement', 'HTMLButtonElement', 'ResizeObserver'],

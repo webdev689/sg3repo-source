@@ -210,7 +210,9 @@ Up to 16 players walk the city together ([[The Shared City]]).
 Online the counters work as they do alone, on the crew the accounts keep ([[Accounts]]). `shared/crew/crewOrder.ts`
 holds what a counter may be asked; the page sends it, and the accounts do it at their own clock and prices, for a
 commander whom the city's room says is there. `page/crewBook.ts` is where the counters and the Commander ID read the
-crew, from this browser for a commander who plays alone and from the accounts online.
+crew, from this browser for a commander who plays alone and from the accounts online. Each answer of the accounts has
+their time with it, by which the page tells the day of the stock and the applicants, and who is back on duty, however
+far off the device's own clock is.
 
 ## Recruit at a faction counter
 

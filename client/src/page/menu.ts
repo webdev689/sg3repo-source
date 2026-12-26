@@ -493,7 +493,8 @@ export class Menus implements Panel {
     this.unwatch = book.watch(() => this.redraw());
     // The accounts may have paid the crew since the page last read it, which one ask as the menu opens finds out.
     if (!again) book.ask().catch(() => undefined);
-    const lead = context === 'deployment' ? (run.soldier ?? (crew ? selectedStarfarer(crew, run.alias) : null)) : null;
+    const picked = () => (crew ? selectedStarfarer(crew, run.alias, book.now()) : null);
+    const lead = context === 'deployment' ? (run.soldier ?? picked()) : null;
     const [command, said] = [crew ? commandRecord(crew, run.alias) : null, crewSaid(book.open)];
     const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
     const banner = personalBanner(run.alias, grants, () => this.commanderKept());

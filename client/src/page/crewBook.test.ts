@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
+import { crewOf, now } from '../../../shared/crew/crewForTests.ts';
 import { marketKey } from '../../../shared/crew/market.ts';
 import { marketDesk } from '../../../shared/crew/marketDesk.ts';
+import { inspectRecruitBoard } from '../../../shared/crew/recruitDesk.ts';
 import { crewKeys } from '../../../shared/crew/starfarer.ts';
 import type { Choice } from '../platform/messages.ts';
 import { CrewBooks } from './crewBook.ts';
@@ -37,6 +39,39 @@ test('online the crew is only what the accounts said for that commander, and an 
   books.heard({ kind: 'crew', slot: 1, crew: null, refused: null });
   assert.equal(updates, 1);
   assert.equal(book.open().getItem(primary), null);
+});
+
+test("the desks' day and an injury's end are the accounts' and not this device's, however far off it is", () => {
+  const [hour, day] = [3_600_000, 86_400_000];
+  const crew = crewOf(2);
+  const midnight = Math.ceil(now / day) * day;
+  for (const ahead of [-5, 5]) {
+    // An hour past midnight, or before it, by the accounts, so the device has another day.
+    const theirs = midnight + (ahead < 0 ? 1 : -1) * hour;
+    mock.timers.enable({ apis: ['Date'], now: theirs + ahead * hour });
+    const books = new CrewBooks(() => undefined);
+    const book = books.book({ alias, localCrew: false }, 0, crew.open);
+    assert.equal(book.now(), theirs + ahead * hour, 'the device’s until the accounts have said theirs');
+    const said = { kind: 'crew', slot: 0, crew: crew.kept.values().next().value!, refused: null } as const;
+    let heard = 0;
+    book.watch(() => void (heard = book.now()));
+    books.heard({ ...said, now: theirs });
+    assert.equal(heard, theirs, 'known before the crew is drawn');
+    mock.timers.setTime(theirs + ahead * hour + 1000);
+    assert.equal(book.now(), theirs + 1000);
+    for (const id of ['armory', 'tailor'] as const)
+      assert.equal(
+        marketDesk(book.open, alias, id, book.now()).revision,
+        marketDesk(crew.open, alias, id, theirs + 1000).revision,
+      );
+    const list = (time: number) => inspectRecruitBoard(crew.open, alias, 'Jovian', time, crew.owner.survivor);
+    assert.equal(list(book.now()).revision, list(theirs + 1000).revision);
+    books.heard({ ...said, now: theirs + 60_000 });
+    assert.equal(book.now(), theirs + 60_000, 'the same crew again still says the time');
+    books.heard({ kind: 'crew', slot: 0, refused: 'down' });
+    assert.equal(book.now(), theirs + 60_000);
+    mock.timers.reset();
+  }
 });
 
 test("alone an order is done in this browser's storage, with nothing asked of the game", async () => {

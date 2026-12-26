@@ -63,14 +63,14 @@ async function world(kept: CommanderFile | null = file) {
 }
 
 test('a commander has a crew from their foundry on: their survivor aboard, and what their missions paid', async () => {
-  const { crew, save, rows } = await world({ ...file, pledge: null });
-  assert.deepEqual((await crew()).body, { crew: null, refused: null });
+  const { crew, save, rows, clock } = await world({ ...file, pledge: null });
+  assert.deepEqual((await crew()).body, { crew: null, refused: null, now: clock.now });
   assert.equal(await rows('crews'), 0);
   await save(file);
   const { crew: first } = (await crew()).body;
   const { faction, soldiers, squad, credits } = JSON.parse(first as string) as Roster;
   assert.deepEqual([faction, soldiers.length, squad.length, credits], ['Jovian', 1, 1, economy.start + 426]);
-  assert.deepEqual((await crew()).body, { crew: first, refused: null }, 'read again as it was kept');
+  assert.deepEqual((await crew()).body, { crew: first, refused: null, now: clock.now }, 'read again as it was kept');
   await save({ ...file, haul: { bank: { credits: 490 } } });
   assert.equal(wallet((await crew()).body['crew']), economy.start + 490);
 });
@@ -229,14 +229,14 @@ test('a crew that remembers a thousand fallen still settles its missions and hir
 });
 
 test("a crew goes with its commander, whose slot's next one starts with none of it", async () => {
-  const { ask, token, crew, save, rows, hiring } = await world();
+  const { ask, token, crew, save, rows, hiring, clock } = await world();
   await save(file, 1);
   const other = (await crew(undefined, 1)).body['crew'];
   await crew(hiring((await crew()).body['crew']));
   assert.equal(await rows('crews'), 2);
   await ask('POST', '/v1/commanders/delete', { token, body: { slot: 0 } });
   assert.equal(await rows('crews'), 1);
-  assert.deepEqual((await crew()).body, { crew: null, refused: null });
+  assert.deepEqual((await crew()).body, { crew: null, refused: null, now: clock.now });
   assert.equal((await crew(undefined, 1)).body['crew'], other);
   await save(file);
   assert.equal(wallet((await crew()).body['crew']), economy.start + 426);
