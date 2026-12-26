@@ -3,8 +3,9 @@
 import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
 import { localCrew } from '../../../shared/crew/starfarer.ts';
 import type { OperationsMenu, ShipWindow } from '../platform/operations.ts';
-import { ordnance, ordnanceIcon, rankOf } from '../platform/ordnance.ts';
-import { painter } from '../platform/portrait/painter.ts';
+import { ordnance, rankOf } from '../platform/ordnance.ts';
+import { drawOrdnanceEmblem } from '../platform/ordnanceEmblems.ts';
+import { OrdnanceFilm } from './ordnanceFilm.ts';
 import { LEVELS, levelsOf, modules, withLevel } from '../platform/vesselModules.ts';
 import { type CrewBook, crewSaid } from './crewBook.ts';
 import { Hold, letSlide } from './hold.ts';
@@ -50,6 +51,7 @@ const same = ({ name, livery, interior }: Registered, menu: OperationsMenu): boo
 export class OperationsDesk {
   private menu: OperationsMenu;
   private tab = VESSEL;
+  private readonly film = new OrdnanceFilm();
   private picked: Picked;
   /** The registry as the player tries it, and whether it is the vessel's inside they last changed. */
   private tried: Registered;
@@ -115,12 +117,14 @@ export class OperationsDesk {
 
   /** The tab `step` along from the one open, round from the last to the first. */
   turn(step: number): void {
+    if (this.film.close()) return;
     this.turnTo((this.tab + step + tabs.length) % tabs.length);
     this.menus.part('opTab' + this.tab).focus();
   }
 
   /** Leaves the screen; with a name or paint not saved, says so first. */
   back(): void {
+    if (this.film.close()) return;
     this.typed();
     if (this.unsaved() && !this.leaving) {
       if (this.tab !== VESSEL) this.turnTo(VESSEL);
@@ -134,7 +138,7 @@ export class OperationsDesk {
   frame(now: number, padDown: boolean, padHeld: boolean): void {
     const { activeElement } = this.menus.page;
     if (padDown && activeElement?.matches(AIMED)) this.holding.add('pad');
-    if (!padHeld) this.holding.delete('pad');
+    if (!padHeld || !activeElement?.matches(AIMED)) this.holding.delete('pad');
     if (this.asked && this.waits && now - this.asked.at > ANSWER_MS) {
       this.asked = { ...this.asked, late: true };
       this.fill();
@@ -154,6 +158,7 @@ export class OperationsDesk {
   }
 
   dispose(): void {
+    this.film.clear();
     this.watch.disconnect();
     this.unwatch();
     this.send(null);
@@ -254,6 +259,7 @@ export class OperationsDesk {
     view.dataset['tab'] = tabs[tab]!.toLowerCase();
     menus.part('opShip').hidden = tab === ORDNANCE;
     menus.part('opGear').hidden = tab !== ORDNANCE;
+    if (tab !== ORDNANCE) this.film.clear();
     const list = menus.part('opList');
     list.scrollTop = 0;
     if (tab === VESSEL) {
@@ -292,7 +298,10 @@ export class OperationsDesk {
     const inside = menus.part('opView').contains(menus.page.activeElement);
     if (list && tab !== VESSEL)
       menus.part('opList').innerHTML = (tab === MODULES ? moduleList : ordnanceList)(menu, picked);
-    if (tab === ORDNANCE) menus.part('opGear').innerHTML = ordnancePicture(this.piece());
+    if (tab === ORDNANCE) {
+      const piece = this.piece();
+      this.film.show(menus.part('opGear'), piece, ordnancePicture(piece), menus.prefs.steady);
+    }
     menus.part('opDetail').innerHTML =
       tab === MODULES
         ? moduleDetail(menu, picked)
@@ -300,7 +309,10 @@ export class OperationsDesk {
           ? ordnanceDetail(menu, this.piece())
           : vesselDetail(menu, tried, this.unsaved());
     this.share = 0;
-    for (const canvas of menus.panel.querySelectorAll<HTMLCanvasElement>('canvas[data-icon]')) drawOrdnance(canvas);
+    // Arrowing between pieces replaces the right pane only. Keep the catalogue
+    // canvases intact, including when focus changes several times per frame.
+    const figures = list ? 'canvas[data-icon]' : '.opMain canvas[data-icon]';
+    for (const canvas of menus.panel.querySelectorAll<HTMLCanvasElement>(figures)) drawOrdnance(canvas);
     if (!inside || !held || menus.page.activeElement?.id === held) return;
     // A button that sold the last of something is gone, so the focus goes to what it sold.
     const kept = menus.page.getElementById(held) ?? menus.panel.querySelector<HTMLElement>('.opRow[aria-pressed=true]');
@@ -313,6 +325,7 @@ export class OperationsDesk {
     const next = id ? { ...picked, ordnance: id } : { ...picked, module: Number(module), level: Number(level) };
     if (JSON.stringify(next) === JSON.stringify(picked)) return;
     this.picked = next;
+    if (id) this.menus.panel.querySelector<HTMLElement>('.opMain')?.scrollTo?.(0, 0);
     this.holding.clear();
     for (const row of this.menus.panel.querySelectorAll('.opRow'))
       row.setAttribute('aria-pressed', String(row === button));
@@ -393,13 +406,11 @@ export class OperationsDesk {
   }
 }
 
-/** A piece of ordnance's icon, as the call menu draws it in play. */
+/** The same badge on the purchase list, mission slots, vessel and squad briefing. */
 export function drawOrdnance(canvas: HTMLCanvasElement): void {
-  const pen = canvas.getContext('2d')!;
-  const { id, tint } = ordnance.find((piece) => piece.id === canvas.dataset['icon'])!;
-  const rect = (x: number, y: number, width: number, height: number, ink: string) => {
-    pen.fillStyle = ink;
-    pen.fillRect(x, y, width, height);
-  };
-  ordnanceIcon(painter({ rect, icon: () => undefined }, { glyphs: {} }), id, 1, 1, tint);
+  const pen = canvas.getContext('2d');
+  const piece = ordnance.find((one) => one.id === canvas.dataset['icon']);
+  if (!pen || !piece) return;
+  pen.clearRect(0, 0, canvas.width, canvas.height);
+  drawOrdnanceEmblem(pen, piece.id, piece.tint);
 }

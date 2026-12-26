@@ -199,7 +199,7 @@ ${rarityStyle}
 #briefing .brSquad ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.36em;margin-top:.5em}
 #briefing .brSquad li{padding:.4em .6em;border:1px solid;border-color:var(--edge);background:var(--plate);box-shadow:var(--raised)}
 #briefing .brSupport li{display:flex;align-items:center;gap:.55em;min-height:3.45em;font-size:.94em}
-#briefing .opIcon{flex:none;width:1.98em;height:1.76em;background:#0b1826;border:1px solid #3b5164;image-rendering:pixelated}
+#briefing .opIcon{flex:none;width:1.98em;height:1.76em;background:#0b1826;border:1px solid #3b5164;image-rendering:auto}
 #briefing .brAid{grid-column:1/-1}
 #briefing .brSquad .brPerks{grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr))}
 #briefing .brPerks li{box-shadow:var(--socket);background:#091521;padding:.38em .7em}

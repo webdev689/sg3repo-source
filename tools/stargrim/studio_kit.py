@@ -87,7 +87,7 @@ SEPARATE = (
     "derived/armory/", "derived/bridge/",
     "derived/ordnance/", "derived/items/", "derived/drill/", "derived/throws/", "derived/chart/",
     "derived/lattice/", "derived/flicker/", "derived/flicker_voice/", "derived/vessel/", "derived/finale/",
-    "derived/opening/", "derived/understory/", "score-r5/",
+    "derived/opening/", "derived/understory/", "score-r5/", "ordnance-film/",
 )
 
 

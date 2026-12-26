@@ -34,6 +34,17 @@ The original limits are recorded in [[Ordnance Takes Its Numbers From Helldivers
 [[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]. The current field values below
 supersede those timings. The intro keeps its own two Kinetic strikes, 20 seconds apart, and its 18 s supply timer.
 
+## Vessel previews
+
+Operations shows the selected piece in action, even before it is unlocked. The list, loadout and squad briefing
+use the same artwork. The watch and Boost gauge use its smaller cut. Kinetic strike is specific to the intro.
+
+Only the current selection loads a film. Enlarge the preview to inspect a frame. Drag the slider, or press Up
+from either button and step with Left and Right. Seeking pauses the film. Play resumes it from that frame.
+Back closes the viewer and keeps the selected row. A failed preview can be retried without leaving Operations.
+Steady mode and reduced motion wait for Play. The five-second loops are silent demonstrations on a training range.
+Some sequences compress time or slow a landing to show the effect. Use the rank panel for mission timings.
+
 ## Field limits
 
 Intervals below are seconds from the call. A Frost holding shortens call intervals and rearm by 10%.

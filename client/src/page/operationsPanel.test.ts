@@ -10,6 +10,8 @@ import {
   moduleOffer,
   operationsFrame,
   ordnanceDetail,
+  ordnancePicture,
+  rankBenefits,
   ordnanceList,
   ordnanceOffer,
   vesselDetail,
@@ -126,4 +128,20 @@ test('a piece that is owned can be put in any of the four places, and one that i
   const locked = ordnanceDetail(own, piece('railcannon'));
   assert.equal(locked.match(/class="opBring"[^>]*aria-disabled="true"/g)?.length, 4);
   assert.match(locked, /Unlock it to bring it/);
+});
+
+test('all 72 rank descriptions include the full benefits even where a row only lists changes', () => {
+  for (const piece of ordnance) {
+    const detail = ordnanceDetail(MENU, piece);
+    assert.equal(piece.ranks.length, 4);
+    piece.ranks.forEach((rank, i) => {
+      const benefit = rankBenefits(rank);
+      assert.ok(benefit.length, piece.id);
+      assert.ok(detail.includes(`title="Rank ${i + 1} · ${benefit}"`), piece.id);
+    });
+  }
+});
+test('paused or missing supply footage retains the actual field crate, and heavy guns keep their authored art', () => {
+  assert.match(ordnancePicture(piece('supply')), /data-icon="supply"/);
+  for (const id of ['gatling', 'lobber', 'flamethrower']) assert.match(ordnancePicture(piece(id)), /class="pGun"/);
 });
