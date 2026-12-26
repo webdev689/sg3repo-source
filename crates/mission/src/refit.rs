@@ -28,7 +28,7 @@ pub struct Ordnance {
 }
 
 /// Every piece of ordnance the rules know, in the order of the wrist's slots and then of `ordnance.rs`'s numbers.
-pub const ORDNANCE: [Ordnance; 18] = [
+pub const ORDNANCE: [Ordnance; 19] = [
     Ordnance { id: "gatling", module: 0, issued: 1, top: 4 },
     Ordnance { id: "supply", module: 1, issued: 1, top: 4 },
     Ordnance { id: "strike", module: 2, issued: 0, top: 0 },
@@ -47,10 +47,11 @@ pub const ORDNANCE: [Ordnance; 18] = [
     Ordnance { id: "meerkatCannon", module: 0, issued: 0, top: 4 },
     Ordnance { id: "meerkatLauncher", module: 0, issued: 0, top: 4 },
     Ordnance { id: "pantherSupply", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "mastiff", module: 0, issued: 0, top: 4 },
 ];
 /// The seconds between two calls of the supplies on a mission, by rank from the first. What the other pieces' ranks
 /// give is in `ordnance/ranks.rs`.
-pub const SUPPLY_WAIT: [f64; 4] = [180., 160., 140., 120.];
+pub const SUPPLY_WAIT: [f64; 4] = [150., 135., 120., 105.];
 
 impl Ordnance {
     /// The Alloy its rank after `rank` costs with its module at `level`, if it is on sale there.

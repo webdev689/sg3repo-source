@@ -27,12 +27,38 @@ code:
 ---
 # Ordnance
 
-What a commander calls down on a mission. They bring four pieces, picked in the Ordnance tab of
-[[The Vessel's Stations]], and each has [[Ordnance Takes Its Numbers From Helldivers 2|Helldivers 2's limits]]. What is
-said here is of each at its first rank. Ranks 2 to 4 give more
-([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]), from the tables in
-`ordnance/ranks.rs`. A faction that holds a Frost planet waits a tenth less for every piece, and for the Fletcher to
-rearm, as it does for the rest of its vessel's support (`supplies.rs`). That it holds for ordnance too is Claude's call.
+Commanders bring four pieces picked at [[The Vessel's Stations]]. The field has 18 choices across four ranks.
+The original limits are recorded in [[Ordnance Takes Its Numbers From Helldivers 2]] and
+[[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]. The current field values below
+supersede those timings. The intro keeps its own two Kinetic strikes, 20 seconds apart, and its 18 s supply timer.
+
+## Field limits
+
+Intervals below are seconds from the call. A Frost holding shortens call intervals and rearm by 10%.
+A Storm holding adds one to each limited pool, including passes per rearm. The pack's refill count, vehicle stock
+and Boost pack charge have their own rules. All commanders start with Gatling, Boost pack, Field supplies and
+Artillery Strike. Other unlocks cost 40 Alloy. Ranks 2, 3 and 4 cost 30, 50 and 80 Alloy plus the module requirement.
+
+| Piece | Rank 1 | Rank 2 | Rank 3 | Rank 4 | Capacity or effect |
+|---|---:|---:|---:|---:|---|
+| Gatling, Flamethrower, Lobber | 360 | 315 | 315 | 315 | Loaded, plus 2 / 2 / 3 / 4 spares |
+| Ordnance Pack | 420 | 375 | 375 | 375 | 4 / 4 / 5 / 6 charges |
+| Boost pack recharge | 3 | 2.5 | 2.5 | 2.25 | 14 / 14 / 12 / 12 stamina |
+| Field supplies | 150 | 135 | 120 | 105 | Primary, frags and 40 health per soldier |
+| Panther | 300 | 300 | 300 | 240 | 3 calls |
+| Panther Supply and Mastiff | 360 | 360 | 360 | 270 | 3 calls each |
+| All three Meerkats | 420 | 420 | 420 | 330 | 3 calls each |
+| Artillery Strike rearm | 150 | 135 | 135 | 120 | 1 / 1 / 2 / 2 bombs |
+| Strafing Run rearm | 150 | 135 | 135 | 135 | 3 / 3 / 4 / 4 runs |
+| Tactical Beam | 270 | 240 | 240 | 210 | 3 / 3 / 4 / 4 calls |
+| Orbital Barrage | 240 | 216 | 216 | 216 | 15 / 15 / 18 / 18 shells |
+| Walking Barrage | 210 | 189 | 189 | 189 | 15 / 15 / 18 / 18 shells |
+| Railcannon | 150 | 135 | 135 | 120 | Acquisition radius 30 / 30 / 40 / 40 m |
+
+Both Fletcher payloads on one commander's wrist use one jet. Allow 15 s after a pass, or 12 s after a rank 4
+strafing run. Once both racks are dry, rearm begins immediately. Asking for an empty rack also starts a rearm.
+The crew works on expended racks together, so the slower of those sets the time. An unused rack has no effect.
+A lone rank 4 jet carrying bombs can drop at 0 s, 15 s, 135 s and 150 s. The beam uses its own vessel timer.
 
 ## Calling one
 
@@ -59,6 +85,11 @@ Before the first mission, the intro's own calls keep their one press, and its Ki
 | Walking Barrage | Five salvos of three, each 25 m further from the player |
 | Railcannon | One shot at the biggest enemy within 30 m |
 
+Core / outer damage to creatures is 36 / 2.5 for a bomb, 24 / 2.5 for an orbital shell and 27 / 1.5 for a walking
+shell. The walking pattern rewards lining up the salvo. Both patterns tighten by 15% at rank 4. A strafing round
+does 5.5 on a direct hit and up to 1.9 as fragments. The beam does 23 / 7 per second before lingering fire.
+The rail does 80 / 2 and retains its 900 hull hit. Friendly damage and the danger markings keep their own profiles.
+
 ## The weapons and the pack
 
 A delivery link opens where the beacon lands and builds the piece, which waits there until someone takes it with E, A or
@@ -66,10 +97,10 @@ Use. A weapon goes in the second slot, beside the commander's own gun.
 
 | Piece | What it is |
 |---|---|
-| Gatling | The intro's own, with two spare magazines on a mission |
-| Flamethrower | 8 s of fuel a tank and two spares, 20 m, and fire that sticks, spreads and pools |
-| Lobber | Six grenades a drum and two spares, set to go off on contact or to bounce first |
-| Ordnance Pack | Worn, with four refills. Each fills both spares of the weapon in the hand |
+| Gatling | 72 rounds, 1.75 per body hit on missions and 1.5 in the intro |
+| Flamethrower | 352 drops per tank, 0.10 per direct hit plus fire. Residual pressure also draws fuel |
+| Lobber | Six grenades per drum with 8 core damage, set to go off on contact or to bounce first |
+| Ordnance Pack | Worn, with four refills. Each adds up to two missing spares |
 
 | | Keys | Pad | Touch |
 |---|---|---|---|
@@ -77,6 +108,10 @@ Use. A weapon goes in the second slot, beside the commander's own gun.
 | Change the Lobber's fuse | V | D-pad right | Fuse |
 
 With a squad to order, a tap of T or of D-pad down refills, and a hold opens the orders ([[Operations]]).
+
+One fully upgraded weapon and pack supply at most 17 magazine loads, counting the loaded one, four spares and
+six pairs from the pack. Spending a charge with only one space left forfeits its second spare. A full belt and
+an empty weapon trigger a normal reload without spending a charge.
 
 Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
 
@@ -95,8 +130,7 @@ Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordn
 
 ## The vehicles
 
-The Panther, the Panther Supply and the Meerkat's Autocannon, Cannon and Launcher come down in their drop frame and are
-driven anywhere: [[Called Vehicles]].
+Both Panthers, the three Meerkat variants and the Mastiff arrive in drop frames. See [[Called Vehicles]].
 
 ## With others on a mission
 

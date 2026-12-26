@@ -5,7 +5,7 @@ import { withVolume } from '../platform/preferences.ts';
 import type { WristKey } from '../mission/wrist.ts';
 import { patchable } from '../platform/fieldSoldier.ts';
 import { mountOf } from '../mission/mount.ts';
-import { seatIn, seatOf } from './seatControls.ts';
+import { pilotsMastiff, seatIn, seatOf } from './seatControls.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { inMission, pauseContext } from '../platform/missionAccess.ts';
 import type { MissionCommand } from '../rules/input.ts';
@@ -97,7 +97,8 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   if (key === 'seatGun' || key === 'seatLeft' || key === 'seatRight') return shell.act(key);
   const seat = key === 'g' && seatOf(shell, key);
   if (seat) return shell.act(seat);
-  if (seatIn(run) && key === 'r') return shell.act('reload');
+  if (key === 'r' && seatIn(run)) return shell.act('reload');
+  if (key === ' ' && pilotsMastiff(run, seatIn(run))) return shell.act('jump');
   if (mounted) return;
   const profile = shell.profile;
   if (profile?.drill && key === 'h' && !stage.heavyInbound && run.action !== 'frag') {

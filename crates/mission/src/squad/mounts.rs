@@ -36,6 +36,7 @@ impl Run {
             // Whoever is on its roof is not in its way.
             let under = body.motion.height < car.y + car.frame.size()[1] - 0.5;
             if under
+                && !car.overhead(body.motion.height)
                 && car.covers(body.x, body.z, 0.37)
                 && let Some([x, z]) = aside(body.x, body.z)
             {

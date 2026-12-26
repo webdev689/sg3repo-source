@@ -1,10 +1,11 @@
 //! The vehicles a commander calls down: their drop, their seats, their guns and what they come to.
 mod common;
 
-use common::deployed::{LEVEL, at, creature, deployed, state, wait};
+use common::deployed::{LEVEL, at, creature, deployed, ranked, state, wait};
 use common::{IDLE, Rig};
 use mission::json::Value;
-use mission::ordnance::{MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER};
+use mission::maths::max;
+use mission::ordnance::{MASTIFF, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER, PANTHER_SUPPLY};
 use mission::parts::Ordnance;
 use mission::tables::Kind;
 use mission::vehicle::{Frame, Vehicle};
@@ -71,9 +72,27 @@ fn it_comes_down_in_its_frame_on_level_ground() {
 }
 
 #[test]
-fn each_type_comes_three_times_seven_minutes_apart() {
-    let mut rig = deployed(&[], [PANTHER, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER]);
-    for piece in [PANTHER, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER] {
+fn a_mastiff_called_after_a_tank_gives_both_drop_frames_room() {
+    let mut rig = deployed(&[], [MEERKAT_CANNON, MASTIFF, 2, 4]);
+    assert!(call(&mut rig, MEERKAT_CANNON));
+    wait(&mut rig, 1.5);
+    assert!(call(&mut rig, MASTIFF));
+    wait(&mut rig, 1.5);
+    let Some(Value::Array(falls)) = state(&rig).get("falls").cloned() else { panic!("no drops") };
+    assert_eq!(falls.len(), 2);
+    let mech = &falls[1];
+    assert_eq!(mech.get("frame").and_then(Value::text), Some("mastiff"));
+    assert_eq!(mech.get("arms").and_then(Value::text), Some("machine"));
+    let z = |drop: &Value| drop.get("z").and_then(Value::number).expect("a position");
+    assert!(z(mech) - z(&falls[0]) >= Frame::Meerkat.size()[2] + Frame::Mastiff.size()[2] + 1.);
+    wait(&mut rig, 4.);
+    assert_eq!(car(&rig).frame, Frame::Mastiff);
+}
+
+#[test]
+fn each_type_comes_only_three_times_even_after_its_cooldown() {
+    for piece in [PANTHER, PANTHER_SUPPLY, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, MASTIFF] {
+        let mut rig = deployed(&[], [piece, 2, 3, 4]);
         for left in [true, true, true, false] {
             assert_eq!(call(&mut rig, piece), left, "{piece}");
             wait(&mut rig, 6.);
@@ -112,10 +131,13 @@ fn the_panther_is_driven_from_one_seat_and_fired_from_another() {
 }
 
 #[test]
-fn a_meerkat_gunner_hits_what_they_look_at() {
-    for (piece, sound) in
-        [(MEERKAT_CANNON, "cannon"), (MEERKAT_AUTOCANNON, "autocannon"), (MEERKAT_LAUNCHER, "launcher")]
-    {
+fn a_solo_gunner_hits_what_they_look_at() {
+    for (piece, sound) in [
+        (MASTIFF, "mastiffShot"),
+        (MEERKAT_CANNON, "cannon"),
+        (MEERKAT_AUTOCANNON, "autocannon"),
+        (MEERKAT_LAUNCHER, "launcher"),
+    ] {
         let mut rig = seated(piece);
         let car = car(&rig);
         let mut ahead = |far: f64| creature(&mut rig, Kind::Husk, car.x, car.z - far);
@@ -180,6 +202,7 @@ fn rounds(rig: &Rig) -> [f64; 2] {
 #[test]
 fn each_gun_comes_down_with_its_rounds_and_gets_no_more() {
     let guns = [
+        (MASTIFF, 240., "mastiffShot"),
         (MEERKAT_AUTOCANNON, 200., "autocannon"),
         (MEERKAT_CANNON, 31., "cannon"),
         (MEERKAT_LAUNCHER, 48., "launcher"),
@@ -200,6 +223,61 @@ fn each_gun_comes_down_with_its_rounds_and_gets_no_more() {
         rig.tick(IDLE);
         hold(&mut rig, USE, 0.6);
         assert_eq!(rounds(&rig), [0., all]);
+    }
+}
+
+#[test]
+fn each_mastiff_belt_runs_dry_through_heat_locks_and_stays_empty_after_service_and_resupply() {
+    for (rank, belt) in [(1, 240), (3, 360)] {
+        let mut rig = ranked(rank, [MASTIFF, 2, 3, 4]);
+        assert!(call(&mut rig, MASTIFF));
+        wait(&mut rig, 6.);
+        let walker = car(&rig);
+        (rig.run.player.x, rig.run.player.z) = (walker.x - walker.frame.size()[0] - 1., walker.z);
+        hold(&mut rig, USE, 0.6);
+        let full = f64::from(belt);
+        assert_eq!(rounds(&rig), [full, full]);
+
+        // Hold the trigger through every lockout. Only live shots spend rounds.
+        for _ in 0..common::ticks(90.) {
+            let before = car(&rig).turret;
+            rig.tick(FIRE);
+            let after = car(&rig).turret;
+            if before.locked && after.locked {
+                assert_eq!(after.spent, before.spent);
+            }
+            if after.spent == belt {
+                break;
+            }
+        }
+        assert!(rig.log.count("turretHot") > 1);
+        assert_eq!(rounds(&rig), [0., full]);
+        let last = car(&rig).turret.fired;
+        hold(&mut rig, FIRE, 5.);
+        assert!(rig.log.count("dryClick") >= 2);
+
+        // Driving over dirt gives the pilot work to do. Repairing and cycling the controls cannot refill a belt.
+        hold(&mut rig, AHEAD, 2.);
+        hold(&mut rig, Held { mend: true, ..IDLE }, 3.);
+        assert_eq!(rig.log.count("repair"), 1);
+        rig.command(Command::Reload);
+        rig.command(Command::Refill);
+        assert_eq!(rounds(&rig), [0., full]);
+        hold(&mut rig, USE, 0.6);
+        assert!(state(&rig).get("ride").is_none());
+        rig.tick(IDLE);
+        rig.run.frags = 0;
+        rig.run.support.supplies = Some([rig.run.player.x, rig.run.player.z]);
+        rig.command(Command::Use);
+        assert!(rig.run.frags > 0 && rig.run.support.supplies.is_none());
+        hold(&mut rig, USE, 0.6);
+        let clicks = rig.log.count("dryClick");
+        hold(&mut rig, FIRE, 1.);
+        assert!(rig.log.count("dryClick") > clicks);
+        assert_eq!(rounds(&rig), [0., full]);
+        assert_eq!((car(&rig).turret.spent, car(&rig).turret.fired), (belt, last));
+        assert_eq!(rig.log.count("mastiffShot"), belt as usize);
+        assert_eq!(rig.log.count("turretShot"), 0);
     }
 }
 
@@ -279,4 +357,88 @@ fn a_dented_hull_is_mended_at_the_wheel() {
     assert!(sides(&rig) > 0.02, "{}", sides(&rig));
     hold(&mut rig, Held { mend: true, ..IDLE }, 1.7);
     assert!(sides(&rig) < 1e-6 && rig.log.count("repair") == 1);
+}
+
+fn chassis(rig: &Rig) -> Value {
+    let value = state(rig);
+    let Some(Value::Array(cars)) = value.get("vehicles") else { panic!("no vehicle") };
+    cars[0].get("roam").expect("called vehicle").clone()
+}
+
+fn gauge(rig: &Rig, name: &str) -> f64 {
+    chassis(rig).get(name).and_then(Value::number).expect("Mastiff readout")
+}
+
+#[test]
+fn only_a_mastiff_pilot_can_ignite_the_boosters() {
+    let mut empty = delivered(MASTIFF);
+    empty.command(Command::Jump);
+    wait(&mut empty, 0.6);
+    assert_eq!(gauge(&empty, "jet"), 0.);
+    for piece in [PANTHER, MEERKAT_CANNON] {
+        let mut rig = seated(piece);
+        rig.command(Command::Jump);
+        wait(&mut rig, 0.6);
+        assert!((car(&rig).y - LEVEL).abs() < 0.1 && chassis(&rig).get("jet").is_none());
+    }
+    let mut rig = seated(MASTIFF);
+    rig.run.vehicles[0].y += 6.;
+    rig.tick(IDLE);
+    assert_eq!(gauge(&rig, "contact"), 0.);
+    rig.command(Command::Jump);
+    wait(&mut rig, 0.2);
+    assert_eq!(gauge(&rig, "jet"), 0., "falling with a full charge still cannot jump");
+    assert!(gauge(&rig, "vy") < 0.);
+}
+
+#[test]
+fn a_boost_crouches_once_follows_gravity_and_recharges_from_ignition() {
+    let mut rig = seated(MASTIFF);
+    let landings = at(&rig, "landed").len();
+    for tick in 1..=6 {
+        rig.command(Command::Jump);
+        rig.tick(IDLE);
+        assert!((gauge(&rig, "windup") - f64::from(tick) / 6.).abs() < 1e-6);
+        assert_eq!(gauge(&rig, "jet"), 0.);
+        assert!((car(&rig).y - LEVEL).abs() < 0.01);
+    }
+    rig.tick(IDLE);
+    assert_eq!(gauge(&rig, "jet"), 5.);
+    assert_eq!(gauge(&rig, "windup"), 0.);
+    assert_eq!(gauge(&rig, "contact"), 0.);
+    let vy = gauge(&rig, "vy");
+    assert!((11. ..12.).contains(&vy));
+    let (mut high, mut landing) = (0_f64, None);
+    for tick in 1..=300 {
+        // Spamming jump cannot add thrust or queue another launch. Holding E cannot put a pilot out in midair.
+        rig.command(Command::Jump);
+        rig.tick(if tick <= 35 { USE } else { IDLE });
+        high = max(high, car(&rig).y - LEVEL);
+        if tick == 30 {
+            assert!(state(&rig).get("ride").is_some());
+            assert!((gauge(&rig, "vy") - vy + 8.).abs() < 0.01);
+        }
+        let impact = gauge(&rig, "impact");
+        if impact > 0. && landing.is_none() {
+            assert!(gauge(&rig, "contact") > 0.);
+            landing = Some(tick);
+        }
+        if let Some(hit) = landing {
+            let wanted = max(0., 1. - f64::from(tick - hit) / 30.);
+            assert!((impact - wanted).abs() < 1e-6, "{tick}: {impact}");
+        }
+        assert!((gauge(&rig, "jet") - f64::from(300 - tick) / 60.).abs() < 1e-6);
+        assert_eq!(gauge(&rig, "windup"), 0.);
+    }
+    assert!((high - 4.2).abs() < 0.02, "rose {high} m");
+    assert!(landing.is_some_and(|tick| (80..90).contains(&tick)));
+    assert_eq!(at(&rig, "landed").len(), landings + 1);
+    assert_eq!(car(&rig).hp, car(&rig).full);
+    assert!((car(&rig).y - LEVEL).abs() < 0.01);
+    let body = chassis(&rig);
+    let Some(Value::Array(sides)) = body.get("sides") else { panic!("no armour") };
+    assert!(sides.iter().all(|side| side.number() == Some(0.)), "{sides:?}");
+    rig.command(Command::Jump);
+    wait(&mut rig, 0.2);
+    assert!(gauge(&rig, "vy") > 8., "it can lift again");
 }

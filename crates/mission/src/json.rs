@@ -364,6 +364,7 @@ impl<'sink> Writer<'sink> {
         }
     }
 
+    // In WebAssembly share the writers for brackets and numbers across the many fields of the state.
     /// Opens an object (`{`) or an array (`[`).
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn open(&mut self, key: &str, bracket: &str) {

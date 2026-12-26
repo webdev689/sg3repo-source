@@ -24,7 +24,7 @@ pub(crate) struct Charge {
     pub hull: f64,
     /// How hard it hits a building, dying away from `core` to `edge`.
     pub fells: u8,
-    /// Nothing whole is left this close to the middle.
+    /// A creature killed this close to the middle is torn apart.
     pub gone: f64,
     /// How hard it throws a creature over the ground and up, at its edge and as much again at its middle.
     pub out: [f64; 2],
@@ -38,12 +38,13 @@ pub(crate) struct Charge {
     pub shake: [f64; 2],
 }
 
+/// The single bomb can fell even a miniboss Husk at the beacon.
 pub(crate) const ARTILLERY: Charge = Charge {
     core: 6.,
     edge: 12.,
     push: 12.,
-    power: 30.,
-    least: 2.,
+    power: 36.,
+    least: 2.5,
     hull: 500.,
     fells: 40,
     gone: 3.4,
@@ -54,12 +55,13 @@ pub(crate) const ARTILLERY: Charge = Charge {
     pit: [6.2, 1.5, 0.3],
     shake: [1., 60.],
 };
-pub(crate) const SHELL: Charge = Charge {
+/// A broad salvo clears Skitters to the rim. It takes a direct hit to break a nest.
+pub(crate) const ORBITAL_SHELL: Charge = Charge {
     core: 4.,
     edge: 12.,
     push: 18.,
-    power: 30.,
-    least: 2.,
+    power: 24.,
+    least: 2.5,
     hull: 300.,
     fells: 16,
     gone: 2.6,
@@ -70,12 +72,15 @@ pub(crate) const SHELL: Charge = Charge {
     pit: [4.5, 1.25, 0.26],
     shake: [0.8, 60.],
 };
+/// A walking salvo trades some of that grazing damage for an elite Flicker in its path.
+pub(crate) const WALKING_SHELL: Charge = Charge { power: 27., least: 1.5, ..ORBITAL_SHELL };
+/// Even the largest exposed Flicker falls to the slug. A nearby Husk can survive a glancing hit.
 pub(crate) const SLUG: Charge = Charge {
     core: 2.5,
     edge: 4.,
     push: 10.,
-    power: 400.,
-    least: 4.,
+    power: 80.,
+    least: 2.,
     hull: 900.,
     fells: 60,
     gone: 2.6,
@@ -226,7 +231,7 @@ impl Run {
                 continue;
             }
             self.pound(index, harm);
-            if far < charge.gone {
+            if far < charge.gone && self.host[index].hp <= 0. {
                 self.leave(index, false);
             }
         }

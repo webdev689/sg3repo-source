@@ -7,6 +7,7 @@ use common::{IDLE, Rig, ticks};
 use mission::json::Value;
 use mission::ordnance::{FLAMETHROWER, LOBBER, PACK};
 use mission::parts::Action;
+use mission::support::GATLING;
 use mission::tables::{Gun, Kind};
 use mission::{Act, Command, Held};
 
@@ -41,6 +42,52 @@ fn take(rig: &mut Rig, piece: u32) {
 fn health(rig: &Rig, id: u32) -> f64 {
     rig.run.host.iter().find(|foe| foe.id == id).map_or(0., |foe| foe.hp)
 }
+
+#[test]
+fn a_called_gatling_drops_a_husk_in_three_rounds() {
+    let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
+    take(&mut rig, GATLING);
+    let husk = creature(&mut rig, Kind::Husk, 0., 28.);
+    rig.run.player.pitch = -0.05;
+    for left in [3.25, 1.5, 0.] {
+        rig.tick(FIRE);
+        assert_eq!(health(&rig, husk), left);
+        hold(&mut rig, IDLE, 0.15);
+    }
+    assert_eq!(rig.run.rounds(Gun::Gatling), Some(69));
+}
+
+#[test]
+fn a_short_jet_pays_for_every_drop_even_after_release() {
+    let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
+    take(&mut rig, FLAMETHROWER);
+    // Fire up into open air so that every drop is still in flight as pressure falls away.
+    rig.run.player.pitch = 0.42;
+    hold(&mut rig, FIRE, 0.2);
+    let released = rig.run.rounds(Gun::Flamethrower).expect("a tank");
+    hold(&mut rig, IDLE, 0.35);
+    let left = rig.run.rounds(Gun::Flamethrower).expect("a tank");
+    assert!(left < released && released < 352);
+    assert_eq!(heavy(&rig, "press"), Some(0.));
+    let snapshot = state(&rig);
+    let Some(Value::Array(drops)) = snapshot.get("fire").and_then(|fire| fire.get("globs")) else {
+        panic!("fuel in flight");
+    };
+    assert_eq!(drops.len(), (352 - left) as usize);
+}
+
+#[test]
+fn the_direct_jet_drops_a_close_husk_in_just_over_a_second() {
+    let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
+    take(&mut rig, FLAMETHROWER);
+    let husk = creature(&mut rig, Kind::Husk, 0., 37.);
+    rig.run.player.pitch = -0.09;
+    hold(&mut rig, FIRE, 0.85);
+    assert!(health(&rig, husk) > 0.);
+    hold(&mut rig, FIRE, 0.3);
+    assert_eq!(health(&rig, husk), 0.);
+}
+
 #[test]
 fn a_tank_burns_for_eight_seconds_and_a_spare_takes_its_place() {
     let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, 1]);
@@ -134,6 +181,30 @@ fn a_supply_crate_has_nothing_for_an_ordnance_weapon() {
     assert_eq!(rig.run.support.supplies, None);
     assert_eq!(rig.run.note.as_ref().map(|note| note.text.as_str()), Some("Ammo crates don't fit the Lobber."));
     assert_eq!((rig.run.rounds(Gun::Lobber), heavy(&rig, "spares")), (Some(5), Some(2.)));
+}
+
+#[test]
+fn a_held_trigger_uses_both_spare_drums() {
+    let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
+    take(&mut rig, LOBBER);
+    for left in [1., 0.] {
+        rig.until(5., FIRE, |run| run.rounds(Gun::Lobber) == Some(0));
+        rig.until(3., FIRE, |run| run.rounds(Gun::Lobber) == Some(6));
+        assert_eq!(heavy(&rig, "spares"), Some(left));
+    }
+}
+
+#[test]
+fn half_a_drum_on_target_breaks_a_nest() {
+    let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
+    take(&mut rig, LOBBER);
+    let nest = creature(&mut rig, Kind::Nest, 0., 27.);
+    for left in [16., 8., 0.] {
+        rig.tick(FIRE);
+        hold(&mut rig, IDLE, 0.65);
+        assert_eq!(health(&rig, nest), left);
+    }
+    assert_eq!(rig.run.rounds(Gun::Lobber), Some(3));
 }
 
 #[test]
@@ -282,4 +353,48 @@ fn a_direct_hit_breaks_cover_and_open_ground_is_left_with_a_hole() {
     hold(&mut rig, IDLE, 1.);
     let [x, _, z] = at(&rig, "lob")[1].0;
     assert!(rig.run.crater_depth(x, z) > 0.4);
+}
+
+#[test]
+fn a_full_belt_reloads_an_empty_drum_without_wasting_a_charge() {
+    let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
+    take(&mut rig, LOBBER);
+    take(&mut rig, PACK);
+    hold(&mut rig, FIRE, 0.1);
+    hold(&mut rig, IDLE, 0.6);
+    rig.command(Command::Reload);
+    hold(&mut rig, IDLE, 1.2);
+    rig.command(Command::Primary);
+    hold(&mut rig, IDLE, 3.);
+    rig.command(Command::Secondary);
+    hold(&mut rig, IDLE, 3.);
+    assert_eq!((rig.run.rounds(Gun::Lobber), heavy(&rig, "spares")), (Some(0), Some(2.)));
+    rig.command(Command::Refill);
+    assert_eq!(rig.run.action, Action::Reload);
+    hold(&mut rig, IDLE, 3.);
+    assert_eq!(
+        (rig.run.rounds(Gun::Lobber), heavy(&rig, "spares"), heavy(&rig, "pack")),
+        (Some(6), Some(1.), Some(4.))
+    );
+}
+
+#[test]
+fn one_charge_never_multiplies_with_the_size_of_the_belt() {
+    for (weapon, pack, charges) in [(1, 4, 6.), (4, 1, 4.), (4, 4, 6.)] {
+        let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
+        rig.run.support.calls.ranks[LOBBER as usize - 1] = weapon;
+        rig.run.support.calls.ranks[PACK as usize - 1] = pack;
+        take(&mut rig, LOBBER);
+        take(&mut rig, PACK);
+        for _ in 0..if weapon == 1 { 2 } else { 4 } {
+            hold(&mut rig, FIRE, 0.1);
+            hold(&mut rig, IDLE, 0.6);
+            rig.command(Command::Reload);
+            hold(&mut rig, IDLE, 2.8);
+        }
+        assert_eq!(heavy(&rig, "spares"), Some(0.));
+        rig.command(Command::Refill);
+        hold(&mut rig, IDLE, 1.6);
+        assert_eq!((heavy(&rig, "spares"), heavy(&rig, "pack")), (Some(2.), Some(charges - 1.)));
+    }
 }

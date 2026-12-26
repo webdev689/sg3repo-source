@@ -1,10 +1,11 @@
 // What the player reads in a vehicle that was called down: where the look and the gun point, how fast it goes and in
 // which gear, each of its four sides, its gun's heat or load, and what can be done about any of it.
-import { called, gunned, mountOf, type Mount, type Seat } from '../mount.ts';
-import type { RoamState, VehicleState } from '../../rules/vehicles.ts';
+import { beltLow, called, gunned, mountOf, type Mount, type Seat } from '../mount.ts';
+import { MASTIFF_RECHARGE, type RoamState, type VehicleState } from '../../rules/vehicles.ts';
 import { C } from '../arms/painter.ts';
 import { fieldLayout } from '../arms/hud.ts';
 import { ARMORY } from '../arms/sheets.ts';
+import { mastiffStride } from '../vehicles/mastiffRig.ts';
 import { worn } from '../vehicles/vehicle.ts';
 import { drawCompass } from './compass.ts';
 import { calledNames } from './calledVehicles.ts';
@@ -58,8 +59,8 @@ function circle(x: number, y: number, r: number, hue: string, wide: number, from
   ctx.stroke();
 }
 
-/** The tank's sight. The small cross is where the player looks, and the ring where the gun would hit now. */
-function tankSight(car: Car, mount: Mount & Seat) {
+/** A ballistic sight. The small cross is where the player looks, and the ring where the gun would hit now. */
+export function ballisticSight(car: Car, mount: Mount & Seat) {
   const { cam } = g,
     { yaw, pitch } = run.p,
     { turret } = car;
@@ -73,6 +74,9 @@ function tankSight(car: Car, mount: Mount & Seat) {
   const [x, y] = look ? [look.x, look.y] : [384 + edge.x, 216 + edge.y];
   const spent = mount.rounds?.[0] === 0,
     jammed = turret.locked || spent;
+  // The supports close only once the room awards the accuracy bonus, not while the legs are still stopping.
+  const settled = car.roam.braced && !jammed;
+  const gap = settled ? 3 : 5;
   ctx.save();
   for (const [wide, hue] of [
     [3.6, ink],
@@ -87,12 +91,19 @@ function tankSight(car: Car, mount: Mount & Seat) {
       [0, 1],
       [0, -1],
     ] as const) {
-      ctx.moveTo(x + a * 5, y + b * 5);
+      ctx.moveTo(x + a * gap, y + b * gap);
       ctx.lineTo(x + a * 12, y + b * 12);
+    }
+    if (settled) {
+      for (const side of [-1, 1]) {
+        ctx.moveTo(x + 15 * side, y + 5);
+        ctx.lineTo(x + 15 * side, y + 10);
+        ctx.lineTo(x + 10 * side, y + 10);
+      }
     }
     ctx.stroke();
   }
-  rect(x - 1, y - 1, 2, 2, jammed ? red : white);
+  rect(x - 1, y - 1, 2, 2, jammed ? red : settled ? mint : white);
   const falls = 'falls' in mount ? mount.falls : undefined;
   const hit = falls && seen(falls);
   if (hit) {
@@ -117,6 +128,8 @@ function tankSight(car: Car, mount: Mount & Seat) {
   circle(x, y, 27, jammed ? red : ready < 0.35 ? gold : mint, 2.6, pi * 0.65, pi * (0.65 + 0.7 * ready));
   text(falls ? Math.round(hypot(falls[0] - car.x, falls[2] - car.z)) + ' M' : '--', x + 32, y + 3.5, 9, white);
   if (jammed) text(spent ? 'NO AMMO' : 'OVERHEATED', x, y + 42, 9, '#ffb09a', 'center', 'Space');
+  else if (car.frame === 'mastiff' && mount.rounds && beltLow(mount.rounds))
+    text('LOW AMMO', x, y + 42, 9, gold, 'center', 'Space');
   ctx.restore();
 }
 
@@ -132,7 +145,17 @@ function plan(x: number, y: number, car: Car) {
   const sideOf = (i: number) => (roam.shows > 0 && roam.side === i ? C.hot : tone(roam.sides[i]!));
   const belts = frame === 'meerkat';
   const wheels = roam.springs.length / 2;
+  const walks = frame === 'mastiff';
   for (const s of [-1, 1]) {
+    if (walks) {
+      const { across, back, lift } = mastiffStride(car, s);
+      const down = lift < 0.04 && roam.contact;
+      const toe = y - 5 + back * 5;
+      const foot = x + s * 5 + 8 * across;
+      box(foot - 3, toe, 7, 12, down ? C.teal : C.steel);
+      box(foot - 3, toe + 3, 7, 2, C.night);
+      continue;
+    }
     const run = Math.floor((s < 0 ? car.left : car.right) * 9);
     if (belts) {
       box(x + s * 11 - 2, y - 17, 5, 35, '#33413f');
@@ -147,7 +170,10 @@ function plan(x: number, y: number, car: Car) {
       else box(x + s * 10 - 2, at - 4, 4, 8, load > 6 ? C.gold : load < 3 ? '#4b3a36' : '#74857f');
     }
   }
-  box(x - 7, y - 15, 15, 31, '#8d9d99');
+  if (walks) {
+    box(x - 7, y - 7, 15, 15, '#8d9d99');
+    box(x - 4, y - 10, 9, 4, C.gold);
+  } else box(x - 7, y - 15, 15, 31, '#8d9d99');
   box(x - 7, y - 21, 15, 2, sideOf(0));
   box(x + 21, y - 12, 2, 25, sideOf(1));
   box(x - 7, y + 20, 15, 2, sideOf(2));
@@ -163,6 +189,16 @@ function plan(x: number, y: number, car: Car) {
   ctx.restore();
 }
 
+/** What the legs are doing now. Both the charge and the touchdown come from the room. */
+function stance({ roam, braking }: Car, pace: number) {
+  if (roam.windup) return 'LAUNCH';
+  if (!roam.contact) return (roam.vy ?? 0) > 0 ? 'ASCEND' : 'DESCEND';
+  if (roam.impact) return 'LANDING';
+  if (roam.braced) return 'BRACED';
+  if (braking > 0.5) return 'BRACING';
+  return pace === 0 ? 'IDLE' : roam.hand ? 'SPRINT' : 'WALK';
+}
+
 /** Its panel, where a soldier's weapon is on foot, and its gun's over it for whoever has that. */
 function panel(car: Car, ride: Seat) {
   const pen = fieldPen(ctx, ARMORY),
@@ -171,16 +207,25 @@ function panel(car: Car, ride: Seat) {
   const y = foot - 47,
     { roam } = car;
   bevel(x, y, wide, 47, 6, C.ink, C.glass, true);
-  box(x + 1, y + 8, 2, 31, car.braking > 0.45 ? C.warn : C.gold);
+  box(x + 1, y + 8, 2, 31, roam.braced ? C.teal : car.braking > 0.45 ? C.warn : C.gold);
   plan(x + 28, y + 23, car);
   const pace = Math.round(hypot(car.speed, car.slip) * 3.6);
   write(String(pace), x + 58, y + 7, C.hot, 2);
   write('KM/H', x + 62 + String(pace).length * 12, y + 14, C.cloud);
-  bevel(x + wide - 23, y + 6, 16, 16, 2, C.ink, car.gear < 0 ? C.warn : C.gold);
-  write(car.gear < 0 ? 'R' : String(car.gear || 1), x + wide - 15, y + 11, C.night, 1, 0.5);
-  for (let i = 0; i < 16; i++) {
-    const lit = i < 16 * max(0.135, car.rpm);
-    box(x + 58 + i * 6, y + 26, 4, 4, !lit ? '#394649' : i >= 14 ? C.warn : i >= 11 ? C.gold : C.teal);
+  if (car.frame === 'mastiff') {
+    write(stance(car, pace), x + wide - 9, y + 14, roam.braced ? C.teal : C.gold, 1, 1);
+    const jet = roam.jet ?? 0;
+    const charge = clamp(1 - jet / MASTIFF_RECHARGE);
+    const label = jet ? (Math.ceil(jet * 10) / 10).toFixed(1) + ' S' : 'BOOST';
+    write(label, x + 58, y + 25, jet ? C.cloud : C.teal);
+    for (let i = 0; i < 10; i++) box(x + 93 + i * 6, y + 26, 4, 5, i < Math.floor(10 * charge) ? C.teal : '#394649');
+  } else {
+    bevel(x + wide - 23, y + 6, 16, 16, 2, C.ink, car.gear < 0 ? C.warn : C.gold);
+    write(car.gear < 0 ? 'R' : String(car.gear || 1), x + wide - 15, y + 11, C.night, 1, 0.5);
+    for (let i = 0; i < 16; i++) {
+      const lit = i < 16 * max(0.135, car.rpm);
+      box(x + 58 + i * 6, y + 26, 4, 4, !lit ? '#394649' : i >= 14 ? C.warn : i >= 11 ? C.gold : C.teal);
+    }
   }
   const whole = Math.round(100 * (1 - worn(car)));
   write(`HULL ${whole}%`, x + 58, y + 35, whole < 50 ? C.warn : whole < 96 ? C.gold : C.teal);
@@ -197,7 +242,7 @@ export function hatchHint(): Parameters<typeof hint> | undefined {
   if (!car?.roam) return;
   const use = touchMode ? 'USE' : padMode ? 'A' : 'E';
   const does = {
-    wheel: car.frame === 'meerkat' ? 'Climb in' : 'Drive the Panther',
+    wheel: car.frame === 'mastiff' ? 'Pilot the Mastiff' : car.frame === 'meerkat' ? 'Climb in' : 'Drive the Panther',
     gun: car.roam.supplies ? 'Ride along' : 'Take the gun',
     left: 'Ride along',
     right: 'Ride along',
@@ -240,6 +285,21 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
   if (wheel && roam.service > 0) return ['Repairing', { progress: roam.service }];
   if (wheel && pace < 0.25 && roam.sides.some((bent) => bent > 0.02)) return [mends];
   const out = `Hold ${key('E', 'Y', 'OUT')}   Get out`;
+  if (car.frame === 'mastiff' && run.t - since.at < WORDS) {
+    const first =
+      run.t - since.at < WORDS / 2
+        ? key(
+            'WASD   Move     Shift   Sprint',
+            'Left stick   Move     X   Sprint',
+            'Left thumb   Move     RUN   Sprint',
+          )
+        : key(
+            'Space   Boost     C   Brace     Click   Fire',
+            'A   Boost     B   Brace     RT   Fire',
+            'BOOST   Jump     BRACE   Steady     FIRE   Shoot',
+          );
+    return [`${first}     ${out}`];
+  }
   if (run.t - since.at < WORDS) {
     const first =
       car.frame === 'meerkat'
@@ -287,7 +347,7 @@ export function calledRide(target: number) {
   const foes = run.conquest ? foesOf(run.conquest, 160) : [];
   for (const foe of foes) bracket(foe, gunned(ride) && ride.marked === foe.car.id, false);
   if (!run.dead && gunned(ride) && !own.roam.tumbles) {
-    if (own.frame === 'meerkat') tankSight(own, ride);
+    if (own.frame !== 'panther') ballisticSight(own, ride);
     else crosshair(own, ride);
   }
   strikeFlash();

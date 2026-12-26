@@ -99,6 +99,14 @@ impl Vehicle {
         Plan { at: [self.x, self.z], axes: [[cos, sin], [sin, -cos]], half: [wide, long] }
     }
 
+    /// A metre between incoming frames, allowing for a much shorter hull and a different heading.
+    pub(crate) fn clears_drop(&self, frame: Frame, at: [f64; 3], yaw: f64) -> bool {
+        let mut mine = self.plan();
+        mine.half = mine.half.map(|half| half + 1.);
+        let incoming = Self::new(0, frame, None, at, yaw).plan();
+        mine.way_out(&incoming).is_none()
+    }
+
     /// How high its hull is over a point of its own plan, tilt and all.
     fn sill(&self, point: [f64; 2]) -> f64 {
         let [across, ahead] = self.local(point[0], point[1]);
@@ -116,9 +124,11 @@ pub(crate) struct Ground<'a> {
 impl<'a> Ground<'a> {
     pub fn about(run: &'a Run, car: &Vehicle) -> Self {
         let near = |other: &&Vehicle| {
+            // Even at the top of a boost a walker cannot cross another hull and settle inside it.
+            let reach = if car.frame == Frame::Mastiff || other.frame == Frame::Mastiff { 5. } else { 4. };
             other.id != car.id
                 && hypot(&[other.x - car.x, other.z - car.z]) < ROUND + 4.
-                && (other.y - car.y).abs() < 4.
+                && (other.y - car.y).abs() < reach
         };
         Self {
             run,
@@ -131,6 +141,24 @@ impl<'a> Ground<'a> {
     pub fn floor(&self, x: f64, z: f64, top: f64) -> f64 {
         let under = self.solids.iter().filter(|(_, part)| part.top() < top && part.over(x, z, 0.));
         under.map(|(_, part)| part.top()).fold(self.run.soil(x, z), max)
+    }
+
+    /// The highest the walker can rise under a roof, even if its feet have not moved at all.
+    pub(super) fn headroom(&self, car: &Vehicle) -> f64 {
+        let (plan, mount) = (car.plan(), car.frame.mount());
+        let high = mount.joint[1] + mount.house[1];
+        let mut top = f64::INFINITY;
+        for &(_, part) in &self.solids {
+            if part.base() < car.y + high - 0.6 {
+                continue;
+            }
+            let other = Plan::of(part);
+            if plan.way_out(&other).is_some() {
+                let shoulder = car.sill(plan.touches(&other)) + high;
+                top = min(top, car.y + max(0., part.base() - shoulder));
+            }
+        }
+        top
     }
 
     /// 0 on paving, 1 where the ground has been dug up and most of that anywhere else.
@@ -177,7 +205,12 @@ impl<'a> Ground<'a> {
     /// The solid or the hull it is deepest into.
     fn solid(&self, car: &Vehicle, but: Option<usize>) -> Option<Bump> {
         let (plan, [_, high, _]) = (car.plan(), car.frame.size());
-        let clear = if car.frame == Frame::Meerkat { 0.4 * MEERKAT_SCALE } else { 0.45 };
+        // A walker can step over rubble. Its shoulders must still clear a low lintel.
+        let (clear, high) = match car.frame {
+            Frame::Mastiff => (0.78, car.frame.mount().joint[1] + car.frame.mount().house[1]),
+            Frame::Meerkat => (0.4 * MEERKAT_SCALE, high),
+            Frame::Panther => (0.45, high),
+        };
         let mut best: Option<Bump> = None;
         for &(id, part) in self.solids.iter().filter(|(id, _)| but != Some(*id)) {
             let other = Plan::of(part);

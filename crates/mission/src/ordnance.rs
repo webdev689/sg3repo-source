@@ -1,7 +1,6 @@
 //! Every piece of ordnance a commander can bring down to a mission's own ground, beside the four the opening has:
 //! how far it is thrown, how often it can be called, and what is on its way or at work. Each piece's own rules are in
-//! a file of its own under `ordnance/`; the weapons brought down share `heavy.rs`. The figures are Helldivers 2's,
-//! as the owner's decisions record them.
+//! a file of its own under `ordnance/`; the weapons brought down share `heavy.rs`. See `ranks.rs` for the field limits.
 
 pub(crate) mod beam;
 pub(crate) mod blast;
@@ -42,6 +41,7 @@ pub const MEERKAT_AUTOCANNON: u32 = 15;
 pub const MEERKAT_CANNON: u32 = 16;
 pub const MEERKAT_LAUNCHER: u32 = 17;
 pub const PANTHER_SUPPLY: u32 = 18;
+pub const MASTIFF: u32 = 19;
 pub const PIECES: usize = ORDNANCE.len();
 /// What a commander brings before they choose: what the vessel is issued. The strike is the Fletcher's, as the
 /// Kinetic strike is the intro's alone.
@@ -141,9 +141,14 @@ impl Calls {
         self.used[at] += 1;
         let (Limit::Wait(wait) | Limit::Uses(_, wait) | Limit::Passes(_, wait)) = self.limit(piece);
         self.ready[at] = now + wait * self.worlds.wait();
-        // The jet goes to rearm by itself once nothing it was brought for is left.
-        if ranks::flown(piece) && self.flown().all(|piece| self.left(piece) == Some(0)) {
-            self.rearm(now);
+        if ranks::flown(piece) {
+            // A single airframe flies both payloads. Changing payload cannot skip its turn.
+            for payload in [ARTILLERY, STRAFE] {
+                self.ready[payload as usize - 1] = self.ready[at];
+            }
+            if self.flown().all(|piece| self.left(piece) == Some(0)) {
+                self.rearm(now);
+            }
         }
     }
 
@@ -152,9 +157,14 @@ impl Calls {
         self.brought.into_iter().filter(|&piece| ranks::flown(piece))
     }
 
-    /// Sends the jet away: both its strikes come back full, as soon as the quicker of the two brought is ready.
+    /// The crew services both racks in parallel. Only racks that fired need service.
+    /// An unused, high-rank second payload must never shorten the first one's rearm.
     fn rearm(&mut self, now: f64) {
-        let away = self.flown().map(|piece| ranks::rearms(piece, self.rank(piece))).min_by(f64::total_cmp);
+        let away = self
+            .flown()
+            .filter(|piece| self.used[*piece as usize - 1] > 0)
+            .map(|piece| ranks::rearms(piece, self.rank(piece)))
+            .max_by(f64::total_cmp);
         self.armed = now + away.unwrap_or(0.) * self.worlds.wait();
         for piece in [ARTILLERY, STRAFE] {
             self.used[piece as usize - 1] = 0;

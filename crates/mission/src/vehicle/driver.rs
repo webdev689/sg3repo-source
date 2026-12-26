@@ -58,11 +58,20 @@ impl Vehicle {
 impl Run {
     /// Moves a vehicle on, in two steps as its trial did.
     pub(crate) fn roams(&mut self, id: u32, controls: Controls, hand: bool, dt: f64) {
-        for _ in 0..2 {
+        for step in 0..2 {
             let Some(mut car) = self.vehicle(id).filter(|car| car.alive()).copied() else { return };
+            if step == 0
+                && car.frame == Frame::Mastiff
+                && let Some(roam) = &mut car.roam
+            {
+                let pilot = self.gunner.is_some_and(|seat| seat.car == id && seat.chair.drives());
+                roam.tick_boost(pilot && car.running && car.hp > 0.);
+            }
             let heading = car.yaw;
             let knock = car.step(controls, hand, &Ground::about(self, &car), dt / 2.);
-            car.turret.yaw = angle(car.turret.yaw + angle(car.yaw - heading));
+            if car.frame != Frame::Mastiff {
+                car.turret.yaw = angle(car.turret.yaw + angle(car.yaw - heading));
+            }
             if let Some(held) = self.car(id) {
                 *held = car;
             }
@@ -172,10 +181,12 @@ impl Run {
     }
 }
 
-/// What a frame lets through to its hull of what strikes whoever is inside.
-pub(super) const fn plate(frame: Frame) -> f64 {
-    match frame {
+/// What the hull takes of a blow aimed at a rider. The Panther with supplies has a covered ring in place of a gun.
+pub(super) fn plate(car: &Vehicle) -> f64 {
+    match car.frame {
+        Frame::Panther if car.racked() => 0.52,
         Frame::Panther => 0.6,
         Frame::Meerkat => 0.25,
+        Frame::Mastiff => 0.38,
     }
 }

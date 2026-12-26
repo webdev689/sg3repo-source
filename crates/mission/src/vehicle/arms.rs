@@ -1,5 +1,5 @@
 //! The guns of the vehicles a commander calls down, as their trials had them: each stands on its hull however the hull
-//! tilts, and the Meerkat's rounds fly on their own, with weight, until they meet something.
+//! tilts, and the Meerkat's and Mastiff's rounds fly, with weight, until they meet something.
 
 use super::turret::way;
 use super::{Frame, MEERKAT_SCALE, Turret, Vehicle};
@@ -8,7 +8,7 @@ use crate::destruction::collapse::ROUND;
 use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, min, mix};
 use crate::ordnance::blast::{girth, height};
-use crate::ordnance::lobber::{Burst, LOB, SHELL};
+use crate::ordnance::lobber::{Burst, GRENADE, SHELL};
 use crate::ordnance::ranks::{STOCK, at};
 use crate::ordnance::sight::{Met, along, dot, meets, unit_of};
 use crate::run::Run;
@@ -19,6 +19,8 @@ const FLIES: f64 = 4.;
 const FEELS: f64 = 0.13;
 /// What a round of the autocannon takes of a creature, and of a hull, and the scoop it leaves in soil.
 const SLUG: [f64; 2] = [2.2, 8.];
+/// The Mastiff trades the autocannon's bite against armour for twice its rate of fire.
+const BULLET: [f64; 2] = [1.5, 3.2];
 /// How far off a vehicle's gun is heard.
 const HEARD: f64 = 70.;
 /// Seconds between two clicks of a gun with nothing left.
@@ -36,6 +38,8 @@ pub(crate) enum Arms {
     Launcher,
     /// None: a Panther with supplies on its tail in place of a turret, for whoever is beside it.
     Rack,
+    /// The Mastiff's right arm, held steady with the left.
+    Machine,
 }
 /// The covered ring on the roof of a Panther without a turret, as `Mount::house` has a turret.
 pub(crate) const RACK: [f64; 3] = [0.7, -0.18, 0.7];
@@ -65,6 +69,7 @@ impl Arms {
     pub(crate) const fn name(self) -> &'static str {
         match self {
             Self::Roof => "roof",
+            Self::Machine => "machine",
             Self::Autocannon => "auto",
             Self::Cannon => "cannon",
             Self::Launcher => "launcher",
@@ -72,11 +77,12 @@ impl Arms {
         }
     }
 
-    /// The rounds a vehicle comes down with, or the supplies, all it ever has: Helldivers 2's cars, walker and tank
-    /// carry as many, and the launcher eight of the Lobber's drums.
+    /// Each vehicle brings its entire supply. The Panther, autocannon and cannon use Helldivers 2's figures.
+    /// The launcher holds eight of the Lobber's drums. The Mastiff carries twenty seconds of fire plus cooling time.
     const fn rounds(self) -> u32 {
         match self {
             Self::Roof => 600,
+            Self::Machine => 240,
             Self::Autocannon => 200,
             Self::Cannon => 31,
             Self::Launcher => 48,
@@ -95,21 +101,36 @@ impl Arms {
                 speed: 0.,
                 drop: 0.,
                 gap: 0.135,
-                heat: 0.15,
+                heat: 0.128,
                 cool: 0.44,
                 jams: 0.97,
-                clears: 0.97,
+                clears: 0.54,
                 kick: 0.,
                 stray: 0.,
                 shake: 0.,
                 barrel: 1.62,
                 fx: "turretShot",
             },
+            Self::Machine => Gun {
+                speed: 235.,
+                drop: 6.,
+                // Exactly five ticks. The last subtraction can otherwise leave a fraction of a nanosecond.
+                gap: 1. / 12. - 1e-9,
+                heat: 0.041,
+                cool: 0.24,
+                jams: 0.9999,
+                clears: 0.34,
+                kick: 0.072,
+                stray: 0.005,
+                shake: 0.035,
+                barrel: 2.36,
+                fx: "mastiffShot",
+            },
             Self::Autocannon => Gun {
                 speed: 150.,
                 drop: 4.,
                 gap: 0.17,
-                heat: 0.075,
+                heat: 0.09,
                 cool: 0.42,
                 jams: 0.9999,
                 clears: 0.3,
@@ -137,7 +158,7 @@ impl Arms {
                 speed: 30.,
                 drop: 16.,
                 gap: 0.62,
-                heat: 0.16,
+                heat: 0.19,
                 cool: 0.26,
                 jams: 0.9999,
                 clears: 0.3,
@@ -230,9 +251,20 @@ impl Vehicle {
 
     /// The rounds it has left, of how many it came with.
     pub(crate) fn rounds(&self) -> [u32; 2] {
-        let own = if self.frame == Frame::Panther { Arms::Roof } else { Arms::Cannon };
+        let own = match self.frame {
+            Frame::Panther => Arms::Roof,
+            Frame::Meerkat => Arms::Cannon,
+            Frame::Mastiff => Arms::Machine,
+        };
         let all = self.arms().unwrap_or(own).stock(self.roam.map_or(1, |roam| roam.rank));
         [all.saturating_sub(self.turret.spent), all]
+    }
+
+    /// The gun can rest on the legs only when the feet have taken the load.
+    pub(super) fn braced(&self) -> bool {
+        self.frame == Frame::Mastiff
+            && self.motion.braking > 0.9
+            && self.roam.is_some_and(|roam| roam.settled(self, 0.24))
     }
 
     /// Its hull's own right, up and back.
@@ -297,7 +329,16 @@ impl Vehicle {
     pub(super) fn lay(&mut self, at: [f64; 3], dt: f64) {
         let Some(gun) = self.arms().map(Arms::gun) else { return };
         let (mount, joint) = (self.frame.mount(), self.trunnion().0);
-        let look = way(libm::atan2(at[0] - joint[0], joint[2] - at[2]), arc(self.muzzle(), at, gun));
+        // The stabiliser leads out the part of the walk the bullet carries. Keep aiming from the real shoulder,
+        // including the right arm's offset, as the upper body traverses.
+        let muzzle = self.muzzle();
+        let at = if self.frame == Frame::Mastiff {
+            let flight = hypot(&core::array::from_fn::<_, 3, _>(|i| at[i] - muzzle[i])) / gun.speed;
+            along(at, self.carries(), -0.5 * flight)
+        } else {
+            at
+        };
+        let look = way(libm::atan2(at[0] - joint[0], joint[2] - at[2]), arc(muzzle, at, gun));
         let [yaw, pitch] = self.on_hull(look);
         let aside = angle(self.turret.yaw - self.yaw);
         let rate = clamp(angle(yaw - aside) * 13., -mount.traverse, mount.traverse);
@@ -341,16 +382,26 @@ impl Run {
         Some(car)
     }
 
-    /// A round leaves the Meerkat's gun, and the hull rocks with it.
+    /// A round leaves the gun, and the hull rocks with it.
     pub(super) fn shell(&mut self, car: &Vehicle) {
         let Some(arms) = car.arms() else { return };
-        let gun = arms.gun();
+        let mut gun = arms.gun();
+        if arms == Arms::Machine {
+            let pace = hypot(&[car.motion.speed, car.motion.slip]);
+            let braced = car.braced();
+            let spread = if braced { 0.32 } else { 1. + 0.12 * pace };
+            gun.stray *= spread * (1. + 0.5 * car.turret.heat);
+            if braced {
+                gun.shake *= 0.4;
+                gun.kick *= 0.4;
+            }
+        }
         let (from, [right, up, back]) = (car.muzzle(), car.trunnion().1);
         let [a, b] = [0; 2].map(|_| (self.draw_fire() - 0.5) * 2. * gun.stray);
         let line = unit_of(core::array::from_fn(|i| right[i] * a + up[i] * b - back[i]));
         let hull = car.carries();
         self.works.serial += 1;
-        self.works.rounds.push(Round {
+        let round = Round {
             id: self.works.serial,
             by: self.seat,
             car: car.id,
@@ -358,7 +409,12 @@ impl Run {
             at: from,
             speed: core::array::from_fn(|i| line[i] * gun.speed + 0.5 * hull[i]),
             born: self.t,
-        });
+        };
+        if let Some((at, struck)) = self.obstructed(car) {
+            self.round_lands(&round, at, line, struck);
+        } else {
+            self.works.rounds.push(round);
+        }
         self.sound_at(gun.fx, from[0], from[2]);
         self.works.noises.push(([from[0], from[2]], HEARD));
         self.recoil = if arms == Arms::Cannon { 1. } else { min(1., self.recoil + 0.4) };
@@ -366,6 +422,16 @@ impl Run {
         if let Some(car) = self.car(car.id) {
             car.kick(gun.kick);
         }
+    }
+
+    /// The arm can reach over low cover, but it may never fire through a wall between the shoulder and the muzzle.
+    fn obstructed(&self, car: &Vehicle) -> Option<([f64; 3], Struck)> {
+        if car.frame != Frame::Mastiff {
+            return None;
+        }
+        let (joint, way) = car.gun();
+        let (far, struck) = self.round_meets(car.id, joint, way, car.frame.mount().barrel)?;
+        Some((along(joint, way, far), struck))
     }
 
     /// One tick of every round in the air, each in the turn of whoever fired it.
@@ -417,33 +483,44 @@ impl Run {
         match round.arms {
             Arms::Roof | Arms::Rack => {}
             Arms::Cannon => self.lob_bursts(Burst { at, way: face, met, line }, &SHELL),
-            Arms::Launcher => self.lob_bursts(Burst { at, way: face, met, line }, &LOB),
-            Arms::Autocannon => match struck {
-                Struck::Body(index) => {
-                    self.round_in(index, SLUG[0], line, Source::Local);
-                    self.happened("roundFlesh", at, line, "flesh", 0.);
-                }
-                Struck::Hull(id) => {
-                    self.hit_hull(id, SLUG[1], at, true);
-                    self.happened("roundHit", at, back, "steel", 0.);
-                }
-                Struck::Land(met) => {
-                    let on = self.stuff_of(&met);
-                    if met.solid.is_some() {
-                        self.shoot_land(along(at, line, -0.5), line, 1.5, 2);
-                        self.pummel(at, ROUND);
+            Arms::Launcher => self.lob_bursts(Burst { at, way: face, met, line }, &GRENADE),
+            Arms::Machine | Arms::Autocannon => {
+                let [body, hull] = if round.arms == Arms::Machine { BULLET } else { SLUG };
+                match struck {
+                    Struck::Body(index) => {
+                        self.round_in(index, body, line, Source::Local);
+                        self.happened("roundFlesh", at, line, "flesh", 0.);
                     }
-                    self.happened("roundHit", at, face, on, 0.);
+                    Struck::Hull(id) => {
+                        self.hit_hull(id, hull, at, true);
+                        self.happened("roundHit", at, back, "steel", 0.);
+                    }
+                    Struck::Land(met) => {
+                        let on = self.stuff_of(&met);
+                        if met.solid.is_some() {
+                            self.shoot_land(along(at, line, -0.5), line, 1.5, 2);
+                            if round.arms == Arms::Autocannon {
+                                self.pummel(at, ROUND);
+                            }
+                        }
+                        self.happened("roundHit", at, face, on, 0.);
+                    }
                 }
-            },
+            }
         }
     }
 
     /// Where a round fired now would come down, which is not yet where its gunner looks.
     pub(super) fn falls_on(&self, car: &Vehicle) -> Option<[f64; 3]> {
         let gun = car.arms().map(Arms::gun).filter(|gun| gun.speed > 0.)?;
+        if let Some((at, _)) = self.obstructed(car) {
+            return Some(at);
+        }
         let mut at = car.muzzle();
         let mut speed = car.gun().1.map(|part| part * gun.speed);
+        if car.frame == Frame::Mastiff {
+            speed = along(speed, car.carries(), 0.5);
+        }
         let step = if gun.speed > 60. { 0.045 } else { 0.07 };
         for _ in 0..44 {
             let (line, far) = (unit_of(speed), hypot(&speed) * step);

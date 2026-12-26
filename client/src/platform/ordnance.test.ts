@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { hangarOf } from '../../../shared/crew/hangar.ts';
-import { issuedPieces, ordnance, ordnanceKinds, pieceOf, RANK_ALLOY, rankOf } from './ordnance.ts';
+import { issuedPieces, ordnance, ordnanceIcon, ordnanceKinds, pieceOf, RANK_ALLOY, rankOf } from './ordnance.ts';
+import { painter } from './portrait/painter.ts';
 import { LEVEL_ALLOY, levelsOf, tiersOf, withLevel } from './vesselModules.ts';
 
 const crate = (file: string) =>
@@ -27,18 +28,20 @@ test('the large screen’s prices, waits and calls are the rules’ own', () => 
 test('each rank of what a mission calls down is the rules’ own, and betters the one before it', () => {
   const [waits, spares, refills] = [numbers('WEAPON_WAIT'), numbers('SPARES'), numbers('REFILLS')];
   const [ticks, stamina] = [numbers('BOOST_TICKS'), numbers('BOOST_STAMINA')];
-  const [every, hull, stock] = [numbers('VEHICLE_WAIT'), numbers('HULL'), numbers('STOCK')];
+  const [hull, stock] = [numbers('HULL'), numbers('STOCK')];
+  const machine = /Self::Machine => (\d+),/.exec(crate('vehicle/arms.rs'));
+  assert.ok(machine, 'Mastiff belt capacity');
   const [salvos, spread] = [numbers('SALVOS'), numbers('SPREAD')];
   const [rail, reach] = [numbers('RAIL_WAIT'), numbers('RAIL_REACH')];
   const more = (...parts: (string | false)[]) => ({ more: parts.filter(Boolean).join(', ') });
   const tougher = (i: number) => hull[i]! > 1 && `${(hull[i]! - 1) * 100}% more hull`;
-  const armed = (i: number) => {
+  const armed = (i: number, table = 'MEERKAT_WAIT') => {
     const gains = more(tougher(i), stock[i]! > 1 && `${(stock[i]! - 1) * 100}% more ammo`);
-    return { wait: every[i], calls: 3, ...(gains.more && gains) };
+    return { wait: numbers(table)[i], calls: 3, ...(gains.more && gains) };
   };
   const weapon = (i: number) => ({ wait: waits[i], ...more(`${spares[i]} spares`) });
-  const shells = (i: number) => ({
-    wait: numbers('BARRAGE_WAIT')[i],
+  const shells = (i: number, table = 'BARRAGE_WAIT') => ({
+    wait: numbers(table)[i],
     ...more(`${3 * salvos[i]!} shells`, spread[i]! < 1 && `${Math.round(100 - 100 * spread[i]!)}% closer together`),
   });
   const passes = (runs: string, rearm: string, wait: (i: number) => number) => (i: number) => {
@@ -47,18 +50,36 @@ test('each rank of what a mission calls down is the rules’ own, and betters th
   };
   const says: Readonly<Record<string, (i: number) => object>> = {
     ...{ gatling: weapon, flamethrower: weapon, lobber: weapon },
-    pack: (i) => ({ wait: waits[i], ...more(`${refills[i]} refills`) }),
+    pack: (i) => ({ wait: numbers('PACK_WAIT')[i], ...more(`${refills[i]} refills`) }),
     boost: (i) => more(`charges in ${ticks[i]! / 60} s`, `${stamina[i]} stamina a boost`),
-    ...{ panther: armed, meerkatAuto: armed, meerkatCannon: armed, meerkatLauncher: armed },
-    pantherSupply: (i) => ({ wait: every[i], calls: 3, ...more(tougher(i), `${8 * stock[i]!} supplies`) }),
+    ...{
+      panther: (i: number) => armed(i, 'PANTHER_WAIT'),
+      meerkatAuto: armed,
+      meerkatCannon: armed,
+      meerkatLauncher: armed,
+    },
+    mastiff: (i) => ({
+      wait: numbers('MASTIFF_WAIT')[i],
+      calls: 3,
+      ...more(tougher(i), `${Number(machine[1]) * stock[i]!} rounds`),
+    }),
+    pantherSupply: (i) => ({
+      wait: numbers('RACK_WAIT')[i],
+      calls: 3,
+      ...more(tougher(i), `${8 * stock[i]!} supplies`),
+    }),
     artillery: passes('BOMBS', 'BOMB_REARM', () => 15),
     strafe: passes('RUNS', 'RUN_REARM', (i) => numbers('RUN_WAIT')[i]!),
     beam: (i) => ({ wait: numbers('BEAM_WAIT')[i], calls: numbers('BEAMS')[i] }),
-    ...{ barrage: shells, walking: shells },
+    ...{ barrage: shells, walking: (i: number) => shells(i, 'WALKING_WAIT') },
     railcannon: (i) => ({ wait: rail[i], ...more(`finds a target ${reach[i]} m out`) }),
   };
   for (const { id, ranks } of ordnance.filter(({ id }) => id !== 'supply')) {
-    assert.deepEqual(ranks, [0, 1, 2, 3].map(says[id]!), id);
+    assert.deepEqual(
+      ranks,
+      [0, 1, 2, 3].map((i) => says[id]!(i)),
+      id,
+    );
     assert.equal(new Set(ranks.map((rank) => JSON.stringify(rank))).size, 4, `${id} gains something at every rank`);
   }
 });
@@ -99,4 +120,20 @@ test('every vehicle on the list has its own place in the hangar, and nothing els
     ordnance.filter(({ kind }) => kind === 'vehicles'),
   );
   assert.equal(new Set(parked.map(({ id }) => hangarOf({ [id]: 1 }))).size, parked.length);
+});
+
+test('each vehicle has a distinct icon that fits both the vessel and the call menu', () => {
+  const seen = new Set<string>();
+  for (const { id, tint } of ordnance.filter(({ kind }) => kind === 'vehicles')) {
+    const pixels = Array<string>(16 * 14).fill('.');
+    const rect = (x: number, y: number, w: number, h: number, ink: string) => {
+      assert.ok(x >= 0 && x + w <= 16 && y >= 0 && y + h <= 14, id);
+      for (let row = y; row < y + h; row++) pixels.fill(ink, row * 16 + x, row * 16 + x + w);
+    };
+    ordnanceIcon(painter({ rect, icon: () => undefined }, { glyphs: {} }), id, 0, 0, tint);
+    assert.ok(pixels.includes(tint), id);
+    const picture = pixels.join('');
+    assert.ok(!seen.has(picture), id);
+    seen.add(picture);
+  }
 });

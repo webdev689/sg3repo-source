@@ -70,7 +70,7 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 
 Every berth filled, every weapon and all the supplies cost 4,600 Credits, and all the looks 900 Shards. Mastering a
 weapon model costs 5,500 more over its ten levels, or 55,000 for all ten models
-([[Commander Mastery and Levels Grow With Each Mission]]). Every module, piece of ordnance and rank costs 4,770 Alloy
+([[Commander Mastery and Levels Grow With Each Mission]]). Every module, piece of ordnance and rank costs 4,970 Alloy
 ([[The Vessel's Stations]]).
 
 ### How long it takes
@@ -79,7 +79,7 @@ Set to Helldivers 2's pace ([[Everything a Commander Earns Is a Long Grind]]). W
 
 | To have | Asks | On Normal | On Grim |
 |---|---|---|---|
-| The whole vessel | 4,770 Alloy | 477 | 199 |
+| The whole vessel | 4,970 Alloy | 497 | 208 |
 | Every berth, weapon and supply | 4,600 Credits, about 435 of them the intro's | 42 | 14 |
 | One weapon at level 20 | 19,000 experience, 1,000 a level | 190 | 60 |
 | One weapon model mastered | 55,000 experience and 5,500 Credits | 550 | 172 |

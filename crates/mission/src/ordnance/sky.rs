@@ -22,8 +22,9 @@ const HALF: f64 = 3.5;
 const COUNT: u32 = 156;
 const RATE: f64 = 65.;
 const SPEED: f64 = 320.;
-const DIRECT: f64 = 5.;
-const SHARD: f64 = 2.2;
+/// Two direct hits fell an elite light soldier. A single splinter leaves a Minor Skitter alive.
+const DIRECT: f64 = 5.5;
+const SHARD: f64 = 1.9;
 /// What a round takes of a vehicle's hull, where its armour lets it in.
 const HULL: f64 = 9.;
 const SPLASH: f64 = 1.3;
@@ -370,5 +371,26 @@ impl Run {
         let flat = -dot(face, shot.way);
         let off = if met.solid.is_some() { flat < 0.62 } else { shot.index % 9 == 4 };
         self.happened(if off { "roundOff" } else { "roundHit" }, shot.at, face, on, 0.);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Kind, Run, Shot};
+    use crate::rank::{Class, Rank};
+    use crate::{Options, Profile};
+
+    #[test]
+    fn two_direct_hits_fell_an_elite_while_one_splinter_spares_a_skitter() {
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 1847);
+        let elite = run.enlist(Class::Light, Rank::Elite, 40., 0., 0.);
+        let grazed = run.spawn(Kind::Skitter, 40.05, 0., 0.);
+        let at = [40., run.footing_of(elite), 0.];
+        let shot = Shot { at, way: [0., -1., 0.], side: 1, index: 0, left: 0., met: None };
+        run.strafe_land(&shot, Some(elite), None, &[]);
+        assert_eq!(run.host[elite].hp, 5.5);
+        assert!(run.host[grazed].hp > 0. && run.host[grazed].hp < run.host[grazed].full);
+        run.strafe_land(&shot, Some(elite), None, &[]);
+        assert_eq!(run.host[elite].hp, 0.);
     }
 }

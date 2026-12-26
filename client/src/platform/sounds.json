@@ -781,6 +781,83 @@
       }
     },
     "Called vehicles": {
+      "mastiff.drive": {
+        "use": "Mastiff turbine under load",
+        "recording": "mastiff.drive",
+        "level": -10,
+        "heard": -38
+      },
+      "mastiff.step": {
+        "use": "A steel foot takes weight and the hydraulic ram returns",
+        "recording": "mastiff.step",
+        "takes": [0, 0, 0],
+        "level": 3.5,
+        "heard": -29.9
+      },
+      "mastiff.preload": {
+        "use": "The Mastiff crouches before firing the boosters",
+        "recording": "mastiff.preload",
+        "level": 0,
+        "heard": -31.1
+      },
+      "mastiff.jet": {
+        "use": "The Mastiff fires both jump jets",
+        "recording": "mastiff.jet",
+        "level": 4,
+        "heard": -23.7
+      },
+      "mastiff.brake": {
+        "use": "The jets pulse again to slow the descent",
+        "recording": "mastiff.brake",
+        "level": 0,
+        "heard": -26.3
+      },
+      "mastiff.touch": {
+        "use": "Both feet absorb a running landing",
+        "recording": "mastiff.touch",
+        "level": 5,
+        "heard": -26.4
+      },
+      "mastiff.lock": {
+        "use": "Mastiff suspension locks into a brace",
+        "recording": "mastiff.lock",
+        "level": 0,
+        "heard": -29.3
+      },
+      "mastiff.vent": {
+        "use": "The Mastiff vents pressure from its cooling jacket",
+        "recording": "mastiff.vent",
+        "level": 0.7,
+        "heard": -27
+      },
+      "mastiff.ready": {
+        "use": "The gun cools and the bolt closes",
+        "recording": "mastiff.ready",
+        "level": -2,
+        "heard": -33.2
+      },
+      "mastiff.low": {
+        "use": "The belt reaches its last fifth",
+        "recording": "mastiff.low",
+        "level": -1,
+        "heard": -29
+      },
+      "mastiff.empty": {
+        "use": "The last link falls and the gun latches open",
+        "recording": "mastiff.empty",
+        "level": 1,
+        "heard": -28.1
+      },
+      "mastiffShot": {
+        "use": "A single round from the Mastiff gun arm",
+        "recording": "mastiff.shot",
+        "takes": [0, 0, 0, 0],
+        "rank": 3,
+        "lifts": true,
+        "stray": 0.028,
+        "level": 4,
+        "heard": -28.6
+      },
       "called.belt": {
         "use": "A Meerkat's tracks slapping the ground, for as long as it rolls",
         "level": -3.5,

@@ -80,18 +80,22 @@ test('what a module opens and what a rank gives are said beside the price and th
   assert.match(moduleDetail(MENU, { ...PICKED, module: 0 }), /Rank 2 of your [^.]+\. Buy each rank in Ordnance\./);
   assert.match(moduleDetail(MENU, { ...PICKED, level: 2 }), /id="opBuy"[^>]*aria-disabled="true"/);
   const bombs = ordnanceDetail({ ...MENU, modules: 63, ordnance: { artillery: 2 } }, piece('artillery'));
-  assert.match(bombs, /data-rank="has" aria-current="true"><b>2<\/b><span>2 min rearm<\/span>/);
-  assert.match(bombs, /<h4>Rank 3<\/h4><p><b>2 passes, 15 s apart, 2 min rearm.*data-has="true".*Has Bridge II/);
+  assert.match(bombs, /data-rank="has" aria-current="true"><b>2<\/b><span>2 min 15 s rearm<\/span>/);
+  assert.match(bombs, /<h4>Rank 3<\/h4><p><b>2 passes, 15 s apart, 2 min 15 s rearm.*data-has="true".*Has Bridge II/);
   const lobber = ordnanceDetail(MENU, piece('lobber'));
-  assert.match(lobber, /<b>1<\/b><span>8 min wait, 2 spares</);
+  assert.match(lobber, /<b>1<\/b><span>6 min wait, 2 spares</);
+  const mastiff = ordnanceDetail({ ...MENU, ordnance: { mastiff: 2 } }, piece('mastiff'));
+  assert.match(mastiff, /<b>1<\/b><span>6 min wait, 3 calls, 240 rounds</);
+  assert.match(mastiff, /<b>3<\/b><span>360 rounds</);
+  assert.match(mastiff, /<h4>Rank 3<\/h4><p><b>6 min wait, 3 calls, 25% more hull, 360 rounds</);
   const gatling = ordnanceDetail({ ...MENU, ordnance: { gatling: 4 } }, piece('gatling'));
   assert.match(gatling, /data-rank="has" aria-current="true"><b>4<\/b><span>4 spares</);
   assert.match(gatling, /You have every rank/);
   // Each rank in the list says what it adds, and the next one's box all that it gives.
   const strafe = ordnanceDetail({ ...MENU, ordnance: { strafe: 3 } }, piece('strafe'));
   const added = [...strafe.matchAll(/<b>\d<\/b><span>([^<]+)</g)].map(([, words]) => words);
-  assert.deepEqual(added, ['4 passes, 15 s apart, 2 min 30 s rearm', '2 min rearm', '5 passes', '8 s apart']);
-  assert.match(strafe, /<h4>Rank 4<\/h4><p><b>5 passes, 8 s apart, 2 min rearm</);
+  assert.deepEqual(added, ['3 passes, 15 s apart, 2 min 30 s rearm', '2 min 15 s rearm', '4 passes', '12 s apart']);
+  assert.match(strafe, /<h4>Rank 4<\/h4><p><b>4 passes, 12 s apart, 2 min 15 s rearm</);
   assert.doesNotMatch(gatling, /id="opBuy"/);
 });
 
