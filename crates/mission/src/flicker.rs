@@ -188,20 +188,24 @@ impl Flicker {
         out.text("state", self.phase.name());
         out.whole("tick", self.tick);
         out.number("yaw", self.yaw);
-        out.flag("gallery", self.gallery);
+        out.unseen(|out| out.flag("gallery", self.gallery));
         out.flag("demo", self.demo);
         out.flag("locked", self.locked());
         out.flag("invulnerable", self.invulnerable());
         out.flag("burst", self.burst);
         out.flag("backing", self.backing);
         out.whole("ready", self.ready);
-        out.whole("cooldown", self.cooldown);
-        out.whole("seed", self.seed);
-        out.whole("shifts", self.shifts);
+        out.unseen(|out| {
+            out.whole("cooldown", self.cooldown);
+            out.whole("seed", self.seed);
+            out.whole("shifts", self.shifts);
+        });
         if matches!(self.phase, Phase::Charge | Phase::Fire) {
-            out.whole("stress", self.stress);
-            out.flag("spent", self.spent);
-            point(out, "direction", &self.direction);
+            out.unseen(|out| {
+                out.whole("stress", self.stress);
+                out.flag("spent", self.spent);
+                point(out, "direction", &self.direction);
+            });
             point(out, "ray", &self.ray);
         }
         if self.phase == Phase::Shift {
@@ -210,11 +214,13 @@ impl Flicker {
             point(out, "to", &self.to);
             out.close("}");
         }
-        out.open("departures", "[");
-        for spot in self.departures.iter().take(self.shifts as usize) {
-            point(out, "", &[spot.x, spot.z]);
-        }
-        out.close("]");
+        out.unseen(|out| {
+            out.open("departures", "[");
+            for spot in self.departures.iter().take(self.shifts as usize) {
+                point(out, "", &[spot.x, spot.z]);
+            }
+            out.close("]");
+        });
         out.close("}");
     }
 }

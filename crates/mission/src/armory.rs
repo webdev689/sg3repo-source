@@ -394,12 +394,14 @@ impl Run {
             ("rounds", rounds),
             ("loadedRounds", state.loaded(kit)),
             ("reserve", reserve),
-            ("supplyShare", state.supply),
-            ("magazineShare", state.magazine),
-            ("queue", state.queue),
-            ("resonance", state.resonance),
-            ("target", state.target),
         ] {
+            out.whole(name, value);
+        }
+        out.unseen(|out| {
+            out.whole("supplyShare", state.supply);
+            out.whole("magazineShare", state.magazine);
+        });
+        for (name, value) in [("queue", state.queue), ("resonance", state.resonance), ("target", state.target)] {
             out.whole(name, value);
         }
         for (name, value) in [
@@ -409,14 +411,18 @@ impl Run {
             ("heat", self.heat(kit)),
             ("pressure", state.pressure(kit, self.t)),
             ("shot", state.shot.filter(|_| state.fired_current).map_or(-1., |at| self.t - at)),
-            ("next", state.next),
-            ("nextRound", state.next_round),
-            ("until", state.until),
-            ("recoil", state.recoil),
         ] {
             out.number(name, value);
         }
-        out.flag("pending", state.pending);
+        out.unseen(|out| {
+            out.number("next", state.next);
+            out.number("nextRound", state.next_round);
+        });
+        out.number("until", state.until);
+        out.unseen(|out| {
+            out.number("recoil", state.recoil);
+            out.flag("pending", state.pending);
+        });
         self.write_edge(kit, out);
         out.close("}");
     }
