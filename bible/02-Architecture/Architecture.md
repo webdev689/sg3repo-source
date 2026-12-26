@@ -39,8 +39,8 @@ Its code sits in layers that import only downward ([[The Client Has One-Way Laye
 
 The page hosts the input, the menus, the sound, the pointer's lock and the title film. The game's thread runs the
 mission and draws into the canvas and the 2D layer's canvas over it, and the two speak in `ToGame` and `ToPage`
-messages. The worker starts as the page loads, so the mission loads while the opening plays, and the title's start hands
-the game `begun`.
+messages. The worker starts as the page loads. While the opening plays it loads its code, then as much of what the game
+boots with as the film can spare the link for, and the title's start hands the game `begun`.
 
 Each part has its own note:
 

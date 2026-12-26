@@ -25,8 +25,8 @@ import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import { openStore } from './store.ts';
 import { SoundOut } from './soundOut.ts';
 
-/** Every message but a question: what the page says of itself. */
-export type PageSaid = Exclude<ToGame, { readonly kind: 'ask' }>;
+/** Every message but a question, and but what is said to the thread before the game: what the page says of itself. */
+export type PageSaid = Exclude<ToGame, { readonly kind: 'ask' | 'preload' }>;
 
 const NONE: readonly InputEvent[] = [];
 

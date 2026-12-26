@@ -15,8 +15,12 @@ let pending: Promise<void> | undefined;
 async function loadField() {
   combat = fieldAtlas(await inflated('mission/crew/field'));
 }
+/** The field actor's atlas, loaded once. A load that failed is tried again at the next ask. */
 export function loadCombat() {
-  return (pending ??= loadField());
+  return (pending ??= loadField().catch((error: unknown) => {
+    pending = undefined;
+    throw error;
+  }));
 }
 /** What a soldier drawn from the player's own run needs besides: the travel clips and the fitted actors' index. */
 export async function loadTravel() {

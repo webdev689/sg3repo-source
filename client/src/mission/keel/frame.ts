@@ -41,11 +41,6 @@ export const VERTEX: GPUVertexBufferLayout = {
   ],
 };
 
-/** The bytes of a gzipped stream. */
-export function inflate(stream: ReadableStream<BufferSource>): Promise<ArrayBuffer> {
-  return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-}
-
 /** Whether the ship carries `g`: fixed, or fitted at its slot's level. What a basic slot shows goes with its first
  *  upgrade, and each level keeps what the ones before it added. */
 export function shown(g: Group, state: Tiers): boolean {

@@ -20,6 +20,8 @@ const BRIDGE: &[&str] = &[
     "client/src/page/opening.ts",
     "client/src/page/openingFilm.ts",
     "client/src/page/openingLook.ts",
+    // How much of that film the browser has in hand, which only its video tells.
+    "client/src/page/besideFilm.ts",
     // The Hollow Orbit's menus, as ChatGPT built them: forms, sliders and tabs a keyboard, a pad and a screen reader
     // work, over a stage that holds the canvas, kept in their own markup and style.
     "client/src/page/menu.ts",

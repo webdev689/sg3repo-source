@@ -1,6 +1,6 @@
 // The approved v13 Valley rig. Expand the packed exterior once, with its
 // original light bake. Wheels, traversing mount and barrel use separate poses.
-import { artAt } from '../../platform/art.ts';
+import { artBytes } from '../fetch.ts';
 import type { G, Model, Picture, Point, Wear } from '../render/g.ts';
 import { armour } from './armour.ts';
 import { cos, sin, type V } from './kit.ts';
@@ -57,9 +57,8 @@ export const decodePanther = (data: ArrayBuffer, texture: Picture): PantherRig =
   decodeVehicle('Panther v13', 0x504e3133, parts, data, texture);
 
 export async function loadPanther(): Promise<PantherRig> {
-  const [texture, hull] = await Promise.all([armour(), fetch(artAt('mission/field/panther'))]);
-  if (!hull.ok) throw new Error('Panther exterior missing');
-  return decodePanther(await hull.arrayBuffer(), texture);
+  const [texture, hull] = await Promise.all([armour(), artBytes('mission/field/panther')]);
+  return decodePanther(hull, texture);
 }
 
 /** What a vehicle draws itself with: the field's renderer, or whatever makes a still model of it. */

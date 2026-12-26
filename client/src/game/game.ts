@@ -19,12 +19,10 @@ import { Keel } from '../mission/keel/keel.ts';
 import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle, Run } from '../mission/run.ts';
-import { loadAftermath } from '../mission/hostiles/aftermath.ts';
-import { Arms, Crew, Hostiles, Raum } from '../mission/scene/elsewhere.ts';
+import { followBlood, loadAftermath } from '../mission/hostiles/aftermath.ts';
+import { Arms, Crew, Hostiles } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
 import { loadTravel } from '../mission/crew/combat.ts';
-import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
-import { prepareWrist } from '../mission/scene/wristArt.ts';
 import { deckForeground, paint } from '../mission/scene/paint.ts';
 import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
 import { AccountLink } from '../net/accounts.ts';
@@ -36,14 +34,13 @@ import { openMissionLink } from '../net/missionLink.ts';
 import { SocialLink } from '../net/socialLink.ts';
 import { SquadLink } from '../net/squadLink.ts';
 import { WarLink } from '../net/warLink.ts';
-import { artAt } from '../platform/art.ts';
-import { faces } from '../platform/fonts.ts';
 import { defaultVolume } from '../platform/preferences.ts';
 import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { loadCompany } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
 import { loadMission, type MissionOptions } from '../rules/mission.ts';
+import { bootParts } from './bootParts.ts';
 import { campaignTick, leaveChart, leftMission, settingsIn } from './campaign.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
@@ -72,6 +69,8 @@ import { deckCards } from './vesselHud.ts';
 import { warmUp } from './warmUp.ts';
 import { Warp } from './warp.ts';
 
+export { preload } from './bootParts.ts';
+
 /** The settings before the page says its own: the reference's. */
 const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: defaultVolume, sens: 1, saver: false };
 
@@ -79,19 +78,6 @@ const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: 
 const FRAME_MOST_S = 0.14;
 
 const optionsOf = ({ assist, story, steady }: Prefs): MissionOptions => ({ assist, story, steady });
-
-/** Loads the three faces into the thread's own fonts, which its 2D layer draws with. */
-async function loadFonts(): Promise<void> {
-  const fonts = (self as unknown as { fonts: FontFaceSet }).fonts;
-  await Promise.all(faces().map(async (face) => fonts.add(await face.load())));
-}
-
-/** The title's poster, `img#title`. */
-async function loadPoster(): Promise<ImageBitmap> {
-  const answer = await fetch(artAt('mission/title/poster'));
-  if (!answer.ok) throw new Error(`the poster did not load: ${answer.status}`);
-  return createImageBitmap(await answer.blob());
-}
 
 /** The title film as the 2D layer reads it: before the page shows a picture, not yet ready, so the poster shows. */
 const filmOf = (film: FilmSaid | null, poster: ImageBitmap): Film => ({
@@ -119,25 +105,19 @@ export async function runGame(
   const timer = meter && GpuTimer.forDevice(device, (milliseconds) => meter.gpuTook(milliseconds));
   meter?.timeWith(timer);
   const stamps = () => timer?.writes();
+  const blood = platform.prefs?.blood !== false;
   const booted = Promise.all([
     renderer(device, () => layers.world, stamps),
-    loadMission(),
-    loadPoster(),
+    bootParts(),
     Keel.prepare(device, layers.bridge.format, stamps),
-    Crew.ready,
-    prepareWrist(),
-    loadRescueCarry(),
-    Raum.ready,
-    Arms.ready,
-    Hostiles.ready,
-    loadAftermath(platform.prefs?.blood !== false),
-    loadFonts(),
+    loadAftermath(blood),
   ]);
-  const [world, mission, poster] = await booted.catch((error: unknown) => {
+  const [world, [mission, poster]] = await booted.catch((error: unknown) => {
     const why = error instanceof Error ? error.message : String(error);
     platform.menus({ kind: 'loading', loading: { kind: 'failed', why } });
     throw error;
   });
+  followBlood(blood, 'Dorset');
 
   const bound = askedMission(platform.search);
   const place = placeOf(platform.search);

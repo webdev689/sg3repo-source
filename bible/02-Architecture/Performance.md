@@ -141,8 +141,8 @@ layer, but for the rifle on the floor, which is drawn at random from run to run.
 
 - Measured only with a software GPU, which draws on the CPU: a fight there takes about 0.4 s a frame on the GPU. A
   real phone's numbers wait on `?perf` played on one.
-- The Keel's and the crew's painting at boot runs on the game thread while the opening plays. The Keel's two atlases
-  are a few tenths of a second of it, painted alone in a fresh page.
+- The Keel's and the crew's painting at boot, about 1 s of the 1.8 s, runs on the game thread: the crew's while the
+  opening plays, where the film can spare the link for its files, and the Keel's after the title's start.
 - The wreck's two hangars are built as the player comes to them, one frame each, since the rules first tell their
   walls and ramps in the run.
 - A new picture is copied to the GPU as it is first drawn: a few a second in a fight.

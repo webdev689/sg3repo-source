@@ -217,12 +217,7 @@ test("the heavy strike loses its wind-up's whistle and keeps its body and its bl
 });
 
 test('a weapon rack or a figure whose download stalls gives up in time, and the next opening asks again', async (context) => {
-  let limits: AbortController[] = [];
-  context.mock.method(AbortSignal, 'timeout', () => {
-    const limit = new AbortController();
-    limits.push(limit);
-    return limit.signal;
-  });
+  context.mock.timers.enable({ apis: ['setTimeout'] });
   const stalls = context.mock.method(globalThis, 'fetch', (_address: string, options?: RequestInit) => {
     return new Promise<Response>((_resolve, reject) =>
       options?.signal?.addEventListener('abort', () => reject(new Error('stalled'))),
@@ -233,12 +228,15 @@ test('a weapon rack or a figure whose download stalls gives up in time, and the 
   for (const open of [fetchCatalog, figure]) {
     for (const opening of ['the first', 'the next']) {
       stalls.mock.resetCalls();
-      limits = [];
       const loading = open();
+      const refused = assert.rejects(loading, /stalled/);
       assert.ok(stalls.mock.callCount() > 0, `${opening} opening asks`);
-      assert.equal(limits.length, stalls.mock.callCount(), 'each file has its limit');
-      for (const limit of limits) limit.abort();
-      await assert.rejects(loading, /stalled/);
+      // The stall, the wait before the second try, and the stall of that.
+      for (const passed of [30_000, 2000, 30_000]) {
+        context.mock.timers.tick(passed);
+        await new Promise(setImmediate);
+      }
+      await refused;
     }
   }
 });

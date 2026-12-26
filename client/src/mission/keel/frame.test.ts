@@ -2,14 +2,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { gunzipSync } from 'node:zlib';
 import { ART } from '../../platform/art.ts';
 import type { Index } from './pixels.ts';
 import {
   culled,
   type DeckCamera,
   type Group,
-  inflate,
   joinedDeck,
   look,
   shown,
@@ -41,13 +40,6 @@ test('a vertex is 20 bytes: position f32×3, uv unorm16×2 and lighting unorm8×
       [16, 'unorm8x4'],
     ],
   );
-});
-
-test("a ship's gzipped buffer comes back whole", async () => {
-  const bytes = Uint8Array.from({ length: 4000 }, (_, i) => (i * 37) & 255);
-  const stream = new Response(gzipSync(bytes)).body;
-  assert.ok(stream);
-  assert.deepEqual(new Uint8Array(await inflate(stream)), bytes);
 });
 
 test('a basic part goes with the first level fitted, and each level keeps what the ones before it added', () => {
