@@ -15,12 +15,15 @@ mod toolchain;
 mod wasm;
 
 use std::process::ExitCode;
+use toolchain::Part;
 
 const USAGE: &str = "usage: cargo xtask <command>
 
 commands:
-  check   everything CI runs: the repo checks first, then the messages' code, the WebAssembly, format, lints,
-          types, shaders, tests, the moving pixels and the client's build; its last line the verdict
+  check [part]
+          everything CI runs: the repo checks first, then the messages' code, the WebAssembly, format, lints,
+          types, shaders, tests, the moving pixels and the client's build; its last line the verdict. A part alone,
+          as each of CI's machines runs one: rust, typescript, tests or pixels
   repo    only the repo checks: layout, file size, comments, layers, html, assets, crates, vault links and note
           history
   schema  the messages' code from crates/protocol's schemas, with the protocol's version, into generated/messages
@@ -31,14 +34,16 @@ commands:
 
 fn main() -> ExitCode {
     let command = std::env::args().nth(1);
+    let named = std::env::args().nth(2);
+    let part = named.as_deref().and_then(Part::named);
     match command.as_deref() {
-        Some("check") => check(),
+        Some("check") if named.is_none() || part.is_some() => check(part),
         Some("repo") => verdict(repo_checks_pass()),
         Some("schema") => verdict(schema_step(&files::repo_root())),
         Some("wasm") => verdict(wasm_step(&files::repo_root())),
         Some("shaders") => verdict(shaders::pass()),
         Some("decisions") => {
-            let base = std::env::args().nth(2).unwrap_or_else(|| "origin/main".to_owned());
+            let base = named.unwrap_or_else(|| "origin/main".to_owned());
             if decisions::report(&base) { ExitCode::SUCCESS } else { ExitCode::FAILURE }
         }
         _ => {
@@ -49,8 +54,8 @@ fn main() -> ExitCode {
 }
 
 /// The check: the repo checks first, as they take a second, then every toolchain step, and last a line with the
-/// verdict and the commit, so a log's tail says both what failed and what it covered.
-fn check() -> ExitCode {
+/// verdict and the commit, so a log's tail says both what failed and what it covered. Of a `part`, only what is in it.
+fn check(part: Option<Part>) -> ExitCode {
     let root = files::repo_root();
     if let Some(reason) = files::foreign_build(
         &root,
@@ -68,27 +73,30 @@ fn check() -> ExitCode {
     let tree = || (git(&["status", "--porcelain"]), git(&["diff", "HEAD"]));
     let before = tree();
     let mut failed = Vec::new();
-    println!("== repo checks: cargo xtask repo");
-    if !repo_checks_pass() {
-        println!("== repo checks failed: `cargo xtask repo` runs them alone");
-        failed.push("repo checks".to_owned());
+    if part.is_none_or(|part| part == Part::Rust) {
+        println!("== repo checks: cargo xtask repo");
+        if !repo_checks_pass() {
+            println!("== repo checks failed: `cargo xtask repo` runs them alone");
+            failed.push("repo checks".to_owned());
+        }
     }
     // The toolchain builds the protocol crate from the messages' code, so without it there is nothing to run; the
-    // WebAssembly comes before the toolchain because the client's tests load it.
+    // WebAssembly comes before the toolchain because the client's tests load it, and Rust's own do not.
     if schema_step(&root) {
-        if !wasm_step(&root) {
+        if part != Some(Part::Rust) && !wasm_step(&root) {
             failed.push("WebAssembly".to_owned());
         }
-        failed.extend(toolchain::run_all().err());
+        failed.extend(toolchain::run(part).err());
     } else {
         failed.push("messages' code".to_owned());
     }
     let changed = if tree() == before { "" } else { "; the tree changed during the check" };
+    let only = part.map_or(String::new(), |part| format!("; only its {part:?} part"));
     if failed.is_empty() {
-        println!("passed: {checked}{changed}");
+        println!("passed: {checked}{only}{changed}");
         ExitCode::SUCCESS
     } else {
-        println!("FAILED ({}): {checked}{changed}", failed.join(", "));
+        println!("FAILED ({}): {checked}{only}{changed}", failed.join(", "));
         ExitCode::FAILURE
     }
 }

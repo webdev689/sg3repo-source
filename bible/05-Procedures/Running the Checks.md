@@ -26,15 +26,18 @@ code:
 ---
 # Running the Checks
 
-A change is done when `cargo xtask check` passes in CI on its pull request's head. CI runs it on every pull request,
-and Claude merges only once it is green on the head ([[Claude Merges and Deploys Without Asking]]): GitHub itself
-does not hold a merge back. On `main`, the deploy runs it first, through `check.yml`, and deploys a commit only once
-it passes ([[Deploying]]).
+A change is done when `cargo xtask check` passes in CI on its pull request's head. CI runs it on every pull request, in
+four parts side by side, and its job `check` passes only where all four did. Claude merges only once that one is green
+on the head ([[Claude Merges and Deploys Without Asking]]): GitHub itself does not hold a merge back. On `main`, the
+deploy runs it first, through `check.yml`, and deploys a commit only once it passes ([[Deploying]]).
 
-- `cargo xtask check`: the repo checks, then the messages' code (`cargo xtask schema`), the WebAssembly
-  (`cargo xtask wasm`), and the toolchain's steps below. Its last line says passed or failed, and the commit it
-  covered. Clippy also refuses platform float maths, clocks, `HashMap` and `HashSet` ([[The Rules Agree to the Bit]]).
-  `cargo xtask` runs with `--locked`, so a `Cargo.lock` behind its manifests fails every command, never rewritten.
+- `cargo xtask check`: the repo checks, then the messages' code (`cargo xtask schema`), the WebAssembly (`cargo xtask
+  wasm`), and the toolchain's steps below. Its last line says passed or failed, and the commit it covered. `cargo xtask
+  check <part>` runs one part alone, as each of CI's machines does: `rust` (the repo checks and Rust's steps),
+  `typescript` (format, lints, types, the shaders and the builds), `tests` (the TypeScript's) or `pixels` (the moving
+  pixels and the Python tools' tests); each makes the messages' code, and all but `rust` the WebAssembly. Clippy also
+  refuses platform float maths, clocks, `HashMap` and `HashSet` ([[The Rules Agree to the Bit]]). `cargo xtask` runs
+  with `--locked`, so a `Cargo.lock` behind its manifests fails every command, never rewritten.
 - `cargo xtask repo`: the repo checks alone, in about a second, with no npm. Run it before every push; the toolkit's
   commit and push guards run it too ([[Using the Toolkit]]).
 - `cargo xtask schema`: the messages' code from `crates/protocol`'s schemas, with the protocol's version, into
@@ -88,8 +91,9 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 | build (panel) | `npm run -s build:panel`: the Discord bot's panel |
 | build (client) | `npm run -s build` |
 
-CI checks out the pull request's head, not the merge GitHub makes of it, so the verdict names the commit pushed. It
-installs Node 22.23.5 and runs `npm ci` before the check, and keeps the Rust builds and the pinned flatc in caches.
+CI checks out the pull request's head, not the merge GitHub makes of it, so the verdict names the commit pushed. Each
+part's machine installs Node 22.23.5 and runs `npm ci` before its part, and keeps the Rust builds and the pinned flatc
+in caches: one of Rust's builds for `rust`, and one the other parts and the deploy share.
 
 ## The patch notes' check
 

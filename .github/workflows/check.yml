@@ -1,5 +1,6 @@
-# The check every change passes before it merges: `cargo xtask check`, on each pull request, and on main by the deploy,
-# which deploys a commit only once it passes.
+# The check every change passes before it merges: `cargo xtask check` in four parts, each on a machine of its own, on
+# each pull request, and on main by the deploy, which deploys a commit only once it passes. The job `check` is the
+# verdict on all four.
 name: check
 
 on:
@@ -15,7 +16,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  part:
+    name: ${{ matrix.part }}
+    strategy:
+      # Each part runs to its own end, so one run says all that is wrong.
+      fail-fast: false
+      matrix:
+        part: [rust, typescript, tests, pixels]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -27,7 +34,11 @@ jobs:
           persist-credentials: false
       - name: Rust toolchain (rust-toolchain.toml)
         run: rustup toolchain install
+      # One cache for Rust's own part, and one for all that build only the messages' code and the WebAssembly, the
+      # deploy among them.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ${{ matrix.part == 'rust' && 'rust' || 'wasm' }}
       # Rust's cache keeps only the builds under target/, so the pinned flatc there gets its own. After it, so its save
       # runs before Rust's cache empties the rest of target/.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -43,5 +54,18 @@ jobs:
             desktop/package-lock.json
       - name: npm ci
         run: npm ci
-      - name: cargo xtask check
-        run: cargo xtask check
+      - name: cargo xtask check ${{ matrix.part }}
+        run: cargo xtask check ${{ matrix.part }}
+  # Always run: a job that is skipped counts as passed to whoever asks for this one.
+  check:
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          PARTS: ${{ needs.part.result }}
+        run: |
+          echo "The four parts together: $PARTS"
+          [ "$PARTS" = success ]
