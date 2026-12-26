@@ -177,9 +177,9 @@ v13 Handguns R5.
 
 - The guns on a mission show no fitted barrel, grip or other magazine, though each is drawn. The rules have no slots for
   them yet, and the soldiers' bank tells them apart by gun and sight alone.
-- The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` on the `sg3-handoff-1` release
-  ([[Checking the Stargrim Builds]]), and `Stargrim-Long-Gun-Hands-R1.zip` where the owner uploaded it, attached to
-  that release's description: `ELSEWHERE` in `intake.py` names the address.
+- The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Coded-Guns-R1.zip` on the `sg3-handoff-1`
+  release ([[Checking the Stargrim Builds]]), and `Stargrim-Long-Gun-Hands-R1.zip` where the owner uploaded it,
+  attached to that release's description: `ELSEWHERE` in `intake.py` names the address.
 - The game's own code drew all twenty guns with each of their sights, ready, aimed, firing and at two moments of the
   reload, and every frame of the frag's and the beacon's throws, on normal, wide and square screens and in steel on a
   square one. No one has said yet how any of it looks through a mission, on a phone or on a real graphics card.

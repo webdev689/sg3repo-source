@@ -73,8 +73,8 @@ STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
 
 Staging uses Python 3.11 or later.
 The `coded-guns` pack holds the guns drawn in `tools/guns/`: `firearms.json`, each gun in the hand with each of its
-sights, and `actors.bin`, the soldiers who carry them. `tools/guns/README.md` says how both are made. The branch
-`assets/coded-guns` holds the pack, so it must stay.
+sights, and `actors.bin`, the soldiers who carry them. `tools/guns/README.md` says how both are made. A deploy fetches
+the pack from the `sg3-handoff-1` release, with the original downloads.
 The bridge uses the Keel Yard and Conquest v3 packs from volume 4. The importer runs the bridge and
 world bakes with Node and Pillow 13.0.0. Install that Pillow version before working offline. To regenerate
 just the three bridge files from a stage containing the unpacked `keel` and `conquest` directories, run
