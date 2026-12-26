@@ -58,7 +58,9 @@ the room's seed), `room_join` (with the hello's settings and the account's file;
 full), `room_leave`, `room_let_go`, `room_input`, `room_received` (the number of a player's last input received),
 `room_tick` (1 when answers are due), `room_stepped_for`, `room_disagreed`, `room_kept`, `room_welcome` and
 `room_layout` (the protocol, the most bytes a message may have, and how many times a second the host ticks it).
-`room_input` answers with a number:
+The same module holds the mission a Company flies, for the room of its pads ([[The Shared Mission]]): `company_open`,
+`company_hear`, `company_received`, `company_leave`, `company_tick`, `company_news`, `company_piece`, `company_result`
+and `company_ended`. `room_input` answers with a number:
 
 | Number | Answer |
 |---|---|
