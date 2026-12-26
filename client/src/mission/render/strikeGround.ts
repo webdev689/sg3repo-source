@@ -25,6 +25,8 @@ export const STRIKE_AT = {
   salvo: 164,
   shock: 168,
   hullAt: 172,
+  /** What the frame's strikes do to the ground, one of `TOUCHED`. */
+  touched: 175,
   hullX: 176,
   hullY: 180,
   /** Whether the picture is kept steady, how far the vessel has charged, the clock and the day's light. */
@@ -43,6 +45,20 @@ export const STRIKE_AT = {
 export const STRIKE_FLOATS = 312;
 /** How many of each the ground can show at once. */
 export const MOST = { fires: 8, lands: 8, blasts: 3, scorch: 6, marks: 4, bodies: 24 } as const;
+
+/** What a frame's strikes do to the ground: nothing, so its shader leaves out all of theirs; light, shade or burn it;
+ *  or lay a warning on it as well. */
+export const TOUCHED = { not: 0, lit: 1, warned: 2 } as const;
+
+/** Which of them this uniform's strikes do. `burnt` is whether a burn lies on the ground the scars are kept for. */
+export function touched(uniform: Float32Array, burnt: boolean): number {
+  const any = (from: number, to: number) => uniform.subarray(from, to).some((value) => value !== 0);
+  const { fires, lands, rims, blasts, scorch, decks, beam, marks, zones, shock, hullAt, misc, craft, way } = STRIKE_AT;
+  if (any(lands, rims) || any(marks, zones)) return TOUCHED.warned;
+  const scorched = uniform.subarray(scorch, decks).some((age, i) => i % 4 === 3 && age >= 0);
+  const lit = any(fires, lands) || any(blasts, scorch) || any(beam, beam + 4) || any(shock, hullAt) || any(craft, way);
+  return burnt || scorched || lit || uniform[misc + 3] !== 1 ? TOUCHED.lit : TOUCHED.not;
+}
 
 /** The shapes of a warning. */
 export const ZONE = { none: 0, ring: 1, walk: 2, rail: 3, artillery: 4, strafe: 5, beam: 6 } as const;
@@ -124,6 +140,7 @@ fn scarAt(q: vec2f) -> vec2f {
 }
 // Ground that is lit, burnt, melted and dusted. N is the way it faces; level tells ground from a body standing on it.
 fn strikeLit(lit: vec3f, p: vec3f, N: vec3f, level: bool) -> vec3f {
+  if(strikes.hullAt.w<${TOUCHED.lit}.){return lit;}
   let day=strikes.misc.w; let clock=strikes.misc.z; let ray=normalize(p-frame.eye);
   var col=lit*craftShade(p)*mix(.4,1.,day); let lamp=lamps(p,N);
   col+=lamp*(.046+lit*.98);
@@ -242,6 +259,7 @@ fn warned(p: vec3f, i: u32) -> f32 {
 }
 // The warnings lie over the haze, so a call far off still reads.
 fn strikeWarned(col: vec3f, p: vec3f, fog: f32) -> vec3f {
+  if(strikes.hullAt.w<${TOUCHED.warned}.){return col;}
   var red=0.; var gold=0.;
   for(var i=0;i<8;i++){red=max(red,landing(p,i));}
   for(var i=0u;i<4u;i++){let a=warned(p,i); if(strikes.marks[i].w<1.5){gold=max(gold,a);}else{red=max(red,a);}}
