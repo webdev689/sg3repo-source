@@ -65,12 +65,23 @@ const STEPS: [(Part, Step); 13] = [
         Part::TypeScript,
         Step { name: "format (TypeScript)", program: Program::Npm, args: &["run", "-s", "format:check"] },
     ),
+    // With the mission's field for the survey, which no other build here turns on.
     (
         Part::Rust,
         Step {
             name: "lints (Rust)",
             program: Program::Cargo,
-            args: &["clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"],
+            args: &[
+                "clippy",
+                "--workspace",
+                "--all-targets",
+                "--features",
+                "mission-wasm/operations",
+                "--locked",
+                "--",
+                "-D",
+                "warnings",
+            ],
         },
     ),
     (Part::TypeScript, Step { name: "lints (TypeScript)", program: Program::Npm, args: &["run", "-s", "lint"] }),

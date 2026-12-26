@@ -23,7 +23,7 @@ class CourtMarketTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             court_market.table_with(FIRST, {"raum/gone": ("freesound/gone.ogg", "b" * 64, 7)})
 
-    # The checks' machine has no numpy; the freesound workflow, which mixes the crowd, runs this first.
+    # The check's machine and the freesound workflow's have it; a machine without passes this over.
     @unittest.skipUnless(importlib.util.find_spec("numpy"), "needs numpy")
     def test_the_murmur_is_found_taken_out_and_replaced_as_loud(self):
         import numpy as np

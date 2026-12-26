@@ -69,6 +69,14 @@ jobs:
       - name: npm ci
         if: env.PASSED != 'true'
         run: npm ci
+      # The numpy and Pillow the armory is baked with, without which the tests of what it draws are passed over.
+      - name: The baker's own packages
+        if: matrix.part == 'pixels' && env.PASSED != 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/baker"
+          pins=$(cd tools/stargrim && python3 -B -c 'import derive_armory; print(*derive_armory.PINS)')
+          "$RUNNER_TEMP/baker/bin/pip" install -q --disable-pip-version-check $pins
+          echo "$RUNNER_TEMP/baker/bin" >> "$GITHUB_PATH"
       - name: cargo xtask check ${{ matrix.part }}
         if: env.PASSED != 'true'
         run: cargo xtask check ${{ matrix.part }}

@@ -12,6 +12,7 @@ code:
   - crates/xtask/src/schema.rs
   - crates/xtask/src/wasm.rs
   - tools/crawl/flat.ts
+  - tools/crawl/orbit.ts
   - tools/crawl/run.ts
   - tools/crawl/scenes.ts
   - tools/crawl/standIn.ts
@@ -68,7 +69,8 @@ and its own.
   colour, as nothing of it drew. Pictures of plates and seams stand in for the art, which is not in git, and Chrome's
   software GPU draws, so it takes about 15 seconds and needs no graphics card. Each scene and its pops are left in
   `target/crawl/` as pictures. It needs Chrome, found where it is usually installed or named in `CHROME`, and fails
-  without it. A new renderer gets a scene of its own.
+  without it. A new renderer gets a scene of its own. It first reads back eight points of the orbit's worlds
+  (`orbit.ts`): a region's color is its current holder's, and a ring draws past the air.
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed
   file leads to each note whose `code:` names it, and that note to the decisions it links.
 
@@ -84,7 +86,7 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 | install (desktop app) | `npm ci --prefix desktop --ignore-scripts`, the same in `desktop/`: Electron's types, without Electron |
 | format (Rust) | `cargo fmt --all --check` |
 | format (TypeScript) | `npm run -s format:check` |
-| lints (Rust) | `cargo clippy --workspace --all-targets --locked -- -D warnings` |
+| lints (Rust) | `cargo clippy --workspace --all-targets --features mission-wasm/operations --locked -- -D warnings`, with the field only `npm run survey` builds |
 | lints (TypeScript) | `npm run -s lint` |
 | types (TypeScript) | `npm run -s check:types` |
 | shaders (valid WGSL) | `cargo xtask shaders`, run within the check |
@@ -98,7 +100,9 @@ it alone ([[Building and Testing]]). Each runs with Wrangler's metrics off and i
 
 CI checks out the pull request's head, not the merge GitHub makes of it, so the verdict names the commit pushed. Each
 part's machine installs Node 22.23.5 and runs `npm ci` before its part, and keeps the Rust builds and the pinned flatc
-in caches: one of Rust's builds for `rust`, and one the other parts and the deploy share.
+in caches: one of Rust's builds for `rust`, and one the other parts and the deploy share. The machine of `pixels` also
+gets the numpy and the Pillow the armory is baked with; where they are missing, the five Python tests that need them
+are passed over.
 
 ## The patch notes' check
 

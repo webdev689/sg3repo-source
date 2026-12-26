@@ -39,7 +39,7 @@ The Rust side is cargo's own. [[Running the Checks]] says what a change must pas
 | `npm run bundle` | Bundles each Worker as a deploy would, into `target/workers/`, and uploads nothing. |
 | `npm run accounts` | Applies the accounts' migrations to a local D1 and serves the accounts with Wrangler on `http://127.0.0.1:8788`. |
 | `npm run rooms` | Serves the rooms with Wrangler on `http://127.0.0.1:8787`; beside `npm run accounts`, they redeem its tickets. |
-| `npm test` | Runs every `*.test.ts` in `client/`, `server/`, `shared/`, `site/`, `desktop/`, `tools/company/`, `tools/crawl/`, `tools/patch-notes/`, `tools/site/`, `tools/freesound/`, `tools/sound/`, `tools/survey/` and `tools/words/` with Node's own test runner. |
+| `npm test` | Runs every `*.test.ts` in `client/`, `server/`, `shared/`, `site/`, `desktop/`, `tools/company/`, `tools/crawl/`, `tools/deploy/`, `tools/patch-notes/`, `tools/site/`, `tools/freesound/`, `tools/sound/`, `tools/survey/` and `tools/words/` with Node's own test runner. |
 | `npm run survey` | Builds the look-round of [[Operations]]' regions into one file, `target/survey.html`. |
 | `npm run check:types` | `tsc -b`, then the desktop app's own: each TypeScript project, checked with the globals of the place its code runs. |
 | `npm run lint` | ESLint, with the types: floating promises, missed switch cases, short names, no `/// <reference>`. |

@@ -21,6 +21,7 @@ import { roadX, roadY } from '../../client/src/mission/vehicles/road.ts';
 import { drawRoad } from '../../client/src/mission/vehicles/roadTiles.ts';
 import { Wreck } from '../../client/src/mission/wreck/wreck.ts';
 import { isFlat } from './flat.ts';
+import { orbit } from './orbit.ts';
 import { cutOut, sheet, standIn } from './standIn.ts';
 
 /** What one scene came to: whether it drew nothing, of its pixels the share in a hundred that popped at each step,
@@ -234,6 +235,8 @@ async function crawl() {
     format: FORMAT,
     usage: TEXTURE_USAGE.renderAttachment | TEXTURE_USAGE.copySource | TEXTURE_USAGE.copyDestination,
   });
+  await orbit(device);
+  if (fault) throw new Error(`the orbit's worlds: ${fault}`);
   for (const made of [vessel, mission, roads, yard, city, chart, people])
     for (const [scene, draw] of Object.entries(await made(device, target))) {
       const { blank, popped, first, jumps } = await measured(device, target, draw);
