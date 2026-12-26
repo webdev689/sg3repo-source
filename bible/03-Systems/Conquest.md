@@ -83,6 +83,9 @@ The side whose faction controls the planet has 20 more.
   revives: the nearest by foot, harder to hit on his way. One who cannot get there in time is brought down beside them,
   so nobody is ever left lying. The squad's fire passes allies by, and a chevron stands over each.
 
+[[Faction Doctrines]] explains when one section can join a column, take the wing, relieve a post or
+scout a sighting. Every commander sees the same allied assignment.
+
 ## Between the posts
 
 The map can have five crossings. One spans the neutral ground, two turn the flanks and two cut the lines
@@ -226,8 +229,8 @@ stages of demolition use the same pieces. When a flag changes hands the equipmen
 
 ## Limits
 
-- The test pilot in `conquest/tests/stand_in.rs` measures one configuration at a time. It does not use vehicles or
-  call support. Measure full battles again after a change to the forces, cover or steering.
+- The test pilot in `conquest/tests/stand_in.rs` can play mirrored fights with up to three AI squadmates. It skips
+  vehicles and support calls. Measure full battles again after a change to the forces, cover or steering.
 - Tested offline only: no one has said how the vehicles, the observers or Grim's odds are in a person's hands, with a
   Company, or on a real pad or phone.
 - At Vitria's Pale Shards, Eidolon's Faint Echo and Chime's Facet Ridge an outpost's mast or roof comes up to 0.4 m
