@@ -12,7 +12,7 @@ const kit: Kit = {
   options: { outfit: [] },
 };
 /** The mission the pause menu says it is on, which the opening has none of. */
-const placeOf = (run: FieldRun) => pausedOf(kit, run, run.profile, { touch: false, pad: false, storable: true }).place;
+const placeOf = (run: FieldRun) => pausedOf(kit, run, run.profile, { touch: false, pad: false }).place;
 
 test('the pause menu says which kind of mission it is on, and names none in the opening', () => {
   const places = ['open&at=juniper/sower-fen', 'hold&seed=7031', 'conquest&at=juniper/sower-fen'].map((search) =>

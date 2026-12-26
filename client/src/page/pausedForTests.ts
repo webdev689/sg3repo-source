@@ -7,7 +7,6 @@ export function pausedAt(step: string, change: Partial<Paused> = {}): Paused {
     step,
     alias: 'Kestrel',
     save: step,
-    storable: true,
     practice: false,
     drill: false,
     touch: false,

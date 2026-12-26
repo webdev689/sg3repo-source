@@ -16,7 +16,7 @@ const { menuOf } = await import('./menuState.ts');
 const { askedMission, drill } = await import('./deployment.ts');
 const { landing } = await import('../mission/operations/landings.ts');
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
-const PLAYED = { storable: true, online: false, discord: false, settled: true, touch: false, pad: false };
+const PLAYED = { online: false, discord: false, settled: true, touch: false, pad: false };
 
 const flight = (search: string, file?: unknown, goers?: readonly Goer[]) => flown(MODULE, search, file, goers).mission;
 const landed = (file?: unknown) => down(MODULE, file);

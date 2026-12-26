@@ -381,7 +381,7 @@ export class Menus implements Panel {
         return;
       case 'account':
         if (menu.online) openAccount(this, menu);
-        else openLocalPilot(this, menu.storable);
+        else openLocalPilot(this);
         break;
       case 'commission':
         openCommission(this, menu);
