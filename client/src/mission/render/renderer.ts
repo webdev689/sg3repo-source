@@ -126,13 +126,16 @@ export async function renderer(
     if (mode === 6) return { module, entryPoint: 'model_vertex', buffers: [VERTEX, POSE], constants: { mode } };
     return { module, entryPoint: 'world_vertex', buffers: [VERTEX], constants: { mode } };
   };
+  // Only a picture's edges are cut out sample by sample. What fills its pixels says nothing of its samples, so that the
+  // card may hide it behind what is nearer before it shades it.
+  const entry = (mode: 4 | 6 | Mode) => (mode === 1 || mode === 2 || mode === 6 ? 'world_fragment' : 'whole_fragment');
   const made = (mode: 4 | 6 | Mode, blend?: GPUBlendState) =>
     device.createRenderPipelineAsync({
       layout,
       vertex: vertex(mode),
       fragment: {
         module,
-        entryPoint: 'world_fragment',
+        entryPoint: entry(mode),
         constants: { mode },
         targets: [{ format, ...(blend && { blend }) }],
       },

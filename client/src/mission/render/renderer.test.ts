@@ -47,6 +47,17 @@ test('the sky gives way to all that is drawn, shapes, sprites and models write d
   ]);
 });
 
+test('only what has cut-out edges says which samples it covers, so the rest may be hidden before it is shaded', async () => {
+  const [whole, cut] = ['whole_fragment', 'world_fragment'];
+  for (const outdoors of [false, true]) {
+    const { device, pipelines } = recordingDevice();
+    await renderer(device, () => screen, undefined, outdoors);
+    const world = pipelines.filter(({ mode }) => mode >= 0);
+    const entries = Object.fromEntries(world.map(({ mode, desc }) => [mode, desc.fragment?.entryPoint]));
+    assert.deepEqual(entries, { 0: whole, 1: cut, 2: cut, 3: whole, 4: whole, 5: whole, 6: cut });
+  }
+});
+
 test("edges are smoothed: every colour pipeline takes four samples a pixel, which the frame's pass averages into its target", async () => {
   const { g, pipelines, drawnInto } = await made();
   g.begin(CAM, false);

@@ -19,8 +19,9 @@ import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
 /** What a vertex that is no worn model's leaves for the rest. */
 const UNWORN = ',vec3f(0.),vec4f(0.),vec3f(0.)';
 
-/** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`) and every
- *  pixel (`world_fragment`). `worn` adds the wear of a driven vehicle (`worn_vertex`). */
+/** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`), and every
+ *  pixel, of a picture with cut-out edges (`world_fragment`) or of what fills all it covers (`whole_fragment`). `worn`
+ *  adds the wear of a driven vehicle (`worn_vertex`). */
 export const worldShader = (shadows = false, worn = false) => /* wgsl */ `
 ${LUNAR_SKY}${SURFACE}
 ${FRAME}
@@ -224,7 +225,7 @@ struct Hung { @builtin(position) position: vec4f, @location(0) uv: vec2f, @locat
 struct Lit { @location(0) color: vec4f, @builtin(sample_mask) covered: u32 }
 const WHOLE: u32 = 15u;
 
-@fragment fn world_fragment(at: Varyings) -> Lit {
+fn pixelAt(at: Varyings) -> Lit {
  let eye=frame.eye; let R=frame.R; let U=frame.U; let F=frame.F; let haze=frame.haze; let zenith=frame.zenith;
  let flashPoint=frame.flashPoint; let flashTint=frame.flashTint; let flashRange=frame.flashRange;
  let skyTime=frame.skyTime; let farZ=frame.farZ; let scale=frame.scale; let day=frame.day; let vault=frame.vault;
@@ -505,6 +506,8 @@ ${shadows ? ' if(mode!=2 && toEye.y>.25){col=strikeWarned(col,world,fog);}\n' : 
  }
  return Lit(vec4f(col,opacity),covered);
 }
+@fragment fn world_fragment(at: Varyings) -> Lit { return pixelAt(at); }
+@fragment fn whole_fragment(at: Varyings) -> @location(0) vec4f { return pixelAt(at).color; }
 `;
 
 export const WORLD_SHADER = worldShader();
