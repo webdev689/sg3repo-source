@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { AIR } from './focus.ts';
 import type { Camera } from './g.ts';
 import { renderer } from './renderer.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { frameOf, recordingDevice, screen, picture, CAM, made, type Buffer, type Step } from './rendererForTests.ts';
 import { WORLD_SHADER } from './shader.ts';
+import { MASK } from './wornMask.ts';
+import { WORN, wornAs } from './wornShader.ts';
 
 test('the sky gives way to all that is drawn, shapes, sprites and models write depth, glow adds without writes', async () => {
   const { pipelines } = await made();
@@ -640,21 +643,38 @@ test('on other ground all that was kept of the last goes, the pieces of its miss
 });
 
 test('released, a renderer keeps nothing of the mission it drew, and draws the next one whole', async () => {
-  const { g, built, paint, textures } = await afield();
-  const kept = textures.length;
+  const { g, built, paint, textures, buffers } = await afield();
+  const [kept, held] = [textures.length, buffers.length];
   const art = picture('art');
-  const first = paint('briar');
-  assert.equal(first.passes, 2, "the sun's map and the frame");
+  assert.equal(paint('briar').passes, 2, "the sun's map and the frame");
   assert.equal(paint('briar').passes, 1);
-  g.begin({ ...CAM, glass: [188, 188, 188, 14] }, true);
-  g.sprite(art, 0, 0, -4, 1, 1);
-  g.model({ texture: art, vertices: new Float32Array(24) }, [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1, -9], [1, 1, 1]);
-  g.end();
+  const manned = () => {
+    g.begin({ ...CAM, glass: [188, 188, 188, 14] }, true);
+    g.sprite(art, 0, 0, -4, 1, 1);
+    // A clean hull, and one with wear, whose pipelines are made by the second frame.
+    for (const wear of [undefined, wornAs({ sides: [0, 0, 0, 0], dirt: 1 }, WORN.panther, WORN.hull)]) {
+      const hull = { texture: art, vertices: new Float32Array(24) };
+      g.model(hull, [1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 1, -9], [1, 1, 1], wear);
+    }
+    g.end();
+  };
+  manned();
+  await new Promise(setImmediate);
   const drawn = textures.slice(kept);
-  assert.equal(drawn.length, 4, 'the picture, the two targets, and what is seen through a scope');
+  assert.equal(drawn.length, 5, 'the picture, the two targets, what is seen through a scope, and the mask of wear');
+  manned();
   g.release();
-  assert.ok([...first.buffers, ...drawn].every(({ destroyed }) => destroyed));
-  assert.ok(textures.slice(0, kept).every(({ destroyed }) => !destroyed));
+  const left = <T extends { destroyed: boolean }>(made: T[]) => made.filter(({ destroyed }) => !destroyed);
+  assert.deepEqual(
+    left(drawn).map(({ width }) => width),
+    [MASK],
+  );
+  assert.equal(left(textures).length, kept + 1);
+  assert.deepEqual(
+    left(buffers.slice(held)).map(({ size }) => size),
+    [AIR.floats * 4],
+    "of the ground, the frame, the hulls and their poses nothing, and the scope's few numbers",
+  );
   g.release();
   assert.equal(paint('briar').passes, 2, "the sun's map is drawn again");
   assert.equal(built.length, 4);

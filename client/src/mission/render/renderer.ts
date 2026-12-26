@@ -543,10 +543,9 @@ export async function renderer(
     },
     release() {
       forget();
-      lastTerrain = undefined;
       sunlight?.forget();
-      for (const target of [depth, samples]) target?.destroy();
-      depth = samples = null;
+      for (const held of [depth, samples, dynamic]) held?.destroy();
+      depth = samples = dynamic = spare = null;
       focus.release();
       for (const { texture } of textures.values()) texture.destroy();
       textures.clear();
