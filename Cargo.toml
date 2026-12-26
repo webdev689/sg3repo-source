@@ -42,6 +42,10 @@ opt-level = 2
 [profile.release.package.company]
 opt-level = 2
 
+# The repo checks read every line of the repository before every commit: built so, they take 5 seconds, not 9.
+[profile.dev.package.xtask]
+opt-level = 1
+
 # The tests fight whole missions, so the rules under them are built to run faster. Their assertions and overflow checks
 # stay on, as they are with every build but the release.
 [profile.dev.package.mission]

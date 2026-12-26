@@ -45,7 +45,7 @@ and its own.
   pixels and the Python tools' tests); each makes the messages' code, and all but `rust` the WebAssembly. Clippy also
   refuses platform float maths, clocks, `HashMap` and `HashSet` ([[The Rules Agree to the Bit]]). `cargo xtask` runs
   with `--locked`, so a `Cargo.lock` behind its manifests fails every command, never rewritten.
-- `cargo xtask repo`: the repo checks alone, in about a second, with no npm. Run it before every push; the toolkit's
+- `cargo xtask repo`: the repo checks alone, in about 5 seconds, with no npm. Run it before every push; the toolkit's
   commit and push guards run it too ([[Using the Toolkit]]).
 - `cargo xtask schema`: the messages' code from `crates/protocol`'s schemas, with the protocol's version, into
   `generated/messages`, its TypeScript rewritten into what Node runs, beside the rules' tick for the page
@@ -68,10 +68,10 @@ and its own.
   Chrome, the eye moving by an eighth of a pixel at a time. It fails where more of a scene pops than `LIMITS` in
   `tools/crawl/run.ts` allows, a pop being a change of more than 72 of 255 in one step, or where a scene is one flat
   colour, as nothing of it drew. Pictures of plates and seams stand in for the art, which is not in git, and Chrome's
-  software GPU draws, so it takes about 15 seconds and needs no graphics card. Each scene and its pops are left in
-  `target/crawl/` as pictures. It needs Chrome, found where it is usually installed or named in `CHROME`, and fails
-  without it. A new renderer gets a scene of its own. It first reads back eight points of the orbit's worlds
-  (`orbit.ts`): a region's color is its current holder's, and a ring draws past the air.
+  software GPU draws, so it needs no graphics card and takes about 15 seconds, a minute on CI's machines. Each scene and
+  its pops are left in `target/crawl/` as pictures. It needs Chrome, found where it is usually installed or named in
+  `CHROME`, and fails without it. A new renderer gets a scene of its own. It first reads back eight points of the
+  orbit's worlds (`orbit.ts`): a region's color is its current holder's, and a ring draws past the air.
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed
   file leads to each note whose `code:` names it, and that note to the decisions it links.
 

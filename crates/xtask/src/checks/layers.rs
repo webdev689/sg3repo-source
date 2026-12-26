@@ -124,11 +124,11 @@ const WEBGL: &str = "webgl";
 /// in a name.
 const CONTEXTS: [&str; 4] = ["'webgpu'", "\"webgpu\"", "'2d'", "\"2d\""];
 
-/// Whether a line calls `getContext(` with anything but one of `CONTEXTS`. The call's argument is read from the
-/// lines below it too, in their plainest spelling, as a formatter may wrap it onto them.
+/// Whether a line, in its plainest spelling, calls `getContext(` with anything but one of `CONTEXTS`. The call's
+/// argument is read from the lines below it too, as a formatter may wrap it onto them.
 fn asks_another_context(line: &str, below: &[&str]) -> bool {
     let call = "getContext(";
-    let calls = normalized(line).match_indices(call).count();
+    let calls = line.match_indices(call).count();
     if calls == 0 {
         return false;
     }
@@ -307,9 +307,10 @@ pub fn check(sources: &[(String, String)]) -> Vec<Problem> {
         }
         let lines: Vec<&str> = text.lines().collect();
         for (offset, line_text) in lines.iter().enumerate() {
-            let message = if normalized(line_text).to_ascii_lowercase().contains(WEBGL) {
+            let line = normalized(line_text);
+            let message = if line.to_ascii_lowercase().contains(WEBGL) {
                 "the game draws with WebGPU only: no WebGL"
-            } else if asks_another_context(line_text, &lines[offset..]) {
+            } else if asks_another_context(&line, &lines[offset..]) {
                 "the game draws with WebGPU only: ask for the context as getContext('webgpu')"
             } else {
                 continue;

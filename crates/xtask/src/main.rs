@@ -1,7 +1,7 @@
 //! The repository's own checks, run as `cargo xtask <command>`.
 //! `check` is the one command every change passes: the repo's structure first, then the messages' code, the
 //! WebAssembly, format, lints, types, shaders, tests and the client's build.
-//! `repo` runs only the structure checks, which take about a second.
+//! `repo` runs only the structure checks, which take about 5 seconds.
 #![allow(clippy::print_stdout, reason = "a command-line tool reports to the terminal")]
 
 mod checks;
@@ -53,7 +53,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// The check: the repo checks first, as they take a second, then every toolchain step, and last a line with the
+/// The check: the repo checks first, as they take seconds, then every toolchain step, and last a line with the
 /// verdict and the commit, so a log's tail says both what failed and what it covered. Of a `part`, only what is in it.
 fn check(part: Option<Part>) -> ExitCode {
     let root = files::repo_root();
