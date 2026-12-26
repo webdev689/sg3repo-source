@@ -73,6 +73,10 @@ world sprites, surface detail and overlays.
   shader (`workedAt`) eases its edges, lays plates with seams and bolts, chips the paint and lays dirt at its foot. Each
   part fades to its mean before a pixel outgrows it. A colour's top byte names any other finish (`FINISH`): glass, a
   light, crystal, or stone, which has the cliffs' own beds.
+- **Plants** (`render/foliage.ts`) are sprites with no strike and no deck, so the fields for those carry what a plant
+  needs: its tint, its cell of the sheet of low plants, and the slope it stands on. All the low plants of a square of
+  ground are then one draw. They shrink into the ground between 38 and 62 m, and loose stones sink into it between 54
+  and 76, before the square is let go. Low plants cast a contact shadow alone, as the sun's map outlasts them.
 - **Out of focus.** Down a sniper's scope the world is drawn into a picture of its own, with smaller ones made of it,
   and one pass (`render/focus.ts`) copies it to the screen: pixel for pixel through the glass, and outside it each pixel
   the average of a disc around it, where bright lights weigh more, as through a lens. Any other frame skips it.

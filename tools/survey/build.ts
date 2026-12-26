@@ -55,6 +55,8 @@ execFileSync(process.execPath, ['--test', '--test-reporter=dot', here('damage.ch
 const base64 = (bytes: Buffer) => bytes.toString('base64');
 const assets = {
   mission: base64(readFileSync(join(root, 'target/operations', wasm, 'release/mission_wasm.wasm'))),
+  understory: base64(art('mission/field/understory')),
+  study: process.argv.includes('--flora'),
   herbarium: base64(art('mission/field/herbarium')),
   convoy: base64(art('mission/field/convoy')),
 };

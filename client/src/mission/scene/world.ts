@@ -191,6 +191,7 @@ export function paintWorld(c: Camera) {
   const { step: s, t, age: u } = run;
   const exterior = s === 'survey' || outside();
   c.skyTime = s === 'survey' ? u : t;
+  c.steadyLeaves = prefs.steady;
   g.begin(c, exterior);
   if (exterior) {
     const time = s === 'survey' ? u : t;
@@ -204,6 +205,7 @@ export function paintWorld(c: Camera) {
       prefs.steady,
       s === 'survey' ? undefined : pantherClock(s, u),
       s === 'depart' && u >= DRIVE.breaks ? GAP.bay : undefined,
+      run.cover,
     );
     if (s === 'survey') {
       for (let j = 0; j < 14; j++) {
@@ -267,7 +269,7 @@ function road(c: Camera, chase: PursuitState) {
   const { step: s } = run;
   if (stageOf(s).mounted || s === 'depart') {
     c.skyTime = run.t;
-    g.begin({ ...c, atmosphere: roadAir() }, true);
+    g.begin({ ...c, steadyLeaves: prefs.steady, atmosphere: roadAir() }, true);
     const seen = s === 'depart' ? departing(run) : run;
     drawPursuit(g, seen, chase, g.cam, prefs.steady, ringAhead(run.vehicles ?? [], chase, run.t));
     for (const a of run.fx) fragment(a);

@@ -50,6 +50,8 @@ export interface Camera {
   /** Shoulder lens convergence point in world metres. */
   focus?: Point;
   skyTime?: number;
+  /** Hold plant motion without pausing weather, light, combat or the rest of the sky clock. */
+  steadyLeaves?: boolean;
   /** The mine has its own fixtures and no light from Raum's wreck. */
   gallery?: boolean;
   /** Set only for generated outdoor operations. Fog distance is independent of the clipping plane. */
@@ -111,7 +113,8 @@ export interface G {
   /** Place a model by the world directions of its three local axes, translation and RGB multiplier, and as `wear`
    *  has left it. */
   model(mesh: Model, x: Point, y: Point, z: Point, origin: Point, tint: Point, wear?: Wear): void;
-  tri(p: Point, q: Point, r: Point, color: Colour): void;
+  /** For a loose chip only, how far its peak r settles into the earth at the end of the detail range. */
+  tri(p: Point, q: Point, r: Point, color: Colour, settle?: number): void;
   quad(p: Point, q: Point, r: Point, s: Point, color: Colour): void;
   box(
     x: number,
@@ -139,7 +142,16 @@ export interface G {
     w: number,
     h: number,
     deck?: number | Bed,
-    sway?: boolean,
+    /** Foliage can carry an RGB multiplier and a zero-based cell of the common ground-cover sheet. */
+    sway?:
+      | boolean
+      | {
+          readonly tint: number;
+          readonly mirror: boolean;
+          readonly cell?: number;
+          readonly dx?: number;
+          readonly dz?: number;
+        },
     /** What a strike did to this body. */
     went?: Went,
   ): void;
@@ -169,6 +181,7 @@ export interface G {
     opacity?: number,
     sole?: readonly [Picture, number, number],
     rise?: (x: number, z: number) => number,
+    detail?: 'blade' | 'chip',
   ): void;
   glow(x: number, y: number, z: number, r: number, color: Colour, intensity?: number): void;
   /** Draws the frame. */

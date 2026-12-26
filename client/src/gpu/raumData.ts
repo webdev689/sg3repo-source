@@ -28,7 +28,8 @@ export interface City {
   tex: Record<string, Rect>;
   lights: Lamp[];
   glows: Lamp[];
-  flora: [number, number, number, number, number, string][];
+  // A hanging row can supply its fixed rail angle in the world XZ plane after the workshop moves.
+  flora: [number, number, number, number, number, string, number?][];
   movers: { name: string; lit: boolean; pts: V[]; track: V[]; skyward?: boolean }[];
   blocks: { x: number; z: number; c: number; s: number; w: number; d: number }[];
   people: Person[];

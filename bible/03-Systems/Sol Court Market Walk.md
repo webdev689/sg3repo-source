@@ -104,6 +104,9 @@ the vacated ground clean. Its light projection includes the four halls within th
 `gpu/courtPromenade.ts` keeps the replacement seating, planting and lamps out at the waterfront. Walk
 along either side of the benches. Look for a public pump on the Jovian side and a telescope near Bastion.
 
+The plants sway together as a gust rolls along a row, and reduced motion holds them. Hanging ones stay on their rails,
+fallen leaves lie flat on the pavement, and none changes brightness as the view turns (`gpu/raumCards.ts`).
+
 `gpu/courtArcades.ts` clears the four old market displays. `gpu/marketStalls.ts` fits out the counters.
 `gpu/marketSigns.ts` updates the existing scene atlas. The shared Armory rack holds sealed cases.
 `gpu/marketFronts.ts` builds the roofs, signs and approaches on those same counters. From the memorial,

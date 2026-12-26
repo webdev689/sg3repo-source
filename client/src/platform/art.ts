@@ -112,6 +112,7 @@ export const ART = {
   'fonts/dm-mono': ['opening/fonts/DMMono-Regular.woff2', 'c98006161ebf591d13b4b398637282308bb8f59e8c593062cd964c240c8991f8', 20572],
   'fonts/dm-mono-licence': ['opening/fonts/OFL-DMMono.txt', '2bada5ea45c3c63b7f1ea1f88ce9672c9e4f0c42b2c3b7378949084fe55a3066', 4484],
   'mission/field/herbarium': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/field/herbarium.png', '4929142b59a64269c5554e863241e8460644c3daebfb2b2d52a81ca4735fae5b', 185738],
+  'mission/field/understory': ['derived/understory/cover.png', '07660361dfe1ae7a436ebd47b9dda617343f8e6e91ed918ccbda0840eb74a45c', 37061],
   'mission/field/armour': ['vehicle/valley/assets/truck/panther.png', '66274b6a5d6068611a3ed8e3e4cd6f296969322532b71fabc713a5744f29b98d', 384510],
   'mission/field/meerkat': ['derived/meerkat/exterior.bin', '1a28545fd4af5427d39746f0cb4ca6044ed222d967d19ff673fe3139299cc53e', 615956],
   'mission/field/panther': ['derived/panther/exterior.bin', '419581b1f5ba993316ab5c35ddcc18a519e00f84abd0383b095fc0409ad8a750', 830246],

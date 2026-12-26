@@ -1,6 +1,9 @@
 import type { G, Point } from '../render/g.ts';
 import { gridOf, step, random } from './land.ts';
-import { tau, flora, species } from '../field/kit.ts';
+import { tau, species } from '../field/kit.ts';
+import { plant } from '../field/understory.ts';
+import { disturbed } from './clearance.ts';
+import type { Cut } from './fieldDamage.ts';
 import { tone } from './ecology.ts';
 import { gapTo, type Region } from './regions.ts';
 import { cast } from './provinces.ts';
@@ -21,6 +24,8 @@ export function outcrops(
   boulder?: (rock: { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number }) => void,
   /** Where no plant grows either. The rocks lie as they would without it. */
   bare?: Uint8Array,
+  cuts?: readonly Cut[],
+  cleared?: (x: number, z: number) => boolean,
 ) {
   const { count, extent } = gridOf(op);
   const r = random(id * 2731 + op.seed);
@@ -52,11 +57,14 @@ export function outcrops(
           y = op.height(x, z);
         if (!clear(x, z, 0) || y < -0.15) continue;
         const slot = row + (y < 6 ? 1 : (j % 3) + 1),
-          img = flora[slot],
           sp = species[slot]!;
         const h = sp.meters * (r() + 1.15) * (y < 8 ? 1.45 : 1);
-        if (img && (!distant || h >= 3.4) && !bare?.[sample(x, z)])
-          g.sprite(img, x, y - 0.07, z, (h * sp.rect[2]) / sp.rect[3], h, undefined, true);
+        if (y <= 0 || (distant && h < 3.4) || bare?.[sample(x, z)] || cleared?.(x, z) || disturbed(cuts, x, z))
+          continue;
+        const dx = op.height(x + 0.5, z) - op.height(x - 0.5, z),
+          dz = op.height(x, z + 0.5) - op.height(x, z - 0.5);
+        if (Math.hypot(dx, dz) > 0.72) continue;
+        plant(g, slot, x, y, z, h, tone(0xffffff, p.land[0], 0.17, 0.94 + (0.12 * (j % 5)) / 4), dx, dz);
       }
       continue;
     }

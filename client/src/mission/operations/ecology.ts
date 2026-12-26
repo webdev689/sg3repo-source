@@ -1,7 +1,9 @@
 import { cutsInto, depthOf } from '../scene/fragments.ts';
+import { disturbed } from './clearance.ts';
 import type { Cut } from './fieldDamage.ts';
 // Shadows and the wrist survey use the same colour field as the rendered triangles.
-import { cl, mix, sm, flora, species, tau } from '../field/kit.ts';
+import { cl, mix, sm, species, tau } from '../field/kit.ts';
+import { plant } from '../field/understory.ts';
 import { rock, crystal } from '../field/terrain.ts';
 import type { FieldG, G, Point, Soil } from '../render/g.ts';
 import { sunward } from '../render/fieldShadows.ts';
@@ -200,10 +202,13 @@ export function earthOf(op: Operation, paint: Albedo) {
   };
 }
 
+/** A squad's glades are exact circles. They leave the neighbouring grass and the wear map alone. */
+export type Planting = ReturnType<typeof paintField> & { cleared?: (x: number, z: number) => boolean };
+
 export function groundTile(
   g: FieldG,
   op: Operation,
-  paint: ReturnType<typeof paintField>,
+  paint: Planting,
   a: number,
   b: number,
   size: number,
@@ -228,6 +233,9 @@ export function groundTile(
       g.rod(a, b, width, col, n);
     },
   };
+  // Loose stones and crystals draw from the field kit's generator too. Always finish the shape,
+  // even when an order cleared it, so that the next untouched shape keeps its original seed.
+  const omit: typeof rooted = { quad() {}, tri() {}, rod() {} };
   const spiked = lattice(rooted);
   const loose: typeof rooted = {
     ...rooted,
@@ -264,6 +272,7 @@ export function groundTile(
     if (lane < 7.7 || y < -0.15) continue;
     const nearest = Math.round((x + extent) / step) + Math.round((z + extent) / step) * count;
     if (paint.wear[nearest] || op.sites.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 30 ** 2)) continue;
+    const cleared = paint.cleared?.(x, z);
     const belt = paint.mask[nearest]!;
     if (belt === 4 || belt === 6) continue;
     const q = land.n(x, z, 84, 392),
@@ -275,13 +284,13 @@ export function groundTile(
       belt === 5 || (infested && cluster > 0.52) || (Math.hypot(vent.x - x, vent.z - z) < 88 && cluster > 0.32);
     if (axis && r() < 0.12 && lane > 13 && slope < 0.82) {
       const height = 3 + 14 * r() ** 2 + (infested ? 8 * q : 0);
-      shadow(x, z, height * 0.4, 0.26);
+      if (!cleared) shadow(x, z, height * 0.4, 0.26);
       for (let t = 0; t < 3; t++) {
         const u = x + (r() - 0.5) * 5,
           v = z + (r() - 0.5) * 5,
           H = height * (t === 0 ? 1 : 0.18 + r() * 0.56);
         crystal(
-          spiked as G,
+          (cleared || paint.cleared?.(u, v) ? omit : spiked) as G,
           u,
           op.height(u, v) - 0.38,
           v,
@@ -296,17 +305,23 @@ export function groundTile(
     }
     if (province.terrain === 'storm' && k % 23 === 9 && slope < 0.6) {
       // Where lightning went to ground it left a stand of glass, with the soil round it burnt.
-      shadow(x, z, 4.6, 0.42);
+      if (!cleared) shadow(x, z, 4.6, 0.42);
       for (let t = 0; t < 4; t++) {
         const [u, v, tall] = [x + (r() - 0.5) * 1.7, z + (r() - 0.5) * 1.7, 0.7 + r() * 2.1];
         const foot: Point = [u, op.height(u, v) - 0.3, v];
-        g.rod(foot, [u + (r() - 0.5) * tall, y + tall, v + (r() - 0.5) * tall], 0.05 + r() * 0.08, 0xb4c3ea, 4);
+        (cleared || paint.cleared?.(u, v) ? omit : g).rod(
+          foot,
+          [u + (r() - 0.5) * tall, y + tall, v + (r() - 0.5) * tall],
+          0.05 + r() * 0.08,
+          0xb4c3ea,
+          4,
+        );
       }
       continue;
     }
     if (slope < 1.21 && k % 7 === 0 && (slope > 0.43 || cluster > 0.6 || (!wild && r() < 0.6))) {
       const w = Math.min(lane - 6, 0.66 + r() ** 2 * (slope > 0.65 ? 7 : 3.6));
-      shadow(x, z, w, 0.19);
+      if (!cleared) shadow(x, z, w, 0.19);
       if (w > 1.5 && province.terrain !== 'spore' && province.terrain !== 'ocean') {
         const top = province.terrain === 'frost' ? cast(province, 0xc4dbe0) : province.land[4];
         const h =
@@ -328,8 +343,8 @@ export function groundTile(
         const shades = ring(0, 0).map(() => [r() * 0.22, 0.35 + r() * 0.2]);
         const layers = [ring(1, -w * 0.84).map(sunk), ring(0.83, h * 0.68), ring(0.61, h)];
         const ink = (layer: number, side: number, shade: number) => tone(color, top, shades[side]![layer - 1]!, shade);
-        hewn(g, layers, ink, top, a * 301 + b * 73 + k, distant);
-      } else rock(loose as G, x, y - w * 0.21, z, w, w * (0.48 + r() * 0.8), w * 0.86, true);
+        if (!cleared) hewn(g, layers, ink, top, a * 301 + b * 73 + k, distant);
+      } else rock((cleared ? omit : loose) as G, x, y - w * 0.21, z, w, w * (0.48 + r() * 0.8), w * 0.86, true);
       continue;
     }
     if (
@@ -350,14 +365,19 @@ export function groundTile(
         : y < 4
           ? 1
           : 1 + Math.floor(r() * 3));
-    const plant = flora[type],
-      sp = species[type]!;
+    const sp = species[type]!;
     const h = sp.meters * (belt === 2 ? 1.35 : 1) * (0.65 + r() * 0.92) * (type % 4 === 0 ? 1.05 + q : 1.3);
+    // Consume the whole site's sequence before a crater takes a root and its contact shade.
+    if (y <= 0 || cleared || disturbed(cuts, x, z)) continue;
+    const dx = op.height(x + 0.5, z) - op.height(x - 0.5, z),
+      dz = op.height(x, z + 0.5) - op.height(x, z - 0.5);
+    if (Math.hypot(dx, dz) > 0.88) continue;
     const w = (h * sp.rect[2]) / sp.rect[3];
     if (type % 4 === 0) shadow(x + w * 0.08, z + w * 0.13, w, 0.32);
     // Only omit plants after the wind shader has brought them below the soil.
-    if (!plant || (distant && h < 3.4)) continue;
-    g.sprite(plant, x, y - 0.042 * h, z, w, h, undefined, true);
+    if (distant && h < 3.4) continue;
+    const tint = tone(0xffffff, paint.albedo[nearest]!, 0.14, 0.9 + 0.16 * cluster);
+    plant(g, type, x, y, z, h, tint, dx, dz);
   }
   let [shallow, deep] = [false, false];
   const soils = Array.from({ length: (size + 1) ** 2 }, (_, k) =>

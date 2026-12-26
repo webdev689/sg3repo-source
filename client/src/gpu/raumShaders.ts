@@ -15,8 +15,9 @@ struct Plane { @builtin(position) p:vec4f, @location(0) uv:vec2f }
  return Plane(vec4f(uv*vec2f(2.,-2.)+vec2f(-1.,1.),0.,1.),uv);
 }
 `;
+export const courtSun = [-0.423, 0.497, -0.758] as const;
 const SUN = /* wgsl */ `
-const keyLight=vec3f(-.423,.497,-.758);
+const keyLight=vec3f(${courtSun.join(',')});
 fn sunPos(p:vec3f)->vec4f {
  // Project the full 144 m street depth and its gantries into the existing 2048 square map.
  return vec4f(dot(p,vec3f(.873,0.,-.487))/59.,(dot(p,vec3f(.242,.868,.434))-8.)/49.,.5-dot(p,keyLight)/180.,1.);
@@ -211,7 +212,8 @@ fn surface(a:Surface)->vec4f{
  let delta=u.eye.xyz-p;
  let distance=length(delta);
  let v=delta/max(.001,distance);
- let n=select(-a.n,a.n,dot(a.n,v)>0.);
+ // Plant normals describe the growing surface. Only the cutout turns to the viewer.
+ let n=select(-a.n,a.n,mat==23||dot(a.n,v)>0.);
  // What the surface shows of its sheet: a commander, a resident, a decal or plant, or a hull plate.
  var ink=vec4f(1.);
  if(mat==25||mat==33){
@@ -298,7 +300,7 @@ fn surface(a:Surface)->vec4f{
   var fill=mix(vec3f(.32,.295,.395),vec3f(.79,.83,.966),skyFill);
   if(mat==14||mat==23||mat==33){
    fill=vec3f(.84,.82,.89);
-   incidence=.39+max(0.,.56*dot(n,keyLight));
+   incidence=select(.39+.56*incidence,.34+.42*incidence,mat==23);
   }
   let key=mix(vec3f(1.19,.75,.415),vec3f(.24,.29,.53),night)*incidence*vis;
   fill*=mix(vec3f(.97,.97,1.),select(vec3f(.4,.49,.69),vec3f(.78,.8,.93),mat==14||mat==33),night);
@@ -311,7 +313,8 @@ fn surface(a:Surface)->vec4f{
     if(l<1.){let fall=1.-sqrt(l);extra+=u.lights[i*2+1].rgb*fall*fall*(.37+.63*max(dot(n,normalize(d)),0.));}
    }
   }
-  let spec=pow(max(0.,dot(reflect(-v,n),keyLight)),26.)*vis*select(.14,.62,mat==6);
+  let gloss=select(select(.14,.62,mat==6),0.,mat==23);
+  let spec=pow(max(0.,dot(reflect(-v,n),keyLight)),26.)*vis*gloss;
   col=base*((fill+key)*occlusion+extra*(1.+.44*night))+spec*vec3f(1.,.75,.57);
   if(mat==6){col+=vec3f(.085,.153,.206)*pow(1.-abs(dot(n,v)),2.);}
   if(t<30.){col=base*(vec3f(.51,.61,.8)+incidence*vec3f(1.2,.85,.63))+.22*vec3f(.31,.67,.95)*pow(1.-abs(dot(n,v)),3.);}

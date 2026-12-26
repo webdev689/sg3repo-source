@@ -16,6 +16,9 @@ export default defineConfig(
     '**/.wrangler/',
     'target/',
     'desktop/out/',
+    'tools/guns/out/',
+    'tools/guns/page/guns/',
+    'tools/guns/page/range/',
     '.claude/worktrees/',
     'bible/',
     'tools/claude-toolkit/',
@@ -67,5 +70,18 @@ export default defineConfig(
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { sourceType: 'script' },
     rules: { 'id-length': 'off', '@typescript-eslint/no-unused-vars': ['error', { vars: 'local' }] },
+  },
+  {
+    // The guns drawn in code are plain, untyped scripts. The page's share what each declares at its top, in the order
+    // it loads them, and the rest are Node's own CommonJS. They keep the renderer's short names.
+    files: ['tools/guns/**/*.{js,cjs}'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { sourceType: 'script' },
+    rules: {
+      'id-length': 'off',
+      '@typescript-eslint/no-require-imports': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { vars: 'local' }],
+    },
   },
 );

@@ -12,6 +12,7 @@ import { carriage, gateway, pavement, vehicle } from './cityStreets.ts';
 import { colony } from './colony.ts';
 import { sinking, sunk } from './comingDown.ts';
 import type { Level } from './facades.ts';
+import type { Cleared } from './clearance.ts';
 import type { FieldWear } from './fieldDamage.ts';
 import { ramparts, rings } from './ramparts.ts';
 import { cityRuin } from './ruin.ts';
@@ -46,11 +47,11 @@ export function levelFor(distance: number, shown?: Level): Level {
 export type Damage = Pick<FieldWear, 'hp' | 'stage' | 'down' | 'marks'>;
 const whole: Damage = { hp: () => 4, stage: () => 0, down: new Map(), marks: () => '' };
 
-export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down }: Damage = whole) {
+export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down }: Damage = whole, cleared?: Cleared) {
   const { plan, seed } = place;
   const batches: Batch[] = [];
   const lot = (kit: SiteKit, b: Building, through?: (raw: Raw) => Raw) =>
-    colony(insetKit(kit, b.x, b.z, (b.spin * Math.PI) / 2, b.seed, 0, through), terrain);
+    colony(insetKit(kit, b.x, b.z, (b.spin * Math.PI) / 2, b.seed, 0, through), terrain, cleared);
   const lots = new Map(plan.blocks.flatMap((k) => k.buildings.map((b) => ['lot-' + b.id, b] as const)));
   const cars = plan.cars.map((car, i) => ({ car, of: 'car-' + i }));
   const traffic = plan.streets.map((s) => cars.filter(({ car }) => inside(s, car.x, car.z)));
@@ -61,7 +62,7 @@ export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down 
       top: 12,
       marks: () => traffic[i]!.map(({ of }) => stage(of)).join(''),
       paint: (kit, level) => {
-        const c = colony(insetKit(kit, 0, 0, 0, seed + i), terrain);
+        const c = colony(insetKit(kit, 0, 0, 0, seed + i), terrain, cleared);
         carriage(c, plan, s, i, level);
         for (const { car, of } of traffic[i]!) vehicle(c, stage(of) ? { ...car, wreck: true } : car, level);
       },
@@ -74,7 +75,7 @@ export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down 
       top: Math.max(30, ...b.buildings.map((h) => h.floors * storey + 40)),
       marks: () => b.buildings.map((h) => stage('lot-' + h.id)).join(''),
       paint: (kit, level) => {
-        pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31), terrain), plan, b, level);
+        pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31), terrain, cleared), plan, b, level);
         for (const h of b.buildings) drawLot(lot(kit, h), h, level, stage('lot-' + h.id));
       },
     });

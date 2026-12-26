@@ -3,6 +3,7 @@
 // texels, so a stationary fence never slides across its shadow.
 import { SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { type Stamps, timing } from '../../gpu/gpuTimer.ts';
+import { LEAF } from './foliage.ts';
 import type { Camera, Picture } from './g.ts';
 import { type Piece, within } from './pieces.ts';
 import { RAUM_MOON } from '../../platform/skyCatalog.ts';
@@ -47,7 +48,7 @@ fn contactLight(world:vec3f,eye:vec3f,faceUp:f32,span:f32)->f32 {
 }
 `;
 export const FIELD_CAST = /* wgsl */ `
-${transform}
+${transform}${LEAF}
 // Read the exact window sent for this frame rather than rounding a
 // second time in f32 on the edge of a shadow cell.
 struct SunUniform { values:array<vec4f,15>,anchor:vec2f }
@@ -64,9 +65,16 @@ fn projected(p:vec3f)->vec4f{
 }
 @vertex fn canopy(@location(0) pos:vec3f,@location(1) scale:vec3f,@location(2) uv:vec2f)->Caster {
   let tangent=normalize(vec2f(-castSlope.y,castSlope.x));
-  let lateral=tangent*(uv.x-.5)*scale.x;
-  let p=pos+vec3f(lateral.x,(1.-uv.y)*abs(scale.y),lateral.y);
-  return Caster(projected(p),uv);
+  let slot=floor(uv.x*.5);
+  // Fine plants use short contact shadows. A frozen sun map outlives their draw distance.
+  if(scale.y<0. && slot>0.){return Caster(vec4f(0.,0.,2.,1.),vec2f(0.));}
+  let slope=select(0.,floor(uv.y*.5),scale.y<0.);
+  let local=uv-2.*vec2f(slot,slope);
+  let lateral=tangent*(local.x-.5)*scale.x;
+  let h=abs(scale.y);
+  let y=(1.-local.y)*h+seat(slope,lateral,h,local.y);
+  let p=pos+vec3f(lateral.x,y,lateral.y);
+  return Caster(projected(p),local);
 }
 @fragment fn leaf(at:Caster){
   if(textureSample(picture,filtered,at.st).a<.47){discard;}

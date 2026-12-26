@@ -36,6 +36,7 @@ import {
   v,
   zoom,
 } from './geometry.ts';
+import { columns, gradeKey, rows } from './foliage.ts';
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
@@ -205,6 +206,8 @@ export async function renderer(
 
   // A picture's texture is let go once it is undrawn for a while, not to the collector, which never sees the GPU's
   // memory: a cache that drops a picture for a new one (the Bulwark's cels) would keep every texture it made.
+  // The last level of the plant sheet is one texel per cell. Never average separate species together.
+  const beds = new WeakSet<Picture>();
   const textures = new Map<Picture, Shown & { drawn: number }>(),
     marked = new WeakSet<Picture>(),
     statics = new Map<string, { batch: Batch; revision: string }>();
@@ -225,7 +228,10 @@ export async function renderer(
       const [width, height] = [Math.max(1, c.width), Math.max(1, c.height)];
       if (!tx || tx.texture.width !== width || tx.texture.height !== height) {
         tx?.texture.destroy();
-        tx = { ...shown(width, height, steps(c, width, height)), drawn: frames };
+        tx = {
+          ...shown(width, height, beds.has(c) ? levels(width / columns, height / rows) : steps(c, width, height)),
+          drawn: frames,
+        };
         textures.set(c, tx);
       }
       if (!sent(device.queue, c, tx.texture)) {
@@ -290,6 +296,7 @@ export async function renderer(
       b = bucket();
       uniforms[AT.flashRange] = 0;
       uniforms[AT.skyTime] = c.skyTime || 0;
+      uniforms[AT.steadyLeaves] = Number(!!c.steadyLeaves);
       uniforms[AT.gallery] = c.gallery ? 1 : 0;
       if (sunlight) uniforms.set(lightWindow(c), AT.sunX);
       m = basis(c);
@@ -363,7 +370,7 @@ export async function renderer(
       if (!mesh.vertices.length || (wear && worn?.take(mesh, [...x, ...y, ...z, ...origin, ...tint, ...wear]))) return;
       group((b.models ??= new Map()), mesh).push(...x, ...y, ...z, ...origin, ...tint);
     },
-    tri: (p, q, r, c) => face(b.plain, p, q, r, null, c),
+    tri: (p, q, r, c, settle) => face(b.plain, p, q, r, null, c, settle),
     quad: (p, q, r, s, c) => face(b.plain, p, q, r, s, c),
     ground: (...corners) => ground(b.plain, ...corners),
     box: (...shape) => box(b.plain, ...shape),
@@ -380,9 +387,14 @@ export async function renderer(
       v(batch, s, WHITE, left, bottom);
     },
     sprite(c, x, y, z, w, h, deck, sway, went) {
-      // A negative packed height flags flexible foliage without adding a second sprite batch.
-      const size: Rgb = [w, sway && g.cam.atmosphere ? -h : h, 1];
-      billboard(group(b.sprite, c), [x, y, z], size, g.cam, deck, went && strikes?.went(went));
+      // Foliage has neither an eye-ray adjustment nor a strike body. Use those two fields for tint and
+      // a one-based cell number instead. Zero is a whole picture from the original herbarium.
+      const leaves = typeof sway === 'object' ? sway : undefined;
+      const cell = leaves?.cell === undefined ? 0 : leaves.cell + 1;
+      if (cell) beds.add(c);
+      const size: Rgb = sway ? [leaves?.mirror ? -w : w, -h, leaves?.tint ?? 0xffffff] : [w, h, 1];
+      const slot = sway ? cell : went && strikes?.went(went);
+      billboard(group(b.sprite, c), [x, y, z], size, g.cam, deck, slot, leaves ? gradeKey(leaves.dx, leaves.dz) : 0);
     },
     casts: !!caster,
     cast(c, x, y, z, w, h, uv) {
@@ -398,13 +410,18 @@ export async function renderer(
       v(batch, p, [w / 2, 0, mode], r, d);
       v(batch, p, [-w / 2, 0, mode], l, d);
     },
-    contact(x, y, z, across, depth, opacity = 0.56, sole, rise) {
+    contact(x, y, z, across, depth, opacity = 0.56, sole, rise, detail) {
       const batch = group(b.contact, sole?.[0] ?? null);
-      const source: Rgb = sole ? [opacity, sole[1], sole[2] - 1] : [opacity, 0, -1];
+      const source: Rgb = sole
+        ? [opacity, sole[1], sole[2] - 1]
+        : [opacity, detail === 'blade' ? 1 : detail === 'chip' ? 2 : 0, -1];
+      // A cached ground mark belongs to the world even if a rolled or pitched camera first sees this tile.
+      const rightX = detail ? 1 : m.R[0],
+        rightZ = detail ? 0 : m.R[2];
       const corner = (u: number, d: number) => {
         const [s, t] = [2 * u - 1, 2 * d - 1];
-        const px = x + m.R[0] * s * across - m.R[2] * t * depth,
-          pz = z + m.R[2] * s * across + m.R[0] * t * depth;
+        const px = x + rightX * s * across - rightZ * t * depth,
+          pz = z + rightZ * s * across + rightX * t * depth;
         v(batch, [px, y + (rise?.(px, pz) ?? 0), pz], source, u, d);
       };
       // As fine as `groundStamp` cuts a mark laid over the same ground.

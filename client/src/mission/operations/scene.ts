@@ -6,31 +6,32 @@ import { forecast, drift } from './weather.ts';
 export { forecast } from './weather.ts';
 import { panthers, withFieldSeed } from '../field/kit.ts';
 import type { Camera, FieldG, Usage } from '../render/g.ts';
-import { backdrop, earthOf, groundTile, paintField, worn } from './ecology.ts';
+import { backdrop, earthOf, groundTile, paintField } from './ecology.ts';
+import { groundCover } from './groundCover.ts';
 import { dressDeployment, isDeployment } from './deployments.ts';
 import type { FieldWear } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
 import { drawFalls, drawLandmark, drawYardAt } from './settlements.ts';
 import { gridLink, plotDetail, snowShed } from './districts.ts';
 import { gridOf, step, type XZ } from './land.ts';
-import { paving, trailMarkers } from './lanes.ts';
+import { clearances, type Orders } from './clearance.ts';
+import { paving, trailMarkers, verges } from './lanes.ts';
 import type { Region } from './regions.ts';
 import { drawSite } from './sites.ts';
 
-/** Metres round where a squad lands that nothing grows, so that nobody comes down with their face in a tree. */
-const glade = 12;
-
-export function operationScene(op: Region, paint = paintField(op), damage?: FieldWear, landings: readonly XZ[] = []) {
+export function operationScene(
+  op: Region,
+  paint = paintField(op),
+  damage?: FieldWear,
+  landings: readonly XZ[] = [],
+  orders?: Orders,
+) {
   const { extent, count } = gridOf(op);
-  const place = [op.province.id, op.seed, op.shape, op.radius];
-  const revision = [...place, ...landings.flatMap(({ x, z }) => [x, z])].join('-');
-  for (const { x, z } of landings)
-    for (let v = z - glade; v <= z + glade; v += step)
-      for (let u = x - glade; u <= x + glade; u += step)
-        if (Math.hypot(u - x, v - z) <= glade)
-          paint.wear[Math.round((u + extent) / step) + Math.round((v + extent) / step) * count] ||= 1;
-  /** The rocks lie as the rules have them (`structures.ts`), who know nothing of a glade. */
-  const loose = worn(op);
+  const { cleared, key, keyAt } = clearances(op.trails, landings, orders);
+  const revision = [op.province.id, op.seed, op.shape, op.radius].join('-'),
+    mission = revision + '/' + key;
+  const planting = { ...paint, cleared };
+  const roadside = verges(op, planting);
   const chunk = 32,
     tiles = (count - 1) / chunk;
   const deploy = op.itinerary[0]!;
@@ -42,8 +43,8 @@ export function operationScene(op: Region, paint = paintField(op), damage?: Fiel
   const escorts: number[] = [];
   let heading: number | undefined;
   const town = op.landmarks.find((h) => h.city)?.city,
-    city = town && cityScene(town, op.province.terrain, damage);
-  const sunlightKey = isDeployment(op) ? [revision, op.brief.mode, op.missionSeed].join('/') : revision;
+    city = town && cityScene(town, op.province.terrain, damage, cleared);
+  const sunlightKey = isDeployment(op) ? [mission, op.brief.mode, op.missionSeed].join('/') : mission;
   /** The ground's squares: the corner each starts from, its middle, and what it was last made with. The heights take in
    *  what lies beside a square, as the longest rock fans reach past their own. */
   const cells = Array.from({ length: tiles * tiles }, (_, id) => {
@@ -57,24 +58,33 @@ export function operationScene(op: Region, paint = paintField(op), damage?: Fiel
         bottom = Math.min(bottom, h);
         top = Math.max(top, h);
       }
-    const [x, z] = [i, j].map((corner) => (corner + chunk / 2) * step - extent) as [number, number];
+    const span = chunk * step,
+      [x, z] = [i, j].map((corner) => (corner + chunk / 2) * step - extent) as [number, number];
+    // A change of orders leaves the road network and remote ground in the cache. Allow
+    // for a neighbouring wet stand and for the offset spikes of a crystal.
+    const spread = op.province.climate === 'rain' ? 11 : 2.5,
+      ground = revision + keyAt(x - span / 2, z - span / 2, span, spread);
     const made: { distant?: boolean; cuts?: string } = {};
-    return { id, key: 'ops-cell' + id, i, j, x, z, y: (top + bottom) * 0.5, margin: (top - bottom) * 0.5 + 55, made };
+    const [y, margin] = [(top + bottom) * 0.5, (top - bottom) * 0.5 + 55];
+    return { id, key: 'ops-cell' + id, i, j, x, z, y, margin, ground, made };
   });
   /** What is drawn plain, being far off: settlements as masses, and the land. Each keeps its state until the eye is
    *  well past the line, so that a step aside and back makes nothing again. */
   const plain = new Set<string>();
-  const lay = (g: FieldG, { id, key, i, j, made }: (typeof cells)[number], usage: Usage | 'unseen') => {
+  const lay = (g: FieldG, { id, key, i, j, ground, made }: (typeof cells)[number], usage: Usage | 'unseen') => {
     const distant = plain.has(key),
-      cuts = damage?.tileKey(id) ?? '',
-      span = chunk * step;
-    [made.distant, made.cuts] = [distant, cuts];
+      dug = damage?.tileKey(id) ?? '',
+      cuts = damage?.tileCuts(id),
+      span = chunk * step,
+      [x, z] = [i * step - extent, j * step - extent];
+    [made.distant, made.cuts] = [distant, dug];
     const draw = () =>
       withFieldSeed(op.seed + 19391 * id, () => {
-        groundTile(g, op, paint, i, j, chunk, distant, cuts ? damage!.craters : undefined);
-        outcrops(g, op, loose, i * step - extent, j * step - extent, span, id, distant, undefined, paint.wear);
+        groundTile(g, op, planting, i, j, chunk, distant, cuts);
+        outcrops(g, op, paint.wear, x, z, span, id, distant, undefined, undefined, cuts, cleared);
+        if (!distant) roadside(g, id, cuts);
       });
-    g.cache(key, draw, revision + (distant ? '-far' : '-near') + cuts, usage);
+    g.cache(key, draw, ground + (distant ? '-far' : '-near') + dug, usage);
   };
   /** How far down each lot of a town or yard is. */
   const down = (name: string) => (lot: number) => damage?.stage(`${name}-lot-${lot}`) ?? 0;
@@ -101,6 +111,7 @@ export function operationScene(op: Region, paint = paintField(op), damage?: Fiel
           sunKey: sunlightKey + '/' + (closure ?? -1) + '/' + (damage?.version ?? 0),
         },
         skyTime: t,
+        steadyLeaves: steady,
       },
       true,
     );
@@ -138,6 +149,8 @@ export function operationScene(op: Region, paint = paintField(op), damage?: Fiel
         made = cell.made.distant === distant && cell.made.cuts === (damage?.tileKey(cell.id) ?? '');
       if (usage) lay(g, cell, usage);
       else if (!made) [next, nearest] = [cell, away];
+      if (usage && usage !== 'light')
+        groundCover(g, op, planting, cam, cell.i / chunk, cell.j / chunk, cell.ground, damage);
       busy ||= !!usage && !made;
     }
     // One behind the eye is made on each frame that made none before it, so that turning round makes nothing.
@@ -155,7 +168,7 @@ export function operationScene(op: Region, paint = paintField(op), damage?: Fiel
       revision,
     );
     op.landmarks.forEach((h, i) => {
-      if (h.city) return city?.(g, cam, revision, visible, steady ? undefined : fieldTime);
+      if (h.city) return city?.(g, cam, mission, visible, steady ? undefined : fieldTime);
       const usage = visible(h.x, h.z, h.radius + 132, h.y, 142);
       if (!usage) return;
       if (h.kind === 'convoy') drawEscorts(g, cam, h, escorts);
@@ -214,7 +227,7 @@ export function operationScene(op: Region, paint = paintField(op), damage?: Fiel
     heading = pantherHeading(direction, heading);
     const image = panthers[heading];
     if (image) g.sprite(image, x, deploy.y - 0.26, z, 6, 4);
-    damage?.draw(g, revision, fieldTime, steady, visible);
+    damage?.draw(g, mission, fieldTime, steady, visible);
     also?.(g);
     drift(g, op, t, air);
     g.end();
