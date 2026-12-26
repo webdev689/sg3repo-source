@@ -81,7 +81,7 @@ export function operationScene(
     const draw = () =>
       withFieldSeed(op.seed + 19391 * id, () => {
         groundTile(g, op, planting, i, j, chunk, distant, cuts);
-        outcrops(g, op, paint.wear, x, z, span, id, distant, undefined, undefined, cuts, cleared);
+        outcrops(g, op, paint.wear, x, z, span, id, distant, undefined, cuts, cleared);
         if (!distant) roadside(g, id, cuts);
       });
     g.cache(key, draw, ground + (distant ? '-far' : '-near') + dug, usage);

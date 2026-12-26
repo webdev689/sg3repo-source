@@ -2,7 +2,7 @@ import type { G, Point } from '../render/g.ts';
 import { gridOf, step, random } from './land.ts';
 import { tau, species } from '../field/kit.ts';
 import { plant } from '../field/understory.ts';
-import { disturbed } from './clearance.ts';
+import { disturbed, type Cleared } from './clearance.ts';
 import type { Cut } from './fieldDamage.ts';
 import { tone } from './ecology.ts';
 import { gapTo, type Region } from './regions.ts';
@@ -22,10 +22,9 @@ export function outcrops(
   distant = false,
   /** Told of each boulder too large to step over, as the box it fills. */
   boulder?: (rock: { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number }) => void,
-  /** Where no plant grows either. The rocks lie as they would without it. */
-  bare?: Uint8Array,
+  /** Where a blast or a cleared place leaves no plant. The rocks lie as they would without either. */
   cuts?: readonly Cut[],
-  cleared?: (x: number, z: number) => boolean,
+  cleared?: Cleared,
 ) {
   const { count, extent } = gridOf(op);
   const r = random(id * 2731 + op.seed);
@@ -59,8 +58,7 @@ export function outcrops(
         const slot = row + (y < 6 ? 1 : (j % 3) + 1),
           sp = species[slot]!;
         const h = sp.meters * (r() + 1.15) * (y < 8 ? 1.45 : 1);
-        if (y <= 0 || (distant && h < 3.4) || bare?.[sample(x, z)] || cleared?.(x, z) || disturbed(cuts, x, z))
-          continue;
+        if (y <= 0 || (distant && h < 3.4) || cleared?.(x, z) || disturbed(cuts, x, z)) continue;
         const dx = op.height(x + 0.5, z) - op.height(x - 0.5, z),
           dz = op.height(x, z + 0.5) - op.height(x, z - 0.5);
         if (Math.hypot(dx, dz) > 0.72) continue;
