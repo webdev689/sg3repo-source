@@ -109,7 +109,12 @@ def stage_files(files, cache, target, kit=None):
             archive = kit or (cache / studio_kit.KIT["file"] if studio_kit.atlas_only(studio)
                               else studio_kit.cached(cache))
             studio_kit.stage(studio, archive, out, download=kit is None)
+        # The walker uses the same bank as the range. The installer only needs the bank itself.
         separate = [row for row in files if row not in studio]
+        if (any(row[1] == "derived/mastiff_voice/cues.bin" for row in separate)
+                and derive.modules()["mastiff_voice"].local(cache)):
+            derive.write(out, "mastiff_voice", derive.modules()["mastiff_voice"].derive(cache))
+            separate = [row for row in separate if row[1] != "derived/mastiff_voice/cues.bin"]
         if separate:
             packs = intake.read_rows("packs.tsv", "key")
             volumes = intake.read_rows("delivery.tsv", "volume")

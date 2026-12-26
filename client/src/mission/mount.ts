@@ -1,7 +1,17 @@
 // The vehicle the player is in, in the opening's chase and on a mission's own ground alike, and what they do in it.
 import { stageOf } from '../platform/introStage.ts';
 import type { MissionState } from '../rules/mission.ts';
-import type { GunSeatState, RideSeatState, RideState, SightsState } from '../rules/vehicles.ts';
+import type { GunSeatState, RideSeatState, RideState, SightsState, VehicleState } from '../rules/vehicles.ts';
+
+/** Metres from one left footfall to the next. Even steps plant the left sole and odd ones the right. */
+export const MASTIFF_STRIDE = 4.8;
+export const mastiffStep = (car: Pick<VehicleState, 'left'>) => car.left / (MASTIFF_STRIDE / 2);
+/** Share of the Mastiff's full run on level ground (stride in drive.rs). */
+export const mastiffPace = (car: Pick<VehicleState, 'speed' | 'slip'>) =>
+  Math.min(1, Math.hypot(car.speed, car.slip) / 10);
+
+/** The last fifth of a belt shows on the gauge and trips the pilot's reserve warning once. */
+export const beltLow = ([left, all]: readonly [number, number]) => left > 0 && left * 5 <= all;
 
 /** Whoever has a vehicle's gun. */
 export type Mount = SightsState & { readonly id: number };
@@ -24,7 +34,10 @@ export function needs({ ride, vehicles }: Pick<MissionState, 'ride' | 'vehicles'
   const car = vehicles?.find(({ id }) => id === ride?.id);
   if (!ride || !called(ride) || ride.chair !== 'wheel' || !car?.roam) return { mend: false, recover: false };
   const bent = car.roam.sides.some((side) => side > 0.02);
-  return { mend: bent && Math.abs(car.speed) < 3, recover: car.roam.tipped || ride.stuck >= 2 };
+  return {
+    mend: bent && (car.frame === 'mastiff' ? Math.hypot(car.speed, car.slip) : Math.abs(car.speed)) < 3,
+    recover: car.roam.tipped || ride.stuck >= 2,
+  };
 }
 /** Whether the player drives it so. */
 export const drives = (ride: RideState | undefined) => !!ride && called(ride) && ride.chair === 'wheel';

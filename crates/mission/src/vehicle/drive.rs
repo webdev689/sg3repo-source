@@ -110,9 +110,9 @@ struct Line {
     slick: f64,
 }
 
-const fn line(frame: Frame) -> Line {
-    match frame {
-        Frame::Panther => Line {
+const fn line(belts: bool) -> Line {
+    match belts {
+        false => Line {
             top: 24.15,
             back: 8.45,
             gears: [0., 7.4, 13.6, 19.6, 24.1],
@@ -123,7 +123,7 @@ const fn line(frame: Frame) -> Line {
             soft: [0.81, 0.038],
             slick: 0.22,
         },
-        Frame::Meerkat => Line {
+        true => Line {
             top: 11.2,
             back: 4.4,
             gears: [0., 3.1, 5.8, 8.5, 11.1],
@@ -229,7 +229,8 @@ impl Vehicle {
 
     /// The driveline: its gears, its torque and what holds it back. The speed after `dt`.
     fn power(&mut self, pedal: f64, brake: bool, feel: &Feel, dt: f64) -> f64 {
-        let (line, belts, roams) = (line(self.frame), self.frame == Frame::Meerkat, self.roam.is_some());
+        let (belts, roams) = (self.frame == Frame::Meerkat, self.roam.is_some());
+        let line = line(belts);
         let (rough, load) = (feel.rough, min(1., feel.contact * 1.55));
         let light = if self.racked() { LIGHTER } else { 1. };
         let motion = &mut self.motion;
@@ -311,9 +312,69 @@ impl Vehicle {
         clamp(next, -12., line.quick)
     }
 
+    /// The Mastiff's hips follow the gun, leaving enough free travel for small corrections with both feet planted.
+    /// The pilot can cross the line of fire or go into reverse without having to turn the machine round.
+    fn stride(&mut self, controls: Controls, feel: &Feel, dt: f64) -> Step {
+        let motion = &mut self.motion;
+        let [power, brakes, steering] = feel.left;
+        let drive = if controls.brake || !self.running { 0. } else { 1. };
+        let (ahead, side) = (controls.throttle * drive, controls.steer * drive);
+        let push = hypot(&[ahead, side]);
+        let speed = if feel.hand { 10. } else { 6.5 };
+        let rise = (libm::sin(feel.grade.along) * ahead + libm::sin(feel.grade.across) * side) / max(1., push);
+        let stride = speed * power * (1. - 0.13 * feel.rough - 0.36 * max(0., rise)) / max(1., push);
+        // A single limit on a leg's push keeps diagonals honest. On a fall the machine carries its momentum.
+        let (now, lat) = (motion.speed, motion.slip);
+        let want = [ahead * stride - now, side * stride - lat];
+        let grip = min(1., feel.contact * 2.);
+        let pull = if controls.brake {
+            30. * brakes
+        } else if push == 0. {
+            19. * brakes
+        } else {
+            14. * power
+        };
+        let gain = min(1., pull * grip * dt / max(1e-9, hypot(&want)));
+        let [along, across] = want.map(|delta| delta * gain);
+        let (forward, right) = (now + along, lat + across);
+        let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
+        let by = [(forward * sin + right * cos) * dt, (right * sin - forward * cos) * dt];
+
+        let off = angle(self.turret.yaw - self.yaw);
+        let free = if controls.brake {
+            0.82
+        } else if push == 0. {
+            0.38
+        } else {
+            0.035
+        };
+        let turn = clamp((off - clamp(off, -free, free)) * 6., -2.6, 2.6) * steering * grip;
+        motion.yaw_rate = approach(motion.yaw_rate, turn, 12. * dt);
+        let turn = motion.yaw_rate * dt;
+        // Keep the velocity fixed in the world when the legs pivot beneath a stabilised gun.
+        let (sin, cos) = (libm::sin(turn), libm::cos(turn));
+        motion.speed = forward * cos + right * sin;
+        motion.slip = right * cos - forward * sin;
+        motion.throttle = ahead;
+        motion.steer = side;
+        motion.braking = approach(motion.braking, if controls.brake { 1. } else { 0. }, 5. * dt);
+        motion.gear = if forward < -0.1 {
+            -1
+        } else if feel.hand && push > 0. {
+            2
+        } else {
+            1
+        };
+        motion.rpm = follow(motion.rpm, min(1., 0.14 + hypot(&[forward, right]) * 0.086), 10., dt);
+        Step { by, turn, felt: [along / dt, across / dt] }
+    }
+
     /// A step of its driving: its speed, its slide and its turn after it, and how far those took it. Whoever asks puts
     /// it there.
     pub(super) fn advance(&mut self, controls: Controls, feel: &Feel, dt: f64) -> Step {
+        if self.frame == Frame::Mastiff {
+            return self.stride(controls, feel, dt);
+        }
         let (now, lat) = (self.motion.speed, self.motion.slip);
         let pace = now.abs();
         let (belts, roams) = (self.frame == Frame::Meerkat, self.roam.is_some());

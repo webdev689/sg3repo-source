@@ -20,14 +20,15 @@ import { strikeLabel, throwEnabled } from './gear.ts';
 import { clamp, pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { carriedHeavy, isHeavy } from '../../rules/ordnance.ts';
+import { MASTIFF_RECHARGE } from '../../rules/vehicles.ts';
 import type { Run } from '../run.ts';
 
 /** A button: its label, centre, radius, and the key it presses. */
 export type Button = [string, number, number, number, string];
 
 /** Whether the Ordnance Pack has a refill the weapon in hand can take. */
-export const canRefill = ({ gun, heavy, ammo, blade }: Pick<Run, 'gun' | 'heavy' | 'ammo' | 'blade'>) =>
-  isHeavy(gun) && !blade?.drawn && !!heavy?.pack && ((heavy.spares ?? 0) < (heavy.belt ?? 2) || ammo[gun] === 0);
+export const canRefill = ({ gun, heavy, blade }: Pick<Run, 'gun' | 'heavy' | 'blade'>) =>
+  isHeavy(gun) && !blade?.drawn && !!heavy?.pack && (heavy.spares ?? 0) < (heavy.belt ?? 2);
 /** Whether the player is in a vehicle somebody else drives. */
 export const drivenFor = (state: Parameters<typeof mountOf>[0]) => {
   const mount = mountOf(state);
@@ -39,7 +40,9 @@ function seatButtons(mount: Seat): Button[] {
   if (gunned(mount)) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']);
   if (mount.chair !== 'wheel') return arr;
   const { mend, recover } = needs(run);
-  arr.push(['BRAKE', 609, 302, 25, 'brake'], ['SLIDE', 639, 357, 22, 'slide']);
+  const walks = run.vehicles?.find(({ id }) => id === mount.id)?.frame === 'mastiff';
+  arr.push([walks ? 'BRACE' : 'BRAKE', 609, 302, 25, 'brake'], [walks ? 'RUN' : 'SLIDE', 639, 357, 22, 'slide']);
+  if (walks) arr.push(['BOOST', 552, 344, 27, ' ']);
   if (!gunned(mount)) arr.push(['BACK', 689, 302, 25, 'back']);
   if (recover) arr.push(['STUCK', 564, 240, 24, 'r']);
   else if (mend) arr.push(['FIX', 564, 240, 24, 'mend']);
@@ -127,6 +130,7 @@ export function coordinates(
 export function touchHud() {
   const phase = rescueStep(run);
   const disk = (x: number, y: number, r: number, t: string) => {
+    const jet = t === 'BOOST' && run.ride ? (run.vehicles?.find(({ id }) => id === run.ride!.id)?.roam?.jet ?? 0) : 0;
     const ready =
       (t === 'CAST' && run.ordnance === 'ready') ||
       (t === 'USE' &&
@@ -138,13 +142,20 @@ export function touchHud() {
           !!missionOf(run)?.use ||
           !!run.squad?.aid)) ||
       (t === 'THROW' && run.rack?.broken === -1);
-    ctx.fillStyle = t === 'BOOST' ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
-    ctx.strokeStyle = t === 'BOOST' ? boostTint : ready ? '#79f2d6' : '#c2d7cdad';
+    ctx.fillStyle = t === 'BOOST' && !jet ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
+    ctx.strokeStyle = t === 'BOOST' && !jet ? boostTint : ready ? '#79f2d6' : '#c2d7cdad';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, pi * 2);
     ctx.fill();
     ctx.stroke();
+    if (jet) {
+      ctx.strokeStyle = boostTint;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, r - 2, -pi / 2, -pi / 2 + 2 * pi * clamp(1 - jet / MASTIFF_RECHARGE));
+      ctx.stroke();
+    }
     if (t) text(t, x, y + 3.5, 10.5, white, 'center', 'Space');
   };
   if (run.squad?.fall || drivenFor(run) ? false : !phase || rescueCanMove(phase)) {

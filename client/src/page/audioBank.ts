@@ -1,6 +1,7 @@
 // The game's sound bank. Files are addressed by hash, onsets by simulation event.
 import { passage, together } from './passage.ts';
 import { clockedBuffer } from './clockedBuffer.ts';
+import { mastiffSounds } from './mastiffSound.ts';
 import { flickerSounds } from './flickerSound.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
@@ -140,7 +141,7 @@ export class AudioBank {
   private readonly decoded = new Map<string, Promise<AudioBuffer>>();
   private readonly samples = new Map<string, Sample>();
   private assembling: Promise<Sample> | undefined;
-  private flicker: Promise<void> | undefined;
+  private readonly sheets = new Map<ArtName, Promise<void>>();
   private formation: Promise<Sample | undefined> | undefined;
 
   constructor(audio: Decoder, load: LoadAudio, recover = false) {
@@ -256,16 +257,24 @@ export class AudioBank {
   async buffer(id: string): Promise<Sample | undefined> {
     const sample = this.peek(id);
     if (sample && !sample.partial) return sample;
-    if (id.startsWith('orbit.flicker')) {
-      // One sheet for the whole encounter. Share the pending fetch and publish only complete takes.
-      this.flicker ??= retryAudio(async () => {
-        const calls = flickerSounds(this.audio, await this.load('mission/flicker/voice'));
-        for (const [key, call] of calls) this.samples.set(key, call);
-      }, this.recover).catch((error: unknown) => {
-        this.flicker = undefined;
-        throw error;
-      });
-      await this.flicker;
+    const mech = id.startsWith('mastiff.');
+    if (mech || id.startsWith('orbit.flicker')) {
+      const name = mech ? 'mission/mastiff/voice' : 'mission/flicker/voice';
+      const unpack = mech ? mastiffSounds : flickerSounds;
+      // The entire sheet is one request. Concurrent takes wait on the same retry and publish together.
+      if (!this.sheets.has(name)) {
+        this.sheets.set(
+          name,
+          retryAudio(async () => {
+            const calls = unpack(this.audio, await this.load(name));
+            for (const [key, call] of calls) this.samples.set(key, call);
+          }, this.recover).catch((error: unknown) => {
+            this.sheets.delete(name);
+            throw error;
+          }),
+        );
+      }
+      await this.sheets.get(name);
       return this.peek(id);
     }
     if (id === 'orbit.panthers') {

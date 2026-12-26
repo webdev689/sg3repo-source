@@ -256,6 +256,55 @@ test('a strike one commander calls is seen at work by the others, as another’s
   assert.deepEqual([seen(ada), seen(ben)], [[[7, false]], [[7, true]]]);
 });
 
+test('both Fletcher racks share a turn only for the commander who called the jet', async () => {
+  const jet = (file: object) => bringing(file, 'strafe', 'artillery', 'supply', 'boost');
+  const file = jet(FILES.ada);
+  file.intro.ordnance['strafe'] = 4;
+  const { ada, ben, pass } = await together({ ada: file, ben: jet(FILES.ben) });
+  pass(4);
+  let calls = 0;
+  pass(3, (page) => (page === ada && calls++ < 2 ? { acts: calls === 1 ? [{ call: 'strafe' }] : ['ordnance'] } : {}));
+  const [gun, bomb] = ada.state().brought;
+  const perks = perksOf(WAR, ['Jovian']);
+  const extra = Number(perks.includes('storm'));
+  const turn = 12 * (perks.includes('frost') ? 0.9 : 1);
+  assert.ok(gun && bomb && Math.abs(gun.wait + 3 - turn) < 0.15);
+  assert.deepEqual([gun.left, bomb.left, bomb.wait, bomb.ready], [3 + extra, 1 + extra, gun.wait, false]);
+  const racks = ben
+    .state()
+    .brought.slice(0, 2)
+    .map(({ left, wait, ready }) => [left, wait, ready]);
+  assert.deepEqual(racks, [
+    [3 + extra, 0, true],
+    [1 + extra, 0, true],
+  ]);
+});
+
+test('a squadmate pilots the Mastiff with its caller’s ammunition, in the one seat both see', async () => {
+  const file = bringing(FILES.ada, 'mastiff', 'supply', 'artillery', 'boost');
+  file.intro.ordnance['mastiff'] = 3;
+  const { ada, ben, pass } = await together({ ada: file });
+  pass(4);
+  let calls = 0;
+  pass(6, (page) => (page === ada && calls++ < 2 ? { acts: calls === 1 ? [{ call: 'mastiff' }] : ['ordnance'] } : {}));
+  for (const page of [ada, ben]) {
+    const car = page.state().vehicles?.[0];
+    assert.deepEqual([car?.frame, car?.roam?.arms, car?.roam?.crew], ['mastiff', 'machine', 0]);
+  }
+  pass(8, (page) => {
+    if (page !== ben) return {};
+    const { p, ride, vehicles: [car] = [] } = ben.state();
+    if (ride) return {};
+    return { look: [Math.atan2(car!.x - p.x, p.z - car!.z), 0], z: 1, interact: true };
+  });
+  assert.deepEqual(ben.state().ride?.rounds, [360, 360]);
+  for (const page of [ada, ben]) assert.equal(page.state().vehicles?.[0]?.roam?.crew, 1);
+  pass(0.5, (page) => ({ fire: page === ben }));
+  const [left, capacity] = ben.state().ride!.rounds!;
+  assert.equal(capacity, 360);
+  assert.ok(left !== undefined && left >= 0 && left < capacity);
+});
+
 test('a rack holds what its caller’s rank gives, and one who was away as it was used finds the same on it', async () => {
   const file = bringing(FILES.ada, 'pantherSupply', 'supply', 'artillery', 'boost');
   file.intro.ordnance['pantherSupply'] = 3;

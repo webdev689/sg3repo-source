@@ -70,6 +70,27 @@ const fn set(frame: Frame) -> Set {
             ramps: &[],
             belly: [0.7, 0.32],
         },
+        // Toe and heel on each side support the waist. A long stroke lets a leg step up while the other reaches
+        // down, and the torso's levellers take the excess lean out of the sights.
+        Frame::Mastiff => Set {
+            across: 0.82,
+            rows: &[0.58, -0.58],
+            droop: 0.62,
+            stops: [0.56; 2],
+            engages: 0.35,
+            braces: 0.5,
+            arms: |[across, ahead]| [ahead * 1.85, across * 1.22],
+            rocks: [[0.55, -7., 7., -0.66], [0.48, -6., 6., -0.7]],
+            rates: [1.25; 2],
+            tilts: [0.22, 0.18],
+            passes: 6,
+            stiff: 4.6,
+            few: 2,
+            climbs: [1.15, 0.82],
+            treads: &[[0., 0., 0.], [0., -0.21, 0.04], [0., 0.21, 0.04]],
+            ramps: &[[0.32, 0., 0.12]],
+            belly: [0.85, 0.32],
+        },
         // Its hull is its trial's, made larger, so its weight sits on arms as much longer and it rocks as it did.
         Frame::Meerkat => Set {
             across: 0.86 * LARGE,

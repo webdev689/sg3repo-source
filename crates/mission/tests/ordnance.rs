@@ -29,9 +29,9 @@ fn standing(rig: &Rig, id: u32) -> bool {
     rig.run.host.iter().any(|foe| foe.id == id && foe.hp > 0.)
 }
 #[test]
-fn each_piece_waits_as_long_as_helldivers_has_it_wait() {
+fn each_orbital_obeys_its_own_field_cooldown_and_beams_run_out() {
     let mut rig = deployed(&[], [BARRAGE, WALKING, RAILCANNON, BEAM]);
-    for (piece, seconds) in [(BARRAGE, 240.), (WALKING, 240.), (RAILCANNON, 180.)] {
+    for (piece, seconds) in [(BARRAGE, 240.), (WALKING, 210.), (RAILCANNON, 150.)] {
         assert!(call(&mut rig, piece));
         let thrown = rig.run.t;
         wait(&mut rig, 2.);
@@ -73,18 +73,20 @@ fn storm_worlds_send_one_more_of_whatever_runs_out_and_frost_worlds_shorten_ever
 #[test]
 fn the_jet_rearms_once_nothing_is_left_or_when_it_is_sent_away() {
     let mut rig = deployed(&[], [ARTILLERY, STRAFE, 2, 3]);
-    for _ in 0..4 {
+    for _ in 0..3 {
         assert!(call(&mut rig, STRAFE));
         wait(&mut rig, 2.);
         rig.run.t += 15.;
     }
-    // Four passes are gone and the bomb is left. Asking for a fifth sends the jet away, bomb and all.
+    // Three passes are gone and the bomb is left. Asking for a fourth sends the jet away, bomb and all.
     let away = rig.run.t;
     assert!(!call(&mut rig, STRAFE) && !call(&mut rig, ARTILLERY));
     rig.run.t = away + REARM + 0.1;
     assert!(call(&mut rig, ARTILLERY));
     wait(&mut rig, 2.);
-    for _ in 0..4 {
+    assert!(!call(&mut rig, STRAFE), "the jet is turning after the bomb");
+    rig.run.t += 15.;
+    for _ in 0..3 {
         assert!(call(&mut rig, STRAFE));
         wait(&mut rig, 2.);
         assert!(!call(&mut rig, STRAFE));
@@ -95,6 +97,8 @@ fn the_jet_rearms_once_nothing_is_left_or_when_it_is_sent_away() {
     rig.run.t += REARM - 17.;
     assert!(call(&mut rig, ARTILLERY));
     wait(&mut rig, 2.);
+    assert!(!call(&mut rig, STRAFE));
+    rig.run.t += 15.;
     assert!(call(&mut rig, STRAFE));
 }
 
@@ -273,6 +277,10 @@ fn a_mission_with_strikes_in_it_steps_the_same_twice() {
         }
         let mut seen = Vec::new();
         for piece in [STRAFE, BEAM, ARTILLERY, WALKING] {
+            if piece == ARTILLERY {
+                assert!(!call(&mut rig, piece), "the gun run still has the jet");
+                wait(&mut rig, 12.);
+            }
             assert!(call(&mut rig, piece));
             for _ in 0..ticks(1.6) {
                 rig.run.tick(&Input { held: Held { x: 0.4, ..IDLE }, ..Input::default() });
@@ -300,4 +308,47 @@ fn a_shell_ends_a_nest_where_it_stands_and_the_railcannon_leaves_it_be() {
     let dead = find(&rig);
     assert!(dead.hp <= 0. && dead.ordeal.toss.is_none() && dead.ordeal.gone.is_none(), "{dead:?}");
     assert_eq!((dead.x, dead.z), (1., 20.));
+}
+
+#[test]
+fn mixed_ranks_pay_for_the_racks_used_and_share_the_aircraft() {
+    // A rank 4 bomb must not shorten the rank 1 guns' service, whether dropped or still aboard.
+    for bombing in [false, true] {
+        let mut rig = deployed(&[], [ARTILLERY, STRAFE, 1, 2]);
+        rig.run.support.calls.ranks[ARTILLERY as usize - 1] = 4;
+        if bombing {
+            for _ in 0..2 {
+                assert!(call(&mut rig, ARTILLERY));
+                wait(&mut rig, 2.);
+                assert!(!call(&mut rig, STRAFE));
+                rig.run.t += 14.;
+            }
+        }
+        for _ in 0..3 {
+            assert!(call(&mut rig, STRAFE));
+            wait(&mut rig, 2.);
+            rig.run.t += 14.;
+        }
+        if !bombing {
+            assert!(!call(&mut rig, STRAFE)); // Manually rearm the empty gun rack.
+        }
+        let return_at = rig.run.t + 150. - if bombing { 16. } else { 0. };
+        rig.run.t = return_at - 0.2;
+        assert!(!call(&mut rig, ARTILLERY));
+        rig.run.t = return_at + 0.2;
+        assert!(call(&mut rig, ARTILLERY));
+    }
+    // Leaving the slower rack untouched doesn't take away the purchased faster bomb service.
+    let mut rig = deployed(&[], [ARTILLERY, STRAFE, 1, 2]);
+    rig.run.support.calls.ranks[ARTILLERY as usize - 1] = 4;
+    for _ in 0..2 {
+        assert!(call(&mut rig, ARTILLERY));
+        wait(&mut rig, 2.);
+        rig.run.t += 14.;
+    }
+    assert!(!call(&mut rig, ARTILLERY));
+    rig.run.t += 119.;
+    assert!(!call(&mut rig, STRAFE));
+    rig.run.t += 2.;
+    assert!(call(&mut rig, STRAFE));
 }

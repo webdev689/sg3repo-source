@@ -15,10 +15,11 @@ const MOST: f64 = 1.31;
 
 /// How far behind, beside and over the hull it hangs, from the hip and down the sights; the room behind that is
 /// enough, and the room under which it comes back over the roof.
-const fn hangs(frame: Frame) -> ([[f64; 2]; 3], [f64; 2]) {
+pub(super) const fn hangs(frame: Frame) -> ([[f64; 2]; 3], [f64; 2]) {
     const SIZE: f64 = MEERKAT_SCALE;
     match frame {
         Frame::Panther => ([[7.2, 4.9], [0.8, 1.3], [3.15, 3.25]], [3.9, 1.2]),
+        Frame::Mastiff => ([[9.5, 5.4], [1.45, 2.05], [5.25, 5.1]], [4.3, 1.6]),
         Frame::Meerkat => (
             [[6.9 * SIZE, 4.5 * SIZE], [0.55 * SIZE, 1.15 * SIZE], [2.42 * SIZE, 2.62 * SIZE]],
             [3.6 * SIZE, 1.2 * SIZE],

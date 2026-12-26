@@ -13,7 +13,11 @@ export function seatIn(run: FieldRun): Seat | undefined {
   const mount = mountOf(run);
   return mount && called(mount) ? mount : undefined;
 }
-/** The pad's button to get out: Y, as A is the brake. */
+/** Whether the wheel controls a walker's legs. Only this seat can jump. */
+export const pilotsMastiff = (run: FieldRun | null, seat: Seat | undefined) =>
+  seat?.chair === 'wheel' && run?.vehicles?.find(({ id }) => id === seat.id)?.frame === 'mastiff';
+
+/** The pad's button to get out: Y, as A brakes or boosts. */
 export const SEAT_OUT = 3;
 
 const SEATS = { g: ['gun', 'seatGun'], j: ['left', 'seatLeft'], k: ['right', 'seatRight'] } as const;
@@ -35,7 +39,7 @@ export function seatKeys(shell: Shell, seat: Seat, input: Held): void {
   const down = (key: string) => shell.pressed.has(key);
   if (gunned(seat)) input.aim ||= down(seat.chair === 'wheel' ? 'q' : 'z');
   if (!drives(seat)) return;
-  input.brake = down(' ');
+  input.brake = down(pilotsMastiff(shell.run, seat) ? 'c' : ' ');
   input.mend = down('x');
 }
 
@@ -55,8 +59,10 @@ export function seatPad(shell: Shell, seat: Seat, pad: Pad, input: Held): boolea
     input.x += axis(0);
     // A car's pedals are its triggers. The tank's fire its gun, so its stick is both.
     input.z += gunned(seat) ? -axis(1) : Number(held(7) && !shell.waitForTrigger) - Number(held(6));
-    input.brake ||= held(0);
-    input.sprint ||= held(2);
+    const walks = pilotsMastiff(shell.run, seat);
+    if (walks && tap(0)) shell.act('jump');
+    input.brake ||= held(walks ? 1 : 0);
+    input.sprint ||= held(2) || (walks && held(10));
     input.mend ||= held(gunned(seat) ? 4 : 5);
     if (tap(11)) shell.act('reload');
   }

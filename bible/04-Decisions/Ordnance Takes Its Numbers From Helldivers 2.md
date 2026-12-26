@@ -47,6 +47,8 @@ them.
 
 Each vessel counts its own, as the Game Design has it: one player's call never starts another's wait.
 
+The figures a mission uses since December 26 are ChatGPT's, sent over by the owner, and stand in [[Ordnance]].
+
 ## Where a piece differs
 
 - **Vehicles.** All of them take the walkers' limits. Helldivers 2's car and tank have none on their number, and wait 8

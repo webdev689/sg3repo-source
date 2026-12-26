@@ -246,7 +246,7 @@ impl Run {
     /// What is under a body whose soles are at `feet`. Only a mission's own ground has solids to walk beneath.
     pub(crate) fn support_from(&self, x: f64, z: f64, feet: f64) -> f64 {
         if let Some(land) = &self.land {
-            let hull = self.hull_at(x, z, RADIUS);
+            let hull = self.hull_at(x, z, RADIUS, feet);
             let top = land.top(x, z, RADIUS, feet + BODY);
             return if hull > 0. { max(top, land.height(x, z) + hull) } else { top };
         }
@@ -254,7 +254,7 @@ impl Run {
         for (dx, dz) in STANCE {
             highest = max(highest, self.cover_at(x + dx, z + dz));
         }
-        max(highest, self.hull_at(x, z, RADIUS))
+        max(highest, self.hull_at(x, z, RADIUS, feet))
     }
 
     /// One boot can still rest on the lip while the centre of the stance is over open ground.

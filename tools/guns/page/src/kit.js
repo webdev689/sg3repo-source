@@ -1,0 +1,62 @@
+// Every gun's slots. Each choice names the pictures it lays on the gun; the camera and the depth do the rest, so any
+// sight goes with any grip. The first choice of each slot is the M16 as the owner approved it.
+const KIT = {
+  sight: [
+    { name: 'Iron sight', parts: ['iron'], aim: 'iron' },
+    { name: 'Red dot', parts: ['rail', 'dot'], aim: 'dot', zoom: 1.01 },
+    { name: 'Optic', parts: ['rail', 'optic'], aim: 'optic', zoom: 2 },
+  ],
+  barrel: [
+    { name: 'Basic', parts: [], fire: 'star' },
+    { name: 'Silencer', parts: ['silencer'], quiet: true, fire: 'none' },
+    { name: 'Muzzle brake', parts: ['brake'], fire: 'sides' },
+  ],
+  grip: [
+    { name: 'No grip', parts: [], hold: 'guard' },
+    { name: 'Long grip', does: 'less recoil', kick: 0.75, parts: ['long'], hold: 'long' },
+    { name: 'Laser sight', does: 'more range', parts: ['laser'], hold: 'guard', lens: [-0.0278, 0.021, 0.31] },
+  ],
+  mag: [
+    { name: 'Basic', part: 'mag basic' },
+    { name: 'Extended', does: 'more rounds', part: 'mag extended' },
+    { name: 'Light', does: 'faster reload', part: 'mag light' },
+  ],
+};
+const LENS = 5,
+  CELLS = 192 * 116;
+const blank = () => ({
+  own: new Uint8Array(CELLS),
+  k: new Uint8Array(CELLS),
+  s: new Uint8Array(CELLS),
+  z: new Float32Array(CELLS),
+  l: new Uint8Array(CELLS),
+});
+// Every sight but the gun's own iron one keeps the finish it came with, on the gun and aimed.
+const bought = (id) => id !== 'iron' && KIT.sight.some((s) => s.aim === id);
+// A packed picture, opened: stuff, tone, depth and light for each pixel, and whether it keeps its `own` finish.
+function open({ box: [X, Y, w, h], px }, own = 0) {
+  const b = atob(px),
+    c = (i) => b.charCodeAt(i),
+    g = blank();
+  for (let i = 0; i < w * h; i++) {
+    const j = (Y + ((i / w) | 0)) * 192 + X + (i % w);
+    g.k[j] = c(i * 4) & 15;
+    g.s[j] = c(i * 4) >> 4;
+    g.z[j] = (c(i * 4 + 1) | (c(i * 4 + 2) << 8)) / 3e4;
+    g.l[j] = c(i * 4 + 3);
+    g.own[j] = own;
+  }
+  return g;
+}
+// Parts laid together: the nearest wins, and clear glass never hides what stands behind it.
+function join(parts) {
+  if (parts.length === 1) return parts[0];
+  const g = blank();
+  for (const p of parts)
+    for (let i = 0; i < CELLS; i++) {
+      if (!p.z[i] || (g.z[i] && (p.k[i] === LENS || (g.k[i] !== LENS && p.z[i] > g.z[i])))) continue;
+      for (const a in g) g[a][i] = p[a][i];
+    }
+  return g;
+}
+if (typeof module !== 'undefined') module.exports = { KIT, open, join, bought };

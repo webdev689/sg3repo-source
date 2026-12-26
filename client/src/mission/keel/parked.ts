@@ -6,6 +6,8 @@ import { hubs } from '../field/pantherDrive.ts';
 import { mountMeerkat, PAINT } from '../field/meerkatRig.ts';
 import { type Drawer, LAMP, turn } from '../field/pantherRig.ts';
 import type { Point } from '../render/g.ts';
+import { mountMastiff } from '../vehicles/mastiffRig.ts';
+import { falling } from '../vehicles/rounds.ts';
 import { loadMotors, motors } from '../vehicles/motorPool.ts';
 import { mountPanther } from '../vehicles/pantherMount.ts';
 import { supplyRack } from '../vehicles/supplyRack.ts';
@@ -65,7 +67,7 @@ export function still(draw: (pen: Drawer) => void): ArrayBuffer {
 
 /** The vehicles of `hangar` (`hangarOf`) on their lifts. */
 export function park(hangar: number, rigs = motors): Parts {
-  const { panther, meerkat } = parkedIn(hangar);
+  const { panther, meerkat, mastiff } = parkedIn(hangar);
   const rest = { y: LIFT.y, z: LIFT.z, yaw: Math.PI, pitch: 0, roll: 0 };
   const buffer = still((pen) => {
     if (panther)
@@ -79,6 +81,21 @@ export function park(hangar: number, rigs = motors): Parts {
         (index) => ({ x: LIFT.x - hubs[index]![1], z: LIFT.z - hubs[index]![2], steer: 0, travel: 0 }),
         () => LIFT.y,
       );
+    if (mastiff) {
+      // Stand clear of the hoist at z=29.29, with the barrel below the transfer beam.
+      const base: Point = [panther ? -LIFT.x : LIFT.x, LIFT.y, LIFT.z - 1.19];
+      const frame = falling({ frame: 'mastiff', side: null }, base, rest.yaw, 0);
+      const car = { ...frame, turret: { ...frame.turret, pitch: -0.33 } };
+      mountMastiff(pen, car, () => LIFT.y, {
+        age: -1,
+        kick: 0,
+        tint: [1, 1, 1],
+        lid: 0,
+        airborne: false,
+        fine: true,
+        texture: rigs.panther.hull.texture,
+      });
+    }
     if (meerkat)
       mountMeerkat(pen, rigs.meerkat, {
         ...rest,
