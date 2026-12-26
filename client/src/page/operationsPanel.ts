@@ -1,6 +1,7 @@
 // The vessel's large screen as markup: its frame, its three lists and what each choice in them shows. What it sells
 // and for how much is `platform/vesselModules.ts` and `platform/ordnance.ts`; the rules hold the same and decide.
 import type { commandFunds } from '../../../shared/crew/commandRecord.ts';
+import { EMBLEM_HEIGHT, EMBLEM_WIDTH } from '../platform/ordnanceEmblems.ts';
 import { artAt } from '../platform/art.ts';
 import { interiorOf } from '../platform/interiors.ts';
 import { liveryOf, patternOf } from '../platform/liveries.ts';
@@ -65,7 +66,7 @@ export function ordnanceOffer({ modules: fitted, ordnance: bought, bank }: Opera
 type Mark = 'done' | 'open' | 'locked';
 
 export const ordnanceBadge = (id: string): string =>
-  `<canvas class="opIcon" aria-hidden="true" width="18" height="16" data-icon="${id}"></canvas>`;
+  `<canvas class="opIcon" aria-hidden="true" width="${EMBLEM_WIDTH}" height="${EMBLEM_HEIGHT}" data-icon="${id}"></canvas>`;
 
 const row = (data: string, name: string, note: string, mark: Mark, picked: boolean, before = ''): string =>
   `<button type="button" class="opRow" ${data} data-mark="${mark}" aria-pressed="${picked}">${before}<b>${name}</b>` +
@@ -115,8 +116,8 @@ export function ordnanceList(menu: OperationsMenu, picked: Picked): string {
 /** The vessel's name, its paint and the color and texture of its inside, to change. */
 export const vesselForm = `<form id="registry" autocomplete="off" novalidate>${registryFields}${interiorFields}</form>`;
 
-const named = (over: string, name: string, about: string): string =>
-  `<div class="opName"><h4>${over}</h4><h2>${name}</h2><p>${about}</p></div>`;
+const named = (over: string, name: string, about: string, badge = ''): string =>
+  `<div class="opName">${badge}<h4>${over}</h4><h2>${name}</h2><p>${about}</p></div>`;
 const box = (name: string, inside: string): string => `<section><h4>${name}</h4>${inside}</section>`;
 const chips = (pieces: readonly Ordnance[], rank?: (piece: Ordnance) => string): string =>
   `<ul class="opChips">${pieces.map((piece) => `<li>${ordnanceBadge(piece.id)}<span>${piece.name}</span>${rank ? `<b>${rank(piece)}</b>` : ''}</li>`).join('')}</ul>`;
@@ -164,7 +165,7 @@ const parts = ({ wait, calls, passes, rearm, more = '' }: Rank): string[] =>
     ...more.split(', '),
   ].filter(Boolean);
 /** All a rank gives, or what it adds to the one `before` it. */
-const gives = (rank: Rank, before?: Rank): string => {
+export const rankBenefits = (rank: Rank, before?: Rank): string => {
   const had = before ? parts(before) : [];
   const [first = '', ...rest] = parts(rank).filter((part) => !had.includes(part));
   return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(', ');
@@ -194,15 +195,15 @@ export function ordnanceDetail(menu: OperationsMenu, piece: Ordnance): string {
   const steps = ranks
     .map((each, index) => {
       const state = index < rank ? 'has' : index === rank ? 'next' : '';
-      return `<li data-rank="${state}"${index === rank - 1 ? ' aria-current="true"' : ''}><b>${index + 1}</b><span>${gives(each, ranks[index - 1])}</span></li>`;
+      return `<li title="Rank ${index + 1} · ${rankBenefits(each)}" data-rank="${state}"${index === rank - 1 ? ' aria-current="true"' : ''}><b>${index + 1}</b><span>${rankBenefits(each, ranks[index - 1])}</span></li>`;
     })
     .join('');
   const next =
     rank < ranks.length
-      ? `<p><b>${gives(ranks[rank]!)}</b></p>${needs(menu, kind.module, rank)}`
+      ? `<p><b>${rankBenefits(ranks[rank]!)}</b></p>${needs(menu, kind.module, rank)}`
       : '<p>You have every rank.</p>';
   return (
-    named(kind.name, name, about) +
+    named(kind.name, name, about, ordnanceBadge(piece.id)) +
     `<div class="opTwo">${box('Ranks', `<ol class="opRanks">${steps}</ol>`)}${box(rank < ranks.length ? `Rank ${rank + 1}` : 'Next rank', next)}</div>` +
     places(menu, piece) +
     buying(ordnanceOffer(menu, piece), keycap('Enter', 'A'))
@@ -249,7 +250,6 @@ export function ordnancePicture({ id }: Ordnance): string {
   const gun = ['flamethrower', 'lobber'].indexOf(id);
   if (gun >= 0)
     return `<i class="pGun" style="background:url(${artAt('mission/ordnance/icons')}) 0 ${gun * 100}% / 100% 200%"></i>`;
-  if (id === 'supply') return `<i class="opCrate">${lootIcon({ kind: 'ammo', tier: 0 })}</i>`;
   return ordnanceBadge(id);
 }
 

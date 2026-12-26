@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import type { Run } from '../run.ts';
 import { edges, REF_SCREEN } from './screen.ts';
 import { guns } from '../arms/guns.ts';
+import { C, painter } from '../arms/painter.ts';
+import { ordnance, ordnanceIcon, pieceOf } from '../../platform/ordnance.ts';
 import { drawOrbitals, orbitalHit, orbitalLayout, orbitalSlots, orbitalStatus } from './quickOrbitals.ts';
 
 function surface() {
@@ -123,4 +125,62 @@ test('a supply crate on mission ground can be replaced once its timer ends', () 
   assert.equal(orbitalStatus(field(0), 2), 'READY');
   run.support.selected = 2;
   assert.equal(orbitalStatus(field(0), 2), 'ARMED');
+});
+
+test('intro and field rows share the watch badge, position and live status tint before the weapon sheet loads', () => {
+  const edge = edges({ width: 862, height: 432, safe: [8, 17, 3, 0] });
+  const intro = { ...surface(), dead: 0 };
+  intro.support.available.fill(true);
+  const slots = Array.from({ length: ordnance.length + 1 }, (_, i) => i + 1);
+  for (const mode of ['keys', 'pad', 'touch'] as const)
+    for (const slot of slots)
+      for (const ready of [true, false]) {
+        const { id, tint } = pieceOf(slot)!;
+        // Only the intro has a Kinetic strike. Exercise its supplies and Boost pack in the same call.
+        const run = slot === 3 ? intro : { ...intro, brought: [{ id, slot, ready, wait: ready ? 0 : 12 }] };
+        intro.support.available.fill(ready);
+        const check = (state: typeof run) => {
+          const touch = mode === 'touch';
+          const set = orbitalSlots(state);
+          const { left, top, height, stride } = orbitalLayout(edge, touch, set);
+          const x = left + (touch ? 8 : 24);
+          const y = top + height + stride * set.indexOf(slot) + 2 + Math.floor((stride - 2) / 2) - 7;
+          const expected: unknown[] = [],
+            actual: unknown[] = [];
+          const pen = painter(
+            { rect: (...values) => expected.push(values), icon: () => assert.fail() },
+            { glyphs: {} },
+          );
+          ordnanceIcon(pen, id, x, y, ready ? tint : C.blue);
+          const ctx = {
+            save() {},
+            restore() {},
+            fillStyle: '',
+            fillRect(left: number, top: number, w: number, h: number) {
+              if (left >= x && left + w <= x + 16 && top >= y && top + h <= y + 14)
+                actual.push([left, top, w, h, this.fillStyle]);
+            },
+          };
+          drawOrbitals(
+            ctx as unknown as OffscreenCanvasRenderingContext2D,
+            { glyphs: {} },
+            state,
+            state.profile,
+            edge,
+            mode,
+            true,
+            undefined,
+          );
+          assert.ok(expected.length > 0, id);
+          assert.deepEqual(actual, expected, id);
+          for (const [column, row] of [
+            [x, y],
+            [x + 15, y + 13],
+          ] as const)
+            assert.equal(orbitalHit(state, edge, column, row, touch, true), slot);
+        };
+        check(run);
+        if (slot === 1) check({ ...intro, step: 'throw' });
+        if (slot === 2 || slot === 4) check(intro);
+      }
 });

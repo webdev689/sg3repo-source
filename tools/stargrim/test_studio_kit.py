@@ -233,6 +233,27 @@ class StudioTests(unittest.TestCase):
 
 
 class RelayPackTests(unittest.TestCase):
+    def test_ordnance_previews_stage_only_the_requested_films_from_their_pack(self):
+        rows = [row for row in art.table(art.TABLE.read_text(encoding="utf-8"))
+                if row[0].startswith("ordnance/film/")]
+        self.assertEqual(len(rows), 18)
+        films = [(key, path, sha(key.encode()), len(key)) for key, path, *_ in rows]
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder)
+            archive = cache / "clips.zip"
+            with ZipFile(archive, "w") as bundle:
+                for key, path, *_ in films:
+                    bundle.writestr(Path(path).name, key.encode())
+            with patch.object(art.intake, "locate", return_value={"ordnance-film": archive}) as locate, \
+                    patch.object(studio_kit, "cached", side_effect=AssertionError("Unexpected studio request")):
+                for i, subset in enumerate([films, films[-1:]]):
+                    target = cache / str(i)
+                    art.stage_files(subset, cache, target)
+                    self.assertEqual(set(locate.call_args.args[2]), {"ordnance-film"})
+                    self.assertEqual(art.check(subset, target), [])
+                    self.assertEqual({p.relative_to(target).as_posix() for p in target.rglob("*.webm")},
+                                     {row[1] for row in subset})
+
     def test_missing_animation_files_request_only_their_original_packs(self):
         expected = {
             "field": {"master"},
