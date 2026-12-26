@@ -182,13 +182,12 @@ with the Honorblade.
   gun at the hip and behind the glass and the post down the sights. `bake_scopes.py` clears the black painted around
   Rouge's and Longwatch's scopes. `bake_handle.py` levels Barrage's carrying handle, which sloped down toward the eye,
   with the level one of its own reload. In first person only the fitted sight's pages are decoded, from one file.
-  The third-person actors wait for a mission with a second player
-  ([[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility slot's pictures
+  The third-person actors are how a mission draws the rest of the squad (`squadWorld.ts`,
+  [[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility slot's pictures
   that fail are asked for again the same way.
 
 ## Limits
 
-- Not yet tried: two players in one room, the production bucket, a real device.
 - The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` on the `sg3-handoff-1` release
   ([[Checking the Stargrim Builds]]), and `Stargrim-Long-Gun-Hands-R1.zip` where the owner uploaded it, attached to
   that release's description: `ELSEWHERE` in `intake.py` names the address.

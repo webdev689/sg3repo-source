@@ -167,11 +167,8 @@ personal fire and their own support strikes. Service points follow the existing 
   Hold Interact in reach for three seconds. Release, leaving reach or a new helper breaks the hold.
   Only `Event::Revived` returns the teammate to play and spends one charge from the shared pool.
   With zero charges, carrying remains available for extraction under [[Game Design]].
-- **Future mission integration** needs the room to pair a standing helper with one casualty, check
-  the pickup distance after movement, validate set-down space, follow the carrier and place a dropped
-  teammate at the last legal point. Tick each casualty once, in stable order, against the same pool.
-  Send the pair's identities, position, action and age, and the available charges to the client.
-  The existing room only runs the scripted rescue. The field rules are covered in `crates/rules/tests/recovery.rs`.
+  `crates/rules/tests/recovery.rs` covers it. `squad/aid.rs` runs it for everyone on a mission
+  ([[Operations]], [[The Shared Mission]]), and the intro's rescue is scripted.
 - **Shared presentation** takes the teammate's name, the pickup or landing point, floor height and
   action age. Use the same paired rig and carry camera in every mission. During a revive the view
   stays in the helper's eyes, with the hold bar alone.
@@ -214,7 +211,8 @@ personal fire and their own support strikes. Service points follow the existing 
   the next tenth of a second. An amber lightning bolt beside LOW means the soldier lacks
   stamina for the jump and boost, or for the boost alone in midair (`scene/boostGauge.ts`).
 - **The armed soldier seen from outside** is how other players see an armed player
-  ([[The Armed Soldier Stays, for Other Players to See]]). Nothing draws it yet: no mission holds a second player.
+  ([[The Armed Soldier Stays, for Other Players to See]]). `squadWorld.ts` draws the rest of the squad with it on a
+  mission.
   It uses the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
   Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle
   coordinates. The room determines the shot. The player's head, skin and outfit
@@ -242,7 +240,7 @@ personal fire and their own support strikes. Service points follow the existing 
   close broadside, and the deck at the meeting and in orbit, drawn at the world's size under the 2D layer.
   The hull, passage, Operations and hangar use the original meshes from `tools/stargrim/derive_keel.py`.
   The command bay uses the round bridge from Conquest WebGPU 2.1. Its aft hatch opens into the existing
-  passage. The four transmat pads, by which a squad will go down to its mission
+  passage. The four transmat pads, by which a squad goes down to its mission
   ([[Soldiers Go Down by the Vessel's Transmat Pads]]), sit 4.75 m from the table under the window rafters,
   numbered 01 to 04 from port to starboard at −72°, −36°, +36° and +72° from the bow. The matching emitters sit above
   the scanner clearance. The center window stays open. The table sits at vessel z = −11.8 m. Its glass
@@ -485,8 +483,7 @@ to Arrivals. On a pad, hold Y. On touch, hold the destination button. Each trip 
 On first boarding the client sends one `boardVessel` act. The room mounts the orbit checkpoint only for a living,
 debriefed commander on a paused, cleared run saved at orbit outside practice. A refusal releases the scan.
 Repeat trips in the same visit keep the commander's place on the deck. See [[Location Skies]] for
-the position of the moon. The standalone Recruits v2 desk and its squad saves are review fixtures. Keep account
-and room authority in SG3 when connecting that desk. See [[Checking the Stargrim Builds]].
+the position of the moon, and [[Checking the Stargrim Builds]].
 
 ## Earlier comparison limits
 
@@ -494,7 +491,6 @@ and room authority in SG3 when connecting that desk. See [[Checking the Stargrim
   their pixels. The title and the crossing differ where the film plays in real time, the account screen where its
   words are Stargrim's own, and the survey by about a tick, its cause unchecked. The boss, the meeting and the orbit
   were not compared. Other shapes than 16∶9 have no reference to hold to: ChatGPT drew only 16∶9.
-- No part has been drawn on a real GPU; every check so far ran on Chromium's software WebGPU.
 - Where the Bulwark v3.3 differs from v3.3.1 outside its encounter, v3.3.1 stays: the gate opens 2.9 s after the
   death (v3.3 opens it at once). The boss's caption also comes from v3.3.1. The
   awakening ends on v3.3.1's page and the fight starts on v3.3's, in the same view: the body visibly changes there.
