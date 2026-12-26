@@ -45,7 +45,7 @@ struct Varyings {
 
 @vertex fn sky_corner(@builtin(vertex_index) id: u32) -> Varyings {
   let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));
-  return Varyings(vec4f(uv*2.-1.,.000001,1.),vec3f(0.),uv,vec3f(0.)${worn ? UNWORN : ''});
+  return Varyings(vec4f(uv*2.-1.,0.,1.),vec3f(0.),uv,vec3f(0.)${worn ? UNWORN : ''});
 }
 
 fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
@@ -209,7 +209,7 @@ struct Hung { @builtin(position) position: vec4f, @location(0) uv: vec2f, @locat
   let ahead=normalize(at); let across=normalize(cross(ahead,vec3f(0.,1.,0.)));
   let way=at+half*(across*corner.x+cross(across,ahead)*corner.y*.5);
   let far=dot(way,frame.F);
-  return Hung(vec4f(dot(way,frame.R)*frame.scale*.5625*frame.zoomX,dot(way,frame.U)*frame.scale*frame.zoomY,.000001*far,far),
+  return Hung(vec4f(dot(way,frame.R)*frame.scale*.5625*frame.zoomX,dot(way,frame.U)*frame.scale*frame.zoomY,0.,far),
     vec2f(corner.x,-corner.y)*.5+.5,way);
 }
 // The sky behind shows through it as the air between has its color, and it is never lost in a cloud or a storm.
