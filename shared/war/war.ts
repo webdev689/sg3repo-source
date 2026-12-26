@@ -1,10 +1,27 @@
-// The war for the galaxy, as one value that only two things change: an hour going by (`step`) and a mission that comes
-// home (`report`). Both answer a new war and touch nothing else, so the accounts keep it in one row and a test can run
-// a year of it. Who may land where, and for whom, is `cause.ts`; what a faction's planets give it, `perks.ts`.
+// The war for the galaxy changes as an hour goes by (`step`), a commander votes (`addVote`) or a mission comes home
+// (`report`). Each answers a new war and touches nothing else, so accounts keep it in one row and a test can run a
+// year of it. Who may land where, and for whom, is `cause.ts`; what a faction's planets give it, `perks.ts`.
 import type { Foundry } from '../armory.ts';
-import { FIRST_HOLDERS, hasGround, type Holder, HOLDERS, PLANETS, planetOf, REGIONS } from './galaxy.ts';
+import { type Council, closeCouncils, openCouncils, orderedAttack } from './council.ts';
+import { FIRST_HOLDERS, hasGround, type Holder, PLANETS, planetOf, REGIONS } from './galaxy.ts';
+import {
+  attackable,
+  beside,
+  control,
+  draws,
+  FACTIONS,
+  free,
+  GROUND,
+  holderOf,
+  holdings,
+  letterOf,
+  near,
+  occupied,
+  targets,
+} from './territory.ts';
 
-export const FACTIONS: readonly Foundry[] = ['Crimson', 'Jovian', 'Saturnian', 'Dorset'];
+export { type Control, control, FACTIONS, holderOf, holdings } from './territory.ts';
+
 export type Tally = Readonly<Record<Foundry, number>>;
 
 /** A region being fought over. */
@@ -53,6 +70,8 @@ export interface War {
   readonly vigor: number;
   /** The hour each faction last began an attack: the one that has waited longest is next. */
   readonly struck: Tally;
+  /** One public ballot per faction. Older saves acquire them on the next read. */
+  readonly councils?: Readonly<Record<Foundry, Council>>;
   /** The planet the Axis stands over, until which hour, and how many of its regions the Lattice has taken since. */
   readonly axis: { readonly planet: string; readonly until: number; readonly took: number } | null;
   readonly news: readonly News[];
@@ -118,8 +137,6 @@ const FREES = 72;
  *  one has more than the other, up to four of them. */
 const TIDE = 0.3;
 const UNEQUAL = 0.15;
-/** No faction is attacked in its last few regions. */
-const REFUGE = 8;
 /** A region's holders keep it once it is saved, if they did this share of the work. */
 const HOLDERS_SHARE = 0.2;
 /** Where an attack begins, by what the planet is to its defender: neither, theirs, or theirs entirely. */
@@ -127,47 +144,15 @@ const DUG_IN = { Contested: 0.5, Controlled: 0.44, Dominated: 0.38 };
 /** Influence a day past which there is another front of each kind. */
 const BUSIER: readonly number[] = [6000, 24_000];
 
-const letterOf = (holder: Holder): string => holder?.[0] ?? '-';
 const none = (): Tally => ({ Crimson: 0, Jovian: 0, Saturnian: 0, Dorset: 0 });
 const total = (tally: Tally) => FACTIONS.reduce((sum, faction) => sum + tally[faction], 0);
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
-
-const PLACES: ReadonlyMap<string, number> = new Map(REGIONS.map((region, index) => [region, index]));
-const GROUND = REGIONS.filter(hasGround);
-
-export const holderOf = (war: Pick<War, 'held'>, region: string): Holder =>
-  HOLDERS[war.held[PLACES.get(region) ?? -1] ?? '-'] ?? null;
 
 /** The war as it begins, with its first fronts open. */
 export function begin(hour: number): War {
   const held = REGIONS.map((region) => letterOf(FIRST_HOLDERS.get(region)!)).join('');
   const calm = { fronts: [], rests: {}, axis: null, news: [], counted: [] };
-  return muster({ hour, held, ...calm, recent: none(), vigor: 1, struck: none() });
-}
-
-/** How many regions with ground each holder has. */
-export function holdings(war: Pick<War, 'held'>): ReadonlyMap<Holder, number> {
-  const count = new Map<Holder, number>();
-  for (const region of GROUND) {
-    const holder = holderOf(war, region);
-    count.set(holder, (count.get(holder) ?? 0) + 1);
-  }
-  return count;
-}
-
-export type Control = 'Unclaimed' | 'Contested' | 'Controlled' | 'Dominated';
-/** Whose a planet is: whoever holds more than half of its regions, at once and for as long as they do. */
-export function control(war: Pick<War, 'held'>, planet: string): { readonly state: Control; readonly holder: Holder } {
-  const regions = PLANETS.get(planet)?.regions ?? [];
-  const holders = regions.map((region) => holderOf(war, region));
-  for (const holder of new Set(holders)) {
-    const count = holders.filter((each) => each === holder).length;
-    if (holder === null) {
-      if (count === regions.length) break;
-    } else if (count * 2 > regions.length)
-      return { state: count === regions.length ? 'Dominated' : 'Controlled', holder };
-  }
-  return { state: holders.every((holder) => holder === null) ? 'Unclaimed' : 'Contested', holder: null };
+  return openCouncils(muster({ hour, held, ...calm, recent: none(), vigor: 1, struck: none() }));
 }
 
 /** The influence that carries a front from one end to the other just now. */
@@ -215,12 +200,11 @@ function settle(war: War, front: Front, won: boolean): War {
   else if (attacker === 'Lattice' && defender && defender !== 'Lattice')
     // Whoever saved it has it, unless its holders had their share in that.
     winner = pushed[defender] >= total(pushed) * HOLDERS_SHARE ? defender : first;
-  const index = PLACES.get(region)!,
-    { axis } = war,
+  const { axis } = war,
     grasped = won && attacker === 'Lattice' && axis?.planet === planetOf(region)!.id;
   const after = {
     ...{ ...war, axis: grasped ? { ...axis, took: axis.took + 1 } : axis },
-    held: war.held.slice(0, index) + letterOf(winner) + war.held.slice(index + 1),
+    held: occupied(war, region, winner),
     fronts: war.fronts.filter((each) => each !== front),
     rests: { ...war.rests, [region]: war.hour + REST },
   };
@@ -240,24 +224,6 @@ function heir(war: War, region: string): Foundry {
   const size = (faction: Foundry) => held.get(faction) ?? 0;
   const there = FACTIONS.filter((faction) => near.includes(faction));
   return (there.length ? there : [...FACTIONS]).sort((a, b) => size(a) - size(b))[0]!;
-}
-
-/** Every region an attack on this one can come from: those of its planet and of the planets it borders. */
-function beside(region: string): string[] {
-  const planet = planetOf(region)!;
-  const near = [planet.id, ...planet.borders].flatMap((id) => PLANETS.get(id)!.regions);
-  return near.filter((other) => other !== region);
-}
-
-/** Numbers from 0 to 1, the same for the same hour. */
-function draws(hour: number): () => number {
-  let state = Math.imul(hour, 0x9e3779b1);
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed);
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 2 ** 32;
-  };
 }
 
 /** One of `places`, the likelier the more it weighs. */
@@ -285,30 +251,26 @@ function muster(war: War): War {
   const draw = draws(war.hour);
   const daily = total(war.recent) * FADES * 24,
     each = 1 + BUSIER.filter((past) => daily >= past).length;
-  const free = (now: War) =>
-    GROUND.filter((region) => !now.fronts.some((front) => front.region === region) && !(now.rests[region]! > now.hour));
-  const size = (now: War, holder: Holder) => holdings(now).get(holder) ?? 0;
-  // Nobody is attacked in the last of their land.
-  const attackable = (now: War, region: string) => {
-    const holder = holderOf(now, region);
-    return !!holder && holder !== 'Lattice' && size(now, holder) > REFUGE;
-  };
-  const near = (now: War, region: string, holder: Holder) =>
-    beside(region).some((other) => holderOf(now, other) === holder);
-
-  if (war.hour % WEEK === COMES) war = arrive(war, draw(), attackable);
+  // Opening fronts never changes the ground held. Count it once for this hour.
+  const sizes = holdings(war);
+  const size = (region: string) => (sizes.get(holderOf(war, region)) ?? 0) ** 2;
+  if (war.hour % WEEK === COMES) war = arrive(war, draw(), sizes);
   const incursions = () => war.fronts.filter(({ attacker }) => attacker === 'Lattice').length;
   while (incursions() < each && overrun(war) < SATED) {
     // An attack the Lattice opens on the Axis's planet would count as one of the Axis's.
-    const ground = free(war).filter((region) => attackable(war, region) && planetOf(region)!.id !== war.axis?.planet);
+    const ground = GROUND.filter(
+      (region) => free(war, region) && attackable(war, region, sizes) && planetOf(region)!.id !== war.axis?.planet,
+    );
     const spreads = ground.filter((region) => near(war, region, 'Lattice'));
-    const region = pick(spreads.length ? spreads : ground, (one) => size(war, holderOf(war, one)) ** 2, draw());
+    const region = pick(spreads.length ? spreads : ground, size, draw());
     if (!region) break;
     war = open(war, region, 'Lattice', INCURSION);
   }
   // Where it has all it can take, there is more to take back.
   while (war.fronts.filter(({ attacker }) => attacker === null || attacker === 'Lattice').length < 2 * each) {
-    const lost = free(war).filter((region) => !holderOf(war, region) || holderOf(war, region) === 'Lattice');
+    const lost = GROUND.filter(
+      (region) => free(war, region) && (!holderOf(war, region) || holderOf(war, region) === 'Lattice'),
+    );
     const reached = lost.filter((region) => FACTIONS.some((faction) => near(war, region, faction)));
     const region = pick(reached, (one) => (holderOf(war, one) ? 3 : 1), draw());
     if (!region) break;
@@ -321,11 +283,16 @@ function muster(war: War): War {
     const order = FACTIONS.filter((faction) => fights(faction) < each).sort((a, b) => war.struck[a] - war.struck[b]);
     const attacker = order[0];
     if (!attacker) break;
-    const targets = free(war).filter(
-      (region) => attackable(war, region) && holderOf(war, region) !== attacker && near(war, region, attacker),
-    );
-    const idle = targets.filter((region) => fights(holderOf(war, region) as Foundry) < each);
-    const region = pick(idle.length ? idle : targets, (one) => size(war, holderOf(war, one)) ** 2, draw());
+    const reach = targets(war, attacker, sizes);
+    const idle = reach.filter((region) => fights(holderOf(war, region) as Foundry) < each);
+    // Take the usual draw even when the Council has orders. It cannot redirect anyone else's turn or add a front.
+    const fallback = pick(idle.length ? idle : reach, size, draw());
+    // If every rival is busy, retain the very same defender the ordinary draw assigned.
+    const allowed =
+      idle.length || !fallback ? idle : reach.filter((target) => holderOf(war, target) === holderOf(war, fallback));
+    const orderAtFront = orderedAttack(war, attacker, allowed);
+    war = orderAtFront.war;
+    const region = orderAtFront.region ?? fallback;
     // One with nobody in reach waits for its turn to come round.
     if (region) war = open(war, region, attacker, CONTEST);
     else war = { ...war, struck: { ...war.struck, [attacker]: war.hour } };
@@ -334,12 +301,11 @@ function muster(war: War): War {
 }
 
 /** The Axis comes to a planet the factions still have, for several of its regions at once. */
-function arrive(war: War, draw: number, attackable: (war: War, region: string) => boolean): War {
+function arrive(war: War, draw: number, sizes: ReadonlyMap<Holder, number>): War {
   const theirs = (planet: string) =>
-    PLANETS.get(planet)!.regions.filter((region) => {
-      const busy = war.fronts.some((front) => front.region === region) || war.rests[region]! > war.hour;
-      return hasGround(region) && attackable(war, region) && !busy;
-    });
+    PLANETS.get(planet)!.regions.filter(
+      (region) => hasGround(region) && attackable(war, region, sizes) && free(war, region),
+    );
   const reach = [...PLANETS.keys()].filter((planet) => theirs(planet).length >= GRASPS);
   // Where the Lattice attacks already, that attack would count as one of the Axis's: it goes there only if it must.
   const raided = war.fronts.flatMap(({ region, attacker }) => (attacker === 'Lattice' ? planetOf(region)!.id : []));
@@ -383,7 +349,7 @@ function hourOn(war: War): War {
     // It is driven off by those who kept most of what it came for.
     if (axis.took * 2 < GRASPS) now = noted(now, { what: 'repelled', place: axis.planet, by: null, from: 'Lattice' });
   }
-  return muster(now);
+  return openCouncils(muster(closeCouncils(now)));
 }
 
 /** The most hours it is brought on by at once: one left for longer goes on from where it was. */
@@ -391,6 +357,7 @@ const CATCHES_UP = 24 * 14;
 /** The war as it stands at an hour. */
 export function step(war: War, hour: number): War {
   if (hour - war.hour > CATCHES_UP) war = { ...war, hour: hour - CATCHES_UP };
+  war = openCouncils(closeCouncils(war));
   while (war.hour < hour) war = hourOn(war);
   return war;
 }
