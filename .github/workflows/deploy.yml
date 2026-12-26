@@ -164,12 +164,14 @@ jobs:
             { echo "::error::Cloudflare did not say which version of the page is up."; exit 1; }
           echo "LIVE=$live" >> "$GITHUB_ENV"
       # The latest merged pull requests' patch notes, beside the launcher for the Discord bot, and written into this
-      # run's copy of the launcher's feed alone, before it is staged.
+      # run's copy of the launcher's feed alone, before it is staged. Only merged ones are asked for: anyone may close a
+      # pull request, and enough of them would push the merged ones off a list of both.
       - name: The patch notes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100" |
+          gh pr list --repo "$GITHUB_REPOSITORY" --state merged --base main --limit 200 \
+            --json number,title,body,mergedAt --jq 'map({number, title, body, merged_at: .mergedAt})' |
             node tools/patch-notes/patchNotes.ts > "$RUNNER_TEMP/patch-notes.json"
           node tools/patch-notes/launcherNotes.ts "$RUNNER_TEMP/patch-notes.json" site/launcher/dispatch.json
       # What the domain's Worker serves beside the game, staged into the folder it serves: the website at the root,
