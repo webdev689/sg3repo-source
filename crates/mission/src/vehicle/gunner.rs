@@ -322,14 +322,24 @@ impl Run {
         self.recoil = min(1., self.recoil + 0.34);
         if car.roam.is_some() {
             // It is heard as far as a rifle.
-            let [x, _, z] = car.muzzle();
-            self.works.noises.push(([x, z], SHOT));
+            self.works.noises.push((car.muzzle(), SHOT));
         }
         self.trace = Some(self.roof_round(car, way, reach));
     }
 
-    /// What comes of such a round, whoever fired it, and where it went.
+    /// A relief crew on the same gun, without a trigger in the squad.
+    pub(crate) fn relief_roof(&mut self, car: &Vehicle) {
+        self.works.noises.push((car.muzzle(), SHOT));
+        self.sound_at("turretShot", car.x, car.z);
+        self.roof_hit(car, car.gun().1, super::seats::CARRIES, true);
+    }
+
     pub(crate) fn roof_round(&mut self, car: &Vehicle, way: [f64; 3], reach: f64) -> Trace {
+        self.roof_hit(car, way, reach, false)
+    }
+
+    /// What comes of such a round, whoever fired it, and where it went.
+    fn roof_hit(&mut self, car: &Vehicle, way: [f64; 3], reach: f64, relief: bool) -> Trace {
         let from = car.muzzle();
         let (far, met) = self.meets(car, from, way, reach);
         let at: [f64; 3] = core::array::from_fn(|i| from[i] + way[i] * far);
@@ -358,6 +368,13 @@ impl Run {
             }
             Met::Hull(id) => {
                 self.hit_hull(id, ROUND[1], at, true);
+            }
+            Met::Soldier(index) if relief => {
+                self.faction_hit(index, ROUND[0]);
+                self.happened("roundFlesh", at, way, "flesh", 0.);
+            }
+            Met::Soldier(index) if self.host[index].kind == crate::tables::Kind::Bulwark => {
+                self.guard_round(index, at, way, ROUND[0]);
             }
             Met::Soldier(index) => {
                 if !self.mates_doing() {

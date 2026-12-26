@@ -1,0 +1,268 @@
+//! A flat proving ground for in-mission escort, counterfire, salvage and player handover.
+
+use super::*;
+use crate::events::Held;
+use crate::land::Land;
+use crate::land::ground::{self, Ground as Course, Solid};
+use crate::repairs::Carried;
+use crate::tick::DT;
+use crate::traversal::Motion;
+use crate::{Options, Profile};
+
+const ORIGIN: [f64; 2] = [0., 0.];
+const GATE: [f64; 2] = [0., -72.];
+const FRAMES: [Frame; 3] = [Frame::Panther, Frame::Meerkat, Frame::Mastiff];
+
+fn stand(run: &mut Run, [x, z]: [f64; 2]) {
+    let me = &mut run.player;
+    (me.x, me.y, me.z, me.motion) = (x, 1.61, z, Motion::standing(0.));
+}
+
+fn scene(solids: &[Solid]) -> Run {
+    let bytes = ground::bytes(&Course {
+        west: -100,
+        north: -100,
+        side: 201,
+        height: &|_, _| 0.,
+        flags: &|_, _| 2,
+        sides: &[(0., 90.), (90., 90.), (180., 90.), (270., 90.)],
+        solids,
+    });
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 1847);
+    let mut land = Land::read(&bytes).expect("a ground");
+    land.lead(0., 0., 2.);
+    run.stand_on(land);
+    run.stage.play = true;
+    run.stage.aboard = false;
+    stand(&mut run, [-60., 60.]);
+    run
+}
+
+fn deploy(frame: Frame, stranded: bool) -> (Run, MotorPool, u32) {
+    let mut run = scene(&[]);
+    let mut pool = MotorPool::default();
+    let id = pool.deploy(&mut run, frame, Gun::Jovian, ORIGIN, GATE, stranded).expect("clear apron");
+    assert!(pool.active());
+    assert_eq!(pool.pos(&run, id), Some(ORIGIN));
+    (run, pool, id)
+}
+
+fn car(run: &Run, id: u32) -> Vehicle {
+    run.vehicle(id).copied().expect("deployed hull")
+}
+
+fn step(run: &mut Run, pool: &mut MotorPool, goal: [f64; 2], quiet: bool) {
+    run.t += DT;
+    run.advance_motors(DT);
+    pool.tick(run, DT, goal, goal, quiet);
+    run.fly_rounds(DT);
+    run.works.noises.clear();
+}
+
+#[test]
+fn real_drivetrains_pause_then_cross_open_ground_without_warping() {
+    for frame in FRAMES {
+        let (mut run, mut pool, id) = deploy(frame, false);
+        let own = car(&run, id);
+        assert!(own.fielded && own.running && own.roam.is_some());
+        assert_eq!(own.side, Some(Gun::Jovian));
+        for _ in 0..180 {
+            step(&mut run, &mut pool, GATE, true);
+        }
+        assert!(apart(ORIGIN, pool.pos(&run, id).expect("still parked")) < 0.2);
+        let mut last = ORIGIN;
+        for _ in 0..420 {
+            step(&mut run, &mut pool, GATE, false);
+            let next = pool.pos(&run, id).expect("still driving");
+            assert!(apart(next, last) < 0.8, "{frame:?} jumped to {next:?} from {last:?}");
+            last = next;
+        }
+        assert!(last[1] < -20., "{frame:?} stuck at {last:?}");
+    }
+}
+
+#[test]
+fn fire_follows_a_warning_and_spends_real_rounds_without_squad_credit() {
+    for frame in FRAMES {
+        let (mut run, mut pool, id) = deploy(frame, false);
+        let target = run.spawn(Kind::Husk, 0., -27., 0.);
+        let tally = (run.kills, run.chain, run.last_kill);
+        let stock = car(&run, id).rounds()[0];
+        for _ in 0..240 {
+            step(&mut run, &mut pool, ORIGIN, true);
+        }
+        assert_eq!(car(&run, id).rounds()[0], stock);
+        let mut warned = false;
+        for _ in 0..600 {
+            step(&mut run, &mut pool, ORIGIN, false);
+            warned |= pool.teams[0].crew.duty == Duty::Warn;
+            if car(&run, id).turret.fired.is_some() {
+                assert!(warned, "no tell before {frame:?} fire");
+            }
+            if run.host[target].hp <= 0. {
+                break;
+            }
+        }
+        let own = car(&run, id);
+        assert!(own.rounds()[0] < stock, "no {frame:?} fire");
+        assert!(run.host[target].hp <= 0., "{frame:?} missed with {:?}", own.turret);
+        assert_eq!(tally, (run.kills, run.chain, run.last_kill));
+        if frame == Frame::Panther {
+            assert!((own.turret.mark[2] + 27.).abs() < 1.);
+        }
+    }
+}
+
+#[test]
+fn the_gunner_respects_walls_and_takes_the_finger_off_the_trigger_near_a_commander() {
+    let mut run = scene(&[(0, [0., 0., -18.], [14., 6., 1.], 0.)]);
+    let mut pool = MotorPool::default();
+    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, ORIGIN, GATE, false).expect("clear apron");
+    let target = run.spawn(Kind::Husk, 0., -25., 0.);
+    assert_eq!(sightline(&run, &car(&run, id), target, false), None);
+    for _ in 0..360 {
+        step(&mut run, &mut pool, ORIGIN, false);
+    }
+    assert_eq!(car(&run, id).turret.fired, None);
+    let (mut run, mut pool, id) = deploy(Frame::Meerkat, false);
+    run.spawn(Kind::Husk, 0., -25., 0.);
+    for _ in 0..180 {
+        step(&mut run, &mut pool, ORIGIN, false);
+        if pool.teams[0].crew.duty == Duty::Warn {
+            break;
+        }
+    }
+    assert_eq!(pool.teams[0].crew.duty, Duty::Warn);
+    stand(&mut run, [4., -25.]);
+    for _ in 0..360 {
+        step(&mut run, &mut pool, ORIGIN, false);
+    }
+    assert_eq!(car(&run, id).turret.fired, None);
+}
+
+#[test]
+fn recovery_preserves_the_original_hull_and_stock_and_only_lasts_while_it_is_live() {
+    let (mut run, mut pool, id) = deploy(Frame::Meerkat, true);
+    let own = car(&run, id);
+    stand(&mut run, [own.frame.size()[0] + 0.7, 0.]);
+    for _ in 0..180 {
+        step(&mut run, &mut pool, GATE, false);
+    }
+    assert!(!run.work_door(true, DT));
+    assert!(!pool.recovered(&run, id));
+    assert_eq!(pool.disabled(&run), None);
+    assert!(pool.restart(&mut run, id));
+    assert!(!pool.restart(&mut run, id));
+    assert!(pool.recovered(&run, id));
+    assert_eq!(car(&run, id).rounds(), own.rounds());
+    assert_eq!(car(&run, id).hp, own.full * RESTART);
+    run.car(id).expect("vehicle").hp = own.full * 0.17;
+    step(&mut run, &mut pool, GATE, false);
+    assert_eq!(pool.disabled(&run), Some(id));
+    assert_eq!(pool.disabled(&run), None);
+    assert!(!pool.recovered(&run, id));
+    assert!(!car(&run, id).running);
+    run.car(id).expect("vehicle").hp = own.full * RESTART;
+    step(&mut run, &mut pool, GATE, false);
+    assert!(pool.recovered(&run, id));
+    run.batter_hull(id, own.full, [4., 0.], false);
+    step(&mut run, &mut pool, GATE, false);
+    assert_eq!(pool.pos(&run, id), None);
+    assert!(!pool.recovered(&run, id));
+    assert!(!pool.restart(&mut run, id));
+    run.t += BURNS + 1.;
+    step(&mut run, &mut pool, GATE, false);
+    assert!(run.vehicles.is_empty() && !pool.active());
+}
+
+#[test]
+fn the_player_alone_drives_after_boarding_and_the_crew_retakes_control_on_dismount() {
+    for frame in FRAMES {
+        let (mut run, mut pool, id) = deploy(frame, false);
+        let own = car(&run, id);
+        stand(&mut run, [frame.size()[0] + 0.7, 0.]);
+        for _ in 0..160 {
+            step(&mut run, &mut pool, GATE, false);
+        }
+        for _ in 0..120 {
+            run.work_door(true, DT);
+            if run.riding() {
+                break;
+            }
+        }
+        assert!(run.riding(), "could not board {frame:?}");
+        run.car(id).expect("vehicle").hp = own.full * 0.17;
+        for _ in 0..120 {
+            run.man(&Held { z: 1., ..Held::default() }, DT);
+            let before = car(&run, id);
+            step(&mut run, &mut pool, GATE, false);
+            let after = car(&run, id);
+            assert!(after.running);
+            assert_eq!([after.x, after.y, after.z], [before.x, before.y, before.z]);
+        }
+        assert!(car(&run, id).z < -1., "stationary {frame:?}");
+        assert_eq!(pool.disabled(&run), None);
+        run.car(id).expect("vehicle").hp = own.full;
+        run.leave_gun();
+        stand(&mut run, [-60., 60.]);
+        let last = car(&run, id).z;
+        for _ in 0..360 {
+            step(&mut run, &mut pool, GATE, false);
+        }
+        assert!(car(&run, id).z < last - 10., "crew did not retake the {frame:?}");
+    }
+}
+
+#[test]
+fn hostile_claws_have_a_cooldown_and_repairs_cannot_reach_across_a_wall_or_storey() {
+    let (mut run, mut pool, id) = deploy(Frame::Panther, false);
+    let own = car(&run, id);
+    let at = [own.frame.size()[0] + 0.75, 0.];
+    let target = run.spawn(Kind::Husk, at[0], at[1], 0.);
+    let mut attacker = run.host.remove(target);
+    attacker.cool = 0.;
+    assert!(run.bite_vehicle(&mut attacker, id));
+    assert_eq!(attacker.status, Status::Attack);
+    assert_eq!(car(&run, id).hp, own.full);
+    attacker.age = 0.36;
+    assert!(run.bite_vehicle(&mut attacker, id));
+    let left = car(&run, id).hp;
+    assert!(left < own.full);
+    attacker.age = 0.65;
+    run.bite_vehicle(&mut attacker, id);
+    assert!(attacker.cool > 0.);
+    attacker.cool = 0.;
+    run.bite_vehicle(&mut attacker, id);
+    attacker.age = 0.38;
+    attacker.x += 5.;
+    run.bite_vehicle(&mut attacker, id);
+    assert_eq!(car(&run, id).hp, left);
+    step(&mut run, &mut pool, ORIGIN, true);
+    run.tool = Some(Carried::new(1));
+    stand(&mut run, at);
+    assert_eq!(run.mendable(), Some(id));
+    run.player.motion.height = 4.;
+    assert_eq!(run.mendable(), None);
+    let mut other = scene(&[(0, [at[0], 0., 0.], [0.3, 4., 12.], 0.)]);
+    other.vehicles.push(car(&run, id));
+    other.tool = Some(Carried::new(1));
+    stand(&mut other, [at[0] + 0.85, 0.]);
+    assert_eq!(other.mendable(), None);
+}
+
+#[test]
+fn a_friendly_section_steps_out_of_the_lane_and_clears_a_new_arrival() {
+    let (mut run, pool, id) = deploy(Frame::Meerkat, false);
+    let index = run.spawn(Kind::Soldier, 0., 0., 0.);
+    let mut section = [run.host.remove(index)];
+    pool.clear_line(&run, &mut section, DT);
+    let own = car(&run, id);
+    assert!(!own.covers(section[0].x, section[0].z, ELBOW));
+    let ahead = -own.frame.size()[2] - 3.;
+    section[0].x = 0.;
+    section[0].z = ahead;
+    run.car(id).expect("vehicle").motion.speed = 10.;
+    pool.clear_line(&run, &mut section, DT);
+    assert!((0.01..0.1).contains(&section[0].x));
+    assert_eq!(section[0].z, ahead);
+}

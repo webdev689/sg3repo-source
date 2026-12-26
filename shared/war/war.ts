@@ -206,15 +206,23 @@ const noted = (war: War, news: Omit<News, 'at'>): War => ({
   news: [{ at: war.hour, ...news }, ...war.news].slice(0, 40),
 });
 
+const leading = (pushed: Tally) =>
+  FACTIONS.reduce((best, faction) => (pushed[faction] > pushed[best] ? faction : best));
+
+/** Who stands to inherit a region if a joint force takes it back. This army sends the relief column. */
+export function relief(war: War, { region, pushed }: Front): Foundry {
+  const first = leading(pushed);
+  return pushed[first] ? first : heir(war, region);
+}
+
 /** A front that has come to its end, by its bar: whoever has the region now, and what becomes of the front. */
 function settle(war: War, front: Front, won: boolean): War {
   const { region, attacker, defender, pushed } = front;
-  const first = [...FACTIONS].sort((a, b) => pushed[b] - pushed[a])[0]!;
   let winner = defender;
-  if (won) winner = attacker ?? (pushed[first] ? first : heir(war, region));
+  if (won) winner = attacker ?? relief(war, front);
   else if (attacker === 'Lattice' && defender && defender !== 'Lattice')
     // Whoever saved it has it, unless its holders had their share in that.
-    winner = pushed[defender] >= total(pushed) * HOLDERS_SHARE ? defender : first;
+    winner = pushed[defender] >= total(pushed) * HOLDERS_SHARE ? defender : leading(pushed);
   const index = PLACES.get(region)!,
     { axis } = war,
     grasped = won && attacker === 'Lattice' && axis?.planet === planetOf(region)!.id;

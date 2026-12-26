@@ -9,10 +9,18 @@ export const pile = { alloy: 2, shards: 10, weapon: 1 } as const;
 const hidden = 2;
 
 export type FindKind = keyof typeof pile;
-/** Something lying on a mission's ground to take home: the squad's, but for a weapon case, which has one for each
- *  commander (`weaponFind.ts`). */
+/** The order matches the ground reader in spoils.rs. */
+export const containers = ['locker', 'desk', 'cabinet', 'crate', 'satchel', 'safe'] as const;
+export type Container = (typeof containers)[number];
+/** A loose item or a search position in front of a furnished container. */
 export interface Find {
   readonly kind: FindKind;
+  readonly container?: Container;
+  readonly yaw?: number;
+  /** Fixed fittings use the absolute height of the floor, its zero-based number and the land solid's index. */
+  readonly y?: number;
+  readonly storey?: number;
+  readonly solid?: number;
   readonly count: number;
   readonly x: number;
   readonly z: number;
@@ -22,7 +30,7 @@ export interface Find {
 export const findsAt = (level: number): Record<FindKind, number> => ({
   alloy: (alloy[level] ?? 0) / pile.alloy,
   shards: hidden,
-  weapon: 1,
+  weapon: 2 + Math.floor(level / 2),
 });
 
 /** What each player is paid: the mission's Credits once somebody is out with its work done, and a quarter of them once

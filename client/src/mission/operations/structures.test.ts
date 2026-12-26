@@ -12,6 +12,8 @@ import { partsWithin } from './missionGround.ts';
 import { outcrops } from './outcrops.ts';
 import { firsts } from './provinces.ts';
 import { generateRegion } from './regions.ts';
+import { searchPlaces, searchPoint } from './searchPlaces.ts';
+import { OpenGround } from './sortiePlan.ts';
 import { structures } from './structures.ts';
 
 const { province, seed, shape } = landing('rusk/cinder-cone')!,
@@ -60,9 +62,11 @@ test('a mission has every solid on its part of a region, however little of the r
 
 test('a solid stands at a height a body meets, and is of a size the rules take', () => {
   for (const { of, stands } of all)
-    for (const { x, y, z, w, h, d } of stands) {
+    for (const { x, y, z, w, h, d, ceiling, building } of stands) {
       const foot = region.height(x, z);
-      assert.ok(y + h / 2 > foot + 0.4 && y - h / 2 < foot + 2, `${of} ${y - foot} ${h}`);
+      if (ceiling) assert.ok(y - h / 2 > foot + 2, of);
+      else if (building) assert.ok(y - h / 2 >= foot - 0.02 && y + h / 2 < foot + 10, building);
+      else assert.ok(y + h / 2 > foot + 0.4 && y - h / 2 < foot + 2, `${of} ${y - foot} ${h}`);
       for (const size of [w, h, d]) assert.ok(size >= 0.1 && size <= 256, `${of} ${size}`);
     }
 });
@@ -148,4 +152,54 @@ test('a cleared place and a blast take plants from among the rocks, which lie wh
   } finally {
     flora.splice(0, flora.length, ...old);
   }
+});
+
+test('two checkpoint cabins and all three watch floors remain searchable', () => {
+  const checkpoint = region.landmarks.find((h) => h.kind === 'checkpoint')!;
+  const parts = partsWithin(region, checkpoint, 52, ({ x, z }) => Math.hypot(x - checkpoint.x, z - checkpoint.z) < 52);
+  const ground = new OpenGround(region, checkpoint, parts, 90);
+  const sources = searchPlaces(ground, parts, [], [], seed);
+  assert.deepEqual(sources.map((one) => one.storey).sort(), [0, 0, 0, 1, 2]);
+  for (const find of sources) {
+    const part = parts[find.solid!]!;
+    assert.equal(find.container, part.storage);
+    assert.ok(Math.abs(find.y! - part.storageY!) < 0.001);
+  }
+});
+
+test('open-country storage including freight shelters has room for a soldier at the door', () => {
+  for (const { of, stands } of all)
+    for (const part of stands) {
+      if (!part.storage) continue;
+      const at = searchPoint(part.x, part.z, part.yaw);
+      assert.ok(part.storageY !== undefined);
+      for (const other of stands) {
+        if (other.y + other.h / 2 <= part.storageY + 0.35 || other.y - other.h / 2 >= part.storageY + 1.8) continue;
+        const dx = at.x - other.x,
+          dz = at.z - other.z,
+          c = Math.cos(other.yaw),
+          s = Math.sin(other.yaw);
+        const u = Math.max(0, Math.abs(dx * c - dz * s) - other.w / 2);
+        const v = Math.max(0, Math.abs(dx * s + dz * c) - other.d / 2);
+        assert.ok(Math.hypot(u, v) >= 0.38, of + ' blocked ' + part.storage);
+      }
+    }
+});
+
+test('the survey edge keeps checkpoint floors and storage with their parent building', () => {
+  const checkpoint = region.landmarks.find((h) => h.kind === 'checkpoint')!;
+  const broad = partsWithin(
+    region,
+    checkpoint,
+    60,
+    (one) => Math.hypot(one.x - checkpoint.x, one.z - checkpoint.z) < 60,
+  );
+  const owner = broad.find((part) => part.building && part.storage)!.building;
+  const group = broad.filter((part) => part.building === owner);
+  const narrow = partsWithin(region, checkpoint, 60, ({ x, z }) => x === group[0]!.x && z === group[0]!.z);
+  assert.ok(group.length > 3);
+  assert.deepEqual(
+    narrow.filter((part) => part.building === owner),
+    group,
+  );
 });

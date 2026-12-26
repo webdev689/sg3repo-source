@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Planned } from '../../../shared/rooms/rally.ts';
+import type { Forces } from './missionPlan.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import { missionSeed } from '../mission/operations/missionAt.ts';
@@ -325,9 +326,9 @@ test('a fight between factions is shown once its soldiers are there, by the post
       ...{ ...planned, at: 'calyx/battle-reef', kind: 'conquest' },
       cause: { front: 4, sides },
     }),
-    asked: [Sides, () => void][] = [];
+    asked: [Forces, () => void][] = [];
   const room = new Room(),
-    armies = (sides: Sides) => new Promise<void>((loaded) => void asked.push([sides, loaded])),
+    armies = (sides: Forces) => new Promise<void>((loaded) => void asked.push([sides, loaded])),
     { said, shell, briefing, ask, map } = planning(room, { armies, leads: false }),
     maps = () => said.filter((each) => each && 'map' in each).length;
   briefing.open(shell, site);
@@ -369,4 +370,33 @@ test('a fight between factions is shown once its soldiers are there, by the post
     2,
     'a defender starts with two',
   );
+});
+
+test('the same landing gets a new survey and army when its local line changes', async () => {
+  const room = new Room(),
+    asked: Forces[] = [];
+  const { shell, briefing, ask, map } = planning(room, {
+    leads: false,
+    armies: (forces) => Promise.resolve(asked.push(forces)),
+  });
+  briefing.open(shell, site);
+  for (const kind of ['open', 'hold'] as const) {
+    for (const field of [
+      { ours: 'Jovian', region: 'held' },
+      { ours: 'Jovian', region: 'lost' },
+      { ours: 'Dorset', region: 'lost' },
+    ] as const) {
+      room.rally = rallyOf(2, [mate(1), mate(2)], {
+        planned: { ...planned, kind, cause: { front: HOUR_NOW, sides: null, field } },
+      });
+      ask();
+      const { map: shown } = await map();
+      assert.equal(shown.kind, kind);
+      assert.deepEqual(shown.field, field);
+      assert.deepEqual(asked.at(-1), field);
+      room.rally = { ...room.rally };
+      ask();
+    }
+  }
+  assert.equal(asked.length, 6, 'repeated room updates keep the current survey');
 });

@@ -1,0 +1,71 @@
+// A drag describes the position in a specific view of a pack. The room keeps the item
+// records, the current source and the pack of the soldier actually in control.
+import { type CargoGrid, type CargoOrder, cargoOrder, moveCargo, salvage } from './cargo.ts';
+
+export interface FieldCargo {
+  readonly pad: number;
+  readonly revision: number;
+  readonly opened: number;
+  readonly pack: CargoGrid;
+  readonly source?: CargoGrid;
+  readonly index?: number;
+}
+
+export const CLOSE_CARGO = 1;
+
+/** A single unsigned word in the mission's input stream (spoils/cargo.rs).
+ *  Revision and pad bind the index to the exact displayed item. A stale order fails closed. */
+export function cargoCommand(state: FieldCargo, input: CargoOrder): number | null {
+  const order = cargoOrder(input);
+  if (
+    !order ||
+    !Number.isInteger(state.pad) ||
+    state.pad < 0 ||
+    state.pad > 3 ||
+    !Number.isSafeInteger(state.revision) ||
+    state.revision < 0
+  )
+    return null;
+  const origin = order.from === 'source' ? state.source : order.from === 'pack' ? state.pack : null;
+  if (!origin || order.action === 'rank') return null;
+  const index = origin.items.findIndex(({ id }) => id === order.item);
+  if (index < 0 || index > 63) return null;
+  const item = origin.items[index]!;
+  if (order.action === 'dismantle' && (item.locked || !salvage(item))) return null;
+  const kind = order.action === 'move' ? 1 : order.action === 'lock' ? 2 : 3;
+  let word =
+    (state.pad << 30) |
+    ((state.revision & 8191) << 17) |
+    (kind << 15) |
+    (index << 9) |
+    (Number(order.from === 'source') << 8);
+  if (order.action === 'move') {
+    if (order.to !== 'pack' && (order.to !== 'source' || !state.source)) return null;
+    if (![order.x, order.y].every((n) => Number.isInteger(n) && n >= 0 && n < 8)) return null;
+    if (!moveCargo({ pack: state.pack, ...(state.source && { source: state.source }) }, order)) return null;
+    word |= (Number(order.to === 'source') << 7) | (Number(order.turned) << 6) | (order.y << 3) | order.x;
+  }
+  return word >>> 0;
+}
+
+/** The results screen and the accounts value the same extracted serials. A carried weapon
+ * brought down from the vessel is never counted as a new find. */
+export function fieldValue(items: CargoGrid['items']) {
+  const total = { credits: 0, alloy: 0, shards: 0, weapon: 0 };
+  for (const { id, kind, count } of items) {
+    if (!id.startsWith('field-')) continue;
+    if (kind === 'credits' || kind === 'alloy' || kind === 'shards' || kind === 'weapon') total[kind] += count;
+  }
+  return total;
+}
+
+/** Only new field supplies count as finds. A field breakdown also produces Parts
+ * for a deployed item, so include its room-issued scrap serial. */
+export function recoveredStock(items: CargoGrid['items']) {
+  const stock = { parts: 0, medkit: 0, repairTool: 0, frag: 0 };
+  for (const { id, kind, count } of items) {
+    if (!id.startsWith('field-')) continue;
+    if (kind === 'parts' || kind === 'medkit' || kind === 'repairTool' || kind === 'frag') stock[kind] += count;
+  }
+  return stock;
+}

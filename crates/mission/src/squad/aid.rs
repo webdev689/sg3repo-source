@@ -7,7 +7,7 @@ use super::mind::LADEN;
 use super::{FRESH, HEARS, MOST, Mate, Order, Squad, WAKES, apart};
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
 use crate::json::Writer;
-use crate::maths::{max, min};
+use crate::maths::{hypot, max, min};
 use crate::operation::Operation;
 use crate::parts::Action;
 use crate::run::Run;
@@ -58,6 +58,14 @@ impl Squad {
         if slot == self.me { Some([run.player.x, run.player.z]) } else { self.mate(slot).map(Mate::at) }
     }
 
+    pub(super) fn feet(&self, run: &Run, slot: u32) -> Option<f64> {
+        if slot == self.me {
+            Some(run.player.motion.height)
+        } else {
+            self.mate(slot).map(|mate| mate.body.motion.height)
+        }
+    }
+
     fn at_work(&self, slot: u32, state: impl Fn(State) -> bool) -> bool {
         let falls = self.mates.iter().filter_map(|mate| mate.fall.as_ref()).chain(&self.down);
         falls.into_iter().any(|fall| fall.helper() == Some(slot) && state(fall.state()))
@@ -87,7 +95,7 @@ impl Squad {
         }
         let open = |mate: &&Mate| {
             mate.fall.as_ref().is_some_and(|fall| fall.helper().is_none_or(|slot| slot == self.me))
-                && apart(mate.at(), me) <= REACH
+                && hypot(&[apart(mate.at(), me), mate.body.motion.height - run.player.motion.height]) <= REACH
         };
         let nearest = self.mates.iter().filter(open).min_by(|a, b| apart(a.at(), me).total_cmp(&apart(b.at(), me)));
         nearest.map(|mate| (mate.slot, if self.last_stand() { Help::Carry } else { Help::Revive }))
@@ -203,9 +211,13 @@ impl Squad {
             let Some(mut fall) = self.fall(slot).copied() else { continue };
             let Some(place) = self.place(run, slot) else { continue };
             let medic = if self.last_stand() { None } else { run.medic(slot) };
+            let floor = self.feet(run, slot).unwrap_or_default();
             let gap = |squad: &Self, id: u32| {
-                let at = if id == MEDIC { medic } else { squad.place(run, id) };
-                at.map_or(f64::INFINITY, |at| apart(at, place))
+                if id == MEDIC {
+                    return medic.map_or(f64::INFINITY, |at| apart(at, place));
+                }
+                let dy = squad.feet(run, id).unwrap_or_default() - floor;
+                squad.place(run, id).map_or(f64::INFINITY, |at| hypot(&[apart(at, place), dy]))
             };
             let sent = self.mates.iter().find(|mate| mate.up() && mate.errand == Some(slot)).map(|mate| mate.slot);
             let up = |squad: &Self, id: u32| squad.fall(id).is_none() && squad.place(run, id).is_some();
@@ -297,15 +309,20 @@ impl Squad {
 
     /// Brings one of the squad to where another is, by at most `step` metres.
     fn bring(&mut self, run: &mut Run, slot: u32, to: Option<u32>, step: f64) {
+        let feet = to.and_then(|id| self.feet(run, id));
         let Some(to) = to.and_then(|id| self.place(run, id)) else { return };
         let Some(from) = self.place(run, slot) else { return };
         let share = min(1., step / max(1e-6, apart(from, to)));
         let [x, z] = [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
-        let floor = run.floor(x, z);
+        let floor = match (run.land.as_deref(), feet) {
+            (Some(land), Some(y)) => land.floor_at(x, z, y, 0.),
+            _ => run.floor(x, z),
+        };
         let me = self.me;
         let mate = self.mates.iter_mut().find(|mate| mate.slot == slot);
         let body = if slot == me { Some(&mut run.player) } else { mate.map(|mate| &mut mate.body) };
         if let Some(body) = body {
+            body.y += floor - body.motion.height;
             (body.x, body.z, body.motion.height) = (x, z, floor);
         }
     }
@@ -349,7 +366,8 @@ impl Squad {
         let Some(exit) = run.operation.as_deref().map(Operation::exit) else { return };
         for at in 0..self.mates.len() {
             let mate = &self.mates[at];
-            let there = apart(mate.at(), [exit.x, exit.z]) < CIRCLE * 0.5;
+            let there = apart(mate.at(), [exit.x, exit.z]) < CIRCLE * 0.5
+                && mate.body.motion.height - run.floor(exit.x, exit.z) < 2.;
             if there && exit.phase != Exit::Ready && exit.phase != Exit::Locked && self.carries(mate.slot) {
                 self.mates[at].errand = None;
             }

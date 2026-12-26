@@ -9,7 +9,8 @@ import type { Run } from '../run.ts';
 import { caseLid, naveH, rackGate, rackSign, wreckH } from '../wreck/layout.ts';
 import { torn } from '../wreck/tornRoof.ts';
 import { depthOf } from './destruction.ts';
-import { outside, type Field } from './frame.ts';
+import { between } from './deckContact.ts';
+import { field as terrain, outside, type Field } from './frame.ts';
 import { ease, mix } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
@@ -211,7 +212,16 @@ function obstacles(s: Sweep, run: Run, drill: boolean) {
 /** Fraction to the first wall, cover panel, inclined deck or passage surface along the shot. */
 export function shotClearance(run: Run, eye: Position, desired: Position, drill = false): number {
   const s = new Sweep(eye, desired, 0);
-  obstacles(s, run, drill);
+  obstacles(s, run, drill || !!terrain);
+  if (terrain) {
+    const low = min(eye.y, desired.y),
+      high = max(eye.y, desired.y);
+    for (const index of between(terrain, eye, desired)) {
+      const part = terrain.solids[index]!;
+      if (part.y + part.h / 2 < low || part.y - part.h / 2 - 0.16 > high || !terrain.stands(index)) continue;
+      s.limit = min(s.limit, obstruction(part, eye, desired, 0));
+    }
+  }
   return s.limit;
 }
 
@@ -367,20 +377,36 @@ function about({ x, z, yaw }: Field['solids'][number], at: Position) {
   return { x: (at.x - x) * cos - (at.z - z) * sin, y: at.y, z: (at.x - x) * sin + (at.z - z) * cos };
 }
 
+// Transform the eye and the end of the boom into flight space. A stair is just the
+// inclined 16 cm deck under the treads. Both aiming and the boom can pass under it.
+function obstruction(part: Field['solids'][number], eye: Position, desired: Position, pad: number) {
+  const a = about(part, eye),
+    b = about(part, desired);
+  const { w, d, y, h, stair } = part;
+  if (stair) {
+    const slope = (stair * h) / d;
+    a.y -= slope * a.z;
+    b.y -= slope * b.z;
+  }
+  const s = new Sweep(a, b, pad);
+  s.box(-w / 2, w / 2, -d / 2, d / 2, stair ? y : y + h / 2, stair ? y - 0.16 : y - h / 2);
+  return s.limit;
+}
+
 /** The same on a mission's own ground, among whatever stands within `reach`, a boom's length, of `around`. */
 export function groundClearance(field: Field, around: Position, reach = 7): typeof cameraClearance {
   const near = field.solids.filter(
     (part, index) =>
-      hypot(part.x - around.x, part.z - around.z) < reach + hypot(part.w, part.d) / 2 && field.stands(index),
+      Math.abs(part.y - around.y) < reach + part.h / 2 &&
+      Math.abs(part.x - around.x) < reach + (part.w + part.d) / 2 &&
+      hypot(part.x - around.x, part.z - around.z) < reach + hypot(part.w, part.d) / 2 &&
+      field.stands(index),
   );
   const steps = Math.ceil((6 * reach) / 7);
   return (_run, eye, desired) => {
     let clear = 1;
     for (const part of near) {
-      const { y, w, h, d } = part;
-      const s = new Sweep(about(part, eye), about(part, desired), radius);
-      s.box(-w / 2, w / 2, -d / 2, d / 2, y + h / 2, y - h / 2);
-      clear = min(clear, s.limit);
+      clear = min(clear, obstruction(part, eye, desired, radius));
     }
     const under = (t: number) => {
       const [x, z] = [mix(eye.x, desired.x, t), mix(eye.z, desired.z, t)];
@@ -423,9 +449,7 @@ export function skyClear(field: Field, eye: Position, [x, y, z]: readonly [numbe
       along = (px * ax + pz * az) / flat;
     if (along < -wide || Math.abs(px * az - pz * ax) / flat > wide || !field.stands(index)) return false;
     if (eye.y + ((along - wide) / flat) * (there.y - eye.y) > part.y + part.h / 2) return false;
-    const s = new Sweep(about(part, eye), about(part, there), 0);
-    s.box(-part.w / 2, part.w / 2, -part.d / 2, part.d / 2, part.y + part.h / 2, part.y - part.h / 2);
-    return s.limit < 1;
+    return obstruction(part, eye, there, 0) < 1;
   });
 }
 

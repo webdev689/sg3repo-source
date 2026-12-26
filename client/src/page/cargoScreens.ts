@@ -1,0 +1,91 @@
+import { packSize, storageLimit } from '../../../shared/crew/cargo.ts';
+import { type GearBoard } from '../../../shared/crew/gearDesk.ts';
+import { cargoCommand } from '../../../shared/fieldCargo.ts';
+import { cargoDesk } from './cargoDesk.ts';
+import { type CargoPanel, type Locker, cells, packCount } from './cargoPanel.ts';
+import { fetchCatalog, type Catalog } from './fieldArmory.ts';
+import type { Menus } from './menu.ts';
+import type { CargoView, Paused } from '../platform/messages.ts';
+
+export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel {
+  const { grids, parts } = board.cargo;
+  const person = board.crew.find((person) => person.id === id)!;
+  const fixed = grids['equipped-' + id];
+  const count = Object.values(grids).reduce((n, grid) => n + grid.items.length, 0);
+  const lockers: Locker[] = [
+    { key: 'vessel', name: 'Vessel', grid: grids['vessel']! },
+    { key: id, name: person.call + ' · ' + packSize(person).name, grid: grids[id]! },
+  ];
+  if (fixed) lockers.push({ key: 'equipped-' + id, name: 'Equipped', grid: fixed, fixed: true });
+  const excess = count - storageLimit;
+  const notice = excess > 0 ? `Dismantle ${excess} spare items before deploying.` : undefined;
+  return { lockers, parts, book, ...(board.pledge && { foundry: board.pledge }), ...(notice && { notice }) };
+}
+
+export function fieldPanel(view: CargoView, run: Paused, book?: Catalog): CargoPanel {
+  const size = view.pack.width === 5 ? 'Small' : view.pack.width === 6 ? 'Medium' : 'Large';
+  const lockers: Locker[] = [{ key: 'pack', name: (run.soldier?.call || 'Pack') + ' · ' + size, grid: view.pack }];
+  if (view.source) lockers.unshift({ key: 'source', name: view.label, grid: view.source });
+  return {
+    lockers,
+    ...(!run.shared && { notice: 'Your pack and wallet stay unchanged in training.' }),
+    ...(book && { book }),
+    ...(run.pledge && { foundry: run.pledge }),
+  };
+}
+
+export function bindCargo(menu: Menus, run: Paused) {
+  if (!run.cargo) return;
+  const root = menu.part('pause');
+  const button = menu.part<HTMLButtonElement>('sortPack');
+  const mini = menu.part('packGrid');
+  const label = menu.part('cgCount');
+  let view = run.cargo;
+  let opener: string | undefined;
+  let book: Catalog | undefined;
+  const modal = cargoDesk(
+    root,
+    fieldPanel(view, run),
+    (order) => {
+      const command = cargoCommand(view, order);
+      if (command !== null) menu.choose({ kind: 'cargo', command });
+    },
+    () => {
+      if (!root.isConnected) return;
+      if (view.source) return menu.resume();
+      const index = view.pack.items.findIndex((item) => item.id === opener);
+      const slot = mini.querySelectorAll<HTMLButtonElement>('.cgSlot')[index];
+      (slot ?? button).focus({ preventScroll: true });
+    },
+  );
+  const show = (next: CargoView) => {
+    view = next;
+    const data = fieldPanel(view, run, book);
+    label.textContent = packCount(view.pack);
+    mini.innerHTML = cells(data, data.lockers.at(-1)!, 0);
+    mini.querySelectorAll<HTMLButtonElement>('.cgSlot').forEach((slot, i) => {
+      slot.onclick = () => {
+        opener = view.pack.items[i]!.id;
+        modal.open(slot, opener);
+      };
+    });
+    modal.update(data);
+  };
+  button.onclick = () => {
+    opener = undefined;
+    modal.open(button);
+  };
+  show(view);
+  if (view.source)
+    queueMicrotask(() => {
+      if (root.isConnected) modal.open(button);
+    });
+  void fetchCatalog().then(
+    (result) => {
+      book = result;
+      if (root.isConnected) show(view);
+    },
+    () => undefined,
+  );
+  return show;
+}

@@ -5,6 +5,7 @@
  */
 
 import type { MissionEarnings } from '../../shared/crew/crewOwner.ts';
+import { REPORTS_MOST } from '../../shared/crew/debrief.ts';
 import { type Sortie, sortieOf } from '../../shared/crew/sortie.ts';
 import { type Db, keepBeside } from './database.ts';
 
@@ -21,6 +22,8 @@ interface Times {
 export interface Earnings extends Gains, MissionEarnings {
   /** When the last missions that gave them anything were flown, and what each gave. A row from before has none. */
   readonly flown?: readonly (Gains & Times)[];
+  /** Retry receipts outlive the much larger inventories attached to recent reports. */
+  readonly receipts?: readonly string[];
 }
 
 /** The last missions kept, the newest last. The crew settles each as the room asks for it once it has paid. */
@@ -58,7 +61,11 @@ function gained({ flown = [] }: Earnings, said: Readonly<Record<string, unknown>
 
 /** A mission as its crew settles it once another flown beside it has been paid: for `credits`, and with no weapon. */
 function unarmed({ weapon: _weapon, ...sortie }: Sortie, credits: number): Sortie {
-  return { ...sortie, credits };
+  const cargo = sortie.cargo?.map((pack) => ({
+    ...pack,
+    items: pack.items.filter((item) => !item.id.startsWith('field-') || item.id.startsWith('field-scrap-')),
+  }));
+  return { ...sortie, credits, ...(cargo && { cargo }) };
 }
 
 /** Adds what a mission left the commander `account` has in `game` with, its JSON (`server/rooms/missionPay.ts`), once;
@@ -83,7 +90,8 @@ export async function pay(database: Db, account: string, game: string, paid: str
     const seed = typeof row.seed === 'number' ? row.seed : null;
     if (said['seed'] !== undefined && said['seed'] !== seed) return false;
     const had = earningsOf(row.body);
-    if (had.sorties.some(({ id }) => id === sortie.id)) return true;
+    const receipts = had.receipts ?? had.sorties.map(({ id }) => id);
+    if (receipts.includes(sortie.id)) return true;
     const gains = gained(had, said, times);
     const kept = gains.credits < whole(said['credits']) ? unarmed(sortie, gains.credits) : sortie;
     const gave = times && (gains.credits || gains.alloy || gains.shards);
@@ -91,6 +99,7 @@ export async function pay(database: Db, account: string, game: string, paid: str
     const next: Earnings = {
       ...{ credits: sum('credits'), alloy: sum('alloy'), shards: sum('shards') },
       sorties: [...had.sorties, kept].slice(-SORTIES_MOST),
+      receipts: [...receipts, sortie.id].slice(-REPORTS_MOST),
       flown: [...(had.flown ?? []), ...(gave ? [{ ...times, ...gains }] : [])].slice(-FLOWN_MOST),
     };
     if (await keepBeside(database, 'earnings', account, game, JSON.stringify(next), row.body)) return true;

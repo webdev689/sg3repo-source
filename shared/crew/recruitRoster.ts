@@ -1,5 +1,6 @@
 // Sol Court Recruits v2. Keep the serial, random streams and portable crew fields
 // in sync with studio/crew/roster-base.ts and the standard issue in weapons.ts.
+import type { Position, Supply } from './cargo.ts';
 import type { Fallen, Report } from './debrief.ts';
 import { districts } from './districts.ts';
 import { fieldFrag } from './market.ts';
@@ -63,6 +64,8 @@ export interface Applicant extends Record<string, unknown> {
 interface Gun extends Record<string, unknown> {
   id: string;
   history: string[];
+  stowed?: Position;
+  locked?: boolean;
 }
 
 /** What was bought, a weapon until its copy is left behind on a mission (`debrief.ts`).
@@ -104,6 +107,10 @@ export interface Roster {
   squad: string[];
   guns: Gun[];
   gunSerial?: number;
+  /** Stowed supplies, their last assigned serial, and weapon parts, including the original salvage on older saves. */
+  goods?: Supply[];
+  itemSerial?: number;
+  salvage?: number;
   serial: number;
   /** The last few missions, the newest first, and what those before them came to. */
   reports: Report[];

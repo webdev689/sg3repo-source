@@ -6,7 +6,7 @@ import type { StrikeLayer } from '../render/strikeLayer.ts';
 import type { Field } from '../scene/frame.ts';
 import { BURST, drawBurst, GRENADE, SHELL } from './burst.ts';
 import { Debris, type Floor } from './debris.ts';
-import { lands } from '../operations/comingDown.ts';
+import { lands } from '../operations/fallClock.ts';
 import { drawDustfall, type Dustfall, DUSTFALL } from './dustfall.ts';
 import { Flames } from './flames.ts';
 import { breechAt, strafer } from './jet.ts';

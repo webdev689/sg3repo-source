@@ -165,6 +165,7 @@ ${rarityStyle}
 #briefing .brArm{position:relative;flex-wrap:nowrap!important;background:#0b17235e}
 #briefing .brArm b{overflow-wrap:anywhere}
 #briefing .brArm span{max-width:100%;flex:0 1 auto}
+#briefing .brArm small[title]{display:block;color:var(--ice)}
 #briefing .brArm b{display:block;font:1.5em/1.05 var(--title);text-transform:uppercase}
 #briefing .brGun{flex:1;height:3.4em;background:url(${artAt('mission/menus/weapons')}) center var(--row) / auto 1700% no-repeat;image-rendering:pixelated}
 #briefing .brGun.brFitted{background:center/contain no-repeat}
@@ -184,6 +185,7 @@ ${rarityStyle}
 #briefing .brSquad aside dl div{flex-direction:row;align-items:baseline;justify-content:space-between;gap:.8em;padding:.1em 0;border:0;border-bottom:1px solid #2c4051}
 #briefing .brSquad aside dd{overflow:hidden;text-overflow:ellipsis;font-size:1.05em}
 #briefing .brAboard p{margin-top:.5em}
+#briefing .brAboard .brRisk{font-size:.96em;color:var(--gold);line-height:1.2}
 #briefing .brCrew{display:flex;gap:.45em;margin-top:.5em;padding:3px;overflow-x:auto;overscroll-behavior-x:contain}
 #briefing .brMate{flex:1 0 4.55em;max-width:8.5em;flex-direction:column;gap:0;padding:.2em;min-height:0;background:var(--plate)}
 #briefing .brMate canvas{width:100%;height:4em;object-fit:contain;image-rendering:pixelated}

@@ -4,6 +4,7 @@
 
 mod deploy;
 mod pilot;
+pub(crate) mod relief;
 
 use self::pilot::Driver;
 use super::crew::{Duty, Mark, OPEN, Shell};
@@ -439,7 +440,7 @@ impl Conquest {
     }
 
     /// Whether a place is clear of every hull, for a soldier on his way.
-    pub(super) fn off_hulls(run: &Run, [x, z]: [f64; 2]) -> bool {
+    pub(crate) fn off_hulls(run: &Run, [x, z]: [f64; 2]) -> bool {
         run.vehicles.iter().all(|car| hypot(&[car.x - x, car.z - z]) > 5. || !car.covers(x, z, ELBOW))
     }
 }

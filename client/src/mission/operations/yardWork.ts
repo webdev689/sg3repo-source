@@ -19,9 +19,9 @@ function stall(c: Colony) {
       quad([a, 2.81, b], [a + 1.08, 2.81, b], [a + 1.08, 3.56, 0], [a, 3.56, 0], i % 2 ? bone : paint);
       tri([a, 2.81, b], [a + 1.08, 2.81, b], [a + 0.54, 2.48, b], i % 2 ? bone : accent);
     }
-  box(0, 0.51, 0.64, 6.8, 1.1, 1.9, frame);
-  box(0, 1.05, 0.64, 7, 0.17, 2.01, trim);
-  for (let i = 0; i < 9; i++) box(-2.81 + i * 0.66, 1.29, rnd(), 0.51, 0.33, 0.75, i % 3 ? rust : paint, rnd() * 0.33);
+  box(-0.88, 0.51, 0.64, 5.04, 1.1, 1.9, frame);
+  box(-0.88, 1.05, 0.64, 5.24, 0.17, 2.01, trim);
+  for (let i = 0; i < 7; i++) box(-2.81 + i * 0.66, 1.29, rnd(), 0.51, 0.33, 0.75, i % 3 ? rust : paint, rnd() * 0.33);
 }
 
 function garden(c: Colony, { broken }: Lot) {
@@ -79,7 +79,7 @@ function glasshouse(c: Colony, { broken }: Lot) {
       );
     box(s * 1, 1.4, 9.04, 0.12, 2.6, 0.14, frame);
   }
-  box(0, 1.3, 9.02, 1.7, 2.3, 0.08, glazed(0x6f8f80));
+  box(1.91, 1.3, 9.02, 1.7, 2.3, 0.08, glazed(0x6f8f80));
   box(0, 2.7, 9.04, 2.2, 0.14, 0.16, c.accent);
 }
 
@@ -161,11 +161,15 @@ function tent(c: Colony, { broken, seed }: Lot) {
   }
   tri([0, top, -3.8], [-2.5, 1.5, -3.8], [2.5, 1.5, -3.8], cloth);
   quad([-2.5, 1.5, -3.8], [2.5, 1.5, -3.8], [2.8, 0.1, -3.8], [-2.8, 0.1, -3.8], cloth);
-  tri([0, top, 3.8], [-2.5, 1.5, 3.8], [2.5, 1.5, 3.8], cloth);
-  for (const s of sides)
-    quad([s * 2.5, 1.5, 3.8], [s * 0.9, 1.5, 3.8], [s * 1.3, 0.1, 3.8], [s * 2.8, 0.1, 3.8], cloth);
-  box(0, 2.3, 3.84, 0.7, 0.24, 0.05, broken ? rust : c.accent);
-  box(0, 2.3, 3.84, 0.24, 0.7, 0.05, broken ? rust : c.accent);
+  const lip = broken ? 1.5 : 2.18;
+  for (const s of sides) {
+    tri([0, top, 3.8], [0, lip, 3.8], [s * 1.36, lip, 3.8], cloth);
+    quad([s * 2.5, 1.5, 3.8], [s * 1.36, lip, 3.8], [s * 1.55, 0.1, 3.8], [s * 2.8, 0.1, 3.8], cloth);
+  }
+  if (!broken) {
+    box(0, 2.55, 3.84, 0.66, 0.21, 0.05, c.accent);
+    box(0, 2.55, 3.84, 0.21, 0.66, 0.05, c.accent);
+  }
   if (!broken) box(-1.4, 0.4, -1, 1, 0.5, 2.2, 0x6c7466);
 }
 

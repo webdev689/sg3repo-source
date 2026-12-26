@@ -44,3 +44,22 @@ test('a mission flown again is the one there was, wherever the squad lands, and 
     assert.deepEqual(makeGround(plan(kind, { drop })), ground, kind);
   }
 });
+
+test('the launch garrison is part of the survey key, and both kinds send the same field extension', () => {
+  for (const kind of ['open', 'hold'] as const) {
+    const ask = (region: 'held' | 'axis') =>
+      plan(kind, { cause: { front: 4, sides: null, field: { ours: 'Jovian', region } } });
+    const first = survey(ask('held'));
+    assert.equal(survey(ask('held')), first);
+    const ground = groundFor(first, null);
+    assert.deepEqual(ground.field, ask('held').cause!.field);
+    assert.notEqual(survey(ask('axis')), first);
+    const data = new DataView(ground.orders.buffer);
+    const start = data.byteLength - 16 - 8 * 4;
+    assert.deepEqual(
+      [0, 4, 8, 12].map((i) => data.getInt32(start + i, true)),
+      [0x46524e54, 0, 1, 4],
+    );
+    assert.deepEqual(makeGround(ask('held')), { orders: ground.orders, land: ground.land });
+  }
+});

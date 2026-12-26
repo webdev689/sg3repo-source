@@ -4,7 +4,7 @@
 use super::{Field, Kind, SOUND};
 use crate::json::Writer;
 use crate::maths::{hypot, max, min};
-use alloc::vec::Vec;
+use alloc::{sync::Arc, vec::Vec};
 
 /// How far down a building is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -36,7 +36,7 @@ pub struct Make {
 pub(super) struct Building {
     first: usize,
     /// At which stages each of its pieces stands, a bit for each.
-    pieces: Vec<u8>,
+    pieces: Arc<[u8]>,
     make: Make,
     left: u8,
     stage: Stage,
@@ -96,8 +96,8 @@ impl Field {
         {
             return false;
         }
-        let (left, pieces) = (make.strength, pieces.to_vec());
-        for (part, &stands) in self.parts[first..end].iter_mut().zip(&pieces) {
+        let (left, pieces) = (make.strength, Arc::<[u8]>::from(pieces));
+        for (part, &stands) in Arc::make_mut(&mut self.parts)[first..end].iter_mut().zip(pieces.iter()) {
             part.state.hp = if stands & Stage::Whole.bit() == 0 { 0 } else { SOUND.hp };
         }
         let still = (Stage::Whole, -1., -1., [0.; 2]);
@@ -111,6 +111,35 @@ impl Field {
         let past = self.buildings.partition_point(|building| building.first <= part);
         self.buildings[..past].last().filter(|building| part < building.first + building.pieces.len())
     }
+    /// The active flights of the building supporting this foot. Static scenery has no building number, so
+    /// its candidates still have to prove a connection to the same deck. Flight indices are in insertion order.
+    pub(crate) fn stairs_for(&self, [x, y, z]: [f64; 3]) -> impl Iterator<Item = ([f64; 3], [f64; 3], f64, bool)> + '_ {
+        let square = (super::square(x), super::square(z));
+        let house = self.squares.get(&square).into_iter().flatten().find_map(|&id| {
+            let part = self.parts[usize::from(id)];
+            if part.kind != Kind::Piece
+                || part.state.hp == 0
+                || !part.over(x, z, 0.02)
+                || (part.section(x, z)[1] - y).abs() > 0.24
+            {
+                return None;
+            }
+            self.building_of(usize::from(id))
+        });
+        let first = |key| self.flights.partition_point(|&id| usize::from(id) < key);
+        let ids = house.map_or(self.flights.as_slice(), |house| {
+            &self.flights[first(house.first)..first(house.first + house.pieces.len())]
+        });
+        ids.iter().filter_map(move |&id| {
+            let part = self.parts[usize::from(id)];
+            if part.state.hp == 0 {
+                return None;
+            }
+            let (low, high, width) = part.ends();
+            Some((low, high, width, house.is_some()))
+        })
+    }
+
     pub(super) fn metal(&self, part: usize) -> bool {
         self.building_of(part).is_some_and(|building| building.make.metal)
     }
@@ -170,10 +199,10 @@ impl Field {
     /// Puts each piece of a building up or down as its stage has it. The ways round what changed are worked out anew.
     fn settle(&mut self, id: usize) {
         let Building { first, ref pieces, stage, .. } = self.buildings[id];
-        for (part, stands) in (first..).zip(pieces) {
+        for (part, stands) in (first..).zip(pieces.iter()) {
             let hp = if stands & stage.bit() == 0 { 0 } else { SOUND.hp };
             if self.parts[part].state.hp != hp {
-                self.parts[part].state.hp = hp;
+                Arc::make_mut(&mut self.parts)[part].state.hp = hp;
                 self.broken.push(part as u16);
             }
         }
@@ -182,7 +211,8 @@ impl Field {
     /// Whether a disc of radius `pad` about a point is over what a building stood on when it was whole.
     pub(crate) fn under(&self, fall: &Fall, x: f64, z: f64, pad: f64) -> bool {
         let Building { first, ref pieces, .. } = self.buildings[fall.building];
-        let whole = self.parts[first..].iter().zip(pieces).filter(|(_, piece)| **piece & Stage::Whole.bit() != 0);
+        let whole =
+            self.parts[first..].iter().zip(pieces.iter()).filter(|(_, piece)| **piece & Stage::Whole.bit() != 0);
         whole.into_iter().any(|(part, _)| part.over(x, z, pad))
     }
 

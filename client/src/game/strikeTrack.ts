@@ -2,7 +2,7 @@
 // at the time of its call a thing is due, and those that go on for as long as they burn.
 import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/ordnance/clock.ts';
 import { mastiffDue } from '../mission/mount.ts';
-import { lands } from '../mission/operations/comingDown.ts';
+import { lands } from '../mission/operations/fallClock.ts';
 import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
 import { motorsHeard, type MotorRun } from './motorTrack.ts';
 import { brokenOff } from './runClock.ts';

@@ -1,15 +1,19 @@
+import type { FieldOrder } from '../../../../shared/war/cause.ts';
 // The ground of a mission as the rules are given it: a square of a region's land, what is solid on it and the mission's
 // edge, in the whole numbers `land.rs` reads. The page and a room each make it from the mission's seed, so both stand
 // on the same ground to the bit.
-import type { Find, FindKind } from '../../../../shared/missionPay.ts';
+import { containers, type Find, type FindKind } from '../../../../shared/missionPay.ts';
 import type { Make } from './breakable.ts';
-import { digs, fieldParts, solidKind, type FieldPart } from './fieldDamage.ts';
+import { digs, fieldParts, partCode, type FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import { distance, type XZ } from './land.ts';
 import type { Region } from './regions.ts';
 import { structures, type Standing } from './structures.ts';
 
 const form = 2;
+/** Packet limits shared by all fieldworks, as land.rs reads them. */
+export const solids = 65535,
+  buildings = 1024;
 /** Metres between two samples of the ground: a creature's way round a corner needs them this near. */
 export const pitch = 2;
 /** Water deeper than this, metres, is not walked through. */
@@ -19,6 +23,7 @@ const findKinds: readonly FindKind[] = ['alloy', 'shards', 'weapon'];
 
 /** What a mission is played on, and what the rules are given of it. */
 export interface MissionGround {
+  readonly field?: FieldOrder;
   /** The way the squad faces as it lands. */
   readonly facing: number;
   readonly region: Region;
@@ -30,11 +35,22 @@ export interface MissionGround {
 
 /** Little-endian numbers, one after another. */
 export class Bytes {
-  private readonly bytes: number[] = [];
+  // A dense city's thousands of solids used to allocate one JavaScript number per byte.
+  private bytes = new Uint8Array(512);
+  private length = 0;
+  private reserve(count: number) {
+    if (this.length + count <= this.bytes.length) return;
+    const next = new Uint8Array(Math.max(this.length + count, 2 * this.bytes.length));
+    next.set(this.bytes);
+    this.bytes = next;
+  }
   /** Whole numbers of four bytes. */
   whole(...values: number[]) {
-    for (const value of values)
-      for (let shift = 0; shift < 32; shift += 8) this.bytes.push((Math.round(value) >> shift) & 255);
+    this.reserve(4 * values.length);
+    for (const value of values) {
+      const word = Math.round(value);
+      for (let shift = 0; shift < 32; shift += 8) this.bytes[this.length++] = word >> shift;
+    }
     return this;
   }
   metres(...values: number[]) {
@@ -49,18 +65,30 @@ export class Bytes {
   /** What there is to find, as `Finds::read` takes it. */
   finds(all: readonly Find[]) {
     this.whole(all.length);
-    for (const find of all) this.whole(findKinds.indexOf(find.kind), find.count).point(find);
+    for (const find of all) {
+      const code = find.container
+        ? findKinds.length + containers.indexOf(find.container)
+        : findKinds.indexOf(find.kind);
+      // A second range of container codes adds floor and solid identity. Piles and old ground caches keep their format.
+      const fixed = find.container && find.y !== undefined && find.solid !== undefined;
+      this.whole(fixed ? code + containers.length : code, find.count).point(find);
+      if (find.container) this.turn(find.yaw ?? 0);
+      if (fixed) this.metres(find.y).whole(find.storey ?? 0, find.solid);
+    }
     return this;
   }
   centimetres(metres: number) {
     const value = Math.max(-32768, Math.min(32767, Math.round(metres * 100)));
-    this.bytes.push(value & 255, (value >> 8) & 255);
+    this.reserve(2);
+    this.bytes[this.length++] = value;
+    this.bytes[this.length++] = value >> 8;
   }
   byte(value: number) {
-    this.bytes.push(value);
+    this.reserve(1);
+    this.bytes[this.length++] = value;
   }
   done() {
-    return Uint8Array.from(this.bytes);
+    return this.bytes.slice(0, this.length);
   }
 }
 
@@ -113,7 +141,10 @@ export class Samples {
     out.whole(sides.length);
     for (const [turn, far] of sides) out.turn(turn).metres(far);
     out.whole(parts.length);
-    for (const { kind, x, y, z, w, h, d, yaw } of parts) out.whole(solidKind[kind]).metres(x, y, z, w, h, d).turn(yaw);
+    for (const part of parts) {
+      const { x, y, z, w, h, d, yaw } = part;
+      out.whole(partCode(part)).metres(x, y, z, w, h, d).turn(yaw);
+    }
     const buildings = new Map<string, { first: number; make: Make; stages: number[] }>();
     for (const [first, { built }] of parts.entries()) {
       if (!built) continue;
@@ -143,23 +174,27 @@ function solidsOf(region: Region) {
 export function partsWithin(region: Region, at: XZ, far: number, within: (at: XZ) => boolean): FieldPart[] {
   const { fixed, open } = solidsOf(region),
     near = open.filter((place) => distance(place.at, at) <= far + place.far);
+  const included = new Map<string, boolean>();
+  // A searchable building brings its complete floor plan even when one cabinet lies over the survey edge.
+  const grouped = (owner: string, part: XZ) => {
+    if (!included.has(owner)) included.set(owner, within(part));
+    return included.get(owner)!;
+  };
   let rails = 0,
-    row = false,
-    building = '',
-    stands = false;
+    row = false;
   return [
     ...fixed.filter((part) => {
-      if (part.built) {
-        if (part.built.of !== building) [building, stands] = [part.built.of, within(part)];
-        return stands;
-      }
+      const owner = part.built?.of ?? part.building;
+      if (owner) return grouped(owner, part);
       if (part.kind !== 'rail') return within(part);
       if (rails++ % 4 === 0) row = within(part);
       return row;
     }),
     ...near.flatMap(({ of, tile = '', stands }) =>
       stands.flatMap((stand, i): FieldPart[] =>
-        within(stand) ? [{ ...stand, id: `${of}${tile}-stand-${i}`, kind: 'shell', paint: 0x858581 }] : [],
+        (stand.building ? grouped(stand.building, stand) : within(stand))
+          ? [{ ...stand, id: `${of}${tile}-stand-${i}`, kind: 'shell', paint: 0x858581 }]
+          : [],
       ),
     ),
   ];

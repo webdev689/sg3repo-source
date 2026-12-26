@@ -17,7 +17,15 @@ import { coal, frame, insetKit, lamp, rust, shining, siteKit, type SiteKit, stee
 
 /** Remove foliage and expose the local soil where the engineers unloaded, and beside each mast. The outcrop stream
  * and the underlying region stay untouched. */
-export function clearWorks({ region, posts, outposts, parts }: ConquestPlan, paint: ReturnType<typeof paintField>) {
+export function clearWorks(
+  {
+    region,
+    posts,
+    outposts,
+    parts,
+  }: Pick<ConquestPlan, 'region' | 'outposts' | 'parts'> & { readonly posts: readonly XZ[] },
+  paint: ReturnType<typeof paintField>,
+) {
   const { extent, count } = gridOf(region),
     { province } = region,
     bare = cast(province, earth[province.terrain].bare);

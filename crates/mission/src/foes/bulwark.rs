@@ -8,6 +8,8 @@ use crate::run::Run;
 use crate::tables::{BRACE, BULWARK_ASPECT, BULWARK_FOOT, CONTACT, Kind, LOCK, RUPTURE, SHOULDER, SKULL, WINDUP};
 use alloc::{vec, vec::Vec};
 
+mod field;
+
 /// The shutters and core take 22, 22 and 36 direct Gatling rounds. Keep them tied to the meter's three rails.
 pub const BULWARK_HEALTH: [f64; 3] = [33.0, 33.0, 54.0];
 
@@ -82,62 +84,72 @@ pub fn bulwark_point(foe: &Enemy, [across, high, _]: [f64; 3], yaw: f64) -> [f64
     let h = Kind::Bulwark.size();
     let offset = (across - 0.5) * h * BULWARK_ASPECT;
     let base = -(1.0 - ease(foe.appearance)) * h * 0.85;
-    [foe.x + libm::cos(yaw) * offset, base + h * (high - BULWARK_FOOT), foe.z + libm::sin(yaw) * offset]
+    [foe.x + libm::cos(yaw) * offset, foe.lift + base + h * (high - BULWARK_FOOT), foe.z + libm::sin(yaw) * offset]
 }
 
 impl Run {
+    /// Pick a track pattern once. Both arenas promise the same impact time, shape and damage.
+    fn lock_bulwark(&mut self, foe: &mut Enemy, dist: f64, [vx, vz]: [f64; 2], target: [f64; 2], field: bool) {
+        let side = libm::cos(libm::atan2(vz, vx));
+        let off = libm::sin(libm::atan2(vz, vx));
+        let point = |along: f64, w: f64| {
+            let x = target[0] + side * along - off * w;
+            let z = target[1] + off * along + side * w;
+            if field {
+                self.end_lane(target, [x, z])
+            } else {
+                Spot { x: clamp(x, -7.26, 7.26), z: clamp(z, -78.7, -53.1) }
+            }
+        };
+        let base: u32 = match foe.mask {
+            0 => 0,
+            3 => 2,
+            _ => 1,
+        };
+        // One readable opening slam, then change the required direction of escape. A charge
+        // at point-blank range would swallow the camera, so feint with crossing cuts instead.
+        let phase = match foe.round % 5 {
+            1 if dist > 5.3 => RUSH,
+            1 | 4 => SCISSORS,
+            2 => PULSE,
+            _ => base,
+        };
+        let here = point(0.0, 0.0);
+        // A lock never moves once the charge begins. Keep scissors split at the aim point so
+        // clipping their long tips at a wall can never shift the promised point of impact.
+        let tracks: Vec<[Spot; 2]> = match phase {
+            0 => vec![[here, here]],
+            1 => vec![[point(-min(dist - 1.0, 12.0), 0.0), point(3.8, 0.0)]],
+            RUSH => vec![[Spot { x: foe.x, z: foe.z }, here]],
+            PULSE => vec![[point(0.0, -7.2), here], [here, point(0.0, 7.2)]],
+            SCISSORS => [-1.0, 1.0]
+                .into_iter()
+                .flat_map(|sign| [[point(-5.4, sign * 4.25), here], [here, point(5.4, -sign * 4.25)]])
+                .collect(),
+            _ => [-3.75, 0.0, 3.75].map(|w| [point(-min(dist - 1.0, 9.0), w), point(3.4, w)]).to_vec(),
+        };
+        let at = phase as usize;
+        let volley = Volley {
+            tracks,
+            phase,
+            radius: [1.89, 1.25, 0.96, 1.47, 1.72, 0.89][at],
+            power: [21.0, 27.0, 31.0, 32.0, 36.0, 34.0][at],
+            start: self.t,
+            finish: self.t + foe.cool + CONTACT,
+        };
+        self.alarm = volley.finish;
+        foe.volley = Some(volley);
+        foe.wind = true;
+        foe.round += 1;
+        self.enemy_sound("bwWindup", foe.x, foe.z);
+    }
+
     /// The Bulwark between strikes: it locks a volley at the player as its cooldown runs low, strikes when it runs
     /// out, and otherwise closes in or waits.
     pub(super) fn bulwark(&mut self, foe: &mut Enemy, dist: f64, vx: f64, vz: f64, dt: f64) {
         let me = self.player;
         if foe.cool <= LOCK && !foe.wind {
-            let side = libm::cos(libm::atan2(vz, vx));
-            let off = libm::sin(libm::atan2(vz, vx));
-            let point = |along: f64, w: f64| Spot {
-                x: clamp(me.x + side * along - off * w, -7.26, 7.26),
-                z: clamp(me.z + off * along + side * w, -78.7, -53.1),
-            };
-            let base: u32 = match foe.mask {
-                0 => 0,
-                3 => 2,
-                _ => 1,
-            };
-            // One readable opening slam, then change the required direction of escape. A charge
-            // at point-blank range would swallow the camera, so feint with crossing cuts instead.
-            let phase = match foe.round % 5 {
-                1 if dist > 5.3 => RUSH,
-                1 | 4 => SCISSORS,
-                2 => PULSE,
-                _ => base,
-            };
-            let here = point(0.0, 0.0);
-            // A lock never moves once the charge begins. Keep scissors split at the aim point so
-            // clipping their long tips at a wall can never shift the promised point of impact.
-            let tracks: Vec<[Spot; 2]> = match phase {
-                0 => vec![[here, here]],
-                1 => vec![[point(-min(dist - 1.0, 12.0), 0.0), point(3.8, 0.0)]],
-                RUSH => vec![[Spot { x: foe.x, z: foe.z }, here]],
-                PULSE => vec![[point(0.0, -7.2), here], [here, point(0.0, 7.2)]],
-                SCISSORS => [-1.0, 1.0]
-                    .into_iter()
-                    .flat_map(|sign| [[point(-5.4, sign * 4.25), here], [here, point(5.4, -sign * 4.25)]])
-                    .collect(),
-                _ => [-3.75, 0.0, 3.75].map(|w| [point(-min(dist - 1.0, 9.0), w), point(3.4, w)]).to_vec(),
-            };
-            let at = phase as usize;
-            let volley = Volley {
-                tracks,
-                phase,
-                radius: [1.89, 1.25, 0.96, 1.47, 1.72, 0.89][at],
-                power: [21.0, 27.0, 31.0, 32.0, 36.0, 34.0][at],
-                start: self.t,
-                finish: self.t + foe.cool + CONTACT,
-            };
-            self.alarm = volley.finish;
-            foe.volley = Some(volley);
-            foe.wind = true;
-            foe.round += 1;
-            self.enemy_sound("bwWindup", foe.x, foe.z);
+            self.lock_bulwark(foe, dist, [vx, vz], [me.x, me.z], false);
         }
         if foe.cool <= 0.0 {
             foe.status = Status::Attack;
@@ -201,7 +213,7 @@ impl Run {
                 let dx = pixel * size / 172.0;
                 let (x, z) = (foe.x + libm::cos(yaw) * dx, foe.z + libm::sin(yaw) * dx);
                 self.stain(x, z, Stain::Ichor, radius);
-                self.burst([x, 0.12, z], color, count, 1.87);
+                self.burst([x, self.grade(x, z) + 0.12, z], color, count, 1.87);
                 self.shake = max(self.shake, impulse);
                 self.fx(sound, self.pan(x, z), None);
             }
@@ -236,7 +248,7 @@ impl Run {
                     vz: side * dz + speed * dx,
                     born: wound.next,
                     amber: n % 5 == 1,
-                    flight: (vy + roots::sqrt(vy * vy + 26.4 * (y - 0.04))) / 13.2,
+                    flight: (vy + roots::sqrt(vy * vy + 26.4 * max(0., y - foe.lift - 0.04))) / 13.2,
                 });
                 wound.next += if n < 3 { 0.058 } else { 0.41 + 0.16 * libm::cos(angle * 4.1) };
             }

@@ -1,33 +1,35 @@
 // A mission that is over, as the results screen shows it: each thing it asked, what became of everyone, and what its
 // room pays the player.
-import { creditsFor, type FindKind } from '../../../shared/missionPay.ts';
+import { fieldValue, recoveredStock } from '../../../shared/fieldCargo.ts';
+import { creditsFor } from '../../../shared/missionPay.ts';
 import { siteAt } from '../../../shared/rooms/rally.ts';
-import { missionOf } from '../mission/scene/missionHud.ts';
+import { missionOf } from '../rules/missionOf.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { Asked, Outcome, Returned } from '../platform/outcome.ts';
 import type { SortieState } from '../rules/operation.ts';
 import type { FieldRun } from './menuState.ts';
 
-type Over = Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold' | 'conquest' | 'members' | 'sent'> &
+type Over = Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold' | 'conquest' | 'front' | 'members' | 'sent'> &
   Pick<FieldRun, 'p' | 'kills' | 'profile'>;
 
 /** What a mission that is over paid the player, as its room works it out (`server/rooms/missionPay.ts`), for one that a
  *  room ran. */
 function paidFor({ company, squad }: Over, over: NonNullable<ReturnType<typeof missionOf>>, primary: boolean) {
   if (!company) return {};
-  const won = over.outcome === 'out',
-    found = (kind: FindKind) =>
-      over.finds.reduce((sum, one) => sum + (one.kind === kind && one.taken !== null ? one.count : 0), 0);
-  // Somebody of the player's own has to bring a weapon out.
-  const own = (pad: number) => company.owners[pad] === company.seat,
-    out = !!squad && ((squad.out && own(squad.me)) || squad.mates.some((mate) => mate.out && own(mate.slot)));
-  return {
-    shared: true,
-    paid: {
-      credits: creditsFor(company.level, { primary, won }) + (won ? (over.credits ?? 0) : 0),
-      ...{ alloy: won ? found('alloy') : 0, shards: found('shards'), weapon: won && out ? found('weapon') : 0 },
-    },
-  };
+  const won = over.outcome === 'out';
+  let lost = 0;
+  const items =
+    over.returned?.flatMap((pack, pad) => {
+      if (company.owners[pad] !== company.seat) return [];
+      const aboard =
+        !squad || (squad.me === pad ? squad.out : squad.mates.some((mate) => mate.slot === pad && mate.out));
+      if (won && aboard) return pack;
+      lost += pack.length;
+      return [];
+    }) ?? [];
+  const paid = fieldValue(items);
+  paid.credits += creditsFor(company.level, { primary, won });
+  return { shared: true, paid, ...(over.returned && { recovery: { ...recoveredStock(items), lost } }) };
 }
 
 /** Everyone who went, by their pad, as the rules tell their fate at the end (`squad/tally.rs`). */
@@ -62,7 +64,7 @@ const jobsOf = ({ jobs, camps }: SortieState) =>
 
 /** How the mission of `run` ended; nothing while it goes on. */
 export function resultOf(run: Over): Outcome | null {
-  const { hold, sortie, conquest, squad, sent } = run,
+  const { hold, sortie, conquest, squad, sent, front } = run,
     over = missionOf(run),
     how = over?.outcome;
   if (!over || !how) return null;
@@ -72,6 +74,9 @@ export function resultOf(run: Over): Outcome | null {
     all = {
       ...({ kind: 'outcome', how, primary, world, site, level: sent?.level ?? 0, seconds: over.t } as const),
       ...{ team: teamOf(run, how), revives: squad ? ([squad.charges, squad.given] as const) : null },
+      ...(front?.sites.length && {
+        field: { ours: front.ours, sites: front.sites.map(({ kind, state }) => ({ kind, state })) },
+      }),
       ...paidFor(run, over, primary),
     };
   if (hold) return { ...all, machine: Math.ceil((hold.core.hp / hold.core.full) * 100) };

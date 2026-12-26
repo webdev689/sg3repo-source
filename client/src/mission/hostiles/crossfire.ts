@@ -87,9 +87,14 @@ function round(g: G, gun: Rifle, t: number, id: number, steady: boolean) {
   }
 }
 
-export function drawCrossfire(g: G, { t, host, conquest }: Pick<Run, 't' | 'host' | 'conquest'>, steady: boolean) {
-  if (!conquest) return;
-  for (const army of [host, conquest.friends]) {
+export function drawCrossfire(
+  g: G,
+  { t, host, conquest, front }: Pick<Run, 't' | 'host' | 'conquest' | 'front'>,
+  steady: boolean,
+) {
+  const line = conquest ?? front;
+  if (!line) return;
+  for (const army of [host, line.friends]) {
     for (const { rifle, id } of army) if (rifle?.launch) round(g, rifle, t, id, steady);
   }
 }

@@ -14,6 +14,7 @@ import { cityScene } from './cityScene.ts';
 import { drawFalls, drawLandmark, drawYardAt } from './settlements.ts';
 import { gridLink, plotDetail, snowShed } from './districts.ts';
 import { gridOf, step, type XZ } from './land.ts';
+import type { SortieGround } from './sortieGround.ts';
 import type { ConquestPlan } from './conquestPlan.ts';
 import { drawOutposts, clearWorks } from './outpostArt.ts';
 import { clearances, type Orders } from './clearance.ts';
@@ -26,21 +27,24 @@ export function operationScene(
   paint = paintField(op),
   damage?: FieldWear,
   landings: readonly XZ[] = [],
-  orders?: Orders & { conquest?: ConquestPlan },
+  orders?: Orders & { conquest?: ConquestPlan; works?: SortieGround['works'] },
 ) {
   const { extent, count } = gridOf(op);
-  const conquest = orders?.conquest;
+  const conquest = orders?.conquest,
+    sites = conquest ?? orders?.works;
   const { cleared: glade, key, keyAt } = clearances(op.trails, landings, orders);
   const revision = [op.province.id, op.seed, op.shape, op.radius].join('-');
-  const works = conquest ? [conquest.seed, conquest.level, conquest.sides.ours, conquest.sides.theirs].join('-') : '';
+  const works = conquest
+    ? [conquest.seed, conquest.level, conquest.sides.ours, conquest.sides.theirs].join('-')
+    : (orders?.works?.key ?? '');
   const surface = works ? revision + '/' + works : revision;
   const mission = surface + '/' + key;
   // Tint the bare soil but keep the region's original wear for the seeded boulder and plant streams.
   // Only the final decoration yields to the engineers, just as it does to a landing zone.
   let cleared = glade;
-  if (conquest) {
+  if (sites) {
     const wear = paint.wear.slice();
-    clearWorks(conquest, { ...paint, wear });
+    clearWorks(sites, { ...paint, wear });
     cleared = (x, z) => {
       const at = Math.round((x + extent) / step) + Math.round((z + extent) / step) * count;
       return wear[at] !== paint.wear[at] || glade(x, z);
@@ -134,6 +138,12 @@ export function operationScene(
     const far = air.visibility * 1.07;
     const viewport = g.viewport?.() ?? [768, 432];
     const planes = modelPlanes(cam, basis(cam), ...zoom(...viewport)).slice(0, 5);
+    // A fixed 12 m square reuses the town's cached mesh through a walk. Each lot's detail radius
+    // includes the farthest corner of its footprint and the offset from snapping the camera.
+    const townView = ({ x, z, radius }: { x: number; z: number; radius: number }) =>
+      Math.hypot(cam.x - x, cam.z - z) < radius + 32
+        ? { x: Math.round(cam.x / 12) * 12, z: Math.round(cam.z / 12) * 12 }
+        : { x: Infinity, z: Infinity };
     const remote = (key: string, h: XZ, radius: number, near = 240, away = 270) => {
       const far = Math.hypot(h.x - cam.x, h.z - cam.z) - radius > (plain.has(key) ? near : away);
       if (far) plain.add(key);
@@ -188,14 +198,15 @@ export function operationScene(
       const usage = visible(h.x, h.z, h.radius + 132, h.y, 142);
       if (!usage) return;
       if (h.kind === 'convoy') drawEscorts(g, cam, h, escorts);
-      const far = remote('landmark' + i, h, h.radius);
+      const far = remote('landmark' + i, h, h.radius),
+        eye = h.kind === 'village' || h.kind === 'overrun' ? townView(h) : undefined;
       g.cache(
         'ops-landmark' + i,
         () => {
-          drawLandmark(g, h, op.province.terrain, far, down(h.kind));
+          drawLandmark(g, h, op.province.terrain, far, down(h.kind), eye);
           plotDetail(g, op, h);
         },
-        revision + (far ? '-far' : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
+        revision + (far ? '-far' : eye ? '-' + eye.x + '/' + eye.z : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
         usage,
       );
       if (damage && !steady && usage !== 'light')
@@ -204,11 +215,12 @@ export function operationScene(
     op.outskirts.forEach((h, i) => {
       const usage = visible(h.x, h.z, h.radius + 6, h.y, 12);
       if (!usage) return;
-      const far = remote('yard' + i, h, h.radius);
+      const far = remote('yard' + i, h, h.radius),
+        eye = townView(h);
       g.cache(
         'ops-yard' + i,
-        () => drawYardAt(g, h, op.province.terrain, far, down('yard' + i)),
-        revision + (far ? '-far' : '') + (damage?.marks(`yard${i}-lot-`) ?? ''),
+        () => drawYardAt(g, h, op.province.terrain, far, down('yard' + i), eye),
+        revision + (far ? '-far' : '-' + eye.x + '/' + eye.z) + (damage?.marks(`yard${i}-lot-`) ?? ''),
         usage,
       );
       if (damage && !steady && usage !== 'light')
@@ -244,7 +256,7 @@ export function operationScene(
     const image = panthers[heading];
     if (image && !conquest) g.sprite(image, x, deploy.y - 0.26, z, 6, 4);
     damage?.draw(g, mission, fieldTime, steady, visible);
-    if (conquest && damage) drawOutposts(g, conquest, damage, mission, visible, remote, steady ? undefined : fieldTime);
+    if (sites && damage) drawOutposts(g, sites, damage, mission, visible, remote, steady ? undefined : fieldTime);
     also?.(g);
     drift(g, op, t, air);
     g.end();

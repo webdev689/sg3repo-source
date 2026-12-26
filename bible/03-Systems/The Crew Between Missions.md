@@ -8,6 +8,10 @@ code:
   - shared/crew/medical.ts
   - shared/crew/debrief.ts
   - shared/crew/weaponFind.ts
+  - shared/crew/flightCargo.ts
+  - shared/crew/recovery.ts
+  - shared/crew/cargo.ts
+  - shared/crew/gearDesk.ts
   - shared/crew/training.ts
   - shared/crew/quarters.ts
   - shared/crew/crewLines.ts
@@ -57,12 +61,55 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 - **With no one fit and no Credits to hire**, the faction lends a Starfarer until one is fit again. One taken back
   while on a mission still brings home its report and the weapon found.
 
+## What each Starfarer carries
+
+The recruit's seed determines a base pack size, visible before hiring. Quartermaster raises it by one step. Packs
+Light lowers it by one. They cancel each other, and the size stays within these limits.
+
+| Size | Grid | Cells |
+|---|---|---|
+| Small | 5 × 4 | 20 |
+| Medium | 6 × 5 | 30 |
+| Large | 7 × 6 | 42 |
+
+- The vessel starts with a 10 × 12 hold. Another 12 rows open when needed to receive gear. Existing armories put
+  spare guns into the first available spaces and keep the original serials, levels, perks and assignments.
+- A gun lives in one place at a time, equipped, packed or in the hold. Equipping a spare returns the old gun to
+  that inventory where it fits, or to the vessel. Inspect a gun for its roll, level, experience and rank cost.
+  At the crew console, a move must fit without overlapping another item. Rotating swaps the two dimensions.
+- Locks prevent spending supplies, dropping items and dismantling them. An equipped weapon must also be put away first.
+  See [[The Economy]] for Parts and promotions. If the crew has more than 300 items across the hold, packs and
+  equipped weapons, dismantle enough spares before launching again. Recovery never deletes an extra find to
+  meet this limit.
+- **Only extracted packs come home.** A failed mission, a commander leaving early or a soldier left behind costs
+  every item in the affected packs, even locked gear brought from the vessel. A carried Starfarer's pack returns
+  on a win. If they later die of their wounds or a loan ends, recovered belongings go to the vessel.
+- The room records the serials sent down and what each soldier carried out. Supplies and guns stay packed at their
+  extracted positions. Credits, Alloy, Shards and Parts go to their balances. Each commander can search the
+  same object independently. Closing it preserves the remaining contents. A soldier must stay in reach with
+  a clear path on the same storey. If that storey falls, the soldier moves to another floor, goes down or
+  disconnects, the search closes. Two lockers above one another keep separate stock.
+- The mission records each equipped gun at launch. Its serial determines weapon experience and casualty losses
+  even when someone changes the loadout aboard before the report arrives. A soldier can occupy only one pad.
+  At debrief, packed supplies brought from the vessel do not count as new finds.
+
 ## A weapon found
 
-A commander who opened the mission's weapon case and won has a weapon more in the armory
-([[Every Mission Hides a Weapon Case]]). `weaponFind.ts` rolls it from the crew and the mission, so asking again gives
-the same one. The last mission names it with its rarity, and any of the crew can carry it. The armory lists the rarest
-first.
+Each loose gun can be inspected where it lies. The room rolls distinct frames for each commander from their own
+foundry, excluding handguns. Mission difficulty sets the odds independently for each gun. Extraction preserves
+the inspected roll. The last mission names the recovered weapons. Old reports can still name a single find.
+
+| Difficulty | Guns | Common | Uncommon | Rare | Legendary | Isotope |
+|---|---|---|---|---|---|---|
+| Easy | 2 | 45% | 33% | 17% | 4% | 1% |
+| Normal | 2 | 30% | 37% | 24% | 7% | 2% |
+| Hard | 3 | 19% | 33% | 31% | 13% | 4% |
+| Brutal | 3 | 10% | 26% | 35% | 22% | 7% |
+| Grim | 4 | 4% | 17% | 34% | 32% | 13% |
+
+A Common gun has no perk, an Uncommon one, a Rare two, a Legendary three and an Isotope four. Each recovered gun
+starts at level 1. The crew console ranks up that specific gun when experience and Parts are available. Only the
+perks already unlocked at deployment apply during the mission.
 
 ## What they learn
 

@@ -110,7 +110,7 @@ impl Run {
                     return Some(Struck { dist: depth, part: Some(j), shield, point: Some(point) });
                 }
             }
-            if x.abs() < wide * 0.45 && h > 0.0 && h < tall * 0.94 {
+            if x.abs() < wide * 0.45 && h > foe.lift && h < foe.lift + tall * 0.94 {
                 return Some(Struck { dist: depth, part: None, shield: true, point: None });
             }
         } else {
@@ -130,7 +130,7 @@ impl Run {
                 }
                 return None;
             }
-            let h = h + self.crater_depth(foe.x, foe.z) - foe.lift - foe.ordeal.up();
+            let h = h + self.ground_dig(foe.x, foe.z, foe.lift) - foe.lift - foe.ordeal.up();
             let bug = foe.kind == Kind::Skitter;
             let extra = if assist { 0.085 + min(16.0, dist) * 0.025 } else { 0.0 };
             let (wide, tall) = match foe.kind {
@@ -518,7 +518,7 @@ impl Run {
                 }
                 continue;
             }
-            let height = foe.lift + foe.size() * 0.78 - self.crater_depth(foe.x, foe.z);
+            let height = foe.lift + foe.size() * 0.78 - self.ground_dig(foe.x, foe.z, foe.lift);
             self.lattice_hit(index, damage, [foe.x, height, foe.z]);
             if self.host[index].hp <= 0.0 {
                 self.kill(index);

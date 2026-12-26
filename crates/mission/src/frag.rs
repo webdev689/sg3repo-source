@@ -3,6 +3,7 @@
 //! bursts are the same at any frame rate. Only the drill never runs out.
 
 use crate::maths::{clamp, hypot, max, min, round, unit};
+use crate::ordnance::blast::vertical_gap;
 use crate::parts::{Action, Frag, Hit, Stain};
 use crate::run::Run;
 use crate::squad::Cause;
@@ -64,6 +65,15 @@ impl Run {
 
     /// `releaseFrag()`: the frag leaves the hand along the look, shaken as the view is.
     fn release_frag(&mut self) {
+        if !self.profile.drill {
+            if self.frags > 0 {
+                self.frags -= 1;
+            } else if self.consume_spare("frag", None).is_none() {
+                // The player may have locked or moved the last spare since the draw.
+                self.pose(Action::Idle);
+                return;
+            }
+        }
         let me = self.player;
         let t = self.t;
         let bump = if self.options.steady {
@@ -101,9 +111,6 @@ impl Run {
             out: self.outside(),
             seed: round(born * 1000.0) + 41.0,
         });
-        if !self.profile.drill {
-            self.frags -= 1;
-        }
         self.panned("fragRelease", 0.08);
     }
 
@@ -214,8 +221,15 @@ impl Run {
             if foe.phased() || foe.hp <= 0.0 && foe.kind != Kind::Soldier || foe.t < 0.0 || foe.kind == Kind::Bulwark {
                 continue;
             }
-            let height = foe.lift + foe.size() * 0.78 - self.crater_depth(foe.x, foe.z);
-            let gap = hypot(&[flying.x - foe.x, flying.z - foe.z, max(0.0, flying.y - height)]);
+            let (height, rise) = if self.land.is_some() {
+                let foot = self.soles(foe) + foe.ordeal.up();
+                let height = foot + foe.size() * 0.78;
+                (height, vertical_gap(flying.y, foot, height))
+            } else {
+                let height = foe.lift + foe.size() * 0.78 - self.crater_depth(foe.x, foe.z);
+                (height, max(0., flying.y - height))
+            };
+            let gap = hypot(&[flying.x - foe.x, flying.z - foe.z, rise]);
             let damage = libm::ceil(8.0 * unit((4.8 - gap) / 4.1));
             if damage == 0.0 || damage.is_nan() {
                 continue;
@@ -259,7 +273,14 @@ impl Run {
     /// What a blast does to a player in its reach, whoever threw it.
     fn caught(&mut self, flying: &Frag) {
         let center = [flying.x, flying.y, flying.z];
-        let danger = hypot(&[self.near(flying.x, flying.z), max(0.0, flying.y - self.player.y)]);
+        // Operations have separate decks. The opening's scripted breach uses a single blast plane,
+        // including the step the recruit stands on when the panel breaks.
+        let rise = if self.land.is_some() {
+            vertical_gap(flying.y, self.feet(), self.player.y)
+        } else {
+            max(0., flying.y - self.player.y)
+        };
+        let danger = hypot(&[self.near(flying.x, flying.z), rise]);
         let me = &self.player;
         let line = [me.x - flying.x, me.y - flying.y, me.z - flying.z];
         if !self.profile.drill
@@ -300,5 +321,71 @@ impl Run {
         if flying.age < FRAG_END - 1e-9 {
             self.frag = Some(flying);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::destruction::field::Kind as Solid;
+    use crate::land::vertical::tests::tower;
+    use crate::stage::Stage;
+    use crate::tables::Gun;
+    use crate::{Options, Profile};
+
+    fn upstairs(x: f64, y: f64) -> (Run, usize) {
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+        run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
+        let mut land = tower(0.);
+        assert!(land.field.register([x, y + 0.75, 0.], [1.9, 1.5, 1.9], 0., Solid::Gate));
+        run.stand_on(land);
+        let nest = run.spawn(Kind::Nest, x, 0., 0.);
+        run.host[nest].lift = y;
+        (run.player.x, run.player.z, run.player.motion.height, run.player.y) = (x, -1.1, y, y + 1.6);
+        (run, nest)
+    }
+
+    fn burst(run: &mut Run, x: f64, y: f64) {
+        run.frags = 1;
+        run.release_frag();
+        let mut frag = run.frag.take().expect("released");
+        (frag.x, frag.y, frag.z) = (x, y, 1.2);
+        run.explode_frag(&mut frag);
+    }
+
+    #[test]
+    fn a_deck_shelters_the_nest_but_a_frag_on_its_own_floor_ends_it() {
+        let (mut run, nest) = upstairs(3.25, 3.2);
+        let before = (run.host[nest].hp, run.player.hp);
+        burst(&mut run, 3.25, 0.1);
+        assert_eq!((run.host[nest].hp, run.player.hp), before);
+        burst(&mut run, 3.25, 3.3);
+        assert_eq!(run.host[nest].hp, 0.);
+        assert!(run.player.hp < before.1);
+    }
+
+    #[test]
+    fn a_nests_collision_box_allows_a_direct_shot_but_the_deck_stops_one_from_below() {
+        for floor in [0., 3.2] {
+            let (mut run, nest) = upstairs(2.6, 3.2);
+            let before = run.host[nest].hp;
+            run.gun = Some(Gun::Jovian);
+            run.load(Gun::Jovian, 2);
+            run.player.motion.height = floor;
+            run.player.y = floor + 1.6;
+            run.player.z = 2.;
+            run.player.pitch = libm::atan2(3.9 - run.player.y, run.player.z);
+            assert!(run.target(&run.host[nest]).is_some());
+            run.shoot();
+            assert_eq!(run.host[nest].hp < before, floor > 0.);
+        }
+    }
+
+    #[test]
+    fn even_over_an_open_drop_the_full_height_counts_against_blast_range() {
+        let (mut run, nest) = upstairs(6., 6.4);
+        let before = (run.host[nest].hp, run.player.hp);
+        burst(&mut run, 6., 0.1);
+        assert_eq!((run.host[nest].hp, run.player.hp), before);
     }
 }

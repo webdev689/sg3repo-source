@@ -257,12 +257,15 @@ export function inventory(run: Paused, starfarer: Starfarer | null): string {
     : '';
   const count = bag.reduce((sum, item) => sum + (item.stacks ?? 1), 0);
   const stacks = count + (count === 1 ? ' stack' : ' stacks');
+  const tools = run.cargo
+    ? '<span id="cgCount"></span><button class="pSmall" id="sortPack" aria-haspopup="dialog" aria-controls="cgCard">Manage</button>'
+    : `<span>${stacks}</span><button class="pSmall" id="sortPack" aria-label="Sort by name" aria-pressed="false" ${count < 2 ? 'disabled' : ''}>Sort</button>`;
   return `${starfarerPanel(starfarer, run)}
  <article class="pPane pPack">
  ${line('Equipment', inspect)}
  <div class="pGear">${equipment.map(positioned).join('')}</div>
- ${line('Field pack', `<span>${stacks}</span><button class="pSmall" id="sortPack" aria-label="Sort by name" aria-pressed="false" ${count < 2 ? 'disabled' : ''}>Sort</button>`)}
- <div class="pGrid" id="packGrid"></div>
+ ${line('Field pack', tools)}
+ <div class="${run.cargo ? 'cgMini' : 'pGrid'}" id="packGrid"></div>
  ${effects ? '<div class="pScroll" id="packBuffs" tabindex="0" hidden>' + effectDetails(effects) + '</div>' : ''}
  <div class="pInspect"><div id="itemInfo" aria-live="polite"></div>${run.rescue ? '' : '<button id="sfItemOpen" type="button" class="pSmall" aria-haspopup="dialog" aria-controls="sfItemCard" hidden>Inspect</button>'}<button id="packAction" class="pSmall" hidden></button></div>
  </article>${run.rescue ? '' : itemDialog()}`;

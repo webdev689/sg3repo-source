@@ -1,5 +1,7 @@
 // What the vessel's crew console draws: the commander's currencies, the Starfarers aboard, the vessel's armory with who
 // carries each gun, and its stores.
+import { packSize } from '../../../shared/crew/cargo.ts';
+import { packCount } from './cargoPanel.ts';
 import { careerOf } from '../../../shared/crew/commanderCareer.ts';
 import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
 import type { CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
@@ -133,10 +135,19 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
     store(fieldFrag.id, frags) +
     store('medkit', patches, patch, 'medkit') +
     store(utilities.repairTool, 1, undefined, 'repairTool');
-  const find = life.report?.found;
-  const found = find
-    ? `<p class="cnNote">Brought home: <b style="color:${gradeInk[find.tier]}">${lootTier(find.tier)}</b> ${text(gunName(board, book, find))}</p>`
-    : '';
+  const recovered = life.report?.recovered ?? (life.report?.found ? [life.report.found] : []);
+  const found = recovered
+    .map(
+      (find) =>
+        `<p class="cnNote">Brought home: <b style="color:${gradeInk[find.tier]}">${lootTier(find.tier)}</b> ${text(gunName(board, book, find))}</p>`,
+    )
+    .join('');
+  const pack = person && board.cargo?.grids[person.id];
+  const storage =
+    pack && person
+      ? `<div class="evActions"><div class="cnGun"><h3>${packSize(person).name} pack</h3><small>${packCount(pack)} · ${board.cargo.parts} parts</small></div>
+  <button type="button" id="cgOpen" class="evPrimary" aria-haspopup="dialog" aria-controls="cgCard">Storage</button></div>`
+      : '';
   const roll = chosen?.weapon;
   const level = roll
     ? `<b style="color:${gradeInk[roll.tier]}">${roll.rarity}</b> · Level ${roll.level} / ${roll.cap}`
@@ -152,6 +163,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
  ${commanderExperience(careerOf(data.console?.bank?.credits ?? 0), true)}
  ${rail('Starfarers', `Berths <b>${board.crew.filter(({ loan }) => !loan).length} / ${board.berths}</b>`)}
  ${tiles ? `<div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>` : noOneAboard}
+ ${storage}
  ${person && bunk ? member(person) + condition(bunk, now) + schooling(person, bunk) + identityCard(person) : ''}
  ${rail('Armory', `${board.guns.length} aboard`)}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>

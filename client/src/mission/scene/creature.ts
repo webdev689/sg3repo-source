@@ -4,7 +4,7 @@ import type { Picture } from '../render/g.ts';
 import type { Host, Kind } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
 import { field, g, prefs } from './frame.ts';
-import { footed, sloping, under } from './level.ts';
+import { grade, groundDig, footed, sloping, under } from './level.ts';
 import { bulwarkTime, cos, ease, enemySize, sin } from './shared.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
 import { severedPart, stagger } from './spatter.ts';
@@ -37,7 +37,7 @@ export function creature(
   ({ x, y, z } = posed);
   x += tuck;
   // Nothing is under its feet for one to lie on while it hangs from a lip.
-  if (!body?.climb)
+  if (!body?.climb && !(field && body && body.appearance < 1))
     Hostiles.shadow(
       g,
       k,
@@ -53,7 +53,8 @@ export function creature(
     );
   // Use the trimmed deck clearance only after emergence. The highest
   // warning rod is 0.117 m above the floor. Walls still depth-test normally.
-  const grounded = k === 'bulwark' && act !== 'awaken' && y >= 0;
+  const grounded =
+    k === 'bulwark' && act !== 'awaken' && (field ? y >= grade(x, z) - groundDig(x, z, y) - 0.05 : y >= 0);
   if (grounded) bulwarkPads(Hostiles.contactsAt(act, t, mask), a, x, y, z, h);
   // Keep the authored contact pads and pools. Only the body can interrupt
   // the key light, including during a fall or a leap out of a vent.

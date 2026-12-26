@@ -203,3 +203,55 @@ test('a commander from before there was a haul is paid as any other', async () =
   await pays(mission('m1'));
   assert.deepEqual((await read()).haul, { bank: { credits: 100, alloy: 10 }, paid: [100, 10] });
 });
+
+test('a delayed receipt cannot pay the same manifest again after its full inventory rolls off the queue', async () => {
+  const { pays, crew, read } = await world();
+  const lead = (await crew()).soldiers[0]!;
+  const cargo = [
+    {
+      id: lead.id,
+      equipped: lead.weapon,
+      deployed: [],
+      items: [{ id: 'field-a', kind: 'parts' as const, tier: 0, count: 3, x: 0, y: 0 }],
+    },
+  ];
+  const first = mission('m0', { sortie: sortie('m0', [sent(lead)], { cargo }) });
+  assert.ok(await pays(first));
+  assert.equal((await crew()).salvage, 3);
+  for (let i = 1; i <= 4; i++) {
+    assert.ok(await pays(mission('m' + i)));
+    await crew();
+  }
+  const before = await crew();
+  const file = await read();
+  assert.ok(await pays(first));
+  assert.deepEqual(await read(), file);
+  assert.deepEqual(await crew(), before);
+});
+
+test('overlapping field reports pay for the carried serial once without copying newly recovered gear', async () => {
+  const { pays, crew, database, id } = await world();
+  const lead = (await crew()).soldiers[0]!;
+  const cargo = [
+    {
+      id: lead.id,
+      equipped: lead.weapon,
+      deployed: ['i1'],
+      items: [
+        { id: 'i1', kind: 'medkit' as const, tier: 0, count: 1, x: 0, y: 0 },
+        { id: 'field-extra', kind: 'parts' as const, tier: 0, count: 3, x: 3, y: 0 },
+      ],
+    },
+  ];
+  const receipt = (name: string) =>
+    mission(name, { ...flownFor(2, 12), sortie: sortie(name, [sent(lead, { gun: lead.weapon })], { cargo }) });
+  assert.ok(await pays(receipt('first')));
+  assert.ok(await pays(receipt('overlapping')));
+  const row = await database.prepare('SELECT body FROM earnings WHERE account_id = ?1').bind(id).first<Row>();
+  const { sorties } = JSON.parse(row!.body) as Earnings;
+  assert.deepEqual(
+    sorties.at(-1)!.cargo?.[0]?.items.map(({ id }) => id),
+    ['i1'],
+  );
+  assert.equal((await crew()).salvage, 3);
+});

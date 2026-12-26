@@ -8,7 +8,7 @@ use crate::vehicle::crash::Ground;
 use core::f64::consts::TAU;
 
 impl Fall {
-    fn car(self, run: &Run) -> Vehicle {
+    pub(super) fn car(self, run: &Run) -> Vehicle {
         let [x, z] = self.spot;
         let arms = match self.frame {
             Frame::Panther => Arms::Roof,

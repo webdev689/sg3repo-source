@@ -3,7 +3,7 @@
 
 use crate::events::Command;
 use crate::json::Writer;
-use crate::land::BODY;
+use crate::land::{BODY, STEP};
 use crate::maths::{angle, clamp, ease, hypot, max, min, mix};
 use crate::ordnance::ranks::{BOOST_STAMINA, BOOST_TICKS, at};
 use crate::parts::Action;
@@ -504,8 +504,11 @@ impl Run {
             (x, z)
         };
         // Resolve axes independently so glancing contact slides along the wall.
-        let x = if self.support(x, pilot.z) <= movement.height + 0.08 { x } else { pilot.x };
-        let z = if self.support(x, z) <= movement.height + 0.08 { z } else { pilot.z };
+        // The mission step budget also covers the edge of a landing as the stance first touches it.
+        let walking = matches!(movement.kind, Travel::Ground | Travel::Slide);
+        let step = if self.land.is_some() && walking { STEP } else { 0.08 };
+        let x = if self.support(x, pilot.z) <= movement.height + step { x } else { pilot.x };
+        let z = if self.support(x, z) <= movement.height + step { z } else { pilot.z };
         self.bound(x, z);
         let (x, z) = (self.player.x, self.player.z);
         let mut floor = if self.profile.drill { 0. } else { max(self.support(x, z), self.floor(x, z)) };
@@ -513,13 +516,13 @@ impl Run {
         if let Some(land) = &self.land {
             // Whoever a solid has caught inside it is never lifted onto its roof.
             if floor > movement.height + 0.5 {
-                floor = land.height(x, z);
+                floor = land.floor_at(x, z, movement.height, RADIUS);
             }
             cap = land.ceiling(x, z, RADIUS, movement.height) - BODY;
         }
         let landing = self.soldier.landing_time();
         let movement = &mut self.player.motion;
-        if matches!(movement.kind, Travel::Ground | Travel::Slide) && movement.height > floor + 0.16 {
+        if walking && movement.height > floor + max(step, 0.16) {
             movement.kind = Travel::Fall;
             movement.landing = None;
             movement.tick = 0;

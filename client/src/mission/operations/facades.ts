@@ -95,6 +95,7 @@ export function volume(
     deep = tone(wall, 0x14191c, 0.42);
   for (let s = 0; s < 4; s++) {
     const L = f.len(s);
+    if (open[s] === -1) continue; // The two wings of a tower share this interior passage.
     if (!open[s]) {
       // A party wall: bare, patched, with the outline of whatever once stood against it.
       if (level < 2 && y1 - y0 > 9) {

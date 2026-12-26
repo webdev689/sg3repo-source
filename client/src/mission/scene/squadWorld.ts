@@ -15,7 +15,7 @@ import type { Picture } from '../render/g.ts';
 import type { Look, Run } from '../run.ts';
 import { carries, type Carry } from '../squad.ts';
 import { g, outsideView, prefs, run } from './frame.ts';
-import { craterDepth, footed, relief, rising } from './level.ts';
+import { groundDig, footed, relief, rising } from './level.ts';
 import { clamp, ease, max } from './shared.ts';
 
 /** The seconds one of them takes to go down, and to get up again: the rules keep them where they are meanwhile. */
@@ -97,7 +97,8 @@ function standing(mate: Squadmate, look: Look, aid: Treatment | undefined) {
     { p, trace } = state,
     { steady } = prefs;
   const { x, z } = plantedFeet(state, aid);
-  const above = (p.motion?.height ?? relief(p.x, p.z)) - craterDepth(p.x, p.z);
+  const feet = p.motion?.height,
+    above = feet === undefined ? relief(p.x, p.z) : feet - groundDig(p.x, p.z, feet);
   const kind = p.motion?.kind ?? 'ground';
   const afoot = kind === 'ground' || kind === 'slide';
   const base = afoot ? max(relief(x, z), above) : above;

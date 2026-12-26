@@ -10,9 +10,11 @@ import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
 import { creature } from './creature.ts';
 import { gold, ice, red } from './draw.ts';
 import { Hostiles } from './elsewhere.ts';
-import { g, outside, prefs, run } from './frame.ts';
+import { supported } from './deckContact.ts';
+import { markDeck } from './trauma.ts';
+import { field, g, outside, prefs, run } from './frame.ts';
 import { groundStamp } from './groundStamp.ts';
-import { inOpen } from './level.ts';
+import { attackFloor, bulwarkBase, inOpen } from './level.ts';
 import { ring } from './ring.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
 import { warningFloor } from './warning.ts';
@@ -26,10 +28,22 @@ export function floorDamage() {
     if (hypot(m.x - g.cam.x, m.z - g.cam.z) > 30) continue;
     const k = m.type;
     if (prefs.blood === false && (k === 'ichor' || k === 'seep')) continue;
+    const deck = k === 'ichor' ? markDeck(m) : undefined;
     // A fallen actor supplies its own pool on its landing frame. Keep the room stain
     // as a fallback when the body has left the roster, and for pods and ruptures.
-    if (k === 'ichor' && run.host.some((e) => e.hp <= 0 && e.kind !== 'bulwark' && e.x === m.x && e.z === m.z))
+    if (
+      k === 'ichor' &&
+      run.host.some(
+        (e) =>
+          e.hp <= 0 &&
+          e.kind !== 'bulwark' &&
+          e.x === m.x &&
+          e.z === m.z &&
+          Math.abs((e.lift ?? 0) - (deck ?? field?.height(m.x, m.z) ?? 0)) < 0.1,
+      )
+    )
       continue;
+    if (deck !== undefined && !supported(field, m.x, m.z, deck)) continue;
     const human = k === 'seep' && inOpen(m.z);
     const c = floorStamp('floor' + (human ? 'blood' : k) + (m.seed & 3), 56, 56, (b) => {
       const blood = k === 'ichor' || k === 'seep',
@@ -61,10 +75,20 @@ export function floorDamage() {
     });
     // Additional droplets re-wet the same stain. Resetting its age should
     // never shrink the visible footprint back to half of its current radius.
+    const radius = deck === undefined ? m.radius : Math.min(0.95, m.radius);
     const spread = human ? 1 : 0.5 + 0.5 * ease((run.t - m.born) * 3),
-      r = m.radius * spread;
-    const name = spread < 1 ? undefined : [k, m.x, m.z].join();
-    groundStamp(c, m.x, 0.023 + Math.abs(m.seed % 13) * 0.00051, m.z, r * 2, r * 1.68, m.seed, outside(), name);
+      k2 = radius * spread;
+    groundStamp(
+      c,
+      m.x,
+      (deck ?? 0) + 0.023 + Math.abs(m.seed % 13) * 0.00051,
+      m.z,
+      k2 * 2,
+      k2 * 1.68,
+      m.seed,
+      deck === undefined && outside(),
+      spread < 1 ? undefined : [k, m.x, m.z].join(),
+    );
   }
 }
 /** A transmat pad: where its middle stands, how far its poles are up and its ring is charged, whether it takes whoever
@@ -262,16 +286,17 @@ function bulwarkSites(e: Host, t: number) {
 function bulwarkPoint(e: Host, [u, v]: Point, yaw: number) {
   const h = enemySize.bulwark,
     offset = (u - 0.5) * h * Hostiles.aspect.bulwark;
-  const base = -(1 - ease(e.appearance)) * h * 0.85;
+  const base = bulwarkBase(e);
   return { x: e.x + cos(yaw) * offset, y: base + h * (v - Hostiles.foot.bulwark), z: e.z + sin(yaw) * offset };
 }
 function crystal(x: number, z: number, h: number, dx: number, dz: number, r: number, hue: string[]) {
-  const point: Point = [x + dx, h, z + dz],
-    base: Point = [x, 0.03, z];
+  const floor = attackFloor(x, z),
+    point: Point = [x + dx, floor + h, z + dz],
+    base: Point = [x, floor + 0.03, z];
   for (let k = 0; k < 5; k++) {
     const edge = (n: number): Point => [
       x + cos(n * 1.256637) * r + dx * 0.48,
-      h * 0.47,
+      floor + h * 0.47,
       z + sin(n * 1.256637) * r + dz * 0.48,
     ];
     const col = hue[k % hue.length]!;
@@ -287,18 +312,20 @@ function clawContact(v: Shock, t: number) {
   for (const s of [-1, 1]) {
     if (mask === (s < 0 ? 1 : 2)) continue;
     const [x, z] = v.clawHits[s < 0 ? 0 : 1];
-    g.glow(x, 0.11, z, 1.32, '#ff6c34', 0.8 * h);
-    if (age < 0.32) ring(x, 0.063, z, 0.23 + age * 3.21, age < 0.15 ? '#ffb366' : '#a53923', 14, 0.026 * h);
+    const base = attackFloor(x, z);
+    g.glow(x, base + 0.11, z, 1.32, '#ff6c34', 0.8 * h);
+    if (age < 0.32)
+      ring(x, 0.063, z, 0.23 + age * 3.21, age < 0.15 ? '#ffb366' : '#a53923', 14, 0.026 * h, 1, attackFloor);
     for (let j = 0; j < 11; j++) {
       const angle = j * 2.4,
         rad = 0.16 + age * (1 + hashFloat(j) * 2.5),
         u = x + rad * cos(angle),
         w = z + rad * sin(angle);
       const y = 0.052 + age * (0.41 + hashFloat(j + 7) * 1.82) - 5.2 * age * age;
-      if (y > 0.05) g.box(u, y, w, 0.04, 0.048, 0.074, j % 3 ? '#ac7961' : '#f59b56', age * 17, age * 14);
+      if (y > 0.05) g.box(u, base + y, w, 0.04, 0.048, 0.074, j % 3 ? '#ac7961' : '#f59b56', age * 17, age * 14);
     }
   }
-  if (!prefs.steady) g.light(v.contactX, 0.1, v.contactZ, '#ff6939', 0.6 * h, 4);
+  if (!prefs.steady) g.light(v.contactX, attackFloor(v.contactX, v.contactZ) + 0.1, v.contactZ, '#ff6939', 0.6 * h, 4);
 }
 function blastWave(v: Shock, t: number) {
   clawContact(v, t);
@@ -328,9 +355,9 @@ function blastWave(v: Shock, t: number) {
         0.125 * lift,
         inks,
       );
-      if (!(j % 5)) g.glow(x, 0.17, z, 1.4, red, 0.65 * lift);
+      if (!(j % 5)) g.glow(x, attackFloor(x, z) + 0.17, z, 1.4, red, 0.65 * lift);
     }
-    if (wide && dt < 0.43) ring(a.x, 0.11, a.z, v.radius * ease(dt / 0.43), '#ff9352', 24, 0.018);
+    if (wide && dt < 0.43) ring(a.x, 0.11, a.z, v.radius * ease(dt / 0.43), '#ff9352', 24, 0.018, 1, attackFloor);
   }
 }
 /** The Bulwark's strike and rupture, a gravity well, and the last shot's light and impact. */

@@ -112,8 +112,8 @@ impl Field {
     }
 
     /// Tells of something a mission's ground had, which is kept apart from the pack.
-    pub(crate) fn found(&mut self, id: u32, kind: Kind, count: u32, at: f64) {
-        self.receipt(Item { id, kind, tier: 0, count }, at);
+    pub(crate) fn found(&mut self, id: u32, kind: Kind, tier: u32, count: u32, at: f64) {
+        self.receipt(Item { id, kind, tier, count }, at);
     }
 
     fn receipt(&mut self, mut item: Item, at: f64) {
@@ -199,7 +199,7 @@ impl Run {
             } else {
                 f64::from(item.id % 13) * 0.08 - 0.48
             };
-            let at = self.landing(from, side);
+            let at = self.landing(from, foe.lift, side);
             self.loot.drops.push(Pickup { item, from, at, born: self.t });
         }
     }
@@ -215,9 +215,10 @@ impl Run {
         (sequence < SLOTS / 4 && chapter < ENCOUNTERS as u32).then_some(chapter * SLOTS + sequence * 4)
     }
 
-    fn loot_floor(&self, x: f64, z: f64) -> f64 {
+    fn loot_floor(&self, x: f64, z: f64, feet: f64) -> f64 {
         if let Some(land) = &self.land {
-            land.height(x, z) - self.crater_depth(x, z)
+            let surface = land.floor_at(x, z, feet, 0.);
+            surface - self.ground_dig(x, z, surface)
         } else if !self.outside() {
             max(crate::maze::deck(x, z), self.wall_at(x, z, 0.))
         } else if hypot(&[x, z + 101.]) < 1.83 {
@@ -263,8 +264,8 @@ impl Run {
 
     /// Try a fan toward the pilot, narrowing and shortening until clear. Never
     /// cast a reward through cover, into the sealed yard, or over a deck edge.
-    fn landing(&self, [x, z]: [f64; 2], side: f64) -> [f64; 3] {
-        let origin = [x, self.loot_floor(x, z), z];
+    fn landing(&self, [x, z]: [f64; 2], feet: f64, side: f64) -> [f64; 3] {
+        let origin = [x, self.loot_floor(x, z, feet), z];
         let (dx, dz) = (self.player.x - x, self.player.z - z);
         let dist = hypot(&[dx, dz]);
         let (ux, uz) = if dist > 0.001 { (dx / dist, dz / dist) } else { (0., 1.) };
@@ -273,7 +274,7 @@ impl Run {
             let tx = x + ux * along + uz * across;
             let tz = z + uz * along - ux * across;
             let inside = if let Some(land) = &self.land {
-                land.free(tx, tz, 0.25)
+                land.clear_at(tx, tz, land.floor_at(tx, tz, feet, 0.), 0.25)
             } else if self.outside() {
                 tx.abs() <= 44. && (-141.0..=-89.0).contains(&tz)
             } else {
@@ -283,7 +284,7 @@ impl Run {
             if !inside || self.cover_at(tx, tz) > 0. {
                 continue;
             }
-            let target = [tx, self.loot_floor(tx, tz), tz];
+            let target = [tx, self.loot_floor(tx, tz, feet), tz];
             if (target[1] - origin[1]).abs() <= 0.55 && self.reachable(origin, target) {
                 return target;
             }
@@ -307,11 +308,11 @@ impl Run {
             }
             let [x, _, z] = drop.at;
             // Craters and broken structures can change after the item lands.
-            drop.at[1] = self.loot_floor(x, z);
+            drop.at[1] = self.loot_floor(x, z, drop.at[1]);
             if age + 1e-8 < LAND || me.motion.climbing() || self.near(x, z) > REACH {
                 return true;
             }
-            let foot = me.motion.height - if self.outside() { self.crater_depth(me.x, me.z) } else { 0. };
+            let foot = self.feet();
             if (foot - drop.at[1]).abs() > 0.55 || !self.reachable([me.x, foot, me.z], drop.at) {
                 return true;
             }
@@ -323,8 +324,11 @@ impl Run {
                     return true;
                 }
                 drop.item.count = rounds;
-            } else if let Some(operation) = &mut self.operation {
-                operation.finds_mut().pocket(self.seat, count);
+            } else if self.operation.is_some() {
+                let Some(pad) = self.pack_pad() else { return true };
+                if !self.operation.as_mut().is_some_and(|mission| mission.finds_mut().pocket(self.seat, pad, count)) {
+                    return true;
+                }
             } else if self.profile.collect(id, kind, tier, count) {
                 changed = true;
             } else {

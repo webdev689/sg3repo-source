@@ -24,8 +24,10 @@ import { Arms, Crew, Raum, Wreck } from './elsewhere.ts';
 import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { field, g, outside, outsideView, prefs, profile, run, viewSides } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
+import { drawInteriorNest } from './nests.ts';
 import { drawSortie } from './sortieWorld.ts';
 import { drawCalled } from './calledVehicles.ts';
+import { drawLine, waiting } from './lineWorld.ts';
 import { drawConquest } from './conquestWorld.ts';
 import { handsOf } from '../squad.ts';
 import { drawSquad } from './squadWorld.ts';
@@ -43,7 +45,7 @@ import { stations } from './stations.ts';
 import { drawFieldLoot } from './worldLoot.ts';
 import { Vault } from './vault.ts';
 import { drawDestruction } from './destruction.ts';
-import { boots, craterDepth, grade, onRing, relief, soil, standing } from './level.ts';
+import { groundDig, bulwarkBase, boots, craterDepth, grade, onRing, relief, soil, standing } from './level.ts';
 import type { PursuitState } from '../../rules/vehicles.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
@@ -63,7 +65,8 @@ export function paintWorld(c: Camera) {
       drawHold();
       drawSortie();
       drawConquest();
-      if (run.brought || run.conquest) drawCalled();
+      if (run.front) drawLine(run.front);
+      if (run.brought || run.conquest || run.front) drawCalled();
       drawRepairs();
       fieldDrop();
       if (run.brought) drawLanded();
@@ -209,10 +212,13 @@ function presence(c: Camera, exterior: boolean) {
       const q = e.appearance;
       const puff = sin(q * pi);
       const x = e.x + (e.id % 2 ? 1 : -1) * q * 0.39;
-      g.sprite(wisp(2), x, 0.026 + 0.13 * q + relief(e.x, e.z), e.z, puff * 1.84, puff * 0.55);
+      g.sprite(wisp(2), x, 0.026 + 0.13 * q + boots(e), e.z, puff * 1.84, puff * 0.55);
     }
-    // A nest is drawn with its camp, which knows of it with nobody near.
-    if (e.kind === 'nest' || !contactVisible(e) || ordealOf(e)?.[2] === 0) continue;
+    if (e.kind === 'nest') {
+      if (field && (!planes || inView(planes, e.x, (e.lift ?? 0) + 0.75, e.z, 2))) drawInteriorNest(e, t);
+      continue;
+    }
+    if (!contactVisible(e) || ordealOf(e)?.[2] === 0) continue;
     if (e.flicker) {
       drawFlicker(g, e, prefs.steady, stagger);
       continue;
@@ -226,11 +232,11 @@ function presence(c: Camera, exterior: boolean) {
         (e.lift ?? 0) -
         (e.contact ? 0 : (1 - ease(e.appearance)) * enemySize[k] * 0.85) -
         (e.sunk ?? 0) * enemySize[k] * 0.45 -
-        (exterior ? craterDepth(e.x, e.z) : 0);
+        (exterior ? groundDig(e.x, e.z, e.lift ?? 0) : 0);
     if (k === 'bulwark') {
       if (s === 'awaken') continue;
       const [act, age] = bulwarkPose(e, t);
-      creature(k, act, age, e.mask, e.x, e.z, y);
+      creature(k, act, age, e.mask, e.x, e.z, bulwarkBase(e));
       if (e.wounds) brokenShell(e, t);
       if (e.hp > 0 && e.volley && (e.wind || (e.status === 'attack' && !e.dealt))) warnVolley(e, e.volley, t);
     } else {
@@ -241,7 +247,24 @@ function presence(c: Camera, exterior: boolean) {
     }
   }
   // Those who fight beside the squad are soldiers as the enemy's are.
-  for (const e of run.conquest?.friends ?? []) if (contactVisible(e)) trooper(e, view);
+  for (const e of run.conquest?.friends ?? run.front?.friends ?? []) {
+    if (!contactVisible(e)) continue;
+    // The authored clutch animation holds the casualty on the ground. Stabilising them releases their own
+    // standing rig again, with the same face, uniform and injury settings.
+    if (e.hp > 0 && run.front && waiting(run.front, e.id)) {
+      const y = boots(e);
+      if (inView(view, e.x, y, e.z, SHADE)) {
+        const age = 2.7 + (prefs.steady ? 0 : 0.3 * sin(run.t * 2));
+        drawAftermath(
+          g,
+          { ...e, age, fall: 'clutch' },
+          y,
+          soldierDirection(g.cam.yaw, e.rifle?.facing ?? pi),
+          prefs.blood !== false,
+        );
+      }
+    } else trooper(e, view);
+  }
   for (const a of run.fx) fragment(a);
   damageAndLight();
   for (const { frag } of handsOf(run)) if (frag) thrownFrag(frag);

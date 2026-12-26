@@ -14,6 +14,13 @@ code:
   - crates/mission/src/sortie.rs
   - crates/mission/src/sortie
   - crates/mission/src/extraction.rs
+  - crates/mission/src/front.rs
+  - crates/mission/src/front
+  - crates/mission/src/conquest/armour/relief.rs
+  - crates/mission/src/foes/bulwark/field.rs
+  - shared/war/cause.ts
+  - client/src/mission/scene/lineHud.ts
+  - client/src/mission/scene/lineWorld.ts
   - crates/mission/src/foes/siege.rs
   - crates/mission-wasm/src/field.rs
   - client/src/game/deployment.ts
@@ -191,7 +198,7 @@ Plan mission, over a region on the galaxy map, opens the planning screen at the 
   ([[Harder Missions Open With the Commander's Level]]). `difficultyLevels` in `shared/crew/commanderCareer.ts` has the
   levels. In a Company the leader's counts: the page shows what is locked (`briefingPanel.ts`), and the room plans
   nothing harder (`hardestFor` in `server/rooms/mission.ts`).
-- **Every place the enemy guards is on the map**: a camp glows and has a spike for each nest, a guard post is a small
+- **The briefing marks the camps and posts.** A camp glows and has a spike for each nest, a guard post is a small
   ring, and a job with guards on it glows under its own mark. Under it stands what the landing means, by the very ranges
   the rules use: guards see you land within 30 m of a place's edge, hear your shots within 48 m, or none is near.
   `briefingPanel.test.ts` reads those two from the rules.
@@ -208,6 +215,44 @@ Plan mission, over a region on the galaxy map, opens the planning screen at the 
   tells the room so before it stops drawing. Who goes is read from the crew as it is then, so one hurt or unarmed since
   stays aboard.
 - A site's mission is the same all day, for anyone, until it is won (`missionSeed`).
+
+## The local garrison
+
+Operation and Defense freeze the region and the defending Foundry when the mission is planned. A late arrival
+gets that same order. The page and the room survey the same crossings, reserving space for troops, vehicle
+departures, cover and insignia. An optional FRNT trailer follows the last container in the ground order.
+Old orders without that trailer still play. [[Conquest]] retains its own command posts and two armies.
+
+| Region at launch | What changes in open country |
+| --- | --- |
+| Held | Larger patrols, with a second pair available to cover the roads. |
+| Contested | Three soldiers at a full post. A wing can answer a neighbouring patrol's sighting. |
+| Recently lost | Fewer defenders. The forward crew starts stranded. |
+| Overrun | Isolated soldiers, two potential vehicle recoveries and more frequent attacks. |
+| Axis | The Mastiff leads. On Hard or above a Bulwark can guard an extra nest with enough clear ground. |
+
+Every quarter second the garrison reviews casualties, reports, surviving nests and the ground around each section.
+A scout can set out before the squad reaches the next job. Its last sighting is a position that ages out. A gun
+needs a clear shot when it fires. Friendly fire on the Lattice gives the squad no credit and never reveals a hidden
+commander. Distant troops move in longer steps and retain their wounds, rounds and orders. Autonomous vehicles
+keep the same damage and ammunition when the player boards and when the crew takes over again.
+
+- **At a post**, stay within 14 m and keep enemies outside 10 m for eight seconds. A patrol can lose the post
+  if all its soldiers die. A fallen patrol can leave a report to collect at the body.
+- **At a wounded survivor**, hold the interaction for two seconds, release, then give the escort order. They wait
+  for the squad if it pulls too far ahead. Reach the transmitter together. A casualty can still leave intelligence.
+- **At a disabled vehicle**, cover the crew on foot within 7 m for eight seconds, or use the repair tool. A wreck
+  stays a wreck. The Panther screens a moving section, the Meerkat covers approaches and the Mastiff intercepts.
+- **At an extra nest**, clear its camp to cut off a source of patrols. It is separate from the required nest job.
+- **At Extraction**, surviving relief moves toward the transmitter. Successes reduce the incoming pack and losses
+  increase it. The adjustment is capped at three either way. The jobs, call, boarding window and personal outcome
+  still belong to the squad. The debrief reports the fate of the line separately from field cargo.
+
+Quiet travel pauses new patrols aimed at the squad. A distant fight can continue, guards retain sight and hearing,
+and local shots, moving vehicles or a strike can break the lull. Machine work, carrying a cell, breaches, announced
+waves and the extraction call retain their own pressure. The music follows threats near the squad. During Defense,
+one part of a wave screens the garrison while the rest tries to get through to the machine. Gate warnings precede
+the attack, including a second approach chosen from the weaker entrances.
 
 ## The two missions
 
@@ -233,6 +278,21 @@ and stay by it for a minute, break the nests of one camp, and carry a cell to it
   ([[Drop Points and Enemy Spawns Follow Helldivers 2]]), and who guards them is there once a soldier comes near
   (`sortie/camps.rs`). A nest is destroyed by a frag, a strike or rounds, hatches more only while its camp hunts, and a
   camp with none left leaves supplies.
+- **Buildings can be occupied.** Passing patrols can break off to search a furnished room. They follow its
+  door and standing flights. In the open mission some rooms also hold a nest and a guard. The guard walks the
+  stairwell, investigates the last sound and returns when the hunt dies down. Shots carry their elevation.
+  A footstep behind cover gives the band a last known position. A silent soldier behind cover can break contact.
+  The wrist shows local threats on your floor. The briefing leaves these rooms for the squad to discover.
+- **Room nests** (`sortie/dens.rs`) have their own seed and a limit by difficulty. They keep clear of the drop
+  and transmitter. Their bands share the mission's population limit. A live nest can hatch help while its
+  band hunts. A smashed cabinet loses its contents. Breaking the floor beneath the nest destroys it, and
+  leaving and returning cannot restore its health. Sleeping guards keep their kind and wounds. A dead guard
+  stays dead. A hatch needs a live alarm, a clear landing and space in the band when the creature emerges.
+  Only the marked camp counts toward the nest job.
+- **Reading a building.** The enlarged wrist map follows the standing floor and stairs underfoot. Other buildings
+  stay on their own ground floors. The highest surviving landing shows a way down. A partly searched fitting has
+  a raised latch, a split amber light and a Reopen prompt for the soldier who checked it. An empty fitting goes
+  dark. Each commander sees the stock remaining in their own search.
 - **Everyone walks in bands** (`sortie/bands.rs`). A guard sees 30 m, half that for a soldier lying low, and hears a
   shot from 48 m, a frag from 65 and a strike from 95. A called vehicle is heard from 34 m while it drives, its roof gun
   from 48 and its other guns from 70. A band finds its way round what stands between (`land/trail.rs`), spreads out at a
@@ -334,8 +394,8 @@ It plays worse than people do, so the table is for comparing and not for what a 
 15 minutes. Alone it won 10 of 14 on Easy, 5 on Normal and none on Hard, about as before. Nobody has played these
 numbers yet.
 
-An earlier program played 15 to 75 holds at each difficulty. The hold has not changed since: the share it won, and the
-enemies killed in a typical one.
+An earlier program played 15 to 75 holds at each difficulty. These figures describe the old waves before the local
+garrison joined the defense. They are retained as a baseline.
 
 | | Easy | Normal | Hard | Brutal | Grim |
 |---|---|---|---|---|---|
@@ -373,7 +433,7 @@ at a nest has no name of its own.
 
 - Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
-- Buildings have no insides, but for the receiving bay.
+- Searchable interiors use the surveyed floors, stairs and fittings. Other scenery can still be a sealed shell.
 - The owner has played missions with a Company, one of them on Grim. How hard a mission is for people where the enemy
   holds the jobs from the start, no one has said ([[Enemies Hold the Jobs, and Few Walk Between Them]]).
 - Alone, a script has played a mission's planning in the whole game, from the console to the ground and back. A

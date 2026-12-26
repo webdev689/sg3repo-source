@@ -152,6 +152,7 @@ pub struct Manifest {
     /// Who each of them is, in the same order. One it does not name is nobody in particular.
     pub soldiers: Vec<Soldier>,
     pub worlds: Worlds,
+    pub cargo: Option<Value>,
 }
 
 impl Manifest {
@@ -179,6 +180,7 @@ impl Manifest {
             mates: mates.iter().map(mate).collect::<Option<_>>()?,
             soldiers: soldiers(&said)?,
             worlds: Worlds::read(said.get("perks"))?,
+            cargo: said.get("cargo").cloned(),
         };
         read.stands().then_some(read)
     }
@@ -204,7 +206,7 @@ pub(crate) struct Company {
     turn: Option<usize>,
     words: Vec<Word>,
     /// What each did in their turn that carries, from where and how far.
-    noises: Vec<([f64; 2], f64)>,
+    noises: Vec<([f64; 3], f64)>,
     /// When a commander last stood.
     stood: f64,
     /// Enemies killed this tick, by id, for every commander's own reward.
@@ -268,6 +270,11 @@ impl Run {
         let mut run = Self::new(Profile::new_file(), Some(first.profile.clone()), first.options, seed);
         run.worlds = manifest.worlds;
         run.deploy(land, operation);
+        if let Some(raw) = &manifest.cargo {
+            let owners: Vec<_> =
+                (0..manifest.commanders.len()).chain(manifest.mates.iter().map(|mate| mate.0)).collect();
+            run.operation.as_mut()?.finds_mut().load(raw, &owners)?;
+        }
         let mut kits = Vec::new();
         let mut owns = Vec::new();
         for (at, commander) in others.iter().enumerate() {
@@ -346,7 +353,7 @@ impl Run {
     }
 
     /// What was done since the last tick that carries, from where and how far.
-    pub(crate) fn noises(&mut self) -> Vec<([f64; 2], f64)> {
+    pub(crate) fn noises(&mut self) -> Vec<([f64; 3], f64)> {
         use crate::sortie::bands::{SHOT, noise};
         let company = self.squad.as_mut().and_then(|squad| squad.company.as_mut());
         let Some(mut noises) = company.map(|company| core::mem::take(&mut company.noises)) else {
@@ -478,7 +485,7 @@ impl Run {
         }
         for act in &input.acts {
             // Nothing else can be asked of a mission others are on: nobody stops it, leaves it or begins it again.
-            if matches!(act, Act::Command(_) | Act::Call { .. } | Act::Take { .. } | Act::Options(_)) {
+            if matches!(act, Act::Command(_) | Act::Call { .. } | Act::Cargo(_) | Act::Take { .. } | Act::Options(_)) {
                 self.act(act);
             }
         }
@@ -569,6 +576,9 @@ impl Run {
 
     /// Whoever has the seat holds nothing any more, for their soldier to go on without them.
     fn hands_off(&mut self) {
+        if let Some(operation) = &mut self.operation {
+            operation.finds_mut().close(self.seat);
+        }
         self.blade = crate::blade::Blade::default();
         self.cancel_burst();
         self.patch = None;

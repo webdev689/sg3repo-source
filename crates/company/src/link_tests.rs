@@ -394,9 +394,13 @@ fn a_page_that_begins_again_is_told_the_whole_mission() {
     while let Some(piece) = played.host.piece(page.wants()) {
         assert!(page.hear(piece));
     }
-    for _ in 0..20 {
+    while page.behind() > 0 {
         page.tick(&Input::default());
     }
+    let mut expected = Vec::new();
+    let mut marks = Vec::new();
+    let exact = page.shown.seen_by(1, |run| run.state_after(&mut expected));
+    assert!(page.state(&mut marks) == exact && marks == expected, "replay left an offset on the first live frame");
     assert_eq!(page.room.fingerprint(), played.host.run.fingerprint());
     assert_eq!(broken(&page.room), broken(&played.host.run));
     assert!(!page.waits() && parse(&page.state(&mut Vec::new())).is_some());

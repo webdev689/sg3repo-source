@@ -20,6 +20,9 @@ const RARE = [
   'allies tracer number',
   'discharge born number',
   'fire globs number',
+  'front friends rifle facing number',
+  'front sites progress number',
+  'front crews charge number',
   'host drops flight number',
   'host echo was number',
   'host firstBreak number',
@@ -68,7 +71,11 @@ function play(mission: Mission, ticks: number, first: MissionAct, acts: readonly
       foe = state?.host.filter(({ hp, t }) => hp > 0 && t >= 0).sort((a, b) => gap(a) - gap(b))[0],
       goal =
         state?.landed?.[0] ??
-        state?.vehicles?.find((car) => (state?.tool ? car.hp < car.full : car.running && !state?.ride)) ??
+        // The squad follows its own deliveries. A passing field crew must not divert the rifle test.
+        state?.vehicles?.find(
+          (car) =>
+            (!state?.front || car.side === null) && (state?.tool ? car.hp < car.full : car.running && !state?.ride),
+        ) ??
         foe ??
         // Where the opening's Repair Tool is sent down.
         (state?.step === 'repair' && !state.tool ? { x: 0, z: -102.7 } : undefined),
@@ -144,6 +151,13 @@ test('every state of the runs played, in the opening and on each kind of mission
     // Three kills in a row with this gun open a gravity well.
     chained = squad.map((goer) => ({ ...goer, gun })),
     menders = squad.map(({ record, gun }) => ({ record: { ...record, utility: utilities.repairTool }, gun }));
+  // Healing is easiest to reach in the breach with a stocked medkit, without crew interference.
+  opening(
+    fileOf({ save: 'breach', starter: 'Dorset', armory: gun, haul: { bank: pack, field: pack } }),
+    1500,
+    'begin',
+    ['primary', 'utility', 'utility'],
+  );
   for (const [place, ticks, goers, brought] of [
     ['open&at=juniper/sower-fen&level=5', 6000, chained, ['strafe', 'lobber', 'beam', 'flamethrower']],
     ['hold&seed=7031&level=4', 1800, menders, ['panther', 'barrage', 'railcannon', 'meerkatLauncher']],

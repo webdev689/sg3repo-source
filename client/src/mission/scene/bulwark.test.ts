@@ -58,3 +58,10 @@ test('the carapace has the same bounded window after either break and never cove
     assert.equal(braced({ ...boss, hp: 0 }, 0.3), false);
   }
 });
+
+test('a low wave on high ground distinguishes boots on the hill from a jump', () => {
+  const p = { x: -55, z: 260, stam: 90, motion: { height: 28.1 } } as Player;
+  const volley = { phase: 3, radius: 1, finish: 2, start: 0, power: 4, tracks: [[p, p]] } as const;
+  assert.equal(lockAdvice(volley, p, 1.65, 'JUMP', 28.1).action, 'JUMP');
+  assert.equal(lockAdvice(volley, p, 1.65, 'JUMP', 27.7).safe, true);
+});

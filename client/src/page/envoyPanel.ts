@@ -1,3 +1,4 @@
+import { packSize } from '../../../shared/crew/cargo.ts';
 import { marketNames } from '../../../shared/crew/market.ts';
 import { marketMark } from './marketArt.ts';
 import { districts } from '../../../shared/crew/districts.ts';
@@ -75,10 +76,12 @@ function tile(person: RecruitCandidate, index: number, active: boolean, pinned: 
 const emptyRow = `<div class="evHold" aria-hidden="true">${icon('')}<span><small>&nbsp;</small><b>&nbsp;</b></span></div>`;
 
 function detail(person: RecruitCandidate) {
+  const pack = packSize(person);
   const props = [
     ['Birthplace', person.birthplace],
     ['Former trade', person.job],
     ['Personality', person.personality],
+    ['Pack', `${pack.name} ${pack.width}×${pack.height}`],
   ];
   const traits = person.traits
     .map((trait) => {

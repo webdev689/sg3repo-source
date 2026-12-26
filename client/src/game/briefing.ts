@@ -8,7 +8,6 @@ import { careerOf, hardestAt } from '../../../shared/crew/commanderCareer.ts';
 import { type Flight, type Planned, type Rally, type Say, siteAt } from '../../../shared/rooms/rally.ts';
 import { frontAt, kindsOf } from '../../../shared/war/cause.ts';
 import { type Holder, planetOf } from '../../../shared/war/galaxy.ts';
-import type { Sides } from '../../../shared/war/cause.ts';
 import { perksOf } from '../../../shared/war/perks.ts';
 import { survey, type Surveyed } from '../mission/operations/missionAt.ts';
 import type { BriefDrop, BriefingChoice, BriefingSaid, BriefWar, MissionKind } from '../platform/briefing.ts';
@@ -25,7 +24,7 @@ import { drill } from './deployment.ts';
 import { frontTitle, holderColor, holderName, sideOf, timeLeft } from './frontWords.ts';
 import type { GalaxyRoute } from './galaxyRoute.ts';
 import type { Kit } from './menuState.ts';
-import { type Locked, type Named, type Own, same, type Site } from './missionPlan.ts';
+import { type Forces, forcesOf, type Locked, type Named, type Own, same, type Site } from './missionPlan.ts';
 import type { Shell } from './shell.ts';
 
 /** The room missions are flown from, as planning one uses it. */
@@ -51,8 +50,8 @@ export class Briefing {
   private readonly pads: () => Pads;
   private readonly link: Pick<WarLink, 'war' | 'hour'> | null;
   private readonly chart: Chart;
-  /** Loads the soldiers of a fight's two sides. */
-  private readonly armies: (sides: Sides) => Promise<unknown>;
+  /** Loads the soldiers the squad will meet. */
+  private readonly armies: (forces: Forces) => Promise<unknown>;
   private readonly today: () => number;
   private site: Site | undefined;
   /** What was last picked, kept from one plan to the next. */
@@ -175,13 +174,14 @@ export class Briefing {
         [map, chart] = mapOf(made);
       this.drop = landsAt(made, this.chosen);
       // Nobody goes down to a fight before its soldiers are there to be seen.
-      Promise.all([createImageBitmap(chart.picture), made.kind === 'conquest' && this.armies(made.plan.sides)]).then(
+      Promise.all([createImageBitmap(chart.picture), this.armies(forcesOf(made))]).then(
         // One asked for since has its own map on the way.
         ([picture]) =>
           this.active && this.made === made
             ? this.say({ map: { ...map, picture }, drop: this.drop! })
             : picture.close(),
-        () => this.active && this.say({ failed: 'The map did not load. Choose the mission again.' }),
+        () =>
+          this.active && this.made === made && this.say({ failed: 'The map did not load. Choose the mission again.' }),
       );
     } catch {
       this.say({ failed: 'This site has no room for that mission. Choose Defense, or another landing site.' });

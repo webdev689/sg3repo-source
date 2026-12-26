@@ -37,12 +37,12 @@ import { welcomeBytes } from './fromRoom.ts';
 import { type Gone, type Paid, payOf, type Result, type Went } from './missionPay.ts';
 import {
   arrivedOf,
-  flownFile,
   framesBytes,
   type Goer,
   goersOf,
   groundBytes,
   heardOf,
+  manifestOf,
   rallyBytes,
   seedOf,
 } from './missionWords.ts';
@@ -291,7 +291,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     count = null;
   }
 
-  const mission = () => {
+  const mission = (drawn: number) => {
     const all = atPads(),
       whose = padsOf(all.length);
     // Each commander's crew stands on the pads that are theirs to fill, in the order they were put there.
@@ -299,27 +299,15 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       const goer = all[seat]!.goers[whose.slice(0, pad).filter((other) => other === seat).length];
       return goer ? [{ ...goer, seat }] : [];
     });
-    const options = (bits: number) => ({ assist: !!(bits & 1), story: !!(bits & 2), steady: !!(bits & 4) });
-    const manifest = JSON.stringify({
-      commanders: all.map((each, seat) => ({
-        ...{
-          saved: flownFile(each.file, each.crew?.supplies),
-          options: options(each.options),
-          kit: team[seat]!.soldier.gun,
-        },
-      })),
-      mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
-      soldiers: team.map(({ soldier }) => soldier.field),
-      perks: perksOf(war()!, pledges()),
-    });
+    const manifest = manifestOf(all, team, drawn, planned!.level, perksOf(war()!, pledges()));
     return { all, manifest, team };
   };
 
   /** Everyone goes down: the ground is made, which holds the room for a second, and the mission opened on it. */
   function launch() {
     count = null;
-    const { all, manifest, team } = mission(),
-      [drawn, began] = [seed(), now()],
+    const [drawn, began] = [seed(), now()],
+      { all, manifest, team } = mission(drawn),
       made = ground(planned!),
       door = made && open(made, manifest, drawn);
     news();

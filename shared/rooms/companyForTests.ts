@@ -6,6 +6,7 @@ import { Builder, ByteBuffer } from 'flatbuffers';
 import { Frames, FromRoom, FromRoomBody, Ground, Rally as Rallied } from '../../generated/messages/ts/from_room.ts';
 import { Say as Said, ToRoom, ToRoomBody, Turns } from '../../generated/messages/ts/to_room.ts';
 import { takeOut } from '../doors.ts';
+import type { FieldOrder } from '../war/cause.ts';
 import type { FlownGround, MakeGround, Rally, Say } from './rally.ts';
 import { markOf } from './rally.ts';
 import { helloBytes } from './pageForTests.ts';
@@ -26,6 +27,11 @@ interface Exports {
 
 /** What a test reads of a page's state. */
 export interface SeenState {
+  readonly front?: FieldOrder & {
+    readonly phase: string;
+    readonly friends: readonly { readonly id: number; readonly x: number; readonly z: number }[];
+    readonly sites: readonly { readonly x: number; readonly z: number }[];
+  };
   readonly t: number;
   readonly soldier: { readonly maxHp: number };
   readonly brought: readonly {
@@ -39,6 +45,7 @@ export interface SeenState {
     readonly x: number;
     readonly z: number;
     readonly frame: string;
+    readonly side: FieldOrder['ours'] | null;
     readonly roam?: { readonly arms: string; readonly crew: number; readonly supplies?: readonly number[] };
   }[];
   readonly ride?: { readonly rounds?: readonly number[] };

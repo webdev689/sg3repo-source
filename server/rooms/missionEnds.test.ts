@@ -149,6 +149,11 @@ test('the accounts are told the weapon each went down with, and no page is told 
       [undefined, undefined, undefined],
     ],
   );
+  assert.deepEqual(
+    paid.map(({ sortie }) => sortie.cargo?.map(({ equipped }) => equipped)),
+    [[first, second], [undefined]],
+    'cargo and the deployment record use the same private serials',
+  );
   for (const page of [ada, ben]) assert.ok(!JSON.stringify(page.rally).includes(`"${first}"`));
 });
 

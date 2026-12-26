@@ -9,20 +9,19 @@ import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
 import { type Rally, siteAt, type Start } from '../../../shared/rooms/rally.ts';
-import type { Sides } from '../../../shared/war/cause.ts';
+import type { Forces } from './missionPlan.ts';
 import { loadArmies } from '../mission/hostiles/armies.ts';
 import { loadMotors } from '../mission/vehicles/motorPool.ts';
-import type { ConquestGround } from '../mission/operations/conquestGround.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { missionOf } from '../mission/scene/missionHud.ts';
+import { missionOf } from '../rules/missionOf.ts';
 import type { MissionInput } from '../rules/input.ts';
 import type { MissionFile, MissionOptions } from '../rules/mission.ts';
 import { Briefing } from './briefing.ts';
 import { type Call, callOf, CompanyNews, type Elsewhere } from './companyCall.ts';
 import type { DeckCompany } from './deckCompany.ts';
 import { Departure } from './departure.ts';
-import { groundOf, type Place, type Step } from './deployment.ts';
+import { forcesOn, groundOf, type Place, type Step } from './deployment.ts';
 import { toldNews } from './frontWords.ts';
 import type { GalaxyRoute } from './galaxyRoute.ts';
 import type { Kit as Guns } from './menuState.ts';
@@ -81,9 +80,11 @@ export class Expedition {
   /** Whether a player in no Company has yet to ask their own room for a mission they lost with the page. */
   private asks = true;
 
-  /** Loads the soldiers of a fight's two sides, and the vehicles of both. */
-  private readonly armies = ({ ours, theirs }: Sides) =>
-    Promise.all([loadArmies([ours, theirs], this.parts.shell.prefs.blood !== false), loadMotors()]);
+  /** Loads the troops in the field and the vehicles they can bring. */
+  private readonly armies = (forces: Forces) => {
+    const sides = 'theirs' in forces ? [forces.ours, forces.theirs] : [forces.ours];
+    return Promise.all([loadArmies(sides, this.parts.shell.prefs.blood !== false), loadMotors()]);
+  };
 
   constructor(parts: Parts) {
     const { platform, shell, guns, load, squad: room, war, chart } = parts;
@@ -170,7 +171,8 @@ export class Expedition {
   goTo(place: Place, file: unknown, options: MissionOptions) {
     this.music(place.province);
     const ground = groundOf(place, file);
-    if ('conquest' in ground) void this.armies((ground as ConquestGround).conquest.sides);
+    const forces = forcesOn(ground);
+    if (forces) void this.armies(forces).catch(() => undefined);
     const first = this.route.begin(place, file, ground).land(options);
     this.parts.landed(first, first.odds);
   }

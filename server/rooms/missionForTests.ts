@@ -35,7 +35,7 @@ export const FILES = {
 
 /** The Lattice comes for where every mission here is, which anyone may meet. */
 export const WAR = warWith({ region: HOLD.at, attacker: 'Lattice', defender: 'Jovian' });
-export const CAUSE = { front: HOUR_NOW, sides: null };
+export const CAUSE = { front: HOUR_NOW, sides: null, field: { region: 'contested', ours: 'Jovian' } } as const;
 
 /** The pads of a Company Ada leads, under the rooms' own host, or of Ada alone: a mission comes out as `over` says once
  *  that is set, with its work done or not. */

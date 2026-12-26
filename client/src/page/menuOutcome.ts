@@ -1,8 +1,9 @@
 // The results of a mission, in the planning screen's own frame: how it ended, each thing it asked, what it paid, what
 // it did for its front, and what became of everyone who went.
+import type { FieldAction } from '../../../shared/war/cause.ts';
 import { artAt } from '../platform/art.ts';
 import { difficulties } from '../platform/difficulty.ts';
-import { currencies, lootColor, lootIcon, lootName } from '../platform/loot.ts';
+import { currencies, lootColor, lootIcon, lootName, partsIcon } from '../platform/loot.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import { type Asked, frontPercent, homecomings, type Outcome, type Returned } from '../platform/outcome.ts';
 import { letters } from '../platform/postMark.ts';
@@ -99,7 +100,38 @@ function goals(outcome: Outcome): string {
  <div class="ouArmies">${side('Your reinforcements', 'ours', armies[0])}${side('Enemy reinforcements', 'theirs', armies[1])}</div>`;
 }
 
-function pay(paid: NonNullable<Outcome['paid']>): string {
+const actions: Record<FieldAction['kind'], readonly [name: string, done: string]> = {
+  post: ['Outposts', 'secured'],
+  rescue: ['Rescues', 'saved'],
+  escort: ['Escorts', 'delivered'],
+  intel: ['Patrol reports', 'retrieved'],
+  recover: ['Vehicles', 'recovered'],
+  nest: ['Satellite nests', 'destroyed'],
+};
+
+/** Side actions can turn out differently from the mission itself. Group repeated tasks by their actual fate. */
+function fieldReport(field: Outcome['field']): string {
+  if (!field?.sites.length) return '';
+  const tasks = new Set(field.sites.map(({ kind }) => kind));
+  const rows = [...tasks].map((kind) => {
+    const [name, done] = actions[kind],
+      sites = field.sites.filter((site) => site.kind === kind),
+      count = (state: FieldAction['state']) => sites.filter((site) => site.state === state).length;
+    const report = [
+      [count('held'), done],
+      [count('lost'), 'lost'],
+      [count('moving'), 'en route'],
+      [count('open'), 'open'],
+    ]
+      .filter(([n]) => n)
+      .map(([n, word]) => `${n} ${word}`)
+      .join(' · ');
+    return goal(count('held') === sites.length, name, report);
+  });
+  return `<section class="ouGoals">${heading(`${text(field.ours)} garrison · Optional`)}<ol>${rows.join('')}</ol></section>`;
+}
+
+function pay(paid: NonNullable<Outcome['paid']>, recovery: Outcome['recovery']): string {
   const rows = ([...currencies, 'weapon'] as const).flatMap((kind) => {
     const count = paid[kind],
       item = { kind, tier: 0 };
@@ -109,9 +141,20 @@ function pay(paid: NonNullable<Outcome['paid']>): string {
         ]
       : [];
   });
+  if (recovery) {
+    const supply = (count: number, label: string, art: string) => {
+      if (count)
+        rows.push(`<li>${art}<span><b>${count.toLocaleString('en-US')}</b><small>${label}</small></span></li>`);
+    };
+    supply(recovery.parts, 'Parts', partsIcon);
+    supply(recovery.medkit, 'Medpatch', lootIcon({ kind: 'medkit', tier: 0 }));
+    supply(recovery.frag, 'Frag', lootIcon({ kind: 'frag', tier: 0 }));
+    supply(recovery.repairTool, 'Repair Tool', lootIcon({ kind: 'repair', tier: 0 }));
+  }
+  const lost = recovery?.lost ?? 0;
   return `<section class="ouPaid">${heading('Paid')}${
     rows.length ? `<ul>${rows.join('')}</ul>` : '<p>No pay for work left undone.</p>'
-  }</section>`;
+  }${lost ? `<p>${lost} packed ${lost === 1 ? 'stack' : 'stacks'} lost on extraction.</p>` : ''}</section>`;
 }
 
 const kills = (count: number) => `${count.toLocaleString('en-US')} ${count === 1 ? 'kill' : 'kills'}`;
@@ -137,7 +180,10 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
     kind = kindOf(outcome),
     own = kind === 'open' ? open : kind === 'conquest' ? fought : held,
     [title, line] = (team.length > 1 && together[how]) || own[how] || held[how],
-    total = team.reduce((sum, each) => sum + each.kills, 0);
+    total = team.reduce((sum, each) => sum + each.kills, 0),
+    // A short squad leaves room beside the primary objectives for the local force's report.
+    field = fieldReport(outcome.field),
+    beside = team.length <= 2;
   return `<section id="outcome" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="ouLine" tabindex="-1" data-how="${how}"${steady ? ' data-reduced-motion' : ''}>
  <div class="brFrame"><header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1>${text(world || 'Results')}</h1><span class="brWhere">${text(site)}</span></header>
  <div class="ouBody pScroll" tabindex="0" role="group" aria-label="Results">
@@ -150,8 +196,8 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
      ...(revives ? [['Revives left', `${revives[0]} of ${revives[1]}`] as const] : []),
    ],
  )}</section>
- <div class="ouDid"><section class="ouGoals">${goals(outcome)}</section>${paid ? pay(paid) : ''}${shared ? '<section id="outcomeFront" role="status"></section>' : ''}</div>
- ${squad(team)}
+ <div class="ouDid"><section class="ouGoals">${goals(outcome)}</section>${paid ? pay(paid, outcome.recovery) : ''}${beside ? '' : field}${shared ? '<section id="outcomeFront" role="status"></section>' : ''}</div>
+ <div class="ouDid">${squad(team)}${beside ? field : ''}</div>
  </div>
  <footer>${shared ? way('finish', 'Return to vessel', true) : way('finish', 'Leave') + way('retry', 'Go again', true)}</footer></div></section>`;
 }

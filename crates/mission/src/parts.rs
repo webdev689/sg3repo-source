@@ -227,6 +227,7 @@ pub struct Enemy {
     pub status: Status,
     pub age: f64,
     pub hurt: f64,
+    pub(crate) field_hit: Option<f64>,
     pub cool: f64,
     /// What it goes for, and the seconds since it last saw a soldier, in a mission with more to go for than one.
     pub after: crate::foes::siege::Quarry,

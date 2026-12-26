@@ -26,6 +26,9 @@ pub(super) struct Driver {
     check: f64,
     escape: Controls,
     until: f64,
+    /// A firing position that has taken a direct hit is compromised. Allow the driver to
+    /// cross to a fresh position before committing to another long duel.
+    last_hit: Option<f64>,
     /// A pickup is temporary. A lost approach stays out of the orders until there has been time to move away.
     origin: [f64; 2],
     pressing: f64,
@@ -51,6 +54,36 @@ impl Driver {
 
     pub(super) fn evading(&self, now: f64) -> bool {
         self.until > now
+    }
+}
+
+impl Driver {
+    fn displace(&mut self, run: &Run, land: &Land, car: &Vehicle) -> Option<Controls> {
+        let hit = car.struck?;
+        if car.frame != Frame::Meerkat || run.t - hit > 0.5 || self.last_hit.is_some_and(|when| hit - when < 7.) {
+            return None;
+        }
+        self.last_hit = Some(hit);
+        let [across, ahead] = car.hit_from;
+        let half = car.frame.size()[0] + 0.55;
+        let first = if across.abs() >= ahead.abs() || ahead < 0. { 1. } else { -1. };
+        let here = [car.x, car.z];
+        for throttle in [first, -first] {
+            if !(1..=5).all(|n| {
+                let [x, _, z] = car.point([0., 0., -throttle * 2. * f64::from(n)]);
+                driveable(run, land, [x, z], half)
+                    && land.straight(here, [x, z], half)
+                    && run.vacant(half + 0.8, |a, b| apart([a, b], [x, z]))
+                    && run.vehicles.iter().all(|other| other.id == car.id || other.gap(x, z) > half)
+            }) {
+                continue;
+            }
+            self.until = run.t + 2.1;
+            self.check = 0.;
+            self.escape = Controls { throttle, steer: 0., brake: false };
+            return Some(self.escape);
+        }
+        None
     }
 }
 
@@ -130,31 +163,19 @@ impl Conquest {
         let here = [car.x, car.z];
         let tank = car.frame == Frame::Meerkat;
         let walker = car.frame == Frame::Mastiff;
-        let duels = match crew.mark {
-            Some(Mark::Hull(id)) => run
-                .vehicle(id)
-                .is_some_and(|other| other.alive() && apart([other.x, other.z], here) < if tank { 48. } else { 32. }),
-            _ => false,
-        };
-        // The breech window stays a fair opening. A Panther may strafe with its gun, but stops to pick up a commander.
-        let pickup = crew.side == Side::Ours
-            && run.afoot().iter().any(|&(_, [x, _, z])| {
-                let [across, ahead] = car.local(x, z);
-                let [half, _, long] = car.frame.size();
-                let stopping = 2. + car.motion.speed * car.motion.speed / 20.;
-                (across.abs() <= half + 0.85 && ahead.abs() < long + stopping) || car.gap(x, z) < 2.5
-            });
-        // Give the squad time to board. An idle commander must not hold the entire column indefinitely.
-        // After the stop include their footprint in the detour, even if they are standing still.
-        if pickup && run.t >= crew.driver.bypass {
-            crew.driver.boarding += dt;
-            if crew.driver.boarding < 8. {
-                return PARK;
-            }
-            crew.driver.bypass = run.t + 12.;
-            crew.driver.check = 0.;
+        // A tank must set its tracks for the warning and the exposed breech. Holding for the
+        // entire lifetime of a mark also parks it through every reload, even after a hit.
+        // Use that interval to work around cover and continue the advance.
+        let duels = car.frame == Frame::Panther
+            && match crew.mark {
+                Some(Mark::Hull(id)) => {
+                    run.vehicle(id).is_some_and(|other| other.alive() && apart([other.x, other.z], here) < 32.)
+                }
+                _ => false,
+            };
+        if crew.picks_up(run, car, dt) {
+            return PARK;
         }
-        crew.driver.boarding = 0.;
         // Get the entire chassis clear of a visible strike, even when the gun was holding for a duel.
         if crew.driver.until > run.t {
             return crew.driver.escape;
@@ -184,7 +205,10 @@ impl Conquest {
             };
             return crew.driver.escape;
         }
-        if (duels && !walker)
+        if let Some(orders) = crew.driver.displace(run, land, car) {
+            return orders;
+        }
+        if duels
             || (tank && matches!(crew.duty, Duty::Warn | Duty::Open))
             || (walker && matches!(crew.duty, Duty::Warn | Duty::Fire))
         {
@@ -230,14 +254,86 @@ impl Conquest {
                     .unwrap_or(&self.roads[index]);
                 let blocked = crew.driver.blocked.filter(|&(_, until)| until > run.t).map(|(at, _)| at);
                 crew.driver.aim =
-                    Route { run, land, road, car, end, blocked, bypass: run.t < crew.driver.bypass }.ahead();
+                    Route { run, land, road: Some(road), car, end, blocked, bypass: run.t < crew.driver.bypass }
+                        .ahead();
             }
         }
-        let driver = &mut crew.driver;
-        let Some(index) = driver.post else { return PARK };
-        let far = apart(here, driver.support.unwrap_or(self.posts[index].at));
+        let Some(index) = crew.driver.post else { return PARK };
+        crew.advance(run, car, dt, crew.driver.support.unwrap_or(self.posts[index].at))
+    }
+}
+
+impl Crew {
+    fn picks_up(&mut self, run: &Run, car: &Vehicle, dt: f64) -> bool {
+        // The breech window stays a fair opening. A Panther may strafe with its gun, but stops to pick up a commander.
+        let pickup = self.side == Side::Ours
+            && run.afoot().iter().any(|&(_, [x, _, z])| {
+                let [across, ahead] = car.local(x, z);
+                let [half, _, long] = car.frame.size();
+                let stopping = 2. + car.motion.speed * car.motion.speed / 20.;
+                (across.abs() <= half + 0.85 && ahead.abs() < long + stopping) || car.gap(x, z) < 2.5
+            });
+        // Give the squad time to board. An idle commander must not hold the entire column indefinitely.
+        // After the stop include their footprint in the detour, even if they are standing still.
+        if pickup && run.t >= self.driver.bypass {
+            self.driver.boarding += dt;
+            if self.driver.boarding < 8. {
+                return true;
+            }
+            self.driver.bypass = run.t + 12.;
+            self.driver.check = 0.;
+        }
+        self.driver.boarding = 0.;
+        false
+    }
+
+    /// Operations issue a moving escort or support location, never a flag index. Use the same
+    /// footprint, reversing, tracks and leg controls as the crews that contest a command post.
+    pub(super) fn relief_orders(
+        &mut self,
+        run: &Run,
+        car: &Vehicle,
+        dt: f64,
+        goal: [f64; 2],
+        road: Option<&Road>,
+    ) -> Controls {
+        let Some(land) = run.land.as_deref() else { return PARK };
+        if self.picks_up(run, car, dt) {
+            return PARK;
+        }
+        if self.driver.until > run.t {
+            return self.driver.escape;
+        }
+        if let Some(orders) = self.driver.displace(run, land, car) {
+            return orders;
+        }
+        if car.frame != Frame::Panther && matches!(self.duty, Duty::Warn | Duty::Fire) {
+            return PARK;
+        }
+        let driver = &mut self.driver;
+        if driver.check <= run.t {
+            if driver.support.is_none_or(|last| apart(last, goal) > 24.) {
+                driver.origin = [car.x, car.z];
+                driver.pressing = 0.;
+                driver.stalled = 0.;
+                driver.backing = 0.;
+            }
+            driver.support = Some(goal);
+            driver.check = run.t + EVERY;
+            let blocked = driver.blocked.filter(|&(_, until)| until > run.t).map(|(at, _)| at);
+            driver.aim = Route { run, land, road, car, end: goal, blocked, bypass: run.t < driver.bypass }.ahead();
+        }
+        self.advance(run, car, dt, goal)
+    }
+
+    fn advance(&mut self, run: &Run, car: &Vehicle, dt: f64, to: [f64; 2]) -> Controls {
+        let Some(land) = run.land.as_deref() else { return PARK };
+        let here = [car.x, car.z];
+        let walker = car.frame == Frame::Mastiff;
+        let tank = car.frame == Frame::Meerkat;
+        let driver = &mut self.driver;
         // Stand clear of the ring so foot soldiers can take it. Tanks cover from farther back.
-        let left = far - standoff(car.frame);
+        let left = apart(here, to) - standoff(car.frame);
         if left < 0.6 {
             driver.stalled = 0.;
             driver.pressing = 0.;
@@ -260,8 +356,13 @@ impl Conquest {
             driver.check = 0.;
         }
         if driver.pressing > 11. {
-            driver.closed[index] = self.t + 65.;
-            driver.post = None;
+            if let Some(index) = driver.post.take() {
+                driver.closed[index] = run.t + 65.;
+            } else {
+                driver.pressing = 0.;
+                driver.backing = 1.35;
+                driver.turn = if driver.turn > 0. { -1. } else { 1. };
+            }
             driver.check = 0.;
             return PARK;
         }
@@ -269,8 +370,8 @@ impl Conquest {
         // A Mastiff's hips follow its independently stabilised gun. A and D are sideways steps,
         // not steering lock. During cooldown walk across the target's aim before bracing again.
         if walker {
-            if crew.mark.is_some() && crew.cool > 0.25 {
-                let side = if (crew.id + car.turret.spent / 10).is_multiple_of(2) { 1. } else { -1. };
+            if self.mark.is_some() && self.cool > 0.25 {
+                let side = if (self.id + car.turret.spent / 10).is_multiple_of(2) { 1. } else { -1. };
                 let [x, _, z] = car.point([side * 6., 0., 0.]);
                 if land.straight(here, [x, z], car.frame.size()[0] + 0.5) && land.past(x, z).is_none() {
                     return Controls { throttle: 0., steer: side, brake: false };
@@ -315,7 +416,7 @@ impl Conquest {
 struct Route<'a> {
     run: &'a Run,
     land: &'a Land,
-    road: &'a Road,
+    road: Option<&'a Road>,
     car: &'a Vehicle,
     end: [f64; 2],
     blocked: Option<[f64; 2]>,
@@ -370,12 +471,12 @@ impl Route<'_> {
                 here[1] + ((at / ROW) as f64 - (ROW / 2) as f64) * SPACING,
             ]
         };
-        let follows = self.land.by_road(self.road, self.end) < 15.;
+        let follows = self.road.is_some_and(|road| self.land.by_road(road, self.end) < 15.);
         let estimate = |at| {
             let direct = apart(at, self.end);
             // A long detour down from a plateau is real. Capping its cost to the straight-line
             // distance flattens the gradient and leaves the crew driving into the cliff.
-            let road = self.land.by_road(self.road, at);
+            let road = self.road.map_or(direct, |way| self.land.by_road(way, at));
             let via = if follows && road.is_finite() { road } else { min(road, direct + 22.) };
             let penalty = self.blocked.map_or(0., |spot| 3. * max(0., 13. - apart(at, spot)));
             ((via * 0.65 + direct * 0.35 + penalty) * 12. / SPACING) as u32

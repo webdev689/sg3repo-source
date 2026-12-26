@@ -1,13 +1,12 @@
 // A mission planned at the galaxy console with no page behind it, alone or with a Company whose room each test speaks
 // for, for the tests of the plan and of the way down.
 import type { Mustered, Planned, Rally, Say, Start } from '../../../shared/rooms/rally.ts';
-import type { Sides } from '../../../shared/war/cause.ts';
 import type { Reported } from '../net/warLink.ts';
 import type { BriefingChoice, BriefingSaid } from '../platform/briefing.ts';
 import type { Pad } from '../platform/input.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import { Briefing, type Pads } from './briefing.ts';
-import type { Site } from './missionPlan.ts';
+import type { Forces, Site } from './missionPlan.ts';
 import { fileOf, KIT, runAt, shellAt } from './shellForTests.ts';
 
 export const site: Site = { at: 'kestrel/high-kite', world: 'Kestrel', site: 'High Kite' };
@@ -89,7 +88,7 @@ interface Around {
   /** What their missions paid, which opens every difficulty unless it is less. */
   readonly credits?: number;
   readonly link?: { war: Reported | null; hour: number } | null;
-  readonly armies?: (sides: Sides) => Promise<unknown>;
+  readonly armies?: (forces: Forces) => Promise<unknown>;
   /** Whether the player leads their Company. */
   readonly leads?: boolean;
 }
