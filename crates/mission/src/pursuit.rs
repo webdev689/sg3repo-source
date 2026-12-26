@@ -362,7 +362,7 @@ impl Run {
 
     /// The vehicle ridden has the share of its hull that the player has of their health.
     fn wear(&mut self, ride: u32) {
-        let share = self.player.hp / 100.;
+        let share = self.player.hp / self.soldier.max_hp();
         if let Some(car) = self.car(ride) {
             car.hp = car.full * share;
         }

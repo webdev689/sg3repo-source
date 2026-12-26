@@ -283,3 +283,23 @@ fn the_road_is_quiet_for_a_moment_before_the_tank_however_long_the_last_pack_too
     }
     assert!((run.t - wrecked - LULL).abs() < 0.05, "{}", run.t - wrecked);
 }
+
+#[test]
+fn a_recruit_gets_their_own_health_back_and_the_whole_panther_with_it() {
+    for (conditioning, most) in [("C1", 110.), ("C2", 95.)] {
+        let told = crate::json::parse(&alloc::format!(
+            r#"{{"handling":"","skill":"","habit":"","conditioning":"{conditioning}","drills":[],"effects":[],"bionics":[]}}"#
+        ));
+        let soldier = crate::soldier::Soldier::read(&told.expect("JSON")).expect("a soldier");
+        for step in [Step::Repair, Step::Chase, Step::Tank] {
+            let mut run = at(Step::Repair).run;
+            (run.soldier, run.player.hp) = (soldier, 40.);
+            run.enter(step);
+            assert_eq!(run.player.hp, most, "{conditioning} at {step:?}");
+            let Some(mut chase) = run.pursuit.take() else { continue };
+            run.batter(&mut chase, [0., 0.], 0.);
+            let car = run.vehicle(chase.ride).expect("the Panther");
+            assert_eq!(car.hp, car.full, "{conditioning} at {step:?}");
+        }
+    }
+}
