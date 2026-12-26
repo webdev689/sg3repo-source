@@ -81,7 +81,7 @@ def stage_atlas(root, name, source, dest, sha, size):
 # or a renamed cue always comes from the same package as its original.
 SEPARATE = (
     "audio-v3/", "derived/score/", "derived/album/", "opening/",
-    "derived/field/", "derived/rack/", "derived/travel/",
+    "derived/field/", "derived/arms/", "derived/rack/", "derived/travel/",
     "derived/rescue/", "derived/soldier/", "derived/aftermath/",
     "vehicle/", "field-utilities/", "derived/panther/", "derived/meerkat/", "derived/armory/", "derived/bridge/",
     "derived/ordnance/", "derived/items/", "derived/drill/", "derived/throws/", "derived/chart/",
