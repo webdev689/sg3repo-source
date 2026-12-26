@@ -5,8 +5,9 @@ import type { SortieCamp } from '../../rules/operation.ts';
 import { marrow, scab, tendril } from '../field/infection.ts';
 import { shining } from '../operations/siteKit.ts';
 import type { Point } from '../render/g.ts';
+import { inView } from '../render/geometry.ts';
 import { hashFloat } from './effects.ts';
-import { g, near, prefs, run } from './frame.ts';
+import { g, near, prefs, run, viewSides } from './frame.ts';
 import { fissure, hook, plate, root, shaded, stand, taint } from './growth.ts';
 import { grade } from './level.ts';
 import { atan2, clamp, cos, hypot, mix, pi, sin } from './shared.ts';
@@ -16,6 +17,8 @@ const wide = 0.95,
 /** Further than this the facets of a nest, and the splits in a camp's ground, are too small to tell, metres. */
 const far = 90,
   split = 170;
+/** All of a living nest's skin and its glow lie within this of a point half way up it, metres. */
+const reach = 4.5;
 /** Seconds a nest shows it was hit. */
 const flinches = 0.16;
 /** Its skin from the ground to its crown: how far out and how high, in its own widths and heights, and its colour. */
@@ -91,7 +94,7 @@ function nest(x: number, z: number, left: number, seed: number, hurt: number, t:
     dead = left <= 0,
     rand = (n: number) => hashFloat(seed * 191 + n);
   g.cache(`nest/${x}/${z}`, () => clasped(x, z, seed, dead), [y, dead].join(), 'visible');
-  if (dead) return;
+  if (dead || !inView(viewSides(), x, y + tall / 2, z, reach)) return;
   // It beats faster the less of it is left, and each beat runs up it from the ground.
   const pace = t * mix(6.5, 2.2, left) + rand(3) * 6,
     beat = prefs.steady ? 0.5 : 0.5 + 0.5 * sin(pace),

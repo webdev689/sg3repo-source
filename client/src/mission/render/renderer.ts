@@ -127,13 +127,16 @@ export async function renderer(
     if (mode === 6) return { module, entryPoint: 'model_vertex', buffers: [VERTEX, POSE], constants: { mode } };
     return { module, entryPoint: 'world_vertex', buffers: [VERTEX], constants: { mode } };
   };
+  // Only a picture's edges are cut out sample by sample. What fills its pixels says nothing of its samples, so that the
+  // card may hide it behind what is nearer before it shades it.
+  const entry = (mode: 4 | 6 | Mode) => (mode === 1 || mode === 2 || mode === 6 ? 'world_fragment' : 'whole_fragment');
   const made = (mode: 4 | 6 | Mode, blend?: GPUBlendState) =>
     device.createRenderPipelineAsync({
       layout,
       vertex: vertex(mode),
       fragment: {
         module,
-        entryPoint: 'world_fragment',
+        entryPoint: entry(mode),
         constants: { mode },
         targets: [{ format, ...(blend && { blend }) }],
       },
@@ -375,17 +378,7 @@ export async function renderer(
     ground: (...corners) => ground(b.plain, ...corners),
     box: (...shape) => box(b.plain, ...shape),
     rod: (p, q, r, c, sides) => rod(b.plain, p, q, r, c, roundly(r, sides)),
-    tile(c, p, q, r, s, uv) {
-      const batch = group(b.tile, c);
-      if (!uv) return sheet(batch, p, q, r, s, WHITE);
-      const [left, top, right, bottom] = uv;
-      v(batch, p, WHITE, left, top);
-      v(batch, q, WHITE, right, top);
-      v(batch, r, WHITE, right, bottom);
-      v(batch, p, WHITE, left, top);
-      v(batch, r, WHITE, right, bottom);
-      v(batch, s, WHITE, left, bottom);
-    },
+    tile: (c, p, q, r, s, uv) => sheet(group(b.tile, c), p, q, r, s, WHITE, uv),
     sprite(c, x, y, z, w, h, deck, sway, went) {
       // Foliage has neither an eye-ray adjustment nor a strike body. Use those two fields for tint and
       // a one-based cell number instead. Zero is a whole picture from the original herbarium.
@@ -418,24 +411,26 @@ export async function renderer(
       // A cached ground mark belongs to the world even if a rolled or pitched camera first sees this tile.
       const rightX = detail ? 1 : m.R[0],
         rightZ = detail ? 0 : m.R[2];
-      const corner = (u: number, d: number) => {
+      const corner = (u: number, d: number): Point => {
         const [s, t] = [2 * u - 1, 2 * d - 1];
         const px = x + rightX * s * across - rightZ * t * depth,
           pz = z + rightZ * s * across + rightX * t * depth;
-        v(batch, [px, y + (rise?.(px, pz) ?? 0), pz], source, u, d);
+        return [px, y + (rise?.(px, pz) ?? 0), pz];
       };
       // As fine as `groundStamp` cuts a mark laid over the same ground.
       const cut = rise ? Math.max(1, Math.ceil(Math.max(across, depth) * 6)) : 1;
-      for (let j = 0; j < cut; j++)
+      /** The corners along one line of its cuts, which the parts on both sides of it share. */
+      const line = (d: number) => Array.from({ length: cut + 1 }, (_, i) => corner(i / cut, d));
+      let above = line(0);
+      for (let j = 0; j < cut; j++) {
+        const [t, d] = [j / cut, (j + 1) / cut],
+          below = line(d);
         for (let i = 0; i < cut; i++) {
-          const [l, r, t, d] = [i / cut, (i + 1) / cut, j / cut, (j + 1) / cut];
-          corner(l, t);
-          corner(r, t);
-          corner(r, d);
-          corner(l, t);
-          corner(r, d);
-          corner(l, d);
+          const at = [i / cut, t, (i + 1) / cut, d] as const;
+          sheet(batch, above[i]!, above[i + 1]!, below[i + 1]!, below[i]!, source, at);
         }
+        above = below;
+      }
     },
     glow: (...shape) => glow(b.glow, m, ...shape),
     overhead: (ships) => void (aloft = ships),

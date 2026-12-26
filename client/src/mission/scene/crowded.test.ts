@@ -32,25 +32,28 @@ const { drawHold } = await import('./holdWorld.ts');
 const { drawSortie } = await import('./sortieWorld.ts');
 const { paintWorld } = await import('./world.ts');
 
-/** A pen that keeps what it caches, as the renderer does: how many solid shapes it was handed since last asked. */
+/** A pen that keeps what it caches, as the renderer does: how many solid shapes it was handed since last asked, and
+ *  under how many names beginning with `start` it keeps any. */
 function pen() {
-  const kept = new Map<string, string>();
+  const kept = new Map<string, { revision: string; many: number }>();
   let shapes = 0;
   const solid = () => void shapes++;
   const known = {
     ...{ cam: { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0 }, project: () => ({ depth: 1 }) },
     ...{ box: solid, rod: solid, tri: solid, quad: solid },
     cache: (key: string, draw: () => void, revision = '') => {
-      if (kept.get(key) === revision) return;
-      kept.set(key, revision);
+      if (kept.get(key)?.revision === revision) return;
+      const before = shapes;
       draw();
+      kept.set(key, { revision, many: shapes - before });
     },
   };
   const g = new Proxy(known, {
     get: (own, name) =>
       name in own ? own[name as keyof typeof own] : name === 'viewport' ? undefined : () => undefined,
   }) as unknown as FieldG;
-  return { g, drawn: () => [shapes, (shapes = 0)][0]! };
+  const keeps = (start: string) => [...kept].filter(([key, { many }]) => many && key.startsWith(start)).length;
+  return { g, drawn: () => [shapes, (shapes = 0)][0]!, keeps };
 }
 
 const ground = {
@@ -189,6 +192,40 @@ test('what stands still on a mission is built once, and again only when it chang
   assert.ok(fight({}) > 70);
   assert.equal(fight({}, 6), 1, 'its mast alone, which is drawn as thick as it is far');
   assert.ok(fight({ holder: 'theirs' }, 7) > 50, 'a post that is taken shows it');
+});
+
+test('of a camp’s nests, only the skins in view are built anew in a frame', () => {
+  const { g, drawn } = pen();
+  const beats = (...at: [x: number, z: number][]) => {
+    const nests = at.map(([x, z]) => ({ x, z, left: 1 }));
+    const camp = { x: 0, z: 0, size: 'nest', radius: 9, cleared: null, nests };
+    const sortie = { t: 5, jobs: [], camps: [camp], caches: [], finds: [], breach: null, exit: { phase: 'locked' } };
+    frame(g, { sortie });
+    drawSortie();
+    // What stands still of it is built by now.
+    drawn();
+    drawSortie();
+    return drawn();
+  };
+  const one = beats([0, -20]);
+  assert.ok(one > 60);
+  assert.equal(beats([0, -20], [0, 20], [-40, -5], [60, 9]), one, 'and none behind the eye or beside its view');
+  assert.equal(beats([15.5, -10]), one, 'one beside the view, whose glow shows in it');
+});
+
+test('of a long fight’s breaches, only the scars the ground still shows are kept', () => {
+  const { g, keeps } = pen();
+  const rest = { jobs: [], camps: [], caches: [], finds: [], call: null, exit: { phase: 'locked' } };
+  const roam = (t: number, breach: object | null) => (frame(g, { t, sortie: { ...rest, t, breach } }), drawSortie());
+  const closed = (n: number) => {
+    roam(20 * n, { left: -1, span: 8, mouths: [{ x: n * 9, z: 30 }] });
+    roam(20 * n + 15, null);
+    return keeps('mouth/');
+  };
+  roam(0, null);
+  const one = closed(1);
+  assert.ok(one > 0);
+  assert.equal(Math.max(...Array.from({ length: 19 }, (_, n) => closed(n + 2))), 12 * one);
 });
 
 test('rubble is drawn moving until it lies still, then built once, and never where it cannot be seen', () => {

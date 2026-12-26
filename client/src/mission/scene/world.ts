@@ -10,7 +10,7 @@ import { drawSoldier, patrolApproach, soldierDirection, surveySoldier } from '..
 import { drawAftermath, drawBleeding, followBlood } from '../hostiles/aftermath.ts';
 import { surfaceFor } from './trauma.ts';
 import type { Camera, Colour, Picture } from '../render/g.ts';
-import { basis, inView, modelPlanes, zoom } from '../render/geometry.ts';
+import { inView } from '../render/geometry.ts';
 import { compartments } from '../wreck/compartments.ts';
 import { echoes } from './echoes.ts';
 import { room } from '../wreck/rooms.ts';
@@ -23,7 +23,7 @@ import type { Host, Kind, Run } from '../run.ts';
 import { aperture, embers, fieldSupplies } from './stage.ts';
 import { Arms, Crew, Hostiles, Raum, Wreck } from './elsewhere.ts';
 import { fragBurstFX, fragImpactFX } from './fragFx.ts';
-import { field, g, outside, outsideView, prefs, profile, run } from './frame.ts';
+import { field, g, outside, outsideView, prefs, profile, run, viewSides } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
 import { drawSortie } from './sortieWorld.ts';
 import { drawCalled } from './calledVehicles.ts';
@@ -276,12 +276,14 @@ function road(c: Camera, chase: PursuitState) {
     g.end();
   } else drawAxis(c, chase);
 }
-/** The sides of the view in this frame: a picture outside them is not painted at all. */
-const sides = () => modelPlanes(g.cam, basis(g.cam), ...zoom(...(g.viewport?.() ?? [768, 432])));
 /** How far from a soldier his shadow can lie in the view, at Raum's low sun. */
 const SHADE = 10;
 /** A faction's soldier, or his body, where `view` holds him. */
-function trooper(e: Run['host'][number], view: ReturnType<typeof sides>, patrol?: ReturnType<typeof patrolApproach>) {
+function trooper(
+  e: Run['host'][number],
+  view: ReturnType<typeof viewSides>,
+  patrol?: ReturnType<typeof patrolApproach>,
+) {
   // No Lattice emergence. Men enter at full height on the actual ground,
   // with the same foot anchor through a shot, fall and subsequent hits.
   const blood = prefs.blood !== false;
@@ -312,7 +314,7 @@ function presence(c: Camera, exterior: boolean) {
   for (const pod of run.brood) broodNest(pod, t);
   // A mission's bodies cast no shadow but the one at their feet, so of its horde only those in view are drawn: the
   // pose of each one drawn is painted anew most frames.
-  const view = sides(),
+  const view = viewSides(),
     planes = field && view;
   for (const e of run.host) {
     // The room picks a safe entry lane at activation. Show loose soil only

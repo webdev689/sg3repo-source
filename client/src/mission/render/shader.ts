@@ -20,8 +20,9 @@ import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
 /** What a vertex that is no worn model's leaves for the rest. */
 const UNWORN = ',vec3f(0.),vec4f(0.),vec3f(0.)';
 
-/** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`) and every
- *  pixel (`world_fragment`). `worn` adds the wear of a driven vehicle (`worn_vertex`). */
+/** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`), and every
+ *  pixel, of a picture with cut-out edges (`world_fragment`) or of what fills all it covers (`whole_fragment`). `worn`
+ *  adds the wear of a driven vehicle (`worn_vertex`). */
 export const worldShader = (shadows = false, worn = false) => /* wgsl */ `
 ${LUNAR_SKY}${SURFACE}${LEAF}${FADE}
 ${FRAME}
@@ -46,7 +47,7 @@ struct Varyings {
 
 @vertex fn sky_corner(@builtin(vertex_index) id: u32) -> Varyings {
   let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));
-  return Varyings(vec4f(uv*2.-1.,.000001,1.),vec3f(0.),uv,0.,vec3f(0.)${worn ? UNWORN : ''});
+  return Varyings(vec4f(uv*2.-1.,0.,1.),vec3f(0.),uv,0.,vec3f(0.)${worn ? UNWORN : ''});
 }
 
 fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
@@ -250,7 +251,7 @@ struct Hung { @builtin(position) position: vec4f, @location(0) uv: vec2f, @locat
   let ahead=normalize(at); let across=normalize(cross(ahead,vec3f(0.,1.,0.)));
   let way=at+half*(across*corner.x+cross(across,ahead)*corner.y*.5);
   let far=dot(way,frame.F);
-  return Hung(vec4f(dot(way,frame.R)*frame.scale*.5625*frame.zoomX,dot(way,frame.U)*frame.scale*frame.zoomY,.000001*far,far),
+  return Hung(vec4f(dot(way,frame.R)*frame.scale*.5625*frame.zoomX,dot(way,frame.U)*frame.scale*frame.zoomY,0.,far),
     vec2f(corner.x,-corner.y)*.5+.5,way);
 }
 // The sky behind shows through it as the air between has its color, and it is never lost in a cloud or a storm.
@@ -266,7 +267,7 @@ struct Hung { @builtin(position) position: vec4f, @location(0) uv: vec2f, @locat
 struct Lit { @location(0) color: vec4f, @builtin(sample_mask) covered: u32 }
 const WHOLE: u32 = 15u;
 
-@fragment fn world_fragment(at: Varyings) -> Lit {
+fn pixelAt(at: Varyings) -> Lit {
  let eye=frame.eye; let R=frame.R; let U=frame.U; let F=frame.F; let haze=frame.haze; let zenith=frame.zenith;
  let flashPoint=frame.flashPoint; let flashTint=frame.flashTint; let flashRange=frame.flashRange;
  let skyTime=frame.skyTime; let farZ=frame.farZ; let scale=frame.scale; let day=frame.day; let vault=frame.vault;
@@ -571,6 +572,8 @@ ${shadows ? ' if(mode!=2 && toEye.y>.25){col=strikeWarned(col,world,fog);}\n' : 
  }
  return Lit(vec4f(col,opacity),covered);
 }
+@fragment fn world_fragment(at: Varyings) -> Lit { return pixelAt(at); }
+@fragment fn whole_fragment(at: Varyings) -> @location(0) vec4f { return pixelAt(at).color; }
 `;
 
 export const WORLD_SHADER = worldShader();
