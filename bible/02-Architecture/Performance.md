@@ -146,5 +146,5 @@ layer, but for the rifle on the floor, which is drawn at random from run to run.
 - A new picture is copied to the GPU as it is first drawn: a few a second in a fight.
 - The crew's portraits read back each new pose for their big pixels, from a canvas marked for reading, which the
   processor draws. They are painted in whole-pixel rectangles alone, so marking it moved none.
-- Speed has a price in size: each module of the rules is some 260 KB larger, about 50 KB as it is downloaded.
+- Speed has a price in size: each module of the rules is some 280 KB larger, about 50 KB as it is downloaded.
 - No full horde has yet been timed on a real GPU, a phone or the live game: `?perf` shows it there.

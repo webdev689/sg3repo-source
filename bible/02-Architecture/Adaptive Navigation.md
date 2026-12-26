@@ -109,8 +109,8 @@ cliff, and two had no open ground to start from. A crowd comes from every side.
   can guide distant enemies while the next search advances. A geometry edit invalidates both; a tile arriving
   keeps both, and a new search starts once the working set has loaded. A pilot standing against cover, on a cell
   the clearance closes, roots the search on the nearest open cell within a body radius and a cell.
-- Measured offline: a wave strung along the whole band holds up to 2.8 MiB of tiles and searches per run, so a
-  full room of 16 up to about 45 MiB. Cloudflare can run several rooms in one 128 MB isolate. That wave's ticks
+- Measured offline: a wave strung along the whole band holds up to 2.8 MiB of tiles and searches per run. A room online
+  has one run, a player's own or a mission's. Cloudflare can run several rooms in one 128 MB isolate. That wave's ticks
   cost about 2.5 times what they did before, at most 0.3 ms each, and the scripted campaign about 30% more.
   Gallery pursuit can use the metre grid while waiting for a direction or outside the active window. A search
   that finishes with no route to a mapped body means hold. Restarting a checkpoint drops the working set.
