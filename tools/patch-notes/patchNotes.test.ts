@@ -374,9 +374,12 @@ test("a description of GitHub's most is read in time, however its spaces and tab
     ['processing instructions begun in a note', `## Patch notes\n\n- a${'<?'.repeat(32_000)}`],
     ['declarations begun in a note', `## Patch notes\n\n- a${'<!A '.repeat(16_000)}`],
   ] as const) {
-    const start = performance.now();
+    // The processor's time, as other work on the machine takes a share of the clock's. The slowest of these takes
+    // about 0.1 s, and a pattern that goes over what is left again from each mark takes about 1 s or more.
+    const start = process.cpuUsage();
     noteOf({ number: 1, title: 't', body: description, merged_at: merged });
-    assert.ok(performance.now() - start < 1000, `${name}: ${Math.round(performance.now() - start)} ms`);
+    const { user, system } = process.cpuUsage(start);
+    assert.ok(user + system < 500_000, `${name}: ${Math.round((user + system) / 1000)} ms`);
   }
 });
 
