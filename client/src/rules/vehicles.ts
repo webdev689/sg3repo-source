@@ -7,7 +7,7 @@ type Place = readonly [x: number, y: number, z: number];
 
 export interface VehicleState {
   readonly id: number;
-  readonly frame: 'panther' | 'meerkat';
+  readonly frame: 'panther' | 'meerkat' | 'mastiff';
   /** Whose colours it wears: none is the player's own side. */
   readonly side: Gun | null;
   /** It is the enemy's in a fight for ground, whatever it wears. */
@@ -32,7 +32,7 @@ export interface VehicleState {
   readonly pitch: number;
   readonly roll: number;
   readonly skid: number;
-  /** Metres each side has rolled. */
+  /** Metres each side has rolled. Both count travel on foot for a Mastiff. */
   readonly left: number;
   readonly right: number;
   /** Its `yaw` is the world's, not the hull's. `heat` locks the gun at 1. */
@@ -50,12 +50,18 @@ export interface VehicleState {
   readonly roam?: RoamState;
 }
 
-/** What a vehicle called down has: the Panther's gun, on its roof, or its rack of supplies and no gun, or one of the
- *  Meerkat's three. */
-export type Arms = 'roof' | 'rack' | 'auto' | 'cannon' | 'launcher';
+/** What a pilot sees on the hull display and beside a damaged frame. */
+export const frameName = { panther: 'Panther', meerkat: 'Meerkat', mastiff: 'Mastiff' } as const;
+/** Seconds to recharge from ignition, as in the Mastiff's drive. */
+export const MASTIFF_RECHARGE = 5;
+/** Remaining touchdown impulse above which both boots are planted together. */
+export const MASTIFF_PLANTED = 0.64;
+
+/** The Panther's roof gun or supply rack, the Meerkat's gun, or the Mastiff's machine gun arm. */
+export type Arms = 'roof' | 'rack' | 'auto' | 'cannon' | 'launcher' | 'machine';
 /** The supplies on a rack, and how many it came with. */
 export type Supplies = readonly [left: number, all: number];
-/** A seat of one. The Meerkat has only its wheel, whose driver has its gun as well. */
+/** A seat of one. In a Meerkat or Mastiff the driver has the gun too. */
 export type Chair = 'wheel' | 'gun' | 'left' | 'right';
 
 export interface RoamState {
@@ -83,8 +89,18 @@ export interface RoamState {
   readonly rough: number;
   /** How fast its turret turns, radians a second. */
   readonly traverse: number;
-  /** Its handbrake is on, or a belt is held. */
+  /** Its handbrake is on, a belt is held, or the Mastiff is sprinting. */
   readonly hand: boolean;
+  /** The Mastiff's legs are locked and its gun receives the accuracy bonus. */
+  readonly braced?: boolean;
+  /** A Mastiff compressing its legs before ignition, from 0 to 1. */
+  readonly windup?: number;
+  /** Seconds until the booster is ready again. */
+  readonly jet?: number;
+  /** Vertical speed in metres per second, positive climbing. */
+  readonly vy?: number;
+  /** Touchdown impulse, fading from 1 to 0 in half a second. */
+  readonly impact?: number;
   readonly tumbles: boolean;
   /** It has come to rest off its wheels. */
   readonly tipped: boolean;
@@ -167,7 +183,7 @@ export type RideState = { readonly id: number } & (SightsState | GunSeatState | 
 export type HatchState = Readonly<{ id: number; held: number; seconds: number }> &
   ({ readonly does: 'out' } | ({ readonly does: Chair } & Readonly<Record<'gun' | 'left' | 'right', boolean>>));
 
-/** A round of a Meerkat's in the air. */
+/** A round from a Meerkat or Mastiff in the air. */
 export interface RoundState {
   readonly id: number;
   readonly arms: Arms;

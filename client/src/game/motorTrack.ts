@@ -2,10 +2,11 @@
 // turret's drive and its bent panels for as long as they move; and each knock, gear, breech and landing as it happens.
 import type { HeldSound, StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
-import type { VehicleState } from '../rules/vehicles.ts';
+import { MASTIFF_PLANTED, type VehicleState } from '../rules/vehicles.ts';
+import { beltLow, gunned, mastiffPace, mastiffStep } from '../mission/mount.ts';
 import { LANDS, LEAVES } from '../mission/vehicles/dropFrame.ts';
 
-export type MotorRun = Pick<MissionState, 't' | 'vehicles' | 'falls'>;
+export type MotorRun = Pick<MissionState, 't' | 'vehicles' | 'falls' | 'ride'>;
 type Place = (x: number, z: number) => Pick<StrikeSound, 'far' | 'pan'>;
 
 /** Seconds after the cannon fires that its breech runs back, and that it closes on the next shell. */
@@ -16,8 +17,44 @@ const [BELT, SWING] = [11.2, 2.3];
 const [WORKED, EASED] = [0.69, 0.22];
 const unit = (value: number) => Math.max(0, Math.min(1, value));
 
+/** The suspension draws in, the boosters fire, then the knees lock and vent after the ground takes the weight. */
+function mastiffHeard(car: VehicleState, was: VehicleState, place: ReturnType<Place>): StrikeSound[] {
+  const { roam } = car;
+  if (!roam || !car.running) return [];
+  const said: StrikeSound[] = [];
+  if (car.turret.locked !== was.turret.locked)
+    said.push({ voice: car.turret.locked ? 'mastiff.vent' : 'mastiff.ready', ...place, gap: 0.08 });
+  if (roam.windup && !was.roam?.windup) said.push({ voice: 'mastiff.preload', ...place, exact: true });
+  if ((roam.jet ?? 0) > (was.roam?.jet ?? 0)) said.push({ voice: 'mastiff.jet', ...place, exact: true });
+  if (!roam.contact && roam.jet && (roam.vy ?? 0) < -7 && (was.roam?.vy ?? 0) >= -7)
+    said.push({ voice: 'mastiff.brake', ...place, exact: true });
+  if (!roam.contact || roam.windup) return said;
+  const impact = roam.impact ?? 0;
+  if (impact && !was.roam?.impact) {
+    if (roam.jet)
+      said.push(
+        { voice: 'mastiff.touch', ...place, gain: impact, gap: 0.08 },
+        { voice: 'mastiff.lock', ...place, gain: 0.62 * impact, rate: 0.82, after: 0.062 },
+        { voice: 'mastiff.vent', ...place, gain: 0.52 * impact, rate: 0.89, after: 0.128 },
+      );
+  } else if (impact < MASTIFF_PLANTED) {
+    const beat = Math.floor(mastiffStep(car));
+    if (beat > Math.floor(mastiffStep(was)))
+      said.push({
+        voice: 'mastiff.step',
+        ...place,
+        gain: 0.63 + 0.37 * mastiffPace(car),
+        rate: beat % 2 ? 0.93 : 1.02,
+        gap: 0.055,
+      });
+  }
+  if (roam.braced && !was.roam?.braced && roam.crew) said.push({ voice: 'mastiff.lock', ...place, gap: 0.21 });
+  return said;
+}
+
 /** The gears, breech and motor of one that has moved on from `was`, and whether it is among those `worked` hard. */
 function works(car: VehicleState, was: VehicleState, place: ReturnType<Place>, worked: Set<number>): StrikeSound[] {
+  if (car.frame === 'mastiff') return mastiffHeard(car, was, place);
   const said: StrikeSound[] = [];
   const { fired } = car.turret;
   if (car.roam?.arms === 'cannon' && fired !== null && fired !== was.turret.fired)
@@ -47,6 +84,23 @@ export function motorsHeard(
     const was = car.roam && last.vehicles?.find(({ id }) => id === car.id);
     if (was && car.wrecked === null) said.push(...works(car, was, from(car.x, car.z), worked));
   }
+  // The belt indicator is local to the pilot. Mounting another chassis must not replay a warning.
+  const { ride } = run;
+  const before = last.ride;
+  if (
+    ride &&
+    before &&
+    ride.id === before.id &&
+    gunned(ride) &&
+    gunned(before) &&
+    ride.rounds &&
+    before.rounds &&
+    run.vehicles?.some((car) => car.id === ride.id && car.frame === 'mastiff' && car.running && car.wrecked === null)
+  ) {
+    if (!ride.rounds[0] && before.rounds[0]) said.push({ voice: 'mastiff.empty', far: 0, pan: 0, after: 0.075 });
+    else if (beltLow(ride.rounds) && !beltLow(before.rounds))
+      said.push({ voice: 'mastiff.low', far: 0, pan: 0, after: 0.038 });
+  }
   // The frame it came down in lets go of it, and flies off.
   for (const { x, z, at } of last.falls ?? [])
     if (!run.falls?.some((fall) => fall.at === at && fall.x === x))
@@ -57,8 +111,19 @@ export function motorsHeard(
     const [place, hard] = [from(x, z), unit(size / 14) ** 0.76];
     if (what === 'ram') said.push({ voice: 'called.ram', ...place, gain: 0.3 + 0.7 * hard, gap: 0.083 });
     else if (what === 'bump') said.push({ voice: 'called.knock', ...place, gain: 0.25 + 0.75 * hard, gap: 0.145 });
-    else if (what === 'landed') said.push({ voice: 'called.land', ...place, gain: 0.3 + 0.7 * hard, gap: 0.115 });
-    else if (what === 'crush') said.push({ voice: 'strike.thud', ...place, rate: 0.72, gap: 0.09 });
+    else if (what === 'landed') {
+      // One contact, one thump. A drop frame and ordinary vehicles still use the generic impact.
+      const boosted = run.vehicles?.some(
+        (car) =>
+          car.frame === 'mastiff' &&
+          car.roam?.jet &&
+          car.roam.impact &&
+          car.running &&
+          car.wrecked === null &&
+          Math.hypot(car.x - x, car.z - z) < 1.6,
+      );
+      if (!boosted) said.push({ voice: 'called.land', ...place, gain: 0.3 + 0.7 * hard, gap: 0.115 });
+    } else if (what === 'crush') said.push({ voice: 'strike.thud', ...place, rate: 0.72, gap: 0.09 });
   }
   return said;
 }
@@ -68,6 +133,16 @@ export function gearBeds(car: VehicleState, was: VehicleState | undefined, dt: n
   const { roam } = car;
   if (!roam) return [];
   const beds: HeldSound[] = [];
+  if (car.frame === 'mastiff' && car.running && car.wrecked === null) {
+    const pace = mastiffPace(car);
+    beds.push({
+      id: 'turbine' + car.id,
+      voice: 'mastiff.drive',
+      gain: near * (0.66 + 0.32 * pace + 0.12 * car.turret.heat),
+      rate: 0.89 + 0.26 * pace + 0.09 * car.turret.heat,
+      pan,
+    });
+  }
   const share = 0.35 + 0.65 * roam.contact;
   if (car.frame === 'meerkat' && was && dt > 0)
     for (const side of ['left', 'right'] as const) {
@@ -79,6 +154,26 @@ export function gearBeds(car: VehicleState, was: VehicleState | undefined, dt: n
         pan: unit(Math.abs(pan) + 0.2) * (side === 'left' ? -0.3 : 0.3) + pan * 0.7,
       });
     }
+  if (
+    car.frame === 'mastiff' &&
+    was &&
+    dt > 0 &&
+    roam.contact &&
+    !roam.windup &&
+    (roam.impact ?? 0) < MASTIFF_PLANTED
+  ) {
+    // The pistons work hardest as a foot lifts. Their pitch and load follow distance, including a sidestep.
+    const pace = unit((car.left - was.left) / dt / 10);
+    const lift = Math.sin((mastiffStep(car) % 1) * Math.PI);
+    if (pace > 0.01)
+      beds.push({
+        id: 'legs' + car.id,
+        voice: 'called.servo',
+        rate: 0.24 + 0.34 * pace + 0.08 * lift,
+        gain: near * (0.19 + pace * 0.37) * (0.43 + 0.57 * lift),
+        pan,
+      });
+  }
   const swing = unit(Math.abs(roam.traverse) / SWING);
   if (swing > 0.02)
     beds.push({

@@ -20,8 +20,8 @@ const CORE: f64 = 1.05;
 const FELLS: Blow = Blow { force: 8, core: CORE, edge: CORE, pause: 0.5 };
 const EDGE: f64 = 2.8;
 /// Harm a second in the middle, and at its rim to a creature; then the same for the player, of their hundred.
-const HARM: f64 = 26.;
-const RIM: f64 = 6.;
+const HARM: f64 = 23.;
+const RIM: f64 = 7.;
 /// What each of the four times a second it bites a vehicle takes of its hull in the middle.
 const HULL: f64 = 24.;
 const YOU: f64 = 60.;
@@ -304,5 +304,26 @@ impl Run {
             self.soak([x, y, z], [0., 1., 0.], None, fuel, 0.7, self.seat);
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{CORE, EDGE, Kind, Run, girth, height};
+    use crate::tick::DT;
+    use crate::{Options, Profile};
+
+    #[test]
+    fn the_beam_sears_the_centre_and_lights_the_rim() {
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 1847);
+        let core = run.spawn(Kind::Husk, 40., 0., 0.);
+        let offset = girth(Kind::Husk) + (CORE + EDGE) * 0.5;
+        let rim = run.spawn(Kind::Husk, 40. - offset, 0., 0.);
+        let foot = run.footing_of(core) + height(Kind::Husk) * 0.08;
+        run.beam_burn([40., foot, 0.], DT);
+        let heat = |index: usize| run.host[index].ordeal.owed / DT;
+        assert!((heat(core) - 23.).abs() < 1e-9);
+        assert!((heat(rim) - 3.5).abs() < 1e-9);
+        assert_eq!(run.host[rim].ordeal.burn, 2.8);
     }
 }

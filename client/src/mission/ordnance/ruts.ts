@@ -1,6 +1,8 @@
 // What a called vehicle leaves where it drives: the marks of its tyres or its belts, the dust and gravel they throw,
 // and the smoke and short circuits of a side its driver has bent. As much of it is there however fast frames come.
-import type { VehicleState } from '../../rules/vehicles.ts';
+import { MASTIFF_PLANTED, type VehicleState } from '../../rules/vehicles.ts';
+import { mastiffPace, mastiffStep } from '../mount.ts';
+import { mastiffFoot } from '../vehicles/mastiffRig.ts';
 import { gauge, SCALE } from '../field/meerkatGauge.ts';
 import { bank, compose, move, tilt, turn } from '../field/pantherRig.ts';
 import type { Floor } from './debris.ts';
@@ -68,6 +70,8 @@ type Print = readonly [x: number, y: number, z: number, run: number];
 interface Trail {
   prints: (Print | null)[];
   last: number;
+  step?: number;
+  impact?: number;
   /** When each side may next smoke, and next spark. */
   vents: number[];
   arcs: number[];
@@ -82,7 +86,11 @@ const GAUGE = {
 } as const;
 /** How bent a side is before it smokes, and where it does: beside the hull, over the nose or over the tail. */
 const BENT = 0.62;
-const SMOKES = { panther: [1.06, 1.1, 1, 2.1], meerkat: [1.02 * SCALE, 1.1 * SCALE, SCALE, 1.4 * SCALE] } as const;
+const SMOKES = {
+  mastiff: [1.17, 3.48, 0.28, 0.91],
+  panther: [1.06, 1.1, 1, 2.1],
+  meerkat: [1.02 * SCALE, 1.1 * SCALE, SCALE, 1.4 * SCALE],
+} as const;
 /** Ground rougher than this gives under a wheel. */
 const LOOSE = 0.3;
 
@@ -127,9 +135,23 @@ export class Ruts {
         this.trails.set(car.id, (trail = { prints: [], last: now, vents: [0, 0, 0, 0], arcs: [0, 0, 0, 0] }));
       trail.last = now;
       this.faults(car, trail, now);
+      if (car.frame === 'mastiff') {
+        const step = floor(mastiffStep(car));
+        const impact = roam.impact ?? 0;
+        if (car.running && roam.contact && !roam.windup) {
+          // A landing replaces any regular footfall on that frame. The impulse lasts much longer than the stamp.
+          if (impact > 0 && trail.impact === 0) {
+            this.stamp(car, -1, now, impact);
+            this.stamp(car, 1, now, impact);
+          } else if (impact < MASTIFF_PLANTED && step > (trail.step ?? step)) this.stamp(car, step % 2 ? 1 : -1, now);
+        }
+        trail.step = step;
+        trail.impact = impact;
+        continue;
+      }
       const still = hypot(car.speed, car.slip) < 0.24 && abs(car.yawRate) < 0.12;
       if (roam.tumbles || roam.tipped || !roam.contact || still) trail.prints = [];
-      else this.roll(car, trail, now, dt);
+      else this.roll(car, GAUGE[car.frame], trail, now, dt);
     }
     if (this.marks.length > MOST) this.marks.splice(0, this.marks.length - MOST);
     if (this.plumes.length > 128) this.plumes.splice(0, this.plumes.length - 128);
@@ -137,9 +159,71 @@ export class Ruts {
     if (this.grains.length > 200) this.grains.splice(0, this.grains.length - 200);
   }
 
-  private roll(car: VehicleState, { prints }: Trail, now: number, dt: number): void {
+  /** Each boot presses two separate cleated pads into soft ground. The dust starts at the same joint as the rig. */
+  private stamp(car: VehicleState, side: number, now: number, impact = 0): void {
+    const { rand } = this;
+    const [x, z] = mastiffFoot(car, side);
+    const y = this.floor(x, z);
+    const [c, s] = [cos(car.yaw), sin(car.yaw)];
+    const load = max(impact, mastiffPace(car));
+    const loose = car.roam!.rough > LOOSE;
+    if (loose) {
+      for (const toe of [-1, 1]) {
+        const [u, v] = [x + s * (0.12 + toe * 0.32), z - c * (0.12 + toe * 0.32)];
+        const up = this.floor(u, v);
+        const across = this.floor(u + c * 0.32, v + s * 0.32) - up;
+        const along = this.floor(u + s * 0.26, v - c * 0.26) - up;
+        if (max(abs(across), abs(along)) > 0.2) continue;
+        this.marks.push({
+          at: [u, up + 0.022, v],
+          side: [c * 0.32, across, s * 0.32],
+          half: [s * 0.26, along, -c * 0.26],
+          born: now,
+          run: toe * 0.32,
+          long: 0.26,
+          alpha: 0.42 + 0.23 * load,
+          belt: true,
+        });
+      }
+    }
+    const puffs = loose ? 5 : 2;
+    for (let i = 0; i < puffs; i++) {
+      const angle = ((i + rand() * 0.45) * PI * 2) / puffs;
+      const [dx, dz] = [cos(angle), sin(angle)];
+      const at: V = [x + dx * 0.27, y + 0.075, z + dz * 0.27];
+      const push = 0.62 + load * 0.64 + rand() * 0.36;
+      this.plumes.push({
+        at,
+        way: [dx * push, 0.23 + 0.38 * rand(), dz * push],
+        born: now,
+        tint: loose ? sand : ash,
+        life: 0.39 + 0.41 * rand(),
+        radius: 0.23 + 0.21 * load,
+        alpha: (loose ? 0.36 : 0.15) * (0.55 + 0.45 * load),
+        roost: true,
+        seed: rand() * 39,
+      });
+      if (loose)
+        this.grains.push({
+          at,
+          way: [dx * push, 0.95 + rand() * 1.33, dz * push],
+          born: now,
+          size: 0.026 + rand() * 0.034,
+          yaw: angle,
+          tint: rand() < 0.6 ? rock : ash,
+        });
+    }
+  }
+
+  private roll(
+    car: VehicleState,
+    gauge: (typeof GAUGE)[keyof typeof GAUGE],
+    { prints }: Trail,
+    now: number,
+    dt: number,
+  ): void {
     const { speed, slip, yaw, roam } = car;
-    const { out, ends, wide, belt } = GAUGE[car.frame];
+    const { out, ends, wide, belt } = gauge;
     const { rand } = this;
     const pace = hypot(speed, slip);
     const load = clamp((pace - 0.45) / 15);

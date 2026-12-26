@@ -293,7 +293,9 @@ impl<'sink> Writer<'sink> {
         }
     }
 
+    // In WebAssembly share the writers for brackets and numbers across the many fields of the state.
     /// Opens an object (`{`) or an array (`[`).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn open(&mut self, key: &str, bracket: &str) {
         self.lead(key);
         self.sink.raw(bracket);
@@ -301,12 +303,12 @@ impl<'sink> Writer<'sink> {
     }
 
     /// Closes what `open` opened, with `}` or `]`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn close(&mut self, bracket: &str) {
         self.sink.raw(bracket);
         self.fresh = false;
     }
 
-    // Share a single numeric field writer across the many state fields in the WebAssembly modules.
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn number(&mut self, key: &str, value: f64) {
         self.lead(key);

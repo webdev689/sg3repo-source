@@ -2,6 +2,7 @@
 mod common;
 
 use common::{IDLE, Log, PLAIN, Rig, SEED};
+use mission::ordnance::MASTIFF;
 use mission::profile::{ARTILLERY_COST, normalize};
 use mission::refit::{LEVEL_ALLOY, ORDNANCE, RANK_ALLOY, Refit};
 use mission::{Act, Command, Held, Input, Profile, Run, Step};
@@ -370,6 +371,28 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
     old.run.profile.intro = None;
     old.act(&Act::Module { module: 1, level: 1 });
     assert_eq!(old.run.profile.haul.bank.alloy, LEVEL_ALLOY[0]);
+}
+
+#[test]
+fn unlocking_the_mastiff_brings_it_from_the_bays_and_keeps_every_rank_on_return() {
+    let mut rig = in_orbit(LEVEL_ALLOY.iter().chain(&RANK_ALLOY).sum());
+    let ordnance = MASTIFF as usize - 1;
+    for rank in 1..=4 {
+        let buy = Act::Ordnance { ordnance, rank };
+        if rank > 1 {
+            rig.act(&buy);
+            assert_eq!(refit(&rig).ranks[ordnance], rank - 1, "needs the next Bays level");
+            rig.act(&Act::Module { module: 0, level: rank - 1 });
+        }
+        rig.act(&buy);
+        let saved = rig.log.last_save();
+        assert!(saved.json().contains(&format!(r#""mastiff":{rank}"#)));
+        resume(&mut rig, Step::Orbit);
+        let intro = rig.run.profile.intro.as_ref().unwrap();
+        assert_eq!(intro.brought, [MASTIFF, 2, 5, 4]);
+        assert_eq!(intro.refit.ranks[ordnance], rank);
+    }
+    assert_eq!(rig.run.profile.haul.bank.alloy, 0);
 }
 
 #[test]

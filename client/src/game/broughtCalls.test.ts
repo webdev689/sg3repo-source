@@ -8,6 +8,7 @@ import { broughtMission, landed } from './deploymentForTests.ts';
 import { controls, hear } from './controls.ts';
 import { edge } from '../mission/scene/frame.ts';
 import type { InputEvent } from '../platform/input.ts';
+import { pieceOf } from '../platform/ordnance.ts';
 import { orbitalLayout, orbitalSlots, orbitalStatus } from '../mission/scene/quickOrbitals.ts';
 import { biggest, settled, strikeCue, strikeResult, wayOut } from '../mission/scene/strikeCue.ts';
 import { touchButtons } from '../mission/scene/touch.ts';
@@ -18,8 +19,7 @@ const FOUR = ['beam', 'barrage', 'railcannon', 'strafe'];
 const status = (run: MissionState, id: keyof typeof PIECE) =>
   orbitalStatus({ ...run, profile: { boostPack: false, practice: false, drill: false } }, PIECE[id]);
 
-test('each piece brought is thrown by its own key on the wrist, and counts and waits as Helldivers has it', () => {
-  const waits = { beam: '5:00', barrage: '4:00', railcannon: '3:00', strafe: '15S' } as const;
+test('each piece brought is thrown by its own key and waits as long as the vessel shows', () => {
   for (const [row, id] of (['beam', 'barrage', 'railcannon', 'strafe'] as const).entries()) {
     const { mission, state } = broughtMission(MODULE, FOUR);
     const { shell } = shellAt('operation', state(), false);
@@ -40,9 +40,9 @@ test('each piece brought is thrown by its own key on the wrist, and counts and w
     for (let i = 0; i < 100; i++) mission.tick();
     assert.equal(state().works?.[0]?.slot, PIECE[id]);
     const left = state().brought![row]!.wait;
-    const [minutes, seconds] = waits[id].includes(':') ? waits[id].split(':').map(Number) : [0, parseInt(waits[id])];
-    const whole = minutes! * 60 + seconds!;
-    assert.ok(left < whole && left > whole - 4, `${id}: ${left} s left of ${waits[id]}`);
+    const wait = pieceOf(PIECE[id])?.ranks[0]?.wait;
+    assert.ok(wait, `${id} has a rank one wait`);
+    assert.ok(Math.abs(wait - left - 101 / 60) < 1e-9, `${id}: ${left} s left of ${wait}`);
   }
 });
 
@@ -54,7 +54,7 @@ test('a mission is played at the ranks the vessel has, and what is said of a bar
   const { rules } = landed(MODULE, file, FOUR);
   const state = () => rules.state()!;
   const passes = (run: MissionState) => run.brought!.map(({ left }) => left);
-  assert.deepEqual([passes(state()), state().p.motion?.takes], [[3, undefined, undefined, 5], 10]);
+  assert.deepEqual([passes(state()), state().p.motion?.takes], [[3, undefined, undefined, 4], 12]);
   rules.tick({ acts: [{ call: 'barrage' }] });
   rules.tick({ acts: ['ordnance'] });
   assert.ok(Math.abs(state().support!.flight!.reach! - 30.6) < 1e-9, 'the ring is drawn as wide as the shells fall');

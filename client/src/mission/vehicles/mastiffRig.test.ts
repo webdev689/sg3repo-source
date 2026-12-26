@@ -1,0 +1,171 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { MASTIFF_RECHARGE, type RoamState } from '../../rules/vehicles.ts';
+import { type Axes, bank, compose, type Drawer, move, tilt, turn } from '../field/pantherRig.ts';
+import { MASTIFF_STRIDE } from '../mount.ts';
+import type { Model, Picture, Point } from '../render/g.ts';
+import { ELBOW, WRIST } from './mastiffGun.ts';
+import { thrust } from './mastiffJets.ts';
+import { mountMastiff, type Pose } from './mastiffRig.ts';
+import { falling } from './rounds.ts';
+
+const texture = {} as Picture;
+const frame = falling({ frame: 'mastiff', side: null }, [12, 3, -8], 0, 0);
+type Part = { mesh: Model; axes: Axes; origin: Point };
+
+/** Capture the transforms actually sent to the renderer, including the links between bearings. */
+function draw(car = frame, pose: Partial<Pose> = {}, floor = () => car.y) {
+  const parts: Part[] = [];
+  const pen: Drawer = {
+    model: (mesh, right, up, back, origin) => parts.push({ mesh, axes: [right, up, back], origin }),
+    quad: () => assert.fail('unexpected loose face'),
+  };
+  const rig = mountMastiff(pen, car, floor, {
+    age: -1,
+    kick: 0,
+    lid: 0,
+    airborne: false,
+    fine: true,
+    tint: [1, 1, 1],
+    texture,
+    ...pose,
+  });
+  return { ...rig, parts, vertices: parts.reduce((sum, part) => sum + part.mesh.vertices.length / 8, 0) };
+}
+
+function meets(actual: Point, expected: Point, joint: string) {
+  const gap = Math.hypot(...actual.map((at, axis) => at - expected[axis]!));
+  assert.ok(gap < 1e-7, `${joint} is ${gap} m apart`);
+}
+const end = ({ axes, origin }: Part) => move(axes, [0, -1, 0], origin);
+
+test('the Mastiff’s right arm ends in the breech and the left hand stays on the grip throughout recoil', () => {
+  for (const [yaw, pitch, roll, aim, rise] of [
+    [0, 0, 0, 0, 0],
+    [1.2, -0.24, 0.17, -1.1, -0.75],
+    [-2.6, 0.32, -0.18, 3.1, 0.8],
+  ] as const) {
+    const car = { ...frame, yaw, pitch, roll, turret: { ...frame.turret, yaw: aim, pitch: rise } };
+    // Frame::mount and Vehicle::trunnion measure the bore from the ring on the inclined hull.
+    const hull = compose(turn(yaw), compose(tilt(pitch), bank(roll)));
+    const ring = move(hull, [0, 2.5, 0], [car.x, car.y, car.z]);
+    const head = compose(hull, turn(aim - yaw));
+    const joint = move(head, [0.42, 0.9, -1], ring);
+    const gun = compose(head, tilt(rise));
+    for (const kick of [0, 0.4, 1]) {
+      const near = draw(car, { kick });
+      const far = draw(car, { kick, fine: false });
+      assert.ok(far.vertices < near.vertices);
+      for (const { parts, muzzle } of [near, far]) {
+        const chest = parts[1]!;
+        const [right, left, brace, receiver, fist, barrel] = parts.slice(9);
+        assert.ok(right && left && brace && receiver && fist && barrel);
+        assert.equal(right.mesh, left.mesh);
+        meets(right.origin, move(chest.axes, [1.135, 1.51, -0.115], chest.origin), 'right shoulder');
+        meets(left.origin, move(chest.axes, [-1.123, 1.51, -0.115], chest.origin), 'left shoulder');
+        meets(end(right), move(receiver.axes, ELBOW, receiver.origin), 'right elbow');
+        meets(end(left), brace.origin, 'left elbow');
+        meets(end(brace), move(fist.axes, WRIST, fist.origin), 'left wrist');
+        assert.deepEqual(fist.axes, receiver.axes);
+        meets(fist.origin, receiver.origin, 'hand and grip');
+        meets(receiver.origin, move(gun, [0, 0, kick * 0.068], joint), 'receiver recoil');
+        const depth = barrel.mesh.vertices.filter((_value, index) => index % 8 === 2);
+        assert.equal(Math.min(...depth), Math.fround(-2.36));
+        meets(muzzle, move(barrel.axes, [0, 0, -2.36], barrel.origin), 'barrel tip');
+        meets(muzzle, move(gun, [0, 0, -2.36 + kick * 0.125], joint), 'line of fire');
+      }
+    }
+  }
+});
+
+test('each sole stays planted through its half of a stride and the legs absorb touchdown', () => {
+  const walk = (left: number) => draw({ ...frame, z: frame.z - left, speed: 6.5, left });
+  for (const side of [0, 1]) {
+    const start = (MASTIFF_STRIDE * side) / 2;
+    const first = walk(start);
+    const mid = walk(start + MASTIFF_STRIDE / 4);
+    const shoe = side ? 8 : 5;
+    meets(mid.parts[shoe]!.origin, first.parts[shoe]!.origin, 'planted foot');
+    assert.ok(mid.parts[side ? 5 : 8]!.origin[1] > frame.y + 0.6, 'the other foot swings clear');
+    for (const foot of [5, 8]) {
+      meets(end(mid.parts[foot - 2]!), mid.parts[foot - 1]!.origin, 'knee');
+      meets(end(mid.parts[foot - 1]!), mid.parts[foot]!.origin, 'ankle');
+    }
+  }
+  const air = draw(frame, { airborne: true }, () => assert.fail('no ground in flight'));
+  const landed = draw(frame, { landed: 0.1 });
+  assert.ok(landed.joint[1] < air.joint[1] - 0.2);
+  assert.deepEqual(landed.soles, air.soles);
+  meets(draw(frame, { landed: 1 }).joint, air.joint, 'recovered suspension');
+});
+
+test('sprinting plants alternating soles, carries both feet clear and keeps the muzzle steady', () => {
+  const sprint = (phase: number) => {
+    const left = (phase * MASTIFF_STRIDE) / 2;
+    return draw({ ...frame, speed: 10, left, z: frame.z - left });
+  };
+  for (const side of [0, 1]) {
+    const strike = sprint(side);
+    const mid = sprint(side + 0.5);
+    const suspended = sprint(side + 0.845);
+    const shoe = side ? 8 : 5;
+    meets(strike.parts[shoe]!.origin, mid.parts[shoe]!.origin, 'sprint plant');
+    assert.ok(suspended.lifts.every((h) => h > 0.075));
+    assert.ok(mid.lifts[1 - side]! > 0.72);
+    assert.ok(mid.head[1][2] < -0.1, 'the hull leans into the run');
+    assert.ok(draw({ ...frame, speed: 6.5, left: ((side + 0.845) * MASTIFF_STRIDE) / 2 }).lifts.includes(0));
+    assert.deepEqual(suspended.gun, strike.gun);
+    meets(suspended.parts[13]!.origin, suspended.cradle, 'support hand');
+  }
+});
+
+function boosted(phase: Partial<RoamState>, speed = 0) {
+  const roam: RoamState = {
+    arms: 'machine',
+    by: 0,
+    crew: 1,
+    sides: [0, 0, 0, 0],
+    dirt: 0,
+    service: 0,
+    side: 0,
+    shows: 0,
+    contact: 1,
+    springs: [],
+    grade: [0, 0],
+    rough: 0,
+    traverse: 0,
+    hand: false,
+    tumbles: false,
+    tipped: false,
+    ...phase,
+  };
+  return { ...frame, speed, roam };
+}
+
+test('the jets launch, coast and flare as the tucked legs extend, then the knees take the landing', () => {
+  const launch = boosted({ jet: MASTIFF_RECHARGE, contact: 0, vy: 11.66 });
+  const coast = boosted({ jet: MASTIFF_RECHARGE - 0.8, contact: 0, vy: 0 });
+  const brake = boosted({ jet: MASTIFF_RECHARGE - 1.35, contact: 0, vy: -10.4 });
+  const landed = boosted({ jet: MASTIFF_RECHARGE - 1.5, impact: 0.8 });
+  const rest = draw();
+  const crouch = draw(boosted({ windup: 1 }));
+  const flight = draw(coast, {}, () => assert.fail('airborne legs cannot follow the terrain'));
+  const load = draw(landed);
+  assert.ok(thrust(launch) > 1 && thrust(coast) < 0.1 && thrust(brake) > 0.5);
+  assert.equal(thrust(frame), 0);
+  assert.ok(crouch.seat[1] < rest.seat[1] - 0.26);
+  assert.ok(load.seat[1] < rest.seat[1] - 0.3);
+  assert.ok(Math.abs(flight.lifts[1]! - flight.lifts[0]!) > 0.4);
+  assert.deepEqual(draw(brake).lifts, [0, 0]);
+  assert.deepEqual(load.soles, draw(brake).soles);
+  for (const pose of [crouch, flight, load]) {
+    meets(pose.muzzle, rest.muzzle, 'stabilised gun');
+    meets(end(pose.parts[11]!), pose.wrist, 'left hand');
+  }
+});
+
+test('on a running landing the boots stay put as the walker moves over them', () => {
+  const contact = draw(boosted({ jet: 3.6, impact: 1 }, 10));
+  const sink = draw({ ...boosted({ jet: 3.5, impact: 0.8 }, 10), z: frame.z - 1 });
+  for (const i of [5, 8]) meets(sink.parts[i]!.origin, contact.parts[i]!.origin, 'touchdown');
+});
