@@ -24,9 +24,9 @@ the directory without changing the route. Opening the directory interrupts a tra
 
 The walking HUD in `game/courtHud.ts` shares the combat nameplate, Signal letters, slim compass,
 orbital tab and action strip. The location takes the place of the soldier. The upper right tab returns
-to the vessel. The lower right strip opens the directory and pause menu. Reuse the stall signs and ID
-card insignia. The directory lists four sellers, four faction halls, the central square and
-the north lookout. `game/courtGuide.ts` reads the sellers after their stalls are in place. A single pin
+to the vessel. The lower right strip opens the directory and pause menu. Reuse the shop signs and ID
+card insignia. The directory lists three sellers, four faction halls, the central square and
+the north lookout. `game/courtGuide.ts` reads the sellers after their shops are in place. A single pin
 points to the next clear turn. The distance follows the walk around obstructions. At a desk the pin
 helps the player face the speaker, then gives way to the regular interaction prompt. Range, aim and
 line of sight still determine who can answer.
@@ -71,10 +71,9 @@ Keep the memorial in sight from Arrivals. High Market's two rows face each other
 
 | Row | Seller | Goods |
 | --- | --- | --- |
-| West, north stall | Ada Pell, Black Market | Daily weapons and attachments, occasional weapon skins |
-| West, south stall | Jun Heron, Market | Utilities, throwables, a daily outfit and a banner glyph |
-| East, north stall | Tal Beck, Armory | Two daily models from the pledged foundry, both variants of each |
-| East, south stall | Noa Rae, Pawn | Upgrade materials, trades and salvage sales |
+| West, north shop | Ada Pell, Black Market | Daily weapons and attachments, occasional weapon skins |
+| West, south shop | Jun Heron, Market | Utilities, throwables, a daily outfit and a banner glyph |
+| East, south shop | Noa Rae, Pawn | Upgrade materials, trades and salvage sales |
 
 ## From the square to each faction
 
@@ -92,7 +91,7 @@ hall down the street. The original counter and the named envoy are inside, about
 | Near left, The Terraces | Seed trays, cisterns and the aqueduct | Mara Solis at Saturnian Collective |
 | Near right, Bastion Row | Watch towers, gallery and drill ground | Orin Vale at Dorset Consortium |
 
-Only these eight staffed counters and the commander's own gathering take an interaction (`game/courtResidents.ts`).
+Only these seven staffed counters and the commander's own gathering take an interaction (`game/courtResidents.ts`).
 
 The workshop is the original part from the published `raum/scene` asset. `gpu/districtAlley.ts` gives the hall
 a quarter turn into its street and moves the envoy, workshop mechanisms, lights, collision boxes and plant
@@ -108,21 +107,28 @@ along either side of the benches. Look for a public pump on the Jovian side and 
 The plants sway together as a gust rolls along a row, and reduced motion holds them. Hanging ones stay on their rails,
 fallen leaves lie flat on the pavement, and none changes brightness as the view turns (`gpu/raumCards.ts`).
 
-`gpu/courtArcades.ts` clears the four old market displays. `gpu/marketStalls.ts` fits out the counters.
-`gpu/marketSigns.ts` updates the existing scene atlas. The shared Armory rack holds sealed cases.
-`gpu/marketFronts.ts` builds the roofs, signs and approaches on those same counters. From the memorial,
-look for four different silhouettes under the raised string lights.
+Three walk-in shops replace the kiosks. `gpu/courtArcades.ts` removes the old footprints,
+retains the service piers and moves the lights with the overhead cables. `gpu/marketPlan.ts` anchors
+the sellers, thresholds and collision boxes to the same coordinates. Each shop is 6.61 m deep with a
+3.7 m customer aisle in front of the counter. `gpu/marketFronts.ts` builds the entrances, wall lights
+and loading doors. `gpu/marketRoofs.ts` gives each trade a distinct skyline. The front, outer wall and
+rear use the same shop sign from `gpu/marketSigns.ts` so a player approaching from Arrivals can read it.
 
-- The Black Market has a ribbed freight shutter, a locker sign, scopes on stands and yellow hazard stripes.
-  Steam rises from the exhaust.
-- The Market has an illuminated cross, capped Frags and daily outfit and glyph samples. Only the three
-  nursery nozzles mist the rooftop planters.
-- The Armory has a brass anvil on the gantry. Follow the blue and gold chevrons to the vise and task lights.
-- Pawn has a balance sign, stacked bars and wire spools on a scale. The peaked canopy retains the cloth
-  and brass tiebacks from `gpu/marketDrapery.ts`.
+`gpu/marketFixtures.ts` supplies six wall displays. The examples on the walls identify the trade.
+Check the current offers at the staffed desk. `gpu/marketStalls.ts` still draws the counter merchandise.
 
-Walk up to each counter from both sides and check the seller's prompt. Keep the gap between shops open.
-The coloured deck markings lie flat and the overhead fittings stay clear of the player and the moving crowd.
+- At Black Market, follow the amber freight markings past the weapon racks and optics to the secure
+  counter. Steam rises behind the lockbox sign.
+- Market has a lit cross, a dispensary wall and equipment lockers. The counter holds capped Frags and
+  daily outfit and glyph samples. Three nozzles mist the rooftop planters.
+- Pawn has a copper gable and a balance sign. Sorted salvage and a reclamation press flank the scales
+  and stacks of ingots at the back. The north wing shares Pawn’s roof. Its salvage press
+  (`gpu/pawnWorks.ts`) cycles behind a guardrail. It has no seller, directory pin or trade action.
+  Noa keeps the original vendor-3 record. The old vendor-2 record is removed when the city loads.
+
+Walk from Arrivals and the service lane into each shop. Check the seller's prompt at the counter and from
+both sides of the aisle. The door posts, cabinets and worktop should stop movement. Check that the central
+passage remains open and that no shop prompt appears through a side wall or a closed loading door.
 
 `gpu/courtLife.ts` runs the original local cast across the plaza and four avenues, and assigns each original local
 once. Check the cargo returns empty, the pairs take turns speaking, the gate centres stay open and the four pad
@@ -140,12 +146,12 @@ existing district arrival title, walk controls and hold to board. There is no se
 | Area | Who works there | What to look for |
 | --- | --- | --- |
 | Each of four districts | Four workers, a gate guard, a patrol, an officer, a runner and the envoy | A salute on approach, rounds in the workshop and a report to the officer at the counter |
-| Square and promenades | Sixteen civilians and four market sellers | Repairs, deliveries, garden work, supply pickups and a pair watching incoming ships |
+| Square and promenades | Sixteen civilians and three market sellers | Repairs, deliveries, garden work, supply pickups and a pair watching incoming ships |
 | North span and deck | A lamplighter, a porter and two observers | Lamp inspections, replacement parts and an exchange at the east rail |
 | Benches | Three garden visitors, two workers on the promenades and one in the Terraces | Sit down, check a wrist display, watch the crowd, stand and stretch or walk |
 
 The six on the benches rest on the original garden benches, promenade seats and orchard rim.
-The 66 actors exclude players and their party. The original 24 civilians keep their identities and work
+The 65 actors exclude players and their party. The original 24 civilians keep their identities and work
 clothes. `gpu/courtSquare.ts` reuses the civilian wardrobe for additional jobs. `gpu/courtDetail.ts` selects
 the original envoy's faction index within each uniform set in the city actor atlas. Keep one sentry at each
 gate and a second permanent post by the envoy. Each faction controls its own rounds and shift dialogue.
@@ -184,8 +190,8 @@ mission (`platform/portrait/fieldHead.ts`), over their faction's uniform from th
 
 ## Inspection across the city and field
 
-Use the Starfarer weapon inspector at the Armory. Keep the same art, stat bars, intrinsic, XP track and perk rows. The
-receipt identifies the purchased serial. Without a receipt, only a single matching owned copy can supply progress. A
+Use the Starfarer weapon inspector at the Black Market. Keep its art, stats, intrinsic, XP track and perk rows.
+The receipt identifies the purchased serial. Without a receipt, only a single matching owned copy can supply progress. A
 fresh issue shows starting stats. Unlinked copies show no invented XP. Field ammunition and temporary effects stay in
 the deployment view.
 
@@ -197,7 +203,7 @@ the grade breakdown when a slot combines several stacks. Keep unknown slots free
 ## Stock and authority
 
 Approach a seller and interact to enter the same conversation view, with the same inspection controls, used at the
-faction desks. The camera stays at the stall. Tap a product to select it. Select it again or use Inspect to inspect
+faction desks. The camera stays at the counter. Tap a product to select it. Select it again or use Inspect to inspect
 it. Buying opens a separate confirmation showing what it brings, its cost and what is left. Leaving the desk returns
 control at the original position. The sale never changes the active loadout or the commander's appearance.
 
@@ -206,10 +212,8 @@ and the local order check. Daily stock and trade limits reset at midnight UTC. A
 greeting, closes any stale confirmation and refreshes the shelf. The starter uniform, starter glyph,
 duplicate Envoy slot and support weapon stay out of the daily selection.
 
-The Armory has no public weapon display. Tal keeps the cases closed until the crew record identifies a foundry.
-Each day he offers two distinct models from the pledged foundry's R5 catalog, both variants of each model.
-All ten model pairings appear once in ten days. The active weapon, district and earlier purchases never
-select the rack. The order check reads the saved pledge and the current UTC selection again.
+Only Market, Black Market and Pawn accept orders. Old pledge-counter orders must fail without debiting
+a crew. Purchased guns retain their serials and progress.
 
 The Black Market offers two weapons from the pledged foundry, one copy of each per crew. Inspect shows
 the same archetype, rarity and traits the buyer receives. Four graded attachments rotate daily, even
@@ -224,8 +228,8 @@ with them. The purchase and trade limits are separate and persist across visits.
 
 `game/courtSamples.ts` supplies the Market's public samples. Stage the four original homecoming images
 and scene, Commander v5 rig and skins, the R5 catalog and Pause v2 unframed glyph sheet from
-[[Checking the Stargrim Builds]]. The Commander rig draws the outfit sample. The Armory and Black Market
-load the catalog when a pledged commander opens the counter.
+[[Checking the Stargrim Builds]]. The Commander rig draws the outfit sample. The Black Market
+loads the catalog when a pledged commander opens the counter.
 
 `shared/crew/marketDesk.ts` uses the same crew, balances and save validation as recruitment. Cosmetics cost
 Shards. Other purchases cost Credits at the prices in [[The Economy]]. Inspection creates no record.

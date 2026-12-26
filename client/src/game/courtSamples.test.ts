@@ -5,7 +5,7 @@ import { presets } from '../../../shared/crew/marketBanners.ts';
 import { courtSamples } from './courtSamples.ts';
 import { marketStock } from './marketStock.ts';
 
-test('public displays draw just today’s Market samples and never load a public Armory rack', async (context) => {
+test('public displays draw just today’s Market samples and never request weapon art', async (context) => {
   const oldFetch = globalThis.fetch;
   const oldBitmap = globalThis.createImageBitmap;
   const oldCanvas = globalThis.OffscreenCanvas;

@@ -68,6 +68,12 @@ test('the counter explains closed recruitment and shows payment options only for
   const full = applicants({ ...board, active: board.berths }, 0);
   assert.match(full, /No open berths/);
   assert.match(full, /id="evHire"[^>]*disabled/);
+  const packed = { ...board, armoryFull: true as const, offers: 1, replacements: 1 };
+  const blocked = applicants(packed, 0);
+  assert.match(blocked, /Armory full/);
+  assert.match(blocked, /id="evHire"[^>]*disabled/);
+  assert.match(applicants({ ...packed, active: board.berths }, 0), /No open berths/);
+  assert.equal(confirmation(packed, person), '');
   assert.match(applicants({ ...board, credits: 0 }, 0), /Not enough Credits/);
   assert.doesNotMatch(applicants({ ...board, pledge: factions[1] }, 0), /id="ev(?:Join|Pin|Hire)"/);
   const payment = confirmation({ ...board, credits: 0, offers: 1, replacements: 1 }, person);

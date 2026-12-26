@@ -3,6 +3,8 @@
 import { factions } from './portrait.ts';
 import { roll } from './recruitIdentity.ts';
 import {
+  armorySize,
+  GUNS_MOST,
   hire,
   newRoster,
   openingRecruit,
@@ -28,6 +30,8 @@ export type RecruitCandidate = Starfarer & {
   kit: ReturnType<typeof startingKit>;
 };
 export interface RecruitBoard {
+  /** Every permanent recruit brings a serial, even when the hire is free. */
+  readonly armoryFull?: true;
   readonly survivor?: string;
   readonly returning?: Starfarer;
   faction: RecruitFaction;
@@ -76,6 +80,7 @@ function board(crew: Roster, faction: RecruitFaction, day: number, service?: Ope
   const returning = member && starfarerRecord(member, crew.commander);
   const { credits, offers, replacements, berths } = crew;
   const active = list.soldiers.filter((member) => member.status === 'active').length;
+  const armoryFull = crew.faction === faction && armorySize(crew) >= GUNS_MOST;
   const resetsAt = (Math.max(day, list.recruitDay ?? day) + 1) * dayMs;
   // Include the offered gear so a stale client cannot accept a different roll after a rules update.
   const candidates = list.candidates.map(card);
@@ -91,6 +96,7 @@ function board(crew: Roster, faction: RecruitFaction, day: number, service?: Ope
     replacements,
     berths,
     active,
+    armoryFull,
     roll(crew.commander, JSON.stringify(candidates)),
     returning && roll(crew.commander, JSON.stringify(returning)),
   ]);
@@ -103,6 +109,7 @@ function board(crew: Roster, faction: RecruitFaction, day: number, service?: Ope
     offers,
     replacements,
     active,
+    ...(armoryFull && { armoryFull: true }),
     berths,
     pinned: list.pinned,
     canRefresh: crew.faction === faction && crew.recruitDay === day && crew.recruitRefreshDay !== day,

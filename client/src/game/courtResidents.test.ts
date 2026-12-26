@@ -21,7 +21,7 @@ function npc(id: string): Person {
   };
 }
 
-test('only the four staffed shops in High Market accept trade inquiries', () => {
+test('only the three staffed shops in High Market accept trade inquiries', () => {
   for (let i = 0; i < 24; i++) {
     const resident = courtResident(npc('local-' + i));
     assert.equal(canAddress(resident), false);
@@ -29,12 +29,12 @@ test('only the four staffed shops in High Market accept trade inquiries', () => 
     assert.equal(resident.name, '');
     assert.equal(resident.role, '');
   }
-  for (const key of ['vendor-4', 'vendor-02', 'envoy-4', 'visitor-1', 'toString']) {
+  for (const key of ['vendor-2', 'vendor-4', 'vendor-02', 'envoy-4', 'visitor-1', 'toString']) {
     assert.equal(canAddress({ ...npc(key), role: 'Crimson representative' }), false);
   }
   const midnight = Date.UTC(2026, 11, 21);
   for (const [i, id] of counters.entries()) {
-    const seller = courtResident(npc('vendor-' + i));
+    const seller = courtResident(npc(['vendor-0', 'vendor-1', 'vendor-3'][i]!));
     assert.equal(marketFor(seller.id), id);
     assert.equal(canAddress(seller), true);
     assert.equal(seller.role, marketNames[id]);
@@ -67,8 +67,7 @@ test('every line at a desk or counter is one breath, whatever the day’s stock 
   const said = (line: string) => assert.ok(line.split(/\s+/).length <= 14, line);
   for (let day = 0; day < 400; day++)
     for (const pledge of factions)
-      for (const id of ['black', 'convenience', 'armory', 'tailor'] as const)
-        said(vendorGreeting(id, stockFor(id, day * 86_400_000, { pledge }).items));
+      for (const id of counters) said(vendorGreeting(id, stockFor(id, day * 86_400_000, { pledge }).items));
   for (const index of factions.keys()) {
     const envoy = courtResident(npc('envoy-' + index));
     for (const pledge of [null, ...factions]) counterLines(envoy, 0, pledge).forEach(said);

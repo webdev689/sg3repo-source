@@ -70,15 +70,16 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 | Bought | Costs | On sale in all |
 |---|---|---|
 | A recruit, with their weapon and gear | 100 Credits | 7 berths beside the survivor's |
-| An Armory weapon | 300 Credits | 9 of the foundry's 10, 4 a day: the survivor's own is the tenth. One left behind on a mission can be bought again |
+| A Black Market weapon | 450–900 Credits by grade | Two offers a day, one copy of each per crew |
 | The Frag pouch | 300 Credits | 1 |
 | The Frag sling, the Medpatch case | 180 and 250 Credits | 1 of each |
 | The Uncommon Medpatch, the Rare | 300 and 600 Credits | 1 of each |
 | An outfit | 75 Shards | 2 |
 | A banner glyph | 50 Shards | 15 |
 
-Buying all seven berths, nine Armory weapons and every supply upgrade including both Medpatch grades costs
-5,030 Credits. The outfits and banner glyphs cost 900 Shards. Mastering a weapon model costs 5,500 more over
+Seven berths and every supply upgrade including both Medpatch grades cost 2,330 Credits.
+Weapons are separate purchases with rotating rolls. The outfits and banner glyphs cost 900 Shards.
+Mastering a weapon model costs 5,500 more over
 its ten levels, or 55,000 for all ten models
 ([[Commander Mastery and Levels Grow With Each Mission]]). Every module, piece of ordnance and rank costs 4,970 Alloy
 ([[The Vessel's Stations]]).
@@ -179,7 +180,7 @@ Set to Helldivers 2's pace ([[Everything a Commander Earns Is a Long Grind]]). T
 | To have | Asks | On Normal | On Grim |
 |---|---|---|---|
 | The whole vessel | 4,970 Alloy | 497 | 208 |
-| Every berth, Armory weapon and supply upgrade | 5,030 Credits, about 435 of them the intro's | 46 | 15 |
+| Every berth and supply upgrade | 2,330 Credits, including about 435 from the intro | 19 | 6 |
 | One weapon at level 20, before mastery | 19 full bars, firing 1–100 rounds per win and upgrading immediately | 95–190 | 57–76 |
 | One weapon model mastered | 55,000 experience and 5,500 Credits | 550 | 172 |
 | A Veteran | 100 service points, 2 a mission: ranks come at 10, 30, 60 and 100 | 50 | 50 |

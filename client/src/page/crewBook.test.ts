@@ -59,7 +59,7 @@ test("the desks' day and an injury's end are the accounts' and not this device's
     assert.equal(heard, theirs, 'known before the crew is drawn');
     mock.timers.setTime(theirs + ahead * hour + 1000);
     assert.equal(book.now(), theirs + 1000);
-    for (const id of ['armory', 'tailor'] as const)
+    for (const id of ['black', 'convenience', 'tailor'] as const)
       assert.equal(
         marketDesk(book.open, alias, id, book.now()).revision,
         marketDesk(crew.open, alias, id, theirs + 1000).revision,

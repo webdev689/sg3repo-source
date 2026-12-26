@@ -1,6 +1,6 @@
 // What the vessel's crew console draws: the commander's currencies, the Starfarers aboard, the vessel's armory with who
 // carries each gun, and its stores.
-import { archetypeName, type Archetype } from '../../../shared/armory.ts';
+import { archetypeName, archetypeOf, type Archetype } from '../../../shared/armory.ts';
 import { partIcon } from './fittedArt.ts';
 import { recoveredStacks } from '../../../shared/crew/fieldCargo.ts';
 import { isPart, itemName, yieldFor } from '../../../shared/crew/cargo.ts';
@@ -47,7 +47,7 @@ export const modelOf = (
   { variant, weapon, archetype = weapon?.archetype }: Pick<CrewGun, 'variant' | 'weapon'> & { archetype?: Archetype },
 ) => ({
   name: book.founders[pledge!].arms[Math.floor(variant / 2)]!,
-  frame: archetype ? archetypeName(archetype) : book.types[variant]!.name,
+  frame: archetypeName(archetype ?? archetypeOf(variant)),
 });
 export function gunName(board: GearBoard, book: Catalog, gun: Pick<CrewGun, 'variant'>) {
   const { name, frame } = modelOf(board, book, gun);
@@ -144,7 +144,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
     store(utilities.repairTool, 1, undefined, 'repairTool');
   const find = life.report?.found;
   const loot = recoveredStacks(life.report?.caches ?? []);
-  const partModel = book.founders[board.pledge!]?.arms[0] ?? '';
+  const models = book.founders[board.pledge!]?.arms;
   const manifest = loot.length
     ? '<details class="cnNote"><summary>Recovered cargo · ' +
       loot.length +
@@ -153,7 +153,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       loot
         .map(
           ({ item, tier, count }) =>
-            `<div><span>${partIcon(book, partModel, item, tier)}</span><span>${isPart(item) ? `<small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : ''}${itemName(item)}</span><b>×${count}</b></div>`,
+            `<div><span>${partIcon(book, models?.[item === 'scope' ? 2 : 0] ?? '', item, tier)}</span><span>${isPart(item) ? `<small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : ''}${itemName(item)}</span><b>×${count}</b></div>`,
         )
         .join('') +
       '</div></details>'

@@ -9,7 +9,6 @@ const sections = {
   convenience: ['Utilities', 'Throwables', 'Cosmetics'],
   black: ['Weapons', 'Attachments', 'Skins'],
   tailor: ['Materials', 'Trade', 'Sell loot'],
-  armory: [],
 };
 
 function group(item: MarketItem) {
@@ -113,7 +112,7 @@ export function tradeFacts({ item, held = 0, remaining }: MarketOffer) {
     case 'reserve':
       return [
         reading('Increase', item.id === 'case' ? '+1 Medpatch' : '+1 Frag'),
-        reading('New capacity', held),
+        reading('Capacity', held),
         reading('Issue', 'Every mission'),
       ];
   }
@@ -142,9 +141,9 @@ export function tradeDetails(item: TradeItem) {
         ? 'One extra Medpatch at the best grade you own. Soldiers carrying a Repair Tool still bring the tool instead.'
         : 'One extra Frag on every deployment. The sling and Frag pouch work together.';
     case 'part':
-      return 'Fit this attachment to a compatible weapon in Inspect. Removing it returns it to storage.';
+      return 'Fit this part in Workshop & storage at the crew console. Removing it returns it to vessel storage.';
     case 'skin':
-      return 'Apply this finish to one weapon in Inspect. Applying it consumes the skin.';
+      return 'Apply this finish in Workshop & storage at the crew console. It replaces the weapon’s current finish and consumes the skin.';
     case 'material':
       return 'Each order adds one unit to vessel storage. Stock resets at midnight UTC.';
     case 'exchange':

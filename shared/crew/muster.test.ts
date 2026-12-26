@@ -105,3 +105,16 @@ test('plain serials keep iron sights through an upgrade even with a different pr
     assert.equal(going(board, [first.person.id], practice)[0]?.gun.sight, 0);
   }
 });
+
+test('an unreadable legacy roll gets neither an invalid perk nor a free practice optic', () => {
+  const open = vessel();
+  const file = recruitFile(open, 'Mariner');
+  const serial = file.crew!.guns[0]!;
+  Object.assign(serial, { level: 20, rarity: 1, perks: ['Invalid'] });
+  file.write(file.crew!);
+  const board = muster(open, 'Mariner', now)!;
+  const first = board.crew[0]!;
+  const [issued] = going(board, [first.person.id], { foundry: 'Jovian', variant: 0, sight: 2 });
+  assert.equal(issued!.held, serial.id);
+  assert.deepEqual(issued!.gun, { foundry: 'Jovian', variant: 0, sight: 0, tuning: {} });
+});

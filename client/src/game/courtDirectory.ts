@@ -8,10 +8,9 @@ import { finish } from '../platform/marketSigns.ts';
 const goods = {
   black: 'Weapons and parts',
   convenience: 'Supplies and cosmetics',
-  armory: 'Faction weapons',
   tailor: 'Materials and salvage',
 };
-// Targets 0–3 are halls, 4–5 are public landmarks, and 6–9 match the order of the physical stalls.
+// Targets 0–3 are halls, 4–5 are public landmarks, and 6–8 follow the three sellers.
 export const destinations = [
   ...districts.map((district, index) => ({
     title: district.name,
@@ -29,7 +28,12 @@ export const destinations = [
   })),
 ];
 
-export const routeOrder = [6, 7, 8, 9, 4, 0, 1, 2, 3, 5] as const;
+const columns = [
+  { title: 'MARKETS  /  SQUARE', targets: [...counters.map((_id, index) => 6 + index), 4] },
+  { title: 'FACTIONS  /  LOOKOUT', targets: [...districts.map((_ward, index) => index), 5] },
+] as const;
+export const routeOrder = columns.flatMap(({ targets }) => targets);
+const rows = Math.max(...columns.map(({ targets }) => targets.length));
 export interface Box {
   x: number;
   y: number;
@@ -62,21 +66,25 @@ export function courtStrip(view: View) {
 export function courtLayout(view: View) {
   const { w, h, top, left, scale, width, plate } = courtStrip(view);
   const unit = Math.min(w / 636, h / 382, 2.75);
-  // Two equal columns. At phone height prefer larger hit targets over extra margins.
+  // Give both columns the same height. The shorter one gets larger hit targets.
   const boxWidth = Math.min(w - 12, Math.max(536 * unit, Math.min(w - 12, 474)));
-  const row = Math.max(1, Math.min((h - 12 - 104 * unit) / 5, Math.max(44, 49 * unit)));
-  const boxHeight = 104 * unit + 5 * row;
+  const row = Math.max(1, Math.min((h - 12 - 104 * unit) / rows, Math.max(44, 49 * unit)));
+  const boxHeight = 104 * unit + rows * row;
   const x = left + (w - boxWidth) / 2,
     y = top + (h - boxHeight) / 2,
     gap = 12 * unit,
     columnWidth = (boxWidth - 3 * gap) / 2;
-  const list = routeOrder.map((target, i) => ({
-    target,
-    x: x + gap + (i >= 5 ? columnWidth + gap : 0),
-    y: y + 70 * unit + (i % 5) * row,
-    w: columnWidth,
-    h: row,
-  }));
+  const list = columns.flatMap(({ title, targets }, col) => {
+    const height = (rows * row) / targets.length;
+    return targets.map((target, index) => ({
+      target,
+      heading: index === 0 ? title : '',
+      x: x + gap + col * (columnWidth + gap),
+      y: y + 70 * unit + index * height,
+      w: columnWidth,
+      h: height,
+    }));
+  });
   const side = Math.min(56 * unit, 44 * scale);
   return {
     w,
@@ -123,9 +131,16 @@ export class CourtDirectory {
     if (choice !== undefined) this.target = choice === this.target ? -1 : choice;
     this.close();
   }
-  private move(steps: number) {
-    const col = this.cursor < 5 ? 0 : 5;
-    this.cursor = Math.abs(steps) === 5 ? (this.cursor + 5) % 10 : col + ((this.cursor - col + steps + 5) % 5);
+  private move(direction: -1 | 1 | 'across') {
+    const split = columns[0].targets.length;
+    const start = this.cursor < split ? 0 : split;
+    const size = start === 0 ? split : routeOrder.length - split;
+    const row = this.cursor - start;
+    if (direction === 'across') {
+      // Land opposite the centre of the current row, including the last item on either side.
+      const fraction = (row + 0.5) / size;
+      this.cursor = (start === 0 ? split : 0) + Math.floor(fraction * (routeOrder.length - size));
+    } else this.cursor = start + ((row + direction + size) % size);
   }
 
   /** The opening and closing frame belong to this control, never to a resident behind it. */
@@ -183,7 +198,7 @@ export class CourtDirectory {
         else if (['enter', ' ', 'e'].includes(key)) this.select();
         else if (['arrowup', 'w'].includes(key)) this.move(-1);
         else if (['arrowdown', 's'].includes(key)) this.move(1);
-        else if (['arrowleft', 'arrowright', 'a', 'd'].includes(key)) this.move(5);
+        else if (['arrowleft', 'arrowright', 'a', 'd'].includes(key)) this.move('across');
       } else if (event.kind === 'move' && !locked && !this.pressed) {
         const index = rowAt(event.x, event.y);
         if (index >= 0) this.cursor = index;
@@ -216,7 +231,7 @@ export class CourtDirectory {
       else if (down(0)) this.select();
       else if (down(12)) this.move(-1);
       else if (down(13)) this.move(1);
-      else if (down(14) || down(15)) this.move(5);
+      else if (down(14) || down(15)) this.move('across');
     }
     return result;
   }

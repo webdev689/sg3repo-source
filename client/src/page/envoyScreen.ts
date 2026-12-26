@@ -1,6 +1,6 @@
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { shopColors } from './marketArt.ts';
-import { marketKey, type MarketId } from '../../../shared/crew/market.ts';
+import { counters, marketKey, type MarketId } from '../../../shared/crew/market.ts';
 import { marketDesk, type MarketBoard } from '../../../shared/crew/marketDesk.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import { bought, inspectorPrefix, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
@@ -172,6 +172,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     });
   }
   function promptFor(html: string, submit: (method: string | undefined) => void) {
+    if (busy) return notify('Waiting for the previous order.');
     // A quick cancel and reopen can happen before the browser dispatches the prior close event.
     root.querySelector('.evConfirm:not([open])')?.remove();
     root.insertAdjacentHTML('beforeend', html);
@@ -270,7 +271,9 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       current.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
       if (document.activeElement !== current) return;
     }
-    if (modal?.querySelector('.sfTop')) {
+    // The controller scrolls a dossier vertically. Left and right must still
+    // reach the close button and the console's Open workshop action.
+    if (!across && modal?.querySelector('.sfTop')) {
       modal.scrollTop += direction * modal.clientHeight * 0.55;
       return;
     }
@@ -284,7 +287,9 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       (modal ?? root).querySelectorAll<HTMLElement>(
         modal?.id === 'wk'
           ? ':is(button:enabled:not([tabindex="-1"]),select:enabled,summary):not([inert] *)'
-          : 'button:enabled:not([tabindex="-1"])',
+          : !modal && data.console
+            ? 'button:enabled:not([tabindex="-1"]), summary'
+            : 'button:enabled:not([tabindex="-1"])',
       ),
     ).filter((button) => button.offsetWidth > 0);
     const active = items.findIndex((button) => button === document.activeElement);
@@ -319,7 +324,12 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     if (tap(1) || tap(9)) leave();
     else if (tap(0) && document.activeElement instanceof HTMLButtonElement && root.contains(document.activeElement))
       document.activeElement.click();
-    else if (tap(0) && document.activeElement instanceof HTMLElement && document.activeElement.matches('#wk summary'))
+    else if (
+      tap(0) &&
+      document.activeElement instanceof HTMLElement &&
+      root.contains(document.activeElement) &&
+      document.activeElement.matches('summary')
+    )
       document.activeElement.click();
     else if (tap(12) || tap(13)) move(tap(12) ? -1 : 1);
     else if (tap(14) || tap(15)) move(tap(14) ? -1 : 1, true);
@@ -330,20 +340,19 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   function marketCounter(id: MarketId) {
     let stock: MarketBoard | undefined;
     let book: Catalog | undefined;
-    const paired = id === 'armory';
     const read = () => marketDesk(crew.open, data.commander, id, crew.now());
     function tickClock() {
       const timer = root.querySelector('time');
       if (timer && stock?.resetsAt) timer.textContent = deskTime(stock.resetsAt, crew.now());
     }
-    function present(index: number, frame = false) {
+    function present(index: number) {
       if (!stock) return;
       selected = index;
       const entry = stock.items[selected];
-      access.innerHTML = vendorLabel(id, stock);
+      access.innerHTML = vendorLabel(id);
       listing.innerHTML = shelves(data, stock, index, book);
       tickClock();
-      if (!entry) {
+      if (!entry || listing.querySelector('.evProblem')) {
         get('#evExit').focus();
         return;
       }
@@ -357,27 +366,25 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-item]')) {
         button.onclick = () => {
           if (button.getAttribute('aria-pressed') === 'true') get('#sfOpen').click();
-          else present(Number(button.dataset['item']) + (paired ? selected % 2 : 0));
+          else present(Number(button.dataset['item']));
         };
       }
-      for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-frame]'))
-        button.onclick = () => present(Number(button.dataset['frame']), true);
       inspect(root, '#' + inspectorPrefix(entry.item), '.mkProduct .mkBay');
       const buy = listing.querySelector<HTMLButtonElement>('#mkBuy');
       if (buy) buy.onclick = () => purchase();
-      const start = listing.querySelector<HTMLButtonElement>(
-        frame ? '[data-frame][aria-pressed=true]' : '[data-item][aria-pressed=true]',
-      );
+      const start = listing.querySelector<HTMLButtonElement>('[data-item][aria-pressed=true]');
       (start ?? get('#sfOpen')).focus({ preventScroll: true });
       start?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     function purchase() {
       if (!stock || openModal()) return;
       const offer = stock.items[selected];
-      if (!offer) return;
+      if (!offer || offer.owned || offer.remaining === 0 || (stock.armoryFull && offer.item.kind === 'weapon')) return;
       const key = marketKey(offer.item),
         revision = stock.revision;
-      promptFor(orderSummary(id, offer, stock, book), () => {
+      const summary = orderSummary(id, offer, stock);
+      if (!summary) return;
+      promptFor(summary, () => {
         void carry({ desk: 'market', id, order: { key, revision } }, () => {
           stock = read();
           const next = stock.items.findIndex((row) => marketKey(row.item) === key);
@@ -450,12 +457,11 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
           const tabs = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-section]'));
           const index = tabs.findIndex((button) => button === active);
           tabs[(index + direction + tabs.length) % tabs.length]?.focus();
-        } else if (paired && active?.hasAttribute('data-frame')) present(selected ^ 1, true);
-        else {
+        } else {
           const rack = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-item]'));
           const index = rack.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
           const next = rack[(index + direction + rack.length) % rack.length];
-          if (next) present(Number(next.dataset['item']) + (paired ? selected % 2 : 0));
+          if (next) present(Number(next.dataset['item']));
         }
         return true;
       },
@@ -521,7 +527,7 @@ export function envoyScreen(
       const was = live;
       was?.dispose();
       live = undefined;
-      if (data && (data.market ? shopColors[data.market.id] : districts[data.index]))
+      if (data && (data.market ? counters.includes(data.market.id) : districts[data.index]))
         live = openDesk(data, choose, sound, crewOf(data));
       if (live) sound('menu.open');
       else if (was) sound('menu.close');

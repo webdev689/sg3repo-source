@@ -1,10 +1,9 @@
 // Portable Studio uses one permanent roll per serial. The market projects that
 // same copy without issuing gear, scoring a mission or touching the save.
 import { readMods, tuningOf, type Modifications } from './weaponKit.ts';
-import { archetypeOf, weaponStats } from '../armory.ts';
+import { weaponStats } from '../armory.ts';
 import { lootTier } from '../loot.ts';
-import type { MarketItem } from './market.ts';
-import { portableFrame, standardRoll, type Roster } from './recruitRoster.ts';
+import type { standardRoll, Roster } from './recruitRoster.ts';
 
 /** The last level of a gun, and the experience each level asks. */
 export const gunLevels = 20;
@@ -114,34 +113,6 @@ export function gunRecord(
     perks,
     upgrades,
   };
-}
-
-export function weaponHolding(crew: Roster, item: Extract<MarketItem, { kind: 'weapon' }>) {
-  const receipt = crew.market?.weapons.find((entry) => entry.foundry === item.id && entry.variant === item.variant);
-  // Several cadences share the same R5 art key. Only the counter's own cadence
-  // can fulfill that offer or supply the progression shown on its card.
-  const cadence = archetypeOf(item.variant);
-  const copies = crew.guns.filter(
-    (gun) =>
-      !gun.lost &&
-      !gun.loan &&
-      !gun.loanTo &&
-      gun.f === item.id &&
-      gun.type === item.variant &&
-      (gun.archetype === undefined || gun.archetype === cadence) &&
-      gun.owner === crew.commander,
-  );
-  const owned = Math.max(copies.length, Number(!!receipt));
-  // A receipt pins the exact purchased copy. A missing or lost serial cannot
-  // fall through to another gun. Without a receipt only a unique copy qualifies.
-  const gun = receipt ? copies.find((copy) => copy.id === receipt.gun) : copies.length === 1 ? copies[0] : undefined;
-  if (!portableFrame(crew, item.id, item.variant)) return { owned };
-  const weapon = gun
-    ? gunRecord(gun)
-    : owned
-      ? undefined
-      : gunRecord({ id: '', f: item.id, type: item.variant, history: [], attachments: {}, ...standardRoll() });
-  return { owned, ...(weapon && { weapon }) };
 }
 
 // Match studio/crew/weapons.ts statsFor. These are permanent upgrades only.

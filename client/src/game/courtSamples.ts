@@ -1,5 +1,4 @@
 // The public city shows the Market’s current uniform and bare banner patch.
-// Armory stock belongs to the private conversation with the quartermaster.
 import { artPicture } from '../mission/fetch.ts';
 import { presets } from '../../../shared/crew/marketBanners.ts';
 import { canvas } from '../platform/portrait/pen.ts';

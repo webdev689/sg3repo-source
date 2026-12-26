@@ -114,6 +114,27 @@ test('a page sets no price: free offers it was not given, and orders from outsid
   for (const slot of [undefined, 4, '0']) assert.equal((await crew(undefined, slot ?? null)).status, 400);
 });
 
+test('the account refuses retired weapon-counter orders even with a valid Black Market confirmation', async () => {
+  const { crew, clock } = await world({ ...file, haul: { bank: { credits: 2000 } } });
+  const before = (await crew()).body['crew'] as string;
+  const page = () => ({ getItem: () => before, setItem: () => assert.fail('no purchases during inspection') });
+  const board = marketDesk(page, 'Mariner', 'black', clock.now);
+  const lot = board.items.find(({ item }) => item.kind === 'weapon')!;
+  const order = { revision: board.revision, key: marketKey(lot.item) };
+  for (const id of ['armory', 'vendor-2']) {
+    const stale = await crew({ desk: 'market', id, order });
+    assert.equal(stale.status, 400);
+    assert.equal((await crew()).body['crew'], before);
+  }
+  const bought = (await crew({ desk: 'market', id: 'black', order })).body;
+  assert.equal(bought['refused'], null);
+  assert.equal(wallet(bought['crew']), wallet(before) - lot.price);
+  const after = JSON.parse(bought['crew'] as string) as Roster;
+  assert.equal(after.guns.length, 2);
+  assert.equal(after.guns[1]!.purchased, true);
+  assert.deepEqual(after.market!.weapons, []);
+});
+
 test('a level of mastery is claimed aboard, outside the city, and paid for once', async () => {
   const { crew, clock, save } = await world();
   const first = (await crew()).body['crew'];

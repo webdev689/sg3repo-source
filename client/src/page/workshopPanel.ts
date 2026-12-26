@@ -58,7 +58,7 @@ function comparison(heat: boolean, variant: number, w: MarketWeapon, next: Marke
     const value = weaponStats(variant, gun.archetype, mod);
     return [
       value.damage,
-      value.rpm,
+      Math.round(value.rpm),
       value.range,
       value.reload,
       value.mag,
@@ -160,9 +160,11 @@ function receiver(board: GearBoard, book: Catalog, gun: CrewGun, name: string, s
   if (preview && isPart(preview.item) && compatible(variant, preview.item)) {
     const { tier } = preview,
       slot = hardware[preview.item][1];
-    next = { ...w, attachments: { ...w.attachments, [slot]: { item: preview.item, tier } } };
-  } else if (preview && isSkin(preview.item)) next = { ...w, skin: preview.item };
-  else if (state.slot) {
+    const old = w.attachments?.[slot];
+    if (old?.item !== preview.item || old.tier !== tier)
+      next = { ...w, attachments: { ...w.attachments, [slot]: { item: preview.item, tier } } };
+  } else if (preview && isSkin(preview.item) && preview.item !== w.skin) next = { ...w, skin: preview.item };
+  else if (state.slot && w.attachments?.[state.slot]) {
     const attachments = { ...w.attachments };
     delete attachments[state.slot];
     next = { ...w, attachments };
@@ -226,6 +228,7 @@ function grid(
     const selected = !!value && value === picked;
     const match = !!(
       value &&
+      hold === vessel &&
       state.slot &&
       isPart(value.item) &&
       hardware[value.item][1] === state.slot &&
@@ -266,7 +269,14 @@ function selection(gun: CrewGun | undefined, state: Bench, picked?: Stack) {
       ' for ×' +
       picked.count;
   }
-  if (picked && isPart(item) && gun?.weapon && compatible(gun.variant, item)) {
+  if (picked && picked.hold !== vessel) {
+    info += quote
+      ? ' · Store before selling.'
+      : isPart(item) || isSkin(item)
+        ? ' · Store before fitting.'
+        : ' · Store before upgrading.';
+  }
+  if (picked?.hold === vessel && isPart(item) && gun?.weapon && compatible(gun.variant, item)) {
     const old = gun.weapon.attachments?.[hardware[item][1]];
     if (old && (old.item !== item || old.tier !== tier))
       info += ' · Replaces ' + lootTier(old.tier) + ' ' + itemName(old.item);
@@ -282,23 +292,31 @@ function selection(gun: CrewGun | undefined, state: Bench, picked?: Stack) {
 
 function confirmation(state: Bench, w: MarketWeapon, name: string, selected?: Stack) {
   const plan = upgradePlan(w);
+  const returned = Object.values(w.attachments ?? {}).map(({ item, tier }) => lootTier(tier) + ' ' + itemName(item));
   const note =
     state.confirm === 'dismantle'
-      ? 'This destroys the weapon and its finish. Mounted parts return to storage. You receive ' +
+      ? 'This destroys the weapon and its finish. ' +
+        (returned.length ? 'Returned to storage · ' + returned.join(', ') + '. ' : '') +
+        'You receive ' +
         yieldFor(w.tier)
           .map(([key, n]) => n + ' × ' + itemName(key))
           .join(', ') +
         '.'
       : state.confirm === 'skin' && selected
-        ? 'Consume one ' + itemName(selected.item) + ' skin? The current finish will be replaced permanently.'
+        ? 'Consume one ' +
+          itemName(selected.item) +
+          ' skin? ' +
+          (w.skin ? 'This permanently replaces ' + itemName(w.skin) + '.' : 'The skin will be bound to this weapon.')
         : 'Spend ' +
           plan?.cost +
           ' Anomalous Material for a ' +
           plan?.chance +
           '% chance at ' +
           plan?.target +
-          '? Failure keeps your rank and raises your next chance. The fifth attempt is guaranteed.';
-  return `<div class="wkVeil"><section role="alertdialog" aria-label="Confirm change"><h2>${state.confirm === 'dismantle' ? 'Dismantle ' + text(name) + '?' : state.confirm === 'skin' ? 'Apply finish?' : 'Attempt overcharge?'}</h2><small>${text(name)} · ${tag(w.level, w.plus)} · ${text(w.id)}</small><p>${note}</p>
+          (plan?.chance === 100
+            ? '? This attempt is guaranteed.'
+            : '? Failure consumes the materials but keeps your rank and raises your next chance. The fifth attempt is guaranteed.');
+  return `<div class="wkVeil"><section role="alertdialog" aria-modal="true" aria-labelledby="wkQuestion" aria-describedby="wkTerms"><h2 id="wkQuestion">${state.confirm === 'dismantle' ? 'Dismantle ' + text(name) + '?' : state.confirm === 'skin' ? 'Apply finish?' : 'Attempt overcharge?'}</h2><small>${text(name)} · ${tag(w.level, w.plus)} · ${text(w.id)}</small><p id="wkTerms">${note}</p>
  <div class="wkBtns">${cmd('cancel', 'Cancel')}${cmd('confirm', 'Confirm', false, state.confirm === 'dismantle' ? 'wkRisk' : 'wkGo')}</div></section></div>`;
 }
 
@@ -346,7 +364,7 @@ export function workshopPanel(board: GearBoard, book: Catalog, state: Bench) {
  <button type="button" data-wk="storage" aria-pressed="${state.pane === 'storage'}">Storage &amp; pack</button></div>
  <div class="wkMain">
  <aside class="wkRack"><div class="wkFilter"><h3>Armory <span>${board.guns.length} / ${GUNS_MOST}</span></h3><select aria-label="Filter armory" data-filter>${filters}</select></div><div class="wkList">${rack || '<p>No matching weapons.</p>'}</div></aside>
- <main>${picked && state.pane === 'weapon' ? `<div class="wkMobilePick">${selection(gun, state, picked)}</div>` : ''}${gun ? receiver(board, book, gun, name, state, picked) : '<h2>Armory empty</h2><p>Recruit a Starfarer or buy a weapon.</p>'}</main>
+ <main>${(picked || (state.slot && gun?.weapon?.attachments?.[state.slot])) && state.pane === 'weapon' ? `<div class="wkMobilePick">${selection(gun, state, picked)}</div>` : ''}${gun ? receiver(board, book, gun, name, state, picked) : '<h2>Armory empty</h2><p>Recruit a Starfarer or buy a weapon.</p>'}</main>
  <aside class="wkStock">
  <div class="wkPair"><h3>Vessel storage</h3><small>${board.cargo?.filter((value) => value.hold === vessel).length ?? 0} / 64</small></div>
  <section class="wkPick">${selection(gun, state, picked)}</section>

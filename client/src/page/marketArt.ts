@@ -8,7 +8,6 @@ function paint(id: MarketId) {
 export const shopColors = {
   black: paint('black'),
   convenience: paint('convenience'),
-  armory: paint('armory'),
   tailor: paint('tailor'),
 };
 

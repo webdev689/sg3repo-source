@@ -350,3 +350,61 @@ test('an interrupted crew write keeps all pending receipts until the next read a
   assert.deepEqual((await read()).haul.paid, [130, 0]);
   assert.equal((await crew()).guns[0]!.xp, 195);
 });
+
+test('overlapping unpaid missions train a serial only once, without costing the next win its Credit XP', async () => {
+  const { pays, crew } = await world();
+  const before = await crew();
+  const first = before.soldiers[0]!;
+  const missionWithFire = (id: string, shots: number, credits = 0, start = 0) => {
+    const times = flownFor(start, start + 4);
+    const team = [sent(first, { gun: first.weapon, shots, creditedShots: 1000 })];
+    return mission(id, {
+      ...times,
+      credits,
+      alloy: 0,
+      shards: 0,
+      sortie: sortie(id, team, { primary: credits > 0, at: times.until, credits }),
+    });
+  };
+  await pays(missionWithFire('failed', 40));
+  assert.equal((await crew()).guns[0]!.xp, 40);
+  await pays(missionWithFire('failed again', 20));
+  assert.equal((await crew()).guns[0]!.xp, 40);
+  await pays(missionWithFire('more shots', 70));
+  assert.equal((await crew()).guns[0]!.xp, 70);
+  await pays(missionWithFire('won', 150, 80));
+  const won = await crew();
+  assert.equal(won.guns[0]!.xp, 180);
+  assert.equal(won.credits, before.credits + 80);
+  assert.equal(won.mastery['Jovian/0'], 80);
+  await pays(missionWithFire('late', 200));
+  assert.equal((await crew()).guns[0]!.xp, 180);
+  await pays(missionWithFire('unrelated', 25, 0, 4));
+  assert.equal((await crew()).guns[0]!.xp, 205);
+});
+
+test('incremental payouts cannot evict the first overlapping award and reopen the same loot window', async () => {
+  const { pays, crew } = await world();
+  const before = await crew();
+  const lead = before.soldiers[0]!;
+  for (let n = 0; n < 12; n++) {
+    const id = 'overlap-' + n;
+    const credits = 100 + n;
+    const times = flownFor(0, 4);
+    const team = [sent(lead, { gun: lead.weapon, shots: 12 })];
+    await pays(
+      mission(id, {
+        ...times,
+        credits,
+        alloy: 0,
+        shards: 0,
+        sortie: sortie(id, team, { at: times.until, credits, weapon: 1 }),
+      }),
+    );
+  }
+  const settled = await crew();
+  assert.equal(settled.credits, before.credits + 111);
+  assert.equal(settled.guns.length, before.guns.length + 1);
+  assert.equal(settled.guns[0]!.xp, 112);
+  assert.equal(settled.soldiers[0]!.missions, lead.missions + 12);
+});

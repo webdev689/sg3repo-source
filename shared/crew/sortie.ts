@@ -21,6 +21,8 @@ export interface Sent {
   readonly kills: number;
   /** Primary rounds fired on this pad. Missing only on settlements from before round tracking. */
   readonly shots?: number;
+  /** Set only by account settlement when a concurrent room already trained this serial. */
+  readonly creditedShots?: number;
   /** The squadmates they raised or carried out. */
   readonly rescued: readonly string[];
   /** Whether they were the last one on their feet for a time. */
@@ -49,6 +51,9 @@ export interface Sortie {
   readonly caches?: readonly Cache[];
   readonly team: readonly Sent[];
 }
+
+/** The firing bonus is separate from the XP earned from mission Credits. */
+export const firingBonus = (shots: number) => Math.min(shots, 100);
 
 const whole = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;

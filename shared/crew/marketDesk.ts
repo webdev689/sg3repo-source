@@ -3,12 +3,12 @@ import type { Foundry } from '../armory.ts';
 import { addCargo, countCargo, itemName, sellable, takeCargo } from './cargo.ts';
 import { marketDay, remaining, reserve } from './marketLimits.ts';
 import { awardGun } from './workshop.ts';
-import { counters, currencyOf, marketKey, priceOf, type MarketId, type MarketItem } from './market.ts';
+import { currencyOf, marketKey, priceOf, weaponLot, type MarketId, type MarketItem } from './market.ts';
 import { rollTraits } from './weaponKit.ts';
-import { gunRecord, weaponHolding, type MarketWeapon } from './marketWeapon.ts';
+import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
 import { stockFor } from './marketStock.ts';
 import { roll } from './recruitIdentity.ts';
-import { newRoster, requireGunSpace, standardRoll, type Roster } from './recruitRoster.ts';
+import { armorySize, GUNS_MOST, newRoster, requireGunSpace, standardRoll, type Roster } from './recruitRoster.ts';
 import { recruitFile, savedMarket, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
 import { issueOf, suppliesOf } from './supplies.ts';
@@ -23,6 +23,8 @@ export interface MarketOffer {
   remaining?: number;
 }
 export interface MarketBoard {
+  /** Weapon offers remain inspectable while no permanent slots are available. */
+  armoryFull?: true;
   pledge: Foundry | null;
   credits: number;
   shards: number;
@@ -65,8 +67,7 @@ function holding(crew: Roster, item: MarketItem, now: number): Pick<MarketOffer,
     case 'glyph':
       return { owned: Number(item.owned === true) };
     case 'weapon': {
-      if (!item.roll) return weaponHolding(crew, item);
-      const { tier: rarity, archetype } = item.roll;
+      const { tier: rarity, archetype } = weaponLot(item);
       const perks = rollTraits(stockSeed(crew, item.variant, now), item.id, rarity);
       const weapon = gunRecord({
         id: '',
@@ -93,7 +94,6 @@ function holding(crew: Roster, item: MarketItem, now: number): Pick<MarketOffer,
 }
 
 function offers(id: MarketId, now: number, crew: Roster): MarketBoard {
-  if (!counters.includes(id)) throw Error('Choose a Sol Court vendor.');
   if (!Number.isSafeInteger(now) || now < 0 || now >= 8640000000000000) throw Error('Check the date on this device.');
   const { faction: pledge, credits, shards = 0, market } = crew;
   const stock = stockFor(id, now, {
@@ -112,9 +112,29 @@ function offers(id: MarketId, now: number, crew: Roster): MarketBoard {
   });
   // Bind the confirmation to the owner, counter, rotation, costs and current
   // holdings. A purchase is reconstructed from fresh stock, never from UI text.
-  const bound = [crew.commander, crew.seed, id, pledge, credits, shards, stock.resetsAt, market?.lastPurchase, items];
+  const armoryFull = rack.some((item) => item.kind === 'weapon') && armorySize(crew) >= GUNS_MOST;
+  const bound = [
+    crew.commander,
+    crew.seed,
+    id,
+    pledge,
+    credits,
+    shards,
+    stock.resetsAt,
+    market?.lastPurchase,
+    armoryFull,
+    items,
+  ];
   const revision = String(roll(JSON.stringify(bound)));
-  return { pledge, credits, shards, items, revision, resetsAt: stock.resetsAt };
+  return {
+    pledge,
+    credits,
+    shards,
+    items,
+    revision,
+    resetsAt: stock.resetsAt,
+    ...(armoryFull && { armoryFull: true }),
+  };
 }
 
 export function marketDesk(
@@ -158,13 +178,14 @@ export function marketDesk(
     case 'glyph':
       stores.glyphs.push(item.id);
       break;
-    case 'weapon':
-      if (item.roll) {
-        const seed = stockSeed(crew, item.variant, now);
-        awardGun(crew, item.variant, item.roll.tier, seed, 'Bought at the Black Market.', item.roll.archetype);
-        crew.guns.at(-1)!['purchased'] = true;
-      } else stores.weapons.push({ foundry: item.id, variant: item.variant });
+    case 'weapon': {
+      if (id !== 'black') throw Error('This weapon is unavailable for purchase.');
+      const { tier, archetype } = weaponLot(item);
+      const seed = stockSeed(crew, item.variant, now);
+      awardGun(crew, item.variant, tier, seed, 'Bought at the Black Market.', archetype);
+      crew.guns.at(-1)!['purchased'] = true;
       break;
+    }
     case 'sale': {
       const credits = crew.credits + item.credits * item.count;
       const shards = (crew.shards ?? 0) + item.shards * item.count;

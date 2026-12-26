@@ -717,11 +717,11 @@ test('location changes are announced once and marking a stop does not move the c
   advance(0.1);
   assert.equal(announcements.length, count);
   home.step(shell, 0.1, [key('s'), key('s')]);
-  assert.match(announcements.at(-1)!, /Armory/);
+  assert.match(announcements.at(-1)!, /Pawn/);
   assert.equal(handed(), 0, 'the directory is still open');
   home.step(shell, 0.1, [key('Enter')]);
   assert.equal(handed(), 1, 'the pointer is the walk’s again as it shuts');
-  assert.match(announcements.at(-1)!, /Tracking Armory/);
+  assert.match(announcements.at(-1)!, /Tracking Pawn/);
   assert.equal(draw().city?.target, 8);
   assert.equal(draw().use, false);
   assert.equal(home.transferAge, -1);

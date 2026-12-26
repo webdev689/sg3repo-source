@@ -53,7 +53,6 @@ const welcome: Record<RecruitFaction, string> = {
 const calls: Record<MarketId, string> = {
   black: 'I can find a different sight for that. Take a look in the cases.',
   convenience: 'Mind the seals. If the strip’s gone gray, bring it back.',
-  armory: 'I get a new shipment from each foundry every day.',
   tailor: 'Put your salvage on the scale. We can settle up in Credits.',
 };
 
@@ -74,7 +73,7 @@ export function counterLines(person: Person, timeMs: number, pledge?: RecruitFac
   return [vendorGreeting(id, marketStock(id, timeMs).items), calls[id]];
 }
 
-/** Only the eight staffed counters and verified squad members can take an interaction. */
+/** Only the seven staffed counters and verified squad members can take an interaction. */
 export function canAddress(person: Person): boolean {
   if (envoys.has(person.id) || marketFor(person.id)) return true;
   return (

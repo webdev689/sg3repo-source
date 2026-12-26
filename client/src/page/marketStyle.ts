@@ -32,12 +32,9 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy .mkProduct{background:var(--plate);border:1px solid #496078;box-shadow:var(--raised);margin-bottom:1.08em}
 #envoy .mkLine{display:flex;gap:.6em;align-items:center;justify-content:space-between;padding:.85em 1.15em;background:#09152472}
 #envoy .mkLine h3{font-size:2.32em;color:var(--gold)}
-#envoy .mkLine small,#envoy .mkFacts small,#envoy .sfNumbers small,#envoy .mkSealed small{
+#envoy .mkLine small,#envoy .mkFacts small,#envoy .sfNumbers small{
 font:.93em/1.3 var(--small);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 #envoy .mkLine small{display:block;margin-top:.22em}
-#envoy .mkFrames{display:flex;gap:.42em;align-items:stretch}
-#envoy .mkFrames button{padding:0 .89em;min-height:2.85em;font:1em var(--small);text-transform:uppercase;letter-spacing:.04em}
-#envoy .mkFrames [aria-pressed=true]{color:var(--gold);background:#473630;border-color:#e5b575;box-shadow:inset 0 -.2em var(--gold)}
 #envoy .mkBay{position:relative;isolation:isolate;height:var(--hero);display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;
 background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 75%),linear-gradient(145deg,#0a1624,#14212e 65%,#253949);box-shadow:var(--socket);padding:.54em}
 #envoy .mkProduct .mkBay{cursor:zoom-in}
@@ -62,14 +59,6 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
 #envoy .mkSplit .mkBay{height:15em}
 #envoy .mkSplit .sfNumbers small{font-size:.77em;letter-spacing:.03em}
 #envoy .mkSplit .sfMeters{gap:.65em 1em}
-#envoy .mkSealed{padding:2.1em 0 1.9em}
-#envoy .mkSealed>h3{font-size:2.25em;color:var(--gold)}
-#envoy .mkSealed p{font-size:1.25em;line-height:1.4;color:#d0dde3;padding:.77em 0 1.44em}
-#envoy .mkSealed ul{margin:0;padding:0;list-style:none;display:grid;gap:.69em}
-#envoy .mkSealed li{display:flex;align-items:center;gap:1.15em;padding:.66em 1.28em;background:var(--plate);border-left:.18em solid var(--light);box-shadow:var(--raised)}
-#envoy .mkSealed svg{height:4.15em;width:4.15em}
-#envoy .mkSealed strong{display:block;font:1.55em var(--title);text-transform:uppercase;letter-spacing:.04em}
-#envoy .mkSealed small{color:var(--light)}
 @container (max-height:430px) and (aspect-ratio >= 1/1){
  #envoy[data-market=black] .mkProduct .mkBay[data-kind=weapon]{height:calc(var(--hero)*.7)}
  #envoy[data-market] .mkPermanent{display:none}
@@ -81,7 +70,6 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
  #envoy[data-market=tailor] .mkProduct .mkBay{height:calc(var(--hero)*.82)}
  #envoy .mkInspect .mkSplit{grid-template-columns:1fr;gap:0}
  #envoy .mkLine h3{font-size:2em}
- #envoy .mkFrames button{padding:0 .65em}
  #envoy .mkLine{padding-inline:.76em}
 }
 @container ((max-height:490px) and (aspect-ratio >= 1/1)) or ((aspect-ratio < 1/1) and (max-height:700px)){
@@ -92,23 +80,18 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
  #envoy .mkLine{padding:.5em .85em}
  #envoy .mkLine h3{font-size:1.93em}
  #envoy .mkProduct{margin-bottom:.75em}
- #envoy .mkSealed{padding:1.25em 0 .8em}
- #envoy .mkSealed li{padding:.5em 1em}
- #envoy .mkSealed svg{height:3.1em;width:3.1em}
  #envoy[data-market] .sfNumbers{padding-block:.54em .68em}
  #envoy .mkSplit .mkBay{height:12.8em}
 }
 @container (max-height:390px) and (aspect-ratio >= 1/1) {
  #envoy[data-market] .evDesk{--hero:7.45em;--stock:4.94em}
  #envoy .mkLine h3{font-size:1.68em}
- #envoy .mkFrames button{font-size:.91em;padding:0 .6em}
  #envoy .mkLine{padding:.3em .62em}
  #envoy .mkLine small{font-size:.8em}
  #envoy .mkTile>b{font-size:.96em;letter-spacing:0}
  #envoy .mkProduct .sfMeters{padding-inline:.68em;gap:.5em .7em}
  #envoy .mkProduct .sfReading{row-gap:.21em}
  #envoy .mkProduct .sfNumbers small{font-size:.77em;letter-spacing:.03em}
- #envoy .mkSealed p{padding:.36em 0 .72em}
 }
 @container (max-height:350px) and (aspect-ratio >= 1/1) {
  #envoy[data-market] .evDesk{--hero:6.75em;--stock:4.55em}

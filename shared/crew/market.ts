@@ -3,9 +3,8 @@ import type { Archetype, Foundry } from '../armory.ts';
 
 // A shop identifies a service at Sol Court. Its public name does not identify an ambient NPC.
 export const marketNames = {
-  convenience: 'Market',
   black: 'Black Market',
-  armory: 'Armory',
+  convenience: 'Market',
   tailor: 'Pawn',
 } as const;
 export type MarketId = keyof typeof marketNames;
@@ -29,7 +28,7 @@ export type MarketItem =
       readonly id: Foundry;
       readonly variant: number;
       readonly name: string;
-      /** Only the Black Market carries individually rolled guns. */
+      /** Required for Black Market stock. An inspected inventory serial has no sale lot. */
       readonly roll?: { tier: number; archetype: Archetype; lot: 'firstGun' | 'secondGun' };
     }
   | { readonly kind: 'part'; readonly id: Part; readonly name: string; readonly tier: number }
@@ -57,14 +56,17 @@ export interface MarketStock {
   readonly id: MarketId;
   readonly name: string;
   readonly items: readonly MarketItem[];
-  /** Next change in UTC milliseconds, or null for a locked rack. */
+  /** Next change in UTC milliseconds. */
   readonly resetsAt: number | null;
 }
 
-// Baked High Market stalls are ordered west north, west south, east north, east south.
-// The stall decals, the resident's interaction and the stock inquiry use the same binding.
-export const counters = ['black', 'convenience', 'armory', 'tailor'] as const satisfies readonly MarketId[];
-const shops = new Map(counters.map((id, index) => ['vendor-' + index, id] as const));
+// Resident IDs persist independently of the current counter order. Noa Rae keeps vendor-3.
+export const counters = ['black', 'convenience', 'tailor'] as const satisfies readonly MarketId[];
+const shops = new Map<string, MarketId>([
+  ['vendor-0', 'black'],
+  ['vendor-1', 'convenience'],
+  ['vendor-3', 'tailor'],
+]);
 export const marketFor = (personId: string) => shops.get(personId);
 
 // A stock key identifies a frame, never a position in a daily list.
@@ -78,11 +80,17 @@ export function isSupply(item: MarketItem) {
   return item.kind === 'utility' || item.kind === 'throwable' || item.kind === 'reserve';
 }
 
+/** An inspected storage serial alone cannot authorize a weapon offer. */
+export function weaponLot(item: Extract<MarketItem, { kind: 'weapon' }>) {
+  if (!item.roll) throw Error('This weapon is unavailable for purchase.');
+  return item.roll;
+}
+
 const materials = { material: 35, highGrade: 180, anomalous: 850 };
 export function priceOf(item: MarketItem) {
   switch (item.kind) {
     case 'weapon':
-      return 300 + (item.roll?.tier ?? 0) * 150;
+      return 300 + weaponLot(item).tier * 150;
     case 'utility':
       return 300 * item.tier;
     case 'throwable':

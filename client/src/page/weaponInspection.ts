@@ -137,21 +137,17 @@ export function progress(label: string, now: number, max: number, message: strin
   return `<div class="sfAdvance" role="progressbar" aria-label="${text(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}" aria-valuetext="${text(message)}"><i style="width:${width(now / max)}"></i></div>`;
 }
 function weaponLevel(gun: WeaponProgress) {
-  const capped = gun.level >= gun.cap;
-  if (capped && gun.plus !== undefined) {
-    const rank = '+' + gun.plus + ' / +10';
+  if (gun.level >= gun.cap) {
+    const current = gun.plus ?? 0;
+    const rank = '+' + current + ' / +10';
     return `<div class="sfLevelTrack"><div><h3>Overcharge</h3><b>${rank}</b></div>
-    ${progress('Overcharge rank', gun.plus, 10, rank)}
-    <div><span>Level ${gun.level}</span><strong>${gun.plus === 10 ? 'Maximum power' : 'Next rank +' + (gun.plus + 1)}</strong></div></div>`;
+    ${progress('Overcharge rank', current, 10, rank)}
+    <div><span>Level ${gun.level}</span><strong>${current === 10 ? 'Maximum power' : 'Next rank +' + (current + 1)}</strong></div></div>`;
   }
-  const count = capped ? 'Max level' : gun.xp + ' / ' + gun.perLevel + ' XP';
-  const goal = capped
-    ? 'Level ' + gun.cap + (gun.plus ? ' +' + gun.plus : '')
-    : gun.xp === gun.perLevel
-      ? 'Upgrade ready'
-      : gun.perLevel - gun.xp + ' XP to level ' + (gun.level + 1);
+  const count = gun.xp + ' / ' + gun.perLevel + ' XP';
+  const goal = gun.xp === gun.perLevel ? 'Upgrade ready' : gun.perLevel - gun.xp + ' XP to level ' + (gun.level + 1);
   return `<div class="sfLevelTrack"><div><h3>Weapon XP</h3><b>${count}</b></div>
- ${progress('Weapon level progress', capped ? gun.perLevel : gun.xp, gun.perLevel, count + '. ' + goal)}
+ ${progress('Weapon level progress', gun.xp, gun.perLevel, count + '. ' + goal)}
  <div><span>Level ${gun.level} / ${gun.cap}</span><strong>${goal}</strong></div></div>`;
 }
 
@@ -181,7 +177,7 @@ function wrap(content: string, title = 'Weapon details') {
   ${content}</dialog>`;
 }
 
-// Same bay, XP track, intrinsic and perk requirements for the Armory and Starfarer.
+// Same bay, XP track, intrinsic and perk requirements for Black Market and Starfarer inspections.
 export interface WeaponSheet extends Intrinsic {
   name: string;
   family: string;
@@ -189,14 +185,16 @@ export interface WeaponSheet extends Intrinsic {
   progress: WeaponProgress | null;
   artwork?: string;
   effects?: readonly WeaponEffect[];
-  frame?: { name: string; note: string; sights: readonly string[]; status: string };
+  frame?: { name: string; note: string; sights: readonly string[]; status: string; fitted?: readonly string[] };
 }
 export function weaponDossier(sheet: WeaponSheet) {
   const { progress: gun, frame } = sheet;
   const details = frame
     ? `<div class="sfFrameInfo">
   <div class="sfPerksTitle"><h3>${text(frame.name)}</h3><i></i><small>${text(frame.status)}</small></div>
-  <p>${text(frame.note)}</p><div class="sfGlass">${mark('focus')}<div><small>Sights</small>${text(frame.sights.join(' · '))}</div></div>
+  <p>${text(frame.note)}</p>
+  ${frame.fitted?.length ? '<div class="sfGlass">' + mark('chart') + '<div><small>Fitted</small>' + frame.fitted.map((line) => text(line)).join('<br>') + '</div></div>' : ''}
+  <div class="sfGlass">${mark('focus')}<div><small>Sights</small>${text(frame.sights.join(' · '))}</div></div>
   </div>`
     : '';
   const status = gun ? weaponLevel(gun) : '<p class="sfNoLink">No weapon XP recorded</p>';
@@ -243,7 +241,7 @@ export function campaignWeapon(gun: GunCarried) {
     const stats =
       stat('Damage', value(arm.damage)) +
       stat('Range', value(arm.range) + ' m') +
-      stat('Fire rate', value(arm.rpm) + ' RPM') +
+      stat('Fire rate', Math.round(arm.rpm) + ' RPM') +
       stat(heat ? 'Vent' : 'Reload', value(arm.reload) + ' s');
     const { recoil, spread } = arm.tuning;
     const details = [

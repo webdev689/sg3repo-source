@@ -43,7 +43,6 @@ const cream = '#ffebc2';
 const stockLabels = {
   black: 'WEAPONS • PARTS',
   convenience: 'KITS • COSMETICS',
-  armory: 'PLEDGE REQUIRED',
   tailor: 'MATERIALS • TRADE',
 };
 function label(pen: Pen, text: string, x: number, y: number, scale: number, color: string, pitch = scale) {
@@ -139,26 +138,6 @@ function fascia(pen: Pen, id: MarketId) {
       label(pen, name.split(' ')[0]!, 126, 7, 2, mid);
       label(pen, stock, 126, 26, 1, cream);
       break;
-    case 'armory':
-      // Structural blue plate with the outline of a pair of caliper jaws.
-      paint(mid, 1, 2, 214, 36);
-      for (let step = 0; step < 8; step++) {
-        paint(base, 49 - step, 4 + step, 118 + step * 2, 32 - step * 2);
-      }
-      for (const edge of [-1, 1]) {
-        const centre = 108 + edge * 80;
-        paint(trim, centre - 20, 7, 40, 2);
-        paint(trim, centre - 20, 31, 40, 2);
-        for (let i = 0; i < 3; i++) {
-          for (let y = 0; y < 16; y++) {
-            paint(i === 0 ? accent : trim, centre + edge * (10 - i * 10 - Math.abs(8 - y)) - 2, 12 + y, 5);
-          }
-        }
-      }
-      paint(accent, 53, 3, 110, 2);
-      label(pen, name, 108, 8, 2, cream, 3);
-      label(pen, stock, 108, 26, 1, accent);
-      break;
     case 'tailor':
       paint(mid, 1, 1, 214, 38);
       paint('#3d223e', 6, 3, 204, 34);
@@ -204,18 +183,6 @@ function plinth(pen: Pen, id: MarketId) {
         for (const [i, offset] of pulse.entries()) paint(accent, x + 15 + i, 15 + offset, 2, 3);
       }
       paint(base, 56, 1, 32, 28);
-      break;
-    case 'armory':
-      for (const x of [2, 89]) {
-        paint(mid, x, 3, 53, 24);
-        for (const y of [6, 15]) {
-          paint(base, x + 2, y, 49, 8);
-          paint(trim, x + 5, y, 43);
-          paint('#738796', x + 19, y + 2, 15, 3);
-          paint(accent, x + 4, y + 3, 4, 2);
-        }
-      }
-      for (let x = 4; x < 142; x += 4) paint(x % 16 === 4 ? accent : trim, x, 0, 1, x % 16 === 4 ? 4 : 2);
       break;
     case 'tailor':
       paint(mid, 0, 1, 144, 28);
@@ -310,7 +277,6 @@ export function marketSigns(pen: Pen, tex: City['tex']) {
     panel(pen, tex['market.counter' + index], () => plinth(pen, id));
     panel(pen, tex['market.back' + index], (w, h) => {
       if (id === 'black' || id === 'convenience') shelves(pen, id);
-      else if (id === 'armory') rack(pen);
       else {
         const paint = enamel(pen);
         const [base, mid, trim, accent] = finish[id];
@@ -343,7 +309,7 @@ export function marketSigns(pen: Pen, tex: City['tex']) {
     NURSERY: 'MARKET',
     BAKEHOUSE: 'BLACK MARKET',
     'OVEN 01': 'LOCKER',
-    COMPRESSOR: 'ARMORY',
+    COMPRESSOR: 'SALVAGE',
     'FILTER EXCHANGE': 'PAWN',
   };
   for (const [key, rect] of Object.entries(tex)) {
@@ -364,59 +330,6 @@ export interface CounterArt {
   uniform: string;
   glyph: OffscreenCanvas | null;
   emblem: string;
-}
-
-// Public signs share one atlas. Keep both cases sealed until the commander
-// opens the private Armory counter, where their pledge selects the models.
-function rack(pen: Pen) {
-  const paint = enamel(pen);
-  const [base, mid, trim, accent] = finish.armory;
-  paint(base, 0, 0, 224, 128);
-  for (const [i, name] of ['DAILY WEAPONS', 'PLEDGE REQUIRED'].entries()) {
-    const left = i * 110 + 4;
-    const centre = left + 53;
-    paint(mid, left, 9, 106, 108);
-    paint(trim, left, 10, 106, 2);
-    paint(base, left + 2, 16, 102, 21);
-    paint(accent, left + 3, 16, 100, 2);
-    label(pen, name, centre, 25, 1, cream);
-    paint('#586d83', left + 2, 38, 102, 46);
-    for (let x = left + 5; x < left + 102; x += 7) for (let y = 41; y < 83; y += 7) paint(mid, x, y, 2, 2);
-    for (const x of [left + 21, left + 81]) {
-      paint(mid, x, 38, 4, 46);
-      paint(trim, x, 38, 1, 44);
-      paint(base, x - 2, 66, 8, 5);
-      paint('#afbac0', x - 2, 66, 8, 2);
-    }
-    // The two strapped blue cases echo the powered clasps on the workbench.
-    paint('#10131a', left + 5, 45, 96, 26);
-    paint('#454b59', left + 6, 46, 94, 23);
-    paint('#898179', left + 6, 46, 94);
-    paint(trim, left + 6, 51, 94, 2);
-    paint('#19191d', left + 6, 53, 94, 2);
-    for (const x of [left + 19, left + 79]) {
-      paint(base, x, 46, 9, 24);
-      paint(mid, x - 2, 50, 13, 13);
-      paint(accent, x, 52, 9, 2);
-      paint(trim, x + 2, 57, 5, 4);
-    }
-    for (const x of [left + 43, left + 59]) paint('#19191d', x, 56, 3, 9);
-    paint('#aaa091', left + 43, 59, 19, 3);
-    for (const x of [left + 7, left + 92]) paint('#898179', x, 64, 7, 4);
-    for (const x of [left + 3, left + 55]) {
-      paint(base, x, 87, 48, 26);
-      for (let j = 0; j < 6; j++) {
-        const casing = x + 4 + j * 7;
-        paint('#75563b', casing, 94, 5, 14);
-        paint(accent, casing, 96, 2, 11);
-        paint('#bc8656', casing + 1, 91, 3, 5);
-        paint('#d9c597', casing, 106, 5, 2);
-      }
-      paint(trim, x, 104, 48, 2);
-    }
-    paint('#6b7a84', left, 117, 106, 4);
-    paint('#9fa7a7', left, 117, 106, 1);
-  }
 }
 
 function fittings(pen: Pen, art: CounterArt) {

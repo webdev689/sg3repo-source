@@ -1,2 +1,2 @@
-// Public scenes have no pledge. Only the commander's desk can request a private Armory rack.
+// Stock at the three desks uses the same schedule as the account's order check.
 export { stockFor as marketStock } from '../../../shared/crew/marketStock.ts';

@@ -218,3 +218,46 @@ test('split, combine and return a stack exactly once without overwriting a diffe
     assert.equal(orderOf({ desk: 'workshop', order: { kind: 'move', revision: '1', from, to, units } }), null);
   }
 });
+
+test('a maxed sniper carries all three mounted bonuses, its active traits and its finish through a serial swap', () => {
+  const { open, act, get, board, gun, spare, pack } = fixture();
+  const before = board().guns.find((copy) => copy.id === spare)!.weapon!;
+  assert.equal(before.perks.filter((one) => one.active).length, 3, 'full XP still requires a level claim');
+  assert.equal(before.perks[3]!.remaining, 0);
+  act({ kind: 'upgrade', gun: spare });
+  act({ kind: 'skin', gun: spare, skin: 'dusk' });
+  for (const item of ['laser', 'dot', 'extended'] as const) act({ kind: 'fit', gun: spare, item, tier: 4 });
+  const file = recruitFile(open, alias);
+  Object.assign(
+    file.crew!.guns.find((copy) => copy.id === spare)!,
+    { plus: 10, upgrades: { damage: 5, mag: 5 } },
+  );
+  file.write(file.crew!);
+  const equip = (id: string) => gearDesk(open, alias, { revision: board().revision, id: pack, gun: id });
+  const deployed = () => going(muster(open, alias, now)!, [pack])[0]!;
+  equip(spare);
+  const carried = deployed();
+  assert.equal(carried.held, spare);
+  assert.deepEqual(carried.gun, {
+    foundry: 'Jovian',
+    variant: 5,
+    archetype: 'burst',
+    sight: 1,
+    skin: 'dusk',
+    tuning: { damage: 69, spread: 37, mag: 77, capacity: 30 },
+    perks: before.perks.map((one) => one.name),
+  });
+  assert.ok(isWeaponTuning(carried.gun.tuning));
+  equip(gun);
+  assert.deepEqual(deployed().gun, { foundry: 'Jovian', variant: 0, sight: 0, tuning: {} });
+  equip(spare);
+  assert.deepEqual(deployed().gun, carried.gun);
+  for (const item of ['grip', 'scope', 'light'] as const) act({ kind: 'fit', gun: spare, item, tier: 4 });
+  assert.deepEqual(deployed().gun.tuning, { damage: 69, mag: 25, recoil: 30, range: 30, reload: 30 });
+  assert.equal(deployed().gun.sight, 3);
+  for (const item of ['laser', 'dot', 'extended'] as const) assert.equal(countCargo(get(), item, 4), 1);
+  act({ kind: 'fit', gun: spare, item: 'optic', tier: 4 });
+  assert.equal(deployed().gun.sight, 2);
+  assert.equal(deployed().gun.tuning?.range, 18);
+  assert.equal(countCargo(get(), 'scope', 4), 1);
+});

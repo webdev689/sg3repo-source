@@ -6,6 +6,28 @@ import type { Catalog } from './fieldArmory.ts';
 import { dismissInspection } from './inspect.ts';
 import { atCell, workshopPanel, matchesFilter, type Bench } from './workshopPanel.ts';
 
+// Follow the six-column pack or eight-column vessel without jumping between rows.
+export function gridTarget({ hold, cell }: Address, key: string, whole = false) {
+  const columns = hold === vessel ? 8 : 6;
+  const first = cell - (cell % columns);
+  const last = first + columns - 1;
+  switch (key) {
+    case 'ArrowLeft':
+      return Math.max(first, cell - 1);
+    case 'ArrowRight':
+      return Math.min(last, cell + 1);
+    case 'ArrowUp':
+      return cell < columns ? cell : cell - columns;
+    case 'ArrowDown':
+      return cell + columns >= gridSize(hold) ? cell : cell + columns;
+    case 'Home':
+      return whole ? 0 : first;
+    case 'End':
+      return whole ? gridSize(hold) - 1 : last;
+  }
+  return;
+}
+
 export function openWorkshop(
   dialog: HTMLDialogElement,
   initial: GearBoard,
@@ -33,6 +55,17 @@ export function openWorkshop(
     delete state.picked;
     delete state.message;
   }
+  // Only the visible pane can own the roving tab stop, including after a stack merges.
+  function focusControl(control: HTMLElement) {
+    const grid = control.closest('[data-hold]');
+    if (grid) {
+      const prior = grid.querySelector<HTMLElement>('[data-cell][tabindex="0"]');
+      if (prior) prior.tabIndex = -1;
+      control.tabIndex = 0;
+    }
+    control.focus({ preventScroll: true });
+    if (control.matches(':focus-visible')) control.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   function paint(focus = '') {
     const scroll = (selector: string) => dialog.querySelector(selector)?.scrollTop ?? 0;
     const areas = ['main', '.wkStock', '.wkList', '.wkShell'];
@@ -48,11 +81,11 @@ export function openWorkshop(
         trait.open = expanded.has(trait.dataset['trait']);
     for (const [i, selector] of areas.entries()) dialog.querySelector(selector)!.scrollTop = past[i]!;
     dialog.querySelector('.wkList')!.scrollLeft = horizontal;
-    const control = dialog.querySelector<HTMLButtonElement>(
-      state.confirm ? '[data-wk=cancel]' : focus || '[data-wk=close]',
+    const selector = state.confirm ? '[data-wk=cancel]' : focus || '[data-wk=close]';
+    const control = Array.from(dialog.querySelectorAll<HTMLElement>(selector)).find(
+      (node) => node.offsetWidth && !node.matches(':disabled'),
     );
-    const fallback = dialog.querySelector<HTMLButtonElement>('[data-wk=close]');
-    (control && control.offsetWidth ? control : fallback)?.focus({ preventScroll: true });
+    focusControl(control ?? dialog.querySelector<HTMLElement>('[data-wk=close]')!);
     if ((!same || !focus || focus === '[data-wk="weapon"]') && !state.confirm) {
       const pane = dialog.querySelector('main');
       if (pane) pane.scrollTop = 0;
@@ -69,7 +102,17 @@ export function openWorkshop(
     if (waiting) return;
     waiting = true;
     const last = current();
-    const destination = change.kind === 'move' ? change.to : undefined;
+    const moving = change.kind === 'move' && atCell(board, change.from);
+    const destination =
+      change.kind === 'move' && moving
+        ? (board.cargo?.find(
+            (stack) =>
+              moving.hold !== change.to.hold &&
+              stack.hold === change.to.hold &&
+              stack.item === moving.item &&
+              stack.tier === moving.tier,
+          ) ?? change.to)
+        : undefined;
     const focus = destination
       ? '[data-hold="' + destination.hold + '"] [data-cell="' + destination.cell + '"]'
       : change.kind === 'fit' || change.kind === 'remove'
@@ -88,13 +131,14 @@ export function openWorkshop(
       dialog.setAttribute('aria-busy', 'true');
       board = await submit({ ...change, revision: board.revision });
       clear();
-      if (!current()) {
-        state.gun = board.guns[0]?.id ?? '';
-        delete state.filter;
+      if (!board.guns.some((gun) => gun.id === state.gun)) {
+        const next = board.guns.find((copy) => matchesFilter(copy, state.filter));
+        if (!next) delete state.filter;
+        state.gun = next?.id ?? board.guns[0]?.id ?? '';
       }
       if (small() && change.kind !== 'move') state.pane = 'weapon';
       state.message =
-        change.kind === 'push' && last?.plus === current()?.plus
+        change.kind === 'push' && (last?.plus ?? 0) === (current()?.plus ?? 0)
           ? 'Attempt failed. Rank protected. Next chance ' + upgradePlan(current()!)!.chance + '%.'
           : change.kind === 'push'
             ? 'Overcharge successful · +' + current()?.plus
@@ -105,7 +149,7 @@ export function openWorkshop(
     } finally {
       waiting = false;
       dialog.removeAttribute('aria-busy');
-      if (dialog.isConnected && dialog.open) paint(focus);
+      if (dialog.isConnected && dialog.open) paint(change.kind === 'push' ? '[data-wk=push]' : focus);
     }
   }
   function cellOf(target: EventTarget | null): Address | undefined {
@@ -151,8 +195,9 @@ export function openWorkshop(
       if (state.confirm === 'push' || state.confirm === 'dismantle') return void send({ gun, kind: state.confirm });
     }
     if (id === 'cancel') {
+      const opener = state.confirm;
       delete state.confirm;
-      return paint();
+      return paint('[data-wk="' + opener + '"]');
     }
     if (id === 'upgrade') return void send({ gun, kind: 'upgrade' });
     if (id === 'remove' && state.slot) return void send({ gun, kind: 'remove', slot: state.slot });
@@ -208,7 +253,8 @@ export function openWorkshop(
         return;
       }
       state.filter = filter;
-      if (filter && first) state.gun = first.id;
+      if (filter && first && !board.guns.some((copy) => copy.id === state.gun && matchesFilter(copy, filter)))
+        state.gun = first.id;
       clear();
       paint('[data-filter]');
       return;
@@ -232,10 +278,14 @@ export function openWorkshop(
       part = atCell(board, drag);
     const mount = event.target.closest<HTMLElement>('[data-mount]')?.dataset['mount'];
     if (to && part !== atCell(board, to)) move(to, drag);
+    if (mount && part?.hold !== vessel) report('Store the part in vessel storage before fitting it.');
     if (mount && part && part.hold === vessel && isPart(part.item)) {
-      if (mount === hardware[part.item][1] && compatible(current()?.variant ?? 0, part.item))
-        void send({ gun: state.gun, kind: 'fit', item: part.item, tier: part.tier });
-      else report('This part does not fit that mount.');
+      const slot = hardware[part.item][1];
+      const fitted = current()?.attachments?.[slot];
+      if (mount !== slot || !compatible(current()?.variant ?? 0, part.item))
+        report('This part does not fit that mount.');
+      else if (fitted?.item === part.item && fitted.tier === part.tier) report('This part is already fitted.');
+      else void send({ gun: state.gun, kind: 'fit', item: part.item, tier: part.tier });
     }
     drag = undefined;
   };
@@ -248,28 +298,30 @@ export function openWorkshop(
       event.preventDefault();
       return;
     }
-    if (dismissInspection(event.key) || event.key === 'Backspace') {
+    if (waiting) {
       event.preventDefault();
-      if (!waiting && !event.repeat) action(state.confirm ? 'cancel' : 'close');
+      return;
     }
-    if (event.target instanceof HTMLSelectElement) return;
+    const select = event.target instanceof HTMLSelectElement;
+    if (
+      event.key === 'Escape' ||
+      (!select &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        (dismissInspection(event.key) || event.key === 'Backspace'))
+    ) {
+      event.preventDefault();
+      if (!event.repeat) action(state.confirm ? 'cancel' : 'close');
+      return;
+    }
     const a = cellOf(event.target);
-    if (a && event.key.startsWith('Arrow')) {
-      event.preventDefault();
-      const step = a.hold === vessel ? 8 : 6;
-      const diff =
-        ({ ArrowRight: 1, ArrowLeft: -1, ArrowUp: -step, ArrowDown: step } as Record<string, number>)[event.key] ?? 0;
-      const next = a.cell + diff;
-      if (Math.abs(diff) === 1 && Math.floor(next / step) !== Math.floor(a.cell / step)) return;
-      const grid = dialog.querySelector('[data-hold="' + a.hold + '"]');
-      const cell = grid?.querySelector<HTMLButtonElement>('[data-cell="' + next + '"]');
-      if (grid && cell) {
-        for (const button of grid.querySelectorAll<HTMLButtonElement>('[data-cell][tabindex="0"]'))
-          button.tabIndex = -1;
-        cell.tabIndex = 0;
-        cell.focus();
-      }
-    }
+    if (!a) return;
+    const next = gridTarget(a, event.key, event.ctrlKey || event.metaKey);
+    if (next === undefined) return;
+    event.preventDefault();
+    const cell = dialog.querySelector<HTMLButtonElement>('[data-hold="' + a.hold + '"] [data-cell="' + next + '"]');
+    if (cell) focusControl(cell);
   };
   dialog.oncancel = (event) => {
     if (waiting || state.confirm) {

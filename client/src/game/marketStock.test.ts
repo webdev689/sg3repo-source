@@ -10,7 +10,7 @@ import { marketStock } from './marketStock.ts';
 const dayMs = 86_400_000;
 test('the Market always stocks utility grades and throwables alongside rotating cosmetics', () => {
   const utility = marketStock('convenience', 0);
-  assert.equal(new Set(Object.values(marketNames)).size, 4);
+  assert.deepEqual(marketNames, { black: 'Black Market', convenience: 'Market', tailor: 'Pawn' });
   assert.equal(utility.resetsAt, dayMs);
   assert.deepEqual(utility.items.slice(0, 2), [
     { kind: 'utility', id: 'medkit', tier: 1, name: 'Uncommon Medpatch' },
@@ -33,11 +33,18 @@ test('the Black Market rotates weapons, parts and occasional skins with fresh st
     for (let day = 0; day < 60; day++) {
       const stock = marketStock('black', day * dayMs, { pledge });
       assert.equal(stock.resetsAt, (day + 1) * dayMs);
-      assert.equal(stock.items.filter((item) => item.kind === 'weapon').length, 2);
+      const weapons = stock.items.filter((item) => item.kind === 'weapon');
+      assert.equal(weapons.length, 2);
+      assert.equal(new Set(weapons.map((item) => item.name)).size, 2);
+      assert.deepEqual(
+        weapons.map((item) => item.roll?.lot),
+        ['firstGun', 'secondGun'],
+      );
       assert.equal(stock.items.filter((item) => item.kind === 'part').length, 4);
       for (const item of stock.items) {
         if (item.kind === 'weapon') {
           assert.equal(item.id, pledge);
+          assert.equal(item.name, FOUNDRY_MODELS[pledge][Math.floor(item.variant / 2)]);
           models.add(item.name);
           assert.ok(item.roll);
         }
@@ -55,14 +62,18 @@ test('the Black Market rotates weapons, parts and occasional skins with fresh st
     );
   }
 });
-test('the Armory requires an actual pledge', () => {
-  assert.deepEqual(marketStock('armory', 0, {}).items, []);
-  assert.deepEqual(marketStock('armory', 0, { pledge: 'toString' as 'Crimson' }).items, []);
+test('an invalid foundry cannot unlock weapons in the Black Market', () => {
+  const stock = marketStock('black', 0, { pledge: 'toString' as 'Crimson' });
+  assert.equal(
+    stock.items.some((item) => item.kind === 'weapon'),
+    false,
+  );
+  assert.ok(stock.items.some((item) => item.kind === 'part'));
 });
 
 test('weapon and cosmetic racks turn over together at midnight UTC, independent of local time and visits', () => {
   const turn = Date.UTC(2028, 1, 29);
-  for (const id of ['armory', 'black', 'convenience'] as const) {
+  for (const id of ['black', 'convenience'] as const) {
     const stock = (time: number) => marketStock(id, time, { pledge: 'Dorset' });
     const prior = stock(turn - 1);
     assert.equal(prior.resetsAt, turn);
@@ -72,31 +83,6 @@ test('weapon and cosmetic racks turn over together at midnight UTC, independent 
     assert.deepEqual(next, stock(turn + dayMs - 1));
     assert.equal(next.resetsAt, turn + dayMs);
     assert.throws(() => stock(NaN), RangeError);
-  }
-});
-
-test('each pledged Armory rotates two distinct models, all pairs and both frames without the orbital gun', () => {
-  for (const pledge of factionKeys) {
-    const pairs = new Set<string>();
-    const frames = new Set<number>();
-    for (let day = 0; day < 10; day++) {
-      const { items } = marketStock('armory', day * dayMs, { pledge });
-      assert.equal(items.length, 4);
-      const names = new Set<string>();
-      for (const [i, item] of items.entries()) {
-        assert.ok(item.kind === 'weapon');
-        assert.equal(item.id, pledge);
-        assert.equal(item.name, FOUNDRY_MODELS[pledge][Math.floor(item.variant / 2)]);
-        assert.equal(item.variant % 2, i % 2);
-        if (i % 2) assert.equal(item.name, items[i - 1]!.name);
-        names.add(item.name);
-        frames.add(item.variant);
-      }
-      assert.equal(names.size, 2);
-      pairs.add([...names].sort().join('/'));
-    }
-    assert.equal(pairs.size, 10);
-    assert.equal(frames.size, 10);
   }
 });
 

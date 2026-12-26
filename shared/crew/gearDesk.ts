@@ -4,7 +4,7 @@ import type { Cargo } from './cargo.ts';
 import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
 import { type Mastery, masteryOf, raiseMastery } from './mastery.ts';
 import { roll } from './recruitIdentity.ts';
-import { aboard, type RecruitFaction, type Roster } from './recruitRoster.ts';
+import { aboard, armory, type RecruitFaction, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { starfarerRecord, type Starfarer } from './starfarer.ts';
 import { suppliesOf, type Supplies, utilities, type Utility } from './supplies.ts';
@@ -40,9 +40,6 @@ export interface GearBoard {
 /** The lines a gun's history keeps, the newest first: every one it changed hands would fill the crew's file. */
 const HISTORY_MOST = 20;
 export const stale = 'The crew’s gear changed. Review it and choose again.';
-
-/** A loan's gun goes back to the faction with them, so it is no one else's to carry. */
-const armory = ({ guns }: Roster) => guns.filter((gun) => gun['lost'] === false && !gun['loan']);
 
 /** The rarest first, then the highest level. A gun keeps its place whoever carries it. */
 const rankOf = ({ weapon }: CrewGun) => (weapon ? weapon.tier * 1000 + weapon.level * 11 + (weapon.plus ?? 0) : 0);

@@ -75,7 +75,8 @@ export function mustered(crew: Roster, now: number): Muster | null {
         ? {
             foundry: faction,
             variant: held['type'] as number,
-            ...(weapon ? fittedGun(weapon) : { sight: 0 }),
+            // Even an unreadable old roll is an issued serial, so it gets no practice sight.
+            ...(weapon ? fittedGun(weapon) : { sight: 0, tuning: {} }),
             ...(perks?.length && { perks }),
           }
         : null;

@@ -13,6 +13,7 @@ import { fieldNameplate } from '../mission/arms/hud.ts';
 import { fieldCell, drawFieldStrip, fieldPen, stripWidth, gearPlate } from '../mission/scene/gear.ts';
 import { C, painter, type Signal } from '../mission/arms/painter.ts';
 import type { Person } from '../gpu/raumData.ts';
+import { shopDoor, shopDesk, shopWidth, shopLane, counterLane } from '../gpu/marketPlan.ts';
 import type { CourtGuide, CourtPoint } from './courtGuide.ts';
 import type { HomeFrame } from './homeInput.ts';
 import { courtLayout, courtStrip, destinations, type CityHud } from './courtDirectory.ts';
@@ -107,17 +108,9 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
   label(ctx, 'CITY DIRECTORY', x + 50 * unit, y + 24 * unit, 22 * unit, paper, 174 * unit, 'Barlow');
   label(ctx, 'RAUM  /  SOL COURT', close.x - 9 * unit, y + 24 * unit, 10 * unit, muted, b - 264 * unit, 'DM', 'right');
   label(ctx, '×', close.x + close.w / 2, y + 23 * unit, 25 * unit, paper, 24 * unit, 'Space', 'center');
-  list.forEach(({ target, x: rowX, y: rowY, w: rowWidth, h: rowHeight }, i) => {
-    if (i % 5 === 0) {
-      label(
-        ctx,
-        i === 0 ? 'MARKETS  /  SQUARE' : 'FACTIONS  /  LOOKOUT',
-        rowX + 4 * unit,
-        y + 59 * unit,
-        10 * unit,
-        amber,
-        rowWidth - 8 * unit,
-      );
+  list.forEach(({ target, heading, x: rowX, y: rowY, w: rowWidth, h: rowHeight }, i) => {
+    if (heading) {
+      label(ctx, heading, rowX + 4 * unit, y + 59 * unit, 10 * unit, amber, rowWidth - 8 * unit);
     }
     const focused = i === city.cursor,
       active = target === city.target;
@@ -169,6 +162,16 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
 function area(guide: CourtGuide, player: CourtPoint, district: number) {
   if (district === 4) {
     if (Math.abs(player.x) < 5.5 && player.z >= 16) return { title: 'Arrivals', target: -1 };
+    const depth = Math.abs(player.x) - shopDesk;
+    if (depth >= shopDoor && depth <= 0) {
+      // The workshop north of Pawn has no speaker or trade prompt.
+      if (player.x > 0 && Math.abs(player.z + shopLane) < shopWidth) return { title: 'Sorting Floor', target: -1 };
+      for (let i = 6; i < destinations.length; i++) {
+        const goal = guide.goal(i);
+        if (goal && goal.x * player.x > 0 && Math.abs(player.z - counterLane(i - 6)) < shopWidth)
+          return destinations[i]!;
+      }
+    }
     for (let i = 6; i < destinations.length; i++) {
       const goal = guide.goal(i);
       if (goal && Math.hypot(goal.x - player.x, goal.z - player.z) < 5)

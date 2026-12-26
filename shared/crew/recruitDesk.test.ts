@@ -208,11 +208,19 @@ test('a full armory protects hire payments and candidates while allowing tempora
   const board = pledge();
   show({ kind: 'hire', id: board.candidates[0]!.id, revision: board.revision });
   const crew = saved();
-  while (crew.guns.length < GUNS_MOST) storeGun(crew, 0, 'Spare.');
+  while (crew.guns.length < GUNS_MOST - 1) storeGun(crew, 0, 'Spare.');
   crew.soldiers[0]!.recoveryUntil = midnight + day;
   crew.offers = crew.replacements = 1;
   data.set(primary, JSON.stringify(crew));
+  const available = show();
+  assert.equal(available.armoryFull, undefined);
+  storeGun(crew, 0, 'Last slot.');
+  data.set(primary, JSON.stringify(crew));
   const list = show();
+  assert.equal(list.armoryFull, true);
+  assert.deepEqual(list.candidates, available.candidates);
+  assert.notEqual(list.revision, available.revision);
+  assert.throws(() => show({ kind: 'hire', id: list.candidates[0]!.id, revision: available.revision }), /changed/);
   for (const mode of ['credits', 'offer', 'replacement'] as const)
     assert.throws(
       () => show({ kind: 'hire', id: list.candidates[0]!.id, revision: list.revision, mode }),

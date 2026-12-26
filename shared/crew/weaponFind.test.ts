@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { countCargo, yieldFor } from './cargo.ts';
 import { gunRecord } from './marketWeapon.ts';
 import { factions } from './portrait.ts';
-import { newRoster, type PersonalMarket, storeGun } from './recruitRoster.ts';
+import { armory, newRoster, type PersonalMarket, storeGun, storePurchases } from './recruitRoster.ts';
 import { findOdds, GUNS_MOST, storeFind } from './weaponFind.ts';
 
 const crewOf = (faction: (typeof factions)[number], seed = 7) => ({ ...newRoster('Mariner'), faction, seed });
@@ -78,13 +78,13 @@ test('the free guns nobody carries make room for a find before any other find do
   // The free ones come in after the finds, so it is not their place in the armory that lets them go first.
   for (let mission = 0; mission < 201; mission++)
     storeGun(crew, 1, 'Recovered on Relay.', { found: { rarity: mission % 2, perks: [] } });
-  while (crew.guns.length <= GUNS_MOST) issued();
+  while (armory(crew).length <= GUNS_MOST) issued();
   const finds = crew.guns.filter((gun) => gun['standard'] === false);
   storeFind(crew, { id: 'late', place: 'Relay' }, 1);
-  assert.equal(crew.guns.length, GUNS_MOST);
+  assert.equal(armory(crew).length, GUNS_MOST);
   assert.equal(finds.length, 201);
   assert.ok([...finds, carried, lent, levelled].every((gun) => crew.guns.includes(gun)));
-  assert.equal(crew.guns.filter((gun) => gun['standard'] === true).length, 98, 'two more than there was room for');
+  assert.equal(armory(crew).filter((gun) => gun['standard'] === true).length, 98, 'two more than there was room for');
 });
 
 test('full armory protects purchased and trained serials and recycles an excess drop for its full yield', () => {
@@ -102,4 +102,44 @@ test('full armory protects purchased and trained serials and recycles an excess 
   assert.equal(drop.converted, true);
   assert.deepEqual(drop.recycled, [drop.tier]);
   for (const [item, count] of yieldFor(drop.tier)) assert.equal(countCargo(crew, item), count);
+});
+
+test('an emergency loan and a lost serial never cost a permanent slot or yield salvage', () => {
+  const crew = crewOf('Jovian');
+  storeGun(crew, 0, 'Left behind.');
+  const lost = crew.guns[0]!;
+  lost['lost'] = true;
+  storeGun(crew, 0, 'Temporary duty.', { loanTo: 'relief' });
+  const loan = crew.guns[1]!;
+  while (armory(crew).length < GUNS_MOST - 1) storeGun(crew, 0, 'Free issue.');
+  const first = storeFind(crew, { id: 'first', place: 'Relay' }, 1);
+  assert.equal(first.recycled, undefined);
+  assert.equal(armory(crew).length, GUNS_MOST);
+  const next = storeFind(crew, { id: 'second', place: 'Relay' }, 4);
+  assert.deepEqual(next.recycled, [0]);
+  assert.equal(countCargo(crew, 'material'), 2);
+  assert.ok(crew.guns.includes(lost) && crew.guns.includes(loan));
+  assert.equal(armory(crew).length, GUNS_MOST);
+});
+
+test('a find before the first save reserves paid serials and leaves unreadable legacy rolls intact', () => {
+  const crew: ReturnType<typeof newRoster> = crewOf('Dorset');
+  crew.market = {
+    version: 1,
+    patches: 0,
+    outfits: [],
+    glyphs: [],
+    lastPurchase: 0,
+    weapons: [{ foundry: 'Dorset', variant: 9 }],
+  };
+  storeGun(crew, 0, 'Imported.');
+  const imported = crew.guns[0]!;
+  delete imported['rarity'];
+  while (crew.guns.length < GUNS_MOST - 1) storeGun(crew, 0, 'Free issue.');
+  const find = storeFind(crew, { id: 'first', place: 'Relay' }, 1);
+  storePurchases(crew);
+  assert.ok(crew.guns.includes(imported));
+  assert.deepEqual(find.recycled, [0]);
+  assert.equal(armory(crew).length, GUNS_MOST);
+  assert.equal(crew.market.weapons[0]!.gun, crew.guns.at(-1)!.id);
 });

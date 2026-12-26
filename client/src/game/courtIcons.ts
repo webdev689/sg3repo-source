@@ -50,42 +50,6 @@ function chart({ box, dot, line, bevel }: Painter) {
   box(17, 4, 2, 2, C.hot);
 }
 
-// The Armory's shell-over-anvil sign, with a copper jacket and a stepped steel foot.
-function armory({ box, dot, bevel }: Painter) {
-  bevel(9, 0, 7, 13, 3, C.ink, C.amber);
-  box(11, 2, 3, 4, '#d27845');
-  box(11, 3, 1, 3, '#ffbf78');
-  box(10, 6, 5, 1, '#693d26');
-  box(10, 7, 5, 4, C.gold);
-  box(11, 7, 1, 4, C.hot);
-  box(14, 7, 1, 4, C.amber);
-  for (const x of [5, 17]) {
-    box(x, 6, 2, 5, C.ink);
-    box(x, 7, 1, 3, C.amber);
-    dot(x, 6, C.gold);
-  }
-  bevel(3, 18, 18, 5, 2, C.ink, C.steel);
-  box(5, 19, 14, 1, C.blue);
-  box(6, 20, 11, 1, C.lip);
-  box(5, 21, 4, 1, C.amber);
-  box(15, 21, 4, 1, C.amber);
-  for (let i = 0; i < 6; i++) {
-    box(1 + i, 12 + i, 21 - i * 2, 1, C.ink);
-    box(2 + i, 12 + i, 19 - i * 2, 1, i < 2 ? C.blue : C.lip);
-    box(5 + i, 12 + i, 3, 1, C.steel);
-    dot(2 + i, 12 + i, C.cloud);
-  }
-  box(7, 10, 16, 4, C.ink);
-  box(8, 11, 14, 1, C.ice);
-  box(8, 12, 14, 1, '#8397ab');
-  box(1, 11, 6, 1, C.ink);
-  box(2, 12, 5, 1, C.ice);
-  box(9, 14, 10, 1, C.steel);
-  box(10, 14, 4, 1, C.gold);
-  box(8, 18, 8, 1, C.steel);
-  box(9, 18, 2, 1, C.lip);
-}
-
 // The pawnbroker's brass balance and pair of suspended trays.
 function balance({ box, bevel, line, dot }: Painter) {
   bevel(5, 18, 14, 5, 2, C.ink, C.amber);
@@ -192,8 +156,7 @@ export const cityItem = (target: number): ItemArt | undefined => wares[counters[
 
 export function citySymbol(pen: Painter, target: number) {
   const shop = counters[target - 6];
-  if (shop === 'armory') armory(pen);
-  else if (shop === 'tailor') balance(pen);
+  if (shop === 'tailor') balance(pen);
   else if (shop === 'black') locker(pen);
   else if (target === 4) memorial(pen);
   else if (target === 5) binoculars(pen);

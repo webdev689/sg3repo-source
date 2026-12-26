@@ -130,6 +130,12 @@ test('in-flight swaps credit the deployed copy, cap the shot bonus and skip stal
     crew().guns.map((gun) => gun.xp),
     [200, 0],
   );
+  // Older saves can keep a tombstone instead of removing the lost serial.
+  have(({ guns }) => guns.push({ ...guns[0]!, id: 'gz', lost: true, xp: 0 }));
+  const before = crew();
+  fly([sortie('legacy lost', [sent(lead!, { gun: 'gz', shots: 90 })])]);
+  assert.deepEqual(crew().mastery, before.mastery);
+  assert.deepEqual(crew().guns, before.guns);
 });
 
 test('a tracked starter left in the field cannot destroy the serial assigned aboard in the meantime', () => {

@@ -80,7 +80,7 @@ test('Black Market sells the exact inspected serial roll, attachment grade and s
   assert.equal(shop('black', marketDay).items[0]!.remaining, 1);
 });
 
-test('both weapon counters reserve space for paid legacy handguns before spending funds or claiming stock', () => {
+test('Black Market purchases reserve space for paid legacy handguns before spending funds or claiming stock', () => {
   const { saved, shop, arrange, buy } = setup();
   buy('convenience', 'reserve/sling');
   arrange((crew) => {
@@ -88,17 +88,29 @@ test('both weapon counters reserve space for paid legacy handguns before spendin
     crew.market!.weapons.push({ foundry: 'Jovian', variant: 9 });
   });
   const before = saved();
-  for (const id of ['armory', 'black'] as const) {
-    const offer = shop(id).items[0]!;
+  assert.equal(shop('black').armoryFull, true);
+  for (const offer of shop('black').items.filter(({ item }) => item.kind === 'weapon')) {
     assert.equal(offer.owned, 0);
-    assert.throws(() => buy(id, marketKey(offer.item)), /room in the armory/);
+    assert.throws(() => buy('black', marketKey(offer.item)), /room in the armory/);
     assert.deepEqual(saved(), before);
   }
+  assert.equal(shop('tailor').armoryFull, undefined);
   buy('tailor', 'material/material');
   const after = saved();
   assert.equal(after.guns.length, GUNS_MOST);
   assert.equal(after.market!.weapons[0]!.gun, after.guns.at(-1)!.id);
   assert.equal(shop('black').items[0]!.remaining, 1);
+  const full = shop('black');
+  arrange((crew) => {
+    crew.guns.shift();
+  });
+  const available = shop('black');
+  assert.deepEqual(available.items, full.items);
+  assert.equal(available.armoryFull, undefined);
+  assert.notEqual(available.revision, full.revision);
+  const key = marketKey(full.items[0]!.item);
+  assert.throws(() => shop('black', 0, { key, revision: full.revision }), /changed/);
+  assert.equal(buy('black', key).armoryFull, true);
 });
 
 test('Pawn sells limited lots, tracks each exchange separately and resets with the next UTC day', () => {

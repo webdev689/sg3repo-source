@@ -47,9 +47,7 @@ export function envoyStage(data: EnvoyMenu) {
   const mark = shop ? marketMark(shop) : factionGlyph(factions[data.index]!);
   const address = shop ? 'High Market' : ward.name;
   const name = shop ? marketNames[shop] : ward.faction;
-  const job = shop
-    ? { armory: 'Quartermaster', black: 'Arms dealer', convenience: 'Outfitter', tailor: 'Pawnbroker' }[shop]
-    : 'Faction envoy';
+  const job = shop ? { black: 'Arms dealer', convenience: 'Outfitter', tailor: 'Pawnbroker' }[shop] : 'Faction envoy';
   return `<aside class="evScene">
   <div class="evPlace">${location} Sol Court <i></i> ${address}</div>
   <div class="evSpeaker"><div class="evLabel"><i></i>${job}</div><h1 id="envoyName">${text(data.name)}</h1>
@@ -116,7 +114,13 @@ function actions(board: RecruitBoard, person: RecruitCandidate) {
   const free = board.replacements ? 'Replacement' : board.offers ? 'Free offer' : '';
   const short = !free && board.credits < person.price;
   const keep = board.pinned === person.id;
-  const reason = full ? 'No open berths' : short ? 'Not enough Credits' : '';
+  const reason = full
+    ? 'No open berths'
+    : board.armoryFull
+      ? 'Armory full · Dismantle a spare first'
+      : short
+        ? 'Not enough Credits'
+        : '';
   return `<button type="button" id="evPin" aria-pressed="${keep}" title="Keep one applicant when the recruits refresh">${pin}${keep ? 'Unpin' : 'Pin'}</button>
  ${reason ? `<p class="evWarning">${reason}</p>` : ''}
  <button type="button" class="evPrimary" id="evHire" aria-haspopup="dialog" ${reason ? 'disabled' : ''}>${plus} Recruit <span>${free || coin + person.price}</span></button>`;
@@ -166,7 +170,7 @@ export function refreshConfirmation(board: RecruitBoard) {
 }
 
 export function confirmation(board: RecruitBoard, person: RecruitCandidate) {
-  if (board.pledge !== board.faction || board.active >= board.berths) return '';
+  if (board.pledge !== board.faction || board.active >= board.berths || board.armoryFull) return '';
   const pay = (mode: RecruitPayment, label: string, disabled = false) =>
     `<button type="button" data-pay="${mode}" ${disabled ? 'disabled' : ''}>${label}</button>`;
   const name = districts[factions.indexOf(board.faction)]!.faction;

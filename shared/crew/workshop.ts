@@ -18,10 +18,9 @@ import {
 import { boardOf, stale } from './gearDesk.ts';
 import { gunLevels, gunRecord, gunXp, type MarketWeapon } from './marketWeapon.ts';
 import { roll } from './recruitIdentity.ts';
-import { storeGun, type Roster } from './recruitRoster.ts';
+import { requireGunSpace, storeGun, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crewRow as row } from './starfarer.ts';
-import { GUNS_MOST } from './weaponFind.ts';
 import { compatible, rollTraits } from './weaponKit.ts';
 
 export { yieldFor };
@@ -34,7 +33,8 @@ export function awardGun(
   history: string,
   archetype?: Archetype,
 ) {
-  if (!crew.faction || crew.guns.length >= GUNS_MOST) throw Error('Make room in the armory first.');
+  if (!crew.faction) throw Error('Choose a faction before arming a crew.');
+  requireGunSpace(crew);
   const options = archetypesFor(variant);
   const rate = archetype ?? options[Math.floor(roll(seed, 'rate') * options.length)]!;
   if (!options.includes(rate)) throw Error('Unsupported fire rate.');

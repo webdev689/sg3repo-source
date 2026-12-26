@@ -6,6 +6,7 @@ import { archetypesFor, FOUNDRY_MODELS, variantFor } from '../armory.ts';
 import { factions as factionKeys } from './portrait.ts';
 import { lootName, lootTier } from '../loot.ts';
 import {
+  counters,
   fieldFrag,
   marketNames,
   type MarketCollection,
@@ -42,25 +43,9 @@ function cosmetics(day: number, collection: MarketCollection): MarketItem[] {
   ];
 }
 
-function armory(day: number, collection: MarketCollection): MarketItem[] {
-  const maker = collection.pledge;
-  if (!maker || !factionKeys.includes(maker)) return [];
-  const models = FOUNDRY_MODELS[maker];
-  // Every pair comes up once over ten UTC days.
-  const count = models.length;
-  const gap = 1 + (Math.floor(day / count) % 2);
-  const first = (day * 2 * gap) % count;
-  const items: MarketItem[] = [];
-  for (const slot of [first, (first + gap) % count]) {
-    for (const bit of [0, 1]) items.push({ kind: 'weapon', id: maker, name: models[slot]!, variant: slot * 2 + bit });
-  }
-  return items;
-}
-
 function black(day: number, { pledge }: MarketCollection): MarketItem[] {
   const items: MarketItem[] = [];
-  // Alternate foundry models independent of the Armory. Project the precise tier and
-  // firing mode that the vendor will issue, even after a reload or a change of host.
+  // Project the precise tier and firing mode the vendor will issue even after a reload or host change.
   if (pledge && factionKeys.includes(pledge)) {
     const models = FOUNDRY_MODELS[pledge];
     for (const offset of [1, 3]) {
@@ -124,18 +109,18 @@ export function stockFor(id: MarketId, timeMs: number, collection: MarketCollect
   if (!Number.isFinite(timeMs) || timeMs < 0) throw new RangeError('Expected UTC milliseconds since the Unix epoch');
   const day = Math.floor(timeMs / marketDay);
   // Stable ids keep the existing walkable stalls, saves and network commands in place.
-  const items = { convenience: market, black, armory, tailor: pawn }[id](day, collection);
+  if (!counters.includes(id)) throw new RangeError('Choose a Sol Court vendor.');
+  const items = { black, convenience: market, tailor: pawn }[id](day, collection);
   return {
     id,
     name: marketNames[id],
     items,
-    resetsAt: id === 'armory' && !collection.pledge ? null : (day + 1) * marketDay,
+    resetsAt: (day + 1) * marketDay,
   };
 }
 
 // Keep the scene's greeting and any subsequent change of stock in sync with the active rack.
 export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): string {
-  const first = items[0];
   switch (id) {
     case 'black': {
       const skin = items.find((item) => item.kind === 'skin');
@@ -146,18 +131,6 @@ export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): stri
     }
     case 'convenience':
       return `Supplies for the crew, and today’s outfit is ${items.find((item) => item.kind === 'outfit')?.name ?? 'on display'}.`;
-    case 'armory': {
-      if (first?.kind !== 'weapon') return 'I keep a separate rack for each foundry. Let me check your manifest.';
-      const other = items[2];
-      return (
-        'Here’s the ' +
-        first.id +
-        ' shipment: the ' +
-        first.name +
-        (other ? ' and the ' + other.name : '') +
-        ', in both variants.'
-      );
-    }
     case 'tailor':
       return 'I pay Credits for salvage. Rare finds earn Shards too.';
   }

@@ -7,6 +7,7 @@ import { ART } from '../platform/art.ts';
 import { promenade } from './courtPromenade.ts';
 import { terracePlants } from './districtGardens.ts';
 import { DistrictMesh } from './districtMesh.ts';
+import { shopDesk, shopDoor } from './marketPlan.ts';
 import { marketFront } from './marketFronts.ts';
 import { residentFrame, sprites } from './raumCards.ts';
 import type { City } from './raumData.ts';
@@ -158,7 +159,7 @@ test('the greenhouse, dispensary and waterfront fit vines to the rails and keep 
     const anchor = y + h;
     if (z > 30) assert.ok(Math.abs(anchor - 7.28) < 1e-6 || Math.abs(anchor - 10.58) < 1e-6);
     else if (x < -18) assert.ok(Math.abs(anchor - 0.59) < 1e-6);
-    else assert.ok(Math.abs(x + 14.955) < 1e-6);
+    else assert.ok(Math.abs(x + shopDesk + shopDoor + 0.36 - 1.045) < 1e-6);
   }
 });
 

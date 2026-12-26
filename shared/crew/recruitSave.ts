@@ -102,8 +102,7 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
   const seen = new Set<string>();
   for (const item of weapons) {
     check(row(item) && factions.includes(item.foundry) && !invalidCount(item.variant, 9));
-    // The original public Armory sold frame 1 across foundries. Keep old receipts readable.
-    // The current rack and the order check both use the actual pledge, never a receipt.
+    // Legacy crews could buy frame 1 across foundries. Honor those records independently of current stock.
     check(item.foundry === crew.faction || item.variant === 1);
     const key = item.foundry + '/' + item.variant;
     check(!seen.has(key));

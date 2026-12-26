@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
-import { addCargo, type ItemKey } from '../../../shared/crew/cargo.ts';
+import { addCargo, moveCargo, type ItemKey } from '../../../shared/crew/cargo.ts';
 import { boardOf } from '../../../shared/crew/gearDesk.ts';
 import { newRoster, pledge } from '../../../shared/crew/recruitRoster.ts';
 import { awardGun } from '../../../shared/crew/workshop.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { workshopPanel, type Bench } from './workshopPanel.ts';
+import { gridTarget } from './workshopDesk.ts';
 
 const maker = (name: Foundry) => ({ arms: [...FOUNDRY_MODELS[name]], intrinsic: '', rule: '', tech: '' });
 const book: Catalog = {
@@ -128,4 +129,55 @@ test('the fifth overcharge attempt is guaranteed and +10 has no further purchase
   assert.match(capped, /Overcharge · \+10 \/ 10/);
   assert.match(capped, /All upgrades complete/);
   assert.doesNotMatch(capped, /data-wk="(?:upgrade|push)"|\+11|undefined|NaN/);
+});
+
+test('the keyboard can reach every vessel and pack cell without wrapping at the edges', () => {
+  for (const [hold, width, size] of [
+    ['vessel', 8, 64],
+    ['crew', 6, 12],
+  ] as const) {
+    for (let cell = 0; cell < size; cell++) {
+      const a = { hold, cell };
+      const start = cell - (cell % width);
+      assert.equal(gridTarget(a, 'Home'), start);
+      assert.equal(gridTarget(a, 'End'), start + width - 1);
+      assert.equal(gridTarget(a, 'Home', true), 0);
+      assert.equal(gridTarget(a, 'End', true), size - 1);
+      assert.equal(gridTarget(a, 'ArrowLeft'), cell % width === 0 ? cell : cell - 1);
+      assert.equal(gridTarget(a, 'ArrowRight'), (cell + 1) % width === 0 ? cell : cell + 1);
+      assert.equal(gridTarget(a, 'ArrowUp'), cell < width ? cell : cell - width);
+      assert.equal(gridTarget(a, 'ArrowDown'), cell + width >= size ? cell : cell + width);
+      assert.equal(gridTarget(a, 'Tab'), undefined);
+    }
+  }
+});
+
+test('empty mounts, an identical fit and a finish already applied never claim a preview', () => {
+  const { crew, starter, show, pick } = fixture();
+  Object.assign(starter, { attachments: { sight: { item: 'dot', tier: 2 } }, skin: 'solar' });
+  addCargo(crew, 'dot', 2, 1);
+  addCargo(crew, 'solar', 0, 1);
+  assert.doesNotMatch(show({ slot: 'under' }), /Preview ·/);
+  const same = show({ picked: pick('dot') });
+  assert.match(same, /data-wk="fit"[^>]* disabled>Fitted/);
+  assert.doesNotMatch(same, /Preview ·/);
+  const solar = show({ picked: pick('solar') });
+  assert.match(solar, /data-wk="skin"[^>]* disabled/);
+  assert.doesNotMatch(solar, /Finish preview/);
+  assert.match(show({ pane: 'weapon', slot: 'sight' }), /wkMobilePick[\s\S]*?data-wk="remove"[\s\S]*?wkIdentity/);
+});
+
+test('a packed sight needs storing first, and dismantling names each recovered fitting and its grade', () => {
+  const { crew, spare, show, pick } = fixture();
+  const stored = crew.guns.find((entry) => entry.id === spare)!;
+  Object.assign(stored, { attachments: { sight: { item: 'scope', tier: 4 }, mag: { item: 'light', tier: 2 } } });
+  addCargo(crew, 'optic', 0, 1);
+  const stack = { hold: crew.soldiers[0]!.id, cell: 0 };
+  moveCargo(crew, pick('optic'), stack);
+  const packed = show({ gun: spare, picked: stack });
+  assert.match(packed, /Store before fitting/);
+  assert.doesNotMatch(packed, /Replaces|Preview ·|data-wk="fit"/);
+  assert.doesNotMatch(show({ gun: spare, slot: 'sight' }), /class="wkMatch"/);
+  const warning = show({ gun: spare, confirm: 'dismantle' });
+  assert.match(warning, /id="wkTerms">[^<]*Isotope Long Range, Rare Light Mag/);
 });

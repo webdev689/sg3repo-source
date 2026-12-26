@@ -69,7 +69,7 @@ export const workshopStyle = `
 #envoy #wk .wkPack{margin:1em 0 .55em}
 #envoy #wk .wkPack select{padding:.25em;min-height:2.15em}
 #envoy #wk .wkVeil{position:absolute;inset:0;display:grid;place-items:center;background:#050c18cf;z-index:4}
-#envoy #wk .wkVeil section{width:min(92vw,32em);background:#14273a;border:1px solid #667e93;box-shadow:0 1em 3em #0009;padding:1.6em}
+#envoy #wk .wkVeil section{max-height:90dvh;overflow:auto;overscroll-behavior:contain;width:min(92vw,32em);background:#14273a;border:1px solid #667e93;box-shadow:0 1em 3em #0009;padding:1.6em}
 #envoy #wk .wkVeil h2{font-size:1.85em;color:var(--gold)}
 #envoy #wk .wkVeil p{margin:1em 0;color:var(--text)}
 #envoy #wk .wkBtns{justify-content:end;gap:.4em}
@@ -127,7 +127,9 @@ export const workshopStyle = `
 #envoy #wk .wkStock{scroll-padding-block-start:9em}
 #envoy #wk .wkStock .wkPick{position:sticky;top:-.25em;z-index:2;box-shadow:0 -.9em #0c1826,0 .4em #0c1826}
 #envoy #wk .wkStock .wkGrid{padding:.16em}
-#envoy #wk .wkGrid button:focus-visible{outline-offset:0}
+#envoy #wk .wkGrid button:focus-visible{outline:2px solid var(--ice);outline-offset:0}
+#envoy #wk .wkGrid button[aria-pressed=true]:focus-visible{box-shadow:inset 0 0 0 2px var(--gold)}
+#envoy #wk :is(select,summary):focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
 @media(max-width:980px),(max-height:570px){
  #envoy #wk .wkMain{grid-template-columns:16% 47% 37%}
  #envoy #wk .wkRack b{font-size:1.12em}
