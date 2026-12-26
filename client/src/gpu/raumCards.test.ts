@@ -4,9 +4,177 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { ART } from '../platform/art.ts';
+import { promenade } from './courtPromenade.ts';
+import { terracePlants } from './districtGardens.ts';
+import { DistrictMesh } from './districtMesh.ts';
+import { marketFront } from './marketFronts.ts';
 import { residentFrame, sprites } from './raumCards.ts';
 import type { City } from './raumData.ts';
 import { lens } from './raumPath.ts';
+import { courtSun } from './raumShaders.ts';
+
+function bed(name: string) {
+  const city = {
+    flora: [[1, 0.5, -3, 0.78, 1, name]],
+    tex: { [name]: [310, 640, 48, 48] },
+    movers: [],
+    glows: [],
+    people: [],
+  } as unknown as City;
+  const draw = sprites(city, 1, 1);
+  return (t: number, side = false) => {
+    const view = side ? lens([6, 1, -3], -Math.PI / 2, 0, 0, 1) : lens([1, 1, 2], 0, 0, 0, 1);
+    const { data, cut, solid, shadow } = draw(view, t, new Map(), '');
+    assert.equal(cut, 6);
+    assert.equal(solid, 6);
+    assert.equal(data[11], 23);
+    assert.equal(data[9], 310 / 2048);
+    assert.equal(data[10], 688 / 2048);
+    return data.slice(0, shadow * 12);
+  };
+}
+
+function edge(points: Float32Array, top: boolean, shadow = false) {
+  const a = (shadow ? 6 * 12 : 0) + (top ? 24 : 0);
+  const b = a + (top ? 24 : 12);
+  return [0, 1, 2].map((j) => (points[a + j]! + points[b + j]!) / 2);
+}
+
+test('the light and gust follow each plant from the soil or the hanging rail to its free tips', () => {
+  for (const name of ['fern', 'leaf', 'palm', 'mallow', 'amber', 'trailing', 'copper']) {
+    const draw = bed(name + '.0');
+    const hanging = name === 'trailing';
+    const atRest = draw(80);
+    for (const points of [atRest, draw(80.5), draw(81, true)]) {
+      const [x, y, z] = edge(points, hanging);
+      assert.ok(Math.abs(x! - 1) < 1e-6 && Math.abs(z! + 3) < 1e-6);
+      assert.equal(y, hanging ? 1.5 : 0.5);
+      assert.equal(points[6]! < points[30]!, !hanging);
+    }
+    assert.notDeepEqual(edge(atRest, !hanging), edge(draw(81), !hanging));
+    assert.deepEqual(atRest, draw(80));
+  }
+});
+
+test('fallen leaves keep their pavement coordinates from both sides of a bed and fruit stays still on display', () => {
+  const leaves = bed('litter.1');
+  const fruit = bed('fruit.0');
+  const flat = leaves(72);
+  for (let i = 1; i < flat.length; i += 12) assert.equal(flat[i], 0.5);
+  assert.deepEqual(flat, leaves(74, true));
+  assert.deepEqual(fruit(72), fruit(74));
+});
+
+test('turning the camera turns the cutout without turning the lighting direction or changing its tint', () => {
+  for (const name of ['fern', 'leaf', 'palm', 'mallow', 'amber', 'fruit', 'trailing', 'copper']) {
+    const draw = bed(name + '.0');
+    const front = draw(76),
+      side = draw(76, true);
+    assert.notDeepEqual(front.slice(0, 3), side.slice(0, 3));
+    for (let i = 0; i < 6 * 12; i += 12) {
+      assert.deepEqual(front.slice(i + 3, i + 9), side.slice(i + 3, i + 9));
+      assert.ok(Math.abs(Math.hypot(...front.slice(i + 3, i + 6)) - 1) < 1e-6);
+    }
+  }
+});
+
+function plants(flora: City['flora'], tex: City['tex']) {
+  const city = { flora, tex, movers: [], glows: [], people: [] } as unknown as City;
+  const draw = sprites(city, 1, 1);
+  return (t: number, side = false, steady = false) => {
+    const view = side ? lens([10, 2, 0], -Math.PI / 2, 0, 0, 1) : lens([0, 2, 10], 0, 0, 0, 1);
+    const { data, cut, solid, shadow } = draw(view, t, new Map(), '', [], 16 / 9, 0, undefined, steady);
+    assert.equal(cut, solid);
+    return data.slice(0, shadow * 12);
+  };
+}
+
+test('a full copper crown bends above a fixed trunk and takes its exact atlas seam into the sun projection', () => {
+  const draw = plants([[0, 0.53, 0, 4.604, 4.17, 'copper.0']], { 'copper.0': [813, 1314, 212, 192] });
+  const first = draw(69),
+    second = draw(70.6);
+  assert.equal(first.length, 4 * 72);
+  assert.deepEqual(first.slice(0, 72), second.slice(0, 72));
+  assert.notDeepEqual(first.slice(72, 144), second.slice(72, 144));
+  assert.deepEqual(draw(72, false, true), draw(74, false, true));
+  for (const points of [first, second, draw(74, true)]) {
+    for (const start of [0, 144]) {
+      const vertex = (i: number) => points.slice(start + 12 * i, start + 12 * (i + 1));
+      assert.deepEqual(vertex(4), vertex(6));
+      assert.deepEqual(vertex(2), vertex(7));
+      assert.ok(Number.isInteger(vertex(4)[10]! * 2048));
+    }
+    for (const start of [0, 72]) {
+      const body = edge(points.subarray(start), true);
+      const projected = edge(points.subarray(start + 144), true);
+      const height = (body[1]! - projected[1]!) / courtSun[1];
+      for (const i of [0, 2] as const) assert.ok(Math.abs(body[i]! - height * courtSun[i] - projected[i]!) < 1e-6);
+    }
+  }
+});
+
+test('rail vines keep both upper corners attached while their lower tips flex along the support', () => {
+  const draw = plants([[0, 1, 0, 0.56, 1.75, 'trailing.0', 0.24]], { 'trailing.0': [750, 1510, 42, 86] });
+  const first = draw(64),
+    second = draw(65.3, true);
+  assert.equal(first.length, 144);
+  assert.deepEqual(first, draw(64, true));
+  assert.deepEqual(first.slice(96, 132), second.slice(96, 132));
+  assert.notDeepEqual(first.slice(0, 24), second.slice(0, 24));
+  for (const points of [first, second]) {
+    assert.deepEqual(points.slice(48, 60), points.slice(72, 84));
+    assert.deepEqual(points.slice(24, 36), points.slice(84, 96));
+    for (let i = 0; i < points.length; i += 12)
+      assert.ok(Math.abs(points[i]! * Math.sin(0.24) - points[i + 2]! * Math.cos(0.24)) < 1e-6);
+  }
+  const original = plants(
+    [
+      [0, 1, 0, 0.5, 0.6, 'trailing.0'],
+      [0.01, 1.1, 0.43, 0.5, 0.5, 'trailing.1'],
+    ],
+    { 'trailing.0': [750, 1510, 42, 86], 'trailing.1': [796, 1510, 42, 86] },
+  );
+  assert.deepEqual(original(64), original(64, true));
+});
+
+test('the greenhouse, dispensary and waterfront fit vines to the rails and keep low orchard growth inside the seat', () => {
+  const city = { movers: [], flora: [], blocks: [], lights: [], tex: {}, glows: [] } as unknown as City;
+  const mesh = new DistrictMesh(city, 2, () => [0, 0, 1, 1]);
+  terracePlants(city, mesh);
+  const [centreX, , centreZ] = mesh.world(5.13, 0, 33.34);
+  const orchard = city.flora.filter(([x, , z]) => Math.hypot(x - centreX, z - centreZ) < 1.5);
+  assert.equal(orchard.length, 10);
+  for (const [x, y, z, w] of orchard) {
+    assert.ok(y <= 0.87 && y >= 0.85);
+    assert.ok(Math.hypot(x - centreX, z - centreZ) + w / 2 < 0.99);
+  }
+  promenade(city, mesh, 2, { trim: '#eeeeee', light: '#ffcc55' });
+  marketFront(city, new DistrictMesh(city, 1, () => [0, 0, 1, 1], true), 'convenience');
+  const vines = city.flora.filter((row) => row[5].startsWith('trailing.'));
+  assert.equal(vines.length, 60);
+  for (const [x, y, z, w, h, , angle] of vines) {
+    assert.ok(Number.isFinite(angle));
+    assert.ok(w < h && y > 0);
+    const anchor = y + h;
+    if (z > 30) assert.ok(Math.abs(anchor - 7.28) < 1e-6 || Math.abs(anchor - 10.58) < 1e-6);
+    else if (x < -18) assert.ok(Math.abs(anchor - 0.59) < 1e-6);
+    else assert.ok(Math.abs(x + 14.955) < 1e-6);
+  }
+});
+
+test('both ends of a copper tree project onto the pavement along Sol Court’s sun as the crown moves', () => {
+  const tree = bed('copper.2');
+  for (const points of [tree(76), tree(76.7, true)]) {
+    assert.equal(points[72 + 11], 24);
+    assert.deepEqual(points.slice(9, 11), points.slice(81, 83));
+    for (const top of [true, false]) {
+      const body = edge(points, top);
+      const cast = edge(points, top, true);
+      const drop = (body[1]! - cast[1]!) / courtSun[1];
+      for (const i of [0, 2] as const) assert.ok(Math.abs(body[i]! - drop * courtSun[i] - cast[i]!) < 1e-6);
+    }
+  }
+});
 
 // Four frames in each facing. The horizontal atlas coordinate identifies the pose.
 const clip = (start: number) => Array.from({ length: 32 }, (_unused, i) => start + i);

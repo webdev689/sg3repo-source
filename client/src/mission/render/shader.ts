@@ -7,6 +7,7 @@
 // 16∶9.
 import { ACTOR_SHADOW } from '../../gpu/actorShadow.ts';
 import { MISSION_CONTACT, MISSION_SHADOW } from '../../gpu/missionShadow.ts';
+import { FADE, LEAF, pitch } from './foliage.ts';
 import { receiveLight } from './fieldShadows.ts';
 import { FRAME } from './frameUniform.ts';
 import { TURNED, WORKED } from './geometry.ts';
@@ -22,7 +23,7 @@ const UNWORN = ',vec3f(0.),vec4f(0.),vec3f(0.)';
 /** The world's shader: the sky's full-screen triangle (`sky_corner`), every other vertex (`world_vertex`) and every
  *  pixel (`world_fragment`). `worn` adds the wear of a driven vehicle (`worn_vertex`). */
 export const worldShader = (shadows = false, worn = false) => /* wgsl */ `
-${LUNAR_SKY}${SURFACE}
+${LUNAR_SKY}${SURFACE}${LEAF}${FADE}
 ${FRAME}
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var blended: sampler;
@@ -34,6 +35,7 @@ struct Varyings {
   @builtin(position) position: vec4f,
   @location(0) pigment: vec3f,
   @location(1) uv: vec2f,
+  @location(6) @interpolate(flat) cell: f32,
   @location(2) world: vec3f,${
     worn
       ? `
@@ -44,7 +46,7 @@ struct Varyings {
 
 @vertex fn sky_corner(@builtin(vertex_index) id: u32) -> Varyings {
   let uv=vec2f(f32((id<<1u)&2u),f32(id&2u));
-  return Varyings(vec4f(uv*2.-1.,.000001,1.),vec3f(0.),uv,vec3f(0.)${worn ? UNWORN : ''});
+  return Varyings(vec4f(uv*2.-1.,.000001,1.),vec3f(0.),uv,0.,vec3f(0.)${worn ? UNWORN : ''});
 }
 
 fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
@@ -56,7 +58,7 @@ fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
   // lowest row. Keep clip W intact for exact screen coordinates and UVs. Depth is reversed, .045/z less a little,
   // so the far plane stays at 750 m.
   let nearTerm=.09*select(1.,color.z,mode==2);
-  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625*frame.zoomX,dot(v,frame.U)*frame.scale*frame.zoomY,nearTerm*.5-z*select(.00006,.000012,frame.front>=0.),z),color,st,world${worn ? UNWORN : ''});
+  return Varyings(vec4f(dot(v,frame.R)*frame.scale*.5625*frame.zoomX,dot(v,frame.U)*frame.scale*frame.zoomY,nearTerm*.5-z*select(.00006,.000012,frame.front>=0.),z),color,st,0.,world${worn ? UNWORN : ''});
 }
 
 // Analytic weather band shared with the CPU's weatherAt. Use world coordinates:
@@ -71,22 +73,62 @@ fn stormAt(locationXZ: vec2f) -> f32 {
 
 @vertex fn world_vertex(@location(0) pos: vec3f, @location(1) color: vec3f, @location(2) st: vec2f) -> Varyings {
   var world=pos; var uv=st; var slot=0.;
+  // Settle loose peaks before their tile leaves the window. In both views the four faces stay joined.
+  if(mode==0 && st.x==5. && st.y>0.){
+    world.y-=st.y*(1.-chip(distance(pos.xz,frame.eye.xz)));
+  }
+  if(mode==3 && color.z<0. && color.y>0.){
+    let range=distance(pos.xz,frame.eye.xz);
+    let coverage=select(blade(range),chip(range),color.y>1.5);
+    return project_world(world,vec3f(color.x*coverage*coverage,0.,-1.),st);
+  }
   if(mode==2){
-    ${shadows ? 'slot=floor(st.x*.5); uv.x-=2.*slot;' : ''}
-    let plant=color.y<0. && frame.front>=0.;
-    let size=select(color.y,-color.y,plant);
-    // Grass shrinks at its root and is gone before its tile can shed it.
-    let coverage=select(1.,1.-smoothstep(265.,365.,distance(pos.xz,frame.eye.xz)),plant&&size<3.401);
+    // For actors the high part of U is an optional strike index. For a plant it identifies the small
+    // atlas cell. Decode this before computing reach so both passes keep their feet on the same spot.
+    slot=floor(st.x*.5);
+    uv.x-=2.*slot;
+    let plant=color.y<0.;
+    let slope=select(0.,floor(st.y*.5),plant);
+    uv.y-=2.*slope;
+    let size=abs(color.y);
+    let range=distance(pos.xz,frame.eye.xz);
+    var coverage=1.;
+    if(plant && size<3.401){
+      coverage=select(1.-smoothstep(265.,365.,range),blade(range),slot>0.);
+    }
     let h=size*coverage;
     var reach=vec2f((uv.x-.5)*color.x*coverage,(1.-uv.y)*h);
+    if(plant){
+      // World vertical even when the view rolls. A whole patch follows the front but individual fine
+      // blades flicker independently. Wood bends less, and the bottom pair of corners never move.
+      let right=vec3f(-frame.F.z,0.,frame.F.x);
+      let side=select(frame.R,right/max(.00001,length(right)),length(right)>.00001);
+      world.y+=seat(slope,side.xz*reach.x,h,uv.y);
+      world+=side*reach.x+vec3f(0.,reach.y,0.);
+      let variation=fract(dot(pos.xz,vec2f(.75487767,.56984029)));
+      if(uv.y<1. && range<260. && h>0. && frame.steadyLeaves<.5){
+        let direction=select(vec2f(.92,-.392),frame.wave.xy,frame.front>=0.);
+        var strength=.32;
+        if(frame.front>=0.){strength=stormAt(pos.xz);}
+        let phase=dot(direction,pos.xz)*.091-frame.skyTime*1.58;
+        let gust=.59+.24*sin(phase)+.17*sin(phase*2.4+pos.x*.38);
+        let flexible=1.-smoothstep(.34,3.2,size);
+        let tip=sin(phase*3.7+variation*6.28)*.15*flexible;
+        let bend=(.019+.094*strength)*(gust+tip)*min(h,4.8)*(.49+.86*flexible)*(1.-smoothstep(70.,260.,range));
+        world+=vec3f(direction.x,-.035,direction.y)*bend;
+      }
+      // RGB fits exactly in the spare depth field of a leaf vertex. A negative pigment keeps it distinct
+      // from a hit body. Encode before interpolation, and always submit the unmodified depth.
+      let tint=unpack4x8unorm(u32(color.z)).bgr;
+      let light=mix(select(1.2,1.42,slot>0.),.78,uv.y)*(.95+.11*variation);
+      var leaf=project_world(world,vec3f(1.),uv);
+      // No interpolated cell index. A sliver at the clipped edge cannot sample its neighbour.
+      leaf.cell=slot;
+      leaf.pigment=-tint*light-vec3f(.01);
+      return leaf;
+    }
     ${shadows ? 'if(slot>0.){reach=turned(reach,h,strikes.bodies[i32(slot)-1].w);}' : ''}
     world+=frame.R*reach.x+vec3f(0.,reach.y,0.);
-    if(plant && st.y<1.){
-      let phase=dot(frame.wave.xy,pos.xz)*.091-frame.skyTime*1.58;
-      let gust=.59+.24*sin(phase)+.17*sin(phase*2.4+pos.x*.38);
-      let bend=(1.-st.y)*(.012+.09*stormAt(pos.xz))*gust*min(h,5.)*(1.-smoothstep(70.,260.,distance(pos,frame.eye)));
-      world+=vec3f(frame.wave.x,-.035,frame.wave.y)*bend;
-    }
   }
   var placed=project_world(world,color,uv);
   ${shadows ? 'if(mode==2){placed.pigment=vec3f(slot);}' : ''}
@@ -289,7 +331,16 @@ const WHOLE: u32 = 15u;
  if(mode==5){let l=length(uv-.5)*2.;let e=pow(max(0.,1.-l),3.);return Lit(vec4f(pigment*e*(1.-fog),1.),WHOLE);}
  var col=pigment;var covered=WHOLE;var opacity=1.; var embers=vec3f(0.);
  if(mode>0){
-  let ink=surfaceAt(tex,blended,uv,dpdx(uv),dpdy(uv),vec4f(0.,0.,vec2f(textureDimensions(tex))));
+  var coords=uv;
+  let bounds=vec2f(textureDimensions(tex));
+  var box=vec4f(0.,0.,bounds);
+  let foliage=mode==2 && pigment.x<0.;
+  if(foliage && at.cell>0.){
+    let base=plot(at.cell);
+    coords=leafAt(at.cell,uv);
+    box=vec4f(base,base+${pitch}.);
+  }
+  let ink=surfaceAt(tex,blended,coords,dpdx(coords),dpdy(coords),box);
   covered=cutout(ink.a);
   ${
     shadows
@@ -306,6 +357,7 @@ const WHOLE: u32 = 15u;
       : ''
   }
   if(covered==0u){discard;}col=ink.rgb/ink.a;
+  if(foliage){col*=-pigment-vec3f(.01);}
   if(mode==6){col*=pigment;${worn ? WORN_PIXEL : ''}}
   ${shadows ? 'if(mode==2&&pigment.x>.5){let went=wentThrough(col,uv,strikes.bodies[i32(pigment.x+.5)-1]);if(went.w<.5){discard;}col=went.xyz;embers=emberOf(ink.rgb/ink.a,uv,strikes.bodies[i32(pigment.x+.5)-1]);}' : ''}
  }else{
@@ -335,6 +387,15 @@ const WHOLE: u32 = 15u;
    let open=mix(sunlit,vec3f(.66,.74,.84),shade*.68+front*.3);
    col*=open;
    col+=vec3f(.054,.069,.085)*frame.lightning*front;
+   if(mode==2 && pigment.x<0.){
+     // Exposed tips catch moisture, frost and the fine dust in the air. Keep the buried roots dark.
+     let tips=(1.-smoothstep(.06,.81,uv.y))*front;
+     let strand=smoothstep(.04,.42,max(col.g,max(col.r,col.b)));
+     let frost=frame.climate==2.;
+     let dust=frame.climate==3. || frame.climate==4.;
+     let deposit=select(select(vec3f(.61,.77,.8),haze,dust),vec3f(.78,.89,.99),frost);
+     col=mix(col,deposit,tips*(.23+.77*strand)*select(.14,.46,frost));
+   }
    if(shining){
      // A light is as bright in shade as in the open.
      col=pigment*(1.04+.16*front);
@@ -354,6 +415,11 @@ const WHOLE: u32 = 15u;
      if(ground || stony){
        let bare=select(uv.y,mix(1.,.24,smoothstep(.8,.97,faceUp)),stony); let small=select(1.,3.1,stony);
        col=landAt(world*small,normal,col,bare,span*small);
+       // Fine rubble has a dirt-darkened base and catches the sun on its exposed edge.
+       if(stony && uv.y>0.){
+         let grainEdge=smoothstep(.008,.058,uv.y);
+         col*=.78+grainEdge*(.16+.28*faceUp);
+       }
      }
      else if(worked){col=workedAt(col,uv,faceUp<.5,toEye.y,span);}
      // What stands by lava is lit by it from below. What stands by water is wet to the reach of the surf.

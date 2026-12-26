@@ -38,6 +38,7 @@ export const AT = {
   sunX: 60,
   sunZ: 61,
   hasActors: 62,
+  steadyLeaves: 63,
 } as const;
 
 /** `Frame` in WGSL, and where it is bound. */
@@ -57,6 +58,6 @@ export const FRAME = /* wgsl */ `struct Frame {
   seedA: vec3f, lightning: f32,
   seedB: vec3f, holdWeather: f32,
   wave: vec3f, gallery:f32,
-  sunX:f32,sunZ:f32,hasActors:f32,
+  sunX:f32,sunZ:f32,hasActors:f32,steadyLeaves:f32,
 }
 @group(0) @binding(0) var<uniform> frame: Frame;`;
