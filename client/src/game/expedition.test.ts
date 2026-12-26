@@ -192,6 +192,17 @@ test('the way back from a mission is held until what it paid is in the player’
   assert.deepEqual([seen.home, seen.left, missions.mission, missions.briefing.won], [1, 1, undefined, 1]);
 });
 
+test('what was kept to draw a mission is let go as the player leaves it, and no sooner', () => {
+  const { seen, pass, missions } = back(null, ['Harrow', 'Quill']);
+  let released = 0;
+  // The route's own, which only a load makes.
+  Object.assign(missions.route, { kit: [undefined, { release: () => void released++ }, undefined] });
+  pass(TRANSFER.cover / 2);
+  assert.deepEqual([seen.home, released], [0, 0]);
+  pass(TRANSFER.cover);
+  assert.deepEqual([seen.home, released], [1, 1]);
+});
+
 test('one alone who leaves theirs is held for what they found, and one who leaves a Company down there is not', () => {
   const alone = back(null, ['Harrow']);
   alone.pass(TRANSFER.cover + 1);
