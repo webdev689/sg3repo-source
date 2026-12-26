@@ -77,9 +77,10 @@ and `server/rooms/build.ts` names by a hash of its code, its config and `PAGES` 
    reloads once, onto this commit's page, live by then. So rooms whose health answer names this commit's build and
    protocol stay up, with the missions under way in them, as after a change to the notes alone; any other answer, or
    none, deploys, with the build's name in `BUILD`. The protocol is part of the code, so rooms left up never refuse the
-   new page. Nothing runs between the page and the rooms, and if the rooms' deploy still fails, `stargrim-site` goes
-   back to the version of step 3, which the rooms still up play with, and the deploy stops: so no failed deploy leaves
-   the new page beside rooms that refuse it. It stops too if they answer on another address than the page was built for.
+   new page. Nothing runs between the page and the rooms. If the rooms' deploy still fails, the deploy stops, but asks
+   first which rooms are up, as Wrangler puts their version up before it sets their address. Beside this commit's rooms
+   the page stays, and the deploy is to be run again; otherwise `stargrim-site` goes back to the version of step 3,
+   which the rooms still up play with. It stops too if they answer on another address than the page was built for.
 10. **Both answer**: the accounts' health answer must name this commit within a minute, and the rooms' its build and
     protocol, as rooms left up name the commit they came from, or the deploy stops.
 11. **www and the Pages project**: `www.stargrim.com` is the Worker `stargrim-www`

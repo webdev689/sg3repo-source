@@ -5,20 +5,25 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { PROTOCOL } from '../../generated/messages/ts/version.ts';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const WORKFLOW = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
 const LIVE = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
 /** What the steps call, standing in for it: each says what it was asked, and one asked for `$FAILS` fails, the first
- *  `$TIMES` times. Wrangler's deploys name the rooms' address, and the build of the page writes one with a script. */
+ *  `$TIMES` times. An address asked answers `$ANSWER`, or nothing until `$SINCE` was called. Wrangler's deploys name
+ *  the rooms' address, and the build of the page writes one with a script. */
 const STAND_INS = {
   npx: `#!/bin/bash
 echo "$*" >> "$RUNNER_TEMP/calls"
 echo "Deployed https://stargrim-rooms.someone.workers.dev"
 [[ -z $FAILS || ! $* =~ $FAILS ]] || [ "$(grep -cE "$FAILS" "$RUNNER_TEMP/calls")" -gt "$TIMES" ]`,
   curl: `#!/bin/bash
-case "$*" in *zones*) echo '{"result":[{"status":"active"}]}' ;; *) printf %s "$ANSWER" ;; esac`,
+case "$*" in
+  *zones*) echo '{"result":[{"status":"active"}]}' ;;
+  *) [[ -n $SINCE ]] && ! grep -qF "$SINCE" "$RUNNER_TEMP/calls" || printf %s "$ANSWER" ;;
+esac`,
   sleep: '#!/bin/bash\necho "sleep $*" >> "$RUNNER_TEMP/calls"',
   npm: `#!/bin/bash
 mkdir -p dist/assets target/served
@@ -30,12 +35,13 @@ interface Told {
   readonly fails?: string;
   readonly times?: number;
   readonly answer?: string;
+  readonly since?: string;
   readonly live?: string;
 }
 
 /** Runs a step of the deploy as GitHub's shell does, in a folder with what it reads of the repository. Answers how it
  *  ended, what it said, what it asked of Wrangler in turn, and what it left the steps after it. */
-function run(step: string, { fails = '', times = 99, answer = '', live = LIVE }: Told) {
+function run(step: string, { fails = '', times = 99, answer = '', since = '', live = LIVE }: Told) {
   const [, from = ''] = WORKFLOW.split(`      - name: ${step}\n`);
   const [, body = ''] = /\n {8}run: \|\n((?: {10}.*\n|\n)+)/.exec(from) ?? [];
   assert.notEqual(body, '', `the deploy has a step named ${step}`);
@@ -67,6 +73,7 @@ function run(step: string, { fails = '', times = 99, answer = '', live = LIVE }:
         FAILS: fails,
         TIMES: String(times),
         ANSWER: answer,
+        SINCE: since,
       },
     });
     return {
@@ -113,6 +120,18 @@ test('a page or rooms that never go live take the page back to the version up be
     assert.equal(first.status, 1);
     assert.ok(!first.calls.some((call) => call.includes('rollback')), 'the first deploy has none to go back to');
   }
+});
+
+test('rooms that went live though their deploy failed keep the page made for them, and stop the deploy', () => {
+  const answer = JSON.stringify({ ok: true, build: 'b1', protocol: PROTOCOL });
+  for (const since of [ROOMS, 'sleep 2']) {
+    const { status, said, calls } = run('The rooms', { fails: ROOMS, answer, since });
+    assert.equal(status, 1, said);
+    assert.match(said, /::error::The rooms are up/);
+    assert.ok(!calls.some((call) => call.includes('rollback')), `their answer since ${since}`);
+  }
+  const older = run('The rooms', { fails: ROOMS, answer: answer.replace('b1', 'b0') });
+  assert.ok(isBack(older.calls.at(-1)), 'the last build still up plays with the last page');
 });
 
 test('the version up is read before anything goes live, and one that cannot be read stops the deploy', () => {

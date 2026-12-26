@@ -287,8 +287,8 @@ jobs:
           }
       # The rooms after the page: their deploy empties every room, and a page refused as old reloads once, onto this
       # commit's page, which must be live by then. Nothing goes between the two, and whichever does not go live takes
-      # the page back to the last one, so no failed deploy leaves the page beside rooms that refuse it. Rooms up that
-      # answer as this commit's build stay up, with the missions under way in them; any other answer, or none, deploys.
+      # the page back to the last one. Rooms up that answer as this commit's build stay up, with the missions under way
+      # in them; any other answer, or none, deploys.
       - name: The rooms
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -299,10 +299,18 @@ jobs:
             echo "The rooms up are this commit's build already, and stay up."
             exit 0
           fi
-          # The page is live by now, and plays only in these rooms: if they never go live, it goes back to the one the
-          # rooms still up play with.
+          # The page is live by now, and plays only in these rooms. Wrangler puts their version up and then sets their
+          # address, so rooms whose deploy fails may be live all the same: they are asked, and the page stays beside
+          # them. If they are not, it goes back to the one the rooms still up play with.
           bash tools/deploy/retry.sh npx wrangler deploy --config server/rooms/wrangler.jsonc --var "PAGES:$PAGES" \
             --var "COMMIT:$GITHUB_SHA" --var "BUILD:$ROOMS_BUILD" | tee "$RUNNER_TEMP/rooms.log" || {
+            for try in $(seq 5); do
+              if curl -fsS --max-time 10 "$ROOMS/health" | node server/rooms/build.ts --up "$ROOMS_BUILD"; then
+                echo "::error::The rooms are up and the page plays in them, but their deploy failed: run it again."
+                exit 1
+              fi
+              sleep 2
+            done
             [ "$LIVE" = none ] || bash tools/deploy/retry.sh npx wrangler rollback "$LIVE" \
               --config server/site/wrangler.jsonc --yes --message "The rooms did not deploy"
             echo "::error::The rooms did not deploy, so the page went back to the last one."
