@@ -34,14 +34,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
-- **The coded guns go into the game next.** The owner's word on the hold, 2026-12-26: "The weapon work is in". All
-  twenty are drawn in `tools/guns/`, in the hand, aimed, in the inventory and on the soldier who carries them
-  ([[How a Gun Is Drawn in Code]]). Dorset's and Crimson's looks are the owner's approved ones
+- **The coded guns are the game's guns** ([[The Coded Guns Are the Game's Guns]]). All twenty are drawn in
+  `tools/guns/` ([[How a Gun Is Drawn in Code]]), and a mission shows each in the hand, aimed, in the inventory and on
+  the soldier who carries it. A change to one needs a new `coded-guns` pack
+  ([[Checking the Stargrim Builds]]). Dorset's and Crimson's looks are the owner's approved ones
   ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]); Jovian's and Saturnian's are as ChatGPT
-  sent them. The mission still plays the older sheets, whose bank tells soldiers apart by weapon
-  and sight alone: to show each barrel, grip and magazine it needs a wider one. Still open: what the barrels do, and the
-  stock's straight cut at the right in a reload on a screen wider than 16 to 9.
-- **With them go the owner's approved drawings that are not in the repository yet**: the Honorblade's new model and
+  sent them. A mission tells guns apart by weapon and sight alone, so the barrels, grips and magazines drawn for them
+  show only on the workbench. Still open: what the barrels do, and the stock's straight cut at the right in a reload on
+  a screen wider than 16 to 9.
+- **Next come the owner's approved drawings that are not in the repository yet**: the Honorblade's new model and
   attacks, the choppier throws, and the hands that climb, take a ledge and hold the wrist map. Their sources are in
   `bake/hands-sources.json` of the owner's private gun page on claude.ai. So are two new grenades, Inferno, which
   spreads fire, and Vortex, which pulls enemies in. A soldier carries one kind of grenade in a mission. What each costs,

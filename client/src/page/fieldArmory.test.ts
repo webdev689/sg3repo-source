@@ -90,8 +90,9 @@ test('all fitted models have matching R5 icons and sound cues', { skip: !stage }
     }
     current = nextOption(book, current, 1);
   }
-  assert.equal(Object.keys(book.icons).length, 55);
-  assert.equal(icons.size, 55);
+  assert.equal(Object.keys(book.icons).length, 20);
+  assert.equal(Object.values(book.icons).flat().length, 54);
+  assert.equal(icons.size, 54);
   assert.equal(Object.keys(events).length, 120);
   for (const event of Object.keys(events)) assert.ok(armoryEvent(event), event);
 });
