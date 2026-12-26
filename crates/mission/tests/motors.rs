@@ -435,6 +435,7 @@ fn a_boost_crouches_once_follows_gravity_and_recharges_from_ignition() {
         if let Some(hit) = landing {
             let wanted = max(0., 1. - f64::from(tick - hit) / 30.);
             assert!((impact - wanted).abs() < 1e-6, "{tick}: {impact}");
+            assert_eq!(gauge(&rig, "settle"), impact, "a leap on the level lands at full strength");
         }
         assert!((gauge(&rig, "jet") - f64::from(300 - tick) / 60.).abs() < 1e-6);
         assert_eq!(gauge(&rig, "windup"), 0.);
@@ -602,6 +603,22 @@ fn a_walker_astride_a_narrow_wall_can_be_walked_off_it_boosted_off_it_and_left()
     let mut rig = astride();
     hold(&mut rig, USE, 0.6);
     assert!(state(&rig).get("ride").is_none(), "its pilot is sealed in");
+}
+
+#[test]
+fn a_leap_at_a_run_lands_on_the_step_it_left_off_on() {
+    let mut rig = seated(MASTIFF);
+    hold(&mut rig, AHEAD, 1.);
+    rig.command(Command::Jump);
+    hold(&mut rig, AHEAD, 0.5);
+    let walked = car(&rig).motion.travel[0];
+    while gauge(&rig, "impact") == 0. {
+        assert_eq!(car(&rig).motion.travel[0], walked);
+        hold(&mut rig, AHEAD, 1. / 60.);
+    }
+    hold(&mut rig, AHEAD, 0.2);
+    assert!(car(&rig).motion.travel[0] > walked + 1. && gauge(&rig, "settle") > 0.5);
+    assert!((gauge(&rig, "trod") - walked).abs() < 1e-6);
 }
 
 #[test]

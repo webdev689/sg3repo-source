@@ -119,6 +119,7 @@ test('sprinting plants alternating soles, carries both feet clear and keeps the 
   }
 });
 
+/** One in a phase of its boost. It comes down at full strength unless it says how long its legs have to settle. */
 function boosted(phase: Partial<RoamState>, speed = 0) {
   const roam: RoamState = {
     arms: 'machine',
@@ -137,6 +138,7 @@ function boosted(phase: Partial<RoamState>, speed = 0) {
     hand: false,
     tumbles: false,
     tipped: false,
+    settle: phase.impact ?? 0,
     ...phase,
   };
   return { ...frame, speed, roam };
@@ -168,6 +170,58 @@ test('on a running landing the boots stay put as the walker moves over them', ()
   const contact = draw(boosted({ jet: 3.6, impact: 1 }, 10));
   const sink = draw({ ...boosted({ jet: 3.5, impact: 0.8 }, 10), z: frame.z - 1 });
   for (const i of [5, 8]) meets(sink.parts[i]!.origin, contact.parts[i]!.origin, 'touchdown');
+});
+
+/** The poses of a landing at `fall` metres a second, a tick apart: the last in the air, then all as it settles. */
+function landing(fall: number, speed: number, over = 0) {
+  const hard = Math.min(1, fall / 10);
+  const left = over * (MASTIFF_STRIDE / 2);
+  const poses = [draw({ ...boosted({ jet: 3.6, contact: 0, vy: -fall }, speed), left })];
+  for (let tick = 0; tick <= 30; tick++) {
+    const settle = (30 - tick) / 30;
+    const on = (speed * tick) / 60;
+    const car = boosted({ jet: 3.6 - tick / 60, impact: hard * settle, settle, trod: left }, speed);
+    const pose = draw({ ...car, left: left + on, z: frame.z - on });
+    poses.push({ ...pose, seat: [pose.seat[0], pose.seat[1], pose.seat[2] + on] });
+  }
+  return poses;
+}
+
+/** The furthest either foot goes in a tick, over the ground and up. */
+const furthest = (poses: ReturnType<typeof landing>) =>
+  Math.max(
+    ...poses.slice(1).flatMap(({ soles, lifts }, i) => {
+      const was = poses[i]!;
+      return soles.map(([x, , z], foot) => {
+        const [fromX, , fromZ] = was.soles[foot]!;
+        return Math.hypot(x - fromX, lifts[foot]! - was.lifts[foot]!, z - fromZ);
+      });
+    }),
+  );
+
+test('a softer landing sinks less, from the pose it fell in, and neither the seat nor a foot springs', () => {
+  const dips = (poses: ReturnType<typeof landing>) => poses.slice(1).map(({ seat }, i) => seat[1] - poses[i]!.seat[1]);
+  for (const speed of [0, 10])
+    for (const over of [0.1, 0.6, 0.95, 1.4]) {
+      const steepest = Math.max(...dips(landing(10, speed, over)).map(Math.abs));
+      const swing = furthest(landing(10, 10, over));
+      let deepest = 0;
+      for (const fall of [4, 6, 8, 9.4, 10]) {
+        const poses = landing(fall, speed, over);
+        const [air, first] = poses as [(typeof poses)[0], (typeof poses)[0]];
+        meets(first.seat, air.seat, `seat at ${fall} m/s`);
+        first.soles.forEach((sole, i) => meets(sole, air.soles[i]!, `sole at ${fall} m/s`));
+        first.lifts.forEach((lift, i) => assert.ok(Math.abs(lift - air.lifts[i]!) < 1e-7));
+        const moves = dips(poses);
+        assert.ok(Math.max(...moves.map(Math.abs)) <= steepest + 1e-9);
+        assert.ok(moves.slice(0, 5).every((move) => move <= 1e-9));
+        const jump = furthest(poses);
+        assert.ok(jump <= swing + 1e-9, `a foot jumps ${jump} m at ${fall} m/s, and ${swing} m in a run`);
+        const dip = air.seat[1] - Math.min(...poses.map(({ seat }) => seat[1]));
+        assert.ok(dip > deepest, `it sinks ${dip} m at ${fall} m/s, and ${deepest} m at a slower one`);
+        deepest = dip;
+      }
+    }
 });
 
 test('a blow that stops the hull leaves the legs at the pace they had', () => {

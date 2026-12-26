@@ -1,7 +1,14 @@
 // The vehicle the player is in, in the opening's chase and on a mission's own ground alike, and what they do in it.
 import { stageOf } from '../platform/introStage.ts';
 import type { MissionState } from '../rules/mission.ts';
-import type { GunSeatState, RideSeatState, RideState, SightsState, VehicleState } from '../rules/vehicles.ts';
+import type {
+  GunSeatState,
+  RideSeatState,
+  RideState,
+  RoamState,
+  SightsState,
+  VehicleState,
+} from '../rules/vehicles.ts';
 
 /** Metres from one left footfall to the next. Even steps plant the left sole and odd ones the right. */
 export const MASTIFF_STRIDE = 4.8;
@@ -14,6 +21,9 @@ export const mastiffLegs = ({ speed, slip, roam }: Pick<VehicleState, 'speed' | 
 /** Share of the Mastiff's full run on level ground (stride in drive.rs). */
 export const mastiffPace = (car: Pick<VehicleState, 'speed' | 'slip' | 'roam'>) =>
   Math.min(1, Math.hypot(...mastiffLegs(car)) / 10);
+/** How hard the Mastiff last came down, up to 1 at 10 m/s and faster, for as long as its legs take to settle. */
+export const mastiffBlow = ({ impact = 0, settle = 0 }: Partial<Pick<RoamState, 'impact' | 'settle'>> = {}) =>
+  settle && impact / settle;
 
 /** The last fifth of a belt shows on the gauge and trips the pilot's reserve warning once. */
 export const beltLow = ([left, all]: readonly [number, number]) => left > 0 && left * 5 <= all;

@@ -17,9 +17,10 @@ pub(super) struct Boost {
     windup: u32,
     jet: u32,
     flying: bool,
-    /// The strength of the last landing and how many ticks of its recoil are left.
+    /// The strength of the last landing, how many ticks of its recoil are left, and how far it had walked by then.
     impact: f64,
     left: u32,
+    trod: f64,
 }
 
 impl Boost {
@@ -32,6 +33,8 @@ impl Boost {
         out.number("windup", f64::from(progress) / f64::from(CROUCH));
         out.number("jet", f64::from(self.jet) * TICK_SECONDS);
         out.number("impact", self.impact * f64::from(self.left) / f64::from(SETTLE));
+        out.number("settle", f64::from(self.left) / f64::from(SETTLE));
+        out.number("trod", self.trod);
     }
 }
 
@@ -65,12 +68,13 @@ impl Roam {
         }
     }
 
-    /// The legs absorb the launch energy on the first touchdown. A longer drop can still bend the frame.
-    pub(super) fn touch_down(&mut self) -> f64 {
+    /// The legs absorb the launch energy on the first touchdown. A longer drop can still bend the frame. `walked` is
+    /// how far it had come before this step.
+    pub(super) fn touch_down(&mut self, walked: f64) -> f64 {
         let speed = self.springs.land;
         if speed > 1.75 {
             self.boost.impact = min(1., speed / 10.);
-            self.boost.left = SETTLE;
+            (self.boost.left, self.boost.trod) = (SETTLE, walked);
         }
         if self.springs.contact > 0. && core::mem::take(&mut self.boost.flying) {
             return libm::sqrt(max(0., speed * speed - LIFT * LIFT));

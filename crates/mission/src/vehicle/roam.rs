@@ -210,7 +210,7 @@ impl Vehicle {
             roam.legs = [0, 1].map(|i| eased(roam.legs[i], left[i], dt));
         }
         let land = roam.springs.land;
-        let blow = if self.frame == Frame::Mastiff { roam.touch_down() } else { land };
+        let blow = if self.frame == Frame::Mastiff { roam.touch_down(was.motion.travel[0]) } else { land };
         let catches = if self.racked() { LOW } else { CATCHES };
         if bump.is_none() && wheels && contact >= 0.5 && self.motion.slip.abs() > catches && (caught || land > 6.7) {
             self.tips_over(&mut roam, ground);
