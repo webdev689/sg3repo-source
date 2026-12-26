@@ -102,6 +102,16 @@ export interface Say {
    *  they are to be told of. */
   readonly down: { readonly mission: number; readonly ground: string; readonly from: number } | null;
 }
+/** The word of one who has yet to say where they are, who is not at the pads. */
+export const SILENT: Say = {
+  at: 'vessel',
+  locked: false,
+  ready: false,
+  squad: [],
+  flight: null,
+  mark: null,
+  down: null,
+};
 
 /** A commander in the room, by the order of the pads. */
 export interface Mustered {

@@ -82,15 +82,8 @@ export class TransmatPads {
       this.tap.clear();
       return events;
     }
-    const { pad, view } = this.platform;
-    const { next, open } = this.tap.read(events, view, screen, () => false, shell.locked);
-    const key = events.some(
-      (event) => event.kind === 'key' && event.down && !event.repeat && event.key.toLowerCase() === 'e',
-    );
-    const button = !!pad?.standard && !!pad.pressed[0] && !shell.bindings[0];
-    if (!key && !button && !open) return next;
-    [shell.padMode, shell.touchMode] = [button, open === 'touch'];
-    this.tap.clear();
+    const { next, asked } = this.tap.asked(shell, this.platform, screen, events, () => false);
+    if (!asked) return next;
     if (this.trip.state === 'ready') this.press();
     else if (this.trip.state === 'failed') void this.trip.prepare();
     return [];

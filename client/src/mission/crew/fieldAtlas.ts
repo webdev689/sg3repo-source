@@ -123,7 +123,8 @@ function over(pixel: number, fx: number) {
   return colour;
 }
 
-function tone(hex: string) {
+/** A `#rrggbb` colour as the opaque pixel it is drawn as, red in the lowest byte. */
+export function tone(hex: string) {
   const rgb = parseInt(hex.slice(1), 16);
   return 0xff000000 | ((rgb & 255) << 16) | (rgb & 65280) | (rgb >> 16);
 }

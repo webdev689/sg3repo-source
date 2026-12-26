@@ -75,16 +75,9 @@ export class WallStation {
       this.tap.clear();
       return events;
     }
-    const { pad, view } = this.platform;
     const hits = (x: number, y: number) => !!this.camera && hitsWall(this.wall, this.camera, screen, x, y);
-    const { next, open } = this.tap.read(events, view, screen, hits, shell.locked);
-    const key = events.some(
-      (event) => event.kind === 'key' && event.down && !event.repeat && event.key.toLowerCase() === 'e',
-    );
-    const button = !!pad?.standard && !!pad.pressed[0] && !shell.bindings[0];
-    if (!key && !button && !open) return next;
-    [shell.padMode, shell.touchMode] = [button, open === 'touch'];
-    this.tap.clear();
+    const { next, asked } = this.tap.asked(shell, this.platform, screen, events, hits);
+    if (!asked) return next;
     this.use.open(shell);
     return [];
   }

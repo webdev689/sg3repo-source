@@ -2,7 +2,7 @@
 // home (`report`). Both answer a new war and touch nothing else, so the accounts keep it in one row and a test can run
 // a year of it. Who may land where, and for whom, is `cause.ts`; what a faction's planets give it, `perks.ts`.
 import type { Foundry } from '../armory.ts';
-import { FIRST_HOLDERS, hasGround, type Holder, PLANETS, planetOf, REGIONS } from './galaxy.ts';
+import { FIRST_HOLDERS, hasGround, type Holder, HOLDERS, PLANETS, planetOf, REGIONS } from './galaxy.ts';
 
 export const FACTIONS: readonly Foundry[] = ['Crimson', 'Jovian', 'Saturnian', 'Dorset'];
 export type Tally = Readonly<Record<Foundry, number>>;
@@ -127,14 +127,6 @@ const DUG_IN = { Contested: 0.5, Controlled: 0.44, Dominated: 0.38 };
 /** Influence a day past which there is another front of each kind. */
 const BUSIER: readonly number[] = [6000, 24_000];
 
-const LETTERS: Readonly<Record<string, Holder>> = {
-  'C': 'Crimson',
-  'J': 'Jovian',
-  'S': 'Saturnian',
-  'D': 'Dorset',
-  'L': 'Lattice',
-  '-': null,
-};
 const letterOf = (holder: Holder): string => holder?.[0] ?? '-';
 const none = (): Tally => ({ Crimson: 0, Jovian: 0, Saturnian: 0, Dorset: 0 });
 const total = (tally: Tally) => FACTIONS.reduce((sum, faction) => sum + tally[faction], 0);
@@ -144,7 +136,7 @@ const PLACES: ReadonlyMap<string, number> = new Map(REGIONS.map((region, index) 
 const GROUND = REGIONS.filter(hasGround);
 
 export const holderOf = (war: Pick<War, 'held'>, region: string): Holder =>
-  LETTERS[war.held[PLACES.get(region) ?? -1] ?? '-'] ?? null;
+  HOLDERS[war.held[PLACES.get(region) ?? -1] ?? '-'] ?? null;
 
 /** The war as it begins, with its first fronts open. */
 export function begin(hour: number): War {

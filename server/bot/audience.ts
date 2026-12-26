@@ -3,12 +3,12 @@
 
 import type { BotContext } from './kit.ts';
 import { PERMISSION, type ServerOfAccess, basePermissions, bitsOf } from './law/access.ts';
-import { type Settings, recordOf, textOf } from './law/settings.ts';
+import { type Settings, recordOf, recordsOf, textOf } from './law/settings.ts';
 
 const THREAD = Object.freeze({ NEWS: 10, PUBLIC: 11, PRIVATE: 12 });
 
 /** What a channel says of each role and member. */
-const overwritesOf = ({ permission_overwrites: said }: Settings) => (Array.isArray(said) ? said : []).map(recordOf);
+const overwritesOf = ({ permission_overwrites: said }: Settings) => recordsOf(said);
 
 /** Whether a member with these roles alone sees a channel, by what it says of each role (`said`). */
 function sees(server: ServerOfAccess, said: readonly Settings[], roles: readonly string[]): boolean {
