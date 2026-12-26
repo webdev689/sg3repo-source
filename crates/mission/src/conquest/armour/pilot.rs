@@ -5,6 +5,7 @@ use super::{Conquest, Crew, Duty, Frame, Mark, Run, Side, Vehicle, apart};
 use crate::land::{Land, Road};
 use crate::maths::{angle, clamp, max, min};
 use crate::vehicle::drive::Controls;
+use crate::vehicle::leaves::{TRACKS, driveable};
 use alloc::collections::BinaryHeap;
 use alloc::vec;
 use core::cmp::Reverse;
@@ -322,21 +323,9 @@ struct Route<'a> {
     bypass: bool,
 }
 
-/// Use the same footprint before dispatch and at every steering decision. A foot road may pass
-/// over a shoulder which lifts one track clear of the ground, or a crater left by a recent salvo.
-pub(super) fn driveable(run: &Run, land: &Land, [x, z]: [f64; 2], half: f64) -> bool {
-    if !land.free(x, z, half) || land.past(x, z).is_some() {
-        return false;
-    }
-    let height = run.soil(x, z);
-    [[-half, 0.], [half, 0.], [0., -half], [0., half]]
-        .iter()
-        .all(|[dx, dz]| land.open(x + dx, z + dz) && (run.soil(x + dx, z + dz) - height).abs() < half * 0.57)
-}
-
 impl Route<'_> {
     fn clear(&self, [x, z]: [f64; 2]) -> bool {
-        let half = self.car.frame.size()[0] + 0.85;
+        let half = self.car.frame.size()[0] + TRACKS;
         driveable(self.run, self.land, [x, z], half)
             && (!self.bypass || self.run.vacant(half + 0.8, |a, b| apart([a, b], [x, z])))
             && self.run.vehicles.iter().all(|car| {

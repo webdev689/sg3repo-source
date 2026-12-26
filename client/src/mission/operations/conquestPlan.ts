@@ -216,7 +216,7 @@ function drives(ground: OpenGround, id: number) {
     for (let i = -1; i <= 1; i++) {
       const by = ground.step(id, i, j);
       if (by < 0 || ground.room[by] !== 2 || !ground.clear(id, i, j)) return false;
-      [low, high] = [Math.min(low, ground.heights[by]!), Math.max(high, ground.heights[by]!)];
+      [low, high] = [Math.min(low, ground.floors[by]!), Math.max(high, ground.floors[by]!)];
     }
   return high - low < steep;
 }

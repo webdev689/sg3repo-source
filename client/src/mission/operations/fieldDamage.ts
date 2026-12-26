@@ -14,7 +14,7 @@ import { gapTo, type Landmark, type Outskirt, type Region } from './regions.ts';
 import { planOf } from './townPlan.ts';
 
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
-export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay' | 'piece'; paint: Colour; built?: Built };
+export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay' | 'piece' | 'deck'; paint: Colour; built?: Built };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
 export type Cut = Crater;
 type Dug = { key: string; cuts: Cut[] };
@@ -37,7 +37,7 @@ type Door = {
 };
 export type Strike = 'shot' | 'blast' | 'ram';
 /** The numbers the rules know each kind of solid by. */
-export const solidKind = { shell: 0, bay: 1, rail: 2, piece: 3 } as const;
+export const solidKind = { shell: 0, bay: 1, rail: 2, piece: 3, deck: 8 } as const;
 /** Whether a solid is there before anything has broken: a ruin is not. */
 export const standsWhole = ({ built }: FieldPart) => !built || standsAt(built.stages, 0);
 

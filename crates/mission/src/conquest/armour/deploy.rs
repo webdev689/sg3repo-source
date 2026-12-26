@@ -20,22 +20,9 @@ impl Fall {
         car
     }
 
-    /// A parked hull can fit nose-first in a bay too short to turn in. Require departure room
-    /// along its actual initial heading before dispatch. Steering takes over after touchdown.
+    /// Whether it can drive off the way it faces.
     pub(super) fn departure(self, run: &Run) -> bool {
-        let Some(land) = run.land.as_deref() else {
-            return false;
-        };
-        let [x, z] = self.spot;
-        let [half, _, long] = self.frame.size();
-        let distance = 10. + long;
-        let exit = [x + distance * libm::sin(self.yaw), z - distance * libm::cos(self.yaw)];
-        land.straight(self.spot, exit, half + 0.6)
-            && (1..=5).all(|i| {
-                let along = f64::from(i) / 5.;
-                let at = [x + (exit[0] - x) * along, z + (exit[1] - z) * along];
-                super::pilot::driveable(run, land, at, half + 0.85)
-            })
+        self.frame.leaves(run, self.spot, self.yaw)
     }
 
     pub(super) fn clear(self, run: &Run) -> bool {

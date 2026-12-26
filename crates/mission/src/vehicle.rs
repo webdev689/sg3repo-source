@@ -10,6 +10,7 @@ pub(crate) mod crash;
 pub(crate) mod drive;
 pub(crate) mod driver;
 pub(crate) mod gunner;
+pub(crate) mod leaves;
 pub(crate) mod road;
 pub(crate) mod roam;
 pub(crate) mod seats;

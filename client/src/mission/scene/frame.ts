@@ -37,11 +37,12 @@ type Place = { readonly x: number; readonly z: number };
 
 /** A mission's own ground, in place of the wreck and the yard. */
 export interface Field {
-  height(x: number, z: number): number;
+  /** How high the ground stands, or the deck of a bridge over it where that is no higher than `from`. */
+  height(x: number, z: number, from?: number): number;
   /** The colour of its soil where that is turned over, `0xrrggbb`. */
   readonly bed?: number;
   /** What stands on it: its middle, how wide, high and deep it is, and how turned. */
-  readonly solids: readonly Readonly<Record<'x' | 'y' | 'z' | 'w' | 'h' | 'd' | 'yaw', number>>[];
+  readonly solids: readonly Readonly<Record<'x' | 'y' | 'z' | 'w' | 'h' | 'd' | 'yaw', number> & { kind?: string }>[];
   /** Whether the solid at `index` still stands. */
   stands(index: number): boolean;
   /** The file of the commander whose vessel the squad came down from, where it is not the player's own. */

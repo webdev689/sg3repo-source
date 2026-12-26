@@ -10,6 +10,7 @@ code:
   - crates/mission/src/vehicle/condition.rs
   - crates/mission/src/vehicle/crash.rs
   - crates/mission/src/vehicle/driver.rs
+  - crates/mission/src/vehicle/leaves.rs
   - crates/mission/src/vehicle/roam.rs
   - crates/mission/src/vehicle/seats.rs
   - crates/mission/src/vehicle/springs.rs
@@ -147,6 +148,9 @@ Meerkat's ring turns green when they meet, and the Panther's goes.
 - **It arrives in the drop frame** (`motors.rs`, `dropFrame.ts`), timed as
   [[Vehicles Come Down From Orbit as the Meerkat Does]] says. Everyone sees the count over the place, and "Stand clear"
   if they are under it.
+- **It lands only where it can drive away** (`leaves.rs`): ahead or in reverse, along a clear way 10 m past its hull, to
+  somewhere wide enough for it to turn. The throw is walked back toward its caller until there is such a place, and the
+  wrist says so where there is none. The armies' own crews ask the same of the way they face (`deploy.rs`).
 - **It drives in the rules** (`roam.rs`): the page's driveline over the mission's own ground, with a spring at each
   wheel, slides, jumps, rolls and dust. `crash.rs` finds what a hull meets. It breaks what a vehicle that fast would,
   pushes other hulls aside and stops at the rest.

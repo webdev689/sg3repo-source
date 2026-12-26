@@ -2,6 +2,7 @@
 // region's own places; the enemy's camps and posts are spaced as Helldivers 2 spaces its bases. Where the squad lands
 // is theirs to choose, on any ground a pad's light can set four soldiers down on.
 import { type Find, findsAt, pile } from '../../../../shared/missionPay.ts';
+import { deckOver } from './decks.ts';
 import type { FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
@@ -74,6 +75,8 @@ const level = 2.8,
   clear = 2;
 /** How far above the mission's highest place a squad may land: never on top of a mountain. */
 const above = 16;
+/** The most two samples differ by where a road runs onto a bridge, metres. */
+const lip = 0.5;
 /** A body's half width and the heights it takes up, a little over the rules' own. */
 const body = 0.45,
   shin = 0.3,
@@ -108,6 +111,10 @@ export class OpenGround extends Samples {
   readonly centre: XZ;
   /** 1 where a body has room to stand, and 2 where it can also be reached from the mission's own places. */
   readonly room: Uint8Array;
+  /** How high whoever walks stands at each sample: on the ground, or on the deck of a bridge over it. */
+  readonly floors: Float64Array;
+  /** Where nobody walks, as `shut` has it but for the decks. */
+  private readonly closed: Uint8Array;
   /** Where something solid stands between two samples: 1 is on the way to the next one east, 2 to the next south. */
   private readonly parted: Uint8Array;
 
@@ -115,9 +122,26 @@ export class OpenGround extends Samples {
     super(region, centre, radius);
     this.centre = centre;
     [this.room, this.parted] = [new Uint8Array(this.side * this.side), new Uint8Array(this.side * this.side)];
-    for (let id = 0; id < this.room.length; id++)
-      this.room[id] = Number(!this.shut[id] && distance(this.place(id), centre) < edge - 2);
+    [this.floors, this.closed] = [this.heights.slice(), this.shut.slice()];
+    const over = deckOver(parts.filter(({ kind }) => kind === 'deck')),
+      decked: number[] = [];
+    for (let id = 0; id < this.room.length; id++) {
+      const at = this.place(id),
+        deck = over(at.x, at.z);
+      if (deck !== undefined) {
+        [this.floors[id], this.closed[id]] = [Math.max(deck, this.heights[id]!), 0];
+        decked.push(id);
+      }
+      this.room[id] = Number(!this.closed[id] && distance(at, centre) < edge - 2);
+    }
     for (const part of parts) this.block(part);
+    // Nobody steps up or down the side of a deck.
+    for (const id of decked)
+      for (const [i, j] of sideways) {
+        const next = this.step(id, i, j);
+        if (next >= 0 && Math.abs(this.floors[id]! - this.floors[next]!) > lip)
+          this.parted[Math.min(id, next)]! |= i ? 1 : 2;
+      }
   }
   /** Metres from the mission's edge, inside it. */
   readonly within = (x: number, z: number) => edge - Math.hypot(x - this.centre.x, z - this.centre.z);
@@ -140,7 +164,7 @@ export class OpenGround extends Samples {
         const id = this.step(low, i, j);
         if (id < 0 || !this.room[id]) continue;
         const at = this.place(id),
-          foot = this.heights[id]!;
+          foot = this.floors[id]!;
         if (meets(at.x, at.z, foot)) this.room[id] = 0;
         // Points no further apart than a body is wide.
         else
@@ -151,7 +175,7 @@ export class OpenGround extends Samples {
             const next = this.step(id, east, south);
             if (next < 0 || !this.room[next]) continue;
             for (const t of [1 / 3, 2 / 3])
-              if (meets(at.x + east * pitch * t, at.z + south * pitch * t, foot + (this.heights[next]! - foot) * t))
+              if (meets(at.x + east * pitch * t, at.z + south * pitch * t, foot + (this.floors[next]! - foot) * t))
                 this.parted[id]! |= way;
           }
       }
@@ -192,23 +216,23 @@ export class OpenGround extends Samples {
     for (const [i, j] of round) {
       const next = this.step(id, i, j);
       if (next < 0 || !this.room[next] || this.parted[next]) return false;
-      low = Math.min(low, this.heights[next]!);
-      high = Math.max(high, this.heights[next]!);
+      low = Math.min(low, this.floors[next]!);
+      high = Math.max(high, this.floors[next]!);
     }
-    return high - low < level && this.heights[id]! > 0.3;
+    return high - low < level && this.floors[id]! > 0.3;
   }
   /** Why nobody lands at a sample, or nothing where they can. */
   refuses(id: number, top: number): Refusal | undefined {
     if (id < 0 || distance(this.place(id), this.centre) > edge - 8) return 'Past the edge';
-    if (this.shut[id] === 2) return this.region.province.terrain === 'cinder' ? 'Open lava' : 'Open water';
-    if (this.shut[id] === 1) return 'Mountainside';
+    if (this.closed[id] === 2) return this.region.province.terrain === 'cinder' ? 'Open lava' : 'Open water';
+    if (this.closed[id] === 1) return 'Mountainside';
     if (!this.room[id]) return 'No room to land';
     if (this.room[id] !== 2) return 'No way in';
-    if (this.heights[id]! > top + above) return 'Too high';
+    if (this.floors[id]! > top + above) return 'Too high';
     if (this.flat(id)) return undefined;
     const about = round.map(([i, j]) => this.step(id, i, j));
-    if (about.some((next) => this.shut[next] === 1)) return 'Mountainside';
-    return about.some((next) => !this.shut[next] && (!this.room[next] || this.parted[next]))
+    if (about.some((next) => this.closed[next] === 1)) return 'Mountainside';
+    return about.some((next) => !this.closed[next] && (!this.room[next] || this.parted[next]))
       ? 'No room to land'
       : 'Uneven ground';
   }
@@ -481,7 +505,7 @@ export interface Drop extends XZ {
 
 /** The highest any of a mission's places is. */
 const topOf = ({ ground, jobs, exit }: SortiePlan) =>
-  Math.max(...[...jobs, exit].map((spot) => ground.heights[ground.near(spot)]!));
+  Math.max(...[...jobs, exit].map((spot) => ground.floors[ground.near(spot)]!));
 
 /** The nearest ground to a point that a squad can come down on. */
 export function dropAt(plan: SortiePlan, asked: XZ): Drop {

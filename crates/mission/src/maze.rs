@@ -342,7 +342,8 @@ impl Run {
     /// The ground under a frag: its height, its slope and whether the slope runs along the hull, as a passage's does.
     pub(crate) fn frag_ground(&self, flying: &Frag) -> (f64, f64, bool) {
         if self.land.is_some() {
-            return (self.floor(flying.x, flying.z) - self.crater_depth(flying.x, flying.z), 0., false);
+            let floor = self.floor_from(flying.x, flying.z, flying.y);
+            return (floor - self.crater_depth(flying.x, flying.z), 0., false);
         }
         let ring = flying.out && hypot(&[flying.x, flying.z + 101.0]) < 1.83;
         let (ground, slope) = if flying.out {

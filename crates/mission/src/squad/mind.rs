@@ -393,7 +393,7 @@ impl Squad {
                 (x, z) = (x + (x - other[0]) * push, z + (z - other[1]) * push);
             }
         }
-        let fits = |[x, z]: [f64; 2]| land.free(x, z, RADIUS);
+        let fits = |[x, z]: [f64; 2]| land.free(x, z, RADIUS) && land.joins(here, [x, z]);
         // Whoever something has closed on walks out of it. Anyone else goes round what is in the way, by the side they
         // last went by for as long as that serves.
         if fits(here) && !fits([x, z]) {

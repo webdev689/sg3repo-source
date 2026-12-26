@@ -66,7 +66,11 @@ impl Run {
         let ways = [(foe.x, foe.z), (old.x, foe.z), (foe.x, old.z)];
         let perched = self.perched(old);
         let tread = |x, z| {
-            if perched { self.tread(old.lift, x, z) } else { self.clear(x, z).then(|| self.footing(x, z)) }
+            if perched {
+                return self.tread(old.lift, x, z);
+            }
+            let joins = || self.land.as_ref().is_none_or(|land| land.joins([old.x, old.z], [x, z]));
+            (self.clear(x, z) && joins()).then(|| self.footing(x, z))
         };
         let step = ways.into_iter().find_map(|(x, z)| tread(x, z).map(|lift| (x, z, lift)));
         let stays = || (old.x, old.z, if perched { old.lift } else { self.footing(old.x, old.z) });

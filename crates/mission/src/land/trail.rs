@@ -85,7 +85,7 @@ impl Land {
         let mut at = 1.;
         while at < glances {
             let [x, y, z]: [f64; 3] = core::array::from_fn(|i| from[i] + line[i] * min(1., at / glances));
-            let over = self.height(x, z) - y;
+            let over = self.bed(x, z) - y;
             if over > 0. && over > dug.dug(x, z) {
                 return false;
             }
@@ -108,7 +108,7 @@ impl Land {
         let (mut at, end) = (max(0., nearest - half), min(1., nearest + half));
         while at < end {
             let [x, y, z]: [f64; 3] = core::array::from_fn(|i| from[i] + line[i] * at);
-            if self.height(x, z) - dug.dug(x, z) > y {
+            if self.bed(x, z) - dug.dug(x, z) > y {
                 return false;
             }
             at += EDGE / max(EDGE, long);

@@ -269,7 +269,7 @@ impl Conquest {
             let lift = if perched {
                 run.tread(feet, to[0], to[1])
             } else {
-                (caught || land.free(to[0], to[1], RADIUS)).then(|| land.height(to[0], to[1]))
+                (caught || land.free(to[0], to[1], RADIUS) && land.joins(at, to)).then(|| land.height(to[0], to[1]))
             };
             lift.filter(|_| Self::off_hulls(run, to)).map(|lift| (to, lift))
         };

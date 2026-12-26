@@ -29,11 +29,11 @@ const over = (x: number, z: number, of?: string) =>
 test('every place in open country has solids of its own, and the same region always the same ones', () => {
   const kinds = region.landmarks.filter((h) => !h.city && h.kind !== 'village' && h.kind !== 'overrun');
   const [rocks, places] = [true, false].map((rock) => all.filter(({ of }) => (of === 'rock') === rock));
-  assert.equal(places!.length, kinds.length + region.sites.length + 2, 'and the gateposts and the masts');
+  assert.equal(places!.length, kinds.length + region.sites.length + 3, 'and the gateposts, the masts and the decks');
   assert.ok(rocks!.flatMap(({ stands }) => stands).length > 20);
   assert.equal(new Set(rocks!.map(({ tile }) => tile)).size, 256);
   for (const { of, stands } of places!)
-    if (!['platform', 'gatepost', 'mast'].includes(of)) assert.ok(stands.length > 20, `${of} ${stands.length}`);
+    if (!['platform', 'gatepost', 'mast', 'deck'].includes(of)) assert.ok(stands.length > 20, `${of} ${stands.length}`);
   assert.deepEqual(structures(generateRegion(province, seed, shape)), all);
 });
 
@@ -59,7 +59,8 @@ test('a mission has every solid on its part of a region, however little of the r
 });
 
 test('a solid stands at a height a body meets, and is of a size the rules take', () => {
-  for (const { of, stands } of all)
+  // A bridge's deck is under a body's feet (`decks.test.ts`).
+  for (const { of, stands } of all.filter(({ of }) => of !== 'deck'))
     for (const { x, y, z, w, h, d } of stands) {
       const foot = region.height(x, z);
       assert.ok(y + h / 2 > foot + 0.4 && y - h / 2 < foot + 2, `${of} ${y - foot} ${h}`);

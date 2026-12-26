@@ -250,7 +250,7 @@ impl Run {
         if let Some(land) = &self.land {
             let hull = self.hull_at(x, z, RADIUS, feet);
             let top = land.top(x, z, RADIUS, feet + BODY);
-            return if hull > 0. { max(top, land.height(x, z) + hull) } else { top };
+            return if hull > 0. { max(top, land.floor_by(x, z, feet) + hull) } else { top };
         }
         let mut highest = self.wall_at(x, z, RADIUS);
         for (dx, dz) in STANCE {
@@ -408,7 +408,7 @@ impl Run {
     /// `run` is the sprint held and allowed, low or not.
     pub(crate) fn begin_traversal(&mut self, run: bool, pressing: Option<[f64; 2]>, strength: f64) {
         let yaw = self.player.yaw;
-        let floor = self.floor(self.player.x, self.player.z);
+        let floor = self.floor_from(self.player.x, self.player.z, self.player.motion.height);
         let movement = &mut self.player.motion;
         let running = run && !movement.low;
         if movement.kind == Travel::Ground {
@@ -508,12 +508,13 @@ impl Run {
         let z = if self.support(x, z) <= movement.height + 0.08 { z } else { pilot.z };
         self.bound(x, z);
         let (x, z) = (self.player.x, self.player.z);
-        let mut floor = if self.profile.drill { 0. } else { max(self.support(x, z), self.floor(x, z)) };
+        let mut floor =
+            if self.profile.drill { 0. } else { max(self.support(x, z), self.floor_from(x, z, movement.height)) };
         let mut cap = self.flight_cap(z);
         if let Some(land) = &self.land {
             // Whoever a solid has caught inside it is never lifted onto its roof.
             if floor > movement.height + 0.5 {
-                floor = land.height(x, z);
+                floor = land.bed(x, z);
             }
             cap = land.ceiling(x, z, RADIUS, movement.height) - BODY;
         }
