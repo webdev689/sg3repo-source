@@ -1,7 +1,7 @@
 // Traversal v5 uses its own 20 Hz movement clock. Each direction has the same
 // 96×80 pivot, paired wrist contacts and equipment depth as the master rigs.
 import type { Gun } from '../run.ts';
-import type { FieldCell } from './fieldAtlas.ts';
+import { type FieldCell, tone } from './fieldAtlas.ts';
 import type { Ramp } from './look.ts';
 import { garment, travelWords, type Dressing } from './outfit.ts';
 
@@ -77,11 +77,6 @@ function open(data: ArrayBuffer, keys: readonly (Gun | 'Free')[]) {
   return chunks;
 }
 
-function rgba(hex: string) {
-  const colour = parseInt(hex.slice(1), 16);
-  return 0xff000000 | ((colour & 255) << 16) | (colour & 65280) | (colour >> 16);
-}
-
 /** `ends` is how many ends of the gun each exposure begins with: the muzzle, and for some the near end too. */
 export function travelAtlas(data: ArrayBuffer, keys: readonly (Gun | 'Free')[] = kept, ends = 1): TravelAtlas {
   const chunks = open(data, keys);
@@ -118,7 +113,7 @@ export function travelAtlas(data: ArrayBuffer, keys: readonly (Gun | 'Free')[] =
       at += ends;
       const pixels =
         dress?.(joints.subarray(id * travelWords, (id + 1) * travelWords), dir, false) ?? new Uint32Array(96 * 80);
-      const tones = skin.map(rgba);
+      const tones = skin.map(tone);
       while (runs[at]) {
         let dst = runs[at++]! - 1;
         const end = dst + runs[at++]!;

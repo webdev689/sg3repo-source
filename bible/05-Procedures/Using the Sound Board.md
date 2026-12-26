@@ -36,6 +36,9 @@ and each room. The game plays from it and the board reads it, so a setting is in
 | `heard`, `hits`, `lasts` | How loud the ear hears it, and the most seconds it may take to hit and may last ([[Changing a Sound]]) |
 | `waits` | It misses those today and waits for the owner's pick |
 
+Only the tools read `use`, `heard`, `hits`, `lasts` and `waits`, so the game is built without them
+(`vite.config.ts`).
+
 ## The page
 
 Its first tab is **New choices**, each sound that has something to pick, while there is any. Then eight scenes, each a

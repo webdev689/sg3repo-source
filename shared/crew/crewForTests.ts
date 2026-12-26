@@ -1,9 +1,9 @@
 // A crew of any size with nothing but its rules around it, and the missions it flies, for the tests of its desks.
 import { syncCrew } from './commanderCrew.ts';
 import type { CrewOwner } from './crewOwner.ts';
-import { economy, type Roster } from './recruitRoster.ts';
-import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
-import { recruitFile } from './recruitSave.ts';
+import { economy, newRoster, type OpeningService, pledge, type RecruitFaction, type Roster } from './recruitRoster.ts';
+import { inspectRecruitBoard, recruitDesk, utcDay } from './recruitDesk.ts';
+import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import type { Sent, Sortie } from './sortie.ts';
 
 export const now = 20_000 * 86_400_000;
@@ -18,6 +18,20 @@ export const sortie = (id: string, team: readonly Sent[], how: Partial<Sortie> =
   ...{ id, team, at: now, place: 'Relay', objective: 'Clear the route', primary: true, credits: 100 },
   ...how,
 });
+
+/** Enlists the crew of `alias` with a faction, as the game does, but settles nothing its commander earned (`syncCrew`).
+ *  The faction's board, once it is done. */
+export function enlist(
+  open: () => RecruitStore,
+  alias: string,
+  faction: RecruitFaction,
+  when: number,
+  survivor?: OpeningService,
+) {
+  const file = recruitFile(open, alias);
+  file.write(pledge(file.crew ?? newRoster(alias), faction, utcDay(alias, faction, when), when, survivor));
+  return inspectRecruitBoard(open, alias, faction, when, survivor);
+}
 
 /** The crew of `size` of the commander `alias`, on a page's storage: flown again with what their missions brought. */
 export function crewOf(size: number, alias = 'Mariner') {

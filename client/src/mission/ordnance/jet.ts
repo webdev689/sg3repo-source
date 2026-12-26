@@ -3,7 +3,7 @@
 import { BOMB, PASS } from './clock.ts';
 import { airframe, breechOf } from '../field/strike.ts';
 import type { G } from '../render/g.ts';
-import { add, along, type Brush, clamp, cos, cross, exp, heading, max, mul, norm, PI, sin, sub, UP } from './kit.ts';
+import { add, along, type Brush, clamp, cos, cross, exp, heading, max, mul, norm, PI, sin, UP } from './kit.ts';
 import type { V } from './kit.ts';
 import type { StrafingJet } from '../../rules/ordnance.ts';
 
@@ -130,4 +130,3 @@ export const over = ({ axes: [, , nose] }: Craft): readonly [number, number] => 
   const flat = norm([nose[0], 0, nose[2]]);
   return [flat[0], flat[2]];
 };
-export const apart = (a: V, b: V): number => Math.hypot(...sub(a, b));

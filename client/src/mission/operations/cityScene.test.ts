@@ -5,7 +5,7 @@ import { FLOATS } from '../render/geometry.ts';
 import { cityScene, levelFor } from './cityScene.ts';
 import { provinces } from './provinces.ts';
 import { generateRegion } from './regions.ts';
-import { capture } from './testMesh.ts';
+import { capture } from './meshForTests.ts';
 
 const region = generateRegion(provinces[5], 7242, 'Fallen city');
 const place = region.landmarks.find((h) => h.city)!.city!;

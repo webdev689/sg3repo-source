@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { crewOwner, type CrewOwner } from './crewOwner.ts';
 import { factions } from './portrait.ts';
-import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
+import { enlist } from './crewForTests.ts';
 import {
   newRoster,
   type OpeningService,
@@ -140,16 +140,15 @@ test('supplies from when they were sold one at a time are paid back once, with t
   assert.equal(settled([]).credits, credits + 15 * 3);
 });
 
-test('a crew enlists as the counter would enlist it, whatever its foundry and whoever it starts with', () => {
+test('settling a crew that has enlisted leaves the file it would have enlisted with, whoever it starts with', () => {
   const when = Date.UTC(2026, 11, 25, 9);
   for (const faction of factions)
     for (const survivor of [undefined, service]) {
-      const [direct, counter] = [browser(), browser()];
+      const [direct, before] = [browser(), browser()];
       assert.deepEqual(syncCrew(direct.open, owner(name, faction, survivor), when), { faction });
-      const { revision } = inspectRecruitBoard(counter.open, name, faction, when, survivor);
-      recruitDesk(counter.open, name, faction, when, { kind: 'pledge', revision }, survivor);
-      assert.deepEqual(syncCrew(counter.open, owner(name, faction, survivor), when), { faction });
-      assert.deepEqual([...direct.data], [...counter.data]);
+      enlist(before.open, name, faction, when, survivor);
+      assert.deepEqual(syncCrew(before.open, owner(name, faction, survivor), when), { faction });
+      assert.deepEqual([...direct.data], [...before.data]);
     }
 });
 

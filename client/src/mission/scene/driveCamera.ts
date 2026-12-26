@@ -6,7 +6,7 @@ import type { Camera } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { groundClearance } from './cameraClearance.ts';
 import type { Field } from './frame.ts';
-import { abs, angle, clamp, cos, hypot, max, min, mix, pi, sin } from './shared.ts';
+import { abs, angle, clamp, cos, max, min, mix, pi, sin } from './shared.ts';
 
 /** How far behind the vehicle it hangs on a wide screen and on a tall one, metres, and how much farther at speed. */
 const ARM = { wide: 8.47, tall: 10.6, speed: 0.81 };
@@ -111,5 +111,3 @@ export class DriveCamera {
 
 /** A lens by how far in front of it the picture lies when it is two high, as the angle it takes in from top to foot. */
 export const lens = (focus: number) => 2 * Math.atan(1 / focus);
-/** How fast something goes over the ground, metres a second. */
-export const paceOf = ({ speed, slip }: Pick<VehicleState, 'speed' | 'slip'>) => hypot(speed, slip);

@@ -195,10 +195,3 @@ export function mentionRefusal(
   const closed = roleIds.find((id) => !open.has(id));
   return closed ? { role: closed, why: 'mention' } : null;
 }
-
-/** The names of the bits in `need` that `have` lacks, for a setup check's words. */
-export function missing(have: bigint, need: bigint): string[] {
-  return Object.entries(PERMISSION)
-    .filter(([name, bit]) => name !== 'ALL' && (need & bit) !== 0n && (have & bit) === 0n)
-    .map(([name]) => name);
-}

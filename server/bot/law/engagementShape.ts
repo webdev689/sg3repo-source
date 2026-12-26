@@ -2,16 +2,9 @@
 // stat channels and feeds.
 
 import type { BotModule } from './modules.ts';
-import { CHANNEL_KIND, type ChannelField, type IntField, type ListField, type TextField } from './settings.ts';
+import { CHANNEL_KIND, type IntField, type ListField, type TextField, textChannel } from './settings.ts';
 import { messageField, DEFAULT_COLOUR } from './message.ts';
 
-const text = (label: string, help?: string): ChannelField => ({
-  type: 'channel',
-  kinds: [CHANNEL_KIND.TEXT, CHANNEL_KIND.ANNOUNCEMENT],
-  label,
-  ...(help ? { help } : {}),
-  default: '',
-});
 const roles = (label: string): ListField => ({
   type: 'list',
   label,
@@ -38,7 +31,7 @@ export const GIVEAWAYS_SHAPE: BotModule = {
   view: 'moderator',
   edit: 'manager',
   schema: {
-    channel: text('Default channel', 'Where /giveaway posts when no channel is named.'),
+    channel: textChannel('Default channel', 'Where /giveaway posts when no channel is named.'),
     pingWinners: { type: 'bool', label: 'Mention the winners', default: true },
   },
   views: [
@@ -65,7 +58,7 @@ export const GIVEAWAYS_SHAPE: BotModule = {
         prize: { type: 'text', label: 'Prize', max: 200, default: '' },
         duration: DURATION,
         winners: { type: 'int', label: 'Winners', min: 1, max: 20, default: 1 },
-        channel: text('Channel', 'Empty: the default channel.'),
+        channel: textChannel('Channel', 'Empty: the default channel.'),
         role: { type: 'role', use: 'name', label: 'Only members with this role may enter', default: '' },
       },
     },
@@ -89,7 +82,7 @@ export const POLLS_SHAPE: BotModule = {
       level: 'moderator',
       perm: 'MANAGE_MESSAGES',
       inputs: {
-        channel: text('Channel'),
+        channel: textChannel('Channel'),
         question: { type: 'text', label: 'Question', max: 300, default: '' },
         answers: {
           type: 'text',
@@ -114,7 +107,7 @@ export const STARBOARD_SHAPE: BotModule = {
   view: 'manager',
   edit: 'manager',
   schema: {
-    channel: text('Starboard channel'),
+    channel: textChannel('Starboard channel'),
     emoji: { type: 'text', label: 'Emoji that counts', max: 64, default: '⭐' },
     threshold: { type: 'int', label: 'Stars needed', min: 1, max: 100, default: 3 },
     selfStar: { type: 'bool', label: "Count the author's own star", default: false },
@@ -138,8 +131,8 @@ export const TICKETS_SHAPE: BotModule = {
   schema: {
     category: { type: 'channel', kinds: [CHANNEL_KIND.CATEGORY], label: 'Category for ticket channels', default: '' },
     staffRoles: roles('Staff who see every ticket'),
-    logChannel: text('Transcript channel', "A closed ticket's messages are posted here as a file."),
-    panelChannel: text('Channel for the Open a ticket button'),
+    logChannel: textChannel('Transcript channel', "A closed ticket's messages are posted here as a file."),
+    panelChannel: textChannel('Channel for the Open a ticket button'),
     panelTitle: { type: 'text', label: 'Button card title', max: 100, default: 'Need help?' },
     panelText: {
       type: 'text',
@@ -183,7 +176,7 @@ export const SUGGEST_SHAPE: BotModule = {
   group: 'Engagement',
   view: 'moderator',
   edit: 'manager',
-  schema: { channel: text('Suggestions channel') },
+  schema: { channel: textChannel('Suggestions channel') },
 };
 
 export const BIRTHDAYS_SHAPE: BotModule = {
@@ -194,7 +187,7 @@ export const BIRTHDAYS_SHAPE: BotModule = {
   view: 'manager',
   edit: 'manager',
   schema: {
-    channel: text('Birthday channel'),
+    channel: textChannel('Birthday channel'),
     message: messageField('Message', {
       help: 'The member is mentioned before it when Mention the member is on.',
       vars: ['user', 'name', 'server', 'avatar'],
@@ -235,7 +228,7 @@ export const INVITES_SHAPE: BotModule = {
   group: 'Engagement',
   view: 'moderator',
   edit: 'manager',
-  schema: { channel: text('Join report channel', 'Each join and the invite it used. Empty: counted only.') },
+  schema: { channel: textChannel('Join report channel', 'Each join and the invite it used. Empty: counted only.') },
   views: [
     {
       id: 'top',
@@ -313,7 +306,7 @@ export const SOCIALS_SHAPE: BotModule = {
             max: 300,
             default: '',
           },
-          channel: text('Post in'),
+          channel: textChannel('Post in'),
           message: {
             type: 'text',
             label: 'Message',

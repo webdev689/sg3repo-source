@@ -14,7 +14,7 @@ import { ART, type ArtName } from '../../client/src/platform/art.ts';
 import { defaultVolume } from '../../client/src/platform/preferences.ts';
 import { SOUNDS, type Sound, type Take } from '../../client/src/platform/soundSheet.ts';
 import { STRIKE_SOUNDS } from '../../client/src/platform/strikeSounds.ts';
-import { heardOf, type Heard } from './heard.ts';
+import { heardOf, NOTED, type Heard } from './heard.ts';
 import { asked, EFFECT_SECONDS, MOMENTS, onlyTake, STRIKE_AFTER, TAKES } from './moments.ts';
 import { saidIn, tell, type Said } from './tell.ts';
 
@@ -177,7 +177,7 @@ async function alone(name: string) {
 /** Fits a recording, `bytes` in base 64, to the sound `name`'s place: the level that has the ear hear it as loud as the
  *  sheet gives the sound, and its timing there. */
 async function fit(name: string, bytes: string, set: Partial<Sound>) {
-  const now = SOUNDS[name]!;
+  const now = NOTED[name]!;
   const file = `freesound/${set.recording}` as ArtName;
   fetched.set(file, Promise.resolve(Uint8Array.from(atob(bytes), (letter) => letter.charCodeAt(0)).buffer));
   (ART as Record<string, unknown>)[file] = ['', '', 0];

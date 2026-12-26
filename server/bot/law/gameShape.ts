@@ -4,7 +4,7 @@
 
 import { FACTION_NAMES } from '../../../shared/armory.ts';
 import type { BotModule } from './modules.ts';
-import { CHANNEL_KIND } from './settings.ts';
+import { textChannel } from './settings.ts';
 
 /** The placeholders the game module fills, which a message about one member may use. */
 export const GAME_SLOTS: readonly string[] = Object.freeze(['commander', 'commander_faction']);
@@ -57,13 +57,7 @@ export const PATCH_NOTES_SHAPE: BotModule = {
   view: 'manager',
   edit: 'manager',
   schema: {
-    channel: {
-      type: 'channel',
-      kinds: [CHANNEL_KIND.TEXT, CHANNEL_KIND.ANNOUNCEMENT],
-      label: 'Channel',
-      help: "Each update's patch notes go here as it comes.",
-      default: '',
-    },
+    channel: textChannel('Channel', "Each update's patch notes go here as it comes."),
     role: {
       type: 'role',
       use: 'mention',

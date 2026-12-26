@@ -5,7 +5,7 @@ import { FLOATS } from '../render/geometry.ts';
 import { firsts, type Terrain } from './provinces.ts';
 import { drawFalls, drawLandmark, type LandmarkKind } from './settlements.ts';
 import { siteFrame } from './siteKit.ts';
-import { capture } from './testMesh.ts';
+import { capture } from './meshForTests.ts';
 import { clash, offLane, planOf, planTown, planYard, rim, yardKinds } from './townPlan.ts';
 
 const kinds: LandmarkKind[] = [

@@ -2,7 +2,15 @@
 // both sides: the bot builds what it posts from it, and the panel draws the same thing as its live preview, so what a
 // manager sees is what Discord is sent.
 
-import { type MessageField, type Schema, type Settings, type TextField, recordOf, textOf } from './settings.ts';
+import {
+  type MessageField,
+  type Schema,
+  type Settings,
+  type TextField,
+  recordOf,
+  recordsOf,
+  textOf,
+} from './settings.ts';
 
 /** Discord's limits for a message and its embeds (the description held to the settings' own text bound). */
 export const LIMITS = Object.freeze({
@@ -297,8 +305,6 @@ const counted = (embed: BuiltEmbed): number =>
   (embed.footer?.text.length ?? 0) +
   (embed.fields ?? []).reduce((sum, field) => sum + field.name.length + field.value.length, 0);
 
-const listOf = (held: unknown): Settings[] => (Array.isArray(held) ? held : []).map(recordOf);
-
 /** A saved embed's counted parts in the built shape, so one rule counts both. */
 const countedParts = (saved: Settings): BuiltEmbed => ({
   color: 0,
@@ -306,7 +312,7 @@ const countedParts = (saved: Settings): BuiltEmbed => ({
   description: textOf(saved.description ?? ''),
   author: { name: textOf(saved.authorName ?? '') },
   footer: { text: textOf(saved.footer ?? '') },
-  fields: listOf(saved.fields).map((field) => ({
+  fields: recordsOf(saved.fields).map((field) => ({
     name: textOf(field.name ?? ''),
     value: textOf(field.value ?? ''),
     inline: true,
@@ -315,7 +321,7 @@ const countedParts = (saved: Settings): BuiltEmbed => ({
 
 /** The characters a saved message's embeds hold toward Discord's 6000, before placeholders are filled. */
 export const messageSize = (message: unknown): number =>
-  listOf(recordOf(message).embeds).reduce((sum, saved) => sum + counted(countedParts(saved)), 0);
+  recordsOf(recordOf(message).embeds).reduce((sum, saved) => sum + counted(countedParts(saved)), 0);
 
 /** Whether a built embed shows anything: Discord refuses one with only a colour, and the message with it. */
 const hasParts = (embed: BuiltEmbed) =>
@@ -353,7 +359,7 @@ function embedOf(
   const image = linkOf(saved.image, vars);
   if (image) embed.image = { url: image };
   // Discord refuses a field with no name or no value: an empty one is a zero-width space, and a field with neither goes
-  const fields = listOf(saved.fields)
+  const fields = recordsOf(saved.fields)
     .slice(0, LIMITS.fields)
     .map((field) => ({
       name: fill(field.name, LIMITS.fieldName).trim(),
@@ -377,7 +383,7 @@ function embedOf(
  * emoji. A button with neither, or no link once filled, is left out.
  */
 function buttonRows(saved: unknown, vars: Readonly<Record<string, string>>): ButtonRow[] {
-  const buttons = listOf(saved)
+  const buttons = recordsOf(saved)
     .slice(0, LIMITS.buttons)
     .flatMap((button): LinkButton[] => {
       const label = fillSlots(button.label, vars).trim().slice(0, LIMITS.buttonLabel);
@@ -437,7 +443,7 @@ export function messagePayload(
     Object.entries(vars).map(([key, value]) => [key, AS_IS.has(key) ? String(value) : escapeText(value)]),
   );
   const content = fillSlots(saved.content, marked).slice(0, LIMITS.content).trim();
-  const embeds = listOf(saved.embeds)
+  const embeds = recordsOf(saved.embeds)
     .slice(0, LIMITS.embeds)
     .map((embed) => embedOf(embed, vars, marked, nowMs));
   heldToTotal(embeds);

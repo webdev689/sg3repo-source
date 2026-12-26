@@ -1,7 +1,7 @@
 // What is struck and rung: the album's felted piano, drums and cymbals, as the Iron Vow's theme has them
 // (tools/stargrim/vesselTheme.cjs.in), and the planets' own bells, glass, bars and plucked strings, each a body whose
 // partials die away at their own speed.
-import { type Chance, close, filter, noise, RATE, scale, silence, type Stereo, strength, TAU } from './sound.ts';
+import { type Chance, close, noise, RATE, scale, silence, type Stereo, strength, TAU } from './sound.ts';
 
 /** Adds one partial that dies away in `lasts` seconds to both sides. */
 function ring(out: Stereo, pitch: number, lasts: number, phase: number, toLeft: number, toRight: number): void {
@@ -199,8 +199,3 @@ export function strike(kind: StruckName, tone: number, held: number, pan: number
   if (isBody(kind)) return struck(kind, tone, held, pan, chance);
   return isDrum(kind) ? drum(kind, pan, chance) : sweep(kind, held, pan, chance);
 }
-/** A soft top, for what is heard through something. */
-export const dulled = (sound: Stereo, pitch: number): Stereo => {
-  for (const side of sound) filter(side, pitch);
-  return sound;
-};

@@ -22,6 +22,7 @@ import {
   type Rally,
   SAY_MOST,
   type Say,
+  SILENT,
   type Start,
   type Told,
 } from '../../shared/rooms/rally.ts';
@@ -166,8 +167,6 @@ function hardestFor({ file }: Commander): number {
 const COUNTED_AGAIN = [1, 2, 4, 8, 15, 30];
 
 const EMPTY: Uint8Array = new Uint8Array();
-/** One who has just joined and has yet to say where they are is not at the pads. */
-const NOTHING: Say = { at: 'vessel', locked: false, ready: false, squad: [], flight: null, mark: null, down: null };
 /** The crew of a commander the accounts would not say anything of, none of whom can go. */
 const NOBODY: Muster = { crew: [], squad: [], supplies: suppliesOf() };
 
@@ -251,7 +250,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     [against, under, led] = [fought, leader(), leads()];
     // On the deck they say whether they have a mission. At the pads or the console, one who names none has yet to hear
     // that they lead, and goes on from the mission there is.
-    const said = first && first.say !== NOTHING ? first.say : undefined,
+    const said = first && first.say !== SILENT ? first.say : undefined,
       none = said && !said.flight;
     if (planned && none && said.at !== 'pads' && said.at !== 'console') {
       [planned, locked] = [null, false];
@@ -497,7 +496,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
         if (whose.account === account && whose.slot !== slot) flown!.left.add(seat);
       there.set(++joins, {
         ...{ player: joins, account, username, name: callsignOf(alias), slot, file, ...known, options },
-        ...{ say: NOTHING, goers: [], heard: 0 },
+        ...{ say: SILENT, goers: [], heard: 0 },
         ...{ owedRally: true, owedGround: false, grounds: 0, next: 0, quiet: 0 },
         pledge: typeof pledge === 'string' && Object.hasOwn(FACTION_NAMES, pledge) ? (pledge as Foundry) : null,
       });

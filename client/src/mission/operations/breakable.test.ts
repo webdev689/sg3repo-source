@@ -11,7 +11,7 @@ import { drawTown } from './hamlets.ts';
 import { provinces } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 import { insetKit, siteKit } from './siteKit.ts';
-import { capture } from './testMesh.ts';
+import { capture } from './meshForTests.ts';
 import { size, type Lot, type LotKind } from './townPlan.ts';
 
 const region = generateRegion(provinces[5], 7242, 'Fallen city');

@@ -31,3 +31,10 @@ test('the press kit shows no file of its largest as the thumbnail', () => {
   const bytes = new Map(rows.map(([, path, size]) => [path, size]));
   for (const [name, , , shown] of rows) assert.ok((bytes.get(shown) ?? 0) < 1_600_000, name);
 });
+
+test('the website and the launcher play the same songs', () => {
+  // The two are deployed apart, so each has the table to itself.
+  const songs = (name: string) => /^const tracks = \[\n(?:.+\n)+?\];$/m.exec(read(name))?.[0];
+  assert.ok(songs('media.js')?.includes('fifth-light'));
+  assert.equal(songs('launcher/player.js'), songs('media.js'));
+});
