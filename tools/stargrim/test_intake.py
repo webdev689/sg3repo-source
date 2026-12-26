@@ -103,6 +103,24 @@ class IntakeTests(unittest.TestCase):
         volumes = {row["file"] for row in intake.read_rows("delivery.tsv", "volume").values()}
         self.assertLessEqual(set(intake.ELSEWHERE), volumes)
 
+    def test_signal_parts_match_the_reviewed_zip_and_share_its_cache(self):
+        row = record(intake.SIGNAL, b"1234")
+        self.request.side_effect = [io.BytesIO(bytes([n])) for n in b"1234"]
+        self.assertEqual(intake.fetch(self.cache, row).read_bytes(), b"1234")
+        self.assertEqual(intake.fetch(self.cache, row).read_bytes(), b"1234")
+        self.assertEqual([c.args[0] for c in self.request.call_args_list],
+                         [f"{intake.SIGNAL_SOURCE}{intake.SIGNAL}.{n:02d}" for n in range(1, 5)])
+
+    def test_signal_rejects_bad_parts_before_caching(self):
+        row = record(intake.SIGNAL, b"1234")
+        for broken in (b"1324", b"123", b"12345"):
+            with self.subTest(broken=broken):
+                parts = [broken[:1], broken[1:2], broken[2:3], broken[3:]]
+                self.request.side_effect = [io.BytesIO(part) for part in parts * 3]
+                with self.assertRaises(ValueError):
+                    intake.fetch(self.cache, row)
+                self.assertEqual(list(self.cache.iterdir()), [])
+
     def test_failed_download_is_never_cached(self):
         self.request.side_effect = [io.BytesIO(self.wrapped[:-1]) for _ in range(3)]
         with self.assertRaises(ValueError):

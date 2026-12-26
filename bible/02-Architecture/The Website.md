@@ -11,6 +11,8 @@ code:
   - site/files.json
   - site/robots.txt
   - site/sitemap.xml
+  - tools/stargrim/atlas.mjs.in
+  - tools/stargrim/check_site.py
   - server/site/_headers
   - eslint.config.js
 ---
@@ -22,10 +24,16 @@ gameplay, its universe, its factions and its media, and says where its developme
 
 - **Its code is in `site/`**, plain HTML, CSS and scripts with no build step. Its four scripts load in order and share
   what each declares at its top, so the lint reads them without types, as ChatGPT wrote them.
-- **Its media come from ChatGPT's pack** `website-v2` ([[Checking the Stargrim Builds]]): the art, the trailer and
-  its captions, the gameplay clips, the soundtrack, the sprites and the press kit, about 68 MB kept out of git. The
-  deploy stages the pack, puts its `site/` at the domain's root and `site/`'s code over the pack's own
-  ([[Deploying]]).
+- **Its media** come from two verified packs kept outside git ([[Checking the Stargrim Builds]]). The deploy stages
+  `website-v2`, overlays `signal-r2` and puts the tracked page code over the originals ([[Deploying]]). The second
+  pack contains Hold the Signal, English captions, key art, stills and a replacement press kit. Intake joins four
+  parts from a pinned revision of `assets/hold-the-signal-r2` and verifies the complete ZIP against volume 17.
+  [[The Launcher]]
+  reads the same film from `/film/`. Bring Them Home remains in the archive.
+- **The atlas** uses the game’s overhead projection, territory boundaries, names and landing data. Each deploy
+  builds `film/planets.json` with `atlas.mjs.in`. It shows geography only. The game owns the live front.
+- **The press library** lists downloads and their sizes in `files.json`. The deploy checks the staged files, previews,
+  captions and the contents of the press kit before publishing.
 - **Its words** say what the game is, its goal, how it is built and what plays now, from the owner's
   [[Game Design]] and the [[Hand-off]]; the design's author appendix stays off it.
 - **Its foot links the Discord bot's panel** at `/panel/`, a page of its own ([[The Discord Bot]]).
