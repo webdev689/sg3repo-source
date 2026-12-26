@@ -9,6 +9,7 @@ code:
   - crates/mission/src/faction/deployment.rs
   - crates/mission/src/casualty/falls.rs
   - crates/mission/src/foes/bite.rs
+  - crates/mission/src/foes/bulwark.rs
   - crates/mission/src/foes/climb.rs
   - crates/mission/src/foes/throng.rs
   - crates/mission/tests/ranks.rs

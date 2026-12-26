@@ -55,13 +55,13 @@ test("the Bulwark's strike, death cues, shell and health are the room's", () => 
     Object.values(bulwarkTime),
     names.map((name) => one('tables.rs', name)),
   );
-  assert.equal(carapace, one('foes.rs', 'CARAPACE'));
+  assert.equal(carapace, one('foes/bulwark.rs', 'CARAPACE'));
   // The vault's meters fill from each part's full health: the shoulders', then the core's.
   const [core, shoulder] = /const full = part === 2 \? (\d+) : (\d+)/
     .exec(source('client/src/mission/scene/vault.ts'))!
     .slice(1)
     .map(Number);
-  assert.deepEqual(constant('foes.rs', 'BULWARK_HEALTH'), [shoulder, shoulder, core]);
+  assert.deepEqual(constant('foes/bulwark.rs', 'BULWARK_HEALTH'), [shoulder, shoulder, core]);
 });
 
 test('the Meerkat is drawn as large as the rules make it', () => {

@@ -46,7 +46,7 @@ export function vitalEcho(e: Host, j: number, t: number) {
 export function bulwarkPose(e: Host, t: number): [string, number] {
   if (e.hp <= 0) return [e.firstBreak === 1 ? 'deathR' : 'death', e.age];
   if (e.status === 'attack') {
-    // Mirror attack_clock in foes.rs. The damage volume and the painted sockets must keep the same cel.
+    // Mirror attack_clock in foes/bulwark.rs. The damage volume and the painted sockets must keep the same cel.
     const phase = e.volley?.phase ?? 0,
       d = bulwarkTime.contact;
     if (phase < 3 || e.age >= d) return ['attack', e.age];
