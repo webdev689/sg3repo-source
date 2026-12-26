@@ -1,17 +1,16 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
-import { watchReport, type FoundryReport } from './foundrySound.ts';
+import type { FoundryReport } from './foundrySound.ts';
 // The mission and the game share the page's context, mixer, recordings and voice budget.
 import type { BlurbLine, MixLevels, ScoreCommand, Spot } from '../platform/messages.ts';
 import type { FallSound, RescueSound } from '../platform/soundSaid.ts';
-import { SpeechFocus, Ducking, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn } from './scoreMixer.ts';
-import { applyMix, busOf, fieldSound, shortly } from './scoreMixer.ts';
-import type { Buses, Effect, Loop } from './scoreMixer.ts';
+import { SpeechFocus, EffectMixer, blend, release, fadeOut, wire } from './scoreMixer.ts';
+import { applyMix, fieldSound, shortly } from './scoreMixer.ts';
+import type { Buses, EffectSample, Loop } from './scoreMixer.ts';
 import { RescueMix, rescueClips } from './rescueMix.ts';
 import { playSurvey } from './surveySound.ts';
 import { AssaultSound } from './assaultSound.ts';
 import { DialogueEffects } from './dialogueEffects.ts';
 import { BlurbPlayer } from './blurb.ts';
-import { place } from './placedSound.ts';
 import { HeldSounds } from './heldSound.ts';
 import { StrikeSounds } from './strikeSound.ts';
 import type { HeldSound, StrikeSound } from '../platform/strikeSounds.ts';
@@ -20,12 +19,11 @@ import { isSting, PlanetScore } from './planetScore.ts';
 import type { AskMusic, AskVoice } from './soundThread.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
-import { effectGain } from './soundMeasure.ts';
 import { gainOf, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
 import { UtilitySound } from './utilitySound.ts';
 import { changeTo, type Dying } from './musicChange.ts';
-import { Contacts, MOST_VOICES, Takes, Wobble } from './scoreTables.ts';
-import { floorPassed, interrupts, sameEncounter, victim } from './scoreTables.ts';
+import { Contacts, Takes } from './scoreTables.ts';
+import { floorPassed, interrupts, sameEncounter } from './scoreTables.ts';
 
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
@@ -49,7 +47,7 @@ export class Score {
   private bank: AudioBank | null = null;
   /** Whether a fire team is near, so its sounds are readied as soon as the audio is. */
   private fielded = false;
-  private readonly active = new Map<AudioBufferSourceNode, Effect>();
+  private readonly effects = new EffectMixer();
   private readonly last = new Map<string, number>();
   private readonly contacts = new Contacts();
   private track: Loop | null = null;
@@ -62,7 +60,6 @@ export class Score {
   private room: Loop | null = null;
   private generation = 0;
   private warming: Promise<void> = Promise.resolve();
-  private readonly wobble = new Wobble();
   private readonly takes = new Takes();
   private paused = false;
   private level = 1;
@@ -87,7 +84,6 @@ export class Score {
   private failure = '';
   private retryCueAt = Infinity;
   private incomplete = false;
-  private readonly ducking = new Ducking();
   private readonly kit = new ArmorySound();
   private readonly lasting = new HeldSounds();
   private strikes: StrikeSounds | null = null;
@@ -98,6 +94,8 @@ export class Score {
   private readonly voice: AskVoice | undefined;
   private planets: PlanetScore | null = null;
   private world: PlanetMusic | null = null;
+  /** The last mission's ending, until the deck plays its answer or the player goes elsewhere. */
+  private result: 'mission.won' | 'mission.lost' | null = null;
 
   constructor(load: LoadAudio = fetchAudio, music?: AskMusic, voice?: AskVoice) {
     [this.load, this.music, this.voice] = [load, music, voice];
@@ -152,37 +150,47 @@ export class Score {
       const ready = action === 'court' ? this.arrival.warmCourt() : this.arrival.prepare();
       return void ready.catch((error: unknown) => console.warn('Raum prefetch failed', error));
     }
-    if (action === 'transmit') return this.arrival.transmit();
+    if (action === 'transmit') {
+      this.arrival.transmit();
+      // The return scan gives the deck theme time to decode before the planet fades.
+      // Outbound missions already have a world, but the deck is still the target there.
+      const deck = MUSIC.vessel?.piece;
+      if (deck && this.world && MUSIC[this.target]?.mood) void this.bank?.buffer(deck).catch(() => undefined);
+      return;
+    }
     // Preloading can overlap Venn. Only the cut to flight, a seek or leaving the court ends a line.
     this.blurb(null, 0);
     if (action === 'stop') return this.arrival.stop();
     this.seq++;
     this.target = this.current = this.place = '';
+    this.result = null;
     this.incomplete = false;
     this.retryCueAt = Infinity;
     this.pending = Promise.resolve();
     this.generation++;
     this.strike(null);
-    this.cut(() => true, 0.12);
+    this.effects.cut(this.audio, () => true, 0.12);
     this.last.clear();
     if (this.track) release(this.track, this.audio.currentTime, action === 0 ? 1.2 : 0.6);
     if (this.room) release(this.room, this.audio.currentTime, 0.45);
     this.track = this.room = this.dying = null;
     this.epoch = null;
-    this.ducking.lift(this.buses, this.audio.currentTime);
+    this.effects.ducking.lift(this.buses, this.audio.currentTime);
     this.planets?.stop(0.6);
     this.arrival.play(action);
   }
   /** Ends what still sounds of a mission, and lets its music up again. */
   private leave(fade: number): void {
-    this.cut((effect) => !!soundOf(effect).on, fade);
-    if (this.audio) this.ducking.lift(this.buses, this.audio.currentTime);
+    this.effects.cut(this.audio, (effect) => !!soundOf(effect).on, fade);
+    if (this.audio) this.effects.ducking.lift(this.buses, this.audio.currentTime);
   }
   /** A mission is on `planet`, whose music is made from now on; or none is. */
   planet(planet: PlanetMusic | null): void {
-    if (this.world && !planet) this.leave(0.5);
+    if (this.world && (this.world.id !== planet?.id || this.world.ground !== planet.ground)) this.leave(0.5);
+    if (planet) this.result = null;
     this.world = planet;
     if (!this.audio || !this.buses || !this.bank) return;
+    this.bank.landscape(planet?.ground);
     for (const name of planet ? soundsOn(planet.ground) : [])
       for (const take of takesOf(soundOf(name))) void this.bank.buffer(take).catch(() => undefined);
     if (!this.music || (!planet && !this.planets)) return;
@@ -205,12 +213,14 @@ export class Score {
     this.arrival?.stop();
     if (name === 'title' || name === 'identity' || (name === 'signal' && !MUSIC[this.target]?.inside)) {
       this.strike(null);
-      if (this.audio) this.ducking.lift(this.buses, this.audio.currentTime, false);
-      this.cut((effect) => !['click', 'buzz', 'comm'].includes(effect), 0.084);
+      if (this.audio) this.effects.ducking.lift(this.buses, this.audio.currentTime, false);
+      this.effects.cut(this.audio, (effect) => !['click', 'buzz', 'comm'].includes(effect), 0.084);
       this.last.clear();
     }
-    if (this.target === 'survey') this.cut((effect) => effect.startsWith('survey.'), 0.11);
+    if (this.target === 'survey') this.effects.cut(this.audio, (effect) => effect.startsWith('survey.'), 0.11);
     const same = sameEncounter(this.target, name);
+    const returning = MUSIC[name].returns && !this.world && MUSIC[this.target]?.mood;
+    if (!returning && !MUSIC[name].mood) this.result = null;
     this.target = name;
     this.asked = null;
     this.played = false;
@@ -235,7 +245,7 @@ export class Score {
   aftermath(cue: FallSound | 'prepare' | null): void {
     this.fielded = cue !== null;
     if (!cue) {
-      this.cut((name) => fieldSound(name), 0.05);
+      this.effects.cut(this.audio, (name) => fieldSound(name), 0.05);
       for (const name of this.last.keys()) if (fieldSound(name)) this.last.delete(name);
       return;
     }
@@ -251,20 +261,30 @@ export class Score {
     if (!this.audio || this.paused) return;
     // A soldier's next round cuts that soldier's last fall. A single explosion can finish an entire fire team in one
     // tick, so only six are heard at once, and no two of a take together.
-    this.cut((_name, actor) => actor === cue.actor, 0.018);
+    this.effects.cut(this.audio, (_name, actor) => actor === cue.actor, 0.018);
     const when = this.audio.currentTime + 0.003;
-    const falling = [...this.active.values()].filter(({ actor }) => actor !== undefined).length;
+    const falling = [...this.effects.active.values()].filter(({ actor }) => actor !== undefined).length;
     if (falling < 6 && floorPassed(this.last, 'soldierFall', when))
       this.schedule('soldierFall', 'soldierFall', 0, when, cue.gain, { at: cue.at, actor: cue.actor });
   }
   survey(cues: Extract<ScoreCommand, { kind: 'survey' }>['cues']): void {
     if (this.target === 'survey' && this.audio && this.buses && this.bank && !this.paused)
-      playSurvey(this.audio, this.bank, this.buses.roomBus, this.active, cues);
+      playSurvey(this.audio, this.bank, this.buses.roomBus, this.effects.active, cues);
   }
   /** What goes on now: engines, the road, the Axis. */
   held(sounds: readonly HeldSound[]): void {
-    if (this.audio && this.buses && this.bank && !this.paused)
-      this.lasting.follow(this.audio, this.bank, this.buses, sounds);
+    if (!this.audio || !this.buses || !this.bank || this.paused) return;
+    // The close loop runs through every shot of the pursuit. Leave the turret, warning and cannon alone.
+    // With the music down, or when the Panther is driven elsewhere, the full motor is heard.
+    const moving = this.target === 'depart' || this.target === 'chase' || this.target === 'tank';
+    const music = moving && this.track ? (this.channels.music ?? 1) : 0;
+    const road = music
+      ? sounds.map((sound) => {
+          const part = sound.voice === 'drive.motor' ? 0.58 : sound.voice === 'drive.ground' ? 0.4 : 0;
+          return part ? { ...sound, gain: sound.gain * (1 - part * music) } : sound;
+        })
+      : sounds;
+    this.lasting.follow(this.audio, this.bank, this.buses, road);
   }
   /** A commander's strike: a sound of it, all of them readied, or none any more. */
   strike(sound: StrikeSound | 'prepare' | null): void {
@@ -279,19 +299,12 @@ export class Score {
   }
   /** Keep both stereo takes on the clock through the last frame of Fletcher's pass. */
   panthers(offset: number | null, pan: number, rear = false): void {
-    if (offset === null) return this.cut((effect) => effect === 'panthers' || effect === 'strafe', 0.054);
+    if (offset === null)
+      return this.effects.cut(this.audio, (effect) => effect === 'panthers' || effect === 'strafe', 0.054);
     if (!this.bank || !this.audio || this.paused || !Number.isFinite(offset) || offset < 0) return;
-    this.assault.follow(this.audio, this.bank, this.active, offset, pan, rear, (name, side, sample, when) =>
+    this.assault.follow(this.audio, this.bank, this.effects.active, offset, pan, rear, (name, side, sample, when) =>
       this.admit(name, side, sample, when),
     );
-  }
-  private cut(matches: (effect: string, actor: number | undefined) => boolean, fade: number): void {
-    if (!this.audio) return;
-    for (const [src, voice] of this.active) {
-      if (!matches(voice.effect, voice.actor)) continue;
-      release(voice, this.audio.currentTime + 0.002, fade);
-      this.active.delete(src);
-    }
   }
   /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off,
    *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, `holdCut` a hold let go and
@@ -304,14 +317,20 @@ export class Score {
     const t = audio.currentTime + 0.004;
     if (name === 'awakeCut') {
       this.generation++;
-      this.cut((effect) => effect === 'awakening' || effect === 'roar', 0.092);
+      this.effects.cut(this.audio, (effect) => effect === 'awakening' || effect === 'roar', 0.092);
       this.last.delete('awakening');
       this.last.delete('roar');
-      this.ducking.lift(buses, t);
+      this.effects.ducking.lift(buses, t);
       return;
     }
-    if (name === 'holdCut') return this.cut((effect) => effect === 'court.hold', 0.05);
-    if (name === 'planet.cut') return this.leave(0.3);
+    if (name === 'holdCut') return this.effects.cut(this.audio, (effect) => effect === 'court.hold', 0.05);
+    if (name === 'planet.cut') {
+      // On a retry the player is still on the ground. On boarding, JobTrack sends this cut after the deck cue.
+      if (this.world) this.result = null;
+      return this.leave(0.3);
+    }
+    if ((name === 'mission.won' || name === 'mission.lost') && this.world && MUSIC[this.target]?.mood)
+      this.result = name;
     if (this.paused || (!film && !floorPassed(this.last, name, t))) return;
     if (name === 'utility.start' || name === 'utility.stop') {
       this.tools ??= new UtilitySound(audio, buses, this.load);
@@ -320,7 +339,7 @@ export class Score {
       });
     }
     if (!film) {
-      this.cut((effect) => interrupts(name, effect), 0.041);
+      this.effects.cut(this.audio, (effect) => interrupts(name, effect), 0.041);
       // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.
       for (const pending of this.last.keys())
         if (pending !== name && interrupts(name, pending)) this.last.delete(pending);
@@ -390,49 +409,10 @@ export class Score {
         if (ticket === this.generation) this.failure = String(error);
       });
   }
-  private admit(
-    name: string,
-    side: number,
-    sample: Sample & { actor?: number; offset?: number; start?: number; at?: Spot },
-    t: number,
-    film?: FoundryReport,
-  ): void {
-    const audio = this.audio;
-    const buses = this.buses;
-    if (!audio || !buses) return;
-    // Keep the Fletcher pass and staged Bulwark collapse intact when many
-    // contacts land in a single video frame. Choose the oldest lowest rank.
-    if (this.active.size >= MOST_VOICES) {
-      const oldest = victim(
-        Array.from(this.active, ([src, voice]) => [src, voice.effect] as const),
-        name,
-      );
-      const voice = oldest && this.active.get(oldest);
-      if (!oldest || !voice) return;
-      release(voice, t, 0.013);
-      this.active.delete(oldest);
-    }
-    const gain = gainOn(audio, effectGain(name, sample), busOf(buses, name));
-    const panner = link(place(audio, name, side, t, sample.at), gain);
-    const src = link(audio.createBufferSource(), panner);
-    src.buffer = sample.buffer;
-    src.playbackRate.value = sample.rate * (1 + (this.wobble.next() - 0.5) * 2 * (soundOf(name).stray ?? 0));
-    const actor = sample.actor;
-    const start = sample.start ?? t - (sample.offset ?? 0);
-    this.active.set(src, { src, gain, effect: name, pan: panner.pan, start, ...(actor !== undefined && { actor }) });
-    if ((name === 'panthers' || name === 'strafe') && sample.offset) fadeIn(gain, t);
-    if (soundOf(name).lifts) surge(this.current, this.track ?? this.planets?.lead ?? null, t);
-    const ducked = (soundOf(name).ducks ?? 0) - (name === 'strafe' ? (sample.offset ?? 0) : 0);
-    if (ducked > 0) this.ducking.hold(buses, t, ducked);
-    const detach = film && watchReport(film.signal, src, this.active);
-    src.onended = () => {
-      detach?.();
-      src.disconnect();
-      panner.disconnect();
-      gain.disconnect();
-      this.active.delete(src);
-    };
-    src.start(t, sample.offset ?? 0);
+  private admit(name: string, side: number, sample: EffectSample, t: number, film?: FoundryReport): void {
+    if (!this.audio || !this.buses) return;
+    const track = this.track ?? this.planets?.lead ?? null;
+    this.effects.admit(this.audio, this.buses, this.current, track, name, side, sample, t, film);
   }
   /** Pauses the score, suspending its audio, or plays on. */
   pause(flag: boolean): void {
@@ -480,7 +460,7 @@ export class Score {
       paused: this.paused,
       context: this.audio?.state || 'locked',
       layers: this.track ? 1 : 0,
-      effects: this.active.size,
+      effects: this.effects.active.size,
       error: this.failure,
     };
   }
@@ -528,7 +508,7 @@ export class Score {
     const bed = ROOMS[room]?.told
       ? Promise.resolve(undefined)
       : read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);
-    bank.ahead(name);
+    bank.ahead(name, this.current);
     // Warm the calls at the breach, before the gallery. A failed prefetch can retry at the encounter.
     if (cue.inside) void bank.buffer('orbit.flickerHurt').catch(() => undefined);
 
@@ -547,7 +527,8 @@ export class Score {
       if (sample) {
         if (sample.partial) errors.push('Using fallback ambience for ' + room);
         const bus = name === 'survey' && !sample.partial ? buses.roomTone : buses.roomBus;
-        this.room = blend(audio, this.room, sample, bus, gainOf(ROOMS[room]?.level ?? 0), when, 1.08, 0);
+        const roomLevel = (ROOMS[room]?.level ?? 0) + (cue.roomTrim ?? 0);
+        this.room = blend(audio, this.room, sample, bus, gainOf(roomLevel), when, 1.08, 0);
         this.place = room;
       } else if (this.room && this.place !== room) {
         fadeOut(this.room, when, 0.64);
@@ -575,7 +556,17 @@ export class Score {
         // The two passages play their phrase once. Every other cue repeats.
         const finish = cue.once ? this.finish : undefined;
         const how = { rise, opens, finish };
-        this.track = blend(audio, track, music, buses.score, gainOf(level ?? 0), t, fade, phase, how);
+        let offset = 0;
+        if (this.result && cue.returns && cue.beat) {
+          // An earlier cut of this recording has different phrases. Start it at the top like a fresh boarding.
+          const { length, sampleRate } = music.buffer;
+          const bar = 4 * cue.beat * sampleRate;
+          if (Math.abs(length - Math.round(cue.returns.bars * bar)) <= 1)
+            offset = Math.round(cue.returns[this.result] * bar) / sampleRate;
+          this.result = null;
+          this.epoch -= offset;
+        }
+        this.track = blend(audio, track, music, buses.score, gainOf(level ?? 0), t, fade, phase + offset, how);
       } else if (this.track) {
         // Do not carry a boss theme into the aftermath when a file is missing.
         fadeOut(this.track, t, fade);

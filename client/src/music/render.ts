@@ -11,11 +11,20 @@ import type { Theme } from './theme.ts';
 /** How much of each player the hall hears. */
 // prettier-ignore
 const SENDS: Readonly<Record<SectionName | StruckName, number>> = {
-  strings: 0.67, horn: 0.87, choir: 1.08, brass: 0.74, bow: 0.54, sub: 0.043, cello: 0.49, breath: 0.82, piano: 0.69,
-  bell: 0.9, glass: 1.1, bar: 0.62, harp: 0.72, gong: 0.8, war: 0.72, tom: 0.72, rim: 0.72, kick: 0.18, pin: 0.72,
+  strings: 0.67, horn: 0.87, choir: 1.08, brass: 0.74, bow: 0.43, sub: 0.043, cello: 0.49, breath: 0.82, piano: 0.88,
+  bell: 0.9, glass: 1.1, bar: 0.62, harp: 0.72, gong: 0.8, war: 0.63, tom: 0.72, rim: 0.72, kick: 0.18, pin: 0.43,
   march: 0.72, bass: 0.7, skin: 0.6, impact: 0.415, wash: 1.22, crash: 1.22, roll: 1.22, air: 1.22,
 };
-const WET = 0.4;
+// Early reflections stay close on dry ground. The sea caves and the ice shelf carry the long return.
+const ROOM: Readonly<Record<Theme['ground'], number>> = {
+  spore: 0.36,
+  frost: 0.52,
+  cinder: 0.33,
+  ocean: 0.51,
+  desert: 0.32,
+  crystal: 0.57,
+  storm: 0.4,
+};
 /** How loud the ear hears each layer's loudest second, dB, before the game mixes them. */
 const HEARD: Readonly<Record<Layer, number>> = { bed: -27, tune: -24.5, pulse: -26, fight: -20.5, last: -24 };
 /** How far that may move a layer, dB, either way: a bar with one soft note in it stays soft. */
@@ -111,7 +120,7 @@ export function mastered(sound: Stereo, wanted: number, most = MOVES): Stereo {
   for (const side of sound) {
     filter(side, 27, true);
     const top = filter(side.slice(), 1200, true);
-    for (let i = 0; i < side.length; i++) side[i]! += 1.05 * top[i]!;
+    for (let i = 0; i < side.length; i++) side[i]! += 0.58 * top[i]!;
   }
   centred(sound);
   const gain = 10 ** (Math.min(most, Math.max(-60, wanted - heard(sound))) / 20);
@@ -125,26 +134,27 @@ export class Renderer {
   private room = 0;
 
   /** A note as its player plays it. What is short and struck is kept in three takes, so none is heard twice running. */
-  private play({ player, note, beats, pan, swell }: Note, beat: number, take: number): Stereo {
+  private play({ player, note, beats, pan, swell, fromPitch }: Note, beat: number, take: number): Stereo {
     const held = beats * beat,
       make = (seed: number) => {
         const chance = chanceOf(seedOf(seed, player));
         for (let i = 0; i < 4; i++) chance();
         return isSection(player)
-          ? section(player, hertz(note), held, swell, pan, chance)
+          ? section(player, hertz(note), held, swell, pan, chance, fromPitch)
           : strike(player, hertz(note), held, pan, chance);
       };
     if (isDrum(player) || player === 'bow' || player === 'piano' || isBody(player)) {
+      // Cache exact articulation. The first staccato or a bent pickup must never colour a later note.
       const way = take % WAYS,
-        place = Math.round(pan * 10) / 10,
-        pitched = isDrum(player) ? '' : `${note}:${held.toFixed(2)}`;
+        place = pan,
+        pitched = isDrum(player) ? String(note) : `${note}:${held}:${swell}:${fromPitch ?? 'new'}`;
       return this.shelf.get(`${player}:${pitched}:${place}:${way}`, () => make(way * 104729 + note));
     }
     return make(take * 7919 + note);
   }
 
   /** `notes` played over `beats` of `beat` seconds, in the hall, with nothing done to their loudness. */
-  sound(notes: readonly Note[], beat: number, beats: number, seed: number): Stereo {
+  sound(notes: readonly Note[], beat: number, beats: number, seed: number, wet = 0.4): Stereo {
     const rings = notes.reduce((most, note) => Math.max(most, note.at + note.beats), beats) * beat,
       count = Math.ceil((rings + 0.9 + TAIL) * RATE),
       [dry, sent] = [silence(count), silence(count)],
@@ -159,7 +169,7 @@ export class Renderer {
       lay(sent, sound, from, level * SENDS[note.player]);
     }
     if (!this.hall || this.room < count) [this.hall, this.room] = [new Hall(count), 2 ** Math.ceil(Math.log2(count))];
-    this.hall.into(dry, sent, WET);
+    this.hall.into(dry, sent, wet);
     return dry;
   }
 
@@ -170,7 +180,10 @@ export class Renderer {
       LAYERS.map((layer) => {
         const own = notes.filter((note) => note.layer === layer);
         if (!own.length) return [layer, null];
-        return [layer, mastered(levelled(this.sound(own, theme.beat, partBeats, seed + index)), HEARD[layer])];
+        return [
+          layer,
+          mastered(levelled(this.sound(own, theme.beat, partBeats, seed + index, ROOM[theme.ground])), HEARD[layer]),
+        ];
       }),
     ) as Record<Layer, Stereo | null>;
     return { index, seconds: 4 * BARS * theme.beat, layers };

@@ -20,7 +20,8 @@ export class Composer {
 
   answer(ask: ToMusic): FromMusic {
     const { id, ground, seed } = ask.planet;
-    if (!this.theme || this.planet !== id) [this.theme, this.planet] = [themeOf(id, ground), id];
+    if (!this.theme || this.planet !== id || this.theme.ground !== ground)
+      [this.theme, this.planet] = [themeOf(id, ground), id];
     const { theme, renderer } = this;
     if (ask.ask === 'part') return { turn: ask.turn, part: renderer.part(theme, seed, ask.index, ask.last) };
     const made = stingsOn(ground).map((name) => [name, sting(renderer, theme, name)] as const);

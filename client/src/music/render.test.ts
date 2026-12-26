@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Note } from './compose.ts';
 import { Composer } from './composer.ts';
+import { Renderer } from './render.ts';
+import { type Theme, themeOf } from './theme.ts';
 import { filter, heard, RATE, type Stereo, strength } from './sound.ts';
 import { STINGS, stingsOn } from './stings.ts';
 
@@ -43,4 +46,37 @@ test('every moment of a mission is made, alike in loudness, and hits soon after 
     assert.ok(hits >= 0 && hits < 0.25, `${name} hits after ${hits} s`);
   }
   assert.ok(!stingsOn('frost').some((name) => name.startsWith('air.')), 'only crystals sing');
+});
+
+test('a cached bow keeps the swell, pickup, duration and seat of each take', () => {
+  const player = new Renderer(),
+    plain: Note = { layer: 'pulse', player: 'bow', at: 0, note: 57, beats: 0.5, level: 0.2, pan: 0.21, swell: 0 },
+    play = (renderer: Renderer, note: Note) => renderer.sound([note], 0.6, 1, 43),
+    same = (first: Stereo, second: Stereo) =>
+      first.every(
+        (side, channel) =>
+          side.length === second[channel]!.length && side.every((value, i) => value === second[channel]![i]),
+      ),
+    original = play(player, plain);
+  // Change only one property at a time. The attack after a rest also differs from a unison slur.
+  for (const change of [{ swell: 0.9 }, { fromPitch: -3 }, { fromPitch: 0 }, { pan: 0.23 }, { beats: 0.501 }]) {
+    const next = { ...plain, ...change },
+      wanted = play(new Renderer(), next);
+    assert.ok(!same(original, wanted), JSON.stringify(change));
+    assert.ok(same(play(player, next), wanted), JSON.stringify(change));
+  }
+  assert.ok(same(play(player, plain), original));
+});
+
+test('a changed ground revoices the same planet before the next part', (context) => {
+  const composer = new Composer(),
+    asked: Theme[] = [];
+  // Capture the theme at the renderer boundary without synthesising two complete scores.
+  context.mock.method(Renderer.prototype, 'part', (theme: Theme, _seed: number, index: number) => {
+    asked.push(theme);
+    return { index, seconds: 16 * theme.beat, layers: { bed: null, tune: null, pulse: null, fight: null, last: null } };
+  });
+  for (const [turn, ground] of (['crystal', 'frost', 'crystal'] as const).entries())
+    composer.answer({ turn, planet: { ...planet, ground }, ask: 'part', index: 0, last: false });
+  assert.deepEqual(asked, [themeOf(planet.id, 'crystal'), themeOf(planet.id, 'frost'), themeOf(planet.id, 'crystal')]);
 });

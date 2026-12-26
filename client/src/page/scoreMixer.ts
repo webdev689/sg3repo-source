@@ -1,8 +1,11 @@
 // Mixer connections, limiting and phase-preserving transitions shared by music and effects.
-import type { MixLevels } from '../platform/messages.ts';
+import type { MixLevels, Spot } from '../platform/messages.ts';
 import type { Sample } from './audioBank.ts';
-import { MUSIC } from '../platform/soundSheet.ts';
-import { ECHOES } from './scoreTables.ts';
+import { MUSIC, soundOf } from '../platform/soundSheet.ts';
+import { ECHOES, MOST_VOICES, victim, Wobble } from './scoreTables.ts';
+import { watchReport, type FoundryReport } from './foundrySound.ts';
+import { place } from './placedSound.ts';
+import { effectGain } from './soundMeasure.ts';
 
 /** A sound playing through a gain of its own: a cue's loop, a room's, or an effect, which `effect` names. */
 export interface Voice {
@@ -385,10 +388,82 @@ export class Ducking {
 }
 
 /** Lift a fight's music at a combat transient. */
-export function surge(current: string, track: Pick<Loop, 'gain' | 'base'> | null, t: number): void {
-  if (!MUSIC[current]?.fight || !track) return;
+export function surge(current: string, track: Pick<Loop, 'gain' | 'base' | 'settled'> | null, t: number): void {
+  const cue = MUSIC[current];
+  if (!cue?.fight || !track) return;
+  // A shot before a scheduled downbeat would erase the incoming ramp. Let the road and a planet finish their
+  // entrance before action lifts them. The album keeps its own response.
+  if (t < track.settled && (cue.mood || cue.piece?.startsWith('music/'))) return;
   const { gain, base } = track;
   gain.gain.cancelScheduledValues(t);
   gain.gain.setTargetAtTime(base * 1.18, t, 0.115);
   gain.gain.setTargetAtTime(base, t + 2.1, 0.89);
+}
+
+export type EffectSample = Sample & { actor?: number; offset?: number; start?: number; at?: Spot };
+
+/** The score's shared voice budget and the way each admitted effect affects the music. */
+export class EffectMixer {
+  readonly active = new Map<AudioBufferSourceNode, Effect>();
+  readonly ducking = new Ducking();
+  private readonly wobble = new Wobble();
+
+  cut(
+    audio: BaseAudioContext | null,
+    matches: (effect: string, actor: number | undefined) => boolean,
+    fade: number,
+  ): void {
+    if (!audio) return;
+    for (const [src, voice] of this.active) {
+      if (!matches(voice.effect, voice.actor)) continue;
+      release(voice, audio.currentTime + 0.002, fade);
+      this.active.delete(src);
+    }
+  }
+
+  admit(
+    audio: BaseAudioContext,
+    buses: Buses,
+    current: string,
+    track: Pick<Loop, 'gain' | 'base' | 'settled'> | null,
+    name: string,
+    side: number,
+    sample: EffectSample,
+    t: number,
+    film?: FoundryReport,
+  ): void {
+    // Keep the Fletcher pass and staged Bulwark collapse intact when many
+    // contacts land in a single video frame. Choose the oldest lowest rank.
+    if (this.active.size >= MOST_VOICES) {
+      const oldest = victim(
+        Array.from(this.active, ([src, voice]) => [src, voice.effect] as const),
+        name,
+      );
+      const voice = oldest && this.active.get(oldest);
+      if (!oldest || !voice) return;
+      release(voice, t, 0.013);
+      this.active.delete(oldest);
+    }
+    const gain = gainOn(audio, effectGain(name, sample), busOf(buses, name));
+    const panner = link(place(audio, name, side, t, sample.at), gain);
+    const src = link(audio.createBufferSource(), panner);
+    src.buffer = sample.buffer;
+    src.playbackRate.value = sample.rate * (1 + (this.wobble.next() - 0.5) * 2 * (soundOf(name).stray ?? 0));
+    const actor = sample.actor;
+    const start = sample.start ?? t - (sample.offset ?? 0);
+    this.active.set(src, { src, gain, effect: name, pan: panner.pan, start, ...(actor !== undefined && { actor }) });
+    if ((name === 'panthers' || name === 'strafe') && sample.offset) fadeIn(gain, t);
+    if (soundOf(name).lifts) surge(current, track, t);
+    const ducked = (soundOf(name).ducks ?? 0) - (name === 'strafe' ? (sample.offset ?? 0) : 0);
+    if (ducked > 0) this.ducking.hold(buses, t, ducked);
+    const detach = film && watchReport(film.signal, src, this.active);
+    src.onended = () => {
+      detach?.();
+      src.disconnect();
+      panner.disconnect();
+      gain.disconnect();
+      this.active.delete(src);
+    };
+    src.start(t, sample.offset ?? 0);
+  }
 }

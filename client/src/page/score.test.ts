@@ -98,11 +98,33 @@ test("warm-up readies the v3 effects, the owner's picks in their place and the h
   assert.ok(bank.peek('hull.doorHit1'));
   assert.deepEqual(
     new Set(files.filter((file) => !file.startsWith('freesound/'))),
-    new Set(['audio-v3/index', 'studio/index', 'audio-v3/effects']),
+    new Set(['audio-v3/index', 'studio/index', 'audio-v3/effects', 'axis/pressure', 'axis/front']),
   );
   assert.ok(bank.peek('fight.near') && bank.peek('step.flats'));
   assert.ok(!files.some((file) => file.startsWith('freesound/menu.')), 'the menus play on their own context');
   assert.equal(await bank.buffer('hull.unknown'), undefined);
+});
+
+test('the bridge hum recedes under the vessel theme and returns for the Foundries without restarting', async () => {
+  const { audio, load, voices, context } = studio();
+  const score = new Score(load);
+  score.cue('elegy');
+  score.unlock(audio);
+  await score.ready();
+  const hum = voices.find((voice) => voice.buffer?.file === 'freesound/hum');
+  assert.ok(hum);
+  const room = gainOf(-6.56) * 0.4;
+  near(hum.next?.gain.value, room);
+  context.currentTime = 42;
+  score.cue('vessel');
+  await score.ready();
+  near(hum.next?.gain.value, room * gainOf(-5.5));
+  context.currentTime = 55;
+  score.cue('terms');
+  await score.ready();
+  near(hum.next?.gain.value, room);
+  assert.equal(voices.filter((voice) => voice.buffer?.file === 'freesound/hum').length, 1);
+  assert.ok(!hum.stopTime);
 });
 
 test('each place plays its own music, crossfaded in time, and a fight lifts its on action', async () => {

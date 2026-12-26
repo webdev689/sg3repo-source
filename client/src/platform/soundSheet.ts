@@ -93,6 +93,8 @@ export const RECORDED: Readonly<Record<Take, Recorded>> = sheet.recorded;
 export interface Cue {
   /** The room heard under it, of ROOMS. */
   readonly room: string;
+  /** Change in the room level, in dB, for this scene alone. */
+  readonly roomTrim?: number;
   /** How loud, dB. */
   readonly level?: number;
   /** The piece it plays: a track of the first album, or one the game's own code composes. */
@@ -114,6 +116,8 @@ export interface Cue {
   readonly fade?: number;
   /** The seconds from one of its beats to the next, where it does not keep the score's own time. */
   readonly beat?: number;
+  /** The length of the loop and how far into it a mission brings the player back, in four-beat bars. */
+  readonly returns?: { readonly bars: number; readonly 'mission.won': number; readonly 'mission.lost': number };
   /** On a mission, how the planet's own music (`music/`) plays there, and the cue whose piece stands in for it until
    *  it is made. */
   readonly mood?: Mood;

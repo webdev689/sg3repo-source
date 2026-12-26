@@ -31,12 +31,12 @@ interface Section {
 // prettier-ignore
 export const SECTIONS = {
   strings: { players: 7, attack: 0.32, release: 0.53, width: 0.39, cents: 11, waver: 7, dark: 1160, bright: 3560 },
-  horn: { players: 3, attack: 0.135, release: 0.19, width: 0.21, cents: 6, waver: 3, dark: 760, bright: 2040 },
+  horn: { players: 3, attack: 0.155, release: 0.27, width: 0.21, cents: 6, waver: 3, dark: 585, bright: 1910 },
   choir: { players: 8, attack: 0.46, release: 0.86, width: 0.58, cents: 14, waver: 10, dark: 1800, bright: 3400 },
   brass: { players: 4, attack: 0.084, release: 0.16, width: 0.32, cents: 7, waver: 2, dark: 550, bright: 1630 },
-  bow: { players: 4, attack: 0.027, release: 0.086, width: 0.25, cents: 8, waver: 3, dark: 1220, bright: 4600 },
+  bow: { players: 4, attack: 0.027, release: 0.086, width: 0.25, cents: 8, waver: 3, dark: 920, bright: 3480 },
   sub: { players: 1, attack: 0.118, release: 0.34, width: 0.02, cents: 0.5, waver: 0, dark: 190, bright: 360 },
-  cello: { players: 2, attack: 0.165, release: 0.245, width: 0.11, cents: 3, waver: 9, dark: 1550, bright: 3850 },
+  cello: { players: 2, attack: 0.165, release: 0.245, width: 0.16, cents: 3, waver: 8, dark: 976, bright: 3150 },
   bass: { players: 6, attack: 1, release: 1.7, width: 0.42, cents: 12, waver: 3, dark: 520, bright: 1500 },
   breath: { players: 2, attack: 0.115, release: 0.16, width: 0.08, cents: 3, waver: 4, dark: 900, bright: 2700 },
 } as const satisfies Record<string, Section>;
@@ -46,8 +46,10 @@ const bump = (pitch: number, middle: number, width: number) => 1 / (1 + ((pitch 
 /** How strong the partial `n`, at `pitch`, is in a section's body. */
 function partial(kind: SectionName, n: number, pitch: number, tone: number, chance: Chance): number {
   switch (kind) {
-    case 'breath':
-      return n === 1 ? 1 : n === 2 ? 0.16 : 0.33 / n ** 1.5;
+    case 'breath': {
+      const bore = bump(pitch, 1220, 420) + 0.42 * bump(pitch, 2350, 360);
+      return n === 1 ? 1 : (0.38 + 0.77 * bore) / n ** 1.54;
+    }
     case 'sub':
       return [0, 1, 0.58, 0.26, 0.12, 0.06][n] ?? 0;
     case 'choir': {
@@ -58,7 +60,8 @@ function partial(kind: SectionName, n: number, pitch: number, tone: number, chan
     case 'brass': {
       const form = kind === 'horn' ? 758 : 484,
         body = 0.5 + 1.4 * bump(pitch, form, form * 0.67) + 0.54 * bump(pitch, form * 2.1, 300);
-      return (body / n ** 0.88) * (n === 2 ? 1.4 : 1);
+      // The horn keeps its round fundamental on soft entries. Brass retains the biting second partial.
+      return (body / n ** (kind === 'horn' ? 1.04 : 0.91)) * (n === 2 ? 1.13 : 1) + (n === 1 ? 0.39 : 0);
     }
     case 'strings':
     case 'bow':
@@ -131,7 +134,7 @@ function gesture(kind: SectionName, now: number, held: number, swell: number, ph
     accent = Math.exp(-now * 9),
     blown = kind === 'horn' || kind === 'brass';
   let level =
-      0.73 + 0.23 * (0.55 + 0.45 * Math.cos(TAU * (0.74 * start + 0.51))) + 0.055 * Math.sin(phases[1] + 3 * now),
+      0.69 + 0.29 * (0.55 + 0.45 * Math.cos(TAU * (0.74 * start + 0.51))) + 0.055 * Math.sin(phases[1] + 3 * now),
     press =
       0.5 + swell * (start - 0.39) + 0.13 * Math.sin(2.9 * now + phases[1]) + 0.08 * Math.sin(0.63 * now + phases[0]);
   press = Math.min(1, Math.max(0, press));
@@ -139,10 +142,18 @@ function gesture(kind: SectionName, now: number, held: number, swell: number, ph
     level = (0.42 + 0.78 * Math.exp(-start * 3.7)) * (1 - 0.4 * start);
     press = 0.26 + 0.73 * Math.exp(-12 * now);
   }
-  if (blown) level = 0.76 + 0.24 * (0.55 + 0.45 * Math.cos(TAU * (0.94 * start + 0.44))) + 0.32 * accent;
+  if (blown) {
+    const push = 0.5 - 0.5 * Math.cos(TAU * (0.97 * start + 0.05));
+    level = 0.65 + 0.35 * push + (kind === 'horn' ? 0.1 : 0.27) * accent;
+    press *= 0.44 + 0.56 * push;
+  }
   if (kind === 'sub') level = 0.99;
   if (kind === 'choir') press *= 0.6;
-  if (kind === 'strings') press *= 0.79;
+  if (kind === 'strings' || kind === 'cello') {
+    const bow = Math.sin(phases[0] + 4.3 * now + 0.5 * Math.sin(now * 1.72));
+    press *= 0.71 + 0.12 * bow;
+    level *= 0.97 + 0.03 * bow;
+  }
   if (kind === 'brass') press = Math.min(1, press + 0.53 * accent);
   return { press, level: level * (1 + swell * 0.35 * (2 * start - 1)) };
 }
@@ -168,8 +179,13 @@ export function section(
   swell: number,
   pan: number,
   chance: Chance,
+  fromPitch?: number,
 ): Stereo {
   const { players, attack, release, width, cents, waver } = SECTIONS[kind],
+    joined = fromPitch !== undefined,
+    toneShift =
+      Math.max(-4, Math.min(4, fromPitch ?? 0)) *
+      (kind === 'cello' ? 0.012 : kind === 'horn' || kind === 'brass' ? 0.004 : 0.006),
     total = held + release,
     out = silence(Math.round(total * RATE)),
     [left, right] = out,
@@ -182,8 +198,8 @@ export function section(
       [toLeft, toRight] = [Math.sqrt((1 - place) / players), Math.sqrt((1 + place) / players)],
       [rate, ...phases] = [4.1 + 1.7 * chance(), TAU * chance(), TAU * chance()] as const,
       start = chance() * Math.min(0.035, held * 0.063),
-      rise = Math.min(attack * (0.76 + 0.64 * chance()), held * 0.31),
-      scoop = (blown ? -0.0065 : -0.003) * (0.35 + 1.4 * chance()),
+      rise = Math.min(attack * (0.76 + 0.64 * chance()) * (joined ? 0.33 : 1), held * 0.31),
+      scoop = (joined ? toneShift : blown ? -0.0065 : -0.003) * (0.83 + 0.34 * chance()),
       depth = (0.6 + 0.65 * chance()) * waver * 0.0005776,
       [soft, loud] = wavesOf(kind, tone, seat),
       pace = (tuned * TABLE) / RATE;
@@ -197,9 +213,11 @@ export function section(
         const { press: leant, level } = gesture(kind, now, held, swell, phases),
           swing = Math.sin(phases[0] + TAU * rate * now + 0.31 * Math.sin(3 * now)) * (1 - Math.exp(-4.1 * now)),
           bent = depth * (swing + 0.25 * Math.sin(5.6 * now + phases[1])) + scoop * Math.exp(-now * 21);
-        press1 = leant;
+        // A bow or breath relaxes before the note dies, leaving the body of the instrument to ring.
+        press1 = leant * (1 - 0.8 * smooth((now - held * 0.84) / release));
         speed1 = pace * (1 + bent);
-        power1 = level * smooth(now / rise) * smooth((total - now - start) / release);
+        const releaseAt = smooth((total - now - start) / release);
+        power1 = level * smooth(now / rise) * releaseAt;
       }
       const byPress = (press1 - press) / block,
         bySpeed = (speed1 - speed) / block,

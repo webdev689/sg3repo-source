@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { flash, galeRate, stormWave, weatherAt } from '../mission/operations/front.ts';
+import { drift, forecast } from '../mission/operations/weather.ts';
+import type { G, Point } from '../mission/render/g.ts';
 import { provinces } from '../mission/operations/provinces.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { SOUNDS, soundsOn } from '../platform/soundSheet.ts';
@@ -123,4 +126,107 @@ test('what is heard now and then is near enough to hear', () => {
       assert.ok(SOUNDS[voice]!.far, `${id}: ${voice} is heard from beside it alone`);
       assert.ok(lost > -24, `${id}: ${voice} is ${lost.toFixed()} dB down`);
     }
+});
+
+test('each visit has one local stereo bed, with the wind separate and the front passing over both', () => {
+  for (const { id, terrain } of provinces) {
+    const voice = 'air.land.' + terrain;
+    assert.deepEqual(
+      soundsOn(terrain).filter((name) => name.startsWith('air.land.')),
+      [voice],
+    );
+    const hear = (time: number, x: number, yaw = 0) => {
+      const run = there(id, time, x);
+      const sounds = airOf({ ...run, p: { ...run.p, yaw } });
+      assert.equal(new Set(sounds.map((sound) => sound.id)).size, sounds.length);
+      assert.ok(sounds.some((sound) => sound.voice === 'air.gale'));
+      const [land, ...extra] = sounds.filter((sound) => sound.voice.startsWith('air.land.'));
+      assert.ok(land && land.voice === voice && land.gain > 0 && land.gain < 1 && extra.length === 0, id);
+      assert.ok(Math.abs(land.pan) < 0.15 && land.cut && land.cut < 6200, id);
+      return land;
+    };
+    const open = hear(16, 0),
+      covered = hear(60, 0),
+      turned = hear(16, 0, Math.PI);
+    assert.ok(covered.cut! < open.cut!, id);
+    assert.ok(Math.abs(open.pan + turned.pan) < 1e-8, id);
+    assert.equal(open.gain, turned.gain);
+    assert.notEqual(open.gain, hear(16, 64).gain);
+    if (terrain === 'spore') assert.ok(covered.gain < open.gain * 0.7);
+  }
+});
+
+test('a storm heard across slow frames comes from the drawn stroke after its sound crosses the land', () => {
+  const region = { seed: 77, province: provinces.find(({ id }) => id === 'kestrel')! };
+  const cam = { x: 0, y: 32, z: 0, yaw: 0, pitch: 0 };
+  // Sample either side of a storm bolt missing the brief light. Locate the bolt from its first rendered ribbon.
+  const peak = 51.8 - flash(region.seed, 51.8 * galeRate).since / galeRate;
+  const stroke: Point[] = [];
+  const pen: Pick<G, 'cam' | 'quad' | 'tri'> = {
+    cam,
+    tri() {},
+    quad(a: Point, b: Point) {
+      if (!stroke.length) stroke.push(a, b);
+    },
+  };
+  drift(pen as G, region, peak, forecast(region, cam, peak));
+  assert.equal(stroke.length, 2);
+  const [x, y, z] = stroke[0]!.map((value, i) => (value + stroke[1]![i]!) / 2) as [number, number, number];
+  const range = Math.hypot(x, y - cam.y, z),
+    arrival = peak + range / 340;
+  for (const yaw of [0, Math.PI]) {
+    const track = new AirTrack(),
+      said: ScoreCommand[] = [];
+    const visit = (t: number) => {
+      const run = there('kestrel', t);
+      track.follow(
+        { ...run, p: { ...run.p, yaw: t > peak + 0.4 ? yaw : 0 } },
+        (sound) => said.push(sound),
+        () => undefined,
+      );
+    };
+    for (const t of [peak - 0.3, peak + 0.3, arrival - 0.001]) visit(t);
+    assert.equal(said.length, 0);
+    visit(arrival + 0.001);
+    visit(arrival + 0.2);
+    assert.equal(said.length, 1);
+    const sound = said[0];
+    assert.ok(sound?.kind === 'fx' && sound.voice === 'air.thunder');
+    assert.ok(Math.abs(sound.pan - 0.65 * Math.sin(Math.atan2(x, -z) - yaw)) < 1e-8);
+    assert.ok(Math.abs(sound.gain! - 260 / range) < 1e-8);
+  }
+});
+
+test('a new mission forgets the last call sequence and any bolt still on its way', () => {
+  const gather = (track: AirTrack, seed: number, from: number, ticks: number) => {
+    const said: [number, ScoreCommand][] = [];
+    for (let tick = 0; tick < ticks; tick++) {
+      const t = from + tick / 10,
+        run = there('kestrel', t);
+      track.follow(
+        { ...run, world: { ...run.world!, sky: seed } },
+        (what) => said.push([t, what]),
+        () => undefined,
+      );
+    }
+    return said;
+  };
+  const track = new AirTrack();
+  const first = gather(track, 77, 0, 520);
+  assert.ok(first.length > 3);
+  assert.deepEqual(gather(track, 77, 0, 520), first);
+  assert.deepEqual(gather(track, 84, 52, 1200), gather(new AirTrack(), 84, 52, 1200));
+});
+
+test('local calls leave each other space, and wildlife falls silent in a passing front', () => {
+  for (const { id } of provinces) {
+    let previous = -Infinity;
+    for (const [time, sound] of calls(id, 6)) {
+      if (!sound.at) continue;
+      assert.ok(time - previous >= 1.79, id);
+      previous = time;
+      if (sound.voice === 'air.beast' || sound.voice === 'air.chirp')
+        assert.ok(weatherAt(stormWave(77, time), 0, 0) <= 0.55, id);
+    }
+  }
 });

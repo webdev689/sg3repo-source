@@ -34,6 +34,21 @@ test('fights take turns between the two halves of their piece', () => {
   assert.equal(changeTo('hunt', now({ earliest: 31 })).phase, 8 * BAR);
 });
 
+test('the bridge comes straight in after a composed planet but follows an album or film on its beat', () => {
+  for (const from of ['planet.calm', 'planet.near', 'planet.fight', 'planet.last']) {
+    const land = now({ from, sounding: false });
+    const change = changeTo('vessel', land);
+    assert.deepEqual([change.t, change.epoch, change.phase], [land.earliest, land.earliest, 0]);
+    const album = changeTo('vessel', { ...land, sounding: true });
+    assert.ok(album.t > land.earliest && album.t < land.earliest + BEAT);
+    whole((album.t - 10) / BEAT);
+  }
+  for (const from of ['elegy', 'terms']) {
+    const film = changeTo('vessel', now({ from }));
+    whole((film.t - 10) / 0.8);
+  }
+});
+
 test('a fight plays its bar out, and dies away over the next under whatever quiet follows', () => {
   for (const to of ['signal', 'pumps', 'quarantine', 'ossuary', 'triage']) {
     const change = changeTo(to, now({ from: 'hunt' }));

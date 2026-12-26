@@ -104,23 +104,28 @@ class IntakeTests(unittest.TestCase):
         volumes = {row["file"] for row in intake.read_rows("delivery.tsv", "volume").values()}
         self.assertLessEqual(set(intake.ELSEWHERE), volumes)
 
-    def test_signal_parts_match_the_reviewed_zip_and_share_its_cache(self):
-        row = record(intake.SIGNAL, b"1234")
-        self.request.side_effect = [io.BytesIO(bytes([n])) for n in b"1234"]
-        self.assertEqual(intake.fetch(self.cache, row).read_bytes(), b"1234")
-        self.assertEqual(intake.fetch(self.cache, row).read_bytes(), b"1234")
-        self.assertEqual([c.args[0] for c in self.request.call_args_list],
-                         [f"{intake.SIGNAL_SOURCE}{intake.SIGNAL}.{n:02d}" for n in range(1, 5)])
+    def test_a_split_pack_is_put_together_from_its_pinned_parts_and_shares_its_cache(self):
+        for name, (source, parts) in intake.SPLIT.items():
+            with self.subTest(name=name):
+                whole = bytes(range(parts))
+                row = record(name, whole)
+                self.request.reset_mock()
+                self.request.side_effect = [io.BytesIO(bytes([n])) for n in whole]
+                self.assertEqual(intake.fetch(self.cache, row).read_bytes(), whole)
+                self.assertEqual(intake.fetch(self.cache, row).read_bytes(), whole)
+                self.assertEqual([c.args[0] for c in self.request.call_args_list],
+                                 [f"{source}{name}.{n:02d}" for n in range(1, parts + 1)])
 
-    def test_signal_rejects_bad_parts_before_caching(self):
-        row = record(intake.SIGNAL, b"1234")
-        for broken in (b"1324", b"123", b"12345"):
-            with self.subTest(broken=broken):
-                parts = [broken[:1], broken[1:2], broken[2:3], broken[3:]]
-                self.request.side_effect = [io.BytesIO(part) for part in parts * 4]
-                with self.assertRaises(ValueError):
-                    intake.fetch(self.cache, row)
-                self.assertEqual(list(self.cache.iterdir()), [])
+    def test_a_split_pack_with_a_short_long_or_wrong_part_is_refused_before_caching(self):
+        for name, (_, parts) in intake.SPLIT.items():
+            whole = [bytes([n]) for n in range(parts)]
+            row = record(name, b"".join(whole))
+            for case, last in (("short", b""), ("long", whole[-1] + b"x"), ("wrong", b"x")):
+                with self.subTest(name=name, case=case):
+                    self.request.side_effect = [io.BytesIO(part) for part in [*whole[:-1], last] * 4]
+                    with self.assertRaises(ValueError):
+                        intake.fetch(self.cache, row)
+                    self.assertEqual(list(self.cache.iterdir()), [])
 
     def test_failed_download_is_never_cached(self):
         self.request.side_effect = [io.BytesIO(self.wrapped[:-1]) for _ in range(4)]

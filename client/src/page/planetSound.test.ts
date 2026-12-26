@@ -5,6 +5,7 @@ import type { FromMusic, ToMusic } from '../music/composer.ts';
 import type { Sting } from '../music/stings.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { SOUNDS } from '../platform/soundSheet.ts';
+import { AudioBank } from './audioBank.ts';
 import type { AskMusic } from './soundThread.ts';
 import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
@@ -87,4 +88,182 @@ test('the album takes over from music that breaks off partway through a mission'
 
 test('what stands in for a moment is a sound of the sheet', () => {
   for (const [name, { standIn }] of Object.entries(SOUNDS)) if (standIn) assert.ok(SOUNDS[standIn], name);
+});
+
+test('leaving a planet during decode releases its air without dropping the new recording', async () => {
+  const { audio, load, files } = studio();
+  const bank = new AudioBank(audio, load);
+  const ice = bank.buffer('air/frost');
+  bank.landscape('ocean');
+  const waves = await bank.buffer('air/ocean');
+  await ice;
+  assert.ok(waves);
+  assert.equal(bank.peek('air/frost'), undefined);
+  bank.landscape('ocean');
+  assert.equal(bank.peek('air/ocean'), waves);
+  assert.deepEqual(files, ['air/frost', 'air/ocean']);
+  assert.equal(bank.count, 1);
+  bank.landscape();
+  assert.equal(bank.count, 0);
+  assert.equal(bank.peek('air/ocean'), undefined);
+});
+
+test('a mission loads only its own terrain soundscape', async () => {
+  const { lab, score } = await mission((ask) => Promise.resolve(made(ask)));
+  const environments = () => lab.files.filter((id) => id.startsWith('air/'));
+  assert.deepEqual(environments(), ['air/spore']);
+  score.planet({ ...planet, ground: 'crystal' });
+  await settle();
+  assert.deepEqual(environments(), ['air/spore', 'air/crystal']);
+});
+
+/** Play the actual transfer path with the clocked length expected by the home score. */
+function crossing(fail = false, vessel = 115.2) {
+  const { audio, context, load, voices } = studio();
+  const decode = context.decodeAudioData.bind(context);
+  context.decodeAudioData = async (bytes) => {
+    const sound = await decode(bytes);
+    const duration = sound.file === 'raum/transmit' ? 3.5 : sound.file === 'music/vessel' ? vessel : sound.duration;
+    return { ...sound, duration, length: Math.round(duration * context.sampleRate) };
+  };
+  let attempts = 0;
+  const score = new Score(
+    (name) => {
+      if (name === 'music/vessel') {
+        attempts++;
+        if (fail && attempts <= 2) return Promise.reject(Error('offline'));
+      }
+      return load(name);
+    },
+    (ask) => Promise.resolve(made(ask)),
+  );
+  score.unlock(audio);
+  return {
+    score,
+    context,
+    attempts: () => attempts,
+    deck: () => voices.filter(({ buffer }) => buffer?.file === 'music/vessel'),
+    board: () => {
+      score.home('transmit');
+      context.currentTime += 1.5;
+      score.planet(null);
+      score.cue('vessel');
+    },
+  };
+}
+
+test('only the scan back from a mission warms the deck and the cue reuses that decode', async () => {
+  const { score, context, deck, attempts } = crossing();
+  score.cue('vessel');
+  await score.ready();
+  assert.equal(deck()[0]!.offset, 0);
+  score.home('transmit'); // Warp.
+  score.planet(planet);
+  score.home('transmit'); // Outbound.
+  await settle();
+  assert.equal(attempts(), 1);
+  assert.equal(deck().length, 1);
+  context.currentTime += 1.5;
+  score.cue('planet.calm');
+  await settle();
+  context.currentTime += 11.13;
+  score.home('transmit');
+  await settle();
+  assert.equal(attempts(), 2);
+  assert.equal(deck().length, 1, 'the music waits until the scan covers the planet');
+  context.currentTime += 1.5;
+  score.planet(null);
+  score.cue('vessel');
+  await score.ready();
+  assert.equal(attempts(), 2);
+  assert.equal(deck().length, 2);
+  assert.equal(deck()[1]!.offset, 0);
+  assert.ok(Math.abs(deck()[1]!.startTime! - context.currentTime - 0.012) < 1e-6);
+  score.pause(true);
+  score.pause(false);
+  score.cue('vessel');
+  await score.ready();
+  assert.equal(deck().length, 2);
+  assert.equal(score.state().error, '');
+});
+
+test('the vessel answers each mission ending once, on the same downbeat as an ordinary return', async () => {
+  const { score, context, deck, board } = crossing();
+  for (const [ending, offset] of [
+    ['mission.won', 38.4],
+    ['mission.lost', 80],
+  ] as const) {
+    score.planet(planet);
+    score.cue('planet.last');
+    await settle();
+    context.currentTime += 13.27;
+    score.cue('planet.calm');
+    score.fx(ending);
+    await score.ready();
+    board();
+    score.fx('planet.cut'); // JobTrack leaves the finished run when the deck is made.
+    score.pause(true);
+    score.pause(false);
+    await score.ready();
+    const voice = deck().at(-1)!;
+    assert.equal(voice.offset, offset);
+    assert.ok(voice.loop);
+    assert.ok(Math.abs(voice.startTime! - context.currentTime - 0.012) < 1e-6);
+  }
+  score.cue('terms');
+  await score.ready();
+  score.cue('vessel');
+  await score.ready();
+  assert.deepEqual(
+    deck().map((voice) => voice.offset),
+    [38.4, 80, 0],
+  );
+  assert.equal(score.state().error, '');
+});
+
+test('abandoning a retry or a new visit leaves no previous result on the bridge', async () => {
+  const { score, deck, board } = crossing();
+  for (const retry of [() => score.fx('planet.cut'), () => score.planet(planet)]) {
+    score.planet(planet);
+    score.cue('planet.calm');
+    await settle();
+    score.fx('mission.lost');
+    retry();
+    board();
+    await score.ready();
+  }
+  assert.deepEqual(
+    deck().map((voice) => voice.offset),
+    [0, 0],
+  );
+});
+
+test('a vessel recording of another length starts at the top even if the return point fits', async () => {
+  const { score, deck, board } = crossing(false, 96);
+  score.planet(planet);
+  score.cue('planet.calm');
+  await settle();
+  score.fx('mission.won');
+  board();
+  await score.ready();
+  assert.equal(deck()[0]!.offset, 0);
+  assert.equal(score.state().error, '');
+});
+
+test('a failed deck prefetch stays silent and boarding retries the recording', async () => {
+  const { score, deck, attempts } = crossing(true);
+  score.planet(planet);
+  score.cue('planet.fight');
+  await settle();
+  score.home('transmit');
+  await settle();
+  assert.equal(attempts(), 2);
+  assert.equal(score.state().error, '');
+  assert.equal(score.state().current, 'planet.fight');
+  score.planet(null);
+  score.cue('vessel');
+  await score.ready();
+  assert.equal(attempts(), 3);
+  assert.equal(deck().length, 1);
+  assert.equal(score.state().error, '');
 });
