@@ -14,7 +14,7 @@ import { starfarerRecord } from './starfarer.ts';
 /** A mission's name for which `person`, back as `how` says, is found to be `outcome`. */
 function missionFor(person: Applicant, how: Partial<Sent>, outcome: Checkup['outcome'], from = 0): string {
   for (let tries = from; tries < from + 5000; tries++)
-    if (diagnose(sent(person, how), person.bionics, `m${tries}`).outcome === outcome) return `m${tries}`;
+    if (diagnose(sent(person, how), person.bionics, `m${tries}`, 0).outcome === outcome) return `m${tries}`;
   return assert.fail(`never ${outcome}`);
 }
 
@@ -55,6 +55,23 @@ test('service points: one for the objective, one more for getting out, none for 
   have((all) => (all.soldiers[0]!.points = 99) && (all.soldiers[0]!.rank = 'Sergeant'));
   fly([sortie('win', [sent(lead)])]);
   assert.deepEqual([points(), crew().soldiers[0]!.rank], [101, 'Veteran']);
+});
+
+test('a squadmate of another crew is lost in both debriefs or in neither', () => {
+  let mourned = 0;
+  for (let mission = 0; mission < 200; mission++) {
+    const [hers, theirs] = [crewOf(1, 'Harrow'), crewOf(1, 'Quill')];
+    const [one, other] = [hers, theirs].map(({ crew }) => crew().soldiers[0]!) as [Applicant, Applicant];
+    const how = { status: 'left' } as const;
+    // Each is told of the other's soldier by an id of the room's own, as `payOf` has it.
+    hers.fly([sortie(`m${mission}`, [sent(one), sent({ ...other, id: 'other-1' }, how)])]);
+    theirs.fly([sortie(`m${mission}`, [sent({ ...one, id: 'other-0' }), sent(other, how)])]);
+    // Whoever came back whole feels only the loss of a squadmate here.
+    if (!hers.crew().reports[0]!.results[0]!.effect) continue;
+    mourned++;
+    assert.equal(theirs.crew().reports[0]!.results[0]!.outcome, 'dead', `m${mission}`);
+  }
+  assert.ok(mourned > 5, `${mourned}`);
 });
 
 test('a Veteran who goes along gives a junior five points more, once, and only if both get out', () => {

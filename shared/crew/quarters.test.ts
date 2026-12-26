@@ -71,7 +71,7 @@ test('the quarters say who is off duty, and the revision is the armory’s, so a
   const [hurt] = crew().soldiers as [Applicant];
   const how = { status: 'carried', cause: 'fire' } as const;
   const id = Array.from({ length: 500 }, (_none, each) => `m${each}`).find(
-    (each) => diagnose(sent(hurt, how), [], each).outcome === 'injured',
+    (each) => diagnose(sent(hurt, how), [], each, 0).outcome === 'injured',
   )!;
   fly([sortie(id, [sent(hurt, how)])]);
   const { bunks, report } = quarters(open, 'Mariner')!;
@@ -90,7 +90,7 @@ test('whoever feels the Empty Seat leaves a message, and another who came back c
     effectFor('E4', Math.floor(roll(who, mission, 'effect') * TICKETS), mission);
   const id = Array.from({ length: 20_000 }, (_none, each) => `m${each}`).find(
     (each) =>
-      diagnose(sent(lost, how), [], each).outcome === 'dead' && feels(author.id, each) && !feels(friend.id, each),
+      diagnose(sent(lost, how), [], each, 0).outcome === 'dead' && feels(author.id, each) && !feels(friend.id, each),
   )!;
   fly([sortie(id, [sent(lost, how), sent(author), sent(friend)])]);
   const [fallen] = quarters(open, 'Mariner')!.memorial;

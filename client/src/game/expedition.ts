@@ -263,8 +263,12 @@ export class Expedition {
     orbit.frame(company && company.flies, prefs.steady, false, { pen: mission.pen, facing: mission.field.facing });
   }
 
+  /** One who was ready takes it back at once: a hidden page has no frame to say so in, and the room would count on. */
   shown(hidden: boolean) {
-    if (hidden) this.departure.stop();
+    if (!hidden || !this.departure.active) return;
+    this.departure.stop();
+    this.listens();
+    this.parts.squad?.frame();
   }
 
   /** Off any mission and done planning one at once: another commander is played. */

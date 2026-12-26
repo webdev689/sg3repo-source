@@ -43,15 +43,16 @@ function injuryName({ cause, site, limb }: Sent): string {
   return 'Temporary injury';
 }
 
-/** How `sent` is after `mission`, who has `bionics` already. */
-export function diagnose(sent: Sent, bionics: readonly string[], mission: string): Checkup {
-  const { id, status } = sent;
+/** How `sent` is after `mission`, who went from `pad` and has `bionics` already. It is rolled by the pad, as each crew
+ *  is told of another's people by other ids, and all of them are to find the same. */
+export function diagnose(sent: Sent, bionics: readonly string[], mission: string, pad: number): Checkup {
+  const { status } = sent;
   const { death, limb: loses, injury } = risks(sent);
-  const chance = (event: string) => roll(id, mission, event) * 100;
+  const chance = (event: string) => roll(pad, mission, event) * 100;
   if (chance('death') < death) return { outcome: 'dead', injury: '' };
   if (chance('limb') < loses) {
     const hit = limbs.find((each) => each === sent.site.toLowerCase());
-    const limb = sent.limb ?? hit ?? limbs[Math.floor(roll(id, mission, 'side') * limbs.length)]!;
+    const limb = sent.limb ?? hit ?? limbs[Math.floor(roll(pad, mission, 'side') * limbs.length)]!;
     const outcome = bionics.includes(limb) ? 'repair' : 'bionic';
     return { outcome, limb, injury: `Bionic ${outcome === 'repair' ? outcome : 'fitting'}, ${limb}` };
   }
