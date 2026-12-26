@@ -40,7 +40,6 @@ const host = (fields: object) =>
     cool: 0,
     mask: 0,
     parts: [6, 6, 9],
-    round: 0,
     wind: false,
     dealt: false,
     ...fields,

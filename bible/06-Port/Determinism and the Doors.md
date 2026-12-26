@@ -19,8 +19,9 @@ doors its page calls them through ([[Claude Builds the Core Architecture From No
 
 ## What comes over
 
-- Software maths from `libm` with its `arch` feature off, a fixed 60 Hz tick, controls held to range where they
-  enter, and the lint list that refuses the platform's maths and its clocks ([[The Rules Agree to the Bit]]).
+- Software maths from `libm` with its `arch` feature off, but for the square root, which is the machine's
+  (`crates/roots`); a fixed 60 Hz tick, controls held to range where they enter, and the lint list that refuses the
+  platform's maths and its clocks ([[The Rules Agree to the Bit]]).
 - A layout of plain floats for each type, and a scripted agreement run with a pinned fingerprint ([[The Rules]]).
   The run's test also checks that the script drives every way the rules act, and the fingerprint is part of the
   protocol's version.

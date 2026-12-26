@@ -43,9 +43,10 @@ same to the bit wherever they run, so the room never has to correct a prediction
 - The mission has its door for the page, `mission-wasm`, and the room has `room-wasm`, which holds the mission too.
   Whoever loads a module checks its exports by name and kind (`shared/doors.ts`); the room's host also checks the
   protocol in `room.wasm`'s layout against the one it was built with.
-- The page reads a mission's state as JSON each tick, which costs it as much as the rules' own tick, so the text has
-  only what the page draws or says; the fingerprint is over the rest too (`Writer::unseen`). The marks on the ground
-  are left out while they stay as the page last read them, and it puts back those it kept (`rules/missionWasm.ts`).
+- The page reads a mission's state as JSON each tick, which costs a lone player's page more than the rules' own tick,
+  so the text has only what the page draws or says; the fingerprint is over the rest too (`Writer::unseen`). The marks
+  on the ground are left out while they stay as the page last read them, and it puts back those it kept
+  (`rules/missionWasm.ts`).
 - `cargo xtask wasm` builds them for release into `generated/wasm/` ([[The Doors Import Nothing]]). The toolchain's
   library source, where rust-src is installed, is written as `/rustc/` and the compiler's commit, as a toolchain
   without it writes it, so the bytes are the same either way.
