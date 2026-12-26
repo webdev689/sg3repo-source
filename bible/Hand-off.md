@@ -168,6 +168,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   between them ([[Enemies Hold the Jobs, and Few Walk Between Them]]), everyone's vessel hangs in the sky
   ([[Everyone's Vessel Shows in the Sky Over a Mission]]), and each soldier has their own traits, drills, limbs and
   weapon perks down there ([[Starfarers in the Field]]). `npm run survey` opens the land alone.
+- **The planner, the field display, the pause guide and the results are ChatGPT's one design** ([[Operations]]): how
+  far each job is from the landing, the squad's extraction told apart from the player's own, and T tapped to refill or
+  held for orders. No controller or phone in the hand has been tried with them.
 - **Low plants and loose stones cover each planet's ground**, ChatGPT's, more of them on some than on others, and clear
   of paths, landings and what a mission places ([[Operations]]). No real graphics card has been timed with them.
 - **Each planet has its own music, made as it plays, and its own air** ([[The Planets' Music and Air]]): weather and

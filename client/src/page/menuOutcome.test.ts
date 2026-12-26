@@ -4,6 +4,7 @@ import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
 import { lootColor, lootIcon } from '../platform/loot.ts';
 import type { Outcome, Returned } from '../platform/outcome.ts';
+import { STYLE } from './menuLook.ts';
 import { outcomeCard, outcomeFirst, outcomeFront } from './menuOutcome.ts';
 import { plates } from './missionPlates.ts';
 import { outcomeStyle } from './outcomeStyle.ts';
@@ -196,4 +197,10 @@ test('the screen of a mission a room ran says what it did for its front, once th
   assert.match(part.innerHTML, /Before 0\.0%.*Now under 0\.1%/);
   outcomeFront(panel, { ...news, front: { ...front, share: null } });
   assert.doesNotMatch(part.innerHTML, /ouFront/, 'nor has a front that is over a bar');
+});
+
+test('on a phone held upright the results have the whole screen, not the old records’ page of twice its width', () => {
+  const whole = /#panel:is\(([^)]*)\)\{inset:0;width:100%;height:100%/.exec(STYLE);
+  assert.ok(whole?.[1]?.split(',').includes('.view-outcome'));
+  assert.doesNotMatch(STYLE, /:not\(\.view-paused,\.view-foundry\)/, 'nor its small type');
 });
