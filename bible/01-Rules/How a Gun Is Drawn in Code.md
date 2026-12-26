@@ -28,8 +28,12 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 7. **The ready view is the reload's own gun** ([[The Ready View Is the Reload's Own Gun]]): the same model, in the same
    light, as large as it is there. It stands upright with its barrel at the crosshair, and its stock shows. Nothing is
    painted over it, and its ironsights least of all.
-8. **The inventory picture is the gun square from the right,** each part as big as it is on the gun, and the
-   barrel and what is on it along the bore. The M16's is drawn by hand. A gun without its own gets one from its model.
+8. **The inventory picture is the gun square from the right,** each part as big as it is on the gun, and the barrel and
+   what is on it along the bore ([[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]]). A gun's
+   picture is a list of its parts, each made of the kit's plates, tubes, slots, bolts and rails, which all take one
+   light: a worn top edge, a flat face in two or three tones, a dark foot. No speckle and no fades. The small picture,
+   64 by 28, is made from the same parts at that size, and is never the large one shrunk. A gun without its own gets one
+   from its model.
 
 ## A gun that takes parts
 
@@ -46,8 +50,10 @@ drawing. Where the gun points is in [[Weapon Perspective]].
 6. **An aimed gun kicks as one piece,** its sight with it. The owner: "ironsights dont move with the gun in ads when
    shooting".
 7. **The attachment rail has an unbroken rib down each side.** They are the gun's longest lines to the crosshair.
-8. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it. Nothing of
-   the gun shows in a red dot's glass.
+8. **Each sight has its own aimed view.** What hangs under or beside the gun does not show in it, but a carry handle
+   does: it hangs out to the right of the iron sight, clear of the post
+   ([[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]]). Nothing of the gun shows in a red dot's
+   glass.
 9. **A glass sight is drawn from close behind it.** The owner: "with ADS with sights it should be a closer POV"
    ([[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]). The red dot's frame is about 50 pixels
    wide of the screen's 192, and the optic's tube 76.
@@ -77,7 +83,10 @@ From the kit it gets the permanent camera, the light, every sight, barrel, grip 
 hands, the reload, the colours and designs, an inventory picture and the play area. A plain gun of slabs, the test gun,
 is made of nothing but its folder, and proves it.
 
-- **A part is made once, for every gun.** A gun only says where it stands.
+- **A part is made once, for every gun.** A gun only says where it stands. A gun that loads another way than the rifle
+  has its own magazines, holds on them, and stands and steps in the reload, as Barrage does
+  ([[Barrage Is Drawn in Code, and Fed From a Magazine Under Its Middle]],
+  [[Barrage's Reload Follows the Owner's Clip]]).
 - **No gun has a camera, a light or a check of its own.**
 - **The model is checked for perspective before it is drawn.** A face that runs along the gun must run along the bore,
   within 0.8 of a degree. One that nearly does, but not quite, is named and the gun is not made. A real taper is steeper
@@ -92,8 +101,11 @@ is made of nothing but its folder, and proves it.
    one. The right hand stays on the grip, its thumb over it and its fingers round the front, and is seen when the gun
    tilts. A magazine in the hand has the design of its inventory picture, from its top down
    ([[A Hand Really Holds the Grip, the Light Is Clamped On, and a Magazine Shows Its Design]]).
-3. **What is seen falls on what is heard:** the magazine comes free, goes home and is slapped on the game's own sounds.
-4. **Every picture runs off the screen's edge.** Neither the gun nor the arm is ever seen cut off.
+3. **What is seen falls on what is heard:** the magazine comes free, goes home and is slapped, or the bolt jerked, on
+   the game's own sounds.
+4. **Every picture runs off the screen's edge.** Neither the gun nor the arm is ever seen cut off. The arm is whole,
+   with its elbow and upper arm, keeps its length, and always goes on off the bottom. What lies open between it and
+   the gun stays open, and is never painted in ([[The Whole Arm Is Drawn, and Always Runs Off the Bottom]]).
 5. **The sights go up and come down at once,** with no picture between and no easing of the zoom.
 
 ## How it fires
@@ -146,8 +158,9 @@ look at. They are Claude's, each the owner's to change, and are measured without
 | Separate shapes in 100 pixels | 47 | 35 | Under 35 |
 | Share of the gun in plain patches over 40 pixels | 14% | 23% | Over 23% |
 
-Perspective is checked on the model, as the kit does. The approved pictures of a gun are kept, and any that changes by
-a pixel without being asked for is named.
+Perspective is checked on the model, as the kit does. The approved pictures of a gun are kept, and any that changes by a
+pixel without being asked for is named. Every inventory picture a gun can have, large and small, is looked at too: none
+may run into its frame, come apart, sit off the bore or go outside Dorset's share of violet.
 
 The renderer, the Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. A gun still
 on trial has its source beside its private page.
@@ -155,4 +168,7 @@ on trial has its source beside its private page.
 Links: [[Every Weapon Is Seen From One Permanent View]], [[The Aimed Views Are the Gun Itself, Seen Close and Clean]],
 [[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],
 [[How Dorset's Guns Are Shaded]], [[Weapon Perspective]], [[A Coded Gun's Fire Is Drawn With It]],
-[[One Kit Makes Every Gun Drawn in Code]], [[How the World Is Drawn]]
+[[One Kit Makes Every Gun Drawn in Code]], [[Barrage Is Drawn in Code, and Fed From a Magazine Under Its Middle]],
+[[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]],
+[[The Whole Arm Is Drawn, and Always Runs Off the Bottom]], [[Barrage's Reload Follows the Owner's Clip]],
+[[How the World Is Drawn]]

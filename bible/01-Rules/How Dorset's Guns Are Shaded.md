@@ -40,7 +40,7 @@ The front sight's bead is white. The inventory picture may mix a step from the t
 | --- | --- |
 | In the hand | The ring in front of the receiver, an inlay under the rear sight, two rings on the laser, and in a reload the magazine's rounds and foot |
 | Aimed | The same inlay |
-| Inventory | The ring, the bolt, a plate in the stock's cheek, the cartridges and the magazine's foot |
+| Inventory | The bolt, a plate in the stock's cheek and the cartridges, and on the M16 the ring and the magazine's foot |
 
 ## How it is checked
 
