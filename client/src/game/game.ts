@@ -41,7 +41,7 @@ import { loadCompany } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
 import { loadMission, type MissionOptions } from '../rules/mission.ts';
 import { bootParts } from './bootParts.ts';
-import { campaignTick, leaveChart, leftMission, settingsIn } from './campaign.ts';
+import { campaignTick, leaveChart, leftMission, settingsIn, startsAs } from './campaign.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
 import { askedMission, type Step, supplied } from './deployment.ts';
@@ -294,8 +294,6 @@ export async function runGame(
 
   let started = false;
   link.onStart(({ saved, seed, options }) => {
-    // The opening's start, as the title's, is for a commander to be chosen, but for a mission the address asked for.
-    const next = started ? shell.next : platform.begun && bound === undefined ? 'choose' : null;
     // Joined as whoever this browser is now.
     social?.read();
     let file: unknown = null;
@@ -311,9 +309,11 @@ export async function runGame(
     Hostiles.beginRun(seed);
     const run = mission.state();
     if (!run) return;
-    // A room lost and joined again by the same commander leaves the mission as it was.
-    const stays = !!missions.mission && next === 'go' && !shell.commanders.next;
-    if (stays) rejoined = !!was && stageOf(was).screen !== 'title';
+    const { next, stays, owed } = startsAs({
+      ...{ started, next: shell.next, begun: platform.begun, bound: !!bound, was },
+      ...{ inMission: !!missions.mission, switching: !!shell.commanders.next },
+    });
+    if (stays) rejoined = owed;
     else {
       sparks = [];
       courtArrival = false;
