@@ -8,6 +8,7 @@ code:
   - server/accounts/war.ts
   - server/accounts/ballots.ts
   - server/accounts/migrations/0014_council.sql
+  - server/accounts/migrations/0016_war_writes.sql
   - server/accounts/housekeeping.ts
   - server/rooms/mission.ts
   - server/rooms/missionSeats.ts
@@ -41,7 +42,9 @@ no voting weight. The squad still moves its front once under the ordinary influe
 
 The accounts check the pledge in the saved slot. A room supplies the seats it saw play and extract. Time under
 player control and the number of fresh turns must each cover at least half the flight. A player who reconnects
-can make the cutoff. A seat absent at extraction, a bot or a player left behind cannot vote. A choice made after
+can make the cutoff. The room needs a fresh turn in the last three seconds, including for someone carried out.
+A heartbeat alone gives no credit. A seat absent at extraction, a bot or a player left behind cannot vote.
+Every voter belongs to the same launch and occupies one eligible pledged seat. A choice made after
 launch must wait for another mission. Both the front and the council must still be open when the mission counts.
 
 ## How the order is chosen
@@ -64,7 +67,8 @@ launch must wait for another mission. Both the front and the council must still 
 The private choice and the public totals are separate. The accounts seal all qualifying choices and commit the
 mission, receipt and votes in one database transaction. The war's version guards against concurrent writers.
 A delayed edit that predates the latest saved choice cannot overwrite it. Repeating the same choice preserves
-its original time. Once sealed, the account cannot vote again this round. A page receives only its own choice.
+its original qualifying time and updates the time of the latest request. A switch needs another qualifying launch.
+Once sealed, the account cannot vote again this round. A page receives only its own choice.
 The hourly sweep clears expired choices in batches. A launched front retains its Council priority for fleet
 dispatch after the next ballot opens.
 An older war acquires councils on the next read. Older rooms can still move a front without casting votes.

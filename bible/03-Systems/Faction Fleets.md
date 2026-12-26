@@ -42,7 +42,9 @@ in orbit. The ships fly their Foundry colours. A disabled hull disappears from t
 
 A Company flying [[Conquest]] during the watch can raid or guard the relay. The briefing and field display identify
 post C. Hold C when the field is won and get somebody out. The mission room reads the final flags. The account service
-checks the front and the watch the squad joined. Opposing Companies play separate missions against the garrison.
+checks the front and the watch the squad joined. Only the five final flags at field victory supply relay evidence.
+If those flags are missing or invalid, ignore the relay attempt entirely. Ground influence and valid freight
+stand. Opposing Companies play separate missions against the garrison.
 
 - One qualifying mission earns one mark for its side, up to two. Solo and four-seat Companies count equally.
   Flying without C still earns the ordinary result. An unsuccessful extraction earns no mark.
@@ -63,7 +65,13 @@ checks the front and the watch the squad joined. Opposing Companies play separat
 
 Use a base loss of 5 on a win, 8 on a draw and 20 on a defeat. The flagship loses that many points. The first escort
 loses twice that amount and the other loses the base amount. Each escort also loses five per opposing mark.
-Integrity stops at zero. The defeated fleet withdraws. Both sides stay committed through the three-hour interval.
+Integrity stops at zero. The defeated fleet withdraws even if it still has three working hulls.
+The three-hour commitment lasts only while the ground front is open. If that front closes early, apply any
+outstanding damage once and release the ships. A change of assignment clears the previous role.
+
+On loading a campaign with a missing formation, assemble the replacement at home and route it to its next
+assignment. Discard any watch that depended on the absent fleet. Reading that hour again leaves the route,
+integrity and orders unchanged.
 
 A disabled ship or a flagship at 50 or below sends the formation for repair when released from station.
 Where possible it withdraws to a different friendly world. Only full hours at the berth restore integrity,

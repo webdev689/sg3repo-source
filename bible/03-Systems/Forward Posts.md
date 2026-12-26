@@ -53,10 +53,12 @@ The flank must be reachable, within 54 m of that flag and at least 20 m sideways
 It may be at most 10 m closer in a straight line to each unheld flag. Walking distances can differ. If the
 survey rejects every candidate, the squad uses the usual pads.
 
-At the last tick the room checks the front, supply and fleet watch again. A lost flank clears the selected
+A player can lock in only after the current survey and army art load. At the last tick the room checks the
+front, supply and fleet watch alongside current Company membership. A lost flank clears the selected
 landing point, tells the Company and restarts the countdown on ordinary pads. The same field keeps the
 squad ready. A replacement front needs fresh confirmation. A score change alone leaves the countdown intact.
-Two failed reads of up to three seconds each return the Company to planning. The leader can unlock the mission
+A change of leader requires a new lock. Leaving the pads and coming back restarts the countdown.
+Two failed checks of up to three seconds each return the Company to planning. The leader can unlock the mission
 or choose another. An active mission keeps its landing, terrain and watch through a reconnect.
 
 Forward posts change no damage, health, revives, reinforcements, rewards or influence. Check both sides

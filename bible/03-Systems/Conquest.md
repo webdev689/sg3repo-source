@@ -3,6 +3,9 @@ type: system
 status: live
 code:
   - crates/mission/src/conquest.rs
+  - crates/mission/src/squad/aid.rs
+  - client/src/mission/scene/squadHud.ts
+  - client/src/page/briefingSquad.ts
   - crates/mission/src/conquest
   - crates/mission/src/conquest/army/front.rs
   - crates/mission/src/conquest/battery.rs
@@ -79,9 +82,15 @@ The side whose faction controls the planet has 20 more.
   every shot has. What the two armies fire at each other is drawn the same and hits by range, cover and movement.
 - **They fight from craters.** In a fight each looks at the two nearest that are deep enough, up to 15 m off, as well as
   at the walls round them, and shoots over the near edge ([[Buildings and Ground Break, but Never Wholly]]).
-- **An allied soldier brings back one of the squad** who is down with nobody else to see to them, for one of the shared
-  revives: the nearest by foot, harder to hit on his way. One who cannot get there in time is brought down beside them,
-  so nobody is ever left lying. The squad's fire passes allies by, and a chevron stands over each.
+- **Army medics** seek fallen players when nobody else is helping. A commander keeps that help during a reconnect.
+  The nearest available soldier by foot is harder to hit en route. A late medic can drop in beside the casualty.
+  The squad's fire passes allies by, and a chevron stands over each.
+- **One shared pool.** A medic or a squadmate spends one charge on a successful revive. Even a lone commander
+  has the army's help in Conquest. The briefing and field display show the pool, including any extra Spore charge.
+  A solo commander has no squad menu.
+- **AI casualties.** Give direct aid or order a standing squadmate to Revive. Army medics leave AI casualties
+  to the squad so an unattended casualty cannot automatically spend a player's last charge. At zero charges
+  that command reads Carry. The squad still follows its evacuation drill.
 
 [[Faction Doctrines]] explains when one section can join a column, take the wing, relieve a post or
 scout a sighting. Every commander sees the same allied assignment.
