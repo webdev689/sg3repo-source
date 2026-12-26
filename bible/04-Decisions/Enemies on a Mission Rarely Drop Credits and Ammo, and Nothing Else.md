@@ -32,7 +32,7 @@ The owner may change any of them.
 | Each commander has their own from every kill | As in the intro |
 | The Credits are paid once the mission is won, as Alloy is, and give experience as all of its pay does | What is found has to be brought out |
 
-What lies on a mission's ground instead is in [[A Mission's Areas Hold Ammo, Medical Supplies and Credits to Find]].
+What a mission's ground will hold is ChatGPT's to design ([[ChatGPT Designs the Lootables and a Grid Inventory]]).
 
 Links: [[Enemies in the Intro Rarely Drop Ammo]], [[Scavenger Takes a Quarter More From Dropped Ammo]],
 [[The Enemies]], [[The Economy]]

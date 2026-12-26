@@ -154,7 +154,7 @@ test('what became of those a mission took is settled once, and a drill is learne
   const who = { id, call, name, status: 'carried', maxHp: 100, damage: 140, downs: 1, kills: 2, rescued: [] } as const;
   const sent = { ...who, lastStand: false, cause: 'fire', site: '' };
   const mission = Array.from({ length: 500 }, (_none, each) => `m${each}`).find(
-    (each) => diagnose(sent, [], each).outcome === 'injured',
+    (each) => diagnose(sent, [], each, 0).outcome === 'injured',
   )!;
   const flown = sortie(mission, [sent], { at: clock.now, credits: 0 });
   const paid = { alias: file.alias, credits: 0, alloy: 0, shards: 0, sortie: flown };

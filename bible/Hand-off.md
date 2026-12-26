@@ -173,8 +173,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The vessel's console and screen** ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]) are done but
   for what is still to come: each new piece of ordnance takes a row in the rules and one on the screen
   ([[The Vessel's Stations]]), and a vehicle's row also puts it in the hangar.
-- **Places on a mission worth going to**, with ammo, medical supplies and Credits to find, on the supply caches it has
-  ([[A Mission's Areas Hold Ammo, Medical Supplies and Credits to Find]]); then new throwables and utilities.
+- **Lootables, a grid inventory and vessel storage** are ChatGPT's to design, and its pull request is Claude's to
+  integrate ([[ChatGPT Designs the Lootables and a Grid Inventory]]). New throwables and utilities are the owner's to
+  choose.
 - **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks

@@ -5,6 +5,7 @@ import type { Planned, Rally } from '../../../shared/rooms/rally.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
+import type { Departure } from './departure.ts';
 import type { Deployment } from './deployment.ts';
 import type { Locked, Site } from './missionPlan.ts';
 import { KIT, runAt, shellAt } from './shellForTests.ts';
@@ -155,6 +156,22 @@ test('a Company is heard from aboard and from the city, and whoever leads says w
   stands.where = null;
   missions.frame(true, 0, []);
   assert.equal(seen.left, 2);
+});
+
+test('a player who hides the page while ready tells the room at once, as a hidden page has no more frames', () => {
+  const { missions, squad, seen } = aboard(false);
+  const says: unknown[] = [];
+  Object.assign(squad, {
+    musters: (where: string, { ready }: { ready: boolean }) => void says.push([where, ready]),
+    frame: () => void says.push(seen.watched[0]),
+  });
+  squad.rally = { player: 2, seat: null, commanders: [], planned: high, locked: true, start: null } as never;
+  (missions as unknown as { departure: Departure }).departure.begin();
+  assert.deepEqual(says, [['pads', true]]);
+  missions.shown(true);
+  assert.deepEqual(says, [['pads', true], 'vessel'], 'no longer at the pads');
+  missions.shown(true);
+  assert.equal(says.length, 2, 'and only once');
 });
 
 test('one alone whose page was loaded anew is called back to the mission they were on, and asks once', () => {

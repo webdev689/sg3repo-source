@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-25
-status: in force
+status: replaced
 ---
 # A Mission's Areas Hold Ammo, Medical Supplies and Credits to Find
+
+Replaced by [[ChatGPT Designs the Lootables and a Grid Inventory]]: these areas are not built.
 
 Told what an enemy may leave behind ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]), the owner
 went on:
