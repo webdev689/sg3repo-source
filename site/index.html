@@ -3,20 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Stargrim | Vestige Studios</title>
+    <title>Stargrim | A co-op shooter for 1–4 players</title>
     <meta name="theme-color" content="#070911" />
     <meta
       name="description"
-      content="Stargrim is a shared war in Andromeda for 1–4 players: command a vessel, pledge to a faction and fight as one of your soldiers. In development, with an early build to play."
+      content="Fight for 164 regions across 31 planets in Stargrim. Play solo or in a Company of four. Watch Hold the Signal and play the development build in your browser."
     />
     <meta property="og:title" content="Stargrim | Vestige Studios" />
     <meta
       property="og:description"
-      content="A shared war in Andromeda for 1–4 players. In development, with an early build to play."
+      content="Watch Hold the Signal. Command a vessel, recruit Starfarers and fight for Andromeda in a shared PvE war."
     />
-    <meta property="og:image" content="https://stargrim.com/art/Sol-Share-1200x630.png" />
+    <meta property="og:image" content="https://stargrim.com/film/hold-the-signal.jpg" />
+    <meta property="og:url" content="https://stargrim.com/" />
+    <meta property="og:type" content="website" />
+    <link rel="canonical" href="https://stargrim.com/" />
     <link rel="icon" href="art/S-32.png" />
-    <link rel="preload" href="art/Crimson-Flight.png" as="image" fetchpriority="high" />
+    <link rel="preload" href="film/hold-the-signal.jpg" as="image" fetchpriority="high" />
     <link rel="preload" href="fonts/SpaceGrotesk-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
     <script src="page.js" defer></script>
@@ -34,10 +37,6 @@
       </symbol>
       <symbol id="case" viewBox="0 0 24 24"><path d="M2 7h20v14H2zM8 7V3h8v4M2 12h20M7 10v5m10-5v5" /></symbol>
       <symbol id="folder" viewBox="0 0 24 24"><path d="M2 5h7l2.5 3H22v12H2zM2 11h20" /></symbol>
-      <symbol id="home-icon" viewBox="0 0 24 24">
-        <path d="M3 9V5h4m10 0h4v4M3 15v4h4m10 0h4v-4M10 8l6 4-6 4Z" />
-      </symbol>
-      <symbol id="plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18" /></symbol>
       <symbol id="x" viewBox="0 0 24 24"><path d="m4 4 16 16m0-16L4 20" /></symbol>
       <symbol id="sound" viewBox="0 0 24 24">
         <path d="M2 9h4l6-5v16l-6-5H2zM16 8q4 4 0 8M19 4q7 8 0 16" />
@@ -68,7 +67,7 @@
           <img src="art/Vestige-Horizontal-8x.png" alt="Vestige Studios" />
         </a>
         <nav id="nav" aria-label="Main">
-          <a href="#overview" aria-current="location">Overview</a>
+          <a href="#about">The war</a>
           <a href="#gameplay">Gameplay</a>
           <a href="#universe">Universe</a>
           <a href="#factions">Factions</a>
@@ -84,14 +83,7 @@
             <svg><use href="#folder" /></svg>
             Press kit
           </button>
-          <button
-            type="button"
-            aria-label="Open menu"
-            aria-controls="nav"
-            aria-expanded="false"
-            id="burger"
-            class="icon"
-          >
+          <button aria-label="Open menu" aria-controls="nav" aria-expanded="false" id="burger" class="icon">
             <i></i>
             <i></i>
             <i></i>
@@ -102,20 +94,21 @@
     <main>
       <section id="overview" class="hero" aria-label="Stargrim overview">
         <div class="scenes" aria-hidden="true">
-          <img class="sky visible" src="art/Crimson-Flight.png" fetchpriority="high" alt="" />
+          <img class="sky visible" src="film/hold-the-signal.jpg" fetchpriority="high" alt="" />
         </div>
         <div class="shade"></div>
         <canvas class="embers" aria-hidden="true"></canvas>
         <div class="hero-inner wide">
           <div class="lead">
+            <div class="kicker">1–4 players · Co-op PvE</div>
             <h1>
               <img src="art/Stargrim-Axis-Tight.png" alt="Stargrim" width="1720" height="616" fetchpriority="high" />
             </h1>
-            <p>Command a vessel. Fight as one of your soldiers. A shared war for 1–4 players, in development.</p>
+            <p>Command a vessel in orbit. Fight as one of your Starfarers on the ground.</p>
             <div class="actions">
-              <button class="btn primary" data-trailer>
+              <button class="btn primary" data-trailer aria-label="Watch Hold the Signal, the Stargrim trailer">
                 <svg><use href="#play" /></svg>
-                Watch trailer <span class="length">0:20</span>
+                Watch trailer <span class="length">1:00</span>
               </button>
               <a class="btn ghost" href="/play/">Play early build</a>
             </div>
@@ -133,7 +126,10 @@
             <button class="wave" data-album aria-label="Choose a track"></button>
           </div>
           <div class="views" role="group" aria-label="Select a background">
-            <button data-scene="Crimson-Flight" aria-label="Crimson Flight" aria-pressed="true">
+            <button data-scene="signal" aria-label="Hold the Signal" aria-pressed="true">
+              <img src="film/hold-the-signal.jpg" alt="" />
+            </button>
+            <button data-scene="Crimson-Flight" aria-label="Crimson Flight" aria-pressed="false">
               <img src="images/Crimson-Flight.jpg" alt="" />
             </button>
             <button data-scene="Raum-Orbit-1920x1080" aria-label="Raum orbit" aria-pressed="false">
@@ -152,110 +148,122 @@
         <div class="wrap">
           <div class="section-intro">
             <div>
-              <div class="kicker">The game</div>
-              <h2>One war, shared by every commander</h2>
+              <div class="kicker">The shared war</div>
+              <h2>Fight for Andromeda</h2>
             </div>
             <p>
-              Stargrim is a competitive PvE shooter for 1–4 players, set in Andromeda after the loss of Sol. You command
-              a vessel, pledge to a faction and choose where your soldiers fight. On the ground you play one of them.
+              Four factions fight over 164 regions on 31 planets. Take on the Lattice or face rival armies led by AI. A
+              win online moves the front for everyone.
             </p>
           </div>
-          <div class="split">
+          <div id="atlas" class="atlas" hidden>
+            <div class="skyChart">
+              <svg id="starChart" viewBox="0 0 1024 1024" aria-hidden="true"></svg>
+            </div>
+            <div class="almanac">
+              <label class="micro" for="planetList">Explore the planets</label>
+              <div class="planetNav">
+                <button id="previousPlanet" aria-label="Previous planet">‹</button>
+                <select id="planetList"></select>
+                <button id="nextPlanet" aria-label="Next planet">›</button>
+              </div>
+              <div id="planetData" aria-live="polite"></div>
+            </div>
+          </div>
+          <div class="orders">
             <div>
-              <h3>The goal</h3>
-              <p>
-                Every mission moves a war that persists between sessions. Missions win influence for your faction,
-                region by region. A faction that holds more than half of a planet’s regions controls it.
-              </p>
-              <p>
-                Then bring your soldiers home. One survivor standing at extraction finishes the mission. Your commander
-                survives every deployment. Your soldiers may not, and how they come home decides whether they serve
-                again.
-              </p>
+              <h3>Operation</h3>
+              <p>Start a machine, break the nests and carry a power cell to its cradle. Choose the order.</p>
             </div>
             <div>
-              <h3>What it draws on</h3>
+              <h3>Defense</h3>
+              <p>Take one minute to prepare. Hold the gates and protect the machine for five minutes.</p>
+            </div>
+            <div>
+              <h3>Conquest</h3>
               <p>
-                Helldivers, for support called down mid-mission and a shared war effort. XCOM, for a roster of soldiers
-                whose promotions, injuries and deaths carry across missions. Hamburger Hill, for the mud, smoke and worn
-                equipment of an exhausting ground campaign.
+                Take command posts to drain the enemy’s reinforcements. Hold all five for 20 seconds to break their
+                army.
               </p>
             </div>
           </div>
         </div>
       </section>
-
       <section id="gameplay" class="section gameplay">
         <div class="wrap">
           <div class="section-intro">
             <div>
               <div class="kicker">Gameplay</div>
-              <h2>From orbit to the front</h2>
+              <h2>Orbit to extraction</h2>
             </div>
             <p>
-              Pick a target from the bridge. Once you’re on the ground, your squad shares a limited number of revives.
-              Even one survivor can finish the mission.
+              Start alone in The Hollow Orbit. After the story, lead your own recruits or form a Company with up to
+              three other players.
             </p>
           </div>
           <div class="game-grid">
             <div id="chapters" class="chapters">
-              <details open data-img="corridor">
-                <summary>On the ground</summary>
+              <details open data-img="orbit">
+                <summary>Answer the call</summary>
                 <p>
-                  Fight solo or take up to three squadmates. Pull a wounded soldier into cover before you attempt a
-                  revive. If you need another pair of hands, bring an AI recruit.
+                  Your squad goes missing inside a Deep Reach wreck on Raum. Only you answer the Commander’s call. Find
+                  Hale, restore power and get to the surface.
                 </p>
               </details>
-              <details data-img="map">
-                <summary>Choose a front</summary>
+              <details data-img="recruit">
+                <summary>Take command</summary>
                 <p>
-                  Read the galaxy map from your bridge and pick a contested region. Every objective you complete for
-                  your faction adds influence there. Hold a majority of the regions to take the planet.
+                  Choose a Foundry, recruit in Sol Court and welcome your Company aboard. Train Starfarers at the crew
+                  console. Spend Alloy on your vessel’s bays, drives and bridge.
                 </p>
               </details>
-              <details data-img="panther">
-                <summary>Take the wheel</summary>
+              <details data-img="ember">
+                <summary>Plan the drop</summary>
                 <p>
-                  The Panther carries all four soldiers. Put a squadmate in the passenger seat to control the roof
-                  turret while you drive through the barricades.
+                  Pick a front on the galaxy map, mark your landing and take four pieces of ordnance. Leave the ship by
+                  transmat and look up to see the fleet overhead.
                 </p>
               </details>
-              <details data-img="beacon">
-                <summary>Call orbital support</summary>
+              <details data-img="clash">
+                <summary>Break their line</summary>
                 <p>
-                  Equip your vessel before deployment. In the field, arm a beacon from your codex and throw it to mark a
-                  drop. Get a Gatling gun to the squad before the next wave hits.
+                  Throw a beacon to call down a barrage or a four-seat Panther. Heavy fire can bring down a building. A
+                  fresh crater can save your squad.
                 </p>
               </details>
-              <details data-img="extract">
-                <summary>Hold the extraction zone</summary>
+              <details data-img="ring">
+                <summary>Reach the ring</summary>
                 <p>
-                  Start the transmitter and regroup inside its perimeter. At least one soldier must extract standing. A
-                  veteran left behind can lose a limb, spend time in recovery, or never return to duty.
+                  The squad shares revives. Carry a fallen Starfarer to extraction before the ring closes. Finish the
+                  work but lose everyone and your faction earns half the influence.
                 </p>
               </details>
             </div>
             <figure class="feature">
               <div class="stageClip">
-                <button class="frame" id="gameImage" aria-label="Expand gameplay capture">
-                  <img
-                    src="images/corridor.jpg"
-                    loading="lazy"
-                    alt="First-person view of the overgrown corridor in the Deep Reach wreck"
-                  />
-                  <span class="expand">
-                    <svg><use href="#expand" /></svg>
-                  </span>
+                <button class="frame" id="gameImage" aria-label="Expand development still">
+                  <img src="film/orbit.jpg" loading="lazy" alt="Above Raum" />
+                  <span class="expand"
+                    ><svg><use href="#expand" /></svg
+                  ></span>
                 </button>
-                <video hidden muted playsinline preload="none" id="gameClip" aria-label="Silent gameplay clip"></video>
+                <video
+                  hidden
+                  muted
+                  playsinline
+                  preload="none"
+                  id="gameClip"
+                  aria-label="Silent trailer excerpt"
+                ></video>
                 <span class="clipMeter" aria-hidden="true"></span>
               </div>
               <figcaption>
-                <span id="frame-title">The Hollow Orbit</span>
+                <span id="frame-title" aria-live="polite">Above Raum</span>
                 <button id="playCapture" class="clipAction">
-                  <svg aria-hidden="true"><use href="#play" /></svg> Play clip
+                  <svg aria-hidden="true"><use href="#play" /></svg> Play scene
                 </button>
               </figcaption>
+              <span class="micro footageNote">Hold the Signal · Gameplay and cinematics</span>
             </figure>
           </div>
         </div>
@@ -296,6 +304,12 @@
             <div class="scope scan" id="creatureScope">
               <div class="crosses"></div>
               <canvas id="creature" width="440" height="324" role="img" aria-label="Bulwark sprite"></canvas>
+              <button id="flickerImage" class="frame" aria-label="Expand Flicker still" hidden>
+                <img src="film/contact.jpg" loading="lazy" alt="A Flicker fires a beam across a corridor" />
+                <span class="expand"
+                  ><svg><use href="#expand" /></svg
+                ></span>
+              </button>
               <div class="modes">
                 <div class="switches" id="mode" role="group" aria-label="Animation">
                   <button aria-pressed="true">Idle</button>
@@ -318,8 +332,8 @@
               <h2>Choose your allegiance</h2>
             </div>
             <p>
-              On Raum, four factions compete for your pledge. Each brings its own weapons, uniforms and reasons for
-              fighting. Soldiers of different factions can still share a squad and its gear.
+              Pledge as you create your commander. Your vessel carries your Foundry’s mark. Against the Lattice,
+              commanders from different factions can fight together and share the benefits of the planets they hold.
             </p>
           </div>
           <div id="teams" role="group" aria-label="Select a faction"></div>
@@ -351,16 +365,16 @@
             type="button"
             data-trailer
             class="billboard"
-            aria-label="Watch Bring Them Home, the 20-second Stargrim gameplay trailer"
+            aria-label="Watch Hold the Signal, the one-minute Stargrim trailer"
           >
-            <img alt="" src="images/front.jpg" loading="lazy" />
+            <img alt="" src="film/hold-the-signal.jpg" loading="lazy" />
             <span class="billcopy">
-              <span class="kicker">Gameplay trailer</span>
-              <strong>Bring Them Home</strong>
+              <span class="kicker">Official trailer</span>
+              <strong>Hold the Signal</strong>
               <span class="watchRow"
                 ><span class="round"
                   ><svg><use href="#play" /></svg></span
-                >Watch trailer <span class="length">0:20</span></span
+                >Watch trailer <span class="length">1:00</span></span
               >
             </span>
           </button>
@@ -372,7 +386,7 @@
             <div class="album-copy">
               <div class="kicker">Original soundtrack</div>
               <h3>Music of Stargrim</h3>
-              <p>Hear the title theme, follow the descent to Raum and stay a while in Sol Court.</p>
+              <p>Listen to the opening, the journey to Sol Court and the score from Hold the Signal.</p>
             </div>
             <button class="btn ghost" data-album>
               <svg><use href="#list" /></svg>
@@ -385,52 +399,56 @@
         <div class="wrap split">
           <div>
             <div class="kicker">Development</div>
-            <h2>Where Stargrim stands</h2>
+            <h2>What’s playable</h2>
             <p>
-              Stargrim is not finished. What you can play today is an early build of its first mission, and the trailer
-              and screenshots come from development builds.
+              The opening story, Sol Court and the shared war are playable. Missions, rewards and enemy strength are
+              still changing. The trailer and gallery show development builds.
             </p>
             <div class="actions">
               <a class="btn primary" href="/play/">Play early build</a>
+              <a class="btn ghost" href="/launcher/">Open launcher</a>
             </div>
           </div>
           <div class="chapters">
             <details open>
-              <summary>Playable now</summary>
+              <summary>Life between missions</summary>
               <p>
-                The opening film, then The Hollow Orbit. Search Four enters a wrecked Deep Reach frigate on Raum. Four
-                people check in. When Commander Venn calls back, only you answer.
+                Each of your four commander slots has a separate campaign, pledge and crew. Meet friends in Sol Court
+                and board your Company leader’s vessel. Everyone aboard can manage their own crew and equipment. The
+                leader chooses the destination and mission.
               </p>
               <p>
-                The mission runs to orbit, with the Bulwark’s fight, Hale’s rescue and the relay battle against Dorset
-                riflemen and their Panthers. Then you can walk Sol Court on Raum and its four faction districts.
-              </p>
-              <p>It plays in the browser on a desktop, a tablet or a phone held sideways, alone or online.</p>
-            </details>
-            <details>
-              <summary>Coming next</summary>
-              <p>
-                The rest of the road from basic training to the war. You pledge to a faction, recruit soldiers in Sol
-                Court and fight for territory from the galaxy map.
-              </p>
-              <p>
-                You drive the Panther and call orbital support from your vessel. Injuries and deaths in your roster
-                carry from mission to mission.
+                Veterans can mentor new recruits. The wounded need time to recover and may return with a bionic limb.
+                The crew console keeps a memorial to those who died.
               </p>
             </details>
             <details>
-              <summary>How it’s built</summary>
+              <summary>The next deployment</summary>
               <p>
-                Stargrim runs in the browser on WebGPU, with nothing to install, or in its desktop app. Play straight
-                away as a guest, or register to keep your progress.
+                Spend Credits on supplies, recover Alloy for your vessel and collect Shards for new looks. As your
+                commander gains levels, harder missions open up.
               </p>
               <p>
-                Its rules are written once, in Rust compiled to WebAssembly, so the browser and the server run the same
-                code. Art and sound come from Stargrim’s own storage.
+                Upgrade your ordnance, change your vessel’s paint and visit the hangar to see the vehicles you can call
+                down in the field.
+              </p>
+            </details>
+            <details>
+              <summary>Work in progress</summary>
+              <p>
+                The team is working on more places to search for supplies, new throwables and more tools for the utility
+                slot. Check the launcher for changes to the build.
+              </p>
+            </details>
+            <details>
+              <summary>How it runs</summary>
+              <p>
+                Play in a browser with WebGPU or use the desktop app. You can start as a guest. On a phone or tablet,
+                turn the screen sideways.
               </p>
               <p>
-                Each squad plays in a room on Cloudflare’s network that steps every player’s run. The browser predicts
-                ahead, so the controls answer at once.
+                Rust compiled to WebAssembly runs the same rules in your browser and on the server. Your browser
+                predicts movement while a room on Cloudflare’s network settles each squad’s actions.
               </p>
             </details>
           </div>
@@ -442,8 +460,8 @@
             <div class="kicker">Desktop app</div>
             <h2>Install Stargrim</h2>
             <p>
-              The same game in a window of its own. It opens on the launcher and keeps itself up to date. It is not
-              signed yet, so Windows and the Mac warn you before its first start.
+              The desktop app opens the launcher, checks for updates and plays the same build as your browser. The
+              installers are unsigned, so Windows and macOS may show a warning.
             </p>
           </div>
           <div class="actions">
@@ -550,8 +568,8 @@
       <div class="pressContent">
         <h2 id="pressTitle">Press kit</h2>
         <p>
-          Stargrim is a tactical sci-fi shooter for 1–4 players from Vestige Studios. Commanders pledge to a faction,
-          recruit a squad and fight for territory in Andromeda.
+          Stargrim is a co-op PvE shooter for 1–4 players from Vestige Studios. The development build includes a solo
+          opening and a shared war across 31 planets. Screenshots and footage come from development builds.
         </p>
         <div class="pressActions">
           <a class="btn primary" href="Stargrim-Press-Kit.zip" download>
@@ -565,7 +583,7 @@
           <input
             type="search"
             id="filter"
-            placeholder="Search artwork, logos and footage"
+            placeholder="Search art, logos and footage"
             aria-label="Search press files"
           />
         </label>

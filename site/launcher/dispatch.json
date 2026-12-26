@@ -1,153 +1,256 @@
 {
-  "revision": "2026-12-18.1",
+  "revision": "2026-12-25.3",
   "features": [
     {
+      "id": "signal",
+      "tag": "Game trailer",
+      "title": ["Hold the", "Signal"],
+      "short": "Hold the Signal",
+      "image": "orbit.png",
+      "text": "One signal is coming from the wreck. Meet the crew in Sol Court, breach the vault and race the Axis to the ring.",
+      "action": "Watch trailer",
+      "article": "signal",
+      "media": "film",
+      "still": "hold-the-signal"
+    },
+    {
       "id": "hollow",
-      "tag": "Featured mission",
+      "tag": "First mission",
       "title": ["The Hollow", "Orbit"],
       "short": "The Hollow Orbit",
-      "image": "orbit.png",
-      "text": "Four of you entered the wreck on Raum. When Commander Venn calls back, only you answer.",
-      "action": "Mission briefing",
-      "article": "orbit",
-      "media": "trailer"
-    },
-    {
-      "id": "return",
-      "tag": "World preview",
-      "title": ["Return to", "Raum"],
-      "short": "Return to Raum",
-      "image": "raum.png",
-      "text": "From the deck of Iron Vow, Sol Court is a point of light. Take a closer look at the city below.",
-      "action": "Explore Raum",
-      "article": "raum",
-      "media": "music"
-    },
-    {
-      "id": "brood",
-      "tag": "Enemy intel",
-      "title": ["The", "Bulwark"],
-      "short": "The Bulwark",
       "image": "bulwark.png",
-      "text": "Two amber growths protect its core. Learn where to aim before the vault doors close.",
-      "action": "Field guide",
-      "article": "brood",
+      "text": "Hale is down. The vault is sealed. Get your squadmate to cover before you cut a path through the frigate.",
+      "action": "Survival guide",
+      "article": "hollow",
       "media": "controls"
     },
     {
-      "id": "home",
-      "tag": "Official trailer",
-      "title": ["Bring Them", "Home"],
-      "short": "Bring Them Home",
-      "image": "collapse.png",
-      "text": "From the fall of Mars to the fight for Raum. See the world of Stargrim in 20 seconds.",
-      "action": "Watch trailer",
-      "article": "home",
-      "media": "film"
+      "id": "return",
+      "tag": "Crew and vessel",
+      "title": ["Your", "Company"],
+      "short": "Your Company",
+      "image": "raum.png",
+      "text": "Recruit Starfarers in Sol Court. Invite friends aboard your vessel and take a squad of four to the front.",
+      "action": "Crew guide",
+      "article": "return",
+      "media": "music"
+    },
+    {
+      "id": "front",
+      "tag": "Shared war",
+      "title": ["Active", "fronts"],
+      "short": "Active fronts",
+      "image": "front.jpg",
+      "text": "A region can change hands while you sleep. Choose a front on the galaxy map and fight to hold it.",
+      "action": "Mission types",
+      "article": "front",
+      "media": "trailer"
     }
   ],
   "stories": [
     {
-      "id": "orbit",
-      "tag": "Mission briefing",
+      "id": "signal",
+      "tag": "Field guide",
+      "title": "Your first deployment",
+      "image": "orbit.png",
+      "lead": "The Hollow Orbit starts with one Starfarer. After the mission, you take command of a vessel and choose who goes down next.",
+      "sections": [
+        [
+          "Choose a Foundry",
+          "Set your commander’s background, name your vessel and pledge to a Foundry. Each of the four commander slots keeps a separate campaign and crew."
+        ],
+        [
+          "Pick a landing site",
+          "At the bridge, open the galaxy map and choose an active front. Check the guards on the map before you mark the spot where your squad will land."
+        ],
+        [
+          "Pack for the mission",
+          "Pick four pieces of ordnance at the screen by the hangar. Equip each Starfarer at the crew console. Once the plan is final, use the transmat pads."
+        ],
+        [
+          "Get everyone out",
+          "Call for extraction. Defend the transmitter, then step into the ring. If someone goes down, carry them out. The crew console shows who needs treatment on your return."
+        ]
+      ],
+      "related": "field",
+      "still": "orbit"
+    },
+    {
+      "id": "hollow",
+      "tag": "Survival guide",
       "title": "The Hollow Orbit",
-      "image": "ruin.jpg",
-      "lead": "Search Team 04 entered a Deep Reach frigate on the outskirts of Raum. Now the lower decks are quiet. Answer Venn and find your way out.",
+      "image": "bulwark.png",
+      "lead": "You wake inside a Deep Reach frigate on Raum. Check the radio, lift Hale and follow the signal to cover.",
       "sections": [
         [
-          "Recover your equipment",
-          "Follow the amber diamond to your weapon. Take the beacon to the drop point. Give it room when you throw it. Pick up the Gatling after it lands.",
-          "beacon.jpg"
+          "Reach the armory",
+          "Set Hale down in the shelter and try to revive him. At the intake, blast the weld. Take a weapon from either wall or swap it for another."
         ],
         [
-          "Search the lower decks",
-          "Copy both recorders. Watch the floor near the red growths. Skitterlings can cross an open corridor in one leap.",
-          "corridor.jpg"
+          "Watch the glass",
+          "Look for movement behind the specimen glass. The Flicker can change position between shots. Break its line of sight and get both recordings from the archive."
         ],
         [
-          "Reach the transmat",
-          "Beyond the pressure gate, look for a blue ring. Hold the platform until it has power. Wait for the Fletcher to pass. Step into the center for the trip to Iron Vow.",
-          "extract.jpg"
+          "Open the core",
+          "Call in the Gatling before you cross the pressure ring. Break both shoulders of the Bulwark, then shoot its exposed core. Keep an eye on the Skitterlings."
+        ],
+        [
+          "Take the turret",
+          "Link the relays and defend the ring until Fletcher arrives. Take out the Repair Tool and mend the Panther. Three recruits will join you for the run to the next ring."
         ]
       ],
-      "related": "mission"
+      "related": "wreck",
+      "still": "rescue"
     },
     {
-      "id": "raum",
-      "tag": "World preview",
-      "title": "Return to Raum",
+      "id": "return",
+      "tag": "Crew guide",
+      "title": "Your Company",
       "image": "raum.png",
-      "lead": "After the loss of Sol, the survivors made a home on Raum. The Axis has turned much of the planet into a lattice of crystal and flesh.",
+      "lead": "Invite another commander to your Company. Recruit a Starfarer for your crew.",
       "sections": [
         [
-          "High orbit",
-          "The Hollow Orbit takes you back to Commander Venn aboard Iron Vow. From the command bay, you can see the world you just left.",
-          "bridge.jpg"
+          "Find your friends",
+          "Open Social in Sol Court. Add a friend by username or from their card in the city. Invite up to three friends to your Company."
         ],
         [
-          "Kestrel 07",
-          "In the Homecoming preview, Kestrel 07 leaves orbit. Its route takes it through the cloud deck and across the bay. Look for the great ring over the city.",
-          "port.jpg"
+          "Board the vessel",
+          "The leader picks the destination and mission. Everyone aboard can use the crew console for their own gear and the large screen for their own ordnance and vessel upgrades."
         ],
         [
-          "Sol Court",
-          "The plaza sits below the ring. The beacon in its center marks the arrival point. You can walk it in the early build.",
-          "court.jpg"
+          "Train a recruit",
+          "Pair a Veteran with a Recruit or Trooper. The first time both extract with the objective complete, the junior Starfarer earns five extra service points."
+        ],
+        [
+          "Go solo",
+          "Choose your Starfarer and bring up to three more from your crew. Give orders, revive a squadmate or carry them to cover. In Last Stand, take control of a survivor."
+        ],
+        [
+          "After the fight",
+          "Check the crew console for injuries, bionic limbs and the memorial. Recovery takes an hour. Each mission you finish with another Starfarer cuts up to 15 minutes off that time."
         ]
       ],
-      "related": "mission"
+      "related": "company",
+      "still": "recruit"
     },
     {
-      "id": "brood",
-      "tag": "Enemy intel",
-      "title": "The Bulwark",
-      "image": "vanguard.jpg",
-      "lead": "The vault seals behind you. A pair of amber growths on the shoulders of the Bulwark protect its core.",
+      "id": "front",
+      "tag": "Mission types",
+      "title": "Active fronts",
+      "image": "front.jpg",
+      "lead": "Four factions and the Lattice fight over 164 regions on 31 planets. Active fronts determine where you can land. Every enemy soldier is under computer control.",
       "sections": [
         [
-          "Break both shoulders",
-          "Aim for the amber growths on either side of the head. Break one, then move to the other. Keep the brood out of your blind spot."
+          "Operation",
+          "There are three objectives in open country. Scout each site before you approach. Call a Panther to move your squad between them or use a strike to clear the route."
         ],
         [
-          "Evade the crosscut",
-          "Watch the marks on the floor. Move out of the marked lane before the strike. Save stamina for the next attack.",
-          "bulwark.jpg"
+          "Defense",
+          "You have one minute to prepare. Keep the machine intact for five minutes. Listen for the gate call, then move to intercept the wave."
         ],
         [
-          "Strike the core",
-          "When both growths break, the chest opens. Move between the three marked lanes. Fire at the exposed core as soon as you have a clear shot."
+          "Conquest",
+          "Take more command posts than the enemy to drain their reinforcements. Hold all five posts for 20 seconds to win outright. You still need to extract."
+        ],
+        [
+          "Difficulty",
+          "Easy and Normal are open from the start. Hard opens at commander level 5, Brutal at 9 and Grim at 12. In a Company, the leader’s level counts."
         ]
       ],
-      "related": "mission"
-    },
-    {
-      "id": "home",
-      "tag": "Behind the trailer",
-      "title": "Bring Them Home",
-      "image": "firstlight.jpg",
-      "lead": "The score takes its five notes from The First Lights. A piano sets the pace. Brass and percussion take over as the team leaves the wreck.",
-      "sections": [
-        [
-          "Inside the cut",
-          "The opening follows the collapse of Mars. A call for support and a fight in the vault lead into the descent to Sol Court.",
-          "descent.jpg"
-        ],
-        [
-          "In the early build",
-          "You can play The Hollow Orbit from the first search to the return to Iron Vow. The Panthers fight at the relay, and you can walk Sol Court."
-        ]
-      ],
-      "related": "site"
+      "related": "field",
+      "still": "ember"
     }
   ],
   "notes": [
+    {
+      "id": "field",
+      "date": "2026-12-25",
+      "category": "Mission",
+      "title": "The war across 31 planets",
+      "image": "front.jpg",
+      "lead": "Use the galaxy map on the bridge to find a front, select a mission and choose a landing site.",
+      "sections": [
+        [
+          "Three mission types",
+          [
+            "Complete three objectives in Operation. Protect a machine in Defense. Fight for five command posts in Conquest.",
+            "Select one of five difficulties. Your commander level opens the higher levels."
+          ]
+        ],
+        [
+          "Support from orbit",
+          [
+            "Choose four pieces of ordnance for each mission. Call a strike, a weapon or a vehicle from your Codex.",
+            "A Panther seats four. Vehicles can run out of ammo. Use the Repair Tool to mend a damaged vehicle."
+          ]
+        ],
+        [
+          "Extraction",
+          [
+            "Defend the transmitter until the ring opens. Bring your squad home with the Alloy and Shards you find.",
+            "The results show how much the front moved. If no one extracts after a win, your progress on the front counts for half."
+          ]
+        ]
+      ],
+      "still": "ember"
+    },
+    {
+      "id": "company",
+      "date": "2026-12-25",
+      "category": "Release",
+      "title": "Your Company and crew",
+      "image": "raum.png",
+      "lead": "Invite up to three friends to a Company. Board the vessel of your leader and deploy together.",
+      "sections": [
+        [
+          "Sol Court",
+          [
+            "Meet other commanders in Sol Court. Open Social to add friends, manage a Company or join a friend in the city.",
+            "Use Credits for supplies and Shards for cosmetics. You can equip your own Starfarers aboard the leader’s vessel."
+          ]
+        ],
+        [
+          "Aboard",
+          [
+            "Check the crew after each mission. Assign a mentor or a drill to a Starfarer. Fit a bionic limb after a loss.",
+            "Change the name, color and pattern of your vessel. Use Alloy to upgrade its modules and unlock higher ordnance ranks."
+          ]
+        ]
+      ],
+      "still": "recruit"
+    },
+    {
+      "id": "wreck",
+      "date": "2026-12-25",
+      "category": "Mission",
+      "title": "Escape from the wreck",
+      "image": "bulwark.png",
+      "lead": "The Hollow Orbit now takes you from the rescue of Hale to the turret of a Panther.",
+      "sections": [
+        [
+          "Inside the frigate",
+          [
+            "Carry Hale to cover. Blast the weld at the intake to reach the armory. Swap weapons at the racks.",
+            "Watch for a Flicker near the archive. The beam can hit you from across the room."
+          ]
+        ],
+        ["On the road", ["After the relay fight, repair a Panther. Stop the Dorset pursuit from the turret."]],
+        [
+          "Back in orbit",
+          [
+            "Create your commander, name your vessel and pledge to one of four Foundries. Each commander slot keeps its own progress."
+          ]
+        ]
+      ],
+      "still": "contact"
+    },
     {
       "id": "site",
       "date": "2026-12-18",
       "category": "Release",
       "title": "Stargrim on the web",
       "image": "front.jpg",
-      "lead": "Play The Hollow Orbit in your browser. Watch Bring Them Home and see what comes after the mission.",
+      "lead": "The first web release took players through The Hollow Orbit. The site also featured the original trailer, Bring Them Home.",
       "sections": [
         [
           "Play in your browser",
@@ -159,15 +262,13 @@
         [
           "Film and music",
           [
-            "The new 20-second trailer includes English captions.",
-            "The website has three tracks from the score, five game clips and a set of 57 press images."
+            "Bring Them Home ran for 20 seconds and included English captions.",
+            "The site launched with three tracks from the score, five game clips and 57 press images."
           ]
         ],
         [
-          "What you can play",
-          [
-            "The current mission ends aboard Iron Vow. The Panther, the descent to Sol Court and Galactic Conquest are previews."
-          ]
+          "First web release",
+          ["That build ended aboard Iron Vow. You can now drive a Panther, visit Sol Court and play Conquest."]
         ]
       ]
     },
@@ -251,14 +352,14 @@
       "category": "Mission",
       "title": "The Hollow Orbit",
       "image": "vanguard.jpg",
-      "lead": "Join Search Team 04 on Raum. Enter the frigate, find the others and make your way back to orbit.",
+      "lead": "The first version of The Hollow Orbit took Search Team 04 into the frigate on Raum.",
       "sections": [
-        ["The lower decks", ["Answer Commander Venn. Recover your weapon and call for a Gatling with the beacon."]],
+        ["The lower decks", ["The early mission introduced the radio, the weapon pickup and the Gatling beacon."]],
         [
           "The vault",
           ["The Bulwark now has a brood. Watch the smaller creatures while you aim at the two amber growths."]
         ],
-        ["The route home", ["Power the transmat and defend the ring. Board Iron Vow after the last pass."]],
+        ["The route home", ["The original mission ended at the transmat after the last pass."]],
         [
           "Controls",
           ["Use the keyboard, a controller or touch controls. The mission fills the screen in landscape mode."]

@@ -57,16 +57,17 @@ document.addEventListener('focusin', (e) => {
 });
 const links = $$('#nav a'),
   zones = links.map((a) => $(a.hash));
-let active = -1;
+let active = -2;
 function spy() {
   const height = $('#bar').offsetHeight;
   let index = zones.reduce(
     (v, el, i) => (el.getBoundingClientRect().top < height + Math.min(innerHeight * 0.28, 215) ? i : v),
-    0,
+    -1,
   );
+  if (Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight) index = zones.length - 1;
   if (index !== active) {
     links.forEach((a) => a.removeAttribute('aria-current'));
-    links[index].setAttribute('aria-current', 'location');
+    links[index]?.setAttribute('aria-current', 'location');
     active = index;
   }
   $('#bar').classList.toggle('solid', window.scrollY > 20);
@@ -91,8 +92,7 @@ $$('.views button').forEach((btn, i) => {
   btn.title = btn.getAttribute('aria-label');
   btn.onclick = async () => {
     chosen = btn;
-    press(btn);
-    const path = 'art/' + btn.dataset.scene + '.png';
+    const path = btn.dataset.scene === 'signal' ? 'film/hold-the-signal.jpg' : 'art/' + btn.dataset.scene + '.png';
     let image = $('.scenes img[src="' + path + '"]');
     if (!image) {
       image = new Image();
@@ -104,10 +104,12 @@ $$('.views button').forEach((btn, i) => {
     try {
       await image.decode();
     } catch {
+      if (!image.classList.contains('visible')) image.remove();
       if (chosen === btn) notify('This scene could not load. Select it to retry.');
       return;
     }
     if (chosen !== btn) return;
+    press(btn);
     $$('.sky').forEach((pic) => pic.classList.toggle('visible', pic === image));
     $('.hero').classList.toggle('alt', i !== 0);
   };
