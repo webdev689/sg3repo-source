@@ -1,7 +1,8 @@
 // One route at a time per Foundry. Orders use the campaign clock and the same borders as the galaxy map.
 import type { Foundry } from '../armory.ts';
+import { COUNCIL_HOURS } from './council.ts';
 import { CONTROL, type Fleet, type Orbit, type Order, victor, WATCH } from './fleet.ts';
-import { PLANETS, planetOf } from './galaxy.ts';
+import { hasGround, PLANETS, planetOf } from './galaxy.ts';
 import { FACTIONS, GROUND, holderOf } from './territory.ts';
 import type { Front, War } from './war.ts';
 
@@ -21,9 +22,11 @@ function routes(from: string) {
   return known;
 }
 
+const threatened = (war: War, region: string) => war.fronts.some((front) => front.region === region);
+
 function berth(war: War, faction: Foundry, from?: string, withdraw = false) {
   const home = GROUND.filter((region) => holderOf(war, region) === faction);
-  const safe = home.filter((region) => !war.fronts.some((front) => front.region === region));
+  const safe = home.filter((region) => !threatened(war, region));
   const remote = withdraw ? safe.filter((region) => world(region) !== from) : [];
   const options = remote.length ? remote : safe.length ? safe : home;
   if (from) {
@@ -56,16 +59,27 @@ function send(war: War, ship: Fleet, order: Order, region: string, front: number
 
 const damaged = (ship: Fleet) => ship.hull[0]! <= 50 || ship.hull.includes(0);
 
-/** A disabled escort is absent until a repair berth is reached. Neither currency nor population shortens a repair. */
+const displaced = (war: War, ship: Fleet) => ship.front === null && holderOf(war, ship.region) !== ship.faction;
+const repairHours = (ship: Fleet) => Math.ceil((100 - Math.min(...ship.hull)) / 25);
+
+/** A captured dock cannot cancel unfinished repairs. A local berth starts its timer immediately. */
+function returnHome(war: War, ship: Fleet, withdraw = false): Fleet {
+  const recovery = ship.order === 'recovery' || damaged(ship);
+  const region = berth(war, ship.faction, ship.at, withdraw || recovery);
+  const home = send(war, ship, recovery ? 'recovery' : 'patrol', region, null);
+  return home.route.length ? home : { ...home, until: war.hour + (recovery ? repairHours(home) : WATCH) };
+}
+
+/** The ETA counts jumps until arrival and then full docked hours. Re-reading this hour grants no repair. */
 function service(war: War, ship: Fleet): Fleet {
-  const docked = ship.order === 'recovery' && holderOf(war, ship.region) === ship.faction;
-  const home = docked ? ship : send(war, ship, 'recovery', berth(war, ship.faction, ship.at, true), null);
-  if (home.route.length) return home;
-  const stayed = docked && ship.since < war.hour && !war.fleets?.[ship.faction].route.length;
-  const restored = (n: number) => Math.min(100, n + (stayed ? 25 : 0));
-  const hull = home.hull.map(restored);
-  const left = Math.ceil((100 - Math.min(...hull)) / 25);
-  return { ...home, hull, order: left ? 'recovery' : 'patrol', until: war.hour + left };
+  if (ship.order !== 'recovery' || displaced(war, ship)) return returnHome(war, ship);
+  if (ship.route.length) return ship;
+  const left = repairHours(ship);
+  const arrived = war.fleets?.[ship.faction].route.length;
+  if (arrived) return { ...ship, until: war.hour + left };
+  if (ship.until - left >= war.hour) return ship;
+  const hull = ship.hull.map((n) => Math.min(100, n + 25));
+  return { ...ship, hull, order: left > 1 ? 'recovery' : 'patrol', until: war.hour + left - 1 };
 }
 
 function hit(ship: Fleet, won: boolean | null, marks: number): Fleet {
@@ -101,19 +115,24 @@ export function standDown(war: War, front: Front): War {
   let changed = false;
   for (const faction of FACTIONS) {
     const ship = ships[faction];
-    if (!targets(ship, front)) continue;
+    if (!targets(ship, front) && !displaced(war, ship)) continue;
     changed = true;
-    const order = damaged(ship) ? 'recovery' : 'patrol';
-    ships[faction] = send(war, ship, order, berth(war, faction, ship.at, order === 'recovery'), null);
+    ships[faction] = returnHome(war, ship);
   }
   return changed || orbits.length !== war.orbits.length ? { ...war, fleets: ships, orbits } : war;
 }
 
 function priority(war: War, front: Contest) {
   const round = war.councils?.[front.attacker];
-  const voted = [round?.previous, round?.reserve].some(
-    (verdict) => verdict?.status === 'launched' && verdict.region === front.region && verdict.opened <= front.opened,
-  );
+  // Older saves only carry the most recent verdict. New fronts retain the launch after the ballot rotates.
+  const voted =
+    front.council ||
+    [round?.previous, round?.reserve].some(
+      (verdict) =>
+        verdict?.status === 'launched' &&
+        verdict.region === front.region &&
+        verdict.opened + COUNCIL_HOURS <= front.opened,
+    );
   const depot = Object.values(war.posts ?? {}).some(
     (post) => post.source === front.region && post.owner === front.defender,
   );
@@ -127,10 +146,11 @@ function open(war: War, front: Contest, ships: Navy, orbits: Orbit[]) {
     home = ships[defender];
   const { voted, escort } = priority(war, front);
   const raid = targets(invader, front) ? invader : send(war, invader, 'invasion', region, opened, voted);
-  const guard = targets(home, front) ? home : send(war, home, escort ? 'escort' : 'defense', region, opened);
+  const duty = escort ? 'escort' : 'defense';
+  const guard = targets(home, front) ? home : send(war, home, duty, region, opened);
   const arrival = war.hour + Math.max(raid.route.length, guard.route.length);
   const until = arrival + WATCH;
-  const order = guard.route.length && !raid.route.length ? 'interception' : guard.order;
+  const order = guard.route.length && !raid.route.length ? 'interception' : duty;
   ships[attacker] = { ...raid, until: raid.route.length ? raid.until : until };
   ships[defender] = { ...guard, order, until: guard.route.length ? guard.until : until };
   if (arrival > war.hour) return;
@@ -150,17 +170,51 @@ function open(war: War, front: Contest, ships: Navy, orbits: Orbit[]) {
 /** Move once per campaign hour. Both sides are reserved together even if one travels farther. */
 export function dispatch(war: War): War {
   const { hour } = war;
+  const choices = war.fronts.filter(
+    (active): active is Contest =>
+      !!active.attacker &&
+      active.attacker !== 'Lattice' &&
+      !!active.defender &&
+      active.defender !== 'Lattice' &&
+      active.attacker !== active.defender &&
+      hasGround(active.region),
+  );
   const ships = {} as Navy;
   for (const faction of FACTIONS) {
     const before = war.fleets?.[faction] ?? launch(war, faction);
+    const retired =
+      before.front !== null &&
+      !choices.some((front) => targets(before, front) && (front.attacker === faction || front.defender === faction));
+    if (retired || displaced(war, before)) {
+      ships[faction] = returnHome(war, before);
+      continue;
+    }
+    // Muster may have opened a new front at the berth chosen just before the hour turned.
+    if (before.order === 'patrol' && threatened(war, before.region)) {
+      const safe = returnHome(war, before);
+      if (safe.region !== before.region) {
+        ships[faction] = safe;
+        continue;
+      }
+    }
     const [next, ...route] = before.route;
-    ships[faction] = next && before.since < hour ? { ...before, at: next, route } : before;
+    const departed = before.until - before.route.length;
+    ships[faction] = next && departed < hour ? { ...before, at: next, route } : before;
   }
   const busy = new Set<Foundry>();
   const orbits: Orbit[] = [];
   const released = new Set<string>();
   for (const old of war.orbits ?? []) {
-    if (!war.fronts.some((front) => old.region === front.region && old.front === front.opened)) continue;
+    if (
+      !choices.some(
+        (front) =>
+          old.region === front.region &&
+          old.front === front.opened &&
+          old.attacker === front.attacker &&
+          old.defender === front.defender,
+      )
+    )
+      continue;
     const battle = old.winner === undefined && old.ends <= hour ? resolve(ships, old) : old;
     if (battle.until <= hour) {
       released.add(battle.region);
@@ -175,13 +229,11 @@ export function dispatch(war: War): War {
     for (const faction of [battle.attacker, battle.defender]) {
       const ship = ships[faction];
       if (battle.winner && battle.winner !== faction) {
-        if (targets(ship, { region: battle.region, opened: battle.front })) {
-          const back = send(war, ship, 'patrol', berth(war, faction, ship.at, true), null);
-          ships[faction] = back.route.length ? back : { ...back, until: battle.until };
-        }
-        if (damaged(ships[faction]) || ships[faction].order === 'recovery')
-          ships[faction] = service(war, ships[faction]);
-        else if (!ships[faction].route.length) ships[faction] = { ...ships[faction], until: battle.until };
+        if (targets(ship, { region: battle.region, opened: battle.front }))
+          ships[faction] = returnHome(war, ship, true);
+        else if (damaged(ship) || ship.order === 'recovery') ships[faction] = service(war, ship);
+        const back = ships[faction];
+        if (back.order === 'patrol' && !back.route.length) ships[faction] = { ...back, until: battle.until };
       }
       busy.add(faction);
     }
@@ -193,14 +245,6 @@ export function dispatch(war: War): War {
     ships[faction] = service(war, ship);
     if (ships[faction].order === 'recovery') busy.add(faction);
   }
-  const choices = war.fronts.filter(
-    (active): active is Contest =>
-      !!active.attacker &&
-      active.attacker !== 'Lattice' &&
-      !!active.defender &&
-      active.defender !== 'Lattice' &&
-      active.attacker !== active.defender,
-  );
   const ranked = choices.map((front) => {
     const { voted, escort } = priority(war, front);
     const enRoute =
@@ -222,14 +266,7 @@ export function dispatch(war: War): War {
   for (const faction of FACTIONS) {
     if (busy.has(faction)) continue;
     const ship = ships[faction];
-    if (
-      ship.order !== 'patrol' ||
-      holderOf(war, ship.region) !== faction ||
-      (ship.until <= hour && !ship.route.length)
-    ) {
-      const patrol = send(war, ship, 'patrol', berth(war, faction, ship.at), null);
-      ships[faction] = patrol.route.length ? patrol : { ...patrol, until: patrol.until + WATCH };
-    }
+    if (ship.order !== 'patrol' || (ship.until <= hour && !ship.route.length)) ships[faction] = returnHome(war, ship);
   }
   return { ...war, fleets: ships, orbits };
 }
