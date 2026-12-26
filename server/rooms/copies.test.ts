@@ -1,6 +1,6 @@
 // The rooms' Worker and its objects whole, over stand-ins for Cloudflare's: which copy of the city a join lands in,
-// that a player's own room is another kind of room, which files a mission's room only looks at, and when a Company's
-// says who leads it.
+// that a player's own room is another kind of room, what each kind asks of the accounts, which files a mission's room
+// only looks at, and when a Company's says who leads it.
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { CLOSES, type Close } from '../../shared/rooms/closes.ts';
 import { sayBytes } from '../../shared/rooms/companyForTests.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
 import { PageSocket, helloBytes, walkBytes } from '../../shared/rooms/pageForTests.ts';
-import { COURT, COURT_PLACES, missionRoom, runRoom, soloRoom } from '../../shared/rooms/roomNames.ts';
+import { COURT, COURT_PLACES, missionRoom, runRoom, soloRoom, vesselRoom } from '../../shared/rooms/roomNames.ts';
 import { warWith } from '../../shared/war/warForTests.ts';
 
 const CLOUDFLARE = 'export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }';
@@ -89,31 +89,38 @@ function rooms(down: readonly string[] = []) {
   const silent = new Set<'aboard' | 'war'>();
   const unless = <T>(asked: 'aboard' | 'war', answer: T) =>
     silent.has(asked) ? Promise.reject(new Error('down')) : Promise.resolve(answer);
-  const counted = { limit: () => Promise.resolve({ success: true }) };
+  /** What the rooms asked of the accounts, by name, and the keys their joins were counted by. */
+  const [asked, keys] = [new Set<string>(), new Set<string>()];
+  const counted = { limit: ({ key }: { key: string }) => (keys.add(key), Promise.resolve({ success: true })) };
+  const accounts = {
+    redeem: (ticket: string, room: string) => {
+      redeemed.push(room);
+      return Promise.resolve({ account: ticket, slot: 0 });
+    },
+    loadSave: (_account: string, _game: string, played = true) => {
+      loaded.push(played);
+      return Promise.resolve(null);
+    },
+    ...{ keepSave: () => Promise.resolve(true), pay: () => Promise.resolve(true) },
+    stay: (copy: number, people: readonly { account: string }[]) => {
+      said.set(
+        copy,
+        people.map(({ account }) => account),
+      );
+      return Promise.resolve(gone);
+    },
+    crew: () => Promise.resolve(null),
+    aboard: () => unless('aboard', { gone: [], vessel: null, leader: 'ada' }),
+    war: () => unless('war', WAR),
+  };
   const env = {
     ...{ PAGES: '', COMMIT: '', BUILD: '', JOINS: counted, NETWORK_JOINS: counted },
-    ACCOUNTS: {
-      redeem: (ticket: string, room: string) => {
-        redeemed.push(room);
-        return Promise.resolve({ account: ticket, slot: 0 });
+    ACCOUNTS: new Proxy(accounts, {
+      get: (all, name) => {
+        asked.add(String(name));
+        return Reflect.get(all, name) as unknown;
       },
-      loadSave: (_account: string, _game: string, played = true) => {
-        loaded.push(played);
-        return Promise.resolve(null);
-      },
-      ...{ keepSave: () => Promise.resolve(true), pay: () => Promise.resolve(true) },
-      ...{ crew: () => Promise.resolve(null), war: () => Promise.resolve(WAR) },
-      stay: (copy: number, people: readonly { account: string }[]) => {
-        said.set(
-          copy,
-          people.map(({ account }) => account),
-        );
-        return Promise.resolve(gone);
-      },
-      crew: () => Promise.resolve(null),
-      aboard: () => unless('aboard', { gone: [], vessel: null, leader: 'ada' }),
-      war: () => unless('war', WAR),
-    },
+    }),
     ROOMS: {
       getByName: (name: string) => ({
         fetch: (request: Request) => {
@@ -135,7 +142,7 @@ function rooms(down: readonly string[] = []) {
     while (page.received.length === 0 && page.closed === null) await settled();
     return page;
   };
-  return { join, redeemed, said, gone, loaded, silent, copies: () => [...objects.keys()] };
+  return { join, redeemed, said, gone, loaded, silent, asked, keys, copies: () => [...objects.keys()] };
 }
 
 /** How many each page's copy holds, by the number it was welcomed as. */
@@ -246,4 +253,24 @@ test("a player's own room steps a run, redeems its own tickets, and takes no wal
   assert.deepEqual([own.welcome().tickHz, city.welcome().tickHz], [60, 10]);
   for (const page of [own, city]) page.says(walkBytes());
   assert.deepEqual([own.closed, city.closed], [CLOSES.notAMessage, null]);
+});
+
+test('each kind of place opens its own door, asks the accounts only what it needs and counts its joins as it should', async () => {
+  const places = [
+    { room: runRoom(UUID), tickHz: 60, asks: [], shared: false },
+    { room: COURT, tickHz: 10, asks: ['stay'], shared: true },
+    { room: soloRoom(UUID), tickHz: 60, asks: ['crew', 'war'], shared: false },
+    { room: vesselRoom(UUID), tickHz: 10, asks: ['aboard'], shared: true },
+    { room: missionRoom(UUID), tickHz: 60, asks: ['aboard', 'crew', 'war'], shared: true },
+  ];
+  for (const { room, tickHz, asks, shared } of places) {
+    const { join, asked, keys } = rooms();
+    const page = await join(room, '203.0.113.9', '', UUID);
+    for (let turn = 0; turn < 40; turn++) await settled();
+    assert.equal(page.welcome().tickHz, tickHz, room);
+    assert.deepEqual([...asked].sort(), ['loadSave', 'redeem', ...asks].sort(), room);
+    // The places players share are counted apart from their own.
+    assert.deepEqual([...keys], [shared ? `${COURT} 203.0.113.9` : '203.0.113.9'], room);
+    page.leaves();
+  }
 });
