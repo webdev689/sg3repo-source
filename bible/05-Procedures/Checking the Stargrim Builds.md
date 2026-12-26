@@ -107,12 +107,13 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   Hold Use for three seconds, walk through the opening during the last exchange and reload Search.
   The breach must stay open and the rescue must stay complete.
   Check the sequence with touch, gamepad, keyboard and reduced motion.
-- The game is played in first person, and nothing switches the view ([[Carrying Someone Is Always in Third Person]]).
-  Lift Hale, carry him and set him down: the view goes outside as the lift starts and is back in the player's eyes as
-  the set-down ends. With reduced motion each is a cut. Turn while carrying, then walk forward toward the blue mark.
-  Keep the middle of the screen clear. Back up to a wall and walk past a corner: the camera must clear the walls and
-  recover when space opens up. Check for a single Hale at the two contact frames. Open and close the wrist and wait
-  through the blast. The revive is seen in first person, and its timer only responds to range and Use.
+- The game is played in first person, and no key, button or on-screen control switches the view
+  ([[Carrying Someone Is Always in Third Person]]). Lift Hale, carry him and set him down: the view goes outside as the
+  lift starts and is back in the player's eyes as the set-down ends. With reduced motion each is a cut. Turn while
+  carrying, then walk forward toward the blue mark. Keep the middle of the screen clear. Back up to a wall and walk
+  past a corner: the camera must clear the walls and recover when space opens up. Check for a single Hale at the two
+  contact frames. Open and close the wrist and wait through the blast. The revive is seen in first person, and its
+  timer only responds to range and Use.
 - Aim at a nearby panel and a distant rifleman on the apron. Compare the sight with the shot and the impact.
 - Verify the five door contacts. Confirm jumps, ledge grabs,
   slides, boost, impacts and interrupted reloads. Skip into the transfer and walk into Sol Court. Check the
