@@ -28,6 +28,8 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
   what it holds and where the Axis is. A log tells what was taken, held and freed lately.
 - **It opens on a front the player may fight at.** A quiet region cannot be set as a landing site, and says why, as
   does a front between two factions that are neither the player's.
+- **The [[War Council]]** lets commanders direct their faction's next ordinary attack. A mission can count a
+  vote for each participating player who extracts, with the same total influence as any other mission.
 - **The planning screen** says what the mission is for, which side the squad is on, whose garrison the planet has and
   what the squad's planets send with it. The mission's kind follows the front.
 - **When a mission ends** the results screen says how far the front moved, and shows it in gold on the front's bar, or
@@ -87,8 +89,8 @@ In Conquest the side that controls the planet has 20 more reinforcements as well
 
 ## How it works
 
-- **One value**: `War` in `shared/war/war.ts`, changed only by an hour going by (`step`) and a mission come home
-  (`report`). Both answer a new one, with no clock and no chance of their own, so a year of it runs in a test.
+- **One value**: `War` in `shared/war/war.ts`, changed by an hour going by (`step`), a mission come home
+  (`report`) and votes it earns (`addVote`). Each answers a new one with no clock or chance of its own.
 - **One row** of the accounts' database holds it, with a version. Whoever asks first after an hour has gone brings it
   on. Two writers at once: the second reads again and tries again. There is no timer to fail.
 - **Only a room can report.** The room that ran a mission sends its region, front, difficulty, outcome and the
