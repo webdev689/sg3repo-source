@@ -4,7 +4,6 @@ import { ORBIT, type Impact } from '../../gpu/bridgeAxis.ts';
 import { SKY_WORLDS } from '../../platform/skyCatalog.ts';
 import { drawAxisBody, drawAxisBeam, type AxisDrawing } from '../field/axis.ts';
 import { roundly } from '../render/geometry.ts';
-import { waveDistance } from '../scene/axisClock.ts';
 import { passage, windowAxis } from './axis.ts';
 
 const over = (elapsed: number, planet = 'Brindle', steady = false) => ({
@@ -52,7 +51,8 @@ test('the first wave begins at the illuminated foot, follows the film and surviv
   assert.ok(first.hits.every((hit) => hit[3] < 0));
   const strike = passage(over(6))!;
   assert.equal(strike.force, 1);
-  close(strike.hits[0][3] * 5600, waveDistance(2));
+  // The film's front travels at 70 m/s after 0.25 seconds of initial light.
+  close(strike.hits[0][3] * 5600, 122.5);
   const jump = passage(over(14.5))!;
   assert.equal(jump.width, 0);
   assert.ok(jump.hits[0][0] < 0 && jump.hits[1][0] > 0);

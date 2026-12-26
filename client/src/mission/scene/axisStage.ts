@@ -6,7 +6,8 @@ import type { Point } from '../render/g.ts';
 import type { Wave } from '../vehicles/roadTiles.ts';
 import { roadX, roadYaw } from '../vehicles/road.ts';
 import { landHeight } from '../vehicles/roadLand.ts';
-import { MARK, PACE, rolled, rolling, SHORT, SPARED, STRIKE, walkOf, waveDistance, type Who } from './axisClock.ts';
+import { MARK, PACE, rolled, rolling, SHORT, SPARED, STRIKE, walkOf, type Who } from './axisClock.ts';
+import { waveDistance } from './axisShock.ts';
 import { clamp, cos, ease, hypot, max, mix, sin } from './shared.ts';
 
 export interface Ground {

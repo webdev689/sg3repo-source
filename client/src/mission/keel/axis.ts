@@ -5,7 +5,8 @@ import { ORBIT, type Impact, type WindowStrike } from '../../gpu/bridgeAxis.ts';
 import { skyWorld } from '../../platform/skyCatalog.ts';
 import { drawAxisBody, drawAxisBeam, type AxisDrawing } from '../field/axis.ts';
 import { bucket, face, FINISH, glow, pack, rod, roundly, type Basis } from '../render/geometry.ts';
-import { MARK, skyAt, waveDistance } from '../scene/axisClock.ts';
+import { MARK, skyAt } from '../scene/axisClock.ts';
+import { waveDistance } from '../scene/axisShock.ts';
 import { cos, ease, max, min, mix, sin } from '../scene/shared.ts';
 
 const { tilt, radius, pitch, spin } = ORBIT;

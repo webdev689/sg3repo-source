@@ -25,9 +25,6 @@ export const STRIKE = 290;
 export const PACE = 70;
 export const SPARED = 4.7;
 
-/** The shock lags the first light by a quarter second. Distance in metres since the strike. */
-export const waveDistance = (seconds: number) => Math.max(0.1, (seconds - 0.25) * PACE);
-
 /** Metres the Panther rolls by `u`: on at its pace for a second, then braking to a stop. */
 export function rolled(pace: number, u: number) {
   const brake = clamp((u - 1) / (MARK.parks - 1)) * (MARK.parks - 1);
