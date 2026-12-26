@@ -30,6 +30,14 @@ function rig(texture: Picture, fine: boolean) {
   return built;
 }
 
+let skin: Picture | undefined;
+/** Builds the next of the three things one is drawn from: its texture, then its far and its near rig. Asked for on
+ *  successive frames ahead of time, no single frame has to build them all as one falls in. */
+export function readyMastiff(): void {
+  if (skin) rig(skin, rigs[0].has(skin));
+  else skin = mastiffSkin();
+}
+
 /** The bend of two equal links in the plane given by pole. The last few centimetres of travel are
  * taken by the rams when the bearing reaches the edge of its envelope. */
 function hinge(a: Point, b: Point, pole: Point, length: number) {
