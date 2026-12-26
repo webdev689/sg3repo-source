@@ -18,6 +18,10 @@ const { chromium } = require('playwright'),
     'firmament',
     'warden',
     'oracle',
+    'furrow',
+    'thresher',
+    'solstice',
+    'sickle',
   ].filter((id) => !process.argv[2] || process.argv.slice(2).includes(id));
   if (!guns.length) throw Error('No matching laser check');
   const { address, server } = await serve(require('path').join(__dirname, '../page')),

@@ -14,58 +14,64 @@ async function inspect(dir, index, inspectGun) {
   const failures = [];
   let count = 0;
   try {
-    await Promise.all(
-      [3, 6].map(async (skin) => {
-        const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
-        p.on('pageerror', (e) => failures.push('skin ' + skin + ' ' + e.message));
-        await p.addInitScript((skin) => {
-          window.IntersectionObserver = class {
-            observe() {}
-          };
-          localStorage.rifle2 = JSON.stringify({ v: 9, near: false, skin, ground: 1, fit: { gun: 0 } });
-        }, skin);
-        await p.goto('file://' + dir + '/index.html');
-        const names = await p.evaluate(() => Object.keys(GUNS));
-        if (index === undefined) {
-          for (const id of [
-            'm16',
-            'test',
-            'barrage',
-            'longwatch',
-            'breacher',
-            'marshal',
-            'claret',
-            'sanguine',
-            'rouge',
-            'insurgent',
-            'carmine',
-            'horizon',
-            'firmament',
-            'warden',
-            'oracle',
-            'undertow',
-          ])
-            if (!names.includes(id)) throw new Error('Missing gun ' + id);
-        }
-        for (const gun of index === undefined ? names.keys() : [Number(index)]) {
-          const name = names[gun];
-          if (!name) throw new Error('No gun ' + gun);
-          await p.evaluate(
-            ({ gun, name, skin }) => {
-              const W = WORKBENCH;
-              W.$('fit-gun').children[gun].click();
-              if (W.model() !== name || W.hand() !== skin) throw new Error('Wrong gun or hand: ' + name);
-            },
-            { gun, name, skin },
-          );
-          const result = await p.evaluate(inspectGun);
-          if (!result.length) throw new Error('No pictures of ' + name);
-          count += result.length;
-          for (const [frame, messages] of result)
-            for (const message of messages) failures.push(name + ' skin ' + skin + ' ' + frame + ' ' + message);
-        }
-      }),
-    );
+    // The hand shader keeps a full set of poses in memory. Release each
+    // material before opening the next to keep software renderers within budget.
+    for (const skin of [3, 6]) {
+      const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+      p.on('pageerror', (e) => failures.push('skin ' + skin + ' ' + e.message));
+      await p.addInitScript((skin) => {
+        window.IntersectionObserver = class {
+          observe() {}
+        };
+        localStorage.rifle2 = JSON.stringify({ v: 9, near: false, skin, ground: 1, fit: { gun: 0 } });
+      }, skin);
+      await p.goto('file://' + dir + '/index.html');
+      const names = await p.evaluate(() => Object.keys(GUNS));
+      if (index === undefined) {
+        for (const id of [
+          'm16',
+          'test',
+          'barrage',
+          'longwatch',
+          'breacher',
+          'marshal',
+          'claret',
+          'sanguine',
+          'rouge',
+          'insurgent',
+          'carmine',
+          'horizon',
+          'firmament',
+          'warden',
+          'oracle',
+          'undertow',
+          'furrow',
+          'thresher',
+          'solstice',
+          'sickle',
+          'equinox',
+        ])
+          if (!names.includes(id)) throw new Error('Missing gun ' + id);
+      }
+      for (const gun of index === undefined ? names.keys() : [Number(index)]) {
+        const name = names[gun];
+        if (!name) throw new Error('No gun ' + gun);
+        await p.evaluate(
+          ({ gun, name, skin }) => {
+            const W = WORKBENCH;
+            W.$('fit-gun').children[gun].click();
+            if (W.model() !== name || W.hand() !== skin) throw new Error('Wrong gun or hand: ' + name);
+          },
+          { gun, name, skin },
+        );
+        const result = await p.evaluate(inspectGun);
+        if (!result.length) throw new Error('No pictures of ' + name);
+        count += result.length;
+        for (const [frame, messages] of result)
+          for (const message of messages) failures.push(name + ' skin ' + skin + ' ' + frame + ' ' + message);
+      }
+      await p.close();
+    }
   } finally {
     await b.close();
   }

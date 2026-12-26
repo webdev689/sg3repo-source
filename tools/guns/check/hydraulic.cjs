@@ -7,7 +7,9 @@ const read = (id) => fs.readFileSync(__dirname + '/../page/src/' + id + '.js', '
 const { shoot, carmineProfile, kickFor, rangeKick, stand, jolt, F, CY, pressureTime, ARMORY } = new Function(
   'globalThis',
   'ImageData',
-  ['catalog', 'view', '../../kit/poses', 'live', 'photonic', 'hydraulic', 'discharge', 'shot'].map(read).join('\n;') +
+  ['catalog', 'view', '../../kit/poses', 'live', 'photonic', 'hydraulic', 'discharge', 'saturnian', 'shot']
+    .map(read)
+    .join('\n;') +
     '\nreturn {shoot:globalThis.shoot,carmineProfile,kickFor,rangeKick,stand,jolt,F,CY,pressureTime,ARMORY};',
 )(
   {},

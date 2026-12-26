@@ -100,7 +100,14 @@ DESIGNS.push({ name: 'Nebula', live: NEBULA });
 // A coat: every stuff's ramp, in eight steps and in halves, plain and as the design has it, and `tone`, which of them
 // a pixel of paint takes and how far it is lifted. Outlines and worn edges are left bare.
 function skinned(colour, design, foundry = 'Dorset', id) {
-  const steel = foundry === 'Crimson' ? CLARET_METAL : foundry === 'Jovian' ? JOVIAN_METAL : STEEL;
+  const steel =
+    foundry === 'Crimson'
+      ? CLARET_METAL
+      : foundry === 'Jovian'
+        ? JOVIAN_METAL
+        : foundry === 'Saturnian'
+          ? SATURNIAN_METAL
+          : STEEL;
   const c = COLOURS[colour],
     { mark, live } = DESIGNS[design],
     on = ([h, g]) =>
@@ -113,7 +120,14 @@ function skinned(colour, design, foundry = 'Dorset', id) {
     tone = (k, s, g, x, y, step = 0) =>
       !paint(k, s) ? [0, 0] : live ? live.at(g, step) : [mark && mark(g, x, y) ? 1 : 0, 0];
   return {
-    optics: foundry === 'Crimson' && id !== 'carmine' ? CLARET_GLASS : foundry === 'Jovian' ? JOVIAN_GLASS : null,
+    optics:
+      foundry === 'Crimson' && id !== 'carmine'
+        ? CLARET_GLASS
+        : foundry === 'Jovian'
+          ? JOVIAN_GLASS
+          : foundry === 'Saturnian'
+            ? SATURNIAN_GLASS
+            : null,
     steps,
     finishes,
     finish: finishes[0],
@@ -131,6 +145,7 @@ const FACTORY = skinned(0, 0);
 if (typeof module !== 'undefined') module.exports = { COLOURS, DESIGNS, skinned, FACTORY };
 
 const FOUNDERS = {
+  Saturnian: ['furrow', 'thresher', 'solstice', 'sickle', 'equinox'],
   Dorset: ['m16', 'barrage', 'longwatch', 'breacher', 'marshal'],
   Crimson: ['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'],
   Jovian: ['horizon', 'firmament', 'warden', 'oracle', 'undertow'],
@@ -175,5 +190,22 @@ const JOVIAN_METAL = STEEL.map(
 );
 const JOVIAN_GLASS = (() => {
   const tones = JOVIAN_METAL.map(halves);
+  return { shade: (k, s) => tones[k][s] };
+})();
+
+// Saturnian carbon covers, pewter frame and recessed jade charge strips.
+const SATURNIAN_METAL = STEEL.map(
+  (r, i) =>
+    ({
+      0: row('06090c 15191e 272e34 414a51 65737a 92a0a3 c0cccb f5f6e8'),
+      1: row('06090b 0e1419 1b232a 2b373e 435357 677b7b 99b1ac d8e2d8'),
+      3: row('021712 063428 065638 008650 09c472 32ef91 89ffc4 e1fff2'),
+      4: row('06080a 101517 171f23 22292c 303d41 485759 71817e a6b1a8'),
+      5: row('061413 0c2527 123e3b 236459 468a77 7dba9e abddbf f4fff9'),
+      9: row('032a1f 075338 029754 02ce68 36f7a0 7cffc7 ccffe4 ffffff'),
+    })[i] || r,
+);
+const SATURNIAN_GLASS = (() => {
+  const tones = SATURNIAN_METAL.map(halves);
   return { shade: (k, s) => tones[k][s] };
 })();

@@ -61,24 +61,31 @@ function partsOf(id) {
   const dir = 'guns/' + id + '/',
     gun = require(here(dir, 'gun.js'));
   const rifle = ['m16', 'longwatch', 'barrage', 'horizon', 'firmament', 'warden', 'oracle'].includes(id);
-  const detail =
-    maker(id) === 'Jovian' ? (grid) => rim(grid, true) : gun.thermal ? undefined : rifle ? rifleTrim : dorsetTrim;
+  const detail = ['Jovian', 'Saturnian'].includes(maker(id))
+    ? (grid) => rim(grid, true)
+    : gun.thermal
+      ? undefined
+      : rifle
+        ? rifleTrim
+        : dorsetTrim;
   const base =
     id === 'oracle'
       ? [0.438, 0.035, 321]
       : id === 'firmament'
         ? [0.32, 0.061, 440]
-        : id === 'sanguine'
-          ? [0.3, 0.06, 490]
-          : id === 'rouge'
-            ? [0.395, 0.055, 397]
-            : gun.pistol
-              ? [0.36, 0.048, 1060]
-              : gun.tips.Basic > 0.8
-                ? [0.36, 0.055, 419]
-                : gun.thermal
-                  ? [0.3, 0.062, 598]
-                  : [0.3, 0.061, 472];
+        : id === 'solstice'
+          ? [0.361, 0.034, 415]
+          : id === 'sanguine'
+            ? [0.3, 0.06, 490]
+            : id === 'rouge'
+              ? [0.395, 0.055, 397]
+              : gun.pistol
+                ? [0.36, 0.048, 1060]
+                : gun.tips.Basic > 0.8
+                  ? [0.36, 0.055, 419]
+                  : gun.thermal
+                    ? [0.3, 0.062, 598]
+                    : [0.3, 0.061, 472];
   const [center, offset, ortho] = base;
   const pose = {
     R,
@@ -105,7 +112,7 @@ function partsOf(id) {
   for (const rail of gun.pistol ? [0] : [0, 1]) {
     const key = rail ? 'rail' : 'iron';
     const defines = { RAIL: rail, MOVED: 1 };
-    if (rifle) defines.RIFLE_PROFILE = 1;
+    if (rifle || maker(id) === 'Saturnian') defines.RIFLE_PROFILE = 1;
     layer(key, dir + 'solid.glsl', defines);
     if (id === 'longwatch') layer(key + '-bare', dir + 'solid.glsl', { ...defines, FITTED_MUZZLE: 1 });
   }

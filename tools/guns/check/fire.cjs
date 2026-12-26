@@ -2,7 +2,8 @@
 // reduced motion show no flame; aimed, brass and the port's fire keep past the sight, never in its glass; no two
 // shots are alike; and the page's button leaves the pictures as they were.
 const { chromium } = require('playwright'),
-  serve = require('../serve.cjs');
+  serve = require('../serve.cjs'),
+  cues = require('node:fs').existsSync(require('node:path').join(__dirname, '../page/range/art/cues.bin'));
 (async () => {
   const { address, server } = await serve(require('path').join(__dirname, '../page')),
     b = await chromium.launch({
@@ -12,7 +13,7 @@ const { chromium } = require('playwright'),
   let bad = 0;
   const models = ['m16', 'test', 'barrage', 'longwatch', 'breacher', 'marshal', 'horizon'];
   const cases = [
-    ...models.map((name) => [name]),
+    ...[...models, 'furrow', 'thresher', 'solstice', 'sickle', 'equinox'].map((name) => [name]),
     ...['firmament', 'oracle', 'warden', 'undertow'].flatMap((name) => [
       [name, 0],
       [name, 1],
@@ -38,7 +39,7 @@ const { chromium } = require('playwright'),
       [g, frame],
     );
     await p.goto(address + 'index.html');
-    await p.waitForTimeout(500);
+    await p.waitForFunction((id) => window.WORKBENCH?.model() === id, g);
     const [model, rapid, concussion, tempered, quickdraw] = await p.evaluate(() => {
       const v = WORKBENCH.fired(0);
       return [WORKBENCH.model(), v.aggressive, v.concussion, v.tempered, v.quickdraw];
@@ -53,9 +54,11 @@ const { chromium } = require('playwright'),
       throw new Error('Wrong firing profile for ' + g);
     const r = await p.evaluate(() => {
       const { fired, fit } = WORKBENCH,
+        initial = { ...fit },
         say = [],
         id = WORKBENCH.model(),
-        sights = ['marshal', 'undertow'].includes(id) ? 1 : id === 'oracle' ? 4 : 3,
+        pistol = ['marshal', 'undertow', 'equinox'].includes(id),
+        sights = pistol ? 1 : ['oracle', 'solstice'].includes(id) ? 4 : 3,
         step = ['firmament', 'oracle', 'warden', 'undertow'].includes(id)
           ? 60 / ARMORY.types[WORKBENCH.variant()].rpm
           : 0.1,
@@ -84,7 +87,9 @@ const { chromium } = require('playwright'),
       const flame = (d, i) =>
         id === 'oracle' || id === 'undertow'
           ? d[i + 3] === 255 && d[i] === 74 && d[i + 1] === 168 && d[i + 2] === 255
-          : d[i + 3] > 200 && d[i] > 200 && d[i] - d[i + 2] > 120 && d[i + 1] < 130;
+          : WORKBENCH.foundry() === 'Saturnian'
+            ? d[i + 3] > 200 && d[i + 1] > 190 && d[i + 1] - d[i] > 75 && d[i + 1] > d[i + 2]
+            : d[i + 3] > 200 && d[i] > 200 && d[i] - d[i + 2] > 120 && d[i + 1] < 130;
       for (fit.barrel = 0; fit.barrel < 3; fit.barrel++)
         for (fit.sight = 0; fit.sight < sights; fit.sight++)
           for (const aim of [0, 1]) {
@@ -98,8 +103,8 @@ const { chromium } = require('playwright'),
                   const shots = [4, 3, 2, 1, 0].map((i) => ({ age: age + i * step, seed: seed * 7 + 4 - i })),
                     t = performance.now(),
                     pose =
-                      (v.kind === 'Jovian' || v.id === 'marshal') && seed % 2
-                        ? jolt(pressureTime(age), 1, profile)
+                      (v.kind === 'Jovian' || pistol) && seed % 2
+                        ? jolt(id === 'equinox' ? age * 1000 : pressureTime(age), 1, profile)
                         : null,
                     kick = pose ? (aim ? pose.drop : pose.kick) : [0, 0],
                     d = shoot(shots, { ...v, calm, kick }).data,
@@ -129,21 +134,42 @@ const { chromium } = require('playwright'),
                 }
             if (fit.barrel !== 1 && seen.size < 4) say.push(name + ': its shots look alike');
           }
+      Object.assign(fit, initial);
       return { say: [...new Set(say)].slice(0, 12), n, ms: (ms / n).toFixed(2), most: most.toFixed(1) };
     });
     await p.reload();
-    await p.waitForTimeout(500);
-    const look = () => p.evaluate(() => ['ready', 'aim'].map((n) => document.getElementById(n).toDataURL()).join()),
-      was = await look();
+    await p.waitForFunction((id) => window.WORKBENCH?.model() === id, g);
+    await p.evaluate(async (cues) => {
+      await new Promise(requestAnimationFrame);
+      // A cold handgun can take longer to draw than the kick itself.
+      // Observe every frame from the first sound until both pictures reset.
+      const look = () => ['ready', 'aim'].map((n) => document.getElementById(n).toDataURL()).join(),
+        was = look(),
+        play = AudioBufferSourceNode.prototype.start;
+      // A local pack may hold the sounds of some guns only.
+      let heard = !cues || !(await window.armoryCue?.(WORKBENCH.variant(), 'fire', WORKBENCH.model())),
+        moved = false;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        play.apply(this, args);
+        heard = true;
+      };
+      window.shotCheck = new Promise((done) => {
+        const timer = setTimeout(() => {
+          done(!heard ? 'no shot heard' : moved ? 'the pictures do not come back' : 'the button fires nothing');
+        }, 15000);
+        requestAnimationFrame(function watch() {
+          if (heard && look() !== was) moved = true;
+          else if (moved) {
+            clearTimeout(timer);
+            return done();
+          }
+          requestAnimationFrame(watch);
+        });
+      });
+    }, cues);
     await p.click('#fire');
-    let burst = 0;
-    for (let i = 0; i < 12; i++) {
-      await p.waitForTimeout(40);
-      if ((await look()) !== was) burst++;
-    }
-    for (let i = 0; i < 40 && (await look()) !== was; i++) await p.waitForTimeout(200);
-    if (!burst) r.say.push('the button fires nothing');
-    if ((await look()) !== was) r.say.push('the pictures do not come back');
+    const issue = await p.evaluate(() => window.shotCheck);
+    if (issue) r.say.push(issue);
     if (r.say.length) bad = 1;
     const name = frame === undefined ? g : g + ' ' + frame;
     console.log(name, r.n, 'pictures,', r.ms, 'ms each, most', r.most, '|', r.say.join(' ; ') || 'every rule holds');

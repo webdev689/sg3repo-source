@@ -23,7 +23,7 @@ let pictures = 0,
 function* loadouts(id) {
   const gun = GUNS[id];
   for (const sight of KIT.sight.keys()) {
-    if ((gun.pistol && sight) || (sight === 3 && !['rouge', 'oracle'].includes(id))) continue;
+    if ((gun.pistol && sight) || (sight === 3 && !gun.eyes.scope)) continue;
     for (const barrel of KIT.barrel.keys()) {
       for (const grip of KIT.grip.keys()) {
         if (gun.pistol && grip) continue;
@@ -65,9 +65,28 @@ function checkPicture(id, fit, entry, w, h) {
   assert.equal(p.length, w * h * 4, name + ' dimensions');
   assert(filePixels(name, w, h).equals(p), name + ' PNG and workbench disagree');
   assert(!p.equals(painted), name + ' ignores finish');
+  if (foundry === 'Saturnian' && fit.grip === 2) {
+    // Check the visible side of the physical rail saddle, even on the
+    // white finish where a single metal pixel used to disappear.
+    for (const [colour, design] of [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [2, 1],
+    ]) {
+      const paint = skinned(colour, design, foundry, id);
+      const attached = drawIcon(paint, fit, gun, 3, w === 64);
+      const plain = drawIcon(paint, { ...fit, grip: 0 }, gun, 3, w === 64);
+      assert(
+        attached.some((v, i) => Math.abs(v - plain[i]) >= 26),
+        name + ' indistinct laser',
+      );
+    }
+  }
   const signature = createHash('sha256').update(p).digest('hex');
   // Only a far-side laser can be wholly hidden by the body in profile.
   if (seen.has(signature)) {
+    assert.notEqual(foundry, 'Saturnian', name + ' lost the laser catch');
     assert.equal(fit.grip, 2, name + ' duplicate of ' + seen.get(signature));
     assert.equal(seen.get(signature), [id + '/' + fit.sight, fit.barrel, 0, fit.mag, w].join('-'), name);
     hidden++;
@@ -82,6 +101,7 @@ function checkPicture(id, fit, entry, w, h) {
     colours = new Set();
   let far = 0,
     red = 0,
+    jade = 0,
     violet = 0;
   for (const { x, y, at: i, point, glass } of points) {
     assert(x > 0 && x < w - 1 && y > 0 && y < h - 1, name + ' clipped');
@@ -98,6 +118,7 @@ function checkPicture(id, fit, entry, w, h) {
       b = p[i + 2];
     if (glass) assert(painted[i] === r && painted[i + 1] === g && painted[i + 2] === b, name + ' painted sight');
     if (r > g + 14 && b > g + 14) violet++;
+    if (g > r + 30 && g > b + 12) jade++;
     if (r > g + 35 && r > b + 30) red++;
     far = Math.max(far, x);
     colours.add((r << 16) | (g << 8) | b);
@@ -165,9 +186,10 @@ function checkPicture(id, fit, entry, w, h) {
       points.some(({ k }) => k === 3),
       name + ' missing blue controls',
     );
-  } else assert(red > 0, name + ' missing crimson');
+  } else if (foundry === 'Saturnian') assert(jade > 0, name + ' missing jade');
+  else assert(red > 0, name + ' missing crimson');
   // SIDE defines the true-length fittings. FPS tips are deliberately longer.
-  const lengths = foundry === 'Dorset' ? [0, 0.864, 0.82] : [0, 0.97, 0.865];
+  const lengths = ['Dorset', 'Saturnian'].includes(foundry) ? [0, 0.864, 0.82] : [0, 0.97, 0.865];
   const tip = fit.barrel ? gun.mounts.muzzle[2] + lengths[fit.barrel] : gun.tips.Basic;
   assert(Math.abs(cx + (far - w / 2) * pitch - tip) < 1.6 * pitch, name + ' muzzle length');
   // Rouge has a slanted exit plane. Check its straight section behind the lip.
@@ -212,7 +234,7 @@ for (const id of Object.values(FOUNDERS).flat()) {
   GUNS[id].icon = original;
   console.log(id, fits.length, 'fits at both sizes');
 }
-assert.equal(pictures, 1614);
+assert.equal(pictures, 2328);
 assert(
   !violetFailures.length,
   violetFailures.length + ' outside 1–5% violet: ' + violetFailures.slice(0, 10).join(', '),

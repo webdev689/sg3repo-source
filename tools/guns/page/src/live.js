@@ -98,15 +98,18 @@ function carmineAim(k) {
     gap = CARMINE_BORE[1] - CARMINE_MARK[1];
   return { x, y, a, b, from: CARMINE_MARK, port: [x - b * gap, y + a * gap] };
 }
-// At the ready the gun itself is drawn kicked, so only its muzzle and the way the bore points are followed here.
-function carmineReady(k, at, tip) {
-  const home = stand().T,
-    to = stand(
-      jumped(
-        k,
-        at.T.map((v, i) => v - home[i]),
-      ),
+// The firing picture and the ports on its barrel turn about the same wrist.
+function handgunStand(k, at) {
+  const home = stand().T;
+  return stand(
+    jumped(
+      k,
+      at.T.map((v, i) => v - home[i]),
     ),
+  );
+}
+function carmineReady(k, at, tip) {
+  const to = handgunStand(k, at),
     bore = (s) => [tip, tip + 0.8].map((z) => seen(s, [0, 0, z])),
     way = ([p, q]) => Math.atan2(q[1] - p[1], q[0] - p[0]),
     rest = bore(at),
@@ -394,6 +397,12 @@ const JOVIAN_BEAM = [
   [93, 200, 255],
   [227, 250, 255],
 ];
+const JADE_BEAM = [
+  [9, 120, 80],
+  [25, 196, 113],
+  [89, 247, 163],
+  [222, 255, 238],
+];
 const RUBY_BEAM = [
   [168, 8, 27],
   [240, 23, 41],
@@ -401,7 +410,14 @@ const RUBY_BEAM = [
   [255, 220, 179],
 ];
 function beam(px, { body, hand, at, rows, coat }, lens, step) {
-  const light = coat?.optics === CLARET_GLASS ? RUBY_BEAM : coat?.optics === JOVIAN_GLASS ? JOVIAN_BEAM : LIGHT;
+  const light =
+    coat?.optics === CLARET_GLASS
+      ? RUBY_BEAM
+      : coat?.optics === JOVIAN_GLASS
+        ? JOVIAN_BEAM
+        : coat?.optics === SATURNIAN_GLASS
+          ? JADE_BEAM
+          : LIGHT;
   const from = at.R.map((r, i) => V.dot(r, lens) + at.T[i]),
     way = at.R.map((r) => r[2]);
   if (from[2] < 0.05) return;

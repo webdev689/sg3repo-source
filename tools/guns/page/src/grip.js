@@ -32,7 +32,7 @@ function hung(wrist, want, shoulder, a, b) {
 // forearm stays with the shoulder; sag: how far the elbow hangs at least, and `low`, out of sight if it can; right:
 // the arm drawn in a mirror; f: the lens; unit: metres to the hand's unit. Each joint goes through the lens by
 // itself, so what is further off is smaller. Gives the row the hand's shader reads.
-function handRow(pose, at, R, steel, { f, unit: u, hold, keep = 0.6, sag = 0, right = 0, low = 0 }) {
+function handRow(pose, at, R, steel, { f, unit: u, hold, keep = 0.6, sag = 0, right = 0, low = 0, clearance = 6 }) {
   const h = skeleton(pose);
   if (pose.contacts) {
     h.joints = pose.contacts;
@@ -85,7 +85,8 @@ function handRow(pose, at, R, steel, { f, unit: u, hold, keep = 0.6, sag = 0, ri
     let E, S;
     for (let n = 0; n < 150; n++, sag += 0.02) {
       [E, S] = hung(eye(h.wrist), V.unit([w[0], -w[1] - sag, -w[2]]), shoulder, FORE * u, UPPER * u);
-      if ((right && !low) || (brace && sag > 1.3) || (leaves() > 6 && !(low && sag < 0.8 && px(E)[1] < FOOT))) break;
+      if ((right && !low) || (brace && sag > 1.3) || (leaves() > clearance && !(low && sag < 0.8 && px(E)[1] < FOOT)))
+        break;
     }
     if (S[2] < 0.11) S = E[2] > 0.12 ? V.mix(E, S, (E[2] - 0.11) / (E[2] - S[2])) : V.add(E, [-0.05, -0.2, 0]);
     // no nearer than the eye can see

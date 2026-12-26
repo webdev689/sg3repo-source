@@ -26,6 +26,7 @@ const fit = { mag: 0, frame: 0 };
 const { reel, ventCel } = armoryRig({
   $: () => ({}),
   fit,
+  foundry: () => 'Jovian',
   heavy: no,
   rifle: no,
   shotgun: no,

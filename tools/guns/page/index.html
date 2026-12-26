@@ -20,6 +20,7 @@
             <option>Dorset</option>
             <option>Crimson</option>
             <option>Jovian</option>
+            <option>Saturnian</option>
           </select>
           <select aria-label="Weapon" id="picker"></select>
           <div class="row" id="fit-gun" role="group" aria-label="Weapon"></div>
@@ -59,6 +60,27 @@
             <div><button id="fire">Fire</button><button id="reload">Reload</button></div>
             <div class="row" id="ground" role="group" aria-label="Backdrop"></div>
           </div>
+          <details id="soldier" hidden>
+            <summary>Third-person fit <span id="field-fit"></span></summary>
+            <div class="actor-review">
+              <figure>
+                <canvas id="actor" width="96" height="80" aria-label="Soldier with selected fittings"></canvas>
+              </figure>
+              <div class="actor-tools">
+                <div class="actor-direction">
+                  <button id="actor-prev" aria-label="Rotate left">↶</button>
+                  <output id="actor-view"></output>
+                  <button id="actor-next" aria-label="Rotate right">↷</button>
+                </div>
+                <div id="actor-poses" role="group" aria-label="Soldier pose"></div>
+                <div class="actor-clock">
+                  <button id="actor-play">Play</button>
+                  <input id="actor-step" aria-label="Pose timing" type="range" min="0" max="1000" value="0" />
+                </div>
+                <small>Factory finish · 96 × 80</small>
+              </div>
+            </div>
+          </details>
           <section id="fine">
             <nav>
               <span>Hand position</span>
@@ -132,6 +154,7 @@
     <script src="src/photonic.js"></script>
     <script src="src/hydraulic.js"></script>
     <script src="src/discharge.js"></script>
+    <script src="src/saturnian.js"></script>
     <script src="src/shot.js"></script>
     <script src="src/icon.js"></script>
     <script src="guns/model-icon.js"></script>
@@ -158,6 +181,21 @@
     <script src="guns/marshal.js"></script>
     <script src="guns/marshal-moves.js"></script>
     <script src="guns/marshal-inventory.js"></script>
+    <script src="guns/furrow.js"></script>
+    <script src="guns/furrow-moves.js"></script>
+    <script src="guns/furrow-inventory.js"></script>
+    <script src="guns/thresher.js"></script>
+    <script src="guns/thresher-moves.js"></script>
+    <script src="guns/thresher-inventory.js"></script>
+    <script src="guns/solstice.js"></script>
+    <script src="guns/solstice-moves.js"></script>
+    <script src="guns/solstice-inventory.js"></script>
+    <script src="guns/sickle.js"></script>
+    <script src="guns/sickle-moves.js"></script>
+    <script src="guns/sickle-inventory.js"></script>
+    <script src="guns/equinox.js"></script>
+    <script src="guns/equinox-moves.js"></script>
+    <script src="guns/equinox-inventory.js"></script>
     <script src="guns/claret.js"></script>
     <script src="guns/claret-moves.js"></script>
     <script src="guns/claret-inventory.js"></script>

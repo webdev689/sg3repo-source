@@ -71,10 +71,11 @@ function dischargeViews({ ramp, mix, held, lot, W, SIDE, OX, put }) {
     ionHeat = new Uint8Array(W * 136);
   const nozzle =
     (at, kick) =>
-    (depth, lateral = 0) => {
-      const q = at.R.map((r, i) => r[2] * depth + r[0] * lateral + at.T[i]);
+    (depth, lateral = 0, height = 0) => {
+      const q = at.R.map((r, i) => r[2] * depth + r[0] * lateral + r[1] * height + at.T[i]);
       return [OX + (F * q[0]) / q[2] + kick[0], CY - (F * q[1]) / q[2] + kick[1]];
     };
+  const { saturnianShot, ...jade } = saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put });
   // Bind the brake ports and direction to the same wrist as the barrel.
   // The range supplies its own whole-pixel kick for the projected tip.
   function muzzleView(shots, at, tip, aimed, kick, pistol) {
@@ -96,7 +97,7 @@ function dischargeViews({ ramp, mix, held, lot, W, SIDE, OX, put }) {
   }
   function jovianShot(
     shots,
-    { at, tip, fire, aimed, marked, kick, id, aggressive, concussion, tempered, parallax, quickdraw },
+    { at, tip, fire, aimed, marked, kick = [0, 0], id, aggressive, concussion, tempered, parallax, quickdraw },
   ) {
     const pistol = id === 'undertow';
     const { x, y, along: project, spin, arc } = muzzleView(shots, at, tip, aimed, kick, pistol);
@@ -199,6 +200,7 @@ function dischargeViews({ ramp, mix, held, lot, W, SIDE, OX, put }) {
   return {
     jovian,
     jovianShot,
+    saturnianShot,
     claretShot,
     pixels: {
       horizonPixels,
@@ -206,6 +208,7 @@ function dischargeViews({ ramp, mix, held, lot, W, SIDE, OX, put }) {
       oraclePixels,
       wardenPixels,
       undertowPixels,
+      ...jade,
       claret: claretSide,
       claretPixels,
       sanguinePixels,

@@ -100,53 +100,31 @@
     for (let k = 0; k < 3; k++) px[j + k] = (c[k] * b + px[j + k] * was) / all;
     px[j + 3] = all * 255;
   };
-  const { jovian, jovianShot, claretShot, pixels } = dischargeViews({ ramp, mix, held, lot, W, SIDE, OX, put });
+  const { jovian, jovianShot, saturnianShot, claretShot, pixels } = dischargeViews({
+    ramp,
+    mix,
+    held,
+    lot,
+    W,
+    SIDE,
+    OX,
+    put,
+  });
   // `shots`: [{age,seed}], the newest last. The view: `at` where the gun stands, `tip` the end of its barrel, `port`
   // its ejection port and `fire` how its barrel burns. `aimed`, when the eye is over the bore, is how much further
   // the fire reaches out from behind the sight; more is then kept clear about the crosshair, and the smoke parts to
   // either side. `rim` is the sight's right edge in each row: what comes from the port shows only past it, never
   // through the glass. `marked`: its reticle goes on down to that edge, so no tongue runs up it. `kick` is how far
   // the gun has jumped, in pixels; `calm`, no fire.
-  function shoot(
-    shots,
-    {
-      at,
-      tip,
-      port,
-      fire,
-      aimed,
-      rim,
-      marked,
-      kick = [0, 0],
-      calm,
-      id,
-      concussion,
-      quickdraw,
-      aggressive,
-      tempered,
-      parallax,
-      loose,
-    },
-  ) {
-    if (Object.hasOwn(jovian, id)) {
+  function shoot(shots, view) {
+    const { id, calm, loose } = view;
+    const discharge = Object.hasOwn(jovian, id) ? jovianShot : view.kind === 'Saturnian' ? saturnianShot : null;
+    if (discharge) {
       px.fill(0);
-      if (!calm && !loose && shots.length)
-        jovianShot(shots, {
-          at,
-          tip,
-          fire,
-          aimed,
-          marked,
-          kick,
-          id,
-          aggressive,
-          concussion,
-          tempered,
-          parallax,
-          quickdraw,
-        });
+      if (!calm && !loose && shots.length) discharge(shots, view);
       return buffer;
     }
+    const { at, tip, port, fire, aimed, rim, marked, kick = [0, 0], concussion, quickdraw } = view;
     if (['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'].includes(id)) {
       px.fill(0);
       if (!calm && !loose && shots.length)

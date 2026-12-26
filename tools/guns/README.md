@@ -1,15 +1,15 @@
 # The guns drawn in code
 
 This source kit draws the first-person views, hands, shot, reload or vent, flat inventory art and R5 soldier sprites. The workbench uses
-the game's frame order. It has two frames per weapon plus a hidden test fixture. Mission integration is separate.
+the game's frame order. Each weapon has two frames. A separate test fixture stays hidden. Mission integration is separate.
 
-| Family        | Dorset       | Crimson   | Jovian    |
-| ------------- | ------------ | --------- | --------- |
-| Carbine       | Sentry (M16) | Claret    | Horizon   |
-| Heavy carbine | Barrage      | Sanguine  | Firmament |
-| Sniper        | Longwatch    | Rouge     | Oracle    |
-| Shotgun       | Breacher     | Insurgent | Warden    |
-| Handgun       | Marshal      | Carmine   | Undertow  |
+| Family        | Dorset       | Crimson   | Jovian    | Saturnian |
+| ------------- | ------------ | --------- | --------- | --------- |
+| Carbine       | Sentry (M16) | Claret    | Horizon   | Furrow    |
+| Heavy carbine | Barrage      | Sanguine  | Firmament | Thresher  |
+| Sniper        | Longwatch    | Rouge     | Oracle    | Solstice  |
+| Shotgun       | Breacher     | Insurgent | Warden    | Sickle    |
+| Handgun       | Marshal      | Carmine   | Undertow  | Equinox   |
 
 Read these first. They hold what the owner has settled, in the owner's words, and what has been turned down:
 
@@ -28,13 +28,86 @@ Run `node build.cjs` once for the entire workbench. Later builds can name the we
 | ------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `node build.cjs longwatch`      | Build one gun and refresh the attachment catalog                                                |
 | `node check/show.cjs longwatch` | Two sheets in `out/show/`: the gun with each part on, and its whole reload                      |
-| `node inventory.cjs`            | Rebuild all flat loadouts at both inventory sizes                                               |
+| `node inventory.cjs`            | Rebuild every loadout at both inventory sizes                                                   |
 | `node attachments/build.cjs`    | Rebuild the individual fitting sprites and the slot map                                         |
 | `node standalone.cjs`           | Bundle a single offline workbench at `out/workbench.html` with the optional local range         |
 | `node serve.cjs`                | Serves the page, and says where: pick a gun, its parts, its colour, move the hand, fire, reload |
 | `./check.sh longwatch`          | Builds the guns named, then runs every check. It ends "every check passed", or with what failed |
 
 `out/` and `page/guns/` are built, and not in git. CI checks the code's layout and lint, and does not draw the guns.
+
+## Furrow
+
+Furrow opens on the automatic frame with the open irons. The second frame fires three shots per burst.
+The Arc red dot and Meridian 2× replace both posts. Choose any of the three cells to see its own handle,
+recharge motion and timing. The rear lights show the stages of the recharge cycle.
+
+After the first bake, use `node build.cjs furrow` and `node check/saturnian-fire.cjs` to check the emitter.
+With the local range pack installed, use Node 24 to run `node check/saturnian.cjs` from an SG3 checkout.
+This compares the armory data and sounds with the mission simulation. Run `node check/play.cjs furrow`
+for the interactive range and `node check/rigid.cjs furrow && python3 check/rigid.py` to check sight movement.
+
+## Thresher
+
+The Saturnian LMG opens on Aggressive. Switch to Impact for its slower, heavier shot. The two frames use the same
+three drums, exposed charge links, Arc and Meridian. The drum drops, the feed pays out, and the assembly retracts
+on the lock cue. The light drum shortens the whole movement by a quarter.
+
+Use `node build.cjs thresher` after the first bake. Run `node check/play.cjs thresher` for both frames in the range
+and `node check/rigid.cjs thresher && python3 check/rigid.py` for all three sights under recoil.
+
+## Solstice
+
+The Saturnian sniper starts on Powered with the Penumbra 2.25× long scope. Tempered uses the same hinged cell
+and two moving collars. The short sights share Furrow's rail and iron posts. All four sight pictures move with
+the weapon under recoil. In the compact WebGL practice room the camera's lens and the current recoil offset
+place a masked blur behind the weapon. Taking the rifle off aim or fitting any short sight removes that blur.
+Penumbra uses a smaller housing at rest and through the recharge while keeping the original rail contact,
+aimed aperture and inventory profile.
+
+After the first bake, run `node build.cjs solstice`. Use `node check/saturnian.cjs` for the three cells and
+both firing rates, `node check/saturnian-fire.cjs` for the emitter, and `node check/play.cjs solstice` for
+live aiming and attachment changes. Run `node check/rigid.cjs solstice && python3 check/rigid.py` to compare
+the scope rim and receiver on the same firing frames. The range checks require the local practice room pack.
+
+## Sickle
+
+The Saturnian shotgun starts with open irons on the five-shot Rifled frame. Concussion has eight shots
+and a wider flash. The upper tube emits the shot. The lower tube guides the hand slide, which exposes
+the contacts under the jacket. Both the support hand and the optional vertical grip ride the slide.
+The fixed charge bank comes in three sizes. A light bank cuts the recharge time by a quarter.
+
+Run `node build.cjs sickle` after the initial bake. With the practice pack, use `node check/saturnian.cjs`
+for cue alignment, `node check/play.cjs sickle` for the range and `node check/rigid.cjs sickle` followed by
+`python3 check/rigid.py` for the three sights. The Sickle slot appears immediately after Solstice in the workbench.
+
+## Equinox
+
+High Caliber carries six charges and Quickdraw carries nine. Switching frames changes the visible cylinder as well as
+the firing rate and recharge time. Both hands stay on the grip. The cylinder slides out, turns through one third of
+a revolution and seats again. The upper bridge carries open irons and a broken ring that moves with the receiver.
+
+Use `node build.cjs equinox` after the first bake. Run `node check/fire.cjs equinox` for the first shot and both
+views. With the practice pack, use `node check/play.cjs equinox` to switch frames and `node check/rigid.cjs equinox`
+followed by `python3 check/rigid.py` to compare the sights and receiver under recoil.
+
+## Soldier sprites
+
+Use Node 24, Python 3.11 or later and the original `Stargrim-Armory-v13-Handguns-R5.html` from
+`tools/stargrim/packs.tsv`. Set `ARMORY` to its path. From this directory run `node field/build.cjs`, then
+`python3 -B field/actors.py "$ARMORY" --check`. The encoder checks the pack, projects the inventory solids into the
+R5 hand sockets and preserves the existing actor keys. Add `--samples` for 96 × 80 RGBA samples in the JSON output.
+The five Jovian weapons keep their native R5 sprites in this branch.
+
+After both bakes, use `node standalone.cjs out/review.html "$ARMORY"` for the offline soldier inspector and
+`node check/field-viewer.cjs out/review.html` to exercise it. Select a Saturnian weapon and open **Third-person fit**
+below the firing controls. Turn through eight directions, change fittings or hands, and scrub the action.
+The inspector uses the factory finish and the same 96 × 80 renderer as the encoder. The optional preview reads
+the current fitting choices live. The stock bank stores only the mission's weapon and sight keys.
+
+The stock bank has a single Equinox key. It uses High Caliber by default. To render a separate Quickdraw chunk, use
+`python3 -B field/actors.py "$ARMORY" --key Equinox/0 --fit 0-0-0-1 --output out/field/quickdraw.bin`.
+Use `--output out/field/actors.bin` alone in place of `--check` to generate the full bank for review.
 
 ## Inventory
 
@@ -50,8 +123,8 @@ absent from the first-person bake. To refresh these three profiles and their par
 
 - `out/inventory/<gun>/<sight>-<barrel>-<grip>-<mag>-<width>.png` holds the transparent factory images.
 - `out/attachments/manifest.json` maps each gun and slot to the shared fitting IDs and both PNG paths. An empty
-  position means the bare mount. Longwatch’s first position is the fitted scope. Marshal’s cylinders and Undertow’s
-  reservoirs follow the frame. Crimson uses fixed thermal cores. Handguns keep their integral sights.
+  position means the bare mount. Longwatch’s first position is the fitted scope. The Marshal and Equinox cylinders and
+  Undertow’s reservoirs follow the frame. Crimson uses fixed thermal cores. Handguns keep their integral sights.
 - `kit/crimson-sights.js` defines Claret's glass for the foundry. Dorset shares the original `kit/parts` sights.
 - The Jovian V and front fibre are in `kit/parts/jovian/iron.glsl` with a shared eye in `kit/jovian-iron.js`.
   Run `node build.cjs horizon firmament warden oracle` after changes to these parts.
@@ -72,6 +145,8 @@ absent from the first-person bake. To refresh these three profiles and their par
 - The Warden shotgun uses the Rifled and Concussion frames. Rebuild with `node build.cjs warden`.
   Run `node check/warden.cjs` for hinge travel and sound timing, `node check/show.cjs warden` to inspect the
   reload and `node check/play.cjs warden` for the firing range.
+- `kit/saturnian-sights.js` selects the Saturnian sights, muzzle parts and grips. Each weapon's cell portraits
+  share a camera scale so their sizes remain comparable. The laser's mounting catch is visible in side profile.
 - `page/guns/` holds generated programs, including the interactive paint layers and inventory buttons.
 
 ## Third-person sprites
@@ -89,11 +164,10 @@ python3 -B field/actors.py "$ARMORY" --output out/field/actors.bin
 Rebuild after model or fitting changes. The field build samples the inventory layers from six directions.
 The R5 pass uses the existing garments, joint tracks, muzzle lights and pose clocks. Reloads use the
 weapon's held frames. A detached magazine follows the support hand. Add `--samples` to the check for
-base64 RGBA previews in the JSON report. The check covers 807 loadouts and eight directions for each of six actions.
+base64 RGBA previews in the JSON report. The check covers 1,164 loadouts and eight directions for each of six actions.
 
-The mission bank has 56 keys. It selects a gun and sight, or the cylinder size on Marshal. The five
-Saturnian guns keep the native artwork. The other 15 use the new models. To encode one compressed chunk
-for a specific inventory combination, pass the four inventory indices in sight, barrel, grip, magazine order.
+The mission bank has 56 keys. It selects a gun and sight, or the cylinder size on Marshal. All
+twenty guns use the new models. To encode one compressed chunk for a specific inventory combination, pass the four inventory indices in sight, barrel, grip, magazine order.
 
 ```sh
 python3 -B field/actors.py "$ARMORY" --key Horizon/1 --fit 1-1-2-0 --output out/field/horizon-fit.bin

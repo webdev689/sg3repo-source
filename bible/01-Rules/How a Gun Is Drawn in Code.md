@@ -170,8 +170,8 @@ Perspective is checked on the model, as the kit does. The approved pictures of a
 pixel without being asked for is named. Every inventory picture a gun can have, large and small, is looked at too: none
 may run into its frame, come apart, sit off the bore or go outside Dorset's share of violet.
 
-The Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. The kit, and the fifteen
-guns of Dorset, Crimson and Jovian, are in `tools/guns/`, where ChatGPT improves them
+The Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. The kit, and all
+twenty guns of the four foundries, are in `tools/guns/`, where ChatGPT improves them
 ([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]).
 
 Links: [[Every Weapon Is Seen From One Permanent View]], [[The Aimed Views Are the Gun Itself, Seen Close and Clean]],

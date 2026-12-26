@@ -26,6 +26,7 @@ run firmament node check/firmament.cjs
 run warden node check/warden.cjs
 run oracle node check/oracle.cjs
 run undertow node check/undertow.cjs
+run saturnian-fire node check/saturnian-fire.cjs
 run laser node check/laser.cjs
 # The page, and every slider of it on each gun, by the order of the page's own list.
 run page node check/page.cjs &
@@ -33,6 +34,7 @@ run sliders node check/adjust.cjs
 wait
 run arm node check/arm.cjs
 if [ -e page/range/range.js ]; then
+  run saturnian node check/saturnian.cjs
   run play node check/play.cjs
   run recoil-play node check/rigid.cjs
   run recoil python3 check/rigid.py

@@ -32,7 +32,7 @@ const fetch=async(url,init={})=>{
  return new Response(payload.subarray(start,end),{status:r?206:200,headers})
 }
 window.armoryCues=()=>fetch('range/art/cues.bin')
-${range ? str('range/range.js') : ''}
+${range ? require('./range-script.cjs')(path.join(base, 'range/range.js')) : ''}
 })(${JSON.stringify(archive)})`;
 const script = (js) => '<script>\n' + js.replace(/<\/script/gi, '<\\/script') + '\n</script>';
 const css = str('style.css').replace(/url\(["']?(range\/art\/[^"')]+\.woff2)["']?\)/g, (_, f) =>
@@ -44,6 +44,16 @@ const html = str('index.html')
     /<script src="([^"]+)"><\/script>/g,
     (_, f) => (f === 'src/play.js' && range ? script(bundle) : '') + script(str(f)),
   );
+// An optional R5 pack adds a live, offline third-person inspection panel.
+const actorPack = process.argv[3];
+const viewer = actorPack
+  ? require('node:child_process').execFileSync(
+      'python3',
+      ['-B', path.join(__dirname, 'field/actors.py'), actorPack, '--viewer'],
+      { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 },
+    )
+  : '';
 const target = process.argv[2] || path.join(__dirname, 'out/workbench.html');
-fs.writeFileSync(target, html);
-console.log(target, Buffer.byteLength(html));
+const result = viewer ? html.replace('</body>', () => script(viewer) + '\n</body>') : html;
+fs.writeFileSync(target, result);
+console.log(target, Buffer.byteLength(result));

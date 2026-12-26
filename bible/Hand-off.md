@@ -34,11 +34,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
-- **The coded guns go into the game next.** The owner's word on the hold, 2026-12-26: "The weapon work is in". Fifteen
-  are drawn in `tools/guns/`, Dorset's, Crimson's and Jovian's, in the hand, aimed, in the inventory and on the
-  soldier who carries them; Saturnian's five keep their finished art. Dorset's and Crimson's looks are the owner's
-  approved ones ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]],
-  [[How a Gun Is Drawn in Code]]). The mission still plays the older sheets, whose bank tells soldiers apart by weapon
+- **The coded guns go into the game next.** The owner's word on the hold, 2026-12-26: "The weapon work is in". All
+  twenty are drawn in `tools/guns/`, in the hand, aimed, in the inventory and on the soldier who carries them
+  ([[How a Gun Is Drawn in Code]]). Dorset's and Crimson's looks are the owner's approved ones
+  ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]); Jovian's and Saturnian's are as ChatGPT
+  sent them. The mission still plays the older sheets, whose bank tells soldiers apart by weapon
   and sight alone: to show each barrel, grip and magazine it needs a wider one. Still open: what the barrels do, and the
   stock's straight cut at the right in a reload on a screen wider than 16 to 9.
 - **With them go the owner's approved drawings that are not in the repository yet**: the Honorblade's new model and

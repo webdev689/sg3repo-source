@@ -221,13 +221,16 @@ function shine(px, out, i, v, fire, photonic = false, blue = false) {
   const full = Math.min(1, Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 80); // the dark lines stay dark
   for (let c = 0; c < 3; c++) {
     const b = px[i * 4 + c];
-    out[i * 4 + c] = photonic
-      ? b * (1 + v * [0.67, 0.105, 0.08][c]) + [109, 12, 10][c] * v * full
-      : blue
-        ? b * (1 + v * [0.1, 0.36, 0.62][c]) + [7, 31, 64][c] * v * full
-        : fire
-          ? b * (1 + v * [0.5, 0.27, 0.05][c]) + [36, 19, 3][c] * v * full
-          : b * (1 + v * 0.75) + 20 * v * full;
+    out[i * 4 + c] =
+      photonic === 'jade'
+        ? b * (1 + v * [0.04, 0.55, 0.29][c]) + [6, 74, 35][c] * v * full
+        : photonic
+          ? b * (1 + v * [0.67, 0.105, 0.08][c]) + [109, 12, 10][c] * v * full
+          : blue
+            ? b * (1 + v * [0.1, 0.36, 0.62][c]) + [7, 31, 64][c] * v * full
+            : fire
+              ? b * (1 + v * [0.5, 0.27, 0.05][c]) + [36, 19, 3][c] * v * full
+              : b * (1 + v * 0.75) + 20 * v * full;
   }
 }
 if (typeof module !== 'undefined') module.exports = { stack, lit };

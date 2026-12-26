@@ -44,6 +44,7 @@ const stats = () => ARMORY.types[gun.variant + fit.frame];
 const { reel, ventCel } = armoryRig({
   $: () => ({}),
   fit,
+  foundry: () => 'Jovian',
   heavy: no,
   rifle: no,
   shotgun: no,
