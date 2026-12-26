@@ -59,7 +59,7 @@ Shown a design for it and asked whether the Scout should be a sniper or a flanke
 | At most three rifles, one Scout and two blades are aimed at the player at once | The crowd grows, the fire on the player does not |
 | Lessers and Minors warn before a shot too, where No Shores' give none | "Ranged attacks should always be telegraphed" |
 | A Lesser drops nothing, and a Major's credits are doubled | No Shores' rule, and a horde of drops would bury the field |
-| Every soldier here is Dorset. A soldier carries his faction, and no other faction's art is loaded yet | This battle is Dorset's |
+| Every soldier of the relay battle is Dorset. A soldier carries his faction, and the other three are met in [[Conquest]] | This battle is Dorset's |
 | No enemy is an Elite yet | None of the types listed comes as one |
 | No new sound | The owner hears each first ([[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]]) |
 

@@ -42,9 +42,9 @@ played it and wants all of it in the game.
 | What it leaves | A crater 1.5 metres deep, burnt ground, and light cover in the ring broken |
 | How it arrives | It had a round from orbit too. The owner chose the Fletcher: [[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]] |
 
-The Kinetic strike the game has now is smaller: 8 metres, 2.39 seconds after the throw, and it kills nearly everything
-inside (`crates/mission/src/support.rs`). Whether the Artillery Strike takes its place is the owner's to say
-([[What the Strikes Still Need Settled]]).
+The intro's Kinetic strike is smaller: 8 metres, 2.39 seconds after the throw, and it kills nearly everything inside
+(`crates/mission/src/support.rs`). On missions the Artillery Strike has taken its place
+([[The Intro's Own Orbitals Stay in the Intro]]).
 
 Links: [[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]],
 [[The Strafing Run Is the Second Airstrike, a Rapid Gun Run]],
