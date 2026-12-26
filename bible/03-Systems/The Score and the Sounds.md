@@ -54,7 +54,7 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   play their room bed alone. Pumps and Quarantine play their track once from its first bar, and it fades into the room
   after 19.2 seconds ([[The Pumps and the Deep Wreck Play The Unheard and Empty Chapel]]). A fight plays its own
   track, and the area's comes back after it. Losing the room or the music leaves the other playing.
-- **In the wreck** a visible threat after the shutter opens is a fight, which leaves the music there playing; with
+- **In the wreck** a visible threat after the shutter opens is a fight, and plays the album's Search detail; with
   none, the cue follows the passage the player is in: Triage, Pumps, Quarantine or Ossuary. Walls, sealed plates and
   bends break the sightline. See `game/threatMusic.ts`.
 - **At the relays** a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, from its first bar
