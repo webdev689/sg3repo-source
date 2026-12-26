@@ -56,6 +56,7 @@ Each part has its own note:
   version that turns away a page built on another.
 - [[Accounts]]: sign-in on its own Worker over D1. Every player starts as a guest; a room learns who joins through a
   one-time ticket, never the player's token.
+- [[Friends and Companies]]: friends, blocks, and Companies of up to four who play together.
 - [[The Server]]: the rooms online, a Durable Object for each, behind a Worker that turns away each join no room
   would take; the same host runs the room a player plays alone.
 - [[The Connection]]: how the game reaches its room, online or alone, signs in, and holds on to it.
@@ -66,5 +67,6 @@ Each part has its own note:
 - [[Prediction]]: the player's own run played at once in the page, and held to the room's by its fingerprint.
 - [[The Art]]: the art, film and sound, out of Stargrim's own R2 bucket by the hash of each file's bytes.
 - [[The Website]]: ChatGPT's page at `stargrim.com`'s root, its media from ChatGPT's pack.
+- [[The Launcher]]: ChatGPT's page at `stargrim.com/launcher/`, with the update notes, which opens the game.
 - [[The Discord Bot]]: Stargrim's Discord bot at `bot.stargrim.com`, and its panel at `stargrim.com/panel/`.
 - [[The Desktop App]]: Stargrim for Windows, the Mac and Linux, around the game `stargrim.com` serves, updating itself.

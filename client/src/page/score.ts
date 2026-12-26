@@ -1,6 +1,6 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 import { watchReport, type FoundryReport } from './foundrySound.ts';
-// The mission and the game share the page's context, mixer, studio masters and voice budget.
+// The mission and the game share the page's context, mixer, recordings and voice budget.
 import type { BlurbLine, MixLevels, ScoreCommand, Spot } from '../platform/messages.ts';
 import type { FallSound, RescueSound } from '../platform/soundSaid.ts';
 import { SpeechFocus, Ducking, surge, blend, release, fadeIn, fadeOut, wire, link, gainOn } from './scoreMixer.ts';
@@ -524,7 +524,7 @@ export class Score {
     const { piece, level } = cue.standIn ? MUSIC[cue.standIn]! : cue;
     const lead =
       silence || planet || (cue.mood && this.planets?.making) || !piece ? Promise.resolve(undefined) : read(piece);
-    // The flight over Raum plays the studio's outdoor loop. Every other room keeps its v3 take.
+    // The flight over Raum plays the open air the owner picked for it. Every other room keeps its v3 take.
     const bed = ROOMS[room]?.told
       ? Promise.resolve(undefined)
       : read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);

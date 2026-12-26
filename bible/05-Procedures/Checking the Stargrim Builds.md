@@ -47,15 +47,15 @@ Use a fresh local practice profile for the full introduction. Existing save and 
 
 The `mission` pack supplies the music, The Hollow Orbit's first album, and the `opening` pack its film's score
 ([[The Game's Music Goes Back to the First Album]]). The `firstlights` pack supplies the descent into Raum and Sol Court
-before their market's crowd. The rooms and effects are the owner's v3 mix
-([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
+before their market's crowd. The rooms and effects are the owner's Freesound picks, and the owner's v3 mix where a sound
+has none ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]).
 The `armory` pack, the owner's `Stargrim-Armory-v13-Handguns-R5.html` (22110389 bytes, SHA-256
 `943129b7a3b323c56a69db4277765234a575e5cb921bebf1d8ef54195ebf617f`), supplies [[The Armory and the Honorblade]].
 The `long-gun-hands` pack holds the human arms of its long guns, and `source/arms.npz` in it the same art before the
 skin tones, to correct them from.
-The `audio-v15` download supplies the art,
-rigs, the flight over Raum's outdoor loop and the wreck's hull contacts. The pinned archive is 431704070 bytes. Its
-SHA-256 is `3d6295e1340771d3e5a7e7e8a2a26d7230b9add5d2c4563d180fb3c3f848a079`.
+The `audio-v15` download supplies the art, the rigs and the wreck's hull contacts, two of which play, as the others have
+a Freesound pick ([[Rebuilding the Audio]]). The pinned archive is 431704070 bytes. Its SHA-256 is
+`3d6295e1340771d3e5a7e7e8a2a26d7230b9add5d2c4563d180fb3c3f848a079`.
 The `brand` download supplies the original Pause v2 glyph and seal sheets from `UI/Pause/Atlas`.
 The framed UI 08 panoramas are rendered from `tools/stargrim/pause.cjs.in` with Node.
 The importer checks the archives and every selected file before publishing the new directory. The stage
@@ -65,7 +65,7 @@ must be outside the checkout. Never replace an existing stage in place.
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 mission armory long-gun-hands master aftermath motion vehicle keel conquest opening
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 mission armory long-gun-hands master aftermath motion vehicle husk skitterling field-utilities keel conquest opening
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
@@ -107,31 +107,32 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   Hold Use for three seconds, walk through the opening during the last exchange and reload Search.
   The breach must stay open and the rescue must stay complete.
   Check the sequence with touch, gamepad, keyboard and reduced motion.
-- Switch with V, D-pad down and the camera button, including during pickup, set-down and a held revive.
-  Turn while carrying, then walk forward toward the blue mark. Keep the middle of the screen clear.
-  Check for a single Hale at the two contact frames. Open and close the wrist and wait through the blast.
-  Confirm the selected perspective returns and the revive timer only responds to range and Use.
-- Switch while aiming at a nearby panel and a distant rifleman on the apron. Compare the sight with
-  the shot and the impact in both views. Back up to a wall, walk through a narrow door, climb the ramps
-  and circle the bridge console. The camera must clear the walls and recover when space opens up.
+- The game is played in first person, and no key, button or on-screen control switches the view
+  ([[Carrying Someone Is Always in Third Person]]). Lift Hale, carry him and set him down: the view goes outside as the
+  lift starts and is back in the player's eyes as the set-down ends. With reduced motion each is a cut. Turn while
+  carrying, then walk forward toward the blue mark. Keep the middle of the screen clear. Back up to a wall and walk
+  past a corner: the camera must clear the walls and recover when space opens up. Check for a single Hale at the two
+  contact frames. Open and close the wrist and wait through the blast. The revive is seen in first person, and its
+  timer only responds to range and Use.
+- Aim at a nearby panel and a distant rifleman on the apron. Compare the sight with the shot and the impact.
 - Verify the five door contacts. Confirm jumps, ledge grabs,
   slides, boost, impacts and interrupted reloads. Skip into the transfer and walk into Sol Court. Check the
   vessel round trip and the sky at both locations. Check the returning commander separately.
 - On the Iron Vow, face the bow. Walk onto pads 01 and 02 under the port windows, cross the clear
   center window and check 03 and 04 to starboard. Match each floor number to its overhead emitter.
   Turn aft, check the crew console and reach the hangar rail. Head back through the same opening.
-  Switch camera sides at the table and door. Check the lens clears the former aft bays. Verify the glass
-  shows Galactic Conquest, the windows follow the current planet and the exterior still draws alone.
+  Check the lens clears the former aft bays. Verify the glass shows Galactic Conquest, the windows follow the
+  current planet and the exterior still draws alone.
 - Walk up to the chart from the passage. Face the glass and try a tap, the prompt, E, M and controller A.
   Turn away or walk to either side or behind it. The prompt must disappear and all opening inputs must fail.
-  Test both camera views. Return to the front and watch the chart fill the screen. Check for blank frames, upside-down
+  Return to the front and watch the chart fill the screen. Check for blank frames, upside-down
   text and a jump when the chart takes over. Back out halfway, resize while moving, then return
   from a planet view. Reduced motion should switch directly in both directions. Drag across the glass
   to look around instead of opening it. Inspect Vesper, Nacre and Breakwater.
   Check the world index, center, projection and zoom at phone, tablet, desktop and ultrawide sizes.
   Compare the title, selected tabs, inspection panel and action colours with the Starfarer inventory.
   Scroll the landing sites and dismiss the map key. The same row should stay in view.
-  Use Bridge to return. Verify the same position, look direction, camera preference and orbit.
+  Use Bridge to return. Verify the same position, look direction and orbit.
   Try the command during the scripted meeting, at a pad, while paused and during transit. It must
   stay closed. Verify that browsing the chart cannot trigger a Sol Court transfer on exit.
 - On the apron, try each relay first. Stand behind a panel, break it and check the exposed line of sight.
@@ -242,10 +243,10 @@ each run 20 seconds. The English caption track belongs beside the web film. See 
 - **Vessel and worlds.** Keep the Vessel v0.4 station IDs, glass screens and Keel Yard material slots.
   The station table includes one passive repeater. Raum visitors and Conquest regions, missions and scores
   are preview data. Use [[Architecture]] and [[The Room]] for shared state and authoritative game rules.
-- **Audio.** The game plays the owner's 66 saved selections in `audio-v3`
+- **Audio.** `audio-v3` holds the owner's 66 saved selections
   ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
-  [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). The mission built by `--play`
-  remains the original offline reference.
+  [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). The game plays them where a sound has no
+  Freesound pick. The mission built by `--play` remains the original offline reference.
 
 ## Reproduce the v3 mix
 
@@ -258,8 +259,8 @@ python3 -B ../sg3-mix/audio-v3/Tests/verify.py
 node --test client/src/page/score.test.ts client/src/page/scoreTables.test.ts client/src/page/sound.test.ts
 ```
 
-The archive includes the mix export, selections, Freesound credits and a listening page. The game uses
-52 Freesound and 14 generated selections. All 21 gain changes are in the bank. Keep the WAVs at source level.
+The archive includes the mix export, selections, Freesound credits and a listening page. Of its selections 52 are from
+Freesound and 14 are generated. All 21 gain changes are in the bank. Keep the WAVs at source level.
 Use the earlier checkout to reproduce the old client.
 Check a canceled reload, a completed reload, a change of surface and a skipped awakening.
 

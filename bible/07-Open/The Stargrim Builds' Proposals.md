@@ -19,17 +19,18 @@ The packages mark these ([[Checking the Stargrim Builds]]):
   difficulty.
 - **The Panther's driving**: its placements, dimensions and objective names are test content.
 - **Raum**: Sol Court, the memorial, shops, layout, biographies, candidates and dialogue.
-- **Conquest**: the whole campaign: the chart, names, routes and balance, and the label Foothold. Its drop pod is not
-  used ([[Soldiers Go Down by the Vessel's Transmat Pads]]).
+- **Conquest**: the chart, the names, the routes and the label Foothold. Its drop pod is not used
+  ([[Soldiers Go Down by the Vessel's Transmat Pads]]), and its balance is Claude's to set
+  ([[The War Has a Few Live Fronts, and Is Strictly PvE]]).
 - **The deaths**: a cosmetic selector.
 
-The packages also disagree with each other or with the mission, and wait on the owner the same way:
+The packages also disagree with each other or with the mission. Claude settles those
+([[Claude Settles Where ChatGPT's Work Disagrees With Itself]]). As they stand:
 
-- **Character creation**: Commander v5 says every new character starts in its creation, with hats and its own hair
-  names; the mission has its own creator, with headsets and a face choice.
+- **Character creation**: Commander v5 says every new character starts in its creation, with its own hair names; the
+  mission has its own creator, with a face choice. What headwear and outfit a commander starts with is the owner's word
+  ([[Headwear Is N-A Until Some Is Purchased]], [[A Commander Starts With One Outfit, and No Other Is Unlocked]]).
 - **The Iron Vow's livery**: steel in the mission, crimson in the vessel's default and in Raum.
-- **Support**: the vessel offers a supply pod, medical pack, survey beacon, recovery kit and cargo tug; Conquest a
-  supply drop, Gatling, airstrike, vehicle and barrage.
 - **Sentry**: the mission issues Dorset's Sentry from master 1.82.0, which the master keeps apart until approved.
 - **The Bulwark**, where v3.3's encounter meets v3.3.1's mission, which holds for now: v3.3.1's last awakening cel
   gives way to v3.3's body, which looks otherwise, as v3.3 has no awakening; the gate opens 2.9 s after the death

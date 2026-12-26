@@ -40,7 +40,7 @@ leave. Returning to Sol Court starts a fresh walk with no marked destination.
 The deck reuses the Court nameplate, compass, transfer tab and control strip. The plate
 shows the vessel name and highlights the current section. Follow the compass to the galaxy
 table. The distance gives way to Open when the table is within reach and in view.
-The lower strip switches camera and opens Pause. Hold N, Y or Sol Court to return to Raum.
+The lower strip opens Pause. Hold N, Y or Sol Court to return to Raum.
 A Company walks its leader's deck together, under that vessel's name and colours ([[The Shared Vessel]]).
 The other players around the planet show in the bridge's windows, each in their own vessel ([[The Shared Orbit]]).
 

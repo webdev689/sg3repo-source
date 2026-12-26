@@ -101,8 +101,8 @@ code:
 # The Hollow Orbit's Parts
 
 The SG3 campaign started with the Hollow Orbit v3.3.1 reference. The current mission uses the
-expanded wreck, approach cues and search team records, with the owner's v3 takes
-([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). See [[First Contact]]
+expanded wreck, approach cues and search team records, with the owner's Freesound picks, and the v3 takes where a
+sound has none ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). See [[First Contact]]
 for the path through the wreck and [[Checking the Stargrim Builds]] for the original intake.
 
 ## The first deployment
@@ -214,7 +214,8 @@ personal fire and their own support strikes. Service points follow the existing 
   the next tenth of a second. An amber lightning bolt beside LOW means the soldier lacks
   stamina for the jump and boost, or for the boost alone in midair (`scene/boostGauge.ts`).
 - **The armed soldier seen from outside** is how other players see an armed player
-  ([[The Armed Soldier Stays, for Other Players to See]]). Nothing draws it yet: no mission holds a second player.
+  ([[The Armed Soldier Stays, for Other Players to See]]). `squadWorld.ts` draws the rest of the squad with it on a
+  mission.
   It uses the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
   Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle
   coordinates. The room determines the shot. The player's head, skin and outfit
@@ -356,7 +357,7 @@ personal fire and their own support strikes. Service points follow the existing 
   landmarks, the squad's marks and the growth are `mission/wreck/walk.ts` and the files it names ([[First Contact]]).
 - **The crew** (`mission/crew/`): the comms portrait, the figure and the officer's close-up, painted on 2D canvases in
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
-- **The score** plays the owner's 66 takes of the v3 mix
+- **The score** plays the takes of the owner's v3 mix where a sound has no Freesound pick
   ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
   [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on the page's
   shared audio context, from `audio-v3/index` (`client/src/page/audioBank.ts`). The first gesture wakes the mixer.
@@ -374,11 +375,11 @@ personal fire and their own support strikes. Service points follow the existing 
   the bar of the music before it.
   The flight over Raum is the owner's pick of ChatGPT's change
   ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]):
-  its room is the studio's 25.6-second outdoor recording, through a 620 Hz low-pass filter that takes out its
-  steady hiss, and falls back to the v3 wind while the studio's fails, retrying on the next press. Its music is
-  quieter. The camera's escort, convoy, firefight and hull arcs are heard as it passes them, on the Ambience slider,
-  and stop at the cut to the wreck: the game sends their positions through `game/surveyTrack.ts`, and
-  `page/surveySound.ts` plays them under the shared voice limit.
+  its room is the open air the owner picked on Freesound, at the level and the 25.6-second loop of the studio's outdoor
+  recording it takes the place of, through a 620 Hz low-pass filter. It falls back to the v3 wind while the pick fails,
+  retrying on the next press. Its music is quieter. The camera's escort, convoy, firefight and hull arcs are heard as it
+  passes them, on the Ambience slider, and stop at the cut to the wreck: the game sends their positions through
+  `game/surveyTrack.ts`, and `page/surveySound.ts` plays them under the shared voice limit.
   Each sound's recording, level, timing and what stops it, each piece of music's and each room's are one line of
   `platform/sounds.json` ([[Using the Sound Board]]).
   One ceiling limits the mix
@@ -402,8 +403,8 @@ personal fire and their own support strikes. Service points follow the existing 
   - A fight and the quiet turn into each other over a bar, on the beat (`page/musicChange.ts`;
     [[The Intro's Music and Its Fights Turn Into Each Other]]).
   - A motor, the ground under it and the Axis overhead are heard for as long as they last ([[Vehicles]]).
-  - Seventeen contact sounds follow the wreck, ducts and door: the v3 mix has no takes for them, so they still come
-    from the v15 studio (`studio/index`) until the owner's pass, but for the hull's flex and blind tap, now picks.
+  - Seventeen contact sounds follow the wreck, ducts and door. The v3 mix has no takes for them: fifteen are the owner's
+    Freesound picks, and the wire's snap and the nest's rustle come from the v15 studio (`studio/index`).
     Walking alternates feet on each surface's take. A jump, ledge grab, slide, hard landing and boost have separate
     sounds. Aim and ready stay silent.
   - **The dialogue's sounds and the player's name**, ChatGPT's v21 (`page/dialogueEffects.ts`, `platform/directions.ts`,

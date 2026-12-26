@@ -49,8 +49,12 @@ sounds and measures the same on any machine, in about two minutes for all of the
   after it, the same from the pumps' own piece, and the sky and two skirmishes.
 - **bulwark**: the boss from its waking to its death, with each of its own sounds at the rules' own times, 46 s.
 - **outside**, **boost**: walking, running and shooting on the flats, 20 s; and three boost jumps, 14 s.
+- **planet.spore**, **planet.frost**, **planet.cinder**, **planet.ocean**, **planet.desert**, **planet.crystal**,
+  **planet.storm**: a mission on a planet of each kind, its own music and air from the quiet to a fight and the way
+  out ([[The Planets' Music and Air]]), 62 s each.
 - **airstrikes**, **orbital**: the Fletcher's two strikes, 20 s, and the vessel's four, 60 s, called as the rules time
   them ([[Ordnance]]).
+- **flamethrower**, **lobber**: each ordnance weapon taken, fired and filled again, as a mission has it, 22 s each.
 - **rescue**: the casualty in the opening bay found, lifted, carried and set down, the breach, and the aid after it,
   29 s.
 - **effects**: each effect the rules send and each of the client's own moments, alone, 6 s each: but

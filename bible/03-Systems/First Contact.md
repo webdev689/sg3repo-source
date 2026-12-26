@@ -127,7 +127,7 @@ recruit to the empty case with the passage open. The scouts wait for the next cr
 The room reveals ten mounts after the breach. The two sides offer different foundries in
 each of five classes, with one working weapon per firing variant. The room rolls the stock
 from the saved campaign seed on a separate stream. The first shot in a fight still uses
-combat randomness. The opened seal updates the navmesh, the wrist and both camera modes.
+combat randomness. The opened seal updates the navmesh and the wrist.
 The room gives the blast 1.2 seconds to clear before accepting a weapon choice. Walking
 during the blast is safe. Breaking the weld ends its spoken hint. The armory guide and
 mount prompts take over once the dust clears.

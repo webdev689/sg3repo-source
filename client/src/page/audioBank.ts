@@ -71,8 +71,8 @@ export interface Sample {
   readonly partial?: boolean;
 }
 
-// The effects and rooms are the v3 mix's. The flight over Raum's outdoor loop and the wreck's hull contacts come from
-// the studio, and the music from files of its own.
+// The effects and rooms are the v3 mix's. The wreck's hull contacts, and the level and loop of the flight over Raum's
+// room, come from the studio's index, and the music from files of its own.
 /** The flight over Raum's room: the open air the owner picked for it alone, in the place of the studio's loop. */
 export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';

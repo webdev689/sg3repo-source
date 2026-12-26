@@ -19,8 +19,9 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
 ## How it works
 
 - **Threads.** The page hears the player, plays sound and shows the menus; the game runs in a worker of its own
-  ([[The Game Thread]]); a room played alone runs in a third ([[The Room]]). The browser does the rest off all three: it
-  draws the 2D layer's canvas and stacks it, and the foreground's, over the game's, and plays sound on its audio thread.
+  ([[The Game Thread]]); a room played alone runs in a third ([[The Room]]), and the voices of the lines and the
+  planets' music are each made in one more ([[Architecture]]). The browser does the rest off all of them: it draws the
+  2D layer's canvas and stacks it, and the foreground's, over the game's, and plays sound on its audio thread.
 - **The world is small.** The mission draws its world and the Keel at the reference's 768×432, or 432 lines on a
   wider screen, and the GPU scales them up with square pixels ([[GPU Drawing]]). The GPU's work hardly grows with the
   screen, so there is no render scale to turn down. Every scene's edges take four samples a pixel at that size, and
@@ -147,5 +148,5 @@ layer, but for the rifle on the floor, which is drawn at random from run to run.
 - A new picture is copied to the GPU as it is first drawn: a few a second in a fight.
 - The crew's portraits read back each new pose for their big pixels, from a canvas marked for reading, which the
   processor draws. They are painted in whole-pixel rectangles alone, so marking it moved none.
-- Speed has a price in size: each module of the rules is some 260 KB larger, about 50 KB as it is downloaded.
+- Speed has a price in size: each module of the rules is some 280 KB larger, about 50 KB as it is downloaded.
 - No full horde has yet been timed on a real GPU, a phone or the live game: `?perf` shows it there.
