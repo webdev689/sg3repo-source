@@ -105,8 +105,9 @@ leaves. Each projectile has one positional report. The other vehicles keep their
 fetches the walker's bank and builds its rig once its player has brought one or anyone in the mission calls one down.
 
 The [Mastiff art and recordings](https://github.com/webdev689/sg3repo-source/tree/d764e6758cbe11cc607405c1ed34a0560c36892c/mastiff)
-include the range, its source, the five original recordings and the 17 cues. The installer downloads only the
-24 kHz bank if the asset server and local cache both lack it. It checks the size and hash against the game table.
+include the range, its source, the five original recordings and the 17 cues. The unmerged branch
+`assets/mastiff-r4` holds them, so it must stay. The installer downloads only the 24 kHz bank if the asset server and
+local cache both lack it. It checks the size and hash against the game table.
 For offline staging, put `Stargrim-Mastiff-R4.bin` or the R4 or R3 range HTML in a cache outside the checkout.
 Run `python3 -B tools/stargrim/derive.py "$CACHE" --only mastiff_voice`. This command uses local files only.
 
@@ -131,7 +132,7 @@ To try the walker locally, use
 | Brake, slide | Space, Shift | A, X | Brake, Slide |
 | Look behind, in a Panther | Q | LB | Back |
 | Aim, aim closer, fire | Mouse, right button, left button | Right stick, LT, RT | Right thumb, Aim, Fire |
-| Repair, while it stands | Hold X | Hold RB, or LB in a Meerkat | Fix |
+| Repair, while it stands | Hold X | Hold RB in a Panther, LB in the others | Fix |
 | Put it back on its wheels | R | R3 | Stuck |
 
 Beside a damaged Panther with a Repair Tool, the prompt has the pad's D-pad left take the tool out, and that is what it
