@@ -28,8 +28,7 @@ gameplay, its universe, its factions and its media, and says where its developme
   `website-v2`, overlays `signal-r2` and puts the tracked page code over the originals ([[Deploying]]). The second
   pack contains Hold the Signal, English captions, key art, stills and a replacement press kit. Intake joins four
   parts from a pinned revision of `assets/hold-the-signal-r2` and verifies the complete ZIP against volume 17.
-  [[The Launcher]]
-  reads the same film from `/film/`. Bring Them Home remains in the archive.
+  [[The Launcher]] reads the same film from `/film/`. Bring Them Home remains in the archive.
 - **The atlas** uses the game’s overhead projection, territory boundaries, names and landing data. Each deploy
   builds `film/planets.json` with `atlas.mjs.in`. It shows geography only. The game owns the live front.
 - **The press library** lists downloads and their sizes in `files.json`. The deploy checks the staged files, previews,
