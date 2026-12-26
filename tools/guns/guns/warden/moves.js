@@ -13,7 +13,7 @@ const angle = 35;
 const tipped = (f, pull, turn, shift, lift = 1) => ({ ...part(f, turn, shift), pull, lift });
 // Hold one drawing of the open action. The cell travels along its own
 // axis, so neither the receiver nor its reflection drifts under the hand.
-const open = tipped(1, angle, [1, 0, 4], [0.004, 0, -0.006]);
+const open = tipped(1, angle, [1, 0, 4], [0.004, -0.008, -0.006]);
 const poses = {
   dip: part(0.095, [-1, -3, 0], [0.002, 0.006, -0.007]),
   roll: tipped(0.31, 0, [0, -4, 1], [0.005, 0.001, -0.008], 0.45),
@@ -29,8 +29,8 @@ const poses = {
   show: open,
   align: open,
   dock: open,
-  seat: tipped(1, angle, [1, 2, 0], [0.013, 0.008, 0.022]),
-  brace: tipped(0.99, 33, [1, 0, 0], [0.006, 0.003, 0.009]),
+  seat: tipped(1, angle, [1, 2, 0], [0.013, -0.008, 0.022]),
+  brace: tipped(0.99, 33, [1, 0, 0], [0.006, -0.007, 0.009]),
   drive: tipped(0.88, 19, [1, -2, -1], [0.001, -0.003, 0]),
   lock: tipped(0.61, 0, [-2, -4, -4], [-0.008, -0.006, -0.014], 0.32),
   catch: part(0.23, [-1, 1, -4], [-0.004, 0.01, -0.004]),
