@@ -99,12 +99,12 @@ test('a saved file is resumed by the crossing, and what is no input steps nothin
   assert.equal(mission.profile()?.alias, 'Returned');
 });
 
-/** A run resumed through the crossing to the search, where the player looks about. */
-function searching(): Mission {
-  const mission = fresh({ version: 3, alias: 'Looker', rescueDone: true, save: 'search', starter: 'Jovian' });
+/** A run resumed through the crossing, to the search unless told, where the player looks about. */
+function searching(save = 'search'): Mission {
+  const mission = fresh({ version: 3, alias: 'Looker', rescueDone: true, save, starter: 'Jovian' });
   mission.tick({ acts: ['begin'] });
   for (let tick = 0; tick < 180 && mission.state()?.step === 'crossing'; tick++) mission.tick();
-  assert.equal(mission.state()?.step, 'search');
+  assert.equal(mission.state()?.step, save);
   return mission;
 }
 
@@ -146,6 +146,23 @@ test('the look the page sends turns the player where play is under way', () => {
   mission.tick({ look: [0.5, 9] });
   assert.equal(mission.state()?.p.yaw, 0.5);
   assert.equal(mission.state()?.p.pitch, 1.26);
+});
+
+test('a run read every tick has the marks of one read now and then, and a new run has none', () => {
+  const [often, seldom] = [searching('breach'), searching('breach')];
+  let most = 0;
+  for (let tick = 1; tick <= 480; tick++) {
+    // A frag burns the floor, and then another beside it.
+    const input = tick % 220 === 1 ? { look: [tick / 300, 0] as const, acts: ['frag' as const] } : {};
+    for (const mission of [often, seldom]) mission.tick(input);
+    const { marks } = often.state()!;
+    if (tick % 60 !== 0) continue;
+    assert.deepEqual(marks, seldom.state()!.marks);
+    most = marks.length;
+  }
+  assert.ok(most > 1, `${String(most)} marks`);
+  often.make(null, PLAIN, 1847);
+  assert.deepEqual(often.state()!.marks, []);
 });
 
 test('a look that is not finite is no look, as the room reads it', () => {

@@ -277,10 +277,10 @@ fn a_mission_with_strikes_in_it_steps_the_same_twice() {
             for _ in 0..ticks(1.6) {
                 rig.run.tick(&Input { held: Held { x: 0.4, ..IDLE }, ..Input::default() });
             }
-            seen.push(rig.run.state_json());
+            seen.push((rig.run.state_json(), rig.run.fingerprint()));
         }
         wait(&mut rig, 20.);
-        seen.push(rig.run.state_json());
+        seen.push((rig.run.state_json(), rig.run.fingerprint()));
         seen
     };
     assert_eq!(play(), play());

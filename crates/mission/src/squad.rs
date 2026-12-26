@@ -339,12 +339,13 @@ impl Run {
         let nearest = self.soldier_by(from);
         [nearest.x, nearest.z]
     }
-    pub(crate) fn soldier_by(&self, from: [f64; 2]) -> Player {
-        let far = |body: &Player| apart([body.x, body.z], from);
-        let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.up()).map(|mate| mate.body);
-        let me = (!self.fallen() && !self.dead).then_some(self.player);
-        let nearest = me.into_iter().chain(mates).min_by(|one, other| far(one).total_cmp(&far(other)));
-        nearest.unwrap_or(self.player)
+    pub(crate) fn soldier_by(&self, from: [f64; 2]) -> &Player {
+        let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.up()).map(|mate| &mate.body);
+        let me = (!self.fallen() && !self.dead).then_some(&self.player);
+        let standing = me.into_iter().chain(mates).map(|body| (apart([body.x, body.z], from), body));
+        // Of two as near, the first.
+        let nearest = standing.min_by(|(one, _), (other, _)| one.total_cmp(other));
+        nearest.map_or(&self.player, |(_, body)| body)
     }
 
     /// Who is in the circle as the way out goes, on their feet or not: whether any of them stands, without whom nobody
@@ -579,3 +580,6 @@ impl Run {
         self.with_squad(|squad, run| squad.lay_hands(run, held));
     }
 }
+
+#[cfg(test)]
+mod tests;

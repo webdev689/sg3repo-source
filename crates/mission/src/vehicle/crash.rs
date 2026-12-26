@@ -221,6 +221,6 @@ impl Part {
     fn breaks(self) -> [f64; 2] {
         let ([limit, cost], hits) = (self.strength(), self.struck());
         let holds = limit * (1. - 0.19 * min(2., hits));
-        [holds, if limit.is_finite() { cost * libm::sqrt(holds / limit) } else { 0. }]
+        [holds, if limit.is_finite() { cost * roots::sqrt(holds / limit) } else { 0. }]
     }
 }

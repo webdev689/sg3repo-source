@@ -6,17 +6,18 @@ use company::{Host, Refused};
 use std::cell::RefCell;
 
 thread_local! {
-    static HOST: RefCell<Option<Host>> = const { RefCell::new(None) };
+    /// Boxed, as the module carries as many bytes as a static has room for.
+    static HOST: RefCell<Option<Box<Host>>> = const { RefCell::new(None) };
 }
 
 fn with_host<T>(act: impl FnOnce(&mut Host) -> T) -> Option<T> {
-    HOST.try_with(|host| host.try_borrow_mut().ok()?.as_mut().map(act)).ok().flatten()
+    HOST.try_with(|host| host.try_borrow_mut().ok()?.as_deref_mut().map(act)).ok().flatten()
 }
 
 /// Opens the mission in place of any before: whether the bytes make one.
 fn open(land: &[u8], orders: &[u8], manifest: &[u8], seed: u32) -> bool {
     let Some(host) = Host::new(land, orders, manifest, seed) else { return false };
-    HOST.try_with(|held| held.try_borrow_mut().map(|mut held| *held = Some(host)).is_ok()).unwrap_or(false)
+    HOST.try_with(|held| held.try_borrow_mut().map(|mut held| *held = Some(Box::new(host))).is_ok()).unwrap_or(false)
 }
 
 /// A commander's turns, taken or refused, as `room_input` answers a player's inputs.

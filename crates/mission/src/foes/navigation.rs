@@ -86,8 +86,8 @@ fn worked_out(row: usize) -> (usize, usize) {
     (libm::ceil(30. + lo) as usize, libm::floor(30. + hi) as usize)
 }
 
-/// A row whose open span is not yet worked out.
-const UNKNOWN: u16 = u16::MAX;
+/// A row whose open span is not yet worked out: no row is open at its first column alone.
+const UNKNOWN: u16 = 0;
 /// Each row's open span, the first column in the high byte and the last in the low, worked out on first use: working
 /// out every row for every field was most of a tick's time.
 static SPANS: [AtomicU16; ROWS] = [const { AtomicU16::new(UNKNOWN) }; ROWS];

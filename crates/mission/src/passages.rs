@@ -155,7 +155,7 @@ pub(crate) fn bounce(frag: &mut crate::parts::Frag, pad: f64) -> f64 {
     }
     frag.vx -= 1.49 * speed;
     frag.vz += 1.49 * speed * k;
-    speed.abs() * libm::sqrt(1. + k * k)
+    speed.abs() * roots::sqrt(1. + k * k)
 }
 
 /// Clip a 3D ray to both sides and the deck and overhead planes of every section

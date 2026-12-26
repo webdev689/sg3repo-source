@@ -1,5 +1,7 @@
-use super::{Action, Field, Kind, SOUND};
+use super::{Action, Bounds, Field, Kind, Part, SOUND};
 use crate::json::{Value, parse};
+use crate::maths::Random;
+use alloc::sync::Arc;
 
 const FORWARD: [f64; 3] = [0., 0., -1.];
 const DOWN: [f64; 3] = [0., -1., 0.];
@@ -208,4 +210,57 @@ fn a_front_blast_reaches_both_bearings_of_a_flush_row_but_not_the_row_behind_it(
     assert!(field.fire([0.04, 0.85, 6.], FORWARD, 8., Action::Blast, 1., false));
     assert!(field.parts[..4].iter().all(|part| part.state.hp == 0));
     assert!(field.parts[4..].iter().all(|part| part.state.hp == 4));
+}
+
+#[test]
+fn a_part_left_out_for_being_far_off_is_never_one_that_is_met() {
+    let mut random = Random { state: 41 };
+    // Out past a part's corner, as far from its centre as this.
+    let past = |part: &Part, far: f64| {
+        let (Bounds { wx, wz, .. }, [cos, sin], most) = (part.bounds, part.axis, far / part.reach());
+        [part.centre[0] + (wx * cos + wz * sin) * most, part.centre[2] + (wz * cos - wx * sin) * most]
+    };
+    let (mut met, mut stopped) = (0, 0);
+    for _ in 0..80 {
+        let mut about = |wide: f64| (random.draw() - 0.5) * wide;
+        let mut field = Field::default();
+        for n in 0..12 {
+            let size = [5. + about(9.), 4., 5. + about(9.)];
+            // Half of them have a corner straight out from the centre, where their reach is used up.
+            let yaw = if n % 2 == 0 { libm::atan2(size[2], size[0]) } else { about(7.) };
+            assert!(field.register([about(60.), 2., about(60.)], size, yaw, Kind::Shell));
+        }
+        for n in 0..240 {
+            let (pad, part) = (1. + about(2.), field.parts[n % 12]);
+            let [x, z] =
+                if n % 4 < 2 { past(&part, part.reach() + pad + about(0.03)) } else { [about(70.), about(70.)] };
+            let over: Vec<usize> = (0..12).filter(|&id| field.parts[id].over(x, z, pad)).collect();
+            assert_eq!(field.near(x, z, pad).into_iter().map(|(id, _)| id).collect::<Vec<_>>(), over);
+            assert!(
+                field.parts.iter().all(|part| field.around(x, z, pad).any(|one| one == *part) == part.over(x, z, pad))
+            );
+            assert_eq!(field.blocked([x, 0., z], pad, 1.8), !over.is_empty());
+            // Off along it, or anywhere.
+            let to = if n % 8 < 4 { [x + about(0.02), z + about(30.)] } else { [about(70.), about(70.)] };
+            let clear = field.parts.iter().all(|part| part.swept([x, z], to, pad).is_none());
+            assert_eq!(field.clear([x, z], to, pad, 1.8, |_| 0.), clear);
+            (met, stopped) = (met + over.len(), stopped + usize::from(!clear));
+        }
+    }
+    assert!(met > 4000 && (4000..15000).contains(&stopped), "{met} met, {stopped} stopped");
+}
+
+#[test]
+fn a_copy_shares_where_the_parts_stand_and_not_what_breaks_them() {
+    let mut field = Field::default();
+    for x in [0., 2., 4., 6.] {
+        assert!(field.register([x, 1., 0.], [1., 2., 0.6], 0., Kind::Rail));
+    }
+    let copy = field.clone();
+    for at in 1..=4 {
+        assert!(field.fire([0., 1., 5.], FORWARD, 9., Action::Shot, f64::from(at), false));
+    }
+    assert_eq!((field.broken(), copy.broken()), (1, 0));
+    assert!(copy.parts.iter().all(|part| part.state == SOUND));
+    assert!(Arc::ptr_eq(&field.squares, &copy.squares) && Arc::ptr_eq(&field.rows, &copy.rows));
 }

@@ -3,6 +3,7 @@
 //! What breaks opens the ground it stood on, and nothing ever closes any, so only that is worked out again.
 
 use super::Land;
+use super::spread::spread;
 use crate::foes::navigation::{MARGIN, RADIUS};
 use crate::maths::{hypot, max};
 use alloc::collections::BinaryHeap;
@@ -26,7 +27,7 @@ const ROOM: f64 = RADIUS + MARGIN;
 type Heap = BinaryHeap<Reverse<(u32, usize)>>;
 
 /// The way to one more place that stays put, for whoever makes for that rather than the mission's own. It is as the
-/// ground was when it was worked out: what breaks since only opens more.
+/// ground was when it was worked out, and keeps the steps there were: what breaks since only opens more.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Road(Arc<Way>);
 
@@ -35,8 +36,8 @@ pub(super) struct Way {
     /// The step to take from each sample of the land, by its place in `STEPS`, and how far it is from there.
     next: Vec<u8>,
     cost: Vec<u32>,
-    /// Every step that can be taken from each sample, a bit for each of `STEPS`.
-    steps: Vec<u8>,
+    /// Every step that can be taken from each sample, a bit for each of `STEPS`. The roads of a mission share them.
+    steps: Arc<[u8]>,
 }
 
 /// Some of the ground's samples: the first column and row, and those past the last.
@@ -86,10 +87,12 @@ impl Way {
         // A step is judged by the samples beside it, and each of those by its own.
         let wide = patch.wider(land, 2);
         let places = || wide.samples(land).map(|at| land.place(at));
-        let open: Vec<bool> = places().map(|[x, z]| land.passable(x, z, ROOM)).collect();
         // Most of the ground has nothing solid by it, and needs no closer look.
         let near: Vec<bool> =
             places().map(|[x, z]| land.field.around(x, z, land.step * 1.5 + ROOM).next().is_some()).collect();
+        let stands =
+            |([x, z], &near): ([f64; 2], &bool)| if near { land.passable(x, z, ROOM) } else { land.open(x, z) };
+        let open: Vec<bool> = places().zip(&near).map(stands).collect();
         let parts = libm::ceil(land.step / (2. * ROOM));
         let clear = |at: usize, to: usize| {
             let ([x, z], [tx, tz]) = (land.place(at), land.place(to));
@@ -119,14 +122,16 @@ impl Way {
             let other = go(at, 0, dz).and_then(|side| go(side, dx, 0));
             other.is_some() && first.is_some_and(|to| clear(at, to))
         };
+        let steps = Arc::make_mut(&mut self.steps);
         for at in patch.samples(land) {
             let bits = STEPS.iter().enumerate();
-            self.steps[at] = bits.fold(0, |bits, (n, &(dx, dz, _))| bits | u8::from(takes(at, dx, dz)) << n);
+            steps[at] = bits.fold(0, |bits, (n, &(dx, dz, _))| bits | u8::from(takes(at, dx, dz)) << n);
         }
     }
 
-    /// Carries what is known of the samples in `heap` to every sample that is nearer the place by one of them.
-    fn spread(&mut self, land: &Land, mut heap: Heap) {
+    /// Carries what is known of the samples in `heap` to every sample that is nearer the place by one of them. They
+    /// may be any distance from it, so this one needs a heap.
+    fn mend(&mut self, land: &Land, mut heap: Heap) {
         while let Some(Reverse((spent, at))) = heap.pop() {
             if spent > self.cost[at] {
                 continue;
@@ -148,17 +153,25 @@ impl Way {
 
     /// Fills in the way to the samples within `near` metres of a point, which itself may stand under something solid.
     fn lead(&mut self, land: &Land, [x, z]: [f64; 2], near: f64) {
-        let samples = self.steps.len();
-        (self.next, self.cost) = (vec![NONE; samples], vec![u32::MAX; samples]);
-        let mut heap = Heap::new();
-        for at in (0..samples).filter(|&at| self.steps[at] != 0) {
+        let Self { next, cost, steps } = self;
+        (*next, *cost) = (vec![NONE; steps.len()], vec![u32::MAX; steps.len()]);
+        let stands_at_it = |&at: &usize| {
             let [east, south] = land.place(at);
-            if hypot(&[east - x, south - z]) <= near {
-                (self.next[at], self.cost[at]) = (HERE, 0);
-                heap.push(Reverse((0, at)));
-            }
+            steps[at] != 0 && hypot(&[east - x, south - z]) <= near
+        };
+        let there: Vec<usize> =
+            Patch::about(land, [x, z, near + land.step]).samples(land).filter(stands_at_it).collect();
+        for &at in &there {
+            next[at] = HERE;
         }
-        self.spread(land, heap);
+        spread(cost, [land.across, land.along, land.across], there, true, |[column, row], step| {
+            let at = row * land.across + column;
+            let leads = steps[at] >> step & 1 != 0;
+            if leads {
+                next[at] = u8::try_from(step).unwrap_or(NONE);
+            }
+            leads
+        });
     }
 
     /// Where to head from a point, the furthest of the next few samples that a body can walk straight to. Nothing where
@@ -199,7 +212,7 @@ impl Land {
     /// Works out the ways across this ground, and the one to the samples within `near` metres of a point. Until then
     /// it has none.
     pub fn lead(&mut self, x: f64, z: f64, near: f64) {
-        let mut way = Way { steps: vec![0; self.across * self.along], ..Way::default() };
+        let mut way = Way { steps: vec![0; self.across * self.along].into(), ..Way::default() };
         way.walk(self, Patch { left: 0, top: 0, right: self.across, bottom: self.along });
         way.lead(self, [x, z], near);
         self.way = Arc::new(way);
@@ -207,7 +220,7 @@ impl Land {
 
     /// The way to another place, over the ways `lead` worked out.
     pub(crate) fn road(&self, to: [f64; 2], near: f64) -> Road {
-        let mut way = Way { steps: self.way.steps.clone(), ..Way::default() };
+        let mut way = Way { steps: Arc::clone(&self.way.steps), ..Way::default() };
         way.lead(self, to, near);
         Road(Arc::new(way))
     }
@@ -245,7 +258,7 @@ impl Land {
             way.walk(self, patch);
             let known = patch.wider(self, 1).samples(self).filter(|&at| way.open(at));
             let heap = known.map(|at| Reverse((way.cost[at], at))).collect();
-            way.spread(self, heap);
+            way.mend(self, heap);
         }
         self.way = shared;
     }

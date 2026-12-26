@@ -125,7 +125,7 @@ impl Run {
         let hill = self.land.as_ref().map(|land| land.slope(flying.x, flying.z));
         let slope = hill.map_or(slope, |rise| hypot(&rise));
         let uphill = hill.filter(|_| slope > 1e-6).map(|[x, z]| [x / slope, z / slope]);
-        let scale = libm::sqrt(1. + slope * slope);
+        let scale = roots::sqrt(1. + slope * slope);
         let mut floor = ground + RADIUS * scale;
         for store in STORES {
             let off = self.land.is_some() || store.out != flying.out || self.is_used(store.id);

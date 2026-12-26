@@ -399,7 +399,7 @@ fn a_page_that_begins_again_is_told_the_whole_mission() {
     }
     assert_eq!(page.room.fingerprint(), played.host.run.fingerprint());
     assert_eq!(broken(&page.room), broken(&played.host.run));
-    assert!(!page.waits() && parse(&page.state()).is_some());
+    assert!(!page.waits() && parse(&page.state(&mut Vec::new())).is_some());
     // News of a later tick than the next leaves some out.
     played.host.tick();
     played.host.news();

@@ -2,13 +2,12 @@
 //! for the squadmates who keep by them. `Way` says beforehand which samples of the ground can be walked at all.
 
 use super::Land;
+use super::spread::spread;
 use super::way::STEPS;
 use crate::foes::navigation::RADIUS;
-use alloc::collections::BinaryHeap;
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
-use core::cmp::Reverse;
 
 /// How far about the place it leads from, metres.
 pub(crate) const REACH: f64 = 40.;
@@ -92,29 +91,12 @@ impl Near {
         let (left, top) = ((root % land.across).saturating_sub(out), (root / land.across).saturating_sub(out));
         let wide = 2 * out + 1;
         let mut near = Self { at, broken: land.field.broken(), left, top, wide, cost: vec![NONE; wide * wide] };
-        let mut heap = BinaryHeap::new();
-        for sample in land.doors(at) {
-            if let Some(slot) = near.slot(land, sample) {
-                near.cost[slot] = 0;
-                heap.push(Reverse((0, sample)));
-            }
-        }
-        while let Some(Reverse((spent, at))) = heap.pop() {
-            if near.slot(land, at).is_none_or(|slot| spent > near.cost[slot]) {
-                continue;
-            }
-            for (step, &(dx, dz, price)) in STEPS.iter().enumerate() {
-                // Walking the step backwards, as `Way` does.
-                let Some(from) = land.step_from(at, -dx, -dz).filter(|&from| land.way.leads(from, step)) else {
-                    continue;
-                };
-                let Some(slot) = near.slot(land, from) else { continue };
-                if spent + price < near.cost[slot] {
-                    near.cost[slot] = spent + price;
-                    heap.push(Reverse((spent + price, from)));
-                }
-            }
-        }
+        let doors = land.doors(at).into_iter().filter_map(|sample| near.slot(land, sample)).collect();
+        // The land's edge may cut it short to the east and the south.
+        let size = [wide.min(land.across - left), wide.min(land.along - top), wide];
+        spread(&mut near.cost, size, doors, false, |[column, row], step| {
+            land.way.leads((top + row) * land.across + left + column, step)
+        });
         near
     }
 

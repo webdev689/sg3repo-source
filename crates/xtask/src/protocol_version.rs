@@ -13,9 +13,10 @@ use std::process::{Command, Stdio};
 /// What the mission is built from, from the repository's root: the Rust in each folder, but its tests' own files, and
 /// each other file whole, the ones its Rust includes, its pinned agreement and the shapes of a Company's JSON. The
 /// protocol crate's build takes them the same way, to refuse a version made before they last changed.
-const MISSION: [&str; 7] = [
+const MISSION: [&str; 8] = [
     "crates/company/src",
     "crates/mission/src",
+    "crates/roots/src",
     "crates/rules/src",
     "crates/mission/agreed.txt",
     "shared/rooms/rally.ts",
@@ -134,6 +135,7 @@ mod tests {
             ("crates/company/src/turn.rs", "const FIRE: u8 = 1;\n"),
             ("crates/company/src/turn_tests.rs", "fn a_test() {}\n"),
             ("shared/rooms/rally.ts", "export const PADS = 4;\n"),
+            ("crates/roots/src/lib.rs", "pub fn sqrt() {}\n"),
             ("crates/rules/src/lib.rs", "pub const TICK_HZ: u32 = 60;\n"),
             ("crates/mission/agreed.txt", "mission.agreement 0\n"),
             ("tools/stargrim/bulwark-poses.tsv", "pose\n"),

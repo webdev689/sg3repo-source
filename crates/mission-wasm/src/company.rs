@@ -8,17 +8,18 @@ use mission::json::{Text, Writer, parse};
 use std::cell::RefCell;
 
 thread_local! {
-    static PAGE: RefCell<Option<Page>> = const { RefCell::new(None) };
+    /// Boxed as the run is (`crate::RUN`).
+    static PAGE: RefCell<Option<Box<Page>>> = const { RefCell::new(None) };
 }
 
 fn with_page<T>(act: impl FnOnce(&mut Page) -> T) -> Option<T> {
-    PAGE.try_with(|page| page.try_borrow_mut().ok()?.as_mut().map(act)).ok().flatten()
+    PAGE.try_with(|page| page.try_borrow_mut().ok()?.as_deref_mut().map(act)).ok().flatten()
 }
 
 /// Joins a mission, in place of any before: whether the bytes make one with that seat.
 fn join(land: &[u8], orders: &[u8], manifest: &[u8], seed: u32, seat: u32) -> bool {
     let Some(page) = Page::new(land, orders, manifest, seed, seat as usize) else { return false };
-    PAGE.try_with(|held| held.try_borrow_mut().map(|mut held| *held = Some(page)).is_ok()).unwrap_or(false)
+    PAGE.try_with(|held| held.try_borrow_mut().map(|mut held| *held = Some(Box::new(page))).is_ok()).unwrap_or(false)
 }
 
 /// A tick with the input the JSON in `bytes` holds: the turn for the room, empty while the page waits for it; `None`
@@ -113,7 +114,7 @@ pub extern "C" fn company_events() -> u64 {
 /// The mission as the player sees it (`Page::state`), handed over; `null` without one.
 #[unsafe(no_mangle)]
 pub extern "C" fn company_state() -> u64 {
-    door::hand_over(with_page(Page::state).unwrap_or_else(|| "null".to_owned()).into_bytes())
+    door::hand_over(crate::after_marks(|marks| with_page(|page| page.state(marks))).into_bytes())
 }
 
 /// How many of the room's ticks wait to be taken, while the page catches up with it.

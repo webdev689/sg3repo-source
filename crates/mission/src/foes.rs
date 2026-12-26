@@ -574,7 +574,7 @@ impl Run {
                     vz: side * dz + speed * dx,
                     born: wound.next,
                     amber: n % 5 == 1,
-                    flight: (vy + libm::sqrt(vy * vy + 26.4 * (y - 0.04))) / 13.2,
+                    flight: (vy + roots::sqrt(vy * vy + 26.4 * (y - 0.04))) / 13.2,
                 });
                 wound.next += if n < 3 { 0.058 } else { 0.41 + 0.16 * libm::cos(angle * 4.1) };
             }

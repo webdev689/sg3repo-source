@@ -25,7 +25,7 @@ export interface SharedMission {
 }
 
 export function companyFrom(module: WebAssembly.Module): SharedMission {
-  const { exports, lent, taken, read } = missionWasm(module);
+  const { exports, lent, taken, read, state } = missionWasm(module);
   return {
     join({ land, orders }, manifest, seed, seat) {
       const squad = new TextEncoder().encode(manifest);
@@ -46,7 +46,7 @@ export function companyFrom(module: WebAssembly.Module): SharedMission {
       return taken(turns);
     },
     events: () => read(exports.company_events()) as MissionEvent[],
-    state: () => read(exports.company_state()) as MissionState | null,
+    state: () => state(exports.company_state()),
     behind: () => exports.company_behind(),
   };
 }

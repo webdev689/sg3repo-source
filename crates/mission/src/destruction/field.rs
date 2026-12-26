@@ -4,13 +4,15 @@
 use super::{BLAST_RADIUS, Bounds, GRENADE, Panel, Pit, SMASH_RADIUS, SOUND, blast_force, dig, failed};
 use crate::json::{Text, Writer};
 use crate::maths::{clamp, hypot, max, min};
-use alloc::{collections::BTreeMap, string::String, vec::Vec};
+use alloc::{collections::BTreeMap, string::String, sync::Arc, vec::Vec};
 
 pub mod building;
 use building::Building;
 
 /// Parts are looked up by squares this wide, in metres.
 const SQUARE: f64 = 16.;
+/// What a part's reach is held over by, metres, far past what any sum rounds off.
+const SLACK: f64 = 0.01;
 fn square(at: f64) -> i32 {
     libm::floor(at / SQUARE) as i32
 }
@@ -44,9 +46,17 @@ pub(crate) struct Part {
     axis: [f64; 2],
     bounds: Bounds,
     kind: Kind,
+    /// How far from its centre a corner is, seen from above, and `SLACK` over.
+    wide: f64,
     state: Panel,
 }
 impl Part {
+    /// Whether it may meet a disc of radius `pad` that goes from one corner of a box to another, seen from above. It
+    /// is never wrong that a part does not, and most of those over a square of the ground do not.
+    fn may_meet(&self, [low, high]: [[f64; 2]; 2], pad: f64) -> bool {
+        let (far, [x, _, z]) = (self.wide + pad, self.centre);
+        x + far >= low[0] && x - far <= high[0] && z + far >= low[1] && z - far <= high[1]
+    }
     fn rotate(self, [x, y, z]: [f64; 3]) -> [f64; 3] {
         let [cos, sin] = self.axis;
         [x * cos - z * sin, y, z * cos + x * sin]
@@ -90,6 +100,10 @@ impl Part {
     /// How many blows it has taken.
     pub(crate) fn struck(self) -> f64 {
         f64::from(SOUND.hp - self.state.hp)
+    }
+    /// Whether it stands, and within `reach` of a point.
+    fn stands_by(&self, x: f64, z: f64, reach: f64) -> bool {
+        self.state.hp > 0 && self.may_meet([[x, z]; 2], reach) && self.over(x, z, reach)
     }
     /// Whether a disc of radius `pad` about a point meets its footprint.
     pub(crate) fn over(self, x: f64, z: f64, pad: f64) -> bool {
@@ -187,13 +201,15 @@ impl Part {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Field {
     parts: Vec<Part>,
-    /// The parts over each square of ground, in the order they were registered.
-    squares: BTreeMap<(i32, i32), Vec<u16>>,
+    /// The parts over each square of ground, in the order they were registered. Nothing that breaks moves one, so every
+    /// copy of a run shares these, and `rows`.
+    squares: Arc<BTreeMap<(i32, i32), Vec<u16>>>,
     /// The parts broken so far, in the order they broke, with those a building put up or down as it fell.
     broken: Vec<u16>,
     buildings: Vec<Building>,
     pits: Vec<Pit>,
-    rows: Vec<usize>,
+    /// The first of each row of four rails.
+    rows: Arc<Vec<usize>>,
     contact: Option<(usize, [f64; 3])>,
 }
 impl Field {
@@ -208,19 +224,16 @@ impl Field {
         }
         let [width, high, depth] = size;
         if kind == Kind::Rail && self.rows.last().is_none_or(|i| self.parts.len() >= i + 4) {
-            self.rows.push(self.parts.len());
+            Arc::make_mut(&mut self.rows).push(self.parts.len());
         }
-        let part = Part {
-            centre,
-            axis: [libm::cos(yaw), libm::sin(yaw)],
-            kind,
-            bounds: Bounds { x: 0., z: 0., wx: width * 0.5, wz: depth * 0.5, high },
-            state: SOUND,
-        };
+        let bounds = Bounds { x: 0., z: 0., wx: width * 0.5, wz: depth * 0.5, high };
+        let wide = hypot(&[bounds.wx, bounds.wz]) + SLACK;
+        let part = Part { centre, axis: [libm::cos(yaw), libm::sin(yaw)], bounds, kind, wide, state: SOUND };
         let ([x, _, z], reach, id) = (centre, part.reach(), self.parts.len() as u16);
+        let squares = Arc::make_mut(&mut self.squares);
         for column in square(x - reach)..=square(x + reach) {
             for row in square(z - reach)..=square(z + reach) {
-                self.squares.entry((column, row)).or_default().push(id);
+                squares.entry((column, row)).or_default().push(id);
             }
         }
         self.parts.push(part);
@@ -232,8 +245,9 @@ impl Field {
             .flat_map(move |column| (square(z - reach)..=square(z + reach)).map(move |row| (column, row)))
             .filter_map(|at| self.squares.get(&at))
             .flatten()
-            .map(|&id| self.parts[usize::from(id)])
-            .filter(move |part| part.state.hp > 0 && part.over(x, z, reach))
+            .map(|&id| &self.parts[usize::from(id)])
+            .filter(move |part| part.stands_by(x, z, reach))
+            .copied()
     }
     /// The parts that stand within `reach` of a point, each once, with its number.
     pub(crate) fn near(&self, x: f64, z: f64, reach: f64) -> Vec<(usize, Part)> {
@@ -243,8 +257,9 @@ impl Field {
         let mut ids: Vec<u16> = at.filter_map(|at| self.squares.get(&at)).flatten().copied().collect();
         ids.sort_unstable();
         ids.dedup();
-        let part = |id: u16| (usize::from(id), self.parts[usize::from(id)]);
-        ids.into_iter().map(part).filter(|(_, part)| part.state.hp > 0 && part.over(x, z, reach)).collect()
+        let part = |id: u16| (usize::from(id), &self.parts[usize::from(id)]);
+        let by = ids.into_iter().map(part).filter(|(_, part)| part.stands_by(x, z, reach));
+        by.map(|(id, part)| (id, *part)).collect()
     }
     /// A vehicle drives through a part it has the speed to break. That part goes, and what stands by it is shaken.
     pub(crate) fn ram(&mut self, id: usize, hit: [f64; 3], dir: [f64; 2], at: f64) {
@@ -310,10 +325,12 @@ impl Field {
     /// Whether a body of radius `pad` and `high` metres tall can go from one point to another with nothing in its way
     /// but a gate, its soles as high as `feet` says so far along.
     pub(crate) fn clear(&self, from: [f64; 2], to: [f64; 2], pad: f64, high: f64, feet: impl Fn(f64) -> f64) -> bool {
+        let corners = [core::array::from_fn(|i| min(from[i], to[i])), core::array::from_fn(|i| max(from[i], to[i]))];
         self.along(from, [to[0] - from[0], to[1] - from[1]], 1., pad).all(|id| {
-            let part = self.parts[id];
+            let part = &self.parts[id];
             let meets = |[a, b]: [f64; 2]| part.spans(feet((a + b) * 0.5), high);
-            part.state.hp == 0 || part.gate() || !part.swept(from, to, pad).is_some_and(meets)
+            let passed = !part.may_meet(corners, pad) || part.state.hp == 0 || part.gate();
+            passed || !part.swept(from, to, pad).is_some_and(meets)
         })
     }
     /// A capsule's horizontal disc against the same oriented boxes used for firing.

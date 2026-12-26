@@ -132,13 +132,10 @@ export interface MissionEnemy extends SoldierState {
   readonly cool: number;
   readonly mask: number;
   readonly parts: readonly [number, number, number];
-  readonly round: number;
   readonly wind: boolean;
   readonly dealt: boolean;
   readonly volley: Volley | null;
   readonly echo: readonly ({ readonly was: number; readonly born: number } | null)[] | null;
   readonly shattered: number | null;
-  readonly lastBreak: number | null;
   readonly downAt: number | null;
-  readonly killAt: number | null;
 }

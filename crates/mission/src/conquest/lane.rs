@@ -99,7 +99,7 @@ impl Lane {
         let room = min(room, if goes > 0. { self.long() - along } else { along });
         let bends = [0., 4., 8.].map(|far| self.bend(along + far * goes, way).abs());
         let sharp = bends.into_iter().fold(0.004, max);
-        let most = min(libm::sqrt(LEANS / sharp), libm::sqrt(2. * SLOWS * max(0., room)));
+        let most = min(roots::sqrt(LEANS / sharp), roots::sqrt(2. * SLOWS * max(0., room)));
         let wish = clamp(pace, -most, most);
         let now = car.motion.speed;
         let slows = wish * now < 0. || wish.abs() < now.abs();

@@ -54,8 +54,8 @@ A page built on another version is told at once, and reloads.
   version, and the command refuses a mismatch.
 - **The protocol's version** is the first four bytes, big-endian, of a SHA-256 over the schemas as flatc compiles them,
   followed by the mission's agreement fingerprint (`crates/mission/agreed.txt`) and a digest of what the mission is
-  built from: the Rust in `crates/mission/src`, `crates/rules/src` and `crates/company/src` but the tests' own files
-  (`tests.rs`, `*_tests.rs`), `agreed.txt`, and `tools/stargrim/bulwark-poses.tsv` and
+  built from: the Rust in `crates/mission/src`, `crates/roots/src`, `crates/rules/src` and `crates/company/src` but the
+  tests' own files (`tests.rs`, `*_tests.rs`), `agreed.txt`, and `tools/stargrim/bulwark-poses.tsv` and
   `tools/stargrim/dorset-impact.tsv`, which the mission includes. So a Company's `Turns` and `Frames`, bytes to the
   schemas, are in it as `crates/company` writes them, and its `Say` and `Rally` as `shared/rooms/rally.ts` has them.
   The compiled form holds no comment and no layout, so a comment in a schema or a schema laid out afresh leaves the

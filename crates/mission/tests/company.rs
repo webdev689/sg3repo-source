@@ -58,8 +58,8 @@ fn a_company_of_one_plays_as_that_commander_would_alone() {
         let input = Input { held, look: Some((n as f64 * 0.002 - 1., -0.05)), acts };
         alone.tick(&input);
         company.tick_company([Some(&input), None, None, None]);
-        let (one, other) = (alone.state_json(), company.state_json());
-        assert_eq!(one, other, "tick {n}");
+        assert_eq!(alone.state_json(), company.state_json(), "tick {n}");
+        assert_eq!(alone.fingerprint(), company.fingerprint(), "tick {n}");
         fought |= alone.host.iter().any(|foe| foe.hp < foe.full);
         fell |= alone.player.hp < 100.;
     }

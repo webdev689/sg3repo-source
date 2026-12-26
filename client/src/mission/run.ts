@@ -138,15 +138,12 @@ export interface Host extends SoldierState {
   mask: number;
   /** The Bulwark's three parts' health: two shoulders and the core. */
   parts: number[];
-  round: number;
   wind: boolean;
   dealt: boolean;
   volley?: Volley | null;
   echo?: (Echo | null)[];
   shattered?: number;
-  lastBreak?: number;
   downAt?: number;
-  killAt?: number;
   /** The pod a hatchling rose from; null for every other hostile. */
   broodId?: number | null;
   /** The shoulder that broke first, 1 the right: it picks the death. */

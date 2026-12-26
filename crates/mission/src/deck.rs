@@ -27,7 +27,7 @@ pub fn walk(x: f64, z: f64) -> bool {
 pub(crate) fn slide(from: (f64, f64), x: f64, z: f64) -> (f64, f64) {
     if z < ENTRY {
         let dz = z - CENTRE;
-        let distance = libm::sqrt(x * x + dz * dz);
+        let distance = roots::sqrt(x * x + dz * dz);
         if distance > 0. {
             let scale = clamp(distance, TABLE + RADIUS, RAIL - RADIUS) / distance;
             let proposed = if scale == 1. { (x, z) } else { (x * scale, CENTRE + dz * scale) };
