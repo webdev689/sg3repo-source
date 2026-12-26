@@ -1,6 +1,8 @@
 // Chart navigation in CSS pixels. Toolbars keep the chart visible between them.
 import type { Paint, Bounds, ChartState } from './conquestTypes.ts';
 
+import { emblem } from './conquestFronts.ts';
+import { holderColor } from './frontWords.ts';
 import { kit, metal } from './conquestSurface.ts';
 
 export const GOLD = kit.gold;
@@ -11,7 +13,7 @@ export const clamp = (value: number, low: number, high: number) => Math.min(high
 const round = Math.round;
 
 /** Each stage includes both toolbars. Portrait screens place the briefing below the chart. */
-export function layout(width: number, height: number): { stage: Bounds; brief: Bounds } {
+export function layout(width: number, height: number, council = false): { stage: Bounds; brief: Bounds } {
   const stacked = width <= 1200 && height >= width;
   const top = Math.min(
     height,
@@ -24,11 +26,13 @@ export function layout(width: number, height: number): { stage: Bounds; brief: B
     return { stage: { x: 0, y: top, w: width, h: chart }, brief: { x: 0, y: top + chart, w: width, h: room - chart } };
   }
   const sidebar = round(
-    width <= 585
-      ? Math.min(250, width * 0.44)
-      : width <= 860 || height < 540
-        ? clamp(width * 0.38, 268, 338)
-        : clamp(width * 0.305, 322, 478),
+    council
+      ? clamp(width * 0.38, Math.min(280, width * 0.485), 585)
+      : width <= 585
+        ? Math.min(250, width * 0.44)
+        : width <= 860 || height < 540
+          ? clamp(width * 0.38, 268, 338)
+          : clamp(width * 0.305, 322, 478),
   );
   return {
     stage: { x: 0, y: top, w: width - sidebar, h: room },
@@ -38,9 +42,28 @@ export function layout(width: number, height: number): { stage: Bounds; brief: B
 
 export function button(paint: Paint, state: ChartState, id: string, x: number, y: number, w: number, h: number) {
   paint.hit(id, x, y, w, h);
-  const active = state.hover === id && !state.modal;
+  const active = state.hover === id && (!state.modal || id === 'dir-close');
   if (active) paint.rect(x, y, w, h, '#8fcdea18');
   return active;
+}
+
+export function chartAction(
+  paint: Paint,
+  { x, y, w, h }: Bounds,
+  title: string,
+  icon: string,
+  size: number,
+  hot: boolean,
+  refused: boolean,
+) {
+  metal(paint, x, y, w, h, refused ? 'socket' : 'action', hot && !refused);
+  const mid = round(y + h / 2);
+  const span = Math.min(w - 44, paint.width(title, size, 'signal'));
+  const start = x + (w - span) / 2 + 12;
+  const tint = refused ? MUTED : hot ? WHITE : kit.actionText;
+  paint.image(icon, start - 18, mid, 16, 16, tint);
+  paint.text(title, start, mid + 1, size, '#021016', 'signal', 'left', span);
+  paint.text(title, start, mid, size, tint, 'signal', 'left', span);
 }
 
 export function mast(paint: Paint, state: ChartState, width: number, height: number) {
@@ -57,20 +80,30 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
   paint.clip(null);
   paint.rect(0, height - 1, width, 1, '#020812');
   let right = width - inset;
-  const tools: [string, string, string][] = [
-    ['index', 'field', 'Planets'],
-    ['legend', 'log', 'Map key'],
-    ...(state.theater ? ([['war', 'war', 'War report']] as [string, string, string][]) : []),
-  ];
+  const council = state.modal === 'council';
+  const tools: [string, string, string][] = [];
+  if (!council) {
+    tools.push(['index', 'field', 'Planets'], ['legend', 'log', 'Map key']);
+    if (state.theater) tools.push(['war', 'war', 'War report'], ['council', 'team', 'War Council']);
+  }
   for (const [id, icon, label] of tools) {
-    const span = full ? round(paint.width(label, 14)) + 51 : key;
+    const show = full || (id === 'council' && width >= 475);
+    const font = full ? 14 : 11;
+    const span = show ? round(paint.width(label, font)) + 48 : key;
     right -= span;
     const hot = button(paint, state, id, right, 0, span, height);
     metal(paint, right + 2, y, span - 4, high, 'plate', hot);
-    paint.image('icon-' + icon, right + (full ? 21 : key / 2), mid, 16, 16, hot ? GOLD : TEXT);
-    if (full) paint.text(label, right + 36, mid, 14, hot ? GOLD : TEXT);
+    paint.image('icon-' + icon, right + (show ? 21 : key / 2), mid, 16, 16, hot ? GOLD : TEXT);
+    if (show) paint.text(label, right + 36, mid, font, hot ? GOLD : TEXT);
   }
-  if (width >= 660) {
+  if (council && state.theater?.pledge) {
+    const who = state.theater.pledge,
+      font = small ? 12 : full ? 19 : 16;
+    paint.text(who.toUpperCase(), right, mid, font, holderColor(who), 'display', 'right');
+    right -= paint.width(who.toUpperCase(), font, 'display') + font;
+    emblem(paint, who, right, mid, font * 1.5);
+    right -= font;
+  } else if (!council && width >= 660 && (width >= 1100 || (!full && width >= 780) || !state.theater)) {
     const orbit = state.at ? state.at.name.toUpperCase() + ' ORBIT' : 'ORBIT UNKNOWN';
     const font = full ? 14 : 11;
     right -= inset;
@@ -81,7 +114,7 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
   }
   let left = inset;
   const span = small ? 72 : full ? 108 : 88;
-  const hot = button(paint, state, 'bridge', left, 0, span, height);
+  const hot = button(paint, state, council ? 'dir-close' : 'bridge', left, 0, span, height);
   const tint = hot ? '#c2fff4' : kit.resume;
   const edge = left + span;
   paint.rect(left, y, span - 6, high, tint);
@@ -89,7 +122,7 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
   paint.triangle([edge - 6, y + high], [edge - 6, y + high - 6], [edge, y + high - 6], tint);
   paint.image('icon-back', left + (small ? 13 : 18), mid, 14, 14, kit.resumeText);
   paint.text(
-    'BRIDGE',
+    council ? 'MAP' : 'BRIDGE',
     left + (small ? 24 : 30),
     mid,
     small ? 11 : full ? 15 : 13,
@@ -106,7 +139,7 @@ export function mast(paint: Paint, state: ChartState, width: number, height: num
     paint.rect(left, mid - 12, 1, 24, '#496378');
     left += inset;
   }
-  const title = 'GALAXY MAP';
+  const title = council ? 'WAR COUNCIL' : 'GALAXY MAP';
   const size = small ? 17 : round(clamp(width * 0.019, 19, 29));
   const labelWidth = Math.min(paint.width(title, size, 'display'), right - left - 9);
   const gap = right - left - labelWidth;

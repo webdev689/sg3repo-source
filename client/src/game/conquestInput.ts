@@ -1,5 +1,6 @@
 import { focusSite } from './conquestOrbit.ts';
 import { layout } from './conquestHud.ts';
+import { chooseProposal, councilKey, inspectProposal, launched } from './conquestBallot.ts';
 import { reportRow } from './conquestLog.ts';
 import {
   groundSite,
@@ -132,6 +133,8 @@ export class Navigation {
   }
   private open(modal: ChartState['modal']) {
     if (modal) this.savedScroll = this.state.scroll;
+    delete this.state.proposal;
+    if (modal === 'council') inspectProposal(this.state);
     Object.assign(this.state, {
       modal,
       hover: '',
@@ -161,6 +164,14 @@ export class Navigation {
     if (id === 'dir-close') {
       this.open('');
       state.scroll = this.savedScroll;
+      return;
+    }
+    if (state.modal === 'council') {
+      const region = [launched(state.theater), launched(state.theater, true)].find(
+        (place) => place && id === 'dir-order-' + place,
+      );
+      if (region) this.goTo(region);
+      else chooseProposal(state, id);
       return;
     }
     if (id === 'dir-find') {
@@ -294,6 +305,7 @@ export class Navigation {
       this.goTo(id.slice(6));
       return;
     }
+    if (id === 'council' && state.theater) this.open('council');
     if (id === 'war' && state.theater) this.open('war');
     if (id === 'index') this.open('worlds');
     if (id === 'legend') this.open('guide');
@@ -322,6 +334,12 @@ export class Navigation {
     }
     if (key === 'Escape') {
       this.activate(state.modal ? 'dir-close' : 'up');
+      return;
+    }
+    if (state.modal === 'council') {
+      const region = launched(state.theater, key.toLowerCase() === 'r');
+      if (region && ['r', 'f'].includes(key.toLowerCase())) this.goTo(region);
+      else councilKey(state, key);
       return;
     }
     if (key === 'PageDown' || key === 'PageUp') {
@@ -353,6 +371,7 @@ export class Navigation {
         state.level <= 1 ? 'open-system' : state.level === 2 ? passage(state) : groundSite(state) ? 'land' : 'return',
       m: 'index',
       f: 'war',
+      c: 'council',
       t: 'camera',
       home: 'center',
       '+': 'zoom-in',

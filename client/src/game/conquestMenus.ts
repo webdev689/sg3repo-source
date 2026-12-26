@@ -1,5 +1,6 @@
 // The directory and map key share the game's canvas and input regions.
 // Only the body scrolls. A clipped row cannot mask a fixed tool.
+import { COUNCIL_REFUGE } from '../../../shared/war/council.ts';
 import { type Paint, type ChartState, allegiance } from './conquestTypes.ts';
 
 import { border, kit, metal, heading as section } from './conquestSurface.ts';
@@ -11,7 +12,7 @@ import { holderColor } from './frontWords.ts';
 const { gold, muted, text: pale, line: edge } = kit;
 export function drawMenus(ui: Paint, state: ChartState, width: number, height: number): number {
   const { modal, world, data, hover } = state;
-  if (!modal || (modal === 'war' && !state.theater)) return 0;
+  if (!modal || modal === 'council' || (modal === 'war' && !state.theater)) return 0;
   const short = height < 470,
     narrow = width < 600;
   const maxima = { worlds: [790, 740], guide: [620, 630], war: [680, 640] } as const;
@@ -245,6 +246,27 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       cursor += 42;
     });
     if (told) {
+      cursor = heading('War Council', left, cursor, span);
+      cursor =
+        say(
+          'Support a target for your faction. Start a new mission on any active front for that faction. Play at least half the mission, complete the primary objective and extract, standing or carried.',
+        ) + 7;
+      cursor =
+        say(
+          'You can change your target until your vote counts. Each account gets one vote per UTC day across all commanders. The most popular eligible target takes the next attack. Ties favor the first listed.',
+        ) + 14;
+      cursor =
+        say(
+          'Skip defenders at their front limit. If all are busy, only the scheduled defender qualifies. The next eligible target with votes can take the order. If none qualify, it lapses.',
+        ) + 7;
+      cursor =
+        say(
+          'Orders expire after 48 hours. A newer vote takes priority. One older order can wait in reserve for another regular attack.',
+        ) + 14;
+      cursor =
+        say(
+          `The council cannot target a faction with ${COUNCIL_REFUGE} or fewer regions. Open a launched front with F, or R for the reserve.`,
+        ) + 7;
       cursor = heading('Lattice', left, cursor + 14, span);
       emblem(ui, 'Lattice', left + 17, cursor + 15, 26);
       cursor = say('The Lattice takes a region if nobody defends it, then spreads to the land beside it.', 44) + 17;
@@ -254,7 +276,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       ['Q  E', 'Turn the map'],
       ['T', 'Change the view'],
       ['M', 'Planets'],
-      ...(told ? [['F', 'War report'] as const] : []),
+      ...(told ? [['F', 'War report'] as const, ['C', 'War Council'] as const] : []),
       ['Enter', 'Open'],
       ['Esc', 'Back'],
       ['B', 'Bridge'],

@@ -10,7 +10,7 @@ import { frontsPanel, givesPanel, reportHeights } from './conquestReport.ts';
 import { standing } from './conquestWar.ts';
 import { holderColor } from './frontWords.ts';
 import { planetWords } from './planetWords.ts';
-import { GOLD, MUTED, TEXT, WHITE, clamp, layout, mast, toolbar, button } from './conquestBars.ts';
+import { GOLD, MUTED, TEXT, WHITE, clamp, layout, mast, toolbar, button, chartAction } from './conquestBars.ts';
 export { layout };
 
 const LINE = kit.line;
@@ -393,16 +393,9 @@ function footer(paint: Paint, state: ChartState, metrics: Metrics) {
               ? 'Warp to ' + state.world.name
               : 'Only your leader warps';
   const hot = button(paint, state, id, x, y, column, buttonHeight);
-  metal(paint, x, y, column, buttonHeight, refused ? 'socket' : 'action', hot && !refused);
   const size = tight ? 13 : small ? 14 : round(clamp(column * 0.047, 15, 20));
-  const mid = round(y + buttonHeight / 2);
-  const span = Math.min(column - 44, paint.width(title, size, 'signal'));
-  const start = x + (column - span) / 2 + 12;
-  const tint = refused ? MUTED : hot ? WHITE : kit.actionText;
   const icon = refused ? 'icon-lock' : back ? 'icon-back' : table ? 'icon-forward' : 'icon-target';
-  paint.image(icon, start - 18, mid, 16, 16, tint);
-  paint.text(title, start, mid + 1, size, '#021016', 'signal', 'left', span);
-  paint.text(title, start, mid, size, tint, 'signal', 'left', span);
+  chartAction(paint, { x, y, w: column, h: buttonHeight }, title, icon, size, hot, !!refused);
 }
 
 export function drawHud(paint: Paint, state: ChartState, width: number, height: number): void {

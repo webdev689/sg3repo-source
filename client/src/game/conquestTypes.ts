@@ -86,7 +86,9 @@ export interface ChartState {
   lon: number;
   lat: number;
   borders: boolean;
-  modal: '' | 'worlds' | 'guide' | 'war';
+  modal: '' | 'worlds' | 'guide' | 'war' | 'council';
+  /** The proposal under inspection, scoped to its faction and round. Never a landing site. */
+  proposal?: string;
   scroll: number;
   query: string;
   searchKeys?: boolean;

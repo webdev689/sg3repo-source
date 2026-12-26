@@ -9,6 +9,8 @@ import { drawHud, layout, briefScrollMax } from './conquestHud.ts';
 import { drawTable } from './conquestTable.ts';
 import { drawOrbit } from './conquestOrbit.ts';
 import { heading, kit, metal } from './conquestSurface.ts';
+import { councilNews } from './conquestBallot.ts';
+import { drawCouncil } from './conquestCouncil.ts';
 import { drawMenus } from './conquestMenus.ts';
 import { named } from './conquestLog.ts';
 import { barred, type Theater, tidings } from './conquestWar.ts';
@@ -68,7 +70,8 @@ export class Conquest {
    *  hear. */
   tell(theater: Theater | null, chosen: ChartState['chosen'] = null): readonly string[] {
     const { state } = this.navigation,
-      was = state.theater?.war;
+      previous = state.theater,
+      was = previous?.war;
     [state.theater, state.chosen] = [theater, chosen];
     if (!theater) return [];
     const { landing } = state,
@@ -77,6 +80,9 @@ export class Conquest {
           ? [`You can no longer land at ${landing.site}. Plan another mission.`]
           : [];
     if (lost.length) delete state.landing;
+    if (was === theater.war && previous?.pledge === theater.pledge && previous?.council === theater.council)
+      return lost;
+    lost.push(...councilNews(state, previous));
     if (!was || was === theater.war) return lost;
     return [...tidings(was, theater).map((news) => newsWords(news, named(state, news.place, ' on '))), ...lost];
   }
@@ -132,8 +138,13 @@ export class Conquest {
     const { navigation, paint } = this;
     const state = reduced ? { ...navigation.state, time: 2.25 } : navigation.state;
     const { width, height } = viewport(size);
-    const { stage } = layout(width, height);
+    const { stage, brief } = layout(width, height, state.modal === 'council');
     paint.begin(size, stage, state.yaw);
+    if (state.modal === 'council') {
+      navigation.scrollMax = 0;
+      drawCouncil(paint, state, width, height, stage, brief);
+      return;
+    }
     paint.clip(stage);
     if (state.level < 2) drawTable(paint, state, stage);
     else drawOrbit(paint, state, stage);

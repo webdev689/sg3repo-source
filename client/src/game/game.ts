@@ -152,7 +152,7 @@ export async function runGame(
       ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
       : null;
   const orbit = new OrbitShips(company && accounts, slot, realClock);
-  const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock) : null;
+  const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
   const squad =
     company && place.kind === 'online' && accounts
       ? new SquadLink(dialOnline(place.rooms, MISSION, accounts, slot), realClock, () => handed)
@@ -403,7 +403,17 @@ export async function runGame(
         const { planet } = (deck && company?.fly(deck.profile)) ?? deck?.profile ?? { planet: '' };
         if (deck) {
           galaxy.berth = { planet, guest: !!company?.guest };
-          galaxy.tell(war?.war ? { war: war.war, hour: war.hour, pledge: deck.profile.pledge } : null, missions.call);
+          galaxy.tell(
+            war?.war
+              ? {
+                  war: war.war,
+                  hour: war.hour,
+                  pledge: deck.profile.pledge,
+                  ...((shell.commanders.username !== null || shell.commanders.discord) && { council: war }),
+                }
+              : null,
+            missions.call,
+          );
         }
         // shortcut: the transmat's own sound, until the owner picks one for the warp.
         if (warp.frame(deck ? (company?.aboardOf ?? '') : null, planet, elapsed, shell.prefs.steady))

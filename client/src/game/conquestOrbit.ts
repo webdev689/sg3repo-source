@@ -116,6 +116,31 @@ function bracket(paint: Paint, x: number, y: number, radius: number, ink: string
     }
 }
 
+/** A still from the chart for the Council. The report draws just the proposal's pin and
+ *  has no orbit, projection to landing sites, mission selection or vessel controls. */
+export function targetPortrait(paint: Paint, state: ChartState, world: World, site: number, box: Bounds) {
+  const angle = focusSite(world, site),
+    point = world.regions[site]!;
+  const x = round(box.x + box.w / 2),
+    y = round(box.y + box.h / 2);
+  const radius = round(world.ring ? min(box.w * 0.25, box.h * 0.35) : min(box.w * 0.39, box.h * 0.44));
+  paint.planet(world, x, y, radius, angle.lon, angle.lat, state.time, site + 1, groundBits(state.theater, world.id));
+  const [across, down] = project(point, angle);
+  const left = round(x + radius * across),
+    mid = round(y + radius * down);
+  const half = radius < 90 ? 10 : 16;
+  bracket(paint, left, mid, half + 5, GOLD);
+  paint.rect(left - half, mid - half, half * 2, half * 2, '#071320f2');
+  emblem(paint, standing(state.theater, world.id)?.regions[site] ?? null, left, mid, half * 1.7);
+  if (radius >= 115) {
+    const size = min(18, round(radius * 0.108));
+    const wide = min(box.w - 18, paint.width(point.name, size) + 20);
+    const start = max(box.x + 9, min(box.x + box.w - wide - 9, left - wide / 2));
+    paint.rect(start, mid + 29, wide, size + 12, GOLD);
+    paint.text(point.name, start + wide / 2, mid + 35 + size / 2, size, '#201b18', 'signal', 'center', wide - 14);
+  }
+}
+
 function orbitLine(paint: Paint, x: number, y: number, planetX: number, planetY: number, ratio: number): void {
   const tilt = -0.14,
     deltaX = planetX - x,

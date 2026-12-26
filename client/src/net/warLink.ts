@@ -5,29 +5,57 @@ import type { Clock } from '../../../shared/rooms/clock.ts';
 import { hasGround, REGIONS } from '../../../shared/war/galaxy.ts';
 import type { War } from '../../../shared/war/war.ts';
 import type { AccountLink } from './accounts.ts';
+import { type Ballot, councilReply } from './councilReply.ts';
 
 const ASKS_MS = 60_000;
 
 /** The war, all but which missions it has counted, which no page is told. */
-export type Reported = Omit<War, 'counted'>;
+export type Reported = Omit<War, 'counted'> & { readonly ballot?: Ballot };
+type Accounts = Pick<AccountLink, 'war'> & Partial<Pick<AccountLink, 'council' | 'revision'>>;
+
+export interface CouncilActions {
+  readonly busy: boolean;
+  readonly error?: string;
+  readonly back: (opened: number, region: string) => void;
+}
 
 /** The accounts' answer as a war, or null for what is none: a page older or newer than they are shows no war rather
  *  than half of one. */
 export function warOf(body: Readonly<Record<string, unknown>>): Reported | null {
   const { hour, held, fronts, rests, news, vigor } = body as Partial<Record<keyof War, unknown>>;
-  if (typeof hour !== 'number' || typeof held !== 'string' || held.length !== REGIONS.length) return null;
-  if (!Array.isArray(fronts) || !Array.isArray(news) || typeof rests !== 'object' || typeof vigor !== 'number')
+  if (
+    typeof hour !== 'number' ||
+    !Number.isSafeInteger(hour) ||
+    typeof held !== 'string' ||
+    held.length !== REGIONS.length
+  )
+    return null;
+  if (
+    !Array.isArray(fronts) ||
+    !Array.isArray(news) ||
+    !rests ||
+    typeof rests !== 'object' ||
+    typeof vigor !== 'number'
+  )
     return null;
   const known = (fronts as { region?: unknown; bar?: unknown }[]).every(
-    ({ region, bar }) => typeof region === 'string' && hasGround(region) && typeof bar === 'number',
+    (front) => front && typeof front.region === 'string' && hasGround(front.region) && typeof front.bar === 'number',
   );
-  return known ? (body as unknown as Reported) : null;
+  if (!known) return null;
+  const { recent, struck, axis } = body;
+  return { hour, held, fronts, rests, news, vigor, recent, struck, axis, ...councilReply(body, hour) } as Reported;
 }
 
-export class WarLink {
+export class WarLink implements CouncilActions {
   /** As last heard, kept while the player is off the deck; null before that. */
-  war: Reported | null = null;
-  private readonly accounts: Pick<AccountLink, 'war'>;
+  private last: Reported | null = null;
+  private readonly accounts: Accounts;
+  private readonly slot: () => number;
+  private revision: number | undefined;
+  private request = 0;
+  private uncertain: { opened: number; region: string } | null = null;
+  busy = false;
+  error?: string;
   private readonly clock: Clock;
   private readonly today: () => number;
   private askedAt = -Infinity;
@@ -35,8 +63,24 @@ export class WarLink {
    *  in the hour it names. */
   private agree: readonly [least: number, most: number] = [-Infinity, Infinity];
 
-  constructor(accounts: Pick<AccountLink, 'war'>, clock: Clock, today = Date.now) {
-    [this.accounts, this.clock, this.today] = [accounts, clock, today];
+  constructor(accounts: Accounts, clock: Clock, today = Date.now, slot: () => number = () => 0) {
+    [this.accounts, this.clock, this.today, this.slot] = [accounts, clock, today, slot];
+    this.revision = accounts.revision;
+  }
+
+  /** Account switches invalidate both a private vote on screen and any replies on their way back. */
+  get war(): Reported | null {
+    if (this.revision !== this.accounts.revision) {
+      this.revision = this.accounts.revision;
+      this.request++;
+      this.last = null;
+      this.busy = false;
+      this.uncertain = null;
+      delete this.error;
+      this.agree = [-Infinity, Infinity];
+      this.stale();
+    }
+    return this.last;
   }
 
   /** The hour it is by the war's own clock, with the part of it gone, for what is left of a front. It is the day's
@@ -56,21 +100,82 @@ export class WarLink {
     this.askedAt = -Infinity;
   }
 
+  private hear(heard: Reported, now: unknown): void {
+    const attempt = this.uncertain;
+    if (
+      attempt &&
+      (heard.ballot?.counted ||
+        !Object.values(heard.councils ?? {}).some((round) => round.opened === attempt.opened) ||
+        (heard.ballot?.opened === attempt.opened && heard.ballot.region === attempt.region))
+    ) {
+      delete this.error;
+      this.uncertain = null;
+    }
+    this.last = heard;
+    if (typeof now === 'number' && Math.floor(now / 3_600_000) === heard.hour) {
+      const shift = (now - this.today()) / 3_600_000;
+      this.agree = [shift, shift];
+      return;
+    }
+    const least = heard.hour - this.today() / 3_600_000,
+      both = [Math.max(least, this.agree[0]), Math.min(least + 1, this.agree[1])] as const;
+    // None agrees with them all once the clock has been set, or an answer has come late: the newest is right.
+    this.agree = both[0] <= both[1] ? both : [least, least + 1];
+  }
+
+  /** No optimistic vote or automatic retry. A lost acknowledgement is reconciled by reading our own ballot. */
+  back(opened: number, region: string): void {
+    const war = this.war;
+    if (
+      this.busy ||
+      !this.accounts.council ||
+      !war?.councils ||
+      war.ballot?.counted ||
+      !Object.values(war.councils).some(
+        (round) => round.opened === opened && round.choices.some((proposal) => proposal.region === region),
+      )
+    )
+      return;
+    const request = ++this.request;
+    this.busy = true;
+    this.uncertain = null;
+    delete this.error;
+    void this.accounts
+      .council(this.slot(), opened, region)
+      .catch(() => null)
+      .then((answer) => {
+        if (this.revision !== this.accounts.revision || request !== this.request) return;
+        this.busy = false;
+        const heard = answer && typeof answer !== 'string' && warOf(answer);
+        if (
+          answer &&
+          typeof answer !== 'string' &&
+          heard &&
+          heard.ballot?.opened === opened &&
+          heard.ballot.region === region
+        ) {
+          this.hear(heard, answer['now']);
+          return;
+        }
+        this.uncertain = { opened, region };
+        this.error = typeof answer === 'string' ? answer : 'Choice unconfirmed, check the council again.';
+        this.stale();
+      });
+  }
+
   /** Each frame, with whether the player is on the deck. */
   frame(onDeck: boolean): void {
     const now = this.clock.now();
-    if (!onDeck || now - this.askedAt < ASKS_MS) return;
+    if (this.revision !== this.accounts.revision) void this.war;
+    if (!onDeck || this.busy || now - this.askedAt < ASKS_MS) return;
     this.askedAt = now;
+    const request = ++this.request;
     this.accounts.war().then(
       (body) => {
-        const heard = body && warOf(body);
-        // One asked for since is the news.
-        if (!heard || this.askedAt !== now) return;
-        this.war = heard;
-        const least = heard.hour - this.today() / 3_600_000,
-          both = [Math.max(least, this.agree[0]), Math.min(least + 1, this.agree[1])] as const;
-        // None agrees with them all once the clock has been set, or an answer has come late: the newest is right.
-        this.agree = both[0] <= both[1] ? both : [least, least + 1];
+        if (!body || this.revision !== this.accounts.revision || request !== this.request || this.askedAt !== now)
+          return;
+        const heard = warOf(body);
+        if (heard) this.hear(heard, body['now']);
       },
       // One that fails is asked again in a minute, and the map stays as it was.
       () => undefined,

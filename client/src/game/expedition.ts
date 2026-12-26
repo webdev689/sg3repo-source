@@ -10,6 +10,7 @@ import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
 import { type Rally, siteAt, type Start } from '../../../shared/rooms/rally.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
+import { available } from '../../../shared/war/council.ts';
 import { loadArmies } from '../mission/hostiles/armies.ts';
 import { loadMotors } from '../mission/vehicles/motorPool.ts';
 import type { ConquestGround } from '../mission/operations/conquestGround.ts';
@@ -215,7 +216,31 @@ export class Expedition {
     const { squad, war, platform } = this.parts,
       { told = null, start = null } = squad?.rally ?? {};
     // Each room numbers its own missions, and draws a seed for each.
-    if (this.mission && start && start.seed !== this.flown?.seed) [this.flown, this.counted] = [start, false];
+    if (this.mission && start && start.seed !== this.flown?.seed) {
+      [this.flown, this.counted] = [start, false];
+      const rally = squad?.rally,
+        report = war?.war,
+        mine = report?.ballot;
+      // Only our own order, even aboard another commander's vessel. A reminder never awards a vote.
+      if (
+        start.planned.cause &&
+        rally &&
+        !told &&
+        war &&
+        report &&
+        mine &&
+        !mine.counted &&
+        rally.commanders.find((commander) => commander.player === rally.player)?.pledge === mine.faction
+      ) {
+        const round = report.councils?.[mine.faction],
+          option = round?.choices.find((choice) => choice.region === mine.region);
+        if (round && war.hour < round.ends && option && available(report, mine.faction, option))
+          platform.menus({
+            kind: 'news',
+            text: `War Council / ${siteAt(mine.region).site}. Complete the primary and extract to count your vote.`,
+          });
+      }
+    }
     if (!told || this.counted || told.number !== this.flown?.number) return;
     const { cause } = this.flown.planned;
     this.counted = true;
