@@ -94,3 +94,9 @@ A planet's sounds are fetched only as a mission there begins: the sheet's `on` s
 `client/src/music/*.test.ts` hold the music to its rules: every note in the key, no chord on a false fifth, no part said
 twice, no held notes that rub, a quiet as full as the soundtrack's, and each layer as loud as it is meant to be. The
 sound bench plays a whole mission on one planet of each ground ([[Changing a Sound]]).
+
+## Limits
+
+- The owner has heard the air, and had its static taken out ([[A Planet's Air Has No Static]]). No one has said how the
+  softer rain, the fuller music and a mission's own sounds are in play: they are measured, and were played by the game
+  in a local browser.

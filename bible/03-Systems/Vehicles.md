@@ -91,3 +91,4 @@ drives are in [[Called Vehicles]].
 - In [[Conquest]] the gunner sets its pace and the lane steers it. Only one that was called down is steered.
 - Recruits cannot fall, and nobody rides beside the gunner of one that was not called down.
 - A vehicle does not follow the routes that soldiers walk ([[Adaptive Navigation]]).
+- How the Repair Tool goes on a mission's vehicle with a real pad or on a real phone, no one has said.

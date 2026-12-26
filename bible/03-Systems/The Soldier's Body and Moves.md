@@ -4,9 +4,14 @@ status: live
 code:
   - crates/rules/src/recovery.rs
   - crates/mission/src/second_wind.rs
+  - crates/mission/src/squad/aid.rs
+  - crates/mission/src/traversal.rs
   - client/src/mission/recovery.ts
   - client/src/mission/crew/rescueCarry.ts
   - client/src/mission/scene/perspective.ts
+  - client/src/mission/scene/boostGauge.ts
+  - client/src/mission/scene/squadWorld.ts
+  - client/src/mission/arms/jump.ts
 ---
 # The Soldier's Body and Moves
 
@@ -76,3 +81,12 @@ How a soldier moves, is seen and gets health back, and how one soldier lifts, ca
   Husk and Skitterling walks follow the actual path, with a short pause before returning to idle.
   Attacks, wounds, deaths and scripted entrances keep their authored timing. In Sol Court a
   resident starts talking on interaction and the body and shadow use the same frame and facing.
+
+## Limits
+
+- The scripted pilot finishes the campaign with no health coming back but by Second Wind. How hard that is for a person,
+  no one has said.
+- The jump and the Boost Pack that leave on the press, and the Bulwark's jump cue timed to them, are tested offline. The
+  Boost gauge was tried in a local browser with a touch screen imitated. How it goes with a controller or online, no one
+  has said.
+- Hale's carry from outside is tested offline, and was drawn in a browser outside the game.

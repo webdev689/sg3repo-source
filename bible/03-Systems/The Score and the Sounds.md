@@ -6,10 +6,15 @@ code:
   - client/src/page/scoreTables.ts
   - client/src/page/scoreMixer.ts
   - client/src/page/audioBank.ts
+  - client/src/page/passage.ts
+  - client/src/page/musicChange.ts
+  - client/src/page/soundMeasure.ts
   - client/src/page/sound.ts
   - client/src/page/panelSound.ts
   - client/src/page/placedSound.ts
   - client/src/page/contactSound.ts
+  - client/src/page/rescueFoley.ts
+  - client/src/page/surveySound.ts
   - client/src/page/homeScore.ts
   - client/src/platform/soundSheet.ts
   - client/src/platform/sounds.json
@@ -17,13 +22,16 @@ code:
   - client/src/game/momentTrack.ts
   - client/src/game/fallTrack.ts
   - client/src/game/earTrack.ts
+  - client/src/game/surveyTrack.ts
   - client/src/game/speechTrack.ts
   - client/src/page/blurb.ts
   - client/src/page/dialogueEffects.ts
   - client/src/platform/directions.ts
   - client/src/speech/delivery.ts
   - client/src/speech/nameVoice.ts
+  - client/src/speech/speechWorker.ts
   - tools/stargrim/derive_vessel.py
+  - tools/stargrim/derive_album.py
 ---
 # The Score and the Sounds
 
@@ -108,3 +116,13 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   fails.
 - **The commander says the recruit’s callsign** by radio and aboard ship, made with the line from English spelling
   (`speech/nameVoice.ts`); one with no Latin letter or digit is said as Four.
+
+## Limits
+
+- The owner has played with the levelled effects, the first recordings and the first album's music in
+  ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]],
+  [[The Intro's Music and Its Fights Turn Into Each Other]]), and picked the later recordings by ear on the sound board.
+- Measured and tested offline, with no word yet of how they are in play: the later recordings, the vessel's theme, the
+  flight over Raum, the enemies' steps, the heartbeat, the close rounds, the Bulwark's roar from where it stands, and
+  Sol Court's and the menus' sounds. Hale's breathing was heard as a clip.
+- The takes a Freesound pick replaces stay in the art's table on purpose, so that a dropped pick falls back.

@@ -131,3 +131,8 @@ Run `cargo run --release -p mission --example navigation -- ../Stargrim-Navigati
 The standalone survey replays the Rust fields for four areas and six profiles. Set `STARGRIM_REFERENCE` to the
 staged art root for the approved fonts and logo. The probes follow independent routes. They do not simulate combat.
 The fire and lockdown zones are test inputs. The breach, bridge and orbital strike use mission geometry.
+
+## Limits
+
+- `navigation/planning.rs` and `navigation/polygons.rs`, which ChatGPT made with the rest, serve only the survey and the
+  tests. They stay on purpose.

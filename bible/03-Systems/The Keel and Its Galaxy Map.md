@@ -60,3 +60,8 @@ What a commander can use aboard is in [[The Vessel's Stations]].
   vessel is: over another, the action warps there
   ([[A Vessel Warps to a Planet Before It Can Be Used]]). Who holds what, the fronts and the Lattice come from the
   accounts ([[The War]]). The chart contains no local war simulation or fabricated results.
+
+## Limits
+
+- **Two known faults**: a gun's buff tiles show at the chart and in Sol Court but open nothing there, and a key held
+  while the chart closes is heard only once it is pressed again.

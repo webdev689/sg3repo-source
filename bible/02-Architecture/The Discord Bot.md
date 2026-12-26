@@ -100,3 +100,10 @@ and the server layout, each in `modules/` and named in `registry.ts`.
 - The faction roles need the bot's Manage Roles, its own role above the four, and the Server Members intent.
 - Public Bot must be off on the bot's page in the Discord Developer Portal: while it is on, anyone can add the bot to
   their server and upload to it.
+
+## Limits
+
+- The faction roles were tried with a stand-in for Discord. A raid on the server and a real outage of Discord are tested
+  offline only.
+- The panel counts sign-in starts in each of Cloudflare's isolates, not across them (`server/bot/auth.ts`). It stays so
+  on purpose until starts flood it.

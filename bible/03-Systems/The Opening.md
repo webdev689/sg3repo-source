@@ -68,3 +68,6 @@ commander ([[The Commander Slots]]).
   notice; so does a film with no first frame after a minute.
 - On a slow connection the score joins late: about 10 seconds into the film at 10 Mbit/s, measured offline.
 - The kit plays in browsers with VP9 and Ogg Vorbis, such as Firefox and Chrome. Safari on a phone is not yet checked.
+- **An open fault**: the owner saw the film not play on the live site. No session has seen that there, nor watched the
+  film on a real graphics card, and the cause is not known. The game starts without a film whose frames cannot be drawn,
+  tested offline; that is one possible cause, not proven to be the owner's.

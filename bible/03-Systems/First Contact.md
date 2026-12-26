@@ -97,6 +97,8 @@ hole in the torn roof.
 **The body on Triage's far table** lies whole and still along it, its head on the pillow and its blood flat on the top.
 It is set in the room like the table, so it never turns with the pilot as a sprite would, and hangs over no edge.
 
+**The mission's dialogue** is the owner's own and does not branch: every player hears the same lines in the same order.
+
 **The lines** of `passageDialogue.ts` are each said once, on the way in, as the player passes what they are about. Each
 is over before the next is due even at a sprint, so none covers a call about the hatch, the breakers or the recorders.
 
@@ -171,3 +173,11 @@ and the handprint on the isolation glass.
 When changing a turn, walk both directions and check ground contacts, airborne hits, pursuit,
 blast occlusion, wrist routes, saves and all four starter replays. Recheck the room and
 WebAssembly campaign fingerprint before using [[The Hollow Orbit's Parts]] in a build.
+
+## Limits
+
+- The owner has played the wreck and Raum's flats ([[The Intro's Music and Its Fights Turn Into Each Other]]). No one
+  has said yet how these go for a person: the intake's blast, its weapon wall and the Flicker, and finding the hatch and
+  the west seal with no labels or HUD prompts ([[Breakables Use Visual Cues]]).
+- The long walks were looked at on a software GPU. How they are on a real graphics card or on a phone, no one has said.
+  The body on Triage's table was drawn in a browser outside the game.

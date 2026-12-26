@@ -87,3 +87,6 @@ The crew's file keeps the last 12 missions in full, and only the totals of those
   loses anyone.
 - A Starfarer off duty stays in the squad behind those who are fit, and cannot be put on a pad (`muster.ts`). Once
   they are back they can be, with the briefing still open: its page and the room each judge it as time goes by.
+- A weapon brought home from a mission's case: the rules, the room, the accounts and the console are each tested offline
+  with the next one's own words, and the game's code drew the case on a software GPU. No one has said yet that they
+  brought one home in play.

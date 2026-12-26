@@ -186,3 +186,5 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 - A player with no Discord linked who forgets their password has no way back: the accounts keep no email. Discord, once
   linked, cannot be unlinked but by deleting the account.
 - The page goes to Discord with a full load, so a mission resumes at its last checkpoint.
+- Discord sign-in was tried with a stand-in for Discord, and a real outage of the accounts only in the tests and a local
+  browser.
