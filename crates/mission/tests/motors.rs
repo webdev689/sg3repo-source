@@ -4,9 +4,9 @@ mod common;
 use common::deployed::{LEVEL, at, creature, deployed, state, wait};
 use common::{IDLE, Rig};
 use mission::json::Value;
-use mission::ordnance::{MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER};
+use mission::ordnance::{FLAMETHROWER, Landed, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER};
 use mission::parts::Ordnance;
-use mission::tables::Kind;
+use mission::tables::{Gun, Kind};
 use mission::vehicle::{Frame, Vehicle};
 use mission::{Act, Command, Held};
 
@@ -304,4 +304,51 @@ fn it_faces_along_the_throw_and_lands_where_it_was_last_shown_clear_of_its_calle
         assert!(libm::hypot(east, north) > 6.4, "it came down on its caller: {east} {north}");
         assert!((car.yaw - libm::atan2(east, north)).abs() < 0.01, "it faces {}", car.yaw);
     }
+}
+
+#[test]
+fn a_flamethrower_goes_out_and_a_press_is_forgotten_as_its_owner_gets_in() {
+    let fire = Held { fire: true, ..IDLE };
+    let press = |rig: &Rig| state(rig).get("heavy").and_then(|heavy| heavy.get("press")).and_then(Value::number);
+    for key in [false, true] {
+        let mut rig = deployed(&[], [PANTHER, FLAMETHROWER, 3, 4]);
+        assert!(call(&mut rig, PANTHER));
+        wait(&mut rig, 6.);
+        let born = rig.run.t - 3.;
+        let at = [rig.run.player.x, rig.run.player.z];
+        rig.run.works.landed.push(Landed { piece: FLAMETHROWER, rank: 1, at, born });
+        rig.command(Command::Use);
+        wait(&mut rig, 1.);
+        let car = car(&rig);
+        (rig.run.player.x, rig.run.player.z) = (car.x - car.frame.size()[0] - 1., car.z);
+        hold(&mut rig, fire, 1.);
+        assert!(press(&rig).is_some_and(|press| press > 0.9), "it burns");
+        if key {
+            rig.command(Command::SeatGun);
+        } else {
+            hold(&mut rig, Held { interact: true, ..fire }, 0.6);
+        }
+        wait(&mut rig, 1.);
+        assert!(state(&rig).get("ride").is_some());
+        assert_eq!((press(&rig), rig.log.count("flameStop")), (Some(0.), 1), "by the key: {key}");
+    }
+}
+
+#[test]
+fn a_press_still_owed_out_of_a_sprint_is_forgotten_in_the_seat() {
+    let mut rig = delivered(PANTHER);
+    let car = car(&rig);
+    (rig.run.player.x, rig.run.player.z) = (car.x - car.frame.size()[0] - 1., car.z + 3.);
+    rig.run.gun = Some(Gun::Dorset);
+    rig.run.ammo.push((Gun::Dorset, 20));
+    hold(&mut rig, Held { sprint: true, ..AHEAD }, 0.5);
+    rig.tick(FIRE);
+    let owed = state(&rig).get("soldier").and_then(|soldier| soldier.get("owed").cloned());
+    assert_eq!((owed, rig.run.rounds(Gun::Dorset)), (Some(Value::Bool(true)), Some(20)));
+    rig.command(Command::SeatGun);
+    wait(&mut rig, 1.);
+    rig.command(Command::SeatGun);
+    assert!(state(&rig).get("ride").is_none());
+    wait(&mut rig, 1.);
+    assert_eq!(rig.run.rounds(Gun::Dorset), Some(20), "a round nobody asked for");
 }

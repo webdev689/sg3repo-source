@@ -177,6 +177,8 @@ impl Run {
         self.cancel_burst();
         self.patch = None;
         self.put_by();
+        self.douse();
+        self.service.owed = false;
         self.pose(Action::Idle);
         (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
         let view = View { heading: car.yaw, looked: -1., ..View::default() };

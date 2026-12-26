@@ -143,6 +143,7 @@ impl Run {
         }
         // A gunner's trigger is the vehicle's.
         if self.gunner.is_some() {
+            self.tend_well(dt);
             return true;
         }
         self.advance_blade(held);

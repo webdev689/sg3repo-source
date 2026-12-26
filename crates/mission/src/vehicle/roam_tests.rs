@@ -8,8 +8,10 @@ use crate::land::Land;
 use crate::land::ground::{self, Ground as Course, Solid};
 use crate::maths::{angle, hypot, max};
 use crate::run::Run;
+use crate::stage::Stage;
+use crate::tables::Kind;
 use crate::tick::DT;
-use crate::{Options, Profile};
+use crate::{Input, Options, Profile};
 
 const AHEAD: Controls = Controls { throttle: 1., steer: 0., brake: false };
 const BRAKE: Controls = Controls { throttle: 0., steer: 0., brake: true };
@@ -259,6 +261,27 @@ fn what_comes_from_orbit_finds_an_enemys_vehicle() {
         let hp = run.vehicle(id).expect("it lies there").hp;
         assert!(if wreck { hp == 0. } else { hp < 300. }, "{piece}: {hp}");
     }
+}
+
+
+#[test]
+fn a_gravity_well_draws_in_and_closes_though_its_owner_has_got_in() {
+    let mut run = flat(&[]);
+    run.stage = Stage { play: true, combat: true, outside: true, field_support: true, mission: 1, ..Stage::default() };
+    run.land.as_mut().expect("land").lead(0., -100., 2.);
+    let mut mine = Vehicle::new(8, Frame::Panther, None, [2., 0., 24.], 0.);
+    mine.roam = Some(Roam::new(Arms::Roof, 0));
+    mine.rest(&Ground::about(&run, &mine));
+    run.vehicles.push(mine);
+    run.take_gun(8);
+    let foe = run.spawn(Kind::Husk, 4., -10., 0.);
+    run.host[foe].t = 1.;
+    run.open_well(0., -10.);
+    for _ in 0..150 {
+        run.tick(&Input::default());
+    }
+    assert!(run.gunner.is_some() && run.well.is_none(), "it never closes");
+    assert!(run.host[foe].hp < run.host[foe].full, "it never bit");
 }
 
 #[test]
