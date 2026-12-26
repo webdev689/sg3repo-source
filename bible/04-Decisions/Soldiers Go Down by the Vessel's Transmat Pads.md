@@ -21,11 +21,14 @@ soldier in a full squad. Asked whether soldiers should go down by those instead 
   not used.
 - The Conquest build is there to take from for the missions, but not all of it.
 
+## Settled since
+
+How vehicles arrive: [[Vehicles Come Down From Orbit as the Meerkat Does]]. Supplies come down by beacon
+([[The Hollow Orbit's Parts]]).
+
 ## Not settled
 
 - Which of Conquest's screens and controls stay out.
-- How vehicles arrive. Supplies already come down by beacon
-  ([[The Hollow Orbit's Parts]]).
 
 ## Claude's calls
 
@@ -35,7 +38,7 @@ Each is in the game, and the owner's to change.
 | --- | --- | --- |
 | The trip down and back | The game's own transmat scan | It is what a commander already sees between Sol Court and the vessel |
 | Where missions are picked | A planet, one of its regions, then open country or a walled place | It is the order Conquest and the [[Game Design]] both use |
-| Left out for now | Who holds a region | Nothing in a mission would answer to it |
+| Left out to begin with | Who holds a region. Since in the game: [[The War]] | Nothing in a mission answered to it then |
 
 The screens before the trip were made again after this:
 [[Readying for a Mission Follows Helldivers 2, in Stargrim's Style]]. The pads open only once a mission is locked in:

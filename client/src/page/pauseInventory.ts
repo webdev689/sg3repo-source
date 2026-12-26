@@ -41,16 +41,14 @@ export function firearmArt(gun: Pick<GunCarried, 'icon' | 'foundry'>): string {
   return `<i class="pGun" style="--row:${(gun.icon * 100) / 16}%"></i>`;
 }
 
-function firearm(gun: GunCarried | null, support: boolean, canOperate: boolean): Item {
-  const label = support ? 'Support' : 'Primary';
-  const id = label;
+function firearm(gun: GunCarried | null, canOperate: boolean): Item {
+  const place = { id: 'Primary', label: 'Primary' };
   if (!gun)
     return {
-      id,
-      label,
-      name: support ? 'Gatling' : 'Weapon',
+      ...place,
+      name: 'Weapon',
       art: symbol(8),
-      detail: support ? 'Call in the Gatling before entering the vault.' : 'Find a weapon in the wreck.',
+      detail: 'Find a weapon in the wreck.',
       available: false,
     };
   const action = !canOperate
@@ -59,13 +57,10 @@ function firearm(gun: GunCarried | null, support: boolean, canOperate: boolean):
       ? gun.ammo < gun.mag && gun.action !== 'reload'
         ? 'reload'
         : undefined
-      : support
-        ? 'secondary'
-        : 'primary';
+      : 'primary';
   const state = gun.active ? (gun.action === 'reload' ? 'Reloading' : 'In hand') : 'Stowed';
   return {
-    id,
-    label,
+    ...place,
     name: gun.name,
     gun,
     ...(gun.active && gun.effects && { effects: gun.effects }),
@@ -146,8 +141,7 @@ export const slotArt = (kind: ItemArt) => `<i class="pLoot" aria-hidden="true">$
 export function packItems(run: Paused): Item[] {
   if (pauseContext(run) !== 'deployment') return [];
   const items: Item[] = [
-    firearm(run.primary, false, run.canOperate),
-    firearm(run.support, true, run.canOperate),
+    firearm(run.primary, run.canOperate),
     {
       ...fieldFrag,
       label: 'Throw',
@@ -172,7 +166,6 @@ export function packItems(run: Paused): Item[] {
     items[0]!.name = plainText(order).replaceAll('"', '&quot;');
     items[0]!.art = symbol(8);
     items[0]!.detail = plainText(hint ? action + ' ' + hint : action);
-    items[1]!.name = 'Support';
     return items;
   }
   if (run.haul) items.push(...recovered(run.haul.field, false));

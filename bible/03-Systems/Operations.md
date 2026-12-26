@@ -315,8 +315,8 @@ enemies killed in a typical one.
 ([[The Shared Mission]]).
 
 **Known limits.** A squadmate never throws a frag, and one nobody plays spends no stamina, so those traits do nothing
-for them. The camera's clearance and the Bulwark's effects still take the ground for level, as the opening's is. The
-riflemen keep to the opening's rooms. A job at a nest has no name of its own.
+for them. The camera's clearance and the Bulwark's effects still take the ground for level, as the opening's is. A job
+at a nest has no name of its own.
 
 ## How it is drawn
 
@@ -342,7 +342,6 @@ riflemen keep to the opening's rooms. A job at a nest has no name of its own.
 - Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Buildings have no insides, but for the receiving bay.
-- A vehicle ([[Vehicles]]) keeps to a lane laid for it, which only [[Conquest]] has.
 
 ## Where the city's ideas come from
 

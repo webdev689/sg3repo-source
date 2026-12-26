@@ -35,8 +35,10 @@ status: in force
 - **The vessel's modules** are built out from the prototype, and the hangar shows the vehicles the commander really has.
 - Only a few pieces of ordnance are complete.
 
-What it leaves open is in [[What the Vessel Unlocks and Upgrades]]. Aboard their leader's vessel, a Company's members
-use both for their own things: [[A Company's Members Use Their Own Things Aboard the Leader's Vessel]].
+What the modules open and what everything costs is in [[The Vessel's Stations]], and what each rank of ordnance gives in
+[[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]. Aboard their leader's vessel, a
+Company's members use both for their own things:
+[[A Company's Members Use Their Own Things Aboard the Leader's Vessel]].
 
 ## Claude's calls
 

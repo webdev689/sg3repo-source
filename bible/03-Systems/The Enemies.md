@@ -116,8 +116,12 @@ and `MISSION_CREDITS` in `loot/roll.rs`.
 
 - No enemy comes as an Elite.
 - A shot's warning is seen and not heard, but for the sounds each gun already made.
-- Measured offline with 110 soldiers up: the rules take 0.15 ms a tick and the state is 88 KB. Unpacked, the soldiers
-  and their falls take about 97 MB of the page's memory, which no phone has been tried with.
+- Measured offline with 110 soldiers up: the rules take 0.15 ms a tick and the state is 88 KB.
+- Unpacked, Dorset's soldiers and their falls take about 97 MB of the page's memory, and another faction's 49 to 56.
+  Dorset's are always kept, as they stand in for an army still loading. A [[Conquest]] loads the two armies that fight
+  in it as it is planned, and each landing lets go of any other (`armies.ts`). So one under way takes 206 MB at most,
+  and while one is planned all four armies can be held, about 255 MB, until the squad lands. No phone has been tried
+  with either.
 - Measured offline with a scripted shooter who strafes in the open and never takes cover, 24 fights each on the normal
   difficulty: a poor shot lives through the relays' guard in 20 and an average or good one in all, and at least 23
   live through the Siege. With the 68 soldiers of before, all did.

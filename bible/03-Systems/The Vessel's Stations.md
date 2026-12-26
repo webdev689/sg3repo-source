@@ -188,15 +188,9 @@ the commander's currencies stay along the top.
 
 ## Limits
 
-- The weapon handed over at the console is kept, but a mission does not issue it yet: the room does not read the crew's
-  gear.
-- Nothing earns mastery until missions pay, as the intro teaches no gun
-  ([[Commander Mastery and Levels Grow With Each Mission]]).
 - Armor and helmets do not exist in the game yet, and there is one kind of throwable, so only weapons and utilities are
   chosen.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
-- Nothing pays Alloy until missions are in the game ([[Alloy Is Found Only on Missions, by Hand]]), so only a commander
-  who already has some can buy.
 - The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The
   schematic's outline is the upgraded one too, and the bridge's own room looks the same either way.

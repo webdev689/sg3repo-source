@@ -188,7 +188,6 @@ with the Honorblade.
 
 ## Limits
 
-- Not yet tried: two players in one room, the production bucket, a real device.
 - The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` on the `sg3-handoff-1` release
   ([[Checking the Stargrim Builds]]), and `Stargrim-Long-Gun-Hands-R1.zip` where the owner uploaded it, attached to
   that release's description: `ELSEWHERE` in `intake.py` names the address.
