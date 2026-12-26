@@ -31,6 +31,8 @@ const KNOWN = [
   'feel',
   'starts',
   'span',
+  'guardAngles',
+  'longAngles',
   'thumb',
   'mounts',
   'mag',
@@ -140,7 +142,7 @@ async function build(name) {
     }
     form(t, ink, o.ortho ? { up: 5, top: 1.9, lines: 1 } : { ...LIT, as: o.as });
     if (rest && detail) detail(t, ink);
-    if (!rest && !o.ortho && calm) calm(t, ink);
+    if (!rest && !o.ortho && calm) calm(t, ink, o.name);
     if (o.ortho) {
       t.tidy();
       (sides[id] ??= [])[o.side] = t.rows().map((q, i) => (i % 192 < 128 && i < 192 * 56 ? q : 0));
@@ -152,9 +154,18 @@ async function build(name) {
   };
   for (const rail of gun.pistol ? [0] : [0, 1])
     jobs.push({
-      src: [P(dir + 'solid.glsl')],
+      src: aimed.sources(gun, dir + 'solid.glsl').map(P),
       define: { RAIL: rail, MOVED: 1 },
-      poses: [still, ...moved.map((s) => ({ ...s, lift: poses[s.name].lift })), ...side],
+      poses: [
+        still,
+        ...moved.map((s) => ({
+          ...s,
+          lift: poses[s.name].lift,
+          // A hinged upper can swing outside the normal march bounds.
+          box: s.pull && gun.moves?.bounds ? gun.moves.bounds : s.box,
+        })),
+        ...side,
+      ],
       done: finish(rail ? 'rail' : 'iron', rail ? null : gun.glass, gun.ink, gun.moves?.ink),
     });
   for (const id in PARTS) {
@@ -170,7 +181,12 @@ async function build(name) {
         jobs.push({
           define,
           src: [P(part?.file || f + '.glsl')],
-          poses: poses.map((s) => on(s, gun.pump && id === 'long' && s.pull ? [m[0], m[1], m[2] - s.pull] : m)),
+          poses: poses.map((s) => {
+            // The upper carries its fittings through the break. The optic and handguard stay on the frame.
+            if (gun.moves?.fore && s.pull && (at === 'muzzle' || at === 'light'))
+              return on({ ...s, ...carried(s, gun.moves.fore(s.pull)) }, m);
+            return on(s, gun.pump && id === 'long' && s.pull ? [m[0], m[1], m[2] - s.pull] : m);
+          }),
           done: finish(id, part ? part.ready : GLASS[id]),
         });
   }
@@ -202,7 +218,7 @@ async function build(name) {
     });
   }
   jobs.push(
-    ...aimed.jobs(gun, P(dir + 'solid.glsl'), P, (id, rows, faults) => {
+    ...aimed.jobs(gun, dir + 'solid.glsl', P, (id, rows, faults) => {
       aims[id] = rows;
       off.push(...faults);
     }),
@@ -221,7 +237,7 @@ async function build(name) {
     ]),
   );
   const P1 = Object.fromEntries(Object.entries(ready).map(([k, v]) => [k, pack(v, 116)])),
-    A1 = Object.fromEntries(Object.entries(aims).map(([k, v]) => [k, pack(v, 108)])),
+    A1 = Object.fromEntries(Object.entries(aims).map(([k, v]) => [k, pack(v, gun.aim?.rows || 108)])),
     M1 = Object.fromEntries(
       Object.entries(moves).map(([k, v]) => [
         k,
@@ -243,7 +259,7 @@ async function build(name) {
   fs.copyFileSync(P('kit/model-icon.js'), P('page/guns/model-icon.js'));
   fs.writeFileSync(
     P(`page/guns/${name}.js`),
-    `// Written by build.cjs. Each picture: stuff and tone in one byte, depth in two, 30000 to the metre, and the lamp's and the fire's light in one.\n(globalThis.GUNS??={}).${name}={feel:${gun.feel},${gun.clasps ? `clasps:[${gun.clasps.map(({ gap, ...c }) => `{gap:${gap},...${JSON.stringify(c)}}`)}],` : ''}...${JSON.stringify({ name: gun.name, ready: gun.ready, thermal: gun.thermal, pistol: gun.pistol, pump: gun.pump, tips: gun.tips, port: gun.port, starts: gun.starts, mounts: gun.mounts, span: gun.span, thumb: gun.thumb, variant: gun.variant, moving: gun.moves && { ms, pulled, reload, vents: gun.moves.vents }, scope: gun.scope, eyes: aimed.eyes(gun) })},\nparts:${JSON.stringify(P1)},\naims:${JSON.stringify(A1)},\nsides:${JSON.stringify(name !== 'test' ? null : Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, v.map((r) => pack(r, 56))])))}}\n`,
+    `// Written by build.cjs. Each picture: stuff and tone in one byte, depth in two, 30000 to the metre, and the lamp's and the fire's light in one.\n(globalThis.GUNS??={}).${name}={feel:${gun.feel},${gun.clasps ? `clasps:[${gun.clasps.map(({ gap, ...c }) => `{gap:${gap},...${JSON.stringify(c)}}`)}],` : ''}...${JSON.stringify({ name: gun.name, ready: gun.ready, thermal: gun.thermal, pistol: gun.pistol, pump: gun.pump, tips: gun.tips, port: gun.port, starts: gun.starts, mounts: gun.mounts, span: gun.span, guardAngles: gun.guardAngles, longAngles: gun.longAngles, thumb: gun.thumb, variant: gun.variant, moving: gun.moves && { ms, pulled, reload, vents: gun.moves.vents }, scope: gun.scope, aimRows: gun.aim?.rows, eyes: aimed.eyes(gun) })},\nparts:${JSON.stringify(P1)},\naims:${JSON.stringify(A1)},\nsides:${JSON.stringify(name !== 'test' ? null : Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, v.map((r) => pack(r, 56))])))}}\n`,
   );
   fs.writeFileSync(
     P(`page/guns/${name}-moves.js`),

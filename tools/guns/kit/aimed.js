@@ -1,13 +1,14 @@
 // The aimed views. Each is the gun's own model and the sight on it, never a drawing apart: the one lens brought up
 // close behind the sight, square to the bore, so that every long edge runs to the crosshair. The gun goes under its
 // iron sight as RAIL 0 and under glass as RAIL 1, both with AIMED set.
-const ink = require('./ink.js'),
+const path = require('node:path'),
+  magazines = require('./mags.js'),
+  ink = require('./ink.js'),
   { stand, F } = require('./view.js'),
   light = require('./shade.js'),
   straight = require('./straight.js'),
   { W } = ink,
-  H = 108,
-  N = W * H;
+  H = 108;
 const GLASS = {
   dot: { file: 'kit/parts/dot.glsl', ...require('./parts/dot.aim.js') },
   optic: { file: 'kit/parts/optic.glsl', ...require('./parts/optic.aim.js') },
@@ -42,8 +43,13 @@ const bead = ({ put }) => {
 };
 // jobs(gun, its solid, done): what bake.cjs is to draw. done(name, rows, faults) is called for each picture; the gun
 // under a sight comes apart from the sight, for it takes the player's colour.
+// A shared rail and its iron stay on the receiver in every projection.
+const sources = (gun, solid) => (gun.aim?.solid ? [gun.aim.solid, solid] : [solid]);
 const jobs = (gun, solid, P, write) =>
   Object.entries(eyes(gun)).flatMap(([id, eye]) => {
+    // Reticle coordinates stay on the original 108-row field. Only the
+    // physical layers continue below it when a sight kicks upwards.
+    const N = W * (gun.aim?.rows || H);
     const done = (key, rows, faults) => {
       if (!gun.pistol) return write(key, rows, faults);
       // A handgun's sights sit eight rows below centre before the range crops to the mark.
@@ -123,14 +129,21 @@ const jobs = (gun, solid, P, write) =>
       layers[n] = t;
       if (layers.filter(Boolean).length === want) end();
     };
+    // A pack above the bore is visible through the rear gate. Bake it
+    // with the same eye and depth as the barrel fittings for each frame.
+    const packs = (gun.mag?.aimed || []).map((key) => [
+      'mag ' + key,
+      { seat: 'well', file: path.join(path.dirname(solid), gun.mag.solid), define: magazines[key] },
+    ]);
     const extras = Object.entries(gun.fittings || {})
+      .concat(packs)
       .filter(([, p]) => !p.aim)
       .map(([key, part]) => {
         const seat = gun.mounts[part.seat];
         const pose = { ...s, T: s.T.map((v, i) => v + seat[i]) };
         return {
           src: [P(part.file)],
-          define: { CLOSE: 1, AIMED: 1 },
+          define: { CLOSE: 1, AIMED: 1, ...part.define },
           poses: [pose],
           done: (j, o, c) => {
             const t = ink.easel(c, o);
@@ -142,7 +155,12 @@ const jobs = (gun, solid, P, write) =>
       });
     return [
       ...extras,
-      { src: [solid], define: { RAIL: g ? 1 : 0, MOVED: 1, AIMED: 1, CLOSE: 1 }, poses: [s], done: draw(0) },
+      {
+        src: sources(gun, solid).map(P),
+        define: { RAIL: g ? 1 : 0, MOVED: 1, AIMED: 1, CLOSE: 1 },
+        poses: [s],
+        done: draw(0),
+      },
       ...(g
         ? [
             {
@@ -155,4 +173,4 @@ const jobs = (gun, solid, P, write) =>
         : []),
     ];
   });
-module.exports = { jobs, eyes };
+module.exports = { jobs, eyes, sources };

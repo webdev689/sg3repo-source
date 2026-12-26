@@ -31,7 +31,7 @@
     ground = 1,
     near = false,
     fit = {
-      gun: Math.max(0, NAMES.indexOf('breacher')),
+      gun: Math.max(0, NAMES.indexOf('horizon')),
       sight: 0,
       barrel: 0,
       grip: 0,
@@ -43,21 +43,28 @@
   const model = () => NAMES[fit.gun],
     foundry = () => maker(model()),
     thermal = () => foundry() === 'Crimson';
-  const rifle = () => model() === 'rouge',
-    heavy = () => model() === 'sanguine',
-    shotgun = () => model() === 'insurgent',
+  const longGlass = (name) => name === 'rouge' || name === 'solstice';
+  const rifle = () => longGlass(model()),
+    heavy = () => model() === 'sanguine' || model() === 'thresher',
+    shotgun = () => model() === 'insurgent' || model() === 'sickle',
     sidearm = () => !!gun().pistol,
+    frameReservoir = () => sidearm() && !thermal(),
     hasVents = thermal;
   const frame = () => ((gun().variant || 0) & ~1) + fit.frame,
     stats = () => ARMORY.types[frame()];
   const sightOf = () => fit.sight;
-  const scope = () => (fit.sight ? undefined : gun().scope);
+  const scope = () => {
+    if (fit.sight !== 3) return fit.sight ? undefined : gun().scope;
+    // Oracle shows its muzzle inside the glass, so its sill is not the rim.
+    const radius = model() === 'oracle' ? 37.5 : sill()[fit.sight] - 54;
+    return { ...KIT.sight[3], glass: [radius, radius, radius] };
+  };
   const finish = () => skinned(fit.colour, fit.design, foundry(), model());
   const gun = () => GUNS[NAMES[fit.gun]],
     held = () => KIT.grip[fit.grip].hold,
     move = () => holds[NAMES[fit.gun]][held()],
     range = ([k, , lo, hi], h = held(), g = gun()) => {
-      if (k === 'round') return h === 'long' ? [-70, 180] : [lo, hi];
+      if (k === 'round') return h === 'long' ? g.longAngles || [-70, 180] : g.guardAngles || [lo, hi];
       if (k !== 'along') return [lo, hi];
       if (h === 'long') return [-30, 10];
       const [a, b] = holdsOf(g).guard.span.map((z) => Math.round((z - GRIP.at[2]) * 1000));
@@ -80,6 +87,7 @@
     near = !!o.near;
     for (const k in fit) if (Number.isInteger(o.fit?.[k]) && SLOTS[k][o.fit[k]]) fit[k] = o.fit[k];
     if (NAMES.includes(o.model)) fit.gun = NAMES.indexOf(o.model);
+    if (!Number.isInteger(o.fit?.sight)) fit.sight = rifle() ? 3 : 0;
     if (!Number.isInteger(o.fit?.frame)) fit.frame = (gun().variant || 0) & 1;
   } catch {}
   const keep = () => {
@@ -97,6 +105,7 @@
     recoilProfile,
     prepareShot,
     reel,
+    ventCel,
     sill,
     fired,
     muzzle,
@@ -195,19 +204,6 @@
     box.querySelector('figcaption').textContent = 'Ready';
     $('reload').removeAttribute('aria-busy');
   }
-  // Match SG3's reloadTime and frame lookup in the range. Only the artwork
-  // steps at 15 Hz. The fitted timer, audio and render loop run independently.
-  function ventCel(cells, ageMs) {
-    const duration = cells.reduce((total, c) => total + c[3], 0);
-    const tick = Math.floor((Math.max(0, ageMs) * 15) / 1000 + 1e-7);
-    if (tick + 1 >= (duration * 15) / 1000 - 1e-7) return cells.length - 1;
-    let ms = (tick * 1000) / 15;
-    for (let i = 0; i < cells.length - 1; i++) {
-      if (ms < cells[i][3]) return i;
-      ms -= cells[i][3];
-    }
-    return cells.length - 1;
-  }
   async function play(cells) {
     cancelVent();
     const turn = (playing = ++sequence),
@@ -223,14 +219,14 @@
       const all = await opened(g);
       if (turn !== playing) return;
       const films = [],
-        claret = focus;
+        stepped = focus || ['Jovian', 'Saturnian'].includes(foundry());
       let duration = 0,
         previous;
       for (const c of cells) {
         duration += c[3];
         // A held drawing is one composite. No second hand render or in-between.
-        const key = claret && JSON.stringify([c[0], c[1], c[2], c[4]]);
-        const l = claret && key === previous ? films.at(-1).l : moved(all, c);
+        const key = JSON.stringify([c[0], c[1], c[2], c[4]]);
+        const l = key === previous ? films.at(-1).l : moved(all, c);
         films.push({ l, end: duration });
         previous = key;
         if (films.length % 3 === 0) await new Promise((r) => setTimeout(r));
@@ -247,14 +243,14 @@
         $('views').querySelector('figcaption').textContent = 'Venting';
         $('reload').removeAttribute('aria-busy');
       }
-      if (sound) ventSound = sound();
+      if (sound) ventSound = sound({ delayScale: duration / (1000 * stats().reload) });
       const start = performance.now();
       let last = -1;
       for (;;) {
         const t = performance.now() - start;
         if (t >= duration || turn !== playing) break;
-        let i = claret ? ventCel(cells, t) : Math.max(last, 0);
-        if (!claret) while (i + 1 < films.length && films[i].end <= t) i++;
+        let i = stepped ? ventCel(cells, t) : Math.max(last, 0);
+        if (!stepped) while (i + 1 < films.length && films[i].end <= t) i++;
 
         if (films[last]?.l !== films[i].l) x.putImageData(enliven(films[i].l, step).image, -sx, -sy);
         last = i;
@@ -268,14 +264,36 @@
       }
     }
   }
+  // A cold two-hand render can outlast the whole kick on a slow GPU. Build
+  // each wrist pose once per selection, before the audio clock can run.
+  // The workbench and the range wait on the same current selection.
+  let wrist;
+  function warmRecoil() {
+    if (!sidearm()) return recoilProfile();
+    if (wrist) return wrist;
+    const current = gun();
+    const pending = (async () => {
+      await opened(current);
+      if (wrist !== pending) return;
+      const profile = recoilProfile();
+      for (let i = 0; i < JUMPS.length; i++) {
+        if (wrist !== pending) return;
+        profile.frames(i);
+        if (i + 1 < JUMPS.length) await new Promise((done) => setTimeout(done));
+      }
+      return profile;
+    })();
+    wrist = pending;
+    return pending;
+  }
   async function burst() {
     cancelVent();
     const turn = (playing = ++sequence),
-      claret = hasVents();
+      stepped = hasVents() || foundry() === 'Saturnian';
     const startSound = window.armoryCue?.(frame(), 'fire', model());
-    if (sidearm()) await opened(gun());
+    const profile = await warmRecoil();
     if (turn !== playing) return;
-    const plan = prepareShot(performance.now() | 0);
+    const plan = prepareShot(performance.now() | 0, undefined, near, profile);
     const sound = await startSound;
     if (turn !== playing) return;
     if (sound) fireSound = sound(plan);
@@ -285,7 +303,7 @@
     const animate = () => {
       if (turn !== playing) return;
       const now = performance.now();
-      t = claret ? (now - start) / 1000 : t + Math.min(0.05, (now - last) / 1000);
+      t = stepped ? (now - start) / 1000 : t + Math.min(0.05, (now - last) / 1000);
       last = now;
       if (t > plan.duration) {
         playing = 0;
@@ -312,8 +330,8 @@
   };
   const press = (box, i) => [...$(box).children].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
   function legal(k, i) {
-    if (k === 'sight') return gun().pistol ? i === 0 : i === 3 ? rifle() : i >= 0 && i <= 2;
-    if (k === 'mag' && model() === 'marshal') return i === fit.frame;
+    if (k === 'sight') return gun().pistol ? i === 0 : i === 3 ? !!gun().eyes.scope : i >= 0 && i <= 2;
+    if (k === 'mag' && frameReservoir()) return i === fit.frame;
     if ((k === 'grip' && gun().pistol) || (k === 'mag' && thermal())) return i === 0;
     return true;
   }
@@ -321,7 +339,7 @@
     playing = 0;
     cancelVent();
     for (const k of ['sight', 'grip', 'mag']) {
-      if (k === 'mag' && model() === 'marshal') fit.mag = fit.frame;
+      if (k === 'mag' && frameReservoir()) fit.mag = fit.frame;
       if (!legal(k, fit[k])) fit[k] = 0;
       const list = $('fit-' + k);
       Array.from(list.children, (el, i) => (el.disabled = el.hidden = !legal(k, i)));
@@ -329,12 +347,13 @@
     }
     $('fine').hidden = !!gun().pistol;
     $('ready').style.cursor = gun().pistol ? 'auto' : 'grab';
-    $('reload').textContent = thermal() ? 'Vent core' : 'Reload';
+    const beam = foundry() === 'Saturnian';
+    $('reload').textContent = beam ? 'Recharge' : thermal() ? 'Vent core' : 'Reload';
     $('fire').textContent = frame() <= 3 ? 'Fire burst' : 'Fire';
     const spec = ARMORY.founders[foundry()];
     document.documentElement.style.setProperty('--sig', spec.color);
     $('maker').textContent = spec.full;
-    $('series').textContent = (heavy() ? 'LMG' : stats().family) + ' / ' + spec.tech;
+    $('series').textContent = (heavy() || model() === 'firmament' ? 'LMG' : stats().family) + ' / ' + spec.tech;
     const info = stats(),
       mag = fit.mag === 1 && !sidearm() ? [48, 32, 32, 64, 6, 15, 8, 12, 8, 12][frame()] : info.mag;
     $('ratings').innerHTML = [
@@ -351,29 +370,24 @@
     $('trait').textContent = stats().note;
     for (const [i, b] of Array.from($('fit-frame').children).entries())
       b.textContent = ARMORY.types[(frame() & ~1) + i].name;
-    $('maglabel').textContent = 'Magazine';
+    $('maglabel').textContent =
+      foundry() === 'Jovian' ? 'Reservoir' : model() === 'thresher' ? 'Charge drum' : beam ? 'Charge cell' : 'Magazine';
     const factoryButton = $('fit-colour').firstChild;
     factoryButton.lastChild.textContent = 'Factory';
     factoryButton
       .querySelector('i')
       .style.setProperty('--c', 'rgb(' + skinned(0, 0, foundry(), model()).finish[1][8] + ')');
-    $('fit-mag').firstChild.textContent = frame() >> 1 === 1 ? 'Drum' : 'Basic';
-    $('fit-sight').children[1].textContent = thermal() ? 'Cinder red dot' : 'Red dot';
-    $('fit-sight').children[3].textContent = model() === 'rouge' ? 'Ruby 2.25×' : 'Long 2.25×';
-    $('fit-sight').children[2].textContent = thermal() ? 'Garnet 2×' : 'Optic 2×';
+    $('fit-mag').firstChild.textContent = ['barrage', 'thresher'].includes(model()) ? 'Drum' : KIT.mag[0].name;
+    const [dot, optic, long] = {
+      Crimson: ['Cinder red dot', 'Garnet 2×', 'Ruby 2.25×'],
+      Jovian: ['Tide red dot', 'Sounder 2×', 'Parallax 2.25×'],
+      Saturnian: ['Arc red dot', 'Meridian 2×', 'Penumbra 2.25×'],
+    }[foundry()] || ['Red dot', 'Optic 2×', 'Long 2.25×'];
+    $('fit-sight').children[1].textContent = dot;
+    $('fit-sight').children[3].textContent = long;
+    $('fit-sight').children[2].textContent = optic;
     $('fit-sight').firstChild.textContent = gun().scope?.name || KIT.sight[0].name;
-    // Marshal pairs each cylinder with its frame. Show it on that choice.
-    const slots = ['sight', 'grip', 'mag', 'barrel'];
-    if (model() === 'marshal') slots.push('frame');
-    for (const slot of slots) {
-      const ids = globalThis.ATTACHMENTS?.byGun[model()]?.[slot === 'frame' ? 'mag' : slot];
-      Array.from($('fit-' + slot).children).forEach((button, i) => {
-        const id = ids?.[i],
-          src = globalThis.ATTACHMENTS?.icons[id];
-        button.querySelector('img')?.remove();
-        if (src) button.prepend(Object.assign(document.createElement('img'), { alt: '', src, width: 64, height: 28 }));
-      });
-    }
+    attachmentIcons($, model(), frameReservoir());
     $('slotname').textContent = $('fit-sight').children[fit.sight].textContent;
     $('fit-gun')
       .querySelectorAll('button')
@@ -397,6 +411,14 @@
     document.documentElement.style.setProperty('--scene', GROUNDS[ground][1]);
     keep();
     show();
+    wrist = undefined;
+    if (sidearm()) {
+      const selected = gun();
+      const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 16));
+      idle(() => {
+        if (gun() === selected && !playing) warmRecoil();
+      });
+    }
     dispatchEvent(new Event('gun'));
   }
   const button = (box, text, go, colour) => {
@@ -422,8 +444,8 @@
       const b = button('fit-' + k, q.name, () => {
         if (k === 'gun') {
           if (fit.gun !== i) {
-            if (model() === 'marshal') fit.mag = 0;
-            if (NAMES[i] === 'rouge') fit.sight = 3;
+            if (frameReservoir()) fit.mag = 0;
+            if (q.eyes.scope) fit.sight = 3;
             fit.frame = (q.variant || 0) & 1;
           }
           for (const item of Object.values(GUNS)) if (item !== q) delete item.opened;
@@ -431,19 +453,7 @@
         fit[k] = i;
       });
       if (k === 'gun' && NAMES[i] !== 'test') {
-        const c = document.createElement('canvas');
-        c.width = 64;
-        c.height = 28;
-        b.prepend(c);
-        c.getContext('2d').putImageData(
-          new ImageData(
-            drawIcon(skinned(0, 0, maker(NAMES[i]), NAMES[i]), { sight: 0, grip: 0, mag: 0, barrel: 0 }, q, 0, true),
-            64,
-            28,
-          ),
-          0,
-          0,
-        );
+        b.prepend(pickerIcon(NAMES[i], q));
         b.style.order = FOUNDERS[maker(NAMES[i])].indexOf(NAMES[i]);
         if (NAMES[i] === 'm16') b.lastChild.textContent = 'Sentry · M16';
       }
@@ -526,11 +536,12 @@
     const i = NAMES.findIndex(
       (n) => maker(n) === e.target.value && n !== 'test' && (GUNS[n].variant || 0) >> 1 === frame() >> 1,
     );
-    if (i >= 0) $('fit-gun').children[i].click();
+    const first = NAMES.indexOf(FOUNDERS[e.target.value][0]);
+    $('fit-gun').children[i >= 0 ? i : first].click();
   };
   $('picker').onchange = (e) => $('fit-gun').children[+e.target.value].click();
   $('factory').onclick = () => {
-    Object.assign(fit, { sight: rifle() ? 3 : 0, grip: 0, barrel: 0, mag: 0, colour: 0, design: 0 });
+    Object.assign(fit, { sight: gun().eyes.scope ? 3 : 0, grip: 0, barrel: 0, mag: 0, colour: 0, design: 0 });
     sync();
   };
   sync();
@@ -538,6 +549,7 @@
   $('reload').onclick = () => play(reel());
   window.WORKBENCH = {
     CALM,
+    warmRecoil,
     recoilProfile,
     get mark() {
       return sidearm() ? 62 : 54;
