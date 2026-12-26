@@ -217,7 +217,7 @@ pub(crate) struct Company {
 
 impl Squad {
     /// Whether a commander's page is gone for now.
-    fn is_away(&self, seat: usize) -> bool {
+    pub(crate) fn is_away(&self, seat: usize) -> bool {
         self.company.as_ref().is_some_and(|company| company.away[seat])
     }
 
@@ -576,6 +576,9 @@ impl Run {
 
     /// Whoever has the seat holds nothing any more, for their soldier to go on without them.
     fn hands_off(&mut self) {
+        if let Some(front) = self.front.as_mut() {
+            front.release_field(self.seat);
+        }
         if let Some(operation) = &mut self.operation {
             operation.finds_mut().close(self.seat);
         }

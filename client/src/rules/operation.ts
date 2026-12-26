@@ -226,6 +226,10 @@ export interface FieldSite extends Point, FieldAction {
   readonly left: number;
   readonly near: number;
   readonly alarm: boolean;
+  /** Authoritative presence checks. Older recordings only carry the wider alarm. */
+  readonly covered?: boolean;
+  readonly contested?: boolean;
+  readonly escorted?: boolean;
   readonly progress: number;
 }
 

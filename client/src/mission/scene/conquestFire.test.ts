@@ -334,3 +334,28 @@ test('a field shock follows the same slope on both sides of every segment', asyn
     for (const [x, y, z] of [a, b, c]) assert.ok(y - height(x, z) > 0 && y - height(x, z) < 0.25);
   }
 });
+
+test('a disabled vehicle has a visible seven metre perimeter before the first repair tick', async () => {
+  const { drawLine } = await import('./lineWorld.ts');
+  const render = (hull: number | null, contested = false) => {
+    const { g, calls } = instrument();
+    const front = {
+      t: 5,
+      ours: 'Dorset',
+      phase: 'contact',
+      friends: [],
+      crews: [],
+      strike: null,
+      sites: [{ kind: 'recover', state: 'open', x: 0, z: -10, hull, progress: 0, alarm: false, contested }],
+    } as unknown as Parameters<typeof drawLine>[0];
+    const run = { p: g.cam, t: 5, host: [], craters: [], vehicles: [], front, step: 'operation' };
+    setFrame({ g, run, field: { height: level }, prefs: { steady: true }, screen: REF_SCREEN } as unknown as Frame);
+    drawLine(front);
+    return calls.rods;
+  };
+  const rods = render(44);
+  assert.ok(rods.length > 0);
+  for (const [a] of rods) assert.ok(Math.abs(Math.hypot(a[0], a[2] + 10) - 7) < 1e-6);
+  assert.notEqual(rods[0]![3], render(44, true)[0]![3]);
+  assert.deepEqual(render(null), []);
+});

@@ -277,9 +277,10 @@ impl Team {
             self.wake(run, id);
         }
         // The player input loop has already moved every piloted hull, and any crewed weapons it owns.
-        // An occupied vehicle never drives off while its last commander is in a passenger seat.
+        // Squad riders keep their seats for a nearby commander changing seats. Their roof gun
+        // still fires during that handoff, so the escort crew must wait for them to dismount too.
         let operators = run.gunners();
-        let occupied = operators.iter().any(|(_, seat)| seat.car == id);
+        let occupied = operators.iter().any(|(_, seat)| seat.car == id) || run.riders().any(|(_, car, _)| car == id);
         if self.occupied != occupied {
             self.occupied = occupied;
             self.crew.driver = Driver::default();
@@ -317,7 +318,9 @@ impl Team {
             && apart([car.x, car.z], goal) > 50.;
         run.roams(id, orders, sprint, dt);
         let Some(now) = run.vehicle(id).filter(|car| car.alive() && car.hp > 0.).copied() else { return };
-        if !self.disabled && !now.roam.is_some_and(|gear| gear.tumbles()) {
+        if now.roam.is_some_and(|gear| gear.tumbles()) {
+            self.cease();
+        } else if !self.disabled {
             self.engage(run, &now, dt, quiet);
         }
     }

@@ -229,6 +229,8 @@ test('optional work shows what was secured, lost or still moving separately from
         { kind: 'post', state: 'open' },
         { kind: 'recover', state: 'held' },
         { kind: 'escort', state: 'moving' },
+        { kind: 'intel', state: 'held' },
+        { kind: 'intel', state: 'lost' },
       ],
     },
   });
@@ -238,5 +240,6 @@ test('optional work shows what was secured, lost or still moving separately from
   assert.match(card, /Outposts<\/b><small>1 secured · 1 lost · 1 open/);
   assert.match(card, /Vehicles<\/b><small>1 recovered/);
   assert.match(card, /Escorts<\/b><small>1 en route/);
+  assert.match(card, /Patrol reports<\/b><small>1 retrieved · 1 expired/);
   assert.doesNotMatch(outcomeCard(held('out')), /garrison/);
 });

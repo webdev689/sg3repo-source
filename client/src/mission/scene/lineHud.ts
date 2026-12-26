@@ -2,7 +2,7 @@
 import { sideInk } from '../../platform/postMark.ts';
 import type { FieldFront, FieldSite, WayOut } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
-import { gold, ice, rect, text, white } from './draw.ts';
+import { gold, ice, rect, red, text, white } from './draw.ts';
 import { ctx } from './frame.ts';
 import { stripPlate } from './strip.ts';
 import { clock, far, type Prompt, type Seen } from './wayHud.ts';
@@ -23,23 +23,46 @@ export function lineHint({ use }: FieldFront<unknown>, key: string): Prompt | un
   return [`${key}   Hold · ${actions[use.does]}`, { progress: use.held / use.seconds }];
 }
 
-type On = Seen & { readonly front?: FieldFront<unknown> };
+type On = Seen & { readonly front?: FieldFront<unknown>; readonly ride?: unknown };
+
+/** The same locations are actionable on the ground and in the wrist projection. */
+export function reported(site: FieldSite) {
+  if (site.state === 'held') return site.kind === 'post' && site.alarm;
+  if (site.state === 'lost') return false;
+  if (site.kind === 'recover') return site.hull !== null;
+  if (site.kind === 'rescue' || site.kind === 'intel' || site.kind === 'escort') return site.actor !== null;
+  return true;
+}
+
+/** The room owns completion. Use the same circle for wayfinding and the ground ring. */
+export const coverRadius = (site: FieldSite) =>
+  site.kind === 'post' ? 14 : site.kind === 'recover' && site.hull !== null ? 7 : 0;
+
+// A survivor waits outside this distance. Another commander can be the one guiding them.
+const together = (run: Seen, at: FieldSite) => at.state === 'moving' && at.escorted !== false && far(run, at) < 19;
+const priority = (run: On, site: FieldSite, metres: number) =>
+  (run.front?.use?.does === site.kind && metres <= 3.2) || metres < coverRadius(site);
 
 /** The pad has its own mark. A quiet patrol has no tape of side tasks to follow. */
 function nearby(run: On) {
   const { front } = run;
-  if (!front) return;
+  if (!front || front.phase === 'evac') return;
   let best: FieldSite | undefined,
     rank = Infinity;
   for (const site of front.sites) {
-    if (site.state !== 'open' && site.state !== 'moving') continue;
-    if (site.kind === 'recover' && site.hull === null) continue;
+    if (!reported(site)) continue;
     const metres = far(run, site),
       rescue = site.kind === 'rescue',
       moving = site.state === 'moving',
-      reach = front.phase === 'quiet' ? 12 : rescue ? 90 : site.alarm ? 65 : 34;
-    if (!moving && metres > reach) continue;
-    const urgency = metres - (moving ? 150 : rescue ? 35 : site.alarm ? 18 : 0);
+      reach = front.phase === 'quiet' ? Math.max(12, coverRadius(site)) : rescue ? 90 : site.alarm ? 65 : 34;
+    if (moving ? site.escorted && !together(run, site) : metres > reach) continue;
+    // A stranded crew can be standing on its own post. Show the smaller repair circle throughout
+    // its reach, then return to the post. A hold in the player's hands always comes first.
+    let urgency = metres - (moving ? 150 : rescue ? 35 : site.alarm ? 18 : 0);
+    if (priority(run, site, metres)) {
+      const bonus = site.kind === 'post' ? 200 : site.kind === 'recover' ? 220 : 240;
+      urgency = metres - bonus;
+    }
     if (urgency < rank) [best, rank] = [site, urgency];
   }
   return best;
@@ -48,8 +71,8 @@ function nearby(run: On) {
 export function linePin(run: On, pad?: WayOut): Waypoint | undefined {
   const site = nearby(run);
   if (!site || (site.state !== 'moving' && run.front?.phase === 'quiet')) return;
-  const target = site.state === 'moving' && pad && far(run, site) <= 18 ? pad : site;
-  if (far(run, target) <= 6) return;
+  const target = pad && together(run, site) ? pad : site;
+  if ((target === pad && pad?.phase !== 'locked') || far(run, target) <= 6) return;
   // Dynamic contacts use their direct bearing. Recomputing a whole path to a moving soldier each tick would
   // evict routes to the actual mission jobs.
   return {
@@ -80,23 +103,32 @@ export function lineStrip(run: On, pad?: WayOut) {
   const { front } = run;
   if (!front) return;
   const { strike, radio } = front;
-  if (strike && far(run, strike) < 60)
+  if (strike && far(run, strike) < 70)
     return message('ALLIED STRIKE', strike.left.toFixed(1) + ' S', sideInk.ours, 1 - strike.left / 4.5);
-  if (radio && radio.left > 0) return message(radio.text, '', sideInk.ours);
   const at = nearby(run);
+  if (radio && radio.left > 0 && (!at || !priority(run, at, far(run, at))))
+    return message(radio.text, '', sideInk.ours);
   if (!at) return;
-  const leading = at.state === 'moving' && pad && far(run, at) <= 18,
-    distance = Math.ceil(far(run, leading ? pad : at)) + ' M',
-    when = at.left > 0 ? ' · ' + clock(at.left) : '',
-    label =
-      at.state === 'moving'
-        ? leading
-          ? 'Escort to pad'
-          : 'REGROUP'
-        : at.kind === 'recover'
-          ? 'COVER REPAIRS'
-          : at.kind === 'post'
-            ? `DEFEND · ${at.near} ${at.near === 1 ? 'ALLY' : 'ALLIES'}`
-            : jobs[at.kind];
-  message(label, distance + when, at.alarm || at.kind === 'rescue' ? gold : ice, at.progress);
+  const leading = pad && together(run, at),
+    metres = far(run, at),
+    distance = Math.ceil(leading ? far(run, pad) : metres) + ' M',
+    when = at.left > 0 ? ' · ' + clock(at.left) : '';
+  if (at.state === 'moving') return message(leading ? 'Escort to pad' : 'REGROUP', distance, leading ? ice : gold);
+  const radius = coverRadius(at);
+  if (radius > 0) {
+    const repair = at.kind === 'recover',
+      progress = Math.min(99, Math.floor(at.progress * 100)) + '%',
+      inside = metres < radius,
+      detail = inside || at.progress > 0 ? distance + ' · ' + progress : distance;
+    if (at.state === 'held') return message('Reinforce post', distance, gold);
+    if (at.contested) return message(repair ? 'Clear the vehicle' : 'Clear the post', detail, red, at.progress);
+    if (inside && at.covered === false) {
+      const move = repair ? (run.ride ? 'Dismount to help' : 'Get in sight') : 'Reach ground level';
+      return message(move, detail, gold, at.progress);
+    }
+    if (inside || at.progress > 0) return message(repair ? 'Cover repairs' : 'Secure post', detail, ice, at.progress);
+    const label = repair ? 'Guard on foot' : 'Defend post';
+    return message(label + ' · ' + radius + ' m', distance, at.alarm ? gold : ice);
+  }
+  message(jobs[at.kind], distance + when, at.alarm || at.kind === 'rescue' ? gold : ice, at.progress);
 }

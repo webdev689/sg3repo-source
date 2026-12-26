@@ -94,7 +94,9 @@ struct Site {
     progress: f64,
     alarm: bool,
     near: u32,
-    resistance: f64,
+    covered: bool,
+    contested: bool,
+    escorted: bool,
 }
 impl Site {
     const fn at(at: Point, task: Task) -> Self {
@@ -108,7 +110,9 @@ impl Site {
             progress: 0.,
             alarm: false,
             near: 0,
-            resistance: 0.,
+            covered: false,
+            contested: false,
+            escorted: false,
         }
     }
 }
@@ -140,11 +144,13 @@ pub(crate) struct Front {
     pub(crate) motors: MotorPool,
     deployment: usize,
     next_car: f64,
-    hands: [Hands<usize>; SEATS],
+    hands: [Hands<(usize, Task)>; SEATS],
     pulse: pulse::Pulse,
     strike: Option<Strike>,
     next_strike: f64,
-    radio: Option<(&'static str, f64)>,
+    radio: Option<(&'static str, f64, Option<Point>)>,
+    // The garrison acts after the bands have listened. These reports are heard on the following tick.
+    pub(crate) pending: Vec<([f64; 3], f64)>,
     next_update: f64,
     next_raid: f64,
     raid: usize,
@@ -176,15 +182,7 @@ impl Front {
         }
         let mut sites = Vec::new();
         for (i, route) in routes.iter().enumerate() {
-            let task = if defense || i == 0 {
-                Task::Post
-            } else if i == 1 {
-                Task::Rescue
-            } else if i == 2 {
-                Task::Recover
-            } else {
-                Task::Post
-            };
+            let task = if !defense && i == 1 { Task::Rescue } else { Task::Post };
             sites.push(Site::at(route.at, task));
         }
         routes.push(Route { at: exit, road: land.road(exit, 3.) });
@@ -210,6 +208,7 @@ impl Front {
             strike: None,
             next_strike: 18.,
             radio: None,
+            pending: Vec::new(),
             next_update: 0.,
             next_raid: 1.,
             raid: 0,
@@ -219,9 +218,21 @@ impl Front {
         })
     }
     fn announce(&mut self, text: &'static str) {
+        self.radio = Some((text, 4.5, None));
+    }
+    fn report(&mut self, text: &'static str, at: Point) {
         if self.radio.is_none() {
-            self.radio = Some((text, 4.5));
+            self.radio = Some((text, 4.5, Some(at)));
         }
+    }
+    /// Intelligence can thin an incoming wave, but only a surviving unit can physically respond.
+    fn relief(&self) -> bool {
+        self.sites
+            .iter()
+            .any(|site| site.state == State::Held && matches!(site.task, Task::Post | Task::Escort | Task::Recover))
+    }
+    pub(crate) fn release_field(&mut self, seat: usize) {
+        self.hands[seat] = Hands::empty();
     }
     fn held(&self) -> usize {
         self.sites.iter().filter(|site| site.state == State::Held).count()
@@ -234,7 +245,7 @@ impl Front {
     }
     fn tick(&mut self, run: &mut Run, operation: &mut Operation, dt: f64) {
         self.t += dt;
-        if let Some((_, left)) = &mut self.radio {
+        if let Some((_, left, _)) = &mut self.radio {
             *left -= dt;
             if *left <= 0. {
                 self.radio = None;
@@ -266,7 +277,7 @@ impl Front {
         }
         if calling && !self.evac {
             self.evac = true;
-            self.announce(if self.held() > 0 { "Relief moving to extraction" } else { "Extraction has no relief" });
+            self.announce(if self.relief() { "Relief moving to extraction" } else { "Extraction has no relief" });
         }
         if self.t >= self.next_update {
             self.next_update += 0.25;
@@ -278,6 +289,9 @@ impl Front {
         self.walkers(run, dt);
         self.fire_support(run, dt);
         self.drive(run, dt);
+        if !self.defense {
+            core::mem::swap(&mut self.pending, &mut run.works.noises);
+        }
     }
 }
 impl Run {

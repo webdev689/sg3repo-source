@@ -26,6 +26,7 @@ impl Front {
         if self.evac
             || run.seat >= self.hands.len()
             || run.occupied()
+            || run.kneels()
             || run.laden()
             || run.hauls()
             || run.dead
@@ -81,14 +82,14 @@ impl Front {
             _ => {}
         }
     }
-    pub(super) fn recovery(&mut self, run: &Run, id: u32, index: usize) {
+    pub(super) fn recovery(&mut self, run: &Run, id: u32) {
         let Some(at) = self.motors.pos(run, id) else { return };
         let mut site = Site::at(at, Task::Recover);
         site.hull = Some(id);
-        if self.sites[index].task == Task::Recover && self.sites[index].hull.is_none() {
-            self.sites[index] = site;
-        } else if self.sites.len() < 9 {
+        // Keep the sentry and its post. A recovery belongs to the hull, never its parking spot.
+        if self.sites.len() < 12 {
             self.sites.push(site);
+            self.report("Crew stranded. Requesting repairs", at);
         }
     }
     pub(super) fn update_sites(&mut self, run: &mut Run, op: &Operation) {
@@ -97,7 +98,13 @@ impl Front {
         let now = self.t;
         let base = self.base_count();
         let quiet = self.quiet();
+        let mut local = None;
+        let mut standing = run.standing();
+        standing.retain(|(seat, _)| !run.squad.as_ref().is_some_and(|squad| squad.is_away(*seat)));
         for (i, site) in self.sites.iter_mut().enumerate() {
+            site.covered = false;
+            site.contested = false;
+            site.escorted = false;
             let actor = self.friends.iter().find(|soldier| Some(soldier.id) == site.actor);
             if let Some(soldier) = actor {
                 site.at = here(soldier);
@@ -113,6 +120,10 @@ impl Front {
                 site.alarm = false;
                 continue;
             }
+            let car = site.hull.and_then(|id| self.motors.pos(run, id));
+            if let Some(at) = car {
+                site.at = at;
+            }
             let [x, z] = site.at;
             let close = run.host.iter().filter(|soldier| {
                 threat(soldier) && gap(here(soldier), site.at) < 25. && (soldier.lift - run.grade(x, z)).abs() < 6.
@@ -126,31 +137,40 @@ impl Front {
                 && !self.evac
                 && (!quiet || run.nearest(x, z) < 65.)
             {
-                news = Some("Patrol under fire. Need cover");
+                local = Some(("Patrol under fire. Need cover", site.at));
             }
             site.alarm = alarm;
-            // A relieved post still reports a fight. Its survivors have orders to leave during extraction.
-            if site.state == State::Held && (site.task != Task::Post || site.near > 0 || self.evac) {
+            site.contested = danger;
+            // A saved report lasts. A unit that dies before the call cannot report for relief.
+            if site.state == State::Held {
+                let present = match site.task {
+                    Task::Escort => actor.is_some_and(live),
+                    Task::Recover => car.is_some(),
+                    Task::Post => site.near > 0,
+                    _ => true,
+                };
                 if site.task != Task::Post {
                     site.alarm = false;
+                    site.contested = false;
                 }
-                continue;
+                if present || self.evac {
+                    continue;
+                }
             }
             let before = site.state;
             match site.task {
                 Task::Post => {
-                    let present = run.standing().iter().any(|(_, body)| {
+                    site.covered = standing.iter().any(|(_, body)| {
                         gap([body.x, body.z], site.at) < 14. && (body.motion.height - run.grade(x, z)).abs() < 2.5
                     });
-                    if present && !danger && site.near > 0 {
+                    if site.covered && !danger && site.near > 0 {
                         site.progress = min(1., site.progress + 0.25 / 8.);
                         if site.progress >= 1. {
                             site.state = State::Held;
                             news = Some("Post secure. Relief available");
                         }
-                    } else if danger {
-                        site.progress = max(0., site.progress - 0.015);
-                        site.resistance += 0.25;
+                    } else {
+                        site.progress = max(0., site.progress - if danger { 0.025 } else { 0.015 });
                     }
                     if now > 3. && site.near == 0 && i < base {
                         let fallen = self
@@ -166,7 +186,7 @@ impl Front {
                             site.actor = Some(soldier.id);
                             site.at = here(soldier);
                         }
-                        news = Some("Checkpoint lost");
+                        local = Some(("Checkpoint lost", site.at));
                     }
                 }
                 Task::Rescue | Task::Escort => {
@@ -176,9 +196,12 @@ impl Front {
                             if (site.left > 0. || run.nearest(x, z) < 80. || alarm) && now > 4. {
                                 if site.left == 0. {
                                     site.left = 115.;
-                                    news = Some("Wounded patrol. Need a medic");
+                                    local = Some(("Wounded patrol. Need a medic", site.at));
                                 }
                                 site.left = max(0., site.left - 0.25);
+                                if site.left == 20. {
+                                    local = Some(("Wounded soldier. Twenty seconds left", site.at));
+                                }
                                 if site.left == 0. {
                                     site.state = State::Lost;
                                     let id = soldier.id;
@@ -190,12 +213,21 @@ impl Front {
                                     }
                                 }
                             }
-                        } else if site.state == State::Moving
-                            && gap(here(soldier), exit) < 7.
-                            && run.guarded(exit[0], exit[1], 14.)
-                        {
-                            site.state = State::Held;
-                            news = Some("Escort safe. Covering the pad");
+                        } else if site.state == State::Moving {
+                            site.escorted = standing.iter().any(|(_, body)| {
+                                gap([body.x, body.z], site.at) < 19. && (body.motion.height - soldier.lift).abs() < 4.
+                            });
+                            if site.escorted
+                                && gap(here(soldier), exit) < 7.
+                                && standing.iter().any(|(_, body)| {
+                                    gap([body.x, body.z], exit) < 14.
+                                        && (body.motion.height - run.grade(exit[0], exit[1])).abs() < 2.5
+                                })
+                            {
+                                site.state = State::Held;
+                                site.escorted = false;
+                                news = Some("Escort safe. Covering the pad");
+                            }
                         }
                     } else if now > 2. {
                         site.state = State::Lost;
@@ -203,10 +235,9 @@ impl Front {
                 }
                 Task::Recover => {
                     if let Some(id) = site.hull {
-                        if let Some(pos) = self.motors.pos(run, id) {
-                            site.at = pos;
+                        if let Some(pos) = car {
                             let riders = run.gunners();
-                            let assists = run.standing().iter().any(|(slot, body)| {
+                            site.covered = standing.iter().any(|(slot, body)| {
                                 !riders.iter().any(|(seat, _)| seat == slot)
                                     && gap([body.x, body.z], pos) < 7.
                                     && (body.motion.height - run.grade(pos[0], pos[1])).abs() < 1.65
@@ -219,7 +250,7 @@ impl Front {
                                         Some(id),
                                     )
                             });
-                            if assists && !danger {
+                            if site.covered && !danger {
                                 site.progress = min(1., site.progress + 0.25 / 8.);
                             } else {
                                 site.progress = max(0., site.progress - 0.025);
@@ -230,6 +261,7 @@ impl Front {
                             }
                         } else {
                             site.state = State::Lost;
+                            local = Some(("Recovery lost. Hull destroyed", site.at));
                         }
                     }
                 }
@@ -254,8 +286,12 @@ impl Front {
                 site.left = 0.;
             }
             if site.state == State::Lost && before != State::Lost {
+                site.progress = 0.;
+                site.alarm = false;
+                site.contested = false;
+                site.covered = false;
                 if matches!(site.task, Task::Escort | Task::Rescue) {
-                    news = Some("Survivor lost");
+                    local = Some(("Survivor lost", site.at));
                 }
                 site.left = 0.;
             }
@@ -284,7 +320,21 @@ impl Front {
         self.sites.extend(reports.into_iter().take(12usize.saturating_sub(self.sites.len())));
         if let Some(text) = news {
             self.announce(text);
+        } else if let Some((text, at)) = local {
+            self.report(text, at);
         }
+    }
+    pub(super) fn message(&self, run: &Run) -> Option<(&'static str, f64)> {
+        if let Some(mark) = self.strike
+            && run.near(mark.at[0], mark.at[1]) < 70.
+        {
+            return Some(("Observer firing. Clear the mark", mark.left));
+        }
+        self.radio.and_then(|(text, left, source)| {
+            source
+                .is_none_or(|at| run.near(at[0], at[1]) < if self.quiet() { 65. } else { 125. })
+                .then_some((text, left))
+        })
     }
     pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
         out.open("front", "{");
@@ -318,6 +368,9 @@ impl Front {
             );
             out.whole("near", site.near);
             out.flag("alarm", site.alarm);
+            out.flag("covered", site.covered);
+            out.flag("contested", site.contested);
+            out.flag("escorted", site.escorted);
             out.number("left", site.left);
             out.number("progress", site.progress);
             if let Some(id) = site.hull {
@@ -337,7 +390,7 @@ impl Front {
             let task = self.sites[i].task;
             out.open("use", "{");
             out.text("does", task.key());
-            out.number("held", self.hands[run.seat].held(i));
+            out.number("held", self.hands[run.seat].held((i, task)));
             out.number("seconds", task.seconds());
             out.close("}");
         } else {
@@ -353,7 +406,7 @@ impl Front {
         } else {
             out.null("strike");
         }
-        if let Some((text, left)) = self.radio {
+        if let Some((text, left)) = self.message(run) {
             out.open("radio", "{");
             out.text("text", text);
             out.number("left", left);
@@ -372,7 +425,14 @@ impl Run {
         let Some(mut front) = self.front.take() else { return false };
         let offered = front.offered(self);
         let mut hands = front.hands[self.seat];
-        if let Some(i) = hands.work(held, || offered.map(|i| (i, front.sites[i].task.seconds())), dt) {
+        let action = offered.map(|i| (i, front.sites[i].task));
+        if let Some((i, task)) = hands.work(held, || action.map(|key| (key, key.1.seconds())), dt) {
+            // A second medic's unfinished press must not become a fresh escort order.
+            for other in &mut front.hands {
+                if other.held((i, task)) > 0. {
+                    other.spend();
+                }
+            }
             front.act(i);
         }
         front.hands[self.seat] = hands;

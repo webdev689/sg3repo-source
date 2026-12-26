@@ -10,6 +10,8 @@ import { hasGround, type Holder } from '../war/galaxy.ts';
 
 /** How many go down on one mission at most, each from a pad of their own. */
 export const PADS = 4;
+/** Seconds the room waits for the pages to land before play goes on without them. */
+export const LANDS = 10;
 /** The most bytes a page's word may have. */
 export const SAY_MOST = 8192;
 

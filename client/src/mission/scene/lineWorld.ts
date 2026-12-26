@@ -6,7 +6,8 @@ import { drawCrossfire } from '../hostiles/crossfire.ts';
 import { battleView } from './conquestEffects.ts';
 import { perimeter } from './conquestFire.ts';
 import { allies, marked } from './conquestWorld.ts';
-import { gold, white } from './draw.ts';
+import { coverRadius, reported } from './lineHud.ts';
+import { gold, red, white } from './draw.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { boots, relief } from './level.ts';
 import { groundRing } from './missionParts.ts';
@@ -49,11 +50,13 @@ export function drawLine(front: FieldFront) {
     marked(car.x, car.y + high, car.z, 1.6);
   }
   if (front.phase === 'evac') return;
-  for (const { x, z, kind, state, actor, hull, progress, alarm } of sites) {
-    const radius = kind === 'post' ? 14 : kind === 'recover' && hull !== null ? 7 : 0;
-    if (radius && state === 'open' && near(x, z) <= radius + 6 && (alarm || progress > 0)) {
+  for (const site of sites) {
+    if (!reported(site)) continue;
+    const { x, z, kind, state, actor, alarm, contested } = site;
+    const radius = coverRadius(site);
+    if (radius && state === 'open' && near(x, z) <= radius + 6) {
       // A stalled vehicle can roll down a grade. Draw its current perimeter without caching old positions.
-      groundRing(x, z, radius, alarm ? gold : sideInk.ours, true);
+      groundRing(x, z, radius, contested ? red : alarm ? gold : sideInk.ours, true);
     }
     if (state === 'moving') {
       const pad = (run.sortie ?? run.hold)?.exit;

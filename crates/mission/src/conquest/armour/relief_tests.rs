@@ -60,6 +60,58 @@ fn step(run: &mut Run, pool: &mut MotorPool, goal: [f64; 2], quiet: bool) {
 }
 
 #[test]
+fn a_commander_above_the_road_or_behind_a_wall_does_not_call_a_pickup_stop() {
+    let half = Frame::Panther.size()[0];
+    for above in [false, true] {
+        let (mut run, mut pool, id) = deploy(Frame::Panther, false);
+        if above {
+            stand(&mut run, [half + 0.7, 0.]);
+            run.player.motion.height = 6.;
+            run.player.y += 6.;
+        } else {
+            run.land = scene(&[(0, [half + 1., 0., 0.], [0.2, 3., 4.], 0.)]).land;
+            stand(&mut run, [half + 2., 0.]);
+        }
+        assert!(!run.work_door(true, DT));
+        for _ in 0..360 {
+            step(&mut run, &mut pool, GATE, false);
+        }
+        assert!(car(&run, id).z < -5.);
+    }
+}
+
+#[test]
+fn squad_riders_keep_the_panther_during_a_driver_handoff() {
+    let (mut run, mut pool, id) = deploy(Frame::Panther, false);
+    let words = [2_i32, 17, 100, 1, 0, 0, 0, 0, -62000, 1, 2, 0, -40000, 1, 0, -40000, 1, 0, 62000, 0, 0, 0];
+    let order: alloc::vec::Vec<_> = words.into_iter().flat_map(i32::to_le_bytes).collect();
+    let mission = crate::operation::Operation::read(&order, run.land.as_deref_mut().expect("land")).expect("orders");
+    run.operation = Some(alloc::boxed::Box::new(mission));
+    stand(&mut run, [Frame::Panther.size()[0] + 0.7, 0.]);
+    let kit = crate::armory::Loadout::new(Gun::Jovian, 0, 0).expect("kit");
+    run.muster(&crate::squad::Kits { mates: alloc::vec![kit], ..Default::default() });
+    for _ in 0..480 {
+        if !run.riding() {
+            run.work_door(true, DT);
+        }
+        run.tick_squad(false, DT);
+        step(&mut run, &mut pool, ORIGIN, false);
+        if run.riders().next().is_some() {
+            break;
+        }
+    }
+    assert!(run.riders().any(|(_, car, _)| car == id));
+    run.leave_gun();
+    run.tick_squad(false, DT);
+    step(&mut run, &mut pool, GATE, false);
+    assert!(pool.teams[0].occupied);
+    stand(&mut run, [-60., 60.]);
+    run.tick_squad(false, DT);
+    step(&mut run, &mut pool, GATE, false);
+    assert!(!pool.teams[0].occupied);
+}
+
+#[test]
 fn real_drivetrains_pause_then_cross_open_ground_without_warping() {
     for frame in FRAMES {
         let (mut run, mut pool, id) = deploy(frame, false);

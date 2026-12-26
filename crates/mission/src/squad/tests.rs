@@ -35,3 +35,39 @@ fn the_nearest_on_their_feet_is_found_the_first_of_two_as_near_and_the_player_wh
     run.dead = true;
     assert_eq!(found(&run), 0);
 }
+
+#[test]
+fn a_guest_rifle_trace_is_visual_but_the_ai_taking_over_can_still_wake_a_patrol() {
+    use crate::profile::Profile;
+    use crate::tables::Gun;
+    use crate::worlds::Worlds;
+    let mut land = field::land(&[]);
+    let sortie = Operation::read(&field::orders(1), &mut land).expect("a sortie");
+    let mut profile = Profile::new_file();
+    profile.starter = Some(Gun::Jovian);
+    let kit = Loadout::new(Gun::Jovian, 0, 0);
+    let manifest = Manifest {
+        commanders: ["Kestrel", "Marlow"]
+            .into_iter()
+            .map(|alias| {
+                let mut profile = profile.clone();
+                profile.alias = alias.into();
+                Commander { profile, kit, options: Options::default() }
+            })
+            .collect(),
+        mates: Vec::new(),
+        soldiers: Vec::new(),
+        cargo: None,
+        worlds: Worlds::default(),
+    };
+    let mut run = Run::company(land, sortie, &manifest, 7).expect("two commanders");
+    let idle = crate::Input { held: crate::events::Held::default(), look: None, acts: Vec::new() };
+    run.tick_company([Some(&idle), Some(&idle), None, None]);
+    let trace =
+        |born| Some(Trace { x: 3., y: 1., z: 8., born, beam: false, kind: Gun::Jovian, impact: false, organic: false });
+    run.squad.as_mut().expect("squad").mates[0].trace = trace(run.t);
+    assert_eq!(run.mates_shots().count(), 0);
+    run.tick_company([Some(&idle), None, None, None]);
+    run.squad.as_mut().expect("squad").mates[0].trace = trace(run.t);
+    assert_eq!(run.mates_shots().count(), 1);
+}

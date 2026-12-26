@@ -54,6 +54,11 @@ impl Roam {
         }
     }
 
+    /// A change of pilot cancels only the request. Flight and recharge belong to the hull.
+    pub(super) fn cancel_boost(&mut self) {
+        self.boost.windup = 0;
+    }
+
     /// Once a tick, before the two suspension steps. A pilot who leaves or runs off a ledge cancels the crouch.
     pub(super) fn tick_boost(&mut self, piloted: bool) {
         self.boost.jet = self.boost.jet.saturating_sub(1);
@@ -62,7 +67,7 @@ impl Roam {
             return;
         }
         if !piloted || !self.planted() {
-            self.boost.windup = 0;
+            self.cancel_boost();
             return;
         }
         self.boost.windup -= 1;

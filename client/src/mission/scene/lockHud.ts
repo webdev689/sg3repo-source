@@ -6,7 +6,7 @@ import { gold, ice, ink, rect, text, white } from './draw.ts';
 import { attackFloor } from './level.ts';
 import { stripPlate } from './strip.ts';
 import { ctx, padMode, run, touchMode } from './frame.ts';
-import { clamp, max } from './shared.ts';
+import { areaDist, clamp, max } from './shared.ts';
 
 const threat = '#ff7259',
   jumpable = '#ffd36f';
@@ -81,9 +81,12 @@ function warning(v: Volley, mission = false) {
 
 /** A live volley takes precedence over the radio. The mission clocks and main objective stay visible. */
 export function fieldLock() {
-  const boss = run.host?.find(
-    (e) => e.kind === 'bulwark' && e.hp > 0 && e.volley && (e.wind || (e.status === 'attack' && !e.dealt)),
-  );
+  const boss = run.host?.find((e) => {
+    const v = e.volley;
+    if (e.kind !== 'bulwark' || e.hp <= 0 || !v || !(e.wind || (e.status === 'attack' && !e.dealt))) return false;
+    // A lane aimed across the map at a teammate must not drown out local requests.
+    return v.tracks.some(([a, b]) => areaDist(run.p, a, b) <= v.radius + 4);
+  });
   if (!boss?.volley) return false;
   warning(boss.volley, true);
   return true;

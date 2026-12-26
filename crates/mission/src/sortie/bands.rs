@@ -401,7 +401,10 @@ impl Sortie {
         for band in &mut self.bands {
             band.count = 0;
         }
-        let noises = run.noises();
+        let mut noises = run.noises();
+        if let Some(front) = run.front.as_deref_mut() {
+            noises.append(&mut front.pending);
+        }
         for &([x, _, z], reach) in &noises {
             if run.nearest(x, z) <= reach
                 && let Some(front) = run.front.as_deref_mut()

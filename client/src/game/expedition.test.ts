@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TRANSFER } from '../gpu/passage.ts';
-import type { Planned, Rally } from '../../../shared/rooms/rally.ts';
+import type { Planned, Rally, Told } from '../../../shared/rooms/rally.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
@@ -294,22 +294,33 @@ test('what a mission did to its front is told once, however often the room says 
     ...{ left: () => undefined, war: { frame: () => undefined, stale: () => void stale++ } },
   };
   const trip = new Expedition(parts as unknown as ConstructorParameters<typeof Expedition>[0]);
-  const heard = (told: typeof came | null, number: number | null = 3) => {
+  const flight = (number: number) => ({ number, seed: 21, planned: { ...planned, cause: { front: 1, sides } } });
+  const heard = (told: Told | null, number: number | null = 3) => {
     // Every message of the room's is read anew, so nothing in it is the same object as before.
-    const start = number && { number, seed: number * 7, planned: { ...planned, cause: { front: 1, sides } } };
+    const start = number && flight(number);
     squad.rally = structuredClone({ told, start }) as unknown as Rally;
     trip.frame(true, 0, []);
     return said.splice(0).map((one) => (one.kind === 'news' ? one.text : one.kind));
   };
-  const flown = { play: {}, tick: () => undefined } as unknown as Deployment;
-  trip.route.mission = flown;
+  const flown = (number: number) => ({ play: { start: flight(number) } }) as unknown as Deployment;
+  trip.route.mission = flown(3);
   assert.deepEqual(heard(null), []);
+  assert.deepEqual(
+    heard({ ...came, at: 'calyx/battle-reef' }),
+    [],
+    'the same number at another site is not this mission',
+  );
   assert.deepEqual(heard(came), ['Front moved 6% your way. You hold 62%.']);
   for (let again = 0; again < 3; again++) assert.deepEqual(heard(came), []);
   assert.equal(stale, 1);
+  assert.deepEqual(
+    heard({ ...came, number: 4 }, 4),
+    [],
+    'the next flight started while they were still reading the result',
+  );
   trip.route.mission = undefined;
   assert.deepEqual(heard({ ...came, number: 4 }, 4), [], 'the rest of the Company flew that one without them');
-  trip.route.mission = flown;
+  trip.route.mission = flown(5);
   heard(null, 5);
   trip.route.mission = undefined;
   assert.equal(heard({ ...came, number: 5, bar: 0.32 }, null).length, 1, 'told on the deck as well');

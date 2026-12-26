@@ -247,7 +247,8 @@ impl Run {
         let fired = |mate: &&Mate| mate.trace.is_some_and(|shot| shot.born >= self.t);
         self.squad
             .iter()
-            .flat_map(|squad| &squad.mates)
+            // A present commander's own shot already arrived via carry_noise. Their trace is a mirror.
+            .flat_map(|squad| squad.mates.iter().filter(|mate| !squad.played(mate)))
             .filter(fired)
             .map(|mate| [mate.body.x, mate.body.motion.height, mate.body.z])
     }

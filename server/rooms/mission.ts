@@ -13,6 +13,7 @@ import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import {
   type Flight,
   type FlownGround,
+  LANDS,
   type MakeGround,
   markOf,
   type Mustered,
@@ -52,9 +53,7 @@ const TICK_HZ = 60;
 const TOLD_EVERY = 2;
 /** Seconds everyone has to think again once all are ready. */
 const COUNT = 3;
-/** Seconds a mission waits for the pages to be on its ground, and goes on after it has ended for the last of it to be
- *  seen. */
-const LANDS = 10;
+/** Seconds a mission goes on after it has ended for the last of it to be seen. */
 const ENDS = 4;
 /** Seconds a mission waits with nobody there whose it is, and may have ended after a commander was last on it for them
  *  to be paid; once all of them have left it by choice, only as long as their last turns take to come. */
@@ -370,12 +369,15 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     for (const again of [...COUNTED_AGAIN, null])
       try {
         const { moved, bar, settled } = await parts.count(fought);
+        // Count every flight, but only the latest may speak at the pads.
+        if (number !== missions) return;
         told = { number, at, moved, bar, settled };
         return news();
       } catch (error) {
         console.error('A mission was not counted for the war:', error);
         if (again !== null) await new Promise<void>((goes) => void after(again * 1000, goes));
       }
+    if (number !== missions) return;
     told = { number, at, moved: null, bar: 0, settled: undefined };
     news();
   }

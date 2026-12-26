@@ -27,7 +27,9 @@ impl Front {
         core::mem::swap(&mut self.friends, &mut run.host);
         if self.friends.iter().any(|soldier| soldier.id == id && soldier.hp <= 0.) {
             self.blue_losses += 1;
-            self.casualty();
+            if run.nearest(at[0], at[2]) < 65. {
+                self.casualty();
+            }
         }
     }
     pub(super) fn acquire(&mut self, run: &Run) {
@@ -54,7 +56,8 @@ impl Front {
                 continue;
             }
             let from = [foe.x, foe.lift + 0.75, foe.z];
-            let mut best = run.nearest(foe.x, foe.z) * 0.89;
+            // A nearby but concealed player must not make a visible patrol untargetable.
+            let mut best = f64::INFINITY;
             let mut selected = None;
             let mut consider = |enemy: Target, to: [f64; 3], limit: f64, hull: Option<u32>| {
                 let dist = gap(here(foe), [to[0], to[2]]);
@@ -82,7 +85,11 @@ impl Front {
                 }
             }
             if let Some(enemy) = selected {
-                next.push(Contact { foe: foe.id, enemy });
+                let body = run.soldier_by(here(foe));
+                let nearby = gap(here(foe), [body.x, body.z]);
+                if nearby * 0.89 >= best || !Conquest::sight_past(run, from, [body.x, body.y, body.z], None) {
+                    next.push(Contact { foe: foe.id, enemy });
+                }
             }
         }
         self.contacts = next;

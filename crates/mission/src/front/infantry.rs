@@ -22,7 +22,7 @@ pub(super) struct Detail {
     goal: Point,
     stuck: f64,
     turn: f64,
-    side: f64,
+    pub(super) side: f64,
 }
 fn aim(run: &Run, soldier: &Enemy) -> [f64; 3] {
     [soldier.x, run.soles(soldier) + soldier.size() * 0.55, soldier.z]
@@ -43,7 +43,8 @@ impl Front {
                 [4, 3, 2, 1, 3][self.region]
             };
             let post = self.sites[home].at;
-            let count = if self.sites[home].task == Task::Recover { 1 } else { count };
+            // A single sentry guards the vehicle staging area until the crew arrives.
+            let count = if !self.defense && home == 2 { 1 } else { count };
             let rescue = self.sites[home].task == Task::Rescue;
             for slot in 0..count {
                 let Some([x, z]) = (0..8).find_map(|_| {
@@ -123,7 +124,7 @@ impl Front {
         let escort = site.state == State::Moving && site.actor == Some(detail.id);
         let road = &self.routes[detail.route];
         // A separated survivor waits at cover. Do not send an unescorted survivor across the map.
-        let wait = escort && !run.guarded(soldier.x, soldier.z, 19.);
+        let wait = escort && !site.escorted;
         let next = land.along_road(&road.road, here(soldier)).unwrap_or(road.at);
         let emergency =
             self.strike.filter(|strike| gap(strike.at, here(soldier)) < 9.).map(|strike| strike.at).or_else(|| {
@@ -276,6 +277,9 @@ impl Front {
         gun.fired = Some(run.t);
         gun.spend(soldier, self.random.draw());
         run.sound_at(gun.report(), soldier.x, soldier.z);
+        if !self.defense {
+            run.works.noises.push(([soldier.x, soldier.lift, soldier.z], crate::sortie::bands::SHOT));
+        }
         if hits {
             run.faction_hit(i, damage);
         }
@@ -361,7 +365,6 @@ impl Front {
                 }
                 self.strike = Some(Strike { caller: soldier.id, at, left: 4.5 });
                 self.next_strike = self.t + 52. + self.random.draw() * 25.;
-                self.announce("Observer firing. Clear the mark");
                 break;
             }
         }

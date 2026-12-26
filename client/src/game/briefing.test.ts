@@ -340,6 +340,7 @@ test('a fight between factions is shown once its soldiers are there, by the post
     [[ours], 0],
     'nobody goes down before the armies are there',
   );
+  assert.equal(ask({ action: 'lock', squad: [] }), true, 'a delayed army keeps the pads shut');
   asked[0]![1]();
   const { map: shown, drop } = await map();
   assert.equal(shown.kind, 'conquest');
@@ -399,4 +400,24 @@ test('the same landing gets a new survey and army when its local line changes', 
     }
   }
   assert.equal(asked.length, 6, 'repeated room updates keep the current survey');
+});
+
+test('a failed army releases its picture and cannot be locked in until retry succeeds', async () => {
+  let fails = true;
+  const { shell, briefing, ask, map, said } = planning(null, {
+    armies: () => (fails ? Promise.reject(new Error('offline')) : Promise.resolve()),
+  });
+  briefing.open(shell, site);
+  const pick = { action: 'mission', mission: 'hold', level: 1 } as const;
+  ask(pick);
+  await new Promise(setImmediate);
+  const last = said.at(-1)!;
+  assert.ok(last && 'failed' in last);
+  assert.equal(seen.closed, 1);
+  assert.equal(ask({ action: 'lock', squad: [] }), true);
+  assert.equal(briefing.locked, undefined);
+  fails = false;
+  ask(pick);
+  await map();
+  assert.equal(ask({ action: 'lock', squad: [] }), false);
 });

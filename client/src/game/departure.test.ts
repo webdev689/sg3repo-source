@@ -121,6 +121,7 @@ test('a Company goes down as its room begins the mission, on the ground of it, a
   assert.deepEqual([room.bounds, departure.active], [[start], false]);
   const [{ made, ground, to }] = down as [(typeof down)[0]];
   assert.equal(to.at, site.at);
+  assert.equal(made.start, start);
   assert.ok(ground.land.length > 1000);
   assert.deepEqual(made.company, { seat: 1, names: start.names, owners: [0, 1, 0], level: 2 });
   assert.deepEqual([made.members.length, made.sent.at], [3, site.at]);

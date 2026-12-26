@@ -267,11 +267,18 @@ impl Crew {
     fn picks_up(&mut self, run: &Run, car: &Vehicle, dt: f64) -> bool {
         // The breech window stays a fair opening. A Panther may strafe with its gun, but stops to pick up a commander.
         let pickup = self.side == Side::Ours
-            && run.afoot().iter().any(|&(_, [x, _, z])| {
+            && run.afoot().iter().any(|&(slot, [x, eye, z])| {
                 let [across, ahead] = car.local(x, z);
-                let [half, _, long] = car.frame.size();
+                let [half, high, long] = car.frame.size();
                 let stopping = 2. + car.motion.speed * car.motion.speed / 20.;
-                (across.abs() <= half + 0.85 && ahead.abs() < long + stopping) || car.gap(x, z) < 2.5
+                let body = run.body(slot).unwrap_or(&run.player);
+                // Brake for someone in our path. Someone beside us on another floor or behind
+                // a wall cannot board and should not stop the column.
+                let in_path = across.abs() <= half + 0.85
+                    && ahead.abs() < long + stopping
+                    && body.motion.height < car.y + high
+                    && eye > car.y;
+                in_path || (car.gap(x, z) < 2.5 && car.boarding_path(run, body))
             });
         // Give the squad time to board. An idle commander must not hold the entire column indefinitely.
         // After the stop include their footprint in the detour, even if they are standing still.

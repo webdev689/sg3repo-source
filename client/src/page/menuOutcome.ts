@@ -119,7 +119,7 @@ function fieldReport(field: Outcome['field']): string {
       count = (state: FieldAction['state']) => sites.filter((site) => site.state === state).length;
     const report = [
       [count('held'), done],
-      [count('lost'), 'lost'],
+      [count('lost'), kind === 'intel' ? 'expired' : 'lost'],
       [count('moving'), 'en route'],
       [count('open'), 'open'],
     ]

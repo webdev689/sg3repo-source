@@ -1,7 +1,8 @@
 // The wrist map's plan of a mission's own ground: what stands on it now, with a held place's gates or an open mission's
 // camps and jobs, and the way out.
 import { exposed } from '../ordnance/observer.ts';
-import { jobs, symbols } from './lineHud.ts';
+import { fieldLabels } from './fieldLabels.ts';
+import { coverRadius, jobs, reported, symbols } from './lineHud.ts';
 import type { FieldFront, SortieState, WayOut } from '../../rules/operation.ts';
 import { campMark } from '../../platform/campMark.ts';
 import { fireMission } from './strikeCue.ts';
@@ -113,13 +114,22 @@ function label(x: number, y: number, glyph: string, tint: string) {
 }
 
 /** The marker for an incident sits beside the unit it names. Keep the player, orders and loot visible. */
-function labels({ across, down, scale }: Project, pad: WayOut) {
-  const clear: [number, number, number][] = [];
-  const leave = ({ x, z }: { x: number; z: number }, gap: number) => clear.push([across(x), down(z), gap]);
-  leave(run.p, 16);
-  leave(pad, 12);
+function labels({ across, down, scale, gutter }: Project, pad: WayOut) {
+  const { reserve, place } = fieldLabels(gutter, scale > 1);
+  const leave = ({ x, z }: { x: number; z: number }, gap: number) => reserve(across(x), down(z), gap);
+  leave(run.p, 11);
+  leave(pad, 9);
+  for (const mate of run.squad?.mates ?? []) if (!mate.out) leave(mate.p, 8);
+  const impact = run.front?.strike;
+  if (impact) leave(impact, impact.radius * scale);
+
   if (run.sortie) {
-    for (const { at } of tasksLeft({ p: run.p, sortie: run.sortie })) leave(at, 21);
+    for (const { at, job } of tasksLeft({ p: run.p, sortie: run.sortie })) {
+      leave(at, 13);
+      if (job.task === 'carry') leave(job.to, 5);
+    }
+    for (const cache of run.sortie.caches)
+      if (cache.opened === null && near(cache.x, cache.z) < scan(run)) leave(cache, 6);
     for (const camp of run.sortie.camps) leave(camp, 13);
   }
   if (run.hold) {
@@ -128,19 +138,7 @@ function labels({ across, down, scale }: Project, pad: WayOut) {
   }
   for (const item of (run.sortie ?? run.hold)?.finds ?? []) if (near(item.x, item.z) < scan(run)) leave(item, 11);
   for (const car of run.vehicles ?? []) if (car.wrecked === null) leave(car, 14);
-  return (x: number, y: number, dir: number) => {
-    const off = scale > 1 ? 24 : 16;
-    const places = [
-      [x + dir * off, y],
-      [x - dir * off, y],
-      [x, y - off],
-      [x, y + off],
-    ] as const;
-    const [a, b] =
-      places.find(([u, v]) => clear.every(([i, j, r]) => (u - i) ** 2 + (v - j) ** 2 >= r * r)) ?? places[0];
-    clear.push([a, b, 14]);
-    return [a, b] as const;
-  };
+  return place;
 }
 
 function linePlan({ friends, sites, strike, ours }: FieldFront, project: Project) {
@@ -173,8 +171,7 @@ function linePlan({ friends, sites, strike, ours }: FieldFront, project: Project
   if (!pad || (pad.phase !== 'locked' && pad.phase !== 'ready')) return;
   const place = labels(project, pad);
   for (const at of sites) {
-    if (at.state !== 'open' && at.state !== 'moving') continue;
-    if (at.kind === 'recover' && at.hull === null) continue;
+    if (!reported(at)) continue;
     const x = across(at.x),
       y = down(at.z),
       tint = at.alarm || at.kind === 'rescue' ? gold : squadTint;
@@ -188,12 +185,13 @@ function linePlan({ friends, sites, strike, ours }: FieldFront, project: Project
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
-      if (pad.phase === 'locked') wayOut(pad, project);
     }
     if (at.kind === 'nest') continue; // The camp already has its own mark.
     // Keep the armour, its heading and injured soldiers visible beneath a report.
     const dir = x >= across(project.cx) ? 1 : -1;
-    const [u, v] = place(x, y, dir);
+    const slot = place(x, y, dir);
+    if (!slot) continue;
+    const { u, v, middle } = slot;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(u, v);
@@ -201,11 +199,19 @@ function linePlan({ friends, sites, strike, ours }: FieldFront, project: Project
     ctx.strokeStyle = tint;
     ctx.stroke();
     label(u, v, symbols[at.kind], tint);
-    if (scale > 1) {
-      const middle = u + (Math.sign(u - x) || dir) * 25;
+    if (at.state === 'open' && at.progress > 0) rect(u - 6, v + 5, 12 * at.progress, 1, ice);
+    if (middle !== undefined) {
       rect(middle - 30, v + 8, 60, 13, '#06121ed9');
-      text(jobs[at.kind], middle, v + 18, 9, tint, 'center', 'Space');
-    } else if (!key.has(at.kind)) {
+      const caption =
+        at.contested && coverRadius(at) > 0
+          ? 'Clear area'
+          : at.state === 'held'
+            ? 'Reinforce'
+            : at.left > 0
+              ? Math.ceil(at.left) + ' S'
+              : jobs[at.kind];
+      text(caption, middle, v + 18, 9, tint, 'center', 'Space');
+    } else if (scale <= 1 && !key.has(at.kind)) {
       key.add(at.kind);
       const row = 98 + key.size * 17;
       label(75, row, symbols[at.kind], tint);

@@ -35,7 +35,11 @@ export class MissionMood {
     const danger = front
       ? (hold?.phase === 'held' && front.phase === 'surge') ||
         front.sites.some(
-          (site) => site.alarm && (site.state === 'open' || site.state === 'moving') && near(site, 32),
+          (site) =>
+            site.state !== 'lost' &&
+            (site.state !== 'held' || site.kind === 'post') &&
+            (site.contested ?? site.alarm) &&
+            near(site, 32),
         ) ||
         run.host.some((foe) => foe.kind !== 'nest' && foe.hp > 0 && foe.t >= 0 && near(foe, sortie?.hunted ? 36 : 19))
       : (sortie ?? conquest)?.hunted;

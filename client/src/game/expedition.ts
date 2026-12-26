@@ -94,17 +94,26 @@ export class Expedition {
     this.briefing = new Briefing(platform, guns, pads, war, chart, this.armies);
     this.departure = new Departure({
       ...{ page: platform, plan: this.briefing, pads, armies: this.armies },
-      down: ({ at, world, site }, begin) => {
+      down: ({ at, world, site }, begin, art) => {
         // Its music is made on the way down.
         this.music(landing(at)?.province);
         shell.resetInput();
         shell.bindings = platform.pad?.pressed ?? [];
-        this.route.cross(`Transmitting to ${world}, ${site}.`, () => {
-          this.pay = 'due';
-          this.briefing.unlock();
-          const first = begin(this.route, parts.file()).land(parts.options());
-          parts.landed(first, first.odds);
-        });
+        this.route.arrive(
+          `Transmitting to ${world}, ${site}.`,
+          () => {
+            this.pay = 'due';
+            this.briefing.unlock();
+            const first = begin(this.route, parts.file()).land(parts.options());
+            parts.landed(first, first.odds);
+          },
+          art,
+          () => {
+            this.music();
+            parts.squad?.leave();
+            this.asks = true;
+          },
+        );
       },
     });
     const press = () => {
@@ -129,10 +138,18 @@ export class Expedition {
     return !!this.parts.company()?.gathered;
   }
 
+  private flew(start: Start): boolean {
+    return (
+      start.seed === this.flown?.seed &&
+      start.number === this.flown.number &&
+      start.planned.at === this.flown.planned.at
+    );
+  }
+
   /** The mission the player's own squad is still on, which they lost with the page that flew it. */
   private get lost(): Start | null {
     const { start = null, seat = null } = this.rally ?? {};
-    return seat !== null && start?.seed !== this.flown?.seed ? start : null;
+    return seat !== null && start && !this.flew(start) ? start : null;
   }
 
   /** What the player hears of the Company they are in, from wherever they are but its pads. */
@@ -215,10 +232,11 @@ export class Expedition {
   /** Tells the player what their last mission did for the war, once. */
   private tells() {
     const { squad, war, platform } = this.parts,
-      { told = null, start = null } = squad?.rally ?? {};
+      told = squad?.rally?.told,
+      start = this.mission?.play.start;
     // Each room numbers its own missions, and draws a seed for each.
-    if (this.mission && start && start.seed !== this.flown?.seed) [this.flown, this.counted] = [start, false];
-    if (!told || this.counted || told.number !== this.flown?.number) return;
+    if (start && !this.flew(start)) [this.flown, this.counted] = [start, false];
+    if (!told || this.counted || told.number !== this.flown?.number || told.at !== this.flown.planned.at) return;
     const { cause } = this.flown.planned;
     this.counted = true;
     war?.stale();
@@ -282,6 +300,8 @@ export class Expedition {
     this.departure.stop();
     this.briefing.leave();
     this.parts.squad?.leave();
+    this.flown = null;
+    this.asks = true;
     this.heard = null;
     this.told.forget();
   }

@@ -27,7 +27,7 @@ interface Parts {
   readonly plan: Pick<Briefing, 'locked' | 'tells' | 'unlock'>;
   readonly pads: () => Pads<Room>;
   readonly armies: (forces: Forces) => Promise<unknown>;
-  readonly down: (to: Site, begin: Begin) => void;
+  readonly down: (to: Site, begin: Begin, art?: Promise<unknown>) => void;
 }
 
 /** Seconds a player alone has to think again. */
@@ -164,11 +164,13 @@ export class Departure {
       { planned } = start!,
       { plan, armies, down } = this.parts,
       made = plan.locked && same(plan.locked.named, planned) ? plan.locked.made : survey(planned);
-    void armies(forcesOf(made)).catch(() => undefined);
     room.bound(start!);
     this.active = false;
-    down(siteAt(planned.at), (route, file) =>
-      route.play((_rules, shared) => together(room, shared!, start!, seat!, file), groundFor(made, planned.drop)),
+    down(
+      siteAt(planned.at),
+      (route, file) =>
+        route.play((_rules, shared) => together(room, shared!, start!, seat!, file), groundFor(made, planned.drop)),
+      armies(forcesOf(made)),
     );
   }
 }

@@ -210,3 +210,172 @@ fn cover_repairs_the_original_hull_and_keeps_the_primary_locked() {
     assert!(front(&run).sites.iter().any(|site| site.hull == Some(id) && site.state == State::Held));
     assert_eq!(run.operation.as_ref().expect("open mission").exit().phase, Exit::Locked);
 }
+
+#[test]
+fn two_medics_must_release_before_guiding_the_survivor() {
+    let mut run = play(false, 1, 1);
+    let at = front(&run).sites[1].at;
+    stand(&mut run, at);
+    assert!(run.work_front(true, 1.9));
+    run.seat = 1;
+    assert!(run.work_front(true, 2.1));
+    run.seat = 0;
+    assert!(run.work_front(true, 1.5));
+    assert_eq!(front(&run).sites[1].task, Task::Escort);
+    assert_eq!(front(&run).sites[1].state, State::Open);
+    run.work_front(false, DT);
+    assert!(run.work_front(true, 1.3));
+    assert_eq!(front(&run).sites[1].state, State::Moving);
+    ticks(&mut run, 0.5);
+    assert!(front(&run).sites[1].escorted);
+    let exit = front(&run).exit;
+    stand(&mut run, exit);
+    ticks(&mut run, 0.5);
+    assert!(!front(&run).sites[1].escorted);
+    assert_eq!(front(&run).sites[1].state, State::Moving);
+}
+
+#[test]
+fn a_replacement_commander_does_not_inherit_a_partial_hold() {
+    let mut run = play(false, 1, 1);
+    let at = front(&run).sites[1].at;
+    stand(&mut run, at);
+    assert!(run.work_front(true, 1.9));
+    run.front.as_mut().expect("garrison").release_field(0);
+    assert!(run.work_front(true, 0.2));
+    assert_eq!(front(&run).sites[1].task, Task::Rescue);
+    assert!(run.work_front(true, 1.9));
+    assert_eq!(front(&run).sites[1].task, Task::Escort);
+}
+
+#[test]
+fn recovery_calls_follow_real_hulls_and_never_replace_a_guard_post() {
+    let mut run = play(false, 1, 1);
+    assert!(front(&run).sites.iter().all(|site| site.task != Task::Recover));
+    ticks(&mut run, 45.);
+    let line = front(&run);
+    assert_eq!(line.sites[2].task, Task::Post);
+    let crew = line.sites.iter().find(|site| site.task == Task::Recover).expect("actual dispatch");
+    let id = crew.hull.expect("request names a hull");
+    assert_eq!(line.motors.pos(&run, id), Some(crew.at));
+    assert!(!run.vehicle(id).expect("disabled vehicle").running);
+}
+
+#[test]
+fn a_destroyed_repair_cannot_reinforce_extraction() {
+    let mut run = play(false, 1, 2);
+    let site = front(&run).sites.iter().find(|site| site.hull.is_some()).expect("stranded crew");
+    let id = site.hull.expect("disabled vehicle");
+    let [x, z] = site.at;
+    stand(&mut run, [x + 5.5, z]);
+    ticks(&mut run, 8.5);
+    let line = run.front.as_mut().expect("garrison");
+    for station in &mut line.sites {
+        if station.hull != Some(id) {
+            station.state = State::Open;
+            station.progress = 0.;
+        }
+    }
+    assert!(line.relief());
+    run.car(id).expect("repaired hull").hp = 0.;
+    ticks(&mut run, 0.5);
+    assert!(front(&run).sites.iter().any(|site| site.hull == Some(id) && site.state == State::Lost));
+    assert!(!front(&run).relief());
+}
+
+#[test]
+fn intel_thins_a_wave_without_promising_a_relief_column() {
+    let mut run = play(false, 1, 1);
+    let line = run.front.as_mut().expect("garrison");
+    let mut report = Site::at(line.exit, Task::Intel);
+    report.state = State::Held;
+    line.sites.push(report);
+    assert_eq!(line.arrival_force(), -1);
+    assert!(!line.relief());
+    line.sites.last_mut().expect("report").state = State::Lost;
+    assert_eq!(line.arrival_force(), 0);
+    assert_eq!(line.lost(), 0);
+}
+
+#[test]
+fn strike_warning_reaches_only_the_exposed_commander_and_preempts_routine_calls() {
+    let mut run = play(false, 1, 1);
+    let mut line = run.front.take().expect("garrison");
+    line.radio = None;
+    line.report("Repair call", line.sites[0].at);
+    assert_eq!(line.message(&run), None);
+    let here = [run.player.x, run.player.z];
+    line.announce("Report received");
+    line.strike = Some(Strike { at: here, left: 2.5, caller: 9 });
+    assert_eq!(line.message(&run), Some(("Observer firing. Clear the mark", 2.5)));
+    stand(&mut run, line.sites[0].at);
+    assert_eq!(line.message(&run), Some(("Report received", 4.5)));
+}
+
+#[test]
+fn an_alarm_gets_one_responder_and_leaves_a_home_guard() {
+    let mut run = play(false, 1, 0);
+    let mut line = run.front.take().expect("garrison");
+    for site in &mut line.sites {
+        site.alarm = false;
+    }
+    line.sites[2].alarm = true;
+    for _ in 0..2 {
+        run.with_operation(|op, run| line.command(run, op));
+        let mut incoming = line.details.iter().filter(|detail| detail.home != 2 && detail.route == 2);
+        let home = incoming.next().expect("relief on the road").home;
+        assert!(incoming.next().is_none(), "other garrisons must not converge");
+        assert!(line.details.iter().any(|detail| detail.home == home && detail.route == home));
+    }
+}
+
+#[test]
+fn rifle_fire_after_band_update_survives_the_tick_reset_and_is_consumed_once() {
+    let mut run = play(false, 1, 1);
+    let mut origin = None;
+    for _ in 0..(12. / DT) as usize {
+        ticks(&mut run, DT);
+        if let Some(&(at, _)) = front(&run).pending.iter().find(|(_, reach)| *reach == crate::sortie::bands::SHOT) {
+            origin = Some(at);
+            break;
+        }
+    }
+    let [x, _, z] = origin.expect("garrison fired");
+    assert!(front(&run).quiet());
+    stand(&mut run, [x + 34., z]);
+    run.front.as_mut().expect("garrison").pending.push(([x, 4., z], 94.5));
+    ticks(&mut run, 0.4);
+    assert!(!front(&run).quiet());
+    assert!(front(&run).pending.iter().all(|(_, reach)| *reach != 94.5));
+}
+
+#[test]
+fn two_wings_inherit_the_watch_when_both_sentries_are_dead() {
+    let mut run = play(false, 1, 0);
+    let mut line = run.front.take().expect("garrison");
+    for site in &mut line.sites {
+        site.alarm = false;
+    }
+    for (detail, soldier) in line.details.iter_mut().zip(&mut line.friends) {
+        if detail.home == 0 {
+            if detail.wing {
+                detail.route = 3;
+            } else {
+                soldier.hp = 0.;
+            }
+        } else if detail.wing {
+            soldier.hp = 0.;
+        }
+    }
+    line.sites[0].near = 2;
+    line.sites[2].alarm = true;
+    line.t = 30.;
+    run.with_operation(|op, run| line.command(run, op));
+    let wings = line.details.iter().filter(|detail| detail.home == 0 && detail.wing);
+    assert_eq!(wings.clone().filter(|detail| detail.route == 0).count(), 1);
+    assert_eq!(wings.filter(|detail| detail.route == 2).count(), 1);
+    line.sites[2].alarm = false;
+    line.t += 120.;
+    run.with_operation(|op, run| line.command(run, op));
+    assert!(line.details.iter().any(|detail| detail.wing && detail.home == 0 && detail.route == 0));
+}

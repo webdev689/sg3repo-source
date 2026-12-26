@@ -79,3 +79,18 @@ test('the garrison gets a breather between assaults, and extraction takes preced
   assert.equal(mood.read(wall(32, 'quiet', 'ready')), 'calm');
   assert.equal(mood.read(wall(33, 'quiet', 'arriving')), 'last');
 });
+
+test('a close attack on a secured post breaks the lull, a distant alarm or old report does not', () => {
+  const mood = new MissionMood();
+  const post = (t: number, contested: boolean, kind = 'post', stateOfSite = 'held') =>
+    state(t, {
+      sortie: { hunted: false, exit: { phase: 'locked' }, camps: [], jobs: [] } as never,
+      front: { phase: 'contact', sites: [{ x: 18, z: 0, kind, alarm: true, contested, state: stateOfSite }] } as never,
+      host: [],
+    });
+  assert.equal(mood.read(post(1, false, 'post', 'open')), 'calm');
+  assert.equal(mood.read(post(2, true, 'intel')), 'calm');
+  assert.equal(mood.read(post(3, true)), 'fight');
+  assert.equal(mood.read(post(6, false)), 'fight');
+  assert.equal(mood.read(post(9, false)), 'calm');
+});

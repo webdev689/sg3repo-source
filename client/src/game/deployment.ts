@@ -1,5 +1,6 @@
 // A mission the player goes down to, played beside the campaign: a run of the same rules on ground of its own. The
 // campaign's run waits where it was, and nothing the soldier does down here is written to the player's file.
+import type { Start } from '../../../shared/rooms/rally.ts';
 import { flightCargo } from '../../../shared/crew/flightCargo.ts';
 import { fieldRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
 import { keepArmies } from '../mission/hostiles/armies.ts';
@@ -109,6 +110,8 @@ export interface Play {
   readonly members: readonly Starfarer[];
   /** Whose each of them is, where more than one commander goes down. */
   readonly company?: Company;
+  /** The actual flight that brought this squad down, even after the room has launched another. */
+  readonly start?: Start;
   readonly sent: NonNullable<FieldRun['sent']>;
   /** Puts the soldiers down at the start, and says what they landed against. */
   land(ground: MissionGround, options: MissionOptions): number;

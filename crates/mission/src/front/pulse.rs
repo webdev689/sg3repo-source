@@ -47,7 +47,7 @@ impl Pulse {
             0.055
         };
         self.pressure = min(1., self.pressure + added);
-        self.busy_until = t + if reach >= 65. { 14. } else { 6. };
+        self.busy_until = max(self.busy_until, t + if reach >= 65. { 14. } else { 6. });
         if self.pressure > 0.42 {
             self.quiet_until = t;
         }
@@ -112,40 +112,111 @@ impl Front {
         if count == 0 {
             return;
         }
-        // A sighting can bring a second team. Keep the other flank occupied.
-        let help = self
-            .sites
-            .iter()
-            .take(count)
-            .enumerate()
-            .filter(|(_, station)| station.alarm && station.near > 0 && station.state != State::Lost)
-            .min_by_key(|(_, station)| station.near)
-            .map(|(i, _)| i);
-        for detail in &mut self.details {
-            let Some(soldier) = self.friends.iter().find(|soldier| soldier.id == detail.id && soldier.hp > 0.) else {
+        let quiet_route = |at: Point| quiet && run.nearest(at[0], at[1]) < 55.;
+        // Each alarm gets a single mobile responder. Prefer the one already on that approach
+        // and retain a guard at home, even if the other side has multiple alarms.
+        // Losing both regular sentries must not send the two surviving wings out together.
+        // Elect a guard before either an alarm or an ordinary patrol can claim them.
+        let mut guards = [None; 4];
+        for (home, guard) in guards.iter_mut().enumerate().take(count) {
+            let station = &self.sites[home];
+            if station.task != Task::Post || station.state == State::Lost {
                 continue;
-            };
+            }
+            *guard = self
+                .details
+                .iter()
+                .zip(&self.friends)
+                .filter(|(detail, soldier)| detail.home == home && super::live(soldier))
+                .min_by_key(|(detail, soldier)| {
+                    (
+                        soldier.hp < soldier.full * 0.3,
+                        detail.wing,
+                        detail.route != home,
+                        gap(super::here(soldier), station.at) as u32,
+                    )
+                })
+                .map(|(detail, _)| detail.id);
+        }
+        let mut responders = [None; 4];
+        let mut sent = [false; 4];
+        for (target, station) in self.sites[..count].iter().enumerate() {
+            if !station.alarm || station.state == State::Lost || quiet_route(station.at) {
+                continue;
+            }
+            let closest = self
+                .details
+                .iter()
+                .zip(&self.friends)
+                .filter(|(detail, soldier)| {
+                    let base = &self.sites[detail.home];
+                    detail.wing
+                        && guards[detail.home] != Some(detail.id)
+                        && !sent[detail.home]
+                        && detail.home != target
+                        && base.task == Task::Post
+                        && !base.alarm
+                        && base.near > 1
+                        && base.state != State::Lost
+                        && super::live(soldier)
+                        && soldier.hp >= soldier.full * 0.4
+                })
+                .map(|(detail, soldier)| {
+                    let distance = gap(super::here(soldier), station.at);
+                    (detail, if detail.route == target { distance * 0.6 } else { distance })
+                })
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            if let Some((detail, _)) = closest {
+                responders[target] = Some(detail.id);
+                sent[detail.home] = true;
+            }
+        }
+        for (detail, soldier) in self.details.iter_mut().zip(&self.friends) {
+            if !super::live(soldier) {
+                continue;
+            }
             let site = &self.sites[detail.home];
-            if site.state == State::Moving || (site.state == State::Held && (self.evac || site.task == Task::Escort)) {
+            let survivor = site.task == Task::Escort && site.actor == Some(detail.id);
+            if survivor && matches!(site.state, State::Moving | State::Held) || (self.evac && site.state == State::Held)
+            {
                 detail.route = count;
-            } else if (self.defense && (site.state == State::Lost || soldier.hp < soldier.full * 0.3)) || self.evac {
-                // Pull back to a surviving team. An abandoned post cannot defend the transmitter.
-                detail.route = self
-                    .sites
-                    .iter()
-                    .take(count)
-                    .position(|station| station.state == State::Held)
-                    .unwrap_or(detail.home);
-            } else if site.state == State::Open && (site.alarm || site.task == Task::Rescue) {
+            } else if !self.evac && guards[detail.home] == Some(detail.id) {
                 detail.route = detail.home;
-            } else if detail.wing && t > detail.until {
-                let next = help.unwrap_or((detail.route + 1) % count);
-                detail.route = if quiet && run.nearest(self.routes[next].at[0], self.routes[next].at[1]) < 55. {
-                    detail.home
-                } else {
-                    next
-                };
-                detail.until = t + 24. + self.random.draw() * 18.;
+            } else if self.evac || site.state == State::Lost || soldier.hp < soldier.full * 0.3 {
+                // Withdraw to a surviving post. A casualty report is never a rally point.
+                detail.route = self.sites[..count]
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, station)| station.task == Task::Post && station.state == State::Held)
+                    .min_by(|(_, a), (_, b)| {
+                        gap(super::here(soldier), a.at).total_cmp(&gap(super::here(soldier), b.at))
+                    })
+                    .map_or(detail.home, |(id, _)| id);
+            } else if site.alarm || site.near <= 1 || site.task == Task::Rescue {
+                detail.route = detail.home;
+            } else if let Some(next) = responders.iter().position(|&id| id == Some(detail.id)) {
+                detail.route = next;
+                detail.until = t + 5.;
+            } else if detail.wing {
+                let away = detail.route != detail.home
+                    && self.sites.get(detail.route).is_some_and(|station| {
+                        station.state == State::Lost || station.alarm || quiet_route(station.at)
+                    });
+                if away || t > detail.until {
+                    // Split the two trailing files, skipping a crossing that has a responder.
+                    let stride = if detail.side > 0. { count - 1 } else { 1 };
+                    detail.route = (1..=count)
+                        .map(|step| (detail.route + stride * step) % count)
+                        .find(|&next| {
+                            let station = &self.sites[next];
+                            station.state != State::Lost
+                                && !station.alarm
+                                && !quiet_route(station.at)
+                                && station.task == Task::Post
+                        })
+                        .unwrap_or(detail.home);
+                    detail.until = t + 24. + self.random.draw() * 18.;
+                }
             }
         }
     }
@@ -155,7 +226,7 @@ impl Front {
         if count == 0 {
             return;
         }
-        if self.t >= self.next_car && self.deployment < 3 {
+        if !self.evac && self.t >= self.next_car && self.deployment < 3 {
             let slot = self.deployment;
             let frames = if self.region == 4 {
                 [super::Frame::Mastiff, super::Frame::Panther, super::Frame::Meerkat]
@@ -168,7 +239,7 @@ impl Front {
                 (2, 4..) => 3,
                 _ => slot % count,
             };
-            let stranded = (self.sites[index].task == Task::Recover && self.sites[index].hull.is_none())
+            let stranded = (slot == 1 && count >= 3)
                 || (slot == 0 && self.region >= 2 && self.region != 4 && !self.defense)
                 || (self.defense && slot == 1);
             let goal = self.routes[(index + 1) % count].at;
@@ -177,10 +248,7 @@ impl Front {
                 self.motors.deploy(run, frames[slot], self.ours, pad, goal, stranded)
             });
             if stranded && let Some(id) = car {
-                self.recovery(run, id, index);
-            }
-            if car.is_none() && self.sites[index].task == Task::Recover {
-                self.sites[index].task = Task::Post;
+                self.recovery(run, id);
             }
             self.deployment += 1;
             self.next_car = self.t + if self.defense { 18. } else { 28. + self.random.draw() * 15. };
@@ -189,9 +257,11 @@ impl Front {
             if let Some(station) = self.sites.iter_mut().find(|station| station.hull == Some(id)) {
                 station.state = State::Open;
                 station.progress = 0.;
-                self.announce("Crew stranded. Requesting repairs");
+                let pos = self.motors.pos(run, id).unwrap_or(station.at);
+                station.at = pos;
+                self.report("Crew stranded. Requesting repairs", pos);
             } else {
-                self.recovery(run, id, 0);
+                self.recovery(run, id);
             }
         }
         if self.t < self.next_raid || self.evac {
@@ -223,7 +293,7 @@ impl Front {
             .filter(|(detail, soldier)| detail.wing && super::live(soldier) && detail.route != detail.home)
             .map(|(detail, _)| self.routes[detail.route].at)
             .next();
-        let escort = if self.evac && self.held() > 0 {
+        let escort = if self.evac && self.relief() {
             self.exit
         } else {
             self.sites
@@ -233,7 +303,7 @@ impl Front {
                 .or(march)
                 .unwrap_or_else(|| self.routes[(1 + (self.t / 34.) as usize) % self.base_count().max(1)].at)
         };
-        let cover = if self.evac && self.held() > 0 {
+        let cover = if self.evac && self.relief() {
             self.exit
         } else {
             self.sites.iter().find(|station| station.alarm && station.state != State::Lost).map_or_else(
