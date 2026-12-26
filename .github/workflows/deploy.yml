@@ -15,8 +15,12 @@ permissions:
   pull-requests: read
 
 jobs:
-  # GitHub holds no push to main back for the check, so the deploy runs it on the commit it deploys, first.
+  # GitHub holds no push to main back for the check, so the deploy runs it on the commit it deploys, first. It passes a
+  # merge at once whose very files it passed on the pull request.
   check:
+    permissions:
+      contents: read
+      checks: read
     uses: ./.github/workflows/check.yml
   # Whether this commit is still main's head: an old run started again would put an old game back over the newest, so
   # it deploys nothing. The head's own run deploys it.

@@ -1,6 +1,7 @@
 # The check every change passes before it merges: `cargo xtask check` in four parts, each on a machine of its own, on
 # each pull request, and on main by the deploy, which deploys a commit only once it passes. The job `check` is the
-# verdict on all four.
+# verdict on all four. A merge into main that holds the very files a pull request's head passed with is not checked
+# again (tools/deploy/passed.sh).
 name: check
 
 on:
@@ -9,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  # The verdict on the pull request a commit of main merged.
+  checks: read
 
 # Called by the deploy, the group is the deployed branch's, never a pull request's nor the deploy's own.
 concurrency:
@@ -32,20 +35,31 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           # Nothing after it pushes or fetches, so no step is left the token in the checkout's git settings.
           persist-credentials: false
+          # A merge's parents, on main.
+          fetch-depth: ${{ github.event_name == 'push' && 2 || 1 }}
+      - name: Whether these files passed already
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/deploy/passed.sh
       - name: Rust toolchain (rust-toolchain.toml)
+        if: env.PASSED != 'true'
         run: rustup toolchain install
       # One cache for Rust's own part, and one for all that build only the messages' code and the WebAssembly, the
       # deploy among them.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: env.PASSED != 'true'
         with:
           shared-key: ${{ matrix.part == 'rust' && 'rust' || 'wasm' }}
       # Rust's cache keeps only the builds under target/, so the pinned flatc there gets its own. After it, so its save
       # runs before Rust's cache empties the rest of target/.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: env.PASSED != 'true'
         with:
           path: target/flatc
           key: flatc-${{ runner.os }}-${{ hashFiles('tools/install-flatc.sh') }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.PASSED != 'true'
         with:
           node-version: 22.23.5
           cache: npm
@@ -53,8 +67,10 @@ jobs:
             package-lock.json
             desktop/package-lock.json
       - name: npm ci
+        if: env.PASSED != 'true'
         run: npm ci
       - name: cargo xtask check ${{ matrix.part }}
+        if: env.PASSED != 'true'
         run: cargo xtask check ${{ matrix.part }}
   # Always run: a job that is skipped counts as passed to whoever asks for this one.
   check:

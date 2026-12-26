@@ -18,6 +18,7 @@ code:
   - .cargo/config.toml
   - clippy.toml
   - .github/workflows/check.yml
+  - tools/deploy/passed.sh
   - .github/workflows/patch-notes.yml
   - tools/patch-notes/steNotes.ts
   - tools/words/breaches.ts
@@ -29,7 +30,11 @@ code:
 A change is done when `cargo xtask check` passes in CI on its pull request's head. CI runs it on every pull request, in
 four parts side by side, and its job `check` passes only where all four did. Claude merges only once that one is green
 on the head ([[Claude Merges and Deploys Without Asking]]): GitHub itself does not hold a merge back. On `main`, the
-deploy runs it first, through `check.yml`, and deploys a commit only once it passes ([[Deploying]]).
+deploy runs it first, through `check.yml`, and deploys a commit only once it passes ([[Deploying]]). A merge that holds
+the very files of its pull request's head, whose `check` GitHub's Actions passed, passes at once there: a branch with
+the latest `main` in it merges so. On any doubt it is checked whole (`tools/deploy/passed.sh`), as is a merge that
+changes what the caches go by, a lock file or `check.yml` among them, since a pull request finds no caches but `main`'s
+and its own.
 
 - `cargo xtask check`: the repo checks, then the messages' code (`cargo xtask schema`), the WebAssembly (`cargo xtask
   wasm`), and the toolchain's steps below. Its last line says passed or failed, and the commit it covered. `cargo xtask
