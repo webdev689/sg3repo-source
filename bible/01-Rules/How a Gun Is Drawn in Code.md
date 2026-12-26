@@ -1,11 +1,13 @@
 ---
 type: rule
 status: in force
+code:
+  - tools/guns
 ---
 # How a Gun Is Drawn in Code
 
 A gun drawn in code has the detail of the Flamethrower and the Lobber, and is made in the same steps as they were. This
-holds for a gun Claude draws in code, in the hand, aimed and in the inventory. Guns that came as finished art keep their
+holds for every gun drawn in code, in the hand, aimed and in the inventory. Guns that came as finished art keep their
 drawing. Where the gun points is in [[Weapon Perspective]].
 
 ## The guidelines
@@ -81,7 +83,8 @@ reaches. Detail placed by hand is added to that, and is the only thing that take
 
 From the kit it gets the permanent camera, the light, every sight, barrel, grip and magazine with their aimed views, the
 hands, the reload, the colours and designs, an inventory picture and the play area. A plain gun of slabs, the test gun,
-is made of nothing but its folder, and proves it.
+is made of nothing but its folder, and proves it. The kit and its guns are in `tools/guns/`, whose `README.md` says how
+to build, look at, check and add one.
 
 - **A part is made once, for every gun.** A gun only says where it stands. A gun that loads another way than the rifle
   has its own magazines, holds on them, and stands and steps in the reload, as Barrage does
@@ -101,8 +104,9 @@ is made of nothing but its folder, and proves it.
    one. The right hand stays on the grip, its thumb over it and its fingers round the front, and is seen when the gun
    tilts. A magazine in the hand has the design of its inventory picture, from its top down
    ([[A Hand Really Holds the Grip, the Light Is Clamped On, and a Magazine Shows Its Design]]).
-3. **What is seen falls on what is heard:** the magazine comes free, goes home and is slapped, or the bolt jerked, on
-   the game's own sounds.
+3. **What is seen falls on what is heard:** the magazine comes free and goes home, and the bolt is slapped, jerked
+   or hauled back, on the game's own sounds. The sniper has no slap
+   ([[Longwatch Is Drawn in Code, and Aims Through a Black Cross]]).
 4. **Every picture runs off the screen's edge.** Neither the gun nor the arm is ever seen cut off. The arm is whole,
    with its elbow and upper arm, keeps its length, and always goes on off the bottom. What lies open between it and
    the gun stays open, and is never painted in ([[The Whole Arm Is Drawn, and Always Runs Off the Bottom]]).
@@ -162,8 +166,9 @@ Perspective is checked on the model, as the kit does. The approved pictures of a
 pixel without being asked for is named. Every inventory picture a gun can have, large and small, is looked at too: none
 may run into its frame, come apart, sit off the bore or go outside Dorset's share of violet.
 
-The renderer, the Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. A gun still
-on trial has its source beside its private page.
+The Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. The rifle, Barrage, the
+sniper and the kit are in `tools/guns/`, where ChatGPT improves them
+([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]).
 
 Links: [[Every Weapon Is Seen From One Permanent View]], [[The Aimed Views Are the Gun Itself, Seen Close and Clean]],
 [[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],
@@ -171,4 +176,5 @@ Links: [[Every Weapon Is Seen From One Permanent View]], [[The Aimed Views Are t
 [[One Kit Makes Every Gun Drawn in Code]], [[Barrage Is Drawn in Code, and Fed From a Magazine Under Its Middle]],
 [[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]],
 [[The Whole Arm Is Drawn, and Always Runs Off the Bottom]], [[Barrage's Reload Follows the Owner's Clip]],
-[[How the World Is Drawn]]
+[[Longwatch Is Drawn in Code, and Aims Through a Black Cross]],
+[[ChatGPT Improves the Guns Drawn in Code, From the Repository]], [[How the World Is Drawn]]

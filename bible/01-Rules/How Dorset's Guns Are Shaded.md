@@ -38,8 +38,8 @@ The front sight's bead is white. The inventory picture may mix a step from the t
 
 | View | Its places |
 | --- | --- |
-| In the hand | An inlay under the rear sight, two rings on the laser, and in a reload the magazine's rounds. The M16 has a ring in front of the receiver and a violet foot to its magazine; Barrage has one thin line along its top edge ([[Barrage's Violet Is One Thin Line]]) |
-| Aimed | The same inlay |
+| In the hand | An inlay under the rear sight, two rings on the laser, and in a reload the magazine's rounds. The M16 has a ring in front of the receiver and a violet foot to its magazine; Barrage has one thin line along its top edge ([[Barrage's Violet Is One Thin Line]]); the sniper has a collar where its handguard meets the body, a thin ring in its scope and a violet foot to its magazine |
+| Aimed | The same inlay; on the sniper, a thin ring inside its scope |
 | Inventory | The bolt, a plate in the stock's cheek and the cartridges, on the M16 the ring and the magazine's foot, and on Barrage the line |
 
 ## How it is checked
@@ -47,4 +47,5 @@ The front sight's bead is white. The inventory picture may mix a step from the t
 By eye, beside the trial M16 at one scale. Then count: no pixel is gold, and the violet is 1 to 5 parts in 100, measured
 without the hand.
 
-Links: [[Dorset's Guns in Code Are Blue Steel and Violet]], [[How a Gun Is Drawn in Code]], [[Weapon Perspective]]
+Links: [[Dorset's Guns in Code Are Blue Steel and Violet]], [[How a Gun Is Drawn in Code]], [[Weapon Perspective]],
+[[Longwatch Is Drawn in Code, and Aims Through a Black Cross]]
