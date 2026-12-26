@@ -6,7 +6,6 @@ export const starfarerSurface = `
  --edge:${kit.edge.join(' ')};
  --raised:inset 0 1px ${kit.gleam},inset 1px 0 #a9c7e010,inset 0 -2px #03091388,0 1px 0 #000a,0 .35em .52em -.2em #010611b5;
  --socket:inset 0 0 0 1px #060d17,inset 0 .18em .43em #01050a99,0 1px #abc6dc42;
- --teeth:repeating-linear-gradient(115deg,currentColor 0 .23em,transparent .23em .44em);
  --rings:radial-gradient(circle closest-side,transparent 0 66%,#b6dbf22e 66.25% 66.7%,transparent 67% 86%,#a5cce32e 86.3% 86.8%,transparent 87% 90%,#a8d1eb2b 90.25% 90.7%,transparent 91%);
  --rail:linear-gradient(90deg,${kit.rail[0]},${kit.rail[1]} 55%,${kit.rail[2]});
  --grain:repeating-linear-gradient(0deg,${kit.grain} 0 1px,transparent 1px 3px)
