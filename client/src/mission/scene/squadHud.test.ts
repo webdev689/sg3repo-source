@@ -4,7 +4,18 @@ import type { Fall, SquadState } from '../../rules/squad.ts';
 import type { Run } from '../run.ts';
 import { throwEnabled } from './gear.ts';
 import { orbitalSlots } from './quickOrbitals.ts';
-import { callOf, commands, nameRow, squadHint, squadHit, squadLayout, squadPins, successors } from './squadHud.ts';
+import {
+  aidOrder,
+  revivePanel,
+  callOf,
+  commands,
+  nameRow,
+  squadHint,
+  squadHit,
+  squadLayout,
+  squadPins,
+  successors,
+} from './squadHud.ts';
 
 const edges = { l: 0, r: 0, t: 0, b: 0, x: 0, y: 0, w: 768, h: 432 };
 const fall = (state: Fall['state'], by: number | null, age = 1): Fall => ({ state, by, age });
@@ -127,4 +138,16 @@ test('those in a vehicle are named one over the other, and those in the playerâ€
   assert.deepEqual(rows(), [0, 11, 0]);
   assert.deepEqual(rows(7), [null, null, 0]);
   assert.deepEqual(rows(8), [0, 11, 0]);
+});
+
+test('solo army aid is visible without squad controls, and the last order changes when the pool is empty', () => {
+  const alone = sent([], { mates: [], charges: 4 });
+  const flight = { ...alone, conquest: { medics: [] } };
+  assert.equal(revivePanel(alone), undefined);
+  assert.equal(revivePanel(flight)?.charges, 4);
+  assert.equal(revivePanel({ ...flight, dead: true }), undefined);
+  assert.equal(commands(flight), false);
+  assert.equal(squadHit(flight, edges, 23, 82, true, false), null);
+  assert.equal(aidOrder(1), 'REVIVE');
+  assert.equal(aidOrder(0), 'CARRY');
 });

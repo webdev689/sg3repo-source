@@ -4,12 +4,18 @@
 
 import type { Extraction, Sortie } from '../../shared/crew/sortie.ts';
 import { creditsFor } from '../../shared/missionPay.ts';
-import { type Planned, siteAt } from '../../shared/rooms/rally.ts';
+import type { Clock } from '../../shared/rooms/clock.ts';
+import type { Fought, Voter } from '../accounts/ballots.ts';
+import { accountReply } from './missionOrders.ts';
+import type { Counted } from '../accounts/war.ts';
+import { type Planned, RELAY_POST, siteAt, type Start, type Told } from '../../shared/rooms/rally.ts';
 
 /** How a mission came out, as the rules tell it (`Run::result_json`): everyone's fate by their pad. */
 export interface Result {
   readonly primary: boolean;
   readonly won: boolean;
+  /** Conquest only. The squad's flag mask from the room's own simulation when the battle was decided. */
+  readonly heldPosts?: number;
   /** What each commander picked up of what the enemies left, by seat. */
   readonly credits: readonly number[];
   readonly alloy: number;
@@ -87,4 +93,40 @@ export function payOf(
       }),
     },
   };
+}
+
+/** Seconds before the accounts are asked again to count a mission, each time they could not be: they may be starting
+ *  over, as when the game is deployed. */
+const COUNTED_AGAIN = [1, 2, 4, 8, 15, 30];
+
+/** Count a single Company's mission with the same evidence and id on every retry. */
+export async function countFor(
+  parts: { readonly count: (result: Fought) => Promise<Counted> },
+  after: Clock['after'],
+  { number, planned: { at, level, cause } }: Start,
+  { id, pledges, voters }: Pick<Fought, 'id' | 'pledges'> & { readonly voters: readonly Voter[] },
+  result: Result,
+): Promise<Told | undefined> {
+  if (!cause) return;
+  // Only the room's frozen order and the rules' final flags count, even after a reconnect or a later watch.
+  const fleet = cause.sides?.fleet;
+  // Five flags, A through E. A legacy result without the mask provides no evidence either way.
+  const flags = result.heldPosts;
+  const relay =
+    fleet && flags !== undefined && Number.isSafeInteger(flags) && flags >= 0 && flags <= 0b11111
+      ? { hour: fleet.hour, secured: !!(flags & (1 << RELAY_POST)) }
+      : undefined;
+  const fought = {
+    ...{ id, region: at, opened: cause.front, level, out: result.won, pledges, voters },
+    ...(relay && { fleet: relay }),
+  };
+  for (const again of [...COUNTED_AGAIN, null])
+    try {
+      const { moved, bar, settled, delivery, fleet: credit } = await accountReply(() => parts.count(fought), after);
+      return { number, at, moved, bar, settled, ...(delivery && { delivery }), ...(credit && { fleet: credit }) };
+    } catch (error) {
+      console.error('A mission was not counted for the war:', error);
+      if (again !== null) await new Promise<void>((goes) => void after(again * 1000, goes));
+    }
+  return { number, at, moved: null, bar: 0, settled: undefined };
 }

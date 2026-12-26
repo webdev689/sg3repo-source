@@ -125,14 +125,18 @@ test('a stale report expires without awarding territory, and an updated report c
   assert.deepEqual(warp.window(told(step(stale, end)))!.regions, taken);
 });
 
-test('defending the last assault stops the beam before the Axis departs on the next war hour', () => {
+test('the bridge shows the Axis until the last assault is defended, then clears it immediately', () => {
   const warp = new Warp();
   warp.frame('', 'Brindle', 0, false);
   const fronts = arrival.fronts.filter((front) => front.region.startsWith('brindle/'));
   assert.equal(fronts.length, 3);
-  const saved = fronts.reduce(defend, arrival);
+  const remaining = fronts.slice(0, 2).reduce(defend, arrival);
+  const active = warp.window(told(remaining))!;
+  assert.ok(active.present && active.firing);
+  const saved = defend(remaining, fronts[2]!);
+  assert.equal(saved.axis, null);
   const quiet = warp.window(told(saved))!;
-  assert.ok(quiet.present && !quiet.firing);
+  assert.ok(!quiet.present && !quiet.firing);
   assert.equal(quiet.elapsed, 0);
   assert.deepEqual(quiet.regions, before);
   assert.equal(warp.window(told(step(saved, saved.hour + 1)))!.present, false);

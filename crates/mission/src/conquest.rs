@@ -297,6 +297,7 @@ impl Conquest {
     }
 
     /// How many of a side stand within `far` metres of a place.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn around(&self, run: &Run, side: Side, at: [f64; 2], far: f64) -> f64 {
         self.soldiers(run, side).filter(|foe| apart([foe.x, foe.z], at) < far).count() as f64
     }
@@ -338,6 +339,17 @@ impl Conquest {
         }
     }
 
+    /// The squad's flags, bit zero for post A. Ownership freezes when the field is won.
+    pub(crate) fn held_posts(&self) -> u32 {
+        let mut held = 0;
+        for (index, post) in self.posts.iter().enumerate() {
+            if post.holder == Some(Side::Ours) {
+                held |= 1 << index;
+            }
+        }
+        held
+    }
+
     pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
         out.open("conquest", "{");
         out.number("t", self.t);
@@ -351,6 +363,7 @@ impl Conquest {
         }
         out.close("]");
         self.maneuvers(out);
+        self.write_directive(out);
         out.open("armies", "[");
         for army in &self.armies {
             army.write(out, SWEEP);
@@ -384,7 +397,13 @@ impl Conquest {
 }
 
 fn apart([x, z]: [f64; 2], [tx, tz]: [f64; 2]) -> f64 {
-    hypot(&[x - tx, z - tz])
+    separation(x - tx, z - tz)
+}
+
+// Materialise the pair for hypot once in the WebAssembly module, shared by every field distance.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn separation(dx: f64, dz: f64) -> f64 {
+    hypot(&[dx, dz])
 }
 
 #[cfg(test)]
