@@ -6,7 +6,7 @@ import { colony } from './colony.ts';
 import type { Level } from './facades.ts';
 import { ramparts, wallParts } from './ramparts.ts';
 import { siteKit } from './siteKit.ts';
-import { capture } from './testMesh.ts';
+import { capture } from './meshForTests.ts';
 
 const plan = planCity(7242),
   chain = wallParts(plan);

@@ -339,7 +339,7 @@ impl<'sink> Writer<'sink> {
         Self { sink, fresh: true }
     }
 
-    /// The comma and the key before a value. Every key but `named`'s is the rules' own, and needs no escape.
+    /// The comma and the key before a value. Every key is the rules' own, and needs no escape.
     fn lead(&mut self, key: &str) {
         debug_assert!(plain(key), "{key} needs an escape");
         let comma = !core::mem::replace(&mut self.fresh, false);
@@ -348,13 +348,6 @@ impl<'sink> Writer<'sink> {
         } else if comma {
             self.sink.raw(",");
         }
-    }
-
-    /// The key of an object that was read, whatever is in it, before its value, which takes none.
-    fn named(&mut self, key: &str) {
-        self.text("", key);
-        self.sink.raw(":");
-        self.fresh = true;
     }
 
     /// What no page reads, which `write` writes into a fingerprint and no text has.
@@ -414,31 +407,6 @@ impl<'sink> Writer<'sink> {
     pub fn null(&mut self, key: &str) {
         self.lead(key);
         self.sink.raw("null");
-    }
-
-    /// A value `parse` read, whole.
-    pub fn value(&mut self, key: &str, value: &Value) {
-        match value {
-            Value::Null => self.null(key),
-            Value::Bool(flag) => self.flag(key, *flag),
-            Value::Number(number) => self.number(key, *number),
-            Value::Text(text) => self.text(key, text),
-            Value::Array(items) => {
-                self.open(key, "[");
-                for item in items {
-                    self.value("", item);
-                }
-                self.close("]");
-            }
-            Value::Object(pairs) => {
-                self.open(key, "{");
-                for (name, item) in pairs {
-                    self.named(name);
-                    self.value("", item);
-                }
-                self.close("}");
-            }
-        }
     }
 
     /// A string as `JSON.stringify` escapes it: quotes, backslashes and control characters.
@@ -534,14 +502,6 @@ mod tests {
             text.number(value);
             assert_eq!(text.0, if value.is_finite() { format!("{value}") } else { "null".to_owned() });
         }
-    }
-
-    #[test]
-    fn a_name_that_was_read_is_escaped_again() {
-        let read = r#"{"a\"\\\n":{"":1,"b":[2]},"c":null}"#;
-        let mut text = Text::default();
-        Writer::new(&mut text).value("", &parse(read).unwrap());
-        assert_eq!(text.0, read);
     }
 
     #[test]

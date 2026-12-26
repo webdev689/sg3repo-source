@@ -44,14 +44,11 @@ test('each insignia is distinct and stays within the beveled lower-left portrait
 
 import { portrait as fieldFace } from '../crew/head.ts';
 import { portrait as identityFace } from '../../platform/portrait/head.ts';
-import { portraitMood as fieldExpression } from '../crew/portraitMood.ts';
-import { portraitMood as identityExpression } from '../../platform/portrait/portraitMood.ts';
 import { drawRank as identityRank } from '../../platform/portrait/soldierRank.ts';
 import { serviceProgress, trainingSlots, rankForService as rosterRank } from '../../../../shared/crew/serviceRank.ts';
 
-test('Field and identity views use the original head, mood, rank painter and promotion rules', () => {
+test('Field and identity views use the original head, rank painter and promotion rules', () => {
   assert.equal(fieldFace, identityFace);
-  assert.equal(fieldExpression, identityExpression);
   assert.equal(drawRank, identityRank);
   assert.equal(rankForService, rosterRank);
   for (const [points, expectedRank, earned, span, slots] of [
