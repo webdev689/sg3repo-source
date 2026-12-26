@@ -233,9 +233,9 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   // Someone is off duty from the mission's end, however long after it their crew hears of it.
   const ended = Math.min(sortie.at, now);
   const people = new Map(aboard(crew).map((person) => [person.id, person]));
-  const team = sortie.team.map((sent): Member => {
+  const team = sortie.team.map((sent, pad): Member => {
     const person = people.get(sent.id);
-    return { sent, person, found: diagnose(sent, person?.bionics ?? [], sortie.id) };
+    return { sent, person, found: diagnose(sent, person?.bionics ?? [], sortie.id, pad) };
   });
   const own = team.filter((member): member is Member & { person: Applicant } => !!member.person);
   if (!own.length) return false;

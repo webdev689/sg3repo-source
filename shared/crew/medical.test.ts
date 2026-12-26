@@ -31,7 +31,7 @@ test('forty thousand of each come out as often as the risks say', () => {
     const { death, limb, injury } = risks(who);
     const seen = { fit: 0, injured: 0, bionic: 0, repair: 0, dead: 0 };
     for (const mission of range(40_000)) {
-      const found = diagnose(who, [], `${status}-${mission}`);
+      const found = diagnose(who, [], `${status}-${mission}`, 0);
       seen[found.outcome]++;
       if (found.limb) sites.add(found.limb);
     }
@@ -49,7 +49,7 @@ test('forty thousand of each come out as often as the risks say', () => {
 test('an injury is named for what did it and where', () => {
   const name = (cause: string, site = '') =>
     range(200)
-      .map((mission) => diagnose(sent(one, { damage: 400, cause, site }), [], String(mission)))
+      .map((mission) => diagnose(sent(one, { damage: 400, cause, site }), [], String(mission), 0))
       .find(({ outcome }) => outcome === 'injured')!.injury;
   assert.deepEqual(
     [name(''), name('bullet', 'knee'), name('Plasma'), name('fire'), name('claw'), name('bullet', 'chest')],
@@ -64,7 +64,7 @@ test('an injury is named for what did it and where', () => {
 test('the limb that was hit is the one lost, and a bionic one is mended', () => {
   const lose = (bionics: string[], how = {}) =>
     range(400)
-      .map((mission) => diagnose(sent(one, { status: 'left', ...how }), bionics, String(mission)))
+      .map((mission) => diagnose(sent(one, { status: 'left', ...how }), bionics, String(mission), 0))
       .find(({ limb }) => limb)!;
   assert.deepEqual(lose([], { site: 'Left arm' }), {
     ...{ outcome: 'bionic', limb: 'left arm', injury: 'Bionic fitting, left arm' },

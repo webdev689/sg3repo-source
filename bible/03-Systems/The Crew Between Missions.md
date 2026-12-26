@@ -26,7 +26,8 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
   who went, how they got out, the damage they took, how often they went down, their kills and whom they rescued.
 - **The crew settles each mission once**, by its name, the next time the crew is asked for (`syncCrew`). The room asks
   as soon as it has paid, before anyone goes on another ([[Accounts]]).
-- Every roll comes from the soldier and the mission, so asking again never changes the answer.
+- Every roll comes from the mission and who went, so asking again never changes the answer. What became of somebody is
+  rolled by the pad they went from, as each crew knows another's people by other ids: all of a Company find the same.
 - A Company's other Starfarers count for what they did there. Each is settled by their own commander's crew.
 - **If everyone leaves**, by the menu or by a closed page, whoever was down is left behind. Whoever stood is as if they
   had got out, or as if carried where an enemy was within 30 m of them
