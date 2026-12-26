@@ -4,6 +4,7 @@ status: live
 code:
   - site/launcher/index.html
   - site/launcher/launcher.js
+  - site/launcher/bulletins.js
   - site/launcher/connection.js
   - site/launcher/player.js
   - site/launcher/settings.js
@@ -20,7 +21,7 @@ code:
 # The Launcher
 
 `stargrim.com/launcher/` is ChatGPT's launcher ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]): four
-rotating stories, the update notes and their searchable archive, the soundtrack, the 20-second film, the pregame
+rotating stories, the update notes and their searchable archive, the soundtrack, the one-minute film, the pregame
 settings, and Play, which opens the game at `/play/`.
 
 - **Its code is in `site/launcher/`**, plain HTML, CSS and scripts with no build step, linted as the website's are
@@ -37,10 +38,12 @@ settings, and Play, which opens the game at `/play/`.
 - **Its media come from ChatGPT's kit** `launcher-v1` ([[Checking the Stargrim Builds]]), about 32 MB kept out of git.
   The deploy stages the kit with `launcher.py`, which puts `site/launcher/` over the kit's own code and has the kit's
   checker check the feed, patch notes and all, and write its startup copy, and serves it under `/launcher/`
-  ([[Deploying]]). Its film and music are sent in the parts a browser asks for, as the website's are.
+  ([[Deploying]]). The six chapters in Hold the Signal share a video, captions and art with [[The Website]] via
+  the `signal-r2` pack at `/film/`. The server supports byte ranges for video and music.
 - **Its settings are the game's**: on the same domain, it reads and writes the browser's copy of the game's settings
   (`stargrim.hollow-orbit.3.mix`), the battery saver included ([[Touch Screens Get a Battery Saver]]), and keeps its
-  own (the stories' timer, the music's volume, the captions) beside them.
-- **It checks for WebGPU** as the game does, and says so before Play where the browser has none.
+  own story timer, soundtrack volume and caption preferences beside them.
+- **It checks for WebGPU** by requesting an adapter and device, then releasing the device before Play. It
+  distinguishes missing support, a failed device request, a timeout and a lost connection.
 - **A policy** lets it reach nothing but its own files and Cloudflare's analytics, as the website's
   ([[Stargrim Counts Its Visits With Cloudflare Web Analytics]]).

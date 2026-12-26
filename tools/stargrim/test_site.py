@@ -1,0 +1,82 @@
+"""Exercise the deployment atlas, both chapter lists and the media checks without fetching the packs."""
+
+import json
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import unittest
+from zipfile import ZipFile
+
+if __package__:
+    from . import check_site
+else:
+    import check_site
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class SiteTests(unittest.TestCase):
+    def test_bake_ground_only(self):
+        script = Path(__file__).with_name("atlas.mjs.in")
+        output = subprocess.check_output(["node", "--input-type=module"], input=script.read_bytes(), cwd=ROOT)
+        worlds = json.loads(output)
+        self.assertEqual(len({w["name"] for w in worlds}), 36)
+        self.assertEqual(sum(len(w.get("regions", [])) for w in worlds), 164)
+        for world in worlds:
+            self.assertNotIn("holder", world)
+            self.assertEqual("regions" in world, world["kind"] not in {"Gas giant", "Home"})
+            self.assertEqual("points" in world, world["name"] != "Raum")
+
+    def test_same_chapters(self):
+        script = (ROOT / "site/gameplay.js").read_text(encoding="utf-8")
+        scenes = script.split("const scenes = [", 1)[1].split("];", 1)[0]
+        website = re.findall(r"\[(\d+), '([^']+)'", scenes)
+        launcher = (ROOT / "site/launcher/index.html").read_text(encoding="utf-8")
+        self.assertEqual(len(website), 6)
+        self.assertEqual(website, re.findall(r'<button data-at="(\d+)">([^<]+)</button>', launcher))
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        for name in ["film", "sound", "launcher"]:
+            (self.root / name).mkdir()
+        for name in ["film/hold-the-signal.jpg", "film/hold-the-signal.mp4", "sound/hold-the-signal.mp3",
+                     "launcher/bulletins.js"]:
+            (self.root / name).write_bytes(b"test")
+        (self.root / "film/hold-the-signal.vtt").write_text("WEBVTT\n\n00:00.000 --> 00:01.000\nTest")
+        (self.root / "index.html").write_text("2 regions across 2 planets")
+        (self.root / "film/planets.json").write_text('[{"regions": ["a"]}, {"regions": ["b"]}]')
+        kit = self.root / "Stargrim-Press-Kit.zip"
+        with ZipFile(kit, "w") as archive:
+            archive.writestr("Stargrim/Art/hold-the-signal.jpg", b"test")
+        jpg = "film/hold-the-signal.jpg"
+        catalog = {"groups": {"Art": [["Art", jpg, 4, jpg]]}, "size": kit.stat().st_size, "count": 1}
+        (self.root / "files.json").write_text(json.dumps(catalog))
+
+    def test_staged(self):
+        check_site.check(self.root)
+
+    def test_asset_mismatch(self):
+        path = self.root / "film/hold-the-signal.jpg"
+        path.write_bytes(b"fake")
+        with self.assertRaisesRegex(ValueError, "differs"):
+            check_site.check(self.root)
+        path.write_bytes(b"wrong")
+        with self.assertRaisesRegex(ValueError, "size"):
+            check_site.check(self.root)
+
+    def test_missing_music(self):
+        (self.root / "sound/hold-the-signal.mp3").unlink()
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            check_site.check(self.root)
+
+    def test_outdated_copy(self):
+        (self.root / "index.html").write_text("12 regions across 2 planets")
+        with self.assertRaisesRegex(ValueError, "disagree"):
+            check_site.check(self.root)
+
+
+if __name__ == "__main__":
+    unittest.main()

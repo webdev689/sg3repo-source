@@ -56,6 +56,12 @@ const specimens = [
     'Watch the floor',
     'The smallest Lattice can slip under a rifle sight. Watch for the moment its legs bunch beneath it. That low silhouette becomes a leap at close range.',
   ],
+  [
+    'flicker',
+    'Flicker',
+    'Interrupt the beam',
+    'Watch the aiming line. Hit a Flicker repeatedly as it charges to stop the shot. If the line turns solid, move.',
+  ],
 ];
 const pictureCache = {};
 function sheet(key) {
@@ -102,7 +108,7 @@ function clip() {
 function animate() {
   if (document.hidden || $('dialog[open]')) return;
   let now = performance.now();
-  if (awake && book) {
+  if (awake && book && monster !== 'flicker') {
     const name = atlasName(),
       m = book[name],
       im = sheet(name),
@@ -168,11 +174,11 @@ function loop() {
   }
 }
 onView(
-  creature,
+  $('#creatureScope'),
   (v) => {
     awake = v;
     if (v) {
-      sheet(atlasName());
+      if (monster !== 'flicker') sheet(atlasName());
       if (!book)
         fetch('sprites/anim.json')
           .then((r) => r.json())
@@ -211,7 +217,7 @@ function pauseButton() {
 }
 pauseButton();
 $('.spritePause').onclick = () => {
-  const a = book ? clip() : null;
+  const a = book && monster !== 'flicker' ? clip() : null;
   if (a) {
     if (!paused)
       manualFrame = Math.min(
@@ -256,8 +262,13 @@ options(
     manualFrame = 0;
     creature.setAttribute('aria-label', name + ' game sprite');
     $('#creatureText').innerHTML = '<h3>' + title + '</h3><p>' + copy + '</p>';
-    labelForm();
-    if (awake) animate();
+    const still = key === 'flicker';
+    creature.hidden = $('#creatureScope .modes').hidden = $('.forms').hidden = still;
+    $('#flickerImage').hidden = !still;
+    if (!still) {
+      labelForm();
+      if (awake) animate();
+    }
   },
 );
 $$('#mode button').forEach(
@@ -270,6 +281,7 @@ $$('#mode button').forEach(
       animate();
     }),
 );
+$('#flickerImage').onclick = () => display(['contact'], 0);
 const teams = [
   [
     'Crimson Foundry',
@@ -280,7 +292,7 @@ const teams = [
     'Claret',
     'Strength through unity. Survival through control.',
     'Under Mateo Raum, the forges of Mars supplied the most powerful colony in Sol. The Foundry still runs its factories and its armies under the same strict chain of command.',
-    '#ff866a',
+    '#ff7461',
     '191,43,28',
   ],
   [
@@ -292,7 +304,7 @@ const teams = [
     'Horizon',
     'Everything has a price. Even survival.',
     'The Syndicate built its fortune refining fuel, mining deep space and trading across the colonies. Ambassador Yuki Tanaka’s descendants still hold influence on its corporate council.',
-    '#7dc5ff',
+    '#69baff',
     '25,99,198',
   ],
   [
@@ -304,7 +316,7 @@ const teams = [
     'Furrow',
     'We grow together, or we starve alone.',
     'The orbital farms of Saturn once fed the colonies of Sol. The agricultural councils that ran them still govern the Collective, where every harvest belongs to the community.',
-    '#9bdda3',
+    '#7adb9b',
     '34,146,83',
   ],
   [
@@ -316,7 +328,7 @@ const teams = [
     'Bulwark',
     'Trust no one. Defend everything.',
     'Dorset troops guarded the old colonies. Today the descendants of Commander Elise Voss keep those forces close, defending the Consortium’s independence under a single military command.',
-    '#cfb2fc',
+    '#c3a2ff',
     '125,78,175',
   ],
 ];

@@ -6,13 +6,13 @@
     <title>Stargrim · Launcher</title>
     <meta name="theme-color" content="#0b0e13" />
     <link rel="icon" href="art/S-32.png" />
-    <link rel="preload" href="art/orbit.png" as="image" fetchpriority="high" />
     <link rel="preload" href="fonts/BarlowCondensed_700Bold.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="shell.css" />
     <link rel="stylesheet" href="panels.css" />
     <script defer src="icons.js"></script>
     <script defer src="snapshot.js"></script>
     <script defer src="launcher.js"></script>
+    <script defer src="bulletins.js"></script>
     <script defer src="connection.js"></script>
     <script defer src="player.js"></script>
     <script defer src="settings.js"></script>
@@ -23,10 +23,13 @@
         <button id="brand" aria-label="Stargrim home"><img src="art/Stargrim-Axis-Tight.png" alt="Stargrim" /></button>
         <nav aria-label="Launcher">
           <button data-view="news" aria-current="page"><i data-icon="radio"></i>What's new</button>
-          <button data-view="notes"><i data-icon="file"></i>Update notes</button>
+          <button data-view="notes"><i data-icon="file"></i>Updates<span id="unread-total" hidden></span></button>
           <button data-view="archive"><i data-icon="archive"></i>Archive</button>
         </nav>
         <div class="tools">
+          <button id="watch" title="Watch trailer" aria-label="Watch trailer" aria-haspopup="dialog">
+            <i data-icon="circleplay"></i><span>Trailer</span>
+          </button>
           <button id="gear" title="Settings" aria-label="Settings">
             <i data-icon="gear"></i><span>Settings</span>
           </button>
@@ -45,6 +48,7 @@
           <div id="spotlight" role="tabpanel" tabindex="-1"></div>
           <div class="rail">
             <div id="tabs" role="tablist" aria-label="Select a story"></div>
+            <button id="latest" title="Read latest update"></button>
             <div id="stepper">
               <span id="count" aria-hidden="true"></span>
               <button id="back" class="icon" aria-label="Previous story" title="Previous story">
@@ -82,7 +86,8 @@
             </div>
           </div>
           <div class="filters">
-            <div id="categories"></div>
+            <div id="categories" role="group" aria-label="Categories"></div>
+            <button id="unread-only" aria-pressed="false">Unread</button>
             <span id="resultcount" aria-live="polite"></span>
           </div>
           <div id="results"></div>
@@ -130,17 +135,21 @@
     <dialog id="settings" aria-labelledby="settings-title"></dialog>
     <dialog id="theater" aria-labelledby="film-title">
       <div class="modal-head">
-        <h2 id="film-title">Bring Them Home</h2>
+        <h2 id="film-title">Hold the Signal</h2>
         <button class="icon close" data-close aria-label="Close trailer"><i data-icon="x"></i></button>
       </div>
-      <video id="film" playsinline controls preload="none" poster="art/firstlight.jpg">
-        <source src="film/stargrim.mp4" type="video/mp4" />
-        <track src="film/stargrim.vtt" kind="captions" srclang="en" label="English" />
+      <video id="film" playsinline controls preload="none" aria-labelledby="film-title">
+        <track kind="captions" srclang="en" label="English" />
       </video>
-      <div id="reels" aria-label="Chapters">
-        <button data-at="0">Sol</button><button data-at="2.5">Raum</button><button data-at="6.88">Support</button
-        ><button data-at="9.38">The vault</button><button data-at="12.5">Homecoming</button
-        ><button data-at="0" id="replay"><i data-icon="replay"></i>Replay</button>
+      <div id="film-error" role="alert" hidden>Trailer unavailable. <button id="retry-film">Try again</button></div>
+      <div id="reels" role="group" aria-label="Chapters">
+        <button data-at="0">Raum</button>
+        <button data-at="12">Sol Court</button>
+        <button data-at="19">Conquest</button>
+        <button data-at="26">Ambush</button>
+        <button data-at="40">Extraction</button>
+        <button data-at="52">Stargrim</button>
+        <button data-at="0" id="replay"><i data-icon="replay"></i>Replay</button>
       </div>
     </dialog>
     <dialog id="player" aria-labelledby="music-title"></dialog>

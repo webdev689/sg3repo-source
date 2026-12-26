@@ -1,0 +1,64 @@
+// From the repo root, run node --input-type=module < tools/stargrim/atlas.mjs.in > target/served/film/planets.json.
+// Bake an overhead atlas with the game’s projection and current geography, never cached war results.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+const repo = process.cwd();
+const load = (path) => import(pathToFileURL(resolve(repo, path)));
+const { PLANETS, REGIONS, hasGround } = await load('shared/war/galaxy.ts');
+const { sent, planetKinds } = await load('client/src/platform/warWords.ts');
+const { landing } = await load('client/src/mission/operations/landings.ts');
+const { camera, geometry } = await load('client/src/game/conquestProjection.ts');
+function tsv(file) {
+  const [fields, ...rows] = readFileSync(resolve(repo, 'tools/stargrim/conquest-' + file + '.tsv'), 'utf8')
+    .trim()
+    .split(/\r?\n/);
+  const keys = fields.split('\t');
+  return rows.map((line) => Object.fromEntries(line.split('\t').map((value, i) => [keys[i], value])));
+}
+const board = tsv('board');
+const names = new Map(tsv('regions').map((row) => [row.id, row.name]));
+const by = (record) => new Map(board.filter((row) => row.record === record).map((row) => [row.id, row]));
+const systems = by('system'),
+  sectors = by('sector'),
+  tiles = by('territory');
+const worlds = [...by('hub').values(), ...by('world').values()];
+const view = camera({ overhead: 1, yaw: 0, zoom: 1, level: 0, panX: 0, panY: 0 }, { x: 0, y: 0, w: 1024, h: 1024 });
+const coord = (value) => value.split(',').map(Number);
+const rounded = (point) => point.map(Math.round);
+const planets = worlds.map(({ id, parent, kind, name }) => {
+  const system = systems.get(parent),
+    sector = sectors.get(system.parent);
+  const record = { name, system: system.name, sector: sector.name, kind: planetKinds[kind] };
+  if (id === 'raum') return { ...record, center: rounded([view.x, view.y]) };
+  const source = PLANETS.get(id);
+  assert.equal(source.terrain, kind);
+  assert.equal(source.system, parent);
+  const cell = tiles.get(id);
+  const tile = {
+    worldId: id,
+    band: +cell.band,
+    anchor: coord(cell.anchor_deg_radius),
+    boundary: cell.boundary_deg_radius.split(' ').map(coord),
+  };
+  const { top, center } = geometry(view, { centerDegrees: +sector.center_deg, territories: [tile] }, tile, 0);
+  record.center = rounded(center);
+  record.points = top
+    .map(rounded)
+    .map((pair) => pair.join(','))
+    .join(' ');
+  if (kind !== 'gas') {
+    record.bonus = sent[kind][1];
+    record.storm = landing(source.regions[0]).province.storm;
+    record.regions = source.regions.map((site) => {
+      const place = landing(site);
+      assert.ok(place && names.has(site));
+      return [names.get(site), place.shape];
+    });
+  }
+  return record;
+});
+assert.equal(planets.length, PLANETS.size + 1);
+assert.equal(planets.flatMap((p) => p.regions ?? []).length, REGIONS.filter(hasGround).length);
+process.stdout.write(JSON.stringify(planets));

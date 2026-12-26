@@ -50,10 +50,6 @@ function checkGraphics() {
     gpuState = state;
     gpuRun = null;
     online();
-    const report = $('#gpu-report');
-    if (report) report.textContent = gpuReport[state];
-    const retry = $('#recheck');
-    if (retry) retry.disabled = false;
   });
   return gpuRun;
 }
@@ -64,11 +60,13 @@ function online() {
   $('#system').classList.toggle('offline', issue);
   $('#system svg').outerHTML = icon(pending ? 'refresh' : issue ? 'alert' : 'checkcircle');
   $('#ready').textContent = off ? 'Offline' : pending ? 'Checking GPU' : issue ? 'Check WebGPU' : 'Ready to play';
+  document.dispatchEvent(new Event('launcher-status'));
   $('#edition').textContent = off ? 'Reconnect to play' : issue ? gpuReport[gpuState] : 'Early build  ·  WebGPU';
 }
 async function refresh(manual = false) {
   if (syncing) return;
   syncing = true;
+  document.dispatchEvent(new Event('launcher-status'));
   const b = $('#refresh');
   b.classList.add('spinning');
   b.disabled = true;
@@ -79,22 +77,33 @@ async function refresh(manual = false) {
     if (!validFeed(data)) throw Error();
     if (data.revision > feed.revision) {
       await Promise.all(
-        data.features.map(({ image }) => {
+        data.features.map(async (item) => {
           const plate = new Image();
-          plate.src = 'art/' + image;
-          return plate.decode();
+          plate.src = imageSource(item);
+          try {
+            await plate.decode();
+          } catch {
+            plate.src = 'art/' + item.image;
+            await plate.decode();
+          }
         }),
       );
     }
     failedCheck = false;
     verifiedAt = Date.now();
     if (data.revision > feed.revision) {
-      put(LOCAL + '.revision', get(LOCAL + '.revision', feed.revision));
       feed = data;
       put(CACHE, feed);
-      slide = 0;
-      newsPending = true;
+      if (view !== 'notes') selectedNote = data.notes[0].id;
+      const previous = $('.tile[aria-selected=true]')?.id.slice(4);
+      const focus = document.activeElement.id;
+      slide = Math.max(
+        0,
+        feed.features.findIndex((item) => item.id === previous),
+      );
       renderFeatures();
+      if (focus && !document.querySelector('dialog[open]') && ['primary', 'extra', 'tab-' + previous].includes(focus))
+        document.getElementById(focus)?.focus({ preventScroll: true });
       badgeCount();
       if (view === 'notes') {
         const offset = $('#note').scrollTop;
@@ -119,6 +128,10 @@ $('#news').addEventListener('touchcancel', () => {
   runClock();
 });
 window.addEventListener('online', () => {
+  if ($('.toast').dataset.offline) {
+    $('.toast').hidden = true;
+    delete $('.toast').dataset.offline;
+  }
   online();
   refresh();
 });
@@ -151,6 +164,7 @@ $('#launch').onclick = (e) => {
   if (!navigator.onLine) {
     e.preventDefault();
     toast('Connect to the internet to play Stargrim.');
+    $('.toast').dataset.offline = 'true';
     return;
   }
   if (gpuState !== 'ready') {
@@ -178,7 +192,12 @@ $('#launch').onclick = (e) => {
         field.textContent = address;
       }
     };
-    $('#anyway').onclick = () => {
+    $('#anyway').onclick = (event) => {
+      if (!navigator.onLine) {
+        event.preventDefault();
+        toast('Reconnect to play Stargrim.');
+        return;
+      }
       cleanLaunch();
       d.close();
     };
