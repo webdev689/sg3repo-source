@@ -292,7 +292,7 @@ impl Run {
             if let Some(land) = &self.land {
                 // Within the squad's own edge and open to the sky. Supplies need room to stand.
                 let room = if struck { 0.1 } else { 0.65 };
-                let reached = land.walk([me.x, me.z], x, z) == (x, z) && land.free(x, z, room);
+                let reached = land.past(x, z).is_none() && land.free(x, z, room);
                 if reached && land.ceiling(x, z, room, land.height(x, z)) == f64::INFINITY {
                     return [x, z];
                 }

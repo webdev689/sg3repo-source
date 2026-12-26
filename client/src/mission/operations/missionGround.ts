@@ -167,7 +167,9 @@ export function partsWithin(region: Region, at: XZ, far: number, within: (at: XZ
     }),
     ...near.flatMap(({ of, tile = '', stands }) =>
       stands.flatMap((stand, i): FieldPart[] =>
-        within(stand) ? [{ ...stand, id: `${of}${tile}-stand-${i}`, kind: 'shell', paint: 0x858581 }] : [],
+        within(stand)
+          ? [{ ...stand, id: `${of}${tile}-stand-${i}`, kind: of === 'deck' ? of : 'shell', paint: 0x858581 }]
+          : [],
       ),
     ),
   ];

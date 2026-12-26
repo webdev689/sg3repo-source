@@ -9,6 +9,7 @@ code:
   - crates/mission/src/destruction/collapse.rs
   - crates/mission/src/land.rs
   - crates/mission/src/land/way.rs
+  - crates/mission/src/land/decks.rs
   - crates/mission/src/operation.rs
   - crates/mission/src/hold.rs
   - crates/mission/src/sortie.rs
@@ -146,6 +147,12 @@ turns to bare rock at about the same slope.
 The rocks and the pieces of a yard are solid as they are drawn: `structures.ts` runs the same makers and keeps the
 boxes. So detail added to a piece stays inside its outer box, and a rock's finer sides (`rocks.ts`) inside the outline
 it was laid out by. Both are drawn by the finish in [[GPU Drawing]].
+
+A road's bridge is solid too. `decks.ts` makes its deck of flat boxes as wide as the road, which begin 2 m in from each
+end, where the ground is level with them, so nobody trips on one. `land/decks.rs` finds them again, and gives one point
+two floors: the deck for whoever is on it or over it, and the ground for whoever is under it. Creatures, soldiers,
+drivers and players all cross, and a mission is planned over its bridges. A deck's side stops a body and a hull, as a
+mountain does: under many decks is a strip of bank with no way out. Nobody gets out of a vehicle over the side either.
 
 ## What breaks
 
@@ -374,6 +381,9 @@ at a nest has no name of its own.
 - Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Buildings have no insides, but for the receiving bay.
+- Creatures and the armies keep to a bridge's deck and never go under it, so they cannot walk to a player on a dry bank
+  beneath one. All 236 bridges of the landing places were crossed by a script, on foot, driving and with a creature
+  after it. Nobody has said how they are in play.
 - The owner has played missions with a Company, one of them on Grim. How hard a mission is for people where the enemy
   holds the jobs from the start, no one has said ([[Enemies Hold the Jobs, and Few Walk Between Them]]).
 - Alone, a script has played a mission's planning in the whole game, from the console to the ground and back. A

@@ -213,7 +213,7 @@ impl Run {
     pub(super) fn can_plant(&self, [x, y, z]: [f64; 3]) -> bool {
         y <= self.flight_cap(z)
             && self.bounded(x, z) == (x, z)
-            && self.floor(x, z) <= y
+            && self.floor_from(x, z, y) <= y
             && self.support_from(x, z, y) <= y + 0.04
             && (self.surface(x, z, y) - y).abs() <= 0.04
             && [-RADIUS, RADIUS].into_iter().all(|dx| {

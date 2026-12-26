@@ -1,6 +1,9 @@
 // A deployed mission in the real rules, for the tests.
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
+import { conquestGround } from '../mission/operations/conquestGround.ts';
+import { planConquest } from '../mission/operations/conquestPlan.ts';
+import { generateRegion } from '../mission/operations/regions.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import type { Goer } from '../platform/briefing.ts';
 import { missionFrom } from '../rules/mission.ts';
@@ -20,10 +23,10 @@ globalThis.OffscreenCanvas = class {
   }
   readonly getContext = () => stroke(this);
 } as unknown as typeof OffscreenCanvas;
-const { alone, askedMission, Deployment, groundOf, supplied } = await import('./deployment.ts');
+const { alone, askedMission, Deployment, drill, groundOf, supplied } = await import('./deployment.ts');
 
 export const OPTIONS = { assist: false, story: false, steady: false };
-const FILE = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Dorset' };
+const FILE = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Dorset' } as const;
 const pen = {} as FieldG;
 
 /** Three of a crew, as the briefing's page names them. */
@@ -36,6 +39,13 @@ export const squad: Goer[] = [0, 1, 2].map((variant) => {
 export function flight(module: WebAssembly.Module, search: string, file: unknown = FILE, goers: readonly Goer[] = []) {
   const [rules, place, kit] = [missionFrom(module), askedMission(search)!, supplied(file, search)];
   return { mission: new Deployment(pen, alone(rules, place, kit, goers), groundOf(place, kit)), rules };
+}
+/** One of the many Conquests on the field an address names, each `battle` planned by a seed of its own. */
+export function conquest(module: WebAssembly.Module, search: string, battle: number) {
+  const [rules, place, kit] = [missionFrom(module), askedMission(search)!, supplied(FILE, search)],
+    seed = place.seed + battle,
+    plan = planConquest(generateRegion(place.province, place.seed, place.shape), seed, place.level, drill(FILE));
+  return { mission: new Deployment(pen, alone(rules, place, kit, []), conquestGround(plan, seed, null)), rules };
 }
 /** The soldier of `file` landed there, with the four pieces `brought` if there are any. */
 export function landed(module: WebAssembly.Module, file: unknown = FILE, brought: readonly string[] = []) {

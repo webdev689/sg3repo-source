@@ -99,6 +99,23 @@ fn a_mastiff_called_after_a_tank_gives_both_drop_frames_room() {
 }
 
 #[test]
+fn none_comes_down_in_a_cut_it_cannot_drive_out_of() {
+    // A cut this wide, from a caller inside it to `north` of them, with the ground open past that end.
+    let cut = |wide: f64, north: f64| {
+        let side = |x: f64| (0, [x, LEVEL, (60. + north) / 2.], [2., 6., 60. - north], 0.);
+        [side(-wide / 2. - 1.), side(wide / 2. + 1.)]
+    };
+    let taken = |solids: &[Solid], piece| call(&mut deployed(solids, [piece, 2, 3, 4]), piece);
+    // It fits, and that was once enough: a tank stood in six metres of rock with nowhere to turn.
+    assert!(!taken(&cut(5., -60.), MEERKAT_CANNON), "no wider than itself");
+    assert!(!taken(&cut(6., -60.), MEERKAT_CANNON), "it could roll, and never turn");
+    assert!(taken(&cut(6., -60.), PANTHER), "a car turns where a tank does not");
+    assert!(taken(&cut(6., 14.), MEERKAT_CANNON), "the open ground is just ahead");
+    let wall = (0, [0., LEVEL, 14.], [40., 6., 2.], 0.);
+    assert!(taken(&[wall], MEERKAT_CANNON), "it backs away from a wall");
+}
+
+#[test]
 fn each_type_comes_only_three_times_even_after_its_cooldown() {
     for piece in [PANTHER, PANTHER_SUPPLY, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, MASTIFF] {
         let mut rig = deployed(&[], [piece, 2, 3, 4]);

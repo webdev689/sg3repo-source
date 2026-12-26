@@ -22,12 +22,14 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
  *  the region, the land the rules are given and the orders. */
 // Conquest outposts add solids and undiggable foundations. The supply finds move clear of the new cover.
 // The region, heights, posts, landing pads and exit are unchanged on both fields.
+// A road's bridges are solid. Breakwater's field has some, so its solids and the ways across it changed. Its region did
+// not, nor did any field without a bridge.
 // The AIR1 heights include the canopy, crystals and rock crowns. The preceding survey and orders stay intact.
 const pinned: readonly [Planned['at'], Planned['kind'], number, readonly [string, string, string]][] = [
   ['juniper/sower-fen', 'open', 0, ['de50d8d9f12ec802', '5187d7496e51e090', 'f8e147c5bbf83081']],
   ['tern/chain-ridge', 'conquest', 1, ['45631b23a6407ca8', 'e28a29b538e30ab7', '07ac8bfb073ba369']],
   ['rusk/last-bore', 'hold', 2, ['f12d33e231eddb12', '5d1d29a675f1b7a0', 'bb8aaf5235f70ace']],
-  ['nacre/breakwater', 'open', 3, ['284d18fda99167bd', '72d65c50805b3464', '06726b6c365b787e']],
+  ['nacre/breakwater', 'open', 3, ['284d18fda99167bd', '5d309cbe0840405a', 'c6e632181363869a']],
   ['brindle/canvas-road', 'conquest', 4, ['424b99401cbf5d57', '5b439c89d6d615b6', '519bb885ade798df']],
   ['castor/rotor-beach', 'hold', 1, ['b7fbd7a9eb46ca3a', '4d850c2f42ec895b', 'd4d05f87b072c1d3']],
   ['thorn/needle-field', 'open', 4, ['842345e9d0131fa8', 'f1a208511a5254e9', 'e3dce6349d58dfc3']],

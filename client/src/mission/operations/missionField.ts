@@ -4,6 +4,7 @@ import type { LandState } from '../../rules/operation.ts';
 import type { FieldG } from '../render/g.ts';
 import type { Profile } from '../run.ts';
 import type { Field } from '../scene/frame.ts';
+import { deckOver } from './decks.ts';
 import { paintField, tone } from './ecology.ts';
 import { FieldWear, sameCut, type Cut } from './fieldDamage.ts';
 import { groundChart } from './groundChart.ts';
@@ -29,6 +30,7 @@ export class MissionField implements Field {
 
   /** What a mission's map is drawn from; a walled place has none. */
   private readonly plan: Pick<SortiePlan, 'ground' | 'parts'> | undefined;
+  private readonly deck: ReturnType<typeof deckOver>;
   readonly route?: (from: XZ, to: XZ) => Way;
   readonly facing: number;
   home?: Profile;
@@ -41,6 +43,7 @@ export class MissionField implements Field {
       this.route = (from, to) => ways.between(from, to, looked);
     }
     this.wear = new FieldWear(region, parts);
+    this.deck = deckOver(parts.filter(({ kind }) => kind === 'deck'));
     this.scene = operationScene(region, paintField(region), this.wear, drop && [drop], ground);
   }
 
@@ -56,8 +59,10 @@ export class MissionField implements Field {
     return this.wear.stands(this.wear.parts[index]!);
   }
 
-  height(x: number, z: number) {
-    return this.wear.region.height(x, z);
+  height(x: number, z: number, from = Infinity) {
+    const bed = this.wear.region.height(x, z),
+      deck = this.deck(x, z);
+    return deck === undefined || deck > from ? bed : Math.max(deck, bed);
   }
 
   get bed() {

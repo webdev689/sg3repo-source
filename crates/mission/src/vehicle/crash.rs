@@ -3,12 +3,18 @@
 
 use super::{Frame, MEERKAT_SCALE, Vehicle};
 use crate::destruction::field::Part;
+use crate::land::Land;
 use crate::maths::{clamp, hypot, max, min};
 use crate::run::Run;
 use alloc::vec::Vec;
 
 /// How far round a vehicle anything could touch it.
 const ROUND: f64 = 7.;
+/// A bridge's deck this far over a vehicle's own level is still the one it stands on, however it leans: a deck it is
+/// under is over its roof.
+const ROOF: f64 = 1.;
+/// No part of a hull goes over the side of a deck where the ground is further below it than this, metres.
+const DROP: f64 = 1.2;
 
 /// A box seen from above: its middle, its two axes and half its size along each.
 #[derive(Clone, Copy, Debug)]
@@ -108,6 +114,11 @@ impl Vehicle {
         mine.way_out(&theirs).is_some()
     }
 
+    /// Whether a point beside it is over the side of the deck it is on.
+    pub(super) fn overhangs(&self, land: &Land, point: [f64; 2]) -> bool {
+        land.ledge([self.x, self.z], point, self.y + ROOF, DROP)
+    }
+
     /// How high its hull is over a point of its own plan, tilt and all.
     fn sill(&self, point: [f64; 2]) -> f64 {
         let [across, ahead] = self.local(point[0], point[1]);
@@ -141,7 +152,8 @@ impl<'a> Ground<'a> {
     /// The highest thing to stand a wheel on at a place, of what lies under `top`.
     pub fn floor(&self, x: f64, z: f64, top: f64) -> f64 {
         let under = self.solids.iter().filter(|(_, part)| part.top() < top && part.over(x, z, 0.));
-        under.map(|(_, part)| part.top()).fold(self.run.soil(x, z), max)
+        let bed = self.run.land.as_ref().map_or(0., |land| land.bed(x, z));
+        under.map(|(_, part)| part.top()).fold(bed - self.run.crater_depth(x, z), max)
     }
 
     /// The highest the walker can rise under a roof, even if its feet have not moved at all.
@@ -179,7 +191,11 @@ impl<'a> Ground<'a> {
         [-3., -1.5, 0., 1.5, 3.].into_iter().any(|aside| {
             let (x, z) = (car.x + aside * cos, car.z + aside * sin);
             self.solids.iter().any(|(_, part)| part.over(x, z, 1.65) && part.spans(car.y + 0.4, 3.35))
-                || self.run.land.as_ref().is_some_and(|land| !land.open(x, z))
+                || self
+                    .run
+                    .land
+                    .as_ref()
+                    .is_some_and(|land| !land.opens(x, z, car.y + ROOF) || car.overhangs(land, [x, z]))
         })
     }
 
@@ -194,8 +210,11 @@ impl<'a> Ground<'a> {
                 plan.at[i] + plan.axes[0][i] * plan.half[0] * a + plan.axes[1][i] * plan.half[1] * b
             });
             let out = land.past(x, z);
-            let shut = out.is_none() && !land.open(x, z);
-            let Some((way, deep)) = out.or_else(|| shut.then(|| (land.way_back(x, z, plan.at), 0.5))) else { continue };
+            let back = || {
+                let shut = !land.opens(x, z, car.y + ROOF);
+                (shut || car.overhangs(land, [x, z])).then(|| (land.way_back(x, z, plan.at), 0.5))
+            };
+            let Some((way, deep)) = out.or_else(back) else { continue };
             total += deep;
             let at = [x, car.sill([x, z]) + 0.8, z];
             found.get_or_insert(Bump { id: None, at, way, deep, limit: f64::INFINITY, cost: 0. });
