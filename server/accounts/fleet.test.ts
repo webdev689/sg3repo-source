@@ -68,6 +68,7 @@ test('a relay hit or missed extraction target survives history churn. A delayed 
   const { read, tell, clock } = await setup();
   await tell(sortie('cargo-a', false));
   await tell(sortie('cargo-b', false));
+  await tell(sortie('returned-without-relay', false, true));
   const miss = sortie('missed', false),
     hit = sortie('scored');
   const missed = await tell(miss),
@@ -81,4 +82,18 @@ test('a relay hit or missed extraction target survives history churn. A delayed 
   const held = await read();
   assert.equal(held.orbits!.find((entry) => entry.region === region)?.winner, 'Jovian');
   assert.equal((await tell(sortie('arrived-late'))).fleet?.status, 'expired');
+});
+
+test('absent defenders and defenders who never extract cannot concede a blockade', async () => {
+  for (const attempted of [false, true]) {
+    const { read, tell, clock } = await setup();
+    await tell(sortie('first'));
+    await tell(sortie('second'));
+    if (attempted) await tell({ ...sortie('left-behind', true, true), out: false });
+    clock.now += 6 * HOUR;
+    const ended = (await read()).orbits!.find((entry) => entry.region === region)!;
+    assert.equal(ended.raid, 2);
+    assert.equal(ended.guardRuns ?? 0, 0);
+    assert.equal(ended.winner, null);
+  }
 });
