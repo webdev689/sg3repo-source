@@ -82,3 +82,16 @@ test('what a mission needs is loaded once, and again after a failure', async () 
   await missions.prepare();
   assert.equal(loads, 2);
 });
+
+test('the pen lets go of what it drew a mission with as the player leaves it, and stopping before one is loaded is nothing', async () => {
+  let released = 0;
+  const pen = { release: () => void released++ } as unknown as FieldG;
+  const { missions } = route(() => Promise.resolve([{} as Mission, pen]));
+  missions.stop();
+  await missions.prepare();
+  assert.equal(released, 0);
+  missions.leave();
+  assert.equal(released, 1);
+  missions.stop();
+  assert.deepEqual([released, missions.mission], [2, undefined]);
+});

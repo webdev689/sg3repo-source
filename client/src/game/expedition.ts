@@ -296,7 +296,7 @@ export class Expedition {
       words,
       () => {
         this.briefing.won += Number(this.outcome === 'out');
-        this.route.mission = undefined;
+        this.route.leave();
         this.music();
         squad?.leave();
         left();

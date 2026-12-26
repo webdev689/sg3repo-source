@@ -283,11 +283,12 @@ personal fire and their own support strikes. Service points follow the existing 
   accounts ([[The War]]). The chart contains no local war simulation or fabricated results.
 - **One way to draw** (`mission/render/`). Every part draws through `G`, the reference's own calls (`tri`, `quad`,
   `box`, `rod`, `tile`, `sprite`, `glow`, `model`), over WebGPU in place of its WebGL 2: the same 32-byte vertex, the
-  same lighting on the CPU, six modes, cached and streamed batches, and two passes, opaque with depth, then glow added
+  same lighting on the CPU, six modes, and cached and streamed batches. All that is solid is drawn first, then the sky
+  where nothing solid stands, then what blends with what is behind it, as a leaf's edge does, and last glow, added
   without depth writes. A picture's texture is let go once the picture goes 600 frames undrawn, and made again if it
-  is drawn again. Its shader, and the wreck's and Raum's light, are WGSL translations. The draws match the reference
-  bit for bit; a few pixels differ where an edge lies exactly on pixel centres, which the two APIs give to opposite
-  triangles, and where grain rounds.
+  is drawn again; all that is kept of a mission goes at once when the next is on other ground. Its shader, and the
+  wreck's and Raum's light, are WGSL translations. The draws match the reference bit for bit; a few pixels differ
+  where an edge lies exactly on pixel centres, which the two APIs give to opposite triangles, and where grain rounds.
 - **Raum** (`mission/field/`), the planet's exterior: its static batch cached and built from the reference's seed, the
   convoy and the smoke by the camera, the strike's clock, and two atlases from [[The Art]]. Held call for call and
   pixel for pixel until #56, which added a broken drive and deck frames outside the relay apron

@@ -364,6 +364,8 @@ fn surface(a:Surface)->vec4f{
  }
  return vec4f(col,1.);
 }`;
+/** The seconds between which the way down goes through the clouds, where alone the scene's depth is read. */
+export const CLOUDS = [23.5, 37] as const;
 export const RAUM_LENS = /* wgsl */ `${CAMERA}
 @group(0) @binding(1) var skyMap:texture_2d<f32>;
 @group(0) @binding(2) var skySampler:sampler;
@@ -384,7 +386,7 @@ ${TRANSMIT}
  let d=length(s);
  let flight=1.-smoothstep(51.,52.49,t);
  var col=textureSampleLevel(picture,skySampler,uv,0.).rgb;
- if(t>23.5&&t<37.){
+ if(t>${CLOUDS[0]}&&t<${CLOUDS[1]}){
   // Invert the infinite reversed-Z projection at the actual hull or terrain fragment.
   let q=(uv*2.-1.)*vec2f(u.right.w,-1.)*u.up.w;
   let ray=u.front.xyz+u.right.xyz*q.x+u.up.xyz*q.y;
