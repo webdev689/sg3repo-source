@@ -3,7 +3,7 @@
 import type { Foundry } from '../../shared/armory.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import { available } from '../../shared/war/council.ts';
-import { holderOf, begin, FACTIONS, type Front, report, step, type War } from '../../shared/war/war.ts';
+import { begin, FACTIONS, type Front, report, step, type War } from '../../shared/war/war.ts';
 import type { FleetCredit } from '../../shared/war/fleet.ts';
 import type { Delivery } from '../../shared/war/supply.ts';
 import { REGIONS } from '../../shared/war/galaxy.ts';
@@ -13,6 +13,7 @@ import { bodyOf, json, refused } from './http.ts';
 import { HOUR } from './limits.ts';
 import type { Asked } from './routes.ts';
 import type { Session } from './sessions.ts';
+import { remember } from './warReceipts.ts';
 
 /** Writers that meet try again on what the other left. */
 const TRIES = 20;
@@ -30,11 +31,14 @@ interface Row {
   readonly faction?: Foundry | null;
   readonly region?: string | null;
   readonly seal?: string | null;
+  readonly receipt?: string | null;
+  readonly chosen_at?: number | null;
 }
 
 interface Change<Said> {
   readonly war: War;
   readonly said: Said;
+  /** Present on accepted missions, including those that earned no votes. */
   readonly votes?: Awaited<ReturnType<typeof back>>['votes'];
 }
 
@@ -44,18 +48,9 @@ async function change<Said>(
   database: Db,
   now: number,
   act: (war: War, version: number, row: Row | null) => Change<Said> | Promise<Change<Said>>,
-  account?: string,
+  read = database.prepare('SELECT version, body FROM war'),
 ): Promise<Said> {
   const hour = Math.floor(now / HOUR);
-  const read =
-    account === undefined
-      ? database.prepare('SELECT version, body FROM war')
-      : database
-          .prepare(
-            `SELECT w.version, w.body, b.opened, b.faction, b.region, b.seal
-             FROM war AS w LEFT JOIN council_ballots AS b ON b.account_id = ?1`,
-          )
-          .bind(account);
   for (let tries = 0; tries < TRIES; tries++) {
     // Spread out rooms finishing together instead of racing them all over again.
     if (tries > 1) await new Promise<void>((resume) => setTimeout(resume, Math.random() * tries * 5));
@@ -67,18 +62,20 @@ async function change<Said>(
       version = row?.version ?? 0;
     const { war, said, votes } = await act(current, version + Number(current !== was), row);
     if (war === was) return said;
-    if (votes?.length) {
-      if (await seal(database, version, war, votes)) return said;
-      continue;
-    }
-    const { meta } = await database
+    const body = JSON.stringify(war);
+    const save = database
       .prepare(
         `INSERT INTO war (id, version, body) VALUES (1, ?1 + 1, ?2)
          ON CONFLICT (id) DO UPDATE SET version = excluded.version, body = excluded.body WHERE version = ?1`,
       )
-      .bind(version, JSON.stringify(war))
-      .run();
-    if (meta.changes) return said;
+      .bind(version, body);
+    if (!votes) {
+      if ((await save.run()).meta.changes) return said;
+      continue;
+    }
+    const writes = votes.length ? seal(database, version, body, votes) : [save];
+    const saved = await database.batch([...writes, remember(database, version, war)]);
+    if (saved[writes.length - 1]!.meta.changes) return said;
   }
   throw new Error('the war changed under every try to change it');
 }
@@ -97,26 +94,36 @@ export interface Counted {
 /** Only a fresh report accepted on an active front can seal ballots. An old room, a retry or a closed front
  *  gives exactly the war's ordinary answer without casting any votes. */
 export const count = (database: Db, result: Fought, now: number): Promise<Counted> =>
-  change<Counted>(database, now, async (before) => {
-    const ours = ({ region, opened }: Front) => region === result.region && opened === result.opened;
-    const { war, moved } = report(before, result),
-      [was, stands] = [before, war].map(({ fronts }) => fronts.find(ours));
-    const receipt = moved ? war.counted.find(({ id }) => id === result.id) : undefined;
-    const said: Counted =
-      receipt?.bar !== undefined
-        ? {
-            moved,
-            bar: receipt.bar,
-            ...(receipt.settled !== undefined && { settled: receipt.settled }),
-            ...(receipt.delivery && { delivery: receipt.delivery }),
-            ...(receipt.fleet && { fleet: receipt.fleet }),
-          }
-        : stands || !moved
-          ? { moved, bar: stands?.bar ?? 0 }
-          : { moved, bar: was ? was.bar + moved : Number(moved > 0), settled: holderOf(war, result.region) };
-    if (before === war) return { war, said };
-    return { ...(await back(database, war, result)), said };
-  });
+  change<Counted>(
+    database,
+    now,
+    async (before, _version, row) => {
+      const ours = ({ region, opened }: Front) => region === result.region && opened === result.opened;
+      const prior = row?.receipt ? (JSON.parse(row.receipt) as War['counted'][number]) : undefined;
+      const { war, moved } = prior ? { war: before, moved: prior.moved } : report(before, result);
+      const receipt = prior ?? war.counted.find(({ id }) => id === result.id);
+      const same =
+        receipt?.region === undefined || (receipt.region === result.region && receipt.opened === result.opened);
+      const said: Counted =
+        same && receipt?.bar !== undefined
+          ? {
+              moved,
+              bar: receipt.bar,
+              ...(receipt.settled !== undefined && { settled: receipt.settled }),
+              ...(receipt.delivery && { delivery: receipt.delivery }),
+              ...(receipt.fleet && { fleet: receipt.fleet }),
+            }
+          : { moved: same ? moved : 0, bar: war.fronts.find(ours)?.bar ?? 0 };
+      if (before === war) return { war, said };
+      return { ...(await back(database, war, result, now)), said };
+    },
+    database
+      .prepare(
+        `SELECT w.version, w.body, r.body AS receipt
+         FROM war AS w LEFT JOIN war_receipts AS r ON r.id = ?1`,
+      )
+      .bind(result.id),
+  );
 
 /** Only this round's ballot goes to its owner, including one earned by another commander of theirs. */
 const view = (database: Db, now: number, account: string) =>
@@ -129,9 +136,14 @@ const view = (database: Db, now: number, account: string) =>
         faction && region && typeof opened === 'number' && war.councils?.[faction].opened === opened
           ? { opened, faction, region, counted: !!seal }
           : undefined;
-      return { war, said: { war, version, ballot } };
+      return { war, said: { war, version, ballot, chosen: row?.chosen_at } };
     },
-    account,
+    database
+      .prepare(
+        `SELECT w.version, w.body, b.opened, b.faction, b.region, b.seal, b.chosen_at
+         FROM war AS w LEFT JOIN council_ballots AS b ON b.account_id = ?1`,
+      )
+      .bind(account),
   );
 
 /** The war as a page shows it: all of it but which missions were counted. */
@@ -142,7 +154,10 @@ export async function war({ deps, now }: Asked, { account }: Session): Promise<R
 
 /** A page can name only an owned slot and a proposal. Its endorsement changes no totals. A repeat of the
  *  same choice leaves the original time alone, so a lost reply need not cost someone a victory. */
-export async function council({ deps, request }: Asked, { account, username, discord }: Session): Promise<Response> {
+export async function council(
+  { deps, request, now: asked }: Asked,
+  { account, username, discord }: Session,
+): Promise<Response> {
   if (username === null && !discord)
     return refused(403, 'Register a username or link Discord to vote in the War Council.');
   const body = await bodyOf(request),
@@ -168,12 +183,15 @@ export async function council({ deps, request }: Asked, { account, username, dis
       .first<{ faction: Foundry | null }>();
     const faction = saved?.faction;
     if (!faction || !FACTIONS.includes(faction)) return refused(403, 'Pledge this commander to a faction first.');
-    const { war, ballot, version } = await view(database, deps.now(), account);
+    const { war, ballot, version, chosen } = await view(database, deps.now(), account);
     const round = war.councils?.[faction];
     if (!round || round.opened !== opened || war.hour < opened || war.hour >= round.ends)
       return refused(409, 'That council has closed. Check the new proposals.');
     if (ballot?.faction === faction && ballot.region === region) return answer(war, deps.now(), ballot);
     if (ballot?.counted) return refused(409, 'This account has already voted in this council.');
+    // Use the request's arrival for ordering, even if a slow check or a write retry finishes much later.
+    if (ballot && typeof chosen === 'number' && chosen > asked)
+      return refused(409, 'A newer choice is already on record. Check the council.');
     const option = round.choices.find((each) => each.region === region);
     if (!option || !available(war, faction, option)) return refused(409, 'That target is unavailable. Choose another.');
     const now = deps.now();
@@ -186,10 +204,10 @@ export async function council({ deps, request }: Asked, { account, username, dis
          ON CONFLICT (account_id) DO UPDATE SET opened = excluded.opened, faction = excluded.faction,
            region = excluded.region, chosen_at = excluded.chosen_at, ends_at = excluded.ends_at, seal = NULL
          WHERE council_ballots.opened < excluded.opened OR
-           (council_ballots.opened = excluded.opened AND council_ballots.seal IS NULL
+           (council_ballots.opened = excluded.opened AND council_ballots.seal IS NULL AND council_ballots.chosen_at <= ?9
              AND (council_ballots.faction != excluded.faction OR council_ballots.region != excluded.region))`,
       )
-      .bind(account, game, opened, faction, region, now, round.ends * HOUR, version)
+      .bind(account, game, opened, faction, region, now, round.ends * HOUR, version, asked)
       .run();
     if (meta.changes) return answer(war, deps.now(), { opened, faction, region, counted: false });
   }

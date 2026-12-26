@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Front, Result, War } from '../../shared/war/war.ts';
 import { accounts } from './accountsForTests.ts';
+import { sweep } from './housekeeping.ts';
 import { HOUR } from './limits.ts';
 import { count, theWar } from './war.ts';
 
@@ -70,4 +71,84 @@ test('missions that come home together are all counted', async () => {
   assert.ok(all.every(({ moved }) => moved < 0));
   const { counted } = await look();
   assert.equal(counted.length, 6);
+});
+
+test('room retries beyond the last 64 reports replay ordinary influence and a settled debrief only once', async () => {
+  const { look, mission, says, database, clock, rows, ask, guest } = galaxy();
+  const initial = await look();
+  const front = lattices(initial);
+  const elsewhere = initial.fronts.find(({ attacker }) => attacker === null)!;
+  const recent = { Crimson: 300000, Jovian: 300000, Saturnian: 300000, Dorset: 300000 };
+  const fronts = initial.fronts.map((each) => (each === front ? { ...each, bar: 0.000001 } : each));
+  await database
+    .prepare('UPDATE war SET body = ?1')
+    .bind(JSON.stringify({ ...initial, fronts, recent }))
+    .run();
+  const paid = mission(front);
+  const settled = await says(paid);
+  assert.ok(settled.delivery && settled.settled);
+  const plain = mission(elsewhere, { out: false });
+  const first = await says(plain);
+  assert.ok(first.moved > 0);
+  assert.equal(first.delivery, undefined);
+  for (let i = 0; i < 80; i++) await says(mission(elsewhere, { out: false }));
+  const before = await look();
+  assert.equal(before.counted.length, 64);
+  assert.ok(before.counted.every(({ id }) => id !== paid.id && id !== plain.id));
+  const versions = await rows();
+  const replies = await Promise.all(Array.from({ length: 16 }, () => says(plain)));
+  for (const reply of replies) assert.deepEqual(reply, first);
+  assert.deepEqual(await says(paid), settled);
+  assert.deepEqual(await says({ ...plain, opened: plain.opened - 1 }), { moved: 0, bar: 0 });
+  assert.deepEqual(await says({ ...paid, region: elsewhere.region, opened: elsewhere.opened }), {
+    moved: 0,
+    bar: before.fronts.find((each) => each.region === elsewhere.region)!.bar,
+  });
+  assert.deepEqual(await look(), before);
+  assert.deepEqual(await rows(), versions);
+  const token = await guest();
+  const { body, response } = await ask('GET', '/v1/war', { token });
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+  assert.doesNotMatch(JSON.stringify(body), /mission-|receipt|counted/);
+  const ids = async () =>
+    (await database.prepare('SELECT id FROM war_receipts').all<{ id: string }>()).results.map(({ id }) => id);
+  assert.equal((await ids()).length, 82);
+  // Housekeeping can run ahead of the next read. Keep the slow liberation front while its opening still matches.
+  await sweep(database, clock.now + 72 * HOUR);
+  const kept = await ids();
+  assert.ok(kept.includes(plain.id) && !kept.includes(paid.id));
+  assert.deepEqual(await says(plain), first);
+  await database
+    .prepare('UPDATE war SET body = ?1')
+    .bind(JSON.stringify({ ...before, fronts: [] }))
+    .run();
+  await sweep(database, clock.now + 96 * HOUR);
+  assert.deepEqual(await ids(), []);
+  assert.deepEqual(await says(plain), { moved: 0, bar: 0 });
+});
+
+test('each hourly sweep processes an indexed, bounded batch of old debriefs', async () => {
+  const {
+    clock,
+    deps: { database },
+    rows,
+    tripsOf,
+    planOf,
+  } = accounts();
+  await database
+    .prepare(
+      `WITH RECURSIVE ids(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM ids WHERE n < 4100)
+     INSERT INTO war_receipts (id, review, body) SELECT n, 0, json_object('id', n) FROM ids`,
+    )
+    .run();
+  const [batch] = await tripsOf(() => sweep(database, clock.now));
+  const query = batch!.find((each) => each.includes('UPDATE war_receipts'))!;
+  const plan = await planOf(query);
+  assert.ok(
+    plan.some((line) => line.includes('receipts_by_review')),
+    plan.join('\n'),
+  );
+  assert.equal(await rows('war_receipts'), 4);
+  await sweep(database, clock.now + HOUR);
+  assert.equal(await rows('war_receipts'), 0);
 });

@@ -43,6 +43,8 @@ export interface Front {
   readonly steady: number;
   /** What each faction's commanders did there, in influence. */
   readonly pushed: Tally;
+  /** Keep the origin of a Council operation after the next ballot replaces its verdict. */
+  readonly council?: true;
   /** Stores waiting for their faction to win the region. */
   readonly freight?: Partial<Tally>;
 }
@@ -265,13 +267,14 @@ function pick(places: readonly string[], weighs: (region: string) => number, dra
   return places.find((_region, index) => (left -= weights[index]!) < 0) ?? places.at(-1);
 }
 
-function open(war: War, region: string, attacker: Holder, lasts: number | null): War {
+function open(war: War, region: string, attacker: Holder, lasts: number | null, council = false): War {
   const defender = holderOf(war, region),
     { state, holder } = control(war, planetOf(region)!.id);
   const dug = attacker !== 'Lattice' && holder === defender && state !== 'Unclaimed' ? DUG_IN[state] : 0.5;
   const front: Front = {
     ...{ region, attacker, defender, opened: war.hour, ends: lasts === null ? null : war.hour + lasts },
     ...{ bar: attacker === null ? 0 : dug, steady: 0, pushed: none() },
+    ...(council && { council: true }),
   };
   const struck = attacker && attacker !== 'Lattice' ? { ...war.struck, [attacker]: war.hour } : war.struck;
   return { ...war, struck, fronts: [...war.fronts, front] };
@@ -326,7 +329,7 @@ function muster(war: War): War {
     war = orderAtFront.war;
     const region = orderAtFront.region ?? fallback;
     // One with nobody in reach waits for its turn to come round.
-    if (region) war = open(war, region, attacker, CONTEST);
+    if (region) war = open(war, region, attacker, CONTEST, !!orderAtFront.region);
     else war = { ...war, struck: { ...war.struck, [attacker]: war.hour } };
   }
   return war;

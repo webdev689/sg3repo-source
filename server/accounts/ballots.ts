@@ -1,7 +1,7 @@
 /** Private endorsements. Only a mission the rooms ran can make them votes, at most one per account per round. */
 
 import type { Foundry } from '../../shared/armory.ts';
-import { savedGame } from '../../shared/rooms/roomNames.ts';
+import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import { addVote } from '../../shared/war/council.ts';
 import type { Result, War } from '../../shared/war/war.ts';
 import type { Db } from './database.ts';
@@ -38,12 +38,20 @@ const ELIGIBLE = `FROM json_each(?1) AS seats
     AND json_extract(s.body, '$.intro.seed') IS json_extract(seats.value, '$.seed')`;
 
 /** Look only at the seats of this flight. A Company can back different choices, even of different factions. */
-export async function back(database: Db, war: War, result: Fought) {
+export async function back(database: Db, war: War, result: Fought, now: number) {
   const votes: Backing[] = [];
   const seats = new Map<string, Voter>();
+  // A reported pledge can back only one seat. Reject an inconsistent roster without losing the ground result.
+  const remaining = [...result.pledges];
   if (result.out)
-    for (const voter of result.voters ?? [])
-      if (result.pledges.includes(voter.faction)) seats.set(voter.account, voter);
+    for (const voter of result.voters ?? []) {
+      if (seats.has(voter.account)) continue;
+      const index = remaining.indexOf(voter.faction);
+      if (index === -1 || slotOf(voter.slot) === null || !Number.isSafeInteger(voter.began) || voter.began > now)
+        return { war, votes };
+      remaining.splice(index, 1);
+      seats.set(voter.account, voter);
+    }
   if (!seats.size) return { war, votes };
   const players = [...seats.values()].map((seat) => ({ ...seat, game: savedGame(seat.slot) }));
   const { results } = await database
@@ -63,9 +71,9 @@ export async function back(database: Db, war: War, result: Fought) {
 /** All the seats must still qualify, and the war must be the one they voted in. The first statement seals all
  *  their choices or none. A fresh seal lets the second know this very attempt succeeded, even when two rooms'
  *  reports or two deliveries of one report cross. D1 commits both together. */
-export async function seal(database: Db, version: number, war: War, votes: readonly Backing[]): Promise<boolean> {
+export function seal(database: Db, version: number, body: string, votes: readonly Backing[]) {
   const stamp = crypto.randomUUID();
-  const [, saved] = await database.batch([
+  return [
     database
       .prepare(
         `UPDATE council_ballots SET seal = ?4 WHERE account_id IN (
@@ -81,7 +89,6 @@ export async function seal(database: Db, version: number, war: War, votes: reado
         `UPDATE war SET version = version + 1, body = ?1 WHERE version = ?2
            AND (SELECT seal FROM council_ballots WHERE account_id = ?3) = ?4`,
       )
-      .bind(JSON.stringify(war), version, votes[0]!.account, stamp),
-  ]);
-  return !!saved!.meta.changes;
+      .bind(body, version, votes[0]!.account, stamp),
+  ];
 }

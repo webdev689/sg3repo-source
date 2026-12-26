@@ -63,7 +63,7 @@ async function council() {
     ...patch,
   });
   const report = (flight: Fought) => count(database, flight, clock.now);
-  return { clock, database, look, initial, save, player, choice, post, read, mission, report, rows, guest };
+  return { clock, database, look, initial, save, player, choice, post, read, mission, report, rows, guest, deps };
 }
 
 test('only a permanent account with its own saved pledge can endorse a current proposal', async () => {
@@ -267,4 +267,71 @@ test('the endorsement limit follows the account across devices without slowing o
   const second = await newSession(database, 'ada', clock.now);
   assert.equal((await post(second)).status, 429);
   assert.equal((await post((await player('ben')).token)).status, 200);
+});
+
+test('a receipt failure rolls the vote, freight and influence back together, then a retry may commit', async () => {
+  const { player, post, read, clock, look, report, mission, rows, database } = await council();
+  const ada = await player('ada');
+  await post(ada.token);
+  clock.now++;
+  const flight = mission([ada.seat()]);
+  const before = await look();
+  await database
+    .prepare("CREATE TRIGGER fail BEFORE INSERT ON war_receipts BEGIN SELECT RAISE(ABORT, 'receipt failed'); END")
+    .run();
+  await assert.rejects(report(flight), /receipt failed/);
+  await database.prepare('DROP TRIGGER fail').run();
+  assert.deepEqual(await look(), before);
+  assert.equal(await rows('war_receipts'), 0);
+  assert.equal(((await read(ada.token)).body['ballot'] as { counted: boolean }).counted, false);
+  const receipts = await Promise.all(Array.from({ length: 16 }, () => report(flight)));
+  assert.ok(receipts[0]!.delivery);
+  assert.ok(receipts.every((entry) => entry.bar === receipts[0]!.bar));
+  assert.equal(tally(await look()), 1);
+  assert.equal(await rows('war_receipts'), 1);
+  const saved = await database.prepare('SELECT body FROM war_receipts').first<{ body: string }>();
+  assert.doesNotMatch(saved!.body, /ada|Quill|began|voters/);
+});
+
+test('a roster cannot turn a single pledged seat or a future launch into extra account votes', async () => {
+  const { player, post, clock, look, report, mission } = await council();
+  const ada = await player('ada'),
+    ben = await player('ben');
+  await post(ada.token);
+  await post(ben.token);
+  clock.now++;
+  const tooMany = mission([ada.seat(), ben.seat()], { pledges: ['Jovian'] });
+  assert.ok((await report(tooMany)).moved);
+  await report(mission([{ ...ada.seat(), began: clock.now + 1 }]));
+  assert.equal(tally(await look()), 0);
+  await report(mission([ada.seat(), ben.seat()]));
+  assert.equal(tally(await look()), 2);
+});
+
+test('a delayed endorsement cannot replace a more recent choice made on another device', async () => {
+  const { player, read, post, choice, clock, deps, mission, report, look } = await council();
+  const ada = await player('ada');
+  const accept = deps.tokens.limit.bind(deps.tokens);
+  let resume!: () => void;
+  deps.tokens.limit = () =>
+    new Promise((done) => {
+      resume = () => done({ success: true });
+    });
+  const delayed = post(ada.token);
+  deps.tokens.limit = accept;
+  clock.now++;
+  const fresh = choice('Jovian', 1);
+  assert.equal((await post(ada.token, fresh)).status, 200);
+  clock.now++;
+  const flight = mission([ada.seat()]);
+  resume();
+  assert.equal((await delayed).status, 409);
+  await report(flight);
+  assert.equal(tally(await look(), 'Jovian', 1), 1);
+  assert.deepEqual((await read(ada.token)).body['ballot'], {
+    opened: fresh.opened,
+    region: fresh.region,
+    faction: 'Jovian',
+    counted: true,
+  });
 });

@@ -3,6 +3,7 @@
 import { INVITE_MS } from './companies.ts';
 import type { Db } from './database.ts';
 import { SESSION_IDLE_MS } from './sessions.ts';
+import { expiredReceipts } from './warReceipts.ts';
 
 /** The most unused guests one sweep deletes: more than the guests an hour may make everywhere, so the sweep keeps
  *  ahead, while one run stays a bounded write. */
@@ -23,6 +24,7 @@ export async function sweep(database: Db, now: number): Promise<void> {
     database.prepare('DELETE FROM places WHERE until <= ?1').bind(now),
     database.prepare('DELETE FROM orbits WHERE until <= ?1').bind(now),
     database.prepare('DELETE FROM company_invites WHERE created_at < ?1').bind(now - INVITE_MS),
+    ...expiredReceipts(database, now),
     // A council closes for everyone together. Clear old choices in bounded batches, oldest first.
     database
       .prepare(
