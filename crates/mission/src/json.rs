@@ -214,6 +214,12 @@ pub trait Sink {
     fn raw(&mut self, text: &str);
     /// A number.
     fn number(&mut self, value: f64);
+    /// A field's name, after a comma where something came before it.
+    fn key(&mut self, comma: bool, key: &str) {
+        self.raw(if comma { ",\"" } else { "\"" });
+        self.raw(key);
+        self.raw("\":");
+    }
 }
 
 /// JSON text. A number is written as Rust writes it, the shortest decimal that reads back to its bits, a zero's
@@ -226,12 +232,48 @@ impl Sink for Text {
         self.0.push_str(text);
     }
 
+    // A state holds a thousand of these: the room for all of it is looked for once.
+    fn key(&mut self, comma: bool, key: &str) {
+        self.0.reserve(key.len() + 4);
+        self.0.push_str(if comma { ",\"" } else { "\"" });
+        self.0.push_str(key);
+        self.0.push_str("\":");
+    }
+
     fn number(&mut self, value: f64) {
-        if value.is_finite() {
+        #[allow(clippy::cast_possible_truncation, reason = "one that is not whole, or too large, is told by the bits")]
+        let whole = value as i64;
+        #[allow(clippy::cast_precision_loss, reason = "under 2^53, where every whole number is a double")]
+        let exact = whole.unsigned_abs() < 1 << 53 && (whole as f64).to_bits() == value.to_bits();
+        if exact {
+            // Most are whole, and those need no search for the fewest digits.
+            self.whole(whole);
+        } else if value.is_finite() {
             let _ = write!(self.0, "{value}");
         } else {
             self.0.push_str("null");
         }
+    }
+}
+
+impl Text {
+    /// A whole number by its digits.
+    fn whole(&mut self, value: i64) {
+        let mut digits = [0; 20];
+        let (mut at, mut left) = (digits.len(), value.unsigned_abs());
+        loop {
+            at -= 1;
+            digits[at] = b'0' + (left % 10) as u8;
+            left /= 10;
+            if left == 0 {
+                break;
+            }
+        }
+        if value < 0 {
+            at -= 1;
+            digits[at] = b'-';
+        }
+        self.0.push_str(core::str::from_utf8(&digits[at..]).unwrap_or_default());
     }
 }
 
@@ -264,6 +306,11 @@ impl Sink for Fingerprint {
     }
 }
 
+/// Whether a string is written as it is, with no escape in it.
+fn plain(text: &str) -> bool {
+    text.bytes().all(|byte| byte >= 0x20 && byte != b'"' && byte != b'\\')
+}
+
 /// Writes JSON into a sink. Each value takes its key, or `""` for an item of an array.
 pub struct Writer<'sink> {
     sink: &'sink mut dyn Sink,
@@ -282,15 +329,22 @@ impl<'sink> Writer<'sink> {
         Self { sink, fresh: true }
     }
 
+    /// The comma and the key before a value. Every key but `named`'s is the rules' own, and needs no escape.
     fn lead(&mut self, key: &str) {
-        if !self.fresh {
+        debug_assert!(plain(key), "{key} needs an escape");
+        let comma = !core::mem::replace(&mut self.fresh, false);
+        if !key.is_empty() {
+            self.sink.key(comma, key);
+        } else if comma {
             self.sink.raw(",");
         }
-        self.fresh = false;
-        if !key.is_empty() {
-            self.quoted(key);
-            self.sink.raw(":");
-        }
+    }
+
+    /// The key of an object that was read, whatever is in it, before its value, which takes none.
+    fn named(&mut self, key: &str) {
+        self.text("", key);
+        self.sink.raw(":");
+        self.fresh = true;
     }
 
     /// Opens an object (`{`) or an array (`[`).
@@ -358,7 +412,8 @@ impl<'sink> Writer<'sink> {
             Value::Object(pairs) => {
                 self.open(key, "{");
                 for (name, item) in pairs {
-                    self.value(name, item);
+                    self.named(name);
+                    self.value("", item);
                 }
                 self.close("}");
             }
@@ -368,7 +423,7 @@ impl<'sink> Writer<'sink> {
     /// A string as `JSON.stringify` escapes it: quotes, backslashes and control characters.
     fn quoted(&mut self, text: &str) {
         self.sink.raw("\"");
-        if text.bytes().all(|byte| byte >= 0x20 && byte != b'"' && byte != b'\\') {
+        if plain(text) {
             self.sink.raw(text);
             return self.sink.raw("\"");
         }
@@ -437,6 +492,50 @@ mod tests {
         writer.close("]");
         writer.close("}");
         assert_eq!(text.0, r#"{"a":"q\"\\\n\u0001’","b":0.1,"c":null,"d":[3,false,null]}"#);
+    }
+
+    #[test]
+    fn a_number_is_written_as_rust_writes_it() {
+        let two = f64::from(1_u32 << 31) * f64::from(1_u32 << 22);
+        let edges = [0., -0., 1., -1., 10., -100., 0.1, 1e21, f64::MAX, f64::MIN_POSITIVE, 5e-324, i64::MAX as f64];
+        let about = [two - 1., two, two + 2., -two, -two + 1., two * 2., i64::MIN as f64];
+        let mut bits = 0x9e37_79b9_7f4a_7c15_u64;
+        let seeded = core::iter::repeat_with(|| {
+            bits ^= bits << 13;
+            bits ^= bits >> 7;
+            bits ^= bits << 17;
+            // Any number at all, whole ones of every length, and thousandths.
+            let whole = (bits as i64 >> (bits % 53)) as f64;
+            [f64::from_bits(bits), whole, whole / 1000.]
+        });
+        for value in edges.into_iter().chain(about).chain(seeded.take(20_000).flatten()) {
+            let mut text = Text::default();
+            text.number(value);
+            assert_eq!(text.0, if value.is_finite() { format!("{value}") } else { "null".to_owned() });
+        }
+    }
+
+    #[test]
+    fn a_name_that_was_read_is_escaped_again() {
+        let read = r#"{"a\"\\\n":{"":1,"b":[2]},"c":null}"#;
+        let mut text = Text::default();
+        Writer::new(&mut text).value("", &parse(read).unwrap());
+        assert_eq!(text.0, read);
+    }
+
+    #[test]
+    fn a_fingerprint_is_over_the_text_but_for_the_numbers() {
+        let mut print = Fingerprint::default();
+        let mut writer = Writer::new(&mut print);
+        writer.open("", "{");
+        writer.text("a", "b");
+        writer.number("c", 1.5);
+        writer.close("}");
+        let mut bytes = Fingerprint::default();
+        bytes.raw(r#"{"a":"b","c":"#);
+        bytes.bytes(&1.5_f64.to_le_bytes());
+        bytes.raw("}");
+        assert_eq!(print.0, bytes.0);
     }
 
     #[test]

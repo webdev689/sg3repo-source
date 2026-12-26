@@ -260,7 +260,8 @@ impl Run {
     /// The run's state as JSON, under logic.js's names.
     #[must_use]
     pub fn state_json(&self) -> String {
-        let mut text = Text::default();
+        // Room for most of them at once, in place of growing to it again each tick.
+        let mut text = Text(String::with_capacity(32 << 10));
         self.write(&mut Writer::new(&mut text));
         text.0
     }
