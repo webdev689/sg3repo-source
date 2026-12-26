@@ -76,19 +76,8 @@ Added on 24 December 2026, as the pay was built.
 ## What it came to
 
 The prices and the Shards have changed since, and take far longer ([[Everything a Commander Earns Is a Long Grind]]).
-
-| To have everything on sale | Costs | Missions won on Normal | On Grim |
-| --- | --- | --- | --- |
-| The crew, its weapons and its supplies | 2,000 Credits, of which the intro pays about 435 | 16 | 5 |
-| The vessel's modules and ordnance | 132 Alloy | 14 | 6 |
-| The looks | 900 Shards | 45 | 45 |
-
-A Normal mission is worth one recruit or one weapon, so a Starfarer who dies for good is one mission's pay to replace.
-
-The test program that plays the open-country mission wins it in about 9 minutes on Normal, and in a squad of four wins
-97 of a hundred there and 9 of a hundred on Grim ([[Operations]]). So the Credits and the Alloy above are each a little
-over two hours of its play on Normal, and the looks nearly seven. A person will take longer. Once people have played
-missions, set the prices again from how long they take.
+[[The Economy]] has what everything on sale costs and how many wins it takes, and [[Operations]] how often a test
+program wins. Once people have played missions, set the prices again from how long they take.
 
 ## When it starts
 

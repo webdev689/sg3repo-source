@@ -46,7 +46,7 @@ Each is in the game ([[Operations]]), and the owner's to change. The first proto
 | The order | The galaxy map, the mission, the squad, all at the console, then a transmat pad | It is the order the pictures show, walked through on the owner's own vessel |
 | The planet and area | The live galaxy map, with its landing sites on the globe | The game already has one ([[Landing Sites Are Picked on the Planet, Not From a List]]) |
 | The briefing | The mission's own ground as a round map; a press on it chooses where to land | Helldivers 2 does the same, and the place is the one played |
-| Which mission | Every site has both: open country and a walled place | Neither is worth more than the other yet |
+| Which mission | Set since by the front there: Conquest between two factions, open country or a walled place against the Lattice. Signed out, every site has every kind | [[The War Has a Few Live Fronts, and Is Strictly PvE]] |
 | Its look | The pause menu's panels, type and colors | [[Stargrim UI Consistency Law]] |
 | The squad | Four cards, one for each transmat pad, filled from the crew's own squad, with the whole crew in a row beneath | The [[Game Design]] sends one to four of the player's own soldiers, and the crew console already says who is in the squad |
 | Who is who | Whoever is on the first pad is the player. That pad must have somebody on it | The commander never goes down, and it says who the player is before they go |

@@ -101,11 +101,10 @@ Light, Keeper of Sol, The Unbroken, Wayfarer and Lost in Orbit.
 
 - The commander's level, its titles and what others see of them are in the game, from what each commander's missions
   have paid them so far.
-- Mastery and the guns' levels are in the game too, and move with the first pay a mission brings. Only the intro pays
-  until the missions do ([[The Vessel's Stations]]).
+- Mastery and the guns' levels are in the game too, and move with each mission's pay ([[The Vessel's Stations]]).
 - A mission that says who went teaches the guns they carried ([[The Crew Between Missions]]). The pay of one that does
   not teaches the guns the squad carries as it arrives.
-- The rules know every perk ([[Starfarers in the Field]]), but no mission takes a rolled gun down yet. Until one does,
-  no fight feels a gun's level or its perks: the console and the counters only show them.
+- Each soldier's gun goes down on a mission with the perks its level has woken, and they work there
+  ([[Starfarers in the Field]]).
 
 Links: [[The Vessel's Stations]], [[The Economy]], [[The Shared City]], [[The Commander Slots]]
