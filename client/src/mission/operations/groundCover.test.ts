@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flora, species, withFieldSeed } from '../field/kit.ts';
 import { understory } from '../field/understory.ts';
-import type { FieldG, G, Picture } from '../render/g.ts';
+import { sunkAt } from '../render/foliage.ts';
+import type { FieldG, G, Picture, Point } from '../render/g.ts';
 import { depthOf } from '../scene/fragments.ts';
-import { clearances, disturbed } from './clearance.ts';
+import { clearances, disturbed, type Cleared } from './clearance.ts';
 import { planter } from './cityLandmarks.ts';
 import { planCity } from './cityPlan.ts';
 import { roomForBed } from './cityStreets.ts';
@@ -13,10 +14,11 @@ import { siteKit } from './siteKit.ts';
 import { verges } from './lanes.ts';
 import { groundTile, paintField } from './ecology.ts';
 import { barricade, FieldWear, type Cut } from './fieldDamage.ts';
-import { scatter } from './groundCover.ts';
-import { gridOf, step } from './land.ts';
+import { groundCover, scatter } from './groundCover.ts';
+import { gridOf, step, type XZ } from './land.ts';
+import { outcrops } from './outcrops.ts';
 import { provinces } from './provinces.ts';
-import { generateRegion } from './regions.ts';
+import { generateRegion, type Region } from './regions.ts';
 import { operationScene } from './scene.ts';
 
 const region = generateRegion(provinces[0], 7314),
@@ -114,7 +116,16 @@ test('slopes, water, beds, trails and blasts remove individual roots without res
     assert.deepEqual(remaining.filter(beyond), roots.filter(beyond));
     assert.deepEqual(read(), roots);
     const blank = () => assert.fail('a plant or stone in an excluded area');
-    for (const test of [{ height: () => -0.1 }, { roadDistance: () => 7.5 }, { height: (x: number) => x + 400 }])
+    // No corner of the square is 30 m from the nearest of these four.
+    const sites = region.sites
+      .slice(0, 4)
+      .map((site, k) => ({ ...site, x: (k & 1) * 32 - 304, z: (k >> 1) * 32 - 176 }));
+    for (const test of [
+      { height: () => -0.1 },
+      { roadDistance: () => 7.5 },
+      { height: (x: number) => x + 400 },
+      { sites },
+    ])
       scatter({ sprite: blank, tri: blank }, { ...region, ...test }, paint, 11, 13);
     for (const block of [
       { wear: paint.wear.slice().fill(1) },
@@ -183,6 +194,99 @@ test('the live scene uses bounded, view-only batches, clears a round landing and
       flora.splice(0, flora.length, ...old);
     }
   });
+});
+
+test('a square of the scene has all its trees, outcrops and roadside growth but what a landing or a crater takes', () => {
+  const old = flora.splice(0, flora.length, ...species.map(() => ({}) as Picture));
+  try {
+    const id = 101,
+      [left, top] = [5 * 128 - region.radius, 6 * 128 - region.radius];
+    const into = (roots: XZ[]): Pick<FieldG, 'sprite' | 'ground' | 'quad' | 'tri' | 'rod'> => ({
+      ...{ ground() {}, quad() {}, tri() {}, rod() {} },
+      sprite: (_image, x, _y, z) => void roots.push({ x, z }),
+    });
+    const kinds = [
+      (g: FieldG) => groundTile(g, region, paint, 5 * 32, 6 * 32, 32),
+      (g: FieldG) => outcrops(g, region, paint.wear, left, top, 128, id),
+      (g: FieldG) => verges(region, paint)(g, id),
+    ].map((draw) => {
+      const roots: XZ[] = [];
+      draw(into(roots) as FieldG);
+      return roots;
+    });
+    const landings = kinds.map((roots) => roots.at(-1)!),
+      craters = kinds.map((roots) => ({ ...roots[0]!, radius: 1.4, depth: 0.4 })),
+      { cleared } = clearances(region.trails, landings),
+      wear = new FieldWear(region, []);
+    wear.take({ parts: [], craters }, 0);
+    const scene = operationScene(region, paint, wear, landings);
+    const expected = kinds.map((roots) => roots.filter(({ x, z }) => !cleared(x, z) && !disturbed(craters, x, z)));
+    for (const [i, roots] of expected.entries()) assert.ok(roots.length && roots.length < kinds[i]!.length);
+    for (const steady of [false, true]) {
+      const drawn: XZ[] = [];
+      const g: Partial<FieldG> = {
+        ...into(drawn),
+        cam: { x: left + 64, z: top + 64, y: 30, yaw: 0, pitch: 0 },
+        begin(cam) {
+          this.cam = cam;
+        },
+        end() {},
+        cache(key, build) {
+          if (key === 'ops-cell' + id) build();
+        },
+      };
+      scene(g as FieldG, g.cam!, 0, 0, undefined, false, 0, steady);
+      assert.deepEqual(drawn, expected.flat());
+      assert.equal(g.cam!.steadyLeaves, steady, 'reduced motion holds the leaves still');
+    }
+  } finally {
+    flora.splice(0, flora.length, ...old);
+  }
+});
+
+test('ground is made again for a landing that its own plants reach, and all of it for another region', () => {
+  const keys = (op: Region, landings: readonly XZ[] = []) => {
+    const made = new Map<string, string>(),
+      eye = { x: -256, z: -192, y: 30, yaw: 0, pitch: 0 };
+    const g: Partial<FieldG> = {
+      ...{ cam: eye, begin() {}, end() {}, sprite() {}, tri() {} },
+      cache: (key, _build, revision = '') => void made.set(key, revision),
+    };
+    operationScene(op, paint, undefined, landings)(g as FieldG, eye, 0, 0);
+    return made;
+  };
+  // Seedlings root 10 m outside a wet square and spikes 2 m outside a dry one, east of the line at -256 here.
+  for (const [province, stray] of [
+    [provinces[0], 10],
+    [provinces[5], 2],
+  ] as const) {
+    const op = { ...region, province },
+      before = keys(op),
+      after = keys(op, [{ x: -256 - 12 - stray, z: -192 }]),
+      elsewhere = keys({ ...op, seed: op.seed + 1 });
+    const squares = [...before.keys()].filter((key) => /^ops-(cell|understory)/.test(key));
+    const [east, beyond] = ['ops-cell102', 'ops-cell103'];
+    assert.notEqual(after.get(east), before.get(east), province.id);
+    assert.equal(after.get(beyond), before.get(beyond), province.id);
+    const fine = squares.filter((key) => key.startsWith('ops-understory'));
+    assert.ok(fine.some((key) => after.get(key) !== before.get(key)));
+    for (const key of squares) assert.notEqual(elsewhere.get(key), before.get(key), key);
+  }
+});
+
+test('a square of undergrowth is drawn from as far off as its last stones show', () => {
+  const squares = (away: number) => {
+    const drawn: string[] = [];
+    const g: Pick<G, 'cache' | 'sprite' | 'tri'> = {
+      cache: (key) => void drawn.push(key),
+      ...{ sprite() {}, tri() {} },
+    };
+    const eye = { x: 5 * 128 - region.radius - away, z: 6 * 128 - region.radius + 32, y: 2, yaw: 0, pitch: 0 };
+    groundCover(g, region, paint, eye, 5, 6, '');
+    return drawn.length;
+  };
+  assert.equal(squares(sunkAt), 1);
+  assert.equal(squares(128), 0);
 });
 
 test('clear the actual paths, caches, vehicle lanes, carry destination and hold spawns in world metres', () => {
@@ -274,9 +378,10 @@ test('a glade preserves every other seeded tree, and a strike removes only local
         roots.push(args);
       },
     };
-    const canopy = (cleared: (x: number, z: number) => boolean = () => false) => {
+    const canopy = (cleared: Cleared = () => false, cuts?: readonly Cut[]) => {
       roots.length = 0;
-      withFieldSeed(734, () => groundTile(g as FieldG, region, { ...paint, cleared }, 5 * 32, 6 * 32, 32));
+      const planting = { ...paint, cleared };
+      withFieldSeed(734, () => groundTile(g as FieldG, region, planting, 5 * 32, 6 * 32, 32, false, cuts));
       return roots.slice();
     };
     const trees = canopy();
@@ -286,6 +391,13 @@ test('a glade preserves every other seeded tree, and a strike removes only local
     assert.deepEqual(
       canopy(cleared),
       trees.filter(([, u, , v]) => !cleared(u, v)),
+    );
+    const pit = [{ x, z, radius: 1.4, depth: 0.4 }],
+      standing = canopy(undefined, pit);
+    assert.ok(standing.length < trees.length);
+    assert.deepEqual(
+      standing,
+      trees.filter(([, u, , v]) => !disturbed(pit, u, v)),
     );
     const draw = verges(region, paint);
     roots.length = 0;
@@ -311,6 +423,32 @@ test('a glade preserves every other seeded tree, and a strike removes only local
     }
   } finally {
     flora.splice(0, flora.length, ...old);
+  }
+});
+
+test('a clearing leaves no stone, crystal or glass on its own ground, and every one beyond it as it was', () => {
+  const middle = 5.5 * 128 - region.radius;
+  // The crystal world has spikes, hewn rock and loose stones. The storm world has rods of glass too.
+  for (const province of [provinces[5], provinces[6]]) {
+    const shapes = (cleared: Cleared = () => false) => {
+      const drawn: { key: string; beyond: boolean }[] = [];
+      const shape = (...args: readonly unknown[]) => {
+        const corners = args.filter((v): v is Point => Array.isArray(v));
+        drawn.push({ key: JSON.stringify(args), beyond: corners.every(([x]) => x > middle + 15) });
+      };
+      const g: Partial<FieldG> = { ground() {}, sprite() {}, tri: shape, quad: shape, rod: shape };
+      const planting = { ...paint, cleared };
+      withFieldSeed(734, () => groundTile(g as FieldG, { ...region, province }, planting, 5 * 32, 6 * 32, 32));
+      return drawn;
+    };
+    const all = shapes(),
+      half = shapes((x) => x < middle),
+      kept = new Set(half.map(({ key }) => key)),
+      known = new Set(all.map(({ key }) => key));
+    assert.equal(shapes(() => true).length, 0, province.id);
+    assert.ok(half.length > 50 && half.length < all.length - 50, province.id);
+    assert.ok(half.every(({ key }) => known.has(key)));
+    assert.ok(all.every(({ key, beyond }) => !beyond || kept.has(key)));
   }
 });
 

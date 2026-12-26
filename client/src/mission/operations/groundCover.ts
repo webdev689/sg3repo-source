@@ -2,6 +2,7 @@
 // belong only to the view. They never consume the generator used for trees, boulders or contacts.
 import { tau } from '../field/kit.ts';
 import { scree, sprig } from '../field/understory.ts';
+import { sunkAt } from '../render/foliage.ts';
 import type { Camera, G } from '../render/g.ts';
 import { disturbed } from './clearance.ts';
 import { tone, type Planting } from './ecology.ts';
@@ -114,8 +115,8 @@ export function scatter(g: Ground, op: Operation, paint: Planting, i: number, j:
   }
 }
 
-/** Detail is gone at 62 m. At 80 m even a chip is a pixel high. Fewer than four 64 m squares
- *  between opposite edges of the window means the same sixteen buffers serve the entire region. */
+/** Drawn a little past where the last of it has sunk from view. Fewer than four 64 m squares between
+ *  opposite edges of the window means the same sixteen buffers serve the entire region. */
 export function groundCover(
   g: Pick<G, 'cache' | 'sprite' | 'tri'>,
   op: Operation,
@@ -126,7 +127,7 @@ export function groundCover(
   revision: string,
   damage?: Pick<FieldWear, 'coverCuts'>,
 ) {
-  const reach = 80;
+  const reach = sunkAt + 4;
   const dx = cam.x + op.radius - tileX * span * 2,
     dz = cam.z + op.radius - tileZ * span * 2;
   if (Math.abs(dx - span) > reach + span || Math.abs(dz - span) > reach + span) return;
