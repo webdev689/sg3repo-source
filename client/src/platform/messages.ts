@@ -258,8 +258,9 @@ export interface Paused extends Partial<ServiceReadings> {
   /** The player carries a Repair Tool. */
   readonly tool?: true;
   readonly ordnance: string;
-  /** Set when squadmates went down with the player, who can order them. */
+  /** Squadmates can receive aid even when none takes orders from this player. */
   readonly squad?: true;
+  readonly canOrder?: boolean;
   readonly frags: number;
   /** The run's clocks: the step's age, the run's time, seconds. */
   readonly age: number;

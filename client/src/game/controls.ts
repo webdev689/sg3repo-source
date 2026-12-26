@@ -20,7 +20,7 @@ import { carriedHeavy, isHeavy } from '../rules/ordnance.ts';
 import type { View } from '../platform/messages.ts';
 import type { FieldRun } from './menuState.ts';
 import type { Shell } from './shell.ts';
-import { openOrders, pick } from './squadCall.ts';
+import { holdSeconds, openOrders, pick, refill } from './squadCall.ts';
 import { SEAT_OUT, seatIn, seatKeys, seatOf, seatPad, seatTouch } from './seatControls.ts';
 
 /** What the player holds through the next ticks, as `controls()` gives it. */
@@ -82,7 +82,7 @@ export class BladeInput {
     if (!run || !bladeAvailable(run)) return this.clear();
     if (pressed) this.start = run.t;
     if (this.start === null) return;
-    const long = run.t - this.start >= 0.26;
+    const long = run.t - this.start >= holdSeconds;
     if (long || !down) {
       this.start = null;
       shell.action(long ? 'z' : 'b');
@@ -189,7 +189,7 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
       shell.pressed.delete(k);
       shell.quick.loose(/^Digit\d$/.test(code) ? code.slice(-1) : k);
       if (k === 'q') shell.quick.release('key');
-      if (k === 't') shell.orders.release('key');
+      if (k === 't') shell.orders.release('key', shell);
     }
     return;
   }
@@ -197,6 +197,7 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
   if (!shell.initialized || (k === ' ' && repeat)) return;
   shell.padMode = shell.touchMode = false;
   if (k === 'j' && (repeat || shell.quick.active)) return;
+  if (k === 't' && repeat) shell.orders.cancelTap();
   if (!shell.wrist.active) shell.pressed.add(k);
   if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && shell.run?.gun) shell.triggerTap = true;
   if (repeat) return;
@@ -347,6 +348,7 @@ function fingerDown(shell: Shell, id: number, x: number, y: number): void {
   });
   const k = button ? button[4] : steers(x) && !(shell.run && drivenFor(shell.run)) ? 'move' : 'turn';
   if (k === 'pause') return shell.togglePause();
+  if (k === 't') return refill(shell);
   if (k === 'q') {
     if (!shell.quick.active && shell.run?.support?.selected) {
       shell.beginOrbitals('tab');
@@ -411,6 +413,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     const axis = (i: number) => stick(pad.axes[i] || 0);
     const b = (i: number) => !!pad.pressed[i],
       tap = (i: number) => b(i) && !shell.bindings[i];
+    if (!b(13)) shell.orders.waitForRelease = false;
     if (shell.waitForTrigger && !stage.cutIn && !b(7)) shell.waitForTrigger = false;
     if (pad.pressed.some(Boolean) || axis(0) || axis(1) || axis(2) || axis(3))
       [shell.padMode, shell.touchMode] = [true, false];
@@ -437,8 +440,8 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       }
       if (quick && tap(12)) shell.beginOrbitals('pad');
       if (!b(12)) quick?.release('pad');
-      if (tap(13)) openOrders(shell, 'pad');
-      if (!b(13)) shell.orders.release('pad');
+      if (tap(13) && !shell.orders.waitForRelease) openOrders(shell, 'pad');
+      if (!b(13)) shell.orders.release('pad', tap(9) ? undefined : shell);
       for (let i = 0; i < 4; i++) if (!b(i)) quick?.loose('pad' + i);
       if (tap(14) && !quick?.active && !seatOf(shell, 'j')) {
         shell.action('f');
@@ -454,7 +457,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       input.tilt -= axis(3) * slow;
       input.aim ||= b(6);
       input.sprint ||= b(10);
-      if (quick && (quick.active || b(12))) {
+      if (quick && (quick.active || (b(12) && !shell.orders.active))) {
         if (run.blade?.drawn) input.aim = false;
         if (b(7)) shell.waitForTrigger = true;
         if (tap(6)) quick.reset();
@@ -476,7 +479,6 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         if (right) shell.act(right);
         if (tap(5)) shell.action('g');
         if (tap(15) && !right) shell.action(shell.profile?.drill ? 'h' : 'v');
-        if (tap(13)) shell.action('t');
       }
       if (tap(4)) shell.action(' ');
       if (tap(11)) shell.action('c');
@@ -485,6 +487,9 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     shell.bindings = [...pad.pressed];
   } else {
     if (shell.bindings.length) shell.bladeInput.clear();
+    if (shell.bindings[13]) shell.orders.waitForRelease = true;
+    // An aiming finger can stay on a face button after the modifier is released.
+    if (quick?.pendingCast && shell.bindings.length) for (let i = 0; i < 4; i++) quick.lose('pad' + i);
     quick?.release('pad', true);
     shell.orders.release('pad');
     shell.bindings = [];

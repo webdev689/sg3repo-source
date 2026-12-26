@@ -1,7 +1,6 @@
 import { kit } from '../platform/kitSurface.ts';
 // Shared finishes for the field kit and the credential. Leave the pixel art and its palettes untouched.
-export const starfarerSurface = `
-#pause {
+export const surfaceInk = `
  --plate:linear-gradient(114deg,#c5dfef0d 0 14%,transparent 31%),linear-gradient(167deg,${kit.plate[0]},${kit.plate[1]} 53%,${kit.plate[2]});
  --edge:${kit.edge.join(' ')};
  --raised:inset 0 1px ${kit.gleam},inset 1px 0 #a9c7e010,inset 0 -2px #03091388,0 1px 0 #000a,0 .35em .52em -.2em #010611b5;
@@ -9,7 +8,11 @@ export const starfarerSurface = `
  --teeth:repeating-linear-gradient(115deg,currentColor 0 .23em,transparent .23em .44em);
  --rings:radial-gradient(circle closest-side,transparent 0 66%,#b6dbf22e 66.25% 66.7%,transparent 67% 86%,#a5cce32e 86.3% 86.8%,transparent 87% 90%,#a8d1eb2b 90.25% 90.7%,transparent 91%);
  --rail:linear-gradient(90deg,${kit.rail[0]},${kit.rail[1]} 55%,${kit.rail[2]});
- --grain:repeating-linear-gradient(0deg,${kit.grain} 0 1px,transparent 1px 3px)
+ --grain:repeating-linear-gradient(0deg,${kit.grain} 0 1px,transparent 1px 3px);
+`;
+export const starfarerSurface = `
+#pause {
+ ${surfaceInk}
 }
 #pause:is(:has(#pauseView3),.fo,.cmScreen):before{background:radial-gradient(ellipse at 12% 0,#213344,transparent 60%),linear-gradient(135deg,#0c1825,#07101b 70%,#122335)}
 #pause:is(:has(#pauseView3),.fo,.cmScreen) header{background:var(--grain),linear-gradient(115deg,${kit.header[0]},${kit.header[1]} 45%,${kit.header[2]});box-shadow:inset 0 1px #c6e6ff44}

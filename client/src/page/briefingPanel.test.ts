@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { BriefDrop, BriefFront, BriefMap } from '../platform/briefing.ts';
-import { hears, onMap, sees, shifted } from './briefingMap.ts';
+import { surfaceInk } from './starfarerSurface.ts';
+import { briefingStyle } from './briefingStyle.ts';
+import { outcomeStyle } from './outcomeStyle.ts';
+import { hears, mateMark, onMap, sees, shifted } from './briefingMap.ts';
 import { briefStage, jobWords, keysPanel, landingRead, ordersPanel, readAloud, readPanel } from './briefingPanel.ts';
 
 const map: BriefMap = {
@@ -82,8 +85,12 @@ test('a mission is of the kinds its front has, whose bar and clock are above the
     [...orders.matchAll(/data-do="kind:(\w+)"/g)].map(([, kind]) => kind),
     ['hold', 'open'],
   );
-  assert.match(orders, /aria-label="Lattice 63%, Jovian 38%"|aria-label="Lattice 63%, Jovian 37%"/);
+  assert.match(orders, /aria-label="Lattice 62\.5%, Jovian 37\.5%"/);
   assert.match(orders, /3h 10m left.*Attacking<.*data-own.*Defending, your side</s);
+  assert.match(orders, />62\.5%<.*>37\.5%</s);
+  const narrow = ordersPanel('hold', 1, undefined, 1, { front: { ...front, bar: 0.9999 }, perks: [] });
+  assert.match(narrow, /aria-label="Lattice over 99.9%, Jovian under 0.1%"/);
+  assert.match(narrow, /--got:99.99%/);
   const quiet = ordersPanel('open', 1, undefined, 1, { front: null, perks: [] });
   assert.equal(quiet.match(/data-do="kind:/g)!.length, 1);
   assert.equal(ordersPanel('open', 1, undefined, 1).match(/data-do="kind:/g)!.length, 3, 'alone, every kind');
@@ -98,6 +105,9 @@ test('a fight for posts lists them by letter, and only a post of their own side 
     posts: [post('A', -200, 'ours'), post('B', -100, 'ours'), post('C', 0, null), post('D', 150, 'theirs')],
   };
   const orders = ordersPanel('conquest', 2, field, 30);
+  const rules = readFileSync(new URL('../../../crates/mission/src/conquest.rs', import.meta.url), 'utf8');
+  const sweep = Number(/const SWEEP: f64 = ([0-9.]+);/.exec(rules)![1]);
+  assert.ok(orders.includes(`hold every post for ${sweep} seconds`));
   assert.deepEqual(
     [...orders.matchAll(/data-do="post:(\d)"/g)].map(([, n]) => n),
     ['0', '1'],
@@ -140,4 +150,49 @@ test('a point of the map is the same point of the ground both ways', () => {
   const back = ground(across(123), down(-77));
   assert.ok(Math.hypot(back.x - 123, back.z + 77) < 1e-9);
   assert.deepEqual([across(40), down(-10)], [250, 250]);
+});
+
+test('mission screens share the Starfarer surfaces and label the front split and the committed distances', () => {
+  assert.ok([briefingStyle, outcomeStyle].every((css) => css.includes(surfaceInk)));
+  const orders = ordersPanel('open', 2, map, 10, undefined, [], dropAt(0));
+  assert.deepEqual(
+    [...orders.matchAll(/class="brRange">(\d+) m/g)].map((one) => one[1]),
+    ['300', '100', '103'],
+  );
+  assert.match(readPanel(landingRead(map, dropAt(0)), true), />Preview</);
+  assert.match(readPanel(landingRead(map, dropAt(0))), />Landing</);
+});
+test('the transmat wait accounts for the planet bonus once, without altering the mission', () => {
+  const rules = readFileSync(new URL('../../../crates/mission/src/worlds.rs', import.meta.url), 'utf8');
+  const share = Number(/const NEARER: f64 = ([0-9.]+);/.exec(rules)![1]);
+  for (const arrival of [30, 45, 60, 90, 120]) {
+    const original = { ...map, arrival };
+    const display = ordersPanel('open', 1, original, 1, { front: null, perks: ['ocean', 'desert'] });
+    assert.ok(display.includes(`Transmat wait</dt><dd>${arrival * share} s`));
+    assert.equal(original.arrival, arrival);
+  }
+});
+
+test('a Company pin keeps its initial when the name would cover north on a small map', () => {
+  const label: string[] = [];
+  const skip = () => undefined;
+  const pen = {
+    canvas: { width: 120 },
+    beginPath: skip,
+    moveTo: skip,
+    lineTo: skip,
+    arc: skip,
+    closePath: skip,
+    fill: skip,
+    stroke: skip,
+    strokeText: skip,
+    measureText: () => ({ width: 80 }),
+    fillText: (name: string) => label.push(name),
+  };
+  const mate = { name: 'CommanderCallisto', yours: false };
+  for (const width of [120, 350]) {
+    pen.canvas.width = width;
+    mateMark(pen as unknown as CanvasRenderingContext2D, width / 3, 26, mate, 1);
+  }
+  assert.deepEqual(label, ['C', 'C', mate.name]);
 });

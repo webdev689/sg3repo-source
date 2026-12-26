@@ -16,6 +16,9 @@ import { sent } from '../platform/warWords.ts';
 import { own, type Spot } from './briefingCompany.ts';
 import { button, heading, kinds, type Reading } from './briefingPanel.ts';
 import { type Catalog, picture } from './fieldArmory.ts';
+import { ordnance } from '../platform/ordnance.ts';
+import { ordnanceBadge } from './operationsPanel.ts';
+import { rarityFrame } from './rarityFrame.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { plainText as text } from './starfarerService.ts';
 
@@ -109,7 +112,7 @@ interface Shown {
 }
 /** One soldier on a pad. The player's own has what the mission lends. */
 function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplies }: Shown) {
-  const { record, name, call, gun } = one,
+  const { record, name, call, gun, grade } = one,
     [made, type, shown] = weapon(gun, menu, book, !!spot.mate),
     { frags, patches } = issueOf(supplies),
     more = (perk: Perk) => Number(menu.war?.perks.includes(perk) ?? false),
@@ -122,13 +125,14 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
     lent = issued('frag', 0, frags + more('cinder'), 'Frags') + slot;
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas></div>
- <div class="brKit"><div class="brArm"><span><b>${text(made)}</b><small>${type}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
+ <div class="brKit"><div class="brArm">${rarityFrame(grade?.tier)}<span><b>${text(made)}</b><small>${grade?.rarity ?? type}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
 }
 interface Stood {
   readonly record: Starfarer | null;
   readonly name: string;
   readonly call: string;
   readonly gun: ArmoryChoice | undefined;
+  readonly grade?: Mustered['grade'];
 }
 /** Who stands on the pads the player has, by which of theirs it is: with no crew, the soldier of the player's file on
  *  the first. */
@@ -139,7 +143,7 @@ function standing(menu: BriefingMenu, muster: Muster | null | undefined, { on }:
     const one = id ? people.get(id) : undefined;
     if (!one) return undefined;
     const [{ record, gun }] = goersOf({ on: spot ? [null, id] : [id], chosen: 0 }, muster, menu.gun.fit) as [Goer];
-    return { record, gun, name: record.name, call: record.call };
+    return { record, gun, grade: one.grade, name: record.name, call: record.call };
   });
 }
 /** Everyone on a pad, by their pad, `pads` being the player's own. */
@@ -203,7 +207,7 @@ export function squadPanel(
         : '';
     const inside = one
       ? padOf(pad, spot, one, { menu, title, book, supplies: muster?.supplies ?? suppliesOf() })
-      : `<h4>${title}</h4><i aria-hidden="true"></i><b>Empty</b>`;
+      : `<h4>${title}</h4><i aria-hidden="true"></i><b>Empty</b>${chosen ? '<small>Choose crew</small>' : ''}`;
     const kind = `${one ? '' : ' brEmpty'}${mate || nth ? '' : ' brYou'}`;
     return `<article class="brPad${kind}"${chosen ? ' data-chosen' : ''} aria-label="Pad ${pad + 1}">${inside}${pick}</article>`;
   });
@@ -211,11 +215,16 @@ export function squadPanel(
   const crew = muster?.crew.length
     ? `<div class="brCrew" role="group" aria-label="Crew">${muster.crew.map((each) => tile(each, pads, numbers)).join('')}</div>`
     : `<p>${squadWords(muster, pads, { first: numbers[0]!, others })[1]}</p>`;
+  const support = menu.support.map((name) => {
+    const piece = ordnance.find((one) => one.name === name);
+    return `<li>${piece ? ordnanceBadge(piece.id) : ''}<span>${text(name)}</span></li>`;
+  });
+  const assigned = stood.filter(Boolean).length;
   return `<div class="brPads">${cards.join('')}</div>
- <aside><section class="brAboard">${heading('Crew')}${crew}</section>
+ <aside><section class="brAboard"><div class="brLine"><h3>Crew</h3><i></i><small>${assigned} / ${spots.length} pads${muster ? ` · Pad ${numbers[pads.chosen]!} selected` : ''}</small></div>${crew}</section>
  <section id="brPlan"></section>
- <section class="brSupport">${heading('Orbital support')}<ul>${menu.support.map((each) => `<li>${each}</li>`).join('')}</ul>
- ${perks.length ? `${heading('From your planets')}<ul class="brPerks">${perks.map((perk) => `<li><b>${sent[perk][0]}</b><small>${sent[perk][1]}</small></li>`).join('')}</ul>` : ''}</section></aside>`;
+ <section class="brSupport">${heading('Orbital support')}${support.length ? `<ul>${support.join('')}</ul>` : '<p>None selected</p>'}</section>
+ ${perks.length ? `<section class="brAid">${heading('From your planets')}<ul class="brPerks">${perks.map((perk) => `<li><b>${sent[perk][0]}</b><small>${sent[perk][1]}</small></li>`).join('')}</ul></section>` : ''}</aside>`;
 }
 
 /** The mission as the squad's step sums it up, for so many soldiers. */

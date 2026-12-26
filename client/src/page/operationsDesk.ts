@@ -300,7 +300,7 @@ export class OperationsDesk {
           ? ordnanceDetail(menu, this.piece())
           : vesselDetail(menu, tried, this.unsaved());
     this.share = 0;
-    for (const canvas of menus.panel.querySelectorAll<HTMLCanvasElement>('canvas[data-icon]')) draw(canvas);
+    for (const canvas of menus.panel.querySelectorAll<HTMLCanvasElement>('canvas[data-icon]')) drawOrdnance(canvas);
     if (!inside || !held || menus.page.activeElement?.id === held) return;
     // A button that sold the last of something is gone, so the focus goes to what it sold.
     const kept = menus.page.getElementById(held) ?? menus.panel.querySelector<HTMLElement>('.opRow[aria-pressed=true]');
@@ -394,7 +394,7 @@ export class OperationsDesk {
 }
 
 /** A piece of ordnance's icon, as the call menu draws it in play. */
-function draw(canvas: HTMLCanvasElement): void {
+export function drawOrdnance(canvas: HTMLCanvasElement): void {
   const pen = canvas.getContext('2d')!;
   const { id, tint } = ordnance.find((piece) => piece.id === canvas.dataset['icon'])!;
   const rect = (x: number, y: number, width: number, height: number, ink: string) => {

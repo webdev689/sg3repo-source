@@ -30,8 +30,8 @@ const masks = [
 const places = ['0 0', '100% 0', '0 100%', '100% 100%', '50% 0', '50% 100%', '50% 0', '50% 100%', '0 50%', '100% 50%'];
 
 export const rarityStyle = `
-#pause .gunFrame{--u:1px;position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 calc(var(--u)*13) color-mix(in srgb,var(--grade) 34%,transparent)}
-#pause .gunFrame:after{content:'';position:absolute;inset:0;
+:is(#pause,#briefing) .gunFrame{--u:1px;position:absolute;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 calc(var(--u)*13) color-mix(in srgb,var(--grade) 34%,transparent)}
+:is(#pause,#briefing) .gunFrame:after{content:'';position:absolute;inset:0;
  background:linear-gradient(155deg,color-mix(in srgb,var(--grade) 58%,#fff),var(--grade) 32% 64%,color-mix(in srgb,var(--grade) 62%,#0a1420));
  mask:${masks.map(({ image, size }, i) => `${image} ${places[i]}/${size} no-repeat`).join(',')}}
 #pause :is(.sfWeapon,.mkBay)>.gunFrame{--u:2px}

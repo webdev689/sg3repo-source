@@ -2,9 +2,9 @@
 // it did for its front, and what became of everyone who went.
 import { artAt } from '../platform/art.ts';
 import { difficulties } from '../platform/difficulty.ts';
-import { lootIcon, lootName } from '../platform/loot.ts';
+import { currencies, lootColor, lootIcon, lootName } from '../platform/loot.ts';
 import type { MenuSaid } from '../platform/messages.ts';
-import { type Asked, homecomings, type Outcome, type Returned } from '../platform/outcome.ts';
+import { type Asked, frontPercent, homecomings, type Outcome, type Returned } from '../platform/outcome.ts';
 import { letters } from '../platform/postMark.ts';
 import { missionNames } from '../platform/warWords.ts';
 import { heading } from './briefingPanel.ts';
@@ -33,6 +33,22 @@ const fought: Partial<Ends> = {
 /** A squad's, the same way. */
 const together: Partial<Ends> = { down: ['Squad down', 'Nobody was left standing.'] };
 
+// Holding every post for the full sweep wins even if the other side still has reinforcements.
+const swept = (outcome: Outcome) => outcome.primary && 'armies' in outcome && outcome.armies[1].left > 0;
+
+// The transmat can take the squad without the player. Only their own row says how they came home.
+function summaryLine(outcome: Outcome, line: string): string {
+  const { how, team } = outcome;
+  if (how === 'lost' && 'armies' in outcome && outcome.armies[0].left > 0) return 'The enemy held every command post.';
+  if (how !== 'out') return line;
+  const own = team.find(({ you }) => you);
+  if (!own) return 'Your squad extracted.';
+  if (own.status === 'left') return 'Your squad extracted. You were left behind.';
+  if (own.status === 'carried') return 'Your squad carried you out.';
+  if (swept(outcome)) return 'Your side held every command post and you extracted.';
+  return line;
+}
+
 /** The button the screen has the focus on: one a room ran has no other, as the next is chosen at the galaxy map. */
 export const outcomeFirst = ({ shared }: Outcome) => (shared ? 'finish' : 'retry');
 
@@ -56,23 +72,27 @@ function job(asked: Asked) {
 const holders = { ours: 'yours', theirs: 'the enemy’s', none: 'nobody’s' } as const;
 
 function goals(outcome: Outcome): string {
-  const { how } = outcome,
-    extract = goal(how === 'out', 'Extract');
+  const { how, primary } = outcome,
+    extracted = how === 'out',
+    extract = goal(extracted, outcome.team.length > 1 ? 'Squad extraction' : 'Extract'),
+    objectives = (done: number, count: number) => heading(`Objectives ${done + Number(extracted)} / ${count + 1}`);
   if ('jobs' in outcome) {
     const { jobs } = outcome,
-      done = jobs.filter((asked) => asked.done).length + Number(how === 'out');
-    return `${heading(`Objectives ${done} / ${jobs.length + 1}`)}<ol>${jobs.map(job).join('')}${extract}</ol>`;
+      done = jobs.filter((asked) => asked.done).length;
+    return `${objectives(done, jobs.length)}<ol>${jobs.map(job).join('')}${extract}</ol>`;
   }
+  const summary = objectives(Number(primary), 1);
   if ('machine' in outcome) {
     const { machine } = outcome,
-      said = machine > 0 ? `${machine}% health left` : 'Destroyed';
-    return `${heading('Objectives')}<ol>${goal(how === 'out' || how === 'left', 'Protect the machine', said)}${extract}</ol>`;
+      health = `${machine}% health left`,
+      said = machine <= 0 ? 'Destroyed' : primary ? health : `Not finished, ${health}`;
+    return `${summary}<ol>${goal(primary, 'Protect the machine', said)}${extract}</ol>`;
   }
   const { posts, armies } = outcome,
     ours = posts.filter((holder) => holder === 'ours').length,
     side = (name: string, whose: string, { left, full }: (typeof armies)[number]) =>
       `<div data-side="${whose}"><span><b>${name}</b><small>${left} of ${full} left</small></span><i style="--got:${full ? (100 * left) / full : 0}%"></i></div>`;
-  return `${heading('Objectives')}<ol>${goal(how === 'out' || how === 'left', 'Break the enemy army')}${extract}</ol>
+  return `${summary}<ol>${goal(primary, swept(outcome) ? 'Hold every command post' : 'Break the enemy army')}${extract}</ol>
  <div class="ouPosts" role="img" aria-label="${posts.map((holder, n) => `Post ${letters[n]!} is ${holders[holder ?? 'none']}`).join('. ')}."><small>You hold ${ours} of ${posts.length} posts</small>${posts
    .map((holder, n) => `<span class="brPost"${holder ? ` data-holder="${holder}"` : ''}><b>${letters[n]!}</b></span>`)
    .join('')}</div>
@@ -80,12 +100,12 @@ function goals(outcome: Outcome): string {
 }
 
 function pay(paid: NonNullable<Outcome['paid']>): string {
-  const rows = (['credits', 'alloy', 'shards', 'weapon'] as const).flatMap((kind) => {
+  const rows = ([...currencies, 'weapon'] as const).flatMap((kind) => {
     const count = paid[kind],
       item = { kind, tier: 0 };
     return count
       ? [
-          `<li>${lootIcon(item)}<span><b>${count.toLocaleString('en-US')}</b><small>${lootName(item)}</small></span></li>`,
+          `<li style="--loot:${lootColor(item)}">${lootIcon(item)}<span><b>${count.toLocaleString('en-US')}</b><small>${lootName(item)}</small></span></li>`,
         ]
       : [];
   });
@@ -95,13 +115,25 @@ function pay(paid: NonNullable<Outcome['paid']>): string {
 }
 
 const kills = (count: number) => `${count.toLocaleString('en-US')} ${count === 1 ? 'kill' : 'kills'}`;
+// In Last Stand the player may take over a soldier from another commander's crew.
+const badge = (you: boolean, commander: string) => {
+  if (you && commander) return `<em>You · ${text(commander)}’s crew</em>`;
+  return you ? '<em>You</em>' : commander ? `<em>${text(commander)}</em>` : '';
+};
 const one = ({ record, name, call, kills: count, status, you, of }: Returned, pad: number) =>
   `<li data-status="${status}"${you ? ' data-you' : ''}><canvas data-pad="${pad}" aria-hidden="true"${record ? '' : ' hidden'}></canvas>
- <span><b>${text(call)}${you ? '<em>You</em>' : of ? `<em>${text(of)}</em>` : ''}</b><small>${text(record ? `${record.rank}, ${name}` : name)}</small></span>
+ <span><b>${text(call)}${badge(you, of)}</b><small>${text(record ? `${record.rank}, ${name}` : name)}</small></span>
  <span class="ouFate"><b>${homecomings[status]}</b><small>${kills(count)}</small></span></li>`;
 
+function squad(team: Outcome['team']): string {
+  const out = team.filter(({ status }) => status !== 'left').length,
+    title = team.length > 1 ? `Squad · ${out} of ${team.length} extracted` : 'Soldier';
+  return `<section class="ouTeam">${heading(title)}<ol>${team.map(one).join('')}</ol></section>`;
+}
+
 export function outcomeCard(outcome: Outcome, steady = false): string {
-  const { how, seconds, shared, paid, level, world, site, team, revives } = outcome,
+  const { seconds, shared, paid, level, world, site, team, revives } = outcome,
+    how = outcome.how === 'out' && team.some((one) => one.you && one.status === 'left') ? 'left' : outcome.how,
     kind = kindOf(outcome),
     own = kind === 'open' ? open : kind === 'conquest' ? fought : held,
     [title, line] = (team.length > 1 && together[how]) || own[how] || held[how],
@@ -109,7 +141,7 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
   return `<section id="outcome" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="ouLine" tabindex="-1" data-how="${how}"${steady ? ' data-reduced-motion' : ''}>
  <div class="brFrame"><header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1>${text(world || 'Results')}</h1><span class="brWhere">${text(site)}</span></header>
  <div class="ouBody pScroll" tabindex="0" role="group" aria-label="Results">
- <section class="ouEnd"><i aria-hidden="true"></i><div><h2 id="dialogTitle">${title}</h2><p id="ouLine">${line}</p></div>${facts(
+ <section class="ouEnd"><i aria-hidden="true"></i><div><h2 id="dialogTitle">${title}</h2><p id="ouLine">${summaryLine(outcome, line)}</p></div>${facts(
    [
      ['Mission', missionNames[kind]],
      ['Difficulty', difficulties[level]!],
@@ -119,7 +151,7 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
    ],
  )}</section>
  <div class="ouDid"><section class="ouGoals">${goals(outcome)}</section>${paid ? pay(paid) : ''}${shared ? '<section id="outcomeFront" role="status"></section>' : ''}</div>
- <section class="ouTeam">${heading(team.length > 1 ? 'Squad' : 'Soldier')}<ol>${team.map(one).join('')}</ol></section>
+ ${squad(team)}
  </div>
  <footer>${shared ? way('finish', 'Return to vessel', true) : way('finish', 'Leave') + way('retry', 'Go again', true)}</footer></div></section>`;
 }
@@ -128,8 +160,12 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
 export function outcomeFront(panel: ParentNode, { text: words, front }: Extract<MenuSaid, { kind: 'news' }>): boolean {
   const part = front && panel.querySelector('#outcomeFront');
   if (!part) return false;
-  const [was, now] = (front.share ?? []).map((share) => `${(share * 100).toFixed(1)}%`),
-    bar = now ? `<div class="ouFront" style="--was:${was};--now:${now}" aria-hidden="true"></div>` : '';
+  const width = (share: number) => `${(share * 100).toFixed(3)}%`;
+  let bar = '';
+  if (front.share) {
+    const [was, now] = front.share;
+    bar = `<div class="ouFront" style="--was:${width(was)};--now:${width(now)}"><small>Before ${frontPercent(was, true)}</small><i aria-hidden="true"></i><small>Now ${frontPercent(now, true)}</small></div>`;
+  }
   part.innerHTML = `${heading(`Front at ${text(front.site)}`)}${bar}<p>${text(words)}</p>`;
   return true;
 }

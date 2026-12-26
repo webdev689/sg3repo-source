@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
+import { lootColor, lootIcon } from '../platform/loot.ts';
 import type { Outcome, Returned } from '../platform/outcome.ts';
 import { outcomeCard, outcomeFirst, outcomeFront } from './menuOutcome.ts';
+import { plates } from './missionPlates.ts';
+import { outcomeStyle } from './outcomeStyle.ts';
+import { surfaceInk } from './starfarerSurface.ts';
 
 const you: Returned = {
   ...{ record: null, name: 'Bram <Li>', call: 'Slip', kills: 12, status: 'standing', you: true, of: '' },
@@ -15,6 +19,7 @@ const mate: Returned = {
 type How = Outcome['how'];
 const base = (how: How) => ({
   ...({ kind: 'outcome', how, world: 'Kestrel', site: 'High Kite', level: 2, seconds: 425.9, team: [you] } as const),
+  primary: how === 'out' || how === 'left',
   revives: null,
 });
 const held = (how: How, machine = 48): Outcome => ({ ...base(how), machine });
@@ -26,7 +31,7 @@ const open = (how: How, done: number): Outcome => ({
     { task: 'nest', done: done > 2, left: done > 2 ? 0 : 2, nests: 3 },
   ],
 });
-const fought = (how: How, left: readonly [number, number]): Outcome => ({
+const fought = (how: How, left: readonly [number, number]): Extract<Outcome, { posts: unknown }> => ({
   ...base(how),
   posts: ['ours', 'ours', null, 'theirs', 'ours'],
   armies: [
@@ -44,6 +49,7 @@ test('each end of a mission says which it was, where it was, how hard, how long 
   const facts = [...card.matchAll(/<dt>([^<]+)<\/dt><dd>([^<]+)</g)].map(([, name, value]) => `${name} ${value}`);
   assert.deepEqual(facts, ['Mission Defense', 'Difficulty Hard', 'Time 7:05', 'Kills 13', 'Revives left 2 of 4']);
   assert.match(card, /data-done.*Protect the machine<\/b><small>48% health left/s);
+  assert.match(outcomeCard(held('down')), /Not finished, 48% health left/);
   assert.match(
     outcomeCard(held('lost', 0)),
     /<li><i aria-hidden="true"><\/i><b>Protect the machine<\/b><small>Destroyed/,
@@ -81,6 +87,16 @@ test('a fight for posts says who has each, and what each army had left', () => {
     /dialogTitle">Conquest lost<.*Your side has no reinforcements left/s,
   );
   assert.equal(titleOf(fought('down', [9, 12])), 'Soldier down');
+  const swept = outcomeCard({
+    ...fought('lost', [12, 42]),
+    posts: ['theirs', 'theirs', 'theirs', 'theirs', 'theirs'] as const,
+  });
+  assert.match(swept, /The enemy held every command post/);
+  assert.doesNotMatch(swept, /no reinforcements left/);
+  const victory = { ...fought('out', [42, 12]), posts: ['ours', 'ours', 'ours'] as const };
+  assert.match(outcomeCard(victory), /Your side held every command post and you extracted/);
+  assert.match(outcomeCard(victory), /Hold every command post<\/b><small>Done/);
+  assert.match(outcomeCard({ ...victory, how: 'down' }), /Objectives 1 \/ 2.*Hold every command post<\/b><small>Done/s);
 });
 
 test('everyone who went is on it: who they are, how they came home and their kills, with no markup from a name', () => {
@@ -89,6 +105,37 @@ test('everyone who went is on it: who they are, how they came home and their kil
   assert.match(card, /data-status="carried".*Osei<em>Quill<\/em>.*Carried out<\/b><small>1 kill</s);
   assert.match(card, /data-status="left".*Vey<\/b>.*Left behind/s);
   assert.equal(titleOf({ ...open('down', 1), team: [you, mate] }), 'Squad down');
+  const takeover = outcomeCard({ ...open('out', 3), team: [{ ...you, of: '<Quill>' }] });
+  assert.match(takeover, /You · &lt;Quill&gt;’s crew/);
+});
+
+test('the squad can extract even if the player was carried or left behind, on any pad', () => {
+  for (const end of [held('out'), open('out', 3), fought('out', [9, 0])]) {
+    const card = (status: Returned['status']) =>
+      outcomeCard({
+        ...end,
+        team: [
+          { ...mate, status: 'standing' },
+          { ...you, status },
+        ],
+      });
+    assert.match(card('left'), /data-how="left".*dialogTitle">Left behind/s);
+    assert.match(card('left'), /Your squad extracted. You were left behind./);
+    assert.doesNotMatch(card('left'), /you extracted/);
+    assert.match(card('left'), /Squad extraction<\/b><small>Done.*1 of 2 extracted/s);
+    assert.match(card('carried'), /Your squad carried you out.*2 of 2 extracted/s);
+    assert.match(card('standing'), /you extracted.*2 of 2 extracted/s);
+  }
+});
+
+test('all objective totals include the extraction, even where there is only one other task', () => {
+  for (const mission of [held('left'), fought('left', [4, 0])]) {
+    assert.match(outcomeCard(mission), /Objectives 1 \/ 2/);
+    assert.match(outcomeCard({ ...mission, how: 'out' }), /Objectives 2 \/ 2/);
+    assert.match(outcomeCard({ ...mission, how: 'lost', primary: false }), /Objectives 0 \/ 2/);
+    assert.match(outcomeCard({ ...mission, how: 'down', primary: true }), /Objectives 1 \/ 2.*data-done/s);
+    assert.match(outcomeCard({ ...mission, how: 'down', primary: false }), /Objectives 0 \/ 2/);
+  }
 });
 
 test("a room's mission is not gone on again by one of them: there is only the way back to the vessel", () => {
@@ -119,6 +166,18 @@ test('a mission a room ran says what it paid the player, and that work left undo
   assert.doesNotMatch(outcomeCard(open('out', 3)), /No pay|>Paid</);
 });
 
+test('debrief uses mission plates, Starfarer surfaces and the inventory artwork and colors for every payment', () => {
+  const card = outcomeCard({ ...held('out'), paid: { credits: 125, alloy: 3, shards: 2, weapon: 1 } }, true);
+  assert.ok(outcomeStyle.includes(plates('#outcome')));
+  assert.ok(outcomeStyle.includes(surfaceInk));
+  assert.match(card, /data-reduced-motion/);
+  for (const kind of ['credits', 'alloy', 'shards', 'weapon'] as const) {
+    const item = { kind, tier: 0 };
+    assert.ok(card.includes(`--loot:${lootColor(item)}`));
+    assert.ok(card.includes(lootIcon(item)));
+  }
+});
+
 test('the screen of a mission a room ran says what it did for its front, once the war has counted it', () => {
   assert.match(outcomeCard({ ...open('out', 3), shared: true }), /id="outcomeFront"/);
   const part = { innerHTML: '' },
@@ -129,7 +188,12 @@ test('the screen of a mission a room ran says what it did for its front, once th
   assert.equal(outcomeFront(none, { ...news, front }), false, 'where no screen is up it is told as other news is');
   assert.equal(outcomeFront(panel, news), false, 'as news of anything else is');
   assert.equal(outcomeFront(panel, { ...news, front }), true);
-  assert.match(part.innerHTML, /Salt &lt;Orchard&gt;.*--was:50\.0%;--now:56\.0%.*Front moved 6% your way/s);
+  assert.match(part.innerHTML, /Salt &lt;Orchard&gt;.*--was:50\.000%;--now:56\.000%.*Front moved 6% your way/s);
+  assert.match(part.innerHTML, /Before 50\.0%.*Now 56\.0%/);
+  outcomeFront(panel, { ...news, front: { ...front, share: [0.9996, 0.9998] } });
+  assert.match(part.innerHTML, /--was:99\.960%;--now:99\.980%.*Now over 99\.9%/);
+  outcomeFront(panel, { ...news, front: { ...front, share: [0, 0.0002] } });
+  assert.match(part.innerHTML, /Before 0\.0%.*Now under 0\.1%/);
   outcomeFront(panel, { ...news, front: { ...front, share: null } });
   assert.doesNotMatch(part.innerHTML, /ouFront/, 'nor has a front that is over a bar');
 });

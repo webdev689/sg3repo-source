@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { ConquestState, HoldState, SortieState, WayOut } from '../../rules/operation.ts';
+import { setFrame, type Frame } from './frame.ts';
+import { listed, missionHint, missionPins, missionStrips, missionTasks, tracking } from './missionHud.ts';
+import { screenOf } from './screen.ts';
+
+const p = { x: 0, z: 0 };
+const exit: WayOut = { x: 8, z: 0, radius: 8, phase: 'locked', clock: 0, span: 0 };
+const sortie: SortieState = {
+  t: 0,
+  level: 0,
+  camps: [],
+  caches: [],
+  finds: [],
+  hunted: false,
+  call: null,
+  breach: null,
+  use: null,
+  outcome: null,
+  exit,
+  jobs: [
+    { task: 'machine', state: 'open', x: 60, z: 0, beside: 12, span: 60, left: 60 },
+    { task: 'carry', state: 'open', x: 22, z: 0, cell: { x: 22, z: 0 }, to: { x: 90, z: 0 }, held: false },
+  ],
+};
+const hold: HoldState = {
+  t: 12,
+  phase: 'held',
+  clock: 225,
+  span: 300,
+  waves: 1,
+  gates: [],
+  finds: [],
+  use: null,
+  outcome: null,
+  exit,
+  core: { x: 20, z: 0, hp: 237, full: 1000, struck: 10 },
+};
+const army = { strength: 109.4, full: 110, sweep: 0 };
+const conquest: ConquestState = {
+  t: 60,
+  level: 1,
+  ours: 'Crimson',
+  theirs: 'Dorset',
+  attacks: true,
+  armies: [army, army],
+  friends: [],
+  medics: [],
+  finds: [],
+  won: null,
+  exit,
+  hunted: false,
+  use: null,
+  outcome: null,
+  armour: { pool: null, crews: [], falls: [], shells: [] },
+  posts: [{ ...p, holder: 'theirs', hold: -0.5, near: [0, 0], radius: 12, changed: null }],
+};
+
+// Read the captions drawn by the real mission dispatcher on a phone, including the same field marks it paints.
+function draw(run: Parameters<typeof missionStrips>[0], tracked = -1) {
+  const words: string[] = [];
+  const ctx = {
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+    rotate() {},
+    arc() {},
+    moveTo() {},
+    lineTo() {},
+    beginPath() {},
+    closePath() {},
+    fill() {},
+    stroke() {},
+    clip() {},
+    fillRect() {},
+    fillText(line: string) {
+      words.push(line);
+    },
+  };
+  const screen = screenOf({ width: 1480, height: 828, ratio: 2, safe: [4, 30, 17, 42] });
+  setFrame({ ctx, screen, run, touchMode: true } as unknown as Frame);
+  missionStrips(run, tracked);
+  return words;
+}
+
+test('a numbered job follows the codex and compass when tracking switches and when a job finishes', () => {
+  const run = { p, sortie };
+  for (const tracked of [-1, 0, 1]) {
+    const next = missionTasks(run, 'E', tracked)[1][0]!;
+    const id = missionPins(run, tracked)[0]!.id;
+    assert.equal(next.mark, id);
+    assert.ok(draw(run, tracked).includes(next.title));
+    assert.ok(draw(run, tracked).includes(String(id)));
+  }
+  const jobs = [{ ...sortie.jobs[0]!, state: 'done' as const }, sortie.jobs[1]!];
+  assert.deepEqual(draw({ p, sortie: { ...sortie, jobs } }, 0), ['JOBS DONE', '1/2', 'UNSEEN', 'Cell', '2']);
+});
+
+test('wrist inputs only target the choices currently offered', () => {
+  const fight = { p, conquest };
+  assert.equal(listed(fight, -1, false), 0);
+  assert.equal(tracking(fight, 0), true);
+  const ready = { ...exit, phase: 'ready' as const };
+  const gate = {
+    ...p,
+    outX: 1,
+    outZ: 0,
+    inner: true,
+    bars: 'open' as const,
+    hp: 40,
+    full: 40,
+    struck: null,
+    called: 8,
+  };
+  const defense = { p, hold: { ...hold, gates: [gate] } };
+  assert.equal(missionTasks(defense, 'E')[1].length, 2);
+  for (const run of [defense, { p, conquest: { ...conquest, won: 60, exit: ready } }]) {
+    assert.equal(tracking(run, 0), undefined);
+    assert.equal(listed(run, 0, false), undefined);
+    assert.equal(listed(run, 0, true), undefined);
+  }
+});
+
+test('the compass hands a post over to the capture strip only inside its circle', () => {
+  const edge = { p: { x: conquest.posts[0]!.radius, z: 0 }, conquest };
+  assert.equal(missionPins(edge, 0)[0]?.letter, 'A');
+  assert.ok(!draw(edge).includes('Taking post A'));
+  const inside = { ...edge, p: { ...edge.p, x: edge.p.x - 0.01 } };
+  assert.deepEqual(missionPins(inside, 0), []);
+  assert.ok(draw(inside).includes('Taking post A'));
+});
+
+test('an enemy call and then a breach leave the transmat clock visible at the ring edge and beyond', () => {
+  const closing: WayOut = { ...exit, phase: 'closing', clock: 5.2, span: 15 };
+  const called = {
+    p,
+    sortie: { ...sortie, exit: closing, call: { id: 4, left: 1.7, span: 2.8 } },
+    host: [{ id: 4, hp: 9, x: 9, z: 0 }],
+  };
+  assert.deepEqual(draw(called), ['TRANSMAT LEAVES', 'IN RING', '6 S', 'STOP CALLER', '2 S']);
+  assert.equal(missionHint(called, 'A'), undefined);
+  const breach = { left: 3.2, span: 8, below: 21, mouths: [{ x: 20, z: 10 }] };
+  const outside = { p: { x: -0.01, z: 0 }, sortie: { ...sortie, exit: closing, breach } };
+  assert.deepEqual(draw(outside), ['TRANSMAT LEAVES', 'OUTSIDE', '6 S', 'ENEMY BREACH', '4 S']);
+  assert.equal(missionTasks(outside, 'Use')[3], 'Leaves in 6 S');
+  assert.deepEqual(missionHint(outside, 'Use'), ['Get inside the ring']);
+});
+
+test('the same Defense hit and health reach the clock and codex, then give way to extraction', () => {
+  assert.ok(draw({ p, hold }).includes('MACHINE HIT'));
+  assert.ok(draw({ p, hold }).includes('24%'));
+  assert.equal(missionTasks({ p, hold }, 'E')[1][0]!.hint, '24% left');
+  assert.ok(!draw({ p, hold: { ...hold, t: 13 } }).includes('MACHINE HIT'));
+  const ready = { p, hold: { ...hold, phase: 'done' as const, exit: { ...exit, phase: 'ready' as const } } };
+  assert.deepEqual(draw(ready), ['DEFENSE DONE', 'CALL TRANSMAT']);
+  for (const key of ['A', 'E', 'Use']) assert.ok(missionTasks(ready, key)[2].startsWith(key + '   Hold'));
+});
+
+test('a post falls to neutral before the same percentage belongs to the other side', () => {
+  const post = conquest.posts[0]!;
+  assert.deepEqual(draw({ p, conquest }).slice(-3), ['Taking post A', 'ENEMY', '50%']);
+  const flag = (hold: number) => draw({ p, conquest: { ...conquest, posts: [{ ...post, holder: null, hold }] } });
+  assert.deepEqual(flag(0).slice(-2), ['Taking post A', '0%']);
+  assert.deepEqual(flag(0.5).slice(-3), ['Taking post A', 'YOURS', '50%']);
+  const won = { ...conquest, won: 60, exit: { ...exit, phase: 'arriving' as const, clock: 110, span: 120 } };
+  assert.deepEqual(draw({ p, conquest: won }), ['TRANSMAT ARRIVES', 'IN RING', '1:50']);
+  assert.deepEqual(draw({ p, conquest: { ...won, outcome: 'out' } }), []);
+});

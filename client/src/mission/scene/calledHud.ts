@@ -292,7 +292,7 @@ export function calledRide(target: number) {
   if (run.dead) return;
   knocks(own);
   drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...foes.map(foePin)]);
-  missionStrips(run);
+  missionStrips(run, target);
   const said = advice(own, ride);
   if (said) hint(...said);
 }
