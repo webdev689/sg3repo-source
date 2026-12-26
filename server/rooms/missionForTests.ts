@@ -44,6 +44,7 @@ export function pads(
   crews: Partial<Record<keyof typeof FILES, ReturnType<typeof crewOf>>> = {},
   files: object = {},
   count?: MissionRoom['count'],
+  orders?: MissionRoom['orders'],
 ) {
   const saves = new SavesForTests();
   /** The accounts have every crew as it is now. */
@@ -80,7 +81,14 @@ export function pads(
       };
       return real && { ...real, ended: () => over.how, result };
     },
-    ...{ ground, leader: () => leader, today: () => day, seed: () => 4242, now: () => time.now, war: () => war },
+    ...{ ground, leader: () => leader, today: () => day, seed: () => 4242, now: () => time.now },
+    orders: orders ?? {
+      get war() {
+        return war;
+      },
+      check: () => 'ready',
+      cancel: () => undefined,
+    },
     pay: ({ account }, owed) => Promise.resolve(paid.push({ account, ...owed }) > 0),
     count: (fought) => {
       if (accounts.deaf-- > 0) return Promise.reject(new Error('the accounts are starting over'));
@@ -154,3 +162,12 @@ export const started = (page: CompanyPage) => page.rally!.start?.number ?? null;
 
 /** On the way to a mission or back to it, before the page has its ground. */
 export const bound = (mission: number) => ({ down: { mission, ground: '', from: 0 } });
+
+/** Deliberately hold back an accounts answer until a test releases it. */
+export function answerLater<T>() {
+  let resolve!: (value: T) => void, reject!: (error: Error) => void;
+  const promise = new Promise<T>((accept, fail) => {
+    [resolve, reject] = [accept, fail];
+  });
+  return { promise, resolve, reject };
+}

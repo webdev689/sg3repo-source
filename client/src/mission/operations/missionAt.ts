@@ -1,6 +1,6 @@
 // The mission at a landing site, as whoever chooses it, the page that flies it and the room that runs it all make it:
 // the same kind, difficulty and seed give the same ground wherever they are made.
-import { type MakeGround, type Planned, sameField, type Spot } from '../../../../shared/rooms/rally.ts';
+import { type MakeGround, type Planned, sameTerrain, type Spot } from '../../../../shared/rooms/rally.ts';
 import { conquestGround } from './conquestGround.ts';
 import { planConquest, type ConquestPlan } from './conquestPlan.ts';
 import { holdGround, holdRegion, type HoldGround } from './holdGround.ts';
@@ -33,7 +33,7 @@ export function survey(named: Omit<Planned, 'drop'>): Surveyed {
   const { at, kind, level, cause } = named;
   // A place to hold is the same on every day, whoever comes for it.
   const holding = kind === 'hold' && kept?.named.kind === kind && kept.named.at === at && kept.named.level === level;
-  if (!kept || (!holding && !sameField(kept.named, named))) kept = { named, made: afresh(named) };
+  if (!kept || (!holding && !sameTerrain(kept.named, named))) kept = { named, made: afresh(named) };
   // Marks can change during planning. Keep the surveyed terrain and replace only the immutable orders.
   const { made } = kept;
   if (made.kind === 'conquest' && cause?.sides && JSON.stringify(made.plan.sides) !== JSON.stringify(cause.sides)) {

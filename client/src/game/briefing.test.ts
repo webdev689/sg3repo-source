@@ -369,3 +369,23 @@ test('a fight between factions is shown once its soldiers are there, by the post
   assert.deepEqual(defending.sides, { ours: 'Dorset', theirs: 'Jovian' });
   assert.equal(defending.posts.filter(({ holder }) => holder === 'ours').length, 2, 'a defender starts with two');
 });
+
+test('a flank cut clears the proposed landing but keeps a wing commander’s chosen soldiers', async () => {
+  const room = new Room();
+  const { briefing, shell, ask, map } = planning(room, { leads: false });
+  const sides: Sides = { ours: 'Jovian', theirs: 'Dorset', attacks: true, garrison: 'theirs' };
+  const ready = (next: Sides, front = 42) =>
+    rallyOf(2, [mate(1), mate(2)], {
+      planned: { ...planned, kind: 'conquest', cause: { front, sides: next } },
+      locked: true,
+    });
+  room.rally = ready({ ...sides, supply: site.at });
+  briefing.open(shell, site);
+  ask();
+  const { drop } = await map();
+  ask({ action: 'mark', x: drop.x, z: drop.z });
+  ask({ action: 'lock', squad: ['pilot', 'mate'] });
+  assert.ok(briefing.tells(room.rally).mark);
+  assert.deepEqual(briefing.tells(ready(sides)), { flight: null, locked: false, squad: ['pilot', 'mate'], mark: null });
+  assert.deepEqual(briefing.tells(ready(sides, 43)).squad, []);
+});

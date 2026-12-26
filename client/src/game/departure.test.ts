@@ -190,3 +190,44 @@ test('a fleet score during countdown preserves a ready player and the room suppl
   const ground = down[0]!.ground as ConquestGround;
   assert.deepEqual(ground.conquest.sides.fleet, newer.planned.cause.sides.fleet);
 });
+
+test('losing a flank keeps the Company ready on a regular pad, but a replacement front needs review', () => {
+  const room = new Room();
+  const { down, departure, step, news } = pads(room, false);
+  const sides = { ours: 'Crimson', theirs: 'Jovian', attacks: false, garrison: null } as const;
+  const region = 'nacre/east-pier';
+  const flight = { ...planned, at: region, kind: 'conquest' as const };
+  const open = { ...flight, cause: { front: 10, sides: { ...sides, supply: region } } };
+  const cut = { ...flight, cause: { front: 10, sides: { ...sides, blockade: 'Jovian' as const } } };
+  room.rally = rallyOf(2, [ready(1), ready(2)], { locked: true, planned: open });
+  departure.begin();
+  room.rally = rallyOf(2, [ready(1), ready(2)], { locked: true, planned: open, count: 0 });
+  step();
+  assert.equal(departure.waits, 'Confirming front');
+  room.rally = rallyOf(2, [ready(1), ready(2)], { locked: true, planned: cut, count: 3 });
+  step();
+  assert.equal(departure.active, true);
+  room.rally = rallyOf(2, [ready(1), ready(2)], { locked: true, planned: cut, count: 2 });
+  step();
+  assert.equal(news.filter((line) => line.includes('Flank unavailable')).length, 1);
+  room.rally = rallyOf(2, [ready(1), ready(2)], {
+    locked: true,
+    planned: cut,
+    seat: 1,
+    start: { ...start, planned: cut },
+  });
+  step();
+  const ground = down[0]!.ground as ConquestGround;
+  assert.equal(ground.conquest.sides.supply, undefined);
+  assert.equal(ground.conquest.sides.blockade, 'Jovian');
+
+  room.rally = rallyOf(2, [ready(1), ready(2)], { locked: true, planned: open });
+  departure.begin();
+  room.rally = rallyOf(2, [ready(1), ready(2)], {
+    locked: true,
+    planned: { ...open, cause: { ...open.cause, front: 11 } },
+  });
+  step();
+  assert.equal(departure.active, false);
+  assert.match(news.at(-1)!, /mission changed/);
+});

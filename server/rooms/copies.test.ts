@@ -92,6 +92,7 @@ function rooms(down: readonly string[] = []) {
   /** What the rooms asked of the accounts, by name, and the keys their joins were counted by. */
   const [asked, keys] = [new Set<string>(), new Set<string>()];
   const counted = { limit: ({ key }: { key: string }) => (keys.add(key), Promise.resolve({ success: true })) };
+  const requests = { war: 0 };
   const accounts = {
     redeem: (ticket: string, room: string) => {
       redeemed.push(room);
@@ -111,7 +112,10 @@ function rooms(down: readonly string[] = []) {
     },
     crew: () => Promise.resolve(null),
     aboard: () => unless('aboard', { gone: [], vessel: null, leader: 'ada' }),
-    war: () => unless('war', WAR),
+    war: () => {
+      requests.war++;
+      return unless('war', WAR);
+    },
   };
   const env = {
     ...{ PAGES: '', COMMIT: '', BUILD: '', JOINS: counted, NETWORK_JOINS: counted },
@@ -142,7 +146,7 @@ function rooms(down: readonly string[] = []) {
     while (page.received.length === 0 && page.closed === null) await settled();
     return page;
   };
-  return { join, redeemed, said, gone, loaded, silent, asked, keys, copies: () => [...objects.keys()] };
+  return { join, requests, redeemed, said, gone, loaded, silent, asked, keys, copies: () => [...objects.keys()] };
 }
 
 /** How many each page's copy holds, by the number it was welcomed as. */
@@ -151,7 +155,7 @@ const upTo = (most: number) => Array.from({ length: most }, (_none, index) => in
 
 // The first of them, as another test's room would tick by the clock this one holds.
 test('one whose mission is settled after they left is only looked at, as they may be playing another commander', async (context) => {
-  const { join, loaded } = rooms();
+  const { join, loaded, requests } = rooms();
   const { timers } = context.mock;
   let time = 0;
   context.mock.method(performance, 'now', () => time);
@@ -167,6 +171,9 @@ test('one whose mission is settled after they left is only looked at, as they ma
     sayBytes({ at: 'pads', ready: true, locked: true, squad: ['s1-1'], flight: FLIGHT, mark: null, down: null }),
   );
   pass(4);
+  assert.equal(requests.war, 2, 'one check on arrival, one before landing');
+  await settled();
+  pass(0.2);
   page.leaves();
   assert.deepEqual(loaded, [true], 'as they joined');
   pass(301);

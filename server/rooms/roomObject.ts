@@ -18,11 +18,11 @@ import { addressOf, networkKey } from '../accounts/address.ts';
 import { COMPANY_MOST } from '../accounts/companies.ts';
 import type { Present } from '../accounts/places.ts';
 import type { Flown } from '../accounts/vessels.ts';
-import type { War } from '../../shared/war/war.ts';
 import { attendance } from './attendance.ts';
 import { openCourtDoor } from './court.ts';
 import { COPY_FULL, companyIn, copyAsked, roomOf, soloIn } from './front.ts';
 import { openMissionDoor } from './mission.ts';
+import { MissionOrders } from './missionOrders.ts';
 import type { Arrived } from './missionWords.ts';
 import type { Env } from './worker.ts';
 
@@ -45,7 +45,7 @@ export class RoomObject extends DurableObject<Env> {
   private vessel: Flown | null = null;
   private leader: string | null = null;
   /** The war as the accounts last told a mission's room of it. */
-  private war: War | null = null;
+  private readonly orders = new MissionOrders(() => this.env.ACCOUNTS.war());
   /** Whose mission is under way here: they stay to its end, whatever becomes of their Company meanwhile. */
   private flying: (account: string) => boolean = () => false;
 
@@ -84,7 +84,7 @@ export class RoomObject extends DurableObject<Env> {
     const tell = async (people: Present[], landed: string[]): Promise<string[]> => {
       const [said, heard] = await Promise.allSettled([
         own ? boarded(people, own.company) : flies ? [] : accounts.stay(copy, people, landed),
-        flies && accounts.war().then((war) => (this.war = war)),
+        flies && this.orders.refresh(),
       ]);
       if (said.status === 'rejected') throw said.reason;
       if (heard.status === 'rejected') throw heard.reason;
@@ -94,13 +94,13 @@ export class RoomObject extends DurableObject<Env> {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
       if (flies) {
         const missions = openMissionDoor({
-          ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, war: () => this.war },
+          ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, orders: this.orders },
           count: (result) => accounts.count(result),
           // Whoever is settled may have left, and be playing another of their commanders.
           load: (whose) => arrived(whose, false),
           // Nothing can be chosen before the war is known, so a Company's leader is not named until it is: their page
           // would ask them for a mission they may have locked in.
-          leader: () => solo ?? (this.war && this.leader),
+          leader: () => solo ?? (this.orders.war && this.leader),
           pay: (whose, paid) => this.host!.keep(whose, JSON.stringify(paid)),
         });
         this.flying = missions.flying;

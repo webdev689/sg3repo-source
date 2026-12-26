@@ -5,7 +5,15 @@
 // Company's or, for a player in none, their own: whoever leads there chooses, and the rest have the same mission from
 // it.
 import { careerOf, hardestAt } from '../../../shared/crew/commanderCareer.ts';
-import { type Flight, type Planned, type Rally, type Say, sameField, siteAt } from '../../../shared/rooms/rally.ts';
+import {
+  type Flight,
+  type Planned,
+  type Rally,
+  type Say,
+  sameAssignment,
+  sameField,
+  siteAt,
+} from '../../../shared/rooms/rally.ts';
 import { frontAt, kindsOf } from '../../../shared/war/cause.ts';
 import { type Holder, planetOf } from '../../../shared/war/galaxy.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
@@ -124,7 +132,8 @@ export class Briefing {
     const { locked, own } = this,
       planned = rally?.planned;
     if (locked) return { flight: locked.flight, locked: true, squad: locked.squad, mark: null };
-    const { squad, mark } = own && planned && sameField(own.named, planned) ? own : { squad: [], mark: null };
+    const squad = own && planned && sameAssignment(own.named, planned) ? own.squad : [];
+    const mark = own && planned && sameField(own.named, planned) ? own.mark : null;
     return { flight: null, locked: false, squad, mark };
   }
 

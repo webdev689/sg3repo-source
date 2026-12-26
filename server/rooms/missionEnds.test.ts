@@ -4,7 +4,7 @@ import { crewOf, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
 import { perksOf } from '../../shared/war/perks.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
-import { FILES, HOLD, WAR, bound, idsOf, pads, started, together } from './missionForTests.ts';
+import { FILES, HOLD, WAR, answerLater, bound, idsOf, pads, started, together } from './missionForTests.ts';
 
 test('a mission that is over leaves none chosen, unless whoever leads has already chosen the next', async () => {
   const { ada, ben, pass, over } = await together();
@@ -347,4 +347,34 @@ test('a few turns and a heartbeat cannot stand in for playing half the mission',
     counted[0]!.voters?.map(({ account }) => account),
     ['ben'],
   );
+});
+
+test('a slow war receipt from a previous flight cannot replace the next debrief', async () => {
+  const slow = answerLater<{ moved: number; bar: number }>();
+  let replies = 0;
+  const { arrives, pass, over } = pads({}, {}, () =>
+    ++replies === 1 ? slow.promise : Promise.resolve({ moved: -0.2, bar: 0.3 }),
+  );
+  const page = await arrives('ada', { flight: HOLD, ready: true });
+  for (let round = 1; round <= 2; round++) {
+    pass(3.2);
+    assert.equal(page.rally!.start?.number, round);
+    page.lands();
+    pass(0.2);
+    Object.assign(over, { done: true, how: true });
+    pass(0.2);
+    await settled();
+    page.flown = undefined;
+    page.says({ down: null, ready: false });
+    pass(0.5);
+    await settled();
+    Object.assign(over, { done: false, how: null });
+    if (round === 1) page.says({ flight: HOLD, ready: true });
+  }
+  assert.equal(page.rally!.told?.number, 2);
+  slow.resolve({ moved: -0.1, bar: 0.4 });
+  await settled();
+  pass(0.1);
+  assert.equal(page.rally!.told?.number, 2);
+  assert.equal(page.rally!.told?.bar, 0.3);
 });
