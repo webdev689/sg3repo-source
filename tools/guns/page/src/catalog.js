@@ -1,6 +1,15 @@
 // The frame order is the same as the mission armory.
 const ARMORY = {
   'founders': {
+    'Saturnian': {
+      'full': 'Saturnian Collective',
+      'intrinsic': 'Resonance',
+      'color': '#52e8a1',
+      'arms': ['Furrow', 'Thresher', 'Solstice', 'Sickle', 'Equinox'],
+      'tech': 'Beam',
+      'rule':
+        'Each consecutive hit on one target recovers 20% of range falloff, up to three times. A miss or changing targets breaks the chain.',
+    },
     'Dorset': {
       'full': 'Dorset Consortium',
       'intrinsic': 'Kinetic Penetration',

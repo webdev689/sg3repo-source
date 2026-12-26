@@ -105,26 +105,8 @@
   // 'size' is the length of the main streak in native side-view pixels.
   // 'profile' is the projected bore length / full length. A zero-length
   // direction also selects an end-on muzzle. No canvas required for a bake.
-  function claretPixels(
-    shots,
-    {
-      x,
-      y,
-      dx = 1,
-      dy = 0,
-      size = 18,
-      barrel = 0,
-      calm = false,
-      profile = 1,
-      heavy = false,
-      sniper = false,
-      shotgun = false,
-      concussion = false,
-      pistol = false,
-      quickdraw = false,
-    },
-    pixel,
-  ) {
+  function spritePixels(draw, colors, alpha, shots, options, pixel) {
+    const { x, y, dx = 1, dy = 0, size = 18, barrel = 0, calm } = options;
     if (!shots.length || calm || size <= 0) return;
     // Local indices allow negative sprite offsets and arbitrary atlas positions.
     const radius = Math.ceil(4 * size) + 4,
@@ -132,15 +114,14 @@
     const left = Math.floor(x) - radius,
       top = Math.floor(y) - radius,
       lit = new Map();
-    photonic(
-      shots,
-      { x, y, dx, dy, size, barrel, profile, heavy, sniper, shotgun, concussion, pistol, quickdraw },
-      (i, j, v) => {
-        const p = i - left + (j - top) * width;
-        if (v > (lit.get(p) || 0)) lit.set(p, v);
-      },
-    );
-    for (const [p, v] of lit) pixel((p % width) + left, Math.floor(p / width) + top, ...ION[v], opacity[v]);
+    draw(shots, { ...options, dx, dy, size, barrel }, (i, j, v) => {
+      const p = i - left + (j - top) * width;
+      if (v > (lit.get(p) || 0)) lit.set(p, v);
+    });
+    for (const [p, v] of lit) pixel((p % width) + left, Math.floor(p / width) + top, ...colors[v], alpha[v]);
+  }
+  function claretPixels(shots, options, pixel) {
+    spritePixels(photonic, ION, opacity, shots, options, pixel);
   }
   function sanguinePixels(shots, options, pixel) {
     claretPixels(shots, { ...options, heavy: true }, pixel);
@@ -164,14 +145,18 @@
   }
   const changed = new Uint32Array(W * 136),
     ionHeat = new Uint8Array(W * 136);
+  const nozzle =
+    (at, kick) =>
+    (depth, lateral = 0) => {
+      const q = at.R.map((r, i) => r[2] * depth + r[0] * lateral + at.T[i]);
+      return [OX + (F * q[0]) / q[2] + kick[0], CY - (F * q[1]) / q[2] + kick[1]];
+    };
+  const { furrowPixels, saturnianShot } = saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put });
   function claretShot(
     shots,
     { heavy, sniper, shotgun, concussion, pistol, quickdraw, at, tip, fire, aimed, marked, kick },
   ) {
-    const project = (depth) => {
-      const q = at.R.map((r, i) => r[2] * depth + at.T[i]);
-      return [OX + (F * q[0]) / q[2] + kick[0], CY - (F * q[1]) / q[2] + kick[1]];
-    };
+    const project = nozzle(at, kick);
     // The same projected sockets drive the sprite, the plasma core and both
     // brake vents. Anchor the flash to the actual kick provided by the range.
     const [x, y] = project(tip);
@@ -245,8 +230,13 @@
   // the gun has jumped, in pixels; `calm`, no fire.
   function shoot(
     shots,
-    { at, tip, port, fire, aimed, rim, marked, kick = [0, 0], calm, id, concussion, quickdraw, loose },
+    { at, tip, port, fire, aimed, rim, marked, kick = [0, 0], calm, id, concussion, quickdraw, kind, loose },
   ) {
+    if (kind === 'Saturnian') {
+      px.fill(0);
+      if (!calm && !loose && shots.length) saturnianShot(shots, { at, tip, fire, aimed, marked, kick });
+      return buffer;
+    }
     if (['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'].includes(id)) {
       px.fill(0);
       if (!calm && !loose && shots.length)
@@ -570,6 +560,7 @@
   }
   globalThis.shoot = Object.assign(shoot, {
     SIDE,
+    furrowPixels,
     claret: claretSide,
     claretPixels,
     sanguinePixels,

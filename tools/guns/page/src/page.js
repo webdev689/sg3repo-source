@@ -31,7 +31,7 @@
     ground = 1,
     near = false,
     fit = {
-      gun: Math.max(0, NAMES.indexOf('breacher')),
+      gun: Math.max(0, NAMES.indexOf('furrow')),
       sight: 0,
       barrel: 0,
       grip: 0,
@@ -223,14 +223,14 @@
       const all = await opened(g);
       if (turn !== playing) return;
       const films = [],
-        claret = focus;
+        stepped = focus || foundry() === 'Saturnian';
       let duration = 0,
         previous;
       for (const c of cells) {
         duration += c[3];
         // A held drawing is one composite. No second hand render or in-between.
-        const key = claret && JSON.stringify([c[0], c[1], c[2], c[4]]);
-        const l = claret && key === previous ? films.at(-1).l : moved(all, c);
+        const key = stepped && JSON.stringify([c[0], c[1], c[2], c[4]]);
+        const l = stepped && key === previous ? films.at(-1).l : moved(all, c);
         films.push({ l, end: duration });
         previous = key;
         if (films.length % 3 === 0) await new Promise((r) => setTimeout(r));
@@ -247,14 +247,14 @@
         $('views').querySelector('figcaption').textContent = 'Venting';
         $('reload').removeAttribute('aria-busy');
       }
-      if (sound) ventSound = sound();
+      if (sound) ventSound = sound({ durationScale: foundry() === 'Saturnian' && fit.mag === 2 ? 0.75 : 1 });
       const start = performance.now();
       let last = -1;
       for (;;) {
         const t = performance.now() - start;
         if (t >= duration || turn !== playing) break;
-        let i = claret ? ventCel(cells, t) : Math.max(last, 0);
-        if (!claret) while (i + 1 < films.length && films[i].end <= t) i++;
+        let i = stepped ? ventCel(cells, t) : Math.max(last, 0);
+        if (!stepped) while (i + 1 < films.length && films[i].end <= t) i++;
 
         if (films[last]?.l !== films[i].l) x.putImageData(enliven(films[i].l, step).image, -sx, -sy);
         last = i;
@@ -271,7 +271,7 @@
   async function burst() {
     cancelVent();
     const turn = (playing = ++sequence),
-      claret = hasVents();
+      stepped = hasVents() || foundry() === 'Saturnian';
     const startSound = window.armoryCue?.(frame(), 'fire', model());
     if (sidearm()) await opened(gun());
     if (turn !== playing) return;
@@ -285,7 +285,7 @@
     const animate = () => {
       if (turn !== playing) return;
       const now = performance.now();
-      t = claret ? (now - start) / 1000 : t + Math.min(0.05, (now - last) / 1000);
+      t = stepped ? (now - start) / 1000 : t + Math.min(0.05, (now - last) / 1000);
       last = now;
       if (t > plan.duration) {
         playing = 0;
@@ -329,7 +329,8 @@
     }
     $('fine').hidden = !!gun().pistol;
     $('ready').style.cursor = gun().pistol ? 'auto' : 'grab';
-    $('reload').textContent = thermal() ? 'Vent core' : 'Reload';
+    const beam = foundry() === 'Saturnian';
+    $('reload').textContent = beam ? 'Recharge' : thermal() ? 'Vent core' : 'Reload';
     $('fire').textContent = frame() <= 3 ? 'Fire burst' : 'Fire';
     const spec = ARMORY.founders[foundry()];
     document.documentElement.style.setProperty('--sig', spec.color);
@@ -351,16 +352,16 @@
     $('trait').textContent = stats().note;
     for (const [i, b] of Array.from($('fit-frame').children).entries())
       b.textContent = ARMORY.types[(frame() & ~1) + i].name;
-    $('maglabel').textContent = 'Magazine';
+    $('maglabel').textContent = beam ? 'Charge cell' : 'Magazine';
     const factoryButton = $('fit-colour').firstChild;
     factoryButton.lastChild.textContent = 'Factory';
     factoryButton
       .querySelector('i')
       .style.setProperty('--c', 'rgb(' + skinned(0, 0, foundry(), model()).finish[1][8] + ')');
     $('fit-mag').firstChild.textContent = frame() >> 1 === 1 ? 'Drum' : 'Basic';
-    $('fit-sight').children[1].textContent = thermal() ? 'Cinder red dot' : 'Red dot';
+    $('fit-sight').children[1].textContent = beam ? 'Arc red dot' : thermal() ? 'Cinder red dot' : 'Red dot';
     $('fit-sight').children[3].textContent = model() === 'rouge' ? 'Ruby 2.25×' : 'Long 2.25×';
-    $('fit-sight').children[2].textContent = thermal() ? 'Garnet 2×' : 'Optic 2×';
+    $('fit-sight').children[2].textContent = beam ? 'Meridian 2×' : thermal() ? 'Garnet 2×' : 'Optic 2×';
     $('fit-sight').firstChild.textContent = gun().scope?.name || KIT.sight[0].name;
     // Marshal pairs each cylinder with its frame. Show it on that choice.
     const slots = ['sight', 'grip', 'mag', 'barrel'];
@@ -526,7 +527,8 @@
     const i = NAMES.findIndex(
       (n) => maker(n) === e.target.value && n !== 'test' && (GUNS[n].variant || 0) >> 1 === frame() >> 1,
     );
-    if (i >= 0) $('fit-gun').children[i].click();
+    const first = NAMES.indexOf(FOUNDERS[e.target.value][0]);
+    $('fit-gun').children[i >= 0 ? i : first].click();
   };
   $('picker').onchange = (e) => $('fit-gun').children[+e.target.value].click();
   $('factory').onclick = () => {

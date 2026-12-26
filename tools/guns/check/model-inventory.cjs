@@ -82,6 +82,7 @@ function checkPicture(id, fit, entry, w, h) {
     colours = new Set();
   let far = 0,
     red = 0,
+    jade = 0,
     violet = 0;
   for (const { x, y, at: i, point, glass } of points) {
     assert(x > 0 && x < w - 1 && y > 0 && y < h - 1, name + ' clipped');
@@ -98,6 +99,7 @@ function checkPicture(id, fit, entry, w, h) {
       b = p[i + 2];
     if (glass) assert(painted[i] === r && painted[i + 1] === g && painted[i + 2] === b, name + ' painted sight');
     if (r > g + 14 && b > g + 14) violet++;
+    if (g > r + 30 && g > b + 12) jade++;
     if (r > g + 35 && r > b + 30) red++;
     far = Math.max(far, x);
     colours.add((r << 16) | (g << 8) | b);
@@ -131,9 +133,10 @@ function checkPicture(id, fit, entry, w, h) {
   if (foundry === 'Dorset') {
     const ratio = violet / points.length;
     if (ratio < 0.01 || ratio > 0.05) violetFailures.push(name + ' ' + (ratio * 100).toFixed(2) + '%');
-  } else assert(red > 0, name + ' missing crimson');
+  } else if (foundry === 'Saturnian') assert(jade > 0, name + ' missing jade');
+  else assert(red > 0, name + ' missing crimson');
   // SIDE defines the true-length fittings. FPS tips are deliberately longer.
-  const lengths = foundry === 'Dorset' ? [0, 0.864, 0.82] : [0, 0.97, 0.865];
+  const lengths = foundry !== 'Crimson' ? [0, 0.864, 0.82] : [0, 0.97, 0.865];
   const tip = fit.barrel ? gun.mounts.muzzle[2] + lengths[fit.barrel] : gun.tips.Basic;
   assert(Math.abs(cx + (far - w / 2) * pitch - tip) < 1.6 * pitch, name + ' muzzle length');
   // Rouge has a slanted exit plane. Check its straight section behind the lip.
@@ -178,7 +181,7 @@ for (const id of Object.values(FOUNDERS).flat()) {
   GUNS[id].icon = original;
   console.log(id, fits.length, 'fits at both sizes');
 }
-assert.equal(pictures, 900);
+assert.equal(pictures, 1062);
 assert(
   !violetFailures.length,
   violetFailures.length + ' outside 1–5% violet: ' + violetFailures.slice(0, 10).join(', '),

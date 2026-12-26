@@ -1,15 +1,15 @@
 # The guns drawn in code
 
 This source kit draws the first-person views, hands, shot, reload or vent, and flat inventory art. The workbench uses
-the game's frame order. It has two frames per weapon plus a hidden test fixture. Mission integration is separate.
+the game's frame order. Each weapon has two frames. A separate test fixture stays hidden. Mission integration is separate.
 
-| Family        | Dorset       | Crimson   |
-| ------------- | ------------ | --------- |
-| Carbine       | Sentry (M16) | Claret    |
-| Heavy carbine | Barrage      | Sanguine  |
-| Sniper        | Longwatch    | Rouge     |
-| Shotgun       | Breacher     | Insurgent |
-| Handgun       | Marshal      | Carmine   |
+| Family        | Dorset       | Crimson   | Saturnian |
+| ------------- | ------------ | --------- | --------- |
+| Carbine       | Sentry (M16) | Claret    | Furrow    |
+| Heavy carbine | Barrage      | Sanguine  | —         |
+| Sniper        | Longwatch    | Rouge     | —         |
+| Shotgun       | Breacher     | Insurgent | —         |
+| Handgun       | Marshal      | Carmine   | —         |
 
 Read these first. They hold what the owner has settled, in the owner's words, and what has been turned down:
 
@@ -28,13 +28,24 @@ Run `node build.cjs` once for the entire workbench. Later builds can name the we
 | ------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `node build.cjs longwatch`      | Build one gun and refresh the attachment catalog                                                |
 | `node check/show.cjs longwatch` | Two sheets in `out/show/`: the gun with each part on, and its whole reload                      |
-| `node inventory.cjs`            | Rebuild the 450 flat loadouts at both inventory sizes                                           |
+| `node inventory.cjs`            | Rebuild the 531 flat loadouts at both inventory sizes                                           |
 | `node attachments/build.cjs`    | Rebuild the individual fitting sprites and the slot map                                         |
 | `node standalone.cjs`           | Bundle a single offline workbench at `out/workbench.html` with the optional local range         |
 | `node serve.cjs`                | Serves the page, and says where: pick a gun, its parts, its colour, move the hand, fire, reload |
 | `./check.sh longwatch`          | Builds the guns named, then runs every check. It ends "every check passed", or with what failed |
 
 `out/` and `page/guns/` are built, and not in git. CI checks the code's layout and lint, and does not draw the guns.
+
+## Furrow
+
+Furrow opens on the automatic frame with the open irons. The second frame fires three shots per burst.
+The Arc red dot and Meridian 2× replace both posts. Choose any of the three cells to see its own handle,
+recharge motion and timing. The rear lights show the stages of the recharge cycle.
+
+After the first bake, use `node build.cjs furrow` and `node check/saturnian-fire.cjs` to check the emitter.
+With the local range pack installed, use Node 24 to run `node check/saturnian.cjs` from an SG3 checkout.
+This compares the armory data and sounds with the mission simulation. Run `node check/play.cjs furrow`
+for the interactive range and `node check/rigid.cjs furrow && python3 check/rigid.py` to check sight movement.
 
 ## Inventory
 

@@ -10,7 +10,7 @@ const { chromium } = require('playwright'),
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
   let bad = 0;
-  const models = ['m16', 'test', 'barrage', 'longwatch', 'breacher', 'marshal'];
+  const models = ['m16', 'test', 'barrage', 'longwatch', 'breacher', 'marshal', 'furrow'];
   for (const g of models) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(g)) continue;
     const c = await b.newContext({ viewport: { width: 1000, height: 800 } }),
@@ -30,7 +30,10 @@ const { chromium } = require('playwright'),
       let n = 0,
         ms = 0,
         most = 0;
-      const flame = (d, i) => d[i + 3] > 200 && d[i] > 200 && d[i] - d[i + 2] > 120 && d[i + 1] < 130;
+      const flame = (d, i) =>
+        WORKBENCH.model() === 'furrow'
+          ? d[i + 3] > 200 && d[i + 1] > 190 && d[i + 1] - d[i] > 75 && d[i + 1] > d[i + 2]
+          : d[i + 3] > 200 && d[i] > 200 && d[i] - d[i + 2] > 120 && d[i + 1] < 130;
       for (fit.barrel = 0; fit.barrel < 3; fit.barrel++)
         for (fit.sight = 0; fit.sight < (WORKBENCH.model() === 'marshal' ? 1 : 3); fit.sight++)
           for (const aim of [0, 1]) {

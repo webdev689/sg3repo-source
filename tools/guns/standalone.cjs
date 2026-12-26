@@ -32,7 +32,7 @@ const fetch=async(url,init={})=>{
  return new Response(payload.subarray(start,end),{status:r?206:200,headers})
 }
 window.armoryCues=()=>fetch('range/art/cues.bin')
-${range ? str('range/range.js') : ''}
+${range ? require('./range-script.cjs')(path.join(base, 'range/range.js')) : ''}
 })(${JSON.stringify(archive)})`;
 const script = (js) => '<script>\n' + js.replace(/<\/script/gi, '<\\/script') + '\n</script>';
 const css = str('style.css').replace(/url\(["']?(range\/art\/[^"')]+\.woff2)["']?\)/g, (_, f) =>

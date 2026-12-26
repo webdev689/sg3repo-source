@@ -1,0 +1,134 @@
+// Run the real range and cue bank independently of the browser and the baked gun pictures.
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { runInNewContext } = require('node:vm');
+const { missionFrom } = require('../../../client/src/rules/mission.ts');
+const { FOUNDRY_MODELS } = require('../../../shared/armory.ts');
+const { KIT } = require('../page/src/kit.js');
+
+const read = (name) => readFileSync(__dirname + '/../page/' + name);
+const { types, founders } = runInNewContext(read('src/catalog.js') + '\nARMORY');
+assert.deepEqual([...founders.Saturnian.arms], FOUNDRY_MODELS.Saturnian);
+const wasm = new WebAssembly.Module(read('range/mission.wasm'));
+const sheet = read('range/art/cues.bin');
+const pcm = 4 + sheet.readUInt32LE(0);
+const { events, takes } = JSON.parse(sheet.toString('utf8', 4, pcm));
+
+function checkCues(weapon, variant, reload) {
+  const suffix = weapon + (variant & 1);
+  // The handgun shares the carbine's charge mechanism and has its own cycling sound.
+  const source = weapon === 'Equinox' ? 'Furrow' : weapon;
+  const fire = events['fire' + suffix];
+  const charge = events['reload' + suffix];
+  const stages = ['brace', 'charge', 'release', 'lock'];
+  assert.deepEqual(
+    fire.map(([key]) => key),
+    weapon === 'Equinox' ? [weapon, weapon + '-cycle'] : [weapon],
+  );
+  assert.deepEqual(
+    charge.map(([key]) => key),
+    stages.map((stage) => 'Saturnian-' + source + '-' + stage),
+  );
+  assert.equal(fire[0][1], 0);
+  if (weapon === 'Furrow') {
+    assert.equal(takes[weapon][1], 6000);
+    const marks = variant === 0 ? [178, 270, 622, 1150] : [181, 273, 630, 1165];
+    assert.deepEqual(
+      charge.map(([, delay]) => Math.round(delay)),
+      marks,
+    );
+  }
+  for (const cues of [fire, charge]) {
+    let previous = -1;
+    for (const [key, delay, volume, pitch] of cues) {
+      assert(delay > previous && delay < reload * 1000 && volume > 0 && pitch > 0, key);
+      previous = delay;
+      const [offset, length] = takes[key];
+      const start = pcm + offset * 2;
+      const end = start + length * 2;
+      assert(start >= pcm && end <= sheet.length && sheet.subarray(start, end).some(Boolean), key);
+    }
+  }
+}
+
+function checkFit(weapon, frame, fit) {
+  const { variant, grip, magazine } = fit;
+  const mission = missionFrom(wasm);
+  mission.make(null, { steady: false, assist: true, story: false, volume: 0.78, sens: 1, saver: false }, 4827);
+  mission.tick({ acts: ['range'] });
+  mission.tick({ acts: ['pause', { armory: fit }, 'pause'] });
+  for (let tick = 0; tick < 30; tick++) mission.tick({});
+  mission.events();
+
+  const gun = mission.state().armory;
+  assert.equal(gun.weapon, weapon);
+  for (const [key, value] of Object.entries(fit)) assert.equal(gun[key] ?? 0, value, key);
+  for (const key of ['rpm', 'damage', 'capacity']) assert.equal(gun[key], frame[key], key);
+  assert.equal(gun.kick ?? 1, KIT.grip[grip].kick ?? 1);
+  assert.equal(gun.range, frame.range * (grip === 2 ? 1.25 : 1));
+  const extended = Math.ceil(frame.mag * (variant < 4 ? 4 / 3 : 1.5));
+  assert.equal(gun.mag, magazine === 1 ? extended : frame.mag);
+  assert.equal(gun.rounds, gun.mag);
+  assert.equal(gun.reload, frame.reload * (magazine === 2 ? 0.75 : 1));
+  assert.equal(gun.commit, gun.reload);
+  assert.equal(gun.interval, 60 / frame.rpm / (frame.burst === 3 ? 2.25 : 1));
+
+  // Hold until the second volley starts. An immediate reload must wait for all queued shots and the cooldown.
+  const volley = (60 * frame.burst) / frame.rpm;
+  const ticks = (seconds) => Math.ceil(Math.max(0, 60 * seconds - 1e-6));
+  const expected = [];
+  for (const time of [0, volley]) {
+    for (let i = 0; i < frame.burst; i++) expected.push(ticks(time + i * gun.interval));
+  }
+  const suffix = weapon + (variant & 1);
+  const shots = [];
+  const reloads = [];
+  const start = ticks(2 * volley);
+  const finish = start + ticks(gun.reload);
+  for (let t = 0; t <= finish + 1; t++) {
+    mission.tick(t <= ticks(volley) ? { fire: true } : t === ticks(volley) + 1 ? { acts: ['reload'] } : {});
+    for (const event of mission.events()) {
+      if (event.kind !== 'fx' || !/^(fire|reload)/.test(event.name)) continue;
+      const firing = event.name.startsWith('fire');
+      assert.equal(event.name, (firing ? 'fire' : 'reload') + suffix);
+      (firing ? shots : reloads).push(t);
+      const state = mission.state();
+      assert.equal(state.armory.rounds, gun.mag - shots.length);
+      if (!firing) assert.equal(state.action, 'reload');
+      // With this range seed the first two carbine hits land on the same target.
+      if (firing && variant < 2 && shots.length <= 2) assert.equal(state.armory.resonance, shots.length);
+    }
+    if (t === finish - 1) assert.equal(mission.state().armory.rounds, gun.mag - expected.length);
+  }
+  assert.deepEqual(shots, expected);
+  assert.deepEqual(reloads, [start]);
+  // Accumulating 1/60 s can put an exact multiple one tick over its deadline.
+  const final = mission.state();
+  assert.equal(final.action, 'idle');
+  assert.equal(final.armory.rounds, gun.mag);
+  assert.equal(final.armory.reserve + gun.mag, frame.capacity - shots.length);
+}
+
+for (const [model, weapon] of FOUNDRY_MODELS.Saturnian.entries()) {
+  let fits = 0;
+  for (const variant of [model * 2, model * 2 + 1]) {
+    const frame = types[variant];
+    checkCues(weapon, variant, frame.reload);
+    const pistol = frame.family === 'Handgun';
+    const sights = pistol ? 1 : frame.family === 'Sniper' ? 4 : 3;
+    for (let sight = 0; sight < sights; sight++) {
+      for (let grip = 0; grip < (pistol ? 1 : KIT.grip.length); grip++) {
+        for (let magazine = 0; magazine < (pistol ? 1 : KIT.mag.length); magazine++) {
+          const fit = { foundry: 'Saturnian', variant, sight, grip, magazine };
+          try {
+            checkFit(weapon, frame, fit);
+          } catch (error) {
+            throw new Error(weapon + ' ' + JSON.stringify(fit), { cause: error });
+          }
+          fits++;
+        }
+      }
+    }
+  }
+  console.log(weapon, fits, 'range fits passed with firing, charge timing and audio cues');
+}

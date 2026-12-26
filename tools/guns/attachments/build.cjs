@@ -25,6 +25,7 @@ const sizes = [
   [64, 28],
 ];
 const sights = {
+  Saturnian: [null, 'Arc red dot', 'Meridian 2×'],
   Dorset: ['Sniper scope', 'Red dot', 'Optic 2×'],
   Crimson: [null, 'Cinder red dot', 'Garnet 2×', 'Ruby 2.25×'],
 };
@@ -44,7 +45,12 @@ function catalog() {
             if (gun.thermal || (gun.pistol && index > 1)) return null;
             part = choice.part.split(' ')[1];
             source = gun.mag ? 'guns/' + key + '/' + gun.mag.solid : 'kit/parts/mag.glsl';
-            name = gun.pistol ? ['Six-round cassette', 'Nine-round cassette'][index] : name + ' magazine';
+            name =
+              foundry === 'Saturnian'
+                ? name + ' cell'
+                : gun.pistol
+                  ? ['Six-round cassette', 'Nine-round cassette'][index]
+                  : name + ' magazine';
           } else {
             if (!part || (gun.pistol && slot !== 'barrel')) return null;
             if (slot === 'sight') {
@@ -97,6 +103,7 @@ const frames = {
   m16: [50, 180, -242, -32],
   barrage: [48, 164, -250, -34],
   longwatch: [54, 205, -248, 0],
+  furrow: [55, 198, -200, -4],
   breacher: [60, 170, -117, 0],
   marshal: [159, 274, -51, 28],
 };
@@ -104,6 +111,8 @@ function group({ id, source, part, slot, guns, foundry }) {
   const dorset = foundry === 'Dorset';
   const integrated = part === 'scope' && dorset;
   let frame = frames[slot === 'mag' ? guns[0] : part];
+  if (foundry === 'Saturnian' && part === 'dot') frame = [-20, 105, 18, 108];
+  if (foundry === 'Saturnian' && part === 'optic') frame = [-48, 167, 17, 125];
   if (integrated) frame = [-28, 348, 19, 128];
   if (dorset && part === 'silencer') frame = [720, 880, -27, 27];
   if (dorset && part === 'laser') frame = [193, 325, 0, 42];

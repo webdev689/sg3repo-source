@@ -20,18 +20,22 @@ const { chromium } = require('playwright'),
     const c = await b.newContext({ viewport: { width: 960, height: 640 } }),
       p = await c.newPage();
     p.on('pageerror', (e) => console.log('ERR', e.message));
-    await p.addInitScript((f) => {
-      localStorage.rifle2 = JSON.stringify({
-        v: 9,
-        near: false,
-        skin: 3,
-        ground: 1,
-        model: 'm16',
-        fit: { sight: f, grip: 0, mag: 1, colour: 0, design: 0 },
-      });
-    }, sight);
+    await p.addInitScript(
+      (f) => {
+        localStorage.rifle2 = JSON.stringify({
+          v: 9,
+          near: false,
+          skin: 3,
+          ground: 1,
+          model: f.model,
+          fit: { sight: f.sight, grip: 0, mag: 1, colour: 0, design: 0 },
+        });
+      },
+      { sight, model: process.argv[2] || 'm16' },
+    );
     await p.goto(address + 'index.html');
     await p.waitForTimeout(300);
+    if ((await p.evaluate(() => WORKBENCH.model())) !== (process.argv[2] || 'm16')) throw Error('Wrong carbine');
     await p.evaluate(() => document.getElementById('range').scrollIntoView({ block: 'start' }));
     await p.waitForSelector('.sr-cover button', { timeout: 90000 });
     await p.locator('.sr-cover button').click();
@@ -63,7 +67,7 @@ const { chromium } = require('playwright'),
     );
     fs.writeFileSync(
       `${__dirname}/../out/rg-${sight}.json`,
-      JSON.stringify(await p.evaluate(() => Array.from(WORKBENCH.whole('aim').image.data))),
+      JSON.stringify(await p.evaluate(() => Array.from(WORKBENCH.whole('aim').image.data.subarray(0, 192 * 108 * 4)))),
     );
     await c.close();
   }

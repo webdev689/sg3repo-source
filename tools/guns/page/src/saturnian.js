@@ -1,0 +1,130 @@
+// Furrow. The emitter opens a thin jade collar around a white core. The
+// collar breaks on the second exposure. Only two grains of light escape.
+function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put }) {
+  const jade = ramp('000000 0d8068 14bc79 2cee86 68ffac b9ffd7 f3fff6 ffffff');
+  const density = [0, 144, 218, 255, 255, 255, 255, 255];
+
+  function pulse(shots, { x, y, dx, dy, size, barrel, profile = 1, ports, eye, kick = [0, 0] }, mark) {
+    if (barrel === 1) return;
+    const len = Math.hypot(dx, dy);
+    const axial = len ? held(0, 1, profile) : 0;
+    dx = len ? dx / len : 1;
+    dy = len ? dy / len : 0;
+    const along = (u, v) => [x + size * (u * dx - v * dy), y + size * (u * dy + v * dx)];
+    // Walk short, stepped edges on the native grid. The shared sprite
+    // compositor keeps the hottest band where two edges meet.
+    function line([a, b], [c, d], start, end) {
+      const n = Math.ceil(Math.max(Math.abs(c - a), Math.abs(d - b)) * 1.5) || 1;
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        mark(Math.floor(a + (c - a) * t), Math.floor(b + (d - b) * t), Math.round(start + (end - start) * t));
+      }
+    }
+    for (const { age, seed } of shots) {
+      if (age < 0 || age >= 0.1) continue;
+      const f = Math.floor(age * 50 + 1e-7);
+      if (f >= 5) continue;
+      const roll = (i) => lot(seed, i);
+      const brake = barrel === 2;
+      const flare = (0.89 + 0.22 * roll(0)) * (brake ? 0.75 : 1);
+      const peak = f ? 5 : 7;
+      if (eye >= 2) {
+        // The barrel is behind the post or below the glass. Only two small
+        // lobes of the pulse are visible at the lower lip of the sight.
+        if (f > 1) continue;
+        for (const s of [-1, 1]) {
+          // On the 2× sight the lower lip curves up on both sides.
+          const radius = y - kick[1] - CY - 1;
+          const side = (u, v) => {
+            const curve = eye === 4 ? 1 + radius - Math.sqrt(Math.max(0, radius * radius - u * u)) : 0;
+            return [x + s * u, y - curve - v];
+          };
+          const root = (eye === 2 ? 4 : eye === 3 ? 2 : 7) + f;
+          const width = (brake ? 6 : 4) + 2 * roll(s + 4);
+          const rise = (brake ? 1.5 : 2) + roll(s + 7) * 2 - f;
+          const corner = side(root + width * 0.52, rise);
+          line(side(root, 0.28), corner, peak, peak - 2);
+          line(corner, side(root + width, rise + roll(s + 11) - 1), peak - 2, 1);
+          line(side(root + 1, 0), side(root + width, 1), peak - 1, 2);
+        }
+        continue;
+      }
+      // Foreshorten the collar as the soldier turns broadside. The same
+      // projected bore places its centre, the hot face and both fragments.
+      const cross = Math.sqrt(1 - 0.94 * axial * axial);
+      const hub = axial * (f ? 0.32 : 0.24);
+      if (f < 2) {
+        const width = flare * (f ? 0.14 : 0.21);
+        const nose = axial * flare * (f ? 0.39 : 0.64);
+        const lip = along(0, 0);
+        const face = width * cross * 0.72;
+        const head = along(nose + face, 0);
+        const blink = along(hub, 0);
+        for (const s of [-1, 1]) {
+          const ridge = along(hub, s * width);
+          line(along(-face, 0), ridge, peak - 2, 3);
+          line(ridge, head, 3, 2);
+          line(blink, ridge, peak, 4);
+          line(along(0, s * width * 0.36), head, peak, 3);
+          const r = flare * (f ? 0.61 : 0.47) * (0.86 + 0.25 * roll(12 + s));
+          const c = along(hub, s * r);
+          const kink = along(hub + cross * r * 0.8, s * r * 0.59);
+          line(along(hub - cross * r * 0.51, s * r * 0.83), c, 1, peak - 2);
+          line(c, kink, peak - 2, 2);
+          if (!f) line(kink, along(hub + cross * r, s * r * 0.19), 3, 1);
+          if (brake) {
+            for (let i = 0; i < 2; i++) {
+              const gap = i ? 0.34 : 0.14;
+              const start = ports ? ports[i][s < 0 ? 0 : 1] : along(-gap * axial, 0);
+              const reach = size * (i ? 0.5 : 0.69) * (0.88 + 0.22 * roll(20 + i * 3 + s)) * (f ? 0.66 : 1);
+              const end = ports
+                ? [start[0] + s * reach, start[1] + (i ? 0.15 : -0.22) * reach]
+                : along(-(gap + 0.1) * axial, (s * reach) / size);
+              line(start, end, peak, 2);
+              line([start[0], start[1] + 1], end, peak - 2, 1);
+            }
+          }
+        }
+        line(lip, blink, peak, peak);
+        line(blink, head, peak, 3);
+      }
+      if (f === 0) continue;
+      for (const s of [-1, 1]) {
+        // Once released the flecks are independent of the receiver's kick.
+        const u = 0.3 * axial + (0.33 + 0.12 * f) * cross * roll(32 + s);
+        const v = s * (0.57 + f * 0.13) * (0.75 + roll(35 + s) * 0.42);
+        const [a, b] = along(u, v);
+        mark(Math.floor(a - kick[0]), Math.floor(b - kick[1]), 5 - f);
+      }
+    }
+  }
+
+  function furrowPixels(shots, options, pixel) {
+    spritePixels(pulse, jade, density, shots, options, pixel);
+  }
+
+  function saturnianShot(shots, { at, tip, fire, aimed, marked, kick }) {
+    if (fire === 'none') return;
+    const project = nozzle(at, kick);
+    const [x, y] = project(tip);
+    const [a, b] = project(tip + 0.8);
+    const eye = aimed ? (marked ? 4 : aimed === 1.4 ? 2 : 3) : 1;
+    const barrel = fire === 'sides' ? 2 : 0;
+    const ports = barrel ? [0.108, 0.254].map((gap) => [-1, 1].map((s) => project(tip - gap, s * 0.0285))) : null;
+    // The mounted brake moves the exit farther from the camera. Project
+    // the collar width and its span down the bore from the same exit.
+    const size = 2 * Math.abs(project(tip, 0.045)[0] - x);
+    const profile = Math.hypot(a - x, b - y) / size;
+    const view = { x, y, dx: a - x, dy: b - y, size, barrel, eye, ports, kick, profile };
+    furrowPixels(shots, view, (i, j, r, g, b, alpha) => {
+      const X = i + 0.5 - OX,
+        Y = j + 0.5 - CY;
+      const u = X - kick[0],
+        v = Y - kick[1];
+      if (X * X + Y * Y < 30 || u * u + v * v < (eye > 2 ? 100 : 30)) return;
+      if (aimed && marked && Math.abs(u) < 7) return;
+      put(i, j, [r, g, b], alpha);
+    });
+  }
+  return { furrowPixels, saturnianShot };
+}

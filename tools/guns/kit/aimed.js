@@ -6,8 +6,7 @@ const ink = require('./ink.js'),
   light = require('./shade.js'),
   straight = require('./straight.js'),
   { W } = ink,
-  H = 108,
-  N = W * H;
+  H = 108;
 const GLASS = {
   dot: { file: 'kit/parts/dot.glsl', ...require('./parts/dot.aim.js') },
   optic: { file: 'kit/parts/optic.glsl', ...require('./parts/optic.aim.js') },
@@ -42,8 +41,12 @@ const bead = ({ put }) => {
 };
 // jobs(gun, its solid, done): what bake.cjs is to draw. done(name, rows, faults) is called for each picture; the gun
 // under a sight comes apart from the sight, for it takes the player's colour.
+// A shared rail and its iron stay on the receiver in every projection.
+const sources = (gun, solid) => (gun.aim?.solid ? [gun.aim.solid, solid] : [solid]);
 const jobs = (gun, solid, P, write) =>
   Object.entries(eyes(gun)).flatMap(([id, eye]) => {
+    // Keep the reticle at 96,54 and extend the physical layers down into the recoil margin.
+    const N = W * (gun.aim?.rows || H);
     const done = (key, rows, faults) => {
       if (!gun.pistol) return write(key, rows, faults);
       // A handgun's sights sit eight rows below centre before the range crops to the mark.
@@ -142,7 +145,12 @@ const jobs = (gun, solid, P, write) =>
       });
     return [
       ...extras,
-      { src: [solid], define: { RAIL: g ? 1 : 0, MOVED: 1, AIMED: 1, CLOSE: 1 }, poses: [s], done: draw(0) },
+      {
+        src: sources(gun, solid).map(P),
+        define: { RAIL: g ? 1 : 0, MOVED: 1, AIMED: 1, CLOSE: 1 },
+        poses: [s],
+        done: draw(0),
+      },
       ...(g
         ? [
             {
@@ -155,4 +163,4 @@ const jobs = (gun, solid, P, write) =>
         : []),
     ];
   });
-module.exports = { jobs, eyes };
+module.exports = { jobs, eyes, sources };

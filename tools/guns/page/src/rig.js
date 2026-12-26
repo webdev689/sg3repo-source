@@ -62,7 +62,7 @@ function armoryRig(state) {
     const body = join(layers);
     // Keep the collimated sight picture clear through the modeled aperture.
     // The opaque housing still occludes hardware below it by depth.
-    if (thermal() && id !== 'iron') {
+    if ((thermal() || foundry() === 'Saturnian') && id !== 'iron') {
       const glass = layers.at(-1);
       for (let i = 0; i < 192 * 108; i++)
         if (glass.k[i] === LENS && glass.z[i] > 0 && body.z[i] > glass.z[i]) {
@@ -188,7 +188,7 @@ function armoryRig(state) {
   function whole(name) {
     if (name === 'aim') {
       const { body, at } = sighted();
-      return layers(body, sidearm() ? bracedHands(at, at.offset) : null, at, 108);
+      return layers(body, sidearm() ? bracedHands(at, at.offset) : null, at, gun().aimRows || 108);
     }
     const body = join([...chosen(), KIT.mag[fit.mag].part].map((n) => pic('parts', n)));
     const h = sidearm() ? bracedHands(rest()) : handAt(own(), rest(), holdsOf(gun())[held()].size, 0, undefined, 0, 1);
@@ -212,7 +212,11 @@ function armoryRig(state) {
   // A picture of a move: the gun as it stands in it, its magazine wherever that is, and the hand.
   function moved(all, [pose, mag, place, , vent]) {
     // End on the actual idle composite, including its hand shadow and edge cleanup.
-    if ((pose === 'home' && (hasVents() || sidearm())) || (pose === 'rest' && gun().pump)) return whole('ready');
+    if (
+      (pose === 'home' && (hasVents() || sidearm())) ||
+      (pose === 'rest' && (gun().pump || foundry() === 'Saturnian'))
+    )
+      return whole('ready');
     const s = all.stands[pose],
       size = holdsOf(gun())[held()].size || 1,
       parts = chosen().map((n) => all.part(n, pose)),
@@ -249,7 +253,7 @@ function armoryRig(state) {
   // How a light falls on a picture: `lamp`, from above, or `fire`, at the muzzle.
   const TALLY = [-0.03, 0.05, 0.95],
     glow = (l, which) => {
-      const photonic = which === 'fire' && hasVents();
+      const photonic = which === 'fire' && (foundry() === 'Saturnian' ? 'jade' : hasVents());
       const tip = photonic && gun().tips[KIT.barrel[fit.barrel].name];
       const light = l.at.T.map((v, i) => v + (photonic ? l.at.R[i][2] * tip : TALLY[i]));
       const d = lit(l.image.data, l.body, l.hand, light, which, 192, l.rows, photonic);
@@ -350,7 +354,7 @@ function armoryRig(state) {
           continue;
         }
         ctx.drawImage(gun, dx, dy);
-        if (!quiet && light && (!claret || !CALM)) {
+        if (!quiet && light && (!(claret || foundry() === 'Saturnian') || !CALM)) {
           ctx.globalAlpha = light;
           ctx.drawImage(fire, dx, dy);
           ctx.globalAlpha = 1;
@@ -371,16 +375,18 @@ function armoryRig(state) {
   const reel = () => {
     const moves = gun().moving,
       entries = moves?.reload || RELOAD;
-    if (heavy() || rifle() || shotgun() || gun().name === 'Carmine') {
+    const cell = foundry() === 'Saturnian';
+    if (cell || heavy() || rifle() || shotgun() || gun().name === 'Carmine') {
       // The range subtracts floating point milliseconds one hold at a time.
       // Bias the interior cuts 10 microseconds early so subtraction cannot
       // keep an old frame on the clock boundary. The final hold absorbs it.
-      const count = Math.round(stats().reload * 15);
-      const cut = (i) => (i === count ? 1000 * stats().reload : (i * 1000) / 15 - (i > 0 ? 0.01 : 0));
+      const seconds = stats().reload * (cell && fit.mag === 2 ? 0.75 : 1);
+      const count = Math.round(seconds * 15);
+      const cut = (i) => (i === count ? 1000 * seconds : (i * 1000) / 15 - (i > 0 ? 0.01 : 0));
       return Array.from({ length: count }, (_, i) => {
         // Preserve the short draw before the first purge on the 23-frame cycle.
         const k = rifle() && count === 23 && i === 5 ? 6 : Math.round((i * (entries.length - 1)) / (count - 1));
-        return [...entries[k].slice(0, 3), cut(i + 1) - cut(i), moves.vents[k]];
+        return [...entries[k].slice(0, 3), cut(i + 1) - cut(i), moves.vents?.[k]];
       });
     }
     return entries.map(([p, m, h, t], i) => [
@@ -402,7 +408,15 @@ function armoryRig(state) {
     });
   const SILL = [60, 74, 89, 94],
     sill = () =>
-      scope() ? [54 + scope().glass[1], 74, 89] : sidearm() ? [72, 74, 89, 94] : rifle() ? [60, 74, 89, 91] : SILL,
+      foundry() === 'Saturnian'
+        ? [60, 74, 83]
+        : scope()
+          ? [54 + scope().glass[1], 74, 89]
+          : sidearm()
+            ? [72, 74, 89, 94]
+            : rifle()
+              ? [60, 74, 89, 91]
+              : SILL,
     fired = (aim) => {
       const b = KIT.barrel[fit.barrel],
         tip = gun().tips[b.name],

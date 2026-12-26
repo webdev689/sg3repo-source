@@ -10,7 +10,18 @@ const { chromium } = require('playwright'),
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
   let bad = 0;
-  for (const g of ['m16', 'test', 'barrage', 'longwatch', 'breacher', 'claret', 'sanguine', 'rouge', 'insurgent']) {
+  for (const g of [
+    'm16',
+    'test',
+    'barrage',
+    'longwatch',
+    'breacher',
+    'claret',
+    'sanguine',
+    'rouge',
+    'insurgent',
+    'furrow',
+  ]) {
     const c = await b.newContext(),
       p = await c.newPage();
     p.on('pageerror', (e) => {

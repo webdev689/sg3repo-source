@@ -52,7 +52,7 @@
         return [shine(l, picture(d)), picture(d, glow(l, 'lamp'))];
       },
       fire = [r, a].map((l) =>
-        CALM && ['sanguine', 'claret', 'rouge', 'insurgent', 'carmine'].includes(WORKBENCH.model())
+        CALM && ['furrow', 'sanguine', 'claret', 'rouge', 'insurgent', 'carmine'].includes(WORKBENCH.model())
           ? picture(l)
           : picture(l, glow(l, 'fire')),
       ),

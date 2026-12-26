@@ -4,6 +4,7 @@ const fs = require('node:fs'),
   path = require('node:path');
 const { bake, sample, png } = require('./inspect.cjs');
 const { surfaces, assemble, project, rim } = require('./kit/icon-bake.cjs');
+const { sources } = require('./kit/aimed.js');
 const mags = require('./kit/mags.js');
 const here = (...parts) => path.join(__dirname, ...parts);
 const read = (file) => fs.readFileSync(here(file), 'utf8');
@@ -60,7 +61,8 @@ async function capture(id) {
   const dir = 'guns/' + id + '/',
     gun = require(here(dir, 'gun.js'));
   const rifle = ['m16', 'longwatch', 'barrage'].includes(id);
-  const detail = gun.thermal ? undefined : rifle ? rifleTrim : dorsetTrim;
+  const detail =
+    maker(id) === 'Saturnian' ? (grid) => rim(grid, true) : gun.thermal ? undefined : rifle ? rifleTrim : dorsetTrim;
   const base =
     id === 'sanguine'
       ? [0.3, 0.06, 490]
@@ -90,7 +92,7 @@ async function capture(id) {
       ...Object.entries(defines).map(([k, v]) => '#define ' + k + ' ' + v),
       read('kit/solid.glsl'),
       ...(defines.RIFLE_PROFILE ? [read('kit/parts/rifle-grip.glsl')] : []),
-      read(file),
+      ...(file === dir + 'solid.glsl' ? sources(gun, file) : [file]).map(read),
     ].join('\n');
     const [x, y, z] = mount;
     const o = { ...pose, label: id + ' / ' + key, T: [-center + z, offset + y, -x] };
@@ -105,7 +107,7 @@ async function capture(id) {
   for (const rail of gun.pistol ? [0] : [0, 1]) {
     const key = rail ? 'rail' : 'iron';
     const defines = { RAIL: rail, MOVED: 1 };
-    if (rifle) defines.RIFLE_PROFILE = 1;
+    if (rifle || id === 'furrow') defines.RIFLE_PROFILE = 1;
     await layer(key, dir + 'solid.glsl', defines);
     if (id === 'longwatch') await layer(key + '-bare', dir + 'solid.glsl', { ...defines, FITTED_MUZZLE: 1 });
   }

@@ -219,6 +219,12 @@ const LIGHT = [
   [214, 170, 255],
   [250, 240, 255],
 ]; // from the glow about it to its heart
+const JADE_BEAM = [
+  [9, 120, 80],
+  [25, 196, 113],
+  [89, 247, 163],
+  [222, 255, 238],
+];
 const RUBY_BEAM = [
   [168, 8, 27],
   [240, 23, 41],
@@ -226,7 +232,7 @@ const RUBY_BEAM = [
   [255, 220, 179],
 ];
 function beam(px, { body, hand, at, rows, coat }, lens, step) {
-  const light = coat?.optics === CLARET_GLASS ? RUBY_BEAM : LIGHT;
+  const light = coat?.optics === SATURNIAN_GLASS ? JADE_BEAM : coat?.optics === CLARET_GLASS ? RUBY_BEAM : LIGHT;
   const from = at.R.map((r, i) => V.dot(r, lens) + at.T[i]),
     way = at.R.map((r) => r[2]);
   if (from[2] < 0.05) return;
