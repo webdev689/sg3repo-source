@@ -2,6 +2,7 @@
 // lightning. What is drawn of them, and what is heard, both go by this.
 import type { Point } from '../render/g.ts';
 import { sm, tau } from '../field/kit.ts';
+import { random, type XZ } from './land.ts';
 
 /** The way the wind blows, a metre of it. */
 export function windAt(seed: number): { x: number; z: number } {
@@ -33,5 +34,16 @@ export const sheetLight = (seed: number, time: number) => flash(seed, time).ligh
 export function flash(seed: number, time: number) {
   const period = 18.5 + (seed % 11) * 0.89;
   const t = time + (seed % 107) * 0.37;
-  return { light: 1 - sm(Math.abs((t % period) - period / 2) / 0.62), count: Math.floor(t / period) };
+  const since = (t % period) - period / 2;
+  return { light: 1 - sm(Math.abs(since) / 0.62), count: Math.floor(t / period), since };
+}
+
+/** The start of a visible bolt above the observer's patch of land. Thunder comes from this same point.
+ *  The renderer continues this random sequence when drawing the forks. */
+export function boltAt(seed: number, count: number, eye: XZ) {
+  const next = random(count * 7919 + seed),
+    near = (at: number) => Math.round(at / 400) * 400,
+    heading = next() * tau,
+    out = 230 + 170 * next();
+  return { x: near(eye.x) + Math.cos(heading) * out, z: near(eye.z) + Math.sin(heading) * out, height: 240, next };
 }

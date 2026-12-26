@@ -366,10 +366,11 @@ personal fire and their own support strikes. Service points follow the existing 
   track, and the area's comes back after it. Losing the room or the music leaves the other playing.
   The opening's film plays The fifth light, from the opening's own pack. The opening and descent keep their picture
   clocks.
-  The Iron Vow plays the vessel's own theme, `music/vessel`, made as the game is deployed
-  ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). The finale's seven pieces are made the same
-  way ([[The Intro's Finale]]). A cue comes in where its `starts` on the sheet says; one without it keeps the place in
-  the bar of the music before it.
+  The Iron Vow plays *The Long Watch* (`music/vessel`), a 36-bar loop at 75 BPM. The bridge hum drops 5.5 dB
+  during this cue. The return scan starts loading the theme. A successful mission brings it in after 12 bars and a
+  loss after 25. Boarding for the first time or leaving a mission without a result starts it at the beginning.
+  The eight finished pieces come from the same pack ([[The Intro's Finale]]). The original arrangements remain
+  available for comparison ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]).
   The flight over Raum is the owner's pick of ChatGPT's change
   ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]):
   its room is the studio's 25.6-second outdoor recording, through a 620 Hz low-pass filter that takes out its

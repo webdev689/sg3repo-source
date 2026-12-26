@@ -67,11 +67,16 @@ script, its road and its films belong to the intro.
 - **The films aboard** share one clock (`vesselClock.ts`) and one file of shots and moves (`vesselFilm.ts`). Each form
   opens on the picture that the film before it ended on. A file without `intro` sees Boarding and Meeting only.
 - **Every film's sounds** are in one table on its own clock (`filmSound.ts`), which `game/heldTrack.ts` follows.
-- **The music** is a piece for each part, composed by code as the game is deployed (`tools/stargrim/derive_finale.py`,
-  on the instruments of `scoreKit.cjs.in`). On the sound sheet a cue's `starts` says whether it comes in on a beat or a
-  bar of the music before it, or with its film's first frame; a film's piece that loads late joins the picture where it
-  has got to. `AudioBank` readies the pieces that come next, and lets go of the ones behind. The Axis's has no tune and
+- **The music** comes from the seven finished recordings in `score-r5/finale`. The original arrangements remain
+  playable through `tools/stargrim/derive_finale.py`. The Axis strike reaches the listener at the speed of sound.
+  Its second impact lands when the wave hits the ring. Both follow the film clock even when the music is off.
+  On the sound sheet, `starts` selects a beat, a bar or the film's first frame. A late cue joins the picture in
+  progress. `AudioBank` readies the pieces that come next, and lets go of the ones behind. The Axis's has no tune and
   no beat, and the dead's is men humming and one cello ([[The Axis Is Cold, and the Dead Are Mourned by Voices]]).
+  The Panther's drive and chase share the same horn and cello phrase across the cut at 13 seconds. A shot waits for
+  the incoming music to finish rising before it lifts the drums. The music of the Foundries starts with the picture.
+  The brass, horn, piano and voices enter with the four marks above the table. It plays on through the pledge.
+  The deck keeps the Foundries ready during creation and the pledge keeps the deck theme for the next orders.
 - **What the page asks of the ring** is the stage's `transmat`: `cut` in the yard, where it brings things and takes
   nobody.
 - **The rules speak every line** from the cut ring on, so a caption and its beat cannot part.

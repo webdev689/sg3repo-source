@@ -23,6 +23,8 @@ export interface Note {
   readonly pan: number;
   /** How much it grows as it is held. */
   readonly swell: number;
+  /** Semitones to the previous pitch in a connected line. */
+  readonly fromPitch?: number;
 }
 
 /** Bars in a part, which is what is played at a time, and parts in a phrase. */
@@ -78,6 +80,19 @@ function sayer(theme: Theme, index: number): Phrase['says'] {
   const turn = chanceFor(theme, Math.floor((index - 1) / order.length), 'order')();
   return order[(index - 1 + Math.floor(turn * 3) * 2) % order.length]!;
 }
+// The first eight bars are how we recognise the ground. The tonic, pace, scale and tune still belong
+// to the planet, and the following phrases take the mission's progressions. Each step is valid in both
+// scales of that ground, including a true fifth over the bass.
+const OPENING: Readonly<Record<Theme['ground'], readonly number[]>> = {
+  spore: [0, 0, 3, 3, 6, 3, 0, 0],
+  frost: [0, 0, 2, 2, 3, 3, 0, 0],
+  cinder: [0, 0, 5, 5, 3, 5, 0, 0],
+  ocean: [0, 0, 1, 1, 4, 1, 0, 0],
+  desert: [0, 0, 1, 0, 3, 3, 1, 0],
+  crystal: [0, 0, 5, 5, 4, 4, 5, 0],
+  storm: [0, 0, 3, 5, 4, 5, 4, 0],
+};
+
 /** The phrase `index` of a mission's music, `seed` telling one mission on the planet from another. */
 export function phraseOf(theme: Theme, seed: number, index: number): Phrase {
   const own = { ...theme, seed: (theme.seed ^ seed) >>> 0 },
@@ -90,11 +105,12 @@ export function phraseOf(theme: Theme, seed: number, index: number): Phrase {
     second = moves[(from + index + 1 + Math.floor(chance() * (moves.length - 2))) % moves.length]!,
     // Some hold each chord for two bars, which breathes; some move every bar.
     slow = index % 3 !== 1,
-    roots = slow ? first.flatMap((root) => [root, root]) : [...first, ...second],
+    roots = !index ? OPENING[theme.ground] : slow ? first.flatMap((root) => [root, root]) : [...first, ...second],
     colour = pick(chance, [6, 6, 1, 7]);
   const says = sayer(own, index);
   return {
-    chords: roots.map((root) => chordOn(theme, root, colour)),
+    // Two-bar holds end as open triads, leaving the colour to the moving line.
+    chords: roots.map((root, bar) => chordOn(theme, root, bar >= 6 ? 7 : colour)),
     says,
     tune: says === 'reply' ? theme.answer : theme.tune,
     climbs: pick(chance, [1, 1, 2, -1]),
@@ -124,43 +140,102 @@ export const kept = (player: Player, note: number): number => {
 
 /** A line of a tune: each note's beat, length and step. */
 export type Line = readonly { readonly at: number; readonly beats: number; readonly step: number }[];
-/** Eight bars of tune as a sentence is made: said, said again a little higher, pressed on in pieces, and closed. */
+/** Four two-bar phrases. Negative lengths are breaths. The planet supplies the first call and the note
+ *  it turns on. The family shapes the reply, the high point and the descent. */
+type Word = readonly [step: number, length: number];
+type Verse = readonly (readonly Word[])[];
+// prettier-ignore
+function verse(theme: Theme, { steps }: Tune, climbs: number): Verse {
+  const [start, leap, turn] = steps as readonly [number, number, number, ...number[]],
+    crest = 6 + climbs,
+    echo = steps[3]!,
+    low = steps[4]!,
+    rest = 0;
+  switch (theme.ground) {
+    case 'spore':
+      return [
+        [[start, 2], [leap, 2/3], [turn, 4/3], [3, 2], [2, 4/3]],
+        [[rest,-2/3], [4, 2], [echo, 2/3], [low, 2/3], [1, 3]],
+        [[2, 4/3], [4, 2/3], [crest, 2], [7, 2], [5, 4/3]],
+        [[4, 2], [2, 4/3], [1, 2/3], [0, 3]],
+      ];
+    case 'frost':
+      return [
+        [[start, 2.5], [leap, 1], [turn, 0.5], [2, 2.5]],
+        [[rest,-1], [4, 1.5], [3, 0.5], [echo, 1], [0, 3]],
+        [[4, 2.5], [crest, 1.5], [6, 2], [4, 1.5]],
+        [[rest,-0.5], [2, 1], [4, 1.5], [1, 1], [0, 3.5]],
+      ];
+    case 'cinder':
+      return [
+        [[rest,-0.5], [start, 1], [leap, 2.5], [turn, 1], [4, 2]],
+        [[3, 3], [low, 0.5], [0, 0.5], [echo, 2.5]],
+        [[rest,-0.5], [4, 1], [crest, 2.5], [6, 1], [4, 2]],
+        [[2, 3], [1, 1], [0, 3.5]],
+      ];
+    case 'ocean':
+      return [
+        [[start, 8/3], [leap, 2/3], [turn, 2/3], [2, 3]],
+        [[echo, 4/3], [4, 2], [3, 2/3], [1, 8/3]],
+        [[rest,-2/3], [4, 2], [crest, 4/3], [5, 8/3], [4, 2/3]],
+        [[3, 4/3], [2, 2], [1, 2/3], [0, 3]],
+      ];
+    case 'desert':
+      return [
+        [[start, 3], [leap, 0.75], [turn, 0.25], [1, 1.5], [0, 1]],
+        [[rest,-1], [echo, 1], [3, 2], [low, 0.5], [2, 2.5]],
+        [[4, 3], [crest, 0.75], [5, 0.25], [4, 2.5]],
+        [[rest,-1], [3, 1], [1, 2], [0, 3]],
+      ];
+    case 'crystal':
+      return [
+        [[rest,-2/3], [start, 4/3], [leap, 2], [turn, 2/3], [2, 2]],
+        [[4, 2], [echo, 2], [low, 8/3]],
+        [[rest,-2/3], [4, 4/3], [crest, 2], [5, 2/3], [4, 2]],
+        [[2, 2], [1, 2], [0, 3]],
+      ];
+    case 'storm':
+      return [
+        [[start, 1.5], [leap, 2.5], [turn, 1.5], [4, 0.5], [2, 1.5]],
+        [[rest,-0.5], [3, 1.5], [4, 1.5], [low, 0.5], [echo, 2]],
+        [[4, 1.5], [crest, 2.5], [5, 1.5], [4, 0.5], [3, 1]],
+        [[4, 1.5], [2, 2], [1, 0.5], [0, 3]],
+      ];
+  }
+}
+
+/** Keep passing notes short. A held note follows the chord, tied to the next where the harmony permits. */
 export function sentence(theme: Theme, { chords, tune, climbs }: Pick<Phrase, 'chords' | 'tune' | 'climbs'>): Line {
   const line: { at: number; beats: number; step: number }[] = [];
-  const say = (from: number, steps: readonly number[], beats: readonly number[], up: number) => {
-    let beat = from;
-    for (const [i, step] of steps.entries()) {
-      const lasts = beats[i]!,
-        // A note held over a bar line belongs to the bar that hears most of it.
-        chord = chords[Math.min(chords.length - 1, Math.floor((beat + lasts / 2) / 4 + 1e-6))]!,
-        made = step + up,
-        // What is leant on, or held, belongs to the chord; what passes by only to the scale, if it is gone soon or
-        // does not rub against the chord from a half step over it.
-        rubs = lasts >= 1 && triad(chord.root).some((each) => apart(theme, each, made) === 1),
-        leant = Math.abs(beat % 2) < 1e-6 || lasts >= 1.5 || rubs;
-      line.push({ at: beat, beats: lasts, step: leant ? onto(chord, made) : made });
-      beat += lasts;
+  for (const [index, words] of verse(theme, tune, climbs).entries()) {
+    let beat = 8 * index;
+    for (const [degree, length] of words) {
+      const start = beat;
+      beat += Math.abs(length);
+      if (length < 0) continue;
+      // Break a held note at a change of harmony only if it no longer fits. A tied common tone is
+      // more convincing than a second attack, especially at the top of the call.
+      let onset = start;
+      while (onset < beat - 1e-6) {
+        const bar = Math.floor((onset + 1e-6) / 4),
+          chord = chords[bar]!,
+          end = Math.min(beat, 4 * bar + 4),
+          rubs = chord.notes.some((each) => [1, 11].includes(apart(theme, each, degree))),
+          last = line.at(-1),
+          step =
+            onset > start && last && inChord(chord, last.step)
+              ? last.step
+              : length > 1 || (length > 0.6 && rubs)
+                ? onto(chord, degree)
+                : degree;
+        if (last && last.step === step && Math.abs(last.at + last.beats - onset) < 1e-5 && end - last.at < 5)
+          last.beats = end - last.at;
+        else line.push({ at: onset, beats: end - onset, step });
+        onset = end;
+      }
     }
-  };
-  const [opening, rhythm] = [tune.steps.slice(0, 3), tune.beats.slice(0, 3)];
-  say(0, tune.steps, tune.beats, 0);
-  say(8, tune.steps, tune.beats, climbs);
-  say(16, opening, rhythm, climbs + 1);
-  say(20, opening, rhythm, climbs + 2);
-  say(24, [tune.steps[1]!, tune.steps[2]!, 1], [2, 1, 1], 0);
-  // It closes on the chord it has come to, and leaves the rest of the bar open.
-  const home = onto(chords[7]!, 0);
-  line.push({ at: 28, beats: 3, step: home });
-  // A leap is a seventh at the most, and what is said again within a bar is held instead.
-  const sung: { at: number; beats: number; step: number }[] = [];
-  for (const note of line) {
-    const before = sung.at(-1),
-      leap = before ? note.step - before.step : 0,
-      step = Math.abs(leap) > 6 ? note.step - 7 * Math.sign(leap) : note.step;
-    if (before?.step === step && note.at % 4 > 1e-6) before.beats += note.beats;
-    else sung.push({ ...note, step });
   }
-  return sung;
+  return line;
 }
 
 /** A second voice for the tune `line`: it holds notes of the chord under it, moves as little as it can, and walks where
@@ -190,33 +265,87 @@ export function under({ chords }: Pick<Phrase, 'chords'>, line: Line): Line {
   });
 }
 
-/** Four voices for each chord, each moving as little as it can from the chord before. */
+/** Keep the answer under the tune even after the players take their octaves. Find one octave for a whole line,
+ *  including the turn where the tune changes hands. A cello may need the basses beneath it, a flute the strings. */
+export function duet(
+  theme: Theme,
+  line: Line,
+  answer: Line,
+  first: Player,
+  second: Player,
+  others: readonly Player[],
+): { firstMove: number; secondMove: number; player: Player; answerMove: number } {
+  const pitches = (notes: Line) => notes.map(({ step }) => noteAt(theme, step)),
+    opening = pitches(line.filter(({ at }) => at < 16)),
+    ending = pitches(line.filter(({ at }) => at >= 16)),
+    lower = pitches(answer);
+  // A player favours the middle of their reach. Going far outside it costs more than giving another the line.
+  const cost = (player: Player, notes: number[], move: number) => {
+    const [low, high] = REACH[player],
+      middle = (low + high) / 2;
+    let sum = 0;
+    for (const pitch of notes) {
+      const note = pitch + move;
+      sum += 0.08 * (note - middle) ** 2 + 2 * Math.max(0, low - note, note - high) ** 2;
+    }
+    return sum / notes.length;
+  };
+  let best = Infinity,
+    pair = { firstMove: 0, secondMove: 0, player: others[0]!, answerMove: 0 };
+  for (const firstMove of [-24, -12, 0, 12])
+    for (const secondMove of first === second ? [firstMove] : [-24, -12, 0, 12]) {
+      const lead = cost(first, opening, firstMove) + cost(second, ending, secondMove);
+      if (lead >= best) continue;
+      // The two lines are already separated in scale steps. Keep that interval or widen it by an octave.
+      const together = Math.min(firstMove, secondMove);
+      for (const answerMove of [together, together - 12])
+        for (const [index, player] of others.entries()) {
+          const gap = (firstMove + secondMove - 2 * answerMove) / 12,
+            total = lead + cost(player, lower, answerMove) + 1.6 * index + 1.5 * gap;
+          if (total < best) {
+            best = total;
+            pair = { firstMove, secondMove, player, answerMove };
+          }
+        }
+    }
+  return pair;
+}
+
+/** Four voices for each chord. Choose the whole voicing together. Placing the third voice too high used to leave
+ *  the fourth with no pitch, including when another instrument was meant to play that note. */
 export function voiced(theme: Theme, chords: readonly Chord[], low: number, high: number): number[][] {
-  let last: number[] = [];
+  let last = [low + 3, low + 10, low + 15, low + 20];
   return chords.map((chord) => {
     const open: number[] = [];
     for (let step = chord.root - 14; step < chord.root + 21; step++) {
       const note = noteAt(theme, step);
       if (note >= low && note <= high && chord.notes.some((each) => (step - each) % 7 === 0)) open.push(note);
     }
-    const want = last.length ? last : [low + 3, low + 10, low + 15, low + 20],
-      made: number[] = [];
-    for (const [voice, was] of want.entries()) {
-      const under = made.at(-1) ?? -Infinity,
-        // Low notes stand a fourth apart at least, or they growl.
-        gap = under < 55 ? 5 : 2,
-        fits = open.filter((note) => note >= under + gap);
-      if (!fits.length) continue;
-      // The first voice of all may take any note; those above it look for one the chord still lacks.
-      const lacks = (note: number) => (made.some((each) => (each - note) % 12 === 0) ? 3.5 : 0);
-      made.push(
-        fits.reduce((best, note) => {
-          const cost = (each: number) => Math.abs(each - was) + lacks(each) + (voice === 0 ? 0 : 0.01 * each);
-          return cost(note) < cost(best) ? note : best;
-        }),
-      );
-    }
-    last = made.length === want.length ? made : last.length ? last : made;
-    return made;
+    const colours = new Set(open.map((note) => note % 12)).size,
+      held: number[] = [];
+    let best = Infinity,
+      chosen: number[] = [];
+    const tryNext = (start: number, cost: number, distinct: number) => {
+      if (cost >= best || distinct + 4 - held.length < colours) return;
+      if (held.length === 4) {
+        best = cost;
+        chosen = held.slice();
+        return;
+      }
+      const below = held.at(-1) ?? -Infinity;
+      for (let i = start; i <= open.length - (4 - held.length); i++) {
+        const note = open[i]!;
+        if (note - below < (below < 55 ? 5 : 2)) continue;
+        const fresh = !held.some((each) => (each - note) % 12 === 0),
+          move = note - last[held.length]!;
+        held.push(note);
+        tryNext(i + 1, cost + move * move, distinct + Number(fresh));
+        held.pop();
+      }
+    };
+    tryNext(0, 0, 0);
+    if (!chosen.length) throw new Error('No room for four voices in the chord');
+    last = chosen;
+    return chosen;
   });
 }

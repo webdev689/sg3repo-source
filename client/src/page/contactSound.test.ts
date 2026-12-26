@@ -181,7 +181,11 @@ test('cold contacts resolve once, preserve yaw on replay, respect pause and vani
   );
   // The piece, its room, the two ahead, and the owner's picks for the sheet's sounds.
   const everyones = Object.entries(SOUNDS).filter(([name]) => !STRIKE_SOUNDS.has(name));
-  const sheet = new Set(everyones.flatMap(([, sound]) => takesOf(sound).map((take) => 'freesound/' + take)));
+  const sheet = new Set(
+    everyones.flatMap(([, sound]) =>
+      takesOf(sound).map((take) => (Object.hasOwn(ART, take) ? take : 'freesound/' + take)),
+    ),
+  );
   const picks = files.filter((file) => sheet.has(file));
   assert.equal(score.state().decoded, 4 + new Set(picks).size);
   host.hidden(true);

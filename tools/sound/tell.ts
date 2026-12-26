@@ -12,6 +12,7 @@ import {
   SHELLS,
 } from '../../client/src/mission/ordnance/clock.ts';
 import { AirTrack } from '../../client/src/game/airTrack.ts';
+import { EarTrack } from '../../client/src/game/earTrack.ts';
 import { HeldTrack } from '../../client/src/game/heldTrack.ts';
 import { PantherTrack } from '../../client/src/game/pantherTrack.ts';
 import { StrikeTrack } from '../../client/src/game/strikeTrack.ts';
@@ -226,11 +227,14 @@ function visited(planet: PlanetMusic, seconds: number): [number, Said][] {
     air = new AirTrack();
   let t = 0;
   const say = (command: ScoreCommand) => said.push([t, command as Said]),
-    held = new HeldTrack(say);
+    held = new HeldTrack(say),
+    ear = new EarTrack((ear) => say({ kind: 'ear', ear }));
   for (let tick = 0; (t = tick / 15) < seconds; tick++) {
     const run = { t, dead: false, paused: false, p: { x: 3 * t, z: 0, yaw: 0 } as MissionState['p'], world };
+    // The listener follows the walk just as it does in SoundTracks, so distant calls stay at their source.
+    air.follow(run, say, () => ear.open(run));
     held.follow({ ...run, step: 'operation', age: t, host: [] });
-    air.follow(run, say, () => undefined);
+    ear.follow(run);
   }
   return said;
 }

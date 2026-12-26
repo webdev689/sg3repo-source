@@ -14,28 +14,31 @@ function elegy() {
   begin(0.8, 14, 0xe1ea);
   hold('sub', 0, 18.4, 'd1', 0.1265);
   hold('sub', 32, 44, 'd1', 0.165);
-  for (const [at, each, level] of [[0.5, 2.3, 0.14], [9.5, 2.15, 0.17]])
+  // Hold back under the seven names. Answer them after the camera clears the bow.
+  for (const [at, each, level] of [[0.5, 2.3, 0.123], [9.6, 2.04, 0.155]])
     for (const [k, chord] of ['f3 d3 d2', 'e3 c3 c2', 'd3 bb2 bb1', 'c3 a2 a1'].entries()) {
       const [from, [top, middle, low]] = [at + k * each, chord.split(' ')];
-      hold('men', from, from + each * 1.12, top, level, -0.25, 0.7);
-      hold('men', from + 0.1, from + each * 1.12, middle, level * 0.95, 0.3, 0.7);
-      hold('bass', from, from + each * 1.1, low, level * 1.25, 0, 0.6);
+      const length = k === 3 ? 0.83 : 0.94;
+      hold('men', from, from + each * length, top, level, -0.25, k === 3 ? -0.45 : 0.44);
+      hold('men', from + 0.16, from + each * (length + 0.05), middle, level * 0.92, 0.3, 0.38);
+      hold('bass', from, from + each * length, low, level * 1.08, 0, 0.56);
     }
-  let at = 19.4;
-  for (const [name, seconds] of [['f3', 2.6], ['e3', 1.4], ['d3', 3.4], ['', 1.2], ['c3', 2.2], ['a2', 3.6]]) {
-    if (name) hold('alone', at, at + seconds * 0.98, name, 0.17, -0.1, 0.7);
-    at += seconds;
-  }
-  hold('bass', 20, 33, 'd2', 0.08, 0.2, 0.4);
-  hold('men', 32.4, 38, 'd3', 0.13, -0.3, 1.7);
-  hold('men', 32.8, 38, 'a2', 0.14, 0.3, 1.7);
-  hold('men', 37.6, 43.6, 'd3', 0.18, -0.3, 1.7);
-  hold('men', 37.8, 43.6, 'a2', 0.18, 0.3, 1.7);
-  hold('men', 38, 43.6, 'f3', 0.12, 0, 1.7);
-  hold('bass', 32.4, 43.6, 'd2', 0.22, 0, 1.6);
-  hit('war', 0.26, 0, [on(0.6), 0.6], [on(9.5), 0.7], [on(39.2), 1]);
-  add('air', 0, 0, on(16), 0.04, 0.25);
-  add('air', on(16), 0, on(18), 0.045, -0.2);
+  // One bow on the deck. Set the entries between the report and the reply, then
+  // leave the break in Venn's voice exposed. The last note almost slips away.
+  hold('alone', 18.35, 20.38, 'f3', 0.181, -0.09, -0.32);
+  hold('alone', 21.83, 23.28, 'e3', 0.194, -0.09, 0.76);
+  hold('alone', 23.36, 25.78, 'd3', 0.166, -0.09, -0.65);
+  hold('alone', 27.02, 28.77, 'c3', 0.184, -0.09, 0.44);
+  hold('alone', 28.84, 32.59, 'a2', 0.173, -0.09, -0.82);
+  hold('bass', 21.75, 32.6, 'd2', 0.064, 0.2, 0.38);
+  // One open fifth as the recruit speaks. The third only enters as the light
+  // reaches the commander's face. Let it fall rather than hit the spoken name.
+  hold('men', 32.6, 37.55, 'd3', 0.115, -0.3, 1.1);
+  hold('men', 33.4, 38.3, 'a2', 0.114, 0.3, 1.1);
+  hold('men', 37.25, 43.25, 'd3', 0.166, -0.3, -0.15);
+  hold('men', 38, 43.3, 'a2', 0.152, 0.3, -0.36);
+  hold('men', 38.32, 43.5, 'f3', 0.119, 0, -0.22);
+  hold('bass', 35.9, 43.4, 'd2', 0.156, 0, 0.64);
 }
 
 /** The Foundries, talked over: a colour for each as the commander comes to them, over a pulse that waits. */
@@ -58,36 +61,34 @@ function terms() {
   for (const [bar, chord] of chords.entries()) {
     const [beat, swell] = [4 * bar, [0.7, 0.75, 0.75, 0.85, 0.95, 0.85, 1, 1, 0.9, 0.95, 1, 0.9][bar]];
     bed(beat, chord, swell);
-    drive(beat, chord, bar % 2 ? 'a..b..c.' : 'a..b..d.', 0.5, 0.85 * swell);
-    hit('kick', 0.22 * swell, 0, beat, [beat + 0.5, 0.5]);
+    // Thin out the accompaniment as each insignia lights. No repeated upper
+    // piano or percussion underneath the Syndicate's quick figure.
+    if (bar < 3 || bar >= 7) drive(beat, chord, bar % 2 ? 'a..b..c.' : 'a..b..d.', 0.5, 0.76 * swell);
+    if (bar >= 3 && bar < 7) continue;
+    if (bar % 2 === 0) hit('kick', 0.18 * swell, 0, beat, [beat + 0.5, 0.43]);
     for (const [offset, voice] of [[1, 2], [2.5, 4]])
       add('piano', beat + offset, chord[voice] + 12, 1.6, 0.1 * between(0.8, 1.1), 0.4);
   }
   line('piano', 0, 'd4:1.5 a4:1.5 g4 | f4:3 -', 0.24, -0.15, 1.7);
   line('cello', 8, 'c4:1.5 a3:.5 f3:2', 0.17, -0.2, 0.96, 0.7);
-  // Dorset: low brass and a snare. Crimson: the war drum and the horns.
-  line('brass', 12, 'g2/d3:1.5 bb2:.5 d3:2', 0.19, 0.1, 0.9, 0.5);
-  hit('march', 0.12, 0.22, 12, [12.75, 0.5], 13, [14, 0.8], [14.75, 0.5], 15);
-  line('horn', 16, 'd4:1.5 e4:.5 a4:2', 0.24, 0.14, 0.94, 0.6);
-  hit('war', 0.36, -0.06, 16, [17.5, 0.6], 18, [19.5, 0.5]);
-  // The Syndicate: quick, bright and even, as coin is counted.
-  line('piano', 20, 'f5:.25 c5:.25 bb4:.25 f5:.25 c5:.25 bb4:.25 f5:.25 c5:.25 g5:.5 f5:.5 c5:1', 0.15, 0.3, 2.4);
-  hit('pin', 0.06, -0.25, ...Array.from({ length: 12 }, (_, k) => [20 + k / 4, k % 4 ? 0.5 : 1]));
-  // The Collective: voices and a flute, in the major.
-  line('breath', 21.5, 'a4:1 c5 d5:.5 | c5:1.5 a4:.5 f4 g4 | g4:3 -', 0.17, -0.3);
-  line('choir', 24, 'f4/a4:4 | e4/g4:4', 0.12, 0.15);
-  line('strings', 24, 'a4:2 c5:2 | c5:4', 0.14, -0.25, 0.98, 1);
+  // The four marks in vesselFilm.ts: Dorset at 9.3, Crimson at 14, the
+  // Syndicate at 15.8 and the Collective at 17.4. Keep their replies distinct.
+  line('brass', on(9.3), 'd3:1.875 g2/d3:1.5 bb2:.5 d3:1.5', 0.164, 0.1, 0.87, 0.5);
+  hit('march', 0.092, 0.22, 12, [12.75, 0.4], 13, [14.75, 0.54], 15);
+  line('horn', on(14), 'd4:.75 e4:.25 a4:1.25', 0.22, 0.14, 0.92, 0.54);
+  hit('war', 0.27, -0.06, on(14), [on(14.8), 0.48]);
+  line('piano', on(15.8), 'a3:.25 d4:.25 f4:.25 c4:.25 bb3:.25 f4:.25 c4:.5', 0.152, 0.26, 1.52);
+  line('breath', on(17.4), 'f4:.75 bb4:.5 c5 | c5:1.5 a4:.5 f4 g4 | g4:2.5 -:1.5', 0.158, -0.3);
+  line('choir', 24, 'f4/a4:4 | e4/g4:3 -', 0.094, 0.15);
+  line('strings', 24, 'a4:2 c5:2 | c5:3 g4', 0.122, -0.25, 0.98, 1);
+  line('cello', on(23.4), 'g3:.75 e3 c3', 0.138, -0.18, 0.91, -0.27);
   // Which one is still to be said.
   line('cello', 32, 'd3:1.5 f3:.5 a3:2 | g3:2 bb3:2 | a3:2 d4:2 | c#4:3 -', 0.2, -0.18, 0.97, 0.7);
   line('horn', 36, 'd4:2 f4 g4 | a4:4 | a4:2 e4:2', 0.16, 0.15, 0.96, 0.6);
-  hit('war', 0.26, 0, [32, 0.6], [36, 0.7], [40, 0.8], [44, 0.7]);
-  for (const [kind, beat, beats, level, pan] of [
-    ['air', 0, 9, 0.035, 0.2],
-    ['wash', 13, 3, 0.025, 0.2],
-    ['wash', 21, 3, 0.025, -0.25],
-    ['wash', 40, 6, 0.03, 0.2],
-  ])
-    add(kind, beat, 0, beats, level, pan);
+  // As the pledge waits, an echo of the road call in a different register.
+  hit('war', 0.21, -0.06, [32, 0.6], [36, 0.7], 40);
+  line('piano', 40, 'd4:1.5 a4:1.5 g4 | e4:2 a3 -', 0.147, 0.16, 1.32);
+  line('strings', 38, 'd4:2 | e4:2 d4:2 | c#4:2 a3:1.5 -:.5', 0.091, -0.16, 0.89, -0.25);
 }
 
 ({ elegy, terms })[process.argv.at(-1)]();

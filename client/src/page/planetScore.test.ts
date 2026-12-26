@@ -5,6 +5,7 @@ import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { musicThread } from './musicThread.ts';
 import { PlanetScore } from './planetScore.ts';
 import { testBuffer } from './scoreForTests.ts';
+import { surge } from './scoreMixer.ts';
 
 const planet: PlanetMusic = { id: 'briar', ground: 'spore', seed: 1 };
 const wave = () => [new Float32Array(32), new Float32Array(32)] as [Float32Array, Float32Array];
@@ -51,22 +52,25 @@ function player() {
       return src;
     },
   };
-  const waiting: ((said: FromMusic | Error) => void)[] = [];
+  const waiting: { ask: ToMusic; send: (said: FromMusic | Error) => void }[] = [];
   const score = new PlanetScore(
     audio as unknown as BaseAudioContext,
     node() as unknown as AudioNode,
     (ask) => {
       asked.push(ask);
-      return new Promise((done, failed) => waiting.push((said) => (said instanceof Error ? failed(said) : done(said))));
+      return new Promise((done, failed) =>
+        waiting.push({ ask, send: (said) => (said instanceof Error ? failed(said) : done(said)) }),
+      );
     },
     () => told++,
   );
-  /** Answers the first ask still waiting. */
-  const answer = async (failed = false) => {
-    const ask = asked[asked.length - waiting.length]!,
+  /** Answer a pending request, normally the oldest. */
+  const answer = async (failed = false, ahead = 0) => {
+    const { ask, send } = waiting.splice(ahead, 1)[0]!,
       { turn } = ask;
-    const sound = { bed: wave(), tune: wave(), pulse: wave(), fight: wave(), last: null };
-    waiting.shift()!(
+    const last = ask.ask === 'part' && ask.last ? wave() : null;
+    const sound = { bed: wave(), tune: wave(), pulse: wave(), fight: wave(), last };
+    send(
       failed
         ? Error('gone')
         : ask.ask === 'part'
@@ -99,7 +103,7 @@ test('a planet is made a part ahead, its first part before all else, and each pa
   // The silent mark that ends as a part begins asks for the next.
   const marks = sources.filter(({ buffer }) => (buffer as AudioBuffer).length === 1);
   marks[0]!.onended!();
-  assert.deepEqual(asked.at(-1), { turn: 1, planet, ask: 'part', index: 2, last: false });
+  assert.deepEqual(asked.at(-1), { turn: 1, planet, ask: 'part', index: 2, last: true });
   await answer();
   assert.deepEqual(starts(), [2, 2 + PART, 2 + 2 * PART]);
 });
@@ -125,20 +129,40 @@ test('a mood only moves the layers: a fight comes in on the half beat, and dies 
   assert.deepEqual([bed!.value, tune!.value, fight!.value], [1, 1, 0]);
   score.play('fight', 3.1, 1);
   assert.deepEqual(fight!.to.at(-1), [1, 3.25, 0.35]);
-  assert.equal(sources.length, 5, 'nothing starts over');
+  assert.equal(sources.length, 6, 'nothing starts over');
   assert.equal(score.lead?.base, 1);
+  surge('planet.fight', score.lead, 3.15);
+  assert.deepEqual(fight!.to.at(-1), [1, 3.25, 0.35], 'a shot cannot pull the fight off its beat');
+  surge('planet.fight', score.lead, 5);
+  assert.deepEqual(fight!.to.at(-2), [1.18, 5, 0.115], 'it still lifts once it is up');
   score.play('calm', 9.3, 1);
   assert.deepEqual(fight!.to.at(-1), [0, 9.3, 1.5]);
   assert.equal(score.lead, null);
 });
 
-test('the way out has its own layer from the next part made after it is called', async () => {
+test('the way out is heard on the next half beat even with two parts booked ahead of it', async () => {
   const { score, asked, answer, sources } = player();
   score.open(planet);
   await answer();
-  score.play('last', 2, 1);
+  score.play('calm', 2, 1);
+  await answer();
+  await answer();
   sources.find(({ buffer }) => (buffer as AudioBuffer).length === 1)!.onended!();
-  assert.ok(asked.at(-1)!.ask === 'part' && 'last' in asked.at(-1)! && (asked.at(-1) as { last: boolean }).last);
+  await answer();
+  const last = sources[4]!.to as { gain: Param };
+  assert.deepEqual(
+    sources.filter(({ to }) => to === last).map((source) => source.at),
+    [2, 2 + PART, 2 + 2 * PART],
+  );
+  assert.equal(last.gain.value, 0);
+  score.play('fight', 3.1, 1);
+  score.play('last', 3.14, 1);
+  assert.equal(asked.length, 4, 'no more work needed for the call');
+  assert.deepEqual(last.gain.to, [[1, 3.25, 0.35]]);
+  const fight = sources[3]!.to as { gain: Param };
+  assert.deepEqual(fight.gain.to, [[1, 3.25, 0.35]], 'the fight still rises on its beat');
+  score.play('calm', 15.2, 1);
+  assert.deepEqual(last.gain.to.at(-1), [0, 15.2, 1.5]);
 });
 
 test('a moment falls on the half beat of what plays, and at once where nothing does', async () => {
@@ -168,12 +192,14 @@ test('off the planet its music dies away, and what was still being made for it i
 });
 
 test('music taken up again after it stopped asks for more', async () => {
-  const { score, asked, answer, starts } = player();
+  const { score, asked, answer, starts, sources } = player();
   score.open(planet);
   for (let i = 0; i < 3; i++) await answer();
   score.play('calm', 2, 1);
   score.stop(1);
   score.play('calm', 30, 1);
+  // The old marks still finish when their sources are stopped. They cannot queue extra parts in the new session.
+  for (const source of sources) if ((source.buffer as AudioBuffer).length === 1) source.onended!();
   assert.deepEqual(
     asked.slice(3).map((ask) => ask.ask === 'part' && ask.index),
     [2, 3],
@@ -189,6 +215,7 @@ test('a planet whose music cannot be made says so once, for the album to stand i
   score.open(planet);
   await answer(true);
   await answer(true);
+  await answer();
   console.warn = warn;
   assert.ok(!score.making && !score.ready && heard() === 1);
 });
@@ -212,4 +239,35 @@ test('the thread starts with the first ask, answers in turn, and is started agai
   assert.ok(threads[0]!.ended, 'the broken one could still answer for the next');
   void wants(3);
   assert.equal(threads.length, 2);
+});
+
+test('a reply for the second part waits for the first before starting a new score', async () => {
+  const { score, answer, heard, starts } = player();
+  score.open(planet);
+  await answer(false, 2);
+  assert.ok(!score.ready && score.making);
+  assert.equal(heard(), 0);
+  await answer();
+  score.play('last', 2, 1);
+  assert.deepEqual(starts(), [2, 2 + PART]);
+  await answer();
+  await score.settled();
+  assert.equal(heard(), 1);
+});
+
+test('a change of terrain under the same id discards late parts and failed requests', async () => {
+  const { score, asked, answer, heard, starts } = player();
+  score.open(planet);
+  score.open({ ...planet, ground: 'frost' });
+  assert.equal(asked.length, 6);
+  await answer(true);
+  await answer();
+  await answer();
+  assert.ok(score.making && !score.ready);
+  assert.equal(heard(), 0);
+  assert.equal(score.sting('job.done'), undefined);
+  await answer();
+  score.play('near', 4, 1);
+  assert.deepEqual(starts(), [4]);
+  assert.equal(heard(), 1);
 });

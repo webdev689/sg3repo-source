@@ -103,6 +103,25 @@ class IntakeTests(unittest.TestCase):
         volumes = {row["file"] for row in intake.read_rows("delivery.tsv", "volume").values()}
         self.assertLessEqual(set(intake.ELSEWHERE), volumes)
 
+    def test_the_score_is_checked_as_one_volume_before_caching(self):
+        block = b"a" * (8 * 1024 * 1024)
+        chunks = [block] * 5 + [b"last"]
+        item = record(intake.SCORE, b"".join(chunks))
+        self.request.side_effect = [io.BytesIO(data) for data in chunks]
+        path = intake.fetch(self.cache, item)
+        intake.check_file(path, item)
+        self.assertEqual(intake.fetch(self.cache, item), path)
+        self.assertEqual([call.args[0] for call in self.request.call_args_list],
+                         [f"{intake.SCORE_SOURCE}{intake.SCORE}.{n:02d}" for n in range(1, 7)])
+
+    def test_the_score_refuses_a_truncated_or_oversized_part_and_a_wrong_digest(self):
+        one = record(intake.SCORE, b"ab")
+        self.request.side_effect = [io.BytesIO(b"a"), io.BytesIO(b"bad"), io.BytesIO(b"no"),
+                                    *(io.BytesIO(b"") for _ in range(5))]
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            intake.fetch(self.cache, one)
+        self.assertFalse((self.cache / intake.SCORE).exists())
+
     def test_failed_download_is_never_cached(self):
         self.request.side_effect = [io.BytesIO(self.wrapped[:-1]) for _ in range(3)]
         with self.assertRaises(ValueError):

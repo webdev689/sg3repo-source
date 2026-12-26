@@ -1,9 +1,9 @@
 import { SKY_WORLDS } from '../../platform/skyCatalog.ts';
-import { cl, sm, tau } from '../field/kit.ts';
+import { cl, sm } from '../field/kit.ts';
 import type { Camera, G, Point } from '../render/g.ts';
 import { tone } from './ecology.ts';
 import { normal, ribbon } from '../scene/ribbon.ts';
-import { flash, galeRate, sheetLight, stormWave, weatherAt } from './front.ts';
+import { boltAt, flash, galeRate, sheetLight, stormWave, weatherAt } from './front.ts';
 import { random } from './land.ts';
 import { cast } from './provinces.ts';
 import type { Operation } from './layout.ts';
@@ -46,11 +46,8 @@ export function forecast(op: WeatherRegion, cam: Camera, time: number, setting =
 /** A stroke of lightning in the middle of a storm planet's flash. It stands out past the fighting, by the eye's part of
  *  the land, and stays where it struck. */
 function stroke(g: G, seed: number, t: number, light: number) {
-  const r = random(flash(seed, t * galeRate).count * 7919 + seed),
-    near = (at: number) => Math.round(at / 400) * 400,
-    heading = r() * tau,
-    out = 230 + 170 * r();
-  let from: Point = [near(g.cam.x) + Math.cos(heading) * out, g.cam.y + 240, near(g.cam.z) + Math.sin(heading) * out];
+  const { x, z, height, next: r } = boltAt(seed, flash(seed, t * galeRate).count, g.cam);
+  let from: Point = [x, g.cam.y + height, z];
   const bolt = (p: Point, q: Point, wide: number) =>
     ribbon(g, p, q, normal(g, p, q), -wide * light, wide * light, '#e6ecff');
   const steps = 11,

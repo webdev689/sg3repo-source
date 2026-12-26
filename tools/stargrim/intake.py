@@ -19,6 +19,10 @@ HERE = Path(__file__).resolve().parent
 RELEASE = "https://github.com/webdev689/sg3repo-source/releases/download/sg3-handoff-1/"
 # The owner's upload of this volume is attached to the release's description, not held among its files.
 ELSEWHERE = {"Stargrim-Long-Gun-Hands-R1.zip": "https://github.com/user-attachments/files/36773700/"}
+# Six small transfers make one checked volume. Pin the content, never the head of the media branch.
+SCORE = "Stargrim-Score-R5.zip"
+SCORE_SOURCE = ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"
+                "6558230d8bf188a073c75ef6dc1960c33d89cebf/score/")
 MISSION = "Stargrim-The-Hollow-Orbit-v3.3.1"
 PLAY_SHA = "6d180456c786e4b3ed3228d292e85ccf291ea657472fcf11a81084736ac97d6e"
 
@@ -63,6 +67,24 @@ def check_file(path, row):
         digest(stream, row)
 
 
+def score_volume(part, row):
+    """Verify the full ZIP as a single stream. A short part or a wrong digest leaves no cache entry."""
+    remaining = int(row["bytes"])
+    with part.open("wb") as output:
+        for number in range(1, 7):
+            size = min(8 * 1024 * 1024, remaining)
+            with urlopen(f"{SCORE_SOURCE}{SCORE}.{number:02d}", timeout=120) as response:
+                while block := response.read(1024 * 1024):
+                    size -= len(block)
+                    if size < 0:
+                        raise ValueError("Oversized part of " + SCORE)
+                    output.write(block)
+                    remaining -= len(block)
+            if size:
+                raise ValueError("Truncated part of " + SCORE)
+    check_file(part, row)
+
+
 def fetch(folder, row):
     path = folder / row["file"]
     if path.exists():
@@ -74,9 +96,12 @@ def fetch(folder, row):
         # A download refused or cut off is tried three times: one cut off cleanly reads as the wrong size.
         for tries_left in (2, 1, 0):
             try:
-                source = ELSEWHERE.get(path.name, RELEASE) + quote(path.name)
-                with urlopen(source, timeout=120) as response, part.open("wb") as output:
-                    digest(response, row, output)
+                if path.name == SCORE:
+                    score_volume(part, row)
+                else:
+                    source = ELSEWHERE.get(path.name, RELEASE) + quote(path.name)
+                    with urlopen(source, timeout=120) as response, part.open("wb") as output:
+                        digest(response, row, output)
                 break
             except (OSError, HTTPException, ValueError):
                 if not tries_left:

@@ -223,7 +223,7 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   survey: { seconds: 45, at: [[0, cue('survey')]], flyover: true },
   gallery: { seconds: 45, at: [[0, cue('wreck')]] },
   vault: { seconds: 45, at: [[0, cue('release')]] },
-  vessel: { seconds: 80, at: [[0, cue('vessel')]] },
+  vessel: { seconds: 120, at: [[0, cue('vessel')]] },
   sky: { seconds: 45, at: [[0, cue('sky')]] },
   // The gallery's specimen shot: listen for 39 ticks, aim for 69, fire for 41, then shift. Interrupt the next
   // charge under gunfire while there is still time to stop the lock at tick 52.

@@ -14,9 +14,9 @@ import { gainOn, link } from './scoreMixer.ts';
 // prettier-ignore
 export const MOODS: Readonly<Record<Mood, Readonly<Record<Layer, number>>>> = {
   calm: { bed: 1, tune: 1, pulse: 0, fight: 0, last: 0 },
-  near: { bed: 1, tune: 0.62, pulse: 0.9, fight: 0, last: 0 },
-  fight: { bed: 0.56, tune: 0, pulse: 0.72, fight: 1, last: 0 },
-  last: { bed: 0.45, tune: 0, pulse: 0.6, fight: 1, last: 1 },
+  near: { bed: 0.92, tune: 0.73, pulse: 0.78, fight: 0, last: 0 },
+  fight: { bed: 0.62, tune: 0, pulse: 0.57, fight: 1, last: 0 },
+  last: { bed: 0.52, tune: 0, pulse: 0.4, fight: 1, last: 1 },
 };
 /** How fast a layer comes in and how slowly it goes, seconds: a fight rises within a bar, and dies away. */
 const COMES = 0.35;
@@ -48,7 +48,7 @@ export class PlanetScore {
   private next = 0;
   private beat = 0;
   private mood: Mood | null = null;
-  private last = false;
+  private fightUp = 0;
   private failed = false;
 
   /** `changed` is told once there is music to play, or there will be none. */
@@ -65,29 +65,37 @@ export class PlanetScore {
     return !!this.planet && !this.ready && !this.failed;
   }
   /** What a hard blow lifts, as it lifts a fight's drums. */
-  get lead(): { gain: GainNode; base: number } | null {
+  get lead(): { gain: GainNode; base: number; settled: number } | null {
     const gain = this.layers.fight;
-    return gain && this.mood && MOODS[this.mood].fight ? { gain, base: MOODS[this.mood].fight } : null;
+    const base = this.mood && MOODS[this.mood].fight;
+    return gain && base ? { gain, base, settled: this.fightUp } : null;
   }
 
   /** The mission is on `planet`, whose music is made from now on; or there is none any more. */
   open(planet: PlanetMusic | null): void {
     const { planet: now } = this;
-    if (planet?.id === now?.id && planet?.seed === now?.seed) return;
+    if (planet?.id === now?.id && planet?.ground === now?.ground && planet?.seed === now?.seed) return;
     this.stop(0.6);
     this.planet = planet;
     this.turn++;
+    this.work = Promise.resolve();
     this.parts = new Map();
     this.buffers.clear();
     [this.stings, this.wanted, this.next, this.beat] = [undefined, 0, 0, 0];
-    this.last = this.failed = false;
+    this.failed = false;
     if (!planet) return;
-    this.want({ ask: 'part', index: this.wanted++, last: false });
+    this.nextPart();
     this.want({ ask: 'stings' });
     // An offline clock waits for nothing: all that will be heard is made before it starts.
     const seconds = 'length' in this.audio ? Number(this.audio.length) / this.audio.sampleRate : 0,
       parts = seconds ? Math.ceil(seconds / 8) + 1 : AHEAD;
-    while (this.wanted < parts) this.want({ ask: 'part', index: this.wanted++, last: seconds > 0 });
+    while (this.wanted < parts) this.nextPart();
+  }
+
+  /** Keep the way out on the same clock as the other four layers. Waiting to write it until the call leaves the
+   *  current part and both queued parts without it, even though the mix has already brought it up. */
+  private nextPart(): void {
+    this.want({ ask: 'part', index: this.wanted++, last: true });
   }
 
   private want(what: { ask: 'stings' } | { ask: 'part'; index: number; last: boolean }): void {
@@ -102,16 +110,20 @@ export class PlanetScore {
         this.changed();
       },
     );
-    this.work = Promise.all([this.work, answered]);
+    // Only wait for the current visit. Never keep a nested array of every answer for a long mission.
+    this.work = Promise.all([this.work, answered]).then(() => undefined);
   }
   private heard(said: FromMusic): void {
-    if (said.turn !== this.turn) return;
+    if (said.turn !== this.turn || this.failed) return;
     if ('stings' in said) {
       this.stings = said.stings;
       return;
     }
-    const first = !this.ready;
+    if (said.part.index < this.next) return;
     this.parts.set(said.part.index, said.part);
+    // A later part may arrive first when cached work and a cold start overlap.
+    if (!this.ready && said.part.index !== this.next) return;
+    const first = !this.ready;
     this.beat = said.part.seconds / 16;
     if (first) this.changed();
     else this.lay();
@@ -130,22 +142,26 @@ export class PlanetScore {
       this.out.gain.setValueAtTime(0, t);
       this.begins = t;
       this.layers = {};
-      while (this.wanted < this.next + AHEAD) this.want({ ask: 'part', index: this.wanted++, last: this.last });
+      while (this.wanted < this.next + AHEAD) this.nextPart();
     }
     this.out.gain.setTargetAtTime(level, t, fresh ? 0.4 : 0.6);
     // A layer comes in on the beat and goes in its own time.
     const when = fresh ? t : this.onBeat(t),
       now = MOODS[mood],
       was = this.mood ? MOODS[this.mood] : null;
+    if (fresh) this.fightUp = t;
+    else if (now.fight && !was?.fight) this.fightUp = when + 3 * COMES;
     for (const layer of Object.keys(now) as Layer[]) {
       const gain = (this.layers[layer] ??= gainOn(this.audio, fresh ? now[layer] : 0, this.out)).gain;
-      if (fresh) continue;
+      if (fresh || now[layer] === was?.[layer]) continue;
       const rises = now[layer] > (was?.[layer] ?? 0);
-      gain.cancelScheduledValues(rises ? when : t);
-      gain.setTargetAtTime(now[layer], rises ? when : t, rises ? COMES : GOES);
+      // Don't leave a scheduled rise from an approach playing after a rapid return to combat.
+      // Let the melody leave quickly when the horn takes its place; bed and drums keep their tails.
+      const easing = layer === 'tune' && !now.tune ? 0.56 : layer === 'pulse' ? 0.85 : GOES;
+      gain.cancelScheduledValues(t);
+      gain.setTargetAtTime(now[layer], rises ? when : t, rises ? COMES : easing);
     }
     this.mood = mood;
-    if (mood === 'last') this.last = true;
     this.lay();
   }
 
@@ -184,12 +200,12 @@ export class PlanetScore {
   /** Asks for another part as this one, at `when`, begins: a sound of nothing ends there. */
   private mark(when: number): void {
     if (this.wanted > this.next + AHEAD) return;
-    const { turn } = this,
+    const { out } = this,
       nothing = this.sound(this.audio.createBuffer(1, 1, RATE), this.bus, when);
     nothing.onended = () => {
       nothing.disconnect();
       this.playing.delete(nothing);
-      if (turn === this.turn && this.out) this.want({ ask: 'part', index: this.wanted++, last: this.last });
+      if (out && out === this.out && !this.failed) this.nextPart();
     };
   }
   private audioOf(sound: Stereo): AudioBuffer {

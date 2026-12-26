@@ -5,6 +5,7 @@ import { flickerSounds } from './flickerSound.ts';
 import { fletcherSound } from './fletcherSound.ts';
 import { pantherSound } from './pantherSound.ts';
 import { ART, fetchArt, type ArtName } from '../platform/art.ts';
+import type { Ground } from '../platform/planetMusic.ts';
 import { MUSIC, SOUNDS, takesOf } from '../platform/soundSheet.ts';
 import { STRIKE_SOUNDS } from '../platform/strikeSounds.ts';
 
@@ -81,7 +82,9 @@ const recordings = () => new Set(Object.values(SOUNDS).flatMap(takesOf));
 /** Those every player hears. A strike's own are fetched by a mission it can be called in (`strikeSound.ts`). */
 const everyones = () =>
   Object.keys(SOUNDS).flatMap((name) => (STRIKE_SOUNDS.has(name) || SOUNDS[name]!.on ? [] : takesOf(SOUNDS[name]!)));
-const pickOf = (id: string) => 'freesound/' + id;
+// The two original Axis transients are separate from the shared guns, blasts and debris.
+const pickOf = (id: string) =>
+  id === 'axis/pressure' || id === 'axis/front' || id.startsWith('air/') ? id : 'freesound/' + id;
 const picked = (id: string) => Object.hasOwn(ART, pickOf(id)) && recordings().has(id);
 /** The first sounds a run needs, whose recordings are readied before the long collapses, which would otherwise hold the
  *  decoders ahead of the first footfall; and what the flight over Raum passes, by its names in the mix. */
@@ -92,7 +95,7 @@ const PASSED = [
 ];
 /** The menus' sounds play on their own context (`panelSound.ts`), and a Flicker's come in one sheet as it nears. */
 const ELSEWHERE = /^(?:menu\.|court\.(?:buy|refuse)$|orbit\.flicker)/;
-/** Music that loops as it is, composed as the game is deployed (tools/stargrim/composed.py). */
+/** Whole-bar masters from the score pack. Their own sample boundaries give the loop. */
 const COMPOSED = 'music/';
 /** What may follow each cue, readied while it plays: the rooms, and the cues whose pieces they are. */
 const NEXT: Readonly<Record<string, readonly [rooms: readonly string[], cues: readonly string[]]>> = {
@@ -108,6 +111,7 @@ const NEXT: Readonly<Record<string, readonly [rooms: readonly string[], cues: re
   tank: [[], ['axis']],
   axis: [['orbit.room.bridge'], ['elegy', 'vessel']],
   elegy: [[], ['vessel', 'terms']],
+  terms: [[], ['vessel']],
 };
 /** The first album's tracks (tools/stargrim/derive_album.py), with the seconds each goes round in. */
 // prettier-ignore
@@ -235,6 +239,16 @@ export class AudioBank {
     return sample;
   }
 
+  /** Retain just the landscape this mission needs. An old pending decode cannot reinsert itself
+   *  after its promise has been removed. Held loops keep their own samples through the fade. */
+  landscape(ground?: Ground): void {
+    for (const key of this.decoded.keys()) {
+      if (!key.startsWith('air/') || key === 'air/' + ground) continue;
+      this.decoded.delete(key);
+      this.samples.delete(key);
+    }
+  }
+
   peek(id: string): Sample | undefined {
     return this.samples.get(id);
   }
@@ -303,21 +317,25 @@ export class AudioBank {
             : read(name),
         this.recover,
       ).catch((error: unknown) => {
-        this.decoded.delete(name);
+        if (this.decoded.get(name) === pending) this.decoded.delete(name);
         throw error;
       });
       this.decoded.set(name, pending);
     }
     const sample = { buffer: await pending, gain: 1, rate: 1 };
-    this.samples.set(id, sample);
+    // A skip can retire a film while it is still decoding, even start another visit before this one finishes.
+    if (this.decoded.get(name) === pending) this.samples.set(id, sample);
     return sample;
   }
 
   /** Decode only the next shot's long takes while this one plays. Keep speculative failures out of the active scene
    *  and retry on demand. A composed piece is minutes long, so those that neither play now nor come next are let go. */
-  ahead(cue: string): void {
+  ahead(cue: string, from: string): void {
     const [rooms, cues] = NEXT[cue] ?? [[], []];
     const pieces = cues.map((name) => MUSIC[name]?.piece);
+    // The editor plays the deck theme between the two films. Keep the Foundries ready through it, then release
+    // them after the pledge. An ordinary visit to the deck never needs their file.
+    if (from === 'elegy' && cue === 'vessel') pieces.push(MUSIC.terms?.piece);
     for (const key of this.decoded.keys())
       if (key.startsWith(COMPOSED) && key !== MUSIC[cue]?.piece && !pieces.includes(key)) {
         this.decoded.delete(key);

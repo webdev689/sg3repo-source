@@ -24,7 +24,7 @@ bench plays each moment of `tools/sound/moments.ts` with the game's own sound co
 sounds and measures the same on any machine, in about two minutes for all of them:
 
 - **opening**: the film's score and then its title loop, as the film plays it, 168 s.
-- **title**: the game's title theme, 40 s. **vessel**: the Iron Vow's, twice round, 80 s.
+- **title**: the game's title theme, 40 s. **vessel**: the Iron Vow's full theme and its loop point, 120 s.
 - **walk**: the wreck, walking, 20 s.
 - **survey**, **gallery**, **vault**, **sky**: each place's room and music, past the music's end, 45 s; the
   survey with what the camera passes, as `game/surveyTrack.ts` follows it.
