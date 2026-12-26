@@ -20,6 +20,7 @@ code:
   - clippy.toml
   - .github/workflows/check.yml
   - tools/deploy/passed.sh
+  - .github/workflows/art-tests.yml
   - .github/workflows/patch-notes.yml
   - tools/patch-notes/steNotes.ts
   - tools/words/breaches.ts
@@ -103,6 +104,15 @@ part's machine installs Node 22.23.5 and runs `npm ci` before its part, and keep
 in caches: one of Rust's builds for `rust`, and one the other parts and the deploy share. The machine of `pixels` also
 gets the numpy and the Pillow the armory is baked with; where they are missing, the five Python tests that need them
 are passed over.
+
+## The tests of the real art
+
+The game's art is not in git, so the client's tests that read it show as skipped in the check, one for each file, and
+`client/src/platform/art.test.ts` refuses a file whose tests of the art would vanish without a word. The workflow
+`art-tests` runs them on each pull request that changes the client, and by hand: it fetches the art they read from where
+the live game plays it, about 190 MB, and holds each file to its hash. A pull request with new art gets a warning
+instead, as only its deploy puts the art there: run the workflow by hand once it is live. On a machine with the staged
+builds ([[Checking the Stargrim Builds]]), run `STARGRIM_REFERENCE=<staged builds> node --test <the test's file>`.
 
 ## The patch notes' check
 

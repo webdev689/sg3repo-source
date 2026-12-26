@@ -228,7 +228,8 @@ personal fire and their own support strikes. Service points follow the existing 
   and gait. Use the matching clip whenever it exists. Check the source package before adding a
   pose. Keep the existing Commander interactions for the revive and the actual throwing motion.
   The weapon transitions on either side of a throw use that weapon's own strips when available.
-  To verify against the baked art, set `STARGRIM_REFERENCE` to the staged art directory for tests.
+  To verify against the baked art, set `STARGRIM_REFERENCE` to the staged art directory for tests. GitHub runs them
+  on each pull request that changes the client ([[Running the Checks]]).
 - **Other actors** share these timing rules. The Sentry guard's aim, shot, recoil and muzzle
   flash use the same direction. The four fireteams use their own weapon timings and muzzles.
   Husk and Skitterling walks follow the actual path, with a short pause before returning to idle.
