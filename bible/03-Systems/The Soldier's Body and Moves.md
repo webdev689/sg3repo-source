@@ -4,9 +4,14 @@ status: live
 code:
   - crates/rules/src/recovery.rs
   - crates/mission/src/second_wind.rs
+  - crates/mission/src/squad/aid.rs
+  - crates/mission/src/traversal.rs
   - client/src/mission/recovery.ts
   - client/src/mission/crew/rescueCarry.ts
   - client/src/mission/scene/perspective.ts
+  - client/src/mission/scene/boostGauge.ts
+  - client/src/mission/scene/squadWorld.ts
+  - client/src/mission/arms/jump.ts
 ---
 # The Soldier's Body and Moves
 

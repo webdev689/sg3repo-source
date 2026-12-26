@@ -6,10 +6,15 @@ code:
   - client/src/page/scoreTables.ts
   - client/src/page/scoreMixer.ts
   - client/src/page/audioBank.ts
+  - client/src/page/passage.ts
+  - client/src/page/musicChange.ts
+  - client/src/page/soundMeasure.ts
   - client/src/page/sound.ts
   - client/src/page/panelSound.ts
   - client/src/page/placedSound.ts
   - client/src/page/contactSound.ts
+  - client/src/page/rescueFoley.ts
+  - client/src/page/surveySound.ts
   - client/src/page/homeScore.ts
   - client/src/platform/soundSheet.ts
   - client/src/platform/sounds.json
@@ -17,13 +22,16 @@ code:
   - client/src/game/momentTrack.ts
   - client/src/game/fallTrack.ts
   - client/src/game/earTrack.ts
+  - client/src/game/surveyTrack.ts
   - client/src/game/speechTrack.ts
   - client/src/page/blurb.ts
   - client/src/page/dialogueEffects.ts
   - client/src/platform/directions.ts
   - client/src/speech/delivery.ts
   - client/src/speech/nameVoice.ts
+  - client/src/speech/speechWorker.ts
   - tools/stargrim/derive_vessel.py
+  - tools/stargrim/derive_album.py
 ---
 # The Score and the Sounds
 
