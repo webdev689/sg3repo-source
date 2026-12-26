@@ -342,6 +342,7 @@ test('a fight between factions is shown once its soldiers are there, by the post
   asked[0]![1]();
   const { map: shown, drop } = await map();
   assert.equal(shown.kind, 'conquest');
+  assert.deepEqual(shown.sides, { ours: 'Jovian', theirs: 'Dorset' });
   assert.equal(shown.posts.map(({ letter }) => letter).join(''), 'ABCDE');
   const held = shown.posts.filter(({ holder }) => holder === 'ours');
   assert.equal(held.length, 1, 'an attacker starts with one post');
@@ -364,9 +365,7 @@ test('a fight between factions is shown once its soldiers are there, by the post
   ask();
   assert.deepEqual(asked.at(-1)![0], defends);
   asked.at(-1)![1]();
-  assert.equal(
-    (await map()).map.posts.filter(({ holder }) => holder === 'ours').length,
-    2,
-    'a defender starts with two',
-  );
+  const { map: defending } = await map();
+  assert.deepEqual(defending.sides, { ours: 'Dorset', theirs: 'Jovian' });
+  assert.equal(defending.posts.filter(({ holder }) => holder === 'ours').length, 2, 'a defender starts with two');
 });

@@ -44,6 +44,7 @@ function conquestMap({ plan, level }: Extract<Surveyed, { kind: 'conquest' }>): 
   return [
     {
       ...{ kind: 'conquest', level, west: chart.west, north: chart.north, metres: chart.metres },
+      sides: { ours: plan.sides.ours, theirs: plan.sides.theirs },
       ...{ middle: centre, reach: edge, gates: [], camps: [], jobs: [], exit, arrival: arrivals[level]! },
       posts: posts.map(({ x, z, name, holder }, n) => ({ x, z, name, holder, letter: letters[n]! })),
     },

@@ -1,4 +1,5 @@
 // Words that the galaxy map, the briefing and a mission share.
+import type { Foundry } from '../../../shared/armory.ts';
 import type { MissionKind } from '../../../shared/rooms/rally.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 
@@ -31,3 +32,31 @@ export const missionNames: Readonly<Record<MissionKind, string>> = {
   hold: 'Defense',
   conquest: 'Conquest',
 };
+
+/** A tendency in the briefing, an action on the tally only when our army gives the order. */
+export const doctrine = {
+  Crimson: {
+    move: 'Two sections may assault one post.',
+    ally: 'Cut off enemy relief.',
+    enemy: 'Strike a weaker post.',
+    order: 'joins the push on',
+  },
+  Jovian: {
+    move: 'A section may take a side crossing.',
+    ally: 'Keep pressure on the front.',
+    enemy: 'Watch your flanks.',
+    order: 'flanks toward',
+  },
+  Saturnian: {
+    move: 'A section may relieve a threatened post.',
+    ally: 'Hold the ring.',
+    enemy: 'Press a second post.',
+    order: 'relieves',
+  },
+  Dorset: {
+    move: 'A patrol may scout a reported contact.',
+    ally: 'Cover the scouts.',
+    enemy: 'Move once seen.',
+    order: 'scouts toward',
+  },
+} as const satisfies Record<Foundry, { move: string; ally: string; enemy: string; order: string }>;

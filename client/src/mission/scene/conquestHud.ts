@@ -2,6 +2,7 @@
 // at goes, and the way out once the field is won.
 import { exposed } from '../ordnance/observer.ts';
 import { inkOf, letters, postMark, sideInk } from '../../platform/postMark.ts';
+import { doctrine } from '../../platform/warWords.ts';
 import type { ConquestState } from '../../rules/operation.ts';
 import { frameName } from '../../rules/vehicles.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
@@ -107,13 +108,19 @@ export function postLine(run: InFight & { readonly works?: readonly StrikeWork[]
     if (help) return { label: `Section ${help.section + 1} in contact   ${Math.ceil(far(run, help))} m`, tone: gold };
     const pool = armour.pool;
     const post = pool && posts[pool.post];
-    if (!pool || !post) return;
-    const name = `Post ${letters[pool.post]}`;
-    if (!post.holder) return { label: `${name}   Take the motor pool`, tone: gold };
-    if (pool.wait <= 12 && pool.wait > 0) {
+    if (pool && post?.holder && pool.wait <= 12 && pool.wait > 0) {
       const side = post.holder === 'ours' ? 'Allied' : 'Enemy';
-      return { label: `${name}   ${side} Panther in ${Math.ceil(pool.wait)} s`, tone: inkOf(post.holder) };
+      return {
+        label: `Post ${letters[pool.post]}   ${side} Panther in ${Math.ceil(pool.wait)} s`,
+        tone: inkOf(post.holder),
+      };
     }
+    const { directive, ours: faction } = run.conquest;
+    if (directive && posts[directive.post] && letters[directive.post]) {
+      const label = `Section ${directive.section + 1} ${doctrine[faction].order} ${letters[directive.post]}`;
+      return { label, tone: sideInk.ours };
+    }
+    if (pool && post && !post.holder) return { label: `Post ${letters[pool.post]}   Take the motor pool`, tone: gold };
     return;
   }
   // It may never have been the player's side's, so it is not said to be lost.

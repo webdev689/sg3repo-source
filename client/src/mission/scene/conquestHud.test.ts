@@ -139,3 +139,25 @@ test('nearby sections report a contact between posts without obscuring capture o
   assert.equal(says(0, { maneuvers }), 'Taking post C');
   assert.equal(says(50, { maneuvers, armies: [army, { ...army, sweep: 0.4 }] }), 'They hold every post');
 });
+
+test('the tally names the friendly section and its final post only for an active order', () => {
+  const directive = { section: 1, post: 2 };
+  assert.equal(says(50, { directive }), 'Section 2 joins the push on C');
+  assert.equal(says(50, { directive, ours: 'Jovian' }), 'Section 2 flanks toward C');
+  assert.equal(says(50, { directive: { ...directive, post: 0 }, ours: 'Saturnian' }), 'Section 2 relieves A');
+  assert.equal(says(50, { directive, ours: 'Dorset', theirs: 'Jovian' }), 'Section 2 scouts toward C');
+  assert.equal(says(50, { directive: { ...directive, post: 9 } }), undefined);
+  assert.equal(says(50), undefined);
+});
+
+test('the section order yields to contact, captures, incoming fire and imminent vehicle arrivals', () => {
+  const directive = { section: 1, post: 2 };
+  assert.equal(says(0, { directive }), 'Taking post C');
+  assert.equal(says(50, { directive, posts: but(1, { holder: 'theirs', changed: 59 }) }), 'Enemy took post B');
+  const order = { section: 3, task: 'support', x: 72, z: 0, toX: 110, toZ: 42, post: 3, count: 3 } as const;
+  assert.match(says(50, { directive, maneuvers: [order] }) ?? '', /Section 4 in contact/);
+  const armour = { ...state().armour, pool: { post: 3, wait: 8 } };
+  assert.equal(says(50, { armour, directive }), 'Post D   Enemy Panther in 8 s');
+  const shell = { slot: 5, army: 'theirs', observer: 2, age: 1.4, x: 44, y: 12, z: 0, yaw: 0, seed: 1 } as const;
+  assert.match(postLine({ ...at(50, state({ armour, directive })), works: [shell] })!.label, /Enemy artillery/);
+});

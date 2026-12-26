@@ -15,7 +15,7 @@ import { difficulties } from '../platform/difficulty.ts';
 import { frontPercent } from '../platform/outcome.ts';
 import { artAt } from '../platform/art.ts';
 import type { Mark } from './briefingCompany.ts';
-import { missionNames } from '../platform/warWords.ts';
+import { doctrine, missionNames } from '../platform/warWords.ts';
 import { hears, sees, shifted } from './briefingMap.ts';
 import { plainText as text } from './starfarerService.ts';
 
@@ -154,6 +154,16 @@ export function frontPanel({ title, sides: [attack, defense], bar, left }: Brief
  <div class="brSides">${side(attack, 'Attacking', got)}${side(defense, 'Defending', leftOver)}</div></section>`;
 }
 
+/** The field's two armies in the order of the tally, independent of who attacked. */
+function doctrinePanel({ ours, theirs }: NonNullable<BriefMap['sides']>): string {
+  const ally = doctrine[ours],
+    enemy = doctrine[theirs];
+  if (!ally || !enemy || ours === theirs) return '';
+  return `${heading('Field doctrine')}<div class="brDoctrine">
+ <div><b>Allies · ${text(ours)}</b><p>${ally.move} ${ally.ally}</p></div>
+ <div><b>Enemy · ${text(theirs)}</b><p>${enemy.move} ${enemy.enemy}</p></div></div>`;
+}
+
 /** Where each of the Company would land, which whoever `leads` can take, and the player's own they can take back. */
 function marksPanel(marks: readonly Mark[], { jobs, posts }: BriefMap, leads: boolean): string {
   if (!marks.length) return '';
@@ -217,6 +227,7 @@ export function ordersPanel(
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
  <dl${map ? '' : ' data-wait'}>${map ? facts(map, war) : ''}</dl>
+ ${kind === 'conquest' && map?.kind === 'conquest' && map.sides ? doctrinePanel(map.sides) : ''}
  <div class="brLine"><h3>${kind === 'conquest' ? 'Command posts' : 'Jobs'}</h3><i></i>${drop ? '<small>From landing</small>' : ''}</div><ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
  ${map ? marksPanel(landings, map, leads) : ''}`;
 }
