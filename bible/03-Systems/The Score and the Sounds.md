@@ -1,0 +1,110 @@
+---
+type: system
+status: live
+code:
+  - client/src/page/score.ts
+  - client/src/page/scoreTables.ts
+  - client/src/page/scoreMixer.ts
+  - client/src/page/audioBank.ts
+  - client/src/page/sound.ts
+  - client/src/page/panelSound.ts
+  - client/src/page/placedSound.ts
+  - client/src/page/contactSound.ts
+  - client/src/page/homeScore.ts
+  - client/src/platform/soundSheet.ts
+  - client/src/platform/sounds.json
+  - client/src/game/threatMusic.ts
+  - client/src/game/momentTrack.ts
+  - client/src/game/fallTrack.ts
+  - client/src/game/earTrack.ts
+  - client/src/game/speechTrack.ts
+  - client/src/page/blurb.ts
+  - client/src/page/dialogueEffects.ts
+  - client/src/platform/directions.ts
+  - client/src/speech/delivery.ts
+  - client/src/speech/nameVoice.ts
+  - tools/stargrim/derive_vessel.py
+---
+# The Score and the Sounds
+
+What the game sounds like: its music, its rooms, its effects and its voices. A mission's own music and air are in
+[[The Planets' Music and Air]], and how to change a sound is in [[Changing a Sound]].
+
+## Where the sounds come from
+
+- **The score** plays the takes of the owner's v3 mix where a sound has no Freesound pick
+  ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
+  [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on the page's shared audio context, from
+  `audio-v3/index` (`client/src/page/audioBank.ts`). The first gesture wakes the mixer.
+- **The sounds the owner picked on Freesound** ([[Picking Sounds on Freesound]]) play in place of their takes, as
+  `freesound/<cue>` from the art's table. The enemies, the guns, the kit and the recorders have the owner's
+  second picks ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and Hale breathes
+  with one of them ([[Hale's Breathing Is the Recorded Breath, and Quieter]]).
+- **Each sound's recording, level, timing and what stops it**, each piece of music's and each room's are one line of
+  `platform/sounds.json` ([[Using the Sound Board]]).
+- **One ceiling** limits the mix ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']],
+  `page/soundMeasure.ts`, `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play
+  3 dB up, to make up for what the centred panner takes.
+
+## The music
+
+- **The music** is The Hollow Orbit's first album ([[The Game's Music Goes Back to the First Album]]):
+  `tools/stargrim/derive_album.py` takes each place's loop from the mission pack, as `album/<cue>`, and the page cuts
+  each to its whole bars and plays a fight's with its drums, a second file (`page/passage.ts`). Triage and Ossuary
+  play their room bed alone. Pumps and Quarantine play their track once from its first bar, and it fades into the room
+  after 19.2 seconds ([[The Pumps and the Deep Wreck Play The Unheard and Empty Chapel]]). A fight plays its own
+  track, and the area's comes back after it. Losing the room or the music leaves the other playing.
+- **In the wreck** a visible threat after the shutter opens is a fight, and plays the album's Search detail; with
+  none, the cue follows the passage the player is in: Triage, Pumps, Quarantine or Ossuary. Walls, sealed plates and
+  bends break the sightline. See `game/threatMusic.ts`.
+- **At the relays** a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, from its first bar
+  ([[The Sky's Music Starts Over After Each Skirmish, as Before]]). The wreck holds its fight as long.
+- **A fight and the quiet** turn into each other over a bar, on the beat (`page/musicChange.ts`;
+  [[The Intro's Music and Its Fights Turn Into Each Other]]).
+- **The opening's film** plays The fifth light, from the opening's own pack. The opening and descent keep their
+  picture clocks.
+- **The Iron Vow** plays the vessel's own theme, `music/vessel`, made as the game is deployed
+  ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]). The finale's seven pieces are made the
+  same way ([[The Intro's Finale]]).
+- **The flight over Raum** is the owner's pick of ChatGPT's change
+  ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]): its room is the open air the owner
+  picked on Freesound, at the level and the 25.6-second loop of the studio's outdoor recording it takes the place of,
+  through a 620 Hz low-pass filter. It falls back to the v3 wind while the pick fails, retrying on the next press. Its
+  music is quieter. The camera's escort, convoy, firefight and hull arcs are heard as it passes them, on the Ambience
+  slider, and stop at the cut to the wreck: the game sends their positions through `game/surveyTrack.ts`, and
+  `page/surveySound.ts` plays them under the shared voice limit.
+- **A cue comes in** where its `starts` on the sheet says; one without it keeps the place in the bar of the music
+  before it.
+
+## The sounds of play
+
+- **What no rule sends a sound for** is heard from the run's own state in the client: enemies' steps, calls and cries,
+  a round passing close, low health, the fall, a crouch, orbital calls and landing loot (`game/momentTrack.ts`). The
+  menus' sounds play on a context of their own, as pause suspends the game's (`page/panelSound.ts`).
+- **An enemy's sound** plays from where the enemy stands, and the ear follows the player's place and look while it
+  does ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]): the rules say it `at` a point
+  (`Run::enemy_sound`), `game/earTrack.ts` tells the ear and `page/placedSound.ts` places both. A soldier's fall plays
+  from the body the same way (`game/fallTrack.ts`).
+- **A motor**, the ground under it and the Axis overhead are heard for as long as they last ([[Vehicles]]).
+- **Seventeen contact sounds** follow the wreck, ducts and door. The v3 mix has no takes for them: fifteen are the
+  owner's Freesound picks, and the wire's snap and the nest's rustle come from the v15 studio (`studio/index`).
+  Walking alternates feet on each surface's take. A jump, ledge grab, slide, hard landing and boost have separate
+  sounds. Aim and ready stay silent.
+- The rules send **magazine removal** at reload start for Dorset, Jovian and the Gatling. The second sound plays when
+  the magazine fills. A switch before that point cancels it. Crimson and Saturnian each sound once at the start, as
+  does any fitted Armory weapon. Both practice and the room use these rules.
+
+## The voices
+
+- **The dialogue's sounds and the player's name**, ChatGPT's v21 (`page/dialogueEffects.ts`, `platform/directions.ts`,
+  `speech/delivery.ts`, `game/speechTrack.ts`): each line of Search Four, the archive and the talk aboard goes to
+  `Score.blurb` as one take with its transcript, so its caption, the mouth and its effects keep one clock through a
+  pause, a seek or an interruption; the pause menu keeps the whole text. Its effects are the game's own sounds, cut
+  short (`platform/sounds.json`): the v3 mix's, the owner's Freesound picks in their place, the radio static, the
+  lattice and the two cries among them, and the wreck's door hit and breach. The speech volume sets the voices; the
+  effects play under the sound effects volume.
+- **A thread of its own** makes the voice (`speech/speechWorker.ts`), and the page plays it from as far in as the
+  caption is by then (`page/blurb.ts`). The page makes it itself until that thread has answered once, and where it
+  fails.
+- **The commander says the recruit’s callsign** by radio and aboard ship, made with the line from English spelling
+  (`speech/nameVoice.ts`); one with no Latin letter or digit is said as Four.

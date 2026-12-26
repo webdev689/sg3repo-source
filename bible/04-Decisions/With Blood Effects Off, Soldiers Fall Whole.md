@@ -23,5 +23,5 @@ Blood effects off, should soldiers fall with no blood and no lost limbs?", the o
 | The oil and the bionic wounds stay in the pack. The other factions' falls came in with [[Conquest]], and are bloodless too with the setting off | "Future proofing": no enemy in the game could show them yet |
 | A fall still sounds the same with the setting off | The owner hears each sound change first ([[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]]) |
 
-Links: [[The Enemies]], [[The Hollow Orbit's Parts]], [[Checking the Stargrim Builds]],
+Links: [[The Enemies]], [[Checking the Stargrim Builds]],
 [[The Stargrim Builds' Proposals]]

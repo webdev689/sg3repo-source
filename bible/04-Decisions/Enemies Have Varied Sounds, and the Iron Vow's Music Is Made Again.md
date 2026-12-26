@@ -29,5 +29,5 @@ and of the Iron Vow's music, the owner:
 | The vessel's theme | 12 bars at 75 beats a minute, 38.4 s, looping: a piano opens on the score's own five notes and a cello answers; horns take the tune over strings and a choir; all of them end it with low brass and drums | The first album's instruments, layers and shape, made in code as before (`tools/stargrim/derive_vessel.py`) |
 | Its level | As the theme it replaces | |
 
-Links: [[Using the Sound Board]], [[Changing a Sound]], [[The Hollow Orbit's Parts]],
+Links: [[Using the Sound Board]], [[Changing a Sound]], [[The Score and the Sounds]],
 [[The Game's Music Goes Back to the First Album]]

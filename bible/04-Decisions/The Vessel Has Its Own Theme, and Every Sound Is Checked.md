@@ -45,5 +45,5 @@ The vessel's theme was made again on 23 December
 ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]); the rest stands.
 
 Links: [[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]],
-[[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], [[The Hollow Orbit's Parts]],
+[[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], [[The Score and the Sounds]],
 [[Changing a Sound]]

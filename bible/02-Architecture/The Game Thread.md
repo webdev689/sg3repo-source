@@ -98,8 +98,13 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   so one that hangs holds up no sign-in. A tab lets the database go as a newer build asks to
   change it. One the browser closes under the page is opened afresh at the next save; where the browser does not say
   so, the save that finds it closed lasts the visit only.
+- **The loop** (`game/shell.ts`, ChatGPT's `game.js`): keys, the mouse, a pad and fingers made into the run's acts;
+  the menus' routing; the run's hooks to the score and the menus. Beside it are `game/controls.ts` (the input, with
+  ChatGPT's fingers among it), `game/menuState.ts`, `game/sparks.ts` (the particles) and `game/layers.ts` (the stacked
+  canvases, [[GPU Drawing]]). `page/film.ts` plays the title film and posts its frames to the game. Each player's run
+  is stepped by [[The Room]] too, and the page's is held to it ([[Prediction]]).
 - **Frames.** The game thread runs its frames on its own `requestAnimationFrame` (`game/frames.ts`). Each frame sizes
-  the canvas to the page's latest view; the shell (`game/shell.ts`, ChatGPT's `game.js`) hears the frame's input, the
+  the canvas to the page's latest view; the shell hears the frame's input, the
   run plays the ticks the frame's time adds up to at 60 a second, each tick's input going to the room's link with the
   run's fingerprint ([[Prediction]]), and the run is painted as the mission paints it, not while paused. A paused or
   fallen run plays its ticks too, standing still in them. The game sends what goes before the drawing, then draws. The

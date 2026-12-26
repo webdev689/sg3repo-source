@@ -53,6 +53,6 @@ Each is the owner's to change.
 | A fight's drums play all through it, as loud as on the album | It is how the owner heard them on the page and the board. Before, they rose with each shot |
 | Outskirts goes round over the flight, where the last music played once and faded | It is 19 seconds long and the flight is 29 |
 
-Links: [[The Hollow Orbit's Parts]], [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]],
+Links: [[The Score and the Sounds]], [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]],
 [[The Pumps and the Deep Wreck Play The Unheard and Empty Chapel]],
 [[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]], [[Using the Sound Board]]
