@@ -31,7 +31,8 @@ struct Hung {
   let up = cross(across, ahead);
   let half = vec2f(${REACH}, ${(REACH * PICTURE.height) / PICTURE.width}) * corner;
   var position = clipOf(vec3f(${MIDDLE.join(', ')}) + at + across * half.x + up * half.y);
-  position.z = position.w;
+  // Behind the deck and ahead of the Axis over the planet.
+  position.z = .9996 * position.w;
   return Hung(position, vec2f(corner.x, -corner.y) * 0.5 + 0.5);
 }
 

@@ -72,7 +72,7 @@ test('the console and bridge share one world atlas and bind only a completed gla
       submit() {},
       writeTexture() {},
       writeBuffer(_buffer: GPUBuffer, _offset: number, data: Float32Array) {
-        if (data.length === 80) panels.push([...data.subarray(20, 24)]);
+        if (data.length === 104) panels.push([...data.subarray(20, 24)]);
       },
     },
   } as unknown as GPUDevice;

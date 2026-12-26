@@ -157,7 +157,10 @@ export async function runGame(
     company && place.kind === 'online' && accounts
       ? new SquadLink(dialOnline(place.rooms, MISSION, accounts, slot), realClock, () => handed)
       : null;
-  addEventListener('online', () => [link, court, company, squad].forEach((room) => room?.networkBack()));
+  addEventListener('online', () => {
+    war?.stale();
+    [link, court, company, squad].forEach((room) => room?.networkBack());
+  });
   const warp = new Warp();
   const operations = new Operations(platform, ARMORY);
   const crewConsole = new CrewConsole(platform, ARMORY);
@@ -401,24 +404,25 @@ export async function runGame(
         }
         const deck = home.active ? null : commandDeck(shell.run);
         const { planet } = (deck && company?.fly(deck.profile)) ?? deck?.profile ?? { planet: '' };
+        const hour = deck ? war?.hour : undefined;
+        const theater =
+          deck && war?.war && hour !== undefined
+            ? {
+                war: war.war,
+                hour,
+                pledge: deck.profile.pledge,
+                ...((shell.commanders.username !== null || shell.commanders.discord) && { council: war }),
+              }
+            : null;
         if (deck) {
           galaxy.berth = { planet, guest: !!company?.guest };
-          galaxy.tell(
-            war?.war
-              ? {
-                  war: war.war,
-                  hour: war.hour,
-                  pledge: deck.profile.pledge,
-                  ...((shell.commanders.username !== null || shell.commanders.discord) && { council: war }),
-                }
-              : null,
-            missions.call,
-          );
+          galaxy.tell(theater, missions.call);
         }
         // shortcut: the transmat's own sound, until the owner picks one for the warp.
-        if (warp.frame(deck ? (company?.aboardOf ?? '') : null, planet, elapsed, shell.prefs.steady))
+        const vesselId = deck ? (company?.aboardOf ?? '') : null;
+        if (warp.frame(vesselId, planet, elapsed, shell.prefs.steady))
           platform.sound.score({ kind: 'home', action: 'transmit' });
-        Keel.warp(warp.streaks);
+        Keel.warp(warp.streaks, warp.window(theater), warp.skyTime(hour));
         if (friends && shell.run) {
           const free = !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';

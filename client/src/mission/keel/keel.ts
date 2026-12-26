@@ -2,6 +2,7 @@
 // the meeting and the orbit play on (`src/deck.js`, the tail of ChatGPT's vendored Keel Yard in `assets/keel.js`).
 // The deck and the hull come from the art; both atlases are painted here, on the game's thread, and each picture is
 // drawn with WebGPU into a texture the caller gives.
+import type { Orbit } from '../../gpu/bridge.ts';
 import type { CourtFigure } from '../../gpu/courtFigures.ts';
 import type { Stamps } from '../../gpu/gpuTimer.ts';
 import type { Overhead } from '../render/g.ts';
@@ -82,6 +83,8 @@ let gpu: GPUDevice | undefined;
 let others: readonly Neighbour[] = [];
 /** How much of the deck's windows the streaks of a vessel under way have, 0 to 1. */
 let streaks = 0;
+let war: Orbit['war'];
+let skyTime: number | undefined;
 const parked = new Parked();
 
 /** Same deck furniture footprints as the room's deck_blocks.rs, already loaded with the mesh. */
@@ -259,8 +262,10 @@ export const Keel = {
   },
 
   /** Has the deck's windows show `share` of the vessel under way from now on, 0 to 1. */
-  warp(share: number): void {
+  warp(share: number, report?: Orbit['war'], seconds?: number): void {
+    skyTime = seconds;
     streaks = share;
+    war = report;
   },
 
   /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit, the vessels in it and who
@@ -274,7 +279,13 @@ export const Keel = {
     const { panther, meerkat, mastiff } = parkedIn(hangar);
     paint(
       inside,
-      { eye: [c.x, c.y, c.z], yaw: c.yaw, pitch: c.pitch, hfov, orbit: { time: t, planet, streaks, wound } },
+      {
+        eye: [c.x, c.y, c.z],
+        yaw: c.yaw,
+        pitch: c.pitch,
+        hfov,
+        orbit: { time: t, planet, streaks, wound, war, skyTime },
+      },
       {
         ...tiersOf(inside.modules),
         starboard: panther || mastiff ? 1 : 0,
