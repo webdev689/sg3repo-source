@@ -5,7 +5,8 @@ import type { G } from '../render/g.ts';
 import { DeepReach } from '../wreck/wreck.ts';
 import { height } from './ground.ts';
 import { stain } from './terrain.ts';
-import { abs, atan2, cos, flora, lerpPoint, pick, R, rand, sin, species, stone, type V } from './kit.ts';
+import { fringe, rooted, shoulder } from './fringes.ts';
+import { abs, atan2, cos, lerpPoint, pick, R, rand, sin, species, stone, type V } from './kit.ts';
 
 /** The apron's dressing, the seed cups, the pressure bays and the breach's collars and foil. */
 export function surface(g: G): void {
@@ -146,7 +147,7 @@ export function surface(g: G): void {
     }
   }
   // Windshorn seed cups. Petals and seed pods have thickness in silhouette
-  // while the lower growth stays on crossed, alpha-tested billboard cards.
+  // while the lower growth stays on rooted, alpha-tested billboard cards.
   for (const [x, z, r, infected] of [
     [-48.44, -115, 0.71, 0],
     [-49, -114, 0.86, 0],
@@ -170,11 +171,13 @@ export function surface(g: G): void {
       : ['#182d31', '#234854', '#488076', '#cb995a'];
     for (let j = 0; j < 3; j++) {
       const a = j * 2.4 + x * 0.61;
-      const v = infected ? (j === 2 ? 10 : 11) : j === 2 ? 2 : 3,
-        c = flora[v],
-        h = r * species[v]!.meters * (j === 2 ? 0.57 : 1.06);
-      if (c) g.sprite(c, x + r * cos(a) * 0.45, y - r * 0.04, z + r * sin(a) * 0.45, (h * c.width) / c.height, h);
+      const kind = infected ? (j === 2 ? 10 : 11) : j === 2 ? 2 : 3,
+        h = r * species[kind]!.meters * (j === 2 ? 0.57 : 1.06),
+        u = x + r * cos(a) * 0.45,
+        v = z + r * sin(a) * 0.45;
+      rooted(g, kind, u, v, h, height);
     }
+    fringe(g, x + r * 0.86, z + r * 0.32, infected ? 8 : 0, shoulder, r);
     for (let j = 0; j < 7; j++) {
       const a = j * 2.4,
         h = r * R(0.36, 1.1),

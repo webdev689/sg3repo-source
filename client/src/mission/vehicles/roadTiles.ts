@@ -2,7 +2,8 @@
 // memory used again for one farther on. The surface, its markings and posts, and what the war left beside it.
 import type { RoadState } from '../../rules/vehicles.ts';
 import { overgrow } from './turnedLand.ts';
-import { cos, flora, floor, max, min, R, rand, sin, species, withFieldSeed, type V } from '../field/kit.ts';
+import { cos, flora, floor, max, min, mix, R, rand, sin, species, withFieldSeed, type V } from '../field/kit.ts';
+import { fringe, rooted } from '../field/fringes.ts';
 import { crystal, rock } from '../field/terrain.ts';
 import { FINISH } from '../render/geometry.ts';
 import type { Camera, FieldG, G, Point } from '../render/g.ts';
@@ -210,11 +211,19 @@ function hulk(g: G, road: RoadState, z: number, s: number, seed: number) {
     g.box(x + R(-3.4, 3.4), y + 0.12, z + R(-6, 6), R(0.3, 1), 0.2, R(0.3, 1.1), '#2f2826', R(0, 3), R(-0.2, 0.2));
 }
 
+function ruinAt(road: RoadState, index: number) {
+  if (chance(index, 91) >= 0.2) return undefined;
+  const z = -index * TILE - 20;
+  const x = roadX(road, z) + (chance(index, 92) < 0.5 ? -1 : 1) * (33 + 15 * chance(index, 6));
+  return { x, z, w: 8 + 5 * chance(index, 7), d: 7 + 6 * chance(index, 8) };
+}
+
 /** What is left of a house or a store: its walls broken off at different heights. */
-function ruin(g: G, road: RoadState, z: number, s: number, seed: number) {
-  const x = roadX(road, z) + s * (33 + 15 * chance(seed, 6)),
-    y = landHeight(road, x, z) - 0.8;
-  const [w, d] = [8 + 5 * chance(seed, 7), 7 + 6 * chance(seed, 8)];
+function ruin(g: G, road: RoadState, grid: Corners, seed: number) {
+  const at = ruinAt(road, seed);
+  if (!at) return;
+  const { x, z, w, d } = at;
+  const y = soilAt(grid, x, z)! - 0.8;
   const wall = (ax: number, az: number, bx: number, bz: number, high: number) => {
     const long = Math.hypot(bx - ax, bz - az),
       count = max(2, floor(long / 2.1));
@@ -270,10 +279,10 @@ function skyline(g: G, road: RoadState, z: number, s: number, seed: number) {
   }
 }
 
-function scenery(g: G, road: RoadState, z0: number, index: number) {
+function scenery(g: G, road: RoadState, z0: number, index: number, grid: Corners) {
   const clear = (u: number, z: number): [number, number, number] => {
     const x = roadX(road, z) + u;
-    return [x, landHeight(road, x, z), z];
+    return [x, soilAt(grid, x, z)!, z];
   };
   for (let i = 0; i < 9; i++) {
     const s = rand() < 0.5 ? -1 : 1,
@@ -298,19 +307,13 @@ function scenery(g: G, road: RoadState, z0: number, index: number) {
   }
   // The growth that already has a hold on this moon.
   if (chance(index, 71) < 0.2) {
-    const [x, y, z] = clear((chance(index, 72) < 0.5 ? -1 : 1) * R(19, 40), z0 - 20);
-    for (let i = 0; i < 6; i++)
-      crystal(g, x + R(-3, 3), y, z + R(-3, 3), R(1.4, 6.4), R(0.24, 0.7), R(-1.3, 1.3), R(-1.3, 1.3), i < 3);
-  }
-  if (flora.length)
-    for (let i = 0; i < 30; i++) {
-      const u = (rand() < 0.5 ? -1 : 1) * (10.6 + 60 * rand() ** 2),
-        [x, y, z] = clear(u, z0 - TILE * rand());
-      const kind = 4 + min(3, floor(rand() * 4 + (i % 3 ? 1 : 0))),
-        plant = species[kind]!;
-      const h = plant.meters * R(0.7, 1.35);
-      g.sprite(flora[kind]!, x, y - 0.06, z, (h * plant.rect[2]) / plant.rect[3], h, undefined, true);
+    const [x, , z] = clear((chance(index, 72) < 0.5 ? -1 : 1) * R(19, 40), z0 - 20);
+    for (let i = 0; i < 6; i++) {
+      const px = x + R(-3, 3),
+        pz = z + R(-3, 3);
+      crystal(g, px, soilAt(grid, px, pz)!, pz, R(1.4, 6.4), R(0.24, 0.7), R(-1.3, 1.3), R(-1.3, 1.3), i < 3);
     }
+  }
 }
 
 type Corner = ReturnType<typeof landAt>;
@@ -336,15 +339,99 @@ function lay(g: FieldG, from: (column: number) => Corners | undefined) {
   }
 }
 
-function build(g: G, road: RoadState, index: number) {
+/** The noise surface can miss a rock by centimetres and a tuft by its whole height. Undo the road's bend
+ *  between rows, then interpolate the particular triangle that lay() submitted, on either side of b–d. */
+function soilAt(grid: Corners, x: number, z: number) {
+  const row = (grid[0]![0]!.p[2] - z) / ROW;
+  if (row < 0 || row > grid.length - 1) return undefined;
+  const j = min(floor(row), grid.length - 2),
+    v = row - j,
+    near = grid[j]!,
+    far = grid[j + 1]!;
+  const lateral = x - mix(near[0]!.p[0], far[0]!.p[0], v) + across[0]!;
+  let i = 0;
+  while (i + 2 < across.length && lateral > across[i + 1]!) i++;
+  const u = (lateral - across[i]!) / (across[i + 1]! - across[i]!),
+    b = near[i + 1]!.p[1],
+    d = far[i]!.p[1];
+  return u + v <= 1
+    ? near[i]!.p[1] * (1 - u - v) + b * u + d * v
+    : far[i + 1]!.p[1] * (u + v - 1) + b * (1 - v) + d * (1 - u);
+}
+
+/** No growth through the hard shoulder, the hauler, a ruined building or the ring. */
+function verge(road: RoadState, index: number, grid: Corners, turned: boolean, spared?: Wave['spared']) {
+  const z0 = -index * TILE;
+  const wreck = hulked(index),
+    hulkX = hulkSide(index) * 12.4;
+  const wall = turned ? undefined : ruinAt(road, index);
+  return (x: number, z: number, room = 0) => {
+    const out = x - roadX(road, z);
+    if (Math.abs(out) < road.half + 3.9 + room) return undefined;
+    if (spared && Math.hypot(x - spared[0], z - spared[1]) < spared[2] + room) return undefined;
+    if (wreck && Math.abs(z - z0 + 22) < 6 + room && Math.abs(out - hulkX) < 4 + room) return undefined;
+    if (wall && Math.abs(x - wall.x) < wall.w * 0.5 + room && Math.abs(z - wall.z) < wall.d * 0.5 + room)
+      return undefined;
+    return soilAt(grid, x, z);
+  };
+}
+
+type Stand = { x: number; z: number; kind: number; scale: number }[];
+// Exactly one set of origins per cache slot. The wave can lift them without rebuilding the hauler and ruins.
+const stands = new WeakMap<G, Stand[]>();
+
+function populate(stand: Stand, road: RoadState, index: number, turned: boolean) {
+  const z0 = -index * TILE;
+  // Keep the original draws, including rejected roots. They precede the hauler and ruin in this tile's seed.
+  if (flora.length)
+    for (let i = 0; i < (turned ? 26 : 30); i++) {
+      const u = (rand() < 0.5 ? -1 : 1) * (turned ? 5 + 62 * rand() ** 1.7 : 10.6 + 60 * rand() ** 2),
+        z = z0 - TILE * rand(),
+        x = roadX(road, z) + u;
+      const kind = turned ? floor(rand() * 4) : min(3, floor(rand() * 4 + (i % 3 ? 1 : 0)));
+      stand.push({ x, z, kind, scale: R(0.7, turned ? 1.5 : 1.35) });
+    }
+}
+
+/** A stand changes as the front reaches it. The lengths outside the wave stay cached. */
+function bank(
+  g: G,
+  road: RoadState,
+  index: number,
+  grid: Corners,
+  stand: Stand,
+  turned: boolean,
+  close: boolean,
+  wave?: Wave,
+) {
+  const z0 = -index * TILE,
+    foot = verge(road, index, grid, turned, wave?.spared);
+  const family = (x: number, z: number) => ((wave ? wave.front > Math.hypot(x - wave.x, z - wave.z) : turned) ? 8 : 4);
+  for (const { x, z, kind, scale } of stand) {
+    const id = family(x, z) + kind;
+    rooted(g, id, x, z, species[id]!.meters * scale, foot);
+  }
+  if (!close) return;
+  withFieldSeed(index * 7919 + 1513, () => {
+    const count = 8 + floor(7 * chance(index, 112));
+    for (let i = 0; i < count; i++) {
+      const z = z0 - R(1.5, TILE - 1.5),
+        x = roadX(road, z) + (i % 2 ? -1 : 1) * (road.half + 5.3 + 8 * rand() ** 2);
+      fringe(g, x, z, family(x, z), foot, R(0.86, 1.36));
+    }
+  });
+}
+
+function build(g: G, road: RoadState, index: number, grid: Corners, stand: Stand) {
   const z0 = -index * TILE;
   surface(g, road, z0, index);
   furniture(g, road, z0, index);
-  scenery(g, road, z0, index);
+  scenery(g, road, z0, index, grid);
+  populate(stand, road, index, false);
   if (index % MAST === 0) mast(g, road, z0);
   if (index % 6 === 2) gantry(g, road, z0 - 12);
   if (hulked(index)) hulk(g, road, z0 - 22, hulkSide(index), index);
-  if (chance(index, 91) < 0.2) ruin(g, road, z0 - 20, chance(index, 92) < 0.5 ? -1 : 1, index);
+  ruin(g, road, grid, index);
   if (index % 5 === 1) skyline(g, road, z0, index % 2 ? 1 : -1, index);
 }
 
@@ -414,9 +501,12 @@ let frames = 0;
 /** Draws the road and its land around the camera, but for the tiles wholly behind it. One of those is made ready on
  *  each frame, so that the camera can turn round on them. */
 export function drawRoad(g: FieldG, road: RoadState, cam: Camera, wave?: Wave) {
+  let beds = stands.get(g);
+  if (!beds) stands.set(g, (beds = []));
+  const origins = beds;
   const here = floor(-cam.z / TILE),
     slots = 2 * REACH + 1,
-    line = [road.bends, road.hills].join();
+    line = [road.base, road.half, road.bends, road.hills].join();
   const [ahead, aside] = [cos(cam.yaw), sin(cam.yaw)];
   const next = here - REACH + (frames++ % slots);
   for (let index = here - REACH; index <= here + REACH; index++) {
@@ -427,19 +517,39 @@ export function drawRoad(g: FieldG, road: RoadState, cam: Camera, wave?: Wave) {
     const slot = ((index % slots) + slots) % slots,
       use = behind ? 'visible' : 'both';
     const phase = wave ? phases(road, index, wave) : UNTOUCHED;
-    const land = (turned: 0 | 1) => (wave ? ground(road, index, line, turned) : corners(road, index, turned));
+    let bed: Corners | undefined;
+    const land = (turned: 0 | 1) => (wave ? ground(road, index, line, turned) : (bed ??= corners(road, index)));
     const still = () => {
       const was = phase.includes('0') ? land(0) : undefined,
         will = phase.includes('2') ? land(1) : undefined;
       lay(g, (i) => (phase[i] === '2' ? will : phase[i] === '1' ? undefined : was));
     };
     g.cache('road-' + slot, still, [index, phase, line].join(), use);
-    if (wave && !behind && phase.includes('1')) {
-      const moving = crossed(land(0), land(1), phase, wave);
-      lay(g, (i) => (phase[i] === '1' ? moving : undefined));
-    }
     const turned = !!wave && Math.hypot(roadX(road, z0 - 20) - wave.x, z0 - 20 - wave.z) < wave.front - 6;
-    const side = () => (turned ? overgrow(g, road, index, wave.spared) : build(g, road, index));
-    g.cache('roadside-' + slot, () => withFieldSeed(index * 7919 + 13, side), [index, turned, line].join(), use);
+    const side = () => {
+      const stand: Stand = [];
+      origins[slot] = stand;
+      if (!turned) return build(g, road, index, land(0), stand);
+      overgrow(g, road, index, wave.spared);
+      populate(stand, road, index, true);
+    };
+    const revision = [index, turned, line, turned && wave.spared].join();
+    g.cache('roadside-' + slot, () => withFieldSeed(index * 7919 + 13, side), revision, use);
+    // The tallest plants end before the 97 m columns. Only the nearby tiles need the short grass and chips.
+    const middle = right.length - 1;
+    const close = Math.abs(cam.z - z0 + TILE * 0.5) < 120;
+    const moving = wave && !behind && phase.includes('1') ? crossed(land(0), land(1), phase, wave) : undefined;
+    if (moving) lay(g, (i) => (phase[i] === '1' ? moving : undefined));
+    if (wave && phase.slice(middle - 8, middle + 8).includes('1')) {
+      // A tile being prepared behind the camera must not save a half-converted bank as its settled state.
+      if (moving) bank(g, road, index, moving, origins[slot]!, turned, close, wave);
+    } else {
+      g.cache(
+        'road-bank-' + slot,
+        () => bank(g, road, index, land(turned ? 1 : 0), origins[slot]!, turned, close, wave),
+        [revision, close].join(),
+        use,
+      );
+    }
   }
 }

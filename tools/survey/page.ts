@@ -1,5 +1,6 @@
 // The survey: a standalone page that generates an Operations region, maps it, and flies through it. It plays no
 // mission and reaches no server. `npm run survey` builds it into one file.
+import { herbarium } from './herbarium.ts';
 import { deploy, missionTypes, type Deployment } from '../../client/src/mission/operations/deployments.ts';
 import { coverAt, zones } from '../../client/src/mission/operations/districts.ts';
 import { defaults, formations, setting, type Shape } from '../../client/src/mission/operations/geography.ts';
@@ -16,7 +17,19 @@ import { baseMap, drawMap, drawMini, drawProfile, roadInk, side, wardInk, type R
 import { Hands } from './hands.ts';
 import type { Answer, Assets, Draw, Extent, Frame, Hit } from './messages.ts';
 import { notes } from './notes.ts';
-import { roadCamera, roadViews, routeCamera, shot, subject, title, viewGroups, viewKeys } from './views.ts';
+import {
+  hasPlot,
+  plotRail,
+  studySeed,
+  roadCamera,
+  roadViews,
+  routeCamera,
+  shot,
+  subject,
+  title,
+  viewGroups,
+  viewKeys,
+} from './views.ts';
 
 declare const ASSETS: Assets;
 declare const WORKER: string;
@@ -45,7 +58,7 @@ interface Rail {
   says(along: number): string;
 }
 
-let world = 5,
+let world = ASSETS.study ? 0 : 5,
   region: Region,
   site: Deployment,
   cover: Uint8Array,
@@ -204,7 +217,7 @@ function brief() {
     'Archipelago': 'platform',
     'Sea cliffs': 'platform',
   };
-  look(local ? site.brief.view : (opening[shape] ?? 'ridge'));
+  look(local ? site.brief.view : ASSETS.study && hasPlot(site) ? 'growth' : (opening[shape] ?? 'ridge'));
 }
 
 /** Generates a region. The page says so first, as the work holds it for a second or two. */
@@ -218,17 +231,20 @@ function survey(seed: number, land = list('formation').value) {
   show('loading', true);
   say('shape', 'Preparing the land');
   setTimeout(() => {
+    const first = !base;
     region = generateRegion(province, seed, shape, Number(list('size').value) as Extent, held ? planHold : undefined);
     cover = zones(region);
     gaps = [];
     base = baseMap(region, Object.assign(document.createElement('canvas'), { width: side, height: side }));
     list('weather').options[3]!.text = province.storm;
     brief();
+    if (ASSETS.study && ready && first) open(false);
   }, 30);
 }
 
 /** The land a world opens on: its first landing site's, in the landform it is known for. */
-const home = () => survey(landing(`${provinces[world]!.id}/`)!.seed, defaults[provinces[world]!.terrain]);
+const home = () =>
+  survey(ASSETS.study ? studySeed : landing(`${provinces[world]!.id}/`)!.seed, defaults[provinces[world]!.terrain]);
 
 // The field.
 
@@ -259,6 +275,7 @@ function look(key: string, led?: Rail, from = 0.41) {
   view = key;
   along = from;
   rail = led;
+  if (!rail && key === 'growth') rail = plotRail(site);
   if (!rail && key === 'gallery') {
     const top = site.landmarks.find(({ kind }) => kind === 'mine')?.y ?? site.brief.centre.y;
     const at = (t: number) => shot(site, 'gallery', t);
@@ -370,7 +387,12 @@ function fromAbove(by: Camera): Camera {
   const edge = region.radius - 2,
     held = (value: number) => Math.max(-edge, Math.min(edge, value)),
     [x, z] = [held(by.x), held(by.z)];
-  return { ...by, x, z, y: Math.max(Math.max(0, site.height(x, z)) + 1.75, Math.min(710, by.y)) };
+  return {
+    ...by,
+    x,
+    z,
+    y: Math.max(Math.max(0, site.height(x, z)) + (view === 'growth' && !walking ? 0.62 : 1.75), Math.min(710, by.y)),
+  };
 }
 function ask(): Draw {
   const scale = Math.min(1.35, 1080 / innerWidth, 770 / innerHeight);
@@ -430,6 +452,7 @@ function framed(frame: Frame) {
 }
 function refused(why: string) {
   console.warn(why);
+  if (ASSETS.study) find<HTMLDetailsElement>('herbarium').open = true;
   ready = false;
   open(true);
   say('refused', 'The 3D field needs a browser with WebGPU. The map and the routes work here.');
@@ -524,7 +547,7 @@ press('tour', () => {
 press('hide', () => hide(true));
 press('reveal', () => hide(false));
 press('hold', () => hold(!still));
-press('test', () => look(viewKeys(site).includes('breach') ? 'breach' : 'rail'));
+press('test', () => (view === 'growth' ? test(true) : look(viewKeys(site).includes('breach') ? 'breach' : 'rail')));
 press('blast', () => strike('blast'));
 press('shot', () => strike('shot'));
 press('restore', () => strike('restore'));
@@ -557,6 +580,11 @@ input('slide').addEventListener('input', () => {
   caption();
 });
 
+if (ASSETS.study) {
+  document.title = 'Stargrim / Field flora';
+  list('weather').value = '.04';
+  void herbarium(find<HTMLDetailsElement>('herbarium'), ASSETS).catch((error: unknown) => console.warn(error));
+}
 hold(still);
 open(true);
 await Promise.all(['30px Barlow', '16px DM', '14px Space'].map((face) => document.fonts.load(face)));

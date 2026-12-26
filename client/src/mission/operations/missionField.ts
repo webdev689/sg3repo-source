@@ -12,6 +12,7 @@ import type { MissionGround } from './missionGround.ts';
 import { operationScene } from './scene.ts';
 import type { SortieGround } from './sortieGround.ts';
 import type { SortiePlan } from './sortiePlan.ts';
+import type { HoldGround } from './holdGround.ts';
 import type { ConquestGround } from './conquestGround.ts';
 import { type Way, Ways } from './ways.ts';
 
@@ -19,7 +20,13 @@ import { type Way, Ways } from './ways.ts';
 const looked = 6000;
 /** Whether a crater is as it was: a second blast in its place deepens it. */
 const sameCut = (a: Cut, b: Cut) =>
-  a.x === b.x && a.z === b.z && a.depth === b.depth && a.radius === b.radius && a.tx === b.tx && a.tz === b.tz;
+  a.x === b.x &&
+  a.z === b.z &&
+  a.depth === b.depth &&
+  a.radius === b.radius &&
+  a.tx === b.tx &&
+  a.tz === b.tz &&
+  a.lip === b.lip;
 
 export class MissionField implements Field {
   private readonly g: FieldG;
@@ -35,7 +42,7 @@ export class MissionField implements Field {
   readonly facing: number;
   home?: Profile;
 
-  constructor(g: FieldG, ground: MissionGround & Partial<SortieGround & ConquestGround>) {
+  constructor(g: FieldG, ground: MissionGround & Partial<SortieGround & ConquestGround & HoldGround>) {
     const { region, parts, conquest, plan = conquest, drop, facing } = ground;
     [this.g, this.plan, this.facing] = [g, plan, facing];
     if (plan) {
@@ -43,7 +50,7 @@ export class MissionField implements Field {
       this.route = (from, to) => ways.between(from, to, looked);
     }
     this.wear = new FieldWear(region, parts);
-    this.scene = operationScene(region, paintField(region), this.wear, drop && [drop]);
+    this.scene = operationScene(region, paintField(region), this.wear, drop && [drop], ground);
   }
 
   get chart() {
