@@ -121,6 +121,9 @@ impl Run {
         out.open("", "{");
         out.flag("primary", operation.exit().phase != Exit::Locked);
         out.flag("won", ended == Some(true));
+        if let Operation::Conquest(fight) = operation {
+            out.whole("heldPosts", fight.held_posts());
+        }
         out.open("credits", "[");
         for seat in 0..self.seats() {
             out.whole("", finds.taken(Kind::Credits, seat));

@@ -30,7 +30,7 @@ import { askOrbit } from './orbit.ts';
 import { login, register } from './signIn.ts';
 import { social, socialAsk } from './social.ts';
 import { ROOM, newTicket } from './tickets.ts';
-import { war } from './war.ts';
+import { council, war } from './war.ts';
 
 /** What the API runs on: the database, the clock, Cloudflare's counts by address (of sign-ins and new guests, and of
  *  asks that show a token) and by network (of every ask either counts), the pages it lets in (`pageAllowed`), the
@@ -279,6 +279,14 @@ export const ROUTES: readonly Route[] = [
   { method: 'POST', path: '/v1/social', auth: 'live', atCloudflare: 'tokens', limits: [], answer: social },
   // Asked each minute by each player on a vessel's deck.
   { method: 'GET', path: '/v1/war', auth: 'live', atCloudflare: 'tokens', limits: [], answer: war },
+  {
+    method: 'POST',
+    path: '/v1/council',
+    auth: 'live',
+    atCloudflare: 'tokens',
+    limits: [{ kind: 'council', by: 'account', most: 30, window: MINUTE }],
+    answer: council,
+  },
   { method: 'POST', path: '/v1/orbit', auth: 'live', atCloudflare: 'tokens', limits: [], answer: askOrbit },
   {
     method: 'POST',

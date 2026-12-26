@@ -10,8 +10,9 @@ import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/host
 import type { Flight, MakeGround, Say } from '../../shared/rooms/rally.ts';
 import { ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
-import type { Result as Fought, War } from '../../shared/war/war.ts';
-import { openMissionDoor } from './mission.ts';
+import type { War } from '../../shared/war/war.ts';
+import type { Fought } from '../accounts/ballots.ts';
+import { type MissionRoom, openMissionDoor } from './mission.ts';
 import type { Paid, Result } from './missionPay.ts';
 import type { Arrived } from './missionWords.ts';
 
@@ -39,7 +40,12 @@ export const CAUSE = { front: HOUR_NOW, sides: null };
 
 /** The pads of a Company Ada leads, under the rooms' own host, or of Ada alone: a mission comes out as `over` says once
  *  that is set, with its work done or not. */
-export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof crewOf>>> = {}, files: object = {}) {
+export function pads(
+  crews: Partial<Record<keyof typeof FILES, ReturnType<typeof crewOf>>> = {},
+  files: object = {},
+  count?: MissionRoom['count'],
+  orders?: MissionRoom['orders'],
+) {
   const saves = new SavesForTests();
   /** The accounts have every crew as it is now. */
   const kept = () => {
@@ -54,7 +60,11 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
     war: War | null = WAR,
     leader: string | null = 'ada';
   const time = { now };
-  const over: { how: boolean | null; done: boolean } = { how: null, done: false };
+  const over: { how: boolean | null; done: boolean; heldPosts?: number; status?: Result['team'][number]['status'][] } =
+    {
+      how: null,
+      done: false,
+    };
   const paid: (Paid & { readonly account: string })[] = [],
     counted: Fought[] = [];
   /** Whether they answer, and how many more times they do not where a mission is to be counted for the war. */
@@ -64,16 +74,26 @@ export function pads(crews: Partial<Record<keyof typeof FILES, ReturnType<typeof
       const real = openCompanyDoor(ROOM_WASM, ...made);
       const result = () => {
         const all = JSON.parse(real!.result()) as Result;
-        return JSON.stringify(over.done ? { ...all, primary: true, won: over.how } : all);
+        const team = all.team.map((person, i) => ({ ...person, status: over.status?.[i] ?? person.status }));
+        return JSON.stringify(
+          over.done ? { ...all, team, primary: true, won: over.how, heldPosts: over.heldPosts ?? all.heldPosts } : all,
+        );
       };
       return real && { ...real, ended: () => over.how, result };
     },
-    ...{ ground, leader: () => leader, today: () => day, seed: () => 4242, now: () => time.now, war: () => war },
+    ...{ ground, leader: () => leader, today: () => day, seed: () => 4242, now: () => time.now },
+    orders: orders ?? {
+      get war() {
+        return war;
+      },
+      check: () => 'ready',
+      cancel: () => undefined,
+    },
     pay: ({ account }, owed) => Promise.resolve(paid.push({ account, ...owed }) > 0),
     count: (fought) => {
       if (accounts.deaf-- > 0) return Promise.reject(new Error('the accounts are starting over'));
       counted.push(fought);
-      return Promise.resolve({ moved: -0.12, bar: 0.38 });
+      return count?.(fought) ?? Promise.resolve({ moved: -0.12, bar: 0.38 });
     },
     load: (whose) => (accounts.down ? Promise.reject(new Error('no answer')) : saves.load(whose)),
     after: (millis, fire) => clock.after(millis, fire),
@@ -142,3 +162,12 @@ export const started = (page: CompanyPage) => page.rally!.start?.number ?? null;
 
 /** On the way to a mission or back to it, before the page has its ground. */
 export const bound = (mission: number) => ({ down: { mission, ground: '', from: 0 } });
+
+/** Deliberately hold back an accounts answer until a test releases it. */
+export function answerLater<T>() {
+  let resolve!: (value: T) => void, reject!: (error: Error) => void;
+  const promise = new Promise<T>((accept, fail) => {
+    [resolve, reject] = [accept, fail];
+  });
+  return { promise, resolve, reject };
+}

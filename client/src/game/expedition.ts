@@ -10,6 +10,7 @@ import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
 import { type Rally, siteAt, type Start } from '../../../shared/rooms/rally.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
+import { available } from '../../../shared/war/council.ts';
 import { loadArmies } from '../mission/hostiles/armies.ts';
 import { loadMotors } from '../mission/vehicles/motorPool.ts';
 import type { ConquestGround } from '../mission/operations/conquestGround.ts';
@@ -196,7 +197,8 @@ export class Expedition {
    *  Company. */
   frame(onDeck: boolean, seconds: number, choices: readonly Choice[], charting = false) {
     const { squad, line, war, shell } = this.parts;
-    war?.frame(onDeck);
+    // Refresh the sky on the same clock as the chart. The room retains its own orders from launch.
+    war?.frame(onDeck || !!this.mission);
     // What the player locked in is no more to go by once somebody else leads them.
     if (!this.sets) this.briefing.unlock();
     this.departure.frame(seconds, onDeck && !charting && this.pads.stands(shell), choices);
@@ -215,7 +217,31 @@ export class Expedition {
     const { squad, war, platform } = this.parts,
       { told = null, start = null } = squad?.rally ?? {};
     // Each room numbers its own missions, and draws a seed for each.
-    if (this.mission && start && start.seed !== this.flown?.seed) [this.flown, this.counted] = [start, false];
+    if (this.mission && start && start.seed !== this.flown?.seed) {
+      [this.flown, this.counted] = [start, false];
+      const rally = squad?.rally,
+        report = war?.war,
+        mine = report?.ballot;
+      // Only our own order, even aboard another commander's vessel. A reminder never awards a vote.
+      if (
+        start.planned.cause &&
+        rally &&
+        !told &&
+        war &&
+        report &&
+        mine &&
+        !mine.counted &&
+        rally.commanders.find((commander) => commander.player === rally.player)?.pledge === mine.faction
+      ) {
+        const round = report.councils?.[mine.faction],
+          option = round?.choices.find((choice) => choice.region === mine.region);
+        if (round && war.hour < round.ends && option && available(report, mine.faction, option))
+          platform.menus({
+            kind: 'news',
+            text: `War Council / ${siteAt(mine.region).site}. Complete the primary and extract to count your vote.`,
+          });
+      }
+    }
     if (!told || this.counted || told.number !== this.flown?.number) return;
     const { cause } = this.flown.planned;
     this.counted = true;
@@ -258,10 +284,19 @@ export class Expedition {
   vessels(orbit: OrbitShips, company: DeckCompany | null, flown: Profile | null, away: boolean) {
     const { mission } = this,
       { prefs } = this.parts.shell,
-      home = mission && flown && (company?.below(flown) ?? flown);
-    if (!home) return orbit.frame(company?.aboardOf ?? null, prefs.steady, away);
+      home = mission && flown && (company?.below(flown) ?? flown),
+      fleets = this.parts.war?.war?.fleets,
+      planet = mission ? mission.play.sent.at.split('/')[0] : flown?.planet.trim().toLowerCase(),
+      view = fleets && planet ? { planet, fleets } : undefined;
+    if (!home) return orbit.frame(company?.aboardOf ?? null, prefs.steady, away, null, view);
     mission.field.home = home;
-    orbit.frame(company && company.flies, prefs.steady, false, { pen: mission.pen, facing: mission.field.facing });
+    orbit.frame(
+      company && company.flies,
+      prefs.steady,
+      false,
+      { pen: mission.pen, facing: mission.field.facing },
+      view,
+    );
   }
 
   /** One who was ready takes it back at once: a hidden page has no frame to say so in, and the room would count on. */

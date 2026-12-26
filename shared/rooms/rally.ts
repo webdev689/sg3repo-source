@@ -5,6 +5,8 @@ import type { ArmoryChoice, Foundry } from '../armory.ts';
 import { rankForService, rankNames } from '../crew/serviceRank.ts';
 import type { FieldRecord } from '../crew/fieldSources.ts';
 import { crewLabel, crewRow, fieldWords, type Starfarer } from '../crew/starfarer.ts';
+import type { FleetCredit } from '../war/fleet.ts';
+import type { Delivery } from '../war/supply.ts';
 import type { Barred, Cause } from '../war/cause.ts';
 import { hasGround, type Holder } from '../war/galaxy.ts';
 
@@ -36,6 +38,38 @@ export interface Planned extends Flight {
   /** What it is flown for; null on a page that plays alone, where nothing is. */
   readonly cause: Cause | null;
 }
+/** The fleet relay is post C, open to either side at deployment. Bit zero of the room result is post A. */
+export const RELAY_POST = 2;
+
+/** Terrain generation depends on the mission and the forces in the field, independent of front number. */
+function sameMission(one: Omit<Planned, 'drop'> | undefined, other: Omit<Planned, 'drop'>) {
+  if (!one) return false;
+  if (!(['at', 'kind', 'level', 'day', 'won'] as const).every((key) => one[key] === other[key])) return false;
+  const left = one.cause?.sides,
+    right = other.cause?.sides;
+  return (
+    left?.ours === right?.ours &&
+    left?.theirs === right?.theirs &&
+    left?.attacks === right?.attacks &&
+    left?.garrison === right?.garrison
+  );
+}
+
+/** A supply cut may change the landing. Only a different mission or front needs the squad to stand down. */
+export function sameAssignment(one: Omit<Planned, 'drop'> | undefined, other: Omit<Planned, 'drop'>) {
+  return sameMission(one, other) && one?.cause?.front === other.cause?.front;
+}
+
+/** The same terrain and landing choices can be reused on a new front. */
+export function sameTerrain(one: Omit<Planned, 'drop'> | undefined, other: Omit<Planned, 'drop'>) {
+  return sameMission(one, other) && one?.cause?.sides?.supply === other.cause?.sides?.supply;
+}
+
+/** A change to the optional fleet task leaves the field and the squad's choice of landing intact. */
+export function sameField(one: Omit<Planned, 'drop'> | undefined, other: Omit<Planned, 'drop'>) {
+  return sameTerrain(one, other) && one?.cause?.front === other.cause?.front;
+}
+
 /** What a mission that came home did to its front. */
 export interface Told {
   /** Which of the room's missions it was, and where. */
@@ -44,6 +78,8 @@ export interface Told {
   /** How far it moved the front's bar, null where the accounts could not be reached to count it, and where the bar is
    *  now: 1 is the attackers', 0 the defenders'. */
   readonly moved: number | null;
+  readonly delivery?: Delivery;
+  readonly fleet?: FleetCredit;
   readonly bar: number;
   /** Whoever has the region, where this settled it. */
   readonly settled: Holder | undefined;
@@ -156,13 +192,13 @@ export interface Rally {
   /** The mission whoever leads has chosen, and whether they have locked it in, which opens the pads. */
   readonly planned: Planned | null;
   readonly locked: boolean;
-  /** Seconds until they go down, once everyone is ready. */
+  /** Seconds until they go down, zero while the room confirms the front with the accounts. */
   readonly count: number | null;
   /** Seconds that those at the pads, who are all ready, still wait for the rest. */
   readonly wait: number | null;
   readonly start: Start | null;
   /** Why the mission chosen cannot be begun: the rules have none there, or the war has none for them. */
-  readonly refused: 'ground' | Barred | null;
+  readonly refused: 'ground' | 'war' | Barred | null;
   /** The number of the last mission the page's commander has been paid for, 0 for none. */
   readonly paid: number;
   /** What the last mission did for the war, once the accounts have counted it. */

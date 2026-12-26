@@ -122,3 +122,51 @@ test('what is no war of this map is none', () => {
   ])
     assert.equal(warOf(other), null);
 });
+
+test('a later poll of an older account snapshot cannot reopen the previous front or roll back a result', async () => {
+  let answer: Record<string, unknown> = { ...war, version: 9 };
+  const link = new WarLink({ war: () => Promise.resolve(answer) }, { now: () => 0 } as ConstructorParameters<
+    typeof WarLink
+  >[1]);
+  const poll = async (next: Record<string, unknown>) => {
+    answer = next;
+    link.stale();
+    link.frame(true);
+    await new Promise(setImmediate);
+    return link.war;
+  };
+  const current = await poll(answer);
+  for (const stale of [
+    { ...war, version: 8, fronts: [] },
+    { ...war, hour: war.hour - 1, version: 12, fronts: [] },
+    { ...war, version: 9, news: [null] },
+  ])
+    assert.equal(await poll(stale), current);
+  assert.equal((await poll({ ...war, version: 10, fronts: [] }))?.fronts.length, 0);
+});
+
+test('the chart refuses malformed territory, objectives and history before rendering', () => {
+  const [active] = war.fronts;
+  for (const change of [
+    { hour: -1 },
+    { version: -1 },
+    { version: 9.5 },
+    { held: '?' + war.held.slice(1) },
+    { news: [null] },
+    { news: [{ at: war.hour, place: 'lost', what: 'arrived', by: 'Lattice', from: null }] },
+    { recent: null },
+    { axis: { planet: 'lost' } },
+    { rests: [] },
+    { vigor: Infinity },
+    { fronts: [active, active] },
+    ...[
+      { bar: 2 },
+      { bar: NaN },
+      { opened: war.hour + 1 },
+      { attacker: 'ghost' },
+      { pushed: null },
+      { ends: 'now' },
+    ].map((part) => ({ fronts: [{ ...active, ...part }] })),
+  ])
+    assert.equal(warOf({ ...war, ...change }), null, JSON.stringify(change));
+});

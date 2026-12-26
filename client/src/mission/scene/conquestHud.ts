@@ -1,7 +1,10 @@
 // What the player is told of a fight for command posts: who has which, what each army has left, how the post they stand
 // at goes, and the way out once the field is won.
+import { RELAY_POST } from '../../../../shared/rooms/rally.ts';
+import { type FleetTask, MARKS } from '../../../../shared/war/fleet.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { inkOf, letters, postMark, sideInk } from '../../platform/postMark.ts';
+import { doctrine } from '../../platform/warWords.ts';
 import type { ConquestState } from '../../rules/operation.ts';
 import { frameName } from '../../rules/vehicles.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
@@ -12,7 +15,7 @@ import { C } from '../arms/painter.ts';
 import { stripPlate } from './strip.ts';
 import { gold, rect, text, white } from './draw.ts';
 import { foundLine, takes } from './finds.ts';
-import { ctx, edge, g, near, run as live } from './frame.ts';
+import { ctx, edge, field, g, near, run as live } from './frame.ts';
 import { relief } from './level.ts';
 import { clamp } from './shared.ts';
 import type { Orders } from './watchOrders.ts';
@@ -50,9 +53,23 @@ interface Line {
   readonly tone: string;
 }
 
+/** The very same relay shown in the briefing. The position never shifts as other posts change hands. */
+function relay(fight: InFight['conquest'], task?: FleetTask) {
+  if (!task || task.ours >= MARKS || task.faction !== fight.ours) return;
+  const post = fight.posts[RELAY_POST];
+  if (!post) return;
+  const duty = task.job === 'raid' ? 'Fleet raid' : 'Fleet guard';
+  const held = post.holder === 'ours';
+  const act = held ? 'Hold' : post.holder ? 'Retake' : 'Take';
+  return { held, label: duty + ' · ' + act + ' ' + letters[RELAY_POST] };
+}
+
 /** What the line under the tally says: a field about to be won or lost, a vehicle coming down, the post the player
  *  stands at, or the last to have changed hands. */
-export function postLine(run: InFight & { readonly works?: readonly StrikeWork[] | undefined }): Line | undefined {
+export function postLine(
+  run: InFight & { readonly works?: readonly StrikeWork[] | undefined },
+  task?: FleetTask,
+): Line | undefined {
   const { posts, armies, armour, t } = run.conquest,
     [ours, theirs] = armies;
   if (theirs.sweep > 0) return { label: 'They hold every post', sweep: theirs.sweep, tone: sideInk.theirs };
@@ -107,13 +124,22 @@ export function postLine(run: InFight & { readonly works?: readonly StrikeWork[]
     if (help) return { label: `Section ${help.section + 1} in contact   ${Math.ceil(far(run, help))} m`, tone: gold };
     const pool = armour.pool;
     const post = pool && posts[pool.post];
-    if (!pool || !post) return;
-    const name = `Post ${letters[pool.post]}`;
-    if (!post.holder) return { label: `${name}   Take the motor pool`, tone: gold };
-    if (pool.wait <= 12 && pool.wait > 0) {
+    if (pool && post?.holder && pool.wait <= 12 && pool.wait > 0) {
       const side = post.holder === 'ours' ? 'Allied' : 'Enemy';
-      return { label: `${name}   ${side} Panther in ${Math.ceil(pool.wait)} s`, tone: inkOf(post.holder) };
+      return {
+        label: `Post ${letters[pool.post]}   ${side} Panther in ${Math.ceil(pool.wait)} s`,
+        tone: inkOf(post.holder),
+      };
     }
+    // Briefly repeat the fleet order between urgent calls. Leave the rest of the time for section orders.
+    const order = relay(run.conquest, task);
+    if (order && (t < 8 || t % 16 < 4)) return { label: order.label, tone: order.held ? sideInk.ours : gold };
+    const { directive, ours: faction } = run.conquest;
+    if (directive && posts[directive.post] && letters[directive.post]) {
+      const label = `Section ${directive.section + 1} ${doctrine[faction].order} ${letters[directive.post]}`;
+      return { label, tone: sideInk.ours };
+    }
+    if (pool && post && !post.holder) return { label: `Post ${letters[pool.post]}   Take the motor pool`, tone: gold };
     return;
   }
   // It may never have been the player's side's, so it is not said to be lost.
@@ -167,7 +193,11 @@ function situation({ label, tone, hold, sweep, progress }: Line) {
 export function conquestStrips(run: Sent, tracked = -1) {
   if (!fighting(run) || run.conquest.outcome) return;
   const { posts, armies, exit } = run.conquest;
-  if (exit.phase !== 'locked') return wayStrip(run, exit, 'CONQUEST WON');
+  const task = field?.fleetOrder;
+  if (exit.phase !== 'locked') {
+    const order = relay(run.conquest, task);
+    return wayStrip(run, exit, order ? (order.held ? 'RELAY HELD' : 'RELAY LOST') : 'CONQUEST WON');
+  }
   ctx.save();
   stripPlate(half, 36, 21);
   army('ours', armies[0]);
@@ -176,9 +206,10 @@ export function conquestStrips(run: Sent, tracked = -1) {
     const x = (n - (posts.length - 1) / 2) * 21;
     postMark(ctx, x, 10, { ...post, letter: letters[n]! }, 0.86);
     if (n === tracked) rect(x - 7, 18.5, 14, 2, gold);
+    if (n === RELAY_POST && relay(run.conquest, task)) rect(x - 4, 0, 8, 2, gold);
   }
   ctx.restore();
-  const line = postLine(run);
+  const line = postLine(run, task);
   if (line) {
     ctx.save();
     situation(line);
@@ -200,10 +231,16 @@ export function conquestHint(run: Sent, use: string): Prompt | undefined {
 }
 
 /** The wrist's tasks: the two posts most wanted, while the map marks them all. */
-export function conquestOrders(run: Sent, use: string, tracked = -1): Orders {
+export function conquestOrders(run: Sent, use: string, tracked = -1, task = field?.fleetOrder): Orders {
   if (!fighting(run)) return ['', [], '', ''];
   const { exit, posts } = run.conquest;
-  if (exit.phase !== 'locked') return wayOrders(run, exit, use);
+  const order = relay(run.conquest, task);
+  if (exit.phase !== 'locked') {
+    const route = wayOrders(run, exit, use);
+    if (order && exit.phase === 'ready')
+      route[3] = order.held ? 'Relay held. Extract for a mark.' : 'Relay lost. Extract anyway.';
+    return route;
+  }
   const held = posts.filter(({ holder }) => holder === 'ours').length;
   return [
     `Posts ${held} / ${posts.length}`,
@@ -214,9 +251,11 @@ export function conquestOrders(run: Sent, use: string, tracked = -1): Orders {
           post.holder === 'theirs' ? 'Enemy post' : !post.holder ? 'Open post' : post.hold < 1 ? 'Defend it' : 'Yours';
         return stop(run, post, `Post ${letter}`, says, { mark: letter });
       }),
-    run.conquest.armour.pool
-      ? `Post ${letters[run.conquest.armour.pool.post]} has the motor pool.`
-      : 'Hold more posts than they do.',
+    order
+      ? order.label + ' at victory, then extract.'
+      : run.conquest.armour.pool
+        ? `Post ${letters[run.conquest.armour.pool.post]} has the motor pool.`
+        : 'Hold more posts than they do.',
     foundLine(run.conquest) || 'Each soldier lost costs that side 1 reinforcement.',
   ];
 }

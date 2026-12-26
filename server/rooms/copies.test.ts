@@ -92,6 +92,7 @@ function rooms(down: readonly string[] = []) {
   /** What the rooms asked of the accounts, by name, and the keys their joins were counted by. */
   const [asked, keys] = [new Set<string>(), new Set<string>()];
   const counted = { limit: ({ key }: { key: string }) => (keys.add(key), Promise.resolve({ success: true })) };
+  const requests = { war: 0, roster: 0 };
   const accounts = {
     redeem: (ticket: string, room: string) => {
       redeemed.push(room);
@@ -110,8 +111,14 @@ function rooms(down: readonly string[] = []) {
       return Promise.resolve(gone);
     },
     crew: () => Promise.resolve(null),
-    aboard: () => unless('aboard', { gone: [], vessel: null, leader: 'ada' }),
-    war: () => unless('war', WAR),
+    aboard: () => {
+      requests.roster++;
+      return unless('aboard', { gone: [...gone], vessel: null, leader: 'ada' });
+    },
+    war: () => {
+      requests.war++;
+      return unless('war', WAR);
+    },
   };
   const env = {
     ...{ PAGES: '', COMMIT: '', BUILD: '', JOINS: counted, NETWORK_JOINS: counted },
@@ -142,7 +149,7 @@ function rooms(down: readonly string[] = []) {
     while (page.received.length === 0 && page.closed === null) await settled();
     return page;
   };
-  return { join, redeemed, said, gone, loaded, silent, asked, keys, copies: () => [...objects.keys()] };
+  return { join, requests, redeemed, said, gone, loaded, silent, asked, keys, copies: () => [...objects.keys()] };
 }
 
 /** How many each page's copy holds, by the number it was welcomed as. */
@@ -151,7 +158,7 @@ const upTo = (most: number) => Array.from({ length: most }, (_none, index) => in
 
 // The first of them, as another test's room would tick by the clock this one holds.
 test('one whose mission is settled after they left is only looked at, as they may be playing another commander', async (context) => {
-  const { join, loaded } = rooms();
+  const { join, loaded, requests } = rooms();
   const { timers } = context.mock;
   let time = 0;
   context.mock.method(performance, 'now', () => time);
@@ -167,7 +174,11 @@ test('one whose mission is settled after they left is only looked at, as they ma
     sayBytes({ at: 'pads', ready: true, locked: true, squad: ['s1-1'], flight: FLIGHT, mark: null, down: null }),
   );
   pass(4);
+  assert.deepEqual(requests, { war: 2, roster: 0 }, 'one check on arrival, one before landing');
+  await settled();
+  pass(0.2);
   page.leaves();
+  await settled();
   assert.deepEqual(loaded, [true], 'as they joined');
   pass(301);
   await settled();
@@ -273,4 +284,36 @@ test('each kind of place opens its own door, asks the accounts only what it need
     assert.deepEqual([...keys], [shared ? `${COURT} 203.0.113.9` : '203.0.113.9'], room);
     page.leaves();
   }
+});
+
+test('a Company disbanded after boarding cannot depart on stale membership, even with a live front', async (context) => {
+  const { join, gone, requests } = rooms();
+  const { timers } = context.mock;
+  let time = 0;
+  context.mock.method(performance, 'now', () => time);
+  timers.enable({ apis: ['setInterval', 'setTimeout'] });
+  const pass = (seconds: number) => {
+    for (const end = time + seconds * 1000; time < end;) {
+      time += 100;
+      timers.tick(100);
+    }
+  };
+  const page = await join(missionRoom(UUID), '203.0.113.9', '', 'ada');
+  await settled();
+  page.says(
+    sayBytes({ at: 'pads', ready: true, locked: true, squad: ['s1-1'], flight: FLIGHT, mark: null, down: null }),
+  );
+  pass(2.8);
+  assert.deepEqual(requests, { war: 1, roster: 1 });
+  gone.push('ada');
+  pass(0.5);
+  assert.deepEqual(requests, { war: 2, roster: 2 });
+  await settled();
+  pass(0.2);
+  assert.deepEqual(page.closed, CLOSES.elsewhere);
+  assert.equal(
+    page.received.some((bytes) => new TextDecoder().decode(bytes).includes('"start":{"number":')),
+    false,
+  );
+  page.leaves();
 });

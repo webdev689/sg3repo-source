@@ -108,6 +108,13 @@ export class AccountLink {
   private readonly locks: Locks;
   /** The session as it is being asked for, or as it was found: one at a time, so two asks make one guest. */
   private session: Promise<string> | null = null;
+  private changes = 0;
+
+  /** Changes when a different account could answer. No token leaves the link. */
+  get revision(): number {
+    return this.changes;
+  }
+
   /** The accounts' words for a sign-in that lapsed, which the account screen shows; null while they said none. */
   said: string | null = null;
 
@@ -180,6 +187,15 @@ export class AccountLink {
   async war(): Promise<Answered['body'] | null> {
     const answer = await this.send('GET', '/v1/war', undefined, await this.token());
     return answer.status === 200 ? answer.body : null;
+  }
+
+  /** Ask to back a target. Only the room can supply the mission that counts it. */
+  async council(slot: number, opened: number, region: string): Promise<Answered['body'] | string> {
+    const answer = await this.send('POST', '/v1/council', { slot, opened, region }, await this.token());
+    if (answer.status === 200) return answer.body;
+    const why = answer.body['error'];
+    if (typeof why === 'string') return why;
+    throw new SignInDown('the accounts did not answer');
   }
 
   /** The account's commanders. Fails as `answered` does. */
@@ -329,6 +345,7 @@ export class AccountLink {
   private async took(token: unknown): Promise<boolean> {
     if (typeof token !== 'string' || !TOKEN.test(token)) return false;
     await this.locks(this.key, () => this.store.keep(this.key, token));
+    this.changes++;
     [this.session, this.said] = [Promise.resolve(token), null];
     return true;
   }
@@ -361,7 +378,10 @@ export class AccountLink {
   /** Lets the refused session `asked` go, and its token where that is still the one kept: another tab may have signed
    *  in or made a guest meanwhile, which the next ask then plays as. Answers whether it was the one kept. */
   private async letGo(asked: Promise<string>): Promise<boolean> {
-    if (this.session === asked) this.session = null;
+    if (this.session === asked) {
+      this.changes++;
+      this.session = null;
+    }
     const refused = await asked;
     return this.locks(this.key, async () => {
       if ((await this.store.read(this.key)) !== refused) return false;

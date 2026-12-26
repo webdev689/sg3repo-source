@@ -152,7 +152,7 @@ export async function runGame(
       ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
       : null;
   const orbit = new OrbitShips(company && accounts, slot, realClock);
-  const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock) : null;
+  const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
   const squad =
     company && place.kind === 'online' && accounts
       ? new SquadLink(dialOnline(place.rooms, MISSION, accounts, slot), realClock, () => handed)
@@ -406,7 +406,14 @@ export async function runGame(
         const { planet } = (deck && company?.fly(deck.profile)) ?? deck?.profile ?? { planet: '' };
         const hour = deck ? war?.hour : undefined;
         const theater =
-          deck && war?.war && hour !== undefined ? { war: war.war, hour, pledge: deck.profile.pledge } : null;
+          deck && war?.war && hour !== undefined
+            ? {
+                war: war.war,
+                hour,
+                pledge: deck.profile.pledge,
+                ...((shell.commanders.username !== null || shell.commanders.discord) && { council: war }),
+              }
+            : null;
         if (deck) {
           galaxy.berth = { planet, guest: !!company?.guest };
           galaxy.tell(theater, missions.call);

@@ -1,5 +1,6 @@
 // The other players' vessels around the planet, seen through the bridge's windows: the deck's pass hangs their pictures
 // in its sky.
+import { factions } from '../../../../shared/crew/portrait.ts';
 import { ORBIT_PLACES } from '../../../../shared/rooms/roomNames.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
 import { BUFFER_USAGE, MAP_READ } from '../../gpu/usage.ts';
@@ -7,8 +8,8 @@ import { BRIDGE_Z } from '../../platform/vessel.ts';
 import { far, HullPictures, type Neighbour, PICTURE, REACH } from './hullPictures.ts';
 import { DECK_VIEW } from './shaders.ts';
 
-/** The most there are in one sky: an orbit's, less the player's own. */
-const NEIGHBOURS_MOST = ORBIT_PLACES - 1;
+/** No First Fleet uses a player's berth. Keep room for each flagship and its two escorts. */
+const NEIGHBOURS_MOST = ORBIT_PLACES - 1 + factions.length * 3;
 /** The bridge's middle, at a commander's eyes. */
 export const MIDDLE = [0, 1.6, BRIDGE_Z] as const;
 

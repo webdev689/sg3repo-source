@@ -1,5 +1,7 @@
 // What the planning of a mission says: which it is, its jobs and how hard it is, and how near the enemy the squad
 // lands. The map beside it is `briefingMap.ts`'s, and the pads are `briefingSquad.ts`'s.
+import { RELAY_POST } from '../../../shared/rooms/rally.ts';
+import { CONTROL, MARKS, RUN_LIMIT } from '../../../shared/war/fleet.ts';
 import { difficultyLevels, hardestAt } from '../../../shared/crew/commanderCareer.ts';
 import type {
   BriefDrop,
@@ -11,11 +13,12 @@ import type {
   CampSize,
   MissionKind,
 } from '../platform/briefing.ts';
+import { nextFlight, relayRecord } from '../platform/relayWords.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { frontPercent } from '../platform/outcome.ts';
 import { artAt } from '../platform/art.ts';
 import type { Mark } from './briefingCompany.ts';
-import { missionNames } from '../platform/warWords.ts';
+import { doctrine, missionNames } from '../platform/warWords.ts';
 import { hears, sees, shifted } from './briefingMap.ts';
 import { plainText as text } from './starfarerService.ts';
 
@@ -154,6 +157,46 @@ export function frontPanel({ title, sides: [attack, defense], bar, left }: Brief
  <div class="brSides">${side(attack, 'Attacking', got)}${side(defense, 'Defending', leftOver)}</div></section>`;
 }
 
+/** A secondary order. Neither a hostile post nor an orbital contest changes who can choose a drop. */
+function fleetPanel({ fleet, posts, sides, blockade }: BriefMap): string {
+  if (blockade)
+    return `<section class="brFront brFleet"><div class="brBattle"><b>${text(blockade)} orbital blockade</b></div>
+    <p>Enemy ships block flank landings. Choose a friendly post.</p></section>`;
+  const relay = posts[RELAY_POST];
+  if (!fleet || !relay || !sides) return '';
+  const { ours, theirs, job, ends } = fleet;
+  const letter = text(relay.letter),
+    full = ours >= MARKS;
+  const task = job === 'raid' ? 'Raid the relay' : 'Guard the relay';
+  const local = relayRecord(ours, fleet.ourRuns),
+    rival = relayRecord(theirs, fleet.theirRuns);
+  const score = (name: string, line: typeof local) => {
+    const count = line.runs ? ' in ' + line.count : '';
+    return `<b>${text(name)} <strong>${line.marks}/${MARKS}</strong>${count}
+      <span class="brRate"><i style="--got:${line.ratio * 100}%"></i>${line.rate}</span></b>`;
+  };
+  const closes = new Date(ends * 3600000).toISOString().slice(11, 16);
+  const how = full
+    ? 'Your fleet has all its marks. The ground battle still counts.'
+    : 'Hold post ' + letter + ' when you win, then extract for one mark.';
+  return `<section class="brFront brFleet">
+  <div class="brBattle"><b>${full ? 'Fleet order filled' : task + ' at ' + letter}</b><small>Ends ${closes} UTC</small></div>
+  <div class="brSides">${score(sides.ours, local)}${score(sides.theirs, rival)}</div>
+  <p>${how}</p>${full ? '' : '<p class="brForecast">' + nextFlight(local, rival, letter) + '</p>'}
+  <small>Both sides must extract. The higher relay rate wins a ${CONTROL}h blockade. Stop at ${MARKS} marks. Up to ${RUN_LIMIT} runs count.</small>
+  </section>`;
+}
+
+/** The field's two armies in the order of the tally, independent of who attacked. */
+function doctrinePanel({ ours, theirs }: NonNullable<BriefMap['sides']>): string {
+  const ally = doctrine[ours],
+    enemy = doctrine[theirs];
+  if (!ally || !enemy || ours === theirs) return '';
+  return `${heading('Field doctrine')}<div class="brDoctrine">
+ <div><b>Allies · ${text(ours)}</b><p>${ally.move} ${ally.ally}</p></div>
+ <div><b>Enemy · ${text(theirs)}</b><p>${enemy.move} ${enemy.enemy}</p></div></div>`;
+}
+
 /** Where each of the Company would land, which whoever `leads` can take, and the player's own they can take back. */
 function marksPanel(marks: readonly Mark[], { jobs, posts }: BriefMap, leads: boolean): string {
   if (!marks.length) return '';
@@ -168,6 +211,22 @@ function marksPanel(marks: readonly Mark[], { jobs, posts }: BriefMap, leads: bo
     return `<li>${leads ? button(`mark:${mark.mate}`, said, 'title="Land at this mark"') : act}</li>`;
   });
   return `${heading('Landings marked')}<ul class="brMarks">${rows.join('')}</ul>`;
+}
+
+/** The same alternative as the amber marker. Only the leader can change the Company landing. */
+function flankRow(map: BriefMap, leads: boolean, drop?: BriefDrop): string {
+  if (!map.supply) return '';
+  const { flank } = map;
+  if (!flank) return `<p class="brNote">${text(map.supply)} found no clear flank. Use a friendly post.</p>`;
+  const title = `Flank by ${map.posts[flank.post]!.letter}`;
+  const route = 'Via ' + text(map.supply);
+  const label = leads ? 'Land on the flank' : 'Mark the flank for your leader';
+  const mark = '<i class="brFlankPin" aria-hidden="true"></i>';
+  const words = `<span><b>${title}</b><small>${route}</small></span>`;
+  const hint = drop?.flank ? 'Selected' : leads ? 'Land here' : 'Mark';
+  const more = `title="${label}" aria-label="${label}. ${title}. ${route}"`;
+  const row = button('flank', mark + words + `<small class="brRange">${hint}</small>`, more);
+  return `<ol class="brFlank"><li>${row}</li></ol>`;
 }
 
 /** The orders beside the map. With no `map` yet, only what is picked, which is whoever leads to change: `own` is their
@@ -202,7 +261,14 @@ export function ordersPanel(
     drop ? `<small class="brRange">${metres(between(drop, place))}</small>` : '';
   const posts = map?.posts.map((post, i) => {
     const { letter, name, holder } = post;
-    const whose = holder === 'ours' ? 'Your post' : holder === 'theirs' ? 'Enemy post' : 'Open post';
+    const order = map.fleet && map.fleet.ours < MARKS && i === RELAY_POST;
+    const whose = order
+      ? 'Fleet relay'
+      : holder === 'ours'
+        ? 'Your post'
+        : holder === 'theirs'
+          ? 'Enemy post'
+          : 'Open post';
     const said = `<i class="brPost" data-holder="${holder ?? 'none'}" aria-hidden="true"><b>${letter}</b></i><span><b>${text(name)}</b><small>${whose}</small></span>${range(post)}`;
     return `<li>${holder === 'ours' && leads ? button(`post:${i}`, said, `title="Land by post ${letter}"`) : `<div>${said}</div>`}</li>`;
   });
@@ -217,6 +283,9 @@ export function ordersPanel(
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
  <dl${map ? '' : ' data-wait'}>${map ? facts(map, war) : ''}</dl>
+ ${kind === 'conquest' && map?.kind === 'conquest' ? fleetPanel(map) : ''}
+ ${kind === 'conquest' && map?.kind === 'conquest' && map.sides ? doctrinePanel(map.sides) : ''}
+ ${map ? flankRow(map, leads, drop) : ''}
  <div class="brLine"><h3>${kind === 'conquest' ? 'Command posts' : 'Jobs'}</h3><i></i>${drop ? '<small>From landing</small>' : ''}</div><ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
  ${map ? marksPanel(landings, map, leads) : ''}`;
 }
@@ -252,9 +321,10 @@ export function landingRead(map: BriefMap, drop: BriefDrop): Reading {
       ],
     };
   if (map.kind === 'conquest') {
+    const letter = map.posts[drop.post!]!.letter;
     const enemy = map.posts.filter(({ holder }) => holder === 'theirs').map((post) => between(post, drop));
     return {
-      ...{ tone: 'clear', title: `You land by post ${map.posts[drop.post!]!.letter}` },
+      ...{ tone: 'clear', title: drop.flank ? `Flank landing by post ${letter}` : `You land by post ${letter}` },
       moved: shifted(drop) ? `${drop.why}. Moved ${metres(drop.moved)}.` : '',
       rows: [['Enemy post', metres(Math.min(...enemy))], exit],
     };

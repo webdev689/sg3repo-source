@@ -147,6 +147,33 @@ function open(shown = mapOf(), crewed = crew, more: Partial<BriefingMenu> = {}) 
 }
 const actions = (asked: readonly BriefingChoice[]) => asked.map(({ action }) => action);
 
+test('the guide follows the two surveyed armies through a change of sides and clears with the map', () => {
+  const posts: BriefMap['posts'] = [
+    { letter: 'A', name: 'Landing', x: 0, z: 0, holder: 'ours' },
+    { letter: 'B', name: 'Depot', x: 80, z: 0, holder: 'theirs' },
+  ];
+  const field = (sides?: BriefMap['sides']) => ({
+    map: mapOf({ kind: 'conquest', ...(sides && { sides }), jobs: [], camps: [], posts }).map,
+    drop: { ...drop, post: 0 },
+  });
+  const { screen } = open(undefined, crew, { kind: 'conquest', leads: false });
+  const orders = () => root().querySelector('#brOrders').innerHTML;
+  assert.doesNotMatch(orders(), /Field doctrine/);
+  screen.show(field({ ours: 'Crimson', theirs: 'Jovian' }));
+  assert.match(orders(), /Allies · Crimson.*Cut off enemy relief.*Enemy · Jovian.*Watch your flanks/s);
+  screen.show(field({ ours: 'Jovian', theirs: 'Crimson' }));
+  assert.match(orders(), /Allies · Jovian.*pressure on the front.*Enemy · Crimson.*Strike a weaker post/s);
+  screen.show(field({ ours: 'Saturnian', theirs: 'Dorset' }));
+  assert.match(orders(), /Allies · Saturnian.*threatened post.*Enemy · Dorset.*once seen/s);
+  assert.doesNotMatch(orders(), /Crimson|Jovian/);
+  screen.show(field());
+  assert.doesNotMatch(orders(), /Field doctrine/);
+  screen.show(field({ ours: 'Dorset', theirs: 'Saturnian' }));
+  assert.match(orders(), /Allies · Dorset.*Cover the scouts.*Enemy · Saturnian.*second post/s);
+  screen.show({ failed: 'Map unavailable' });
+  assert.doesNotMatch(orders(), /Field doctrine/);
+});
+
 test('Enter goes on to the squad and locks the mission in, and not before there is a map', () => {
   const { asked, opened, map, key, said } = open();
   assert.deepEqual(opened, [{ action: 'stand', squad: [] }]);
@@ -487,4 +514,27 @@ test('focus loss, hiding the page and returning from the squad cancel unconfirme
     assert.match(root().querySelector('#brRead').innerHTML, />Landing</);
   }
   assert.deepEqual(actions(asked), ['aim', 'aim', 'aim']);
+});
+
+test('the flank button sends the surveyed point and disappears when the supply route is lost', () => {
+  const posts = [
+    { letter: 'A', name: 'City', holder: 'ours', x: 10, z: 0 },
+    { letter: 'B', name: 'Yard', holder: 'theirs', x: 300, z: 0 },
+  ] as const;
+  const common = { kind: 'conquest', posts, jobs: [] } as const;
+  const first = mapOf({ ...common, supply: 'East Pier', flank: { x: 39, z: 27, post: 0 } });
+  const { asked, screen } = open(first, crew, { kind: 'conquest' });
+  const here = { ...drop, post: 0 };
+  screen.show({ map: first.map, drop: here });
+  const button = new Button();
+  button.dataset['do'] = 'flank';
+  const press = () => root().dispatchEvent(Object.defineProperty(new Event('click'), 'target', { value: button }));
+  press();
+  assert.deepEqual(asked.at(-1), { action: 'drop', x: 39, z: 27 });
+  screen.show({ map: mapOf(common).map, drop: here });
+  const count = asked.length;
+  press();
+  assert.equal(asked.length, count);
+  assert.doesNotMatch(root().querySelector('#brOrders').innerHTML, /data-do="flank"/);
+  screen.show(null);
 });

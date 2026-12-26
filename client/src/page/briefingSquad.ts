@@ -234,13 +234,21 @@ export function planPanel(
   read: Reading | undefined,
   many: number,
   perks: readonly Perk[] = [],
+  aiCrew = 0,
 ): string {
-  const lives = many > 1 ? `${revives[kind][level]! + Number(perks.includes('spore'))} shared` : 'None alone';
+  const charges = revives[kind][level]! + Number(perks.includes('spore'));
+  const lives = many > 1 ? charges + ' shared' : kind === 'conquest' ? charges + ' · army aid' : 'None alone';
   const rows = [
     ['Mission', kinds[kind][0]],
     ['Difficulty', difficulties[level]!],
     ['Revives', lives],
   ].map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`);
   if (read) rows.push(`<div data-tone="${read.tone}"><dt>Landing</dt><dd>${read.title}</dd></div>`);
-  return `${heading('Mission')}<dl>${rows.join('')}</dl>`;
+  let aid = 'Allied soldiers can revive you while your army has reinforcements and a charge remains.';
+  if (many > 1) aid = 'Army medics and players draw from the same pool when reviving a player.';
+  if (aiCrew) {
+    aid = 'Army medics revive players. Give direct aid to a downed AI soldier';
+    aid += aiCrew > 1 ? ' or send a standing squadmate with Revive.' : '.';
+  }
+  return `${heading('Mission')}<dl>${rows.join('')}</dl>${kind === 'conquest' ? `<p>${aid}</p>` : ''}`;
 }

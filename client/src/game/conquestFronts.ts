@@ -1,5 +1,6 @@
 // The war's marks on the galaxy map: a front by its kind, the line an attack comes along, the Axis over its planet, and
 // whose a region is. Each kind has a shape of its own and each holder an emblem, so no mark is told by its color alone.
+import { type Fleets, onStation } from '../../../shared/war/fleet.ts';
 import type { Holder } from '../../../shared/war/galaxy.ts';
 import { FACTIONS } from '../../../shared/war/war.ts';
 import type { ChartState, Paint, World, XY } from './conquestTypes.ts';
@@ -310,14 +311,40 @@ export function assaults(
       if (from) assault(paint, from, [spot.x, spot.y], front.attacker, time, spot.mini ? 13 : spot.globe * 1.5 + 5);
     }
 }
+const stationed = (fleets: Fleets, world: string) => FACTIONS.filter((faction) => onStation(fleets[faction], world));
+
+/** A ship in transit has left the last world reached. Only fleets on station mark the planet. */
+export function localFleet({ theater, world }: ChartState) {
+  if (!theater?.war.fleets) return;
+  const forces = stationed(theater.war.fleets, world.id);
+  const faction = forces.find((who) => who === theater.pledge) ?? forces[0];
+  return faction ? { id: 'fleet-here-' + world.id + '-' + faction, faction, forces } : undefined;
+}
+
+function squadron(paint: Paint, fleets: Fleets, { x, y, globe, mini, world }: Spot) {
+  const forces = stationed(fleets, world.id);
+  if (!forces.length) return;
+  const size = mini ? 11 : 15;
+  const span = (mini ? 0 : globe) + size;
+  const left = x - span,
+    top = y - span;
+  paint.line(x - span * 0.52, y - span * 0.52, left, top, '#c9dbea99', 1.5);
+  paint.rect(left - size * 0.7, top - size * 0.68, size * (forces.length + 1.4), size * 1.36, DEEP + 'e0');
+  paint.image('icon-ship', left, top, size, size, '#e4e7e8');
+  forces.forEach((who, i) => emblem(paint, who, left + (i + 1) * size, top, size));
+}
+
 /** Whose each planet is, the fronts it has, and the Axis over its own. */
 export function warOver(
   paint: Paint,
-  { layer, time }: Pick<ChartState, 'layer' | 'time'>,
+  { layer, time, theater }: Pick<ChartState, 'layer' | 'time' | 'theater'>,
   spots: readonly Spot[],
   reach: number,
 ) {
-  for (const spot of spots) crestOn(paint, layer, spot, reach);
+  for (const spot of spots) {
+    crestOn(paint, layer, spot, reach);
+    if (theater?.war.fleets) squadron(paint, theater.war.fleets, spot);
+  }
   for (const spot of spots) {
     const { x, y, globe, mini, known } = spot,
       marks = (known?.fights ?? []).filter(({ clash }) => clash !== 'axis'),

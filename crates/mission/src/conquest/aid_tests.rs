@@ -235,3 +235,65 @@ fn a_commander_who_brings_a_repair_tool_has_no_medpatches_and_the_other_sees_it_
     run.as_commander(0, |run| assert!(run.state_json().contains("\"repairing\":true")));
     run.as_commander(1, |run| assert!(!run.state_json().contains("\"repairing\":true")));
 }
+
+fn down_wing(run: &mut Run, mates: usize) {
+    let kit = Loadout::new(Gun::Jovian, 0, 0).expect("a gun");
+    run.muster(&Kits { mates: vec![kit; mates], ..Kits::default() });
+    ticks(run, 1, NONE);
+    run.stand_in(1);
+    run.harm(Cause::Gunfire, 0., 0., 1000.);
+    run.stand_back();
+    assert!(!run.soldiers()[1].1);
+}
+
+#[test]
+fn the_army_leaves_a_wing_revival_to_the_squad_and_the_order_still_works() {
+    let mut run = begun();
+    down_wing(&mut run, 2);
+    assert!(run.untended().is_empty(), "no automatic charge for an AI casualty");
+    ticks(&mut run, 540, NONE);
+    assert!(!run.soldiers()[1].1);
+    assert_eq!(run.squad.as_ref().expect("a squad").left(), 4);
+    run.squad_command(crate::Command::Revive);
+    ticks(&mut run, 480, NONE);
+    assert!(run.soldiers()[1].1);
+    assert_eq!(run.squad.as_ref().expect("a squad").left(), 3);
+}
+
+#[test]
+fn a_player_can_help_a_wing_directly_and_a_wipe_still_sends_help_to_the_player() {
+    let mut run = begun();
+    down_wing(&mut run, 1);
+    let at = run.soldiers()[1].0;
+    stand(&mut run, at);
+    ticks(&mut run, 200, USE);
+    assert!(run.soldiers()[1].1);
+    assert_eq!(run.squad.as_ref().expect("a squad").left(), 3);
+    ticks(&mut run, 220, NONE);
+    run.stand_in(1);
+    run.harm(Cause::Gunfire, 0., 0., 1000.);
+    run.stand_back();
+    run.harm(Cause::Gunfire, 0., 0., 1000.);
+    assert!(run.fallen());
+    assert_eq!(run.untended().iter().map(|patient| patient.0).collect::<Vec<_>>(), [0]);
+    assert!((0..2400).any(|_| {
+        ticks(&mut run, 1, NONE);
+        !run.fallen()
+    }));
+    assert!(!run.soldiers()[1].1);
+    assert_eq!(run.squad.as_ref().expect("a squad").left(), 2);
+}
+
+#[test]
+fn another_commander_keeps_army_aid_during_a_reconnect() {
+    let mut run = company();
+    together(&mut run, 1);
+    run.as_commander(1, |run| {
+        run.harm(Cause::Gunfire, 0., 0., 1000.);
+    });
+    let idle = Input { held: NONE, look: None, acts: Vec::new() };
+    for present in [true, false, true] {
+        run.tick_company(core::array::from_fn(|seat| (seat == 0 || seat == 1 && present).then_some(&idle)));
+        assert_eq!(run.untended().iter().map(|patient| patient.0).collect::<Vec<_>>(), [1]);
+    }
+}

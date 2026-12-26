@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { kit } from '../platform/kitSurface.ts';
+import type { ConquestPass } from '../gpu/conquestPass.ts';
+import { Conquest } from './conquest.ts';
+import { initial, Navigation } from './conquestInput.ts';
 import { ChartPaint } from './conquestPaint.ts';
-import { briefScrollMax, drawHud, layout } from './conquestHud.ts';
+import { drawHud, layout } from './conquestHud.ts';
 import type { ChartState, Face, Paint, World } from './conquestTypes.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
+import { report, type War } from '../../../shared/war/war.ts';
 import { PLANETS } from '../../../shared/war/galaxy.ts';
 
 const screens = [
@@ -79,7 +83,7 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
     const render = (title: string, id: string) => {
       labels.length = 0;
       paint.begin({ width, height, ratio: 1 }, stage, 0);
-      drawHud(paint, state, width, height);
+      const { limit: scroll } = drawHud(paint, state, width, height);
       const label = labels.find(([name, , , , tint]) => name === title && tint === kit.actionText);
       assert.ok(label, title);
       const [, x, y, size, , face, , limit = Infinity] = label;
@@ -89,6 +93,7 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
       assert.equal(paint.pick(x, y), id);
       assert.equal(paint.pick(end - 1, y), id);
       assert.equal(paint.pick(brief.x + brief.w * 0.72, height - 40), id);
+      return scroll;
     };
     state.level = 0;
     render('View Vesper', 'open-system');
@@ -110,8 +115,7 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
     // The sites are on the globe. The panel names the one picked and leads to its neighbors, round the far side too.
     for (let site = 0; site < 7; site++) {
       state.site = site;
-      render('Plan mission', 'land');
-      assert.equal(briefScrollMax(paint, state, width, height), 0, width + 'x' + height);
+      assert.equal(render('Plan mission', 'land'), 0, width + 'x' + height);
       assert.ok(labels.some(([text, , , , tint]) => text === 'Landing ' + site && tint === kit.gold));
       const seen = new Set<string>();
       for (let y = brief.y; y < height; y += 8)
@@ -261,4 +265,108 @@ test('with the war told, the panel says who holds the planet, what is fought ove
     const quiet = draw('Crimson');
     assert.ok(quiet.pick !== 'land' && quiet.words.includes('No fighting here'));
   }
+});
+
+test('the forward post follows deliveries and a cut route without moving the mission button', () => {
+  const state = briefing();
+  const region = 'nacre/east-pier',
+    source = 'nacre/lantern-shoal';
+  const regions = PLANETS.get('nacre')!.regions.map((id) => ({
+    id,
+    name: id === source ? 'Lantern Shoal' : 'East Pier',
+    lon: 0,
+    lat: 0,
+  }));
+  state.world = { ...state.world, regions };
+  state.data.worlds[0] = state.at = state.world;
+  state.site = regions.findIndex(({ id }) => id === region);
+  state.level = 3;
+  const empty = warWith({ region, attacker: 'Dorset', defender: 'Crimson' });
+  const defense = warWith({ region, attacker: 'Lattice', defender: 'Crimson' });
+  const deliver = (war: War, id: string, pledge: 'Crimson' | 'Dorset') =>
+    report(war, { id, region, opened: HOUR_NOW, level: 0, pledges: [pledge], out: true }).war;
+  const one = deliver(empty, 'a', 'Crimson');
+  const built = deliver(one, 'b', 'Crimson');
+  const staged = deliver(built, 'c', 'Dorset');
+  const risk = warWith({ region: source, attacker: 'Dorset', defender: 'Crimson', bar: 0.99 });
+  const threatened = { ...built, fronts: [...built.fronts, ...risk.fronts] };
+  const cut = report(threatened, {
+    id: 'lost',
+    region: source,
+    opened: HOUR_NOW,
+    level: 0,
+    pledges: ['Dorset'],
+    out: true,
+  }).war;
+  const { paint, labels } = chart(state);
+  for (const [width, height] of screens) {
+    const { brief, stage } = layout(width, height);
+    const see = (war: War | null, pledge: 'Crimson' | 'Dorset' | 'Jovian' = 'Crimson') => {
+      state.theater = war && { war, hour: HOUR_NOW, pledge };
+      labels.length = 0;
+      paint.begin({ width, height, ratio: 1 }, stage, 0);
+      drawHud(paint, state, width, height);
+      const key = paint.pick(brief.x + brief.w * 0.72, height - 40);
+      assert.equal(key, pledge === 'Jovian' ? 'no-landing' : 'land');
+      return labels.map(([text]) => text);
+    };
+    assert.ok(!see(null).includes('FORWARD POST'));
+    assert.ok(see(one).includes('1/2 loads'));
+    assert.ok(see(defense).includes('Pledges must match for loads.'));
+    const ready = see(built);
+    for (const line of [
+      'FORWARD POST',
+      '2/2 loads',
+      'Supplied',
+      'From Lantern Shoal, Nacre',
+      'Check for a flank landing.',
+    ])
+      assert.ok(ready.includes(line), line);
+    assert.ok(see(staged, 'Dorset').includes('Your loads on capture  1/2'));
+    assert.ok(!see(staged, 'Jovian').includes('Check for a flank landing.'));
+    assert.ok(see(threatened).includes('Defend Lantern Shoal, Nacre'));
+    const severed = see(cut);
+    assert.ok(severed.includes('Lost Lantern Shoal, Nacre') && severed.some((line) => line.startsWith('Route cut')));
+    assert.ok(!severed.includes('Check for a flank landing.'));
+    const orbit = {
+      region,
+      front: HOUR_NOW,
+      hour: HOUR_NOW,
+      ends: HOUR_NOW + 6,
+      until: HOUR_NOW + 9,
+      attacker: 'Dorset',
+      defender: 'Crimson',
+      raid: 2,
+      guard: 1,
+      guardRuns: 2,
+    } as const;
+    const blockaded = see({ ...built, orbits: [{ ...orbit, winner: 'Dorset' }] });
+    assert.ok(blockaded.includes('Blockaded') && blockaded.includes('Flank blocked. Regular pads open.'));
+    assert.ok(!blockaded.includes('Supplied') && !blockaded.includes('Check for a flank landing.'));
+    const protectedPost = see({ ...cut, orbits: [{ ...orbit, winner: 'Crimson', guard: 2, raidRuns: 3 }] });
+    assert.ok(protectedPost.includes('Escorted') && protectedPost.includes('Escort bypasses the cut.'));
+    assert.ok(protectedPost.includes('Check for a flank landing.'));
+    const unrelated = see({ ...built, orbits: [{ ...orbit, front: HOUR_NOW - 1, winner: 'Dorset' }] });
+    assert.deepEqual(unrelated, ready);
+  }
+});
+
+test('the keyboard and pad can page to the post above the fixed controls on a short screen', () => {
+  const { data, world } = briefing();
+  const region = 'nacre/east-pier';
+  world.regions = [{ id: region, name: 'East Pier', lon: 0, lat: 0 }];
+  const map = { hub: 'raum', sectors: [] };
+  const state = initial(data, map);
+  const navigation = new Navigation(state);
+  const { paint, labels } = chart(state);
+  const game = new Conquest(data, map, {}, {} as ConquestPass);
+  Object.assign(game, { navigation, paint });
+  const war = warWith({ region, attacker: 'Dorset', defender: 'Crimson' });
+  game.tell({ war, pledge: 'Crimson', hour: HOUR_NOW });
+  game.open(world.id);
+  const view = { width: 500, height: 280, ratio: 1 };
+  game.step(0, view, [{ kind: 'key', key: 'PageDown', code: 'PageDown', down: true, repeat: false }], true);
+  const title = labels.find(([text]) => text === 'FORWARD POST');
+  assert.ok(title && state.scroll > 0);
+  assert.ok(title[2] - state.scroll > layout(view.width, view.height).brief.y + title[3] / 2);
 });

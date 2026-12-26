@@ -37,6 +37,7 @@ export const nexts = ['Squad', 'Lock in'] as const;
 /** Why a mission cannot be begun, for whoever chose it. */
 const barred: Readonly<Record<NonNullable<BriefCompany['refused']>, string>> = {
   ground: 'That mission did not start. Choose another.',
+  war: 'Unable to confirm the front. Try again.',
   quiet: 'No fighting there now. Choose another landing site.',
   sides: 'Everyone in your Company must be on the same side of that front.',
 };

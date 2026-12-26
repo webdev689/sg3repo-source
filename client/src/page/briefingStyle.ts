@@ -1,5 +1,6 @@
 import { artAt } from '../platform/art.ts';
 import { kit } from '../platform/kitSurface.ts';
+import { sideInk } from '../platform/postMark.ts';
 import { plates } from './missionPlates.ts';
 import { rarityStyle } from './rarityFrame.ts';
 import { panelInk } from './panelInk.ts';
@@ -116,10 +117,26 @@ ${rarityStyle}
 #briefing #brOrders dl{border:1px solid #2c4155;min-height:2.35em;box-shadow:var(--socket);background:#0a1521}
 #briefing #brOrders dl div{flex:1 1 auto;white-space:nowrap;flex-direction:row;align-items:center;justify-content:space-between;gap:.3em;padding:.45em .65em}
 #briefing #brOrders dl div:first-child{border:0}
+#briefing .brFleet{border-left:3px solid var(--gold)}
+#briefing .brFleet .brBattle b{color:var(--gold)}
+#briefing .brFleet .brSides b{flex:1;min-width:0;--side:${sideInk.ours}}
+#briefing .brFleet .brSides b+b{--side:${sideInk.theirs}}
+#briefing .brFleet p{line-height:1.24;color:var(--text)}
+#briefing .brFleet .brRate{display:flex;gap:.55em;align-items:center;margin-top:.3em;font:1em var(--small)}
+#briefing .brFleet .brRate i{flex:1;height:.42em;background:linear-gradient(90deg,var(--side) var(--got),var(--edge) 0)}
+#briefing .brFleet .brForecast{color:var(--gold);word-spacing:.08em}
+#briefing .brFleet>small{line-height:1.25;white-space:normal}
+#briefing .brDoctrine{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13.5em),1fr));gap:.45em}
+#briefing .brDoctrine div{--tone:${sideInk.ours};padding:.42em .68em;background:var(--plate);border-left:.18em solid var(--tone);box-shadow:var(--raised)}
+#briefing .brDoctrine div+div{--tone:${sideInk.theirs}}
+#briefing .brDoctrine b{color:var(--text);font:1.14em/1.1 var(--title);letter-spacing:.025em;text-transform:uppercase}
+#briefing .brDoctrine p{margin-top:.15em;color:var(--text);font-size:1em;line-height:1.25}
 #briefing ol{display:grid;gap:.35em}
 #briefing .brPosts{grid-template-columns:repeat(auto-fill,minmax(13.5em,1fr))}
 #briefing ol :is(button,div){display:flex;width:100%;justify-content:flex-start;align-items:center;gap:.95em;min-height:2.8em;padding:.2em .9em;text-align:left;border:1px solid;border-color:var(--edge);background:var(--plate);box-shadow:var(--raised)}
 #briefing ol span{flex:1}
+#briefing ol.brFlank button{border-left:3px solid #ffd082;background:linear-gradient(105deg,#62432145,transparent),var(--plate)}
+#briefing .brFlankPin{display:block;flex:none;width:.85em;height:.85em;margin:0 .35em;transform:rotate(45deg);border:2px solid #ffd082;background:#162531;box-shadow:inset 0 0 0 .17em #162531,inset 0 0 0 .55em #ffd082}
 #briefing .brRange{flex:none;color:var(--ice);white-space:nowrap;font-size:1em}
 #briefing ol button:after{content:'';width:.4em;height:.4em;flex:none;transform:rotate(45deg);border:solid var(--muted);border-width:1.5px 1.5px 0 0}
 #briefing ol button:is(:hover,:focus-visible){background:linear-gradient(110deg,#64513760,transparent),var(--plate)}

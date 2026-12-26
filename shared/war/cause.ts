@@ -2,6 +2,8 @@
 // mission that front has. The room that runs a mission says so, the page shows it, and both make its ground by it.
 import type { Foundry } from '../armory.ts';
 import type { MissionKind } from '../rooms/rally.ts';
+import { type FleetTask, orbitalControl, taskFor } from './fleet.ts';
+import { supportFor } from './supply.ts';
 import { planetOf } from './galaxy.ts';
 import { control, type Front, isContest, type War } from './war.ts';
 
@@ -11,6 +13,10 @@ export interface Sides {
   readonly theirs: Foundry;
   /** The squad's faction is the one that came for the region. */
   readonly attacks: boolean;
+  /** The active forward post that can support a flank landing on this front. */
+  readonly supply?: string;
+  readonly fleet?: FleetTask;
+  readonly blockade?: Foundry;
   /** Which of them has the planet itself, whose garrison fights for it. */
   readonly garrison: 'ours' | 'theirs' | null;
 }
@@ -37,7 +43,7 @@ export const frontAt = (war: Pick<War, 'fronts'>, region: string): Front | undef
 
 /** What commanders of `pledges` would fly a mission of `kind` at `region` for, or why they cannot. */
 export function causeOf(
-  war: Pick<War, 'fronts' | 'held'>,
+  war: Pick<War, 'fronts' | 'held' | 'posts' | 'orbits'>,
   region: string,
   kind: MissionKind,
   pledges: readonly (Foundry | null)[],
@@ -52,5 +58,19 @@ export function causeOf(
     theirs = attacks ? defender : attacker,
     { holder } = control(war, planetOf(region)!.id);
   const garrison = holder === ours ? 'ours' : holder === theirs ? 'theirs' : null;
-  return { front: front.opened, sides: { ours, theirs, attacks, garrison } };
+  const fleet = taskFor(war, region, front.opened, ours);
+  const winner = orbitalControl(war, region, front.opened);
+  const supply = supportFor(war, front, ours);
+  return {
+    front: front.opened,
+    sides: {
+      ours,
+      theirs,
+      attacks,
+      garrison,
+      ...(supply && { supply }),
+      ...(fleet && { fleet }),
+      ...(winner === theirs && { blockade: theirs }),
+    },
+  };
 }

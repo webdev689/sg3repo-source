@@ -1,6 +1,8 @@
 // The landing map on a briefing's canvas: the mission's own ground from above, everything the enemy holds on it, the
 // jobs, the way out, where the squad lands and where the others would. Each mark has a shape of its own as well as a
 // color.
+import { RELAY_POST } from '../../../shared/rooms/rally.ts';
+import { MARKS } from '../../../shared/war/fleet.ts';
 import { campMark } from '../platform/campMark.ts';
 import type { BriefDrop, BriefMap, CampSize } from '../platform/briefing.ts';
 import { kit } from '../platform/kitSurface.ts';
@@ -253,7 +255,23 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
   for (const camp of camps) campMark(pen, across(camp.x), down(camp.z), camp, k);
   for (const { x, z, turn, inner } of gates) gateMark(pen, across(x), down(z), turn, inner, 6 * scale, k);
   exitMark(pen, across(exit.x), down(exit.z), k);
+  if (map.flank) {
+    const { x, z } = map.flank;
+    pen.save();
+    pen.translate(across(x), down(z));
+    pen.rotate(Math.PI / 4);
+    pen.fillStyle = night;
+    pen.fillRect(-8 * k, -8 * k, 16 * k, 16 * k);
+    pen.strokeStyle = amber;
+    pen.lineWidth = 2 * k;
+    pen.strokeRect(-6 * k, -6 * k, 12 * k, 12 * k);
+    pen.fillStyle = amber;
+    pen.fillRect(-2 * k, -2 * k, 4 * k, 4 * k);
+    pen.restore();
+  }
   for (const [index, { x, z, letter, holder }] of posts.entries()) {
+    if (map.fleet && map.fleet.ours < MARKS && index === RELAY_POST)
+      ring(pen, across(x), down(z), 14 * k, amber, 2 * k, [4 * k, 3 * k]);
     if (index === lit) ring(pen, across(x), down(z), 16 * k, amber, 1.8 * k);
     postMark(pen, across(x), down(z), { letter, holder }, k * (index === lit ? 1.4 : 1.15));
   }

@@ -143,3 +143,83 @@ fn impossible_reinforcement_does_not_spend_the_wave_or_stack_soldiers() {
         assert_eq!((fight.friends.len(), fight.armies[0].sent), before);
     });
 }
+
+#[test]
+fn jovian_takes_an_open_wing_on_a_route_where_the_default_would_go_inland() {
+    change(&mut begun(), |fight, run| {
+        fight.t = 12.;
+        // Compare each surveyed approach to C with and without the preference, on the same roads.
+        for row in 0..14 {
+            for col in 0..14 {
+                fight.armies[0].sections[0].at = [f64::from(col * 20 - 140), f64::from(row * 20 + 5)];
+                fight.armies[0].next_directive = 100.;
+                let Some((base, false)) = fight.sortie(run, Side::Ours, 0, 2) else { continue };
+                fight.armies[0].next_directive = 5.;
+                let Some((wing, true)) = fight.sortie(run, Side::Ours, 0, 2) else { continue };
+                if matches!(fight.crossings[base.route].sector, 1 | 2) {
+                    continue;
+                }
+                assert!(matches!(fight.crossings[wing.route].sector, 1 | 2));
+                fight.orders(run, Side::Ours, 0, 2);
+                assert!(fight.armies[0].directed(0));
+                assert_eq!(fight.bound(Side::Ours, 0).1, fight.crossings[wing.route].at);
+                assert_eq!(fight.armies[0].target(0), 2);
+                // Normal fields have three sections. A second patrol would leave too few for the posts.
+                assert!(fight.sortie(run, Side::Ours, 1, 2).is_none());
+                return;
+            }
+        }
+        panic!("the wing preference changed no routes");
+    });
+}
+
+#[test]
+fn dorset_can_redirect_a_quiet_patrol_but_cannot_extend_its_watch() {
+    change(&mut begun(), |fight, run| {
+        fight.t = 40.;
+        fight.colours[0] = Gun::Dorset;
+        let route = fight.crossings.iter().position(|point| point.sector == 1).unwrap();
+        let other = fight.crossings.iter().position(|point| point.sector == 2).unwrap();
+        let sighting = fight.crossings[route].at;
+        let section = &mut fight.armies[0].sections[0];
+        section.goal = 1;
+        section.at = [0., 120.];
+        section.patrol = Some(Patrol { route: other, arrived: None, support: false, until: 51. });
+        let witness = |fight: &mut Conquest, when| {
+            fight.friends[0].march.as_mut().unwrap().report = Some((sighting, when));
+        };
+        witness(fight, run.t - 4.);
+        fight.orders(run, Side::Ours, 0, 1);
+        assert_eq!(fight.bound(Side::Ours, 0).1, fight.crossings[other].at);
+        assert!(!fight.armies[0].directed(0));
+        witness(fight, run.t);
+        fight.orders(run, Side::Ours, 0, 1);
+        assert_eq!(fight.bound(Side::Ours, 0).1, sighting);
+        assert!(fight.armies[0].directed(0));
+        assert_eq!(fight.armies[0].sections[0].patrol.unwrap().until, 51.);
+        fight.t = 51.;
+        fight.orders(run, Side::Ours, 0, 1);
+        fight.review_directive(run, Side::Ours);
+        assert_eq!(fight.bound(Side::Ours, 0).1, fight.posts[1].at);
+        assert!(!fight.armies[0].directed(0));
+        assert!(fight.armies[0].sections[0].back >= fight.t + 15.);
+    });
+}
+
+#[test]
+fn a_dead_witness_and_a_sighting_in_the_ring_cannot_launch_a_scout_order() {
+    change(&mut begun(), |fight, run| {
+        fight.t = 40.;
+        fight.colours[0] = Gun::Dorset;
+        fight.armies[0].sections[0].at = [0., 120.];
+        for dead in [false, true] {
+            let to = if dead { fight.crossings[0].at } else { fight.posts[1].at };
+            let witness = &mut fight.friends[0];
+            witness.march.as_mut().unwrap().report = Some((to, run.t));
+            if dead {
+                witness.hp = 0.;
+            }
+            assert!(!fight.sortie(run, Side::Ours, 0, 1).is_some_and(|(_, directed)| directed));
+        }
+    });
+}
