@@ -56,5 +56,5 @@ Of the Sentry, the Breacher and the Longwatch, which that picture set beside it:
 | The sight's knobs are gone from the aimed view | They stood out at the sides the owner wanted cleaned. |
 | The plain aimed view holds for every Dorset gun, not this rifle alone | The owner asked for rules to go by. |
 
-Links: [[How Dorset's Guns Are Shaded]], [[How a Gun Is Drawn in Code]],
+Links: [[How Dorset's Guns Are Shaded]], [[How a Gun Is Drawn in Code]], [[Barrage's Violet Is One Thin Line]],
 [[Guns Drawn in Code Follow the Locked Guidelines]]

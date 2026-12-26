@@ -54,4 +54,4 @@ Each is the owner's to change.
 | Each magazine has a violet window with the rounds showing | So has the M16's ([[How Dorset's Guns Are Shaded]]) |
 
 Links: [[How a Gun Is Drawn in Code]], [[How Dorset's Guns Are Shaded]], [[A Gun Takes Its Parts in Slots]],
-[[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]]
+[[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]], [[Barrage's Violet Is One Thin Line]]
