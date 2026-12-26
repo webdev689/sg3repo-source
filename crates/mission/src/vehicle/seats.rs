@@ -14,7 +14,7 @@ use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, mix};
 use crate::operation::Hands;
 use crate::ordnance::sight::along;
-use crate::parts::Action;
+use crate::parts::{Action, Player};
 use crate::run::Run;
 use crate::squad::Cause;
 
@@ -91,6 +91,13 @@ pub(crate) enum Door {
 }
 
 impl Vehicle {
+    /// A field crew offers a pickup only on the same level and with a clear path to the door.
+    pub(crate) fn boarding_path(&self, run: &Run, body: &Player) -> bool {
+        (body.motion.height - self.y).abs() < 1.8
+            && (!self.fielded
+                || run.land.as_deref().is_some_and(|land| land.straight([body.x, body.z], [self.x, self.z], 0.15)))
+    }
+
     /// Whether it stands still enough, or lies, for anybody to get in or out.
     pub(crate) fn stands_by(&self) -> bool {
         self.roam.is_some_and(|roam| roam.tipped() || roam.settled(self, 3.))
@@ -115,16 +122,12 @@ impl Run {
             return None;
         }
         let me = &self.player;
-        let level = |car: &&Vehicle| (me.motion.height - car.y).abs() < 1.8;
         let near = self
             .vehicles
             .iter()
             .filter(|car| !car.hostile && car.alive() && car.running && car.gap(me.x, me.z) < BOARDS);
         near.filter(|car| car.stands_by())
-            .filter(level)
-            .filter(|car| {
-                !car.fielded || self.land.as_ref().is_some_and(|land| land.straight([me.x, me.z], [car.x, car.z], 0.15))
-            })
+            .filter(|car| car.boarding_path(self, me))
             .min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
     }
 

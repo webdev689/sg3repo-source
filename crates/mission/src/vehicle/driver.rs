@@ -101,7 +101,7 @@ impl Run {
             }
         }
         if let Some(car) = self.vehicle(id).filter(|car| car.pace() > 1.) {
-            self.works.noises.push(([car.x, car.z], HEARD));
+            self.works.noises.push(([car.x, car.y, car.z], HEARD));
         }
     }
 
@@ -174,16 +174,22 @@ impl Run {
             (car.motion.speed, car.motion.slip) = (ahead * kept, side * kept);
         }
         let driver = self.gunners().into_iter().find(|(_, gunner)| gunner.car == car.id && gunner.chair.drives());
+        if driver.is_none() && car.fielded {
+            for index in struck {
+                self.crushed(index, way, pace, true);
+            }
+            return;
+        }
         let by = driver.map(|(seat, _)| seat).or(car.roam.map(|roam| roam.by)).unwrap_or(self.seat);
         self.as_commander(by, |run| {
             for index in struck {
-                run.crushed(index, way, pace);
+                run.crushed(index, way, pace, false);
             }
         });
         self.aboard(car.id, |run| run.shake = max(run.shake, 0.12));
     }
 
-    fn crushed(&mut self, index: usize, way: [f64; 2], pace: f64) {
+    fn crushed(&mut self, index: usize, way: [f64; 2], pace: f64, relief: bool) {
         let foe = &self.host[index];
         let (kind, at) = (foe.kind, [foe.x, foe.lift + 0.5, foe.z]);
         self.happened("crush", at, [way[0], 0., way[1]], "flesh", pace);
@@ -194,7 +200,11 @@ impl Run {
             let share = (0.55 + 0.03 * pace) / mass(kind);
             self.host[index].ordeal.throw([way[0] * share, 1.2 + 0.16 * pace, way[1] * share], 4.);
         }
-        self.pound(index, CRUSHES);
+        if relief {
+            self.faction_hit(index, CRUSHES);
+        } else {
+            self.pound(index, CRUSHES);
+        }
         self.host[index].hurt = max(self.host[index].hurt, 0.16);
     }
 }

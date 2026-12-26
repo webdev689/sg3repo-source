@@ -8,7 +8,6 @@ import { careerOf, hardestAt } from '../../../shared/crew/commanderCareer.ts';
 import { type Flight, type Planned, type Rally, type Say, siteAt } from '../../../shared/rooms/rally.ts';
 import { frontAt, kindsOf } from '../../../shared/war/cause.ts';
 import { type Holder, planetOf } from '../../../shared/war/galaxy.ts';
-import type { Sides } from '../../../shared/war/cause.ts';
 import { perksOf } from '../../../shared/war/perks.ts';
 import { survey, type Surveyed } from '../mission/operations/missionAt.ts';
 import type { BriefDrop, BriefingChoice, BriefingSaid, BriefWar, MissionKind } from '../platform/briefing.ts';
@@ -25,7 +24,7 @@ import { drill } from './deployment.ts';
 import { frontTitle, holderColor, holderName, sideOf, timeLeft } from './frontWords.ts';
 import type { GalaxyRoute } from './galaxyRoute.ts';
 import type { Kit } from './menuState.ts';
-import { type Locked, type Named, type Own, same, type Site } from './missionPlan.ts';
+import { type Forces, forcesOf, type Locked, type Named, type Own, same, type Site } from './missionPlan.ts';
 import type { Shell } from './shell.ts';
 
 /** The room missions are flown from, as planning one uses it. */
@@ -51,8 +50,8 @@ export class Briefing {
   private readonly pads: () => Pads;
   private readonly link: Pick<WarLink, 'war' | 'hour'> | null;
   private readonly chart: Chart;
-  /** Loads the soldiers of a fight's two sides. */
-  private readonly armies: (sides: Sides) => Promise<unknown>;
+  /** Loads the soldiers the squad will meet. */
+  private readonly armies: (forces: Forces) => Promise<unknown>;
   private readonly today: () => number;
   private site: Site | undefined;
   /** What was last picked, kept from one plan to the next. */
@@ -63,6 +62,7 @@ export class Briefing {
   /** The mission the map is of, and what was made of it, nothing where that failed. */
   private named: Named | undefined;
   private made: Surveyed | undefined;
+  private revision = 0;
   /** Another mission is wanted than the one made. */
   private asked = false;
   private drop: BriefDrop | undefined;
@@ -166,23 +166,25 @@ export class Briefing {
   }
 
   /** Makes the ground of a mission and shows it, with the landing on it where one is chosen. */
-  private show(named: Named) {
+  private async show(named: Named) {
     const before = this.made && same(this.named, named) ? this.made : undefined;
-    [this.asked, this.named, this.made] = [false, named, undefined];
+    const revision = ++this.revision;
+    [this.asked, this.named, this.made, this.drop] = [false, named, undefined, undefined];
     try {
       // It holds the thread for a second at most, behind the open screen.
-      const made = (this.made = before ?? survey(named)),
+      const made = before ?? survey(named),
         [map, chart] = mapOf(made);
+      // Publish the ground, map and landing together. The Company can change the drop while the armies load.
+      const [image, army] = await Promise.allSettled([createImageBitmap(chart.picture), this.armies(forcesOf(made))]);
+      const current = this.active && this.revision === revision;
+      if (!current || image.status === 'rejected' || army.status === 'rejected') {
+        if (image.status === 'fulfilled') image.value.close();
+        if (current) this.say({ failed: 'The map did not load. Choose the mission again.' });
+        return;
+      }
       this.drop = landsAt(made, this.chosen);
-      // Nobody goes down to a fight before its soldiers are there to be seen.
-      Promise.all([createImageBitmap(chart.picture), made.kind === 'conquest' && this.armies(made.plan.sides)]).then(
-        // One asked for since has its own map on the way.
-        ([picture]) =>
-          this.active && this.made === made
-            ? this.say({ map: { ...map, picture }, drop: this.drop! })
-            : picture.close(),
-        () => this.active && this.say({ failed: 'The map did not load. Choose the mission again.' }),
-      );
+      this.made = made;
+      this.say({ map: { ...map, picture: image.value }, drop: this.drop });
     } catch {
       this.say({ failed: 'This site has no room for that mission. Choose Defense, or another landing site.' });
     }
@@ -210,6 +212,8 @@ export class Briefing {
         this.level = Math.min(asked.level, this.hardest);
         [this.kind, this.asked, this.chosen] = [asked.mission, true, null];
         // One that failed is made again.
+        this.revision++;
+        this.made = undefined;
         [this.named, this.heard, told] = [undefined, undefined, true];
       } else if (asked.action === 'aim') aim = asked;
       else if (asked.action === 'drop' && made && made.kind !== 'hold' && this.leads) {
@@ -229,7 +233,7 @@ export class Briefing {
     else if (this.asked) {
       const { kind, level, won } = this;
       const sides = kind === 'conquest' ? drill(shell.run!.profile) : null;
-      this.show({ at: this.site!.at, kind, level, day: this.today(), won, cause: sides && { front: 0, sides } });
+      void this.show({ at: this.site!.at, kind, level, day: this.today(), won, cause: sides && { front: 0, sides } });
     }
     if (aim && this.made && this.made.kind !== 'hold') this.say({ aim: landsAt(this.made, aim) });
     return true;
@@ -360,7 +364,7 @@ export class Briefing {
     // The rest go by the mission as it is, and one of them who comes to lead goes on from it.
     if (!leads)
       [this.site, this.kind, this.level, this.chosen] = [siteAt(planned.at), planned.kind, planned.level, planned.drop];
-    if (another) this.show(planned);
+    if (another) void this.show(planned);
     else if (moved && this.made && this.made.kind !== 'hold')
       this.say({ drop: (this.drop = landsAt(this.made, this.chosen)) });
   }
@@ -379,6 +383,7 @@ export class Briefing {
   /** Off the screen, for the chart it was opened over. */
   leave(): false {
     if (this.active) this.say(null);
+    this.revision++;
     [this.active, this.squad] = [false, null];
     return false;
   }

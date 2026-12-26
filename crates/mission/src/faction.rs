@@ -423,7 +423,21 @@ impl Run {
         if gun.fired.is_some_and(|fired| self.t - fired < 0.14) {
             return;
         }
-        if self.draw_blade(foe, gun, chest) || self.goes_up(foe, gun, dt) {
+        if self.draw_blade(foe, gun, chest) {
+            return;
+        }
+        let to = [me.x, me.motion.height, me.z];
+        let distance = self.near(foe.x, foe.z);
+        let upstairs =
+            self.land.as_deref().is_some_and(|land| land.upstairs(to) || land.upstairs([foe.x, foe.lift, foe.z]));
+        let pursue = upstairs
+            && (distance < 16. || foe.march.is_none())
+            && foe.march.is_none_or(|march| march.prefers(distance));
+        let sees = pursue && (RAISE_RANGE..issue.range).contains(&distance) && self.rifle_sight(muzzle, chest);
+        if pursue && !sees && self.stair_step(foe, gun, to, foe.prey, WALK_PACE * issue.pace * dt) {
+            return;
+        }
+        if !sees && self.goes_up(foe, gun, dt) {
             return;
         }
         if gun.think <= 0. {
@@ -458,6 +472,9 @@ impl Run {
             if !marched {
                 self.choose_course(foe, gun, visible);
             }
+        }
+        if sees && self.stair_step(foe, gun, to, foe.prey, 0.) {
+            return;
         }
         if foe.march.is_some() {
             self.march(foe, gun, dt);

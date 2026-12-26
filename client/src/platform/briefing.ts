@@ -1,9 +1,11 @@
 // A mission planned at the galaxy console, as the game's thread tells it to the page: its map, where the squad lands on
 // it and who goes. What the player picks comes back as choices.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
+import type { CargoGrid } from '../../../shared/cargo.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Supplies } from '../../../shared/crew/supplies.ts';
 import type { MissionKind, Rally, Soldier, Where } from '../../../shared/rooms/rally.ts';
+import type { FieldOrder } from '../../../shared/war/cause.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 
 export type { MissionKind };
@@ -27,6 +29,8 @@ export interface BriefPost extends Named {
 }
 /** A mission as its map shows it. Every place the enemy holds is in `camps`: only those who walk are not. */
 export interface BriefMap {
+  /** The local force and its situation, as surveyed for this mission. */
+  readonly field?: FieldOrder;
   readonly kind: MissionKind;
   readonly level: number;
   readonly picture: ImageBitmap;
@@ -60,10 +64,11 @@ export interface BriefDrop extends Point {
   /** Nobody chose it, and nobody can. */
   readonly fixed?: boolean;
 }
-/** A soldier on a pad: who, and the gun they go down with. */
+/** A soldier on a pad, with their fitted gun and packed supplies. */
 export interface Goer {
   readonly record: Starfarer;
   readonly gun: ArmoryChoice;
+  readonly pack?: CargoGrid;
 }
 /** The player's Company, whoever chooses the mission first. */
 export interface BriefCompany {

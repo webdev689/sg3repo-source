@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { LANDS } from '../../../shared/rooms/rally.ts';
 import { TRANSFER } from '../gpu/passage.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import type { MenuSaid, ScoreCommand } from '../platform/messages.ts';
@@ -121,4 +122,34 @@ test('the roads of a mission are painted while its map is read, a surface a fram
   missions.mission = undefined;
   for (let frame = 0; frame < 20; frame++) missions.step(0.1);
   assert.ok(surfaces() >= 3 && surfaces() <= 5, `${surfaces()} surfaces`);
+});
+
+test('a returning commander waits under the scan and can retry a failed or late landing', async () => {
+  for (const result of ['loaded', 'failed', 'late']) {
+    const { missions, said } = route();
+    let down = 0,
+      missed = 0;
+    let loaded!: () => void, failed!: (error: Error) => void;
+    const art = new Promise<void>((resolve, reject) => {
+      loaded = resolve;
+      failed = reject;
+    });
+    missions.arrive(
+      'Down.',
+      () => down++,
+      art,
+      () => missed++,
+    );
+    missions.step(TRANSFER.end);
+    assert.deepEqual([missions.age, down, missed], [TRANSFER.cover, 0, 0]);
+    if (result === 'failed') failed(new Error('offline'));
+    else if (result === 'loaded') loaded();
+    await new Promise(setImmediate);
+    missions.step(result === 'late' ? LANDS : 0.1);
+    loaded();
+    await new Promise(setImmediate);
+    missions.step(TRANSFER.end);
+    assert.deepEqual([down, missed, said.length], result === 'loaded' ? [1, 0, 1] : [0, 1, 2]);
+    assert.notEqual(missions.state, 'crossing');
+  }
 });

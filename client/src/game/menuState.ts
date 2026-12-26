@@ -15,7 +15,8 @@ import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { serviceReadings } from '../platform/fieldSoldier.ts';
 import { debriefed, pauseContext, type Deployment } from '../platform/missionAccess.ts';
-import { missionOf } from '../mission/scene/missionHud.ts';
+import { cargoView } from './cargoView.ts';
+import { missionOf } from '../rules/missionOf.ts';
 import { commands } from '../mission/scene/squadHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
@@ -149,6 +150,7 @@ export function pausedOf(
   const member = fieldIdentity(profile);
   const anonymous = profile.intro?.commander === false;
   const vessel = vesselName(profile.intro);
+  const cargo = field && cargoView(run);
   const haul = field ? profile.haul : undefined;
   const bank = profile.haul?.bank;
   const live = run.host.filter((enemy) => enemy.hp > 0);
@@ -210,6 +212,7 @@ export function pausedOf(
     age: run.age,
     time: run.t,
     canOperate: field && canOperate(run),
+    ...(cargo && { cargo }),
     ...(haul && { haul: { bank: haul.bank, field: haul.field } }),
     ...(commander &&
       !haul && {

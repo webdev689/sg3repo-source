@@ -1,4 +1,7 @@
 // Which kind of mission the run is on, for the compass, the field display and the wrist.
+import { fieldLock } from './lockHud.ts';
+import type { FieldFront } from '../../rules/operation.ts';
+import { lineHint, linePin, lineStrip } from './lineHud.ts';
 import type { MissionKinds } from '../activeMission.ts';
 import { conquestHint, conquestOrders, conquestPins, conquestStrips } from './conquestHud.ts';
 import { postsWanted, type InFight } from './conquestTasks.ts';
@@ -8,15 +11,35 @@ import { tasksLeft, tracks, type Place } from './sortieTasks.ts';
 
 export { missionOf } from '../activeMission.ts';
 
-type On = Parameters<typeof sortiePins>[0] & MissionKinds & Pick<Partial<InFight>, 'squad'>;
+type On = Parameters<typeof sortiePins>[0] &
+  MissionKinds &
+  Pick<Partial<InFight>, 'squad'> & { readonly front?: FieldFront<unknown> };
+
+function live(run: On) {
+  const mission = run.hold ?? run.sortie;
+  return (
+    mission && !mission.outcome && (mission.exit.phase === 'locked' || mission.exit.phase === 'ready') && run.front
+  );
+}
 
 /** `tracked` is the job or the post the player picked on the wrist. */
-export const missionPins = (run: On, tracked = -1) =>
-  run.hold ? holdPins(run) : run.conquest ? conquestPins(run, tracked) : sortiePins(run, tracked);
-export const missionStrips = (run: On, tracked = -1) =>
-  run.hold ? holdStrips(run) : run.conquest ? conquestStrips(run, tracked) : sortieStrips(run, tracked);
-export const missionHint = (run: On, use: string) =>
-  run.hold ? holdHint(run, use) : run.conquest ? conquestHint(run, use) : sortieHint(run, use);
+export function missionPins(run: On, tracked = -1) {
+  const pins = run.hold ? holdPins(run) : run.conquest ? conquestPins(run, tracked) : sortiePins(run, tracked);
+  const call = live(run) && linePin(run, (run.hold ?? run.sortie)?.exit);
+  if (call) pins.push(call);
+  return pins;
+}
+export function missionStrips(run: On, tracked = -1) {
+  if (run.hold) holdStrips(run);
+  else if (run.conquest) conquestStrips(run, tracked);
+  else sortieStrips(run, tracked);
+  if (run.front && !fieldLock() && live(run)) lineStrip(run, (run.hold ?? run.sortie)?.exit);
+}
+export function missionHint(run: On, use: string) {
+  const core = run.hold ? holdHint(run, use) : run.conquest ? conquestHint(run, use) : sortieHint(run, use);
+  const front = live(run);
+  return core ?? (front ? lineHint(front, use) : undefined);
+}
 export const missionTasks = (run: On, use: string, tracked = -1) =>
   run.hold ? holdOrders(run, use) : run.conquest ? conquestOrders(run, use, tracked) : sortieOrders(run, use, tracked);
 

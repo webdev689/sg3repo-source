@@ -1,7 +1,10 @@
 // What the rules tell of a mission the player goes down to (`operation.rs`): a place to hold, open country or a fight
 // for command posts, the way out of each, and what its ground has lost.
+import type { CargoSlot } from '../../../shared/cargo.ts';
+import type { FieldCargo } from '../../../shared/fieldCargo.ts';
+import type { FieldOrder, FieldAction } from '../../../shared/war/cause.ts';
 import type { Find } from '../../../shared/missionPay.ts';
-import type { ArmourState } from './vehicles.ts';
+import type { ArmourState, CrewState } from './vehicles.ts';
 import type { Army, MissionEnemy } from './enemies.ts';
 
 /** A gate of a place held: where it is, the way out through it, and its bars. The times are the hold's own clock. */
@@ -31,10 +34,18 @@ export interface WayOut {
 }
 
 /** Something on a mission's ground for the squad to take home, and when one of them took it. */
-export type FoundThing = Find & { readonly taken: number | null };
+export type FoundThing = Find & {
+  readonly taken: number | null;
+  readonly item?: CargoSlot;
+  readonly target?: boolean;
+  readonly searched?: boolean;
+};
 /** What a mission's ground had. */
 export interface Finds {
   readonly finds: readonly FoundThing[];
+  readonly cargo?: FieldCargo;
+  /** The commander's own packs by pad, at debrief only. */
+  readonly returned?: readonly (readonly CargoSlot[])[];
   /** What the player picked up of the Credits its enemies left, once there is any. */
   readonly credits?: number;
 }
@@ -205,4 +216,37 @@ export interface LandState {
     readonly dx: number;
     readonly dz: number;
   }[];
+}
+
+/** A section, survivor or side action on the way between the squad's objectives. A clock of zero is untimed. */
+export interface FieldSite extends Point, FieldAction {
+  readonly id: number;
+  readonly actor: number | null;
+  readonly hull: number | null;
+  readonly left: number;
+  readonly near: number;
+  readonly alarm: boolean;
+  /** Authoritative presence checks. Older recordings only carry the wider alarm. */
+  readonly covered?: boolean;
+  readonly contested?: boolean;
+  readonly escorted?: boolean;
+  readonly progress: number;
+}
+
+/** A local garrison and the action around it, on the same clock as the operation or defence. */
+export interface FieldFront<Soldier = MissionEnemy> extends FieldOrder {
+  readonly crews: readonly Omit<CrewState, 'side'>[];
+  readonly t: number;
+  readonly phase: 'quiet' | 'contact' | 'surge' | 'evac';
+  readonly friends: readonly Soldier[];
+  readonly sites: readonly FieldSite[];
+  readonly use: {
+    readonly does: 'rescue' | 'intel' | 'escort';
+    readonly held: number;
+    readonly seconds: number;
+  } | null;
+  readonly strike: (Point & { readonly left: number; readonly radius: number }) | null;
+  readonly saved: number;
+  readonly lost: number;
+  readonly radio: { readonly text: string; readonly left: number } | null;
 }

@@ -4,7 +4,7 @@
 //! every shared system asks the run, never which map it is on. Metres, x east, z south, y up from the region's zero.
 
 use crate::destruction::field::building::Make;
-use crate::destruction::field::{Field, Kind};
+use crate::destruction::field::{Field, Kind, MAX_PARTS};
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min};
 use crate::run::Run;
@@ -15,10 +15,12 @@ use alloc::vec::Vec;
 #[cfg(test)]
 #[path = "../tests/common/ground.rs"]
 pub(crate) mod ground;
+mod layers;
 mod near;
 mod spots;
 mod spread;
 mod trail;
+pub(crate) mod vertical;
 mod way;
 
 pub(crate) use near::REACH as LEADS;
@@ -88,22 +90,28 @@ impl Land {
             sides.push([libm::sin(bearing), -libm::cos(bearing), reach]);
         }
         let mut field = Field::default();
-        for _ in 0..from.count(0, 4096)? {
-            let kind = match from.whole()? {
-                0 => Kind::Shell,
-                1 => Kind::Bay,
-                2 => Kind::Rail,
-                3 => Kind::Piece,
+        for _ in 0..from.count(0, MAX_PARTS)? {
+            // The original four tags stay compatible with single-level missions. Each pair of
+            // flight tags describes a positive or negative rise in local z, fixed or destructible.
+            let (kind, stair) = match from.whole()? {
+                0 => (Kind::Shell, 0),
+                1 => (Kind::Bay, 0),
+                2 => (Kind::Rail, 0),
+                3 => (Kind::Piece, 0),
+                4 => (Kind::Shell, 1),
+                5 => (Kind::Shell, -1),
+                6 => (Kind::Piece, 1),
+                7 => (Kind::Piece, -1),
                 _ => return None,
             };
             let centre = [from.metres()?, from.metres()?, from.metres()?];
             let size = [from.metres()?, from.metres()?, from.metres()?];
-            if !field.register(centre, size, from.turn()?, kind) {
+            if !field.shape(centre, size, from.turn()?, kind, stair) {
                 return None;
             }
         }
         for _ in 0..from.count(0, 1024)? {
-            let (first, count) = (from.count(0, 4095)?, from.count(1, 64)?);
+            let (first, count) = (from.count(0, MAX_PARTS - 1)?, from.count(1, 2048)?);
             let [strength, least] = [from.count(1, 250)? as u8, from.count(1, 250)? as u8];
             let flags = from.count(0, 3)?;
             let make = Make { strength, least, metal: flags & 1 != 0, stays: flags & 2 != 0 };
@@ -256,14 +264,20 @@ impl Land {
 
     /// The highest top under a body of radius `pad`, of the solids that begin below its head.
     pub(crate) fn top(&self, x: f64, z: f64, pad: f64, head: f64) -> f64 {
-        let under = self.field.around(x, z, pad).filter(|part| part.base() < head - 1e-6);
-        under.map(super::destruction::field::Part::top).fold(f64::NEG_INFINITY, max)
+        self.field
+            .band(x, z, pad, f64::NEG_INFINITY, head)
+            .filter(|part| part.section(x, z)[0] < head - 1e-6)
+            .map(|part| part.support(x, z, pad))
+            .fold(f64::NEG_INFINITY, max)
     }
 
     /// The lowest underside over a body whose soles are at `feet`.
     pub(crate) fn ceiling(&self, x: f64, z: f64, pad: f64, feet: f64) -> f64 {
-        let over = self.field.around(x, z, pad).filter(|part| part.base() > feet + 1.);
-        over.map(super::destruction::field::Part::base).fold(f64::INFINITY, min)
+        self.field
+            .band(x, z, pad, feet + 1., f64::INFINITY)
+            .map(|part| part.section(x, z)[0])
+            .filter(|&base| base > feet + 1.)
+            .fold(f64::INFINITY, min)
     }
 
     /// Whether a creature of radius `pad` has room to stand here.
@@ -279,7 +293,11 @@ impl Land {
     /// Whether a creature's way may go here: as `free`, and through a mission's gates whether or not they are shut.
     pub(crate) fn passable(&self, x: f64, z: f64, pad: f64) -> bool {
         let shin = self.height(x, z) + STEP;
-        self.open(x, z) && !self.field.around(x, z, pad).any(|part| !part.gate() && part.spans(shin, BODY - STEP))
+        self.open(x, z)
+            && !self
+                .field
+                .band(x, z, pad, shin, shin + BODY - STEP)
+                .any(|part| !part.gate() && part.spans_at(x, z, shin, BODY - STEP))
     }
 
     /// Whether a creature `pad` wide can walk straight from one point to another.

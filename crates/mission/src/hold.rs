@@ -160,6 +160,7 @@ pub struct Hold {
     pub(crate) landing: [f64; 3],
     /// Easy to Grim, 0 to 4.
     pub(crate) level: usize,
+    pub(crate) survey: Option<crate::front::Survey>,
     waves: Vec<Wave>,
     random: Random,
     /// Each commander's, by seat.
@@ -203,13 +204,14 @@ impl Hold {
             land.field.bar(gate.solid, false);
         }
         let finds = Finds::read(&mut from)?;
+        let survey = crate::front::Survey::read(&mut from, seed)?;
         if !from.0.is_empty() || gates.iter().filter(|gate| !gate.inner).count() < 2 {
             return None;
         }
         // Wide enough that a sample of the ground falls beside the machine wherever it stands between them.
         land.lead(core[0], core[1], CORE + 1. + land.step);
         let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && land.reaches(x, z);
-        if !reached([landing[0], landing[1]]) || !reached(exit) || !finds.within(reached) {
+        if !reached([landing[0], landing[1]]) || !reached(exit) || !finds.within(land, reached) {
             return None;
         }
         let mut hold = Self {
@@ -224,6 +226,7 @@ impl Hold {
             exit: Transmitter::new(exit[0], exit[1], arrival),
             landing,
             level,
+            survey,
             waves: Vec::new(),
             random: Random { state: seed },
             hands: [Hands::empty(); SEATS],
@@ -390,7 +393,7 @@ impl Hold {
                 }
                 run.sound_at("gate", gate.x, gate.z);
             }
-            Use::Take(id) => self.finds.take(run, id, self.t),
+            Use::Take(id) => self.finds.take(run, id),
             Use::Call => {
                 self.exit.call();
                 // More come for as long as it takes.
@@ -418,8 +421,37 @@ impl Hold {
     }
 
     /// The waves due, called and sent.
+    pub(crate) fn assault(&self) -> bool {
+        self.waves.iter().any(|w| w.called)
+            || self.gates.iter().any(|gate| gate.called.is_some_and(|when| self.t - when < WARNING + 12.))
+    }
+
     fn send(&mut self, run: &mut Run) {
         for wave in self.waves.iter_mut().filter(|wave| !wave.called && wave.at - WARNING <= self.t) {
+            if let Some(front) = &run.front {
+                if matches!(self.exit.phase, Exit::Arriving | Exit::Closing) {
+                    wave.count = wave.count.saturating_add_signed(front.arrival_force()).max(2);
+                }
+                // A defended city draws a screening force alongside the original assault.
+                // Count it once at the warning, never on the retries for an already full wave.
+                if matches!(self.phase, Phase::Held) {
+                    wave.count += wave.count / 3;
+                }
+                if self.level >= 1
+                    && (wave.gates[1].is_some()
+                        || (matches!(self.phase, Phase::Held)
+                            && self.t > READY + 40.
+                            && (self.t / 24.) as u32 % 2 == 1))
+                    && let Some((weak, _)) = self
+                        .gates
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, gate)| !gate.inner && Some(*i) != wave.gates[0])
+                        .min_by_key(|(_, gate)| (gate.bars == Bars::Shut, run.standing_within(gate.x, gate.z, 16.)))
+                {
+                    wave.gates[1] = Some(weak);
+                }
+            }
             wave.called = true;
             for id in wave.gates.into_iter().flatten() {
                 self.gates[id].called = Some(self.t);
@@ -531,10 +563,12 @@ impl Hold {
             out.close("}");
         }
         out.close("]");
-        self.finds.write(out, run.seat);
+        let offer = self.offers(run);
+        let target = if let Some(Use::Take(id)) = offer { Some(id) } else { None };
+        self.finds.write(out, run, target);
         self.exit.write(out);
         out.whole("waves", self.waves.len() as u32);
-        self.hands[run.seat].write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
+        self.hands[run.seat].write(out, offer.map(|what| (what, what.seconds())), Use::name);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
     }

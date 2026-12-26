@@ -13,6 +13,7 @@ import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import {
   type Flight,
   type FlownGround,
+  LANDS,
   type MakeGround,
   markOf,
   type Mustered,
@@ -37,12 +38,12 @@ import { welcomeBytes } from './fromRoom.ts';
 import { type Gone, type Paid, payOf, type Result, type Went } from './missionPay.ts';
 import {
   arrivedOf,
-  flownFile,
   framesBytes,
   type Goer,
   goersOf,
   groundBytes,
   heardOf,
+  manifestOf,
   rallyBytes,
   seedOf,
 } from './missionWords.ts';
@@ -52,9 +53,7 @@ const TICK_HZ = 60;
 const TOLD_EVERY = 2;
 /** Seconds everyone has to think again once all are ready. */
 const COUNT = 3;
-/** Seconds a mission waits for the pages to be on its ground, and goes on after it has ended for the last of it to be
- *  seen. */
-const LANDS = 10;
+/** Seconds a mission goes on after it has ended for the last of it to be seen. */
 const ENDS = 4;
 /** Seconds a mission waits with nobody there whose it is, and may have ended after a commander was last on it for them
  *  to be paid; once all of them have left it by choice, only as long as their last turns take to come. */
@@ -291,7 +290,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     count = null;
   }
 
-  const mission = () => {
+  const mission = (drawn: number) => {
     const all = atPads(),
       whose = padsOf(all.length);
     // Each commander's crew stands on the pads that are theirs to fill, in the order they were put there.
@@ -299,27 +298,15 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       const goer = all[seat]!.goers[whose.slice(0, pad).filter((other) => other === seat).length];
       return goer ? [{ ...goer, seat }] : [];
     });
-    const options = (bits: number) => ({ assist: !!(bits & 1), story: !!(bits & 2), steady: !!(bits & 4) });
-    const manifest = JSON.stringify({
-      commanders: all.map((each, seat) => ({
-        ...{
-          saved: flownFile(each.file, each.crew?.supplies),
-          options: options(each.options),
-          kit: team[seat]!.soldier.gun,
-        },
-      })),
-      mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
-      soldiers: team.map(({ soldier }) => soldier.field),
-      perks: perksOf(war()!, pledges()),
-    });
+    const manifest = manifestOf(all, team, drawn, planned!.level, perksOf(war()!, pledges()));
     return { all, manifest, team };
   };
 
   /** Everyone goes down: the ground is made, which holds the room for a second, and the mission opened on it. */
   function launch() {
     count = null;
-    const { all, manifest, team } = mission(),
-      [drawn, began] = [seed(), now()],
+    const [drawn, began] = [seed(), now()],
+      { all, manifest, team } = mission(drawn),
       made = ground(planned!),
       door = made && open(made, manifest, drawn);
     news();
@@ -382,12 +369,15 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     for (const again of [...COUNTED_AGAIN, null])
       try {
         const { moved, bar, settled } = await parts.count(fought);
+        // Count every flight, but only the latest may speak at the pads.
+        if (number !== missions) return;
         told = { number, at, moved, bar, settled };
         return news();
       } catch (error) {
         console.error('A mission was not counted for the war:', error);
         if (again !== null) await new Promise<void>((goes) => void after(again * 1000, goes));
       }
+    if (number !== missions) return;
     told = { number, at, moved: null, bar: 0, settled: undefined };
     news();
   }

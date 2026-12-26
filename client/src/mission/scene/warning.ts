@@ -1,7 +1,8 @@
 // A lock stays fixed in metres until impact. Combine intersecting capsules into one
 // silhouette so a join or the cut across the centre never invents a safe edge.
 import type { Volley } from '../run.ts';
-import { g } from './frame.ts';
+import { groundStamp } from './groundStamp.ts';
+import { field, g } from './frame.ts';
 import { max, min } from './shared.ts';
 
 const pixels = 480;
@@ -88,5 +89,6 @@ export function warningFloor(v: Volley, progress: number) {
   }
   // Keep the decal clear of floor scars and below the creature contact pads.
   const y = 0.056;
+  if (field) return groundStamp(sheet, x + size / 2, y, z + size / 2, size, size, 0, true);
   g.tile(sheet, [x, y, z], [x + size, y, z], [x + size, y, z + size], [x, y, z + size]);
 }

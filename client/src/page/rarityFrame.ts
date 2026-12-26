@@ -1,7 +1,7 @@
 // The border around a gun with a rarity: stepped corners, brackets and rivets in its rarity's colour, on every view.
 
-/** Armory v13's weapon rarity colours, Common to Isotope. */
-export const gradeInk = ['#d9e1e3', '#7fe6a9', '#80c2ff', '#ffd080', '#d9a3ff'] as const;
+import { gradeInk } from '../platform/loot.ts';
+export { gradeInk };
 
 /** The frame, laid over the nearest positioned plate. A gun with no recorded rarity has none. */
 export const rarityFrame = (tier?: number) =>

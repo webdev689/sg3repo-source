@@ -149,6 +149,11 @@ test('the accounts are told the weapon each went down with, and no page is told 
       [undefined, undefined, undefined],
     ],
   );
+  assert.deepEqual(
+    paid.map(({ sortie }) => sortie.cargo?.map(({ equipped }) => equipped)),
+    [[first, second], [undefined]],
+    'cargo and the deployment record use the same private serials',
+  );
   for (const page of [ada, ben]) assert.ok(!JSON.stringify(page.rally).includes(`"${first}"`));
 });
 
@@ -303,4 +308,32 @@ test('a player who comes back as another commander has left the mission of the o
   pass(3.2);
   assert.deepEqual([started(second), second.rally!.seat], [2, 0], 'and they go down on one of their own');
   assert.equal(paid.length, 1);
+});
+
+test('the war counts a late report without replacing the next mission’s report', async () => {
+  const { ada, ben, pass, over, counted, accounts } = await together();
+  pass(1);
+  accounts.deaf = 4;
+  Object.assign(over, { how: true, done: true });
+  for (let second = 0; second < 8; second++) {
+    pass(1);
+    await settled();
+  }
+  assert.equal(counted.length, 0);
+  over.how = null;
+  for (const page of [ada, ben]) page.says({ down: null, ready: true });
+  pass(3.2);
+  assert.equal(started(ada), 2);
+  for (const page of [ada, ben]) page.lands();
+  pass(0.2);
+  over.how = true;
+  pass(0.3);
+  await settled();
+  pass(0.1);
+  assert.equal(ada.rally!.told?.number, 2);
+  pass(10);
+  await settled();
+  pass(0.1);
+  assert.equal(counted.length, 2);
+  assert.equal(ada.rally!.told?.number, 2);
 });

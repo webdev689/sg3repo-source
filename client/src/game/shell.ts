@@ -4,6 +4,8 @@ import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { bodySound } from './bodySound.ts';
 import { Refit } from './refit.ts';
 import { creationChoice, needsFoundry } from './foundry.ts';
+import { followCargo, cargoView } from './cargoView.ts';
+import { CLOSE_CARGO } from '../../../shared/fieldCargo.ts';
 import { ActQueue } from './actQueue.ts';
 import { BladeInput, Interaction, WheelGesture } from './controls.ts';
 import { drillLine } from './drillLine.ts';
@@ -180,21 +182,21 @@ export class Shell {
     const cue = pickupCue(run.loot, this.run?.loot, run.t);
     if (cue && !run.dead && !run.paused) this.effect(cue);
     const effects = run.weaponEffects ?? fieldEffects(run);
+    const previous = this.run;
     this.run = { ...run, note, ...(effects && { weaponEffects: effects }) };
     if (this.route === 'foundry' && run.profile.pledge) this.closeMenu();
     this.refit.follow();
     const change = this.music.update(run);
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
+    followCargo(this, previous);
     this.tracks.follow(this.run, this.prefs.steady, events);
     this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && stageOf(run.step).play));
     if (say && !this.route) this.announce(say);
   }
   /** `sound()`: the score at the player's volume; its cue follows the run's step. */
   sound(): void {
-    const { volume: level, speech, music, ambience, effects } = this.prefs;
-    const set = Object.entries({ speech, music, ambience, effects }).filter(([, share]) => share !== undefined);
-    this.out.score({ kind: 'volume', level, ...Object.fromEntries(set) });
+    this.tracks.volume(this.prefs);
   }
 
   resetInput(): void {
@@ -279,11 +281,6 @@ export class Shell {
     this.practiceKeys(true);
   }
 
-  /** The hand the arms are readied in. */
-  private hand() {
-    return this.profile ? handOf(this.run ?? {}, this.profile) : 2;
-  }
-
   /** `practiceVault()` and `practiceBeacon()`: the vault encounter, or the throw drill, from the title. */
   practice(drill: boolean): void {
     if (!this.initialized || this.stage?.screen !== 'title') return;
@@ -293,7 +290,7 @@ export class Shell {
     this.act(drill ? 'throwDrill' : 'practiceVault');
     if (!drill) return;
     // The drill's file wears a new file's look, as the title's does.
-    this.out.arms(this.hand());
+    this.out.arms(this.profile ? handOf(this.run ?? {}, this.profile) : 2);
     this.announce(drillLine(this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys'));
   }
 
@@ -305,6 +302,7 @@ export class Shell {
     if (screen === 'title' || screen === 'crossing') return;
     // The meeting stays paused until boarding: on a first visit only the menu changes, as in the room's debriefed().
     const over = debriefed(run);
+    if (this.route === 'paused' && cargoView(run)?.source) this.act({ cargo: CLOSE_CARGO });
     if (!over) this.act('pause');
     const paused = over ? !this.route : this.paused;
     if (paused) {
@@ -380,6 +378,9 @@ export class Shell {
         if (choice.kind === 'confirmHistory') this.sound();
         return;
       }
+      case 'cargo':
+        if (this.route === 'paused' && this.paused && cargoView(run)) this.act({ cargo: choice.command });
+        return;
       case 'armory':
       case 'packAction': {
         if (this.route !== 'paused' || !this.paused) return;
@@ -453,7 +454,6 @@ export class Shell {
     this.out.menus({ kind: 'skip', label });
   }
 
-  /** The title's practice buttons, shown or not, their keys by how the player last played; said as they change. */
   practiceKeys(shown: boolean): void {
     const now = { shown, pad: this.padMode };
     if (this.practiceShown?.shown === now.shown && this.practiceShown.pad === now.pad) return;
@@ -571,7 +571,7 @@ export class Shell {
     else if (stage.form === 'account' && this.commanders.callsign) this.act({ account: this.commanders.callsign });
     else if (stage.form) this.openMenu(stage.form === 'pledge' ? 'foundry' : stage.form);
     else if (stage.firstFilm) this.out.film(false);
-    else if (stage.handsSeen) this.out.arms(this.hand());
+    else if (stage.handsSeen) this.out.arms(this.profile ? handOf(this.run ?? {}, this.profile) : 2);
     if (stage.play && !stageOf(prev).play) {
       this.out.menus({ kind: 'playing', where: playedAt(this.run) });
       if (stage.screen === 'hub' && this.profile && needsFoundry(this.profile)) {

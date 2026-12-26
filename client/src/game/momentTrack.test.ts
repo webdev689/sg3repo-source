@@ -157,3 +157,24 @@ test('hard contacts ring at the actual point and time of impact, once only', () 
   assert.ok(hit[1] > 0);
   assert.deepEqual(tick(1.09, wall, ear), []);
 });
+
+test('a passing patrol brings its own steps, passing fire and delayed impacts into a mission', () => {
+  const tick = mission(),
+    ear = { y: 22 };
+  const patrol = (x: number, rifle?: object) => ({ front: { friends: [foe('soldier', 1, x, -3, { rifle })] } });
+  assert.deepEqual(tick(0, patrol(-6), ear), []);
+  const [step] = tick(0.5, patrol(-4.5), ear);
+  assert.equal(step?.[0], 'foe.soldierStep');
+  assert.ok(step[1] < 0);
+  const shot = patrol(-4.5, { fired: 1, launch: [-4, 22, -3], tracer: [4, 22, 3], impact: 'surface' });
+  assert.deepEqual(
+    tick(1, shot, ear).map(([voice]) => voice),
+    ['fight.near'],
+  );
+  assert.deepEqual(tick(1.06, shot, ear), []);
+  const [hit] = tick(1.07, shot, ear);
+  assert.equal(hit?.[0], 'ricochet');
+  assert.ok(hit[1] > 0);
+  assert.deepEqual(tick(1.2, shot, ear), []);
+  assert.deepEqual(tick(2, {}, ear), []);
+});

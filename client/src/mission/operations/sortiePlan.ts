@@ -1,8 +1,11 @@
+import type { FieldOrder } from '../../../../shared/war/cause.ts';
+import { localLine } from './fieldOrders.ts';
 // A mission over open country: which 800 m of a region it is played on, and what is there. Its jobs stand at the
 // region's own places; the enemy's camps and posts are spaced as Helldivers 2 spaces its bases. Where the squad lands
 // is theirs to choose, on any ground a pad's light can set four soldiers down on.
-import { type Find, findsAt, pile } from '../../../../shared/missionPay.ts';
-import type { FieldPart } from './fieldDamage.ts';
+import { crateGap, searchPlaces, strew } from './searchPlaces.ts';
+import { type Find, findsAt } from '../../../../shared/missionPay.ts';
+import { standsWhole, type FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
 import { partsWithin, pitch, Samples } from './missionGround.ts';
@@ -34,6 +37,7 @@ export interface Camp extends XZ {
 export const campRadius: Record<CampSize, number> = { post: 8, light: 12, medium: 17, heavy: 22 };
 
 export interface SortiePlan {
+  readonly field: FieldOrder;
   readonly region: Region;
   readonly parts: readonly FieldPart[];
   readonly ground: OpenGround;
@@ -43,6 +47,7 @@ export interface SortiePlan {
   readonly camps: readonly Camp[];
   readonly caches: readonly XZ[];
   readonly finds: readonly Find[];
+  readonly containers: readonly Find[];
   readonly exit: Spot;
 }
 
@@ -61,12 +66,6 @@ const between = 155,
 /** From a post to anything else of the mission's. */
 const post = 65;
 const caches = 4;
-/** From a crate of supplies to a nest or another crate, and from a find to either and to whatever else use is for. */
-const crate = 6;
-/** How near a place a find lies beside it, and how far off by themselves the Shards are kept: this much of the way of
- *  the loneliest ground there is. */
-const strewn = [8, 26] as const,
-  lonely = 0.7;
 /** How many ways of setting out its camps are tried on one part of a region, for one that holds all of them. */
 const tries = 12;
 /** The most a pad's ground rises or falls across it, metres, and how far round it is clear, samples. */
@@ -74,6 +73,8 @@ const level = 2.8,
   clear = 2;
 /** How far above the mission's highest place a squad may land: never on top of a mountain. */
 const above = 16;
+/** Samples per side of a terrain-height tile. */
+const tile = 8;
 /** A body's half width and the heights it takes up, a little over the rules' own. */
 const body = 0.45,
   shin = 0.3,
@@ -110,19 +111,54 @@ export class OpenGround extends Samples {
   readonly room: Uint8Array;
   /** Where something solid stands between two samples: 1 is on the way to the next one east, 2 to the next south. */
   private readonly parted: Uint8Array;
+  private readonly peaks: Float64Array;
+  private readonly across: number;
 
-  constructor(region: Region, centre: XZ, parts: readonly FieldPart[]) {
-    super(region, centre, radius);
+  /** Roofed spaces are walkable, but no pad, nest or vehicle lands in one. */
+  private readonly covered: Uint8Array;
+  constructor(region: Region, centre: XZ, parts: readonly FieldPart[], extent = radius) {
+    super(region, centre, extent);
+    this.covered = new Uint8Array(this.side * this.side);
     this.centre = centre;
     [this.room, this.parted] = [new Uint8Array(this.side * this.side), new Uint8Array(this.side * this.side)];
-    for (let id = 0; id < this.room.length; id++)
-      this.room[id] = Number(!this.shut[id] && distance(this.place(id), centre) < edge - 2);
-    for (const part of parts) this.block(part);
+    this.across = Math.ceil(this.side / tile);
+    this.peaks = new Float64Array(this.across ** 2).fill(-Infinity);
+    for (let id = 0; id < this.room.length; id++) {
+      this.room[id] = Number(!this.shut[id] && distance(this.place(id), centre) < extent - 8);
+      const peak = Math.floor(id / this.side / tile) * this.across + Math.floor((id % this.side) / tile);
+      this.peaks[peak] = Math.max(this.peaks[peak]!, this.heights[id]!);
+    }
+    // Repeated storeys often have identical slabs. Only the first projection adds cover to the street map.
+    const roofs = new Set<string>();
+    for (const part of parts) {
+      if (!standsWhole(part)) continue;
+      if (part.ceiling) {
+        const key = [part.x, part.z, part.w, part.d, part.yaw].join('/');
+        if (roofs.has(key)) continue;
+        roofs.add(key);
+      }
+      this.block(part);
+    }
+  }
+  /** An upper floor cannot block a street if its base clears the highest sample around its entire footprint.
+   * Include the next sample in each direction so a rising stride can't get incorrectly cleared. */
+  aboveStreet({ x, z, w, d, y, h }: FieldPart) {
+    const radius = Math.hypot(w, d) / 2 + body + pitch * 2;
+    const tileAt = (value: number) => Math.max(0, Math.min(this.across - 1, Math.floor(value / pitch / tile)));
+    const left = tileAt(x - this.west - radius),
+      right = tileAt(x - this.west + radius);
+    const top = tileAt(z - this.north - radius),
+      bottom = tileAt(z - this.north + radius);
+    for (let j = top; j <= bottom; j++)
+      for (let i = left; i <= right; i++) if (this.peaks[j * this.across + i]! + head >= y - h / 2) return false;
+    return true;
   }
   /** Metres from the mission's edge, inside it. */
   readonly within = (x: number, z: number) => edge - Math.hypot(x - this.centre.x, z - this.centre.z);
   /** The samples a solid leaves no room on, and those it parts: a wall can be thinner than two are apart. */
-  block({ x, y, z, w, h, d, yaw }: FieldPart) {
+  block(part: FieldPart) {
+    const { x, y, z, w, h, d, yaw, ceiling } = part;
+    if (!ceiling && this.aboveStreet(part)) return;
     const far = Math.hypot(w, d) / 2 + body + pitch,
       [cos, sin] = [Math.cos(yaw), Math.sin(yaw)],
       low = this.near({ x: Math.max(this.west, x - far), z: Math.max(this.north, z - far) });
@@ -141,6 +177,12 @@ export class OpenGround extends Samples {
         if (id < 0 || !this.room[id]) continue;
         const at = this.place(id),
           foot = this.heights[id]!;
+        if (ceiling) {
+          const [dx, dz] = [at.x - x, at.z - z];
+          if (Math.abs(dx * cos - dz * sin) <= w / 2 + body && Math.abs(dx * sin + dz * cos) <= d / 2 + body)
+            this.covered[id] = 1;
+          continue;
+        }
         if (meets(at.x, at.z, foot)) this.room[id] = 0;
         // Points no further apart than a body is wide.
         else
@@ -186,12 +228,16 @@ export class OpenGround extends Samples {
       }
     return queue.length;
   }
+  /** Open to the sky and on the connected walk. Vehicles and new cover need both. */
+  outdoors(id: number) {
+    return this.room[id] === 2 && !this.covered[id];
+  }
   /** Whether there is flat, clear ground right round a sample, whether or not anyone can get there. */
   flat(id: number) {
     let [low, high] = [Infinity, -Infinity];
     for (const [i, j] of round) {
       const next = this.step(id, i, j);
-      if (next < 0 || !this.room[next] || this.parted[next]) return false;
+      if (next < 0 || !this.room[next] || this.parted[next] || this.covered[next]) return false;
       low = Math.min(low, this.heights[next]!);
       high = Math.max(high, this.heights[next]!);
     }
@@ -202,7 +248,7 @@ export class OpenGround extends Samples {
     if (id < 0 || distance(this.place(id), this.centre) > edge - 8) return 'Past the edge';
     if (this.shut[id] === 2) return this.region.province.terrain === 'cinder' ? 'Open lava' : 'Open water';
     if (this.shut[id] === 1) return 'Mountainside';
-    if (!this.room[id]) return 'No room to land';
+    if (!this.room[id] || this.covered[id]) return 'No room to land';
     if (this.room[id] !== 2) return 'No way in';
     if (this.heights[id]! > top + above) return 'Too high';
     if (this.flat(id)) return undefined;
@@ -276,12 +322,12 @@ export function circles(region: Region, r: () => number): XZ[] {
 }
 
 /** The mission `seed` makes of a region at a difficulty, 0 to 4. The same three always make the same one. */
-export function planSortie(region: Region, seed: number, difficulty: number): SortiePlan {
+export function planSortie(region: Region, seed: number, difficulty: number, field = localLine(seed)): SortiePlan {
   const r = random(seed ^ region.seed ^ (difficulty * 0x9e37) ^ 0x5a17),
     all = camped(difficulty);
   let fullest: SortiePlan | undefined;
   for (const centre of circles(region, r).slice(0, 12)) {
-    const plan = fill(region, centre, difficulty, r);
+    const plan = fill(region, centre, difficulty, r, field);
     if (!plan || (fullest && camped(plan) <= camped(fullest))) continue;
     fullest = plan;
     if (camped(plan) === all) break;
@@ -347,7 +393,13 @@ export function spotsOf(region: Region, centre: XZ, stands: readonly XZ[], r: ()
   return spots;
 }
 
-function fill(region: Region, centre: XZ, difficulty: number, r: () => number): SortiePlan | undefined {
+function fill(
+  region: Region,
+  centre: XZ,
+  difficulty: number,
+  r: () => number,
+  field: FieldOrder,
+): SortiePlan | undefined {
   const open = openGround(region, centre);
   if (!open) return undefined;
   const { parts, ground, stands } = open,
@@ -402,7 +454,7 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
   const stores: XZ[] = [];
   const store = (at: XZ) => {
     const others = [...stores, ...camps.flatMap(({ nests }) => nests)];
-    if (others.every((other) => distance(other, at) > crate)) stores.push(at);
+    if (others.every((other) => distance(other, at) > crateGap)) stores.push(at);
   };
   for (const spot of rest) if (spot !== to && stores.length < caches - 2) store(spot);
   for (let n = 0; n < posts && camp('post'); n++) {
@@ -415,45 +467,33 @@ function fill(region: Region, centre: XZ, difficulty: number, r: () => number): 
     things = [...spots, ...camps.flatMap(({ nests }) => nests), ...stores];
   // Somebody holds each place of the other two jobs from the start.
   const garrisons = work.map(({ x, z }): Camp => ({ size: 'post', nests: [], x, z }));
+  const finds = strew([...camps, ...stores, ...spots], best, things, shuffled(stands, r), findsAt(difficulty), camps);
   return {
-    ...{ region, parts, ground, centre, level: difficulty, camps: [...camps, ...garrisons], exit, caches: stores },
-    finds: strew([...camps, ...stores, ...spots], best, things, shuffled(stands, r), findsAt(difficulty)),
+    ...{
+      field,
+      region,
+      parts,
+      ground,
+      centre,
+      level: difficulty,
+      camps: [...camps, ...garrisons],
+      exit,
+      caches: stores,
+    },
+    finds,
+    containers: searchPlaces(
+      ground,
+      parts,
+      [...spots, ...camps, ...region.sites, ...region.outskirts],
+      [...things, ...finds],
+      region.seed ^ difficulty,
+    ),
     jobs: [
       { task: 'machine', ...machine! },
       { task: 'nest', camp: 0, x, z },
       { task: 'carry', ...cell!, to },
     ],
   };
-}
-
-/** What there is to find: Alloy beside the places a squad has reason to go to, one at each as far as they go round,
- *  the Shards out where none do, and the weapon case beside the one that is `best` guarded. All of it is clear of the
- *  `things` there. `free` is the ground anyone can stand on, in no order. */
-export function strew(
-  places: readonly XZ[],
-  best: XZ,
-  things: readonly XZ[],
-  free: readonly XZ[],
-  count: ReturnType<typeof findsAt>,
-) {
-  const finds: Find[] = [],
-    clear = (at: XZ) => [...things, ...finds].every((other) => distance(other, at) > crate),
-    lay = (kind: Find['kind'], at: XZ | undefined) => at && finds.push({ kind, count: pile[kind], x: at.x, z: at.z });
-  const apart = (at: XZ) => Math.min(...[...places, ...finds].map((other) => distance(other, at)));
-  for (let n = 0; n < count.shards; n++) {
-    const gaps = free.map(apart),
-      least = lonely * Math.max(...gaps);
-    lay(
-      'shards',
-      free.find((_at, i) => gaps[i]! >= least),
-    );
-  }
-  const [from, to] = strewn;
-  const beside = (by: XZ) =>
-    free.find((at) => distance(at, by) > from && distance(at, by) < to && clear(at)) ?? free.find(clear);
-  for (let n = 0; n < count.alloy; n++) lay('alloy', beside(places[n % places.length]!));
-  for (let n = 0; n < count.weapon; n++) lay('weapon', beside(best));
-  return finds;
 }
 
 /** Where a camp's nests stand: as many as its size, each with room to walk round it. */

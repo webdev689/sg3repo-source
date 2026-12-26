@@ -6,12 +6,14 @@ import { Frames, FromRoomBody, Ground, Rally as Rallied, Stretch } from '../../g
 import { Say as Said, ToRoom, ToRoomBody, Turns } from '../../generated/messages/ts/to_room.ts';
 import { type ArmoryChoice, FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
 import { commandRecord } from '../../shared/crew/commandRecord.ts';
+import { flightCargo } from '../../shared/crew/flightCargo.ts';
 import { going, type Muster, mustered } from '../../shared/crew/muster.ts';
 import { openingRecruit } from '../../shared/crew/recruitRoster.ts';
 import { recruitFile } from '../../shared/crew/recruitSave.ts';
 import { crewKeys, fieldRecord, type Starfarer, starfarerRecord } from '../../shared/crew/starfarer.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { type FlownGround, type Rally, type Say, sayOf, type Soldier } from '../../shared/rooms/rally.ts';
+import type { Perk } from '../../shared/war/perks.ts';
 import { blocked, callsignOf, reserved } from '../accounts/names.ts';
 import { finished } from './fromRoom.ts';
 
@@ -128,6 +130,43 @@ export function flownFile(file: Record<string, unknown>, supplies = suppliesOf()
     supplies,
     intro: { ...VESSEL, ...(ordnance ? { ordnance } : {}), ...(brought ? { brought } : {}) },
   };
+}
+
+/**
+ * The same manifest goes to every page and the room. Look up packs by seat and soldier together, as two
+ * commanders can have the same soldier id. The gun in hand is identified by its serial only at settlement.
+ */
+export function manifestOf(
+  all: readonly { file: Record<string, unknown>; crew: Muster | null; options: number }[],
+  team: readonly (Goer & { seat: number })[],
+  drawn: number,
+  level: number,
+  perks: readonly Perk[],
+): string {
+  const options = (bits: number) => ({ assist: !!(bits & 1), story: !!(bits & 2), steady: !!(bits & 4) });
+  return JSON.stringify({
+    commanders: all.map((each, seat) => ({
+      saved: flownFile(each.file, each.crew?.supplies),
+      options: options(each.options),
+      kit: team[seat]!.soldier.gun,
+    })),
+    mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
+    soldiers: team.map(({ soldier }) => soldier.field),
+    cargo: flightCargo(
+      team.map(({ seat, id, soldier }) => {
+        const own = all[seat]!.crew?.crew.find(({ person }) => person.id === id);
+        return {
+          seat,
+          faction: soldier.faction,
+          person: own?.person ?? { seed: soldier.seed, traits: [] },
+          ...(own?.pack && { pack: own.pack }),
+        };
+      }),
+      drawn,
+      level,
+    ),
+    perks,
+  });
 }
 
 /** A soldier's name as others may read it. */

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gunRecord } from './marketWeapon.ts';
 import { factions } from './portrait.ts';
-import { newRoster, type PersonalMarket, storeGun } from './recruitRoster.ts';
-import { findOdds, GUNS_MOST, storeFind } from './weaponFind.ts';
+import { newRoster } from './recruitRoster.ts';
+import { findOdds, storeFind } from './weaponFind.ts';
 
 const crewOf = (faction: (typeof factions)[number], seed = 7) => ({ ...newRoster('Mariner'), faction, seed });
 const find = (faction: (typeof factions)[number], mission: string, level: number) => {
@@ -44,43 +44,11 @@ test('each rarity is found as often as its odds say', () => {
   }
 });
 
-test('a full armory lets its plainest spare find go, and nothing carried, bought or better', () => {
+test('a legacy debrief cannot silently destroy a spare gun', () => {
   const crew = crewOf('Dorset');
-  for (let mission = 0; crew.guns.length < GUNS_MOST; mission++)
-    storeFind(crew, { id: `m${mission}`, place: 'Relay' }, 1);
-  const plain = crew.guns.filter((gun) => gun['rarity'] === 0);
-  const [carried, bought, next, after] = plain;
-  crew.soldiers = [{ weapon: carried!.id }] as unknown as typeof crew.soldiers;
-  bought!['standard'] = true;
-  crew.market = { weapons: [{ foundry: 'Dorset', variant: 0, gun: bought!.id }] } as unknown as PersonalMarket;
-  next!['level'] = 2;
+  for (let mission = 0; mission < 300; mission++) storeFind(crew, { id: `m${mission}`, place: 'Relay' }, 1);
+  const before = structuredClone(crew.guns);
   storeFind(crew, { id: 'late', place: 'Relay' }, 4);
-  assert.equal(crew.guns.length, GUNS_MOST);
-  assert.deepEqual(
-    [carried, bought, next, after].map((gun) => crew.guns.includes(gun!)),
-    [true, true, true, false],
-  );
-  assert.ok(JSON.stringify(crew.guns).length < 90_000, 'a tenth of what the accounts take a crew’s file for');
-});
-
-test('the free guns nobody carries make room for a find before any other find does, however many are over', () => {
-  const crew = crewOf('Dorset');
-  const issued = () => {
-    storeGun(crew, 0, 'Assigned to Ada Lake “Rook”.');
-    return crew.guns.at(-1)!;
-  };
-  const [carried, lent, levelled] = [issued(), issued(), issued()] as const;
-  crew.soldiers = [{ weapon: carried.id }] as unknown as typeof crew.soldiers;
-  lent['loan'] = true;
-  levelled['level'] = 9;
-  // The free ones come in after the finds, so it is not their place in the armory that lets them go first.
-  for (let mission = 0; mission < 201; mission++)
-    storeGun(crew, 1, 'Recovered on Relay.', { found: { rarity: mission % 2, perks: [] } });
-  while (crew.guns.length <= GUNS_MOST) issued();
-  const finds = crew.guns.filter((gun) => gun['standard'] === false);
-  storeFind(crew, { id: 'late', place: 'Relay' }, 1);
-  assert.equal(crew.guns.length, GUNS_MOST);
-  assert.equal(finds.length, 201);
-  assert.ok([...finds, carried, lent, levelled].every((gun) => crew.guns.includes(gun)));
-  assert.equal(crew.guns.filter((gun) => gun['standard'] === true).length, 98, 'two more than there was room for');
+  assert.equal(crew.guns.length, 301);
+  assert.deepEqual(crew.guns.slice(0, 300), before);
 });

@@ -265,3 +265,31 @@ test('an outfit the crew bought is its commander’s to wear as their save loads
   const read = await tripsOf(() => loadSave(deps.database, id, savedGame(0), clock.now));
   assert.equal(read.length, 1, 'the player waits on the database once');
 });
+
+test('the accounts settle extracted cargo and enforce desk ownership, parts, stale revisions and the XP gate', async () => {
+  const { crew, deps, id: account } = await world();
+  const page = (body: unknown) =>
+    gearDesk(() => ({ getItem: () => body as string, setItem: () => assert.fail() }), 'Mariner')!;
+  const before = page((await crew()).body['crew']);
+  const [lead] = before.crew,
+    { id } = lead!;
+  const pack = { id, deployed: [], items: [{ id: 'field-f', kind: 'frag', x: 2, y: 1, tier: 0, count: 2 } as const] };
+  const flight = sortie('m1', [sent(lead!)], { credits: 1200, cargo: [pack] });
+  const receipt = JSON.stringify({ alias: file.alias, credits: 1200, alloy: 8, shards: 0, sortie: flight });
+  for (let retry = 0; retry < 2; retry++) assert.ok(await pay(deps.database, account, savedGame(0), receipt));
+  const aboard = page((await crew()).body['crew']);
+  const [item] = aboard.cargo.grids[id]!.items;
+  assert.ok(item);
+  const serial = aboard.guns[0]!.id;
+  const order = (revision: string, cargo: unknown) => ({ desk: 'gear', order: { id, revision, cargo } });
+  const rank = { action: 'rank', from: 'equipped-' + id, item: serial };
+  assert.match(String((await crew(order(aboard.revision, rank))).body['refused']), /more parts/);
+  const scrap = order(aboard.revision, { action: 'dismantle', from: id, item: item.id, count: 9999, tier: 4 });
+  const paid = page((await crew(scrap)).body['crew']);
+  assert.equal(paid.cargo.parts, 2);
+  assert.match(String((await crew(scrap)).body['refused']), /changed/);
+  const after = page((await crew(order(paid.revision, rank))).body['crew']);
+  assert.deepEqual([after.cargo.parts, after.guns[0]!.weapon!.level, after.guns[0]!.weapon!.xp], [1, 2, 200]);
+  assert.match(String((await crew(order(after.revision, rank))).body['refused']), /800 more XP/);
+  assert.deepEqual(page((await crew()).body['crew']), after);
+});

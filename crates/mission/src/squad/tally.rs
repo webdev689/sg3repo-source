@@ -4,7 +4,7 @@
 use super::{MOST, Mate, Squad, apart};
 use crate::extraction::Phase as Exit;
 use crate::json::{Text, Writer};
-use crate::loot::Kind;
+
 use crate::operation::Operation;
 use crate::run::Run;
 use alloc::string::String;
@@ -102,8 +102,17 @@ impl Run {
         }
     }
 
-    /// How the mission stands or came out, as JSON: whether its work was done and the squad got out, the Alloy and the
-    /// Shards they have found, the seats of the commanders with a weapon from a case, and of each soldier, by pad,
+    pub(crate) fn own_pack(&self, pad: usize) -> bool {
+        self.squad.as_ref().map_or(pad == 0, |squad| squad.owners[pad] == self.seat)
+    }
+
+    /// Last Stand can put a commander in somebody else's body, never in their inventory.
+    pub(crate) fn pack_pad(&self) -> Option<usize> {
+        let pad = self.squad.as_ref().map_or(0, |squad| squad.me as usize);
+        self.own_pack(pad).then_some(pad)
+    }
+
+    /// How the mission came out, the contents of every pack, and of each soldier, by pad,
     /// whose roster they are of and what became of them.
     /// While it still goes on, it is as when all have gone: whoever is down is left behind, and those on their feet get
     /// back, but as badly as if they were carried where an enemy is near them. So leaving a fight is no way out of it.
@@ -121,18 +130,7 @@ impl Run {
         out.open("", "{");
         out.flag("primary", operation.exit().phase != Exit::Locked);
         out.flag("won", ended == Some(true));
-        out.open("credits", "[");
-        for seat in 0..self.seats() {
-            out.whole("", finds.taken(Kind::Credits, seat));
-        }
-        out.close("]");
-        out.whole("alloy", finds.taken(Kind::Alloy, 0));
-        out.whole("shards", finds.taken(Kind::Shards, 0));
-        out.open("weapons", "[");
-        for seat in (0..self.seats()).filter(|&seat| finds.taken(Kind::Weapon, seat) > 0) {
-            out.whole("", seat as u32);
-        }
-        out.close("]");
+        finds.result(out, squad.mates.len() + 1);
         out.open("team", "[");
         let beset = |at| self.host.iter().any(|foe| foe.hp > 0. && foe.t >= 0. && apart([foe.x, foe.z], at) < BESET);
         for slot in 0..=squad.mates.len() as u32 {
@@ -188,7 +186,7 @@ impl Squad {
 
 /// The finds of whichever mission it is.
 impl Operation {
-    const fn finds(&self) -> &crate::spoils::Finds {
+    pub(crate) const fn finds(&self) -> &crate::spoils::Finds {
         match self {
             Self::Hold(hold) => &hold.finds,
             Self::Sortie(sortie) => &sortie.finds,

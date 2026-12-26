@@ -3,7 +3,7 @@
 import type { Foundry } from '../armory.ts';
 import type { MissionKind } from '../rooms/rally.ts';
 import { planetOf } from './galaxy.ts';
-import { control, type Front, isContest, type War } from './war.ts';
+import { control, type Front, isContest, relief, type War } from './war.ts';
 
 /** Two factions at one front, as a squad of one of them has it. */
 export interface Sides {
@@ -14,11 +14,23 @@ export interface Sides {
   /** Which of them has the planet itself, whose garrison fights for it. */
   readonly garrison: 'ours' | 'theirs' | null;
 }
+/** What remains of the local line when a squad arrives to fight the Lattice. */
+export interface FieldOrder {
+  readonly region: 'held' | 'contested' | 'lost' | 'overrun' | 'axis';
+  readonly ours: Foundry;
+}
+/** What becomes of an optional action, as the troops and their debrief both see it. */
+export interface FieldAction {
+  readonly kind: 'post' | 'rescue' | 'intel' | 'recover' | 'escort' | 'nest';
+  readonly state: 'open' | 'moving' | 'held' | 'lost';
+}
 export interface Cause {
   /** The hour the front opened, which with its region says which it is. */
   readonly front: number;
   /** Nobody's but the Lattice's where null. */
   readonly sides: Sides | null;
+  /** Frozen at launch, so late joiners make the same garrison and positions. */
+  readonly field?: FieldOrder;
 }
 
 /** Why a squad cannot fly somewhere: there is no fighting there, or not of that kind; or it is between two factions
@@ -35,16 +47,31 @@ export function kindsOf(front: Front): readonly [MissionKind, ...MissionKind[]] 
 export const frontAt = (war: Pick<War, 'fronts'>, region: string): Front | undefined =>
   war.fronts.find((front) => front.region === region);
 
+/** Axis forces take priority. Away from the Axis, a defending army can lose its line and the reclaiming
+ *  force can earn it back. A defeat in the last 48 game hours leaves the survivors of the previous garrison. */
+function fieldOrder(war: War, front: Front): FieldOrder {
+  const { region, attacker, defender, bar } = front;
+  const recent = war.news.find((event) => event.place === region && event.what === 'took');
+  const lost = recent?.by === 'Lattice' && war.hour - recent.at <= 48;
+  const former = lost && recent.from !== 'Lattice' ? recent.from : null;
+  const ours = (defender !== 'Lattice' && defender) || former || relief(war, front);
+  if (war.axis && war.axis.planet === planetOf(region)?.id) return { region: 'axis', ours };
+  if (attacker === 'Lattice') return { region: bar < 0.35 ? 'held' : bar < 0.75 ? 'contested' : 'lost', ours };
+  if (bar >= 0.75) return { region: 'held', ours };
+  if (bar >= 0.35 || !defender) return { region: 'contested', ours };
+  return { region: lost ? 'lost' : 'overrun', ours };
+}
+
 /** What commanders of `pledges` would fly a mission of `kind` at `region` for, or why they cannot. */
 export function causeOf(
-  war: Pick<War, 'fronts' | 'held'>,
+  war: War,
   region: string,
   kind: MissionKind,
   pledges: readonly (Foundry | null)[],
 ): Cause | Barred {
   const front = frontAt(war, region);
   if (!front || !kindsOf(front).includes(kind)) return 'quiet';
-  if (!isContest(front)) return { front: front.opened, sides: null };
+  if (!isContest(front)) return { front: front.opened, sides: null, field: fieldOrder(war, front) };
   const [ours] = pledges,
     { attacker, defender } = front as Front & { attacker: Foundry; defender: Foundry };
   if (!ours || (ours !== attacker && ours !== defender) || pledges.some((pledge) => pledge !== ours)) return 'sides';

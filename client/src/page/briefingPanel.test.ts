@@ -196,3 +196,14 @@ test('a Company pin keeps its initial when the name would cover north on a small
   }
   assert.deepEqual(label, ['C', 'C', mate.name]);
 });
+
+test('orders name the local force and give advice for its position on the front', () => {
+  const read = (region: NonNullable<BriefMap['field']>['region']) =>
+    ordersPanel('open', 2, { ...map, field: { ours: 'Dorset', region } }, 12);
+  assert.match(read('held'), /Dorset garrison.*line holds/);
+  assert.match(read('contested'), /contest the flanks/);
+  assert.match(read('lost'), /stranded vehicles/);
+  assert.match(read('overrun'), /Recover armor/);
+  assert.match(read('axis'), /Axis.*Mastiff/);
+  assert.doesNotMatch(ordersPanel('open', 2, undefined, 12), /garrison/);
+});

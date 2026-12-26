@@ -2,7 +2,7 @@
 //! pay and the crew's debrief to read. On the squad tests' own field.
 mod common;
 
-use common::field::{ALLOY, CASE, DOCK, EXIT, LANDING, SHARDS, kits, land, orders};
+use common::field::{ALLOY, DOCK, EXIT, LANDING, SHARDS, WEAPON, kits, land, orders};
 use common::{IDLE, PLAIN, SEED, file, ticks};
 use mission::json::{Value, parse};
 use mission::operation::Operation;
@@ -10,7 +10,7 @@ use mission::soldier::Soldier;
 use mission::squad::{Commander, Manifest};
 use mission::tables::{Gun, Kind};
 use mission::worlds::Worlds;
-use mission::{Held, Input, Run};
+use mission::{Act, Held, Input, Run};
 
 const USE: Held = Held { interact: true, ..IDLE };
 
@@ -32,7 +32,26 @@ fn squad_from(seed: u32) -> Run {
     Run::company(
         land,
         operation,
-        &Manifest { commanders, mates, soldiers: vec![Soldier::default(); 3], worlds: Worlds::default() },
+        &Manifest {
+            cargo: parse(
+                r#"{
+          "packs": [{"width":5,"height":4,"items":[{"id":"g1","kind":"weapon","count":1,"tier":1,
+                      "variant":0,"x":0,"y":0,"width":4,"height":2,"yield":4,"locked":true}]},
+                    {"width":6,"height":5,"items":[]},{"width":7,"height":6,"items":[]}],
+          "weapons": [
+            {"id":"field-w0","kind":"weapon","count":1,"tier":3,"variant":2,"width":5,"height":2,"yield":16},
+            {"id":"field-w1","kind":"weapon","count":1,"tier":4,"variant":6,"width":3,"height":2,"yield":32}],
+          "supplies": [
+            {"id":"field","kind":"alloy","count":1,"tier":0,"width":2,"height":1,"yield":1},
+            {"id":"field","kind":"parts","count":1,"tier":0,"width":1,"height":1,"yield":0},
+            {"id":"field","kind":"shards","count":1,"tier":0,"width":1,"height":1,"yield":1}
+          ]}"#,
+            ),
+            commanders,
+            mates,
+            soldiers: vec![Soldier::default(); 3],
+            worlds: Worlds::default(),
+        },
         seed,
     )
     .expect("a Company")
@@ -109,28 +128,48 @@ fn called(run: &mut Run) {
     assert_eq!(exit.expect("a way out").get("phase").and_then(Value::text), Some("arriving"));
 }
 
+fn cargo(run: &mut Run, seat: usize) -> Value {
+    let state = parse(&run.seen_by(seat, |run| run.state_json())).expect("state JSON");
+    state.get("sortie").and_then(|sortie| sortie.get("cargo")).expect("sortie inventory").clone()
+}
+
+fn items<'a>(state: &'a Value, which: &str) -> &'a [Value] {
+    let Some(Value::Array(rows)) = state.get(which).and_then(|grid| grid.get("items")) else { panic!("no {which}") };
+    rows
+}
+
+fn order(run: &mut Run, seat: usize, revision: u32, bits: u32) {
+    let word = ((seat as u32) << 30) | (revision << 17) | bits;
+    run.seen_by(seat, |run| run.act(&Act::Cargo(word)));
+}
+const FETCH: u32 = (1 << 15) | (1 << 8);
+
 #[test]
-fn what_one_takes_up_everyone_has_once() {
+fn taking_spends_pack_space_and_only_the_bearer_has_it() {
     let mut run = squad_from(WITH_SHARDS);
-    let pack = run.seen_by(0, |run| run.profile.haul.clone());
-    assert_eq!((number(&result(&run), "alloy"), number(&result(&run), "shards")), (0., 0.));
-    assert_eq!(result(&run).get("credits"), Some(&Value::Array(vec![Value::Number(0.); 2])), "one count for each");
+    let old = run.profile.haul.clone();
     put(&mut run, 1, ALLOY);
-    play(&mut run, 0.2, [USE, USE]);
-    assert_eq!(number(&result(&run), "alloy"), 0., "taken without a moment's work");
-    play(&mut run, 0.5, [USE, USE]);
-    assert_eq!(number(&result(&run), "alloy"), 3.);
-    for seat in [0, 1] {
-        assert_eq!(receipts(&mut run, seat), [("alloy".into(), 3)], "commander {seat} was told");
-    }
-    play(&mut run, 0.1, [IDLE; 2]);
-    play(&mut run, 1., [USE, USE]);
-    assert_eq!(number(&result(&run), "alloy"), 3., "the same one twice");
+    play(&mut run, 0.2, [IDLE, USE]);
+    assert!(cargo(&mut run, 1).get("source").is_none());
+    play(&mut run, 0.5, [IDLE, USE]);
+    assert_eq!(number(&items(&cargo(&mut run, 1), "source")[0], "count"), 3.);
+    assert!(items(&cargo(&mut run, 1), "pack").is_empty());
+    order(&mut run, 1, 1, FETCH | 5);
+    assert!(items(&cargo(&mut run, 1), "pack").is_empty(), "two cells past the edge");
+    order(&mut run, 1, 1, FETCH);
+    order(&mut run, 1, 1, FETCH);
+    assert_eq!(receipts(&mut run, 1), [("alloy".into(), 3)]);
+    assert_eq!(receipts(&mut run, 0), []);
+    assert_eq!(items(&cargo(&mut run, 1), "pack").len(), 1);
+    assert!(items(&cargo(&mut run, 1), "source").is_empty());
     put(&mut run, 0, SHARDS);
     play(&mut run, 0.1, [IDLE; 2]);
     play(&mut run, 1., [USE, IDLE]);
-    assert_eq!((number(&result(&run), "alloy"), number(&result(&run), "shards")), (3., 10.));
-    assert_eq!(run.seen_by(0, |run| run.profile.haul.clone()), pack, "the squad's went into a pack");
+    order(&mut run, 0, 1, FETCH);
+    assert_eq!(items(&cargo(&mut run, 0), "pack").len(), 1, "cannot overlap g1");
+    order(&mut run, 0, 1, FETCH | 4);
+    assert_eq!(items(&cargo(&mut run, 0), "pack").len(), 2);
+    assert_eq!(run.profile.haul, old, "no currency reached the wallet before extraction");
 }
 
 #[test]
@@ -147,33 +186,36 @@ fn one_mission_in_four_has_shards_and_every_one_has_its_alloy() {
 }
 
 #[test]
-fn a_weapon_case_holds_one_for_each_commander() {
+fn a_visible_gun_keeps_its_roll_and_cannot_be_claimed_remotely_or_twice() {
     let mut run = squad();
-    let armed = |run: &Run| result(run).get("weapons").cloned();
-    let left = |run: &mut Run, seat| {
-        let state = parse(&run.seen_by(seat, |run| run.state_json())).expect("JSON");
-        let finds = state.get("sortie").and_then(|sortie| sortie.get("finds")).cloned();
-        let Some(Value::Array(finds)) = finds else { panic!("no finds") };
-        let case = finds.iter().find(|find| find.get("kind").and_then(Value::text) == Some("weapon")).cloned();
-        case.expect("a case").get("taken").and_then(Value::number).is_none()
-    };
-    assert_eq!(armed(&run), Some(Value::Array(vec![])));
-    put(&mut run, 1, CASE);
-    play(&mut run, 0.1, [IDLE; 2]);
+    put(&mut run, 1, WEAPON);
     play(&mut run, 1., [IDLE, USE]);
-    assert_eq!(armed(&run), Some(Value::Array(vec![Value::Number(1.)])));
-    assert_eq!((left(&mut run, 0), left(&mut run, 1)), (true, false), "the other's own still lies there");
+    let first = cargo(&mut run, 1);
+    let weapon = &items(&first, "source")[0];
+    assert_eq!(number(weapon, "tier"), 4.);
+    put(&mut run, 1, LANDING);
+    order(&mut run, 1, 1, FETCH);
+    assert!(items(&cargo(&mut run, 1), "pack").is_empty());
+    put(&mut run, 1, WEAPON);
+    order(&mut run, 1, 1, FETCH | 64);
+    let after = cargo(&mut run, 1);
+    assert_eq!(items(&after, "pack")[0].get("id"), weapon.get("id"));
+    assert_eq!(number(&items(&after, "pack")[0], "variant"), 6.);
     assert_eq!(receipts(&mut run, 1), [("weapon".into(), 1)]);
-    assert_eq!(receipts(&mut run, 0), [], "told of what another took for themselves");
-    play(&mut run, 0.1, [IDLE; 2]);
-    play(&mut run, 1., [IDLE, USE]);
-    assert_eq!(receipts(&mut run, 1), [("weapon".into(), 1)], "a second one from the same case");
-    put(&mut run, 0, CASE);
-    play(&mut run, 0.1, [IDLE; 2]);
-    play(&mut run, 1., [USE, IDLE]);
-    assert_eq!(armed(&run), Some(Value::Array(vec![Value::Number(0.), Value::Number(1.)])));
+    assert!(items(&after, "source").is_empty());
+    order(&mut run, 1, 2, 2 << 15);
+    order(&mut run, 1, 3, 3 << 15);
+    assert_eq!(items(&cargo(&mut run, 1), "pack")[0].get("locked"), Some(&Value::Bool(true)));
+    order(&mut run, 1, 3, 2 << 15);
+    order(&mut run, 1, 4, 3 << 15);
+    let parts = cargo(&mut run, 1);
+    assert_eq!(number(&items(&parts, "pack")[0], "count"), 32.);
+    order(&mut run, 1, 5, 3 << 15);
+    assert_eq!(cargo(&mut run, 1), parts, "parts cannot be broken down again");
+    let Some(Value::Array(packs)) = result(&run).get("cargo").cloned() else { panic!("packs missing") };
+    assert_eq!(packs[1].get("items"), parts.get("pack").unwrap().get("items"));
+    assert_eq!(packs[0].get("deployed"), Some(&Value::Array(vec![Value::Text("g1".into())])));
 }
-
 #[test]
 fn a_mission_says_what_it_did_to_each_who_went() {
     let mut run = squad();
@@ -260,4 +302,126 @@ fn nobody_out_leaves_everyone_behind_and_the_last_to_fall_stood_alone() {
     assert_eq!(soldier(&run, 2).get("lastStand"), Some(&Value::Bool(true)));
     assert_eq!(soldier(&run, 0).get("lastStand"), Some(&Value::Bool(false)));
     assert_eq!(result(&run).get("won"), Some(&Value::Bool(false)));
+}
+
+fn target(run: &mut Run, seat: usize) -> Value {
+    let state = parse(&run.seen_by(seat, |run| run.state_json())).expect("JSON");
+    let Some(Value::Array(finds)) = state.get("sortie").and_then(|sortie| sortie.get("finds")) else {
+        panic!("no finds")
+    };
+    let mut selected = finds.iter().filter(|one| one.get("target") == Some(&Value::Bool(true)));
+    let found = selected.next().expect("a reachable search target").clone();
+    assert!(selected.next().is_none());
+    found
+}
+
+const STOW: u32 = (1 << 15) | (1 << 7);
+const BREAK_DOWN: u32 = (3 << 15) | (1 << 8);
+
+#[test]
+fn a_changed_pile_reports_its_actual_contents_and_cannot_grant_repeat_receipts() {
+    let mut run = squad();
+    put(&mut run, 1, ALLOY);
+    play(&mut run, 0.7, [IDLE, USE]);
+    order(&mut run, 1, 1, FETCH);
+    order(&mut run, 1, 2, STOW);
+    order(&mut run, 1, 3, FETCH);
+    assert_eq!(receipts(&mut run, 1), [("alloy".into(), 3)]);
+    order(&mut run, 1, 4, STOW);
+    order(&mut run, 1, 5, BREAK_DOWN);
+    let actual = target(&mut run, 1);
+    let parts = actual.get("item").expect("scrap where the Alloy was");
+    assert_eq!(parts.get("kind").and_then(Value::text), Some("parts"));
+    assert_eq!(number(parts, "count"), 1.);
+    assert_eq!(parts, &items(&cargo(&mut run, 1), "source")[0]);
+    assert!(items(&cargo(&mut run, 1), "pack").is_empty());
+}
+
+#[test]
+fn stepping_away_or_disconnect_closes_the_source_without_rerolling_the_stock() {
+    let mut run = squad();
+    put(&mut run, 1, WEAPON);
+    play(&mut run, 0.7, [IDLE, USE]);
+    let first = cargo(&mut run, 1);
+    put(&mut run, 1, LANDING);
+    play(&mut run, 0.1, [IDLE; 2]);
+    put(&mut run, 1, WEAPON);
+    order(&mut run, 1, 1, FETCH);
+    let closed = cargo(&mut run, 1);
+    assert!(closed.get("source").is_none());
+    assert_eq!(number(&closed, "revision"), 2.);
+    play(&mut run, 0.7, [IDLE, USE]);
+    assert_eq!(cargo(&mut run, 1).get("source"), first.get("source"));
+    order(&mut run, 1, 1, FETCH);
+    assert!(items(&cargo(&mut run, 1), "pack").is_empty());
+    run.tick_company([Some(&Input::default()), None, None, None]);
+    play(&mut run, 0.1, [IDLE; 2]);
+    assert!(cargo(&mut run, 1).get("source").is_none());
+    assert_eq!(number(&cargo(&mut run, 1), "revision"), 4.);
+}
+
+#[test]
+fn a_commanders_moves_never_change_the_other_pages_predicted_parts_serial() {
+    let mut room = squad();
+    put(&mut room, 0, ALLOY);
+    put(&mut room, 1, WEAPON);
+    play(&mut room, 0.7, [USE; 2]);
+    let mut page = room.clone();
+    order(&mut room, 0, 1, FETCH | (2 << 3));
+    for run in [&mut room, &mut page] {
+        order(run, 1, 1, BREAK_DOWN);
+        order(run, 1, 2, FETCH);
+    }
+    let expected = cargo(&mut page, 1);
+    assert_eq!(number(&items(&expected, "pack")[0], "count"), 32.);
+    assert_eq!(cargo(&mut room, 1), expected);
+}
+
+#[test]
+fn a_manifest_requires_one_valid_pack_per_pad_and_never_repeats_a_crews_serial() {
+    use mission::squad::Kits;
+    let load = |a: &str, b: &str| {
+        let text = format!(
+            r#"{{"mates":[{{"foundry":"Dorset","variant":2,"sight":0}}],
+            "cargo":{{"weapons":[],"supplies":[],"packs":[{a}{b}]}}}}"#,
+        );
+        Kits::read(text.as_bytes())
+    };
+    let pack = r#"{"width":5,"height":4,"items":[{"id":"i1","kind":"frag","width":1,"height":1,
+        "count":2,"tier":0,"yield":2,"x":2,"locked":true}]}"#;
+    let empty = r#",{"width":5,"height":4,"items":[]}"#;
+    assert!(load(pack, empty).is_some());
+    assert!(load(pack, "").is_none());
+    assert!(load(pack, &format!(",{pack}")).is_none());
+    for invalid in [
+        pack.replace("i1", "field-0"),
+        pack.replace("true", "1"),
+        pack.replace(r#""x":2"#, r#""x":-1"#),
+        pack.replace("frag", "parts"),
+        pack.replace("frag", "weapon"),
+    ] {
+        assert!(load(&invalid, empty).is_none(), "{invalid}");
+    }
+}
+
+#[test]
+fn a_locked_gun_cannot_be_left_behind_and_a_mixed_pile_is_one_searchable_bag() {
+    let mut run = squad();
+    put(&mut run, 0, ALLOY);
+    play(&mut run, 0.7, [USE, IDLE]);
+    let before = cargo(&mut run, 0);
+    order(&mut run, 0, 1, STOW);
+    order(&mut run, 0, 1, 3 << 15);
+    assert_eq!(cargo(&mut run, 0), before);
+
+    // Move the Alloy into the fifth column so the unlocked gun fits beside it.
+    order(&mut run, 0, 1, 2 << 15);
+    order(&mut run, 0, 2, FETCH | (1 << 7) | (1 << 6) | 4);
+    order(&mut run, 0, 3, STOW);
+    let bag = target(&mut run, 0);
+    assert_eq!(bag.get("container").and_then(Value::text), Some("satchel"));
+    assert_eq!(items(&cargo(&mut run, 0), "source").len(), 2);
+    order(&mut run, 0, 4, FETCH | (1 << 9));
+    assert_eq!(items(&cargo(&mut run, 0), "pack")[0].get("id").and_then(Value::text), Some("g1"));
+    assert!(receipts(&mut run, 0).is_empty());
 }

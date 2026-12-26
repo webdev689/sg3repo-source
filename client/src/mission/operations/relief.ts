@@ -1,7 +1,10 @@
 import { cos, sin, tau } from '../field/kit.ts';
 import type { Point } from '../render/g.ts';
-import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow } from './siteKit.ts';
-import { asphalt, char, glass, sides, type Colony } from './colony.ts';
+import { interiorPart } from './breakable.ts';
+import { floorSolids, townFloors } from './storeys.ts';
+import { drawFloors } from './roomArt.ts';
+import { insetKit, bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow } from './siteKit.ts';
+import { asphalt, char, sides, type Colony } from './colony.ts';
 
 function shelter(c: Colony, x: number, z: number, abandoned: boolean) {
   const { bar, box, quad, tri, accent, paint } = c;
@@ -11,6 +14,7 @@ function shelter(c: Colony, x: number, z: number, abandoned: boolean) {
     z + u,
   ];
   c.mat(x, z, 8.85, 10.32, asphalt);
+  c.store(x, z - 4.03, 'cabinet');
   for (let i = 0; i < 6; i++) {
     for (let j = -2; j <= 2; j++) {
       const k = j * 2 - 1;
@@ -103,34 +107,36 @@ export function evacuation(c: Colony) {
 
 function sentry(c: Colony, x: number, z: number) {
   const { box, bar, paint, accent } = c;
-  for (const side of sides) {
-    for (const end of sides) {
-      const u = x + side * 2.61,
-        v = z + end * 2.61;
-      box(u, 4, v, 0.42, 8.12, 0.45, steel);
-      box(u, 0.54, v, 1.34, 1.41, 1.27, frame);
-      bar([u, 0.76, v], [x - side * 2.61, 7.56, v], 0.19, paint);
-      bar([u, 0.76, v], [u, 7.56, z - end * 2.61], 0.19, rust);
+  // The posted watch has a ground station, a ready room and the glazed lookout.
+  // Capture its entire structure explicitly so the usual head-height scenery cut cannot erase upper levels.
+  const kit = insetKit(c, x, z, 0, c.seed);
+  const floors = townFloors({ kind: 'tower', x, z, spin: 0, seed: c.seed, broken: false }, [7.6, 7.6, 9.7]);
+  const [cx, ground, cz] = kit.p(0, 0, 0);
+  if (kit.g.levelPart) {
+    const of = 'watch-' + cx + '-' + cz;
+    for (const part of floorSolids(floors)) {
+      const [u, v, w, d, lo, hi] = part;
+      kit.g.levelPart(kit.p(u, (lo + hi) / 2, v), [w, hi - lo, d], -kit.angle, interiorPart(of, part, ground));
     }
+    return;
   }
-  box(x, 7.82, z, 8.43, 0.47, 8.43, frame);
-  box(x, 8.81, z, 5.93, 1.63, 5.93, paint);
-  box(x, 10.32, z, 5.63, 1.78, 5.63, glass);
-  box(x, 11.17, z, 6.31, 0.41, 6.31, accent);
-  box(x, 11.46, z, 6.78, 0.27, 6.78, frame);
+  drawFloors({ ...c, ...kit }, floors, true, undefined, true);
   for (const s of sides) {
-    for (let i = -2; i <= 2; i++) box(x + i * 1.44, 10.23, z + s * 2.81, 0.123, 1.51, 0.19, frame);
-    for (const j of [-1, 1]) {
-      box(x + 3.9 * j, 8.52, z + 3.9 * s, 0.13, 1.16, 0.19, frame);
+    for (const t of sides) {
+      box(x + s * 3.78, 4.85, z + t * 3.78, 0.32, 9.7, 0.32, steel);
+      bar([x + s * 3.92, 0.4, z + t * 3.67], [x + s * 3.92, 6.2, z - t * 3.67], 0.095, paint);
     }
-    box(x, 8.99, z + 3.9 * s, 7.96, 0.14, 0.14, yellow);
-    box(x + 3.9 * s, 8.99, z, 0.14, 0.14, 7.64, yellow);
+    for (const h of [3.2, 6.42, 9.62]) {
+      box(x, h, z + s * 3.84, 7.98, 0.21, 0.23, accent);
+      box(x + s * 3.84, h, z, 0.23, 0.21, 7.98, accent);
+    }
   }
-  box(x + 1.56, 13.83, z - 1.46, 0.14, 5.4, 0.14, steel);
+  box(x, 9.81, z, 8.43, 0.24, 8.43, frame);
+  box(x + 1.56, 12.48, z - 1.46, 0.14, 5.4, 0.14, steel);
   box(x + 1.56, 16.42, z - 1.46, 0.37, 0.39, 0.37, orange);
   for (let i = 0; i < 4; i++) box(x + 1.56, 13.18 + i * 0.58, z - 1.46, 2.65 - 0.41 * i, 0.084, 0.21, bone);
-  box(x, 11.91, z + 3.04, 2.39, 0.91, 0.88, frame, 0, 0.26);
-  for (const s of sides) box(x + s * 0.56, 11.82, z + 3.47, 0.87, 0.61, 0.15, lamp, 0, 0.26);
+  box(x, 10.15, z + 3.94, 2.39, 0.91, 0.88, frame, 0, 0.26);
+  for (const s of sides) box(x + s * 0.56, 10.06, z + 4.37, 0.87, 0.61, 0.15, lamp, 0, 0.26);
 }
 
 export function checkpoint(c: Colony) {

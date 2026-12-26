@@ -65,6 +65,14 @@ impl Land {
         true
     }
 
+    /// An unshared approach to a building. Stop as soon as the patrol's own sample is settled.
+    pub(super) fn patrol_corner(&self, [x, z]: [f64; 2], to: [f64; 2]) -> Option<[f64; 2]> {
+        if *self.way == super::way::Way::default() {
+            return None;
+        }
+        Near::to(self, to).ahead(self, x, z)
+    }
+
     /// How far a walk it is to the soldier with this pad, metres. Infinitely far from out of reach of them.
     pub(crate) fn walk_to(&self, pad: u32, [x, z]: [f64; 2]) -> f64 {
         let near = self.nears.get(pad as usize).and_then(Option::as_ref);

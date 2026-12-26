@@ -72,7 +72,7 @@ export class MissionField implements Field {
   }
 
   /** The ground as `run` has it now. */
-  follow({ land, craters, t }: MissionState) {
+  follow({ land, craters = [], t }: Pick<MissionState, 'land' | 'craters' | 't'>) {
     if (!land) return;
     const { parts, buildings = [] } = land;
     if (
@@ -84,6 +84,15 @@ export class MissionField implements Field {
       buildings.every(({ stage, id }, i) => stage === this.struck[i]!.stage && id === this.struck[i]!.id)
     )
       return;
+    // The room sends all damaged parts. A correction can undo a predicted blast, including a complete
+    // disappearance from the list. Rebuild from that snapshot so no missing walls or floating rubble survive.
+    const repaired = new Map(parts.map(({ id, hp }) => [id, hp]));
+    const rebuilt = new Map(buildings.map(({ id, stage }) => [id, stage]));
+    if (
+      this.seen.some(({ id, hp }) => (repaired.get(id) ?? 4) > hp) ||
+      this.struck.some(({ id, stage }) => (rebuilt.get(id) ?? 0) < stage)
+    )
+      this.wear.reset();
     [this.seen, this.struck, this.pits] = [parts, buildings, craters];
     this.wear.take({ ...land, craters }, t);
   }

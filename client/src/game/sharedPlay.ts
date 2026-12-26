@@ -24,6 +24,7 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
     begun = false;
   return {
     members: start.soldiers.map(toldOf),
+    start,
     sent: start.planned,
     company: {
       ...{ seat, names: start.names, owners: start.soldiers.map((soldier) => soldier.seat) },

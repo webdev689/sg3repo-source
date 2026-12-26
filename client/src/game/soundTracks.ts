@@ -1,6 +1,6 @@
 // The sounds that follow the run's own state, where the rules name no effect for them: each track reads every tick and
 // says what it hears.
-import type { ScoreCommand } from '../platform/messages.ts';
+import type { Prefs, ScoreCommand } from '../platform/messages.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
 import { AirTrack } from './airTrack.ts';
@@ -29,6 +29,12 @@ export class SoundTracks {
 
   constructor(send: (command: ScoreCommand) => void) {
     this.send = send;
+  }
+
+  volume(prefs: Prefs) {
+    const { volume: level, speech, music, ambience, effects } = prefs;
+    const set = Object.entries({ speech, music, ambience, effects }).filter(([, share]) => share !== undefined);
+    this.send({ kind: 'volume', level, ...Object.fromEntries(set) });
   }
 
   /** A sound begins at a place in the world: the page is told where the player hears it from as they turn. */

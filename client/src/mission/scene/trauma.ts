@@ -1,5 +1,7 @@
 // Local Blood v2 presentation follows mission ticks, even across frames the GPU does not present.
 // Its floor and actor bindings live exactly as long as this run's sparks.
+import { deckAt } from './deckContact.ts';
+import { field as terrain } from './frame.ts';
 import { boots, inOpen, standing } from './level.ts';
 import type { FlickerState, MissionEnemy } from '../../rules/enemies.ts';
 import type { MissionState } from '../../rules/mission.ts';
@@ -10,7 +12,8 @@ import { atan2, clamp, cos, hypot, max, min, pi, sin } from './shared.ts';
 
 type Sample = Pick<MissionState, 'p' | 'host' | 't' | 'trace' | 'frag' | 'support'> &
   Partial<Pick<MissionState, 'ramps' | 'marks' | 'squad'>> & { craters?: Readonly<Run['craters']> };
-export type Cut = Spot & {
+type Deposit = Spot & { deck?: number | undefined };
+export type Cut = Deposit & {
   born: number;
   yaw: number;
   side: number;
@@ -20,9 +23,9 @@ export type Cut = Spot & {
   tier: number;
   baked?: boolean;
 };
-type Pool = Spot & { born: number; yaw: number; variant: number };
+type Pool = Deposit & { born: number; yaw: number; variant: number };
 type Wound = { next: number; pressure: number; latest: Cut; hp: number; sites: Cut[] };
-type Boot = Spot & { born: number; direction: number; strength: number };
+type Boot = Deposit & { born: number; direction: number; strength: number };
 const deposits = new WeakMap<Particle[], Trauma>();
 export const surfaceFor = (fx: Particle[]) => deposits.get(fx);
 export const dryTime = 22;
@@ -73,6 +76,7 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
     soldier = e.kind === 'soldier',
     boss = e.kind === 'bulwark',
     lift = e.lift ?? 0,
+    deck = deckAt(terrain, e.x, e.z, lift),
     origin = soldier ? 0.018 + boots(e, s.craters ?? []) : lift,
     // Whichever commander's strike or Frag went off nearest.
     [blast = null] = handsOf(s)
@@ -105,12 +109,19 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
     side,
     height,
     width,
-    lift: max(0, lift - standing(s.ramps, e.x, e.z)),
+    deck,
+    lift: max(0, lift - (deck ?? standing(s.ramps, e.x, e.z))),
     // Deaths v2 already paints one lethal spray. Transfer only its flat spatter
     // here so the ground keeps the stain after the body falls out of view.
     baked: soldier && e.hp <= 0,
     tier: e.hp <= 0 ? (shot && shot.kind !== 'Gatling' ? 2 : 3) : e.hp < e.full * 0.5 ? 1 : 0,
   };
+}
+
+type Mark = MissionState['marks'][number];
+/** The authoritative mark outlives its actor. Keep its old height even after support vanishes. */
+export function markDeck(mark: Mark) {
+  return terrain && mark.level > 0 ? terrain.height(mark.x, mark.z) + mark.level : undefined;
 }
 
 export class Trauma {
@@ -128,13 +139,20 @@ export class Trauma {
     if (s.t <= this.last) return;
     const shot = s.trace?.impact && s.trace.born > this.last && s.t - s.trace.born <= 0.12 ? s.trace : null;
     for (const e of s.host) {
-      if (e.t < 0 || e.hp >= e.full) continue;
+      if (e.kind === 'nest' || e.t < 0 || e.hp >= e.full) continue;
       // The room retires old off-camera actors. Their first landing is a world
       // contact, independent of that roster and of later camera turns.
       if (e.kind === 'soldier' && e.hp <= 0 && !this.pools.has(e.id)) {
         const age = e.age - landed(e);
         if (age >= 0) {
-          this.pools.set(e.id, { x: e.x, z: e.z, born: s.t - age, yaw: e.downYaw ?? s.p.yaw, variant: 5 + (e.id % 3) });
+          this.pools.set(e.id, {
+            x: e.x,
+            z: e.z,
+            deck: deckAt(terrain, e.x, e.z, e.lift ?? 0),
+            born: s.t - age,
+            yaw: e.downYaw ?? s.p.yaw,
+            variant: 5 + (e.id % 3),
+          });
         }
       }
       let w = this.wounds.get(e.id);
@@ -160,11 +178,13 @@ export class Trauma {
       const a = w.latest,
         flow = w.pressure * (1 - (s.t - a.born) / dryTime);
       if (flow < 0.06) continue;
+      const deck = deckAt(terrain, e.x, e.z, e.lift ?? 0);
       this.drips.push({
         ...a,
         x: e.x + cos(s.p.yaw) * a.width,
         z: e.z + sin(s.p.yaw) * a.width,
-        lift: max(0, (e.lift ?? 0) - standing(s.ramps, e.x, e.z)),
+        deck,
+        lift: max(0, (e.lift ?? 0) - (deck ?? standing(s.ramps, e.x, e.z))),
         yaw: s.p.yaw,
         born: s.t,
       });
@@ -188,9 +208,10 @@ export class Trauma {
   }
 
   private soles({ p, t, host, ramps = [], marks = [] }: Sample) {
+    const deck = deckAt(terrain, p.x, p.z, p.motion?.height ?? 0);
     if (
       !this.step ||
-      (p.motion && (p.motion.kind !== 'ground' || p.motion.height > standing(ramps, p.x, p.z) + 0.04))
+      (p.motion && (p.motion.kind !== 'ground' || p.motion.height > (deck ?? standing(ramps, p.x, p.z)) + 0.04))
     ) {
       this.step = { x: p.x, z: p.z };
       return;
@@ -206,7 +227,13 @@ export class Trauma {
       z = p.z - sin(yaw) * side;
     // Use the actual landing frame. Even the left and right boots dry independently.
     const wet = host.some((e) => {
-      if (e.kind === 'soldier' || e.hp > 0 || (e.lift ?? 0) > standing(ramps, e.x, e.z) + 0.1) return false;
+      if (
+        e.kind === 'soldier' ||
+        e.kind === 'nest' ||
+        e.hp > 0 ||
+        Math.abs((e.lift ?? 0) - (deck ?? standing(ramps, e.x, e.z))) > 0.1
+      )
+        return false;
       const age = e.age - landed(e);
       return (
         age >= 0 &&
@@ -214,16 +241,19 @@ export class Trauma {
         hypot(e.x - x, e.z - z) < (e.kind === 'skitter' ? 0.34 : 0.55) * min(1, 0.1 + age * 1.5)
       );
     });
-    const trail = marks.some(
-      (m) =>
-        m.type === 'seep' &&
-        inOpen(m.z) &&
-        t >= m.born &&
-        t - m.born < dryTime &&
-        hypot(m.x - x, m.z - z) < m.radius * 0.85,
-    );
+    const trail =
+      deck === undefined &&
+      marks.some(
+        (m) =>
+          m.type === 'seep' &&
+          inOpen(m.z) &&
+          t >= m.born &&
+          t - m.born < dryTime &&
+          hypot(m.x - x, m.z - z) < m.radius * 0.85,
+      );
     let pooled = false;
     for (const pool of this.pools.values()) {
+      if (pool.deck !== deck) continue;
       const age = t - pool.born;
       if (age >= 0 && age < dryTime && hypot(pool.x - x, pool.z - z) < 0.55 * min(1, 0.1 + age * 1.5)) {
         pooled = true;
@@ -233,7 +263,7 @@ export class Trauma {
     if (wet || trail || pooled) this.boots[this.left] = 0;
     const strength = this.boots[this.left]!;
     if (strength >= 3) return;
-    this.prints.push({ x, z, strength, direction: (Math.round((yaw * 4) / pi) + 8) % 8, born: t });
+    this.prints.push({ x, z, deck, strength, direction: (Math.round((yaw * 4) / pi) + 8) % 8, born: t });
     this.boots[this.left] = strength + 1;
   }
 }

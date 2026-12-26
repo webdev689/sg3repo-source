@@ -41,6 +41,7 @@ pub struct Run {
     /// The ground of a mission that has its own. The opening has none and stands on its wreck, its yard and its deck.
     pub land: Option<alloc::boxed::Box<crate::land::Land>>,
     /// The mission there.
+    pub(crate) front: Option<alloc::boxed::Box<crate::front::Front>>,
     pub(crate) operation: Option<alloc::boxed::Box<crate::operation::Operation>>,
     /// The squadmates there, where the player has any.
     pub(crate) squad: Option<alloc::boxed::Box<crate::squad::Squad>>,
@@ -228,6 +229,7 @@ impl Run {
             routing: None,
             damage: crate::destruction::Damage::default(),
             land: None,
+            front: None,
             operation: None,
             squad: None,
             seat: 0,
@@ -434,6 +436,7 @@ impl Run {
             status: Status::Walk,
             age: 0.0,
             hurt: 0.0,
+            field_hit: None,
             cool: if kind == Kind::Bulwark { 1.72 } else { 0.6 },
             after: crate::foes::siege::Quarry::Player,
             prey: 0,

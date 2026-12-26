@@ -17,7 +17,12 @@ import type { Position } from '../ordnance/observer.ts';
 import { fireMission } from './strikeCue.ts';
 
 type Mark = NonNullable<ReturnType<typeof fireMission>>;
-function perimeter(g: G, mark: Mark, floor: Floor, steady: boolean) {
+export function perimeter(
+  g: G,
+  mark: Pick<Mark, 'x' | 'z' | 'side' | 'progress' | 'radius'>,
+  floor: Floor,
+  steady: boolean,
+) {
   const { x, z, side, progress, radius: r } = mark;
   const colour = sideInk[side],
     ink = shining(parseInt(colour.slice(1), 16));

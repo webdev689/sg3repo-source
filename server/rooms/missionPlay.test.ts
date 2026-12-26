@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { crewOf } from '../../shared/crew/crewForTests.ts';
 import type { CompanyPage } from '../../shared/rooms/companyForTests.ts';
 import { markOf } from '../../shared/rooms/rally.ts';
+import { warWith } from '../../shared/war/warForTests.ts';
 import { perksOf } from '../../shared/war/perks.ts';
 import { FILES, HOLD, WAR, bound, idsOf, pads, started, together } from './missionForTests.ts';
 
@@ -57,6 +58,9 @@ test('both Fletcher racks share a turn only for the commander who called the jet
   ]);
 });
 
+// A field relief crew can reach the site before a commander's ordnance lands.
+const called = (page: CompanyPage) => page.state().vehicles?.find(({ side, roam }) => side === null && roam);
+
 test('a squadmate pilots the Mastiff with its caller’s ammunition, in the one seat both see', async () => {
   const file = bringing(FILES.ada, 'mastiff', 'supply', 'artillery', 'boost');
   file.intro.ordnance['mastiff'] = 3;
@@ -65,17 +69,18 @@ test('a squadmate pilots the Mastiff with its caller’s ammunition, in the one 
   let calls = 0;
   pass(6, (page) => (page === ada && calls++ < 2 ? { acts: calls === 1 ? [{ call: 'mastiff' }] : ['ordnance'] } : {}));
   for (const page of [ada, ben]) {
-    const car = page.state().vehicles?.[0];
+    const car = called(page);
     assert.deepEqual([car?.frame, car?.roam?.arms, car?.roam?.crew], ['mastiff', 'machine', 0]);
   }
   pass(8, (page) => {
     if (page !== ben) return {};
-    const { p, ride, vehicles: [car] = [] } = ben.state();
+    const { p, ride } = ben.state(),
+      car = called(ben);
     if (ride) return {};
     return { look: [Math.atan2(car!.x - p.x, p.z - car!.z), 0], z: 1, interact: true };
   });
   assert.deepEqual(ben.state().ride?.rounds, [360, 360]);
-  for (const page of [ada, ben]) assert.equal(page.state().vehicles?.[0]?.roam?.crew, 1);
+  for (const page of [ada, ben]) assert.equal(called(page)?.roam?.crew, 1);
   pass(0.5, (page) => ({ fire: page === ben }));
   const [left, capacity] = ben.state().ride!.rounds!;
   assert.equal(capacity, 360);
@@ -90,10 +95,11 @@ test('a rack holds what its caller’s rank gives, and one who was away as it wa
   const acts: Record<number, object> = { 60: ['frag'], 240: [{ call: 'pantherSupply' }], 241: ['ordnance'] };
   let tick = 0;
   pass(12, () => ({ acts: acts[tick++] ?? [] }));
-  const left = (page: CompanyPage) => page.state().vehicles?.[0]?.roam?.supplies;
+  const left = (page: CompanyPage) => called(page)?.roam?.supplies;
   assert.deepEqual(left(ada), [12, 12]);
   pass(5, () => {
-    const { p, tail, vehicles: [rack] = [] } = ada.state();
+    const { p, tail } = ada.state(),
+      rack = called(ada);
     return { look: [Math.atan2(rack!.x - p.x, p.z - rack!.z), 0], z: 1, acts: tail ? ['use'] : [] };
   });
   const back = await arrives('ben');
@@ -238,4 +244,31 @@ test('a commander alone is not left behind by the time a slow room lets go', asy
     for (let tick = 0; tick < 60; tick++) play(1);
   }
   assert.ok(ahead() <= before + 2, `${before} ticks ahead, then ${ahead()}`);
+});
+
+test('the room freezes the field at launch for both commanders, even as the campaign moves on', async () => {
+  for (const kind of ['hold', 'open'] as const) {
+    const { arrives, pass, wages } = pads();
+    const invasion = (bar: number) => warWith({ region: HOLD.at, attacker: 'Lattice', defender: 'Saturnian', bar });
+    wages(invasion(0.15));
+    const ada = await arrives('ada', { flight: { ...HOLD, kind }, ready: true });
+    const ben = await arrives('ben', { ready: true });
+    pass(0.2);
+    assert.deepEqual(ada.rally?.planned?.cause?.field, { ours: 'Saturnian', region: 'held' });
+    wages(invasion(0.9));
+    pass(3.3);
+    const force = { ours: 'Saturnian', region: 'lost' };
+    for (const page of [ada, ben]) {
+      assert.deepEqual(page.rally?.start?.planned.cause?.field, force);
+      page.lands();
+    }
+    wages(invasion(0.1));
+    pass(1);
+    for (const page of [ada, ben]) {
+      const line = page.state().front;
+      assert.ok(line && line.sites.length && line.friends.length);
+      assert.deepEqual({ ours: line.ours, region: line.region }, force);
+    }
+    assert.deepEqual(ada.state().front, ben.state().front);
+  }
 });

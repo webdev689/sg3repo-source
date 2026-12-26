@@ -119,6 +119,11 @@ impl Charge {
     }
 }
 
+/// Vertical distance to the nearest point on the body, whether the blast is above it or below it.
+pub(crate) fn vertical_gap(y: f64, foot: f64, top: f64) -> f64 {
+    max(0., max(foot - y, y - top))
+}
+
 /// Half a creature's width.
 pub(crate) const fn girth(kind: Kind) -> f64 {
     match kind {
@@ -161,11 +166,11 @@ impl Run {
             self.damage.dig_pit(Pit { x, z, radius: wide, depth: deep, lip, to: None });
         }
         self.stain(x, z, Stain::Scorch, wide * 0.9);
-        self.loud(x, z);
+        self.loud([x, y, z]);
         let affect = |run: &mut Self| {
             // An army round is paid for by a manned hull already. Never hit its crew twice.
             if army.is_none() {
-                run.feel_charge(x, z, charge);
+                run.feel_charge([x, y, z], charge);
             } else {
                 run.shake = max(run.shake, charge.shake[0] * (1. - unit(run.near(x, z) / charge.shake[1])));
             }
@@ -175,18 +180,20 @@ impl Run {
     }
 
     /// Everything within earshot hears it.
-    pub(crate) fn loud(&mut self, x: f64, z: f64) {
-        self.works.noises.push(([x, z], HEARD));
+    pub(crate) fn loud(&mut self, at: [f64; 3]) {
+        self.works.noises.push((at, HEARD));
     }
 
     /// What a charge does to a player near it, whoever called it.
-    fn feel_charge(&mut self, x: f64, z: f64, charge: &Charge) {
-        let off = self.near(x, z);
+    fn feel_charge(&mut self, [x, y, z]: [f64; 3], charge: &Charge) {
+        let foot = self.feet();
+        let off = crate::maths::hypot(&[self.near(x, z), vertical_gap(y, foot, foot + 1.77)]);
         self.shake = max(self.shake, charge.shake[0] * (1. - unit(off / charge.shake[1])));
         if self.gunner.is_some() {
-            return self.harm(Cause::Blast, x, z, charge.hurt(off));
-        }
-        if off < charge.push {
+            if off <= charge.edge {
+                self.harm(Cause::Blast, x, z, charge.hurt(off));
+            }
+        } else if off < charge.push {
             let (near, gap) = (1. - off / charge.push, max(0.5, off));
             let [dx, dz] = [(self.player.x - x) / gap, (self.player.z - z) / gap];
             let speed = charge.shove[0] + charge.shove[1] * near;
@@ -206,7 +213,8 @@ impl Run {
                 continue;
             }
             let [dx, dz] = [foe.x - x, foe.z - z];
-            let rise = (self.footing_of(index) - y) * 0.5;
+            let foot = self.footing_of(index) + foe.ordeal.up();
+            let rise = vertical_gap(y, foot, foot + height(foe.kind));
             let far = max(0., crate::maths::hypot(&[dx, dz, rise]) - girth(foe.kind) * 0.5);
             if far > charge.push {
                 continue;
@@ -256,7 +264,8 @@ impl Run {
         if foe.hp <= 0. || harm <= 0. {
             return;
         }
-        let at = [foe.x, foe.lift + foe.ordeal.up() + foe.size() * 0.78 - self.crater_depth(foe.x, foe.z), foe.z];
+        let at =
+            [foe.x, foe.lift + foe.ordeal.up() + foe.size() * 0.78 - self.ground_dig(foe.x, foe.z, foe.lift), foe.z];
         self.lattice_hit(index, harm, at);
         self.hit = 1.;
         self.hit_kind = HitKind::Hit;
@@ -282,5 +291,28 @@ impl Run {
     /// Tells the page of something it draws and sounds: `what`, where, which way it went or faced, on what, how big.
     pub(crate) fn happened(&mut self, what: &'static str, at: [f64; 3], way: [f64; 3], on: &'static str, size: f64) {
         self.events.push(Event::Ordnance { what, at, way, on, size, born: self.t });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Options, Profile};
+
+    #[test]
+    fn a_charge_has_limited_vertical_reach_for_players_and_nests() {
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+        let nest = run.spawn(Kind::Nest, 0., 0., 0.);
+        run.host[nest].lift = 16.;
+        run.player.motion.height = 16.;
+        run.player.y = 17.6;
+        let before = (run.host[nest].hp, run.player.hp);
+        run.strike_charge([0., 0., 0.], &ARTILLERY, None);
+        assert_eq!((run.host[nest].hp, run.player.hp), before);
+        assert!(run.player.motion.grounded());
+        run.strike_charge([0., 16., 0.], &ARTILLERY, None);
+        assert_eq!(run.host[nest].hp, 0.);
+        assert!(run.player.hp < before.1);
+        assert!(!run.player.motion.grounded());
     }
 }

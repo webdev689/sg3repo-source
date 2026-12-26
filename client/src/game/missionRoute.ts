@@ -1,5 +1,6 @@
 // The way down to a mission and back, under the same scan as the trip to Sol Court, and the mission while the player
 // is on it.
+import { LANDS } from '../../../shared/rooms/rally.ts';
 import { Passage } from '../gpu/passage.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import type { Goer } from '../platform/briefing.ts';
@@ -67,6 +68,30 @@ export class MissionRoute {
     if (!this.kit) throw new Error('no mission is loaded');
     const [rules, pen, shared] = this.kit;
     return (this.mission = new Deployment(pen, made(rules, shared), ground));
+  }
+
+  /** A guest or a returning player may have missed the briefing. Keep the scan up for their soldiers and vehicles
+   *  until the room's wait runs out. A late load can never land somebody after they have gone back to the deck. */
+  arrive(text: string, land: () => void, art: Promise<unknown> | undefined, missed: () => void) {
+    if (!art) return this.cross(text, land);
+    let ready: boolean | undefined;
+    void art.then(
+      () => {
+        ready = true;
+      },
+      () => {
+        ready = false;
+      },
+    );
+    this.cross(
+      text,
+      () => {
+        if (ready) return land();
+        missed();
+        this.platform.menus({ kind: 'announce', text: 'Mission assets did not load. Use the pad to rejoin.' });
+      },
+      (waited) => ready !== undefined || waited >= LANDS,
+    );
   }
 
   /** Crosses to what `swap` shows, which it is called to bring once the screen is covered and it is `ready`, as it is

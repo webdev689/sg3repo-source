@@ -1,5 +1,6 @@
 // What a commander may ask at Sol Court's counters and at their vessel's console, done where their crew is kept: on the
 // page for one who plays alone, in the accounts online. Both run the same desks.
+import { cargoOrder } from '../cargo.ts';
 import type { CrewOwner } from './crewOwner.ts';
 import { claimMastery, gearDesk, type GearOrder, type MasteryOrder } from './gearDesk.ts';
 import { counters, type MarketId } from './market.ts';
@@ -57,6 +58,10 @@ export function orderOf(raw: unknown): CrewOrder | null {
     if (!row(order)) return null;
     const { revision, id, gun, utility } = order;
     if (typeof revision !== 'string' || typeof id !== 'string') return null;
+    if ('cargo' in order) {
+      const cargo = cargoOrder(order['cargo']);
+      return cargo && { desk, order: { revision, id, cargo } };
+    }
     if (isUtility(utility)) return { desk, order: { revision, id, utility } };
     return typeof gun === 'string' ? { desk, order: { revision, id, gun } } : null;
   }

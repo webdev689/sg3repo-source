@@ -31,8 +31,10 @@ let kept: { readonly of: string; readonly made: Surveyed } | undefined;
  *  is no landing for it. */
 export function survey(named: Omit<Planned, 'drop'>): Surveyed {
   const { at, kind, level, day, won, cause } = named;
-  // A place to hold is the same on every day, whoever comes for it.
-  const of = JSON.stringify(kind === 'hold' ? [at, kind, level] : [at, kind, level, day, won, cause?.sides]);
+  // A hold keeps its town across days. Its garrison can change with the war.
+  const of = JSON.stringify(
+    kind === 'hold' ? [at, kind, level, cause?.field] : [at, kind, level, day, won, cause?.sides, cause?.field],
+  );
   if (kept?.of !== of) kept = { of, made: afresh(named) };
   return kept.made;
 }
@@ -43,11 +45,11 @@ function afresh({ at, kind, level, day, won, cause }: Omit<Planned, 'drop'>): Su
   if (last?.at !== at) last = { at };
   if (kind === 'hold') {
     const region = (last.walled ??= holdRegion(province, site.seed));
-    return { kind, level, seed: site.seed, ground: holdGround(region, level) };
+    return { kind, level, seed: site.seed, ground: holdGround(region, level, cause?.field) };
   }
   const region = (last.open ??= generateRegion(province, site.seed, shape)),
     seed = missionSeed(site, day, won);
-  if (kind === 'open') return { kind, level, seed, plan: planSortie(region, seed, level) };
+  if (kind === 'open') return { kind, level, seed, plan: planSortie(region, seed, level, cause?.field) };
   if (!cause?.sides) throw new Error(`nobody fights over ${at}`);
   return { kind, level, seed, plan: planConquest(region, seed, level, cause.sides) };
 }

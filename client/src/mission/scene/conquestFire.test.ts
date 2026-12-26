@@ -256,3 +256,106 @@ test('a field Mastiff renders one articulated body and a ballistic shot without 
     );
   }
 });
+
+test('the mission garrison uses one live Mastiff rig, one rescue marker and the actual strike footprint', async () => {
+  const { drawLine, waiting } = await import('./lineWorld.ts');
+  const { drawCalled } = await import('./calledVehicles.ts');
+  const { falling } = await import('../vehicles/rounds.ts');
+  const { g, calls } = instrument();
+  const car = {
+    ...falling({ frame: 'mastiff', side: 'Dorset' }, [2, 0, -25], 0, 0),
+    running: true,
+    id: 501,
+    roam: { arms: 'machine', contact: 1, sides: [0, 0, 0, 0], dirt: 0 },
+  };
+  const front = {
+    t: 6,
+    ours: 'Dorset',
+    phase: 'contact',
+    friends: [{ id: 8, x: 1, z: -15, hp: 1, t: 2, appearance: 1 }],
+    sites: [{ kind: 'rescue', state: 'open', x: 1, z: -15, actor: 8 }],
+    strike: { x: 8, z: -46, radius: 5.5, left: 2.4 },
+    crews: [{ id: 501, duty: 'warn', charge: 0.6, pad: null }],
+  } as unknown as Parameters<typeof drawLine>[0];
+  const run = { p: g.cam, t: 6, host: [], craters: [], vehicles: [car], front, step: 'operation' };
+  let parts = 0;
+  g.model = () => {
+    parts++;
+  };
+  g.contact = () => {};
+  setFrame({ g, run, field: { height: level }, prefs: { steady: true }, screen: REF_SCREEN } as unknown as Frame);
+  assert.equal(waiting(front, 8), true);
+  drawLine(front);
+  assert.equal(parts, 0);
+  assert.equal(calls.smoke.length, 2, 'only the downed soldier and the vehicle, no standing chevron at a wound');
+  assert.equal(calls.rods[0]![1][0], 13.5);
+  drawCalled();
+  assert.ok(parts > 12);
+  assert.equal(waiting({ ...front, sites: front.sites.map((s) => ({ ...s, kind: 'escort' })) }, 8), false);
+});
+
+test('a field shock follows the same slope on both sides of every segment', async () => {
+  const { impactFront } = await import('./bulwarkFx.ts');
+  const { g, calls } = instrument();
+  const height = (x: number, z: number) => 14 + x / 5 - z / 7;
+  setFrame({
+    g,
+    run: { craters: [] },
+    field: { height },
+    prefs: { steady: true },
+    screen: REF_SCREEN,
+  } as unknown as Frame);
+  impactFront(
+    {
+      phase: 3,
+      radius: 2,
+      power: 1,
+      start: 0,
+      finish: 1,
+      born: 0,
+      contactX: 0,
+      contactZ: 0,
+      contactMask: 0,
+      clawHits: [
+        [0, 0],
+        [0, 0],
+      ],
+      tracks: [
+        [
+          { x: -1, z: -8 },
+          { x: 3, z: -20 },
+        ],
+      ],
+    },
+    0.14,
+  );
+  assert.ok(calls.chips.length > 10);
+  for (const [a, b, c] of calls.chips) {
+    for (const [x, y, z] of [a, b, c]) assert.ok(y - height(x, z) > 0 && y - height(x, z) < 0.25);
+  }
+});
+
+test('a disabled vehicle has a visible seven metre perimeter before the first repair tick', async () => {
+  const { drawLine } = await import('./lineWorld.ts');
+  const render = (hull: number | null, contested = false) => {
+    const { g, calls } = instrument();
+    const front = {
+      t: 5,
+      ours: 'Dorset',
+      phase: 'contact',
+      friends: [],
+      crews: [],
+      strike: null,
+      sites: [{ kind: 'recover', state: 'open', x: 0, z: -10, hull, progress: 0, alarm: false, contested }],
+    } as unknown as Parameters<typeof drawLine>[0];
+    const run = { p: g.cam, t: 5, host: [], craters: [], vehicles: [], front, step: 'operation' };
+    setFrame({ g, run, field: { height: level }, prefs: { steady: true }, screen: REF_SCREEN } as unknown as Frame);
+    drawLine(front);
+    return calls.rods;
+  };
+  const rods = render(44);
+  assert.ok(rods.length > 0);
+  for (const [a] of rods) assert.ok(Math.abs(Math.hypot(a[0], a[2] + 10) - 7) < 1e-6);
+  assert.notEqual(rods[0]![3], render(44, true)[0]![3]);
+  assert.deepEqual(render(null), []);
+});

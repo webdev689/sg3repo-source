@@ -68,6 +68,26 @@ fn state(car: &Vehicle) -> Roam {
 }
 
 #[test]
+fn the_roof_gun_and_its_sight_follow_a_soldier_thrown_by_a_blast() {
+    let mut run = flat(&[]);
+    let panther = car(&run, Frame::Panther, [0., 0.]);
+    let who = run.spawn(Kind::Husk, 0., -10., 0.);
+    let mut foe = run.host.remove(who);
+    foe.ordeal.throw([0., 16., 0.], 4.);
+    run.undergo(&mut foe, 0.3);
+    let middle = foe.ordeal.up() + foe.size() * 0.55;
+    assert!(middle > 3.);
+    run.host.push(foe);
+    let way = [0., 0., -1.];
+    for (y, hits) in [(1., false), (middle, true)] {
+        let from = [0., y, 0.];
+        let met = run.meets(&panther, from, way, 30.).1;
+        assert_eq!(matches!(met, super::super::gunner::Met::Soldier(_)), hits);
+        assert_eq!(run.near_middle(from, way).is_some(), hits);
+    }
+}
+
+#[test]
 fn it_stands_level_and_still_on_its_springs() {
     for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
         let mut run = flat(&[]);

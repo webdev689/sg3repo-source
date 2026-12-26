@@ -2,12 +2,16 @@
 //! the generated geometry once in stable order. A run holds its mission's on its
 //! land. A single-user survey owns a separate instance in the mission Wasm.
 use super::{BLAST_RADIUS, Bounds, GRENADE, Panel, Pit, SMASH_RADIUS, SOUND, blast_force, dig, failed};
-use crate::json::{Text, Writer};
 use crate::maths::{clamp, hypot, max, min};
-use alloc::{collections::BTreeMap, string::String, sync::Arc, vec::Vec};
+use alloc::{collections::BTreeMap, sync::Arc, vec::Vec};
 
 pub mod building;
+mod snapshot;
+mod stair;
 use building::Building;
+
+/// Each part keeps its compact u16 spatial index. A full city includes every storey and the damaged states.
+pub(crate) const MAX_PARTS: u16 = u16::MAX;
 
 /// Parts are looked up by squares this wide, in metres.
 const SQUARE: f64 = 16.;
@@ -50,6 +54,7 @@ pub(crate) struct Part {
     kind: Kind,
     /// How far from its centre a corner is, seen from above, and `SLACK` over.
     wide: f64,
+    stair: i8,
     state: Panel,
 }
 impl Part {
@@ -149,6 +154,9 @@ impl Part {
     fn bounce(self, at: &mut [f64; 3], speed: &mut [f64; 3]) -> f64 {
         let (mut here, mut way) = (self.local(*at), self.rotate(*speed));
         let [x, y, z] = here;
+        if self.stair != 0 {
+            return self.bounce_stair(at, speed, here);
+        }
         let side = min(self.bounds.wx - x.abs(), self.bounds.wz - z.abs()) + GRENADE;
         if y <= -GRENADE || side <= 0. {
             return 0.;
@@ -174,6 +182,9 @@ impl Part {
         if self.state.hp == 0 || matches!(self.kind, Kind::Gate | Kind::Nest) {
             return None;
         }
+        if self.stair != 0 {
+            return self.hit_stair(self.local(from), self.rotate(dir), end);
+        }
         self.bounds.intercept(self.local(from), self.rotate(dir), end)
     }
     // Pressure reaches the nearest exposed point. A centre ray alone can
@@ -189,7 +200,7 @@ impl Part {
         let [x, y, z] = self.local(point);
         hypot(&[
             max(0., x.abs() - self.bounds.wx),
-            max(0., max(-y, y - self.bounds.high)),
+            if self.stair != 0 { self.stair_gap(y, z) } else { max(0., max(-y, y - self.bounds.high)) },
             max(0., z.abs() - self.bounds.wz),
         ])
     }
@@ -202,9 +213,12 @@ impl Part {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Field {
-    parts: Vec<Part>,
-    /// The parts over each square of ground, in the order they were registered. Nothing that breaks moves one, so every
-    /// copy of a run shares these, and `rows`.
+    // Predictions clone the mission when the room acknowledges a turn. Share static geometry, and
+    // copy the parts only when a gate, blast or impact actually changes them.
+    parts: Arc<Vec<Part>>,
+    flights: Arc<Vec<u16>>,
+    fragile: Arc<Vec<u16>>,
+    /// The parts over each square of ground, in the order they were registered.
     squares: Arc<BTreeMap<(i32, i32), Vec<u16>>>,
     /// The parts broken so far, in the order they broke, with those a building put up or down as it fell.
     broken: Vec<u16>,
@@ -217,10 +231,19 @@ pub struct Field {
 impl Field {
     /// Rails are registered in consecutive rows of four, bearings first and last.
     pub fn register(&mut self, centre: [f64; 3], size: [f64; 3], yaw: f64, kind: Kind) -> bool {
+        self.shape(centre, size, yaw, kind, 0)
+    }
+    /// A flight rises along local +z (1) or -z (-1). Its box spans the elevations of the two landings.
+    pub fn shape(&mut self, centre: [f64; 3], size: [f64; 3], yaw: f64, kind: Kind, stair: i8) -> bool {
+        if !(-1..=1).contains(&stair)
+            || (stair != 0 && (!matches!(kind, Kind::Shell | Kind::Piece) || size[1] > 1.5 * size[2]))
+        {
+            return false;
+        }
         if !centre.iter().all(|n| n.is_finite() && n.abs() < 10000.)
             || !yaw.is_finite()
             || !size.iter().all(|n| (0.1..=256.).contains(n))
-            || self.parts.len() >= 4096
+            || self.parts.len() >= usize::from(MAX_PARTS)
         {
             return false;
         }
@@ -228,27 +251,51 @@ impl Field {
         if kind == Kind::Rail && self.rows.last().is_none_or(|i| self.parts.len() >= i + 4) {
             Arc::make_mut(&mut self.rows).push(self.parts.len());
         }
-        let bounds = Bounds { x: 0., z: 0., wx: width * 0.5, wz: depth * 0.5, high };
-        let wide = hypot(&[bounds.wx, bounds.wz]) + SLACK;
-        let part = Part { centre, axis: [libm::cos(yaw), libm::sin(yaw)], bounds, kind, wide, state: SOUND };
-        let ([x, _, z], reach, id) = (centre, part.reach(), self.parts.len() as u16);
+        let part = Part {
+            centre,
+            axis: [libm::cos(yaw), libm::sin(yaw)],
+            kind,
+            stair,
+            wide: hypot(&[width * 0.5, depth * 0.5]) + SLACK,
+            bounds: Bounds { x: 0., z: 0., wx: width * 0.5, wz: depth * 0.5, high },
+            state: SOUND,
+        };
+        let ([x, _, z], id) = (centre, self.parts.len() as u16);
+        let [cos, sin] = part.axis.map(f64::abs);
+        let dx = (width * cos + depth * sin) * 0.5 + 1e-6;
+        let dz = (width * sin + depth * cos) * 0.5 + 1e-6;
         let squares = Arc::make_mut(&mut self.squares);
-        for column in square(x - reach)..=square(x + reach) {
-            for row in square(z - reach)..=square(z + reach) {
+        for column in square(x - dx)..=square(x + dx) {
+            for row in square(z - dz)..=square(z + dz) {
                 squares.entry((column, row)).or_default().push(id);
             }
         }
-        self.parts.push(part);
+        if stair != 0 {
+            Arc::make_mut(&mut self.flights).push(id);
+        }
+        if kind.breaks() {
+            Arc::make_mut(&mut self.fragile).push(id);
+        }
+        Arc::make_mut(&mut self.parts).push(part);
         true
     }
     /// The parts that stand within `reach` of a point, seen from above. One over two squares comes twice.
     pub(crate) fn around(&self, x: f64, z: f64, reach: f64) -> impl Iterator<Item = Part> + '_ {
+        self.band(x, z, reach, f64::NEG_INFINITY, f64::INFINITY)
+    }
+    /// Cull overhead storeys and the floors below before rotating into the part's frame.
+    pub(crate) fn band(&self, x: f64, z: f64, reach: f64, low: f64, high: f64) -> impl Iterator<Item = Part> + '_ {
         (square(x - reach)..=square(x + reach))
             .flat_map(move |column| (square(z - reach)..=square(z + reach)).map(move |row| (column, row)))
             .filter_map(|at| self.squares.get(&at))
             .flatten()
             .map(|&id| &self.parts[usize::from(id)])
-            .filter(move |part| part.stands_by(x, z, reach))
+            .filter(move |part| {
+                part.state.hp > 0
+                    && part.centre[1] + part.bounds.high * 0.5 >= low
+                    && part.centre[1] - part.bounds.high * 0.5 <= high + 0.2
+                    && part.stands_by(x, z, reach)
+            })
             .copied()
     }
     /// The parts that stand within `reach` of a point, each once, with its number.
@@ -283,11 +330,14 @@ impl Field {
     }
     /// Lets a gate's bars down, or up.
     pub(crate) fn bar(&mut self, id: usize, shut: bool) {
-        self.parts[id].state.hp = if shut { SOUND.hp } else { 0 };
+        let hp = if shut { SOUND.hp } else { 0 };
+        if self.parts[id].state.hp != hp {
+            Arc::make_mut(&mut self.parts)[id].state.hp = hp;
+        }
     }
     /// Takes a nest's body away for good.
     pub(crate) fn raze(&mut self, id: usize) {
-        self.parts[id].state.hp = 0;
+        Arc::make_mut(&mut self.parts)[id].state.hp = 0;
         self.broken.push(id as u16);
     }
     pub(crate) fn broken(&self) -> usize {
@@ -319,6 +369,13 @@ impl Field {
     pub fn nearest(&self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<(usize, f64)> {
         let mut hit: Option<(usize, f64)> = None;
         for id in self.along([from[0], from[2]], [dir[0], dir[2]], end, 0.) {
+            let part = &self.parts[id];
+            let last = from[1] + dir[1] * end;
+            if part.centre[1] + part.bounds.high * 0.5 < min(from[1], last)
+                || part.centre[1] - part.bounds.high * 0.5 - 0.16 > max(from[1], last)
+            {
+                continue;
+            }
             // Parts that meet the ray at one point go to the last registered, whichever square comes first.
             if let Some(t) = self.parts[id].hit(from, dir, end)
                 && hit.is_none_or(|(other, best)| t < best || id > other)
@@ -334,17 +391,22 @@ impl Field {
     pub(crate) fn clear(&self, from: [f64; 2], to: [f64; 2], pad: f64, high: f64, feet: impl Fn(f64) -> f64) -> bool {
         let corners = [core::array::from_fn(|i| min(from[i], to[i])), core::array::from_fn(|i| max(from[i], to[i]))];
         self.along(from, [to[0] - from[0], to[1] - from[1]], 1., pad).all(|id| {
-            let part = &self.parts[id];
-            let meets = |[a, b]: [f64; 2]| part.spans(feet((a + b) * 0.5), high);
-            let passed = !part.may_meet(corners, pad) || part.state.hp == 0 || part.gate();
-            passed || !part.swept(from, to, pad).is_some_and(meets)
+            let part = self.parts[id];
+            let meets = |[a, b]: [f64; 2]| {
+                let t = (a + b) * 0.5;
+                part.spans_at(from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1]), feet(t), high)
+            };
+            !part.may_meet(corners, pad)
+                || part.state.hp == 0
+                || part.gate()
+                || !part.swept(from, to, pad).is_some_and(meets)
         })
     }
     /// A capsule's horizontal disc against the same oriented boxes used for firing.
     #[must_use]
     pub fn blocked(&self, feet: [f64; 3], radius: f64, high: f64) -> bool {
         let [x, y, z] = feet;
-        self.around(x, z, radius).any(|part| part.spans(y, high))
+        self.band(x, z, radius, y, y + high).any(|part| part.spans_at(x, z, y, high))
     }
     /// Limit the ray to the first soil, pavement or water intersection supplied
     /// by the region. A direct hit on a shell never drills through to the rear.
@@ -421,6 +483,9 @@ impl Field {
     pub(crate) fn facing(&self, id: usize, at: [f64; 3]) -> [f64; 3] {
         let part = self.parts[id];
         let [x, y, z] = part.local(at);
+        if part.stair != 0 {
+            return part.stair_normal(y, z);
+        }
         let gaps = [part.bounds.wx - x.abs(), min(y, part.bounds.high - y), part.bounds.wz - z.abs()];
         if gaps[1] <= gaps[0] && gaps[1] <= gaps[2] {
             return [0., if y * 2. > part.bounds.high { 1. } else { -1. }, 0.];
@@ -442,7 +507,10 @@ impl Field {
     /// Heat on everything breakable within reach of a point: a quarter of a panel's strength each fifth of a second.
     pub(crate) fn melt(&mut self, at: [f64; 3], reach: f64, now: f64) -> Vec<([f64; 3], bool)> {
         let near = |part: &Part| part.kind.breaks() && part.gap(at) < reach;
-        let ids: Vec<usize> = (0..self.parts.len())
+        let ids: Vec<usize> = self
+            .fragile
+            .iter()
+            .map(|&id| usize::from(id))
             .filter(|&id| self.stands(id) && near(&self.parts[id]) && now - self.parts[id].state.at >= 0.19)
             .collect();
         for &id in &ids {
@@ -455,7 +523,8 @@ impl Field {
     /// from the blast. `direct` is the part already struck.
     fn pressure(&mut self, hit: [f64; 3], source: [f64; 3], radius: f64, direct: Option<usize>, at: f64) -> Vec<usize> {
         let mut exposed = Vec::new();
-        for (id, part) in self.parts.iter().enumerate() {
+        for id in self.fragile.iter().map(|&id| usize::from(id)) {
+            let part = self.parts[id];
             if !part.kind.breaks() || part.state.hp == 0 || direct == Some(id) {
                 continue;
             }
@@ -478,7 +547,7 @@ impl Field {
     }
     fn strike(&mut self, id: usize, force: u8, at: f64, dir: [f64; 2], y: f64) {
         let stood = self.parts[id].state.hp > 0;
-        self.parts[id].strike(force, at, dir, y);
+        Arc::make_mut(&mut self.parts)[id].strike(force, at, dir, y);
         if stood && self.parts[id].state.hp == 0 {
             self.broken.push(id as u16);
         }
@@ -496,58 +565,6 @@ impl Field {
                 }
             }
         }
-    }
-    /// A sparse snapshot. Unlisted parts retain their initial four hit points.
-    #[must_use]
-    pub fn state(&self) -> String {
-        let mut text = Text::default();
-        let mut out = Writer::new(&mut text);
-        out.open("", "{");
-        self.write(&mut out);
-        out.open("craters", "[");
-        for pit in &self.pits {
-            out.open("", "{");
-            out.number("x", pit.x);
-            out.number("z", pit.z);
-            out.number("radius", pit.radius);
-            out.number("depth", pit.depth);
-            out.close("}");
-        }
-        out.close("]");
-        out.close("}");
-        text.0
-    }
-    /// The last part struck and every part no longer whole.
-    pub(crate) fn write(&self, out: &mut Writer<'_>) {
-        if let Some((id, [x, y, z])) = self.contact {
-            out.open("contact", "{");
-            out.whole("id", u32::try_from(id).unwrap_or_default());
-            out.number("x", x);
-            out.number("y", y);
-            out.number("z", z);
-            out.close("}");
-        }
-        out.open("parts", "[");
-        for (i, part) in self.parts.iter().enumerate() {
-            let state = part.state;
-            if state.hp == SOUND.hp || matches!(part.kind, Kind::Gate | Kind::Nest | Kind::Piece) {
-                continue;
-            }
-            out.open("", "{");
-            out.whole("id", u32::try_from(i).unwrap_or_default());
-            out.whole("hp", u32::from(state.hp));
-            for (key, value) in [
-                ("at", state.at),
-                ("dx", state.dx),
-                ("dz", state.dz),
-                ("scar", clamp(state.scar, 0., part.bounds.high)),
-            ] {
-                out.number(key, value);
-            }
-            out.close("}");
-        }
-        out.close("]");
-        self.write_buildings(out);
     }
 }
 

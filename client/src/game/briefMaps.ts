@@ -24,7 +24,7 @@ function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped,
     holds = ({ x, z }: XZ) => places.some((place) => place.x === x && place.z === z);
   return [
     {
-      ...{ kind: 'open', level, west: chart.west, north: chart.north, metres: chart.metres },
+      ...{ kind: 'open', level, field: plan.field, west: chart.west, north: chart.north, metres: chart.metres },
       ...{ middle: centre, reach: edge, gates: [], posts: [], exit, arrival: arrivals[level]! },
       camps: camps.map(({ x, z, size }) => ({ x, z, size: holds({ x, z }) ? 'job' : size, reach: campRadius[size] })),
       jobs: jobs.map((job) => {
@@ -56,7 +56,7 @@ function holdMap({ ground, level }: Extract<Surveyed, { kind: 'hold' }>): [Mappe
     chart = groundChart(samples, holdWithin(hold), parts);
   return [
     {
-      ...{ kind: 'hold', level, west: chart.west, north: chart.north, metres: chart.metres },
+      ...{ kind: 'hold', level, field: ground.field, west: chart.west, north: chart.north, metres: chart.metres },
       ...{ middle: { x: place.x, z: place.z }, camps: [], gates: hold.gates, posts: [], exit: hold.exit },
       reach: Math.max(...hold.gates.map(({ x, z }) => Math.hypot(x - place.x, z - place.z))) + rim,
       jobs: [{ task: 'hold', name: missionNames.hold, ...hold.core }],

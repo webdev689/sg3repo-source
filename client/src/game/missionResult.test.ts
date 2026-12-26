@@ -100,7 +100,13 @@ test('in Last Stand another crew’s soldier can extract the player, but only th
   const result = (rescued: boolean) =>
     resultOf({
       ...run,
-      sortie: { ...run.sortie!, jobs, finds, credits: 17 },
+      sortie: {
+        ...run.sortie!,
+        jobs,
+        finds,
+        credits: 17,
+        returned: [[], [{ id: 'field-w0', kind: 'weapon' as const, x: 0, y: 0, count: 1, tier: 0 }], []],
+      },
       squad: {
         ...run.squad!,
         me: 2,
@@ -122,7 +128,43 @@ test('in Last Stand another crew’s soldier can extract the player, but only th
       [true, 'standing', 'Harrow'],
     ],
   );
-  assert.deepEqual(escaped.paid, { credits: 217, alloy: 2, shards: 10, weapon: 0 });
+  assert.deepEqual(escaped.paid, { credits: 200, alloy: 0, shards: 0, weapon: 0 });
   assert.equal(result(true).team[1]!.status, 'carried');
   assert.deepEqual(result(true).paid, { ...escaped.paid, weapon: 1 });
+});
+
+test('only our evacuees bank field supplies, while a lost pack and another commander never inflate the haul', () => {
+  const run = over('out');
+  const find = (id: string, count: number) => ({ id, kind: 'parts', count, x: 0, y: 0, tier: 0 }) as const;
+  const returned = [
+    [find('field-a', 11)],
+    [find('field-scrap-g1', 8), { ...find('i1', 4), kind: 'medkit' as const }],
+    [find('field-c', 30)],
+  ];
+  const passed = resultOf({ ...run, sortie: { ...run.sortie!, returned } })!;
+  assert.deepEqual(passed.recovery, { parts: 8, medkit: 0, frag: 0, repairTool: 0, lost: 0 });
+  const left = resultOf({ ...run, company: { ...run.company!, seat: 0 }, sortie: { ...run.sortie!, returned } })!;
+  assert.deepEqual(left.recovery, { parts: 11, medkit: 0, frag: 0, repairTool: 0, lost: 1 });
+});
+
+test('the garrison debrief keeps the field decisions without changing primary objectives, pay or personal credit', () => {
+  const expected = resultOf(over('out'))!;
+  const line = {
+    ours: 'Crimson',
+    sites: [
+      { kind: 'post', state: 'held', progress: 1, actor: 12 },
+      { kind: 'escort', state: 'moving', x: 3, z: 8 },
+      { kind: 'recover', state: 'lost' },
+    ],
+  };
+  const { field, ...rest } = resultOf(over('out', { front: line }))!;
+  assert.deepEqual(rest, expected);
+  assert.deepEqual(field, {
+    ours: 'Crimson',
+    sites: [
+      { kind: 'post', state: 'held' },
+      { kind: 'escort', state: 'moving' },
+      { kind: 'recover', state: 'lost' },
+    ],
+  });
 });

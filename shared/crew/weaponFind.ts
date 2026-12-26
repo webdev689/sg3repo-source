@@ -1,8 +1,8 @@
 // The weapon a commander's crew brings home from a mission they won: Sol Court Recruits v2's roll and odds. It is of
 // their own foundry, and the commander and the mission alone decide it, so no one's roll takes from another's.
-import { perkPool } from './marketWeapon.ts';
+import { gunRecord, perkPool } from './marketWeapon.ts';
 import { roll } from './recruitIdentity.ts';
-import { type Roster, storeGun } from './recruitRoster.ts';
+import { type Roster, standardRoll, storeGun } from './recruitRoster.ts';
 
 /** Out of 100, from Easy to Grim: the roll below which a find is Common, Uncommon, Rare, Legendary, then Isotope. */
 export const findOdds = [
@@ -12,14 +12,16 @@ export const findOdds = [
   [10, 36, 71, 93, 100],
   [4, 21, 55, 87, 100],
 ] as const;
-/** The most guns an armory holds, as its crew's file has a limit: a find past it takes the place of the plainest spare,
- *  one issued free or found before. */
-export const GUNS_MOST = 300;
 /** The frames a find may be: every one but the handguns. */
-const FRAMES = 8;
+export const findFrames = 8;
 
-/** Puts the weapon found on the mission `id`, flown at difficulty `level`, in the armory of `crew`: what it is. */
-export function storeFind(crew: Roster, { id, place }: { id: string; place: string }, level: number) {
+/** Roll the actual weapon once, before deployment. The inspect panel and debrief use the same record. */
+export function rollFind(
+  crew: Pick<Roster, 'seed' | 'commander' | 'faction'>,
+  id: string,
+  level: number,
+  used: readonly number[] = [],
+) {
   const { seed, commander, faction } = crew;
   if (!faction) throw Error('Choose a faction before arming a crew.');
   const chance = (what: string) => roll(seed, commander, id, 'weapon', what);
@@ -32,26 +34,27 @@ export function storeFind(crew: Roster, { id, place }: { id: string; place: stri
     const open = pool.perks.filter((one) => !perks.includes(one) && !(pool.single(one) && perks.some(pool.single)));
     perks.push(open[Math.floor(chance(`perk ${perks.length}`) * open.length)]!);
   }
-  const variant = Math.floor(chance('frame') * FRAMES);
-  storeGun(crew, variant, `Recovered on ${place}.`, { found: { rarity, perks } });
-  makeRoom(crew);
-  return { variant, tier: rarity };
+  const frames = Array.from({ length: findFrames }, (_none, index) => index).filter((index) => !used.includes(index));
+  const variant = frames[Math.floor(chance('frame') * frames.length)]!;
+  const weapon = gunRecord({
+    ...standardRoll(),
+    id,
+    f: faction,
+    rarity,
+    perks,
+    type: variant,
+    lost: false,
+    history: [],
+    standard: false,
+    owner: commander,
+  });
+  if (!weapon) throw Error('Weapon roll did not resolve.');
+  return { variant, tier: rarity, weapon, perks };
 }
 
-/** Lets the plainest spares go while there are too many, free issue before a find that is no better. One that somebody
- *  carries, that is on loan, or that was bought, as its receipt says, is no spare. */
-function makeRoom(crew: Roster) {
-  const over = crew.guns.length - GUNS_MOST;
-  if (over <= 0) return;
-  const kept = new Set([
-    ...crew.soldiers.map(({ weapon }) => weapon),
-    ...(crew.market?.weapons.map(({ gun }) => gun) ?? []),
-  ]);
-  const worth = (gun: Roster['guns'][number]) =>
-    Number(gun['rarity']) * 100 + Number(gun['level']) + (gun['standard'] === false ? 0.5 : 0);
-  const spares = crew.guns
-    .filter((gun) => !kept.has(gun.id) && !gun['loan'])
-    .sort((one, other) => worth(one) - worth(other));
-  const gone = new Set(spares.slice(0, over));
-  crew.guns = crew.guns.filter((gun) => !gone.has(gun));
+/** A debrief already queued before cargo was introduced. Never overwrite somebody else's gear. */
+export function storeFind(crew: Roster, { id, place }: { id: string; place: string }, level: number) {
+  const { variant, tier, perks } = rollFind(crew, id, level);
+  storeGun(crew, variant, `Recovered on ${place}.`, { found: { rarity: tier, perks } });
+  return { variant, tier };
 }

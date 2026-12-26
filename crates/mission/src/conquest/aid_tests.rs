@@ -133,6 +133,7 @@ fn company_of(soldiers: Vec<Soldier>) -> Run {
         Commander { profile, options: Options::default(), kit: Some(kit) }
     };
     let manifest = Manifest {
+        cargo: None,
         commanders: vec![commander("Kestrel"), commander("Marlow")],
         mates: Vec::new(),
         soldiers,
@@ -234,4 +235,25 @@ fn a_commander_who_brings_a_repair_tool_has_no_medpatches_and_the_other_sees_it_
     assert_eq!(core::array::from_fn(|seat| run.as_commander(seat, |run| run.tool_up())), [false, true]);
     run.as_commander(0, |run| assert!(run.state_json().contains("\"repairing\":true")));
     run.as_commander(1, |run| assert!(!run.state_json().contains("\"repairing\":true")));
+}
+
+#[test]
+fn fuel_only_lights_the_commander_on_its_floor() {
+    let mut run = company();
+    let [x, z] = CORNER;
+    let y = run.grade(x, z);
+    for (seat, floor) in [y, y + 3.2].into_iter().enumerate() {
+        run.as_commander(seat, |run| {
+            stand(run, CORNER);
+            run.player.motion.height = floor;
+            run.player.y = floor + 1.6;
+        });
+    }
+    run.soak([x, y + 3.2, z], [0., 1., 0.], None, 1., 1., 0);
+    for _ in 0..6 {
+        run.burn_ground(crate::tick::DT);
+    }
+    let burnt = |run: &mut Run| run.brunt != crate::ordnance::body::Brunt::default();
+    assert!(!run.as_commander(0, burnt));
+    assert!(run.as_commander(1, burnt));
 }

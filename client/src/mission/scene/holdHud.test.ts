@@ -59,7 +59,16 @@ test('the prompt names what use does here, and how far it has been held', () => 
     { kind: 'alloy', count: 2, x: 1, z: 0, taken: null },
     { kind: 'alloy', count: 2, x: 0, z: 0, taken: 3 },
   ] as const;
-  const take = state({ use: { does: 'take', held: 0.1, seconds: 0.4 }, finds });
-  assert.deepEqual(holdHint(at(0, take), 'E'), ['E   Hold · Take 2 Alloy', { progress: 0.25 }]);
-  assert.equal(holdOrders(at(0, take), 'E')[3], 'Found: 2 Alloy', 'and the wrist says what the squad has found');
+  const take = state({
+    use: { does: 'take', held: 0.1, seconds: 0.4 },
+    finds,
+    cargo: {
+      pad: 0,
+      opened: 1,
+      revision: 2,
+      pack: { width: 5, height: 5, items: [{ kind: 'alloy', id: 'field-a', x: 0, y: 0, count: 2, tier: 0 }] },
+    },
+  });
+  assert.deepEqual(holdHint(at(0, take), 'E'), ['E   Hold · Inspect 2 Alloy', { progress: 0.25 }]);
+  assert.equal(holdOrders(at(0, take), 'E')[3], 'Found: 2 Alloy', 'and the wrist counts what this soldier packed');
 });

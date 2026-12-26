@@ -10,12 +10,21 @@ import { distance, gridOf, step, type XZ } from './land.ts';
 import { outcrops } from './outcrops.ts';
 import type { Region } from './regions.ts';
 import { drawLandmark } from './settlements.ts';
-import { siteFrame } from './siteKit.ts';
+import type { InteriorPart } from './breakable.ts';
+import { siteFrame, type SitePen } from './siteKit.ts';
 import { drawSite } from './sites.ts';
 import { drawYard } from './yards.ts';
 
 /** An upright box: its middle, its size, and its turn as `geometry.ts` turns one. */
-export type Stand = { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
+export type Stand = InteriorPart & {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+  h: number;
+  d: number;
+  yaw: number;
+};
 
 /** What a body walks over, and what it walks under, metres above the ground. */
 const over = 0.5,
@@ -99,7 +108,20 @@ class Stands {
     }
     this.shape(corners);
   }
-  readonly pen: Pick<G, 'box' | 'rod' | 'tri' | 'quad'> = {
+  readonly pen: Pick<SitePen, 'box' | 'rod' | 'tri' | 'quad' | 'fitting' | 'levelPart'> = {
+    levelPart: ([x, y, z], [w, h, d], yaw, part) => this.found.push({ x, y, z, w, h, d, yaw, ...part }),
+    fitting: ([x, y, z], [w, h, d], yaw, kind) => {
+      this.found.push({
+        x,
+        y,
+        z,
+        w,
+        h,
+        d,
+        yaw,
+        ...(kind === 'ceiling' ? { ceiling: true } : { storage: kind, storageY: y - h / 2, storey: 0 }),
+      });
+    },
     box: (x, y, z, w, h, d, color, ry = 0, rx = 0, rz = 0) => {
       if (!rx && !rz) return this.add({ x, y, z, w, h, d, yaw: ry });
       const out: number[] = [];
@@ -133,7 +155,8 @@ function outer(stands: readonly Stand[]): Stand[] {
     );
   };
   for (const stand of [...stands].sort((a, b) => b.w * b.d * b.h - a.w * a.d * a.h))
-    if (!kept.some((other) => inside(stand, other))) kept.push(stand);
+    if (stand.building || stand.storage || stand.ceiling || !kept.some((other) => !other.stair && inside(stand, other)))
+      kept.push(stand);
   return kept;
 }
 

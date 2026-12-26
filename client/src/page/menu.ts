@@ -1,3 +1,4 @@
+import { bindCargo } from './cargoScreens.ts';
 import { AccountPart } from './accountPart.ts';
 import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
@@ -63,6 +64,7 @@ export class Menus implements Panel {
   private settingGroup = 'audio';
   private readonly edges = new PadEdges();
   /** Snapshot restored when the player cancels a settings reset. */
+  private cargo: ReturnType<typeof bindCargo>;
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
   private readonly social = new SocialDesk((choice) => this.choose(choice));
@@ -157,6 +159,9 @@ export class Menus implements Panel {
         if (said.menu) this.open(said.menu);
         else this.close();
         return;
+      case 'cargoView':
+        if (this.paused) this.paused = { ...this.paused, cargo: said.cargo };
+        return this.cargo?.(said.cargo);
       case 'pauseActor':
         this.figures.set(said.picture, said.soldier);
         if (['paused', 'commanders'].includes(this.route)) this.figures.show(this.panel);
@@ -343,6 +348,7 @@ export class Menus implements Panel {
     this.foundry?.dispose();
     this.roster?.dispose();
     this.operations?.dispose();
+    this.cargo = undefined;
     this.unwatch?.();
     this.behind = false;
     this.foundry = this.roster = this.commanders = this.refused = this.account = this.unwatch = null;
@@ -530,6 +536,7 @@ export class Menus implements Panel {
     this.figures.show(this.panel);
     if (context === 'deployment') {
       bindInventory(this, run);
+      this.cargo = bindCargo(this, run);
       if (lead) wireStarfarer(this.part('pause'), lead, run);
       if (run.primary && !run.rescue) {
         const root = this.part('pause');

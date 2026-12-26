@@ -1,6 +1,6 @@
 // The dust of a building coming down: a skirt that rolls out along the street from its foot, a pall that follows its
 // roof to the ground and climbs after, and grit that streams off what is torn open. It hangs, thins, and drifts off.
-import { lands, sunk } from '../operations/comingDown.ts';
+import { lands, sunk } from '../operations/fallClock.ts';
 import type { Floor } from './debris.ts';
 import { type Brush, clamp, cos, exp, max, min, PI, rng, sin, sqrt, TONE, type V } from './kit.ts';
 

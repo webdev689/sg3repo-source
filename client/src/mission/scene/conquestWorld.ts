@@ -180,14 +180,14 @@ const chevron = () =>
   });
 
 /** Over the heads of those who fight beside the squad: whoever has none is the enemy's. */
-function allies({ friends }: NonNullable<typeof run.conquest>) {
+export function allies({ friends }: Pick<ConquestState, 'friends'>, wounded?: (id: number) => boolean) {
   for (const soldier of friends) {
     const { x, z, hp, t, appearance } = soldier;
-    if (hp <= 0 || t < 0 || appearance < 1) continue;
+    if (hp <= 0 || t < 0 || appearance < 1 || wounded?.(soldier.id)) continue;
     marked(x, boots(soldier) + 2.02, z);
   }
 }
-function marked(x: number, y: number, z: number, scale = 1) {
+export function marked(x: number, y: number, z: number, scale = 1) {
   const size = max(0.2, near(x, z) * 0.0125) * scale;
   g.sprite(chevron(), x, y, z, size * 1.29, size);
 }

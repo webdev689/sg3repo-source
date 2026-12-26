@@ -252,6 +252,10 @@ export function billboard(
     // The eye's height over the deck, were the deck to run on to it at its own lean.
     over = eye.y - y - low - (bed?.toward ?? 0) * away;
   if (slope) return strip(2 * slope, 2 * slope + 1, size, size);
+  if (bed?.trim && low > 0) {
+    if (low < h) strip(0, 1 - low / h, size, size);
+    return;
+  }
   if (!(low > 0 && low < h && over > 0)) return strip(0, 1, size, size);
   const line = 1 - low / h;
   if (bed?.across !== undefined && away > 0) {

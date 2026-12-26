@@ -48,7 +48,8 @@ impl Run {
             if busy && slot == foe.prey {
                 return;
             }
-            let far = apart(at, [foe.x, foe.z]) * if slot == foe.prey { KEEPS } else { 1. };
+            let dy = squad.feet(self, slot).unwrap_or_default() - self.soles(foe);
+            let far = crate::maths::hypot(&[apart(at, [foe.x, foe.z]), dy]) * if slot == foe.prey { KEEPS } else { 1. };
             // Somebody just revived is the last anyone goes for.
             let far = if fresh > self.t { far + 1000. } else { far };
             if far < best.0 {

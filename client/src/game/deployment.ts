@@ -1,5 +1,7 @@
 // A mission the player goes down to, played beside the campaign: a run of the same rules on ground of its own. The
 // campaign's run waits where it was, and nothing the soldier does down here is written to the player's file.
+import type { Start } from '../../../shared/rooms/rally.ts';
+import { flightCargo } from '../../../shared/crew/flightCargo.ts';
 import { fieldRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
 import { keepArmies } from '../mission/hostiles/armies.ts';
 import type { FieldG } from '../mission/render/g.ts';
@@ -75,6 +77,9 @@ export function groundOf({ province, seed, shape, kind, level }: Place, file?: u
   return sortieGround(plan, seed, firstDrop(plan));
 }
 
+/** Which soldiers to load and keep on this ground, whether flown from the chart or straight from an address. */
+export const forcesOn = (ground: MissionGround & Partial<ConquestGround>) => ground.conquest?.sides ?? ground.field;
+
 /** A soldier for a player whose file has none yet. */
 const recruit = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Crimson' } as const;
 
@@ -105,6 +110,8 @@ export interface Play {
   readonly members: readonly Starfarer[];
   /** Whose each of them is, where more than one commander goes down. */
   readonly company?: Company;
+  /** The actual flight that brought this squad down, even after the room has launched another. */
+  readonly start?: Start;
   readonly sent: NonNullable<FieldRun['sent']>;
   /** Puts the soldiers down at the start, and says what they landed against. */
   land(ground: MissionGround, options: MissionOptions): number;
@@ -133,7 +140,26 @@ export function alone(
     land({ land, orders }, options) {
       const odds = (seed + tries++) >>> 0;
       rules.make(starter ? file : recruit, options, odds);
-      rules.deploy(land, orders, own && { me: own, mates, soldiers });
+      const participants = squad.map(({ gun, record, pack }) => ({
+        seat: 0,
+        person: record,
+        faction: gun.foundry,
+        ...(pack && { pack }),
+      }));
+      const cargo = flightCargo(
+        participants.length
+          ? participants
+          : [
+              {
+                seat: 0,
+                person: { seed, traits: [] },
+                faction: FACTIONS.find((faction) => faction === starter) ?? 'Crimson',
+              },
+            ],
+        odds,
+        level,
+      );
+      rules.deploy(land, orders, { me: own ?? null, mates, soldiers, cargo });
       return odds;
     },
     tick: (input) => void rules.tick(input),
@@ -157,7 +183,7 @@ export class Deployment {
 
   /** Puts the soldiers down at the start. */
   land(options: MissionOptions) {
-    keepArmies(this.ground.conquest?.sides);
+    keepArmies(forcesOn(this.ground));
     const odds = this.play.land(this.ground, options);
     this.field.reset();
     return { ...this.now(), odds };

@@ -11,7 +11,7 @@ use crate::land::{BODY, STEP};
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::operation::Operation;
 use crate::ordnance::blast::girth;
-use crate::parts::{Action, HitKind, Trace};
+use crate::parts::{Action, Enemy, HitKind, Trace};
 use crate::run::Run;
 use crate::sortie::bands::SHOT;
 use crate::tables::Gun;
@@ -32,6 +32,10 @@ const WIDE: f64 = 0.42;
 /// How many of the armory's points one of a hull is, and how many one of a soldier's health is.
 const POINTS: f64 = 14.;
 pub(crate) const HEALTH: f64 = 100. / 3.;
+
+fn targetable(foe: &Enemy) -> bool {
+    foe.hp > 0. && foe.t >= 0. && foe.ordeal.gone.is_none() && !foe.phased()
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Gunner {
@@ -121,6 +125,11 @@ impl Run {
     /// Out of the vehicle and onto the ground beside it, where there is room.
     pub(crate) fn leave_gun(&mut self) {
         let Some(gunner) = self.gunner.take() else { return };
+        if gunner.chair.drives()
+            && let Some(roam) = self.car(gunner.car).and_then(|held| held.roam.as_mut())
+        {
+            roam.cancel_boost();
+        }
         self.pose(Action::Idle);
         self.aim = 0.;
         let Some(car) = self.vehicle(gunner.car).copied() else { return };
@@ -283,14 +292,17 @@ impl Run {
         if let Some((at, id)) = self.first_hull(Some(mine.id), from, way, best.0) {
             best = (at, Met::Hull(id));
         }
-        for (index, foe) in self.host.iter().enumerate().filter(|(_, foe)| foe.hp > 0. && foe.t >= 0. && !foe.phased())
-        {
+        for (index, foe) in self.host.iter().enumerate().filter(|(_, foe)| targetable(foe)) {
             // Where the round is as it goes past him.
             let flat = max(1e-6, way[0] * way[0] + way[2] * way[2]);
             let past = ((foe.x - from[0]) * way[0] + (foe.z - from[2]) * way[2]) / flat;
             let [x, y, z]: [f64; 3] = core::array::from_fn(|i| from[i] + way[i] * past);
-            let (off, high) = (hypot(&[x - foe.x, z - foe.z]), y - foe.lift);
-            if past > 0. && past < best.0 && off < max(WIDE, girth(foe.kind)) && (0.0..foe.size()).contains(&high) {
+            let off = hypot(&[x - foe.x, z - foe.z]);
+            if past <= 0. || past >= best.0 || off >= max(WIDE, girth(foe.kind)) {
+                continue;
+            }
+            let high = y - self.soles(foe) - foe.ordeal.up();
+            if (0.0..foe.size()).contains(&high) {
                 best = (past, Met::Soldier(index));
             }
         }
@@ -302,8 +314,9 @@ impl Run {
         let land = self.land.as_deref()?;
         let cars = self.vehicles.iter().filter(|car| car.hostile && car.alive());
         let hulls = cars.map(|car| (car.id, [car.x, car.y + car.frame.size()[1] * 0.62, car.z]));
-        let soldiers = self.host.iter().filter(|foe| foe.hp > 0. && foe.t >= 0. && !foe.phased());
-        let all = hulls.chain(soldiers.map(|foe| (foe.id, [foe.x, self.soles(foe) + 1.15, foe.z])));
+        let soldiers = self.host.iter().filter(|foe| targetable(foe));
+        let all = hulls
+            .chain(soldiers.map(|foe| (foe.id, [foe.x, self.soles(foe) + foe.ordeal.up() + foe.size() * 0.55, foe.z])));
         let mut best = (ASSIST, None);
         for (id, middle) in all {
             let line: [f64; 3] = core::array::from_fn(|i| middle[i] - eye[i]);
@@ -322,14 +335,24 @@ impl Run {
         self.recoil = min(1., self.recoil + 0.34);
         if car.roam.is_some() {
             // It is heard as far as a rifle.
-            let [x, _, z] = car.muzzle();
-            self.works.noises.push(([x, z], SHOT));
+            self.works.noises.push((car.muzzle(), SHOT));
         }
         self.trace = Some(self.roof_round(car, way, reach));
     }
 
-    /// What comes of such a round, whoever fired it, and where it went.
+    /// A relief crew on the same gun, without a trigger in the squad.
+    pub(crate) fn relief_roof(&mut self, car: &Vehicle) {
+        self.works.noises.push((car.muzzle(), SHOT));
+        self.sound_at("turretShot", car.x, car.z);
+        self.roof_hit(car, car.gun().1, super::seats::CARRIES, true);
+    }
+
     pub(crate) fn roof_round(&mut self, car: &Vehicle, way: [f64; 3], reach: f64) -> Trace {
+        self.roof_hit(car, way, reach, false)
+    }
+
+    /// What comes of such a round, whoever fired it, and where it went.
+    fn roof_hit(&mut self, car: &Vehicle, way: [f64; 3], reach: f64, relief: bool) -> Trace {
         let from = car.muzzle();
         let (far, met) = self.meets(car, from, way, reach);
         let at: [f64; 3] = core::array::from_fn(|i| from[i] + way[i] * far);
@@ -358,6 +381,13 @@ impl Run {
             }
             Met::Hull(id) => {
                 self.hit_hull(id, ROUND[1], at, true);
+            }
+            Met::Soldier(index) if relief => {
+                self.faction_hit(index, ROUND[0]);
+                self.happened("roundFlesh", at, way, "flesh", 0.);
+            }
+            Met::Soldier(index) if self.host[index].kind == crate::tables::Kind::Bulwark => {
+                self.guard_round(index, at, way, ROUND[0]);
             }
             Met::Soldier(index) => {
                 if !self.mates_doing() {

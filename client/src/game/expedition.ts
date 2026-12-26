@@ -9,20 +9,19 @@ import type { Profile } from '../mission/run.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { WarLink } from '../net/warLink.ts';
 import { type Rally, siteAt, type Start } from '../../../shared/rooms/rally.ts';
-import type { Sides } from '../../../shared/war/cause.ts';
+import type { Forces } from './missionPlan.ts';
 import { loadArmies } from '../mission/hostiles/armies.ts';
 import { loadMotors } from '../mission/vehicles/motorPool.ts';
-import type { ConquestGround } from '../mission/operations/conquestGround.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { missionOf } from '../mission/scene/missionHud.ts';
+import { missionOf } from '../rules/missionOf.ts';
 import type { MissionInput } from '../rules/input.ts';
 import type { MissionFile, MissionOptions } from '../rules/mission.ts';
 import { Briefing } from './briefing.ts';
 import { type Call, callOf, CompanyNews, type Elsewhere } from './companyCall.ts';
 import type { DeckCompany } from './deckCompany.ts';
 import { Departure } from './departure.ts';
-import { groundOf, type Place, type Step } from './deployment.ts';
+import { forcesOn, groundOf, type Place, type Step } from './deployment.ts';
 import { toldNews } from './frontWords.ts';
 import type { GalaxyRoute } from './galaxyRoute.ts';
 import type { Kit as Guns } from './menuState.ts';
@@ -81,9 +80,11 @@ export class Expedition {
   /** Whether a player in no Company has yet to ask their own room for a mission they lost with the page. */
   private asks = true;
 
-  /** Loads the soldiers of a fight's two sides, and the vehicles of both. */
-  private readonly armies = ({ ours, theirs }: Sides) =>
-    Promise.all([loadArmies([ours, theirs], this.parts.shell.prefs.blood !== false), loadMotors()]);
+  /** Loads the troops in the field and the vehicles they can bring. */
+  private readonly armies = (forces: Forces) => {
+    const sides = 'theirs' in forces ? [forces.ours, forces.theirs] : [forces.ours];
+    return Promise.all([loadArmies(sides, this.parts.shell.prefs.blood !== false), loadMotors()]);
+  };
 
   constructor(parts: Parts) {
     const { platform, shell, guns, load, squad: room, war, chart } = parts;
@@ -93,17 +94,26 @@ export class Expedition {
     this.briefing = new Briefing(platform, guns, pads, war, chart, this.armies);
     this.departure = new Departure({
       ...{ page: platform, plan: this.briefing, pads, armies: this.armies },
-      down: ({ at, world, site }, begin) => {
+      down: ({ at, world, site }, begin, art) => {
         // Its music is made on the way down.
         this.music(landing(at)?.province);
         shell.resetInput();
         shell.bindings = platform.pad?.pressed ?? [];
-        this.route.cross(`Transmitting to ${world}, ${site}.`, () => {
-          this.pay = 'due';
-          this.briefing.unlock();
-          const first = begin(this.route, parts.file()).land(parts.options());
-          parts.landed(first, first.odds);
-        });
+        this.route.arrive(
+          `Transmitting to ${world}, ${site}.`,
+          () => {
+            this.pay = 'due';
+            this.briefing.unlock();
+            const first = begin(this.route, parts.file()).land(parts.options());
+            parts.landed(first, first.odds);
+          },
+          art,
+          () => {
+            this.music();
+            parts.squad?.leave();
+            this.asks = true;
+          },
+        );
       },
     });
     const press = () => {
@@ -128,10 +138,18 @@ export class Expedition {
     return !!this.parts.company()?.gathered;
   }
 
+  private flew(start: Start): boolean {
+    return (
+      start.seed === this.flown?.seed &&
+      start.number === this.flown.number &&
+      start.planned.at === this.flown.planned.at
+    );
+  }
+
   /** The mission the player's own squad is still on, which they lost with the page that flew it. */
   private get lost(): Start | null {
     const { start = null, seat = null } = this.rally ?? {};
-    return seat !== null && start?.seed !== this.flown?.seed ? start : null;
+    return seat !== null && start && !this.flew(start) ? start : null;
   }
 
   /** What the player hears of the Company they are in, from wherever they are but its pads. */
@@ -170,7 +188,8 @@ export class Expedition {
   goTo(place: Place, file: unknown, options: MissionOptions) {
     this.music(place.province);
     const ground = groundOf(place, file);
-    if ('conquest' in ground) void this.armies((ground as ConquestGround).conquest.sides);
+    const forces = forcesOn(ground);
+    if (forces) void this.armies(forces).catch(() => undefined);
     const first = this.route.begin(place, file, ground).land(options);
     this.parts.landed(first, first.odds);
   }
@@ -213,10 +232,11 @@ export class Expedition {
   /** Tells the player what their last mission did for the war, once. */
   private tells() {
     const { squad, war, platform } = this.parts,
-      { told = null, start = null } = squad?.rally ?? {};
+      told = squad?.rally?.told,
+      start = this.mission?.play.start;
     // Each room numbers its own missions, and draws a seed for each.
-    if (this.mission && start && start.seed !== this.flown?.seed) [this.flown, this.counted] = [start, false];
-    if (!told || this.counted || told.number !== this.flown?.number) return;
+    if (start && !this.flew(start)) [this.flown, this.counted] = [start, false];
+    if (!told || this.counted || told.number !== this.flown?.number || told.at !== this.flown.planned.at) return;
     const { cause } = this.flown.planned;
     this.counted = true;
     war?.stale();
@@ -280,6 +300,8 @@ export class Expedition {
     this.departure.stop();
     this.briefing.leave();
     this.parts.squad?.leave();
+    this.flown = null;
+    this.asks = true;
     this.heard = null;
     this.told.forget();
   }

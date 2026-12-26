@@ -1,6 +1,6 @@
 // The armies of a fight between two factions, whose soldiers and falls are loaded before it is drawn, and let go once
 // another mission is on: each is tens of megabytes of memory.
-import type { Sides } from '../../../../shared/war/cause.ts';
+import type { Sides, FieldOrder } from '../../../../shared/war/cause.ts';
 import { FACTIONS } from '../../../../shared/war/war.ts';
 import type { Army } from '../../rules/enemies.ts';
 import { loadBadge } from '../insignia.ts';
@@ -15,9 +15,9 @@ export async function loadArmies(armies: readonly Army[], blood: boolean): Promi
 }
 
 /** Lets go of every army but Dorset's, whose soldiers stand in for any other's, and those of a fight's `sides`. */
-export function keepArmies(sides?: Sides): void {
+export function keepArmies(sides?: Sides | FieldOrder): void {
   for (const army of FACTIONS) {
-    if (['Dorset', sides?.ours, sides?.theirs].includes(army)) continue;
+    if (['Dorset', sides?.ours, sides && 'theirs' in sides ? sides.theirs : undefined].includes(army)) continue;
     dropSoldiers(army);
     dropAftermath(army);
   }

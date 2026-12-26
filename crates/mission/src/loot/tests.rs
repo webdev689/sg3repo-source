@@ -105,7 +105,7 @@ fn the_shutter_and_a_breakable_rail_stop_pickups_until_they_open() {
     let mut run = campaign(Step::Breach);
     left_at(&mut run, 0., 283.4);
     (run.player.x, run.player.z) = (0., 284.6);
-    assert!(run.landing([0., 283.4], 0.)[2] < 284.);
+    assert!(run.landing([0., 283.4], 0., 0.)[2] < 284.);
     run.sweep_loot();
     assert!(run.loot.receipts.is_empty());
     run.age = 12.;
@@ -125,7 +125,7 @@ fn the_shutter_and_a_breakable_rail_stop_pickups_until_they_open() {
 #[test]
 fn the_disc_craters_height_distance_and_expiry_follow_mission_time() {
     let mut run = campaign(Step::Pad);
-    assert_eq!(run.loot_floor(0., -101.), 0.122);
+    assert_eq!(run.loot_floor(0., -101., 0.), 0.122);
     left_at(&mut run, 12., -111.);
     run.blast_cover(12., -111., 0.);
     (run.player.x, run.player.z) = (12. + REACH + 0.01, -111.);
@@ -381,8 +381,14 @@ fn a_kill_on_a_mission_rarely_leaves_credits_or_ammo_and_nothing_else() {
 }
 
 #[test]
-fn credits_an_enemy_left_on_a_mission_are_kept_with_its_finds_and_out_of_the_pack() {
+fn enemy_credits_take_space_and_stay_on_the_ground_when_full() {
     let mut run = mission();
+    let raw = parse(
+        r#"{"packs":[{"width":2,"height":1,"items":[]}],"weapons":[],
+        "supplies":[{"id":"field","kind":"credits","width":1,"height":1,"count":1,"tier":0,"yield":1}]}"#,
+    )
+    .unwrap();
+    run.operation.as_mut().unwrap().finds_mut().load(&raw, &[0]).unwrap();
     let pack = run.profile.haul.field;
     let (x, z) = (run.player.x, run.player.z);
     for id in [40, 44] {
@@ -394,6 +400,49 @@ fn credits_an_enemy_left_on_a_mission_are_kept_with_its_finds_and_out_of_the_pac
     assert_eq!(run.loot.receipts[0].item.count, 10, "the player is told of them");
     assert_eq!(run.profile.haul.field, pack);
     let state = parse(&run.state_json()).unwrap();
-    let told = state.get("conquest").and_then(|fight| fight.get("credits")).and_then(Value::number);
-    assert_eq!(told, Some(10.));
+    let told = state.get("conquest").unwrap().get("cargo").unwrap().get("pack").unwrap();
+    let Some(Value::Array(items)) = told.get("items") else { panic!("no pack") };
+    assert_eq!(items.len(), 2);
+    assert!(items.iter().all(|item| item.get("count").and_then(Value::number) == Some(5.)));
+    let item = Item { id: 48, kind: Kind::Credits, tier: 0, count: 5 };
+    run.loot.drops.push(Pickup { item, from: [x, z], at: [x, 0., z], born: run.t - LAND });
+    run.sweep_loot();
+    assert_eq!(run.loot.drops.len(), 1);
+    assert_eq!(run.loot.receipts[0].item.count, 10);
+}
+
+#[test]
+fn two_commanders_can_pack_the_same_local_serial_but_a_partial_manifest_never_loads() {
+    let mut finds = crate::spoils::Finds::default();
+    let pack = r#"{"width":5,"height":4,"items":[{"id":"i7","kind":"frag","count":1,"tier":0,
+        "width":1,"height":1,"yield":1}]}"#;
+    let both = alloc::format!(r#"{{"packs":[{pack},{pack}],"supplies":[],"weapons":[]}}"#);
+    let manifest = parse(&both).unwrap();
+    assert!(finds.load(&manifest, &[0, 1]).is_some());
+    assert_eq!(finds.spares(0, "frag"), [1, 0, 0]);
+    assert_eq!(finds.spares(1, "frag"), [1, 0, 0]);
+    let original = finds.clone();
+    let invalid = both.replace("i7", "i8");
+    assert!(finds.load(&parse(&invalid).unwrap(), &[0, 0]).is_none());
+    assert_eq!(finds, original);
+    let incomplete = invalid.replace(r#""weapons":[]"#, r#""weapons":null"#);
+    assert!(finds.load(&parse(&incomplete).unwrap(), &[0, 1]).is_none());
+    assert_eq!(finds, original);
+}
+
+#[test]
+fn a_kill_upstairs_drops_on_that_deck_and_cannot_be_taken_from_below() {
+    let mut run = campaign(Step::Breach);
+    run.stand_on(crate::land::vertical::tests::tower(0.));
+    (run.player.x, run.player.z, run.player.motion.height) = (2.3, -3.6, 3.2);
+    let at = run.landing([2.3, -3.6], 6.4, 0.);
+    assert!((at[1] - 6.4).abs() < 0.01);
+    left_at(&mut run, at[0], at[2]);
+    run.loot.drops[0].at = at;
+    run.sweep_loot();
+    assert_eq!(run.loot.drops.len(), 1);
+    assert!((run.loot.drops[0].at[1] - 6.4).abs() < 0.01);
+    run.player.motion.height = 6.4;
+    run.sweep_loot();
+    assert!(run.loot.drops.is_empty());
 }

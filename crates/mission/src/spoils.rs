@@ -1,139 +1,470 @@
-//! What a mission has for the squad to take home. Alloy and Shards are the design's shared resources: one soldier
-//! takes a find up by hand and every commander has it. A weapon case is each commander's own: what one takes from it
-//! leaves the others theirs, and which weapon it held is settled once they are home. The orders say where each lies and
-//! how much it is, so whoever plans the ground is the one who says what there is to find. The Credits an enemy leaves
-//! are each commander's own too (`loot.rs`), and are counted here with the rest.
+//! Recovery during a deployment. Each commander searches a source once. Items stay where they are
+//! placed, including when a player changes soldiers. Only the pack of a soldier who gets out pays.
+mod cargo;
+mod search;
+#[cfg(test)]
+mod tests;
 
-use crate::json::Writer;
+use self::cargo::{Grid, rows};
+use self::search::{CONTAINERS, Stock};
+use crate::json::{Value, Writer};
+use crate::land::Land;
 use crate::loot::Kind;
 use crate::operation::write_moment;
 use crate::run::Run;
 use crate::squad::SEATS;
 use crate::whole::Reader;
+use alloc::format;
+use alloc::string::String;
+use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-/// One mission in this many has Shards on its ground.
 const SHARDS_ONE_IN: u32 = 4;
-/// From how near a find is taken up, metres, and the seconds E is held for it.
 const REACH: f64 = 2.2;
+const VIEW: f64 = 96.;
+const FLOOR_BAND: f64 = 4.5;
 pub(crate) const TAKES: f64 = 0.4;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Fitting {
+    y: f64,
+    storey: u16,
+    solid: usize,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Find {
     kind: Kind,
     count: u32,
+    ordinal: usize,
     x: f64,
     z: f64,
-    /// When each commander had it, by the mission's clock.
-    taken: [Option<f64>; SEATS],
+    container: Option<usize>,
+    yaw: f64,
+    fixed: Option<Fitting>,
 }
 
-/// All a mission's finds, taken or not, and the Credits each commander picked up from its enemies.
+impl Find {
+    fn reachable(&self, run: &Run) -> bool {
+        if run.near(self.x, self.z) >= REACH {
+            return false;
+        }
+        let y = if let Some(fixed) = self.fixed {
+            let Some(land) = &run.land else { return false };
+            if !land.standing(fixed.solid)
+                || !land.clear_at(self.x, self.z, fixed.y, 0.38)
+                || (land.floor_at(self.x, self.z, fixed.y, 0.38) - fixed.y).abs() > 0.5
+            {
+                return false;
+            }
+            fixed.y
+        } else {
+            run.floor(self.x, self.z) - run.crater_depth(self.x, self.z)
+        };
+        run.can_reach_item([self.x, y, self.z])
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Opened {
+    id: usize,
+    grid: Grid,
+    taken: Option<f64>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Search {
+    // Only opened sources have state. Cloning a run never copies an entire city's worth of empty slots.
+    sources: Vec<Opened>,
+    open: Option<(usize, usize)>,
+    opened: u32,
+    serial: u32,
+    revision: u32,
+}
+
+impl Search {
+    fn index(&self, id: usize) -> Result<usize, usize> {
+        self.sources.binary_search_by_key(&id, |entry| entry.id)
+    }
+
+    fn get(&self, id: usize) -> Option<&Opened> {
+        self.index(id).ok().map(|index| &self.sources[index])
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Finds {
-    all: Vec<Find>,
-    credits: [u32; SEATS],
+    all: Arc<Vec<Find>>,
+    nearby: Arc<[usize]>,
+    packs: [Grid; SEATS],
+    deployed: [Vec<String>; SEATS],
+    seats: [Search; SEATS],
+    stock: Stock,
+    seed: u32,
 }
 
 impl Finds {
-    /// Those a mission's orders end with: their count, then each 0 for Alloy, 1 for Shards or 2 for a weapon case,
-    /// how many, and its point.
+    /// Loose piles 0..2, then furnished sources, each with a point to stand and the object's bearing.
     pub(crate) fn read(from: &mut Reader<'_>) -> Option<Self> {
         let mut all = Vec::new();
-        for _ in 0..from.count(0, 32)? {
-            let kind = [Kind::Alloy, Kind::Shards, Kind::Weapon][usize::from(from.count(0, 2)?)];
+        let mut ordinal = 0;
+        for _ in 0..from.count(0, u16::MAX)? {
+            let code = usize::from(from.count(0, 2 + 2 * CONTAINERS.len() as u16)?);
+            let kind = [Kind::Alloy, Kind::Shards, Kind::Weapon].get(code).copied().unwrap_or(Kind::Alloy);
             let count = from.count(1, 100)?.into();
-            all.push(Find { kind, count, x: from.metres()?, z: from.metres()?, taken: [None; SEATS] });
+            let (x, z) = (from.metres()?, from.metres()?);
+            let container = code.checked_sub(3).map(|index| index % CONTAINERS.len());
+            let yaw = if container.is_some() { from.turn()? } else { 0. };
+            let fixed = if code >= 3 + CONTAINERS.len() {
+                Some(Fitting {
+                    y: from.metres()?,
+                    storey: from.count(0, u16::MAX)?,
+                    solid: usize::try_from(from.whole()?).ok()?,
+                })
+            } else {
+                None
+            };
+            all.push(Find { kind, count, ordinal, x, z, container, yaw, fixed });
+            ordinal += usize::from(kind == Kind::Weapon);
         }
-        Some(Self { all, credits: [0; SEATS] })
+        Some(Self { all: Arc::new(all), ..Self::default() })
     }
 
-    /// Leaves the Shards at one of the places the ground has for them on one mission in four, and at none on the rest.
-    /// The same place is the same ground each time, so `word` is the mission's own.
+    /// Immutable furnished approaches in world space. Loose drops and the Shard roll cannot move these.
+    pub(crate) fn rooms(&self) -> impl Iterator<Item = ([f64; 3], f64, usize, u16)> + '_ {
+        self.all.iter().filter_map(|find| {
+            let part = find.fixed?;
+            Some(([find.x, part.y, find.z], find.yaw, part.solid, part.storey))
+        })
+    }
+
+    /// The same mission leaves the Shards in just one place, one time in four.
     pub(crate) fn hide(&mut self, word: u32) {
+        self.seed = word;
         let places = self.all.iter().filter(|find| find.kind == Kind::Shards).count() as u32;
         let kept = (word.is_multiple_of(SHARDS_ONE_IN) && places > 0).then(|| word / SHARDS_ONE_IN % places);
         let mut place = 0;
-        self.all.retain(|find| {
+        let all = Arc::make_mut(&mut self.all);
+        all.retain(|find| {
             let here = place;
             place += u32::from(find.kind == Kind::Shards);
             find.kind != Kind::Shards || kept == Some(here)
         });
+        // Index after the Shard roll. Inventory and rolls retain the resulting mission IDs forever.
+        let mut ids: Vec<usize> = (0..all.len()).collect();
+        ids.sort_unstable_by(|&a, &b| match (all[a].fixed, all[b].fixed) {
+            (Some(_), Some(_)) => all[a].x.total_cmp(&all[b].x),
+            _ => all[a].fixed.is_some().cmp(&all[b].fixed.is_some()).then(a.cmp(&b)),
+        });
+        self.nearby = ids.into();
     }
 
-    /// Whether a soldier gets to every one of them.
-    pub(crate) fn within(&self, reached: impl Fn([f64; 2]) -> bool) -> bool {
-        self.all.iter().all(|find| reached([find.x, find.z]))
+    /// Loose piles stay in original order. Only examine furniture inside the local strip of the city.
+    fn in_range(&self, run: &Run, radius: f64) -> impl Iterator<Item = usize> + '_ {
+        let x = run.player.x;
+        let z = run.player.z;
+        let feet = run.player.motion.height;
+        let start = self.nearby.partition_point(|&id| self.all[id].fixed.is_none());
+        let (ground, fixed) = self.nearby.split_at(start);
+        let low = fixed.partition_point(|&id| self.all[id].x < x - radius);
+        let high = fixed.partition_point(|&id| self.all[id].x <= x + radius);
+        ground.iter().copied().chain(fixed[low..high].iter().copied().filter(move |&id| {
+            let find = &self.all[id];
+            (find.z - z).abs() <= radius
+                && (find.x - x) * (find.x - x) + (find.z - z) * (find.z - z) <= radius * radius
+                && find.fixed.is_some_and(|part| (part.y - feet).abs() <= FLOOR_BAND)
+        }))
     }
 
-    /// The one the player can take up from where they stand.
+    /// Install only a complete manifest. A serial belongs to one soldier of its commander, though
+    /// another commander can have the same serial in their own roster.
+    pub(crate) fn load(&mut self, raw: &Value, owners: &[usize]) -> Option<()> {
+        let packs = rows(raw, "packs")?;
+        if packs.len() != owners.len() || packs.len() > SEATS {
+            return None;
+        }
+        let mut loaded: [Grid; SEATS] = Default::default();
+        for (pad, raw) in packs.iter().enumerate() {
+            let grid = Grid::read(raw)?;
+            for (other, before) in loaded[..pad].iter().enumerate() {
+                if owners[other] == owners[pad] && before.items.iter().any(|a| grid.items.iter().any(|b| a.id == b.id))
+                {
+                    return None;
+                }
+            }
+            loaded[pad] = grid;
+        }
+        let mut stock = Stock::default();
+        stock.load(raw)?;
+        self.stock = stock;
+        self.deployed = loaded.each_ref().map(|grid| grid.items.iter().map(|item| item.id.clone()).collect());
+        self.packs = loaded;
+        Some(())
+    }
+
+    pub(crate) fn within(&self, land: &Land, reached: impl Fn([f64; 2]) -> bool) -> bool {
+        self.all.iter().all(|find| match find.fixed {
+            // A floor may sit directly above blocked terrain on the ground navigation grid.
+            Some(part) => land.open(find.x, find.z) && land.past(find.x, find.z).is_none() && land.standing(part.solid),
+            None => reached([find.x, find.z]),
+        })
+    }
+
     pub(crate) fn near(&self, run: &Run) -> Option<usize> {
-        self.all.iter().position(|find| find.taken[run.seat].is_none() && run.near(find.x, find.z) < REACH)
+        run.pack_pad()?;
+        let distance = |id: usize| run.near(self.all[id].x, self.all[id].z);
+        self.in_range(run, REACH)
+            .filter(|&id| {
+                self.seats[run.seat].get(id).is_none_or(|entry| entry.taken.is_none()) && self.all[id].reachable(run)
+            })
+            .min_by(|&a, &b| distance(a).total_cmp(&distance(b)).then(a.cmp(&b)))
     }
 
-    /// The player has it and is told so, and so is everyone else unless each has their own.
-    pub(crate) fn take(&mut self, run: &mut Run, id: usize, t: f64) {
-        let find = &mut self.all[id];
-        let (kind, count) = (find.kind, find.count);
-        let seats = if kind == Kind::Weapon { run.seat..run.seat + 1 } else { 0..run.seats() };
-        find.taken[seats.clone()].fill(Some(t));
-        // No drop's own number is as high.
-        let told = |run: &mut Run| run.loot.found(u32::MAX - id as u32, kind, count, run.t);
-        for seat in seats {
-            run.as_commander(seat, told);
+    /// Completing E only opens the source. Nothing is granted for opening or reopening it.
+    pub(crate) fn take(&mut self, run: &Run, id: usize) {
+        let Some(pad) = run.pack_pad() else { return };
+        let search = &mut self.seats[run.seat];
+        let Some(find) = self.all.get(id).filter(|find| find.reachable(run)) else { return };
+        match search.index(id) {
+            Ok(index) if search.sources[index].taken.is_some() => return,
+            Ok(_) => {}
+            Err(index) => {
+                let Some(grid) = self.stock.search(find, id, run.seat, self.seed) else { return };
+                search.sources.insert(index, Opened { id, grid, taken: None });
+            }
+        }
+        search.open = Some((pad, id));
+        search.opened += 1;
+        search.revision += 1;
+    }
+
+    /// A dropped stack takes a cell too. If the pack is full it stays on the ground.
+    pub(crate) fn pocket(&mut self, seat: usize, pad: usize, count: u32) -> bool {
+        let id = format!("field-c{seat}-{}", self.seats[seat].serial);
+        let Some(mut item) = self.stock.one("credits", id, count, 0) else { return false };
+        item.collected = true;
+        if !self.packs[pad].stow(item) {
+            return false;
+        }
+        self.seats[seat].serial += 1;
+        self.seats[seat].revision += 1;
+        true
+    }
+
+    /// Compare the grades carried, regardless of which slot was rearranged most recently.
+    pub(crate) fn spares(&self, pad: usize, kind: &str) -> [u32; 3] {
+        let mut available = [0; 3];
+        for item in &self.packs[pad].items {
+            if !item.locked && item.kind == kind {
+                available[item.tier.min(2) as usize] += item.count;
+            }
+        }
+        available
+    }
+
+    /// Recheck the grade shown in the hand before spending a spare.
+    pub(crate) fn consume(&mut self, seat: usize, pad: usize, kind: &str, grade: Option<u32>) -> Option<u32> {
+        let slots = &mut self.packs[pad].items;
+        let index = slots
+            .iter()
+            .position(|item| !item.locked && item.kind == kind && grade.is_none_or(|tier| tier == item.tier.min(2)))?;
+        let item = &mut slots[index];
+        let tier = item.tier;
+        item.count -= 1;
+        item.gain = item.gain.saturating_sub(1);
+        if item.count == 0 {
+            slots.remove(index);
+        }
+        self.seats[seat].revision += 1;
+        Some(tier)
+    }
+
+    fn source(&self, run: &Run, pad: usize) -> Option<usize> {
+        let (who, id) = self.seats[run.seat].open?;
+        (who == pad && !run.occupied() && self.all[id].reachable(run)).then_some(id)
+    }
+
+    pub(crate) fn close(&mut self, seat: usize) {
+        let search = &mut self.seats[seat];
+        if search.open.take().is_some() {
+            search.revision += 1;
         }
     }
 
-    /// A commander picks up what an enemy left them.
-    pub(crate) const fn pocket(&mut self, seat: usize, credits: u32) {
-        self.credits[seat] += credits;
-    }
-
-    /// How much of one kind a commander has.
-    pub(crate) fn taken(&self, kind: Kind, seat: usize) -> u32 {
-        if kind == Kind::Credits {
-            return self.credits[seat];
+    /// Losing contact ends the search. Walking back cannot reactivate an old drag.
+    pub(crate) fn check_contact(&mut self, run: &Run) {
+        if let Some((pad, _)) = self.seats[run.seat].open
+            && (run.pack_pad() != Some(pad) || self.source(run, pad).is_none())
+        {
+            self.close(run.seat);
         }
-        self.all.iter().filter(|find| find.kind == kind && find.taken[seat].is_some()).map(|find| find.count).sum()
     }
 
-    /// As the commander in `seat` finds them.
-    pub(crate) fn write(&self, out: &mut Writer<'_>, seat: usize) {
+    fn order(&mut self, run: &mut Run, pad: usize, word: u32) {
+        let seat = run.seat;
+        let source = self.source(run, pad);
+        let search = &mut self.seats[seat];
+        if word >> 30 != pad as u32 || ((word >> 17) & 8191) != (search.revision & 8191) {
+            return;
+        }
+        let parts = ((word >> 15) & 3 == 3)
+            .then(|| self.stock.one("parts", format!("field-p{seat}-{}", search.serial), 1, 0))
+            .flatten();
+        let pack = &mut self.packs[pad];
+        let opened = source.and_then(|id| search.index(id).ok());
+        let grid = opened.map(|index| &mut search.sources[index].grid);
+        let more = pack.items.len();
+        if !cargo::apply(word, pack, grid, parts) {
+            return;
+        }
+        search.serial += 1;
+        search.revision += 1;
+        if let Some(index) = opened {
+            let entry = &mut search.sources[index];
+            if entry.grid.items.is_empty() {
+                entry.taken.get_or_insert(run.t);
+            } else {
+                entry.taken = None;
+            }
+            // Moving an old weapon or retrieving the same pile again is not another find.
+            if pack.items.len() > more
+                && let Some(item) = pack.items.last_mut()
+                && !item.collected
+            {
+                item.collected = true;
+                let kind = match item.kind.as_str() {
+                    "weapon" => Kind::Weapon,
+                    "credits" => Kind::Credits,
+                    "alloy" => Kind::Alloy,
+                    "shards" => Kind::Shards,
+                    "medkit" => Kind::Medkit,
+                    _ => return,
+                };
+                run.loot.found(u32::MAX - search.serial, kind, item.tier, item.count, run.t);
+            }
+        }
+    }
+
+    pub(crate) fn result(&self, out: &mut Writer<'_>, pads: usize) {
+        out.open("cargo", "[");
+        for pad in 0..pads {
+            out.open("", "{");
+            self.packs[pad].write_items(out, "items");
+            out.open("deployed", "[");
+            for id in &self.deployed[pad] {
+                out.text("", id);
+            }
+            out.close("]");
+            out.close("}");
+        }
+        out.close("]");
+    }
+
+    pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run, target: Option<usize>) {
+        let seat = run.seat;
+        let search = &self.seats[seat];
+        let source = run.pack_pad().and_then(|pad| self.source(run, pad));
+        let mut displayed = None;
+        let mut visible: Vec<_> = self
+            .in_range(run, VIEW)
+            .filter(|&id| {
+                self.all[id].fixed.is_none_or(|part| run.land.as_ref().is_some_and(|land| land.standing(part.solid)))
+            })
+            .collect();
+        visible.sort_unstable();
         out.open("finds", "[");
-        for find in &self.all {
+        for (index, id) in visible.into_iter().enumerate() {
+            let find = &self.all[id];
+            let entry = search.get(id);
+            let taken = entry.and_then(|opened| opened.taken);
+            if source == Some(id) {
+                displayed = Some((index, id));
+            }
             out.open("", "{");
             out.text("kind", find.kind.name());
             out.whole("count", find.count);
             out.number("x", find.x);
             out.number("z", find.z);
-            write_moment(out, "taken", find.taken[seat]);
+            if target == Some(id) {
+                out.flag("target", true);
+            }
+            if let Some(index) = find.container {
+                // Per commander. A partly stocked container is still useful but has already been searched.
+                if entry.is_some() && taken.is_none() {
+                    out.flag("searched", true);
+                }
+                out.text("container", CONTAINERS[index]);
+                out.number("yaw", find.yaw);
+                if let Some(fixed) = find.fixed {
+                    out.number("y", fixed.y);
+                    out.whole("storey", u32::from(fixed.storey));
+                    out.whole("solid", fixed.solid as u32);
+                }
+            } else if taken.is_none() {
+                // A loose find can be replaced, dismantled or joined by other items. Show what is there now.
+                if let Some(Opened { grid, .. }) = entry {
+                    if let [item] = grid.items.as_slice() {
+                        item.write(out, "item");
+                    } else {
+                        out.text("container", "satchel");
+                    }
+                } else if find.kind == Kind::Weapon
+                    && let Some(gun) = self.stock.weapon(seat, find.ordinal)
+                {
+                    gun.write(out, "item");
+                }
+            }
+            write_moment(out, "taken", taken);
             out.close("}");
         }
         out.close("]");
-        if self.credits[seat] > 0 {
-            out.whole("credits", self.credits[seat]);
+        if run.ended().is_some() {
+            out.open("returned", "[");
+            for (pad, pack) in self.packs.iter().enumerate() {
+                if run.own_pack(pad) {
+                    pack.write_items(out, "");
+                } else {
+                    out.open("", "[");
+                    out.close("]");
+                }
+            }
+            out.close("]");
         }
+        let Some(pad) = run.pack_pad() else { return };
+        out.open("cargo", "{");
+        out.whole("pad", pad as u32);
+        out.whole("opened", search.opened);
+        out.whole("revision", search.revision);
+        self.packs[pad].write(out, "pack");
+        // The client's index addresses this view, not the mission ID used by stock and search state.
+        if let Some((index, id)) = displayed
+            && let Some(entry) = search.get(id)
+        {
+            out.whole("index", index as u32);
+            entry.grid.write(out, "source");
+        }
+        out.close("}");
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use alloc::vec;
-
-    #[test]
-    fn the_shards_are_at_one_of_their_places_and_everything_else_stays() {
-        let find = |kind, x| Find { kind, count: 1, x, z: 0., taken: [None; SEATS] };
-        let places = [find(Kind::Shards, 1.), find(Kind::Alloy, 2.), find(Kind::Shards, 3.), find(Kind::Weapon, 4.)];
-        let left = |word| {
-            let mut finds = Finds { all: places.to_vec(), credits: [0; SEATS] };
-            finds.hide(word);
-            finds.all.iter().map(|find| find.x).collect::<Vec<_>>()
-        };
-        assert_eq!([0, 4, 8].map(left), [vec![1., 2., 4.], vec![2., 3., 4.], vec![1., 2., 4.]]);
-        assert_eq!([1, 2, 3].map(left), [vec![2., 4.], vec![2., 4.], vec![2., 4.]]);
-        let mut none = Finds { all: vec![find(Kind::Alloy, 2.)], credits: [0; SEATS] };
-        none.hide(0);
-        assert_eq!(none.all.len(), 1, "a ground with no place for them");
+impl Run {
+    /// The only actions allowed are moving, toggling a lock, scrapping for parts and closing.
+    pub(crate) fn cargo(&mut self, word: u32) {
+        if word == 1 {
+            if let Some(operation) = &mut self.operation {
+                operation.finds_mut().close(self.seat);
+            }
+            return;
+        }
+        if self.ended().is_some()
+            || self.fallen()
+            || self.riding()
+            || self.player.motion.climbing()
+            || self.player.hp <= 0.
+        {
+            return;
+        }
+        let Some(pad) = self.pack_pad() else { return };
+        self.with_operation(|operation, run| operation.finds_mut().order(run, pad, word));
     }
 }

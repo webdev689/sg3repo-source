@@ -45,6 +45,7 @@ export function mine(c: Colony) {
   box(0, 0.013, -11, 8.02, 0.24, 8.1, steel);
   for (let j = 0; j < 12; j++) box(0, 0.15, -14.72 + j * 0.66, 7.72, 0.035, 0.085, coal);
   box(0, 3.04, -15, 8.63, 6.3, 0.38, coal);
+  c.store(-2.85, -14.21, 'locker');
   box(0, 5.94, -11, 8.76, 0.41, 8.43, frame);
   for (const side of sides) {
     const x = side * 4.42;

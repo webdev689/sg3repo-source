@@ -1,5 +1,7 @@
 // A local metre grid for the road end of a site. Keep the ironwork and growth in the same palette as the Raum field.
 import { cos, iron, sin, tau } from '../field/kit.ts';
+import type { InteriorPart } from './breakable.ts';
+import { furniture, type Fixture } from './interiors.ts';
 import { random } from './land.ts';
 import type { Colour, G, Point } from '../render/g.ts';
 import { FINISH } from '../render/geometry.ts';
@@ -65,8 +67,15 @@ export interface Raw {
 }
 type Six = [u: number, v: number, w: number, width: number, height: number, depth: number];
 
+// Open-country buildings derive their solids directly from this pen. Preserve a fitting's identity and the
+// overhead shelter while doing so, even though the latter is above the normal cut at head height.
+export type SitePen = G & {
+  levelPart?: (centre: Point, size: Point, yaw: number, part: InteriorPart) => void;
+  fitting?: (centre: Point, size: Point, yaw: number, kind: Fixture | 'ceiling') => void;
+};
+
 function kitOn(
-  g: G,
+  g: SitePen,
   { p, mirror, rnd }: Frame,
   angle: number,
   seed: number,
@@ -152,43 +161,84 @@ function kitOn(
     }
   }
 
-  /** A site office: ribbed walls on a plinth, a door with a step, a lamp and a hood over it, a window behind slats, and
-   *  its plant on the roof. */
+  function fitting(
+    u: number,
+    v: number,
+    w: number,
+    width: number,
+    height: number,
+    depth: number,
+    col: Colour,
+    kind: Fixture | 'ceiling',
+  ) {
+    if (g.fitting) g.fitting(p(u, v, w), [width, height, depth], -angle, kind);
+    else box(u, v, w, width, height, depth, col);
+  }
+  function store(u: number, w: number, kind: Fixture) {
+    const [width, height] = furniture[kind];
+    fitting(u, height / 2, w, width, height, 0.8, frame, kind);
+    box(u, height / 2, w + 0.41, width - 0.13, height - 0.14, 0.06, kind === 'safe' ? steel : trim);
+    box(u + width * 0.34, height * 0.57, w + 0.46, 0.095, 0.21, 0.07, coal);
+    for (const y of [0.17, 0.24]) box(u, y, w + 0.446, width * 0.64, 0.03, 0.02, frame);
+  }
+  /** Keep the ribs, hood and louvres clear of the open search aisle. */
   function cabin(u: number, w: number, paint: Colour) {
     mat(u, w, 7.7, 5.7);
-    box(u, 1.54, w, 6.8, 3, 4.7, steel);
-    box(u, 0.58, w, 6.86, 0.94, 4.8, frame);
-    box(u, 3.1, w, 7.46, 0.34, 5.2, coal);
+    box(u, 1.5, w - 2.19, 6.8, 3, 0.32, steel);
+    fitting(u, 3.1, w, 7.46, 0.34, 5.2, coal, 'ceiling');
     box(u, 3.36, w, 7.12, 0.22, 5.1, paint);
-    for (let i = 0; i < 7; i++) {
-      if (Math.abs(i - 1.2) > 1) box(u - 2.94 + i * 0.98, 1.98, w + 2.37, 0.09, 1.86, 0.06, frame);
-      if (i % 2) box(u - 2.94 + i * 0.98, 1.98, w - 2.37, 0.09, 1.86, 0.06, frame);
-    }
+    box(u, 2.74, w + 2.19, 4.4, 0.41, 0.32, frame);
+    box(u, 2.7, w + 2.38, 1.73, 0.13, 0.14, lamp);
+    for (const x of [-1.96, 0, 1.96]) box(u + x, 1.98, w - 2.37, 0.09, 1.86, 0.06, frame);
     box(u, 1.09, w - 2.42, 6.7, 0.08, 0.05, trim);
-    box(u - 1.88, 1.23, w + 2.41, 1.64, 2.46, 0.2, coal);
-    box(u - 1.88, 1.2, w + 2.54, 1.31, 2.27, 0.08, iron[2]!);
-    for (const at of [0.62, 1.3, 1.98]) box(u - 1.88, at, w + 2.585, 1.02, 0.5, 0.03, iron[3]!);
-    box(u - 1.38, 1.24, w + 2.62, 0.07, 0.34, 0.06, trim);
-    box(u - 1.88, 0.09, w + 2.62, 1.5, 0.16, 0.36, trim);
-    box(u - 1.88, 2.65, w + 2.45, 1.44, 0.14, 0.23, lamp);
-    box(u - 1.88, 2.82, w + 2.52, 1.7, 0.07, 0.34, paint);
-    box(u + 1.27, 1.89, w + 2.39, 3.01, 1.17, 0.13, coal);
+    box(u, 2.89, w + 2.52, 4.6, 0.07, 0.4, paint);
+    // Fixed radio bench alongside the search aisle.
+    const bench = u + 2.52;
+    box(bench, 0.47, w - 0.94, 0.96, 0.94, 1.7, frame);
+    box(bench, 0.97, w - 0.94, 1, 0.06, 1.8, trim);
+    box(bench, 1.26, w - 1.48, 0.74, 0.52, 0.35, coal);
+    box(bench, 1.26, w - 1.29, 0.65, 0.38, 0.04, glazed(0x345858));
     for (let i = 0; i < 3; i++) {
-      box(u + 0.39 + 0.88 * i, 1.94, w + 2.47, 0.77, 0.63, 0.08, glazed(i === 1 ? 0x52716e : 0x30464b));
-      box(u + 0.39 + 0.88 * i, 2.16, w + 2.53, 0.77, 0.04, 0.05, trim);
+      const y = 1.34 - i * 0.09;
+      quad(
+        [bench - 0.26, y, w - 1.26],
+        [bench + 0.2 - i * 0.075, y, w - 1.26],
+        [bench + 0.2 - i * 0.075, y + 0.025, w - 1.26],
+        [bench - 0.26, y + 0.025, w - 1.26],
+        signal,
+      );
     }
-    box(u + 1.27, 2.52, w + 2.44, 3.1, 0.07, 0.2, paint);
-    box(u + 1.27, 1.32, w + 2.44, 3.06, 0.08, 0.2, trim);
+    store(u, w - 1.53, seed & 1 ? 'locker' : 'safe');
     for (const side of [-1, 1]) {
+      box(u + side * 3.24, 1.5, w, 0.32, 3, 4.08, steel);
+      // The observation slot has no backing pane. Include its lintel in the ballistic mesh
+      // even though it sits above the field pen's usual cutoff for pedestrian obstacles.
+      const bay = u + side * 2.8,
+        front = w + 2.19;
+      box(bay, 0.52, front, 1.2, 1.04, 0.32, steel);
+      fitting(bay, 2.63, front, 1.2, 0.74, 0.32, steel, 'ceiling');
+      box(bay, 1, front, 1.2, 0.08, 0.48, paint);
+      box(u + side * 2.27, 1.65, front, 0.14, 1.22, 0.32, frame);
       for (const end of [-1, 1]) box(u + side * 3.32, 1.55, w + end * 2.25, 0.32, 3.17, 0.41, frame);
       box(u + side * 3.4, 2.73, w, 0.12, 0.32, 3.96, paint);
       // A louvred vent in each end wall, and the pipe that runs up past it.
       box(u + side * 3.42, 1.7, w - 0.6, 0.08, 0.8, 1.2, coal);
-      for (const at of [1.52, 1.7, 1.88]) box(u + side * 3.47, at, w - 0.6, 0.05, 0.06, 1.1, trim);
+      const grille = u + side * 3.469;
+      for (const at of [1.52, 1.7, 1.88])
+        quad(
+          [grille, at, w - 1.15],
+          [grille, at, w - 0.05],
+          [grille, at + 0.06, w - 0.05],
+          [grille, at + 0.06, w - 1.15],
+          trim,
+        );
       bar([u + side * 3.5, 0.1, w + 1.2], [u + side * 3.5, 2.9, w + 1.2], 0.07, trim, 6);
     }
     box(u + 1.44, 3.73, w, 2.4, 0.53, 1.9, frame);
-    for (let i = 0; i < 5; i++) box(u + 0.6 + 0.4 * i, 4.06, w, 0.22, 0.16, 1.61, trim);
+    for (let i = 0; i < 5; i++) {
+      const x = u + 0.6 + 0.4 * i;
+      quad([x, 4, w - 0.81], [x, 4, w + 0.81], [x + 0.22, 4, w + 0.81], [x + 0.22, 4, w - 0.81], trim);
+    }
     drum(u + 0.94, w + 0.02, 3.98, 4.1, 0.42, coal, 10);
     box(u - 1.7, 3.58, w - 1.1, 0.7, 0.26, 0.7, coal);
     bar([u - 1.7, 3.6, w - 1.1], [u - 1.7, 5.3, w - 1.1], 0.04, trim);
@@ -208,10 +258,36 @@ function kitOn(
       prev = q;
     }
   }
-  return { g, angle, seed, p, mirror, tri, quad, box, bar, drum, skin, stripe, mat, crate, wall, cabin, cable, rnd };
+  return {
+    g,
+    angle,
+    seed,
+    p,
+    mirror,
+    tri,
+    quad,
+    box,
+    bar,
+    drum,
+    skin,
+    stripe,
+    mat,
+    crate,
+    wall,
+    cabin,
+    fitting,
+    store,
+    cable,
+    rnd,
+  };
 }
 
 export type SiteKit = ReturnType<typeof kitOn>;
+
+/** Filter this kit in its own frame. Reinstate its helpers too, retaining any prior cut or collapse transform. */
+export function filterKit(kit: SiteKit, filter: (raw: Raw) => Raw) {
+  return kitOn(kit.g, kit, kit.angle, kit.seed, () => filter(kit));
+}
 
 /** Whatever is drawn through this has the lattice's own finish: clear at its edges, with a light inside. */
 export function lattice(g: Pick<G, 'quad' | 'tri' | 'rod'>): Pick<G, 'quad' | 'tri' | 'rod'> {

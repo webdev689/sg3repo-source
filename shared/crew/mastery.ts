@@ -1,6 +1,7 @@
 // How well a commander knows each weapon model of their foundry, and what a mission teaches the guns their squad
 // carried. A copy keeps its own level and is lost with it; mastery stays, and speeds up every copy after.
 import { gunLevels, gunXp } from './marketWeapon.ts';
+import type { ReturnedPack } from './recovery.ts';
 import type { Roster } from './recruitRoster.ts';
 import type { Sent } from './sortie.ts';
 
@@ -46,8 +47,10 @@ export function trainSquad(
   crew: Roster,
   earned: number,
   went: readonly Pick<Sent, 'id' | 'gun'>[] = crew.squad.map((id) => ({ id })),
+  cargo?: readonly ReturnedPack[],
 ): void {
-  const carried = went.flatMap(({ id, gun: named }) => {
+  const carried = went.flatMap(({ id, gun }) => {
+    const named = gun ?? cargo?.find((pack) => pack.id === id)?.equipped;
     const weapon = named ?? crew.soldiers.find((person) => person.id === id)?.weapon;
     // A loan taken back meanwhile holds nothing, and the gun they carried still says it was lent to them.
     return crew.guns.find((gun) => gun.id === weapon || (!named && gun['loanTo'] === id)) ?? [];
@@ -57,9 +60,8 @@ export function trainSquad(
     const { level, xp: had } = gun;
     if (typeof level !== 'number' || typeof had !== 'number') continue;
     const gain = Math.floor((earned * (10 + masteryOf(crew, gun['type'] as number).level)) / 10);
-    const total = (level - 1) * gunXp + had + gain;
-    gun['level'] = Math.min(gunLevels, Math.floor(total / gunXp) + 1);
-    gun['xp'] = gun['level'] === gunLevels ? 0 : total % gunXp;
+    // Earnings fill the bar and bank any excess. Only the crew desk can spend parts and advance a level.
+    gun['xp'] = Math.min((gunLevels - level) * gunXp, had + gain);
   }
   for (const variant of models) {
     const key = keyOf(crew, variant);

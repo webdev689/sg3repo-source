@@ -28,6 +28,13 @@ export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: s
     'Drain enemy reinforcements or hold every post for 20 seconds. Then extract.',
   ],
 };
+const dispatch: Readonly<Record<NonNullable<BriefMap['field']>['region'], string>> = {
+  held: 'The line holds. Secure outposts for cover at extraction.',
+  contested: 'Patrols contest the flanks. Hold an outpost for help at extraction.',
+  lost: 'The line has broken. Look for stranded vehicles.',
+  overrun: 'The Lattice has overrun the area. Recover armor before moving out.',
+  axis: 'The Axis is overhead. Expect heavy resistance and check for a stranded Mastiff.',
+};
 const held: Readonly<Record<CampSize, string>> = {
   job: 'Job guards',
   post: 'Guard post',
@@ -214,6 +221,7 @@ export function ordersPanel(
   });
   return `${war?.front ? frontPanel(war.front) : ''}<div class="brKinds" role="group" aria-label="Mission">${missions.join('')}</div>
  <p>${words}</p>
+ ${map?.field ? `<p class="brNote"><strong>${text(map.field.ours)} garrison</strong> · ${dispatch[map.field.region]}</p>` : ''}
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
  <dl${map ? '' : ' data-wait'}>${map ? facts(map, war) : ''}</dl>

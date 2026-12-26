@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { packSize } from '../../../shared/crew/cargo.ts';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
 import { utilities } from '../../../shared/crew/supplies.ts';
@@ -55,7 +56,14 @@ test('a crew goes down as who they are, with what their guns have earned', () =>
   const sturdy = openingRecruit('Mercer', { seed: 5, points: 0, kills: 0 });
   Object.assign(sturdy, { handling: '', skill: '', habit: '', conditioning: 'C1', bionics: ['left arm'] });
   const lead = { record: starfarerRecord(sturdy, 'Mercer')!, gun: { ...first.gun, perks: ['Momentum'] } };
-  const { run } = flight('?operation=hold&seed=7031', undefined, [lead, second]).land(OPTIONS);
+  const { width, height } = packSize(lead.record);
+  const pack = {
+    width,
+    height,
+    items: [{ id: 'i1', kind: 'medkit' as const, tier: 1, count: 2, locked: true, x: 0, y: 0 }],
+  };
+  const { run } = flight('?operation=hold&seed=7031', undefined, [{ ...lead, pack }, second]).land(OPTIONS);
+  assert.deepEqual(run.hold!.cargo!.pack, pack);
   assert.deepEqual([run.p.hp, run.soldier?.maxHp, run.soldier?.bionicArm], [110, 110, true]);
   assert.deepEqual(run.armory?.perks, ['Momentum']);
   assert.equal(run.squad!.mates.length, 1);
@@ -126,6 +134,14 @@ test('a mission a room ran says at its end what it paid: by its work, and for wh
     { ...lying, kind: 'shards', count: 10, taken: 90 },
     { ...lying, kind: 'weapon', count: 1, taken: 99 },
   ] as const;
+  const contents = ['alloy', 'shards', 'weapon', 'credits'].map((kind, i) => ({
+    id: 'field-' + i,
+    kind: kind as 'alloy' | 'shards' | 'weapon' | 'credits',
+    x: i,
+    y: 0,
+    tier: 0,
+    count: [2, 10, 1, 15][i]!,
+  }));
   const squad = { ...run.squad!, me: 0, out: true, mates: [] };
   const paid = (
     outcome: 'out' | 'left' | 'down',
@@ -133,7 +149,7 @@ test('a mission a room ran says at its end what it paid: by its work, and for wh
     whose: typeof company | null = company,
     out = true,
   ) => {
-    const sortie = { ...run.sortie!, outcome, finds, credits: 15, exit: { ...run.sortie!.exit, phase } };
+    const sortie = { ...run.sortie!, outcome, finds, returned: [contents], exit: { ...run.sortie!.exit, phase } };
     const menu = menuOf(
       {} as Kit,
       'defeat',
@@ -144,8 +160,8 @@ test('a mission a room ran says at its end what it paid: by its work, and for wh
     return menu.kind === 'outcome' ? menu.paid : assert.fail(menu.kind);
   };
   assert.deepEqual(paid('out', 'gone'), { credits: 155, alloy: 2, shards: 10, weapon: 1 });
-  assert.deepEqual(paid('left', 'gone'), { credits: 35, alloy: 0, shards: 10, weapon: 0 });
-  assert.deepEqual(paid('down', 'locked'), { credits: 0, alloy: 0, shards: 10, weapon: 0 });
+  assert.deepEqual(paid('left', 'gone'), { credits: 35, alloy: 0, shards: 0, weapon: 0 });
+  assert.deepEqual(paid('down', 'locked'), { credits: 0, alloy: 0, shards: 0, weapon: 0 });
   assert.equal(paid('out', 'gone', company, false)?.weapon, 0, 'nobody of theirs brought it out');
   assert.equal(paid('out', 'gone', null), undefined, 'one the page plays by itself pays nothing');
   const fought = flight('?operation=conquest&at=calyx/battle-reef&level=2').land(OPTIONS).run,
@@ -153,6 +169,7 @@ test('a mission a room ran says at its end what it paid: by its work, and for wh
       ...fought.conquest!,
       outcome: 'out' as const,
       finds,
+      returned: [contents.slice(0, 3)],
       exit: { ...fought.conquest!.exit, phase: 'gone' },
     };
   const over = { ...fought, company, squad, conquest } as typeof fought;
@@ -245,4 +262,71 @@ test('the player who goes on as another in Last Stand is that soldier from then 
   const { run } = mission.tick({ acts: [{ take: stands.slot }] })!;
   assert.equal(run.squad!.me, stands.slot);
   assert.equal(fieldIdentity(run.profile).soldier, squad[stands.slot]!.record);
+});
+
+test('a generated cache opens on the page, moves once in the room and stays changed on replay', async () => {
+  const { companyFrom } = await import('../rules/company.ts');
+  const { holdGround, holdRegion } = await import('../mission/operations/holdGround.ts');
+  const { firsts } = await import('../mission/operations/provinces.ts');
+  const { openCompanyDoor } = await import('../../../shared/rooms/companyDoor.ts');
+  const { flightCargo } = await import('../../../shared/crew/flightCargo.ts');
+  const { cargoCommand } = await import('../../../shared/fieldCargo.ts');
+  const { ROOM_WASM } = await import('../../../shared/rooms/roomWasmForTests.ts');
+  const seed = 96;
+  const { land, orders, hold, samples } = holdGround(holdRegion(firsts[0]!, seed), 1);
+  // Change only the fixture's landing, to the actual search point of the first furnished source.
+  const spot = hold.containers.find((one) => one.storey === 0 && samples.room[samples.near(one)] === 2);
+  assert.ok(spot);
+  const bytes = new DataView(orders.buffer, orders.byteOffset, orders.byteLength);
+  bytes.setInt32(16, Math.round(spot.x * 1000), true);
+  bytes.setInt32(20, Math.round(spot.z * 1000), true);
+  const cargo = flightCargo([{ person: squad[0]!.record, seat: 0, faction: 'Dorset' }], seed, 1);
+  const saved = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Dorset' };
+  const manifest = JSON.stringify({ commanders: [{ saved, options: OPTIONS }], mates: [], cargo });
+  const room = openCompanyDoor(ROOM_WASM, { land, orders }, manifest, seed)!;
+  assert.ok(room);
+  const page = companyFrom(MODULE);
+  page.join({ land, orders }, manifest, seed, 0);
+  page.joined(0);
+  function play(input: MissionInput = {}) {
+    room.tick();
+    const news = room.news();
+    if (news.length) assert.ok(page.hear(news));
+    const message = page.tick(input);
+    if (message.length) assert.equal(room.hear(0, message), 0);
+  }
+  for (let i = 0; i < 35; i++) play({ interact: true });
+  const open = page.state()!.hold!;
+  assert.equal(open.finds[open.cargo!.index!]!.container, spot.container);
+  assert.equal(open.finds[open.cargo!.index!]!.solid, spot.solid);
+  const gunFinds = open.finds.filter((find) => find.kind === 'weapon');
+  assert.deepEqual(
+    gunFinds.map((gun) => gun.item?.weapon),
+    cargo.weapons.map((gun) => gun.weapon),
+  );
+  const state = open.cargo!;
+  const first = state.source!.items[0]!;
+  const word = cargoCommand(state, {
+    action: 'move',
+    item: first.id,
+    from: 'source',
+    to: 'pack',
+    x: 0,
+    y: 0,
+    turned: false,
+  })!;
+  play({ acts: [{ cargo: word }, { cargo: word }] });
+  for (let i = 0; i < 8; i++) play();
+  const inventory = page.state()!.hold!.cargo!;
+  assert.equal(inventory.pack.items.length, 1);
+  assert.equal(inventory.pack.items[0]!.id, first.id);
+  assert.equal(inventory.source!.items.length, state.source!.items.length - 1);
+  const result = JSON.parse(room.result()) as { cargo: { items: unknown[] }[] };
+  assert.deepEqual(result.cargo[0]!.items, inventory.pack.items);
+  const again = companyFrom(MODULE);
+  again.join({ land, orders }, manifest, seed, 0);
+  again.joined(room.received(0));
+  assert.ok(again.hear(room.piece(1)!));
+  for (let i = 0; i < 8; i++) again.tick({});
+  assert.deepEqual(again.state()!.hold!.cargo, inventory);
 });

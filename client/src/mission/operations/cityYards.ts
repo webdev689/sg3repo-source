@@ -2,10 +2,13 @@
 // frame a crane never finished, and the parking decks.
 import { cos, sin, tau } from '../field/kit.ts';
 import { storey, type Building } from './cityPlan.ts';
-import { char, type Colony } from './colony.ts';
+import { dispatch, turbineDepth } from './interiors.ts';
+import { dispatchFloors } from './storeys.ts';
+import { drawFloors } from './roomArt.ts';
+import { char, colony, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
 import { hash, walls, type Level, type Look } from './facades.ts';
-import { bone, coal, frame, lamp, orange, rust, steel, trim, yellow, glazed } from './siteKit.ts';
+import { insetKit, bone, coal, frame, lamp, orange, rust, steel, trim, yellow, glazed } from './siteKit.ts';
 
 export const concrete = 0x85867d;
 
@@ -76,9 +79,16 @@ export function yard(c: Colony, b: Building, level: Level) {
       container(c, x, 6.8, t, true, b.seed + 5, level);
       for (const s of [-1, 1]) stripe(x + s * 1.7, h + 0.4, z1 + 4.6, 0.9);
     }
-    box(-hw + 6, 2, hd - 4.4, 9, 4, 5.4, c.paint);
-    box(-hw + 6, 4.2, hd - 4.4, 9.6, 0.4, 6, frame);
-    if (level < 2) box(-hw + 6, 2.4, hd - 1.6, 6.4, 1.3, 0.16, lamp);
+    const office = dispatch(b)!;
+    if (level < 2)
+      drawFloors(
+        colony(insetKit(c, office.x, 0, 0, b.seed), c.terrain),
+        dispatchFloors(office.room),
+        true,
+        level ? 20 : undefined,
+      );
+    else box(office.x, 2, office.room.z, 9, 4, 5.4, c.paint);
+    box(office.x, 4.2, office.room.z, 9.6, 0.4, 6, frame);
   }
   if (level < 2) for (const s of [-1, 1]) light(s * (hw - 1.2), hd - 1.4, 11, s < 0);
   if (level === 0) for (let i = 0; i < 6; i++) box(-hw + 2 + (i * (b.w - 4)) / 6, 0.225, hd - 5, 0.18, 0.02, 7, yellow);
@@ -144,7 +154,7 @@ export function works(c: Colony, b: Building, level: Level) {
   }
   // The turbine hall runs across the front with two flues at its end.
   const w = b.w - 6,
-    d = Math.min(19, b.d - 2 * r - 8),
+    d = turbineDepth(b),
     z = hd - d / 2 - 2;
   box(0, 7.5, z, w, 15, d, tone(wallTint, 0x47514f, 0.4));
   box(0, 15.2, z, w + 0.8, 0.7, d + 0.8, paint);
@@ -193,7 +203,7 @@ export function works(c: Colony, b: Building, level: Level) {
   c.caseLine(-hw + 5, hd - 1.4, 5);
 }
 
-export function site(c: Colony, b: Building, level: Level, look: Look) {
+export function site(c: Colony, b: Building, level: Level, look: Look, inside = false) {
   const { box, bar } = c;
   const hw = b.w / 2 - 1.4,
     hd = b.d / 2 - 1.4,
@@ -204,7 +214,8 @@ export function site(c: Colony, b: Building, level: Level, look: Look) {
   for (let j = 0; j < floors; j++) {
     const y = j * storey,
       part = j === floors - 1 ? 0.55 : 1;
-    box(-hw * (1 - part), y + storey - 0.16, 0, 2 * hw * part, 0.34, 2 * hd, tone(concrete, 0x5d5a52, 0.3));
+    if (!inside)
+      box(-hw * (1 - part), y + storey - 0.16, 0, 2 * hw * part, 0.34, 2 * hd, tone(concrete, 0x5d5a52, 0.3));
     for (let i = 0; i <= nx; i++)
       for (let k = 0; k <= nz; k++) {
         const x = -hw + 0.4 + ((2 * hw - 0.8) * i) / nx,
@@ -228,7 +239,7 @@ export function site(c: Colony, b: Building, level: Level, look: Look) {
       }
   }
   const top = floors * storey;
-  box(0, top / 2 + 3.6, -hd * 0.2, 6, top + 7.2, 6, concrete);
+  box(hw - 1.42, top / 2 + 3.5, hd - 1.42, 2.8, top + 7, 2.8, concrete);
   // The crane: mast, jib, counterweight and a load that was never set down.
   const x = hw + 0.2,
     z = -hd - 0.2,
@@ -269,12 +280,14 @@ export function site(c: Colony, b: Building, level: Level, look: Look) {
   bar([x + ux * 24, h + 2.4, z + uz * 24], [x + ux * 24, h - 9, z + uz * 24], 0.07, coal, 3);
   box(x + ux * 24, h - 9.6, z + uz * 24, 5.6, 0.5, 1.4, rust, a + 0.4);
   if (level) return;
-  for (let i = 0; i < Math.floor(b.w / 3); i++)
-    box(-b.w / 2 + 1.5 + i * 3, 1.2, b.d / 2 - 0.2, 2.9, 2.2, 0.12, i % 4 === 1 ? c.accent : 0x7e837a);
-  c.caseLine(-hw + 2, hd - 2, 3);
+  for (let i = 0; i < Math.floor(b.w / 3); i++) {
+    const at = -b.w / 2 + 1.5 + i * 3;
+    if (Math.abs(at) > 4) box(at, 1.2, b.d / 2 - 0.2, 2.9, 2.2, 0.12, i % 4 === 1 ? c.accent : 0x7e837a);
+  }
+  if (hw > 12) c.caseLine(-hw + 2, hd - 2, 3);
 }
 
-export function deck(c: Colony, b: Building, level: Level) {
+export function deck(c: Colony, b: Building, level: Level, _look: Look, inside = false) {
   const { box, bar, accent, paint } = c;
   const hw = b.w / 2,
     hd = b.d / 2,
@@ -282,8 +295,8 @@ export function deck(c: Colony, b: Building, level: Level) {
     h = 3.1;
   for (let j = 0; j <= n; j++) {
     const y = j * h;
-    if (j) box(0, y, 0, b.w, 0.36, b.d, concrete);
-    if (j && level < 2)
+    if (j && !inside) box(0, y - 0.12, 0, b.w, 0.24, b.d, concrete);
+    if (j && level < 2 && !inside)
       for (const s of [-1, 1]) {
         box(0, y + 0.62, s * (hd - 0.12), b.w, 0.86, 0.22, j % 2 ? paint : concrete);
         box(s * (hw - 0.12), y + 0.62, 0, 0.22, 0.86, b.d, j % 2 ? paint : concrete);
@@ -291,17 +304,21 @@ export function deck(c: Colony, b: Building, level: Level) {
     if (j === n || level === 2) continue;
     const m = Math.max(2, Math.round(hw / 3.4));
     for (let i = 0; i <= m; i++)
-      for (const s of [-1, 0, 1])
-        box(-hw + 0.5 + ((b.w - 1) * i) / m, y + h / 2, s * (hd - 0.6), 0.55, h, 0.55, concrete);
-    if (j < n - 1 || level) bar([-hw * 0.6, y + 0.2, hd * 0.5], [hw * 0.6, y + h, hd * 0.5], 0.3, concrete, 4);
+      for (const s of [-1, 0, 1]) {
+        const x = -hw + 0.5 + ((b.w - 1) * i) / m;
+        if (inside && Math.abs(x) < 6) continue;
+        box(x, y + h / 2, s * (hd - 0.6), 0.55, h, 0.55, concrete);
+      }
+    if (!inside && (j < n - 1 || level))
+      bar([-hw * 0.6, y + 0.2, hd * 0.5], [hw * 0.6, y + h, hd * 0.5], 0.3, concrete, 4);
   }
   if (level === 2) box(0, (n * h) / 2, 0, b.w - 2, n * h - 0.4, b.d - 2, 0x32383a);
-  box(-hw + 2.2, (n * h + 3) / 2, -hd + 2.2, 4, n * h + 3, 4, paint);
-  box(-hw + 2.2, n * h + 3.1, -hd + 2.2, 4.4, 0.3, 4.4, frame);
+  box(hw - 2.2, (n * h + 3) / 2, hd - 2.2, 4, n * h + 3, 4, paint);
+  box(hw - 2.2, n * h + 3.1, hd - 2.2, 4.4, 0.3, 4.4, frame);
   if (level < 2) {
-    box(-hw + 2.2, n * h - 0.2, -hd + 0.14, 2.6, 2.6, 0.12, accent);
-    box(-hw + 2, n * h - 0.2, -hd + 0.06, 0.5, 1.9, 0.12, bone);
-    box(-hw + 2.7, n * h + 0.3, -hd + 0.06, 1, 0.9, 0.12, bone);
+    box(hw - 2.2, n * h - 0.2, hd - 0.14, 2.6, 2.6, 0.12, accent);
+    box(hw - 2, n * h - 0.2, hd - 0.06, 0.5, 1.9, 0.12, bone);
+    box(hw - 2.7, n * h + 0.3, hd - 0.06, 1, 0.9, 0.12, bone);
   }
   if (level) return;
   for (let j = 0; j <= n; j++)
@@ -310,6 +327,7 @@ export function deck(c: Colony, b: Building, level: Level) {
       const x = -hw + 3 + i * 3.2,
         y = j * h + 0.2,
         col = [0x7b8583, 0x9c5a3c, 0x3f5b63, 0x5b5f52][Math.floor(hash(b.seed, 20, i, j) * 4)]!;
+      if (Math.abs(x) < 6.5 || x > hw - 5.3) continue;
       box(x, y + 0.62, hd - 3.4, 1.8, 0.72, 4.3, col);
       box(x, y + 1.2, hd - 3.6, 1.56, 0.56, 2.2, 0x26363a);
       box(x, y + 0.24, hd - 3.4, 1.9, 0.44, 3.6, char);

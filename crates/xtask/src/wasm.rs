@@ -12,9 +12,10 @@ use std::process::Command;
 /// steps each player's run. Built for size, both hold the missions', some 55 KB of them, a Company's on one, some
 /// 80 KB, the vehicles', some 110 KB, what is called down from orbit, some 65 KB, what a mission finds and pays, some
 /// 10 KB, a fight for command posts, some 95 KB, enemies who climb with a tool to mend with, some 25 KB, and a squad
-/// that rides along, some 15 KB. Built for speed, as they are, each is some 280 KB more. With mobile crews,
-/// crossing patrols and observer strikes, keep about 10 KB above each measured release module.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_364_000), ("mission-wasm", "mission", 1_376_000)];
+/// that rides along, some 15 KB. Built for speed, as they are, each is some 280 KB more. Field packs, searches,
+/// the inventory input stream and settlement records add about 25 KB to each. Sloped collision, multi-floor navigation
+/// and searches add 50 KB, room patrols and nests another 20 KB, and the garrison, vehicles and Bulwark about 35 KB.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_550_000), ("mission-wasm", "mission", 1_570_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 
