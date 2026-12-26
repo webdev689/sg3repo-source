@@ -61,7 +61,7 @@ module.exports = {
   tips: { Basic: 0.92, Silencer: 1.436, 'Muzzle brake': 1.251 },
   mounts: {
     rail: [0, 0.015, 0],
-    scopeRail: [0, 0, 0],
+    scopeRail: [0, 0, 0.03],
     under: [0, -0.045, 0.01],
     laser: [-0.001, 0.005, 0.126],
     well: [0, 0, 0],

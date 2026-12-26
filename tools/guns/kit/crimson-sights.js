@@ -134,7 +134,7 @@ function coating({ G, K, S }, { LENS, TRIM, STEEL }) {
     if (K[i] === TRIM) S[i] = Math.max(4, S[i]);
     if (K[i] !== LENS) continue;
     const [x, y] = G[i],
-      u = (x - (y - 0.114) * 0.61) / 0.026;
+      u = (x - (y - 0.0939) * 0.61) / 0.0182;
     K[i] = u < -0.72 || u > 0.58 ? TRIM : STEEL;
     S[i] = u < -0.94 ? 2 : u < -0.84 ? 6 : u < -0.72 ? 4 : u > 0.98 ? 2 : u > 0.58 ? 3 : u < -0.46 ? 3 : 1;
   }
@@ -189,6 +189,6 @@ const scope = {
   file: scopeFile,
   seat: 'scopeRail',
   ready: coating,
-  aim: { file: scopeFile, eye: [0, 0.114, -0.188], ink: ruby },
+  aim: { file: scopeFile, eye: [0, 0.0939, -0.1326], ink: ruby },
 };
 module.exports = { common, sniper: Object.freeze({ ...common, scope }) };
