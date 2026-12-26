@@ -214,7 +214,8 @@ personal fire and their own support strikes. Service points follow the existing 
   the next tenth of a second. An amber lightning bolt beside LOW means the soldier lacks
   stamina for the jump and boost, or for the boost alone in midair (`scene/boostGauge.ts`).
 - **The armed soldier seen from outside** is how other players see an armed player
-  ([[The Armed Soldier Stays, for Other Players to See]]). Nothing draws it yet: no mission holds a second player.
+  ([[The Armed Soldier Stays, for Other Players to See]]): a mission draws each of the squad with it
+  (`scene/squadWorld.ts`, [[The Shared Mission]]).
   It uses the eight facings from [[The Armory and the Honorblade]] and HipFire 1.84.0.
   Ready, hip and shoulder fire, sprint and reload retain the authored weapon, hands, exposure times and muzzle
   coordinates. The room determines the shot. The player's head, skin and outfit
@@ -356,7 +357,7 @@ personal fire and their own support strikes. Service points follow the existing 
   landmarks, the squad's marks and the growth are `mission/wreck/walk.ts` and the files it names ([[First Contact]]).
 - **The crew** (`mission/crew/`): the comms portrait, the figure and the officer's close-up, painted on 2D canvases in
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
-- **The score** plays the owner's 66 takes of the v3 mix
+- **The score** plays the takes of the owner's v3 mix where a sound has no Freesound pick
   ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
   [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on the page's
   shared audio context, from `audio-v3/index` (`client/src/page/audioBank.ts`). The first gesture wakes the mixer.
@@ -374,11 +375,11 @@ personal fire and their own support strikes. Service points follow the existing 
   the bar of the music before it.
   The flight over Raum is the owner's pick of ChatGPT's change
   ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]):
-  its room is the studio's 25.6-second outdoor recording, through a 620 Hz low-pass filter that takes out its
-  steady hiss, and falls back to the v3 wind while the studio's fails, retrying on the next press. Its music is
-  quieter. The camera's escort, convoy, firefight and hull arcs are heard as it passes them, on the Ambience slider,
-  and stop at the cut to the wreck: the game sends their positions through `game/surveyTrack.ts`, and
-  `page/surveySound.ts` plays them under the shared voice limit.
+  its room is the open air the owner picked on Freesound, at the level and the 25.6-second loop of the studio's outdoor
+  recording it takes the place of, through a 620 Hz low-pass filter. It falls back to the v3 wind while the pick fails,
+  retrying on the next press. Its music is quieter. The camera's escort, convoy, firefight and hull arcs are heard as it
+  passes them, on the Ambience slider, and stop at the cut to the wreck: the game sends their positions through
+  `game/surveyTrack.ts`, and `page/surveySound.ts` plays them under the shared voice limit.
   Each sound's recording, level, timing and what stops it, each piece of music's and each room's are one line of
   `platform/sounds.json` ([[Using the Sound Board]]).
   One ceiling limits the mix

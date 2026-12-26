@@ -17,7 +17,7 @@ game had to answer. Each answer below is Claude's, and the owner's to change:
 | A soldier | Burns as a Husk does, and is splashed by a grenade as by a frag |
 | Fire on the player | It sets them alight whichever ordnance lit it. The Tactical Beam's own touch burns and does not |
 | Lattice growth | Fire does not burn it away. No mission's ground has any |
-| Squadmates | Nobody else is on a mission yet. The one who fired is hurt |
+| Squadmates | A grenade or a fire hurts every commander on the mission, the one who fired too. Squadmates nobody plays are spared |
 | The Ordnance Pack and the Boost Pack | Worn together, and both work. The soldier's back shows the Ordnance Pack |
 | What a refill gives the Gatling | It comes with two spare magazines on a mission, and a refill fills both |
 | The new keys | T refills and V changes the fuse. On a pad they are D-pad down and right, and on a phone Fill and Fuse |
@@ -29,9 +29,7 @@ Two more are only the owner's to say:
 - **What the pages and Helldivers disagree on**: the Flamethrower's 8 seconds of fuel to their 18.6, and the Lobber's 6
   rounds to their 10 ([[Ordnance Takes Its Numbers From Helldivers 2]]). The game has the pages'.
 
-Still to be measured: what they cost to draw on a real phone, with `?perf` ([[Performance]]). Nothing draws the soldier
-the others see until a mission holds a second player ([[The Armed Soldier Stays, for Other Players to See]]): the jet's
-bend from outside waits for that too.
+Still to be measured: what they cost to draw on a real phone, with `?perf` ([[Performance]]).
 
 Links: [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
 [[The Lobber Is an Ordnance Weapon, in Full Detail]], [[Only the Ordnance Pack Refills Ordnance Weapons]]
