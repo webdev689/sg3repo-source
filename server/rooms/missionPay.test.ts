@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { realClock } from '../../shared/rooms/clock.ts';
+import type { Fought } from '../accounts/ballots.ts';
 import { sortieOf } from '../../shared/crew/sortie.ts';
 import type { Planned } from '../../shared/rooms/rally.ts';
-import { payOf, type Result } from './missionPay.ts';
+import { countFor, payOf, type Result } from './missionPay.ts';
 
 const planned: Planned = {
   at: 'kestrel/high-kite',
@@ -105,4 +107,39 @@ test('each commander is told what became of everyone, their own by the ids their
   assert.deepEqual({ id, at }, done);
   assert.deepEqual([place, objective, primary, credits], ['High Kite, Kestrel', 'Operation', true, 140]);
   assert.equal(pay({ ended: false }).sortie.primary, false, 'a mission everyone left is none they won');
+});
+
+test('missing or malformed relay evidence cannot award a mark or count a missed run', async () => {
+  const fleet = {
+    hour: 10,
+    job: 'raid',
+    faction: 'Jovian',
+    region: planned.at,
+    front: 8,
+    ends: 16,
+    ours: 0,
+    theirs: 0,
+  } as const;
+  const sides = { ours: 'Jovian', theirs: 'Crimson', attacks: true, garrison: null, fleet } as const;
+  const mission = { ...planned, kind: 'conquest', cause: { front: 8, sides } } as const;
+  const start = { planned: mission, number: 1, seed: 1, manifest: '{}', ground: '', soldiers: [], names: [] };
+  const reports: Fought[] = [];
+  const count = (flight: Fought) => {
+    reports.push(flight);
+    return Promise.resolve({ moved: 0.1, bar: 0.6 });
+  };
+  for (const flags of [undefined, -1, 4.5, 36, 0, 4]) {
+    const receipt = await countFor(
+      { count },
+      (millis, fire) => realClock.after(millis, fire),
+      start,
+      { id: String(flags), pledges: ['Jovian'], voters: [] },
+      { ...result, ...(flags !== undefined && { heldPosts: flags }) },
+    );
+    assert.equal(receipt?.moved, 0.1);
+  }
+  assert.deepEqual(
+    reports.map(({ fleet }) => fleet),
+    [undefined, undefined, undefined, undefined, { hour: 10, secured: false }, { hour: 10, secured: true }],
+  );
 });

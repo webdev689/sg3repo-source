@@ -6,6 +6,7 @@ import type { Extraction, Sortie } from '../../shared/crew/sortie.ts';
 import { creditsFor } from '../../shared/missionPay.ts';
 import type { Clock } from '../../shared/rooms/clock.ts';
 import type { Fought, Voter } from '../accounts/ballots.ts';
+import { accountReply } from './missionOrders.ts';
 import type { Counted } from '../accounts/war.ts';
 import { type Planned, RELAY_POST, siteAt, type Start, type Told } from '../../shared/rooms/rally.ts';
 
@@ -109,14 +110,19 @@ export async function countFor(
   if (!cause) return;
   // Only the room's frozen order and the rules' final flags count, even after a reconnect or a later watch.
   const fleet = cause.sides?.fleet;
-  const secured = !!((result.heldPosts ?? 0) & (1 << RELAY_POST));
+  // Five flags, A through E. A legacy result without the mask provides no evidence either way.
+  const flags = result.heldPosts;
+  const relay =
+    fleet && flags !== undefined && Number.isSafeInteger(flags) && flags >= 0 && flags <= 0b11111
+      ? { hour: fleet.hour, secured: !!(flags & (1 << RELAY_POST)) }
+      : undefined;
   const fought = {
     ...{ id, region: at, opened: cause.front, level, out: result.won, pledges, voters },
-    ...(fleet && { fleet: { hour: fleet.hour, secured } }),
+    ...(relay && { fleet: relay }),
   };
   for (const again of [...COUNTED_AGAIN, null])
     try {
-      const { moved, bar, settled, delivery, fleet: credit } = await parts.count(fought);
+      const { moved, bar, settled, delivery, fleet: credit } = await accountReply(() => parts.count(fought), after);
       return { number, at, moved, bar, settled, ...(delivery && { delivery }), ...(credit && { fleet: credit }) };
     } catch (error) {
       console.error('A mission was not counted for the war:', error);

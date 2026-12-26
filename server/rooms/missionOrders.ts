@@ -4,19 +4,45 @@ import { type Clock, realClock } from '../../shared/rooms/clock.ts';
 import type { War } from '../../shared/war/war.ts';
 
 const DEADLINE_MS = 3000;
+type Snapshot = War & { readonly version?: number };
 type Clearance = 'waiting' | 'ready' | 'failed';
 type Pending = { state: Clearance };
+/** Read current membership with the war, applying the result only if the request is still live. */
+type Roster = () => Promise<() => void>;
+
+/** A service call that never settles must go through the same recovery path as a rejection.
+ *  A late reply cannot publish state after the caller has moved on. */
+export async function accountReply<T>(
+  ask: () => Promise<T>,
+  after: Clock['after'] = (millis, fire) => realClock.after(millis, fire),
+  deadline = 5000,
+): Promise<T> {
+  let stop: (() => void) | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    stop = after(deadline, () => reject(new Error('Mission service timed out')));
+  });
+  try {
+    return await Promise.race([ask(), timeout]);
+  } finally {
+    stop?.();
+  }
+}
 
 export class MissionOrders {
-  private readonly read: () => Promise<War>;
+  private readonly read: () => Promise<Snapshot>;
   private readonly after: Clock['after'];
-  private latest: War | null = null;
+  private readonly roster: Roster | undefined;
+  private latest: Snapshot | null = null;
   private asked = 0;
   private accepted = 0;
   private pending: Pending | undefined;
 
-  constructor(read: () => Promise<War>, after: Clock['after'] = (millis, fire) => realClock.after(millis, fire)) {
-    [this.read, this.after] = [read, after];
+  constructor(
+    read: () => Promise<Snapshot>,
+    after: Clock['after'] = (millis, fire) => realClock.after(millis, fire),
+    roster?: Roster,
+  ) {
+    [this.read, this.after, this.roster] = [read, after, roster];
   }
 
   get war() {
@@ -31,17 +57,30 @@ export class MissionOrders {
 
   private async update(request?: Pending) {
     const serial = ++this.asked;
-    let stop: (() => void) | undefined;
-    const timeout = new Promise<never>((_resolve, reject) => {
-      stop = this.after(DEADLINE_MS, () => reject(new Error('War report timed out')));
-    });
-    try {
-      const war = await Promise.race([this.read(), timeout]);
-      if (request && request !== this.pending) return;
-      if (serial > this.accepted) [this.accepted, this.latest] = [serial, war];
-    } finally {
-      stop?.();
+    const [war, publish] = await accountReply(
+      () => Promise.all([this.read(), request && this.roster?.()]),
+      this.after,
+      DEADLINE_MS,
+    );
+    if (request && request !== this.pending) return;
+    const version = war?.version,
+      previous = this.latest?.version;
+    // A poll sent later can reach the database first. Prefer its commit order where both workers
+    // supply versions. Older workers can still bring the map into the next campaign hour.
+    if (serial > this.accepted || (version !== undefined && previous !== undefined && version > previous)) {
+      if (
+        !Number.isSafeInteger(war?.hour) ||
+        !Array.isArray(war.fronts) ||
+        !war.held ||
+        (this.latest && this.latest.hour > war.hour) ||
+        (version !== undefined && (!Number.isSafeInteger(version) || version < 0)) ||
+        (previous !== undefined && (version === undefined ? this.latest?.hour === war.hour : version < previous))
+      )
+        throw new Error('Outdated or incomplete war report');
+      this.accepted = Math.max(serial, this.accepted);
+      this.latest = war;
     }
+    publish?.();
   }
 
   /** The host keeps ticking. Only one check runs for a countdown, including one retry for a short outage. */

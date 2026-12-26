@@ -5,7 +5,8 @@ import { accounts } from '../../server/accounts/accountsForTests.ts';
 import type { Fought } from '../../server/accounts/ballots.ts';
 import { HOUR } from '../../server/accounts/limits.ts';
 import { count, theWar } from '../../server/accounts/war.ts';
-import { FILES, pads } from '../../server/rooms/missionForTests.ts';
+import { FILES, idsOf, pads } from '../../server/rooms/missionForTests.ts';
+import { crewOf } from '../../shared/crew/crewForTests.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
 import { RELAY_POST } from '../../shared/rooms/rally.ts';
 import { CONTROL, WATCH } from '../../shared/war/fleet.ts';
@@ -96,4 +97,39 @@ test('a later contest at the same front does not inherit an earlier relay victor
   assert.equal(ada.rally!.told?.fleet?.status, 'expired');
   assert.equal((await read()).orbits![0]!.raid, 0);
   assert.ok(ada.rally!.told?.moved);
+});
+
+test('two commanders and two crew mates earn a single extraction mark while votes stay with surviving human seats', async () => {
+  const saved = combat(1);
+  const { read, report } = await ledger(saved);
+  const crews = { ada: crewOf(3, 'Harrow'), ben: crewOf(3, 'Quill') };
+  const { wages, arrives, pass, counted, over } = pads(crews, { ben: { ...FILES.ben, pledge: 'Jovian' } }, report);
+  wages(saved);
+  const lead = await arrives('ada', { flight, squad: idsOf(crews.ada), ready: true });
+  const wing = await arrives('ben', { squad: idsOf(crews.ben), ready: true });
+  pass(3.3);
+  assert.deepEqual(
+    lead.rally!.start!.soldiers.map(({ seat }) => seat),
+    [0, 1, 0, 1],
+  );
+  for (const pilot of [lead, wing]) pilot.lands();
+  pass(2);
+  Object.assign(over, {
+    done: true,
+    how: true,
+    heldPosts: 1 << RELAY_POST,
+    status: ['left', 'carried', 'standing', 'standing'],
+  });
+  pass(0.2);
+  await settled();
+  pass(0.1);
+  assert.equal(counted.length, 1);
+  assert.deepEqual(counted[0]!.pledges, ['Jovian', 'Jovian']);
+  assert.deepEqual(
+    counted[0]!.voters?.map(({ account }) => account),
+    ['ben'],
+  );
+  assert.equal((await read()).orbits![0]!.raid, 1);
+  assert.deepEqual(lead.rally!.told?.fleet, { job: 'raid', marks: 1, status: 'scored' });
+  assert.deepEqual(wing.rally!.told?.fleet, lead.rally!.told?.fleet);
 });
