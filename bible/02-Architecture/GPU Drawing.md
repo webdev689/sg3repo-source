@@ -58,6 +58,11 @@ world sprites, surface detail and overlays.
   it crawled. Each of their pixels is drawn flat, and only the one screen pixel its edge falls in blends it with the
   next (`platform/crisp.ts`), so every pixel is as wide as the next; at a whole factor, as 2 at 1536×864 or 5 for the
   film at 1080p, it is the nearest pixel exactly.
+- **How a made thing is finished.** A plain box or drum of a mission tells each pixel, in its texture coordinates, where
+  on its face it is and how long that face is (`WORKED` and `TURNED` in `render/geometry.ts`). From that alone the field
+  shader (`workedAt`) eases its edges, lays plates with seams and bolts, chips the paint and lays dirt at its foot. Each
+  part fades to its mean before a pixel outgrows it. A colour's top byte names any other finish (`FINISH`): glass, a
+  light, crystal, or stone, which has the cliffs' own beds.
 - **Out of focus.** Down a sniper's scope the world is drawn into a picture of its own, with smaller ones made of it,
   and one pass (`render/focus.ts`) copies it to the screen: pixel for pixel through the glass, and outside it each pixel
   the average of a disc around it, where bright lights weigh more, as through a lens. Any other frame skips it.

@@ -1,105 +1,187 @@
-// A nest of the Lattice in open country, out of the ground for good where a brood's pod only opens: a mound of crystal
-// round a membrane that beats, in the pod's own colours. A camp's ground is grown over about it, so that the place is
-// known from far off. All of it is drawn from the state alone.
+// A nest of the Lattice in open country, out of the ground for good where a brood's pod only opens: a skin that beats,
+// clasped by claws of root and crystal. A camp's ground is grown over about it and split from nest to nest, so that the
+// place is known from far off. All of it is drawn from the state alone.
 import type { SortieCamp } from '../../rules/operation.ts';
+import { marrow, scab, tendril } from '../field/infection.ts';
+import { shining } from '../operations/siteKit.ts';
 import type { Point } from '../render/g.ts';
-import { floorStamp, groundStamp, hashFloat } from './effects.ts';
+import { hashFloat } from './effects.ts';
 import { g, near, prefs, run } from './frame.ts';
+import { fissure, hook, plate, root, shaded, stand, taint } from './growth.ts';
 import { grade } from './level.ts';
-import { cos, mix, pi, sin } from './shared.ts';
+import { atan2, clamp, cos, hypot, mix, pi, sin } from './shared.ts';
 
 const wide = 0.95,
   tall = 1.5;
-/** Further than this its facets are too small to tell, metres. */
-const far = 90;
+/** Further than this the facets of a nest, and the splits in a camp's ground, are too small to tell, metres. */
+const far = 90,
+  split = 170;
 /** Seconds a nest shows it was hit. */
 const flinches = 0.16;
+/** Its skin from the ground to its crown: how far out and how high, in its own widths and heights, and its colour. */
+const skin = [
+  [0.86, -0.04, '#27121e'],
+  [1, 0.24, '#4b1426'],
+  [0.94, 0.5, '#7a1830'],
+  [0.7, 0.76, '#a8263f'],
+  [0.36, 0.94, '#d2404c'],
+  [0.05, 1, '#f26a5a'],
+] as const;
 
-const stain = () =>
-  floorStamp('nestGround', 96, 96, (b) => {
-    for (let n = 0; n < 2600; n++) {
-      const a = hashFloat(n + 7) * 2 * pi,
-        r = hashFloat(3 * n + 91) ** 0.7 * (38 + 8 * cos(a * 5) + 3 * cos(a * 11));
-      b.fillStyle = ['#110d1a', '#23101d', '#3a1220', '#2b1019', '#4a1424'][n % 5]!;
-      const size = r < 24 ? 3 : 2;
-      b.fillRect(Math.round(47 + r * cos(a)), Math.round(47 + r * sin(a)), size, size);
-    }
-  });
-
-/** A hooked crystal out of the ground, `h` high and leaning `lean` the way it faces. */
-function spike(x: number, z: number, turn: number, h: number, lean: number, r: number, hot: boolean) {
-  const y = grade(x, z) - 0.05,
-    [c, s] = [cos(turn), sin(turn)];
-  const at = (out: number, side: number, up: number): Point => [x + out * c - side * s, y + up, z + out * s + side * c];
-  const tip = at(lean, 0, h),
-    front = at(r, 0, 0),
-    left = at(-r * 0.6, r, 0),
-    right = at(-r * 0.6, -r, 0);
-  g.tri(front, left, tip, hot ? '#9d1434' : '#5b1523');
-  g.tri(front, tip, right, hot ? '#7e1735' : '#48122a');
-  g.tri(left, right, tip, '#371326');
+/** What stands round a nest: roots, the claws that clasp it, crystal at its foot, and the soil it lifted. */
+function clasped(x: number, z: number, seed: number, dead: boolean) {
+  const y = grade(x, z),
+    rand = (n: number) => hashFloat(seed * 191 + n),
+    turn = rand(0) * 2 * pi;
+  taint(x, z, 7.4, turn);
+  for (let n = 0; n < 6; n++) {
+    const a = turn + ((n + 0.5 * rand(n + 5)) * 2 * pi) / 6,
+      [c, s] = [cos(a), sin(a)];
+    plate(
+      x,
+      z,
+      a + 0.4,
+      wide + 0.2,
+      0.55 + 0.4 * rand(n + 8),
+      0.42,
+      dead ? 0.12 : 0.2 + 0.14 * rand(n + 9),
+      seed * 7 + n,
+    );
+    root(x + c * wide, z + s * wide, a, 1.9 + 1.6 * rand(n + 12), 0.13, seed * 13 + n, dead);
+    // A claw: over the nest while it lives, and fallen open once it is dead.
+    const claw = dead
+      ? ([
+          [0.9, -0.1],
+          [1.25, 0.34],
+          [1.7, 0.4],
+          [2.15, 0.12],
+        ] as const)
+      : ([
+          [1.24, -0.2],
+          [1.36, 0.5],
+          [1.16, 1.12],
+          [0.72, 1.52],
+          [0.26, 1.72],
+        ] as const);
+    const bent = claw.map(([r, up], k): Point => {
+      const b = a + 0.1 * k * (rand(n + 15) - 0.3);
+      return [x + cos(b) * r * wide, y + up * (0.9 + 0.2 * rand(n + 18)), z + sin(b) * r * wide];
+    });
+    tendril(g, bent, 0.19, dead ? ['#33232a', '#281a20', '#1c1216', '#130d11'] : n % 3 ? scab : marrow);
+    const life = dead ? 'dead' : n % 2 ? 'hot' : 'live';
+    if (n % 2) stand(x + c * 1.5, z + s * 1.5, a, dead ? 0.42 : 0.75 + 0.35 * rand(n + 21), life, seed * 17 + n);
+    else hook(x + c * 1.2, z + s * 1.2, a, dead ? 0.3 : 0.55, 0.34, 0.11, life, seed * 19 + n);
+  }
+  if (!dead) return;
+  // What is left of its skin: a torn cup.
+  for (let n = 0; n < 12; n++) {
+    const at = (k: number, r: number, up: number): Point => {
+      const a = turn + (k * 2 * pi) / 12;
+      return [x + cos(a) * wide * r, y + up, z + sin(a) * wide * r];
+    };
+    const torn = 0.18 + 0.34 * rand(n + 30);
+    g.quad(at(n, 0.84, -0.05), at(n, 1, 0.2), at(n + 1, 1, 0.2), at(n + 1, 0.84, -0.05), n % 2 ? '#1c1216' : '#261920');
+    g.tri(at(n, 1, 0.2), at(n + 0.5, 1.06, 0.2 + torn), at(n + 1, 1, 0.2), '#33232a');
+    g.tri(at(n, 1, 0.2), at(n + 1, 1, 0.2), at(n + 0.5, 0.2, 0.06), '#130c10');
+  }
 }
 
 function nest(x: number, z: number, left: number, seed: number, hurt: number, t: number) {
   const y = grade(x, z),
+    dead = left <= 0,
     rand = (n: number) => hashFloat(seed * 191 + n);
-  // It is grown over the ground, so all of it rises and falls as that does.
-  const over = (px: number, pz: number) => grade(px, pz) - y;
-  const spread = () => groundStamp(stain(), x, 0.03, z, 5.2, 5.2, rand(0) * 2 * pi, true);
-  g.cache(`nest-ground/${x}/${z}`, spread, String(y), 'visible');
-  if (left <= 0) {
-    // What is left of one: its plates thrown open round a dead middle.
-    const plates = () => {
-      for (let n = 0; n < 9; n++) {
-        const a = (n * 2 * pi) / 9 + rand(n),
-          high = 0.16 + 0.24 * rand(n + 20);
-        spike(x + cos(a) * 0.7, z + sin(a) * 0.7, a, high, 0.55 + 0.3 * rand(n + 40), 0.17, false);
-      }
-    };
-    return g.cache(`nest-dead/${x}/${z}`, plates, String(y), 'visible');
+  g.cache(`nest/${x}/${z}`, () => clasped(x, z, seed, dead), [y, dead].join(), 'visible');
+  if (dead) return;
+  // It beats faster the less of it is left, and each beat runs up it from the ground.
+  const pace = t * mix(6.5, 2.2, left) + rand(3) * 6,
+    beat = prefs.steady ? 0.5 : 0.5 + 0.5 * sin(pace),
+    sides = near(x, z) > far ? 6 : 12;
+  const rows = skin.map(([r, up, colour], level) => {
+    const wave = prefs.steady ? 0.5 : 0.5 + 0.5 * sin(pace - level * 0.8),
+      swell = 1 + 0.05 * wave + 0.07 * hurt;
+    const ring = Array.from({ length: sides + 1 }, (_, k): Point => {
+      const a = ((k % sides) * 2 * pi) / sides + level * 0.13 + rand(1),
+        // Three lobes, so that it is no egg.
+        out = wide * r * swell * (1 + 0.09 * cos(a * 3 + rand(2) * 6) + 0.08 * (rand((k % sides) + 60) - 0.5)),
+        [px, pz] = [x + cos(a) * out, z + sin(a) * out];
+      return [px, y + (level ? 0 : grade(px, pz) - y) + tall * up * (level > 3 ? 1 + 0.03 * beat : 1), pz];
+    });
+    return { ring, tint: shaded(colour, 0.85 + 0.5 * wave + 1.2 * hurt) };
+  });
+  for (let b = 1; b < rows.length; b++) {
+    const [low, high] = [rows[b - 1]!, rows[b]!],
+      shade = shaded(high.tint, 0.78);
+    for (let k = 0; k < sides; k++) {
+      g.quad(low.ring[k]!, high.ring[k]!, high.ring[k + 1]!, low.ring[k + 1]!, k % 2 ? high.tint : shade);
+      if (sides > 6 && k % 3 === 0 && b < 5)
+        g.rod(low.ring[k]!, high.ring[k]!, 0.045 - 0.006 * b, shining(shaded(0xff6a58, 0.5 + 0.5 * beat)), 3);
+    }
   }
-  // It beats faster the less of it is left.
-  const beat = prefs.steady ? 0.5 : 0.5 + 0.5 * sin(t * mix(6.5, 2.2, left) + rand(3) * 6),
-    swell = 1 + 0.035 * beat + 0.06 * hurt,
-    sides = near(x, z) > far ? 6 : 10;
-  const band = (k: number, level: number): Point => {
-    const a = (k * 2 * pi) / sides + level * 0.16 + rand(1),
-      r = wide * [1, 0.93, 0.6][level]! * swell * (0.92 + 0.16 * rand((k % sides) + 60));
-    const [px, pz] = [x + cos(a) * r, z + sin(a) * r];
-    return [px, y + over(px, pz) + tall * [-0.04, 0.46, 0.86][level]!, pz];
-  };
-  const cap: Point = [x, y + tall * (0.98 + 0.03 * beat), z];
-  for (let k = 0; k < sides; k++) {
-    const [a, b, c, d] = [band(k, 0), band(k, 1), band(k + 1, 1), band(k + 1, 0)],
-      [e, f] = [band(k, 2), band(k + 1, 2)];
-    g.quad(a, b, c, d, hurt ? '#c23a50' : k % 2 ? '#371326' : '#27121e');
-    g.quad(b, e, f, c, hurt ? '#ff8b8f' : k % 3 ? '#8d1634' : '#5b1523');
-    g.tri(e, cap, f, hurt ? '#ffc1b8' : k % 3 ? '#cb3049' : '#97223e');
-    if (sides > 6 && k % 2) g.rod(b, e, 0.03, beat > 0.6 ? '#ff9890' : '#ed5662', 3);
-  }
-  for (let n = 0; n < 7; n++) {
-    const a = (n * 2 * pi) / 7 + rand(n + 9) * 0.5;
-    spike(x + cos(a) * wide, z + sin(a) * wide, a, 0.7 + 0.75 * rand(n + 11), 0.34, 0.2, left > 0.5 || n % 2 > 0);
-  }
-  g.glow(x, y + tall * 0.9, z, 1.5, '#ff507a', 0.4 + 0.35 * beat);
-  g.glow(x, y + 0.2, z, 2.6, '#c91e45', 0.3 + 0.2 * beat);
+  g.glow(x, y + tall * 0.9, z, 1.4, '#ff507a', 0.3 + 0.3 * beat);
+  g.glow(x, y + 0.2, z, 2.6, '#c91e45', 0.25 + 0.2 * beat);
 }
 
 /** A camp's ground and its nests, at the mission's time. A post has only its guards. */
 export function drawCamp({ x, z, size, radius, nests, cleared }: SortieCamp, id: number, t: number) {
   if (size === 'post') return;
-  const seed = 40 * (id + 1);
+  const seed = 40 * (id + 1),
+    dead = cleared !== null,
+    state = [x, grade(x, z), z, radius, dead].join(),
+    rand = (n: number) => hashFloat(seed + n);
+  /** Crystal over all of it, in stands that grow taller and closer toward the nests. */
   const grown = () => {
-    for (let n = 0; n < radius * 1.6; n++) {
-      const a = hashFloat(seed + n) * 2 * pi,
-        out = 3 + (radius - 1) * hashFloat(seed + n + 100) ** 0.7,
-        h = 0.25 + 0.6 * hashFloat(seed + n + 200) ** 2;
-      spike(x + cos(a) * out, z + sin(a) * out, a, h, 0.12, 0.09 + 0.09 * h, cleared === null && n % 4 === 0);
+    for (let n = 0; n < radius * 1.3; n++) {
+      const home = nests[n % Math.max(1, nests.length)] ?? { x, z },
+        a = rand(n) * 2 * pi,
+        out = 2.6 + (radius * 0.75 - 2) * rand(n + 100) ** 1.5,
+        high = (0.36 + 0.75 * rand(n + 200)) * mix(1, 0.6, clamp(out / radius));
+      const life = dead ? 'dead' : n % 4 ? 'live' : 'hot';
+      stand(home.x + cos(a) * out, home.z + sin(a) * out, a, dead ? high * 0.6 : high, life, seed + n * 29);
     }
   };
-  g.cache('camp' + id, grown, [x, grade(x, z), z, radius, cleared === null].join(), 'visible');
+  /** The soil between: split from each nest to the middle and on outward, stained, and crept over by roots. */
+  const broken = () => {
+    for (let n = 0; n < 3; n++) {
+      const a = ((n + rand(n + 300)) * 2 * pi) / 3,
+        out = radius * (0.3 + 0.3 * rand(n + 310)),
+        [u, v] = [x + cos(a) * out, z + sin(a) * out];
+      // It creeps over ground, and up no cliff.
+      if (hypot(grade(u + 3, v) - grade(u - 3, v), grade(u, v + 3) - grade(u, v - 3)) < 4)
+        taint(u, v, 7 + 4 * rand(n + 320), a, 0.019 + n * 0.001);
+    }
+    for (const [n, at] of nests.entries()) {
+      const [inward, long] = [atan2(z - at.z, x - at.x), hypot(x - at.x, z - at.z)];
+      if (long > 2)
+        fissure(at.x + cos(inward) * 1.2, at.z + sin(inward) * 1.2, inward, long, 0.34, 1, seed + n * 7, dead);
+      for (let k = 0; k < 4; k++) {
+        const a = inward + 0.9 + ((k + 0.6 * rand(k + n * 9 + 330)) * (2 * pi - 1.8)) / 4,
+          from = 1.3 + rand(k + 340);
+        fissure(
+          at.x + cos(a) * from,
+          at.z + sin(a) * from,
+          a,
+          2.6 + 4 * rand(k + n * 5 + 350),
+          0.26,
+          1,
+          seed + n * 31 + k,
+          dead,
+        );
+        root(
+          at.x + cos(a + 0.5) * 1.1,
+          at.z + sin(a + 0.5) * 1.1,
+          a + 0.5,
+          3 + 3 * rand(k + n + 360),
+          0.17,
+          seed + n * 37 + k,
+          dead,
+        );
+      }
+    }
+  };
+  g.cache('camp' + id, grown, state, 'visible');
+  if (near(x, z) < split) g.cache('camp-ground' + id, broken, state, 'visible');
   for (const [n, at] of nests.entries()) {
-    const own = run.host.find((foe) => foe.kind === 'nest' && Math.hypot(foe.x - at.x, foe.z - at.z) < 0.5);
+    const own = run.host.find((foe) => foe.kind === 'nest' && hypot(foe.x - at.x, foe.z - at.z) < 0.5);
     nest(at.x, at.z, at.left, seed + n, own ? Math.min(1, own.hurt / flinches) : 0, t);
   }
 }

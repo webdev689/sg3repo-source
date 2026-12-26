@@ -177,7 +177,7 @@ export function makeMaterials(
     brushed:'#888e89', grate:'#414845', service:'#6f766f', hatch:'#636e69', vent:'#363b39',
     seam:'#464e4e', rib:'#343a39', tread:'#555955', edge:'#999e96', black:'#161c1b',
     rubber:'#202423', copper:'#916141', glass:'#1a3238', ivory:'#bfbbab', brass:'#97744e',
-    caution:'#a98046', hazard:'#ac8548', amber:'#b78946', litWhite:'#e6deca', litBlue:'#93bcc2',
+    caution:'#a98046', hazard:'#ac8548', amber:'#b78946', litWhite:'#daf1ff', litBlue:'#6ce1ff',
     litCyan:'#78b2b9', litAmber:'#df9951', litRed:'#d15841', litGreen:'#86ac91',
     litDim:'#587d80', litIce:'#bfdbd4', litArc:'#7eacab', paintLight:mix(colors['paint']!,'#bcb8a4',.26)
   };

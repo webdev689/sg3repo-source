@@ -16,10 +16,13 @@ code:
   - client/src/game/refit.ts#Refit
   - client/src/game/shipPainter.ts#ShipPainter
   - client/src/mission/keel/inspection.ts#Inspection
-  - client/src/mission/keel/fittings.ts#fitOut
+  - client/src/mission/keel/fittings.ts#built
+  - client/src/mission/keel/kit.ts#Kit
   - client/src/page/operationsDesk.ts#OperationsDesk
   - client/src/page/operationsPanel.ts#operationsFrame
   - client/src/page/registryForm.ts#wireRegistry
+  - client/src/platform/interiors.ts#interiors
+  - client/src/mission/keel/interior.ts#coated
   - client/src/platform/vesselModules.ts#modules
   - client/src/platform/ordnance.ts#ordnance
   - crates/mission/src/refit.rs
@@ -33,7 +36,7 @@ What the commander can walk up to and use on their vessel's deck
 | Station | Where | What it opens |
 |---|---|---|
 | The galaxy map | The bridge | The Conquest chart ([[The Hollow Orbit's Parts]]) |
-| Operations | The large screen before the hangar rail | The vessel: its name and paint, its ordnance and its modules |
+| Operations | The large screen before the hangar rail | The vessel: its name and paint, its inside, its ordnance and its modules |
 | The four transmat pads | The bridge, under its windows | The way down to a mission ([[Operations]]) |
 | The crew console | The passage | The crew, what each carries, and the vessel's stores |
 
@@ -42,15 +45,18 @@ What the commander can walk up to and use on their vessel's deck
 - `deckStation.ts` holds what they share: the commander stands upright, within reach and facing within 45 degrees of the
   glass. E, controller A, a tap on the glass or on the prompt opens it, and a drag still walks or looks.
 - A station is used on a cleared commander's own deck, with no menu, pause or field unit over it.
-- **Operations** is reached from up to 3.7 m of the desk before it. It does not open aboard the leader's vessel, which
-  flies the leader's name and colours ([[The Shared Vessel]]).
+- **Operations** is reached from up to 3.7 m of the desk before it.
+- **Aboard their leader's vessel**, a Company's members use Operations and the crew console for their own things: their
+  own crew, stores, ordnance and vessel
+  ([[A Company's Members Use Their Own Things Aboard the Leader's Vessel]]). The deck they stand on stays
+  the leader's ([[The Shared Vessel]]).
 - `wallStation.ts` is a station whose glass hangs on a wall: Operations and the crew console differ only in where the
   glass is, who may use it and what it opens.
 
 ## The crew console
 
-- It opens for a commander with a Foundry, aboard their own vessel: a Company's member does not see the leader's crew.
-  It is the screen Sol Court's counters use, and the deck holds still behind it until Leave, Escape or controller B.
+- It opens for a commander with a Foundry, and shows their own crew, never another's. It is the screen Sol Court's
+  counters use, and the deck holds still behind it until Leave, Escape or controller B.
 - It shows the commander's Credits, Alloy and Shards, each Starfarer aboard with their Commander ID, every weapon in the
   vessel's armory with who carries it, and the Frags and Medpatches each soldier goes down with ([[The Economy]]). With
   no Starfarers aboard, the rest still shows.
@@ -107,8 +113,8 @@ button that buys it ([[The Large Screen Takes After Helldivers 2's Ship Manageme
 the commander's currencies stay along the top.
 
 - **The ship in the picture is the vessel itself**, drawn by the game in a window of the page, in the name and paint
-  being tried and with the level picked already fitted. The camera goes to the part the level changes. The deck holds
-  its last picture behind the screen.
+  being tried and with the level picked already fitted. The camera goes to the part the level changes, and inside, to
+  Operations, while the inside is changed. The deck holds its last picture behind the screen.
 - **Buying is held**, 0.7 s, by the pointer, Enter, Space or the pad's A, so no single press spends Alloy. A screen
   reader's press buys at once. The button says what is missing instead: a level, a module, or Alloy and how much.
 - Q and E, or LB and RB, turn the tabs. The arrows, the stick and the mouse pick a row. Escape or B leaves.
@@ -121,6 +127,15 @@ the commander's currencies stay along the top.
 
 - The name, the hull colors and the pattern, on the same form the vessel was commissioned with. Save changes sends the
   same `commission` act, and the same registry again writes nothing. Leaving with changes not saved is warned of once.
+- Under them, for a vessel in service only: the interior color and its texture
+  ([[The Lattice Field, the Models and the Vessel Get a Richer Design]]). Eight colors and four textures, plate, ribbed,
+  quilted and hex tile, make 32 coats.
+- The file keeps the coat as `intro.interior`, color + 8 × texture, and leaves it out for the first, the command room's
+  own. A `commission` act that says nothing of it leaves it as it is.
+- `interior.ts` lays the coat on the steel of the deck's and the bridge's sheets, once each time it changes. Each kind
+  of steel takes its own share of the color, the panels the most and the frames the least, and lamps, screens and the
+  hangar's markings none. The Foundry's insignia and the hull keep the livery.
+- Everyone aboard sees the leader's coat: the accounts send it with the name and paint.
 - Beside it: each module's level and the ordnance the commander has.
 
 ### Modules
@@ -130,8 +145,13 @@ the commander's currencies stay along the top.
   ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
 - The file keeps them as `intro.modules`, two bits each, and leaves it out while all are basic.
 - Everyone who sees the vessel sees its levels ([[The Shared Orbit]]), and they are aboard too: a second drive coupling
-  in Operations, a hoist over each lift and more stores in the hangar, and marks on the large screen's schematic. What
-  the player walks into is the same. `fitOut` makes the second and third levels of copies of the ship's own parts.
+  in Operations, a hoist, a loading arm and stores racks in the hangar, and marks on the large screen's schematic. What
+  the player walks into is the same.
+- The first level is the ship's own art. The second and third are pieces built as the ship is prepared:
+  `hullPieces.ts` and `hangarPieces.ts` say what each is made of, and `Kit` lays the ship's own tiles on its shapes and
+  lights each face as the art's bake would. So a piece wears every livery and downloads nothing.
+- A new piece stays within 9.8 m of the ship's middle, which its small pictures reach, and one in the hangar stays
+  clear of the vehicles on the lifts. `pieces.test.ts` holds both.
 
 ### Ordnance
 

@@ -63,13 +63,33 @@ function wall({ box, bar, rnd }: SiteKit, x: number, z: number, look: (typeof lo
         out * 0.08,
       );
       box(x - out * 0.33, h - 0.1, z - 1.73 + k * 1.73, 0.06, 0.16, 1.5, k === 1 ? cap : steel);
+      // Each was somebody's hull: its stringers show, and a patch is bolted over what holed it.
+      for (const w of [-0.62, 0, 0.62])
+        box(x - out * 0.33, h * 0.46, z - 1.73 + k * 1.73 + w, 0.05, h * 0.72, 0.08, coal);
+      box(x - out * 0.34, 0.62, z - 1.95 + k * 1.73, 0.04, 0.44, 0.5, k === 1 ? steel : cap, 0, 0.12 * (k - 1));
       bar([x + out * 0.6, 0.35, z - 1.73 + k * 1.73], [x - out * 0.1, h * 0.85, z - 1.73 + k * 1.73], 0.09, steel, 4);
     }
   } else {
+    // Cast in lengths, each between two ribs under a coping of its own, and tied to a post at one end.
+    const [dark, pale] = [tone(face, 0x202428, 0.55), tone(face, 0xffffff, 0.14)];
     box(x, 0.72, z, 1.42, 1.5, 5.2, face);
-    box(x - out * 0.73, 0.3, z, 0.06, 0.6, 5.1, tone(face, 0x202428, 0.55));
-    box(x, 1.36, z, 1.51, 0.28, 5.2, cap);
+    box(x, 0.11, z, 1.62, 0.24, 5.2, dark);
+    for (let k = 0; k < 4; k++) {
+      const v = z - 1.95 + k * 1.3;
+      box(x, 1.36, v, 1.51, 0.28, 1.25, cap);
+      box(x, 1.53, v, 1.2, 0.08, 1.12, cap);
+      for (const s of [-1, 1]) {
+        box(x + s * 0.715, 0.7, v, 0.03, 0.74, 0.9, dark);
+        box(x + s * 0.73, 0.7, v, 0.03, 0.09, 0.9, pale);
+        box(x + s * 0.74, 0.68, v + 0.65, 0.12, 1.16, 0.2, pale);
+        box(x + s * 0.81, 1.02, v + 0.65, 0.04, 0.09, 0.09, steel);
+      }
+      bar([x - 0.2, 1.52, v + 0.62], [x + 0.2, 1.52, v + 0.62], 0.035, steel, 4);
+    }
     box(x, 1.1, z - 2.32, 1.65, 2.2, 0.36, steel);
+    box(x, 2.14, z - 2.32, 1.74, 0.16, 0.46, coal);
+    for (const s of [-1, 1]) box(x + s * 0.5, 1.7, z - 2.32, 0.16, 0.86, 0.44, frame);
+    box(x - out * 0.84, 1.82, z - 2.32, 0.04, 0.34, 0.14, lamp);
   }
 }
 
@@ -122,7 +142,16 @@ export function drawYard(g: G, s: Site, seed: number, terrain: Terrain) {
       const h = station ? 9 : 6;
       drum(x, 12, -0.31, h, 0.15, frame, 5);
       box(x, h, 12, 2.7, 0.63, 0.85, coal);
-      for (const i of [-1, 0, 1]) box(x + i * 0.87, h - 0.16, 12 - 0.41, 0.75, 0.4, 0.13, beam, 0, -0.42);
+      box(x, h + 0.36, 12 + 0.06, 2.5, 0.12, 0.62, steel);
+      box(x, h - 0.4, 12, 0.42, 0.3, 0.42, frame);
+      for (const i of [-1, 0, 1]) {
+        box(x + i * 0.87, h - 0.16, 12 - 0.41, 0.75, 0.4, 0.13, beam, 0, -0.42);
+        // Each lamp in its hood, with fins behind it.
+        box(x + i * 0.87, h + 0.1, 12 - 0.5, 0.83, 0.06, 0.34, frame, 0, -0.3);
+        for (const j of [-0.24, 0, 0.24]) box(x + i * 0.87 + j, h, 12 + 0.47, 0.05, 0.46, 0.12, steel);
+      }
+      box(x, 0.12, 12, 0.7, 0.3, 0.7, frame);
+      box(x, 1.4, 11.8, 0.26, 0.5, 0.2, trim);
       for (const i of [-1, 1]) bar([x, 0, 12 + i * 1.4], [x, h * 0.59, 12], 0.1, steel, 4);
       if (station) cable([x, h - 0.2, 12], [side * 21.6, 3.9, -9], 1.2);
     }

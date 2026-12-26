@@ -10,7 +10,7 @@ const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/w
 const PLAIN = { assist: false, story: false, steady: false };
 const intro = { seed: 742, vessel: 'Night Watch', livery: 5, commander: true };
 const profile = fileOf({ intro, cleared: true, save: 'orbit', pledge: 'Dorset' });
-const tried = { kind: 'refit', part: 'ship', vessel: 'Far Meridian', livery: 30, modules: 0 } as const;
+const tried = { kind: 'refit', part: 'ship', vessel: 'Far Meridian', livery: 30, interior: 9, modules: 0 } as const;
 
 test('a vessel in service is tried, saved and left from its large screen, which the deck alone never hears', () => {
   const { shell, said, asked } = shellAt('orbit', { profile });
@@ -23,10 +23,12 @@ test('a vessel in service is tried, saved and left from its large screen, which 
   shell.choose(tried);
   assert.deepEqual([shell.refit.shown, shell.profile], [tried, profile], 'what is tried is nowhere else');
   shell.choose({ ...tried, livery: 48 });
+  shell.choose({ ...tried, interior: 32 });
   shell.choose({ kind: 'commission', name: 'Ab', livery: 30 });
   assert.deepEqual([shell.refit.shown, shell.take()], [tried, {}]);
-  shell.choose({ kind: 'commission', name: 'Far Meridian', livery: 30 });
-  assert.deepEqual(shell.take(), { acts: [{ commission: { name: 'Far Meridian', livery: 30 } }] });
+  shell.choose({ kind: 'commission', name: 'Far Meridian', livery: 30, interior: 32 });
+  shell.choose({ kind: 'commission', name: 'Far Meridian', livery: 30, interior: 9 });
+  assert.deepEqual(shell.take(), { acts: [{ commission: { name: 'Far Meridian', livery: 30, interior: 9 } }] });
   const menus = said.length;
   shell.stepped(runAt('orbit', { profile, t: 5 }), []);
   assert.equal(said.length, menus, 'nothing changed, so nothing is said');

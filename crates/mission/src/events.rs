@@ -4,7 +4,7 @@
 
 use crate::json::{Value, Writer};
 use crate::parts::Options;
-use crate::profile::{MAX_LIVERY, MAX_ORIGIN, MAX_PATH};
+use crate::profile::{MAX_INTERIOR, MAX_LIVERY, MAX_ORIGIN, MAX_PATH};
 use crate::refit::{LEVEL_ALLOY, MODULES, ORDNANCE, RANK_ALLOY};
 use crate::tables::{Gun, LOOK_OPTIONS, Step};
 use alloc::string::String;
@@ -225,10 +225,11 @@ pub enum Act {
     Account {
         alias: String,
     },
-    /// Register the recovery vessel once the transmit finishes.
+    /// Register the recovery vessel once the transmit finishes, or the one in service anew.
     Commission {
         name: String,
         livery: u32,
+        interior: Option<u32>,
     },
     /// The vessel in service leaves for another planet of `WORLDS`.
     Warp {
@@ -388,8 +389,13 @@ fn finite(value: f64) -> f64 {
 
 /// A whole number from a value, if it is one from 0 to `top`.
 pub(crate) fn whole(value: Option<&Value>, top: u32) -> Option<u32> {
-    let number = value?.number()?;
-    (0..=top).find(|whole| f64::from(*whole) == number)
+    crate::profile::unsigned(value?).filter(|whole| *whole <= top)
+}
+
+/// The coat inside the vessel, where `value` names one; nothing at all where it names none that there is.
+pub(crate) fn coat(value: &Value) -> Option<Option<u32>> {
+    let coat = value.get("interior");
+    if coat.is_none() { Some(None) } else { whole(coat, MAX_INTERIOR).map(Some) }
 }
 
 /// A player's settings, or nothing where one of them is missing.
@@ -429,14 +435,15 @@ fn act(value: &Value) -> Option<Act> {
     Some(match name.as_str() {
         "commission" => {
             let Value::Object(fields) = inner else { return None };
-            if fields.len() != 2 {
+            let interior = coat(inner)?;
+            if fields.len() != 2 + usize::from(interior.is_some()) {
                 return None;
             }
             let name = inner.get("name")?.text()?.trim();
             if !crate::profile::valid_vessel(name) {
                 return None;
             }
-            Act::Commission { name: name.into(), livery: whole(inner.get("livery"), MAX_LIVERY)? }
+            Act::Commission { name: name.into(), livery: whole(inner.get("livery"), MAX_LIVERY)?, interior }
         }
         "module" => {
             let module = whole(inner.get("module"), MODULES as u32 - 1)? as usize;

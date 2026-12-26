@@ -86,7 +86,7 @@ fn piloted(run: &Run, tick: u32) -> mission::Input {
         mission::Step::Account => vec![Act::Account { alias: "Kestrel".into() }],
         mission::Step::Create => vec![Act::Look { look: [1, 2, 3, 1, 2, 1, 0] }],
         mission::Step::History => vec![Act::History { origin: 2, path: 3 }],
-        mission::Step::Commission => vec![Act::Commission { name: "Aster".into(), livery: 5 }],
+        mission::Step::Commission => vec![Act::Commission { name: "Aster".into(), livery: 5, interior: None }],
         mission::Step::Pledge => vec![Act::Pledge { origin: 2, path: 3, foundry: 2 }],
         _ if tick.is_multiple_of(30) => vec![Act::Command(Command::Skip)],
         // Offset by one tick as in the browser. Otherwise the skip above shadows every command.

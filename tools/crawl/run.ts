@@ -13,11 +13,13 @@ import { createServer, type Plugin } from 'vite';
 const LIMITS: Readonly<Record<string, number>> = {
   'vessel: the passage': 0.02,
   'vessel: the bridge': 0.006,
+  'vessel: the passage, ribbed': 0.02,
   'the wreck, and a figure in it': 0.25,
   'the switchgear bay, back at the pumps': 0.2,
   'the archive, back at Quarantine': 0.2,
   'the road': 0.05,
   'the road the Axis has crossed': 0.05,
+  "a planet's yard": 0.05,
   'Sol Court': 0.15,
   'the galaxy chart': 0.05,
   'a person drawn over the scene': 0.05,

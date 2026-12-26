@@ -15,6 +15,8 @@ pub(crate) const MAX_ORIGIN: u32 = 8;
 pub(crate) const MAX_PATH: u32 = 5;
 // Match client/src/platform/liveries.ts. Index = color + 12 * pattern, preserving the original 0..=3.
 pub(crate) const MAX_LIVERY: u32 = 12 * 4 - 1;
+// Match client/src/platform/interiors.ts. Index = colour + 8 * finish, 0 the command room's own.
+pub(crate) const MAX_INTERIOR: u32 = 8 * 4 - 1;
 
 /// What the Artillery Strike cost to unlock while it was sold.
 pub const ARTILLERY_COST: u32 = 8;
@@ -26,6 +28,8 @@ pub struct Intro {
     pub seed: u32,
     pub vessel: String,
     pub livery: u32,
+    /// The coat on the steel inside the vessel.
+    pub interior: u32,
     /// The levels of the vessel's modules and the ranks of its ordnance.
     pub refit: Refit,
     /// The four pieces of ordnance brought to a mission, by `ordnance.rs`'s numbers.
@@ -47,6 +51,7 @@ impl Intro {
             seed,
             vessel: String::new(),
             livery: 0,
+            interior: 0,
             refit: Refit::default(),
             brought: crate::ordnance::ISSUED,
             commander: false,
@@ -68,9 +73,10 @@ impl Intro {
             return None;
         }
         let livery = crate::events::whole(value.get("livery"), MAX_LIVERY)?;
+        let interior = crate::events::coat(value)?.unwrap_or(0);
         let refit = Refit::read(value)?;
         let brought = refit.read_brought(value.get("brought"));
-        if vessel.is_empty() && (livery, refit) != (0, Refit::default()) {
+        if vessel.is_empty() && (livery, interior, refit) != (0, 0, Refit::default()) {
             return None;
         }
         let &Value::Bool(commander) = value.get("commander")? else { return None };
@@ -84,8 +90,9 @@ impl Intro {
             None => None,
         };
         let vessel = vessel.into();
+        let rack_fits = Vec::new();
         let mut intro =
-            Self { seed, vessel, livery, refit, brought, commander, kills, intake_open, rack, rack_fits: Vec::new() };
+            Self { seed, vessel, livery, interior, refit, brought, commander, kills, intake_open, rack, rack_fits };
         intro.restore_rack(value.get("rackFits"), held)?;
         Some(intro)
     }
@@ -95,6 +102,9 @@ impl Intro {
         out.whole("seed", self.seed);
         out.text("vessel", &self.vessel);
         out.whole("livery", self.livery);
+        if self.interior != 0 {
+            out.whole("interior", self.interior);
+        }
         self.refit.write(out);
         if self.brought != crate::ordnance::ISSUED {
             out.open("brought", "[");
@@ -397,7 +407,7 @@ fn is_integer(number: f64) -> bool {
     number.is_finite() && libm::trunc(number) == number
 }
 
-fn unsigned(raw: &Value) -> Option<u32> {
+pub(crate) fn unsigned(raw: &Value) -> Option<u32> {
     let n = raw.number()?;
     ((0.0..=f64::from(u32::MAX)).contains(&n) && is_integer(n)).then(|| whole(n))
 }

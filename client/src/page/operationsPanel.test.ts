@@ -17,7 +17,7 @@ import {
 } from './operationsPanel.ts';
 
 const MENU: OperationsMenu = {
-  ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 13, modules: 0, ordnance: {} },
+  ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 13, interior: 9, modules: 0, ordnance: {} },
   brought: ['gatling', 'supply', 'artillery', 'boost'],
   ...{ bank: { credits: 1240, alloy: 60 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
@@ -100,8 +100,12 @@ test('the frame and its head carry the vessel’s name and planet as text, and t
   const head = heading(menu, { credits: 1240, alloy: 8, shards: 0 });
   assert.match(head, /A &lt;b&gt;.*Ember &lt;1&gt; orbit.*1,240.*Credits.*8.*Alloy.*0.*Shards/);
   assert.match(head, /id="opLeave"><kbd><span>Esc<\/span><span>B<\/span><\/kbd>Leave/);
-  assert.match(vesselDetail(menu, 'C <i>', 13, true), /C &lt;i&gt;.*Cobalt paint, Bands pattern\..*Not saved/);
-  assert.match(vesselDetail(menu, 'A', 13, false), /id="opSave" aria-disabled="true"/);
+  const tried = { name: 'A', livery: 13, interior: 9 };
+  assert.match(
+    vesselDetail(menu, { ...tried, name: 'C <i>' }, true),
+    /C &lt;i&gt;.*Cobalt paint, Bands pattern\. Gunmetal inside, Ribbed texture\..*Not saved/,
+  );
+  assert.match(vesselDetail(menu, { ...tried, name: 'A' }, false), /id="opSave" aria-disabled="true"/);
   const frame = operationsFrame({ ...menu, pad: true }, true);
   assert.match(frame, /data-by="pad".*\n.*<span>LB<\/span>.*Vessel.*Ordnance.*Modules.*<span>RB<\/span>/);
   assert.deepEqual([workedBy(MENU), workedBy({ ...MENU, touch: true, pad: true })], ['keys', 'touch']);

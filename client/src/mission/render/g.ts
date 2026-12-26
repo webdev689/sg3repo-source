@@ -10,8 +10,8 @@ export type Point = readonly [number, number, number];
 /** A colour as the reference names one: `'#rrggbb'`, or the same as a number. */
 export type Colour = string | number;
 
-/** A corner of open ground: its colour already lit, how much bare rock shows, 0 level to 1 a cliff, and how squarely it
- *  faces the sun, 0 to 1. */
+/** A corner of open ground: its colour already lit, how much bare rock shows, 0 none to 1 a cliff, and how squarely it
+ *  faces the sun, 0 to 1. Below 0 the slope tells how near to level the ground is, which water needs to lie on it. */
 export interface Soil {
   readonly light: readonly [number, number, number];
   readonly slope: number;

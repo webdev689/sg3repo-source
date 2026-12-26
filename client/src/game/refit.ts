@@ -2,6 +2,7 @@
 // commander's file: it says the file again as it changes, and asks the run for what the player buys or saves.
 import type { Choice } from '../platform/messages.ts';
 import type { RefitChoice, ShipShown } from '../platform/operations.ts';
+import { validInterior } from '../platform/interiors.ts';
 import { validLivery } from '../platform/liveries.ts';
 import { validVesselName } from '../platform/vesselName.ts';
 import type { Shell } from './shell.ts';
@@ -42,7 +43,7 @@ export class Refit {
     if (!this.open) return;
     switch (choice.kind) {
       case 'refit':
-        if (validLivery(choice.livery)) this.shown = choice;
+        if (validLivery(choice.livery) && validInterior(choice.interior)) this.shown = choice;
         return;
       case 'module':
         return this.shell.act({ module: { module: choice.module, level: choice.level } });
@@ -51,8 +52,9 @@ export class Refit {
       case 'bring':
         return this.shell.act({ bring: { place: choice.place, id: choice.id } });
       case 'commission':
-        if (validVesselName(choice.name) && validLivery(choice.livery))
-          this.shell.act({ commission: { name: choice.name, livery: choice.livery } });
+        const { name, livery, interior = 0 } = choice;
+        if (validVesselName(name) && validLivery(livery) && validInterior(interior))
+          this.shell.act({ commission: { name, livery, interior } });
     }
   }
 

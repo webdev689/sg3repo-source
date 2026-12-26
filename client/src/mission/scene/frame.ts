@@ -37,6 +37,8 @@ type Place = { readonly x: number; readonly z: number };
 /** A mission's own ground, in place of the wreck and the yard. */
 export interface Field {
   height(x: number, z: number): number;
+  /** The colour of its soil where that is turned over, `0xrrggbb`. */
+  readonly bed?: number;
   /** What stands on it: its middle, how wide, high and deep it is, and how turned. */
   readonly solids: readonly Readonly<Record<'x' | 'y' | 'z' | 'w' | 'h' | 'd' | 'yaw', number>>[];
   /** Whether the solid at `index` still stands. */

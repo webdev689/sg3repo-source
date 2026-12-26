@@ -17,13 +17,15 @@ the two are never joined at once.
 ## What the player sees
 
 - Aboard, everyone in the player's Company who is aboard too walks the same deck, with their name and level over them.
-- The deck is the leader's: its name on the plate, on the hull's lettering and in the menus, its colours, its
-  modules and its Foundry's mark. A card says whose vessel it is, once each time a member comes aboard.
+- The deck is the leader's: its name on the plate, on the hull's lettering and in the menus, its colours
+  outside and in, its modules and its Foundry's mark. A card says whose vessel it is, once each time a member comes
+  aboard.
 - The vessel is at its leader's planet, in the windows, on the plate and on the galaxy chart. Only the leader warps
   it, and those aboard go along ([[A Vessel Warps to a Planet Before It Can Be Used]]).
 - Social in the pause menu lists who is aboard.
-- What the player walks into is the same in every vessel. The galaxy chart is each player's own. The large screen that
-  renames, paints and upgrades a vessel is its leader's alone ([[The Vessel's Stations]]).
+- What the player walks into is the same in every vessel. The galaxy chart, the crew console and the large
+  screen are each player's own: a member sees and changes their own crew and vessel there, never the leader's
+  ([[A Company's Members Use Their Own Things Aboard the Leader's Vessel]]).
 
 ## How it works
 

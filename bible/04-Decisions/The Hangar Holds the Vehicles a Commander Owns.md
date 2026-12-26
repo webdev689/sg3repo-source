@@ -56,7 +56,7 @@ Rank 4 was a second one in each mission, until the owner gave every vehicle 3 ca
 | A lift with no vehicle stands empty | It shows what there is to get |
 | Its paint is the vessel's own livery color over the armor. The glass, the lamps, the tracks and the tires keep theirs | It reads as the same vehicle seen on a mission |
 | Aboard a friend's vessel, the hangar is the leader's | The rest of the vessel already is |
-| The Bays' levels still add to the hangar: a hoist over the port lift, one over the starboard, then more stores | Each level still shows |
+| The Bays' levels still add to the hangar: a hoist over the port lift, a loading arm over the starboard, then racks of stores | Each level still shows |
 
 ## Where it stands
 

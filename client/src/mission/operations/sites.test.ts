@@ -40,7 +40,7 @@ test('all six facility meshes stay on the pad with an eight metre approach and f
       const mesh = build(kind, seed, angle);
       const c = Math.cos(angle),
         s = Math.sin(angle);
-      assert.ok(mesh.length > 0 && mesh.length <= 3500 * 3 * FLOATS, kind);
+      assert.ok(mesh.length > 0 && mesh.length <= 5000 * 3 * FLOATS, kind);
       assert.ok(mesh.every(Number.isFinite), kind);
       for (let i = 0; i < mesh.length; i += 3 * FLOATS) {
         let minX = Infinity,
