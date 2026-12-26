@@ -4,11 +4,16 @@ status: open
 ---
 # What the Vessel Unlocks and Upgrades
 
-**What should the Alloy that pays for the vessel's upgrades look like on a mission?**
+**What does each unlock and upgrade aboard the vessel give, and what does it cost?**
 
-What each unlock and upgrade gives and costs is settled
-([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]],
-[[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]), and so is how much Alloy there is
-and who gets it ([[Missions Pay as Helldivers 2's Do]]). Its look is Claude's call today, and the owner's to change: a
-find is three metal bars with a light to know them by, taken by holding E
-([[Alloy Is Found Only on Missions, by Hand]], [[The Economy]]).
+The owner settled where each is done ([[The Vessel's Console Holds the Crew, and Its Screen the Ship]]), that Alloy
+buys modules, each opening ranks for its own kind of ordnance, and left the levels, the ranks and the prices to Claude
+([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
+Still to say:
+
+- **Ordnance in development**: whether each piece is issued or unlocked, and what its ranks give, as each goes into the
+  game ([[Each Ordnance Is Developed Before Any Is Integrated]]). The Gatling and the Boost pack have one rank until
+  then.
+- **The Alloy on a mission** ([[Alloy Is Found Only on Missions, by Hand]]): what it looks like, and where it lies.
+  Claude suggests a few cases for each mission, away from the shortest way through. How much there is and who gets it
+  are settled ([[Missions Pay as Helldivers 2's Do]]).

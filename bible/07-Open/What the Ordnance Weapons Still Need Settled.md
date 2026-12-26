@@ -29,7 +29,9 @@ Two more are only the owner's to say:
 - **What the pages and Helldivers disagree on**: the Flamethrower's 8 seconds of fuel to their 18.6, and the Lobber's 6
   rounds to their 10 ([[Ordnance Takes Its Numbers From Helldivers 2]]). The game has the pages'.
 
-Still to be measured: what they cost to draw on a real phone, with `?perf` ([[Performance]]).
+Still to be measured: what they cost to draw on a real phone, with `?perf` ([[Performance]]). Another commander's jet is
+drawn as the player's own is (`stream.ts`), its first metres bent to suit the eye behind the gun. How that looks from
+the side is unchecked.
 
 Links: [[The Flamethrower Is an Ordnance Weapon, in Full Detail]],
 [[The Lobber Is an Ordnance Weapon, in Full Detail]], [[Only the Ordnance Pack Refills Ordnance Weapons]]
