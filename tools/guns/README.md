@@ -97,7 +97,6 @@ Use Node 24, Python 3.11 or later and the original `Stargrim-Armory-v13-Handguns
 `tools/stargrim/packs.tsv`. Set `ARMORY` to its path. From this directory run `node field/build.cjs`, then
 `python3 -B field/actors.py "$ARMORY" --check`. The encoder checks the pack, projects the inventory solids into the
 R5 hand sockets and preserves the existing actor keys. Add `--samples` for 96 × 80 RGBA samples in the JSON output.
-The five Jovian weapons keep their native R5 sprites in this branch.
 
 After both bakes, use `node standalone.cjs out/review.html "$ARMORY"` for the offline soldier inspector and
 `node check/field-viewer.cjs out/review.html` to exercise it. Select a Saturnian weapon and open **Third-person fit**

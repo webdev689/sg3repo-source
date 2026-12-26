@@ -22,6 +22,7 @@ const { chromium } = require('playwright');
       if (/^https?:/.test(r.url())) errors.push(r.url());
     });
     await page.goto(file);
+    await page.selectOption('#picker', { label: 'Furrow · Saturnian' });
     await page.locator('#soldier summary').tap();
     const actor = page.locator('#actor');
     await actor.waitFor({ state: 'visible' });
