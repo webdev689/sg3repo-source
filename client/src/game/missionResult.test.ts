@@ -71,3 +71,17 @@ test('one alone with no crew is the soldier of their file, and walked out only w
   assert.deepEqual(alone('out', 40), [[null, 'standing', 7, true]]);
   assert.deepEqual(alone('down', 0), [[null, 'left', 7, true]]);
 });
+
+test('only our evacuees bank field supplies, while a lost pack and another commander never inflate the haul', () => {
+  const run = over('out');
+  const find = (id: string, count: number) => ({ id, kind: 'parts', count, x: 0, y: 0, tier: 0 }) as const;
+  const returned = [
+    [find('field-a', 11)],
+    [find('field-scrap-g1', 8), { ...find('i1', 4), kind: 'medkit' as const }],
+    [find('field-c', 30)],
+  ];
+  const passed = resultOf({ ...run, sortie: { ...run.sortie!, returned } })!;
+  assert.deepEqual(passed.recovery, { parts: 8, medkit: 0, frag: 0, repairTool: 0, lost: 0 });
+  const left = resultOf({ ...run, company: { ...run.company!, seat: 0 }, sortie: { ...run.sortie!, returned } })!;
+  assert.deepEqual(left.recovery, { parts: 11, medkit: 0, frag: 0, repairTool: 0, lost: 1 });
+});

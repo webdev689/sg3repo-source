@@ -113,3 +113,16 @@ fn what_is_left_opens_a_way_that_the_building_shut() {
     assert!(open(&run, 3.) && !open(&run, 1.) && !open(&run, -2.));
     assert_eq!(told(&run, "collapse"), 1);
 }
+
+#[test]
+fn debris_reaches_the_roof_but_spares_a_nest_far_above_it_next_door() {
+    let mut run = home();
+    let roof = run.spawn(Kind::Nest, 0., 0., 0.);
+    let above = run.spawn(Kind::Nest, 5.5, 0., 0.);
+    run.host[roof].lift = 6.;
+    run.host[above].lift = 12.;
+    run.pummel([0., 1.5, 4.1], super::KINETIC);
+    assert_eq!(told(&run, "collapse"), 1);
+    assert!(run.host[roof].hp < run.host[roof].full);
+    assert_eq!(run.host[above].hp, run.host[above].full);
+}

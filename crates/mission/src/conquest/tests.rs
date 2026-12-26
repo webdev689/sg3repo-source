@@ -333,12 +333,25 @@ fn an_ally_brings_back_a_soldier_who_went_down_alone_while_a_revive_is_left() {
 }
 
 #[test]
-fn what_lies_on_the_field_is_the_squads_to_take_home() {
+fn alloy_only_goes_home_after_the_player_moves_it_into_the_pack() {
     let mut run = begun();
-    run.muster(&Kits::default());
+    let cargo = crate::json::parse(
+        r#"{"packs":[{"width":5,"height":4,"items":[]}],"weapons":[],"supplies":[
+            {"id":"field","kind":"alloy","count":1,"tier":0,"width":2,"height":1,"yield":1}
+        ]}"#,
+    );
+    run.muster(&Kits { cargo, ..Kits::default() });
     stand(&mut run, FIND);
     ticks(&mut run, 40, USE);
-    assert!(run.result_json().contains("\"alloy\":2"), "{}", run.result_json());
+    assert!(run.result_json().contains(r#""items":[]"#));
+    // Revision one, slot zero, from the source to the top left of our pack.
+    let take = (1 << 17) | (1 << 15) | (1 << 8);
+    run.cargo(take);
+    let result = run.result_json();
+    assert!(result.contains(r#""kind":"alloy""#) && result.contains(r#""count":2"#), "{result}");
+    assert!(!result.contains(r#""alloy":2"#));
+    run.cargo(take);
+    assert_eq!(run.result_json(), result);
 }
 
 #[test]
@@ -448,4 +461,31 @@ fn soldiers_fight_from_the_craters_between_them() {
     let ((open, before), (dug, after)) = (all(false), all(true));
     assert!(dug * 10 > open * 11, "{dug} with craters, {open} without");
     assert!((after - before).abs() < before * 0.3, "{after} left with craters, {before} without");
+}
+
+#[test]
+fn a_medic_directly_below_a_patient_climbs_before_treating_them() {
+    let mut run = begun();
+    run.stand_on(crate::land::vertical::tests::tower(0.));
+    run.host.clear();
+    (run.player.x, run.player.z, run.player.motion.height, run.player.y) = (2.3, -3.6, 6.4, 8.01);
+    run.muster(&Kits::default());
+    run.back(true);
+    run.drop_player();
+    let _ = run.spawn(crate::tables::Kind::Soldier, 2.3, -3.6, 0.);
+    let mut medic = run.host.pop().expect("soldier");
+    let mut gun = medic.rifle.expect("rifle");
+    let mut march = March::new(Side::Ours, 0, medic.id);
+    march.patient = Some(0);
+    medic.march = Some(march);
+    for _ in 0..900 {
+        run.t += crate::tick::DT;
+        run.chart();
+        run.march(&mut medic, &mut gun, crate::tick::DT);
+        if medic.march.is_some_and(|march| march.tends()) {
+            assert!(medic.lift > 6., "medic still below the floor at {}", medic.lift);
+            return;
+        }
+    }
+    panic!("medic at {:?}", [medic.x, medic.lift, medic.z]);
 }

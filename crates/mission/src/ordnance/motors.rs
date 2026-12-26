@@ -159,7 +159,7 @@ impl Run {
         self.sound_at("dropLand", x, z);
         self.burst([x, y + 0.3, z], "#d5a45f", 26, 8.);
         self.happened("landed", fall.at, [0., 1., 0.], "soil", 9.);
-        self.works.noises.push(([x, z], 60.));
+        self.works.noises.push((fall.at, 60.));
         self.runs_down(car);
         for seat in 0..self.seats() {
             self.as_commander(seat, |run| {

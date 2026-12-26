@@ -40,7 +40,16 @@ export interface Field {
   /** The colour of its soil where that is turned over, `0xrrggbb`. */
   readonly bed?: number;
   /** What stands on it: its middle, how wide, high and deep it is, and how turned. */
-  readonly solids: readonly Readonly<Record<'x' | 'y' | 'z' | 'w' | 'h' | 'd' | 'yaw', number>>[];
+  readonly solids: readonly Readonly<
+    Record<'x' | 'y' | 'z' | 'w' | 'h' | 'd' | 'yaw', number> & {
+      storage?: string;
+      storageY?: number;
+      storey?: number;
+      ceiling?: boolean;
+      building?: string;
+      stair?: 1 | -1;
+    }
+  >[];
   /** Whether the solid at `index` still stands. */
   stands(index: number): boolean;
   /** The file of the commander whose vessel the squad came down from, where it is not the player's own. */

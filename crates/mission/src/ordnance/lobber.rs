@@ -350,7 +350,7 @@ impl Run {
         let from = [x, y + 0.12, z];
         let stuff = burst.met.as_ref().map_or("soil", |met| self.stuff_of(met));
         self.happened(shot.what, at, burst.way, stuff, 1.);
-        self.works.noises.push(([x, z], FRAG));
+        self.works.noises.push((at, FRAG));
         let before = self.kills;
         for index in 0..self.host.len() {
             let foe = &self.host[index];

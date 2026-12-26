@@ -1,8 +1,9 @@
 // A mission that is over, as the results screen shows it: each thing it asked, what became of everyone, and what its
 // room pays the player.
-import { creditsFor, type FindKind } from '../../../shared/missionPay.ts';
+import { fieldValue, recoveredStock } from '../../../shared/fieldCargo.ts';
+import { creditsFor } from '../../../shared/missionPay.ts';
 import { siteAt } from '../../../shared/rooms/rally.ts';
-import { missionOf } from '../mission/scene/missionHud.ts';
+import { missionOf } from '../rules/missionOf.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { Asked, Outcome, Returned } from '../platform/outcome.ts';
 import type { SortieState } from '../rules/operation.ts';
@@ -16,20 +17,20 @@ type Over = Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold' | 'conquest' 
 function paidFor({ company, squad, ...run }: Over) {
   const over = missionOf(run)!;
   if (!company) return {};
-  const won = over.outcome === 'out',
-    found = (kind: FindKind) =>
-      over.finds.reduce((sum, one) => sum + (one.kind === kind && one.taken !== null ? one.count : 0), 0);
-  // Somebody of the player's own has to bring a weapon out.
-  const own = (pad: number) => company.owners[pad] === company.seat,
-    out = !!squad && ((squad.out && own(squad.me)) || squad.mates.some((mate) => mate.out && own(mate.slot)));
-  return {
-    shared: true,
-    paid: {
-      credits:
-        creditsFor(company.level, { primary: over.exit.phase !== 'locked', won }) + (won ? (over.credits ?? 0) : 0),
-      ...{ alloy: won ? found('alloy') : 0, shards: found('shards'), weapon: won && out ? found('weapon') : 0 },
-    },
-  };
+  const won = over.outcome === 'out';
+  let lost = 0;
+  const items =
+    over.returned?.flatMap((pack, pad) => {
+      if (company.owners[pad] !== company.seat) return [];
+      const aboard =
+        !squad || (squad.me === pad ? squad.out : squad.mates.some((mate) => mate.slot === pad && mate.out));
+      if (won && aboard) return pack;
+      lost += pack.length;
+      return [];
+    }) ?? [];
+  const paid = fieldValue(items);
+  paid.credits += creditsFor(company.level, { primary: over.exit.phase !== 'locked', won });
+  return { shared: true, paid, ...(over.returned && { recovery: { ...recoveredStock(items), lost } }) };
 }
 
 /** Everyone who went, by their pad, as the rules tell their fate at the end (`squad/tally.rs`). */

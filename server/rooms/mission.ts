@@ -7,6 +7,7 @@
 
 import { FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
+import { flightCargo } from '../../shared/crew/flightCargo.ts';
 import type { Muster } from '../../shared/crew/muster.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
@@ -287,7 +288,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     count = null;
   }
 
-  const mission = () => {
+  const mission = (drawn: number) => {
     const all = atPads(),
       whose = padsOf(all.length);
     // Each commander's crew stands on the pads that are theirs to fill, in the order they were put there.
@@ -306,6 +307,19 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       })),
       mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
       soldiers: team.map(({ soldier }) => soldier.field),
+      cargo: flightCargo(
+        team.map(({ seat, id, soldier }) => {
+          const own = all[seat]!.crew?.crew.find(({ person }) => person.id === id);
+          return {
+            seat,
+            faction: soldier.faction,
+            person: own?.person ?? { seed: soldier.seed, traits: [] },
+            ...(own?.pack && { pack: own.pack }),
+          };
+        }),
+        drawn,
+        planned!.level,
+      ),
       perks: perksOf(war()!, pledges()),
     });
     return { all, manifest, team };
@@ -314,8 +328,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   /** Everyone goes down: the ground is made, which holds the room for a second, and the mission opened on it. */
   function launch() {
     count = null;
-    const { all, manifest, team } = mission(),
-      drawn = seed(),
+    const drawn = seed(),
+      { all, manifest, team } = mission(drawn),
       made = ground(planned!),
       door = made && open(made, manifest, drawn);
     news();
@@ -335,7 +349,10 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
         ...{ account, slot, alias: typeof alias === 'string' ? alias : null },
       })),
       ...{ last: all.map(() => 0), left: new Set() },
-      team: team.map(({ seat, id, soldier: { name, call } }) => ({ seat, id, name, call })),
+      team: team.map(({ seat, id, soldier: { name, call } }) => {
+        const equipped = all[seat]!.crew?.crew.find(({ person }) => person.id === id)?.equipped;
+        return { seat, id, name, call, ...(equipped && { equipped }) };
+      }),
       pledges: all.flatMap(({ pledge }) => pledge ?? []),
       ...{ begun: false, waited: 0, deserted: 0, over: 0 },
     };

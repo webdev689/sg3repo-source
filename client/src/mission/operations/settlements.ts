@@ -8,6 +8,7 @@ import { drawTown, lotFalling, township, type LotStage } from './hamlets.ts';
 import { mine, platform, substation } from './industry.ts';
 import { convoy, wreck } from './salvage.ts';
 import { checkpoint, evacuation } from './relief.ts';
+import type { XZ } from './land.ts';
 import type { Terrain } from './provinces.ts';
 
 export type LandmarkKind =
@@ -29,14 +30,15 @@ export function drawLandmark(
   radius = 40,
   far = false,
   down?: LotStage,
+  eye: XZ = { x, z },
 ) {
   const kit = colony(siteKit(g, x, y, z, angle, seed), terrain);
   withFieldSeed(seed ^ 0xb27441, () => {
     switch (kind) {
       case 'village':
-        return township(kit, false, radius, far, down);
+        return township(kit, false, radius, far, down, eye);
       case 'overrun':
-        return township(kit, true, radius, far, down);
+        return township(kit, true, radius, far, down, eye);
       case 'city':
         return; // `cityScene.ts` draws a city street by street.
       case 'power':
@@ -58,9 +60,16 @@ export function drawLandmark(
 }
 
 /** One of the yards along a city's gate roads. */
-export function drawYardAt(g: G, h: Place & { kind: YardKind }, terrain: Terrain, far: boolean, down?: LotStage) {
+export function drawYardAt(
+  g: G,
+  h: Place & { kind: YardKind },
+  terrain: Terrain,
+  far: boolean,
+  down?: LotStage,
+  eye: XZ = h,
+) {
   const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), terrain);
-  withFieldSeed(h.seed ^ 0xb27441, () => drawTown(kit, planYard(h.kind, h.seed, h.radius), false, far, down));
+  withFieldSeed(h.seed ^ 0xb27441, () => drawTown(kit, planYard(h.kind, h.seed, h.radius), false, far, down, eye));
 }
 
 /** The lots of the town or yard at `h`, named `name`, that are on their way down at `time`. */

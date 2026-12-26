@@ -55,14 +55,25 @@ impl Solid {
 
 impl Run {
     pub(crate) fn feet(&self) -> f64 {
-        let me = self.player;
-        let floor = if self.outside() {
-            let above = me.motion.height - self.grade(me.x, me.z);
-            -self.crater_depth(me.x, me.z) * (1. - ease(above / 0.75))
-        } else {
-            0.
-        };
-        floor + me.motion.height
+        self.feet_of(&self.player)
+    }
+
+    /// Commanders sharing a column may stand on different decks or over different cuts in the soil.
+    pub(crate) fn feet_of(&self, me: &crate::parts::Player) -> f64 {
+        let feet = me.motion.height;
+        if !self.outside() {
+            return feet;
+        }
+        let depth = self.crater_depth(me.x, me.z);
+        if depth == 0. {
+            return feet;
+        }
+        let soil = self.grade(me.x, me.z);
+        // A shallow foundation covers a cut even during takeoff. In open soil keep the jump's gradual rise.
+        if self.land.as_ref().is_some_and(|land| land.floor_at(me.x, me.z, feet, RADIUS) > soil + 0.05) {
+            return feet;
+        }
+        feet - depth * (1. - ease((feet - soil) / 0.75))
     }
 
     /// The same headroom applies to a landing and to a jump passing through it.
@@ -86,8 +97,8 @@ impl Run {
         });
         set.chain(hulls).chain(self.land.iter().flat_map(move |land| {
             // Anything a body beneath it could stand under is no lip.
-            let near = land.field.around(who.at[0], who.at[1], who.far + 2. * RADIUS);
-            near.filter(move |part| part.base() < who.head).map(|part| {
+            let near = land.field.band(who.at[0], who.at[1], who.far + 2. * RADIUS, who.knees, who.head);
+            near.filter(move |part| !part.flight() && part.base() < who.head).map(|part| {
                 let (bounds, centre, axis) = part.face();
                 Solid { bounds, turn: Some((centre, axis)) }
             })

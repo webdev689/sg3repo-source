@@ -74,6 +74,14 @@ impl Run {
                 _ => 0.58,
             },
         );
+        // Mark.level carries the rise above the terrain, even for a page joining after
+        // this body has left the roster. A collapsed floor must not paint the street below.
+        if let (Some(land), Some(mark)) = (&self.land, self.marks.last_mut()) {
+            let rise = lift - land.height(x, z);
+            if rise > 0.05 {
+                mark.level = rise;
+            }
+        }
         self.burst([x, lift + size * 0.38, z], "#b43827", if kind == Kind::Nest { 40 } else { 14 }, 3.0);
     }
 }

@@ -7,8 +7,9 @@ import type { Resident } from '../hostiles/lattice.ts';
 import type { Host, Particle, Spot } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
 import { flickerGround, dryTime, surfaceFor, type Cut } from './trauma.ts';
-import { g, outside, prefs, run } from './frame.ts';
-import { groundStamp } from './effects.ts';
+import { field as terrain, g, outside, prefs, run } from './frame.ts';
+import { groundStamp } from './groundStamp.ts';
+import { deckAt, supported } from './deckContact.ts';
 import { groundAt, standing } from './level.ts';
 import { clamp, cos, ease, enemySize, max, min, pi, sin, stature } from './shared.ts';
 
@@ -19,17 +20,30 @@ function visible(p: Spot, radius: number) {
 }
 /** How far blood lies over the ground, metres. */
 const film = 0.026;
-function ground(p: Spot) {
+type Deposit = Spot & { deck?: number | undefined };
+function ground(p: Deposit) {
+  if (p.deck !== undefined) return p.deck;
   return outside() ? groundAt(p.x, p.z) : standing(run.ramps, p.x, p.z);
 }
-const floor = (p: Spot) => film + ground(p);
-function lay(c: Picture, p: Spot, size: number, yaw = 0, rise = 0) {
-  groundStamp(c, p.x, film + rise, p.z, c.width * size, c.height * size * 1.55, yaw, outside());
+const floor = (p: Deposit) => film + ground(p);
+function lay(c: Picture, p: Deposit, size: number, yaw = 0, rise = 0) {
+  if (p.deck !== undefined && !supported(terrain, p.x, p.z, p.deck)) return;
+  groundStamp(
+    c,
+    p.x,
+    (p.deck ?? 0) + film + rise,
+    p.z,
+    c.width * size,
+    c.height * size * 1.55,
+    yaw,
+    p.deck === undefined && outside(),
+  );
 }
 
 // A vertical sheet along the original tangent, never a spray that turns with the camera.
 // The base meets the ground. Discard below-ground pixels before the floor transfer.
 function eject(c: Picture, cut: Cut, width: number, height: number) {
+  if (cut.deck !== undefined && !supported(terrain, cut.x, cut.z, cut.deck)) return;
   const { yaw, x, z } = cut,
     bottom = floor(cut);
   const a = sin(yaw),
@@ -71,7 +85,7 @@ function drip(c: Cut) {
   const drift = 0.036 * tier * c.side;
   lay(
     bloodCel('mark', tier, Number(age >= dryTime)),
-    { x: c.x + drift * cos(c.yaw), z: c.z + drift * sin(c.yaw) },
+    { x: c.x + drift * cos(c.yaw), z: c.z + drift * sin(c.yaw), deck: c.deck },
     0.026,
     c.yaw,
     0.001,
@@ -127,9 +141,10 @@ export function stagger(e: Host, y: number, raw: Picture) {
     const age = elapsed - ground,
       tick = Math.floor(age * 20);
     const col = (bug ? 3 : 6) + (e.id & 1);
+    const site = { x: e.x, z: e.z, deck: deckAt(terrain, e.x, e.z, e.lift ?? 0) };
     const pose = wound?.latest.yaw ?? e.downYaw ?? ((e.id % 8) * pi) / 4;
-    lay(bloodCel('pool', col, age >= dryTime ? 25 : min(24, tick)), e, bug ? 0.032 : 0.028, pose, 0.004);
-    if (tick < 12 && !prefs.steady) lay(bloodCel('scatter', col, tick), e, 0.042, pose, 0.005);
+    lay(bloodCel('pool', col, age >= dryTime ? 25 : min(24, tick)), site, bug ? 0.032 : 0.028, pose, 0.004);
+    if (tick < 12 && !prefs.steady) lay(bloodCel('scatter', col, tick), site, 0.042, pose, 0.005);
   }
   return { x, y, z, picture };
 }
@@ -150,10 +165,21 @@ export function severedPart(
   const lateral = offset + flight.across;
   const x = pose.x + lateral * cos(yaw) + flight.forward * sin(yaw);
   const z = pose.z + lateral * sin(yaw) - flight.forward * cos(yaw);
-  const base = ground({ x, z });
-  const y = base + flight.lift + (pose.y - ground(e)) * (1 - ease(e.age / 0.48));
+  const deck = deckAt(terrain, e.x, e.z, e.lift ?? 0);
+  if (deck !== undefined && !supported(terrain, x, z, deck)) return;
+  const base = ground({ x, z, deck });
+  const y = base + flight.lift + (pose.y - (deck ?? ground(e))) * (1 - ease(e.age / 0.48));
   const radius = (kind === 'skitter' ? 0.52 : 0.4) * (1 - 0.4 * flight.lift);
-  groundStamp(Hostiles.contactPatch(), x, 0.018, z, radius, radius * 0.54, yaw, outside());
+  groundStamp(
+    Hostiles.contactPatch(),
+    x,
+    (deck ?? 0) + 0.018,
+    z,
+    radius,
+    radius * 0.54,
+    yaw,
+    deck === undefined && outside(),
+  );
   g.sprite(
     piece.part,
     x - offset * cos(g.cam.yaw),
@@ -175,7 +201,7 @@ export function fragment(a: Particle) {
   if (prefs.blood === false && (tissue || a.color === '#922d31')) return;
   const x = a.x + a.vx * q,
     z = a.z + a.vz * q;
-  const ground = floor({ x, z });
+  const ground = floor({ x, z, deck: deckAt(terrain, x, z, a.y) });
   const flight = (a.vy + Math.sqrt(max(0, a.vy * a.vy + 26.4 * (a.y - ground)))) / 13.2;
   if (q >= flight) return;
   const y = max(ground, a.y + a.vy * q - 6.6 * q * q);

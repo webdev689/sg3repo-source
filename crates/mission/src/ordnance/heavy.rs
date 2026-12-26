@@ -106,7 +106,7 @@ impl Run {
 
     /// The nearest thing a link brought within reach.
     fn landed_near(&self) -> Option<usize> {
-        let far = |landed: &Landed| self.near(landed.at[0], landed.at[1]);
+        let far = |landed: &Landed| self.drop_range(landed.at, REACH);
         let ready = |landed: &Landed| self.t - landed.born > DRAWN && far(landed) < REACH;
         let near = self.works.landed.iter().enumerate().filter(|(_, landed)| ready(landed));
         near.min_by(|(_, one), (_, two)| far(one).total_cmp(&far(two))).map(|(index, _)| index)

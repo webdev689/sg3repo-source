@@ -139,7 +139,14 @@ impl Page {
             return out;
         }
         if corrected {
-            self.guess_again();
+            if self.own.is_empty() {
+                // On join there is no predicted motion to reconcile. The prior replay chunk can
+                // be several floors away. Never blend its horizontal position into a live stair.
+                self.copy();
+                self.off.clear();
+            } else {
+                self.guess_again();
+            }
         }
         self.sequence = self.sequence.wrapping_add(1);
         let taken = (self.sequence, Turn::of(input));

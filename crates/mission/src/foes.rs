@@ -280,14 +280,16 @@ impl Run {
             return;
         }
         let obstructed = dist < 1.5 && blocked(self, foe) || bug && dist < 1.1 && melee_panel(self, foe).is_some();
-        // A husk tears down the panel somebody stands on. Whatever else they are up on is climbed.
         let up = self.above(foe).filter(|_| bug || melee_panel(self, foe).is_none());
         let perched = self.perched(foe);
-        let can_strike = !obstructed && (within_reach || !bug && up.is_none());
+        let can_strike = !obstructed && (within_reach || !bug && melee_panel(self, foe).is_some());
         let apart = !within_reach && (perched || up.is_some());
         if can_strike && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && !self.stage.strafe {
             self.bite(foe, bug);
-        } else if (obstructed || apart || dist > if bug { 0.78 } else { 1.05 }) && !self.stage.stand_down {
+        } else if !self.stage.stand_down
+            && !self.follows_stairs(foe, bug, dt)
+            && (obstructed || apart || dist > if bug { 0.78 } else { 1.05 })
+        {
             let mut speed = self.pace(foe, bug);
             let flank = if bug && dist > 3.0 {
                 libm::sin(f64::from(foe.id) * 21.2 + foe.t * 2.36) * min(0.9, dist * 0.12)

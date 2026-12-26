@@ -5,14 +5,20 @@ import type { G, Camera, Point, Colour } from '../render/g.ts';
 import { cutBounds, depthOf } from '../scene/fragments.ts';
 import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
-import { bulk, lotOf, standsAt, type Solid, type Stage } from './breakable.ts';
+import { floorSolids, townFloors } from './storeys.ts';
+import { bulk, interiorPart, lotOf, standsAt, type InteriorPart, type Solid, type Stage } from './breakable.ts';
 import { cityParts, type Built } from './cityParts.ts';
 import { siteFrame } from './siteKit.ts';
 import { gapTo, type Landmark, type Region } from './regions.ts';
 import { planTown, planYard, type Town } from './townPlan.ts';
 
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
-export type FieldPart = Geometry & { kind: 'rail' | 'shell' | 'bay' | 'piece'; paint: Colour; built?: Built };
+export type FieldPart = Geometry &
+  InteriorPart & {
+    kind: 'rail' | 'shell' | 'bay' | 'piece';
+    paint: Colour;
+    built?: Built;
+  };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
 export type Cut = Crater;
 type Dug = { key: string; cuts: Cut[] };
@@ -37,6 +43,11 @@ type Door = {
 export type Strike = 'shot' | 'blast' | 'ram';
 /** The numbers the rules know each kind of solid by. */
 export const solidKind = { shell: 0, bay: 1, rail: 2, piece: 3 } as const;
+/** Shared with Land::read. The survey keeps even destructible flights standing. */
+export function partCode(part: FieldPart, survey = false) {
+  if (part.stair) return (part.kind === 'piece' && !survey ? 6 : 4) + Number(part.stair < 0);
+  return solidKind[part.built && survey ? 'shell' : part.kind];
+}
 /** Whether a solid is there before anything has broken: a ruin is not. */
 export const standsWhole = ({ built }: FieldPart) => !built || standsAt(built.stages, 0);
 
@@ -71,11 +82,28 @@ export function fieldParts(op: Region): FieldPart[] {
         [w, d, tall] = bulk(lot.kind),
         [cos, sin] = [Math.cos(lot.spin), Math.sin(lot.spin)];
       const yaw = -h.angle - mirror * lot.spin;
-      const raise = ([u, v, w, d, base, top]: Solid, part: Pick<FieldPart, 'id' | 'kind' | 'built'>) => {
+      const raise = (solid: Solid, part: Pick<FieldPart, 'id' | 'kind' | 'built'>) => {
+        const [u, v, w, d, base, top] = solid;
         const [x, y, z] = p(lot.x + u * cos - v * sin, (base + top) / 2, lot.z + u * sin + v * cos);
-        pieces.push({ ...part, x, y, z, w, d, h: top - base, yaw, paint: 0x858581 });
+        pieces.push({
+          ...part,
+          x,
+          y,
+          z,
+          w,
+          d,
+          h: top - base,
+          yaw,
+          paint: 0x858581,
+          ...interiorPart(of, solid, h.y),
+        });
       };
-      if (!breaks) return raise([0, 0, w, d, 0, tall], { id: of, kind: 'shell' });
+      if (!breaks) {
+        const floors = townFloors(lot, [w, d, tall]);
+        if (floors.length)
+          return floorSolids(floors).forEach((part, n) => raise(part, { id: of + '-' + n, kind: 'shell' }));
+        return raise([0, 0, w, d, 0, tall], { id: of, kind: 'shell' });
+      }
       breaks.pieces.forEach(([solid, stages], n) =>
         raise(solid, { id: `${of}-${n}`, kind: 'piece', built: { of, make: breaks.make, stages } }),
       );
@@ -86,6 +114,7 @@ export function fieldParts(op: Region): FieldPart[] {
       const { p, mirror, plan } = h.city;
       for (const part of cityParts(plan)) {
         const [x, y, z] = p(part.x, part.y, part.z);
+        if (part.storageY !== undefined) part.storageY += h.y;
         pieces.push({ ...part, x, y, z, yaw: -h.angle - mirror * part.yaw });
       }
       plan.rails.forEach((r, i) => row('barricade' + i, ...p(r.x, 0, r.z), h.angle + mirror * r.yaw));
@@ -238,27 +267,40 @@ export class FieldWear {
     }
     this.version++;
   }
-  /** Throws what a building lost off it, or the glass and sparks off a car. */
+  /** Sample the actual lost surfaces from bottom to top. A sill breaks out at the window, then higher
+   * plates and a last section of roof follow, without spraying the whole intact building from its centre. */
   private shed(first: number, was: Stage, now: Stage, { at, dx, dz }: Pick<Down, 'at' | 'dx' | 'dz'>) {
     const part = this.parts[first]!,
       { of, make } = part.built!;
-    let last = first;
-    while (this.parts[last + 1]?.built?.of === of) last++;
-    const top = (stage: Stage) =>
-      Math.max(
-        ...this.parts
-          .slice(first, last + 1)
-          .filter(({ built }) => standsAt(built!.stages, stage))
-          .map(({ y, h }) => y + h / 2),
-      );
-    const foot = part.y - part.h / 2,
-      high = top(was),
-      low = now === 1 && !make.metal ? Math.min(top(1), high - 2) : foot,
-      h = high - low;
-    this.effects.set(first, {
-      at,
-      e: { ...part, y: low + h / 2, h, dx, dz, seed: first + 1, broken: !make.metal, quiet: !make.metal },
-    });
+    if (make.metal) {
+      this.effects.set(first, { at, e: { ...part, dx, dz, seed: first + 1, broken: false } });
+      return;
+    }
+    const lost: number[] = [];
+    for (let i = first; this.parts[i]?.built?.of === of; i++) {
+      const p = this.parts[i]!,
+        mask = p.built!.stages;
+      if (standsAt(mask, was) && !standsAt(mask, now) && (p.h > 0.3 || p.ceiling)) lost.push(i);
+    }
+    lost.sort((a, b) => this.parts[a]!.y - this.parts[b]!.y);
+    const count = Math.min(3, lost.length);
+    for (let i = 0; i < count; i++) {
+      const index = lost[Math.round((i * (lost.length - 1)) / Math.max(1, count - 1))]!;
+      const piece = this.parts[index]!;
+      this.effects.set(index, {
+        at: at + i * 0.085,
+        e: {
+          ...piece,
+          w: Math.min(7, piece.w),
+          d: Math.min(7, piece.d),
+          dx,
+          dz,
+          seed: index + 1,
+          broken: true,
+          quiet: true,
+        },
+      });
+    }
   }
   draw(
     g: G,
@@ -313,7 +355,7 @@ export class FieldWear {
         // Rubble at rest stays for the whole mission, so it is built once, and only what is in view is drawn.
         const usage = visible(e.x, e.z, STREWN, e.y, STREWN);
         if (!usage || usage === 'light') continue;
-        const revision = [this.dug, e.dx, e.dz, e.hit].join();
+        const revision = [this.dug, e.dx, e.dz, e.hit, e.seed, e.y, e.h].join();
         g.cache('ops-rubble' + i, () => drawImpact(g, e, age, this.grade, true), revision, 'visible');
       } else drawImpact(g, e, age, this.grade, steady);
     }
@@ -335,7 +377,7 @@ export class FieldDamage extends FieldWear {
   override reset() {
     this.door.field_clear();
     for (const p of this.parts)
-      if (!this.door.field_part(p.x, p.y, p.z, p.w, p.h, p.d, p.yaw, solidKind[p.built ? 'shell' : p.kind]))
+      if (!this.door.field_part(p.x, p.y, p.z, p.w, p.h, p.d, p.yaw, partCode(p, true)))
         throw new Error('Unsupported operation geometry ' + p.id);
     super.reset();
   }

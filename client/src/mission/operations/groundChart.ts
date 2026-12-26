@@ -122,10 +122,18 @@ export function groundChart(ground: Samples, within: Within, parts: readonly Fie
   for (const part of parts) {
     const { x, z, w, d, yaw, id } = part;
     // A map of 800 m has no use for a fence post or a boulder, nor for what a building will leave if it falls.
-    if (!standsWhole(part) || id.startsWith('rock') || Math.max(w, d) < 2) continue;
+    if (
+      part.ceiling ||
+      part.h <= 0.15 ||
+      part.y - part.h / 2 > ground.region.height(x, z) + 2 ||
+      !standsWhole(part) ||
+      id.startsWith('rock') ||
+      Math.max(w, d) < 2
+    )
+      continue;
     const [cos, sin] = [Math.cos(yaw) * scale, Math.sin(yaw) * scale];
     pen.setTransform(cos, -sin, sin, cos, (x - ground.west) * scale, (z - ground.north) * scale);
-    pen.fillRect(-w / 2, -d / 2, w, Math.max(1, d));
+    pen.fillRect(-Math.max(1, w) / 2, -Math.max(1, d) / 2, Math.max(1, w), Math.max(1, d));
   }
   const chart = { ground: bare, picture, west: ground.west, north: ground.north, metres: (ground.side - 1) * pitch };
   made.set(ground, chart);

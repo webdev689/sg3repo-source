@@ -15,7 +15,7 @@ import { loadMotors } from '../mission/vehicles/motorPool.ts';
 import type { ConquestGround } from '../mission/operations/conquestGround.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { missionOf } from '../mission/scene/missionHud.ts';
+import { missionOf } from '../rules/missionOf.ts';
 import type { MissionInput } from '../rules/input.ts';
 import type { MissionFile, MissionOptions } from '../rules/mission.ts';
 import { Briefing } from './briefing.ts';

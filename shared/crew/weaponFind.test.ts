@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { gunRecord } from './marketWeapon.ts';
 import { factions } from './portrait.ts';
 import { newRoster } from './recruitRoster.ts';
-import { findOdds, GUNS_MOST, storeFind } from './weaponFind.ts';
+import { findOdds, storeFind } from './weaponFind.ts';
 
 const crewOf = (faction: (typeof factions)[number], seed = 7) => ({ ...newRoster('Mariner'), faction, seed });
 const find = (faction: (typeof factions)[number], mission: string, level: number) => {
@@ -44,20 +44,11 @@ test('each rarity is found as often as its odds say', () => {
   }
 });
 
-test('a full armory lets its plainest spare find go, and nothing carried, bought or better', () => {
+test('a legacy debrief cannot silently destroy a spare gun', () => {
   const crew = crewOf('Dorset');
-  for (let mission = 0; crew.guns.length < GUNS_MOST; mission++)
-    storeFind(crew, { id: `m${mission}`, place: 'Relay' }, 1);
-  const plain = crew.guns.filter((gun) => gun['rarity'] === 0);
-  const [carried, bought, next, after] = plain;
-  crew.soldiers = [{ weapon: carried!.id }] as unknown as typeof crew.soldiers;
-  bought!['standard'] = true;
-  next!['level'] = 2;
+  for (let mission = 0; mission < 300; mission++) storeFind(crew, { id: `m${mission}`, place: 'Relay' }, 1);
+  const before = structuredClone(crew.guns);
   storeFind(crew, { id: 'late', place: 'Relay' }, 4);
-  assert.equal(crew.guns.length, GUNS_MOST);
-  assert.deepEqual(
-    [carried, bought, next, after].map((gun) => crew.guns.includes(gun!)),
-    [true, true, true, false],
-  );
-  assert.ok(JSON.stringify(crew.guns).length < 90_000, 'a third of what the accounts take a crew’s file for');
+  assert.equal(crew.guns.length, 301);
+  assert.deepEqual(crew.guns.slice(0, 300), before);
 });

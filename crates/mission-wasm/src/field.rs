@@ -10,13 +10,15 @@ pub extern "C" fn field_clear() {
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn field_part(x: f64, y: f64, z: f64, width: f64, height: f64, depth: f64, yaw: f64, kind: u32) -> u32 {
-    let kind = match kind {
-        0 => Kind::Shell,
-        1 => Kind::Bay,
-        2 => Kind::Rail,
+    let (kind, stair) = match kind {
+        0 => (Kind::Shell, 0),
+        1 => (Kind::Bay, 0),
+        2 => (Kind::Rail, 0),
+        4 => (Kind::Shell, 1),
+        5 => (Kind::Shell, -1),
         _ => return 0,
     };
-    AREA.with(|area| u32::from(area.borrow_mut().register([x, y, z], [width, height, depth], yaw, kind)))
+    AREA.with(|area| u32::from(area.borrow_mut().shape([x, y, z], [width, height, depth], yaw, kind, stair)))
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn field_blocked(x: f64, y: f64, z: f64, radius: f64, height: f64) -> u32 {

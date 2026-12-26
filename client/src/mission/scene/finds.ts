@@ -1,43 +1,171 @@
-// What lies on a mission's ground to take home: drawn as what falls in the field is, with a light to know it by, and
-// what the player is told of it.
+// The name on a find and the gun drawn over it come from the same room record. The wrist counts only what is
+// actually in this soldier's pack. Searching or emptying a container is never itself a reward.
+import { FOUNDRY_MODELS, type Foundry } from '../../../../shared/armory.ts';
+import { fieldFrag } from '../../../../shared/crew/market.ts';
+import { utilities } from '../../../../shared/crew/supplies.ts';
+import { fieldValue, recoveredStock } from '../../../../shared/fieldCargo.ts';
+import { isHeavy } from '../../rules/ordnance.ts';
 import type { Finds, FoundThing } from '../../rules/operation.ts';
-import { type FieldDrop, lootColor } from '../loot.ts';
-import { lootName } from '../../platform/loot.ts';
-import { g, near, prefs, run } from './frame.ts';
-import { grade } from './level.ts';
+import { lootColor, lootName, lootTier } from '../../platform/loot.ts';
+import { mountedIcon } from '../arms/pickup.ts';
+import { searchPoint } from '../operations/searchPlaces.ts';
+import { g, field, near, prefs, profile, run, type Field } from './frame.ts';
+import { relief } from './level.ts';
 import type { Place } from './sortieTasks.ts';
-import { drawFieldLoot } from './worldLoot.ts';
+import { drawStore } from './stores.ts';
+import { drawFieldLoot, type ShownDrop } from './worldLoot.ts';
 
-/** Nothing of one is drawn from further than this, metres. */
 const seen = 160;
-const kinds = ['alloy', 'shards', 'weapon'] as const;
-const words = ({ kind, count }: Pick<FoundThing, 'kind' | 'count'>) =>
-  kind === 'weapon' ? 'weapon case' : `${count} ${lootName({ kind, tier: 0 })}`;
+function foundry(): Foundry | undefined {
+  const maker = run?.armory?.foundry || profile?.starter;
+  return maker && !isHeavy(maker) ? maker : undefined;
+}
+export function foundModel(one: FoundThing, maker?: Foundry) {
+  if (!maker || one.item?.kind !== 'weapon' || one.item.variant === undefined) return;
+  return FOUNDRY_MODELS[maker][one.item.variant >> 1];
+}
 
-/** What taking the one nearest `p` is called: the rules offer no other. */
+// A closed container's generic Alloy code is a wire placeholder, never a preview of its stock.
+export function findInk(one: FoundThing) {
+  const kind = one.item?.kind ?? one.kind;
+  if (one.container || kind === 'parts' || kind === 'frag' || kind === 'repairTool') return;
+  return lootColor({ kind, tier: one.item?.tier ?? 0 });
+}
+
+export function searchPrompt(one: FoundThing, maker?: Foundry) {
+  if (one.container)
+    return (
+      (one.searched ? 'Reopen ' : 'Search ') +
+      one.container +
+      (one.storey === undefined ? '' : ' · Floor ' + (one.storey + 1))
+    );
+  // The original loose pile can now be a different item, including Parts from a field dismantle.
+  const { kind, count } = one.item ?? one;
+  if (kind === 'weapon') {
+    const tier = one.item ? lootTier(one.item.tier) + ' ' : '';
+    return 'Inspect ' + tier + (foundModel(one, maker) ?? 'weapon');
+  }
+  if (kind === 'repairTool') return 'Inspect ' + utilities.repairTool;
+  if (kind === 'frag' || kind === 'medkit') {
+    const name = kind === 'frag' ? fieldFrag.name : lootName({ kind, tier: 0 });
+    return 'Inspect ' + lootTier(one.item!.tier) + ' ' + name;
+  }
+  const label = kind === 'parts' ? (count === 1 ? 'Part' : 'Parts') : lootName({ kind, tier: 0 });
+  return 'Inspect ' + count + ' ' + label;
+}
+
 export function takes({ x, z }: Place, finds: Finds['finds']): string {
-  const away = (one: FoundThing) => Math.hypot(one.x - x, one.z - z),
-    left = finds.filter(({ taken }) => taken === null);
-  return left.length ? `Take ${words(left.reduce((one, other) => (away(other) < away(one) ? other : one)))}` : '';
+  // Only the room can test line of sight against all current walls, bodies and vehicles. Older
+  // recordings have no explicit target, so use the closest untaken find only as a fallback.
+  let closest: FoundThing | undefined;
+  let distance = Infinity;
+  for (const one of finds) {
+    if (one.taken !== null) continue;
+    if (one.target) return searchPrompt(one, foundry());
+    // Fixed fittings always have a room-selected target. Never guess through a slab.
+    if (one.y !== undefined) continue;
+    const next = (one.x - x) ** 2 + (one.z - z) ** 2;
+    if (next < distance) {
+      closest = one;
+      distance = next;
+    }
+  }
+  return closest ? searchPrompt(closest, foundry()) : '';
 }
 
-/** What the player has found, alone and with the squad, for the wrist; nothing until they have. */
-export function foundLine({ finds, credits }: Finds): string {
-  const found = kinds.flatMap((kind) => {
-    const count = finds.reduce((sum, one) => sum + (one.kind === kind && one.taken !== null ? one.count : 0), 0);
-    return count ? [words({ kind, count })] : [];
+export function foundLine({ cargo }: Finds): string {
+  const items = cargo?.pack.items ?? [];
+  const held = fieldValue(items);
+  const line = (['credits', 'alloy', 'shards', 'weapon'] as const).flatMap((kind) => {
+    const count = held[kind];
+    const label = kind === 'weapon' && count > 1 ? 'Weapons' : lootName({ kind, tier: 0 });
+    return count ? [count + ' ' + label] : [];
   });
-  if (credits) found.unshift(`${credits} ${lootName({ kind: 'credits', tier: 0 })}`);
-  return found.length ? `Found: ${found.join(', ')}` : '';
+  const { parts, medkit, repairTool, frag } = recoveredStock(items);
+  const supplies = medkit + repairTool + frag;
+  if (parts) line.push(parts + (parts === 1 ? ' Part' : ' Parts'));
+  if (supplies === 1)
+    line.push('1 ' + (frag ? 'Frag' : medkit ? lootName({ kind: 'medkit', tier: 0 }) : utilities.repairTool));
+  else if (supplies) line.push(supplies + ' Supplies');
+  return line.length ? 'Found: ' + line.join(', ') : '';
 }
 
-/** Those still lying there, near enough to be seen. */
+// The geometry has stable identities for the life of this field. Re-indexing the entire city each frame would cost
+// more than painting the nearby finds. Only old recordings need an x/z lookup and the fallback bag.
+const fittings = new WeakMap<Field, Map<string, number>>();
+const key = ({ x, z }: Place) => Math.round(x * 1000) + '/' + Math.round(z * 1000);
+// One symbol per position. An unopened cache on this floor takes precedence over its neighbours.
+export function mapFinds(finds: Finds['finds'], feet: number, land?: Field) {
+  const marks = new Map<string, { find: FoundThing; rise: number }>();
+  for (const find of finds) {
+    if (
+      find.taken !== null ||
+      (land && find.solid !== undefined && (!land.solids[find.solid] || !land.stands(find.solid)))
+    )
+      continue;
+    const gap = (find.y ?? feet) - feet;
+    const rise = Math.abs(gap) < 1.5 ? 0 : gap;
+    const id = key(find);
+    const previous = marks.get(id);
+    if (!previous || find.target || (!previous.find.target && Math.abs(rise) < Math.abs(previous.rise)))
+      marks.set(id, { find, rise });
+  }
+  return marks.values();
+}
+function fitting(land: Field, find: FoundThing) {
+  if (find.solid !== undefined)
+    return land.solids[find.solid] && land.stands(find.solid) ? land.solids[find.solid] : null;
+  if (!find.container || find.container === 'crate' || find.container === 'satchel') return;
+  let map = fittings.get(land);
+  if (!map) {
+    map = new Map();
+    land.solids.forEach(({ x, z, yaw, storage }, i) => {
+      if (storage) map!.set(key(searchPoint(x, z, yaw)), i);
+    });
+    fittings.set(land, map);
+  }
+  const index = map.get(key(find));
+  return index === undefined ? undefined : land.stands(index) ? land.solids[index] : null;
+}
+
 export function drawFinds(finds: Finds['finds']) {
-  const lying = finds.flatMap(({ kind, count, x, z, taken }, id): FieldDrop[] =>
-    taken === null && near(x, z) < seen
-      ? [{ id, kind, tier: 0, count, x, y: grade(x, z), z, fromX: x, fromZ: z, born: -9 }]
-      : [],
-  );
-  drawFieldLoot(g, lying, run.t, prefs.steady, grade);
-  for (const drop of lying) g.glow(drop.x, drop.y + 0.5, drop.z, 0.9, lootColor(drop), 0.5);
+  const lying: ShownDrop[] = [];
+  for (const [id, one] of finds.entries()) {
+    const { x, z, taken, item, container } = one;
+    const { kind, count } = item ?? one;
+    const distance = near(x, z);
+    if (container) {
+      if (distance < 64) {
+        if (one.y !== undefined && !one.target && Math.abs((run.p.motion?.height ?? relief(x, z)) - one.y) >= 1.5)
+          continue;
+        const part = field && fitting(field, one);
+        if (one.solid !== undefined && part === null) continue;
+        // Anchor the lamp to the cabinet itself. A slope, pavement or blast can move the floor in front.
+        drawStore(g, one, part ? part.y - part.h / 2 : (one.y ?? relief(x, z)), part !== null);
+      }
+      continue;
+    }
+    if (taken !== null || distance >= seen) continue;
+    const model = foundModel(one, foundry()),
+      art = model && mountedIcon(model, 0);
+    const span = (item?.variant ?? 0) >= 8 ? 0.68 : 1.16;
+    if (kind === 'parts' || kind === 'frag' || kind === 'repairTool') {
+      drawStore(g, { ...one, container: 'satchel' }, relief(x, z), true);
+      continue;
+    }
+    lying.push({
+      id,
+      kind,
+      tier: item?.tier ?? 0,
+      count,
+      x,
+      y: relief(x, z),
+      z,
+      fromX: x,
+      fromZ: z,
+      born: -9,
+      ...(art ? { art, span } : {}),
+    });
+  }
+  drawFieldLoot(g, lying, run.t, prefs.steady, relief);
 }

@@ -2,7 +2,7 @@
 // it did for its front, and what became of everyone who went.
 import { artAt } from '../platform/art.ts';
 import { difficulties } from '../platform/difficulty.ts';
-import { lootIcon, lootName } from '../platform/loot.ts';
+import { lootIcon, lootName, partsIcon } from '../platform/loot.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import { type Asked, homecomings, type Outcome, type Returned } from '../platform/outcome.ts';
 import { letters } from '../platform/postMark.ts';
@@ -79,7 +79,7 @@ function goals(outcome: Outcome): string {
  <div class="ouArmies">${side('Your reinforcements', 'ours', armies[0])}${side('Enemy reinforcements', 'theirs', armies[1])}</div>`;
 }
 
-function pay(paid: NonNullable<Outcome['paid']>): string {
+function pay(paid: NonNullable<Outcome['paid']>, recovery: Outcome['recovery']): string {
   const rows = (['credits', 'alloy', 'shards', 'weapon'] as const).flatMap((kind) => {
     const count = paid[kind],
       item = { kind, tier: 0 };
@@ -89,9 +89,20 @@ function pay(paid: NonNullable<Outcome['paid']>): string {
         ]
       : [];
   });
+  if (recovery) {
+    const supply = (count: number, label: string, art: string) => {
+      if (count)
+        rows.push(`<li>${art}<span><b>${count.toLocaleString('en-US')}</b><small>${label}</small></span></li>`);
+    };
+    supply(recovery.parts, 'Parts', partsIcon);
+    supply(recovery.medkit, 'Medpatch', lootIcon({ kind: 'medkit', tier: 0 }));
+    supply(recovery.frag, 'Frag', lootIcon({ kind: 'frag', tier: 0 }));
+    supply(recovery.repairTool, 'Repair Tool', lootIcon({ kind: 'repair', tier: 0 }));
+  }
+  const lost = recovery?.lost ?? 0;
   return `<section class="ouPaid">${heading('Paid')}${
     rows.length ? `<ul>${rows.join('')}</ul>` : '<p>No pay for work left undone.</p>'
-  }</section>`;
+  }${lost ? `<p>${lost} packed ${lost === 1 ? 'stack' : 'stacks'} lost on extraction.</p>` : ''}</section>`;
 }
 
 const kills = (count: number) => `${count.toLocaleString('en-US')} ${count === 1 ? 'kill' : 'kills'}`;
@@ -118,7 +129,7 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
      ...(revives ? [['Revives left', `${revives[0]} of ${revives[1]}`] as const] : []),
    ],
  )}</section>
- <div class="ouDid"><section class="ouGoals">${goals(outcome)}</section>${paid ? pay(paid) : ''}${shared ? '<section id="outcomeFront" role="status"></section>' : ''}</div>
+ <div class="ouDid"><section class="ouGoals">${goals(outcome)}</section>${paid ? pay(paid, outcome.recovery) : ''}${shared ? '<section id="outcomeFront" role="status"></section>' : ''}</div>
  <section class="ouTeam">${heading(team.length > 1 ? 'Squad' : 'Soldier')}<ol>${team.map(one).join('')}</ol></section>
  </div>
  <footer>${shared ? way('finish', 'Return to vessel', true) : way('finish', 'Leave') + way('retry', 'Go again', true)}</footer></div></section>`;

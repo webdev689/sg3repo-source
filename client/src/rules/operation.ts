@@ -1,5 +1,7 @@
 // What the rules tell of a mission the player goes down to (`operation.rs`): a place to hold, open country or a fight
 // for command posts, the way out of each, and what its ground has lost.
+import type { CargoItem, CargoSlot } from '../../../shared/cargo.ts';
+import type { FieldCargo } from '../../../shared/fieldCargo.ts';
 import type { Find } from '../../../shared/missionPay.ts';
 import type { ArmourState } from './vehicles.ts';
 import type { Army, MissionEnemy } from './enemies.ts';
@@ -31,10 +33,18 @@ export interface WayOut {
 }
 
 /** Something on a mission's ground for the squad to take home, and when one of them took it. */
-export type FoundThing = Find & { readonly taken: number | null };
+export type FoundThing = Find & {
+  readonly taken: number | null;
+  readonly item?: CargoItem;
+  readonly target?: boolean;
+  readonly searched?: boolean;
+};
 /** What a mission's ground had. */
 export interface Finds {
   readonly finds: readonly FoundThing[];
+  readonly cargo?: FieldCargo;
+  /** The commander's own packs by pad, at debrief only. */
+  readonly returned?: readonly (readonly CargoSlot[])[];
   /** What the player picked up of the Credits its enemies left, once there is any. */
   readonly credits?: number;
 }

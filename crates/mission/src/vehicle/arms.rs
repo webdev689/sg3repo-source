@@ -416,7 +416,7 @@ impl Run {
             self.works.rounds.push(round);
         }
         self.sound_at(gun.fx, from[0], from[2]);
-        self.works.noises.push(([from[0], from[2]], HEARD));
+        self.works.noises.push((from, HEARD));
         self.recoil = if arms == Arms::Cannon { 1. } else { min(1., self.recoil + 0.4) };
         self.shake = max(self.shake, gun.shake);
         if let Some(car) = self.car(car.id) {

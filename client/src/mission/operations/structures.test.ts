@@ -5,6 +5,9 @@ import { worn } from './ecology.ts';
 import { landing } from './landings.ts';
 import { outcrops } from './outcrops.ts';
 import { generateRegion } from './regions.ts';
+import { partsWithin } from './missionGround.ts';
+import { searchPlaces, searchPoint } from './searchPlaces.ts';
+import { OpenGround } from './sortiePlan.ts';
 import { structures } from './structures.ts';
 
 const { province, seed, shape } = landing('rusk/cinder-cone')!,
@@ -29,9 +32,11 @@ test('every place in open country has solids of its own, and the same region alw
 
 test('a solid stands at a height a body meets, and is of a size the rules take', () => {
   for (const { of, stands } of all)
-    for (const { x, y, z, w, h, d } of stands) {
+    for (const { x, y, z, w, h, d, ceiling, building } of stands) {
       const foot = region.height(x, z);
-      assert.ok(y + h / 2 > foot + 0.4 && y - h / 2 < foot + 2, `${of} ${y - foot} ${h}`);
+      if (ceiling) assert.ok(y - h / 2 > foot + 2, of);
+      else if (building) assert.ok(y - h / 2 >= foot - 0.02 && y + h / 2 < foot + 10, building);
+      else assert.ok(y + h / 2 > foot + 0.4 && y - h / 2 < foot + 2, `${of} ${y - foot} ${h}`);
       for (const size of [w, h, d]) assert.ok(size >= 0.1 && size <= 256, `${of} ${size}`);
     }
 });
@@ -94,4 +99,36 @@ test('the rocks a glade is cleared of plants among still lie where the rules hav
   drawn.push(stone(), stone(bare));
   assert.ok(drawn[0]!.length > 20);
   assert.deepEqual(drawn[1], drawn[0]);
+});
+
+test('two checkpoint cabins and all three watch floors remain searchable', () => {
+  const checkpoint = region.landmarks.find((h) => h.kind === 'checkpoint')!;
+  const parts = partsWithin(region, ({ x, z }) => Math.hypot(x - checkpoint.x, z - checkpoint.z) < 52);
+  const ground = new OpenGround(region, checkpoint, parts, 90);
+  const sources = searchPlaces(ground, parts, [], [], seed);
+  assert.deepEqual(sources.map((one) => one.storey).sort(), [0, 0, 0, 1, 2]);
+  for (const find of sources) {
+    const part = parts[find.solid!]!;
+    assert.equal(find.container, part.storage);
+    assert.ok(Math.abs(find.y! - part.storageY!) < 0.001);
+  }
+});
+
+test('open-country storage including freight shelters has room for a soldier at the door', () => {
+  for (const { of, stands } of all)
+    for (const part of stands) {
+      if (!part.storage) continue;
+      const at = searchPoint(part.x, part.z, part.yaw);
+      assert.ok(part.storageY !== undefined);
+      for (const other of stands) {
+        if (other.y + other.h / 2 <= part.storageY + 0.35 || other.y - other.h / 2 >= part.storageY + 1.8) continue;
+        const dx = at.x - other.x,
+          dz = at.z - other.z,
+          c = Math.cos(other.yaw),
+          s = Math.sin(other.yaw);
+        const u = Math.max(0, Math.abs(dx * c - dz * s) - other.w / 2);
+        const v = Math.max(0, Math.abs(dx * s + dz * c) - other.d / 2);
+        assert.ok(Math.hypot(u, v) >= 0.38, of + ' blocked ' + part.storage);
+      }
+    }
 });

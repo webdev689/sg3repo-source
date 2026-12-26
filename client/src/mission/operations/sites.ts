@@ -25,11 +25,10 @@ function relay(site: SiteKit) {
     return [sin((i * tau) / 3) * r, j * 6.1, -11 - cos((i * tau) / 3) * r];
   };
   mat(0, -11, 12, 13);
-  box(0, 2.46, -11, 6.9, 4.9, 6, frame);
+  cabin(0, -11, rust);
+  box(0, 4.1, -11, 6.9, 1.46, 5.33, frame);
   box(0, 4.93, -11, 7.6, 0.3, 6.7, rust);
-  box(0, 1.72, -7.96, 3.7, 3.47, 0.2, coal);
-  for (let i = 0; i < 6; i++) box(0, 0.39 + i * 0.47, -7.83, 3.31, 0.34, 0.15, steel);
-  stripe(0, 3.11, -7.84, 3.4);
+  stripe(0, 3.71, -8.32, 3.4);
   for (let i = 0; i < 3; i++) {
     const [u, , v] = column(i, 0);
     box(u, 1.06, v, 1.61, 2.2, 1.61, steel);
@@ -89,7 +88,10 @@ function relay(site: SiteKit) {
     mat(u, -2.9, 2.73, 3.41);
     box(u, 1.37, -3.39, 2.17, 2.72, 1.76, steel);
     box(u, 2.42, -3.39, 2.33, 0.41, 1.91, rust);
-    for (let i = 0; i < 4; i++) box(u, 0.38 + i * 0.39, -2.47, 1.72, 0.21, 0.14, coal);
+    for (let i = 0; i < 4; i++) {
+      const y = 0.28 + i * 0.39;
+      quad([u - 0.86, y, -2.47], [u + 0.86, y, -2.47], [u + 0.86, y + 0.21, -2.47], [u - 0.86, y + 0.21, -2.47], coal);
+    }
     box(u, 2.13, -2.48, 0.83, 0.08, 0.12, signal);
     bar([u, 0.41, -4.11], [side * 3.3, 0.41, -8.7], 0.22, frame);
     bar([u, 0.41, -4.11], [u, 1.01, -4.11], 0.22, frame);
@@ -309,6 +311,7 @@ function dock(site: SiteKit) {
 // Two-ply canvas with an open entrance, sag between ribs and pegs outboard of the guy lines.
 function shelter(site: SiteKit, x: number, z: number, colour: string) {
   const { quad, bar, tri } = site;
+  site.store(x + 1.64, z - 2.76, 'cabinet');
   const panel = (i: number, k: number): Point => {
     const sag = i % 2 ? 0.21 : 0;
     return [
@@ -509,7 +512,8 @@ function verge(site: SiteKit, kind: string) {
     const high = rnd() > 0.46;
     const end = kind === 'drop' ? 5.7 + rnd() * 1.23 : (kind === 'cache' ? 8.91 : 6.6) + rnd() * 4.03;
     crate(offset, end, high ? rust : steel);
-    crate(offset - s * 1.84, end, steel);
+    if (s > 0) site.store(offset - s * 1.84, end, kind === 'cache' ? 'safe' : 'locker');
+    else crate(offset - s * 1.84, end, steel);
     if (high) crate(offset, end, frame, 0.99);
     const u = s * (kind === 'drop' ? 8.71 : 6.18);
     const h = 2.73 + rnd() * 1.65;

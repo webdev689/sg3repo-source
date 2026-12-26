@@ -1,20 +1,14 @@
 // Which kind of mission the run is on, for the compass, the field display and the wrist.
-import type { ConquestState, HoldState, SortieState } from '../../rules/operation.ts';
+import type { Kinds } from '../../rules/missionOf.ts';
 import { conquestHint, conquestOrders, conquestPins, conquestStrips } from './conquestHud.ts';
 import { postsWanted, type InFight } from './conquestTasks.ts';
 import { holdHint, holdOrders, holdPins, holdStrips } from './holdHud.ts';
 import { sortieHint, sortieOrders, sortiePins, sortieStrips } from './sortieHud.ts';
 import { tasksLeft, tracks, type Place } from './sortieTasks.ts';
 
-interface Kinds {
-  readonly hold?: HoldState | undefined;
-  readonly sortie?: SortieState | undefined;
-  readonly conquest?: ConquestState<unknown> | undefined;
-}
+export { missionOf } from '../../rules/missionOf.ts';
 type On = Parameters<typeof sortiePins>[0] & Kinds & Pick<Partial<InFight>, 'squad'>;
 
-/** The mission's own state, in the opening nothing. */
-export const missionOf = ({ hold, sortie, conquest }: Kinds) => hold ?? sortie ?? conquest;
 /** `tracked` is the job or the post the player picked on the wrist. */
 export const missionPins = (run: On, tracked = -1) =>
   run.hold ? holdPins(run) : run.conquest ? conquestPins(run, tracked) : sortiePins(run, tracked);

@@ -1,7 +1,9 @@
 // Who of a commander's crew can go down on a mission: everyone aboard with the gun they carry, the crew's own squad
 // first, and why those cannot who cannot.
 import type { ArmoryChoice } from '../armory.ts';
-import { gearDesk } from './gearDesk.ts';
+import type { CargoGrid } from '../cargo.ts';
+import { storageLimit } from './cargo.ts';
+import { boardOf } from './gearDesk.ts';
 import { gunRecord } from './marketWeapon.ts';
 import type { Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
@@ -11,7 +13,10 @@ import { suppliesOf, type Supplies } from './supplies.ts';
 export interface Mustered {
   readonly person: Starfarer;
   readonly gun: ArmoryChoice | null;
-  readonly unfit: 'Recovering' | 'No weapon' | null;
+  /** The private serial of this copy, kept off the public soldier card. */
+  readonly equipped?: string;
+  readonly pack?: CargoGrid;
+  readonly unfit: 'Clear storage' | 'Recovering' | 'No weapon' | null;
 }
 export interface Muster {
   readonly crew: readonly Mustered[];
@@ -24,10 +29,12 @@ export interface Muster {
  *  goes down as, with the sight on the commander's `own` where it is the same gun. */
 export function going({ crew }: Muster, ids: readonly (string | null)[], own?: ArmoryChoice) {
   return ids.flatMap((id, pad) => {
-    const { person, gun, unfit } = crew.find((one) => one.person.id === id) ?? {};
+    // A stale selection must never place the same soldier, pack and equipped gun on two pads.
+    if (ids.indexOf(id) !== pad) return [];
+    const { person, gun, unfit, pack } = crew.find((one) => one.person.id === id) ?? {};
     if (!person || !gun || unfit) return [];
     const same = !pad && own?.foundry === gun.foundry && own.variant === gun.variant;
-    return [{ person, gun: same ? { ...gun, sight: own.sight } : gun }];
+    return [{ person, ...(pack && { pack }), gun: same ? { ...gun, sight: own.sight } : gun }];
   });
 }
 
@@ -40,8 +47,10 @@ function perksOf(gun: Roster['guns'][number]) {
 /** The crew of `commander` at `now`; null for one who has none, or nobody in it. */
 export function muster(open: () => RecruitStore, commander: string, now: number): Muster | null {
   const { crew } = recruitFile(open, commander),
-    aboard = gearDesk(open, commander)?.crew;
-  if (!crew?.faction || !aboard?.length) return null;
+    board = crew && boardOf(crew);
+  if (!crew?.faction || !board?.crew.length) return null;
+  const { crew: aboard, cargo } = board;
+  const full = Object.values(cargo.grids).reduce((sum, grid) => sum + grid.items.length, 0) > storageLimit;
   const { faction, soldiers, guns, squad } = crew;
   return {
     squad: [...squad],
@@ -52,8 +61,10 @@ export function muster(open: () => RecruitStore, commander: string, now: number)
       const held = guns.find((gun) => gun.id === weapon && gun['lost'] === false);
       return {
         person,
+        pack: cargo.grids[person.id]!,
+        ...(held && { equipped: held.id }),
         gun: held ? { foundry: faction, variant: held['type'] as number, sight: 0, ...perksOf(held) } : null,
-        unfit: recoveryUntil > now ? 'Recovering' : held ? null : 'No weapon',
+        unfit: full ? 'Clear storage' : recoveryUntil > now ? 'Recovering' : held ? null : 'No weapon',
       };
     }),
   };

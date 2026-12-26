@@ -81,7 +81,7 @@ impl Run {
         }
         if let Some(car) = self.vehicle(id).copied() {
             if car.pace() > 1. {
-                self.works.noises.push(([car.x, car.z], HEARD));
+                self.works.noises.push(([car.x, car.y, car.z], HEARD));
             }
             self.runs_down(car);
         }

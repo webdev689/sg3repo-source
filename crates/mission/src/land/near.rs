@@ -62,8 +62,16 @@ impl Land {
         if old.is_none_or(|near| near.as_deref().is_some_and(fresh)) {
             return false;
         }
-        self.nears[pad as usize] = Some(Arc::new(Near::to(self, at)));
+        self.nears[pad as usize] = Some(Arc::new(Near::to(self, at, None)));
         true
+    }
+
+    /// An unshared approach to a building. Stop as soon as the patrol's own sample is settled.
+    pub(super) fn patrol_corner(&self, [x, z]: [f64; 2], to: [f64; 2]) -> Option<[f64; 2]> {
+        if *self.way == super::way::Way::default() {
+            return None;
+        }
+        Near::to(self, to, Some(self.nearest(x, z))).ahead(self, x, z)
     }
 
     /// How far a walk it is to the soldier with this pad, metres. Infinitely far from out of reach of them.
@@ -86,7 +94,7 @@ impl Land {
 }
 
 impl Near {
-    fn to(land: &Land, at: [f64; 2]) -> Self {
+    fn to(land: &Land, at: [f64; 2], stop: Option<usize>) -> Self {
         let root = land.nearest(at[0], at[1]);
         let out = (REACH / land.step) as usize;
         let (left, top) = ((root % land.across).saturating_sub(out), (root / land.across).saturating_sub(out));
@@ -100,6 +108,9 @@ impl Near {
             }
         }
         while let Some(Reverse((spent, at))) = heap.pop() {
+            if stop == Some(at) {
+                break;
+            }
             if near.slot(land, at).is_none_or(|slot| spent > near.cost[slot]) {
                 continue;
             }

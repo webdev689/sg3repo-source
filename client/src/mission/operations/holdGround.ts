@@ -1,13 +1,15 @@
 // A mission to hold a walled place, as the rules are given it: the ground round the place, what is solid on it, and
 // where the machine, the gates and the way out are. The page and a room each make it from the mission's seed, in the
 // whole numbers `land.rs` and `hold.rs` read, so both stand on the same ground to the bit.
+import { searchPlaces } from './searchPlaces.ts';
 import { type Find, findsAt, pile } from '../../../../shared/missionPay.ts';
 import { apron, type CityPlace } from './cityPlace.ts';
 import type { City, Rect } from './cityPlan.ts';
-import type { FieldPart } from './fieldDamage.ts';
+import { standsWhole, type FieldPart } from './fieldDamage.ts';
 import { heldPlace, planHold } from './holdPlan.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
-import { bearing, Bytes, partsWithin, Samples, type MissionGround } from './missionGround.ts';
+import { OpenGround } from './sortiePlan.ts';
+import { bearing, Bytes, partsWithin, type MissionGround } from './missionGround.ts';
 import type { Province } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 import { arrivals } from '../../platform/difficulty.ts';
@@ -31,13 +33,14 @@ export interface HoldPlan {
   readonly exit: XZ;
   readonly gates: readonly (XZ & { readonly turn: number; readonly inner: boolean })[];
   readonly finds: readonly Find[];
+  readonly containers: readonly Find[];
   /** The mission's edge: each way out over it, and how far off that is. */
   readonly sides: readonly (readonly [number, number])[];
 }
 export interface HoldGround extends MissionGround {
   readonly place: CityPlace;
   readonly hold: HoldPlan;
-  readonly samples: Samples;
+  readonly samples: OpenGround;
 }
 
 /** A place's own directions out in the world. */
@@ -65,18 +68,23 @@ function edges(place: CityPlace) {
   });
 }
 
-/** What there is to find: the Shards and the weapon case in the alleys between buildings, and the Alloy along the
+/** What there is to find: the Shards and the weapon in the alleys between buildings, and the Alloy along the
  *  streets. */
 function strew(
   { plan, world }: CityPlace,
   parts: readonly FieldPart[],
+  samples: OpenGround,
   kept: readonly XZ[],
   r: () => number,
   level: number,
 ) {
+  const street = parts.filter((part) => standsWhole(part) && !samples.aboveStreet(part));
   const clear = (at: XZ) =>
+    samples.outdoors(samples.near(at)) &&
     kept.every((other) => distance(other, at) > aside) &&
-    parts.every(({ x, z, w, d, yaw }) => {
+    street.every(({ x, z, w, d, yaw }) => {
+      const span = (w + d) / 2 + bare;
+      if (Math.abs(x - at.x) > span || Math.abs(z - at.z) > span) return true;
       const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)],
         [dx, dz] = [at.x - x, at.z - z];
       return (
@@ -114,6 +122,7 @@ function planOf(
   place: CityPlace,
   keep: City['gates'],
   parts: readonly FieldPart[],
+  samples: OpenGround,
   seed: number,
   level: number,
 ): HoldPlan {
@@ -137,10 +146,23 @@ function planOf(
     turn: faces(outward(gate)),
     inner: keep.includes(gate),
   }));
+  samples.flood(samples.near(core), 1, 2);
+  const finds = strew(place, parts, samples, [core, exit, ...gates], r, level);
+  const sides = edges(place);
+  const inside = (margin: number) => (at: XZ) =>
+    sides.every(([turn, far]) => far - Math.sin(turn) * at.x + Math.cos(turn) * at.z > margin);
+  const containers = searchPlaces(
+    samples,
+    parts,
+    [...gates, ...finds],
+    [core, exit, ...gates, ...finds],
+    seed ^ level,
+    inside(13),
+    inside(0.5),
+  );
   return {
     landing: { ...world({ x: plan.centre.x + ahead.x * 7, z: plan.centre.z + ahead.z * 7 }), turn: faces(ahead) },
-    ...{ core, exit, gates, finds: strew(place, parts, [core, exit, ...gates], r, level) },
-    sides: edges(place),
+    ...{ core, exit, gates, finds, containers, sides },
   };
 }
 
@@ -151,12 +173,12 @@ export const holdWithin =
     Math.min(...sides.map(([turn, far]) => far - Math.sin(turn) * x + Math.cos(turn) * z));
 
 /** The orders `hold.rs` reads. */
-function ordersOf({ landing, core, exit, gates, finds }: HoldPlan, seed: number, level: number) {
+function ordersOf({ landing, core, exit, gates, finds, containers }: HoldPlan, seed: number, level: number) {
   const out = new Bytes();
   out.whole(form, seed | 0, arrivals[level]!, level);
   out.point(landing).turn(landing.turn).point(core).point(exit).whole(gates.length);
   for (const gate of gates) out.point(gate).turn(gate.turn).whole(Number(gate.inner));
-  return out.finds(finds).done();
+  return out.finds([...finds, ...containers]).done();
 }
 
 /** The hold that `seed` makes on a planet at a difficulty, 0 to 4. The same three always make the same one. */
@@ -166,8 +188,8 @@ export function holdGround(province: Province, seed: number, level: number): Hol
     near = reach - apron / 2;
   // Only what stands on the ground the rules are given.
   const parts = partsWithin(region, ({ x, z }) => Math.max(Math.abs(x - place.x), Math.abs(z - place.z)) < near);
-  const hold = planOf(place, place.plan.keep!.gates, parts, seed, level),
-    samples = new Samples(region, place, reach);
+  const samples = new OpenGround(region, place, parts, reach),
+    hold = planOf(place, place.plan.keep!.gates, parts, samples, seed, level);
   return {
     ...{ region, place, parts, hold, samples, facing: hold.landing.turn },
     land: samples.land(hold.sides, parts),

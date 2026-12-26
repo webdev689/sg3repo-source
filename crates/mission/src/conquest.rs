@@ -173,7 +173,7 @@ impl Conquest {
         land.lead(landing[0], landing[1], land.step * 1.5);
         let places: Vec<_> = posts.iter().map(|post| post.at).chain([exit]).collect();
         let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && land.reaches(x, z);
-        if !reached([landing[0], landing[1]]) || !places.iter().all(|&at| reached(at)) || !finds.within(reached) {
+        if !reached([landing[0], landing[1]]) || !places.iter().all(|&at| reached(at)) || !finds.within(land, reached) {
             return None;
         }
         let at: Vec<_> = posts.iter().map(|post| post.at).collect();
@@ -240,7 +240,7 @@ impl Conquest {
             }
             Some(Use::Man(id)) => run.take_gun(id),
             Some(Use::Leave) => run.leave_gun(),
-            Some(Use::Take(id)) => self.finds.take(run, id, self.t),
+            Some(Use::Take(id)) => self.finds.take(run, id),
             None => {}
         }
         self.hands[run.seat] = hands;
@@ -357,11 +357,13 @@ impl Conquest {
         }
         out.close("]");
         write_moment(out, "won", self.won);
-        self.finds.write(out, run.seat);
+        let offer = self.offers(run);
+        let target = if let Some((Use::Take(id), _)) = offer { Some(id) } else { None };
+        self.finds.write(out, run, target);
         self.exit.write(out);
         // Whether the squad is in the fight, for the music.
         out.flag("hunted", self.soldiers(run, Side::Theirs).any(|foe| run.nearest(foe.x, foe.z) < 60.));
-        self.hands[run.seat].write(out, self.offers(run), |what| match what {
+        self.hands[run.seat].write(out, offer, |what| match what {
             Use::Call => "call",
             Use::Man(_) => "man",
             Use::Leave => "leave",
@@ -370,6 +372,16 @@ impl Conquest {
         self.armour.write(out, run);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
+    }
+}
+
+/// Ground troops judge range across the chart as before. When someone is on a deck, use the
+/// slant range for target selection, keeping distance and the shot itself, even directly overhead.
+fn fighting_distance(land: &Land, one: &Enemy, other: &Enemy) -> f64 {
+    if land.upstairs([one.x, one.lift, one.z]) || land.upstairs([other.x, other.lift, other.z]) {
+        hypot(&[one.x - other.x, one.lift - other.lift, one.z - other.z])
+    } else {
+        apart([one.x, one.z], [other.x, other.z])
     }
 }
 

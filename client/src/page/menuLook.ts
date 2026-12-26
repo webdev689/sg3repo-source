@@ -1,3 +1,4 @@
+import { cargoStyle } from './cargoStyle.ts';
 // How The Hollow Orbit's menus look, as ChatGPT built them (`src/style.css` and the menus' part of `src/shell.html`):
 // the stage's markup and its style, word for word. Its three faces and the weapon icons come from the art, in place
 // of the copies the reference wrote into its style. The stage holds the game's canvas, which draws ChatGPT's `#screen`
@@ -383,4 +384,5 @@ export const STYLE =
   outcomeStyle +
   commanderScreenStyle +
   operationsStyle +
-  foundryStyle;
+  foundryStyle +
+  cargoStyle;

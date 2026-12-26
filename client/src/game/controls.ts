@@ -6,7 +6,7 @@ import { holdToRevive } from '../mission/recovery.ts';
 import { rescueStep } from '../mission/scene/rescueGuide.ts';
 import { edge, padMode as drawnPad, touchMode as drawnTouch } from '../mission/scene/frame.ts';
 import { buffTiles, fieldBuffs } from '../mission/arms/weaponBuffs.ts';
-import { missionOf } from '../mission/scene/missionHud.ts';
+import { missionOf } from '../rules/missionOf.ts';
 import { bladeAvailable, fieldStrip, stripTarget, gearVisible, equipmentTarget } from '../mission/scene/gear.ts';
 import { orbitalHit } from '../mission/scene/quickOrbitals.ts';
 import { squadHit, successors } from '../mission/scene/squadHud.ts';

@@ -1,3 +1,4 @@
+import { bindCargo } from './cargoScreens.ts';
 import { AccountPart } from './accountPart.ts';
 import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
@@ -74,6 +75,7 @@ export class Menus implements Panel {
   private settingGroup = 'audio';
   private readonly edges = new PadEdges();
   /** Snapshot restored when the player cancels a settings reset. */
+  private cargo: ReturnType<typeof bindCargo>;
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
   private readonly social = new SocialDesk((choice) => this.choose(choice));
@@ -166,9 +168,12 @@ export class Menus implements Panel {
         if (said.menu) this.open(said.menu);
         else this.close();
         return;
+      case 'cargoView':
+        if (this.paused) this.paused = { ...this.paused, cargo: said.cargo };
+        return this.cargo?.(said.cargo);
       case 'pauseActor':
         this.figures.set(said.picture, said.soldier);
-        if (['paused', 'commanders'].includes(this.route)) this.drawFigures();
+        if (['paused', 'commanders'].includes(this.route)) this.figures.draw(this.panel);
         return;
       case 'portrait':
         this.picture?.close();
@@ -351,6 +356,7 @@ export class Menus implements Panel {
     this.foundry?.dispose();
     this.roster?.dispose();
     this.operations?.dispose();
+    this.cargo = undefined;
     this.unwatch?.();
     this.foundry = this.roster = this.commanders = this.refused = this.account = this.unwatch = null;
     this.operations = null;
@@ -441,13 +447,6 @@ export class Menus implements Panel {
     else (panel.firstChild as HTMLElement | null)?.focus?.({ preventScroll: true });
   }
 
-  private drawFigures() {
-    for (const [soldier, picture] of this.figures.entries()) {
-      const selector = soldier ? 'canvas[data-field-actor]' : 'canvas.pauseActor';
-      for (const canvas of this.panel.querySelectorAll<HTMLCanvasElement>(selector)) showEven(canvas, picture);
-    }
-  }
-
   private openPaused(run: Paused): void {
     this.firstPauseTab = pauseStart(run);
     const intro = this.firstPauseTab === TAB_COUNT - 1;
@@ -531,9 +530,10 @@ export class Menus implements Panel {
         this.choose({ kind: 'turnCommander', direction: arrow.dataset['turn'] === 'left' ? -1 : 1 }),
       );
     }
-    this.drawFigures();
+    this.figures.draw(this.panel);
     if (context === 'deployment') {
       bindInventory(this, run);
+      this.cargo = bindCargo(this, run);
       if (lead) wireStarfarer(this.part('pause'), lead, run);
       if (run.primary && !run.rescue) {
         const root = this.part('pause');

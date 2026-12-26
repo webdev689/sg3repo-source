@@ -102,7 +102,10 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       if (!root.isConnected) return;
       sync();
       sound('court.refuse');
-      notify(error instanceof Error ? error.message : 'Could not update your crew.');
+      const message = error instanceof Error ? error.message : 'Could not update your crew.';
+      const cargo = openModal()?.querySelector<HTMLElement>('.cgBar [role=status]');
+      if (cargo) cargo.textContent = message;
+      else notify(message);
     } finally {
       busy = false;
     }
@@ -228,7 +231,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   }
   function move(direction: number, across = false) {
     const modal = openModal();
-    if (modal?.querySelector('.sfTop')) {
+    if (modal?.querySelector('.sfTop') && modal.id !== 'cgCard') {
       modal.scrollTop += direction * modal.clientHeight * 0.55;
       return;
     }

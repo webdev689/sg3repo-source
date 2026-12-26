@@ -1,6 +1,7 @@
 // A fight for command posts: which 800 m of a region it is over, which of its places are the posts, and what has been
 // put up round them to fight from. By the shape Star Wars Battlefront gives one: each side starts from an end of the
 // field, with the ground between them nobody's. Every number here is Claude's, under the owner's leave.
+import { searchPlaces } from './searchPlaces.ts';
 import { type Find, findsAt } from '../../../../shared/missionPay.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
 import { barricade, type FieldPart } from './fieldDamage.ts';
@@ -30,6 +31,7 @@ export interface ConquestPlan {
   /** The way for vehicles from the squad's end to the other, wide enough for a Meerkat; empty where there is none. */
   readonly lane: readonly XZ[];
   readonly finds: readonly Find[];
+  readonly containers: readonly Find[];
 }
 
 /** How far from its middle a post is fought for, as `post.rs` has it, metres. */
@@ -166,9 +168,18 @@ function fill(region: Region, centre: XZ, level: number, r: () => number) {
   const free = stands.filter(
     (at) => ground.room[ground.near(at)] === 2 && (!lane.length || fromLine(lane, at) > clearOf.find),
   );
-  // The enemy's own end, which a fight can be won without: the case is there for a squad that goes that far.
+  // The enemy's own end, which a fight can be won without: a weapon lies there for a squad that goes that far.
   const finds = strew(places, places[4]!, [...places, ...keeps.landings, exit], shuffled(free, r), findsAt(level));
-  return { region, centre, ground, parts: [...parts, ...cover], places, ...keeps, finds };
+  const solids = [...parts, ...cover];
+  const containers = searchPlaces(
+    ground,
+    solids,
+    [...places, ...spots.slice(5), ...region.sites, ...region.outskirts],
+    [...places, ...keeps.landings, exit, ...finds],
+    region.seed ^ level,
+    (at) => !lane.length || fromLine(lane, at) > clearOf.find,
+  );
+  return { region, centre, ground, parts: solids, places, ...keeps, finds, containers };
 }
 
 /** Whether a Meerkat has room at a sample, on ground it can drive over. */
@@ -177,7 +188,7 @@ function drives(ground: OpenGround, id: number) {
   for (let j = -1; j <= 1; j++)
     for (let i = -1; i <= 1; i++) {
       const by = ground.step(id, i, j);
-      if (by < 0 || ground.room[by] !== 2 || !ground.clear(id, i, j)) return false;
+      if (!ground.outdoors(by) || !ground.clear(id, i, j)) return false;
       [low, high] = [Math.min(low, ground.heights[by]!), Math.max(high, ground.heights[by]!)];
     }
   return high - low < steep;
@@ -287,7 +298,7 @@ function coverOf(
       })),
       heights = ends.map(({ x, z }) => floor(x, z));
     const free =
-      ends.every((end) => ground.room[ground.near(end)] === 2) &&
+      ends.every((end) => ground.outdoors(ground.near(end))) &&
       Math.max(...heights) - Math.min(...heights) < 1.1 &&
       rows.every((other) => distance(other, at) > clearOf.row) &&
       distance(at, exit) > clearOf.exit &&

@@ -323,9 +323,17 @@ impl Run {
     pub fn crater_depth(&self, x: f64, z: f64) -> f64 {
         self.damage.dug(x, z)
     }
+    /// An excavation changes the soil below a building, never a deck standing above it.
+    pub(crate) fn ground_dig(&self, x: f64, z: f64, feet: f64) -> f64 {
+        if self.land.as_ref().is_some_and(|land| feet > land.height(x, z) + 0.05) {
+            0.
+        } else {
+            self.crater_depth(x, z)
+        }
+    }
     /// How high a creature's feet are, down in a crater or not.
     pub(crate) fn soles(&self, foe: &Enemy) -> f64 {
-        foe.lift - self.crater_depth(foe.x, foe.z)
+        foe.lift - self.ground_dig(foe.x, foe.z, foe.lift)
     }
     // A shot looking down into a pit can travel past the original plane. Step to the first
     // rising rim before refining the hit so we never jump to a deeper pit behind it.

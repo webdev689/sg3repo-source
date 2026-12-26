@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findsAt } from '../../../../shared/missionPay.ts';
+import { checkSources } from './testFinds.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import { holdGround, holdWithin } from './holdGround.ts';
 import { firsts } from './provinces.ts';
@@ -15,7 +16,7 @@ const FILE = { version: 3, alias: 'Kestrel', save: 'pad', starter: 'Dorset' };
 
 test('the rules take the place each world makes, and land the soldier armed on its ground', () => {
   for (const [i, province] of firsts.entries()) {
-    const { region, place, parts, land, orders, hold } = holdGround(province, SEEDS[i]!, i % 5),
+    const { region, place, parts, land, orders, hold, samples } = holdGround(province, SEEDS[i]!, i % 5),
       { id } = province;
     const mission = missionFrom(MODULE);
     mission.make(FILE, { assist: false, story: false, steady: false }, 1847);
@@ -32,7 +33,13 @@ test('the rules take the place each world makes, and land the soldier armed on i
     const lie = (kind: string) => hold.finds.filter((find) => find.kind === kind).length;
     assert.deepEqual({ alloy: lie('alloy'), shards: lie('shards'), weapon: lie('weapon') }, findsAt(i % 5), id);
     // The rules leave Shards on one mission in four, and not on this one.
-    assert.equal(finds.length, hold.finds.length - lie('shards'), id);
+    const sources = finds.filter((one) => one.container);
+    checkSources(id, samples, parts, hold.containers, finds, run.p, holdWithin(hold));
+    assert.equal(finds.length, sources.length + hold.finds.length - lie('shards'), id);
+    for (const find of finds) {
+      assert.equal(samples.outdoors(samples.near(find)) || !!find.container, true, id);
+      if (find.y === undefined) assert.equal(samples.room[samples.near(find)], 2, id);
+    }
     const middle = place.world(place.plan.centre);
     assert.ok(Math.hypot(core.x - middle.x, core.z - middle.z) < 0.01, id);
     assert.equal(gates.length, 8, id);

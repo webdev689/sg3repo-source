@@ -1,5 +1,6 @@
 // What a mission did to the Starfarers who went, as the room that ran it has the accounts keep it beside what it paid
 // (`server/rooms/missionPay.ts`). The crew's debrief reads it from there, once (`debrief.ts`).
+import { returnedPacks, type ReturnedPack } from './recovery.ts';
 import { type Limb, limbs } from './medical.ts';
 import { difficultyLevels } from './commanderCareer.ts';
 import { crewLabel as label, crewRow as row } from './starfarer.ts';
@@ -40,6 +41,8 @@ export interface Sortie {
   readonly credits: number;
   /** The difficulty it was flown at, where this commander brought the weapon hidden there out with them. */
   readonly weapon?: number;
+  /** The room's manifests. Only old reports name a difficulty in place of a gun. */
+  readonly cargo?: readonly ReturnedPack[];
   readonly team: readonly Sent[];
 }
 
@@ -72,9 +75,19 @@ export function sortieOf(raw: unknown): Sortie | null {
   if (!label(id) || !amount(at) || !label(place) || !label(objective) || typeof primary !== 'boolean') return null;
   if (!whole(credits)) return null;
   const weapon = raw['weapon'];
+  const cargo =
+    raw['cargo'] === undefined
+      ? undefined
+      : returnedPacks(
+          raw['cargo'],
+          team.filter((each) => each !== null),
+        );
+  if (cargo === null || (cargo && weapon !== undefined)) return null;
   const found = whole(weapon) && weapon < difficultyLevels.length ? { weapon } : {};
   const sent = team.flatMap((each) =>
     each ? [{ ...each, rescued: each.rescued.filter((other) => other !== each.id && ids.has(other)) }] : [],
   );
-  return sent.length === team.length ? { id, at, place, objective, primary, credits, ...found, team: sent } : null;
+  return sent.length === team.length
+    ? { id, at, place, objective, primary, credits, ...found, ...(cargo && { cargo }), team: sent }
+    : null;
 }

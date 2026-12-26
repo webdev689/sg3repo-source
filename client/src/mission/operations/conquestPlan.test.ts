@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findsAt } from '../../../../shared/missionPay.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
+import { checkSources } from './testFinds.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import { conquestGround } from './conquestGround.ts';
 import { fromLine, landsBy, planConquest, postRadius, type ConquestPlan } from './conquestPlan.ts';
@@ -95,6 +96,7 @@ test('every post has something to fight from, and none of it stands in the way o
       if (plan.lane.length) assert.ok(fromLine(plan.lane, part) > 4.4, `${at}: in the lane`);
     }
     if (!plan.lane.length) continue;
+    for (const point of plan.lane) assert.ok(plan.ground.outdoors(plan.ground.near(point)), at + ' roofed lane');
     lanes++;
     assert.ok(plan.posts.filter((post) => fromLine(plan.lane, post) < 30).length >= 3, `${at}: a lane to nowhere`);
   }
@@ -104,14 +106,17 @@ test('every post has something to fight from, and none of it stands in the way o
 test('what a mission pays lies about the field, on ground a soldier can walk to and off the vehicles’ lane', () => {
   for (const { at, plan } of made) {
     const { finds, ground, posts, landings, exit, level, lane } = plan,
-      told = landed(plan, null).run.conquest!.finds;
+      run = landed(plan, null).run,
+      told = run.conquest!.finds;
+    const loose = told.filter((one) => !one.container);
+    checkSources(at, ground, plan.parts, plan.containers, told, run.p);
     // The rules leave Shards on one mission in four, at one of the places there are for them: this is such a one.
     const laid = finds.filter((find) => find.kind !== 'shards' || told.some((one) => distance(one, find) < 0.01));
     assert.equal(laid.filter(({ kind }) => kind === 'shards').length, 1, at);
-    assert.equal(told.length, laid.length, at);
+    assert.equal(loose.length, laid.length, at);
     for (const [i, find] of laid.entries()) {
-      assert.deepEqual([told[i]!.kind, told[i]!.count, told[i]!.taken], [find.kind, find.count, null], at);
-      assert.ok(distance(told[i]!, find) < 0.01, `${at}: moved`);
+      assert.deepEqual([loose[i]!.kind, loose[i]!.count, loose[i]!.taken], [find.kind, find.count, null], at);
+      assert.ok(distance(loose[i]!, find) < 0.01, `${at}: moved`);
     }
     for (const [i, find] of finds.entries()) {
       assert.equal(ground.room[ground.near(find)], 2, `${at}: nobody can stand there`);
@@ -120,11 +125,11 @@ test('what a mission pays lies about the field, on ground a soldier can walk to 
       if (lane.length) assert.ok(fromLine(lane, find) > 3.4, `${at}: in the lane`);
     }
     const lie = (kind: 'shards' | 'alloy' | 'weapon') => finds.filter((find) => find.kind === kind),
-      [shards, cases] = [lie('shards'), lie('weapon')];
-    assert.deepEqual({ alloy: lie('alloy').length, shards: shards.length, weapon: cases.length }, findsAt(level), at);
+      [shards, weapons] = [lie('shards'), lie('weapon')];
+    assert.deepEqual({ alloy: lie('alloy').length, shards: shards.length, weapon: weapons.length }, findsAt(level), at);
     for (const find of shards) for (const post of posts) assert.ok(distance(find, post) > 40, `${at}: at a post`);
     assert.equal(posts[4]!.holder, 'theirs', at);
-    assert.ok(distance(cases[0]!, posts[4]!) < 26, `${at}: a case nobody has to fight for`);
+    assert.ok(distance(weapons[0]!, posts[4]!) < 26, `${at}: a weapon nobody has to fight for`);
   }
 });
 

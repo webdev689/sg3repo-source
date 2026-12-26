@@ -4,64 +4,47 @@
 // Spatial effects receive the same world coordinates used by combat and interaction tests.
 import { deckLevel } from '../wreck/incline.ts';
 import { FINISH } from '../render/geometry.ts';
-import type { Picture, Point } from '../render/g.ts';
+import type { Point } from '../render/g.ts';
 import { discharges } from './weaponFire.ts';
 import type { Host, Shock, Volley } from '../run.ts';
 import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
 import { gold, ice, red } from './draw.ts';
 import { Hostiles } from './elsewhere.ts';
-import { g, outside, prefs, profile, run } from './frame.ts';
-import { groundAt, inOpen, rising } from './level.ts';
+import { supported } from './deckContact.ts';
+import { markDeck } from './trauma.ts';
+import { field, g, outside, prefs, run } from './frame.ts';
+import { groundStamp } from './groundStamp.ts';
+import { inOpen } from './level.ts';
 import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
 import { warningFloor } from './warning.ts';
 import { gravityWell } from './well.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
 import { creature, ring } from './world.ts';
+export { groundStamp };
 export { floorStamp, hashFloat, type Brush } from './smoke.ts';
 
-/** `c` laid flat at height `y`, `w` by `d`, turned by `a`. */
-export function groundStamp(c: Picture, x: number, y: number, z: number, w: number, d: number, a = 0, soil = false) {
-  // Only subdivide decals that overlap uneven ground. Their height is deck-relative.
-  const radius = hypot(w, d) * 0.5;
-  const uneven = soil
-    ? rising(x, z, radius)
-    : (!profile.drill && deckLevel(run.ramps, x, z) > 0) ||
-      run.ramps?.some(
-        (face) => x + radius >= face.x0 && x - radius <= face.x1 && z + radius >= face.z0 && z - radius <= face.z1,
-      );
-  if (uneven) {
-    const parts = Math.min(18, Math.max(1, Math.ceil(max(w, d) * 3)));
-    const sample = (u: number, v: number): Point => {
-      const dx = w * (u - 0.5),
-        dz = d * (v - 0.5);
-      const sx = x + dx * cos(a) - dz * sin(a),
-        sz = z + dx * sin(a) + dz * cos(a);
-      return [sx, y + (soil ? groundAt(sx, sz) : deckLevel(run.ramps, sx, sz)), sz];
-    };
-    for (let j = 0; j < parts; j++)
-      for (let i = 0; i < parts; i++) {
-        const l = i / parts,
-          r = (i + 1) / parts,
-          t = j / parts,
-          b = (j + 1) / parts;
-        g.tile(c, sample(l, t), sample(r, t), sample(r, b), sample(l, b), [l, t, r, b]);
-      }
-    return;
-  }
-  const p = (u: number, v: number) =>
-    [x + w * u * cos(a) - d * v * sin(a), y, z + w * u * sin(a) + d * v * cos(a)] as const;
-  g.tile(c, p(-0.5, -0.5), p(0.5, -0.5), p(0.5, 0.5), p(-0.5, 0.5));
-}
 /** The stains on the floor near the camera. */
 export function floorDamage() {
   for (const m of run.marks) {
     if (hypot(m.x - g.cam.x, m.z - g.cam.z) > 30) continue;
     const k = m.type;
     if (prefs.blood === false && (k === 'ichor' || k === 'seep')) continue;
+    const deck = k === 'ichor' ? markDeck(m) : undefined;
     // A fallen actor supplies its own pool on its landing frame. Keep the room stain
     // as a fallback when the body has left the roster, and for pods and ruptures.
-    if (k === 'ichor' && run.host.some((e) => e.hp <= 0 && e.kind !== 'bulwark' && e.x === m.x && e.z === m.z))
+    if (
+      k === 'ichor' &&
+      run.host.some(
+        (e) =>
+          e.hp <= 0 &&
+          e.kind !== 'bulwark' &&
+          e.x === m.x &&
+          e.z === m.z &&
+          Math.abs((e.lift ?? 0) - (deck ?? field?.height(m.x, m.z) ?? 0)) < 0.1,
+      )
+    )
       continue;
+    if (deck !== undefined && !supported(field, m.x, m.z, deck)) continue;
     const human = k === 'seep' && inOpen(m.z);
     const c = floorStamp('floor' + (human ? 'blood' : k) + (m.seed & 3), 56, 56, (b) => {
       const blood = k === 'ichor' || k === 'seep',
@@ -93,8 +76,18 @@ export function floorDamage() {
     });
     // Additional droplets re-wet the same stain. Resetting its age should
     // never shrink the visible footprint back to half of its current radius.
-    const k2 = m.radius * (human ? 1 : 0.5 + 0.5 * ease((run.t - m.born) * 3));
-    groundStamp(c, m.x, 0.023 + Math.abs(m.seed % 13) * 0.00051, m.z, k2 * 2, k2 * 1.68, m.seed, outside());
+    const radius = deck === undefined ? m.radius : Math.min(0.95, m.radius);
+    const k2 = radius * (human ? 1 : 0.5 + 0.5 * ease((run.t - m.born) * 3));
+    groundStamp(
+      c,
+      m.x,
+      (deck ?? 0) + 0.023 + Math.abs(m.seed % 13) * 0.00051,
+      m.z,
+      k2 * 2,
+      k2 * 1.68,
+      m.seed,
+      deck === undefined && outside(),
+    );
   }
 }
 /** A transmat pad: where its middle stands, how far its poles are up and its ring is charged, whether it takes whoever

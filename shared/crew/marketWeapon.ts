@@ -19,6 +19,8 @@ export interface MarketWeapon {
   level: number;
   cap: number;
   xp: number;
+  /** Experience already earned beyond the currently available level. */
+  banked?: number;
   perLevel: number;
   perks: readonly { name: string; text: string; level: number; active: boolean; remaining: number }[];
   upgrades: Points;
@@ -73,7 +75,14 @@ export function gunRecord(
 ): MarketWeapon | undefined {
   const { id, level, xp, rarity: tier, perks: roll } = gun;
   const upgrades = points(gun.upgrades);
-  if (!upgrades || !integer(level, gunLevels) || !level || !integer(xp, gunXp - 1) || !integer(tier, 4)) return;
+  if (
+    !upgrades ||
+    !integer(level, gunLevels) ||
+    !level ||
+    !integer(xp, Math.max(gunXp - 1, (gunLevels - level) * gunXp)) ||
+    !integer(tier, 4)
+  )
+    return;
   if (!Array.isArray(roll) || roll.length !== tier || new Set(roll).size !== tier) return;
   const perks: MarketWeapon['perks'][number][] = [];
   let allowSpecial = gun.f === 'Crimson' && tier >= 2;
@@ -99,7 +108,8 @@ export function gunRecord(
     id,
     level,
     cap: gunLevels,
-    xp,
+    xp: Math.min(xp, gunXp),
+    ...(xp > gunXp && { banked: xp - gunXp }),
     perLevel: gunXp,
     tier,
     rarity: lootTier(tier),

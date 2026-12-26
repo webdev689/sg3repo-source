@@ -130,14 +130,14 @@ const resources: Record<Exclude<ItemId, 'Frag' | 'medkit' | 'Medical cartridge' 
     id: 'shards',
     name: supplies.shards,
     art: 'shards',
-    slot: 'Wallet',
+    slot: 'Field pack',
     category: 'Currency',
     purpose: 'Outfits and banner glyphs',
     summary: 'Hidden on missions. The Tailor takes them for outfits and banner glyphs.',
     stats: [stat('Pickup', 'By hand')],
     notes: [
-      note('Keeping them', 'Once anyone in the squad takes some, everyone keeps them, whatever happens next.'),
-      note('Storage', 'Shards take no space in a Starfarer’s field pack.'),
+      note('Keeping them', 'Extract with the Shards in your pack to keep them.'),
+      note('Storage', 'A stack of Shards occupies one cell.'),
     ],
   },
 };

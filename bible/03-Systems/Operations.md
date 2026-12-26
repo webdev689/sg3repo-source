@@ -189,7 +189,7 @@ Plan mission, over a region on the galaxy map, opens the planning screen at the 
   ([[Harder Missions Open With the Commander's Level]]). `difficultyLevels` in `shared/crew/commanderCareer.ts` has the
   levels. In a Company the leader's counts: the page shows what is locked (`briefingPanel.ts`), and the room plans
   nothing harder (`hardestFor` in `server/rooms/mission.ts`).
-- **Every place the enemy guards is on the map**: a camp glows and has a spike for each nest, a guard post is a small
+- **The briefing marks the camps and posts.** A camp glows and has a spike for each nest, a guard post is a small
   ring, and a job with guards on it glows under its own mark. Under it stands what the landing means, by the very ranges
   the rules use: guards see you land within 30 m of a place's edge, hear your shots within 48 m, or none is near.
   `briefingPanel.test.ts` reads those two from the rules.
@@ -228,6 +228,21 @@ and stay by it for a minute, break the nests of one camp, and carry a cell to it
   ([[Drop Points and Enemy Spawns Follow Helldivers 2]]), and who guards them is there once a soldier comes near
   (`sortie/camps.rs`). A nest is destroyed by a frag, a strike or rounds, hatches more only while its camp hunts, and a
   camp with none left leaves supplies.
+- **Buildings can be occupied.** Passing patrols can break off to search a furnished room. They follow its
+  door and standing flights. In the open mission some rooms also hold a nest and a guard. The guard walks the
+  stairwell, investigates the last sound and returns when the hunt dies down. Shots carry their elevation.
+  A footstep behind cover gives the band a last known position. A silent soldier behind cover can break contact.
+  The wrist shows local threats on your floor. The briefing leaves these rooms for the squad to discover.
+- **Room nests** (`sortie/dens.rs`) have their own seed and a limit by difficulty. They keep clear of the drop
+  and transmitter. Their bands share the mission's population limit. A live nest can hatch help while its
+  band hunts. A smashed cabinet loses its contents. Breaking the floor beneath the nest destroys it, and
+  leaving and returning cannot restore its health. Sleeping guards keep their kind and wounds. A dead guard
+  stays dead. A hatch needs a live alarm, a clear landing and space in the band when the creature emerges.
+  Only the marked camp counts toward the nest job.
+- **Reading a building.** The enlarged wrist map follows the standing floor and stairs underfoot. Other buildings
+  stay on their own ground floors. The highest surviving landing shows a way down. A partly searched fitting has
+  a raised latch, a split amber light and a Reopen prompt for the soldier who checked it. An empty fitting goes
+  dark. Each commander sees the stock remaining in their own search.
 - **Everyone walks in bands** (`sortie/bands.rs`). A guard sees 30 m, half that for a soldier lying low, and hears a
   shot from 48 m, a frag from 65 and a strike from 95. A band finds its way round what stands between (`land/trail.rs`),
   spreads out at a run (`foes/throng.rs`), and closes from every side. One that has lost its soldier looks round, then

@@ -290,3 +290,98 @@ fn a_drawn_blade_heals_as_a_gun_does_and_a_strike_puts_the_patch_away_unspent() 
     assert_eq!(run.patch, None);
     assert_eq!(run.profile.haul.field.medkit[0], 1);
 }
+
+/// A deployed soldier with two spare patches and a spare frag, plus locked supplies of both kinds.
+fn packed() -> Run {
+    use crate::conquest::tests::{deployed, land, orders};
+    let mut run = deployed(&mut land(5), &orders(7, 1, true));
+    run.pose(Action::Idle);
+    let goods = crate::json::parse(
+        r#"{"packs":[{"width":5,"height":4,"items":[
+      {"id":"i1","kind":"medkit","width":2,"height":1,"count":1,"tier":0,"yield":1,"locked":true},
+      {"id":"i2","kind":"medkit","width":2,"height":1,"count":2,"tier":2,"yield":2,"x":2},
+      {"id":"i3","kind":"frag","width":1,"height":1,"count":1,"tier":0,"yield":1,"y":1,"locked":true},
+      {"id":"i4","kind":"frag","width":1,"height":1,"count":1,"tier":0,"yield":1,"x":1,"y":1}
+    ]}],"weapons":[],"supplies":[]}"#,
+    )
+    .unwrap();
+    run.operation.as_mut().unwrap().finds_mut().load(&goods, &[0]).unwrap();
+    run
+}
+
+#[test]
+fn packed_patches_follow_the_issued_lot_and_a_lock_or_a_tool_keeps_them_intact() {
+    let mut run = packed();
+    run.profile.haul.field.medkit = [1, 0, 0, 0, 0];
+    run.player.hp = 10.;
+    assert_eq!(run.next_patch(), Some(Medpatch::Common));
+    assert!(run.use_medpatch(Medpatch::Common));
+    assert_eq!(run.player.hp, 35.);
+    assert!(!run.use_medpatch(Medpatch::Common));
+    assert_eq!(run.next_patch(), Some(Medpatch::Rare));
+    assert!(run.state_json().contains(r#""stock":2,"item":{"kind":"medkit","grade":2"#));
+    run.command(Command::Utility);
+    assert!(run.patch.is_some());
+    run.t += 1.1;
+    run.advance_patch();
+    assert_eq!(run.player.hp, 100.);
+    assert_eq!(run.spare_patches(), [0, 0, 1]);
+    run.player.hp = 10.;
+    let patch = run.soldier;
+    let file = r#"{"handling":"H1","skill":"F1","habit":"T1","conditioning":"C3","drills":[],"effects":[],"bionics":[],"utility":"repairTool"}"#;
+    run.soldier = crate::soldier::Soldier::read(&crate::json::parse(file).unwrap()).unwrap();
+    assert!(!run.use_medpatch(Medpatch::Rare));
+    run.soldier = patch;
+    assert!(run.use_medpatch(Medpatch::Rare));
+    assert_eq!(run.player.hp, 85.);
+    assert_eq!(run.next_patch(), None);
+}
+
+#[test]
+fn a_spare_frag_leaves_the_pack_only_at_release_and_can_be_put_away_before_then() {
+    let mut run = packed();
+    run.frags = 0;
+    assert_eq!(run.frag_count(), 1);
+    assert!(run.state_json().contains(r#""frags":1"#));
+    run.command(Command::Frag);
+    assert_eq!(run.action, Action::Frag);
+    assert_eq!(run.frag_count(), 1);
+    let mut moved = run.clone();
+    assert_eq!(moved.consume_spare("frag", None), Some(0));
+    for one in [&mut run, &mut moved] {
+        one.act = crate::tables::FRAG_RELEASE_AT;
+        one.update_frag();
+        assert_eq!(one.frag_count(), 0);
+    }
+    assert!(run.frag.is_some());
+    assert!(moved.frag.is_none());
+    assert!(!moved.can_frag());
+}
+
+#[test]
+fn the_smallest_patch_that_covers_the_wound_is_spent_even_if_a_larger_one_was_packed_first() {
+    let mut run = packed();
+    run.profile.haul.field.medkit.fill(0);
+    // Unlock the Common, then put it after the Rare by moving it to a new row.
+    run.cargo(2 << 15);
+    run.cargo((1 << 17) | (1 << 15) | (2 << 3));
+    assert_eq!(run.spare_patches(), [1, 0, 2]);
+    run.player.hp = 90.;
+    assert_eq!(run.next_patch(), Some(Medpatch::Common));
+    assert!(run.use_medpatch(Medpatch::Common));
+    assert_eq!(run.spare_patches(), [0, 0, 2]);
+
+    // The grade chosen on draw cannot spend a different grade on contact.
+    let mut run = packed();
+    run.profile.haul.field.medkit.fill(0);
+    run.cargo(2 << 15);
+    run.player.hp = 35.;
+    assert_eq!(run.next_patch(), Some(Medpatch::Rare));
+    run.command(Command::Utility);
+    assert!(run.patch.is_some());
+    run.cargo((1 << 17) | (2 << 15) | (1 << 9));
+    run.t += 1.1;
+    run.advance_patch();
+    assert_eq!(run.player.hp, 35.);
+    assert_eq!(run.spare_patches(), [1, 0, 0]);
+}

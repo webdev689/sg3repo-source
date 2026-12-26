@@ -3,7 +3,7 @@
 //! creature, cover, the soil or the player.
 
 use super::TOLD;
-use super::blast::{ARTILLERY, girth, height};
+use super::blast::{ARTILLERY, girth, height, vertical_gap};
 use super::sight::{Met, along, dot, meets, unit_of};
 use crate::destruction::collapse::ROUND;
 use crate::json::Writer;
@@ -244,7 +244,7 @@ impl Run {
             let shot = self.strafe_shot(pass, pass.next);
             if pass.next == 0 {
                 self.happened("guns", shot.at, shot.way, "sky", 0.);
-                self.loud(pass.from[0], pass.from[2]);
+                self.loud(pass.from);
             }
             pass.next += 1;
             pass.shots.push(shot);
@@ -272,7 +272,7 @@ impl Run {
             }
         }
         for (seat, me) in there {
-            let foot = [me.x, me.motion.height - self.crater_depth(me.x, me.z), me.z];
+            let foot = [me.x, self.feet_of(me), me.z];
             if let Some(far) = meets(shot.at, shot.way, foot, 0.38, 1.77, reach) {
                 (reach, struck, mine, done) = (far, None, Some(*seat), true);
             }
@@ -340,7 +340,7 @@ impl Run {
                 continue;
             }
             let foot = self.footing_of(index) + foe.ordeal.up();
-            let over = max(max(0., y - foot - height(foe.kind)), foot - y);
+            let over = vertical_gap(y, foot, foot + height(foe.kind));
             let far = hypot(&[foe.x - x, foe.z - z, over]);
             if far < SPLASH {
                 let flat = max(0.01, hypot(&[foe.x - x, foe.z - z]));
@@ -349,8 +349,8 @@ impl Run {
             }
         }
         for &(seat, me) in there {
-            let foot = me.motion.height - self.crater_depth(me.x, me.z);
-            let far = hypot(&[me.x - x, me.z - z, max(max(0., y - foot - 1.77), foot - y)]);
+            let foot = self.feet_of(&me);
+            let far = hypot(&[me.x - x, me.z - z, vertical_gap(y, foot, foot + 1.77)]);
             let hurt = if mine == Some(seat) { 34. } else { 12. * (1. - far / SPLASH) };
             if hurt > 0. {
                 self.as_commander(seat, |run| {

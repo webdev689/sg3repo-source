@@ -25,6 +25,7 @@ import { Arms, Crew, Hostiles, Raum, Wreck } from './elsewhere.ts';
 import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { field, g, outside, outsideView, prefs, profile, run } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
+import { drawInteriorNest } from './nests.ts';
 import { drawSortie } from './sortieWorld.ts';
 import { drawCalled } from './calledVehicles.ts';
 import { drawConquest } from './conquestWorld.ts';
@@ -50,7 +51,19 @@ import { stations } from './stations.ts';
 import { drawFieldLoot } from './worldLoot.ts';
 import { Vault } from './vault.ts';
 import { drawDestruction } from './destruction.ts';
-import { boots, craterDepth, footed, grade, onRing, relief, sloping, soil, standing, under } from './level.ts';
+import {
+  boots,
+  craterDepth,
+  footed,
+  grade,
+  groundDig,
+  onRing,
+  relief,
+  sloping,
+  soil,
+  standing,
+  under,
+} from './level.ts';
 import type { PursuitState } from '../../rules/vehicles.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { drawPursuit, roadAir } from '../vehicles/pursuitWorld.ts';
@@ -88,7 +101,7 @@ export function creature(
   ({ x, y, z } = posed);
   x += tuck;
   // Nothing is under its feet for one to lie on while it hangs from a lip.
-  if (!body?.climb)
+  if (!body?.climb && !(field && body && body.appearance < 1))
     Hostiles.shadow(
       g,
       k,
@@ -320,10 +333,13 @@ function presence(c: Camera, exterior: boolean) {
       const q = e.appearance;
       const puff = sin(q * pi);
       const x = e.x + (e.id % 2 ? 1 : -1) * q * 0.39;
-      g.sprite(wisp(2), x, 0.026 + 0.13 * q + relief(e.x, e.z), e.z, puff * 1.84, puff * 0.55);
+      g.sprite(wisp(2), x, 0.026 + 0.13 * q + boots(e), e.z, puff * 1.84, puff * 0.55);
     }
-    // A nest is drawn with its camp, which knows of it with nobody near.
-    if (e.kind === 'nest' || !contactVisible(e) || ordealOf(e)?.[2] === 0) continue;
+    if (e.kind === 'nest') {
+      if (field && (!planes || inView(planes, e.x, (e.lift ?? 0) + 0.75, e.z, 2))) drawInteriorNest(e, t);
+      continue;
+    }
+    if (!contactVisible(e) || ordealOf(e)?.[2] === 0) continue;
     if (e.flicker) {
       drawFlicker(g, e, prefs.steady, stagger);
       continue;
@@ -337,7 +353,7 @@ function presence(c: Camera, exterior: boolean) {
         (e.lift ?? 0) -
         (e.contact ? 0 : (1 - ease(e.appearance)) * enemySize[k] * 0.85) -
         (e.sunk ?? 0) * enemySize[k] * 0.45 -
-        (exterior ? craterDepth(e.x, e.z) : 0);
+        (exterior ? groundDig(e.x, e.z, e.lift ?? 0) : 0);
     if (k === 'bulwark') {
       if (s === 'awaken') continue;
       const [act, age] = bulwarkPose(e, t);

@@ -1,7 +1,7 @@
 // What a commander's strikes sound like from where the player stands: each at the moment the rules say it happens, or
 // at the time of its call a thing is due, and those that go on for as long as they burn.
 import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased } from '../mission/ordnance/clock.ts';
-import { lands } from '../mission/operations/comingDown.ts';
+import { lands } from '../mission/operations/fallClock.ts';
 import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
 import { motorsHeard, type MotorRun } from './motorTrack.ts';
 import type { ScoreCommand } from '../platform/messages.ts';

@@ -6,6 +6,7 @@ import { roadY } from '../vehicles/road.ts';
 import { height } from '../field/ground.ts';
 import type { Bed } from '../render/g.ts';
 import type { Host } from '../run.ts';
+import { deckAt } from './deckContact.ts';
 import { depthOf } from './fragments.ts';
 import { field, g, road, run } from './frame.ts';
 import { clamp, cos, hypot, max, sin } from './shared.ts';
@@ -17,6 +18,10 @@ export const grade = (x: number, z: number) => field?.height(x, z) ?? (road ? ro
 export const standing = (ramps: Ramps | undefined, x: number, z: number) => grade(x, z) + deckLevel(ramps ?? [], x, z);
 
 export const craterDepth = (x: number, z: number) => depthOf(run.craters, x, z);
+
+/** As in Run::soles, craters dig into soil but never into a floor supported above it. */
+export const groundDig = (x: number, z: number, feet: number, craters: Parameters<typeof depthOf>[0] = run.craters) =>
+  field && feet > grade(x, z) + 0.05 ? 0 : depthOf(craters, x, z);
 
 /** What the open ground adds to a height over it: its own, less any crater. */
 export const relief = (x: number, z: number) => grade(x, z) - craterDepth(x, z);
@@ -31,7 +36,7 @@ export function boots(
   { x, z, lift = -Infinity }: Pick<Host, 'x' | 'z' | 'lift'>,
   craters: Parameters<typeof depthOf>[0] = run.craters,
 ) {
-  const dug = depthOf(craters, x, z);
+  const dug = groundDig(x, z, lift, craters);
   return max(onRing(x, z) ? 0.121 : grade(x, z) - dug, lift - dug);
 }
 
@@ -95,8 +100,14 @@ export function under(e: Host, x: number, z: number, y: number, half?: number): 
   const dead = e.hp <= 0,
     line = y + 0.046;
   if (!inOpen(z)) return dead ? line : undefined;
+  // A thin slab cannot hide the lower half of a body emerging from a floor above the viewer.
+  if (field && (dead || e.appearance < 1 || g.cam.y < y)) {
+    const support = deckAt(field, x, z, e.lift ?? 0);
+    if (support !== undefined && (y < support || g.cam.y < support))
+      return { y: support + clear, toward: 0, trim: true };
+  }
   if (!dead) return e.appearance < 1 || e.contact ? undefined : footed(x, z, line, half);
-  const sunk = max(0, (e.lift ?? 0) - craterDepth(x, z) - y),
+  const sunk = max(0, (e.lift ?? 0) - groundDig(x, z, e.lift ?? 0) - y),
     bed = laid(x, z, line + sunk);
   return { ...bed, y: bed.y - sunk };
 }

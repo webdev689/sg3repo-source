@@ -121,8 +121,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Called Vehicles]]), and ChatGPT set the limits and damage of all 18 field pieces again ([[Ordnance]]).
 - **A mission's buildings and ground break, but never wholly** ([[Buildings and Ground Break, but Never Wholly]]):
   homes and city blocks are torn open and then brought down by weapons strong enough, towers lose their tops, parked
-  cars burn out, and what is left still stops a round. A crater hides whoever is down in it, and soldiers fight from it
-  ([[Operations]]).
+  cars burn out, and what is left still stops a round. Each occupied floor has its own search fixtures. Soldiers,
+  squadmates and enemies use the same stairs. In the open mission, patrols enter furnished rooms and some buildings
+  house nests that hatch reinforcements on their own floors. A collapse removes its lost decks, flights, nests and
+  storage from play ([[Operations]]).
 - **Missions pay** ([[The Economy]], [[Missions Pay as Helldivers 2's Do]]): Credits by difficulty, and Alloy and
   Shards found by hand on the ground. Online a room runs every mission, a player's alone too, takes each crew from the
   accounts and tells them what it paid and what became of everyone. Sol Court sells what the pay is for: supplies bought
@@ -133,9 +135,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]).
 - **Harder missions open with the commander's level** ([[Harder Missions Open With the Commander's Level]]): Hard at 5,
   Brutal at 9 and Grim at 12. In a Company it is the level of whoever leads, and the room holds them to it.
-- **Every mission hides a weapon case** ([[Every Mission Hides a Weapon Case]]), with a weapon of any rarity for each
-  commander who opens it and gets it home. It is how anyone comes by a weapon with perks, and all eleven perks work on
-  a mission ([[Scavenger Takes a Quarter More From Dropped Ammo]]).
+- **Search a room, choose what fits and extract** ([[The Crew Between Missions]], [[The Economy]]).
+  Starfarers have different pack sizes. Weapons roll individually and currency occupies space until extraction.
+  A missing carrier loses the contents of their pack, including locked items. Inspect and arrange gear at the
+  vessel console. Spend Parts from dismantling to promote weapons with enough XP and activate rolled perks.
+  Drag an item or select it and tap a free cell. A field search closes on incapacitation or loss of reach.
+  Debrief shows new finds and the number of stacks lost across the commander’s packs.
+  This replaces [[Every Mission Hides a Weapon Case]].
 - **A mission lost with the page waits five minutes, and leaving a fight hurts whoever stands in it**
   ([[Leaving a Fight Has a Price, and a Lost Mission Waits]]).
 - **A full horde no longer slows a mission** ([[Performance]]): three players had met heavy lag. As many enemies come

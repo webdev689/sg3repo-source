@@ -29,7 +29,7 @@ export function conquestGround(plan: ConquestPlan, seed: number, asked: XZ | nul
   for (const post of posts) out.point(post).whole(whose(post.holder));
   out.whole(lane.length);
   for (const at of lane) out.point(at);
-  out.finds(finds);
+  out.finds([...finds, ...plan.containers]);
   const land = ground.land(roundEdge(centre), parts);
   return { region, parts, conquest: plan, drop, facing, land, orders: out.done() };
 }

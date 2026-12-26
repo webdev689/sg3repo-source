@@ -635,7 +635,7 @@ test('a mission that is over pays everyone who went, once, and tells each when i
 
 test('whoever was on a mission goes on the next as it left them, and not before that is known', async () => {
   const hers = crewOf(2, 'Harrow');
-  const { arrives, pass, over, kept, accounts } = pads({ ada: hers });
+  const { arrives, pass, over, kept, accounts, paid } = pads({ ada: hers });
   const [lead, other] = hers.crew().soldiers;
   const ready = { down: null, flight: HOLD, ready: true, squad: idsOf(hers) };
   const ada = await arrives('ada', ready);
@@ -647,6 +647,11 @@ test('whoever was on a mission goes on the next as it left them, and not before 
   kept();
   over.how = true;
   pass(1);
+  assert.deepEqual(
+    paid[0]!.sortie.cargo?.map(({ id, equipped }) => [id, equipped]),
+    [lead!, other!].map(({ id, weapon }) => [id, weapon]),
+    'the room records which exact weapon each Starfarer deployed',
+  );
   over.how = null;
   ada.says(ready);
   pass(9);

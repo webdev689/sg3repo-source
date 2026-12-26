@@ -8,7 +8,7 @@ use crate::events::{Event, Held};
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::operation::Operation;
-use crate::ordnance::blast::girth;
+use crate::ordnance::blast::{girth, vertical_gap};
 use crate::parts::{Action, HitKind, Trace};
 use crate::run::Run;
 use crate::tables::Gun;
@@ -355,7 +355,7 @@ impl Run {
     pub(crate) fn blast_hulls(&mut self, [x, y, z]: [f64; 3], reach: f64, most: f64) {
         for index in 0..self.vehicles.len() {
             let car = &self.vehicles[index];
-            let gap = hypot(&[car.gap(x, z), max(0., y - car.y - car.frame.size()[1])]);
+            let gap = hypot(&[car.gap(x, z), vertical_gap(y, car.y, car.y + car.frame.size()[1])]);
             let (id, at) = (car.id, [car.x, car.y + 1.4, car.z]);
             if gap < reach {
                 self.hit_hull(id, most * (1. - 0.7 * unit(gap / reach)), at, false);

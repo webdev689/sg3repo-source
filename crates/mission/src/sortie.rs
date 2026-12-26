@@ -1,6 +1,6 @@
 //! A mission over open country, by the shape Helldivers 2 gives one: jobs in any order, then the way out, among
-//! enemies who were there first. Every place they guard is in the orders, so the map the squad picks its landing on
-//! shows exactly what stands there. `camps.rs` keeps those places, `bands.rs` everyone who walks, `breach.rs` whoever
+//! enemies who were there first. The briefing marks the posts and camps. Room nests are found on the ground.
+//! `camps.rs` keeps marked sites, `dens.rs` occupied rooms, `bands.rs` everyone who walks, `breach.rs` whoever
 //! answers a call, `level.rs` what a difficulty changes. The three jobs are stand-ins, the owner's to decide.
 
 use crate::destruction::field::Kind as Solid;
@@ -19,6 +19,7 @@ use alloc::vec::Vec;
 pub(crate) mod bands;
 mod breach;
 mod camps;
+mod dens;
 pub(crate) mod level;
 
 use bands::Band;
@@ -141,10 +142,11 @@ pub struct Sortie {
     pub(crate) landing: [f64; 3],
     jobs: Vec<Job>,
     camps: Vec<Camp>,
+    quarters: dens::Quarters,
     caches: Vec<Cache>,
     pub(crate) finds: Finds,
     pub(crate) exit: Transmitter,
-    /// Everyone who walks: each camp's own, by its place among them, then the patrols and the packs.
+    /// Camps and room nests own stable band slots. Patrols and packs share the reusable slots after them.
     bands: Vec<Band>,
     random: Random,
     /// Each commander's, by seat.
@@ -259,12 +261,19 @@ impl Sortie {
             && jobs.iter().all(|job| beside([job.x, job.z]) && (job.task != Task::Carry || reached(job.to)))
             && camps.iter().all(|camp| beside([camp.x, camp.z]))
             && caches.iter().all(|cache| beside([cache.x, cache.z]))
-            && finds.within(reached);
-        whole.then(|| Self {
+            && finds.within(land, reached);
+        if !whole {
+            return None;
+        }
+        let quarters = dens::Quarters::plan(land, &finds, seed, [landing[0], landing[1]], exit, level);
+        let mut bands: Vec<_> = camps.iter().map(|camp| Band::new([camp.x, camp.z])).collect();
+        quarters.reserve(&mut bands);
+        Some(Self {
             t: 0.,
             level,
             landing,
-            bands: camps.iter().map(|camp| Band::new([camp.x, camp.z])).collect(),
+            bands,
+            quarters,
             jobs,
             camps,
             caches,
@@ -343,7 +352,7 @@ impl Sortie {
                 self.caches[id].opened = Some(self.t);
                 run.resupply(self.caches[id].x, self.caches[id].z);
             }
-            Use::Take(id) => self.finds.take(run, id, self.t),
+            Use::Take(id) => self.finds.take(run, id),
             Use::Call => {
                 self.exit.call();
                 // More come for as long as it takes, and faster all the while.
@@ -389,6 +398,7 @@ impl Sortie {
     pub(crate) fn tick(&mut self, run: &mut Run, dt: f64) {
         self.t += dt;
         self.tend_camps(run, dt);
+        self.tend_dens(run, dt);
         for id in 0..self.jobs.len() {
             let job = &mut self.jobs[id];
             let done = match (job.task, job.state) {
@@ -485,12 +495,14 @@ impl Sortie {
             out.close("}");
         }
         out.close("]");
-        self.finds.write(out, run.seat);
+        let offer = self.offers(run);
+        let target = if let Some(Use::Take(id)) = offer { Some(id) } else { None };
+        self.finds.write(out, run, target);
         self.exit.write(out);
         // Whether anyone is after the player, for the music.
         out.flag("hunted", self.bands.iter().any(|band| band.count > 0 && band.wary(self.t)));
         self.write_calls(out);
-        self.hands[run.seat].write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
+        self.hands[run.seat].write(out, offer.map(|what| (what, what.seconds())), Use::name);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
     }

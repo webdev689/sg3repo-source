@@ -101,7 +101,7 @@ impl Squad {
         let sees = if mate.seat.is_some() { FROM_THE_ROOF } else { SEES };
         let mut likely: Vec<(f64, usize)> = Vec::new();
         for (index, foe) in run.host.iter().enumerate() {
-            let far = apart(mate.at(), [foe.x, foe.z]);
+            let far = hypot(&[apart(mate.at(), [foe.x, foe.z]), mate.body.motion.height - run.soles(foe)]);
             let able = foe.hp > 0. && foe.t >= 0. && !foe.phased() && foe.appearance > 0.4;
             if !able || far > sees || !hot && !comes(foe) {
                 continue;
@@ -152,7 +152,10 @@ impl Squad {
             mate.reload();
             return None;
         }
-        if !mate.ready() || !self.clear(run, at, point) {
+        if !mate.ready()
+            || !self.clear(run, at, point)
+            || run.land.as_deref().is_some_and(|land| !land.sees(&run.damage, eye, point))
+        {
             return None;
         }
         let mate = &mut self.mates[at];
@@ -191,13 +194,20 @@ impl Squad {
         let from = self.mates[at].at();
         let line = [point[0] - from[0], point[2] - from[1]];
         let length = max(0.01, hypot(&line));
-        let others = self.mates.iter().filter(|mate| mate.slot != self.mates[at].slot && mate.up()).map(Mate::at);
-        let me = self.down.is_none().then_some([run.player.x, run.player.z]);
-        others.chain(me).all(|[x, z]| {
-            let (dx, dz) = (x - from[0], z - from[1]);
+        let muzzle = self.mates[at].eye()[1];
+        let others =
+            self.mates.iter().filter(|mate| mate.slot != self.mates[at].slot && mate.up()).map(|mate| &mate.body);
+        let me = self.down.is_none().then_some(&run.player);
+        others.chain(me).all(|body| {
+            let (dx, dz) = (body.x - from[0], body.z - from[1]);
             let along = (dx * line[0] + dz * line[1]) / length;
             let aside = (dx * line[1] - dz * line[0]).abs() / length;
-            along < 0. || along > length || aside > CLEAR || hypot(&[dx, dz]) < CLEAR / 2.
+            let height = muzzle + (point[1] - muzzle) * along / length - body.motion.height;
+            along < 0.
+                || along > length
+                || aside > CLEAR
+                || hypot(&[dx, dz]) < CLEAR / 2.
+                || !(0. ..=crate::land::BODY).contains(&height)
         })
     }
 }

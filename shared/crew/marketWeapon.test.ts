@@ -138,7 +138,7 @@ test('invalid roll, XP or allocation never borrows preview values or exposes raw
   const crew = read();
   for (const change of [
     { level: 21 },
-    { xp: 1000 },
+    { xp: 19001 },
     { rarity: 2, perks: ['Field Medic'] },
     { rarity: 1, perks: ['Red Planet'] },
     { rarity: 2, perks: ['Red Planet', 'Withdrawal'] },

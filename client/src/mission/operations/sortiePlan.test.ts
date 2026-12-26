@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findsAt } from '../../../../shared/missionPay.ts';
+import { checkSources } from './testFinds.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import type { FieldPart } from './fieldDamage.ts';
 import { chartPixels } from './groundChart.ts';
@@ -10,7 +11,17 @@ import { landing } from './landings.ts';
 import { generateRegion } from './regions.ts';
 import { sortieGround } from './sortieGround.ts';
 import { difficulties } from '../../platform/difficulty.ts';
-import { campRadius, dropAt, edge, firstDrop, OpenGround, planSortie, sizes, type SortiePlan } from './sortiePlan.ts';
+import {
+  campRadius,
+  dropAt,
+  edge,
+  firstDrop,
+  OpenGround,
+  planSortie,
+  sizes,
+  strew,
+  type SortiePlan,
+} from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
 
 const MODULE = new WebAssembly.Module(
@@ -65,15 +76,18 @@ test('the rules take the mission of each kind of land, and the soldier stands wh
 test('a mission’s Alloy and Shards lie apart, on ground a soldier can walk to, and the Shards off everyone’s way', () => {
   for (const { at, plan, level, seed } of made) {
     const { finds, ground, camps, caches, jobs } = plan,
-      told = landed(plan, seed).sortie!.finds;
+      run = landed(plan, seed),
+      told = run.sortie!.finds;
+    const loose = told.filter((one) => !one.container);
+    checkSources(at, ground, plan.parts, plan.containers, told, run.p);
     // The rules leave Shards on one mission in four, and not on this one.
     const laid = finds.filter(({ kind }) => kind !== 'shards');
     assert.deepEqual(
-      told.map(({ kind, count, taken }) => [kind, count, taken]),
+      loose.map(({ kind, count, taken }) => [kind, count, taken]),
       laid.map(({ kind, count }) => [kind, count, null]),
       at,
     );
-    for (const [i, find] of laid.entries()) assert.ok(distance(told[i]!, find) < 0.01, at);
+    for (const [i, find] of laid.entries()) assert.ok(distance(loose[i]!, find) < 0.01, at);
     for (const [i, { x, z }] of finds.entries()) {
       assert.equal(ground.room[ground.near({ x, z })], 2, `${at}: nobody can stand there`);
       for (const other of finds.slice(i + 1)) assert.ok(distance(other, { x, z }) > 5, `${at}: two as one`);
@@ -82,12 +96,12 @@ test('a mission’s Alloy and Shards lie apart, on ground a soldier can walk to,
     assert.deepEqual([shards!.length, alloy!.length], [findsAt(level).shards, findsAt(level).alloy], at);
     for (const find of shards!)
       for (const spot of [...camps, ...caches, ...jobs]) assert.ok(distance(find, spot) > 40, `${at}: in the way`);
-    const cases = finds.filter(({ kind }) => kind === 'weapon'),
+    const weapons = finds.filter(({ kind }) => kind === 'weapon'),
       strongest = Math.max(...camps.slice(1).map(({ size }) => campRadius[size]));
-    assert.equal(cases.length, 1, at);
+    assert.equal(weapons.length, findsAt(level).weapon, at);
     assert.ok(
-      camps.slice(1).some((camp) => campRadius[camp.size] === strongest && distance(camp, cases[0]!) < 26),
-      `${at}: a weapon case that nobody guards`,
+      camps.slice(1).some((camp) => campRadius[camp.size] === strongest && distance(camp, weapons[0]!) < 26),
+      `${at}: a weapon that nobody guards`,
     );
   }
 });
@@ -270,3 +284,11 @@ function open(ground: OpenGround, id: number) {
     for (let i = -7; i <= 7; i++) if (ground.room[ground.step(id, i, j)] !== 2) return false;
   return true;
 }
+
+test('a remote Shard roll never displaces a reserved interaction', () => {
+  const home = { x: 0, z: 0 },
+    reserved = { x: 100, z: 0 },
+    free = { x: 80, z: 0 };
+  const result = strew([home], home, [reserved], [reserved, free], { shards: 1, alloy: 0, weapon: 0 });
+  assert.equal(result[0]!.x, free.x);
+});

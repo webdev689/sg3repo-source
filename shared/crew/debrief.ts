@@ -1,6 +1,8 @@
 // What a commander's crew takes from a mission once it is over: who came back and how, their service points and rank,
 // the effects that stay with them, and the fallen's place in the memorial. Sol Court Recruits v2's debrief, for the
 // people of one commander's crew: whoever else went is worked out the same way for what they did to each other.
+import { forfeitGun } from './cargo.ts';
+import { recover } from './recovery.ts';
 import { say } from './crewLines.ts';
 import {
   advanceEffects,
@@ -25,13 +27,14 @@ export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb'>, Chec
   readonly rank: string;
   readonly effect?: Effect;
 }
-export interface Report extends Omit<Sortie, 'team' | 'weapon'> {
+export interface Report extends Omit<Sortie, 'team' | 'weapon' | 'cargo'> {
   readonly success: boolean;
   /** This commander's own who went. */
   readonly results: readonly Settled[];
   /** Those it brought closer to duty, and by how many milliseconds. */
   readonly saved: readonly { readonly call: string; readonly sooner: number }[];
-  /** The weapon brought home, by its frame and rarity. */
+  /** Every loose weapon carried home. Older reports name only the first. */
+  readonly recovered?: readonly { readonly variant: number; readonly tier: number }[];
   readonly found?: { readonly variant: number; readonly tier: number };
 }
 /** One who died, as the vessel remembers them. */
@@ -105,13 +108,6 @@ function serve(person: Applicant, { status }: Sent, { primary, place }: Sortie, 
   return points;
 }
 
-/** Their weapon is gone with them for good, bought or issued, and standard issue is free. */
-function loseGun(crew: Roster, person: Applicant) {
-  crew.guns = crew.guns.filter(({ id }) => id !== person.weapon);
-  if (crew.market) crew.market.weapons = crew.market.weapons.filter(({ gun }) => gun !== person.weapon);
-  person.weapon = '';
-}
-
 function treat(person: Applicant, found: Checkup, effect: Effect | undefined, { place }: Sortie, ended: number) {
   person.effects = advanceEffects(person.effects, effect);
   person.recoveryUntil = found.injury ? ended + HEALS : 0;
@@ -146,10 +142,13 @@ function settle(
   person.latestMission = title;
   write(person, `${title} · ${extraction[sent.status]}`);
   const points = serve(person, sent, sortie, team);
-  if (sent.status === 'left') loseGun(crew, person);
+  if (sent.status === 'left') {
+    const equipped = sortie.cargo?.find(({ id }) => id === sent.id)?.equipped;
+    forfeitGun(crew, equipped ?? person.weapon, person.id);
+  }
   if (found.outcome !== 'dead') {
     treat(person, found, effect, sortie, ended);
-    if (sent.status === 'left' && !person.loan) issue(crew, person);
+    if (sent.status === 'left' && !person.loan && !person.weapon) issue(crew, person);
   }
   delete person.conversation;
   if (effect?.id === 'E7')
@@ -239,13 +238,15 @@ export function debrief(crew: Roster, sortie: Sortie, now: number): boolean {
   });
   const own = team.filter((member): member is Member & { person: Applicant } => !!member.person);
   if (!own.length) return false;
+  const recovered = sortie.cargo ? recover(crew, sortie) : [];
   const saved = hasten(crew, new Set(own.map(({ sent }) => sent.id)), ended);
   const results = own.map((member) => settle(crew, member, team, sortie, ended));
   remember(team, sortie);
   // Only once everyone who went has their points, as a mentor's are given to their junior too.
   for (const member of own) if (member.found.outcome === 'dead') memorialize(crew, member, own, sortie, ended);
   const { id, place, objective, primary, credits, weapon } = sortie;
-  const found = weapon === undefined ? {} : { found: storeFind(crew, sortie, weapon) };
+  const find = sortie.cargo ? recovered[0] : weapon === undefined ? undefined : storeFind(crew, sortie, weapon);
+  const found = find ? { found: find, ...(recovered.length && { recovered }) } : {};
   const success = primary && sortie.team.some(({ status }) => status === 'standing');
   file(crew, { id, at: ended, place, objective, primary, credits, success, results, saved, ...found });
   // Whoever is fit goes first, and the reserves step up to the places of the fallen.

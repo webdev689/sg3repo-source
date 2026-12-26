@@ -97,6 +97,12 @@ export function operationScene(
     const far = air.visibility * 1.07;
     const viewport = g.viewport?.() ?? [768, 432];
     const planes = modelPlanes(cam, basis(cam), ...zoom(...viewport)).slice(0, 5);
+    // A fixed 12 m square reuses the town's cached mesh through a walk. Each lot's detail radius
+    // includes the farthest corner of its footprint and the offset from snapping the camera.
+    const townView = ({ x, z, radius }: { x: number; z: number; radius: number }) =>
+      Math.hypot(cam.x - x, cam.z - z) < radius + 32
+        ? { x: Math.round(cam.x / 12) * 12, z: Math.round(cam.z / 12) * 12 }
+        : { x: Infinity, z: Infinity };
     const remote = (key: string, h: { x: number; z: number }, radius: number) => {
       const far = Math.hypot(h.x - cam.x, h.z - cam.z) - radius > (masses.has(key) ? 240 : 270);
       if (far) masses.add(key);
@@ -180,13 +186,27 @@ export function operationScene(
         if (!usage) return;
         if (h.kind === 'convoy') drawEscorts(g, cam, h, escorts);
         const far = remote('landmark' + i, h, h.radius);
+        const eye = h.kind === 'village' || h.kind === 'overrun' ? townView(h) : undefined;
         g.cache(
           'ops-landmark' + i,
           () => {
-            drawLandmark(g, h.kind, h.x, h.y, h.z, h.angle, h.seed, op.province.terrain, h.radius, far, down(h.kind));
+            drawLandmark(
+              g,
+              h.kind,
+              h.x,
+              h.y,
+              h.z,
+              h.angle,
+              h.seed,
+              op.province.terrain,
+              h.radius,
+              far,
+              down(h.kind),
+              eye,
+            );
             plotDetail(g, op, h);
           },
-          revision + (far ? '-far' : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
+          revision + (far ? '-far' : eye ? '-' + eye.x + '/' + eye.z : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
           usage,
         );
         if (damage && !steady && usage !== 'light')
@@ -196,11 +216,12 @@ export function operationScene(
       op.outskirts.forEach((h, i) => {
         const usage = visible(h.x, h.z, h.radius + 6, h.y, 12);
         if (!usage) return;
-        const far = remote('yard' + i, h, h.radius);
+        const far = remote('yard' + i, h, h.radius),
+          eye = townView(h);
         g.cache(
           'ops-yard' + i,
-          () => drawYardAt(g, h, op.province.terrain, far, down('yard' + i)),
-          revision + (far ? '-far' : '') + (damage?.marks(`yard${i}-lot-`) ?? ''),
+          () => drawYardAt(g, h, op.province.terrain, far, down('yard' + i), eye),
+          revision + (far ? '-far' : '-' + eye.x + '/' + eye.z) + (damage?.marks(`yard${i}-lot-`) ?? ''),
           usage,
         );
         if (damage && !steady && usage !== 'light')

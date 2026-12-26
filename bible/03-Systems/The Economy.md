@@ -4,6 +4,10 @@ status: live
 code:
   - crates/mission/src/loot/roll.rs
   - crates/mission/src/refit.rs
+  - crates/mission/src/spoils/search.rs
+  - shared/cargo.ts
+  - shared/crew/cargo.ts
+  - shared/crew/recovery.ts
   - shared/crew/commanderCrew.ts
   - shared/crew/marketDesk.ts
   - shared/crew/mastery.ts
@@ -22,9 +26,10 @@ What a commander earns and what they spend it on. Why each costs and pays what i
 
 | What | Where it comes from | What takes it |
 |---|---|---|
-| Credits | Enemies in the intro, every mission won, and now and then an enemy on it | Recruits, weapons, the Frag pouch and better Medpatches in Sol Court, and weapon mastery aboard |
+| Credits | Intro enemies, mission pay, searched containers and occasional enemy drops | Recruits, weapons, the Frag pouch and better Medpatches in Sol Court, and weapon mastery aboard |
 | Alloy | Found on missions, by hand ([[Alloy Is Found Only on Missions, by Hand]]) | The vessel's modules, and unlocking and ranking up ordnance |
 | Shards | Hidden on missions, by hand | Outfits and banner glyphs at the Tailor |
+| Parts | Dismantling items and searching containers | Ranking up an individual weapon aboard |
 
 - **A commander starts with nothing**: 0 Credits, no free recruit and no free replacement.
 - **Credits are paid into the crew once**, by `syncCrew`, and spent from there. The file's bank keeps all that was ever
@@ -38,7 +43,7 @@ What a commander earns and what they spend it on. Why each costs and pays what i
 
 ### Supplies
 
-Nothing a soldier uses up is owned. Each goes down on every mission with two Frags and three Common Medpatches, free,
+Each soldier gets two Frags and three Common Medpatches on every mission, free,
 and a supply crate fills them again. A Starfarer equipped with the Repair Tool has it in place of the Medpatches, free
 and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 
@@ -48,6 +53,10 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
   what their own commander bought. A squadmate nobody plays heals others by it too.
 - The page and the room both take them from the crew's record as the mission begins, into the file it is made from
   (`haul.rs`). The planning screen's first pad and the crew console show them.
+- **Pack supplies** are separate. After the issued supply runs out, a player can spend an unlocked Frag or Medpatch
+  from the Starfarer's pack. A locked spare stays put. The utility slot still determines whether a Medpatch can be
+  used. If the selected grade disappears from the pack while the soldier is applying it, the action cancels.
+  A spare Repair Tool can be brought home or dismantled. Carrying one does not change the equipped utility.
 - **What was bought by the piece before is paid back once**, 15 Credits each, as the crew is next read
   (`commanderCrew.ts`), and so is each Medpatch brought home from the intro.
 
@@ -69,13 +78,15 @@ weapon model costs 5,500 more over its ten levels, or 55,000 for all ten models
 
 ### How long it takes
 
-Set to Helldivers 2's pace ([[Everything a Commander Earns Is a Long Grind]]). Wins, for a player who takes every find:
+At the base mission rates ([[Everything a Commander Earns Is a Long Grind]]), assuming all ground finds come home.
+The estimates exclude container contents, enemy drops and bonuses from mastery. Reaching weapon level 20 also
+requires 49 Parts.
 
 | To have | Asks | On Normal | On Grim |
 |---|---|---|---|
 | The whole vessel | 4,970 Alloy | 497 | 208 |
 | Every berth, weapon and supply | 4,600 Credits, about 435 of them the intro's | 42 | 14 |
-| One weapon at level 20 | 19,000 experience, 1,000 a level | 190 | 60 |
+| One weapon at level 20 | 19,000 experience and 49 Parts | 190 | 60 |
 | One weapon model mastered | 55,000 experience and 5,500 Credits | 550 | 172 |
 | A Veteran | 100 service points, 2 a mission: ranks come at 10, 30, 60 and 100 | 50 | 50 |
 | Commander level 100 | 451,440 experience: 150 for level 2, then 90 more each | 4,511 | 1,410 |
@@ -91,26 +102,46 @@ along as they were.
 | Credits, to each player | 80 | 100 | 140 | 200 | 320 |
 | Alloy on the ground, in finds of 2 | 8 | 10 | 16 | 22 | 24 |
 | Shards on the ground of one mission in four, in one find | 10 | 10 | 10 | 10 | 10 |
-| Weapon cases on the ground, each with a weapon for every player | 1 | 1 | 1 | 1 | 1 |
+| Loose weapons per commander | 2 | 2 | 3 | 3 | 4 |
 
-- With the work done and nobody out, a quarter of the Credits and no Alloy. With the work not done, neither.
-- Shards are everyone's as soon as anyone takes them, whatever comes after. The ground has two places for them, and the
-  rules leave them at one or neither by the mission's own chance (`Finds::hide`), as the same place is the same ground
-  each time.
-- **One kill in 100 leaves 5 Credits**, or 10 from a Major or stronger, for each commander to walk over
-  ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]). The wrist counts them and the end card adds
-  them to the pay. They are kept as the Alloy is, only once the mission is won.
-- **A weapon case** is each commander's to open for themselves ([[Every Mission Hides a Weapon Case]]). They keep what
-  is in it if the mission is won, they are on it at its end, and one of their own gets out. The harder the mission, the
-  rarer it is likely to be ([[The Crew Between Missions]]).
-- In open country Alloy lies by the camps, the caches and the jobs, and the Shards far from all of them
-  (`sortiePlan.ts`). The case lies by the strongest camp that no job sends the squad to. In a walled place Alloy lies
-  along the streets, and the Shards and the case in the alleys (`holdGround.ts`). In a [[Conquest]] Alloy lies by the
-  posts, the Shards far from them and the case by the enemy's last post, all of it off the vehicles' lane
-  (`conquestPlan.ts`). 156 missions on 28 of the map's places each had room for all of theirs, and in open country
-  every one on ground a soldier can walk to.
-- A find is marked with a light, taken by holding E, and counted on the wrist (`finds.ts`). The end card says what the
-  mission paid.
+- The primary objective pays the full stipend on a win and a quarter when nobody gets out. An unfinished objective
+  pays nothing. Leaving before the end forfeits the pay.
+- **Credits, Alloy, Shards and Parts take space in the field.** Only a commander present for a win receives the
+  contents of their own extracted packs. The room counts the currencies once. The crew banks recovered Parts,
+  returns supplies and registers each gun under its own serial ([[The Crew Between Missions]]).
+- The ground has two possible sites for Shards. The mission places a single pile at one of them one time in four.
+  One kill in 100 leaves 5 Credits, or 10 from a Major or stronger. These also need room in a pack.
+- Each commander has their own roll at every search site. The commander's soldiers share the contents at that site.
+  Leaving and coming back preserves what was left. A site rolls at most the number of piles below, keeping what fits.
+
+| Search site | Grid | Most piles | Possible finds |
+|---|---|---|---|
+| Locker | 5 × 4 | 4 | Frags, Repair Tool, Medpatches, Parts |
+| Desk | 3 × 2 | 2 | Credits, Parts, Medpatches |
+| Cabinet | 4 × 3 | 3 | Medpatches, Parts, Credits |
+| Crate | 6 × 4 | 5 | Parts, Repair Tool, Frags, Alloy |
+| Satchel | 3 × 3 | 3 | Frags, Medpatches, Credits |
+| Safe | 4 × 2 | 3 | Credits, Alloy, Parts |
+
+### Dismantling and rank
+
+A Common weapon yields 2 Parts, an Uncommon 4, a Rare 8, a Legendary 16 and an Isotope 32. Each supply yields
+one Part. A whole currency pile yields one Part. Parts cannot be broken down further. Dismantling in the field
+leaves physical Parts to extract. Aboard, the balance changes immediately.
+
+The weapon a soldier wields earns experience equal to mission Credits, with 10% more per level of that model's
+mastery. A spare in the pack earns none. Each promotion consumes 1,000 experience and the following Parts at the
+crew console. Excess experience waits for the next promotion, up to the maximum for that gun.
+
+| Current level | Parts per promotion | Perk that can open |
+|---|---|---|
+| 1–4 | 1 | First at 5 |
+| 5–9 | 2 | Second at 10 |
+| 10–14 | 3 | Third at 15 |
+| 15–19 | 4 | Fourth at 20 |
+
+A gun only unlocks perks it rolled. Level 20 is the limit. Model mastery remains a separate purchase with
+Credits and stays with the commander when a gun is lost.
 
 ### What the intro pays
 
@@ -124,6 +155,11 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
 - The scripted player, who fights through without searching, left with 273.
 - So the intro buys three or four recruits, or a weapon and a recruit, and leaves the rest of the shelves for
   missions to pay for.
+
+## Mission receipts
+
+The account keeps the three most recent full reports and the last twelve mission IDs. This lets a delayed retry
+match an earlier payment even when the corresponding report has already rotated out.
 
 ## Limits
 

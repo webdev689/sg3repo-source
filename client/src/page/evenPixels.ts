@@ -48,6 +48,13 @@ export class PauseFigures {
     this.figures.set(soldier, picture);
   }
 
+  draw(panel: HTMLElement) {
+    for (const [soldier, picture] of this.entries()) {
+      const selector = soldier ? 'canvas[data-field-actor]' : 'canvas.pauseActor';
+      for (const canvas of panel.querySelectorAll<HTMLCanvasElement>(selector)) showEven(canvas, picture);
+    }
+  }
+
   entries() {
     return this.figures.entries();
   }

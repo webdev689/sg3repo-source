@@ -6,6 +6,9 @@ import type { LootLabel } from '../../../shared/loot.ts';
 export type { CommandBank, DropKind, LootBalance, LootHaul, LootItem, LootKind } from '../../../shared/loot.ts';
 export { lootName, lootTier } from '../../../shared/loot.ts';
 
+/** Armory v13's weapon rarity colours, Common to Isotope. */
+export const gradeInk = ['#d9e1e3', '#7fe6a9', '#80c2ff', '#ffd080', '#d9a3ff'] as const;
+
 export const currencies = ['credits', 'alloy', 'shards'] as const;
 const colors = ['#e1e7e4', '#92d69b', '#82c7ff', '#ffc174', '#e1a0ff'];
 export function lootColor(item: LootLabel): string {
@@ -13,8 +16,7 @@ export function lootColor(item: LootLabel): string {
   if (item.kind === 'alloy') return '#aed3df';
   if (item.kind === 'shards') return '#90ebd7';
   if (item.kind === 'ammo') return '#ff9a3c';
-  // Shut until it is home, so of no rarity's colour.
-  if (item.kind === 'weapon') return '#fff3d6';
+  if (item.kind === 'weapon') return gradeInk[item.tier] ?? gradeInk[0];
   return colors[supplyTier(item.tier)]!;
 }
 
@@ -40,3 +42,7 @@ export function lootIcon({ kind, tier }: { readonly kind: ItemArt; readonly tier
   const clip = `inset(0 ${sheetWidth - left - itemSide}px 0 ${left}px)`;
   return `<svg viewBox="${left} 0 ${itemSide} ${itemSide}" aria-hidden="true"><image href="${artAt('mission/items/icons')}" width="${sheetWidth}" height="${itemSide}" style="image-rendering:auto;clip-path:${clip}"/></svg>`;
 }
+
+/** A stack of weapon Parts, shared between storage and the mission results. */
+export const partsIcon =
+  '<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#92bbc5" d="m6 20 8-14h15l6 13-7 14H13zm9 0 3 6h6l3-6-3-6h-6z" fill-rule="evenodd"/><path fill="#f2d198" d="M14 6h15l-5 8h-6L6 20z"/><path fill="#557583" d="m13 33 5-7h6l11-7-7 14z"/></svg>';

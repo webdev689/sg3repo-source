@@ -41,9 +41,33 @@ export function torn(
           );
         }
     }
-  box(x - hw * 0.3, y + 0.5, z, hw * 1.3, 0.4, hd * 1.8, tone(look.wall, 0x3a3634, 0.35), 0, 0.02, -0.09);
-  box(x + hw * 0.46, y + 2.2, z - hd * 0.3, hw * 0.94, 0.36, hd * 1.2, tone(look.wall, 0x3a3634, 0.5), 0.1, 0.05, 0.31);
-  if (level < 2) c.rubble(-hw * 0.2, hd * 0.2, 0, 0, 0);
+  // Broken slabs sit on the surviving back and left roof strips. Keep the exposed corner open to the sky.
+  const concrete = tone(look.wall, 0x3a3634, 0.45);
+  const strips = level === 2 ? 2 : 5;
+  for (let i = 0; i < strips; i++) {
+    const left = i % 2 === 0;
+    const span = left ? hd : hw;
+    const n = Math.ceil((strips - (i % 2)) / 2);
+    const along = ((Math.floor(i / 2) + 0.5) / n - 0.5) * 1.65 * span;
+    const width = (1.47 * span) / n;
+    const across = 0.22 + 0.16 * hash(look.seed, 72, i);
+    const u = x + (left ? -hw * 0.74 : along);
+    const v = z + (left ? along : -hd * 0.72);
+    const tilt = 0.06 + 0.09 * hash(look.seed, 73, i);
+    const part = Math.min(3.8, across * (left ? hw : hd));
+    const lift = y + 0.17 + part * tilt * 0.5;
+    box(u, lift, v, left ? part : width, 0.32, left ? width : part, concrete, 0, left ? 0 : tilt, left ? -tilt : 0);
+    if (!level) {
+      const a = left ? 1 : 0,
+        b = 1 - a;
+      const edge = part / 2;
+      for (const sign of [-1, 1]) {
+        const px = u + b * width * 0.28 * sign,
+          pz = v + a * width * 0.28 * sign;
+        bar([px, lift, pz], [px + a * (edge + 0.67), y + 0.25, pz + b * (edge + 0.67)], 0.037, rust, 4);
+      }
+    }
+  }
 }
 /** Broken masonry banked against a wall. */
 export function spill(

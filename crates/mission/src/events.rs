@@ -290,6 +290,8 @@ pub enum Act {
         origin: u32,
         path: u32,
     },
+    /// A validated move or gear operation on the controlled Starfarer's pack.
+    Cargo(u32),
     /// In Last Stand, go on as the squadmate of this pad.
     Take {
         slot: u32,
@@ -459,6 +461,14 @@ fn act(value: &Value) -> Option<Act> {
         "warp" => {
             let name = inner.text()?;
             Act::Warp { world: crate::tables::WORLDS.into_iter().find(|world| *world == name)? }
+        }
+        "cargo" => {
+            let number = inner.number()?;
+            let command = number as u32;
+            if command == 0 || f64::from(command) != number {
+                return None;
+            }
+            Act::Cargo(command)
         }
         "take" => Act::Take { slot: whole(Some(inner), 3)? },
         "look" => {

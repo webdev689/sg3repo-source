@@ -1,4 +1,5 @@
 // A mission over, as the results screen shows it.
+import type { recoveredStock } from '../../../shared/fieldCargo.ts';
 import type { Extraction } from '../../../shared/crew/sortie.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { PostHolder } from './postMark.ts';
@@ -49,6 +50,8 @@ export type Outcome = {
   /** One a room ran, whose next is chosen at the galaxy map again. */
   readonly shared?: boolean;
   /** What it paid the player, where it was one that pays. */
+  /** Only this commander's field finds and the stacks their carriers left behind. */
+  readonly recovery?: ReturnType<typeof recoveredStock> & { readonly lost: number };
   readonly paid?: Readonly<Record<'credits' | 'alloy' | 'shards' | 'weapon', number>>;
 } & (
   | { readonly machine: number }

@@ -114,3 +114,28 @@ test('a commander from before there was a haul is paid as any other', async () =
   await pays(mission('m1'));
   assert.deepEqual((await read()).haul, { bank: { credits: 100, alloy: 10 }, paid: [100, 10] });
 });
+
+test('a delayed receipt cannot pay the same manifest again after its full inventory rolls off the queue', async () => {
+  const { pays, crew, read } = await world();
+  const lead = (await crew()).soldiers[0]!;
+  const cargo = [
+    {
+      id: lead.id,
+      equipped: lead.weapon,
+      deployed: [],
+      items: [{ id: 'field-a', kind: 'parts' as const, tier: 0, count: 3, x: 0, y: 0 }],
+    },
+  ];
+  const first = mission('m0', { sortie: sortie('m0', [sent(lead)], { cargo }) });
+  assert.ok(await pays(first));
+  assert.equal((await crew()).salvage, 3);
+  for (let i = 1; i <= 4; i++) {
+    assert.ok(await pays(mission('m' + i)));
+    await crew();
+  }
+  const before = await crew();
+  const file = await read();
+  assert.ok(await pays(first));
+  assert.deepEqual(await read(), file);
+  assert.deepEqual(await crew(), before);
+});

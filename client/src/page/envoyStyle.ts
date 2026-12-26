@@ -89,7 +89,7 @@ export const envoyStyle = `
 #envoy .evName strong{font:1.28em Space,sans-serif;border-left:1px solid #4c6378;padding-left:.85em;overflow-wrap:anywhere}
 #envoy .evName #sfOpen{margin-left:auto;font:1em var(--small);text-transform:uppercase;min-height:2.68em;padding:0 1em;letter-spacing:.08em}
 #envoy .evQuote{color:#c8d5db;font-size:1.14em;line-height:1.3;margin:.5em 0 .95em}
-#envoy .evDetail{display:grid;grid-template-columns:1.17fr 1fr 1fr;gap:.83em}
+#envoy .evDetail{display:grid;grid-template-columns:1.17fr 1fr 1fr 1fr;gap:.83em}
 #envoy .evDetail small,#envoy .evTraits small{font-size:.9em;color:#93abbf;letter-spacing:.08em}
 #envoy .evDetail b,#envoy .evTraits b{display:block;font-size:1.12em;overflow-wrap:anywhere;margin-top:.2em}
 #envoy .evTraits{display:grid;grid-template-columns:1fr 1fr;gap:.6em;margin-top:1.18em}

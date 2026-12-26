@@ -5,12 +5,15 @@
  */
 
 import type { MissionEarnings } from '../../shared/crew/crewOwner.ts';
+import { REPORTS_MOST } from '../../shared/crew/debrief.ts';
 import { sortieOf } from '../../shared/crew/sortie.ts';
 import { type Db, keepBeside } from './database.ts';
 
 export interface Earnings extends MissionEarnings {
   readonly credits: number;
   readonly alloy: number;
+  /** Retry receipts outlive the much larger inventories attached to recent reports. */
+  readonly receipts?: readonly string[];
 }
 
 /** The last missions kept, the newest last. The crew settles each as the room asks for it once it has paid. */
@@ -43,11 +46,13 @@ export async function pay(database: Db, account: string, game: string, paid: str
       .first<{ alias: string | null; body: string | null }>();
     if (!row || row.alias !== said['alias']) return false;
     const had = earningsOf(row.body);
-    if (had.sorties.some(({ id }) => id === sortie.id)) return true;
+    const receipts = had.receipts ?? had.sorties.map(({ id }) => id);
+    if (receipts.includes(sortie.id)) return true;
     const sum = (kind: 'credits' | 'alloy' | 'shards') => Math.min(MOST, had[kind] + whole(said[kind]));
     const next: Earnings = {
       ...{ credits: sum('credits'), alloy: sum('alloy'), shards: sum('shards') },
       sorties: [...had.sorties, sortie].slice(-SORTIES_MOST),
+      receipts: [...receipts, sortie.id].slice(-REPORTS_MOST),
     };
     if (await keepBeside(database, 'earnings', account, game, JSON.stringify(next), row.body)) return true;
   }

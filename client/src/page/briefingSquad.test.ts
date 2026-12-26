@@ -57,6 +57,12 @@ test('a soldier picked goes to the chosen pad, the next empty one after it, and 
 test('those on the pads go down in their order with their own guns, the player’s as their file has it fitted', () => {
   const crew = crewOf([]);
   const pads = { on: ['d', null, 'a', null], chosen: 1 };
+  const pack = { width: 5, height: 4, items: [{ id: 'i1', kind: 'frag', tier: 0, count: 2, x: 0, y: 1 }] };
+  Object.assign(crew.crew[0]!, { pack });
+  assert.deepEqual(
+    goersOf(pads, crew).map(({ pack }) => pack),
+    [undefined, pack],
+  );
   assert.deepEqual(
     goersOf(pads, crew, { foundry: 'Dorset', variant: 3, sight: 1 }).map(({ record, gun }) => [record.id, gun]),
     [
@@ -230,4 +236,31 @@ test('what the squad’s planets send is on their pads, and counted among what t
 test('the support listed is what the player brings', () => {
   const shown = squadPanel(menu, undefined, padsOf(crewOf([])));
   assert.match(shown, /<ul><li>Gatling<\/li><li>Railcannon<\/li><\/ul>/);
+});
+
+test('pads count the cells of their own pack and explain a hold that needs unloading', () => {
+  const crew = crewOf(['a', 'd']);
+  const shown = squadPanel(
+    menu,
+    {
+      ...crew,
+      crew: crew.crew.map((one, index) => ({
+        ...one,
+        pack: {
+          width: index ? 7 : 5,
+          height: index ? 6 : 4,
+          items: [{ kind: 'repairTool', id: 'i1', tier: 0, count: 1, x: 0, y: 0 }],
+        },
+      })),
+    },
+    padsOf(crew),
+  );
+  assert.match(shown, /Pack 4\/20/);
+  assert.match(shown, /Pack 4\/42/);
+  assert.match(shown, /Failed extraction.*gear you bring.*Locks prevent spending, dropping and dismantling/);
+  const full: Muster = { ...crew, crew: crew.crew.map((one) => ({ ...one, unfit: 'Clear storage' })) };
+  assert.deepEqual(squadWords(full, padsOf(full)), [
+    false,
+    'Dismantle spares at the crew console to reach 300 items or fewer.',
+  ]);
 });

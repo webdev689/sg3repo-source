@@ -1,6 +1,8 @@
 // Who goes down on the four pads: the player on the first, any of their crew on the others, picked from the
 // row beneath. Whoever is on a pad goes down with the gun they carry aboard. In a Company each commander fills their
 // own.
+import { occupied, type CargoGrid } from '../../../shared/cargo.ts';
+import { storageLimit } from '../../../shared/crew/cargo.ts';
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import { FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { going, type Muster, type Mustered } from '../../../shared/crew/muster.ts';
@@ -62,7 +64,11 @@ export const kept = ({ on, chosen }: Pads, { on: was }: Pads): Pads => ({
 
 /** Those who go down, the player first. `gun` is the one the player's file has, as it is fitted. */
 export const goersOf = ({ on }: Pads, muster: Muster, gun?: ArmoryChoice): Goer[] =>
-  going(muster, on, gun).map(({ person, gun: carried }) => ({ record: person, gun: carried }));
+  going(muster, on, gun).map(({ person, gun: carried, pack }) => ({
+    record: person,
+    gun: carried,
+    ...(pack && { pack }),
+  }));
 
 /** What the squad's step says of who goes, and whether they can: `first` is the player's pad, and `others` how many go
  *  who are not theirs. */
@@ -73,6 +79,8 @@ export function squadWords(
 ): [can: boolean, said: string] {
   if (muster === undefined) return [false, 'Checking the crew.'];
   if (!muster && !others) return [true, 'Recruit soldiers in Sol Court to fill the pads.'];
+  if (muster?.crew.some(({ unfit }) => unfit === 'Clear storage'))
+    return [false, `Dismantle spares at the crew console to reach ${storageLimit} items or fewer.`];
   if (muster?.crew.every(({ unfit }) => unfit)) return [false, 'Nobody in your crew can go now.'];
   if (muster && !pads.on[0]) return [false, `Put a soldier on pad ${first}. That one is you.`];
   const many = (muster ? pads.on.filter(Boolean).length : 1) + others;
@@ -109,7 +117,10 @@ interface Shown {
 }
 /** One soldier on a pad. The player's own has what the mission lends. */
 function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplies }: Shown) {
-  const { record, name, call, gun } = one,
+  const { record, name, call, gun, pack } = one,
+    space = pack
+      ? `<small title="Pack · ${pack.width}×${pack.height}">Pack ${occupied(pack)}/${pack.width * pack.height}</small>`
+      : '',
     [made, type, shown] = weapon(gun, menu, book, !!spot.mate),
     { frags, patches } = issueOf(supplies),
     more = (perk: Perk) => Number(menu.war?.perks.includes(perk) ?? false),
@@ -122,10 +133,11 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
     lent = issued('frag', 0, frags + more('cinder'), 'Frags') + slot;
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas></div>
- <div class="brKit"><div class="brArm"><span><b>${text(made)}</b><small>${type}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
+ <div class="brKit"><div class="brArm"><span><b>${text(made)}</b><small>${type}</small>${space}</span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
 }
 interface Stood {
   readonly record: Starfarer | null;
+  readonly pack?: CargoGrid;
   readonly name: string;
   readonly call: string;
   readonly gun: ArmoryChoice | undefined;
@@ -139,7 +151,7 @@ function standing(menu: BriefingMenu, muster: Muster | null | undefined, { on }:
     const one = id ? people.get(id) : undefined;
     if (!one) return undefined;
     const [{ record, gun }] = goersOf({ on: spot ? [null, id] : [id], chosen: 0 }, muster, menu.gun.fit) as [Goer];
-    return { record, gun, name: record.name, call: record.call };
+    return { record, gun, name: record.name, call: record.call, ...(one.pack && { pack: one.pack }) };
   });
 }
 /** Everyone on a pad, by their pad, `pads` being the player's own. */
@@ -212,7 +224,8 @@ export function squadPanel(
     ? `<div class="brCrew" role="group" aria-label="Crew">${muster.crew.map((each) => tile(each, pads, numbers)).join('')}</div>`
     : `<p>${squadWords(muster, pads, { first: numbers[0]!, others })[1]}</p>`;
   return `<div class="brPads">${cards.join('')}</div>
- <aside><section class="brAboard">${heading('Crew')}${crew}</section>
+ <aside><section class="brAboard">${heading('Crew')}${crew}
+ <p class="brRisk">Failed extraction costs everything in the pack, including gear you bring. Locks prevent spending, dropping and dismantling.</p></section>
  <section id="brPlan"></section>
  <section class="brSupport">${heading('Orbital support')}<ul>${menu.support.map((each) => `<li>${each}</li>`).join('')}</ul>
  ${perks.length ? `${heading('From your planets')}<ul class="brPerks">${perks.map((perk) => `<li><b>${sent[perk][0]}</b><small>${sent[perk][1]}</small></li>`).join('')}</ul>` : ''}</section></aside>`;

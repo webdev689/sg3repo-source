@@ -208,7 +208,7 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
  *  its buttons and presses the one in focus, and any other scrolls. */
 export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolean): void {
   if (tap(1) || tap(9)) card.close();
-  else if (card.id === 'ccCard' || card.id === 'soCard' || card.querySelector('.sfFitting')) {
+  else if (card.id === 'cgCard' || card.id === 'ccCard' || card.id === 'soCard' || card.querySelector('.sfFitting')) {
     const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>(REACHED));
     const index = Math.max(
       0,
@@ -505,21 +505,23 @@ export function bindInventory(menu: Menus, run: Paused): void {
     select(selected, false);
   }
   for (const item of equipment) bindSlot('equip' + item.id, item);
-  grid();
+  if (run.cargo) select(selected, false);
+  else grid();
   if (inspect) {
     menu.click('inspectBuffs', () => showBuffs(menu.part('packBuffs').hidden === true));
     if (run.inspectBuffs) showBuffs(true);
   }
   let sorted = false;
-  menu.click('sortPack', () => {
-    sorted = !sorted;
-    bag.sort((a, b) =>
-      sorted ? (a.group ?? a.name).localeCompare(b.group ?? b.name) : original.indexOf(a) - original.indexOf(b),
-    );
-    menu.part('sortPack').setAttribute('aria-pressed', String(sorted));
-    menu.part('sortPack').textContent = sorted ? 'A–Z' : 'Sort';
-    grid();
-  });
+  if (!run.cargo)
+    menu.click('sortPack', () => {
+      sorted = !sorted;
+      bag.sort((a, b) =>
+        sorted ? (a.group ?? a.name).localeCompare(b.group ?? b.name) : original.indexOf(a) - original.indexOf(b),
+      );
+      menu.part('sortPack').setAttribute('aria-pressed', String(sorted));
+      menu.part('sortPack').textContent = sorted ? 'A–Z' : 'Sort';
+      grid();
+    });
   menu.click('packAction', () => {
     if (selected.action) menu.choose({ kind: 'packAction', action: selected.action });
   });

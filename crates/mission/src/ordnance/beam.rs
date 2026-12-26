@@ -120,7 +120,7 @@ impl Run {
         let quarry = self.beam_quarry(beam);
         beam.target = quarry.map(|(id, _)| id);
         let me = self.soldier_by([beam.x, beam.z]);
-        let foot = me.motion.height - self.crater_depth(me.x, me.z);
+        let foot = self.feet_of(&me);
         let high = clamp(foot + 0.9 - self.soil(beam.x, beam.z), 0., 4.);
         let [lx, lz] = LEAN.map(|lean| lean * high);
         let mut way = if let Some((_, at)) = quarry {
@@ -201,7 +201,7 @@ impl Run {
             }
         }
         for (seat, me) in self.standing() {
-            let at = [me.x, me.motion.height - self.crater_depth(me.x, me.z), me.z];
+            let at = [me.x, self.feet_of(&me), me.z];
             let far = Self::apart_from(foot, at, 1.7, 0.3);
             if far < EDGE {
                 let harm = if far < CORE { YOU } else { YOU_RIM * heat(far) } * dt;
@@ -257,7 +257,7 @@ impl Run {
             let foot = self.beneath_vessel(beam.x, beam.z);
             beam.foot = Some(foot);
             self.happened("beamOn", foot.0, SEE, "sky", 0.);
-            self.loud(beam.x, beam.z);
+            self.loud(foot.0);
             let (x, z) = (beam.x, beam.z);
             let feel = |run: &mut Self| run.shake = max(run.shake, 0.55 * max(0., 1. - run.near(x, z) / 40.));
             feel(self);

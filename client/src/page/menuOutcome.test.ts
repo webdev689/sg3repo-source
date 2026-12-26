@@ -112,7 +112,7 @@ test('a mission a room ran says what it paid the player, and that work left undo
     [
       ['Credits', '1,140'],
       ['Alloy', '12'],
-      ['Weapon case', '1'],
+      ['Weapon', '1'],
     ],
   );
   assert.match(card({ credits: 0, alloy: 0, shards: 0, weapon: 0 }), /No pay for work left undone/);
@@ -132,4 +132,17 @@ test('the screen of a mission a room ran says what it did for its front, once th
   assert.match(part.innerHTML, /Salt &lt;Orchard&gt;.*--was:50\.0%;--now:56\.0%.*Front moved 6% your way/s);
   outcomeFront(panel, { ...news, front: { ...front, share: null } });
   assert.doesNotMatch(part.innerHTML, /ouFront/, 'nor has a front that is over a bar');
+});
+
+test('the mission report discloses banked Parts, recovered supplies and packed losses separately', () => {
+  const card = outcomeCard({
+    ...held('out'),
+    shared: true,
+    paid: { credits: 250, weapon: 0, shards: 0, alloy: 0 },
+    recovery: { parts: 13, medkit: 2, repairTool: 0, frag: 0, lost: 1 },
+  });
+  assert.match(card, />13<\/b><small>Parts/);
+  assert.match(card, />2<\/b><small>Medpatch/);
+  assert.match(card, /1 packed stack lost/);
+  assert.doesNotMatch(card, />Repair Tool</);
 });

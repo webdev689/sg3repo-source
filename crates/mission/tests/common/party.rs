@@ -42,7 +42,8 @@ impl Party {
             kit: None,
         });
         let mates = mates.iter().copied().zip(kits(mates.len())).collect();
-        let manifest = Manifest { commanders: commanders.collect(), mates, soldiers, worlds: Worlds::default() };
+        let manifest =
+            Manifest { cargo: None, commanders: commanders.collect(), mates, soldiers, worlds: Worlds::default() };
         let run = Run::company(land, operation, &manifest, SEED).expect("a Company");
         let mut party = Self { run, seats, here: [true; SEATS], heard: Default::default() };
         party.tick(&[]);

@@ -4,6 +4,7 @@ import type { SortieState, WayOut } from '../../rules/operation.ts';
 import { campMark } from '../../platform/campMark.ts';
 import { inkOf, letters, postMark } from '../../platform/postMark.ts';
 import { gold, ice, red, rect } from './draw.ts';
+import { onMap, type Landing } from './landing.ts';
 import { mapped } from './conquestArmour.ts';
 import { ctx, field, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
@@ -176,7 +177,7 @@ function squadPlan({ across, down }: Project) {
   }
 }
 
-export function fieldPlan(project: Project) {
+export function fieldPlan(project: Project, landing?: Landing) {
   if (!field) return;
   const { across, down, scale } = project,
     { chart } = field;
@@ -185,13 +186,33 @@ export function fieldPlan(project: Project) {
     const side = chart.metres * scale;
     ctx.drawImage(scale > 1 ? chart.ground : chart.picture, across(chart.west), down(chart.north), side, side);
   }
+  for (const pit of run.craters) {
+    ctx.beginPath();
+    ctx.arc(across(pit.x), down(pit.z), pit.radius * scale, 0, Math.PI * 2);
+    ctx.fillStyle = '#0b1f2b';
+    ctx.fill();
+  }
   ctx.lineWidth = 0.8;
   // The picture of a whole mission has its buildings already.
   const near = !chart || scale > 1 ? field.solids : [];
-  for (const [i, { x, z, w, d, yaw }] of near.entries()) {
+  const flights: number[] = [];
+  for (const [i, part] of near.entries()) {
+    const { x, z, w, d, yaw } = part;
     const [u, v] = [across(x), down(z)],
       far = (Math.hypot(w, d) / 2) * scale;
-    if (u < 60 - far || u > 466 + far || v < 74 - far || v > 296 + far || !field.stands(i)) continue;
+    if (
+      u < 60 - far ||
+      u > 466 + far ||
+      v < 74 - far ||
+      v > 296 + far ||
+      !onMap(field, part, landing) ||
+      !field.stands(i)
+    )
+      continue;
+    if (part.stair && landing && part.building === landing.building && scale > 1) {
+      flights.push(i);
+      continue;
+    }
     ctx.save();
     ctx.translate(u, v);
     // The world's turns run from east towards north; the map's run from east towards south.
@@ -199,13 +220,37 @@ export function fieldPlan(project: Project) {
     rect((-w / 2) * scale, (-d / 2) * scale, w * scale, d * scale, '#1c5264');
     ctx.strokeStyle = '#3b9da9';
     ctx.strokeRect((-w / 2) * scale, (-d / 2) * scale, w * scale, d * scale);
+    if (part.stair && scale > 1) {
+      for (const n of [-1, 0, 1]) rect(-w * scale * 0.4, (n * d * scale) / 4 - 0.5, w * scale * 0.8, 1, ice);
+    }
     ctx.restore();
   }
-  for (const pit of run.craters) {
-    ctx.beginPath();
-    ctx.arc(across(pit.x), down(pit.z), pit.radius * scale, 0, Math.PI * 2);
-    ctx.fillStyle = '#0b1f2b';
-    ctx.fill();
+  // Flights are stacked. Draw one well with an arrow at each usable end, even on the top floor.
+  if (landing && flights.length) {
+    const first = field.solids[flights[0]!]!;
+    ctx.save();
+    ctx.translate(across(first.x), down(first.z));
+    ctx.rotate(-first.yaw);
+    const w = first.w * scale,
+      d = first.d * scale;
+    rect(-w / 2, -d / 2, w, d, '#091b27');
+    for (const t of [-1, 0, 1]) rect(-w * 0.38, (t * d) / 6 - 0.5, w * 0.76, 1, ice);
+    for (const index of flights) {
+      const flight = field.solids[index]!;
+      const up = flight.y > landing.height;
+      // Mark the reachable entrance, pointing inward along the flight. The opposite
+      // end of the same outline belongs to the adjacent floor.
+      const end = flight.stair! * (up ? -1 : 1);
+      const y = end * (d / 2 - 1.6);
+      ctx.beginPath();
+      ctx.moveTo(-3, y + end * 3);
+      ctx.lineTo(0, y);
+      ctx.lineTo(3, y + end * 3);
+      ctx.strokeStyle = up ? ice : gold;
+      ctx.lineWidth = 1.7;
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   const { hold } = run;
   if (hold) {

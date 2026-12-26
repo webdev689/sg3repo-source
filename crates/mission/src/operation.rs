@@ -296,10 +296,13 @@ impl Run {
     pub(crate) fn work_operation(&mut self, held: bool, dt: f64) {
         // A vehicle's door is E's wherever the mission has nothing for it.
         let held = !self.work_door(held, dt) && held;
-        self.with_operation(|operation, run| match operation {
-            Operation::Hold(hold) => hold.work(run, held, dt),
-            Operation::Sortie(sortie) => sortie.work(run, held, dt),
-            Operation::Conquest(conquest) => conquest.work(run, held, dt),
+        self.with_operation(|operation, run| {
+            operation.finds_mut().check_contact(run);
+            match operation {
+                Operation::Hold(hold) => hold.work(run, held, dt),
+                Operation::Sortie(sortie) => sortie.work(run, held, dt),
+                Operation::Conquest(conquest) => conquest.work(run, held, dt),
+            }
         });
     }
 

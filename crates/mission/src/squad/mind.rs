@@ -8,6 +8,7 @@ use crate::foes::navigation::{MARGIN, RADIUS};
 use crate::json::Writer;
 use crate::land::LEADS;
 use crate::land::Land;
+use crate::land::vertical::Guide;
 use crate::maths::{angle, clamp, hypot, max, min, mix};
 use crate::operation::Operation;
 use crate::parts::{Action, Status};
@@ -64,6 +65,8 @@ pub(super) struct Mind {
     pub(super) rests: f64,
     /// Whether they are on their way, and the point they walk to on it.
     moving: bool,
+    guide: Guide,
+    falling: f64,
     steer: [f64; 2],
     /// The trail to somewhere far, which point of it is next, and when it was found.
     trail: Vec<[f64; 2]>,
@@ -86,6 +89,8 @@ impl Mind {
             pull: 0,
             rests: 0.,
             moving: false,
+            guide: Guide::EMPTY,
+            falling: 0.,
             steer: [f64::NAN; 2],
             trail: Vec::new(),
             leg: 0,
@@ -99,6 +104,7 @@ impl Mind {
     /// Off to somewhere else: whatever they had in mind for the last place is gone.
     pub(super) fn forget(&mut self) {
         (self.moving, self.steer, self.planned) = (false, [f64::NAN; 2], -99.);
+        self.guide = Guide::EMPTY;
         self.trail.clear();
     }
 
@@ -120,6 +126,7 @@ impl Mind {
 /// Where a squadmate wants to be, how near is near enough, and whether they hurry.
 #[derive(Clone, Copy, Debug)]
 struct Goal {
+    pad: Option<u32>,
     at: [f64; 2],
     slack: f64,
     hurry: bool,
@@ -143,6 +150,32 @@ pub(super) fn beside(land: &Land, me: [f64; 2], heading: f64, n: usize) -> Optio
         [me[0] + out * libm::sin(bearing), me[1] - out * libm::cos(bearing)]
     });
     places.into_iter().find(|&spot| land.free(spot[0], spot[1], 0.4) && land.straight(me, spot, ROOM))
+}
+
+impl Mate {
+    /// The deck can disappear under someone who cannot walk or is already wounded on the ground.
+    pub(super) fn stands(&mut self, run: &Run, dt: f64) -> bool {
+        let Some(land) = run.land.as_deref() else { return true };
+        let [x, z] = self.at();
+        let feet = self.body.motion.height;
+        if self.mind.falling == 0. && feet <= land.height(x, z) + crate::land::STEP {
+            return true;
+        }
+        let floor = land.floor_at(x, z, feet, RADIUS);
+        if self.mind.falling == 0. && feet - floor <= crate::land::STEP {
+            return true;
+        }
+        self.mind.falling += crate::traversal::GRAVITY * dt;
+        self.mind.guide = Guide::EMPTY;
+        let down = max(floor, feet - self.mind.falling * dt);
+        self.body.motion.height = down;
+        self.body.y += down - feet;
+        (self.body.vx, self.body.vz, self.sprint) = (0., 0., false);
+        if down == floor {
+            self.mind.falling = 0.;
+        }
+        false
+    }
 }
 
 impl Squad {
@@ -174,25 +207,28 @@ impl Squad {
         if self.carries(slot) {
             // To the way out once it is called. Until then they stay by the player with whoever they carry.
             return match called {
-                Some(exit) => Goal { at: ring(exit, 2.4), slack: 1.2, hurry: true, bent: true },
-                None => Goal { at: self.leader(run, at).1, slack: 3., hurry: false, bent: true },
+                Some(exit) => Goal { pad: None, at: ring(exit, 2.4), slack: 1.2, hurry: true, bent: true },
+                None => {
+                    let (pad, at) = self.leader(run, at);
+                    Goal { pad: Some(pad), at, slack: 3., hurry: false, bent: true }
+                }
             };
         }
         if let Some(place) = self.mates[at].errand.and_then(|slot| self.place(run, slot)) {
-            return Goal { at: place, slack: 1.1, hurry: true, bent: true };
+            return Goal { pad: self.mates[at].errand, at: place, slack: 1.1, hurry: true, bent: true };
         }
         if let Some(exit) = exit.filter(|exit| exit.phase == Exit::Closing) {
             // It goes in fifteen seconds, whatever they were told before.
-            return Goal { at: ring(exit, CIRCLE * 0.45), slack: 1.6, hurry: true, bent: true };
+            return Goal { pad: None, at: ring(exit, CIRCLE * 0.45), slack: 1.6, hurry: true, bent: true };
         }
         if let Some(at) = door {
-            return Goal { at, slack: 0.7, hurry: true, bent: true };
+            return Goal { pad: None, at, slack: 0.7, hurry: true, bent: true };
         }
         let (pad, me) = self.leader(run, at);
         let gap = apart(self.mates[at].at(), me);
         match self.mates[at].order {
-            Order::Hold(place) => Goal { at: place, slack: 0.9, hurry: false, bent: true },
-            Order::Regroup if gap > 5. => Goal { at: me, slack: 4., hurry: true, bent: true },
+            Order::Hold(place) => Goal { pad: Some(slot), at: place, slack: 0.9, hurry: false, bent: true },
+            Order::Regroup if gap > 5. => Goal { pad: Some(pad), at: me, slack: 4., hurry: true, bent: true },
             _ => {
                 self.mates[at].order = Order::Follow;
                 let place = self.place_of(run, at);
@@ -205,7 +241,7 @@ impl Squad {
                     _ => None,
                 };
                 let (at, slack) = aside.map_or((at, slack), |spot| (spot, 1.7));
-                Goal { at, slack, hurry: gap > RUNS, bent: false }
+                Goal { pad: Some(pad), at, slack, hurry: gap > RUNS, bent: false }
             }
         }
     }
@@ -283,7 +319,9 @@ impl Squad {
         let target = run.host.iter().position(|foe| Some(foe.id) == target && foe.hp > 0. && !foe.phased());
         self.mend(run, at, target, dt);
         let goal = self.goal(run, at, door);
-        self.walk(run, at, goal, target, look, laden, dt);
+        if !self.stair_walk(run, at, goal, target, laden, dt) {
+            self.walk(run, at, goal, target, look, laden, dt);
+        }
         let mate = &mut self.mates[at];
         let free = mate.mind.mending.is_none() && !laden && !mate.sprint;
         let raised = target.is_some() && free && mate.action != Action::Reload;
@@ -320,6 +358,52 @@ impl Squad {
             mate.patches = mate.patches.min(run.issued_patches()) - 1;
             mate.mind.mending = Some(0.);
         }
+    }
+
+    /// The formation closes up inside a stairwell. Keep the leader's actual floor even when the outdoor formation
+    /// point lies beyond a wall.
+    fn stair_walk(&mut self, run: &Run, at: usize, goal: Goal, target: Option<usize>, laden: bool, dt: f64) -> bool {
+        let Some(land) = run.land.as_deref() else { return false };
+        let mate = &self.mates[at];
+        let [x, z] = mate.at();
+        let feet = mate.body.motion.height;
+        let from = [x, feet, z];
+        let pad = goal.pad.unwrap_or(u32::MAX);
+        let [tx, tz] = if pad == mate.slot { goal.at } else { self.place(run, pad).unwrap_or(goal.at) };
+        let to = [tx, self.feet(run, pad).unwrap_or_else(|| land.height(tx, tz)), tz];
+        let above = feet > land.height(x, z) + crate::land::STEP;
+        if !above && !land.upstairs(to) && mate.mind.guide == Guide::EMPTY {
+            return false;
+        }
+        let low = run.player.motion.low && !laden && target.is_none();
+        let gap = hypot(&[tx - x, tz - z, to[1] - feet]);
+        let pace = if laden {
+            mate.soldier.carrying(LADEN)
+        } else if goal.hurry {
+            RUN
+        } else if low {
+            STOOPED
+        } else {
+            WALK
+        };
+        let mate = &mut self.mates[at];
+        let slack = if goal.bent { min(goal.slack, 1.35) } else { 1.1 + at as f64 * 0.8 };
+        let close = gap <= slack
+            && (feet - to[1]).abs() < 0.55
+            && land.sees(&run.damage, [x, feet + 1., z], [tx, to[1] + 1., tz]);
+        let step = if close { 0. } else { pace * dt };
+        let Some([nx, ny, nz]) = mate.mind.guide.walk(land, from, to, pad, RADIUS, step, run.t) else { return false };
+        let walked = apart([x, z], [nx, nz]);
+        mate.mind.moving = walked > 0.;
+        mate.mind.steer = [nx, nz];
+        mate.sprint = pace == RUN && mate.mind.moving;
+        (mate.body.vx, mate.body.vz) = ((nx - x) / dt, (nz - z) / dt);
+        (mate.body.x, mate.body.z) = (nx, nz);
+        mate.body.motion.walk(ny, low);
+        mate.body.bob += walked * 2.35;
+        mate.body.y = ny + 1.61 - 0.45 * mate.body.motion.stoop();
+        self.face(run, at, target.map(|id| [run.host[id].x, run.host[id].z]), walked / dt, dt);
+        true
     }
 
     /// A step on the way, or back from an enemy at arm's length, and the turn that goes with it.
@@ -383,15 +467,22 @@ impl Squad {
         mate.body.vz = mix(mate.body.vz, south, grip);
         let (mut x, mut z) = (here[0] + mate.body.vx * dt, here[1] + mate.body.vz * dt);
         // Room for the rest of the squad, whom they never push.
-        let me = self.down.is_none().then_some([run.player.x, run.player.z]);
-        for other in self.mates.iter().filter(|other| other.up()).map(Mate::at).chain(me) {
+        let feet = mate.body.motion.height;
+        let near = |y: f64| (feet - y).abs() < 1.;
+        let me = (self.down.is_none() && near(run.player.motion.height)).then_some([run.player.x, run.player.z]);
+        let beside = |other: &&Mate| other.up() && near(other.body.motion.height);
+        for other in self.mates.iter().filter(beside).map(Mate::at).chain(me) {
             let near = apart(other, [x, z]);
             if near > 0.01 && near < ELBOW && other != here {
                 let push = min(dt * 2.4, ELBOW - near) / near;
                 (x, z) = (x + (x - other[0]) * push, z + (z - other[1]) * push);
             }
         }
-        let fits = |[x, z]: [f64; 2]| land.free(x, z, RADIUS);
+        let fits = |[x, z]: [f64; 2]| {
+            let y = land.floor_at(x, z, feet, RADIUS);
+            land.clear_at(x, z, y, RADIUS)
+                && (feet <= land.height(x, z) + crate::land::STEP || feet - y <= crate::land::STEP)
+        };
         // Whoever something has closed on walks out of it. Anyone else goes round what is in the way, by the side they
         // last went by for as long as that serves.
         if fits(here) && !fits([x, z]) {
@@ -413,7 +504,9 @@ impl Squad {
             (mate.body.vx, mate.body.vz) = (mate.body.vx * 0.5, mate.body.vz * 0.5);
         }
         (mate.body.x, mate.body.z) = (x, z);
-        mate.body.motion.walk(land.height(x, z) - run.crater_depth(x, z), low);
+        let floor = land.floor_at(x, z, feet, RADIUS);
+        let depth = run.ground_dig(x, z, floor);
+        mate.body.motion.walk(floor - depth, low);
         mate.body.bob += went * 2.35;
         mate.body.y = mate.body.motion.height + 1.61 - 0.45 * mate.body.motion.stoop();
         self.face(run, at, foe.map(|foe| [foe.x, foe.z]), speed, dt);

@@ -240,8 +240,26 @@ impl Land {
         }
         let mut shared = core::mem::take(&mut self.way);
         let way = Arc::make_mut(&mut shared);
+        // A collapse can remove hundreds of parts on the same footprint. Rebuild overlapping
+        // regions together so an upper storey never triggers a fresh flood for each wall and tread.
+        let mut patches: Vec<Patch> = Vec::new();
         for [x, z, reach] in self.field.broken_since(before) {
             let patch = Patch::about(self, [x, z, reach + max(ROOM, self.step)]);
+            if let Some(area) = patches.iter_mut().find(|rect| {
+                rect.left <= patch.right
+                    && rect.right >= patch.left
+                    && rect.top <= patch.bottom
+                    && rect.bottom >= patch.top
+            }) {
+                area.left = area.left.min(patch.left);
+                area.right = area.right.max(patch.right);
+                area.top = area.top.min(patch.top);
+                area.bottom = area.bottom.max(patch.bottom);
+            } else {
+                patches.push(patch);
+            }
+        }
+        for patch in patches {
             way.walk(self, patch);
             let known = patch.wider(self, 1).samples(self).filter(|&at| way.open(at));
             let heap = known.map(|at| Reverse((way.cost[at], at))).collect();

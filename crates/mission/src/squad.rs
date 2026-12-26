@@ -222,6 +222,11 @@ fn apart([x, z]: [f64; 2], [tx, tz]: [f64; 2]) -> f64 {
 impl Run {
     /// Sends the squad down with its guns, once the run is on the mission's ground.
     pub fn muster(&mut self, kits: &Kits) {
+        if let (Some(operation), Some(raw)) = (&mut self.operation, &kits.cargo)
+            && let Some(owners) = [0; SEATS].get(..=kits.mates.len())
+        {
+            let _ = operation.finds_mut().load(raw, owners);
+        }
         if let Some(kit) = kits.me {
             self.outfit(kit);
         }
@@ -350,13 +355,16 @@ impl Run {
     /// Who is in the circle as the way out goes, on their feet or not: whether any of them stands, without whom nobody
     /// gets out.
     pub(crate) fn board(&mut self, x: f64, z: f64, circle: f64) -> bool {
-        let me = self.near(x, z) <= circle;
+        let inside = |body: &Player| {
+            apart([body.x, body.z], [x, z]) <= circle
+                && self.land.as_deref().is_none_or(|land| body.motion.height - land.height(body.x, body.z) < 2.)
+        };
+        let me = inside(&self.player);
         let Some(squad) = &mut self.squad else { return me };
-        let any = me && squad.down.is_none()
-            || squad.mates.iter().any(|mate| mate.up() && apart(mate.at(), [x, z]) <= circle);
+        let any = me && squad.down.is_none() || squad.mates.iter().any(|mate| mate.up() && inside(&mate.body));
         squad.out = any && me;
         for mate in &mut squad.mates {
-            mate.out = any && apart(mate.at(), [x, z]) <= circle;
+            mate.out = any && inside(&mate.body);
         }
         any
     }
@@ -364,10 +372,17 @@ impl Run {
     /// Keeps up the ways to the squad, one of them a tick, for whatever is after them and for each other.
     pub(crate) fn chart(&mut self) {
         let Some(land) = &mut self.land else { return };
-        let me = (self.squad.as_ref().map_or(0, |squad| squad.me), [self.player.x, self.player.z]);
-        let mates = self.squad.iter().flat_map(|squad| &squad.mates).map(|mate| (mate.slot, mate.at()));
+        let me = (
+            self.squad.as_ref().map_or(0, |squad| squad.me),
+            [self.player.x, self.player.motion.height, self.player.z],
+        );
+        let mates = self
+            .squad
+            .iter()
+            .flat_map(|squad| &squad.mates)
+            .map(|mate| (mate.slot, [mate.body.x, mate.body.motion.height, mate.body.z]));
         // The first that is out of date, and no more.
-        let _ = core::iter::once(me).chain(mates).any(|(pad, at)| land.chart(pad, at));
+        let _ = core::iter::once(me).chain(mates).any(|(pad, at)| land.chart(pad, land.entrance(at)));
     }
 
     /// The next point of the way round to whoever of the squad an enemy is after, from near them, or from `up` on
@@ -387,9 +402,13 @@ impl Run {
     }
 
     /// Where squadmates fired from this tick.
-    fn mates_shots(&self) -> impl Iterator<Item = [f64; 2]> {
+    fn mates_shots(&self) -> impl Iterator<Item = [f64; 3]> {
         let fired = |mate: &&Mate| mate.trace.is_some_and(|shot| shot.born >= self.t);
-        self.squad.iter().flat_map(|squad| &squad.mates).filter(fired).map(Mate::at)
+        self.squad
+            .iter()
+            .flat_map(|squad| &squad.mates)
+            .filter(fired)
+            .map(|mate| [mate.body.x, mate.body.motion.height, mate.body.z])
     }
 
     /// Puts whoever has this pad in the player's place, until `stand_back`. The player stands in their own.
@@ -564,7 +583,7 @@ impl Run {
                 mate.hurt = max(0., mate.hurt - dt * 1.54);
                 mate.act += dt;
                 mate.body.lag = mix(mate.body.lag, mate.body.hp, min(1., dt * 3.));
-                let afoot = mate.up() && mate.seat.is_none();
+                let afoot = mate.seat.is_none() && mate.stands(run, dt) && mate.up();
                 if afoot { squad.think(run, at, lift.map(|(_, door)| door), dt) } else { None }
             });
             // The squad is back in the run, so that what the round does is known for whose it is.

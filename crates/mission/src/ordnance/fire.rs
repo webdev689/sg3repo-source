@@ -199,7 +199,8 @@ impl Run {
 
     fn sear_through(&mut self, index: usize, owed: f64) {
         let foe = &self.host[index];
-        let at = [foe.x, foe.lift + foe.ordeal.up() + foe.size() * 0.78 - self.crater_depth(foe.x, foe.z), foe.z];
+        let at =
+            [foe.x, foe.lift + foe.ordeal.up() + foe.size() * 0.78 - self.ground_dig(foe.x, foe.z, foe.lift), foe.z];
         let soldier = foe.kind == Kind::Soldier;
         let ordeal = &mut self.host[index].ordeal;
         (ordeal.owed, ordeal.told) = (0., self.t);
@@ -252,7 +253,7 @@ impl Run {
         }
         // What came back off a wall finds whoever stands too close.
         for &(seat, me) in there.iter().filter(|_| glob.loose && age > 0.05) {
-            let foot = me.motion.height - self.crater_depth(me.x, me.z);
+            let foot = self.feet_of(&me);
             if hypot(&[x - me.x, z - me.z]) < 0.5 && y > foot && y < foot + 1.75 {
                 self.as_commander(seat, |run| run.brunt.light(1.6, [x, z]));
                 return false;
@@ -395,7 +396,7 @@ impl Run {
             }
         }
         for &(seat, me) in there {
-            let foot = me.motion.height - self.crater_depth(me.x, me.z);
+            let foot = self.feet_of(&me);
             if (foot - y).abs() < 1.1 && hypot(&[me.x - x, me.z - z]) < 0.62 {
                 self.as_commander(seat, |run| run.brunt.light(0.95 * patch.heat, [x, z]));
             }

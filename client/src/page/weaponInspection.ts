@@ -1,5 +1,6 @@
 // The mounted firearm or a verified service record supplies the roll. Catalog
 // comparisons use the same dossier, but never synthesize rounds or active buffs.
+import { rankCost } from '../../../shared/crew/cargo.ts';
 import { effectDetails, type WeaponEffect } from './weaponEffects.ts';
 import type { GunCarried } from '../platform/messages.ts';
 import { firearmArt } from './pauseInventory.ts';
@@ -26,6 +27,7 @@ interface WeaponProgress {
   level: number;
   cap: number;
   xp: number;
+  banked?: number;
   perLevel: number;
   perks: readonly Perk[];
 }
@@ -132,14 +134,21 @@ export function progress(label: string, now: number, max: number, message: strin
 function weaponLevel(gun: WeaponProgress) {
   const capped = gun.level >= gun.cap;
   const count = capped ? 'Max level' : gun.xp + ' / ' + gun.perLevel + ' XP';
-  const goal = capped ? 'Level ' + gun.cap : gun.perLevel - gun.xp + ' XP to level ' + (gun.level + 1);
-  return `<div class="sfLevelTrack"><div><h3>Weapon XP</h3><b>${count}</b></div>
+  const cost = rankCost(gun.level);
+  const ready = gun.xp >= gun.perLevel;
+  const parts = cost + ' part' + (cost === 1 ? '' : 's');
+  const goal = capped
+    ? 'Level ' + gun.cap
+    : ready
+      ? 'Rank up aboard · ' + parts
+      : gun.perLevel - gun.xp + ' XP to level ' + (gun.level + 1) + ' · ' + parts;
+  return `<div class="sfLevelTrack"><div><h3>Weapon XP${gun.banked ? ' · ' + gun.banked + ' banked' : ''}</h3><b>${count}</b></div>
  ${progress('Weapon level progress', capped ? gun.perLevel : gun.xp, gun.perLevel, count + '. ' + goal)}
  <div><span>Level ${gun.level} / ${gun.cap}</span><strong>${goal}</strong></div></div>`;
 }
 
 function perkRow(perk: Perk, gun: WeaponProgress, next: boolean) {
-  const needed = perk.remaining + ' XP to unlock';
+  const needed = perk.remaining ? perk.remaining + ' XP to unlock' : 'Rank up to level ' + perk.level;
   const span = (perk.level - 1) * gun.perLevel;
   const track = next ? progress(perk.name, span - perk.remaining, span, needed) : '';
   return `<li class="sfPerk${perk.active ? ' sfActive' : ''}"><i>${mark('perk')}</i>

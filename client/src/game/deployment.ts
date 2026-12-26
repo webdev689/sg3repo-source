@@ -1,5 +1,6 @@
 // A mission the player goes down to, played beside the campaign: a run of the same rules on ground of its own. The
 // campaign's run waits where it was, and nothing the soldier does down here is written to the player's file.
+import { flightCargo } from '../../../shared/crew/flightCargo.ts';
 import { fieldRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import { MissionField } from '../mission/operations/missionField.ts';
@@ -128,7 +129,26 @@ export function alone(
     land({ land, orders }, options) {
       const odds = (seed + tries++) >>> 0;
       rules.make(starter ? file : recruit, options, odds);
-      rules.deploy(land, orders, own && { me: own, mates, soldiers });
+      const participants = squad.map(({ gun, record, pack }) => ({
+        seat: 0,
+        person: record,
+        faction: gun.foundry,
+        ...(pack && { pack }),
+      }));
+      const cargo = flightCargo(
+        participants.length
+          ? participants
+          : [
+              {
+                seat: 0,
+                person: { seed, traits: [] },
+                faction: FACTIONS.find((faction) => faction === starter) ?? 'Crimson',
+              },
+            ],
+        odds,
+        level,
+      );
+      rules.deploy(land, orders, { me: own ?? null, mates, soldiers, cargo });
       return odds;
     },
     tick: (input) => void rules.tick(input),

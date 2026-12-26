@@ -188,7 +188,7 @@ pub struct Works {
     /// The weapons and packs a link has set down, for whichever commander takes them.
     pub landed: Vec<Landed>,
     /// What went off since the last tick, where, and how far it is heard, for whoever listens on a mission.
-    pub(crate) noises: Vec<([f64; 2], f64)>,
+    pub(crate) noises: Vec<([f64; 3], f64)>,
 }
 
 /// One strike on its way or at work.

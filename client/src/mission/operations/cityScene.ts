@@ -51,6 +51,17 @@ const whole: Damage = { hp: () => 4, stage: () => 0, down: new Map(), marks: () 
 export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down }: Damage = whole, cleared?: Cleared) {
   const { plan, seed } = place;
   const batches: Batch[] = [];
+  let localEye = { x: Infinity, z: Infinity },
+    eyeBand = 0;
+  // Only the lots the camera can look into need a detailed stairwell. Cache the entrance and
+  // facade together, and change the furniture detail in whole 8 m height bands.
+  const nearRoom = (b: Building) => {
+    const margin = b.form === 'parking' || b.form === 'crane' || b.form === 'hall' ? 14 : 4;
+    return (
+      Math.abs(b.x - localEye.x) <= (b.spin % 2 ? b.d : b.w) / 2 + margin &&
+      Math.abs(b.z - localEye.z) <= (b.spin % 2 ? b.w : b.d) / 2 + margin
+    );
+  };
   const lot = (kit: SiteKit, b: Building, through?: (raw: Raw) => Raw) =>
     colony(insetKit(kit, b.x, b.z, (b.spin * Math.PI) / 2, b.seed, 0, through), terrain, cleared);
   const lots = new Map(plan.blocks.flatMap((k) => k.buildings.map((b) => ['lot-' + b.id, b] as const)));
@@ -74,10 +85,11 @@ export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down 
       key: 'block' + b.id,
       area: b,
       top: Math.max(30, ...b.buildings.map((h) => h.floors * storey + 40)),
-      marks: () => b.buildings.map((h) => stage('lot-' + h.id)).join(''),
+      marks: () => b.buildings.map((h) => stage('lot-' + h.id) + (nearRoom(h) ? 'i' + eyeBand + '/' : '')).join(''),
       paint: (kit, level) => {
         pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31), terrain, cleared), plan, b, level);
-        for (const h of b.buildings) drawLot(lot(kit, h), h, level, stage('lot-' + h.id));
+        for (const h of b.buildings)
+          drawLot(lot(kit, h), h, level, stage('lot-' + h.id), level === 0 && nearRoom(h), eyeBand * 8 + 4);
       },
     });
     for (const h of b.buildings)
@@ -179,6 +191,8 @@ export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down 
     eye = { x: cam.x, z: cam.z };
     const at = place.local(cam.x, cam.z),
       lift = cam.y - place.y;
+    localEye = at;
+    eyeBand = Math.floor(lift / 8);
     for (const { key, area, top, reach, paint, marks } of batches) {
       const mid = { x: (area.x0 + area.x1) / 2, z: (area.z0 + area.z1) / 2 },
         [x, y, z] = place.p(mid.x, 0, mid.z);

@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FLOATS } from '../render/geometry.ts';
-import { breakable, standsAt, type Stage } from './breakable.ts';
+import { breakable, bulk, lotOf, solids, standsAt, type Piece, type Solid, type Stage } from './breakable.ts';
 import { drawLot } from './cityLandmarks.ts';
 import { planCity } from './cityPlan.ts';
 import { colony } from './colony.ts';
 import { sinking, sunk } from './comingDown.ts';
 import { fieldParts, FieldWear, type FieldPart, type Snapshot } from './fieldDamage.ts';
+import { MissionField } from './missionField.ts';
+import { cityFloors, floorSolids, townFloors } from './storeys.ts';
 import { drawTown } from './hamlets.ts';
 import { provinces } from './provinces.ts';
 import { generateRegion } from './regions.ts';
@@ -109,7 +111,7 @@ test('a home torn open or down is its own walls cut lower, and never drawn over 
           () => stage,
         ),
       );
-    if (!parts.length) continue;
+    if (!lotOf(lot)) continue;
     const all: readonly [number, number, number] = [0, 0, 40],
       [whole, torn, down] = [draw(0), draw(1), draw(2)].map((mesh) => highest(mesh, all)) as [number, number, number];
     assert.ok(torn <= whole + 0.8 && down <= torn + 0.8, `${kind}: ${whole}, ${torn}, ${down}`);
@@ -161,4 +163,172 @@ test('the page has each solid up or down as the rules say its building is', () =
   assert.ok(wear.version > version);
   wear.reset();
   assert.deepEqual(standing(), wanted(0));
+});
+
+/** Geometry and tags on both sides of a break, accounting for repeated parts and their positions in the wire list. */
+function checkStages(name: string, pieces: readonly Piece[], whole: Solid[], torn: Solid[]) {
+  const key = (p: Solid) => JSON.stringify([p, p.storage, p.storey, p.stair, p.ceiling]);
+  const standing = (stage: Stage) => pieces.filter(([, mask]) => standsAt(mask, stage)).map(([p]) => p);
+  assert.deepEqual(standing(0), whole, name);
+  assert.deepEqual(standing(1).map(key).sort(), torn.map(key).sort(), name);
+  assert.ok(
+    pieces.some(([, mask]) => standsAt(mask, 0) && !standsAt(mask, 1)),
+    name + ' never opens',
+  );
+  for (const [index, source] of whole.entries()) {
+    if (!source.storage) continue;
+    const survives = torn.some((p) => p.storage && p.storey === source.storey);
+    assert.equal(standsAt(pieces[index]![1], 1), survives, name + ' source ' + index);
+  }
+  assert.ok(!standing(2).some((p) => p.stair || p.storage || p.ceiling), name);
+}
+
+test('a breach keeps every surviving source at its original index, including behind a removed sill', () => {
+  const checked = new Set<string>();
+  for (const b of planCity(7242).blocks.flatMap((k) => k.buildings)) {
+    if (b.damage >= 2) continue;
+    const broken = breakable(b);
+    if (!broken) continue;
+    const torn = { ...b, damage: 2 as const };
+    const floors = cityFloors(torn);
+    const name = b.form + ' ' + b.id;
+    checkStages(name, broken.pieces, solids(b), solids(torn));
+    assert.equal(floors.at(-1)!.slab.length, 2, name);
+    assert.ok(
+      floors[0]!.windows.some((w) => !w.sill),
+      name,
+    );
+    if (b.dock) assert.ok(broken.make.stays, name);
+    checked.add(b.dock ? 'dock' : b.form);
+  }
+  assert.deepEqual([...checked].sort(), ['dock', 'office', 'row', 'shed', 'slab', 'tower']);
+  for (const kind of ['store', 'workshop', 'cottage', 'cabin', 'terrace'] as const) {
+    const lot: Lot = { kind, seed: 123, x: 0, z: 0, spin: 0, broken: false };
+    const whole = townFloors(lot, bulk(kind)),
+      torn = townFloors(lot, bulk(kind), true);
+    checkStages(kind, lotOf(lot)!.pieces, floorSolids(whole), floorSolids(torn));
+    assert.equal(torn.length, 1);
+    assert.equal(torn[0]!.slab.length, 0);
+  }
+});
+
+test('a shutter stays separately breakable and a corrected room snapshot restores missing pieces', () => {
+  const gate = parts.findIndex((p) => p.id.startsWith('shutter-') && p.building && byName.has(p.building));
+  assert.ok(gate >= 0);
+  const dock = byName.get(parts[gate]!.building!)!;
+  const first = parts.indexOf(dock[0]!);
+  const gap = parts.indexOf(dock.find((p) => p.built!.stages === 1)!);
+  assert.ok(gap >= 0 && !parts[gate]!.built);
+  const field = new MissionField({} as never, {
+    region,
+    parts,
+    facing: 0,
+    orders: new Uint8Array(),
+    land: new Uint8Array(),
+  });
+  const show = (open: boolean, broken: boolean) => {
+    const hit = { dx: 1, dz: 0, at: 2 };
+    const changes = open ? [{ id: gate, hp: 0, scar: 0, ...hit }] : [];
+    const damaged = broken ? [{ id: first, stage: 1 as const, left: 3, ...hit }] : [];
+    field.follow({ t: 2, land: { print: 1, parts: changes, buildings: damaged } });
+    assert.equal(field.stands(gap), !broken);
+    assert.equal(field.stands(gate), !open);
+    assert.ok(field.stands(first));
+  };
+  show(false, true);
+  show(true, true);
+  show(true, false);
+  show(false, false);
+});
+
+test('debris starts at the lost parts, staggering the sill and roof without disturbing a surviving solid', () => {
+  class Probe extends FieldWear {
+    bursts() {
+      return Array.from(this.effects.entries());
+    }
+  }
+  const wear = new Probe(region, parts);
+  const block = buildings.find((ps) => ps.some((p) => p.stair) && ps.some((p) => p.ceiling && p.built!.stages === 1))!;
+  const id = parts.indexOf(block[0]!);
+  wear.take({ parts: [], buildings: [{ id, stage: 1, at: 9, dx: 1, dz: 0 }], craters: [] }, 9);
+  const bursts = wear.bursts();
+  assert.equal(bursts.length, 3);
+  let last = 8,
+    y = -Infinity;
+  for (const [index, { at, e }] of bursts) {
+    const from = parts[index]!;
+    assert.equal(from.built!.stages, 1);
+    assert.deepEqual([e.x, e.y, e.z], [from.x, from.y, from.z]);
+    assert.ok(at > last && e.y >= y);
+    last = at;
+    y = e.y;
+  }
+  assert.ok(parts[bursts.at(-1)![0]]!.ceiling);
+});
+
+/** Intersect a vertical line with the drawn triangles. Even a single uncut sheet across the opening hides the sky. */
+function roofOver(mesh: number[], x: number, z: number, ceiling: number) {
+  for (let i = 0; i < mesh.length; i += 3 * FLOATS) {
+    const j = i + FLOATS,
+      k = j + FLOATS;
+    if (Math.max(mesh[i + 1]!, mesh[j + 1]!, mesh[k + 1]!) < ceiling) continue;
+    const edge = (a: number, b: number) => (mesh[a]! - x) * (mesh[b + 2]! - z) - (mesh[a + 2]! - z) * (mesh[b]! - x);
+    const a = edge(j, k),
+      b = edge(k, i),
+      c = edge(i, j),
+      area = a + b + c;
+    if (Math.abs(area) < 1e-9 || (Math.min(a, b, c) < 0 && Math.max(a, b, c) > 0)) continue;
+    const at = (mesh[i + 1]! * a + mesh[j + 1]! * b + mesh[k + 1]! * c) / area;
+    if (at >= ceiling) return true;
+  }
+  return false;
+}
+
+test('a torn city roof keeps shelter to the rear and the open corner shows the floor below', () => {
+  const seen = new Set<string>();
+  for (const b of planCity(7242).blocks.flatMap((k) => k.buildings)) {
+    const name = b.dock ? 'dock' : b.form;
+    if (seen.has(name) || b.damage >= 2 || !breakable(b)) continue;
+    seen.add(name);
+    const roof = cityFloors({ ...b, damage: 2 }).at(-1)!;
+    const { w, d, z } = roof.room;
+    const y = roof.slab[0]![4] - 0.02;
+    for (const level of [0, 1] as const) {
+      let mirror = 1;
+      const mesh = capture((g) => {
+        const lot = colony(siteKit(g, 0, 0, 0, 0, b.seed), 'storm');
+        mirror = lot.mirror;
+        drawLot(lot, b, level, 1);
+      });
+      assert.ok(roofOver(mesh, mirror * w * 0.24, z - d * 0.24, y), name + ' lost its entire roof');
+      assert.ok(!roofOver(mesh, mirror * w * 0.24, z + d * 0.24, y), name + ' has a false ceiling at level ' + level);
+    }
+  }
+  assert.equal(seen.size, 6);
+  for (const kind of ['store', 'workshop', 'cottage', 'cabin', 'terrace'] as const) {
+    const lot: Lot = { kind, seed: 71, x: 0, z: 0, spin: 0, broken: false };
+    const [lower] = townFloors(lot, bulk(kind), true);
+    const mesh = capture((g) =>
+      drawTown(
+        colony(siteKit(g, 0, 0, 0, 0, 5), 'spore'),
+        { lots: [lot], lanes: [], radius: 30 },
+        false,
+        false,
+        () => 1,
+      ),
+    );
+    assert.ok(!roofOver(mesh, 0.45, 0.55, lower!.room.height), kind + ' still covered');
+  }
+});
+
+test('a falling shell cannot intrude into an occupied storey through its torn roof', () => {
+  const mesh = capture((g) => {
+    const kit = insetKit(siteKit(g, 0, 0, 0, 0, 3), 0, 0, 0, 3, 0, sinking(1, 0.13, 4));
+    kit.box(0, 5, 0, 18, 3, 12, 0x888888);
+    kit.bar([0, 0, 0], [0, 8, 3], 0.08, 0x777777);
+    kit.tri([0, 2, 1], [3, 9, 1], [1, 6, 4], 0x777777);
+    kit.quad([-2, 1, 0], [-2, 8, 0], [2, 8, 0], [2, 1, 0], 0x777777);
+  });
+  assert.ok(highest(mesh, [0, 0, 20]) >= 7);
+  for (let i = 1; i < mesh.length; i += FLOATS) assert.ok(mesh[i]! >= 4 - 1e-6);
 });

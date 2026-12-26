@@ -1,9 +1,12 @@
 ---
 type: decision
 date: 2026-12-25
-status: in force
+status: replaced
 ---
 # Every Mission Hides a Weapon Case
+
+Replaced by loose weapons and extraction packs in [[The Crew Between Missions]] and [[The Economy]].
+The rarity odds below still apply to each individual roll.
 
 Every weapon was Common, as Sol Court sells nothing else, so nobody could own one with a perk. The owner wrote:
 

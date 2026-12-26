@@ -209,7 +209,7 @@ impl Hold {
         // Wide enough that a sample of the ground falls beside the machine wherever it stands between them.
         land.lead(core[0], core[1], CORE + 1. + land.step);
         let reached = |[x, z]: [f64; 2]| land.free(x, z, 0.38) && land.reaches(x, z);
-        if !reached([landing[0], landing[1]]) || !reached(exit) || !finds.within(reached) {
+        if !reached([landing[0], landing[1]]) || !reached(exit) || !finds.within(land, reached) {
             return None;
         }
         let mut hold = Self {
@@ -390,7 +390,7 @@ impl Hold {
                 }
                 run.sound_at("gate", gate.x, gate.z);
             }
-            Use::Take(id) => self.finds.take(run, id, self.t),
+            Use::Take(id) => self.finds.take(run, id),
             Use::Call => {
                 self.exit.call();
                 // More come for as long as it takes.
@@ -531,10 +531,12 @@ impl Hold {
             out.close("}");
         }
         out.close("]");
-        self.finds.write(out, run.seat);
+        let offer = self.offers(run);
+        let target = if let Some(Use::Take(id)) = offer { Some(id) } else { None };
+        self.finds.write(out, run, target);
         self.exit.write(out);
         out.whole("waves", self.waves.len() as u32);
-        self.hands[run.seat].write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
+        self.hands[run.seat].write(out, offer.map(|what| (what, what.seconds())), Use::name);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
     }

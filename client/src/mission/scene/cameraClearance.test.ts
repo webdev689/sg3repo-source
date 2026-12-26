@@ -253,3 +253,16 @@ test('a hill or a standing wall hides the sky behind it, and nothing over or bes
   assert.equal(skyClear(field({}, 90), eye, high), true);
   assert.equal(skyClear(field({}, 400), eye, high), false);
 });
+
+test('the shoulder boom crosses beneath the high end of a flight but stops against the treads', () => {
+  const field = {
+    solids: [{ x: 0, y: 2, z: 0, w: 2.4, h: 4, d: 6, yaw: 0, stair: 1 }],
+    stands: () => true,
+    height: () => 0,
+  } as unknown as Field;
+  const eye = at(-2, 2, 1.6);
+  const reach = groundClearance(field, eye);
+  assert.equal(reach({} as Run, eye, at(2, 2, 1.6)), 1);
+  const through = reach({} as Run, eye, at(1.2, 2, 4.8));
+  assert.ok(through > 0.35 && through < 0.6);
+});
