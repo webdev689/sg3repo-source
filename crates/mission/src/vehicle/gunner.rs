@@ -240,7 +240,7 @@ impl Run {
         let land = self.land.as_deref()?;
         let cars = self.vehicles.iter().filter(|car| car.hostile && car.alive());
         let hulls = cars.map(|car| (car.id, [car.x, car.y + car.frame.size()[1] * 0.62, car.z]));
-        let soldiers = self.host.iter().filter(|foe| foe.hp > 0. && foe.t >= 0.);
+        let soldiers = self.host.iter().filter(|foe| foe.hp > 0. && foe.t >= 0. && !foe.phased());
         let all = hulls.chain(soldiers.map(|foe| (foe.id, [foe.x, self.soles(foe) + 1.15, foe.z])));
         let mut best = (ASSIST, None);
         for (id, middle) in all {

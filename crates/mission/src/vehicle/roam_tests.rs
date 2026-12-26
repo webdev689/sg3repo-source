@@ -4,6 +4,7 @@ use super::super::crash::Ground;
 use super::super::drive::Controls;
 use super::super::{Frame, Vehicle};
 use super::{Knock, Roam};
+use crate::flicker::Flicker;
 use crate::land::Land;
 use crate::land::ground::{self, Ground as Course, Solid};
 use crate::maths::{angle, hypot, max};
@@ -263,6 +264,29 @@ fn what_comes_from_orbit_finds_an_enemys_vehicle() {
     }
 }
 
+#[test]
+fn aim_assistance_never_marks_one_between_two_places() {
+    let mut run = flat(&[]);
+    (run.player.x, run.player.z) = (0., 20.);
+    let [shifts, stands] = [0., 0.5].map(|x| run.spawn(Kind::Husk, x, -10., 0.));
+    for foe in &mut run.host {
+        foe.t = 1.;
+    }
+    let mark = |run: &Run| run.near_middle([0., 1.2, 20.], [0., 0., -1.]).map(|(id, _)| id);
+    assert_eq!(mark(&run), Some(run.host[shifts].id), "the one ahead");
+    let mut foe = run.host[shifts].clone();
+    foe.flicker = Some(Flicker::new(1847, false));
+    let phased = (0..1200).any(|_| {
+        run.advance_flicker(&mut foe, DT);
+        foe.phased()
+    });
+    assert!(phased, "it never moves off");
+    (foe.x, foe.z) = (0., -10.);
+    run.host[shifts] = foe;
+    assert_eq!(mark(&run), Some(run.host[stands].id), "the one a round can hit");
+    run.host.truncate(1);
+    assert_eq!(mark(&run), None);
+}
 
 #[test]
 fn a_gravity_well_draws_in_and_closes_though_its_owner_has_got_in() {
