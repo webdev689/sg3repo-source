@@ -112,7 +112,7 @@ impl Run {
             let walled = self.land.as_deref().is_some_and(|land| !clear(land));
             // Each looks at its own moment, so that a crowd's looks never fall in one tick.
             let until = foe.t + LOOKS * (1. + f64::from(foe.id % 5) * 0.1);
-            let climbing = perched || self.above(foe).is_some();
+            let climbing = perched || over || self.above(foe).is_some();
             let Course { at, stalls, tries, .. } = foe.course;
             let stalls = if climbing && span(at) < HELD { stalls + 1 } else { 0 };
             let tries = if climbing { tries } else { 0 };

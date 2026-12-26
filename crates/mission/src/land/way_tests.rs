@@ -1,6 +1,6 @@
 //! The ways across rolling ground with a walled yard in the middle: what opens them, and what stands in them.
 use super::super::{BODY, Land, STEP, ground, near};
-use super::{HERE, Heap, NONE, Road, STEPS, Way};
+use super::{HERE, Heap, NONE, RADIUS, Road, STEPS, Way};
 use crate::maths::{Random, hypot};
 use core::cmp::Reverse;
 use std::vec::Vec;
@@ -150,9 +150,9 @@ fn a_walk_to_a_soldier_is_the_shortest_there_is_up_to_every_edge_of_the_ground()
     let mut land = yard();
     let out = (near::REACH / land.step) as usize;
     for at in [[0., 0.], [-39., 3.], [39., 38.], [5., -38.], [-20., 39.], [17., 0.], [37., -39.]] {
-        let root = land.nearest(at[0], at[1]);
+        let (root, across) = (land.nearest(at[0], at[1]), land.across);
         let within = |sample: usize| {
-            [(root % land.across, sample % land.across), (root / land.across, sample / land.across)]
+            [(root % across, sample % across), (root / across, sample / across)]
                 .iter()
                 .all(|&(root, at)| (root.saturating_sub(out)..root.saturating_sub(out) + 2 * out + 1).contains(&at))
         };
@@ -173,7 +173,16 @@ fn a_walk_to_a_soldier_is_the_shortest_there_is_up_to_every_edge_of_the_ground()
         }
         land.nears = [const { None }; 4];
         assert!(land.chart(0, at));
-        for (sample, &tenths) in cost.iter().enumerate() {
+        // From a shut sample it goes by the best beside it that can be walked to straight.
+        let walk = |sample: usize| {
+            if cost[sample] != u32::MAX || !within(sample) {
+                return cost[sample];
+            }
+            let beside = STEPS.iter().filter_map(|&(dx, dz, _)| land.step_from(sample, dx, dz));
+            let walks = |&to: &usize| land.straight(land.place(sample), land.place(to), RADIUS);
+            beside.filter(walks).map(|to| cost[to].saturating_add(10)).min().unwrap_or(u32::MAX)
+        };
+        for (sample, tenths) in (0..cost.len()).map(|sample| (sample, walk(sample))) {
             let far = if tenths == u32::MAX { f64::INFINITY } else { f64::from(tenths) * 0.1 * land.step };
             assert!(land.walk_to(0, land.place(sample)) == far, "from {sample} to {at:?}");
         }

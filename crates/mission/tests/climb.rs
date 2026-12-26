@@ -175,3 +175,22 @@ fn a_soldier_climbs_after_a_pilot_over_him_with_his_blade() {
     rig.until(6., IDLE, |run| run.player.hp < 100.);
     assert!(rig.run.player.hp < 100.);
 }
+
+#[test]
+fn nothing_stands_still_at_the_corner_of_a_block_on_the_way_to_a_soldier() {
+    // One that goes over the long block meets its corner, and has to try further along it.
+    let (square, long) = (([1.9, 1.5, 1.9], 0.), ([4., 1.2, 1.], 0.4));
+    for kind in [Kind::Husk, Kind::Skitter] {
+        for ((size, turn), past) in [(square, 8.), (square, 16.), (long, 4.)] {
+            for degrees in (0..180).step_by(5) {
+                let (sin, cos) =
+                    (libm::sin(f64::from(degrees).to_radians()), libm::cos(f64::from(degrees).to_radians()));
+                // The pilot is `past` metres from its middle, and the creature 3 on the far side of it.
+                let mut rig = on(&[block(AT + sin * past, AT + cos * past, size, turn)], 0.);
+                let from = [AT + sin * (past + 3.), AT + cos * (past + 3.)];
+                let came = reaches(&mut rig, kind, from, 30.);
+                assert!(came.is_some(), "{kind:?} at {degrees} degrees, {past} m from the block");
+            }
+        }
+    }
+}

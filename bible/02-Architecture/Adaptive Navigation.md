@@ -86,7 +86,8 @@ alike ([[Every Enemy Climbs as the Player Does]]):
   From under a canopy it first comes out beside it.
 - **On its way** it goes over things only where every step up is one pull, and the way round is half as long again and
   6 m more, or it is within 3 m (`Course` in `foes/throng.rs`).
-- **Held up** below somebody for three looks, it tries further along: to one side, then the other, further each time.
+- **Held up** below somebody, or on its way over something, for three looks, it tries further along: to one side, then
+  the other, further each time.
 - **Up on something** it treads on tops, drops off an edge with the pilot's own gravity, and is not kept to the ground
   (`tread`, `scale`).
 
