@@ -16,13 +16,12 @@ import type { Screen } from '../mission/scene/screen.ts';
 import { dot } from '../gpu/raumPath.ts';
 import type { SocialPlayer } from '../platform/social.ts';
 import { vesselName } from '../platform/vesselName.ts';
+import { FleetShips, type FleetView } from './fleetShips.ts';
+import { approach, distanceScale } from './orbitFlight.ts';
 import { CommanderPlates, type CommanderPresence, viewOf } from './commanderPlates.ts';
 
 type Point = readonly [number, number, number];
 
-/** How long a vessel takes to come in, or to go, milliseconds, and how many times farther off it starts. */
-const FLIGHT_MS = 5000;
-const AFAR = 9;
 /** How far a vessel drifts as it keeps station, metres, and how long one drift takes, milliseconds. */
 const DRIFT = 0.3;
 const DRIFT_MS = 17_000;
@@ -80,6 +79,7 @@ export class OrbitShips {
   /** The player's own place as the sky was last laid out, and none while it is not. */
   private own: number | null = null;
   private drawnAt = 0;
+  private readonly fleets = new FleetShips();
   private hung: readonly Neighbour[] = [];
   /** Those the last picture showed, by id. */
   private seen: ReadonlySet<string> = new Set();
@@ -93,29 +93,33 @@ export class OrbitShips {
   /** Each frame: aboard whose vessel the player is, on its deck or on the mission `below` it, or null off both, and
    *  whether their view is `steady`, in which nothing drifts and each vessel is there or gone at once. None is round a
    *  vessel `away` between planets. */
-  frame(aboard: string | null, steady: boolean, away = false, below: Below | null = null): void {
+  frame(aboard: string | null, steady: boolean, away = false, below: Below | null = null, view?: FleetView): void {
     if (away) this.link.leave();
     else this.link.frame(aboard);
     const now = this.clock.now();
-    const flown = (now - this.drawnAt) / FLIGHT_MS;
+    const elapsed = now - this.drawnAt;
     this.drawnAt = now;
     this.follow(steady);
     for (const [place, each] of this.flying) {
-      each.arrived = steady ? Number(!each.leaving) : Math.min(1, each.arrived + (each.leaving ? -flown : flown));
+      each.arrived = approach(each.arrived, each.leaving, elapsed, steady);
       if (each.arrived <= 0 && each.leaving) this.flying.delete(place);
     }
     this.hung = [...this.flying].map(([place, { ship, arrived }]): Neighbour => {
       const ahead = (place - (this.own ?? 0) + ORBIT_PLACES) % ORBIT_PLACES;
       const { at, heading } = below ? overhead(ahead, below.facing) : formation(ahead);
       const drift = below ? Math.hypot(...at) * 0.012 : DRIFT;
-      const [x, y, z] = at.map((metres) => metres * (1 + (AFAR - 1) * (1 - arrived) ** 3)) as [number, number, number];
+      const scale = distanceScale(arrived);
+      const [x, y, z] = at.map((metres) => metres * scale) as [number, number, number];
       const turn = steady ? 0 : (now / DRIFT_MS + part(place, 0.618, 0)) * 2 * Math.PI;
       const drifted: Point = [x + (steady ? 0 : Math.cos(turn) * drift), y + Math.sin(turn) * drift, z];
       const { name: vessel, livery, modules, pledge } = ship;
       return { id: (below ? SKY : SHIP) + ahead, at: drifted, heading, vessel, livery, modules, pledge };
     });
-    if (below) below.pen.overhead(Keel.overhead(this.hung));
-    else this.seen = Keel.around(this.hung);
+    // Only crewed vessels can have a name over them or be inspected in Social.
+    const navy = this.fleets.frame(away ? undefined : view, now, steady, below?.facing);
+    const ships = navy.length ? [...this.hung, ...navy] : this.hung;
+    if (below) below.pen.overhead(Keel.overhead(ships));
+    else this.seen = Keel.around(ships);
   }
 
   /** Has the sky hold those the accounts last told of: at once where it held none of them before. */
