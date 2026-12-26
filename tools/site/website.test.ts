@@ -6,10 +6,11 @@ const read = (name: string) => readFileSync(new URL(`../../site/${name}`, import
 const PAGE = read('index.html');
 
 test('the picture fetched ahead is the one first shown, and the one its own button chooses', () => {
-  const ahead = /<link rel="preload" href="art\/([^"]+)" as="image"/.exec(PAGE)?.[1];
+  const ahead = /<link rel="preload" href="([^"]+)" as="image"/.exec(PAGE)?.[1];
   assert.ok(ahead);
-  assert.equal(/<img class="sky visible" src="art\/([^"]+)"/.exec(PAGE)?.[1], ahead);
-  assert.equal(/<button data-scene="([^"]+)"/.exec(PAGE)?.[1], ahead);
+  assert.equal(/<img class="sky visible" src="([^"]+)"/.exec(PAGE)?.[1], ahead);
+  const scene = /<button data-scene="([^"]+)"/.exec(PAGE)?.[1];
+  assert.equal(new RegExp(`dataset\\.scene === '${scene}' \\? '([^']+)'`).exec(read('page.js'))?.[1], ahead);
 });
 
 test('a link to the website posted elsewhere shows its picture large', () => {
@@ -19,9 +20,12 @@ test('a link to the website posted elsewhere shows its picture large', () => {
   assert.equal(said('og:type'), 'website');
   assert.equal(said('og:url'), 'https://stargrim.com/');
   assert.equal(said('twitter:card'), 'summary_large_image');
-  const [, width, height] = /^https:\/\/stargrim\.com\/art\/.+-(\d+)x(\d+)\.png$/.exec(said('og:image')) ?? [];
-  assert.ok(width && height, 'the picture is named by its whole address');
-  assert.deepEqual([said('og:image:width'), said('og:image:height')], [width, height]);
+  assert.match(
+    said('og:image'),
+    /^https:\/\/stargrim\.com\/film\/.+\.jpg$/,
+    'the picture is named by its whole address',
+  );
+  assert.ok(Number(said('og:image:width')) >= 1200 && Number(said('og:image:height')) >= 600);
 });
 
 test('the press kit shows no file of its largest as the thumbnail', () => {

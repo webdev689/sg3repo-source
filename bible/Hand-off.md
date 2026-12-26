@@ -171,6 +171,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The planner, the field display, the pause guide and the results are ChatGPT's one design** ([[Operations]]): how
   far each job is from the landing, the squad's extraction told apart from the player's own, and T tapped to refill or
   held for orders. No controller or phone in the hand has been tried with them.
+- **Hold the Signal, ChatGPT's one-minute film, leads the website and the launcher** ([[The Website]],
+  [[The Launcher]]), with an atlas of the 31 planets built from the game at each deploy.
 - **Low plants and loose stones cover each planet's ground**, ChatGPT's, more of them on some than on others, and clear
   of paths, landings and what a mission places ([[Operations]]). No real graphics card has been timed with them.
 - **Each planet has its own music, made as it plays, and its own air** ([[The Planets' Music and Air]]): weather and
@@ -257,8 +259,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **To tidy once ChatGPT's open work is in**: the old HUD layout in `arms/overlay.ts` and `scene/hud.ts`, and
   [[The Hollow Orbit's Parts]], which is long enough to split.
 - **The text laws are held by a check** ([[The Text Checks]], [[Every Line in the Game Keeps the Laws on Text]]).
-  It reads the game, the website, the launcher and the bot. The website's five clips and some of its stills still show
-  older builds and their words: they need recording again from the present game, and a new pack on the release.
+  It reads the game, the website, the launcher and the bot. The five clips and some of the stills in the website's
+  Archive still show older builds and their words: they need recording again from the present game, and a new pack.
 
 ## Not yet tried
 

@@ -182,12 +182,15 @@ jobs:
           mkdir -p target/served
           # The website at the root: ChatGPT's pack brings its media, and site/ the pages' code, which replaces the
           # pack's own.
-          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only website-v2 \
+          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only website-v2 signal-r2 \
             --stage "$RUNNER_TEMP/website"
           cp -R "$RUNNER_TEMP/website/website-v2/site/." target/served/
+          # One copy of the new trailer, its captions and stills for both pages. Keep the earlier film in the archive.
+          cp -R "$RUNNER_TEMP/website/signal-r2/." target/served/
+          node --input-type=module < tools/stargrim/atlas.mjs.in > target/served/film/planets.json
           rm target/served/*.html target/served/*.js target/served/*.css target/served/*.json
           find site -maxdepth 1 -type f -exec cp {} target/served/ \;
-          # Its first picture as a lighter file of the same pixels, and a thumbnail for each picture of its press kit.
+          # A small thumbnail for each picture of its press library.
           node tools/site/pictures.ts target/served
           # ChatGPT's launcher under /launcher/: its kit brings the media, site/launcher/ the code and the feed with the
           # patch notes over the kit's own, and the kit's checker checks the feed and writes its startup copy.
@@ -196,6 +199,7 @@ jobs:
             --stage "$RUNNER_TEMP/launcher"
           cp -R "$RUNNER_TEMP/launcher/launcher" target/served/launcher
           cp "$RUNNER_TEMP/patch-notes.json" target/served/launcher/
+          python3 -B tools/stargrim/check_site.py target/served
           cp server/site/_headers target/served/
           npx vite build --mode panel
       # What the rooms are built of, by which those up are left up where this commit changes nothing of them. Named

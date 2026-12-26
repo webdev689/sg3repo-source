@@ -1,14 +1,15 @@
 'use strict';
 const tracks = [
-  ['The Fifth Light', 'Title theme', 'fifth-light', '2:53'],
+  ['The Fifth Light', 'Opening film', 'fifth-light', '2:53'],
   ['The First Lights', 'Homecoming', 'first-lights', '0:57'],
   ['In the Shadow of Sol', 'Sol Court', 'sol', '1:36'],
+  ['Hold the Signal', 'Trailer score', 'hold-the-signal', '1:00'],
 ];
 const audio = $('#score'),
   film = $('#film'),
   player = $('#player'),
   theater = $('#theater');
-let track = clamp(parseInt(get(LOCAL + '.song', 0)) || 0, 0, 2),
+let track = clamp(parseInt(get(LOCAL + '.song', 0)) || 0, 0, tracks.length - 1),
   resume = false;
 audio.volume = local.music;
 function clock(v) {
@@ -44,7 +45,8 @@ function setTrack(index) {
   audio.pause();
   track = (index + tracks.length) % tracks.length;
   put(LOCAL + '.song', track);
-  audio.src = 'sound/' + tracks[track][2] + '.mp3';
+  const name = tracks[track][2];
+  audio.src = (name === 'hold-the-signal' ? '/sound/' : 'sound/') + name + '.mp3';
   syncAudio();
 }
 async function startAudio() {
@@ -138,37 +140,72 @@ document.addEventListener('click', (e) => {
 for (const event of ['play', 'pause', 'loadedmetadata', 'durationchange']) audio.addEventListener(event, syncAudio);
 audio.ontimeupdate = syncTime;
 audio.onended = () => playTrack(track + 1);
+// One trailer is shared with the website. Do not fetch video or captions on a game launch.
+const filmError = $('#film-error');
+function startChapter(seconds) {
+  filmError.hidden = true;
+  if (!film.getAttribute('src') || film.error) {
+    film.poster = trailer + '.jpg';
+    $('track', film).src = trailer + '.vtt';
+    film.src = trailer + '.mp4';
+  }
+  film.currentTime = seconds;
+  film.play().catch((e) => {
+    if (e.name !== 'AbortError' && !film.error && theater.open) toast('Use the video controls to start the trailer.');
+  });
+}
 function openFilm() {
   resume = !audio.paused;
   audio.pause();
   film.volume = game.volume;
-  film.currentTime = 0;
-  if (film.textTracks[0]) film.textTracks[0].mode = local.subtitles ? 'showing' : 'disabled';
   openPanel(theater);
-  film.play().catch((e) => {
-    if (e.name !== 'AbortError') toast('Use the video controls to start the trailer.');
-  });
+  $('#reels').scrollLeft = 0;
+  startChapter(0);
+  syncChapters();
+  if (film.textTracks[0]) film.textTracks[0].mode = local.subtitles ? 'showing' : 'disabled';
 }
+$('#watch').onclick = openFilm;
+$('#retry-film').onclick = () => {
+  startChapter(0);
+  film.focus();
+};
+film.onerror = () => {
+  filmError.hidden = false;
+};
 theater.onclose = () => {
   film.pause();
   if (resume) startAudio();
   resume = false;
 };
-$$('[data-at]').forEach(
-  (b) =>
-    (b.onclick = () => {
-      film.currentTime = Number(b.dataset.at);
-      film.play().catch(() => toast('Press Play to continue.'));
-    }),
-);
-film.ontimeupdate = () => {
-  const buttons = $$('#reels button:not(#replay)');
-  buttons.forEach((b, i) =>
-    b.classList.toggle(
-      'lit',
-      film.currentTime >= +b.dataset.at && (!buttons[i + 1] || film.currentTime < +buttons[i + 1].dataset.at),
-    ),
-  );
+$$('[data-at]').forEach((b) => (b.onclick = () => startChapter(Number(b.dataset.at))));
+const chapters = $$('#reels button:not(#replay)');
+for (const button of chapters) {
+  const at = Number(button.dataset.at);
+  button.setAttribute('aria-label', 'Play from ' + button.textContent + ' at ' + at + ' seconds');
+  const stamp = document.createElement('small');
+  stamp.textContent = clock(at);
+  button.prepend(stamp);
+}
+theater.onkeydown = (e) => {
+  if (e.target === film || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    film.currentTime = clamp(film.currentTime + (e.key === 'ArrowLeft' ? -3 : 3), 0, film.duration || 60);
+  }
 };
-window.addEventListener('pagehide', () => audio.pause());
+function syncChapters() {
+  chapters.forEach((b, i) => {
+    const start = +b.dataset.at;
+    const end = chapters[i + 1] ? +chapters[i + 1].dataset.at : film.duration || 60;
+    const current = film.currentTime >= start && film.currentTime < end;
+    b.style.setProperty('--watched', clamp((film.currentTime - start) / (end - start), 0, 1));
+    if (current) {
+      if (!b.hasAttribute('aria-current') && theater.open && !$('#reels').contains(document.activeElement))
+        b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      b.setAttribute('aria-current', 'time');
+    } else b.removeAttribute('aria-current');
+  });
+}
+film.ontimeupdate = film.onseeked = film.onended = syncChapters;
+window.addEventListener('pagehide', stopAudio);
 syncAudio();

@@ -23,6 +23,10 @@ ELSEWHERE = {
     "Stargrim-Mastiff-R4.bin": "https://raw.githubusercontent.com/webdev689/sg3repo-source/"
                              "d764e6758cbe11cc607405c1ed34a0560c36892c/mastiff/",
 }
+# The web pack is split for transport. Verify the original complete ZIP before it enters the cache.
+SIGNAL = "Stargrim-Signal-R2.zip"
+SIGNAL_SOURCE = ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"
+                 "e843d6b85823b5431945dfa9884779d884a280bc/signal/")
 MISSION = "Stargrim-The-Hollow-Orbit-v3.3.1"
 PLAY_SHA = "6d180456c786e4b3ed3228d292e85ccf291ea657472fcf11a81084736ac97d6e"
 
@@ -78,9 +82,21 @@ def fetch(folder, row):
         # A download refused or cut off is tried three times: one cut off cleanly reads as the wrong size.
         for tries_left in (2, 1, 0):
             try:
-                source = ELSEWHERE.get(path.name, RELEASE) + quote(path.name)
-                with urlopen(source, timeout=120) as response, part.open("wb") as output:
-                    digest(response, row, output)
+                if path.name == SIGNAL:
+                    remaining = int(row["bytes"])
+                    with part.open("wb") as output:
+                        for number in range(1, 5):
+                            with urlopen(f"{SIGNAL_SOURCE}{SIGNAL}.{number:02d}", timeout=120) as response:
+                                while block := response.read(1024 * 1024):
+                                    remaining -= len(block)
+                                    if remaining < 0:
+                                        raise ValueError("Oversized " + SIGNAL)
+                                    output.write(block)
+                    check_file(part, row)
+                else:
+                    source = ELSEWHERE.get(path.name, RELEASE) + quote(path.name)
+                    with urlopen(source, timeout=120) as response, part.open("wb") as output:
+                        digest(response, row, output)
                 break
             except (OSError, HTTPException, ValueError):
                 if not tries_left:
@@ -216,7 +232,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, nargs="?", help="Cache of volumes or original archives")
     parser.add_argument("--list", action="store_true", help="List all sources without downloading")
-    parser.add_argument("--fetch", action="store_true", help="Download missing volumes from the pinned GitHub tag")
+    parser.add_argument("--fetch", action="store_true", help="Download missing volumes from their pinned sources")
     parser.add_argument("--only", nargs="+", choices=list(packs), help="Select specific packs")
     parser.add_argument("--stage", type=Path, help="Extract under a new, separate directory")
     parser.add_argument("--play", action="store_true", help="Build and test the locked mission in the staged copy")

@@ -11,6 +11,8 @@ code:
   - site/files.json
   - site/robots.txt
   - site/sitemap.xml
+  - tools/stargrim/atlas.mjs.in
+  - tools/stargrim/check_site.py
   - server/site/_headers
   - tools/site/pictures.ts
   - eslint.config.js
@@ -23,16 +25,21 @@ gameplay, its universe, its factions and its media, and says where its developme
 
 - **Its code is in `site/`**, plain HTML, CSS and scripts with no build step. Its four scripts load in order and share
   what each declares at its top, so the lint reads them without types, as ChatGPT wrote them.
-- **Its media come from ChatGPT's pack** `website-v2` ([[Checking the Stargrim Builds]]): the art, the trailer and
-  its captions, the gameplay clips, the soundtrack, the sprites and the press kit, about 68 MB kept out of git. The
-  deploy stages the pack, puts its `site/` at the domain's root and `site/`'s code over the pack's own
-  ([[Deploying]]).
-- **The deploy makes its pictures lighter** (`tools/site/pictures.ts`): it sends the first one as a WebP of the same
-  pixels, and a small thumbnail for each picture in the press kit. The staged page and list alone name them, so the
-  page in `site/` works with the pack as it is, and what a visitor saves is the pack's own file.
+- **Its media** come from two verified packs kept outside git ([[Checking the Stargrim Builds]]). The deploy stages
+  `website-v2`, overlays `signal-r2` and puts the tracked page code over the originals ([[Deploying]]). The second
+  pack contains Hold the Signal, English captions, key art, stills and a replacement press kit. Intake joins four
+  parts from a pinned revision of `assets/hold-the-signal-r2` and verifies the complete ZIP against volume 17.
+  [[The Launcher]] reads the same film from `/film/`. Bring Them Home remains in the archive.
+- **The atlas** uses the game’s overhead projection, territory boundaries, names and landing data. Each deploy
+  builds `film/planets.json` with `atlas.mjs.in`. It shows geography only. The game owns the live front.
+- **The press library** lists downloads and their sizes in `files.json`. The deploy checks the staged files, previews,
+  captions and the contents of the press kit before publishing.
+- **The deploy gives each picture of the press library a small thumbnail** (`tools/site/pictures.ts`). The staged list
+  alone names them, so the page in `site/` works with the packs as they are, and what a visitor saves is a pack's own
+  file.
 - **A browser keeps its media, and the launcher's, for a day** (`_headers`), and asks for the pages, the scripts and the
-  styles again on each visit. A new pack that must show at once brings new file names. The sprites are asked for again
-  too, as the page cuts them by a table of their own that must match them.
+  styles again on each visit. A new pack that must show at once brings new file names. The sprites and the atlas's
+  `planets.json` are asked for again too, as the page reads them by code that must match them.
 - **Its words** say what the game is, its goal, how it is built and what plays now, from the owner's
   [[Game Design]] and the [[Hand-off]]; the design's author appendix stays off it.
 - **Its foot links the Discord bot's panel** at `/panel/`, a page of its own ([[The Discord Bot]]).

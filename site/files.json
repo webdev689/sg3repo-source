@@ -1,5 +1,15 @@
 {
   "groups": {
+    "Hold the Signal": [
+      ["Hold the Signal · Key art", "film/hold-the-signal.jpg", 560705, "film/hold-the-signal.jpg"],
+      ["Iron Vow over Raum · Cinematic", "film/orbit.jpg", 242792, "film/orbit.jpg"],
+      ["Sol Court", "film/recruit.jpg", 72179, "film/recruit.jpg"],
+      ["Ember · Conquest", "film/ember.jpg", 204317, "film/ember.jpg"],
+      ["The Bulwark", "film/clash.jpg", 87260, "film/clash.jpg"],
+      ["Run for the ring", "film/ring.jpg", 54708, "film/ring.jpg"],
+      ["Flicker in the lower decks", "film/contact.jpg", 178230, "film/contact.jpg"],
+      ["Carrying Hale", "film/rescue.jpg", 92110, "film/rescue.jpg"]
+    ],
     "Game & studio logos": [
       ["Stargrim · Metal", "art/Stargrim-Metal-Tight.png", 18297, "art/Stargrim-Metal-Tight.png"],
       ["Stargrim · Axis", "art/Stargrim-Axis-Tight.png", 24942, "art/Stargrim-Axis-Tight.png"],
@@ -25,7 +35,7 @@
       ["The Orion Spur", "art/The-Orion-Spur-1920x1080.png", 115323, "art/The-Orion-Spur-1920x1080.png"],
       ["The Fifth Light · Cover", "art/The-Fifth-Light-v8.png", 74442, "art/The-Fifth-Light-v8.png"]
     ],
-    "In-game captures": [
+    "Early build captures": [
       ["The Hollow Orbit", "images/corridor.jpg", 180749, "images/corridor.jpg"],
       ["The commander", "images/commander.jpg", 191582, "images/commander.jpg"],
       ["Facing the Bulwark", "images/bulwark.jpg", 238289, "images/bulwark.jpg"],
@@ -70,13 +80,15 @@
       ["Profile cover", "art/Profile-Cover-960x540.png", 104930, "art/Profile-Cover-960x540.png"]
     ],
     "Video & motion": [
-      ["Bring Them Home · Gameplay trailer", "film/stargrim.mp4", 13730680, "images/front.jpg"],
-      ["Bring Them Home · English captions", "film/stargrim.vtt", 553, "images/front.jpg"],
+      ["Hold the Signal · Game trailer", "film/hold-the-signal.mp4", 19731309, "film/hold-the-signal.jpg"],
+      ["Hold the Signal · English captions", "film/hold-the-signal.vtt", 1505, "film/hold-the-signal.jpg"],
+      ["Bring Them Home · Archive trailer", "film/stargrim.mp4", 13730680, "images/front.jpg"],
+      ["Bring Them Home · Archive captions", "film/stargrim.vtt", 553, "images/front.jpg"],
       ["Stargrim · Ident", "art/Stargrim-Ident-1080p.mp4", 898361, "art/Stargrim-Axis-Tight.png"],
       ["Stargrim · Transparent overlay", "art/Stargrim-Overlay-720p.webm", 988539, "art/Stargrim-Axis-Tight.png"],
       ["Vestige Studios · Ident", "art/Vestige-Ident-1080p.mp4", 2264078, "art/Vestige-Horizontal-8x.png"]
     ]
   },
-  "size": 13704386,
-  "count": 57
+  "size": 15190635,
+  "count": 65
 }

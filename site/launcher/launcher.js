@@ -21,20 +21,44 @@ const PREFS = 'stargrim.hollow-orbit.3.mix',
   READ = LOCAL + '.read',
   CACHE = LOCAL + '.feed';
 const osReduce = matchMedia('(prefers-reduced-motion: reduce)');
-const defaults = () => ({ steady: osReduce.matches, assist: true, story: false, saver: false, volume: 0.78, sens: 1 });
+// Keep the game's optional preferences at their effective values, including on older saves.
+const defaults = () => ({
+  volume: 0.78,
+  music: 1,
+  speech: 1,
+  effects: 1,
+  ambience: 1,
+  sens: 1,
+  adsSens: 1,
+  padSens: 1,
+  invertY: false,
+  assist: true,
+  story: false,
+  hitMarkers: true,
+  damageNumbers: true,
+  saver: false,
+  blood: true,
+  damageFlash: 1,
+  shake: 1,
+  steady: osReduce.matches,
+  largeCaptions: false,
+});
 const localDefaults = () => ({ rotate: !osReduce.matches, seconds: 15, music: 0.4, fx: false, subtitles: true });
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+const sensitivity = (key) => ['sens', 'adsSens', 'padSens'].includes(key);
 function readGame() {
   const saved = get(PREFS, null);
-  if (typeof saved?.volume !== 'number') return defaults();
-  return {
-    steady: !!saved.steady,
-    assist: saved.assist !== false,
-    story: !!saved.story,
-    saver: !!saved.saver,
-    volume: clamp(saved.volume, 0, 1),
-    sens: clamp(+saved.sens || 1, 0.25, 2),
-  };
+  const prefs = defaults();
+  if (typeof saved?.volume !== 'number') return prefs;
+  for (const key of Object.keys(prefs)) {
+    const value = saved[key];
+    if (typeof prefs[key] === 'boolean') {
+      if (typeof value === 'boolean') prefs[key] = value;
+    } else if (key === 'sens') prefs[key] = clamp(Number(value) || 1, 0.25, 2);
+    else if (typeof value === 'number') prefs[key] = sensitivity(key) ? clamp(value, 0.25, 2) : clamp(value, 0, 1);
+  }
+  if (typeof saved.steady !== 'boolean') prefs.steady = false;
+  return prefs;
 }
 function readLocal() {
   const p = { ...localDefaults(), ...get(LOCAL, {}) };
@@ -58,6 +82,7 @@ function toast(msg) {
   const el = $('.toast');
   ($('dialog[open]') || document.body).append(el);
   el.hidden = false;
+  delete el.dataset.offline;
   el.textContent = msg;
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => (el.hidden = true), 3500);
@@ -94,36 +119,40 @@ $$('dialog').forEach((d) => {
 const validId = (v) => typeof v === 'string' && /^[a-z0-9-]+$/.test(v);
 const validArt = (v) => typeof v === 'string' && /^[a-z0-9-]+\.(jpg|png|webp)$/i.test(v);
 function validFeed(f) {
+  const isText = (s) => typeof s === 'string' && s.trim().length > 0;
   const group = (a) =>
     Array.isArray(a) &&
     a.length &&
-    a.every((t) => validId(t.id) && validArt(t.image)) &&
+    a.every((t) => t && validId(t.id) && validArt(t.image)) &&
     new Set(a.map((t) => t.id)).size === a.length;
   return (
     f &&
-    typeof f.revision === 'string' &&
+    /^\d{4}-\d\d-\d\d\.\d+$/.test(f.revision) &&
     group(f.notes) &&
     group(f.features) &&
+    f.features.length === 4 &&
     group(f.stories) &&
     f.features.every(
       (t) =>
         f.stories.some((s) => s.id === t.article) &&
         Array.isArray(t.title) &&
         t.title.length === 2 &&
-        typeof t.short === 'string',
+        [...t.title, t.short, t.tag, t.text, t.action].every(isText) &&
+        ['film', 'trailer', 'controls', 'music'].includes(t.media),
     ) &&
     f.notes.every(
       (n) =>
-        typeof n.category === 'string' &&
+        [n.title, n.category, n.lead].every(isText) &&
         /^\d{4}-\d{2}-\d{2}$/.test(n.date) &&
         Number.isFinite(Date.parse(n.date)) &&
         Array.isArray(n.sections) &&
-        n.sections.every((s) => Array.isArray(s) && Array.isArray(s[1])),
+        n.sections.every((s) => Array.isArray(s) && isText(s[0]) && Array.isArray(s[1]) && s[1].every(isText)),
     ) &&
     f.stories.every(
       (n) =>
+        [n.title, n.tag, n.lead].every(isText) &&
         Array.isArray(n.sections) &&
-        n.sections.every((s) => Array.isArray(s) && (!s[2] || validArt(s[2]))) &&
+        n.sections.every((s) => Array.isArray(s) && isText(s[0]) && isText(s[1]) && (!s[2] || validArt(s[2]))) &&
         f.notes.some((t) => t.id === n.related),
     )
   );
@@ -139,13 +168,39 @@ let view = 'news',
   alarm = 0,
   hovered = false,
   focusHold = false;
-let newsPending = feed !== initialDispatch || get(LOCAL + '.revision', feed.revision) !== feed.revision,
-  seen = new Set([].concat(get(READ, []))),
+let seen = new Set([].concat(get(READ, []))),
   selectedNote = feed.notes[0].id,
   category = 'All';
 const tabs = $('#tabs'),
   spotlight = $('#spotlight');
-const art = (t) => '<img src="art/' + t.image + '" alt="" draggable="false">';
+// Current stills are shared with the website. Fall back to the verified launcher kit if one is missing.
+const trailer = '/film/hold-the-signal';
+function imageSource(item) {
+  if (item.still === 'hold-the-signal') return trailer + '.jpg';
+  if (['recruit', 'ember', 'contact', 'rescue', 'orbit', 'clash', 'ring'].includes(item.still))
+    return '/film/' + item.still + '.jpg';
+  return 'art/' + item.image;
+}
+function art(item, attributes = '') {
+  return (
+    '<img src="' +
+    imageSource(item) +
+    '" data-fallback="art/' +
+    item.image +
+    '" alt="" draggable="false" ' +
+    attributes +
+    '>'
+  );
+}
+document.addEventListener(
+  'error',
+  (event) => {
+    const img = event.target;
+    if (img instanceof HTMLImageElement && img.dataset.fallback && img.getAttribute('src') !== img.dataset.fallback)
+      img.src = img.dataset.fallback;
+  },
+  true,
+);
 const dateFmt = (d, full = false) =>
   new Intl.DateTimeFormat('en-US', {
     month: full ? 'long' : 'short',
@@ -180,16 +235,7 @@ function renderFeatures() {
   hovered = false;
   focusHold = false;
   $('#plates').innerHTML = feed.features
-    .map(
-      (s, i) =>
-        '<img class="plate" data-id="' +
-        s.id +
-        '" src="art/' +
-        s.image +
-        '" alt="" fetchpriority="' +
-        (i ? 'low' : 'high') +
-        '">',
-    )
+    .map((s, i) => art(s, 'class="plate" data-id="' + s.id + '" fetchpriority="' + (i ? 'low' : 'high') + '"'))
     .join('');
   tabs.innerHTML = feed.features
     .map(
@@ -224,22 +270,26 @@ function showSlide(idx, focus = false) {
     if (focus && i === slide) el.focus({ preventScroll: true });
   });
   spotlight.setAttribute('aria-labelledby', 'tab-' + s.id);
+  spotlight.dataset.media = s.media;
   $('#embers').classList.toggle('cool', s.id === 'return');
   const extra = {
     trailer: ['circleplay', 'Watch trailer'],
     music: ['music', 'Play theme'],
     controls: ['controls', 'Controls'],
-    film: ['file', 'Behind the film'],
+    film: ['book', 'First deployment'],
   }[s.media];
   spotlight.innerHTML =
     '<div class="feature"><div class="kicker">' +
     esc(s.tag) +
+    (s.media === 'film' ? '<time datetime="PT1M">01:00</time>' : '') +
     '</div><h1>' +
-    s.title.map(esc).join('<br>') +
-    '</h1><p>' +
+    esc(s.title[0]) +
+    '<br><span>' +
+    esc(s.title[1]) +
+    '</span></h1><p>' +
     esc(s.text) +
     '</p><div class="actions"><button class="action" id="primary">' +
-    icon(s.media === 'film' ? 'circleplay' : s.id === 'brood' ? 'target' : 'file') +
+    icon(s.media === 'film' ? 'circleplay' : s.id === 'front' ? 'target' : 'file') +
     esc(s.action) +
     '</button>' +
     (extra ? '<button class="ghost" id="extra">' + icon(extra[0]) + extra[1] + '</button>' : '') +
@@ -262,7 +312,8 @@ function showSlide(idx, focus = false) {
 }
 function syncRotation() {
   const auto = $('#auto');
-  auto.title = playing ? 'Pause carousel' : 'Resume carousel';
+  auto.title = game.steady ? 'Reduced motion is on' : playing ? 'Pause carousel' : 'Resume carousel';
+  auto.disabled = game.steady;
   auto.setAttribute('aria-label', auto.title);
   auto.innerHTML = icon(playing ? 'pause' : 'play');
   runClock();
@@ -338,10 +389,13 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     showSlide(
       e.key === 'Home' ? 0 : e.key === 'End' ? -1 : slide + (e.key === 'ArrowLeft' ? -1 : 1),
-      !!e.target.closest('#tabs'),
+      !!e.target.closest('#tabs, #spotlight'),
     );
   }
-  if (e.key === 'Escape' && view !== 'news') page('news');
+  if (e.key === 'Escape' && view !== 'news') {
+    page('news');
+    $('[data-view="news"]').focus();
+  }
 });
 // One elapsed-time clock powers the timer and slides, even on low frame rates.
 // Each interruption banks the active time, never time spent in a background tab.
@@ -387,182 +441,3 @@ for (let i = 0; i < 30; i++) {
 function applyMotion() {
   document.body.classList.toggle('steady', game.steady);
 }
-function openStory(id) {
-  const a = feed.stories.find((t) => t.id === id),
-    d = $('#story');
-  d.innerHTML =
-    modalHead('story-title', a.title) +
-    '<div class="scroll"><div class="still">' +
-    art(a) +
-    '</div><div class="article-body"><div class="kicker">' +
-    esc(a.tag) +
-    '</div><p class="lead">' +
-    esc(a.lead) +
-    '</p>' +
-    a.sections
-      .map(
-        ([h, p, img]) =>
-          '<h3>' +
-          esc(h) +
-          '</h3><p>' +
-          esc(p) +
-          '</p>' +
-          (img ? '<img loading="lazy" alt="" src="art/' + img + '">' : ''),
-      )
-      .join('') +
-    '<button class="action" id="related">' +
-    icon('file') +
-    'Related update</button></div></div>';
-  $('#related').onclick = () => {
-    d.close();
-    readNote(a.related);
-  };
-  openPanel(d);
-}
-function readNote(id) {
-  selectedNote = id;
-  page('notes');
-  $('#note').focus({ preventScroll: true });
-}
-function readKey(n) {
-  return n.id + '@' + (n.version || n.date);
-}
-function badgeCount() {
-  const unread = feed.notes.filter((n) => !seen.has(readKey(n))).length;
-  $('#allread').disabled = unread === 0;
-  $('[data-view="notes"]').classList.toggle('fresh', newsPending && unread > 0);
-}
-function renderNotes() {
-  const n = feed.notes.find((x) => x.id === selectedNote) || feed.notes[0];
-  selectedNote = n.id;
-  seen.add(readKey(n));
-  put(READ, [...seen]);
-  put(LOCAL + '.revision', feed.revision);
-  badgeCount();
-  $('#note-list').innerHTML = feed.notes
-    .map(
-      (t) =>
-        '<button data-note="' +
-        t.id +
-        '" ' +
-        (t.id === n.id ? 'aria-current="true" class="current-note"' : '') +
-        '><span class="meta">' +
-        esc(t.category) +
-        ' <time>' +
-        dateFmt(t.date) +
-        '</time></span><strong>' +
-        esc(t.title) +
-        '</strong>' +
-        (seen.has(readKey(t)) ? '' : '<span class="unread" aria-label="Unread"></span>') +
-        '</button>',
-    )
-    .join('');
-  $('#note').innerHTML =
-    '<div class="cover">' +
-    art(n) +
-    '<div><div class="kicker">' +
-    esc(n.category) +
-    ' · ' +
-    dateFmt(n.date, true) +
-    '</div><h2>' +
-    esc(n.title) +
-    '</h2></div></div><div class="article-body"><p class="lead">' +
-    esc(n.lead) +
-    '</p>' +
-    n.sections
-      .map(
-        ([h, points]) =>
-          '<h3>' + esc(h) + '</h3><ul>' + points.map((p) => '<li>' + esc(p) + '</li>').join('') + '</ul>',
-      )
-      .join('') +
-    '<button class="action" id="prior">' +
-    icon('archive') +
-    'Browse archive</button></div>';
-  $('#prior').onclick = () => page('archive');
-}
-$('#note-list').onclick = (e) => {
-  const b = e.target.closest('[data-note]');
-  if (b) readNote(b.dataset.note);
-};
-$('#allread').onclick = () => {
-  feed.notes.forEach((n) => seen.add(readKey(n)));
-  renderNotes();
-  toast('All updates marked as read');
-};
-function renderArchive() {
-  const cats = ['All', ...new Set(feed.notes.map((n) => n.category))];
-  if (!cats.includes(category)) category = 'All';
-  $('#categories').innerHTML = cats
-    .map(
-      (c) => '<button aria-pressed="' + (category === c) + '" data-category="' + esc(c) + '">' + esc(c) + '</button>',
-    )
-    .join('');
-  renderResults();
-}
-function renderResults() {
-  let q = $('#query').value.trim().toLowerCase().split(/\s+/);
-  let matches = feed.notes.filter((n) => {
-    const s = [n.title, n.category, n.date, dateFmt(n.date, true), n.lead, ...n.sections.flat(2)]
-      .join(' ')
-      .toLowerCase();
-    return (category === 'All' || category === n.category) && q.every((w) => s.includes(w));
-  });
-  matches.sort((a, b) => b.date.localeCompare(a.date));
-  if ($('#sort').value === 'asc') matches.reverse();
-  $('#resultcount').textContent = matches.length + (matches.length === 1 ? ' update' : ' updates');
-  let month = '';
-  $('#results').innerHTML =
-    matches
-      .map((n) => {
-        const key = n.date.slice(0, 7),
-          stamp =
-            month === key
-              ? ''
-              : '<h3>' +
-                new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-                  new Date(n.date),
-                ) +
-                '</h3>';
-        month = key;
-        return (
-          stamp +
-          '<button class="result" data-note="' +
-          n.id +
-          '">' +
-          art(n) +
-          '<span><span class="meta">' +
-          esc(n.category) +
-          (seen.has(readKey(n)) ? '' : '<span class="unread" aria-label="Unread"></span>') +
-          '</span><strong>' +
-          esc(n.title) +
-          '</strong><span class="excerpt">' +
-          esc(n.lead) +
-          '</span></span><time>' +
-          dateFmt(n.date) +
-          '</time>' +
-          icon('file') +
-          '</button>'
-        );
-      })
-      .join('') ||
-    '<div class="empty">No updates match these filters.<button id="clear" class="action">Clear filters</button></div>';
-}
-$('#query').oninput = renderResults;
-$('#sort').onchange = renderResults;
-$('#categories').onclick = (e) => {
-  if (e.target.dataset.category) {
-    category = e.target.dataset.category;
-    $$('#categories button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.category === category));
-    renderResults();
-  }
-};
-$('#results').onclick = (e) => {
-  const b = e.target.closest('[data-note]');
-  if (b) readNote(b.dataset.note);
-  if (e.target.id === 'clear') {
-    $('#query').value = '';
-    category = 'All';
-    renderArchive();
-    $('#query').focus();
-  }
-};

@@ -11,11 +11,15 @@ const RULES = readFileSync(new URL('_headers', import.meta.url), 'utf8')
     return { path, lines: lines.map((line) => line.trim()) };
   });
 
-/** What the rules tell a browser of how long it may keep `address`: every rule that holds for it. */
+/** What the rules tell a browser of how long it may keep `address`: every rule that holds for it, in the order of
+ *  their paths, where one that begins by taking the header off drops what those before it said. */
 const keeps = (address: string) =>
-  RULES.filter(({ path }) => (path.endsWith('*') ? address.startsWith(path.slice(0, -1)) : address === path)).flatMap(
-    ({ lines }) => lines.filter((line) => line.startsWith('Cache-Control: ')).map((line) => line.slice(15)),
-  );
+  RULES.filter(({ path }) => (path.endsWith('*') ? address.startsWith(path.slice(0, -1)) : address === path))
+    .sort((a, b) => (a.path < b.path ? -1 : 1))
+    .reduce<string[]>((said, { lines }) => {
+      const own = lines.filter((line) => line.startsWith('Cache-Control: ')).map((line) => line.slice(15));
+      return lines.includes('! Cache-Control') ? own : [...said, ...own];
+    }, []);
 
 test("a browser keeps the packs' pictures, fonts, film and sound for a day", () => {
   for (const file of [
@@ -32,5 +36,6 @@ test('what a deploy changes is asked for again each time, and so are the sprites
     ...['/launcher/', '/launcher/launcher.js', '/launcher/shell.css', '/play/', '/panel/'],
   ])
     assert.deepEqual(keeps(file), [], file);
-  assert.deepEqual(keeps('/launcher/dispatch.json'), ['no-cache']);
+  for (const file of ['/launcher/dispatch.json', '/film/planets.json'])
+    assert.deepEqual(keeps(file), ['no-cache'], file);
 });

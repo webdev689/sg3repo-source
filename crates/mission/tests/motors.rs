@@ -500,19 +500,22 @@ fn a_flamethrower_goes_out_and_a_press_is_forgotten_as_its_owner_gets_in() {
 
 #[test]
 fn a_press_still_owed_out_of_a_sprint_is_forgotten_in_the_seat() {
-    let mut rig = delivered(PANTHER);
-    let car = car(&rig);
-    (rig.run.player.x, rig.run.player.z) = (car.x - car.frame.size()[0] - 1., car.z + 3.);
-    rig.run.gun = Some(Gun::Dorset);
-    rig.run.ammo.push((Gun::Dorset, 20));
-    hold(&mut rig, Held { sprint: true, ..AHEAD }, 0.5);
-    rig.tick(FIRE);
-    let owed = state(&rig).get("soldier").and_then(|soldier| soldier.get("owed").cloned());
-    assert_eq!((owed, rig.run.rounds(Gun::Dorset)), (Some(Value::Bool(true)), Some(20)));
-    rig.command(Command::SeatGun);
-    wait(&mut rig, 1.);
-    rig.command(Command::SeatGun);
-    assert!(state(&rig).get("ride").is_none());
-    wait(&mut rig, 1.);
-    assert_eq!(rig.run.rounds(Gun::Dorset), Some(20), "a round nobody asked for");
+    for seated in [false, true] {
+        let mut rig = delivered(PANTHER);
+        let car = car(&rig);
+        (rig.run.player.x, rig.run.player.z) = (car.x - car.frame.size()[0] - 1., car.z + 3.);
+        rig.run.gun = Some(Gun::Dorset);
+        rig.run.ammo.push((Gun::Dorset, 20));
+        hold(&mut rig, Held { sprint: true, ..AHEAD }, 0.5);
+        rig.tick(FIRE);
+        assert_eq!(rig.run.rounds(Gun::Dorset), Some(20), "the gun is not up yet");
+        if seated {
+            rig.command(Command::SeatGun);
+            wait(&mut rig, 1.);
+            rig.command(Command::SeatGun);
+            assert!(state(&rig).get("ride").is_none());
+        }
+        wait(&mut rig, 1.);
+        assert_eq!(rig.run.rounds(Gun::Dorset), Some(if seated { 20 } else { 19 }), "seated: {seated}");
+    }
 }

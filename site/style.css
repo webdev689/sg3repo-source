@@ -312,7 +312,7 @@ body.menu #bar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
 }
 .brand {
   width: clamp(148px, 11.5vw, 204px);
@@ -325,11 +325,12 @@ body.menu #bar {
 .end nav {
   display: flex;
   align-items: center;
-  gap: clamp(25px, 3vw, 68px);
+  gap: clamp(19px, 2.4vw, 50px);
   height: 100%;
 }
 .bar-wrap nav a {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   height: 100%;
   position: relative;
@@ -573,7 +574,7 @@ figcaption,
   gap: 12px;
 }
 .views button {
-  width: clamp(81px, 7.4vw, 136px);
+  width: clamp(76px, 6.7vw, 128px);
   aspect-ratio: 1.84;
   position: relative;
   border: 1px solid #677181b3;
@@ -908,14 +909,246 @@ figcaption span + span {
 #development h2 + p {
   margin-top: 22px;
 }
-#about .split {
-  align-items: start;
+/* The field guide uses actual chart geometry, with terrain in place of ownership. */
+#about {
+  background: linear-gradient(145deg, #060912 42%, #0d1523);
 }
-#about h3 + p {
+#about .section-intro {
+  margin-bottom: clamp(22px, 3.2vw, 54px);
+}
+.orders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4vw;
+  counter-reset: mission;
+  margin-top: clamp(28px, 3vw, 55px);
+}
+.orders > div {
+  padding-top: 24px;
+  border-top: 1px solid #3a4656;
+}
+.orders h3::before {
+  counter-increment: mission;
+  content: counter(mission, decimal-leading-zero);
+  font:
+    400 0.85rem Mono,
+    monospace;
+  color: var(--gold);
+  margin-right: 15px;
+}
+.orders p {
   margin-top: 12px;
+  font-size: 1.04rem;
 }
-#about p + p {
-  margin-top: 1em;
+.atlas {
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  background:
+    linear-gradient(95deg, #070d176b, #0a1321d1 47%, #09101af5 71%),
+    url(art/Andromeda-1920x1080.png) center center / cover;
+  border-block: 1px solid #384557;
+  isolation: isolate;
+}
+.skyChart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #070e1a88 20%, transparent 70%);
+}
+#starChart {
+  width: 100%;
+  height: auto;
+  max-width: 645px;
+  overflow: visible;
+  touch-action: manipulation;
+}
+.plate {
+  stroke: #7da1b780;
+  fill: none;
+  stroke-width: 1.5;
+}
+.plate circle:last-child {
+  stroke-dasharray: 2 11;
+  stroke-width: 5;
+}
+.territory {
+  cursor: pointer;
+  color: #8899ad;
+  stroke: #728aa7;
+  fill: #13243b;
+  fill-opacity: 0.75;
+  transition: fill 160ms;
+}
+.territory[data-terrain='Ice'] {
+  color: #bfe7ff;
+}
+.territory[data-terrain='Ocean'] {
+  color: #60beff;
+}
+.territory[data-terrain='Desert'] {
+  color: #ffd497;
+}
+.territory[data-terrain='Home'] {
+  color: #ffbd64;
+}
+.territory[data-terrain='Volcanic'] {
+  color: #ff7962;
+}
+.territory[data-terrain='Forest'] {
+  color: #79e4ac;
+}
+.territory[data-terrain='Storm'] {
+  color: #b9a2ff;
+}
+.territory[data-terrain='Crystal'] {
+  color: #f87fb9;
+}
+.territory .orb {
+  fill: currentColor;
+  fill-opacity: 1;
+  stroke: #e2f3ff;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 8px currentColor);
+}
+.territory .target {
+  fill: transparent;
+  stroke: none;
+}
+.territory:hover {
+  fill: #3c5468;
+}
+.territory.chosen {
+  fill: #a66a24;
+  stroke: var(--gold2);
+  stroke-width: 3;
+}
+.territory.chosen .target {
+  stroke: var(--gold2);
+  stroke-width: 3;
+  stroke-dasharray: 32 7;
+}
+.targetName {
+  pointer-events: none;
+}
+.targetName text {
+  fill: var(--paper);
+  font:
+    700 35px Space,
+    sans-serif;
+  paint-order: stroke;
+  stroke: #08111e;
+  stroke-width: 9;
+}
+.almanac {
+  align-self: center;
+  min-height: 480px;
+  padding: clamp(30px, 3vw, 57px) 12% 38px 6%;
+}
+.planetNav {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  gap: 5px;
+  margin: 10px 0 24px;
+}
+.planetNav button,
+.planetNav select {
+  background: #111f30;
+  border: 1px solid #3c5166;
+  color: var(--paper);
+  font:
+    700 1.38rem Space,
+    sans-serif;
+  min-height: 52px;
+  border-radius: 0;
+  cursor: pointer;
+}
+.planetNav button {
+  font:
+    1.8rem/1 Arial,
+    sans-serif;
+  color: var(--gold);
+}
+.planetNav select {
+  padding-inline: 14px;
+  min-width: 0;
+  width: 100%;
+}
+.planetNav :is(button, select):hover {
+  border-color: var(--gold);
+}
+#planetData .micro {
+  color: var(--gold);
+}
+#planetData h3 {
+  margin: 6px 0 12px;
+}
+#planetData p {
+  font-size: 1.02rem;
+}
+#planetData strong {
+  display: block;
+  font:
+    700 1rem/1.4 Space,
+    sans-serif;
+  color: #89e7d9;
+  margin: 12px 0 18px;
+}
+#planetData dl {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  align-items: center;
+  font:
+    0.92rem/1.4 Mono,
+    monospace;
+  gap: 0;
+}
+#planetData :is(dd, dt) {
+  padding: 6px 0;
+  border-top: 1px solid #2c3c50;
+}
+#planetData dd {
+  color: var(--ice);
+  text-align: right;
+}
+@media (max-width: 980px) {
+  .atlas {
+    grid-template-columns: 1fr 1fr;
+  }
+  .almanac {
+    padding-inline: 3% 8%;
+  }
+  #planetData dl {
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 750px) {
+  .atlas {
+    grid-template-columns: 1fr;
+    background:
+      linear-gradient(180deg, #070d1744, #0a1321d1 37%, #09101afa 53%),
+      url(art/Andromeda-1920x1080.png) top center / auto 55% no-repeat;
+  }
+  .almanac {
+    padding: 0 6% 26px;
+    min-height: 450px;
+  }
+  .skyChart {
+    max-width: 440px;
+    margin-inline: auto;
+  }
+  .orders {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .orders > div {
+    padding-top: 20px;
+  }
+  .orders p {
+    font-size: 1rem;
+  }
+  .targetName text {
+    font-size: 42px;
+  }
 }
 .field .kicker {
   color: #ff896e;
@@ -1549,14 +1782,15 @@ input[type='range'] {
 }
 
 /* Smaller displays */
-@media (max-width: 1160px) {
+@media (max-width: 1260px) {
   .bar-wrap {
-    gap: 16px;
-    padding-inline: 3.3vw;
+    gap: 14px;
+    padding-inline: 2.5vw;
   }
   .bar-wrap nav {
-    gap: 23px;
-    letter-spacing: 0.055em;
+    gap: clamp(14px, 1.7vw, 22px);
+    letter-spacing: 0.045em;
+    font-size: clamp(0.8rem, 1.2vw, 0.875rem);
   }
   .tools {
     gap: 12px;
@@ -1565,8 +1799,10 @@ input[type='range'] {
     width: 138px;
   }
   .pressBtn {
-    padding: 0 14px;
+    padding: 0 12px;
   }
+}
+@media (max-width: 1160px) {
   .actions .btn {
     padding: 0 21px;
   }
@@ -1664,6 +1900,7 @@ input[type='range'] {
   }
   #nav a {
     height: 60px;
+    min-height: 48px;
     border-bottom: 1px solid var(--line);
     font-size: 1rem;
   }
@@ -1992,7 +2229,7 @@ input[type='range'] {
     width: 37px;
   }
   .hero {
-    min-height: 720px;
+    min-height: 645px;
     max-height: 990px;
     height: 100svh;
   }
@@ -2056,7 +2293,7 @@ input[type='range'] {
     gap: 10px;
   }
   .views button {
-    width: clamp(60px, 17.6vw, 92px);
+    width: clamp(45px, 15vw, 78px);
     aspect-ratio: 1.82;
     min-height: 40px;
   }
@@ -2350,8 +2587,8 @@ input[type='range'] {
 }
 @media (max-height: 560px) and (orientation: landscape) {
   .hero {
-    height: 610px;
-    min-height: 610px;
+    min-height: 435px;
+    height: max(435px, 100svh);
   }
   .hero .scenes {
     top: 0;
@@ -2664,7 +2901,7 @@ input[type='range'] {
     grid-template-columns: 1fr;
   }
 }
-/* Bring Them Home */
+/* Trailer and chapters */
 .length {
   font:
     400 0.875rem/1 Mono,
@@ -2822,7 +3059,7 @@ input[type='range'] {
 }
 #viewer.cinema {
   max-width: 96vw;
-  width: min(94vw, 1490px, calc(185dvh - 345px));
+  width: min(94vw, 1490px, max(540px, calc((90dvh - 200px) * 16 / 9)));
   background: #080c16;
   border: 1px solid #e6c89d55;
 }
@@ -2830,7 +3067,7 @@ input[type='range'] {
   background: #02040afa;
 }
 .cinema #screen video {
-  aspect-ratio: 16/7;
+  aspect-ratio: 16/9;
   max-height: none;
   object-fit: contain;
   width: 100%;
@@ -2862,7 +3099,7 @@ input[type='range'] {
 }
 #sceneTrack {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 3px;
 }
 #sceneTrack button {
@@ -2965,7 +3202,7 @@ input[type='range'] {
   }
   #sceneTrack {
     gap: 2px;
-    grid-template-columns: 0.7fr 1.15fr 1fr 1.42fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   #sceneTrack button {
     font-size: 0.75rem;
@@ -2989,7 +3226,7 @@ input[type='range'] {
 }
 @media (max-height: 560px) and (orientation: landscape) {
   #viewer.cinema {
-    width: min(100vw, calc((100dvh - 49px) * 16 / 7));
+    width: min(100vw, calc((100dvh - 49px) * 16 / 9));
     max-width: 100vw;
     max-height: 100dvh;
     border: 0;
@@ -3008,5 +3245,192 @@ input[type='range'] {
   }
   .cinema .viewerTop .kicker:before {
     display: none;
+  }
+}
+
+/* The companion surfaces share the game's ivory, amber and teal. */
+.lead .kicker {
+  margin: 0 0 17px 0.2vw;
+  color: var(--gold2);
+  text-shadow: 0 1px 5px #01040c;
+}
+.lead .kicker:before {
+  background-color: transparent;
+}
+.hero .actions .ghost {
+  --rim: #84bbb3;
+  --fill: #091417;
+  color: #b1f3e8;
+}
+.hero .actions .ghost:hover,
+.hero .actions .ghost:focus-visible {
+  --rim: #a2fff0;
+  --fill: #112526;
+}
+.hero .actions .primary {
+  box-shadow: 0 8px 30px #070c17;
+}
+#sceneTrack button small {
+  display: block;
+  margin-bottom: 5px;
+  color: #9aabbe;
+  letter-spacing: 0.02em;
+}
+#sceneTrack button[aria-current] small {
+  color: var(--gold);
+}
+#sceneTrack button {
+  padding-block: 10px;
+  font-size: 0.8rem;
+}
+.footageNote {
+  font-size: 0.72rem;
+  color: #a8b5c9;
+}
+#flickerImage {
+  max-width: 95%;
+}
+#development .actions {
+  flex-wrap: wrap;
+}
+#development .actions .btn {
+  padding-inline: 20px;
+}
+#download h2 + p {
+  margin-top: 20px;
+}
+#species {
+  gap: 0 clamp(10px, 1.3vw, 28px);
+}
+@media (max-width: 980px) {
+  #species button {
+    letter-spacing: 0.01em;
+    font-size: 0.8rem;
+  }
+  .lead .kicker {
+    font-size: 0.8rem;
+  }
+  #sceneTrack button {
+    font-size: 0.74rem;
+    letter-spacing: 0.01em;
+  }
+}
+@media (max-width: 700px) {
+  .lead .kicker {
+    justify-content: center;
+    font-size: 0.75rem;
+    letter-spacing: 0.11em;
+    margin: 0 0 7px;
+  }
+  .lead .kicker:before {
+    display: none;
+  }
+  .hero .lead {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .hero .lead h1 {
+    order: -1;
+    margin-bottom: 7px;
+  }
+  .hero .lead p {
+    margin-top: 0;
+    line-height: 1.4;
+  }
+  .hero .actions {
+    width: 100%;
+  }
+  #sceneTrack button {
+    min-height: 48px;
+    padding-block: 7px;
+  }
+  #sceneTrack button small {
+    margin-bottom: 3px;
+  }
+  #development .actions .btn {
+    padding-inline: 10px;
+  }
+  .views {
+    gap: 7px;
+  }
+  .footageNote {
+    font-size: 0.67rem;
+    letter-spacing: 0.02em;
+  }
+}
+@media (max-width: 410px) {
+  #species {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .hero .actions .btn {
+    font-size: 0.77rem;
+    padding-inline: 6px;
+  }
+  .hero .actions .btn svg {
+    display: none;
+  }
+  #planetData dl {
+    font-size: 0.78rem;
+  }
+  #development .actions .btn {
+    flex: 1 0 100%;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .hero-inner {
+    padding-top: 8px;
+  }
+  .hero .lead {
+    width: min(52vw, 405px);
+    align-items: start;
+  }
+  .hero .lead h1 {
+    width: min(100%, 340px, 83svh);
+    margin: 0 0 8px;
+  }
+  .hero .lead .kicker {
+    margin-bottom: 8px;
+    font-size: 0.75rem;
+  }
+  .hero .lead p {
+    margin-top: 8px;
+    line-height: 1.35;
+  }
+  .hero .actions {
+    margin-top: 15px;
+  }
+  .hero .actions .btn {
+    min-height: 43px;
+  }
+  .hero-floor {
+    bottom: 9px;
+  }
+  .hero .views button {
+    width: 55px;
+    min-height: 36px;
+  }
+  .hero .tune {
+    gap: 9px;
+  }
+  .hero .tune .micro {
+    display: none;
+  }
+}
+
+@media (max-height: 355px) and (orientation: landscape) {
+  .hero {
+    min-height: 390px;
+    height: 390px;
+  }
+  .hero .lead .kicker {
+    display: none;
+  }
+  .hero .actions {
+    margin-top: 8px;
+  }
+  .hero .lead p {
+    margin-top: 0;
   }
 }

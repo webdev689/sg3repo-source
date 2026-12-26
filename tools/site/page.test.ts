@@ -48,7 +48,7 @@ function openPage() {
   const part = (selector: string) => one.get(selector) ?? one.set(selector, new Part()).get(selector)!;
   const links = NAMES.map((name) => Object.assign(new Part(), { hash: `#${name}` }));
   const scenes = part('.scenes');
-  const views = ['First.png', 'Second.png'].map((scene) => {
+  const views = ['First', 'Second'].map((scene) => {
     const button = new Part();
     button.dataset['scene'] = scene;
     part('.views').append(button);

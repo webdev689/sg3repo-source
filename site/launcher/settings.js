@@ -3,17 +3,46 @@ const settings = $('#settings');
 const pages = {
   game: ['sliders', 'Game'],
   launcher: ['gear', 'Launcher'],
-  controls: ['controls', 'Controls'],
+  controls: ['controls', 'Bindings'],
   system: ['screen', 'System'],
 };
-const gameFields = [
-  ['volume', 'Master volume', 'Also sets the trailer volume.', 0, 100, 1],
-  ['sens', 'Mouse speed', 'Adjust how far you turn when you move the mouse.', 25, 200, 5],
-  ['assist', 'Aim assistance', 'Help keep your aim on a target.'],
-  ['story', 'Reduced damage', 'Take less damage during the mission.'],
-  ['steady', 'Reduced motion', 'Reduce camera motion and stop automatic story changes.'],
-  ['saver', 'Battery saver', 'Limit the game to 30 frames per second on touch screens.'],
-];
+// Keep the order, ranges and labels of the in-game settings in menuPauseText.ts.
+const gameGroups = {
+  Audio: [
+    ['volume', 'Master volume', 'All game audio and the trailer. Press U in the game to mute.', 0, 100, 1],
+    ['music', 'Music', 'Mission score, arrival and Sol Court.', 0, 100, 1],
+    ['effects', 'Sound effects', 'Weapons, movement and impacts.', 0, 100, 1],
+    ['speech', 'Speech', 'Radio calls and conversations.', 0, 100, 1],
+    ['ambience', 'Ambience', 'Background sound in mission areas.', 0, 100, 1],
+  ],
+  Controls: [
+    ['sens', 'Look sensitivity', 'Mouse and touch camera speed.', 25, 200, 5],
+    ['adsSens', 'Aim sensitivity', 'Camera speed while aiming down sights.', 25, 200, 5],
+    ['padSens', 'Controller sensitivity', 'Turn speed on the right stick.', 25, 200, 5],
+    ['invertY', 'Invert vertical look', 'Reverse the camera’s up and down movement.'],
+  ],
+  Gameplay: [
+    ['assist', 'Aim assistance', 'Make it easier to hit a target near the reticle.'],
+    ['story', 'Reduced damage', 'Take less damage from enemy attacks.'],
+    ['hitMarkers', 'Hit markers', 'Show confirmation around the reticle.'],
+    ['damageNumbers', 'Damage numbers', 'Show damage dealt to enemies.'],
+  ],
+  Display: [
+    [
+      'saver',
+      matchMedia('(any-pointer:coarse)').matches ? 'Battery saver' : 'Frame limit',
+      'Limit the game to 30 frames per second.',
+    ],
+    ['blood', 'Blood effects', 'Show combat wounds, lost limbs, spray and blood trails.'],
+    ['damageFlash', 'Damage flash', 'Adjust the red flash when hit. Low health warnings stay visible.', 0, 100, 5],
+    ['shake', 'Camera shake', 'Firing and impact shake when reduced motion is off.', 0, 100, 5],
+  ],
+  Accessibility: [
+    ['steady', 'Reduced motion', 'Limit camera motion and flashes. Pause the carousel.'],
+    ['largeCaptions', 'Large captions', 'Enlarge radio dialogue and mission messages.'],
+  ],
+};
+let gameGroup = 'Audio';
 const launcherFields = [
   ['music', 'Soundtrack volume', 'Adjust the music in the launcher.', 0, 100, 1],
   ['fx', 'Menu sounds', 'Play a soft click when you choose a control.'],
@@ -24,29 +53,47 @@ const launcherFields = [
 const controls = [
   ['Move / Sprint', 'WASD / Shift', 'Left stick / L3', 'Drag left / farther'],
   ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
+  ['Pause / Resume', 'P / Esc', 'Start', 'Pause / Resume'],
+  ['Mute / Unmute', 'U', 'Settings', 'Settings'],
+  ['In the field'],
   ['Jump / Climb', 'Space', 'LB', 'Jump / Climb'],
   ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
   ['Boost pack', 'Space in air', 'LB in air', 'Boost in air'],
   ['Interact', 'E', 'A', 'Use'],
-  ['Use Medpatch', 'F', 'D-pad left', 'Utility'],
+  ['Use utility', 'F', 'D-pad left', 'Utility'],
   ['Codex', 'M', 'View', 'Codex'],
+  ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
+  ['Zoom map', 'E / Enter', 'A', 'Tap map'],
   ['Frag grenade', 'G', 'RB', 'Throw'],
   ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
   ['Throw armed beacon', 'Q', 'D-pad up', 'Cast'],
-  ['Fire / Aim', 'Click / RMB', 'RT / LT', 'Fire / Aim'],
+  ['Aim mission call', 'Keep holding the number', 'Keep holding the button', 'Slide'],
+  ['Throw / Put away', 'Let go / Right-click', 'Let go / LT', 'Let go / Menu'],
+  ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
   ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],
   ['Draw / Sheathe blade', 'Z', 'Hold B', 'Draw blade / Sheathe'],
   ['Reload', 'R', 'X', 'R'],
   ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
-  ['Repair Tool in hand / Put away', 'F', 'D-pad left', 'Utility'],
-  ['Repair a vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
-  ['Pause / Resume', 'P / Esc', 'Start', 'II / Resume'],
+  ['Repair vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
+  ['Squad'],
+  ['Order the squad', 'Hold T + number', 'Hold ↓ + face button', 'Squad / order'],
+  ['Revive a squadmate', 'Hold E', 'Hold A', 'Hold USE'],
+  ['Carry / Set down', 'E', 'A', 'Use'],
+  ['Starfarer', 'I', 'Start', 'Pause'],
+  ['Sol Court'],
+  ['Interact', 'E / Enter', 'A', 'Tap'],
+  ['Back', 'Q / Backspace', 'B', 'Back'],
+  ['City directory', 'Tab', 'View', 'Tap location'],
+  ['Board vessel', 'Hold N', 'Hold Y', 'Hold Vessel'],
+  ['Vessel'],
+  ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
+  ['Sol Court at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
 ];
 let draftGame,
   draftLocal,
   settingsPage,
   device = matchMedia('(pointer:coarse)').matches ? 3 : 1;
-const readout = (key, value) => (key === 'sens' ? (value / 100).toFixed(2) + '×' : value + '%');
+const readout = (key, value) => (sensitivity(key) ? (value / 100).toFixed(2) + '×' : value + '%');
 function settingRow([k, name, desc, min, max, step]) {
   const v = (settingsPage === 'game' ? draftGame : draftLocal)[k];
   let widget;
@@ -104,14 +151,19 @@ function setValues() {
   $$('.setting input,.setting select', settings).forEach((input) => {
     const k = input.id.slice(4);
     input.setAttribute('aria-describedby', 'help-' + k);
-    if (input.type === 'range') fillRange(input);
+    const updateRange = () => {
+      const display = readout(k, +input.value);
+      fillRange(input);
+      input.nextElementSibling.textContent = display;
+      input.setAttribute('aria-valuetext', display);
+    };
+    if (input.type === 'range') updateRange();
     input.oninput = () => {
       let obj = settingsPage === 'game' ? draftGame : draftLocal;
       obj[k] = input.type === 'checkbox' ? input.checked : input.type === 'range' ? input.value / 100 : +input.value;
       if (input.type === 'range') {
-        fillRange(input);
-        input.nextElementSibling.textContent = readout(k, +input.value);
-        if (k === 'music') audio.volume = obj[k];
+        updateRange();
+        if (k === 'music' && settingsPage === 'launcher') audio.volume = obj[k];
       }
       if (k === 'rotate') $('#opt-seconds').disabled = !obj.rotate || draftGame.steady;
       if (k === 'fx' && obj.fx) clickFx();
@@ -133,8 +185,14 @@ function controlsView() {
     '</div><table><thead><tr><th>Action</th><th>' +
     labels[device] +
     '</th></tr></thead><tbody>' +
-    controls.map((row) => '<tr><td>' + row[0] + '</td><td>' + row[device] + '</td></tr>').join('') +
-    '</tbody></table><p class="hint">Choose Title on the commander screen, then press B for the throw drill or V for the vault encounter.</p>';
+    controls
+      .map((row) =>
+        row.length === 1
+          ? '<tr><th colspan="2">' + row[0] + '</th></tr>'
+          : '<tr><td>' + row[0] + '</td><td>' + row[device] + '</td></tr>',
+      )
+      .join('') +
+    '</tbody></table><p class="hint">Available controls depend on your location and equipment. Open Settings in the game for the current list.</p>';
   $$('[data-device]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -144,8 +202,8 @@ function controlsView() {
       }),
   );
 }
-function systemView() {
-  const rows = [
+function systemRows() {
+  return [
     ['Connection', navigator.onLine ? 'Online' : 'Offline'],
     ['WebGPU', gpuReport[gpuState]],
     ['Screen', window.screen.width + ' × ' + window.screen.height],
@@ -153,28 +211,29 @@ function systemView() {
     ['News revision', feed.revision],
     ['Last check', failedCheck ? 'Saved copy' : verifiedAt ? new Date(verifiedAt).toLocaleTimeString() : 'Not checked'],
   ];
+}
+function updateSystem() {
+  if (!settings.open || settingsPage !== 'system') return;
+  const rows = systemRows();
+  $$('#setbody dd').forEach((item, i) => (item.textContent = rows[i][1]));
+  $('#recheck').disabled = gpuState === 'checking';
+  $('#check-now').disabled = syncing;
+}
+window.addEventListener('resize', updateSystem);
+document.addEventListener('launcher-status', updateSystem);
+function systemView() {
   $('#setbody').innerHTML =
     '<h3>System check</h3><dl>' +
-    rows
-      .map(
-        ([k, v]) =>
-          '<div><dt>' + k + '</dt><dd' + (k === 'WebGPU' ? ' id="gpu-report"' : '') + '>' + esc(v) + '</dd></div>',
-      )
+    systemRows()
+      .map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>')
       .join('') +
     '</dl><p class="hint">Stargrim needs an internet connection and WebGPU. On a phone or tablet, turn the screen sideways to play.</p><div class="system-actions"><button id="recheck" class="action">Check graphics</button><button id="check-now" class="minor">' +
     icon('refresh') +
     'Check for updates</button></div>';
   $('#recheck').disabled = gpuState === 'checking';
-  $('#recheck').onclick = () => {
-    $('#recheck').disabled = true;
-    checkGraphics();
-  };
-  $('#check-now').onclick = async () => {
-    if (syncing) return;
-    $('#check-now').disabled = true;
-    await refresh(true);
-    if (settings.open && settingsPage === 'system') systemView();
-  };
+  $('#recheck').onclick = checkGraphics;
+  $('#check-now').disabled = syncing;
+  $('#check-now').onclick = () => refresh(true);
 }
 function changeSettings(page) {
   settingsPage = page;
@@ -185,22 +244,40 @@ function changeSettings(page) {
   $('#reset').hidden = !['game', 'launcher'].includes(page);
   if (page === 'controls') return controlsView();
   if (page === 'system') return systemView();
-  content.innerHTML =
-    '<h3>' +
-    (gameTab ? 'Pregame options' : 'Launcher preferences') +
-    '</h3>' +
-    (gameTab
-      ? '<p class="hint">' +
-        (sameHost
-          ? 'Stargrim uses these settings the next time you start the game here.'
-          : 'This preview saves options here. The live game has separate browser storage. Use Pause, then Settings there to match these values.') +
-        '</p>'
-      : '') +
-    (gameTab ? gameFields : launcherFields).map(settingRow).join('');
+  if (gameTab) {
+    content.innerHTML =
+      '<div class="devices" role="group" aria-label="Game settings">' +
+      Object.keys(gameGroups)
+        .map(
+          (label) =>
+            '<button data-group="' + label + '" aria-pressed="' + (gameGroup === label) + '">' + label + '</button>',
+        )
+        .join('') +
+      '</div><div id="game-options"></div><p class="hint">' +
+      (sameHost
+        ? 'The game uses these settings the next time you start it here.'
+        : 'This preview saves settings locally. The live game uses separate storage.') +
+      '</p>';
+    const displayGroup = (label) => {
+      gameGroup = label;
+      content.scrollTop = 0;
+      $$('[data-group]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.group === label));
+      $('#game-options').innerHTML = gameGroups[gameGroup].map(settingRow).join('');
+      setValues();
+    };
+    $$('[data-group]').forEach((b) => (b.onclick = () => displayGroup(b.dataset.group)));
+    displayGroup(gameGroup);
+    $('[data-group][aria-pressed=true]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return;
+  }
+  content.innerHTML = '<h3>Launcher preferences</h3>' + launcherFields.map(settingRow).join('');
   setValues();
 }
 function openSettings(page = 'game') {
-  game = readGame();
+  if (!temporary) {
+    game = readGame();
+    local = readLocal();
+  }
   draftGame = { ...game };
   draftLocal = { ...local };
   settings.innerHTML =
@@ -226,12 +303,24 @@ function openSettings(page = 'game') {
   changeSettings(page);
   openPanel(settings);
 }
+// A game tab may have changed other controls while this dialog was open.
+function mergedPreferences(saved, original, draft) {
+  for (const key of Object.keys(draft)) if (draft[key] !== original[key]) saved[key] = draft[key];
+  return saved;
+}
+let temporary = false;
 function saveSettings() {
-  const resetRotation = local.rotate !== draftLocal.rotate || game.steady !== draftGame.steady;
-  const storedGame = put(PREFS, { ...get(PREFS, {}), ...draftGame }),
-    storedLocal = put(LOCAL, draftLocal);
-  game = { ...draftGame };
-  local = { ...draftLocal };
+  const current = temporary ? game : readGame();
+  const next = mergedPreferences({ ...current }, game, draftGame);
+  const nextLocal = mergedPreferences(temporary ? { ...local } : readLocal(), local, draftLocal);
+  const saved = { ...get(PREFS, {}), ...next };
+  if (!next.volume && current.volume) saved.restoreVolume = current.volume;
+  const resetRotation = local.rotate !== nextLocal.rotate || game.steady !== next.steady;
+  const storedGame = put(PREFS, saved),
+    storedLocal = put(LOCAL, nextLocal);
+  temporary = !storedGame || !storedLocal;
+  game = next;
+  local = nextLocal;
   audio.volume = local.music;
   if (resetRotation) playing = local.rotate && !game.steady;
   applyMotion();
@@ -251,14 +340,16 @@ window.addEventListener('storage', (e) => {
   if (e.key === PREFS) {
     game = readGame();
     applyMotion();
-    if (game.steady) {
-      playing = false;
+    if (game.steady || local.rotate) {
+      playing = !game.steady && local.rotate;
       syncRotation();
     }
   }
   if (e.key === LOCAL) {
     local = readLocal();
     audio.volume = local.music;
+    playing = !game.steady && local.rotate;
+    syncRotation();
   }
 });
 let engine;

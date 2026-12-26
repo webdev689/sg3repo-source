@@ -8,7 +8,7 @@
   Cache-Control: public, max-age=31536000, immutable
 # The website's and the launcher's pictures, fonts, film and sound change only with a pack of ChatGPT's, so a browser
 # keeps them a day before it asks again. The sprites stay out: the page cuts them by `sprites/anim.json`, and an old
-# sheet beside a new table would draw broken figures.
+# sheet beside a new table would draw broken figures. So does the atlas, which each deploy builds for its own page.
 /art/*
   Cache-Control: public, max-age=86400
 /images/*
@@ -17,6 +17,9 @@
   Cache-Control: public, max-age=86400
 /film/*
   Cache-Control: public, max-age=86400
+/film/planets.json
+  ! Cache-Control
+  Cache-Control: no-cache
 /sound/*
   Cache-Control: public, max-age=86400
 /launcher/art/*
