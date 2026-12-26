@@ -2,7 +2,8 @@
 // once a mission of theirs has moved it. The map and the briefing go by this and never by a guess: until it is heard,
 // or for a page that plays alone, there is no war to show.
 import type { Clock } from '../../../shared/rooms/clock.ts';
-import { hasGround, REGIONS } from '../../../shared/war/galaxy.ts';
+import { COUNCIL_HOURS } from '../../../shared/war/council.ts';
+import { groundReport } from './warReport.ts';
 import type { War } from '../../../shared/war/war.ts';
 import type { AccountLink } from './accounts.ts';
 import { fleetReply } from './fleetReply.ts';
@@ -23,40 +24,13 @@ export interface CouncilActions {
 /** The accounts' answer as a war, or null for what is none: a page older or newer than they are shows no war rather
  *  than half of one. */
 export function warOf(body: Readonly<Record<string, unknown>>): Reported | null {
-  const { hour, held, fronts, rests, news, vigor } = body as Partial<Record<keyof War, unknown>>;
-  if (
-    typeof hour !== 'number' ||
-    !Number.isSafeInteger(hour) ||
-    typeof held !== 'string' ||
-    held.length !== REGIONS.length
-  )
-    return null;
-  if (
-    !Array.isArray(fronts) ||
-    !Array.isArray(news) ||
-    !rests ||
-    typeof rests !== 'object' ||
-    typeof vigor !== 'number'
-  )
-    return null;
-  const known = (fronts as { region?: unknown; bar?: unknown }[]).every(
-    (front) => front && typeof front.region === 'string' && hasGround(front.region) && typeof front.bar === 'number',
-  );
-  if (!known) return null;
-  const { recent, struck, axis } = body;
+  const ground = groundReport(body);
+  if (!ground) return null;
   return {
-    hour,
-    held,
-    fronts,
-    rests,
-    news,
-    vigor,
-    recent,
-    struck,
-    axis,
-    ...fleetReply(body, hour, fronts as War['fronts']),
-    ...councilReply(body, hour),
-  } as Reported;
+    ...ground,
+    ...fleetReply(body, ground.hour, ground.fronts),
+    ...councilReply(body, ground.hour),
+  };
 }
 
 export class WarLink implements CouncilActions {
@@ -65,6 +39,7 @@ export class WarLink implements CouncilActions {
   private readonly accounts: Accounts;
   private readonly slot: () => number;
   private revision: number | undefined;
+  private version: number | undefined;
   private request = 0;
   private uncertain: { opened: number; region: string } | null = null;
   busy = false;
@@ -87,6 +62,7 @@ export class WarLink implements CouncilActions {
       this.revision = this.accounts.revision;
       this.request++;
       this.last = null;
+      this.version = undefined;
       this.busy = false;
       this.uncertain = null;
       delete this.error;
@@ -113,7 +89,22 @@ export class WarLink implements CouncilActions {
     this.askedAt = -Infinity;
   }
 
-  private hear(heard: Reported, now: unknown): void {
+  /** Request order alone cannot detect an older campaign snapshot. A newer mission may already have
+   * settled this front. A ballot that has counted is final for its round, including during a rollout. */
+  private hear(heard: Reported, body: Readonly<Record<string, unknown>>): boolean {
+    const { now, version } = body;
+    const prior = this.last?.ballot;
+    if (this.last && heard.hour < this.last.hour) return false;
+    if (
+      prior?.counted &&
+      heard.councils?.[prior.faction].opened === prior.opened &&
+      (!heard.ballot?.counted || prior.region !== heard.ballot.region || prior.faction !== heard.ballot.faction)
+    )
+      return false;
+    if (typeof version === 'number' && Number.isSafeInteger(version) && version >= 0) {
+      if (this.version !== undefined && version < this.version) return false;
+      this.version = version;
+    } else if (this.version !== undefined && heard.hour === this.last?.hour) return false;
     const attempt = this.uncertain;
     if (
       attempt &&
@@ -124,16 +115,22 @@ export class WarLink implements CouncilActions {
       delete this.error;
       this.uncertain = null;
     }
-    this.last = heard;
+    // A rolling upgrade can briefly omit councils. Keep a confirmed seal through the UTC round
+    // while still accepting fresher ground orders. A new account or a new day clears it.
+    this.last =
+      prior?.counted && !heard.councils && heard.hour < prior.opened + COUNCIL_HOURS
+        ? { ...heard, ballot: prior }
+        : heard;
     if (typeof now === 'number' && Math.floor(now / 3_600_000) === heard.hour) {
       const shift = (now - this.today()) / 3_600_000;
       this.agree = [shift, shift];
-      return;
+      return true;
     }
     const least = heard.hour - this.today() / 3_600_000,
       both = [Math.max(least, this.agree[0]), Math.min(least + 1, this.agree[1])] as const;
     // None agrees with them all once the clock has been set, or an answer has come late: the newest is right.
     this.agree = both[0] <= both[1] ? both : [least, least + 1];
+    return true;
   }
 
   /** No optimistic vote or automatic retry. A lost acknowledgement is reconciled by reading our own ballot. */
@@ -165,9 +162,9 @@ export class WarLink implements CouncilActions {
           typeof answer !== 'string' &&
           heard &&
           heard.ballot?.opened === opened &&
-          heard.ballot.region === region
+          heard.ballot.region === region &&
+          this.hear(heard, answer)
         ) {
-          this.hear(heard, answer['now']);
           return;
         }
         this.uncertain = { opened, region };
@@ -188,7 +185,7 @@ export class WarLink implements CouncilActions {
         if (!body || this.revision !== this.accounts.revision || request !== this.request || this.askedAt !== now)
           return;
         const heard = warOf(body);
-        if (heard) this.hear(heard, body['now']);
+        if (heard) this.hear(heard, body);
       },
       // One that fails is asked again in a minute, and the map stays as it was.
       () => undefined,

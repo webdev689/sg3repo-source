@@ -183,9 +183,12 @@ function openBriefing(
     draw(everyone(menu, aboard, mine(), spots()), aboard?.crew ?? []);
   }
   function plan() {
-    const many = everyone(menu, aboard, mine(), spots()).filter(Boolean).length;
+    const padsHere = spots(),
+      readyCrew = everyone(menu, aboard, mine(), padsHere),
+      many = readyCrew.filter(Boolean).length,
+      aiCrew = readyCrew.filter((soldier, i) => soldier && padsHere[i]!.nth > 0).length;
     const landing = ready && map && drop ? landingRead(map, drop) : undefined;
-    fill(get('#brPlan'), planPanel(kind, level, landing, many, war?.perks));
+    fill(get('#brPlan'), planPanel(kind, level, landing, many, war?.perks, aiCrew));
   }
   let rested: ReturnType<typeof setTimeout> | undefined;
   /** Reads the crew as it is now, and again as the next of it is back on duty. Whoever stood on the pads stands there,

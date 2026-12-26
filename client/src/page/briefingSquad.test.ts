@@ -291,3 +291,20 @@ test('a squad change replaces every support icon with the exact badge shown at t
     assert.deepEqual(pen.strokes, station.strokes, id);
   }
 });
+
+test('the Conquest briefing shows army aid even alone, including the extra Spore charge', () => {
+  assert.match(planPanel('conquest', 1, undefined, 1), /4 .*army/i);
+  assert.match(planPanel('conquest', 4, undefined, 1, ['spore']), /4 .*army/i);
+  assert.match(planPanel('conquest', 2, undefined, 4), /4 shared/);
+});
+
+test('the briefing explains how to help an AI casualty only when those soldiers deploy', () => {
+  const allPlayers = planPanel('conquest', 2, undefined, 4, [], 0);
+  assert.match(allPlayers, /same pool/);
+  assert.doesNotMatch(allPlayers, /AI soldier|with Revive/);
+  const pair = planPanel('conquest', 2, undefined, 2, [], 1);
+  assert.match(pair, /direct aid/);
+  assert.doesNotMatch(pair, /with Revive/);
+  assert.match(planPanel('conquest', 2, undefined, 4, [], 2), /with Revive/);
+  assert.doesNotMatch(planPanel('open', 2, undefined, 4, [], 3), /Army medics/);
+});

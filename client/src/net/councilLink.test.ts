@@ -186,3 +186,31 @@ test('the service clock preserves the last minutes of a round on a fast device',
   await again();
   assert.ok(Math.abs((opened + 24 - link.hour) * 60 - 5) < 0.0001);
 });
+
+test('a stale poll cannot undo a sealed vote and the next account can start at a different version', async () => {
+  let answer: Record<string, unknown> = { ...report, version: 7, ballot: { ...ballot, counted: true } };
+  const service = { revision: 0, war: () => Promise.resolve(answer) };
+  const link = new WarLink(service, clock, today);
+  const read = async () => {
+    link.stale();
+    link.frame(true);
+    await again();
+    return link.war;
+  };
+  const sealed = await read();
+  answer = { ...report, version: 6, ballot };
+  assert.equal(await read(), sealed);
+  answer = { ...report, version: 7 };
+  assert.equal(await read(), sealed);
+  answer = { ...report, councils: undefined, version: 8, fronts: [] };
+  const partial = await read();
+  assert.equal(partial?.fronts.length, 0);
+  assert.equal(partial?.ballot?.counted, true);
+  answer = { ...report, version: 8, ballot };
+  assert.equal(await read(), partial);
+  answer = { ...report, councils: undefined, hour: opened + 24, version: 9, fronts: [] };
+  assert.equal((await read())?.ballot, undefined);
+  service.revision++;
+  answer = { ...report, version: 2, ballot };
+  assert.equal((await read())?.ballot?.counted, false);
+});
