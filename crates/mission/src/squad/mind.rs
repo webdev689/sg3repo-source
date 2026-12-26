@@ -107,13 +107,15 @@ impl Mind {
             Some(age) => out.number("mending", age),
             None => out.null("mending"),
         }
-        match self.target {
-            Some(id) => out.whole("target", id),
-            None => out.null("target"),
-        }
-        out.number("steerX", self.steer[0]);
-        out.number("steerZ", self.steer[1]);
-        out.number("rests", self.rests);
+        out.unseen(|out| {
+            match self.target {
+                Some(id) => out.whole("target", id),
+                None => out.null("target"),
+            }
+            out.number("steerX", self.steer[0]);
+            out.number("steerZ", self.steer[1]);
+            out.number("rests", self.rests);
+        });
     }
 }
 
