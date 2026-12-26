@@ -15,9 +15,10 @@ const serve = require('../serve.cjs');
         if (!condition) throw Error(failure + ' ' + JSON.stringify(fit));
       };
       check(model() === weapon, 'Missing ' + weapon);
-      const lmg = weapon === 'thresher';
+      const lmg = weapon === 'thresher',
+        sniper = weapon === 'solstice';
       const shot = (ms) => [{ age: ms / 1000, seed: 4 }];
-      const sprite = (ms, options = {}, pixelsFor = lmg ? shoot.thresherPixels : shoot.furrowPixels) => {
+      const sprite = (ms, options = {}, pixelsFor = shoot[weapon + 'Pixels']) => {
         const pixels = new Map();
         pixelsFor(shot(ms), { x: -2, y: 1, ...options }, (x, y, ...rgba) => {
           const key = x + ',' + y;
@@ -32,6 +33,36 @@ const serve = require('../serve.cjs');
       check(sprite(0, { calm: true }) === '[]' && sprite(0, { barrel: 1 }) === '[]', 'Hot quiet shot');
       check(sprite(0) === sprite(19.999) && sprite(20) === sprite(39.999), 'Unstable pulse');
       check(sprite(0) !== sprite(20) && sprite(40) !== '[]' && sprite(100) === '[]', 'Incorrect timing');
+      const prepare = () =>
+        WORKBENCH.prepareShot(
+          4,
+          [0, 1].map(() => document.createElement('canvas')),
+          false,
+        );
+      if (sniper) {
+        check(sprite(0) !== sprite(0, {}, shoot.furrowPixels), 'Carbine signature on sniper');
+        check(sprite(0) !== sprite(0, {}, shoot.thresherPixels), 'Heavy signature on sniper');
+        check(sprite(0) !== sprite(0, { powered: false }), 'Missing Tempered discharge');
+        check(WORKBENCH.legal('sight', 3), 'Missing long sight');
+        fit.sight = 3;
+        const exposures = [];
+        for (const [frame, rpm] of [
+          [0, 60],
+          [1, 96],
+        ]) {
+          fit.frame = frame;
+          const plan = prepare();
+          check(plan.count === 1 && plan.spacing === 60 / rpm, 'Incorrect single-shot timing');
+          check(fired(0).powered === !frame, 'Wrong sniper frame');
+          // Each shot reuses the same storage. Retain the scope exposure
+          // to catch a disconnected frame selector in the live compositor.
+          exposures.push(shoot(shot(0), fired(1)).data.slice());
+        }
+        check(
+          exposures[0].some((v, i) => v !== exposures[1][i]),
+          'Same long-scope pulse for both frames',
+        );
+      }
       if (lmg) {
         check(sprite(0) !== sprite(0, {}, shoot.furrowPixels), 'Carbine signature on heavy gun');
         check(sprite(0) !== sprite(0, { impact: true }), 'Missing Impact flare');
@@ -40,11 +71,7 @@ const serve = require('../serve.cjs');
           [1, 8, 80],
         ]) {
           fit.frame = frame;
-          const plan = WORKBENCH.prepareShot(
-            4,
-            [0, 1].map(() => document.createElement('canvas')),
-            false,
-          );
+          const plan = prepare();
           check(plan.count === count && plan.spacing * 1000 === interval, 'Incorrect volley');
           check(fired(0).impact === !frame, 'Wrong discharge for frame');
           // Each live shot holds its first picture for 20 ms and squeezes
@@ -59,13 +86,14 @@ const serve = require('../serve.cjs');
 
       let pictures = 0;
       for (fit.frame = 0; fit.frame < 2; fit.frame++)
-        for (fit.sight = 0; fit.sight < 3; fit.sight++)
+        for (fit.sight = 0; fit.sight < (sniper ? 4 : 3); fit.sight++)
           for (fit.barrel = 0; fit.barrel < 3; fit.barrel++)
             for (const aim of [0, 1]) {
               const view = fired(aim);
               const gun = whole(aim ? 'aim' : 'ready').image.data;
               const [mx, my] = aim ? [96, sill()] : muzzle();
               check(view.kind === 'Saturnian', 'Incorrect foundry');
+              check(view.id === weapon && Number.isFinite(my), 'Missing discharge mount');
               for (const mode of ['loose', 'calm'])
                 check(!shoot(shot(0), { ...view, [mode]: true }).data.some(Boolean), 'Flash in ' + mode);
               for (const ease of [1, KIT.grip[1].kick])
@@ -91,7 +119,11 @@ const serve = require('../serve.cjs');
                       }
                       check(y >= edge - 5, 'Flash above lower sight edge');
                       check(Math.hypot(x + 0.5 - 96, y + 0.5 - 54) > 5, 'Flash over moving reticle');
-                      if (fit.sight === 2) check(Math.abs(x + 0.5 - 96) >= 7, 'Light over range marks');
+                      if (fit.sight >= 2) check(Math.abs(x + 0.5 - 96) >= 7, 'Light over range marks');
+                      if (sniper) {
+                        const opposite = i + 4 * (191 - 2 * x);
+                        check(data[opposite] === data[i] && data[opposite - 3] === data[i - 3], 'Uneven rail release');
+                      }
                     }
                     check(data[i - 2] >= data[i - 3] && data[i - 2] >= data[i - 1], 'Unexpected casing or flame');
                     if (data[i - 3] === 255) core++;
@@ -109,7 +141,7 @@ const serve = require('../serve.cjs');
             }
       return pictures;
     };
-    for (const name of ['furrow', 'thresher']) {
+    for (const name of ['furrow', 'thresher', 'solstice']) {
       const page = await browser.newPage();
       await page.addInitScript((model) => (localStorage.rifle2 = JSON.stringify({ v: 10, model })), name);
       await page.goto(address + 'index.html');

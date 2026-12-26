@@ -8,8 +8,11 @@ import numpy as np
 from PIL import Image
 
 OUT = os.path.dirname(os.path.abspath(__file__)) + "/../out/"
+with open(f"{OUT}rg-run.json") as run:
+    model = json.load(run)["model"]
+sights = ("iron", "dot", "optic", "scope") if model == "solstice" else ("iron", "dot", "optic")
 bad = 0
-for sight, name in enumerate(("iron", "dot", "optic")):
+for sight, name in enumerate(sights):
     aimed = np.array(json.load(open(f"{OUT}rg-{sight}.json")), np.uint8).reshape(108, 192, 4)
     solid = aimed[..., 3] > 250
     rows = np.nonzero(solid[:, 80:112].any(1))[0]
@@ -37,4 +40,7 @@ for sight, name in enumerate(("iron", "dot", "optic")):
     if fired < 3:
         bad += 1
         print("TOO FEW FRAMES FIRED TO TELL")
+    elif model == "solstice" and len(set(moved)) < 2:
+        bad += 1
+        print("NO CHANGE IN SIGHT AND GUN POSITION")
 sys.exit(bool(bad))

@@ -38,6 +38,40 @@ function checkCues(weapon, variant, reload) {
       marks,
     );
   }
+  if (weapon === 'Solstice') {
+    assert.equal(takes[weapon][1], 11808);
+    const moves = require('../guns/solstice/moves.js');
+    const { stand } = require('../kit/view.js');
+    const { carried } = require('../kit/poses.js');
+    const pin = [0, -0.04, 0.182];
+    const anchor = ({ R, T }) => R.map((row, i) => T[i] + row.reduce((s, c, k) => s + c * pin[k], 0));
+    // The contact point stays captive in the front bearing even on the
+    // short cycle. The draw fraction also drives both induction collars.
+    for (const [pose, cell, hand] of moves.reload) {
+      const g = stand(moves.poses[pose]),
+        pulled = moves.pulled[cell];
+      const start = anchor(g),
+        end = anchor(carried(g, pulled));
+      assert(
+        start.every((p, i) => Math.abs(p - end[i]) < 0.0001),
+        pose + ' hinge moved',
+      );
+      const travel = moves.poses[pose].pull || 0;
+      assert(Math.abs(travel * 480 - pulled[3]) < 1e-7, pose + ' detached collar');
+      if (travel) assert.equal(hand, 'mag');
+    }
+    for (const factor of [1, 0.75]) {
+      const n = Math.round(15 * reload * factor);
+      const names = Array.from(
+        { length: n },
+        (_, i) => moves.reload[Math.round((i * (moves.reload.length - 1)) / (n - 1))][0],
+      );
+      for (const [i, pose] of ['brace', 'draw', 'release', 'lock'].entries()) {
+        const delta = (names.indexOf(pose) * 1000) / 15 - charge[i][1] * factor;
+        assert(Math.abs(delta) < 1000 / 15, pose + ' outside Solstice cue');
+      }
+    }
+  }
   if (weapon === 'Thresher') {
     assert.equal(takes[weapon][1], 7152);
     const moves = require('../guns/thresher/moves.js');

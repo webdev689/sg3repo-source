@@ -147,11 +147,11 @@
     ionHeat = new Uint8Array(W * 136);
   const nozzle =
     (at, kick) =>
-    (depth, lateral = 0) => {
-      const q = at.R.map((r, i) => r[2] * depth + r[0] * lateral + at.T[i]);
+    (depth, lateral = 0, height = 0) => {
+      const q = at.R.map((r, i) => r[2] * depth + r[0] * lateral + r[1] * height + at.T[i]);
       return [OX + (F * q[0]) / q[2] + kick[0], CY - (F * q[1]) / q[2] + kick[1]];
     };
-  const { furrowPixels, thresherPixels, saturnianShot } = saturnianDischarge({
+  const { furrowPixels, thresherPixels, solsticePixels, saturnianShot } = saturnianDischarge({
     ramp,
     lot,
     held,
@@ -237,16 +237,14 @@
   // either side. `rim` is the sight's right edge in each row: what comes from the port shows only past it, never
   // through the glass. `marked`: its reticle goes on down to that edge, so no tongue runs up it. `kick` is how far
   // the gun has jumped, in pixels; `calm`, no fire.
-  function shoot(
-    shots,
-    { at, tip, port, fire, aimed, rim, marked, kick = [0, 0], calm, id, concussion, quickdraw, kind, loose, impact },
-  ) {
-    if (kind === 'Saturnian') {
+  function shoot(shots, view) {
+    const { id, calm, loose } = view;
+    if (view.kind === 'Saturnian') {
       px.fill(0);
-      if (!calm && !loose && shots.length)
-        saturnianShot(shots, { at, tip, fire, aimed, marked, kick, heavy: id === 'thresher', impact });
+      if (!calm && !loose && shots.length) saturnianShot(shots, view);
       return buffer;
     }
+    const { at, tip, port, fire, aimed, rim, marked, kick = [0, 0], concussion, quickdraw } = view;
     if (['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'].includes(id)) {
       px.fill(0);
       if (!calm && !loose && shots.length)
@@ -572,6 +570,7 @@
     SIDE,
     furrowPixels,
     thresherPixels,
+    solsticePixels,
     claret: claretSide,
     claretPixels,
     sanguinePixels,

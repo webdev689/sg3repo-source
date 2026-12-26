@@ -22,6 +22,7 @@ const { chromium } = require('playwright'),
     'insurgent',
     'furrow',
     'thresher',
+    'solstice',
   ]) {
     const c = await b.newContext(),
       p = await c.newPage();

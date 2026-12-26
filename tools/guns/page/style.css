@@ -728,3 +728,12 @@ output {
 .slot .row button:has(img) {
   padding: 5px 10px;
 }
+
+/* Only the world behind a long scope falls out of focus. */
+.sr-view > .sr-blur {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}

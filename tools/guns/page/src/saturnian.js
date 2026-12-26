@@ -1,10 +1,14 @@
 // Furrow opens a thin jade collar. Thresher discharges from one emitter,
 // with a broader white face and a pair of swept vanes that break away.
+// Solstice pinches the two rail tips into a white line, then sheds two arcs.
 function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put }) {
   const jade = ramp('000000 0d8068 14bc79 2cee86 68ffac b9ffd7 f3fff6 ffffff');
   const density = [0, 144, 218, 255, 255, 255, 255, 255];
 
-  function pulse(shots, { x, y, dx, dy, size, barrel, profile = 1, ports, eye, kick = [0, 0], heavy, impact }, mark) {
+  function pulse(shots, options, mark) {
+    const { x, y, size, barrel, profile = 1, ports, rails, eye, kick = [0, 0] } = options;
+    const { heavy, impact, sniper, powered = true } = options;
+    let { dx, dy } = options;
     if (barrel === 1) return;
     const len = Math.hypot(dx, dy);
     const axial = len ? held(0, 1, profile) : 0;
@@ -26,7 +30,7 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
       if (f >= 5) continue;
       const roll = (i) => lot(seed, i);
       const brake = barrel === 2;
-      const charge = heavy ? (impact ? 1.23 : 1.12) : 1;
+      const charge = sniper ? (powered ? 1.1 : 0.87) : heavy ? (impact ? 1.23 : 1.12) : 1;
       const flare = (0.89 + 0.22 * roll(0)) * (brake ? 0.75 : 1) * charge;
       const peak = f ? 5 : 7;
       if (eye >= 2) {
@@ -34,13 +38,24 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
         // lobes of the pulse are visible at the lower lip of the sight.
         if (f > 1) continue;
         for (const s of [-1, 1]) {
-          // On the 2× sight the lower lip curves up on both sides.
+          // Follow the lower rim of both round lenses as the sight kicks.
           const radius = y - kick[1] - CY - 1;
           const side = (u, v) => {
             const curve = eye === 4 ? 1 + radius - Math.sqrt(Math.max(0, radius * radius - u * u)) : 0;
             return [x + s * u, y - curve - v];
           };
           const root = (eye === 2 ? 4 : eye === 3 ? 2 : 7) + f;
+          if (sniper) {
+            // The two rails release together. Vary the spread per shot,
+            // keeping the two fine hooks mirrored below the stadia.
+            const reach = (brake ? 6 : 4.8) * charge + 2.6 * roll(2);
+            const rise = 2.2 + 1.35 * roll(3) - f;
+            const bend = side(root + reach * 0.37, rise);
+            line(side(root + 0.25, 0.5), bend, peak, peak - 1);
+            line(bend, side(root + reach, rise - 0.8), peak - 2, 1);
+            if (!f) line(side(root + 1.3, 0.4), side(root + reach * 0.77, 0.8), 4, 2);
+            continue;
+          }
           const width = (brake ? 6 : 4) * charge + 2 * roll(s + 4);
           const rise = (brake ? 1.5 : 2) + roll(s + 7) * 2 - f;
           const corner = side(root + width * 0.52, rise);
@@ -60,8 +75,8 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
       const cross = Math.sqrt(1 - 0.94 * axial * axial);
       const hub = axial * (f ? 0.32 : 0.24);
       if (f < 2) {
-        const width = flare * (f ? 0.14 : 0.21);
-        const nose = axial * flare * (f ? 0.39 : 0.64);
+        const width = flare * (f ? 0.14 : 0.21) * (sniper ? 0.48 : 1);
+        const nose = axial * flare * (f ? 0.39 : 0.64) * (sniper ? 1.32 : 1);
         const lip = along(0, 0);
         const face = width * cross * 0.72;
         const head = along(nose + face, 0);
@@ -74,7 +89,16 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
           line(along(0, s * width * 0.36), head, peak, 3);
           const r = flare * (f ? 0.61 : 0.47) * (0.86 + 0.25 * roll(12 + s));
           const c = along(hub, s * r);
-          if (heavy) {
+          if (sniper) {
+            // Foreshorten the split along the projected bore. The second
+            // exposure peels the arcs forward and away from the core.
+            const span = flare * (f ? 0.78 : 0.65);
+            const bend = along(hub + span * (f ? 0.44 : 0.18), s * span * 0.53);
+            const end = along(hub - cross * span * (f ? 0.1 : 0.45), s * span);
+            line(ridge, bend, peak, 4);
+            line(bend, end, 4, 1);
+            if (!f) line(rails ? rails[s < 0 ? 0 : 1] : along(0, s * span * 0.46), ridge, 3, 6);
+          } else if (heavy) {
             // The contact edge is square to the bore. The outer points
             // sweep back on the first hold and peel forward on the second.
             const lip = along(hub - cross * r * (f ? 0.32 : 0.78), s * r * 0.91);
@@ -124,7 +148,11 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
     spritePixels(pulse, jade, density, shots, { ...options, heavy: true }, pixel);
   }
 
-  function saturnianShot(shots, { at, tip, fire, aimed, marked, kick, heavy, impact }) {
+  function solsticePixels(shots, options, pixel) {
+    spritePixels(pulse, jade, density, shots, { ...options, sniper: true }, pixel);
+  }
+
+  function saturnianShot(shots, { at, tip, fire, aimed, marked, kick = [0, 0], id, impact, powered }) {
     if (fire === 'none') return;
     const project = nozzle(at, kick);
     const [x, y] = project(tip);
@@ -132,12 +160,15 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
     const eye = aimed ? (marked ? 4 : aimed === 1.4 ? 2 : 3) : 1;
     const barrel = fire === 'sides' ? 2 : 0;
     const ports = barrel ? [0.108, 0.254].map((gap) => [-1, 1].map((s) => project(tip - gap, s * 0.0285))) : null;
+    // The open guide blades end at the same depth as the muzzle. The brake
+    // discharges through its own side ports farther along the bore.
+    const rails = id === 'solstice' && !barrel && !aimed ? [-1, 1].map((s) => project(tip, 0, s * 0.033)) : null;
     // The mounted brake moves the exit farther from the camera. Project
     // the collar width and its span down the bore from the same exit.
     const size = 2 * Math.abs(project(tip, 0.045)[0] - x);
     const profile = Math.hypot(a - x, b - y) / size;
-    const view = { x, y, dx: a - x, dy: b - y, size, barrel, eye, ports, kick, profile, impact };
-    const pixels = heavy ? thresherPixels : furrowPixels;
+    const view = { x, y, dx: a - x, dy: b - y, size, barrel, eye, ports, rails, kick, profile, impact, powered };
+    const pixels = id === 'solstice' ? solsticePixels : id === 'thresher' ? thresherPixels : furrowPixels;
     pixels(shots, view, (i, j, r, g, b, alpha) => {
       const X = i + 0.5 - OX,
         Y = j + 0.5 - CY;
@@ -148,5 +179,5 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
       put(i, j, [r, g, b], alpha);
     });
   }
-  return { furrowPixels, thresherPixels, saturnianShot };
+  return { furrowPixels, thresherPixels, solsticePixels, saturnianShot };
 }

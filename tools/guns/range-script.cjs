@@ -4,8 +4,22 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+// This compact WebGL room calculates a scope aperture on the view camera,
+// but its presentation pass has no depth of field. Forward the camera
+// metadata and the actual recoil displacement to the workbench below the HUD.
+// Only adapt this pack revision. The full renderer owns its own focus.
+function wireGlass(source) {
+  const lens = 'e.zoom===2.25&&(sl[E]=[31,31,31])',
+    present = '$C(pT()),_.present()',
+    overlay = 'if(V){e.live?.get(V)';
+  if (![lens, present, overlay].every((key) => source.includes(key))) return source;
+  return source
+    .replace(lens, '(e.zoom===2.25?sl[E]=e.glass??[31,31,31]:delete sl[E])')
+    .replace(present, '((camera)=>{d.focus?.(camera.glass,Ye.h);$C(camera)})(pT()),_.present()')
+    .replace(overlay, 'e.offset?.(O);' + overlay);
+}
 function rangeScript(file) {
-  const source = fs.readFileSync(file, 'utf8');
+  const source = wireGlass(fs.readFileSync(file, 'utf8'));
   const art = path.join(path.dirname(file), 'art');
   if (!source.includes('recording:"fire.furrow"') || fs.existsSync(path.join(art, 'fire.furrow.mp3'))) return source;
   if (JSON.parse(fs.readFileSync(path.join(art, 'sounds.json'), 'utf8')).routes?.['fire.furrow']) return source;

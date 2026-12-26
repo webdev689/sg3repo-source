@@ -64,17 +64,19 @@ async function capture(id) {
   const detail =
     maker(id) === 'Saturnian' ? (grid) => rim(grid, true) : gun.thermal ? undefined : rifle ? rifleTrim : dorsetTrim;
   const base =
-    id === 'sanguine'
-      ? [0.3, 0.06, 490]
-      : id === 'rouge'
-        ? [0.395, 0.055, 397]
-        : gun.pistol
-          ? [0.36, 0.048, 1060]
-          : gun.tips.Basic > 0.8
-            ? [0.36, 0.055, 419]
-            : gun.thermal
-              ? [0.3, 0.062, 598]
-              : [0.3, 0.061, 472];
+    id === 'solstice'
+      ? [0.361, 0.034, 415]
+      : id === 'sanguine'
+        ? [0.3, 0.06, 490]
+        : id === 'rouge'
+          ? [0.395, 0.055, 397]
+          : gun.pistol
+            ? [0.36, 0.048, 1060]
+            : gun.tips.Basic > 0.8
+              ? [0.36, 0.055, 419]
+              : gun.thermal
+                ? [0.3, 0.062, 598]
+                : [0.3, 0.061, 472];
   const [center, offset, ortho] = base;
   const pose = {
     R,

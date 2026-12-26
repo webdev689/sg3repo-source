@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'),
   serve = require('../serve.cjs');
 const models = {
-  Saturnian: ['furrow', 'thresher'],
+  Saturnian: ['furrow', 'thresher', 'solstice'],
   Dorset: ['m16', 'barrage', 'longwatch', 'breacher', 'marshal'],
   Crimson: ['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'],
 };
@@ -107,13 +107,13 @@ const models = {
         console.log('Workbench', n, model);
         await pick(maker, model);
         await click(p.locator('#factory'));
-        if (model === 'rouge') await fit('sight', 0);
+        if (['rouge', 'solstice'].includes(model)) await fit('sight', 0);
         const start = await ink();
         if (seen.has(start)) no('same default pictures', model);
         seen.add(start);
         const sidearm = model === 'marshal' || model === 'carmine';
         const slots = {
-          sight: sidearm ? 1 : model === 'rouge' ? 4 : 3,
+          sight: sidearm ? 1 : ['rouge', 'solstice'].includes(model) ? 4 : 3,
           barrel: 3,
           grip: sidearm ? 0 : 3,
           mag: sidearm || maker === 'Crimson' ? 0 : 3,

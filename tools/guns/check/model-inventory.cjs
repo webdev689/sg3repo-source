@@ -23,7 +23,7 @@ let pictures = 0,
 function* loadouts(id) {
   const gun = GUNS[id];
   for (const sight of KIT.sight.keys()) {
-    if ((gun.pistol && sight) || (sight === 3 && id !== 'rouge')) continue;
+    if ((gun.pistol && sight) || (sight === 3 && !gun.eyes.scope)) continue;
     for (const barrel of KIT.barrel.keys()) {
       for (const grip of KIT.grip.keys()) {
         if (gun.pistol && grip) continue;
@@ -181,7 +181,7 @@ for (const id of Object.values(FOUNDERS).flat()) {
   GUNS[id].icon = original;
   console.log(id, fits.length, 'fits at both sizes');
 }
-assert.equal(pictures, 1224);
+assert.equal(pictures, 1440);
 assert(
   !violetFailures.length,
   violetFailures.length + ' outside 1–5% violet: ' + violetFailures.slice(0, 10).join(', '),

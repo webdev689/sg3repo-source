@@ -31,8 +31,8 @@
     ground = 1,
     near = false,
     fit = {
-      gun: Math.max(0, NAMES.indexOf('thresher')),
-      sight: 0,
+      gun: Math.max(0, NAMES.indexOf('solstice')),
+      sight: NAMES.includes('solstice') ? 3 : 0,
       barrel: 0,
       grip: 0,
       mag: 0,
@@ -43,7 +43,8 @@
   const model = () => NAMES[fit.gun],
     foundry = () => maker(model()),
     thermal = () => foundry() === 'Crimson';
-  const rifle = () => model() === 'rouge',
+  const longGlass = (name) => name === 'rouge' || name === 'solstice';
+  const rifle = () => longGlass(model()),
     heavy = () => model() === 'sanguine' || model() === 'thresher',
     shotgun = () => model() === 'insurgent',
     sidearm = () => !!gun().pistol,
@@ -51,7 +52,11 @@
   const frame = () => ((gun().variant || 0) & ~1) + fit.frame,
     stats = () => ARMORY.types[frame()];
   const sightOf = () => fit.sight;
-  const scope = () => (fit.sight ? undefined : gun().scope);
+  const scope = () => {
+    if (fit.sight !== 3) return fit.sight ? undefined : gun().scope;
+    const radius = sill()[fit.sight] - 54;
+    return { ...KIT.sight[3], glass: [radius, radius, radius] };
+  };
   const finish = () => skinned(fit.colour, fit.design, foundry(), model());
   const gun = () => GUNS[NAMES[fit.gun]],
     held = () => KIT.grip[fit.grip].hold,
@@ -80,6 +85,7 @@
     near = !!o.near;
     for (const k in fit) if (Number.isInteger(o.fit?.[k]) && SLOTS[k][o.fit[k]]) fit[k] = o.fit[k];
     if (NAMES.includes(o.model)) fit.gun = NAMES.indexOf(o.model);
+    if (!Number.isInteger(o.fit?.sight)) fit.sight = rifle() ? 3 : 0;
     if (!Number.isInteger(o.fit?.frame)) fit.frame = (gun().variant || 0) & 1;
   } catch {}
   const keep = () => {
@@ -360,7 +366,8 @@
       .style.setProperty('--c', 'rgb(' + skinned(0, 0, foundry(), model()).finish[1][8] + ')');
     $('fit-mag').firstChild.textContent = frame() >> 1 === 1 ? 'Drum' : 'Basic';
     $('fit-sight').children[1].textContent = beam ? 'Arc red dot' : thermal() ? 'Cinder red dot' : 'Red dot';
-    $('fit-sight').children[3].textContent = model() === 'rouge' ? 'Ruby 2.25×' : 'Long 2.25×';
+    $('fit-sight').children[3].textContent =
+      model() === 'solstice' ? 'Penumbra 2.25×' : model() === 'rouge' ? 'Ruby 2.25×' : 'Long 2.25×';
     $('fit-sight').children[2].textContent = beam ? 'Meridian 2×' : thermal() ? 'Garnet 2×' : 'Optic 2×';
     $('fit-sight').firstChild.textContent = gun().scope?.name || KIT.sight[0].name;
     // Marshal pairs each cylinder with its frame. Show it on that choice.
@@ -424,7 +431,7 @@
         if (k === 'gun') {
           if (fit.gun !== i) {
             if (model() === 'marshal') fit.mag = 0;
-            if (NAMES[i] === 'rouge') fit.sight = 3;
+            if (longGlass(NAMES[i])) fit.sight = 3;
             fit.frame = (q.variant || 0) & 1;
           }
           for (const item of Object.values(GUNS)) if (item !== q) delete item.opened;
@@ -438,7 +445,13 @@
         b.prepend(c);
         c.getContext('2d').putImageData(
           new ImageData(
-            drawIcon(skinned(0, 0, maker(NAMES[i]), NAMES[i]), { sight: 0, grip: 0, mag: 0, barrel: 0 }, q, 0, true),
+            drawIcon(
+              skinned(0, 0, maker(NAMES[i]), NAMES[i]),
+              { sight: NAMES[i] === 'solstice' ? 3 : 0, grip: 0, mag: 0, barrel: 0 },
+              q,
+              0,
+              true,
+            ),
             64,
             28,
           ),

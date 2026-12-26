@@ -131,7 +131,7 @@ const FACTORY = skinned(0, 0);
 if (typeof module !== 'undefined') module.exports = { COLOURS, DESIGNS, skinned, FACTORY };
 
 const FOUNDERS = {
-  Saturnian: ['furrow', 'thresher'],
+  Saturnian: ['furrow', 'thresher', 'solstice'],
   Dorset: ['m16', 'barrage', 'longwatch', 'breacher', 'marshal'],
   Crimson: ['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'],
 };

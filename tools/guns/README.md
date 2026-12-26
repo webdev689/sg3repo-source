@@ -7,7 +7,7 @@ the game's frame order. Each weapon has two frames. A separate test fixture stay
 | ------------- | ------------ | --------- | --------- |
 | Carbine       | Sentry (M16) | Claret    | Furrow    |
 | Heavy carbine | Barrage      | Sanguine  | Thresher  |
-| Sniper        | Longwatch    | Rouge     | —         |
+| Sniper        | Longwatch    | Rouge     | Solstice  |
 | Shotgun       | Breacher     | Insurgent | —         |
 | Handgun       | Marshal      | Carmine   | —         |
 
@@ -55,6 +55,18 @@ on the lock cue. The light drum shortens the whole movement by a quarter.
 
 Use `node build.cjs thresher` after the first bake. Run `node check/play.cjs thresher` for both frames in the range
 and `node check/rigid.cjs thresher && python3 check/rigid.py` for all three sights under recoil.
+
+## Solstice
+
+The Saturnian sniper starts on Powered with the Penumbra 2.25× long scope. Tempered uses the same hinged cell
+and two moving collars. The short sights share Furrow's rail and iron posts. All four sight pictures move with
+the weapon under recoil. In the compact WebGL practice room the camera's lens and the current recoil offset
+place a masked blur behind the weapon. Taking the rifle off aim or fitting any short sight removes that blur.
+
+After the first bake, run `node build.cjs solstice`. Use `node check/saturnian.cjs` for the three cells and
+both firing rates, `node check/saturnian-fire.cjs` for the emitter, and `node check/play.cjs solstice` for
+live aiming and attachment changes. Run `node check/rigid.cjs solstice && python3 check/rigid.py` to compare
+the scope rim and receiver on the same firing frames. The range checks require the local practice room pack.
 
 ## Inventory
 

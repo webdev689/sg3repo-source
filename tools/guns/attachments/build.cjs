@@ -25,7 +25,7 @@ const sizes = [
   [64, 28],
 ];
 const sights = {
-  Saturnian: [null, 'Arc red dot', 'Meridian 2×'],
+  Saturnian: [null, 'Arc red dot', 'Meridian 2×', 'Penumbra 2.25×'],
   Dorset: ['Sniper scope', 'Red dot', 'Optic 2×'],
   Crimson: [null, 'Cinder red dot', 'Garnet 2×', 'Ruby 2.25×'],
 };
@@ -105,6 +105,7 @@ const frames = {
   longwatch: [54, 205, -248, 0],
   furrow: [55, 198, -200, -4],
   thresher: [26, 204, -203, -4],
+  solstice: [45, 209, -199, -18],
   breacher: [60, 170, -117, 0],
   marshal: [159, 274, -51, 28],
 };
@@ -114,6 +115,7 @@ function group({ id, source, part, slot, guns, foundry }) {
   let frame = frames[slot === 'mag' ? guns[0] : part];
   if (foundry === 'Saturnian' && part === 'dot') frame = [-20, 105, 18, 108];
   if (foundry === 'Saturnian' && part === 'optic') frame = [-48, 167, 17, 125];
+  if (foundry === 'Saturnian' && part === 'scope') frame = [-93, 338, 19, 137];
   if (integrated) frame = [-28, 348, 19, 128];
   if (dorset && part === 'silencer') frame = [720, 880, -27, 27];
   if (dorset && part === 'laser') frame = [193, 325, 0, 42];

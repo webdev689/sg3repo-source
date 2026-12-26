@@ -24,6 +24,7 @@ const { chromium } = require('playwright'),
     [1100, 800, 's', 'longwatch', 15144],
     [1280, 900, 'furrow', 'furrow', 6000],
     [1280, 900, 'thresher', 'thresher', 7152],
+    [1280, 900, 'solstice', 'solstice', 11808],
     [1280, 900, 'breacher', 'breacher', 12552],
     [1280, 900, 'marshal', 'marshal', 14640],
     [1280, 900, 'claret', 'claret', 17280],
@@ -93,6 +94,20 @@ const { chromium } = require('playwright'),
             ['sight', 2, own('36 rounds', '48 rounds', '4 rounds')],
           ]
         : {
+            solstice: [
+              ['mag', 1, '6 rounds'],
+              ['grip', 1, '75% recoil'],
+              ['mag', 2, '1.125 s'],
+              ['sight', 1, '120 damage'],
+              ['frame', 1, '96 rounds a minute'],
+              ['grip', 2, '68.75 m range'],
+              ['mag', 1, '15 rounds'],
+              ['sight', 0, '75 damage'],
+              ['sight', 2, '15 rounds'],
+              ['mag', 0, '2 s'],
+              ['frame', 0, '60 rounds a minute'],
+              ['sight', 3, '112.5 m range'],
+            ],
             thresher: [
               ['mag', 1, '64 rounds'],
               ['grip', 1, '75% recoil'],
@@ -142,7 +157,7 @@ const { chromium } = require('playwright'),
           (w) => {
             const { dataset } = document.getElementById('range');
             const { model, fit, variant } = WORKBENCH;
-            const sight = model() === 'rouge' ? [0, 1, 1, 2][fit.sight] : fit.sight;
+            const sight = ['rouge', 'solstice'].includes(model()) ? [0, 1, 1, 2][fit.sight] : fit.sight;
             return (
               dataset.variant === String(variant()) &&
               dataset.sight === String(sight) &&
@@ -220,26 +235,51 @@ const { chromium } = require('playwright'),
     if (!heard.includes(shot)) say.push('ITS SHOT IS NOT HEARD, but ' + [...new Set(heard)]);
     out.push('gun drawn ' + there + '%, shot heard ' + heard.filter((l) => l === shot).length + ' times');
     // Down a sniper's scope, and only there, the world is out of focus round the glass.
-    if (model === 'longwatch') {
-      const soft = () =>
+    if (model === 'longwatch' || model === 'solstice') {
+      const radius = () =>
           p.evaluate(() => {
-            const e = document.querySelector('.sr-blur');
-            return !e.hidden && /blur/.test(getComputedStyle(e).backdropFilter);
+            const range = document.getElementById('range');
+            const mask = range.querySelector('.sr-blur');
+            if (!mask || mask.hidden) return null;
+            const css = getComputedStyle(mask);
+            if (
+              !css.backdropFilter.includes('blur(') ||
+              !css.maskImage.includes('radial-gradient(') ||
+              !mask.clientHeight
+            )
+              return 'missing blur';
+            return range.dataset.scopeRadius;
           }),
+        // A software renderer can take longer than the entire aim transition
+        // to present one frame. Advance through the room's capped time steps.
+        advance = (ms) =>
+          p.evaluate(async (left) => {
+            let last = await new Promise(requestAnimationFrame);
+            while (left > 0) {
+              const now = await new Promise(requestAnimationFrame);
+              left -= Math.min(140, Math.max(0, now - last));
+              last = now;
+            }
+          }, ms),
         aim = async () => {
           await p.keyboard.down('k');
-          await p.waitForTimeout(1100);
-          const s = await soft();
+          await advance(700);
+          const s = await radius();
           await p.keyboard.up('k');
-          await p.waitForTimeout(700);
-          return [s, await soft()].join();
+          await advance(420);
+          return [s, await radius()];
         };
-      const other = await aim();
+      // The last equipped slot is the Penumbra on Solstice, the prism on Longwatch.
+      // Switching to slot zero puts Solstice on irons and Longwatch on its integral scope.
+      const fitted = await aim();
       await p.evaluate(() => document.querySelector('#fit-sight').children[0].click());
       await p.waitForFunction(() => document.getElementById('range').dataset.sight === '0');
-      const own = await aim();
-      if (other !== 'false,false' || own !== 'true,false') say.push('THE BLUR IS WRONG: ' + other + ' / ' + own);
-      out.push('blur ' + own);
+      const base = await aim();
+      const [scoped, open] = model === 'solstice' ? [fitted, base] : [base, fitted];
+      const want = model === 'solstice' ? '38' : '50';
+      if (open.some((v) => v !== null) || scoped[0] !== want || scoped[1] !== null)
+        say.push('THE BLUR IS WRONG: ' + JSON.stringify({ open, scoped }));
+      out.push('scope radius ' + scoped[0] + ' px');
     }
     if (!touch) {
       // The game advances at most 140 ms per animation frame. Measure the

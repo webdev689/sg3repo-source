@@ -98,7 +98,7 @@ function armoryRig(state) {
     const steel = state.skin === 6 ? 1 : 0,
       // At full draw the forearm crosses the bottom diagonally. Leave room for
       // the wide side of its silhouette as well as the projected elbow.
-      clearance = model() === 'thresher' && !right && s === EYE ? 11 : 6,
+      clearance = (model() === 'thresher' || model() === 'solstice') && !right && s === EYE ? 11 : 6,
       key = JSON.stringify([g.pose, g.at, s, size, right, keep, sag, low, steel, offset, clearance]);
     if (drawn.has(key)) return drawn.get(key);
     if (drawn.size > 90) drawn.clear();
@@ -200,7 +200,7 @@ function armoryRig(state) {
   const right = (s) => {
     // Tuck the trigger elbow under the rolled drum without changing the finger pose.
     const braced = hasVents(),
-      tucked = braced || model() === 'thresher';
+      tucked = braced || model() === 'thresher' || model() === 'solstice';
     const g = grasp('trigger', braced ? { ...GRASP, along: 3 } : GRASP);
     const index = braced ? [50, 61] : [24, 14];
     const pose = { ...g.pose, bend: [index, ...g.pose.bend.slice(1)] };
@@ -391,7 +391,8 @@ function armoryRig(state) {
       const cut = (i) => (i === count ? 1000 * seconds : (i * 1000) / 15 - (i > 0 ? 0.01 : 0));
       return Array.from({ length: count }, (_, i) => {
         // Preserve the short draw before the first purge on the 23-frame cycle.
-        const k = rifle() && count === 23 && i === 5 ? 6 : Math.round((i * (entries.length - 1)) / (count - 1));
+        const k =
+          moves?.vents && rifle() && count === 23 && i === 5 ? 6 : Math.round((i * (entries.length - 1)) / (count - 1));
         return [...entries[k].slice(0, 3), cut(i + 1) - cut(i), moves.vents?.[k]];
       });
     }
@@ -415,9 +416,9 @@ function armoryRig(state) {
   const SILL = [60, 74, 89, 94],
     sill = () =>
       foundry() === 'Saturnian'
-        ? [60, 74, 83]
-        : scope()
-          ? [54 + scope().glass[1], 74, 89]
+        ? [60, 74, 83, 92]
+        : gun().scope
+          ? [54 + gun().scope.glass[1], 74, 89]
           : sidearm()
             ? [72, 74, 89, 94]
             : rifle()
@@ -439,6 +440,7 @@ function armoryRig(state) {
         quickdraw: sidearm() && frame() === 9,
         concussion: shotgun() && frame() === 7,
         impact: frame() === 2,
+        powered: frame() === 4,
 
         aimed: aim && [1.4, 1.25, 1.25, 1.25][fit.sight],
         marked: fit.sight >= 2 || !!scope(),

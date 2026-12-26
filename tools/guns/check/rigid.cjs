@@ -4,6 +4,14 @@ const { chromium } = require('playwright'),
   serve = require('../serve.cjs'),
   fs = require('fs');
 (async () => {
+  const model = process.argv[2] || 'm16',
+    solstice = model === 'solstice',
+    sights = solstice ? [0, 1, 2, 3] : [0, 1, 2],
+    out = __dirname + '/../out/';
+  // Only a completed run publishes its model. Never read a scope from
+  // an earlier run if loading or capturing a sight fails.
+  fs.rmSync(out + 'rg-run.json', { force: true });
+  for (const sight of [0, 1, 2, 3]) fs.rmSync(out + 'rg-' + sight + '.json', { force: true });
   const { address, server } = await serve(require('path').join(__dirname, '../page')),
     b = await chromium.launch({
       executablePath: process.env.CHROMIUM || undefined,
@@ -16,16 +24,14 @@ const { chromium } = require('playwright'),
         '--disable-gpu-watchdog',
       ],
     });
-  // An interrupted run must not compare a new iron with an older gun's
-  // glass. Publish native reference pixels only after each full sequence.
-  for (const sight of [0, 1, 2]) fs.rmSync(__dirname + '/../out/rg-' + sight + '.json', { force: true });
-  for (const sight of [0, 1, 2]) {
+  async function capture(sight) {
     const c = await b.newContext({
         viewport: { width: 960, height: 640 },
         deviceScaleFactor: Number(process.env.RANGE_DPR || 1),
       }),
       p = await c.newPage();
     p.on('pageerror', (e) => console.log('ERR', e.message));
+    if (solstice) await p.clock.install();
     await p.addInitScript(
       (f) => {
         localStorage.rifle2 = JSON.stringify({
@@ -37,46 +43,79 @@ const { chromium } = require('playwright'),
           fit: { sight: f.sight, grip: 0, mag: 1, colour: 0, design: 0 },
         });
       },
-      { sight, model: process.argv[2] || 'm16' },
+      { sight, model },
     );
     await p.goto(address + 'index.html');
     await p.waitForTimeout(300);
-    if ((await p.evaluate(() => WORKBENCH.model())) !== (process.argv[2] || 'm16')) throw Error('Wrong weapon');
+    if ((await p.evaluate(() => WORKBENCH.model())) !== model) throw Error('Wrong weapon');
     await p.evaluate(() => document.getElementById('range').scrollIntoView({ block: 'start' }));
     await p.waitForSelector('.sr-cover button', { timeout: 90000 });
     await p.locator('.sr-cover button').click();
     await p.waitForTimeout(900);
+    if (solstice) {
+      const slot = await p.evaluate(() => WORKBENCH.fit.sight);
+      if (slot !== sight || (await p.getAttribute('#range', 'data-sight')) !== String([0, 1, 1, 2][sight]))
+        throw Error('Wrong Solstice sight ' + sight);
+    }
     // Capture the live HUD at its native pixel grid each frame. Browser
     // screenshots can skip a whole kick when the room renders in software.
     await p.keyboard.down('k');
     await p.waitForTimeout(1200);
-    await p.keyboard.down('j');
-    const samples = await p.evaluate(async () => {
+    await p.evaluate(() => {
       const hud = document.querySelectorAll('#range canvas')[1];
       const c = document.createElement('canvas');
       c.width = 192;
       c.height = 108;
       const ctx = c.getContext('2d', { willReadFrequently: true });
       ctx.imageSmoothingEnabled = false;
-      const frames = [];
-      for (let i = 0; i < 13; i++) {
-        await new Promise(requestAnimationFrame);
+      window.captureAim = () => {
         const w = (hud.height * 16) / 9;
         ctx.clearRect(0, 0, 192, 108);
         ctx.drawImage(hud, (hud.width - w) / 2, 0, w, hud.height, 0, 0, 192, 108);
-        frames.push(c.toDataURL().split(',')[1]);
-      }
-      return frames;
+        return c.toDataURL().split(',')[1];
+      };
     });
-    samples.forEach((data, i) =>
-      fs.writeFileSync(`${__dirname}/../out/rg-${sight}-${i}.png`, Buffer.from(data, 'base64')),
-    );
+    const samples = [];
+    // A single Powered kick can pass between two software-rendered frames.
+    // Keep the real key, mission and HUD, advancing only the browser clock.
+    if (solstice) {
+      const timer = setTimeout(() => c.close({ reason: 'Solstice recoil capture timed out' }), 90000);
+      try {
+        await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 3000));
+        await p.clock.runFor(128);
+        await p.keyboard.down('j');
+        for (let i = 0; i < 13; i++) {
+          await p.clock.runFor(16);
+          samples.push(await p.evaluate(() => window.captureAim()));
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    } else {
+      await p.keyboard.down('j');
+      samples.push(
+        ...(await p.evaluate(async () => {
+          const frames = [];
+          for (let i = 0; i < 13; i++) {
+            await new Promise(requestAnimationFrame);
+            frames.push(window.captureAim());
+          }
+          return frames;
+        })),
+      );
+    }
+    samples.forEach((data, i) => fs.writeFileSync(`${out}rg-${sight}-${i}.png`, Buffer.from(data, 'base64')));
     fs.writeFileSync(
-      `${__dirname}/../out/rg-${sight}.json`,
+      `${out}rg-${sight}.json`,
       JSON.stringify(await p.evaluate(() => Array.from(WORKBENCH.whole('aim').image.data.subarray(0, 192 * 108 * 4)))),
     );
     await c.close();
   }
-  await b.close();
-  server.close();
+  try {
+    for (const sight of sights) await capture(sight);
+    fs.writeFileSync(out + 'rg-run.json', JSON.stringify({ model }));
+  } finally {
+    await b.close();
+    server.close();
+  }
 })();
