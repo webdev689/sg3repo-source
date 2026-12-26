@@ -735,6 +735,7 @@ footer:before {
   }
 }
 #transport {
+  margin-inline: auto;
   gap: clamp(18px, 2.2vw, 40px);
 }
 .track small {
@@ -804,6 +805,34 @@ footer:before {
 .toggle-audio:hover {
   border-color: var(--orange);
 }
+/* Beside Play at every size, in Discord's own colour. */
+#discord {
+  color: #fff;
+  height: 65%;
+  margin-right: clamp(10px, 1.2vw, 22px);
+  font: var(--compact);
+  text-transform: uppercase;
+  letter-spacing: 0.065em;
+}
+#discord span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 0 clamp(14px, 1.5vw, 28px);
+  clip-path: var(--clip);
+  background: #5865f2;
+}
+#discord b {
+  font-weight: inherit;
+}
+#discord svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+#discord:hover {
+  filter: brightness(1.12);
+}
 #launch {
   position: relative;
   color: #161313;
@@ -858,6 +887,12 @@ footer:before {
   width: 0.82em;
   height: 0.82em;
   stroke-width: 1.1;
+}
+/* Its mark alone where the row is short, so Play keeps its width. */
+@media (max-width: 1000px) and (min-height: 566px), (max-width: 510px) {
+  #discord b {
+    display: none;
+  }
 }
 @media (min-width: 1800px) and (min-height: 950px) {
   :root {
@@ -1142,6 +1177,13 @@ footer:before {
   }
   .tools #gear {
     width: 38px;
+  }
+  .status {
+    margin-right: 10px;
+  }
+  #discord {
+    height: 52px;
+    margin-left: auto;
   }
   #launch {
     width: 39vw;
