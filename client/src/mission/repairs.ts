@@ -38,6 +38,9 @@ export function mendable({ tool, vehicles, p }: Bench): VehicleState | undefined
 /** Whether the Repair Tool is in the player's hand. */
 export const toolUp = ({ utility }: Pick<Bench, 'utility'>) => utility?.item.kind === 'repairTool' && utility.held;
 
+/** Whether the utility slot's key takes the tool out for a machine beside the player, as they are told it does. */
+export const toolOffered = (run: Bench) => !toolUp(run) && run.utility?.item.kind === 'repairTool' && !!mendable(run);
+
 /** The utility slot's key and the one that runs the tool, by how the game is played. */
 const keysOf = (touch: boolean, pad: boolean) =>
   touch ? (['Utility', 'REPAIR'] as const) : pad ? (['D-pad ←', 'RT'] as const) : (['F', 'Click'] as const);
@@ -50,10 +53,9 @@ interface ToolPrompt {
 }
 export function toolPrompt(run: Bench, touch: boolean, pad: boolean): ToolPrompt | undefined {
   const [draw, works] = keysOf(touch, pad);
-  const car = mendable(run);
   // Badly hurt, the slot hands over a Medpatch first.
-  if (!toolUp(run))
-    return car && run.utility?.item.kind === 'repairTool' ? { prompt: draw + '   Repair Tool' } : undefined;
+  if (!toolUp(run)) return toolOffered(run) ? { prompt: draw + '   Repair Tool' } : undefined;
+  const car = mendable(run);
   if (!car) return { prompt: 'Stand beside a damaged vehicle' };
   return {
     prompt: `Hold ${works}   Repair the ${car.frame === 'panther' ? 'Panther' : 'Meerkat'}`,

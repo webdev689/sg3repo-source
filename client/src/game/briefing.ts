@@ -106,6 +106,12 @@ export class Briefing {
     return kept && chart.landing?.at === kept.site.at ? kept : undefined;
   }
 
+  /** The same, where it is at the landing site being planned: another one only looked at has nothing of it. */
+  private get lockedHere(): Locked | undefined {
+    const { locked, site } = this;
+    return locked?.site.at === site?.at ? locked : undefined;
+  }
+
   /** Nothing is locked in any more, and the pads are shut. */
   unlock() {
     this.kept = undefined;
@@ -130,15 +136,14 @@ export class Briefing {
       fit = profile.armory,
       commanderLevel = careerOf(profile.haul?.bank.credits ?? 0).level,
       brought = profile.intro?.brought ?? issuedPieces,
-      { room, leader } = this.pads(),
-      { locked } = this;
+      { room, leader } = this.pads();
     shell.release();
     this.hardest = hardestAt(commanderLevel);
     this.level = Math.min(this.level, this.hardest);
     [this.active, this.site, this.asked, this.led] = [true, site, true, undefined];
     [this.squad, this.leader, this.heard, this.goers] = [room, leader, undefined, []];
     // One locked in there is gone on from.
-    const from = locked?.site.at === site.at ? locked : undefined;
+    const from = this.lockedHere;
     [this.named, this.made, this.drop] = [from?.named, from?.made, from?.drop];
     [this.chosen, this.mark] = [from?.flight.drop ?? null, null];
     if (from) [this.kind, this.level] = [from.flight.kind, from.flight.level];
@@ -234,7 +239,7 @@ export class Briefing {
   private stood(squad: readonly string[]): boolean {
     if (squad.join() === this.goers.join()) return false;
     this.goers = squad;
-    if (this.locked && this.locked.squad.join() !== squad.join()) this.unlock();
+    if (this.lockedHere && this.lockedHere.squad.join() !== squad.join()) this.unlock();
     return true;
   }
 
@@ -311,7 +316,7 @@ export class Briefing {
   private stands() {
     const { squad, site, chosen: drop, mark, goers, leads } = this;
     squad?.musters('console', {
-      ...{ locked: leads && !!this.locked, ready: false, squad: goers, mark },
+      ...{ locked: leads && !!this.lockedHere, ready: false, squad: goers, mark },
       flight: leads && site ? { ...this.flightTo(site), drop } : null,
     });
   }
@@ -343,7 +348,7 @@ export class Briefing {
       this.mark = null;
       this.stands();
     }
-    if (rally?.refused && this.locked) {
+    if (rally?.refused && this.lockedHere) {
       this.unlock();
       this.stands();
     }
