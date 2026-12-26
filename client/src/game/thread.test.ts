@@ -5,11 +5,10 @@ import type { RoomThread } from '../net/channels.ts';
 import type { ToPage } from '../platform/messages.ts';
 import { MissionNotLoaded } from '../rules/mission.ts';
 import { ArtNotLoaded } from '../platform/fetchArt.ts';
-import type { runGame } from './game.ts';
-import { serveThread, type Thread } from './thread.ts';
+import { type Code, serveThread, type Thread } from './thread.ts';
 
 /** A thread whose events the test fires, its messages to the page kept in `sent`, its game's `code` as given. */
-function threadServed(device: Promise<GPUDevice>, code: Promise<{ runGame: typeof runGame }> = new Promise(() => {})) {
+function threadServed(device: Promise<GPUDevice>, code: Promise<Code> = new Promise(() => {})) {
   const events = new EventTarget();
   const sent: ToPage[] = [];
   const thread = Object.assign(events, { postMessage: (message: ToPage) => sent.push(message), indexedDB: undefined });
@@ -49,7 +48,7 @@ test('a game whose mission or art did not download is refused as not loaded', as
   console.error = () => undefined;
   try {
     for (const error of [new MissionNotLoaded('mission.wasm: 404'), new ArtNotLoaded('mission/crew/rig: 404')]) {
-      const code = Promise.resolve({ runGame: () => Promise.reject(error) });
+      const code = Promise.resolve({ preload: () => undefined, runGame: () => Promise.reject(error) });
       const { sent, fire } = threadServed(Promise.resolve({} as GPUDevice), code);
       fire('message', { data: START });
       await settled();
@@ -58,6 +57,32 @@ test('a game whose mission or art did not download is refused as not loaded', as
   } finally {
     console.error = errors;
   }
+});
+
+test('while the opening plays the thread begins the boot, and holds it back, as the page says, then starts', async () => {
+  const done: unknown[] = [];
+  let arrive: (code: Code) => void = () => undefined;
+  const { sent, fire } = threadServed(Promise.resolve({} as GPUDevice), new Promise((loaded) => (arrive = loaded)));
+  for (const comes of [true, false]) fire('message', { data: { kind: 'preload', comes } });
+  fire('message', { data: START });
+  arrive({
+    preload: (comes) => void done.push(comes),
+    runGame: () => Promise.resolve(void done.push('start')),
+  });
+  await settled();
+  assert.deepEqual(done, [true, false, 'start']);
+  assert.deepEqual(sent, [{ kind: 'answer', id: 1, answer: { kind: 'started' } }]);
+});
+
+test('code that does not load while the opening plays is no fault: the start says so', async () => {
+  const unhandled: unknown[] = [];
+  const heard = (reason: unknown) => unhandled.push(reason);
+  process.on('unhandledRejection', heard);
+  const { sent, fire } = threadServed(new Promise<never>(() => undefined), Promise.reject(new Error('no game.js')));
+  fire('message', { data: { kind: 'preload', comes: true } });
+  await settled();
+  process.off('unhandledRejection', heard);
+  assert.deepEqual([unhandled, sent], [[], []]);
 });
 
 test('what fails on the thread that nothing caught reaches the page as a fault, marked handled', () => {

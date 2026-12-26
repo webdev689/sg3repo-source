@@ -18,14 +18,11 @@ import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
 import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
-import { artPicture } from '../mission/fetch.ts';
 import type { Particle, Run } from '../mission/run.ts';
 import { loadAftermath } from '../mission/hostiles/aftermath.ts';
-import { Arms, Crew, Hostiles, Raum } from '../mission/scene/elsewhere.ts';
+import { Arms, Crew, Hostiles } from '../mission/scene/elsewhere.ts';
 import type { Film } from '../mission/scene/frame.ts';
 import { loadTravel } from '../mission/crew/combat.ts';
-import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
-import { prepareWrist } from '../mission/scene/wristArt.ts';
 import { deckForeground, paint } from '../mission/scene/paint.ts';
 import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
 import { AccountLink } from '../net/accounts.ts';
@@ -37,13 +34,13 @@ import { openMissionLink } from '../net/missionLink.ts';
 import { SocialLink } from '../net/socialLink.ts';
 import { SquadLink } from '../net/squadLink.ts';
 import { WarLink } from '../net/warLink.ts';
-import { loadedFaces } from '../platform/fonts.ts';
 import { defaultVolume } from '../platform/preferences.ts';
 import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { loadCompany } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
 import { loadMission, type MissionOptions } from '../rules/mission.ts';
+import { bootParts } from './bootParts.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
 import { askedMission, type Step, supplied } from './deployment.ts';
@@ -71,6 +68,8 @@ import { deckCards } from './vesselHud.ts';
 import { warmUp } from './warmUp.ts';
 import { Warp } from './warp.ts';
 
+export { preload } from './bootParts.ts';
+
 /** The settings before the page says its own: the reference's. */
 const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: defaultVolume, sens: 1, saver: false };
 
@@ -78,12 +77,6 @@ const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: 
 const FRAME_MOST_S = 0.14;
 
 const optionsOf = ({ assist, story, steady }: Prefs): MissionOptions => ({ assist, story, steady });
-
-/** Loads the three faces into the thread's own fonts, which its 2D layer draws with. */
-async function loadFonts(): Promise<void> {
-  const fonts = (self as unknown as { fonts: FontFaceSet }).fonts;
-  for (const face of await loadedFaces()) fonts.add(face);
-}
 
 /** The title film as the 2D layer reads it: before the page shows a picture, not yet ready, so the poster shows. */
 const filmOf = (film: FilmSaid | null, poster: ImageBitmap): Film => ({
@@ -113,19 +106,11 @@ export async function runGame(
   const stamps = () => timer?.writes();
   const booted = Promise.all([
     renderer(device, () => layers.world, stamps),
-    loadMission(),
-    artPicture('mission/title/poster'),
+    bootParts(),
     Keel.prepare(device, layers.bridge.format, stamps),
-    Crew.ready,
-    prepareWrist(),
-    loadRescueCarry(),
-    Raum.ready,
-    Arms.ready,
-    Hostiles.ready,
     loadAftermath(platform.prefs?.blood !== false),
-    loadFonts(),
   ]);
-  const [world, mission, poster] = await booted.catch((error: unknown) => {
+  const [world, [mission, poster]] = await booted.catch((error: unknown) => {
     const why = error instanceof Error ? error.message : String(error);
     platform.menus({ kind: 'loading', loading: { kind: 'failed', why } });
     throw error;

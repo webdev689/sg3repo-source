@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, mock, test } from 'node:test';
 import { artAt, type ArtName } from './art.ts';
-import { ArtNotLoaded, fetchArt } from './fetchArt.ts';
+import { artAtOnce, ArtNotLoaded, fetchArt } from './fetchArt.ts';
 
 /** A file under way: what it was asked with, and its bytes, which the test sends. */
 interface Coming {
@@ -35,6 +35,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  artAtOnce(Infinity);
   mock.timers.reset();
   mock.restoreAll();
 });
@@ -91,4 +92,51 @@ test('a link that stops cuts off every file, and each is asked for once more', a
   assert.equal(coming.length, 4);
   coming.slice(2).forEach(({ end }) => end());
   await Promise.all(both);
+});
+
+test('beside the film a few files come at a time, last in line, and the start has the rest at once', async () => {
+  artAtOnce(2);
+  const names: ArtName[] = ['mission/crew/rig', 'mission/crew/skin', 'mission/crew/rack', 'mission/crew/carry'];
+  const files = names.map(fetchArt);
+  await settle();
+  assert.deepEqual(
+    coming.map(({ url }) => url),
+    names.slice(0, 2).map(artAt),
+  );
+  coming[0]!.end();
+  await settle();
+  assert.equal(coming.length, 3);
+  assert.ok(coming.every(({ options }) => options.priority === 'low'));
+  artAtOnce(Infinity);
+  await settle();
+  assert.deepEqual([coming.length, coming[3]!.options.priority], [4, 'auto']);
+  coming.slice(1).forEach(({ end }) => end());
+  await Promise.all(files);
+});
+
+test('held back for the film, a file is cut off and taken up again, and the start still has its two tries', async () => {
+  artAtOnce(2);
+  const rig = fetchArt('mission/crew/rig');
+  await settle();
+  artAtOnce(0);
+  await pass(60_000);
+  assert.ok(coming[0]!.options.signal!.aborted);
+  assert.equal(coming.length, 1);
+  artAtOnce(2);
+  await settle();
+  assert.equal(coming.length, 2, 'it is taken up as soon as it may be');
+  // The network goes while the film still plays: nothing waits on the file, so it is asked for until it is back.
+  down = true;
+  artAtOnce(0);
+  await settle();
+  artAtOnce(2);
+  await settle();
+  for (let times = 0; times < 5; times++) await pass(2000);
+  assert.equal(coming.length, 8);
+  artAtOnce(Infinity);
+  await pass(2000);
+  down = false;
+  await pass(2000);
+  coming.at(-1)!.end();
+  assert.equal((await rig).status, 200);
 });

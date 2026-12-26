@@ -486,6 +486,8 @@ export type ToGame =
       readonly faction: RecruitFaction | null;
     }
   | Asked<GameCalls>
+  /** Before the start: whether the opening's film can spare the link for what the game boots with. */
+  | { readonly kind: 'preload'; readonly comes: boolean }
   | { readonly kind: 'view'; readonly view: View }
   /** The input since the last, and the pad where it changed: null as the last pad goes. */
   | { readonly kind: 'input'; readonly events: readonly InputEvent[]; readonly pad?: Pad | null }

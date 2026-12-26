@@ -4,8 +4,9 @@
 // plainly.
 import { discordCame } from './discordCame.ts';
 import { desktopBridge } from '../platform/desktop.ts';
-import type { ToPage } from '../platform/messages.ts';
+import type { ToGame, ToPage } from '../platform/messages.ts';
 import { fetchAudio, loadEarly } from './audioBank.ts';
+import { besideFilm } from './besideFilm.ts';
 import type { PageHost } from './host.ts';
 import { musicThread } from './musicThread.ts';
 import { Score } from './score.ts';
@@ -23,7 +24,8 @@ const notice = new Notice(document);
 if (!('gpu' in navigator) || typeof canvas.transferControlToOffscreen !== 'function')
   requestAnimationFrame(() => setTimeout(() => notice.show('noWebGpu')));
 else {
-  // The game's thread starts now, asking for its device and loading its code while the opening plays.
+  // The game's thread starts now, asking for its device and loading its code while the opening plays, then what it
+  // boots with, as the film can spare the link.
   const game = new Worker(new URL('../game/gameWorker.ts', import.meta.url), { type: 'module' });
   // In the desktop app, the app hears the thread's ask for its device from the start, while the opening plays: a
   // message no one listens for is lost.
@@ -53,6 +55,9 @@ else {
     host = play(canvas, notice, game, begun, muted, sound, desktop, came);
     if (unloaded !== null) host.faulted(unloaded, 'notLoaded');
   };
-  if (score) void playOpening(document, start, sound, score);
-  else start(came !== null, false);
+  if (score) {
+    const stop = besideFilm(document, (comes) => game.postMessage({ kind: 'preload', comes } satisfies ToGame));
+    const started: typeof start = (begun, muted) => (stop(), start(begun, muted));
+    void playOpening(document, started, sound, score);
+  } else start(came !== null, false);
 }
