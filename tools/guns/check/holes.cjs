@@ -19,6 +19,9 @@ async function inspect(dir, index, inspectGun) {
         const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
         p.on('pageerror', (e) => failures.push('skin ' + skin + ' ' + e.message));
         await p.addInitScript((skin) => {
+          window.IntersectionObserver = class {
+            observe() {}
+          };
           localStorage.rifle2 = JSON.stringify({ v: 9, near: false, skin, ground: 1, fit: { gun: 0 } });
         }, skin);
         await p.goto('file://' + dir + '/index.html');
@@ -36,6 +39,11 @@ async function inspect(dir, index, inspectGun) {
             'rouge',
             'insurgent',
             'carmine',
+            'horizon',
+            'firmament',
+            'warden',
+            'oracle',
+            'undertow',
           ])
             if (!names.includes(id)) throw new Error('Missing gun ' + id);
         }

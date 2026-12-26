@@ -185,7 +185,166 @@ function carmineCel(ms) {
   }
   return i - 1;
 }
+// Horizon keeps both sight and receiver on the native Jovian exposure clock.
+const HORIZON_KICK = {
+  ms: [24, 28, 24, 24, 32, 32, 32, 36, 40, 48],
+  ready: [
+    [0, 0],
+    [1, -2],
+    [1, -5],
+    [1, -4],
+    [1, -2],
+    [0, -1],
+    [0, 0],
+    [0, 1],
+    [0, 0],
+    [0, 0],
+  ],
+  aim: [
+    [0, 0],
+    [0, -2],
+    [1, -3],
+    [1, -3],
+    [1, -1],
+    [0, 0],
+    [0, 0],
+    [0, 0],
+    [0, 0],
+    [0, 0],
+  ],
+  arcs: true,
+};
+// Four cuts per 80 ms cycle on Aggressive. Impact has room to carry the
+// stock back another three pixels and settle before the next round at 250 ms.
+const FIRMAMENT_KICK = {
+  ms: JOLT.ms,
+  ready: [
+    [0, 0],
+    [1, -3],
+    [2, -6],
+    [2, -6],
+    [1, -5],
+    [1, -3],
+    [0, -1],
+    [0, 1],
+    [0, 0],
+    [0, 0],
+  ],
+  aim: [0, -2, -4, -4, -3, -2, -1, 0, 0, 0],
+};
+const AGGRESSIVE_KICK = {
+  ms: FIRMAMENT_KICK.ms,
+  ready: [
+    [0, 0],
+    [1, -2],
+    [1, -3],
+    [0, -1],
+    [0, 0],
+    [0, 1],
+    [0, 0],
+    [0, 0],
+    [0, 0],
+    [0, 0],
+  ],
+  aim: [0, -1, -2, -1, 0, 0, 0, 0, 0, 0],
+};
+// Oracle keeps the reticle, bore and glass on the same held drawing.
+// Powered hangs at the shoulder for two cuts. Tempered returns earlier.
+const ORACLE_KICK = {
+  ms: JOLT.ms,
+  ready: [
+    [0, 0],
+    [1, -3],
+    [2, -7],
+    [2, -8],
+    [2, -8],
+    [1, -6],
+    [1, -3],
+    [0, -1],
+    [0, 1],
+    [0, 0],
+  ],
+  aim: [
+    [0, 0],
+    [0, -2],
+    [1, -5],
+    [1, -6],
+    [1, -6],
+    [1, -4],
+    [0, -2],
+    [0, -1],
+    [0, 1],
+    [0, 0],
+  ],
+  arcs: true,
+};
+const TEMPERED_KICK = {
+  ms: ORACLE_KICK.ms,
+  ready: [
+    [0, 0],
+    [1, -3],
+    [1, -6],
+    [1, -6],
+    [1, -4],
+    [0, -2],
+    [0, 0],
+    [0, 1],
+    [0, 0],
+    [0, 0],
+  ],
+  aim: [
+    [0, 0],
+    [0, -2],
+    [1, -4],
+    [1, -4],
+    [0, -3],
+    [0, -1],
+    [0, 0],
+    [0, 1],
+    [0, 0],
+    [0, 0],
+  ],
+  arcs: true,
+};
+// Warden fires one shell on either frame. Rifled holds the crest longer.
+// Concussion settles early, before the next shell at 400 ms.
+const WARDEN_KICK = {
+  ms: JOLT.ms,
+  ready: [
+    [0, 0],
+    [1, -4],
+    [2, -7],
+    [2, -7],
+    [2, -6],
+    [1, -4],
+    [1, -2],
+    [0, -1],
+    [0, 1],
+    [0, 0],
+  ],
+  aim: [0, -3, -5, -5, -4, -3, -2, -1, 0, 0],
+};
+const CONCUSSION_KICK = {
+  ms: WARDEN_KICK.ms,
+  ready: [
+    [0, 0],
+    [1, -3],
+    [2, -5],
+    [1, -4],
+    [1, -3],
+    [0, -2],
+    [0, 0],
+    [0, 1],
+    [0, 0],
+    [0, 0],
+  ],
+  aim: [0, -2, -3, -3, -2, -1, 0, 0, 0, 0],
+};
 const kickFor = (variant, id) => {
+  if (id === 'horizon') return HORIZON_KICK;
+  if (id === 'firmament') return variant === 3 ? AGGRESSIVE_KICK : FIRMAMENT_KICK;
+  if (id === 'oracle') return variant === 5 ? TEMPERED_KICK : ORACLE_KICK;
+  if (id === 'warden') return variant === 7 ? CONCUSSION_KICK : WARDEN_KICK;
   if (id === 'insurgent') return INSURGENT_KICK;
   if (id === 'rouge') return ROUGE_KICK;
   if (variant < 4 || id === 'longwatch') return JOLT;
@@ -196,12 +355,22 @@ const kickFor = (variant, id) => {
     aim: JOLT.aim.map((x) => Math.round(x * size)),
   };
 };
+const scaleKick = (pair, ease) => pair.map((v) => Math.round(v * ease) || 0);
+// The range expects scalar ADS offsets unless supplied with a socket.
+// Multiplying Horizon's [x, y] by grip strength loses the entire aimed frame.
+function rangeKick(profile, ease = 1) {
+  if (profile.socket || !profile.arcs) return profile;
+  return {
+    ...profile,
+    socket: (p, i, _muzzle, aim) => (aim ? p.aim[i] : scaleKick(p.ready[i], ease)),
+  };
+}
 function jolt(ms, ease = 1, profile = JOLT) {
   let i = 0,
     from = 0;
   while (i < profile.ms.length && ms >= from + profile.ms[i]) from += profile.ms[i++];
   return {
-    kick: (profile.ready[i] || [0, 0]).map((v) => Math.round(v * ease) || 0),
+    kick: scaleKick(profile.ready[i] || [0, 0], ease),
     drop: profile.arcs ? profile.aim[i] || [0, 0] : [0, Math.round((profile.aim[i] || 0) * ease)],
     light: Math.max(0, 1 - from / 74),
   };
@@ -219,6 +388,12 @@ const LIGHT = [
   [214, 170, 255],
   [250, 240, 255],
 ]; // from the glow about it to its heart
+const JOVIAN_BEAM = [
+  [38, 63, 210],
+  [63, 119, 255],
+  [93, 200, 255],
+  [227, 250, 255],
+];
 const RUBY_BEAM = [
   [168, 8, 27],
   [240, 23, 41],
@@ -226,7 +401,7 @@ const RUBY_BEAM = [
   [255, 220, 179],
 ];
 function beam(px, { body, hand, at, rows, coat }, lens, step) {
-  const light = coat?.optics === CLARET_GLASS ? RUBY_BEAM : LIGHT;
+  const light = coat?.optics === CLARET_GLASS ? RUBY_BEAM : coat?.optics === JOVIAN_GLASS ? JOVIAN_BEAM : LIGHT;
   const from = at.R.map((r, i) => V.dot(r, lens) + at.T[i]),
     way = at.R.map((r) => r[2]);
   if (from[2] < 0.05) return;
@@ -263,7 +438,7 @@ function beam(px, { body, hand, at, rows, coat }, lens, step) {
 function relight(l, g) {
   const px = l.image.data;
   for (let i = 0; i < g.v.length; i++)
-    if (l.plain[i * 4 + 3] === 255 && g.v[i]) shine(px, g.data, i, g.v[i], g.fire, g.photonic);
+    if (l.plain[i * 4 + 3] === 255 && g.v[i]) shine(px, g.data, i, g.v[i], g.fire, g.photonic, g.blue);
 }
 // The picture as it is at a step. `log` is its paint that moves (stack.js), `plain` the picture before any of it.
 function enliven(l, step) {

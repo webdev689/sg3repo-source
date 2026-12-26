@@ -41,8 +41,9 @@ const PULLED = {
   m: [0.045, -0.005, 0, -5],
   l: [0.018, 0, 0, 0],
 };
-const carried = (g, [down, left, back, tilt, roll = tilt * 0.5]) => {
-  const c = stand({ turn: [0, tilt, roll], shift: [left, -down, back + down * 0.18], about: [0, -0.09, 0.11] }),
+// A carried cell defaults to half the tilt for roll and no yaw. Both can be keyed independently.
+const carried = (g, [down, left, back, tilt, roll = tilt * 0.5, yaw = 0]) => {
+  const c = stand({ turn: [yaw, tilt, roll], shift: [left, -down, back + down * 0.18], about: [0, -0.09, 0.11] }),
     z = stand(),
     o = c.T.map((v, i) => v - z.T[i]);
   return { R: mul(g.R, c.R), T: g.R.map((r, i) => r[0] * o[0] + r[1] * o[1] + r[2] * o[2] + g.T[i]) };
