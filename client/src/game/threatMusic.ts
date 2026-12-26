@@ -1,7 +1,7 @@
 // The story controls films, the boss and the siege. Inside the wreck a nearby, exposed
 // threat can interrupt the exploration bed. Crossing a scene boundary needn't start a fight.
 import { runs } from '../mission/passages.ts';
-import { missionOf } from '../mission/scene/missionHud.ts';
+import { missionOf } from '../mission/activeMission.ts';
 import { phases } from '../platform/introStage.ts';
 import type { Mood } from '../platform/planetMusic.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
