@@ -39,4 +39,5 @@ Each is the owner's to change.
 | A magazine's design starts at its top | A reload shows only the top of it, so the extended one looks like the basic one there |
 
 Links: [[How a Gun Is Drawn in Code]], [[How Dorset's Guns Are Shaded]], [[A Gun Takes Its Parts in Slots]],
-[[Glass Sights Keep Their Own Finish, and a Skin Can Move]]
+[[Glass Sights Keep Their Own Finish, and a Skin Can Move]],
+[[The Whole Arm Is Drawn, and Always Runs Off the Bottom]]

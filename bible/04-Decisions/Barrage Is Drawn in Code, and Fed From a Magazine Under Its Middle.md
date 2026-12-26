@@ -37,7 +37,7 @@ Shown the three magazines and the reload on the page:
   ([[One Kit Makes Every Gun Drawn in Code]]).
 - Its rear sight is a slim ladder with a notched slide. No large ring or round plate stands on the gun.
 - It has no belt. A magazine goes in from below, in the middle: a drum, a deep box when extended, a slim box when light.
-- The reload it has on its page is approved.
+- The reload it had on its page then was approved, and is replaced by [[Barrage's Reload Follows the Owner's Clip]].
 
 It is on its private page and not in the game. The Barrage in the game keeps its belt and its reload
 ([[Barrage Is Loaded Low, Round by Round]]) until the owner has this one put in.
