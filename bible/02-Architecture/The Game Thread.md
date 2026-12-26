@@ -45,12 +45,13 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
 - **Start.** `page/main.ts` checks for WebGPU and `OffscreenCanvas` and starts the worker `game/gameWorker.ts`, which
   loads the game's code, as the page loads; `page/play.ts`, once the canvas has a size, hands it over in one `start`
   call, with the 2D layer's canvas the stage holds over it, the foreground canvas over that, and the address's query,
-  which says where the game plays ([[The Connection]]). The game boots The Hollow Orbit as ChatGPT's
-  `boot()` does: the renderer, the rules, the title's poster, the Keel, the crew, Raum, the arms, the hostiles and the
-  fonts together, under the loading cover, then joins the room through the mission's link. The call answers `started`,
-  or `refused` with the line that tells the player why. Without WebGPU, the line waits until the page has drawn its
-  empty region once, so a screen reader hears it. The opening's title start hands the game `begun`, which begins the
-  crossing.
+  which says where the game plays ([[The Connection]]). `play.ts`, with every menu of the page, is a file of its own,
+  so the opening's Begin does not wait for it; where it fails to load, the title's start asks for it once more. The
+  game boots The Hollow Orbit as ChatGPT's `boot()` does: the renderer, the rules, the title's poster, the Keel, the
+  crew, Raum, the arms, the hostiles and the fonts together, under the loading cover, then joins the room through the
+  mission's link. The call answers `started`, or `refused` with the line that tells the player why. Without WebGPU,
+  the line waits until the page has drawn its empty region once, so a screen reader hears it. The opening's title start
+  hands the game `begun`, which begins the crossing.
 - **Beside the opening.** The game boots with some 88 MB of art, on the link the opening's film comes by. While the film
   plays, `page/besideFilm.ts` tells the thread when it can spare the link: once the browser rests the film's download,
   with all it wants of it in hand, and until that download has gone on for three seconds. Then the thread begins the
