@@ -11,6 +11,8 @@ import { suppliesOf, type Supplies } from './supplies.ts';
 export interface Mustered {
   readonly person: Starfarer;
   readonly gun: ArmoryChoice | null;
+  /** That gun's own id aboard, which is told to nobody but whoever settles the mission. */
+  readonly held: string | null;
   readonly unfit: 'Recovering' | 'No weapon' | null;
 }
 export interface Muster {
@@ -24,10 +26,10 @@ export interface Muster {
  *  goes down as, with the sight on the commander's `own` where it is the same gun. */
 export function going({ crew }: Muster, ids: readonly (string | null)[], own?: ArmoryChoice) {
   return ids.flatMap((id, pad) => {
-    const { person, gun, unfit } = crew.find((one) => one.person.id === id) ?? {};
+    const { person, gun, held = null, unfit } = crew.find((one) => one.person.id === id) ?? {};
     if (!person || !gun || unfit) return [];
     const same = !pad && own?.foundry === gun.foundry && own.variant === gun.variant;
-    return [{ person, gun: same ? { ...gun, sight: own.sight } : gun }];
+    return [{ person, gun: same ? { ...gun, sight: own.sight } : gun, held }];
   });
 }
 
@@ -53,6 +55,7 @@ export function muster(open: () => RecruitStore, commander: string, now: number)
       return {
         person,
         gun: held ? { foundry: faction, variant: held['type'] as number, sight: 0, ...perksOf(held) } : null,
+        held: held?.id ?? null,
         unfit: recoveryUntil > now ? 'Recovering' : held ? null : 'No weapon',
       };
     }),

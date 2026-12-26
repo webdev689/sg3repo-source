@@ -26,6 +26,7 @@ const fate = {
 const team = ['s1-1', 's1-1', 's2-2', 's2-9'].map((id, pad) => ({
   seat: pad % 2,
   id,
+  held: `g${pad}`,
   name: `Ivo ${pad}`,
   call: `Vale ${pad}`,
 }));
@@ -90,6 +91,14 @@ test('each commander is told what became of everyone, their own by the ids their
       ['other-1', 's2-2'],
       ['s1-1', 'other-2'],
     ],
+  );
+  assert.deepEqual(
+    [hers, theirs].map(({ team }) => team.map(({ gun }) => gun)),
+    [
+      ['g0', undefined, 'g2', undefined],
+      [undefined, 'g1', undefined, 'g3'],
+    ],
+    'and the weapons their own went with, which no other crew is told',
   );
   const { id, at, place, objective, primary, credits } = hers;
   assert.deepEqual({ id, at }, done);

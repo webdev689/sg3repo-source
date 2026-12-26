@@ -132,6 +132,26 @@ test('a mission that is over pays everyone who went, once, and tells each when i
   assert.equal(ada.rally!.start, null);
 });
 
+test('the accounts are told the weapon each went down with, and no page is told any by its id', async () => {
+  const hers = crewOf(2, 'Harrow');
+  const { arrives, pass, over, paid } = pads({ ada: hers });
+  const [first, second] = hers.crew().soldiers.map(({ weapon }) => weapon);
+  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(hers) });
+  const ben = await arrives('ben', { ready: true });
+  pass(3.2);
+  for (const page of [ada, ben]) page.lands();
+  over.how = true;
+  pass(1);
+  assert.deepEqual(
+    paid.map(({ sortie }) => sortie.team.map(({ gun }) => gun)),
+    [
+      [first, undefined, second],
+      [undefined, undefined, undefined],
+    ],
+  );
+  for (const page of [ada, ben]) assert.ok(!JSON.stringify(page.rally).includes(`"${first}"`));
+});
+
 test('whoever was on a mission goes on the next as it left them, and not before that is known', async () => {
   const hers = crewOf(2, 'Harrow');
   const { arrives, pass, over, kept, accounts } = pads({ ada: hers });

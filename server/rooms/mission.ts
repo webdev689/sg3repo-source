@@ -337,7 +337,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
         ...{ account, slot, alias: typeof alias === 'string' ? alias : null },
       })),
       ...{ last: all.map(() => 0), left: new Set() },
-      team: team.map(({ seat, id, soldier: { name, call } }) => ({ seat, id, name, call })),
+      team: team.map(({ seat, id, held, soldier: { name, call } }) => ({ seat, id, held, name, call })),
       pledges: all.flatMap(({ pledge }) => pledge ?? []),
       ...{ begun: false, waited: 0, deserted: 0, over: 0 },
     };

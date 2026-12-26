@@ -173,6 +173,33 @@ test('what became of those a mission took is settled once, and a drill is learne
   assert.equal((await crew({ desk: 'quarters', order: { ...order.order, drills: ['Rest'] } })).status, 400);
 });
 
+test('whoever is left behind loses the weapon they went with, though they were handed another meanwhile', async () => {
+  const { crew, deps, id: account, clock } = await world();
+  const page = (body: unknown) => () => ({ getItem: () => body as string, setItem: () => undefined });
+  const now = async () => JSON.parse((await crew()).body['crew'] as string) as Roster;
+  const flies = (id: string, how: Partial<Parameters<typeof sent>[1]>, more = {}) => {
+    const flown = sortie(id, [sent(lead!, how)], { at: clock.now, credits: 0, ...more });
+    const paid = { alias: 'Mariner', credits: 0, alloy: 0, shards: 0, sortie: flown };
+    return pay(deps.database, account, savedGame(0), JSON.stringify(paid));
+  };
+  const [lead] = (await now()).soldiers;
+  await flies('m0', {}, { weapon: 4 });
+  const { guns } = await now();
+  const found = guns.find((gun) => gun['standard'] === false)!.id;
+  const hand = async (gun: string) => {
+    const { revision } = gearDesk(page((await crew()).body['crew']), 'Mariner')!;
+    const { body } = await crew({ desk: 'gear', order: { revision, id: lead!.id, gun } });
+    assert.equal(body['refused'], null);
+  };
+  await hand(found);
+  // The mission is under way as the console hands them the plain one again.
+  await hand(lead!.weapon);
+  await flies('m1', { status: 'left', gun: found });
+  const { guns: kept, reports } = await now();
+  assert.deepEqual([kept.some(({ id }) => id === found), reports[0]!.id], [false, 'm1']);
+  assert.ok(!JSON.stringify(reports).includes(`"${found}"`), 'a report names no weapon by its id');
+});
+
 test('a crew that remembers a thousand fallen still settles its missions and hires', async () => {
   const { crew, deps, id: account, clock, hiring } = await world();
   const kept = JSON.parse((await crew()).body['crew'] as string) as Roster;

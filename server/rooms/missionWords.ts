@@ -26,9 +26,10 @@ export interface Arrived {
   readonly file: string | null;
   readonly crew: string | null;
 }
-/** One of those a commander takes down: their id in the crew, and what the rest are told of them. */
+/** One of those a commander takes down: their id in the crew and their gun's, and what the rest are told of them. */
 export interface Goer {
   readonly id: string;
+  readonly held: string | null;
   readonly soldier: Soldier;
 }
 
@@ -77,18 +78,18 @@ export function goersOf(
   ids: Say['squad'],
 ): Goer[] {
   const own = row(file['armory']) ? (file['armory'] as unknown as ArmoryChoice) : undefined;
-  const told = (
-    { id, name, call, faction, seed, points }: Starfarer,
-    gun: ArmoryChoice | null,
-    who: Starfarer | null,
-  ) => ({
-    id,
-    soldier: clean({
-      ...{ name, call, faction: isFoundry(faction) ? faction : 'Crimson', seed, points, gun },
-      field: who && fieldRecord(who),
-    }),
-  });
-  if (crew) return going(crew, ids.length ? ids : crew.squad, own).map(({ person, gun }) => told(person, gun, person));
+  const told = (person: Starfarer, gun: ArmoryChoice | null, held: string | null): Goer => {
+    const { id, name, call, faction, seed, points } = person;
+    return {
+      ...{ id, held },
+      soldier: clean({
+        ...{ name, call, faction: isFoundry(faction) ? faction : 'Crimson', seed, points, gun },
+        field: fieldRecord(person),
+      }),
+    };
+  };
+  if (crew)
+    return going(crew, ids.length ? ids : crew.squad, own).map(({ person, gun, held }) => told(person, gun, held));
   const { alias, intro, soldierServicePoints: points } = file,
     seed = row(intro) ? Number(intro['seed'] ?? 0) : 0;
   const served = {
@@ -97,7 +98,7 @@ export function goersOf(
   };
   const name = typeof alias === 'string' ? alias : RECRUIT.alias,
     one = starfarerRecord(openingRecruit(name, served), name);
-  return one ? [told(one, own ?? null, one)] : [];
+  return one ? [told(one, own ?? null, null)] : [];
 }
 
 const isFoundry = (value: unknown): value is Foundry =>

@@ -28,10 +28,12 @@ export interface Result {
     readonly rescued: readonly number[];
   }[];
 }
-/** A soldier who went, by the seat of the commander whose crew has them under `id`. */
+/** A soldier who went, by the seat of the commander whose crew has them under `id`, and the gun they went with under
+ *  `held`. */
 export interface Gone {
   readonly seat: number;
   readonly id: string;
+  readonly held: string | null;
   readonly name: string;
   readonly call: string;
 }
@@ -68,10 +70,13 @@ export function payOf(
     sortie: {
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
       ...(armed && { weapon: planned.level }),
-      team: result.team.map(({ rescued, ...fate }, pad) => ({
-        ...{ id: ids[pad]!, name: team[pad]!.name, call: team[pad]!.call, ...fate, site: '' },
-        rescued: rescued.map((other) => ids[other]!),
-      })),
+      team: result.team.map(({ rescued, ...fate }, pad) => {
+        const { name, call, held, seat: whose } = team[pad]!;
+        return {
+          ...{ id: ids[pad]!, name, call, ...fate, site: '', rescued: rescued.map((other) => ids[other]!) },
+          ...(whose === seat && held !== null && { gun: held }),
+        };
+      }),
     },
   };
 }

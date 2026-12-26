@@ -87,7 +87,7 @@ function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, 
     if (crew.reports.some(({ id }) => id === sortie.id) || !deployed(crew).some(({ id }) => went.includes(id)))
       continue;
     // Before their debrief, as a gun left behind is gone after it.
-    trainSquad(crew, credits, went);
+    trainSquad(crew, credits, team);
     settled = debrief(crew, sortie, now) || settled;
   }
   // The first is the intro's, from before the foundry issued the crew its guns.
