@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const { KIT } = require('../page/src/kit.js');
 const mags = require('../kit/mags.js');
 const { W, H, NX, NY, NZ, PT, AO, SH, STRIDE, bake, sample, png } = require('../inspect.cjs');
-const { surfaces, assemble, project } = require('../kit/icon-bake.cjs');
+const { surfaces, assemble, project, rim } = require('../kit/icon-bake.cjs');
 const root = path.join(__dirname, '..');
 const output = path.join(root, 'out/attachments');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -177,33 +177,6 @@ function enamel(src) {
     p.t = Math.max(1, Math.min(14, Math.round(face + edge + sky - shade)));
   }
   return pixels;
-}
-
-// One bright native pixel along the upper-left edge of each step, a dark
-// lip on the opposite face. Hide the little successive steps of cylinders.
-function rim({ ink, depth, w, zStep, pitch }) {
-  const source = ink.slice();
-  for (let i = 0; i < source.length; i++) {
-    if (!source[i] || source[i] === 255) continue;
-    const type = source[i] >> 4;
-    const edge = (offset) => {
-      const j = i + offset;
-      if (source[j] === 255 || (!source[j] && !depth[j])) return 1;
-      const z = (depth[j] - depth[i]) * zStep;
-      if (Math.abs(z) > pitch * 2.8) return Math.sign(z);
-      return type !== source[j] >> 4 ? 0.55 : 0;
-    };
-    const up = edge(-w),
-      left = edge(-1),
-      down = edge(w),
-      right = edge(1);
-    const lit = Math.max(0, up, left * 0.57);
-    const shade = Math.max(0, down, right * 0.48, -up * 0.84, -left * 0.5);
-    let tone = source[i] & 15;
-    if (lit > 0) tone = Math.max(tone, (type === 3 ? 7 : type === 4 ? 4 : 6) + 5.5 * lit);
-    else if (shade > 0) tone *= 1 - 0.41 * shade;
-    ink[i] = (type << 4) | Math.max(1, Math.min(14, Math.round(tone)));
-  }
 }
 
 async function portrait(item) {

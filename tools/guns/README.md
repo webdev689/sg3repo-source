@@ -42,6 +42,12 @@ Run `node build.cjs` once for the entire workbench. Later builds can name the we
 It resolves occlusion before sampling the 128 × 56 and 64 × 28 grids independently. An attachment can be hidden behind
 the body in profile. Each part also has an unobstructed portrait. Finishes and designs use gun coordinates at runtime.
 
+Sentry (`m16`), Longwatch and Barrage use `INSPECT` for side relief on their solids and `RIFLE_PROFILE` for the shared
+grip sleeve and enlarged trigger opening. The isolated Longwatch scope also sees `INSPECT`. A fitted muzzle replaces
+the factory brake on that rifle, whether the optic is on the rail or the factory scope is in place. These flags are
+absent from the first-person bake. To refresh these three profiles and their part portraits, run
+`node inventory.cjs m16 longwatch barrage` and `node attachments/build.cjs`.
+
 - `out/inventory/<gun>/<sight>-<barrel>-<grip>-<mag>-<width>.png` holds the transparent factory images.
 - `out/attachments/manifest.json` maps each gun and slot to the shared fitting IDs and both PNG paths. An empty
   position means the bare mount. Longwatch's first position is the fitted scope. Marshal's two cassettes follow
