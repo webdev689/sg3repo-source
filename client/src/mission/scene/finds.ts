@@ -7,6 +7,7 @@ import { utilities } from '../../../../shared/crew/supplies.ts';
 import { fieldValue, recoveredStock } from '../../../../shared/fieldCargo.ts';
 import { isHeavy } from '../../rules/ordnance.ts';
 import type { Finds, FoundThing } from '../../rules/operation.ts';
+import { goodsName } from '../../platform/itemFacts.ts';
 import { lootColor, lootName, lootTier } from '../../platform/loot.ts';
 import { mountedIcon } from '../arms/pickup.ts';
 import { searchPoint } from '../operations/searchPlaces.ts';
@@ -55,7 +56,7 @@ export function searchPrompt(one: FoundThing, maker?: Foundry) {
     return 'Inspect ' + lootTier(one.item!.tier) + ' ' + name;
   }
   if (isPart(kind)) return 'Inspect ' + lootTier(one.item!.tier) + ' ' + itemName(kind);
-  return 'Inspect ' + count + ' ' + (isGoods(kind) ? itemName(kind) : lootName({ kind, tier: 0 }));
+  return 'Inspect ' + count + ' ' + (isGoods(kind) ? goodsName(kind, count) : lootName({ kind, tier: 0 }));
 }
 
 export function takes({ x, z }: Place, finds: Finds['finds']): string {
@@ -91,7 +92,7 @@ export function foundLine({ cargo }: Finds): string {
   for (const { item, count } of goods)
     if (materials.some((each) => each === item)) stock += count;
     else rest += count;
-  if (stock) line.push(stock + ' Materials');
+  if (stock) line.push(stock + ' ' + goodsName('material', stock));
   if (rest) line.push(rest + ' Cargo');
   if (supplies === 1)
     line.push('1 ' + (frag ? 'Frag' : medkit ? lootName({ kind: 'medkit', tier: 0 }) : utilities.repairTool));

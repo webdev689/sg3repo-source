@@ -52,6 +52,9 @@ test('loose piles describe what was left there after a swap or a dismantle', () 
   assert.equal(searchPrompt(alloy, 'Dorset'), 'Inspect Legendary Marshal');
   const parts = { id: 'field-p4', kind: 'material', count: 16, tier: 0, x: 0, y: 0 } as const;
   assert.equal(searchPrompt({ ...alloy, item: parts }), 'Inspect 16 Materials');
+  const one = { ...parts, count: 1 };
+  assert.equal(searchPrompt({ ...alloy, item: one }), 'Inspect 1 Material');
+  assert.equal(searchPrompt({ ...alloy, item: { ...one, kind: 'highGrade' } }), 'Inspect 1 High Grade Material');
   const grip = { ...parts, kind: 'grip', count: 1, tier: 2 } as const;
   assert.equal(searchPrompt({ ...alloy, item: grip }), 'Inspect Rare Grip');
   const medkit = { ...parts, kind: 'medkit', id: 'field-0-0', count: 1, tier: 2 } as const;
@@ -59,6 +62,8 @@ test('loose piles describe what was left there after a swap or a dismantle', () 
   const items = [parts, { ...medkit, x: 1, y: 0 }, { ...medkit, x: 1, y: 1, id: 'deployed' }, { ...grip, y: 1 }];
   const cargo = { pad: 0, revision: 2, opened: 1, pack: { width: 5, height: 4, items } };
   assert.equal(foundLine({ finds: [], cargo }), 'Found: 16 Materials, 1 Cargo, 1 Medpatch');
+  const little = { ...cargo, pack: { ...cargo.pack, items: [one] } };
+  assert.equal(foundLine({ finds: [], cargo: little }), 'Found: 1 Material');
 });
 
 test('a fitting keeps its light on the door over uneven ground and leaves a bag when destroyed', () => {

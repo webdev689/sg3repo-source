@@ -155,8 +155,8 @@ The seven part types scale linearly from Common to Isotope.
 | Magazine | Extended Mag | 20% more loaded, 10% more total | 52% more loaded, 30% more total |
 | Magazine | Light Mag | 10% faster reload | 30% faster reload |
 
-The rack, briefing and mission inventory read the same fitted sight, underbarrel and feed from the
-issued serial. A bonus to capacity alone does not add a magazine to the picture. The optional model
+The rack, briefing, vessel storage and field inventory draw the same fitted sight, underbarrel, feed and finish from
+the issued serial. A bonus to capacity alone does not add a magazine to the picture. The optional model
 catalog uses the flat side view with all fitted hardware where available. Missing hardware is drawn
 separately at the model's sockets. On Crimson, the feed changes the cooling bank. On Longwatch, the
 stock scope belongs to Long Range, and the empty slot shows the bare rail.

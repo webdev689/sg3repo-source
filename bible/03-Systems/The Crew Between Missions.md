@@ -78,8 +78,9 @@ Light lowers it by one. They cancel each other, and the size stays within these 
 - The vessel starts with a 10 × 12 hold. Another 12 rows open when needed to receive gear. Existing armories put
   spare guns into the first available spaces and keep the original serials, levels, perks and assignments.
 - A gun lives in one place at a time, equipped, packed or in the hold. Equipping a spare returns the old gun to
-  that inventory where it fits, or to the vessel. Inspect a gun for its roll, level and experience.
-  At the crew console, a move must fit without overlapping another item. Rotating swaps the two dimensions.
+  that inventory where it fits, or to the vessel. Inspect a gun for its roll, level, experience, rank, fitted parts and
+  finish. At the crew console, a move must fit without overlapping another item. Rotating swaps the two dimensions.
+  On touch, a swipe scrolls the storage, even over an item. Hold an item to lift it, then drag. A mouse drags at once.
 - Locks prevent spending supplies, dropping items and dismantling them. An equipped weapon must also be put away first.
   See [[The Economy]] for what dismantling returns and what an upgrade costs. If the crew has more than 300 guns and
   supplies across the hold, packs and equipped weapons, dismantle enough spares before launching again. Materials,

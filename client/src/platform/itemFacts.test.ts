@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { fragClock, itemFacts } from './itemFacts.ts';
+import { itemName, type ItemKey, materials, parts, salvage, skins } from '../../../shared/crew/cargo.ts';
+import { fragClock, goodsName, itemFacts } from './itemFacts.ts';
 import { lootName } from './loot.ts';
 import { fieldFrag } from './market.ts';
 
@@ -49,6 +50,16 @@ test('campaign Medpatches use three healing grades, same-grade stacks and the re
   assert.equal(overview.stats[0]!.value, 'By grade');
   assert.equal(overview.notes[0]!.text, 'Common 25% · Uncommon 50% · Rare 75%');
   assert.equal(itemFacts('shards')!.slot, 'Field pack');
+});
+
+test('only the workshop’s materials have a plural, and one of them is singular', () => {
+  const named = (item: ItemKey) => [goodsName(item, 1), goodsName(item, 2)];
+  assert.deepEqual(materials.map(named), [
+    ['Material', 'Materials'],
+    ['High Grade Material', 'High Grade Materials'],
+    ['Anomalous Material', 'Anomalous Materials'],
+  ]);
+  for (const item of [...parts, ...skins, ...salvage]) assert.deepEqual(named(item), [itemName(item), itemName(item)]);
 });
 
 test('the Repair Tool’s card has the rules’ reach and pace', () => {

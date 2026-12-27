@@ -8,12 +8,18 @@ import {
   moveCargo,
   roomToBreak,
 } from '../../../shared/cargo.ts';
+import { materials } from '../../../shared/crew/cargo.ts';
+import { goodsName } from '../platform/itemFacts.ts';
 import { type CargoPanel, type Locker, cargoName, cargoDialog, cells, inspectCargo } from './cargoPanel.ts';
 import { inspect } from './inspect.ts';
 
 type Selection = { bay: Locker; slot: CargoSlot };
 type Drag = Selection & {
   pointer: number;
+  /** A finger's or a pen's, which scrolls the storage too. */
+  touch: boolean;
+  /** When it came down, milliseconds. */
+  since: number;
   x: number;
   y: number;
   u: number;
@@ -23,6 +29,43 @@ type Drag = Selection & {
   active: boolean;
 };
 const controls = 'button:enabled';
+/** How long a finger holds an item to lift it, milliseconds. */
+const LIFT = 250;
+
+/** The item a storage chooses once an order is answered: the one chosen `before`, wherever it lies now, else the
+ *  materials that a breakdown in the field left in its place, else the first. The line says what became of it. */
+export function answered(data: CargoPanel, before?: Selection, target = before?.slot.id) {
+  const all = data.lockers.flatMap((bay) => bay.grid.items.map((slot): Selection => ({ bay, slot })));
+  const same = all.find(({ slot }) => slot.id === target);
+  if (same || !before) return { choice: same ?? all[0], line: same && before && moved(data, before, same) };
+  const { bay: hold, slot: gone } = before;
+  const left =
+    data.materials === undefined &&
+    all.find(
+      ({ bay, slot }) =>
+        bay.key === hold.key && slot.x === gone.x && slot.y === gone.y && materials.some((kind) => kind === slot.kind),
+    );
+  if (!left) return { choice: all[0], line: undefined };
+  const { count } = left.slot;
+  const [name, them] = [goodsName('material', count), count === 1 ? 'it' : 'them'];
+  const line =
+    hold.key === 'source'
+      ? `${name} left at the source. Move ${them} to your pack.`
+      : `${name} packed. Extract to keep ${them}.`;
+  return { choice: left, line };
+}
+function moved(data: CargoPanel, { bay: from, slot: old }: Selection, { bay, slot }: Selection) {
+  if (!old.locked && slot.locked) return bay.key === 'vessel' ? 'Locked.' : 'Locked. Extraction is still required.';
+  if (old.locked && !slot.locked) return 'Unlocked.';
+  return from.key === bay.key ? undefined : `${cargoName(data, slot)} moved to ${bay.name}.`;
+}
+
+/** What a press on an item is by now, `held` milliseconds on and `far` pixels off. A mouse drags as soon as it moves. A
+ *  finger does once it has held the item for a moment, and scrolls the storage if it moves before that. */
+export function gesture(touch: boolean, held: number, far: number): 'rest' | 'drag' | 'scroll' {
+  if (!touch || held >= LIFT) return far < 5 ? 'rest' : 'drag';
+  return far < 10 ? 'rest' : 'scroll';
+}
 
 export function cargoDesk(
   root: HTMLElement,
@@ -33,6 +76,7 @@ export function cargoDesk(
   let data = initial,
     selected: Selection | undefined,
     drag: Drag | undefined,
+    lift: ReturnType<typeof setTimeout> | undefined,
     preview: HTMLElement | undefined;
   let confirming = false;
   let placing = false;
@@ -48,8 +92,8 @@ export function cargoDesk(
   const hint = () =>
     data.notice ??
     (aboard
-      ? 'Drag gear or select it and tap a free cell. Packed gear is at risk.'
-      : 'Drag or tap to pack loot. Extract to keep it.');
+      ? 'Hold and drag gear, or select it and tap a free cell. Packed gear is at risk.'
+      : 'Hold and drag or tap to pack loot. Extract to keep it.');
   const say = (message = hint()) => {
     status.textContent = message;
   };
@@ -71,6 +115,7 @@ export function cargoDesk(
       : '<div class="cgVacant"><h3>No items</h3><p>Search nearby storage or collect loose items to fill your pack.</p></div>';
   }
   function cancelDrag() {
+    clearTimeout(lift);
     preview?.remove();
     preview = undefined;
     drag?.button.removeAttribute('data-drag');
@@ -79,7 +124,6 @@ export function cargoDesk(
   function draw(target = selected?.slot.id) {
     cancelDrag();
     const scroll = Array.from(body.querySelectorAll('.cgScroll'), (pane) => pane.scrollTop);
-    const before = selected;
     const focused =
       dialog.contains(document.activeElement) && document.activeElement !== dialog.querySelector('#cgClose');
     const fixed = data.lockers.findIndex((b) => b.fixed);
@@ -90,44 +134,23 @@ export function cargoDesk(
     body.toggleAttribute('data-solo', other < 0);
     body.toggleAttribute('data-wide', wide);
     body.innerHTML = `${other >= 0 ? card(other) : ''}<div class="cgPack">${card(pack)}${fixed >= 0 ? card(fixed) : ''}</div><aside class="cgInfo" aria-label="Inspect item"></aside>`;
-    total.textContent = aboard ? `${data.materials} Materials` : 'Unbanked';
+    const { materials: stock } = data;
+    total.textContent = stock === undefined ? 'Unbanked' : `${stock} ${goodsName('material', stock)}`;
     body.querySelectorAll('.cgScroll').forEach((pane, i) => {
       pane.scrollTop = scroll[i] ?? 0;
     });
-    const items = buttons();
-    const same = items.find((b) => itemOf(b).slot.id === target);
-    const scrap =
-      before &&
-      !same &&
-      items.find((button) => {
-        const { bay, slot } = itemOf(button);
-        return (
-          slot.id.startsWith('field-scrap') &&
-          bay.key === before.bay.key &&
-          slot.x === before.slot.x &&
-          slot.y === before.slot.y
-        );
-      });
-    const current = same ?? (scrap || items[0]);
-    select(current && itemOf(current));
+    const { choice, line } = answered(data, selected, target);
+    const same = choice?.slot.id === target;
+    select(choice);
+    say(line);
+    const current = buttons().find((button) => itemOf(button).slot === choice?.slot);
     if (focused) {
       const again =
         returnFocus && same ? body.querySelector<HTMLButtonElement>(`[data-do="${returnFocus}"]:enabled`) : null;
-      (again ?? current ?? dialog.querySelector<HTMLButtonElement>('#cgClose')!)?.focus({ preventScroll: true });
+      (again ?? current ?? dialog.querySelector<HTMLButtonElement>('#cgClose')!).focus({ preventScroll: true });
     }
     returnFocus = undefined;
     if (!current) return;
-    const { slot, bay } = itemOf(current);
-    if (same && before) {
-      const old = before.slot;
-      if (!!old.locked !== !!slot.locked) say(slot.locked ? 'Locked. Extraction is still required.' : 'Unlocked.');
-      else if (before.bay.key !== bay.key) say(`${cargoName(data, slot)} moved to ${bay.name}.`);
-    } else if (scrap)
-      say(
-        bay.key === 'source'
-          ? 'Materials left at the source. Move them to your pack.'
-          : 'Materials packed. Extract to keep them.',
-      );
     const pane = current.closest('.cgScroll')!;
     const box = current.getBoundingClientRect();
     const bounds = pane.getBoundingClientRect();
@@ -186,7 +209,7 @@ export function cargoDesk(
       if (event.shiftKey || event.detail === 2) return transfer(current);
       if (!current.bay.fixed) {
         placing = true;
-        say('Tap a free cell to place here or transfer. Drag for exact placement.');
+        say('Tap a free cell to place here or transfer. Hold and drag for exact placement.');
       }
       return;
     }
@@ -251,9 +274,13 @@ export function cargoDesk(
     if (choice.bay.fixed) return;
     const rect = button.getBoundingClientRect();
     const { clientX: x, clientY: y } = event;
+    const touch = event.pointerType !== 'mouse';
+    cancelDrag();
     drag = {
       ...choice,
       pointer: event.pointerId,
+      touch,
+      since: event.timeStamp,
       x,
       y,
       u: (x - rect.left) / rect.width,
@@ -263,11 +290,15 @@ export function cargoDesk(
       active: false,
     };
     button.setPointerCapture(event.pointerId);
+    if (touch) lift = setTimeout(() => button.setAttribute('data-drag', ''), LIFT);
   };
   body.onpointermove = (event) => {
     if (!drag || event.pointerId !== drag.pointer) return;
     if (!drag.active) {
-      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 5) return;
+      const far = Math.hypot(event.clientX - drag.x, event.clientY - drag.y);
+      const now = gesture(drag.touch, event.timeStamp - drag.since, far);
+      if (now === 'scroll') return cancelDrag();
+      if (now === 'rest') return;
       select(drag);
       drag.active = true;
       drag.button.setAttribute('data-drag', '');
@@ -287,6 +318,18 @@ export function cargoDesk(
   };
   body.onpointercancel = cancelDrag;
   body.addEventListener('lostpointercapture', cancelDrag);
+  // The browser pans under a finger unless each move of a lifted item is kept from it.
+  body.addEventListener(
+    'touchmove',
+    (event) => {
+      if (drag && event.timeStamp - drag.since >= LIFT) event.preventDefault();
+    },
+    { passive: false },
+  );
+  // A long press lifts the item, and opens no menu of the browser's.
+  body.oncontextmenu = (event) => {
+    if ((event.target as Element).closest('.cgSlot')) event.preventDefault();
+  };
   dialog.addEventListener(
     'keydown',
     (event) => {
