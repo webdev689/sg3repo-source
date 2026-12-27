@@ -1,6 +1,9 @@
 //! A gorge with a strip of dry bank at its bottom, and a road's bridge over it.
 use super::super::{Land, STEP, ground};
 use super::DECK;
+use crate::destruction::Pit;
+use crate::stage::Stage;
+use crate::{Options, Profile, Run};
 use std::vec::Vec;
 
 /// The deck's top, and the bank's, metres.
@@ -60,4 +63,18 @@ fn nobody_goes_over_the_side_of_a_deck() {
     }
     // Whoever is on the bank already goes where they like, under the deck and out.
     assert!(land.walk([0., 5.1], 0., 4.9, BANK) == (0., 4.9) && land.walk([0., 4.9], 0., 5.1, BANK) == (0., 5.1));
+}
+
+#[test]
+fn a_crater_in_the_bank_lowers_nobody_on_the_deck_over_it() {
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+    run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
+    run.stand_on(gorge(true));
+    run.damage.dig_pit(Pit { x: 0., z: 0., radius: 4., depth: 1., lip: 0., to: None });
+    for (feet, dug) in [(TOP, 0.), (BANK, 1.)] {
+        assert!((run.ground_dig(0., 0., feet) - dug).abs() < 0.01, "under feet at {feet}");
+        (run.player.x, run.player.z, run.player.motion.height) = (0., 0., feet);
+        assert!((run.feet() - (feet - dug)).abs() < 0.01, "a soldier at {feet} stands at {}", run.feet());
+    }
+    assert!((run.soil(0., 0.) - TOP).abs() < 0.01, "what lies on the bridge lies on its deck");
 }

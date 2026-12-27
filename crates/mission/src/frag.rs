@@ -17,6 +17,14 @@ pub(crate) const RADIUS: f64 = 0.08;
 /// What one takes of a vehicle's hull at the middle of its blast.
 const HULL: f64 = 130.;
 
+/// How hard one has to come down to be kicked back up, metres a second.
+const KICKS: f64 = 0.95;
+/// The part of its speed along a floor that is left to one that meets it at `inward` metres a second: a landing takes
+/// half, and rolling a little each step.
+pub(crate) const fn drag(inward: f64) -> f64 {
+    if inward > KICKS { 0.46 } else { 0.951 }
+}
+
 /// `wall(pos, vel, lo, hi)`: held between `lo` and `hi`, bouncing back off either at half its speed, near enough.
 pub(crate) fn wall(pos: &mut f64, vel: &mut f64, lo: f64, hi: f64, impulse: &mut f64) {
     if *pos >= lo && *pos <= hi {
@@ -172,9 +180,8 @@ impl Run {
             let inward = (slope * flying.vx - flying.vy) / scale;
             if inward >= 0. {
                 impulse = max(impulse, inward);
-                let bounce = inward > 0.95;
-                let normal = if bounce { inward * 0.37 } else { 0. };
-                let drag = if bounce { 0.46 } else { 0.951 };
+                let normal = if inward > KICKS { inward * 0.37 } else { 0. };
+                let drag = drag(inward);
                 let tangent = (flying.vx + slope * flying.vy) / scale * drag;
                 flying.vx = (tangent - slope * normal) / scale;
                 flying.vy = (slope * tangent + normal) / scale;
@@ -379,6 +386,24 @@ mod tests {
             run.shoot();
             assert_eq!(run.host[nest].hp < before, floor > 0.);
         }
+    }
+
+    #[test]
+    fn a_frag_stops_on_an_upper_floor_as_soon_as_on_the_ground() {
+        let went = |floor: f64| {
+            let (mut run, _) = upstairs(3.25, floor);
+            run.frags = 1;
+            run.release_frag();
+            let mut frag = run.frag.take().expect("released");
+            (frag.x, frag.y, frag.z, frag.vx, frag.vy, frag.vz) = (1.8, floor + 0.5, -4.5, 0., 0., 3.);
+            for _ in 0..400 {
+                run.frag_step(&mut frag);
+            }
+            assert!((frag.y - floor - RADIUS).abs() < 0.01, "it lies on the floor at {floor}: {}", frag.y);
+            frag.z + 4.5
+        };
+        let (ground, upstairs) = (went(0.), went(3.2));
+        assert!((upstairs - ground).abs() < 0.5, "{ground} m on the ground, {upstairs} m upstairs");
     }
 
     #[test]

@@ -2,6 +2,7 @@
 //! the generated geometry once in stable order. A run holds its mission's on its
 //! land. A single-user survey owns a separate instance in the mission Wasm.
 use super::{BLAST_RADIUS, Bounds, GRENADE, Panel, Pit, SMASH_RADIUS, SOUND, blast_force, dig, failed};
+use crate::frag::drag;
 use crate::maths::{clamp, hypot, max, min};
 use alloc::{collections::BTreeMap, sync::Arc, vec::Vec};
 
@@ -155,7 +156,8 @@ impl Part {
         let corner = || [(wx, wz), (-wx, wz), (wx, -wz), (-wx, -wz)].into_iter().any(|(sx, sz)| rounds(sx, sz));
         (over(wx + pad, wz).is_some() || over(wx, wz + pad).is_some() || corner()).then_some(span)
     }
-    /// A grenade off its sides, its top or, where it hangs over open ground, its underside.
+    /// A grenade off its sides, its top, which slows it as the ground does, or, where it hangs over open ground, its
+    /// underside.
     fn bounce(self, at: &mut [f64; 3], speed: &mut [f64; 3]) -> f64 {
         let (mut here, mut way) = (self.local(*at), self.rotate(*speed));
         let [x, y, z] = here;
@@ -172,7 +174,12 @@ impl Part {
             way[1] *= -0.48;
             impact
         } else {
-            self.bounds.bounce(&mut here, &mut way)
+            let impact = self.bounds.bounce(&mut here, &mut way);
+            if here[1] > y && impact > 0. {
+                let drag = drag(impact);
+                (way[0], way[2]) = (way[0] * drag, way[2] * drag);
+            }
+            impact
         };
         let [cos, sin] = self.axis;
         *at = [

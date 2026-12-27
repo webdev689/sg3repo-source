@@ -438,7 +438,7 @@ impl Conquest {
         let at = [foe.x, foe.z];
         let ahead = if holding { None } else { land.along_road(&self.roads[road], at) }.unwrap_or(post);
         let forward = libm::atan2(ahead[0] - at[0], ahead[1] - at[1]);
-        let ground = |[x, z]: Point| land.height(x, z) - run.crater_depth(x, z);
+        let ground = |[x, z]: Point| run.soil(x, z);
         let muzzle = [against[0], ground(against) + MUZZLE, against[1]];
         let toward = libm::atan2(against[0] - at[0], against[1] - at[1]);
         let holes = Self::holes(run, at, against, holding.then_some(post));

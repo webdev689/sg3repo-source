@@ -59,7 +59,7 @@ impl Find {
             }
             fixed.y
         } else {
-            run.floor(self.x, self.z) - run.crater_depth(self.x, self.z)
+            run.soil(self.x, self.z)
         };
         run.can_reach_item([self.x, y, self.z])
     }
