@@ -214,6 +214,7 @@ The survey's damage is its own. In a room the server would hold it, and send it 
 - The room keeps the solid and floor of every searchable fitting. It checks reach, height, line of sight and support
   again when the contents change. Desks directly above one another have independent stock. The wrist map and the
   prompt use the soldier's elevation. Search positions on occupied floors are reserved before loose outdoor supplies.
+  A house that stands where nobody can walk to, across a canyon or up a cliff, holds nothing to search and no nest.
   Only nearby sources are sent to the view. A surviving fitting keeps its original identity through a breach,
   search and reconnect.
 - A building can have many walkable levels above the same patch of soil. A crater beneath a deck does not lower the
@@ -284,8 +285,9 @@ keep the same damage and ammunition when the player boards and when the crew tak
 
 - **At a post**, stay within 14 m and keep enemies outside 10 m for eight seconds. A patrol can lose the post
   if all its soldiers die. A fallen patrol can leave a report to collect at the body.
-- **At a wounded survivor**, hold the interaction for two seconds, release, then give the escort order. They wait
-  for the squad if it pulls too far ahead. Reach the transmitter together. A casualty can still leave intelligence.
+- **At a wounded survivor**, hold the interaction for two seconds, release, then give the escort order. Their 115
+  seconds run from when a soldier is within 80 m, or enemies reach them. They wait for the squad if it pulls too far
+  ahead. Reach the transmitter together. A casualty can still leave intelligence.
 - **At a disabled vehicle**, cover the crew on foot within 7 m for eight seconds, or use the repair tool. A wreck
   stays a wreck. The Panther screens a moving section, the Meerkat covers approaches and the Mastiff intercepts.
 - **At an extra nest**, clear its camp to cut off a source of patrols. It is separate from the required nest job.

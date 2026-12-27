@@ -15,13 +15,16 @@ export function checkSources(
   within: (x: number, z: number) => number = ground.within,
 ) {
   const actual = containers.filter((one) => one.solid !== undefined);
+  // Some houses stand across a canyon or up a cliff from everything the squad can walk to.
+  const walk = [...ground.room.keys()].filter((id) => ground.room[id] === 2).map((id) => ground.place(id));
   const fitted = parts.flatMap((part, solid) => {
     if (!part.storage || part.storageY === undefined || !standsWhole(part)) return [];
     const spot = searchPoint(part.x, part.z, part.yaw);
-    return within(spot.x, spot.z) > 0.5 && ground.shut[ground.near(spot)] === 0 ? [solid] : [];
+    if (within(spot.x, spot.z) <= 0.5 || ground.shut[ground.near(spot)] !== 0) return [];
+    return walk.some((other) => distance(other, spot) < 9) ? [solid] : [];
   });
   if (actual.length !== fitted.length || actual.some((one, i) => one.solid !== fitted[i]))
-    throw new Error(at + ' missing a standing fitting');
+    throw new Error(at + ' missing a standing fitting, or searches one nobody gets to');
   for (const find of actual) {
     const part = parts[find.solid!]!;
     if (

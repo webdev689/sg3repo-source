@@ -159,6 +159,7 @@ test('two checkpoint cabins and all three watch floors remain searchable', () =>
   const checkpoint = region.landmarks.find((h) => h.kind === 'checkpoint')!;
   const parts = partsWithin(region, checkpoint, 52, ({ x, z }) => Math.hypot(x - checkpoint.x, z - checkpoint.z) < 52);
   const ground = new OpenGround(region, checkpoint, parts, 90);
+  ground.flood(ground.near({ x: checkpoint.x, z: checkpoint.z }), 1, 2);
   const sources = searchPlaces(ground, parts, [], [], seed);
   assert.deepEqual(sources.map((one) => one.storey).sort(), [0, 0, 0, 1, 2]);
   for (const find of sources) {

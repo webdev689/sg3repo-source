@@ -26,7 +26,8 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 // The graded way in to every place is cut 20 m wide, not 12: an army could only go up most of them in file.
 // The AIR1 heights include the canopy, crystals and rock crowns, and end the land the rules are given.
 // Extraction adds walkable storeys and indexed search furniture. The local garrison adds positions to open and
-// hold orders, and destructible fieldworks and foundations between jobs.
+// hold orders, and destructible fieldworks and foundations between jobs. A house nobody can walk to holds nothing to
+// search.
 const pinned = readFileSync(new URL('./ground-marks.tsv', import.meta.url), 'utf8')
   .trim()
   .split('\n')
