@@ -1,6 +1,8 @@
 // The plates over a Major and above, as No Shores ranks them: a Major's bar is orange, an Elite's and a Miniboss's
 // yellow with one chevron and two. A wave of Lessers and Minors dies too fast to be read, so they show none, and the
 // Boss has the vault's meter.
+import { MARKER_FADE, UI_EXIT } from '../../platform/uiMotion.ts';
+import { fieldMotion } from '../hudMotion.ts';
 import type { G } from '../render/g.ts';
 import { basis } from '../render/geometry.ts';
 import type { Host, Run } from '../run.ts';
@@ -25,6 +27,8 @@ const CONE = Math.cos((6 * Math.PI) / 180);
 const FOUGHT = 6;
 
 interface Plate {
+  readonly id: number;
+  readonly room: number;
   readonly x: number;
   readonly y: number;
   readonly share: number;
@@ -42,14 +46,19 @@ export function platesOf(run: Run, view: Pick<G, 'cam' | 'project'>, edge: Edges
       foot = e.lift ?? 0;
     const to = [e.x - cam.x, foot + tall * 0.6 - cam.y, e.z - cam.z] as const;
     const far = hypot(...to);
-    if (far > RANGE) continue;
-    const aimed = dot(to, basis(cam).F) / far > CONE;
-    if (!aimed && run.t - (wounds?.get(e.id)?.latest.born ?? -Infinity) > FOUGHT) continue;
+    if (far > RANGE || !far) continue;
+    const bearing = dot(to, basis(cam).F) / far;
+    const remaining = FOUGHT - (run.t - (wounds?.get(e.id)?.latest.born ?? -Infinity));
+    if (bearing <= CONE && remaining < 0) continue;
     const { x, y, depth } = view.project(e.x, foot + tall + 0.16, e.z);
     if (depth <= 0.04 || x < edge.l || x > 768 + edge.r || y > 432 + edge.b) continue;
     if (shotClearance(run, cam, { x: e.x, y: foot + tall * 0.8, z: e.z }, drill) < 0.9999) continue;
-    // Clear of the compass, however near he stands.
+    // Fade within the outer two metres of range, the rim of the sight or a hit's last instant.
+    const aimed = (bearing - CONE) / ((1 - CONE) / 3);
+    const margin = Math.min((RANGE - far) / 2, Math.max(remaining / UI_EXIT, aimed));
     plates.push({
+      id: e.id,
+      room: Math.min(x - edge.l, 768 + edge.r - x, 432 + edge.b - y, MARKER_FADE * margin),
       x: Math.round(x),
       y: Math.round(Math.max(edge.t + 82, y)),
       share: clamp(e.hp / e.full),
@@ -60,7 +69,9 @@ export function platesOf(run: Run, view: Pick<G, 'cam' | 'project'>, edge: Edges
 }
 
 export function drawPlates(ctx: OffscreenCanvasRenderingContext2D, plates: readonly Plate[]) {
-  for (const { x, y, share, rank } of plates) {
+  for (const { id, room, x, y, share, rank } of plates) {
+    ctx.save();
+    ctx.globalAlpha *= fieldMotion.marker('major-' + id, true, room);
     const { color, chevrons, w } = ranked[rank];
     const left = x - w / 2;
     rect(left - 2, y - 2, w + 4, 8, ink);
@@ -76,5 +87,6 @@ export function drawPlates(ctx: OffscreenCanvasRenderingContext2D, plates: reado
       ctx.lineTo(cx, y - 7);
       ctx.fill();
     }
+    ctx.restore();
   }
 }

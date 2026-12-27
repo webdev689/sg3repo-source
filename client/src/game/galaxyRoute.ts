@@ -1,3 +1,4 @@
+import type { UiMotion } from '../platform/uiMotion.ts';
 // Route from the physical bridge into the same chart that paints the glass. The room keeps
 // stepping the orbit run throughout. Inspecting a world never sends a move or writes a save.
 import { ChartFocus } from '../gpu/chartFocus.ts';
@@ -355,10 +356,10 @@ export class GalaxyRoute {
     this.chart.map.glass(this.chart.glass, this.berth.planet, now, shell.prefs.steady);
   }
 
-  deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell) {
+  deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell, motion?: UiMotion) {
     if (this.active || !this.canUse(shell) || !this.atConsole(shell)) return;
     const plate = tablePlate(this.failed ? 'RETRY MAP' : this.queued ? 'OPENING…' : undefined);
-    stationPrompt(ctx, screen, shell, plate, this.signal, this.size);
+    stationPrompt(ctx, screen, shell, plate, this.signal, this.size, motion);
   }
 
   /** The same chart fills the projected pane and the native display. Only a
@@ -371,6 +372,7 @@ export class GalaxyRoute {
     foreground?: () => void,
     registry?: Registry & { readonly planet?: string },
     aboard?: Aboard,
+    motion?: UiMotion,
   ) {
     const run = shell.run;
     if (!this.active || !this.chart || !run) return false;
@@ -384,7 +386,7 @@ export class GalaxyRoute {
     const drawChart = (target: GPUTexture) => map.draw(target, this.size, shell.prefs.steady, stamps());
     if (this.full) {
       drawChart(layers.chart(stamps));
-      this.pad.draw(ctx, screen);
+      this.pad.draw(ctx, screen, motion);
       return true;
     }
     const eye = this.camera ?? { ...run.p, fov: EYE_FOV };
@@ -402,12 +404,8 @@ export class GalaxyRoute {
       foreground();
       ctx.restore();
     }
-    if (this.progress < 0.19) {
-      ctx.save();
-      ctx.globalAlpha = 1 - ease(this.progress / 0.19);
-      stationPrompt(ctx, screen, shell, tablePlate(), this.signal, this.size);
-      ctx.restore();
-    }
+    if (!this.desired && this.progress < 0.19)
+      stationPrompt(ctx, screen, shell, tablePlate(), this.signal, this.size, motion);
     return true;
   }
 }

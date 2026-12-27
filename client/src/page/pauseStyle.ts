@@ -1,3 +1,4 @@
+import { menuMotion } from './motionStyle.ts';
 import { kit } from '../platform/kitSurface.ts';
 import { panelInk } from './panelInk.ts';
 import { surfaceInk } from './starfarerSurface.ts';
@@ -377,6 +378,7 @@ ${bannerStyle}
 ${wardrobeStyle}
 ${socialStyle}
 ${settingsStyle}
+${menuMotion}
 /* The squad keeps fighting during an online pause. Keep that state beside Resume even on a short phone. */
 #pause .pHerald .pPaused[data-live]{display:flex}
 @media(orientation:landscape) and (max-height:560px){

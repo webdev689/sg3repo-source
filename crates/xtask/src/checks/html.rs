@@ -13,6 +13,8 @@ const BRIDGE: &[&str] = &[
     // The line of words that says why the game stopped, which no canvas shows once nothing draws on it, and the one
     // region a screen reader hears.
     "client/src/page/notice.ts",
+    // Native visibility changes share Web Animations, with outgoing controls inert and isolated from focus.
+    "client/src/page/pageMotion.ts",
     // The performance readout `?perf` asks for, written on the page so it costs the game's drawing nothing.
     "client/src/page/perfReadout.ts",
     // The opening, played as ChatGPT's player for it was built: a film only the page's video can decode, under

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { confirmCard } from './menuConfirm.ts';
+import { firstOf } from './menuFirst.ts';
+import { confirmCard, openWelcome } from './menuConfirm.ts';
 
 test('leaving a mission is asked first, with what it costs the player and what becomes of their Starfarers', () => {
   const asked = (alone: boolean) => confirmCard({ kind: 'clear', leaves: { to: 'saveTitle', alone } });
@@ -17,4 +18,28 @@ test('a settings reset over a live mission never says the game is paused', () =>
   assert.match(reset, /Reset settings\?.*default settings on this device.*campaign progress/s);
   assert.doesNotMatch(reset, /paused/i);
   assert.match(reset, /id="keep" class="primary".*id="erase"[^>]*>Reset</s);
+});
+
+test('the first arrival thanks the player and offers two explicit choices', () => {
+  const panel = { innerHTML: '' } as HTMLElement;
+  const actions = new Map<string, () => void>();
+  const choices: unknown[] = [];
+  openWelcome({
+    panel,
+    click: (id, act) => actions.set(id, act),
+    choose: (choice) => choices.push(choice),
+  });
+  assert.match(panel.innerHTML, /role="dialog" aria-modal="true"/);
+  assert.match(panel.innerHTML, /Welcome to Sol Court.*Thank you for playing Stargrim.*development/s);
+  assert.match(panel.innerHTML, /Raum.*Axis.*Lattice/s);
+  assert.equal(firstOf({ kind: 'welcome' }), 'beginWatch');
+  assert.deepEqual(choices, []);
+  for (const [id, guide] of [
+    ['beginWatch', true],
+    ['exploreCourt', false],
+  ] as const) {
+    assert.ok(panel.innerHTML.includes('id="' + id + '"'));
+    actions.get(id)!();
+    assert.deepEqual(choices.pop(), { kind: 'welcome', guide });
+  }
 });

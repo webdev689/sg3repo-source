@@ -246,6 +246,8 @@ export function menuOf(
   const over = resultOf(run);
   if (over) return over;
   switch (kind) {
+    case 'welcome':
+      return { kind };
     case 'foundry':
       return foundryMenu(profile, online);
     case 'account':

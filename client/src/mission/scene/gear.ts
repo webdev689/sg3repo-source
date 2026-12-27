@@ -1,4 +1,5 @@
 // Equipment and the action strip share the weapon hub's integer grid, palette and Signal font.
+import { fieldMotion } from '../hudMotion.ts';
 import type { UtilityItem } from '../arms/fieldUtility.ts';
 import { gearPosition, gearRow, keycap, type InputMode as Mode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
@@ -287,15 +288,24 @@ export function drawGear(
 ) {
   if (run.dead || stageOf(run.step).screen === 'hub') return;
   const p = fieldPen(ctx, signal);
-  if (file.boostPack) drawBoostGauge(p, run, e, mode === 'touch', secondary);
+  if (file.boostPack) fieldMotion.draw(ctx, 'boost', () => drawBoostGauge(p, run, e, mode === 'touch', secondary));
   const kit = equipment(run, file);
   const { kind, grade } = run.utility?.item ?? { kind: 'medkit', grade: 0 };
   if (kit)
-    gearSlots(p, kit, e, mode, (isThrow, x, y) => drawItem(ctx, isThrow ? 'frag' : pictures[kind], grade, x, y, 32));
+    fieldMotion.draw(ctx, 'gear', () =>
+      gearSlots(p, kit, e, mode, (isThrow, x, y) => drawItem(ctx, isThrow ? 'frag' : pictures[kind], grade, x, y, 32)),
+    );
   const strip = fieldStrip(run, file, e, mode, orbitalsOpen);
-  ctx.save();
-  ctx.translate(strip.x, strip.y);
-  ctx.scale(strip.scale, 1);
-  drawFieldStrip(p, strip);
-  ctx.restore();
+  fieldMotion.draw(
+    ctx,
+    'controls',
+    () => {
+      ctx.save();
+      ctx.translate(strip.x, strip.y);
+      ctx.scale(strip.scale, 1);
+      drawFieldStrip(p, strip);
+      ctx.restore();
+    },
+    0,
+  );
 }

@@ -292,6 +292,7 @@ export interface Paused extends Partial<ServiceReadings> {
 
 /** A menu The Hollow Orbit shows, with the state it shows. */
 export type Menu =
+  | { readonly kind: 'welcome' }
   | FoundryMenu
   /** Registration. `discord`: Discord keeps the account already, so its callsign alone is asked. */
   | { readonly kind: 'account'; readonly online: boolean; readonly discord: boolean }
@@ -406,6 +407,7 @@ export type Loading =
 
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =
+  | { readonly kind: 'welcome'; readonly guide: boolean }
   | { readonly kind: 'envoy'; readonly action: 'leave' | 'next' }
   | { readonly kind: 'briefing'; readonly asked: BriefingChoice }
   | { readonly kind: 'armory'; readonly selection: ArmoryChoice }

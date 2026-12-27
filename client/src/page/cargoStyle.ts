@@ -5,7 +5,8 @@ export const cargoStyle = `
  font:clamp(11px,min(1.18vw,1.85dvh),26px)/1.3 Space,sans-serif;text-align:left;letter-spacing:normal;text-transform:none;color:var(--text);
  background:radial-gradient(circle at 35% -20%,#213645,transparent 65%),#09141f;border:1px solid #8095a4;
  box-shadow:0 0 0 3px #030911,0 4px #284055,0 1.45em 4.8em #000e;overflow:hidden;overscroll-behavior:contain}
-#cgCard[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+#cgCard{grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+#cgCard[open]{display:grid}
 #cgCard::backdrop{background:#01050bd9;backdrop-filter:blur(4px)}
 #cgCard .sfTop{display:flex;align-items:center;justify-content:space-between;min-width:0;padding:.45em 1em;min-height:3.5em}
 #cgCard .sfTop h2{margin:0;white-space:nowrap;display:flex;align-items:center;gap:.38em;font:2em var(--title);letter-spacing:.02em;text-transform:uppercase}

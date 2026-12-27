@@ -1,3 +1,4 @@
+import { UiMotion } from '../platform/uiMotion.ts';
 import { Keel } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import { counters, marketFor } from '../../../shared/crew/market.ts';
@@ -13,6 +14,7 @@ import { street, directory, conversationPrompt, promptBounds } from './courtHud.
 import { clear, cityGuide, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
 import { CourtActors, LANDINGS, landing } from './courtActors.ts';
+import { trackerBounds } from './watchTracker.ts';
 import { CommanderPlates } from './commanderPlates.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
@@ -182,6 +184,9 @@ export interface CourtPresence {
 export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence, stamps?: Stamps) {
   const actors = new CourtActors();
   const plates = new CommanderPlates();
+  const motion = new UiMotion();
+  let width = 0,
+    height = 0;
   const [scene, samples, art] = await Promise.all([raumDraw(device, stamps), courtSamples(Date.now()), insignia()]);
   // Only a display sample. Rendering the advertised uniform never changes the commander's saved look.
   function exhibit(selection: typeof samples) {
@@ -204,6 +209,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     line = 0,
     last = -1;
   function reset() {
+    motion.clear();
     crowd = new CourtCrowd(city);
     readyToBoard = false;
     player = arrival(!!presence);
@@ -336,82 +342,107 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     const figures = actors.figures(visitors, selfId, t, cam.eye, cam, w / h, scene.sight);
     if (cam.hull && frame.registry) scene.fitCarrier(Keel.hullAtlas(frame.registry));
     scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, figures, conversationStart, people);
-    if (awake && !desk && frame.city && frame.city.cursor >= 0) {
-      frame.speech?.stop();
-      directory(ctx, w, h, frame.city, frame, art);
-      return;
+    if (w !== width || h !== height) {
+      motion.clear();
+      [width, height] = [w, h];
     }
-    if (presence && awake && !cam.figure && !talking) {
-      const avoid = near && frame.city ? [promptBounds(frame.city, w)] : [];
-      plates.draw(
-        ctx,
-        w,
-        h,
-        cam,
-        scene.sight,
-        figures.map((figure) => figure.person),
-        selfId,
-        t,
-        { touch: frame.touch, avoid, ...(frame.safe ? { safe: frame.safe } : {}) },
-      );
-    }
-    if (!talking && !cam.figure) headings(ctx, w, h, t, frame.touch);
-    if (!awake || cam.figure) {
-      frame.speech?.stop();
-      return;
-    }
-    readyToBoard = !talking;
-    const current = wardAt(player.x, player.z);
-    if (current !== district) {
-      district = current;
-      entered = t;
-      frame.hear?.('court.ward');
-    }
-    const age = t - entered;
-    if (!talking && age < 3.1) {
-      const ward = avenues[district];
-      title(
-        ctx,
-        w,
-        h,
-        fade(0, 0.34, age) * (1 - fade(2.2, 3.1, age)),
-        ward?.faction.toUpperCase() ?? 'RAUM / NEUTRAL GROUND',
-        ward?.name.toUpperCase() ?? (district === 5 ? 'NORTH LOOKOUT' : 'SOL COURT'),
-        frame.touch,
-      );
-    }
-    const words = talking ? (conversation[line] ?? '') : '';
-    frame.speech?.follow(people, player, t, talking, words);
-    if (desk) return;
-    if (frame.city && !talking) street(ctx, w, frame.city, frame, art, player, district, guide, signal);
-    if (talking) {
-      const [, right = 0, bottom = 0, left = 0] = frame.safe ?? [];
-      const center = (w + left - right) / 2;
-      const key = frame.touch ? 'Tap' : frame.padMode ? 'A' : 'E';
-      const action = line + 1 < conversation.length ? 'Next' : 'Close';
-      drawCaption(
-        ctx,
-        {
+    motion.begin(t, steady);
+    const { city: hud, touch, padMode = false } = frame;
+    const mode = { touch, padMode };
+    const browsing = awake && !desk && hud && hud.cursor >= 0;
+    // The directory stays above the retreating street HUD. Keep sound, input and
+    // route changes outside the paint callbacks, which can outlive this frame.
+    try {
+      if (browsing || frame.welcome) {
+        frame.speech?.stop();
+        return;
+      }
+      if (presence && awake && !cam.figure && !talking) {
+        const avoid = near && hud ? [promptBounds(hud, w)] : [];
+        if (hud && frame.guideActive) avoid.push(trackerBounds(hud.view, w));
+        plates.draw(
+          ctx,
+          w,
+          h,
+          cam,
+          scene.sight,
+          figures.map((figure) => figure.person),
+          selfId,
+          t,
+          { touch, steady, avoid, ...(frame.safe ? { safe: frame.safe } : {}) },
+        );
+      }
+      if (!talking && !cam.figure) headings(ctx, w, h, t, frame.touch);
+      if (!awake || cam.figure) {
+        frame.speech?.stop();
+        return;
+      }
+      readyToBoard = !talking;
+      const current = wardAt(player.x, player.z);
+      if (current !== district) {
+        district = current;
+        entered = t;
+        frame.hear?.('court.ward');
+      }
+      const age = t - entered;
+      if (!talking && age < 3.1) {
+        const ward = avenues[district];
+        title(
+          ctx,
+          w,
+          h,
+          fade(0, 0.34, age) * (1 - fade(2.2, 3.1, age)),
+          ward?.faction.toUpperCase() ?? 'RAUM / NEUTRAL GROUND',
+          ward?.name.toUpperCase() ?? (district === 5 ? 'NORTH LOOKOUT' : 'SOL COURT'),
+          frame.touch,
+        );
+      }
+      const words = talking ? (conversation[line] ?? '') : '';
+      frame.speech?.follow(people, player, t, talking, words);
+      if (desk) return;
+      if (hud && !talking) street(ctx, w, hud, mode, art, player, district, guide, signal, motion);
+      if (talking) {
+        const [, right = 0, bottom = 0, left = 0] = frame.safe ?? [];
+        const center = (w + left - right) / 2;
+        const key = frame.touch ? 'Tap' : frame.padMode ? 'A' : 'E';
+        const action = line + 1 < conversation.length ? 'Next' : 'Close';
+        const space = {
           left: Math.max(left + (frame.touch ? 125 : 12), center - 217),
           right: Math.min(w - right - 12, center + 217),
           center,
           anchor: h - Math.max(55, bottom + 10),
           above: true,
           size: frame.largeCaptions ? 15.5 : 13,
-        },
-        { name: talking.name, detail: talking.role, line: words, warning: key + '  ' + action },
-      );
-    } else if (near && frame.city) {
-      conversationPrompt(ctx, w, frame.city, frame, art, near, signal);
-    } else if (t > 59.95 && near) {
-      const key = frame.touch ? 'Tap' : frame.padMode ? 'A' : 'E';
-      const scale = Math.max(1, h / 620);
-      const [right, top] = [w / scale - 12, h / scale - 52];
-      ctx.save();
-      ctx.scale(scale, scale);
-      const place = { center: w / scale / 2, left: 12, right, top, touch: frame.touch };
-      drawPrompt(ctx, key + '   Speak with ' + near.name, place);
-      ctx.restore();
+        };
+        const caption = { name: talking.name, detail: talking.role, line: words, warning: key + '  ' + action };
+        motion.draw(ctx, 'speak', null);
+        motion.draw(ctx, 'caption', () => drawCaption(ctx, space, caption), 5);
+      } else if (near && hud) {
+        motion.draw(ctx, 'caption', null);
+        motion.draw(ctx, 'speak', () => conversationPrompt(ctx, w, hud, mode, art, near, signal), 4);
+      } else if (t > 59.95 && near) {
+        const key = frame.touch ? 'Tap' : frame.padMode ? 'A' : 'E';
+        const scale = Math.max(1, h / 620);
+        const [right, top] = [w / scale - 12, h / scale - 52];
+        const place = { center: w / scale / 2, left: 12, right, top, touch };
+        motion.draw(
+          ctx,
+          'speak',
+          () => {
+            ctx.save();
+            ctx.scale(scale, scale);
+            drawPrompt(ctx, key + '   Speak with ' + near.name, place);
+            ctx.restore();
+          },
+          4,
+        );
+      }
+    } finally {
+      if (browsing) {
+        for (const key of ['compass', 'bearing', 'district', 'speak', 'caption']) motion.draw(ctx, key, null);
+        motion.draw(ctx, 'directory', () => directory(ctx, w, h, hud, mode, art), 7);
+      }
+      motion.end();
     }
   }
   return {

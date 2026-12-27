@@ -1,3 +1,4 @@
+import { turnPages } from './pageMotion.ts';
 import { portableItems } from './itemInspection.ts';
 import { inspect, itemInspector } from './inspect.ts';
 import { reading, fill } from './settingsPanel.ts';
@@ -240,15 +241,16 @@ export function updateSetting(control: HTMLInputElement) {
 export function wireSettings(section: HTMLElement) {
   const buttons = Array.from(section.querySelectorAll<HTMLButtonElement>('button[data-category]'));
   const pages = Array.from(section.querySelectorAll<HTMLElement>('[data-settings]'));
-  const show = (active: HTMLButtonElement) => {
+  const show = (active: HTMLButtonElement, animate = true) => {
     const category = active.dataset['category']!;
     section.dataset['category'] = category;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button === active));
-    for (const panel of pages) panel.hidden = panel.dataset['settings'] !== category;
+    const activePage = pages.find((panel) => panel.dataset['settings'] === category);
+    if (activePage) turnPages(pages, activePage, animate);
   };
   for (const button of buttons) button.onclick = () => show(button);
   if (buttons.length)
-    show(buttons.find((btn) => btn.dataset['category'] === section.dataset['category']) ?? buttons[0]!);
+    show(buttons.find((btn) => btn.dataset['category'] === section.dataset['category']) ?? buttons[0]!, false);
   for (const slider of section.querySelectorAll<HTMLInputElement>('input[type=range]'))
     slider.addEventListener('input', () => updateSetting(slider));
 }
@@ -476,8 +478,12 @@ export function openStarfarer(host: HTMLElement, data: Snapshot, actions: Action
     const { button, page } = tabs[active]!;
     const route = routes[active]!;
     panel.dataset['view'] = route;
+    turnPages(
+      tabs.map((item) => item.page),
+      page,
+      !host.classList.contains('steady'),
+    );
     for (const item of tabs) {
-      item.page.hidden = item.page !== page;
       if (item.page === page) item.button.setAttribute('aria-current', 'page');
       else {
         item.button.removeAttribute('aria-current');

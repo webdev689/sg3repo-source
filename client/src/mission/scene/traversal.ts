@@ -1,7 +1,9 @@
 // The west breaker bay extends the vessel's ordnance link. Only the wrist and
 // a committed beacon can fit the pack; this relay has no pickup interaction.
+import { uiPaint } from '../../platform/uiMotion.ts';
+import { fieldMotion } from '../hudMotion.ts';
 import { ice, rect, text } from './draw.ts';
-import { edge, g, near, prefs, profile, run } from './frame.ts';
+import { ctx, edge, g, near, prefs, profile, run } from './frame.ts';
 import { relay } from './supportCue.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
@@ -31,14 +33,10 @@ export function boostRelay() {
 
 export function traversalHud() {
   if (!run.p.motion) return;
-  if (
-    run.aim <= 0.5 &&
-    available() &&
-    !run.support?.selected &&
-    !run.support?.flight &&
-    run.p.z < 203 &&
-    near(x, z) < 12
-  ) {
+  const shown =
+    run.aim <= 0.5 && available() && !run.support?.selected && !run.support?.flight && run.p.z < 203 && near(x, z) < 12;
+  const alpha = fieldMotion.marker('relay', shown);
+  if (alpha) {
     const a = g.project(x, 1.68, z);
     if (a.depth > 0.9 && a.x > 58 + edge.l && a.x < 710 + edge.r && a.y > 96 + edge.t && a.y < 321 + edge.b) {
       // Looking straight along the aisle puts the far breaker behind the relay. Leave its
@@ -48,9 +46,11 @@ export function traversalHud() {
         return !site.linked && point.depth > 0 && Math.abs(point.x - a.x) < 72 && Math.abs(point.y - a.y) < 32;
       });
       const y = a.y + (sameLine ? (a.y > 142 + edge.t ? -46 : 62) : 0);
-      rect(a.x - 62, y - 13, 124, 17, '#07131eeb');
-      text('BOOST RELAY  ' + Math.ceil(near(x, z)) + ' M', a.x, y - 1, 10, ice, 'center');
-      rect(a.x - 1, y + 4, 2, 6, ice);
+      uiPaint(ctx, alpha, () => {
+        rect(a.x - 62, y - 13, 124, 17, '#07131eeb');
+        text('BOOST RELAY  ' + Math.ceil(near(x, z)) + ' M', a.x, y - 1, 10, ice, 'center');
+        rect(a.x - 1, y + 4, 2, 6, ice);
+      });
     }
   }
 }

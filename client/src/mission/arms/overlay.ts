@@ -1,6 +1,7 @@
 // The first-person view on the 2D overlay, as The Hollow Orbit's `arms/arms.js` draws it each frame: the weapon cel at
 // four times its size with its muzzle flash, the throwing hands, and the HUD panel over them. On a screen of another
 // shape the hands keep to its middle and its foot, and the panel's instruments to their edges and its middle.
+import { fieldMotion } from '../hudMotion.ts';
 import { fieldArt, heldUtility, type FieldUtility } from './fieldUtility.ts';
 import { bladeTravel, drawBlade } from './blade.ts';
 import { drawFirearm, firearmIcon } from './firearms.ts';
@@ -282,10 +283,10 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
       reach: s.heavy?.reach,
     },
   };
-  fieldVitals(ctx, p, l, state, pilot);
+  fieldMotion.draw(ctx, 'vitals', () => fieldVitals(ctx, p, l, state, pilot), 0, -5);
   if (gun) {
-    hub(p, l, state);
-    if (buffs) drawBuffs(ctx, p, e, buffs.touch, !!other, buffs.effects);
+    fieldMotion.draw(ctx, 'weapon', () => hub(p, l, state));
+    if (buffs) fieldMotion.draw(ctx, 'buffs', () => drawBuffs(ctx, p, e, buffs.touch, !!other, buffs.effects), 0, -5);
     // The marker stays above the progress rail. At the exact authored
     // commitment frame it lights and the counters refresh together.
     if (reload !== null) {

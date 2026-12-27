@@ -1,7 +1,7 @@
 // A local walking route. Selecting a destination never spends, pledges, or starts a transfer.
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
-import { counters, marketNames } from '../../../shared/crew/market.ts';
+import { counters, marketNames, type MarketId } from '../../../shared/crew/market.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import { finish } from '../platform/marketSigns.ts';
 
@@ -11,6 +11,7 @@ const goods = {
   tailor: 'Materials and salvage',
 };
 // Targets 0–3 are halls, 4–5 are public landmarks, and 6–8 follow the three sellers.
+export const shopTarget = (id: MarketId) => 6 + counters.indexOf(id);
 export const destinations = [
   ...districts.map((district, index) => ({
     title: district.name,
@@ -20,16 +21,16 @@ export const destinations = [
   })),
   { title: 'Central square', role: 'Sol Court', light: '#ffcf84', target: 4 },
   { title: 'North lookout', role: 'Observation deck', light: '#8ce1e3', target: 5 },
-  ...counters.map((id, index) => ({
+  ...counters.map((id) => ({
     title: marketNames[id],
     role: goods[id],
     light: finish[id][3],
-    target: 6 + index,
+    target: shopTarget(id),
   })),
 ];
 
 const columns = [
-  { title: 'MARKETS  /  SQUARE', targets: [...counters.map((_id, index) => 6 + index), 4] },
+  { title: 'MARKETS  /  SQUARE', targets: [...counters.map(shopTarget), 4] },
   { title: 'FACTIONS  /  LOOKOUT', targets: [...districts.map((_ward, index) => index), 5] },
 ] as const;
 export const routeOrder = columns.flatMap(({ targets }) => targets);
@@ -125,6 +126,9 @@ export class CourtDirectory {
   }
   snapshot(view: View): CityHud {
     return { view, target: this.target, cursor: this.cursor };
+  }
+  guide(target: number) {
+    this.target = destinations[target]?.target ?? -1;
   }
   private select() {
     const choice = routeOrder[this.cursor];

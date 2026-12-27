@@ -26,7 +26,6 @@ ${rarityStyle}
 #briefing nav button:enabled:hover{color:var(--text);box-shadow:inset 0 -2px var(--ice)}
 #briefing .brLine small{font-size:.82em;letter-spacing:.03em;text-transform:uppercase}
 #briefing .brStep{background:repeating-linear-gradient(127deg,transparent 0 4px,#abc9e405 4px 5px)}
-#briefing .brStep:not([hidden]){animation:brRise .16s ease-out}
 #briefing[data-touch] kbd{display:none}
 #briefing nav{position:relative;flex:none;display:flex;align-items:center;background:linear-gradient(${kit.nav[0]},${kit.nav[1]});border-block:1px solid #030811;box-shadow:0 1px #415466}
 #briefing nav kbd{position:absolute;left:1.2em;z-index:1;pointer-events:none}

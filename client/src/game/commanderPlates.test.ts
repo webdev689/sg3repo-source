@@ -270,3 +270,20 @@ test('Moving groups of 24 keep titles and levels inside the safe area, apart fro
     }
   }
 });
+
+test('new tags settle at their projected anchor, fade at the edge and never linger behind cover', () => {
+  const plates = new CommanderPlates();
+  const sample = (time: number, x = 0, steady = false) =>
+    render([{ ...rey, x }], { time, plates, hud: { steady } }).text[0]!;
+  const first = sample(0);
+  const middle = sample(0.06);
+  const full = sample(0.2);
+  assert.ok(first.alpha > 0 && first.alpha < middle.alpha && middle.alpha < full.alpha);
+  assert.deepEqual([first.x, first.y], [full.x, full.y]);
+  assert.equal(full.alpha, 1);
+  const edge = sample(0.22, 14);
+  assert.ok(edge.alpha > 0 && edge.alpha < 1);
+  const walls = [{ x: 0, z: -3, c: 1, s: 0, w: 4, d: 0.2 }];
+  assert.deepEqual(render([rey], { plates, walls, time: 0.23, hud: { steady: false } }).words, []);
+  assert.equal(sample(0.24, 0, true).alpha, 1);
+});

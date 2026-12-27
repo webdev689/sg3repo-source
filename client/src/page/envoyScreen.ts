@@ -1,3 +1,4 @@
+import { arrive, depart, fadeLine, removeAfterClose } from './pageMotion.ts';
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { shopColors } from './marketArt.ts';
 import { counters, marketKey, type MarketId } from '../../../shared/crew/market.ts';
@@ -57,6 +58,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   const stage = document.getElementById('stage') ?? document.body;
   const origin = document.activeElement;
   stage.append(root);
+  arrive(root);
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const listing = get('#evBoard'),
     status = get('#evNotice'),
@@ -71,9 +73,12 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   const openModal = () => root.querySelector<HTMLDialogElement>('dialog[open]');
   function notify(message: string) {
     status.textContent = message;
+    arrive(status, true);
     clearTimeout(notice);
     notice = window.setTimeout(() => {
-      status.textContent = '';
+      fadeLine(status, () => {
+        status.textContent = '';
+      });
     }, 4200);
   }
   function leave() {
@@ -106,9 +111,9 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     busy = true;
     try {
       await crew.ask(order);
-      if (root.isConnected) done();
+      if (!closed.signal.aborted && root.isConnected) done();
     } catch (error) {
-      if (!root.isConnected) return;
+      if (closed.signal.aborted || !root.isConnected) return;
       sync();
       sound('court.refuse');
       const message = error instanceof Error ? error.message : 'Could not update your crew.';
@@ -136,6 +141,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     }
   }
   function fail(error: unknown) {
+    if (closed.signal.aborted) return;
     access.textContent = '';
     openModal()?.close();
     listing.innerHTML = '<p class="evProblem" role="alert"></p><button type="button" id="evRetry">Retry</button>';
@@ -182,8 +188,8 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     const prompt = get<HTMLDialogElement>('.evConfirm');
     const former = document.activeElement;
     prompt.onclose = () => {
-      if (!prompt.isConnected) return;
-      prompt.remove();
+      if (closed.signal.aborted || !prompt.isConnected) return;
+      removeAfterClose(prompt);
       if (former instanceof HTMLElement && former.isConnected) former.focus({ preventScroll: true });
     };
     get('#evCancel').onclick = () => prompt.close();
@@ -408,7 +414,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       });
     }
     function updateMarket(message = '') {
-      if (!root.isConnected) return;
+      if (closed.signal.aborted || !root.isConnected) return;
       try {
         const fresh = read();
         if (!book && fresh.items.some((row) => row.item.kind === 'weapon')) {
@@ -419,7 +425,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
           get('#evExit').focus();
           void fetchCatalog()
             .then((catalog) => {
-              if (!root.isConnected) return;
+              if (closed.signal.aborted || !root.isConnected) return;
               book = catalog;
               loading = false;
               updateMarket();
@@ -427,7 +433,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
             .catch((error) => {
               loading = false;
               stock = undefined;
-              if (root.isConnected) fail(error);
+              if (!closed.signal.aborted && root.isConnected) fail(error);
             });
           return;
         }
@@ -501,7 +507,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       get('#evExit').focus();
     }
     const read = () => {
-      if (root.isConnected) sync();
+      if (!closed.signal.aborted && root.isConnected) sync();
     };
     crew.ask().then(read, read);
   }
@@ -520,7 +526,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       closed.abort();
       unwatch();
       openModal()?.close();
-      root.remove();
+      depart(root);
       if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true });
     },
   };

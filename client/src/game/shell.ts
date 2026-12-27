@@ -434,6 +434,7 @@ export class Shell {
       case 'pointer':
         return void ([this.padMode, this.touchMode] = [false, choice.touch]);
       case 'envoy': // Each of these is heard by its own desk alone.
+      case 'welcome':
       case 'social':
       case 'crew':
       case 'briefing':

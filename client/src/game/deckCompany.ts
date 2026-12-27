@@ -239,6 +239,7 @@ export class DeckCompany {
     touch: boolean,
     avoid: readonly Box[] = [],
     outside: (eye: View['eye']) => readonly CommanderPresence[] = () => [],
+    steady = false,
   ): void {
     if (!this.onDeck || !this.seen) return;
     const { view, figures } = this.seen;
@@ -248,6 +249,7 @@ export class DeckCompany {
     this.plates.draw(ctx, screen.width, screen.height, view, [], people, this.link.selfId, this.seconds, {
       safe: screen.safe,
       touch,
+      steady,
       avoid,
     });
   }

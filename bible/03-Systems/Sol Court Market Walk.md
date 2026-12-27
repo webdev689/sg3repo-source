@@ -4,6 +4,9 @@ status: live
 code:
   - client/src/game/homecoming.ts
   - client/src/game/homeRoute.ts
+  - client/src/game/firstWatch.ts
+  - client/src/game/watchTracker.ts
+  - client/src/page/welcome.ts
   - client/src/game/vesselHud.ts
   - client/src/gpu/marketStalls.ts
   - shared/crew/marketDesk.ts
@@ -15,6 +18,27 @@ The end of the mission ([[The Hollow Orbit's Parts]]) hands the ship to Homecomi
 walkable Sol Court share the same game worker (`game/homecoming.ts`, `game/homeRoute.ts`, `game/homeInput.ts`). Use it,
 with the same arrival clock, camera, crew, navigation, occlusion and WebGPU renderer, for a walk after deploying or in a
 local review.
+
+## First Watch
+
+Remember the first visit when the meeting saves the orbit checkpoint. After the flight to the Court,
+wait until the player can walk before opening the letter.
+Skipping the flight still leads to the letter. Thank the player for joining development and introduce
+Raum, the Axis, the Lattice and the four factions. Start First Watch or skip the tour. Escape or B
+focuses the skip button so the player can confirm the choice.
+
+1. Mark Market in the directory. Visiting the seller directly also counts.
+2. Speak to the Market seller. The compass then points to the pledged faction's hall.
+3. Meet that faction's envoy. A player without a pledge can meet any envoy.
+4. Return to the vessel. Wait for a live command deck before advancing.
+5. Open the bridge map all the way. Viewing the glass in passing leaves the task open.
+
+The tour uses the desks and compass below. Players can change the pin, leave early and return.
+Purchases, hiring, travel orders and mission launches stay in the player's hands.
+
+The game keeps the pending letter, task, skip or completion in the device store under the commander's
+slot, alias and intro seed. A pending letter survives a reload into orbit. An existing orbit save with
+no record, a practice run or a drill stays quiet. The tour changes no account saves or rewards.
 
 ## Finding a destination
 

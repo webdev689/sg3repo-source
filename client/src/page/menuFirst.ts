@@ -4,6 +4,7 @@ import type { Asked } from './menuConfirm.ts';
 import { outcomeFirst } from './menuOutcome.ts';
 
 const first: Readonly<Record<string, string>> = {
+  welcome: 'beginWatch',
   paused: 'continue',
   clear: 'keep',
   complete: 'finish',

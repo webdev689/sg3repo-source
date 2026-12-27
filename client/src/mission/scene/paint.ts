@@ -4,6 +4,8 @@
 // use the 2D title with the crossing hull above it. The films' bars and fades cover the whole screen.
 // The title's poster and film cover its middle, cut only a little, with a soft, dim copy of them around, and each
 // piece of the HUD moves to its edge (`edge`).
+import { beginFieldMotion, fieldMotion } from '../hudMotion.ts';
+import { uiEnvelope, uiPaint } from '../../platform/uiMotion.ts';
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { captionAt } from '../../platform/directions.ts';
 import { recorderRange } from '../records.ts';
@@ -74,16 +76,22 @@ export function title() {
   even(ctx, poster, box.x, box.y, box.w, box.h);
   if (film) even(ctx, video.image, box.x, box.y, box.w, box.h);
   if (saved && stageOf(run.step).screen === 'title') {
-    rect(0, 401 + edge.b, edge.w, edge.h - 401 - edge.b, '#050910cd');
-    text(
-      saved.alias.toUpperCase() +
-        '    /    ' +
-        (saved.cleared ? saved.planet.toUpperCase() + ' ORBIT' : 'RESUME EXPEDITION'),
-      384 + edge.x,
-      420 + edge.b,
-      9,
-      ice,
-      'center',
+    const { alias, cleared, planet } = saved;
+    fieldMotion.draw(
+      ctx,
+      'resume',
+      () => {
+        rect(0, 401 + edge.b, edge.w, edge.h - 401 - edge.b, '#050910cd');
+        text(
+          alias.toUpperCase() + '    /    ' + (cleared ? planet.toUpperCase() + ' ORBIT' : 'RESUME EXPEDITION'),
+          384 + edge.x,
+          420 + edge.b,
+          9,
+          ice,
+          'center',
+        );
+      },
+      6,
     );
   }
   if (stageOf(run.step).screen === 'crossing') {
@@ -184,6 +192,7 @@ export function annunciate(open = false) {
   const fading =
     recorder &&
     !run.sites.some((site) => site.linked && Math.hypot(run.p.x - site.x, run.p.z - site.z) <= recorderRange - 4);
+  const warning = recorder ? fieldMotion.marker('recorder-range', fading) : 0;
   ctx.save();
   ctx.globalAlpha = clamp(elapsed * 8) * clamp((end - run.t) * 7);
   drawCaption(ctx, captionSpace(open, flight, rescue, elapsed), {
@@ -194,7 +203,7 @@ export function annunciate(open = false) {
     ...(link && { face: comlink(level(0)) }),
     ...(radio && !prefs.steady && { level }),
     ...(recorder && { channel: 'playback' as const, progress: clamp(elapsed / duration) }),
-    ...(fading && { warning: 'Move closer' }),
+    ...(warning > 0 && { warning: 'Move closer', warningAlpha: warning }),
   });
   ctx.restore();
 }
@@ -237,6 +246,7 @@ function vesselPeople(c: Camera, { film, u }: { film: string; u: number }) {
 /** Draws `frame`: the world through its `g` and the 2D layer onto its `ctx`. */
 export function paint(frame: Frame): Shown {
   setFrame(frame);
+  beginFieldMotion(frame);
   const s = run.step,
     u = run.age,
     t = run.t;
@@ -253,11 +263,13 @@ export function paint(frame: Frame): Shown {
   };
   if (s === 'title' || s === 'crossing') {
     title();
+    fieldMotion.end();
     return shown;
   }
   if (s === 'account' || commission) {
     Keel.ship(commission ? (prefs.steady ? 1.2 : u) : t, commission);
     vignette();
+    fieldMotion.end();
     fade(0.15);
     fade(1 - u * 2);
     return shown;
@@ -313,6 +325,9 @@ export function paint(frame: Frame): Shown {
   if (s === 'awaken') Vault.intro(u);
   if (s === 'exit' && run.host[0]?.kind === 'bulwark' && u < 1.2) Vault.meter(run.host[0], 1, u);
   if (stageOf(s).play && frame.wrist?.active) {
+    const boss = stageOf(s).boss && run.host.find((host) => host.kind === 'bulwark' && host.hp > 0 && host.t >= 0);
+    if (boss) Vault.fight(boss, false);
+    fieldMotion.end();
     drawFieldUnit(frame.wrist);
     if (run.loot && !run.dead && s !== 'orbit')
       drawWristPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
@@ -327,15 +342,22 @@ export function paint(frame: Frame): Shown {
   }
   annunciate(frame.orbitalsOpen);
   const rescue = rescueStep(run);
+  if (rescue && rescueFree(rescue)) fieldMotion.draw(ctx, 'codex', rescueMapButton);
+  if (stageOf(s).play && !rescue) rangeTicks();
+  fieldMotion.end();
   if (rescue) {
     shown.cursor = 'default';
-    if (rescueFree(rescue)) rescueMapButton();
     return shown;
   }
-  if (stageOf(s).play) rangeTicks();
   if (s === 'exit') fade(ease((-run.p.z - 82.8) / 2.65), '#fff6df');
   if (s === 'orbit' && !frame.courtArrival) fade(1 - u * 1.1);
-  if (s === 'radio' && u < 0.65) text('INCOMING TRANSMISSION', 384 + edge.x, 350 + edge.b, 10, ice, 'center');
+  if (s === 'radio' && u < 0.65)
+    uiPaint(
+      ctx,
+      uiEnvelope(u, 0.65 - u, prefs.steady),
+      () => text('INCOMING TRANSMISSION', 384 + edge.x, 350 + edge.b, 10, ice, 'center'),
+      4,
+    );
   if (s === 'history' || s === 'create') shown.portrait = true;
   return shown;
 }

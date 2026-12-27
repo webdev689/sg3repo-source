@@ -3,10 +3,9 @@
 import type { HoldGate, HoldState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { C } from '../arms/painter.ts';
-import { ctx } from './frame.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';
 import { foundLine, takes } from './finds.ts';
-import { strip, stripPlate } from './strip.ts';
+import { strip, stripRow } from './strip.ts';
 import type { Orders } from './watchOrders.ts';
 import { clock, far, pin, stop, wayHint, wayOrders, wayStrip, type Place, type Prompt } from './wayHud.ts';
 
@@ -63,20 +62,19 @@ export function holdStrips(run: Holding) {
     hit = struck(core, t),
     health = healthOf(core),
     tone = hit || health < 30 ? red : health < 65 ? gold : ice;
-  ctx.save();
-  stripPlate(98, 55, 16);
-  rect(0, 3, 1, 10, C.lip);
-  text(hit ? 'MACHINE HIT' : 'MACHINE', -90, 10.5, 8.5, hit ? red : C.cloud, 'left', 'Space');
-  text(health + '%', -6, 10.5, 9.5, tone, 'right');
-  rect(-90, 12.5, 84, 2, C.steel);
-  rect(-90, 12.5, 84 * (core.hp / core.full), 2, tone);
-  text('GATES SHUT', 7, 10.5, 8.5, C.cloud, 'left', 'Space');
-  text(shut + '/' + inner.length, 91, 10.5, 9.5, white, 'right');
-  for (let n = 0; n < inner.length; n++) {
-    const stride = 86 / inner.length;
-    rect(7 + stride * n, 12.5, stride - 2, 2, n < shut ? ice : C.steel);
-  }
-  ctx.restore();
+  stripRow(98, 55, 16, () => {
+    rect(0, 3, 1, 10, C.lip);
+    text(hit ? 'MACHINE HIT' : 'MACHINE', -90, 10.5, 8.5, hit ? red : C.cloud, 'left', 'Space');
+    text(health + '%', -6, 10.5, 9.5, tone, 'right');
+    rect(-90, 12.5, 84, 2, C.steel);
+    rect(-90, 12.5, 84 * (core.hp / core.full), 2, tone);
+    text('GATES SHUT', 7, 10.5, 8.5, C.cloud, 'left', 'Space');
+    text(shut + '/' + inner.length, 91, 10.5, 9.5, white, 'right');
+    for (let n = 0; n < inner.length; n++) {
+      const stride = 86 / inner.length;
+      rect(7 + stride * n, 12.5, stride - 2, 2, n < shut ? ice : C.steel);
+    }
+  });
 }
 
 const does = { open: 'Open gate', shut: 'Shut gate', call: 'Call transmat' } as const;

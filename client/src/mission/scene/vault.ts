@@ -3,6 +3,8 @@
 // The vault reveal and the three damage channels share the mission clock.
 // All dimensions are in the 768 x 432 reference viewport.
 // On a screen of another shape the meter sits by the top, the card by the foot, and the shroud covers it whole.
+import { uiPaint } from '../../platform/uiMotion.ts';
+import { fieldMotion } from '../hudMotion.ts';
 import type { Camera } from '../render/g.ts';
 import { EYE_FOV } from '../render/geometry.ts';
 import type { Host, Player } from '../run.ts';
@@ -563,6 +565,8 @@ function intro(t: number) {
     ctx.save();
     ctx.globalAlpha = ramp(t, 3.64, 4.08);
     if (!steady) ctx.translate(0, -12 * (1 - ramp(t, 3.64, 4.08)));
+    // Carry the authored reveal into the fight without opening the meter twice.
+    fieldMotion.marker('vault');
     meter(run.host[0]!);
     ctx.restore();
     ctx.save();
@@ -574,5 +578,10 @@ function intro(t: number) {
   ctx.restore();
 }
 
+// When the wrist unit opens, keep using this frame's boss until the meter is hidden.
+function fight(e: Host, shown = true) {
+  uiPaint(ctx, fieldMotion.marker('vault', shown), () => meter(e), -4);
+}
+
 /** The vault's camera, reveal, title card and meter. */
-export const Vault = { camera, reveal, intro, meter };
+export const Vault = { camera, reveal, intro, meter, fight };

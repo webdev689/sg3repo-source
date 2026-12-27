@@ -22,7 +22,7 @@ import {
   V_LOOP,
 } from './openingClock.ts';
 import { correct, cue, type Deck } from './openingFilm.ts';
-import { FADE, faces, MARKUP, STYLE } from './openingLook.ts';
+import { FADE, faces, MARKUP, STYLE, openingMotion } from './openingLook.ts';
 import { openPicture, type Picture } from './openingPicture.ts';
 import { openAudio, type SoundHost } from './sound.ts';
 
@@ -42,6 +42,7 @@ type Phase = 'gate' | 'loading' | 'film' | 'title' | 'leaving' | 'done';
 export async function playOpening(page: Document, started: Start, sound: SoundHost, load: LoadAudio): Promise<void> {
   const shell = page.createElement('main');
   shell.id = 'shell';
+  openingMotion(page);
   shell.innerHTML = MARKUP;
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(STYLE);

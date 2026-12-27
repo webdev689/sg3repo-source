@@ -1,5 +1,6 @@
 // The readings of a player in a vehicle's turret, in the chase and on a battlefield alike: the crosshair and where the
 // barrel truly points, the hull and the heat, and who is about to fire.
+import { fieldMotion } from '../hudMotion.ts';
 import { fullHealth } from '../../platform/fieldSoldier.ts';
 import {
   frameName,
@@ -258,22 +259,31 @@ export function rackPanel([left, all]: Supplies, foot: number) {
 
 /** The hull in place of the player's health while they are in it, and the gun's cool its second rail. */
 export function hull({ turret, frame }: VehicleState, hp: number, maxHp: number, lagHp = hp) {
-  fieldVitals(
+  const id = { ...pilot(), callsign: frameName[frame] };
+  const { hurt } = run;
+  fieldMotion.draw(
     ctx,
-    fieldPen(ctx, ARMORY),
-    fieldLayout(edge),
-    {
-      hp,
-      maxHp,
-      lagHp,
-      hurt: run.hurt,
-      stamina: 100 * (1 - clamp(turret.heat)),
-      maxStamina: 100,
-      exhausted: turret.locked,
-      hideStamina: true,
-      turret: true,
-    },
-    { ...pilot(), callsign: frameName[frame] },
+    'vitals',
+    () =>
+      fieldVitals(
+        ctx,
+        fieldPen(ctx, ARMORY),
+        fieldLayout(edge),
+        {
+          hp,
+          maxHp,
+          lagHp,
+          hurt,
+          stamina: 100 * (1 - clamp(turret.heat)),
+          maxStamina: 100,
+          exhausted: turret.locked,
+          hideStamina: true,
+          turret: true,
+        },
+        id,
+      ),
+    0,
+    -5,
   );
 }
 
@@ -299,7 +309,7 @@ export function rideHud(chase: PursuitState, mount: Mount) {
   }
   feedback();
   hull(car, run.p.hp, fullHealth(run), run.p.lag);
-  if (tank) tankMeter(tank);
+  if (tank) fieldMotion.draw(ctx, 'tank', () => tankMeter(tank), -4);
   if (run.dead) return;
   drawCompass(ctx, edge, run.p.yaw, live.map(foePin));
   // As the chase begins, and wherever a saved run starts on the road.

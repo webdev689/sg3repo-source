@@ -1,3 +1,4 @@
+import { activeControl } from './pageMotion.ts';
 // The fitting of a weapon from the pause menu's inventory: its presses, in the weapon's own inspection dialog.
 import { skinFilter, type ArmoryChoice } from '../platform/armory.ts';
 import { mountedPicture } from './fittedArt.ts';
@@ -18,7 +19,7 @@ export function wireArmory(
   const box = dialog.querySelector<HTMLElement>('.sfIssued')!;
   void fetchCatalog().then(
     (book) => {
-      if (!dialog.isConnected) return;
+      if (!activeControl(dialog)) return;
       root.style.setProperty(
         '--field-icon',
         gun.armory ? mountedPicture(book, gun.name, gun.armory) : picture(book, gun.name, 0),

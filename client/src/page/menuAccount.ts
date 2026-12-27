@@ -1,3 +1,4 @@
+import { turnMenu, turnPages } from './pageMotion.ts';
 // The account forms, as ChatGPT built them: a pilot named on this device, and the online account's registration and
 // sign-in, with the policies they ask a new player to accept.
 import type { Menu } from '../platform/messages.ts';
@@ -36,20 +37,22 @@ export function openAccount(menus: Menus, asked: Extract<Menu, { kind: 'account'
     menus.part('counter').textContent = alias.value.length + (returning ? ' / 20' : ' / 18');
     menus.part('err').textContent = '';
   };
+  let details: HTMLElement | undefined;
   const policy = (tos: boolean) => {
     menus.route = 'policy';
     const card = menus.panel.firstChild as HTMLElement;
-    card.hidden = true;
-    const shown = menus.page.createElement('section');
+    const shown = (details ??= menus.page.createElement('section'));
+    shown.hidden = true;
     shown.className = 'card policy';
     shown.setAttribute('role', 'dialog');
     shown.setAttribute('aria-modal', 'true');
     shown.setAttribute('aria-label', tos ? 'Terms of Service' : 'Privacy Policy');
     shown.innerHTML = policyContents(tos);
     menus.panel.appendChild(shown);
+    turnPages([card, shown], shown);
+    shown.scrollTop = 0;
     menus.click('backPolicy', () => {
-      shown.remove();
-      card.hidden = false;
+      turnPages([shown, card], card);
       menus.route = 'account';
       menus.part(tos ? 'tos' : 'privacy').focus();
     });
@@ -57,6 +60,7 @@ export function openAccount(menus: Menus, asked: Extract<Menu, { kind: 'account'
     menus.part('backPolicy').focus({ preventScroll: true });
   };
   menus.click('switchAccount', () => {
+    turnMenu(menus.panel, 'account', 'signIn');
     openAccount(menus, asked, !returning);
     menus.part('alias').focus();
   });

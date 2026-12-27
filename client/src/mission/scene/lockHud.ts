@@ -1,5 +1,6 @@
 // Keep the action in the same place from target acquisition to impact. A timed bar, a shape
 // and a verb communicate the lock independently of the floor colour or the weapon sight.
+import { fieldMotion } from '../hudMotion.ts';
 import type { Host, Volley } from '../run.ts';
 import { braced, carapace, escape, lockAdvice, STEP_WINDOW } from './bulwark.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
@@ -58,6 +59,7 @@ function warning(v: Volley, mission = false) {
   const filled = clamp(1 - rest / max(0.001, v.finish - v.start));
   ctx.save();
   if (mission) {
+    fieldMotion.forget('incident');
     stripPlate(123, 73, 24);
     ctx.translate(0, 11);
   } else ctx.translate(384, 60);

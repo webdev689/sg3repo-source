@@ -1,3 +1,4 @@
+import { welcomeLetter } from './welcome.ts';
 // What the pause menu asks again before it does it: the settings put back as they were on a new device, or a mission a
 // room runs left before its end, which costs the player what it would have paid.
 import type { Menus } from './menu.ts';
@@ -43,4 +44,10 @@ export function openConfirm(menus: Menus, asked: Asked): void {
     // A device reset must not invoke the worker's return-to-title action.
     menus.restoreSettings('clear');
   });
+}
+
+export function openWelcome(menu: Pick<Menus, 'panel' | 'click' | 'choose'>) {
+  menu.panel.innerHTML = welcomeLetter;
+  menu.click('beginWatch', () => menu.choose({ kind: 'welcome', guide: true }));
+  menu.click('exploreCourt', () => menu.choose({ kind: 'welcome', guide: false }));
 }

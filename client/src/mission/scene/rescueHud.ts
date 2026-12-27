@@ -1,5 +1,7 @@
 // Leave the room and the hands visible. The only navigation during the
 // rescue is a pin in the room and a bearing beside the current instruction.
+import { uiPaint } from '../../platform/uiMotion.ts';
+import { fieldMotion } from '../hudMotion.ts';
 import { ctx, edge, g, padMode, run, touchMode } from './frame.ts';
 import { gold, ice } from './draw.ts';
 import { drawPrompt } from './prompt.ts';
@@ -58,14 +60,15 @@ export function rescueHud(phase: RescuePhase) {
   if (phase === 'revive') return reviveBar(bay.name, run.rescue!.age);
   const target = rescueStop(phase, run.p);
   if (!target) return;
-  if (phase === 'aid' && target.ready) return reviveBar(bay.name, 0);
   const color = phase === 'find' ? gold : ice;
   const { x, z, ready, distance } = target;
-  if (!ready) {
+  const alpha = fieldMotion.marker('rescue', !ready);
+  if (alpha) {
     const point = phase === 'carry' ? g.project(x, 0.56, z) : g.project(x - 0.18, 1.07, z);
     const marker = rescueMarker(point, edge, touchMode);
-    if (marker) pin(marker.x, marker.y, color);
+    if (marker) uiPaint(ctx, alpha, () => pin(marker.x, marker.y, color));
   }
+  if (phase === 'aid' && ready) return reviveBar(bay.name, 0);
   const key = ready ? use() : touchMode ? 'Drag left' : padMode ? 'Left stick' : 'WASD';
   drawPrompt(ctx, key + '   ' + (ready ? target.action : target.approach), {
     ...place(),

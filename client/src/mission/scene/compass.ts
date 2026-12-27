@@ -1,5 +1,6 @@
 // Bearings use the wrist map's axes. Behind the pilot, pins stop at the
 // edge of the tape and a chevron indicates the shorter turn.
+import { fieldMotion } from '../hudMotion.ts';
 import { inkOf, type PostHolder } from '../../platform/postMark.ts';
 import { compassPin } from './compassPin.ts';
 import { intakeGuide } from './intake.ts';
@@ -156,6 +157,10 @@ export function pins(yaw: number, waypoints: readonly Waypoint[]) {
 }
 
 export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly Waypoint[]) {
+  fieldMotion.draw(ctx, 'compass', () => tape(ctx, e, yaw, waypoints), -5);
+}
+function tape(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly Waypoint[]) {
+  const opacity = ctx.globalAlpha;
   const center = Math.round(384 + (e.l + e.r) / 2);
   const room = Math.min(center - 231 - e.l, 546 + e.r - center);
   const marks = pins(yaw, waypoints);
@@ -189,14 +194,14 @@ export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly
     let alpha = clamp((half - Math.abs(x)) / 23);
     for (const pin of marks) alpha = Math.min(alpha, clamp((Math.abs(x - pin.x) - clearance) / 5));
     if (!alpha) continue;
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = opacity * alpha;
     if (label) {
       ctx.font = label.length === 1 ? '10px Space, sans-serif' : '8px Space, sans-serif';
       ctx.fillStyle = deg === 0 ? amber : label.length === 1 ? white : '#c4d1d7';
       ctx.fillText(label, x, 26);
     } else fill(x, 21, 1, 3, '#becfd2aa');
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = opacity;
   // The sight index and each pin stay within one 20-pixel band.
   let sight = white;
   for (const { x, stem, turn, id, letter, side, focus, threat, aid, supply: rounds, distance } of marks) {

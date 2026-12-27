@@ -1,3 +1,4 @@
+import { activeControl } from './pageMotion.ts';
 import { gridSize, hardware, isPart, isSkin, vessel, type Address, type Slot } from '../../../shared/crew/cargo.ts';
 import type { GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { compatible } from '../../../shared/crew/weaponKit.ts';
@@ -147,7 +148,7 @@ export function openWorkshop(
     } finally {
       waiting = false;
       dialog.removeAttribute('aria-busy');
-      if (dialog.isConnected && dialog.open) {
+      if (activeControl(dialog) && dialog.open) {
         const progress = change.kind === 'push' || change.kind === 'upgrade';
         paint(progress ? '[data-wk=push]:enabled, [data-wk=upgrade]:enabled, [data-trait=context] summary' : focus);
       }
@@ -326,7 +327,7 @@ export function openWorkshop(
     }
   };
   dialog.onclose = () => {
-    if (dialog.isConnected && !dialog.open) close(state.gun, state.pack);
+    if (activeControl(dialog) && !dialog.open) close(state.gun, state.pack);
   };
   dialog.showModal();
   paint();

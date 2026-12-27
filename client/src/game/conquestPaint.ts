@@ -90,6 +90,23 @@ export class ChartPaint implements Paint {
     if (!this.count) return;
     pass.draw(texture, this.size, this.values, this.count, this.objects, this.spans, timestamps, overlay);
   }
+  /** Restrict this group's existing GPU scissors, in CSS pixels. Layout and
+   * picking still use full bounds. A departing panel has no active targets. */
+  band<T>(top: number, bottom: number, live: boolean, ink: () => T): T {
+    const hits = this.targets.length;
+    this.clip(null);
+    const start = this.spans.length - 1;
+    const result = ink();
+    if (!live) this.targets.length = hits;
+    for (let i = start; i < this.spans.length; i++) {
+      const span = this.spans[i]!;
+      const end = Math.min(span.y + span.h, this.top + bottom);
+      span.y = Math.max(span.y, this.top + top);
+      span.h = Math.max(0, end - span.y);
+    }
+    this.clip(null);
+    return result;
+  }
   pick(x: number, y: number) {
     for (let index = this.targets.length - 1; index >= 0; index--) {
       const target = this.targets[index]!;

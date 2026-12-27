@@ -144,7 +144,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   if (run.brought) landedNames();
   if (run.brought || run.front) calledNames();
   const use = touchMode ? 'Use' : padMode ? 'A' : 'E';
-  if (meter) Vault.meter(meter);
+  if (meter) Vault.fight(meter);
   if (!run.dead) drawCompass(ctx, edge, p.yaw, waypoints);
   if (s === 'siege' || s === 'strafe') {
     // Keep the strike cue under the compass, clear of the Orbital tab.

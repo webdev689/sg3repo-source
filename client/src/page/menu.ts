@@ -16,7 +16,7 @@ import {
 import { openAccount, openLocalPilot } from './menuAccount.ts';
 import { PREFS_KEY, readPrefs, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
-import { MARKUP, STYLE } from './menuLook.ts';
+import { MARKUP, STYLE, stageControl, pausePages, visible } from './menuLook.ts';
 import { bindInventory, flipMute, cardPad, menuPad, PadEdges, recordFocus, recordKeys } from './menuKeys.ts';
 import { type Panel, pauseStart, resumeKey, showsCrew, TAB_COUNT } from './menuKeys.ts';
 import { wireArmory } from './armoryPanel.ts';
@@ -32,14 +32,15 @@ import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.t
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { AppPart } from './menuDesktop.ts';
-import { type Asked, openConfirm } from './menuConfirm.ts';
+import { type Asked, openConfirm, openWelcome } from './menuConfirm.ts';
 import { firstOf } from './menuFirst.ts';
 import { openOutcome } from './menuOutcome.ts';
 import { openCommission } from './registryForm.ts';
 import { OperationsDesk } from './operationsDesk.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
-import { SKIP, PLAYING, covering, completeCard, defeatCard, freshPrefs } from './menuText.ts';
+import { turnMenu, depart } from './pageMotion.ts';
+import { PLAYING, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 export { readPrefs };
 
@@ -124,6 +125,7 @@ export class Menus implements Panel {
       this.deviceSettings = false;
     }
     this.prefs = readPrefs(kept, view.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    page.body.toggleAttribute('data-steady', this.prefs.steady);
     this.touchScreen = view.matchMedia('(pointer: coarse)').matches;
     this.send({ kind: 'prefs', prefs: this.prefs });
     this.panel.addEventListener('keydown', (event) => {
@@ -156,6 +158,7 @@ export class Menus implements Panel {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
+        this.page.body.toggleAttribute('data-steady', this.prefs.steady);
         if (said.menu) this.open(said.menu);
         else this.close();
         return;
@@ -186,24 +189,9 @@ export class Menus implements Panel {
         this.part('announce').textContent = said.text;
         return;
       case 'skip':
-        if (said.label) {
-          const button = this.part('cut');
-          button.innerHTML = SKIP[said.label];
-          button.setAttribute('aria-keyshortcuts', said.label === 'cancel' ? 'Escape' : 'Enter Space');
-        }
-        this.part('skip').hidden = !said.label;
-        return;
       case 'practice':
-        this.part('drillJump').hidden = this.part('vaultJump').hidden = !said.shown;
-        this.part('drillKey').textContent = said.pad ? 'X' : 'B';
-        this.part('vaultKey').textContent = said.pad ? 'Y' : 'V';
-        return;
-      case 'loading': {
-        const cover = this.part('loading');
-        cover.hidden = !said.loading;
-        if (said.loading) cover.textContent = covering(said.loading);
-        return;
-      }
+      case 'loading':
+        return stageControl(this, said);
       case 'playing':
         this.canvas.setAttribute('aria-label', PLAYING[said.where]);
         if (said.where !== 'title' && !this.route) this.canvas.focus({ preventScroll: true });
@@ -268,12 +256,7 @@ export class Menus implements Panel {
     const count = TAB_COUNT - first;
     this.pauseTab = first + ((index - first + count) % count);
     if (this.behind && showsCrew(this.pauseTab)) this.redraw();
-    for (let j = first; j < TAB_COUNT; j++) {
-      const tab = this.part('pauseTab' + j);
-      tab.setAttribute('aria-selected', String(j === this.pauseTab));
-      tab.tabIndex = j === this.pauseTab ? 0 : -1;
-      this.part('pauseView' + j).hidden = j !== this.pauseTab;
-    }
+    pausePages(this, focus);
     if (this.pauseTab === 2) this.roster?.refresh();
     if (focus) recordFocus(this.part('pauseTab' + this.pauseTab));
   }
@@ -302,7 +285,10 @@ export class Menus implements Panel {
         ? withVolume(this.prefs, Number(control.value), muting ? 0 : this.slidFrom)
         : { ...this.prefs, [name]: control.type === 'checkbox' ? control.checked : +control.value };
     this.send({ kind: 'prefs', prefs: this.prefs });
-    if (name === 'steady') this.part('pause').toggleAttribute('data-reduced-motion', this.prefs.steady);
+    if (name === 'steady') {
+      this.part('pause').toggleAttribute('data-reduced-motion', this.prefs.steady);
+      this.page.body.toggleAttribute('data-steady', this.prefs.steady);
+    }
     updateSetting(control);
     this.keep();
   }
@@ -329,7 +315,7 @@ export class Menus implements Panel {
   restoreSettings(asker: string) {
     if (!this.paused) return;
     this.reopen(this.paused);
-    this.pauseSelect(TAB_COUNT - 1);
+    this.pauseSelect(TAB_COUNT - 1, false);
     recordFocus(this.part(asker));
   }
   /** Puts this device's settings back as they were at first. */
@@ -342,6 +328,7 @@ export class Menus implements Panel {
     }
     const view = this.page.defaultView ?? window;
     this.prefs = freshPrefs(view.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    this.page.body.toggleAttribute('data-steady', this.prefs.steady);
     this.send({ kind: 'prefs', prefs: this.prefs });
   }
   /** Lets go of the parts of the menu open that hold something, as it closes or another opens over it. */
@@ -362,13 +349,18 @@ export class Menus implements Panel {
     this.letGo();
     const { kind } = menu;
     const { panel } = this;
+    if (kind === 'clear') this.settingGroup = this.part('pauseView3').dataset['category'] ?? 'audio';
+    turnMenu(panel, this.route, kind);
     this.route = kind;
     panel.hidden = false;
-    this.part('skip').hidden = true;
+    visible(this.part('skip'), false);
     const field = ['commission', 'create', 'history', 'account', 'policy'].includes(kind);
     panel.className = (field ? 'field' : kind === 'complete' ? 'end' : 'center') + ' view-' + kind;
     if (['commission', 'create', 'history'].includes(kind)) panel.classList.add('creator');
     switch (menu.kind) {
+      case 'welcome':
+        openWelcome(this);
+        break;
       case 'foundry':
         this.foundry = new FoundryPanel(panel, menu, this.send, () => this.commanderKept(), this.prefs.steady);
         return;
@@ -403,7 +395,6 @@ export class Menus implements Panel {
         this.openPaused(menu, again);
         break;
       case 'clear':
-        this.settingGroup = this.part('pauseView3').dataset['category'] ?? 'audio';
         openConfirm(this, menu);
         break;
       case 'defeat':
@@ -554,6 +545,7 @@ export class Menus implements Panel {
   private close(): void {
     this.letGo();
     const held = this.panel.contains(this.page.activeElement);
+    depart(this.panel);
     this.panel.hidden = true;
     this.panel.innerHTML = '';
     this.figures.clear();
@@ -568,6 +560,7 @@ export class Menus implements Panel {
    *  menu, and Escape leaves a policy or a screen that may be left. */
   private action(key: string): void {
     const paused = this.route === 'paused';
+    if (key === 'escape' && this.route === 'welcome') return this.part('exploreCourt').focus();
     if (key === 'escape' && (this.commanders ?? this.operations)) return this.back();
     if ((key === 'u' && paused) || key === 'm') {
       // In pause, wherever focus is, as from the panel itself.

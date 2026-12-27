@@ -1,3 +1,4 @@
+import { uiEnvelope } from '../platform/uiMotion.ts';
 import { commanderLevel } from '../../../shared/crew/commanderCareer.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 // Sol Court's live commanders. Residents, recruits and their levels never enter this list.
@@ -45,6 +46,7 @@ interface PlateHud {
   readonly avoid?: readonly { x: number; y: number; w: number; h: number }[];
   readonly textScale?: number;
   readonly touch?: boolean;
+  readonly steady?: boolean;
 }
 
 /** Never let controls, bidi overrides or invisible names pollute a one-line label.
@@ -214,6 +216,7 @@ interface Measured {
   size: number;
   limit: number;
   label: Label;
+  since: number;
 }
 
 export class CommanderPlates {
@@ -286,9 +289,14 @@ export class CommanderPlates {
       ) {
         const measured = label(ctx, person, size, limit);
         if (!measured) continue;
-        cached = { name: person.name, title: person.title, size, limit, label: measured };
+        cached = { name: person.name, title: person.title, size, limit, label: measured, since: time };
         this.measured.set(person.id, cached);
       }
+      // Ease out as the anchor reaches a screen edge. Never replay the position
+      // of a player who is now behind a wall, outside the view or off the roster.
+      if (!this.lifts.has(person.id)) cached.since = time;
+      const edge = Math.min(x - left, width - right - x, y - ceiling, floor + 5 - y);
+      const entrance = hud.steady === false ? uiEnvelope(time - cached.since, Infinity, false) * fade(0, 18, edge) : 1;
       const box = cached.label;
       spots.set(person.id, {
         ...box,
@@ -297,7 +305,7 @@ export class CommanderPlates {
         lift: 0,
         bottom: Math.round(y - 5),
         left: Math.max(left + MARGIN, Math.min(Math.round(x - box.width / 2), width - right - MARGIN - box.width)),
-        opacity: ctx.globalAlpha * fade(0.55, 1.4, distance) * (1 - fade(38, 60, distance)),
+        opacity: ctx.globalAlpha * entrance * fade(0.55, 1.4, distance) * (1 - fade(38, 60, distance)),
       });
     }
     for (const id of this.measured.keys()) if (!spots.has(id)) this.measured.delete(id);
@@ -329,7 +337,7 @@ export class CommanderPlates {
       const natural = settle(spot.bottom);
       if (natural < minBottom) continue;
       const promoted = (this.order.get(id) ?? -1) > index && candidates.length === this.order.size;
-      const falling = promoted ? 0 : Math.floor(last * decay);
+      const falling = promoted || hud.steady ? 0 : Math.floor(last * decay);
       const eased = falling > spot.bottom - natural ? settle(spot.bottom - falling) : natural;
       const base = eased < minBottom || eased < spot.bottom - falling ? natural : eased;
       spot.lift = spot.bottom - base;

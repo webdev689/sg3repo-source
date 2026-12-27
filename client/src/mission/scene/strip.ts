@@ -1,4 +1,5 @@
 // The clock under the compass: what is coming, how long until it does, and how far along it is.
+import { fieldMotion } from '../hudMotion.ts';
 import { ctx, edge, touchMode } from './frame.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
 import { C } from '../arms/painter.ts';
@@ -39,6 +40,23 @@ export function stripPlate(half: number, top: number, height: number) {
   rect(-half + 4, 0, half * 2 - 8, 1, C.lip);
 }
 
+// One track per physical row. Rolling clocks and the handoff from objectives to extraction
+// update in place. A line that actually disappears slides back towards the compass.
+export function stripRow(half: number, top: number, height: number, content: () => void) {
+  const key = top === 36 ? 'clock' : top === 73 ? 'incident' : 'status';
+  fieldMotion.draw(
+    ctx,
+    key,
+    () => {
+      ctx.save();
+      stripPlate(half, top, height);
+      content();
+      ctx.restore();
+    },
+    -4,
+  );
+}
+
 interface StripLook {
   readonly ticks?: readonly number[];
   readonly road?: number | null;
@@ -56,17 +74,16 @@ export function strip(
   progress: number,
   { ticks = [], road = null, tone = ice, position, below = false }: StripLook = {},
 ) {
-  ctx.save();
-  stripPlate(98, below ? 55 : 36, 18);
-  if (road !== null) needle(-86, 8, road, 0.6);
-  else rect(-96, 4, 2, 9, tone);
-  text(label, road !== null ? -74 : -90, 12, 9.5, white, 'left', 'Space');
-  if (position) text(position, 52, 12, 9, tone, 'right', 'Space');
-  text(reading, 91, 12, 10.5, tone, 'right');
-  const start = road !== null ? -74 : -91,
-    span = 91 - start;
-  rect(start, 14.5, span, 2, C.steel);
-  rect(start, 14.5, span * clamp(progress), 2, tone);
-  for (const at of ticks) rect(start + span * at, 14, 1.5, 3, ink);
-  ctx.restore();
+  stripRow(98, below ? 55 : 36, 18, () => {
+    if (road !== null) needle(-86, 8, road, 0.6);
+    else rect(-96, 4, 2, 9, tone);
+    text(label, road !== null ? -74 : -90, 12, 9.5, white, 'left', 'Space');
+    if (position) text(position, 52, 12, 9, tone, 'right', 'Space');
+    text(reading, 91, 12, 10.5, tone, 'right');
+    const start = road !== null ? -74 : -91,
+      span = 91 - start;
+    rect(start, 14.5, span, 2, C.steel);
+    rect(start, 14.5, span * clamp(progress), 2, tone);
+    for (const at of ticks) rect(start + span * at, 14, 1.5, 3, ink);
+  });
 }

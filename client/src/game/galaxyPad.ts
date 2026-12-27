@@ -1,3 +1,4 @@
+import type { UiMotion } from '../platform/uiMotion.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
 import { clamp } from '../mission/scene/shared.ts';
@@ -68,20 +69,25 @@ export class GalaxyPad {
     return input;
   }
 
-  draw(ctx: OffscreenCanvasRenderingContext2D, screen: Screen) {
+  draw(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, motion?: UiMotion) {
     if (!this.visible) return;
-    ctx.save();
-    ctx.translate(screen.width * this.across, screen.height * this.downward);
-    ctx.beginPath();
-    ctx.arc(0, 0, 7, 0, Math.PI * 2);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.strokeStyle = this.down ? ice : white;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = ice;
-    ctx.fillRect(-1, -1, 2, 2);
-    ctx.restore();
+    const { across, downward, down } = this;
+    const paint = () => {
+      ctx.save();
+      ctx.translate(screen.width * across, screen.height * downward);
+      ctx.beginPath();
+      ctx.arc(0, 0, 7, 0, Math.PI * 2);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = down ? ice : white;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = ice;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    };
+    if (motion) motion.draw(ctx, 'chartCursor', paint);
+    else paint();
   }
 }

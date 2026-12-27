@@ -1,3 +1,4 @@
+import { turnPages } from './pageMotion.ts';
 import { dismissInspection, itemInspector, REACHED } from './inspect.ts';
 // The keys and the pad in The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): the arrows walk the
 // record one stop per field, Tab stays inside it, Q and E (a pad's LB and RB) turn the pause menu's tabs, Home and End
@@ -403,7 +404,8 @@ export function recordKeys(menu: Panel, event: KeyboardEvent): void {
     return;
   }
   // A press held as the commander screen changes under it never presses what comes next.
-  if (menu.route === 'commanders' && event.repeat && (key === 'Enter' || key === ' ')) return stop();
+  if ((menu.route === 'welcome' || menu.route === 'commanders') && event.repeat && (key === 'Enter' || key === ' '))
+    return stop();
   if (menu.route === 'operations' && event.repeat && (key === 'Enter' || key === ' ') && target.closest?.('.opFilm'))
     return stop();
   const { type: typed } = target as HTMLInputElement;
@@ -497,8 +499,8 @@ export function bindInventory(menu: Menus, run: Paused): void {
     const heading = inspect.parentElement?.querySelector('h3');
     const held = run.support?.active ? run.support : run.primary;
     if (heading) heading.textContent = open && held ? held.name : 'Equipment';
-    menu.part('packGrid').hidden = open;
-    menu.part('packBuffs').hidden = !open;
+    const pages = [menu.part('packGrid'), menu.part('packBuffs')];
+    turnPages(pages, pages[open ? 1 : 0]!);
     menu.part('sortPack').hidden = open;
     inspect.setAttribute('aria-expanded', String(open));
     inspect.textContent = open ? 'Close' : 'Buffs';

@@ -165,6 +165,7 @@ export class OrbitShips {
     touch: boolean,
     camera: Camera | undefined,
     field: Field | undefined,
+    steady = false,
   ): void {
     if (!camera || !field) return;
     const view = viewOf(camera);
@@ -182,7 +183,11 @@ export class OrbitShips {
       });
     }
     const time = this.clock.now() / 1000;
-    this.plates.draw(ctx, screen.width, screen.height, view, [], people, '', time, { safe: screen.safe, touch });
+    this.plates.draw(ctx, screen.width, screen.height, view, [], people, '', time, {
+      safe: screen.safe,
+      touch,
+      steady,
+    });
   }
 
   /** The other player's vessel drawn as `id`. */

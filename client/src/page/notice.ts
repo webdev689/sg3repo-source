@@ -1,3 +1,4 @@
+import { arrive, fadeLine } from './pageMotion.ts';
 // The page's one line of words, and the one region a screen reader hears. The game shows what it must say here
 // because the canvas cannot: once the game's thread has stopped nothing draws on it, and before it starts nothing has.
 // The region stands in the page from the start, empty, as a screen reader hears only a change to a region it knew.
@@ -83,6 +84,7 @@ export class Notice {
 
   private put(text: string): void {
     this.line.textContent = text;
+    arrive(this.line);
     // Clear of a phone's home bar, which a page that fills the screen reaches.
     Object.assign(this.line.style, AT_FOOT, {
       padding: '12px',
@@ -92,7 +94,9 @@ export class Notice {
   }
 
   private empty(): void {
-    this.line.textContent = '';
-    Object.assign(this.line.style, AT_FOOT, { padding: '0', background: 'none' });
+    fadeLine(this.line, () => {
+      this.line.textContent = '';
+      Object.assign(this.line.style, AT_FOOT, { padding: '0', background: 'none' });
+    });
   }
 }

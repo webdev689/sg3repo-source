@@ -1,3 +1,5 @@
+import { PREFS_KEY, readPrefs } from '../platform/preferences.ts';
+import { controls } from './pageMotion.ts';
 // How the opening looks on the page, as ChatGPT's player for it was built (opening kit v8, `src/player.html`): its
 // markup and its style, word for word, but for the standalone copy's Replay and Return, which the game never shows,
 // as it takes the title's start, and a style that lays it over the game's canvas.
@@ -101,6 +103,11 @@ video{position:absolute;z-index:0;width:1px;height:1px;left:50%;top:50%;pointer-
  #stamp{white-space:nowrap;font-size:11px}
  #scrub{min-width:0}
 }
+${controls('#shell :is(#entry,#review,#skip,#notice,#full)')}
+#shell #hud[hidden]{opacity:0;pointer-events:none;interactivity:inert;transition:opacity .13s,display .13s allow-discrete}
+#shell :is(#entry,#review,#skip,#notice,#full)[hidden]{pointer-events:none}
+body[data-steady] #shell :is(#entry,#review,#skip,#notice,#full,#hud){transition:none}
+@media(prefers-reduced-motion:reduce){#shell #hud{transition:none}}
 #shell{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1}`;
 
 /** The player's two faces, Barlow Condensed's bold italic and DM Mono, by the names its style gives them. */
@@ -117,4 +124,16 @@ export function faces(): FontFace[] {
       display: 'swap',
     }),
   ];
+}
+
+export function openingMotion(page: Document) {
+  // A device preference affects only the controls, never the film's clock.
+  try {
+    page.body.toggleAttribute(
+      'data-steady',
+      readPrefs(page.defaultView?.localStorage.getItem(PREFS_KEY) ?? null, false).steady,
+    );
+  } catch {
+    // The OS preference still applies in a browser that refuses storage.
+  }
 }

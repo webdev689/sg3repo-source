@@ -4,6 +4,7 @@
 // left thumb's share of the screen is the reference's.
 // Optional dual-zone touch controls. The left thumb steers, the right turns.
 // Action buttons keep their own pointer ids so looking and firing can overlap.
+import { fieldMotion } from '../hudMotion.ts';
 import { rescueCanMove, rescueStep, rescueStop } from './rescueGuide.ts';
 import { offeredMount } from './intake.ts';
 import { navigation } from './compass.ts';
@@ -146,12 +147,7 @@ export function coordinates(
 /** The move stick and the buttons. */
 export function touchHud() {
   const phase = rescueStep(run);
-  const disk = (x: number, y: number, r: number, t: string) => {
-    const jet = t === 'BOOST' && run.ride ? (run.vehicles?.find(({ id }) => id === run.ride!.id)?.roam?.jet ?? 0) : 0;
-    const ready =
-      (t === 'CAST' && run.ordnance === 'ready') ||
-      (t === 'USE' && (!!phase || usable() || arrived())) ||
-      (t === 'THROW' && run.rack?.broken === -1);
+  const disk = (x: number, y: number, r: number, t: string, jet = 0, ready = false) => {
     ctx.fillStyle = t === 'BOOST' && !jet ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
     ctx.strokeStyle = t === 'BOOST' && !jet ? boostTint : ready ? '#79f2d6' : '#c2d7cdad';
     ctx.lineWidth = 1;
@@ -172,8 +168,24 @@ export function touchHud() {
     const a = Array.from(touches.values()).find((t) => t.k === 'move'),
       x = a ? a.x : 80 + edge.l,
       y = a ? a.y : 269 + edge.b;
-    disk(x, y, a ? 34 : 30, '');
-    disk(a ? x + clamp(a.u - x, -30, 30) : x, a ? y + clamp(a.v - y, -30, 30) : y, 13, '');
+    const u = a ? x + clamp(a.u - x, -30, 30) : x;
+    const v = a ? y + clamp(a.v - y, -30, 30) : y;
+    fieldMotion.draw(ctx, 'stick', () => {
+      disk(x, y, a ? 34 : 30, '');
+      disk(u, v, 13, '');
+    });
   }
-  for (const b of touchButtons()) disk(...spot(b), b[3], b[0]);
+  // A 32px cell groups alternate controls a few pixels apart, such as USE, CAST and OUT.
+  // Replacing the label there never leaves a ghost over the next action. Input still uses spot().
+  for (const b of touchButtons()) {
+    const [x, y] = spot(b);
+    const [t] = b;
+    const jet = t === 'BOOST' && run.ride ? (run.vehicles?.find(({ id }) => id === run.ride!.id)?.roam?.jet ?? 0) : 0;
+    const ready =
+      (t === 'CAST' && run.ordnance === 'ready') ||
+      (t === 'USE' && (!!phase || usable() || arrived())) ||
+      (t === 'THROW' && run.rack?.broken === -1);
+    const cell = Math.floor(b[1] / 32) + '-' + Math.floor(b[2] / 32);
+    fieldMotion.draw(ctx, 'finger-' + cell, () => disk(x, y, b[3], t, jet, ready));
+  }
 }

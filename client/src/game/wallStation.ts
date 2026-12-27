@@ -1,3 +1,4 @@
+import type { UiMotion } from '../platform/uiMotion.ts';
 // A station whose glass hangs on a wall of the vessel's deck: the great screen of Operations and the crew console.
 import type { Signal } from '../mission/arms/painter.ts';
 import type { Camera } from '../mission/keel/keel.ts';
@@ -82,7 +83,7 @@ export class WallStation {
     return [];
   }
 
-  invite(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell, plate: Plate) {
-    if (this.canUse(shell)) stationPrompt(ctx, screen, shell, plate, this.signal, this.platform.view);
+  invite(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell, plate: Plate, motion?: UiMotion) {
+    if (this.canUse(shell)) stationPrompt(ctx, screen, shell, plate, this.signal, this.platform.view, motion);
   }
 }

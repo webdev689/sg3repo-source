@@ -1,3 +1,4 @@
+import { turnPages, depart } from './pageMotion.ts';
 // The planning of a mission, run on the page over the galaxy map: its map, its squad, its keys, controller and touch,
 // up to where it is locked in. What the mission is, and where a soldier can land, is the game's to say
 // (`game/briefing.ts`), and in a Company so is what the others chose, which their room keeps for all of them.
@@ -226,9 +227,10 @@ function openBriefing(
       cancel();
       lit = undefined;
     }
+    const pages = [get('#brStep0'), get('#brStep1')];
+    turnPages(pages, pages[to]!, step !== to);
     step = to;
     for (const n of [0, 1]) {
-      get(`#brStep${n}`).hidden = n !== step;
       const tab = get(`#brTab${n}`);
       tab.setAttribute('aria-selected', String(n === step));
       tab.tabIndex = n === step ? 0 : -1;
@@ -419,7 +421,7 @@ function openBriefing(
   const unwatch = crewed.watch(readCrew);
   // Keep the commander's soldier if the accounts cannot supply a crew.
   const unread = () => {
-    if (aboard !== undefined || !root.isConnected) return;
+    if (signal.aborted || aboard !== undefined || !root.isConnected) return;
     aboard = null;
     if (step) crew();
     tell();
@@ -429,7 +431,7 @@ function openBriefing(
   fetchCatalog().then(
     (catalog) => {
       book = catalog;
-      if (root.isConnected && step) crew();
+      if (!signal.aborted && root.isConnected && step) crew();
     },
     () => undefined,
   );
@@ -521,7 +523,7 @@ function openBriefing(
       stop();
       drive.stop();
       map?.picture.close();
-      root.remove();
+      depart(root);
       if (origin instanceof HTMLElement && origin.isConnected) origin.focus({ preventScroll: true });
     },
   };

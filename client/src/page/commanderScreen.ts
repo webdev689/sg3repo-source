@@ -1,3 +1,4 @@
+import { turnMenu } from './pageMotion.ts';
 // The title's commander screen, as No Shores' character screen works, in the pause menu's own frame: the chosen
 // commander at full height in the hangar, the four slots down the side as banner glyphs, and Play, Delete (held) and
 // the way back along the foot. Choosing is the page's, as it must answer at once; what the slots keep is the game's.
@@ -275,6 +276,7 @@ export class FoundryPanel {
   private hull = false;
   private closed = false;
   private signed = false;
+  private shownPage = '';
 
   constructor(
     panel: HTMLElement,
@@ -407,6 +409,9 @@ export class FoundryPanel {
     const continuing = this.showing && (focus === 'motion' || focus === 'sound');
     if (!continuing && !hull) this.stop();
     this.hull = ship;
+    const page = view.index < 0 ? 'cards' : view.tab;
+    if (this.shownPage) turnMenu(panel, this.shownPage, page);
+    this.shownPage = page;
     panel.innerHTML = foundryPanel(menu, this.book, view);
     const buttons = panel.querySelectorAll<HTMLButtonElement>('button[data-fo]');
     for (const button of buttons) {
