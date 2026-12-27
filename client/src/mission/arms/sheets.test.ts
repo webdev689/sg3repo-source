@@ -7,8 +7,7 @@ import { artAt } from '../../platform/art.ts';
 const seven = Array.from({ length: 7 }, () => []);
 const armory = {
   clips: {},
-  beacon: { poses: [], colors: seven, skin: [] },
-  frag: { skin: [] },
+  beacon: { colors: seven },
   tones: seven.map(() => ''),
   art: seven,
 };

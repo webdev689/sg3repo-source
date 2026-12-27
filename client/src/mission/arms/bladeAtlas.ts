@@ -1,18 +1,33 @@
-// The Honorblade's two indexed drawings share an exposure clock and combo joins.
-// Pixel data and hit and miss timing come directly from the Armory R5 export.
+// The Honorblade's two indexed drawings: the blade in the hand, which the gun kit drew, and the soldier who carries it,
+// from the Armory R5 export with its spark and its hit and miss timing. Both follow one clock and the same combo joins.
 import type { BladeState, Foundry } from '../../platform/armory.ts';
-import { steelRamp } from './wristHand.ts';
+
+/** The bionic hand's sixteen shades, after nothing. */
+export const steelRamp = [0, 16, 23, 30, 37, 47, 56, 66, 79, 93, 106, 124, 141, 159, 178, 198, 217].map((value) =>
+  value === 0 ? 0 : 0xff000000 + value * 0x010101,
+);
 
 type Clip = BladeState['action'] | 'walk';
 type RGB = [number, number, number];
 type Clock = { length: number; hit: number[]; miss: number[]; impact: number; contact: [number, number][] };
+/** How far the view rolls, in degrees, then goes right, down and nearer, in the drawing's texels and as a share. */
+export type Lean = readonly [number, number, number, number];
 type Join = ['linkIn' | 'linkOut', number, number, number];
 interface Directory {
   first: {
-    rows: Record<Clip, number[]>;
-    joins: Record<string, number[]>;
-    count: number;
-    hands: RGB[][];
+    /** The drawings of each clip, in turn. Of two, the second is the one shown when the cut runs on from the last
+     *  (before its blow) or into the next (after it). */
+    clips: Record<Exclude<Clip, 'idle' | 'walk'>, (number | [number, number])[]>;
+    /** The blade at rest, then lowered by thirds. */
+    guard: number[];
+    /** The way back from a cut the next never followed. */
+    settle: Partial<Record<Clip, number[]>>;
+    /** How the view leans with each drawing (`Lean`). */
+    lean: Lean[];
+    /** The colours of a drawing's inks past the hand's, for each foundry. */
+    inks: Record<Foundry, string>;
+    /** The six skins' colours. */
+    tones: string[];
   };
   third: {
     rows: Record<Clip, [number, number]>;
@@ -24,7 +39,8 @@ interface Directory {
     hipPaint: Record<string, string>;
   };
   timing: Partial<Record<Clip, Clock>>;
-  carry: Partial<Record<number, [number, number]>>;
+  /** How far idling and walking move the blade, in thirds of its texels. */
+  carry: Record<'idle' | 'walk', [number, number][]>;
   starts: number[];
   hitStart: number;
   soldierStart: number;
@@ -42,50 +58,32 @@ const pack = (red: number, green: number, blue: number, alpha = 255) =>
   (red | (green << 8) | (blue << 16) | (alpha << 24)) >>> 0;
 const ink = (hex: string) => pack(...colour(hex.slice(1)));
 
-// Receiver swatches from the R5 Claret, Horizon, Furrow and Sentry.
-const receivers = {
-  Crimson: '060914 0c1220 161f31 243048 35445f 495c78 607492 8197b2 a3b6c9 c6d0da e2ecf3',
-  Jovian: '050911 070d1a 101928 1a263a 27354c 384961 4b5d79 667b97 849bb5 acbfd3 e0e8f2',
-  Saturnian: '070b10 0c1118 111923 1c242f 29323e 38424e 485563 636e7b 758391 83919b d6ccac',
-  Dorset: '060810 0a0b14 10121c 181a26 222533 303442 404452 545967 696f7c 878e9b cad0d4',
-};
-// Group the finer values in the blade drawings into the guns' shadow,
-// midtone and specular bands. The six skin ramps are already the R5 grips'.
-const metalShades = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6, 7, 7, 8, 9, 9, 10];
-// Keep the knuckles in the midtones used by the R5 handgun grips.
-const gripShades = [0, 1, 2, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 11, 11, 12];
+/** The inks `rrggbbaa` words name, as pixels. */
+const inksOf = (words: string) =>
+  words.split(' ').map((word) => {
+    const n = parseInt(word.padEnd(8, 'f'), 16);
+    return pack(n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
+  });
 
-function bladeRamp(source: Directory['first'], hand: number, foundry: Foundry, steady: boolean) {
-  const rgb = colour(accents[foundry].slice(1));
-  const light = (value: number, power: number) =>
-    Math.round(value > 0 ? power + (255 - power) * value : power * (1 + value));
-  const mix = (value: number, alpha = 255) =>
-    pack(light(value, rgb[0]), light(value, rgb[1]), light(value, rgb[2]), alpha);
-  const reflect = (base: RGB, amount: number) => {
-    const shine = (i: number) => Math.round(base[i]! + ((255 - base[i]!) * amount * rgb[i]!) / 255);
-    return pack(shine(0), shine(1), shine(2));
-  };
+/** The colours of the blade in the hand: the sixteen shades of the hand, then the metal, the light and its trail. */
+function bladeRamp({ tones, inks }: Directory['first'], hand: number, foundry: Foundry, steady: boolean) {
   const ramp = new Uint32Array(256);
-  const receiver = receivers[foundry].split(' ').map(colour);
-  for (const [i, shade] of metalShades.entries()) {
-    const tone = receiver[shade]!;
-    ramp[1 + i] = pack(...tone);
-    ramp[64 + i] = reflect(tone, 0.06);
-    ramp[98 + i] = reflect(tone, 0.16);
+  ramp.set(hand === 6 ? steelRamp.slice(1) : inksOf(tones[hand]!), 1);
+  ramp.set(inksOf(inks[foundry]), 17);
+  // What the air shows is a light's trail, which stays off for reduced motion.
+  if (steady) for (const [i, shade] of ramp.entries()) if (shade >>> 24 < 255) ramp[i] = 0;
+  return ramp;
+}
+
+/** The spark of a hit, in the foundry's light. */
+function sparkRamp(foundry: Foundry) {
+  const rgb = colour(accents[foundry].slice(1));
+  const ramp = new Uint32Array(256);
+  for (const [i, value] of [0, 0.12, 0.24, 0.4, 0.53, 0.68, 0.83, 0.96].entries()) {
+    const [r, g, b] = rgb.map((power) => Math.round(power + (255 - power) * value)) as RGB;
+    for (const [j, alpha] of [9, 14, 20, 27, 36, 47, 60, 75, 91, 109, 129, 150, 173, 197, 221, 245].entries())
+      ramp[128 + i * 16 + j] = pack(r, g, b, alpha);
   }
-  for (const [i, value] of [-0.85, -0.69, -0.48, -0.32, -0.17, 0, 0.18, 0.31, 0.48, 0.65, 0.8, 0.94].entries())
-    ramp[i + 32] = mix(value);
-  const skin = source.hands[hand];
-  for (const [i, shade] of gripShades.entries()) ramp[48 + i] = skin ? pack(...skin[shade]!) : steelRamp[i + 1]!;
-  // The twelve reflected-light inks already encode the light on the skin.
-  // Only the bionic fingers catch the extra glint from the powered edge.
-  for (let i = 0; i < 16; i++) ramp[82 + i] = ramp[48 + i]!;
-  for (let i = 0; i < 12; i++)
-    ramp[116 + i] = skin ? pack(...skin[i]!) : ramp[48 + Math.min(15, Math.round((i * 15) / 11) + 1)]!;
-  if (!steady)
-    for (const [i, value] of [0, 0.12, 0.24, 0.4, 0.53, 0.68, 0.83, 0.96].entries())
-      for (const [j, alpha] of [9, 14, 20, 27, 36, 47, 60, 75, 91, 109, 129, 150, 173, 197, 221, 245].entries())
-        ramp[128 + i * 16 + j] = mix(value, alpha);
   return ramp;
 }
 
@@ -175,6 +173,8 @@ function soldierIndex(view: DataView, count: number) {
 // Attacks move on a 15 fps clock, the owner wanting them choppier: each pose a swing or its settle reaches holds for
 // 66 ms, for the hands and the eased view alike. The room's timing is untouched.
 const HOLD = 66;
+/** How long each drawing of the blade being drawn or put away shows, in milliseconds. */
+const DRAWN = 40;
 export function held(state: BladeState, length: number | undefined): BladeState {
   let shown = state;
   if (length) shown = { ...shown, p: (Math.floor((shown.p * length) / HOLD) * HOLD) / length };
@@ -191,6 +191,19 @@ export function bladeAtlas(buffer: ArrayBuffer) {
   const { first, third } = table;
   const hilt = Object.fromEntries(Object.entries(third.hipPaint).map(([code, hex]) => [code, ink(hex)]));
 
+  /** The drawing of the blade in the hand in a clip that is not at rest, or nothing as a lunge sets out. */
+  function drawing({ action, p, settleMs, linkIn, linkOut }: BladeState, clip: Clip) {
+    if (clip !== action) return first.settle[clip]![Math.floor(settleMs! / HOLD)];
+    if (clip === 'idle') return;
+    const clock = table.timing[clip];
+    const line = first.clips[clip];
+    const ms = p * (clock?.length ?? line.length * DRAWN) + 0.001;
+    const at = Math.min(line.length - 1, Math.floor(ms / (clock ? HOLD : DRAWN)));
+    const cel = line[at]!;
+    if (typeof cel !== 'number') return cel[+(ms < clock!.impact ? linkIn : linkOut)];
+    return clip === 'sprint' && !at ? undefined : cel;
+  }
+
   function sample(state: BladeState, walking: boolean, seconds: number) {
     const { action, p, settle, settleMs } = state;
     let clip: Clip = action;
@@ -203,20 +216,15 @@ export function bladeAtlas(buffer: ArrayBuffer) {
       const period = walking ? 960 : 1800;
       phase = ((((seconds * 1000) % period) + period) % period) / period;
     }
-    const line = first.rows[clip];
     const clock = table.timing[clip];
-    let index = Math.max(0, Math.min(line.length - 1, Math.floor(phase * line.length)));
+    const [start, count] = third.rows[clip];
+    let index = Math.max(0, Math.min(count - 1, Math.floor(phase * count)));
     if (clock && clip === action) {
       const starts = state.connected ? clock.hit : clock.miss;
       index = starts.length - 1;
       while (index > 0 && phase * clock.length + 0.00001 < starts[index]!) index--;
     }
-    const slot = clip.at(-1)!;
-    const key =
-      (state.linkIn ? first.joins['in' + slot]?.[index] : undefined) ??
-      (state.linkOut ? first.joins['out' + slot]?.[index - 11] : undefined) ??
-      line[index]!;
-    let row = third.rows[clip][0] + index;
+    let row = start + index;
     for (const [flag, from, to, base] of third.joins[clip] ?? []) {
       if (state[flag] && index >= from && index < to) {
         row = base + index - from;
@@ -224,19 +232,16 @@ export function bladeAtlas(buffer: ArrayBuffer) {
       }
     }
     // The same ready pose can end a cut. Only idle and walk inherit its bob.
-    const carry = clip === 'idle' || clip === 'walk' ? table.carry[key] : undefined;
-    // The first six wind-up drawings turn the blade forward before any
-    // trail or contact. Hold one drawing per step, then move it as a unit.
-    // The soldier keeps its own walk cycle while the blade is lowered.
+    const carry = clip === 'idle' || clip === 'walk' ? table.carry[clip][index] : undefined;
+    // The soldier keeps its own walk cycle while the blade is lowered, and a lunge sets out from there.
     const lower = state.lower ?? 0;
-    const guard = lower >= 10 ? 6 : lower >= 6 ? 4 : lower >= 2 ? 3 : 0;
-    const carryKey = first.rows.sprint[guard]!;
-    const alreadyLow = clip === 'sprint' && index < guard;
-    return { clip, index, key: carry || alreadyLow ? carryKey : key, row, carry };
+    const low = first.guard[Math.min(3, Math.floor((lower + 2) / 4))]!;
+    const key = carry ? low : (drawing(state, clip) ?? low);
+    return { clip, index, key, row, carry, lean: first.lean[key]! };
   }
 
   function front(dst: Uint32Array, key: number, hand: number, ramp: Uint32Array) {
-    let offset = table.starts[key + (hand === 6 ? 0 : first.count)]!;
+    let offset = table.starts[key + (hand === 6 ? first.lean.length : 0)]!;
     dst.fill(0);
     for (let y = 0; y < 108; y++) {
       const start = y * 192 + data.getUint16(offset, true);
@@ -270,7 +275,8 @@ export function bladeAtlas(buffer: ArrayBuffer) {
     }
   }
 
-  function impact(dst: Uint32Array, index: number, ramp: Uint32Array) {
+  function impact(dst: Uint32Array, index: number, foundry: Foundry) {
+    const ramp = sparkRamp(foundry);
     const base = table.hitStart + 14400 * index;
     for (let i = 0; i < 14400; i++) dst[i] = ramp[data.getUint8(base + i)]!;
   }

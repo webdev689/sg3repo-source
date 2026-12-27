@@ -85,7 +85,7 @@ SEPARATE = (
     "derived/rescue/", "derived/soldier/", "derived/aftermath/",
     "vehicle/", "field-utilities/", "derived/panther/", "derived/meerkat/", "derived/mastiff_voice/",
     "derived/armory/", "derived/bridge/",
-    "derived/ordnance/", "derived/items/", "derived/drill/", "derived/throws/", "derived/chart/",
+    "derived/ordnance/", "derived/items/", "derived/drill/", "derived/hands/", "derived/chart/",
     "derived/lattice/", "derived/flicker/", "derived/flicker_voice/", "derived/vessel/", "derived/finale/",
     "derived/opening/", "derived/understory/", "score-r5/", "ordnance-film/",
 )

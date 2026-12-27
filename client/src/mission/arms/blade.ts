@@ -1,5 +1,4 @@
-// Honorblade R5 uses authored hand sprites and the same indexed poses in
-// the field and in the camera that follows the soldier. The room owns phase.
+// The Honorblade in the hand and on the soldier who carries it, whose poses follow one another. The room owns phase.
 import { artSight, type BladeState, type Foundry } from '../../platform/armory.ts';
 import type { bladeOutfit } from '../crew/bladeOutfit.ts';
 import { draw, type Pen, canvas } from '../crew/pen.ts';
@@ -10,7 +9,7 @@ import { fill, repainted } from '../render/repainted.ts';
 import type { Run } from '../run.ts';
 import type { Edges } from '../scene/screen.ts';
 import { ease } from '../scene/shared.ts';
-import { accents, bladeAtlas } from './bladeAtlas.ts';
+import { accents, bladeAtlas, type Lean } from './bladeAtlas.ts';
 import { firearmIcon } from './firearmAtlas.ts';
 import { gait } from './firearmMotion.ts';
 import { grip } from './traversal.ts';
@@ -45,9 +44,7 @@ function surface(width: number, height: number) {
   return { pen, pixels, post: () => pen.putImageData(image, 0, 0), frame: -1 };
 }
 
-// The grip rests against the bottom right. In a cut, the middle of the
-// drawing and its spark pass below the sight. Keep the cropped top of
-// the blade off screen as the drawing moves down, even on a tablet.
+// The grip rests against the bottom right, and a cut is centred. The drawings themselves pass below the sight.
 export function bladeView(edge: Pick<Edges, 'w' | 'h'>, move: BladeState) {
   const { action, p, linkIn, linkOut, settleMs } = move;
   let strike = 0;
@@ -56,13 +53,12 @@ export function bladeView(edge: Pick<Edges, 'w' | 'h'>, move: BladeState) {
   else if (action !== 'idle' && action !== 'draw' && action !== 'sheathe') {
     strike = ease(Math.min(linkIn ? 1 : p / 0.24, linkOut ? 1 : (1 - p) / 0.2));
   }
-  const drop = (edge.h * strike) / 16;
-  const scale = Math.max(edge.w / 768, (edge.h + 2 * drop) / 432);
+  const scale = Math.max(edge.w / 768, edge.h / 432);
   const width = Math.round(768 * scale);
   const height = Math.round(432 * scale);
   const anchor = 1 - strike / 2;
   const x = Math.round((edge.w - width) * anchor);
-  const y = Math.round((edge.h - height) * anchor + drop);
+  const y = Math.round((edge.h - height) * anchor);
   return { x, y, width, height };
 }
 
@@ -146,16 +142,21 @@ function firstPerson() {
     if (!steady && age !== undefined && age >= 0 && age < 120) {
       const frame = Math.floor(age / 24);
       if (flash.frame !== frame) {
-        atlas.impact(flash.pixels, frame, ramp);
+        atlas.impact(flash.pixels, frame, foundry);
         flash.post();
         flash.frame = frame;
       }
       const x = view.x + Math.round(view.width / 2);
-      const y = view.y + Math.round(view.height / 2);
+      const y = view.y + Math.round(view.height / 2 + edge.h / 16);
       ctx.drawImage(flash.pen.canvas, x - 80, y - 80, 160, 160);
     }
   };
 }
+/** How far the view leans with the blade now, or nothing. */
+export function bladeLean(move: BladeState | undefined): Lean | undefined {
+  return move && atlas.sample(atlas.stepped(move), false, 0).lean;
+}
+
 let first: ReturnType<typeof firstPerson> | undefined;
 export function drawBlade(ctx: Pen, state: WeaponState, edge: Edges) {
   if (state.blade) (first ??= firstPerson())(ctx, state, edge, state.blade);

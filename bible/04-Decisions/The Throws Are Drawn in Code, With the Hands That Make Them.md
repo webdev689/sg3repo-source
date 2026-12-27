@@ -36,7 +36,10 @@ Each is the owner's to change.
 | A small light on the frag's head turns red once the pin is out | It shows the frag is live. The owner was told of it before saying to put it in |
 | The arms run on past the edges of a 16:9 screen | A wide or a tall screen shows more of them, and an arm must never end in the air |
 | On a screen taller than 16:9 the hands come up from its foot, and are level with the eye as they let go | The rules have the throw leave from there. The old hands threw from the foot of a tall screen, below where the frag appeared |
-| The frag's throw is 40 still pictures and the beacon's 35, each drawn from the model | The guns' guideline: no picture is turned, squeezed or slid to make a move |
+| Each throw is a run of still pictures, each drawn from the model | The guns' guideline: no picture is turned, squeezed or slid to make a move |
+
+The owner later asked for fewer pictures, each held for longer
+([[The Climb, the Ledge and the Wrist Map Take the New Hands, and the Throws Are Choppier]]).
 
 Links: [[How a Gun Is Drawn in Code]], [[Every Weapon Is Seen From One Permanent View]],
 [[One Kit Makes Every Gun Drawn in Code]], [[The Repair Tool Is Drawn in Code, and Held in One Hand]],

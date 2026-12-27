@@ -60,7 +60,7 @@ const INTRO: [&str; 38] = [
 /// The shared files that still draw some of the intro's own moments, and how many times each asks for its steps. A
 /// count only falls: a file that asks less often takes its lower count here, and one that asks no more leaves the list.
 const CEILINGS: [(&str, usize); 7] = [
-    ("client/src/mission/scene/camera.ts", 14),
+    ("client/src/mission/scene/camera.ts", 13),
     ("client/src/mission/scene/compass.ts", 25),
     ("client/src/mission/scene/director.ts", 2),
     ("client/src/mission/scene/effects.ts", 4),

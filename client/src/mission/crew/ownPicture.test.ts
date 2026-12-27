@@ -61,7 +61,7 @@ function blade() {
   const each = <T>(value: T) => Object.fromEntries(clips.map((clip) => [clip, value]));
   const clock = { length: 400, hit: [0], miss: [0], impact: 0, contact: Array(8).fill([48, 40]) };
   const table = {
-    first: { rows: each([0]), joins: {}, count: 1, hands: [] },
+    first: { clips: each([0]), guard: [0, 0, 0, 0], settle: {}, lean: [[0, 0, 0, 0]], inks: {}, tones: [] },
     third: {
       rows: each([0, 1]),
       joins: {},
@@ -72,7 +72,7 @@ function blade() {
       hipPaint: { c: '#68758b' },
     },
     timing: { light1: clock },
-    carry: {},
+    carry: { idle: [[0, 0]], walk: [[0, 0]] },
     starts: [0, 0],
     hitStart: 0,
     soldierStart: 0,

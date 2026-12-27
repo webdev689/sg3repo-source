@@ -7,9 +7,8 @@ import { inflateSync } from 'node:zlib';
 import type { BladeState } from '../../platform/armory.ts';
 import { ART } from '../../platform/art.ts';
 import { bladeTravel, bladeView, guardView, hipBob, lowGuardOffset } from './blade.ts';
-import { bladeAtlas, held } from './bladeAtlas.ts';
+import { bladeAtlas, held, steelRamp } from './bladeAtlas.ts';
 import type { WeaponState } from './guns.ts';
-import { steelRamp } from './wristHand.ts';
 
 const move = (action: BladeState['action'], p: number): BladeState => ({
   action,
@@ -40,7 +39,7 @@ test('the belt hilt bobs with the soldier on the walk and the sprint, and holds 
   assert.deepEqual(at(-1, 'Sprint', 13), [0, -1]);
 });
 
-test('all seven attacks pass below the sight without exposing a cropped edge or lifting the resting grip', () => {
+test('all seven attacks are centred, without exposing a cropped edge or lifting the resting grip', () => {
   for (const [w, h] of [
     [768, 432],
     [1024, 432],
@@ -60,7 +59,7 @@ test('all seven attacks pass below the sight without exposing a cropped edge or 
         assert.ok(Math.abs(width * 9 - height * 16) <= 13);
         if (i >= 46 && i < 78) {
           assert.ok(Math.abs(x + width / 2 - w / 2) <= 0.5);
-          assert.ok(Math.abs(y + height / 2 - (9 * h) / 16) <= 0.5);
+          assert.ok(Math.abs(y + height / 2 - h / 2) <= 0.5);
         }
       }
     }
@@ -191,20 +190,14 @@ if (stage) {
     assert.equal(atlas.impactAge({ ...returnCut, p: 222 / 390, impactMs: 5 }), 5);
   });
 
-  test('all 204 R5 exposures use the firearm grid and retain all eight soldier facings and five impacts', () => {
-    const front = new Uint32Array(192 * 108),
-      body = new Uint32Array(96 * 80),
+  test('all 204 R5 exposures of the soldier keep their eight facings, and the spark its five impacts', () => {
+    const body = new Uint32Array(96 * 80),
       spark = new Uint32Array(120 * 120);
-    const fronts = createHash('sha256'),
-      bare = createHash('sha256'),
-      soldiers = createHash('sha256'),
+    const soldiers = createHash('sha256'),
       rear = createHash('sha256'),
       sparks = createHash('sha256');
-    const hands = atlas.handRamp(6, 'Crimson', false),
-      skin = atlas.handRamp(2, 'Crimson', false),
-      armour = atlas.bodyRamp(6, 2, 'Crimson', false);
-    // R5's bladeFirstCell at gun scale and the original bladeThirdCell,
-    // with the archive's default holstered rifle and no combo joins.
+    const armour = atlas.bodyRamp(6, 2, 'Crimson', false);
+    // R5's original bladeThirdCell, with the archive's default holstered rifle and no combo joins.
     const clips = [
       ['idle', 1800, 20],
       ['walk', 960, 16],
@@ -222,14 +215,9 @@ if (stage) {
       let emitted = 0;
       for (let age = 0; age < duration; age += 5) {
         const walking = clip === 'walk';
-        const state = move(walking ? 'idle' : clip, age / duration);
-        const { index, key, row } = atlas.sample(state, walking, age / 1000);
+        const { index, row } = atlas.sample(move(walking ? 'idle' : clip, age / duration), walking, age / 1000);
         if (index === emitted - 1) continue;
         assert.equal(index, emitted++);
-        atlas.front(front, key, 6, hands);
-        fronts.update(new Uint8Array(front.buffer));
-        atlas.front(front, key, 2, skin);
-        bare.update(new Uint8Array(front.buffer));
         for (let dir = 0; dir < 8; dir++) {
           atlas.soldier(body, row, dir, armour);
           (dir >= 3 && dir <= 5 ? rear : soldiers).update(new Uint8Array(body.buffer));
@@ -238,58 +226,67 @@ if (stage) {
       assert.equal(emitted, count, clip);
     }
     for (let i = 0; i < 5; i++) {
-      atlas.impact(spark, i, hands);
+      atlas.impact(spark, i, 'Crimson');
       sparks.update(new Uint8Array(spark.buffer));
     }
-    assert.equal(fronts.digest('hex'), 'badf57ce9014868692644c589ff8273c6610307bc56abcb4bb3c738577be6338');
-    assert.equal(bare.digest('hex'), '8ba996a8a7981b8c10dd1c152044e64b7524ea5588f802f3399425409879929d');
     assert.equal(soldiers.digest('hex'), 'f1d20e7a87cc3c5656e04ae716da6d335673ac5dab90486fe392476b50ca7533');
     assert.equal(rear.digest('hex'), '05a3f6452c132c4875142c2510349167dfc3f671fca2c3c14f00c66635262531');
     assert.equal(sparks.digest('hex'), '2ebf6947f7c9522f04850bd72d1a276a2c750e6d856e9ea41fb360e38ff56c6f');
   });
 
-  test('the foundry changes the metal and edge but leaves each firearm grip in its own shades', () => {
+  test('each foundry colours the blade and leaves the grip in the hand it is given', () => {
+    const drawn = (hand: number, foundry: 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset', steady = false) => {
+      const pixels = new Uint32Array(192 * 108);
+      // The blow of the first cut, with its trail.
+      const { key } = atlas.sample(move('light1', 198 / 420), false, 0);
+      atlas.front(pixels, key, hand, atlas.handRamp(hand, foundry, steady));
+      return pixels;
+    };
+    const seen = (pixels: Uint32Array) => new Set(pixels);
     const palms = new Set<string>();
-    const receivers = new Set<number>();
     for (const foundry of ['Crimson', 'Jovian', 'Saturnian', 'Dorset'] as const) {
-      const steel = atlas.handRamp(6, foundry, false);
-      assert.deepEqual(Array.from(steel.slice(48, 64)), steelRamp.slice(1));
-      receivers.add(steel[10]!);
-      for (let hand = 0; hand < 6; hand++) {
+      assert.ok(steelRamp.slice(5, 12).every((shade) => seen(drawn(6, foundry)).has(shade)));
+      const metals = Array.from({ length: 6 }, (_, hand) => {
         const ramp = atlas.handRamp(hand, foundry, false);
-        const palm = ramp.slice(48, 64);
-        assert.deepEqual(ramp.slice(1, 44), steel.slice(1, 44));
-        assert.deepEqual(ramp.slice(82, 98), palm);
-        assert.ok(ramp.slice(116, 128).every((shade) => palm.includes(shade)));
-        assert.equal(ramp[127], palm[13], 'reflections stay below the lightest knuckle shade');
-        assert.notEqual(ramp[127], palm[15]);
-        palms.add(palm.join());
-      }
+        palms.add(ramp.slice(1, 17).join());
+        return ramp.slice(17).join();
+      });
+      assert.equal(new Set(metals).size, 1);
     }
     assert.equal(palms.size, 6);
-    assert.equal(receivers.size, 4);
+    const all = (['Crimson', 'Jovian', 'Saturnian', 'Dorset'] as const).map((foundry) => drawn(2, foundry).join());
+    assert.equal(new Set(all).size, 4);
+    const clear = (pixels: Uint32Array) => pixels.filter((shade) => shade > 0 && shade >>> 24 < 255).length;
+    assert.ok(clear(drawn(2, 'Dorset')) > 500);
+    assert.equal(clear(drawn(2, 'Dorset', true)), 0, 'reduced motion leaves no trail in the air');
   });
 
-  test('lowering a bare hand keeps highlights sparse and the knuckles free of metal flecks', () => {
-    const indices = Uint32Array.from({ length: 256 }, (_, i) => i);
-    const pixels = new Uint32Array(192 * 108);
-    const skin = (v: number) => (48 <= v && v <= 63) || (82 <= v && v <= 97) || (116 <= v && v <= 127);
-    for (const lower of [0, 3, 7, 12]) {
-      const { key } = atlas.sample({ ...move('idle', 0), lower }, false, 0);
-      atlas.front(pixels, key, 2, indices);
-      const grip = pixels.filter(skin);
-      assert.ok(grip.length > 300);
-      for (let i = 193; i < pixels.length - 193; i++) {
-        if (![18, 81, 115].includes(pixels[i]!)) continue;
-        const ring = [-193, -192, -191, -1, 1, 191, 192, 193];
-        assert.ok(ring.filter((delta) => skin(pixels[i + delta]!)).length < 5);
-      }
-      for (let hand = 0; hand < 6; hand++) {
-        const ramp = atlas.handRamp(hand, 'Crimson', false);
-        const bright = new Set([ramp[61], ramp[63]]);
-        assert.ok(grip.filter((v) => bright.has(ramp[v])).length < grip.length * 0.08);
-      }
+  test('every swing reaches its blow on the held pose, with the view thrown after it, and comes home level', () => {
+    const blows = { quick: 264, light1: 198, light2: 198, light3: 264, heavy: 462, sprint: 330, aerial: 396 } as const;
+    const lengths = { quick: 510, light1: 420, light2: 390, light3: 550, heavy: 950, sprint: 650, aerial: 790 };
+    const ready = atlas.sample(move('idle', 0), false, 0);
+    assert.deepEqual(ready.lean, [0, 0, 0, 0]);
+    for (const [action, blow] of Object.entries(blows) as [keyof typeof blows, number][]) {
+      const at = (ms: number, links = {}) =>
+        atlas.sample({ ...move(action, ms / lengths[action]), ...links }, false, 0);
+      assert.equal(atlas.impactAge({ ...move(action, blow / lengths[action]), impactMs: 0 }), 0, action);
+      assert.notDeepEqual(at(blow).lean, ready.lean, action);
+      assert.notEqual(at(blow).key, at(blow - 66).key, action);
+      if (action !== 'quick') assert.equal(at(0).key, ready.key, action + ' sets out from rest');
     }
+    // A cut that runs on into the next stays out where it ended, and the next sets out from there.
+    const out = { linkOut: true },
+      into = { linkIn: true };
+    const cut = (action: 'light1' | 'light2' | 'light3', p: number, links = {}) =>
+      atlas.sample({ ...move(action, p), ...links }, false, 0);
+    assert.notEqual(cut('light1', 0.96, out).key, cut('light1', 0.96).key);
+    assert.deepEqual(cut('light1', 0.96, out).lean, cut('light2', 0, into).lean);
+    assert.notEqual(cut('light2', 0, into).key, cut('light2', 0).key);
+    assert.notEqual(cut('light2', 0.9, out).key, cut('light2', 0.9).key);
+    assert.notEqual(cut('light3', 0, into).key, cut('light3', 0).key);
+    // One that is not followed comes back as an unfollowed cut does.
+    const tail = (settleMs: number) => atlas.sample({ ...move('idle', 0), settle: 'light1', settleMs }, false, 0).key;
+    assert.deepEqual([tail(0), tail(66)], [cut('light1', 330 / 420).key, cut('light1', 396 / 420).key]);
   });
 
   test('the back occludes the grip, edge and trail on all three rear views, including linked cuts', () => {

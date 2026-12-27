@@ -12,9 +12,9 @@ code:
   - tools/stargrim/derive_items.py
   - tools/stargrim/items.cjs.in
   - tools/stargrim/derive_drill.py
-  - tools/stargrim/derive_throws.py
+  - tools/stargrim/derive_hands.py
   - tools/stargrim/derive_understory.py
-  - client/src/mission/arms/throws.ts#drawThrow
+  - client/src/mission/arms/hands.ts#drawHands
   - client/src/platform/loot.ts#lootIcon
   - client/src/mission/itemArt.ts#drawItem
   - vite.config.ts
@@ -66,11 +66,14 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   ([[The Repair Tool Is Drawn in Code, and Held in One Hand]]), which is not in the repository.
   `tools/stargrim/drill_sheets.txt` holds what it drew, packed, and `derive_drill.py` unpacks it into two sheets: the
   drill, a cell for each step of its spin, grade and push, and the hand, a cell for each push and skin tone.
-- **The hands that throw a frag or a beacon** are drawn by the same kit
-  ([[The Throws Are Drawn in Code, With the Hands That Make Them]]). `tools/stargrim/throw_sheets.txt` holds its
-  pictures, a sheet in skin and one in steel, and `throw_cels.json` when each shows and where: `derive_throws.py`
-  unpacks both. `arms/throws.ts` draws them, and gives the skin its tone. What flies and lands is built of flat faces in
-  `arms/frag.ts` and `arms/beacon.ts`, to look the same.
+- **The hands with no gun in them**, which throw a frag or a beacon, climb, take a low ledge and wear the wrist map, are
+  drawn by the same kit ([[The Throws Are Drawn in Code, With the Hands That Make Them]],
+  [[The Climb, the Ledge and the Wrist Map Take the New Hands, and the Throws Are Choppier]]).
+  `tools/stargrim/hand_sheets.txt` holds the pictures, a sheet in skin and one in steel, and `hand_cels.json` when each
+  shows and where: `derive_hands.py` unpacks both. `arms/hands.ts` draws them, and gives the skin its tone. What flies
+  and lands is built of flat faces in `arms/frag.ts` and `arms/beacon.ts`, to look the same.
+- **The Honorblade in the hand** is drawn by the kit too ([[The Honorblade Has a New Model, and Its Attacks Open Up]]):
+  `blade_sheets.txt` and `blade_cels.json` hold it, and `blade_art.py` packs it with the soldiers' R5 blade.
 - **The low plants** are ChatGPT's: `tools/stargrim/understory_sheets.txt` holds the 32, packed as the drill is, and
   `derive_understory.py` unpacks them into one sheet ([[Operations]]).
 - **The opening's film** is ChatGPT's own up to 72.96 seconds, a keyframe before its prompt. From there
