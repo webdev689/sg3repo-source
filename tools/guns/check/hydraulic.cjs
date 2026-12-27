@@ -153,7 +153,7 @@ function check(id, variant) {
     [tips.Basic, 'star'],
     [tips['Muzzle brake'], 'sides'],
   ]) {
-    const sights = pistol ? [] : [[81, reticle]];
+    const sights = pistol ? [] : [[74, reticle]];
     if (id === 'oracle') sights.push([76, parallax]);
     for (const [sill, marks] of sights) {
       const at = { R: stand().R, T: [0, ((CY - sill) * (tip + 0.25)) / F, 0.25] };

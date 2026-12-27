@@ -482,18 +482,18 @@ function armoryRig(state) {
       while (x >= 0 && !z[y * 192 + x]) x--;
       return x;
     });
-  const SILL = [60, 74, 89, 94],
+  const SILL = [60, 69, 80, 94],
     sill = () =>
       sidearm()
-        ? [72, 74, 89, 94]
+        ? [72, 71, 82, 94]
         : foundry() === 'Jovian'
-          ? [60, 74, 81, 76]
+          ? [60, 69, 74, 76]
           : foundry() === 'Saturnian'
-            ? [60, 74, 83, 92]
+            ? [60, 69, 76, 92]
             : gun().scope
-              ? [54 + gun().scope.glass[1], 74, 89]
+              ? [54 + gun().scope.glass[1], 69, 80]
               : rifle()
-                ? [60, 74, 89, 91]
+                ? [60, 69, 80, 91]
                 : SILL,
     fired = (aim) => {
       const b = KIT.barrel[fit.barrel],
