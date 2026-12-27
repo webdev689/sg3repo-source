@@ -98,7 +98,7 @@ export const workshopStyle = `
 #envoy #wk .wkCrest{width:4.15em;height:4.15em;display:flex;align-items:center;justify-content:center}
 #envoy #wk .wkCrest :is(svg,img,i){display:block;width:100%;height:100%;object-fit:contain}
 #envoy #wk .wkSerial{margin-left:auto}
-#envoy #wk .wkRender small{padding:.2em .45em;left:1em;right:1em;bottom:.55em;width:fit-content;background:#081420d9}
+#envoy #wk .wkRender small{padding:.2em .45em;left:2.5em;right:2.5em;bottom:.55em;width:fit-content;background:#081420d9}
 #envoy #wk .wkRender>.gunFrame{--u:2px}
 #envoy #wk .wkRack .wkFilter{background:#071421;padding:.48em .08em .7em}
 #envoy #wk .wkRack h3{display:flex;justify-content:space-between;align-items:center;margin:.05em .08em .52em}
