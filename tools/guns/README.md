@@ -44,7 +44,7 @@ The Arc red dot and Meridian 2× replace both posts. Choose any of the three cel
 recharge motion and timing. The rear lights show the stages of the recharge cycle.
 
 After the first bake, use `node build.cjs furrow` and `node check/saturnian-fire.cjs` to check the emitter.
-With the local range pack installed, use Node 24 to run `node check/saturnian.cjs` from an SG3 checkout.
+With the local range pack installed, run `node check/saturnian.cjs` from an SG3 checkout.
 This compares the armory data and sounds with the mission simulation. Run `node check/play.cjs furrow`
 for the interactive range and `node check/rigid.cjs furrow && python3 check/rigid.py` to check sight movement.
 
@@ -94,7 +94,7 @@ followed by `python3 check/rigid.py` to compare the sights and receiver under re
 
 ## Soldier sprites
 
-Use Node 24, Python 3.11 or later and the original `Stargrim-Armory-v13-Handguns-R5.html` from
+Use Node 22 or later, Python 3.11 or later and the original `Stargrim-Armory-v13-Handguns-R5.html` from
 `tools/stargrim/packs.tsv`. Set `ARMORY` to its path. From this directory run `node field/build.cjs`, then
 `python3 -B field/actors.py "$ARMORY" --check`. The encoder checks the pack, projects the inventory solids into the
 R5 hand sockets and preserves the existing actor keys. Add `--samples` for 96 × 80 RGBA samples in the JSON output.
@@ -153,7 +153,7 @@ absent from the first-person bake. To refresh these three profiles and their par
 ## Third-person sprites
 
 Run these from `tools/guns`. Set `ARMORY` to the original Armory R5 HTML listed under `armory` in
-`tools/stargrim/packs.tsv`. The bank encoder needs Python 3.10+ and Node 24. The build verifies the pack
+`tools/stargrim/packs.tsv`. The bank encoder needs Python 3.10+ and Node 22 or later. The build verifies the pack
 and embedded renderer before using them. The HTML, generated data and live art stay outside Git.
 
 ```sh
@@ -165,7 +165,8 @@ python3 -B field/actors.py "$ARMORY" --output out/field/actors.bin
 Rebuild after model or fitting changes. The field build samples the inventory layers from six directions.
 The R5 pass uses the existing garments, joint tracks, muzzle lights and pose clocks. Reloads use the
 weapon's held frames. A detached magazine follows the support hand. Add `--samples` to the check for
-base64 RGBA previews in the JSON report. The check covers 1,164 loadouts and eight directions for each of six actions.
+base64 RGBA previews in the JSON report. The check covers every loadout of each gun, and eight directions for each of
+six actions. `./check.sh` runs it as well where `ARMORY` is set.
 
 The mission bank has 55 keys. It selects a gun and sight, or the cylinder size on Marshal. All
 twenty guns use the new models. To encode one compressed chunk for a specific inventory combination, pass the four inventory indices in sight, barrel, grip, magazine order.
@@ -191,15 +192,21 @@ python3 -B mission.py out/mission out/inventory out/coded-guns/firearms.json
 node attachments/build.cjs
 node outfitting.cjs out out/coded-guns/fits.json
 node field/build.cjs
+python3 -B field/actors.py "$ARMORY" --check
 python3 -B field/actors.py "$ARMORY" --output out/coded-guns/actors.bin
+python3 -B ../stargrim/pack_guns.py out/coded-guns out/Stargrim-Coded-Guns-R2.zip
 ```
 
 - `mission.cjs` takes the names of the guns to draw. All twenty are needed before `mission.py` packs them. Run it for
   three groups of guns at once: together they take some four minutes on four cores.
 - A glass sight is a layer of its own, `optic`, as it keeps the finish it came with under any skin.
-- `mission.py` needs Pillow and numpy. The bank takes about 40 minutes.
-- Then set the pack's bytes and hash in `packs.tsv`, and those of the files `derive_armory.py` makes of it in
-  `client/src/platform/art.ts` (`bible/05-Procedures/Checking the Stargrim Builds.md`).
+- `mission.py` needs Pillow. The bank takes about 40 minutes. The pinned pack was drawn on Ubuntu 24.04 with `MESA=1`,
+  Node 22.24.0, Pillow 13.0.0 and Playwright 1.63.0.
+- `pack_guns.py` makes the same zip of the same files, and prints its row for `packs.tsv` and for
+  `tools/stargrim/delivery.tsv`. Give the zip the next number after the pinned one: the release keeps every pack.
+- Put the zip on the release a deploy fetches it from: `gh release upload sg3-handoff-1 out/Stargrim-Coded-Guns-R2.zip`.
+- Then set the bytes and hashes of the files `derive_armory.py` makes of it in `client/src/platform/art.ts`
+  (`bible/05-Procedures/Checking the Stargrim Builds.md`).
 
 ## Changing a gun
 
@@ -242,9 +249,9 @@ aimed views, both hands, the reload, the colours and designs, the shot, and an i
 
 - `kit/`: `view.js` the one camera, for every weapon; `bake.*` the solid seen through it, 192 by 108, and 8 rows below
   the screen's edge; `form.js` the light on a gun in the hand; `ink.js` the pens for detail placed by hand; `aimed.js`
-  and `shade.js` the aimed views and their light; `planes.js` one tone to a plate, for the seven newest guns; `film.js`
-  and `poses.js` the reload; `parts/` each part once, for every gun; `straight.js` the perspective check, which stops the
-  build where a face that runs along the gun is not quite along the bore.
+  and `shade.js` the aimed views and their light; `planes.js` one tone to a plate, for every gun of flat plates;
+  `film.js` and `poses.js` the reload; `parts/` each part once, for every gun; `straight.js` the perspective check,
+  which stops the build where a face that runs along the gun is not quite along the bore.
 - `page/`: the page, and in `src/` what it draws live: the hand (`skeleton.js`, `grip.js`, `gun.js`, `hand.js`,
   `moves.js`, `shader.js`), the layers (`stack.js`), the colours and designs (`skin.js`, `finish.js`, `live.js`), the
   shot (`shot.js`), the inventory picture (`icon.js`) and the controls (`page.js`).
@@ -259,7 +266,14 @@ aimed views, both hands, the reload, the colours and designs, the shot, and an i
 | `frozen`                         | Every approved picture is the one kept in `frozen.json`                                                 |
 | `adjust`                         | Every slider over its whole travel, and dragging, on each gun, grip and hand                            |
 | `fire`, `laser`                  | Nothing of a shot on the crosshair, and a beam that leaves the lens on the gun's own lines and is short |
+| `hydraulic`                      | Every picture of a Jovian shot, on the gun and on the soldier, in step with the kick, off the reticle   |
+| `saturnian-fire`                 | Each Saturnian gun and frame has a shot of its own, out of the fitted muzzle and clear of the sights    |
+| `horizon`, `firmament`, `oracle` | The reload keeps its timings and its sockets, and stays clear of the muzzle                             |
+| `warden`, `undertow`             | The same, with Warden's hinge and both of Undertow's reservoirs                                         |
 | `icons`                          | Legacy painted reference pictures                                                                       |
 | `model-inventory`, `attachments` | Native sizes, silhouettes, finishes, mounts and exported PNG pixels                                     |
 | `page`                           | Desktop and phone sizes: every choice changes the picture, and holds are kept                           |
 | `play`, `rigid`                  | In the play area, the gun shoots, reloads and runs, and its sight moves with it                         |
+| `saturnian`                      | With the play area's pack, each Saturnian gun's numbers, sounds and recharge are the game's own         |
+| `field-viewer`                   | The offline page's soldier, on a phone. Run it by hand, as **Soldier sprites** says                     |
+| `../field/check.cjs`             | The R5 soldier with every loadout, direction and recharge, through `field/actors.py --check`            |

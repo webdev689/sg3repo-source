@@ -577,7 +577,7 @@ test('a distant Dorset volley uses the same rifle, lower gain and independent co
   assert.equal(voices[2]?.buffer?.file, 'effects:magin');
 });
 
-test("a gun's reload sounds, and its next shot cuts it", async () => {
+test("a gun's reload sounds, its next shot cuts it, and another commander's does not", async () => {
   const { audio, load, voices, context } = studio();
   const header = new TextEncoder().encode(
     JSON.stringify({
@@ -597,10 +597,16 @@ test("a gun's reload sounds, and its next shot cuts it", async () => {
   await settle();
   assert.equal(voices.length, before + 1);
   context.currentTime += 0.3;
+  score.fx('fireOracle0', 0.6, 1, [30, -40]);
+  await settle();
+  const [reload, theirs] = voices.slice(before);
+  assert.equal(reload!.stopTime, undefined);
+  assert.deepEqual([theirs!.next!.positionX.value, theirs!.next!.positionZ.value], [30, -40], 'heard from there');
   score.fx('fireOracle0');
   await settle();
-  assert.ok(voices[before]?.stopTime);
-  assert.equal(voices.length, before + 2);
+  assert.ok(reload!.stopTime);
+  assert.equal(voices.length, before + 3, 'the same gun at the same time is heard in both hands');
+  assert.equal(theirs!.stopTime, undefined);
 });
 
 test('the first sounds start downloading as the page opens, and each is fetched once', async () => {

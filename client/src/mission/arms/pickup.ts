@@ -19,7 +19,7 @@ function carrier(gun: string, armory?: ArmoryState) {
   const name = arm?.weapon ?? guns[gun]?.name;
   if (!name || gun === 'Gatling') return pickups[gun];
   const sight = artSight(arm);
-  selectView(name, sight);
+  selectView(name, sight, arm?.skin);
   return mountedIcon(name, sight) ?? pickups[gun];
 }
 

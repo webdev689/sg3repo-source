@@ -86,8 +86,6 @@ test('the fitted gun determines the boost drop, even when two weapons belong to 
   assert.deepEqual(grip({ ...state, gun: 'Jovian', motion }), [-5, 17]);
 });
 
-test('the chosen optic resolves to its authored view, including the first two unnumbered variants', () => {});
-
 test('the first exposed flash survives a burst, and the clip finishes by the next shot', () => {
   const clip = { ms: [28, 24, 24, 100], total: 176 };
   assert.equal(clock(clip, -1, 90).active, false);

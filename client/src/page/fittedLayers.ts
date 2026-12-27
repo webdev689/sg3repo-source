@@ -4,15 +4,33 @@ import type { ArmoryChoice, Foundry } from '../../../shared/armory.ts';
 import type { Part } from '../../../shared/crew/cargo.ts';
 
 type Sockets = [number, number, number, number]; // feed, underbarrel
-const sockets: Record<string, Sockets> = {
-  Claret: [43, 45, 85, 34],
-  Sanguine: [51, 46, 87, 33],
-  Rouge: [43, 40, 72, 30],
-  Insurgent: [52, 36, 98, 33],
-  Carmine: [62, 46, 87, 36],
-  Undertow: [50, 51, 90, 23],
-  Equinox: [43, 26, 88, 25],
-  Marshal: [51, 27, 86, 24],
+/** With irons, under a red dot and under an optic: a handgun is drawn smaller to leave room for its glass. The long
+ *  guns' are corrected as they are laid. */
+const sockets: Record<string, readonly [Sockets, Sockets?, Sockets?]> = {
+  Claret: [[43, 45, 85, 34]],
+  Sanguine: [[51, 46, 87, 33]],
+  Rouge: [[43, 40, 72, 30]],
+  Insurgent: [[52, 36, 98, 33]],
+  Carmine: [
+    [62, 46, 87, 36],
+    [62, 47, 86, 37],
+    [62, 47, 85, 38],
+  ],
+  Undertow: [
+    [50, 51, 90, 23],
+    [52, 51, 86, 28],
+    [53, 51, 84, 31],
+  ],
+  Equinox: [
+    [43, 26, 88, 25],
+    [45, 30, 85, 29],
+    [46, 31, 84, 31],
+  ],
+  Marshal: [
+    [51, 27, 86, 24],
+    [53, 31, 83, 28],
+    [53, 31, 83, 29],
+  ],
 };
 const ink: Record<Foundry, string> = { Crimson: '#ff5545', Jovian: '#657bff', Saturnian: '#4ee3ac', Dorset: '#b493cf' };
 const edge = '#0a1019',
@@ -91,9 +109,9 @@ export function layered(
   missing: Part[],
   partImage: (part: Part) => string,
 ) {
-  const pins = sockets[name];
-  if (!pins || base === 'none' || !missing.length) return base;
   const { foundry, sight, under } = arm;
+  const pins = sockets[name]?.[sight] ?? sockets[name]?.[0];
+  if (!pins || base === 'none' || !missing.length) return base;
   const [cell, bottom, rail, front] = pins;
   // The model exporter refits the frame around the glass and grip. Follow the base of
   // the canister when the projection moves, especially Claret's round power cell.

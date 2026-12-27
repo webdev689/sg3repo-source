@@ -1,37 +1,144 @@
 import assert from 'node:assert/strict';
+import { globSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import type { WeaponSkin } from '../../../../shared/armory.ts';
+import { type ArmoryChoice, artSight, type Foundry } from '../../platform/armory.ts';
 import { retryMs } from '../fetch.ts';
-import { loadFirearms, selectView } from './firearmAtlas.ts';
+import { active, firearmIcon, loadFirearms, lookup, selectView } from './firearmAtlas.ts';
 
 const settle = () => new Promise((done) => setImmediate(done));
+const serve = (table: object) => Object.assign(globalThis, { fetch: () => Promise.resolve(Response.json(table)) });
+const icon = { icon: '', icon64: '' };
+
+/** A picture in memory, which stands for a decoded sheet and for the canvas one is painted on. */
+class Page {
+  static canvases = 0;
+  closed = false;
+  readonly width: number;
+  readonly height: number;
+  pixels: Uint32Array;
+  constructor(width: number, height: number, pixels?: readonly number[]) {
+    [this.width, this.height] = [width, height];
+    this.pixels = Uint32Array.from(pixels ?? Array<number>(width * height).fill(0));
+    if (!pixels) Page.canvases++;
+  }
+  getContext = () => this;
+  drawImage(from: Page) {
+    this.pixels.set(from.pixels);
+  }
+  getImageData(x: number, _y: number, w: number, h: number) {
+    return { data: new Uint8ClampedArray(this.pixels.slice(x, x + w * h).buffer) };
+  }
+  putImageData({ data }: { data: Uint8ClampedArray }, x: number) {
+    this.pixels.set(new Uint32Array(data.buffer), x);
+  }
+  transferToImageBitmap = () => this;
+  close() {
+    this.closed = true;
+  }
+}
+const rgba = (red: number, green: number, blue: number, alpha = 255) =>
+  ((alpha << 24) | (blue << 16) | (green << 8) | red) >>> 0;
+
+test("a skin is laid on the gun's own tiles alone, once, as its sheet is decoded", async () => {
+  const steel = rgba(100, 100, 100);
+  const glint = rgba(250, 250, 250);
+  // The gun's resting picture with its soft edge, its shot, its reload, then an arm, a glass sight and a flash.
+  const sheet = [steel, rgba(100, 100, 100, 128), steel, glint, steel, steel, steel];
+  const at = [[0, 0, 2, 1], ...[2, 3, 4, 5, 6].map((x) => [x, 0, 1, 1])];
+  const cel = (tile: number) => [tile, 0, 0];
+  const layer = (rest: number, shot = rest, pose = rest) => ({
+    ...{ held: cel(rest), aim: null, shot: [[cel(shot), null], [null]], poses: [cel(pose), cel(rest)] },
+  });
+  const view = { ...icon, ...layer(0, 1, 2), hands: [layer(3)], optic: layer(4), bursts: [[[cel(5)]], [[null]]] };
+  serve({ Test: { sheet: '', at, views: [view, view] } });
+  const decoded: Page[] = [];
+  Object.assign(globalThis, {
+    OffscreenCanvas: Page,
+    createImageBitmap: () => Promise.resolve(decoded[decoded.push(new Page(7, 1, sheet)) - 1]),
+  });
+  await loadFirearms();
+  decoded.length = 0;
+  const shown = async (finish?: WeaponSkin) => {
+    for (let frame = 0; frame < 3; frame++) {
+      selectView('Test', frame % 2, finish);
+      await settle();
+    }
+    assert.ok(selectView('Test', 0, finish));
+    return active!.sheet as unknown as Page;
+  };
+  assert.equal(await shown(), decoded[0], 'a gun with no skin is drawn from the sheet itself');
+  assert.equal(Page.canvases, 0);
+  const dusk = await shown('dusk');
+  const purple = rgba(124, 93, 144);
+  const pale = rgba(227, 216, 227);
+  assert.deepEqual([...dusk.pixels], [purple, rgba(124, 93, 144, 128), purple, pale, steel, steel, steel]);
+  assert.deepEqual([decoded.length, Page.canvases], [2, 1], 'decoded once more, and copied once');
+  assert.ok(decoded.every((plain) => plain.closed) && !dusk.closed, 'one sheet is held at a time');
+  assert.equal((await shown('solar')).pixels[0], rgba(186, 115, 70));
+  assert.ok(dusk.closed);
+  assert.equal((await shown()).pixels[0], steel);
+});
+
+test("the gun's picture on the HUD wears its skin, laid once on its pixels", async () => {
+  const steel = rgba(100, 100, 100);
+  serve({ Test: { views: [icon] } });
+  Object.assign(globalThis, {
+    OffscreenCanvas: Page,
+    createImageBitmap: () => Promise.resolve(new Page(2, 1, [steel, 0])),
+  });
+  await loadFirearms();
+  const before = Page.canvases;
+  const pixels = (finish?: WeaponSkin) => [...(firearmIcon('Test', 0, true, finish) as unknown as Page).pixels];
+  assert.deepEqual(pixels('solar'), [rgba(186, 115, 70), 0]);
+  assert.deepEqual(pixels('dusk'), [rgba(124, 93, 144), 0]);
+  assert.deepEqual(pixels('solar'), [rgba(186, 115, 70), 0]);
+  assert.equal(Page.canvases - before, 2, 'one copy for each finish asked for');
+  assert.deepEqual(pixels(), [steel, 0], 'the picture itself stays as it was drawn');
+});
+
+test("no code of the worker lays a skin with the page's filter, which a canvas does not have in Safari", () => {
+  const client = join(import.meta.dirname, '../..');
+  const worker = globSync('{mission,game}/**/*.ts', { cwd: client }).filter((file) => !file.endsWith('.test.ts'));
+  assert.ok(worker.length > 100);
+  const filtered = worker.filter((file) => /\bskinFilter\b/.test(readFileSync(join(client, file), 'utf8')));
+  assert.deepEqual(filtered, []);
+});
+
+test("each sight fitted shows the gun's own drawing for it, in whatever order the pack keeps them", async () => {
+  const views = [1, 2, 3, 4].map((zoom) => ({ ...icon, zoom }));
+  serve({ Rouge: { views }, Oracle: { views }, Longwatch: { views: views.slice(0, 3) } });
+  Object.assign(globalThis, { createImageBitmap: () => Promise.resolve({ close() {} }) });
+  await loadFirearms();
+  const drawing = (foundry: Foundry, weapon: string, kept: Partial<ArmoryChoice> = { tuning: {} }) =>
+    [0, 1, 2, 3].map((sight) => lookup(weapon, artSight({ foundry, variant: 4, sight, ...kept }))!.zoom - 1);
+  assert.deepEqual(drawing('Crimson', 'Rouge'), [0, 3, 1, 2]);
+  assert.deepEqual(drawing('Jovian', 'Oracle'), [0, 1, 2, 3]);
+  assert.deepEqual(drawing('Dorset', 'Longwatch'), [0, 1, 2, 0], 'its scope is in its first drawing');
+  assert.deepEqual(drawing('Crimson', 'Rouge', {}), [0, 1, 2, 3], "the practice kit counts the pack's own order");
+  assert.equal(lookup('Longwatch', 3)!.zoom, 1, 'and a sight a gun has no drawing for shows its first');
+});
 
 test('a gun whose sheet fails to decode is drawn again once a later try works', async (context) => {
-  const gun = { icon: '', icon64: '' };
-  const data = { Test: { sheet: '', at: [[0, 0, 1, 1]], views: [gun] } };
   let fails = false;
   let now = 1000;
-  context.mock.method(globalThis, 'fetch', () => Promise.resolve(Response.json(data)));
+  serve({ Late: { sheet: '', at: [[0, 0, 1, 1]], views: [icon] } });
   context.mock.method(performance, 'now', () => now);
   const warned = context.mock.method(console, 'warn', () => undefined);
   const decode = () => (fails ? Promise.reject(new Error('out of memory')) : Promise.resolve({ close() {} }));
-  const kept = Object.getOwnPropertyDescriptor(globalThis, 'createImageBitmap');
   Object.assign(globalThis, { createImageBitmap: decode });
-  context.after(() =>
-    kept
-      ? Object.defineProperty(globalThis, 'createImageBitmap', kept)
-      : Reflect.deleteProperty(globalThis, 'createImageBitmap'),
-  );
   await loadFirearms();
   fails = true;
-  assert.equal(selectView('Test', 0), undefined);
+  assert.equal(selectView('Late', 0), undefined);
   await settle();
   assert.equal(warned.mock.callCount(), 1);
-  assert.equal(selectView('Test', 0), undefined, 'the frame still draws, without the gun');
+  assert.equal(selectView('Late', 0), undefined, 'the frame still draws, without the gun');
   await settle();
   assert.equal(warned.mock.callCount(), 1, 'and asks again only after a pause');
   fails = false;
   now += retryMs;
-  selectView('Test', 0);
+  selectView('Late', 0);
   await settle();
-  assert.ok(selectView('Test', 0));
+  assert.ok(selectView('Late', 0));
 });

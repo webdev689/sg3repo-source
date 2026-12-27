@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { test } from 'node:test';
-import type { ArmoryChoice } from '../../../shared/armory.ts';
+import sharp from 'sharp';
+import type { ArmoryChoice, Foundry } from '../../../shared/armory.ts';
 import type { MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
 import { fittedGun } from '../../../shared/crew/weaponKit.ts';
+import { ART } from '../platform/art.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { fittedArt, mountedPicture, partIcon } from './fittedArt.ts';
 
@@ -61,3 +65,63 @@ test('a legacy stat upgrade alone never invents a mount and malformed sources ca
   );
   assert.equal(mountedPicture(catalog({}), 'Claret', arm), 'none');
 });
+
+test('a handgun shows the cylinder of its own frame, and the larger one with an Extended Mag', () => {
+  const guns = { Marshal: 'Dorset', Undertow: 'Jovian', Equinox: 'Saturnian' } as const;
+  const keys = ['000', '001', '100', '101'];
+  const book = catalog({
+    ...Object.fromEntries(Object.keys(guns).flatMap((name) => keys.map((key) => [`${name}/${key}`, name + key]))),
+    'Barrage/000': 'Barrage000',
+    'Barrage/001': 'Barrage001',
+    'Carmine/000': 'Carmine000',
+  });
+  const shown = (name: string, foundry: Foundry, variant: number, kit: Partial<ArmoryChoice> = {}) =>
+    /base64,\w+?(\d+)\)$/.exec(mountedPicture(book, name, { foundry, variant, sight: 0, tuning: {}, ...kit }))?.[1];
+  for (const [name, foundry] of Object.entries(guns)) {
+    const both = (kit?: Partial<ArmoryChoice>) => [8, 9].map((variant) => shown(name, foundry, variant, kit));
+    assert.deepEqual(both(), ['000', '001'], name);
+    assert.deepEqual(both({ feed: 'extended' }), ['001', '001'], name + ' extended');
+    assert.deepEqual(both({ feed: 'light' }), ['000', '001'], name + ' light');
+    assert.deepEqual(both({ feed: 'light', under: 'laser' }), ['000', '001'], name + ' light with a laser');
+    assert.deepEqual(both({ sight: 1, under: 'laser' }), ['100', '101'], name + ' with a dot and a laser');
+  }
+  assert.equal(shown('Barrage', 'Dorset', 3), '000', "a long gun's second frame has the magazine of the first");
+  assert.equal(shown('Carmine', 'Crimson', 9), '000', 'Carmine has one cell for both');
+});
+
+const stage = process.env.STARGRIM_REFERENCE;
+if (stage) {
+  test('a part laid on a handgun is on the same place of the gun under any sight', async () => {
+    const book = JSON.parse(readFileSync(resolve(stage, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
+    const guns = { Marshal: 'Dorset', Undertow: 'Jovian', Equinox: 'Saturnian', Carmine: 'Crimson' } as const;
+    const kits: Partial<ArmoryChoice>[] = [{ under: 'laser' }, { under: 'grip' }, { feed: 'light' }];
+    /** How many rows of the gun the part covers from its top down, and how far along the gun it is. */
+    const seated = async (name: string, arm: ArmoryChoice) => {
+      const layers = mountedPicture(book, name, arm);
+      const base = /base64,([\w+/=]+)\)$/.exec(layers)![1]!;
+      const { data, info } = await sharp(Buffer.from(base, 'base64')).raw().toBuffer({ resolveWithObject: true });
+      const solid = (x: number, y: number) => data[info.channels * (y * info.width + x) + 3]! > 0;
+      const wide = Array.from({ length: info.width }, (_unused, x) => x).filter((x) =>
+        Array.from({ length: info.height }, (_none, y) => solid(x, y)).includes(true),
+      );
+      const [, left, top, across] = /<rect x="(\d+)" y="(\d+)" width="(\d+)"/
+        .exec(decodeURIComponent(layers))!
+        .map(Number);
+      const middle = left! + across! / 2;
+      let rows = 0;
+      while (solid(middle, top! + rows)) rows++;
+      return { rows, along: (middle - wide[0]!) / (wide.at(-1)! - wide[0]!) };
+    };
+    for (const [name, foundry] of Object.entries(guns))
+      for (const kit of kits) {
+        const arm = { foundry, variant: 8, sight: 0, tuning: {}, ...kit };
+        const irons = await seated(name, arm);
+        for (const sight of [1, 2]) {
+          const { rows, along } = await seated(name, { ...arm, sight });
+          const what = `${name} with ${kit.under ?? kit.feed} under sight ${sight}`;
+          assert.equal(rows, irons.rows, what);
+          assert.ok(Math.abs(along - irons.along) < 0.015, `${what}: ${along}, not ${irons.along}`);
+        }
+      }
+  });
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

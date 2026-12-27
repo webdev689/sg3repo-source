@@ -12,7 +12,7 @@ import { eject, flashGrade, lightCel } from './ignition.ts';
 import { brace } from './brace.ts';
 import { drawThrow } from './throws.ts';
 import { LEFT_PAD, VIEW_STRIDE, fluid, prepareWeaponCel } from './cel.ts';
-import { artSight, skinFilter, weaponClass } from '../../platform/armory.ts';
+import { artSight, weaponClass } from '../../platform/armory.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
 import { drawAlight } from './alight.ts';
 import { isOwn, ordnanceIcon } from './ordnanceArt.ts';
@@ -191,12 +191,11 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
         const held = gun?.icon === i ? gun : alt;
         const arm = s.armory && held?.name === s.armory.weapon ? s.armory : undefined;
         const name = held?.name;
-        const icon = isOwn(name) ? ordnanceIcon(name, true) : held && firearmIcon(held.name, artSight(arm), true);
-        if (icon) {
-          if (arm?.skin) ctx.filter = skinFilter(arm.skin);
-          ctx.drawImage(icon, x, y, 64, 28);
-          if (arm?.skin) ctx.filter = 'none';
-        } else drawCompactGun(ctx, iconAtlas.small, i, x, y);
+        const icon = isOwn(name)
+          ? ordnanceIcon(name, true)
+          : held && firearmIcon(held.name, artSight(arm), true, arm?.skin);
+        if (icon) ctx.drawImage(icon, x, y, 64, 28);
+        else drawCompactGun(ctx, iconAtlas.small, i, x, y);
       },
     },
     ARMORY,

@@ -260,7 +260,7 @@ export class Score {
     if (!this.audio || this.paused) return;
     // A soldier's next round cuts that soldier's last fall. A single explosion can finish an entire fire team in one
     // tick, so only six are heard at once, and no two of a take together.
-    this.effects.cut(this.audio, (_name, actor) => actor === cue.actor, 0.018);
+    this.effects.cut(this.audio, (_name, { actor }) => actor === cue.actor, 0.018);
     const when = this.audio.currentTime + 0.003;
     const falling = [...this.effects.active.values()].filter(({ actor }) => actor !== undefined).length;
     if (falling < 6 && floorPassed(this.last, 'soldierFall', when))
@@ -331,7 +331,10 @@ export class Score {
     }
     if ((name === 'mission.won' || name === 'mission.lost') && this.world && MUSIC[this.target]?.mood)
       this.result = name;
-    if (this.paused || (!film && !floorPassed(this.last, name, t))) return;
+    // Another commander's gun, heard from where they stand, is apart from the player's own of the same name.
+    const kit = armoryEvent(name) && !soundOf(name).recording;
+    const clock = kit && spot ? name + '@' : name;
+    if (this.paused || (!film && !floorPassed(this.last, clock, t))) return;
     if (name === 'utility.start' || name === 'utility.stop') {
       this.tools ??= new UtilitySound(audio, buses, this.load);
       return void this.tools.trigger(name === 'utility.start' ? 'start' : 'stop').catch((error: unknown) => {
@@ -339,10 +342,12 @@ export class Score {
       });
     }
     if (!film) {
-      this.effects.cut(this.audio, (effect) => interrupts(name, effect), 0.041);
+      // The player's own reload stops for what they do next, and not for another commander's shot.
+      const stops = (effect: string, place?: Spot) =>
+        interrupts(name, effect) && (!armoryEvent(effect) || !place === !spot);
+      this.effects.cut(this.audio, (effect, { at }) => stops(effect, at), 0.041);
       // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.
-      for (const pending of this.last.keys())
-        if (pending !== name && interrupts(name, pending)) this.last.delete(pending);
+      for (const pending of this.last.keys()) if (pending !== clock && stops(pending)) this.last.delete(pending);
     }
     if (isSting(name)) {
       // A mission's moment is told in its planet's own music, on the beat of it.
@@ -353,15 +358,15 @@ export class Score {
       return standIn ? this.fx(standIn, pan, gain, spot) : undefined;
     }
     // The kit builds a gun's sounds of several takes, but one with a recording of its own plays that.
-    if (armoryEvent(name) && !soundOf(name).recording) {
+    if (kit) {
       const ticket = this.generation;
-      const current = () => (film ? film.current() && audio.state === 'running' : this.last.get(name) === t);
+      const current = () => (film ? film.current() && audio.state === 'running' : this.last.get(clock) === t);
       const valid = () => !this.paused && ticket === this.generation && current();
-      void this.kit
-        .play(audio, this.load, name, t, pan, valid, (sample, when, side) => this.admit(name, side, sample, when, film))
-        .catch((error: unknown) => {
-          if (valid()) this.failure = String(error);
-        });
+      const emit = (sample: Sample, when: number, side: number) =>
+        this.admit(name, side, { ...sample, gain: sample.gain * gain, ...(spot && { at: spot }) }, when, film);
+      void this.kit.play(audio, this.load, name, t, pan, valid, emit, rate).catch((error: unknown) => {
+        if (valid()) this.failure = String(error);
+      });
       return;
     }
     const [sound, offset] = this.contacts.next(name, MUSIC[this.target]?.room);

@@ -1,5 +1,7 @@
 // The guns in the hand, drawn in code by tools/guns and baked by its mission.cjs: one sheet of tiles for each gun, and
-// a view of it for each sight. Only the chosen gun's sheet is decoded.
+// a view of it for each sight. Only the chosen gun's sheet is decoded, in the finish it wears.
+import type { WeaponSkin } from '../../../../shared/armory.ts';
+import { skinned } from '../../platform/armory.ts';
 import { artTable, retryMs } from '../fetch.ts';
 
 /** A tile of the gun's sheet, and where it stands on the 192 × 108 cel. */
@@ -53,18 +55,25 @@ const image = (encoded: string) => {
   return createImageBitmap(new Blob([picture]));
 };
 const icons = new Map<Firearm, { full: ImageBitmap; small: ImageBitmap }>();
+/** Each side view in the finishes it has been asked for. */
+const coated = new WeakMap<ImageBitmap, Partial<Record<WeaponSkin, ImageBitmap>>>();
 let atlas: GunAtlas | undefined;
-/** The chosen gun's sheet, once it is decoded. */
-export let active: { weapon: string; sheet: ImageBitmap; at: Gun['at'] } | undefined;
+type Chosen = { weapon: string; finish: WeaponSkin | undefined };
+/** The chosen gun's sheet in the finish it wears, once it is decoded. */
+export let active: (Chosen & { sheet: ImageBitmap; at: Gun['at'] }) | undefined;
 
 export function lookup(weapon: string, sight: number): Firearm | undefined {
   const views = atlas?.[weapon]?.views;
   return views?.[sight] ?? views?.[0];
 }
-export function firearmIcon(weapon: string, sight: number, small = false): ImageBitmap | undefined {
+/** The gun's side view, in `finish` where it wears one. */
+export function firearmIcon(weapon: string, sight: number, small = false, finish?: WeaponSkin) {
   const view = lookup(weapon, sight);
-  const icon = view && icons.get(view);
-  return small ? icon?.small : icon?.full;
+  const icon = view && icons.get(view)?.[small ? 'small' : 'full'];
+  if (!finish || !icon) return icon;
+  const worn = coated.get(icon) ?? {};
+  coated.set(icon, worn);
+  return (worn[finish] ??= coat(icon, [[0, 0, icon.width, icon.height]], finish));
 }
 
 export async function loadFirearms() {
@@ -80,30 +89,66 @@ export async function loadFirearms() {
   atlas = data;
 }
 
+/** A picture with `finish` on the boxes of it named, laid on the pixels as Safari has no filter for a canvas. */
+function coat(plain: ImageBitmap, boxes: Gun['at'], finish: WeaponSkin) {
+  const canvas = new OffscreenCanvas(plain.width, plain.height);
+  const g = canvas.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(plain, 0, 0);
+  // A gun has a few hundred colours, each worked out once. What is clear stays clear.
+  const worn = new Map([[0, 0]]);
+  for (const [x, y, w, h] of boxes) {
+    const cut = g.getImageData(x, y, w, h);
+    const pixels = new Uint32Array(cut.data.buffer);
+    let from = 0,
+      to = 0;
+    for (let i = 0; i < pixels.length; i++) {
+      if (pixels[i] !== from) {
+        from = pixels[i]!;
+        to = worn.get(from) ?? skinned(from, finish);
+        worn.set(from, to);
+      }
+      pixels[i] = to;
+    }
+    g.putImageData(cut, x, y);
+  }
+  return canvas.transferToImageBitmap();
+}
+
+/** The boxes of the sheet that hold the gun itself, and not the arms, a glass sight or what burns at the muzzle. */
+function ownBoxes({ at, views }: Gun) {
+  const cels = views.flatMap(({ held, aim, shot, poses }) => [held, aim, ...shot.flat(), ...poses]);
+  return [...new Set(cels.flatMap((cel) => (cel ? [cel[0]] : [])))].map((tile) => at[tile]!);
+}
+
 // Serialize decodes so rapidly cycling through a locker cannot leave a stale sheet attached, or decode every weapon in
 // parallel on a phone. One that fails is tried again after a pause, the gun left undrawn until it decodes.
-let requested = '',
+let requested: Chosen = { weapon: '', finish: undefined },
   decoding = false,
   retryAt = 0;
+const ready = () => active?.weapon === requested.weapon && active.finish === requested.finish;
 async function decode(art: GunAtlas) {
   decoding = true;
   try {
-    while (requested !== active?.weapon) {
-      const weapon = requested,
+    while (!ready()) {
+      const { weapon, finish } = requested,
         gun = art[weapon]!;
       active?.sheet.close();
       active = undefined;
-      active = { weapon, sheet: await image(gun.sheet), at: gun.at };
+      const plain = await image(gun.sheet);
+      const sheet = finish ? coat(plain, ownBoxes(gun), finish) : plain;
+      if (finish) plain.close();
+      active = { weapon, finish, sheet, at: gun.at };
     }
   } finally {
     decoding = false;
   }
 }
-export function selectView(weapon: string, sight: number) {
+/** The gun's view for the sight, once its sheet is decoded in `finish`. */
+export function selectView(weapon: string, sight: number, finish?: WeaponSkin) {
   const view = lookup(weapon, sight);
   if (!atlas || !view) return;
-  requested = weapon;
-  if (active?.weapon === weapon) return view;
+  requested = { weapon, finish };
+  if (ready()) return view;
   if (!decoding && performance.now() >= retryAt)
     void decode(atlas).catch((cause: unknown) => {
       retryAt = performance.now() + retryMs;

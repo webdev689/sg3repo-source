@@ -121,6 +121,8 @@ export class ArmorySound {
     return buffer;
   }
 
+  /** Lays the takes of the event `name` from `t` on. At `pace` times a reload's stock speed they come closer together,
+   *  and each keeps its pitch. */
   async play(
     audio: BaseAudioContext,
     load: LoadAudio,
@@ -129,6 +131,7 @@ export class ArmorySound {
     pan: number,
     current: () => boolean,
     emit: Emit,
+    pace = 1,
   ) {
     if (!this.sheet) await this.prepare(load);
     const notes = (this.sheet!.index.events[name] ?? []).filter(([id]) => pickFor(id) !== '');
@@ -145,7 +148,7 @@ export class ArmorySound {
       // A pick plays at its own pitch, as the owner heard it.
       const pick = this.picked.get(picks[index] as ArtName);
       const sample = pick ? { buffer: pick, gain, rate: 1 } : { buffer: this.take(audio, id), gain, rate };
-      emit(sample, start + delay * 0.001, Math.max(-1, Math.min(1, pan + offset)));
+      emit(sample, start + (delay * 0.001) / pace, Math.max(-1, Math.min(1, pan + offset)));
     }
   }
 }

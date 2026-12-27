@@ -10,6 +10,7 @@ import { HeldTrack } from './heldTrack.ts';
 import { JobTrack } from './jobTrack.ts';
 import { MomentTrack } from './momentTrack.ts';
 import { PantherTrack } from './pantherTrack.ts';
+import { ReloadTrack } from './reloadTrack.ts';
 import { RescueTrack } from './rescueTrack.ts';
 import { StrikeTrack } from './strikeTrack.ts';
 import { SurveyTrack } from './surveyTrack.ts';
@@ -26,6 +27,7 @@ export class SoundTracks {
   private readonly survey = new SurveyTrack((command) => this.send(command));
   private readonly strikes = new StrikeTrack((command) => this.send(command));
   private readonly panthers = new PantherTrack((cue) => this.send(cue));
+  private readonly reloads = new ReloadTrack();
 
   constructor(send: (command: ScoreCommand) => void) {
     this.send = send;
@@ -53,5 +55,9 @@ export class SoundTracks {
     this.panthers.follow(run);
     this.ear.follow(run);
     this.rescue.follow(run);
+    this.reloads.follow(run, events, (sound) => {
+      if (sound.at) this.ear.open(run);
+      this.send({ kind: 'fx', ...sound });
+    });
   }
 }

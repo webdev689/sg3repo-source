@@ -106,7 +106,7 @@ export type ScoreCommand =
       readonly pan: number;
       readonly gain?: number;
       readonly at?: Spot;
-      /** How many times its own speed. */
+      /** How many times its own speed. A gun's reload comes sooner or later by it, and is not pitched. */
       readonly rate?: number;
     }
   | { readonly kind: 'ear'; readonly ear: Ear }

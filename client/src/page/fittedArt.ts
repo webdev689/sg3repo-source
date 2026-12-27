@@ -27,19 +27,21 @@ export function partIcon(book: Catalog, name: string, item: ItemKey, tier: numbe
  * then add only the mounts absent from that profile. Never infer hardware from a stat bonus. */
 export function mountedPicture(book: Catalog, name: string, arm: ArmoryChoice) {
   if (!arm.tuning) return picture(book, name, artSight(arm));
-  const { sight, under, feed } = arm;
-  const rail = under ? index[under] : 0,
-    mag = feed ? index[feed] : 0;
+  const { variant, sight, under, feed } = arm;
   const source = (key: string) => imageOf(book, name, key);
+  // A handgun's second frame has the larger cylinder, which is also its Extended Mag's picture. Carmine has one cell.
+  const bare = variant > 7 && source(sight + '01') ? variant & 1 : 0,
+    rail = under ? index[under] : 0,
+    mag = feed ? index[feed] : bare;
   const exact = source('' + sight + rail + mag);
   if (exact) return sprite(exact);
   const missing: Part[] = [];
-  let base = source('' + sight + rail + '0');
+  let base = source('' + sight + rail + bare);
   if (base) {
     if (feed) missing.push(feed);
   } else {
     const withFeed = source(sight + '0' + mag);
-    base = withFeed || source(sight + '00');
+    base = withFeed || source(sight + '0' + bare);
     if (under) missing.push(under);
     if (feed && !withFeed) missing.push(feed);
   }

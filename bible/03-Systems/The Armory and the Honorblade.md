@@ -14,6 +14,13 @@ code:
   - client/src/page/fieldArmory.ts
   - client/src/page/fieldArmory.test.ts
   - client/src/page/armorySound.ts
+  - client/src/page/armorySound.test.ts
+  - client/src/platform/armory.test.ts
+  - client/src/page/fittedArt.ts
+  - client/src/page/fittedArt.test.ts
+  - client/src/page/fittedLayers.ts
+  - client/src/game/reloadTrack.ts
+  - client/src/game/reloadTrack.test.ts
   - client/src/game/bladeInput.test.ts
   - client/src/game/fieldLoadout.test.ts
   - client/src/mission/arms/firearms.ts
@@ -21,6 +28,8 @@ code:
   - client/src/mission/arms/firearmAtlas.test.ts
   - client/src/mission/arms/firearmMotion.ts
   - client/src/mission/arms/firearmMotion.test.ts
+  - client/src/mission/arms/firearms.test.ts
+  - client/src/mission/arms/gunPack.test.ts
   - client/src/mission/arms/kick.ts
   - client/src/mission/arms/reload.ts
   - client/src/mission/arms/shotProjection.ts
@@ -53,6 +62,8 @@ code:
   - tools/stargrim/barrage_hand.py
   - tools/stargrim/derive_armory.py
   - tools/stargrim/test_derive_armory.py
+  - tools/stargrim/pack_guns.py
+  - tools/stargrim/test_pack_guns.py
   - tools/stargrim/armory.cjs.in
   - tools/stargrim/actor_armory.py
   - tools/stargrim/actor_armory.cjs.in
@@ -92,8 +103,9 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   magnification come in the table too, so nothing of a gun is written a second time in the client. A handgun turns in
   the hand as it kicks, so its exposures are pictures of their own. A long gun is shifted.
 - **First-person reloads** step at the Honorblade's 15 pictures a second ([[Melee Attacks Look Choppier]]), over the
-  time the fitted weapon takes in the rules. Each gun's reload is drawn to the Armory's own sounds of it, so a magazine
-  is heard as it seats. Third-person actors and the sound cues use their original clocks.
+  time the fitted weapon takes in the rules. Each gun's reload is drawn to the Armory's own sounds of it. The sounds
+  keep the reload's own length, each at its own pitch (`game/reloadTrack.ts`), so a magazine is heard as it seats
+  however quick the reload is. Third-person actors use their original clocks.
 - **What is left in a Jovian gun shows on the lit strip along its back.** It goes dark from the back forward as the gun
   fires, and the reload lights it again.
 - **Armory exchanges** use the existing Use action. The room keeps one empty mount for the primary,
@@ -167,8 +179,11 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   workshop, and `field/actors.py` puts the same guns in the hands of the Armory's soldiers. All three are the
   `coded-guns` pack ([[Checking the Stargrim Builds]]), made in a browser and pinned, because a deploy has none.
   `derive_armory.py` lays them out with the Armory's blade and sounds in `derived/armory/`, which the art Worker
-  serves. In first person only the held gun's sheet is decoded. A glass sight is a layer of its own there, as it keeps
-  the finish it came with under any skin ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]).
+  serves. In first person only the held gun's sheet is decoded. A skin is laid on its pixels then, and on the HUD's
+  picture, in the colours the inventory shows (`skinned` in `platform/armory.ts`), as Safari has no filter for a
+  canvas. A glass sight is a layer of its own there, as it keeps the finish it came with under any skin
+  ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). `gunPack.test.ts` holds the pinned pack: its table,
+  its tiles, and a picture of the gun at every exposure, round count and moment of a reload.
   The [[Ordnance|ordnance weapons]] still take their arms from the Armory's own long guns, so `long_guns` in
   `derive_armory.py`, the `bake_*.py` beside it and the `long-gun-hands` pack stay until those are drawn anew.
   The third-person actors are how a mission draws the rest of the squad (`squadWorld.ts`,
@@ -180,7 +195,8 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 - The gun in the hand on a mission shows its sight but no fitted grip or other magazine, though each counts.
   The soldiers' bank tells guns apart by gun and sight alone, and a soldier's handgun shows irons always.
 - A skin colours the whole of a gun's picture in the inventory, its glass sight too. In the hand it leaves the sight
-  as it is.
+  as it is. A gun in the hands of a soldier who is seen from outside has one stronger colour of the skin (`enamel` in
+  `crew/fieldAtlas.ts`).
 - The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Coded-Guns-R1.zip` on the `sg3-handoff-1`
   release ([[Checking the Stargrim Builds]]), and `Stargrim-Long-Gun-Hands-R1.zip` where the owner uploaded it,
   attached to that release's description: `ELSEWHERE` in `intake.py` names the address.
