@@ -27,4 +27,4 @@ place again is no way to farm them. The owner may change it.
 - When they are sold, where and for how much.
 
 Links: [[Missions Pay as Helldivers 2's Do]], [[The Economy]], [[Sol Court Market Walk]],
-[[Everything a Commander Earns Is a Long Grind]]
+[[Everything a Commander Earns Is a Long Grind]], [[The Economy Is a Grind, but Still Manageable]]

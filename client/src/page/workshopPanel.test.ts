@@ -111,9 +111,9 @@ test('a full XP bar distinguishes the next unlock from active and future traits 
   assert.match(before, /Momentum <span class="wkActive">Active/);
   assert.match(before, /Deadeye <span class="">Upgrade to unlock/);
   assert.match(before, /Entrenched <span class="">Level 15/);
-  assert.match(before, /Need 5 more/);
+  assert.match(before, /Need 20 more/);
   assert.match(before, /data-wk="upgrade"[^>]* disabled/);
-  addCargo(crew, 'material', 0, 5);
+  addCargo(crew, 'material', 0, 20);
   assert.match(show(), /data-wk="upgrade" class="wkGo">Upgrade to Level 10/);
 });
 

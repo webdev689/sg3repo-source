@@ -59,14 +59,14 @@ test('a new receipt cannot fall back to legacy leveling via missing or malformed
   }
 });
 
-test('syncing the same field receipt twice preserves cargo and a full bar until a material upgrade', () => {
+test('syncing the same field receipt twice preserves cargo and all the XP past a full bar until a material upgrade', () => {
   const { crew, owner, open, have } = crewOf(2);
   const [lead, buddy] = crew().soldiers;
   have(({ guns }) => {
     guns[0]!.xp = 985;
   });
   const items = [
-    { id: 'field-l0', kind: 'material', tier: 0, count: 4, x: 0, y: 0 },
+    { id: 'field-l0', kind: 'material', tier: 0, count: 9, x: 0, y: 0 },
     { id: 'field-l1', kind: 'laser', tier: 1, count: 1, x: 1, y: 0 },
   ] as const;
   const { team, cargo } = packed([lead!, buddy!], items, [22, 0]);
@@ -77,7 +77,7 @@ test('syncing the same field receipt twice preserves cargo and a full bar until 
   assert.deepEqual(
     after.guns.slice(0, 2).map(({ level, xp }) => [level, xp]),
     [
-      [1, 1000],
+      [1, 1207],
       [1, 0],
     ],
   );
@@ -91,13 +91,13 @@ test('syncing the same field receipt twice preserves cargo and a full bar until 
   );
   assert.deepEqual(after.mastery, { 'Jovian/0': 200 });
   const stock = countCargo(after, 'material');
-  assert.equal(stock, 4);
+  assert.equal(stock, 9);
   assert.deepEqual(settle(), { faction: owner.faction });
   assert.deepEqual(crew(), after);
   workshopDesk(open, owner.alias, { kind: 'upgrade', revision: boardOf(after).revision, gun: lead!.weapon });
   const upgraded = crew();
-  assert.equal(countCargo(upgraded, 'material'), stock - 2);
-  assert.deepEqual([upgraded.guns[0]!.level, upgraded.guns[0]!.xp], [2, 0]);
+  assert.equal(countCargo(upgraded, 'material'), stock - 8);
+  assert.deepEqual([upgraded.guns[0]!.level, upgraded.guns[0]!.xp], [2, 207]);
   settle();
   assert.deepEqual(crew(), upgraded);
 });

@@ -59,6 +59,22 @@ test('service points: one for the objective, one more for getting out, none for 
   assert.deepEqual([points(), crew().soldiers[0]!.rank], [101, 'Veteran']);
 });
 
+test('getting out of a harder mission is worth more service, and being left behind on one is not', () => {
+  const flown = (level: number, status: 'standing' | 'left') => {
+    const { crew, fly } = crewOf(1);
+    const lead = crew().soldiers[0]!;
+    fly([
+      sortie(missionFor(lead, { status }, status === 'left' ? 'injured' : 'fit'), [sent(lead, { status })], { level }),
+    ]);
+    return crew().soldiers[0]!.points;
+  };
+  assert.deepEqual(
+    [0, 1, 2, 3, 4].map((level) => flown(level, 'standing')),
+    [2, 2, 3, 3, 4],
+  );
+  assert.equal(flown(4, 'left'), 1);
+});
+
 test('a squadmate of another crew is lost in both debriefs or in neither', () => {
   let mourned = 0;
   for (let mission = 0; mission < 200; mission++) {

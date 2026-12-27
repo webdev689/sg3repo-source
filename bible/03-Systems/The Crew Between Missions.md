@@ -119,6 +119,8 @@ mission.
 
 ## What they learn
 
+- **Service points**: one for the primary objective, and for getting out with it done another, two on Hard and Brutal or
+  three on Grim. Whoever is left behind has the first alone.
 - **Drills**: Rescue, Equipment and Movement. Corporal, at 30 service points, opens the first place and Veteran, at 100,
   the second. They are chosen and changed at the crew console for nothing, and [[Starfarers in the Field]] says what
   each does.
