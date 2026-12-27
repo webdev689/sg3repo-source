@@ -99,7 +99,7 @@ export function drawAftermath(g: G, e: Host, y: number, dir: number, blood: bool
   const cz = e.z + drift * scale * Math.sin(g.cam.yaw);
   const w = e.fall === 'gib' ? 0.32 : 0.35 + Math.min(1, e.age * 1.45) * 0.32;
   const bottom = y + 0.018 - 32 * scale;
-  const [ground, rise] = beneath(cx, y, cz, w);
+  const [ground, rise] = beneath(cx, y + 0.018, cz, w);
   g.contact(cx, ground, cz, w, w * 0.68, 0.68, undefined, rise);
   g.cast(ink, e.x, bottom, e.z, 256 * scale, 128 * scale, 'fall');
   g.sprite(ink, e.x, bottom, e.z, 256 * scale, 128 * scale, laid(e.x, e.z, y + 0.046));

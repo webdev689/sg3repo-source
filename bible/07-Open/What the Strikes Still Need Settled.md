@@ -12,7 +12,7 @@ answer. Each answer below is Claude's, and the owner's to change:
 
 | Question | In the game now |
 | --- | --- |
-| A Bulwark | Nothing hurts it but what the intro already has. No mission has one |
+| A Bulwark | Nothing that a strike drops hurts it. The soldiers' guns and a called vehicle's rounds wound its open organs. On Hard and above one can guard a nest ([[Operations]]) |
 | A Flicker that has slipped away | Nothing hurts it until it is back |
 | A soldier | A blast or a round throws and kills one as a grenade does |
 | Roads and yards | A strike burns and breaks them, and digs only open soil |

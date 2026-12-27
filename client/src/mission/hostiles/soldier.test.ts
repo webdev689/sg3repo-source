@@ -5,11 +5,13 @@ import { mock, test } from 'node:test';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { ART, type ArtName } from '../../platform/art.ts';
 import { fieldAtlas } from '../crew/fieldAtlas.ts';
-import { lightYaw } from '../field/fronts.ts';
+import { stances } from '../crew/figuresForTests.ts';
+import { barrelPoint, lightYaw } from '../field/fronts.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host, Run } from '../run.ts';
 import { setFrame, type Frame } from '../scene/frame.ts';
 import { REF_SCREEN } from '../scene/screen.ts';
+import { enemySize } from '../scene/shared.ts';
 import {
   drawSoldier,
   loadSoldiers,
@@ -190,6 +192,31 @@ test('a guard can turn back to the patrol while the tracer keeps the original fi
   assert.deepEqual(rows, [2, 4]);
 });
 
+test('a soldier who aims at the player shows his front wherever in the view he is, and fires from that picture', async () => {
+  await unpainted();
+  const cam = { x: 3, y: 1.6, z: 9, yaw: 0.7, pitch: 0 };
+  for (const { x, z, yaw, side, what } of stances(cam)) {
+    const { e, gun } = guard();
+    Object.assign(e, { x, z, hurt: 0, wind: true, age: 0.8 });
+    // The next round of a burst is due while the last one's tracer is still in the air.
+    const aim: Point = [x + 8 * Math.sin(yaw), 1.2, z - 8 * Math.cos(yaw)];
+    Object.assign(gun, { facing: yaw, aim, tracer: aim, fired: 9.88, burst: 1 });
+    const rows: number[] = [],
+      glints: number[][] = [];
+    const g = new Proxy(
+      { cam, glow: (...at: number[]) => glints.push(at.slice(0, 3)) },
+      { get: (own, name) => own[name as keyof typeof own] ?? (() => undefined) },
+    ) as unknown as G;
+    drawSoldier(g, e, gun, 10, 0, true, undefined, undefined, (cell) => {
+      rows.push(cell % 8);
+      return [55, 20];
+    });
+    assert.deepEqual(rows, [side, side], what);
+    // His barrel ends in the plane his picture stands in, which is square to the lens.
+    assert.deepEqual(glints.at(-1), barrelPoint([x, 0, z], cam.yaw, enemySize.soldier / 60, [55, 20]), what);
+  }
+});
+
 test('every shot is announced along its own line, from the first of the warning to the last round', () => {
   const lines = (change: Partial<Host>, weapon: Partial<NonNullable<Host['rifle']>>) => {
     const { e, gun } = guard();
@@ -300,7 +327,7 @@ test('a tracer terminates at the actual impact, including a shot blocked by cove
   assert.equal(rods.length, 1);
 });
 
-test('the same rifle exposure casts from the light through a complete camera orbit', () => {
+test('the same rifle exposure casts from the light as the eye goes all the way round him', () => {
   const { e, gun } = guard();
   e.x = 2;
   e.z = -113;
@@ -311,8 +338,9 @@ test('the same rifle exposure casts from the light through a complete camera orb
   const seen: unknown[] = [];
   const boots: unknown[][] = [];
   for (let i = 0; i < 8; i++) {
+    const yaw = lightYaw + (i * Math.PI) / 4;
     const g = {
-      cam: { x: 0, y: 2, z: -115, yaw: lightYaw + (i * Math.PI) / 4 },
+      cam: { x: 2 - 3 * Math.sin(yaw), y: 2, z: -113 + 3 * Math.cos(yaw), yaw },
       casts: true,
       dirty() {},
       cast: (...args: unknown[]) => lit.push(args),
@@ -325,7 +353,7 @@ test('the same rifle exposure casts from the light through a complete camera orb
   }
   assert.equal(new Set(seen).size, 8);
   assert.equal(lit.length, 8);
-  // The light sees what an eye along its rays does, whichever way the camera turns.
+  // The light sees what an eye along its rays does, wherever the player's is.
   for (const [page, x, , z, , , uv] of lit)
     assert.deepEqual([page === seen[0], x, z, uv], [true, 2, -113, [0, 0, 1, 1]]);
   for (const [i, [x, y, z, , , , sole]] of boots.entries()) {

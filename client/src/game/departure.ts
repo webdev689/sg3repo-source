@@ -1,6 +1,5 @@
 // The way down from the transmat pads: the player stands on one and is ready for the mission that was locked in at the
 // galaxy console, and goes once everyone is. Online the room counts down for all of them; alone the page does.
-import type { ArmoryChoice } from '../../../shared/armory.ts';
 import { type Planned, type Rally, sameAssignment, siteAt } from '../../../shared/rooms/rally.ts';
 import { groundFor, survey } from '../mission/operations/missionAt.ts';
 import { landing } from '../mission/operations/landings.ts';
@@ -13,7 +12,7 @@ import type { Briefing, Pads } from './briefing.ts';
 import { cannotStart, waitsFor } from './companyCall.ts';
 import type { Deployment } from './deployment.ts';
 import type { MissionRoute } from './missionRoute.ts';
-import { type Forces, forcesOf, type Named, same, type Site } from './missionPlan.ts';
+import { type Forces, type Named, same, type Site } from './missionPlan.ts';
 import { together } from './sharedPlay.ts';
 
 /** The room missions are flown from, as the way down uses it. */
@@ -49,9 +48,8 @@ export class Departure {
     this.parts = parts;
   }
 
-  /** Ready, for the mission locked in or the one whoever leads the player's Company did, with the player's own gun as
-   *  it is fitted now. */
-  begin(fit?: ArmoryChoice): void {
+  /** Ready, for the mission locked in or the one whoever leads the player's Company did. */
+  begin(): void {
     const { page, plan, pads } = this.parts,
       { room } = pads(),
       { locked } = plan;
@@ -59,7 +57,7 @@ export class Departure {
     if (!this.named) return;
     [this.active, this.heard, this.left, this.goers, this.told] = [true, undefined, COUNT, undefined, ''];
     if (room) room.musters('pads', { ...plan.tells(room.rally), ready: true });
-    else page.menus({ kind: 'briefing', said: { gather: locked!.squad, fit } });
+    else page.menus({ kind: 'briefing', said: { gather: locked!.squad } });
   }
 
   /** Not after all, and why, where that was not the player's own doing. */
@@ -169,14 +167,19 @@ export class Departure {
     const { start, seat } = room.rally!,
       { planned } = start!,
       { plan, armies, down } = this.parts,
-      made = plan.locked && same(plan.locked.named, planned) ? plan.locked.made : survey(planned);
+      made = plan.locked && same(plan.locked.named, planned) ? plan.locked.made : undefined,
+      forces = planned.cause?.sides ?? planned.cause?.field;
     room.bound(start!);
     this.active = false;
     down(
       siteAt(planned.at),
       (route, file) =>
-        route.play((_rules, shared) => together(room, shared!, start!, seat!, file), groundFor(made, planned.drop)),
-      armies(forcesOf(made)),
+        route.play(
+          (_rules, shared) => together(room, shared!, start!, seat!, file),
+          // Making it holds the page for a second or more, which the scan covers by now.
+          groundFor(made ?? survey(planned), planned.drop),
+        ),
+      forces && armies(forces),
     );
   }
 }

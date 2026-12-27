@@ -1,7 +1,7 @@
+// The worker owns game state. The page owns focus, accessible names and browser preferences.
 import { bindCargo } from './cargoScreens.ts';
 import { AccountPart } from './accountPart.ts';
 import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
-// The worker owns game state. The page owns focus, accessible names and browser preferences.
 import type { Choice, Menu, MenuSaid, Paused, Prefs, ToGame } from '../platform/messages.ts';
 import {
   openCreate,
@@ -39,9 +39,8 @@ import { openCommission } from './registryForm.ts';
 import { OperationsDesk } from './operationsDesk.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
+import { repacked } from './pauseInventory.ts';
 import { SKIP, PLAYING, covering, completeCard, defeatCard, freshPrefs } from './menuText.ts';
-
-export { readPrefs };
 
 export class Menus implements Panel {
   route = '';
@@ -63,8 +62,9 @@ export class Menus implements Panel {
   private deviceSettings: boolean | undefined;
   private settingGroup = 'audio';
   private readonly edges = new PadEdges();
-  /** Snapshot restored when the player cancels a settings reset. */
+  /** Shows the pack in the open pause menu as the game last said it, where there is one. */
   private cargo: ReturnType<typeof bindCargo>;
+  /** The run the open pause menu shows, which it is drawn again from. */
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
   private readonly social = new SocialDesk((choice) => this.choose(choice));
@@ -76,13 +76,13 @@ export class Menus implements Panel {
   private behind = false;
   firstPauseTab: number = TAB_COUNT - 1;
   private readonly figures = new PauseFigures();
-  /** The title's commander screen, while it is open. */
   private foundry: FoundryPanel | null = null;
   private account: AccountPart | null = null;
+  /** The title's commander screen, while it is open. */
   private commanders: CommanderPanel | null = null;
   /** The vessel's large screen, while it is open. */
   private operations: OperationsDesk | null = null;
-  /** Says the accounts' refusal on the account form or in Settings, while either is open. */
+  /** Says what the accounts, or the browser's storage, refused, on the account or callsign form or in Settings. */
   refused: ((why: string) => void) | null = null;
   /** The slot of the commander played, whose own banner, title and crew the browser keeps. */
   private slot = 0;
@@ -160,7 +160,7 @@ export class Menus implements Panel {
         else this.close();
         return;
       case 'cargoView':
-        if (this.paused) this.paused = { ...this.paused, cargo: said.cargo };
+        if (this.paused) this.paused = repacked(this.paused, said.cargo);
         return this.cargo?.(said.cargo);
       case 'pauseActor':
         this.figures.set(said.picture, said.soldier);
@@ -427,7 +427,8 @@ export class Menus implements Panel {
     }
     // Keep keyboard focus inside the active panel. Never open a touch keyboard on entry.
     if (menu.kind === 'paused' && this.firstPauseTab === 0) {
-      const slot = menu.focus === 'utility' && panel.querySelector<HTMLElement>('#packGrid [aria-pressed="true"]');
+      const marked = '#packGrid [aria-pressed="true"], #equipUtility[aria-pressed="true"]';
+      const slot = menu.focus === 'utility' && panel.querySelector<HTMLElement>(marked);
       if (slot) {
         recordFocus(slot);
         this.part('itemInfo').parentElement?.scrollIntoView({ block: 'nearest' });

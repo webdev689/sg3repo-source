@@ -5,17 +5,21 @@ import { equip, firing, type Firing } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { ironView } from './kick.ts';
 import { grip, lowered } from './traversal.ts';
-import { artSight, skinFilter } from '../../platform/armory.ts';
+import { artSight, skinned } from '../../platform/armory.ts';
 export { firearmIcon } from './firearmAtlas.ts';
 
 type Context = OffscreenCanvasRenderingContext2D;
 
-/** Put out what the rounds left in the gun no longer light. */
-function drain(g: Context, texels: readonly (number | null)[], level: number, dx: number, dy: number) {
+/** Red and blue changed over, which turns a colour of the table into a pixel and back. */
+const swapped = (colour: number) => ((colour & 255) << 16) | (colour & 0xff00) | ((colour >> 16) & 255);
+
+/** Put out what the rounds left in the gun no longer light, in the finish it wears. */
+function drain(g: Context, texels: readonly (number | null)[], { fill, finish, shift: [dx, dy] }: Firing) {
   for (let i = 0; i < texels.length; i += 3) {
     const colour = texels[i + 2]!;
-    if (colour === null || 100 * level >= texels[i + 1]!) continue;
-    g.fillStyle = '#' + colour.toString(16).padStart(6, '0');
+    if (colour === null || 100 * fill >= texels[i + 1]!) continue;
+    const spent = finish ? swapped(skinned(swapped(colour), finish)) : colour;
+    g.fillStyle = '#' + spent.toString(16).padStart(6, '0');
     g.fillRect((texels[i]! % 192) + dx, Math.floor(texels[i]! / 192) + dy, 1, 1);
   }
 }
@@ -28,16 +32,9 @@ function local(g: Context, v: Firearm, hand: number, f: Firing) {
     const [u, t, w, h] = active!.at[tile[0]]!;
     g.drawImage(active!.sheet, u, t, w, h, tile[1] + x, tile[2] + y, w, h);
   }
-  const finished = (tile: Tile | null | undefined, sight: Tile | null | undefined, x = 0, y = 0) => {
-    g.filter = skinFilter(f.finish);
-    part(tile, x, y);
-    g.filter = 'none';
-    part(sight, x, y);
-  };
   if (f.reloadCel >= 0) {
     const cel = v.reload[f.frame].cells[f.reloadCel]!;
-    finished(v.poses[cel], v.optic?.poses[cel]);
-    part(arm.poses[cel]);
+    for (const layer of [v, v.optic, arm]) part(layer?.poses[cel]);
     return;
   }
   const side = f.aim ? 1 : 0;
@@ -50,11 +47,14 @@ function local(g: Context, v: Firearm, hand: number, f: Firing) {
     if (!f.steady || !v.turns)
       [body, over, sight] = [v.shot[side][f.tick], arm.shot[side][f.tick], v.optic?.shot[side][f.tick]];
   }
-  if (!body) [body, over, sight] = f.aim ? [v.aim, arm.aim, v.optic?.aim] : [v.held, arm.held, v.optic?.held];
-  finished(body, sight, dx, dy);
+  // Glass that hides the gun leaves an exposure with a sight and no gun.
+  if (!body && !sight) [body, over, sight] = f.aim ? [v.aim, arm.aim, v.optic?.aim] : [v.held, arm.held, v.optic?.held];
+  part(body, dx, dy);
+  // A strip shows with its gun alone, and runs on under a glass sight, whose own lights stay lit.
+  const strip = body && v.fluid?.[side];
+  if (strip) drain(g, strip[v.turns && f.moving && !f.steady ? f.tick + 1 : 0]!, f);
+  part(sight, dx, dy);
   part(over, dx, dy);
-  const strip = v.fluid?.[side];
-  if (strip) drain(g, strip[v.turns && f.moving && !f.steady ? f.tick + 1 : 0]!, f.fill, dx, dy);
 }
 
 let plate: Context | undefined;
@@ -73,7 +73,7 @@ function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing) {
 
 export function drawFirearm(ctx: Context, s: WeaponState, hand: number, act: string, t: number) {
   const arm = equip(s.gun, s.armory);
-  const view = selectView(arm?.weapon ?? guns[s.gun!]!.name, artSight(arm));
+  const view = selectView(arm?.weapon ?? guns[s.gun!]!.name, artSight(arm), arm?.skin);
   if (!view) return;
   const [x, y] = grip(s);
   ctx.scale(4, 4);

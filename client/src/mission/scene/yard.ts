@@ -57,7 +57,7 @@ function ally(each: AllyState) {
   arrival(each.x, y, each.z, each.t, 1.8);
   const age = each.fired === undefined ? 9 : run.t - each.fired;
   if (each.tracer && age < 0.07) {
-    const from = one.muzzle(at, run.t, g.cam.yaw, prefs.steady);
+    const from = one.muzzle(at, run.t, g.cam, prefs.steady);
     g.rod(from, each.tracer, 0.016, '#ffdf9d', 3);
     g.glow(...from, 0.7, '#ffc36b', prefs.steady ? 0.6 : 1.5);
   }

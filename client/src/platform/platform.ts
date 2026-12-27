@@ -23,6 +23,8 @@ export interface Store {
   keep(key: string, value: unknown): Promise<void>;
   /** Whether what an earlier visit kept could not be read: this visit plays without it, and leaves it as it is. */
   readonly unread?: boolean;
+  /** Whether the browser refuses to keep anything: what this visit makes is gone once the page closes. */
+  readonly keepsNothing?: boolean;
 }
 
 /**

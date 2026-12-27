@@ -18,6 +18,7 @@ import {
   recruitmentLabel,
   refreshConfirmation,
 } from './envoyPanel.ts';
+import { envoyStyle } from './envoyStyle.ts';
 
 /** A hall as a commander with no crew finds it. */
 const browse = (commander: string, faction: RecruitFaction, now: number) =>
@@ -53,6 +54,15 @@ test('each envoy presents the correct ward, six portraits and the selected Starf
     assert.doesNotMatch(sheet, /evJoin|evPin|evHire|evManifest|data-pay|pledge|aria-label="Health"/i);
     assert.equal(confirmation(board, person), '');
     assert.match(recruitmentLabel(board), /Inspection only/);
+  }
+});
+
+test('the ID and gear card of every recruit says the size of their pack, which a low screen shows nowhere else', () => {
+  const board = browse(data.commander, factions[1], day);
+  for (const [index, person] of board.candidates.entries()) {
+    const { name, width, height } = packSize(person);
+    const card = applicants(board, index).split('id="sfCard"')[1]!;
+    assert.ok(card.includes(`<b>Pack</b> · ${name} ${width}×${height}`), person.call);
   }
 });
 
@@ -186,4 +196,8 @@ test('ID and payment explain the incoming serial, its trait gates and the remain
   assert.match(confirm, /Deadeye \(Lv 5\).*Momentum \(Lv 10\)/);
   assert.match(confirm, /leaves 1,145/);
   assert.match(confirmation({ ...board, credits: person.price - 12, offers: 1 }, person), /Need 12 more Credits/);
+});
+
+test("a desk's paragraphs take the desk's own size, not the title screen's", () => {
+  assert.match(envoyStyle, /#envoy p\{font-size:1em\}/);
 });

@@ -79,18 +79,8 @@ export function volume(
   const floors = Math.max(1, Math.round((y1 - y0) / storey)),
     rise = (y1 - y0) / floors;
   box(x, (y0 + y1) / 2, z, 2 * hw, y1 - y0, 2 * hd, wall);
-  const lip = order === 'fins' ? 0.2 : 0.38;
-  if (level < 2 && order !== 'punched')
-    for (let j = 1; j < floors; j++)
-      box(
-        x,
-        y0 + j * rise,
-        z,
-        2 * hw + lip,
-        order === 'ribbon' ? 0.52 : 0.3,
-        2 * hd + lip,
-        j % 5 === 0 ? metal : tone(wall, 0x20262a, 0.28),
-      );
+  const lip = order === 'fins' ? 0.1 : 0.19,
+    band = order === 'ribbon' ? 0.52 : 0.3;
   const pale = tone(wall, 0xffffff, 0.16),
     deep = tone(wall, 0x14191c, 0.42);
   for (let s = 0; s < 4; s++) {
@@ -106,6 +96,15 @@ export function volume(
       }
       continue;
     }
+    // A ledge at every floor, round the corners too.
+    if (level < 2 && order !== 'punched')
+      for (let j = 1; j < floors; j++) {
+        const y = y0 + j * rise,
+          long = L + (s % 2 ? 0 : lip),
+          col = j % 5 === 0 ? metal : tone(wall, 0x20262a, 0.28);
+        if (level) f.pane(s, -long, long, y - band / 2, y + band / 2, 0.08, col);
+        else f.slab(s, 0, y, lip / 2, 2 * long, band, lip, col);
+      }
     const bays = Math.max(2, Math.round((2 * L - 1) / (order === 'punched' ? 3.1 : order === 'fins' ? 2.3 : 3.5))),
       wide = (2 * L - 1) / bays;
     const sill = order === 'fins' ? 0.42 : order === 'ribbon' ? 1.02 : 0.96,
@@ -181,8 +180,10 @@ export function volume(
           end ? metal : tone(wall, 0x2a3134, 0.4),
         );
       }
-    if (level === 0 && look.damage < 2)
-      f.slab(s, L - 0.42, (y0 + y1) / 2, 0.3, 0.16, y1 - y0 - 0.4, 0.18, s % 2 ? rust : accent);
+    if (level === 0 && look.damage < 2) {
+      const out = order === 'punched' ? 0.09 : 0.3;
+      f.slab(s, L - 0.42, (y0 + y1) / 2, out, 0.16, y1 - y0 - 0.4, 0.18, s % 2 ? rust : accent);
+    }
   }
 }
 
@@ -214,11 +215,15 @@ export function balconies(level: Level, f: Walls, s: number, floors: number, loo
       if (look.damage > 0 && roll < 0.2) continue;
       f.slab(s, u, y + 0.06, 0.8, 4.4, 0.22, 1.6, tone(look.wall, 0x30363a, 0.35));
       if (level === 2) continue;
-      f.slab(s, u, y + 0.68, 1.54, 4.4, 1.04, 0.1, k % 2 ? look.metal : tone(look.wall, 0xffffff, 0.1));
-      if (level === 1) continue;
+      const front = k % 2 ? look.metal : tone(look.wall, 0xffffff, 0.1);
+      if (level === 1) {
+        f.pane(s, u - 2.2, u + 2.2, y + 0.16, y + 1.2, 1.5, front);
+        continue;
+      }
+      f.slab(s, u, y + 0.68, 1.54, 4.4, 1.04, 0.1, front);
       for (const e of [-1, 1]) f.slab(s, u + e * 2.16, y + 0.68, 0.8, 0.08, 1.04, 1.5, frame);
       f.slab(s, u, y + 1.24, 1.54, 4.5, 0.08, 0.16, trim);
-      if (roll > 0.82) f.pane(s, u - 1.5, u + 0.7, y + 1.3, y + 2.7, 1.2, roll > 0.91 ? look.accent : bone);
+      if (roll > 0.82) f.slab(s, u - 0.4, y + 0.84, 1.54, 2.2, 0.92, 0.18, roll > 0.91 ? look.accent : bone);
       else if (roll > 0.7) f.slab(s, u + 1.3, y + 0.6, 0.62, 0.9, 0.8, 0.7, roll > 0.76 ? 0x5a6a45 : steel);
     }
   }
@@ -236,8 +241,11 @@ export function shopfront(c: Colony, level: Level, f: Walls, s: number, look: Lo
       roll = hash(look.seed, s + 40, k),
       half = wide / 2 - 0.3;
     const sign = [look.accent, look.metal, 0x9c4a38, 0x3f7f80, 0xc09a52][Math.floor(roll * 991) % 5]!;
+    if (level === 1) {
+      f.pane(s, u - wide / 2 + 0.15, u + wide / 2 - 0.15, height - 0.54, height + 0.18, 0.1, sign);
+      continue;
+    }
     f.slab(s, u, height - 0.18, 0.2, wide - 0.3, 0.72, 0.3, sign);
-    if (level === 1) continue;
     for (let i = 0; i < 4; i++)
       if (hash(look.seed, s + 41, k, i) < 0.8)
         f.pane(
@@ -284,7 +292,8 @@ export function shopfront(c: Colony, level: Level, f: Walls, s: number, look: Lo
   }
 }
 
-/** A flat roof: its parapet, and the plant, tanks, hatches and masts that every roof collects. */
+/** A flat roof: its parapet, and the plant, tanks, hatches and masts that every roof collects. Its stair head stands at
+ *  the back unless a taller part of the building rises there. */
 export function roof(
   c: Colony,
   level: Level,
@@ -292,16 +301,18 @@ export function roof(
   [hw, hd]: readonly [number, number],
   y: number,
   look: Look,
+  back = true,
 ): void {
   const { box, drum, bar, terrain } = c;
   const { seed } = look;
   const top =
     terrain === 'frost' ? 0xcbd9de : terrain === 'desert' ? 0xa08a66 : terrain === 'cinder' ? 0x3a3231 : 0x4b4f4e;
-  box(x, y + 0.07, z, 2 * hw + 0.24, 0.3, 2 * hd + 0.24, top);
+  // One stands on the slab itself, so the covering is no higher.
+  box(x, y - 0.09, z, 2 * hw + 0.24, 0.22, 2 * hd + 0.24, top);
   if (level < 2)
     for (const s of [-1, 1]) {
-      box(x + s * (hw - 0.02), y + 0.56, z, 0.34, 0.98, 2 * hd + 0.34, look.wall);
-      box(x, y + 0.56, z + s * (hd - 0.02), 2 * hw + 0.34, 0.98, 0.34, look.wall);
+      box(x + s * (hw - 0.02), y + 0.52, z, 0.34, 1.06, 2 * hd + 0.34, look.wall);
+      box(x, y + 0.52, z + s * (hd - 0.02), 2 * hw + 0.34, 1.06, 0.34, look.wall);
       if (level) continue;
       box(x + s * (hw + 0.02), y + 1.08, z, 0.5, 0.12, 2 * hd + 0.5, look.metal);
       box(x, y + 1.08, z + s * (hd + 0.02), 2 * hw + 0.5, 0.12, 0.5, look.metal);
@@ -309,9 +320,9 @@ export function roof(
   if (look.damage > 1) return;
   const pick = hash(seed, 60);
   const hx = x + (hash(seed, 61) - 0.5) * hw * 0.9,
-    hz = z - hd * 0.42;
+    hz = z + hd * (back ? -0.42 : 0.5);
   // The stair head stands on every roof, so there is always one door up there.
-  box(hx, y + 1.5, hz, Math.min(5.2, hw), 2.8, Math.min(4.4, hd * 0.8), look.wall);
+  box(hx, y + 1.45, hz, Math.min(5.2, hw), 2.9, Math.min(4.4, hd * 0.8), look.wall);
   box(hx, y + 2.98, hz, Math.min(5.6, hw + 0.4), 0.24, Math.min(4.8, hd * 0.8 + 0.4), look.metal);
   if (level === 2) return;
   const cx = x + (hx > x ? -1 : 1) * hw * 0.46,
@@ -325,7 +336,7 @@ export function roof(
   } else if (pick < 0.72) {
     for (let i = 0; i < 2; i++) {
       const v = cz - i * Math.min(3.6, hd * 0.55);
-      box(cx, y + 0.95, v, Math.min(3.7, hw * 0.7), 1.5, 2.2, trim);
+      box(cx, y + 0.85, v, Math.min(3.7, hw * 0.7), 1.7, 2.2, trim);
       if (!level) {
         drum(cx - 0.8, v, y + 1.7, y + 1.86, 0.66, coal, 8);
         drum(cx + 0.8, v, y + 1.7, y + 1.86, 0.66, coal, 8);
@@ -333,12 +344,16 @@ export function roof(
     }
     if (!level) box(cx, y + 0.5, (cz + hz) / 2, 0.74, 0.6, Math.abs(cz - hz), steel);
   } else if (terrain === 'spore' || terrain === 'ocean') {
-    box(cx, y + 0.42, cz, hw * 0.8, 0.5, hd * 0.8, 0x4c5637);
+    box(cx, y + 0.34, cz, hw * 0.8, 0.66, hd * 0.8, 0x4c5637);
     box(cx, y + 0.72, cz, hw * 0.7, 0.3, hd * 0.7, 0x5d7043);
   } else if (terrain === 'desert' || terrain === 'frost') {
-    for (let i = 0; i < 3; i++) box(cx, y + 0.98, cz - i * 1.9, Math.min(5.2, hw * 0.9), 0.1, 1.5, 0x203b53, 0, 0.42);
+    const wide = Math.min(5.2, hw * 0.9);
+    for (let i = 0; i < 3; i++) {
+      box(cx, y + 0.98, cz - i * 1.9, wide, 0.1, 1.5, 0x203b53, 0, 0.42);
+      box(cx, y + 0.48, cz - i * 1.9, wide * 0.8, 0.96, 0.1, frame);
+    }
   } else {
-    box(cx, y + 0.9, cz, Math.min(4, hw * 0.8), 1.4, Math.min(3, hd * 0.6), steel);
+    box(cx, y + 0.8, cz, Math.min(4, hw * 0.8), 1.6, Math.min(3, hd * 0.6), steel);
     box(cx, y + 1.7, cz, Math.min(4.3, hw * 0.86), 0.2, Math.min(3.3, hd * 0.66), frame);
   }
   if (hash(seed, 63) < 0.55) {

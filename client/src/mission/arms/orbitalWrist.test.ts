@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceOrbitalWrist, orbitalPose } from './orbitalWrist.ts';
+import { bladeView } from './blade.ts';
+import { advanceOrbitalWrist, bladeStow, mapStow, orbitalPose } from './orbitalWrist.ts';
 
 const hands = { action: 'idle', act: 2, p: {}, dead: false, paused: false } as const;
 test('the orbitals wrist reverses a short hold and settles at every frame rate', () => {
@@ -43,4 +44,20 @@ test('the quick wrist respects steady mode, active hand poses and interruptions'
   assert.equal(step({ ...hands, action: 'fire' }, false), 0);
   for (const kind of ['mantle', 'climb'] as const) assert.equal(step({ ...hands, p: { motion: { kind } } }), 0);
   assert.ok(step({ ...hands, p: { motion: { kind: 'ground' } } }) > 0.7);
+});
+test('the blade has left a screen of any shape by the last picture of it under the map and the list', () => {
+  const move = { drawn: true, linkIn: false, linkOut: false, connected: false, ready: true };
+  // The wrist is still a frame short of where the weapon is gone.
+  const last = [mapStow(0.355), orbitalPose(0.455, false).stow];
+  for (const [w, h] of [
+    [768, 432],
+    [1536, 432],
+    [2304, 432],
+    [768, 768],
+  ] as const)
+    for (const action of ['idle', 'quick', 'light1', 'heavy', 'aerial'] as const)
+      for (const stow of last) {
+        const { y } = bladeView({ w, h }, { ...move, action, p: 0.5 });
+        assert.ok(stow < 1 && y + stow * bladeStow({ w, h }) >= h, `${action} on ${w} x ${h}`);
+      }
 });

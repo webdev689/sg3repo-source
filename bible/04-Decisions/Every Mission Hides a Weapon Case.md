@@ -5,7 +5,8 @@ status: replaced
 ---
 # Every Mission Hides a Weapon Case
 
-Replaced by loose weapons and extraction packs in [[The Crew Between Missions]] and [[The Economy]].
+Replaced by [[Everything Found on a Mission Goes Into One Store]]: loose guns and packs took the case's place
+([[The Economy]], [[The Crew Between Missions]]).
 The rarity odds below still apply to each individual roll.
 
 Every weapon was Common, as Sol Court sells nothing else, so nobody could own one with a perk. The owner wrote:

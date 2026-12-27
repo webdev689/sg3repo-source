@@ -39,19 +39,31 @@ impl Run {
     }
 
     /// Take the same flights as the soldier it is pursuing. Wait within striking distance only on a clear lane.
-    pub(super) fn follows_stairs(&self, foe: &mut Enemy, bug: bool, dt: f64) -> bool {
-        let Some(land) = self.land.as_deref() else { return false };
-        if self.gunner.is_some() || land.stairs().next().is_none() {
+    pub(super) fn follows_stairs(&self, index: usize, foe: &mut Enemy, bug: bool, dt: f64) -> bool {
+        if self.gunner.is_some() || self.land.as_deref().is_none_or(|land| land.stairs().next().is_none()) {
             return false;
         }
         let me = self.player;
-        let from = [foe.x, foe.lift, foe.z];
         let to = [me.x, me.motion.height, me.z];
-        let close = (from[1] - to[1]).abs() < 0.65 && self.near(foe.x, foe.z) < if bug { 0.78 } else { 1.05 };
+        let close = (foe.lift - to[1]).abs() < 0.65 && self.near(foe.x, foe.z) < if bug { 0.78 } else { 1.05 };
         let step = if close && !super::bite::blocked(self, foe) { 0. } else { self.pace(foe, bug) * dt };
-        let pad = super::navigation::RADIUS;
+        self.takes_stairs(index, foe, to, step, dt)
+    }
+
+    /// A step by the stairs on its way to a place. False where there are none on it.
+    pub(super) fn takes_stairs(&self, index: usize, foe: &mut Enemy, to: [f64; 3], step: f64, dt: f64) -> bool {
+        let Some(land) = self.land.as_deref() else { return false };
+        let (from, pad) = ([foe.x, foe.lift, foe.z], super::navigation::RADIUS);
         let Some(next) = foe.course.guide.walk(land, from, to, foe.prey, pad, step, self.t) else { return false };
         [foe.x, foe.lift, foe.z] = next;
+        // Room for the others there too, as far as the floor leaves it.
+        self.apart(index, foe, dt);
+        let floor = land.floor_at(foe.x, foe.z, next[1], pad);
+        if (floor - next[1]).abs() <= crate::land::STEP && land.clear_at(foe.x, foe.z, floor, pad) {
+            foe.lift = floor;
+        } else {
+            (foe.x, foe.z) = (next[0], next[2]);
+        }
         true
     }
 

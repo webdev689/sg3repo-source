@@ -403,7 +403,6 @@ function openBriefing(
   document.addEventListener(
     'keyup',
     (event) => {
-      event.stopPropagation();
       drive.release(letters[event.code] ?? event.key);
       drive.release(event.key);
       drive.hurry(event.shiftKey);
@@ -542,7 +541,7 @@ export function briefingScreen(
     counted = 0;
   const ask = (asked: BriefingChoice) => choose({ kind: 'briefing', asked });
   /** Those of the squad locked in who can go now, as the crew is at this moment. */
-  function gather({ gather: ids, fit }: Extract<BriefingSaid, { gather: unknown }>) {
+  function gather(ids: readonly string[]) {
     let now: Muster | null = null;
     try {
       if (last) {
@@ -554,13 +553,13 @@ export function briefingScreen(
     }
     ask({
       action: 'go',
-      squad: now ? goersOf({ on: ids, chosen: 0 }, now, fit) : [],
+      squad: now ? goersOf({ on: ids, chosen: 0 }, now) : [],
       supplies: now?.supplies ?? suppliesOf(),
     });
   }
   return {
     show(said: BriefingSaid | null) {
-      if (said && 'gather' in said) return gather(said);
+      if (said && 'gather' in said) return gather(said.gather);
       if (said && 'count' in said) {
         if (said.count) sound(said.count > counted ? 'menu.open' : 'menu.move');
         else if (counted) sound('menu.close');

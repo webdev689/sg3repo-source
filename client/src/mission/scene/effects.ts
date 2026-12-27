@@ -30,7 +30,7 @@ export function floorDamage() {
     if (prefs.blood === false && (k === 'ichor' || k === 'seep')) continue;
     const deck = k === 'ichor' ? markDeck(m) : undefined;
     // A fallen actor supplies its own pool on its landing frame. Keep the room stain
-    // as a fallback when the body has left the roster, and for pods and ruptures.
+    // as a fallback when the body has left the roster or its floor, and for pods and ruptures.
     if (
       k === 'ichor' &&
       run.host.some(
@@ -39,7 +39,7 @@ export function floorDamage() {
           e.kind !== 'bulwark' &&
           e.x === m.x &&
           e.z === m.z &&
-          Math.abs((e.lift ?? 0) - (deck ?? field?.height(m.x, m.z) ?? 0)) < 0.1,
+          (deck === undefined || Math.abs((e.lift ?? 0) - deck) < 0.1),
       )
     )
       continue;
@@ -73,9 +73,9 @@ export function floorDamage() {
           }
         }
     });
+    const radius = deck === undefined ? m.radius : Math.min(0.95, m.radius);
     // Additional droplets re-wet the same stain. Resetting its age should
     // never shrink the visible footprint back to half of its current radius.
-    const radius = deck === undefined ? m.radius : Math.min(0.95, m.radius);
     const spread = human ? 1 : 0.5 + 0.5 * ease((run.t - m.born) * 3),
       k2 = radius * spread;
     groundStamp(
@@ -364,7 +364,7 @@ function blastWave(v: Shock, t: number) {
 export function damageAndLight() {
   const { t, discharge: d, shock } = run;
   if (shock) blastWave(shock, t);
-  for (const { well } of [run, ...(run.squad?.mates ?? [])]) if (well && !well.vortex) gravityWell(well);
+  for (const { well } of [run, ...(run.squad?.mates ?? [])]) if (well) gravityWell(well);
   if (d) {
     const age = t - d.born,
       q = clamp(age / 1.64),

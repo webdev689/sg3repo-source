@@ -2,6 +2,7 @@
 // drawn in its own frame, its front at +z and its feet on y=0, from the lot the plan gave it.
 import { storey, type Building } from './cityPlan.ts';
 import { shedHeight, towerShape } from './storeys.ts';
+import { shaft } from './cityCover.ts';
 import { spill, torn } from './cityRuins.ts';
 import { back, cladding } from './cityBacks.ts';
 import { char, type Colony } from './colony.ts';
@@ -54,7 +55,7 @@ function lobby(c: Colony, level: Level, hw: number, hd: number, look: Look, open
     f.pane(s, -L + 0.6, L - 0.6, 0.1, h - 0.5, 0.05, look.damage ? char : 0x2f4f55);
     if (level === 2) continue;
     const n = Math.max(2, Math.round((2 * L) / 4.4));
-    for (let i = 0; i <= n; i++) f.slab(s, -L + 0.4 + ((2 * L - 0.8) * i) / n, h / 2, 0.34, 0.7, h, 0.7, look.metal);
+    for (let i = 0; i <= n; i++) f.slab(s, -L + 0.4 + ((2 * L - 0.8) * i) / n, h / 2, 0.12, 0.7, h, 0.3, look.metal);
     if (level) continue;
     f.pane(s, -L + 0.8, L - 0.8, h - 1.1, h - 0.72, 0.09, look.damage ? rust : lamp);
     for (let i = 0; i < n; i++)
@@ -88,9 +89,10 @@ function tower(c: Colony, b: Building, level: Level, look: Look) {
   const base = foot * storey;
   const plinth: Look = { ...look, order: 'grid', wall: tone(look.wall, 0x262c2f, 0.32) };
   volume(c, level, [0, 0], [hw, hd], [4.6, base], plinth, b.open);
-  box(0, 2.3, 0, 2 * hw - 0.5, 4.6, 2 * hd - 0.5, tone(look.wall, 0x1f2528, 0.5));
-  lobby(c, level, hw - 0.25, hd - 0.25, look, b.open, 4.6);
-  box(0, base + 0.18, 0, 2 * hw + 0.7, 0.44, 2 * hd + 0.7, look.metal);
+  box(0, 2.3, 0, 2 * hw, 4.6, 2 * hd, tone(look.wall, 0x1f2528, 0.5));
+  lobby(c, level, hw, hd, look, b.open, 4.6);
+  // The bands at its foot and its setbacks end level with the terrace one stands on.
+  box(0, base - 0.2, 0, 2 * hw + 0.7, 0.44, 2 * hd + 0.7, look.metal);
   const cut = b.damage === 2 ? top - 2 * storey : top;
   const all = [2, 2, 2, 2];
   if (form === 0) {
@@ -98,7 +100,7 @@ function tower(c: Colony, b: Building, level: Level, look: Look) {
       d = hd * 0.8,
       neck = Math.min(cut, shape.neck * storey);
     volume(c, level, [0, 0], [w, d], [base, neck], look, all);
-    if (level < 2) box(0, neck + 0.1, 0, 2 * w + 0.9, 0.5, 2 * d + 0.9, look.metal);
+    if (level < 2) box(0, neck - 0.23, 0, 2 * w + 0.9, 0.5, 2 * d + 0.9, look.metal);
     if (neck < cut) volume(c, level, [0, 0], [w * 0.74, d * 0.74], [neck, cut], look, all);
     if (b.damage === 2) torn(c, level, w * 0.74, d * 0.74, cut, look, 2 * storey);
     else roof(c, level, [0, 0], [w * 0.74, d * 0.74], cut, look);
@@ -117,8 +119,8 @@ function tower(c: Colony, b: Building, level: Level, look: Look) {
       [-1, 2, 2, 2],
     );
     if (low < cut) volume(c, level, [0, -d * 0.86], [hw * 0.8, d], [low, cut], look, all);
-    roof(c, level, [0, d], [hw * 0.8, d * 0.86], low, { ...look, damage: 0 });
-    if (b.damage === 2) torn(c, level, hw * 0.8, d, cut, look, 2 * storey);
+    roof(c, level, [0, d], [hw * 0.8, d * 0.86], low, { ...look, damage: 0 }, false);
+    if (b.damage === 2) torn(c, level, hw * 0.8, d, cut, look, 2 * storey, 0, -d * 0.86);
     else roof(c, level, [0, -d * 0.86], [hw * 0.8, d], cut, look);
   } else if (form === 2) {
     // A stepped mass: every setback is a terrace.
@@ -128,7 +130,7 @@ function tower(c: Colony, b: Building, level: Level, look: Look) {
       const k = 0.92 - i * 0.19,
         y1 = i === steps - 1 ? cut : Math.min(cut, y + shape.step * storey);
       volume(c, level, [0, 0], [hw * k, hd * k], [y, y1], look, all);
-      if (level < 2) box(0, y1 + 0.2, 0, 2 * hw * k + 0.6, 0.62, 2 * hd * k + 0.6, i % 2 ? look.accent : look.metal);
+      if (level < 2) box(0, y1 - 0.29, 0, 2 * hw * k + 0.6, 0.62, 2 * hd * k + 0.6, i % 2 ? look.accent : look.metal);
       y = y1;
       if (y === cut) {
         if (b.damage === 2) torn(c, level, hw * k, hd * k, cut, look, 2 * storey);
@@ -193,29 +195,30 @@ function slab(c: Colony, b: Building, level: Level, look: Look) {
     top = b.floors * storey,
     cut = b.damage === 2 ? top - 2 * storey : top;
   const f = walls(c, hw, hd);
-  c.box(0, 1.9, 0, 2 * hw - 0.6, 3.8, 2 * hd - 0.6, tone(look.wall, 0x22282b, 0.35));
-  for (let s = 0; s < 4; s++) if (b.open[s] === 2) shopfront(c, level, walls(c, hw - 0.3, hd - 0.3), s, look);
+  c.box(0, 1.9, 0, 2 * hw, 3.8, 2 * hd, tone(look.wall, 0x22282b, 0.35));
+  for (let s = 0; s < 4; s++) if (b.open[s] === 2) shopfront(c, level, f, s, look);
   volume(c, level, [0, 0], [hw, hd], [storey, cut], look, b.open);
   for (let s = 0; s < 4; s++) if (b.open[s] === 2) balconies(level, f, s, Math.round(cut / storey), look);
-  // The stair and lift shaft stands proud of the front and gives the slab its one strong upright.
-  const u = hw * (hash(b.seed, 8) < 0.5 ? -1 : 1) * 0.05;
-  c.box(u, cut / 2 + 1.4, hd + 0.5, 3.5, cut + 2.8, 1.9, tone(look.wall, 0xffffff, 0.14));
-  c.box(u, cut + 3, hd + 0.5, 4, 0.36, 2.4, look.accent);
+  // The shaft gives the slab its one strong upright.
+  const { x: u, z, wide, deep, foot, top: head } = shaft(b),
+    proud = z + deep / 2 - hd;
+  c.box(u, (foot + head) / 2, z, wide, head - foot, deep, tone(look.wall, 0xffffff, 0.14));
+  c.box(u, head + 0.2, z, wide + 0.5, 0.4, deep + 0.5, look.accent);
   if (level < 2)
     for (let j = 1; j < cut / storey; j++)
       f.pane(
         0,
-        u - 0.9,
-        u + 0.9,
+        u - wide * 0.26,
+        u + wide * 0.26,
         j * storey + 1,
         j * storey + 2.9,
-        1.47,
+        proud + 0.02,
         look.damage ? char : hash(b.seed, 9, j) < 0.55 ? lamp : glazed(0x35575a),
       );
   if (level === 0) {
-    f.pane(0, u - 1.1, u + 1.1, 0.12, 2.6, 1.48, coal);
-    f.slab(0, u, 2.9, 1.8, 3.9, 0.2, 1.7, look.accent);
-    for (let k = 0; k < 3; k++) f.pane(0, u - 1.3 + k * 0.95, u - 0.6 + k * 0.95, cut + 0.6, cut + 2, 1.49, bone);
+    f.slab(0, 0, 2.9, 1.3, 4.6, 0.2, 2.7, look.accent);
+    for (let k = 0; k < 3; k++)
+      f.pane(0, u + (k * 0.27 - 0.37) * wide, u + (k * 0.27 - 0.17) * wide, cut + 0.6, cut + 2, proud + 0.04, bone);
   }
   if (b.damage === 2) {
     torn(c, level, hw, hd, cut, look, 2 * storey);
@@ -273,12 +276,12 @@ function row(c: Colony, b: Building, level: Level, look: Look) {
         c.box(x + hw * 0.5, top + ridge * 0.7, -hd * 0.3, 0.9, 2.6, 0.9, tone(wall, 0x5a3b30, 0.5));
       }
     } else roof(c, level, [x, deep - hd], [hw - 0.02, deep], top, own);
-    if (level === 0 && hash(seed, 17) < 0.66) {
-      // Blade signs over the pavement.
+    if (level === 0 && hash(seed, 17) < 0.66 && Math.abs(x + hw * 0.62) > 4) {
+      // Blade signs over the pavement, but none before the windows in the middle of the row.
       const y = 5.2 + hash(seed, 18) * 1.6,
         h = 2.2 + hash(seed, 19) * 2.4;
-      f.slab(0, hw * 0.62, y + h / 2, 0.85, 0.2, h, 1.2, hash(seed, 20) < 0.5 ? c.accent : 0x3f7f80);
-      f.slab(0, hw * 0.62, y + h / 2, 0.85, 0.26, h - 0.5, 0.62, bone);
+      f.slab(0, hw * 0.62, y + h / 2, 0.62, 0.2, h, 1.2, hash(seed, 20) < 0.5 ? c.accent : 0x3f7f80);
+      f.slab(0, hw * 0.62, y + h / 2, 0.62, 0.26, h - 0.5, 0.62, bone);
     }
   }
   if (!level) back(c, b, walls(c, b.w / 2, hd), look);

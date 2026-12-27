@@ -221,7 +221,7 @@ export function bladeSoldier() {
   ) => {
     const foundry = faction(run);
     const weapon = run.armory;
-    const icon = weapon && firearmIcon(weapon.weapon, artSight(weapon));
+    const icon = weapon && firearmIcon(weapon.weapon, artSight(weapon), false, weapon.skin);
     const id = foundry + skin + steel + steady + pack;
     if (ink !== id || icon !== oldIcon) {
       oldIcon = icon;

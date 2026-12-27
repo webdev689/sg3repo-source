@@ -1,6 +1,6 @@
 // Stargrim Flicker V3, src/stage.cjs. The rig supplies the painted sockets.
 // Everything outside the cell is geometry in the wreck's depth buffer.
-import { facing } from '../field/fronts.ts';
+import { facing, sideFrom } from '../field/fronts.ts';
 import { lerpPoint } from '../field/kit.ts';
 import { flickerFrame } from '../hostiles/flickerArt.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
@@ -314,7 +314,7 @@ export function drawFlicker(
     tall = enemySize.husk * size;
   unit = native * size;
   const [clip, u] = pose(e, f);
-  const dir = facing(sin(f.yaw), cos(f.yaw), g.cam.yaw);
+  const dir = facing(sin(f.yaw), cos(f.yaw), sideFrom(g.cam, e.x, e.z));
   const cel = readFrame(e.id, clip, u, dir, g);
   const base = (e.lift ?? 0) - (e.sunk ?? 0) * tall * 0.45;
   const { x, y, z, picture } = stagger?.(e, base, cel.picture) ?? { x: e.x, y: base, z: e.z, picture: cel.picture };

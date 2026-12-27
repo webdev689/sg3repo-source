@@ -1,6 +1,7 @@
 // The post’s hardware belongs to the army that built it. The flag and capture ring above it follow the current
 // owner. These assemblies use the same local metre grid and the same pieces as collision and demolition.
 import { accents } from '../arms/bladeAtlas.ts';
+import { iron } from '../field/kit.ts';
 import { badgeOf } from '../insignia.ts';
 import type { G, Point } from '../render/g.ts';
 import { floorStamp } from '../scene/smoke.ts';
@@ -13,7 +14,7 @@ import { earth, type paintField, tone } from './ecology.ts';
 import type { FieldWear } from './fieldDamage.ts';
 import { gridOf, step, type XZ } from './land.ts';
 import { cast } from './provinces.ts';
-import { coal, frame, insetKit, lamp, rust, shining, siteKit, type SiteKit, steel, trim } from './siteKit.ts';
+import { coal, frame, glazed, insetKit, lamp, rust, shining, siteKit, type SiteKit, steel, trim } from './siteKit.ts';
 
 /** Remove foliage and expose the local soil where the engineers unloaded, and beside each mast. The outcrop stream
  * and the underlying region stay untouched. */
@@ -202,6 +203,36 @@ function relay(k: SiteKit, army: Outpost['army']) {
   station(insetKit(k, 0, 0, 0, k.seed, 6.65), army);
 }
 
+/** A site office shut at the front, since the rules hold it as one block that nobody walks into. */
+function office(k: SiteKit, army: Outpost['army']) {
+  const { box } = k,
+    { paint, stripe } = colours(army);
+  k.hut(0, 0, paint);
+  box(0, 1.5, 2.19, 6.8, 3, 0.32, steel);
+  box(0, 0.58, 0, 6.86, 0.94, 4.8, frame);
+  for (const x of [-2.94, 0, 0.98, 1.96, 2.94]) box(x, 1.98, 2.37, 0.09, 1.86, 0.06, frame);
+  // A door with a step, and a lamp and a hood over it.
+  box(-1.88, 1.23, 2.41, 1.64, 2.46, 0.2, coal);
+  box(-1.88, 1.2, 2.54, 1.31, 2.27, 0.08, iron[2]!);
+  for (const y of [0.62, 1.3, 1.98]) box(-1.88, y, 2.585, 1.02, 0.5, 0.03, steel);
+  box(-1.38, 1.24, 2.62, 0.07, 0.34, 0.06, trim);
+  box(-1.88, 0.09, 2.62, 1.5, 0.16, 0.36, trim);
+  box(-1.88, 2.65, 2.45, 1.44, 0.14, 0.23, lamp);
+  box(-1.88, 2.82, 2.52, 1.7, 0.07, 0.34, paint);
+  // A window of three panes between its sill and a hood of its own.
+  box(1.27, 1.89, 2.39, 3.01, 1.17, 0.13, coal);
+  for (const x of [0.39, 1.27, 2.15]) {
+    box(x, 1.94, 2.47, 0.77, 0.63, 0.08, glazed(x === 1.27 ? 0x52716e : 0x30464b));
+    box(x, 2.16, 2.53, 0.77, 0.04, 0.05, trim);
+  }
+  box(1.27, 2.52, 2.44, 3.1, 0.07, 0.2, paint);
+  box(1.27, 1.32, 2.44, 3.06, 0.08, 0.2, trim);
+  box(0, 1.6, -2.45, 6.2, 1.38, 0.14, paint);
+  k.stripe(0, 1.31, -2.54, 5.4, stripe);
+  plate(k, army, -0.41, 1.95, 2.66, 0.36);
+  station(insetKit(k, -1.44, 0.53, 0, k.seed, 3.47), army);
+}
+
 /** Main shapes follow each surviving solid. At a distance only those masses and the faction colours survive. */
 export function drawWork(g: G, at: Outpost, stage: Stage, far: boolean, drop?: number) {
   const { army, kind, x, y, z, seed, angle } = at,
@@ -238,12 +269,7 @@ export function drawWork(g: G, at: Outpost, stage: Stage, far: boolean, drop?: n
     case 'relay':
       return relay(k, army);
     case 'cabin':
-      k.cabin(0, 0, paint);
-      k.box(0, 1.6, -2.45, 6.2, 1.38, 0.14, paint);
-      k.stripe(0, 1.31, -2.54, 5.4, stripe);
-      plate(k, army, -0.41, 1.95, 2.66, 0.36);
-      station(insetKit(k, -1.44, 0.53, 0, seed, 3.47), army);
-      return;
+      return office(k, army);
     case 'freight':
       k.crate(-0.87, 0, paint);
       k.crate(0.87, 0, steel);

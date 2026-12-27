@@ -59,7 +59,7 @@ impl Find {
             }
             fixed.y
         } else {
-            run.floor(self.x, self.z) - run.crater_depth(self.x, self.z)
+            run.soil(self.x, self.z)
         };
         run.can_reach_item([self.x, y, self.z])
     }
@@ -387,6 +387,23 @@ impl Finds {
         out.close("]");
     }
 
+    /// Every pack and every commander's searches, most of which no one page is shown.
+    fn write_all(&self, out: &mut Writer<'_>) {
+        for pack in &self.packs {
+            pack.write_items(out, "pack");
+        }
+        for search in &self.seats {
+            out.whole("opened", search.opened);
+            out.whole("serial", search.serial);
+            out.whole("revision", search.revision);
+            for entry in &search.sources {
+                out.whole("source", entry.id as u32);
+                entry.grid.write_items(out, "items");
+                write_moment(out, "taken", entry.taken);
+            }
+        }
+    }
+
     pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run, target: Option<usize>) {
         let seat = run.seat;
         let search = &self.seats[seat];
@@ -459,6 +476,7 @@ impl Finds {
             }
             out.close("]");
         }
+        out.unseen(|out| self.write_all(out));
         let Some(pad) = run.pack_pad() else { return };
         out.open("cargo", "{");
         out.whole("pad", pad as u32);

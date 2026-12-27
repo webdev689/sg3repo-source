@@ -115,8 +115,8 @@ export function arc(brush: Brush, from: V, spot: V, time: number): void {
     if ((i + floor(time * 14)) % 3) brush.ribbon(at(i / 22), at((i + 0.8) / 22), 0.035, 0.035, GOLD, 0.75);
 }
 
-/** The shaft over a locked beacon: straight up for the jet's strikes, and up to your vessel for its own. */
-export function shaft(brush: Brush, work: StrikeWork, vessel: V, time: number): void {
+/** The shaft over a locked beacon: straight up for the jet's strikes, and up to the `ship` that fires the others. */
+export function shaft(brush: Brush, work: StrikeWork, ship: V, time: number): void {
   const { slot, age } = work;
   const jet = slot === PIECE.artillery || slot === PIECE.strafe;
   const ends = slot === PIECE.artillery ? BOMB.hits : slot === PIECE.strafe ? PASS.opens + 0.4 : (OPENS[slot] ?? FIRES);
@@ -124,7 +124,7 @@ export function shaft(brush: Brush, work: StrikeWork, vessel: V, time: number): 
   const foot: V = [work.x, work.y + 0.15, work.z];
   const grown = clamp((age - (work.army ? 0 : callClock.land)) * 3.2);
   const colour: V = work.army === 'ours' ? [0.25, 1, 0.78] : HOT;
-  const top = along(foot, jet ? [0, 1, 0] : norm(sub(vessel, foot)), 2 + (jet ? 50 : 30) * grown);
+  const top = along(foot, jet ? [0, 1, 0] : norm(sub(ship, foot)), 2 + (jet ? 50 : 30) * grown);
   const pulse = 1 + 0.2 * sin(time * 26);
   const on = slot === PIECE.strafe ? 1 - clamp((age - PASS.opens) * 2.5) : 1;
   brush.ribbon(top, foot, 0.04, (jet ? 0.18 : 0.16) * pulse * on, colour, (jet ? 0.95 : 0.9) * on);

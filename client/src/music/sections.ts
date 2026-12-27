@@ -1,5 +1,5 @@
 // The album's own sections, as its studio's `score_voices.cpp` plays them and the Iron Vow's theme
-// (tools/stargrim/vesselTheme.cjs.in) after it: several players, each with a seat, a pitch and a vibrato of its own,
+// (tools/stargrim/scoreKit.cjs.in) after it: several players, each with a seat, a pitch and a vibrato of its own,
 // and a tone that opens as the note swells.
 import {
   type Chance,

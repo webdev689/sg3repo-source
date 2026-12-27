@@ -27,6 +27,9 @@ export const chevron = icon('m8 5 7 7-7 7');
 export const tick = icon('M4 12l5 5L20 6');
 export const back = icon('M20 12H4m7-7-7 7 7 7');
 
+/** What a desk says to an order pressed while another is out. */
+export const orderOut = 'Waiting for the previous order.';
+
 /** A heading over a part of a desk, with a line on its right. */
 export const rail = (title: string, note: string) =>
   `<div class="evRail"><h3>${title}</h3><i></i><div>${note}</div></div>`;
@@ -110,6 +113,10 @@ function issuedWeapon({ kit, faction }: RecruitCandidate) {
   return gunRecord({ id: '', f: faction, type: variantFor(0, kit.archetype), history: [], ...standardRoll(), ...kit });
 }
 
+const packOf = (person: RecruitCandidate) => {
+  const { name, width, height } = packSize(person);
+  return `${name} ${width}×${height}`;
+};
 function kitDetails(person: RecruitCandidate) {
   const weapon = issuedWeapon(person);
   const parts = Object.values(person.kit.attachments)
@@ -130,16 +137,15 @@ function kitDetails(person: RecruitCandidate) {
         `<li><div><div class="sfTrait"><b>${text(name)}</b><small>Level ${level}</small></div><p>${text(effect)}</p></div></li>`,
     )
     .join('');
-  return `<h3>Starting gear</h3><div class="evIssue"><b>${lootTier(person.kit.rarity)} ${text(FOUNDRY_MODELS[person.faction][0])} · ${archetypeName(person.kit.archetype)}</b>${parts || '<p>No attachments</p>'}${carried}</div>${perks ? '<h3>Weapon traits</h3><ul>' + perks + '</ul>' : '<p>No weapon traits.</p>'}`;
+  return `<h3>Starting gear</h3><div class="evIssue"><b>${lootTier(person.kit.rarity)} ${text(FOUNDRY_MODELS[person.faction][0])} · ${archetypeName(person.kit.archetype)}</b>${parts || '<p>No attachments</p>'}${carried}<p><b>Pack</b> · ${packOf(person)}</p></div>${perks ? '<h3>Weapon traits</h3><ul>' + perks + '</ul>' : '<p>No weapon traits.</p>'}`;
 }
 
 function detail(person: RecruitCandidate) {
-  const pack = packSize(person);
   const props = [
     ['Birthplace', person.birthplace],
     ['Former trade', person.job],
     ['Personality', person.personality],
-    ['Pack', `${pack.name} ${pack.width}×${pack.height}`],
+    ['Pack', packOf(person)],
   ];
   const traits = person.traits
     .map((trait) => {

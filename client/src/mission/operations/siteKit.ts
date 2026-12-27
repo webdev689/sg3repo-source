@@ -181,44 +181,16 @@ function kitOn(
     box(u + width * 0.34, height * 0.57, w + 0.46, 0.095, 0.21, 0.07, coal);
     for (const y of [0.17, 0.24]) box(u, y, w + 0.446, width * 0.64, 0.03, 0.02, frame);
   }
-  /** Keep the ribs, hood and louvres clear of the open search aisle. */
-  function cabin(u: number, w: number, paint: Colour) {
+  /** A site office but for its front: three walls, the roof over them and the plant on it. */
+  function hut(u: number, w: number, paint: Colour) {
     mat(u, w, 7.7, 5.7);
     box(u, 1.5, w - 2.19, 6.8, 3, 0.32, steel);
     fitting(u, 3.1, w, 7.46, 0.34, 5.2, coal, 'ceiling');
     box(u, 3.36, w, 7.12, 0.22, 5.1, paint);
-    box(u, 2.74, w + 2.19, 4.4, 0.41, 0.32, frame);
-    box(u, 2.7, w + 2.38, 1.73, 0.13, 0.14, lamp);
     for (const x of [-1.96, 0, 1.96]) box(u + x, 1.98, w - 2.37, 0.09, 1.86, 0.06, frame);
     box(u, 1.09, w - 2.42, 6.7, 0.08, 0.05, trim);
-    box(u, 2.89, w + 2.52, 4.6, 0.07, 0.4, paint);
-    // Fixed radio bench alongside the search aisle.
-    const bench = u + 2.52;
-    box(bench, 0.47, w - 0.94, 0.96, 0.94, 1.7, frame);
-    box(bench, 0.97, w - 0.94, 1, 0.06, 1.8, trim);
-    box(bench, 1.26, w - 1.48, 0.74, 0.52, 0.35, coal);
-    box(bench, 1.26, w - 1.29, 0.65, 0.38, 0.04, glazed(0x345858));
-    for (let i = 0; i < 3; i++) {
-      const y = 1.34 - i * 0.09;
-      quad(
-        [bench - 0.26, y, w - 1.26],
-        [bench + 0.2 - i * 0.075, y, w - 1.26],
-        [bench + 0.2 - i * 0.075, y + 0.025, w - 1.26],
-        [bench - 0.26, y + 0.025, w - 1.26],
-        signal,
-      );
-    }
-    store(u, w - 1.53, seed & 1 ? 'locker' : 'safe');
     for (const side of [-1, 1]) {
       box(u + side * 3.24, 1.5, w, 0.32, 3, 4.08, steel);
-      // The observation slot has no backing pane. Include its lintel in the ballistic mesh
-      // even though it sits above the field pen's usual cutoff for pedestrian obstacles.
-      const bay = u + side * 2.8,
-        front = w + 2.19;
-      box(bay, 0.52, front, 1.2, 1.04, 0.32, steel);
-      fitting(bay, 2.63, front, 1.2, 0.74, 0.32, steel, 'ceiling');
-      box(bay, 1, front, 1.2, 0.08, 0.48, paint);
-      box(u + side * 2.27, 1.65, front, 0.14, 1.22, 0.32, frame);
       for (const end of [-1, 1]) box(u + side * 3.32, 1.55, w + end * 2.25, 0.32, 3.17, 0.41, frame);
       box(u + side * 3.4, 2.73, w, 0.12, 0.32, 3.96, paint);
       // A louvred vent in each end wall, and the pipe that runs up past it.
@@ -242,6 +214,40 @@ function kitOn(
     drum(u + 0.94, w + 0.02, 3.98, 4.1, 0.42, coal, 10);
     box(u - 1.7, 3.58, w - 1.1, 0.7, 0.26, 0.7, coal);
     bar([u - 1.7, 3.6, w - 1.1], [u - 1.7, 5.3, w - 1.1], 0.04, trim);
+  }
+  /** One left open at the front, to be searched. Keep the ribs, hood and louvres clear of its aisle. */
+  function cabin(u: number, w: number, paint: Colour) {
+    hut(u, w, paint);
+    box(u, 2.74, w + 2.19, 4.4, 0.41, 0.32, frame);
+    box(u, 2.7, w + 2.38, 1.73, 0.13, 0.14, lamp);
+    box(u, 2.89, w + 2.52, 4.6, 0.07, 0.4, paint);
+    // Fixed radio bench alongside the search aisle.
+    const bench = u + 2.52;
+    box(bench, 0.47, w - 0.94, 0.96, 0.94, 1.7, frame);
+    box(bench, 0.97, w - 0.94, 1, 0.06, 1.8, trim);
+    box(bench, 1.26, w - 1.48, 0.74, 0.52, 0.35, coal);
+    box(bench, 1.26, w - 1.29, 0.65, 0.38, 0.04, glazed(0x345858));
+    for (let i = 0; i < 3; i++) {
+      const y = 1.34 - i * 0.09;
+      quad(
+        [bench - 0.26, y, w - 1.26],
+        [bench + 0.2 - i * 0.075, y, w - 1.26],
+        [bench + 0.2 - i * 0.075, y + 0.025, w - 1.26],
+        [bench - 0.26, y + 0.025, w - 1.26],
+        signal,
+      );
+    }
+    store(u, w - 1.53, seed & 1 ? 'locker' : 'safe');
+    for (const side of [-1, 1]) {
+      // The observation slot has no backing pane. Include its lintel in the ballistic mesh
+      // even though it sits above the field pen's usual cutoff for pedestrian obstacles.
+      const bay = u + side * 2.8,
+        front = w + 2.19;
+      box(bay, 0.52, front, 1.2, 1.04, 0.32, steel);
+      fitting(bay, 2.63, front, 1.2, 0.74, 0.32, steel, 'ceiling');
+      box(bay, 1, front, 1.2, 0.08, 0.48, paint);
+      box(u + side * 2.27, 1.65, front, 0.14, 1.22, 0.32, frame);
+    }
   }
 
   // Five spans with sag between fixed endpoints. Supports are drawn separately.
@@ -274,6 +280,7 @@ function kitOn(
     mat,
     crate,
     wall,
+    hut,
     cabin,
     fitting,
     store,

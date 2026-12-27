@@ -8,6 +8,8 @@ import type { OpenGround } from './sortiePlan.ts';
 
 /** Distance along local +z to the point a soldier stands at. */
 export const atDoor = 1.75;
+/** How near a fitting the connected walk comes in every house it leads into, samples each way. */
+const indoors = 4;
 const mm = (metres: number) => Math.round(metres * 1000) / 1000;
 export function searchPoint(x: number, z: number, yaw: number) {
   return { x: mm(x + Math.sin(yaw) * atDoor), z: mm(z + Math.cos(yaw) * atDoor) };
@@ -56,12 +58,19 @@ export function searchPlaces(
 ): Find[] {
   // The walk grid describes terrain. An upper landing can be above a wall or a blocked ground
   // sample. Its room supplies its own level approach and stairs. Never thin these by x/z spacing.
+  // But a whole house can stand across a canyon or up a cliff, where nobody gets to.
+  const joined = (id: number) => {
+    for (let j = -indoors; j <= indoors; j++)
+      for (let i = -indoors; i <= indoors; i++) if (ground.room[ground.step(id, i, j)] === 2) return true;
+    return false;
+  };
   const fixed: Find[] = [];
   for (const [solid, part] of parts.entries()) {
     const { storage, storageY, storey = 0, yaw, x, z } = part;
     if (!storage || storageY === undefined || !standsWhole(part)) continue;
-    const spot = searchPoint(x, z, yaw);
-    if (!inside(spot) || ground.shut[ground.near(spot)] !== 0) continue;
+    const spot = searchPoint(x, z, yaw),
+      id = ground.near(spot);
+    if (!inside(spot) || ground.shut[id] !== 0 || !joined(id)) continue;
     fixed.push({ kind: 'alloy', count: 1, container: storage, ...spot, y: mm(storageY), storey, solid, yaw });
   }
   const base = fixed.filter((one) => one.storey === 0);

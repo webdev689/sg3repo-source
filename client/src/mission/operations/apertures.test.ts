@@ -83,7 +83,7 @@ test('city facades and town roofs leave the same apertures at room and street di
   }
   for (const kind of ['cottage', 'store', 'terrace', 'workshop', 'cabin', 'tower', 'hall'] as LotKind[]) {
     const lot: Lot = { kind, x: 0, z: 0, seed, broken: false, spin: 0 };
-    for (const eye of [undefined, { x: 70, z: 0 }]) {
+    for (const inside of ['dressed', 'plain'] as const) {
       const mesh = capture((g) =>
         drawTown(
           colony(siteKit(g, 0, 0, 0, 0, seed), 'storm'),
@@ -91,7 +91,7 @@ test('city facades and town roofs leave the same apertures at room and street di
           false,
           false,
           undefined,
-          eye,
+          inside,
         ),
       );
       clear(kind, mesh, townFloors(lot, bulk(kind)));

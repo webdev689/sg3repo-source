@@ -8,6 +8,7 @@ code:
   - client/src/mission/scene/departClock.ts
   - client/src/mission/scene/departFilm.ts
   - client/src/mission/scene/axisClock.ts
+  - client/src/mission/scene/axisShock.ts
   - client/src/mission/scene/axisStage.ts
   - client/src/mission/scene/axisShots.ts
   - client/src/mission/scene/axisFilm.ts

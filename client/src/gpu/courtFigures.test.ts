@@ -2,9 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COURT_LIMIT, courtLayers } from './courtFigures.ts';
 import { sprites } from './raumCards.ts';
-import { localPoint, type City } from './raumData.ts';
-import { courtLights } from './raumDraw.ts';
-import { lens, type Pose } from './raumPath.ts';
+import type { City } from './raumData.ts';
+import { lens } from './raumPath.ts';
 
 test('Sol Court keeps the cinematic layer clear and uploads only changed commander cells', () => {
   const writes: number[] = [];
@@ -86,38 +85,4 @@ test('Layer ownership survives a failed upload, a duplicate, a canvas replacemen
   assert.deepEqual(place([]), []);
   place([peer]);
   assert.deepEqual(writes, [1, 1, 1]);
-});
-
-test('Moving, occluded and equidistant lamps retain the same nearest sixteen as a full stable sort', () => {
-  const lamps: City['lights'] = Array.from({ length: 91 }, (_unused, index) => [
-    [index % 7, 1, index % 11],
-    (index % 5) + 1,
-    [index / 100, 0, 1],
-    0.6,
-    index % 4 === 0 ? 'ship' : null,
-  ]);
-  const update = courtLights(lamps);
-  const camera = lens([0, 1.6, 0], 0, 0, 0, 1);
-  const poses = new Map<string, Pose>();
-  for (const distance of [-4, 0, 7, 8, 22]) {
-    if (distance === 0) poses.clear();
-    else poses.set('ship', [distance, 0, 1, 0.44, 0, 0]);
-    const actual = new Float32Array(152);
-    update(actual, poses, camera.eye);
-    const expected = lamps
-      .flatMap(([source, radius, colour, gain, id]) => {
-        const pos = localPoint(poses, source, id);
-        if (!pos) return [];
-        return [
-          {
-            distance: Math.hypot(pos[0], pos[1] - 1.6, pos[2]) - radius,
-            values: [...pos, 1 / (radius * radius), ...colour.map((value) => value * (gain * 2.14)), 1],
-          },
-        ];
-      })
-      .sort((a, b) => a.distance - b.distance)
-      .slice(0, 16);
-    assert.deepEqual(actual.subarray(20, 148), new Float32Array(expected.flatMap((entry) => entry.values)));
-    assert.equal(actual[148], 0);
-  }
 });

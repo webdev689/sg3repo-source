@@ -7,7 +7,7 @@ import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
 import type { G } from '../render/g.ts';
 import { AIR } from '../render/focus.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
-import { MOST, STRIKE_AT, touched, shadeFlights } from '../render/strikeGround.ts';
+import { MOST, SCORCH, STRIKE_AT, touched, shadeFlights } from '../render/strikeGround.ts';
 import type { Host, Run } from '../run.ts';
 import type { Arms } from '../scene/elsewhere.ts';
 import type { Field } from '../scene/frame.ts';
@@ -19,7 +19,7 @@ import { Lobs } from './lobs.ts';
 import { type Comfort, FLASH, Moments, WAKE } from './moments.ts';
 import { Scars } from './scars.ts';
 import type { Nozzle } from './stream.ts';
-import { falling, ON_HULL, type Shaft, Sky, type Vessel, vesselOver } from './sky.ts';
+import { enemyOver, falling, ON_HULL, type Shaft, Sky, type Vessel, vesselOver } from './sky.ts';
 import { arc, lay, marked, shaft, standing } from './warnings.ts';
 
 const WHITE: V = [1, 0.86, 0.55];
@@ -169,7 +169,8 @@ export class Strikes {
     const blasts = [...moments.lamps(t)].sort((a, b) => b[3] - a[3]);
     aglow.near = [...lit, ...blasts];
     for (const [i, one] of blasts.slice(0, MOST.blasts).entries()) uniform.set(one, STRIKE_AT.blasts + i * 4);
-    for (const [i, { at, born }] of moments.scorch.entries()) uniform.set([...at, t - born], STRIKE_AT.scorch + i * 4);
+    for (const [i, { at, born }] of moments.scorch.entries())
+      if (this.brush.depth(at) > -SCORCH.reach / SCORCH.rise) uniform.set([...at, t - born], STRIKE_AT.scorch + i * 4);
     if (moments.shock) {
       const { at, born, fast, far, bright } = moments.shock;
       const run = (t - born) * fast;
@@ -184,11 +185,12 @@ export class Strikes {
     uniform.set([...moments.scars.centre, Scars.reach], STRIKE_AT.scars);
     layer.shown = true;
 
-    for (const { id, hp, x, z, kind, ordeal, downAt } of run.host) {
+    for (const e of run.host) {
+      const { id, hp, ordeal, downAt } = e;
       if (hp > 0 || !ordeal || ordeal.char <= 0.5 || ordeal.gone !== undefined) continue;
       if (t - (downAt ?? t) < CRUMBLES || this.crumbled.has(id)) continue;
       this.crumbled.add(id);
-      moments.flames.ash(x, soil(x, z), z, kind !== 'skitter', t);
+      moments.flames.ash(e.x, scene.body(e).y, e.z, e.kind !== 'skitter', t);
     }
     moments.flames.breathe(run.fire, alight, dt, t);
     moments.flames.draw(run.fire, alight, t, comfort.steady, run.company?.seat ?? 0, nozzle);
@@ -238,7 +240,7 @@ export class Strikes {
     }
     for (const work of works) {
       if (!standing(work)) continue;
-      shaft(this.brush, work, vessel.at, t);
+      shaft(this.brush, work, (work.army === 'theirs' ? enemyOver(this.layer.view.eye) : vessel).at, t);
       const { x, y, z, age, yaw } = work;
       const thrown = { yaw, fromX: x, fromZ: z, x, z, pitch: 0, reach: 0, origin: [x, y, z] as const };
       beacon(g, x, y + 0.098, z, t, 1, thrown, age - callClock.land, comfort.steady);
@@ -357,15 +359,17 @@ export class Strikes {
     return null;
   }
 
-  /** The vessel's guns: their flashes, the shells coming down and where each will land. Says how much of the sky a
-   *  slug still lights. */
+  /** The guns in orbit, the vessel's and the enemy's: their flashes, the shells coming down and where each will land.
+   *  Says how much of the sky a slug still lights. */
   private vesselFire({ run, soil, body }: Scene, works: readonly StrikeWork[], vessel: Vessel, t: number): number {
     const { sky, moments, layer } = this;
     const { uniform } = layer;
+    const enemy = enemyOver(layer.view.eye);
     const [lands, rims] = [STRIKE_AT.lands, STRIKE_AT.rims];
     let n = 0;
-    const land = (at: V, close: number, rim: number) => {
-      if (n >= MOST.lands) return;
+    const land = ({ army }: StrikeWork, at: V, close: number, rim: number) => {
+      // An allied observer's round cannot hurt the squad. Its teal mark says where it lands.
+      if (army === 'ours' || n >= MOST.lands) return;
       uniform.set([...at, clamp(close, 0.01, 1)], lands + n * 4);
       uniform[rims + n++] = rim;
     };
@@ -375,41 +379,44 @@ export class Strikes {
         const charge = clamp((work.age - callClock.land) / (at - callClock.land));
         const foe = run.host.find(({ id }) => id === work.target);
         const spot: V = [x, soil(x, z), z];
-        uniform[STRIKE_AT.misc + 1] = max(uniform[STRIKE_AT.misc + 1]!, charge);
-        land(spot, 1 - charge, 2.5);
+        const ship = work.army === 'theirs' ? enemy : vessel;
+        if (ship === vessel) uniform[STRIKE_AT.misc + 1] = max(uniform[STRIKE_AT.misc + 1]!, charge);
+        land(work, spot, 1 - charge, 2.5);
         const middle = foe ? body(foe) : null;
         const car = run.vehicles?.find(({ id }) => id === work.target);
         const from: V = middle ? [x, middle.y + middle.high * 0.6, z] : car ? [x, car.y + 1.5, z] : spot;
-        sky.line(from, vessel.port, [0.03, 0.6], 2, 0.35 + 0.65 * charge, 0);
+        sky.line(from, ship.port, [0.03, 0.6], 2, 0.35 + 0.65 * charge, 0);
       }
       for (const { foot, at } of work.rounds ?? [])
-        if (foot && work.slot !== PIECE.railcannon) land(foot, (at - work.age) / FALL, 4);
+        if (foot && work.slot !== PIECE.railcannon) land(work, foot, (at - work.age) / FALL, 4);
     }
-    for (const { foot, born, seed, gun, rail } of moments.falling) {
+    for (const { foot, born, seed, gun, rail, theirs } of moments.falling) {
       const age = t - born;
-      const from = rail ? vessel.port : vessel.decks[gun % 3]!;
+      const ship = theirs ? enemy : vessel;
+      const from = rail ? ship.port : ship.decks[gun % 3]!;
       if (age < FLASH && age >= 0) {
         sky.muzzle(from, 1 - age / FLASH, seed);
-        if (!rail) uniform[STRIKE_AT.decks + (gun % 3) * 4 + 2] = 1 - age / FLASH;
+        if (!rail && ship === vessel) uniform[STRIKE_AT.decks + (gun % 3) * 4 + 2] = 1 - age / FLASH;
       }
       const u = age / (rail ? 0.05 : FALL);
       if (u < 0 || u >= 1) continue;
-      if (rail) sky.line(foot, vessel.port, [0.35, 3], 1, 1, seed);
+      if (rail) sky.line(foot, from, [0.35, 3], 1, 1, seed);
       else sky.line(...falling(from, foot, u), [0.42, 0.12], 0, 1, seed);
     }
     for (const [i, [x, y]] of ON_HULL.decks.entries()) uniform.set([x, y], STRIKE_AT.decks + i * 4);
     let live = 0;
-    for (const { foot, landed, seed } of moments.wakes) {
+    for (const { foot, landed, seed, theirs } of moments.wakes) {
       const age = t - landed;
       const k = 1 - age / WAKE;
-      sky.line(foot, vessel.port, [0.35 + 1.5 * (1 - k), 3 + 9 * (1 - k)], 1, k, seed);
+      const { port } = theirs ? enemy : vessel;
+      sky.line(foot, port, [0.35 + 1.5 * (1 - k), 3 + 9 * (1 - k)], 1, k, seed);
       const glow = max(0, 1 - age / 0.35);
       if (!glow) continue;
       live = max(live, glow);
       if (glow > 0.3)
-        sky.beam({ at: foot, from: 0, to: 1, wide: 0.55 * glow, land: glow, stones: false }, vessel.port, t, true);
+        sky.beam({ at: foot, from: 0, to: 1, wide: 0.55 * glow, land: glow, stones: false }, port, t, true);
       uniform.set([...foot, 2.6 * glow], STRIKE_AT.beam);
-      uniform.set(norm(sub(vessel.port, foot)), STRIKE_AT.beamUp);
+      uniform.set(norm(sub(port, foot)), STRIKE_AT.beamUp);
     }
     return live;
   }

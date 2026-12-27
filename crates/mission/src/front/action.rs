@@ -2,6 +2,14 @@
 //! patrol's report. A survivor must walk all the way home. Nothing here can unlock Extraction.
 use super::{Front, Operation, REGIONS, Run, Site, State, Task, Writer, gap, here, live, max, min, threat};
 use alloc::vec::Vec;
+
+/// How near a commander has to be, metres: to hold a post, to have a stranded crew mend its vehicle, to keep a survivor
+/// walking and to start a job with their hands. The page draws them (`lineHud.ts`).
+const HOLDS: f64 = 14.;
+const MENDS: f64 = 7.;
+const LEADS: f64 = 19.;
+const STARTS: f64 = 3.2;
+
 impl Task {
     const fn key(self) -> &'static str {
         match self {
@@ -22,7 +30,7 @@ impl Task {
     }
 }
 impl Front {
-    fn offered(&self, run: &Run) -> Option<usize> {
+    pub(crate) fn offered(&self, run: &Run) -> Option<usize> {
         if self.evac
             || run.seat >= self.hands.len()
             || run.occupied()
@@ -41,7 +49,7 @@ impl Front {
                 site.state == State::Open && matches!(site.task, Task::Rescue | Task::Intel | Task::Escort)
             })
             .filter(|(_, site)| {
-                if run.near(site.at[0], site.at[1]) > 3.2 {
+                if run.near(site.at[0], site.at[1]) > STARTS {
                     return false;
                 }
                 let Some(actor) = self.friends.iter().find(|soldier| Some(soldier.id) == site.actor) else {
@@ -161,7 +169,7 @@ impl Front {
             match site.task {
                 Task::Post => {
                     site.covered = standing.iter().any(|(_, body)| {
-                        gap([body.x, body.z], site.at) < 14. && (body.motion.height - run.grade(x, z)).abs() < 2.5
+                        gap([body.x, body.z], site.at) < HOLDS && (body.motion.height - run.grade(x, z)).abs() < 2.5
                     });
                     if site.covered && !danger && site.near > 0 {
                         site.progress = min(1., site.progress + 0.25 / 8.);
@@ -192,7 +200,7 @@ impl Front {
                 Task::Rescue | Task::Escort => {
                     if let Some(soldier) = actor.filter(|soldier| soldier.hp > 0.) {
                         if site.task == Task::Rescue {
-                            // Do not count down a life the company has had no chance of reaching.
+                            // Their time runs from when one of the Company is near, or enemies are at them.
                             if (site.left > 0. || run.nearest(x, z) < 80. || alarm) && now > 4. {
                                 if site.left == 0. {
                                     site.left = 115.;
@@ -215,7 +223,7 @@ impl Front {
                             }
                         } else if site.state == State::Moving {
                             site.escorted = standing.iter().any(|(_, body)| {
-                                gap([body.x, body.z], site.at) < 19. && (body.motion.height - soldier.lift).abs() < 4.
+                                gap([body.x, body.z], site.at) < LEADS && (body.motion.height - soldier.lift).abs() < 4.
                             });
                             if site.escorted
                                 && gap(here(soldier), exit) < 7.
@@ -239,7 +247,7 @@ impl Front {
                             let riders = run.gunners();
                             site.covered = standing.iter().any(|(slot, body)| {
                                 !riders.iter().any(|(seat, _)| seat == slot)
-                                    && gap([body.x, body.z], pos) < 7.
+                                    && gap([body.x, body.z], pos) < MENDS
                                     && (body.motion.height - run.grade(pos[0], pos[1])).abs() < 1.65
                                     // The repair target fills the last stretch of this ray.
                                     // Another hull or a wall between it and the squad still blocks.

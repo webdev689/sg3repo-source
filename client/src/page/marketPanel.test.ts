@@ -268,7 +268,7 @@ test('Pawn shows precise costs, daily limits, empty salvage and the complete sal
   const data = visit('tailor');
   const board = browse('tailor', 0);
   const empty = shelves(data, board, 3);
-  assert.match(empty, /No salvage in vessel storage/);
+  assert.match(empty, /No unlocked salvage in vessel storage/);
   assert.match(empty, /Need more materials · 5/);
   assert.match(shelves(data, { ...board, credits: 5 }, 0), /id="mkBuy"[^>]* disabled>Need.*5 more/);
   assert.match(empty, /Left today<\/small><b>4/);
@@ -281,6 +281,12 @@ test('Pawn shows precise costs, daily limits, empty salvage and the complete sal
   assert.match(refused, /Need 5 more Materials/);
   assert.match(refused, /data-pay="buy" disabled/);
   assert.doesNotMatch(refused, /-5 ×/);
+  const locked = (held: number) => {
+    const offer = { ...board.items[3]!, remaining: 3, held, locked: 4 };
+    return shelves(data, { ...board, items: [offer] }, 0) + orderSummary('tailor', offer, board);
+  };
+  assert.match(locked(1), /id="mkBuy"[^>]* disabled>Unlock materials first<[^]*Unlock your Materials in storage first/);
+  assert.match(locked(0), /id="mkBuy"[^>]* disabled>Need more materials · 5<[^]*Need 5 more Materials/);
   assert.doesNotMatch(spent, /id="mkBuy"/);
   assert.match(orderSummary('tailor', board.items[3]!, board), /Give up 5 × Materials/);
   const crew = newRoster('Rook');

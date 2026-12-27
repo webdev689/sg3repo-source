@@ -1,5 +1,5 @@
-// Keep the lot's own cladding, weathering and roof. At street distance only the entrance is visible.
-// Close up, remove the facade's backing boxes and dress the very same flights and slabs a soldier walks on.
+// What stands inside a building, on the very flights and slabs a soldier walks. By them it is dressed in full. From
+// across a street it is the plain shape of all that stops a round, so an opening never looks emptier than it is.
 import { colony, type Colony } from './colony.ts';
 import { drawWindows } from './apertures.ts';
 import { dressRoom, furnishing } from './furnishings.ts';
@@ -8,68 +8,35 @@ import type { Solid } from './breakable.ts';
 import type { Floor } from './storeys.ts';
 import { tone } from './ecology.ts';
 import type { Room } from './interiors.ts';
-import { filterKit, coal, frame, lamp, steel, trim, yellow, type Raw } from './siteKit.ts';
+import type { Colour } from '../render/g.ts';
+import { filterKit, coal, frame, lamp, steel, trim, yellow } from './siteKit.ts';
 
-export function upstairs(c: Colony, { height, z, d, w }: Room, hollowTo = 0) {
-  const outside = (x: number, v: number) => Math.abs(x) > w / 2 + 2.5 || Math.abs(v - z) > d / 2 + 3.8;
-  return colony(
-    filterKit(c, (raw): Raw => ({
-      box(x, y, v, wide, high, deep, tint, spin, pitch, roll) {
-        const bottom = y - high / 2,
-          top = y + high / 2;
-        if (hollowTo && bottom < hollowTo - 0.24 && !outside(x, v) && wide > 3.2 && deep > 3.2) {
-          // Retain the projecting edges of the original cornices. A stripe across the whole
-          // volume would also run across every landing and the opening in the floor.
-          if (high < 1.6 && top > height) {
-            for (const side of [-1, 1]) {
-              raw.box(x, y, v + side * (deep / 2 - 0.1), wide, high, 0.2, tint);
-              raw.box(x + side * (wide / 2 - 0.1), y, v, 0.2, high, deep - 0.4, tint);
-            }
-          }
-          return;
-        }
-        if (bottom >= height || (outside(x, v) && wide < w && deep < d))
-          return raw.box(x, y, v, wide, high, deep, tint, spin, pitch, roll);
-        if (top <= height) return;
-        raw.box(x, (top + height) / 2, v, wide, top - height, deep, tint, spin, pitch, roll);
-      },
-      bar(a, b, r, tint, sides) {
-        const low = a[1] < b[1] ? a : b,
-          high = low === a ? b : a;
-        if (low[1] >= height || outside(low[0], low[2])) return raw.bar(a, b, r, tint, sides);
-        if (high[1] <= height) return;
-        const f = (height - low[1]) / (high[1] - low[1]);
-        raw.bar([low[0] + (high[0] - low[0]) * f, height, low[2] + (high[2] - low[2]) * f], high, r, tint, sides);
-      },
-      tri(a, b, d, tint) {
-        if (Math.min(a[1], b[1], d[1]) >= height || outside(a[0], a[2])) raw.tri(a, b, d, tint);
-      },
-      quad(a, b, d, e, tint) {
-        if (Math.min(a[1], b[1], d[1], e[1]) >= height || outside(a[0], a[2])) raw.quad(a, b, d, e, tint);
-      },
-    })),
-    c.terrain,
-  );
-}
+/** How much of a building's inside is drawn: none of it, the outlines of what stops a round, for one who sees it
+ *  through a window some streets off, the plain shapes themselves, or all its dressing. */
+export type Inside = 'none' | 'outlines' | 'plain' | 'dressed';
 
-function entrance(c: Colony, room: Room, detailed: boolean, lit: boolean) {
-  const { box, accent, quad } = c;
-  const panel = (x: number, y: number, z: number, w: number, h: number, ink: Parameters<Raw['box']>[6]) => {
-    const a = x - w / 2,
-      b = x + w / 2,
-      low = y - h / 2,
-      high = y + h / 2;
-    quad([a, low, z], [b, low, z], [b, high, z], [a, high, z], ink);
+/** The frame of the street door, which the outside shows as well. From `afar` it is no more than its face. */
+export function doorway(c: Colony, { w, d, z, height, door, dock }: Room, base: number, lit: boolean, afar = false) {
+  const front = z + d / 2,
+    top = base + height;
+  const post = (x: number, y0: number, y1: number, wide: number, deep: number, col: Colour) => {
+    const v = front + deep / 2;
+    if (afar) c.quad([x - wide / 2, y0, v], [x + wide / 2, y0, v], [x + wide / 2, y1, v], [x - wide / 2, y1, v], col);
+    else c.box(x, (y0 + y1) / 2, front, wide, y1 - y0, deep, col);
   };
-  const { w, d, z, height, door, use, dock } = room;
-  const front = z + d / 2;
-  box(0, height - 0.12, front, w, 0.24, 0.34, steel);
+  post(0, top - 0.24, top, w, 0.34, steel);
   for (const s of [-1, 1]) {
     const x = (s * (door + 0.18)) / 2;
-    box(x, height / 2, front, 0.18, height, 0.38, frame);
-    panel(x, 1.89, front + 0.21, 0.11, 0.48, lit ? lamp : trim);
+    post(x, base, top, 0.18, 0.38, frame);
+    if (dock) post(s * 3.12, base, base + 3.16, 0.2, 0.38, steel);
+    if (!afar) c.box(x, base + 1.89, front + 0.2, 0.11, 0.48, 0.02, lit ? lamp : trim);
   }
-  if (!detailed) return;
+}
+
+/** The door's guards, lamps and marks, for whoever stands before it. */
+function threshold(c: Colony, { d, z, height, door, use }: Room, lit: boolean) {
+  const { box, accent, quad } = c;
+  const front = z + d / 2;
   const strip = use === 'plant' || use === 'freight' ? yellow : accent;
   for (const s of [-1, 1]) {
     const edge = s * (door / 2 + 0.16);
@@ -79,23 +46,22 @@ function entrance(c: Colony, room: Room, detailed: boolean, lit: boolean) {
     box(edge, 1.45, front + 0.26, 0.16, 0.16, 0.045, lit ? lamp : strip);
     box(edge, 1.28, front + 0.26, 0.14, 0.04, 0.04, trim);
     box(s * (door / 2 - 0.28), 0.018, front - 0.42, 0.1, 0.02, 0.81, strip);
-    if (dock) box(s * 3.12, 1.58, front, 0.2, 3.16, 0.38, steel);
   }
-  panel(0, height - 0.18, front + 0.19, door, 0.08, strip);
+  const [u, v, low] = [door / 2, front + 0.19, height - 0.22];
+  quad([-u, low, v], [u, low, v], [u, low + 0.08, v], [-u, low + 0.08, v], strip);
 }
 
-/** Translate within this pen, preserving damage and collapse filters already on it. */
-function onDeck(c: Colony, y: number) {
-  return colony(
-    filterKit(c, (raw) => ({
-      box: (x, a, z, ...rest) => raw.box(x, a + y, z, ...rest),
-      bar: (a, b, ...rest) => raw.bar([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], ...rest),
-      quad: (a, b, d, e, col) =>
-        raw.quad([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], [d[0], d[1] + y, d[2]], [e[0], e[1] + y, e[2]], col),
-      tri: (a, b, d, col) => raw.tri([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], [d[0], d[1] + y, d[2]], col),
-    })),
-    c.terrain,
-  );
+/** Translate within this pen, preserving damage and collapse filters already on it. What stands there in a frame of its
+ *  own, as a car does, starts from the deck too. */
+export function onDeck(c: Colony, y: number) {
+  const deck = filterKit(c, (raw) => ({
+    box: (x, a, z, ...rest) => raw.box(x, a + y, z, ...rest),
+    bar: (a, b, ...rest) => raw.bar([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], ...rest),
+    quad: (a, b, d, e, col) =>
+      raw.quad([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], [d[0], d[1] + y, d[2]], [e[0], e[1] + y, e[2]], col),
+    tri: (a, b, d, col) => raw.tri([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], [d[0], d[1] + y, d[2]], col),
+  }));
+  return colony({ ...deck, p: (u, v, w) => c.p(u, v + y, w) }, c.terrain);
 }
 
 /** Closed risers, tread nosings and handrails between the two cheeks of the stair. The collision
@@ -109,7 +75,7 @@ function steps(c: Colony, flight: Solid, detailed: boolean) {
     right = x + w / 2,
     front = z + d / 2,
     back = z - d / 2;
-  const tread = (v: number, y: number, end: number, h: number, col: Parameters<Raw['box']>[6]) =>
+  const tread = (v: number, y: number, end: number, h: number, col: Colour) =>
     c.quad([left, y, v], [right, y, v], [right, h, end], [left, h, end], col);
   for (let i = 0; i < n; i++) {
     const v = front - run * i,
@@ -132,15 +98,95 @@ function steps(c: Colony, flight: Solid, detailed: boolean) {
   }
 }
 
-export function drawFloors(c: Colony, floors: readonly Floor[], lit: boolean, eye?: number, compact = false) {
+const shade = (c: Colony, lit: boolean) => tone(c.paint, 0x2b3538, lit ? 0.44 : 0.74);
+
+/** A flight as one slope between its two landings. */
+function slope(c: Colony, [x, z, w, d, low, high]: Solid) {
+  const [u, v] = [w / 2, d / 2];
+  c.quad([x - u, low, z + v], [x + u, low, z + v], [x + u, high, z - v], [x - u, high, z - v], steel);
+}
+
+export function drawInside(
+  c: Colony,
+  floors: readonly Floor[],
+  lit: boolean,
+  inside: Inside,
+  eye?: number,
+  rail?: (storey: number) => Colour,
+) {
+  if (inside === 'none' || !floors.length) return;
+  if (inside === 'dressed') drawFloors(c, floors, lit, eye, false, rail);
+  else plainFloors(c, floors, lit, inside === 'outlines', rail);
+}
+
+/** All that stops a round behind the outer walls, with no more faces than it takes. An open floor has no such walls, so
+ *  its slabs are drawn as thick as they are. */
+function plainFloors(
+  c: Colony,
+  floors: readonly Floor[],
+  lit: boolean,
+  outlines: boolean,
+  rail = (_: number): Colour => steel,
+) {
+  const plate = lit ? 0x4e575a : 0x393937,
+    wall = shade(c, lit);
+  /** What stands on a floor: its front, its ends and its top, or one sheet from corner to corner, as wide as it is from
+   *  the street and as deep as it is from the side. */
+  const stand = (base: number, [x, z, w, d, low, high]: Solid, col: Colour) => {
+    const [y0, y1] = [base + low, base + high],
+      [x0, x1, z0, z1] = [x - w / 2, x + w / 2, z - d / 2, z + d / 2];
+    const upright = (ax: number, az: number, bx: number, bz: number) =>
+      c.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], col);
+    if (outlines) return upright(x0, z0, x1, z1);
+    upright(x0, z1, x1, z1);
+    upright(x0, z0, x0, z1);
+    upright(x1, z0, x1, z1);
+    sheet(c, x, z, w, d, y1, col);
+  };
+  for (const [i, { base, room, walls, guards, slab, flight, open }] of floors.entries()) {
+    if (!i || !open) sheet(c, 0, room.z, room.w, room.d, base, i ? plate : 0x42494a);
+    if (open) {
+      for (const part of walls) stand(base, part, rail(i));
+      for (const [x, z, w, d, low, high] of slab) c.box(x, (low + high) / 2, z, w, high - low, d, plate);
+    }
+    for (const [x, z, , d, low, high] of guards) {
+      const [a, b] = [z - d / 2, z + d / 2];
+      if (d > 0.16) c.quad([x, base + low, a], [x, base + low, b], [x, base + high, b], [x, base + high, a], wall);
+    }
+    if (flight) slope(c, flight);
+    for (const { type, solid } of room.fittings) stand(base, solid, type === 'partition' ? wall : steel);
+  }
+}
+
+/** The top of a slab. */
+export function sheet(c: Colony, x: number, z: number, w: number, d: number, y: number, col: Colour) {
+  c.quad(
+    [x - w / 2, y, z - d / 2],
+    [x + w / 2, y, z - d / 2],
+    [x + w / 2, y, z + d / 2],
+    [x - w / 2, y, z + d / 2],
+    col,
+  );
+}
+
+/** Every storey as a soldier in it sees it. Only those near `eye`, the height they stand at, get their small things. */
+export function drawFloors(
+  c: Colony,
+  floors: readonly Floor[],
+  lit: boolean,
+  eye?: number,
+  compact = false,
+  rail = (_: number): Colour => steel,
+) {
   const first = floors[0]!;
   c.box(0, first.base / 2, first.room.z, first.room.w, first.base, first.room.d, 0x42494a);
   for (const [i, floor] of floors.entries()) {
     const { base, room, walls, guards, slab, flight, open, windows } = floor;
     const here = onDeck(c, base);
     const detailed = eye === undefined ? i < 3 : Math.abs(base + 1.6 - eye) < 6.6;
-    const wall = open ? steel : lining(c, room, i, lit);
-    if (!i && !open) entrance(here, room, detailed, lit);
+    const wall = open ? rail(i) : lining(c, room, i, lit);
+    if (!i && compact) doorway(c, room, base, lit);
+    if (!i && !open && detailed) threshold(here, room, lit);
     for (const part of walls) {
       const [x, v, wide, deep, low, high] = part;
       here.box(x, (low + high) / 2, v, wide, high - low, deep, wall);
@@ -150,13 +196,9 @@ export function drawFloors(c: Colony, floors: readonly Floor[], lit: boolean, ey
     for (const [x, v, wide, deep, low, high] of slab)
       c.box(x, (low + high) / 2, v, wide, high - low, deep, lit ? 0x4e575a : 0x393937);
     for (const [x, v, wide, deep, low, high] of guards)
-      here.box(x, (low + high) / 2, v, wide, high - low, deep, tone(c.paint, 0x2b3538, lit ? 0.44 : 0.74));
-    if (flight && !detailed) {
-      const [x, v, w, d, low, high] = flight;
-      const u = w / 2,
-        j = d / 2;
-      c.quad([x - u, low, v + j], [x + u, low, v + j], [x + u, high, v - j], [x - u, high, v - j], steel);
-    } else if (flight) steps(c, flight, !compact);
+      here.box(x, (low + high) / 2, v, wide, high - low, deep, shade(c, lit));
+    if (flight && !detailed) slope(c, flight);
+    else if (flight) steps(c, flight, !compact);
     for (const { type, solid } of room.fittings) {
       if (detailed && (!compact || solid.storage)) furnishing(here, type, solid, room, i, lit);
       else here.box(solid[0], (solid[5] + solid[4]) / 2, solid[1], solid[2], solid[5] - solid[4], solid[3], steel);

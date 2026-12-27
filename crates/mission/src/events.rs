@@ -420,7 +420,8 @@ fn piece(id: &Value) -> Option<usize> {
 /// `{"wardrobe": {outfit, headset}}`, `{"wearTitle": title}`, `{"history": {origin, path}}`,
 /// `{"editLook": {origin, path}}`, `{"pledge": {origin, path, foundry}}`, `{"commission": {name, livery, interior}}`,
 /// `{"module": {module, level}}`, `{"ordnance": {id, rank}}`, `{"call": id}`, `{"bring": {place, id}}`,
-/// `{"warp": world}`, `{"take": slot}`, `{"retry": flip}`, `{"options": {assist, story, steady}}`, `{"title": save}`.
+/// `{"warp": world}`, `{"cargo": command}`, `{"take": slot}`, `{"retry": flip}`,
+/// `{"options": {assist, story, steady}}`, `{"title": save}`.
 fn act(value: &Value) -> Option<Act> {
     if let Some(name) = value.text() {
         return Some(match name {

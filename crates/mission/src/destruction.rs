@@ -324,13 +324,9 @@ impl Run {
     pub fn crater_depth(&self, x: f64, z: f64) -> f64 {
         self.damage.dug(x, z)
     }
-    /// An excavation changes the soil below a building, never a deck standing above it.
+    /// An excavation changes the soil below a building or a bridge, never a deck standing above it.
     pub(crate) fn ground_dig(&self, x: f64, z: f64, feet: f64) -> f64 {
-        if self.land.as_ref().is_some_and(|land| feet > land.height(x, z) + 0.05) {
-            0.
-        } else {
-            self.crater_depth(x, z)
-        }
+        if self.land.as_ref().is_some_and(|land| feet > land.bed(x, z) + 0.05) { 0. } else { self.crater_depth(x, z) }
     }
     /// How high a creature's feet are, down in a crater or not.
     pub(crate) fn soles(&self, foe: &Enemy) -> f64 {

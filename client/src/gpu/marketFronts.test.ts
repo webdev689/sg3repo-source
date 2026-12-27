@@ -100,6 +100,49 @@ test('shop geometry leaves headroom and a clear centre aisle after removing the 
   }
 });
 
+test('whatever stops a walker in the market has something drawn along it', () => {
+  const { city, stalls } = market();
+  /** All that is drawn between a walker's knee and chest: its triangles' edges, seen from above. */
+  const edges = stalls.flatMap(({ vertices }) =>
+    Array.from({ length: vertices.length / 36 }, (_none, triangle) => triangle * 36).flatMap((i) => {
+      const heights = [vertices[i + 1]!, vertices[i + 13]!, vertices[i + 25]!];
+      if (Math.max(...heights) < 0.3 || Math.min(...heights) > 1.2) return [];
+      const corners = [i, i + 12, i + 24, i].map((from) => [vertices[from]!, vertices[from + 2]!] as const);
+      return [0, 1, 2].map((side) => [corners[side]!, corners[side + 1]!] as const);
+    }),
+  );
+  const drawnBy = (x: number, z: number) =>
+    edges.some(([a, b]) => {
+      const [alongX, alongZ] = [b[0] - a[0], b[1] - a[1]];
+      const share = ((x - a[0]) * alongX + (z - a[1]) * alongZ) / (alongX ** 2 + alongZ ** 2 || 1);
+      const t = Math.max(0, Math.min(1, share));
+      return Math.hypot(a[0] + alongX * t - x, a[1] + alongZ * t - z) < 0.6;
+    });
+  // Every wall of the market stands square to the street. A walker's middle keeps 0.34 m off it.
+  const walls = city.blocks.slice(1).map(({ x, z, w, d, c, s }) => ({
+    ...{ x, z },
+    wide: Math.abs((w * c) / 2) + Math.abs((d * s) / 2),
+    deep: Math.abs((w * s) / 2) + Math.abs((d * c) / 2),
+  }));
+  const open = (x: number, z: number) =>
+    walls.every((wall) => Math.abs(x - wall.x) >= wall.wide + 0.34 || Math.abs(z - wall.z) >= wall.deep + 0.34);
+  let met = 0;
+  const bare: string[] = [];
+  const meet = (x: number, z: number, outX: number, outZ: number) => {
+    if (!open(x + outX * 0.35, z + outZ * 0.35)) return;
+    met++;
+    if (!drawnBy(x, z)) bare.push(`${x.toFixed(1)}, ${z.toFixed(1)}`);
+  };
+  for (const { x, z, wide, deep } of walls)
+    for (const side of [-1, 1])
+      for (let along = -1; along < 1.01; along += 0.1) {
+        meet(x + side * wide, z + along * deep, side, 0);
+        meet(x + along * wide, z + side * deep, 0, side);
+      }
+  assert.ok(met > 300, `${met} places to stand at a wall`);
+  assert.deepEqual(bare, []);
+});
+
 test('the side exhibits and shutter locks fit the existing outer wall clearance on both rows', () => {
   const { city } = market();
   const wall = shopWidth + 0.19;

@@ -24,9 +24,10 @@ pub(crate) fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 }
 
 impl Run {
-    /// The ground with its craters, where nothing stands on it.
+    /// The ground with its craters, where nothing stands on it: a bridge's deck where there is one.
     pub(crate) fn soil(&self, x: f64, z: f64) -> f64 {
-        self.grade(x, z) - self.crater_depth(x, z)
+        let ground = self.grade(x, z);
+        ground - self.ground_dig(x, z, ground)
     }
 
     /// The highest thing at a point that begins below `head` metres over the ground: a roof, a crate or the soil.

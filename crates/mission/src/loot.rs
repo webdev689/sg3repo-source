@@ -190,8 +190,9 @@ impl Run {
             if unfit || self.loot.drops.len() >= MAX_DROPS || self.profile.claimed(item.id) {
                 continue;
             }
-            // A Major is worth two Minors, as in No Shores.
-            if (Rank::Major..Rank::Boss).contains(&foe.rank) && item.kind == Kind::Credits {
+            // A Major is worth two Minors, as in No Shores. The opening's Boss has an amount of its own.
+            let boss = foe.rank == Rank::Boss && self.step != Step::Operation;
+            if foe.rank >= Rank::Major && !boss && item.kind == Kind::Credits {
                 item.count *= 2;
             }
             let side = if foe.kind == Enemy::Bulwark {

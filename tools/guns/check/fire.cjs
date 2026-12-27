@@ -2,23 +2,31 @@
 // reduced motion show no flame; aimed, brass and the port's fire keep past the sight, never in its glass; no two
 // shots are alike; and the page's button leaves the pictures as they were.
 const { chromium } = require('playwright'),
+  { existsSync, readdirSync } = require('node:fs'),
+  path = require('node:path'),
   serve = require('../serve.cjs'),
-  cues = require('node:fs').existsSync(require('node:path').join(__dirname, '../page/range/art/cues.bin'));
+  cues = existsSync(path.join(__dirname, '../page/range/art/cues.bin'));
 (async () => {
-  const { address, server } = await serve(require('path').join(__dirname, '../page')),
+  const { address, server } = await serve(path.join(__dirname, '../page')),
     b = await chromium.launch({
       executablePath: process.env.CHROMIUM || undefined,
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
   let bad = 0;
-  const models = ['m16', 'test', 'barrage', 'longwatch', 'breacher', 'horizon'];
-  const cases = [
-    ...[...models, 'furrow', 'thresher', 'solstice', 'sickle'].map((name) => [name]),
-    ...['firmament', 'oracle', 'warden', 'undertow', 'marshal', 'carmine', 'equinox'].flatMap((name) => [
-      [name, 0],
-      [name, 1],
-    ]),
-  ];
+  // Cover every weapon that fires on the page. Exercise both frames for the distinct firing
+  // profiles and for every handgun's ready stroke. saturnian-fire.cjs also checks the emitters.
+  const heavy = ['gatling', 'flamethrower', 'lobber'];
+  const both = ['firmament', 'oracle', 'warden', 'undertow', 'insurgent', 'carmine', 'marshal', 'equinox'];
+  const cases = readdirSync(path.join(__dirname, '../guns'))
+    .filter((name) => !heavy.includes(name))
+    .flatMap((name) =>
+      both.includes(name)
+        ? [
+            [name, 0],
+            [name, 1],
+          ]
+        : [[name]],
+    );
   for (const [g, frame] of cases) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(g)) continue;
     const c = await b.newContext({ viewport: { width: 1000, height: 800 } }),
@@ -47,9 +55,9 @@ const { chromium } = require('playwright'),
     if (
       model !== g ||
       (g === 'firmament' && rapid !== !!frame) ||
-      (g === 'warden' && concussion !== !!frame) ||
+      (['warden', 'insurgent'].includes(g) && concussion !== !!frame) ||
       (g === 'oracle' && tempered !== !!frame) ||
-      (g === 'undertow' && quickdraw !== !!frame)
+      (['undertow', 'carmine'].includes(g) && quickdraw !== !!frame)
     )
       throw new Error('Wrong firing profile for ' + g);
     const r = await p.evaluate(() => {
@@ -57,8 +65,8 @@ const { chromium } = require('playwright'),
         initial = { ...fit },
         say = [],
         id = WORKBENCH.model(),
-        pistol = ['marshal', 'carmine', 'undertow', 'equinox'].includes(id),
-        sights = ['oracle', 'solstice'].includes(id) ? 4 : 3,
+        { pistol } = GUNS[id],
+        sights = KIT.sight.filter((_, i) => WORKBENCH.legal('sight', i)).length,
         step = ['firmament', 'oracle', 'warden', 'undertow'].includes(id)
           ? 60 / ARMORY.types[WORKBENCH.variant()].rpm
           : 0.1,
@@ -145,7 +153,7 @@ const { chromium } = require('playwright'),
                   const shots = [4, 3, 2, 1, 0].map((i) => ({ age: age + i * step, seed: seed * 7 + 4 - i })),
                     t = performance.now(),
                     pose =
-                      (v.kind === 'Jovian' || pistol) && seed % 2
+                      (v.kind === 'Jovian' || v.kind === 'Crimson' || pistol) && seed % 2
                         ? jolt(id === 'equinox' ? age * 1000 : pressureTime(age), 1, profile)
                         : null,
                     kick = pose ? (aim ? pose.drop : pose.kick) : [0, 0],

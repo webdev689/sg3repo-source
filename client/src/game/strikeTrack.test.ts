@@ -1,10 +1,13 @@
-import { PIECE } from '../mission/ordnance/clock.ts';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PIECE } from '../mission/ordnance/clock.ts';
+import { enemyRound } from '../mission/ordnance/observer.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { STRIKE_SOUNDS, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../rules/ordnance.ts';
+import { flight, OPTIONS } from './deploymentForTests.ts';
 import type { FieldRun } from './menuState.ts';
 import { runAt } from './shellForTests.ts';
 import { heardAt, strikeBeds, StrikeTrack } from './strikeTrack.ts';
@@ -169,16 +172,16 @@ test('what a strike called while the page was away has yet to do is heard as it 
   ] as const) {
     const hear = listener();
     hear([]);
-    // It takes in what it missed four seconds at a time, and the first of them are long over by the last.
-    for (const t of [7.1, 11.1]) assert.deepEqual(hear([work(slot, age, { lane, seed: t })], [], { t }), []);
+    // It takes in what it missed four seconds at a time and then the rest, and the first are long over by the last.
+    for (const t of [7.1, 11.1, 13.1]) assert.deepEqual(hear([work(slot, age, { lane, seed: t })], [], { t }), []);
     const now = age + 0.02;
-    const said = hear([work(slot, now, { lane, seed: 11.1 })], [], { t: 11.12 }) as StrikeSound[];
+    const said = hear([work(slot, now, { lane, seed: 13.1 })], [], { t: 13.12 }) as StrikeSound[];
     assert.deepEqual(
       Object.fromEntries(said.map(({ voice, after = 0 }) => [voice, Math.round((now + after) * 1000) / 1000])),
       wanted,
       `piece ${slot} at ${age}`,
     );
-    assert.deepEqual(hear([work(slot, now + 0.02, { lane, seed: 11.1 })], [], { t: 11.14 }), []);
+    assert.deepEqual(hear([work(slot, now + 0.02, { lane, seed: 13.1 })], [], { t: 13.14 }), []);
   }
   // One whose beacon is still in the air by then is heard from its lock, as any other.
   const early = listener();
@@ -231,6 +234,31 @@ test('what the rules say happened is heard, from where it did', () => {
   assert.deepEqual(hear([], [happened('bomb')], { paused: true }), [], 'a pause says nothing');
 });
 
+test('an enemy observer’s guns are heard from their mark, and the vessel’s own from overhead', () => {
+  const heard = (army: StrikeWork['army'], slot: number, what: OrdnanceEvent['what']) => {
+    const hear = listener();
+    hear([]);
+    const rounds = [{ x: 0, z: -30, at: 9, gun: 0, salvo: 0, foot: [0, 0, -30] as const }];
+    const locks = hear([work(slot, 1.4, { ...(army && { army }) })]);
+    const way = army === 'theirs' ? { dx: -0.27, dy: 0.82, dz: 0.51 } : { dx: 0.27, dy: 0.82, dz: -0.51 };
+    const fires = hear([work(slot, 8.7, { ...(army && { army }), rounds })], [happened(what, way)]);
+    const guns = ([...locks, ...fires] as StrikeSound[]).filter(({ voice }) => voice.startsWith('vessel.'));
+    return guns.map(({ voice, far }) => [voice, far]);
+  };
+  for (const army of ['ours', undefined] as const) {
+    assert.deepEqual(heard(army, PIECE.railcannon, 'slug'), [
+      ['vessel.aim', 0],
+      ['vessel.rail', 12],
+    ]);
+    assert.deepEqual(heard(army, PIECE.barrage, 'shell'), [['vessel.gun', 0]]);
+  }
+  assert.deepEqual(heard('theirs', PIECE.railcannon, 'slug'), [
+    ['vessel.aim', 30],
+    ['vessel.rail', 30],
+  ]);
+  assert.deepEqual(heard('theirs', PIECE.barrage, 'shell'), [['vessel.gun', 30]]);
+});
+
 test('what the beam cuts through is heard falling, and the Railcannon ticks to each enemy it turns to', () => {
   const hear = listener();
   const crack: MissionEvent = { kind: 'fx', name: 'crack', pan: 0, voice: 'crack' };
@@ -263,4 +291,23 @@ test('the beam and the fires are held for as long as they burn, duller from furt
   const [one, many] = [beds(0, [patch(-2)]), beds(0, [patch(-2), patch(-3), patch(-4)])];
   assert.deepEqual([one[0]!.voice, many.length], ['fire.ground', 1], 'all the fires are one sound');
   assert.ok(many[0]!.gain > one[0]!.gain);
+});
+
+test('the rules’ own events say whose a round from orbit is', () => {
+  const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
+  const { mission, rules } = flight(module, '?operation=conquest&at=calyx/battle-reef&level=4');
+  mission.land(OPTIONS);
+  const armies = new Set<string>();
+  for (let i = 0; i < 60 * 60 && armies.size < 2; i++) {
+    rules.tick({});
+    for (const event of rules.events()) {
+      if (event.kind !== 'ordnance' || event.what !== 'shell') continue;
+      const call = rules
+        .state()!
+        .works!.find(({ rounds }) => rounds?.some(({ foot }) => foot?.[0] === event.x && foot[2] === event.z));
+      assert.equal(enemyRound(event), call?.army === 'theirs', `a shell of ${call?.army}`);
+      armies.add(call!.army!);
+    }
+  }
+  assert.equal(armies.size, 2);
 });

@@ -27,7 +27,7 @@ let last: { readonly at: string; open?: Region; walled?: Region } | undefined;
 /** The mission last made, and what it was made of. */
 let kept: { readonly named: Omit<Planned, 'drop'>; readonly made: Surveyed } | undefined;
 
-/** Makes a mission, which takes up to a second, or gives the last one again where it is the same. Throws where there
+/** Makes a mission, which takes a second or a few, or gives the last one again where it is the same. Throws where there
  *  is no landing for it. */
 export function survey(named: Omit<Planned, 'drop'>): Surveyed {
   const { at, kind, level, cause } = named;

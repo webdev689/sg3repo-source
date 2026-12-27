@@ -1,5 +1,5 @@
 // The same observer impact for the ground, escape arrow, tally and wrist map.
-import type { StrikeWork } from '../../rules/ordnance.ts';
+import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
 import type { VehicleState } from '../../rules/vehicles.ts';
 import { hullGap, hullHeight } from '../repairs.ts';
 import { BOMB, OPENS, PIECE } from './clock.ts';
@@ -25,6 +25,10 @@ function exposedTo(player: Position, x: number, y: number, z: number, radius: nu
   }
   return Math.hypot(player.x - x, ((player.y ?? y) - y) / 2, player.z - z) <= radius;
 }
+
+/** Whether a round from orbit is an enemy observer's: the event says the way up to the guns that fired it, and the
+ *  enemy's are on the other side of the sky from the squad's own vessel (`guns.rs`). */
+export const enemyRound = ({ dx }: Pick<OrdnanceEvent, 'dx'>) => dx < 0;
 
 /** The first incoming round that threatens us, otherwise the next to land. Once fired its foot accounts for roofs. */
 export function observerImpact(work: StrikeWork, player?: Position) {

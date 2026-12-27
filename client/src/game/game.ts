@@ -35,7 +35,7 @@ import { SocialLink } from '../net/socialLink.ts';
 import { SquadLink } from '../net/squadLink.ts';
 import { WarLink } from '../net/warLink.ts';
 import { defaultVolume } from '../platform/preferences.ts';
-import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
+import { type FilmSaid, type Prefs, SAVES_REFUSED, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { loadCompany } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
@@ -66,6 +66,7 @@ import { shipProfiles } from './shipProfiles.ts';
 import { sparked } from './sparks.ts';
 import { commandDeck } from './vesselAccess.ts';
 import { deckCards } from './vesselHud.ts';
+import { holderOf, WalkingKeys } from './walkingKeys.ts';
 import { warmUp } from './warmUp.ts';
 import { Warp } from './warp.ts';
 
@@ -180,7 +181,9 @@ export async function runGame(
             ? { ...said, menu: friends.opens(company?.over(menu) ?? menu) }
             : said,
         );
-        if (menu?.kind === 'account' && lost) platform.menus({ kind: 'accountRefused', why: lost });
+        // Alone, the form promises that the browser keeps the campaign, so it says where the browser will not.
+        const why = lost ?? (!accounts && platform.store.keepsNothing ? SAVES_REFUSED : null);
+        if (menu?.kind === 'account' && why) platform.menus({ kind: 'accountRefused', why });
       },
       score: (command) => platform.sound.score(command),
       lock: (want) => platform.lock(want),
@@ -226,7 +229,9 @@ export async function runGame(
         home.visit(shell);
       },
     });
+  const walking = new WalkingKeys(shell);
   platform.onShown((hidden) => {
+    walking.frame([], 'none');
     social?.shown(hidden);
     galaxy.shown(hidden);
     missions.shown(hidden);
@@ -444,6 +449,7 @@ export async function runGame(
         painting = false;
         if (!run) return;
         const away = visiting || home.active || navigating || crossing;
+        walking.frame(events, holderOf(shell, visiting || home.active || crossing, navigating));
         const held = away ? {} : controls(shell, platform.pad);
         if (!away) {
           const { raised } = shell.wrist;

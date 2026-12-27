@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findsAt } from '../../../../shared/missionPay.ts';
-import { checkSources } from './testFinds.ts';
+import { checkSources } from './findsForTests.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import type { FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';

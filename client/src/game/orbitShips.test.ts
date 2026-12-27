@@ -255,8 +255,9 @@ test('on a mission the vessel looked at is named, one at a time, and not through
   }
   let hill = 0;
   const field = { height: () => hill, solids: [], stands: () => true } as unknown as Field;
-  const looking = ({ at }: Pick<Neighbour, 'at'>, aside = 0) => {
+  const looking = ({ at }: Pick<Neighbour, 'at'>, aside = 0, [right, down] = [0, 0]) => {
     const [round, up] = seen({ at });
+    const look = [round + aside, up] as const;
     const said: string[] = [];
     const ctx = new Proxy<Record<string, unknown>>(
       {},
@@ -272,12 +273,13 @@ test('on a mission the vessel looked at is named, one at a time, and not through
         set: () => true,
       },
     ) as unknown as OffscreenCanvasRenderingContext2D;
-    const camera = { x: 5, y: 2, z: -3, yaw: round + aside, pitch: up };
+    const camera = { x: 5, y: 2, z: -3, yaw: look[0] + right, pitch: up - down, look };
     orbit.nameOver(ctx, { width: 1280, height: 720, safe: [0, 0, 0, 0] } as unknown as Screen, false, camera, field);
     return said.join(' ');
   };
   assert.match(looking(overhead(1, 0)), /ROOK.*BEN/);
   assert.equal(looking(overhead(1, 0), 0.3), '', 'looking elsewhere names none');
+  assert.match(looking(overhead(1, 0), 0, [0.15, 0.07]), /ROOK.*BEN/, 'a cut that throws the view keeps the name');
   hill = 400;
   assert.equal(looking(overhead(1, 0)), '');
 });

@@ -1,19 +1,21 @@
 // An Inferno's burst: a flash and a ball of fire that rolls up as its fuel is thrown out. The fuel itself, and what it
 // sets alight, is the rules' fire (`ordnance/flames.ts`).
 import { g, prefs } from './frame.ts';
-import { relief } from './level.ts';
 import { cos, ease, sin } from './shared.ts';
 import { fragCloud, hashFloat } from './smoke.ts';
 
 const LASTS = 0.62;
+/** As the rules have it (`frag.rs`). */
+const fragRadius = 0.08;
 export function infernoBurst(
-  { x, z, seed, grade = 0 }: { x: number; z: number; seed: number; grade?: number },
+  { x, y, z, seed, grade = 0 }: { x: number; y: number; z: number; seed: number; grade?: number },
   age: number,
 ) {
   if (age < 0 || age >= LASTS) return;
   // A better one throws its fuel further (`frag.rs`), and bursts as much wider.
   const wide = 1 + 0.125 * grade;
-  const floor = relief(x, z);
+  // What it lay on, or as far below it where it bursts in the air.
+  const floor = y - fragRadius;
   const t = (Math.floor(age * 15) + 1) / 15;
   const fades = 1 - ease(age / LASTS);
   const force = prefs.steady ? 0.4 : 1;

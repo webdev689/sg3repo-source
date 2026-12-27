@@ -40,8 +40,9 @@ pub struct Run {
     pub damage: crate::destruction::Damage,
     /// The ground of a mission that has its own. The opening has none and stands on its wreck, its yard and its deck.
     pub land: Option<alloc::boxed::Box<crate::land::Land>>,
-    /// The mission there.
+    /// The garrison of a contested field.
     pub(crate) front: Option<alloc::boxed::Box<crate::front::Front>>,
+    /// The mission there.
     pub(crate) operation: Option<alloc::boxed::Box<crate::operation::Operation>>,
     /// The squadmates there, where the player has any.
     pub(crate) squad: Option<alloc::boxed::Box<crate::squad::Squad>>,
@@ -79,8 +80,7 @@ pub struct Run {
     pub gun: Option<Gun>,
     pub(crate) firearm: crate::armory::Firearm,
     pub(crate) blade: crate::blade::Blade,
-    /// The well the last chain of kills opened.
-    pub(crate) well: Option<crate::foes::well::Well>,
+    pub(crate) wells: crate::foes::well::Wells,
     pub player: Player,
     pub host: Vec<Enemy>,
     /// Paired Fletcher barrels, one position per retargeted shot. Retain the impacts after the bodies leave view.
@@ -203,7 +203,7 @@ impl Run {
             gun: None,
             firearm: crate::armory::Firearm::default(),
             blade: crate::blade::Blade::default(),
-            well: None,
+            wells: crate::foes::well::Wells::default(),
             player: player_at(0.0, 0.0, soldier),
             host: Vec::new(),
             fletcher: Vec::new(),

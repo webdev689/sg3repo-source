@@ -1,61 +1,20 @@
-// A desk of Sol Court's, run on a stand-in page: the keys it takes while it is open.
+// A desk of Sol Court's, run on a stand-in page: the keys it takes while it is open, and what it does with an order
+// that is answered late or refused.
 import assert from 'node:assert/strict';
-import { afterEach, beforeEach, test } from 'node:test';
+import { beforeEach, test } from 'node:test';
+import { addCargo } from '../../../shared/crew/cargo.ts';
+import { now } from '../../../shared/crew/crewForTests.ts';
+import { newRoster, pledge } from '../../../shared/crew/recruitRoster.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { CrewBook } from './crewBook.ts';
+import { type DeskPage, openDesk, openPage, settled } from './deskPageForTests.ts';
 import { envoyScreen } from './envoyScreen.ts';
 
-/** An element of the stand-in page: each selector finds one of its own, a control in view. */
-class Piece extends EventTarget {
-  readonly dataset = {};
-  readonly style = { setProperty: () => undefined };
-  readonly offsetWidth = 10;
-  readonly isConnected = true;
-  private readonly found = new Map<string, Piece[]>();
-  innerHTML = '';
-  textContent = '';
-  setAttribute = () => undefined;
-  toggleAttribute = () => undefined;
-  readonly within: Piece[] = [];
-  append = (piece: Piece) => void this.within.push(piece);
-  remove = () => undefined;
-  scrollIntoView = () => undefined;
-  contains = () => false;
-  getContext = () => null;
-  focus = () => void (page.activeElement = this);
-  querySelectorAll(selector: string): Piece[] {
-    const count = selector.startsWith('button:enabled') ? 3 : selector === '.evTile' ? 6 : 1;
-    if (!this.found.has(selector))
-      this.found.set(
-        selector,
-        Array.from({ length: count }, () => new Piece()),
-      );
-    return this.found.get(selector)!;
-  }
-  querySelector = (selector: string) => (selector === 'dialog[open]' ? null : this.querySelectorAll(selector)[0]!);
-}
-
-class Page extends EventTarget {
-  readonly body = new Piece();
-  activeElement: Piece = this.body;
-  readonly createElement = () => new Piece();
-  readonly getElementById = () => this.body;
-}
-
-let page = new Page();
-const names = ['document', 'window', 'HTMLElement', 'HTMLButtonElement'] as const;
-const kept = names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
+let page: DeskPage;
 beforeEach(() => {
-  page = new Page();
-  const window = Object.assign(new EventTarget(), { setInterval: () => 0, setTimeout: () => 0 });
-  const made = { document: page, window, HTMLElement: Piece, HTMLButtonElement: Piece };
-  for (const name of names) Object.defineProperty(globalThis, name, { configurable: true, value: made[name] });
-});
-afterEach(() => {
-  for (const [name, was] of kept)
-    if (was) Object.defineProperty(globalThis, name, was);
-    else delete (globalThis as Record<string, unknown>)[name];
+  globalThis.fetch = () => Promise.reject(Error('no art'));
+  page = openPage();
 });
 
 const desk: EnvoyMenu = {
@@ -77,10 +36,8 @@ const blank: CrewBook = {
 
 /** A key pressed with the focus on no control, as a click on empty space leaves it; whether the game heard it too. */
 function press(key: string): boolean {
-  page.activeElement = page.body;
-  const event = Object.assign(new Event('keydown', { cancelable: true }), { key });
-  page.dispatchEvent(event);
-  return !event.cancelBubble;
+  page.focused = undefined;
+  return !page.press(key).cancelBubble;
 }
 
 test('retired or unknown counters cannot open a desk or take the game’s controls', () => {
@@ -91,7 +48,7 @@ test('retired or unknown counters cannot open a desk or take the game’s contro
   );
   for (const id of ['armory', 'constructor']) {
     screen.show({ ...desk, market: { id } } as EnvoyMenu);
-    assert.equal(page.body.within.length, 0);
+    assert.equal(page.body.children.length, 0);
     assert.equal(press('Escape'), true);
   }
 });
@@ -104,15 +61,17 @@ test("a desk's keys work with the focus on no control, as after a click on empty
     () => blank,
   );
   screen.show(desk);
-  const controls = page.body.within[0]!.querySelectorAll('button:enabled:not([tabindex="-1"])');
   for (const [key, reached] of [
-    ['Tab', 0],
-    ['ArrowDown', 0],
-    ['ArrowUp', 2],
+    ['Tab', '#evTalk'],
+    ['ArrowDown', '#evTalk'],
+    ['ArrowUp', '#evExit'],
   ] as const) {
     assert.equal(press(key), false, `the game does not hear ${key}`);
-    assert.equal(controls.indexOf(page.activeElement), reached, key);
+    assert.ok(page.activeElement.matches(reached), key);
   }
+  const lifted = Object.assign(new Event('keyup', { bubbles: true }), { key: 'w', code: 'KeyW' });
+  page.activeElement.dispatchEvent(lifted);
+  assert.equal(lifted.cancelBubble, false, 'the game hears a key let go');
   assert.equal(press('Escape'), false);
   assert.deepEqual(chosen, [{ kind: 'envoy', action: 'leave' }]);
   screen.show(null);
@@ -140,15 +99,116 @@ test('a desk opened before the accounts said the crew waits for it, then shows i
     () => book,
   );
   screen.show(desk);
-  const listing = () => page.body.within[0]!.querySelector('#evBoard')!.innerHTML;
-  assert.match(listing(), /Checking the crew records/);
+  assert.match(page.find('#evBoard').textContent, /Checking the crew records/);
   answer.failed(Error('down'));
-  await new Promise(setImmediate);
-  assert.match(listing(), /evRetry/);
+  await settled();
+  assert.ok(page.find('#evRetry'));
   crew = blank.open;
   for (const update of updates) update();
-  assert.match(listing(), /class="evTile"/);
-  assert.equal(page.body.within[0]!.querySelector('time')!.textContent, '01:30:00');
+  assert.equal(page.querySelectorAll('.evTile').length, 6);
+  assert.equal(page.find('time').textContent, '01:30:00');
   screen.show(null);
   assert.equal(updates.size, 0, 'a desk left no longer follows the crew');
+});
+
+const down = 'The accounts did not answer. Try again.';
+
+for (const [whose, opener] of [
+  ['the recruit’s', '#sfOpen'],
+  ['the returning member’s', '#evMember'],
+] as const)
+  test(`a hire answered late leaves ${whose} ID open and the recruit in view, and is said there`, async () => {
+    const { page, crew, press, late } = await openDesk({}, (roster) => (roster.credits = 5000));
+    await press('#evHire');
+    const answer = late();
+    await press('[data-pay=credits]');
+    await press('#evPin');
+    assert.equal(page.find('#evNotice').textContent, 'Waiting for the previous order.');
+    await press('[data-candidate="2"]');
+    const inView = () => page.find('.evTile[aria-pressed=true]').textContent.trim();
+    const seen = inView();
+    await press(opener);
+    await answer();
+    assert.equal(crew.crew().soldiers.length, 3);
+    const card = page.find('#sfCard');
+    assert.ok(card.open);
+    assert.match(card.textContent, / joined your crew\.$/);
+    page.press('Escape');
+    await settled();
+    assert.equal(inView(), seen);
+    assert.match(page.find('.evManifest').textContent, /3 \/ /, 'the board is drawn anew once the ID closes');
+    assert.ok(page.activeElement.matches(opener));
+  });
+
+test('a refused hire says why on the ID opened meanwhile, and on the board once it closes', async () => {
+  const { page, press, late } = await openDesk({}, (roster) => (roster.credits = 5000));
+  await press('#evHire');
+  const answer = late();
+  await press('[data-pay=credits]');
+  await press('#sfOpen');
+  await answer(down);
+  const [card, notice] = [page.find('#sfCard'), page.find('#evNotice')];
+  assert.ok(card.open && card.contains(notice), 'behind the ID nothing is read');
+  assert.equal(notice.textContent, down);
+  page.press('Escape');
+  await settled();
+  assert.ok(notice.isConnected && !card.contains(notice));
+  assert.equal(notice.textContent, down);
+});
+
+test('a question about the crew as it was closes as the crew changes elsewhere', async () => {
+  const { page, press, elsewhere } = await openDesk({}, (roster) => (roster.credits = 5000));
+  await press('#evHire');
+  assert.ok(page.find('.evConfirm').open);
+  await elsewhere((roster) => (roster.credits -= 100));
+  assert.equal(page.querySelectorAll('.evConfirm').length, 0);
+  assert.equal(page.find('#evNotice').textContent, 'Crew records updated.');
+});
+
+test('a catalogue that does not load is asked for again, though a card was open as its first weapons came', async () => {
+  globalThis.fetch = () => Promise.resolve(new Response('no catalogue'));
+  const { page, press, elsewhere } = await openDesk({ market: { id: 'black' } }, (roster) =>
+    Object.assign(roster, newRoster(roster.commander)),
+  );
+  await press('#sfOpen');
+  await elsewhere((roster) => Object.assign(roster, pledge(roster, 'Jovian', Math.floor(now / 86_400_000), now)));
+  await settled();
+  assert.equal(page.querySelectorAll('dialog[open]').length, 0);
+  assert.ok(page.activeElement.matches('#evRetry'));
+});
+
+test('a purchase answered late leaves the card opened meanwhile and the item in view', async () => {
+  const { page, press, late, orders } = await openDesk({ market: { id: 'convenience' } }, (roster) => {
+    roster.credits = 5000;
+  });
+  await press('#mkBuy');
+  const answer = late();
+  await press('[data-pay]');
+  await press('[data-item="3"]');
+  await press('[data-item="3"]');
+  const card = page.find('dialog[open]');
+  await answer();
+  assert.equal(orders.length, 1);
+  assert.ok(card.open);
+  assert.match(card.textContent, /Your crew now goes down with [^.]+ each\.$/);
+  card.close();
+  await settled();
+  assert.ok(page.find('[data-item="3"]').matches('[aria-pressed=true]'));
+  assert.match(page.find('.evFunds').textContent, /4,700/, 'the purse is what the purchase left');
+});
+
+test('a stack sold at the Pawn goes on to the next one, and the last leaves the rack', async () => {
+  const { page, press } = await openDesk({ market: { id: 'tailor' } }, (roster) => {
+    addCargo(roster, 'wire', 0, 3);
+    addCargo(roster, 'relic', 0, 2);
+  });
+  const inView = () => page.find('.mkLine h3').textContent;
+  await press('[data-section="5"]');
+  assert.equal(inView(), 'Wiring spool');
+  await press('#mkBuy');
+  await press('[data-pay]');
+  assert.equal(inView(), 'Sealed reliquary');
+  await press('#mkBuy');
+  await press('[data-pay]');
+  assert.ok(page.find('[data-item="0"]').matches('[aria-pressed=true]'));
 });

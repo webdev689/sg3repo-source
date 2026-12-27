@@ -62,6 +62,28 @@ test('a walk down the avenue rebuilds at most two batches a frame and still catc
   assert.deepEqual(coarser, []);
 });
 
+test('a step up to a building and back makes no block again, and fits its rooms out but once', () => {
+  const draw = cityScene(place, 'crystal'),
+    some = place.plan.blocks.flatMap(({ id, buildings }) =>
+      buildings.filter(({ form }) => form === 'office' || form === 'row' || form === 'slab').map((b) => ({ b, id })),
+    );
+  assert.ok(some.length > 8);
+  for (const { b, id } of some.slice(0, 8)) {
+    const wall = b.x + (b.spin % 2 ? b.d : b.w) / 2,
+      changed: string[] = [];
+    let last = look(draw, wall + 5.5, b.z).levels;
+    for (let still = 0; still < 40; still++) last = look(draw, wall + 5.5, b.z).levels;
+    // Further off the ground falls away, as beside a railway's cutting.
+    for (let step = 0; step < 10; step++) {
+      const next = look(draw, wall + (step % 2 ? 5.5 : 2.5), b.z, false, step % 2 ? -3 : 3).levels;
+      changed.push(...[...next].flatMap(([key, marks]) => (last.has(key) && last.get(key) !== marks ? [key] : [])));
+      last = next;
+    }
+    assert.ok(!changed.includes('ops-city-block' + id), `${b.form} ${b.id}: ${changed.join()}`);
+    assert.equal(new Set(changed).size, changed.length, `${b.form} ${b.id}: ${changed.join()}`);
+  }
+});
+
 test('the whole city stands in one view within its triangle budget', () => {
   const { centre, half } = place.plan;
   const street = look(cityScene(place, 'crystal'), centre.x + 20, centre.z + 30, true),

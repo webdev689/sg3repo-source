@@ -1,17 +1,18 @@
 // The frag's world effects (`frag-fx.js`): its sparks on each impact, its smoke, and its burst.
 // All phases sample age in seconds. No persistent emitter, shared PRNG or
 // simulation mutation: pausing, replay seeking and slow motion agree.
-import type { Ramps } from '../wreck/incline.ts';
-import { standing } from './level.ts';
+import { deckLevel, type Ramps } from '../wreck/incline.ts';
+import { cutsInto } from './fragments.ts';
+import { floorUnder, groundDig } from './level.ts';
 import type { Point } from '../render/g.ts';
-import { g } from './frame.ts';
+import { field, g, run } from './frame.ts';
 import { clamp, cos, ease, max, min, pi, sin } from './shared.ts';
 import { drawSparks, fragCloud, hashFloat } from './smoke.ts';
 export { fragCloud } from './smoke.ts';
 
 /** The sparks of an impact at `x, y, z`, `age` seconds after it. */
 export function fragImpactFX(x: number, y: number, z: number, age: number, steady: boolean, seed = 0) {
-  drawSparks(g, x, y, z, age, steady, seed);
+  drawSparks(g, [x, y, z], floorUnder(x, y, z), age, steady, seed);
 }
 
 /** The frag's burst at `x, y, z`, `age` seconds after the fuse. */
@@ -27,16 +28,22 @@ export function fragBurstFX(
   if (age < 0 || age >= 2.2) return;
   // The first captured exposure includes 24 ms of expansion. Ease back
   // onto the simulation clock after the flash, before any steel lands.
-  const t = age + 0.024 * (1 - clamp(age / 0.16)) ** 2,
-    deck = standing(ramps, x, z),
-    ground = y - deck < 0.45;
+  const t = age + 0.024 * (1 - clamp(age / 0.16)) ** 2;
+  // Nothing it throws gets as far as nine metres.
+  const pits = run.craters.filter((pit) => cutsInto(pit, x - 9, z - 9, x + 9, z + 9));
+  const under = (u: number, v: number) => floorUnder(u, y, v, pits) + deckLevel(ramps, u, v);
+  const deck = under(x, z),
+    // One that lay on the soil has dug its pit by now.
+    ground = y - deck - groundDig(x, z, deck) < 0.45,
+    // On a floor held up over the ground: past its edge the dust hangs in the air and the steel falls.
+    held = !!field && deck > field.height(x, z, -Infinity) + 0.3;
   const rand = (i: number) => hashFloat(7159 + seed * 197 + i),
     base = rand(0) * 2 * pi;
   const p = (a: number, r: number, h: number, relative = false): [number, number, number] => {
     const u = x + cos(a) * r,
       v = z + sin(a) * r,
-      level = standing(ramps, u, v);
-    return [u, max(level + 0.024, relative ? level + h : h), v];
+      level = under(u, v);
+    return [u, max(level + 0.024, relative ? (held ? deck : level) + h : h), v];
   };
   // Keep large, nearly clipped quads from filling the viewport if a player
   // walks into the smoke column. Dispersion increases inside one metre.
@@ -167,17 +174,22 @@ export function fragBurstFX(
     const settle = again + (rebound * 0.31) / fall,
       end = metal ? settle + 0.29 : hit + 0.14 + rand(i + 4) * 0.39;
     if (u > end) continue;
-    const point = (s: number) => {
-      const h =
-        s < hit
-          ? origin + up * s - fall * s * s
-          : s < again
-            ? 0.038 + (s - hit) * (rebound - fall * (s - hit))
-            : s < settle
-              ? 0.038 + (s - again) * (rebound * 0.31 - fall * (s - again))
-              : 0.038;
+    const reach = (s: number) => {
       const d = min(s, hit) + clamp(s - hit, 0, again - hit) * 0.62 + clamp(s - again, 0, settle - again) * 0.35;
-      return p(a, (metal ? 0.08 : 0.1) + (speed * d) / (1 + d * (metal ? 0.73 : 1.57)), h, true);
+      return (metal ? 0.08 : 0.1) + (speed * d) / (1 + d * (metal ? 0.73 : 1.57));
+    };
+    // It rebounds at each `landing` where the floor is there to meet it.
+    const meets = (s: number, landing: number) =>
+      s >= landing && (!held || under(x + cos(a) * reach(landing), z + sin(a) * reach(landing)) > deck - 0.3);
+    const point = (s: number) => {
+      const h = !meets(s, hit)
+        ? origin + up * s - fall * s * s
+        : !meets(s, again)
+          ? 0.038 + (s - hit) * (rebound - fall * (s - hit))
+          : !meets(s, settle)
+            ? 0.038 + (s - again) * (rebound * 0.31 - fall * (s - again))
+            : 0.038;
+      return p(a, reach(s), h, true);
     };
     const pt = point(u);
     const k = clamp((end - u) / 0.23);

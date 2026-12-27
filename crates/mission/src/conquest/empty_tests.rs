@@ -72,3 +72,21 @@ fn a_commander_keeps_an_empty_vehicle_until_they_get_out() {
     quiet(&mut run, BLOWS + 0.1, Held::default());
     assert!(!car(&run, id).alive());
 }
+
+#[test]
+fn nobody_boards_a_walker_that_its_pilot_has_left_to_blow_up() {
+    for empty in [false, true] {
+        let (mut run, id) = range(Frame::Mastiff, false);
+        if empty {
+            drained(&mut run, id);
+            quiet(&mut run, GETS_OUT + 0.2, Held::default());
+        }
+        let hull = car(&run, id);
+        let [x, _, z] = hull.point([hull.frame.size()[0] + 0.8, 0., 0.]);
+        stand(&mut run, [x, z]);
+        quiet(&mut run, 0.6, USE);
+        assert_eq!(run.gunner.is_some(), !empty, "with nothing left to fire: {empty}");
+        quiet(&mut run, BLOWS, Held::default());
+        assert_eq!(car(&run, id).alive(), !empty);
+    }
+}

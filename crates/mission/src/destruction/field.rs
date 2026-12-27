@@ -2,6 +2,7 @@
 //! the generated geometry once in stable order. A run holds its mission's on its
 //! land. A single-user survey owns a separate instance in the mission Wasm.
 use super::{BLAST_RADIUS, Bounds, GRENADE, Panel, Pit, SMASH_RADIUS, SOUND, blast_force, dig, failed};
+use crate::frag::drag;
 use crate::maths::{clamp, hypot, max, min};
 use alloc::{collections::BTreeMap, sync::Arc, vec::Vec};
 
@@ -123,6 +124,11 @@ impl Part {
         let (a, b) = (max(0., x.abs() - self.bounds.wx), max(0., z.abs() - self.bounds.wz));
         a * a + b * b < pad * pad || a == 0. && b == 0.
     }
+    /// The nearest place to a point over its footprint.
+    pub(crate) fn beside(self, [x, z]: [f64; 2]) -> [f64; 2] {
+        let [dx, _, dz] = self.to_surface([x, 0., z]);
+        [x + dx, z + dz]
+    }
     /// Where along a line, seen from above, a disc of radius `pad` meets its footprint: the first and last of it, from
     /// nought to one. A disc that starts up against it may leave, or go along it.
     fn swept(self, from: [f64; 2], to: [f64; 2], pad: f64) -> Option<[f64; 2]> {
@@ -155,7 +161,8 @@ impl Part {
         let corner = || [(wx, wz), (-wx, wz), (wx, -wz), (-wx, -wz)].into_iter().any(|(sx, sz)| rounds(sx, sz));
         (over(wx + pad, wz).is_some() || over(wx, wz + pad).is_some() || corner()).then_some(span)
     }
-    /// A grenade off its sides, its top or, where it hangs over open ground, its underside.
+    /// A grenade off its sides, its top, which slows it as the ground does, or, where it hangs over open ground, its
+    /// underside.
     fn bounce(self, at: &mut [f64; 3], speed: &mut [f64; 3]) -> f64 {
         let (mut here, mut way) = (self.local(*at), self.rotate(*speed));
         let [x, y, z] = here;
@@ -172,7 +179,12 @@ impl Part {
             way[1] *= -0.48;
             impact
         } else {
-            self.bounds.bounce(&mut here, &mut way)
+            let impact = self.bounds.bounce(&mut here, &mut way);
+            if here[1] > y && impact > 0. {
+                let drag = drag(impact);
+                (way[0], way[2]) = (way[0] * drag, way[2] * drag);
+            }
+            impact
         };
         let [cos, sin] = self.axis;
         *at = [
@@ -330,6 +342,10 @@ impl Field {
             [part.centre[0], part.centre[2], part.reach()]
         })
     }
+    /// The footprints of the parts registered since there were `count`, each by its centre and reach.
+    pub(crate) fn added_since(&self, count: usize) -> impl Iterator<Item = [f64; 3]> + '_ {
+        self.parts.iter().skip(count).map(|part| [part.centre[0], part.centre[2], part.reach()])
+    }
     /// The footprints of the bridges' decks, each by its centre and reach.
     pub(crate) fn decks(&self) -> impl Iterator<Item = [f64; 3]> + '_ {
         let decks = self.parts.iter().filter(|part| part.deck());
@@ -402,9 +418,11 @@ impl Field {
         let corners = [core::array::from_fn(|i| min(from[i], to[i])), core::array::from_fn(|i| max(from[i], to[i]))];
         self.along(from, [to[0] - from[0], to[1] - from[1]], 1., pad).all(|id| {
             let part = self.parts[id];
+            // On a slope it can be clear of the middle and not of an end. Whoever starts within it may leave.
             let meets = |[a, b]: [f64; 2]| {
-                let t = (a + b) * 0.5;
-                part.spans_at(from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1]), feet(t), high)
+                [a, (a + b) * 0.5, b].into_iter().filter(|&t| t > 0.).any(|t| {
+                    part.spans_at(from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1]), feet(t), high)
+                })
             };
             !part.may_meet(corners, pad)
                 || part.state.hp == 0

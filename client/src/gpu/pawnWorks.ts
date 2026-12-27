@@ -5,6 +5,7 @@ import { brass, coal, glow, iron, metal, sides, steel } from './industrialFrame.
 import { shopLane, shopDoor, shopWidth } from './marketPlan.ts';
 import { finish } from './marketSigns.ts';
 import type { Part } from './raumData.ts';
+import type { V } from './raumPath.ts';
 
 const centre = -2 * shopLane;
 const [plum, body, rose, honey] = finish.tailor;
@@ -13,6 +14,7 @@ const copper = '#b97146',
   chalk = '#ffe1ad';
 const bed = -0.5;
 const radius = shopWidth + 0.19;
+const street = -2.62;
 const height = 1.197;
 
 function furnace(mesh: DistrictMesh) {
@@ -55,6 +57,35 @@ function furnace(mesh: DistrictMesh) {
   }
 }
 
+// A striped, low barrier keeps the street open across the loading apron, and its twin the
+// through passage. Each stands just inside its edge of the wall that stops a walker.
+function barrier(mesh: DistrictMesh, edge: 'street' | 'passage', middle: number) {
+  const point = (along: number, y: number, inset: number): V =>
+    edge === 'street' ? [along, y, street + inset] : [centre + radius - inset, y, along];
+  const box = (along: number, y: number, inset: number, [w, h, depth]: V, color: string, mat = metal) => {
+    const [across, , deep] = point(along, y, inset);
+    if (edge === 'street') mesh.box(across, y, deep, w, h, depth, color, mat);
+    else mesh.box(across, y, deep, depth, h, w, color, mat);
+  };
+  for (let i = -2; i <= 2; i++) {
+    box(middle + i * 0.968, 0.597, 0.16, [0.13, 1.19, 0.16], iron);
+    box(middle + i * 0.968, 1.169, 0.16, [0.163, 0.139, 0.183], honey, glow);
+  }
+  for (const y of [0.31, 1.01]) box(middle, y, 0.155, [4.211, 0.09, 0.107], copper);
+  box(middle, 0.676, 0.108, [4.094, 0.456, 0.148], coal);
+  for (let i = 0; i < 16; i++) {
+    const left = middle - 2.011 + i * 0.249;
+    mesh.sheet(
+      point(left, 0.497, 0.027),
+      point(left + 0.107, 0.497, 0.027),
+      point(left + 0.248, 0.843, 0.027),
+      point(left + 0.141, 0.843, 0.027),
+      honey,
+      glow,
+    );
+  }
+}
+
 export function sortingFloor(mesh: DistrictMesh, high: number) {
   const x = centre,
     outer = x - radius + 0.095;
@@ -63,7 +94,7 @@ export function sortingFloor(mesh: DistrictMesh, high: number) {
   mesh.box(x, 0.012, mid, 2 * radius, 0.024, length, iron, metal);
   mesh.box(outer, high / 2, mid, 0.19, high, length, body, metal);
   mesh.block(outer, mid, 0.19, length);
-  mesh.block(x, (-2.62 + 2.16) / 2, radius * 2, 2.62 + 2.16);
+  mesh.block(x, (street + 2.16) / 2, radius * 2, 2.16 - street);
   // The heat shield wraps the open edge and ties the furnace into the canopy.
   for (const edge of [shopDoor + 0.135, 1.873]) {
     mesh.box(outer, high / 2, edge, 0.354, high, 0.269, plum, metal);
@@ -114,24 +145,8 @@ export function sortingFloor(mesh: DistrictMesh, high: number) {
     mesh.beam([panel + 0.144, 1.974, z], [panel + 0.144, 2.1, z + sign * 0.078], 0.023, coal);
     mesh.box(panel + 0.078, 1.692, z, 0.067, 0.07, 0.319, sign === 1 ? honey : fire, glow);
   }
-  // A striped, low barrier keeps the street open across the loading apron.
-  for (let i = -2; i <= 2; i++) {
-    mesh.box(x + i * 0.968, 0.597, -2.46, 0.13, 1.19, 0.16, iron, metal);
-    mesh.box(x + i * 0.968, 1.169, -2.46, 0.163, 0.139, 0.183, honey, glow);
-  }
-  for (const y of [0.31, 1.01]) mesh.box(x, y, -2.465, 4.211, 0.09, 0.107, copper, metal);
-  mesh.box(x, 0.676, -2.512, 4.094, 0.456, 0.148, coal, metal);
-  for (let i = 0; i < 16; i++) {
-    const left = x - 2.011 + i * 0.249;
-    mesh.sheet(
-      [left, 0.497, -2.593],
-      [left + 0.107, 0.497, -2.593],
-      [left + 0.248, 0.843, -2.593],
-      [left + 0.141, 0.843, -2.593],
-      honey,
-      glow,
-    );
-  }
+  barrier(mesh, 'street', x);
+  barrier(mesh, 'passage', -0.474);
   for (let i = 0; i < 4; i++) mesh.box(x, 0.031, -2.84 - i * 0.467, 3.93, 0.014, 0.085, i === 0 ? copper : coal, metal);
   furnace(mesh);
   // The roof runs over the central service lane. Keep its entire floor clear.

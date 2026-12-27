@@ -5,9 +5,8 @@ status: in force
 # How Dorset's Guns Are Shaded
 
 A Dorset gun drawn in code is blue steel with violet trim, and has no gold on it. This holds in the hand, aimed and in
-the inventory. The trial M16 is the reference. Dorset's guns that came as finished art, the Sentry, the Longwatch and
-the Breacher, keep their own colours and are not references. How any gun gets its detail is in
-[[How a Gun Is Drawn in Code]].
+the inventory. The M16, the game's Sentry, is the reference, and all five of Dorset's guns follow it. How any gun gets
+its detail is in [[How a Gun Is Drawn in Code]].
 
 ## The colours
 

@@ -11,13 +11,15 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 /// What the mission is built from, from the repository's root: the Rust in each folder, but its tests' own files, and
-/// each other file whole, the ones its Rust includes, its pinned agreement and the shapes of a Company's JSON. The
-/// protocol crate's build takes them the same way, to refuse a version made before they last changed.
-const MISSION: [&str; 8] = [
+/// each other file whole, the ones its Rust includes, its pinned agreement, the shapes of a Company's JSON and the
+/// marks of the ground that the room and the page each make (`pinnedGround.test.ts`). The protocol crate's build takes
+/// them the same way, to refuse a version made before they last changed.
+const MISSION: [&str; 9] = [
     "crates/company/src",
     "crates/mission/src",
     "crates/roots/src",
     "crates/rules/src",
+    "client/src/mission/operations/ground-marks.tsv",
     "crates/mission/agreed.txt",
     "shared/rooms/rally.ts",
     "tools/stargrim/bulwark-poses.tsv",
@@ -135,6 +137,7 @@ mod tests {
             ("crates/company/src/turn.rs", "const FIRE: u8 = 1;\n"),
             ("crates/company/src/turn_tests.rs", "fn a_test() {}\n"),
             ("shared/rooms/rally.ts", "export const PADS = 4;\n"),
+            ("client/src/mission/operations/ground-marks.tsv", "at\n"),
             ("crates/roots/src/lib.rs", "pub fn sqrt() {}\n"),
             ("crates/rules/src/lib.rs", "pub const TICK_HZ: u32 = 60;\n"),
             ("crates/mission/agreed.txt", "mission.agreement 0\n"),
@@ -155,6 +158,7 @@ mod tests {
             "crates/mission/src/foes/navigation.rs",
             "crates/company/src/turn.rs",
             "shared/rooms/rally.ts",
+            "client/src/mission/operations/ground-marks.tsv",
             "tools/stargrim/dorset-impact.tsv",
         ] {
             let before = version_now();

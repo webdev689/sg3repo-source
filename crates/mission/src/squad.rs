@@ -30,6 +30,7 @@ mod tally;
 pub use company::{Commander, Manifest, Place, SEATS, Whom, Word};
 pub use state::Kits;
 
+pub(crate) use aid::BY_STAIRS;
 use aid::Hand;
 use company::{Company, Own};
 pub(crate) use mind::LADEN;
@@ -55,8 +56,8 @@ const SAYS: f64 = 2.4;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Order {
     Follow,
-    /// To stay at this place.
-    Hold([f64; 2]),
+    /// To stay at this place, on this floor.
+    Hold([f64; 3]),
     /// To come back before anything else.
     Regroup,
 }
@@ -263,7 +264,8 @@ impl Run {
             .take(MOST)
             .enumerate()
             .map(|(n, &kit)| {
-                let [x, z] = mind::beside(land, [me.x, me.z], me.yaw, n).unwrap_or([me.x, me.z]);
+                let feet = land.height(me.x, me.z);
+                let [x, z] = mind::beside(self, [me.x, feet, me.z], me.yaw, n).unwrap_or([me.x, me.z]);
                 let mut body = Player { x, z, ..me };
                 body.motion.height = land.height(x, z);
                 body.y = 1.61 + body.motion.height;
@@ -386,7 +388,7 @@ impl Run {
             .flat_map(|squad| &squad.mates)
             .map(|mate| (mate.slot, [mate.body.x, mate.body.motion.height, mate.body.z]));
         // The first that is out of date, and no more.
-        let _ = core::iter::once(me).chain(mates).any(|(pad, at)| land.chart(pad, land.entrance(at)));
+        let _ = core::iter::once(me).chain(mates).any(|(pad, at)| land.chart(pad, at));
     }
 
     /// The next point of the way round to whoever of the squad an enemy is after, from near them, or from `up` on
@@ -527,7 +529,7 @@ impl Run {
                     continue;
                 }
                 mate.order = match command {
-                    Command::HoldPosition => Order::Hold(mate.at()),
+                    Command::HoldPosition => Order::Hold([mate.body.x, mate.body.motion.height, mate.body.z]),
                     Command::Regroup => Order::Regroup,
                     _ => Order::Follow,
                 };

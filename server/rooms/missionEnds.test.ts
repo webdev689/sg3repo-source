@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { countCargo, vessel } from '../../shared/crew/cargo.ts';
 import { crewOf, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
+import { storeGun } from '../../shared/crew/recruitRoster.ts';
+import { sortieOf } from '../../shared/crew/sortie.ts';
+import { breakGun } from '../../shared/crew/storage.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
 import { perksOf } from '../../shared/war/perks.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
@@ -162,6 +166,62 @@ test('the accounts are told the weapon each went down with, and no page is told 
     'cargo and the deployment record use the same private serials',
   );
   for (const page of [ada, ben]) assert.ok(!JSON.stringify(page.rally).includes(`"${first}"`));
+});
+
+test('the accounts are told what each took down as it was then, so a pack stripped meanwhile is lost all the same', async () => {
+  // Both crews have the same people, by the same ids.
+  const crews = [5, 7].map((count) => {
+    const crew = crewOf(2, 'Harrow');
+    crew.have((roster) => {
+      const { id: where, weapon } = roster.soldiers[0]!;
+      roster.guns.find(({ id }) => id === weapon)!['attachments'] = { under: { item: 'grip', tier: 4 } };
+      storeGun(roster, 0, 'Spare', { found: { rarity: 2, perks: ['Deadeye', 'Scavenger'] } });
+      roster.guns.at(-1)!.stowed = { where, x: 0, y: 0 };
+      roster.itemSerial = 1;
+      roster.goods = [{ id: 'i1', kind: 'material', tier: 0, count, where, x: 0, y: 2 }];
+    });
+    return crew;
+  });
+  const [hers, his] = crews as [(typeof crews)[number], (typeof crews)[number]];
+  const { arrives, pass, over, paid, kept } = pads({ ada: hers, ben: his }, { ben: FILES.ada });
+  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(hers) });
+  const ben = await arrives('ben', { ready: true, squad: idsOf(his) });
+  pass(3.2);
+  for (const page of [ada, ben]) page.lands();
+  const [lead, mate] = hers.crew().soldiers;
+  const spare = hers.crew().guns.at(-1)!.id;
+  for (const { have } of crews)
+    have((roster) => {
+      breakGun(roster, spare);
+      roster.guns.find(({ id }) => id === lead!.weapon)!['attachments'] = {};
+      roster.goods!.push({ id: 'i' + (++roster.itemSerial!).toString(36), kind: 'grip', tier: 4, count: 1 });
+      roster.goods!.find(({ id }) => id === 'i1')!.where = vessel;
+    });
+  kept();
+  Object.assign(over, { how: false, done: true, status: ['left', 'left', 'left', 'left'] });
+  pass(1);
+  for (const [seat, { fly, crew }] of crews.entries()) {
+    const { sortie } = paid[seat]!;
+    assert.deepEqual(
+      sortie.cargo!.map(({ id, down }) => [id, down!.map(({ id, count, parts = [] }) => [id, count, parts.length])]),
+      [
+        [
+          lead!.id,
+          [
+            ['i1', seat ? 7 : 5, 0],
+            [spare, 1, 0],
+            [lead!.weapon, 1, 1],
+          ],
+        ],
+        [mate!.id, [[mate!.weapon, 1, 3]]],
+      ],
+    );
+    const report = sortieOf(JSON.parse(JSON.stringify(sortie)));
+    assert.ok(report);
+    assert.ok(countCargo(crew(), 'material') > 7);
+    assert.equal(fly([report]).error, undefined);
+    assert.deepEqual([countCargo(crew(), 'material'), countCargo(crew(), 'grip', 4)], [0, 0]);
+  }
 });
 
 test('the accounts are told whose intro each had, and from when to when their page was heard on the mission', async () => {

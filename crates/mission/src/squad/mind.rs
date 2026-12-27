@@ -4,10 +4,8 @@
 use super::arms::Shot;
 use super::{FRESH, Mate, Order, RISES, Squad, apart};
 use crate::extraction::{CIRCLE, Phase as Exit};
-use crate::foes::navigation::{MARGIN, RADIUS};
+use crate::foes::navigation::RADIUS;
 use crate::json::Writer;
-use crate::land::LEADS;
-use crate::land::Land;
 use crate::land::vertical::Guide;
 use crate::maths::{angle, clamp, hypot, max, min, mix};
 use crate::operation::Operation;
@@ -15,6 +13,10 @@ use crate::parts::{Action, Status};
 use crate::run::Run;
 use crate::tables::Kind;
 use alloc::vec::Vec;
+
+mod steer;
+
+use steer::ROOM;
 
 /// Seconds they go on shooting at whatever they see once a fight has gone quiet.
 pub(super) const ANGRY: f64 = 6.;
@@ -25,16 +27,12 @@ const RUN: f64 = 6.25;
 const WALK: f64 = 3.95;
 const STOOPED: f64 = 1.84;
 pub(crate) const LADEN: f64 = 2.6;
-/// Half the room they need on their way, as whatever else walks these ways does, and what they leave the rest of the
-/// squad, metres.
-const ROOM: f64 = RADIUS + MARGIN;
+/// What they leave the rest of the squad, metres.
 const ELBOW: f64 = 0.95;
 /// How far aside they turn from what stands in their way, a step at a time, radians.
 const TURNS: [f64; 5] = [0., 0.4, 0.8, 1.2, 1.55];
 /// From this far they run to where they are wanted, and in a fight they stand and shoot up to this far from it.
 const RUNS: f64 = 8.;
-/// A place this near one of the squad is got to by the way to that one, metres: further than any of `PLACES`.
-const BESIDE: f64 = 6.5;
 const LEASH: f64 = 13.;
 /// Nearer than this they give ground to an enemy, metres, at a pace most of them can match, and never so far that they
 /// leave where they belong.
@@ -47,11 +45,10 @@ const BADLY: f64 = 32.;
 const HEALS: f64 = 25.;
 const HEALS_AT: f64 = 1.04;
 const PATCHES_IN: f64 = 1.14;
-/// How far a trail's end may be from where they want to be before it is found anew, and the seconds between two.
-const MOVED: f64 = 4.;
-const PLANS: f64 = 1.;
 /// Seconds without getting on that a shut gate is taken to be what stops them after.
 const STOPPED: f64 = 0.3;
+/// How much closer than ever before counts as getting nearer to whoever they are sent to, metres.
+const NEARER: f64 = 0.25;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Mind {
@@ -75,8 +72,15 @@ pub(super) struct Mind {
     /// Seconds they have not got anywhere, and the side they last went round something by.
     stuck: f64,
     side: f64,
+    /// How far they have walked with a hull in their way, metres, and whether they squeeze by it.
+    rounds: f64,
+    squeezes: bool,
     /// Seconds into a Medpatch.
     mending: Option<f64>,
+    /// The nearest they have been to whoever they are sent to, metres: straight there, and by the way they go. And the
+    /// seconds since they got any nearer by either.
+    nearest: [f64; 2],
+    pub(super) balked: f64,
 }
 
 impl Mind {
@@ -97,7 +101,11 @@ impl Mind {
             planned: -99.,
             stuck: 0.,
             side: 1.,
+            rounds: 0.,
+            squeezes: false,
             mending: None,
+            nearest: [f64::INFINITY; 2],
+            balked: 0.,
         }
     }
 
@@ -106,6 +114,24 @@ impl Mind {
         (self.moving, self.steer, self.planned) = (false, [f64::NAN; 2], -99.);
         self.guide = Guide::EMPTY;
         self.trail.clear();
+        (self.nearest, self.balked) = ([f64::INFINITY; 2], 0.);
+    }
+
+    /// How far their trail still goes on from where they are, metres: endless where they follow none.
+    pub(super) fn left(&self, from: [f64; 2]) -> f64 {
+        let rest = self.trail.get(self.leg..).unwrap_or_default();
+        let legs = rest.windows(2).map(|leg| apart(leg[0], leg[1])).sum::<f64>();
+        rest.first().map_or(f64::INFINITY, |&next| apart(from, next) + legs)
+    }
+
+    /// A tick on their way to somebody who is still so far off, straight there and by the way.
+    pub(super) fn nears(&mut self, gaps: [f64; 2]) {
+        self.balked += crate::tick::DT;
+        for (gap, nearest) in gaps.into_iter().zip(&mut self.nearest) {
+            if gap < *nearest - NEARER {
+                (*nearest, self.balked) = (gap, 0.);
+            }
+        }
     }
 
     pub(super) fn write(&self, out: &mut Writer<'_>) {
@@ -121,6 +147,9 @@ impl Mind {
             out.number("steerX", self.steer[0]);
             out.number("steerZ", self.steer[1]);
             out.number("rests", self.rests);
+            out.number("nearest", self.nearest[0]);
+            out.number("nearestWay", self.nearest[1]);
+            out.number("balked", self.balked);
         });
     }
 }
@@ -134,6 +163,8 @@ struct Goal {
     hurry: bool,
     /// They go there whatever comes at them on the way.
     bent: bool,
+    /// How high the floor is there, where a place they hold says it.
+    feet: Option<f64>,
 }
 
 /// Where each belongs by the player, turned from the way the player goes and so far off: one ahead on either side,
@@ -145,13 +176,19 @@ const PLACES: [[(f64, f64); 4]; super::MOST] = [
     [(2.7, 3.8), (-2.7, 3.8), (2.1, 4.6), (-2.1, 4.6)],
 ];
 
-/// The first of their places there is room at, `n` of those who follow.
-pub(super) fn beside(land: &Land, me: [f64; 2], heading: f64, n: usize) -> Option<[f64; 2]> {
+/// The first of their places by whoever stands at `x`, `feet`, `z` that there is room at, `n` of those who follow.
+pub(super) fn beside(run: &Run, [x, feet, z]: [f64; 3], heading: f64, n: usize) -> Option<[f64; 2]> {
+    let land = run.land.as_deref()?;
     let places = PLACES[n.min(super::MOST - 1)].iter().map(|&(turn, out)| {
         let bearing = heading + turn;
-        [me[0] + out * libm::sin(bearing), me[1] - out * libm::cos(bearing)]
+        [x + out * libm::sin(bearing), z - out * libm::cos(bearing)]
     });
-    places.into_iter().find(|&spot| land.free(spot[0], spot[1], 0.4) && land.straight(me, spot, ROOM))
+    let room = |&[east, south]: &[f64; 2]| {
+        land.free(east, south, 0.4)
+            && land.straight([x, z], [east, south], ROOM)
+            && !run.hulled([east, south], land.floor_at(east, south, feet, RADIUS))
+    };
+    places.into_iter().find(room)
 }
 
 impl Mate {
@@ -209,33 +246,38 @@ impl Squad {
         if self.carries(slot) {
             // To the way out once it is called. Until then they stay by the player with whoever they carry.
             return match called {
-                Some(exit) => Goal { pad: None, at: ring(exit, 2.4), slack: 1.2, hurry: true, bent: true },
+                Some(exit) => Goal { pad: None, at: ring(exit, 2.4), slack: 1.2, hurry: true, bent: true, feet: None },
                 None => {
                     let (pad, at) = self.leader(run, at);
-                    Goal { pad: Some(pad), at, slack: 3., hurry: false, bent: true }
+                    Goal { pad: Some(pad), at, slack: 3., hurry: false, bent: true, feet: None }
                 }
             };
         }
         if let Some(place) = self.mates[at].errand.and_then(|slot| self.place(run, slot)) {
-            return Goal { pad: self.mates[at].errand, at: place, slack: 1.1, hurry: true, bent: true };
+            return Goal { pad: self.mates[at].errand, at: place, slack: 1.1, hurry: true, bent: true, feet: None };
         }
         if let Some(exit) = exit.filter(|exit| exit.phase == Exit::Closing) {
             // It goes in fifteen seconds, whatever they were told before.
-            return Goal { pad: None, at: ring(exit, CIRCLE * 0.45), slack: 1.6, hurry: true, bent: true };
+            return Goal { pad: None, at: ring(exit, CIRCLE * 0.45), slack: 1.6, hurry: true, bent: true, feet: None };
         }
         if let Some(at) = door {
-            return Goal { pad: None, at, slack: 0.7, hurry: true, bent: true };
+            return Goal { pad: None, at, slack: 0.7, hurry: true, bent: true, feet: None };
         }
         let (pad, me) = self.leader(run, at);
         let gap = apart(self.mates[at].at(), me);
         match self.mates[at].order {
-            Order::Hold(place) => Goal { pad: Some(slot), at: place, slack: 0.9, hurry: false, bent: true },
-            Order::Regroup if gap > 5. => Goal { pad: Some(pad), at: me, slack: 4., hurry: true, bent: true },
+            Order::Hold([x, feet, z]) => {
+                Goal { pad: Some(slot), at: [x, z], slack: 0.9, hurry: false, bent: true, feet: Some(feet) }
+            }
+            Order::Regroup if gap > 5. => {
+                Goal { pad: Some(pad), at: me, slack: 4., hurry: true, bent: true, feet: None }
+            }
             _ => {
                 self.mates[at].order = Order::Follow;
                 let place = self.place_of(run, at);
                 let heading = self.heading[pad as usize];
-                let spot = run.land.as_deref().and_then(|land| beside(land, me, heading, place));
+                let feet = self.feet(run, pad).unwrap_or_default();
+                let spot = beside(run, [me[0], feet, me[1]], heading, place);
                 // With no room anywhere they keep near, and out of the player's face.
                 let (at, slack) = spot.map_or((me, 4.), |spot| (spot, 1.7));
                 let aside = match run.operation.as_deref() {
@@ -243,7 +285,7 @@ impl Squad {
                     _ => None,
                 };
                 let (at, slack) = aside.map_or((at, slack), |spot| (spot, 1.7));
-                Goal { pad: Some(pad), at, slack, hurry: gap > RUNS, bent: false }
+                Goal { pad: Some(pad), at, slack, hurry: gap > RUNS, bent: false, feet: None }
             }
         }
     }
@@ -254,39 +296,6 @@ impl Squad {
         let goes = move |mate: &&Mate| closes || mate.errand.is_some() || mate.order == Order::Regroup;
         let stands = |mate: &&Mate| mate.up() && !self.played(mate) && mate.mind.stuck > STOPPED;
         self.mates.iter().filter(goes).filter(stands).map(Mate::at)
-    }
-
-    /// The next point on their way to a place: straight there, by the way to whoever stands there, or by a trail.
-    fn steer(&mut self, run: &Run, at: usize, goal: [f64; 2]) -> [f64; 2] {
-        let Some(land) = run.land.as_deref() else { return goal };
-        let from = self.mates[at].at();
-        let gap = apart(from, goal);
-        if gap < 30. && land.straight(from, goal, ROOM) {
-            self.mates[at].mind.trail.clear();
-            return goal;
-        }
-        // Whoever of the squad is there has a way to them worked out already.
-        if gap < LEADS {
-            let near = (0..4).filter(|&slot| slot != self.mates[at].slot);
-            let there = near.filter_map(|slot| Some((slot, self.place(run, slot)?)));
-            let slot = there.filter(|(_, place)| apart(*place, goal) < BESIDE).map(|(slot, _)| slot).next();
-            if let Some(point) = slot.and_then(|slot| land.way_to(slot, from)) {
-                self.mates[at].mind.trail.clear();
-                return point;
-            }
-        }
-        let t = run.t;
-        let mind = &mut self.mates[at].mind;
-        let there = mind.trail.last().is_some_and(|&end| apart(end, goal) < MOVED) && mind.stuck < 1.5;
-        if !there && t - mind.planned > PLANS {
-            (mind.planned, mind.leg, mind.stuck) = (t, 0, 0.);
-            mind.trail = land.trail(from, goal).unwrap_or_default();
-        }
-        let mind = &mut self.mates[at].mind;
-        while mind.trail.get(mind.leg).is_some_and(|&point| apart(from, point) < 1.6) {
-            mind.leg += 1;
-        }
-        mind.trail.get(mind.leg).copied().unwrap_or(goal)
     }
 
     /// Their tick: what they do with their hands, where they go, whom they face, and the round they fire if they do.
@@ -372,7 +381,7 @@ impl Squad {
         let from = [x, feet, z];
         let pad = goal.pad.unwrap_or(u32::MAX);
         let [tx, tz] = if pad == mate.slot { goal.at } else { self.place(run, pad).unwrap_or(goal.at) };
-        let to = [tx, self.feet(run, pad).unwrap_or_else(|| land.height(tx, tz)), tz];
+        let to = [tx, goal.feet.or_else(|| self.feet(run, pad)).unwrap_or_else(|| land.height(tx, tz)), tz];
         let above = feet > land.height(x, z) + crate::land::STEP;
         if !above && !land.upstairs(to) && mate.mind.guide == Guide::EMPTY {
             return false;
@@ -394,7 +403,9 @@ impl Squad {
             && (feet - to[1]).abs() < 0.55
             && land.sees(&run.damage, [x, feet + 1., z], [tx, to[1] + 1., tz]);
         let step = if close { 0. } else { pace * dt };
-        let Some([nx, ny, nz]) = mate.mind.guide.walk(land, from, to, pad, RADIUS, step, run.t) else { return false };
+        let Some(next) = mate.mind.guide.walk(land, from, to, pad, RADIUS, step, run.t) else { return false };
+        let [nx, ny, nz] = self.elbowed(run, at, next, dt);
+        let mate = &mut self.mates[at];
         let walked = apart([x, z], [nx, nz]);
         mate.mind.moving = walked > 0.;
         mate.mind.steer = [nx, nz];
@@ -406,6 +417,33 @@ impl Squad {
         mate.body.y = ny + 1.61 - 0.45 * mate.body.motion.stoop();
         self.face(run, at, target.map(|id| [run.host[id].x, run.host[id].z]), walked / dt, dt);
         true
+    }
+
+    /// The same step with room for the rest of the squad, as far as the floor there leaves it.
+    fn elbowed(&self, run: &Run, at: usize, next: [f64; 3], dt: f64) -> [f64; 3] {
+        let Some(land) = run.land.as_deref() else { return next };
+        let near = |y: f64| (next[1] - y).abs() < 1.;
+        let slot = self.mates[at].slot;
+        let me = (self.down.is_none() && near(run.player.motion.height)).then_some([run.player.x, run.player.z]);
+        let beside = |other: &&Mate| other.slot != slot && other.up() && near(other.body.motion.height);
+        let (mut x, mut z) = (next[0], next[2]);
+        for other in self.mates.iter().filter(beside).map(Mate::at).chain(me) {
+            let far = apart(other, [x, z]);
+            if far < ELBOW {
+                // Two in one place part by their own numbers.
+                let turn = f64::from(slot) * 2.1;
+                let [east, south] = if far > 0.01 {
+                    [(x - other[0]) / far, (z - other[1]) / far]
+                } else {
+                    [libm::sin(turn), libm::cos(turn)]
+                };
+                let push = min(dt * 2.4, ELBOW - far);
+                (x, z) = (x + east * push, z + south * push);
+            }
+        }
+        let floor = land.floor_at(x, z, next[1], RADIUS);
+        let fits = (floor - next[1]).abs() <= crate::land::STEP && land.clear_at(x, z, floor, RADIUS);
+        if fits { [x, floor, z] } else { next }
     }
 
     /// A step on the way, or back from an enemy at arm's length, and the turn that goes with it.
@@ -480,11 +518,16 @@ impl Squad {
                 (x, z) = (x + (x - other[0]) * push, z + (z - other[1]) * push);
             }
         }
+        // Whoever is at a hull's side already, or finds no way round it, gets by it as anybody on foot does.
+        let hulled = |[x, z]: [f64; 2]| run.hulled([x, z], land.floor_at(x, z, feet, RADIUS));
+        let mind = &self.mates[at].mind;
+        let squeezes = mind.squeezes || mind.stuck > 1. || hulled(here);
         let fits = |[x, z]: [f64; 2]| {
             let y = land.floor_at(x, z, feet, RADIUS);
             land.clear_at(x, z, y, RADIUS)
                 && land.joins(here, [x, z])
                 && (feet <= land.height(x, z) + crate::land::STEP || feet - y <= crate::land::STEP)
+                && (squeezes || !hulled([x, z]))
         };
         // Whoever something has closed on walks out of it. Anyone else goes round what is in the way, by the side they
         // last went by for as long as that serves.
@@ -501,6 +544,7 @@ impl Squad {
         }
         let went = apart(here, [x, z]);
         let mate = &mut self.mates[at];
+        mate.mind.rounds = if mate.mind.moving { mate.mind.rounds + went } else { 0. };
         mate.mind.stuck = if mate.mind.moving && went < pace * dt * 0.25 { mate.mind.stuck + dt } else { 0. };
         let speed = went / dt;
         if speed < pace * 0.2 {

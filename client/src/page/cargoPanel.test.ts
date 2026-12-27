@@ -1,11 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { FOUNDRY_MODELS, type Foundry, variantFor } from '../../../shared/armory.ts';
+import type { CargoItem } from '../../../shared/cargo.ts';
+import { addCargo, isPart, itemName, materials, parts, salvage, skins } from '../../../shared/crew/cargo.ts';
+import { boardOf } from '../../../shared/crew/gearDesk.ts';
+import { marketNames } from '../../../shared/crew/market.ts';
 import { gunRecord } from '../../../shared/crew/marketWeapon.ts';
-import { standardRoll } from '../../../shared/crew/recruitRoster.ts';
+import { newRoster, pledge, standardRoll } from '../../../shared/crew/recruitRoster.ts';
+import { storageLimit } from '../../../shared/crew/storage.ts';
+import { itemFacts } from '../platform/itemFacts.ts';
+import { currencies, lootColor } from '../platform/loot.ts';
 import { cargoDialog, cells, inspectCargo } from './cargoPanel.ts';
-import { fieldPanel } from './cargoScreens.ts';
+import { fieldPanel, stores } from './cargoScreens.ts';
+import { cargoStyle } from './cargoStyle.ts';
+import type { Catalog } from './fieldArmory.ts';
+import { fittedArt } from './fittedArt.ts';
 import { pausedAt } from './pausedForTests.ts';
 import { inventory } from './pauseInventory.ts';
+import { workshopPanel } from './workshopPanel.ts';
 
 const gun = { id: 'g1', kind: 'weapon', variant: 6, tier: 1, count: 1, x: 0, y: 0 } as const;
 const weapon = gunRecord({
@@ -21,6 +33,24 @@ const weapon = gunRecord({
 const pack = { width: 5, height: 4, items: [{ ...gun, weapon }] };
 const locker = { key: 'pack', name: 'Kestrel', grid: pack };
 const data = { lockers: [locker], foundry: 'Dorset', materials: 2 } as const;
+const maker = (name: Foundry) => ({ arms: [...FOUNDRY_MODELS[name]], intrinsic: '', rule: '', tech: '' });
+const book: Catalog = {
+  founders: {
+    Crimson: maker('Crimson'),
+    Jovian: maker('Jovian'),
+    Saturnian: maker('Saturnian'),
+    Dorset: maker('Dorset'),
+  },
+  types: [],
+  icons: { Rouge: ['plain'] },
+  fits: { 'Rouge/000': 'bare', 'Rouge/311': 'full' },
+};
+/** What a player reads of some markup. */
+const words = (html: string) =>
+  html
+    .replace(/<svg[^]*?<\/svg>/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ');
 
 test('an equipped weapon and the loose copy share rarity, size, XP, cap and perk readings', () => {
   const first = cells(data, locker, 0);
@@ -36,6 +66,7 @@ test('an equipped weapon and the loose copy share rarity, size, XP, cap and perk
   const locked = inspectCargo(data, locker, { ...gun, locked: true });
   assert.match(locked, /Unlock/);
   assert.match(locked, /data-do="dismantle" disabled/);
+  assert.match(locked, /Locks prevent spending, dropping and dismantling\./);
   assert.match(cargoDialog(true), /cgClose/);
 });
 
@@ -48,6 +79,7 @@ test('only a deployed Starfarer sees the field grid, with the actual source, gra
     index: 0,
     label: 'Desk <a>',
     source: { width: 3, height: 2, items: [] },
+    ...{ frags: 0, medkit: [] },
   };
   const run = pausedAt('operation', { cargo, pledge: 'Dorset', context: 'deployment', shared: true });
   const panel = fieldPanel(cargo, run);
@@ -66,8 +98,11 @@ test('inspection identifies the next perk, currency risk and where to retrieve d
   assert.match(cells(data, locker, 0), /aria-valuetext="14 cells free"/);
   const source = { ...locker, key: 'source' };
   const field = { lockers: [source, locker] };
-  assert.match(inspectCargo(field, source, item, true), /for 4 Materials\? Collect them here and extract/);
-  assert.match(inspectCargo(field, locker, item, true), /Extract with them/);
+  assert.match(inspectCargo(field, source, item, true), /for 4 Materials\? Collect them here and extract to keep them/);
+  assert.match(inspectCargo(field, locker, item, true), /Extract with them to keep them/);
+  const patch = { kind: 'medkit', tier: 0, id: 'med', x: 0, y: 0, count: 1 } as const;
+  assert.match(inspectCargo(field, source, patch, true), /for 1 Material\? Collect it here and extract to keep it\./);
+  assert.match(inspectCargo(field, locker, patch, true), /for 1 Material\? Extract with it to keep it\./);
   assert.match(inspectCargo(field, locker, { ...item, locked: true }), /Unlock to return/);
   assert.match(inspectCargo(field, source, { kind: 'medkit', tier: 2, id: 'med', x: 0, y: 0, count: 2 }), /Healing/);
   const grip = { kind: 'grip', tier: 2, id: 'field-l0', x: 0, y: 0, count: 1 } as const;
@@ -76,4 +111,149 @@ test('inspection identifies the next perk, currency risk and where to retrieve d
     /Rare · 1 × 1[\s\S]*Grip[\s\S]*−20% recoil[\s\S]*Extract with this stack/,
   );
   assert.doesNotMatch(inspectCargo(field, source, grip), /data-do="dismantle"/);
+});
+
+test("the pause's pack shows every row: its cells are sized by the room it has, not by the screen", () => {
+  assert.match(cargoStyle, /#pause \.cgMini\{container-type:size;/);
+  assert.match(cargoStyle, /\.cgMini \.cgGrid\{--cell:min\(100cqh\/var\(--rows\),100cqw\/var\(--cols\)\)/);
+});
+
+test('a gun has its cadence, rank, fittings and finish, and the picture the rack and the market draw of it', () => {
+  const issue = { ...standardRoll(), f: 'Crimson', history: [], type: variantFor(4, 'burst'), archetype: 'burst' };
+  const slot = (id: string, more: object) => {
+    const weapon = gunRecord({ ...issue, id, ...more })!;
+    return { id, kind: 'weapon', variant: issue.type, tier: weapon.tier, count: 1, x: 0, y: 0, weapon } as const;
+  };
+  const plain = slot('g2', {});
+  const best = slot('g3', {
+    level: 20,
+    plus: 7,
+    skin: 'solar',
+    attachments: {
+      sight: { item: 'scope', tier: 4 },
+      under: { item: 'grip', tier: 3 },
+      mag: { item: 'extended', tier: 4 },
+    },
+  });
+  const show = (item: typeof plain) => {
+    const bay = { key: 'vessel', name: 'Vessel', grid: { width: 10, height: 12, items: [item] } };
+    const panel = { lockers: [bay], foundry: 'Crimson', materials: 0, book } as const;
+    const art = fittedArt(book, 'Crimson', item.variant, item.weapon);
+    const tile = cells(panel, bay, 0);
+    const card = inspectCargo(panel, bay, item);
+    assert.ok(tile.includes(art) && card.includes(art), 'both draw the fitted picture in its finish');
+    return { art, tile, card: words(card), asked: words(inspectCargo(panel, bay, item, true)) };
+  };
+  const [bare, full] = [show(plain), show(best)];
+  assert.match(bare.card, /Rouge Crimson · Burst /);
+  assert.match(bare.card, /Level 1 \/ 20 0 \/ 1000 XP/);
+  assert.doesNotMatch(bare.card, /\+|finish/);
+  assert.match(bare.asked, /\? This is permanent\./);
+  assert.match(full.asked, /\? Its finish is lost\. Its parts go back to storage\. This is permanent\./);
+  assert.match(full.card, /Rouge Crimson · Burst /);
+  assert.match(full.card, /Isotope Long Range · Legendary Grip · Isotope Extended Mag · Solar finish/);
+  assert.match(full.card, /Level 20 \/ 20 \+7 Max level/);
+  assert.match(full.tile, /title="Common Rouge, 5 by 2, quantity 1, Burst, level 20 \+7"/);
+  assert.notEqual(bare.art, full.art);
+  assert.match(cargoStyle, /:is\(#cgCard,#pause \.cgMini\) \.mkGun\{/, 'the picture has its size in both hosts');
+});
+
+test('only what has a grade is given one, and the rest has the colour the workshop gives it', () => {
+  const now = 1_780_000_000_000;
+  const crew = pledge(newRoster('Kestrel'), 'Crimson', Math.floor(now / 86400000), now, {
+    seed: 73,
+    points: 17,
+    kills: 2,
+  });
+  const goods = [...materials, ...skins, ...salvage, ...parts];
+  for (const [n, kind] of goods.entries()) addCargo(crew, kind, isPart(kind) ? n % 5 : 0, 2);
+  const board = boardOf(crew);
+  const who = crew.soldiers[0]!.id;
+  const bench = workshopPanel(board, book, { gun: crew.guns[0]!.id, pack: who });
+  const panel = stores(board, who, book);
+  const hold = cells(panel, panel.lockers[0]!, 0);
+  for (const kind of goods) {
+    const name = itemName(kind).replace(/s?$/, 's?');
+    const tone = new RegExp(`aria-label="${name}(?: · \\w+)? ×2"[^>]*--tier:([^"]+)"`).exec(bench)?.[1];
+    const [, label, grade] =
+      new RegExp(`aria-label="Inspect ((?:\\w+ )?${name}), [^>]*--grade:([^;]+);`).exec(hold) ?? [];
+    assert.ok(tone, kind);
+    assert.equal(grade, tone, `${kind} has the workshop's colour`);
+    assert.match(label!, new RegExp(isPart(kind) ? `^(Common|Uncommon|Rare|Legendary|Isotope) ${name}$` : `^${name}$`));
+  }
+  const pick = (kind: CargoItem['kind'], tier = 0) => {
+    const item = { id: 'field-1', kind, tier, count: 1, x: 0, y: 0 } as const;
+    return inspectCargo({ lockers: [locker] }, locker, item);
+  };
+  for (const kind of ['anomalous', 'solar', 'repairTool', ...currencies] as const)
+    assert.doesNotMatch(words(pick(kind)), /Common/, kind);
+  for (const kind of currencies) assert.ok(pick(kind).includes(lootColor({ kind, tier: 0 })), kind);
+  assert.match(pick('medkit', 2), /Rare · 2 × 1/);
+  assert.match(pick('frag'), /Common · 1 × 1/);
+});
+
+test('the Materials ready for an upgrade are those not locked, and one spare too many is one item', () => {
+  const now = 1_780_000_000_000;
+  const crew = pledge(newRoster('Kestrel'), 'Crimson', Math.floor(now / 86400000), now, {
+    ...{ seed: 73, points: 17, kills: 2 },
+  });
+  const who = crew.soldiers[0]!.id;
+  addCargo(crew, 'material', 0, 9, true);
+  assert.equal(stores(boardOf(crew), who, book).materials, 0);
+  addCargo(crew, 'material', 0, 5);
+  const board = boardOf(crew);
+  assert.equal(stores(board, who, book).materials, 5);
+  const told = (over: number) => {
+    const items = Array.from({ length: storageLimit + over }, () => gun);
+    const storage = { vessel: { ...pack, items }, [who]: { ...pack, items: [] } };
+    return stores({ ...board, storage }, who, book).notice;
+  };
+  assert.deepEqual([0, 1, 2].map(told), [
+    undefined,
+    'Dismantle 1 spare item before deploying.',
+    'Dismantle 2 spare items before deploying.',
+  ]);
+});
+
+test('one of a thing is singular, a button is three words at most, and no text names a shop that is not there', () => {
+  const one = (kind: CargoItem['kind'], tier = 0, count = 1) =>
+    ({ id: 'field-1', kind, tier, count, x: 0, y: 0, ...(kind === 'weapon' && { variant: 4 }) }) as const;
+  const source = { ...locker, key: 'source' };
+  const field = { lockers: [source, locker], foundry: 'Dorset' } as const;
+  const read = (item: ReturnType<typeof one>) => words(inspectCargo(field, locker, item));
+  assert.match(read(one('frag')), / Put back Breaks down to 1 Material Dismantle Lock $/);
+  assert.match(read(one('medkit', 0, 3)), / Put back Rotate Breaks down to 3 Materials Dismantle Lock $/);
+  assert.match(read(one('weapon', 2)), / Breaks down to 6 Materials and 1 High Grade Material Dismantle Lock $/);
+  assert.match(
+    read(one('weapon', 4)),
+    / Breaks down to 10 Materials, 3 High Grade Materials and 1 Anomalous Material Dismantle Lock $/,
+  );
+  assert.match(read(one('material')), /Material Standard upgrades/);
+  assert.doesNotMatch(read(one('material', 0, 2)), /Breaks down/);
+  const kinds = ['weapon', 'medkit', 'frag', 'repairTool', ...currencies, ...materials, ...skins, ...salvage, ...parts];
+  for (const kind of kinds as CargoItem['kind'][])
+    for (const tier of [0, 4])
+      for (const from of [source, locker])
+        for (const confirm of [false, true])
+          for (const locked of [false, true]) {
+            const card = inspectCargo(field, from, { ...one(kind, tier), locked }, confirm);
+            const labels = [...card.matchAll(/<button[^>]*data-do[^>]*>(.*?)<\/button>/g)].map((hit) => hit[1]!);
+            assert.ok(labels.length, kind);
+            for (const label of labels) assert.ok(label.split(' ').length <= 3, label);
+            assert.doesNotMatch(card, /Tailor|undefined/, kind);
+          }
+  // A second tap where Dismantle was has to land on the button that keeps the item.
+  const [asked, question] = [false, true].map((confirm) => inspectCargo(field, locker, one('weapon'), confirm));
+  const fromEnd = (card: string, key: string) =>
+    [...card.matchAll(/data-do="(\w+)"/g)].reverse().findIndex((hit) => hit[1] === key);
+  assert.equal(fromEnd(asked!, 'dismantle'), fromEnd(question!, 'cancel'));
+  for (const kind of currencies)
+    assert.ok(inspectCargo(field, locker, one(kind)).includes(itemFacts(kind)!.summary), kind);
+  for (const shop of [marketNames.convenience, marketNames.black])
+    assert.match(itemFacts('shards')!.summary, new RegExp(shop));
+});
+
+test("a finger that lands on an item scrolls the storage, and the pause's small pack is touched like any button", () => {
+  assert.match(cargoStyle, /#cgCard \.cgSlot\{touch-action:pan-y\}/);
+  assert.doesNotMatch(cargoStyle, /touch-action:none/);
 });

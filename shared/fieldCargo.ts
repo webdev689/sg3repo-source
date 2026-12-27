@@ -3,15 +3,14 @@
 import {
   breaksDown,
   type CargoGrid,
-  type CargoItem,
   type CargoOrder,
   cargoOrder,
+  isStock,
   isSupplyKind,
   moveCargo,
   roomToBreak,
   type SupplyKind,
 } from './cargo.ts';
-import { type ItemKey, validStack } from './crew/cargo.ts';
 import { type Parcel, stacked } from './crew/fieldCargo.ts';
 
 export interface FieldCargo {
@@ -22,6 +21,10 @@ export interface FieldCargo {
   readonly source?: CargoGrid;
   readonly index?: number;
 }
+
+/** Whether `a` is the same soldier's pack as `b`, over the same storage, with no order between them. */
+export const samePack = (a: FieldCargo, b: FieldCargo | null | undefined): boolean =>
+  a.revision === b?.revision && a.opened === b.opened && a.pad === b.pad && a.index === b.index;
 
 export const CLOSE_CARGO = 1;
 
@@ -84,5 +87,3 @@ export function recoveredStock(items: CargoGrid['items']) {
   }
   return { ...stock, goods: stacked(goods) };
 }
-const isStock = (item: CargoItem): item is CargoItem & { kind: ItemKey } =>
-  validStack(item.kind, item.tier, item.count);

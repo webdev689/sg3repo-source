@@ -120,7 +120,7 @@ impl Vehicle {
     }
 
     /// How high its hull is over a point of its own plan, tilt and all.
-    fn sill(&self, point: [f64; 2]) -> f64 {
+    pub(crate) fn sill(&self, point: [f64; 2]) -> f64 {
         let [across, ahead] = self.local(point[0], point[1]);
         self.y + ahead * libm::sin(self.motion.pitch) + across * libm::sin(self.motion.roll)
     }
@@ -135,12 +135,18 @@ pub(crate) struct Ground<'a> {
 
 impl<'a> Ground<'a> {
     pub fn about(run: &'a Run, car: &Vehicle) -> Self {
+        // The deck of a bridge between the two keeps them apart.
+        let decked = |other: &Vehicle| {
+            let [low, high] = if other.y < car.y { [other, car] } else { [car, other] };
+            run.floor_from(low.x, low.z, high.y) > low.y + ROOF
+        };
         let near = |other: &&Vehicle| {
             // Even at the top of a boost a walker cannot cross another hull and settle inside it.
             let reach = if car.frame == Frame::Mastiff || other.frame == Frame::Mastiff { 5. } else { 4. };
             other.id != car.id
                 && hypot(&[other.x - car.x, other.z - car.z]) < ROUND + 4.
                 && (other.y - car.y).abs() < reach
+                && !decked(other)
         };
         Self {
             run,

@@ -27,6 +27,11 @@ code:
   - tools/stargrim/derive_ordnance.py
   - tools/stargrim/ordnance_drawing.py
   - tools/stargrim/ordnance_soldier.py
+  - client/src/platform/ordnanceEmblems.ts
+  - client/src/platform/ordnanceGear.ts
+  - client/src/platform/ordnanceMotors.ts
+  - client/src/platform/ordnancePlate.ts
+  - client/src/platform/ordnanceStrikes.ts
 ---
 # Ordnance
 

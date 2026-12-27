@@ -69,7 +69,7 @@ impl Part {
     pub(super) fn stair_normal(self, y: f64, z: f64) -> [f64; 3] {
         let slope = self.pitch();
         let face = if y >= self.rise(z) - THICKNESS * 0.5 { 1. } else { -1. };
-        let up = face / libm::sqrt(1. + slope * slope);
+        let up = face / roots::sqrt(1. + slope * slope);
         let [cos, sin] = self.axis;
         [-slope * sin * up, up, -slope * cos * up]
     }

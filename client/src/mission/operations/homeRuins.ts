@@ -7,8 +7,10 @@ import { char, colony, type Colony } from './colony.ts';
 import { razed } from './comingDown.ts';
 import { tone } from './ecology.ts';
 import { hash } from './facades.ts';
+import { lookOf, massed } from './homes.ts';
 import { heap, lotRuin, TORN } from './ruin.ts';
 import { frame, insetKit, lamp, rust, type Raw } from './siteKit.ts';
+import { beside } from './townCover.ts';
 import type { Lot } from './townPlan.ts';
 import { townFloors } from './storeys.ts';
 
@@ -37,14 +39,8 @@ const dark = (raw: Raw): Raw => {
   };
 };
 
-/** Draws `lot` at `stage`, 1 or 2, in the town's frame `c`, and through `after`, as while it sinks. */
-export function lotDown(
-  c: Colony,
-  lot: Lot,
-  stage: Stage,
-  paint: (c: Colony, lot: Lot, torn: boolean, inside: boolean, furnish: boolean) => void,
-  after: (raw: Raw) => Raw = (raw) => raw,
-): void {
+/** A frame for `lot` at `stage`, 1 or 2, in the town's `c`: what is over its broken walls is gone, and it is dark. */
+export function razedKit(c: Colony, lot: Lot, stage: Stage, after: (raw: Raw) => Raw = (raw) => raw): Colony {
   const { seed, kind } = lot,
     box = bulk(kind),
     [w, d] = box;
@@ -66,11 +62,32 @@ export function lotDown(
           const over = out > lean * bank[0] + bank[2] / 2 || Math.abs(z - bank[1]) > bank[3] / 2;
           return over ? STEP : 0.62 + ragged(x, z, 0.5);
         };
-  const own = colony(
-    insetKit(c, lot.x, lot.z, lot.spin, seed, 0, (raw) => dark(razed(high)(after(raw)))),
+  /** What the rules had in the way beside it, which they lift with the walls. */
+  const aside = beside(lot);
+  const left = (x: number, z: number) =>
+    aside.some(([u, v, wide, deep]) => Math.abs(x - u) < wide / 2 + 0.1 && Math.abs(z - v) < deep / 2 + 0.1)
+      ? 0
+      : high(x, z);
+  return colony(
+    insetKit(c, lot.x, lot.z, lot.spin, seed, 0, (raw) => dark(razed(left)(after(raw)))),
     c.terrain,
   );
-  paint(own, lot, true, true, stage === 1);
+}
+
+/** Draws `lot` at `stage`, 1 or 2, in the town's frame `c`, and through `after`, as while it sinks. */
+export function lotDown(
+  c: Colony,
+  lot: Lot,
+  stage: Stage,
+  paint: (c: Colony, lot: Lot, stage: Stage) => void,
+  after: (raw: Raw) => Raw = (raw) => raw,
+): void {
+  const { seed, kind } = lot,
+    box = bulk(kind),
+    [w, d] = box;
+  const { stump, bank } = lotRuin(seed, box);
+  const crown = stage === 1 ? tornHeight(lot) : 0;
+  paint(razedKit(c, lot, stage, after), lot, stage);
 
   const at = colony(insetKit(c, lot.x, lot.z, lot.spin, seed, 0, after), c.terrain);
   const wall = tone(c.wallTint, 0x3a3634, 0.45),
@@ -157,12 +174,10 @@ export function lotDownFar(c: Colony, lot: Lot, stage: Stage): void {
   const { kind, seed } = lot,
     box = bulk(kind),
     [w, d] = box,
-    wall = tone(c.wallTint, 0x2c2927, 0.6);
+    wall = tone(c.wallTint, 0x2c2927, 0.6),
+    look = lookOf(c, lot);
   if (light.has(kind)) return c.box(0, 0.35, 0, w * 0.7, 0.7, d * 0.6, wall);
-  if (stage === 1) {
-    const h = tornHeight(lot);
-    return c.box(0, h / 2, 0, w, h, d, wall);
-  }
+  if (stage === 1 && look) return massed(c, kind, look, tornHeight(lot));
   const { stump, bank } = lotRuin(seed, box);
   for (const [x, z, sw, sd, high] of [stump, bank]) c.box(x, high / 2, z, sw, high, sd, wall);
 }

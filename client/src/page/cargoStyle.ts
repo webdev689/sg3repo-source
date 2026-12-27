@@ -42,17 +42,18 @@ export const cargoStyle = `
 :is(#cgCard,#pause .cgMini) .cgGrid{position:relative;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));width:min(100%,calc(var(--cols)*var(--cell)));aspect-ratio:var(--cols)/var(--rows);
  background:linear-gradient(to right,#324658 1px,transparent 1px) 0 0/calc(100% / var(--cols)) 100%,linear-gradient(#324658 1px,transparent 1px) 0 0/100% calc(100% / var(--rows)),#060e17;box-shadow:inset -1px -1px #344858}
 :is(#cgCard,#pause .cgMini) button.cgSlot{position:relative;min-width:0;min-height:0;height:auto;width:auto;margin:2px;border:1px solid color-mix(in srgb,var(--grade) 56%,#102233);
- background:linear-gradient(145deg,color-mix(in srgb,var(--grade) 14%,#112338),#101b29);padding:0;touch-action:none;user-select:none;overflow:hidden;cursor:grab;display:block;box-shadow:var(--raised);border-radius:0;clip-path:none}
+ background:linear-gradient(145deg,color-mix(in srgb,var(--grade) 14%,#112338),#101b29);padding:0;user-select:none;overflow:hidden;cursor:grab;display:block;box-shadow:var(--raised);border-radius:0;clip-path:none}
 #cgCard .cgSlot[data-ready]:before{content:'▲';font:.8em var(--small);position:absolute;top:.28em;left:.44em;background:#0a141b;color:var(--gold);z-index:3}
-#cgCard .cgSlot[data-drag]{opacity:.5;cursor:grabbing}
-#cgCard [data-fixed] .cgSlot{cursor:pointer}
+#cgCard .cgSlot{touch-action:pan-y}
+#cgCard button.cgSlot[data-drag]{opacity:.5;cursor:grabbing}
+#cgCard [data-fixed] button.cgSlot{cursor:pointer}
 :is(#cgCard,#pause .cgMini) .cgSlot:is(:focus-visible,[aria-pressed=true]){outline:2px solid var(--gold);outline-offset:-2px;filter:brightness(1.24)}
 :is(#cgCard,#pause .cgMini) .cgSlot :is(span,b){position:absolute;z-index:3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--grade);bottom:0;left:0;line-height:1.1;font:.83em var(--small);background:#050a10da;padding:0 .3em;letter-spacing:.02em}
-:is(#cgCard,#pause .cgMini) .cgSlot b{right:0;left:auto}
+:is(#cgCard,#pause .cgMini) .cgSlot b{right:0;left:auto;padding:0 1px;letter-spacing:0}
 #cgCard .cgSlot b::before{content:'×'}
 :is(#cgCard,#pause .cgMini) .cgArt{position:absolute;inset:5%;display:grid;place-items:center}
 :is(#cgCard,#pause .cgMini) .cgArt[data-turn]{transform:rotate(90deg);inset:25% -40%}
-:is(#cgCard,#pause .cgMini) .cgGun{display:block;width:100%;height:100%;background-size:contain;background-position:center;background-repeat:no-repeat}
+:is(#cgCard,#pause .cgMini) .mkGun{display:block;width:100%;height:100%;image-rendering:pixelated;background:no-repeat center/contain}
 :is(#cgCard,#pause .cgMini) .cgArt svg,#cgCard .cgPhoto svg{width:100%;height:100%;max-height:100%;max-width:100%;margin:0}
 :is(#cgCard,#pause .cgMini) .cgLock{position:absolute;z-index:3;right:3px;top:6px;width:.75em;height:.6em;background:#ffce79;box-shadow:0 0 0 1px #101923}
 :is(#cgCard,#pause .cgMini) .cgLock:after{position:absolute;content:'';bottom:100%;left:12%;width:76%;height:80%;border:2px solid #ffce79;border-bottom:none;border-radius:1em 1em 0 0;box-sizing:border-box}
@@ -81,12 +82,14 @@ export const cargoStyle = `
 #cgCard .cgActions button:disabled{opacity:.5}
 #cgCard .cgActions [data-do=transfer]{border-color:#70beb9;background:#1a4245;color:#b7fff3}
 #cgCard .cgActions :is([data-do=dismantle],[data-do=confirm]){color:#ffc2a0;border-color:#805951}
-#cgCard .cgActions :is(p,[data-do=dismantle]){grid-column:1/-1}
+#cgCard .cgActions :is(p,:nth-child(odd):has(+p)){grid-column:1/-1}
+#cgCard .cgActions p{margin:0}
 #cgCard .cgActions button:enabled:is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:-2px}
-#pause .cgMini{--cell:min(4.3dvh,4vw);flex:1;overflow:auto;min-height:5.7em}
+#pause .pPack:has(.cgMini) .pGear{flex:1.1}
+#pause .cgMini{container-type:size;flex:1;min-height:5.7em}
 #pause .cgMini .cgCapacity,#pause .cgMini .cgRail,#pause .cgMini .cgSlot :is(span,b){display:none}
-#pause .cgMini .cgGrid{margin:auto}
-#pause .cgMini .cgSlot{margin:1px;cursor:pointer}
+#pause .cgMini .cgGrid{--cell:min(100cqh/var(--rows),100cqw/var(--cols));margin:auto}
+#pause .cgMini button.cgSlot{margin:1px;cursor:pointer}
 #pause .cgMini .cgArt{inset:1%}
 @media (max-height:550px),(max-width:900px){
  #cgCard{width:98vw;height:96dvh;--cell:min(4.25vw,7dvh)}
@@ -102,6 +105,8 @@ export const cargoStyle = `
  #cgCard .cgActions{gap:.35em}
  #cgCard .cgPack{gap:.5em}
  #cgCard .cgPack .cgGrid{width:min(100%,calc(var(--cols)*min(4.6vw,8dvh)))}
+ #cgCard .cgBody .cgSlot b{font-size:.79em}
+ #cgCard .cgBody .cgSlot b::before{content:none}
 }
 @media (orientation:portrait) and (max-width:900px) {
  #cgCard{height:97dvh;font-size:clamp(11px,3.05vw,17px);--cell:5.3vw}
@@ -121,8 +126,6 @@ export const cargoStyle = `
  #cgCard .cgReading .cgStats .sfReading b{font-size:.95em}
  #cgCard .cgActions button,#cgCard #cgClose{min-height:40px}
  #cgCard .cgActions{grid-template-columns:1fr 1fr}
- #cgCard .cgSlot b{font-size:.79em;padding:0 1px;letter-spacing:0}
- #cgCard .cgBody[data-wide] .cgSlot b::before{content:none}
 }
 @media(max-height:430px) and (orientation:landscape){
  #cgCard .cgActions button,#cgCard #cgClose{min-height:30px}

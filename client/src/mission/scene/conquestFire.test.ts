@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import type { StrikeWork, OrbitalRound } from '../../rules/ordnance.ts';
 import type { VehicleState } from '../../rules/vehicles.ts';
 import { BOMB, OPENS, PIECE } from '../ordnance/clock.ts';
+import { vesselOver } from '../ordnance/sky.ts';
 import type { FieldG, Point } from '../render/g.ts';
 import { wisp } from '../field/paint.ts';
 import { barrelWake, battleView, hullWake } from './conquestEffects.ts';
@@ -144,6 +145,27 @@ test('a three-round salvo moves the warning on while the previous impact remains
   assert.ok(Math.abs(a.rods[0]![1][0] - mark.x - mark.radius) < 1e-6);
   assert.ok(a.glows.some(([x, y, z]) => x === 1 && y > 2 && z === -42));
   assert.equal(mission({ ...work, age: start + 2.25, rounds: [], landed: rounds }, true).rods.length, 0);
+});
+
+test('a round comes down from the squad’s own vessel only when an ally called it', () => {
+  const foot = [0, 0, -60] as const;
+  const { at } = vesselOver([0, 1.8, 0]);
+  for (const [slot, ink] of [
+    [PIECE.barrage, '#ffae55'],
+    [PIECE.railcannon, '#94efff'],
+  ] as const) {
+    const age = OPENS[slot]! - 0.04;
+    const rounds = [{ x: 0, z: -60, salvo: 0, gun: 1, at: OPENS[slot]!, foot }];
+    for (const [army, side] of [
+      ['ours', 1],
+      ['theirs', -1],
+    ] as const) {
+      const trail = mission({ ...order, army, slot, age, rounds }).glows.filter((glow) => glow[4] === ink);
+      assert.equal(trail.length, 6);
+      const [x, , z] = trail.at(-1)!;
+      assert.equal(Math.sign((x - foot[0]) * at[0] + (z - foot[2]) * at[2]), side, `piece ${slot} of ${army}`);
+    }
+  }
 });
 
 const driver = {

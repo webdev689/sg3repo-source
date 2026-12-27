@@ -59,6 +59,7 @@ const usable = () =>
     landedNear(run) ||
     run.tail ||
     missionOf(run)?.use ||
+    run.front?.use ||
     run.squad?.aid ||
     replaySite(run)
   );

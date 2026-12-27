@@ -136,6 +136,26 @@ test('low guard follows the stride, jump and landing without pushing the hand of
   }
 });
 
+test('a hand of steel holds the blade in its own drawing, and every skin in the bare one', () => {
+  // One drawing of each, a single texel a row in an ink of its own, and a soldier of no poses.
+  const drawing = (ink: number) => Buffer.concat(Array<Buffer>(108).fill(Buffer.from([0, 0, 1, 0, ink])));
+  const [bare, steel] = [drawing(1), drawing(2)];
+  const table = {
+    ...{ first: { lean: [[0, 0, 0, 0]] }, third: { hipPaint: {} }, cells: 0 },
+    ...{ starts: [0, bare.length], soldierStart: 2 * bare.length },
+  };
+  const [size, head] = [Buffer.alloc(4), Buffer.from(JSON.stringify(table))];
+  size.writeUInt32LE(head.length);
+  const file = new Uint8Array(Buffer.concat([size, head, bare, steel, Buffer.alloc(2 + 4 * 128 * 56)]));
+  const atlas = bladeAtlas(file.buffer);
+  const inks = Array.from({ length: 7 }, (_, hand) => {
+    const pixels = new Uint32Array(192 * 108);
+    atlas.front(pixels, 0, hand, new Uint32Array([0, 11, 22]));
+    return pixels[0];
+  });
+  assert.deepEqual(inks, [11, 11, 11, 11, 11, 11, 22]);
+});
+
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage) {
   const bytes = inflateSync(readFileSync(join(stage, ART['mission/arms/blade'][0])));

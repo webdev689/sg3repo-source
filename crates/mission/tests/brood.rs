@@ -97,7 +97,7 @@ impl Vault {
         let (dx, dz) = (x - me.x, me.z - z);
         let dist = libm::hypot(dx, dz);
         me.yaw = libm::atan2(dx, dz) + libm::asin(off / dist);
-        me.pitch = libm::atan2(height - me.y, libm::sqrt(dist * dist - off * off));
+        me.pitch = libm::atan2(height - me.y, roots::sqrt(dist * dist - off * off));
     }
 
     /// `part(j)`: the Bulwark's organ `j`, where its sprite shows it each tick, until it breaks.

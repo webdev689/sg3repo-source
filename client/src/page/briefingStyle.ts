@@ -197,14 +197,14 @@ ${rarityStyle}
 #briefing .brPad[data-chosen] h4:before{content:'';display:inline-block;width:.65em;height:.65em;margin:.05em .6em .05em .12em;background:var(--gold);transform:rotate(45deg)}
 #briefing .brEmpty b{font:1.25em/1 var(--title);text-transform:uppercase;letter-spacing:.03em}
 #briefing .brPad:not(.brYou) .brKit{grid-template-columns:minmax(0,1fr)}
-#briefing .brSquad aside{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1.1fr) minmax(0,1.25fr);gap:.8em}
+#briefing .brSquad aside{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1.1fr) minmax(0,1.2fr);gap:.8em}
 #briefing .brSquad aside dl{display:grid;gap:.3em;margin-top:.5em}
 #briefing .brSquad aside dl div{flex-direction:row;align-items:baseline;justify-content:space-between;gap:.8em;padding:.1em 0;border:0;border-bottom:1px solid #2c4051}
 #briefing .brSquad aside dd{overflow:hidden;text-overflow:ellipsis;font-size:1.05em}
-#briefing .brAboard p{margin-top:.5em}
+#briefing :is(.brAboard,#brPlan) p{margin-top:.5em}
 #briefing .brAboard .brRisk{font-size:.96em;color:var(--gold);line-height:1.2}
 #briefing .brCrew{display:flex;gap:.45em;margin-top:.5em;padding:3px;overflow-x:auto;overscroll-behavior-x:contain}
-#briefing .brMate{flex:1 0 4.55em;max-width:8.5em;flex-direction:column;gap:0;padding:.2em;min-height:0;background:var(--plate)}
+#briefing .brMate{flex:1 1 4.55em;min-width:4em;max-width:8.5em;flex-direction:column;gap:0;padding:.2em;min-height:0;background:var(--plate)}
 #briefing .brMate canvas{width:100%;height:4em;object-fit:contain;image-rendering:pixelated}
 #briefing .brMate span{width:100%;text-align:center}
 #briefing .brMate :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -254,6 +254,7 @@ ${rarityStyle}
  #briefing .brWho h2{font-size:1.7em}
  #briefing .brKit{min-height:3.85em}
  #briefing .brKit>div{padding:.28em .56em}
+ #briefing .brKit .brArm{padding-inline:max(.56em,10px)}
  #briefing .brGun{height:2.75em}
  #briefing .brArm b{font-size:1.29em}
  #briefing .brSquad aside dl{display:flex;flex-wrap:wrap;gap:.55em 1.2em}

@@ -127,6 +127,8 @@ and `MISSION_CREDITS` in `loot/roll.rs`.
   (`foes/throng.rs`). One Flicker fires at a soldier at a time.
 - **On a mission in open country** they hold camps, walk in patrols and can call for more ([[Operations]]). A nest there
   is a foe that never moves: it stops bodies, takes rounds, frags and strikes, and hatches more while its camp hunts.
+- **A Bulwark on a mission** guards an extra nest, on Hard or above ([[Operations]]). It notices a soldier or a crewed
+  vehicle in sight within 36 m, locks the opening's attacks from within 24 m, and goes back to its nest.
 - Hits inside one charge stun a Flicker: 3 for a Minor, 5 for a Major, 12 for a Miniboss.
 - The Miniboss Flicker stands a quarter taller. Under 35% of its health it aims in three quarters of the time and shifts
   more often.

@@ -26,7 +26,7 @@ export function flightCargo(who: readonly Flown[], seed: number, level: number) 
       throw Error('Invalid field pack.');
     return { width, height, items: pack?.items.map(fitted) ?? [] };
   });
-  // Draw distinct frames for each commander. Last Stand changes who carries the gun, never the roll.
+  // Draw distinct variants for each commander. Last Stand changes who carries the gun, never the roll.
   const places = findsAt(level);
   const perSeat = places.weapon;
   const weapons = who

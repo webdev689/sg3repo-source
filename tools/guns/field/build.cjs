@@ -237,11 +237,13 @@ async function model(id) {
 async function build() {
   fs.mkdirSync(cache, { recursive: true });
   const models = {};
-  // Ordnance has a separate actor bank. Only sample the twenty personal weapons here.
-  for (const id of Object.values(FOUNDERS).flat()) {
-    if (maker(id) === 'Ordnance') continue;
-    const [name, data] = await model(id);
-    models[name] = data;
+  for (const [foundry, ids] of Object.entries(FOUNDERS)) {
+    // The soldiers' bank has no ordnance weapon: a soldier who carries one is drawn by its own rig.
+    if (foundry === 'Ordnance') continue;
+    for (const id of ids) {
+      const [name, data] = await model(id);
+      models[name] = data;
+    }
   }
   fs.writeFileSync(path.join(dest, 'models.json'), JSON.stringify(models));
 }

@@ -14,6 +14,7 @@ import { provinces } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 import { insetKit, siteKit } from './siteKit.ts';
 import { capture } from './meshForTests.ts';
+import { beside } from './townCover.ts';
 import { size, type Lot, type LotKind } from './townPlan.ts';
 
 const region = generateRegion(provinces[5], 7242, 'Fallen city');
@@ -227,7 +228,7 @@ test('a breach keeps every surviving source at its original index, including beh
     const lot: Lot = { kind, seed: 123, x: 0, z: 0, spin: 0, broken: false };
     const whole = townFloors(lot, bulk(kind)),
       torn = townFloors(lot, bulk(kind), true);
-    checkStages(kind, lotOf(lot)!.pieces, floorSolids(whole), floorSolids(torn));
+    checkStages(kind, lotOf(lot)!.pieces, [...floorSolids(whole), ...beside(lot)], floorSolids(torn));
     assert.equal(torn.length, 1);
     assert.equal(torn[0]!.slab.length, 0);
   }

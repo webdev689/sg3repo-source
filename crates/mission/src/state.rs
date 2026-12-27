@@ -363,7 +363,7 @@ impl Run {
         me.motion.write(self.support.calls.rank(BOOST), out);
         out.close("}");
         self.write_soldier(out);
-        self.write_well(out);
+        self.wells.write(out);
         out.open("host", "[");
         for foe in &self.host {
             enemy(out, foe, self.sunk(foe), self.t);

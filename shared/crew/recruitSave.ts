@@ -241,8 +241,8 @@ export function savedMarket(crew: unknown, commander: string) {
   }
 }
 
-/** A full armory can otherwise exhaust the accounts' 256 Ki-character limit with repeat transfers. Leave
- * headroom for debriefs. Preserve every distinct assignment, newest first, and all other history verbatim. */
+/** Repeat transfers would in time make the file larger than the accounts keep (`server/accounts/crews.ts`). Long before
+ *  that, preserve every distinct assignment, newest first, and all other history verbatim. */
 function encoded(crew: Roster) {
   const raw = JSON.stringify(crew);
   if (raw.length <= 192 * 1024) return raw;

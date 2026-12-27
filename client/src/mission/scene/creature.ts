@@ -54,7 +54,7 @@ export function creature(
   // Use the trimmed deck clearance only after emergence. The highest
   // warning rod is 0.117 m above the floor. Walls still depth-test normally.
   const grounded =
-    k === 'bulwark' && act !== 'awaken' && (field ? y >= grade(x, z) - groundDig(x, z, y) - 0.05 : y >= 0);
+    k === 'bulwark' && act !== 'awaken' && (field ? y >= grade(x, z, y) - groundDig(x, z, y) - 0.05 : y >= 0);
   if (grounded) bulwarkPads(Hostiles.contactsAt(act, t, mask), a, x, y, z, h);
   // Keep the authored contact pads and pools. Only the body can interrupt
   // the key light, including during a fall or a leap out of a vent.

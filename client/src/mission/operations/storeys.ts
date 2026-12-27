@@ -18,6 +18,9 @@ export interface Floor {
   readonly open: boolean;
 }
 
+/** How thick a floor is. */
+export const PLATE = 0.24;
+
 export const lostFloors = (form: Building['form']) =>
   form === 'tower' || form === 'slab' ? 2 : form === 'office' ? 1 : 0;
 
@@ -72,7 +75,7 @@ interface Well {
 /** Four rectangles meet at the edges of the flight, leaving both full-width landings intact. */
 function plate({ w, d, z }: Size, y: number, well?: Well, torn = false): Solid[] {
   const slab = (x: number, v: number, wide: number, deep: number): Solid =>
-    Object.assign([x, v, wide, deep, y - 0.24, y] as Solid, { ceiling: true });
+    Object.assign([x, v, wide, deep, y - PLATE, y] as Solid, { ceiling: true });
   // Torn roofs lose the street corner, keeping a contiguous rear and stair-side canopy.
   if (torn) return [slab(-w / 4, z, w / 2, d), slab(w / 4, z - d / 4, w / 2, d / 2)];
   if (!well) return [slab(0, z, w, d)];
@@ -110,7 +113,7 @@ function levels(
       w,
       d,
       z,
-      height: next - 0.24 - base,
+      height: next - PLATE - base,
       fittings: i || open ? furnish(size, lobby.seed, lobby.use, i, open, form) : lobby.fittings,
     };
     const { walls, windows } = envelope(room, i, open, torn);

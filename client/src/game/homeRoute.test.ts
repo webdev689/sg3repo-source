@@ -67,6 +67,9 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     togglePause() {
       pauses++;
     },
+    choose() {
+      shell.route = '';
+    },
     release() {},
     takeLock() {
       locks++;
@@ -609,6 +612,32 @@ test('an overlaid menu cancels movement, use and leave as well as boarding', asy
   assert.equal(frame.use, false);
   assert.equal(frame.departure, undefined);
   assert.equal(scene.home.transferAge, -1);
+});
+
+test('a walking key still down as a menu over the court closes walks on at once, and no action key does', async () => {
+  const press = (name: string, down = true, repeat = false) => ({
+    ...{ kind: 'key' as const, code: `Key${name}`, key: name.toLowerCase(), down, repeat },
+  });
+  for (const [what, under, after, z] of [
+    ['held all the while', [], [], 1],
+    ['let go under it', [press('W', false)], [], 0],
+    ['let go, and pressed under it, where the page keeps the press', [press('W', false)], [press('W', true, true)], 1],
+  ] as const) {
+    const scene = fixture('orbit'),
+      { home, shell } = scene;
+    scene.ready();
+    await Promise.resolve();
+    scene.advance(1.5);
+    scene.advance(4);
+    scene.free(true);
+    home.step(shell, 0.02, [press('W'), press('E')]);
+    shell.route = 'paused';
+    home.step(shell, 0.02, under);
+    home.step(shell, 0.02, [], [{ kind: 'resume' }]);
+    home.step(shell, 0.02, after);
+    const { z: walks, use } = scene.draw();
+    assert.deepEqual([walks, use], [z, false], what);
+  }
 });
 
 test('behind a menu the court is painted again only as its layers are resized, with no time or input in it', async () => {

@@ -73,6 +73,9 @@ export function salvage({ kind, count, tier }: Pick<CargoItem, 'kind' | 'count' 
   return [isSupplyKind(kind) ? count : 0, 0, 0];
 }
 export const breaksDown = (item: CargoItem) => salvage(item).some(Boolean);
+/** Whether the workshop uses it. */
+export const isStock = (item: CargoItem): item is CargoItem & { kind: ItemKey } =>
+  validStack(item.kind, item.tier, item.count);
 /** Whether the field can break it down in `grid`: each material takes a cell, first of those the item itself covers. */
 export function roomToBreak(grid: CargoGrid, item: CargoItem) {
   const { width, height } = footprint(item);

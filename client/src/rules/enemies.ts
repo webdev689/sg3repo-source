@@ -20,15 +20,14 @@ export interface Volley {
   readonly finish: number;
 }
 
-/** The gravity well Red Planet opened, by the run's clock. */
+/** The gravity well Red Planet opened, by the run's clock. It lies on the floor at `y`. */
 export interface Well {
   readonly x: number;
+  readonly y: number;
   readonly z: number;
   readonly born: number;
   readonly until: number;
   readonly radius: number;
-  /** Opened by a Vortex, which is drawn from its own burst (`scene/vortex.ts`). */
-  readonly vortex?: true;
 }
 
 /** How strong an enemy is, weakest first (`crates/mission/src/rank.rs`). */

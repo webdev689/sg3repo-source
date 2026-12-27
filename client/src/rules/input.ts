@@ -61,8 +61,9 @@ export type MissionAct =
   | { readonly history: { readonly origin: number; readonly path: number } }
   | { readonly editLook: { readonly origin: number; readonly path: number } }
   | { readonly retry: boolean }
-  /** The squadmate the player goes on as in Last Stand, by their pad. */
+  /** An order for the pack or what is open beside it, in one word (`fieldCargo.ts`). */
   | { readonly cargo: number }
+  /** The squadmate the player goes on as in Last Stand, by their pad. */
   | { readonly take: number }
   | { readonly options: MissionOptions }
   | { readonly title: boolean };

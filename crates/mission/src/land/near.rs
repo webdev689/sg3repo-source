@@ -5,16 +5,17 @@ use super::Land;
 use super::spread::spread;
 use super::way::STEPS;
 use crate::foes::navigation::RADIUS;
+use crate::maths::hypot;
 use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-/// How far about the place it leads from, metres.
-pub(crate) const REACH: f64 = 40.;
+/// How far about the place it leads from, metres: enough for the way out of one house and into another down the street.
+pub(crate) const REACH: f64 = 60.;
 /// How far it may move before the way is worked out again, metres.
 const MOVED: f64 = 1.5;
-/// How many samples ahead it steers for, so that whoever follows it rounds a corner rather than turning at each.
-const AHEAD: usize = 3;
+/// How far whoever is upstairs moves before the stairs to them are looked for again, metres.
+const STIRS: f64 = 0.5;
 /// A sample no one gets there from.
 const NONE: u32 = u32::MAX;
 
@@ -29,6 +30,14 @@ pub(crate) struct Near {
     wide: usize,
     /// How far each of them is from the place, tenths of a sample.
     cost: Vec<u32>,
+}
+
+/// Where the ways to a soldier upstairs end, as they and the ground were when it was looked for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Foot {
+    at: [f64; 3],
+    broken: usize,
+    foot: [f64; 2],
 }
 
 impl Land {
@@ -54,18 +63,36 @@ impl Land {
         found
     }
 
-    /// Keeps up the way to the soldier with this pad, who is at `at`. True where it had to be worked out again.
-    pub(crate) fn chart(&mut self, pad: u32, at: [f64; 2]) -> bool {
-        let old = self.nears.get(pad as usize);
+    /// Keeps up the way to the soldier with this pad, whose feet are at `at`. True where it had to be worked out again.
+    pub(crate) fn chart(&mut self, pad: u32, at: [f64; 3]) -> bool {
+        if pad as usize >= self.nears.len() {
+            return false;
+        }
+        let at = self.foot(pad as usize, at);
         let fresh = |near: &Near| near.broken == self.field.broken() && near.moved(at) <= MOVED;
-        if old.is_none_or(|near| near.as_deref().is_some_and(fresh)) {
+        if self.nears[pad as usize].as_deref().is_some_and(fresh) {
             return false;
         }
         self.nears[pad as usize] = Some(Arc::new(Near::to(self, at)));
         true
     }
 
-    /// An unshared approach to a building. Stop as soon as the patrol's own sample is settled.
+    /// Where the way to a soldier ends on the ground: under them, or at the foot of the stairs to where they are.
+    /// Which stairs those are is a long look, and is asked again only once they have moved.
+    fn foot(&mut self, pad: usize, at: [f64; 3]) -> [f64; 2] {
+        let [x, _, z] = at;
+        if !self.upstairs(at) {
+            return [x, z];
+        }
+        let broken = self.field.broken();
+        let still =
+            |old: &Foot| old.broken == broken && hypot(&[old.at[0] - x, old.at[1] - at[1], old.at[2] - z]) <= STIRS;
+        let foot = self.feet[pad].filter(still).unwrap_or_else(|| Foot { at, broken, foot: self.entrance(at) });
+        self.feet[pad] = Some(foot);
+        foot.foot
+    }
+
+    /// An unshared approach to a building, for one patrol.
     pub(super) fn patrol_corner(&self, [x, z]: [f64; 2], to: [f64; 2]) -> Option<[f64; 2]> {
         if *self.way == super::way::Way::default() {
             return None;
@@ -137,30 +164,26 @@ impl Near {
 
     /// How far the place has moved since, metres.
     fn moved(&self, [x, z]: [f64; 2]) -> f64 {
-        crate::maths::hypot(&[x - self.at[0], z - self.at[1]])
+        hypot(&[x - self.at[0], z - self.at[1]])
     }
 
-    /// Where to head from here: the furthest of the next few samples that a body can walk straight to. Nothing where
-    /// it does not lead from here, or is there already.
+    /// Where to head from here. Nothing where it does not lead from here, or is there already.
     fn ahead(&self, land: &Land, x: f64, z: f64) -> Option<[f64; 2]> {
         let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot]);
-        let walks = |at: usize| land.straight([x, z], land.place(at), RADIUS);
-        let mut at = land.nearest(x, z);
-        if cost(at) == NONE || !walks(at) {
-            // Squeezed up to something solid: on to the best sample beside that it does not stand between.
-            return self.beside(land, at, walks).map(|at| land.place(at));
-        }
-        let mut best = None;
-        for _ in 0..AHEAD {
+        let on = |at: usize| {
             let taken = STEPS.iter().enumerate().filter(|&(step, _)| land.way.leads(at, step));
             let next = taken.filter_map(|(_, &(dx, dz, _))| land.step_from(at, dx, dz)).min_by_key(|&next| cost(next));
-            let Some(next) = next.filter(|&next| cost(next) < cost(at)) else { break };
-            // Round a corner no straight walk clears, by the sample before it.
-            if !walks(next) {
-                return Some(land.place(best.unwrap_or(at)));
-            }
-            (at, best) = (next, Some(next));
+            next.filter(|&next| cost(next) < cost(at))
+        };
+        let to = land.steer([x, z], cost, on)?;
+        let ([east, south], last) = (land.place(to), |from| land.straight(from, self.at, RADIUS));
+        if cost(to) > 0 {
+            return Some([east, south]);
         }
-        best.map(|at| land.place(at))
+        // The end of the way is straight, and by that sample where a corner hides the place from here.
+        if last([x, z]) {
+            return (self.moved([x, z]) > land.step).then_some(self.at);
+        }
+        (hypot(&[east - x, south - z]) > land.step || last([east, south])).then_some([east, south])
     }
 }

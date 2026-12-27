@@ -6,8 +6,14 @@ code:
   - client/src/game/homeRoute.ts
   - client/src/game/vesselHud.ts
   - client/src/gpu/marketStalls.ts
+  - client/src/gpu/raumDraw.ts#courtLights
   - shared/crew/marketDesk.ts
   - shared/crew/marketStock.ts
+  - client/src/gpu/marketFixtures.ts
+  - client/src/gpu/marketPlan.ts
+  - client/src/gpu/marketRoofs.ts
+  - client/src/gpu/marketService.ts
+  - client/src/gpu/pawnWorks.ts
 ---
 # Sol Court Market Walk
 
@@ -107,6 +113,10 @@ along either side of the benches. Look for a public pump on the Jovian side and 
 The plants sway together as a gust rolls along a row, and reduced motion holds them. Hanging ones stay on their rails,
 fallen leaves lie flat on the pavement, and none changes brightness as the view turns (`gpu/raumCards.ts`).
 
+At most sixteen lamps light the court at a time, the nearest in view (`gpu/raumDraw.ts`). One behind the eye gives its
+place to one ahead, unless the walker stands well inside its light, and the furthest of them fade, so none comes on or
+goes off at once in front of the walker.
+
 Three walk-in shops replace the kiosks. `gpu/courtArcades.ts` removes the old footprints,
 retains the service piers and moves the lights with the overhead cables. `gpu/marketPlan.ts` anchors
 the sellers, thresholds and collision boxes to the same coordinates. Each shop is 6.61 m deep with a
@@ -123,8 +133,9 @@ Check the current offers at the staffed desk. `gpu/marketStalls.ts` still draws 
   daily outfit and glyph samples. Three nozzles mist the rooftop planters.
 - Pawn has a copper gable and a balance sign. Sorted salvage and a reclamation press flank the scales
   and stacks of ingots at the back. The north wing shares Pawn’s roof. Its salvage press
-  (`gpu/pawnWorks.ts`) cycles behind a guardrail. It has no seller, directory pin or trade action.
-  Noa keeps the original vendor-3 record. The old vendor-2 record is removed when the city loads.
+  (`gpu/pawnWorks.ts`) cycles behind a guardrail along the street and the passage. It has no seller,
+  directory pin or trade action. Noa keeps the original vendor-3 record. The old vendor-2 record is removed
+  when the city loads.
 
 Walk from Arrivals and the service lane into each shop. Check the seller's prompt at the counter and from
 both sides of the aisle. The door posts, cabinets and worktop should stop movement. Check that the central
@@ -209,8 +220,8 @@ control at the original position. The sale never changes the active loadout or t
 
 `shared/crew/market.ts` binds the seller to the shop. `shared/crew/marketStock.ts` supplies the scene, the page
 and the local order check. Daily stock and trade limits reset at midnight UTC. A change updates the
-greeting, closes any stale confirmation and refreshes the shelf. The starter uniform, starter glyph,
-duplicate Envoy slot and support weapon stay out of the daily selection.
+greeting, closes any stale confirmation and refreshes the shelf, once no card is open over it. The starter
+uniform, starter glyph, duplicate Envoy slot and support weapon stay out of the daily selection.
 
 Only Market, Black Market and Pawn accept orders. Old pledge-counter orders must fail without debiting
 a crew. Purchased guns retain their serials and progress.
@@ -253,15 +264,16 @@ holds what a counter may be asked; the page sends it, and the accounts do it at 
 commander whom the city's room says is there. `page/crewBook.ts` is where the counters and the Commander ID read the
 crew, from this browser for a commander who plays alone and from the accounts online. Each answer of the accounts has
 their time with it, by which the page tells the day of the stock and the applicants, and who is back on duty, however
-far off the device's own clock is.
+far off the device's own clock is. A desk does one order at a time. What came of it, or why it was refused, is read in
+whatever the player has open by then. That stays open, and the desk behind it is drawn anew once it closes.
 
 ## Recruit at a faction counter
 
 Approach any of the four envoys and use the city interact control. The camera stays in the hall. Tap the
 dialogue for the next line. Select a portrait with the pointer or arrow keys, then select it again or use
 View ID (I on keyboard, X on gamepad). Escape or B closes the current card or confirmation before it exits
-the conversation. The keys are the desk's while it is open, wherever the last click fell. The hall returns to
-the same position and facing.
+the conversation. LB and RB scroll an open card. The keys are the desk's while it is open, wherever the last
+click fell. The hall returns to the same position and facing.
 
 [[Foundry Pledges Belong to Commander Creation]]. Sol Court reads the existing assignment.
 All four lists can be inspected. The assigned envoy welcomes the commander and handles recruiting.

@@ -320,3 +320,200 @@ fn a_soldier_standing_on_a_counter_is_still_reached_by_the_stairs() {
         assert_eq!(land.entrance(target), place(target));
     }
 }
+
+/// A house with a floor of twelve by sixteen metres over the street, its stairs in the middle and these on it.
+fn storey(on: &[(Point, Point)]) -> Land {
+    floor(on, false)
+}
+
+/// The same, or as much fixed scenery, which is no building.
+fn floor(on: &[(Point, Point)], fixed: bool) -> Land {
+    let (flight, slab) = if fixed { (5, 0) } else { (7, 3) };
+    let mut solids = vec![(flight, [0., 0., 0.], [2.4, 3.2, 5.6], 0.)];
+    let floor = [
+        ([-1.28, 0., 0.], [0.16, 3.2, 5.6]),
+        ([1.28, 0., 0.], [0.16, 3.2, 5.6]),
+        ([2., 3., -5.4], [12., 0.2, 5.2]),
+        ([2., 3., 5.4], [12., 0.2, 5.2]),
+        ([4.68, 3., 0.], [6.64, 0.2, 5.6]),
+        ([-2.68, 3., 0.], [2.64, 0.2, 5.6]),
+    ];
+    solids.extend(floor.iter().chain(on).map(|&(at, size)| (slab, at, size, 0.)));
+    let ground = Ground {
+        west: -20,
+        north: -20,
+        side: 41,
+        height: &|_, _| 0.,
+        flags: &|_, _| 0,
+        sides: &[(0., 19.), (90., 19.), (180., 19.), (270., 19.)],
+        solids: &solids,
+    };
+    let stages = vec![7; solids.len()];
+    let house: ground::Building<'_> = (0, &stages, [12, 1, 0]);
+    let map = if fixed { ground::bytes(&ground) } else { ground::built(&ground, &[house]) };
+    let mut land = Land::read(&map).expect("a floor over the street");
+    land.lead(0., 12., 1.);
+    land
+}
+
+/// Walls round a room at one end of that floor, past which no landing and no aisle of its stairs sees.
+const ROOM: [(Point, Point); 2] = [([4., 3.2, -1.5], [0.16, 2.6, 13.]), ([6.7, 3.2, -1.], [2.6, 2.6, 0.16])];
+
+#[test]
+fn an_upper_floor_s_own_walls_are_gone_round() {
+    let wings = [([13., 3., 0.], [10., 0.2, 16.]), ([-11., 3., 0.], [14., 0.2, 16.])];
+    let walls = [([10., 3.2, -1.5], [0.16, 2.6, 13.]), ([-10., 3.2, 1.5], [0.16, 2.6, 13.])];
+    let house = (storey(&ROOM), [3., 3.2, -6.], [7., 3.2, -6.]);
+    let wide = (storey(&[wings, walls].concat()), [17., 3.2, -6.], [-17., 3.2, 6.]);
+    for (land, hall, room) in [house, wide] {
+        for (from, to) in [(hall, room), (room, hall)] {
+            let (mut guide, mut at) = (Guide::EMPTY, from);
+            for tick in 0..60 * 30 {
+                let next = guide.walk(&land, at, to, 0, RADIUS, 3. * DT, f64::from(tick) * DT).expect("upstairs");
+                assert!((next[1] - at[1]).abs() < 0.25 && land.clear_at(next[0], next[2], next[1], RADIUS));
+                at = next;
+            }
+            assert!(gap(place(at), place(to)) < 0.1 && at[1] == 3.2, "stopped at {at:?} on the way to {to:?}");
+        }
+    }
+}
+
+#[test]
+fn a_floor_s_stairs_are_known_where_nothing_there_sees_them() {
+    let foot = [0., 3.55];
+    for fixed in [false, true] {
+        // One more platform as high, two metres past the floor's edge.
+        let land = floor(&[ROOM[0], ROOM[1], ([12., 3., 0.], [4., 0.2, 4.])], fixed);
+        for at in [[7., 3.2, -6.], [7., 3.2, 0.], [8.1, 3.2, -6.]] {
+            assert!(gap(land.entrance(at), foot) < 0.01 && land.by_stairs(at) && land.storey(at) == 3.2, "{at:?}");
+        }
+        assert_eq!(land.by_stairs([12., 3.2, 0.]), !fixed);
+        let (mut guide, mut at) = (Guide::EMPTY, [0., 0., 5.]);
+        for tick in 0..60 * 20 {
+            let to = [7., 3.2, -6.];
+            at = guide.walk(&land, at, to, 0, RADIUS, 3. * DT, f64::from(tick) * DT).expect("a way up");
+        }
+        assert!(gap(place(at), [7., -6.]) < 0.1 && at[1] == 3.2, "fixed {fixed}: stopped at {at:?}");
+    }
+}
+
+#[test]
+fn a_pack_and_a_squad_leave_each_other_room_upstairs() {
+    let mut run = deployed(&mut country(5), &orders(7, 1, true));
+    run.stand_on(storey(&[]));
+    run.host.clear();
+    let kit = Loadout::new(Gun::Jovian, 0, 0).expect("kit");
+    (run.player.x, run.player.z, run.player.motion.height, run.player.y) = (0., 6., 0., 1.61);
+    run.muster(&Kits { mates: vec![kit; 3], ..Kits::default() });
+    (run.player.x, run.player.z, run.player.motion.height, run.player.y) = (5., -5., 3.2, 4.81);
+    let apart = |some: &[Point]| {
+        let pairs = some.iter().enumerate().flat_map(|(n, a)| some[..n].iter().map(|b| gap(place(*a), place(*b))));
+        pairs.fold(f64::INFINITY, crate::maths::min)
+    };
+    for _ in 0..60 * 20 {
+        run.t += DT;
+        run.chart();
+        run.tick_squad(false, DT);
+    }
+    let bodies = (1..4).filter_map(|slot| run.body(slot));
+    let squad: Vec<Point> = bodies.map(|body| [body.x, body.motion.height, body.z]).collect();
+    assert!(squad.iter().all(|at| at[1] > 3.1) && apart(&squad) > 0.6, "the squad at {squad:?}");
+    run.squad = None;
+    for n in 0..6 {
+        let foe = run.spawn(Kind::Husk, 0., 5. + f64::from(n), 0.);
+        run.host[foe].cool = 1e9;
+    }
+    for _ in 0..60 * 30 {
+        run.t += DT;
+        run.chart();
+        run.pursue(DT);
+    }
+    let pack: Vec<Point> = run.host.iter().map(|foe| [foe.x, foe.lift, foe.z]).collect();
+    assert!(pack.iter().all(|at| at[1] > 3.1) && apart(&pack) > 0.6, "the pack at {pack:?}");
+}
+
+#[test]
+fn a_creature_in_a_house_comes_out_by_its_door() {
+    // The house's floor lies a hand over the ground. Its door is on the far side from the soldier.
+    let walls = [
+        (3, [0., 0., -0.25], [9., 0.12, 8.5], 0.),
+        (0, [0., 0., -4.5], [9.2, 3., 0.2], 0.),
+        (0, [-4.5, 0., -0.25], [0.2, 3., 8.5], 0.),
+        (0, [4.5, 0., -0.25], [0.2, 3., 8.5], 0.),
+        (0, [-2.85, 0., 4.], [3.3, 3., 0.2], 0.),
+        (0, [2.85, 0., 4.], [3.3, 3., 0.2], 0.),
+    ];
+    for kind in [Kind::Husk, Kind::Skitter] {
+        let ground = Ground {
+            west: -20,
+            north: -20,
+            side: 41,
+            height: &|_, _| 0.,
+            flags: &|_, _| 0,
+            sides: &[(0., 19.), (90., 19.), (180., 19.), (270., 19.)],
+            solids: &walls,
+        };
+        let mut land = Land::read(&ground::bytes(&ground)).expect("a house");
+        land.lead(0., 12., 1.);
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+        run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
+        run.stand_on(land);
+        (run.player.x, run.player.z, run.player.motion.height, run.player.y) = (0.5, -8., 0., 1.61);
+        let index = run.spawn(kind, 0.4, -3.9, 0.);
+        run.host[index].lift = 0.12;
+        let there = (0..60 * 40).any(|_| {
+            run.t += DT;
+            run.chart();
+            run.pursue(DT);
+            gap([run.host[index].x, run.host[index].z], [run.player.x, run.player.z]) < 1.5
+        });
+        assert!(there, "{kind:?} stays at {:?}", [run.host[index].x, run.host[index].z]);
+    }
+}
+
+#[test]
+fn whoever_finds_no_way_upstairs_looks_for_one_only_as_often_as_anybody_plans() {
+    // A room with no door.
+    let walls = [([5.4, 3.2, -4.4], [3.2, 2.6, 0.16]), ([3.9, 3.2, -6.1], [0.16, 2.6, 3.5])];
+    let more = [([6.9, 3.2, -6.1], [0.16, 2.6, 3.5]), ([5.4, 3.2, -7.8], [3.2, 2.6, 0.16])];
+    let land = storey(&[walls, more].concat());
+    let (hall, room) = ([3., 3.2, -6.], [5.4, 3.2, -6.]);
+    let mut guide = Guide::EMPTY;
+    assert_eq!(guide.walk(&land, hall, room, 0, RADIUS, 0.05, 1.), Some(hall));
+    let stands = guide;
+    assert_eq!(guide.walk(&land, hall, room, 0, RADIUS, 0.05, 1. + DT), Some(hall));
+    assert_eq!(guide, stands);
+    assert_eq!(guide.walk(&land, hall, room, 0, RADIUS, 0.05, 1.99), Some(hall));
+    assert_eq!(guide, stands);
+    guide.walk(&land, hall, room, 0, RADIUS, 0.05, 2.01);
+    assert_ne!(guide, stands);
+    // Nor does whoever is up on something no stairs lead to look for them on every tick.
+    let crate_top = [-8., 1.4, 4.];
+    let mut guide = Guide::EMPTY;
+    assert_eq!(guide.walk(&land, crate_top, hall, 0, RADIUS, 0.05, 1.), None);
+    let none = guide;
+    assert_ne!(none, Guide::EMPTY);
+    assert_eq!(guide.walk(&land, crate_top, hall, 0, RADIUS, 0.05, 1. + DT), None);
+    assert_eq!(guide, none);
+    assert_eq!(guide.walk(&land, crate_top, hall, 0, RADIUS, 0.05, 1.31), None);
+    assert_ne!(guide, none);
+    // On the floor again, they are led at once.
+    assert!(guide.walk(&land, hall, [3., 3.2, 6.], 0, RADIUS, 0.05, 1.32).is_some_and(|at| at != hall));
+}
+
+#[test]
+fn the_stairs_to_a_soldier_are_looked_for_again_once_they_have_moved_or_the_house_has_broken() {
+    let mut land = tower(0.);
+    let at = |x: f64| [x, 6.4, -3.6];
+    assert!(land.chart(0, at(2.3)));
+    let found = land.feet[0];
+    assert!(found.is_some());
+    assert!(!land.chart(0, at(2.6)));
+    assert_eq!(land.feet[0], found);
+    assert!(!land.chart(0, at(2.9)));
+    let moved = land.feet[0];
+    assert_ne!(moved, found);
+    assert_eq!(land.field.batter([0., 4.8, 0.], Blow::of(20, 3., 4.), 1.).len(), 1);
+    assert!(land.chart(0, at(2.9)));
+    assert_ne!(land.feet[0], moved);
+}

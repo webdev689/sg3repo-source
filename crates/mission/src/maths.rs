@@ -92,6 +92,11 @@ pub fn hypot(values: &[f64]) -> f64 {
     roots::sqrt(sum) * largest
 }
 
+/// Puts the nearest first of things known by their numbers, and of two as far the lower number.
+pub(crate) fn nearest_first(all: &mut [(f64, usize)]) {
+    all.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+}
+
 /// `Math.round` as V8 computes it: up to the next whole number unless that is more than a half away.
 #[must_use]
 pub fn round(x: f64) -> f64 {

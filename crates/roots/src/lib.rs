@@ -14,6 +14,7 @@ mod tests {
     use super::sqrt;
 
     #[test]
+    #[expect(clippy::disallowed_methods, reason = "the software's root is what it is held against")]
     fn it_is_the_software_root_to_the_bit() {
         let mut bits = 0x9e37_79b9_7f4a_7c15_u64;
         for _ in 0..1_000_000 {

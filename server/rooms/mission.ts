@@ -37,7 +37,7 @@ import { accountReply, type MissionOrders } from './missionOrders.ts';
 import { countFor, type Gone, type Paid, payOf, type Result } from './missionPay.ts';
 import type { AtPads, Seat, Whose } from './missionSeats.ts';
 import { equipmentOf, leave, NOBODY, ownsSeat, rosterOf, seatsOf, turns, votersOf } from './missionSeats.ts';
-import { arrivedOf, framesBytes, goersOf, groundBytes, heardOf, rallyBytes } from './missionWords.ts';
+import { arrivedOf, framesBytes, goersOf, goneOf, groundBytes, heardOf, rallyBytes } from './missionWords.ts';
 
 /** The rules' own rate, and every other tick the pages are told what was taken. */
 const TICK_HZ = 60;
@@ -178,8 +178,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     refused: Rally['refused'] = null,
     told: Told | null = null;
 
-  /** Those at the pads, whoever leads first and the rest as they came. */
   const onPad = (say: Say) => say.at === 'pads' && !say.down;
+  /** Those at the pads, whoever leads first and the rest as they came. */
   function atPads(): Commander[] {
     const all = [...there.values()].filter(({ say }) => onPad(say)),
       first = all.find(({ account }) => account === leader());
@@ -274,7 +274,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     count = null;
   }
 
-  /** Everyone goes down: the ground is made, which holds the room for a second, and the mission opened on it. */
+  /** Everyone goes down: the ground is made, which can hold the room for seconds, and the mission opened on it. */
   function launch() {
     calm();
     const all = atPads(),
@@ -297,7 +297,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       ...{ start, ground: made, door, recent: [], clock: 0, told: 0 },
       seats: seatsOf(all, began),
       ...{ last: all.map(() => 0), heard: all.map(() => began), left: new Set() },
-      team: team.map(({ seat, id, held, soldier: { name, call } }) => ({ seat, id, held, name, call })),
+      team: goneOf(all, team),
       pledges: all.flatMap(({ pledge }) => pledge ?? []),
       ...{ begun: false, waited: 0, deserted: 0, over: 0 },
     };

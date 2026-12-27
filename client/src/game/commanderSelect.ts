@@ -237,8 +237,9 @@ export class CommanderSelect {
     this.figure();
   }
 
-  /** Has the page shown the chosen commander as they are dressed. */
+  /** Has the page shown the chosen commander as they are dressed, and ready the deck's music where they go there. */
   private figure(): void {
+    if (this.cleared) this.out.score({ kind: 'fx', voice: 'deck.next', pan: 0 });
     const said = this.kept && this.said(this.chosen);
     const { profile } = this.shell;
     if (!said || !profile) return;

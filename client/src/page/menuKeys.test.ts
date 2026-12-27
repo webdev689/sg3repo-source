@@ -5,8 +5,10 @@ import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { freshPrefs } from './menuText.ts';
 import { PadReader } from './input.ts';
-import { menuPad, PadEdges, type Panel, pauseTabs, recordKeys } from './menuKeys.ts';
+import { cardPad, menuPad, PadEdges, type Panel, pauseTabs, recordKeys } from './menuKeys.ts';
 import { recordMove, showsCrew, stopFrom, tabFrom } from './menuKeys.ts';
+import { cargoDesk } from './cargoDesk.ts';
+import { openPage } from './deskPageForTests.ts';
 
 test('Up and Down wrap round the stops and, from none, reach the end they point to; Left and Right reach the first', () => {
   assert.equal(stopFrom(2, 1, 3, false), 0);
@@ -492,4 +494,41 @@ test('Right reaches both film controls at maximum rank and Left returns to the s
   modal = false;
   move('ArrowLeft', 'opPlayback');
   move('ArrowLeft', 'op-lobber');
+});
+
+test('on a card over the pause menu B answers its question first, LB and RB scroll it, and what opens is reached', () => {
+  const page = openPage();
+  page.body.innerHTML = '<button id="opener"></button><dialog id="sfCard"><button></button></dialog>';
+  const items = [{ id: 'a', kind: 'frag', count: 2, tier: 0, x: 0, y: 0 }] as const;
+  const pack = { key: 'pack', name: 'Small pack', grid: { width: 5, height: 4, items } };
+  const storage = cargoDesk(page.body as unknown as HTMLElement, { lockers: [pack] }, () => undefined);
+  const tapOn = (card: string, button: number) =>
+    cardPad(page.find(card) as unknown as HTMLDialogElement, (asked) => asked === button);
+  storage.open(page.find('#opener') as unknown as HTMLButtonElement);
+  const [open, back, start, left, right, below] = [0, 1, 9, 4, 5, 13];
+  for (const answer of [back, start]) {
+    page.find('[data-do=dismantle]').click();
+    tapOn('#cgCard', answer);
+    assert.ok(page.find('#cgCard').open, 'the question alone is answered');
+    assert.ok(page.activeElement.matches('[data-do=dismantle]'));
+  }
+  const reading = page.find('.cgReading');
+  tapOn('#cgCard', right);
+  assert.ok(reading.scrollTop > 0);
+  tapOn('#cgCard', left);
+  assert.equal(reading.scrollTop, 0);
+  // A weapon's perks are read there, each closed until it is pressed.
+  reading.insertAdjacentHTML('beforeend', '<details><summary>Deadeye</summary></details>');
+  const perk = page.find('summary');
+  for (let i = 0; i < 9 && page.activeElement !== perk; i++) tapOn('#cgCard', below);
+  assert.ok(page.activeElement === perk);
+  tapOn('#cgCard', open);
+  assert.ok(page.find('details').open);
+  tapOn('#cgCard', back);
+  assert.equal(page.find('#cgCard').open, false);
+  page.find('#sfCard').showModal();
+  tapOn('#sfCard', right);
+  assert.ok(page.find('#sfCard').scrollTop > 0);
+  tapOn('#sfCard', back);
+  assert.equal(page.find('#sfCard').open, false);
 });

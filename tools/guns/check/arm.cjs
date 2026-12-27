@@ -34,8 +34,10 @@ inspect(dir, process.argv[3], async () => {
 
         if (!hand) throw new Error('No arm on ' + W.model() + ' picture ' + n);
         const shows = (i) => hand.z[i] > 0 && (!body.z[i] || hand.z[i] < body.z[i]);
+        // A walk lifts a reload's picture by two rows, and a kick the ready one by more.
+        const shown = c ? 110 : rows;
         let side = 0;
-        for (let y = 0; y < rows; y++) side += shows(y * w) + shows(y * w + w - 1);
+        for (let y = 0; y < shown; y++) side += shows(y * w) + shows(y * w + w - 1);
         if (side) say.push('runs into the side, ' + side + ' pixels');
         for (let i = 0; i < N; i++)
           if (hand.z[i] > 0 && !done[i]) {

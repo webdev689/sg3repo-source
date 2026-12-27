@@ -66,6 +66,8 @@ export const workshopStyle = `
 #envoy #wk .wkGrid button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:-1px}
 #envoy #wk .wkGrid button>*{pointer-events:none}
 #envoy #wk .wkGrid b{position:absolute;bottom:0;right:0;padding:0 .23em;font:.85em var(--small);background:#091523ef}
+#envoy #wk .wkGrid .cgLock{position:absolute;z-index:3;right:3px;top:6px;width:.75em;height:.6em;background:#ffce79;box-shadow:0 0 0 1px #101923}
+#envoy #wk .wkGrid .cgLock:after{position:absolute;content:'';bottom:100%;left:12%;width:76%;height:80%;border:2px solid #ffce79;border-bottom:none;border-radius:1em 1em 0 0;box-sizing:border-box}
 #envoy #wk .wkPack{margin:1em 0 .55em}
 #envoy #wk .wkPack select{padding:.25em;min-height:2.15em}
 #envoy #wk .wkVeil{position:absolute;inset:0;display:grid;place-items:center;background:#050c18cf;z-index:4}
@@ -73,7 +75,7 @@ export const workshopStyle = `
 #envoy #wk .wkVeil h2{font-size:1.85em;color:var(--gold)}
 #envoy #wk .wkVeil p{margin:1em 0;color:var(--text)}
 #envoy #wk .wkBtns{justify-content:end;gap:.4em}
-#envoy #wk[aria-busy=true]{cursor:wait;pointer-events:none}
+#envoy #wk[aria-busy=true]{cursor:wait}
 @media(max-width:980px),(max-height:570px){
  #envoy #wk{width:100vw;height:100dvh}
  #envoy #wk .wkMain>*{padding:.7em}
@@ -96,7 +98,7 @@ export const workshopStyle = `
 #envoy #wk .wkCrest{width:4.15em;height:4.15em;display:flex;align-items:center;justify-content:center}
 #envoy #wk .wkCrest :is(svg,img,i){display:block;width:100%;height:100%;object-fit:contain}
 #envoy #wk .wkSerial{margin-left:auto}
-#envoy #wk .wkRender small{padding:.2em .45em;left:1em;right:1em;bottom:.55em;width:fit-content;background:#081420d9}
+#envoy #wk .wkRender small{padding:.2em .45em;left:2.5em;right:2.5em;bottom:.55em;width:fit-content;background:#081420d9}
 #envoy #wk .wkRender>.gunFrame{--u:2px}
 #envoy #wk .wkRack .wkFilter{background:#071421;padding:.48em .08em .7em}
 #envoy #wk .wkRack h3{display:flex;justify-content:space-between;align-items:center;margin:.05em .08em .52em}

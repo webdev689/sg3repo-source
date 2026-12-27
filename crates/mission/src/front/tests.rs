@@ -89,10 +89,7 @@ fn a_remote_attack_still_happens_while_the_landing_is_quiet() {
     assert!(run.host.iter().any(threat));
     assert!(run.host.iter().all(|foe| run.near(foe.x, foe.z) > 70.));
     ticks(&mut run, 9.);
-    assert!(
-        front(&run).line().any(|soldier| soldier.rifle.is_some_and(|rifle| rifle.fired.is_some()))
-            || front(&run).blue_losses > 0
-    );
+    assert!(front(&run).line().any(|soldier| soldier.rifle.is_some_and(|rifle| rifle.fired.is_some())));
     assert_eq!(run.kills, 0);
     assert_eq!(run.player.hp, hp);
     run.front.as_mut().expect("deployed fixture").noise(95.);
@@ -378,4 +375,31 @@ fn two_wings_inherit_the_watch_when_both_sentries_are_dead() {
     line.t += 120.;
     run.with_operation(|op, run| line.command(run, op));
     assert!(line.details.iter().any(|detail| detail.wing && detail.home == 0 && detail.route == 0));
+}
+
+#[test]
+fn a_vehicle_by_the_wounded_leaves_e_to_whoever_helps_them() {
+    use crate::vehicle::arms::Arms;
+    use crate::vehicle::roam::Roam;
+    use crate::vehicle::{Frame, Vehicle};
+    let mut run = play(false, 1, 1);
+    let survivor = front(&run).sites[1].at;
+    stand(&mut run, survivor);
+    let me = run.player;
+    let mut car = Vehicle::new(900, Frame::Panther, None, [me.x + 2.5, me.motion.height, me.z], 0.);
+    (car.roam, car.running) = (Some(Roam::new(Arms::Roof, 0)), true);
+    run.vehicles.push(car);
+    let press = |run: &mut Run, seconds: f64| {
+        run.work_operation(false, DT);
+        for _ in 0..(seconds / DT) as usize {
+            run.work_operation(true, DT);
+        }
+    };
+    // Each press goes on for a while after it has done what it was for.
+    press(&mut run, 2.6);
+    assert_eq!((front(&run).sites[1].task, run.riding()), (Task::Escort, false));
+    press(&mut run, 2.);
+    assert_eq!((front(&run).sites[1].state, run.riding()), (State::Moving, false));
+    press(&mut run, 0.6);
+    assert!(run.riding());
 }

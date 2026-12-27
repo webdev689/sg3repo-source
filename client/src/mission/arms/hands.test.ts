@@ -83,6 +83,57 @@ test("a skin tone changes the skin's own colours and nothing the hand holds", as
   assert.deepEqual(await handsOf(table, sheet, 6), { table, made: 'steel', sheet });
 });
 
+const climbs = ['climb', 'mantle'] as const;
+
+/** Where `made` hands are put at a tick of a climb whose edge is at `x`, `y`, piece by piece, and the foot of the
+ *  screen, of the shape given. */
+function braced(
+  made: Hands['made'],
+  kind: (typeof climbs)[number],
+  tick: number,
+  [x, y]: readonly [number, number],
+  [width, height]: readonly [number, number] = [1600, 900],
+) {
+  const [ctx, pieces] = pen();
+  const e = edges(screenOf({ width, height, ratio: 1 }));
+  brace(ctx, { kind, tick } as Parameters<typeof brace>[1], { x, y, depth: 0.6, k: 700 }, { ...hands, made }, e);
+  return { foot: e.h, pieces: pieces.map((piece) => piece.slice(4)) };
+}
+
+test('each picture of a climb is held by the edge it was drawn on, from the tick it starts', () => {
+  for (const kind of climbs)
+    for (const made of ['skin', 'steel'] as const)
+      for (const [i, [from, ...cel]] of table[kind][made].entries())
+        for (const tick of [from, (table[kind][made][i + 1]?.[0] ?? from + 1) - 1]) {
+          const sill = table[kind].sill[i]!;
+          assert.deepEqual(
+            braced(made, kind, tick, [400, 240]).pieces,
+            cel.map(([x, y, w, h]) => [400 + 4 * x, 240 + 4 * (y - sill), 4 * w, 4 * h]),
+            `${made} ${kind} at ${tick}`,
+          );
+        }
+});
+
+test('no climb shows where its arms end, whatever the shape of the screen and wherever the eye looks', () => {
+  for (const shape of [
+    [568, 320],
+    [1920, 1080],
+    [1024, 768],
+    [900, 900],
+    [2560, 1080],
+    [3440, 1440],
+  ] as const)
+    for (const kind of climbs)
+      for (const made of ['skin', 'steel'] as const)
+        for (const [from] of table[kind][made])
+          for (const y of [-900, 0, 100, 200, 300, 900]) {
+            const { foot, pieces } = braced(made, kind, from, [384, y], shape);
+            const short = foot - Math.min(...pieces.map(([, top, , tall]) => top! + tall!));
+            const on = shape.join(' x ');
+            assert.ok(short <= 0, `${made} ${kind} at ${from}, edge at ${y}: ${short} above the foot of ${on}`);
+          }
+});
+
 test('the hands stay on the edge they hold as the eye moves, and are gone before the gun is back', () => {
   const at = (kind: 'climb' | 'mantle', tick: number, x: number, y: number, depth = 0.6) => {
     const [ctx, pieces] = pen();
@@ -90,7 +141,7 @@ test('the hands stay on the edge they hold as the eye moves, and are gone before
     brace(ctx, { kind, tick } as Parameters<typeof brace>[1], { x, y, depth, k: 700 }, hands, e);
     return pieces.map((piece) => [piece[4]!, piece[5]!]);
   };
-  for (const kind of ['climb', 'mantle'] as const) {
+  for (const kind of climbs) {
     const held = at(kind, 9, 384, 300);
     assert.equal(held.length, 2);
     assert.deepEqual(

@@ -21,6 +21,14 @@ const INFERNO: [(f64, u32, f64); 3] = [(7., 64, 1.), (9., 80, 1.15), (11., 96, 1
 /// By grade: how far a Vortex reaches, metres.
 const VORTEX: [f64; 3] = [4.8, 5.6, 6.4];
 
+/// How hard one has to come down to be kicked back up, metres a second.
+const KICKS: f64 = 0.95;
+/// The part of its speed along a floor that is left to one that meets it at `inward` metres a second: a landing takes
+/// half, and rolling a little each step.
+pub(crate) const fn drag(inward: f64) -> f64 {
+    if inward > KICKS { 0.46 } else { 0.951 }
+}
+
 /// `wall(pos, vel, lo, hi)`: held between `lo` and `hi`, bouncing back off either at half its speed, near enough.
 pub(crate) fn wall(pos: &mut f64, vel: &mut f64, lo: f64, hi: f64, impulse: &mut f64) {
     if *pos >= lo && *pos <= hi {
@@ -173,9 +181,8 @@ impl Run {
             let inward = (slope * flying.vx - flying.vy) / scale;
             if inward >= 0. {
                 impulse = max(impulse, inward);
-                let bounce = inward > 0.95;
-                let normal = if bounce { inward * 0.37 } else { 0. };
-                let drag = if bounce { 0.46 } else { 0.951 };
+                let normal = if inward > KICKS { inward * 0.37 } else { 0. };
+                let drag = drag(inward);
                 let tangent = (flying.vx + slope * flying.vy) / scale * drag;
                 flying.vx = (tangent - slope * normal) / scale;
                 flying.vy = (slope * tangent + normal) / scale;
@@ -271,17 +278,19 @@ impl Run {
         self.demolish(flying);
     }
 
-    /// An Inferno bursts: a pool of the Flamethrower's fuel where it lay, and more of it thrown out all round.
+    /// An Inferno bursts: a pool of the Flamethrower's fuel on the floor under it, and more of it thrown out all round.
     fn ignite(&mut self, flying: &mut Frag) {
         let (pool, thrown, force) = INFERNO[flying.grenade.grade as usize];
         (flying.vx, flying.vy, flying.vz) = (0., 0., 0.);
         let at = [flying.x, flying.y + 0.12, flying.z];
-        let floor = flying.y - RADIUS;
+        let (floor, ..) = self.frag_ground(flying);
+        // From a burst in the air it is thrown down as much harder, to land as soon and as far out as from the floor.
+        let down = max(0., flying.y - RADIUS - floor) * 1.16;
         self.soak([flying.x, floor, flying.z], [0., 1., 0.], None, pool, 1., self.seat);
         for n in 0..thrown {
             let turn = f64::from(n) * 2.399_963;
             let out = force * (1.4 + 4.4 * roots::sqrt((f64::from(n) + 0.5) / f64::from(thrown)));
-            let speed = [out * libm::cos(turn), 2.2 + 1.5 * self.draw_fire(), out * libm::sin(turn)];
+            let speed = [out * libm::cos(turn), 2.2 + 1.5 * self.draw_fire() - down, out * libm::sin(turn)];
             self.works.fire.emit(at, speed, 0.4, true, self.t, self.seat);
         }
         self.sound_at("fragBurst", flying.x, flying.z);
@@ -291,7 +300,8 @@ impl Run {
     /// A Vortex opens the gravity well that Red Planet's chain of kills does.
     fn implode(&mut self, flying: &mut Frag) {
         (flying.vx, flying.vy, flying.vz) = (0., 0., 0.);
-        self.open_vortex(flying.x, flying.z, VORTEX[flying.grenade.grade as usize]);
+        let at = [flying.x, flying.y - RADIUS, flying.z];
+        self.open_vortex(at, VORTEX[flying.grenade.grade as usize]);
     }
 
     /// What a blast does to a player in its reach, whoever threw it.
@@ -365,7 +375,7 @@ mod tests {
         let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
         run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
         let mut land = tower(0.);
-        assert!(land.field.register([x, y + 0.75, 0.], [1.9, 1.5, 1.9], 0., Solid::Gate));
+        assert!(land.field.register([x, y + 0.75, 0.], [1.9, 1.5, 1.9], 0., Solid::Nest));
         run.stand_on(land);
         let nest = run.spawn(Kind::Nest, x, 0., 0.);
         run.host[nest].lift = y;
@@ -407,6 +417,24 @@ mod tests {
             run.shoot();
             assert_eq!(run.host[nest].hp < before, floor > 0.);
         }
+    }
+
+    #[test]
+    fn a_frag_stops_on_an_upper_floor_as_soon_as_on_the_ground() {
+        let went = |floor: f64| {
+            let (mut run, _) = upstairs(3.25, floor);
+            run.frags = 1;
+            run.release_frag();
+            let mut frag = run.frag.take().expect("released");
+            (frag.x, frag.y, frag.z, frag.vx, frag.vy, frag.vz) = (1.8, floor + 0.5, -4.5, 0., 0., 3.);
+            for _ in 0..400 {
+                run.frag_step(&mut frag);
+            }
+            assert!((frag.y - floor - RADIUS).abs() < 0.01, "it lies on the floor at {floor}: {}", frag.y);
+            frag.z + 4.5
+        };
+        let (ground, upstairs) = (went(0.), went(3.2));
+        assert!((upstairs - ground).abs() < 0.5, "{ground} m on the ground, {upstairs} m upstairs");
     }
 
     #[test]

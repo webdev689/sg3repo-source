@@ -343,7 +343,7 @@ impl Run {
     pub(crate) fn frag_ground(&self, flying: &Frag) -> (f64, f64, bool) {
         if self.land.is_some() {
             let floor = self.floor_from(flying.x, flying.z, flying.y);
-            return (floor - self.crater_depth(flying.x, flying.z), 0., false);
+            return (floor - self.ground_dig(flying.x, flying.z, floor), 0., false);
         }
         let ring = flying.out && hypot(&[flying.x, flying.z + 101.0]) < 1.83;
         let (ground, slope) = if flying.out {

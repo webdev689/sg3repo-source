@@ -22,8 +22,8 @@ code:
 # The Art
 
 The game's art, film and sound come from ChatGPT's builds ([[Checking the Stargrim Builds]]), and none of it is in
-git: about 1.3 GiB, too much for git and for the page's own site. Stargrim's own Cloudflare R2 bucket holds what the
-game plays, and a Worker of its own serves it
+git: about 3 GB, too much for git and for the page's own site. The game plays some 450 MB of it, which Stargrim's own
+Cloudflare R2 bucket holds, and a Worker of its own serves it
 ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
 
 Choose each part's representation by [[How the World Is Drawn]] before preparing its art.
@@ -62,8 +62,8 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   `tools/stargrim/items.cjs.in` models each on the ordnance weapons' renderer ([[Ordnance]]), and `derive_items.py`
   bakes one sheet of them, a cell for each item and grade. A page shows one with `lootIcon`, a canvas with `drawItem`.
   Each pixel is stored four wide and four high, so it stays even at any size.
-- **The Repair Tool in the hand** is drawn by the guns' kit
-  ([[The Repair Tool Is Drawn in Code, and Held in One Hand]]), which is not in the repository.
+- **The Repair Tool in the hand** is drawn by the guns' kit, `tools/guns/`, from a model that is not in the repository
+  ([[The Repair Tool Is Drawn in Code, and Held in One Hand]]).
   `tools/stargrim/drill_sheets.txt` holds what it drew, packed, and `derive_drill.py` unpacks it into two sheets: the
   drill, a cell for each step of its spin, grade and push, and the hand, a cell for each push and skin tone.
 - **The hands with no gun in them**, which throw a grenade or a beacon, climb, take a low ledge and wear the wrist map,

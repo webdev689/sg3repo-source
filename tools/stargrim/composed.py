@@ -1,4 +1,5 @@
-"""Compose the game's own music as the game is deployed. The game only plays the resulting PCM."""
+"""Compose the reference arrangements of the finale's music and the vessel's, kept to compare with. No deploy makes
+them: the game plays the finished recordings of the score pack, `score-r5` in packs.tsv."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess

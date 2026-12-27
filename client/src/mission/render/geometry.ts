@@ -91,6 +91,12 @@ export function basis(c: Camera): Basis {
   };
 }
 
+/** The way the player looks, whichever way their hands turn the picture: what is under the sight lies along it. */
+export function gaze(c: Camera): Point {
+  const [yaw, pitch] = c.look ?? [c.yaw, c.pitch];
+  return basis({ ...c, yaw, pitch }).F;
+}
+
 /** The reference's shape, 16∶9, whose view every picture shows at least all of. */
 export const WIDE = 16 / 9;
 

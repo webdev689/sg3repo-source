@@ -24,6 +24,8 @@ fn sunPos(p:vec3f)->vec4f {
 }
 @vertex fn fromSun(@location(0) v:vec3f)->@builtin(position) vec4f{return sunPos(v);}
 `;
+/** How far from the eye the court's lamps light a surface, in metres. */
+export const LAMPLIT = 42;
 export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}${ACTOR_SHADOW}${SURFACE}${SLOTS}${HULL_PAINT}
 @group(0) @binding(1) var<storage,read> transforms:array<mat4x4f>;
 @group(0) @binding(2) var atlas:texture_2d<f32>;
@@ -305,7 +307,7 @@ fn surface(a:Surface)->vec4f{
   let key=mix(vec3f(1.19,.75,.415),vec3f(.24,.29,.53),night)*incidence*vis;
   fill*=mix(vec3f(.97,.97,1.),select(vec3f(.4,.49,.69),vec3f(.78,.8,.93),mat==14||mat==33),night);
   var extra=vec3f(0.);
-  if(distance<42. && t>=52.5) {
+  if(distance<${LAMPLIT}. && t>=52.5) {
    for(var i=0;i<16;i++){
     let lamp=u.lights[i*2];
     let d=lamp.xyz-p;

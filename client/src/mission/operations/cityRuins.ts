@@ -110,9 +110,10 @@ export function fallen(c: Colony, b: Building, level: Level, look: Look) {
     keep = 1 + Math.floor(hash(b.seed, 31) * 2.6);
   const wall = tone(look.wall, 0x2f2b2b, 0.3);
   const y = keep * storey;
-  volume(c, level, [-lean * hw * 0.3, -hd * 0.2], [hw * 0.66, hd * 0.76], [0, y], { ...look, wall, damage: 3 }, b.open);
+  const [x, z] = [-lean * hw * 0.3, -hd * 0.2];
+  volume(c, level, [x, z], [hw * 0.66, hd * 0.76], [0, y], { ...look, wall, damage: 3 }, b.open);
   box(-lean * hw * 0.62, y * 0.5 + 4.6, -hd * 0.5, 3.4, y + 9.2, 3.2, tone(wall, 0x5b5450, 0.4));
-  torn(c, level, hw * 0.62, hd * 0.7, y, { ...look, wall });
+  torn(c, level, hw * 0.62, hd * 0.7, y, { ...look, wall }, 2.2 * storey, x, z);
   const plates = level === 2 ? 3 : 6;
   for (let i = 0; i < plates; i++) {
     const t = i / plates;
@@ -136,7 +137,7 @@ export function fallen(c: Colony, b: Building, level: Level, look: Look) {
     const u = (hash(b.seed, 35, i) - 0.5) * hw * 1.7,
       v = (hash(b.seed, 36, i) - 0.5) * hd * 1.6,
       a = hash(b.seed, 37, i) * 6.28;
-    bar([u, 0.6, v], [u + cos(a) * 2.6, 2.6 + 3 * hash(b.seed, 38, i), v + sin(a) * 2.6], 0.07, rust, 3);
+    bar([u, 0, v], [u + cos(a) * 2.6, 2.6 + 3 * hash(b.seed, 38, i), v + sin(a) * 2.6], 0.07, rust, 3);
   }
 }
 

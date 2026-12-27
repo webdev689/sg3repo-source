@@ -16,6 +16,7 @@ import { type FlownGround, type Rally, type Say, sayOf, type Soldier } from '../
 import type { Perk } from '../../shared/war/perks.ts';
 import { blocked, callsignOf, reserved } from '../accounts/names.ts';
 import { finished } from './fromRoom.ts';
+import type { Gone } from './missionPay.ts';
 
 /** The file of a commander who has none a mission can be made from. */
 const RECRUIT = { version: 3, alias: 'Kestrel', save: 'orbit', cleared: true };
@@ -88,8 +89,6 @@ export function goersOf(
   { file, crew }: { file: Record<string, unknown>; crew: Muster | null },
   ids: Say['squad'],
 ): Goer[] {
-  const selected = row(file['armory']) ? (file['armory'] as unknown as ArmoryChoice) : undefined;
-  const own = selected && { foundry: selected.foundry, variant: selected.variant, sight: selected.sight };
   const told = (person: Starfarer, gun: ArmoryChoice | null, held: string | null): Goer => {
     const { id, name, call, faction, seed, points } = person;
     return {
@@ -100,10 +99,11 @@ export function goersOf(
       }),
     };
   };
-  if (crew)
-    return going(crew, ids.length ? ids : crew.squad, own).map(({ person, gun, held }) => told(person, gun, held));
+  if (crew) return going(crew, ids.length ? ids : crew.squad).map(({ person, gun, held }) => told(person, gun, held));
   const { alias, soldierServicePoints: points } = file,
     seed = seedOf(file) ?? 0;
+  const selected = row(file['armory']) ? (file['armory'] as unknown as ArmoryChoice) : undefined;
+  const own = selected && { foundry: selected.foundry, variant: selected.variant, sight: selected.sight };
   const served = {
     seed: Number.isSafeInteger(seed) ? seed : 0,
     points: Number.isSafeInteger(points) ? Number(points) : 0,
@@ -134,13 +134,24 @@ export function flownFile(file: Record<string, unknown>, supplies = suppliesOf()
   };
 }
 
-/**
- * The same manifest goes to every page and the room. Look up packs by seat and soldier together, as two
- * commanders can have the same soldier id. The gun in hand is identified by its serial only at settlement.
- */
+type Seated = Goer & { readonly seat: number };
+/** One of the squad as their own crew has them: two commanders can have the same soldier id. */
+const aboard = (all: readonly { crew: Muster | null }[], { seat, id }: Seated) =>
+  all[seat]!.crew?.crew.find(({ person }) => person.id === id);
+
+/** The squad as it goes down, for whoever settles the mission. */
+export const goneOf = (all: readonly { crew: Muster | null }[], team: readonly Seated[]): Gone[] =>
+  team.map((goer) => {
+    const { seat, id, held, soldier } = goer;
+    const down = aboard(all, goer)?.down;
+    return { seat, id, held, name: soldier.name, call: soldier.call, ...(down && { down }) };
+  });
+
+/** The same manifest goes to every page and the room. The gun in hand is identified by its serial only at
+ *  settlement. */
 export function manifestOf(
   all: readonly { file: Record<string, unknown>; crew: Muster | null; options: number }[],
-  team: readonly (Goer & { seat: number })[],
+  team: readonly Seated[],
   drawn: number,
   level: number,
   perks: readonly Perk[],
@@ -155,8 +166,9 @@ export function manifestOf(
     mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
     soldiers: team.map(({ soldier }) => soldier.field),
     cargo: flightCargo(
-      team.map(({ seat, id, soldier }) => {
-        const own = all[seat]!.crew?.crew.find(({ person }) => person.id === id);
+      team.map((goer) => {
+        const { seat, soldier } = goer;
+        const own = aboard(all, goer);
         return {
           seat,
           faction: soldier.faction,

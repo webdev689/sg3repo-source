@@ -15,6 +15,10 @@ code:
   - crates/mission/src/land/way.rs
   - crates/mission/src/land/near.rs
   - crates/mission/src/land/trail.rs
+  - crates/mission/src/land/vertical.rs
+  - crates/mission/src/land/layers.rs
+  - crates/mission/src/squad/mind/steer.rs
+  - crates/mission/src/vehicle/round.rs
   - crates/mission/src/foes/climb.rs
   - crates/mission/src/traversal/grip.rs
   - client/src/mission/scene/passage.ts
@@ -64,22 +68,38 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
 - **To the mission's own place** (`land/way.rs`), from everywhere, worked out once at the landing: the machine of a
   hold, the landing in open country. It also says which steps can be taken from each sample, and which samples can be
   reached at all.
-- **To each soldier** (`land/near.rs`), from within 40 m of them, worked out again as they move, one of them a tick.
+- **To each soldier** (`land/near.rs`), from within 60 m of them, worked out again as they move, one of them a tick.
   Whatever is after a soldier, and whichever squadmate goes to them, takes it. From further off it comes straight on.
 - **Between any two places** (`land/trail.rs`), for a band that sets out for somewhere or a squadmate far from theirs.
+  Each leg of it can be walked straight. Where the search gives up a band stays, and a squadmate goes by the ways to the
+  mission's own place, from where the two of them meet (`Land::trek`).
+- **To somebody on another storey** (`land/vertical.rs`, over the decks of `land/layers.rs`): to the foot of the stairs
+  in their building, then up or down its standing flights, for squadmates, pursuers and Conquest's soldiers alike, and
+  down for whatever goes for the machine of a hold. A fall takes the way away. A floor's stairs are those that the place
+  on it sees, else the nearest from whose head the floor runs on to there. An upper floor's own walls are gone round in
+  half-metre steps, however wide it is, and a way that was not there is looked for again after 1 s at the soonest.
+- **Round a vehicle** (`vehicle/round.rs`): the ways above know none. Whoever of the squad or of the Lattice has one
+  before them makes for the corners of the hulls about them, by the shortest walk round them that nothing shuts. A
+  squadmate who has walked 25 m and is not round squeezes by, as anybody on foot can. A creature is held there.
+- **A Bulwark** (`foes/bulwark/field.rs`) takes none of these ways. It walks straight at whoever it sees, or a step to
+  either side of what is in front of it, and no further than 16 m from its nest.
 
-A wall that breaks opens all three where it stood, and only that part is worked out again. Shut gates turn none of them
-aside, since creatures break them; a nest does, and its ground opens as it falls. Whether a body can walk straight from
-one place to another (`Land::straight`) holds its whole height against every solid beside the line, so a handrail stops
-it as a wall does.
+By the first two a body heads for whichever sample makes the whole way from there the shortest, of the four about it and
+the next three after each, as far as it can walk to them straight (`Land::steer`). So a sample in a wall or across one
+never leads it, and it does not go to and fro at a corner. The last of the way is straight.
+
+A wall that breaks opens the first three where it stood, and only that part is worked out again. Shut gates turn none of
+them aside, since creatures break them; a nest does, and its ground opens as it falls. Whether a body can walk straight
+from one place to another (`Land::straight`) holds its whole height against every solid beside the line, so a handrail
+stops it as a wall does.
 
 The searches above ran here too at first, over half-metre cells about the player, and took four fifths of a mission's
 tick; bots get out as often without them (measured offline).
 
 ## Over what stands in the way
 
-Every way above is along the ground. Getting up on things and down again is `foes/climb.rs`, for creatures and soldiers
-alike ([[Every Enemy Climbs as the Player Does]]):
+The first three ways are along the ground. Getting up on things and down again is `foes/climb.rs`, for creatures and
+soldiers alike ([[Every Enemy Climbs as the Player Does]]):
 
 - **The hold is the pilot's own** (`Run::lip` in `traversal/grip.rs`), and so is the pull (`haul`, `pull`). Each asks
   with its own reach: a creature needs no room for boots on the lip, and goes for the lip the pilot stands at first.
@@ -105,7 +125,8 @@ cliff, and two had no open ground to start from. A crowd comes from every side.
   An obstructed rifleman requests the field for half a second at a time. Other orders use local steering.
   If the pilot climbs a panel, a shared search leads to the open faces at its base. Skitterlings climb it from
   there. Husks break it. The controller still checks the final body position.
-  The Bulwark and its brood keep their arena movement. The Panther profile only measures upright hull clearance.
+  The opening's Bulwark and its brood keep their arena movement. The Panther profile only measures upright hull
+  clearance.
 - A run works on one 32 by 32 tile and at most 512 search entries per tick, with quarter-metre samples. A moving
   chase keeps its loaded area while the action stays within the margin on each side. A completed approach
   can guide distant enemies while the next search advances. A geometry edit invalidates both; a tile arriving

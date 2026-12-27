@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Start } from '../../../shared/rooms/rally.ts';
 import type { ConquestGround } from '../mission/operations/conquestGround.ts';
+import { surveyed } from '../mission/operations/missionAt.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
 import { landing } from '../mission/operations/landings.ts';
 import type { BriefingChoice } from '../platform/briefing.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import { COUNT, Departure } from './departure.ts';
 import type { Place, Play } from './deployment.ts';
+import type { Forces } from './missionPlan.ts';
 import { mate, pictures, planned, planning, rallyOf, Room, site, soldier } from './planForTests.ts';
 import { fileOf } from './shellForTests.ts';
 
@@ -20,17 +22,23 @@ function pads(room: Room | null = null, leads = true) {
   const plan = planning(room, { leads }),
     gone: [Place, MissionGround, MissionFile][] = [],
     down: { to: { at: string }; made: Play; ground: MissionGround }[] = [],
+    troops: Forces[] = [],
+    /** Whether the land was made already as each scan began, and whose troops had been asked for. */
+    scans: { made: boolean; troops: readonly Forces[] }[] = [],
+    before = surveyed(),
     departure = new Departure({
       ...{ page: plan.page, plan: plan.briefing, pads: () => ({ ...plan.pads, room }) },
-      armies: () => Promise.resolve(),
-      down: (to, begin) =>
-        void begin(
+      armies: (forces) => Promise.resolve(troops.push(forces)),
+      down: (to, begin) => {
+        scans.push({ made: surveyed() !== before, troops: [...troops] });
+        begin(
           {
             begin: (place, file, ground) => void gone.push([place, ground!, file as MissionFile]) as never,
             play: (made, ground) => void down.push({ to, made: made(null!, null!), ground }) as never,
           },
           fileOf({ alias: 'Rook' }),
-        ),
+        );
+      },
     });
   const step = (seconds = 0, stands = true, ...asked: BriefingChoice[]) =>
     departure.frame(
@@ -46,7 +54,7 @@ function pads(room: Room | null = null, leads = true) {
     plan.ask({ action: 'drop', x: 60, z: -90 });
     assert.equal(plan.ask({ action: 'lock', squad }), false);
   };
-  return { ...plan, gone, down, departure, step, lock };
+  return { ...plan, gone, down, scans, departure, step, lock };
 }
 
 test('nobody is ready at a pad before a mission is locked in', () => {
@@ -59,8 +67,8 @@ test('one alone counts down on the pad and goes to the ground they locked in, wi
   const { gone, said, news, briefing, departure, step, lock } = pads();
   await lock(['a']);
   const { drop } = briefing.locked!;
-  departure.begin(fit);
-  assert.deepEqual(said.at(-1), { gather: ['a'], fit }, 'the page, which keeps the crew, is asked for them');
+  departure.begin();
+  assert.deepEqual(said.at(-1), { gather: ['a'] }, 'the page, which keeps the crew, is asked for them');
   assert.equal(departure.waits, `Transmat in ${COUNT}`);
   const record = { name: 'Bram Li' } as never;
   step(0, true, { action: 'go', squad: [{ record, gun: fit }], supplies });
@@ -129,6 +137,23 @@ test('a Company goes down as its room begins the mission, on the ground of it, a
   // Back aboard while the others are still down.
   departure.follows(room);
   assert.equal(room.bounds.length, 2);
+});
+
+test('one who never opened the map goes under the scan at once: its ground is made there, its troops asked for before', () => {
+  const field = { region: 'held', ours: 'Jovian' } as const,
+    sides = { ours: 'Crimson', theirs: 'Jovian', attacks: false, garrison: null } as const;
+  for (const [place, kind, cause, forces] of [
+    ['juniper/sower-fen', 'open', { front: 10, sides: null, field }, field],
+    ['nacre/east-pier', 'conquest', { front: 10, sides }, sides],
+  ] as const) {
+    const room = new Room(),
+      { down, scans, departure } = pads(room, false),
+      theirs = { ...start, planned: { ...planned, at: place, kind, cause } };
+    room.rally = rallyOf(2, [ready(1), ready(2)], { start: theirs, seat: 1 });
+    departure.follows(room);
+    assert.deepEqual(scans, [{ made: false, troops: [forces] }], kind);
+    assert.ok(down[0]!.ground.land.length > 1000);
+  }
 });
 
 test('one who is ready is told why the pads close, or that the mission is another one now', () => {

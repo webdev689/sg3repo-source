@@ -185,7 +185,7 @@ export class Briefing {
     this.shown = false;
     [this.asked, this.named, this.made, this.drop] = [false, named, undefined, undefined];
     try {
-      // It holds the thread for a second at most, behind the open screen.
+      // It holds the thread for a second or a few, behind the open screen.
       const made = before ?? survey(named),
         [map, chart] = mapOf(made);
       // Publish the ground, map and landing together. The Company can change the drop while the armies load.
@@ -193,14 +193,22 @@ export class Briefing {
       const current = this.active && request === this.picture;
       if (!current || image.status === 'rejected' || army.status === 'rejected') {
         if (image.status === 'fulfilled') image.value.close();
-        if (current) this.say({ failed: 'The map did not load. Choose the mission again.' });
+        const words = this.leads
+          ? 'The map did not load. Choose the mission again.'
+          : 'The map did not load. Go back and view the mission again.';
+        if (current) this.say({ failed: words });
         return;
       }
       this.drop = landsAt(made, this.chosen);
       [this.made, this.shown] = [made, true];
       this.say({ map: { ...map, picture: image.value }, drop: this.drop });
     } catch {
-      this.say({ failed: 'This site has no room for that mission. Choose Defense, or another landing site.' });
+      const war = this.link?.war,
+        front = war && frontAt(war, named.at),
+        defense = named.kind !== 'hold' && (!war || (!!front && kindsOf(front).includes('hold'))),
+        chooses = defense ? 'Choose Defense, or another landing site.' : 'Choose another landing site.',
+        next = this.leads ? chooses : 'Wait for your leader to choose another.';
+      this.say({ failed: `This site has no room for that mission. ${next}` });
     }
   }
 
@@ -228,7 +236,6 @@ export class Briefing {
         this.level = Math.min(asked.level, this.hardest);
         [this.kind, this.asked, this.chosen] = [asked.mission, true, null];
         // One that failed is made again.
-        this.picture++;
         this.made = undefined;
         [this.named, this.heard, told] = [undefined, undefined, true];
       } else if (asked.action === 'aim') aim = asked;

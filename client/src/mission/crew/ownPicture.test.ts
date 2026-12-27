@@ -4,56 +4,13 @@ import { mock, test } from 'node:test';
 import { deflateSync } from 'node:zlib';
 import type { G } from '../render/g.ts';
 import type { Run } from '../run.ts';
+import { dot, mouth, Paper, shown, stances, standIn } from './figuresForTests.ts';
 import type { Look } from './look.ts';
 
-// The bodies and their clothes are art, which a test has none of: each pose here is one dot, a texel along for each way
-// it faces.
-const stands: Record<string, string> = {
-  './atlas.ts': 'export const rig={},skins=Array(6).fill([])',
-  './uniform.ts': 'export const character=()=>()=>[]',
-  './outfit.ts': 'export const dressing=()=>()=>[]',
-  './bladeOutfit.ts': 'export const bladeOutfit=()=>()=>new Uint8Array(96*80)',
-  './travelPose.ts': 'export const travelPose=()=>undefined',
-  './actorPose.ts': `const atlas={cell:(_key,_clip,dir)=>({pixels:new Uint32Array(96*80).fill(0xff0000ff,dir,dir+1)})};
-    export const actorPose=(f,run)=>run.gun==='Gatling'?undefined:{atlas,clip:'Ready',dir:f.dir,step:-1,index:0}`,
-  './heavySoldier.ts': 'export const holdSample=()=>undefined,heavyPose=holdSample',
-  './combat.ts': `export const travel={},sightSample=()=>undefined,
-    combatPose=(_atlas,f,run)=>({gun:run.gun,clip:'Ready',dir:f.dir,step:-1,index:0}),
-    combat={cell:(_gun,_clip,dir)=>({pixels:new Uint32Array(96*80).fill(0xff0000ff,dir,dir+1)})}`,
-  '../../platform/portrait/fieldHead.ts':
-    'export const width=96,height=80,nativeHead=()=>[],wardrobe=(look)=>({look,tone:0})',
-};
 registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier in stands && context.parentURL?.includes('/crew/')
-      ? { url: `data:text/javascript,${encodeURIComponent(stands[specifier]!)}`, shortCircuit: true }
-      : next(specifier, context),
+  resolve: (specifier, context, next) => standIn(specifier, context.parentURL) ?? next(specifier, context),
 });
-
-let readBack = 0;
-globalThis.OffscreenCanvas = class {
-  shown = new Uint8ClampedArray();
-  readonly width: number;
-  readonly height: number;
-  constructor(width: number, height: number) {
-    [this.width, this.height] = [width, height];
-  }
-  private readonly pen = {
-    createImageData: (width: number, height: number) => ({
-      width,
-      height,
-      data: new Uint8ClampedArray(4 * width * height),
-    }),
-    putImageData: ({ data }: ImageData) => void (this.shown = data.slice()),
-    getImageData: () => (readBack++, { data: this.shown.slice() }),
-    beginPath() {},
-    moveTo() {},
-    lineTo() {},
-    stroke() {},
-    fillRect() {},
-  };
-  readonly getContext = () => this.pen;
-} as unknown as typeof OffscreenCanvas;
+globalThis.OffscreenCanvas = Paper as unknown as typeof OffscreenCanvas;
 
 /** The Honorblade's sheet, with one pose of each clip. */
 function blade() {
@@ -89,29 +46,15 @@ function blade() {
 mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(new Uint8Array(blade()))));
 
 const { fieldActor } = await import('./fieldPlayer.ts');
+const { scale } = await import('./fieldPose.ts');
+const { drawRescueCarry, loadRescueCarry } = await import('./rescueCarry.ts');
 const { trooper } = await import('./trooper.ts');
 const { loadBlade } = await import('../arms/blade.ts');
-const { sent } = await import('../render/repainted.ts');
 
-await loadBlade();
+await Promise.all([loadBlade(), loadRescueCarry()]);
 
 const g = { cam: { yaw: 0 }, dirty() {} } as unknown as G;
 const look = {} as Look;
-/** The texels `picture`'s texture is sent, and whether the canvas was read back for them. */
-function shown(picture: unknown) {
-  readBack = 0;
-  let texels = new Uint32Array();
-  const writeTexture = ({ mipLevel }: { mipLevel: number }, level: Uint32Array) => {
-    if (!mipLevel) texels = level.slice();
-  };
-  sent({ writeTexture } as unknown as GPUQueue, picture as OffscreenCanvas, {} as GPUTexture);
-  return { texels, readBack };
-}
-/** Which texel of `picture` its texture is sent a dot at, and whether the canvas was read back for it. */
-function dot(picture: unknown) {
-  const { texels, readBack } = shown(picture);
-  return { at: texels.findIndex((texel) => texel > 0), readBack };
-}
 const run = (yaw: number, more: Partial<Run> = {}) =>
   ({
     t: 0,
@@ -167,4 +110,23 @@ test('each of two soldiers with their blades out keeps their own picture', () =>
   // The sparks of a hit are drawn over the painted soldier, so only then is the canvas read.
   const hit = { ...cut, impactMs: 40 } as NonNullable<Run['blade']>;
   assert.deepEqual(dot(one(run(0, { blade: hit }), look, false, false, 0, g)), { at: 4, readBack: 1 });
+});
+
+test('a recruit, and whoever carries Hale, shows the side the eye sees wherever in the view they are', () => {
+  const cam = { x: 3, y: 1.6, z: 9, yaw: 0.7, pitch: 0 };
+  const man = trooper(look, 'Crimson');
+  let pair: unknown;
+  const sprite = (picture: unknown) => void (pair = picture);
+  const g = { cam, dirty() {}, contact() {}, cast() {}, sprite } as unknown as G;
+  for (const { x, z, yaw, side, what } of stances(cam)) {
+    const at = { x, y: 0, z, yaw };
+    assert.deepEqual(dot(man.picture(g, at, 0, false)), { at: side, readBack: 0 }, what);
+    // A tracer starts at the gun's mouth in that picture, in the plane it stands in.
+    const from = man.muzzle(at, 0, cam, false);
+    const right = (from[0] - x) * Math.cos(cam.yaw) + (from[2] - z) * Math.sin(cam.yaw);
+    assert.equal(Math.round(right / scale + 47.5) - mouth[0], side, `the muzzle, ${what}`);
+    const p = { ...run(yaw).p, x, z };
+    drawRescueCarry(g, { ...run(yaw), p, step: 'search', rescue: { phase: 'carry', age: 3 }, ramps: [] }, look);
+    assert.equal(dot(pair).at, side, `with Hale, ${what}`);
+  }
 });

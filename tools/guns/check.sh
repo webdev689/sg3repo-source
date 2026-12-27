@@ -1,6 +1,7 @@
 #!/bin/bash
 # check.sh [gun ...] : builds the guns named, or all of them, then runs every check on all. It ends with what failed, if
-# anything. The checks of the play area need page/range/, which holds the game's art and is not in git.
+# anything. The checks of the play area need page/range/, which holds the game's art and is not in git. The soldiers'
+# needs the Armory R5 pack, whose path is ARMORY.
 cd "$(dirname "$0")" && mkdir -p out && rm -f out/bad out/log-* && node kit/straight.test.cjs && node build.cjs "$@" || exit 1
 run() {
   local name=$1
@@ -37,6 +38,12 @@ run page node check/page.cjs &
 run sliders node check/adjust.cjs
 wait
 run arm node check/arm.cjs
+if [ -n "$ARMORY" ]; then
+  run solids node field/build.cjs
+  run soldiers python3 -B field/actors.py "$ARMORY" --check
+else
+  echo "soldiers: not run, as ARMORY does not name the Armory R5 pack"
+fi
 if [ -e page/range/range.js ]; then
   run saturnian node check/saturnian.cjs
   run play node check/play.cjs

@@ -1,5 +1,10 @@
 //! Strike damage on level ground, away from the soldier who called it.
-use super::{LOCK, ORBITAL_SHELL, RAILCANNON, SLUG, Salvo, WALKING, WALKING_SHELL};
+use super::{LOCK, ORBITAL_SHELL, RAILCANNON, SEE, SLUG, Salvo, WALKING, WALKING_SHELL};
+use crate::Event;
+use crate::conquest::Side;
+use crate::destruction::field::Kind as Solid;
+use crate::land::Land;
+use crate::land::ground::{self, Ground};
 use crate::ordnance::BARRAGE;
 use crate::ordnance::blast::ARTILLERY;
 use crate::ordnance::sky::HIT;
@@ -7,6 +12,7 @@ use crate::rank::Rank;
 use crate::tables::Kind;
 use crate::tick::DT;
 use crate::{Options, Profile, Run};
+use alloc::vec::Vec;
 
 fn field() -> Run {
     let mut run = Run::new(Profile::new_file(), None, Options::default(), 1847);
@@ -62,6 +68,46 @@ fn the_railcannon_fells_its_mark_but_a_husk_at_the_rim_can_live() {
     let graze = &run.host[husk];
     assert_eq!(graze.lift, 0.);
     assert!((0.65..0.67).contains(&graze.hp), "grazing hit left {} HP", graze.hp);
+}
+
+#[test]
+fn a_wall_stops_the_rounds_that_come_down_from_its_own_side_of_the_sky() {
+    let yard = Ground {
+        west: -30,
+        north: -30,
+        side: 61,
+        height: &|_, _| 0.,
+        flags: &|_, _| 0,
+        sides: &[(0., 29.), (90., 29.), (180., 29.), (270., 29.)],
+        solids: &[],
+    };
+    // It stands 4 m from the mark, across the way up to the squad's vessel.
+    let (east, north) = (SEE[0], SEE[2]);
+    let level = roots::sqrt(east * east + north * north);
+    let wall = [east / level * 4., 5., north / level * 4.];
+    let yaw = libm::atan2(east, -north);
+    for (army, stopped) in [(None, true), (Some(Side::Ours), true), (Some(Side::Theirs), false)] {
+        for piece in [BARRAGE, RAILCANNON] {
+            let mut run = field();
+            let mut land = Land::read(&ground::bytes(&yard)).expect("a yard");
+            assert!(land.field.register(wall, [12., 10., 0.5], yaw, Solid::Bay));
+            run.stand_on(land);
+            let mut salvo = Salvo::planned(piece, 1, [0.; 3], 0., 1847, true);
+            let lands = salvo.rounds[0].at;
+            run.salvo(&mut salvo, piece, lands, army);
+            let foot = salvo.rounds[0].foot.expect("it is fired");
+            assert_eq!(foot[1] > 1., stopped, "{army:?}: {foot:?}");
+            let ways = run.events.iter().filter_map(|event| match event {
+                Event::Ordnance { at, way, .. } if *at == foot => Some(*way),
+                _ => None,
+            });
+            let ways: Vec<_> = ways.collect();
+            assert_eq!(ways.len(), 2, "it is fired, and it hits");
+            for way in ways {
+                assert_eq!(way[0] * east + way[2] * north > 0., stopped, "{army:?}: the page draws it from there");
+            }
+        }
+    }
 }
 
 #[test]

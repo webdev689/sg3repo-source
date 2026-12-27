@@ -83,7 +83,7 @@ test('a commander with no crew musters nobody', () => {
   );
 });
 
-test('plain serials keep iron sights through an upgrade even with a different practice sight', () => {
+test('a plain serial keeps its iron sights through an upgrade', () => {
   const open = vessel();
   for (const [level, legacy] of [
     [1, false],
@@ -101,12 +101,11 @@ test('plain serials keep iron sights through an upgrade even with a different pr
     const board = muster(open, 'Mariner', now)!;
     const first = board.crew[0]!;
     assert.deepEqual(first.gun?.tuning, level === 1 ? {} : { damage: 1 });
-    const practice = { ...first.gun, sight: 2 };
-    assert.equal(going(board, [first.person.id], practice)[0]?.gun.sight, 0);
+    assert.equal(going(board, [first.person.id])[0]?.gun.sight, 0);
   }
 });
 
-test('an unreadable legacy roll gets neither an invalid perk nor a free practice optic', () => {
+test('an unreadable legacy roll gets neither an invalid perk nor an optic', () => {
   const open = vessel();
   const file = recruitFile(open, 'Mariner');
   const serial = file.crew!.guns[0]!;
@@ -114,7 +113,7 @@ test('an unreadable legacy roll gets neither an invalid perk nor a free practice
   file.write(file.crew!);
   const board = muster(open, 'Mariner', now)!;
   const first = board.crew[0]!;
-  const [issued] = going(board, [first.person.id], { foundry: 'Jovian', variant: 0, sight: 2 });
+  const [issued] = going(board, [first.person.id]);
   assert.equal(issued!.held, serial.id);
   assert.deepEqual(issued!.gun, { foundry: 'Jovian', variant: 0, sight: 0, tuning: {} });
 });

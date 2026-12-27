@@ -410,7 +410,6 @@ impl<'sink> Writer<'sink> {
         self.sink.raw("null");
     }
 
-    /// A string as `JSON.stringify` escapes it: quotes, backslashes and control characters.
     /// A parsed item record. Keep insertion order and use the same sink for the page and fingerprints.
     pub(crate) fn value(&mut self, key: &str, value: &Value) {
         match value {
@@ -435,6 +434,7 @@ impl<'sink> Writer<'sink> {
         }
     }
 
+    /// A string as `JSON.stringify` escapes it: quotes, backslashes and control characters.
     fn quoted(&mut self, text: &str) {
         self.sink.raw("\"");
         if plain(text) {
