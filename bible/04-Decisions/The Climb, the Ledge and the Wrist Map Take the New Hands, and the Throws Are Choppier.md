@@ -34,10 +34,14 @@ Each is the owner's to change.
 
 | Call | Why |
 | --- | --- |
-| The view leans with a throw, as it does with the blade | A choppy arm over a smooth nudge of the view reads as two animations |
 | The watch is drawn three pixels to a texel, where the other hands have four | The whole of it then shows under the map's panel |
 
-The Gatling, the Flamethrower and the Lobber still show the old hands.
+The three ordnance weapons followed: [[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]].
+
+A throw leaves the view still. Claude had it lean with the hands, as it does with the blade, and a player found that too
+much. The owner, on 2026-12-27:
+
+> "That wasnt intended. Oops"
 
 Links: [[The Throws Are Drawn in Code, With the Hands That Make Them]], [[The Wrist Map Is Called the Codex]],
 [[Every Enemy Climbs as the Player Does]], [[The Art]]

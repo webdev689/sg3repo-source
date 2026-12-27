@@ -4,13 +4,7 @@ import { test } from 'node:test';
 import { artAt } from '../../platform/art.ts';
 
 // The arms' tables and pictures, blank, and no gun or blade: only which hands are asked for, and when, is under test.
-const seven = Array.from({ length: 7 }, () => []);
-const armory = {
-  clips: {},
-  beacon: { colors: seven },
-  tones: seven.map(() => ''),
-  art: seven,
-};
+const armory = { clips: {}, tones: Array<string>(7).fill('') };
 const pen = {
   drawImage() {},
   putImageData() {},
@@ -44,7 +38,7 @@ const sheets = await import('./sheets.ts');
 
 test('the hands are asked for beside the tables that say how to cut them, not after', async () => {
   const hands = sheets.prepare(2);
-  assert.ok(asked.includes(artAt('mission/arms/tone-2')));
+  assert.ok(asked.includes(artAt('mission/arms/hands-skin')));
   give();
   await hands;
   assert.equal(sheets.live?.tone, 2);
@@ -60,11 +54,11 @@ test('hands whose pictures failed are asked for again after a pause, by the draw
     'setTimeout',
     (then: () => void, wait: number) => void (wait < 10_000 && setImmediate(then)),
   );
-  const hands = artAt('mission/arms/tone-4');
+  const hands = artAt('mission/arms/hands-steel');
   const times = () => asked.filter((url) => url === hands).length;
   /** Ten seconds of a draw that asks for the hands each frame. */
   const draw = async () => {
-    for (let frame = 0; frame < 600; frame++, now += 1000 / 60) await sheets.prepare(4).catch(() => {});
+    for (let frame = 0; frame < 600; frame++, now += 1000 / 60) await sheets.prepare(6).catch(() => {});
   };
   broken.add(hands);
   await draw();
@@ -73,7 +67,7 @@ test('hands whose pictures failed are asked for again after a pause, by the draw
 
   broken.delete(hands);
   await draw();
-  assert.equal(sheets.live?.tone, 4);
+  assert.equal(sheets.live?.tone, 6);
   await draw();
   assert.equal(times(), 5, 'nothing more is asked for once they are in');
 });

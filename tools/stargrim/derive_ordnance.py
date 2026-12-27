@@ -1,70 +1,56 @@
-"""Model the ordnance weapons and the Ordnance Pack, cut the hands that hold them out of the game's own sheets, and
-give them to the game's own soldier (`ordnance_soldier.py`).
+"""The ordnance weapons in the hands, their side views and the Ordnance Pack's, and the game's own soldier with the
+Flamethrower or the Lobber (`ordnance_soldier.py`).
 
-`ordnance_solids.cjs.in` is the workshop, `ordnance_flamethrower.cjs.in` and `ordnance_lobber.cjs.in` the trial's
-models, `ordnance_arms.cjs.in` their views and hands, and `ordnance_pack.cjs.in` the page they are packed on. The hands
-are the Gatling's, from The Hollow Orbit's arms, and under the Lobber's ladder the Sanguine's, from the Armory.
+The gun kit drew the weapons from their models (`tools/guns/ordnance.cjs`). `ordnance_sheets.txt` holds every picture
+of them in the hands as what each pixel is, `ordnance_cels.json` where each lies and where its marks are, and
+`ordnance_icons.txt` the side views, each a block: its name, its size, its colours and its pixels.
 """
 
+from base64 import b64decode
 from concurrent.futures import ThreadPoolExecutor
 import json
+import lzma
 from pathlib import Path
-import string
 import struct
-import subprocess
 import zlib
 
-import derive_armory
-import derive_arms
+from derive_drill import sheets
 from derive_raum import PNG, chunk
 import ordnance_soldier
 
-PACKS = ("mission", "armory", "long-gun-hands", "master", "motion")
+PACKS = ("master", "motion")
 HERE = Path(__file__).resolve().parent
-SCRIPTS = ("solids", "flamethrower", "lobber", "arms", "pack")
+WEAPONS = ("Gatling", "Flamethrower", "Lobber")
 
 
-def sheets(stage):
-    """The Gatling's sheets in skin and in steel, and the Sanguine's sighted arm in both."""
-    arms = derive_arms.armory_of((stage / derive_arms.SOURCE).read_text(encoding="utf-8"))
-    clips = arms["guns"]["Gatling"]["clips"]
-    skin, steel = ({clip: arms["art"][tone]["Gatling" + clip] for clip in clips} for tone in ("2", "6"))
-    guns = json.loads(derive_armory.long_guns(stage))
-    body, hand = guns["views"]["Sanguine"]["rest"]["cells"][-1], guns["views"]["Sanguine"]["hands"][2]["rest"]
-    return {
-        "skin": skin, "steel": steel, "columns": {clip: spec["columns"] for clip, spec in clips.items()},
-        # The skin's own steps, darkest first, out of the blue-green-red the arms keep them in.
-        "colours": [(c & 255) << 16 | c & 0xff00 | c >> 16 & 255 for c in arms["beacon"]["colors"][2][1:]],
-        "aim": {
-            "body": guns["atlases"][guns["at"][body[0]][0]], "gun": {"at": body[1:3], "box": guns["at"][body[0]]},
-            "hands": guns["atlases"][guns["at"][hand[0]][0]], "hand": {"at": hand[1:3], "box": guns["at"][hand[0]]},
-        },
-    }
+def side_views():
+    """Each side view's name, width, height and pixels, red, green, blue and alpha."""
+    for name, (wide, high, colours, pixels) in sheets(HERE / "ordnance_icons.txt").items():
+        yield name, wide, high, b"".join(colours[p] for p in pixels)
 
 
-def arms(stage):
-    parts = [(HERE / f"ordnance_{name}.cjs.in").read_text(encoding="utf-8") for name in SCRIPTS]
-    icons = (HERE / "ordnance_icons.txt").read_text(encoding="utf-8")
-    parts.append(f"main({json.dumps(sheets(stage))}, {json.dumps(icons)});")
-    drawn = subprocess.run(["node", "--permission", "--input-type=commonjs", "-"], input="\n".join(parts).encode(),
-                           stdout=subprocess.PIPE, check=True).stdout
-    return {"arms.bin": zlib.compress(drawn, 9)}
+def arms():
+    """A table and what it speaks of: the sheet's three planes, then the side views."""
+    size, *code = (HERE / "ordnance_sheets.txt").read_text(encoding="utf-8").split("\n")
+    views = list(side_views())
+    table = {"page": [int(side) for side in size.split()], "icons": [view[:3] for view in views],
+             **json.loads((HERE / "ordnance_cels.json").read_text(encoding="utf-8"))}
+    head = json.dumps(table, separators=(",", ":")).encode()
+    head += b" " * (-len(head) % 4)
+    planes = lzma.decompress(b64decode("".join(code)))
+    return zlib.compress(b"".join([struct.pack("<I", 4 + len(head)), head, planes, *(view[3] for view in views)]), 9)
 
 
 def icons():
-    """The weapons' whole side views, one under the other, for the vessel's screen."""
-    letters, rows = string.ascii_letters, bytearray()
-    drawn = [block.split("\n") for block in (HERE / "ordnance_icons.txt").read_text(encoding="utf-8").split("\n\n")]
-    for title, colours, *lines in drawn:
-        if title.endswith(" 128 56"):
-            ink = {letter: bytes.fromhex(colour + "ff") for letter, colour in zip(letters, colours.split())}
-            for line in filter(None, lines):
-                rows += b"\0" + b"".join(ink.get(letter, bytes(4)) for letter in line)
+    """The weapons' side views, one under the other, for the vessel's screen."""
+    views = {name: (wide, pixels) for name, wide, _, pixels in side_views()}
+    rows = b"".join(b"\0" + pixels[at:at + wide * 4] for wide, pixels in map(views.get, WEAPONS)
+                    for at in range(0, len(pixels), wide * 4))
     header = struct.pack(">II5B", 128, len(rows) // 513, 8, 6, 0, 0, 0)
     return PNG + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
 
 
 def derive(stage):
     with ThreadPoolExecutor(max_workers=2) as pool:
-        held, worn = pool.submit(arms, stage), pool.submit(ordnance_soldier.derive, stage)
-        return {**held.result(), **worn.result(), "icons.png": icons()}
+        held, worn = pool.submit(arms), pool.submit(ordnance_soldier.derive, stage)
+        return {"arms.bin": held.result(), **worn.result(), "icons.png": icons()}

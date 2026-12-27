@@ -134,7 +134,7 @@ function finish(p, o) {
         ao = p[i + AO],
         shadow = p[i + SH],
         copper = k === 8,
-        hot = k === 2 || k === 3 || k === 6 || k === 9;
+        hot = k === 2 || k === 3 || (k === 6 && !o.burnt) || k === 9;
       let edge = 0,
         cut = 0;
       for (const [u, v] of stops) {

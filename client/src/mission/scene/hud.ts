@@ -32,7 +32,8 @@ import { Vault } from './vault.ts';
 import { intakeHint, swapAction } from './intake.ts';
 import { weaponState } from './weapon.ts';
 import { clearPickups } from './pickups.ts';
-import { ARMORY, iconAtlas } from '../arms/sheets.ts';
+import { ARMORY } from '../arms/sheets.ts';
+import { ordnanceIcon } from '../arms/ordnanceArt.ts';
 import { drawOrbitals } from './quickOrbitals.ts';
 import { drawGear } from './gear.ts';
 import { traversalHud } from './traversal.ts';
@@ -161,7 +162,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
       road,
     });
   } else if (missionOf(run)) missionStrips(run, target);
-  drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, iconAtlas.small);
+  drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, ordnanceIcon('Gatling', true));
   drawSquad(ARMORY, run, mode, ordersOpen);
   drawSuccessors(ARMORY, run, mode);
   // Nothing below can be done by a soldier who has fallen.

@@ -1,8 +1,7 @@
-// The arms' pictures, as The Hollow Orbit's `arms/arms.js` prepares them: one skin tone's weapon sheets and
-// hands live at a time, a new tone replacing them once all of its pictures are ready, and the icon strips beside them.
+// The arms' pictures, as The Hollow Orbit's `arms/arms.js` prepares them: one skin tone's hands live at a time, a new
+// tone replacing them once its pictures are ready, and the icon strips beside them.
 // The script decoded them as it loaded; the port fetches them from the art the first time the arms are asked for.
-import type { ArtName } from '../../platform/art.ts';
-import { artBytes, artPicture, artTable, retryMs } from '../fetch.ts';
+import { artPicture, artTable, retryMs } from '../fetch.ts';
 import { loadItems } from '../itemArt.ts';
 import { loadBlade } from './blade.ts';
 import { loadFirearms } from './firearmAtlas.ts';
@@ -13,29 +12,16 @@ import { clamp, type Signal } from './painter.ts';
 /** The tables of `arms.js`'s ARMORY the drawing reads (`tools/stargrim/derive_arms.py`). */
 export interface Armory extends Signal {
   clips: Record<string, Record<string, Clip>>;
-  beacon: { colors: number[][] };
-  art: [string, number][][];
 }
 
-/** A skin tone's pictures: its weapon sheets by gun and clip, and, once loaded, the hands that hold no gun. */
+/** A skin tone's pictures: once loaded, the hands that hold no gun. */
 export interface Tone {
   tone: number;
-  sheets: Record<string, ImageBitmap>;
   loaded: Promise<void>;
   /** When pictures that failed may be asked for again, on `performance.now()`'s clock. */
   retryAt: number;
   hands?: Hands;
 }
-
-const TONES = [
-  'mission/arms/tone-0',
-  'mission/arms/tone-1',
-  'mission/arms/tone-2',
-  'mission/arms/tone-3',
-  'mission/arms/tone-4',
-  'mission/arms/tone-5',
-  'mission/arms/tone-6',
-] as const satisfies readonly ArtName[];
 
 // arms.js marks the surfaces it reads back `willReadFrequently`. Chromium rasterises an OffscreenCanvas so marked
 // unlike the page's canvases (a rotated hand lands on other texels), so the port leaves the hint off a surface drawn
@@ -53,16 +39,10 @@ export let ARMORY!: Armory;
 export let live: Tone | null = null;
 /** The tone last asked for. */
 let requested: Tone | null = null;
-/** The key of the weapon cel the view holds: '' after anything else drew into the shared cel. */
-export const shown = { last: '' };
 /** The small icon strip, and each gun's large icon as the world's pickup shows it. */
 export const iconAtlas: { small?: ImageBitmap; wind?: ImageBitmap } = {},
   pickups: Record<string, OffscreenCanvas> = {};
 
-const image = (src: Blob | ArrayBuffer) =>
-  createImageBitmap(src instanceof Blob ? src : new Blob([src], { type: 'image/png' })).catch(() => {
-    throw new Error('Could not decode first-person sheet');
-  });
 let table: Promise<Armory> | undefined, handTable: Promise<HandTable>;
 function armory(): Promise<Armory> {
   if (!table) {
@@ -88,29 +68,12 @@ export function prepare(n?: unknown): Promise<void> {
     requested = live;
     return live.loaded;
   }
-  const entry: Tone = (requested = { tone, sheets: {}, loaded: Promise.resolve(), retryAt: Infinity });
-  const packed = artBytes(TONES[tone]!);
-  packed.catch(() => undefined); // It may fail before the tables are in, which is when it is heard.
-  entry.loaded = armory()
-    .then(async (t) => {
-      const pack = await packed;
-      let at = 0;
-      await Promise.all(
-        t.art[tone]!.map(async ([key, size]) => {
-          const start = at;
-          at += size;
-          // The Gatling and its tone-specific hands still use the original pack.
-          if (key.startsWith('Gatling')) entry.sheets[key] = await image(pack.slice(start, at));
-        }),
-      );
-    })
-    .then(async () => {
-      if (requested !== entry) return;
-      entry.hands = await handsOf(await handTable, await artPicture(`mission/arms/hands-${handSheet(tone)}`), tone);
-      if (requested !== entry) return;
-      live = entry;
-      shown.last = '';
-    });
+  const entry: Tone = (requested = { tone, loaded: Promise.resolve(), retryAt: Infinity });
+  const sheet = artPicture(`mission/arms/hands-${handSheet(tone)}`);
+  entry.loaded = Promise.all([armory(), sheet]).then(async ([, sheet]) => {
+    entry.hands = await handsOf(await handTable, sheet, tone);
+    if (requested === entry) live = entry;
+  });
   entry.loaded.catch((cause: unknown) => {
     entry.retryAt = performance.now() + retryMs;
     console.warn("Could not load the hands' pictures:", cause);

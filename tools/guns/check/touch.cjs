@@ -66,6 +66,8 @@ for (const [name, gun] of Object.entries(GUNS)) {
     bad += fail;
     console.log(name, 'pistol index in guard', index, 'two-hand wrap', closed, fail ? '<-- BAD' : '');
   }
+  // An ordnance weapon takes no grip, so it has the one hold.
+  const single = JSON.stringify(gun.starts?.long) === JSON.stringify(gun.starts?.guard);
   const cases = gun.pistol
     ? []
     : [
@@ -74,7 +76,7 @@ for (const [name, gun] of Object.entries(GUNS)) {
           { ...gun.starts[h], fingers: gun.starts[h].fingers / 100 },
           CHOSEN[name + ' ' + h],
         ]),
-        ...rows,
+        ...rows.filter(([hold]) => hold !== 'long' || !single),
       ];
   if (gun.thermal && !gun.pistol) cases.push(['trigger', { ...GRASP, along: 3 }]);
   // A captive cylinder leaves the support hand in its brace.

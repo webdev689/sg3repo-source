@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Run } from '../run.ts';
 import { edges, REF_SCREEN } from './screen.ts';
-import { guns } from '../arms/guns.ts';
 import { C, painter } from '../arms/painter.ts';
 import { ordnance, ordnanceIcon, pieceOf } from '../../platform/ordnance.ts';
 import { drawOrbitals, orbitalHit, orbitalLayout, orbitalSlots, orbitalStatus } from './quickOrbitals.ts';
@@ -67,13 +66,13 @@ test('the tab and rows have separate hit areas and respect notches, pause and th
 });
 
 test('the Gatling call draws its entire compact inventory cell inside the selectable row', () => {
-  const strip = {} as ImageBitmap;
+  const strip = {} as OffscreenCanvas;
   const copies: number[][] = [];
   const ctx = {
     save() {},
     restore() {},
     fillRect() {},
-    drawImage(image: ImageBitmap, ...coords: number[]) {
+    drawImage(image: OffscreenCanvas, ...coords: number[]) {
       assert.equal(image, strip);
       assert.equal(this.imageSmoothingEnabled, false);
       copies.push(coords);
@@ -93,7 +92,6 @@ test('the Gatling call draws its entire compact inventory cell inside the select
       open,
       strip,
     );
-  assert.equal(guns['Gatling']!.icon, 16);
   for (const mode of ['keys', 'touch', 'pad'] as const) {
     run.step = 'pad';
     draw(mode, true);
@@ -108,7 +106,7 @@ test('the Gatling call draws its entire compact inventory cell inside the select
     for (const step of ['throw', 'inbound'] as const) {
       run.step = step;
       draw(mode, true);
-      assert.deepEqual(copies.splice(0), [[0, 16 * 28, 64, 28, x, y, 64, 28]]);
+      assert.deepEqual(copies.splice(0), [[x, y, 64, 28]]);
       assert.equal(orbitalHit(run, edge, x, y, touch, true), 1);
       assert.equal(orbitalHit(run, edge, x + 63, y + 27, touch, true), 1);
       assert.equal(orbitalHit(run, edge, x, top + height + stride, touch, true), null);

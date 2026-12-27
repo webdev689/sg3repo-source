@@ -1,21 +1,26 @@
-// The ordnance weapons in the hands, frame by frame: their gauges, which run on the mission's clock, the picture that
-// makes of them, and where each muzzle stands on the view.
-import { drawTorch, torchPose } from './flamethrower.ts';
+// The ordnance weapons in the hands, frame by frame: which of the gun kit's pictures shows and how far it is moved, the
+// gauges that run on the mission's clock, and where each muzzle stands on the view.
+import { isHeavy, type HeavyGun } from '../../rules/ordnance.ts';
+import { frame, gait } from './firearmMotion.ts';
+import { drawTorch, tremble } from './flamethrower.ts';
+import { drawGatling } from './gatling.ts';
 import { guns, type WeaponState } from './guns.ts';
-import { drawDrum, drumPose } from './lobber.ts';
-import { Board, ordnanceArt } from './ordnanceArt.ts';
+import { flashGrade } from './ignition.ts';
+import { drawDrum } from './lobber.ts';
+import { Board, type OrdnanceArt, ordnanceArt, type Place, type Port } from './ordnanceArt.ts';
+import { lowered } from './traversal.ts';
 
-const { ceil, min, max } = Math;
+const { floor, min, max, round } = Math;
 const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
 
-/** When, in a change of tank, the old one is unlocked and the new one locks. */
-const [OFF, HOME] = [0.64, 1.92];
-/** The drum starts to turn this long after a shot and is round by the second. */
-export const TURN = [0.1, 0.42] as const;
+/** When, in a change of magazine, the old one comes away. The new one locks at the gun's `commit`. */
+export const OFF = 0.64;
 const LONG_AGO = 9;
+/** How long the kit's reloads are, in the milliseconds of their own pictures. */
+const REEL = 1800;
 
 /** What the weapon shows that the rules do not keep: how far its needle has swung, how hot and burnt its metal is. */
-class Gauges {
+export class Gauges {
   needle = 0;
   pilot = 0;
   heat = 0;
@@ -27,7 +32,7 @@ class Gauges {
 
   /** Seconds since the last shot. */
   since(s: WeaponState): number {
-    return s.action === 'fire' && s.gun === 'Lobber' ? (s.age ?? 0) : clamp(this.at - this.shot, 0, LONG_AGO);
+    return s.action === 'fire' && s.gun !== 'Flamethrower' ? (s.age ?? 0) : clamp(this.at - this.shot, 0, LONG_AGO);
   }
   step(s: WeaponState): void {
     const now = s.time ?? 0;
@@ -41,13 +46,14 @@ class Gauges {
       this.gun = s.gun!;
     }
     const age = s.age ?? 0;
-    if (s.gun === 'Lobber' && s.action === 'fire' && now - age > this.shot + 0.1) {
+    const { mag, commit } = guns[s.gun!]!;
+    if (s.gun !== 'Flamethrower' && s.action === 'fire' && now - age > this.shot + 0.1) {
       this.shot = now - age;
-      this.heat = min(1, this.heat + 0.3);
+      if (s.gun === 'Lobber') this.heat = min(1, this.heat + 0.3);
     }
     const press = s.heavy?.press ?? 0;
-    const level = (s.ammo ?? 0) / guns[s.gun!]!.mag;
-    const seated = s.action !== 'reload' || age < OFF || age >= HOME;
+    const level = (s.ammo ?? 0) / mag;
+    const seated = s.action !== 'reload' || age < OFF || age >= commit;
     for (let left = clamp(gap, 0, 0.1); left > 0; left -= 1 / 60) {
       const dt = min(left, 1 / 60);
       this.swing += (((seated ? level : 0) - this.needle) * 190 - this.swing * 13) * dt;
@@ -61,49 +67,122 @@ class Gauges {
 const gauges = new Gauges();
 const board = new Board();
 
-/** The clock the gauges tremble by: four beats a second where the player keeps the picture still. */
-const beat = ({ time = 0, steady }: WeaponState) => (steady ? Math.floor(time * 4) / 4 : time);
-const torchAt = (s: WeaponState, clip: string, frame: number) =>
-  ({ clip, frame, time: beat(s), aim: s.aim, press: s.heavy?.press ?? 0 }) as const;
+/** What shows of a weapon this frame. */
+export interface Stand {
+  /** The pictures of it in these hands, which of them shows, where that one's parts are, and how far it is moved. */
+  readonly cels: Readonly<Record<string, Place>>;
+  readonly view: string;
+  readonly port: Port;
+  readonly aimed: boolean;
+  readonly dx: number;
+  readonly dy: number;
+  /** Seconds since its last shot, and the clock its gauges tremble by. */
+  readonly since: number;
+  readonly time: number;
+  /** Seconds into a change of magazine, if it is in one, and whether the picture has the new one in it. */
+  readonly reload: number | undefined;
+  readonly fresh: boolean;
+}
 
-/** Paints the weapon as frame `frame` of `clip` has it, in hands of `skin`. Its pixels, or none until its pictures
- *  are here. */
-export function paintOrdnance(s: WeaponState, clip: string, frame: number, skin: Board['skin']) {
-  const art = ordnanceArt();
-  if (!art) return;
-  gauges.step(s);
-  const { heat, needle, pilot, burnt } = gauges;
-  board.out.fill(0);
-  board.skin = skin;
-  board.glow = s.heavy?.lit ?? 0;
-  const { ammo = 0, aim } = s;
-  if (s.gun === 'Flamethrower') {
-    const { mag } = guns['Flamethrower']!;
-    const lean = s.heavy?.lean ?? 0;
-    drawTorch(board, art, { ...torchAt(s, clip, frame), level: ammo / mag, needle, pilot, heat, burnt, lean });
-  } else {
-    const since = gauges.since(s);
-    const u = (since - TURN[0]) / (TURN[1] - TURN[0]);
-    const phase = u <= 0 || u >= 1 ? 0 : clamp(ceil(6 * (1 - u * u * (3 - 2 * u))), 0, 5);
-    const sight = s.heavy?.sight;
-    drawDrum(board, art, { clip, frame, aim, since, rounds: ammo, phase, heat, steady: !!s.steady, sight });
+/** How far a shot throws each weapon, in steps of so many seconds. */
+const KICK: Readonly<Partial<Record<HeavyGun, readonly [number, ...(readonly (readonly [number, number])[])[]]>>> = {
+  Gatling: [
+    0.04,
+    [
+      [3, 1],
+      [1, 0],
+    ],
+    [
+      [4, 1],
+      [1, 0],
+    ],
+  ],
+  Lobber: [
+    0.036,
+    [
+      [4, -1],
+      [8, -6],
+      [9, -8],
+      [8, -8],
+      [6, -7],
+      [4, -5],
+      [2, -3],
+      [1, -1],
+      [0, 1],
+      [0, 1],
+    ],
+    [
+      [1, -1],
+      [2, -4],
+      [2, -6],
+      [2, -6],
+      [1, -4],
+      [1, -3],
+      [0, -1],
+      [0, 1],
+      [0, 1],
+    ],
+  ],
+};
+/** The pictures run on this many rows below the cel, which is as far as anything may lift them. */
+const SPARE = 8;
+
+/** Which picture shows for `act`, `t` seconds in, and how far the tread, the sight and the shot have moved it. */
+export function stand({ guns: drawn }: OrdnanceArt, s: WeaponState, act: string, t: number, tone = 0): Stand {
+  const gun = s.gun as HeavyGun;
+  const weapon = drawn[gun];
+  const since = gauges.since(s);
+  // Where the player keeps the picture still, the gauges tremble four times a second.
+  const time = s.steady ? floor((s.time ?? 0) * 4) / 4 : (s.time ?? 0);
+  const cels = weapon.cels[tone === 6 ? 'steel' : 'skin'];
+  if (act === 'Reload') {
+    const n = frame({ ms: weapon.ms, total: REEL }, (t / guns[gun]!.reload) * REEL);
+    const view = 'load' + n;
+    const [port, fresh] = [weapon.ports[view]!, n >= weapon.full];
+    return { cels, view, port, aimed: false, dx: 0, dy: 0, since, time, reload: t, fresh };
   }
+  // Down the sight, or braced.
+  const aimed = act.startsWith('A');
+  const view = aimed ? 'aim' : 'ready';
+  const { ready, aim } = weapon.ports;
+  const way =
+    gun === 'Lobber' ? (aimed ? [-24, -24] : [-28, 10]) : [0, 1].map((i) => aim!.mouth[i]! - ready!.mouth[i]!);
+  const share = aimed ? s.aim - 1 : min(0.5, s.aim);
+  const tread = aimed ? [0, 0] : gait(s);
+  const [step, ...thrown] = KICK[gun] ?? [1];
+  const kick =
+    gun === 'Flamethrower'
+      ? tremble(s.heavy?.press ?? 0, time, aimed)
+      : (!s.steady && thrown[aimed ? 1 : 0]?.[floor(since / step)]) || [0, 0];
+  const [dx, low] = [0, 1].map((i) => round(way[i]! * share) + tread[i]! + kick[i]!) as [number, number];
+  const port = weapon.ports[view]!;
+  const dy = max(-SPARE, low + lowered(act, t));
+  return { cels, view, port, aimed, dx, dy, since, time, reload: undefined, fresh: false };
+}
+
+const draws = { Gatling: drawGatling, Flamethrower: drawTorch, Lobber: drawDrum } as const;
+
+/** Paints the weapon `t` seconds into `act`, in hands of skin tone `tone`. Its pixels, or none until its pictures are
+ *  here. */
+export function paintOrdnance(s: WeaponState, act: string, t: number, tone: number) {
+  const art = ordnanceArt();
+  if (!art || !isHeavy(s.gun)) return;
+  gauges.step(s);
+  const at = stand(art, s, act, t, tone);
+  board.out.fill(0);
+  board.tone = tone;
+  const flash = s.gun === 'Gatling' && !s.steady && at.reload === undefined ? flashGrade(at.since) * 0.4 : 0;
+  board.glow = (s.heavy?.lit ?? 0) + flash;
+  draws[s.gun](board, art, at, s, gauges);
   return board.out;
 }
 
 /** Where the drawn muzzle is, on the cel. */
-export function ordnanceMouth(s: WeaponState, clip: string, frame: number): readonly [number, number] | undefined {
+export function ordnanceMouth(s: WeaponState, act: string, t: number): readonly [number, number] | undefined {
   const art = ordnanceArt();
   if (!art) return;
-  const { view, dx, dy } =
-    s.gun === 'Flamethrower'
-      ? torchPose(art, torchAt(s, clip, frame))
-      : drumPose(art, { clip, frame, aim: s.aim, since: gauges.since(s) });
-  const [x, y] = art.ports[view]!.mouth;
-  return [x + dx, y + dy];
+  const { port, dx, dy } = stand(art, s, act, t);
+  return [port.mouth[0] + dx, port.mouth[1] + dy];
 }
 /** How far ahead of the eye the drawn muzzle is, in the view's own depth, and how wide it is on the cel. */
-export function ordnancePort(gun: string, aimed: boolean) {
-  const view = gun === 'Flamethrower' ? (aimed ? 'torchSight' : 'torch') : aimed ? 'lobSight' : 'lob';
-  return ordnanceArt()?.ports[view];
-}
+export const ordnancePort = (gun: HeavyGun, aimed: boolean) => ordnanceArt()?.guns[gun].ports[aimed ? 'aim' : 'ready'];

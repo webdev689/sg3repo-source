@@ -77,7 +77,14 @@ const MAGS = require('./kit/mags.js'),
 const posed = (o) =>
     Object.entries(o).map(([name, p]) => {
       const s = stand(p);
-      return { ...s, name, ...(p.pull && { pull: p.pull }), fireAt: FIRE.map((v, i) => v + s.T[i]), box: BOX };
+      return {
+        ...s,
+        name,
+        ...(p.pull && { pull: p.pull }),
+        ...(p.as && { as: stand(p.as) }),
+        fireAt: FIRE.map((v, i) => v + s.T[i]),
+        box: BOX,
+      };
     }),
   standard = { ...posed({ ready: READY })[0], as: stand(POSES.b2) };
 // A part that stands elsewhere on this gun is moved with the gun's own axes.
@@ -195,7 +202,7 @@ async function build(name) {
   for (const id in MAGS) {
     if ((gun.thermal && id !== 'basic') || (gun.pistol && id === 'light')) continue;
     const jumps = Object.keys(poses)
-      .filter((k) => k.startsWith('jump'))
+      .filter((k) => /^(jump|spin|brace|turn)/.test(k))
       .map((k) => [k, 'in']);
     const seat = [
       ...new Map([...reload.filter((r) => r[1]), ...jumps].map((r) => [r[0] + '-' + r[1], r])).values(),
@@ -208,6 +215,7 @@ async function build(name) {
         gun.mounts.well,
       ),
       name: g + '-' + m,
+      ...(poses[g].pull && gun.mag?.turns && { pull: poses[g].pull }),
       box: BOX,
       fireAt: [9, 9, 9],
     }));

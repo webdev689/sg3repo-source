@@ -123,6 +123,10 @@ async function draw([id, sight, strip]) {
       return k;
     }),
   );
+  // Each frame has a kick of its own, on one clock.
+  W.fit.frame = 1;
+  const second = wrist ? profile : W.recoilProfile();
+  if (second.ms.some((n, i) => n !== ms[i])) throw Error(id + "'s two frames kick on different clocks");
   W.fit.frame = 0;
   await frames();
   // The strip's pixels that no hand covers, as a picture whose red is how full the gun must be to light each one, and
@@ -133,7 +137,8 @@ async function draw([id, sight, strip]) {
       found = [];
     for (let i = 0; i < w * image.height; i++) {
       const z = body.z[i];
-      if (!z || body.k[i] !== 3 || !image.data[4 * i + 3] || (hand && hand.z[i] && hand.z[i] < z)) continue;
+      if (!z || body.own[i] || body.k[i] !== 3 || !image.data[4 * i + 3] || (hand && hand.z[i] && hand.z[i] < z))
+        continue;
       const x = i % w,
         y = (i / w) | 0,
         q = z / F,
@@ -246,12 +251,12 @@ async function draw([id, sight, strip]) {
   // The burst burns behind the gun, three of them in turn. A handgun turns as it kicks, and its burst with it.
   const SEEDS = [11, 23, 37];
   const views = [0, 1].map((aim) => W.fired(aim));
-  const offset = (i, aim) =>
+  const offset = (i, aim, of = profile) =>
     wrist
-      ? profile.socket(profile, i, aim ? CARMINE_BORE : profile.tip, !!aim)
+      ? of.socket(of, i, aim ? CARMINE_BORE : of.tip, !!aim)
       : aim
-        ? jolt(starts[i], 1, profile).drop
-        : jolt(starts[i], 1, profile).kick;
+        ? jolt(starts[i], 1, of).drop
+        : jolt(starts[i], 1, of).kick;
   const bursts = [0, 1].map((aim) =>
     SEEDS.map((seed) =>
       starts.map((from, i) => {
@@ -296,7 +301,7 @@ async function draw([id, sight, strip]) {
     aimed,
     fire: fire.cells,
     aim: aim.cells,
-    kicks: [0, 1].map((a) => starts.map((_, i) => offset(i, a))),
+    kicks: [profile, second].map((of) => [0, 1].map((a) => starts.map((_, i) => offset(i, a, of)))),
     bursts,
     reloads: names.map((n, f) => ({ ms: reels[f].map((c) => c[3]), cells: n.map((k) => order.indexOf(k)) })),
     poses: order.map((k) => drawn.get(k)[0]),

@@ -2,7 +2,6 @@
 // and for how much is `platform/vesselModules.ts` and `platform/ordnance.ts`; the rules hold the same and decide.
 import type { commandFunds } from '../../../shared/crew/commandRecord.ts';
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH } from '../platform/ordnanceEmblems.ts';
-import { artAt } from '../platform/art.ts';
 import { interiorOf } from '../platform/interiors.ts';
 import { liveryOf, patternOf } from '../platform/liveries.ts';
 import { currencies, lootIcon, lootName } from '../platform/loot.ts';
@@ -11,6 +10,7 @@ import { type Ordnance, ordnance, ordnanceKinds, RANK_ALLOY, rankOf, type Rank }
 import { LEVEL_ALLOY, LEVELS, levelsOf, modules } from '../platform/vesselModules.ts';
 import { balance } from './commanderCard.ts';
 import { interiorFields, registryFields } from './menuText.ts';
+import { heavyArt } from './pauseInventory.ts';
 import type { Registered } from './registryForm.ts';
 import { plainText } from './starfarerService.ts';
 
@@ -245,12 +245,8 @@ export function vesselDetail(
 }
 
 /** The picture of a piece of ordnance, large. */
-export function ordnancePicture({ id }: Ordnance): string {
-  if (id === 'gatling') return '<i class="pGun" style="--row:100%"></i>';
-  const gun = ['flamethrower', 'lobber'].indexOf(id);
-  if (gun >= 0)
-    return `<i class="pGun" style="background:url(${artAt('mission/ordnance/icons')}) 0 ${gun * 100}% / 100% 200%"></i>`;
-  return ordnanceBadge(id);
+export function ordnancePicture({ id, name }: Ordnance): string {
+  return heavyArt(name) ?? ordnanceBadge(id);
 }
 
 /** What the vessel is called and the commander's money, at the head of the screen. */

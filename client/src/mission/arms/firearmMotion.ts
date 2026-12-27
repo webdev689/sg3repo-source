@@ -103,7 +103,8 @@ export function firing(s: WeaponState, v: Firearm) {
     (s.action === 'fire' || (s.action === 'idle' && Math.abs(shot - age - arm.interval) <= 1 / 60 + 1e-6));
   const tick = frame(v, phase);
   const steady = !!s.steady;
-  const kick = v.kick[aim ? 1 : 0][tick]!;
+  const side = ((arm?.variant ?? 0) & 1) as 0 | 1;
+  const kick = v.kick[side][aim ? 1 : 0][tick]!;
   // A handgun's exposures already hold its turn.
   const shift: Shift = moving
     ? steady || v.turns
@@ -112,7 +113,6 @@ export function firing(s: WeaponState, v: Firearm) {
     : aim
       ? [0, 0]
       : gait(s, settled ? shot : undefined);
-  const side = ((arm?.variant ?? 0) & 1) as 0 | 1;
   const load = v.reload[side];
   const rounds = arm?.rounds ?? s.ammo ?? arm?.mag ?? gun.mag;
   return {

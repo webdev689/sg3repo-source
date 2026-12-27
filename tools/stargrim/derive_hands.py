@@ -4,7 +4,7 @@ The gun kit drew them from its model of the hand: the throws of the frag and the
 the arm that brings up the wrist map and the finger that taps it. `hand_sheets.txt` holds them packed, as
 `drill_sheets.txt` is: a sheet in skin and one in steel. `hand_cels.json` holds the skin tones' colours and, for each
 of those acts and each sheet, its pictures: from when each shows, then the box of each of its pieces from the
-crosshair, in texels, and where the piece is on the sheet. A throw's also lean the view, as `blade_cels.json`'s do.
+crosshair, in texels, and where the piece is on the sheet.
 `client/src/mission/arms/hands.ts` reads the table and draws them.
 """
 

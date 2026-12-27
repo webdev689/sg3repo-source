@@ -21,10 +21,8 @@ ARMORY = {
     "icons": b64(b"icons"),
     "large": b64(b"large"),
     "guns": {"Crimson": {"name": "Claret", "mag": 24, "clips": {"Idle": {"ms": [360], "columns": 1}}}},
-    "art": {"1": {"CrimsonIdle": b64(b"one-idle"), "CrimsonFire": b64(b"one-fire!")},
-            "0": {"CrimsonIdle": b64(b"zero"), "CrimsonFire": b64(b"z")}},
+    "art": {"0": {"CrimsonIdle": b64(b"zero")}},
     "beacon": {"poses": [[[1, 2, 3, 4, 5, 6]]], "colors": [[0, 1]], "image": b64(b"hands")},
-    "clasp": {"cell": [152, 158], "pivot": [22, 24], "image": b64(b"clasp")},
 }
 
 
@@ -39,25 +37,11 @@ class DeriveArmsTests(unittest.TestCase):
         self.assertEqual(out["large.png"], b"large")
         self.assertEqual({name for name in out if name.endswith(".png")}, {"icons.png", "large.png"})
 
-    def test_each_tone_packs_its_sheets_in_order_and_the_table_names_them(self):
-        out = derive_arms.files(script(ARMORY))
-        self.assertEqual(out["tone-0.bin"], b"zeroz")
-        self.assertEqual(out["tone-1.bin"], b"one-idleone-fire!")
-        table = json.loads(out["armory.json"])
-        self.assertEqual(table["art"], [[["CrimsonIdle", 4], ["CrimsonFire", 1]],
-                                        [["CrimsonIdle", 8], ["CrimsonFire", 9]]])
-
-    def test_the_table_keeps_the_clips_the_glyphs_and_the_skins_colours_without_images(self):
+    def test_the_table_keeps_only_the_clips_and_the_glyphs(self):
         table = json.loads(derive_arms.files(script(ARMORY))["armory.json"])
         self.assertEqual(table["clips"], {"Crimson": {"Idle": {"ms": [360], "columns": 1}}})
         self.assertEqual(table["glyphs"], ARMORY["glyphs"])
-        self.assertEqual(table["beacon"], {"colors": [[0, 1]]})
-        self.assertNotIn("clasp", table)
-
-    def test_a_missing_tone_is_refused(self):
-        armory = {**ARMORY, "art": {"1": ARMORY["art"]["1"]}}
-        with self.assertRaises(ValueError):
-            derive_arms.files(script(armory))
+        self.assertEqual(set(table), {"clips", "glyphs"})
 
     def test_derive_reads_the_staged_script(self):
         with tempfile.TemporaryDirectory() as folder:

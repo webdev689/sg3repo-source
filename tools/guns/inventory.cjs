@@ -94,6 +94,8 @@ function partsOf(id) {
     mid: [320, 160],
     box: [-0.21, -0.32, -0.55, 0.21, 0.21, 1.5],
     f: 134,
+    // An ordnance weapon's muzzle is burnt metal. On the others this stuff is a lamp's glass.
+    burnt: maker(id) === 'Ordnance',
   };
   const parts = {};
   function layer(key, file, defines = {}, mount = [0, 0, 0]) {
@@ -175,7 +177,7 @@ async function capture(id, layout = partsOf(id)) {
     const scene = assemble(solids, { ...at, label: id + '/' + key });
     rows[key] = sizes.map(([w, h]) => project(scene, w, h, detail));
   }
-  return { R, rows };
+  return { R, rows, ...(pose.burnt ? { burnt: true } : {}) };
 }
 async function write(id) {
   const bank = await capture(id);
