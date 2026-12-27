@@ -31,7 +31,7 @@ function local(g: Context, v: Firearm, hand: number, f: Firing) {
     g.filter = skinFilter(f.finish);
     part(tile, x, y);
     g.filter = 'none';
-    if (f.finish) part(sight, x, y);
+    part(sight, x, y);
   };
   if (f.reloadCel >= 0) {
     const cel = v.reload[f.frame].cells[f.reloadCel]!;

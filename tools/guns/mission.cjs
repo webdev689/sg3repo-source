@@ -81,7 +81,8 @@ async function draw([id, sight, strip]) {
     }
     const optic = new ImageData(common.width, common.height),
       kept = new Uint32Array(optic.data.buffer);
-    new Uint32Array(lens.data.buffer).forEach((mark, i) => mark && (kept[i] = base[i]));
+    // A sight leaves the gun's own layer: drawn in both, its clear glass would count twice.
+    new Uint32Array(lens.data.buffer).forEach((mark, i) => mark && ([kept[i], base[i]] = [base[i], 0]));
     return [tile(common), own.map((p) => tile(p)), tile(optic)];
   };
   const canvas = document.createElement('canvas');
