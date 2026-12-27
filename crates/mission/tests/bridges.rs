@@ -6,7 +6,7 @@ use common::deployed::{creature, deployed, wait};
 use common::ground::{Ground, bytes};
 use common::{IDLE, PLAIN, Rig, ticks};
 use mission::land::Land;
-use mission::maths::hypot;
+use mission::maths::{hypot, max};
 use mission::ordnance::{MASTIFF, MEERKAT_CANNON, PANTHER};
 use mission::stage::Stage;
 use mission::tables::Kind;
@@ -187,7 +187,7 @@ fn clipping_a_ceiling_or_firing_the_pack_on_the_way_up_never_charges_the_jumps_r
             let mut apex = TOP;
             for _ in 0..150 {
                 rig.tick(AHEAD);
-                apex = apex.max(rig.run.player.motion.height);
+                apex = max(apex, rig.run.player.motion.height);
             }
             assert!(if boost { apex > TOP + 1.7 } else { (apex - TOP - 0.7).abs() < 0.001 });
             let me = rig.run.player;
@@ -235,7 +235,7 @@ fn pilots_can_cross_a_dry_shoulder_and_descend_a_slope_while_cliffs_still_stop_a
         west: -20,
         north: -20,
         side: 41,
-        height: &|x, _| TOP + x.clamp(0., 4.) + 4. * (x - 6.).max(0.),
+        height: &|x, _| TOP + x.clamp(0., 4.) + 4. * max(x - 6., 0.),
         flags: &|x, _| if x >= -2. { 1 | 8 } else { 0 },
         sides: &[(0., 18.), (90., 18.), (180., 18.), (270., 18.)],
         solids: &[],
