@@ -29,6 +29,9 @@ export type Announcement = {
 };
 
 const itemsOf = (config: Settings) => (config.messages ?? []) as Announcement[];
+/** Whether what is kept under `kept` is this announcement's: its own name, or one now gone, which it may have had. */
+const mayBe = (items: readonly Announcement[], name: string) => (kept: { name: string }) =>
+  kept.name === name || !items.some((item) => item.name === kept.name);
 
 /** The message an announcement is sent as, with only the mention it names, or null when it says nothing. */
 export function announcement(
@@ -63,9 +66,9 @@ export const channelsOf = (item: Announcement): string[] => [
 /**
  * Put an announcement in each of its channels: a new post, or, set to edit, the post it made there last changed in
  * place. Only a post Discord says is gone is posted afresh; an edit refused for any other reason (an outage, a rate
- * limit) leaves that channel untold, so no second copy appears. `due` is the time a scheduled one fell due: a channel
- * that took it since is passed over. Answers how many channels took it, how many by an edit, and whether Discord did
- * not answer for one.
+ * limit) leaves that channel untold, so no second copy appears. `due` is the time a scheduled one of `items` fell due:
+ * a channel that took it since is passed over. Answers how many channels took it, how many by an edit, and whether
+ * Discord did not answer for one.
  */
 async function postAll(
   context: BotContext,
@@ -74,17 +77,19 @@ async function postAll(
   channels: string[],
   message: Sent,
   due = 0,
+  items: readonly Announcement[] = [item],
 ) {
   let posted = 0;
   let edited = 0;
   let down = false;
   const editing = item.mode === 'edit';
   for (const channel of channels) {
-    const kept = await context.database
-      .prepare('SELECT message_id, posted_at FROM announce_posts WHERE guild_id = ? AND name = ? AND channel_id = ?')
-      .bind(guildId, item.name, channel)
-      .first<{ message_id: string; posted_at: number }>();
-    if (due && kept && kept.posted_at * 1000 >= due) continue;
+    const { results } = await context.database
+      .prepare('SELECT name, message_id, posted_at FROM announce_posts WHERE guild_id = ? AND channel_id = ?')
+      .bind(guildId, channel)
+      .all<{ name: string; message_id: string; posted_at: number }>();
+    if (due && results.filter(mayBe(items, item.name)).some((row) => row.posted_at * 1000 >= due)) continue;
+    const kept = results.find((row) => row.name === item.name);
     if (editing && kept?.message_id) {
       const change = await context.rest.patch(`/channels/${channel}/messages/${kept.message_id}`, asEdit(message));
       if (change.ok) {
@@ -165,8 +170,7 @@ async function lastSent(context: BotContext, guildId: string, items: readonly An
     .prepare('SELECT name, sent_at FROM announce_sent WHERE guild_id = ?')
     .bind(guildId)
     .all<{ name: string; sent_at: number }>();
-  const counted = results.filter((row) => row.name === name || !items.some((item) => item.name === row.name));
-  return Math.max(0, ...counted.map((row) => Number(row.sent_at))) * 1000;
+  return Math.max(0, ...results.filter(mayBe(items, name)).map((row) => Number(row.sent_at))) * 1000;
 }
 
 /** Send what has fallen due in every server with announcements on. */
@@ -193,28 +197,31 @@ async function minute(context: BotContext) {
           .run();
       // Marked first, so no run sends it twice, and put back where Discord did not answer, so the next minute tries.
       await mark(now);
-      if ((await postAll(context, guildId, item, channels, message, due)).down) await mark(sentMs);
+      if ((await postAll(context, guildId, item, channels, message, due, items)).down) await mark(sentMs);
     }
   }
 }
 
 /**
  * After a save: forget the posts of announcements no longer set to edit, renamed or gone, and of channels taken off
- * one, so a name used again later posts afresh instead of editing an old post. One set to post keeps when each
- * channel was told, with no id to edit, so one still tried in another channel is not sent here again.
+ * one, so a name used again later posts afresh instead of editing an old post. When each channel was told is kept, with
+ * no id to edit, for one set to post, and for as long as a late one is tried where the name is gone: one still tried in
+ * another channel, renamed or not, is not sent here again.
  */
 async function saved(context: BotContext, guildId: string, config: Settings) {
   const modes = new Map(
     itemsOf(config).flatMap((item) => channelsOf(item).map((channel) => [`${item.name}\n${channel}`, item.mode])),
   );
   const held = await context.database
-    .prepare('SELECT name, channel_id, message_id FROM announce_posts WHERE guild_id = ?')
+    .prepare('SELECT name, channel_id, message_id, posted_at FROM announce_posts WHERE guild_id = ?')
     .bind(guildId)
-    .all<{ name: string; channel_id: string; message_id: string }>();
+    .all<{ name: string; channel_id: string; message_id: string; posted_at: number }>();
+  const late = context.now() - LATE_MAX_MS;
   for (const row of held.results) {
     const key = `${row.name}\n${row.channel_id}`;
-    if (modes.has(key) && (modes.get(key) === 'edit' || !row.message_id)) continue;
-    const forget = modes.has(key) ? "UPDATE announce_posts SET message_id = ''" : 'DELETE FROM announce_posts';
+    const counts = modes.has(key) || row.posted_at * 1000 >= late;
+    if (counts && (modes.get(key) === 'edit' || !row.message_id)) continue;
+    const forget = counts ? "UPDATE announce_posts SET message_id = ''" : 'DELETE FROM announce_posts';
     await context.database
       .prepare(`${forget} WHERE guild_id = ? AND name = ? AND channel_id = ?`)
       .bind(guildId, row.name, row.channel_id)

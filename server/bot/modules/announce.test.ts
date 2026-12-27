@@ -6,7 +6,7 @@ import { blankEmbed } from '../law/message.ts';
 import { salvage, validate } from '../law/settings.ts';
 import { actorOf, standCommunity } from './communityForTests.ts';
 import { standEngagement } from './engagementForTests.ts';
-import { type Announcement, announceModule, announcement, channelsOf, lastDue } from './announce.ts';
+import { type Announcement, LATE_MAX_MS, announceModule, announcement, channelsOf, lastDue } from './announce.ts';
 
 const NEWS = '900000000000000034';
 const ROLE_A = '900000000000000041';
@@ -194,7 +194,10 @@ test('announcements: a save forgets the posts of announcements renamed, no longe
   await announceModule.saved?.(bot.context, GUILD, { messages: [{ ...EDITED, mode: 'new' }] }, true);
   assert.deepEqual(rows(), [''], 'set to post, only when it went out is kept');
   await announceModule.saved?.(bot.context, GUILD, { messages: [{ ...EDITED, name: 'server-rules' }] }, true);
-  assert.deepEqual(rows(), [], "a rename forgets the old name's post");
+  assert.deepEqual(rows(), [''], "a rename forgets the old name's post, and not yet when it went out");
+  bot.clock.now += LATE_MAX_MS + 60_000;
+  await announceModule.saved?.(bot.context, GUILD, { messages: [{ ...EDITED, name: 'server-rules' }] }, true);
+  assert.deepEqual(rows(), [], 'which counts for a quarter hour');
 });
 
 test('announcements: one renamed after it went out is not sent again for the same time; one added beside it is sent', async () => {
@@ -268,28 +271,31 @@ test('announcements: one due while Discord is down goes out once it answers, and
 });
 
 test('announcements: a save while one channel is still tried does not send it again where it went out', async () => {
-  for (const [before, after] of [
-    ['new', 'new'],
-    ['edit', 'new'],
-    ['new', 'edit'],
+  for (const [before, after, name] of [
+    ['new', 'new', 'news'],
+    ['edit', 'new', 'news'],
+    ['new', 'edit', 'news'],
+    ['new', 'new', 'renamed'],
+    ['edit', 'edit', 'renamed'],
   ] as const) {
     const item = { ...NEWS_ITEM, ping: 'none' as const, role: '', mode: before };
     const bot = await standEngagement({ announce: { messages: [item] } }, [announceModule]);
     bot.world.state.extra.push(['POST', new RegExp(`/channels/${NEWS}/`), () => new Response(null, { status: 503 })]);
     bot.clock.now = Date.UTC(2026, 10, 18, 12, 0);
     await announceModule.minute?.(bot.context);
+    const messages = [{ ...item, mode: after, name }];
     bot.database.raw
-      .prepare("UPDATE guild_config SET config = json_set(config, '$.messages[0].mode', ?) WHERE module = 'announce'")
-      .run(after);
+      .prepare("UPDATE guild_config SET config = json_set(config, '$.messages', json(?)) WHERE module = 'announce'")
+      .run(JSON.stringify(messages));
     bot.dispatcher.forget(GUILD, 'announce');
-    await announceModule.saved?.(bot.context, GUILD, { messages: [{ ...item, mode: after }] }, true);
+    await announceModule.saved?.(bot.context, GUILD, { messages }, true);
     bot.world.state.extra.length = 0;
     // Discord holds a nonce for a few minutes only
     for (const post of bot.world.posts(TEXT_CHANNEL)) delete post.nonce;
     bot.clock.now += 10 * 60_000;
     await announceModule.minute?.(bot.context);
     const posts = [bot.world.posts(TEXT_CHANNEL).length, bot.world.posts(NEWS).length];
-    assert.deepEqual(posts, [1, 1], `from ${before} to ${after}`);
+    assert.deepEqual(posts, [1, 1], `from ${before} to ${after}, saved as ${name}`);
   }
 });
 
