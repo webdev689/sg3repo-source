@@ -34,6 +34,7 @@ import {
 import { CLODS, drawLanding, LANDING, type Landing } from './landing.ts';
 import type { Lamp } from './lamps.ts';
 import { Marks } from './marks.ts';
+import { enemyRound } from './observer.ts';
 import { type Round, spout, struckOf } from './rounds.ts';
 import { Ruts } from './ruts.ts';
 import { Scars } from './scars.ts';
@@ -55,13 +56,15 @@ interface Blast {
   /** The bomb's own, which burns on longest, or how bright a shell's or a slug's is beside it. */
   bright: number | null;
 }
-/** A round of the vessel's on its way down, and the air a slug tore. */
+/** A round on its way down from orbit, and the air a slug tore. */
 export interface Falling {
   foot: V;
   born: number;
   seed: number;
   gun: number;
   rail: boolean;
+  /** An enemy observer's. */
+  theirs: boolean;
 }
 
 const chance = rng(40231);
@@ -181,11 +184,14 @@ export class Moments {
         return this.roundIn(event, at, way, work);
       case 'shell':
       case 'slug':
-        this.falling.push({ foot: at, born, seed: chance() * 40, gun: size, rail: what === 'slug' });
+        this.falling.push({
+          ...{ foot: at, born, seed: chance() * 40, gun: size },
+          ...{ rail: what === 'slug', theirs: enemyRound(event) },
+        });
         return;
       case 'shellHit':
       case 'slugHit':
-        return this.shell(at, born, what === 'slugHit', event.on === 'soil');
+        return this.shell(event, at, what === 'slugHit');
       case 'beamOn':
         this.wave(at, born, 26, 19.5, 0.8);
         this.kick(at, 1.9, born);
@@ -346,13 +352,16 @@ export class Moments {
       );
   }
 
-  private shell(at: V, born: number, rail: boolean, soil: boolean): void {
+  private shell(event: OrdnanceEvent, at: V, rail: boolean): void {
+    const { born } = event;
+    const soil = event.on === 'soil';
     const lip = rail ? LIP.slug : LIP.shell;
     this.falling.splice(0, this.falling.length, ...this.falling.filter(({ foot }) => hypot(...sub(foot, at)) > 0.4));
     this.blasts.push({ at: along(at, UP, rail ? 1.4 : 2.4), born, bright: rail ? 0.5 : 0.85 });
     if (this.blasts.length > 3) this.blasts.shift();
     this.flash(clamp(1.15 - this.far(at) / (rail ? 34 : 52)), 0.62, 0.32);
-    if (rail) this.wakes.push({ foot: at, born, landed: born, seed: chance() * 40, gun: 0, rail });
+    if (rail)
+      this.wakes.push({ foot: at, born, landed: born, seed: chance() * 40, gun: 0, rail, theirs: enemyRound(event) });
     this.wave(at, born, 30, rail ? WAVE.slug : WAVE.shell, 0.7);
     const seed = this.debris.next() * 977 + 5;
     this.landings.push({ at, born, size: rail ? 3 : 6, seed });

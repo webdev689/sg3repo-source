@@ -1,4 +1,4 @@
-// The album's instruments, which the game's own music is composed for (composed.py): the sections and struck strings
+// The album's instruments, which the reference scores are composed for (composed.py): the sections and struck strings
 // of the studio's score_voices.cpp, and the drums, sweeps, hall and master of its score_instruments.py, written here in
 // plain arithmetic so that every machine makes the same bytes. A piece runs after this, and loops.
 // Middle C is c4. A phrase is `note:beats`, '-' a rest, and '/' joins notes struck together.

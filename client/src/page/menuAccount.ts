@@ -23,6 +23,8 @@ export function openLocalPilot(menus: Menus): void {
     }
     menus.choose({ kind: 'localPilot', alias: name });
   };
+  // Where the browser does not keep the campaign, what the game says of it takes the place of the promise.
+  menus.refused = (why) => (menus.part('saves').textContent = why);
 }
 
 /** Online registration or sign-in, as the game `asked` it. Refusals come in the account service's own words. */

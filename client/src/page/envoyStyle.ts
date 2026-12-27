@@ -12,6 +12,7 @@ export const envoyStyle = `
 #envoy,#envoy *{box-sizing:border-box}
 #envoy *{min-width:0;scrollbar-width:thin;scrollbar-color:#526c84 var(--hard)}
 #envoy :is(button,b,strong,h1,h2,h3,p){margin:0;font-weight:400;font-style:normal}
+#envoy p{font-size:1em}
 #envoy :is(h1,h2,h3){font-family:var(--title);text-transform:uppercase;line-height:1;letter-spacing:.025em}
 #envoy button{min-height:0;text-transform:none;display:inline-flex;align-items:center;justify-content:center;gap:.68em;position:relative;appearance:none;padding:0;letter-spacing:.03em;
  font:inherit;color:var(--text);cursor:pointer;border:1px solid #53677c;background:#132437;text-shadow:none;border-radius:0;box-shadow:none;touch-action:manipulation}
@@ -123,6 +124,7 @@ export const envoyStyle = `
 #envoy .evConfirm::backdrop{background:#040b14b8;backdrop-filter:blur(4px)}
 #envoy #evNotice:not(:empty){position:absolute;left:max(3.76%,env(safe-area-inset-left));top:max(.95em,env(safe-area-inset-top));max-width:41%;background:#07131ff5;color:var(--ice);font:1.04em var(--small);padding:.68em 1.12em;box-shadow:0 .22em 1em #0008;border-left:2px solid var(--ice);pointer-events:none}
 #envoy:has(#evNotice:not(:empty)) .evPlace{visibility:hidden}
+#envoy dialog>#evNotice:not(:empty){position:fixed;left:50%;right:auto;top:auto;bottom:max(1.2em,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;z-index:3}
 ${starfarerStyle.replaceAll('#pause', '#envoy')}
 #envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open],#envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open]::backdrop,
 #envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open] .sfPaper:before,#envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open] .sfTraits li{animation:none}

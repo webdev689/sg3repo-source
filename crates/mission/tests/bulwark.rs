@@ -72,7 +72,7 @@ fn the_bulwark_winds_up_strikes_and_falls_on_its_clock() {
     let me = &mut rig.run.player;
     let range = libm::hypot(bx - me.x, bz - me.z);
     me.yaw = libm::atan2(bx - me.x, me.z - bz) + libm::asin(offset / range);
-    me.pitch = libm::atan2((high - BULWARK_FOOT) * 4.6 - me.y, libm::sqrt(range * range - offset * offset));
+    me.pitch = libm::atan2((high - BULWARK_FOOT) * 4.6 - me.y, roots::sqrt(range * range - offset * offset));
     rig.tick(FIRE);
     assert_eq!(rig.run.step, Step::Exit);
     assert_eq!(rig.run.host[0].hp, 0.0);
@@ -135,7 +135,7 @@ fn track(rig: &mut Rig, j: usize) {
     let dist = libm::hypot(bx - me.x, me.z - bz);
     let off = (across - 0.5) * BULWARK_ASPECT * 4.6;
     me.yaw = libm::atan2(bx - me.x, me.z - bz) + libm::asin(off / dist);
-    me.pitch = libm::atan2((high - BULWARK_FOOT) * 4.6 - me.y, libm::sqrt(dist * dist - off * off));
+    me.pitch = libm::atan2((high - BULWARK_FOOT) * 4.6 - me.y, roots::sqrt(dist * dist - off * off));
 }
 
 /// Shoots the organ `j` until it breaks, through the gun's own cadence.
@@ -310,7 +310,7 @@ fn every_pose_is_shot_where_its_sprite_shows_the_organ() {
                     let (offset, y) = ((across - 0.5) * 4.6 * BULWARK_ASPECT, (high - BULWARK_FOOT) * 4.6);
                     let dist = libm::hypot(bx - me.x, bz - me.z);
                     me.yaw = libm::atan2(bx - me.x, me.z - bz) + libm::asin(offset / dist);
-                    me.pitch = libm::atan2(y - me.y, libm::sqrt(dist * dist - offset * offset));
+                    me.pitch = libm::atan2(y - me.y, roots::sqrt(dist * dist - offset * offset));
                     let (x, z) = (bx + libm::cos(me.yaw) * offset, bz + libm::sin(me.yaw) * offset);
                     let mut then = rig.run.clone();
                     then.t = shot;

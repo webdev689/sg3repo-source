@@ -87,7 +87,7 @@ impl Roam {
             (self.boost.left, self.boost.trod) = (SETTLE, walked);
         }
         if self.springs.contact > 0. && core::mem::take(&mut self.boost.flying) {
-            return libm::sqrt(max(0., speed * speed - LIFT * LIFT));
+            return roots::sqrt(max(0., speed * speed - LIFT * LIFT));
         }
         speed
     }

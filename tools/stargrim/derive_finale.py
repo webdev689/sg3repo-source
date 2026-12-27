@@ -1,4 +1,5 @@
-"""Compose the music of the intro's finale: its fights, the film of the Axis, and the vessel after it."""
+"""Compose the reference arrangements of the finale's music: its fights, the film of the Axis, and the vessel after it.
+The game plays the recordings in `score-r5/finale`."""
 if __package__:
     from .composed import compose
 else:
@@ -13,7 +14,7 @@ SCORES = {
 
 
 def derive(stage):
-    """The scores are the source. There is no external audio pack to download."""
+    """The scores beside this file are all it reads: there is no audio pack to download."""
     return {
         f"{name}.wav": music
         for score, pieces in SCORES.items()

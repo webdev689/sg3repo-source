@@ -102,6 +102,17 @@ test('a full disk refuses a write, and the game goes on, the value held until it
   assert.equal(warned.length, 1);
 });
 
+test('the store knows a browser that keeps nothing from its first answer, and a full disk from its first write', async () => {
+  const stores = [undefined, fakeIndexedDb(new Map(), true), fakeIndexedDb()].map((factory) => openStore(factory));
+  const keepsNothing = () => stores.map((store) => store.keepsNothing);
+  await warnings(async () => {
+    await Promise.all(stores.map((store) => store.read('file')));
+    assert.deepEqual(keepsNothing(), [true, false, false]);
+    await Promise.all(stores.map((store) => store.keep('file', 1)));
+    assert.deepEqual(keepsNothing(), [true, true, false]);
+  });
+});
+
 /** A database on `disk` whose first `late` reads are never answered, or whose first `late` opens are not. */
 function lateIndexedDb(disk: Map<string, unknown>, late: { opens?: number; reads?: number }) {
   let [opens, reads] = [late.opens ?? 0, late.reads ?? 0];
@@ -288,7 +299,9 @@ test('a connection the browser closes under the page, saying so or not, is opene
       if (saying) first.onclose?.();
       await store.keep('file', 2);
       assert.equal(disk.get('file'), saying ? 2 : 1, 'unsaid, the keep that finds the connection closed is held');
+      assert.equal(store.keepsNothing, !saying);
       await store.keep('file', 3);
+      assert.equal(store.keepsNothing, false, 'a write that reached the disk ends what one refused had said');
     });
     assert.equal(disk.get('file'), 3);
   }

@@ -25,6 +25,7 @@ code:
   - shared/missionPay.ts
   - server/accounts/earnings.ts
   - server/rooms/missionPay.ts
+  - shared/fieldCargo.ts
 ---
 # The Economy
 
@@ -74,14 +75,15 @@ many of those in place of the Frags
 - **Inferno and Vortex** are bought there by grade, once for the crew. The crew console says who throws which, and gives
   one to whoever's crew bought it or who came with it (`throwable` and `brought` of their file). The pouch and the sling
   count for them as for Frags.
-- They are the crew's (`supplies.ts`), so all of a commander's Starfarers have them, and in a Company each soldier has
+- The upgrades are the crew's (`supplies.ts`), so all of a commander's Starfarers have them, and in a Company each has
   what their own commander bought. A squadmate nobody plays heals others by it too.
 - The page and the room both take them from the crew's record as the mission begins, into the file it is made from
   (`haul.rs`). The planning screen's first pad and the crew console show them.
 - **Pack supplies** are separate. After the issued supply runs out, a player can spend an unlocked grenade or Medpatch
-  from the Starfarer's pack. A locked spare stays put. The utility slot still determines whether a Medpatch can be
-  used. If the selected grade disappears from the pack while the soldier is applying it, the action cancels.
-  A spare Repair Tool can be brought home or dismantled. Carrying one does not change the equipped utility.
+  from the Starfarer's pack. A locked spare stays put, and neither the HUD nor the pause menu counts it. The utility
+  slot still determines whether a Medpatch can be used. If the selected grade disappears from the pack while the
+  soldier is applying it, the action cancels. A spare Repair Tool can be brought home or dismantled. Carrying one
+  does not change the equipped utility.
 - **What was bought by the piece before is paid back once**, 15 Credits each, as the crew is next read
   (`commanderCrew.ts`), and so is each Medpatch brought home from the intro.
 
@@ -143,11 +145,12 @@ or Solar skin. Applying a skin consumes it. Replacing a finish discards the prev
 Everything takes room in a pack and comes home only in an extracted one ([[The Crew Between Missions]]). Attachments,
 materials, trade goods and skins then go aboard on their own. A stack holds up to 65,535 of one item and grade.
 
-Open Weapon Workshop from the crew console. It shows the vessel's stacks and each Starfarer's pack. Drag a stack to
-another hold, or select it and its destination. Equal items of the same grade merge. Choose one, half (rounded down)
-or all. Select a mount to see compatible parts and compare their stat changes before swapping. The armory can show
-equipped guns, spares or one family at a time. Return gear to the vessel to trade it, fit it or spend it. A departing
-Starfarer's pack returns to storage.
+Open Weapon Workshop from the crew console. It shows the vessel's stacks and each Starfarer's pack, with the cells
+each has filled. Drag a stack to another hold, or select it and its destination. Equal items of the same grade merge.
+A pack without room for a stack does not take it, and the workshop says so. Choose one, half (rounded down) or all.
+Select a mount to see compatible parts and compare their stat changes before swapping. The armory can show equipped
+guns, spares or one family at a time. Return gear to the vessel to trade it, fit it or spend it. A locked stack wears
+a lock and counts for none of the three until it is unlocked. A departing Starfarer's pack returns to storage.
 
 ### Serial numbers and fittings
 
@@ -165,8 +168,8 @@ The seven part types scale linearly from Common to Isotope.
 | Magazine | Extended Mag | 20% more loaded, 10% more total | 52% more loaded, 30% more total |
 | Magazine | Light Mag | 10% faster reload | 30% faster reload |
 
-The rack, briefing and mission inventory read the same fitted sight, underbarrel and feed from the
-issued serial. A bonus to capacity alone does not add a magazine to the picture. The optional model
+The rack, briefing, vessel storage and field inventory draw the same fitted sight, underbarrel, feed and finish from
+the issued serial. A bonus to capacity alone does not add a magazine to the picture. The optional model
 catalog uses the flat side view with all fitted hardware where available. Missing hardware is drawn
 separately at the model's sockets. On Crimson, the feed changes the cooling bank. On Longwatch, the
 stock scope belongs to Long Range, and the empty slot shows the bare rail.
@@ -272,8 +275,8 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
 
 - 90 to 120 of the Credits are the Bulwark's. The middle commander finds 3 Medpatches, and nobody more than 9.
 - The scripted player, who fights through without searching, left with 273.
-- So the intro buys three or four recruits, or a weapon and a recruit, and leaves the rest of the shelves for
-  missions to pay for.
+- So the intro buys three or four recruits. About four in ten leave it with the 450 Credits a Black Market weapon
+  starts at: missions pay for the rest.
 
 ## Limits
 

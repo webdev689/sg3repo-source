@@ -12,6 +12,7 @@ import type { Prefs, Profile, Run } from '../run.ts';
 import type { RoadState } from '../../rules/vehicles.ts';
 import { edges, REF_SCREEN, type Edges, type Screen } from './screen.ts';
 import { hypot } from './shared.ts';
+import { mapStow, orbitalPose } from '../arms/orbitalWrist.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
 /** A finger on the touch screen, as `touch.js` keeps one: what it holds (`k`), where it went down and where it is. */
@@ -122,6 +123,8 @@ export let g: FieldG;
 export let touchMode = false;
 export let padMode = false;
 export let rearView = false;
+/** How far the left wrist has put the weapon out of view, with its map or the Orbital list: at 1 it is gone. */
+export let stowed = 0;
 export let touches = new Map<number, Finger>();
 export let saved: Profile | null = null;
 export let frozen = false;
@@ -138,6 +141,7 @@ export function setFrame(frame: Frame): void {
     frame);
   road = run.pursuit?.road;
   rearView = !!frame.rearView;
+  stowed = Math.max(mapStow(frame.wrist?.progress ?? 0), orbitalPose(frame.orbitalWrist ?? 0, false).stow);
   outsideView = false;
   edge = edges(frame.screen);
 }

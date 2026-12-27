@@ -4,7 +4,7 @@ import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { bodySound } from './bodySound.ts';
 import { Refit } from './refit.ts';
 import { creationChoice, needsFoundry } from './foundry.ts';
-import { followCargo, cargoView } from './cargoView.ts';
+import { CargoDesk, cargoView } from './cargoView.ts';
 import { CLOSE_CARGO } from '../../../shared/fieldCargo.ts';
 import { ActQueue } from './actQueue.ts';
 import { BladeInput, Interaction, WheelGesture } from './controls.ts';
@@ -52,6 +52,7 @@ export class Shell {
       if (this.run?.rescue?.phase !== 'loss') this.effect('comm');
     },
   );
+  private readonly cargo = new CargoDesk();
   readonly commanders: CommanderSelect;
   readonly refit = new Refit(this);
   route: Route | '' = '';
@@ -189,7 +190,7 @@ export class Shell {
     const change = this.music.update(run);
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
-    followCargo(this, previous);
+    this.cargo.follow(this, previous);
     this.tracks.follow(this.run, this.prefs.steady, events);
     this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && stageOf(run.step).play));
     if (say && !this.route) this.announce(say);

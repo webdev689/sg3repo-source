@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { type CargoGrid, type CargoMove, type CargoOrder, salvage } from './cargo.ts';
 import { packSize } from './crew/storage.ts';
 import { flightCargo } from './crew/flightCargo.ts';
+import { findOdds } from './crew/weaponFind.ts';
 import { cargoCommand, fieldValue, recoveredStock } from './fieldCargo.ts';
 
 const person = { seed: 74, traits: [] };
@@ -45,6 +46,18 @@ test('the room deploys each pack intact, distinct firearms per commander and the
   }
   assert.throws(() => flightCargo([{ ...one, pack: { ...pack, width: 12 } }], 101, 4));
   assert.deepEqual(fieldValue([...pack.items, ...source.items]), { credits: 0, alloy: 2, shards: 0, weapon: 0 });
+});
+
+test('the guns that lie for one commander are all different, on every mission and at every difficulty', () => {
+  const crew = [0, 1].map((seat) => ({ seat, person: { ...person, seed: seat }, faction: 'Dorset' as const }));
+  for (const level of findOdds.keys())
+    for (let seed = 0; seed < 300; seed++) {
+      const { weapons, perSeat } = flightCargo(crew, seed, level);
+      for (const { seat } of crew) {
+        const found = weapons.slice(seat * perSeat, (seat + 1) * perSeat).map(({ variant }) => variant);
+        assert.equal(new Set(found).size, perSeat, `mission ${seed} at difficulty ${level}: ${found.join(' ')}`);
+      }
+    }
 });
 
 test('stale or impossible field moves do not encode and only fresh supplies count as recovered', () => {

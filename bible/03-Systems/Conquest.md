@@ -84,8 +84,10 @@ The side whose faction controls the planet has 20 more.
   every shot has. What the two armies fire at each other is drawn the same and hits by range, cover and movement.
 - **They fight from craters.** In a fight each looks at the two nearest that are deep enough, up to 15 m off, as well as
   at the walls round them, and shoots over the near edge ([[Buildings and Ground Break, but Never Wholly]]).
-- **Army medics** seek fallen players when nobody else is helping. A commander keeps that help during a reconnect.
-  The nearest available soldier by foot is harder to hit en route. A late medic can drop in beside the casualty.
+- **Army medics** seek fallen players when nobody of the squad is on them, or on the way from within 30 m. One who
+  has begun goes on, whoever of the squad comes near. A commander keeps that help during a reconnect.
+  The nearest available soldier by foot is harder to hit en route. A late medic drops in beside the casualty, or
+  right by them on a crate, on a roof or under a bridge. Where he can come by stairs he has 20 s longer.
   The squad's fire passes allies by, and a chevron stands over each.
 - **One shared pool.** A medic or a squadmate spends one charge on a successful revive. Even a lone commander
   has the army's help in Conquest. The briefing and field display show the pool, including any extra Spore charge.
@@ -157,8 +159,10 @@ The first round aims for the mark at 9.84 s. Two more fall within 9 m of it at o
 The observer keeps the entire 21 m footprint clear of friendly troops at confirmation. Roofs can intercept the
 shells. The warning follows the next impact and gives priority to the first one in range of this player.
 The warning tests the whole rotated vehicle and the height of the impact above or below it. A boosted
-Mastiff can clear a blast. Friendly calls have teal ground markings. When four or more circles overlap
-in the display, incoming fire that threatens the player gets a slot first.
+Mastiff can clear a blast. Friendly calls have teal ground markings and no red ring. An enemy's shells and slugs come
+down from the other side of the sky, as high as the squad's vessel, and the walls on that side stop them. They are
+heard from the mark. When four or more circles overlap in the display, incoming fire that threatens the player gets a
+slot first.
 Each confirmed impact remains visible in the mission state until the order expires.
 
 | Seconds between calls | Easy | Normal | Hard | Brutal | Grim |
@@ -190,6 +194,7 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
   Use Space to boost, C to brace and Shift to sprint. The pilot cannot leave in the air.
 - **The Meerkat** can enter at half strength or 72% on Brutal and Grim. On Hard and above the reserve
   also becomes available at 45 seconds for allies and 49 seconds for opponents.
+- On Easy the enemy has neither a Mastiff nor a Meerkat.
 - **Landing sites** use surveyed clear ground. Where there is no through road, the crew looks around the post.
   Reserves favour short approaches with little change in elevation. They can move to a different held
   post if the home apron is blocked or the approach is much worse. The pool remains local. A contested
@@ -229,11 +234,13 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
 `planConquest(region, seed, level, sides)` finds five places of a region's own to fight over, 95 m apart or more, in a
 line from one side's end to the other's, with ground nobody holds in the middle.
 An army needs a way at least 10 m broad to each of them, not a footpath it would go up in file. The plan looks over up
-to seven parts of the region for five such posts.
+to seven parts of the region for five such posts. Where no part gives a fight, as on some days at a place that has only
+one, it goes over them again with new draws, so a contested front can be fought every day.
 The outposts use the two Foundries' paint and insignia.
-A bunker has a firing slit, a vehicle bay has two open ends, and field offices, relays and freight divide the
-approaches. The seed and free ground determine which structures fit. Cover, clearance, navigation, shadows and
-stages of demolition use the same pieces. When a flag changes hands the equipment keeps its builder's colours.
+A bunker has a firing slit, a vehicle bay has two open ends and a field office is shut, one solid block. Offices, relays
+and freight divide the approaches. The seed and free ground determine which structures fit. Cover, clearance,
+navigation, shadows and stages of demolition use the same pieces. When a flag changes hands the equipment keeps its
+builder's colours.
 
 ## On screen
 
@@ -251,7 +258,8 @@ stages of demolition use the same pieces. When a flag changes hands the equipmen
   Company, or on a real pad or phone.
 - At Vitria's Pale Shards, Eidolon's Faint Echo and Chime's Facet Ridge an outpost's mast or roof comes up to 0.4 m
   through a ruin's thin upper floor. It blocks nobody.
-- At Tern's Foxtail, Eidolon's Choir Loft and Moth's Dish Array one post still has only a narrow way to it, and at
-  Moth's Last Echo two have.
+- The posts change with the day, and a post can have only a narrow way to it. Over eight days it was so in 44 of 1312
+  fights: on each at Moth's Last Echo and Tern's Foxtail, on six at Eidolon's Choir Loft and Moth's Dish Array, on three
+  at Ember's Old Ladle, Parch's Well Seven and Rusk's Battery Hill, and on one or two at six others.
 - Squadmates do not shoot at vehicles, and the map cannot be opened from a gun.
 - Army crews deploy the cannon Meerkat. Commanders can bring their own vehicle variants through [[Ordnance]].

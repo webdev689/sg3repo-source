@@ -27,10 +27,44 @@ export function artSight(arm?: ArmoryChoice): number {
 }
 
 export const glassNames = ['Irons', 'Red dot', 'Optic', 'Long range'] as const;
+/** Each finish: its sepia, how strong its colours are, how far round their hue is turned, and how bright they are. */
 const palettes = {
-  dusk: 'sepia(.75) saturate(2.2) hue-rotate(233deg) brightness(.89)',
-  glacier: 'sepia(.72) saturate(1.95) hue-rotate(146deg) brightness(1.24)',
-  solar: 'sepia(.93) saturate(2.7) hue-rotate(340deg) brightness(1.06)',
-};
-/** The same finish on the inventory image and the receiver. Arms use their own layer. */
-export const skinFilter = (skin?: WeaponSkin): string => (skin ? palettes[skin] : 'none');
+  dusk: [0.75, 2.2, 233, 0.89],
+  glacier: [0.72, 1.95, 146, 1.24],
+  solar: [0.93, 2.7, 340, 1.06],
+} as const;
+/** The finish on a picture of the page. The worker's canvas has no filter in Safari, and takes it by the pixel. */
+export function skinFilter(skin?: WeaponSkin): string {
+  if (!skin) return 'none';
+  const [sepia, strong, turn, bright] = palettes[skin];
+  return `sepia(${sepia}) saturate(${strong}) hue-rotate(${turn}deg) brightness(${bright})`;
+}
+
+const light = [0.213, 0.715, 0.072];
+const brown = [0.393, 0.769, 0.189, 0.349, 0.686, 0.168, 0.272, 0.534, 0.131];
+const round = [-0.213, -0.715, 0.928, 0.143, 0.14, -0.283, -0.787, 0.715, 0.072];
+/** The four filters as the browser works them out, the three rows of each in turn. */
+function filters([sepia, strong, turn, bright]: (typeof palettes)[WeaponSkin]) {
+  const angle = (turn * Math.PI) / 180;
+  const each = (cell: (own: number, grey: number, i: number) => number) =>
+    [...brown.keys()].map((i) => cell(i % 4 ? 0 : 1, light[i % 3]!, i));
+  return [
+    each((own, _grey, i) => own + sepia * (brown[i]! - own)),
+    each((own, grey) => grey + strong * (own - grey)),
+    each((own, grey, i) => grey + Math.cos(angle) * (own - grey) + Math.sin(angle) * round[i]!),
+    each((own) => own * bright),
+  ];
+}
+const steps = { dusk: filters(palettes.dusk), glacier: filters(palettes.glacier), solar: filters(palettes.solar) };
+const whole = (part: number) => Math.min(255, Math.max(0, part));
+/** A pixel, red in its lowest byte, as the page's own pictures show it in `skin`. It stays as clear as it was. */
+export function skinned(pixel: number, skin: WeaponSkin): number {
+  let red = pixel & 255,
+    green = (pixel >>> 8) & 255,
+    blue = (pixel >>> 16) & 255;
+  for (const step of steps[skin]) {
+    const row = (i: number) => whole(step[i]! * red + step[i + 1]! * green + step[i + 2]! * blue);
+    [red, green, blue] = [row(0), row(3), row(6)];
+  }
+  return (pixel & 0xff000000) | (Math.round(blue) << 16) | (Math.round(green) << 8) | Math.round(red);
+}

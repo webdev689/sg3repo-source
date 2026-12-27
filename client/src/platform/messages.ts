@@ -107,7 +107,7 @@ export type ScoreCommand =
       readonly pan: number;
       readonly gain?: number;
       readonly at?: Spot;
-      /** How many times its own speed. */
+      /** How many times its own speed. A gun's reload comes sooner or later by it, and is not pitched. */
       readonly rate?: number;
     }
   | { readonly kind: 'ear'; readonly ear: Ear }
@@ -183,14 +183,21 @@ export interface GunCarried extends Gun {
   readonly action: string;
 }
 
-/** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
+/** The pack of the soldier played, and what they search, which `label` names. */
 export interface CargoView extends FieldCargo {
   readonly label: string;
+  /** Every grenade to throw and which is next, and the Medpatches issued, by bin: a Company's mission changes them
+   *  under an open menu. */
+  readonly frags: number;
+  readonly grenade?: Paused['grenade'];
+  readonly medkit: readonly number[];
 }
 
+/** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
 export interface Paused extends Partial<ServiceReadings> {
-  /** Presentation route for this visit. Older snapshots have no deployment authority. */
+  /** The pack of a deployment, while its soldier is up. */
   readonly cargo?: CargoView;
+  /** Presentation route for this visit. Older snapshots have no deployment authority. */
   readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
   /** Where a mission other than the intro is. */
   readonly place?: string;
@@ -242,9 +249,9 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly path: number;
   /** How many hostiles live, and the Bulwark's broken growths, one bit each (0 without a Bulwark). */
   readonly live: number;
+  readonly mask: number;
   /** Number of completed stations in this assignment, reset at each checkpoint. */
   readonly linked: number;
-  readonly mask: number;
   readonly wave: number;
   /** Search orders follow the sealed passage, then the exposed wall racks. */
   readonly intake?: { readonly order: string; readonly action: string; readonly hint: string };
@@ -258,13 +265,14 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly primary: GunCarried | null;
   readonly support: GunCarried | null;
   /** The beacon's state: `ready`, `inbound`, `spent` or another. */
+  readonly ordnance: string;
+  /** The piece on its way, else the one selected, as the rules number them, and the seconds one has been on its way. */
   readonly orbital?: number;
   readonly flightAge?: number;
   /** The four pieces brought to this mission, as the rules number them. */
   readonly brought?: readonly number[];
   /** The player carries a Repair Tool. */
   readonly tool?: true;
-  readonly ordnance: string;
   /** Squadmates can receive aid even when none takes orders from this player. */
   readonly squad?: true;
   readonly canOrder?: boolean;
@@ -340,6 +348,8 @@ export type Menu =
 export const COMMANDERS_DOWN = 'No answer. Try again.';
 /** What it says where the browser did not give back what an earlier visit kept in it, so its slots may look empty. */
 export const SAVES_UNREAD = 'Your saves did not load: reload the page to try again.';
+/** What the callsign's form says of a solo campaign where the browser refuses to keep anything. */
+export const SAVES_REFUSED = 'This browser cannot save: closing the page loses your campaign.';
 
 /** A commander as the title's screen shows them, from their file. */
 export interface CommanderSaid {
@@ -449,8 +459,9 @@ export type Choice =
   | { readonly kind: 'signPledge'; readonly faction: RecruitFaction }
   /** The pause menu closes: Resume, its Escape or P, or the pad's B or Start. */
   | { readonly kind: 'resume' }
-  /** Resume the mission with a request for the carried weapon. */
+  /** An order on the pack, as the one word that the mission's rules read (`cargoCommand`). */
   | { readonly kind: 'cargo'; readonly command: number }
+  /** Resume the mission with a request for the carried weapon. */
   | { readonly kind: 'packAction'; readonly action: 'primary' | 'reload' }
   /** The pause menu's Save & title (Back to title in practice). */
   | { readonly kind: 'saveTitle' }
@@ -518,8 +529,9 @@ export type MenuSaid =
   | { readonly kind: 'menu'; readonly menu: Menu | null; readonly prefs: Prefs }
   /** The recruit's portrait as the game last painted it, for the open menu's picture. */
   | { readonly kind: 'portrait'; readonly picture: ImageBitmap }
-  /** The equipped character in the pause hangar. */
+  /** The pack as it changed under the open pause menu. */
   | { readonly kind: 'cargoView'; readonly cargo: CargoView }
+  /** The equipped character in the pause hangar. */
   | { readonly kind: 'pauseActor'; readonly picture: ImageBitmap; readonly soldier?: boolean }
   /** Who is there and whom the player is tied to now, for the open pause menu. */
   | { readonly kind: 'roster'; readonly social: SocialSnapshot }
@@ -529,7 +541,7 @@ export type MenuSaid =
   | { readonly kind: 'news'; readonly text: string; readonly front?: FrontNews }
   /** The player's account as it is now, and what was just done to it, in words, where something was. */
   | { readonly kind: 'account'; readonly account: AccountSaid; readonly done: string }
-  /** The accounts refused what the player asked of them, in words for the player. */
+  /** The accounts refused what the player asked of them, or the browser to keep a save, in words for the player. */
   | { readonly kind: 'accountRefused'; readonly why: string }
   /** What a screen reader is told. */
   | { readonly kind: 'announce'; readonly text: string }

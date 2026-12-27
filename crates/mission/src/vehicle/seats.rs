@@ -12,7 +12,7 @@ use super::{Frame, Vehicle};
 use crate::events::{Command, Held};
 use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, mix};
-use crate::operation::Hands;
+use crate::operation::{Hands, Operation};
 use crate::ordnance::sight::along;
 use crate::parts::{Action, Player};
 use crate::run::Run;
@@ -126,7 +126,8 @@ impl Run {
             .vehicles
             .iter()
             .filter(|car| !car.hostile && car.alive() && car.running && car.gap(me.x, me.z) < BOARDS);
-        near.filter(|car| car.stands_by())
+        let left = |id: u32| matches!(self.operation.as_deref(), Some(Operation::Conquest(fight)) if fight.left(id));
+        near.filter(|car| car.stands_by() && !left(car.id))
             .filter(|car| car.boarding_path(self, me))
             .min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
     }
@@ -142,9 +143,14 @@ impl Run {
         Some(Door::In(car.id, chair))
     }
 
+    /// Whether the mission has something for E where the player stands, which goes before any door.
+    fn spoken_for(&self) -> bool {
+        self.operation.as_ref().is_some_and(|operation| operation.busy(self))
+            || self.front.as_ref().is_some_and(|front| front.offered(self).is_some())
+    }
+
     fn offered_door(&self) -> Option<(Door, f64)> {
-        let busy = self.operation.as_ref().is_some_and(|operation| operation.busy(self));
-        if busy { None } else { self.door().map(|door| (door, TAKES)) }
+        if self.spoken_for() { None } else { self.door().map(|door| (door, TAKES)) }
     }
 
     /// A tick of E held, or not, by a vehicle. Whether it has it, so that the mission does not.
@@ -152,6 +158,9 @@ impl Run {
         let offered = self.offered_door();
         let mut hands = core::mem::replace(&mut self.hatch, Hands::empty());
         let done = hands.work(held, || offered, dt);
+        if held && offered.is_none() && self.spoken_for() {
+            hands.spend();
+        }
         self.hatch = hands;
         match done {
             Some(Door::In(car, chair)) => self.climb_in(car, chair),

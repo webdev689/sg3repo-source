@@ -1,5 +1,5 @@
-// The slab immediately under a mark or a corpse. Cache only the broad phase: a standing
-// floor can disappear during a collapse without a new Field or a replacement solids array.
+// The slab immediately under a mark or a corpse. Keep where the floors are, never whether they stand: one can
+// disappear during a collapse without a new Field or a replacement solids array.
 import type { Spot } from '../run.ts';
 import type { Field } from './frame.ts';
 
@@ -26,19 +26,45 @@ function indexOf(parts: Field['solids']) {
   return bins;
 }
 
-export function deckAt(field: Field | undefined, x: number, z: number, below: number) {
+/** A floor or a flight of stairs, ready to be asked for its height at a point: its middle, half its size, how it is
+ *  turned, the heights it lies between, how it climbs along its length, and whether it is the `slab` of a ground floor,
+ *  which lies on the soil. */
+function deckOf({ x, y, z, w, h, d, yaw, ceiling, stair }: Field['solids'][number], id: number) {
+  const top = y + h / 2,
+    [low, middle] = stair ? [y - h / 2, y] : [top, top],
+    [c, s, climb] = [Math.cos(yaw), Math.sin(yaw), ((stair ?? 0) * h) / d];
+  return { id, x, z, w: w / 2, d: d / 2, c, s, top, low, middle, climb, slab: !ceiling && !stair };
+}
+const decksFor = new WeakMap<Field['solids'], Map<number, ReturnType<typeof deckOf>[]>>();
+
+/** The floors and flights that reach into each square, the highest first. */
+function decksOf(parts: Field['solids']) {
+  const known = decksFor.get(parts);
+  if (known) return known;
+  const floor = (p: (typeof parts)[number]) => p.ceiling || p.stair || (p.building && p.h < 0.15);
+  const made = parts.map((p, id) => (floor(p) ? deckOf(p, id) : undefined));
+  const decks = new Map<number, ReturnType<typeof deckOf>[]>();
+  for (const [at, near] of indexOf(parts))
+    decks.set(
+      at,
+      near.flatMap((id) => made[id] ?? []).sort((a, b) => b.top - a.top),
+    );
+  decksFor.set(parts, decks);
+  return decks;
+}
+
+/** `slabs` counts the ground floors as well, which lie on the soil. */
+export function deckAt(field: Field | undefined, x: number, z: number, below: number, slabs = false) {
   if (!field?.solids?.length) return;
-  const nearby = indexOf(field.solids).get(key(cell(x), cell(z)));
-  if (!nearby) return;
   let y: number | undefined;
-  for (const i of nearby) {
-    const p = field.solids[i]!;
-    if (!p.ceiling && !p.stair) continue;
-    const [c, s, dx, dz] = [Math.cos(p.yaw), Math.sin(p.yaw), x - p.x, z - p.z];
-    const along = dx * s + dz * c;
-    if (Math.abs(dx * c - dz * s) > p.w / 2 || Math.abs(along) > p.d / 2) continue;
-    const top = p.y + (p.stair ? (p.stair * p.h * along) / p.d : p.h / 2);
-    if (top <= below + 0.05 && (y === undefined || top > y) && field.stands(i)) y = top;
+  for (const p of decksOf(field.solids).get(key(cell(x), cell(z))) ?? []) {
+    if (y !== undefined && p.top <= y) break;
+    if (p.low > below + 0.05 || (p.slab && !slabs)) continue;
+    const [dx, dz] = [x - p.x, z - p.z];
+    const along = dx * p.s + dz * p.c;
+    if (Math.abs(dx * p.c - dz * p.s) > p.w || Math.abs(along) > p.d) continue;
+    const top = p.middle + p.climb * along;
+    if (top <= below + 0.05 && (y === undefined || top > y) && field.stands(p.id)) y = top;
   }
   return y;
 }

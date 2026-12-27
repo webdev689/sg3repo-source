@@ -237,33 +237,6 @@ export function townRoom({ kind, seed }: Lot, [w, d]: readonly [number, number, 
   }
 }
 
-export function wallsOf({ w, d, z, height, door }: Room): Solid[] {
-  const t = 0.32,
-    side = (w - door) / 2;
-  const walls: Solid[] = [[0, z - (d - t) / 2, w, t, 0, height]];
-  for (const s of [-1, 1])
-    walls.push(
-      [(s * (w - t)) / 2, z, t, d - 2 * t, 0, height],
-      [(s * (door + side)) / 2, z + (d - t) / 2, side, t, 0, height],
-    );
-  return walls;
-}
-
-export function roomSolids(room: Room, top: number): Solid[] {
-  const { w, d, z, height, fittings } = room;
-  return [
-    [0, z, w, d, 0, 0.12],
-    Object.assign([0, z, w, d, height, top] as Solid, { ceiling: true }),
-    ...wallsOf(room),
-    ...fittings.map(({ solid }) => {
-      const [x, v, width, depth, low, high] = solid;
-      return solid.storage
-        ? Object.assign([x, v, width, depth, low + 0.12, high + 0.12] as Solid, { storage: solid.storage, storey: 0 })
-        : solid;
-    }),
-  ];
-}
-
 /** Lightweight canopies and tents already have open sides. Their supports and fittings, not the whole footprint, stop
  * movement. The top keeps the whole footprint for fire from above and for the collapse rules. */
 export function shelter({ kind, broken }: Lot, [w, d, h]: readonly [number, number, number]): Solid[] | undefined {
@@ -287,7 +260,7 @@ export function shelter({ kind, broken }: Lot, [w, d, h]: readonly [number, numb
       return bits;
     case 'glasshouse':
       fit(0, -6.55, 'cabinet');
-      for (const sign of [-1, 1]) bits.push([sign * 2.43, 0, 2, d, 0, 1.85]);
+      for (const sign of [-1, 1]) bits.push([sign * 2.56, 0, 2.3, d, 0, 1.85]);
       return bits;
     case 'canopy':
       fit(-3.45, -2.9, 'locker');
@@ -319,6 +292,6 @@ export function shelter({ kind, broken }: Lot, [w, d, h]: readonly [number, numb
 
 /** The dispatch office at a large yard's street end, beside the gantry. */
 export function dispatch(b: Building) {
-  if (b.w <= 40) return;
+  if (b.form !== 'yard' || b.w <= 40) return;
   return { x: -b.w / 2 + 6, room: make(9, 5.4, b.seed, 'office', 3.98, b.d / 2 - 4.4) };
 }

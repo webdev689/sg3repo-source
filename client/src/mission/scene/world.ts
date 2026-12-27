@@ -4,6 +4,7 @@ import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { drawRescueCarry } from '../crew/rescueCarry.ts';
 import { drawConduit } from '../wreck/conduit.ts';
 import { pantherClock } from '../../platform/panthers.ts';
+import { sideFrom } from '../field/fronts.ts';
 import { wisp } from '../field/paint.ts';
 import { drawSoldier, patrolApproach, soldierDirection, surveySoldier } from '../hostiles/soldier.ts';
 import { drawAftermath, drawBleeding, followBlood } from '../hostiles/aftermath.ts';
@@ -47,7 +48,7 @@ import { stations } from './stations.ts';
 import { drawFieldLoot } from './worldLoot.ts';
 import { Vault } from './vault.ts';
 import { drawDestruction } from './destruction.ts';
-import { groundDig, bulwarkBase, boots, craterDepth, grade, onRing, relief, soil, standing } from './level.ts';
+import { groundDig, bulwarkBase, boots, craterDepth, floorUnder, grade, relief, soil, standing } from './level.ts';
 import type { PursuitState } from '../../rules/vehicles.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
@@ -184,7 +185,7 @@ function trooper(
   const y = patrol ? relief(x, z) : boots(e);
   if (!inView(view, x, y, z, SHADE)) return;
   if (e.hp <= 0) {
-    drawAftermath(g, e, y, soldierDirection(g.cam.yaw, e.rifle?.facing ?? pi), blood);
+    drawAftermath(g, e, y, soldierDirection(sideFrom(g.cam, x, z), e.rifle?.facing ?? pi), blood);
   } else if (e.rifle) {
     const wounds = blood ? surfaceFor(run.fx)?.wounds.get(e.id)?.sites : undefined;
     drawSoldier(g, e, e.rifle, run.t, y + 0.018, prefs.steady, wounds, patrol);
@@ -244,7 +245,7 @@ function presence(c: Camera, exterior: boolean) {
     } else {
       const high = (e.lift ?? grade(e.x, e.z)) + (e.ordeal?.up ?? 0);
       if (planes && !inView(planes, e.x, high, e.z, REACHES)) continue;
-      const pose = entryPose(e, c.yaw, run);
+      const pose = entryPose(e, sideFrom(c, e.x, e.z), run);
       creature(k, pose.act, pose.age, e.id, pose.x, e.z, y, pose.dir, e);
     }
   }
@@ -261,7 +262,7 @@ function presence(c: Camera, exterior: boolean) {
           g,
           { ...e, age, fall: 'clutch' },
           y,
-          soldierDirection(g.cam.yaw, e.rifle?.facing ?? pi),
+          soldierDirection(sideFrom(g.cam, e.x, e.z), e.rifle?.facing ?? pi),
           prefs.blood !== false,
         );
       }
@@ -278,7 +279,7 @@ function thrownFrag(f: NonNullable<Run['frag']>) {
   const ramps = profile.drill ? [] : run.ramps;
   if (f.age < fragClock.fuse) {
     const { x, y, z } = f;
-    const floor = f.out ? (onRing(x, z) ? 0.141 : 0.024 + relief(x, z)) : 0.024;
+    const floor = f.out ? floorUnder(x, y, z) : 0;
     const blot = floorStamp('fragshade', 32, 32, (b) => {
       for (let j = 1; j < 32; j++)
         for (let i = 1; i < 32; i++) {
@@ -289,8 +290,8 @@ function thrownFrag(f: NonNullable<Run['frag']>) {
           }
         }
     });
-    const clearance = Math.max(0, y - (f.out ? grade(x, z) : deckLevel(ramps, x, z)));
-    groundStamp(blot, x, floor, z, 0.23 + 0.08 * clearance, 0.21 + 0.054 * clearance);
+    const clearance = Math.max(0, y - (f.out ? floor : deckLevel(ramps, x, z)));
+    groundStamp(blot, x, 0.024 + floor, z, 0.23 + 0.08 * clearance, 0.21 + 0.054 * clearance);
     if (f.kind) Arms.grenadeWorld(g, f, prefs.steady);
     else Arms.fragWorld(g, f, prefs.steady);
     for (const [j, q] of f.hits.entries()) fragImpactFX(q.x, q.y, q.z, run.t - q.born, prefs.steady, f.seed + 11 * j);

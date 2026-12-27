@@ -168,7 +168,7 @@ export type BriefingSaid =
   | { readonly aim: BriefDrop }
   | { readonly drop: BriefDrop }
   | { readonly failed: string }
-  | { readonly gather: readonly string[]; readonly fit: ArmoryChoice | undefined }
+  | { readonly gather: readonly string[] }
   | { readonly count: number };
 export type BriefingChoice =
   | { readonly action: 'leave' }

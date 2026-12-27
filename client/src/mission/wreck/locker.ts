@@ -151,7 +151,7 @@ function display(
   // kit, so swapping glass never invalidates the permanent cabinet mesh.
   const lens = sightLabels(weapon, variant)[sight];
   if (lens) face(g, bay, stencil(lens.toUpperCase(), active ? warm : cold), 0, 1.046, -0.005, 0.621, 0.116);
-  const art = mountedIcon(weapon, sight);
+  const art = mountedIcon(weapon, sight, undefined);
   if (art) {
     const span = (variant >= 8 ? 0.986 : 1.655) * mountScale;
     const h = (span * art.height) / art.width;

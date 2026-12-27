@@ -187,9 +187,10 @@ function socketPoint(p: { x: number; z: number }, base: number, yaw: number, [x,
   return [p.x + side * cos(yaw), base + (pivot[1] + 0.5 - y) * scale, p.z + side * sin(yaw)];
 }
 
-/** Where the mouth of the gun of a soldier whose boots are at `base` is, seen from `yaw`. */
-export function muzzleOf(run: Run, base: number, yaw: number, steady: boolean): Point | undefined {
-  const pose = soldierPose(fieldFrame(run, yaw, steady), run, steady);
+/** Where the mouth of the gun is of a soldier whose boots are at `base`, in the picture of them seen from `side` that
+ *  stands square to a lens at `yaw`. */
+export function muzzleOf(run: Run, base: number, side: number, yaw: number, steady: boolean): Point | undefined {
+  const pose = soldierPose(fieldFrame(run, side, steady), run, steady);
   if (!pose) return undefined;
   const socket =
     'atlas' in pose

@@ -1,5 +1,5 @@
 //! A building may have Lattice occupants without becoming a task. Reuse the furnished approach as a
-//! waypoint, not a spawn on top of the cabinet. Nests have their own band and one persistent Gate.
+//! waypoint, not a spawn on top of the cabinet. Nests have their own band, and the ways go round each while it stands.
 use super::{Band, Lead, Roam, Sortie, apart};
 use crate::destruction::field::Kind as Solid;
 use crate::foes::navigation::RADIUS;
@@ -37,7 +37,7 @@ struct Den {
     room: Room,
     at: At,
     lower: At,
-    gate: usize,
+    body: usize,
     health: f64,
     awake: bool,
     waiting: Vec<Guard>,
@@ -84,6 +84,7 @@ impl Quarters {
             rooms.swap(i, pick.min(i));
         }
         let mut dens: Vec<Den> = Vec::new();
+        let before = land.field.count();
         for &room in &rooms {
             if dens.len() >= 10 + level * 3 {
                 break;
@@ -123,20 +124,24 @@ impl Quarters {
             }) else {
                 continue;
             };
-            let gate = land.field.count();
-            if !land.field.register([at[0], y + 0.75, at[2]], [1.9, 1.5, 1.9], 0., Solid::Gate) {
+            let body = land.field.count();
+            if !land.field.register([at[0], y + 0.75, at[2]], [1.9, 1.5, 1.9], 0., Solid::Nest) {
                 continue;
             }
             dens.push(Den {
                 room,
                 at,
                 lower,
-                gate,
+                body,
                 health: 1.,
                 awake: false,
                 waiting: alloc::vec![Guard { kind: Kind::Skitter, hp: None }],
                 hatch: 0.,
             });
+        }
+        // The ways were worked out before there was a nest to go round.
+        if !dens.is_empty() {
+            land.lead_round(before, landing, land.step * 1.5);
         }
         Self { rooms: rooms.into(), dens, check: 0., broken: land.field.broken() }
     }
@@ -195,7 +200,7 @@ impl Sortie {
                 den.health = health;
                 if health <= 0. {
                     if let Some(land) = &mut run.land {
-                        land.field.bar(den.gate, false);
+                        land.raze(den.body);
                     }
                     if !standing {
                         run.host.retain(|actor| !nest(actor));

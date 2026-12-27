@@ -82,26 +82,30 @@ test('a round is heard where it passes close, and not one that hits, stops short
     host: [foe('soldier', 1, 0, -10, { rifle: { tracer, fired } })],
   });
   const tick = mission();
-  tick(0);
+  tick(0.9);
   const [pass] = tick(1, shot([2, 1, 10], 1));
   assert.equal(pass?.[0], 'fight.near');
   assert.ok(pass[1] > 0);
   assert.deepEqual(tick(1.1, shot([2, 1, 10], 1)), [], 'the same round');
-  assert.deepEqual(tick(2, shot([12, 1, 10], 2)), [], 'wide');
-  assert.deepEqual(tick(3, shot([0, 1, -4], 3)), [], 'short');
-  assert.deepEqual(tick(4, { ...shot([0, 1, 10], 4), incoming: [{ born: 4, bearing: 0, loss: 4 }] }), [], 'a hit');
+  assert.deepEqual(tick(1.2, shot([12, 1, 10], 1.2)), [], 'wide');
+  assert.deepEqual(tick(1.3, shot([0, 1, -4], 1.3)), [], 'short');
+  assert.deepEqual(
+    tick(1.4, { ...shot([0, 1, 10], 1.4), incoming: [{ born: 1.4, bearing: 0, loss: 4 }] }),
+    [],
+    'a hit',
+  );
 });
 
 test('the heart beats while health is low, and stops as it recovers or the player falls', () => {
   const tick = mission();
   const names = (heard: Heard[]) => heard.map(([name]) => name);
-  tick(0);
+  tick(0.9);
   assert.deepEqual(names(tick(1, {}, { hp: 20 })), ['fight.low']);
-  assert.deepEqual(tick(2, {}, { hp: 20 }), []);
+  for (const t of [1.5, 2]) assert.deepEqual(tick(t, {}, { hp: 20 }), []);
   assert.deepEqual(names(tick(2.3, {}, { hp: 20 })), ['fight.low']);
-  assert.deepEqual(tick(4, {}, { hp: 80 }), []);
-  assert.deepEqual(names(tick(5, { dead: true }, { hp: 0 })), ['fight.defeat']);
-  assert.deepEqual(tick(6, { dead: true }, { hp: 0 }), []);
+  assert.deepEqual(tick(2.6, {}, { hp: 80 }), []);
+  assert.deepEqual(names(tick(3, { dead: true }, { hp: 0 })), ['fight.defeat']);
+  assert.deepEqual(tick(3.4, { dead: true }, { hp: 0 }), []);
   assert.deepEqual(tick(0, {}, { hp: 20 }), [], 'a run made again starts silent');
 });
 
@@ -118,9 +122,31 @@ test('a crouch, an orbital call chosen or ready again and a drop landing are eac
   assert.deepEqual(tick(1.5, { ...calls(0, 0), ...loot }, { motion: ground(true) }), []);
 });
 
+test('a page that catches up with its mission hears nothing of what it missed but that the squad was lost', () => {
+  const tick = mission();
+  /** From one to the next a creature comes on and is hurt, a round passes, and the player crouches and picks. */
+  const names = (t: number, far: number, low: boolean) =>
+    tick(
+      t,
+      {
+        host: [foe('skitter', 1, 0, -far, { hp: far, rifle: { tracer: [1, 1, 10], fired: t } })],
+        support: { selected: low ? 1 : 2, cooldown: [low ? 0 : 1, 0, 0, 0] },
+      },
+      { motion: ground(low) },
+    ).map(([voice]) => voice);
+  names(0, 10, false);
+  assert.deepEqual(names(4, 8, true), []);
+  assert.deepEqual(names(8, 6, false), []);
+  assert.deepEqual(names(9.5, 4, true), [], 'the last tick of it takes what is left');
+  const now = ['foe.skitterRun', 'foe.skitterHurt', 'fight.near', 'move.crouch', 'fight.pick'];
+  assert.deepEqual(names(9.6, 2, false), now);
+  assert.deepEqual(tick(12, { dead: true }, { hp: 0 }), [['fight.defeat', 0, 1]]);
+  assert.deepEqual(tick(14, { dead: true }, { hp: 0 }), []);
+});
+
 test('nothing is heard while the run is paused, or as it changes scene', () => {
   const tick = mission();
-  tick(0);
+  tick(0.9);
   assert.deepEqual(tick(1, { paused: true }, { hp: 20 }), []);
   assert.deepEqual(tick(1.1, { step: 'boss' }, { hp: 20 }), []);
 });
@@ -130,7 +156,7 @@ test('the closest audible pass wins from either army, on its original line and a
   const shot = (id: number, x: number, y: number) =>
     foe('soldier', id, 70, 40, { rifle: { fired: 1, launch: [x, y, -11], tracer: [x, y, 12] } });
   const ear = { y: 22 };
-  tick(0, {}, ear);
+  tick(0.9, {}, ear);
   const heard = tick(
     1,
     { host: [shot(1, 1.4, 22), shot(2, 0.1, 29)], conquest: { friends: [shot(3, -0.52, 22)] } },
@@ -149,7 +175,7 @@ test('hard contacts ring at the actual point and time of impact, once only', () 
     ],
   };
   const ear = { y: 22 };
-  tick(0, {}, ear);
+  tick(0.9, {}, ear);
   assert.deepEqual(tick(1, wall, ear), []);
   assert.deepEqual(tick(1.06, wall, ear), []);
   const [hit] = tick(1.07, wall, ear);

@@ -2,8 +2,10 @@
 import type { Host } from '../run.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
 import { damageLabels } from './damageNumbers.ts';
+import { deckAt } from './deckContact.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
-import { ctx, edge, g, prefs, profile, run } from './frame.ts';
+import { ctx, edge, field, g, prefs, profile, run } from './frame.ts';
+import { standing } from './level.ts';
 import { abs, clamp, cos, ease, min, pi, sin } from './shared.ts';
 import { confirmed, injuries, rifleLanes, swipes } from './signals.ts';
 import { fullHealth } from '../../platform/fieldSoldier.ts';
@@ -160,7 +162,11 @@ export function feedback() {
     ctx.restore();
   }
   if (!stageOf(run.step).strafe) {
-    for (const { yaw, progress } of swipes(run.p, run.host, blocked)) {
+    const { x, z, motion } = run.p;
+    const feet = motion?.height ?? 0;
+    // As the rules land a jump: on a storey, a bridge, the ground before any crater, or the wreck's own deck.
+    const floor = deckAt(field, x, z, feet) ?? field?.height(x, z, feet) ?? standing(run.ramps, x, z);
+    for (const { yaw, progress } of swipes(run.p, run.host, blocked, floor)) {
       ctx.save();
       ctx.rotate(yaw);
       const radius = 58;

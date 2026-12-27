@@ -22,8 +22,8 @@ export function hashFloat(j: number) {
   const l = sin(j * 761.49 + 71092.7) * 11221.544;
   return l - Math.floor(l);
 }
-/** The sparks of an impact at `x, y, z`, `age` seconds after it. */
-export function drawSparks(g: G, x: number, y: number, z: number, age: number, steady: boolean, seed = 0) {
+/** The sparks of an impact at `[x, y, z]`, `age` seconds after it. Each goes out as it meets the `floor`. */
+export function drawSparks(g: G, [x, y, z]: Point, floor: number, age: number, steady: boolean, seed = 0) {
   if (age < 0 || age > 0.24) return;
   const t = age,
     k = 1 - t / 0.24,
@@ -35,7 +35,7 @@ export function drawSparks(g: G, x: number, y: number, z: number, age: number, s
       v = 1 + hashFloat(37 * i + seed) * 2;
     const p = (s: number): Point => [x + v * s * cos(a), y + 0.012 + s * (u - 6.6 * s), z + v * s * sin(a)];
     const point = p(t);
-    if (point[1] <= 0.015) continue;
+    if (point[1] <= floor + 0.015) continue;
     g.rod(p(max(t - 0.026, 0)), point, 0.006 + 0.005 * k, i % 3 ? '#f69239' : '#ffd981', 3);
     g.glow(...point, 0.078, '#ff8730', k * 0.76);
   }

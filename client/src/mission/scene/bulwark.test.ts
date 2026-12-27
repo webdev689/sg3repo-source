@@ -41,7 +41,8 @@ test('the lock identifies all six volleys and delays the jump prompt until a hop
   for (const [phase, label] of ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSCUT'].entries()) {
     if (phase !== 3) assert.equal(advice(phase, 1, 0).action, 'MOVE');
     assert.equal(advice(phase, 1, 0, 1.01).label, label + '   /   CLEAR');
-    assert.equal(advice(phase, 1.8, 1).safe, phase === 3);
+    // The vault's blows, but for the low wave, catch a boost however high it is.
+    for (const height of [1, 2]) assert.equal(advice(phase, 1.8, height).safe, phase === 3);
     assert.equal(advice(phase, 1.8, 0, 1).safe, false);
   }
   assert.equal(advice(3, 1, 0).label, 'LOW WAVE   /   GET READY');
@@ -64,4 +65,6 @@ test('a low wave on high ground distinguishes boots on the hill from a jump', ()
   const volley = { phase: 3, radius: 1, finish: 2, start: 0, power: 4, tracks: [[p, p]] } as const;
   assert.equal(lockAdvice(volley, p, 1.65, 'JUMP', 28.1).action, 'JUMP');
   assert.equal(lockAdvice(volley, p, 1.65, 'JUMP', 27.7).safe, true);
+  const wading = { ...p, motion: { kind: 'jump', height: -0.1, velocity: -2, tick: 40 } } as Player;
+  assert.equal(lockAdvice(volley, wading, 1.7, 'JUMP', -0.4).action, 'MOVE', 'a jump that ends too soon, in water');
 });

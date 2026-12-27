@@ -1,5 +1,5 @@
 // What is struck and rung: the album's felted piano, drums and cymbals, as the Iron Vow's theme has them
-// (tools/stargrim/vesselTheme.cjs.in), and the planets' own bells, glass, bars and plucked strings, each a body whose
+// (tools/stargrim/scoreKit.cjs.in), and the planets' own bells, glass, bars and plucked strings, each a body whose
 // partials die away at their own speed.
 import { type Chance, close, noise, RATE, scale, silence, type Stereo, strength, TAU } from './sound.ts';
 

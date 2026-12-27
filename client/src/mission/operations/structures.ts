@@ -178,7 +178,9 @@ function outer(stands: readonly Stand[]): Stand[] {
       }),
     );
   };
-  for (const stand of [...stands].sort((a, b) => b.w * b.d * b.h - a.w * a.d * a.h))
+  // To the litre: two of a size keep their order, though no two browsers agree on the last bit of a length.
+  const litres = ({ w, h, d }: Stand) => Math.round(w * h * d * 1000);
+  for (const stand of [...stands].sort((a, b) => litres(b) - litres(a)))
     if (stand.building || stand.storage || stand.ceiling || !kept.some((other) => !other.stair && inside(stand, other)))
       kept.push(stand);
   return kept;

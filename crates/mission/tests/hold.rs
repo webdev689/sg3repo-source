@@ -38,6 +38,9 @@ fn wall(half: f64) -> Vec<Solid> {
 }
 
 fn land() -> Land {
+    land_with(&[])
+}
+fn land_with(more: &[Solid]) -> Land {
     let bytes = ground::bytes(&Ground {
         west: -160,
         north: -160,
@@ -45,7 +48,7 @@ fn land() -> Land {
         height: &|_, _| LEVEL,
         flags: &|_, _| 0,
         sides: &[(0., WALL), (90., WALL), (180., WALL), (270., WALL)],
-        solids: &[wall(WALL), wall(KEEP)].concat(),
+        solids: &[wall(WALL), wall(KEEP), more.to_vec()].concat(),
     });
     Land::read(&bytes).expect("a ground")
 }
@@ -86,8 +89,11 @@ fn deployed(seed: i32) -> Rig {
 }
 
 fn deployed_at(seed: i32, level: i32) -> Rig {
+    deployed_on(land(), seed, level)
+}
+
+fn deployed_on(mut land: Land, seed: i32, level: i32) -> Rig {
     let mut rig = Rig::kestrel(PLAIN);
-    let mut land = land();
     let hold = Hold::read(&orders(seed, level), &mut land).expect("a hold");
     rig.run.deploy(land, Operation::Hold(hold));
     rig.tick(IDLE);
@@ -393,5 +399,40 @@ fn squadmates_wait_clear_of_a_gate_on_the_players_side_of_it() {
             let z = number(mate.get("p").expect("a body"), "z");
             assert!(z < KEEP, "one was shut out, {z} facing {turn}");
         }
+    }
+}
+
+#[test]
+fn a_creature_on_an_upper_floor_comes_down_its_stairs_to_the_machine() {
+    // A house in the keep with a floor over the ground, and its door on the side away from its stairs' foot.
+    let (x, high) = (17., LEVEL + 3.);
+    let house = [
+        (5, [x, LEVEL, 0.], [2.4, 3.2, 5.6], 0.),
+        (0, [x, high, -4.8], [8., 0.2, 4.], 0.),
+        (0, [x, high, 4.8], [8., 0.2, 4.], 0.),
+        (0, [x + 2.6, high, 0.], [2.8, 0.2, 5.6], 0.),
+        (0, [x - 2.6, high, 0.], [2.8, 0.2, 5.6], 0.),
+        (0, [x - 4., LEVEL, 0.], [0.2, 6.4, 13.6], 0.),
+        (0, [x + 4., LEVEL, 0.], [0.2, 6.4, 13.6], 0.),
+        (0, [x, LEVEL, -6.8], [8., 6.4, 0.2], 0.),
+        (0, [x - 2.4, LEVEL, 6.8], [3.2, 6.4, 0.2], 0.),
+        (0, [x + 2.4, LEVEL, 6.8], [3.2, 6.4, 0.2], 0.),
+    ];
+    for kind in [Kind::Husk, Kind::Skitter] {
+        let mut rig = deployed_on(land_with(&house), 1, 1);
+        // Nobody it could see.
+        stand(&mut rig, EXIT[0], EXIT[1], 0.);
+        rig.run.host.clear();
+        let index = rig.run.spawn(kind, x + 1., -5.6, 0.);
+        let id = rig.run.host[index].id;
+        rig.run.host[index].lift = LEVEL + 3.2;
+        let there = (0..ticks(60.)).any(|_| {
+            rig.run.player.hp = 100.;
+            rig.run.host.retain(|foe| foe.id == id);
+            rig.tick(IDLE);
+            rig.run.host.first().is_some_and(|foe| foe.x * foe.x + foe.z * foe.z < 16. && foe.lift < LEVEL + 0.5)
+        });
+        let foe = &rig.run.host[0];
+        assert!(there, "{kind:?} is at {:?}", [foe.x, foe.lift - LEVEL, foe.z]);
     }
 }

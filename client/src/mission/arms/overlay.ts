@@ -5,14 +5,14 @@ import { fieldArt, heldUtility, type FieldUtility } from './fieldUtility.ts';
 import { bladeTravel, drawBlade } from './blade.ts';
 import { drawFirearm, firearmIcon } from './firearms.ts';
 import { equip } from './firearmMotion.ts';
-import { orbitalPose } from './orbitalWrist.ts';
+import { bladeStow, orbitalPose } from './orbitalWrist.ts';
 import { wristView } from './wrist.ts';
 import { ironView, shotClock } from './kick.ts';
 import { eject } from './ignition.ts';
 import { brace } from './brace.ts';
 import { drawThrow } from './throws.ts';
 import { LEFT_PAD, VIEW_STRIDE, prepareWeaponCel } from './cel.ts';
-import { artSight, skinFilter, weaponClass } from '../../platform/armory.ts';
+import { artSight, weaponClass } from '../../platform/armory.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
 import { drawAlight } from './alight.ts';
 import { ordnanceIcon } from './ordnanceArt.ts';
@@ -167,12 +167,11 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
         const held = gun?.icon === i ? gun : alt;
         const arm = s.armory && held?.name === s.armory.weapon ? s.armory : undefined;
         const name = held?.name;
-        const icon = isHeavy(name) ? ordnanceIcon(name, true) : held && firearmIcon(held.name, artSight(arm), true);
-        if (icon) {
-          if (arm?.skin) ctx.filter = skinFilter(arm.skin);
-          ctx.drawImage(icon, x, y, 64, 28);
-          if (arm?.skin) ctx.filter = 'none';
-        } else drawCompactGun(ctx, iconAtlas.small, i, x, y);
+        const icon = isHeavy(name)
+          ? ordnanceIcon(name, true)
+          : held && firearmIcon(held.name, artSight(arm), true, arm?.skin);
+        if (icon) ctx.drawImage(icon, x, y, 64, 28);
+        else drawCompactGun(ctx, iconAtlas.small, i, x, y);
       },
     },
     ARMORY,
@@ -320,7 +319,12 @@ export function draw(
       held(ctx, s);
       ctx.restore();
     }
-    if (s.blade && stow < 1) drawBlade(ctx, s, e);
+    if (s.blade && stow < 1) {
+      ctx.save();
+      ctx.translate(0, round(stow * bladeStow(e)));
+      drawBlade(ctx, s, e);
+      ctx.restore();
+    }
   }
   // Free hands can brace on a ledge or throw a frag before the first firearm.
   if (live?.hands) {

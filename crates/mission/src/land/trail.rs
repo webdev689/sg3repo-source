@@ -4,14 +4,13 @@
 use super::Land;
 use super::way::STEPS;
 use crate::destruction::{Damage, Pit};
+use crate::foes::navigation::RADIUS;
 use crate::maths::{hypot, max, min};
 use alloc::collections::BinaryHeap;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::cmp::Reverse;
 
-/// Samples from one point of a trail to the next.
-const LEG: usize = 2;
 /// The most samples a search looks at: a trail right round a hill, and never the whole country.
 const WIDEST: usize = 24_000;
 /// How finely a look is held against the ground, metres.
@@ -21,7 +20,7 @@ const EDGE: f64 = 0.4;
 
 impl Land {
     /// A short way from one place to another over the samples the mission's own place is reached from, ending on
-    /// the second. Nothing where there are none by either of them, or where it is further round than anyone would go.
+    /// the second. Nothing where there are none by either of them, or where it is further round than a band would go.
     pub(crate) fn trail(&self, from: [f64; 2], to: [f64; 2]) -> Option<Vec<[f64; 2]>> {
         let end = *self.doors(to).first()?;
         // Tenths of a sample still to go, were nothing in the way, and half as much again: it looks at a few of the
@@ -45,18 +44,14 @@ impl Land {
                 continue;
             }
             if at == end {
-                let mut back = vec![to];
+                let mut way = vec![at];
                 let mut at = at;
                 while cost[at] > 0 {
-                    for _ in 0..LEG {
-                        if cost[at] > 0 {
-                            at = before[at] as usize;
-                        }
-                    }
-                    back.push(self.place(at));
+                    at = before[at] as usize;
+                    way.push(at);
                 }
-                back.reverse();
-                return Some(back);
+                way.reverse();
+                return Some(self.legs(way, to));
             }
             looked += 1;
             if looked > WIDEST {
@@ -74,6 +69,27 @@ impl Land {
             }
         }
         None
+    }
+
+    /// The same for whoever goes there however far round it is. Where the search gives up they go by the ways to the
+    /// mission's own place, from where the two of them meet.
+    pub(crate) fn trek(&self, from: [f64; 2], to: [f64; 2]) -> Option<Vec<[f64; 2]>> {
+        self.trail(from, to).or_else(|| {
+            let [start, end] = [*self.doors(from).first()?, *self.doors(to).first()?];
+            Some(self.legs(self.way.round(self, start, end), to))
+        })
+    }
+
+    /// Every other stop of a way over the samples, and those between where the two are no straight walk.
+    fn legs(&self, way: Vec<usize>, to: [f64; 2]) -> Vec<[f64; 2]> {
+        let stops: Vec<[f64; 2]> = way.into_iter().map(|at| self.place(at)).chain([to]).collect();
+        let (mut legs, mut at) = (vec![stops[0]], 0);
+        while at + 1 < stops.len() {
+            let two = stops.get(at + 2).is_some_and(|&stop| self.straight(stops[at], stop, RADIUS));
+            at += 1 + usize::from(two);
+            legs.push(stops[at]);
+        }
+        legs
     }
 
     /// Whether nothing stands between two points, however far apart they are: neither a solid nor the ground as it is

@@ -5,7 +5,7 @@ import { SCALE } from './field/meerkatGauge.ts';
 import { frameName, type MotorState, type VehicleState } from '../rules/vehicles.ts';
 
 /** Half a hull's width and length, and how near it the tool works, metres. */
-const half = { panther: [1.3, 2.52], meerkat: [1.1 * SCALE, 1.75 * SCALE], mastiff: [1.35, 1.15] } as const;
+export const hullHalf = { panther: [1.3, 2.52], meerkat: [1.1 * SCALE, 1.75 * SCALE], mastiff: [1.35, 1.15] } as const;
 /** Top of the hull without its turret, as in Frame::size. */
 export const hullHeight = { panther: 2.18, meerkat: 1.35 * SCALE, mastiff: 2.5 } as const;
 export const REACH = 2.1;
@@ -28,7 +28,7 @@ type Yard = Bench & {
 export function hullGap(car: VehicleState, { x, z }: Place) {
   const [dx, dz] = [x - car.x, z - car.z],
     [c, s] = [Math.cos(car.yaw), Math.sin(car.yaw)];
-  const [wide, long] = half[car.frame];
+  const [wide, long] = hullHalf[car.frame];
   return Math.hypot(Math.max(0, Math.abs(dx * c + dz * s) - wide), Math.max(0, Math.abs(dz * c - dx * s) - long));
 }
 

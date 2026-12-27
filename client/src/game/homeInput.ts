@@ -11,6 +11,7 @@ import { hubActions, courtCommands } from './courtControls.ts';
 import { TravelHold } from './travelHold.ts';
 import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
+import { WalkingKeys, walks } from './walkingKeys.ts';
 
 /** Film seconds. The embedded transfer starts at skip and the court loop takes over at score. */
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
@@ -65,6 +66,8 @@ export interface HomeVisit {
   readonly invertY?: boolean;
   /** Supplied only while the room and the view both allow boarding. */
   readonly board?: () => void;
+  /** A desk has the input. */
+  readonly desk?: boolean;
   /** Native Court visits can open the pause menu. */
   readonly pause?: () => void;
   readonly mute: () => void;
@@ -131,6 +134,10 @@ export class HomeInput {
   private readonly keys = new Set<string>();
   /** Each key down, by where it sits on the keyboard: AltGr or Option pressed mid-hold renames its keyup. */
   private readonly keyOf = new Map<string, string>();
+  private readonly walking = new WalkingKeys({ pressed: this.keys, keyOf: this.keyOf });
+  /** The walk goes on from under a menu, the directory or a desk, with no film since: a walking key that only repeats
+   *  went down there, where the page keeps the press. */
+  private resumed = false;
   private readonly presses = new Map<number, Press>();
   private buttons: readonly boolean[] = [];
   private locked = false;
@@ -154,6 +161,16 @@ export class HomeInput {
   }
 
   reset(touch = false, pad: Pad | null = null): void {
+    this.waits([], touch, pad);
+    this.walking.frame([], 'none');
+    this.resumed = false;
+  }
+
+  /** Something else has the input, so everything is let go. As the walk goes on it has the walking keys still down
+   *  back. */
+  waits(events: readonly InputEvent[], touch = false, pad: Pad | null = null): void {
+    this.walking.frame(events, 'screen');
+    this.resumed = true;
     this.directory.close();
     this.travel.reset(pad);
     this.keys.clear();
@@ -180,6 +197,8 @@ export class HomeInput {
     if (moving && visit.pause && commands) {
       const guide = this.directory.read(events, pad, this.buttons, view, this.locked, commands.directory);
       if (guide.used) {
+        this.walking.frame(events, 'screen');
+        this.resumed = true;
         this.travel.reset(pad);
         this.presses.clear();
         this.keys.clear();
@@ -215,7 +234,9 @@ export class HomeInput {
     if (!moving) {
       this.keys.clear();
       this.presses.clear();
+      this.resumed = false;
     }
+    this.walking.frame(events, !moving ? 'none' : visit.desk ? 'screen' : 'walk');
     for (const press of this.presses.values()) press.age += dt;
     let use = false,
       back = false,
@@ -254,7 +275,7 @@ export class HomeInput {
             this.keys.delete(key);
             break;
           }
-          if (event.repeat) break;
+          if (event.repeat && !(this.resumed && walks(key))) break;
           this.touch = this.padMode = false;
           if (moving) this.keys.add(key);
           if (key === 'u' || key === 'm') mute();

@@ -1,12 +1,9 @@
 // A window is empty space, bounded by the same jambs, sill and lintel for sight, bullets and movement.
 import type { Solid } from './breakable.ts';
 import type { Room } from './interiors.ts';
-import type { Floor } from './storeys.ts';
-import type { Point } from '../render/g.ts';
-import { colony, type Colony } from './colony.ts';
-import { tone } from './ecology.ts';
+import type { Colony } from './colony.ts';
 import { hash } from './facades.ts';
-import { filterKit, bone, coal, frame, rust, steel, trim, glazed } from './siteKit.ts';
+import { bone, coal, frame, rust, steel, trim, glazed } from './siteKit.ts';
 
 export interface Aperture {
   readonly x: number;
@@ -121,103 +118,5 @@ export function drawWindows(c: Colony, windows: readonly Aperture[], detailed: b
         }
       }
     }
-  }
-}
-
-// Keep the lot's authored cladding outside the holes. This filter runs after the backing boxes
-// have been hollowed out, so even a projecting balcony or strip of glass cannot seal an opening.
-export function windowSkin(c: Colony, floors: readonly Floor[]) {
-  const cuts = floors.flatMap(({ base, windows }) =>
-    windows.map(({ x, z, width, sill, head }) => ({
-      left: x - width / 2,
-      right: x + width / 2,
-      back: z - 1.7,
-      front: z + 1.7,
-      bottom: base + sill,
-      top: base + head,
-    })),
-  );
-  const last = floors.at(-1);
-  if (last?.slab.length === 2)
-    cuts.push({
-      left: 0,
-      right: last.room.w / 2,
-      back: last.room.z,
-      front: last.room.z + last.room.d / 2,
-      bottom: last.slab[0]![4],
-      top: Infinity,
-    });
-  const crosses = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number) =>
-    cuts.some(
-      ({ left, right, back, front, bottom, top }) =>
-        y1 > bottom && y0 < top && x1 > left && x0 < right && z1 > back && z0 < front,
-    );
-  const polygon = (a: Point, b: Point, d = a, e = b, r = 0) =>
-    crosses(
-      Math.min(a[0], b[0], d[0], e[0]) - r,
-      Math.max(a[0], b[0], d[0], e[0]) + r,
-      Math.min(a[2], b[2], d[2], e[2]) - r,
-      Math.max(a[2], b[2], d[2], e[2]) + r,
-      Math.min(a[1], b[1], d[1], e[1]) - r,
-      Math.max(a[1], b[1], d[1], e[1]) + r,
-    );
-  return colony(
-    filterKit(c, (raw) => ({
-      box(x, y, z, w, h, d, col, spin, pitch, roll) {
-        const u = spin || roll ? Math.hypot(w, d, roll ? h : 0) / 2 : w / 2,
-          v = spin || pitch ? Math.hypot(w, d, pitch ? h : 0) / 2 : d / 2,
-          dy = pitch || roll ? Math.hypot(h, pitch ? d : 0, roll ? w : 0) / 2 : h / 2;
-        if (!crosses(x - u, x + u, z - v, z + v, y - dy, y + dy)) raw.box(x, y, z, w, h, d, col, spin, pitch, roll);
-      },
-      tri(a, b, d, col) {
-        if (!polygon(a, b, d)) raw.tri(a, b, d, col);
-      },
-      quad(a, b, d, e, col) {
-        if (!polygon(a, b, d, e)) raw.quad(a, b, d, e, col);
-      },
-      bar(a, b, r, col, n) {
-        if (!polygon(a, b, a, b, r)) raw.bar(a, b, r, col, n);
-      },
-    })),
-    c.terrain,
-  );
-}
-
-/** Across the street the same walls need only their outer face. Leave the sight lines open
- * before a player is near enough for the room's contents, stairs and internal trim. */
-export function streetWalls(c: Colony, floors: readonly Floor[], close = true) {
-  const shade = tone(c.wallTint, c.paint, 0.36);
-  for (const { base, walls, room, slab, windows } of floors) {
-    for (const [x, z, w, d, low, high] of walls) {
-      const across = d === 0.32;
-      const u = across ? x : x + (Math.sign(x) * w) / 2,
-        v = across ? z + (Math.sign(z - room.z) * d) / 2 : z;
-      // Butt the side faces against the frontage. Extend the feet to the underside
-      // of the deck, except over a window, where the lintel must stop at its exact cut.
-      const dx = across ? w / 2 : 0,
-        dz = across ? 0 : d / 2 + 0.32;
-      const start = low ? base + low : Math.max(0, base - 0.24);
-      c.quad(
-        [u - dx, start, v - dz],
-        [u + dx, start, v + dz],
-        [u + dx, base + high, v + dz],
-        [u - dx, base + high, v - dz],
-        low ? steel : high < 1.2 ? shade : c.wallTint,
-      );
-    }
-    for (const [x, z, w, d, , y] of slab)
-      c.quad(
-        [x - w / 2, y, z - d / 2],
-        [x + w / 2, y, z - d / 2],
-        [x + w / 2, y, z + d / 2],
-        [x - w / 2, y, z + d / 2],
-        steel,
-      );
-    if (close)
-      drawWindows(
-        c,
-        windows.map((window) => ({ ...window, sill: window.sill ? window.sill + base : 0, head: window.head + base })),
-        false,
-      );
   }
 }

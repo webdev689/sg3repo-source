@@ -102,7 +102,7 @@ fn fire(rig: &mut Rig, j: usize) {
     let dist = libm::hypot(boss.x - me.x, boss.z - me.z);
     let offset = (across - 0.5) * 4.6 * BULWARK_ASPECT;
     me.yaw = libm::atan2(boss.x - me.x, me.z - boss.z) + libm::asin(offset / dist);
-    me.pitch = libm::atan2((high - BULWARK_FOOT) * 4.6 - me.y, libm::sqrt(dist * dist - offset * offset));
+    me.pitch = libm::atan2((high - BULWARK_FOOT) * 4.6 - me.y, roots::sqrt(dist * dist - offset * offset));
     rig.tick(FIRE);
 }
 

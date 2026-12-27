@@ -1,14 +1,15 @@
 import { withFieldSeed } from '../field/kit.ts';
-import type { G } from '../render/g.ts';
-import { siteKit } from './siteKit.ts';
+import type { G, Point } from '../render/g.ts';
+import { bulk } from './breakable.ts';
+import { siteFrame, siteKit } from './siteKit.ts';
 import type { Damage } from './cityScene.ts';
 import { planOf, type YardKind } from './townPlan.ts';
 import { colony } from './colony.ts';
-import { drawTown, lotFalling, township, type LotStage } from './hamlets.ts';
+import { drawTown, lotFalling, township, townRooms, type LotStage } from './hamlets.ts';
 import { mine, platform, substation } from './industry.ts';
 import { convoy, wreck } from './salvage.ts';
 import { checkpoint, evacuation } from './relief.ts';
-import type { XZ } from './land.ts';
+import type { Inside } from './roomArt.ts';
 import type { Terrain } from './provinces.ts';
 
 export type LandmarkKind =
@@ -24,14 +25,14 @@ export function drawLandmark(
   terrain: Terrain,
   far = false,
   down?: LotStage,
-  eye: XZ = h,
+  inside: Inside = 'plain',
 ) {
   const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), terrain);
   withFieldSeed(h.seed ^ 0xb27441, () => {
     switch (h.kind) {
       case 'village':
       case 'overrun':
-        return township(kit, planOf(h), h.kind === 'overrun', h.radius, far, down, eye);
+        return township(kit, planOf(h), h.kind === 'overrun', h.radius, far, down, inside);
       case 'city':
         return; // `cityScene.ts` draws a city street by street.
       case 'power':
@@ -59,13 +60,41 @@ export function drawYardAt(
   terrain: Terrain,
   far: boolean,
   down?: LotStage,
-  eye: XZ = h,
+  inside: Inside = 'plain',
 ) {
   const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), terrain);
-  withFieldSeed(h.seed ^ 0xb27441, () => drawTown(kit, planOf(h), false, far, down, eye));
+  withFieldSeed(h.seed ^ 0xb27441, () => drawTown(kit, planOf(h), false, far, down, inside));
 }
 
-/** The lots of the town or yard at `h`, named `name`, that are on their way down at `time`. */
+/** The rooms of the town or yard at `h` by themselves, as much of each as `inside` says. */
+export function drawRoomsAt(
+  g: G,
+  h: Place & { readonly kind: LandmarkKind | YardKind },
+  terrain: Terrain,
+  down: LotStage,
+  inside: (lot: number) => Inside,
+) {
+  const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), terrain);
+  withFieldSeed(h.seed ^ 0xb27441, () => townRooms(kit, planOf(h), down, inside));
+}
+
+/** How far the eye is outside the walls of each lot of the town or yard at `h`. */
+export function lotGaps(
+  h: Place & { readonly kind: LandmarkKind | YardKind },
+  eye: Readonly<Record<'x' | 'y' | 'z', number>>,
+) {
+  const { p } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
+  return planOf(h).lots.map(({ x, z, spin, kind }) => {
+    const [c, s] = [Math.cos(spin), Math.sin(spin)],
+      [u, , v] = p(x, 0, z),
+      off = ([a, , b]: Point) => Math.abs((eye.x - u) * (a - u) + (eye.z - v) * (b - v)),
+      [w, d, tall] = bulk(kind);
+    return Math.max(off(p(x + c, 0, z + s)) - w / 2, off(p(x - s, 0, z + c)) - d / 2, eye.y - h.y - tall);
+  });
+}
+
+/** The lots of the town or yard at `h`, named `name`, that are on their way down at `time`, each with as much of its
+ *  rooms as `inside` says. */
 export function drawFalls(
   g: G,
   h: Place & { readonly kind: LandmarkKind | YardKind },
@@ -73,13 +102,15 @@ export function drawFalls(
   terrain: Terrain,
   { down }: Pick<Damage, 'down'>,
   time: number,
+  inside: (lot: number) => Inside = () => 'none',
 ) {
   for (const [of, { stage, was, at }] of down) {
     const age = time - at;
     if (age > 4 || !of.startsWith(name)) continue;
-    const lot = planOf(h).lots[Number(of.slice(name.length))]!;
+    const i = Number(of.slice(name.length)),
+      lot = planOf(h).lots[i]!;
     if (lot.kind === 'truck') continue;
     const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), terrain);
-    withFieldSeed(h.seed ^ 0xb27441, () => lotFalling(kit, lot, stage, was, age));
+    withFieldSeed(h.seed ^ 0xb27441, () => lotFalling(kit, lot, stage, was, age, inside(i)));
   }
 }

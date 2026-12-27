@@ -187,7 +187,10 @@ impl Run {
     fn guard_impact(&mut self, foe: &Enemy, volley: &Volley) {
         self.alarm = 0.;
         self.sound_at("bwSlam", foe.x, foe.z);
-        self.shake = max(self.shake, 0.25 * unit(1. - self.near(foe.x, foe.z) / NOTICE));
+        let (x, z) = (foe.x, foe.z);
+        let shakes = |run: &mut Self| run.shake = max(run.shake, 0.25 * unit(1. - run.near(x, z) / NOTICE));
+        shakes(self);
+        self.others_too(shakes);
         let yaw = self.player.yaw;
         let hits = [-1.7, 1.7].map(|side| [foe.x + side * libm::cos(yaw), foe.z + side * libm::sin(yaw)]);
         self.shock = Some(Shock {

@@ -26,7 +26,7 @@ function said(...states: object[]): string[] {
   let ears = 0;
   for (const [nth, state] of states.entries())
     track.follow(
-      { t: nth, paused: false, p: { x: 0, z: 0, yaw: 0 }, sortie: { ...base, ...state } } as unknown as JobRun,
+      { t: nth / 10, paused: false, p: { x: 0, z: 0, yaw: 0 }, sortie: { ...base, ...state } } as unknown as JobRun,
       (command: ScoreCommand) => {
         assert.ok(command.kind === 'fx');
         heard.push(command.voice + (command.at ? '@' + command.at.join() : ''));
@@ -108,7 +108,7 @@ test('a place to hold is heard set up, each time its gates are called, and held'
   for (const [nth, state] of states.entries())
     track.follow(
       {
-        t: nth,
+        t: nth / 10,
         paused: false,
         p: { x: 0, z: 0, yaw: 0 },
         hold: { ...state, exit, outcome: null },
@@ -135,7 +135,7 @@ test('a machine runs where it stands, idles with nobody by it, and is not heard 
   assert.deepEqual(heard(-90), []);
 });
 
-test('a mission caught up with says nothing of what was missed, and one begun again cuts the last short', () => {
+test('a mission caught up with says of what was missed only how it ended, and one begun again cuts the last short', () => {
   const track = new JobTrack(),
     heard: string[] = [];
   const tick = (t: number, state: object) =>
@@ -145,11 +145,12 @@ test('a mission caught up with says nothing of what was missed, and one begun ag
       () => undefined,
     );
   tick(10, {});
-  // Four seconds of the mission a tick, as the page catches up.
+  // Four seconds of the mission a tick, as the page catches up, and in the last what is left.
   tick(14, { breach: { left: 3 } });
   tick(18, jobs({ state: 'done' }));
+  tick(20, jobs({ state: 'done' }, { state: 'done' }));
   assert.deepEqual(heard, []);
-  tick(18.1, { ...jobs({ state: 'done' }), outcome: 'down' });
+  tick(24, { ...jobs({ state: 'done' }, { state: 'done' }, { state: 'done' }), outcome: 'down' });
   tick(0, {});
   assert.deepEqual(heard, ['mission.lost', 'planet.cut']);
 });
@@ -169,7 +170,7 @@ test('a fight for posts is heard as each changes hands, as a tank comes for them
   ].map((state, nth) => {
     heard.length = 0;
     track.follow(
-      { t: nth, paused: false, p: { x: 0, z: 0, yaw: 0 }, conquest: { ...field, ...state } } as unknown as JobRun,
+      { t: nth / 10, paused: false, p: { x: 0, z: 0, yaw: 0 }, conquest: { ...field, ...state } } as unknown as JobRun,
       (command) => command.kind === 'fx' && heard.push(command.voice),
       () => undefined,
     );

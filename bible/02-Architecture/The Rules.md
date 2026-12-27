@@ -33,7 +33,8 @@ same to the bit wherever they run, so the room never has to correct a prediction
 - Each crate that steps builds without the standard library and depends on `libm` for its maths, with its `arch`
   feature off, so every target takes the same software path. A square root is the machine's own (`crates/roots`), which
   every machine rounds the same: in software it costs many times as much, and a full fight takes one to two thousand a
-  tick. Each crate is pure: no clock, no random number, nothing of the platform.
+  tick. The lint refuses `libm::sqrt` (`clippy.toml`). Each crate is pure: no clock, no random number, nothing of the
+  platform.
 
 ## Through WebAssembly
 

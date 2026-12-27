@@ -39,6 +39,16 @@ test('every place in open country has solids of its own, and the same region alw
   assert.deepEqual(structures(generateRegion(province, seed, shape)), all);
 });
 
+test('a browser that rounds a length otherwise in its last bit has the same solids in the same order', ({ mock }) => {
+  const told = (places: typeof all) =>
+    places.flatMap(({ stands }) => stands.map((s) => [s.x, s.y, s.z, s.w, s.h, s.d].map((v) => v.toFixed(3)).join()));
+  // Each place's solids are made as they are first asked for.
+  const { hypot } = Math,
+    [ours, theirs] = [told(all), structures(generateRegion(province, seed, shape))];
+  mock.method(Math, 'hypot', (...sides: number[]) => hypot(...sides.map((side) => side / 3)) * 3);
+  assert.deepEqual(told(theirs), ours);
+});
+
 test('a mission has every solid on its part of a region, however little of the rest is made', () => {
   for (const [i, world] of firsts.entries()) {
     const seed = 7314 + i,
@@ -159,6 +169,7 @@ test('two checkpoint cabins and all three watch floors remain searchable', () =>
   const checkpoint = region.landmarks.find((h) => h.kind === 'checkpoint')!;
   const parts = partsWithin(region, checkpoint, 52, ({ x, z }) => Math.hypot(x - checkpoint.x, z - checkpoint.z) < 52);
   const ground = new OpenGround(region, checkpoint, parts, 90);
+  ground.flood(ground.near({ x: checkpoint.x, z: checkpoint.z }), 1, 2);
   const sources = searchPlaces(ground, parts, [], [], seed);
   assert.deepEqual(sources.map((one) => one.storey).sort(), [0, 0, 0, 1, 2]);
   for (const find of sources) {

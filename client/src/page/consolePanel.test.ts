@@ -98,6 +98,7 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
   const other = consoleBoard(data, { ...rest, board, who: lead!.id, gun: spare!.id }, book);
   assert.match(other, new RegExp(`id="cnEquip" class="evPrimary">Equip ${lead!.call}`));
   assert.match(other, / · Spare<\/small>/);
+  assert.match(other, /<small>(Low|Medium|High|Burst) · /, 'one word, so a tile has room for who carries it');
 });
 
 test('it shows the commander’s level, and what the chosen weapon’s mastery asks', { skip: !reference }, () => {

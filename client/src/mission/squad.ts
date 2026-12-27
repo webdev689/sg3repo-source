@@ -1,6 +1,6 @@
 // The soldiers of the player's squad, by the places on the pads the rules give them.
 import type { Squadmate } from '../rules/squad.ts';
-import { pairedAction, type CarryAction, type Point } from './recovery.ts';
+import { pairedAction, type CarryAction } from './recovery.ts';
 import type { Player, Run } from './run.ts';
 
 type State = Pick<Run, 'p' | 'squad'>;
@@ -8,6 +8,16 @@ type Body = Pick<Player, 'x' | 'z' | 'yaw' | 'vx' | 'vz' | 'bob' | 'motion'>;
 
 export const mateAt = ({ squad }: Pick<Run, 'squad'>, slot: number): Squadmate | undefined =>
   squad?.mates.find((mate) => mate.slot === slot);
+
+/** Of the squadmates `who` holds true of, the nearest to a place on the ground: whose a sound from there is. */
+export function mateNear(
+  { squad }: Pick<Run, 'squad'>,
+  [x, z]: readonly [number, number],
+  who: (mate: Squadmate) => boolean,
+): Squadmate | undefined {
+  const near = ({ p }: Squadmate) => Math.hypot(p.x - x, p.z - z);
+  return squad?.mates.filter(who).sort((one, other) => near(one) - near(other))[0];
+}
 
 const bodyAt = (run: State, slot: number): Body | undefined => (slot === run.squad?.me ? run.p : mateAt(run, slot)?.p);
 
@@ -35,7 +45,7 @@ export interface Carry {
   readonly slot: number;
   readonly action: CarryAction;
   readonly carrier: Body;
-  readonly lying: Point;
+  readonly lying: Body;
 }
 
 /** Everyone of the squad who is being carried. */

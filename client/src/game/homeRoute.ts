@@ -248,7 +248,7 @@ export class HomeRoute {
       if (['saveTitle', 'switchCommander'].includes(choice.kind)) return this.stop();
       if (choice.kind === 'resume') {
         // Consume the menu's closing press, including held pad buttons and touch releases.
-        this.input.reset(shell.touchMode, this.platform.pad);
+        this.input.waits(events, shell.touchMode, this.platform.pad);
         return shell.handBack(true);
       }
     }
@@ -264,7 +264,7 @@ export class HomeRoute {
     this.blocked = !!shell.route || shell.wrist.active || (this.source === 'orbit' && shell.paused);
     this.scene?.presence?.frame(this.blocked);
     if (this.blocked) {
-      this.input.reset(this.frame?.touch ?? shell.touchMode, this.platform.pad);
+      this.input.waits(events, this.frame?.touch ?? shell.touchMode, this.platform.pad);
       return;
     }
     if (this.cancelShown) {
@@ -356,7 +356,7 @@ export class HomeRoute {
     const next = atDesk && choices.some((choice) => choice.kind === 'envoy' && choice.action === 'next');
     if (atDesk) {
       if (exit) this.leaveDesk();
-      this.input.reset(this.frame?.touch, this.platform.pad);
+      this.input.waits(events, this.frame?.touch, this.platform.pad);
     }
     const frame = this.input.pull(
       inTransit || atDesk ? [] : events,
@@ -365,6 +365,7 @@ export class HomeRoute {
       {
         time: this.time,
         dt: elapsed,
+        desk: atDesk,
         steady: shell.prefs.steady,
         sens: shell.prefs.sens,
         padSens: shell.prefs.padSens ?? 1,
@@ -387,7 +388,7 @@ export class HomeRoute {
         skip,
       },
     );
-    if (atDesk) this.input.reset(frame.touch, this.platform.pad);
+    if (atDesk) this.input.waits([], frame.touch, this.platform.pad);
     const [listed, lists] = [this.frame, frame].map((shown) => (shown?.city?.cursor ?? -1) >= 0);
     if (lists && !listed) {
       shell.release();
@@ -433,7 +434,7 @@ export class HomeRoute {
             [shell.touchMode, shell.padMode] = [frame.touch, !!frame.padMode];
             shell.release();
             this.platform.lock(false);
-            this.input.reset(frame.touch, this.platform.pad);
+            this.input.waits([], frame.touch, this.platform.pad);
             this.platform.menus({
               kind: 'envoy',
               data: envoyMenu(

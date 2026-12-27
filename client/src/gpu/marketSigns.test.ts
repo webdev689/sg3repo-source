@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { gunzipSync } from 'node:zlib';
+import { ART } from '../platform/art.ts';
 import { counters } from '../platform/market.ts';
 import { finish, marks } from '../platform/marketSigns.ts';
+import { expandCourt } from './districts.ts';
 import { marketSigns, refreshDisplays } from './marketSigns.ts';
+import type { City } from './raumData.ts';
 
 // Isolate one of the atlas rectangles at its native resolution.
 function decal(key: string, width: number, height: number) {
@@ -76,3 +82,37 @@ test('only three businesses receive decals and a private trade cannot repaint th
     { outfit: null, glyph: null, uniform: '', emblem: '' },
   );
 });
+
+const stage = process.env.STARGRIM_REFERENCE;
+if (stage)
+  test('every plate the market paints is on show somewhere in the city', () => {
+    const file = gunzipSync(readFileSync(join(stage, ART['raum/scene'][0])));
+    const length = file.readUInt32LE();
+    const city = JSON.parse(file.toString('utf8', 4, 4 + length)) as City;
+    const offset = 4 + 4 * Math.ceil(length / 4);
+    const vertices = new Float32Array(file.buffer, file.byteOffset + offset, (file.byteLength - offset) / 4);
+    const mesh = expandCourt(city, vertices, () => [0, 0, 1, 1]);
+    const plates = new Map(Object.entries(city.tex).map(([name, [x, y]]) => [`${x} ${y}`, name]));
+    const painted = new Set<string>();
+    const pen = new Proxy(
+      {},
+      {
+        // Each plate is painted from its own corner of the atlas.
+        get: (_pen, act) => (x: number, y: number) => act === 'translate' && painted.add(plates.get(`${x} ${y}`)!),
+        set: () => true,
+      },
+    );
+    marketSigns(pen as OffscreenCanvasRenderingContext2D, city.tex);
+    assert.ok(painted.size >= 3 * counters.length);
+    for (let i = 0; i < mesh.length; i += 36) {
+      if (mesh[i + 11] !== 12 && mesh[i + 11] !== 13) continue;
+      const middle = (side: number) => ((mesh[i + side]! + mesh[i + side + 12]! + mesh[i + side + 24]!) / 3) * 2048;
+      const [across, down] = [middle(9), middle(10)];
+      for (const name of painted) {
+        const [x, y, w, h] = city.tex[name]!;
+        if (across > x && across < x + w && down > y && down < y + h) painted.delete(name);
+      }
+    }
+    assert.deepEqual([...painted], []);
+  });
+else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

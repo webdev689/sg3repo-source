@@ -1,6 +1,6 @@
 // A mission to hold a walled place, as the rules are given it: the ground round the place, what is solid on it, and
 // where the machine, the gates and the way out are. The page and a room each make it from the mission's seed, in the
-// whole numbers `land.rs` and `hold.rs` read, so both stand on the same ground to the bit.
+// whole numbers `land.rs` and `hold.rs` read. A page whose own comes out otherwise takes the room's.
 import type { FieldOrder } from '../../../../shared/war/cause.ts';
 import { fieldOrders, localLine, sections } from './fieldOrders.ts';
 import { searchPlaces } from './searchPlaces.ts';

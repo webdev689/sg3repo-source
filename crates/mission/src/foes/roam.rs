@@ -42,7 +42,8 @@ impl Run {
                     [foe.x, foe.lift, foe.z] = next;
                 }
             }
-            Lead::Walk([x, z], haste) => {
+            Lead::Walk(goal, haste) => {
+                let [x, z] = self.heads(foe, goal, &|_| None);
                 let (old_x, old_z) = (foe.x, foe.z);
                 let span = max(0.001, hypot(&[x - foe.x, z - foe.z]));
                 let pace = self.pace(foe, foe.kind == Kind::Skitter) * haste * dt;

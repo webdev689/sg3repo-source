@@ -12,7 +12,7 @@ game had to answer. Each answer below is Claude's, and the owner's to change:
 
 | Question | In the game now |
 | --- | --- |
-| A Bulwark | Neither fire nor a grenade hurts it. No mission has one |
+| A Bulwark | Neither fire nor a grenade hurts it, on a mission too, where one can guard a nest on Hard and above ([[Operations]]) |
 | A Flicker that has slipped away | Nothing hurts it until it is back |
 | A soldier | Burns as a Husk does, and is splashed by a grenade as by a frag |
 | Fire on the player | It sets them alight whichever ordnance lit it. The Tactical Beam's own touch burns and does not |

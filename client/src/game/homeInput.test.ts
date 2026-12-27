@@ -180,6 +180,36 @@ test('a key let go under Option or AltGr stops, though its keyup names another c
   assert.equal(frame([w('∑', false), key('Alt', false)]).z, 0);
 });
 
+test('a walking key held as the directory shuts walks on at once, one let go under it does not, nor any through a film', () => {
+  const { input, visit } = player();
+  const pull = (events: InputEvent[], time = 65) =>
+    input.pull(events, null, view, { ...visit, time, pause: () => undefined });
+  const held = (name: string, down = true, repeat = false): InputEvent => ({
+    ...{ kind: 'key', code: `Key${name}`, key: name.toLowerCase(), down, repeat },
+  });
+  const cases = [
+    ['held from before', [held('W')], [], 1],
+    ['held from before, with Shift pressed since', [held('W')], [key('Shift')], 1],
+    ['pressed under it', [], [held('W')], 1],
+    ['let go under it', [held('W')], [held('W', false)], 0],
+    ['the keyboard lost under it', [held('W')], [{ kind: 'blur' }], 0],
+    ['let go while Cmd was down', [held('W')], [key('Meta', false)], 0],
+  ] as const;
+  for (const [what, before, under, z] of cases) {
+    input.reset();
+    pull([...before]);
+    pull([key('Tab')]);
+    assert.equal(pull([...under]).z, 0, 'nobody walks under it');
+    pull([key('Escape')]);
+    assert.equal(pull([]).z, z, what);
+    assert.equal(pull([held('W', false)]).z, 0, 'and until it is let go');
+  }
+  input.reset();
+  pull([held('W')], 52);
+  pull([held('W', true, true)], 52);
+  assert.equal(pull([held('W', true, true)]).z, 0, 'one held since the film is not carried into the city');
+});
+
 test('the left thumb can run while a second finger looks, then taps to talk', () => {
   const { frame, actions } = player();
   const move = frame([

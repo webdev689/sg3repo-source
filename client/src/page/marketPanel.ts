@@ -223,9 +223,11 @@ function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard) {
     item.kind === 'sale'
       ? `Sell stack <span>${payment(item)}</span>`
       : item.kind === 'exchange'
-        ? blocked
-          ? 'Need more materials · ' + short
-          : 'Trade'
+        ? !blocked
+          ? 'Trade'
+          : (offer.locked ?? 0) < short
+            ? 'Need more materials · ' + short
+            : 'Unlock materials first'
         : `${blocked ? 'Need' : 'Buy'}<span>${money(item).icon} ${blocked ? short + ' more' : price}</span>`;
   return (
     details +

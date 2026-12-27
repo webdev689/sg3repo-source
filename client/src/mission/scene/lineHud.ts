@@ -34,14 +34,21 @@ export function reported(site: FieldSite) {
   return true;
 }
 
+/** How near the rules have a commander be, metres: to hold a post, to have a vehicle mended, to lead a survivor and to
+ *  start a job by hand. */
+export const near = { holds: 14, mends: 7, leads: 19, starts: 3.2 } as const;
+/** Seconds from an observer's call to the strike it brings. */
+export const called = 4.5;
+
 /** The room owns completion. Use the same circle for wayfinding and the ground ring. */
 export const coverRadius = (site: FieldSite) =>
-  site.kind === 'post' ? 14 : site.kind === 'recover' && site.hull !== null ? 7 : 0;
+  site.kind === 'post' ? near.holds : site.kind === 'recover' && site.hull !== null ? near.mends : 0;
 
 // A survivor waits outside this distance. Another commander can be the one guiding them.
-const together = (run: Seen, at: FieldSite) => at.state === 'moving' && at.escorted !== false && far(run, at) < 19;
+const together = (run: Seen, at: FieldSite) =>
+  at.state === 'moving' && at.escorted !== false && far(run, at) < near.leads;
 const priority = (run: On, site: FieldSite, metres: number) =>
-  (run.front?.use?.does === site.kind && metres <= 3.2) || metres < coverRadius(site);
+  (run.front?.use?.does === site.kind && metres <= near.starts) || metres < coverRadius(site);
 
 /** The pad has its own mark. A quiet patrol has no tape of side tasks to follow. */
 function nearby(run: On) {
@@ -104,7 +111,7 @@ export function lineStrip(run: On, pad?: WayOut) {
   if (!front) return;
   const { strike, radio } = front;
   if (strike && far(run, strike) < 70)
-    return message('ALLIED STRIKE', strike.left.toFixed(1) + ' S', sideInk.ours, 1 - strike.left / 4.5);
+    return message('ALLIED STRIKE', strike.left.toFixed(1) + ' S', sideInk.ours, 1 - strike.left / called);
   const at = nearby(run);
   if (radio && radio.left > 0 && (!at || !priority(run, at, far(run, at))))
     return message(radio.text, '', sideInk.ours);

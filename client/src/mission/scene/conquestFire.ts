@@ -9,7 +9,7 @@ import { airframe } from '../field/strike.ts';
 import { shining } from '../operations/siteKit.ts';
 import { BOMB, FALL, PIECE } from '../ordnance/clock.ts';
 import { aircraft, bomb, drawBomb, placed, wake, flightFade } from '../ordnance/jet.ts';
-import { falling, vesselOver } from '../ordnance/sky.ts';
+import { enemyOver, falling, vesselOver } from '../ordnance/sky.ts';
 import type { FieldG, G, Point } from '../render/g.ts';
 import type { Floor } from '../vehicles/vehicle.ts';
 import { fragments, pressure, type BattleView } from './conquestEffects.ts';
@@ -167,10 +167,8 @@ export function armyFire(
     const rail = work.slot === PIECE.railcannon;
     for (const { foot, at, gun } of work.rounds ?? []) {
       if (!foot || at <= work.age || at - work.age > FALL) continue;
-      const vessel = vesselOver(eye);
-      const [head, tail] = rail
-        ? [foot, vessel.port]
-        : falling(vessel.decks[gun % 3]!, foot, 1 - (at - work.age) / FALL);
+      const ship = (work.army === 'theirs' ? enemyOver : vesselOver)(eye);
+      const [head, tail] = rail ? [foot, ship.port] : falling(ship.decks[gun % 3]!, foot, 1 - (at - work.age) / FALL);
       if (!see(head, 115, 440) || hypot(head[0] - eye[0], head[1] - eye[1], head[2] - eye[2]) < 4) continue;
       const glow = rail ? '#94efff' : '#ffae55';
       if (!g.strikes) g.rod(head, tail, rail ? 0.3 : 0.17, shining(rail ? 0x94efff : 0xffae55), 4);

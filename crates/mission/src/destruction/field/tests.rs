@@ -251,6 +251,22 @@ fn a_part_left_out_for_being_far_off_is_never_one_that_is_met() {
 }
 
 #[test]
+fn a_walk_on_a_slope_is_stopped_by_what_is_clear_of_it_half_way() {
+    let mut field = Field::default();
+    // A deck as thick as a step, and a beam over it that a body goes under upright.
+    assert!(field.register([0., 0.2, 0.], [6., 0.4, 6.], 0., Kind::Deck));
+    assert!(field.register([0., 2.6, 0.], [6., 0.4, 6.], 0., Kind::Deck));
+    let walks = |from: f64, to: f64, feet: [f64; 2]| {
+        field.clear([from, 0.], [to, 0.], 0.2, 1.75, |t| feet[0] + (feet[1] - feet[0]) * t)
+    };
+    assert!(walks(-5., 5., [0.42, 0.42]));
+    // Its feet are too low as it reaches the deck, or its head too high as it leaves the beam.
+    assert!(!walks(-5., 5., [0.1, 0.8]) && !walks(5., -5., [0.42, 0.8]));
+    // Whoever is already in there may leave, and is stopped by the rest of it all the same.
+    assert!(walks(0., 5., [0.3, 0.8]) && !walks(0., 5., [0.3, 0.3]));
+}
+
+#[test]
 fn a_copy_shares_where_the_parts_stand_and_not_what_breaks_them() {
     let mut field = Field::default();
     for x in [0., 2., 4., 6.] {

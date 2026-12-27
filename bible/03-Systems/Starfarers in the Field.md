@@ -43,6 +43,9 @@ effects is in [[The Crew Between Missions]].
 - **The gun's buffs** show over the ammo while each perk is at work, and say why when one waits
   (`armoryReadout.ts`).
 - **Red Planet's gravity well** is an enemy effect of its own (`foes/well.rs`), drawn from the rules' clock (`well.ts`).
+  It opens on the floor its enemy fell on, and pulls and harms on that floor only. A Vortex opens one like it on the
+  floor it bursts over, and the two can work at once. An Inferno's fuel falls to the floor under its burst
+  ([[Inferno and Vortex Are Bought or Found, and Recruits Roll Their Kit]]).
 
 ## On a mission
 
@@ -59,4 +62,3 @@ soldier to each body, so whoever a player goes on as in Last Stand has their own
 | What does less there | Why |
 | --- | --- |
 | What is about stamina, Second Wind or a perk, for a squadmate nobody plays | They spend no stamina and heal by a rule of their own |
-| A weapon's bought upgrades | The rules do not read them on any mission yet |

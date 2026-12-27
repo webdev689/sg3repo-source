@@ -208,7 +208,7 @@ test('the ground of each kind of planet, and what blasts leave of it, looks as i
   const looks = {
     'juniper/sower-fen': '0e1100b5f1b74011 fbd487b3cca486ad',
     'tern/chain-ridge': 'c7453a978e0674a8 2ae2ddbb4ffd7e41',
-    'rusk/last-bore': '06f0ef2ced7b4a66 c5c43a9088b9d859',
+    'rusk/last-bore': '294edd5b676cfd3b c5c43a9088b9d859',
     'nacre/breakwater': 'afdcc3f874283c9a aa7f320981ae056e',
     'brindle/canvas-road': '17b0ffa1fec303b6 1dc8fa55c7300303',
     'castor/rotor-beach': 'ebad1dcbc0022d4c 9dd33561e104f33c',

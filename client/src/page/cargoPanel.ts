@@ -1,5 +1,5 @@
 // The crew console, the field pack and a container share the same cells and inspection.
-import { FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
+import { archetypeName, archetypeOf, FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
 import {
   type CargoGrid,
   type CargoSlot,
@@ -11,12 +11,13 @@ import {
 } from '../../../shared/cargo.ts';
 import { utilities } from '../../../shared/crew/supplies.ts';
 import { isGoods, itemInfo, itemName, materials as kinds } from '../../../shared/crew/cargo.ts';
-import { marketStats } from '../../../shared/crew/marketWeapon.ts';
-import { itemFacts } from '../platform/itemFacts.ts';
+import { type MarketWeapon, marketStats } from '../../../shared/crew/marketWeapon.ts';
+import { goodsName, itemFacts } from '../platform/itemFacts.ts';
 import { lootIcon, lootTier } from '../platform/loot.ts';
-import { cargoIcon } from './cargoIcon.ts';
+import { cargoIcon, cargoInk, isGraded } from './cargoIcon.ts';
 import { type Catalog, picture } from './fieldArmory.ts';
-import { gradeInk, rarityFrame } from './rarityFrame.ts';
+import { fittedArt } from './fittedArt.ts';
+import { rarityFrame } from './rarityFrame.ts';
 import { idIcon, inspectionTitle, plainText as text } from './starfarerCard.ts';
 import { progress, weaponMeters, weaponReference } from './weaponInspection.ts';
 
@@ -41,17 +42,20 @@ export function packCount(grid: CargoGrid) {
 const facts = (item: CargoSlot) => itemFacts(item.kind === 'repairTool' ? utilities.repairTool : item.kind, item.tier);
 export function cargoName({ foundry }: CargoPanel, item: CargoSlot) {
   if (item.kind === 'weapon') return (foundry && FOUNDRY_MODELS[foundry]?.[(item.variant ?? 0) >> 1]) || 'Weapon';
-  if (isGoods(item.kind)) return itemName(item.kind);
+  if (isGoods(item.kind)) return goodsName(item.kind, item.count);
   return facts(item)?.name ?? item.kind;
 }
+const cadence = ({ weapon, variant = 0 }: CargoSlot) => archetypeName(weapon?.archetype ?? archetypeOf(variant));
+const rank = ({ plus }: MarketWeapon) => (plus ? ' +' + plus : '');
 
 function artwork(data: CargoPanel, item: CargoSlot) {
   const { kind, tier } = item;
   if (kind === 'weapon') {
-    const icon = data.book && picture(data.book, cargoName(data, item), 0);
-    return icon && icon !== 'none'
-      ? `<i class="cgGun" style="background-image:${icon}" aria-hidden="true"></i>`
-      : `<strong>${text(cargoName(data, item))}</strong>`;
+    const { book, foundry } = data;
+    const name = cargoName(data, item);
+    return book && foundry && picture(book, name, 0) !== 'none'
+      ? fittedArt(book, foundry, item.variant ?? 0, item.weapon)
+      : `<strong>${text(name)}</strong>`;
   }
   if (isGoods(kind)) return cargoIcon(kind, tier);
   return lootIcon({ kind: kind === 'repairTool' ? 'repair' : kind, tier });
@@ -70,10 +74,12 @@ export function cells(data: CargoPanel, locker: Locker, index: number) {
       const { width, height } = footprint(slot, slot.turned);
       const name = text(cargoName(data, slot));
       const caption = slot.kind === 'weapon' && width >= 3 ? `<span>${name}</span>` : '';
-      const description = `${lootTier(slot.tier)} ${name}, ${width} by ${height}, quantity ${slot.count}${slot.locked ? ', locked' : ''}${slot.weapon ? ', level ' + slot.weapon.level : ''}`;
-      const ready = slot.weapon && slot.weapon.xp >= slot.weapon.perLevel && slot.weapon.level < slot.weapon.cap;
+      const { weapon } = slot;
+      const grade = isGraded(slot.kind) ? lootTier(slot.tier) + ' ' : '';
+      const description = `${grade}${name}, ${width} by ${height}, quantity ${slot.count}${slot.locked ? ', locked' : ''}${weapon ? `, ${cadence(slot)}, level ${weapon.level}${rank(weapon)}` : ''}`;
+      const ready = weapon && weapon.xp >= weapon.perLevel && weapon.level < weapon.cap;
       return `<button type="button" class="cgSlot" data-n="${n}"${ready ? ' data-ready' : ''} aria-label="Inspect ${description}" title="${description}" aria-pressed="false"
-      style="--grade:${gradeInk[slot.tier]};grid-column:${slot.x + 1}/span ${width};grid-row:${slot.y + 1}/span ${height}">
+      style="--grade:${cargoInk(slot.kind, slot.tier)};grid-column:${slot.x + 1}/span ${width};grid-row:${slot.y + 1}/span ${height}">
       ${slot.kind === 'weapon' ? rarityFrame(slot.tier) : ''}<i class="cgArt"${slot.turned && width < height ? ' data-turn' : ''}>${artwork(data, slot)}</i>${caption}
       ${slot.count > 1 ? `<b>${slot.count}</b>` : ''}${slot.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
     })
@@ -82,6 +88,14 @@ export function cells(data: CargoPanel, locker: Locker, index: number) {
   <div class="cgScroll"><div class="cgGrid"${!grid.items.length ? ' data-empty' : ''} data-grid="${index}" role="group" aria-label="${text(locker.name)}" style="--cols:${grid.width};--rows:${grid.height}">${items}</div></div></div>`;
 }
 
+/** What is on a gun: each part in its grade's colour, then its finish. */
+function fittings({ attachments, skin }: MarketWeapon) {
+  const fitted = Object.values(attachments ?? {}).map(
+    ({ item, tier }) => `<span style="color:${cargoInk(item, tier)}">${lootTier(tier)} ${itemName(item)}</span>`,
+  );
+  if (skin) fitted.push(`<span style="color:${cargoInk(skin, 0)}">${itemName(skin)} finish</span>`);
+  return fitted.length ? `<p>${fitted.join(' · ')}</p>` : '';
+}
 function weaponInfo(slot: CargoSlot, data: CargoPanel) {
   const gun = slot.weapon;
   const base = data.book?.types[slot.variant ?? 0];
@@ -109,16 +123,11 @@ function weaponInfo(slot: CargoSlot, data: CargoPanel) {
       : data.materials === undefined
         ? 'Upgrade aboard'
         : 'Upgrade ready in the workshop';
-  return `<div class="cgRail"><b>Level ${gun.level} / ${gun.cap}</b><small>${earned}</small></div>
+  return `${fittings(gun)}<div class="cgRail"><b>Level ${gun.level} / ${gun.cap}${rank(gun)}</b><small>${earned}</small></div>
   ${progress('Weapon XP', cap ? gun.perLevel : gun.xp, gun.perLevel, earned)}
   ${cap ? '' : `<p>${verb}</p>`}
   ${next}${readings}${perks || '<p>No rolled perks</p>'}`;
 }
-const uses = {
-  credits: 'Spend at Sol Court or claim weapon mastery aboard.',
-  alloy: 'Upgrade vessel modules and ordnance.',
-  shards: 'Trade at the Tailor for outfits and banner glyphs.',
-};
 
 export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, confirm = false) {
   const { width, height } = footprint(slot, slot.turned);
@@ -128,12 +137,24 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
   const destination = !from.fixed && data.lockers.find((bay) => bay !== from && !bay.fixed);
   const transfer = destination && firstFit(destination.grid, slot);
   const name = cargoName(data, slot);
-  const materials = salvage(slot)
-    .flatMap((count, n) => (count ? [count + ' ' + itemName(kinds[n]!)] : []))
-    .join(' and ');
+  const gains = salvage(slot);
+  const materials = gains
+    .flatMap((count, n) => (count ? [count + ' ' + goodsName(kinds[n]!, count)] : []))
+    .join(', ')
+    .replace(/, ([^,]+)$/, ' and $1');
+  const them = gains.reduce((sum, count) => sum + count, 0) === 1 ? 'it' : 'them';
+  const breaks = !from.fixed && materials;
   const inField = data.materials === undefined;
   const leavingLocked = locked && destination && destination.key === 'source';
   const source = from.key === 'source';
+  const { attachments = {}, skin } = slot.weapon ?? {};
+  const parts = Object.keys(attachments).length > 0;
+  // A gun's parts are not broken down with it, and its finish is.
+  const terms =
+    (skin ? 'Its finish is lost. ' : '') +
+    (inField
+      ? `${source ? `Collect ${them} here and extract` : `Extract with ${them}`} to keep ${them}${parts ? ' and its parts' : ''}.`
+      : (parts ? 'Its parts go back to storage. ' : '') + 'This is permanent.');
   const details = facts(slot);
   const stats =
     details?.stats
@@ -145,7 +166,7 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
       ? weaponInfo(slot, data)
       : isSupplyKind(kind)
         ? `<p>${text(details?.summary ?? '')}</p>${stats}<p>${kind === 'repairTool' ? 'Equip a Repair Tool at the crew console.' : 'Used after issued supplies run out. Lock to reserve this stack.'}</p>`
-        : `<p>${isGoods(kind) ? itemInfo(kind, slot.tier) : uses[kind]}</p><p>${
+        : `<p>${isGoods(kind) ? itemInfo(kind, slot.tier) : text(details?.summary ?? '')}</p><p>${
             inField
               ? 'Extract with this stack to bank it.'
               : isGoods(kind) && from.key !== 'vessel'
@@ -153,7 +174,7 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
                 : ''
           }</p>`;
   const buttons = confirm
-    ? `<p>Dismantle ${text(name)}${slot.count > 1 ? ' × ' + slot.count : ''} for ${materials}? ${inField ? (source ? 'Collect them here and extract to keep them.' : 'Extract with them to keep them.') : 'This is permanent.'}</p>
+    ? `<p>Dismantle ${text(name)}${slot.count > 1 ? ' × ' + slot.count : ''} for ${materials}? ${terms}</p>
    ${action('cancel', 'Keep item')}${action('confirm', 'Dismantle')}`
     : (destination
         ? action(
@@ -166,13 +187,14 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
                   : destination.key === 'source'
                     ? 'Put back'
                     : 'To pack'
-                : 'No space',
+                : 'No room',
             !transfer || !!leavingLocked,
           )
         : '') +
       (!from.fixed && width !== height ? action('rotate', 'Rotate') : '') +
-      action('lock', locked ? 'Unlock' : 'Lock') +
-      (!from.fixed && materials ? action('dismantle', 'Dismantle · ' + materials, !!locked) : '');
+      // Dismantle stands where Keep item will, so a second tap on it breaks nothing down.
+      (breaks ? `<p>Breaks down to ${materials}</p>${action('dismantle', 'Dismantle', !!locked)}` : '') +
+      action('lock', locked ? 'Unlock' : 'Lock');
   const guidance =
     inField && source
       ? 'At source · Move to your pack'
@@ -183,11 +205,12 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
           : from.key === 'vessel'
             ? 'Stored aboard'
             : 'Packed · At risk on deployment';
-  return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" style="--grade:${gradeInk[slot.tier]}">${artwork(data, slot)}</div>
-    <small style="color:${gradeInk[slot.tier]}">${lootTier(slot.tier)} · ${width} × ${height}${locked ? ' · Locked' : ''}</small>
+  const ink = cargoInk(kind, slot.tier);
+  return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" style="--grade:${ink}">${artwork(data, slot)}</div>
+    <small style="color:${ink}">${isGraded(kind) ? lootTier(slot.tier) + ' · ' : ''}${width} × ${height}${locked ? ' · Locked' : ''}</small>
     <h3>${text(name)}${slot.count > 1 ? ' × ' + slot.count : ''}</h3>
-    ${kind === 'weapon' ? `<small>${text([data.foundry, data.book?.types[slot.variant ?? 0]?.name].filter(Boolean).join(' · '))}</small>` : ''}
-    ${info}${locked ? '<p class="cgLockNote">Lock prevents dismantling. Gear in a lost pack is still lost.</p>' : ''}</div><div class="cgActions">${buttons}</div>`;
+    ${kind === 'weapon' ? `<small>${text([data.foundry, cadence(slot)].filter(Boolean).join(' · '))}</small>` : ''}
+    ${info}${locked ? '<p class="cgLockNote">Locks prevent spending, dropping and dismantling. Gear in a lost pack is still lost.</p>' : ''}</div><div class="cgActions">${buttons}</div>`;
 }
 
 export function cargoDialog(aboard: boolean) {

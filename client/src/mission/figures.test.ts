@@ -23,6 +23,7 @@ globalThis.OffscreenCanvas = class {
 } as unknown as typeof OffscreenCanvas;
 const { ROUND } = await import('./scene/calledVehicles.ts');
 const { opening, tall } = await import('./scene/holdWorld.ts');
+const { called, near } = await import('./scene/lineHud.ts');
 const { core } = await import('./scene/missionParts.ts');
 const { LOADS } = await import('./scene/rideHud.ts');
 const { LIES } = await import('./scene/strikeScene.ts');
@@ -63,6 +64,12 @@ test("a grenade and the Flamethrower's fuel are thrown as the room throws them",
     over: one('ordnance/flamer.rs', 'SENT_UP'),
     meet: one('ordnance/flamer.rs', 'MEET'),
   });
+});
+
+test("the garrison's jobs reach as far as the room's, and its strike is counted down from the room's call", () => {
+  const metres = Object.keys(near).map((name) => one('front/action.rs', name.toUpperCase()));
+  assert.deepEqual(Object.values(near), metres);
+  assert.equal(called, one('front/infantry.rs', 'CALLED'));
 });
 
 test("a vehicle's wheels turn, its rounds drop and its cannon loads as the room's do", () => {

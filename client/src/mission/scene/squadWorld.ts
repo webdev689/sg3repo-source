@@ -9,13 +9,14 @@ import { plantedFeet, scale } from '../crew/fieldPose.ts';
 import { height, pivot, width } from '../crew/native.ts';
 import { recovery } from '../crew/recovery.ts';
 import { carryPose, drawPair, pronePose } from '../crew/rescueCarry.ts';
+import { sideFrom } from '../field/fronts.ts';
 import { rifleTrail } from '../hostiles/soldier.ts';
 import type { Treatment } from '../recovery.ts';
 import type { Picture } from '../render/g.ts';
 import type { Look, Run } from '../run.ts';
 import { carries, type Carry } from '../squad.ts';
 import { g, outsideView, prefs, run } from './frame.ts';
-import { groundDig, footed, relief, rising } from './level.ts';
+import { beneath, boots, floorUnder, footed, groundDig, relief } from './level.ts';
 import { clamp, ease, max } from './shared.ts';
 
 /** The seconds one of them takes to go down, and to get up again: the rules keep them where they are meanwhile. */
@@ -69,14 +70,19 @@ const lookOf = (slot: number) => {
   return member && memberIdentity(member).look;
 };
 
-/** A picture of the crew's rig with its boots at `x`, `base`, `z`. */
-function place(picture: Picture, x: number, base: number, z: number, afoot: boolean) {
+/** How high somebody's boots are, on the floor that they themselves are on: a house's, a bridge's or the ground. */
+const feetOf = ({ x, z, motion }: Pick<Run['p'], 'x' | 'z' | 'motion'>) =>
+  boots({ x, z, lift: motion?.height ?? -Infinity });
+
+/** A picture of the crew's rig with its boots at `x`, `base`, `z`, and the dark under them on what is at `floor`. */
+function place(picture: Picture, x: number, base: number, z: number, afoot: boolean, floor = base) {
   const fine = picture.width / width;
   const wide = width * scale,
     tall = height * scale,
     y = base + (pivot[1] - height + 1) * scale;
-  if (afoot) g.contact(x, 0.018, z, sole, 0.29, 1, [picture, pivot[0] * fine, pivot[1] * fine], rising(x, z, sole));
-  else g.contact(x, 0.018, z, 0.54, 0.3, 0.6, undefined, rising(x, z, 0.54));
+  const [ground, rise] = beneath(x, floor, z, afoot ? sole : 0.54);
+  if (afoot) g.contact(x, ground, z, sole, 0.29, 1, [picture, pivot[0] * fine, pivot[1] * fine], rise);
+  else g.contact(x, ground, z, 0.54, 0.3, 0.6, undefined, rise);
   g.cast(picture, x, y, z, wide, tall);
   g.sprite(picture, x, y, z, wide, tall, footed(x, z, base + 0.026));
 }
@@ -101,11 +107,14 @@ function standing(mate: Squadmate, look: Look, aid: Treatment | undefined) {
     above = feet === undefined ? relief(p.x, p.z) : feet - groundDig(p.x, p.z, feet);
   const kind = p.motion?.kind ?? 'ground';
   const afoot = kind === 'ground' || kind === 'slide';
-  const base = afoot ? max(relief(x, z), above) : above;
-  place(figureOf(mate.slot).stands(state, look, steady, false, g.cam.yaw, g, aid), x, base + 0.018, z, afoot);
+  const base = afoot ? max(relief(x, z, feet), above) : above;
+  const floor = afoot ? base : floorUnder(x, base, z);
+  const angle = sideFrom(g.cam, x, z);
+  const picture = figureOf(mate.slot).stands(state, look, steady, false, angle, g, aid);
+  place(picture, x, base + 0.018, z, afoot, floor + 0.018);
   const age = trace ? run.t - trace.born : Infinity;
   if (!trace || age >= 0.19) return;
-  const muzzle = muzzleOf(state, base + 0.018, g.cam.yaw, steady);
+  const muzzle = muzzleOf(state, base + 0.018, angle, g.cam.yaw, steady);
   if (muzzle) rifleTrail(g, muzzle, [trace.x, trace.y, trace.z], age, steady, muzzle, tracer);
 }
 
@@ -113,12 +122,15 @@ function pair({ by, slot, action, carrier, lying: at }: Carry) {
   const look = lookOf(by);
   // Whoever is in the player's own arms is out of their sight until the lens stands back.
   const paired = by !== run.squad!.me || outsideView;
-  const pose = carryPose(action, carrier, at, g.cam.yaw, paired);
-  if (look && pose) drawPair(g, by, pose, look, relief(pose.x, pose.z), 0, lookOf(slot), rising(pose.x, pose.z, 1.14));
+  const pose = carryPose(action, carrier, at, sideFrom(g.cam, carrier.x, carrier.z), paired);
+  if (!look || !pose) return;
+  const { x, z } = pose,
+    feet = feetOf({ ...at, x, z });
+  drawPair(g, by, pose, look, feet, 0, lookOf(slot), beneath(x, feet, z, 1.14)[1]);
 }
 
-/** Whether a place is far enough behind the lens that not even its shadow shows. */
-const behind = (x: number, z: number) => g.project(x, relief(x, z) + 1, z).depth < -10;
+/** Whether somebody is far enough behind the lens that not even their shadow shows. */
+const behind = (p: Parameters<typeof feetOf>[0]) => g.project(p.x, feetOf(p) + 1, p.z).depth < -10;
 
 /** The squad, but for the player's own soldier, whom only a carry shows. */
 export function drawSquad() {
@@ -128,19 +140,20 @@ export function drawSquad() {
   const held = carries(run),
     aboard = [...(run.conquest?.armour.crews ?? []).map(({ pad }) => pad), ...(run.seated ?? [])],
     busy = new Set([...held.flatMap(({ by, slot }) => [by, slot]), ...aboard]);
-  for (const carry of held) if (!behind(carry.carrier.x, carry.carrier.z)) pair(carry);
+  for (const carry of held) if (!behind(carry.carrier)) pair(carry);
   const lain = [{ fall: squad.fall, p: run.p }, ...squad.mates];
   for (const mate of squad.mates) {
     const { slot, p, fall } = mate,
       look = lookOf(slot);
     const up = figureOf(slot).up(!!fall, t, prefs.steady);
-    if (!look || busy.has(slot) || behind(p.x, p.z)) continue;
+    if (!look || busy.has(slot) || behind(p)) continue;
     if (up < flat) {
-      drawPair(g, slot, pronePose(p, t + slot), look, relief(p.x, p.z), 0, look, rising(p.x, p.z, 1));
+      const feet = feetOf(p);
+      drawPair(g, slot, pronePose(p, t + slot), look, feet, 0, look, beneath(p.x, feet, p.z, 1)[1]);
       continue;
     }
     if (up < 1) {
-      place(figureOf(slot).rising(look, up), p.x, relief(p.x, p.z) + 0.018, p.z, false);
+      place(figureOf(slot).rising(look, up), p.x, feetOf(p) + 0.018, p.z, false);
       continue;
     }
     const patient = lain.find((one) => one.fall?.by === slot && one.fall.state === 'revive');

@@ -47,8 +47,11 @@ and every page plays the same. A player in no Company has a room of their own fo
   is on it alone stops it, as the room takes no tick without them. Leaving from it asks first (`menuConfirm.ts`), with
   what the player gives up and what becomes of their Starfarers.
 - **A link that drops** leaves the player's soldier to act as a squadmate. The page joins again by itself and goes on
-  from where the mission has got to; from the vessel, the pads offer to rejoin. A page loaded anew asks its player's own
-  room once, from the deck: a mission still there is told of in a line, and the pads lead to it (`expedition.ts`).
+  from where the mission has got to. What it passes on the way opens no desk, and a search still open then opens its
+  pack about 2 s later (`cargoView.ts`). From the vessel, the pads offer to rejoin for as long as the mission goes on,
+  also to one who left it by the menu. A page loaded anew, and one whose player left before the room could hear of it,
+  asks that player's own room once, from the deck: a mission still there is told of in a line, and the pads lead to it
+  (`expedition.ts`).
 - **In Last Stand** a commander goes on at once as one of their own crew. Another's crew is theirs to take after 4 s,
   the time its own commander has to choose. The soldier of a commander who is away is anyone's to take.
 - **At the end** the card says what the mission paid ([[The Economy]]). The way back to the vessel is held under its
@@ -81,8 +84,8 @@ and every page plays the same. A player in no Company has a room of their own fo
   other tick tells all of them what it took.
 - **Two runs on a page** (`page.rs`). One takes only the turns the room took, so it comes out as the room's does. The
   other is a copy a moment ahead that has the player's newest turns too, and guesses that everyone else holds on. The
-  page shows that one, so the player's own soldier moves on the press. Where a guess was wrong, the others are eased to
-  their place, and no shot of theirs does harm in a guess.
+  page shows that one, so the player's own soldier moves on the press. Where a guess was wrong, everyone is eased to
+  their place, but the player's own look stays where their hand has it, and no shot of the others does harm in a guess.
 - **The ground** is made from the planned mission by the room and by each page, from the same code, and each tells its
   mark. A page whose own came out otherwise is sent the room's.
 - **Every 5 s** the room tells its run's fingerprint. A page whose run differs begins again from the start with all the

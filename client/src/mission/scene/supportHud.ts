@@ -84,19 +84,17 @@ function marker(x: number, z: number, slot: number, crate: boolean, open: boolea
 export function supportHud(open = false, orbitalWrist = 0) {
   const s = run.support;
   const crate = s?.crate;
-  const warned = strikeWarnings();
   const cue = supportCue(run);
+  const { target, elapsed, danger, slot, remaining } = cue;
   // Another commander's shell on its way to where the player stands is said before the player's own strike.
-  if (strikesRead() && !(cue.elapsed !== null && cue.danger)) {
-    if (crate && !crate.near && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
-    strikeHud(open, orbitalWrist, warned);
-    return;
-  }
+  const strike = strikesRead() && !(elapsed !== null && danger);
+  // What is marked in the world comes first, so that a strike's warning lies over it.
+  if (target && !strike) marker(target.x, target.z, slot, false, open);
+  else if (crate && !crate.near && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
+  const warned = strikeWarnings(strike && !open);
+  if (strike) return strikeHud(open, orbitalWrist, warned);
   const relay = stageOf(run.step).relay && s?.available[3];
   const calls = fieldCalls(run.step) || relay || s?.selected === 4;
-  const { target, elapsed, danger, slot, remaining } = cue;
-  if (target) marker(target.x, target.z, slot, false, open);
-  else if (crate && !crate.near && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
   const inFlight = elapsed !== null;
   // The orbital tab carries readiness and the cast key. Reserve this band for active targeting and flight warnings.
   if (!inFlight && (!calls || !s || !slot)) return;

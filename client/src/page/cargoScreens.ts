@@ -1,11 +1,12 @@
 import { isGoods, vessel } from '../../../shared/crew/cargo.ts';
 import { type GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { packSize, storageLimit } from '../../../shared/crew/storage.ts';
-import { cargoCommand } from '../../../shared/fieldCargo.ts';
+import { cargoCommand, samePack } from '../../../shared/fieldCargo.ts';
 import { cargoDesk } from './cargoDesk.ts';
 import { type CargoPanel, type Locker, cells, packCount } from './cargoPanel.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import type { Menus } from './menu.ts';
+import { fieldInventory, inspectItem, repacked, worded } from './pauseInventory.ts';
 import type { CargoView, Paused } from '../platform/messages.ts';
 
 export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel {
@@ -13,15 +14,22 @@ export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel 
   const person = board.crew.find((person) => person.id === id)!;
   const fixed = grids['equipped-' + id];
   const count = Object.values(grids).flatMap(({ items }) => items.filter(({ kind }) => !isGoods(kind))).length;
-  const materials = board.cargo.find(({ hold, item }) => hold === vessel && item === 'material')?.count ?? 0;
+  const ready = board.cargo.find(({ hold, item, locked }) => hold === vessel && item === 'material' && !locked);
   const lockers: Locker[] = [
     { key: 'vessel', name: 'Vessel', grid: grids['vessel']! },
     { key: id, name: person.call + ' · ' + packSize(person).name, grid: grids[id]! },
   ];
   if (fixed) lockers.push({ key: 'equipped-' + id, name: 'Equipped', grid: fixed, fixed: true });
   const excess = count - storageLimit;
-  const notice = excess > 0 ? `Dismantle ${excess} spare items before deploying.` : undefined;
-  return { lockers, materials, book, ...(board.pledge && { foundry: board.pledge }), ...(notice && { notice }) };
+  const notice =
+    excess > 0 ? `Dismantle ${excess} spare ${excess === 1 ? 'item' : 'items'} before deploying.` : undefined;
+  return {
+    lockers,
+    materials: ready?.count ?? 0,
+    book,
+    ...(board.pledge && { foundry: board.pledge }),
+    ...(notice && { notice }),
+  };
 }
 
 export function fieldPanel(view: CargoView, run: Paused, book?: Catalog): CargoPanel {
@@ -34,6 +42,24 @@ export function fieldPanel(view: CargoView, run: Paused, book?: Catalog): CargoP
     ...(book && { book }),
     ...(run.pledge && { foundry: run.pledge }),
   };
+}
+
+/** The strip over the pack, once the pack is `cargo`: what each slot has and how much, and what is read of the one
+ *  marked. */
+function recount(panel: ParentNode, run: Paused, cargo: CargoView): void {
+  const { equipment } = fieldInventory(repacked(run, cargo));
+  // The presses on the slots read these same items.
+  for (const [i, item] of fieldInventory(run).equipment.entries()) {
+    const before = worded(item).said;
+    Object.assign(item, equipment[i]);
+    const { text, said } = worded(item);
+    const slot = said !== before && panel.querySelector('#equip' + item.id);
+    if (!slot) continue;
+    slot.innerHTML = text;
+    slot.setAttribute('aria-label', said);
+    slot.classList.toggle('pEmpty', !item.available);
+    if (slot.getAttribute('aria-pressed') === 'true') panel.querySelector('#itemInfo')!.innerHTML = inspectItem(item);
+  }
 }
 
 export function bindCargo(menu: Menus, run: Paused) {
@@ -61,7 +87,11 @@ export function bindCargo(menu: Menus, run: Paused) {
     },
   );
   const show = (next: CargoView) => {
+    // A Medpatch or Frag spent beside the pack changes the strip alone: a drag or a focused cell under it stays.
+    const counted = next !== view && samePack(next, view);
     view = next;
+    recount(root, run, view);
+    if (counted) return;
     const data = fieldPanel(view, run, book);
     label.textContent = packCount(view.pack);
     mini.innerHTML = cells(data, data.lockers.at(-1)!, 0);

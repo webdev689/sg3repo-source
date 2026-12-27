@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { archetypesFor, variantFor } from '../armory.ts';
 import { countCargo, yieldFor } from './cargo.ts';
 import { gunRecord } from './marketWeapon.ts';
 import { factions } from './portrait.ts';
+import { roll } from './recruitIdentity.ts';
 import { armory, newRoster, type PersonalMarket, storeGun, storePurchases } from './recruitRoster.ts';
-import { findOdds, GUNS_MOST, storeFind } from './weaponFind.ts';
+import { findOdds, FRAMES, GUNS_MOST, rollFind, storeFind } from './weaponFind.ts';
 
 const crewOf = (faction: (typeof factions)[number], seed = 7) => ({ ...newRoster('Mariner'), faction, seed });
 const find = (faction: (typeof factions)[number], mission: string, level: number) => {
@@ -32,6 +34,20 @@ test('a find is a real gun of the crew’s foundry, the same each time, and no w
       }
     }
   assert.equal(perks.size, 11, 'every perk can be found');
+});
+
+test('a debrief that waited rolls its find as it always has: one frame of ten, then one of that frame’s cadences', () => {
+  const crew = crewOf('Dorset');
+  for (const level of findOdds.keys())
+    for (let mission = 0; mission < 300; mission++) {
+      const id = `m${mission}`;
+      const chance = (what: string, many: number) =>
+        Math.floor(roll(crew.seed, crew.commander, id, 'weapon', what) * many);
+      const frame = chance('frame', FRAMES),
+        cadence = archetypesFor(frame)[chance('cadence', 3)]!;
+      const { variant, archetype } = rollFind(crew, id, level);
+      assert.deepEqual([variant, archetype], [variantFor(frame, cadence), cadence]);
+    }
 });
 
 test('each rarity is found as often as its odds say', () => {

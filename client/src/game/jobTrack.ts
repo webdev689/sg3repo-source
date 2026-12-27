@@ -5,7 +5,7 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type { ConquestState, SortieJob, SortieState } from '../rules/operation.ts';
-import { brokenOff } from './runClock.ts';
+import { brokenOff, TOLD } from './runClock.ts';
 
 export type JobRun = Pick<MissionState, 't' | 'p' | 'sortie' | 'hold' | 'conquest' | 'paused'>;
 type Spot = readonly [x: number, z: number];
@@ -90,7 +90,6 @@ function moments(run: JobRun, last: JobRun, says: Says): void {
     says('exit.call');
   }
   if (phase === 'closing' && was.exit.phase === 'arriving') says('exit.here');
-  if (now.outcome && !was.outcome) says(now.outcome === 'out' ? 'mission.won' : 'mission.lost');
 }
 
 /** The machines that run now, slower where nobody stands by them. */
@@ -123,12 +122,15 @@ export class JobTrack {
     this.last = run;
     // One lost and begun again leaves nothing of the last behind.
     if (last && ended(last) && !ended(run)) send({ kind: 'fx', voice: 'planet.cut', pan: 0 });
-    // A run joined, made again or caught up with only sets where the next tick is heard from.
-    if (!last || run.paused || brokenOff(last.t, run.t)) return;
-    moments(run, last, (voice, place) => {
+    // A run joined or made again only sets where the next tick is heard from.
+    if (!last || run.paused || run.t < last.t) return;
+    const says: Says = (voice, place) => {
       if (place) open();
       const spot: Spot | undefined = place && [place.x, place.z];
       send({ kind: 'fx', voice, pan: 0, ...(spot && { at: spot }) });
-    });
+    };
+    // Of one caught up with, only how it ended is told.
+    if (!brokenOff(last.t, run.t, TOLD)) moments(run, last, says);
+    if (ended(run) && !ended(last)) says(missionOf(run)?.outcome === 'out' ? 'mission.won' : 'mission.lost');
   }
 }

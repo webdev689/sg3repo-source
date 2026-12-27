@@ -32,6 +32,17 @@ const at = (x: number, z: number) => ({
   motion: { kind: 'ground', height: 0 },
 });
 const site = { x: 0, z: 0, radius: 3, linked: false, progress: 0 };
+/** An open mission with nothing of its own in reach, beside a job of its garrison's. */
+const garrison = (does: 'rescue' | 'intel' | 'escort') => ({
+  sortie: {
+    ...{ t: 10, level: 0, jobs: [], camps: [], caches: [], finds: [], hunted: false, use: null, outcome: null },
+    exit: { x: 80, z: 80, radius: 8, phase: 'locked', clock: 0, span: 20 },
+  },
+  front: {
+    ...{ t: 10, ours: 'Crimson', phase: 'contact', sites: [], friends: [], crews: [], strike: null, radio: null },
+    use: { does, held: 0, seconds: 2 },
+  },
+});
 
 /** Whether the prompt says to press Use, and the color of the USE button, or null where it does not show. */
 function read(step: string, fields: object) {
@@ -87,6 +98,9 @@ for (const [where, step, fields] of [
   ['at a ground relay', 'pad', { sites: [site] }],
   ['in the ring', 'pad', { sites: [{ ...site, linked: true }], p: at(0, -101) }],
   ['at the Repair Tool', 'repair', { wave: 1, vehicles: [parked], p: at(landing.x, landing.z) }],
+  ['beside a wounded soldier of the garrison', 'operation', garrison('rescue')],
+  ["beside a fallen patrol's intel", 'operation', garrison('intel')],
+  ['beside a soldier who waits for an escort', 'operation', garrison('escort')],
 ] as const)
   test(`${where} the prompt says Use and the USE button is lit`, () => {
     assert.deepEqual(read(step, fields), { says: true, disc: lit });
@@ -102,4 +116,6 @@ test('on the way to a place that waits for it, the USE button shows unlit', () =
   ] as const)
     assert.deepEqual(read(step, fields), { says: false, disc: unlit }, step);
   assert.equal(read('operation', {}).disc, null);
+  const { sortie, front } = garrison('rescue');
+  assert.equal(read('operation', { sortie, front: { ...front, use: null } }).disc, null);
 });

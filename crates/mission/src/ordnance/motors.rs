@@ -5,6 +5,7 @@ use super::ranks::{HULL, at};
 use super::{MASTIFF, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER, PANTHER_SUPPLY};
 use crate::json::Writer;
 use crate::maths::{max, min};
+use crate::operation::Operation;
 use crate::run::Run;
 use crate::squad::Cause;
 use crate::support::Flight;
@@ -44,6 +45,13 @@ pub(crate) struct Fall {
     born: f64,
 }
 
+impl Fall {
+    /// The hull it comes down as.
+    pub(crate) fn hull(&self) -> Vehicle {
+        Vehicle::new(0, frame(self.arms), None, self.at, self.yaw)
+    }
+}
+
 /// What a piece brings, if it is a vehicle.
 pub(crate) const fn motor(piece: u32) -> Option<Arms> {
     match piece {
@@ -71,15 +79,18 @@ impl Run {
     pub(crate) fn level_ground(&self, arms: Arms, far: f64) -> Option<[f64; 2]> {
         let (me, land) = (self.player, self.land.as_ref()?);
         let [half, ..] = frame(arms).size();
-        // Those on their way down, and those the other commanders have thrown sooner than this one: the first keeps its
+        // Those on their way down, the armies' too, and those another commander threw sooner: the first keeps its
         // place, and whoever comes after looks for room beside it.
         let mine = self.support.flight;
         let others = self.squad.iter().flat_map(|squad| squad.commanders()).filter_map(|own| own.support.flight);
         let sooner = others.filter(|other| mine.is_none_or(|mine| other.age > mine.age));
-        let thrown = sooner.filter_map(|other| Some((motor(other.slot)?, [other.x, 0., other.z], other.yaw)));
-        let falls = self.works.falls.iter().map(|fall| (fall.arms, fall.at, fall.yaw));
-        let hull = |(arms, at, yaw)| Vehicle::new(0, frame(arms), None, at, yaw);
-        let coming: Vec<Vehicle> = falls.chain(thrown).map(hull).collect();
+        let hull =
+            |other: &Flight| Some(Vehicle::new(0, frame(motor(other.slot)?), None, [other.x, 0., other.z], other.yaw));
+        let thrown = sooner.filter_map(|other| hull(&other));
+        let mut coming: Vec<Vehicle> = self.works.falls.iter().map(Fall::hull).chain(thrown).collect();
+        if let Some(Operation::Conquest(fight)) = self.operation.as_deref() {
+            coming.extend(fight.coming(self));
+        }
         let mut distance = far;
         while distance >= NEAREST {
             let (x, z) = (me.x + distance * libm::sin(me.yaw), me.z - distance * libm::cos(me.yaw));

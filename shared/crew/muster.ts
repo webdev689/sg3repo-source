@@ -4,6 +4,7 @@ import { fittedGun } from './weaponKit.ts';
 import type { ArmoryChoice } from '../armory.ts';
 import type { CargoGrid } from '../cargo.ts';
 import { squadFirst } from './gearDesk.ts';
+import { type Down, downOf } from './losses.ts';
 import { gunRecord } from './marketWeapon.ts';
 import type { Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
@@ -21,6 +22,8 @@ export interface Mustered {
   /** When they are back on duty, null for whoever is. */
   readonly back: number | null;
   readonly pack?: CargoGrid;
+  /** What goes down with them, for whoever settles the mission: the pack and the gun in hand, where it is no loan's. */
+  readonly down?: readonly Down[];
   readonly unfit: 'Clear storage' | 'Recovering' | 'No weapon' | null;
 }
 export interface Muster {
@@ -30,16 +33,14 @@ export interface Muster {
   readonly supplies: Supplies;
 }
 
-/** Those of a crew named by `ids`, in that order, who can go, each with the gun they carry: the first, whom the player
- *  goes down as, with the sight on the commander's `own` where it is the same gun. */
-export function going({ crew }: Muster, ids: readonly (string | null)[], own?: ArmoryChoice) {
+/** Those of a crew named by `ids`, in that order, who can go, each with the gun they carry. */
+export function going({ crew }: Muster, ids: readonly (string | null)[]) {
   return ids.flatMap((id, pad) => {
     // A stale selection must never place the same soldier, pack and equipped gun on two pads.
     if (ids.indexOf(id) !== pad) return [];
     const { person, gun, held = null, unfit, pack } = crew.find((one) => one.person.id === id) ?? {};
     if (!person || !gun || unfit) return [];
-    const same = !pad && !gun.tuning && own?.foundry === gun.foundry && own.variant === gun.variant;
-    return [{ person, held, ...(pack && { pack }), gun: same ? { ...gun, sight: own.sight } : gun }];
+    return [{ person, held, ...(pack && { pack }), gun }];
   });
 }
 
@@ -94,9 +95,10 @@ export function mustered(crew: Roster, now: number): Muster | null {
           }
         : null;
       const back = recoveryUntil > now ? recoveryUntil : null;
+      const pack = grids[person.id]!;
       return {
         ...{ person, gun, held: held?.id ?? null, back, unfit: full ? 'Clear storage' : fitness(back, gun) },
-        pack: grids[person.id]!,
+        ...{ pack, down: downOf([...pack.items, ...(grids['equipped-' + person.id]?.items ?? [])]) },
         ...(weapon && { grade: { tier: weapon.tier, rarity: weapon.rarity } }),
       };
     }),

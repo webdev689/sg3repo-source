@@ -367,7 +367,8 @@ fn a_kill_on_a_mission_rarely_leaves_credits_or_ammo_and_nothing_else() {
         }
         found
     };
-    for (kind, rank, credits) in [(Enemy::Husk, Rank::Minor, 5), (Enemy::Soldier, Rank::Major, 10)] {
+    let paid = [(Enemy::Husk, Rank::Minor, 5), (Enemy::Soldier, Rank::Major, 10), (Enemy::Bulwark, Rank::Boss, 10)];
+    for (kind, rank, credits) in paid {
         let found = left(&mut run, kind, rank);
         let share = |what| found.iter().filter(|&&one| one == what).count() as f64 / 4000.;
         assert!((0.005..0.015).contains(&share((Kind::Credits, credits))), "{kind:?} {rank:?} {found:?}");

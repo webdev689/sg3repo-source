@@ -91,7 +91,7 @@ export function drawImpact(g: G, e: ImpactArt, age: number, ground: Grade, stead
   }
   if (steady || e.quiet || age > 2.35) return;
   const t = Math.max(0.001, age);
-  drawSparks(g, x, y, z, t, false, e.seed);
+  drawSparks(g, [x, y, z], ground(x, z), t, false, e.seed);
   if (e.broken && t < 0.31) {
     const fire = 1 - ease(t / 0.31);
     g.glow(x, y, z, size * 2.3, '#ff832d', fire * 0.94);

@@ -1,6 +1,7 @@
 // Stock, the field pack and the portable roster use the same item identity.
 // Counts, purchases, equipped state and availability belong to the current view.
 import { type ItemArt, lootName, lootTier, type LootKind } from './loot.ts';
+import { type ItemKey, itemName } from '../../../shared/crew/cargo.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { type Grenade, isThrowable, throwables, utilities } from '../../../shared/crew/supplies.ts';
@@ -14,13 +15,17 @@ export interface ItemFacts {
   readonly id: ItemId;
   readonly art: ItemArt;
   readonly name: string;
-  readonly slot: 'Throw' | 'Utility' | 'Field pack' | 'Wallet';
+  readonly slot: 'Throw' | 'Utility' | 'Field pack';
   readonly category: string;
   readonly purpose: string;
   readonly summary: string;
   readonly stats: readonly { label: string; value: string }[];
   readonly notes: readonly { title: string; text: string }[];
 }
+
+/** The name of so many of a good. Only the workshop's materials have a plural. */
+export const goodsName = (item: ItemKey, count: number) =>
+  itemName(item).replace(/Materials?$/, count === 1 ? 'Material' : 'Materials');
 
 // Client readouts only. itemFacts.test.ts checks these projections against the room,
 // including the thresholds that are inline in explode_frag.
@@ -149,7 +154,7 @@ const resources: Record<
     slot: 'Field pack',
     category: 'Currency',
     purpose: 'Trade and recruitment',
-    summary: 'Spend Credits at market counters or recruit Starfarers through a faction envoy.',
+    summary: 'Spend Credits at market counters, on recruits through a faction envoy, or on weapon mastery aboard.',
     stats: [stat('Pickup', 'Automatic'), ...fieldStats],
     notes: [pickupNote, note('Extraction', 'Extract to secure the Credits you collected on this mission.')],
   },

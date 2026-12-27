@@ -68,8 +68,8 @@ impl Run {
         if depth == 0. {
             return feet;
         }
-        let soil = self.grade(me.x, me.z);
-        // A shallow foundation covers a cut even during takeoff. In open soil keep the jump's gradual rise.
+        let soil = self.land.as_ref().map_or(0., |land| land.bed(me.x, me.z));
+        // A bridge or a shallow foundation covers a cut even during takeoff. In open soil keep the jump's gradual rise.
         if self.land.as_ref().is_some_and(|land| land.floor_at(me.x, me.z, feet, RADIUS) > soil + 0.05) {
             return feet;
         }

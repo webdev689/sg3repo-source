@@ -1,5 +1,4 @@
 // A left hand and arm as bones: x runs right, y down and z toward the eye, in the art's own pixels.
-// Grown from the game's Barrage hand (tools/stargrim/barrage_hand.py): the same bones, now with a fan to the fingers.
 const V = {
   add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],

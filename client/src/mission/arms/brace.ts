@@ -6,6 +6,10 @@ import type { Edges } from '../scene/screen.ts';
 import { drawHands, showing, type Hands } from './hands.ts';
 import { clamp } from './painter.ts';
 
+/** How much of its arms a picture has under the foot of the screen, in texels. Raised by more, it would show where they
+ *  end. */
+const spare = 42;
+
 export function brace(
   ctx: OffscreenCanvasRenderingContext2D,
   { kind, tick }: NonNullable<Player['motion']>,
@@ -17,6 +21,7 @@ export function brace(
   const i = showing(hands, kind, tick);
   // The edge can leave the screen before the hands let go of it, so they never follow it all the way out.
   const across = clamp((point.x - 384 - edge.x) / 4, -65, 65),
-    down = clamp((point.y - edge.h + 216) / 4, -32, 31) - hands.table[kind].sill[i]!;
+    held = clamp((point.y - edge.h + 216) / 4, -32, 31) - hands.table[kind].sill[i]!,
+    down = Math.max(held, -spare);
   drawHands(ctx, hands, kind, i, 384 + edge.x + 4 * Math.round(across), edge.h - 216 + 4 * Math.round(down));
 }

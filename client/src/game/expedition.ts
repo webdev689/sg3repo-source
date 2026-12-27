@@ -78,7 +78,9 @@ export class Expedition {
   /** The mission the player went on last, and whether they were told what it did for the war. */
   private flown: Start | null = null;
   private counted = false;
-  /** Whether a player in no Company has yet to ask their own room for a mission they lost with the page. */
+  /** They came back from it before it was over. */
+  private early = false;
+  /** Whether a player in no Company has yet to ask their own room for a mission they lost with the page or the link. */
   private asks = true;
 
   /** Loads the troops in the field and the vehicles they can bring. */
@@ -121,7 +123,7 @@ export class Expedition {
       const { departure } = this;
       if (this.lost) departure.follows(room!);
       else if (departure.active) departure.stop();
-      else departure.begin(shell.run!.profile.armory);
+      else departure.begin();
     };
     this.pads = new TransmatPads(platform, ARMORY, () => this.use, this.route, press);
   }
@@ -147,10 +149,11 @@ export class Expedition {
     );
   }
 
-  /** The mission the player's own squad is still on, which they lost with the page that flew it. */
+  /** The mission the player's own squad is still on, which they left or lost with the page that flew it: none that is
+   *  over, as one they were paid for is. */
   private get lost(): Start | null {
-    const { start = null, seat = null } = this.rally ?? {};
-    return seat !== null && start && !this.flew(start) ? start : null;
+    const { start = null, seat = null, paid = 0 } = this.rally ?? {};
+    return seat !== null && start && start.number > paid && (this.early || !this.flew(start)) ? start : null;
   }
 
   /** What the player hears of the Company they are in, from wherever they are but its pads. */
@@ -353,13 +356,16 @@ export class Expedition {
       due = !!company && (!!this.outcome || (company.names.length === 1 && squad?.state !== 'over'));
     shell.closeMenu();
     // One that has ended is over for the room too, once it has their last turns.
-    if (!this.outcome) squad?.returns();
+    this.early = !this.outcome;
+    if (this.early) squad?.returns();
     this.route.cross(
       words,
       () => {
         this.briefing.won += Number(this.outcome === 'out');
         this.route.leave();
         this.music();
+        // A room that has not paid them may not have heard them go, and keeps the mission of one alone for them.
+        this.asks ||= this.early && due && this.pay === 'due';
         squad?.leave();
         left();
       },

@@ -206,9 +206,13 @@ async function model(id) {
 async function build() {
   fs.mkdirSync(cache, { recursive: true });
   const models = {};
-  for (const id of Object.values(FOUNDERS).flat()) {
-    const [name, data] = await model(id);
-    models[name] = data;
+  for (const [foundry, ids] of Object.entries(FOUNDERS)) {
+    // The soldiers' bank has no ordnance weapon: a soldier who carries one is drawn by its own rig.
+    if (foundry === 'Ordnance') continue;
+    for (const id of ids) {
+      const [name, data] = await model(id);
+      models[name] = data;
+    }
   }
   fs.writeFileSync(path.join(dest, 'models.json'), JSON.stringify(models));
 }

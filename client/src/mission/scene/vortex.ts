@@ -5,7 +5,7 @@ import type { SupplyTier } from '../../../../shared/crew/supplies.ts';
 import { vortexReach } from '../../platform/itemFacts.ts';
 import { g, prefs } from './frame.ts';
 import { groundStamp } from './groundStamp.ts';
-import { relief } from './level.ts';
+import { floorUnder, relief } from './level.ts';
 import { cos, ease, hypot, max, pi, sin } from './shared.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
 
@@ -60,10 +60,12 @@ const core = (step: number) =>
       }
   });
 
-export function vortex({ x, z, grade = 0 }: { x: number; z: number; grade?: SupplyTier }, age: number) {
+export function vortex({ x, y, z, grade = 0 }: { x: number; y: number; z: number; grade?: SupplyTier }, age: number) {
   if (age < 0 || age >= LASTS + SNAP) return;
   const reach = vortexReach[grade];
-  const floor = relief(x, z);
+  const floor = floorUnder(x, y, z);
+  // What is laid on the open ground follows it, and misses a floor held up over it or the ground under a bridge.
+  const soil = Math.abs(floor - relief(x, z)) < 0.3;
   const beat = prefs.steady ? 0 : Math.floor(age * STEPS);
   const t = prefs.steady ? 0.5 : beat / STEPS;
   const opens = ease(age / 0.16);
@@ -72,7 +74,7 @@ export function vortex({ x, z, grade = 0 }: { x: number; z: number; grade?: Supp
   if (force > 0.02) {
     const wide = 2 * reach * (0.35 + 0.65 * opens) * (1 - 0.85 * shuts);
     // It hangs a hand over the soil, clear of any road, which is laid well above it.
-    groundStamp(arms(beat % TURNS, force > 0.7 ? 0 : 1), x, 0.28, z, wide, wide, 0, true);
+    groundStamp(arms(beat % TURNS, force > 0.7 ? 0 : 1), x, 0.28 + (soil ? 0 : floor), z, wide, wide, 0, soil);
     const beats = prefs.steady ? 1 : 1 + 0.06 * (beat % 3);
     const w = 3.1 * force * beats;
     // Its haze is behind it, so that the core stays black.

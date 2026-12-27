@@ -18,8 +18,9 @@ export interface Effect extends Voice {
   readonly effect: string;
   readonly actor?: number;
   readonly start: number;
-  /** None where it plays from a point in the world. */
+  /** None where it plays from a point in the world, `at`. */
   readonly pan?: AudioParam | undefined;
+  readonly at?: Spot;
 }
 
 export interface Loop extends Voice {
@@ -408,14 +409,10 @@ export class EffectMixer {
   readonly ducking = new Ducking();
   private readonly wobble = new Wobble();
 
-  cut(
-    audio: BaseAudioContext | null,
-    matches: (effect: string, actor: number | undefined) => boolean,
-    fade: number,
-  ): void {
+  cut(audio: BaseAudioContext | null, matches: (effect: string, voice: Effect) => boolean, fade: number): void {
     if (!audio) return;
     for (const [src, voice] of this.active) {
-      if (!matches(voice.effect, voice.actor)) continue;
+      if (!matches(voice.effect, voice)) continue;
       release(voice, audio.currentTime + 0.002, fade);
       this.active.delete(src);
     }
@@ -449,9 +446,10 @@ export class EffectMixer {
     const src = link(audio.createBufferSource(), panner);
     src.buffer = sample.buffer;
     src.playbackRate.value = sample.rate * (1 + (this.wobble.next() - 0.5) * 2 * (soundOf(name).stray ?? 0));
-    const actor = sample.actor;
+    const { actor, at } = sample;
     const start = sample.start ?? t - (sample.offset ?? 0);
-    this.active.set(src, { src, gain, effect: name, pan: panner.pan, start, ...(actor !== undefined && { actor }) });
+    const whose = { ...(actor !== undefined && { actor }), ...(at && { at }) };
+    this.active.set(src, { src, gain, effect: name, pan: panner.pan, start, ...whose });
     if ((name === 'panthers' || name === 'strafe') && sample.offset) fadeIn(gain, t);
     if (soundOf(name).lifts) surge(current, track, t);
     const ducked = (soundOf(name).ducks ?? 0) - (name === 'strafe' ? (sample.offset ?? 0) : 0);

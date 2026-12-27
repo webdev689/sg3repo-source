@@ -48,13 +48,10 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
 
 | Front | Who may fight | Missions | How it ends |
 | --- | --- | --- | --- |
-| A faction attacks another | Commanders of those two, each for their own | [[Conquest]] | 48 h, or the bar full
-or empty |
+| A faction attacks another | Commanders of those two, each for their own | [[Conquest]] | 48 h, or the bar full or empty |
 | The Lattice comes for a region | Anyone, together | Defense, Operation | 48 h, or the bar full or empty |
-| The Axis stands over a planet | Anyone, together | As above, at three of its regions | 72 h, or the bar full
-or empty |
-| A lost region to take back | Anyone, together | Operation, Defense | The bar full, or 72 h with nobody there
-unless it is coming free |
+| The Axis stands over a planet | Anyone, together | As above, at three of its regions | 72 h, or the bar full or empty |
+| A lost region to take back | Anyone, together | Operation, Defense | The bar full, or 72 h with nobody there unless it is coming free |
 
 - **The bar** runs from 0, beaten off, to 1, taken. A fight between factions starts in the middle, nearer 0 on a planet
   its defender controls and nearer still on one they dominate.
@@ -67,11 +64,11 @@ unless it is coming free |
 - **Reserve eight ground regions for each faction.** Subtract every threatened holding when choosing ordinary,
   Lattice and Axis targets. A [[War Council]] order leaves twelve. Count new threats as they open in the same hour.
 - **The Axis attempts an incursion every Friday.** It needs three eligible targets together. It prefers a planet
-  free of other Lattice attacks. While it stands there, the Lattice opens no other attack on that planet. The
-  Axis is driven off if it got no more
-  than one of the three regions it came for. The last front ends the incursion immediately, even between hourly ticks.
-- **The Lattice comes for no more by itself** once it has 30% of the ground. With what the Axis takes it has never had
-  over a third in a simulated year, whether nobody played or a thousand missions a day were flown.
+  free of other Lattice attacks. While it stands there, the Lattice opens no other attack on that planet. The Axis is
+  driven off if it got no more than one of the three regions it came for. The last front ends the incursion
+  immediately, even between hourly ticks.
+- **The Lattice comes for no more by itself** once it has 30% of the ground. With what the Axis takes it had
+  about a third at the most in a simulated year, whether nobody played or a thousand missions a day were flown.
 
 ## What a mission is worth
 
@@ -119,8 +116,9 @@ In Conquest the side that controls the planet has 20 more reinforcements as well
   commanders' pledges over the rooms' own binding ([[The Shared Mission]]). A page cannot. Each mission has a name and
   counts once, however often it is told.
 - **A front that closed while a mission flew** is moved by nothing, and the page says so.
-- **The page** asks for the war on deck and at the galaxy map, each minute, and again after a mission. Until it is
-  heard, or signed out, the map says there is no report, every landing site has missions, and nothing counts.
+- **The page** asks for the war on deck, at the galaxy map and on a mission, each minute, and again after a mission.
+  Until it is heard, or signed out, the map says there is no report, every landing site has missions, and nothing
+  counts.
 
 ## Limits
 

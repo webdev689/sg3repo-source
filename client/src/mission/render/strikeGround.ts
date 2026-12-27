@@ -51,6 +51,9 @@ export const STRIKE_AT = {
 export const STRIKE_FLOATS = STRIKE_AT.along + 16;
 /** How many of each the ground can show at once. */
 export const MOST = { fires: 8, lands: 8, blasts: 3, scorch: 6, marks: 4, bodies: 24 } as const;
+/** How far from its middle a great blast's scorch shows, metres, and how much a metre up or down counts of that. A
+ *  scorch never fades out, so one wholly behind the eye is left out of the uniform, or the ground pays for it. */
+export const SCORCH = { reach: 13.5, rise: 0.7 } as const;
 
 /** What a frame's strikes do to the ground: nothing, so its shader leaves out all of theirs; light, shade or burn it;
  *  or lay a warning on it as well. */
@@ -229,7 +232,7 @@ fn strikeLit(lit: vec3f, p: vec3f, N: vec3f, level: bool) -> vec3f {
   // A great blast leaves its ground burnt in rays, with embers cooling in the bowl.
   for(var i=0;i<6;i++){
     let mark=strikes.scorch[i]; if(mark.w<0.){continue;}
-    let v=p-mark.xyz; let d=length(v*vec3f(1.,.7,1.)); if(d>13.5){continue;}
+    let v=p-mark.xyz; let d=length(v*vec3f(1.,${SCORCH.rise},1.)); if(d>${SCORCH.reach}){continue;}
     let a=atan2(v.z,v.x); let ray=cloud(vec2f(a*7.+f32(i)*9.,d*.23))*.6+cloud(vec2f(a*19.,d*.6))*.4;
     let burn=1.-smoothstep(4.6,6.2+8.*ray,d+(hash(floor(p.xz*34.))-.5)*.7); let age=mark.w; let cell=cloud(floor(p.xz*9.)*.41+p.y)*.7+.3*hash(floor(p.xz*9.));
     col=mix(col,vec3f(dot(col,vec3f(.3,.5,.2)))*vec3f(.26,.235,.23),burn*.86);

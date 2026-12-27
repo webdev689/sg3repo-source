@@ -3,10 +3,11 @@
 import { cos, sin } from '../field/kit.ts';
 import { container } from './cityYards.ts';
 import { vehicle } from './cityStreets.ts';
-import type { CarKind } from './cityPlan.ts';
 import { char, sides, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
+import type { Level } from './facades.ts';
 import { bone, coal, frame, glazed, lamp, orange, rust, steel, trim, yellow } from './siteKit.ts';
+import { piled, vehicleOn } from './townCover.ts';
 import type { Lot } from './townPlan.ts';
 
 function stall(c: Colony) {
@@ -65,7 +66,7 @@ function glasshouse(c: Colony, { broken }: Lot) {
     }
   for (const s of sides) {
     box(s * 3.6, 0.4, 0, 0.24, 0.8, 18.2, 0x6d6a60);
-    box(s * 2.1, 0.5, 0, 1.4, 0.6, 16.4, 0x4a3d32);
+    box(s * 2.1, 0.4, 0, 1.4, 0.8, 16.4, 0x4a3d32);
     for (let i = 0; i < 9; i++)
       box(
         s * 2.1,
@@ -94,7 +95,7 @@ function solar(c: Colony, { broken }: Lot) {
   for (let i = 0; i < 6; i++) {
     const down = rnd() < (broken ? 0.5 : 0.05);
     const x = -5.3 + i * 2.12;
-    box(x, down ? 0.5 : 1.6, down ? 1.6 : 0, 2, 0.1, 3.9, down ? char : glazed(0x1c3a58), 0, down ? 0.1 : 0.5);
+    box(x, down ? 0.25 : 1.6, down ? 1.6 : 0, 2, 0.1, 3.9, down ? char : glazed(0x1c3a58), 0, down ? 0.1 : 0.5);
     if (!down) box(x + 1.05, 1.66, 0, 0.07, 0.12, 3.96, trim, 0, 0.5);
   }
   box(6.4, 0.7, -0.6, 0.6, 1.3, 0.8, c.accent);
@@ -108,17 +109,18 @@ function tank(c: Colony, { broken }: Lot) {
 }
 
 const paints = [0x7b8583, 0x9c5a3c, 0x3f5b63, 0xb7aa8b, 0x5b5f52, 0x8b3f36];
-function truck(c: Colony, { broken, seed }: Lot) {
-  const kind: CarKind = seed % 3 ? 'truck' : 'van';
-  vehicle(c, { x: 0, z: 0, yaw: seed % 2 ? Math.PI : 0, kind, paint: paints[seed % 6]!, wreck: broken }, 0);
+function truck(c: Colony, lot: Lot, level: Level = 0) {
+  const { broken, seed } = lot;
+  vehicle(
+    c,
+    { x: 0, z: 0, yaw: seed % 2 ? Math.PI : 0, kind: vehicleOn(lot), paint: paints[seed % 6]!, wreck: broken },
+    level,
+  );
 }
 
-function stack(c: Colony, { seed, broken }: Lot) {
-  for (const [i, z] of [-1.35, 1.35].entries()) {
-    container(c, 0, 0, z, true, seed + i, 0);
-    if ((seed >> (i + 2)) % 3) container(c, (seed % 5) * 0.16 - 0.3, 2.6, z, true, seed + i + 7, 0);
-  }
-  if (broken) c.breach(2, 2.8, 6, 5);
+function stack(c: Colony, lot: Lot, level: Level = 0) {
+  for (const { x, y, z, seed } of piled(lot)) container(c, x, y, z, true, seed, level);
+  if (lot.broken && !level) c.breach(2, 2.8, 6, 5);
 }
 
 /** Pressed bodies in a pile with an axle, tyres and a door left over. */
@@ -134,10 +136,11 @@ function scrap(c: Colony, { seed }: Lot) {
     box(x, 0.56 + level * 1.06, z, 2.5, 1, 2.7, paint, rnd() * 0.3 - 0.15);
     box(x, 0.84 + level * 1.06, z, 2.56, 0.16, 2.2, char, rnd() * 0.2);
   }
-  for (let i = 0; i < 5; i++) {
+  // The tyres lie by twos, one on another.
+  for (let i = 0; i < 3; i++) {
     const x = -4 + rnd() * 8,
       z = 3 + rnd() * 0.8;
-    bar([x, 0.14 + (i % 2) * 0.26, z], [x, 0.38 + (i % 2) * 0.26, z], 0.46, coal, 8);
+    for (const y of i ? [0, 0.26] : [0]) bar([x, y, z], [x, y + 0.24, z], 0.46, coal, 8);
   }
   box(3.9, 0.7, 2.9, 1.2, 1.3, 0.09, paints[(seed + 3) % 6]!, 0.4, 0.3);
   c.rubble(0, 0, 4.6, 3.6, 12, 0.8);

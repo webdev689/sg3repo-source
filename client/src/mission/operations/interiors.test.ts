@@ -5,9 +5,10 @@ import { breakable, bulk, lotOf, solids, standsAt, type Solid } from './breakabl
 import { drawLot } from './cityLandmarks.ts';
 import { planCity, type Form } from './cityPlan.ts';
 import { colony } from './colony.ts';
+import { whole } from './drawnForTests.ts';
 import { drawTown } from './hamlets.ts';
 import { planHold } from './holdPlan.ts';
-import { cityRoom, roomSolids, townRoom, type Room } from './interiors.ts';
+import { cityRoom, townRoom, type Room } from './interiors.ts';
 import type { FieldPart } from './fieldDamage.ts';
 import type { Region } from './regions.ts';
 import { OpenGround } from './sortiePlan.ts';
@@ -96,9 +97,8 @@ test('town interiors keep their approach through the first stage of damage and l
   const kinds: LotKind[] = ['cottage', 'terrace', 'store', 'workshop', 'hall', 'tower', 'cabin'];
   for (const kind of kinds) {
     const lot: Lot = { kind, x: 0, z: 0, spin: 0, seed: 33, broken: false };
-    const size = bulk(kind),
-      room = townRoom(lot, size)!;
-    walk(roomSolids(room, size[2]), room, kind);
+    const room = townRoom(lot, bulk(kind))!;
+    walk(whole(lot), room, kind);
     const changes = lotOf(lot);
     if (changes) {
       walk(

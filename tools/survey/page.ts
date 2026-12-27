@@ -13,6 +13,7 @@ import { generateRegion, landmarkNames, type Region } from '../../client/src/mis
 import { roadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import { planRoute } from '../../client/src/mission/operations/route.ts';
 import type { Camera } from '../../client/src/mission/render/g.ts';
+import { REGIONS } from '../../shared/war/galaxy.ts';
 import { baseMap, drawMap, drawMini, drawProfile, roadInk, side, wardInk, type Route } from './chart.ts';
 import { Hands } from './hands.ts';
 import type { Answer, Assets, Draw, Extent, Frame, Hit } from './messages.ts';
@@ -243,8 +244,11 @@ function survey(seed: number, land = list('formation').value) {
 }
 
 /** The land a world opens on: its first landing site's, in the landform it is known for. */
-const home = () =>
-  survey(ASSETS.study ? studySeed : landing(`${provinces[world]!.id}/`)!.seed, defaults[provinces[world]!.terrain]);
+const home = () => {
+  const { id, terrain } = provinces[world]!;
+  const first = REGIONS.find((at) => at.startsWith(`${id}/`))!;
+  survey(ASSETS.study ? studySeed : landing(first)!.seed, defaults[terrain]);
+};
 
 // The field.
 

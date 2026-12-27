@@ -104,18 +104,18 @@ CI checks out the pull request's head, not the merge GitHub makes of it, so the 
 part's machine installs Node 22.23.5 and runs `npm ci` before its part, and keeps the Rust builds and the pinned flatc
 in caches: one of Rust's builds for `rust`, and one the other parts and the deploy share. The machine of `rust` first
 reads every file for a key or a token with gitleaks, by the rules in `.gitleaks.toml`, and fails on one; a key added and
-taken out again within a pull request it does not see ([[Using the Toolkit]]). The machine of `pixels` also gets the
-numpy and the Pillow the armory is baked with; where they are missing, the five Python tests that need them are passed
-over.
+taken out again within a pull request it does not see ([[Using the Toolkit]]). The machine of `pixels` also gets
+numpy; where it is missing, the Python test of Sol Court's crowd in its music is passed over.
 
 ## The tests of the real art
 
 The game's art is not in git, so the client's tests that read it show as skipped in the check, one for each file, and
 `client/src/platform/art.test.ts` refuses a file whose tests of the art would vanish without a word. The workflow
-`art-tests` runs them on each pull request that changes the client, and by hand: it fetches the art they read from where
-the live game plays it, about 190 MB, and holds each file to its hash. A pull request with new art gets a warning
-instead, as only its deploy puts the art there: run the workflow by hand once it is live. On a machine with the staged
-builds ([[Checking the Stargrim Builds]]), run `STARGRIM_REFERENCE=<staged builds> node --test <the test's file>`.
+`art-tests` runs them on each pull request that changes the client, after each deploy of `main`, and by hand: it fetches
+the art they read from where the live game plays it, about 180 MB, and holds each file to its hash. A pull request with
+new art gets a warning and passes untested, as only its deploy puts the art there: read the run that follows the deploy.
+On a machine with the staged builds ([[Checking the Stargrim Builds]]), run
+`STARGRIM_REFERENCE=<staged builds> node --test <the test's file>`.
 
 ## The patch notes' check
 

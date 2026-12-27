@@ -40,9 +40,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   `coded-guns` pack ([[Checking the Stargrim Builds]]). Dorset's and Crimson's looks are the owner's approved ones
   ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]), and so are every gun's reload and
   shading ([[Every Coded Gun's Reload Is Worked by the Hand, in Flat Hard Tones]]); Jovian's and Saturnian's models
-  are as ChatGPT sent them. Still open: a fitted barrel, grip or magazine does not show in the hand on a mission; a
-  skin colours the sight too in the inventory's picture, though not in the hand; whether a Longwatch always keeps its
-  own scope; and the stock's straight cut at the right in a reload on a screen wider than 16 to 9.
+  are as ChatGPT sent them. Still open: a fitted grip or magazine does not show in the hand on a mission; a skin
+  colours the sight too in the inventory's picture, though not in the hand; whether a Longwatch always keeps its own
+  scope; and the stock's straight cut at the right in a reload on a screen wider than 16 to 9.
 - **Inferno and Vortex are in**: sold at the Market, found on missions, and rolled with a utility for each recruit. The
   prices, the reach, the odds and what neither breaks are a table of Claude's calls for the owner to change
   ([[Inferno and Vortex Are Bought or Found, and Recruits Roll Their Kit]]).
@@ -68,16 +68,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ### Faults found and not mended
 
 - The owner saw the opening's film not play on the live site, and why is not known ([[The Opening]]).
-- At the chart and in Sol Court a gun's buff tiles open nothing, and a key held while the chart closes is heard only
-  once pressed again ([[The Keel and Its Galaxy Map]]).
 - On a link under about 6 Mbit/s the opening leaves no room for the game's art: the wait after the title is long.
-- With no accounts, a browser that refuses to store anything still says the campaign saves in it (`page/menuText.ts`).
 - Another commander's Flamethrower jet bends as the player's own does in first person (`mission/ordnance/stream.ts`).
-- An Artillery Strike's scorches go on costing the graphics card for the rest of the mission (`strikeGround.ts`).
-- A road's bridge stands over dry ground at Rusk's Last Bore and at Ember's Ash House, both `Lava branches`.
-- A creature can stand still beside a small turned block (`Near::ahead` in `crates/mission/src/land/near.rs`), and
-  vehicles thrown at one place within a second, up to four, can rarely overlap.
-- A bot's announcement renamed while Discord is partly down goes out again to channels that had it (`announce.ts`).
+- An Artillery Strike's scorch ahead of the eye goes on costing the graphics card for the rest of the mission, however
+  far off (`strikeGround.ts`).
+- Vehicles thrown at one place within a second, up to four, can rarely overlap.
+- A bin at the back of a city's building stops nobody and no shot: `cityBacks.ts` draws it and `cityCover.ts` has none.
+- A Vortex on a roof that no stairs lead to is drawn up there and pulls whoever is in the street (`foes/well.rs`).
+- A city block takes about twice as long to build as one comes near than before its rooms were cut open
+  (`carving.ts`), up to 50 ms on a busy machine. Whether a phone stutters there is not known.
 - `mission.wasm` carries the scripted campaign, some 17 KB, for a test alone (`mission_agreement`).
 
 ## Not yet known from play
@@ -89,7 +88,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[Conquest]] is since its armies run abreast up broader ways and its crews leave an empty vehicle. Each note's Limits
   say what it was tried with instead.
 - Two people from two homes, Firefox past the opening, Safari on a phone, the desktop app beyond Linux, and Discord
-  itself for sign-in and roles.
+  itself for sign-in and roles since the owner put both return addresses in its app.
 - The war's, Conquest's and the pay's numbers with real players. With few of them most fleet battles end in a draw, as
   both sides must extract ([[Faction Fleets]]); in a simulated war of 12 missions a day, 764 of 810 did.
 

@@ -367,9 +367,9 @@ test('the view is thrown after the blade, clockwise, right, down and nearer, unl
   context.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(file)));
   const swing = { action: 'heavy', p: 0.5, drawn: true, linkIn: false, linkOut: false, connected: true, ready: false };
   const model = run({ gun: 'Dorset', fx: [], ammo: { Dorset: 30 } });
-  const seen = (steady: boolean, shake: number, blade?: object) => {
+  const seen = (steady: boolean, shake: number, blade?: object, wrist?: object) => {
     const prefs = { steady, shake };
-    setFrame({ run: Object.assign(model, { blade }), prefs, screen: REF_SCREEN } as unknown as Frame);
+    setFrame({ run: Object.assign(model, { blade }), prefs, screen: REF_SCREEN, ...wrist } as unknown as Frame);
     return camera();
   };
   const level = seen(false, 1);
@@ -390,7 +390,26 @@ test('the view is thrown after the blade, clockwise, right, down and nearer, unl
   assert.ok(foot.y < 216 - 4 * 17 && foot.y > 216 - 4 * 22, String(foot.y));
   assert.ok(top.x > foot.x && top.y < foot.y);
   assert.ok(Math.abs(Math.tan(level.fov! / 2) / Math.tan(view.fov! / 2) - 1.1) < 1e-9);
-  assert.deepEqual([model.p.yaw, model.p.pitch], [0.3, -0.05]);
+  // The player still looks where they did, for whatever is told by where they look.
+  assert.deepEqual(
+    [[model.p.yaw, model.p.pitch], view.look],
+    [
+      [0.3, -0.05],
+      [0.3, -0.05],
+    ],
+  );
+  // The map and the Orbital list put the blade out of view, each by its own time, and the view comes home as it goes.
+  for (const [gone, raised] of [
+    [0.36, (progress: number) => ({ wrist: { progress } })],
+    [0.46, (orbitalWrist: number) => ({ orbitalWrist })],
+  ] as const) {
+    const leans = [0, 0.1, 0.2, 0.3, gone, 1].map((up) => Math.abs(seen(false, 1, swing, raised(up)).roll ?? 0));
+    const said = `gone at ${gone}: ${leans.join(', ')}`;
+    assert.equal(leans[0], Math.abs(view.roll!));
+    for (const [i, lean] of leans.slice(1).entries()) assert.ok(lean < leans[i]! || !lean, said);
+    assert.deepEqual(leans.slice(-2), [0, 0], said);
+    assert.ok(leans.at(-3)! > 0, said);
+  }
 });
 
 test('a throw leaves the view where it was', () => {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Host } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
-import { footed, grade, laid, sloping, under } from './level.ts';
+import { beneath, footed, grade, laid, sloping, under } from './level.ts';
 import { REF_SCREEN } from './screen.ts';
 import { dropped, footing, seat } from './settled.ts';
 
@@ -61,4 +61,18 @@ test('what was dropped touches the ground at every corner', () => {
       const [x, y, z] = at(i * 0.7, 0, j * 0.7);
       near(y, height(x, z), `the corner ${i}, ${j}`);
     }
+});
+
+test('by the side of a bridge, what is on the deck lies level on it, and what is beside or under it on the soil', () => {
+  const [bank, deck] = [5, 9];
+  const over = (x: number, _z: number, from = Infinity) => (Math.abs(x) < 3 && deck <= from ? deck : bank);
+  const run = { craters: [], step: 'loose' };
+  setFrame({ run, prefs: {}, profile: {}, field: { height: over }, g, screen: REF_SCREEN } as unknown as Frame);
+  for (const x of [-2.8, 2.8]) {
+    near(laid(x, 0, deck + 0.046).across!, 0, `the lean of whoever lies at ${x} on the deck`);
+    assert.equal(beneath(x, deck + 0.018, 0, 0.9)[1], undefined, `a soldier's dark at ${x} on the deck`);
+    assert.equal(sloping(x, 0, deck), undefined, `a creature's dark at ${x} on the deck`);
+  }
+  for (const x of [2.8, 3.2])
+    for (const side of [-0.4, 0.4]) near(sloping(x, 0, bank)!(x + side, 0), 0, `${side} m to the side of ${x}`);
 });

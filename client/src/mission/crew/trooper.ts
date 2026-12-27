@@ -2,7 +2,8 @@
 // clips, each soldier with a picture of its own.
 import { starfarerLook } from '../../../../shared/crew/portrait.ts';
 import { guns } from '../arms/guns.ts';
-import type { G, Point } from '../render/g.ts';
+import { sideFrom } from '../field/fronts.ts';
+import type { Camera, G, Point } from '../render/g.ts';
 import { fill, repainted } from '../render/repainted.ts';
 import type { Gun, Run } from '../run.ts';
 import { cos, ease, sin } from '../scene/shared.ts';
@@ -41,7 +42,7 @@ export function trooper(look: Look, gun: Gun) {
     dress = dressing(rig, character(rig, kit)),
     heads = Array.from({ length: 8 }, (_, dir) => nativeHead(rig, kit, dir));
   let shown = '';
-  function pose(at: Stance, t: number, view: number, steady: boolean) {
+  function pose(at: Stance, t: number, eye: Camera, steady: boolean) {
     const { vx = 0, vz = 0, walked = 0, sprint = false, aim = 0, fired } = at;
     const act = fired === undefined ? 9 : t - fired;
     const firing = act >= 0 && act < guns[gun]!.interval;
@@ -58,11 +59,12 @@ export function trooper(look: Look, gun: Gun) {
       trace: null,
       p: { x: at.x, z: at.z, vx, vz, yaw: at.yaw, pitch: 0, bob: walked },
     };
-    return combatPose(combat, fieldFrame(state as unknown as Run, view, steady), state as unknown as Run, steady)!;
+    const run = state as unknown as Run;
+    return combatPose(combat, fieldFrame(run, sideFrom(eye, at.x, at.z), steady), run, steady)!;
   }
   /** Their picture as the eye sees them now. */
   function picture(g: G, at: Stance, t: number, steady: boolean) {
-    const p = pose(at, t, g.cam.yaw, steady);
+    const p = pose(at, t, g.cam, steady);
     const key = [p.clip, p.dir, p.step, p.index].join();
     if (key !== shown) {
       const cell = combat.cell(p.gun, p.clip, p.dir, p.step, p.index, heads[p.dir]!, skins[kit.tone]!, seen, dress);
@@ -75,11 +77,11 @@ export function trooper(look: Look, gun: Gun) {
   return {
     picture,
     /** Where the barrel ends in the world, for a tracer to start from. */
-    muzzle(at: Stance, t: number, view: number, steady: boolean): Point {
-      const p = pose(at, t, view, steady);
+    muzzle(at: Stance, t: number, eye: Camera, steady: boolean): Point {
+      const p = pose(at, t, eye, steady);
       const [x, y] = combat.socket(p.gun, p.clip, p.dir, p.step, p.index);
       const side = (x + 0.5 - pivot[0]) * scale;
-      return [at.x + side * cos(view), at.y + (pivot[1] + 0.5 - y) * scale, at.z + side * sin(view)];
+      return [at.x + side * cos(eye.yaw), at.y + (pivot[1] + 0.5 - y) * scale, at.z + side * sin(eye.yaw)];
     },
     /** Draws them, solid by `there` of 1 as a transmitter sets them down. */
     draw(g: G, at: Stance, t: number, steady: boolean, there = 1) {

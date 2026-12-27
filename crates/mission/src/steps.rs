@@ -130,7 +130,7 @@ impl Run {
         self.operation = None;
         self.vehicles.clear();
         self.pursuit = None;
-        self.well = None;
+        self.wells = crate::foes::well::Wells::default();
         self.allies.clear();
         self.tool = None;
         self.breach_at = matches!(stage, Step::Survivors | Step::Vault | Step::Exit).then_some(0.0);

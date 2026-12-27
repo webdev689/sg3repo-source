@@ -6,12 +6,13 @@ mod tactics;
 
 use super::{Conquest, Side, apart, fighting_distance};
 use crate::faction::{Impact, MUZZLE, RADIUS, Rifle, SPACING};
-use crate::land::Land;
+use crate::land::{Land, STEP};
 use crate::maths::{hypot, max, min, unit};
 use crate::operation::Operation;
 use crate::parts::{Enemy, Status};
 use crate::rank::{Class, Rank};
 use crate::run::Run;
+use crate::squad::BY_STAIRS;
 use rules::recovery::REACH;
 
 /// A soldier's run, metres a second, and what a hurt leg leaves of it.
@@ -52,8 +53,9 @@ const ALLOWS: f64 = 1.5;
 const LATE: f64 = 6.;
 const DROPS: [f64; 2] = [2.5, 6.];
 const CROUCH: f64 = 0.55;
-/// How long to go round a barrier before trying to go over it.
+/// How long to go round a barrier before trying to go over it, and how long before he is taken to be shut in.
 const HELD: f64 = 0.3;
+const SHUT_IN: f64 = 0.5;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct March {
@@ -238,13 +240,16 @@ impl Conquest {
         }
         let to_them = match patient {
             Some((slot, lies)) => {
-                // He stops where they can see him, if there is room, and stays there however they turn.
-                let front = run.before(slot, lies, KNEELS).filter(|&to| land.straight(lies, to, RADIUS));
+                // He stops where they can see him, if there is room there on their own level, and stays however they
+                // turn.
+                let level = |lift: f64| run.body(slot).is_some_and(|body| (lift - body.motion.height).abs() < 1.);
+                let front = run.before(slot, lies, KNEELS);
+                let front = front.filter(|&to| level(land.height(to[0], to[1])) && land.straight(lies, to, RADIUS));
                 let (gap, stops) = (apart(at, lies), front.is_none_or(|to| apart(at, to) < 0.3));
                 if gap < REACH * 0.95
                     && (stops || foe.status == Status::Idle)
                     && land.straight(at, lies, 0.02)
-                    && run.body(slot).is_some_and(|body| (foe.lift - body.motion.height).abs() < 1.)
+                    && level(foe.lift)
                 {
                     gun.facing = libm::atan2(lies[0] - at[0], at[1] - lies[1]);
                     foe.status = Status::Idle;
@@ -311,6 +316,7 @@ impl Conquest {
         };
         // Straight over what is before the place he makes for, or what has held him up.
         if (march.spot.is_some() || march.stuck > HELD) && free(0.).is_none() && run.grabs(foe, [dx, dz], None) {
+            march.stuck = 0.;
             return true;
         }
         let round = TURNS.iter().flat_map(|turn| [turn * march.turn, -turn * march.turn]);
@@ -448,40 +454,48 @@ impl Conquest {
         self.climb_down(run);
     }
 
-    /// Brings a late medic down beside whoever lies at `at`: where he can walk to them, or else right there.
+    /// Brings a late medic down beside whoever lies at `at`: where he can walk to them, or else right there. He has
+    /// longer where he can come by a building's stairs.
     fn hasten(&mut self, run: &mut Run, index: usize, slot: u32, at: [f64; 2]) {
         let Some(march) = self.friends[index].march else { return };
         if march.tends || self.t < march.late {
             return;
         }
         let (Some(land), Some(body)) = (run.land.as_deref(), run.body(slot)) else { return };
-        // Elevation between two points on rolling terrain is already part of the road.
-        // Stay on the stair route while either soldier is above their local terrain.
-        let medic = &self.friends[index];
-        if land.upstairs([at[0], body.motion.height, at[1]]) || land.upstairs([medic.x, medic.lift, medic.z]) {
+        let (medic, feet) = (&self.friends[index], body.motion.height);
+        let stairs = land.walk_to(slot, [medic.x, medic.z]).is_finite()
+            && (land.by_stairs([at[0], feet, at[1]]) || land.by_stairs([medic.x, medic.lift, medic.z]));
+        if stairs && self.t < march.late + BY_STAIRS {
             return;
         }
         let [near, far] = DROPS;
         let beside = |random: &mut crate::maths::Random| {
             land.beside(random, at, near, far).filter(|&to| land.straight(to, at, RADIUS))
         };
-        let spot = (0..12).find_map(|_| beside(&mut self.random));
-        let to = spot.map_or((at, body.motion.height), |to| (to, land.height(to[0], to[1])));
+        // An army walks on the ground and on the decks of bridges, never on top of anything else or under a deck.
+        let walks = (land.height(at[0], at[1]) - feet).abs() < 1.;
+        let spot = if walks { (0..12).find_map(|_| beside(&mut self.random)) } else { None };
+        let to = spot.map_or((at, feet), |to| (to, land.height(to[0], to[1])));
         self.friends[index].drop_at(run, to);
         if let Some(march) = &mut self.friends[index].march {
             march.late = self.t + LATE;
+            if spot.is_none() {
+                march.stuck = SHUT_IN * 2.;
+            }
         }
     }
 
-    /// Whoever was brought down shut in, where no way leads on, goes on from the ground beside it.
+    /// Whoever was brought down where no way leads on, goes on from the ground beside it.
     fn climb_down(&mut self, run: &mut Run) {
         for foe in &mut self.friends {
             let Some(land) = run.land.as_deref() else { return };
             let done = foe.hp > 0. && foe.march.is_some_and(|march| march.patient.is_none());
-            let shut_in = || foe.march.is_some_and(|march| march.stuck > 0.5) && !land.reaches(foe.x, foe.z);
+            let over = foe.lift - land.height(foe.x, foe.z);
+            let stuck = foe.march.is_some_and(|march| march.stuck > SHUT_IN);
+            let shut_in = over < -1. || stuck && (over > STEP || !land.reaches(foe.x, foe.z));
             if done
-                && !land.upstairs([foe.x, foe.lift, foe.z])
-                && shut_in()
+                && shut_in
+                && !land.by_stairs([foe.x, foe.lift, foe.z])
                 && let Some([x, z]) = land.beside(&mut self.random, [foe.x, foe.z], 0.5, 14.)
             {
                 let lift = land.height(x, z);

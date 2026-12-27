@@ -107,6 +107,21 @@ test('the commander about to be played is past the intro or not by the slot chos
   assert.equal(commanders.cleared, true);
 });
 
+test("the deck's music is asked for behind the screen, for a commander who goes straight there and for no other", async () => {
+  const done = fileOf({ alias: 'Mariner', save: 'orbit', cleared: true });
+  const { shell, score, choose, clear } = await opened([JSON_OF('Kestrel'), JSON.stringify(done), null, null]);
+  const asked = () => score.some((order) => order.kind === 'fx' && order.voice === 'deck.next');
+  choose('choose', 2);
+  assert.ok(!asked(), 'neither one still in the intro nor a new one');
+  choose('choose', 1);
+  assert.ok(asked());
+  clear();
+  choose('back');
+  shell.stepped(runAt('title', { saved: done }), []);
+  shell.begin();
+  assert.ok(asked(), 'by the file of the run, before the slots are read');
+});
+
 test('a commander in another slot joins the room again, and begins only once the room has their file', async () => {
   const { shell, asked, choose, screen, welcomed } = await opened([null, JSON_OF('Mariner'), null, null]);
   choose('choose', 1);

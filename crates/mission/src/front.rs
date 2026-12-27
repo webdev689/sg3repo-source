@@ -155,7 +155,6 @@ pub(crate) struct Front {
     next_raid: f64,
     raid: usize,
     evac: bool,
-    blue_losses: u32,
     rallied: bool,
 }
 impl Front {
@@ -213,7 +212,6 @@ impl Front {
             next_raid: 1.,
             raid: 0,
             evac: false,
-            blue_losses: 0,
             rallied: false,
         })
     }

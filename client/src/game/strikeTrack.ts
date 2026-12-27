@@ -1,11 +1,12 @@
 // What a commander's strikes sound like from where the player stands: each at the moment the rules say it happens, or
 // at the time of its call a thing is due, and those that go on for as long as they burn.
 import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased, resolvedRounds } from '../mission/ordnance/clock.ts';
+import { enemyRound } from '../mission/ordnance/observer.ts';
 import { mastiffDue } from '../mission/mount.ts';
 import { lands } from '../mission/operations/fallClock.ts';
 import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
 import { motorsHeard, type MotorRun } from './motorTrack.ts';
-import { brokenOff } from './runClock.ts';
+import { brokenOff, TOLD } from './runClock.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { LESS, MASTIFF_SHEET, type HeldSound, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
@@ -51,7 +52,8 @@ function locked(work: StrikeWork, run: Run): StrikeSound[] {
     case PIECE.beam:
       return [thud, { voice: 'beam.charge', after: 0.05, far: 0, pan, exact: true }];
     case PIECE.railcannon:
-      return [thud, { voice: 'vessel.aim', far: 0, pan, exact: true }];
+      // Only the player's own vessel hangs overhead. An enemy's guns are heard from the mark they are laid on.
+      return [thud, { voice: 'vessel.aim', far: work.army === 'theirs' ? far : 0, pan, exact: true }];
     default:
       return [thud];
   }
@@ -84,7 +86,8 @@ const burns = ({ brought, squad }: HeavyRun) =>
 const hearsMastiff = (run: Run) => !run.paused && mastiffDue(run);
 
 /** What one thing the rules say happened sounds like. */
-function happened({ what, x, z, size, on }: OrdnanceEvent, run: Run): StrikeSound[] {
+function happened(event: OrdnanceEvent, run: Run): StrikeSound[] {
+  const { what, x, z, size, on } = event;
   const place = heardAt(run.p, x, z);
   switch (what) {
     case 'bomb':
@@ -95,11 +98,11 @@ function happened({ what, x, z, size, on }: OrdnanceEvent, run: Run): StrikeSoun
       return [{ voice: 'strike.slug', ...place }];
     case 'shell':
       return [
-        { voice: 'vessel.gun', far: 0, pan: place.pan * 0.4, after: 0.18, gap: 0 },
+        { voice: 'vessel.gun', ...(enemyRound(event) ? place : { far: 0, pan: place.pan * 0.4 }), after: 0.18, gap: 0 },
         { voice: 'strike.whistle', after: FALL, ...place },
       ];
     case 'slug':
-      return [{ voice: 'vessel.rail', ...place, far: place.far * 0.4 }];
+      return [{ voice: 'vessel.rail', ...place, far: place.far * (enemyRound(event) ? 1 : 0.4) }];
     case 'roundOff':
       return [{ voice: 'strike.whine', ...place, gap: 0.11, rate: 0.85 + 0.4 * share(x + z) }];
     case 'roundFlesh':
@@ -226,7 +229,7 @@ export class StrikeTrack {
     if (!run.brought) return;
     if (!last?.brought) this.send({ kind: 'strike', sound: 'prepare' });
     if (hearsMastiff(run) && !(last && hearsMastiff(last))) this.send({ kind: 'strike', sound: MASTIFF_SHEET });
-    if (!last || brokenOff(last.t, run.t)) {
+    if (!last || brokenOff(last.t, run.t, TOLD)) {
       if (last && run.t > last.t) this.missed = locking(run, last);
       return this.worked.clear();
     }

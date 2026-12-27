@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { ART } from '../../platform/art.ts';
+import { stances } from '../crew/figuresForTests.ts';
 import { FlickerArt, type flickerFrame } from '../hostiles/flickerArt.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
@@ -123,6 +124,17 @@ test('waiting uphill never spends the crown turn that opens the demonstration', 
   assert.notEqual(poses[0]![2], poses[1]![2]);
   assert.equal(poses[2]![1], 'listen');
   assert.ok(Math.abs(poses[2]![2] - 1 / 3) < 1e-8);
+});
+
+test('it shows the side the eye sees, wherever in the view it is', () => {
+  const { draw, g, e, poses } = scene();
+  g.cam.yaw = 0.7;
+  for (const { x, z, yaw, side, what } of stances(g.cam)) {
+    Object.assign(e, { x, z });
+    // Its own heading is told from the south.
+    draw({ yaw: Math.PI - yaw });
+    assert.equal(poses.pop()![3], side, what);
+  }
 });
 
 test('the glass demonstration spans the wounded rig and the exact clipped endpoint, even across camera turns', () => {

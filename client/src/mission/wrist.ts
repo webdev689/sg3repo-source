@@ -24,9 +24,12 @@ export const projection = {
 export function rescueOpener(e: Edges) {
   return [62 + e.l, 23 + e.t] as const;
 }
+/** How far under the unit's origin the pictures of its arms end. */
+const armsEnd = 588;
 export function unitOrigin(e: Edges) {
-  // Centre within the safe area, leaving both corners clear of a phone cutout.
-  return [(e.l + e.r) / 2, (e.t + e.b) / 2] as const;
+  // Centre within the safe area, leaving both corners clear of a phone cutout. A screen about as high as it is wide has
+  // it lower, so that the arms still come in from under the screen.
+  return [(e.l + e.r) / 2, Math.max((e.t + e.b) / 2, e.h - armsEnd)] as const;
 }
 
 type TaskPin = { x: number; y: number; key: 'focusA' | 'focusB' };

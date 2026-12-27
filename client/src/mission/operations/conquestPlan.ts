@@ -59,8 +59,10 @@ const roomy = 0.62;
 const winding = 2.1;
 /** Samples of open country on either side of a way that is broad enough for an army, 10 m across in all. */
 const abreast = 2;
-/** How many parts of a region are looked over for five posts with such ways, before one without will do. */
-const looks = 7;
+/** How many parts of a region are looked over for five posts with such ways, before one without will do; and how many
+ *  tries there are at a fight in all. */
+const looks = 7,
+  most = 48;
 /** How far from a post its stop on the vehicles' lane may be, samples, and how much the ground under a vehicle may rise
  *  or fall, metres. */
 const reach = 14,
@@ -122,11 +124,14 @@ function inOrder(five: readonly Spot[], turned: boolean) {
 
 /** The fight `seed` makes of a region between two sides at a difficulty, 0 to 4. The same four make the same one. */
 export function planConquest(region: Region, seed: number, level: number, sides: Sides): ConquestPlan {
-  const r = random(seed ^ region.seed ^ 0x6c0e);
+  const r = random(seed ^ region.seed ^ 0x6c0e),
+    about = circles(region, r);
   let found: ReturnType<typeof fill>;
-  for (const [tried, centre] of circles(region, r).slice(0, 12).entries()) {
-    if (found && tried >= looks) break;
-    const next = fill(region, centre, level, sides, r);
+  // Some regions have one part to fight over, others few of use, and a front has no other mission for the day. So
+  // where no part has given a fight, each is gone over again: `r` has run on, and draws other posts.
+  for (let tried = 0; about.length && tried < most; tried++) {
+    if (found && tried >= Math.min(looks, about.length)) break;
+    const next = fill(region, about[tried % about.length]!, level, sides, r);
     if (next?.broad) {
       found = next;
       break;
@@ -385,7 +390,7 @@ function flankFor(plan: ConquestPlan) {
     enemy = posts.at(-1)!,
     forward = distance(post, enemy),
     across = (at: XZ) => ((at.x - post.x) * (enemy.z - post.z) - (at.z - post.z) * (enemy.x - post.x)) / forward,
-    top = Math.max(...[...posts, exit].map((at) => ground.heights[ground.near(at)]!));
+    top = Math.max(...[...posts, exit].map((at) => ground.floors[ground.near(at)]!));
   const origin = ground.near(post),
     range = 54,
     steps = Math.floor(range / pitch),

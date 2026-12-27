@@ -67,11 +67,11 @@ export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PA
   // kept a newer one.
   const unwritten = new Set<string>();
   let database: Promise<IDBDatabase | null> | null = null;
-  let [told, leftUnread] = [false, false];
+  let [told, refusing, leftUnread] = [false, false, false];
   const refused = (error: unknown): null => {
     if (!told)
       console.warn('The browser keeps nothing, so the game keeps its values only until the page closes:', error);
-    told = true;
+    told = refusing = true;
     return null;
   };
   // Lets the database `opening` go, if it is still the one used, for the next use to open afresh.
@@ -115,6 +115,9 @@ export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PA
     get unread() {
       return leftUnread;
     },
+    get keepsNothing() {
+      return refusing;
+    },
     async read(key) {
       for (let tries = 1; !unwritten.has(key); tries++) {
         const opening = reached();
@@ -141,6 +144,7 @@ export function openStore(factory: IDBFactory | undefined, patienceMs = STORE_PA
         transaction.objectStore(TABLE).put(value, key);
         // One that finishes late is still kept, though nothing waited for it.
         const kept = written(transaction).then(() => {
+          refusing = false;
           if (held.get(key) === value) unwritten.delete(key);
         });
         await inTime(kept, patienceMs, 'the database did not finish a write in time');

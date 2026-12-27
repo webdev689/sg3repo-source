@@ -11,7 +11,9 @@ use super::crew::{Duty, Mark, OPEN, Shell};
 use super::lane::Lane;
 use super::{Conquest, Side, apart};
 use crate::json::Writer;
+use crate::land::Land;
 use crate::maths::{angle, hypot, max, min};
+use crate::parts::Enemy;
 use crate::run::Run;
 use crate::squad::Cause;
 use crate::vehicle::driver::ELBOW;
@@ -354,6 +356,11 @@ impl Conquest {
         self.armour.crews.iter().any(|crew| crew.id == id && crew.gear.is_some_and(|gear| gear.tumbles()))
     }
 
+    /// Whether a crew with nothing left to fire is leaving this vehicle to blow up.
+    pub(crate) fn left(&self, id: u32) -> bool {
+        self.armour.crews.iter().any(|crew| crew.id == id && crew.empty.is_some())
+    }
+
     fn can_board(&self, car: &Vehicle) -> bool {
         let ready = |crew: &Crew| crew.empty.is_none() && crew.gear.is_some_and(|gear| gear.settled(car, 3.));
         self.armour.crews.iter().any(|crew| crew.id == car.id && ready(crew))
@@ -380,16 +387,8 @@ impl Conquest {
             }
         }
         let Some(land) = run.land.take() else { return };
-        let aside = |x: f64, z: f64| car.aside(&land, x, z);
-        let on_foot = self.friends.iter_mut().chain(&mut run.host);
-        for foe in on_foot.filter(|foe| {
-            foe.hp > 0. && foe.t >= 0. && !car.overhead(foe.lift) && car.covers(foe.x, foe.z, ELBOW - 0.05)
-        }) {
-            if let Some([x, z]) = aside(foe.x, foe.z) {
-                (foe.x, foe.z, foe.lift) = (x, z, land.height(x, z));
-            }
-        }
-        let pushed = run.push_squad(car, aside);
+        shove(car, &land, self.friends.iter_mut().chain(&mut run.host));
+        let pushed = run.push_squad(car, |x, z| car.aside(&land, x, z));
         run.land = Some(land);
         if fast && side == Side::Theirs {
             for slot in pushed {
@@ -402,14 +401,8 @@ impl Conquest {
 
     /// The squad's own army steps out of the way of a vehicle a commander called down.
     pub(crate) fn gives_way(&mut self, run: &Run, car: &Vehicle) {
-        let Some(land) = &run.land else { return };
-        for foe in self.friends.iter_mut().filter(|foe| foe.hp > 0. && foe.t >= 0.) {
-            if !car.overhead(foe.lift)
-                && car.covers(foe.x, foe.z, ELBOW - 0.05)
-                && let Some([x, z]) = car.aside(land, foe.x, foe.z)
-            {
-                (foe.x, foe.z, foe.lift) = (x, z, land.height(x, z));
-            }
+        if let Some(land) = &run.land {
+            shove(car, land, self.friends.iter_mut());
         }
     }
 
@@ -468,7 +461,22 @@ impl Conquest {
 
     /// Whether a place is clear of every hull, for a soldier on his way.
     pub(crate) fn off_hulls(run: &Run, [x, z]: [f64; 2]) -> bool {
-        run.vehicles.iter().all(|car| hypot(&[car.x - x, car.z - z]) > 5. || !car.covers(x, z, ELBOW))
+        let clear = |car: &Vehicle| {
+            hypot(&[car.x - x, car.z - z]) > 5. || !car.covers(x, z, ELBOW) || !car.meets([x, z], run.floor(x, z))
+        };
+        run.vehicles.iter().all(clear)
+    }
+}
+
+/// The soldiers a hull is on go to the side of it, each on their own floor.
+fn shove<'a>(car: &Vehicle, land: &Land, soldiers: impl Iterator<Item = &'a mut Enemy>) {
+    for foe in soldiers.filter(|foe| foe.hp > 0. && foe.t >= 0.) {
+        if car.covers(foe.x, foe.z, ELBOW - 0.05)
+            && car.meets([foe.x, foe.z], foe.lift)
+            && let Some([x, z]) = car.aside(land, foe.x, foe.z)
+        {
+            (foe.x, foe.z, foe.lift) = (x, z, land.floor_by(x, z, foe.lift));
+        }
     }
 }
 

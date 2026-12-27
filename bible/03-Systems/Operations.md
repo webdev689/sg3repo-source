@@ -36,6 +36,15 @@ code:
   - client/src/mission/scene/sortieWorld.ts
   - client/src/page/menuOutcome.ts
   - tools/survey
+  - client/src/mission/scene/machinePanels.ts
+  - client/src/mission/scene/landing.ts
+  - client/src/mission/scene/stores.ts
+  - client/src/mission/scene/fieldLabels.ts
+  - client/src/mission/scene/deckContact.ts
+  - crates/mission/src/destruction/field/snapshot.rs
+  - crates/mission/src/destruction/field/stair.rs
+  - crates/mission/src/spoils/cargo.rs
+  - client/src/rules/missionOf.ts
 ---
 # Operations
 
@@ -122,7 +131,9 @@ loose stones (`groundCover.ts`). They are only seen: nothing of them stops a ste
 ## A city
 
 `planCity(seed, scale)` returns the whole city as data (`cityPlan.ts`). The painters, the contacts, the roads, the map
-and the survey's cameras all read that one plan, so a wall that is drawn is a wall that stops a shot.
+and the survey's cameras all read that one plan, so a wall that is drawn is a wall that stops a shot. So does what
+stands on a lot beside its rooms: a column, a stall, a parked car, a hoarding, a chimney, a park's pool. The painter
+and the rules read the place of each from one list, `cityCover.ts` for a city and `townCover.ts` for a town.
 
 | | Smaller region | Larger region |
 | --- | --- | --- |
@@ -159,11 +170,12 @@ The rocks and the pieces of a yard are solid as they are drawn: `structures.ts` 
 boxes. So detail added to a piece stays inside its outer box, and a rock's finer sides (`rocks.ts`) inside the outline
 it was laid out by. Both are drawn by the finish in [[GPU Drawing]].
 
-A road's bridge is solid too. `decks.ts` makes its deck of flat boxes as wide as the road, which begin 2 m in from each
-end, where the ground is level with them, so nobody trips on one. `land/decks.rs` finds them again, and gives one point
-two floors: the deck for whoever is on it or over it, and the ground for whoever is under it. Creatures, soldiers,
-drivers and players all cross, and a mission is planned over its bridges. A deck's side stops a body and a hull, as a
-mountain does: under many decks is a strip of bank with no way out. Nobody gets out of a vehicle over the side either.
+A road's bridge stands over water or lava, never over dry ground alone, and is solid too. `decks.ts` makes its deck of
+flat boxes as wide as the road, which begin 2 m in from each end, where the ground is level with them, so nobody trips
+on one. `land/decks.rs` finds them again, and gives one point two floors: the deck for whoever is on it or over it, and
+the ground for whoever is under it. Creatures, soldiers, drivers and players all cross, and a mission is planned over
+its bridges. A deck's side stops a body and a hull, as a mountain does: under many decks is a strip of bank with no way
+out. Nobody gets out of a vehicle over the side either.
 
 ## What breaks
 
@@ -184,6 +196,31 @@ place of the smallest. Sight follows the dug ground (`land/trail.rs`), for the e
 alike, so whoever is down in a crater is hidden by its edge.
 
 The survey's damage is its own. In a room the server would hold it, and send it to who joins late.
+
+## Storeys and salvage
+
+- Each standing storey of a mission building has a walkable surface and at least one place to search. The street
+  door stays usable beside a closed receiving shutter. A rooftop counts where it is a working deck, including
+  parking and construction. Equipment caps, chimneys, spires above the occupied floors and rubble are scenery.
+- A single plan supplies walls, deck openings, stair flights, landings, rails, furniture and floor numbers to the
+  painter and the rules. The outside silhouette sets the size of each storey. A tower can narrow towards its top.
+  The flight lies within the narrowest tier. A clear return aisle links the landings without crossing the opening.
+- Tearing a city building opens a breach at a window and takes out the street corner of its roof. A row or
+  shed keeps its storeys. An office loses one, a slab or tower two. A shutter can be shot out separately.
+  A torn home keeps its ground floor open to the sky. Falling debris starts where the pieces gave way.
+- The treads have a continuous inclined collision surface with a thin underside. Rounds, thrown grenades, the
+  soldier's boots and the shoulder camera use that incline. High surfaces do not block the street below.
+- A route to someone upstairs leads to their building, then climbs its standing flights. Squadmates, pursuers and
+  Conquest soldiers use those landings in either direction. A collapse invalidates the route. A surviving top floor
+  gets a guard where the next flight used to start. A lost deck gives no support or access to its former inventory.
+- The room keeps the solid and floor of every searchable fitting. It checks reach, height, line of sight and support
+  again when the contents change. Desks directly above one another have independent stock. The wrist map and the
+  prompt use the soldier's elevation. Search positions on occupied floors are reserved before loose outdoor supplies.
+  A house that stands where nobody can walk to, across a canyon or up a cliff, holds nothing to search and no nest.
+  Only nearby sources are sent to the view. A surviving fitting keeps its original identity through a breach,
+  search and reconnect.
+- A building can have many walkable levels above the same patch of soil. A crater beneath a deck does not lower the
+  deck or the people on it.
 
 ## Orders
 
@@ -250,8 +287,9 @@ keep the same damage and ammunition when the player boards and when the crew tak
 
 - **At a post**, stay within 14 m and keep enemies outside 10 m for eight seconds. A patrol can lose the post
   if all its soldiers die. A fallen patrol can leave a report to collect at the body.
-- **At a wounded survivor**, hold the interaction for two seconds, release, then give the escort order. They wait
-  for the squad if it pulls too far ahead. Reach the transmitter together. A casualty can still leave intelligence.
+- **At a wounded survivor**, hold the interaction for two seconds, release, then give the escort order. Their 115
+  seconds run from when a soldier is within 80 m, or enemies reach them. They wait for the squad if it pulls too far
+  ahead. Reach the transmitter together. A casualty can still leave intelligence.
 - **At a disabled vehicle**, cover the crew on foot within 7 m for eight seconds, or use the repair tool. A wreck
   stays a wreck. The Panther screens a moving section, the Meerkat covers approaches and the Mastiff intercepts.
 - **At an extra nest**, clear its camp to cut off a source of patrols. It is separate from the required nest job.
@@ -268,12 +306,13 @@ the attack, including a second approach chosen from the weaker entrances.
 ## The two missions
 
 Both are one `Operation` (`crates/mission/src/operation.rs`) on the shared rules, at a step of its own that the opening
-never comes to. The ground and the orders reach the rules as whole numbers, so the page and a room would stand on the
-same ground to the bit. `Land` (`land.rs`) is that ground: heights in centimetres, where no one can stand, where a blast
-digs, the edge and the solids. Movement, rounds, blasts, frags, loot, orbital support and the creatures' pathing ask it
-instead of the opening's map. What one pays, and what lies on its ground to take home, is in [[The Economy]]; what
-becomes of who went, in [[The Crew Between Missions]]; what it does for the war, in [[The War]]. [[Conquest]] is the
-third of them, with its own note; the squad, the way out and what both share below are its as well.
+never comes to. The ground and the orders reach the rules as whole numbers, which the page and a room each make for
+themselves; a page whose ground comes out otherwise takes the room's ([[The Shared Mission]]). `Land` (`land.rs`) is
+that ground: heights in centimetres, where no one can stand, where a blast digs, the edge and the solids. Movement,
+rounds, blasts, frags, loot, orbital support and the creatures' pathing ask it instead of the opening's map. What one
+pays, and what lies on its ground to take home, is in [[The Economy]]; what becomes of who went, in
+[[The Crew Between Missions]]; what it does for the war, in [[The War]]. [[Conquest]] is the third of them, with its own
+note; the squad, the way out and what both share below are its as well.
 
 **In the open** (`sortie.rs`, planned by `sortiePlan.ts`). Three jobs in any order, then the way out: start a machine
 and stay by it for a minute, break the nests of one camp, and carry a cell to its cradle.
@@ -356,6 +395,8 @@ each called five seconds ahead. They make for a machine that must stand for five
 - **Whoever falls** is revived in the shared recovery's time (`rules::recovery`) for one of the mission's shared
   revives, by the player or a squadmate, or carried when none is left (`squad/aid.rs`). A carrier walks, fires nothing
   and calls nothing in; firing sets the other down. Who is carried into the way out's circle is brought back.
+  Squadmates cannot climb: they reach whoever went down on top of something from beside it, and where no way leads
+  near, from further and further off (`Squad::stretch`). A floor that stairs lead to they go up to.
 - **Last Stand**: with the player down and no revive left, the player goes on as a squadmate still standing, with that
   soldier's weapon and the same support. Whoever carried the cell lets it go where they fell. With nobody standing the
   mission has failed.
@@ -418,8 +459,7 @@ garrison joined the defense. They are retained as a baseline.
 ([[The Shared Mission]]).
 
 **Known limits.** A squadmate never throws a frag, and one nobody plays spends no stamina, so those traits do nothing
-for them. The camera's clearance and the Bulwark's effects still take the ground for level, as the opening's is. A job
-at a nest has no name of its own.
+for them. A job at a nest has no name of its own.
 
 ## How it is drawn
 
@@ -435,6 +475,12 @@ at a nest has no name of its own.
 - **Water and lava** know how near the shore is: shallows, surf and wet banks; crust, glow and scorched rock.
 - **Cities** are drawn a block at a time, at three levels of detail by distance. At most two batches change level in a
   frame, and a batch keeps its level until the eye is a tenth past the line.
+- **Rooms** are drawn apart from the walls round them, in a city and in a town (`cityScene.ts`, `townScene.ts`). From
+  the street their stairs, inner walls and furniture show as plain shapes, so what stops a round can be seen. The
+  building at hand is dressed in a batch of its own, which is kept until the eye is well past (`nearRooms.ts`).
+- **A building's outside** keeps its own colours however near the eye is: the lining is for its rooms alone
+  (`outerWalls.ts`). `carving.ts` cuts only the doors and the windows out of what the painter laid, so nothing of a
+  building hangs in the air.
 - **Shadows** come from one 2,048 square map over 320 m round the eye, moved in whole texels. Other scenes do not pay
   for it.
 - **Weather** crosses the region as a front, by the mission's clock and the orders' seed. What the player hears of it,
@@ -445,9 +491,14 @@ at a nest has no name of its own.
 - Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Searchable interiors use the surveyed floors, stairs and fittings. Other scenery can still be a sealed shell.
+- Some of what is drawn in a city or a town stops nothing: a pitched roof over the slab of a top floor, the market
+  hall's vault, balconies, fire stairs, what stands on a roof, benches, planters, growths of crystal and thin posts.
+  A round does stop at the ring of legs under a cooling tower, which one sees through about half the time.
 - Creatures and the armies keep to a bridge's deck and never go under it, so they cannot walk to a player on a dry bank
-  beneath one. All 236 bridges of the landing places were crossed by a script, on foot, driving and with a creature
+  beneath one. All 234 bridges of the landing places were crossed by a script, on foot, driving and with a creature
   after it. Nobody has said how they are in play.
+- The town at Cairn's Stone Choir stands on a plateau with no way down to where the mission is. Neither the squad nor
+  creatures walk from one to the other.
 - The owner has played missions with a Company, one of them on Grim. How hard a mission is for people where the enemy
   holds the jobs from the start, no one has said ([[Enemies Hold the Jobs, and Few Walk Between Them]]).
 - Alone, a script has played a mission's planning in the whole game, from the console to the ground and back. A

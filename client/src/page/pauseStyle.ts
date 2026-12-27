@@ -1,10 +1,10 @@
+// The overlay follows the field HUD's graphite plates, amber selection and teal status lights.
+// Keep sizes relative to the usable play area, including the compact and portrait layouts below.
 import { kit } from '../platform/kitSurface.ts';
 import { panelInk } from './panelInk.ts';
 import { surfaceInk } from './starfarerSurface.ts';
 import { commanderLook } from './commanderLook.ts';
 import { weaponLook } from './weaponLook.ts';
-// The overlay follows the field HUD's graphite plates, amber selection and teal status lights.
-// Keep sizes relative to the usable play area, including the compact and portrait layouts below.
 import { settingsStyle } from './settingsStyle.ts';
 import { socialStyle } from './socialStyle.ts';
 import { wardrobeStyle } from './commanderWardrobe.ts';

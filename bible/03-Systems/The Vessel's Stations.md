@@ -56,13 +56,17 @@ What the commander can walk up to and use on their vessel's deck
 ## The crew console
 
 - It opens for a commander with a Foundry, and shows their own crew, never another's. It is the screen Sol Court's
-  counters use, and the deck holds still behind it until Leave, Escape or controller B.
+  counters use, and the deck holds still behind it until Leave, Escape or controller B. In the storage and the
+  workshop, Escape and B answer an open question with no before they close either.
 - It shows the commander's Credits, Alloy and Shards, each Starfarer aboard with their Commander ID, every weapon in the
   vessel's armory with who carries it, and the grenades and utility each soldier goes down with ([[The Economy]]). With
   no Starfarers aboard, the rest still shows.
 - The Credits are what is left, here and on the large screen, and a dash until the accounts have said the crew
   ([[The Economy]]).
-- A weapon wears its rarity's border, there and at the Armory's counter and in its details
+- **Workshop & storage** opens the workshop, where a weapon is upgraded, its parts are fitted, and parts, materials,
+  trade goods and skins move between the vessel and a pack. **Storage**, beside the chosen Starfarer's pack, opens the
+  whole hold and that pack, guns and supplies too ([[The Economy]], [[The Crew Between Missions]]).
+- A weapon wears its rarity's border, there and at the Black Market's counter and in its details
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **Equipping.** `gearDesk.ts` hands a weapon to a Starfarer and writes the crew's file, on this device or in the
   account ([[Accounts]]). A spare weapon leaves the old one in the armory. A weapon another Starfarer carries is traded
@@ -190,8 +194,7 @@ the commander's currencies stay along the top.
 
 ## Limits
 
-- Armor and helmets do not exist in the game yet, and there is one kind of throwable, so only weapons and utilities are
-  chosen.
+- Armor and helmets do not exist in the game yet.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
 - The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The

@@ -13,20 +13,30 @@ import { clamp, cos, ease, enemySize, hypot, max, sin } from './shared.ts';
 
 type Craters = Parameters<typeof depthOf>[0];
 
-/** The ground's own height: a mission's at a point, a road's along it, and nought in the wreck and the yard. */
-export const grade = (x: number, z: number) => field?.height(x, z) ?? (road ? roadY(road, z) : 0);
+/** A deck this little over somebody's feet is the one they are on: nobody has the room to stand under it. */
+const headroom = 1.5;
+
+/** The ground's own height: a mission's at a point, a road's along it, and nought in the wreck and the yard. A bridge
+ *  is the ground of all but whoever has their `feet` under it, where those are known. */
+export const grade = (x: number, z: number, feet = -Infinity) =>
+  field?.height(x, z, feet > -Infinity ? feet + headroom : undefined) ?? (road ? roadY(road, z) : 0);
 
 /** The wreck's deck or a mission's ground, before any crater. */
 export const standing = (ramps: Ramps | undefined, x: number, z: number) => grade(x, z) + deckLevel(ramps ?? [], x, z);
 
 export const craterDepth = (x: number, z: number) => depthOf(run.craters, x, z);
 
-/** As in Run::soles, craters dig into soil but never into a floor supported above it. */
-export const groundDig = (x: number, z: number, feet: number, craters: Parameters<typeof depthOf>[0] = run.craters) =>
-  field && feet > grade(x, z) + 0.05 ? 0 : depthOf(craters, x, z);
+/** As in Run::soles, craters dig into soil but never into a floor supported above it, a house's or a bridge's. */
+export function groundDig(x: number, z: number, feet: number, craters: Craters = run.craters) {
+  const dug = depthOf(craters, x, z);
+  return dug && field && feet > field.height(x, z, -Infinity) + 0.05 ? 0 : dug;
+}
 
 /** What the open ground adds to a height over it: its own, less any crater. */
-export const relief = (x: number, z: number) => grade(x, z) - craterDepth(x, z);
+export function relief(x: number, z: number, feet?: number, craters: Craters = run.craters) {
+  const ground = grade(x, z, feet);
+  return ground - groundDig(x, z, ground, craters);
+}
 
 /** A lock in the vault is on its level deck. In the field, sample each end of the lock across the slope. */
 export const attackFloor = (x: number, z: number) => (field ? relief(x, z) : 0);
@@ -39,54 +49,67 @@ export const bulwarkBase = ({ x, z, lift = 0, appearance, sunk = 0 }: Host) =>
  *  pad runs out past its lip, so that a mark laid across it never dips under its steps. `craters` may be only those
  *  that reach the point. */
 export const groundAt = (x: number, z: number, craters: Craters = run.craters) =>
-  (field ? 0 : 0.12 * clamp(2 * (2.75 - hypot(x, z + 101)))) || grade(x, z) - depthOf(craters, x, z);
+  (field ? 0 : 0.12 * clamp(2 * (2.75 - hypot(x, z + 101)))) || relief(x, z, undefined, craters);
 
 /** Where a soldier's boots are: on the ground, or up on what they have climbed. */
 export function boots({ x, z, lift = -Infinity }: Pick<Host, 'x' | 'z' | 'lift'>, craters: Craters = run.craters) {
   const dug = groundDig(x, z, lift, craters);
-  return max(onRing(x, z) ? 0.121 : grade(x, z) - dug, lift - dug);
+  return max(onRing(x, z) ? 0.121 : grade(x, z, lift) - dug, lift - dug);
+}
+
+/** The floor under what is at a height of `y` over a point: a storey's or a bridge's where it is over one, else the
+ *  open ground. */
+export function floorUnder(x: number, y: number, z: number, craters: Craters = run.craters) {
+  const storey = deckAt(field, x, z, y, true);
+  if (storey !== undefined || !field) return storey ?? groundAt(x, z, craters);
+  const floor = field.height(x, z, y + 0.05);
+  return floor - groundDig(x, z, floor, craters);
 }
 
 /** What the shadow under whoever's soles are at `y` lies on, as `g.contact` takes it: the ground as it rises, or the
  *  level top they are up on. */
 export const beneath = (x: number, y: number, z: number, radius: number) =>
-  y > grade(x, z) + 0.3 ? ([y, undefined] as const) : ([0.018, rising(x, z, radius)] as const);
+  y > (field?.height(x, z, -Infinity) ?? grade(x, z)) + 0.3 || deckAt(field, x, z, y, true) !== undefined
+    ? ([y, undefined] as const)
+    : ([0.018, rising(x, z, radius, y)] as const);
 
-/** `groundAt`, where the open ground is uneven within `radius` of a mark laid on it. */
-export const rising = (x: number, z: number, radius: number) =>
-  field ||
-  hypot(x, z + 101) < 2.75 + radius ||
-  run.craters.some((pit) => hypot(x - pit.x, z - pit.z) < pit.radius + radius)
-    ? groundAt
-    : undefined;
+/** `groundAt`, where the open ground is uneven within `radius` of a mark laid on it, such as the dark under `feet`. */
+export function rising(x: number, z: number, radius: number, feet?: number) {
+  if (field) return (u: number, v: number) => relief(u, v, feet);
+  const uneven =
+    hypot(x, z + 101) < 2.75 + radius || run.craters.some((pit) => hypot(x - pit.x, z - pit.z) < pit.radius + radius);
+  return uneven ? groundAt : undefined;
+}
 
 /** How far a picture's line is held over the ground, so that no blood or crease in it shows through. */
 const clear = 0.046;
 
-/** The ground round a point as the eye sees it, `reach` metres to its left, its right and toward the eye. A crater
- *  only digs down, so it counts for nothing, and near the pad the pad is the ground. */
-function round(x: number, z: number, reach: number) {
-  const here = grade(x, z) + (!field && hypot(x, z + 101) < 4 ? 0.12 : 0) + clear;
-  if (!field) return { here, left: here, right: here, near: here };
+/** The ground round somebody's `feet` as the eye sees it, `reach` metres to their left, their right and toward the eye.
+ *  A crater only digs down, so it counts for nothing, and near the pad the pad is the ground. */
+function round(x: number, z: number, reach: number, feet: number) {
+  const here = grade(x, z, feet) + (!field && hypot(x, z + 101) < 4 ? 0.12 : 0) + clear;
+  if (!field) return { here, bed: here, left: here, right: here, near: here };
   const [c, s] = [cos(g.cam.yaw), sin(g.cam.yaw)];
-  const at = (across: number, near: number) => grade(x + across * c - near * s, z + across * s + near * c) + clear;
-  return { here, left: at(-reach, 0), right: at(reach, 0), near: at(0, reach) };
+  const at = (across: number, near: number) =>
+    grade(x + across * c - near * s, z + across * s + near * c, feet) + clear;
+  const bed = field.height(x, z, -Infinity) + clear;
+  return { here, bed, left: at(-reach, 0), right: at(reach, 0), near: at(0, reach) };
 }
 
 /** The ground under whoever stands at a point, their picture's ground line at `line` and their feet `half` a metre
  *  or so to each side. A picture stands upright on any slope, so the side of it uphill is under the ground: the line
  *  is where the ground is highest under the feet, and everything below that is drawn over it. */
 export function footed(x: number, z: number, line: number, half = 0.4): Bed {
-  const { here, left, right, near } = round(x, z, half);
+  const { here, bed, left, right, near } = round(x, z, half, line);
   // Up on something, its top is what they stand on, and that is level.
-  if (line > here + 0.3) return { y: line, toward: 0 };
+  if (line > bed + 0.3) return { y: line, toward: 0 };
   return { y: max(line, here, left, right), toward: (near - here) / half };
 }
 
 /** The ground that somebody lies on at a point: their picture is laid along it, over all they cover. */
 export function laid(x: number, z: number, line = -Infinity, half = 0.9): Bed {
-  const { here, left, right, near } = round(x, z, half);
-  if (line > here + 0.3) return { y: line, toward: 0, across: 0 };
+  const { here, bed, left, right, near } = round(x, z, half, line);
+  if (line > bed + 0.3) return { y: line, toward: 0, across: 0 };
   return {
     y: max(line, here, (left + right) / 2),
     toward: (near - here) / half,
@@ -97,8 +120,9 @@ export function laid(x: number, z: number, line = -Infinity, half = 0.9): Bed {
 /** How the ground round a creature at a point rises from under it; not where it is up on something, or indoors. */
 export function sloping(x: number, z: number, y: number) {
   if (!field) return undefined;
-  const here = relief(x, z);
-  return y < here + 0.3 ? (u: number, w: number) => relief(u, w) - here : undefined;
+  const bed = field.height(x, z, -Infinity),
+    here = bed - groundDig(x, z, bed);
+  return y < here + 0.3 ? (u: number, w: number) => relief(u, w, y) - here : undefined;
 }
 
 /** What the picture of a creature at a point stands or lies on, its feet at `y`: nothing while it comes out of the

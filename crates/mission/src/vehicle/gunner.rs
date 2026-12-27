@@ -77,7 +77,7 @@ impl Run {
             && car.roam.is_none()
             && self.utility_ready()
             && car.gap(self.player.x, self.player.z) < BOARDS
-            && (self.floor(self.player.x, self.player.z) - car.y).abs() < 1.8
+            && (self.player.motion.height - car.y).abs() < 1.8
             && self
                 .land
                 .as_ref()
@@ -196,7 +196,7 @@ impl Run {
                 let turn = f64::from(n % 16) * core::f64::consts::TAU / 16.;
                 let far = long + 0.9 + f64::from(n / 16);
                 let [x, _, z] = car.point([side * far * libm::cos(turn), 0., far * libm::sin(turn)]);
-                let y = land.height(x, z);
+                let y = land.floor_by(x, z, car.y);
                 if land.past(x, z).is_none()
                     && !car.overhangs(land, [x, z])
                     && land.stands(x, y, z, 0.4)

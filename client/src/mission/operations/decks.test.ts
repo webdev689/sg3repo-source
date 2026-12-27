@@ -10,8 +10,10 @@ import { openGround } from './sortiePlan.ts';
 /** The most a walker steps up or down, metres (`crates/mission/src/land.rs`). */
 const step = 0.35;
 
-/** A canyon, islands and a lava field, and their roads' bridges, each the stations from its first to its last. */
-const places = ['kestrel/cloud-mill', 'nacre/breakwater', 'spar/brimstone'].map((place) => {
+/** A canyon, islands, a lava field, and two more of lava where a road crosses two flows far apart. */
+const lands = ['kestrel/cloud-mill', 'nacre/breakwater', 'spar/brimstone', 'rusk/last-bore', 'ember/ash-house'];
+/** Their roads' bridges, each the stations from its first to its last. */
+const places = lands.map((place) => {
   const { province, seed, shape } = landing(place)!,
     region = generateRegion(province, seed, shape),
     bridges = region.roads
@@ -38,6 +40,14 @@ test('a road goes over every gap on a deck as wide as itself', () => {
           }
       }
   }
+});
+
+test('a bridge stands over water or lava, never over dry ground alone', () => {
+  for (const { place, region, bridges } of places)
+    for (const { line } of bridges) {
+      const low = Math.min(...line.map(({ x, z }) => region.height(x, z)));
+      assert.ok(low < 0, `${place}: a bridge of ${line.length} stations with nothing lower under it than ${low} m`);
+    }
 });
 
 test('nobody trips where a deck begins', () => {

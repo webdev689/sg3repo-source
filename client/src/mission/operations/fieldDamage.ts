@@ -5,8 +5,7 @@ import type { G, Camera, Point, Colour, Usage } from '../render/g.ts';
 import { cutBounds, cutsInto, depthOf } from '../scene/fragments.ts';
 import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
-import { floorSolids, townFloors } from './storeys.ts';
-import { bulk, interiorPart, lotOf, standsAt, type InteriorPart, type Solid, type Stage } from './breakable.ts';
+import { firm, interiorPart, lotOf, standsAt, type InteriorPart, type Solid, type Stage } from './breakable.ts';
 import { cityParts, type Built } from './cityParts.ts';
 import type { XZ } from './land.ts';
 import { strewn } from './outcrops.ts';
@@ -80,7 +79,6 @@ export function fieldParts(op: Region): FieldPart[] {
       if (lot.kind === 'garden') return;
       const breaks = lotOf(lot),
         of = `${name}-lot-${i}`,
-        [w, d, tall] = bulk(lot.kind),
         [cos, sin] = [Math.cos(lot.spin), Math.sin(lot.spin)];
       const yaw = -h.angle - mirror * lot.spin;
       const raise = (solid: Solid, part: Pick<FieldPart, 'id' | 'kind' | 'built'>) => {
@@ -99,12 +97,7 @@ export function fieldParts(op: Region): FieldPart[] {
           ...interiorPart(of, solid, h.y),
         });
       };
-      if (!breaks) {
-        const floors = townFloors(lot, [w, d, tall]);
-        if (floors.length)
-          return floorSolids(floors).forEach((part, n) => raise(part, { id: of + '-' + n, kind: 'shell' }));
-        return raise([0, 0, w, d, 0, tall], { id: of, kind: 'shell' });
-      }
+      if (!breaks) return firm(lot).forEach((part, n) => raise(part, { id: of + '-' + n, kind: 'shell' }));
       breaks.pieces.forEach(([solid, stages], n) =>
         raise(solid, { id: `${of}-${n}`, kind: 'piece', built: { of, make: breaks.make, stages } }),
       );

@@ -154,8 +154,7 @@ export class Score {
       this.arrival.transmit();
       // The return scan gives the deck theme time to decode before the planet fades.
       // Outbound missions already have a world, but the deck is still the target there.
-      const deck = MUSIC.vessel?.piece;
-      if (deck && this.world && MUSIC[this.target]?.mood) void this.bank?.buffer(deck).catch(() => undefined);
+      if (this.world && MUSIC[this.target]?.mood) this.fx('deck.next');
       return;
     }
     // Preloading can overlap Venn. Only the cut to flight, a seek or leaving the court ends a line.
@@ -261,7 +260,7 @@ export class Score {
     if (!this.audio || this.paused) return;
     // A soldier's next round cuts that soldier's last fall. A single explosion can finish an entire fire team in one
     // tick, so only six are heard at once, and no two of a take together.
-    this.effects.cut(this.audio, (_name, actor) => actor === cue.actor, 0.018);
+    this.effects.cut(this.audio, (_name, { actor }) => actor === cue.actor, 0.018);
     const when = this.audio.currentTime + 0.003;
     const falling = [...this.effects.active.values()].filter(({ actor }) => actor !== undefined).length;
     if (falling < 6 && floorPassed(this.last, 'soldierFall', when))
@@ -307,8 +306,9 @@ export class Score {
     );
   }
   /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off,
-   *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, `holdCut` a hold let go and
-   *  `planet.cut` all of a mission. */
+   *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, `holdCut` a hold let go,
+   *  `reloadCut` the player's own reload broken off and `planet.cut` all of a mission; `deck.next` readies the deck's
+   *  music, unheard, before the player is there. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
   fx(name: string, pan = 0, gain = 1, spot?: Spot, film?: FoundryReport, rate = 1): void {
     const audio = this.audio;
@@ -324,6 +324,9 @@ export class Score {
       return;
     }
     if (name === 'holdCut') return this.effects.cut(this.audio, (effect) => effect === 'court.hold', 0.05);
+    if (name === 'reloadCut')
+      return this.effects.cut(this.audio, (effect, { at }) => !at && interrupts('equip', effect), 0.05);
+    if (name === 'deck.next') return void this.bank.buffer(MUSIC.vessel!.piece!).catch(() => undefined);
     if (name === 'planet.cut') {
       // On a retry the player is still on the ground. On boarding, JobTrack sends this cut after the deck cue.
       if (this.world) this.result = null;
@@ -331,7 +334,10 @@ export class Score {
     }
     if ((name === 'mission.won' || name === 'mission.lost') && this.world && MUSIC[this.target]?.mood)
       this.result = name;
-    if (this.paused || (!film && !floorPassed(this.last, name, t))) return;
+    // Another commander's gun, heard from where they stand, is apart from the player's own of the same name.
+    const gun = armoryEvent(name);
+    const clock = gun && spot ? name + '@' : name;
+    if (this.paused || (!film && !floorPassed(this.last, clock, t))) return;
     if (name === 'utility.start' || name === 'utility.stop') {
       this.tools ??= new UtilitySound(audio, buses, this.load);
       return void this.tools.trigger(name === 'utility.start' ? 'start' : 'stop').catch((error: unknown) => {
@@ -339,10 +345,12 @@ export class Score {
       });
     }
     if (!film) {
-      this.effects.cut(this.audio, (effect) => interrupts(name, effect), 0.041);
+      // The player's own reload stops for what they do next, and no reload does for what somebody else does.
+      const stops = (effect: string, place?: Spot) =>
+        interrupts(name, effect) && !(armoryEvent(effect) && (place || spot));
+      this.effects.cut(this.audio, (effect, { at }) => stops(effect, at), 0.041);
       // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.
-      for (const pending of this.last.keys())
-        if (pending !== name && interrupts(name, pending)) this.last.delete(pending);
+      for (const pending of this.last.keys()) if (pending !== clock && stops(pending)) this.last.delete(pending);
     }
     if (isSting(name)) {
       // A mission's moment is told in its planet's own music, on the beat of it.
@@ -352,21 +360,21 @@ export class Score {
       const { standIn } = soundOf(name);
       return standIn ? this.fx(standIn, pan, gain, spot) : undefined;
     }
-    // The kit builds a gun's sounds of several takes, but one with a recording of its own plays that.
-    if (armoryEvent(name) && !soundOf(name).recording) {
+    // The kit builds a gun's sounds of several takes, but one with a recording of its own plays that as it was made.
+    if (gun && !soundOf(name).recording) {
       const ticket = this.generation;
-      const current = () => (film ? film.current() && audio.state === 'running' : this.last.get(name) === t);
+      const current = () => (film ? film.current() && audio.state === 'running' : this.last.get(clock) === t);
       const valid = () => !this.paused && ticket === this.generation && current();
-      void this.kit
-        .play(audio, this.load, name, t, pan, valid, (sample, when, side) => this.admit(name, side, sample, when, film))
-        .catch((error: unknown) => {
-          if (valid()) this.failure = String(error);
-        });
+      const emit = (sample: Sample, when: number, side: number) =>
+        this.admit(name, side, { ...sample, gain: sample.gain * gain, ...(spot && { at: spot }) }, when, film);
+      void this.kit.play(audio, this.load, name, t, pan, valid, emit, rate).catch((error: unknown) => {
+        if (valid()) this.failure = String(error);
+      });
       return;
     }
     const [sound, offset] = this.contacts.next(name, MUSIC[this.target]?.room);
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
-    this.schedule(name, sound, side, t, gain, { ...(spot && { at: spot }), pace: rate }, film);
+    this.schedule(clock, sound, side, t, gain, { ...(spot && { at: spot }), pace: gun ? 1 : rate }, film);
   }
   /** Plays the sheet's `sound` for the event `name`, whose clock it keeps. */
   private schedule(

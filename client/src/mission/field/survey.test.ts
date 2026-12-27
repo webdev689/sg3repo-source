@@ -3,8 +3,9 @@ import { test } from 'node:test';
 import { basis, project } from '../render/geometry.ts';
 import { survey } from './survey.ts';
 import type { FieldAtlas } from '../crew/fieldAtlas.ts';
+import { stances } from '../crew/figuresForTests.ts';
 import type { G, Picture } from '../render/g.ts';
-import { fronts, combatant, facing, hipSocket, firefight } from './fronts.ts';
+import { fronts, combatant, facing, hipSocket, firefight, sideFrom } from './fronts.ts';
 import { height } from './ground.ts';
 import { airframe } from './conflict.ts';
 
@@ -143,7 +144,7 @@ test('every firefight casts its active weapon and stride over the terrain, with 
   const light: Parameters<G['cast']>[] = [];
   const boots: Parameters<G['contact']>[] = [];
   const g = {
-    cam: { yaw: 0.5 },
+    cam: survey(9),
     project: () => ({ depth: 5, k: 12 }),
     tile: (...args: Parameters<G['tile']>) => rows.push(args),
     cast: (...args: Parameters<G['cast']>) => light.push(args),
@@ -170,4 +171,21 @@ test('every firefight casts its active weapon and stride over the terrain, with 
     assert.equal(sole?.[0], atlas);
     assert.equal(sole?.[2], crop[1] * 32 * 80 + 72);
   }
+});
+
+test('a fighter shows the side that is to the eye, and the same one as it looks about', () => {
+  const eye = survey(9);
+  for (const { x, z, yaw, side, what } of stances(eye))
+    assert.equal(facing(Math.sin(yaw), -Math.cos(yaw), sideFrom(eye, x, z)), side, what);
+  // No line leads from an eye to the body it looks out of.
+  assert.equal(sideFrom(eye, eye.x, eye.z), eye.yaw);
+  const sides = (yaw: number) => {
+    const rows: number[] = [];
+    const tile = (...[, , , , , crop]: Parameters<G['tile']>) => rows.push(Math.round(crop![1] * 32) % 8);
+    const known = { cam: { ...eye, yaw }, project: () => ({ depth: 5, k: 12 }), tile };
+    const g = new Proxy(known, { get: (own, name) => own[name as keyof typeof own] ?? (() => undefined) });
+    firefight(g as unknown as G, {} as Picture, 1.2, { socket: () => [42, 38] } as unknown as FieldAtlas);
+    return rows;
+  };
+  for (const turn of [-0.8, 0.8]) assert.deepEqual(sides(eye.yaw + turn), sides(eye.yaw));
 });

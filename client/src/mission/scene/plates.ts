@@ -2,7 +2,7 @@
 // yellow with one chevron and two. A wave of Lessers and Minors dies too fast to be read, so they show none, and the
 // Boss has the vault's meter.
 import type { G } from '../render/g.ts';
-import { basis } from '../render/geometry.ts';
+import { gaze } from '../render/geometry.ts';
 import type { Host, Run } from '../run.ts';
 import { shotClearance } from './cameraClearance.ts';
 import { ink, rect } from './draw.ts';
@@ -43,7 +43,7 @@ export function platesOf(run: Run, view: Pick<G, 'cam' | 'project'>, edge: Edges
     const to = [e.x - cam.x, foot + tall * 0.6 - cam.y, e.z - cam.z] as const;
     const far = hypot(...to);
     if (far > RANGE) continue;
-    const aimed = dot(to, basis(cam).F) / far > CONE;
+    const aimed = dot(to, gaze(cam)) / far > CONE;
     if (!aimed && run.t - (wounds?.get(e.id)?.latest.born ?? -Infinity) > FOUGHT) continue;
     const { x, y, depth } = view.project(e.x, foot + tall + 0.16, e.z);
     if (depth <= 0.04 || x < edge.l || x > 768 + edge.r || y > 432 + edge.b) continue;

@@ -97,4 +97,4 @@ impl Land {
 
 #[cfg(test)]
 #[path = "decks_tests.rs"]
-mod tests;
+pub(crate) mod tests;
