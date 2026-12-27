@@ -17,7 +17,8 @@ const rhythms: Record<BossForm, Rhythm> = {
   ravager: {
     hand: [8, 22, 15, 10, -6.4, 0.32],
     front: [3, 17, 14, 11, 1.7, 0.33],
-    rear: [25, 7, 15, 16, 2.8, -0.16],
+    // Keep the right hind foot down until the left lands on cel 25.
+    rear: [25, 7, 14, 16, 2.8, -0.16],
   },
   // The right rear leg carries the graft. It plants early and hangs back.
   amalgation: {

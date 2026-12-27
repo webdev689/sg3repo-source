@@ -60,7 +60,8 @@ test('two or more feet carry the weight while grounded claws and knuckles stay p
       for (const gait of [0, Math.PI / 4, Math.PI / 2, Math.PI, -Math.PI / 2]) {
         const stride = ((2 * 172) / 4.6) * (1 - 0.64 * Math.abs(Math.sin(gait)));
         const planted = new Map<number, V>();
-        for (let frame = 0; frame <= 32; frame++) {
+        // The room advances fractional strides during a sprint, sidestep or moving roar.
+        for (let frame = 0; frame <= 32; frame += 0.25) {
           const t = frame / 32;
           const m = pose('walk', t, mask, sites, form, 0, gait);
           assert.ok(m.legs.filter((l) => !l.flight).length >= 2);
