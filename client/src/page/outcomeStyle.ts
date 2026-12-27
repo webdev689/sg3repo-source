@@ -49,7 +49,7 @@ export const outcomeStyle = `${plates('#outcome')}
 #outcome .ouArmies i{margin-top:.38em;background:linear-gradient(90deg,var(--side) var(--got),#33475a 0)}
 #outcome .ouPaid ul{grid-template-columns:repeat(auto-fit,minmax(min(9.25em,23%),1fr))}
 #outcome .ouPaid li{gap:.5em;padding:.48em .55em}
-#outcome .ouPaid svg{flex:none;width:2.4em;height:2.4em;filter:drop-shadow(0 .16em .1em #0009)}
+#outcome .ouPaid li>:is(svg,i){flex:none;width:2.4em;height:2.4em;filter:drop-shadow(0 .16em .1em #0009)}
 #outcome .ouPaid b{display:block;font:1.35em/1.05 var(--small);color:var(--loot)}
 #outcome .ouPaid small{font:.9em/1.15 Space}
 #outcome :is(.ouPaid,#outcomeFront) p{margin-top:.45em}
@@ -100,7 +100,7 @@ export const outcomeStyle = `${plates('#outcome')}
  #outcome .ouTeam li{min-height:4.3em;gap:.65em;padding:.3em .6em}
  #outcome .ouTeam canvas{width:3.6em}
  #outcome .ouPaid li{padding:.3em .28em;gap:.26em}
- #outcome .ouPaid svg{width:2em;height:2em}
+ #outcome .ouPaid li>:is(svg,i){width:2em;height:2em}
  #outcome .ouPaid b{font-size:1.22em}
  #outcome .ouPosts{margin-top:.25em}
  #outcome .ouPosts .brPost{font-size:.88em}

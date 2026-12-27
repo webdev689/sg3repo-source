@@ -149,7 +149,7 @@ function pay(paid: NonNullable<Outcome['paid']>, recovery: Outcome['recovery']):
         rows.push(`<li>${art}<span><b>${count.toLocaleString('en-US')}</b><small>${label}</small></span></li>`);
     };
     for (const { item, tier, count } of recovery.goods)
-      supply(count, (isPart(item) ? lootTier(tier) + ' ' : '') + itemName(item), cargoIcon(item, tier));
+      supply(count, (isPart(item) ? lootTier(tier) + ' ' : '') + itemName(item), `<i>${cargoIcon(item, tier)}</i>`);
     supply(recovery.medkit, 'Medpatch', lootIcon({ kind: 'medkit', tier: 0 }));
     supply(recovery.frag, 'Frag', lootIcon({ kind: 'frag', tier: 0 }));
     supply(recovery.repairTool, 'Repair Tool', lootIcon({ kind: 'repair', tier: 0 }));
