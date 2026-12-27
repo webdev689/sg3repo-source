@@ -16,7 +16,7 @@ function sky() {
   const { database } = made.deps;
   const keep = async (id: string, saved: object, slot = 0) => {
     made.clock.now += 1;
-    assert.ok(await keepSave(database, id, savedGame(slot), JSON.stringify(saved), made.clock.now));
+    assert.ok(await keepSave(database, id, savedGame(slot), JSON.stringify(saved), made.clock.now, true));
   };
   /** A player with a username, or a guest, by their token and account. */
   const player = async (name: string | null, saved?: object, from = '198.51.100.1') => {

@@ -27,7 +27,7 @@ async function company() {
   };
   const keep = async (name: string, slot: number, file: object) => {
     clock.now += 1000;
-    assert.ok(await keepSave(deps.database, ids[name]!, savedGame(slot), JSON.stringify(file), clock.now));
+    assert.ok(await keepSave(deps.database, ids[name]!, savedGame(slot), JSON.stringify(file), clock.now, true));
   };
   /** The commander is played again: their file is loaded and, until something happens to them, not kept. */
   const play = async (name: string, slot: number) => {

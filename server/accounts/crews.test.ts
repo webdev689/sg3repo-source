@@ -36,7 +36,7 @@ async function world(kept: CommanderFile | null = file) {
   const token = await made.guest();
   const { id } = (await made.ask('GET', '/v1/me', { token })).body['account'] as { id: string };
   const save = (saved: CommanderFile, slot = 0) =>
-    keepSave(database, id, savedGame(slot), JSON.stringify(saved), made.clock.now);
+    keepSave(database, id, savedGame(slot), JSON.stringify(saved), made.clock.now, true);
   if (kept) await save(kept);
   const arrive = () => stay(database, 0, [{ account: id, network: 'home', slot: 0 }], [id], made.clock.now);
   await arrive();

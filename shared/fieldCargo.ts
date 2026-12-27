@@ -1,6 +1,14 @@
 // A drag describes the position in a specific view of a pack. The room keeps the item
 // records, the current source and the pack of the soldier actually in control.
-import { breaksDown, type CargoGrid, type CargoItem, type CargoOrder, cargoOrder, moveCargo } from './cargo.ts';
+import {
+  breaksDown,
+  type CargoGrid,
+  type CargoItem,
+  type CargoOrder,
+  cargoOrder,
+  moveCargo,
+  roomToBreak,
+} from './cargo.ts';
 import { type ItemKey, validStack } from './crew/cargo.ts';
 import { type Parcel, stacked } from './crew/fieldCargo.ts';
 
@@ -33,7 +41,7 @@ export function cargoCommand(state: FieldCargo, input: CargoOrder): number | nul
   const index = origin.items.findIndex(({ id }) => id === order.item);
   if (index < 0 || index > 63) return null;
   const item = origin.items[index]!;
-  if (order.action === 'dismantle' && (item.locked || !breaksDown(item))) return null;
+  if (order.action === 'dismantle' && (item.locked || !breaksDown(item) || !roomToBreak(origin, item))) return null;
   const kind = order.action === 'move' ? 1 : order.action === 'lock' ? 2 : 3;
   let word =
     (state.pad << 30) |

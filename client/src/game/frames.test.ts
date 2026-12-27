@@ -23,7 +23,13 @@ function partsRecording(said: string[], failing: Partial<Record<keyof FrameParts
     said.push(name);
     if (failing[name]) throw new Error(`${name} failed`);
   };
-  return { resize: part('resize'), step: part('step'), beforeDraw: part('beforeDraw'), draw: part('draw') };
+  return {
+    resize: part('resize'),
+    step: part('step'),
+    beforeDraw: part('beforeDraw'),
+    recover: part('recover'),
+    draw: part('draw'),
+  };
 }
 
 test("each frame sizes the canvas, steps, sends what goes before the drawing, then draws, at the browser's time", () => {
@@ -62,6 +68,22 @@ test('a part that throws leaves the other parts, and the frames, running', async
   assert.deepEqual(said, ['resize', 'step', 'beforeDraw', 'draw', 'resize', 'step', 'beforeDraw', 'draw']);
   assert.equal(reported.length, 1, 'reported once');
   assert.equal(asked.length, 1, 'the next frame is asked for');
+});
+
+test('a drawing that fails is put right before the next one, and only then', async () => {
+  const { offer, settled, ask } = frameSource();
+  const said: string[] = [];
+  const failing = { draw: true };
+  const queue = { onSubmittedWorkDone: () => Promise.resolve() };
+  startFrames(partsRecording(said, failing), queue, new FrameGuard(() => undefined), null, ask);
+  offer(0);
+  failing.draw = false;
+  for (const now of [16, 32]) {
+    await settled();
+    offer(now);
+  }
+  const drawn = said.filter((part) => part === 'draw' || part === 'recover');
+  assert.deepEqual(drawn, ['draw', 'recover', 'draw', 'draw']);
 });
 
 test('a queue whose device is gone refuses, and the frames go on with nothing left unhandled', async () => {

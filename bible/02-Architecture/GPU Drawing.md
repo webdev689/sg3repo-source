@@ -118,8 +118,9 @@ world sprites, surface detail and overlays.
   bridge's crew throw theirs from its ceiling light, on the 2D layer (`crew/meet.ts`). Operations' own sun map holds its
   ground and buildings, so there a body has the contact shadow alone ([[Operations]]).
 - **One frame at a time.** A frame is drawn only once the GPU has done the frame before it ([[The Game Thread]]).
-- **Errors.** `FrameGuard` catches a frame's part that throws and reports each distinct error once. A WebGPU
-  validation error no one caught is reported once for each message, up to 20.
+- **Errors.** `FrameGuard` catches a frame's part that throws and reports each distinct error once. After a drawing
+  that threw, the 2D layer is cleared and set up anew before the next, as a half-done one leaves its transforms on it.
+  A WebGPU validation error no one caught is reported once for each message, up to 20.
 - **Loss.** A lost device is told to the page with its reason. The page reloads for a new one at most once a minute,
   kept in the tab's session storage, and only while it is shown; past that it shows the player the line.
 - **GPU time.** With `?perf`, a ring of three query sets times every pass of each frame on the GPU (`Stamps`, which

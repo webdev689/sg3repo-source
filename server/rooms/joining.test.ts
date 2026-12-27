@@ -1,9 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLOSES } from '../../shared/rooms/closes.ts';
-import { SavesForTests, hosted, joined, playedToTheAccount, settled } from '../../shared/rooms/hostForTests.ts';
+import {
+  STEP_MS,
+  SavesForTests,
+  hosted,
+  joined,
+  playedToTheAccount,
+  savingDoor,
+  settled,
+} from '../../shared/rooms/hostForTests.ts';
 import { PageSocket } from '../../shared/rooms/pageForTests.ts';
 import { JOINING_PER_NETWORK, type Signed } from '../../shared/rooms/roomHost.ts';
+import type { RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from '../accounts/accountsForTests.ts';
 import { networkKey } from '../accounts/address.ts';
@@ -11,21 +20,26 @@ import { keepSave, loadSave } from '../accounts/saves.ts';
 import { redeem } from '../accounts/tickets.ts';
 
 /** A room online named `room`, whose tickets the accounts redeem and whose files they keep, as its object asks them
- *  to; tickets are for a new guest's account unless given its session's `token`. */
-function online(room = 'test-room') {
+ *  to; tickets are for a new guest's account unless given its session's `token`. As many answers to a keep are lost,
+ *  its write done, as `answers` says. */
+function online(room = 'test-room', door?: RoomDoor) {
   const made = accounts();
   const { database } = made.deps;
+  const answers = { lost: 0 };
   const saves = Object.assign(new SavesForTests(), {
     load: ({ account, slot }: Signed) => loadSave(database, account, savedGame(slot), 0),
-    keep: ({ account, slot }: Signed, file: string, first: boolean) =>
-      keepSave(database, account, savedGame(slot), file, made.clock.now, first),
+    keep: async ({ account, slot }: Signed, file: string, first: boolean) => {
+      const kept = await keepSave(database, account, savedGame(slot), file, made.clock.now, first);
+      if (answers.lost-- > 0) throw new Error('Network connection lost.');
+      return kept;
+    },
   });
-  const { host, clock } = hosted((ticket) => redeem(database, ticket, room, made.clock.now), undefined, saves);
+  const { host, clock } = hosted((ticket) => redeem(database, ticket, room, made.clock.now), door, saves);
   const ticketFor = async (to = room, token?: string, slot?: number) =>
     (await made.ask('POST', '/v1/ticket', { token: token ?? (await made.guest()), body: { room: to, slot } })).body[
       'ticket'
     ] as string;
-  return { host, clock, ticketFor, guest: made.guest, ask: made.ask };
+  return { host, clock, ticketFor, guest: made.guest, ask: made.ask, answers };
 }
 
 test('a ticket the accounts gave for this room joins it once', async () => {
@@ -74,4 +88,21 @@ test("a ticket's slot picks the commander: each loads and keeps its own file, an
     assert.equal((await joined(host, '203.0.113.9', await ticketFor('test-room', token, slot))).welcome().saved, null);
   const again = await joined(host, '203.0.113.9', await ticketFor('test-room', token, 1));
   assert.match(again.welcome().saved ?? '', /"alias":"Kestrel"/);
+});
+
+test('a new commander whose first save was kept but never answered goes on being kept', async (t) => {
+  t.mock.method(console, 'error', () => undefined);
+  const { door, saving } = savingDoor();
+  const { host, clock, ticketFor, guest, answers } = online('test-room', door);
+  const token = await guest();
+  await joined(host, '203.0.113.9', await ticketFor('test-room', token));
+  answers.lost = 1;
+  for (const save of ['survey', 'search', 'breach']) {
+    saving(JSON.stringify({ version: 3, alias: 'Kestrel', intro: { seed: 77 }, save }));
+    for (let tick = 0; tick < 2; tick++) clock.advance(STEP_MS);
+    await settled();
+  }
+  for (let second = 0; second < 10; second++) await (clock.advance(1000), settled());
+  const again = await joined(host, '203.0.113.9', await ticketFor('test-room', token));
+  assert.match(again.welcome().saved ?? '', /"save":"breach"/);
 });

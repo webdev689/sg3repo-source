@@ -38,44 +38,32 @@ export async function loadSave(
   return row && dressed(paidUp(row.body, row.earned), row.outfits);
 }
 
-/** Keeps `body` as the save of `account` for `game`, in place of the one before, or as the `first`; false when it is
- *  refused (a game not named as one, a body past SAVE_MOST or not JSON), the account is gone, or the save it was to
- *  replace is: the player deleted that commander while a room still played them. */
-export async function keepSave(
-  database: Db,
-  account: string,
-  game: string,
-  body: string,
-  now: number,
-  first?: boolean,
-) {
+/** Whether the save kept and the one that comes, `?3`, are one commander's. A delayed room may still have the former
+ *  commander's file after a slot was reused. A legacy file with no seed is a different commander from a seeded file
+ *  with the same name. */
+const SAME = `json_extract(saves.body, '$.alias') IS json_extract(?3, '$.alias')
+  AND json_type(saves.body, '$.intro.seed') IS json_type(?3, '$.intro.seed')
+  AND json_extract(saves.body, '$.intro.seed') IS json_extract(?3, '$.intro.seed')`;
+
+/** Keeps `body` as the save of `account` for `game`, in place of the same commander's before it. Only a `first` one
+ *  may make the save: a room whose answer was lost sends its commander's next file as the first again. False when it
+ *  is refused (a game not named as one, a body past SAVE_MOST or not JSON), the account is gone, the save is another
+ *  commander's, or it was to be replaced and is gone: the player deleted that commander while a room played them. */
+export async function keepSave(database: Db, account: string, game: string, body: string, now: number, first: boolean) {
   if (!GAME.test(game) || new TextEncoder().encode(body).length > SAVE_MOST) return false;
   try {
     JSON.parse(body);
   } catch {
     return false;
   }
-  // A delayed room may still have the former commander's file after a slot was reused.
-  // A legacy file with no seed is a different commander from a seeded file with the same name.
-  if (first === false) {
-    const kept = await database
-      .prepare(
-        `UPDATE saves SET body = ?3, saved_at = ?4 WHERE account_id = ?1 AND game = ?2
-        AND json_extract(body, '$.alias') IS json_extract(?3, '$.alias')
-        AND json_type(body, '$.intro.seed') IS json_type(?3, '$.intro.seed')
-        AND json_extract(body, '$.intro.seed') IS json_extract(?3, '$.intro.seed')`,
-      )
-      .bind(account, game, body, now)
-      .run();
-    return kept.meta.changes > 0;
-  }
   const kept = await database
     .prepare(
-      `INSERT INTO saves (account_id, game, body, saved_at) SELECT id, ?2, ?3, ?4 FROM accounts WHERE id = ?1
-       ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body, saved_at = excluded.saved_at
-       WHERE ?5 = 0 OR saves.body = excluded.body`,
+      first
+        ? `INSERT INTO saves (account_id, game, body, saved_at) SELECT id, ?2, ?3, ?4 FROM accounts WHERE id = ?1
+           ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body, saved_at = excluded.saved_at WHERE ${SAME}`
+        : `UPDATE saves SET body = ?3, saved_at = ?4 WHERE account_id = ?1 AND game = ?2 AND ${SAME}`,
     )
-    .bind(account, game, body, now, Number(first === true))
+    .bind(account, game, body, now)
     .run();
   return kept.meta.changes > 0;
 }
