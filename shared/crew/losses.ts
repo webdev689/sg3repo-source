@@ -25,6 +25,10 @@ export interface Down extends Pick<CargoItem, 'id' | 'kind' | 'tier' | 'count'> 
   /** The fittings of a gun. */
   readonly parts?: readonly Fitting[];
 }
+/** What was lost of it, `of` as many as went down. */
+export interface Lost extends Down {
+  readonly of: number;
+}
 /** What became of it there: how many came back under its serial, and as how many of each material where it was broken
  *  down. */
 export interface Fate extends Down {
@@ -101,23 +105,24 @@ function collect(crew: Roster, owed: readonly Parcel[], fates: ReadonlyMap<strin
 
 /** Takes from the vessel what did not come back of all in `fates`: what it lost. Those in the packs are out of them by
  *  now, and `was` has everything as it was aboard before. As much of it as other missions flown at the same time had
- *  `already` lost cannot be lost again. */
+ *  `already` lost cannot be lost again. One that left as much of a stack as went down this time was flown before
+ *  it. */
 export function bearLosses(
   crew: Roster,
   fates: ReadonlyMap<string, Fate>,
   was: ReadonlyMap<string, CargoItem>,
-  already: readonly Down[],
-): Down[] {
-  const lost: Down[] = [];
+  already: readonly Lost[],
+): Lost[] {
+  const lost: Lost[] = [];
   const owed: Parcel[] = [];
   for (const { id, kind, tier, count, back, scraps, ...went } of fates.values()) {
     if (back >= count) continue;
     const now = was.get(id);
     const had = already.filter((one) => one.id === id);
     const parts = (went.parts ?? []).filter((part) => !had.some((one) => hasPart(one.parts ?? [], part)));
-    const gone = had.reduce((sum, one) => sum + one.count, 0);
+    const gone = had.reduce((sum, one) => sum + (one.of - one.count < count ? one.count : 0), 0);
     const short = Math.max(0, count - Math.max(back, gone));
-    if (short || parts.length) lost.push({ id, kind, tier, count: short, ...(parts.length && { parts }) });
+    if (short || parts.length) lost.push({ id, kind, tier, count: short, of: count, ...(parts.length && { parts }) });
     if (validStack(kind, tier, count)) {
       const rest = (now?.count ?? 0) - short;
       if (rest < 0) owed.push({ item: kind, tier, count: -rest });

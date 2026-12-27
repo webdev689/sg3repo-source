@@ -294,6 +294,26 @@ test('what is changed between two missions at once is lost with whichever had it
   }
 });
 
+test('what a stack lost on earlier missions pays for nothing of what it went down with since', () => {
+  const { lead } = kitted();
+  const survived = (id: string) => diagnose(sent(lead, { status: 'left' }), [], id, 0).outcome !== 'dead';
+  const missions = Array.from({ length: 50 }, (_none, index) => 'm' + index).filter(survived);
+  for (const kind of ['frag', 'medkit', 'repairTool'] as const) {
+    const { crew, launch, gear, settles } = aboard(1, (roster) => {
+      roster.itemSerial = 1;
+      roster.goods = [{ id: 'i1', kind, tier: 0, count: 9, where: roster.soldiers[0]!.id, x: 0, y: 0 }];
+    });
+    const { id } = crew().soldiers[0]!;
+    const first = launch(missions[0]);
+    settles(first.lands([first.packs[0]!.map((item) => (item.id === 'i1' ? { ...item, count: 4 } : item))]));
+    const second = launch(missions[1]);
+    gear({ id, cargo: { action: 'dismantle', item: 'i1', from: id } });
+    assert.equal(countCargo(crew(), 'material'), 4);
+    settles(second.lands(['left']));
+    assert.equal(countCargo(crew(), 'material'), 0, 'the four that were left behind, though five were used up before');
+  }
+});
+
 test('a report that does not say what went down settles by the serials alone', () => {
   const { launch, strip, settles, goods } = kitted();
   const { lands } = launch();

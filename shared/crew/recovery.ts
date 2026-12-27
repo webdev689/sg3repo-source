@@ -4,7 +4,7 @@ import type { Archetype } from '../armory.ts';
 import { type CargoSlot, isSupplyKind, salvage, validGrid } from '../cargo.ts';
 import { isPart, materials, slots, validStack } from './cargo.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
-import { bearLosses, type Down, fatesOf, hasPart, onePart, partsOn, stow } from './losses.ts';
+import { bearLosses, type Down, fatesOf, hasPart, type Lost, onePart, partsOn, stow } from './losses.ts';
 import { gunRecord } from './marketWeapon.ts';
 import { deployed as flown, storeGun, type Roster } from './recruitRoster.ts';
 import type { Sent, Sortie } from './sortie.ts';
@@ -34,7 +34,7 @@ export interface Recovered {
   /** The rarities of the guns broken down to make room. */
   readonly recycled: readonly number[];
   /** What did not come back, as much of each as was lost. */
-  readonly lost: readonly Down[];
+  readonly lost: readonly Lost[];
 }
 const serial = (id: unknown): id is string => label(id) && /^[gi][a-z0-9]+$/.test(id);
 const fromField = (id: string) => id.startsWith('field-');
