@@ -111,6 +111,16 @@ export function stow(m: Motion): [string, number] | null {
   return draw < 0 ? null : ['Raise', draw / 30];
 }
 
+// The native Raise and Lower offsets also surround grenade, beacon and
+// traversal poses. No frame from the old rifle is shown between them.
+const lower = [0, 3, 8, 16, 26, 38, 50, 60],
+  raise = [55, 48, 39, 26, 16, 8, 4, 1, -1, 0];
+/** How far under its place a gun is, `t` seconds into being put away or brought back up. */
+export function lowered(act: string, t: number): number {
+  const offset = act === 'Lower' ? lower : act === 'Raise' ? raise : [0];
+  return offset[Math.min(offset.length - 1, Math.max(0, Math.floor(t * 50)))]!;
+}
+
 export function windFrame(s: WeaponState) {
   if (s.steady || s.motion?.kind !== 'boost') return null;
   const index = jumpFrame(s.motion)!.index;

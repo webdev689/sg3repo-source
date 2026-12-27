@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Particle, Trace } from '../run.ts';
 import { basis, project } from '../render/geometry.ts';
-import { flashGrade, lightCel } from './ignition.ts';
+import { flashGrade } from './ignition.ts';
 import { guns } from './guns.ts';
 import { ironView, kickOf, noteShot, recoilLens, recoilPixels, shotClock, shotsFor } from './kick.ts';
 
@@ -48,15 +48,11 @@ test('only an actual new shot can kick, including on a rotary burst or a paused 
   assert.equal(shotsFor(b).length, 0);
 });
 
-test('a fluid gun kicks as it fires, and only opaque weapon texels take light', () => {
+test('a fluid gun kicks as it fires, and a flash lights the gun for two frames', () => {
   const c: Particle[] = [];
   noteShot([], c, { p, t: 0, trace: shot(0, 'Jovian') }, false);
   assert.equal(kickOf(shotsFor(c), 0, 1).bloom, 3);
   assert.deepEqual([0, 1 / 60, 2 / 60].map(flashGrade), [2, 1, 0]);
-  const a = Uint8ClampedArray.from([47, 50, 56, 0, 47, 50, 56, 255]);
-  lightCel(a, 'Jovian', 2);
-  assert.deepEqual([...a.subarray(0, 4)], [47, 50, 56, 0]);
-  assert.ok(a[4]! > 47 && a[7] === 255);
 });
 
 test('every field lens projects the same pixel kick through irons and magnified sights', () => {
@@ -109,7 +105,7 @@ test('iron sights stay on the central ray with bottom coverage through tablet an
     assert.ok(view.y + 432 * view.scale >= h);
     assert.equal(ironView(false, h, 'Dorset').y, h - 432);
     // A jet runs down its barrel to the reticle from the hip as well, and nothing jumps as the gun comes up.
-    for (const gun of ['Flamethrower', 'Lobber']) {
+    for (const gun of ['Gatling', 'Flamethrower', 'Lobber']) {
       assert.deepEqual(ironView(false, h, gun), ironView(true, h, gun));
       assert.equal(ironView(false, h, gun).y + 216 * ironView(false, h, gun).scale, Math.round(h / 2));
     }

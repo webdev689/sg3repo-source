@@ -1,11 +1,11 @@
 // What a link has brought to a mission and nobody has taken yet: the weapon or the pack it builds, its name over it,
 // and the ring that closes on the suit as a pack goes on.
 import { pieceOf } from '../../platform/ordnance.ts';
+import { isHeavy } from '../../rules/ordnance.ts';
 import { ordnanceArt, ordnanceIcon, packPicture } from '../arms/ordnanceArt.ts';
 import { heavySoldier } from '../crew/heavySoldier.ts';
 import { PIECE } from '../ordnance/clock.ts';
 import { rect, text, white } from './draw.ts';
-import { Arms } from './elsewhere.ts';
 import { edge, g, prefs, run } from './frame.ts';
 import { soil } from './level.ts';
 import { max, sin } from './shared.ts';
@@ -14,26 +14,18 @@ import { transmatFX } from './transmat.ts';
 
 /** How long the ring takes to close, and how long after the link opens its name shows. */
 const [RING, NAMED] = [0.55, 1.4];
-/** The pieces with pictures of their own, which a mission asks for before a link can bring one. */
-const OWN: readonly number[] = [PIECE.flamethrower, PIECE.lobber, PIECE.pack];
-const pictureOf = (id: string) =>
-  id === 'pack'
-    ? packPicture()
-    : id === 'flamethrower'
-      ? ordnanceIcon('Flamethrower')
-      : id === 'lobber'
-        ? ordnanceIcon('Lobber')
-        : Arms.pickupArt('Gatling');
+/** The pieces with pictures, which a mission asks for before a link can bring one. */
+const DRAWN: readonly number[] = [1, PIECE.flamethrower, PIECE.lobber, PIECE.pack];
 
 let [refills, worn] = [0, -Infinity];
 export function drawLanded(): void {
   const { t, p } = run;
-  if (run.brought?.some(({ slot }) => OWN.includes(slot))) ordnanceArt();
+  if (run.brought?.some(({ slot }) => DRAWN.includes(slot))) ordnanceArt();
   // Whoever takes one is seen with it.
   if (run.squad && run.landed?.length) heavySoldier();
   for (const { slot, x, z, born } of run.landed ?? []) {
-    const { id } = pieceOf(slot)!;
-    const brought = () => ({ name: id, art: pictureOf(id), ground: soil(x, z) });
+    const { id, name } = pieceOf(slot)!;
+    const brought = () => ({ name: id, art: isHeavy(name) ? ordnanceIcon(name) : packPicture(), ground: soil(x, z) });
     transmatFX(x, z, t - born, t, prefs.steady, brought);
   }
   const pack = run.heavy?.pack ?? 0;
