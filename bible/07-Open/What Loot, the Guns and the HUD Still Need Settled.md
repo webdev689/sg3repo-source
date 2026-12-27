@@ -29,6 +29,9 @@ owner's to change:
 | A blow with the Honorblade | The view leans. The crosshair stays in the middle of the screen, a little off the place aimed at |
 | A climb, looking down | The hands sink below the edge they hold, as the drawn arms end |
 | An enemy's strike | It comes from the other side of the sky, and no ship is drawn there |
+| The legs of a cooling tower | One sees between them about half the time. A round stops there all the same |
+| A pitched or curved roof in a town or a city | Shots and strikes go through it, down to the flat roof under it |
+| A broken home in a town | Its crystals stand on its roof, and none grow in the rooms one walks through |
 | A planet's calm air | A steady, soft hush from the ground under everything, loudest on a jungle planet. Whether that is static to the owner is not known ([[A Planet's Air Has No Static]]) |
 
 Two things that only fill the repository wait too: the first, shorter versions of the vessel's theme and the finale's

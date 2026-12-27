@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findsAt } from '../../../../shared/missionPay.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
-import { checkSources } from './testFinds.ts';
+import { checkSources } from './findsForTests.ts';
 import { buildings, solids } from './missionGround.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import type { Kits } from '../../rules/squad.ts';
@@ -25,7 +25,7 @@ const PLACES: readonly (readonly [at: string, level: number, sides: Sides])[] = 
   ['juniper/sower-fen', 0, { ours: 'Crimson', theirs: 'Dorset', attacks: true, garrison: null }],
   ['rusk/cinder-cone', 1, { ours: 'Jovian', theirs: 'Saturnian', attacks: false, garrison: 'ours' }],
   ['nacre/breakwater', 3, { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: 'theirs' }],
-  ['thorn/needle-field', 4, { ours: 'Saturnian', theirs: 'Jovian', attacks: false, garrison: null }],
+  ['thorn/needle-field', 4, { ours: 'Saturnian', theirs: 'Jovian', attacks: true, garrison: null }],
 ];
 const planned = ([at, level, sides]: (typeof PLACES)[number]) => {
   const { province, seed, shape } = landing(at)!;

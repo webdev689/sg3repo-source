@@ -274,7 +274,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     count = null;
   }
 
-  /** Everyone goes down: the ground is made, which holds the room for a second, and the mission opened on it. */
+  /** Everyone goes down: the ground is made, which can hold the room for seconds, and the mission opened on it. */
   function launch() {
     calm();
     const all = atPads(),

@@ -259,7 +259,7 @@ builder's colours.
 - At Vitria's Pale Shards, Eidolon's Faint Echo and Chime's Facet Ridge an outpost's mast or roof comes up to 0.4 m
   through a ruin's thin upper floor. It blocks nobody.
 - The posts change with the day, and a post can have only a narrow way to it: always at Moth's Last Echo, on most days
-  at Tern's Foxtail, on about half at Eidolon's Choir Loft and Moth's Dish Array, and now and then at a few others.
-  Over two days it was so in 12 of 328 fights.
+  at Tern's Foxtail, Eidolon's Choir Loft and Moth's Dish Array, on about two days in five at Flint's South Pack and
+  Rusk's Battery Hill, and now and then at others. Over 32 days it was so in 169 of 5248 fights.
 - Squadmates do not shoot at vehicles, and the map cannot be opened from a gun.
 - Army crews deploy the cannon Meerkat. Commanders can bring their own vehicle variants through [[Ordnance]].

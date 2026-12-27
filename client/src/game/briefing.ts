@@ -185,7 +185,7 @@ export class Briefing {
     this.shown = false;
     [this.asked, this.named, this.made, this.drop] = [false, named, undefined, undefined];
     try {
-      // It holds the thread for a second at most, behind the open screen.
+      // It holds the thread for a second or a few, behind the open screen.
       const made = before ?? survey(named),
         [map, chart] = mapOf(made);
       // Publish the ground, map and landing together. The Company can change the drop while the armies load.

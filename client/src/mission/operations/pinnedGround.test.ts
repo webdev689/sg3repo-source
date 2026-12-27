@@ -27,7 +27,9 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 // The AIR1 heights include the canopy, crystals and rock crowns, and end the land the rules are given.
 // Extraction adds walkable storeys and indexed search furniture. The local garrison adds positions to open and
 // hold orders, and destructible fieldworks and foundations between jobs. A house nobody can walk to holds nothing to
-// search.
+// search. What stands on a lot beside its rooms is solid too: a column, a stall, a parked car, a chimney, a crate.
+// Of two solids as large to the litre the one found first comes first, so that every browser has them in one order.
+// Ash House is here for its road, which crosses two flows of lava without a bridge.
 const pinned = readFileSync(new URL('./ground-marks.tsv', import.meta.url), 'utf8')
   .trim()
   .split('\n')

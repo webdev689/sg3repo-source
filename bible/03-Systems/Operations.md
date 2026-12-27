@@ -131,7 +131,9 @@ loose stones (`groundCover.ts`). They are only seen: nothing of them stops a ste
 ## A city
 
 `planCity(seed, scale)` returns the whole city as data (`cityPlan.ts`). The painters, the contacts, the roads, the map
-and the survey's cameras all read that one plan, so a wall that is drawn is a wall that stops a shot.
+and the survey's cameras all read that one plan, so a wall that is drawn is a wall that stops a shot. So does what
+stands on a lot beside its rooms: a column, a stall, a parked car, a hoarding, a chimney, a park's pool. The painter
+and the rules read the place of each from one list, `cityCover.ts` for a city and `townCover.ts` for a town.
 
 | | Smaller region | Larger region |
 | --- | --- | --- |
@@ -472,6 +474,12 @@ for them. A job at a nest has no name of its own.
 - **Water and lava** know how near the shore is: shallows, surf and wet banks; crust, glow and scorched rock.
 - **Cities** are drawn a block at a time, at three levels of detail by distance. At most two batches change level in a
   frame, and a batch keeps its level until the eye is a tenth past the line.
+- **Rooms** are drawn apart from the walls round them, in a city and in a town (`cityScene.ts`, `townScene.ts`). From
+  the street their stairs, inner walls and furniture show as plain shapes, so what stops a round can be seen. The
+  building at hand is dressed in a batch of its own, which is kept until the eye is well past (`nearRooms.ts`).
+- **A building's outside** keeps its own colours however near the eye is: the lining is for its rooms alone
+  (`outerWalls.ts`). `carving.ts` cuts only the doors and the windows out of what the painter laid, so nothing of a
+  building hangs in the air.
 - **Shadows** come from one 2,048 square map over 320 m round the eye, moved in whole texels. Other scenes do not pay
   for it.
 - **Weather** crosses the region as a front, by the mission's clock and the orders' seed. What the player hears of it,
@@ -482,6 +490,9 @@ for them. A job at a nest has no name of its own.
 - Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Searchable interiors use the surveyed floors, stairs and fittings. Other scenery can still be a sealed shell.
+- Some of what is drawn in a city or a town stops nothing: a pitched roof over the slab of a top floor, the market
+  hall's vault, balconies, fire stairs, what stands on a roof, benches, planters, growths of crystal and thin posts.
+  A round does stop at the ring of legs under a cooling tower, which one sees through about half the time.
 - Creatures and the armies keep to a bridge's deck and never go under it, so they cannot walk to a player on a dry bank
   beneath one. All 234 bridges of the landing places were crossed by a script, on foot, driving and with a creature
   after it. Nobody has said how they are in play.

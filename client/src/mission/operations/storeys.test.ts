@@ -5,12 +5,13 @@ import { breakable, bulk, lotOf, solids, standsAt, type Solid } from './breakabl
 import { drawLot } from './cityLandmarks.ts';
 import { planCity, type Building } from './cityPlan.ts';
 import { colony } from './colony.ts';
+import { whole } from './drawnForTests.ts';
 import { drawTown } from './hamlets.ts';
 import { planHold } from './holdPlan.ts';
 import { casing } from './roomFinish.ts';
 import { atDoor } from './searchPlaces.ts';
 import { bone, siteFrame, siteKit } from './siteKit.ts';
-import { cityFloors, floorSolids, townFloors, towerShape, type Floor } from './storeys.ts';
+import { cityFloors, townFloors, towerShape, type Floor } from './storeys.ts';
 import { capture } from './meshForTests.ts';
 import type { Lot, LotKind } from './townPlan.ts';
 
@@ -94,9 +95,8 @@ test('all remaining floors keep an uninterrupted staircase and a supported fixtu
     'tower',
   ]);
   for (const kind of homes) {
-    const l = lot(kind),
-      floors = townFloors(l, bulk(kind));
-    walk(kind, floorSolids(floors), floors);
+    const l = lot(kind);
+    walk(kind, whole(l), townFloors(l, bulk(kind)));
     const changed = lotOf(l);
     if (changed)
       walk(

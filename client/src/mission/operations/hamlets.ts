@@ -6,34 +6,29 @@ import { sides, colony, type Colony } from './colony.ts';
 import { sinking, sunk } from './comingDown.ts';
 import { tone, earth } from './ecology.ts';
 import { hash } from './facades.ts';
-import { lotDown, lotDownFar, tornHeight } from './homeRuins.ts';
-import { gable, homes } from './homes.ts';
+import { carving } from './carving.ts';
+import { lotDown, lotDownFar, razedKit, tornHeight } from './homeRuins.ts';
+import { gable, homes, lookOf, massed, roofed } from './homes.ts';
 import { lotRuin } from './ruin.ts';
-import { bone, coal, frame, insetKit, lamp, orange, rust, steel, trim, yellow } from './siteKit.ts';
+import { bone, coal, frame, insetKit, lamp, orange, rust, steel, trim, yellow, type Raw } from './siteKit.ts';
 import { offLane, size, type Lane, type Lot, type LotKind, type Town } from './townPlan.ts';
 import { shelter } from './interiors.ts';
 import { townFloors } from './storeys.ts';
-import type { XZ } from './land.ts';
-import { streetWalls, windowSkin } from './apertures.ts';
-import { drawFloors, upstairs } from './roomArt.ts';
+import { drawInside, type Inside } from './roomArt.ts';
 import { works } from './yardWork.ts';
 import type { Terrain } from './provinces.ts';
 
 const painters: Record<LotKind, (c: Colony, lot: Lot) => void> = { ...homes, ...works };
-function painted(c: Colony, lot: Lot, torn = false, inside = true, furnish = true) {
+/** A lot's outside. One with rooms has its doors and windows open, until it is down. */
+function painted(c: Colony, lot: Lot, stage: Stage = 0) {
   const size = bulk(lot.kind),
-    floors = townFloors(lot, size, torn);
-  const room = floors[0]?.room;
-  const top = floors.at(-1)?.slab[0]?.[5] ?? size[2];
-  painters[lot.kind](room ? upstairs(windowSkin(c, floors), room, top) : c, lot);
-  if (!furnish) return;
-  if (room && !inside) return streetWalls(c, floors);
-  if (room) drawFloors(c, floors, !lot.broken && !torn);
-  else if (!torn) {
-    for (const part of shelter(lot, size) ?? [])
-      if (part.storage)
-        colony(insetKit(c, 0, 0, 0, lot.seed, part[4]), c.terrain).store(part[0], part[1], part.storage);
-  }
+    floors = stage === 2 ? [] : townFloors(lot, size, stage === 1),
+    shell = floors.length ? carving(c, floors, true) : undefined;
+  painters[lot.kind](shell?.kit ?? c, lot);
+  shell?.close(!lot.broken && !stage);
+  if (shell || stage) return;
+  for (const part of shelter(lot, size) ?? [])
+    if (part.storage) colony(insetKit(c, 0, 0, 0, lot.seed, part[4]), c.terrain).store(part[0], part[1], part.storage);
 }
 
 /** What a traffic of boots and wheels leaves in each climate. */
@@ -56,11 +51,26 @@ const pitched: Partial<Record<LotKind, number>> = {
 };
 
 /** A lot from far off: one box and a roof in the colours the near one would show. */
-function mass(c: Colony, { kind, broken, seed }: Lot) {
+function mass(c: Colony, lot: Lot) {
+  const { kind, broken, seed } = lot,
+    look = lookOf(c, lot);
+  if (look) {
+    massed(c, kind, look, look.top);
+    return roofed(c, kind, look);
+  }
+  if (kind === 'tower') {
+    c.box(0, 4.85, 0, 7.6, 9.7, 7.6, c.paint);
+    for (const s of sides) for (const t of sides) c.bar([s * 4, 0, t * 4], [s * 3.9, 10, t * 3.9], 0.24, frame, 3);
+    return c.skin(0, 0, 9.7, 16.4, 3.9, 3.4, c.paint, c.wallTint, 7);
+  }
+  if (kind === 'stack' || kind === 'truck') {
+    // From here the wheels are one block, which the painter of vehicles leaves out.
+    if (kind === 'truck') c.box(0, 0.24, 0, 4.4, 0.48, 1.9, coal);
+    return works[kind](c, lot, 2);
+  }
   const [w, d, h] = size[kind],
     ridge = pitched[kind] ?? 0,
-    wall = kind === 'hall' ? 6.4 : kind === 'tent' || kind === 'glasshouse' ? h - ridge : h;
-  const own = [c.paint, 0x5b5f52, steel, c.paint][seed & 3]!;
+    own = [c.paint, 0x5b5f52, steel, c.paint][seed & 3]!;
   const body: Partial<Record<LotKind, number>> = {
     garden: 0x58643e,
     solar: 0x1c3a58,
@@ -69,14 +79,12 @@ function mass(c: Colony, { kind, broken, seed }: Lot) {
   };
   const col = body[kind] ?? tone(c.wallTint, 0x3a3634, broken ? 0.5 : 0.12);
   const [bw, bd] = [w * 0.86, d * 0.84];
-  if (kind === 'solar') return c.box(0, 1.5, 0, w, 0.12, 4, col, 0, 0.5);
-  if (kind === 'tower') {
-    c.box(0, 4.85, 0, 7.6, 9.7, 7.6, col);
-    for (const s of sides) for (const t of sides) c.bar([s * 3, 0, t * 3], [s * 2, 10, t * 2], 0.24, frame, 3);
-    return c.skin(0, 0, 10, 16.4, 3.9, 3.4, c.paint, c.wallTint, 7);
+  if (kind === 'solar') {
+    c.box(0, 0.74, 0, 10, 1.48, 0.1, steel);
+    return c.box(0, 1.5, 0, w, 0.12, 4, col, 0, 0.5);
   }
-  c.box(0, wall / 2, 0, bw, wall, bd, col);
-  if (ridge) gable(c, [bw, bd], wall, ridge, c.terrain === 'frost' ? 0xcedde2 : (body[kind] ?? own), col, 0.6, -1);
+  c.box(0, (h - ridge) / 2, 0, bw, h - ridge, bd, col);
+  if (ridge) gable(c, [bw, bd], h - ridge, ridge, c.terrain === 'frost' ? 0xcedde2 : col, col, 0.6, -1);
   else if (h > 2) c.box(0, h, 0, bw + 0.6, 0.3, bd + 0.6, own);
 }
 
@@ -200,25 +208,36 @@ function middle(c: Colony, town: Town, ruined: boolean) {
 export type LotStage = (lot: number) => Stage;
 const standing: LotStage = () => 0;
 
+/** A lot's own frame in the town's, with what is over its broken walls cut away where it is torn. */
+const frameOf = (c: Colony, lot: Lot, stage: Stage, through?: (raw: Raw) => Raw) =>
+  stage
+    ? razedKit(c, lot, stage, through)
+    : colony(insetKit(c, lot.x, lot.z, lot.spin, lot.seed, 0, through), c.terrain);
+/** What stands in a lot's rooms. */
+const furnished = (own: Colony, lot: Lot, stage: Stage, inside: Inside) =>
+  drawInside(own, townFloors(lot, bulk(lot.kind), stage === 1), !lot.broken && !stage, inside);
+
 /** A lot on its way down, `age` seconds after it gave way, over what it leaves. `was` is how far down it was before. */
-export function lotFalling(c: Colony, lot: Lot, now: Stage, was: Stage, age: number): void {
+export function lotFalling(c: Colony, lot: Lot, now: Stage, was: Stage, age: number, inside: Inside): void {
   const box = bulk(lot.kind),
     torn = tornHeight(lot),
     floor = now === 1 ? torn : 0,
     drop = sunk(age, (was ? torn : box[2] + (pitched[lot.kind] ?? 0)) - floor);
   if (drop === null) return;
   const through = sinking(drop, lotRuin(lot.seed, box).lean * Math.min(0.2, age * 0.16), floor);
-  if (was) return lotDown(c, lot, was, painted, through);
-  painted(colony(insetKit(c, lot.x, lot.z, lot.spin, lot.seed, 0, through), c.terrain), lot);
+  if (was) lotDown(c, lot, was, painted, through);
+  else painted(frameOf(c, lot, was, through), lot);
+  furnished(frameOf(c, lot, was, through), lot, was, inside);
 }
 
+/** A town's lanes and the outside of its lots, and as much of their rooms as `inside` says. */
 export function drawTown(
   c: Colony,
   town: Town,
   ruined: boolean,
   far: boolean,
   down: LotStage = standing,
-  eye?: XZ,
+  inside: Inside = 'dressed',
 ): void {
   const seed = town.lots.length * 71 + c.seed;
   town.lanes.forEach((lane, i) => lay(c, lane, seed + i * 7, 0.046 - i * 0.008));
@@ -226,23 +245,26 @@ export function drawTown(
     const stage = down(i),
       wreck = stage > 0 && all.kind === 'truck',
       lot = wreck ? { ...all, broken: true } : all;
-    const own = colony(insetKit(c, lot.x, lot.z, lot.spin, lot.seed), c.terrain);
     if (far) {
+      const own = frameOf(c, lot, 0);
       if (stage && !wreck) lotDownFar(own, lot, stage);
       else mass(own, lot);
-      continue;
-    }
-    // The cache snaps the camera to 12 m squares. A corner can be 8.49 m from
-    // its centre. Give every lot that allowance and 2.5 m beyond its outer corners.
-    const [x, , z] = own.p(0, 0, 0);
-    const [w, d] = bulk(lot.kind);
-    const inside = !eye || Math.hypot(eye.x - x, eye.z - z) < Math.hypot(w, d) / 2 + 11;
-    if (stage && !wreck)
-      lotDown(c, lot, stage, (kit, lot, torn, _inside, furnish) => painted(kit, lot, torn, inside, furnish));
-    else painted(own, lot, false, inside);
+    } else if (stage && !wreck) lotDown(c, lot, stage, painted);
+    else painted(frameOf(c, lot, 0), lot);
   }
   middle(c, town, ruined);
-  if (!far) wires(c, town, ruined);
+  if (far) return;
+  wires(c, town, ruined);
+  townRooms(c, town, down, () => inside);
+}
+
+/** The rooms of a town's lots by themselves, as much of each as `inside` says. */
+export function townRooms(c: Colony, { lots }: Town, down: LotStage, inside: (lot: number) => Inside): void {
+  for (const [i, lot] of lots.entries()) {
+    const stage = down(i),
+      shown = inside(i);
+    if (shown !== 'none' && stage < 2) furnished(frameOf(c, lot, stage), lot, stage, shown);
+  }
 }
 
 /** The company town at a landmark. A ruined one has grown a heart of crystal and been closed off at the road. */
@@ -253,9 +275,9 @@ export function township(
   radius: number,
   far: boolean,
   down?: LotStage,
-  eye?: XZ,
+  inside?: Inside,
 ): void {
-  drawTown(c, town, ruined, far, down, eye);
+  drawTown(c, town, ruined, far, down, inside);
   const { square } = town;
   if (ruined && square) {
     c.breach(square.x, square.z - 4, 23, 15);

@@ -55,6 +55,9 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   anew each frame, broken cover slowed a mission more the longer it was fought over. A stain on uneven ground is up to
   324 small tiles, so it is kept too once it stops spreading (`settledStains.ts`), and laid again only when it dries or
   a pit is dug under it.
+- **A step makes no street again.** A city's block and a town are kept too, apart from the rooms in them. The rooms of
+  the buildings round the eye are dressed one building at a time, in a few milliseconds each, and stay so until the eye
+  is well past (`operations/nearRooms.ts`).
 - **A mission's land is made ahead of the eye.** Its roads are painted while its map is read, one surface at a time
   (`roadWear.ts`), and the squares of ground behind the commander are made one a frame, nearest first
   (`operations/scene.ts`), so neither the landing nor the first look round waits for them all at once.

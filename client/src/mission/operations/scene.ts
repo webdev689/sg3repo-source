@@ -11,7 +11,7 @@ import { groundCover } from './groundCover.ts';
 import { dressDeployment, isDeployment } from './deployments.ts';
 import type { FieldWear } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
-import { drawFalls, drawLandmark, drawYardAt } from './settlements.ts';
+import { drawLandmark, drawYardAt } from './settlements.ts';
 import { gridLink, plotDetail, snowShed } from './districts.ts';
 import { gridOf, step, type XZ } from './land.ts';
 import type { SortieGround } from './sortieGround.ts';
@@ -21,6 +21,7 @@ import { clearances, type Orders } from './clearance.ts';
 import { paving, trailMarkers, verges } from './lanes.ts';
 import type { Region } from './regions.ts';
 import { drawSite } from './sites.ts';
+import { townScene } from './townScene.ts';
 
 export function operationScene(
   op: Region,
@@ -102,8 +103,7 @@ export function operationScene(
       });
     g.cache(key, draw, ground + (distant ? '-far' : '-near') + dug, usage);
   };
-  /** How far down each lot of a town or yard is. */
-  const down = (name: string) => (lot: number) => damage?.stage(`${name}-lot-${lot}`) ?? 0;
+  const towns = townScene(op, revision, damage);
   return function draw(
     g: FieldG,
     cam: Camera,
@@ -134,12 +134,6 @@ export function operationScene(
     const far = air.visibility * 1.07;
     const viewport = g.viewport?.() ?? [768, 432];
     const planes = modelPlanes(cam, basis(cam), ...zoom(...viewport)).slice(0, 5);
-    // A fixed 12 m square reuses the town's cached mesh through a walk. Each lot's detail radius
-    // includes the farthest corner of its footprint and the offset from snapping the camera.
-    const townView = ({ x, z, radius }: { x: number; z: number; radius: number }) =>
-      Math.hypot(cam.x - x, cam.z - z) < radius + 32
-        ? { x: Math.round(cam.x / 12) * 12, z: Math.round(cam.z / 12) * 12 }
-        : { x: Infinity, z: Infinity };
     const remote = (key: string, h: XZ, radius: number, near = 240, away = 270) => {
       const far = Math.hypot(h.x - cam.x, h.z - cam.z) - radius > (plain.has(key) ? near : away);
       if (far) plain.add(key);
@@ -189,38 +183,41 @@ export function operationScene(
       },
       revision,
     );
+    towns.look(cam);
     op.landmarks.forEach((h, i) => {
       if (h.city) return city?.(g, cam, mission, visible, steady ? undefined : fieldTime);
       const usage = visible(h.x, h.z, h.radius + 132, h.y, 142);
       if (!usage) return;
       if (h.kind === 'convoy') drawEscorts(g, cam, h, escorts);
       const far = remote('landmark' + i, h, h.radius),
-        eye = h.kind === 'village' || h.kind === 'overrun' ? townView(h) : undefined;
+        key = 'ops-landmark' + i;
       g.cache(
-        'ops-landmark' + i,
+        key,
         () => {
-          drawLandmark(g, h, op.province.terrain, far, down(h.kind), eye);
+          drawLandmark(g, h, op.province.terrain, far, towns.down(h.kind), 'none');
           plotDetail(g, op, h);
         },
-        revision + (far ? '-far' : eye ? '-' + eye.x + '/' + eye.z : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
+        revision + (far ? '-far' : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
         usage,
       );
-      if (damage && !steady && usage !== 'light')
-        drawFalls(g, h, h.kind + '-lot-', op.province.terrain, damage, fieldTime);
+      if (h.kind !== 'village' && h.kind !== 'overrun') return;
+      if (!far) towns.furnish(g, key, h, h.kind, usage);
+      if (!steady && usage !== 'light') towns.fall(g, h, h.kind, fieldTime);
     });
     op.outskirts.forEach((h, i) => {
       const usage = visible(h.x, h.z, h.radius + 6, h.y, 12);
       if (!usage) return;
       const far = remote('yard' + i, h, h.radius),
-        eye = townView(h);
+        name = 'yard' + i,
+        key = 'ops-' + name;
       g.cache(
-        'ops-yard' + i,
-        () => drawYardAt(g, h, op.province.terrain, far, down('yard' + i), eye),
-        revision + (far ? '-far' : '-' + eye.x + '/' + eye.z) + (damage?.marks(`yard${i}-lot-`) ?? ''),
+        key,
+        () => drawYardAt(g, h, op.province.terrain, far, towns.down(name), 'none'),
+        revision + (far ? '-far' : '') + (damage?.marks(name + '-lot-') ?? ''),
         usage,
       );
-      if (damage && !steady && usage !== 'light')
-        drawFalls(g, h, `yard${i}-lot-`, op.province.terrain, damage, fieldTime);
+      if (!far) towns.furnish(g, key, h, name, usage);
+      if (!steady && usage !== 'light') towns.fall(g, h, name, fieldTime);
     });
     op.sites.forEach((s, i) => {
       const usage = visible(s.x, s.z, 52, s.y, 85);

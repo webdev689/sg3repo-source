@@ -1,10 +1,11 @@
 // What stands in a city or a town when whole, once torn open, and as a ruin: the solids the rules are given and the
 // shape the painters follow. A building never goes altogether, and most of what a ruin gives up is a way past it.
-import { storey, type Building } from './cityPlan.ts';
+import { cover, stacks } from './cityCover.ts';
+import { carSize, storey, type Building } from './cityPlan.ts';
 import { dispatch, shelter, type Fixture } from './interiors.ts';
 import { cityFloors, dispatchFloors, floorSolids, lostFloors, shedHeight, townFloors } from './storeys.ts';
-import { stacks } from './cityYards.ts';
 import { cityRuin, heap, lotRuin, type Heap } from './ruin.ts';
+import { beside, vehicleOn } from './townCover.ts';
 import { size, type Lot, type LotKind } from './townPlan.ts';
 
 /** `[x, z, width, depth, base, top]` in the building's own frame. */
@@ -38,54 +39,20 @@ export function interiorPart(of: string, part: Solid, ground = 0): InteriorPart 
   return bits;
 }
 
+/** All of a building that stops a body or a round: its rooms first, then what stands about its lot. */
 export function solids(b: Building): Solid[] {
-  const { w, d, form } = b,
-    h = b.floors * storey;
-  if (form === 'crater') return [[0, 0, 15, 15, 0, 30]];
-  if (b.damage === 3) return [[0, 0, w * 0.94, d * 0.94, 0, 5]];
-  const rooms = () => floorSolids(cityFloors(b));
-  switch (form) {
-    case 'plant': {
-      const r = Math.min(15.5, w * 0.22, d * 0.22);
-      return [
-        ...rooms(),
-        [-(w / 2 - r - 1.5), -d / 2 + r + 1.5, r * 1.75, r * 1.75, 0, 47],
-        [w / 2 - r - 1.5, -d / 2 + r + 1.5, r * 1.75, r * 1.75, 0, 47],
-      ];
+  if (b.form === 'crater') return [[0, 0, 15, 15, 0, 30]];
+  if (b.damage === 3) return [[0, 0, b.w * 0.94, b.d * 0.94, 0, 5]];
+  const floors = cityFloors(b),
+    parts = floors.length ? floorSolids(floors) : [];
+  if (b.form === 'yard') for (const { x, z, n } of stacks(b)) if (n) parts.push([x, z, 12.1, 2.44, 0, n * 2.6]);
+  const office = dispatch(b);
+  if (office)
+    for (const part of floorSolids(dispatchFloors(office.room))) {
+      part[0] += office.x;
+      parts.push(part);
     }
-    case 'hall':
-      return [
-        ...rooms(),
-        ...[-1, 1].flatMap((s): Solid[] =>
-          [-1, 1].map((e): Solid => [s * (w / 2 - 6), e * (d / 2 - 6) * 0.6, 0.8, (d / 2 - 6) * 0.7, 0, 5.6]),
-        ),
-      ];
-    case 'yard': {
-      const office = dispatch(b);
-      const yard = stacks(b)
-        .filter((s) => s.n > 0)
-        .map((s): Solid => [s.x, s.z, 12.1, 2.44, 0, s.n * 2.6]);
-      if (office)
-        for (const part of floorSolids(dispatchFloors(office.room))) {
-          part[0] += office.x;
-          yard.push(part);
-        }
-      return yard;
-    }
-    case 'park':
-      return [[0, 0, 4.6, 1.8, 0, 8]];
-    case 'crane':
-      return [...rooms(), [w / 2 - 2.82, d / 2 - 2.82, 2.8, 2.8, 0, h + 7]];
-    case 'parking':
-      return [...rooms(), [w / 2 - 2.2, d / 2 - 2.2, 4, 4, 0, 15.4]];
-    case 'shed':
-    case 'tower':
-    case 'spire':
-    case 'office':
-    case 'slab':
-    case 'row':
-      return rooms();
-  }
+  return [...parts, ...cover(b)];
 }
 
 /** How far down a building is: 0 whole, 1 torn open, 2 fallen. */
@@ -187,19 +154,33 @@ const build: Partial<Record<LotKind, 'home' | 'hut' | 'frame'>> = {
   tent: 'frame',
   canopy: 'frame',
 };
+/** What fills more of its plot than a home does. */
+const wide: Partial<Record<LotKind, readonly [number, number]>> = {
+  glasshouse: [7.4, 18.2],
+  solar: [12.7, 3.5],
+  tent: [5.6, 7.6],
+};
 /** The box a lot fills, in its own frame: its width, its depth and its height. */
 export const bulk = (kind: LotKind): readonly [number, number, number] => {
   const [w, d, tall] = size[kind];
-  return [w * 0.86, d * 0.8, tall];
+  return [...(wide[kind] ?? ([w * 0.86, d * 0.8] as const)), tall];
 };
+/** What is solid of a town's lot that nothing brings down. */
+export function firm(lot: Lot): Solid[] {
+  const [w, d, tall] = bulk(lot.kind),
+    floors = townFloors(lot, [w, d, tall]),
+    parts = [...(floors.length ? floorSolids(floors) : []), ...beside(lot)];
+  return parts.length ? parts : [[0, 0, w, d, 0, tall]];
+}
 /** What a town's lot is made of, or null for one that nothing brings down. */
 export function lotOf(lot: Lot): Breakable | null {
   const { kind, broken, seed } = lot;
-  const [w, d, tall] = bulk(kind);
-  if (kind === 'truck') return carOf(broken, [w, tall, d]);
+  if (kind === 'truck') return carOf(broken, carSize[vehicleOn(lot)]);
   const own = build[kind];
   if (!own) return null;
-  const whole: Solid = [0, 0, w, d, 0, tall];
+  const [w, d, tall] = bulk(kind),
+    whole: Solid = [0, 0, w, d, 0, tall],
+    more = beside(lot).map((part): Piece => [part, WHOLE]);
   const make = makes[own];
   if (own === 'frame')
     return {
@@ -207,6 +188,7 @@ export function lotOf(lot: Lot): Breakable | null {
       pieces: [
         ...(shelter(lot, [w, d, tall]) ?? [whole]).map((part): Piece => [part, WHOLE]),
         [heaped(heap([w, d, tall])), TORN | FALLEN],
+        ...more,
       ],
     };
   const rooms = townFloors(lot, [w, d, tall]);
@@ -216,6 +198,6 @@ export function lotOf(lot: Lot): Breakable | null {
   const { stump, bank } = lotRuin(seed, [w, d, tall]);
   return {
     make: broken ? { ...make, strength: make.strength / 2 } : make,
-    pieces: [...standing, [heaped(stump), FALLEN], [heaped(bank), FALLEN]],
+    pieces: [...standing, [heaped(stump), FALLEN], [heaped(bank), FALLEN], ...more],
   };
 }

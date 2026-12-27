@@ -2,12 +2,18 @@ import type { Colony } from './colony.ts';
 import { bay } from './buildings.ts';
 import { coal, frame, trim, yellow, rust, steel } from './siteKit.ts';
 
-/** A shed's roll-up door in the shed's own frame, `z` its front wall. It withdraws with its impact marks. */
-export function drawShutter(c: Colony, z: number, hp: number) {
+/** A shed's roll-up door in the shed's own frame, `z` its front wall. It withdraws with its impact marks. From `afar`
+ *  its slats are one sheet with the band across it. */
+export function drawShutter(c: Colony, z: number, hp: number, afar = false) {
   if (!hp) return;
   const { box, bar, accent } = c;
   const { width: w, base, height: h } = bay,
     x = 0;
+  if (afar) {
+    box(x, base + h / 2, z, w - 0.04, h - 0.03, 0.34, steel);
+    box(x, base + 1.025, z, w - 0.12, 0.644, 0.367, accent);
+    return;
+  }
   box(x, base + h / 2, z, w - 0.04, h - 0.03, 0.29, frame);
   for (let i = 0; i < 9; i++) {
     const y = base + 0.18 + i * 0.338;
