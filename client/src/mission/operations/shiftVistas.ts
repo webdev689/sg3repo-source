@@ -158,13 +158,13 @@ export function windowBay(k: Kit, plan: ExpeditionPlan, r: Room, half: number) {
       bar([u, low, -2.6], [u - s * 0.57, 4.84, -1.63], 0.23, dark, 5);
       for (let j = 0; j < 4; j++) {
         const y = 1.44 + 0.23 * j;
-        block(u, y, -1.68, 2.72, 0.16, 0.46, variant === 1 && j === 3 ? '#cbdfef' : iron, 0, 0, s * 0.13);
+        block(u, y, -1.68, 2.72, 0.16, 0.46, variant === 1 && j === 3 ? '#cbdfef' : iron, 0, s * 0.13);
       }
     }
   } else {
     for (let i = 0; i < 11; i++) {
       const u = (draw() - 0.5) * (width - 1);
-      block(u, 1.48 + draw() * 3.62, -1 - draw() * 2, 0.27, 0.11, 0.41, steel, draw(), draw(), draw());
+      block(u, 1.48 + draw() * 3.62, -1 - draw() * 2, 0.27, 0.11, 0.41, steel, draw(), draw());
     }
   }
 }
