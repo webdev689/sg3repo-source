@@ -133,6 +133,11 @@ export type BossForm = 'bulwark' | 'ravager' | 'amalgation' | 'tyrant';
 export interface MissionEnemy extends SoldierState {
   /** Missing on the original Bulwark and older captures. */
   readonly form?: BossForm;
+  /** World-facing expedition rig. Zero is +Z. Travel is local to the facing. */
+  readonly bearing?: number;
+  readonly travel?: number;
+  /** Walking distance in metres normalized to a forward step. */
+  readonly stride?: number;
   readonly bladeCut?: BladeCut;
   readonly flicker?: FlickerState;
   readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier' | 'nest';

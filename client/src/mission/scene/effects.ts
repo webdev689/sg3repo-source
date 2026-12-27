@@ -6,6 +6,7 @@ import { FINISH } from '../render/geometry.ts';
 import type { Point } from '../render/g.ts';
 import { discharges } from './weaponFire.ts';
 import type { Host, Shock, Volley } from '../run.ts';
+import { localNode, worldNode } from '../hostiles/guardianNodes.ts';
 import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
 import { creature } from './creature.ts';
 import { gold, ice, red } from './draw.ts';
@@ -271,7 +272,7 @@ export function transmatPad(t: number, pad: Pad) {
 export function warnVolley(e: Host, v: Volley, t: number) {
   const level = clamp((t - v.start) / (v.finish - v.start)),
     color = lockColour(v.phase, level);
-  castTalons(e, v, t);
+  if (e.bearing === undefined) castTalons(e, v, t);
   warningFloor(v, level);
   // Draw heat on the sockets a round can actually hit. Lighting the
   // covered core made it read as a target before either shoulder broke.
@@ -280,7 +281,7 @@ export function warnVolley(e: Host, v: Volley, t: number) {
   const heat = exposed ? 1 : e.mask ? 0.73 : 0.56;
   for (let i = exposed ? 2 : 0; i < (exposed ? 3 : 2); i++) {
     if (e.mask & (1 << i)) continue;
-    const at = bulwarkPoint(e, organs[i]!, g.cam.yaw);
+    const at = bulwarkPoint(e, organs[i]!, g.cam.yaw, i);
     g.glow(
       at.x - 0.12 * sin(g.cam.yaw),
       at.y,
@@ -292,13 +293,17 @@ export function warnVolley(e: Host, v: Volley, t: number) {
     g.light(at.x, at.y, at.z, red, heat * (level * 0.51 + 0.11), 5.7);
   }
 }
-// Sample the same atlas frame used by paintWorld. Local X is along the
-// camera's right vector. Local Y starts at the padded base of the billboard.
+// Use the same cel and facing as the body for every observer.
 function bulwarkSites(e: Host, t: number) {
   const [action, age] = bulwarkPose(e, t);
   return Hostiles.pointsAt(action, age, e.mask);
 }
-function bulwarkPoint(e: Host, [u, v]: Point, yaw: number) {
+function bulwarkPoint(e: Host, site: Point, yaw: number, part: number) {
+  if (e.bearing !== undefined) {
+    const [x, y, z] = worldNode(localNode(site, part), [e.x, bulwarkBase(e), e.z], e.bearing, enemySize.bulwark / 172);
+    return { x, y, z };
+  }
+  const [u, v] = site;
   const h = enemySize.bulwark,
     offset = (u - 0.5) * h * Hostiles.aspect.bulwark;
   const base = bulwarkBase(e);

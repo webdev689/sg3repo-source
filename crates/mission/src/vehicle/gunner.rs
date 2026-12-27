@@ -295,6 +295,14 @@ impl Run {
             best = (at, Met::Hull(id));
         }
         for (index, foe) in self.host.iter().enumerate().filter(|(_, foe)| targetable(foe)) {
+            if let Some(gait) = foe.gait {
+                if let Some(hit) = self.guard_line(foe, gait, from, way, 1.35)
+                    && hit.dist < best.0
+                {
+                    best = (hit.dist, Met::Soldier(index));
+                }
+                continue;
+            }
             // Where the round is as it goes past him.
             let flat = max(1e-6, way[0] * way[0] + way[2] * way[2]);
             let past = ((foe.x - from[0]) * way[0] + (foe.z - from[2]) * way[2]) / flat;

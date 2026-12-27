@@ -3,8 +3,8 @@
 //! the player's, and their ammunition never runs out.
 
 use super::{Mate, Squad, apart};
+use crate::foes::bulwark_sites;
 use crate::foes::siege::Quarry;
-use crate::foes::{bulwark_point, bulwark_sites};
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{Action, Enemy, Status, Trace};
 use crate::run::Run;
@@ -99,8 +99,8 @@ impl Mate {
 }
 
 impl Squad {
-    /// A guardian is a billboard turned to the shooter. Aim at its moving shoulder as it will
-    /// appear after turning, then check that exact ray. If a bulkhead or a friendly body
+    /// A recorder guardian has one world position per organ for the whole squad.
+    /// Only the vault and nest sprites turn towards the gun. If a bulkhead or a friendly body
     /// screens the preferred side, the other exposed side can still present a shot.
     pub(super) fn mark(&self, run: &Run, at: usize, foe: &Enemy) -> Option<([f64; 3], Option<usize>)> {
         if foe.kind != Kind::Bulwark {
@@ -117,13 +117,23 @@ impl Squad {
                 continue;
             }
             let site = sites[part];
-            let offset = (site[0] - 0.5) * foe.size() * BULWARK_ASPECT;
-            if dist <= offset.abs() {
-                continue;
-            }
-            let yaw = libm::atan2(dx, -dz) + libm::asin(offset / dist);
-            let point = bulwark_point(foe, site, yaw);
-            if self.clear(run, at, point) && land.sees(&run.damage, eye, point) {
+            let yaw = if foe.gait.is_some() {
+                0.
+            } else {
+                let offset = (site[0] - 0.5) * foe.size() * BULWARK_ASPECT;
+                if dist <= offset.abs() {
+                    continue;
+                }
+                libm::atan2(dx, -dz) + libm::asin(offset / dist)
+            };
+            let point = run.organ(foe, part, site, yaw);
+            let visible = if foe.gait.is_some() {
+                let ray = core::array::from_fn(|i| point[i] - eye[i]);
+                run.socket_on(foe, eye, ray, 1.).is_some_and(|hit| !hit.shield && hit.part == Some(part))
+            } else {
+                land.sees(&run.damage, eye, point)
+            };
+            if visible && self.clear(run, at, point) {
                 return Some((point, Some(part)));
             }
         }

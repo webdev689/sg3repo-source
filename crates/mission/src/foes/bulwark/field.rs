@@ -2,7 +2,7 @@
 //! Roads, walls and the ground around the nest replace its fixed deck and arena boundaries.
 
 use super::{PULSE, RUSH};
-use crate::foes::{area_dist, bulwark_point, bulwark_sites};
+use crate::foes::{area_dist, bulwark_sites};
 use crate::maths::{clamp, ease, hypot, max, mix, unit};
 use crate::parts::{Enemy, HitKind, Shock, Spot, Stain, Status, Volley};
 use crate::run::Run;
@@ -65,7 +65,7 @@ impl Run {
         })
     }
 
-    fn guard_mark(&self, foe: &Enemy) -> Option<[f64; 2]> {
+    pub(crate) fn guard_mark(&self, foe: &Enemy) -> Option<[f64; 2]> {
         let quiet = self.front.as_deref().is_some_and(|front| front.quiet_near(self, [foe.x, foe.z]));
         let mut best = None;
         let mut score = f64::INFINITY;
@@ -150,9 +150,13 @@ impl Run {
         if let Some(goal) = mark.or(nest) {
             let dist = max(0.01, distance(foe, goal));
             let (vx, vz) = ((goal[0] - foe.x) / dist, (goal[1] - foe.z) / dist);
+            let aligned = foe.gait.as_mut().is_none_or(|gait| gait.turn(vx, vz, dt));
             if mark.is_some() && dist <= REACH {
                 foe.cool -= dt;
-                if foe.cool <= LOCK {
+                if foe.cool <= LOCK && !aligned {
+                    // Finish turning before drawing the lines. Never shorten a warning to catch up.
+                    foe.cool = LOCK;
+                } else if foe.cool <= LOCK {
                     self.lock_guardian(foe, dist, [vx, vz], goal);
                     return;
                 }
@@ -164,7 +168,11 @@ impl Run {
                 let side = if foe.round.is_multiple_of(2) { 1. } else { -1. };
                 let step = if drive < 0. { -0.6 } else { 0.6 };
                 for (forward, across) in [(drive, swing), (step, 0.8 * side), (step, -0.8 * side)] {
-                    if self.plant(foe, [pace * (forward * vx - across * vz), pace * (forward * vz + across * vx)]) {
+                    let step = [pace * (forward * vx - across * vz), pace * (forward * vz + across * vx)];
+                    if self.plant(foe, step) {
+                        if let Some(gait) = foe.gait.as_mut() {
+                            gait.walk(step);
+                        }
                         status = Status::Walk;
                         break;
                     }
@@ -205,8 +213,12 @@ impl Run {
         self.alarm = 0.;
         self.sound_at("bwSlam", foe.x, foe.z);
         self.shake = max(self.shake, 0.25 * unit(1. - self.near(foe.x, foe.z) / NOTICE));
-        let yaw = self.player.yaw;
-        let hits = [-1.7, 1.7].map(|side| [foe.x + side * libm::cos(yaw), foe.z + side * libm::sin(yaw)]);
+        let yaw = foe.gait.map_or(self.player.yaw, |gait| -gait.bearing);
+        let hits = if let Some(gait) = foe.gait {
+            crate::poses::hooks_at("attack", CONTACT, foe.mask).map(|[x, _]| gait.place(foe, x - 104., 42.))
+        } else {
+            [-1.7, 1.7].map(|side| [foe.x + side * libm::cos(yaw), foe.z + side * libm::sin(yaw)])
+        };
         self.shock = Some(Shock {
             volley: volley.clone(),
             born: self.t,
@@ -272,20 +284,25 @@ impl Run {
     pub(crate) fn guard_round(&mut self, index: usize, at: [f64; 3], ray: [f64; 3], harm: f64) {
         let foe = &self.host[index];
         let yaw = libm::atan2(ray[0], -ray[2]);
-        let mut struck = None;
-        for (part, site) in bulwark_sites(foe, self.t).into_iter().enumerate() {
-            if foe.mask & (1 << part) != 0 || part == 2 && foe.mask & 3 != 3 {
-                continue;
+        let struck = if foe.gait.is_some() {
+            self.socket_on(foe, at, ray, 1.35).filter(|hit| !hit.shield).and_then(|hit| hit.part.zip(hit.point))
+        } else {
+            let mut struck = None;
+            for (part, site) in bulwark_sites(foe, self.t).into_iter().enumerate() {
+                if foe.mask & (1 << part) != 0 || part == 2 && foe.mask & 3 != 3 {
+                    continue;
+                }
+                let organ = self.organ(foe, part, site, yaw);
+                let offset: [f64; 3] = core::array::from_fn(|i| organ[i] - at[i]);
+                let along = crate::ordnance::sight::dot(ray, offset);
+                let miss: [f64; 3] = core::array::from_fn(|i| offset[i] - ray[i] * along);
+                if hypot(&miss) < site[2] * foe.size() * 1.35 {
+                    struck = Some((part, organ));
+                    break;
+                }
             }
-            let organ = bulwark_point(foe, site, yaw);
-            let offset: [f64; 3] = core::array::from_fn(|i| organ[i] - at[i]);
-            let along = crate::ordnance::sight::dot(ray, offset);
-            let miss: [f64; 3] = core::array::from_fn(|i| offset[i] - ray[i] * along);
-            if hypot(&miss) < site[2] * foe.size() * 1.35 {
-                struck = Some((part, organ));
-                break;
-            }
-        }
+            struck
+        };
         self.hit = 1.;
         if let Some((part, organ)) = struck {
             self.hit_kind = HitKind::Hit;

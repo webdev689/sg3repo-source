@@ -61,6 +61,7 @@ export function bulwarkPose(e: Host, t: number): [string, number] {
   // lethal clip always take priority, including kills in mid-roar.
   if (e.rage && t < e.rage.end) return ['rage', 1.6 * clamp((t - e.rage.born) / (e.rage.end - e.rage.born))];
   if (e.hurt > 0) return ['hit', 0.28 * (1 - e.hurt / 0.16)];
+  if (e.status === 'walk' && e.stride !== undefined) return ['walk', e.stride * 0.8];
   return [e.status, e.age];
 }
 

@@ -1,6 +1,7 @@
 //! The same boss at an elevated nest, far beyond the corners of the opening vault.
 
 use super::*;
+use crate::foes::bulwark_point;
 use crate::land::Land;
 use crate::land::ground::{self, Ground, Solid};
 use crate::tick::DT;
@@ -221,7 +222,7 @@ fn guardian_sockets_break_on_the_shared_clock_and_death_cancels_a_mark() {
         let shoot = |run: &mut Run, part: usize, power| {
             let foe = &run.host[0];
             let site = bulwark_sites(foe, run.t)[part];
-            let at = bulwark_point(foe, site, 0.);
+            let at = run.organ(foe, part, site, 0.);
             run.guard_round(0, at, [0., 0., -1.], power);
         };
         assert_eq!((run.host[0].full, run.host[0].parts), (120., [33., 33., 54.]));
@@ -325,9 +326,6 @@ fn spread_soldiers_draw_separate_eruptions_and_the_tyrant_alternates_visible_lin
     let kit = Loadout::new(Gun::Dorset, 0, 0).unwrap();
     run.muster(&Kits { mates: vec![kit; 3], ..Kits::default() });
     run.host.clear();
-    run.hatch_guardian(2, 0., 320., 0.);
-    run.host[0].cool = LOCK;
-    run.host[0].mask = 3;
     let line = [[0., 326.], [5., 330.], [-5., 334.], [0., 339.]];
     for (pad, [x, z]) in line.into_iter().enumerate() {
         run.stand_in(pad as u32);
@@ -337,6 +335,10 @@ fn spread_soldiers_draw_separate_eruptions_and_the_tyrant_alternates_visible_lin
         run.player.motion = Motion::standing(floor);
         run.stand_back();
     }
+    // Hatch after deployment so the first warning starts facing the line.
+    run.hatch_guardian(2, 0., 320., 0.);
+    run.host[0].cool = LOCK;
+    run.host[0].mask = 3;
     let mut tyrant = run.clone();
     let locked = strike(&mut run);
     assert_eq!(locked.tracks.len(), 4);
@@ -361,4 +363,132 @@ fn spread_soldiers_draw_separate_eruptions_and_the_tyrant_alternates_visible_lin
     tyrant.player.y += 4.;
     tyrant.stand_back();
     assert_eq!(tyrant.guard_mark(&tyrant.host[0]), Some(line[2]));
+}
+
+fn sight(run: &mut Run, at: [f64; 3], target: [f64; 3]) {
+    let player = &mut run.player;
+    [player.x, player.y, player.z] = at;
+    let (dx, dz) = (target[0] - player.x, target[2] - player.z);
+    player.yaw = libm::atan2(dx, -dz);
+    player.pitch = libm::atan2(target[1] - player.y, hypot(&[dx, dz]));
+}
+
+#[test]
+fn every_soldier_sees_the_same_shoulder_and_near_side_takes_the_shot() {
+    for form in 0..4 {
+        let mut run = guardian(form);
+        for (part, site) in bulwark_sites(&run.host[0], run.t).into_iter().enumerate() {
+            let point = run.organ(&run.host[0], part, site, 0.);
+            assert_eq!(point, run.organ(&run.host[0], part, site, 1.9));
+            let depth = if part == 2 { 35. } else { 29. };
+            assert!((point[2] - (40. + depth * Kind::Bulwark.size() / 172.)).abs() < 1e-9);
+            sight(&mut run, [40., HILL + 1.6, 57.], point);
+            let hit = run.target(&run.host[0]).expect("front");
+            assert_eq!((hit.part, hit.point, hit.shield), (Some(part), Some(point), part == 2));
+            sight(&mut run, [40., HILL + 1.6, 23.], point);
+            let hit = run.target(&run.host[0]).expect("armoured back");
+            assert!(hit.shield && hit.part.is_none());
+            if part < 2 {
+                sight(&mut run, [if part == 0 { 57. } else { 23. }, point[1], point[2]], point);
+                let hit = run.target(&run.host[0]).expect("in profile");
+                assert_eq!(hit.part, Some(1 - part));
+            }
+        }
+    }
+}
+
+#[test]
+fn the_rear_plate_covers_the_open_core_after_a_quarter_turn() {
+    let mut run = guardian(0);
+    let foe = &mut run.host[0];
+    foe.gait.as_mut().unwrap().bearing = core::f64::consts::FRAC_PI_2;
+    foe.mask = 3;
+    foe.parts = [0., 0., 54.];
+    foe.hp = 54.;
+    let core = run.organ(&run.host[0], 2, bulwark_sites(&run.host[0], run.t)[2], 0.);
+    for assist in [false, true] {
+        run.options.assist = assist;
+        sight(&mut run, [23., core[1], core[2]], core);
+        let hit = run.target(&run.host[0]).expect("back plate");
+        assert!(hit.shield && hit.part.is_none());
+        sight(&mut run, [57., core[1], core[2]], core);
+        let hit = run.target(&run.host[0]).expect("open chest");
+        assert!(!hit.shield && hit.part == Some(2));
+    }
+    run.guard_round(0, [38.9, core[1], core[2]], [1., 0., 0.], 8.);
+    assert_eq!(run.host[0].hp, 54.);
+    run.guard_round(0, [41.1, core[1], core[2]], [-1., 0., 0.], 8.);
+    assert_eq!(run.host[0].hp, 46.);
+}
+
+#[test]
+fn a_bulkhead_blocks_the_same_shot_that_would_break_a_shoulder() {
+    let wall = (0, [40., HILL, 49.], [12., 6., 2.], 0.);
+    for solid in [&[][..], &[wall][..]] {
+        let mut run = sentry(solid);
+        run.host.clear();
+        run.hatch_guardian(1, 40., 40., 0.);
+        let foe = &run.host[0];
+        let point = run.organ(foe, 0, bulwark_sites(foe, run.t)[0], 0.);
+        sight(&mut run, [40., HILL + 1.6, 56.], point);
+        run.gun = Some(Gun::Crimson);
+        run.load(Gun::Crimson, 5);
+        run.shoot();
+        assert_eq!(run.host[0].parts[0] < 33., solid.is_empty());
+        assert_eq!(run.rounds(Gun::Crimson), Some(4));
+    }
+}
+
+#[test]
+fn only_walked_ground_advances_the_steps_and_turns_cross_the_seam() {
+    let mut run = guardian(forms::TYRANT);
+    assert!(!sentry(&[]).state_json().contains("\"bearing\":"));
+    let state = run.state_json();
+    for field in ["\"bearing\":", "\"stride\":", "\"travel\":"] {
+        assert!(state.contains(field));
+    }
+    run.host[0].cool = 3.;
+    run.host[0].gait.as_mut().unwrap().bearing = core::f64::consts::PI - 0.01;
+    run.player.x = 39.9;
+    run.player.z = 30.;
+    tick(&mut run);
+    let foe = &run.host[0];
+    let gait = foe.gait.unwrap();
+    assert!(gait.bearing > core::f64::consts::PI);
+    assert!(gait.stride > 0. && (gait.stride * 0.36 - distance(foe, [40., 40.])).abs() < 1e-9);
+    assert!((gait.travel.abs() - core::f64::consts::FRAC_PI_2).abs() < 1e-9);
+    assert_eq!(crate::foes::bulwark_pose(foe, run.t + 50.), ("walk", gait.stride * 0.8));
+}
+
+#[test]
+fn turn_before_the_warning_then_hold_through_the_rush_and_death() {
+    let mut run = guardian(forms::RAVAGER);
+    run.player.x = 56.;
+    run.player.z = 40.;
+    tick(&mut run);
+    assert!(run.host[0].volley.is_none());
+    assert!((run.host[0].gait.unwrap().bearing - 4.8 * DT).abs() < 1e-9);
+    for _ in 0..100 {
+        if run.host[0].wind {
+            break;
+        }
+        tick(&mut run);
+    }
+    let gait = run.host[0].gait.unwrap();
+    let locked = run.host[0].volley.clone().expect("turned and locked");
+    assert_eq!(locked.phase, RUSH);
+    let start = run.host[0].x;
+    run.player.z += 9.;
+    run.player.yaw = 0.5;
+    impact(&mut run, locked);
+    let foe = &run.host[0];
+    assert!(foe.x > start + 4.);
+    assert_eq!(foe.gait, Some(gait));
+    let claws = crate::poses::hooks_at("attack", CONTACT, foe.mask).map(|[x, _]| gait.place(foe, x - 104., 42.));
+    assert_eq!(run.shock.as_ref().unwrap().claw_hits, claws);
+    run.fell(0);
+    run.player.yaw = 2.;
+    tick(&mut run);
+    assert_eq!(run.host[0].gait, Some(gait));
+    assert_eq!(run.host[0].down_yaw, Some(-gait.bearing));
 }

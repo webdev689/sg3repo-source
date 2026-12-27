@@ -36,6 +36,7 @@ import { drawSquad } from './squadWorld.ts';
 import { drawStrikes, ordealOf, swayed } from './strikeScene.ts';
 
 import { bulwarkPose, ease, enemySize, hypot, pi, sin } from './shared.ts';
+import { drawGuardian } from './guardian.ts';
 import { brokenShell, broodNest } from './brood.ts';
 import { creature } from './creature.ts';
 import { damageAndLight, fallen, floorDamage, inductionPad, warnVolley } from './effects.ts';
@@ -242,7 +243,8 @@ function presence(c: Camera, exterior: boolean) {
     if (k === 'bulwark') {
       if (s === 'awaken') continue;
       const [act, age] = bulwarkPose(e, t);
-      creature(k, act, age, e.mask, e.x, e.z, bulwarkBase(e), 0, undefined, e.form);
+      if (e.bearing !== undefined) drawGuardian(e, e.bearing, act, age);
+      else creature(k, act, age, e.mask, e.x, e.z, bulwarkBase(e), 0, undefined, e.form);
       if (e.wounds) brokenShell(e, t);
       if (e.hp > 0 && e.volley && (e.wind || (e.status === 'attack' && !e.dealt))) warnVolley(e, e.volley, t);
     } else {

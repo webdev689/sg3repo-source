@@ -21,11 +21,14 @@ export interface Soil {
 /** A picture a tile or a sprite shows: one texture each, drawn with nearest sampling, its top row at v=0. */
 export type Picture = OffscreenCanvas;
 
-/** Immutable local triangles, eight floats per vertex: xyz, RGB multiplier, UV.
+/** Local triangles, eight floats per vertex: xyz, RGB multiplier, UV.
  *  Reuse a part by identity so all its poses share one GPU buffer. */
 export interface Model {
   readonly texture: Picture;
   readonly vertices: Float32Array;
+  /** An articulated surface reuses one buffer. Update its revision once before drawing its new pose.
+   * Its conservative local bounds include every stance. Other models remain immutable. */
+  readonly stream?: { readonly low: Point; readonly high: Point; revision: number };
 }
 
 /** How far gone each side of a driven vehicle is, how dirty it is, which vehicle it is and which part (`WORN`). */

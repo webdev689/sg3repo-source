@@ -201,6 +201,8 @@ impl Run {
     pub(crate) fn hatch_guardian(&mut self, form: u8, x: f64, z: f64, delay: f64) {
         let index = self.spawn(Kind::Bulwark, x, z, delay);
         self.host[index].form = form;
+        let [px, pz] = self.guard_mark(&self.host[index]).unwrap_or_else(|| self.nearest_soldier([x, z]));
+        self.host[index].gait = Some(crate::parts::Gait { bearing: libm::atan2(px - x, pz - z), ..Default::default() });
     }
 
     pub fn promote(&mut self, index: usize, rank: Rank) {

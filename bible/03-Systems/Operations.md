@@ -107,6 +107,15 @@ Break the two glowing shoulders before firing into the core. The surviving organ
 incoming damage for 1.2 seconds after a break. A new pattern cannot move a warning that has already locked.
 The smaller strip shows the next target. A lane near your feet adds a timed move or jump cue below it.
 
+Watch the guardian turn before it commits. Once the warning locks, the shoulders hold that direction
+through the strike. A soldier drawing its attention can bring the exposed side into a teammate's sight.
+Each crew member sees the same wound. A broken arm braces while the other drives its hooks into the deck.
+
+The room sends the recorder guardian's bearing, stride and direction of travel in the ordinary enemy
+snapshot. Travel along the deck advances the walk. A blocked step spends no stride. The rig and the room
+sample the same shoulder and core tracks, including the damaged poses. The hooks land on attack frame
+nine. The vault and surface nests keep their original Bulwark presentation.
+
 ### How many arrive
 
 Only standing soldiers in sight within 18 metres of the job increase a wave. A nearby fight reduces the

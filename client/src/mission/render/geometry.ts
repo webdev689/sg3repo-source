@@ -119,6 +119,7 @@ export function project(cam: Camera, m: Basis, x: number, y: number, z: number, 
 type Bounds = { low: Point; high: Point };
 const bounds = new WeakMap<Model, Bounds>();
 function localBox(mesh: Model): Bounds {
+  if (mesh.stream) return mesh.stream;
   const known = bounds.get(mesh);
   if (known) return known;
   const data = mesh.vertices;

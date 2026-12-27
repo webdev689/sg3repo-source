@@ -176,6 +176,17 @@ function locate(
   const clip = anims[variant + '_' + pose + '_0']!;
   return { page, index: indexAt(clip, timeSeconds, 1e-9), clip, pose };
 }
+/** The 3D rig and target markers must sample the same authored frame as the room. */
+export function articulatedFrame(action: string, age: number, mask: number) {
+  const { page, index, clip, pose } = locate(action, age, mask);
+  const frame = index - clip.base;
+  return {
+    action: pose,
+    frame,
+    time: frame / Math.max(1, clip.count - Number(!clip.loop)),
+    sites: tracks[page]![index]!,
+  };
+}
 /** The Bulwark's three organs in the fight's cel at `ageSeconds` into `action`, as `points` measures them. */
 function pointsAt(action = 'idle', ageSeconds = 0, mask = 0): readonly Point[] {
   const { page, index } = locate(action, ageSeconds, mask);
