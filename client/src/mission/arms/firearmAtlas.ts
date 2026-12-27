@@ -1,5 +1,6 @@
 // The guns in the hand, drawn in code by tools/guns and baked by its mission.cjs: one sheet of tiles for each gun, and
 // a view of it for each sight. Only the chosen gun's sheet is decoded.
+import { prepareReflex, type Reflex } from './reflex.ts';
 import { artTable, retryMs } from '../fetch.ts';
 
 /** A tile of the gun's sheet, and where it stands on the 192 × 108 cel. */
@@ -56,7 +57,7 @@ const image = (encoded: string) => {
 const icons = new Map<Firearm, { full: ImageBitmap; small: ImageBitmap }>();
 let atlas: GunAtlas | undefined;
 /** The chosen gun's sheet, once it is decoded. */
-export let active: { weapon: string; sheet: ImageBitmap; at: Gun['at'] } | undefined;
+export let active: { weapon: string; sheet: ImageBitmap; at: Gun['at']; reflex: Reflex } | undefined;
 
 export function lookup(weapon: string, sight: number): Firearm | undefined {
   const views = atlas?.[weapon]?.views;
@@ -94,7 +95,8 @@ async function decode(art: GunAtlas) {
         gun = art[weapon]!;
       active?.sheet.close();
       active = undefined;
-      active = { weapon, sheet: await image(gun.sheet), at: gun.at };
+      const sheet = await image(gun.sheet);
+      active = { weapon, sheet, at: gun.at, reflex: prepareReflex(sheet, gun) };
     }
   } finally {
     decoding = false;
