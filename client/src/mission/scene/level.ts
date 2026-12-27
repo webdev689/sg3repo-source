@@ -60,7 +60,7 @@ export function boots({ x, z, lift = -Infinity }: Pick<Host, 'x' | 'z' | 'lift'>
 /** The floor under what is at a height of `y` over a point: a storey's or a bridge's where it is over one, else the
  *  open ground. */
 export function floorUnder(x: number, y: number, z: number, craters: Craters = run.craters) {
-  const storey = deckAt(field, x, z, y);
+  const storey = deckAt(field, x, z, y, true);
   if (storey !== undefined || !field) return storey ?? groundAt(x, z, craters);
   const floor = field.height(x, z, y + 0.05);
   return floor - groundDig(x, z, floor, craters);
@@ -69,7 +69,9 @@ export function floorUnder(x: number, y: number, z: number, craters: Craters = r
 /** What the shadow under whoever's soles are at `y` lies on, as `g.contact` takes it: the ground as it rises, or the
  *  level top they are up on. */
 export const beneath = (x: number, y: number, z: number, radius: number) =>
-  y > grade(x, z, y) + 0.3 ? ([y, undefined] as const) : ([0.018, rising(x, z, radius, y)] as const);
+  y > (field?.height(x, z, -Infinity) ?? grade(x, z)) + 0.3 || deckAt(field, x, z, y, true) !== undefined
+    ? ([y, undefined] as const)
+    : ([0.018, rising(x, z, radius, y)] as const);
 
 /** `groundAt`, where the open ground is uneven within `radius` of a mark laid on it, such as the dark under `feet`. */
 export function rising(x: number, z: number, radius: number, feet?: number) {
@@ -86,27 +88,28 @@ const clear = 0.046;
  *  A crater only digs down, so it counts for nothing, and near the pad the pad is the ground. */
 function round(x: number, z: number, reach: number, feet: number) {
   const here = grade(x, z, feet) + (!field && hypot(x, z + 101) < 4 ? 0.12 : 0) + clear;
-  if (!field) return { here, left: here, right: here, near: here };
+  if (!field) return { here, bed: here, left: here, right: here, near: here };
   const [c, s] = [cos(g.cam.yaw), sin(g.cam.yaw)];
   const at = (across: number, near: number) =>
     grade(x + across * c - near * s, z + across * s + near * c, feet) + clear;
-  return { here, left: at(-reach, 0), right: at(reach, 0), near: at(0, reach) };
+  const bed = field.height(x, z, -Infinity) + clear;
+  return { here, bed, left: at(-reach, 0), right: at(reach, 0), near: at(0, reach) };
 }
 
 /** The ground under whoever stands at a point, their picture's ground line at `line` and their feet `half` a metre
  *  or so to each side. A picture stands upright on any slope, so the side of it uphill is under the ground: the line
  *  is where the ground is highest under the feet, and everything below that is drawn over it. */
 export function footed(x: number, z: number, line: number, half = 0.4): Bed {
-  const { here, left, right, near } = round(x, z, half, line);
+  const { here, bed, left, right, near } = round(x, z, half, line);
   // Up on something, its top is what they stand on, and that is level.
-  if (line > here + 0.3) return { y: line, toward: 0 };
+  if (line > bed + 0.3) return { y: line, toward: 0 };
   return { y: max(line, here, left, right), toward: (near - here) / half };
 }
 
 /** The ground that somebody lies on at a point: their picture is laid along it, over all they cover. */
 export function laid(x: number, z: number, line = -Infinity, half = 0.9): Bed {
-  const { here, left, right, near } = round(x, z, half, line);
-  if (line > here + 0.3) return { y: line, toward: 0, across: 0 };
+  const { here, bed, left, right, near } = round(x, z, half, line);
+  if (line > bed + 0.3) return { y: line, toward: 0, across: 0 };
   return {
     y: max(line, here, (left + right) / 2),
     toward: (near - here) / half,
@@ -117,8 +120,9 @@ export function laid(x: number, z: number, line = -Infinity, half = 0.9): Bed {
 /** How the ground round a creature at a point rises from under it; not where it is up on something, or indoors. */
 export function sloping(x: number, z: number, y: number) {
   if (!field) return undefined;
-  const here = relief(x, z);
-  return y < here + 0.3 ? (u: number, w: number) => relief(u, w) - here : undefined;
+  const bed = field.height(x, z, -Infinity),
+    here = bed - groundDig(x, z, bed);
+  return y < here + 0.3 ? (u: number, w: number) => relief(u, w, y) - here : undefined;
 }
 
 /** What the picture of a creature at a point stands or lies on, its feet at `y`: nothing while it comes out of the

@@ -23,6 +23,11 @@ const floored = (wide: number): Partial<Field> => {
   const slab = { x: 0, y: storey - 0.12, z: 0, w: wide, h: 0.24, d: wide, yaw: 0, ceiling: true, building: 'house' };
   return { ...open, solids: [slab] };
 };
+/** The street with a house's ground floor on it, `wide` metres each way. */
+const housed = (wide: number): Partial<Field> => {
+  const slab = { x: 0, y: street + 0.06, z: 0, w: wide, h: 0.12, d: wide, yaw: 0, building: 'house' };
+  return { ...open, solids: [slab] };
+};
 /** The same with a road's bridge over it. */
 const bridged = (wide: number): Partial<Field> => ({
   ...open,
@@ -52,6 +57,7 @@ test('a burst upstairs, on a bridge or under one lies on that floor as it would 
     [floored(60), storey, 'upstairs'],
     [bridged(60), bridge, 'on a bridge'],
     [bridged(60), street, 'under a bridge'],
+    [housed(60), street + 0.12, 'on a ground floor'],
   ] as const)
     for (const age of [0.02, 0.12, 0.4, 0.8, 1.15, 1.6]) {
       const [seen, wanted] = [burst(on, floor + rest, age), burst(open, street + rest, age)];
@@ -110,4 +116,15 @@ test('a burst keeps its ring of dust as it digs its pit, and its steel comes to 
     return over < 0.04 && craterDepth(x, z) > 0.05;
   });
   assert.ok(lying.length > 3, `${lying.length} pieces lie in the pit`);
+});
+
+test('a burst beside a tower reads its floors once a frame at the most, and not for every piece it throws', () => {
+  let reads = 0;
+  const floor = (i: number) => {
+    const slab = { x: 14, y: street + 3.6 * i, z: 0, w: 12, h: 0.24, d: 12, ceiling: true, building: 'tower' };
+    return Object.defineProperty(slab, 'yaw', { get: () => (reads++, 0) }) as typeof slab & { yaw: number };
+  };
+  const tower = { ...open, solids: Array.from({ length: 40 }, (_, i) => floor(i + 1)) };
+  burst(tower, street + rest, 0.12);
+  assert.ok(reads <= tower.solids.length, `${reads} reads of ${tower.solids.length} floors in one frame`);
 });

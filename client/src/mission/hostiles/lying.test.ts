@@ -124,12 +124,12 @@ test('up on what he has climbed, his feet, his shadow and his body are on its to
   const climbs = { at: 0.5, rise: lift, yaw: Math.PI / 2 };
   for (const paint of [
     (g: Frame['g'], e: Host) => drawAftermath(g, e, boots({ ...e, lift }), 0, true),
-    (g: Frame['g'], e: Host) => drawSoldier(g, { ...e, hp: 3 }, rifle!, 5, boots({ ...e, lift }), true),
+    (g: Frame['g'], e: Host) => drawSoldier(g, { ...e, hp: 3 }, rifle!, 5, boots({ ...e, lift }) + 0.018, true),
   ]) {
     const { decks, contacts } = drawn(20, -120, paint);
     const [[, ground, , , , , , rise]] = contacts as [Parameters<Frame['g']['contact']>];
     assert.ok(decks[0]! > lift && decks[0]! < lift + 0.1);
-    assert.deepEqual([ground, rise], [lift, undefined]);
+    assert.deepEqual([ground, rise], [lift + 0.018, undefined]);
   }
   const pulls = { hp: 3, status: 'idle', climb: climbs } as unknown as Host;
   assert.deepEqual(soldierPose(pulls, rifle!, 5), ['Sprint', 7]);
