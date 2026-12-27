@@ -78,11 +78,12 @@ function fit(path: XZ[], a: Node, b: Node, geo: Geo, minor: boolean): Road {
   }
   anchor(0, start, a.y);
   anchor(end, last, b.y);
+  const wet = ({ y }: Station) => y <= -0.7;
   let begin = -1,
     finish = -1;
   if (!minor) {
     for (let i = start + 6; i <= end - 6; i++) {
-      if (line[i]!.y > -0.7) continue;
+      if (!wet(line[i]!)) continue;
       if (begin < 0) begin = i;
       finish = i;
     }
@@ -102,7 +103,8 @@ function fit(path: XZ[], a: Node, b: Node, geo: Geo, minor: boolean): Road {
       hi--;
     }
     const [floor, ceiling] = interval();
-    if (ceiling >= floor && hi - lo >= 8) {
+    // Of two flows far apart, a deck drawn in until the road can climb to it may have only the ridge between left.
+    if (ceiling >= floor && hi - lo >= 8 && line.slice(lo, hi + 1).some(wet)) {
       anchor(lo, hi, Math.max(floor, Math.min(ceiling, 9)), true);
       slope(start, lo);
       slope(hi, end);

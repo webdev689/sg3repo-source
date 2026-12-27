@@ -103,6 +103,39 @@ test('an army comes to every post by a way 10 m broad, not in file up a footpath
   }
 });
 
+/** The fight at a contested front on a day (UTC). */
+function front(at: string, day: number) {
+  const sides: Sides = { ours: 'Jovian', theirs: 'Saturnian', attacks: true, garrison: null };
+  const made = survey({ at, kind: 'conquest', level: 2, day, won: 0, cause: { front: 5, sides } });
+  assert.ok(made.kind === 'conquest', at);
+  return made.plan;
+}
+
+test('a contested front has a fight every day, though the first draws on its land lay out none', () => {
+  // On each of these days they give no five posts. A front has no other mission, and its next seed waits for a new day.
+  for (const [at, day] of [
+    ['vigil/march-camp', 20_831],
+    ['moth/last-echo', 20_808],
+    ['flint/south-pack', 20_818],
+  ] as const)
+    assert.equal(front(at, day).posts.length, 5, at);
+});
+
+test('a region with one part to fight over keeps the first fight found there, even by a narrow way', () => {
+  // More draws over the same ground would find a broader way to every post, and move a fight that is good already.
+  const { posts } = front('flint/south-pack', 20_825);
+  assert.deepEqual(
+    posts.map(({ x, z }) => [x, z]),
+    [
+      [344, 624],
+      [152, 656],
+      [-48, 584],
+      [160, 440],
+      [120, 288],
+    ],
+  );
+});
+
 test('every post has something to fight from, and none of it stands in the way of the vehicles or a landing', () => {
   let lanes = 0;
   for (const { at, plan } of made) {

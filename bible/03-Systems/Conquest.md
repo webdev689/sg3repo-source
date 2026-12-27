@@ -233,11 +233,13 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
 `planConquest(region, seed, level, sides)` finds five places of a region's own to fight over, 95 m apart or more, in a
 line from one side's end to the other's, with ground nobody holds in the middle.
 An army needs a way at least 10 m broad to each of them, not a footpath it would go up in file. The plan looks over up
-to seven parts of the region for five such posts.
+to seven parts of the region for five such posts. Where no part gives a fight, as on some days at a place that has only
+one, it goes over them again with new draws, so a contested front can be fought every day.
 The outposts use the two Foundries' paint and insignia.
-A bunker has a firing slit, a vehicle bay has two open ends, and field offices, relays and freight divide the
-approaches. The seed and free ground determine which structures fit. Cover, clearance, navigation, shadows and
-stages of demolition use the same pieces. When a flag changes hands the equipment keeps its builder's colours.
+A bunker has a firing slit, a vehicle bay has two open ends and a field office is shut, one solid block. Offices, relays
+and freight divide the approaches. The seed and free ground determine which structures fit. Cover, clearance,
+navigation, shadows and stages of demolition use the same pieces. When a flag changes hands the equipment keeps its
+builder's colours.
 
 ## On screen
 
@@ -255,7 +257,8 @@ stages of demolition use the same pieces. When a flag changes hands the equipmen
   Company, or on a real pad or phone.
 - At Vitria's Pale Shards, Eidolon's Faint Echo and Chime's Facet Ridge an outpost's mast or roof comes up to 0.4 m
   through a ruin's thin upper floor. It blocks nobody.
-- A post has only a narrow way to it in 12 of 328 fights laid out over two days: on both at Tern's Foxtail, Eidolon's
-  Choir Loft, Moth's Dish Array and Moth's Last Echo, and on one at four other places.
+- The posts change with the day, and a post can have only a narrow way to it: always at Moth's Last Echo, on most days
+  at Tern's Foxtail, on about half at Eidolon's Choir Loft and Moth's Dish Array, and now and then at a few others.
+  Over two days it was so in 12 of 328 fights.
 - Squadmates do not shoot at vehicles, and the map cannot be opened from a gun.
 - Army crews deploy the cannon Meerkat. Commanders can bring their own vehicle variants through [[Ordnance]].

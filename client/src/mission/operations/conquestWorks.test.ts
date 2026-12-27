@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FACTIONS } from '../../../../shared/war/war.ts';
-import type { G } from '../render/g.ts';
+import type { G, Point } from '../render/g.ts';
 import { FLOATS } from '../render/geometry.ts';
 import { standsAt, type Stage } from './breakable.ts';
 import { colours, fortify, foundations, type Outpost } from './conquestWorks.ts';
@@ -67,23 +67,25 @@ test('panels fit a narrow bend only when they have clearance along their full le
   );
 });
 
+/** Whether nothing solid of a whole work is at a point of its own frame. */
+function open(work: Outpost, u: number, v: number, w: number) {
+  const { p } = siteFrame(work.x, work.y, work.z, work.angle, work.seed);
+  const [x, y, z] = p(u, v, w);
+  return !work.parts.some((part) => {
+    const dx = x - part.x,
+      dz = z - part.z,
+      c = Math.cos(part.yaw),
+      s = Math.sin(part.yaw);
+    return (
+      standsAt(part.built!.stages, 0) &&
+      Math.abs(dx * c - dz * s) <= part.w / 2 &&
+      Math.abs(dx * s + dz * c) <= part.d / 2 &&
+      Math.abs(y - part.y) <= part.h / 2
+    );
+  });
+}
+
 test('the shelter has an open entry and firing slit, and the motor works has a clear passage for a vehicle', () => {
-  const open = (work: Outpost, u: number, v: number, w: number) => {
-    const { p } = siteFrame(work.x, work.y, work.z, work.angle, work.seed);
-    const [x, y, z] = p(u, v, w);
-    return !work.parts.some((part) => {
-      const dx = x - part.x,
-        dz = z - part.z,
-        c = Math.cos(part.yaw),
-        s = Math.sin(part.yaw);
-      return (
-        standsAt(part.built!.stages, 0) &&
-        Math.abs(dx * c - dz * s) <= part.w / 2 &&
-        Math.abs(dx * s + dz * c) <= part.d / 2 &&
-        Math.abs(y - part.y) <= part.h / 2
-      );
-    });
-  };
   const shelter = one('bunker'),
     bay = one('hangar');
   for (let z = -4; z <= 4; z += 0.15) {
@@ -94,6 +96,55 @@ test('the shelter has an open entry and firing slit, and the motor works has a c
   assert.ok(open(shelter, 0, 1.58, 2.4));
   assert.ok(!open(shelter, 0, 2.4, 2.4));
   assert.ok(!open(shelter, 0, 3.28, 0));
+});
+
+/** Metres along the level line from `eye` towards `to` to the first of some drawn triangles. */
+function seen(mesh: readonly number[], eye: Point, to: Point) {
+  const [fx, fz] = [to[0] - eye[0], to[2] - eye[2]],
+    far = Math.hypot(fx, fz);
+  // A corner as it is from the eye: how far beside the line, above it, and along it.
+  const corner = (at: number): Point => {
+    const [x, y, z] = [mesh[at]! - eye[0], mesh[at + 1]! - eye[1], mesh[at + 2]! - eye[2]];
+    return [(x * fz - z * fx) / far, y, (x * fx + z * fz) / far];
+  };
+  let first = Infinity;
+  for (let n = 0; n < mesh.length; n += 3 * FLOATS) {
+    const [a, b, c] = corner(n),
+      [d, e, f] = corner(n + FLOATS),
+      [g, h, i] = corner(n + 2 * FLOATS);
+    const det = (d - a) * (h - b) - (g - a) * (e - b),
+      j = (b * (g - a) - a * (h - b)) / det,
+      k = (a * (e - b) - b * (d - a)) / det;
+    if (Math.abs(det) < 1e-9 || j < 0 || k < 0 || j + k > 1) continue;
+    first = Math.min(first, c + j * (f - c) + k * (i - c));
+  }
+  return first;
+}
+
+test('a soldier or a shot is stopped at a face that is drawn, from whichever side it comes to a work', () => {
+  const start = 9;
+  for (const kind of ['bunker', 'hangar', 'relay', 'cabin', 'freight'] as const) {
+    const work = one(kind),
+      { p } = siteFrame(work.x, work.y, work.z, work.angle, work.seed),
+      mesh = capture((g) => drawWork(g, work, 0, false));
+    let stopped = 0;
+    for (const side of ['front', 'back', 'left', 'right'] as const)
+      for (let across = -3.5; across <= 3.5; across += 0.5)
+        for (const y of [0.6, 1.5]) {
+          const from = side === 'front' || side === 'right' ? 1 : -1;
+          const along = (far: number): Point =>
+            side === 'front' || side === 'back' ? [across, y, from * (start - far)] : [from * (start - far), y, across];
+          let met = 0;
+          while (met < 2 * start && open(work, ...along(met))) met += 0.05;
+          if (met >= 2 * start) continue;
+          const shown = seen(mesh, p(...along(0)), p(...along(2 * start)));
+          const told = `${kind}, ${side} ${across} at ${y}: stopped at ${met.toFixed(1)} m, drawn at ${shown.toFixed(1)} m`;
+          // What is fixed to a wall stands a little before it.
+          assert.ok(shown < met + 0.1 && shown > met - 0.5, told);
+          stopped++;
+        }
+    assert.ok(stopped > 10, kind);
+  }
 });
 
 test('each Foundry has a distinct instrument silhouette and every site has a cheap distant mesh', () => {

@@ -67,7 +67,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Another commander's Flamethrower jet bends as the player's own does in first person (`mission/ordnance/stream.ts`).
 - An Artillery Strike's scorch ahead of the eye goes on costing the graphics card for the rest of the mission, however
   far off (`strikeGround.ts`).
-- A road's bridge stands over dry ground at Rusk's Last Bore and at Ember's Ash House, both `Lava branches`.
 - A creature can stand still beside a small turned block (`Near::ahead` in `crates/mission/src/land/near.rs`), and
   vehicles thrown at one place within a second, up to four, can rarely overlap.
 - `mission.wasm` carries the scripted campaign, some 17 KB, for a test alone (`mission_agreement`).
