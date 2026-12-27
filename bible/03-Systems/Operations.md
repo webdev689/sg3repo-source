@@ -82,7 +82,11 @@ campaign's own, and the four gas giants have no ground.
 
 It is made in one order, each step reading the last: the formation's scaffold (`geography.ts`), roads graded both ways
 (`alignments.ts`), sites and landmarks beside them (`regions.ts`), then the ground cut to meet them all
-(`earthworks` in `layout.ts`). The city is cut first, since its slopes run out under everything round it.
+(`earthworks` in `layout.ts`). The city is cut first, since its slopes run out under everything round it. The graded way
+in to a village, a mine or any other place is cut 20 m wide, some 12 m of which can be walked under a steep bank.
+
+Nothing flat is laid over the ground for a footpath or a field: the ground's own colour is worn along the one and
+striped over the other (`ecology.ts`), and posts mark a footpath.
 
 What a region always holds to, checked by `checkRegion` in `tools/survey/regionCheck.ts`: no road steeper than 19%, no
 road under its own ground, level sites, dry footpaths, and a way round every crossing. `node tools/survey/sweep.ts 15`

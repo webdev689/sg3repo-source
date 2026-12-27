@@ -319,6 +319,14 @@ impl Conquest {
         count
     }
 
+    /// The crew of a vehicle joins whichever of its side's sections is nearest.
+    pub(super) fn bail_out(&mut self, run: &mut Run, side: Side, at: [f64; 2], count: u32) {
+        let sections = &self.army(side).sections;
+        let far = |id: usize| if sections[id].count > 0 { apart(sections[id].at, at) } else { f64::INFINITY };
+        let section = (0..sections.len()).min_by(|&a, &b| far(a).total_cmp(&far(b))).unwrap_or(0);
+        self.muster(run, side, section, at, count, false);
+    }
+
     /// Whoever has fallen since, taken from what their side can still lose, and how each section stands.
     pub(super) fn count(&mut self, run: &mut Run) {
         for side in Side::BOTH {

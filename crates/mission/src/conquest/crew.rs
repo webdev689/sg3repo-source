@@ -156,10 +156,11 @@ impl Conquest {
             }
             Duty::Warn if crew.age >= if tank { LAY } else { WARN } => {
                 if tank {
-                    // A commander boarding mid-reload inherits the same breech, but keeps their own stock.
+                    // A commander boarding mid-reload inherits the same breech, and what is left of its shells.
                     if !held.fire(now) {
                         return;
                     }
+                    held.turret.spent += 1;
                     let line: [f64; 3] = core::array::from_fn(|i| crew.aim[i] - muzzle[i]);
                     let (way, far) = (held.gun().1, hypot(&line));
                     let to = core::array::from_fn(|i| muzzle[i] + way[i] * far);
@@ -171,6 +172,7 @@ impl Conquest {
                 }
             }
             Duty::Fire if crew.age >= f64::from(crew.rounds) * BEAT && held.fire(now) => {
+                held.turret.spent += 1;
                 crew.rounds += 1;
                 self.crew_round(run, crew, muzzle);
                 if crew.rounds >= BURST {
@@ -195,7 +197,7 @@ impl Conquest {
         let (from, direction) = car.gun();
         let delta: [f64; 3] = core::array::from_fn(|i| crew.aim[i] - from[i]);
         let alignment = crate::ordnance::sight::dot(direction, delta) / max(0.1, hypot(&delta));
-        if car.rounds()[0] == 0 || car.turret.locked {
+        if car.turret.locked {
             crew.turn(Duty::Hold);
             crew.mark = None;
             return;

@@ -17,6 +17,9 @@ use rules::recovery::REACH;
 /// A soldier's run, metres a second, and what a hurt leg leaves of it.
 const PACE: f64 = 4.5;
 const LIMP: f64 = 1.7;
+/// How far apart two of five who run abreast keep, metres, where the way is broad enough. More makes a post harder to
+/// defend: at 2.2 the stand-in wins 47 of 80 fights on Normal, at this 54, and in file 58.
+const ABREAST: f64 = 1.5;
 /// Seconds between two looks round.
 const LOOKS: f64 = 0.22;
 /// How many times as far off as the soldier he is shooting at one of the squad may be to be aimed at instead.
@@ -226,9 +229,12 @@ impl Conquest {
             // Each keeps to his own side of the road, where it is wide enough.
             None => {
                 let [x, z] = land.along_road(&self.roads[road], at).unwrap_or(post);
-                let (side, gap) = (f64::from(foe.id % 5) * 0.8 - 1.6, max(0.01, apart(at, [x, z])));
-                let aside = [x - (z - at[1]) / gap * side, z + (x - at[0]) / gap * side];
-                if land.straight(at, aside, RADIUS) { aside } else { [x, z] }
+                let (side, gap) = (f64::from(foe.id % 5) * ABREAST - 2. * ABREAST, max(0.01, apart(at, [x, z])));
+                let aside = [1., 0.5, 0.2].map(|share| {
+                    let off = side * share / gap;
+                    [x - (z - at[1]) * off, z + (x - at[0]) * off]
+                });
+                aside.into_iter().find(|&to| land.straight(at, to, RADIUS)).unwrap_or([x, z])
             }
         };
         let span = apart(at, toward);

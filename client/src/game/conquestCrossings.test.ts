@@ -40,7 +40,7 @@ test('a Crimson advance reaches the tally through the mission snapshot with just
   assert.fail('no allied push reached the tally');
 });
 
-test('Battle Reef has simultaneous fights beyond the posts and mobile armour on both sides', () => {
+test('Battle Reef has simultaneous fights beyond the posts', () => {
   const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
   const { mission, rules } = flight(module, '?operation=conquest&at=calyx/battle-reef&level=4');
   const { run } = mission.land(OPTIONS);
@@ -48,7 +48,6 @@ test('Battle Reef has simultaneous fights beyond the posts and mobile armour on 
   const clear = (x: number, z: number) => posts.every((post) => Math.hypot(x - post.x, z - post.z) > 30);
   const last = new Map<number, number>();
   const places = new Map<string, Set<number>>();
-  const frames = new Map<number, { type: string; x: number; z: number; distance: number }>();
   let first = false,
     supported = false,
     changed = false;
@@ -79,22 +78,7 @@ test('Battle Reef has simultaneous fights beyond the posts and mobile armour on 
         places.set(key, sides);
       }
     }
-    for (const crew of fight.armour.crews) {
-      const car = state.vehicles?.find((vehicle) => vehicle.id === crew.id);
-      if (!car || car.wrecked !== null) continue;
-      if (crew.side === 'theirs') assert.equal(crew.support, undefined);
-      const hull = frames.get(car.id) ?? { type: crew.side + ' ' + car.frame, x: car.x, z: car.z, distance: 0 };
-      hull.distance = Math.max(hull.distance, Math.hypot(car.x - hull.x, car.z - hull.z));
-      frames.set(car.id, hull);
-    }
-    if (
-      frames.size >= 6 &&
-      first &&
-      supported &&
-      changed &&
-      new Set([...frames.values()].filter((hull) => hull.distance > CLEAR).map((hull) => hull.type)).size === 6
-    )
-      break;
+    for (const crew of fight.armour.crews) if (crew.side === 'theirs') assert.equal(crew.support, undefined);
   }
   assert.ok(first && supported && changed, 'both wings deployed, a contact was reported and a post changed hands');
   const exchanges = new Map<number, [number, number][]>();
@@ -108,24 +92,17 @@ test('Battle Reef has simultaneous fights beyond the posts and mobile armour on 
     exchanges.set(time, active);
   }
   assert.ok(simultaneous, 'two off-post firefights at least two cells apart in the same ten seconds');
-  for (const side of ['ours', 'theirs'])
-    for (const frame of FRAMES) {
-      const key = side + ' ' + frame;
-      assert.ok(
-        [...frames.values()].some((hull) => hull.type === key && hull.distance > CLEAR),
-        key + ' left its landing site',
-      );
-    }
 });
 
 // A full wheel odometer can hide a crew turning in the same pocket for the whole match.
 // Follow the first hull of each class, even if the motor pool sends a replacement. One battle proves little, as a hull
-// may be lost where it landed: a crew with no way off the plateau fails to leave it in every one.
-test('Stone Choir reserves get off the plateau and fight on Hard', () => {
+// may be lost where it landed, or hold there until it is out of ammo: a crew with no way off leaves in none of them.
+function departures(site: string, sides: readonly string[], battles: number) {
   const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url))),
-    left = new Map(FRAMES.map((frame) => [frame, [] as string[]]));
-  for (let battle = 0; battle < 3; battle++) {
-    const { mission, rules } = conquest(module, '?operation=conquest&at=cairn/stone-choir&level=2', battle);
+    types = sides.flatMap((side) => FRAMES.map((frame) => `${side} ${frame}`)),
+    left = new Map(types.map((type) => [type, [] as string[]]));
+  for (let battle = 0; battle < battles; battle++) {
+    const { mission, rules } = conquest(module, `?operation=conquest&at=${site}`, battle);
     mission.land(OPTIONS);
     const first = new Map<string, { id: number; x: number; z: number; distance: number; fired: boolean }>();
     for (let tick = 0; tick < WINDOW; tick++) {
@@ -134,22 +111,34 @@ test('Stone Choir reserves get off the plateau and fight on Hard', () => {
       if (tick % 12 !== 0) continue;
       const state = rules.state()!;
       for (const crew of state.conquest!.armour.crews) {
-        if (crew.side !== 'theirs') continue;
+        if (!sides.includes(crew.side)) continue;
         const car = state.vehicles?.find((vehicle) => vehicle.id === crew.id);
         if (!car || car.wrecked !== null) continue;
-        const hull = first.get(car.frame) ?? { id: car.id, x: car.x, z: car.z, distance: 0, fired: false };
+        const type = `${crew.side} ${car.frame}`,
+          hull = first.get(type) ?? { id: car.id, x: car.x, z: car.z, distance: 0, fired: false };
         if (hull.id !== car.id) continue;
         hull.distance = Math.max(hull.distance, Math.hypot(car.x - hull.x, car.z - hull.z));
         hull.fired ||= car.turret.fired !== null;
-        first.set(car.frame, hull);
+        first.set(type, hull);
       }
-      if (first.size === 3 && [...first.values()].every((hull) => hull.fired && hull.distance > CLEAR)) break;
+      if (first.size === types.length && [...first.values()].every((hull) => hull.fired && hull.distance > CLEAR))
+        break;
     }
-    for (const [frame, battles] of left) {
-      const hull = first.get(frame);
-      battles.push(`${hull && hull.fired && hull.distance > CLEAR ? 'left' : 'held'} ${hull?.distance.toFixed(1)} m`);
+    for (const [type, told] of left) {
+      const hull = first.get(type);
+      told.push(`${hull && hull.fired && hull.distance > CLEAR ? 'left' : 'held'} ${hull?.distance.toFixed(1)} m`);
     }
   }
-  for (const [frame, battles] of left)
-    assert.ok(battles.filter((battle) => battle.startsWith('left')).length >= 2, `${frame}: ${battles.join(', ')}`);
+  return left;
+}
+const often = (told: readonly string[]) => told.filter((battle) => battle.startsWith('left')).length;
+
+test('Stone Choir reserves get off the plateau and fight on Hard', () => {
+  for (const [type, told] of departures('cairn/stone-choir&level=2', ['theirs'], 3))
+    assert.ok(often(told) >= 2, `${type}: ${told.join(', ')}`);
+});
+
+test('every vehicle of both armies finds a way off its landing site at Battle Reef', () => {
+  for (const [type, told] of departures('calyx/battle-reef&level=4', ['ours', 'theirs'], 4))
+    assert.ok(often(told) >= 1, `${type}: ${told.join(', ')}`);
 });

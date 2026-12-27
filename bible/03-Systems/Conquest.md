@@ -75,6 +75,8 @@ The side whose faction controls the planet has 20 more.
 - On Hard the vanguard can start short of the middle flag and one section can take a flank. On Brutal
   and Grim both wings can advance at once. The wings start on opposing approaches to open ground.
   A blocked approach sends its section back to a post.
+- **They run abreast**: each keeps to a line of its own, up to 3 m to either side of the way, and closes in only where
+  there is no room.
 - After a wave arrives from a held post, the next can follow 6.5 s later on Hard or above, 4.5 s if less than
   half the field force remains. A relief section may deploy farther forward when its side has at least two
   soldiers within 40 m of the goal. The approach needs a safe held post behind it. The army still pays for losses.
@@ -206,6 +208,9 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
   new order leads back to the same bottleneck. If every approach failed, it retries the least costly one.
   A Panther warns before a burst. A Meerkat holds its gun still before
   it fires, then opens its breech to load. A hit during that interval bypasses the armour.
+- **Out of ammo**, a crew brakes, gets out after 1.5 s to fight on foot, and the vehicle blows up at 5 s. It costs the
+  army what one shot down does ([[A Vehicle Out of Ammo Is Left by Its Crew and Destroyed]]). A crew's rounds are the
+  vehicle's own, so a commander who takes its gun has what is left.
 - **Hold Use** to take the wheel and gun together. Steer independently of the sight. Hold the exit control to
   brake. The vehicle must slow below 3 m/s and have a clear place to stand. A wreck throws the occupant clear,
   hurt but alive. A commander can still call personal vehicles with their own seats and supplies.
@@ -223,6 +228,8 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
 
 `planConquest(region, seed, level, sides)` finds five places of a region's own to fight over, 95 m apart or more, in a
 line from one side's end to the other's, with ground nobody holds in the middle.
+An army needs a way at least 10 m broad to each of them, not a footpath it would go up in file. The plan looks over up
+to seven parts of the region for five such posts.
 The outposts use the two Foundries' paint and insignia.
 A bunker has a firing slit, a vehicle bay has two open ends, and field offices, relays and freight divide the
 approaches. The seed and free ground determine which structures fit. Cover, clearance, navigation, shadows and
@@ -244,5 +251,7 @@ stages of demolition use the same pieces. When a flag changes hands the equipmen
   Company, or on a real pad or phone.
 - At Vitria's Pale Shards, Eidolon's Faint Echo and Chime's Facet Ridge an outpost's mast or roof comes up to 0.4 m
   through a ruin's thin upper floor. It blocks nobody.
+- At Tern's Foxtail, Eidolon's Choir Loft and Moth's Dish Array one post still has only a narrow way to it, and at
+  Moth's Last Echo two have.
 - Squadmates do not shoot at vehicles, and the map cannot be opened from a gun.
 - Army crews deploy the cannon Meerkat. Commanders can bring their own vehicle variants through [[Ordnance]].
