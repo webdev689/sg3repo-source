@@ -2,7 +2,7 @@
 //! behind, fire that gun in short pulls, and get out when that commander leaves it behind or when they are wanted on
 //! foot. None of them drives, and a commander who wants a seat one of them has is given it.
 
-use super::{FRESH, Mate, Order, RISES, Squad, apart, arms};
+use super::{FRESH, Mate, Order, RISES, Squad, apart};
 use crate::extraction::{CIRCLE, Phase as Exit};
 use crate::foes::navigation::RADIUS;
 use crate::maths::{clamp, max, min};
@@ -243,6 +243,6 @@ impl Squad {
         }
         let target = self.mates[at].mind.target?;
         let foe = run.host.iter().find(|foe| foe.id == target && foe.hp > 0. && !foe.phased())?;
-        Some(arms::chest(run, foe))
+        self.mark(run, at, foe).map(|(point, _)| point)
     }
 }

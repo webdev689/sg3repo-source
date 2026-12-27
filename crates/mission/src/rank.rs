@@ -186,7 +186,23 @@ impl Enemy {
     }
 }
 
+/// A guardian keeps the Bulwark hit and pose tables. Its form chooses its fighting style and silhouette.
+pub(crate) const fn guardian_name(form: u8) -> &'static str {
+    match form {
+        1 => "ravager",
+        2 => "amalgation",
+        3 => "tyrant",
+        _ => "bulwark",
+    }
+}
+
 impl Run {
+    /// Like a field sentry, with a full set of sockets and no dependency on a nest.
+    pub(crate) fn hatch_guardian(&mut self, form: u8, x: f64, z: f64, delay: f64) {
+        let index = self.spawn(Kind::Bulwark, x, z, delay);
+        self.host[index].form = form;
+    }
+
     pub fn promote(&mut self, index: usize, rank: Rank) {
         let foe = &mut self.host[index];
         foe.rank = rank;

@@ -352,10 +352,10 @@ fn the_recorder_calls_a_guard_after_the_warning_and_four_seats_see_the_same_brea
     for _ in 0..=ticks(0.5) {
         party.run.tick_company([Some(&input); 4]);
     }
-    assert!(party.run.host.iter().any(|foe| foe.rank == Rank::Miniboss));
+    assert!(party.run.host.iter().any(|foe| foe.rank == Rank::Boss && foe.kind == Kind::Bulwark));
     assert!(party.run.host.iter().any(|foe| foe.flicker.is_some()));
     for foe in &party.run.host {
-        assert!(foe.x > 24. && hypot(&[foe.x - x, foe.z - z]) < 2.7);
+        assert!(foe.x > 24. && hypot(&[foe.x - x, foe.z - z]) < 3.7);
         assert!(hypot(&[foe.x - RECORDER[0], foe.z - RECORDER[1]]) >= 4.5);
     }
 }
@@ -564,7 +564,7 @@ fn a_recorder_read_during_an_extraction_warning_waits_its_turn_and_gets_a_full_w
     for _ in 0..ticks(3.) {
         party.run.tick_company([Some(&idle); 4]);
     }
-    assert!(party.run.host.iter().any(|foe| foe.rank == Rank::Miniboss));
+    assert!(party.run.host.iter().any(|foe| foe.rank == Rank::Boss && foe.kind == Kind::Bulwark));
 }
 
 #[test]

@@ -240,6 +240,8 @@ pub struct Enemy {
     pub(crate) lost: f64,
     /// Its way over a mission's own ground, until it looks again.
     pub(crate) course: crate::foes::throng::Course,
+    /// Lattice guardian on the common three-socket rig. Zero is the original Bulwark.
+    pub form: u8,
     pub mask: u32,
     pub parts: [f64; 3],
     pub round: u32,

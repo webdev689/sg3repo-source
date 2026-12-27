@@ -1,15 +1,28 @@
 //! A room's approach, a machine's noise or the transmitter can draw the Lattice. A probe of a quiet room
 //! is spent once. The work itself takes precedence, and nothing trickles in while a squad studies a cleared room.
+mod pack;
+
 use super::{Exit, Expedition, Point, Random, Run, Writer};
+use crate::foes::mesh::Body;
 use crate::maths::hypot;
-use crate::rank::Rank;
+use crate::rank::{Rank, guardian_name};
 use crate::sortie::level::LEVELS;
 use crate::tables::Kind;
+use core::f64::consts::TAU;
+use pack::Pressure;
 
 /// Seconds from hearing a breach to the first creature emerging from it.
 const WARNING: f64 = 3.;
 /// Metres an emerging creature must leave every body, including the ones waiting for help.
 const SAFE: f64 = 4.5;
+const SHOULDER: f64 = 0.5;
+const BOSS: f64 = Body::Bulwark.agent().radius;
+
+/// The sites repeat every three seeds, districts every nine. A cycle of four
+/// therefore reaches every boss in every district, regardless of squad or difficulty.
+pub(super) const fn guardian(seed: u32) -> u8 {
+    (seed.wrapping_sub(1) % 4) as u8
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Room {
@@ -32,6 +45,13 @@ pub(super) enum Beat {
     Roll,
     Recorder,
     Extraction,
+    Guardian,
+}
+
+impl Beat {
+    const fn boss(self) -> bool {
+        matches!(self, Self::Recorder | Self::Guardian)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -40,6 +60,7 @@ pub(super) struct Breach {
     at: Point,
     due: f64,
     beat: Beat,
+    count: u32,
 }
 
 fn apart([x, z]: Point, [a, b]: Point) -> f64 {
@@ -61,10 +82,44 @@ fn guard(run: &Run, at: Point) -> Option<&'static str> {
         .map(|index| if index == 0 { "self" } else { "mate" })
 }
 
+/// Keep the entire guardian silhouette out of cover, as well as reserving
+/// enough space for its escort. Sleeping and delayed enemies already own their spots.
+fn fits(run: &Run, [x, z]: Point, boss: bool) -> bool {
+    let Some(land) = &run.land else { return false };
+    let radius = if boss { BOSS } else { SHOULDER };
+    let height = if boss { Kind::Bulwark } else { Kind::Husk }.size();
+    land.past(x, z).is_none()
+        && land.free(x, z, radius)
+        && land.reaches(x, z)
+        && land.ceiling(x, z, radius, land.height(x, z)) >= land.height(x, z) + height
+        && run.vacant(SAFE, |a, b| apart([x, z], [a, b]))
+        && !run.host.iter().any(|foe| {
+            let other = if foe.kind == Kind::Bulwark { BOSS } else { SHOULDER };
+            foe.hp > 0. && apart([foe.x, foe.z], [x, z]) < radius + other
+        })
+}
+
+/// The middle and two interleaved ranks, with at least a metre between neighbours.
+/// A guardian gets the whole middle to itself. Step across the ring so even a
+/// three-creature pack is spread around the opening, then fill in the intervening gaps.
+fn places([x, z]: Point, boss: bool, turn: f64) -> impl Iterator<Item = Point> {
+    let rings = if boss { [(0, 0., 0), (19, 3.5, 7)] } else { [(6, 1.2, 5), (14, 2.55, 5)] };
+    core::iter::once([x, z]).chain(rings.into_iter().flat_map(move |(count, span, stride)| {
+        (0..count).map(move |i| {
+            let angle = turn + TAU * f64::from(i * stride % count) / f64::from(count);
+            [x + span * libm::sin(angle), z + span * libm::cos(angle)]
+        })
+    }))
+}
+
 impl Expedition {
     fn space(&self, run: &Run) -> u32 {
         let alive = run.host.iter().filter(|foe| foe.hp > 0.).count();
-        (LEVELS[self.level].most / 2).saturating_sub(alive) as u32
+        // The original indoor ceiling applies to four. Keep fewer reserves on smaller
+        // teams. Losing a soldier can halt reinforcements but never despawns an enemy.
+        let standing = run.soldiers().into_iter().filter(|&(_, up)| up).count();
+        let ceiling = LEVELS[self.level].most / 2;
+        (ceiling * (3 + standing) / 7).saturating_sub(alive) as u32
     }
 
     /// Two parties can finish separate jobs in the same three seconds. Keep the order of their
@@ -84,20 +139,29 @@ impl Expedition {
             return;
         }
         let Some(land) = &run.land else { return };
+        let count = Pressure::at(run, from).count(self.level, beat, self.exit.phase).min(self.space(run));
+        if count == 0 {
+            return;
+        }
         let mut best = None;
-        let mut score = 0.;
+        let mut score = f64::NEG_INFINITY;
         let mut consider = |at: [f64; 2]| {
             let [x, z] = at;
-            if land.past(x, z).is_some()
-                || !land.free(x, z, 0.5)
-                || !land.reaches(x, z)
-                || !land.straight(from, at, 0.25)
-                || beat == Beat::Recorder && self.doors[1].between(from, at)
-                || !run.vacant(SAFE, |a, b| apart(at, [a, b]))
+            let recent = self.flank.is_some_and(|last| apart(at, last) < 7.);
+            if beat == Beat::Guardian && recent
+                || !fits(run, at, beat.boss())
+                || !land.straight(from, at, if beat.boss() { BOSS } else { 0.25 })
+                || beat.boss()
+                    && (self.doors[1].between(from, at)
+                        || (land.height(x, z) - land.height(from[0], from[1])).abs() > 0.25)
             {
                 return;
             }
-            let clear = apart(at, run.nearest_soldier(at));
+            // Prefer another angle. Large waves also favour space on both sides of the breach.
+            let broad = if beat.boss() { 4. } else { 3.1 };
+            let crowded = (count > 12 || beat.boss()) && !land.free(x, z, broad);
+            let clear =
+                apart(at, run.nearest_soldier(at)) - if recent { 6. } else { 0. } - if crowded { 4. } else { 0. };
             if clear > score {
                 score = clear;
                 best = Some(at);
@@ -117,9 +181,11 @@ impl Expedition {
             }
         }
         if let Some([x, z]) = best {
-            self.warning = Some(Breach { from, at: [x, z], due: self.t + WARNING, beat });
+            self.flank = Some([x, z]);
+            self.warning = Some(Breach { from, at: [x, z], due: self.t + WARNING, beat, count });
             run.sound_at(
                 match self.site {
+                    _ if beat.boss() => "roar",
                     0 => "alarm",
                     1 => "bwWindup",
                     _ => "husk",
@@ -130,63 +196,64 @@ impl Expedition {
         }
     }
 
-    /// Fewer creatures in a choke point than in open country. Reserve a single tougher guard for the recorder.
-    fn emerge(&mut self, run: &mut Run, Breach { from, at, beat, .. }: Breach) {
-        // Occupying any part of the marked circle stops this entire breach, even its farthest spawn.
+    /// A soldier holding the first recorder flank stops the escort. The guardian gets
+    /// one more approach of its own, with the same full warning and no third try.
+    fn emerge(&mut self, run: &mut Run, Breach { from, at, beat, count, .. }: Breach) {
         if guard(run, at).is_some() {
+            if beat == Beat::Recorder {
+                self.waiting.push_front((from, Beat::Guardian));
+            }
             return;
         }
-        let level = &LEVELS[self.level];
-        let count = match beat {
-            Beat::Probe => level.patrol() / 2 + self.level as u32,
-            Beat::Relay | Beat::Roll => level.patrol() + self.level as u32,
-            Beat::Recorder => level.pack,
-            Beat::Extraction => level.patrol(),
+        let mut pressure = Pressure::at(run, from);
+        // A retreat, loss or fight nearby can reduce a pending wave, never enlarge it.
+        let count = count.min(pressure.count(self.level, beat, self.exit.phase)).min(self.space(run));
+        if count == 0 {
+            if beat.boss() {
+                self.waiting.push_front((from, beat));
+            }
+            return;
         }
-        .min(self.space(run));
-        // An unsuccessful search consumes an attempt, never a guard role or its delay.
         let mut spawned = 0_u32;
-        for _ in 0..count {
+        for [x, z] in places(at, beat.boss(), TAU * self.random.draw()) {
+            if spawned == count {
+                break;
+            }
             let Some(land) = &run.land else { return };
-            let vacant = |&[x, z]: &Point| {
-                land.past(x, z).is_none()
-                    && land.straight(at, [x, z], 0.25)
-                    && !(beat == Beat::Recorder && self.doors[1].between(at, [x, z]))
-                    && run.vacant(SAFE, |a, b| apart([x, z], [a, b]))
-                    && !run.host.iter().any(|foe| foe.hp > 0. && apart([foe.x, foe.z], [x, z]) < 0.7)
-            };
-            let spot = (0..10).find_map(|_| land.beside(&mut self.random, at, 0.2, 2.6).filter(vacant));
-            let Some([x, z]) = spot else { continue };
+            let boss = spawned == 0 && beat.boss();
+            if !fits(run, [x, z], boss)
+                || !land.straight(at, [x, z], 0.25)
+                || beat.boss() && self.doors[1].between(at, [x, z])
+            {
+                if boss {
+                    // Never move the boss sideways off its mark after a full warning.
+                    break;
+                }
+                continue;
+            }
             let n = spawned;
             spawned += 1;
             if n == 0 {
                 run.sound_at("crack", at[0], at[1]);
                 run.burst([at[0], run.floor(at[0], at[1]) + 0.25, at[1]], "#ba6562", 14, 3.7);
             }
-            let delay = 0.03 + f64::from(n) * 0.18;
-            let (kind, rank) = level.recruit(n, self.random.draw());
-            if n == 0 && beat == Beat::Recorder {
-                run.hatch(Kind::Husk, Rank::Miniboss, x, z, delay);
-            } else if n == 1
-                && (beat == Beat::Recorder
-                    || beat == Beat::Roll && self.site == 2
-                    || beat == Beat::Extraction && self.level >= 3)
-            {
-                run.hatch_flicker(Rank::Minor, x, z, delay);
+            // Two or three short groups instead of a long file of invisible reserves.
+            let delay = 0.03 + f64::from(n % 6) * 0.04 + f64::from(n / 6) * 0.25;
+            if boss {
+                run.hatch_guardian(self.guardian, x, z, delay);
+                continue;
+            }
+            let (kind, rank, ranged) = pressure.recruit(self, beat, n);
+            if ranged {
+                run.hatch_flicker(rank, x, z, delay);
             } else {
-                // Salvage crews left Husks. Cave mouths hold packs of Skitterlings.
-                let kind = match self.site {
-                    0 if n.is_multiple_of(3) => Kind::Husk,
-                    1 if beat != Beat::Extraction => Kind::Skitter,
-                    _ => kind,
-                };
                 run.hatch(kind, rank, x, z, delay);
             }
         }
-        // A casualty on the opening still needs room for a rescue. If no creature could
-        // emerge safely, announce another approach instead of awarding a block or spawning blind.
-        if spawned == 0 && !run.vacant(SAFE, |x, z| apart(at, [x, z])) {
-            self.waiting.push_back((from, beat));
+        // A casualty or another enemy may now occupy the advertised ground.
+        // Give the new flank a full warning too, and never count this as a block.
+        if spawned == 0 {
+            self.waiting.push_front((from, beat));
         }
     }
 
@@ -210,8 +277,14 @@ impl Expedition {
         }
         if matches!(self.exit.phase, Exit::Arriving | Exit::Closing) {
             if self.t >= self.next && self.exit.left() > WARNING + 2. {
-                self.next = self.t + if self.exit.phase == Exit::Closing { 8. } else { 12. };
-                self.announce(run, [self.exit.x, self.exit.z], Beat::Extraction);
+                let pad = [self.exit.x, self.exit.z];
+                let closing = self.exit.phase == Exit::Closing;
+                let gap = Pressure::at(run, pad).interval(self.level, closing);
+                // A wave just before arrival must leave time for a final approach. Otherwise
+                // a faster cadence can skip the entire closing phase for a larger squad.
+                let interval = if closing { gap } else { crate::maths::min(gap, self.exit.left() - 9.) };
+                self.next = self.t + interval;
+                self.announce(run, pad, Beat::Extraction);
             }
             return;
         }
@@ -247,11 +320,17 @@ impl Expedition {
     }
 
     pub(super) fn write_encounters(&self, out: &mut Writer<'_>, run: &Run) {
-        if let Some(Breach { from, at: [x, z], due, beat }) = self.warning {
+        if let Some(Breach { from, at: [x, z], due, beat, count }) = self.warning {
             out.open("warning", "{");
             out.number("x", x);
             out.number("z", z);
             out.number("clock", due - self.t);
+            if beat.boss() {
+                out.text("guardian", guardian_name(self.guardian));
+                if beat == Beat::Guardian {
+                    out.flag("alone", true);
+                }
+            }
             match guard(run, [x, z]) {
                 Some(who) => out.text("guard", who),
                 None => out.null("guard"),
@@ -260,6 +339,7 @@ impl Expedition {
                 out.number("sourceX", from[0]);
                 out.number("sourceZ", from[1]);
                 out.whole("beat", beat as u32);
+                out.whole("count", count);
             });
             out.close("}");
         } else {
@@ -272,6 +352,11 @@ impl Expedition {
                 out.whole("queuedBeat", beat as u32);
             }
             out.whole("stream", self.random.state);
+            out.whole("guardianForm", u32::from(self.guardian));
+            if let Some([x, z]) = self.flank {
+                out.number("flankX", x);
+                out.number("flankZ", z);
+            }
             out.number("quiet", self.quiet);
             out.number("next", self.next);
             out.whole("site", u32::from(self.site));
@@ -309,3 +394,6 @@ mod tests {
         assert!(count[0] > 0 && count[4] < 1024);
     }
 }
+
+#[cfg(test)]
+mod drills;

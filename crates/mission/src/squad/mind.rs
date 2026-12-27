@@ -404,7 +404,7 @@ impl Squad {
         mate.body.motion.walk(ny, low);
         mate.body.bob += walked * 2.35;
         mate.body.y = ny + 1.61 - 0.45 * mate.body.motion.stoop();
-        self.face(run, at, target.map(|id| [run.host[id].x, run.host[id].z]), walked / dt, dt);
+        self.face(run, at, target.map(|id| self.facing(run, at, &run.host[id])), walked / dt, dt);
         true
     }
 
@@ -512,7 +512,7 @@ impl Squad {
         mate.body.motion.walk(floor - depth, low);
         mate.body.bob += went * 2.35;
         mate.body.y = mate.body.motion.height + 1.61 - 0.45 * mate.body.motion.stoop();
-        self.face(run, at, foe.map(|foe| [foe.x, foe.z]), speed, dt);
+        self.face(run, at, foe.map(|foe| self.facing(run, at, foe)), speed, dt);
     }
 
     /// They turn to the enemy, or the way they go, or stand looking out from the squad.

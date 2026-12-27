@@ -43,10 +43,10 @@ function glyph(safe: boolean, low: boolean, dir: number | null, color: string) {
   ctx.restore();
 }
 
-function warning(v: Volley, mission = false) {
+function warning(v: Volley, mission = false, form?: Host['form']) {
   const p = run.p;
   const leap = touchMode ? 'JUMP' : (padMode ? 'LB' : 'SPACE') + '  JUMP';
-  const cue = lockAdvice(v, p, run.t, leap, mission ? attackFloor(p.x, p.z) : 0);
+  const cue = lockAdvice(v, p, run.t, leap, mission ? attackFloor(p.x, p.z) : 0, form);
   const rest = max(0, v.finish - run.t);
   const low = v.phase === 3 && cue.action !== 'MOVE';
   const color = cue.safe ? ice : low ? jumpable : threat;
@@ -88,7 +88,7 @@ export function fieldLock() {
     return v.tracks.some(([a, b]) => areaDist(run.p, a, b) <= v.radius + 4);
   });
   if (!boss?.volley) return false;
-  warning(boss.volley, true);
+  warning(boss.volley, true, boss.form);
   return true;
 }
 

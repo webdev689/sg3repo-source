@@ -127,8 +127,12 @@ export interface Drop extends Spot {
   readonly flight: number;
 }
 
+export type BossForm = 'bulwark' | 'ravager' | 'amalgation' | 'tyrant';
+
 /** An enemy, as logic.js keeps it. `t` runs from minus its spawn delay: it is hidden while below zero. */
 export interface MissionEnemy extends SoldierState {
+  /** Missing on the original Bulwark and older captures. */
+  readonly form?: BossForm;
   readonly bladeCut?: BladeCut;
   readonly flicker?: FlickerState;
   readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier' | 'nest';

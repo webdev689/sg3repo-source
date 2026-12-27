@@ -124,6 +124,8 @@ pub struct Expedition {
     shortcut: bool,
     hands: [Hands<Use>; SEATS],
     site: u16,
+    guardian: u8,
+    flank: Option<Point>,
     rooms: Vec<Room>,
     random: Random,
     warning: Option<Breach>,
@@ -142,7 +144,8 @@ impl Expedition {
         if from.whole()? != FORM {
             return None;
         }
-        let mut random = Random { state: from.whole()?.cast_unsigned() };
+        let seed = from.whole()?.cast_unsigned();
+        let mut random = Random { state: seed };
         // The first draw for neighbouring seeds is almost identical. Decouple patrols
         // from the breach stream so a room added to one route cannot reroll every pack.
         random.draw();
@@ -226,6 +229,8 @@ impl Expedition {
             shortcut: false,
             hands: [Hands::empty(); SEATS],
             site,
+            guardian: encounters::guardian(seed),
+            flank: None,
             rooms,
             random,
             warning: None,

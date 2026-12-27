@@ -163,3 +163,202 @@ fn shutters_use_the_slope_height_and_killing_the_guard_does_not_run_the_vault_sc
     assert!(run.discharge.is_some_and(|flare| flare.y > HILL));
     assert!(run.host[0].drops.iter().all(|drop| drop.flight.is_finite()));
 }
+
+fn guardian(form: u8) -> Run {
+    let mut run = sentry(&[]);
+    run.host.clear();
+    run.hatch_guardian(form, 40., 40., 0.);
+    run.host[0].cool = LOCK;
+    run
+}
+
+#[test]
+fn every_guardian_commits_its_shape_and_damage_once_and_lets_the_soldier_step_clear() {
+    // Check the entire repertoire, every shutter configuration and the original sentry.
+    for (form, phases) in [(0, &[0, 4, 3, 0, 5][..]), (1, &[4, 1, 4, 5, 1]), (2, &[0, 5, 3, 5]), (3, &[2, 5, 3])] {
+        let base = guardian(form);
+        for (round, &phase) in phases.iter().enumerate() {
+            for mask in 0..=3 {
+                let mut run = base.clone();
+                run.host[0].round = round as u32;
+                run.host[0].mask = mask;
+                let locked = strike(&mut run);
+                let want = if form == 0 && phase == 0 { mask.count_ones() } else { phase };
+                assert_eq!(locked.phase, want, "form {form} round {round} mask {mask}");
+                assert!((1..=4).contains(&locked.tracks.len()));
+                assert!(on_lane(&locked, run.player.x, run.player.z, 0.));
+                let before = run.player.hp;
+                let mut away = run.clone();
+                if phase == PULSE {
+                    away.player.motion.height += 0.38;
+                    away.player.y += 0.38;
+                } else {
+                    away.player.x += 10.;
+                }
+                impact(&mut away, locked.clone());
+                assert_eq!(before, away.player.hp);
+                impact(&mut run, locked.clone());
+                assert_eq!(run.shock, away.shock);
+                let strike_at = run.shock.as_ref().unwrap().born;
+                assert!((locked.finish - 1e-9..=locked.finish + DT).contains(&strike_at));
+                let after = before - locked.power;
+                assert_eq!(run.player.hp, after, "only one hit, even where the cuts cross");
+                for _ in 0..48 {
+                    tick(&mut run);
+                }
+                assert_eq!(run.player.hp, after);
+                assert!(run.host[0].volley.is_none());
+                assert_eq!(run.alarm, 0.);
+            }
+        }
+    }
+}
+
+#[test]
+fn guardian_sockets_break_on_the_shared_clock_and_death_cancels_a_mark() {
+    for form in 0..4 {
+        let mut run = guardian(form);
+        let shoot = |run: &mut Run, part: usize, power| {
+            let foe = &run.host[0];
+            let site = bulwark_sites(foe, run.t)[part];
+            let at = bulwark_point(foe, site, 0.);
+            run.guard_round(0, at, [0., 0., -1.], power);
+        };
+        assert_eq!((run.host[0].full, run.host[0].parts), (120., [33., 33., 54.]));
+        shoot(&mut run, 2, 99.);
+        for part in [None, Some(2), Some(3)] {
+            run.bullet_hit(0, Gun::Crimson, 99., part, [40., HILL + 1., 40.]);
+            assert_eq!(run.host[0].hp, 120.);
+        }
+        let locked = strike(&mut run);
+        shoot(&mut run, 1, 33.);
+        assert_eq!(run.host[0].mask, 2);
+        // A second shot targeting the old socket must not trigger another break.
+        run.bullet_hit(0, Gun::Crimson, 99., Some(1), [40., HILL + 1., 40.]);
+        assert_eq!(run.host[0].wounds.len(), 1);
+        shoot(&mut run, 0, 4.);
+        assert_eq!(run.host[0].parts, [32., 0., 54.]);
+        assert_eq!(run.host[0].volley, Some(locked.clone()));
+        impact(&mut run, locked);
+        shoot(&mut run, 0, 32.);
+        assert_eq!(run.host[0].mask, 3);
+        for _ in 0..225 {
+            tick(&mut run);
+            if run.host[0].wind {
+                break;
+            }
+        }
+        assert!(run.host[0].wind);
+        shoot(&mut run, 2, 54.);
+        assert_eq!(run.host[0].hp, 0.);
+        assert_eq!(run.host[0].status, Status::Death);
+        assert_eq!(run.host[0].first_break, Some(1));
+        assert_eq!(run.alarm, 0.);
+        assert!(run.host[0].volley.is_none());
+        let hp = run.player.hp;
+        for _ in 0..101 {
+            tick(&mut run);
+        }
+        assert_eq!(run.player.hp, hp);
+    }
+}
+
+#[test]
+fn a_tight_corridor_leaves_a_step_in_place_of_an_inescapable_rake() {
+    let mut run = sentry(&[
+        (0, [38.7, HILL, 55.], [0.4, 6., 9.], 0.),
+        (0, [41.3, HILL, 55.], [0.4, 6., 9.], 0.),
+        (0, [40., HILL, 59.6], [3., 6., 0.4], 0.),
+    ]);
+    run.host[0].form = forms::RAVAGER;
+    run.host[0].mask = 3;
+    run.player.z = 58.5;
+    let locked = strike(&mut run);
+    assert_eq!(locked.phase, 0);
+    assert_eq!(locked.tracks[0][0], locked.tracks[0][1]);
+    run.player.z -= 1.6;
+    let before = run.player.hp;
+    impact(&mut run, locked);
+    assert_eq!(run.player.hp, before);
+}
+
+#[test]
+fn narrow_partitions_stop_the_cuts_and_stepping_one_deck_down_avoids_the_shock() {
+    let base = sentry(&[(0, [42., HILL, 54.], [0.1, 6., 26.], 0.)]);
+    for form in 0..4 {
+        let mut run = base.clone();
+        run.host[0].form = form;
+        run.host[0].round = 1;
+        let locked = strike(&mut run);
+        assert!(locked.tracks.iter().flatten().all(|tip| tip.x < 42.));
+        let hp = run.player.hp;
+        run.player.motion.height -= 4.;
+        run.player.y -= 4.;
+        impact(&mut run, locked);
+        assert_eq!(run.player.hp, hp);
+    }
+}
+
+#[test]
+fn the_ravager_dashes_to_the_old_mark_and_the_tyrant_backs_off() {
+    let mut ravager = guardian(1);
+    let locked = strike(&mut ravager);
+    ravager.player.x = 32.;
+    impact(&mut ravager, locked);
+    assert_eq!(ravager.host[0].x, 40.);
+    assert!((ravager.host[0].z - 49.35).abs() < 0.001);
+    let mut tyrant = guardian(3);
+    tyrant.player.z = 46.;
+    tyrant.host[0].cool = 2.;
+    for _ in 0..36 {
+        tick(&mut tyrant);
+    }
+    assert!(tyrant.host[0].z < 39.2 && tyrant.host[0].x < 39.8);
+}
+
+#[test]
+fn spread_soldiers_draw_separate_eruptions_and_the_tyrant_alternates_visible_lines() {
+    use crate::armory::Loadout;
+    use crate::conquest::tests as party;
+    use crate::squad::Kits;
+    let mut run = party::deployed(&mut party::land(7), &party::orders(7, 2, true));
+    let kit = Loadout::new(Gun::Dorset, 0, 0).unwrap();
+    run.muster(&Kits { mates: vec![kit; 3], ..Kits::default() });
+    run.host.clear();
+    run.hatch_guardian(2, 0., 320., 0.);
+    run.host[0].cool = LOCK;
+    run.host[0].mask = 3;
+    let line = [[0., 326.], [5., 330.], [-5., 334.], [0., 339.]];
+    for (pad, [x, z]) in line.into_iter().enumerate() {
+        run.stand_in(pad as u32);
+        let floor = run.floor(x, z);
+        (run.player.x, run.player.z) = (x, z);
+        run.player.y = floor + 1.61;
+        run.player.motion = Motion::standing(floor);
+        run.stand_back();
+    }
+    let mut tyrant = run.clone();
+    let locked = strike(&mut run);
+    assert_eq!(locked.tracks.len(), 4);
+    for [x, z] in line {
+        let at = Spot { x, z };
+        assert!(locked.tracks.contains(&[at, at]));
+    }
+    let hp = run.player.hp;
+    let power = locked.power;
+    impact(&mut run, locked);
+    for pad in 0..4 {
+        run.stand_in(pad);
+        assert_eq!(run.player.hp, hp - power);
+        run.stand_back();
+    }
+    tyrant.host[0].form = forms::TYRANT;
+    assert_eq!(tyrant.guard_mark(&tyrant.host[0]), Some(line[3]));
+    tyrant.host[0].round += 1;
+    assert_eq!(tyrant.guard_mark(&tyrant.host[0]), Some(line[0]));
+    tyrant.host[0].round += 1;
+    tyrant.stand_in(3);
+    tyrant.player.y += 4.;
+    tyrant.stand_back();
+    assert_eq!(tyrant.guard_mark(&tyrant.host[0]), Some(line[2]));
+}

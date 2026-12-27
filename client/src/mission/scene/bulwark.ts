@@ -4,12 +4,19 @@ import type { Host, Player, Volley } from '../run.ts';
 import { feetAt } from './signals.ts';
 import { areaDist, clamp, min, pi, sin, cos } from './shared.ts';
 
+// Phase identifiers remain the room's mechanical contract. The same family of
+// lanes can have very different spacing and recovery depending on its caster.
+const casts: Partial<Record<NonNullable<Host['form']>, Readonly<Record<number, string>>>> = {
+  ravager: { 1: 'SICKLE', 5: 'PINCERS' },
+  amalgation: { 0: 'ERUPTION', 3: 'LOW BLOOM', 5: 'EMBRACE' },
+  tyrant: { 2: 'TRIDENT', 3: 'LOW SWEEP', 5: 'CROWN' },
+};
 const names = ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSCUT'];
 
 /** How long before a strike lands to step out of it, or to jump a low wave, seconds. */
 export const STEP_WINDOW = 0.45;
 
-export function lockAdvice(v: Volley, p: Player, t: number, jump: string, floor = 0) {
+export function lockAdvice(v: Volley, p: Player, t: number, jump: string, floor = 0, form?: Host['form']) {
   const low = v.phase === 3,
     remaining = v.finish - t,
     ready = remaining <= STEP_WINDOW,
@@ -27,7 +34,8 @@ export function lockAdvice(v: Volley, p: Player, t: number, jump: string, floor 
       : ready
         ? jump
         : 'GET READY';
-  return { safe, name: names[v.phase]!, action, label: names[v.phase]! + '   /   ' + action };
+  const name = (form && casts[form]?.[v.phase]) ?? names[v.phase]!;
+  return { safe, name, action, label: name + '   /   ' + action };
 }
 
 // Shared with foes::CARAPACE. This window reduces incoming damage without closing the socket.

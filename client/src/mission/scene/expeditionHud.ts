@@ -5,7 +5,8 @@ import type { SquadState } from '../../rules/squad.ts';
 import type { ExpeditionState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { gold, ice, red } from './draw.ts';
-import { field } from './frame.ts';
+import { field, run as current } from './frame.ts';
+import { braced, bulwarkHealth } from './bulwark.ts';
 import { foundLine, takes } from './finds.ts';
 import { strip } from './strip.ts';
 import { far, clock, pin, stop, wayHint, wayStrip, wayOrders, type Prompt, type Seen } from './wayHud.ts';
@@ -101,6 +102,24 @@ function headcount(run: On, s: ExpeditionState) {
   return { inside, total: mates.length + 1, down };
 }
 
+// Use the same two strips and sight clearance as the other field jobs. Distant
+// parties keep their own orders. Extraction and new breaches still take priority.
+function guardianStrip(run: On) {
+  const boss = current.host?.find((h) => h.kind === 'bulwark' && h.hp > 0 && h.t >= 0 && far(run, h) <= 30);
+  if (!boss) return false;
+  const plating = braced(boss, current.t);
+  const position = plating ? 'BRACED' : ['SHOULDERS', 'RIGHT', 'LEFT', 'CORE'][boss.mask & 3]!;
+  const life = boss.hp / boss.full;
+  const { core, shoulder } = bulwarkHealth;
+  strip((boss.form ?? 'bulwark').toUpperCase(), Math.ceil(life * 100) + '%', life, {
+    tone: plating ? ice : boss.mask === 3 ? red : gold,
+    position,
+    ticks: [core / boss.full, (core + shoulder) / boss.full],
+    below: true,
+  });
+  return true;
+}
+
 export function shiftStrip(run: On, tracked: number) {
   const s = run.expedition,
     plan = field?.shift;
@@ -123,10 +142,17 @@ export function shiftStrip(run: On, tracked: number) {
   }
   if (s.warning) {
     const guard = breachGuard(run, s.warning);
-    strip('BREACH', clock(s.warning.clock), 1 - s.warning.clock / 3, {
+    strip(s.warning.guardian?.toUpperCase() ?? 'BREACH', clock(s.warning.clock), 1 - s.warning.clock / 3, {
       tone: guard ? ice : red,
       below: true,
-      position: guard === 'self' ? 'HOLD' : guard ? 'ALLY IN' : 'BLOCK IT',
+      position:
+        guard === 'self'
+          ? 'HOLD'
+          : guard
+            ? 'ALLY IN'
+            : s.warning.guardian && !s.warning.alone
+              ? 'CUT ESCORT'
+              : 'BLOCK IT',
     });
   } else if ((s.exit.phase === 'arriving' || s.exit.phase === 'closing') && run.squad?.mates.length) {
     const { inside, total, down } = headcount(run, s);
@@ -135,7 +161,7 @@ export function shiftStrip(run: On, tracked: number) {
       tone: down ? red : inside === total ? ice : gold,
       position: down ? down + ' DOWN' : '',
     });
-  } else if (choices(s)) {
+  } else if (!guardianStrip(run) && choices(s)) {
     strip(tracked === 1 ? '1   RETURN' : s.opened ? '2   WEAPON CASE' : '2   RECORDER', 'WRIST', 1, {
       below: true,
       tone: ice,
@@ -162,6 +188,11 @@ export function shiftHint(run: On, use: string): Prompt | undefined {
   }
   if (s.warning && far(run, s.warning) < 16) {
     const guard = breachGuard(run, s.warning);
+    if (s.warning.guardian && !s.warning.alone) {
+      if (guard === 'self') return ['Hold to stop the escort · Watch the next breach'];
+      if (guard) return ['Escort blocked · Cover the next breach'];
+      return ['Block the escort first, then seal the next breach'];
+    }
     if (guard === 'self') return ['Hold here until the breach seals'];
     if (guard) return ['Cover the soldier blocking the breach'];
     if (s.charge !== null && guarding(run, plan.relay, relayRadius) === 'self')
@@ -233,6 +264,15 @@ export function shiftOrders(run: On, use: string, tracked: number): Orders {
       use + '   Hold to copy the roll.',
       s.shortcut ? 'Freight return open.' : 'Open the return from inside.',
     ];
+  const alert = s.warning;
+  if (alert?.guardian) {
+    return [
+      alert.guardian.toUpperCase(),
+      list,
+      alert.alone ? 'Seal the second breach.' : 'Block the escort at the breach.',
+      alert.alone ? 'Hold the circle or fight.' : 'A second seal stops the boss.',
+    ];
+  }
   return [
     'Bring them home',
     list,

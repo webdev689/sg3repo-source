@@ -5,7 +5,7 @@ import type { FieldCargo } from '../../../shared/fieldCargo.ts';
 import type { FieldOrder, FieldAction } from '../../../shared/war/cause.ts';
 import type { Find } from '../../../shared/missionPay.ts';
 import type { ArmourState, CrewState } from './vehicles.ts';
-import type { Army, MissionEnemy } from './enemies.ts';
+import type { Army, BossForm, MissionEnemy } from './enemies.ts';
 
 /** A gate of a place held: where it is, the way out through it, and its bars. The times are the hold's own clock. */
 export interface HoldGate {
@@ -265,7 +265,14 @@ export interface ExpeditionState extends Finds {
   readonly shortcut: boolean;
   readonly charge: number | null;
   /** The room checks the sightline. Older recordings omit the guard, while null means nobody can block it. */
-  readonly warning: (Point & { readonly clock: number; readonly guard?: 'self' | 'mate' | null }) | null;
+  readonly warning:
+    | (Point & {
+        readonly clock: number;
+        readonly guard?: 'self' | 'mate' | null;
+        readonly guardian?: BossForm;
+        readonly alone?: boolean;
+      })
+    | null;
   readonly exit: WayOut;
   readonly use: {
     readonly does: 'relay' | 'roll' | 'box' | 'release' | 'call' | 'take';

@@ -273,9 +273,24 @@ export function warnVolley(e: Host, v: Volley, t: number) {
     color = lockColour(v.phase, level);
   castTalons(e, v, t);
   warningFloor(v, level);
-  const core = bulwarkPoint(e, bulwarkSites(e, t)[2]!, g.cam.yaw);
-  g.glow(core.x - 0.12 * sin(g.cam.yaw), core.y, core.z + 0.12 * cos(g.cam.yaw), 2.1, color, 0.55 + level * 0.48);
-  g.light(core.x, core.y, core.z, red, level * 0.51, 5.7);
+  // Draw heat on the sockets a round can actually hit. Lighting the
+  // covered core made it read as a target before either shoulder broke.
+  const organs = bulwarkSites(e, t);
+  const exposed = (e.mask & 3) === 3;
+  const heat = exposed ? 1 : e.mask ? 0.73 : 0.56;
+  for (let i = exposed ? 2 : 0; i < (exposed ? 3 : 2); i++) {
+    if (e.mask & (1 << i)) continue;
+    const at = bulwarkPoint(e, organs[i]!, g.cam.yaw);
+    g.glow(
+      at.x - 0.12 * sin(g.cam.yaw),
+      at.y,
+      at.z + 0.12 * cos(g.cam.yaw),
+      exposed ? 1.88 : 1.31,
+      color,
+      heat * (0.45 + level * 0.48),
+    );
+    g.light(at.x, at.y, at.z, red, heat * (level * 0.51 + 0.11), 5.7);
+  }
 }
 // Sample the same atlas frame used by paintWorld. Local X is along the
 // camera's right vector. Local Y starts at the padded base of the billboard.

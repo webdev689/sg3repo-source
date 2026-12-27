@@ -528,8 +528,11 @@ export function chart(w: Wrist) {
           ? 'Cover the soldier blocking it'
           : 'Hold the red circle to block it';
     cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
-    text('BREACH', 56, 325, 12, paper, 'left', 'Space');
-    text(instruction, 138, 325, 11, paper, 'left', 'Space');
+    const form = state.warning.guardian;
+    text(form?.toUpperCase() ?? 'BREACH', 56, 325, form ? 10 : 12, paper, 'left', 'Space');
+    const cue =
+      form && !state.warning.alone ? (guard ? 'Hold to cut the escort' : 'Block the escort first') : instruction;
+    text(cue, 138, 325, 11, paper, 'left', 'Space');
     text(clock(state.warning.clock), end - 10, 325, 11, paper, 'right');
   }
   if (pair) {

@@ -87,6 +87,46 @@ the threshold beside each rail and watch the far wall through the opening.
 On Easy through Grim a normal room can stir with probability 30%, 42%, 52%, 60% or 68%. After a warning ends,
 ordinary room probes wait 18, 15, 12, 10 or 8 seconds. Objective waves can still follow one another.
 
+### The recorder and its guard
+
+The case is a deliberate risk. A breach at the recorder names one guardian. Stay inside the marked circle
+with a clear line to the crack until it closes to cut off the escort. Listen for a second roar and move
+to the new circle. That seal turns the guardian away too. If the first opening goes unchallenged, the
+guardian enters with its escort. A held second opening ends the encounter without a kill. Neither path
+locks the exit.
+
+| First seed | Guardian | What to watch for |
+| --- | --- | --- |
+| 1 | Bulwark | Keep clear of the first strike. Its next charge stops at cover. Jump the low wave. |
+| 2 | Ravager | It closes quickly and cuts sideways with a hooked blade. Step across the charge and watch the return cut. |
+| 3 | Amalgation | It erupts under separated targets and reaches around them. Leave space to step outside each marked patch. |
+| 4 | Tyrant | It can pick the far soldier. Cross between the arms of the trident and leave the centre of the crown. |
+
+The four repeat in seed order across all nine districts. The crew sees the same choice on every difficulty.
+Break the two glowing shoulders before firing into the core. The surviving organs resist three quarters of
+incoming damage for 1.2 seconds after a break. A new pattern cannot move a warning that has already locked.
+The smaller strip shows the next target. A lane near your feet adds a timed move or jump cue below it.
+
+### How many arrive
+
+Only standing soldiers in sight within 18 metres of the job increase a wave. A nearby fight reduces the
+next group. An announced count can shrink when soldiers leave or fall. The wave cannot grow after the alarm.
+An open recorder room with no other fight uses these escort counts in addition to its guardian.
+
+| Difficulty | One soldier | Two | Three | Four |
+| --- | ---: | ---: | ---: | ---: |
+| Easy | 1 | 2 | 3 | 4 |
+| Normal | 2 | 3 | 4 | 5 |
+| Hard | 3 | 4 | 5 | 6 |
+| Brutal | 4 | 5 | 6 | 7 |
+| Grim | 5 | 6 | 7 | 8 |
+
+Wrecks favour Husks, mine relays draw Skitterlings and the derelict can cover the roll with a Flicker.
+Delayed enemies reserve their places. The full squad shares an indoor ceiling, including when two pairs
+split up. The extraction pulses come closer together as the transmat prepares to leave.
+
+### Checks on the route
+
 - Hold Use at the relay and keep a soldier within six metres for twelve seconds. A soldier standing within
   4.5 metres of a warned breach when the three seconds run out blocks it. They need a clear line to the
   opening. A broken red ring becomes a double blue ring when someone is in position. Try stepping back

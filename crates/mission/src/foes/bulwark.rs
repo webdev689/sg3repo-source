@@ -129,14 +129,14 @@ impl Run {
             _ => [-3.75, 0.0, 3.75].map(|w| [point(-min(dist - 1.0, 9.0), w), point(3.4, w)]).to_vec(),
         };
         let at = phase as usize;
-        let volley = Volley {
-            tracks,
-            phase,
-            radius: [1.89, 1.25, 0.96, 1.47, 1.72, 0.89][at],
-            power: [21.0, 27.0, 31.0, 32.0, 36.0, 34.0][at],
-            start: self.t,
-            finish: self.t + foe.cool + CONTACT,
-        };
+        let radius = [1.89, 1.25, 0.96, 1.47, 1.72, 0.89][at];
+        let power = [21.0, 27.0, 31.0, 32.0, 36.0, 34.0][at];
+        self.windup(foe, tracks, phase, radius, power);
+    }
+
+    /// One clock, sound and fixed set of lanes for every form, in the vault and on a mission.
+    fn windup(&mut self, foe: &mut Enemy, tracks: Vec<[Spot; 2]>, phase: u32, radius: f64, power: f64) {
+        let volley = Volley { tracks, phase, radius, power, start: self.t, finish: self.t + foe.cool + CONTACT };
         self.alarm = volley.finish;
         foe.volley = Some(volley);
         foe.wind = true;

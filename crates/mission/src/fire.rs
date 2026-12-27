@@ -412,6 +412,16 @@ impl Run {
     }
 
     pub(crate) fn bullet_hit(&mut self, index: usize, gun: Gun, dmg: f64, part: Option<usize>, at: [f64; 3]) {
+        // The shell is never a fourth damage pool. Discard a stale target if another
+        // soldier broke the same organ before this round landed.
+        let actor = &self.host[index];
+        if actor.kind == Kind::Bulwark
+            && part.is_none_or(|site| {
+                site >= actor.parts.len() || actor.parts[site] <= 0. || site == 2 && actor.mask & 3 != 3
+            })
+        {
+            return;
+        }
         self.host[index].prey = self.doer();
         let foe = &self.host[index];
         if foe.kind == Kind::Soldier {

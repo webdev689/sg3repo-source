@@ -32,7 +32,11 @@ export function missionPins(run: On, tracked = -1) {
   return pins;
 }
 export function missionStrips(run: On, tracked = -1) {
-  if (run.expedition) return shiftStrip(run, tracked);
+  if (run.expedition) {
+    shiftStrip(run, tracked);
+    if (!run.expedition.outcome) fieldLock();
+    return;
+  }
   if (run.hold) holdStrips(run);
   else if (run.conquest) conquestStrips(run, tracked);
   else sortieStrips(run, tracked);

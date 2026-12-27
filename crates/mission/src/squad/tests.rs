@@ -71,3 +71,58 @@ fn a_guest_rifle_trace_is_visual_but_the_ai_taking_over_can_still_wake_a_patrol(
     run.squad.as_mut().expect("squad").mates[0].trace = trace(run.t);
     assert_eq!(run.mates_shots().count(), 1);
 }
+
+fn guardian(solids: &[ground::Solid]) -> Run {
+    let mut run = Run::at_title(None, Options::default(), 19);
+    let mut land = field::land(solids);
+    let mission = Operation::read(&field::orders(1), &mut land).unwrap();
+    run.deploy(land, mission);
+    run.muster(&Kits { mates: field::kits(1), ..Kits::default() });
+    let mate = &mut run.squad.as_mut().unwrap().mates[0];
+    mate.body = run.player;
+    mate.order = Order::Hold(mate.at());
+    run.player.x = 5.;
+    run.host.clear();
+    run.hatch_guardian(3, 0., 138., 0.);
+    run.host[0].appearance = 1.;
+    run.host[0].t = 1.;
+    run
+}
+
+#[test]
+fn a_squadmate_takes_the_visible_shoulder_and_holds_fire_when_both_are_covered() {
+    let mark = |run: &Run| run.squad.as_ref().unwrap().mark(run, 0, &run.host[0]);
+    let mut run = guardian(&[(0, [-1., 12., 141.], [1.8, 5., 0.4], 0.)]);
+    let (point, part) = mark(&run).unwrap();
+    assert_eq!(part, Some(1));
+    assert!(point[0] > 0.);
+    run.host[0].mask = 2;
+    run.host[0].parts[1] = 0.;
+    assert_eq!(mark(&run), None);
+    run.host[0].mask = 3;
+    run.host[0].parts[0] = 0.;
+    assert_eq!(mark(&run).unwrap().1, Some(2));
+}
+
+#[test]
+fn a_squadmate_breaks_both_shoulders_before_hitting_the_core_and_never_skips_a_meter() {
+    let mut run = guardian(&[]);
+    let mut previous = run.host[0].hp;
+    for _ in 0..18_000 {
+        run.t += crate::tick::DT;
+        run.lead_squad(false, crate::tick::DT);
+        let foe = &run.host[0];
+        assert_eq!(foe.hp, foe.parts.iter().sum::<f64>());
+        assert!(foe.hp <= previous);
+        if foe.mask & 3 != 3 {
+            assert_eq!(foe.parts[2], 54.);
+        }
+        previous = foe.hp;
+        if foe.hp == 0. {
+            assert_eq!(foe.wounds.len(), 2);
+            return;
+        }
+        run.drain();
+    }
+    panic!("the rifle never finished the stationary guardian, parts {:?}", run.host[0].parts);
+}

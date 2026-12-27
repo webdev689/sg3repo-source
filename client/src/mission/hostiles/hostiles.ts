@@ -2,6 +2,8 @@
 // its own, the Bulwark's organ cysts laid over its body by its armour mask, and the dithered contact shadows under
 // them. All atlases use straight alpha at native scale. The fight draws the Bulwark from the Lattice Bulwark's own
 // two pages instead, as its `player.js` does: their cels already show each organ, scar and ending.
+import type { BossForm } from '../../rules/enemies.ts';
+import { paintBoss } from './bossForms.ts';
 import type { ArtName } from '../../platform/art.ts';
 import { beginFlicker, loadFlickerArt } from './flickerArt.ts';
 import { LatticeBank, type Resident, type Source } from './lattice.ts';
@@ -144,8 +146,8 @@ function loaded(): Data {
   return data;
 }
 
-function page2d(w: number, h: number): OffscreenCanvasRenderingContext2D {
-  return new OffscreenCanvas(w, h).getContext('2d')!;
+function page2d(w: number, h: number, read = false): OffscreenCanvasRenderingContext2D {
+  return new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: read })!;
 }
 
 function stamp(ctx: OffscreenCanvasRenderingContext2D, id: string, frame: number, x = 0, y = 0): void {
@@ -159,15 +161,20 @@ const awakenPoints = (t: number): Point[] => sockets[indexAt(awakening!, t) - aw
 // The awakening stays on the mission's own page; every other Bulwark clip is the fight's.
 const fought = (kind: string, action: string) => kind === 'bulwark' && action !== 'awaken';
 
-function locate(action: string, timeSeconds: number, mask: number): { page: string; index: number } {
+function locate(
+  action: string,
+  timeSeconds: number,
+  mask: number,
+): { page: string; index: number; clip: Anim; pose: string } {
   if (!fight) throw Error('Hostiles.ready has not settled');
   const { pages, variants, endings } = fight;
   const ending = Object.hasOwn(endings, action);
   const page = ending ? endings[action]! : variants[mask & 3]!;
   const { anims } = pages[page]!;
   const variant = ending ? 0 : mask & 3;
-  const active = anims[variant + '_' + action + '_0'] || anims[variant + '_idle_0'];
-  return { page, index: indexAt(active!, timeSeconds, 1e-9) };
+  const pose = anims[variant + '_' + action + '_0'] ? action : 'idle';
+  const clip = anims[variant + '_' + pose + '_0']!;
+  return { page, index: indexAt(clip, timeSeconds, 1e-9), clip, pose };
 }
 /** The Bulwark's three organs in the fight's cel at `ageSeconds` into `action`, as `points` measures them. */
 function pointsAt(action = 'idle', ageSeconds = 0, mask = 0): readonly Point[] {
@@ -181,11 +188,17 @@ function contactsAt(action = 'idle', ageSeconds = 0, mask = 0): readonly Contact
   return fight!.pages[page]!.contacts[index]!;
 }
 /** The `w`×`h` cel `id`, which `paint` paints when it is not one of the last shown. */
-function kept(id: string, w: number, h: number, paint: (ctx: OffscreenCanvasRenderingContext2D) => void): Picture {
+function kept(
+  id: string,
+  w: number,
+  h: number,
+  paint: (ctx: OffscreenCanvasRenderingContext2D) => void,
+  read = false,
+): Picture {
   let cel = cels.get(id);
   if (cel) cels.delete(id);
   else {
-    const ctx = page2d(w, h);
+    const ctx = page2d(w, h, read);
     ctx.imageSmoothingEnabled = false;
     paint(ctx);
     cel = ctx.canvas;
@@ -194,17 +207,43 @@ function kept(id: string, w: number, h: number, paint: (ctx: OffscreenCanvasRend
   cels.set(id, cel);
   return cel;
 }
-function fightFrame(action: string, timeSeconds: number, mask: number): Picture {
-  const { page, index } = locate(action, timeSeconds, mask);
-  const { w, h, cols } = fight!.pages[page]!;
-  return kept(`fight ${page} ${index}`, w, h, (ctx) =>
-    ctx.drawImage(fightImages[page]!, (index % cols) * w, Math.floor(index / cols) * h, w, h, 0, 0, w, h),
+function fightFrame(action: string, timeSeconds: number, mask: number, form: BossForm): Picture {
+  const { page, index, clip, pose } = locate(action, timeSeconds, mask);
+  const { w, h, cols, sites, contacts } = fight!.pages[page]!;
+  return kept(
+    `fight ${form} ${page} ${index}`,
+    w,
+    h,
+    (ctx) => {
+      ctx.drawImage(fightImages[page]!, (index % cols) * w, Math.floor(index / cols) * h, w, h, 0, 0, w, h);
+      const frame = index - clip.base;
+      const image = ctx.getImageData(0, 0, w, h);
+      paintBoss(new Uint32Array(image.data.buffer), w, h, {
+        form,
+        sites: sites[index]!,
+        contacts: contacts[index]!,
+        action: pose,
+        mask,
+        frame,
+        phase: frame / Math.max(1, clip.count - Number(!clip.loop)),
+      });
+      ctx.putImageData(image, 0, 0);
+    },
+    true,
   );
 }
 
-function frame(kind: string, action = 'idle', timeSeconds = 0, mask = 0, dir = 0, live?: G): Picture {
+function frame(
+  kind: string,
+  action = 'idle',
+  timeSeconds = 0,
+  mask = 0,
+  dir = 0,
+  live?: G,
+  form: BossForm = 'bulwark',
+): Picture {
   if (kind === 'husk' || kind === 'skitter') return residents[kind].frame(action, timeSeconds, mask, dir, live);
-  if (fought(kind, action)) return fightFrame(action, timeSeconds, mask);
+  if (fought(kind, action)) return fightFrame(action, timeSeconds, mask, form);
   const p = loaded().pages[kind];
   if (!p) throw Error('Unknown enemy ' + kind);
   const { anims, w, h, n } = p;
@@ -341,7 +380,8 @@ function shadow(
  *  seconds, mask, dir)` is the cel to draw as a sprite, `shadow` lays its contact patches through `g`, and
  *  `awakenPoints(seconds)` follows the organs through the Bulwark's awakening. In the fight, `pointsAt` and
  *  `contactsAt` give each cel's organs and deck contacts. `points`, `aspect` and `foot` are the rules' too. A
- *  live body passes its renderer to reuse one surface per spawn. Treat returned pictures and rows as read-only. */
+ *  live body passes its renderer to reuse one surface per spawn. The optional final argument to frame selects
+ *  the Lattice form on the Bulwark's skeleton. Treat returned pictures and rows as read-only. */
 export const Hostiles = Object.freeze({
   get ready(): Promise<void> {
     return (loading ??= load());

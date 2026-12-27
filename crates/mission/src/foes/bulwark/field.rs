@@ -1,7 +1,7 @@
 //! Nest sentry on open ground. The lock, vulnerable organs and cel timings match the vault.
 //! Roads, walls and the ground around the nest replace its fixed deck and arena boundaries.
 
-use super::{BULWARK_ADVANCE, BULWARK_WOUND_GAIN, PULSE, RUSH};
+use super::{PULSE, RUSH};
 use crate::foes::{area_dist, bulwark_point, bulwark_sites};
 use crate::maths::{clamp, ease, hypot, max, mix, unit};
 use crate::parts::{Enemy, HitKind, Shock, Spot, Stain, Status, Volley};
@@ -10,6 +10,9 @@ use crate::squad::Cause;
 use crate::tables::{CONTACT, Gun, Kind, LOCK, RECOVER};
 use crate::vehicle::Vehicle;
 use alloc::vec::Vec;
+
+#[path = "forms.rs"]
+mod forms;
 
 const REACH: f64 = 24.;
 const NOTICE: f64 = 36.;
@@ -44,6 +47,7 @@ impl Run {
             let [x, z] = core::array::from_fn(|i| mix(from[i], goal[i], share));
             if land.past(x, z).is_some()
                 || !land.free(x, z, 0.12)
+                || !land.straight([end.x, end.z], [x, z], 0.12)
                 || (land.height(x, z) - land.height(end.x, end.z)).abs() > 0.6
             {
                 break;
@@ -67,14 +71,21 @@ impl Run {
         let mut score = f64::INFINITY;
         let mut consider = |[x, y, z]: [f64; 3], bias: f64| {
             let dist = distance(foe, [x, z]);
+            // The Tyrant punishes a distant firing line, but never gives up an attack in reach
+            // to chase someone farther away. Alternate with the closest threat on the next cast.
+            let priority = if foe.form == forms::TYRANT && foe.round.is_multiple_of(2) && dist <= REACH {
+                -dist
+            } else {
+                dist * bias
+            };
             if dist > if quiet { 8. } else { NOTICE }
-                || dist * bias >= score
+                || priority >= score
                 || (y - self.floor(x, z)).abs() > 1.2
                 || !self.guard_reaches(foe, [x, z])
             {
                 return;
             }
-            score = dist * bias;
+            score = priority;
             best = Some([x, z]);
         };
         for (_, [x, eye, z]) in self.afoot() {
@@ -118,8 +129,11 @@ impl Run {
         }
         if foe.wind {
             foe.cool -= dt;
-            if foe.cool <= 0. {
-                (foe.status, foe.age, foe.wind, foe.dealt) = (Status::Attack, 0., false, false);
+            if foe.cool <= 1e-9 {
+                // Carry the fractional tick over from the lock. Starting the swing on the next
+                // frame and rounding its duration again used to land two ticks after the warning.
+                (foe.status, foe.age, foe.wind, foe.dealt) = (Status::Attack, max(0., -foe.cool), false, false);
+                self.guard_slam(foe, dt);
             }
             return;
         }
@@ -139,15 +153,17 @@ impl Run {
             if mark.is_some() && dist <= REACH {
                 foe.cool -= dt;
                 if foe.cool <= LOCK {
-                    self.lock_bulwark(foe, dist, [vx, vz], goal, true);
+                    self.lock_guardian(foe, dist, [vx, vz], goal);
                     return;
                 }
             }
             let guard = nest.is_none_or(|post| distance(foe, post) < 16.);
-            if dist > if mark.is_some() { 7. } else { 5. } && (guard || mark.is_none()) {
-                let pace = BULWARK_ADVANCE * dt * (1. + BULWARK_WOUND_GAIN * f64::from(foe.mask.count_ones()));
+            if (guard || mark.is_none())
+                && let Some((pace, [drive, swing])) = forms::stride(foe, dist, mark.is_some(), dt)
+            {
                 let side = if foe.round.is_multiple_of(2) { 1. } else { -1. };
-                for (forward, across) in [(1., 0.), (0.6, 0.8 * side), (0.6, -0.8 * side)] {
+                let step = if drive < 0. { -0.6 } else { 0.6 };
+                for (forward, across) in [(drive, swing), (step, 0.8 * side), (step, -0.8 * side)] {
                     if self.plant(foe, [pace * (forward * vx - across * vz), pace * (forward * vz + across * vx)]) {
                         status = Status::Walk;
                         break;
@@ -168,11 +184,12 @@ impl Run {
             let [a, b] = locked.tracks[0];
             let span = max(0.01, hypot(&[b.x - a.x, b.z - a.z]));
             let drive = |age: f64| ease(age / (CONTACT - 0.055));
-            let share = clamp(span - 3.65, 0., 6.8) * (drive(foe.age) - drive(foe.age - dt)) / span;
+            let reach = if foe.form == forms::RAVAGER { 9.35 } else { 6.8 };
+            let share = clamp(span - 3.65, 0., reach) * (drive(foe.age) - drive(foe.age - dt)) / span;
             self.plant(foe, [(b.x - a.x) * share, (b.z - a.z) * share]);
         }
         if !foe.dealt
-            && foe.age >= CONTACT
+            && foe.age + 1e-9 >= CONTACT
             && let Some(volley) = &foe.volley
         {
             foe.dealt = true;
@@ -180,7 +197,7 @@ impl Run {
         }
         if foe.age > RECOVER {
             (foe.status, foe.age, foe.volley) = (Status::Walk, 0., None);
-            foe.cool = if foe.mask == 3 { 1.75 } else { 2.65 };
+            foe.cool = forms::recovery(foe);
         }
     }
 
@@ -210,7 +227,9 @@ impl Run {
             }
             self.stand_in(pad);
             let rise = self.player.motion.height - self.floor(x, z);
-            if rise < if volley.phase == PULSE { 0.25 } else { 1.55 } {
+            // A soldier can duck under the deck that carries the shock. Their negative rise
+            // alone would count as grounded, even when an entire floor separates the two.
+            if rise >= -1.2 && rise < if volley.phase == PULSE { 0.25 } else { 1.55 } {
                 self.harm(Cause::Shockwave, foe.x, foe.z, volley.power);
             }
             self.stand_back();

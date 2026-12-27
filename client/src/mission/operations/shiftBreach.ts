@@ -12,6 +12,12 @@ import { alarm, deck, ice, wallKit } from './shiftKit.ts';
 import { breachRadius } from './shiftLimits.ts';
 
 type Warning = NonNullable<ExpeditionState['warning']>;
+const growth = {
+  bulwark: [8, 1, '#ff7e4a'],
+  ravager: [6, -1, '#70eee1'],
+  amalgation: [14, -0.5, '#ffbc93'],
+  tyrant: [10, 0.32, '#f594f1'],
+} as const;
 const walls = new WeakMap<ExpeditionPlan, ReturnType<typeof structure>>();
 
 function sight(plan: ExpeditionPlan, state: ExpeditionState, at: Warning) {
@@ -65,6 +71,29 @@ export function burst(g: G, plan: ExpeditionPlan, state: ExpeditionState, steady
     }
   }
   const f = 1 - Math.min(1, clock / 3);
+  if (warn.guardian) {
+    // The shape of the first growth echoes its owner before a body crosses
+    // the deck. Nothing here changes the radius or obscures a soldier's feet.
+    const [teeth, inward, edge] = growth[warn.guardian];
+    const rise = (held ? 0.18 : 1) * (steady ? 0.72 : 0.17 + f * f * 0.83);
+    const rim = held ? ice : edge;
+    for (let i = 0; i < teeth; i++) {
+      const a = (2 * Math.PI * i) / teeth;
+      const h = (i % 2 ? 0.71 : 1.27) * rise;
+      const turn = warn.guardian === 'ravager' ? 0.56 : 0.12 * Math.sin(3.2 * i);
+      const top = p(a + turn, 1.22 + inward * h * 0.48, h);
+      const ridge = p(a, 1.28, 0.63 * h);
+      const l = p(a - 0.16, 1.51),
+        r = p(a + 0.16, 1.51),
+        root = p(a, 0.92);
+      g.tri(l, root, top, '#342037');
+      g.tri(r, l, top, held ? '#1c5364' : '#731f32');
+      g.tri(root, r, top, '#281e30');
+      g.tri(l, ridge, top, rim);
+      g.rod(ridge, top, 0.025, rim, 3);
+      if (!held && !steady) g.glow(...top, 0.39, rim, 0.38);
+    }
+  }
   const n = 13;
   const r = random(1123);
   for (let i = 0; i < n; i++) {

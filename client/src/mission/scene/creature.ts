@@ -21,12 +21,13 @@ export function creature(
   y = 0,
   dir = 0,
   body?: Host,
+  form?: Host['form'],
 ) {
   const sliced =
     body?.bladeCut && body.hp <= 0 && act === 'death' && prefs.blood !== false && (k === 'husk' || k === 'skitter')
       ? Hostiles.sever(k, t, mask, g)
       : undefined;
-  const a = sliced?.body ?? Hostiles.frame(k, act, t, mask, dir, body ? g : undefined),
+  const a = sliced?.body ?? Hostiles.frame(k, act, t, mask, dir, body ? g : undefined, form),
     h = enemySize[k];
   const posed = body ? stagger(body, y, a) : { x, y, z, picture: a };
   const thrown = body?.ordeal?.up ?? 0;

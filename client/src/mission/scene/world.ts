@@ -242,7 +242,7 @@ function presence(c: Camera, exterior: boolean) {
     if (k === 'bulwark') {
       if (s === 'awaken') continue;
       const [act, age] = bulwarkPose(e, t);
-      creature(k, act, age, e.mask, e.x, e.z, bulwarkBase(e));
+      creature(k, act, age, e.mask, e.x, e.z, bulwarkBase(e), 0, undefined, e.form);
       if (e.wounds) brokenShell(e, t);
       if (e.hp > 0 && e.volley && (e.wind || (e.status === 'attack' && !e.dealt))) warnVolley(e, e.volley, t);
     } else {
