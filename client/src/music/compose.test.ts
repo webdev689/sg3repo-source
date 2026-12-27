@@ -90,7 +90,7 @@ test('the quiet is as full as the soundtrack, and a second voice sings under eve
   for (const theme of themes)
     for (let index = 0; index < 8; index++) {
       const quiet = part(theme, 5, index).filter((note) => note.layer === 'bed' || note.layer === 'tune');
-      // The soundtrack's own quiet pieces have from 19 notes a bar (tools/stargrim/aboardScore.cjs.in).
+      // The soundtrack's quiet pieces, as first arranged (tools/stargrim/aboardScore.cjs.in), have from 19 notes a bar.
       assert.ok(quiet.length / 4 > 12, `${theme.scale}, part ${index}: ${quiet.length / 4} a bar`);
       const phrase = phraseOf(theme, 5, Math.floor(index / PARTS)),
         tune = sentence(theme, phrase);

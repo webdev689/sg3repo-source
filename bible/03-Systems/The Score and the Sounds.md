@@ -72,10 +72,11 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
 - **The opening's film** plays The fifth light, from the opening's own pack. The opening and descent keep their
   picture clocks.
 - **The Iron Vow** plays *The Long Watch* (`music/vessel`), a 36-bar loop at 75 BPM. The bridge hum drops 5.5 dB
-  during this cue. The return scan starts loading the theme. A successful mission brings it in after 12 bars and a
-  loss after 25. Boarding for the first time or leaving a mission without a result starts it at the beginning. The
-  eight finished pieces come from the same pack ([[The Intro's Finale]]). The original arrangements remain available
-  for comparison ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]).
+  during this cue. The return scan starts loading the theme, and so does the commander screen over the title, for a
+  commander who goes straight aboard. A successful mission brings it in after 12 bars and a loss after 25. Boarding for
+  the first time or leaving a mission without a result starts it at the beginning. The eight finished pieces come from
+  the same pack ([[The Intro's Finale]]). The original arrangements remain available for comparison
+  ([[Enemies Have Varied Sounds, and the Iron Vow's Music Is Made Again]]).
 - **The flight over Raum** is the owner's pick of ChatGPT's change
   ([[The Flight Over Raum and a Landing Take ChatGPT's Change, the Rest Stays]]): its room is the open air the owner
   picked on Freesound, at the level and the 25.6-second loop of the studio's outdoor recording it takes the place of,

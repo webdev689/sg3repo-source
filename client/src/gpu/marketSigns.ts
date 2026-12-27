@@ -304,25 +304,6 @@ export function marketSigns(pen: Pen, tex: City['tex']) {
       }
     });
   }
-  // The narrow service walk behind both rows has its own set of signs.
-  const changes: Record<string, string> = {
-    NURSERY: 'MARKET',
-    BAKEHOUSE: 'BLACK MARKET',
-    'OVEN 01': 'LOCKER',
-    COMPRESSOR: 'SALVAGE',
-    'FILTER EXCHANGE': 'PAWN',
-  };
-  for (const [key, rect] of Object.entries(tex)) {
-    const name = changes[key.split('|')[0]!];
-    if (name)
-      panel(pen, rect, (w, h) => {
-        pen.clearRect(0, 0, w, h);
-        // The old Nursery plate is only 77 texels wide. Condense the new
-        // name to the plate while keeping whole pixel columns.
-        const pitch = Math.min(2, (w - 4) / (name.length * 6 - 1));
-        label(pen, name, w / 2, Math.floor((h - 14) / 2), 2, cream, pitch);
-      });
-  }
 }
 
 export interface CounterArt {

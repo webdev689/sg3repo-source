@@ -4,8 +4,8 @@ import { courtSight } from './courtSight.ts';
 import { COURT_LIMIT, courtLayers, courtTan, type CourtFigure } from './courtFigures.ts';
 import { CARD_LIMIT, sprites } from './raumCards.ts';
 import { cityAssets, localPoint, motion, rest, shipName, visible, type Lamp, type ResidentFrame } from './raumData.ts';
-import { basis, scaled, type Pose, type View, type V } from './raumPath.ts';
-import { CLOUDS, CROWD, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
+import { basis, clamp, diff, dot, scaled, type Pose, type View } from './raumPath.ts';
+import { CLOUDS, CROWD, LAMPLIT, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
 import { type Stamps, timing, unstamped } from './gpuTimer.ts';
 import { levels, mipmapper } from './mipmaps.ts';
 import { type Box, boxOf, joined, SAMPLES, slotsOf } from './surface.ts';
@@ -27,6 +27,8 @@ const format = 'rgba8unorm',
   depthFormat = 'depth32float';
 /** The materials below this one carry a noise tile: the first of the materials picture's 4 × 5 tiles each. */
 const NOISES = 10;
+/** How many lamps the shader lights a surface with. */
+const LAMPS = 16;
 const depth: GPUDepthStencilState = { format: depthFormat, depthCompare: 'greater-equal', depthWriteEnabled: true };
 const ink: GPUBlendState = {
   color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
@@ -61,8 +63,10 @@ export function carrierAtlas(
   };
 }
 
-/** The shader has sixteen light pairs. Insert only the nearest spheres, preserving city order
- * for ties and moving the lights attached to vehicles only while their model is visible. */
+/** The shader's lights go to the lamps nearest in view, in the city's order where two are as near. A lamp outside the
+ * widest view, 60 degrees from its middle, counts as further off, over five times as far straight behind, and so
+ * leaves its place to one ahead. Dropped all at once there, it would move the cut in one step as the head turns. The
+ * last third of the way to the first lamp left out fades, so that none comes on or goes off at once in view. */
 export function courtLights(lights: readonly Lamp[]) {
   const lamps = lights.map(([source, radius, colour, gain, id]) => ({
     source,
@@ -70,30 +74,33 @@ export function courtLights(lights: readonly Lamp[]) {
     radius,
     id,
     distance: 0,
-    radiance: [1 / (radius * radius), ...scaled(colour, gain * 2.14), 1],
+    radiance: scaled(colour, gain * 2.14),
   }));
   const nearby: typeof lamps = [];
-  return (params: Float32Array, poses: Map<string, Pose>, eye: V) => {
+  const cut = () => nearby[LAMPS]?.distance ?? LAMPLIT;
+  return (params: Float32Array, poses: Map<string, Pose>, { eye, front }: View) => {
     nearby.length = 0;
     for (const lamp of lamps) {
       const point = localPoint(poses, lamp.source, lamp.id);
       if (!point) continue;
-      const distance = Math.hypot(point[0] - eye[0], point[1] - eye[1], point[2] - eye[2]) - lamp.radius;
-      if (nearby.length === 16 && distance >= nearby[15]!.distance) continue;
+      const away = diff(point, eye);
+      const length = Math.hypot(...away);
+      const distance = length - lamp.radius + 3 * Math.max(0, length / 2 - dot(front, away));
+      if (distance >= cut()) continue;
       lamp.point = point;
       lamp.distance = distance;
-      let index = nearby.length;
+      let index = Math.min(nearby.length, LAMPS);
       while (index > 0 && distance < nearby[index - 1]!.distance) {
-        if (index < 16) nearby[index] = nearby[index - 1]!;
+        nearby[index] = nearby[index - 1]!;
         index--;
       }
       nearby[index] = lamp;
     }
-    for (let i = 0; i < nearby.length; i++) {
-      const lamp = nearby[i]!;
-      params.set(lamp.point, 20 + i * 8);
-      params.set(lamp.radiance, 23 + i * 8);
-    }
+    const end = cut();
+    nearby.slice(0, LAMPS).forEach(({ point, radius, radiance, distance }, i) => {
+      const share = clamp((end - distance) / Math.max(1, end / 3));
+      params.set([...point, 1 / (radius * radius), ...scaled(radiance, share), 1], 20 + i * 8);
+    });
   };
 }
 
@@ -358,8 +365,10 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
     draws.length = 0;
     city.parts.forEach((part, i) => {
       const pose = motion(part, t, cam);
-      if (!pose || !visible(part, pose, cam, aspect, tan)) return;
+      if (!pose) return;
+      // A lamp or a halo that rides the part reaches further than the part does.
       poses.set(part.id, pose);
+      if (!visible(part, pose, cam, aspect, tan)) return;
       draws.push(i);
       if (pose !== rest) model(i + 1, pose);
     });
@@ -385,7 +394,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
         [48, 64],
       );
     params.set([...(cam.figure?.at ?? [0, 0, 0]), cam.blink ?? 0], 148);
-    if (t >= 52.5) lights(params, poses, cam.eye);
+    if (t >= 52.5) lights(params, poses, cam);
     const batch = cards(cam, t, poses, speaker, layers(figures), aspect, conversationStart, crowd, steady);
     device.queue.writeBuffer(view, 0, params);
     device.queue.writeBuffer(models, 0, transforms);

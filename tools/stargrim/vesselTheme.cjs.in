@@ -1,4 +1,4 @@
-// The Iron Vow's own theme: twelve bars at 75 quarter notes a minute.
+// The reference arrangement of the Iron Vow's theme (derive_vessel.py): twelve bars at 75 quarter notes a minute.
 begin(0.8, 12, 0x1507);
 
 // The harmony, bass first: out of D minor by F and C, home by G with its B natural, and round by A.

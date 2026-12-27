@@ -1,5 +1,5 @@
 // The hall every planet's music is heard in: the album's, as the Iron Vow's theme has it
-// (tools/stargrim/vesselTheme.cjs.in), a few early reflections and then a tail whose top falls away first. It is laid
+// (tools/stargrim/scoreKit.cjs.in), a few early reflections and then a tail whose top falls away first. It is laid
 // on by the spectrum, a whole part of the music at a time, and at half the rate of the rest: nothing it answers with is
 // high enough to need more.
 import { chanceOf, filter, RATE, scale, strength, type Stereo } from './sound.ts';

@@ -4,9 +4,10 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { ART, artAt } from '../platform/art.ts';
-import { shipName, type City } from './raumData.ts';
-import { carrierAtlas, raumDraw } from './raumDraw.ts';
-import { approach, lens } from './raumPath.ts';
+import { courtFrustum } from './courtFigures.ts';
+import { localPoint, shipName, type City, type Lamp } from './raumData.ts';
+import { carrierAtlas, courtLights, raumDraw } from './raumDraw.ts';
+import { approach, diff, lens, type Pose, type V, type View } from './raumPath.ts';
 import { CLOUDS } from './raumShaders.ts';
 
 const materials = { width: 1024, height: 1280 } as GPUTexture;
@@ -63,6 +64,86 @@ test('An incompatible atlas cannot overwrite the city materials and a failed upl
   assert.equal(rebakes, 1);
 });
 
+test('the sixteen nearest lamps are given in order, one on a ship only where the ship is, and the furthest fade', () => {
+  const lamps: City['lights'] = Array.from({ length: 91 }, (_unused, index) => [
+    [index % 7, 1, index % 11],
+    (index % 5) + 1,
+    [index / 100, 0, 1],
+    0.6,
+    index % 4 === 0 ? 'ship' : null,
+  ]);
+  const update = courtLights(lamps);
+  const camera = lens([0, 1.6, 30], 0, 0, 0, 1);
+  const poses = new Map<string, Pose>();
+  for (const distance of [-4, 0, 7, 8, 22]) {
+    if (distance === 0) poses.clear();
+    else poses.set('ship', [distance, 0, 1, 0.44, 0, 0]);
+    const actual = new Float32Array(152);
+    update(actual, poses, camera);
+    const nearest = lamps
+      .flatMap(([source, radius, colour, gain, id]) => {
+        const point = localPoint(poses, source, id);
+        if (!point) return [];
+        const far = Math.hypot(point[0], point[1] - 1.6, point[2] - 30) - radius;
+        return [{ point, radius, colour, gain, far }];
+      })
+      .sort((a, b) => a.far - b.far);
+    const cut = nearest[16]!.far;
+    const expected = nearest.slice(0, 16).flatMap(({ point, radius, colour, gain, far }) => {
+      const share = Math.min(1, 3 * (1 - far / cut));
+      return [...point, 1 / (radius * radius), ...colour.map((value) => value * gain * 2.14 * share), 1];
+    });
+    const near = (a: number, b: number) => Math.abs(a - b) < 1e-5;
+    assert.ok(expected.every((value, i) => near(actual[20 + i]!, value)));
+    assert.equal(actual[148], 0);
+  }
+});
+
+/** What part of its light each lamp gives to a view. */
+function lit(lamps: readonly V[]) {
+  const params = new Float32Array(152);
+  const update = courtLights(lamps.map((point): Lamp => [point, 3.6, [1, 1, 1], 1 / 2.14, null]));
+  return (view: View) => {
+    params.fill(0);
+    update(params, new Map(), view);
+    const given = new Map<string, number>();
+    for (let i = 20; i < 148; i += 8) if (params[i + 3]) given.set(params.subarray(i, i + 3).join(), params[i + 4]!);
+    return lamps.map((point) => given.get(new Float32Array(point).join()) ?? 0);
+  };
+}
+
+test('a lamp behind the eye leaves its place to one in view', () => {
+  const [behind, ahead] = [5, -12].map((z) => Array.from({ length: 16 }, (_unused, i): V => [i / 4 - 2, 3, z]));
+  assert.deepEqual(lit([...behind!, ...ahead!])(lens([0, 1.6, 0], 0, 0, 0, 1.1)), [
+    ...behind!.map(() => 0),
+    ...ahead!.map(() => 1),
+  ]);
+});
+
+test('no lamp in view comes on or goes off at once as the walker moves or turns', () => {
+  const street = Array.from({ length: 80 }, (_unused, i): V => [i % 2 ? 4 : -4, 3, 1.7 * i - 80]);
+  const light = lit(street);
+  // A frame's walk at the walker's pace, then a turn on the spot.
+  const walk = Array.from({ length: 500 }, (_unused, i) => lens([0, 1.65, 20 - i * 0.085], 0, 0, 0, 1.1));
+  const turn = Array.from({ length: 360 }, (_unused, i) => lens([0, 1.65, 0], (i * Math.PI) / 180, 0, 0, 1.1));
+  for (const views of [walk, turn]) {
+    let most = 0;
+    let came = 0;
+    for (let i = 1; i < views.length; i++) {
+      const [before, after] = [views[i - 1]!, views[i]!].map(light) as [number[], number[]];
+      const seen = courtFrustum(views[i]!, 16 / 9);
+      street.forEach((point, lamp) => {
+        if (!seen(...point, 0, 0) || Math.hypot(...diff(point, views[i]!.eye)) > 42) return;
+        const step = Math.abs(after[lamp]! - before[lamp]!);
+        if (step) came++;
+        most = Math.max(most, step);
+      });
+    }
+    assert.ok(came > 0);
+    assert.ok(most < 0.2, `${most.toFixed(2)} of a lamp's light in one step`);
+  }
+});
+
 interface Drawn {
   readonly entry: string;
   readonly vertices: number;
@@ -73,8 +154,9 @@ interface Pass {
   readonly bound: unknown[];
   readonly draws: Drawn[];
 }
-/** The passes a frame of Sol Court makes of the GPU at `t`, its art one wall and plain sheets. */
-async function court() {
+/** The passes a frame of Sol Court makes of the GPU at `t`, its art one wall, a lantern beside the view and plain
+ * sheets. What it writes to the GPU's buffers goes into `sent`. */
+async function court(sent: Float32Array[] = []) {
   const { fetch: real } = globalThis;
   const wall = new Float32Array(36);
   wall.set([-3, 0, -9], 0);
@@ -83,9 +165,13 @@ async function court() {
   const names = ['glyph', 'fern.', 'mallow.', 'trailing.'].flatMap((kind) => [0, 1, 2, 3].map((i) => `${kind}${i}`));
   const text = Buffer.from(
     JSON.stringify({
-      parts: [{ id: 'Wall', first: 0, count: 3, track: [], min: [-40, 0, -9], max: [40, 4, -9] }],
+      parts: [
+        { id: 'Wall', first: 0, count: 3, track: [], min: [-40, 0, -9], max: [40, 4, -9] },
+        { id: 'Lantern', first: 3, count: 0, track: [], min: [5.8, 2, -3.2], max: [6.2, 2.4, -2.8] },
+      ],
+      lights: [[[6, 2, -3], 4, [1, 1, 1], 1, 'Lantern']],
       tex: Object.fromEntries(names.map((name) => [name, [2, 2, 128, 128]])),
-      ...{ lights: [], glows: [[[0, 3, -8], 1, [1, 1, 1], 1, null]], flora: [], movers: [], blocks: [], people: [] },
+      ...{ glows: [[[0, 3, -8], 1, [1, 1, 1], 1, null]], flora: [], movers: [], blocks: [], people: [] },
       cutData: { clips: [], periods: {}, aliases: {}, once: [], samples: '', poses: '' },
     }),
   );
@@ -116,7 +202,13 @@ async function court() {
     createBuffer: () => ({}),
     createSampler: () => ({}),
     createBindGroup: ({ entries }: { entries: { resource: unknown }[] }) => entries.map(({ resource }) => resource),
-    queue: new Proxy({}, { get: () => () => undefined }),
+    queue: new Proxy(
+      {},
+      {
+        get: (_queue, act) => (_buffer: unknown, _offset: unknown, data: Float32Array) =>
+          void (act === 'writeBuffer' && sent.push(data)),
+      },
+    ),
     createCommandEncoder: () => ({
       copyTextureToTexture: () => undefined,
       finish: () => undefined,
@@ -180,6 +272,14 @@ test("Sol Court keeps its scene's depth only while the way down through the clou
     assert.equal(read === scene.depth!.view, kept, `at ${t}`);
     assert.equal(read.width, kept ? 768 : 1);
   }
+});
+
+test('a lamp lights what is in view though the lantern it hangs on is out of it', async () => {
+  const sent: Float32Array[] = [];
+  (await court(sent))(70);
+  const [view] = sent.filter(({ length }) => length === 152);
+  const lamps = Array.from({ length: 16 }, (_unused, i) => view!.subarray(20 + 8 * i, 23 + 8 * i).join());
+  assert.ok(lamps.includes('6,2,-3'));
 });
 
 const stage = process.env.STARGRIM_REFERENCE;

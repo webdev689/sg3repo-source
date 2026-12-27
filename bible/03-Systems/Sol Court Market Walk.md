@@ -6,6 +6,7 @@ code:
   - client/src/game/homeRoute.ts
   - client/src/game/vesselHud.ts
   - client/src/gpu/marketStalls.ts
+  - client/src/gpu/raumDraw.ts#courtLights
   - shared/crew/marketDesk.ts
   - shared/crew/marketStock.ts
   - client/src/gpu/marketFixtures.ts
@@ -112,6 +113,9 @@ along either side of the benches. Look for a public pump on the Jovian side and 
 The plants sway together as a gust rolls along a row, and reduced motion holds them. Hanging ones stay on their rails,
 fallen leaves lie flat on the pavement, and none changes brightness as the view turns (`gpu/raumCards.ts`).
 
+At most sixteen lamps light the court at a time, the nearest in view (`gpu/raumDraw.ts`). One behind the eye gives its
+place to one ahead, and the furthest of them fade, so none comes on or goes off at once in front of the walker.
+
 Three walk-in shops replace the kiosks. `gpu/courtArcades.ts` removes the old footprints,
 retains the service piers and moves the lights with the overhead cables. `gpu/marketPlan.ts` anchors
 the sellers, thresholds and collision boxes to the same coordinates. Each shop is 6.61 m deep with a
@@ -128,8 +132,9 @@ Check the current offers at the staffed desk. `gpu/marketStalls.ts` still draws 
   daily outfit and glyph samples. Three nozzles mist the rooftop planters.
 - Pawn has a copper gable and a balance sign. Sorted salvage and a reclamation press flank the scales
   and stacks of ingots at the back. The north wing shares Pawn’s roof. Its salvage press
-  (`gpu/pawnWorks.ts`) cycles behind a guardrail. It has no seller, directory pin or trade action.
-  Noa keeps the original vendor-3 record. The old vendor-2 record is removed when the city loads.
+  (`gpu/pawnWorks.ts`) cycles behind a guardrail along the street and the passage. It has no seller,
+  directory pin or trade action. Noa keeps the original vendor-3 record. The old vendor-2 record is removed
+  when the city loads.
 
 Walk from Arrivals and the service lane into each shop. Check the seller's prompt at the counter and from
 both sides of the aisle. The door posts, cabinets and worktop should stop movement. Check that the central

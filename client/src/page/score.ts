@@ -154,8 +154,7 @@ export class Score {
       this.arrival.transmit();
       // The return scan gives the deck theme time to decode before the planet fades.
       // Outbound missions already have a world, but the deck is still the target there.
-      const deck = MUSIC.vessel?.piece;
-      if (deck && this.world && MUSIC[this.target]?.mood) void this.bank?.buffer(deck).catch(() => undefined);
+      if (this.world && MUSIC[this.target]?.mood) this.fx('deck.next');
       return;
     }
     // Preloading can overlap Venn. Only the cut to flight, a seek or leaving the court ends a line.
@@ -308,7 +307,7 @@ export class Score {
   }
   /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off,
    *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, `holdCut` a hold let go and
-   *  `planet.cut` all of a mission. */
+   *  `planet.cut` all of a mission; `deck.next` readies the deck's music, unheard, before the player is there. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
   fx(name: string, pan = 0, gain = 1, spot?: Spot, film?: FoundryReport, rate = 1): void {
     const audio = this.audio;
@@ -324,6 +323,7 @@ export class Score {
       return;
     }
     if (name === 'holdCut') return this.effects.cut(this.audio, (effect) => effect === 'court.hold', 0.05);
+    if (name === 'deck.next') return void this.bank.buffer(MUSIC.vessel!.piece!).catch(() => undefined);
     if (name === 'planet.cut') {
       // On a retry the player is still on the ground. On boarding, JobTrack sends this cut after the deck cue.
       if (this.world) this.result = null;

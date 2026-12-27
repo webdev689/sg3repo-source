@@ -187,6 +187,19 @@ test('only the scan back from a mission warms the deck and the cue reuses that d
   assert.equal(score.state().error, '');
 });
 
+test('the deck is warmed behind the title once it is said to come next, and the cue reuses that decode', async () => {
+  const { score, deck, attempts } = crossing();
+  score.cue('title');
+  await score.ready();
+  assert.equal(attempts(), 0, 'a new commander never needs it');
+  score.fx('deck.next');
+  await settle();
+  assert.deepEqual([attempts(), deck().length], [1, 0]);
+  score.cue('vessel');
+  await score.ready();
+  assert.deepEqual([attempts(), deck().length], [1, 1]);
+});
+
 test('the vessel answers each mission ending once, on the same downbeat as an ordinary return', async () => {
   const { score, context, deck, board } = crossing();
   for (const [ending, offset] of [

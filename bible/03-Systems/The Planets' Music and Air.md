@@ -26,7 +26,7 @@ the planet's own weather and wildlife, and a sound for every moment of the missi
 ## The music
 
 It is composed and played by code as the mission goes, on a thread of its own, from the same instruments the first album
-is made with (`tools/stargrim/vesselTheme.cjs.in`).
+is made with (`tools/stargrim/scoreKit.cjs.in`).
 
 - **A planet's theme** (`theme.ts`) is the same on every visit. Its ground gives it a scale, a pace, the chords it moves
   by and who may play it: frost has the piano, bells and a choir, and cinder low horns, a gong and war drums. Its name
