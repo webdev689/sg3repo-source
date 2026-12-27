@@ -17,6 +17,7 @@ code:
   - crates/mission/src/land/trail.rs
   - crates/mission/src/land/vertical.rs
   - crates/mission/src/land/layers.rs
+  - crates/mission/src/squad/mind/steer.rs
   - crates/mission/src/foes/climb.rs
   - crates/mission/src/traversal/grip.rs
   - client/src/mission/scene/passage.ts
@@ -69,12 +70,21 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
 - **To each soldier** (`land/near.rs`), from within 40 m of them, worked out again as they move, one of them a tick.
   Whatever is after a soldier, and whichever squadmate goes to them, takes it. From further off it comes straight on.
 - **Between any two places** (`land/trail.rs`), for a band that sets out for somewhere or a squadmate far from theirs.
+  Each leg of it can be walked straight. Where the search gives up a band stays, and a squadmate goes by the ways to the
+  mission's own place, from where the two of them meet (`Land::trek`).
 - **To somebody on another storey** (`land/vertical.rs`, over the decks of `land/layers.rs`): to the foot of the stairs
-  in their building, then up or down its standing flights, for squadmates, pursuers and Conquest's soldiers alike. A
-  fall takes the way away. An upper floor's own walls are gone round in half-metre steps, looked for again after 0.3 s
-  at the soonest.
+  in their building, then up or down its standing flights, for squadmates, pursuers and Conquest's soldiers alike, and
+  down for whatever goes for the machine of a hold. A fall takes the way away. A floor's stairs are those that the place
+  on it sees, else the nearest from whose head the floor runs on to there. An upper floor's own walls are gone round in
+  half-metre steps, however wide it is, and a way that was not there is looked for again after 1 s at the soonest.
+- **Round a vehicle** (`squad/mind/steer.rs`): the ways above know none. A squadmate who has one before them makes for
+  the corners of the hulls about it, by the shortest walk round them that nothing shuts.
 - **A Bulwark** (`foes/bulwark/field.rs`) takes none of these ways. It walks straight at whoever it sees, or a step to
   either side of what is in front of it, and no further than 16 m from its nest.
+
+By the first two a body heads for whichever sample makes the whole way from there the shortest, of the four about it and
+the next three after each, as far as it can walk to them straight (`Land::steer`). So a sample in a wall or across one
+never leads it, and it does not go to and fro at a corner. The last of the way is straight.
 
 A wall that breaks opens the first three where it stood, and only that part is worked out again. Shut gates turn none of
 them aside, since creatures break them; a nest does, and its ground opens as it falls. Whether a body can walk straight

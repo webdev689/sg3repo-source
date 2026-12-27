@@ -323,7 +323,13 @@ fn a_soldier_standing_on_a_counter_is_still_reached_by_the_stairs() {
 
 /// A house with a floor of twelve by sixteen metres over the street, its stairs in the middle and these on it.
 fn storey(on: &[(Point, Point)]) -> Land {
-    let mut solids = vec![(7, [0., 0., 0.], [2.4, 3.2, 5.6], 0.)];
+    floor(on, false)
+}
+
+/// The same, or as much fixed scenery, which is no building.
+fn floor(on: &[(Point, Point)], fixed: bool) -> Land {
+    let (flight, slab) = if fixed { (5, 0) } else { (7, 3) };
+    let mut solids = vec![(flight, [0., 0., 0.], [2.4, 3.2, 5.6], 0.)];
     let floor = [
         ([-1.28, 0., 0.], [0.16, 3.2, 5.6]),
         ([1.28, 0., 0.], [0.16, 3.2, 5.6]),
@@ -332,7 +338,7 @@ fn storey(on: &[(Point, Point)]) -> Land {
         ([4.68, 3., 0.], [6.64, 0.2, 5.6]),
         ([-2.68, 3., 0.], [2.64, 0.2, 5.6]),
     ];
-    solids.extend(floor.iter().chain(on).map(|&(at, size)| (3, at, size, 0.)));
+    solids.extend(floor.iter().chain(on).map(|&(at, size)| (slab, at, size, 0.)));
     let ground = Ground {
         west: -20,
         north: -20,
@@ -343,24 +349,51 @@ fn storey(on: &[(Point, Point)]) -> Land {
         solids: &solids,
     };
     let stages = vec![7; solids.len()];
-    let mut land = Land::read(&ground::built(&ground, &[(0, &stages, [12, 1, 0])])).expect("a house");
+    let house: ground::Building<'_> = (0, &stages, [12, 1, 0]);
+    let map = if fixed { ground::bytes(&ground) } else { ground::built(&ground, &[house]) };
+    let mut land = Land::read(&map).expect("a floor over the street");
     land.lead(0., 12., 1.);
     land
 }
 
+/// Walls round a room at one end of that floor, past which no landing and no aisle of its stairs sees.
+const ROOM: [(Point, Point); 2] = [([4., 3.2, -1.5], [0.16, 2.6, 13.]), ([6.7, 3.2, -1.], [2.6, 2.6, 0.16])];
+
 #[test]
 fn an_upper_floor_s_own_walls_are_gone_round() {
-    // No landing and no aisle of the stairs sees past both.
-    let land = storey(&[([4., 3.2, -1.5], [0.16, 2.6, 13.]), ([6.7, 3.2, -1.], [2.6, 2.6, 0.16])]);
-    let (hall, room) = ([3., 3.2, -6.], [7., 3.2, -6.]);
-    for (from, to) in [(hall, room), (room, hall)] {
-        let (mut guide, mut at) = (Guide::EMPTY, from);
-        for tick in 0..60 * 20 {
-            let next = guide.walk(&land, at, to, 0, RADIUS, 3. * DT, f64::from(tick) * DT).expect("upstairs");
-            assert!((next[1] - at[1]).abs() < 0.25 && land.clear_at(next[0], next[2], next[1], RADIUS));
-            at = next;
+    let wings = [([13., 3., 0.], [10., 0.2, 16.]), ([-11., 3., 0.], [14., 0.2, 16.])];
+    let walls = [([10., 3.2, -1.5], [0.16, 2.6, 13.]), ([-10., 3.2, 1.5], [0.16, 2.6, 13.])];
+    let house = (storey(&ROOM), [3., 3.2, -6.], [7., 3.2, -6.]);
+    let wide = (storey(&[wings, walls].concat()), [17., 3.2, -6.], [-17., 3.2, 6.]);
+    for (land, hall, room) in [house, wide] {
+        for (from, to) in [(hall, room), (room, hall)] {
+            let (mut guide, mut at) = (Guide::EMPTY, from);
+            for tick in 0..60 * 30 {
+                let next = guide.walk(&land, at, to, 0, RADIUS, 3. * DT, f64::from(tick) * DT).expect("upstairs");
+                assert!((next[1] - at[1]).abs() < 0.25 && land.clear_at(next[0], next[2], next[1], RADIUS));
+                at = next;
+            }
+            assert!(gap(place(at), place(to)) < 0.1 && at[1] == 3.2, "stopped at {at:?} on the way to {to:?}");
         }
-        assert!(gap(place(at), place(to)) < 0.1 && at[1] == 3.2, "stopped at {at:?} on the way to {to:?}");
+    }
+}
+
+#[test]
+fn a_floor_s_stairs_are_known_where_nothing_there_sees_them() {
+    let foot = [0., 3.55];
+    for fixed in [false, true] {
+        // One more platform as high, two metres past the floor's edge.
+        let land = floor(&[ROOM[0], ROOM[1], ([12., 3., 0.], [4., 0.2, 4.])], fixed);
+        for at in [[7., 3.2, -6.], [7., 3.2, 0.], [8.1, 3.2, -6.]] {
+            assert!(gap(land.entrance(at), foot) < 0.01 && land.by_stairs(at) && land.storey(at) == 3.2, "{at:?}");
+        }
+        assert_eq!(land.by_stairs([12., 3.2, 0.]), !fixed);
+        let (mut guide, mut at) = (Guide::EMPTY, [0., 0., 5.]);
+        for tick in 0..60 * 20 {
+            let to = [7., 3.2, -6.];
+            at = guide.walk(&land, at, to, 0, RADIUS, 3. * DT, f64::from(tick) * DT).expect("a way up");
+        }
+        assert!(gap(place(at), [7., -6.]) < 0.1 && at[1] == 3.2, "fixed {fixed}: stopped at {at:?}");
     }
 }
 
@@ -450,6 +483,37 @@ fn whoever_finds_no_way_upstairs_looks_for_one_only_as_often_as_anybody_plans() 
     let stands = guide;
     assert_eq!(guide.walk(&land, hall, room, 0, RADIUS, 0.05, 1. + DT), Some(hall));
     assert_eq!(guide, stands);
-    guide.walk(&land, hall, room, 0, RADIUS, 0.05, 1.31);
+    assert_eq!(guide.walk(&land, hall, room, 0, RADIUS, 0.05, 1.99), Some(hall));
+    assert_eq!(guide, stands);
+    guide.walk(&land, hall, room, 0, RADIUS, 0.05, 2.01);
     assert_ne!(guide, stands);
+    // Nor does whoever is up on something no stairs lead to look for them on every tick.
+    let crate_top = [-8., 1.4, 4.];
+    let mut guide = Guide::EMPTY;
+    assert_eq!(guide.walk(&land, crate_top, hall, 0, RADIUS, 0.05, 1.), None);
+    let none = guide;
+    assert_ne!(none, Guide::EMPTY);
+    assert_eq!(guide.walk(&land, crate_top, hall, 0, RADIUS, 0.05, 1. + DT), None);
+    assert_eq!(guide, none);
+    assert_eq!(guide.walk(&land, crate_top, hall, 0, RADIUS, 0.05, 1.31), None);
+    assert_ne!(guide, none);
+    // On the floor again, they are led at once.
+    assert!(guide.walk(&land, hall, [3., 3.2, 6.], 0, RADIUS, 0.05, 1.32).is_some_and(|at| at != hall));
+}
+
+#[test]
+fn the_stairs_to_a_soldier_are_looked_for_again_once_they_have_moved_or_the_house_has_broken() {
+    let mut land = tower(0.);
+    let at = |x: f64| [x, 6.4, -3.6];
+    assert!(land.chart(0, at(2.3)));
+    let found = land.feet[0];
+    assert!(found.is_some());
+    assert!(!land.chart(0, at(2.6)));
+    assert_eq!(land.feet[0], found);
+    assert!(!land.chart(0, at(2.9)));
+    let moved = land.feet[0];
+    assert_ne!(moved, found);
+    assert_eq!(land.field.batter([0., 4.8, 0.], Blow::of(20, 3., 4.), 1.).len(), 1);
+    assert!(land.chart(0, at(2.9)));
+    assert_ne!(land.feet[0], moved);
 }

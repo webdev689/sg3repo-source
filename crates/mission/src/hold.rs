@@ -290,6 +290,10 @@ impl Hold {
         run.host.iter().filter(striking).count() < STRIKERS[usize::from(after != Quarry::Core)]
     }
 
+    pub(crate) const fn core(&self) -> [f64; 2] {
+        self.core
+    }
+
     /// Where a creature heads for it.
     pub(crate) fn toward(&self, run: &Run, after: Quarry, x: f64, z: f64) -> [f64; 2] {
         match (after, &run.land) {

@@ -61,6 +61,7 @@ pub struct Land {
     /// The way to the mission's own place, and to each soldier on it by pad.
     way: Arc<way::Way>,
     nears: [Option<Arc<near::Near>>; 4],
+    feet: [Option<near::Foot>; 4],
     print: u32,
 }
 
@@ -151,6 +152,7 @@ impl Land {
             field,
             way: Arc::default(),
             nears: [const { None }; 4],
+            feet: [None; 4],
             print,
         };
         land.mark_decks();

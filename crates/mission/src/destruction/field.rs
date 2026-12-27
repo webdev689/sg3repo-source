@@ -124,6 +124,11 @@ impl Part {
         let (a, b) = (max(0., x.abs() - self.bounds.wx), max(0., z.abs() - self.bounds.wz));
         a * a + b * b < pad * pad || a == 0. && b == 0.
     }
+    /// The nearest place to a point over its footprint.
+    pub(crate) fn beside(self, [x, z]: [f64; 2]) -> [f64; 2] {
+        let [dx, _, dz] = self.to_surface([x, 0., z]);
+        [x + dx, z + dz]
+    }
     /// Where along a line, seen from above, a disc of radius `pad` meets its footprint: the first and last of it, from
     /// nought to one. A disc that starts up against it may leave, or go along it.
     fn swept(self, from: [f64; 2], to: [f64; 2], pad: f64) -> Option<[f64; 2]> {
@@ -413,9 +418,11 @@ impl Field {
         let corners = [core::array::from_fn(|i| min(from[i], to[i])), core::array::from_fn(|i| max(from[i], to[i]))];
         self.along(from, [to[0] - from[0], to[1] - from[1]], 1., pad).all(|id| {
             let part = self.parts[id];
+            // On a slope it can be clear of the middle and not of an end. Whoever starts within it may leave.
             let meets = |[a, b]: [f64; 2]| {
-                let t = (a + b) * 0.5;
-                part.spans_at(from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1]), feet(t), high)
+                [a, (a + b) * 0.5, b].into_iter().filter(|&t| t > 0.).any(|t| {
+                    part.spans_at(from[0] + t * (to[0] - from[0]), from[1] + t * (to[1] - from[1]), feet(t), high)
+                })
             };
             !part.may_meet(corners, pad)
                 || part.state.hp == 0

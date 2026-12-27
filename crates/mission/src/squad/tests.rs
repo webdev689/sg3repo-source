@@ -1,8 +1,10 @@
 //! Which soldier whoever looks for one finds, and how the squad gets to whoever is down.
 use super::*;
 use crate::Options;
+use crate::foes::navigation::RADIUS;
 use crate::land::ground;
 use crate::operation::Operation;
+use crate::vehicle::{Frame, Vehicle};
 
 #[allow(dead_code, reason = "the squad's other tests use the rest of it")]
 #[path = "../../tests/common/field.rs"]
@@ -140,6 +142,85 @@ fn up_after(run: &mut Run, most: usize) -> Option<f64> {
         let _ = run.drain();
         (!run.fallen()).then(|| tick as f64 / 60.)
     })
+}
+
+/// Seconds until a squadmate who starts from `mate` has come to the player at `me`, on ground with these on it, and has
+/// nothing solid between them.
+fn comes_after(solids: &[ground::Solid], cars: &[Vehicle], me: [f64; 2], mate: [f64; 2]) -> Option<f64> {
+    let mut run = Run::at_title(None, Options::default(), 1);
+    let mut land = field::land(solids);
+    let sortie = Operation::read(&field::orders(1), &mut land).expect("a sortie");
+    run.deploy(land, sortie);
+    run.muster(&Kits { mates: field::kits(1), ..Kits::default() });
+    run.vehicles.extend_from_slice(cars);
+    (run.player.x, run.player.z) = (me[0], me[1]);
+    let body = &mut run.squad.as_mut().expect("a squad").mates[0].body;
+    (body.x, body.z) = (mate[0], mate[1]);
+    let idle = crate::Input { held: crate::events::Held::default(), look: None, acts: Vec::new() };
+    (0..60 * 40).find_map(|tick| {
+        run.host.clear();
+        run.tick(&idle);
+        let _ = run.drain();
+        let mate = run.body(1).expect("a squadmate");
+        let at = [mate.x, mate.z];
+        let inside = |car: &&Vehicle| car.covers(at[0], at[1], 0.);
+        assert!(!cars.iter().any(|car| inside(&car)), "in a hull at {at:?}");
+        (apart(at, me) < 7. && run.land.as_ref()?.straight(at, me, RADIUS)).then(|| tick as f64 / 60.)
+    })
+}
+
+#[test]
+fn a_squadmate_rounds_the_end_of_a_thin_wall_on_a_long_way() {
+    for (yaw, end) in [(0., 10.3), (0., 10.7), (-0.27, 10.5), (-0.4, 10.5), (-0.55, 10.5)] {
+        let (sin, cos) = (libm::sin(yaw), libm::cos(yaw));
+        let wall = (0, [end - 80. * cos, 12., 50. + 80. * sin], [160., 3., 0.3], yaw);
+        let me = [-50. - 20. * yaw, 38. + 60. * sin];
+        for mate in [[-6., 51.], [-5., 52.], [-6., 58.]] {
+            let after = comes_after(&[wall], &[], me, mate);
+            assert!(after.is_some_and(|after| after < 25.), "from {mate:?} round a wall to {end}, {yaw}: {after:?}");
+        }
+    }
+}
+
+#[test]
+fn a_squadmate_goes_round_a_parked_vehicle() {
+    for (frame, yaw) in [(Frame::Panther, 0.), (Frame::Panther, 1.571), (Frame::Meerkat, 0.6), (Frame::Mastiff, 0.)] {
+        // On the trail of somebody far off, and between two near each other.
+        for (away, by) in [(60., 11.), (24., 7.)] {
+            let car = Vehicle::new(900, frame, None, [0., 12., 40.], yaw);
+            let after = comes_after(&[], &[car], [0., 40. - away * 0.5], [0., 40. + away * 0.5]);
+            assert!(after.is_some_and(|after| after < by), "round a {frame:?} turned {yaw}, from {away} m: {after:?}");
+        }
+    }
+    // One side of it is shut by a wall, or by another, or both are. Two may have room between them.
+    let car = |id, x| Vehicle::new(id, Frame::Panther, None, [x, 12., 40.], 0.);
+    let wall = |x: f64| (0, [x, 12., 40.], [1., 3., 14.], 0.);
+    for (solids, cars) in [
+        (vec![wall(2.2)], vec![car(900, 0.)]),
+        (vec![wall(-2.2)], vec![car(900, 0.)]),
+        (vec![], vec![car(900, 0.), car(901, 3.)]),
+        (vec![], vec![car(900, 0.), car(901, -3.)]),
+        (vec![], vec![car(900, 0.), car(901, 3.), car(902, -3.)]),
+        (vec![], vec![car(900, -1.8), car(901, 1.8)]),
+    ] {
+        let after = comes_after(&solids, &cars, [0., 25.], [0., 55.]);
+        assert!(after.is_some_and(|after| after < 11.), "{solids:?} {:?}: {after:?}", cars.len());
+    }
+}
+
+#[test]
+fn nobody_s_place_by_the_player_is_under_a_hull() {
+    let mut run = down_on([1.6, 1.6], 1.5, 3, false);
+    let me = [60., 12., 60.];
+    let free = |run: &Run| (0..MOST).filter_map(|n| mind::beside(run, me, 0., n)).collect::<Vec<_>>();
+    let open = free(&run);
+    for (id, at) in open.iter().enumerate() {
+        run.vehicles.push(Vehicle::new(900 + id as u32, Frame::Meerkat, None, [at[0], 12., at[1]], 0.));
+    }
+    let taken = free(&run);
+    assert_eq!(open.len(), MOST);
+    let under = |at: &[f64; 2]| run.vehicles.iter().any(|car| car.covers(at[0], at[1], 0.3));
+    assert!(!taken.is_empty() && !taken.iter().any(under), "{taken:?}");
 }
 
 #[test]

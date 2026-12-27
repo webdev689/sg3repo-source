@@ -78,9 +78,15 @@ impl Run {
             (foe.status, foe.age, foe.dealt) = (Status::Attack, 0., false);
             self.enemy_sound(if bug { "skitter" } else { "husk" }, foe.x, foe.z);
         } else if gap > near * 0.74 {
+            let pace = self.pace(foe, bug) * throng::rush(gap);
+            // The mission's way is over the ground, and whoever is upstairs comes down to it first.
+            let [x, z] = hold.core();
+            let ground = self.land.as_deref().map_or(0., |land| land.height(x, z));
+            if self.takes_stairs(index, foe, [x, ground, z], pace * dt, dt) {
+                return;
+            }
             let [x, z] = hold.toward(self, foe.after, foe.x, foe.z);
             let span = max(0.001, hypot(&[x - foe.x, z - foe.z]));
-            let pace = self.pace(foe, bug) * throng::rush(gap);
             let step = min(span, pace * dt) / span;
             (foe.x, foe.z) = (foe.x + (x - foe.x) * step, foe.z + (z - foe.z) * step);
             self.apart(index, foe, dt);

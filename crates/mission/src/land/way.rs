@@ -12,6 +12,7 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::cmp::Reverse;
+use core::iter::successors;
 
 /// The eight ways off a sample: along the row, down the column, and what the step costs, tenths of a sample.
 pub(super) const STEPS: [(isize, isize, u32); 8] =
@@ -19,8 +20,11 @@ pub(super) const STEPS: [(isize, isize, u32); 8] =
 /// A sample no one gets there from, and the place itself.
 const NONE: u8 = 255;
 const HERE: u8 = 254;
-/// How many samples ahead a creature steers for, so that it rounds a corner rather than turning at each.
+/// How many samples ahead whoever goes by a way steers for, so that they round a corner rather than turn at each.
 const AHEAD: usize = 3;
+/// What a metre to a sample counts against one of the way on from it: a little less, so that of two as good the further
+/// one is made for.
+const SHORT: f64 = 0.98;
 /// Half the width a creature needs on its way.
 const ROOM: f64 = RADIUS + MARGIN;
 
@@ -169,27 +173,25 @@ impl Way {
         });
     }
 
-    /// Where to head from a point, the furthest of the next few samples that a body can walk straight to. Nothing where
-    /// there is no way, or none left to go.
-    fn toward(&self, land: &Land, x: f64, z: f64) -> Option<[f64; 2]> {
-        let start = land.nearest(x, z);
-        let (at, turns) = self.onward(land, [x, z], start)?;
-        (turns || at != start).then(|| land.place(at))
-    }
-
-    /// The sample to head for from one of them, and whether that is for a corner.
-    fn onward(&self, land: &Land, from: [f64; 2], start: usize) -> Option<(usize, bool)> {
-        let mut at = start;
-        for _ in 0..AHEAD {
-            let Some(&(dx, dz, _)) = STEPS.get(usize::from(self.next[at])) else { break };
-            let next = land.step_from(at, dx, dz)?;
-            // Round a corner no straight walk clears, by the sample before it.
-            if !land.straight(from, land.place(next), RADIUS) {
-                return Some((at, true));
+    /// From one sample to another by the ways from both of them to the place: up the one to where the other joins it,
+    /// and back down that.
+    pub(super) fn round(&self, land: &Land, from: usize, to: usize) -> Vec<usize> {
+        let mut ways = [vec![from], vec![to]];
+        loop {
+            let [up, down] = ways.each_ref().map(|way| way[way.len() - 1]);
+            if up == down {
+                ways[1].pop();
+                break;
             }
-            at = next;
+            // The further of the two goes on, so that neither goes past where they join.
+            let (side, at) = if self.cost[up] < self.cost[down] { (1, down) } else { (0, up) };
+            let step = STEPS.get(usize::from(self.next[at]));
+            let Some(on) = step.and_then(|&(dx, dz, _)| land.step_from(at, dx, dz)) else { break };
+            ways[side].push(on);
         }
-        Some((at, false))
+        let [mut way, back] = ways;
+        way.extend(back.into_iter().rev());
+        way
     }
 
     /// Whether the place can be reached from a sample.
@@ -232,17 +234,54 @@ impl Land {
         Road(Arc::new(way))
     }
 
-    /// Where to head from here to be on a road, as `toward`. From beside it, by whichever sample that can be walked to
-    /// is the furthest along it, so that whoever goes round a corner never turns back at it.
+    /// Where to head from here to be on a road, as `toward`.
     pub(crate) fn along_road(&self, road: &Road, at: [f64; 2]) -> Option<[f64; 2]> {
-        let way = &road.0;
-        let start = self.doors(at).into_iter().min_by_key(|&sample| way.cost[sample])?;
-        let &(dx, dz, _) = STEPS.get(usize::from(way.next[start]))?;
-        let (to, _) = way.onward(self, at, start)?;
-        let [x, z] = self.place(start);
+        self.along(&road.0, at)
+    }
+
+    /// Where a way leads from here. Nothing where there is no way, or none left to go. Whoever is squeezed in where no
+    /// sample can be walked to makes for the nearest all the same.
+    fn along(&self, way: &Way, at: [f64; 2]) -> Option<[f64; 2]> {
+        let cost = |sample: usize| way.cost[sample];
+        let on = |sample: usize| {
+            let &(dx, dz, _) = STEPS.get(usize::from(way.next[sample]))?;
+            self.step_from(sample, dx, dz)
+        };
+        let squeezed = || self.doors(at).into_iter().filter(|&at| cost(at) != u32::MAX).min_by_key(|&at| cost(at));
+        let to = self.steer(at, cost, on).or_else(squeezed)?;
+        (cost(to) > 0 || to != self.nearest(at[0], at[1])).then(|| self.place(to))
+    }
+
+    /// The sample to head for by a way: of the four about a place and the next few after each, the one that makes the
+    /// whole way from there the shortest, as far as a body can walk to them straight. Every step to it makes it the
+    /// better choice, so nobody goes to and fro where two ways are as long, or where a corner hides a sample by a hair.
+    /// `cost` is how far each is from the end of the way, tenths of a sample, and `on` which comes after it.
+    pub(super) fn steer(
+        &self,
+        [x, z]: [f64; 2],
+        cost: impl Fn(usize) -> u32,
+        on: impl Fn(usize) -> Option<usize>,
+    ) -> Option<usize> {
+        let far = |at: usize| {
+            let [east, south] = self.place(at);
+            hypot(&[east - x, south - z])
+        };
+        let first = self.nearest(x - self.step * 0.5, z - self.step * 0.5);
+        let about = [(0, 0), (1, 0), (0, 1), (1, 1)].into_iter().filter_map(|(dx, dz)| self.step_from(first, dx, dz));
+        let ways = about.filter(|&at| cost(at) != u32::MAX);
+        let ways = ways.flat_map(|at| successors(Some(at), |&at| on(at)).take(AHEAD + 1));
+        let mut ahead: Vec<(f64, usize)> =
+            ways.map(|at| (f64::from(cost(at)) * 0.1 * self.step + far(at) * SHORT, at)).collect();
+        ahead.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        ahead.dedup();
+        let sees = |&at: &usize| self.straight([x, z], self.place(at), RADIUS);
+        let best = ahead.into_iter().map(|(_, at)| at).find(sees).or_else(|| {
+            // Beside a wall, none of the four may be in sight.
+            let doors = self.doors([x, z]).into_iter();
+            doors.filter(|&at| cost(at) != u32::MAX).filter(sees).min_by_key(|&at| cost(at))
+        })?;
         // Whoever stands right on a sample can take the step from it, however near it goes by something.
-        let there = to == start && hypot(&[x - at[0], z - at[1]]) < 0.3;
-        Some(self.place(if there { self.step_from(start, dx, dz)? } else { to }))
+        on(best).filter(|_| far(best) < MARGIN).or(Some(best))
     }
 
     /// How far it is by road from here, metres. Infinitely far where there is no way.
@@ -300,10 +339,9 @@ impl Land {
         self.way.open(self.nearest(x, z))
     }
 
-    /// Where to head for it from here, the furthest of the next few samples that a body can walk straight to. Nothing
-    /// where there is no way, or none left to go.
+    /// Where to head for it from here. Nothing where there is no way, or none left to go.
     pub(crate) fn toward(&self, x: f64, z: f64) -> Option<[f64; 2]> {
-        self.way.toward(self, x, z)
+        self.along(&self.way, [x, z])
     }
 }
 

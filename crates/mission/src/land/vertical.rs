@@ -4,12 +4,14 @@
 
 use super::{Land, STEP};
 use crate::foes::navigation::RADIUS;
-use crate::maths::{hypot, max, min, mix};
-use alloc::vec;
+use crate::maths::{hypot, int32, max, min, mix, round};
+use alloc::collections::{BTreeMap, VecDeque};
 use alloc::vec::Vec;
+use core::iter::successors;
 
 type Point = [f64; 3];
 type Place = [f64; 2];
+type Cell = [i32; 2];
 
 /// Distance beyond the last step at which it is safe to turn, and the most a landing can be out of level.
 const END: f64 = 0.75;
@@ -131,6 +133,7 @@ impl Land {
             return None;
         }
         let mut best = (ROOM, None);
+        let mut unseen = Vec::new();
         for (low, top, width, same_house) in self.field.stairs_for(at) {
             let flight = Flight { low, high: top, width };
             if at[1] + LEVEL < flight.low[1] || at[1] - LEVEL > flight.high[1] {
@@ -157,10 +160,33 @@ impl Land {
                 };
                 if same_house || [0., side, -side].into_iter().any(serves) {
                     best = (far, Some(flight));
+                } else {
+                    unseen.push((far, flight));
                 }
             }
         }
-        best.1
+        // What stands on the deck may hide them all.
+        best.1.or_else(|| {
+            unseen.sort_by(|a, b| a.0.total_cmp(&b.0));
+            unseen.into_iter().map(|(_, flight)| flight).find(|&flight| self.runs_on(flight, at))
+        })
+    }
+
+    /// Whether the floor goes on from the top of a flight to the slab under somebody's feet, straight or by an aisle.
+    fn runs_on(&self, stairs: Flight, [x, feet, z]: Point) -> bool {
+        let floors = |a: Place, b: Place| {
+            let steps = max(1., libm::ceil(gap(a, b) / 0.24)) as usize;
+            (0..=steps).all(|step| {
+                let t = step as f64 / steps as f64;
+                (self.floor_at(mix(a[0], b[0], t), mix(a[1], b[1], t), feet, 0.04) - feet).abs() <= LEVEL
+            })
+        };
+        let side = stairs.width * 0.5 + 1.1;
+        let turns = [0., side, -side].map(|offset| stairs.landing(true, offset));
+        let slabs = self.field.band(x, z, RADIUS, feet - LEVEL, feet);
+        slabs
+            .filter(|slab| !slab.flight() && (slab.top() - feet).abs() <= LEVEL)
+            .any(|slab| turns.into_iter().any(|turn| floors(turns[0], turn) && floors(turn, slab.beside(turn))))
     }
 
     /// The arrival landing for this storey, or the foot of its stairwell on the ground floor.
@@ -213,12 +239,19 @@ impl Land {
         best
     }
 
+    /// The floor under somebody's middle, or the one whose lip they stand on where that is too far down to climb from.
+    fn stood_on(&self, [x, feet, z]: Point) -> Point {
+        let middle = self.floor_at(x, z, feet, 0.);
+        let over = feet - middle > crate::traversal::grip::RISE;
+        [x, if over { self.floor_at(x, z, feet, RADIUS) } else { middle }, z]
+    }
+
     /// The place on an upper floor from where whoever stands there is got to, and the stairs that lead up to it.
     fn served(&self, [x, feet, z]: Point) -> Option<(Point, Flight)> {
         if !self.upstairs([x, feet, z]) {
             return None;
         }
-        let here = [x, self.floor_at(x, z, feet, 0.), z];
+        let here = self.stood_on([x, feet, z]);
         let floor = self.stairwell(here).map(|stairs| (here, stairs));
         floor.or_else(|| self.beside_fixture(here, [x, z], RADIUS))
     }
@@ -256,12 +289,13 @@ impl Land {
     }
 
     /// The way over this floor itself, where neither a landing nor an aisle of its stairs sees past what stands on it:
-    /// the furthest of half-metre steps there that a body can walk to straight. Its rooms are too small for the
+    /// the furthest of its first half-metre steps that a body can walk to straight. Its rooms are too small for the
     /// samples of the ground outside. It keeps off the flights and the edge over them, which lead elsewhere.
     fn around(&self, stairs: Flight, from: Point, to: Place, pad: f64) -> Option<Place> {
         const PACE: f64 = 0.5;
-        const OUT: usize = 40;
-        const SIDE: usize = 2 * OUT + 1;
+        // How many of its steps are tried for a straight walk, and how many places are looked at before it gives up.
+        const AHEAD: usize = 32;
+        const LOOKS: usize = 4000;
         let here = place(from);
         let well: Vec<Flight> = self.flights().filter(|flight| stairs.same(*flight)).collect();
         let open = |a: Place, b: Place| {
@@ -274,36 +308,38 @@ impl Land {
             };
             self.level(a, b, from[1], pad) && !(1..=steps).any(off)
         };
-        let at = |cell: usize| {
-            let off = |n: usize| (n as f64 - OUT as f64) * PACE;
-            [here[0] + off(cell % SIDE), here[1] + off(cell / SIDE)]
-        };
-        let start = OUT * SIDE + OUT;
-        let mut back = vec![usize::MAX; SIDE * SIDE];
-        back[start] = start;
-        let mut queue = vec![start];
-        let mut next = 0;
-        while let Some(&cell) = queue.get(next) {
-            next += 1;
+        let at = |[east, south]: Cell| [here[0] + f64::from(east) * PACE, here[1] + f64::from(south) * PACE];
+        let end = [0, 1].map(|axis| int32(round((to[axis] - here[axis]) / PACE)));
+        let left = |[east, south]: Cell| [end[0] - east, end[1] - south].map(i32::abs);
+        // How many steps it is to each place, and the one before it. A step that leads nearer is taken up first, so the
+        // first way to arrive is the shortest, and of two such the one along which more is left, so it goes aslant.
+        let mut seen = BTreeMap::from([([0; 2], (0, [0; 2]))]);
+        let mut queue = VecDeque::from([(0, [0; 2])]);
+        for _ in 0..LOOKS {
+            let (steps, cell) = queue.pop_front()?;
+            if seen[&cell].0 < steps {
+                continue;
+            }
             let stands = at(cell);
             if gap(stands, to) < PACE * 1.5 && open(stands, to) {
-                let mut leg = cell;
-                while leg != start && !open(here, at(leg)) {
-                    leg = back[leg];
-                }
-                return (leg != start).then(|| at(leg));
+                let back = successors(Some(cell), |cell| Some(seen[cell].1)).take(steps);
+                let way: Vec<Place> = back.map(at).collect();
+                return way[steps.saturating_sub(AHEAD)..].iter().copied().find(|&point| open(here, point));
             }
-            let (column, row) = (cell % SIDE, cell / SIDE);
-            let beside = [
-                (column > 0).then(|| cell - 1),
-                (column + 1 < SIDE).then(|| cell + 1),
-                (row > 0).then(|| cell - SIDE),
-                (row + 1 < SIDE).then(|| cell + SIDE),
-            ];
-            for other in beside.into_iter().flatten() {
-                if back[other] == usize::MAX && open(stands, at(other)) {
-                    back[other] = cell;
-                    queue.push(other);
+            let [east, south] = left(cell);
+            let mut beside = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            if east > south {
+                beside.rotate_left(2);
+            }
+            for [dx, dz] in beside {
+                let next = [cell[0] + dx, cell[1] + dz];
+                if seen.get(&next).is_none_or(|&(old, _)| steps + 1 < old) && open(stands, at(next)) {
+                    seen.insert(next, (steps + 1, cell));
+                    if left(next).iter().sum::<i32>() < east + south {
+                        queue.push_front((steps + 1, next));
+                    } else {
+                        queue.push_back((steps + 1, next));
+                    }
                 }
             }
         }
@@ -328,7 +364,7 @@ impl Land {
 
     /// The next corner or landing. None leaves the existing ground and ledge navigation in charge.
     fn landing(&self, from: Point, mut to: Point, pad: f64, slot: u32) -> Option<Place> {
-        to[1] = self.floor_at(to[0], to[2], to[1], 0.);
+        to = self.stood_on(to);
         let here = place(from);
         let start = self.stairwell(from);
         // A pursuer on top of furniture needs its normal ledge movement until it steps back onto
@@ -410,7 +446,9 @@ pub(crate) struct Guide {
     until: f64,
     broken: usize,
     slot: u32,
+    /// With no way on they stand, and with no stairs on their way they go by the ground's.
     waiting: bool,
+    nowhere: bool,
 }
 
 impl Default for Guide {
@@ -421,7 +459,7 @@ impl Default for Guide {
 
 impl Guide {
     pub(crate) const EMPTY: Self =
-        Self { corner: [0.; 2], goal: [0.; 3], until: -1., broken: 0, slot: 0, waiting: false };
+        Self { corner: [0.; 2], goal: [0.; 3], until: -1., broken: 0, slot: 0, waiting: false, nowhere: false };
 
     pub(crate) fn patrol(
         &mut self,
@@ -455,25 +493,30 @@ impl Guide {
         if self.until <= now
             || self.slot != slot
             || self.broken != land.field.broken()
-            || (!self.waiting && gap(self.corner, here) < 0.1)
+            || (!self.waiting && !self.nowhere && gap(self.corner, here) < 0.1)
             || gap(place(self.goal), place(to)) > 1.
             || (self.goal[1] - to[1]).abs() > 0.5
         {
-            let arriving = self.until >= 0. && from[1] > land.height(from[0], from[2]);
+            let arriving = self.until >= 0. && !self.nowhere && from[1] > land.height(from[0], from[2]);
             *self = Self::EMPTY;
             if !patrol && !arriving && !land.upstairs(from) && !land.upstairs(to) {
                 return None;
             }
-            let corner = land.landing(from, to, pad, slot).or_else(|| patrol.then_some(here))?;
-            // With no way on they stand, and look for one again only as often as anybody plans.
-            let waiting = gap(here, corner) < 0.01;
+            let found = land.landing(from, to, pad, slot).or_else(|| patrol.then_some(here));
+            // Whoever finds none looks again only as often as anybody plans, or later on a floor walked all over.
+            let (corner, nowhere) = (found.unwrap_or(here), found.is_none());
+            let waiting = !nowhere && gap(here, corner) < 0.01;
             let until = now
                 + match (patrol, waiting) {
-                    (false, _) => 0.3,
+                    (false, false) => 0.3,
+                    (false, true) => 1.,
                     (true, true) => 0.75,
                     (true, false) => 1.5,
                 };
-            *self = Self { corner, goal: to, until, broken: land.field.broken(), slot, waiting };
+            *self = Self { corner, goal: to, until, broken: land.field.broken(), slot, waiting, nowhere };
+        }
+        if self.nowhere {
+            return None;
         }
         if self.waiting {
             return Some(from);

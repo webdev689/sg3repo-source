@@ -6,6 +6,9 @@ use crate::run::Run;
 use crate::vehicle::Vehicle;
 use alloc::vec::Vec;
 
+/// How near a hull whoever is on foot is moved aside, metres.
+pub(super) const ASIDE: f64 = 0.37;
+
 impl Mate {
     /// Whether they are in no vehicle.
     fn walks(&self) -> bool {
@@ -23,6 +26,12 @@ impl Run {
         me.into_iter().chain(mates.map(|mate| (mate.slot, eye(&mate.body)))).collect()
     }
 
+    /// Whether a hull is in the way of a squadmate with their `feet` that high at a place.
+    pub(super) fn hulled(&self, [x, z]: [f64; 2], feet: f64) -> bool {
+        // A little wider than `push_squad`, so that nobody walks to where they would be moved aside.
+        self.vehicles.iter().any(|car| car.covers(x, z, ASIDE + 0.01) && car.meets([x, z], feet))
+    }
+
     /// Whoever of the squad a hull is on goes where `aside` has them, down or not. The pads of those who were on their
     /// feet.
     pub(crate) fn push_squad(&mut self, car: &Vehicle, aside: impl Fn(f64, f64) -> Option<[f64; 2]>) -> Vec<u32> {
@@ -33,7 +42,7 @@ impl Run {
         let mates = self.squad.iter_mut().flat_map(|squad| &mut squad.mates);
         let mates = mates.filter(|mate| mate.walks());
         for (slot, up, body) in mine.into_iter().chain(mates.map(|mate| (mate.slot, mate.up(), &mut mate.body))) {
-            if car.covers(body.x, body.z, 0.37)
+            if car.covers(body.x, body.z, ASIDE)
                 && car.meets([body.x, body.z], body.motion.height)
                 && let Some([x, z]) = aside(body.x, body.z)
             {
