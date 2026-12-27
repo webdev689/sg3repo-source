@@ -36,6 +36,7 @@ Each is the owner's to change.
 | --- | --- |
 | The view leans with a throw, as it does with the blade | A choppy arm over a smooth nudge of the view reads as two animations |
 | The watch is drawn three pixels to a texel, where the other hands have four | The whole of it then shows under the map's panel |
+| When the eye looks down in a climb, the hands sit under the edge they hold, by this much of the screen's height: at 16:9 1% at 11° down, 12% at 20°, 25% at 29°; at 4:3 3% level, 13% at 11°, 22% at 20°; on a square screen 14% level, 22% at 11°, 29% at 20° | Their pictures end, an arm must never end in the air, and no picture is stretched |
 
 The Gatling, the Flamethrower and the Lobber still show the old hands.
 

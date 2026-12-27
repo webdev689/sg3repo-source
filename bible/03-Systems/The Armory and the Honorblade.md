@@ -145,12 +145,14 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   Attacks are drawn on a 15 fps clock ([[Melee Attacks Look Choppier]]), `held()` in `bladeAtlas.ts`.
   In first person the blade, the hands and every move are drawn by the guns' kit
   ([[The Honorblade Has a New Model, and Its Attacks Open Up]]), and the view leans with each picture of an attack
-  (`bladeLean`, read by `scene/camera.ts`), as it does with a throw's. Reduced motion keeps the view level. The spark
-  waits for the room's hit and the first held contact pose. The sight and the room's aim stay in place.
+  (`bladeLean`, read by `scene/camera.ts`), as it does with a throw's. It comes home as the wrist map or the Orbital
+  list puts the blade out of view, and reduced motion keeps it level. The camera's `yaw` and `pitch` are then the
+  picture's, and its `look` is the player's own, which a health bar and a vessel's name go by. The spark waits for the
+  room's hit and the first held contact pose. The sight and the room's aim stay in place.
   `blade_sheets.txt` and `blade_cels.json` hold the drawings, `blade_art.py` packs them with the soldiers' R5 blade.
-  During a sprint, slide, jump or fall, the point lowers over 12 ticks, by thirds. A crouch lowers it halfway. The gun
-  stride and landing tracks move the whole grip, and a thrust continues from the lowered position without delaying
-  contact. The metal takes the foundry's colours and the hand its skin's.
+  During a sprint, slide, jump or fall, the point lowers over 12 ticks, by thirds. A crouch lowers it halfway, drawn
+  as the second third. The gun stride and landing tracks move the whole grip, and a thrust continues from the lowered
+  position without delaying contact. The metal takes the foundry's colours and the hand its skin's.
   From outside, the soldier keeps R5's blade and moves. In the three rear views the body hides the parts of a strike
   that pass in front of it. The free hand follows the guard and recovery. Both views still use the same contact times
   and combo transitions. Quick deals 36, cross 32, return 36, rising 52, heavy 84, lunge 54 and plunge 66 in armory

@@ -46,6 +46,8 @@ export interface Camera {
   pitch: number;
   /** How far it leans to its right, radians. */
   roll?: number;
+  /** The way the player looks, yaw and pitch, where their hands turn the picture off it. */
+  look?: readonly [number, number];
   fov?: number;
   /** Shoulder lens convergence point in world metres. */
   focus?: Point;

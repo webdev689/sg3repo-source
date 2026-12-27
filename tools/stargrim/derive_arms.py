@@ -1,10 +1,11 @@
 """The first-person arms' sheets and tables, out of The Hollow Orbit's `arms/arms.js`.
 
 That script opens with `const ARMORY=` and its data as one line of JSON, ending at `;\\nconst round=`, as
-`arms/refresh.cjs` splices it. Its icon strips and open hands come out as `.png` files, byte for byte.
+`arms/refresh.cjs` splices it. Its two icon strips come out as `.png` files, byte for byte.
 Each skin tone's fifty weapon sheets come out as one `tone-<n>.bin`, their PNGs one after another, so a tone is one
-fetch; `armory.json` names each sheet and its length in that order, beside the guns' clips, the Signal glyphs and the
-hands' poses and ramps. The guns' own figures (magazine, timings) are the rules' constants, written in the code.
+fetch; `armory.json` names each sheet and its length in that order, beside the guns' clips, the Signal glyphs and each
+tone's colours, which the hands on an ordnance weapon take. The hands that hold no gun are `derive_hands.py`'s. The
+guns' own figures (magazine, timings) are the rules' constants, written in the code.
 """
 
 import base64

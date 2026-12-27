@@ -8,6 +8,7 @@ import { Keel } from '../mission/keel/keel.ts';
 import type { Neighbour } from '../mission/keel/hullPictures.ts';
 import { MIDDLE } from '../mission/keel/neighbours.ts';
 import type { Camera, FieldG } from '../mission/render/g.ts';
+import { gaze } from '../mission/render/geometry.ts';
 import { skyClear } from '../mission/scene/cameraClearance.ts';
 import type { Field } from '../mission/scene/frame.ts';
 import type { AccountLink } from '../net/accounts.ts';
@@ -167,8 +168,8 @@ export class OrbitShips {
     field: Field | undefined,
   ): void {
     if (!camera || !field) return;
-    const view = viewOf(camera);
-    const off = ({ at }: Neighbour) => Math.acos(dot([...at], view.front) / Math.hypot(...at));
+    const [view, ahead] = [viewOf(camera), gaze(camera)];
+    const off = ({ at }: Neighbour) => Math.acos(dot([...at], [...ahead]) / Math.hypot(...at));
     const [nearest] = [...this.hung].sort((one, other) => off(one) - off(other));
     const people: CommanderPresence[] = [];
     const ship = nearest && this.shipOf(nearest.id);
@@ -212,5 +213,5 @@ const sameCrew = (was: OrbitShip, now: OrbitShip | undefined) =>
  *  shows the player one side from there, so one seen from another place is another to whatever draws it. */
 const SHIP = 'ship-';
 const SKY = 'sky-';
-/** How far from the middle of the view a vessel is still the one looked at, radians. */
+/** How far from where the player looks a vessel is still the one looked at, radians. */
 const LOOKED_AT = 0.13;

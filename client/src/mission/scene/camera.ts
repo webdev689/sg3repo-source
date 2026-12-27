@@ -16,7 +16,7 @@ import { rescueCamera } from './rescueCamera.ts';
 import { rideCamera } from './rideCamera.ts';
 import { Raum } from './elsewhere.ts';
 import { aboard, vesselCamera } from './vesselFilm.ts';
-import { edge, prefs, profile, road, run } from './frame.ts';
+import { edge, prefs, profile, road, run, stowed } from './frame.ts';
 import { grade } from './level.ts';
 import { clamp, ease, max, min, mix, pi, sin } from './shared.ts';
 import { mountOf } from '../mount.ts';
@@ -67,16 +67,16 @@ function sunk(stable: boolean) {
   return low;
 }
 
-/** How the hands' picture leans the view: the blade's, or a throw's. */
-function handsLean(): Lean | undefined {
+/** How the hands' picture leans the view: a throw's, or the blade's as far as that is in view. */
+function handsLean(): readonly number[] | undefined {
   const { action, act } = run;
   if ((action === 'frag' || action === 'throw') && live?.hands)
     return throwLean(live.hands, action === 'frag' ? 'frag' : 'beacon', act);
-  return bladeLean(run.blade);
+  return stowed < 1 ? bladeLean(run.blade)?.map((part) => part * (1 - stowed)) : undefined;
 }
 
 /** The view thrown after the hands: rolled, turned and brought nearer as each picture of them says, `strength` as far.
- *  The aim is the rules' and stays where it was. */
+ *  The aim is the rules' and stays where it was, and `look` says where the player still looks. */
 function leaned(view: Camera & { fov: number }, strength: number): Camera {
   const lean = strength ? handsLean() : undefined;
   if (!lean) return view;
@@ -88,6 +88,7 @@ function leaned(view: Camera & { fov: number }, strength: number): Camera {
     roll: (-roll * pi) / 180,
     yaw: view.yaw + Math.atan((right / 54) * half),
     pitch: view.pitch - Math.atan((down / 54) * half),
+    look: [view.yaw, view.pitch],
     fov: 2 * Math.atan(half / (1 + nearer)),
   };
 }

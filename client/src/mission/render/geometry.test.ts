@@ -12,6 +12,7 @@ import {
   box,
   bucket,
   face,
+  gaze,
   glow,
   ground,
   group,
@@ -185,6 +186,12 @@ test('a point is projected onto the 768×432 screen: ahead at the centre, k pixe
   near(upRight.y, 216 - ahead.k, 'up is -y');
   near(project(cam, m, 0, 1, 10).k, (scale * 216) / 0.04, 'behind, k is held at a depth of .04');
   near(project({ ...cam, fov: Math.PI / 2 }, basis({ ...cam, fov: Math.PI / 2 }), 0, 1, -2).k, 108, 'fov is vertical');
+});
+
+test('the player looks where they did, whichever way their hands turn the picture', () => {
+  const own = { x: 1, y: 1.6, z: 6, yaw: 0.3, pitch: -0.2, roll: 0.06 };
+  assert.deepEqual(gaze(own), basis(own).F);
+  assert.deepEqual(gaze({ ...own, yaw: 0.45, pitch: -0.26, look: [0.3, -0.2] }), basis(own).F);
 });
 
 test('every shape sees at least all of the 16∶9 view: a wider one more at the sides, a narrower one more above', () => {

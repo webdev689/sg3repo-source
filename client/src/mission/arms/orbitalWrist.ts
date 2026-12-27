@@ -17,6 +17,9 @@ export function advanceOrbitalWrist(previous: number, seconds: number, open: boo
   return sat(previous + Math.max(0, seconds) / (open ? 0.32 : -0.24));
 }
 
+/** How far the wrist map has put the weapon out of view, `progress` of the way up. It is gone before the map opens. */
+export const mapStow = (progress: number) => ramp(progress, 0, 0.36);
+
 /** The hand follows the weapon off the bottom edge. Both tracks reverse on release. */
 export function orbitalPose(progress: number, casting: boolean) {
   return {
