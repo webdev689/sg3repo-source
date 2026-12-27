@@ -11,7 +11,8 @@ const names = ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSC
 /** How long before a strike lands to step out of it, or to jump a low wave, seconds. */
 export const STEP_WINDOW = 0.45;
 
-export function lockAdvice(v: Volley, p: Player, t: number, jump: string, floor = 0) {
+/** `ground` is how high the ground is under them. The vault gives none: only a low wave passes under anybody there. */
+export function lockAdvice(v: Volley, p: Player, t: number, jump: string, ground?: number) {
   const low = v.phase === 3,
     remaining = v.finish - t,
     ready = remaining <= STEP_WINDOW,
@@ -20,7 +21,9 @@ export function lockAdvice(v: Volley, p: Player, t: number, jump: string, floor 
     // Allow the feet three ticks to clear the wave and one for the input to reach the simulation.
     tooLate = !inFlight && remaining < 4 / TICK_HZ,
     // It passes under feet this high as it lands: those of a jump, or of whoever stands on a floor above it.
-    over = !!m && feetAt(p, remaining + 1 / TICK_HZ, floor) >= floor + (low ? 0.25 : 1.55),
+    floor = ground ?? 0,
+    clears = low ? 0.25 : ground === undefined ? Infinity : 1.55,
+    over = !!m && feetAt(p, remaining + 1 / TICK_HZ, floor) >= floor + clears,
     safe = (over && (ready || !inFlight)) || v.tracks.every(([a, b]) => areaDist(p, a, b) > v.radius);
   const action = safe
     ? 'CLEAR'

@@ -41,7 +41,8 @@ test('the lock identifies all six volleys and delays the jump prompt until a hop
   for (const [phase, label] of ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSCUT'].entries()) {
     if (phase !== 3) assert.equal(advice(phase, 1, 0).action, 'MOVE');
     assert.equal(advice(phase, 1, 0, 1.01).label, label + '   /   CLEAR');
-    assert.equal(advice(phase, 1.8, 1).safe, phase === 3);
+    // The vault's blows, but for the low wave, catch a boost however high it is.
+    for (const height of [1, 2]) assert.equal(advice(phase, 1.8, height).safe, phase === 3);
     assert.equal(advice(phase, 1.8, 0, 1).safe, false);
   }
   assert.equal(advice(3, 1, 0).label, 'LOW WAVE   /   GET READY');

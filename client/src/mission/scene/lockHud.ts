@@ -51,7 +51,7 @@ function warning(v: Volley, mission = false) {
   // As the rules measure how high somebody is: from the ground before any crater.
   const cue = hull
     ? hullAdvice(v, hull, run.t, grade(hull.x, hull.z))
-    : lockAdvice(v, p, run.t, leap, mission ? grade(p.x, p.z) : 0);
+    : lockAdvice(v, p, run.t, leap, mission ? grade(p.x, p.z) : undefined);
   const rest = max(0, v.finish - run.t);
   const low = v.phase === 3 && cue.action !== 'MOVE';
   const color = cue.safe ? ice : low ? jumpable : threat;
