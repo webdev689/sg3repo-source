@@ -251,6 +251,9 @@ test('a stack is sent to a pack only where it fits or joins its like, and the re
     const picked = show({ picked: pick('material'), ...(units && { units }) });
     const [, disabled] = /data-wk="pack"[^>]*?( disabled)?>Pack</.exec(picked)!;
     assert.equal(picked.includes('No room in this pack. Free one cell first.'), !!disabled);
+    const sent = () => transfer(structuredClone(crew), pick('material'), crew.soldiers[0]!.id, units);
+    if (disabled) assert.throws(sent, /Make room there first/);
+    else sent();
     return !disabled;
   };
   const materials = { kind: 'material', tier: 0, count: 1 } as const;

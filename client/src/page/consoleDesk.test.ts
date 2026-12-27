@@ -11,6 +11,7 @@ import { awardGun } from '../../../shared/crew/workshop.ts';
 import { artAtOnce } from '../platform/fetchArt.ts';
 import { openDesk, settled } from './deskPageForTests.ts';
 import { type Catalog, fetchCatalog } from './fieldArmory.ts';
+import { workshopStyle } from './workshopStyle.ts';
 
 const waiting = 'Waiting for the previous order.';
 const down = 'The accounts did not answer. Try again.';
@@ -287,4 +288,93 @@ test('on a pad the bumpers scroll the weapon read in the workshop and an open ca
   assert.ok(page.find('#sfCard').scrollTop > 0);
   await tap(1);
   assert.equal(page.find('#sfCard').open, false);
+});
+
+test('a press in the workshop while its own order is out is said there, and a mouse can make it', async () => {
+  const { page, press, late, fit, said, orders, workshop } = await station();
+  await press('#cnWorkshop');
+  const answer = late();
+  await fit();
+  await press('#wk [data-wk=close]');
+  assert.equal(said(workshop), waiting);
+  assert.ok(page.find('#wk').open);
+  await answer();
+  assert.match(said(workshop), /^Part fitted\./);
+  assert.equal(orders.length, 1);
+  // The page of these tests knows no style, and this one would keep the press from the workshop.
+  assert.doesNotMatch(workshopStyle, /aria-busy=true\]\{[^}]*pointer-events/);
+});
+
+test('what an answer says while a question is open is read in the question, or beside it', async () => {
+  let second = '';
+  const { page, press, late, equip, said } = await station((crew) => {
+    second = awardGun(crew, 0, 1, 'second', 'Field recovery.');
+  });
+  const heard = '#wk [role=status]:not([inert] *)';
+  const answer = late();
+  await equip();
+  await press('#cnWorkshop');
+  await press(`#wk [data-serial=${second}]`);
+  await press('#wk [data-wk=dismantle]');
+  await answer(down);
+  assert.ok(page.querySelector('#wk [data-wk=confirm]'));
+  assert.equal(said(heard), down);
+  const own = late();
+  await press('#wk [data-wk=confirm]');
+  await press('#wk [data-wk=confirm]');
+  assert.equal(said(heard), waiting);
+  await own();
+  assert.match(said(heard), /^Weapon dismantled\./);
+});
+
+test('the storage’s question stays over a late answer and a refusal, and Confirm and Escape still answer it', async () => {
+  let second = '';
+  const { page, press, late, equip, said, orders, storage } = await station((crew) => {
+    second = awardGun(crew, 0, 1, 'second', 'Field recovery.');
+  });
+  const asked = () => !!page.querySelector('#cgCard [data-do=confirm]');
+  const answer = late();
+  await equip();
+  await press(`[data-gun=${second}]`);
+  await press('#cgOpen');
+  await press('#cgCard [data-do=dismantle]');
+  await answer();
+  assert.ok(asked(), 'another order leaves it');
+  const own = late();
+  await press('#cgCard [data-do=confirm]');
+  await press('#cgCard [data-do=confirm]');
+  assert.equal(said(storage), waiting);
+  await own(down);
+  assert.equal(said(storage), down);
+  assert.ok(asked(), 'and so does a refusal');
+  late();
+  await press('#cgCard [data-do=confirm]');
+  assert.equal(orders.length, 3);
+  page.press('Escape');
+  await settled();
+  assert.ok(!asked() && page.find('#cgCard').open, 'the question alone is answered');
+});
+
+test('on a pad the one pack there is turns to nobody, and the bumpers leave what lies behind a question', async () => {
+  const { page, press, tap, spare, board, chosen } = await station((roster) => {
+    roster.credits = 0;
+    const gone = roster.soldiers.pop()!;
+    roster.guns = roster.guns.filter((gun) => gun['issuedTo'] !== gone.id);
+    roster.squad = [roster.soldiers[0]!.id];
+    Object.assign(roster.soldiers[0]!, { recoveryUntil: now + 3_600_000, injury: 'Broken arm' });
+    assert.ok(keepManned(roster, now));
+  });
+  const loan = board().crew.find((each) => each.loan)!;
+  await press(`[data-who=${loan.id}]`);
+  await press('#cnWorkshop');
+  page.find('#wk [data-pack]').focus();
+  await tap(15);
+  await press(`#wk [data-serial=${spare}]`);
+  await press('#wk [data-wk=dismantle]');
+  await tap(5);
+  assert.equal(page.find('#wk main').scrollTop, 0);
+  assert.ok(page.find('#wk .wkVeil section').scrollTop > 0);
+  await tap(1);
+  await press('#wk [data-wk=close]');
+  assert.equal(chosen(), loan.id);
 });

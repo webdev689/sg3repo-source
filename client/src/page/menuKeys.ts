@@ -249,8 +249,8 @@ export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolea
     if (cancel) cancel.click();
     else card.close();
   } else if (tap(4) || tap(5)) {
-    const parts = Array.from(card.querySelectorAll<HTMLElement>('.cgReading, .wkMain main, .wkStock'));
-    const read = parts.find((part) => part.offsetWidth) ?? card;
+    const parts = Array.from(card.querySelectorAll<HTMLElement>('.cgReading, .wkMain main, .wkStock, .wkVeil section'));
+    const read = parts.find((part) => part.offsetWidth && !part.closest('[inert]')) ?? card;
     read.scrollTop += read.clientHeight * (tap(4) ? -0.65 : 0.65);
   } else if (['cgCard', 'ccCard', 'soCard'].includes(card.id) || card.querySelector('.sfFitting')) {
     const stops = Array.from(card.querySelectorAll<HTMLElement>(REACHED + ', summary'));

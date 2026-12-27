@@ -75,7 +75,7 @@ export const workshopStyle = `
 #envoy #wk .wkVeil h2{font-size:1.85em;color:var(--gold)}
 #envoy #wk .wkVeil p{margin:1em 0;color:var(--text)}
 #envoy #wk .wkBtns{justify-content:end;gap:.4em}
-#envoy #wk[aria-busy=true]{cursor:wait;pointer-events:none}
+#envoy #wk[aria-busy=true]{cursor:wait}
 @media(max-width:980px),(max-height:570px){
  #envoy #wk{width:100vw;height:100dvh}
  #envoy #wk .wkMain>*{padding:.7em}

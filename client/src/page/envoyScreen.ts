@@ -76,7 +76,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   /** Says `message` where the player is looking: in the dialog open over the desk, else on the desk. */
   function notify(message: string) {
     const modal = openModal();
-    const own = modal?.querySelector<HTMLElement>('[role=status]:not(#evNotice)');
+    const own = modal?.querySelector<HTMLElement>('[role=status]:not(#evNotice, [inert] *)');
     if (own) {
       own.textContent = message;
       return message;
@@ -117,7 +117,9 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     const modal = openModal();
     if (modal) {
       if (modal.id === 'wk' && !modal.dispatchEvent(new Event('cancel', { cancelable: true }))) return;
-      modal.close();
+      const cancel = modal.querySelector<HTMLButtonElement>('[data-do=cancel]');
+      if (cancel) cancel.click();
+      else modal.close();
       return;
     }
     choose({ kind: 'envoy', action: 'leave' });
@@ -298,12 +300,12 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     const focused = document.activeElement;
     if (modal?.id === 'wk' && across && focused instanceof HTMLSelectElement) {
       if (modal.hasAttribute('aria-busy')) return void notify(orderOut);
-      const count = focused.options.length;
+      const [count, was] = [focused.options.length, focused.selectedIndex];
       for (let step = 0; step < count; step++) {
         focused.selectedIndex = (focused.selectedIndex + direction + count) % count;
         if (!focused.options[focused.selectedIndex]?.disabled) break;
       }
-      focused.dispatchEvent(new Event('change', { bubbles: true }));
+      if (focused.selectedIndex !== was) focused.dispatchEvent(new Event('change', { bubbles: true }));
       return;
     }
     if (
@@ -368,8 +370,8 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   function pad(tap: (i: number) => boolean) {
     const modal = openModal();
     const back = tap(1) || tap(9);
-    if (back && modal?.id !== 'cgCard') leave();
-    else if (modal && (back || tap(4) || tap(5))) cardPad(modal, tap);
+    if (back) leave();
+    else if (modal && (tap(4) || tap(5))) cardPad(modal, tap);
     else if (tap(0)) {
       const focused = document.activeElement;
       if (focused instanceof HTMLElement && root.contains(focused) && focused.matches('button, summary'))

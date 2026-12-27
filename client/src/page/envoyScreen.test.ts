@@ -69,6 +69,9 @@ test("a desk's keys work with the focus on no control, as after a click on empty
     assert.equal(press(key), false, `the game does not hear ${key}`);
     assert.ok(page.activeElement.matches(reached), key);
   }
+  const lifted = Object.assign(new Event('keyup', { bubbles: true }), { key: 'w', code: 'KeyW' });
+  page.activeElement.dispatchEvent(lifted);
+  assert.equal(lifted.cancelBubble, false, 'the game hears a key let go');
   assert.equal(press('Escape'), false);
   assert.deepEqual(chosen, [{ kind: 'envoy', action: 'leave' }]);
   screen.show(null);

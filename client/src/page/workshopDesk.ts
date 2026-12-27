@@ -117,8 +117,8 @@ export function openWorkshop(
   }
   function report(message: string) {
     state.message = message;
-    const footer = dialog.querySelector('footer');
-    if (footer) footer.textContent = message;
+    const line = dialog.querySelector('[role=status]:not([inert] *)');
+    if (line) line.textContent = message;
   }
   const copyOf = () => board.guns.find((copy) => copy.id === state.gun);
   const current = () => copyOf()?.weapon;

@@ -369,7 +369,7 @@ function confirmation(state: Bench, w: MarketWeapon, name: string, selected?: St
           (plan?.chance === 100
             ? '? This attempt is guaranteed.'
             : '? Failure consumes the materials but keeps your rank and raises your next chance. The fifth attempt is guaranteed.');
-  return `<div class="wkVeil"><section role="alertdialog" aria-modal="true" aria-labelledby="wkQuestion" aria-describedby="wkTerms"><h2 id="wkQuestion">${state.confirm === 'dismantle' ? 'Dismantle ' + text(name) + '?' : state.confirm === 'skin' ? 'Apply finish?' : 'Attempt overcharge?'}</h2><small>${text(name)} · ${tag(w.level, w.plus)} · ${text(w.id)}</small><p id="wkTerms">${note}</p>
+  return `<div class="wkVeil"><section role="alertdialog" aria-modal="true" aria-labelledby="wkQuestion" aria-describedby="wkTerms"><h2 id="wkQuestion">${state.confirm === 'dismantle' ? 'Dismantle ' + text(name) + '?' : state.confirm === 'skin' ? 'Apply finish?' : 'Attempt overcharge?'}</h2><small>${text(name)} · ${tag(w.level, w.plus)} · ${text(w.id)}</small><p id="wkTerms">${note}</p><p role="status"></p>
  <div class="wkBtns">${cmd('cancel', 'Cancel')}${cmd('confirm', state.confirm === 'skin' ? 'Apply finish' : state.confirm === 'push' ? 'Attempt ' + plan?.target : 'Dismantle', false, state.confirm === 'dismantle' ? 'wkRisk' : 'wkGo')}</div></section></div>`;
 }
 

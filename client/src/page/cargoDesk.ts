@@ -142,6 +142,7 @@ export function cargoDesk(
     });
     const { choice, line } = answered(data, selected, target);
     const same = choice?.slot.id === target;
+    const asking = confirming && !!selected && same;
     select(choice);
     say(line);
     const current = buttons().find((button) => itemOf(button).slot === choice?.slot);
@@ -151,6 +152,7 @@ export function cargoDesk(
       (again ?? current ?? dialog.querySelector<HTMLButtonElement>('#cgClose')!).focus({ preventScroll: true });
     }
     returnFocus = undefined;
+    if (asking) body.querySelector<HTMLButtonElement>('[data-do=dismantle]')?.click();
     if (!current) return;
     const pane = current.closest('.cgScroll')!;
     const box = current.getBoundingClientRect();
@@ -220,7 +222,6 @@ export function cargoDesk(
     if (action === 'transfer') return transfer(selected);
     if (action === 'rotate') return rotate(selected);
     if (action === 'lock' || (action === 'confirm' && confirming)) {
-      confirming = false;
       returnFocus = action === 'confirm' ? undefined : action;
       return send({ action: action === 'confirm' ? 'dismantle' : action, item: slot.id, from: bay.key });
     }
