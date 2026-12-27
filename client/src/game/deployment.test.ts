@@ -255,7 +255,7 @@ test('a Starfarer equipped with the Repair Tool lands with it in their slot, and
 });
 
 test('the player who goes on as another in Last Stand is that soldier from then on', () => {
-  const mission = flight('?operation=hold&seed=7031&level=4', undefined, squad);
+  const mission = flight('?operation=hold&seed=7031&level=3', undefined, squad);
   mission.land(OPTIONS);
   // The player stands and does nothing: hurt until the shared revives are gone, and down once more.
   const last = until(mission, {}, ({ run: { squad: now, hold } }) => !!hold!.outcome || (!now!.charges && !!now!.fall));

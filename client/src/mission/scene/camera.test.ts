@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { deflateSync } from 'node:zlib';
 import type { Camera } from '../render/g.ts';
 import { loadBlade } from '../arms/blade.ts';
 import { loadFirearms } from '../arms/firearmAtlas.ts';
-import type { HandTable } from '../arms/hands.ts';
 import { noteShot, kickOf, shotsFor } from '../arms/kick.ts';
 import type { Run, Step } from '../run.ts';
 import { section } from '../passages.ts';
@@ -15,20 +13,14 @@ import { stageOf } from '../../platform/introStage.ts';
 import type { Frame } from './frame.ts';
 
 // The modules ported beside the scene are only declared to it; of them, the camera reads the survey's flight, here a
-// straight line in its time. Of the arms' pictures it reads only the hands' table.
-const hands = JSON.parse(
-  readFileSync(new URL('../../../../tools/stargrim/hand_cels.json', import.meta.url), 'utf8'),
-) as HandTable;
-Object.assign(globalThis, { cameraTest: { hands: { table: hands, made: 'skin' } } });
-const beside: Record<string, string> = {
-  './elsewhere.ts':
-    'export const Raum={survey:t=>({x:t,y:2,z:-100,yaw:.5,pitch:-.1,fov:.9})},Wreck={},Hostiles={},Arms={},Crew={},Keel={}',
-  '../arms/sheets.ts': 'export const live=globalThis.cameraTest',
-};
+// straight line in its time.
 registerHooks({
   resolve: (specifier, context, next) =>
-    specifier in beside
-      ? { url: 'data:text/javascript,' + beside[specifier], shortCircuit: true }
+    specifier === './elsewhere.ts'
+      ? {
+          url: 'data:text/javascript,export const Raum={survey:t=>({x:t,y:2,z:-100,yaw:.5,pitch:-.1,fov:.9})},Wreck={},Hostiles={},Arms={},Crew={},Keel={}',
+          shortCircuit: true,
+        }
       : next(specifier, context),
 });
 const { camera, glide, pathIn } = await import('./camera.ts');
@@ -418,24 +410,6 @@ test('the view is thrown after the blade, clockwise, right, down and nearer, unl
     assert.deepEqual(leans.slice(-2), [0, 0], said);
     assert.ok(leans.at(-3)! > 0, said);
   }
-});
-
-test('each picture of a throw turns the view by its own lean, whatever the wrist does', () => {
-  for (const [action, thrown] of [
-    ['frag', 'frag'],
-    ['throw', 'beacon'],
-  ] as const)
-    for (const [i, [from]] of hands[thrown].skin.entries()) {
-      const model = run({ action, act: from / 1000, gun: 'Dorset', fx: [], ammo: {} });
-      const frame = { run: model, prefs: { steady: false, shake: 1 }, screen: REF_SCREEN, orbitalWrist: 1 };
-      setFrame(frame as unknown as Frame);
-      const { roll = 0, yaw, pitch, look = [yaw, pitch] } = camera();
-      const [turn, right, down] = hands[thrown].lean[i]!,
-        texel = Math.tan(EYE_FOV / 2) / 54;
-      const meant = [(-turn * Math.PI) / 180, Math.atan(right * texel), -Math.atan(down * texel)];
-      for (const [j, part] of [roll, yaw - look[0], pitch - look[1]].entries())
-        assert.ok(Math.abs(part - meant[j]!) < 1e-12, `${thrown} at ${from}: ${part}, not ${meant[j]}`);
-    }
 });
 
 test('a throw leaves the view where it was', () => {

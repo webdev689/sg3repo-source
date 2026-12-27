@@ -132,6 +132,13 @@ fn one_goes_over_a_wall_it_can_climb_and_round_one_it_cannot() {
 }
 
 #[test]
+fn one_comes_round_a_wall_that_ends_forty_five_metres_off() {
+    let mut rig = on(&[block(AT, AT + 5., [90., 3., 1.], 0.)], 0.);
+    let up = reaches(&mut rig, Kind::Husk, [AT, AT + 10.], 60.);
+    assert!(up.is_some_and(|up| up < 0.01), "{up:?}");
+}
+
+#[test]
 fn whoever_loses_what_they_hold_or_stand_on_falls_and_the_dead_do_not_hang_on() {
     let mut rig = on(&[block(AT, AT, [3., 1.8, 3.], 0.)], 1.8);
     let index = rig.run.spawn(Kind::Husk, AT, AT + 4., 0.);

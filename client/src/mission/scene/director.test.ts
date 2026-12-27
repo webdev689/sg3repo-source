@@ -30,7 +30,7 @@ function labels([yaw, pitch]: readonly [number, number], lean: readonly [number,
   return seen;
 }
 
-test('a store’s label shows for as long as the player looks at it, whichever way a cut or a throw leans the view', () => {
+test('a store’s label shows for as long as the player looks at it, whichever way a cut leans the view', () => {
   assert.deepEqual(labels(look), ['TRAUMA KIT   +40']);
   assert.deepEqual(labels(look, [0.15, -0.06]), ['TRAUMA KIT   +40']);
   const aside = [look[0] + 0.15, look[1]] as const;

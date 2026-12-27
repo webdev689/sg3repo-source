@@ -38,7 +38,11 @@ function whole(where: string, view: Firearm, frames: readonly number[], jovian: 
   assert.equal(hands.length, 7, where);
   assert.equal(sum(ms), total, where);
   for (const side of [0, 1] as const) {
-    assert.equal(kick[side].length, ms.length, where + ' kick');
+    assert.deepEqual(
+      kick[side].map((thrown) => thrown.length),
+      [ms.length, ms.length],
+      where + ' kick',
+    );
     assert.deepEqual(
       bursts[side].map((burst) => burst.length),
       [ms.length, ms.length, ms.length],

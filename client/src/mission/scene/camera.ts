@@ -66,12 +66,12 @@ function sunk(stable: boolean) {
 }
 
 /** How the blade's picture leans the view, as far as the blade is in view. */
-const handsLean = () => (stowed < 1 ? bladeLean(run.blade)?.map((part) => part * (1 - stowed)) : undefined);
+const swung = () => (stowed < 1 ? bladeLean(run.blade)?.map((part) => part * (1 - stowed)) : undefined);
 
 /** The view thrown after the blade: rolled, turned and brought nearer as each picture of it says, `strength` as far.
  *  The aim is the rules' and stays where it was, and `look` says where the player still looks. */
 function leaned(view: Camera & { fov: number }, strength: number): Camera {
-  const lean = strength ? handsLean() : undefined;
+  const lean = strength ? swung() : undefined;
   if (!lean) return view;
   const [roll, right, down, nearer] = lean.map((part) => part * strength) as unknown as Lean;
   // A drawing is 108 texels high.

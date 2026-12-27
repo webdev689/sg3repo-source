@@ -10,8 +10,8 @@ use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 
-/// How far about the place it leads from, metres.
-pub(crate) const REACH: f64 = 40.;
+/// How far about the place it leads from, metres: enough for the way out of one house and into another down the street.
+pub(crate) const REACH: f64 = 60.;
 /// How far it may move before the way is worked out again, metres.
 const MOVED: f64 = 1.5;
 /// How far whoever is upstairs moves before the stairs to them are looked for again, metres.

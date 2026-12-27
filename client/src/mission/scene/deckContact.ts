@@ -29,11 +29,11 @@ function indexOf(parts: Field['solids']) {
 /** A floor or a flight of stairs, ready to be asked for its height at a point: its middle, half its size, how it is
  *  turned, the heights it lies between, how it climbs along its length, and whether it is the `slab` of a ground floor,
  *  which lies on the soil. */
-function deckOf({ x, y, z, w, h, d, yaw, ceiling, stair = 0 }: Field['solids'][number], id: number) {
+function deckOf({ x, y, z, w, h, d, yaw, ceiling, stair }: Field['solids'][number], id: number) {
   const top = y + h / 2,
     [low, middle] = stair ? [y - h / 2, y] : [top, top],
-    [c, s] = [Math.cos(yaw), Math.sin(yaw)];
-  return { id, x, z, w: w / 2, d: d / 2, c, s, top, low, middle, climb: (stair * h) / d, slab: !ceiling && !stair };
+    [c, s, climb] = [Math.cos(yaw), Math.sin(yaw), ((stair ?? 0) * h) / d];
+  return { id, x, z, w: w / 2, d: d / 2, c, s, top, low, middle, climb, slab: !ceiling && !stair };
 }
 const decksFor = new WeakMap<Field['solids'], Map<number, ReturnType<typeof deckOf>[]>>();
 
