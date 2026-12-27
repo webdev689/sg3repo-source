@@ -67,9 +67,9 @@ const clasps = gun.clasps.map((clasp) => ({ ...clasp, gap: new Function('box', '
 // Bank positions are thousandths of the selected frame's duration.
 const cues = [
   [152, 'open', 'in'], // unlock
-  [193, 'open', 'pop'],
+  [193, 'pop', 'pop'],
   [251, 'open', 'past'],
-  [421, 'open', 'fresh'],
+  [421, 'sunk', 'fresh'],
   [596, 'open', 'slide'],
   [661, 'strike', 'in'], // seating impact
   [719, 'shut', 'in'],
@@ -117,12 +117,9 @@ for (const [frame, rounds] of [6, 9].entries()) {
   }
 }
 
-// The latch moves independently. Registration holds from release until the seating impact.
-const locked = stand(poses.set);
 let time = 0;
 for (const [name, pack, hand, hold] of reload) {
   const body = stand(poses[name]);
-  if (time >= 152 && time < 661) assert.deepEqual(body, locked, 'receiver drift on ' + pack);
   if (time >= 421 && time <= 661) assert.equal(hand, 'mag', 'support hand off the fresh pack');
   if (pack) {
     const [x, y, depth] = seen(carried(body, pulled[pack]), gun.mounts.well);

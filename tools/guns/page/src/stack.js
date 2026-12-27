@@ -1,6 +1,6 @@
 // Compare the baked gun and the live hand by depth. Reconstruct the paint position from the gun pose.
 // For a moving finish, keep only its painted pixels, materials, tones and coordinates for the next redraw.
-function stack(gun, hand, skin, coat, { R, T, offset = 0, cel = false }, w = 192, h = 108, step = 0, log, still = 0) {
+function stack(gun, hand, skin, coat, { R, T, offset = 0 }, w = 192, h = 108, step = 0, log, still = 0) {
   const N = w * h,
     out = new Uint8ClampedArray(N * 4),
     front = (i) => hand && hand.z[i] > 0 && (!gun.z[i] || hand.z[i] < gun.z[i]),
@@ -123,13 +123,8 @@ function stack(gun, hand, skin, coat, { R, T, offset = 0, cel = false }, w = 192
             break;
           }
         }
-        // Keep the large moving forearms in six ink tones. A single dark
-        // contour separates the glove or skin from the pack at contact.
-        if (cel) {
-          const edge =
-            (x && !held(i - 1)) || (x + 1 < w && !held(i + 1)) || (y && !held(i - w)) || (y + 1 < h && !held(i + w));
-          t = edge ? 0 : 3 * Math.round(t / 3);
-        }
+        // Hard flats, as on the metal: eight tones of skin, and no fade between them.
+        t = 2 * Math.round(t / 2);
         c = skin[Math.max(0, Math.min(15, Math.round(t)))];
       } else if (gun.z[i]) {
         let s = gun.s[i]; // and the hand's shadow falls on the gun, down and to the right; a dark line rounds it
@@ -151,7 +146,7 @@ function stack(gun, hand, skin, coat, { R, T, offset = 0, cel = false }, w = 192
           q = gun.z[i] / F,
           e = [(x + 0.5 - CX) * q - T[0], (CY + offset - y - 0.5) * q - T[1], gun.z[i] - T[2]],
           g = [0, 1, 2].map((j) => R[0][j] * e[0] + R[1][j] * e[1] + R[2][j] * e[2]);
-        s = Math.max(0, cel ? 2 * Math.round(s / 2) : s);
+        s = Math.max(0, 2 * Math.round(s / 2));
         c = (gun.own[i] ? coat.optics || FACTORY : coat).shade(k, s, g, x, y, step);
         if (log && !gun.own[i] && coat.paint(k, s)) log.push(i, k, s, ...g);
       } else if (shut[i]) c = coat.finish[1][0];

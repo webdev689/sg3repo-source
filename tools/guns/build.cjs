@@ -6,10 +6,11 @@ const fs = require('fs'),
   bake = require('./kit/bake.cjs'),
   ink = require('./kit/ink.js'),
   form = require('./kit/form.js'),
+  planes = require('./kit/planes.js'),
   { stand } = require('./kit/view.js'),
   straight = require('./kit/straight.js'),
   aimed = require('./kit/aimed.js'),
-  { READY, POSES, PULLED, carried, RELOAD } = require('./kit/poses.js'),
+  { READY, POSES, PULLED, carried } = require('./kit/poses.js'),
   P = (n) => __dirname + '/' + n;
 // The inventory's own view: square from the right, muzzle right, at one of two scales, pixels to the metre, about the
 // rear sight's foot.
@@ -132,8 +133,9 @@ async function build(name) {
     gun = require(P(dir + 'gun.js')),
     still = gun.ready ? { ...posed({ ready: gun.ready })[0], as: stand(gun.ready) } : standard,
     side = name === 'test' ? SIDES : [],
-    { ms, poses = POSES, pulled = PULLED, reload = RELOAD } = gun.moves || {},
+    { ms, poses = POSES, pulled = PULLED, reload = [] } = gun.moves || {},
     moved = posed(poses),
+    calm = gun.moves?.ink || planes,
     off = [],
     ready = {},
     moves = {},
@@ -175,7 +177,7 @@ async function build(name) {
         })),
         ...side,
       ],
-      done: finish(rail ? 'rail' : 'iron', rail ? null : gun.glass, gun.ink, gun.moves?.ink),
+      done: finish(rail ? 'rail' : 'iron', rail ? null : gun.glass, gun.ink, calm),
     });
   for (const id in PARTS) {
     const part = gun.fittings?.[id];
@@ -224,7 +226,7 @@ async function build(name) {
       src: [P(gun.mag ? dir + gun.mag.solid : 'kit/parts/mag.glsl')],
       define: MAGS[id],
       poses: [...seat, ...side.map((s) => on(s, gun.mounts.well))],
-      done: finish('mag ' + id, null, gun.mag?.ink, gun.moves?.ink),
+      done: finish('mag ' + id, null, gun.mag?.ink, calm),
     });
   }
   jobs.push(

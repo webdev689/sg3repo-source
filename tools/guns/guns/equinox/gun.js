@@ -1,5 +1,5 @@
-// The irons are cast into the bridge. Both hands remain braced while the
-// captive cylinder steps out of its cradle and indexes through the charge.
+// The irons are cast into the bridge. The captive
+// cylinder is thrown out of its cradle and runs through the charge.
 const { ready, moves } = require('./moves.js');
 const planes = require('../../kit/planes.js');
 const iron = require('../../kit/saturnian-iron.js');

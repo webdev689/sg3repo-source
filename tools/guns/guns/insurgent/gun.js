@@ -9,44 +9,40 @@ const at = (yaw, pitch, roll, x, y, z, lift = 0) => ({
   lift,
 });
 const poses = {
-  dip: at(-0.4, -1, -3, 0, -3, 2),
-  cant: at(-2, -3.1, -10, 3, -6, 7),
-  catch: at(-3.8, -4.4, -17, 4, -8, 11, 0.42),
-  open: at(-4, -4.7, -19, 4, -8, 11, 0.88),
-  kick: at(-3.7, -6.5, -20, 5, -11, 6, 1),
-  settle: at(-4, -4.8, -19, 4, -8, 11, 1),
-  close: at(-3.8, -4.4, -16, 4, -7, 9, 0.38),
-  seal: at(-3, -5.2, -14, 3, -10, 5),
-  recover: at(-1.4, -2.5, -7, 1, -5, 3),
+  dip: at(0.5, 1.4, 2.6, 0, 3, -2),
+  cant: at(-2.4, -4, -14, 3, -8, 7),
+  catch: at(-4, -4.9, -22, 4, -9, 11, 0.42),
+  open: at(-4.4, -5, -25, 4, -8, 11, 0.88),
+  kick: at(-3.1, -8.6, -29, 7, -18, 1, 1),
+  settle: at(-4.4, -5.1, -24, 4, -8, 11, 1),
+  close: at(-3.9, -4.1, -18, 4, -5, 10, 0.38),
+  seal: at(-2.6, -7.6, -12, 3, -19, 1),
+  bounce: at(-2, -1.8, -9, 2, -2, 6),
+  recover: at(-1, -1.8, -4, 1, -3, 3),
   home: READY,
 };
-// Pose, exposures, exhaust age, heat. Rifled resamples to 23 discrete holds.
+// The front lifts, goes over and is thrown down as the vents burst open. The left hand lets go of the hot guard, and
+// takes it again as they shut.
 const holds = [
+  // stand, pictures, steam, heat, hand off
   ['dip', 2, 0, 0.68],
-  ['cant', 3, 0, 0.82],
-  ['catch', 2, 0, 0.96],
-  ['open', 1, 1, 1],
-  ['kick', 1, 2, 1],
-  ['settle', 2, 3, 0.94],
-  ['settle', 2, 4, 0.76],
-  ['settle', 2, 5, 0.58],
-  ['settle', 2, 7, 0.36],
-  ['settle', 2, 9, 0.16],
-  ['close', 2, 10, 0.07],
+  ['cant', 2, 0, 0.75],
+  ['cant', 1, 0, 0.82, 0.4],
+  ['catch', 2, 0, 0.96, 0.8],
+  ['open', 1, 1, 1, 1],
+  ['kick', 2, 2, 1, 1],
+  ['settle', 2, 3, 0.94, 1],
+  ['settle', 2, 4, 0.76, 1],
+  ['settle', 2, 5, 0.58, 1],
+  ['settle', 2, 7, 0.36, 1],
+  ['settle', 1, 9, 0.16, 0.7],
+  ['close', 2, 10, 0.07, 0.3],
   ['seal', 2, 12, 0],
+  ['bounce', 1, 0, 0],
   ['recover', 2, 0, 0],
-  ['home', 2, 0, 0],
+  ['home', 1, 0, 0],
 ];
-const reload = [],
-  vents = [],
-  boundary = (i) => Math.round((1000 * i) / 27);
-for (const [id, count, age, heat] of holds)
-  for (let n = 0; n < count; n++) {
-    const lift = poses[id].lift || 0,
-      i = reload.length;
-    reload.push([id, 'in', 'own', boundary(i + 1) - boundary(i)]);
-    vents.push(heat || age || lift ? { age, heat, lift } : 0);
-  }
+const purge = require('../../kit/purge.js')(poses, holds);
 const planes = require('../../kit/planes.js');
 module.exports = {
   name: 'Insurgent',
@@ -79,5 +75,5 @@ module.exports = {
     ),
   thermal: true,
   mag: { solid: 'core.glsl' },
-  moves: { poses, pulled: PULLED, reload, vents, ink: planes },
+  moves: { ...purge, pulled: PULLED, ink: planes },
 };

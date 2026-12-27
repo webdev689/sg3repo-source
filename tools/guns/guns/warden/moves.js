@@ -1,5 +1,6 @@
 // A wrist break throws the spent cell out to the left. The support hand
 // comes back underneath with the fresh one, presses the cap, then closes.
+const planes = require('../../kit/planes.js');
 const { READY } = require('../../kit/poses.js');
 const { part, rock, seen, to } = require('../../kit/film.js')(
   { turn: [4, 3, 74], shift: [0.055, 0.003, 0.085] },
@@ -11,21 +12,22 @@ const fore = (angle) => rock(pin, -angle);
 const angle = 35;
 // pull turns the upper and its fittings. lift separately retracts the catch.
 const tipped = (f, pull, turn, shift, lift = 1) => ({ ...part(f, turn, shift), pull, lift });
-// Hold one drawing of the open action. The cell travels along its own
-// axis, so neither the receiver nor its reflection drifts under the hand.
+// The open action is held in three whole stands: jerked as the cell pops out,
+// sunk in one hand, and up to meet the next. The cell travels along its own axis.
 const open = tipped(1, angle, [1, 0, 4], [0.004, -0.008, -0.006]);
+const sunk = tipped(1, angle, [2, -3, 5], [0.004, -0.017, -0.004]);
 const poses = {
   dip: part(0.095, [-1, -3, 0], [0.002, 0.006, -0.007]),
   roll: tipped(0.31, 0, [0, -4, 1], [0.005, 0.001, -0.008], 0.45),
   latch: tipped(0.56, 4, [1, -4, -1], [0.007, -0.002, -0.004]),
   split: tipped(0.82, 16, [2, -2, 1], [0.004, -0.004, 0]),
-  pop: open,
+  pop: tipped(1, angle, [-1, 3, -3], [-0.002, 0.004, -0.014]),
   draw: open,
   cast: open,
   spin: open,
-  empty: open,
-  wait: open,
-  lift: open,
+  empty: sunk,
+  wait: sunk,
+  lift: sunk,
   show: open,
   align: open,
   dock: open,
@@ -89,7 +91,10 @@ const clasps = [basic, extended, light].map((gap, i) => ({
   },
 }));
 const CERAMIC = 8;
-function ink({ paint, S }, { TRIM, PLATE, HOT }, name = 'ready') {
+function ink(t, pens, name = 'ready') {
+  planes(t, pens);
+  const { paint, S } = t,
+    { TRIM, PLATE, HOT } = pens;
   const [pose, cell] = name.split('-');
   const used = ['dip', 'roll', 'latch', 'split', 'pop', 'draw', 'cast', 'spin'].includes(pose);
   const live = ['lock', 'catch', 'home', 'ready'].includes(pose);
