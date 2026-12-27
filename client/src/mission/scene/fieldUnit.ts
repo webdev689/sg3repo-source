@@ -2,7 +2,7 @@
 import { RAUM_LOCATION } from '../../platform/skyCatalog.ts';
 import { missionNames } from '../../platform/warWords.ts';
 import { projection, rescueOpener, unitOrigin, type Wrist } from '../wrist.ts';
-import { mapStow } from '../arms/orbitalWrist.ts';
+import { bladeStow, mapStow } from '../arms/orbitalWrist.ts';
 import { weaponState } from './weapon.ts';
 import { sector } from './guidance.ts';
 import { rescueFree, rescueStep } from './rescueGuide.ts';
@@ -135,7 +135,7 @@ export function drawFieldUnit(w: Wrist) {
     stow = mapStow(w.progress);
   if ((run.gun || utility?.held) && stow < 1) {
     ctx.save();
-    ctx.translate(0, stow * 255);
+    ctx.translate(0, stow * (run.blade ? bladeStow(edge) : 255));
     Arms.draw(ctx, weaponState(), edge, undefined, undefined, utility);
     ctx.restore();
   }

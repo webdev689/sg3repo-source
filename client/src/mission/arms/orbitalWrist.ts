@@ -1,6 +1,7 @@
 // A local presentation clock. The shortcut itself never waits for a hand animation.
 import type { MissionState } from '../../rules/mission.ts';
 import { ramp, sat } from '../crew/timing.ts';
+import type { Edges } from '../scene/screen.ts';
 
 type Hands = Pick<MissionState, 'action' | 'act' | 'dead' | 'paused'> & {
   p: { motion?: Pick<NonNullable<MissionState['p']['motion']>, 'kind'> };
@@ -19,6 +20,9 @@ export function advanceOrbitalWrist(previous: number, seconds: number, open: boo
 
 /** How far the wrist map has put the weapon out of view, `progress` of the way up. It is gone before the map opens. */
 export const mapStow = (progress: number) => ramp(progress, 0, 0.36);
+
+/** How far down a blade goes to be out of view: past the height of its picture, which covers the screen. */
+export const bladeStow = ({ w, h }: Pick<Edges, 'w' | 'h'>) => 1.25 * Math.max(h, (w * 9) / 16);
 
 /** The hand follows the weapon off the bottom edge. Both tracks reverse on release. */
 export function orbitalPose(progress: number, casting: boolean) {

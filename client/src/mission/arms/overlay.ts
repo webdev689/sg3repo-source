@@ -5,7 +5,7 @@ import { fieldArt, heldUtility, type FieldUtility } from './fieldUtility.ts';
 import { bladeTravel, drawBlade } from './blade.ts';
 import { drawFirearm, firearmIcon } from './firearms.ts';
 import { equip } from './firearmMotion.ts';
-import { orbitalPose } from './orbitalWrist.ts';
+import { bladeStow, orbitalPose } from './orbitalWrist.ts';
 import { wristView } from './wrist.ts';
 import { ironView, shotClock } from './kick.ts';
 import { eject, flashGrade, lightCel } from './ignition.ts';
@@ -343,7 +343,12 @@ export function draw(
       held(ctx, s);
       ctx.restore();
     }
-    if (s.blade && stow < 1) drawBlade(ctx, s, e);
+    if (s.blade && stow < 1) {
+      ctx.save();
+      ctx.translate(0, round(stow * bladeStow(e)));
+      drawBlade(ctx, s, e);
+      ctx.restore();
+    }
   }
   // Free hands can brace on a ledge or throw a frag before the first firearm.
   if (live?.hands) {
