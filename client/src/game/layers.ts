@@ -128,6 +128,18 @@ export class Layers {
     return true;
   }
 
+  /** Sizes the 2D layer for a screen `width` by `height`, which clears it and whatever its context had saved. */
+  private clear(width: number, height: number) {
+    [this.overlay.width, this.overlay.height] = [width * OVERLAY_SCALE, height * OVERLAY_SCALE];
+    this.ctx.setTransform(OVERLAY_SCALE, 0, 0, OVERLAY_SCALE, 0, 0);
+    this.ctx.imageSmoothingEnabled = false;
+  }
+
+  /** The 2D layer as new at its size: a drawing that failed part-way leaves its own transforms on it. */
+  recover() {
+    this.clear(this.world.width, this.world.height);
+  }
+
   /** The textures for `screen`, and the bind groups the stack draws them through; the 2D layer sized to match. */
   private sized({ width, height }: Screen) {
     const texture = () =>
@@ -137,9 +149,7 @@ export class Layers {
         usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.renderAttachment,
       });
     const [world, bridge] = [texture(), texture()];
-    [this.overlay.width, this.overlay.height] = [width * OVERLAY_SCALE, height * OVERLAY_SCALE];
-    this.ctx.setTransform(OVERLAY_SCALE, 0, 0, OVERLAY_SCALE, 0, 0);
-    this.ctx.imageSmoothingEnabled = false;
+    this.clear(width, height);
     const group = (picture: GPUTexture, sampler: GPUSampler) =>
       this.device.createBindGroup({
         layout: this.pipeline.getBindGroupLayout(0),

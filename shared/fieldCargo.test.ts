@@ -69,6 +69,19 @@ test('stale or impossible field moves do not encode and only fresh supplies coun
   );
 });
 
+test('an Isotope handgun breaks down only where a cell is free for its third material', () => {
+  const gun = { id: 'g1', kind: 'weapon', variant: 8, tier: 4, count: 1, x: 0, y: 0 } as const;
+  const frag = (id: string, x: number) => ({ id, kind: 'frag', tier: 0, count: 1, x, y: 1 }) as const;
+  const ask = (items: CargoGrid['items']) =>
+    cargoCommand(
+      { pad: 0, revision: 4, opened: 1, pack: { width: 2, height: 2, items } },
+      { action: 'dismantle', from: 'pack', item: 'g1' },
+    );
+  assert.equal(ask([gun, frag('f1', 0), frag('f2', 1)]), null);
+  assert.equal(ask([gun, frag('f1', 0)]), (3 << 15) | (4 << 17));
+  assert.notEqual(ask([{ ...gun, tier: 3 }, frag('f1', 0), frag('f2', 1)]), null, 'two materials lie where it lay');
+});
+
 test('malformed field actions never turn into a dismantle or change the placement bits', () => {
   const view = { pad: 0, revision: 4, opened: 1, pack, source };
   const item = { from: 'source', item: source.items[0]!.id };

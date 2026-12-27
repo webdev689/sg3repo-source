@@ -7,6 +7,13 @@ export const fullHealth = (run: Pick<Deployed, 'soldier'>) => run.soldier?.maxHp
 /** Whether a Medpatch would heal them: hurt, with an arm it works on. */
 export const patchable = (run: Deployed) => run.p.hp < fullHealth(run) && !run.soldier?.bionicArm;
 
+/** How many the utility slot has left: the room's count, which takes in the pack's spares, or the issued Medpatches of
+ *  `file` until it says. */
+export const utilityStock = (
+  run: { readonly utility?: { readonly stock: number } | null },
+  file: { readonly haul?: { readonly field: { readonly medkit: readonly number[] } } | null },
+) => run.utility?.stock ?? file.haul?.field.medkit.reduce((sum, count) => sum + count, 0) ?? 0;
+
 /** The health Second Wind works below and up to (`second_wind.rs`). */
 export const ceiling = 50;
 

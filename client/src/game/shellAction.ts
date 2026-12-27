@@ -3,7 +3,7 @@ import { bladeAvailable } from '../mission/scene/gear.ts';
 import type { OrbitDialogue } from '../mission/dialogue.ts';
 import { withVolume } from '../platform/preferences.ts';
 import type { WristKey } from '../mission/wrist.ts';
-import { patchable } from '../platform/fieldSoldier.ts';
+import { patchable, utilityStock } from '../platform/fieldSoldier.ts';
 import { mountOf } from '../mission/mount.ts';
 import { pilotsMastiff, seatIn, seatOf } from './seatControls.ts';
 import { stageOf } from '../platform/introStage.ts';
@@ -65,7 +65,7 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     if (shell.pressed.has('q') && (key === '1' || key === '2')) return;
     if (key === 'f') {
       if (run.utility?.item.kind === 'repairTool') return shell.act('utility');
-      if (!stage.frags || !run.profile.haul?.field.medkit.some((count) => count > 0)) return;
+      if (!stage.frags || !utilityStock(run, run.profile)) return;
       // The slot raises a Medpatch, which the room picks; at full health a deployment opens its inspection instead.
       if (patchable(run) && inMission(run.step, run.profile.practice, run.profile.drill)) return shell.act('utility');
       shell.togglePause('utility');

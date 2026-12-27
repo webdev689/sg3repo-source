@@ -68,6 +68,11 @@ export function salvage({ kind, count, tier }: Pick<CargoItem, 'kind' | 'count' 
   return [kind === 'medkit' || kind === 'frag' || kind === 'repairTool' ? count : 0, 0, 0];
 }
 export const breaksDown = (item: CargoItem) => salvage(item).some(Boolean);
+/** Whether the field can break it down in `grid`: each material takes a cell, first of those the item itself covers. */
+export function roomToBreak(grid: CargoGrid, item: CargoItem) {
+  const { width, height } = footprint(item);
+  return grid.width * grid.height - occupied(grid) >= salvage(item).filter(Boolean).length - width * height;
+}
 
 const coordinate = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0 && x < 65536;
 const serial = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length <= 256;

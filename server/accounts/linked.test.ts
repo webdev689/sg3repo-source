@@ -15,7 +15,7 @@ async function linked(accounts: Record<string, { username?: string; saves?: [slo
       .bind(`account-${discord}`, username, discord)
       .run();
     for (const [slot, file] of saves)
-      assert.ok(await keepSave(database, `account-${discord}`, savedGame(slot), JSON.stringify(file), ++savedAt));
+      assert.ok(await keepSave(database, `account-${discord}`, savedGame(slot), JSON.stringify(file), ++savedAt, true));
   }
   return database;
 }
@@ -44,13 +44,13 @@ test('pledges: each linked member answers the faction of the pledged commander l
     '804': null,
   });
   assert.deepEqual(await linkedPledges(database, []), {});
-  await keepSave(database, 'account-801', savedGame(0), '{"pledge":"Crimson"}', 99);
+  await keepSave(database, 'account-801', savedGame(0), '{"pledge":"Crimson"}', 99, true);
   assert.deepEqual(await linkedPledges(database, ['801']), { '801': 'Crimson' }, 'the one played since');
 });
 
 test('pledges: a file of a game no slot keeps is not read, and too many ids answer nothing', async () => {
   const database = await linked({ '801': { saves: [[0, { pledge: 'Crimson' }]] } });
-  await keepSave(database, 'account-801', 'hollow-orbit.2', '{"pledge":"Dorset"}', 99);
+  await keepSave(database, 'account-801', 'hollow-orbit.2', '{"pledge":"Dorset"}', 99, true);
   assert.deepEqual(await linkedPledges(database, ['801']), { '801': 'Crimson' });
   const many = Array.from({ length: PLEDGES_MOST + 1 }, (_none, index) => String(index));
   assert.deepEqual(await linkedPledges(database, ['801', ...many]), {});
