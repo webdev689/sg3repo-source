@@ -1,7 +1,7 @@
 // The Gatling's barrels, each with its own lit ridge and a dark gap to the next, so that six tubes read as six and are
 // seen to turn. `turned` is how much of a sixth of a turn they have made.
 const SIXTH = Math.PI / 3;
-module.exports = (t, { PLATE, STEEL, POLY }, turned = 0) => {
+module.exports = (t, { STEEL, POLY }, turned = 0) => {
   t.shade((g, i, k) => {
     const [x, y, z] = g,
       l = Math.hypot(x, y);

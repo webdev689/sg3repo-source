@@ -375,6 +375,12 @@
     ]
       .map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>')
       .join('');
+    // An ordnance weapon takes no fittings and no paint, and its shot and its numbers are not on this page.
+    const whole = foundry() === 'Ordnance';
+    if (whole) for (const id of ['sight', 'grip', 'mag']) $('fit-' + id).parentElement.hidden = true;
+    for (const id of ['frame', 'barrel', 'colour', 'design']) $('fit-' + id).parentElement.hidden = whole;
+    for (const id of ['ratings', 'trait', 'fire', 'factory']) $(id).hidden = whole;
+    if (whole) $('series').textContent = spec.tech;
     $('tech').textContent = spec.intrinsic;
     $('rule').textContent = spec.rule;
     $('trait').textContent = stats().note;
@@ -460,6 +466,8 @@
           for (const item of Object.values(GUNS)) if (item !== q) delete item.opened;
         }
         fit[k] = i;
+        if (k === 'gun' && maker(NAMES[i]) === 'Ordnance')
+          Object.assign(fit, { sight: 0, barrel: 0, grip: 0, mag: 0, colour: 0, design: 0 });
       });
       if (k === 'gun' && NAMES[i] !== 'test') {
         b.prepend(pickerIcon(NAMES[i], q));
