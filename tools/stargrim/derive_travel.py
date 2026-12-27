@@ -114,11 +114,12 @@ def derive(stage: Path) -> dict[str, bytes]:
     source = derive_field.program(stage).removesuffix(Path(__file__).with_name("field.cjs.in").read_bytes())
     extra = dual(source, (stage / ROOT / "Source/rig.cjs").read_bytes()) + b"\n" + native
 
+    scripts = {"Dorset/Sentry": extra, "Saturnian/Furrow": extra,
+               "Crimson/Gatling": ordnance_drawing.gatling(native, ordnance_drawing.MOVING)}
+
     def render(key):
-        script = (extra if key in ("Dorset/Sentry", "Saturnian/Furrow") else
-                  ordnance_drawing.gatling(native, ordnance_drawing.MOVING) if key == "Crimson/Gatling" else native)
         return subprocess.check_output(["node", "--permission", "--input-type=commonjs", "-", key, "Gatling"],
-                                       input=script)
+                                       input=scripts.get(key, native))
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         payload = b"".join(pool.map(render, ("Free", *derive_field.GUNS)))
