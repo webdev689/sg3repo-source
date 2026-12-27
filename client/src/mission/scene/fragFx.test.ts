@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FieldG, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
-import { fragBurstFX } from './fragFx.ts';
+import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { type Field, type Frame, setFrame } from './frame.ts';
 import { craterDepth } from './level.ts';
 import { REF_SCREEN } from './screen.ts';
@@ -59,6 +59,19 @@ test('a burst upstairs, on a bridge or under one lies on that floor as it would 
       const off = Math.max(...seen.heights.map((y, i) => Math.abs(y - floor - (wanted.heights[i]! - street))));
       assert.ok(off < 1e-6, `${off.toFixed(2)} m off its floor ${name}, after ${age} s`);
     }
+});
+
+test('an impact throws the same sparks however low the ground lies', () => {
+  const sparks = (level: number) => {
+    let seen = 0;
+    const g = { cam: { x: 0, y: level + 1.6, z: 9, yaw: 0, pitch: 0 }, rod: () => void seen++, glow() {} };
+    const field = { stands: () => true, height: () => level, solids: [] };
+    setFrame({ g, field, run: { craters: [] }, prefs: {}, screen: REF_SCREEN } as unknown as Frame);
+    for (let frame = 0; frame < 15; frame++) fragImpactFX(0, level + rest, 0, frame / 60, false, 3);
+    return seen;
+  };
+  assert.ok(sparks(street) > 20);
+  assert.deepEqual([0, -12].map(sparks), [sparks(street), sparks(street)]);
 });
 
 test('what flies past the edge of a floor falls from there, and is never on the ground in one step', () => {

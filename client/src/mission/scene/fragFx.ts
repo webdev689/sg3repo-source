@@ -12,7 +12,7 @@ export { fragCloud } from './smoke.ts';
 
 /** The sparks of an impact at `x, y, z`, `age` seconds after it. */
 export function fragImpactFX(x: number, y: number, z: number, age: number, steady: boolean, seed = 0) {
-  drawSparks(g, x, y, z, age, steady, seed);
+  drawSparks(g, [x, y, z], floorUnder(x, y, z), age, steady, seed);
 }
 
 /** The frag's burst at `x, y, z`, `age` seconds after the fuse. */
