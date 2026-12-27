@@ -2,6 +2,7 @@
 module.exports = {
   name: 'M16',
   ink: require('./ink.js'),
+  moves: require('./moves.js'),
   icon: 'icon.js',
   // Where the eye stands behind its own sight, on the gun's axes: every aimed view of it is drawn from there.
   eye: [0, 0.0655, -0.075],

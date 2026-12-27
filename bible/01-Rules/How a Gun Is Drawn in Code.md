@@ -16,7 +16,8 @@ drawn so ([[The Coded Guns Are the Game's Guns]]), and the Gatling keeps its fin
 1. **One renderer for every gun.** The model is turned into pixels at 192 × 108 by the Lobber's own renderer. It gives
    the hard-edged plates, the lit edge one pixel wide and the deep shadow that make guns look like one set. In the
    hand, black is for the outline, and a shadow inside it keeps the metal's colour
-   ([[A Coded Gun's Shadows Are Softer, and Its Laser Is Small and Points Ahead]]).
+   ([[A Coded Gun's Shadows Are Softer, and Its Laser Is Small and Points Ahead]]). A plate is one flat tone, and the
+   arm is in hard tones too ([[Every Coded Gun's Reload Is Worked by the Hand, in Flat Hard Tones]]).
 2. **Real parts, not marks on a surface.** A pin, a plate, a slot or a rib is modelled, so the light catches it.
 3. **Few and bold.** A part smaller than a pixel is made larger or left out. Four big ribs read as ribs; a dozen small
    ones turn to speckle.
@@ -113,10 +114,12 @@ to build, look at, check and add one.
 3. **What is seen falls on what is heard:** the magazine comes free and goes home, and the bolt is slapped, jerked
    or hauled back, on the game's own sounds. The sniper has no slap
    ([[Longwatch Is Drawn in Code, and Aims Through a Black Cross]]).
-4. **Every picture runs off the screen's edge.** Neither the gun nor the arm is ever seen cut off. The arm is whole,
+4. **The gun answers the hand.** It is jerked, eased and met in a few stands, each held for some pictures, and it never
+   floats still ([[Every Coded Gun's Reload Is Worked by the Hand, in Flat Hard Tones]]).
+5. **Every picture runs off the screen's edge.** Neither the gun nor the arm is ever seen cut off. The arm is whole,
    with its elbow and upper arm, keeps its length, and always goes on off the bottom. What lies open between it and
    the gun stays open, and is never painted in ([[The Whole Arm Is Drawn, and Always Runs Off the Bottom]]).
-5. **The sights go up and come down at once,** with no picture between and no easing of the zoom.
+6. **The sights go up and come down at once,** with no picture between and no easing of the zoom.
 
 ## How it fires
 

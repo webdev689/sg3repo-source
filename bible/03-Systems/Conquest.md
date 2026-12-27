@@ -84,9 +84,10 @@ The side whose faction controls the planet has 20 more.
   every shot has. What the two armies fire at each other is drawn the same and hits by range, cover and movement.
 - **They fight from craters.** In a fight each looks at the two nearest that are deep enough, up to 15 m off, as well as
   at the walls round them, and shoots over the near edge ([[Buildings and Ground Break, but Never Wholly]]).
-- **Army medics** seek fallen players when nobody else is helping. A commander keeps that help during a reconnect.
+- **Army medics** seek fallen players when nobody of the squad is on them, or on the way from within 30 m. One who
+  has begun goes on, whoever of the squad comes near. A commander keeps that help during a reconnect.
   The nearest available soldier by foot is harder to hit en route. A late medic drops in beside the casualty, or
-  right by them on a crate, on a roof or under a bridge. Where stairs lead to either of them he has 20 s longer.
+  right by them on a crate, on a roof or under a bridge. Where he can come by stairs he has 20 s longer.
   The squad's fire passes allies by, and a chevron stands over each.
 - **One shared pool.** A medic or a squadmate spends one charge on a successful revive. Even a lone commander
   has the army's help in Conquest. The briefing and field display show the pool, including any extra Spore charge.

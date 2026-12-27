@@ -25,6 +25,26 @@ module.exports = (t, { STEEL, PLATE, POLY }) => {
     of = Array(N).fill(null),
     plates = [];
   for (let i = 0; i < N; i++) if (on(i)) P[i] = far(t, i);
+  // A worn edge the light has already drawn, five pixels long or more and thin, stays whole and in one tone.
+  const worn = new Set();
+  for (let i = 0, seen = new Uint8Array(N); i < N; i++) {
+    if (!on(i) || S[i] < 5.5 || seen[i]) continue;
+    const run = [i];
+    seen[i] = 1;
+    for (let n = 0; n < run.length; n++)
+      for (const x of [-1, 0, 1])
+        for (const y of [-1, 0, 1]) {
+          const j = at(run[n], x, y);
+          if (j >= 0 && on(j) && S[j] >= 5.5 && !seen[j]) {
+            seen[j] = 1;
+            run.push(j);
+          }
+        }
+    const xs = run.map((j) => j % W),
+      ys = run.map((j) => (j / W) | 0),
+      long = 1 + Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+    if (long > 4 && run.length < 2 * long) run.forEach((j) => worn.add(j));
+  }
   const off = (q, p) => Math.abs(dot(q.n, p) - q.d);
   for (let i = 0; i < N; i++)
     if (on(i) && !of[i]) {
@@ -43,7 +63,8 @@ module.exports = (t, { STEEL, PLATE, POLY }) => {
         ys = heap.map((j) => (j / W) | 0),
         tones = heap.map((j) => S[j]).sort((a, b) => a - b);
       q.is = heap.length >= 24 && Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) >= 2;
-      q.tone = Math.min(5, tones[heap.length >> 1]);
+      // A broad plate in the shade keeps its colour: it never falls to black.
+      q.tone = Math.min(5, Math.max(heap.length > 40 ? 2 : 0, tones[heap.length >> 1]));
       plates.push(q);
     }
   // The thin edge between two plates is neither: it goes to the brighter.
@@ -79,14 +100,14 @@ module.exports = (t, { STEEL, PLATE, POLY }) => {
       if (dot(a.n, b.n) > 0.9) continue;
       const bend = dot(a.n, d) - dot(b.n, d);
       if (bend > 0 ? a.tone > b.tone || (a.tone === b.tone && dot(a.n, L) > dot(b.n, L)) : a.tone < b.tone)
-        line.push([i, bend > 0 ? Math.min(5.5, a.tone + 1) : Math.max(1, a.tone - 1.5)]);
+        line.push([i, bend > 0 ? Math.min(6, a.tone + 2) : Math.max(1, a.tone - 1.5)]);
     }
   }
   for (const [i, s] of line) S[i] = s;
   // No glare, and no lone glint.
-  for (let i = 0; i < N; i++) if (on(i) && S[i] > 5.5) S[i] = 5.5;
+  for (let i = 0; i < N; i++) if (on(i) && (worn.has(i) || S[i] > 6)) S[i] = 6;
   for (let i = 0; i < N; i++)
-    if (on(i) && !plate(i) && S[i] > 4) {
+    if (on(i) && !plate(i) && !worn.has(i) && S[i] > 4) {
       let n = 0,
         low = 9;
       for (let y = -1; y < 2; y++)

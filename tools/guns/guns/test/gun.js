@@ -1,6 +1,7 @@
-// The test gun: this file and its solid are the whole of it.
+// The test gun: this file and its solid are the whole of it. It reloads as the M16 does.
 module.exports = {
   name: 'Test gun',
+  moves: require('../m16/moves.js'),
   eye: [0, 0.064, -0.075],
   feel: (q) =>
     Math.min(

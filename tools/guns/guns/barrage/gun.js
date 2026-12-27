@@ -4,7 +4,7 @@ module.exports = {
   variant: 3,
   ink: require('./ink.js'),
   mag: { solid: 'mag.glsl' },
-  moves: require('./moves.js'),
+  moves: { ...require('./moves.js'), ink: require('../../kit/planes.js') },
   icon: 'icon.js',
   eye: [0, 0.0655, -0.075],
   feel: (q) =>

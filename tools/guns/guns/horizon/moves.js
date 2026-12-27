@@ -1,5 +1,6 @@
 // The rear socket stays to the right of the crosshair. The firing hand eases
 // the stock out, checks the pull of the empty and yields to the seating blow.
+const planes = require('../../kit/planes.js');
 const { READY } = require('../../kit/poses.js');
 const { part, rock, seen, to } = require('../../kit/film.js')(
   { turn: [-12, -9, -64], shift: [0.062, 0.103, 0.238] },
@@ -7,30 +8,33 @@ const { part, rock, seen, to } = require('../../kit/film.js')(
   [0, -0.13, -0.175],
 );
 const vented = (pose, pull = 0.046) => ({ ...pose, pull });
-// Keep the stock pinned to one outline while the hand and cell move.
-// The latch and pressure strip can change without turning the whole gun.
+// The gun answers the hand in a few whole stands, each held: it is jerked as the cell comes off, sinks in the one hand
+// that is left, comes up to meet the next, and does not drift between them.
 const exchange = part(1);
-const open = vented(exchange);
-const roll = part(0.5, [1, -2, 1], [0.006, 0, 0.01]);
+const jerked = vented(part(1, [-2, 4, -6], [-0.008, 0.012, -0.004]));
+const eased = vented(part(1, [2, -2, 3], [0.01, -0.006, 0.002]));
+const sunk = vented(part(1, [2, -5, 6], [0.009, -0.016, 0.003]));
+const met = vented(part(1, [0, 3, -4], [0, 0.009, 0]));
+const roll = part(0.5, [1, -2, 1], [0.006, -0.01, 0.05]);
 const poses = {
   dip: part(0.15, [3, -2, 5], [0.005, 0, -0.002]),
   roll,
   catch: exchange,
   latch: vented(exchange, 0.02),
-  strip: open,
-  clear: open,
-  cast: open,
-  empty: open,
-  rise: open,
-  show: open,
-  line: open,
-  dock: open,
-  load: open,
-  seat: vented(part(1, [3, 2, 2], [0.012, 0.013, -0.002]), 0.037),
+  strip: jerked,
+  clear: eased,
+  cast: eased,
+  empty: sunk,
+  rise: sunk,
+  show: eased,
+  line: met,
+  dock: met,
+  load: met,
+  seat: vented(part(1, [3, 6, -2], [0.012, 0.026, -0.006]), 0.037),
   seal: vented(exchange, 0.012),
-  lock: exchange,
+  lock: part(0.86, [1, -2, 3], [0, -0.004, 0]),
   slide: roll,
-  recover: roll,
+  recover: part(0.2, [1, -1, 2]),
   home: READY,
 };
 const lip = [0, -0.07, -0.121];
@@ -64,7 +68,10 @@ const clasps = [
 // The strip on the body and the gauge on the reservoir live on their own
 // surfaces. Use the same states for every finish and sight.
 const refill = { seat: 1, seal: 2, lock: 3, slide: 4, recover: 4, home: 4 };
-function ink({ paint }, { TRIM, PLATE, HOT }, name) {
+function ink(t, pens, name) {
+  planes(t, pens);
+  const { paint } = t,
+    { TRIM, PLATE, HOT } = pens;
   const [pose, cell] = name.split('-');
   const level = refill[pose] || 0;
   const spent = ['dip', 'roll', 'catch', 'latch', 'strip', 'clear', 'cast'].includes(pose);

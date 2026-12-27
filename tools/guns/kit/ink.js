@@ -185,6 +185,38 @@ function easel(cel, stand, still = true) {
           .sort((a, b) => a - b);
         if (t.length > 3 && (w[i] > t[3] + 1 || w[i] < t[0] - 1)) S[i] = ((t[1] + t[2]) / 2) | 0;
       });
+      sweep();
+      sweep();
+    }
+  };
+  // No grit: metal of one tone, one or two pixels large, is a speck and no part. It takes the nearest tone of what lies
+  // round it. A line, three pixels long or more, stays.
+  const sweep = () => {
+    const metal = (i) => K[i] === PLATE || K[i] === STEEL || K[i] === POLY,
+      near8 = (i) => {
+        const x = i % W;
+        return [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1]
+          .map((d) => i + d)
+          .filter((j) => j >= 0 && j < N && Math.abs((j % W) - x) < 2);
+      },
+      size = new Uint16Array(N),
+      was = S.slice();
+    for (let i = 0; i < N; i++) {
+      if (size[i] || !metal(i)) continue;
+      const q = [i];
+      size[i] = 1;
+      for (let n = 0; n < q.length; n++)
+        for (const j of near8(q[n]))
+          if (!size[j] && metal(j) && Math.abs(was[j] - was[i]) <= 0.5) {
+            size[j] = 1;
+            q.push(j);
+          }
+      for (const j of q) size[j] = Math.min(q.length, 999);
+    }
+    for (let i = 0; i < N; i++) {
+      if (size[i] > 2 || !metal(i) || rim(i)) continue;
+      const by = near8(i).filter((j) => size[j] > 2 && was[j] > 0.5);
+      if (by.length) S[i] = by.map((j) => was[j]).sort((p, q) => Math.abs(p - was[i]) - Math.abs(q - was[i]))[0];
     }
   };
   const rows = () =>

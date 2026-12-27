@@ -61,19 +61,24 @@ for (const [frame, ms] of [1500, 2000].entries()) {
   }
 }
 
-// During a swap the bolt or hinge can move independently of the receiver.
+// During a swap the gun answers the hand in a few whole stands, each held: it is never seen to drift.
 for (const [id, start, end] of [
   ['horizon', 'latch', 'load'],
   ['firmament', 'latch', 'lock'],
   ['warden', 'pop', 'dock'],
-  ['oracle', 'set', 'open'],
+  ['oracle', 'set', 'met'],
+  ['undertow', 'open', 'open'],
 ]) {
-  const { poses, reload } = require('../guns/' + id + '/moves.js');
+  const { poses, reload } = require('../guns/' + id + '/gun.js').moves;
   const from = reload.findIndex(([pose]) => pose === start);
   const to = reload.findLastIndex(([pose]) => pose === end);
   assert(to - from >= 6, id + ' missing exchange');
-  for (const [name] of reload.slice(from, to + 1)) {
-    assert.deepEqual(stand(poses[name]), stand(poses[start]), id + ' receiver drift on ' + name);
+  const stands = reload.slice(from, to + 1).map(([name]) => JSON.stringify(stand(poses[name])));
+  assert(new Set(stands).size <= 5, id + ' drifts through the exchange');
+  const first = stand(poses[start]);
+  for (const s of stands) {
+    const { T } = JSON.parse(s);
+    assert(Math.hypot(...T.map((v, i) => v - first.T[i])) < 0.045, id + ' wanders in the exchange');
   }
 }
 

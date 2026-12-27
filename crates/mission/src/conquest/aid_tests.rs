@@ -61,6 +61,54 @@ fn up(run: &mut Run, most: usize) -> Option<f64> {
     })
 }
 
+/// The same, as they look round so fast, radians a second.
+fn up_looking(run: &mut Run, most: usize, turns: f64) -> Option<f64> {
+    (0..60 * most).find_map(|tick| {
+        let seconds = tick as f64 / 60.;
+        run.tick(&Input { held: NONE, look: Some((crate::maths::angle(seconds * turns), 0.)), acts: Vec::new() });
+        let _ = run.drain();
+        (!run.fallen()).then_some(seconds)
+    })
+}
+
+#[test]
+fn a_medic_who_has_begun_is_not_called_off_by_a_squadmate_who_comes_near() {
+    let mut run = begun();
+    let kit = Loadout::new(Gun::Jovian, 0, 0).expect("a gun");
+    run.muster(&Kits { mates: vec![kit], ..Kits::default() });
+    ticks(&mut run, 1, NONE);
+    let [x, z] = super::tests::LANDING;
+    run.stand_in(1);
+    stand(&mut run, [x - 45., z]);
+    run.player.motion.height = run.floor(x - 45., z);
+    run.stand_back();
+    stand(&mut run, [x, z]);
+    run.player.motion.height = run.floor(x, z);
+    change(&mut run, |fight, run| {
+        run.host.clear();
+        fight.friends.truncate(1);
+        let medic = &mut fight.friends[0];
+        (medic.x, medic.z, medic.lift) = (x + 6., z - 6., run.floor(x + 6., z - 6.));
+    });
+    run.harm(Cause::Gunfire, 0., 0., 1000.);
+    let after = up(&mut run, 30).expect("nobody ever got to them");
+    assert!(after < 6., "{after} s");
+}
+
+#[test]
+fn nobody_waits_for_a_medic_to_come_by_stairs_that_he_has_no_way_to() {
+    let [x, z] = CORNER;
+    let ground = height(x, z) + 0.3;
+    let slab = |dz: f64| (0, [x, ground + 3., z + dz], [6., 0.2, 2.], 0.);
+    let solids = [(4, [x, ground, z], [2.4, 3.2, 5.6], 0.), slab(-3.8), slab(3.8)];
+    let mut land = built(5, &solids);
+    let up_there = [-3.8, 3.8].map(|dz| [x + 2.3, ground + 3.2, z + dz]).into_iter().find(|&at| land.by_stairs(at));
+    let [x, feet, z] = up_there.expect("a landing that the stairs lead up to");
+    let mut run = lying_so(&mut land, [x, z], Some(feet), true);
+    let after = up(&mut run, 60).expect("nobody ever got to them");
+    assert!(after < 12., "{after} s");
+}
+
 #[test]
 fn whoever_lies_far_from_everyone_is_brought_back_and_the_won_fight_ends() {
     let mut run = lying(&mut super::tests::land(5), CORNER);
@@ -92,15 +140,15 @@ fn a_medic_gets_to_whoever_lies_shut_in_or_up_on_something_and_out_again() {
     let bridge = [(8, [x, ground + 4., z], [10., 1., 60.], 0.)];
     let cases = [(&shut[..], None), (&block[..], Some(2.4)), (&canopy[..], Some(3.4)), (&bridge[..], Some(0.))];
     for (solids, up_by) in cases {
-        for (stair, won) in [(false, true), (true, true), (true, false)] {
+        for (stair, won, turns) in [(false, true, 0.), (true, true, 1.5), (true, false, 0.)] {
             // A stair that has nothing to do with them.
             let far = [x + 180., z + 60.];
             let flight = (4, [far[0], height(far[0], far[1]), far[1]], [2.4, 3.2, 5.6], 0.);
             let solids: Vec<_> = solids.iter().copied().chain(stair.then_some(flight)).collect();
             let mut run = lying_so(&mut built(5, &solids), CORNER, up_by.map(|by| ground + by), won);
             let said = format!("{up_by:?} up, a stair on the map: {stair}, won: {won}");
-            let after = up(&mut run, 60).unwrap_or_else(|| panic!("nobody ever got to them: {said}"));
-            assert!(after < 30., "{after} s: {said}");
+            let after = up_looking(&mut run, 60, turns).unwrap_or_else(|| panic!("nobody ever got to them: {said}"));
+            assert!(after < 12., "{after} s: {said}");
             ticks(&mut run, 60 * 12, NONE);
             let land = run.land.as_deref().expect("a land");
             let gone = |foe: &Enemy| apart([foe.x, foe.z], CORNER) > 3.;
