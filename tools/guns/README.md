@@ -182,7 +182,7 @@ The mission plays the guns from one table, `firearms.json`, and the soldiers' ba
 browser, so both are made here, hosted together and pinned as the `coded-guns` pack in `tools/stargrim/packs.tsv`.
 
 ```sh
-node inventory.cjs
+node build.cjs
 node mission.cjs m16 barrage longwatch breacher marshal
 mkdir -p out/coded-guns
 python3 -B mission.py out/mission out/inventory out/coded-guns/firearms.json
