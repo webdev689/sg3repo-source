@@ -122,6 +122,13 @@ Amalgation drags the weight of the graft, then the smaller hands reach in sequen
 Tyrant steps from heel to foreleg and raises the crown before bringing the arms down.
 The warning on the floor still marks the danger. A trailing hand or a dying swipe deals no extra hit.
 
+Watch the feet on a charge. They leave the deck while the body travels. A shoulder wound
+changes which arm can strike. On Sickle the hook follows the locked lane, even if a wall
+clips its first segment. A flinch or roar can play while the legs keep walking.
+
+The room's damage flag gates claw contact. Keep the shoulder and core samples on the room's
+clock when the body anticipates a strike. Turning and settling affect only the local limbs.
+
 ### How many arrive
 
 Only standing soldiers in sight within 18 metres of the job increase a wave. A nearby fight reduces the

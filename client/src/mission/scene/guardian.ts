@@ -1,4 +1,6 @@
 // A guardian has a single pose in the room. The player's eye never enters its transform.
+import { GuardianBalance } from '../hostiles/guardianBalance.ts';
+import { playback, guardianFlash } from '../hostiles/guardianPlayback.ts';
 import { articulatedFrame } from '../hostiles/hostiles.ts';
 import { handPrint, footPrint } from '../hostiles/guardianDigits.ts';
 import { sculpt } from '../hostiles/guardianMesh.ts';
@@ -28,7 +30,9 @@ class Shell implements Model {
   readonly texture = grain();
   readonly stream = { revision: 0, low: [-160, 0, -160] as Point, high: [160, 210, 180] as Point };
   private readonly mesh = new Sculpt();
+  private readonly balance = new GuardianBalance();
   private key = '';
+  private stamp = -1;
   private rig?: ReturnType<typeof sculpt>;
   get vertices() {
     return this.mesh.vertices();
@@ -37,11 +41,31 @@ class Shell implements Model {
     const form = e.form ?? 'bulwark',
       track = articulatedFrame(action, age, e.mask);
     const phase = e.volley?.phase ?? 0;
-    // A tiny change in steering should not rebuild every triangle on a held sample.
-    const turn = action === 'walk' ? Math.round((e.travel ?? 0) * 64) / 64 : 0;
-    const key = [form, track.action, track.frame, e.mask, phase, turn].join('/');
-    if (!this.rig || this.key !== key) {
-      this.rig = sculpt(this.mesh, track, form, e.mask, phase, turn);
+    const movement = playback(e, track);
+    const key = [
+      form,
+      track.action,
+      track.frame,
+      e.mask,
+      phase,
+      movement.time,
+      movement.travel,
+      movement.rush,
+      movement.lead,
+      movement.strideTime,
+      movement.action,
+      e.bearing,
+    ].join('/');
+    if (!this.rig || this.key !== key || (this.balance.moving && e.t !== this.stamp)) {
+      this.stamp = e.t;
+      this.rig = sculpt(
+        this.mesh,
+        { ...track, ...movement, adjust: (m) => this.balance.apply(e, m) },
+        form,
+        e.mask,
+        phase,
+        movement.travel,
+      );
       this.stream.revision++;
       this.key = key;
     }
@@ -62,7 +86,7 @@ export function drawGuardian(e: Host, yaw: number, action: string, age: number) 
     base: Point = [e.x, bulwarkBase(e), e.z];
   const s = sin(yaw) * scale,
     c = cos(yaw) * scale;
-  const hit = prefs.steady ? 0 : clamp(e.hurt * 6);
+  const hit = guardianFlash(e, prefs.steady);
   g.model(shell, [c, 0, -s], [0, scale, 0], [s, 0, c], base, [1.1 + 0.54 * hit, 1.09 + 0.21 * hit, 1.1 + 0.16 * hit]);
   if (e.appearance < 1) return;
   const pad = floorStamp('guardianFoot', 48, 36, (b) => {

@@ -6,7 +6,7 @@ import type { BossForm } from '../../rules/enemies.ts';
 import { collapse } from './guardianCollapse.ts';
 import { motion } from './guardianMotion.ts';
 import { gesture } from './guardianGesture.ts';
-import { strideFor } from './guardianStride.ts';
+import { rushFor, strideFor } from './guardianStride.ts';
 import { lerp, type V } from './guardianSculpt.ts';
 const { sin, cos, PI, max, min, abs } = Math;
 const clamp = (n: number) => min(1, max(0, n));
@@ -24,6 +24,9 @@ export function pose(
   form: BossForm,
   phase = 0,
   gait = 0,
+  rush = 0,
+  lead = 0,
+  strideTime?: number,
 ) {
   const alt = action === 'deathR',
     side = alt ? 1 : -1;
@@ -49,7 +52,7 @@ export function pose(
   const ramp = (a: number, b: number) => smooth(a, b, f),
     beat = (a: number, b: number, c: number) => ramp(a, b) * (1 - ramp(b, c));
   const blow = attack ? t * 24 : raising ? -15 * (1 - t) : -25;
-  const spine = motion(form, action, t, phase, blow, mask);
+  const spine = motion(form, action, t, phase, blow, mask, lead);
   const end = dead ? collapse(form, side, f, spine, ramp, beat) : null;
   const lift = smooth(-13, -2, blow) * (1 - smooth(1, 9, blow));
   const cock = smooth(-15, -11, blow) * (1 - smooth(-11, -6, blow));
@@ -78,7 +81,9 @@ export function pose(
   const injured = lamed * (1 + 0.22 * pulse) * living;
   const stress = (0.28 + 0.48 * open) * shake * living;
   const breath = dead ? recoil + 0.7 * burst + shiver * 0.3 + 0.45 * last : pulse;
+  const leap = attack && phase === 4 ? rushFor(form, rush) : null;
   const stride = walk ? strideFor(form, t, gait) : null;
+  const legsInMotion = stride ?? (strideTime !== undefined ? strideFor(form, strideTime, gait) : null);
   const swing = walk ? sin(cycle) : 0;
   const heave = (stride?.sway ?? 0.96 * sin(cycle)) + (1.2 * quiver + 2.2 * stress) * living;
   const turn = 0.015 * heave + 0.016 * hit + 0.034 * shiver + 0.14 * beat(1, 7, 16) - 0.08 * beat(14, 18, 27);
@@ -328,12 +333,11 @@ export function pose(
     wrist[0] -= s * (0.11 * sound + 0.1 * open) * strike;
     elbow[0] += march * dx * 0.47 + s * (step?.out ?? 0) * 0.42;
     // The path to the impact changes by guardian. Both hands arrive at the authored
-    // hook marks on frame nine. The wounded brace remains planted.
-    const sign = gesture(form, action, t, phase, mask, s, elbow, wrist, opening);
+    // hook marks on frame nine. The wounded brace only lifts for a rush.
+    const sign = gesture(form, action, t, phase, mask, s, elbow, wrist, opening, lead);
     // With only one working shoulder, carry the palm outside the exposed socket.
     wrist[0] += s * sound * 4.45 * smooth(1, 4, blow) * (1 - smooth(4, 7, blow));
     // Keep all three hooks above the floor until the damage tick (frame 9).
-    // The bracing hand on the wounded side stays down.
     wrist[1] += 8.4 * smooth(5, 8, blow) * (1 - smooth(8, 9, blow)) * (1 - weakened);
     if (dead) {
       const reflex = beat(0, 6, 14) * (first ? 1 : 0.49);
@@ -369,6 +373,7 @@ export function pose(
       wrist[2] -= 6.5 * give + 2 * drag - 1.4 * twitch;
     }
     end?.arm(s, elbow, wrist);
+    const free = leap && weakened ? leap.release(s, elbow, wrist) : footfall;
     arms.push({
       s,
       root,
@@ -383,11 +388,11 @@ export function pose(
       twitch,
       brace,
       twist: sign.twist,
-      footfall,
+      footfall: free,
       drop: dead ? give : 0,
     });
     for (let i = 0; i < 2; i++) {
-      const leg = stride?.leg(s, i);
+      const leg = legsInMotion?.leg(s, i) ?? leap?.leg(s, i);
       const flight = (leg?.flight ?? 0) * (1 + weakened * 0.23),
         travel = leg?.travel ?? 0;
       const socket = p(s * (10 + i * 6), 53, -5 - i * 17);

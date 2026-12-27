@@ -2,6 +2,7 @@
 // times are in the original 32 walking cels. A row names the two contacts
 // (left, right), then flight duration, lift, outward arc and swing bias.
 import type { BossForm } from '../../rules/enemies.ts';
+import type { V } from './guardianSculpt.ts';
 
 type Beat = readonly [left: number, right: number, airborne: number, height: number, arc: number, bias: number];
 type Rhythm = { hand: Beat; front: Beat; rear: Beat };
@@ -117,4 +118,37 @@ export function strideFor(form: BossForm, t: number, gait: number) {
     sway,
     bob,
   };
+}
+
+// The room advances a rush in real time. The upper attack runs on an eased
+// clock, so it can hold one cel while the creature is still travelling.
+// Release the support hand and draw the feet up until the body has stopped.
+export function rushFor(form: BossForm, rush: number) {
+  if (!(rush > 0 && rush < 1)) return null;
+  const fast = form === 'ravager';
+  const arc = 4 * rush * (1 - rush);
+  function leg(s: number, i: number) {
+    // Drive the hind pair back at launch, then reach for the deck with the
+    // forefeet first. The Ravager springs off one flank, the Bulwark both.
+    const rear = i === 1;
+    const u = rush + ((rear ? -0.37 : 0.44) + (fast ? 0.18 * s : 0)) * arc * 0.25;
+    const flight = 4 * u * (1 - u);
+    const reach = (fast ? 33 : 23) * (u - 0.37);
+    return {
+      flight,
+      lift: flight * ((fast ? 17 : 13) + (rear ? 1 : 3)),
+      travel: flight * (reach + (rear ? -11 : 4)),
+      out: flight * (rear ? 5 : 2),
+    };
+  }
+  function release(s: number, elbow: V, wrist: V) {
+    // Draw the damaged paw alongside the ribs instead of dragging its tips.
+    elbow[1] += 8 * arc;
+    elbow[2] -= 7 * arc;
+    wrist[0] += s * 3 * arc;
+    wrist[1] += (fast ? 24 : 19) * arc;
+    wrist[2] += (24 * rush - 15) * arc;
+    return arc;
+  }
+  return { leg, release };
 }

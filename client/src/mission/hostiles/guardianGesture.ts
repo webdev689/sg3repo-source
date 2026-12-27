@@ -21,11 +21,12 @@ export function gesture(
   elbow: V,
   wrist: V,
   opening: number,
+  leadingSide = 0,
 ) {
   const hand = { opening, spread: 0, twist: 0 };
   if (action === 'walk' || action === 'death' || action === 'deathR') return hand;
   const broken = mask === (s < 0 ? 1 : 2);
-  const lead = mask === 1 || mask === 2 ? !broken : s < 0;
+  const lead = mask === 1 || mask === 2 ? !broken : s === (leadingSide || -1);
   const swinging = action === 'windup' || action === 'attack';
   // Signed frames make the last warning sample coincide with attack frame zero.
   const f = action === 'windup' ? -15 * (1 - t) : t * 24;

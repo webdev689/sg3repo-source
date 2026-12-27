@@ -194,9 +194,17 @@ function outcry(m: Motion, form: BossForm, t: number, hand: number) {
   }
 }
 
-export function motion(form: BossForm, action: string, t: number, phase: number, blow: number, mask: number) {
+export function motion(
+  form: BossForm,
+  action: string,
+  t: number,
+  phase: number,
+  blow: number,
+  mask: number,
+  leadingSide = 0,
+) {
   const m = stance();
-  const hand = mask === 1 ? 1 : mask === 2 ? -1 : phase === 1 ? -1 : 1;
+  const hand = mask === 1 ? 1 : mask === 2 ? -1 : phase === 1 ? leadingSide || -1 : 1;
   switch (action) {
     case 'idle':
       idle(m, form, t);
