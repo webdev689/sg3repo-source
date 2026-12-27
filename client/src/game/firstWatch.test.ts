@@ -13,7 +13,7 @@ import { FirstWatch } from './firstWatch.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { HOME_TIMING } from './homeInput.ts';
 import { fileOf, key, PREFS, shellAt, VIEW } from './shellForTests.ts';
-import { trackerBounds } from './watchTracker.ts';
+import { belowTracker, trackerBounds } from './watchTracker.ts';
 
 const profile = fileOf({
   cleared: true,
@@ -62,6 +62,7 @@ test('the welcome waits for control on either landing, owns input and never answ
     assert.equal(watch.modal, false);
     route.step(shell, 0.11, [key('p')], [start]);
     assert.equal(watch.modal, true);
+    assert.equal(route.canChat, false, 'chat would open over the letter');
     route.step(shell, 1, [key('n'), key('Escape'), key('Tab')]);
     route.step(shell, 2, [key('Enter')]);
     assert.equal(shell.route, '');
@@ -71,6 +72,7 @@ test('the welcome waits for control on either landing, owns input and never answ
     route.step(shell, 2, []);
     assert.equal(route.transferAge, -1);
     assert.equal(watch.modal, false);
+    assert.equal(route.canChat, true);
     assert.equal(watch.objective(keys, city)?.step, 1);
     route.step(shell, 0.01, [key('Tab')]);
     assert.match(said.filter((msg) => msg.kind === 'announce').at(-1)!.text, /City directory. Market\./);
@@ -257,6 +259,7 @@ test('the watch stays under the compass and city name and inside the safe area',
     const { plate, tapeY, zoom } = courtStrip(view);
     const box = trackerBounds(view, width);
     assert.ok(box.y > Math.max(plate.y + plate.h, tapeY + 55 * zoom));
+    assert.ok(belowTracker(view) > box.y + box.h, 'the chat button starts under it');
     assert.ok(box.x >= 14 && box.x + box.w < width - 23 && box.y + box.h < height - 80);
   }
 });

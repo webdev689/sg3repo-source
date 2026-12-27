@@ -19,6 +19,12 @@ export function trackerBounds(view: View, width: number) {
   };
 }
 
+/** Where the page's own controls may start, clear of the objective, in the page's pixels. */
+export function belowTracker(view: View) {
+  const { y, h } = trackerBounds(view, view.width / view.ratio);
+  return Math.ceil(y + h + 7);
+}
+
 export function drawObjective(ctx: Ink, objective: Objective, box: ReturnType<typeof trackerBounds>) {
   const { step, total, title, hint } = objective;
   const scale = box.w / 245;

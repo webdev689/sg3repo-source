@@ -28,6 +28,10 @@ test('the game sends only changed context, keeps chat separate from menu choices
   desk.frame('court', '');
   desk.frame('court', '');
   assert.equal(said.length, 1);
+  desk.frame('court', '', 129);
+  assert.equal((said.at(-1) as ChatState).below, 129, 'the button moves with what is drawn over it');
+  desk.frame('court', '', 129);
+  assert.equal(said.length, 2);
   assert.deepEqual(desk.take([read, { kind: 'resume' }]), [{ kind: 'resume' }]);
   await settled();
   assert.deepEqual(said.at(-1), { kind: 'chatAnswer', ask: 1, answer: feed });
@@ -41,6 +45,7 @@ test('the game sends only changed context, keeps chat separate from menu choices
   assert.deepEqual(said.at(-1), {
     kind: 'chatState',
     here: null,
+    below: 0,
     location: '',
     session: 1,
     self: '',

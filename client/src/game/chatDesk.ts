@@ -34,22 +34,25 @@ export class ChatDesk {
   private stale: Ties | null = null;
   private here: ChatState['here'] = null;
   private location = '';
+  private below = 0;
   private revision = -1;
 
   constructor(accounts: ChatDesk['accounts'], social: ChatDesk['social'], menus: ChatDesk['menus']) {
     [this.accounts, this.social, this.menus] = [accounts, social, menus];
   }
 
-  frame(here: ChatState['here'], location: string): void {
+  frame(here: ChatState['here'], location: string, below = 0): void {
     const { revision } = this.accounts;
     const { ties } = this.social;
-    if (this.here === here && this.location === location && this.revision === revision && this.ties === ties) return;
+    const same = this.here === here && this.location === location && this.below === below;
+    if (same && this.revision === revision && this.ties === ties) return;
     if (this.revision !== -1 && this.revision !== revision) this.stale = this.ties;
-    [this.here, this.location, this.revision, this.ties] = [here, location, revision, ties];
+    [this.here, this.location, this.below, this.revision, this.ties] = [here, location, below, revision, ties];
     const current = ties === this.stale ? null : ties;
     this.menus({
       kind: 'chatState',
       here,
+      below,
       location,
       session: revision,
       self: current?.username ?? '',

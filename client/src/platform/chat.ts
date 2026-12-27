@@ -4,6 +4,8 @@ import type { ChatChannel, ChatFeed } from '../../../shared/chat.ts';
 export interface ChatState {
   readonly kind: 'chatState';
   readonly here: 'court' | 'orbit' | 'mission' | null;
+  /** How far down the page the button may start, in its pixels, where something is drawn over it. */
+  readonly below?: number;
   readonly location: string;
   readonly self: string;
   readonly session?: number;

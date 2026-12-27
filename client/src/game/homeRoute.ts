@@ -135,7 +135,8 @@ export class HomeRoute {
   }
 
   get canChat(): boolean {
-    return this.active && this.free && !this.crossing && !this.envoy && (this.frame?.city?.cursor ?? -1) < 0;
+    const { active, free, crossing, envoy, watch, frame } = this;
+    return active && free && !crossing && !envoy && !watch?.modal && (frame?.city?.cursor ?? -1) < 0;
   }
 
   /** Who is in the city now, for the menu open over it; null out of it. */

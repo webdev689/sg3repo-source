@@ -51,7 +51,7 @@ import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
-import { trackWatch, trackerBounds } from './watchTracker.ts';
+import { belowTracker, trackWatch, trackerBounds } from './watchTracker.ts';
 import { FirstWatch } from './firstWatch.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { menuPictures } from './menuPictures.ts';
@@ -438,7 +438,8 @@ export async function runGame(
         if (chat) {
           const covered = navigating || crossing || transfer >= 0;
           const here = chatPlace(shell, covered, home.canChat, !!deck && !warp.active, !!missions.mission);
-          chat.frame(here, here === 'orbit' ? planet : '');
+          const guided = watch.active && here && here !== 'mission';
+          chat.frame(here, here === 'orbit' ? planet : '', guided ? belowTracker(platform.view) : 0);
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
         missions.frame(!!deck, seconds, choices, navigating);

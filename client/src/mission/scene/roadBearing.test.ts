@@ -294,6 +294,13 @@ test('the return arrow follows the camera on foot and the soldier on the wrist, 
         // The reading and final padding extend 5 + 9 + 24 + 10 pixels past the arrow's pivot.
         assert.ok(origins[0]![0]! + origins[1]![0]! + 48 < feed.right - feed.width * feed.scale);
       } else assert.ok(top > strikeBottom() && top + 34 < 216 + edge.y);
+      if (!wrist) {
+        origins.length = 0;
+        setFrame({ ...frame, run: { ...run, works: [] } } as unknown as Frame);
+        returnWarning(wrist);
+        assert.ok(origins[0]![1]! + 34 <= 216 + edge.y - 55, 'over the arc of a hit from ahead');
+        setFrame(frame as unknown as Frame);
+      }
       labels.length = 0;
       p.hp = 0;
       returnWarning(wrist);

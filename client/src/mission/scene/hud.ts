@@ -126,21 +126,26 @@ export function returnWarning(wrist: boolean) {
   const { left, span, bearing } = clock;
   const urgent = left <= 3;
   const [x, y] = unitOrigin(edge);
-  // Below the wrist, the right-hand strip belongs to pickup receipts. In the field a
-  // concurrent strike has an arrow that rotates under its plate, even on a notched screen.
-  const top = Math.max(157 + edge.y, run.works?.length ? strikeBottom() + 3 : 0);
-  drawPrompt(ctx, RETURN_LABEL, {
-    center: x + (wrist ? projection.mapX + projection.mapWidth / 2 : 384),
-    left: wrist ? x + projection.mapX : 222 + edge.l,
-    right: wrist ? x + projection.divider - 24 : (touchMode ? 514 : 546) + edge.r,
-    top: wrist ? Math.min(y + projection.bottom + 12, 432 + edge.b - 36) : top,
-    touch: touchMode,
-    size: 14,
-    tone: urgent ? red : gold,
-    heading: angle(bearing - (wrist ? run.p.yaw : g.cam.yaw)),
-    reading: returnReading(left),
-    progress: left / span,
-  });
+  // Below the wrist, the right-hand strip belongs to pickup receipts. In the field the plate ends above the arcs
+  // that show where a hit came from. A concurrent strike has an arrow that rotates under its plate.
+  const top = Math.max(125 + edge.y, run.works?.length ? strikeBottom() + 3 : 0);
+  drawPrompt(
+    ctx,
+    RETURN_LABEL,
+    {
+      center: x + (wrist ? projection.mapX + projection.mapWidth / 2 : 384),
+      left: wrist ? x + projection.mapX : 222 + edge.l,
+      right: wrist ? x + projection.divider - 24 : (touchMode ? 514 : 546) + edge.r,
+      top: wrist ? Math.min(y + projection.bottom + 12, 432 + edge.b - 36) : top,
+      touch: touchMode,
+      size: 14,
+      tone: urgent ? red : gold,
+      heading: angle(bearing - (wrist ? run.p.yaw : g.cam.yaw)),
+      reading: returnReading(left),
+      progress: left / span,
+    },
+    'return',
+  );
 }
 
 function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, ordersOpen: boolean) {

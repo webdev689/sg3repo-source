@@ -49,8 +49,9 @@ export function promptArrow(ctx: Ctx, x: number, y: number, heading: number, ton
   ctx.restore();
 }
 
-export function drawPrompt(ctx: Ctx, line: string, look: PromptLook) {
-  fieldMotion.draw(ctx, 'prompt', () => plate(ctx, line, look), 5);
+/** A plate that can be up beside another fades by a `key` of its own. */
+export function drawPrompt(ctx: Ctx, line: string, look: PromptLook, key = 'prompt') {
+  fieldMotion.draw(ctx, key, () => plate(ctx, line, look), 5);
 }
 function plate(ctx: Ctx, line: string, look: PromptLook) {
   const { center, left, right, top, touch, size = 12, quiet, reading, heading, progress } = look;

@@ -11,7 +11,7 @@ export const chatStyle = `
  --unit:min(.130208333vw,.23148148dvh);
  position:absolute;z-index:2;display:flex;align-items:center;
  left:calc(env(safe-area-inset-left) + max(13px,13*var(--unit)));
- top:calc(env(safe-area-inset-top) + max(64px,64*var(--unit)));
+ top:max(var(--below,0px),env(safe-area-inset-top) + max(64px,64*var(--unit)));
  font:13px DM;min-height:36px;gap:.5em;padding:0 .65em;text-transform:uppercase;cursor:pointer
 }
 #chatOpen[hidden],#chatOpen:has(+dialog[open]),#chatCard [hidden]{display:none!important}

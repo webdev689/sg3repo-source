@@ -124,6 +124,7 @@ export class ChatPanel {
     if (said.kind === 'chatState') {
       if (this.book.changed(said)) this.close(false);
       this.launcher.dataset['here'] = said.here ?? '';
+      this.launcher.style.setProperty('--below', (said.below ?? 0) + 'px');
       this.launcher.hidden = !said.here || (said.here === 'mission' && !said.company);
     } else this.book.heard(said);
     if (!this.active) return;
