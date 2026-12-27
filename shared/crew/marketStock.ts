@@ -137,6 +137,6 @@ export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): stri
     case 'convenience':
       return `Supplies for the crew, and today’s outfit is ${items.find((item) => item.kind === 'outfit')?.name ?? 'on display'}.`;
     case 'tailor':
-      return 'I pay Credits for salvage. Rare finds earn Shards too.';
+      return 'I pay Credits for salvage. The rarer the find, the more it pays.';
   }
 }

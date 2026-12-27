@@ -99,12 +99,19 @@ function hasten(crew: Roster, away: ReadonlySet<string>, ended: number): Report[
 /** The service points a Veteran's care is worth. */
 const CARE = 5;
 
-/** Their service: a point for the primary objective, another for getting out, and once more for a Veteran's care. */
-function serve(person: Applicant, { status }: Sent, { primary, place }: Sortie, team: readonly Member[]): number {
+/** Their service: a point for the primary objective, and for getting out another, one more from Hard and two on Grim. A
+ *  Veteran's care adds to that once. */
+function serve(
+  person: Applicant,
+  { status }: Sent,
+  { primary, place, level = 0 }: Sortie,
+  team: readonly Member[],
+): number {
   if (person.loan || !primary) return 0;
-  let points = status === 'left' ? 1 : 2;
+  const out = status !== 'left';
+  let points = out ? 2 + Math.floor(level / 2) : 1;
   const mentor = team.find(({ sent }) => sent.id === person.mentor && sent.status !== 'left');
-  if (mentor && points === 2 && !person.mentored && person.points < serviceThresholds[2]) {
+  if (mentor && out && !person.mentored && person.points < serviceThresholds[2]) {
     points += CARE;
     person.mentored = true;
     write(person, `Trained with ${mentor.sent.call} · ${CARE} extra points`);

@@ -67,8 +67,10 @@ export function trainSquad(
     if (typeof level !== 'number' || typeof had !== 'number') continue;
     const gain = Math.floor((earned * (10 + masteryOf(crew, gun['type'] as number).level)) / 10);
     // Missing telemetry marks an old account settlement. Never auto-claim a new full bar.
-    if (shots !== undefined || had === gunXp) {
-      gun['xp'] = level >= gunLevels ? 0 : Math.min(gunXp, had + gain + firingBonus(creditedShots ?? shots ?? 0));
+    // What goes past a full bar is kept for the levels after it.
+    if (shots !== undefined || had >= gunXp) {
+      const most = (gunLevels - level) * gunXp;
+      gun['xp'] = Math.min(most, had + gain + firingBonus(creditedShots ?? shots ?? 0));
       continue;
     }
     const total = (level - 1) * gunXp + had + gain;

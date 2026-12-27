@@ -81,14 +81,15 @@ impl Stock {
             }
             return Some(grid);
         };
-        // Size, maximum number of items and weighted piles. Shards keep their own rare ground roll.
+        // Size, maximum number of items and weighted piles. Shards keep their own rare ground roll. Alloy is in crates
+        // alone: a mission has about eight of those anywhere, and some have hundreds of safes.
         let (width, height, limit, pool): (u32, u32, u32, &[&str]) = match CONTAINERS[which] {
             "locker" => (5, 4, 4, &["frag", "repairTool", "medkit", "material", "frag"]),
             "desk" => (3, 2, 2, &["credits", "material", "credits", "medkit"]),
             "cabinet" => (4, 3, 3, &["medkit", "medkit", "material", "medkit", "credits"]),
             "crate" => (6, 4, 5, &["material", "repairTool", "frag", "alloy", "material"]),
             "satchel" => (3, 3, 3, &["frag", "medkit", "credits"]),
-            _ => (4, 2, 3, &["credits", "credits", "alloy", "material"]),
+            _ => (4, 2, 3, &["credits", "material"]),
         };
         let mut grid = Grid::empty(width, height);
         let mut state =

@@ -15,7 +15,7 @@ function counter() {
     maker = 'Crimson';
   const { primary: key, legacy } = crewKeys(owner);
   // A new crew has no Credits: this one has earned some to spend.
-  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 1200 })]]);
+  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 450 + 1200 })]]);
   const open = () => ({
     getItem: (name: string) => records.get(name) ?? null,
     setItem: (name: string, value: string) => {
@@ -194,7 +194,7 @@ test('invalid roll, XP or allocation never borrows preview values or exposes raw
   const crew = legacyPurchase();
   for (const change of [
     { level: 21 },
-    { xp: 1001 },
+    { xp: 20_001 },
     { rarity: 2, perks: ['Field Medic'] },
     { rarity: 1, perks: ['Red Planet'] },
     { rarity: 2, perks: ['Red Planet', 'Withdrawal'] },
