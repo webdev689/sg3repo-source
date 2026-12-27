@@ -7,12 +7,17 @@ import { CHANGE, MARK, SHORT, SPARED, skyAt, STRIKE, WAKES, walkOf, ways, type W
 import { shotAt } from './axisShots.ts';
 import { axisSound } from './axisSound.ts';
 import { groundOf, parked, passed, stanceOf, waveAt } from './axisStage.ts';
+import { type Frame, setFrame } from './frame.ts';
+import { REF_SCREEN } from './screen.ts';
 
-// How the change climbs is a matter of the clock alone. What draws it is only declared here.
+// How the change climbs is a matter of the clock alone. Whose pictures are drawn is only declared here.
 registerHooks({
   resolve: (specifier, context, next) =>
     specifier === './elsewhere.ts' || specifier === './yard.ts'
-      ? { url: 'data:text/javascript,export const Hostiles={},Crew={},Keel={},recruit=()=>{}', shortCircuit: true }
+      ? {
+          url: 'data:text/javascript,export const Hostiles={foot:{}},Crew={},Keel={},recruit=()=>{}',
+          shortCircuit: true,
+        }
       : next(specifier, context),
 });
 
@@ -78,6 +83,33 @@ test('each of the three is changed in turn, from the ground up and never back, b
     const levels = frames.filter((u) => u >= MARK.struck).map((u) => climbed(who, u - MARK.struck, u));
     for (const [i, level] of levels.entries()) assert.ok(!i || level >= levels[i - 1]! - 1e-9, `${who} ${i}`);
     assert.ok(climbed(who, 60, from) < 0.4 && climbed(who, 60, to) > 2.6, who);
+  }
+});
+
+test('each of them, woken, shows the side the eye sees, and the same one as it looks about', async () => {
+  const { drawChange } = await import('./axisChange.ts');
+  const { Hostiles } = await import('./elsewhere.ts');
+  let side = -1,
+    at: number[] = [];
+  Object.assign(Hostiles, { frame: (...[, , , , dir]: number[]) => void (side = dir!) });
+  for (const who of lost) {
+    const show = (u: number, cam: object) => {
+      const known = { cam, sprite: (_picture: unknown, x: number, _y: number, z: number) => void (at = [x, z]) };
+      const g = new Proxy(known, { get: (own, name) => own[name as keyof typeof own] ?? (() => undefined) });
+      setFrame({ g, run: { t: u }, screen: REF_SCREEN } as unknown as Frame);
+      drawChange(who, stanceOf(who, ground, MARK.struck)!, ground, 20, u, true);
+      return at as [x: number, z: number];
+    };
+    const [[a, b], [x, z]] = [WAKES + 4, WAKES + 5].map((u) => show(u, { yaw: 0 })) as [number[], [number, number]];
+    // From ahead of them as they walk, and from behind.
+    for (const [far, seen] of [
+      [9, 0],
+      [-9, 4],
+    ] as const)
+      for (const yaw of [-0.8, 0, 0.8]) {
+        show(WAKES + 5, { x: x + far * (x - a!), z: z + far * (z - b!), yaw });
+        assert.equal(side, seen, `${who}, the lens at ${yaw}`);
+      }
   }
 });
 

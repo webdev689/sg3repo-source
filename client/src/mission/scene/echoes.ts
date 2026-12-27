@@ -1,6 +1,6 @@
 // These sprites live behind ship fittings. They never join a patrol or count
 // against the lock. Each action is constrained to a single approach.
-import { facing } from '../field/fronts.ts';
+import { facing, sideFrom } from '../field/fronts.ts';
 import type { G, Point } from '../render/g.ts';
 import { section } from '../passages.ts';
 import { fitting, flat, mount } from '../wreck/ductMount.ts';
@@ -33,10 +33,11 @@ export function echoes(g: G, run: Run, steady: boolean) {
     // The crossing follows progress down the corridor. Hold the current step
     // if the pilot stops, with two native 400 ms cycles over the whole path.
     const dx = 0.74,
-      dz = -1.68;
-    if (!p) draw('skitter', 'idle', 17.52, 2.46, 237.56, 0.91, 0);
-    else if (p < 1)
-      draw('skitter', 'walk', 17.52 + p * dx, 2.46, 237.56 + p * dz, 0.91, facing(dx, dz, g.cam.yaw), p * 0.8);
+      dz = -1.68,
+      x = 17.52 + p * dx,
+      v = 237.56 + p * dz;
+    if (!p) draw('skitter', 'idle', x, 2.46, v, 0.91, 0);
+    else if (p < 1) draw('skitter', 'walk', x, 2.46, v, 0.91, facing(dx, dz, sideFrom(g.cam, x, v)), p * 0.8);
   }
   if (Math.abs(g.cam.z - 143) < 21) {
     // The middle chamber stirs when the pilot draws level with the other survivor.
@@ -50,8 +51,9 @@ export function echoes(g: G, run: Run, steady: boolean) {
   palm(g, z);
   if (z <= 15.4 && z > 8.6 && !steady) {
     // Something crosses the hole in the roof, against the light, while the pilot is under it.
-    const p = (15.4 - z) / 6.8;
-    draw('skitter', 'walk', -20.6 + p * 11.4, 8.36, 2.7, 1.24, facing(1, 0, g.cam.yaw), p * 1.6);
+    const p = (15.4 - z) / 6.8,
+      x = -20.6 + p * 11.4;
+    draw('skitter', 'walk', x, 8.36, 2.7, 1.24, facing(1, 0, sideFrom(g.cam, x, 2.7)), p * 1.6);
   }
 }
 

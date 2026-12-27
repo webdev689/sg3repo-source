@@ -4,7 +4,7 @@ import type { Army } from '../../rules/enemies.ts';
 import { accents } from '../arms/bladeAtlas.ts';
 import { frameAt } from '../crew/combat.ts';
 import { inflated } from '../fetch.ts';
-import { barrelPoint, facing, lightYaw } from '../field/fronts.ts';
+import { barrelPoint, facing, lightYaw, sideFrom } from '../field/fronts.ts';
 import { lerpPoint } from '../field/kit.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
@@ -143,7 +143,7 @@ function body(
     const lit = painted(cellOf(look, pose, soldierDirection(lightYaw, heading)));
     g.cast(lit, x, y - (height - pivot) * unit, z, width * unit, height * unit, [0, 0, 1, 1]);
   }
-  const cell = cellOf(look, pose, soldierDirection(g.cam.yaw, heading));
+  const cell = cellOf(look, pose, soldierDirection(sideFrom(g.cam, x, z), heading));
   const ink = painted(cell);
   g.contact(x, ground, z, foot, 0.3, 1, [ink, width / 2, pivot], rise);
   const near = sites?.length && hypot(x - g.cam.x, z - g.cam.z) < 20;
@@ -256,7 +256,7 @@ export function drawSoldier(
   } else if (gun.fired !== null && t - gun.fired < 0.19) {
     // The feet can change course 140 ms after discharge, while the tracer
     // is still in flight. Its launch direction is the room's locked aim.
-    const bearing = facing(gun.aim[0] - e.x, gun.aim[2] - e.z, g.cam.yaw);
+    const bearing = facing(gun.aim[0] - e.x, gun.aim[2] - e.z, sideFrom(g.cam, e.x, e.z));
     const origin = barrelPoint([e.x, y, e.z], g.cam.yaw, unit, socket(cellOf(look, ['AimFire', 1], bearing), army));
     const flash = pose[0] === 'AimFire' && t - gun.fired < 0.09 ? tip : origin;
     rifleTrail(g, origin, gun.tracer, t - gun.fired, steady, flash, tracers[army]);

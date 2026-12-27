@@ -2,7 +2,7 @@
 // facings of each team, columns the ready pose, ten shot cels, then twelve 80 ms walking steps.
 import { RAUM_MOON } from '../../platform/skyCatalog.ts';
 import type { FieldAtlas } from '../crew/fieldAtlas.ts';
-import type { G, Picture, Point } from '../render/g.ts';
+import type { Camera, G, Picture, Point } from '../render/g.ts';
 import { height } from './ground.ts';
 import { atan2, cos, floor, lerpPoint, min, round, sin, tau, type V } from './kit.ts';
 
@@ -73,7 +73,16 @@ export function combatant(front: Front, i: number, t: number) {
   return { x, z, team, cel: Math.max(0, cel), shot: moving ? -1 : fired * 0.001 };
 }
 
-/** Native rig rows are ordered S, SE, E, NE, N, NW, W, SW. */
+/** The angle that somebody at `x`, `z` is seen from, which picks the side drawn of them: along the line from the eye to
+ *  them, as far off the way the lens points as they are off the middle of the view. The plane their picture stands in,
+ *  and where a barrel ends in it, go by the lens. */
+export function sideFrom(eye: Pick<Camera, 'x' | 'z' | 'yaw'>, x: number, z: number) {
+  const right = x - eye.x,
+    ahead = eye.z - z;
+  return right || ahead ? atan2(right, ahead) : eye.yaw;
+}
+
+/** The row of somebody who heads `dx`, `dz`, seen from `yaw`. The rigs' rows go S, SE, E, NE, N, NW, W, SW. */
 export function facing(dx: number, dz: number, yaw: number) {
   return ((round(((atan2(dx, dz) + yaw) * 8) / tau) % 8) + 8) % 8;
 }
@@ -89,7 +98,7 @@ export function firefight(g: G, atlas: Picture, t: number, rig: FieldAtlas) {
       const { x, z, team, cel, shot } = combatant(front, i, t);
       const target = combatant(front, i ^ 1, t);
       const y = height(x, z);
-      const dir = facing(target.x - x, target.z - z, g.cam.yaw);
+      const dir = facing(target.x - x, target.z - z, sideFrom(g.cam, x, z));
       const row = team * 8 + dir;
       const side = (side: number, v: number): V => [x + ca * side * unit, y + v * unit, z + sa * side * unit];
       if (visible) {

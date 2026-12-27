@@ -88,8 +88,9 @@ function brought({ land, orders, region }: MissionGround = holdGround(holdRegion
   return { frame, layer, lights, run: () => mission.state()! };
 }
 
-/** A run with nothing in it but `works`, drawn at `t` seconds: what of it goes up into the sky, and the layer. */
-function still() {
+/** A run with nothing in it but `works`, and `host` with its feet at `feet`, drawn at `t` seconds: what of it goes up
+ *  into the sky, and the layer. */
+function still(host: object[] = [], feet = 0) {
   const layer = bare([0, 2, 0]);
   const strikes = new Strikes(layer);
   const g = new Proxy({}, { get: () => () => ({ x: 0, y: 0, depth: 1, k: 1 }) }) as G;
@@ -97,12 +98,12 @@ function still() {
   const draw = (t: number, works: StrikeWork[] = []) => {
     for (const batch of [layer.dust, layer.sky]) batch.count = 0;
     const run = {
-      ...{ t, p, works, host: [], vehicles: [], ammo: {}, launched: [], grenades: [] },
+      ...{ t, p, works, host, vehicles: [], ammo: {}, launched: [], grenades: [] },
       company: { seat: 0 },
     };
     strikes.draw({
       ...{ g, run, field: { solids: [] }, comfort: { steady: true, shake: 0 }, soil: () => 0, beacon: () => undefined },
-      body: () => ({ y: 0, tall: 1, high: 1, wide: 1 }),
+      body: () => ({ y: feet, tall: 1, high: 1, wide: 1 }),
     } as unknown as Scene);
     return Array.from({ length: layer.sky.count }, (_, i) => layer.sky.data.slice(i * 17, i * 17 + 17));
   };
@@ -179,6 +180,15 @@ test('an enemy observer’s fire comes from the other side of the sky, and leave
       for (const line of after) if (line[13] === SKY.tracer) assert.equal(toward(line.subarray(3)), side, said);
       if (rail) assert.equal(Math.sign(uniform[STRIKE_AT.beamUp]!), side, `${said}: the light it leaves`);
     }
+});
+
+test('the last of a burnt body goes as ash from the floor it lay on', () => {
+  const storey = 3.6;
+  const { strikes, draw } = still([{ id: 1, kind: 'husk', x: 0, z: 0, hp: 0, downAt: 0, ordeal: { char: 1 } }], storey);
+  const from: number[] = [];
+  strikes.moments.flames.ash = (_x, y) => void from.push(y);
+  draw(10);
+  assert.deepEqual(from, [storey]);
 });
 
 test('a bomb’s scorch behind the eye costs the ground nothing, and it is there again as the eye turns to it', () => {

@@ -1,6 +1,6 @@
 // The soldiers of the player's squad, by the places on the pads the rules give them.
 import type { Squadmate } from '../rules/squad.ts';
-import { pairedAction, type CarryAction, type Point } from './recovery.ts';
+import { pairedAction, type CarryAction } from './recovery.ts';
 import type { Player, Run } from './run.ts';
 
 type State = Pick<Run, 'p' | 'squad'>;
@@ -35,7 +35,7 @@ export interface Carry {
   readonly slot: number;
   readonly action: CarryAction;
   readonly carrier: Body;
-  readonly lying: Point;
+  readonly lying: Body;
 }
 
 /** Everyone of the squad who is being carried. */

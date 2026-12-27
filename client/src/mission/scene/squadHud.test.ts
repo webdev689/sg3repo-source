@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fall, SquadState } from '../../rules/squad.ts';
 import type { Run } from '../run.ts';
+import { type Frame, setFrame } from './frame.ts';
 import { throwEnabled } from './gear.ts';
 import { orbitalSlots } from './quickOrbitals.ts';
+import { REF_SCREEN } from './screen.ts';
 import {
   aidOrder,
   revivePanel,
   callOf,
   commands,
+  drawMates,
   nameRow,
   squadHint,
   squadHit,
@@ -138,6 +141,22 @@ test('those in a vehicle are named one over the other, and those in the playerâ€
   assert.deepEqual(rows(), [0, 11, 0]);
   assert.deepEqual(rows(7), [null, null, 0]);
   assert.deepEqual(rows(8), [0, 11, 0]);
+});
+
+test('whoever is under a bridge is named and marked there, and not up on its deck', () => {
+  const [bed, deck] = [20, 24];
+  const height = (_x: number, _z: number, from = Infinity) => (deck <= from ? deck : bed);
+  for (const feet of [bed, deck]) {
+    const run = sent([null, fall('down', null)]);
+    Object.assign(run, { craters: [], t: 1 });
+    for (const { p } of run.squad!.mates) Object.assign(p, { motion: { height: feet } });
+    const [named, marked]: [number[], number[]] = [[], []];
+    const project = (_x: number, y: number) => (named.push(y), { x: 0, y: 0, depth: 0, k: 1 });
+    setFrame({ g: { project }, run, field: { height }, screen: REF_SCREEN } as unknown as Frame);
+    drawMates(run, (_x, y) => marked.push(y));
+    assert.deepEqual(marked, [feet + 0.9]);
+    assert.deepEqual(named, [feet + 1.25, feet + 2.06, feet + 2.06]);
+  }
 });
 
 test('solo army aid is visible without squad controls, and the last order changes when the pool is empty', () => {

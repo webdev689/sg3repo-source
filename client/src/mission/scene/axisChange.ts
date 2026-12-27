@@ -3,7 +3,7 @@
 import { type Stance } from '../crew/trooper.ts';
 import { pivot, height, width } from '../crew/native.ts';
 import { scale } from '../crew/fieldPose.ts';
-import { facing } from '../field/fronts.ts';
+import { facing, sideFrom } from '../field/fronts.ts';
 import { scab, tendril } from '../field/infection.ts';
 import { withFieldSeed } from '../field/kit.ts';
 import type { Point } from '../render/g.ts';
@@ -128,7 +128,7 @@ export function drawChange(who: Lost, at: Stance, ground: Ground, since: number,
     walking ? 'walk' : held ? 'hit' : 'idle',
     steady ? 0 : walking ? come * 1.5 : held ? (u * 0.8) % 0.16 : run.t,
     mask,
-    facing(fx, fz, g.cam.yaw),
+    facing(fx, fz, sideFrom(g.cam, x, z)),
   );
   const edge = (across: number) => ragged(level, seed, across);
   const lower = whole ? beast : part(who, beast, { ...HUSK, middle: 80, texel }, edge, true);

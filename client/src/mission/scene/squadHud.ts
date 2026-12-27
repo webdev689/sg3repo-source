@@ -218,8 +218,9 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
     const { slot, p, fall, out } = mate,
       above = nameRow(run, mate);
     if (above === null || out || fall?.by === squad.me || pairedAction(fall?.state)) continue;
-    const land = relief(p.x, p.z),
-      ground = Math.max(land, p.motion?.height ?? land);
+    const feet = p.motion?.height,
+      land = relief(p.x, p.z, feet),
+      ground = Math.max(land, feet ?? land);
     if (fall?.by === null) mark(p.x, ground + 0.9, p.z, C.warn);
     const { x, y: head, depth } = g.project(p.x, ground + (fall ? 1.25 : 2.06), p.z);
     if (depth <= 0.4 || x < edge.l || x > 768 + edge.r || head < edge.t - 90 || head > 432 + edge.b) continue;

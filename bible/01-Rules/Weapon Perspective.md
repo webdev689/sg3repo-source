@@ -121,8 +121,6 @@ tablet, a desktop and a wide screen ([[Every Screen Size and Mobile From the Sta
 The Flamethrower and the Lobber do all of it in the hand, on every shape of screen. On the soldier the others see, their
 pictures record both ends of the barrel and tilt with the aim. The game has these left:
 
-- **The side shown.** `facing` in `client/src/mission/field/fronts.ts` is given the camera's own heading, so a soldier
-  near the edge of the 103 degree view shows a side up to half that angle off the one the player sees him from.
 - **The barrel's line.** The soldier's picture with any other gun records its muzzle and not the barrel's other end.
 - **A squarer screen.** On one narrower than 16∶9 every other gun at the hip stands on the bottom edge (`ironView` in
   `client/src/mission/arms/kick.ts`), and its barrel points below the reticle. A bullet does not show it, as fire does.

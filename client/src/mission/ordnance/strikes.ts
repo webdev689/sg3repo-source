@@ -185,11 +185,12 @@ export class Strikes {
     uniform.set([...moments.scars.centre, Scars.reach], STRIKE_AT.scars);
     layer.shown = true;
 
-    for (const { id, hp, x, z, kind, ordeal, downAt } of run.host) {
+    for (const e of run.host) {
+      const { id, hp, ordeal, downAt } = e;
       if (hp > 0 || !ordeal || ordeal.char <= 0.5 || ordeal.gone !== undefined) continue;
       if (t - (downAt ?? t) < CRUMBLES || this.crumbled.has(id)) continue;
       this.crumbled.add(id);
-      moments.flames.ash(x, soil(x, z), z, kind !== 'skitter', t);
+      moments.flames.ash(e.x, scene.body(e).y, e.z, e.kind !== 'skitter', t);
     }
     moments.flames.breathe(run.fire, alight, dt, t);
     moments.flames.draw(run.fire, alight, t, comfort.steady, run.company?.seat ?? 0, nozzle);

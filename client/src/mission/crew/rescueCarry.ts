@@ -2,7 +2,7 @@
 // the atlas maps only the visible texels of the carrier's head and bare arms.
 import { artPicture } from '../fetch.ts';
 import { basis } from '../render/geometry.ts';
-import { facing } from '../field/fronts.ts';
+import { facing, sideFrom } from '../field/fronts.ts';
 import { bay, pairedAction, releaseWeight, takeWeight, type CarryAction, type Point } from '../recovery.ts';
 import type { G, Picture } from '../render/g.ts';
 import { fill, repainted } from '../render/repainted.ts';
@@ -287,7 +287,7 @@ export async function loadRescueCarry(): Promise<void> {
 }
 
 export function drawRescueCarry(g: G, run: Run, look: Look, paired = true) {
-  const pose = rescuePose(run, g.cam.yaw, paired);
+  const pose = rescuePose(run, sideFrom(g.cam, run.p.x, run.p.z), paired);
   if (!pose) return;
   // Keep the soles and contact shadow on the raised light strips even after the cross switches off.
   const strip = 0.033 * ease((1.35 - hypot(pose.x - bay.safe.x, pose.z - bay.safe.z)) / 0.6);
