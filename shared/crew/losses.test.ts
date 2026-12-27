@@ -201,6 +201,32 @@ test('what was lost is taken from wherever it was put since, and never from what
   }
 });
 
+test('what is locked pays for a loss only where nothing else can', () => {
+  const { launch, works, settles, crew, board } = aboard(2, (crew) => {
+    const [{ id: where, weapon }] = crew.soldiers as [Roster['soldiers'][number]];
+    crew.guns.find(({ id }) => id === weapon)!['attachments'] = structuredClone(grip);
+    crew.itemSerial = 1;
+    crew.goods = [{ id: 'i1', kind: 'material', tier: 0, count: 5, where, x: 0, y: 0 }];
+    addCargo(crew, 'material', 0, 5, true);
+    addCargo(crew, 'grip', 4, 1, true);
+  });
+  const [lead, mate] = crew().soldiers;
+  const { lands, packs } = launch();
+  works({ kind: 'remove', gun: lead!.weapon, slot: 'under' });
+  works({ kind: 'fit', gun: mate!.weapon, item: 'grip', tier: 4 });
+  const { hold, cell } = board().cargo.find((stack) => stack.hold === lead!.id)!;
+  works({ kind: 'move', from: { hold, cell }, to: mate!.id });
+  settles(lands(['left', packs[1]!]));
+  assert.deepEqual(
+    board().cargo.map(({ item, count, locked }) => [item, count, !!locked]),
+    [
+      ['material', 5, true],
+      ['grip', 1, true],
+    ],
+  );
+  assert.deepEqual(crew().guns.find(({ id }) => id === mate!.weapon)!['attachments'], {});
+});
+
 test('a part moved onto a gun that was lost as well pays for one that was lost, and no other', () => {
   const { launch, works, settles, crew, board } = aboard(1, (crew) => {
     for (const y of [0, 2]) findGun(crew, 0, structuredClone(grip), crew.soldiers[0]!.id, y);
@@ -240,6 +266,32 @@ test('gear on two missions at once is lost once, whichever of them loses it and 
       assert.ok(!crew().goods!.some(({ kind }) => kind === 'frag'));
       assert.ok(!crew().guns.some(({ id }) => id === gun || id === lead.weapon));
     }
+});
+
+test('what is changed between two missions at once is lost with whichever had it, however they are read', () => {
+  const { lead } = kitted();
+  const missions = Array.from({ length: 50 }, (_none, index) => 'm' + index).filter(
+    (id) => diagnose(sent(lead, { status: 'left' }), [], id, 0).outcome !== 'dead',
+  );
+  for (const turned of [false, true]) {
+    const { launch, works, settles, board, crew } = aboard(1, (crew) => {
+      const [{ id: where, weapon }] = crew.soldiers as [Roster['soldiers'][number]];
+      crew.guns.find(({ id }) => id === weapon)!['attachments'] = { sight: { item: 'optic', tier: 4 } };
+      crew.itemSerial = 1;
+      crew.goods = [{ id: 'i1', kind: 'material', tier: 0, count: 5, where, x: 0, y: 0 }];
+      addCargo(crew, 'material', 0, 40);
+      addCargo(crew, 'grip', 4, 1);
+    });
+    const { id: to, weapon: gun } = crew().soldiers[0]!;
+    const one = launch(missions[0]);
+    works({ kind: 'remove', gun, slot: 'sight' });
+    works({ kind: 'fit', gun, item: 'grip', tier: 4 });
+    works({ kind: 'move', from: { hold: vessel, cell: 0 }, to });
+    const reports = [one, launch(missions[1])].map(({ lands }) => lands(['left']));
+    for (const report of turned ? reports.reverse() : reports) settles(report);
+    assert.equal(crew().reports.length, 2);
+    assert.deepEqual(board().cargo, [], 'the Optic went with the first, the Grip and all 45 with the second');
+  }
 });
 
 test('a report that does not say what went down settles by the serials alone', () => {

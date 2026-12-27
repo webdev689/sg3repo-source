@@ -254,7 +254,7 @@ test('Pawn shows precise costs, daily limits, empty salvage and the complete two
   const data = visit('tailor');
   const board = browse('tailor', 0);
   const empty = shelves(data, board, 3);
-  assert.match(empty, /No salvage in vessel storage/);
+  assert.match(empty, /No unlocked salvage in vessel storage/);
   assert.match(empty, /Need more materials · 5/);
   assert.match(shelves(data, { ...board, credits: 30 }, 0), /id="mkBuy"[^>]* disabled>Need.*5 more/);
   assert.match(empty, /Left today<\/small><b>4/);

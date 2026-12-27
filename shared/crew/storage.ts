@@ -205,7 +205,7 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
   if (!item) throw Error('That item is no longer here.');
   if (action === 'move') {
     const moved = !equipped && permitted(order.to) && moveCargo(shown, order);
-    if (!moved) throw Error('No room there. Free one cell first.');
+    if (!moved) throw Error('Make room there first.');
     saveGrids(crew, moved);
     return;
   }
@@ -231,20 +231,24 @@ export function breakGun(crew: Roster, id: string) {
   removeGun(crew, id);
 }
 
-/** What the workshop shows of a hold: one stack of each thing in it, however many places it lies in. What is locked is
- *  a stack apart, after all that can be used, as the cells shown may not reach the last. */
+/** What the workshop shows of a hold: one stack of each thing in it, however many places it lies in. Where some of a
+ *  thing is locked and some is not, the locked is a stack apart, after all the rest, as the cells shown may not reach
+ *  the last. */
 export function stacksOf(grids: Storage): Cargo {
   return Object.entries(grids).flatMap(([hold, { items }]) => {
-    const [open, shut]: [Omit<Stack, 'cell'>[], Omit<Stack, 'cell'>[]] = [[], []];
+    const things = new Map<string, Omit<Stack, 'cell'>[]>();
     for (const item of items) {
       if (!isStock(item)) continue;
       const { kind, tier, count, locked } = item;
-      const stacks = locked ? shut : open;
-      const same = stacks.find((stack) => stack.item === kind && stack.tier === tier);
+      const stacks = things.get(kind + tier) ?? [];
+      const same = stacks.find((stack) => !stack.locked === !locked);
       if (same) same.count += count;
-      else stacks.push({ hold, item: kind, tier, count, ...(locked && { locked }) });
+      else stacks[locked ? 'push' : 'unshift']({ hold, item: kind, tier, count, ...(locked && { locked }) });
+      things.set(kind + tier, stacks);
     }
-    return [...open, ...shut].map((stack, cell) => ({ ...stack, cell }));
+    const all = [...things.values()];
+    const cells = [...all.map(([stack]) => stack!), ...all.flatMap(([, apart]) => apart ?? [])];
+    return cells.map((stack, cell) => ({ ...stack, cell }));
   });
 }
 /** Sends some of a stack from one hold to another, onto what is there of the same, locked as it is. */
@@ -276,7 +280,7 @@ export function transfer(crew: Roster, from: Address, to: string, units?: number
     if (to === vessel) loadAboard(grids, loose);
     else {
       const slot = firstFit(dest, loose);
-      if (!slot) throw Error('No room there. Free one cell first.');
+      if (!slot) throw Error('Make room there first.');
       grids[to] = { ...dest, items: [...dest.items, slot] };
     }
   }

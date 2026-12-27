@@ -45,7 +45,7 @@ export function category(id: MarketId, board: MarketBoard, current: MarketItem) 
     const empty = index === -1;
     const why =
       label === 'Sell loot'
-        ? 'No salvage in vessel storage'
+        ? 'No unlocked salvage in vessel storage'
         : label === 'Weapons'
           ? 'Requires a foundry'
           : 'No skins today';

@@ -33,8 +33,8 @@ export interface Recovered {
   readonly loot: readonly Parcel[];
   /** The rarities of the guns broken down to make room. */
   readonly recycled: readonly number[];
-  /** The serials that did not come back. */
-  readonly lost: readonly string[];
+  /** What did not come back, as much of each as was lost. */
+  readonly lost: readonly Down[];
 }
 const supplies = ['medkit', 'frag', 'repairTool'];
 const serial = (id: unknown): id is string => label(id) && /^[gi][a-z0-9]+$/.test(id);
@@ -158,7 +158,7 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
   const own = new Set(flown(crew).map(({ id }) => id));
   const packs = sortie.cargo!.filter(({ id }) => own.has(id));
   const left = new Set(sortie.team.flatMap(({ id, status }) => (status === 'left' ? [id] : [])));
-  const fates = fatesOf(packs, left, new Set(crew.reports.flatMap(({ lost = [] }) => lost)));
+  const fates = fatesOf(packs, left);
   const was = new Map(Object.values(grids).flatMap(({ items }) => items.map((item) => [item.id, item] as const)));
   const old = new Map<string, CargoSlot>();
   const sent = new Set(packs.flatMap(({ deployed }) => deployed));
@@ -220,7 +220,8 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
   }
   for (const item of old.values()) if (item.kind === 'weapon') forfeitGun(crew, item.id);
   saveGrids(crew, grids);
-  const lost = bearLosses(crew, fates, was);
+  const already = crew.reports.flatMap(({ lost = [] }) => lost);
+  const lost = bearLosses(crew, fates, was, already);
   const stacks = stacked(loot);
   for (const stack of stacks) stow(crew, stack);
   const gone = makeRoom(crew, pending);

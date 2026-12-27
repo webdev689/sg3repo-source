@@ -44,14 +44,13 @@ export const downOf = (items: readonly CargoItem[]): Down[] =>
     return { id, kind, tier, count, ...(parts.length && { parts }) };
   });
 
-/** By serial, the fate of all that `packs` say went down. A soldier who was `left` there has the gun in hand there too.
- *  What another mission flown at the same time has `lost` already cannot be lost again. */
-export function fatesOf(packs: readonly ReturnedPack[], left: ReadonlySet<string>, lost: ReadonlySet<string>) {
+/** By serial, the fate of all that `packs` say went down. A soldier who was `left` there has the gun in hand there
+ *  too. */
+export function fatesOf(packs: readonly ReturnedPack[], left: ReadonlySet<string>) {
   const home = new Map(packs.flatMap(({ items }) => items.map(({ id, count }) => [id, count] as const)));
   const fates = new Map<string, Fate>();
   for (const { id: who, equipped, down = [] } of packs)
     for (const one of down) {
-      if (lost.has(one.id)) continue;
       const back = one.id === equipped ? Number(!left.has(who)) : Math.min(one.count, home.get(one.id) ?? 0);
       const scraps = materials.map((_none, n) => home.get(`field-scrap${n}-${one.id}`) ?? 0);
       fates.set(one.id, { ...one, back, scraps });
@@ -65,57 +64,74 @@ export function stow(crew: Roster, { item, tier, count }: Parcel, locked?: boole
   if (room > 0) addCargo(crew, item, tier, room, locked);
 }
 
-/** Takes what is `owed` from what the vessel has of it, as far as it is there: loose in the hold first, then locked,
- *  then in the packs, then fitted to another gun. What came back stays as it came. */
+/** Takes what is `owed` from what the vessel has of it, as far as it is there: loose in the hold first, then in the
+ *  packs, then fitted to another gun, and last what is locked. What came back stays as it came. */
 function collect(crew: Roster, owed: readonly Parcel[], fates: ReadonlyMap<string, Fate>) {
-  const last = ({ where = vessel, locked }: Supply) => 2 * Number(where !== vessel) + Number(!!locked);
+  const packed = ({ where = vessel }: Supply) => Number(where !== vessel);
   for (const { item, tier, count } of stacked(owed)) {
     let left = count;
     const stacks = (crew.goods ?? []).filter((stack) => stack.kind === item && stack.tier === tier);
-    for (const stack of stacks.sort((one, other) => last(one) - last(other))) {
-      const taken = Math.min(left, Math.max(0, stack.count - (fates.get(stack.id)?.back ?? 0)));
-      [stack.count, left] = [stack.count - taken, left - taken];
+    const take = (shut: boolean) => {
+      for (const stack of stacks.sort((one, other) => packed(one) - packed(other))) {
+        if (!!stack.locked !== shut) continue;
+        const taken = Math.min(left, Math.max(0, stack.count - (fates.get(stack.id)?.back ?? 0)));
+        [stack.count, left] = [stack.count - taken, left - taken];
+      }
+    };
+    take(false);
+    if (isPart(item)) {
+      const slot = hardware[item][1];
+      for (const gun of armory(crew)) {
+        const parts = readMods(gun)?.attachments ?? {},
+          part = parts[slot],
+          fate = fates.get(gun.id);
+        if (!left || !part || !hasPart([{ item, tier }], part)) continue;
+        // One lost with its gun is gone already.
+        if (fate && (!fate.back || hasPart(fate.parts ?? [], part))) continue;
+        delete parts[slot];
+        gun['attachments'] = parts;
+        gun.history.unshift('Removed ' + itemName(item) + '.');
+        left--;
+      }
     }
-    if (!isPart(item)) continue;
-    const slot = hardware[item][1];
-    for (const gun of armory(crew)) {
-      const parts = readMods(gun)?.attachments ?? {},
-        part = parts[slot],
-        fate = fates.get(gun.id);
-      if (!left || !part || !hasPart([{ item, tier }], part)) continue;
-      // One lost with its gun is gone already.
-      if (fate && (!fate.back || hasPart(fate.parts ?? [], part))) continue;
-      delete parts[slot];
-      gun['attachments'] = parts;
-      gun.history.unshift('Removed ' + itemName(item) + '.');
-      left--;
-    }
+    take(true);
   }
   crew.goods = (crew.goods ?? []).filter(({ count }) => count);
 }
 
-/** Takes from the vessel what did not come back of all in `fates`: the serials it lost. Those in the packs are out of
- *  them by now, and `was` has everything as it was aboard before. */
-export function bearLosses(crew: Roster, fates: ReadonlyMap<string, Fate>, was: ReadonlyMap<string, CargoItem>) {
-  const lost = [...fates.values()].filter(({ count, back }) => back < count);
+/** Takes from the vessel what did not come back of all in `fates`: what it lost. Those in the packs are out of them by
+ *  now, and `was` has everything as it was aboard before. As much of it as other missions flown at the same time had
+ *  `already` lost cannot be lost again. */
+export function bearLosses(
+  crew: Roster,
+  fates: ReadonlyMap<string, Fate>,
+  was: ReadonlyMap<string, CargoItem>,
+  already: readonly Down[],
+): Down[] {
+  const lost: Down[] = [];
   const owed: Parcel[] = [];
-  for (const { id, kind, tier, count, parts = [], back, scraps } of lost) {
+  for (const { id, kind, tier, count, back, scraps, ...went } of fates.values()) {
+    if (back >= count) continue;
     const now = was.get(id);
-    const short = count - back;
-    if (validStack(kind, tier, short)) {
+    const had = already.filter((one) => one.id === id);
+    const parts = (went.parts ?? []).filter((part) => !had.some((one) => hasPart(one.parts ?? [], part)));
+    const gone = had.reduce((sum, one) => sum + one.count, 0);
+    const short = Math.max(0, count - Math.max(back, gone));
+    if (short || parts.length) lost.push({ id, kind, tier, count: short, ...(parts.length && { parts }) });
+    if (validStack(kind, tier, count)) {
       const rest = (now?.count ?? 0) - short;
       if (rest < 0) owed.push({ item: kind, tier, count: -rest });
       else if (!back) stow(crew, { item: kind, tier, count: rest }, now?.locked);
       continue;
     }
     const fitted = partsOn(now);
-    for (const part of fitted) if (!hasPart(parts, part)) stow(crew, onePart(part));
+    for (const part of fitted) if (!hasPart(went.parts ?? [], part)) stow(crew, onePart(part));
     // Every breakdown leaves the first of the materials, and with it the parts.
     if (!scraps[0]) owed.push(...parts.filter((part) => !hasPart(fitted, part)).map(onePart));
-    if (now) continue;
+    if (now || !short) continue;
     for (const [n, units] of salvage({ kind, tier, count: short }).entries())
       if (units > scraps[n]!) owed.push({ item: materials[n]!, tier: 0, count: units - scraps[n]! });
   }
   collect(crew, owed, fates);
-  return lost.flatMap(({ id, back }) => (back ? [] : [id]));
+  return lost;
 }

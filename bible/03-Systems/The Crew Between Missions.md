@@ -93,7 +93,7 @@ it by one step. Packs Light lowers it by one. They cancel each other, and the si
   on a win. If they later die of their wounds or a loan ends, recovered belongings go to the vessel.
 - The room records everything sent down as it was then, the parts on each gun included, and what each soldier carried
   out. What was taken off, broken down or moved aboard meanwhile is lost with the pack or the gun all the same, as far
-  as the vessel still has it. What was added to a stack meanwhile stays aboard (`losses.ts`).
+  as the vessel still has it: what is locked goes last. What was added to a stack meanwhile stays aboard (`losses.ts`).
 - Supplies and guns stay packed at their extracted positions. Credits, Alloy and Shards go to their balances, and the
   workshop's goods to the vessel. The squad shares its Alloy and Shards ([[The Economy]]). Each commander can search
   the same object independently. Closing it preserves the remaining contents. A soldier must stay in reach with
