@@ -110,6 +110,7 @@ export function travelAtlas(data: ArrayBuffer, keys: readonly (Gun | 'Free')[] =
       const id = frame(chunk, action, dir, index);
       let at = chunk.frames[id]!;
       const muzzle = socket(runs[at]!);
+      const breech = ends === 2 ? socket(runs[at + 1]!) : undefined;
       at += ends;
       const pixels =
         dress?.(joints.subarray(id * travelWords, (id + 1) * travelWords), dir, false) ?? new Uint32Array(96 * 80);
@@ -128,7 +129,7 @@ export function travelAtlas(data: ArrayBuffer, keys: readonly (Gun | 'Free')[] =
           dst++;
         }
       }
-      return { pixels, muzzle };
+      return breech ? { pixels, muzzle, breech } : { pixels, muzzle };
     },
   };
 }

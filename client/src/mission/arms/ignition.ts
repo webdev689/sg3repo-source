@@ -5,7 +5,7 @@ import { ports } from './pose.ts';
 export function flashGrade(elapsed: number) {
   return elapsed >= 0 && elapsed < 1 / 30 ? (elapsed < 1 / 60 ? 2 : 1) : 0;
 }
-export function lightCel(pixels: Uint8ClampedArray, gun: string, grade: number) {
+export function lightCel(pixels: Uint8ClampedArray, gun: string, grade: number, port?: readonly number[]) {
   const rim = parseInt(ports[gun]!.colors[2]!.slice(1), 16);
   const tint = [rim >> 16, (rim >> 8) & 255, rim & 255];
   for (let i = 0; i < pixels.length; i += 4) {
@@ -18,8 +18,12 @@ export function lightCel(pixels: Uint8ClampedArray, gun: string, grade: number) 
     const glint = brightest > 150 && brightest - Math.min(red, green, blue) > 89;
     const x = (i / 4) % 192,
       y = Math.floor(i / 768);
-    const colored = grade === 2 && ((x + 2 * y) & 3) === 0;
-    const lift = grade * (glint ? 21 : 11);
+    // Quantized falloff keeps the highlight on the barrel instead of whitening the sleeve and the entire stock.
+    const dist = port ? (x - port[0]!) ** 2 + (y - port[1]!) ** 2 : 0;
+    if (dist >= 48 ** 2) continue;
+    const strength = dist < 16 ** 2 ? 1 : dist < 32 ** 2 ? 0.6 : 0.3;
+    const colored = dist < 32 ** 2 && grade === 2 && ((x + 2 * y) & 3) === 0;
+    const lift = grade * strength * (glint ? 21 : 11);
     for (let c = 0; c < 3; c++) {
       const value = pixels[i + c]!;
       pixels[i + c] = colored ? value * 0.78 + tint[c]! * 0.22 + lift : value + lift;

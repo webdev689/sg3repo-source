@@ -34,7 +34,7 @@ function portWay(c: Camera, e: Edges, point: readonly number[], aim: boolean, gu
  *  fire begins, on the barrel's lines and at its width. */
 export function nozzle(): Nozzle | undefined {
   const press = run.heavy?.press ?? 0;
-  if (run.gun !== 'Flamethrower' || press <= 0.05) return;
+  if (run.gun !== 'Flamethrower' || run.action === 'reload' || press <= 0.05) return;
   const state = weaponState();
   const aimed = run.aim > 0.5;
   const port = ordnancePort(run.gun, aimed);

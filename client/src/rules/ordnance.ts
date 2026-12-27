@@ -87,7 +87,7 @@ export interface StrikeWork {
   readonly reach?: number;
 }
 
-/** Burning fuel: in the air `[x, y, z, vx, vy, vz, born, seed, size, push, loose]`, and where it lies
+/** Burning fuel: in the air `[x, y, z, vx, vy, vz, born, seed, size, push, loose, seat]`, and where it lies
  *  `[x, y, z, nx, ny, nz, fuel, heat, born, seed]`. */
 export interface FireState {
   /** The seconds the player still burns. */

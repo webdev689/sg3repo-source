@@ -3,7 +3,7 @@
 import { equip } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
 import type { Particle, Trace } from '../run.ts';
-import { isOwn } from './ordnanceArt.ts';
+import { isHeavy } from '../../rules/ordnance.ts';
 import { cycle, frame } from './pose.ts';
 
 type Shot = Pick<WeaponState, 'armory' | 'gun' | 'age' | 'action' | 'ammo' | 'aim' | 'steady'>;
@@ -154,9 +154,8 @@ const PISTOL_MARK = 62;
  * sights to the centre of every aspect ratio with whole raster texels. Never
  * translate the hand, muzzle or reservoir separately. */
 export function ironView(aim: boolean, h: number, gun: string | null, armory?: WeaponState['armory']) {
-  // A jet leaves along its barrel, and a ladder's marks say where a grenade lands: both weapons stand by the middle
-  // of the view, from the hip as well, so that their lines run to the reticle on every shape of screen.
-  if (!isOwn(gun) && (!aim || guns[gun!]?.type !== 'rifle')) return { scale: 1, y: h - 432 };
+  // Keep the rotary cluster, jet and ladder on the same ray from carry through brace.
+  if (!isHeavy(gun) && (!aim || guns[gun!]?.type !== 'rifle')) return { scale: 1, y: h - 432 };
   // Align the sight to the eye, while still covering the player-side edge of the view.
   const mark = (equip(gun, armory)?.variant ?? 0) >= 8 ? PISTOL_MARK : 54;
   const unit = Math.ceil(h / (108 - mark)) / 2;

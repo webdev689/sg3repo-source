@@ -1,5 +1,7 @@
 // The Lobber in the hands: a drum whose chambers show which rounds are left, a glass that says how far off a shot
 // would land, the ladder that shows where, and a drum changed by hand.
+import { chambers } from './ordnanceDetails.ts';
+import { detached } from './reload.ts';
 import {
   type Board,
   DARK,
@@ -87,12 +89,16 @@ const ROUND = [
 ] as const;
 
 /** Where the baked view stands in this frame. Down the ladder nothing sways, or its marks would lie. */
-export function drumPose({ moves, lobber }: OrdnanceArt, o: Pick<Drum, 'clip' | 'frame' | 'aim' | 'since'>) {
+export function drumPose(
+  { moves, lobber }: OrdnanceArt,
+  o: Pick<Drum, 'clip' | 'frame' | 'aim' | 'since' | 'steady'>,
+) {
   const aimed = /ADS|AimWalk/.test(o.clip);
   const [idle, sight] = [moves['Idle']![0]!, lobber['ADS']![0]!];
   const move: Move = aimed ? sight : ((lobber[o.clip] ?? moves[o.clip])?.[o.frame] ?? idle);
-  const slide = aimed ? (1 - o.aim) * 2 : o.aim * 2;
-  const kick = (aimed ? KICK.aim : KICK.hip)[floor(o.since / 0.036)] ?? [0, 0];
+  const swap = o.clip === 'Reload';
+  const slide = swap ? 0 : aimed ? (1 - o.aim) * 2 : o.aim * 2;
+  const kick = (aimed ? KICK.aim : KICK.hip)[swap || o.steady ? -1 : floor(o.since / 0.036)] ?? [0, 0];
   const out = round(slide * (aimed ? 12 : -14));
   return {
     move,
@@ -108,7 +114,7 @@ export function drawDrum(board: Board, art: OrdnanceArt, o: Drum): void {
   const { ramp, at, ports, moves, lobber } = art;
   const { frame: i, since, rounds } = o;
   const swap = o.clip === 'Reload';
-  const gone = swap && i >= 16 && i < 48;
+  const gone = detached(o.clip, i);
   const loose = swap ? art.drum[i] : undefined;
   const port = ports[view]!;
   const fired = DRUM - rounds;
@@ -151,8 +157,11 @@ export function drawDrum(board: Board, art: OrdnanceArt, o: Drum): void {
   };
 
   // The flash and its smoke leave the far side of the muzzle, so they are drawn first and the metal covers their root.
-  if (!swap)
-    report(board, [port.mouth[0] + dx, port.mouth[1] + dy], atan2(54 - port.mouth[1], 96 - port.mouth[0]), port.rim, o);
+  if (!swap) {
+    const x = port.mouth[0] + dx;
+    const y = port.mouth[1] + dy;
+    report(board, [x, y], atan2(54 - y, 96 - x), port.rim, o);
+  }
   if (loose) {
     gun();
     can();
@@ -182,6 +191,7 @@ export function drawDrum(board: Board, art: OrdnanceArt, o: Drum): void {
       const metal = plate[y < 2 ? 6 : x < 2 ? 4 : 2]!;
       board.dot(gx - 7 + x, gy - 5 + y, rim ? RIM : edge ? metal : y === 2 ? [24, 46, 50] : DIAL);
     }
+  chambers(board, gx, gy, gone ? undefined : rounds);
   const range = sight && !swap && sight.far < 99.5 ? String(round(sight.far)) : '--';
   board.figures(range, gx + 1 - range.length * 2, gy - 2, range === '--' ? [74, 112, 112] : sight!.armed ? MINT : RED);
   if (aimed && port.ladder && !swap && sight) ladder(board, art, port.ladder, dx, dy, sight);
@@ -194,12 +204,13 @@ function ladder(
   [left, right]: readonly [number, number],
   dx: number,
   dy: number,
-  { rungs, mark, armed }: LobSight,
+  { rungs, mark, armed, far }: LobSight,
 ): void {
   const [plate, amber] = [ramp[MADE.plate]!, ramp[MADE.amber]!];
+  if (!rungs.length) return;
   const near = rungs.reduce((best, one) => (abs(one.y - mark) < abs(best.y - mark) ? one : best));
   for (const rung of rungs) {
-    const [lit, y] = [rung === near, round(rung.y + dy)];
+    const [lit, y] = [rung === near && Number.isFinite(far), round(rung.y + dy)];
     for (let i = 0; i < 4; i++)
       for (const x of [left + dx + i, right + dx - i]) {
         board.dot(x, y, lit ? amber[6]! : plate[5]!);
@@ -207,6 +218,7 @@ function ladder(
       }
     board.figures(String(rung.far), left + dx - 12, y - 2, lit ? amber[7]! : amber[5]!, RIM);
   }
+  if (!Number.isFinite(mark) || !Number.isFinite(far)) return;
   const [x, y] = [96 + dx, round(mark + dy)];
   for (const [i, j] of ROUND) board.dot(x + i, y + j, RIM);
   for (let i = -1; i < 2; i++)

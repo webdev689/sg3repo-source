@@ -4,6 +4,7 @@
 import type { ArtName } from '../../platform/art.ts';
 import { artBytes, artPicture, artTable, retryMs } from '../fetch.ts';
 import { loadItems } from '../itemArt.ts';
+import { ordnanceArt } from './ordnanceArt.ts';
 import { loadBlade } from './blade.ts';
 import { loadFirearms } from './firearmAtlas.ts';
 import { guns, type Clip } from './guns.ts';
@@ -133,6 +134,8 @@ export function boot(): Promise<void> {
   if (!started) {
     started = true;
     loadItems();
+    // Warm the shared tank, drum and pickup sheet without blocking the player's issued weapon.
+    ordnanceArt();
     ready = Promise.all([
       prepare(2),
       artPicture('mission/arms/icons'),

@@ -1,5 +1,7 @@
 // The Flamethrower in the hands: its fuel behind the glass, the needle that says what is left, the pilot light, the
 // fire that licks round the nozzle, the metal glowing after a long burn, and a tank changed by hand.
+import { pressure } from './ordnanceDetails.ts';
+import { detached } from './reload.ts';
 import {
   type Board,
   DARK,
@@ -23,6 +25,7 @@ export interface Torch {
   readonly aim: number;
   /** The pressure behind the trigger, and what is left in the tank, 0 to 1. */
   readonly press: number;
+  readonly steady?: boolean;
   readonly level: number;
   /** Where the dial's needle stands, how far the pilot light has caught, how hot the metal is and how burnt the lip. */
   readonly needle: number;
@@ -65,14 +68,20 @@ const TANK: Readonly<Record<number, readonly [number, number, number]>> = {
 const CREAM: Rgb = [222, 212, 178];
 
 /** Where the baked view stands in this frame: under fire it trembles on the pressure. */
-export function torchPose({ moves }: OrdnanceArt, o: Pick<Torch, 'clip' | 'frame' | 'time' | 'aim' | 'press'>) {
+export function torchPose(
+  { moves }: OrdnanceArt,
+  o: Pick<Torch, 'clip' | 'frame' | 'time' | 'aim' | 'press' | 'steady'>,
+) {
   const aimed = /ADS|AimWalk/.test(o.clip);
   const [idle, sight] = [moves['Idle']![0]!, moves['ADS']![0]!];
   const move: Move = moves[o.clip]?.[o.frame] ?? idle;
   const base = aimed ? sight : idle;
-  const slide = aimed ? (1 - o.aim) * 2 : o.aim * 2;
+  const swap = o.clip === 'Reload';
+  const slide = swap ? 0 : aimed ? (1 - o.aim) * 2 : o.aim * 2;
   const [n, m] = [noise(o.time * 19, 3), noise(o.time * 23, 9)];
-  const shake = o.press <= 0.05 ? [0, 0] : aimed ? [round(n), round(m)] : [round(0.6 + n * 1.3), round(0.4 + m * 1.3)];
+  // The reload hand and tank already move together. No leftover shoulder or pump motion on this track.
+  const pulse = aimed ? [round(n), round(m)] : [round(0.6 + n * 1.3), round(0.4 + m * 1.3)];
+  const shake = swap || o.steady || o.press <= 0.05 ? [0, 0] : pulse;
   return {
     move,
     aimed,
@@ -97,10 +106,10 @@ export function drawTorch(board: Board, art: OrdnanceArt, o: Torch): void {
   const { ramp, at, ports, moves } = art;
   const { frame: i, time } = o;
   const swap = o.clip === 'Reload';
-  const gone = swap && i >= 16 && i < 48;
+  const gone = detached(o.clip, i);
   const tank = swap ? TANK[i] : undefined;
   const port = ports[view]!;
-  const feeds = o.press > 0.05;
+  const feeds = !swap && o.press > 0.05;
 
   const look =
     (level: number, dial?: readonly [number, number]): Look =>
@@ -153,6 +162,7 @@ export function drawTorch(board: Board, art: OrdnanceArt, o: Torch): void {
   }
   // The needle trembles while it feeds, and shakes once it is in the red.
   const [cx, cy] = [port.dial![0] + dx, port.dial![1] + dy];
+  pressure(board, cx, cy, o.level, !gone);
   const low = o.needle < 0.2 && feeds;
   const tremble = feeds ? (noise(time * 21, 5) - 0.5) * (low ? 0.14 : 0.045) : 0;
   const turn = 2.36 + 4.71 * clamp(o.needle + tremble, -0.02, 1.03);

@@ -36,6 +36,16 @@ test('the gun comes to the hip for a shot, is held there and goes back', () => {
   assert.equal(when(1), 0);
 });
 
+test('the first shot is already at the hip, even between two snapshots with the same time', () => {
+  const rest = holdSample(at({ t: 1 }));
+  const first = holdSample(at({ t: 1, action: 'fire' }), rest);
+  assert.equal(first.raised, 1);
+  assert.equal(holdSample(at({ t: 1.11 }), first).raised, 1);
+  assert.equal(holdSample(at({ t: 1, gun: 'Flamethrower' }), first).raised, 0);
+  assert.equal(holdSample(at({ t: 1, gun: 'Flamethrower', heavy: { press: 1 } })).raised, 1);
+  assert.equal(holdSample(at({ t: 0 }), first).raised, 0);
+});
+
 test('the drawn gun tilts a step at a time, and does not flicker between two', () => {
   const looks = (pitch: number, last?: Hold) => holdSample(at({ p: { pitch } }), last);
   const up = looks(0.25);
@@ -77,6 +87,10 @@ if (stage) {
     assert.equal(clip({ action: 'fire', act: 0.05 }, 1), 'Fire');
     assert.equal(clip({ gun: 'Flamethrower', heavy: { press: 1 } }, 1), 'Fire');
     assert.equal(clip({ gun: 'Flamethrower', heavy: { press: 1 }, aim: 1 }), 'AimFire');
+    const first = show(at({ action: 'fire', act: 0.05 }));
+    assert.equal(first.clip, 'Fire');
+    assert.equal(first.index, 1);
+    assert.equal(show(at({ action: 'fire', aim: 0.7 })).clip, 'AimFire');
     const loading = show(at({ action: 'reload', act: 1.95 }));
     assert.deepEqual([loading.clip, loading.index], ['Reload', 24]);
     const bob = 2.35 * scale * 3 * 4.1;

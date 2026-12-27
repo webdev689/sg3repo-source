@@ -41,7 +41,11 @@ export function pose(s: WeaponState): [string, number] | null {
   const own = isOwn(s.gun);
   if (s.action === 'reload') {
     const duration = equip(s.gun, s.armory)?.reload ?? gun.reload;
-    if (age < duration) return ['Reload', own ? age : reloadTime(age, duration)];
+    if (age < duration) {
+      const at = reloadTime(age, duration);
+      // The last free exposure puts the rim under the catch. Sampling 40 ms drawings at 15 Hz would skip it.
+      return ['Reload', own && at === 28 / 15 ? 1.88 : at];
+    }
   }
   if (s.action === 'fire' && age < gun.interval && !own) {
     // Controller sends a fresh shot each 120 ms. Begin on the first live
@@ -99,11 +103,15 @@ export const ports: Record<string, { hip: [number, number]; aim: [number, number
     },
   };
 
+/** Rotate once per snapshot of a new shot. The first shot has just spent round one. */
+export function rotaryIndex(ammo = guns['Gatling']!.mag - 1) {
+  return (guns['Gatling']!.mag - ammo + 8) % 9;
+}
+
 /** The fire clip's time for a shot `age` seconds old: the Gatling's shots step through its nine bore poses. */
 export function cycle(s: WeaponState | Pick<WeaponState, 'gun' | 'ammo'>, age: number): number {
   if (s.gun !== 'Gatling') return age;
-  const j = (guns['Gatling']!.mag - (s.ammo ?? 71) + 8) % 9;
-  return 0.24 + 0.12 * j + age;
+  return 0.24 + 0.12 * rotaryIndex(s.ammo) + age;
 }
 
 /** The gun as it stood when it went off, before its kick lifted it. */

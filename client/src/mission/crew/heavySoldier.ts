@@ -53,8 +53,8 @@ export interface Hold {
   readonly raised: number;
   readonly fired: number | undefined;
 }
-/** Seconds the gun takes to come down to the hip, is held there after a shot, and takes to go back; and a shot's. */
-const [RISES, HELD, FALLS, SHOT] = [0.16, 0.24, 0.32, 0.24];
+/** Time held at the hip after a shot, time to lower it and time a shot is visible, in seconds. */
+const [HELD, FALLS, SHOT] = [0.24, 0.32, 0.24];
 /** The sight's tilt that one step of the gun's is drawn at, and how far past it the sight goes before it turns. */
 const [STEP, SLACK] = [0.314, 0.6];
 
@@ -70,9 +70,10 @@ export function holdSample(run: Snapshot, last?: Hold): Hold {
   const on = firing(run);
   const fired = on ? t : prior?.fired;
   const passed = t - (prior?.t ?? t);
-  const hip = prior?.raised ?? (on ? 1 : 0);
-  const falls = !on && (aim > 0.97 || fired === undefined || t - fired > HELD);
-  const raised = clamp(hip + (on && aim < 0.5 ? passed / RISES : falls ? -passed / FALLS : 0));
+  // A snapshot can arrive on the very first round, with no raising frames before it.
+  const hip = on && aim <= 0.5 ? 1 : (prior?.raised ?? 0);
+  const drop = aim > 0.97 || fired === undefined ? passed : clamp(t - fired - HELD, 0, passed);
+  const raised = clamp(hip - drop / FALLS);
   return { gun, t, tilt, raised, fired };
 }
 
@@ -92,18 +93,25 @@ export function heavyPose(f: FieldFrame, run: Run, steady: boolean, hold = holdS
     const tilt = hold.tilt && tilted.includes(name as Tilted) ? (hold.tilt > 0 ? 'Up' : 'Down') : '';
     const clip = (name + tilt) as HeavyClip;
     const { ms, moving } = atlas.clip(gun, clip);
+    if (name === 'Fire' || name === 'AimFire') {
+      const period = ms.reduce((a, b) => a + b, 0);
+      const age = gun === 'Flamethrower' ? (t * 1000) % period : act * 1000;
+      frame = frameAt(ms, age);
+    }
     const index = clamp(Math.floor(frame), 0, ms.length - 1);
     return { gun, key: gun, atlas, clip, index, dir, step: moving ? walks : -1 };
   };
   const five = (share: number) => Math.round(share * 5);
   if (action === 'reload' && act < guns[gun]!.reload)
     return pose('Reload', frameAt(atlas.clip(gun, 'Reload').ms, act * 1000), f.dir);
-  const on = firing(run) && !steady;
-  const fire = gun === 'Flamethrower' ? Math.floor(t * 20) % 4 : act * 16;
-  if (f.clip === 'sprint' && !on) return pose('Sprint', f.frame, f.dir);
-  if (aim > 0.976) return on ? pose('AimFire', fire) : pose('ADS');
+  if (firing(run)) {
+    if (aim > 0.5) return pose(steady ? 'ADS' : 'AimFire');
+    return pose(steady ? 'Hip' : 'Fire');
+  }
+  if (f.clip === 'sprint') return pose('Sprint', f.frame, f.dir);
+  if (aim > 0.976) return pose('ADS');
   if (aim > 0.022) return pose(hold.raised > 0 ? 'HipToAim' : 'Raise', five(aim));
-  if (hold.raised >= 1) return on ? pose('Fire', fire) : pose('Hip');
-  if (hold.raised > 0) return on ? pose('HipRaise', five(hold.raised)) : pose('HipLower', five(1 - hold.raised));
+  if (hold.raised >= 1) return pose('Hip');
+  if (hold.raised > 0) return pose('HipLower', five(1 - hold.raised));
   return pose('Ready', 0, f.dir);
 }

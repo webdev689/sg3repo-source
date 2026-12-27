@@ -1,5 +1,6 @@
 // The ordnance weapons in the hands, frame by frame: their gauges, which run on the mission's clock, the picture that
 // makes of them, and where each muzzle stands on the view.
+import { detached } from './reload.ts';
 import { drawTorch, torchPose } from './flamethrower.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { drawDrum, drumPose } from './lobber.ts';
@@ -8,14 +9,12 @@ import { Board, ordnanceArt } from './ordnanceArt.ts';
 const { ceil, min, max } = Math;
 const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
 
-/** When, in a change of tank, the old one is unlocked and the new one locks. */
-const [OFF, HOME] = [0.64, 1.92];
 /** The drum starts to turn this long after a shot and is round by the second. */
 export const TURN = [0.1, 0.42] as const;
 const LONG_AGO = 9;
 
 /** What the weapon shows that the rules do not keep: how far its needle has swung, how hot and burnt its metal is. */
-class Gauges {
+export class Gauges {
   needle = 0;
   pilot = 0;
   heat = 0;
@@ -27,16 +26,21 @@ class Gauges {
 
   /** Seconds since the last shot. */
   since(s: WeaponState): number {
+    if (s.gun !== this.gun && s.action !== 'fire') return LONG_AGO;
     return s.action === 'fire' && s.gun === 'Lobber' ? (s.age ?? 0) : clamp(this.at - this.shot, 0, LONG_AGO);
   }
-  step(s: WeaponState): void {
+  step(s: WeaponState, clip: string, frame: number): void {
     const now = s.time ?? 0;
     const gap = now - this.at;
     this.at = now;
-    if (gap < 0) this.burnt = this.heat = 0;
-    if (gap < 0 || gap > 0.5 || s.gun !== this.gun) {
-      this.needle = this.swing = this.pilot = 0;
-      this.heat = s.gun === this.gun ? max(0, this.heat - gap * 0.16) : 0;
+    const reset = gap < 0 || s.gun !== this.gun;
+    const level = clamp((s.ammo ?? 0) / guns[s.gun!]!.mag);
+    const seated = !detached(clip, frame);
+    if (reset || gap > 0.5) {
+      this.needle = seated ? level : 0;
+      this.swing = this.pilot = 0;
+      if (reset) this.burnt = this.heat = 0;
+      else this.heat = max(0, this.heat - gap * 0.16);
       this.shot = now - LONG_AGO;
       this.gun = s.gun!;
     }
@@ -45,9 +49,7 @@ class Gauges {
       this.shot = now - age;
       this.heat = min(1, this.heat + 0.3);
     }
-    const press = s.heavy?.press ?? 0;
-    const level = (s.ammo ?? 0) / guns[s.gun!]!.mag;
-    const seated = s.action !== 'reload' || age < OFF || age >= HOME;
+    const press = clip === 'Reload' ? 0 : (s.heavy?.press ?? 0);
     for (let left = clamp(gap, 0, 0.1); left > 0; left -= 1 / 60) {
       const dt = min(left, 1 / 60);
       this.swing += (((seated ? level : 0) - this.needle) * 190 - this.swing * 13) * dt;
@@ -64,14 +66,21 @@ const board = new Board();
 /** The clock the gauges tremble by: four beats a second where the player keeps the picture still. */
 const beat = ({ time = 0, steady }: WeaponState) => (steady ? Math.floor(time * 4) / 4 : time);
 const torchAt = (s: WeaponState, clip: string, frame: number) =>
-  ({ clip, frame, time: beat(s), aim: s.aim, press: s.heavy?.press ?? 0 }) as const;
+  ({
+    clip,
+    frame,
+    time: beat(s),
+    aim: s.aim,
+    press: clip === 'Reload' ? 0 : (s.heavy?.press ?? 0),
+    steady: !!s.steady,
+  }) as const;
 
 /** Paints the weapon as frame `frame` of `clip` has it, in hands of `skin`. Its pixels, or none until its pictures
  *  are here. */
 export function paintOrdnance(s: WeaponState, clip: string, frame: number, skin: Board['skin']) {
   const art = ordnanceArt();
   if (!art) return;
-  gauges.step(s);
+  gauges.step(s, clip, frame);
   const { heat, needle, pilot, burnt } = gauges;
   board.out.fill(0);
   board.skin = skin;
@@ -98,7 +107,7 @@ export function ordnanceMouth(s: WeaponState, clip: string, frame: number): read
   const { view, dx, dy } =
     s.gun === 'Flamethrower'
       ? torchPose(art, torchAt(s, clip, frame))
-      : drumPose(art, { clip, frame, aim: s.aim, since: gauges.since(s) });
+      : drumPose(art, { clip, frame, aim: s.aim, since: gauges.since(s), steady: !!s.steady });
   const [x, y] = art.ports[view]!.mouth;
   return [x + dx, y + dy];
 }

@@ -70,9 +70,9 @@ export function paintWorld(c: Camera) {
       drawRepairs();
       fieldDrop();
       if (run.brought) drawLanded();
-      drawSquad();
+      const jets = drawSquad();
       presence(eye, true);
-      drawStrikes();
+      drawStrikes(jets);
     });
     return;
   }
