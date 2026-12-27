@@ -13,10 +13,11 @@ test('a gun is had in the chase for as long as its step lasts, and on open groun
 });
 
 test('a Mastiff is made ready for as soon as one is brought, called down or on its way to an army', () => {
+  const due = (run: object) => mastiffDue(run);
   const drop = (frame: string) => [{ frame }];
   const sent = (frame: string) => ({ conquest: { armour: { falls: drop(frame) } } });
   for (const run of [{}, { brought: [{ slot: PIECE.artillery }] }, { falls: drop('panther') }, sent('panther')])
-    assert.equal(mastiffDue(run), false, JSON.stringify(run));
+    assert.equal(due(run), false, JSON.stringify(run));
   for (const run of [{ brought: [{ slot: PIECE.mastiff }] }, { falls: drop('mastiff') }, sent('mastiff')])
-    assert.equal(mastiffDue(run), true, JSON.stringify(run));
+    assert.equal(due(run), true, JSON.stringify(run));
 });
