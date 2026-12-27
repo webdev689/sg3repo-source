@@ -59,9 +59,14 @@ and wins advance the plan. Difficulty sets the encounters, revives, finds and wa
 For The Last Shift, try `?operation=expedition&seed=1&level=1&crew=4` at the local game address. The drill uses
 one player with three companions. Seeds 1, 2 and 3 are Mercy of Kestrel, Nine Bell Mine and The Ice House.
 Add three for a new plan at the same workplace. The survey shows the district and floor count. Read the wrist
-for the current floor and the amber sign beside each incline for the next one. The two to four floors connect
+for the current floor and the amber sign above each incline for the next one. The two to four floors connect
 by ramps. They occupy different parts of the map. Arm selection in the drill is fixed and the incident logs
 are captioned.
+
+Check the two ends of an incline. The jamb chevrons show whether the passage ahead rises or falls. On the
+wrist, the arrow points uphill, including in a mine where the squad usually goes down first. Compare the floor
+by each task with a distant squadmate's floor. Step through a fork, then reopen the map. The route should
+continue along the nearer open passage. Check the district on the sill beneath the observation window.
 
 | Site | First three survey seeds and their surroundings |
 | --- | --- |
@@ -75,12 +80,18 @@ On Easy through Grim a normal room can stir with probability 30%, 42%, 52%, 60% 
 ordinary room probes wait 18, 15, 12, 10 or 8 seconds. Objective waves can still follow one another.
 
 - Hold Use at the relay and keep a soldier within six metres for twelve seconds. A soldier standing within
-  4.5 metres of a warned breach when the three seconds run out blocks it.
+  4.5 metres of a warned breach when the three seconds run out blocks it. They need a clear line to the
+  opening. A broken red ring becomes a double blue ring when someone is in position. Try stepping back
+  behind a bulkhead at the last second. A fallen soldier cannot hold a breach. If a casualty leaves no
+  safe spawn point, a new approach must give the squad another full warning.
 - Take the roll across the isolation seal. This unlocks extraction. The flight recorder is optional and its
   case must be collected separately. The release gives a supply crate and opens a way past the changing rooms.
 - Seeds 4, 5 and 6 open a second intake, a mine crosscut and a cold-chain dispatch lane respectively.
   Each has an alloy pile from the existing budget and one clue for anyone who enters. The next three seeds
   vary those passages. This three-survey rotation repeats on each site.
+- Check the local clues in six detours. Visit the Sterilizer on seed 4, Blasting shelter on 5, Fan house on
+  8, Air plant on 9, Customs on 15 and Scrub room on 46. Pause near the evidence once the radio goes quiet.
+  Start aiming or trigger a breach. The observation should clear without delaying the next order.
 - The prompt before the call counts bodies in the eight-metre ring. During the call, a marked breach takes
   priority over that count. A soldier at the latch can still open it. Watch the countdown while the team moves.
 - Call the transmat at entry. There is no orbital fire through the roof. The usual extraction, casualties,

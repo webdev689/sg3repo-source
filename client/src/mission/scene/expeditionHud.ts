@@ -6,7 +6,7 @@ import type { ExpeditionState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { gold, ice, red } from './draw.ts';
 import { field } from './frame.ts';
-import { takes } from './finds.ts';
+import { foundLine, takes } from './finds.ts';
 import { strip } from './strip.ts';
 import { far, clock, pin, stop, wayHint, wayStrip, wayOrders, type Prompt, type Seen } from './wayHud.ts';
 import type { Orders } from './watchOrders.ts';
@@ -22,8 +22,19 @@ function guarding(run: On, at: XZ, radius: number) {
   if (!run.squad?.fall && far(run, at) < radius) return 'self';
   return run.squad?.mates.some((mate) => !mate.fall && far(mate, at) < radius) ? 'mate' : null;
 }
+// A soldier seen through the next wall may be close enough without blocking the breach.
+// Only older recordings need the distance check.
+export function breachGuard(run: On, warning: NonNullable<ExpeditionState['warning']>) {
+  return warning.guard === undefined ? guarding(run, warning, breachRadius) : warning.guard;
+}
+
+// The pile keeps its original kind after a swap. The room sends the item still on the ground.
 const weaponCase = (s: ExpeditionState) =>
-  s.opened ? s.finds.find((f) => f.kind === 'weapon' && f.taken === null && f.container !== 'satchel') : undefined;
+  s.opened
+    ? s.finds.find(
+        (f) => f.kind === 'weapon' && f.taken === null && !f.container && (!f.item || f.item.kind === 'weapon'),
+      )
+    : undefined;
 
 const verbs = {
   relay: 'Start relay',
@@ -111,7 +122,7 @@ export function shiftStrip(run: On, tracked: number) {
     });
   }
   if (s.warning) {
-    const guard = guarding(run, s.warning, breachRadius);
+    const guard = breachGuard(run, s.warning);
     strip('BREACH', clock(s.warning.clock), 1 - s.warning.clock / 3, {
       tone: guard ? ice : red,
       below: true,
@@ -150,7 +161,7 @@ export function shiftHint(run: On, use: string): Prompt | undefined {
     return [use + '   Hold · ' + action, { progress: held / seconds }];
   }
   if (s.warning && far(run, s.warning) < 16) {
-    const guard = guarding(run, s.warning, breachRadius);
+    const guard = breachGuard(run, s.warning);
     if (guard === 'self') return ['Hold here until the breach seals'];
     if (guard) return ['Cover the soldier blocking the breach'];
     if (s.charge !== null && guarding(run, plan.relay, relayRadius) === 'self')
@@ -188,13 +199,17 @@ export function shiftOrders(run: On, use: string, tracked: number): Orders {
   if (!s || !plan || s.outcome) return ['', [], '', ''];
   if (s.exit.phase !== 'locked' && s.exit.phase !== 'ready') {
     const boarding = wayOrders(run, s.exit, use);
-    if (targets(plan, s, tracked, run.p)[0]?.goal !== 'release') return boarding;
-    return [
-      'Extract',
-      [stop(run, plan.release, 'Freight return', 'Open to reach pad', { mark: 1 })],
-      use + '   Open freight. Board at entry.',
-      boarding[3],
-    ];
+    if (s.exit.phase === 'gone') return boarding;
+    if (targets(plan, s, tracked, run.p)[0]?.goal === 'release') {
+      boarding[1] = [stop(run, plan.release, 'Freight return', 'Open to reach pad', { mark: 1 })];
+      boarding[2] = use + '   Open freight. Board at entry.';
+    }
+    // Both strips disappear while the watch is raised, even during a breach.
+    if (run.squad?.mates.length) {
+      const { inside, total, down } = headcount(run, s);
+      boarding[2] += ' ' + inside + '/' + total + ' in ring' + (down ? ' · ' + down + ' down' : '');
+    }
+    return boarding;
   }
   const list = targets(plan, s, tracked, run.p).map(({ goal, at, id }) => {
     const [title, hint] = jobs[goal]!;
@@ -224,8 +239,8 @@ export function shiftOrders(run: On, use: string, tracked: number): Orders {
     s.opened
       ? weaponCase(s)
         ? 'Take the case or extract.'
-        : 'Case collected. Return to the pad.'
+        : 'Recorder read. Return to the pad.'
       : 'Extract or risk the archive.',
-    s.shortcut ? 'Call at the entry pad.' : 'Return by either route.',
+    foundLine(s) || (s.shortcut ? 'Call at the entry pad.' : 'Return by either route.'),
   ];
 }

@@ -42,13 +42,13 @@ export function incline(g: G, hall: Hall, plan: ExpeditionPlan, id: number) {
         w = a + ((b - a) * (i + 1)) / n;
       for (const u of [-3, -1, 1]) {
         const variant = (i + id + u + 4) % 4;
-        const skin = cave && u !== -1 ? shale(variant) : plate('deck', variant, 'edge');
+        const skin = cave && u !== -1 ? shale(variant, plan.variant) : plate('deck', variant, 'edge');
         g.tile(skin, p(u, 0, v), p(u + 2, 0, v), p(u + 2, 0, w), p(u, 0, w));
       }
       g.quad(p(-mouth, h, w), p(mouth, h, w), p(mouth, h, v), p(-mouth, h, v), dark);
       for (const s of pair) {
         const edge = s * mouth;
-        const rock = cave ? shale(i % 4) : plate('wall', id % 4, 'dim');
+        const rock = cave ? shale(i % 4, plan.variant) : plate('wall', id % 4, 'dim');
         g.tile(rock, p(edge, h, v), p(edge, h, w), p(edge, 0, w), p(edge, 0, v));
         const u = s * 2.85;
         g.rod(p(u, 0, v), p(u, h - 1.1, v), 0.13, iron);

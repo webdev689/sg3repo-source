@@ -2,11 +2,10 @@
 // step with a release, including for a seat that reconnects partway through the charge.
 import type { ExpeditionState } from '../../rules/operation.ts';
 import type { G, Point } from '../render/g.ts';
-import { black, dark, iron, steel, wire } from '../wreck/kit.ts';
+import { black, dark, iron, steel } from '../wreck/kit.ts';
 import { bone, brass, plate } from '../wreck/insignia.ts';
 import { spike } from '../wreck/crystal.ts';
 import { skin } from '../wreck/skins.ts';
-import { stamp } from '../wreck/stamps.ts';
 import { tape, hand } from '../wreck/walkStamps.ts';
 import { gateHeight, gateDepth, type Door, type ExpeditionPlan, type Room, type Site } from './expeditionPlan.ts';
 import { unsealed } from './expeditionPath.ts';
@@ -204,35 +203,4 @@ export function work(g: G, r: Room, state: ExpeditionState, t: number, revision:
       );
     }
   }
-}
-
-export function burst(g: G, state: ExpeditionState, steady: boolean) {
-  const warn = state.warning;
-  if (!warn) return;
-  const { x, z, clock } = warn,
-    t = steady ? 0 : state.t;
-  const f = 1 - Math.min(1, clock / 3);
-  const n = 13;
-  const r = random(1123);
-  const y = deck + 0.041;
-  const p = (a: number, d: number, h: number): Point => [x + Math.sin(a) * d, y + h, z + Math.cos(a) * d];
-  for (let i = 0; i < n; i++) {
-    const a = (Math.PI * 2 * i) / n;
-    const span = 0.86 + r() * 1.47;
-    const lift = f * (0.08 + r() * 0.47);
-    const tip = a + 0.14 * r();
-    g.tri(p(a, 0.07, 0), p(tip, span, 0), p(a + 0.26, 0.34, lift + 0.022), i % 2 ? '#dd452f' : '#772438');
-    g.tri(p(a + 0.23, 0.08, 0), p(tip, span * 0.92, 0), p(a + 0.26, 0.34, lift + 0.022), '#341320');
-    const d = span * 0.61;
-    wire(
-      g,
-      [p(a, 0.04, 0.034), p(a + 0.072, d * 0.46, lift + 0.041), p(tip, d, 0.054)],
-      0.029,
-      i % 2 ? '#ffb572' : alarm,
-    );
-    if (i % 2) g.glow(...p(a, 0.76, lift + 0.21), 1.78, alarm, 0.35 + 0.11 * Math.sin(7 * t + i));
-  }
-  const { mat } = wallKit(g, x, z);
-  mat(stamp(0), 0, 0.023, 0, 3.28, 3.31);
-  g.glow(x, y + 0.54, z, 4.73, alarm, 0.47 + 0.23 * f);
 }

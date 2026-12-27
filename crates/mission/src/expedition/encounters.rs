@@ -36,6 +36,7 @@ pub(super) enum Beat {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Breach {
+    from: Point,
     at: Point,
     due: f64,
     beat: Beat,
@@ -45,16 +46,40 @@ fn apart([x, z]: Point, [a, b]: Point) -> f64 {
     hypot(&[x - a, z - b])
 }
 
+fn visible(run: &Run, a: Point, b: Point) -> bool {
+    let Some(land) = &run.land else { return false };
+    let above = |[x, z]: Point| [x, land.height(x, z) + 1., z];
+    land.sees(&run.damage, above(a), above(b))
+}
+
+/// The opening and the soldier must be on the same side of a wall.
+/// Soldiers are ordered with the current viewer first, even when several guard together.
+fn guard(run: &Run, at: Point) -> Option<&'static str> {
+    run.soldiers()
+        .into_iter()
+        .position(|(body, up)| up && apart(at, body) < SAFE && visible(run, at, body))
+        .map(|index| if index == 0 { "self" } else { "mate" })
+}
+
 impl Expedition {
+    fn space(&self, run: &Run) -> u32 {
+        let alive = run.host.iter().filter(|foe| foe.hp > 0.).count();
+        (LEVELS[self.level].most / 2).saturating_sub(alive) as u32
+    }
+
+    /// Two parties can finish separate jobs in the same three seconds. Keep the order of their
+    /// work and start each warning only once there is room for something to emerge.
+    pub(super) fn warn(&mut self, run: &mut Run, from: Point, beat: Beat) {
+        if self.warning.is_some() || !self.waiting.is_empty() || self.space(run) == 0 {
+            self.waiting.push_back((from, beat));
+        } else {
+            self.announce(run, from, beat);
+        }
+    }
+
     /// Find an approach inside the same chamber or up a connected passage. A warning never jumps to another
     /// corner after the squad sees it. A soldier who pushes all the way to the opening can block that flank.
-    pub(super) fn warn(&mut self, run: &mut Run, from: Point, beat: Beat) {
-        // Two parties can finish separate jobs in the same three seconds. Honour the first marker
-        // until it resolves and choose the next opening against the squad's positions at that time.
-        if self.warning.is_some() {
-            self.waiting.push_back((from, beat));
-            return;
-        }
+    fn announce(&mut self, run: &mut Run, from: Point, beat: Beat) {
         if matches!(self.exit.phase, Exit::Arriving | Exit::Closing) && self.exit.left() <= WARNING + 2. {
             return;
         }
@@ -67,6 +92,7 @@ impl Expedition {
                 || !land.free(x, z, 0.5)
                 || !land.reaches(x, z)
                 || !land.straight(from, at, 0.25)
+                || beat == Beat::Recorder && self.doors[1].between(from, at)
                 || !run.vacant(SAFE, |a, b| apart(at, [a, b]))
             {
                 return;
@@ -91,7 +117,7 @@ impl Expedition {
             }
         }
         if let Some([x, z]) = best {
-            self.warning = Some(Breach { at: [x, z], due: self.t + WARNING, beat });
+            self.warning = Some(Breach { from, at: [x, z], due: self.t + WARNING, beat });
             run.sound_at(
                 match self.site {
                     0 => "alarm",
@@ -105,21 +131,19 @@ impl Expedition {
     }
 
     /// Fewer creatures in a choke point than in open country. Reserve a single tougher guard for the recorder.
-    fn emerge(&mut self, run: &mut Run, Breach { at, beat, .. }: Breach) {
+    fn emerge(&mut self, run: &mut Run, Breach { from, at, beat, .. }: Breach) {
         // Occupying any part of the marked circle stops this entire breach, even its farthest spawn.
-        let [x, z] = at;
-        if run.guarded(x, z, SAFE) {
+        if guard(run, at).is_some() {
             return;
         }
         let level = &LEVELS[self.level];
-        let alive = run.host.iter().filter(|foe| foe.hp > 0.).count();
         let count = match beat {
             Beat::Probe => level.patrol() / 2 + self.level as u32,
             Beat::Relay | Beat::Roll => level.patrol() + self.level as u32,
             Beat::Recorder => level.pack,
             Beat::Extraction => level.patrol(),
         }
-        .min((level.most / 2).saturating_sub(alive) as u32);
+        .min(self.space(run));
         // An unsuccessful search consumes an attempt, never a guard role or its delay.
         let mut spawned = 0_u32;
         for _ in 0..count {
@@ -127,6 +151,7 @@ impl Expedition {
             let vacant = |&[x, z]: &Point| {
                 land.past(x, z).is_none()
                     && land.straight(at, [x, z], 0.25)
+                    && !(beat == Beat::Recorder && self.doors[1].between(at, [x, z]))
                     && run.vacant(SAFE, |a, b| apart([x, z], [a, b]))
                     && !run.host.iter().any(|foe| foe.hp > 0. && apart([foe.x, foe.z], [x, z]) < 0.7)
             };
@@ -158,37 +183,43 @@ impl Expedition {
                 run.hatch(kind, rank, x, z, delay);
             }
         }
+        // A casualty on the opening still needs room for a rescue. If no creature could
+        // emerge safely, announce another approach instead of awarding a block or spawning blind.
+        if spawned == 0 && !run.vacant(SAFE, |x, z| apart(at, [x, z])) {
+            self.waiting.push_back((from, beat));
+        }
     }
 
     pub(super) fn encounters(&mut self, run: &mut Run) {
         if let Some(warning) = self.warning {
-            if self.t >= warning.due {
-                self.warning = None;
-                self.emerge(run, warning);
-                self.quiet = self.t + [18., 15., 12., 10., 8.][self.level];
-                while self.warning.is_none()
-                    && let Some((from, beat)) = self.waiting.pop_front()
-                {
-                    self.warn(run, from, beat);
-                }
+            if self.t < warning.due {
+                return;
             }
+            self.warning = None;
+            self.emerge(run, warning);
+            self.quiet = self.t + [18., 15., 12., 10., 8.][self.level];
+        }
+        if self.space(run) == 0 {
             return;
+        }
+        while let Some((from, beat)) = self.waiting.pop_front() {
+            self.announce(run, from, beat);
+            if self.warning.is_some() {
+                return;
+            }
         }
         if matches!(self.exit.phase, Exit::Arriving | Exit::Closing) {
             if self.t >= self.next && self.exit.left() > WARNING + 2. {
                 self.next = self.t + if self.exit.phase == Exit::Closing { 8. } else { 12. };
-                self.warn(run, [self.exit.x, self.exit.z], Beat::Extraction);
+                self.announce(run, [self.exit.x, self.exit.z], Beat::Extraction);
             }
             return;
         }
-        if self.t < self.quiet
-            || self.charge.is_some()
-            || run.host.iter().any(|foe| foe.hp > 0. && run.nearest(foe.x, foe.z) < 16.)
-        {
+        if self.t < self.quiet || self.charge.is_some() {
             return;
         }
-        // A single standing commander must meet both tests. A casualty in range
-        // cannot combine with a distant soldier's clear sightline to spend a room.
+        // The same standing commander must be in the room and out of combat.
+        // A fight across the site or behind a bulkhead cannot silence a second party's route.
         let Some(land) = &run.land else { return };
         let mut standing = None;
         for room in &mut self.rooms {
@@ -199,24 +230,37 @@ impl Expedition {
             let present = standing.get_or_insert_with(|| run.standing());
             if !present.iter().any(|(_, body)| {
                 let at = [body.x, body.z];
-                apart(room.at, at) <= 12. && land.straight(room.at, at, 0.15)
+                apart(room.at, at) <= 12.
+                    && land.straight(room.at, at, 0.15)
+                    && !run.host.iter().any(|foe| {
+                        let enemy = [foe.x, foe.z];
+                        foe.hp > 0. && apart(at, enemy) < 16. && visible(run, at, enemy)
+                    })
             }) {
                 continue;
             }
             room.stirs = false;
             let at = room.at;
-            self.warn(run, at, Beat::Probe);
+            self.announce(run, at, Beat::Probe);
             return;
         }
     }
 
-    pub(super) fn write_encounters(&self, out: &mut Writer<'_>) {
-        if let Some(Breach { at: [x, z], due, beat }) = self.warning {
+    pub(super) fn write_encounters(&self, out: &mut Writer<'_>, run: &Run) {
+        if let Some(Breach { from, at: [x, z], due, beat }) = self.warning {
             out.open("warning", "{");
             out.number("x", x);
             out.number("z", z);
             out.number("clock", due - self.t);
-            out.unseen(|out| out.whole("beat", beat as u32));
+            match guard(run, [x, z]) {
+                Some(who) => out.text("guard", who),
+                None => out.null("guard"),
+            }
+            out.unseen(|out| {
+                out.number("sourceX", from[0]);
+                out.number("sourceZ", from[1]);
+                out.whole("beat", beat as u32);
+            });
             out.close("}");
         } else {
             out.null("warning");

@@ -463,6 +463,20 @@ test('relay clock reflects live defenders and the strict six-metre guard boundar
   assert.match(missionHint(at, 'E')![0], /Hold here/);
 });
 
+test('a wall can leave the breach unguarded despite the local distance, and only the room can award the block', () => {
+  const field = { shift: testSite };
+  for (const [guard, label, hint] of [
+    [null, 'BLOCK IT', /Reach the fracture/],
+    ['mate', 'ALLY IN', /Cover the soldier/],
+    ['self', 'HOLD', /Hold here/],
+  ] as const) {
+    const warning = { ...testSite.roll, clock: 1.2, guard };
+    const run = { p: testSite.roll, expedition: { ...loaded, warning } };
+    assert.deepEqual(draw(run, -1, field).slice(-3), ['BREACH', label, '2 S']);
+    assert.match(missionHint(run, 'E')![0], hint);
+  }
+});
+
 test('an opened recorder keeps its second pin on the actual case only for its owner until collection', () => {
   const field = { shift: testSite };
   const run = { p: testSite.box, expedition: loaded };
@@ -472,8 +486,28 @@ test('an opened recorder keeps its second pin on the actual case only for its ow
   const collected = { ...run, expedition: { ...loaded, finds: loaded.finds.map((f) => ({ ...f, taken: 42 })) } };
   assert.equal(listed(collected, 1, false), undefined);
   assert.equal(missionPins(collected, 1).length, 1);
-  assert.match(missionTasks(collected, 'E', 1)[2], /Case collected/);
+  assert.match(missionTasks(collected, 'E', 1)[2], /Recorder read/);
   assert.equal(tracking(run, 1), true);
+});
+
+test('the recorder reports the local pack and drops the weapon pin after a swap or dismantling', () => {
+  const slot = { id: 'field-coins', kind: 'credits' as const, count: 24, tier: 0, x: 0, y: 0 };
+  const cargo = { pad: 0, revision: 2, opened: 0, pack: { width: 6, height: 6, items: [slot] } };
+  const pile = loaded.finds[0]!;
+  for (const find of [
+    { ...pile, item: { ...slot, id: 'deployed', kind: 'medkit' as const, count: 1 } },
+    { ...pile, container: 'satchel' as const },
+    { ...pile, taken: 42 },
+  ]) {
+    const run = { p: testSite.box, expedition: { ...loaded, finds: [find], cargo } };
+    draw(run, 1, { shift: testSite });
+    assert.equal(listed(run, 1, false), undefined);
+    assert.equal(missionHint(run, 'E'), undefined);
+    const [, tasks, action, hint] = missionTasks(run, 'E', 1);
+    assert.equal(tasks.length, 1);
+    assert.equal(action, 'Recorder read. Return to the pad.');
+    assert.equal(hint, 'Found: 24 Credits');
+  }
 });
 
 test('last call overrides a breach or pickup prompt outside the departure ring', () => {
@@ -601,4 +635,9 @@ test('calling the transmat shows who is in range without claiming a successful e
   const warning = { ...shift.relay, clock: 2 };
   const alarm = draw({ ...active, expedition: { ...loaded, exit, warning } }, -1, { shift });
   assert.ok(alarm.includes('BREACH') && !alarm.includes('SQUAD INSIDE'));
+  for (const use of ['Use', 'E', 'A']) {
+    const [, , action, clock] = missionTasks({ ...active, expedition: { ...loaded, exit, warning } }, use);
+    assert.match(action, /3\/4 in ring · 1 down/);
+    assert.equal(clock, 'Arrives in 10 S');
+  }
 });

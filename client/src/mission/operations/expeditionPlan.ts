@@ -82,6 +82,8 @@ export const siteTypes = { wreck: 'Downed vessel', cave: 'Caverns', derelict: 'S
 
 // A second way in, a link between work faces, or a way around a stalled freight line.
 export const workplaces = { wreck: 'Litter intake', cave: 'Crosscut', derelict: 'Night dispatch' };
+export const bypasses = { wreck: 'Scrub room', cave: 'Blasting shelter', derelict: 'Customs' };
+export const outerWorks = { wreck: 'Sterilizer', cave: 'Fan house', derelict: 'Air plant' };
 
 // The crew had a working day before the place fell. Keep changing rooms by the entrance,
 // heavy equipment by the breaker and quiet places beyond the isolation doors.
@@ -278,12 +280,12 @@ function layout(site: Site, r: () => number, extended: boolean, pattern: number)
     const long = wide && pattern === 3 && cells.length <= 20;
     if (wide && pattern !== 2 && !long) {
       const bypass = pass(clean, add(2, -top - 1, 'gallery'));
-      bypass.stationName = { cave: 'Blasting shelter', wreck: 'Scrub room', derelict: 'Customs' }[site];
+      bypass.stationName = bypasses[site];
       pass(bypass, roll);
     } else if (cells.length <= 22) {
       const outer = pass(dirty, add(0, -top - 2, 'pump'));
       const spare = pass(outer, add(1, -top - 2, 'store'));
-      outer.stationName = { cave: 'Fan house', wreck: 'Sterilizer', derelict: 'Air plant' }[site];
+      outer.stationName = outerWorks[site];
       pass(spare, clean);
       // In some wide plans, bypass the change room entirely. Never touch the sealed archive.
       if (long) {

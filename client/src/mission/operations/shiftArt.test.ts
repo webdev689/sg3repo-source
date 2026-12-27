@@ -5,9 +5,12 @@ import type { Camera, FieldG, Picture, Point } from '../render/g.ts';
 import { skin, tiles } from '../wreck/skins.ts';
 import { deck, gateDepth, gateHeight, opening, planExpedition } from './expeditionPlan.ts';
 import { evidenceWall } from './shiftEvidence.ts';
-import { amber, enamel, ice, sides } from './shiftKit.ts';
+import { alarm, amber, enamel, ice, sides, shale } from './shiftKit.ts';
 import { drawShift } from './shiftArt.ts';
-import { horizon, lookout } from './shiftVistas.ts';
+import { burst } from './shiftBreach.ts';
+import { breachRadius } from './shiftLimits.ts';
+import { onDeck } from './shiftGrades.ts';
+import { horizon, lookout, weather } from './shiftVistas.ts';
 import { elevation } from './shiftStrata.ts';
 import { sightlines } from './shiftView.ts';
 
@@ -288,4 +291,123 @@ test('inclined hall tiles meet the same floor as the simulation at every seam', 
       for (const m of floor) assert.equal(m.se[1], at(m.se[2]));
     }
   }
+});
+
+test('the six service detours cache distinct evidence on the local deck between the rails', () => {
+  const displays = new Set<string>();
+  for (const [seed, name] of [
+    [4, 'Sterilizer'],
+    [5, 'Blasting shelter'],
+    [8, 'Fan house'],
+    [9, 'Air plant'],
+    [15, 'Customs'],
+    [46, 'Scrub room'],
+  ] as const) {
+    const plan = planExpedition(seed, 1);
+    const room = plan.rooms.find((r) => r.name === name)!;
+    const floor = deck + elevation(plan, room.z);
+    const view = render();
+    view.g.cam = { ...eye(room), y: floor + 1.62 };
+    const box = view.g.box.bind(view.g);
+    const pieces: number[][] = [];
+    view.g.box = (x, y, z, w, h, d, ...rest) => {
+      if (Math.abs(x - room.x) < 1.6 && Math.abs(z - room.z + 1.4) < 0.8 && y > floor && y < floor + 0.25) {
+        assert.ok(y - h / 2 >= floor && y + h / 2 < floor + 0.25);
+        assert.ok(Math.abs(x - room.x) + w / 2 < 2);
+        pieces.push([w, h, d]);
+      }
+      box(x, y, z, w, h, d, ...rest);
+    };
+    drawShift(view.g, view.g.cam, plan, clear, true);
+    assert.ok(pieces.length > 2, name);
+    displays.add(JSON.stringify(pieces));
+    pieces.length = 0;
+    drawShift(view.g, view.g.cam, plan, clear, true);
+    assert.equal(pieces.length, 0);
+  }
+  assert.equal(displays.size, 6);
+});
+
+test('the hold boundary stops at each kind of seal and changes shape only on confirmation from the room', () => {
+  for (const d of [1, 2, 3].flatMap((seed) => {
+    const plan = planExpedition(seed, 1);
+    return plan.doors.map((door) => ({ door, plan }));
+  })) {
+    const { door, plan } = d;
+    const axis = door.acrossX ? 'z' : 'x';
+    const offset = (n: number) => ({ ...door, [axis]: door[axis] + n });
+    const at = offset(-1.25);
+    const { g } = render();
+    g.cam = eye(offset(1.25));
+    let reaches = false,
+      segments = 0;
+    for (const [state, guard, lit] of [
+      [idle, null, false],
+      [clear, null, true],
+      [clear, 'self', true],
+      [clear, 'mate', true],
+      [idle, null, false],
+    ] as const) {
+      segments = 0;
+      reaches = false;
+      g.quad = (a, b, c, d, col) => {
+        if (Math.hypot(a[0] - at.x, a[2] - at.z) < breachRadius - 0.3) return; // central filaments
+        segments++;
+        assert.equal(col, guard ? ice : alarm);
+        for (const [x, y, z] of [a, b, c, d]) {
+          if ((axis === 'z' ? z : x) > door[axis]) reaches = true;
+          assert.ok(Math.hypot(x - at.x, z - at.z) <= breachRadius + 1e-6);
+          assert.ok(Math.abs(y - (deck + elevation(plan, z) + 0.054)) < 1e-6);
+        }
+      };
+      assert.equal(burst(onDeck(g, plan), plan, { ...state, warning: { ...at, clock: 2, guard } }, true), lit);
+      assert.equal(reaches, lit);
+      assert.ok(segments > 0);
+    }
+  }
+});
+
+test('an unguarded breach shows a single broken ring and a held one a double ring, even in steady mode', () => {
+  const p = planExpedition(2, 3),
+    at = p.relay;
+  const { g } = render();
+  g.cam = eye(at);
+  for (const guard of [null, 'self', 'mate'] as const) {
+    let outer = 0,
+      inner = 0;
+    g.quad = (a) => {
+      const d = Math.hypot(a[0] - at.x, a[2] - at.z);
+      if (d < breachRadius - 0.3) return;
+      if (Math.abs(d - breachRadius) < 1e-6) outer++;
+      else inner++;
+    };
+    burst(g, p, { ...idle, warning: { ...at, clock: 1, guard } }, true);
+    assert.equal(outer, 48);
+    assert.equal(inner, guard ? 48 : 0);
+  }
+});
+
+test('the sill carries the district below the overhang and the cave ramps reuse the local rock', () => {
+  const rock = new Set<Picture>();
+  for (let seed = 1; seed <= 9; seed++) {
+    const plan = planExpedition(seed, 1);
+    const window = plan.rooms.find((r) => lookout(r, plan))!;
+    const { g, images } = render();
+    g.cam = eye(window);
+    drawShift(g, g.cam, plan, clear, true);
+    const label = enamel(plan.district.toUpperCase(), weather(plan)[0]);
+    const sign = images.find((m) => m.key === 'shift/room/' + window.id && m.texture === label);
+    assert.ok(sign);
+    assert.ok(sign.nw[1] < deck + elevation(plan, window.z) + 1.12);
+    if (plan.site !== 'cave') continue;
+    const index = plan.halls.findIndex(
+      (h) => elevation(plan, plan.rooms[h.a]!.z) !== elevation(plan, plan.rooms[h.b]!.z),
+    );
+    g.cam = eye(plan.halls[index]!);
+    drawShift(g, g.cam, plan, clear, true);
+    const mineral = shale(0, plan.variant);
+    rock.add(mineral);
+    assert.ok(images.some((m) => m.key === 'shift/passage/' + index && m.texture === mineral));
+  }
+  assert.equal(rock.size, 3);
 });

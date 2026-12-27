@@ -7,7 +7,7 @@ import { spike } from '../wreck/crystal.ts';
 import { skin } from '../wreck/skins.ts';
 import { stamp } from '../wreck/stamps.ts';
 import { gouge, hand, names, puddle, tagBoard, tape, tally, toolShadows, wardCross } from '../wreck/walkStamps.ts';
-import { siteNames, workplaces, type Room, type Site } from './expeditionPlan.ts';
+import { bypasses, outerWorks, siteNames, workplaces, type Room, type Site } from './expeditionPlan.ts';
 import { random } from './land.ts';
 import { alarm, amber, deck, enamel, hues, ice, type Kit, pair, wallKit } from './shiftKit.ts';
 import { bulkhead } from './shiftHull.ts';
@@ -308,6 +308,71 @@ function shiftClue(k: Kit, site: Site) {
   }
 }
 
+// The service rooms beyond isolation carry the rest of the incident. Keep their
+// loose evidence below the ankle, between the rails and away from the trailing cable.
+function bypassClue({ block, bar, mat }: Kit, site: Site) {
+  if (site === 'wreck') {
+    block(0, 0.045, -1.4, 2.01, 0.035, 0.43, bone);
+    block(-0.93, 0.078, -1.4, 0.38, 0.055, 0.51, copper);
+    mat(enamel('09', bone), -0.93, 0.11, -1.4, 0.33, 0.21);
+    mat(enamel('HOLD BOAT', amber), -0.06, 0.066, -1.4, 1.26, 0.28);
+    for (let i = 0; i < 3; i++) block(0.71 + i * 0.1, 0.068, -1.4, 0.048, 0.012, 0.052, dark);
+  } else if (site === 'cave') {
+    for (const s of pair) {
+      const x = s * 0.58;
+      block(x, 0.09, -1.4, 1.04, 0.15, 0.75, steel);
+      block(x, 0.17, -1.4, 0.94, 0.03, 0.65, s < 0 ? copper : dark);
+      block(x, 0.12, -1, 0.17, 0.13, 0.07, brass);
+    }
+    block(-0.58, 0.195, -1.4, 0.52, 0.04, 0.09, iron);
+    block(0.58, 0.19, -1.4, 0.77, 0.02, 0.49, bone);
+    mat(enamel('IOU', bone), 0.58, 0.205, -1.51, 0.32, 0.15);
+    mat(enamel('ONE SHIFT', amber), 0.58, 0.205, -1.3, 0.69, 0.18);
+  } else {
+    block(0, 0.09, -1.4, 1.6, 0.16, 1.04, copper);
+    for (const s of pair) block(s * 0.65, 0.175, -1.4, 0.074, 0.019, 1.07, brass);
+    mat(enamel('SCHOOL SHOES', bone), 0, 0.18, -1.63, 1.13, 0.26);
+    for (let i = 0; i < 3; i++) {
+      const x = (i - 1) * 0.38;
+      mat(enamel(String(i + 2), i === 2 ? amber : bone), x, 0.18, -1.22, 0.3, 0.25);
+      if (i < 2) bar([x - 0.14, 0.2, -1.11], [x + 0.14, 0.2, -1.33], 0.018, alarm);
+    }
+  }
+}
+
+function plantClue({ block, bar, mat }: Kit, site: Site) {
+  if (site === 'wreck') {
+    block(0, 0.07, -1.4, 1.83, 0.1, 1.31, steel);
+    for (let j = 0; j < 9; j++) {
+      const x = ((j % 3) - 1) * 0.56,
+        z = Math.floor(j / 3) * 0.4 - 1.8;
+      block(x, 0.125, z, 0.48, 0.03, 0.33, j === 8 ? copper : dark);
+      if (j === 8) continue;
+      for (const s of pair) block(x + s * 0.15, 0.157, z, 0.07, 0.06, 0.24, bone);
+      block(x, 0.157, z - 0.08, 0.31, 0.055, 0.07, edge);
+    }
+  } else if (site === 'cave') {
+    block(-0.23, 0.06, -1.63, 1.26, 0.052, 0.59, brass);
+    block(-0.74, 0.09, -1.63, 0.11, 0.035, 0.11, dark);
+    for (let j = 0; j < 10; j++) {
+      const x = -0.55 + j * 0.084;
+      bar([x, 0.089, -1.48], [x + 0.09, 0.089, -1.79 + (j % 3) * 0.04], 0.011, bone);
+      block(x, 0.087, -1.04, 0.04, 0.046, 0.22, edge);
+    }
+    block(-0.13, 0.06, -1.04, 1.04, 0.065, 0.19, iron);
+    block(0.66, 0.079, -1.04, 0.59, 0.12, 0.25, copper);
+  } else {
+    for (const s of pair) {
+      const x = s * 0.94;
+      block(x, 0.086, -1.45, 0.81, 0.14, 0.58, iron);
+      mat(enamel(s < 0 ? 'CLOCK' : 'DEFROST', s < 0 ? amber : ice), x, 0.16, -1.45, 0.76, 0.25);
+      bar([x * 0.6, 0.11, -1.45], [s * 0.14, 0.1, -1.08], 0.061, black, 6);
+      bar([s * 0.14, 0.1, -1.08], [0, 0.1, -1.06], 0.035, copper, 6);
+    }
+    block(0, 0.098, -1.06, 0.13, 0.105, 0.12, steel);
+  }
+}
+
 export function dressing(g: G, r: Room, site: Site, id: number) {
   const { role, h, x, z, w, d } = r;
   const k = wallKit(g, x, z),
@@ -316,6 +381,8 @@ export function dressing(g: G, r: Room, site: Site, id: number) {
   const wall = bulkhead(g, r, side ?? 'N');
   const wet = role === 'pump' || role === 'sump' || role === 'ward';
   if (r.name === workplaces[site]) shiftClue(k, site);
+  else if (r.name === bypasses[site]) bypassClue(k, site);
+  else if (r.name === outerWorks[site]) plantClue(k, site);
   if (role === 'arrival') {
     const main = bulkhead(g, r, 'N');
     if (site === 'wreck') casualty(main);

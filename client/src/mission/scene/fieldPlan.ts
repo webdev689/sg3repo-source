@@ -2,6 +2,8 @@
 // camps and jobs, and the way out.
 import { boundsOf } from '../operations/expeditionGround.ts';
 import { unsealed } from '../operations/expeditionPath.ts';
+import type { ExpeditionPlan } from '../operations/expeditionPlan.ts';
+import { tier } from '../operations/shiftStrata.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { fieldLabels } from './fieldLabels.ts';
 import { coverRadius, jobs, reported, symbols } from './lineHud.ts';
@@ -362,12 +364,50 @@ function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
   }
 }
 
+// The same symbol in the legend and alongside a ramp. Keep the route itself clear.
+export function uphill(x: number, y: number, south: boolean) {
+  const direction = south ? 1 : -1;
+  ctx.beginPath();
+  for (const mid of [y - 2, y + 2]) {
+    ctx.moveTo(x - 3, mid - direction);
+    ctx.lineTo(x, mid + direction);
+    ctx.lineTo(x + 3, mid - direction);
+  }
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = ice;
+  ctx.stroke();
+}
+
+function strataPlan(plan: ExpeditionPlan, { across, down, scale }: Project) {
+  const current = tier(plan, run.p.z);
+  for (const parts of [plan.rooms, plan.halls])
+    for (const { x, z, w, d } of parts) {
+      const ink = tier(plan, z) === current ? '#10394a' : '#0d2333';
+      rect(across(x - w / 2), down(z - d / 2), w * scale, d * scale, ink);
+    }
+  for (const hall of plan.halls) {
+    if (hall.alongX) continue;
+    for (let i = 0; i < plan.rises.length; i += 2) {
+      const south = plan.rises[i]!,
+        north = plan.rises[i + 1]!;
+      if (north < hall.z - hall.d / 2 || south > hall.z + hall.d / 2) continue;
+      const x = across(hall.x - hall.w / 2);
+      rect(x, down(north), hall.w * scale, (south - north) * scale, '#1c5264');
+      uphill(x - 6, down((south + north) / 2), plan.descending);
+    }
+  }
+}
+
 /** The rest of the squad: which way each faces, or a cross where one is down. */
 function squadPlan({ across, down }: Project) {
   for (const { p, fall, out } of run.squad?.mates ?? []) {
     if (out) continue;
     ctx.save();
     ctx.translate(across(p.x), down(p.z));
+    if (field?.shift && tier(field.shift, p.z) !== tier(field.shift, run.p.z)) {
+      rect(-7, -19, 14, 11, '#061620');
+      text('F' + tier(field.shift, p.z), 0, -10, 9, fall ? red : squadTint, 'center');
+    }
     if (fall) {
       rect(-5.5, -2.5, 11, 5, '#061620');
       rect(-2.5, -5.5, 5, 11, '#061620');
@@ -398,6 +438,7 @@ export function fieldPlan(project: Project, landing?: Landing) {
     const side = chart.metres * scale;
     ctx.drawImage(scale > 1 ? chart.ground : chart.picture, across(chart.west), down(chart.north), side, side);
   }
+  if (field.shift) strataPlan(field.shift, project);
   for (const pit of run.craters) {
     ctx.beginPath();
     ctx.arc(across(pit.x), down(pit.z), pit.radius * scale, 0, Math.PI * 2);
@@ -467,6 +508,7 @@ export function fieldPlan(project: Project, landing?: Landing) {
     ctx.restore();
   }
   if (field.shift && run.expedition) {
+    scanned(project);
     for (const door of field.shift.doors) {
       const open = unsealed(door, run.expedition);
       const w = door.acrossX ? 3.6 * scale : 1.5,

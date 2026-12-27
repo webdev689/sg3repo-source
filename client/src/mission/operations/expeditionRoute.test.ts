@@ -79,3 +79,38 @@ test('on reaching a case from either side, do not send the soldier back through 
       assert.deepEqual(route({ x: target.x, z: target.z + dz }, target, open), [[target.x, target.z]]);
   }
 });
+
+test('approaching either branch of the relay circuit keeps the compass ahead across the threshold', () => {
+  for (let seed = 1; seed <= 90; seed++) {
+    const plan = planExpedition(seed, 1);
+    const route = directions(plan);
+    const fork = plan.rooms[1]!;
+    const branches = plan.halls.filter((h) => h.a === fork.id && h.b !== 0);
+    assert.equal(branches.length, 2);
+    for (const h of branches) {
+      const next = plan.rooms[h.b]!;
+      const dx = Math.sign(next.x - fork.x);
+      const dz = Math.sign(next.z - fork.z);
+      for (const step of [-1, 0, 1]) {
+        const x = fork.x + dx * (fork.w / 2 + step);
+        const z = fork.z + dz * (fork.d / 2 + step);
+        const path = route({ x, z }, plan.relay, locked);
+        assert.deepEqual(path[0], [next.x, next.z], seed + ' / ' + next.name + ' / ' + step);
+      }
+    }
+  }
+});
+
+test('the nearest way home only wins after the inside latch is opened', () => {
+  for (let seed = 1; seed <= 90; seed++) {
+    const plan = planExpedition(seed, 1);
+    const route = directions(plan);
+    const latch = plan.rooms.find((r) => r.role === 'release')!;
+    const x = latch.x + Math.sign(plan.exit.x - latch.x) * (latch.w / 2 - 1);
+    const from = { x, z: latch.z };
+    const detour = route(from, plan.exit, { ...open, shortcut: false });
+    assert.ok(detour.length > 1);
+    assert.deepEqual(detour.at(-1), [plan.exit.x, plan.exit.z]);
+    assert.deepEqual(route(from, plan.exit, open), [[plan.exit.x, plan.exit.z]]);
+  }
+});

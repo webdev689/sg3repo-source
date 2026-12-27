@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deck, planExpedition } from './expeditionPlan.ts';
-import { expeditionGround } from './expeditionGround.ts';
+import { deck, opening, planExpedition } from './expeditionPlan.ts';
+import { expeditionGround, interior } from './expeditionGround.ts';
+import { chartPixels } from './groundChart.ts';
 import { elevation, floors, lift, tier } from './shiftStrata.ts';
 import { provinces } from './provinces.ts';
 
@@ -56,6 +57,29 @@ test('height bytes, closed void, stable ground and legal gradients agree at ever
         assert.equal(samples.shut[at], 0);
         assert.ok(Math.abs(samples.heights[at]! - prior) <= 0.63);
         prior = samples.heights[at]!;
+      }
+    }
+  }
+});
+
+test('the survey draws the hull rim beside each open doorway and leaves its centre clear', () => {
+  for (let seed = 1; seed <= 9; seed++) {
+    const { shift, samples } = expeditionGround(provinces[0], seed, 1);
+    const within = interior(shift);
+    const { pixels, side } = chartPixels(samples, within);
+    const color = (x: number, z: number) => {
+      const at = ((z - samples.north) * side + x - samples.west) * 4;
+      return Array.from(pixels.slice(at, at + 3));
+    };
+    const arrival = shift.rooms.find((room) => room.role === 'arrival')!;
+    const rim = color(arrival.x, arrival.z + arrival.d / 2);
+    for (const h of shift.halls) {
+      for (const sign of [-1, 1]) {
+        const x = h.x + (h.alongX ? (sign * h.w) / 2 : 0);
+        const z = h.z + (h.alongX ? 0 : (sign * h.d) / 2);
+        assert.notDeepEqual(color(x, z), rim);
+        assert.equal(within(x, z), opening / 2);
+        assert.deepEqual(color(x + (h.alongX ? 0 : opening / 2), z + (h.alongX ? opening / 2 : 0)), rim);
       }
     }
   }

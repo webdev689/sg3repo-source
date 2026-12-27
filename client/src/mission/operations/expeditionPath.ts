@@ -12,28 +12,29 @@ export function unsealed(door: Door, state: Locks) {
 const contains = (r: Room | Hall, point: XZ) =>
   Math.abs(r.x - point.x) <= r.w / 2 && Math.abs(r.z - point.z) <= r.d / 2;
 
-// A case is offset from the room centre. Test the actual segment against expanded
-// solids before asking a soldier standing beside it to visit the centre and double back.
-function clearToCase(room: Room, from: XZ, to: XZ) {
-  return !room.cover.some((c) => {
-    let low = 0,
-      high = 1;
-    for (const axis of ['x', 'z'] as const) {
-      const delta = to[axis] - from[axis];
-      const centre = c[axis] - from[axis];
-      const half = (axis === 'x' ? c.w : c.d) / 2 + 0.38;
-      if (delta === 0) {
-        if (Math.abs(centre) >= half) return false;
-        continue;
-      }
-      const a = (centre - half) / delta,
-        b = (centre + half) / delta;
-      low = Math.max(low, Math.min(a, b));
-      high = Math.min(high, Math.max(a, b));
-      if (low >= high) return false;
+// A standing soldier needs room for their shoulders. A projected floor marking only needs a clear line.
+export function crosses(c: XZ & { w: number; d: number }, from: XZ, to: XZ, margin = 0) {
+  let low = 0,
+    high = 1;
+  for (const axis of ['x', 'z'] as const) {
+    const delta = to[axis] - from[axis];
+    const centre = c[axis] - from[axis];
+    const half = (axis === 'x' ? c.w : c.d) / 2 + margin;
+    if (delta === 0) {
+      if (Math.abs(centre) >= half) return false;
+      continue;
     }
-    return true;
-  });
+    const a = (centre - half) / delta,
+      b = (centre + half) / delta;
+    low = Math.max(low, Math.min(a, b));
+    high = Math.min(high, Math.max(a, b));
+    if (low >= high) return false;
+  }
+  return true;
+}
+
+function clearToCase(room: Room, from: XZ, to: XZ) {
+  return !room.cover.some((c) => crosses(c, from, to, 0.38));
 }
 
 export function directions(plan: ExpeditionPlan) {
@@ -43,6 +44,11 @@ export function directions(plan: ExpeditionPlan) {
     gate: doors.find((d) => d.x === h.x && d.z === h.z),
     cost: distance(rooms[h.a]!, rooms[h.b]!),
   }));
+  const exits = rooms.map(({ id }) =>
+    links
+      .filter(({ h }) => h.a === id || h.b === id)
+      .map(({ h, gate, cost }) => ({ next: h.a === id ? h.b : h.a, gate, cost })),
+  );
   const at = (point: XZ) => rooms.find((r) => contains(r, point));
   const routes = new Map<number, { cost: number[]; step: number[] }>();
   function table(target: number, locks: Locks) {
@@ -58,11 +64,9 @@ export function directions(plan: ExpeditionPlan) {
       for (const i of remain) if (cost[i]! < (cost[best] ?? Infinity)) best = i;
       if (best < 0) break;
       remain.delete(best);
-      for (const { h, gate, cost: walk } of links) {
-        if (h.a !== best && h.b !== best) continue;
+      for (const { next, gate, cost: walk } of exits[best]!) {
         if (gate && !unsealed(gate, locks)) continue;
-        const next = h.a === best ? h.b : h.a,
-          via = cost[best]! + walk;
+        const via = cost[best]! + walk;
         if (cost[next]! > via) {
           cost[next] = via;
           step[next] = best;
@@ -120,15 +124,30 @@ export function directions(plan: ExpeditionPlan) {
         : !acrossZ && c && Math.abs(from.z - c.z) - c.d / 2 >= Math.abs(from.x - c.x) - c.w / 2;
       if (alongX) path.push([start.x, from.z]);
       else path.push([from.x, start.z]);
-    } else if (start && start !== goal) {
-      // Go via the clear central cross only when approaching a doorway sideways.
-      const next = rooms[step[here.id]!]!;
-      const alongX = next.z === here.z;
-      const across = alongX ? 'z' : 'x',
-        along = alongX ? 'x' : 'z';
-      if (Math.abs(from[across] - here[across]) > 2.2) path.push(alongX ? [from.x, here.z] : [here.x, from.z]);
-      else if ((from[along] - here[along]) * (next[along] - here[along]) < 0) path.push([here.x, here.z]);
-      here = next;
+    }
+    if (start && start !== goal) {
+      // The cached costs start at room centres. At a fork price the first leg from
+      // the soldier's actual position on the clear cross, just as in the hall.
+      const [x, z] = path[0] ?? [from.x, from.z];
+      let first = step[start.id]!,
+        best = Infinity;
+      let turn: [number, number] | undefined;
+      for (const { next, gate } of exits[start.id]!) {
+        if ((gate && !unsealed(gate, locks)) || step[next] === start.id) continue;
+        const room = rooms[next]!;
+        const alongX = room.z === start.z;
+        const across = alongX ? Math.abs(z - room.z) : Math.abs(x - room.x);
+        const along = alongX ? Math.abs(x - room.x) : Math.abs(z - room.z);
+        const sideways = across > 2.2;
+        const via = cost[next]! + (sideways ? along + across : Math.hypot(along, across));
+        if (via < best || (via === best && next === step[start.id])) {
+          best = via;
+          first = next;
+          turn = sideways ? (alongX ? [x, start.z] : [start.x, z]) : undefined;
+        }
+      }
+      if (turn) path.push(turn);
+      here = rooms[first]!;
     }
     while (here !== goal) {
       path.push([here.x, here.z]);

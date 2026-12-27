@@ -264,7 +264,8 @@ export interface ExpeditionState extends Finds {
   readonly opened: boolean;
   readonly shortcut: boolean;
   readonly charge: number | null;
-  readonly warning: (Point & { readonly clock: number }) | null;
+  /** The room checks the sightline. Older recordings omit the guard, while null means nobody can block it. */
+  readonly warning: (Point & { readonly clock: number; readonly guard?: 'self' | 'mate' | null }) | null;
   readonly exit: WayOut;
   readonly use: {
     readonly does: 'relay' | 'roll' | 'box' | 'release' | 'call' | 'take';

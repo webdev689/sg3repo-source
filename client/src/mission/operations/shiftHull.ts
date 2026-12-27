@@ -9,8 +9,8 @@ import { timeClock } from './shiftClock.ts';
 import { tape, toolShadows } from '../wreck/walkStamps.ts';
 import { gateHeight, type ExpeditionPlan, type Room, type Side, type Site } from './expeditionPlan.ts';
 import { tier } from './shiftStrata.ts';
-import { horizon, lookout, windowBay } from './shiftVistas.ts';
-import { fault } from './shiftCave.ts';
+import { horizon, lookout, windowBay, weather } from './shiftVistas.ts';
+import { fault, stone } from './shiftCave.ts';
 import {
   amber,
   dispatch,
@@ -33,7 +33,9 @@ export function bulkhead(g: G, r: Room, side: Side) {
 }
 
 // Each wall ends at a collar, with the exposed edge riveted flush into the opening.
-export function plating(k: Kit, a: number, b: number, h: number, site: Site, id: number) {
+export function plating(k: Kit, a: number, b: number, h: number, plan: ExpeditionPlan, id: number) {
+  const { site, variant } = plan;
+  const tone = weather(plan)[0];
   const { panel, block, bar } = k,
     n = Math.max(1, Math.round((b - a) / 3)),
     w = (b - a) / n;
@@ -50,12 +52,47 @@ export function plating(k: Kit, a: number, b: number, h: number, site: Site, id:
     block(t, 1.74, 0.124, 0.077, 3.3, 0.049, iron);
     if (v === 1) {
       block(u, 2.99, 0.099, w * 0.75, 0.3, 0.2, black);
-      block(u, 2.93, 0.21, w * 0.68, 0.11, 0.035, site === 'wreck' ? amber : ice);
+      block(u, 2.93, 0.21, w * 0.68, 0.11, 0.035, tone);
       for (const s of pair) block(u + s * w * 0.24, 2.93, 0.242, 0.05, 0.17, 0.031, iron);
     } else if (v === 2 && w > 2.2) {
       block(u, 1.05, 0.075, w * 0.57, 1.81, 0.134, dark);
       for (let j = 0; j < 8; j++) block(u, 0.6 + j * 0.15, 0.153, w * 0.44, 0.055, 0.09, iron, -0.35);
       block(u, 1.81, 0.155, w * 0.5, 0.055, 0.042, copper);
+    }
+    // Sealed plate, between ribs. Damage and fittings belong to this hull and its surroundings.
+    if (v === 3 && w > 2.2) {
+      if (site === 'wreck') {
+        for (let j = -2; j <= 2; j++) {
+          const x = u + j * 0.29;
+          const length = 0.56 + 0.21 * ((j + id + 5) % 4);
+          if (variant === 0) {
+            bar([x, 0.36, 0.075], [x + 0.36, 0.36 + length, 0.075], 0.086, black);
+          } else if (variant === 1) {
+            k.g.tri(
+              k.p(x - 0.16, 3.3, 0.06),
+              k.p(x + 0.15, 3.3, 0.09),
+              k.p(x - 0.05, 3.3 - length, 0.13),
+              j % 2 ? tone : '#7b94ac',
+            );
+          } else {
+            block(x, 0.7, 0.055, 0.29, 0.68, 0.045, '#364743');
+            block(x, 1.06, 0.065, 0.29, 0.045, 0.06, '#80856c');
+            block(x, 1.06 - length * 0.23, 0.11, 0.04, length * 0.46, 0.04, '#636a4e');
+          }
+        }
+      } else if (variant === 1) {
+        block(u, 1.81, 0.06, 1.68, 1.24, 0.09, iron);
+        for (const s of pair) {
+          block(u + s * 0.68, 1.81, 0.14, 0.13, 1.55, 0.08, steel);
+          for (const t of pair) block(u + s * 0.68, 1.81 + t * 0.66, 0.19, 0.089, 0.089, 0.05, black);
+        }
+        bar([u - 0.42, 1.48, 0.17], [u + 0.39, 2.13, 0.17], 0.057, black);
+      } else if (variant === 2) {
+        for (let j = 0; j < 4; j++) {
+          block(u, 1.37 + j * 0.29, 0.084, 1.53, 0.24, 0.13, black, 0.45);
+          block(u, 1.47 + j * 0.29, 0.19, 1.37, 0.027, 0.045, tone);
+        }
+      }
     }
     if (v === 0 && w > 1.7) bar([t + 0.13, h - 0.42, 0.42], [t + 0.13, h - 1.94, 0.08], 0.13, steelBlue);
   }
@@ -69,12 +106,12 @@ export function plating(k: Kit, a: number, b: number, h: number, site: Site, id:
 }
 
 // Faceted strata stay behind the collision face at foot and shoulder height and fold over the lip above it.
-export function seam(k: Kit, a: number, b: number, h: number, id: number, tunnel = false) {
-  fault(k, a, b, h, id, tunnel);
+export function seam(k: Kit, a: number, b: number, h: number, id: number, variant: number, tunnel = false) {
+  fault(k, a, b, h, id, tunnel, variant);
   const { g, p } = k;
   const r = seed(id),
     n = Math.ceil((b - a) / 1.52);
-  const stony = ['#453c39', '#474247', '#5a4a3d', '#696058', '#4d4749', '#3a3639', '#2c2730', '#243034'];
+  const { faces: stony, vein, lip } = stone(variant);
   const profile = [
     [-0.02, 0],
     [0, 0.11],
@@ -101,8 +138,8 @@ export function seam(k: Kit, a: number, b: number, h: number, id: number, tunnel
       for (let j = 1; j < q.length; j++) {
         const c = stony[j - 1]!,
           lode = j > 2 && j < 6 && r() < 0.17;
-        g.tri(prev[j - 1]!, prev[j]!, q[j]!, lode ? '#55878a' : tint(c, 0.53 + r() * 0.71));
-        g.tri(prev[j - 1]!, q[j - 1]!, q[j]!, lode ? '#83c1b9' : tint(c, 0.58 + r() * 0.51));
+        g.tri(prev[j - 1]!, prev[j]!, q[j]!, lode ? vein : tint(c, 0.53 + r() * 0.71));
+        g.tri(prev[j - 1]!, q[j - 1]!, q[j]!, lode ? lip : tint(c, 0.58 + r() * 0.51));
       }
     prev = q;
   }
@@ -170,8 +207,8 @@ function gantry(k: Kit, w: number, h: number, plan: ExpeditionPlan) {
     block(0, (top + bottom) / 2, 0.16, width, top - bottom, 0.28, '#12212d');
     for (let i = -12; i <= 12; i++) {
       const high = 1 + 1.84 * (0.5 + 0.5 * Math.sin(8.36 * i));
-      bar([i * 0.84, top, 0.71], [i * 0.84 - 0.48, top - high, 0.64], 0.23, '#6bb8bb');
-      bar([i * 0.84 + 0.21, top, 0.91], [i * 0.84 - 0.37, top - 0.48 * high, 0.96], 0.097, ice);
+      bar([i * 0.84, top, 0.71], [i * 0.84 - 0.48, top - high, 0.64], 0.23, stone(plan.variant).vein);
+      bar([i * 0.84 + 0.21, top, 0.91], [i * 0.84 - 0.37, top - 0.48 * high, 0.96], 0.097, stone(plan.variant).lip);
     }
   }
   for (const s of pair) {
@@ -201,7 +238,9 @@ function gantry(k: Kit, w: number, h: number, plan: ExpeditionPlan) {
     block(u, 5.54, 1.07, 1.48, 3.54, 0.11, hues[site]);
     for (let j = 0; j < 3; j++)
       for (const f of pair) {
-        bar([u + f * 0.58, 4.15 + j * 0.99, 1.19], [u, 4.66 + j * 0.99, 1.19], 0.129, bone);
+        const y = 4.405 + j * 0.99,
+          rise = plan.descending ? -0.255 : 0.255;
+        bar([u + f * 0.58, y - rise, 1.19], [u, y + rise, 1.19], 0.129, bone);
       }
     const tone = site === 'wreck' ? amber : ice;
     bar([s * 3.9, 7.05, 0.91], [s * 10.94, 7.05, 0.91], 0.083, tone);
@@ -223,8 +262,8 @@ export function shell(g: G, r: Room, plan: ExpeditionPlan) {
       width = i % 2 ? r.d : r.w;
     const field =
       site === 'cave'
-        ? (a: number, b: number, j: number) => seam(k, a, b, r.h, j)
-        : (a: number, b: number, j: number) => plating(k, a, b, r.h, site, j);
+        ? (a: number, b: number, j: number) => seam(k, a, b, r.h, j, plan.variant)
+        : (a: number, b: number, j: number) => plating(k, a, b, r.h, plan, j);
     const key = 100 * r.id + 11 * i;
     if (opened) {
       field(-width / 2, -mouth, key);
@@ -239,8 +278,17 @@ export function shell(g: G, r: Room, plan: ExpeditionPlan) {
       portal(k, r.h, to?.name.toUpperCase() ?? 'PASSAGE', site, to?.id ?? r.id);
       if (to && tier(plan, to.z) !== tier(plan, r.z)) {
         const arrow = tier(plan, to.z) > tier(plan, r.z) ? 'UP ' : 'DOWN ';
-        k.block(mouth + 1.91, 3.13, 0.26, 2.47, 0.64, 0.19, black);
-        k.panel(enamel(arrow + tier(plan, to.z), amber), mouth + 1.91, 3.13, 0.38, 2.31, 0.53);
+        // On the face of the jamb, clear of the cave and of the clock and tool boards at arrival.
+        const dir = tier(plan, to.z) > tier(plan, r.z) ? 1 : -1;
+        for (const s of pair) {
+          const u = s * (mouth + 0.39);
+          k.block(u, 2.45, 0.66, 0.73, 1.2, 0.12, black);
+          for (const y of [2.28, 2.67])
+            for (const sign of pair)
+              k.bar([u + sign * 0.255, y - dir * 0.12, 0.75], [u, y + dir * 0.12, 0.75], 0.059, amber);
+        }
+        k.block(0, gateHeight - 0.41, 0.28, 3.34, 0.82, 0.26, black);
+        k.panel(enamel(arrow + tier(plan, to.z), amber), 0, gateHeight - 0.41, 0.43, 3.13, 0.74);
       }
     } else if (view === side) {
       const half = Math.min(6.8, width / 2 - 3.5);
@@ -252,7 +300,8 @@ export function shell(g: G, r: Room, plan: ExpeditionPlan) {
   }
 }
 
-export function slabs(k: Kit, w: number, d: number, h: number, site: Site, id: number, corridor = false) {
+export function slabs(k: Kit, w: number, d: number, h: number, plan: ExpeditionPlan, id: number, corridor = false) {
+  const { site } = plan;
   const { mat, block } = k;
   const n = Math.ceil(w / 2.73),
     m = Math.ceil(d / 2.73),
@@ -269,7 +318,7 @@ export function slabs(k: Kit, w: number, d: number, h: number, site: Site, id: n
       const variant = (i + 3 * j + id) % 4;
       const base =
         site === 'cave' && (!corridor || edge)
-          ? shale(variant)
+          ? shale(variant, plan.variant)
           : plate('deck', variant, lit ? t : edge ? 'edge' : 'dim');
       mat(base, x, 0, z, u, v);
     }

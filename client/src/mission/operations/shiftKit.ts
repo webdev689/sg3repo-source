@@ -5,6 +5,7 @@ import type { Colour, G, Picture, Point } from '../render/g.ts';
 import { black, dark, tint } from '../wreck/kit.ts';
 import { skin, tiles } from '../wreck/skins.ts';
 import { deck, wall, opening, type Side, type Site } from './expeditionPlan.ts';
+import { stone } from './shiftCave.ts';
 import { noise, random } from './land.ts';
 
 export const sides: readonly Side[] = ['N', 'E', 'S', 'W'];
@@ -108,20 +109,21 @@ export function plate(kind: 'deck' | 'wall' | 'roof', variant: number, light: 'e
 }
 
 // A broken ore bed, cut in four directions by the wheels of the haulers.
-export function shale(variant: number) {
-  return canvas('shale' + variant, 128, 128, (b) => {
+export function shale(variant: number, district: number) {
+  const { faces, grain } = stone(district);
+  return canvas('shale/' + district + '/' + variant, 128, 128, (b) => {
     const r = random(941 + variant),
       n = noise(9424);
-    b.fillStyle = '#333236';
+    b.fillStyle = faces[0];
     b.fillRect(0, 0, 128, 128);
     for (let i = 0; i < 2300; i++) {
       const x = Math.floor(r() * 128),
         y = Math.floor(r() * 128),
         p = n(x, y, 22, variant);
-      b.fillStyle = tint(p > 0.5 ? '#554941' : '#344146', 0.55 + r() * 0.65);
+      b.fillStyle = tint(p > 0.5 ? faces[2] : faces[1], 0.55 + r() * 0.65);
       b.fillRect(x, y, 2 + Math.floor(6 * r()), 1 + Math.floor(4 * r()));
       if (i % 16 === 0) {
-        b.fillStyle = '#887967';
+        b.fillStyle = grain;
         b.fillRect(x, y, 3, 1);
       }
     }

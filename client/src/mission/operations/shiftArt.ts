@@ -6,31 +6,33 @@ import { black, dark, iron, wire } from '../wreck/kit.ts';
 import { brass } from '../wreck/insignia.ts';
 import { stamp } from '../wreck/stamps.ts';
 import { puddle } from '../wreck/walkStamps.ts';
-import type { ExpeditionPlan, Hall, Site } from './expeditionPlan.ts';
+import type { ExpeditionPlan, Hall } from './expeditionPlan.ts';
 import { random } from './land.ts';
-import { alarm, amber, deck, ice, mouth, pair, wallKit } from './shiftKit.ts';
+import { amber, deck, ice, mouth, pair, wallKit } from './shiftKit.ts';
 import { crown, plating, seam, shell, slabs } from './shiftHull.ts';
-import { overhead } from './shiftVistas.ts';
+import { overhead, weather } from './shiftVistas.ts';
 import { onDeck, incline } from './shiftGrades.ts';
 import { elevation } from './shiftStrata.ts';
 import { sightlines } from './shiftView.ts';
 import { stores } from './shiftStores.ts';
 import { dressing, life } from './shiftLife.ts';
-import { burst, doors, work } from './shiftWorks.ts';
+import { burst } from './shiftBreach.ts';
+import { doors, work } from './shiftWorks.ts';
 
-function passage(g: G, hall: Hall, site: Site, id: number) {
+function passage(g: G, hall: Hall, plan: ExpeditionPlan, id: number) {
+  const { site } = plan;
   const { x, z, alongX, h } = hall;
   const len = alongX ? hall.w : hall.d;
   const k = wallKit(g, x, z, alongX ? 'E' : 'N');
   const { block, bar, mat, p } = k;
   const r = random(id);
-  slabs(k, 2 * mouth, len, h, site, id, true);
+  slabs(k, 2 * mouth, len, h, plan, id, true);
   const col = site === 'wreck' ? amber : ice;
   for (const s of pair) {
     const [a, , b] = p(s * mouth, 0, 0);
     const side = wallKit(g, a, b, alongX ? (s === 1 ? 'S' : 'N') : s === 1 ? 'E' : 'W');
-    if (site === 'cave') seam(side, -len / 2, len / 2, h, id + s, true);
-    else plating(side, -len / 2, len / 2, h, site, id + 2 + s);
+    if (site === 'cave') seam(side, -len / 2, len / 2, h, id + s, plan.variant, true);
+    else plating(side, -len / 2, len / 2, h, plan, id + 2 + s);
     block(2.29 * s, 0.017, 0, 0.074, 0.028, len, brass);
     block(2.42 * s, 0.015, 0, 0.027, 0.023, len, dark);
     bar([s * 1.54, h - 0.49, -len / 2], [s * 1.54, h - 0.49, len / 2], 0.181, black, 6);
@@ -66,7 +68,8 @@ function passage(g: G, hall: Hall, site: Site, id: number) {
 }
 
 function motes(g: G, cam: Camera, plan: ExpeditionPlan, t: number) {
-  const { site } = plan;
+  const dust = weather(plan)[2];
+  const fall = plan.variant === 1 && plan.site !== 'derelict';
   // Dust never follows the camera. A fixed cell keeps the same airborne particles at tile boundaries.
   const size = 8,
     cx = Math.floor(cam.x / size),
@@ -76,11 +79,12 @@ function motes(g: G, cam: Camera, plan: ExpeditionPlan, t: number) {
       const r = random(plan.seed + i * 917 + j * 73);
       for (let n = 0; n < 15; n++) {
         const x = (i + r()) * size + 0.162 * Math.sin(n * 5 + t * 0.4);
-        const y = deck + 0.12 + ((r() * 5 + t * (0.051 + 0.021 * r())) % 5);
+        const drift = (r() * 5 + t * (fall ? 0.31 : 0.051 + 0.021 * r())) % 5;
+        const y = deck + 0.12 + (fall ? 5 - drift : drift);
         const z = (j + r()) * size + 0.23 * Math.cos(i * n + t * 0.48);
         const radius = 0.012 + r() * 0.014;
         if (Math.hypot(x - cam.x, z - cam.z) < 1.18) continue;
-        g.box(x, y, z, radius, radius, radius, site === 'wreck' ? '#d6a372' : '#8bafba');
+        g.box(x, y, z, radius, radius, radius, dust);
       }
     }
 }
@@ -98,7 +102,7 @@ export function drawShift(view: FieldG, cam: Camera, plan: ExpeditionPlan, state
       'shift/room/' + id,
       () => {
         const kit = wallKit(g, x, z);
-        slabs(kit, w, d, h, site, id);
+        slabs(kit, w, d, h, plan, id);
         overhead(kit, plan, r);
         shell(g, r, plan);
         crown(g, r, site, seed + id);
@@ -117,7 +121,7 @@ export function drawShift(view: FieldG, cam: Camera, plan: ExpeditionPlan, state
       'shift/passage/' + id,
       () => {
         if (elevation(plan, rooms[hall.a]!.z) !== elevation(plan, rooms[hall.b]!.z)) incline(g, hall, plan, id);
-        else passage(g, hall, site, id + 1);
+        else passage(g, hall, plan, id + 1);
       },
       revision,
       'visible',
@@ -128,17 +132,13 @@ export function drawShift(view: FieldG, cam: Camera, plan: ExpeditionPlan, state
     }
   }
   doors(g, plan, state, revision);
-  burst(g, state, steady);
   motes(g, cam, plan, t);
-  const warning = state.warning;
-  const adjacent = warning && Math.hypot(cam.x - warning.x, cam.z - warning.z) < 9;
-  if (adjacent) g.light(warning.x, deck + 1.2, warning.z, alarm, 0.67, 7.55);
-  else
+  if (!burst(g, plan, state, steady))
     view.light(
       cam.x + Math.sin(cam.yaw) * 3.4,
       cam.y + 0.7,
       cam.z - Math.cos(cam.yaw) * 3.4,
-      site === 'wreck' ? '#ffcf96' : '#b5e9ff',
+      weather(plan)[1],
       0.19,
       6.84,
     );

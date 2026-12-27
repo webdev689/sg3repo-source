@@ -102,7 +102,11 @@ function panel(w: Wrist) {
   text('MAP', 73, 46, 20, paper, 'left', 'Barlow');
   rect(112, 32, 1, 14, '#78b1bf75');
   text(zone, 122, 43, 10.5, '#afced6');
-  if (field?.shift) text('FLOOR ' + tier(field.shift, run.p.z), mid - 14, 43, 10.5, glow, 'right');
+  if (field?.shift) {
+    // The zoom control owns the right edge of this header on every input.
+    text(field.shift.district.toUpperCase(), 245, 43, 10, muted);
+    text('FLOOR ' + tier(field.shift, run.p.z), mid - 117, 43, 10.5, glow, 'right');
+  }
   for (let j = 0; j < 3; j++) {
     rect(mid + 16, 33 + j * 5, 3, 3, glow);
     rect(mid + 21, 33.5 + j * 5, 9 - j, 2, glow);

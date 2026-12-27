@@ -3,10 +3,30 @@
 import type { ExpeditionPlan, Room, Side } from './expeditionPlan.ts';
 import { black, dark, iron, steel } from '../wreck/kit.ts';
 import { random } from './land.ts';
-import { amber, canvas, enamel, ice, type Kit, pair, port, sides } from './shiftKit.ts';
+import { canvas, enamel, ice, type Kit, pair, port, sides } from './shiftKit.ts';
 import { evidenceWall } from './shiftEvidence.ts';
 
-const rock = ['#fc9347', '#95edfa', '#aac67d'];
+// Hard points, dust and bounce light take their colour from the outside. The relay and lock colours stay fixed.
+const conditions = {
+  cave: [
+    ['#fc9347', '#ffb783', '#d19466'],
+    ['#95edfa', '#99deff', '#abddf4'],
+    ['#aac67d', '#d3e8ac', '#b9bb7b'],
+  ],
+  wreck: [
+    ['#fa904b', '#ffcf96', '#d6a372'],
+    ['#cee0ed', '#c0daff', '#d2e2f1'],
+    ['#89b39d', '#c4dfc0', '#9ea782'],
+  ],
+  derelict: [
+    ['#73d3ec', '#b5e9ff', '#8bafba'],
+    ['#b7b4c2', '#c7d1ff', '#b9b6d1'],
+    ['#ff884f', '#ffad84', '#e89a72'],
+  ],
+} as const;
+const rock = conditions.cave.map((c) => c[0]);
+export const weather = ({ site, variant }: ExpeditionPlan) => conditions[site][variant]!;
+
 const backgrounds = {
   cave: [
     ['#211722', '#934432', '#f1833f'],
@@ -42,22 +62,46 @@ export function horizon(plan: ExpeditionPlan) {
         b.fillRect(Math.floor(448 * rng()), Math.floor(160 * rng()), 1, 1);
       }
       if (variant === 2) {
+        const bloom = b.createRadialGradient(296, 108, 65, 296, 108, 188);
+        bloom.addColorStop(0, '#ffbc63');
+        bloom.addColorStop(1, '#d03d1a00');
+        b.fillStyle = bloom;
+        b.fillRect(0, 0, 448, 160);
         for (let y = 0; y < 160; y++) {
-          const half = Math.round(Math.sqrt(104 ** 2 - (y - 93) ** 2));
-          b.fillStyle = '#e15d38';
-          b.fillRect(285 - half - 4, y, 2 * half + 8, 1);
-          b.fillStyle = y % 8 === 0 ? '#f59b55' : '#ffc578';
-          b.fillRect(285 - half, y, half * 2, 1);
+          const half = Math.round(Math.sqrt(118 ** 2 - (y - 108) ** 2));
+          const arc = 296 - half;
+          b.fillStyle = '#f18141';
+          b.fillRect(arc - 3, y, 2 * half + 6, 1);
+          b.fillStyle = '#ffe3a1';
+          b.fillRect(arc, y, 2 * half, 1);
+          for (let x = arc + 2; x < 296 + half - 2; x++) {
+            const wave = Math.sin(y / 6 + x / 21 + 2 * Math.sin(x / 19)) + Math.cos(x / 15 - y / 9) + rng();
+            b.fillStyle = wave < 0 ? '#ffbd63' : wave > 1.5 ? '#ffe49b' : '#ffcf78';
+            b.fillRect(x, y, 1, 1);
+          }
+        }
+        // One transit in silhouette, with a sunward rim.
+        for (let y = -17; y <= 17; y++) {
+          const half = Math.round(Math.sqrt(17 ** 2 - y * y));
+          b.fillStyle = '#a05136';
+          b.fillRect(230 - half, 98 + y, 2 * half + 1, 1);
+          b.fillStyle = '#331c29';
+          b.fillRect(230 - half, 98 + y, 2 * half - 1, 1);
         }
       } else {
-        for (let i = 0; i < 250; i++) {
+        for (let i = 0; i < 320; i++) {
           const x = Math.floor(448 * rng());
-          const y = Math.floor(126 - x * 0.21 + (rng() - 0.5) * 49);
-          const s = 1 + Math.floor(7 * rng() ** 3);
-          b.fillStyle = '#90a0ab';
-          b.fillRect(x, y, s, s);
-          b.fillStyle = '#293043';
-          b.fillRect(x + 1, y + 1, s, s);
+          const y = Math.floor(143 - x * 0.29 + (rng() - 0.5) * 49);
+          const size = 1 + Math.floor(11 * rng() ** 5);
+          const tilt = rng() - 0.5;
+          for (let j = 0; j < size; j++) {
+            const half = Math.ceil(Math.sin((Math.PI * (j + 0.5)) / size) * size * 0.62 + rng());
+            const a = x - half + Math.floor(j * tilt);
+            b.fillStyle = j ? '#667688' : '#b2bac5';
+            b.fillRect(a, y + j, 2 * half, 1);
+            b.fillStyle = '#1a202f';
+            b.fillRect(a + 1 + Math.floor((half * (size - j)) / size), y + j, half, 1);
+          }
         }
       }
     } else if (site === 'wreck') {
@@ -80,11 +124,30 @@ export function horizon(plan: ExpeditionPlan) {
         for (let i = 0; i < 70; i++) b.fillRect(448 * rng(), 126 + rng() * 34, 3 + 18 * rng(), 1);
       }
     } else {
-      for (let i = 0; i < 98; i++) {
-        const x = Math.floor(rng() * 448);
-        const y = Math.floor(rng() * 87);
-        b.fillStyle = i % 3 ? '#15232b' : '#273337';
-        b.fillRect(x, i % 2 ? 0 : 160 - y, 4 + 17 * rng(), y);
+      // Three receding faces. A broken haulage line gives a reference for the depth of the cut.
+      for (let j = 0; j < 3; j++) {
+        b.fillStyle = ['#1b273c59', '#10182192', '#111c24'][j]!;
+        for (let x = 0; x < 448;) {
+          const w = variant === 0 ? 8 + Math.floor(13 * rng()) : 2 + Math.floor(7 * rng());
+          const ridge = Math.sin(x / 38 + j * 1.3) * 19 + Math.cos(x / 21) * 10;
+          const base = Math.floor(79 + j * 28 + ridge + rng() * 10);
+          const ceiling = Math.floor(52 - j * 15 + ridge * 0.47 + rng() * 12);
+          b.fillRect(x, base, w, 160 - base);
+          b.fillRect(x, 0, w, ceiling);
+          x += w;
+        }
+      }
+      for (let x = 0; x < 448; x++) {
+        const y = 55 + Math.floor(16 * Math.sin((x * Math.PI) / 448) + x / 33);
+        b.fillStyle = '#14222c';
+        b.fillRect(x, y, 1, 2);
+        if (x % 89 === 39 && x < 300) {
+          b.fillRect(x, y, 2, 11);
+          b.fillRect(x - 9, y + 10, 20, 12);
+          b.fillStyle = rock[variant]!;
+          b.fillRect(x - 7, y + 12, 4, 2);
+          b.fillRect(x - 2, y + 12, 4, 2);
+        }
       }
       b.fillStyle = rock[variant]!;
       for (let i = 0; i < 85; i++) b.fillRect(rng() * 448, 46 + rng() * 104, 1, 2);
@@ -111,7 +174,7 @@ export function windowBay(k: Kit, plan: ExpeditionPlan, r: Room, half: number) {
   const { block, bar, panel } = k;
   const { site, variant } = plan;
   const cave = site === 'cave',
-    edge = cave ? rock[variant]! : site === 'derelict' ? ice : amber;
+    edge = weather(plan)[0];
   const low = 1.12,
     top = 5.42,
     width = 2 * half;
@@ -132,11 +195,12 @@ export function windowBay(k: Kit, plan: ExpeditionPlan, r: Room, half: number) {
     }
     block(s * half * 0.79, low + 0.17, 0.26, 0.82, 0.04, 0.09, edge);
   }
-  panel(enamel(plan.district.toUpperCase(), edge), 0, top + 0.57, 0.31, 4.2, 0.67);
+  panel(enamel(plan.district.toUpperCase(), edge), 0, 0.56, 0.32, 4.2, 0.67);
   const draw = random(plan.seed ^ (r.id * 97));
   if (cave) {
     for (let i = 0; i < 17; i++) {
-      const u = (draw() - 0.5) * (width - 1.4),
+      // Cluster close formations against the reveals. Keep the middle pane open to the far side.
+      const u = (i % 2 ? 1 : -1) * (half * 0.37 + (half * 0.63 - 0.75) * draw()),
         v = -1.35 - 1.89 * draw();
       if (variant === 0) {
         const h = 0.39 + 2.88 * draw();
@@ -198,7 +262,7 @@ export function overhead(k: Kit, plan: ExpeditionPlan, r: Room) {
       }
     } else {
       const tilt = site === 'wreck' ? 1.43 : 0.25;
-      const col = (site === 'wreck' ? ['#fa904b', '#cee0ed', '#798b62'] : ['#73d3ec', '#b7b4c2', '#ff884f'])[variant]!;
+      const col = weather(plan)[0];
       bar([x, top, -end], [x, top - tilt, end], 0.38, iron, 6);
       for (let i = 0; i < 7; i++) {
         const z = end * (i / 3 - 1);

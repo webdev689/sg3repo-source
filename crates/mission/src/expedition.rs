@@ -64,17 +64,33 @@ impl Use {
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Door {
     at: Point,
+    axis: usize,
     solid: usize,
 }
 
 impl Door {
     fn read(from: &mut Reader<'_>, land: &mut Land) -> Option<Self> {
         let [x, z] = point(from)?;
-        let size = if from.count(0, 1)? == 1 { [6., 7.5, 0.65] } else { [0.65, 7.5, 6.] };
+        let axis = usize::from(from.count(0, 1)?);
+        let size = if axis == 1 { [6., 7.5, 0.65] } else { [0.65, 7.5, 6.] };
         let at = [x, land.height(x, z) + size[1] * 0.5, z];
         let solid = land.field.count();
-        (land.free(x, z, 0.15) && land.field.register(at, size, 0., Solid::Bulkhead))
-            .then_some(Self { at: [x, z], solid })
+        (land.free(x, z, 0.15) && land.field.register(at, size, 0., Solid::Bulkhead)).then_some(Self {
+            at: [x, z],
+            axis,
+            solid,
+        })
+    }
+
+    /// Whether the segment passes through this six-metre opening, even after the door is gone.
+    fn between(self, from: Point, to: Point) -> bool {
+        let near = from[self.axis] - self.at[self.axis];
+        let far = to[self.axis] - self.at[self.axis];
+        if near * far > 0. || near == far {
+            return false;
+        }
+        let along = 1 - self.axis;
+        (crate::maths::mix(from[along], to[along], near / (near - far)) - self.at[along]).abs() <= 3.
     }
 
     fn open(self, run: &mut Run) {
@@ -126,11 +142,11 @@ impl Expedition {
         if from.whole()? != FORM {
             return None;
         }
-        let random = Random { state: from.whole()?.cast_unsigned() };
+        let mut random = Random { state: from.whole()?.cast_unsigned() };
         // The first draw for neighbouring seeds is almost identical. Decouple patrols
         // from the breach stream so a room added to one route cannot reroll every pack.
+        random.draw();
         let mut survey = random;
-        survey.draw();
         survey.draw();
         let arrival = f64::from(from.count(1, 600)?);
         let level = usize::from(from.count(0, 4)?);
@@ -223,7 +239,7 @@ impl Expedition {
         if self.outcome.is_some() || run.occupied() || run.attends() {
             return None;
         }
-        let near = |[x, z]: Point| run.near(x, z) < REACH;
+        let near = |at| run.drop_range(at, REACH) < REACH;
         if !self.powered && self.charge.is_none() && near(self.relay) {
             return Some(Use::Relay);
         }
@@ -319,7 +335,7 @@ impl Expedition {
         out.flag("opened", !self.finds.case_locked);
         out.flag("shortcut", self.shortcut);
         write_moment(out, "charge", self.charge);
-        self.write_encounters(out);
+        self.write_encounters(out, run);
         let offer = self.offers(run);
         let target = if let Some(Use::Take(id)) = offer { Some(id) } else { None };
         self.finds.write(out, run, target);

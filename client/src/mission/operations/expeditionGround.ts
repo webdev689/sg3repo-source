@@ -79,7 +79,18 @@ export function boundsOf({ rooms }: ExpeditionPlan) {
   return { x: (west + east) / 2, z: (north + south) / 2, w: east - west, d: south - north };
 }
 export function interior(p: ExpeditionPlan) {
-  const spaces = [...p.rooms, ...p.halls];
+  // Butt-jointed rectangles have zero margin across the entire doorway. Carry each
+  // hall one width into the rooms so the survey traces the jambs, not the threshold.
+  // Both extensions lie inside the rooms and leave the closed samples unchanged.
+  const spaces = [
+    ...p.rooms,
+    ...p.halls.map(({ x, z, w, d, alongX }) => ({
+      x,
+      z,
+      w: alongX ? w + 2 * opening : w,
+      d: alongX ? d : d + 2 * opening,
+    })),
+  ];
   return (x: number, z: number) => {
     let margin = -Infinity;
     for (const space of spaces)

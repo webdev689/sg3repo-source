@@ -12,7 +12,7 @@ use mission::maths::hypot;
 use mission::operation::Operation;
 use mission::rank::Rank;
 use mission::squad::{Commander, Manifest, SEATS};
-use mission::tables::Gun;
+use mission::tables::{Gun, Kind};
 use mission::{Act, Command, Input, Run};
 
 const DROP: [f64; 2] = [-20., 20.];
@@ -40,8 +40,12 @@ fn field() -> Land {
 }
 
 fn orders(site: i32, level: i32) -> Vec<u8> {
+    survey(site, level, 31, RELAY)
+}
+
+fn survey(site: i32, level: i32, seed: i32, relay: [f64; 2]) -> Vec<u8> {
     let mut out = Bytes::default();
-    for word in [FORM, 31, 4, level, site] {
+    for word in [FORM, seed, 4, level, site] {
         out.whole(word);
     }
     let point = |out: &mut Bytes, [x, z]: [f64; 2]| {
@@ -50,14 +54,14 @@ fn orders(site: i32, level: i32) -> Vec<u8> {
     };
     point(&mut out, DROP);
     out.turn(0.);
-    for at in [DROP, RELAY, ROLL, RECORDER, RELEASE] {
+    for at in [DROP, relay, ROLL, RECORDER, RELEASE] {
         point(&mut out, at);
     }
     for at in [[0., -20.], [24., -20.], [0., 20.]] {
         point(&mut out, at);
         out.whole(0);
     }
-    let rooms = [DROP, RELAY, ROLL, RECORDER, RELEASE, METAL, [-36., -20.], [12., 0.], [36., 0.]];
+    let rooms = [DROP, relay, ROLL, RECORDER, RELEASE, METAL, [-36., -20.], [12., 0.], [36., 0.]];
     out.whole(rooms.len() as i32);
     for (i, at) in rooms.into_iter().enumerate() {
         point(&mut out, at);
@@ -73,8 +77,12 @@ fn orders(site: i32, level: i32) -> Vec<u8> {
 }
 
 fn expedition(seats: usize, site: i32, level: i32) -> Party {
+    deploy(seats, &orders(site, level))
+}
+
+fn deploy(seats: usize, bytes: &[u8]) -> Party {
     let mut land = field();
-    let op = Operation::read(&orders(site, level), &mut land).expect("doors can be opened in order");
+    let op = Operation::read(bytes, &mut land).expect("doors can be opened in order");
     let player = Commander { profile: file("Kestrel", Some(Gun::Crimson)), options: PLAIN, kit: None };
     let packs = vec![r#"{"width":6,"height":5,"items":[]}"#; seats].join(",");
     let gun = concat!(
@@ -273,6 +281,30 @@ fn the_optional_branch_is_optional_and_missing_the_transmat_keeps_the_primary() 
 }
 
 #[test]
+fn a_downed_commander_on_the_pad_needs_someone_standing_in_the_ring_to_bring_them_home() {
+    for escort in [true, false] {
+        let mut party = expedition(4, 0, 1);
+        hold(&mut party, 0, RELAY, 14.);
+        hold(&mut party, 1, ROLL, 3.);
+        hold(&mut party, 2, DROP, 1.2);
+        party.put(2, [DROP[0] + if escort { 8. } else { 8.1 }, DROP[1]]);
+        party.put(3, [-36., 20.]);
+        party.fell(3);
+        party.put(3, DROP);
+        party.ticks(20., &[]);
+        assert_eq!(party.run.ended(), Some(escort));
+        let result = results(&party);
+        assert_eq!(result.get("primary"), Some(&Value::Bool(true)));
+        assert_eq!(result.get("won"), Some(&Value::Bool(escort)));
+        let Some(Value::Array(team)) = result.get("team") else { panic!("team") };
+        let expected = if escort { ["left", "left", "standing", "carried"] } else { ["left"; 4] };
+        for (seat, want) in expected.into_iter().enumerate() {
+            assert_eq!(team[seat].get("status").and_then(Value::text), Some(want));
+        }
+    }
+}
+
+#[test]
 fn the_recorder_calls_a_guard_after_the_warning_and_four_seats_see_the_same_breach() {
     let mut party = expedition(4, 2, 2);
     hold(&mut party, 2, RELAY, 14.);
@@ -337,12 +369,135 @@ fn a_second_commander_four_metres_from_the_breach_stops_the_whole_wave() {
     let x = number(warning, "x");
     let z = number(warning, "z");
     party.put(2, [x + 4., z]);
+    for seat in 0..4 {
+        let state = read(&mut party, seat);
+        let who = state.get("warning").unwrap().get("guard").and_then(Value::text);
+        assert_eq!(who, Some(if seat == 2 { "self" } else { "mate" }));
+    }
     let idle = Input::default();
     for _ in 0..ticks(3.2) {
         party.run.tick_company([Some(&idle); 4]);
     }
     assert_eq!(read(&mut party, 0).get("warning"), Some(&Value::Null));
     assert!(party.run.host.is_empty());
+}
+
+#[test]
+fn a_shut_bulkhead_stops_fire_and_prevents_a_guard_on_the_wrong_side() {
+    let relay = [-14., -20.];
+    let mut party = deploy(4, &survey(0, 2, 31, relay));
+    hold(&mut party, 0, relay, 1.5);
+    let state = read(&mut party, 0);
+    let breach = state.get("warning").unwrap();
+    let [x, z] = [number(breach, "x"), number(breach, "z")];
+    assert_eq!([x, z], [-1., -20.]);
+    let far = 3.3;
+    party.put(1, [far, z]);
+    assert!(party.run.wall_hit([x, 1.5, z], [1., 0., 0.], far - x).is_some());
+    assert!(party.run.wall_hit([far, 1.5, z], [-1., 0., 0.], far - x).is_some());
+    for seat in 0..4 {
+        assert_eq!(read(&mut party, seat).get("warning").unwrap().get("guard"), Some(&Value::Null));
+    }
+    assert!(party.until(3., &[], |crew| !crew.run.host.is_empty()));
+    assert!(party.run.host.iter().all(|foe| foe.x < 0.));
+}
+
+#[test]
+fn a_casualty_on_the_opening_gets_a_safe_distance_and_the_next_flank_gets_a_full_warning() {
+    let mut party = expedition(4, 0, 2);
+    party.fell(1);
+    hold(&mut party, 0, RELAY, 1.5);
+    let state = read(&mut party, 0);
+    let first = state.get("warning").unwrap();
+    let [x, z] = [number(first, "x"), number(first, "z")];
+    party.put(1, [x, z]);
+    assert_eq!(read(&mut party, 1).get("warning").unwrap().get("guard"), Some(&Value::Null));
+    assert!(party.until(3., &[], |crew| {
+        let state = read(crew, 0);
+        let next = state.get("warning").unwrap();
+        next != &Value::Null && number(next, "clock") > 2.96
+    }));
+    assert!(party.run.host.is_empty());
+    let state = read(&mut party, 0);
+    let next = state.get("warning").unwrap();
+    assert!(hypot(&[number(next, "x") - x, number(next, "z") - z]) > 4.5);
+    assert!(party.until(3.1, &[], |crew| !crew.run.host.is_empty()));
+    assert!(party.run.host.iter().all(|foe| hypot(&[foe.x - x, foe.z - z]) > 4.5));
+}
+
+#[test]
+fn a_commander_cannot_use_the_relay_through_a_shut_door() {
+    let relay = [-1.2, -20.];
+    let mut party = deploy(4, &survey(0, 2, 31, relay));
+    hold(&mut party, 2, [1.2, -20.], 1.5);
+    assert_eq!(read(&mut party, 0).get("charge"), Some(&Value::Null));
+    hold(&mut party, 2, relay, 1.5);
+    assert!(number(&read(&mut party, 0), "charge") > 11.);
+}
+
+#[test]
+fn neighbouring_surveys_vary_the_first_flank_of_an_open_room() {
+    let mut sides = [false; 4];
+    for seed in 1..=12 {
+        let mut party = deploy(4, &survey(0, 2, seed, RELAY));
+        hold(&mut party, 0, RELAY, 1.5);
+        let state = read(&mut party, 0);
+        let w = state.get("warning").unwrap();
+        let dx = number(w, "x") - RELAY[0];
+        let dz = number(w, "z") - RELAY[1];
+        let side = if dx.abs() > dz.abs() { usize::from(dx > 0.) } else { 2 + usize::from(dz > 0.) };
+        sides[side] = true;
+    }
+    assert_eq!(sides, [true; 4]);
+}
+
+#[test]
+fn each_difficulty_keeps_the_warning_time_and_uses_its_own_relay_pack() {
+    for (level, expected) in [4, 7, 9, 11, 12].into_iter().enumerate() {
+        let mut party = expedition(4, 1, level as i32);
+        hold(&mut party, 0, RELAY, 1.5);
+        let room = read(&mut party, 0);
+        let remaining = number(room.get("warning").unwrap(), "clock");
+        assert!((2.85..2.95).contains(&remaining));
+        assert!(party.until(3., &[], |crew| !crew.run.host.is_empty()));
+        assert_eq!(party.run.host.len(), expected, "level {level}");
+        assert!(party.run.host.iter().all(|foe| foe.kind == Kind::Skitter));
+    }
+}
+
+#[test]
+fn an_enemy_at_the_drop_does_not_silence_a_split_squad_at_the_roll() {
+    let mut party = expedition(4, 1, 2);
+    hold(&mut party, 0, RELAY, 17.);
+    party.put(1, ROLL);
+    let at = party.run.spawn(Kind::Husk, DROP[0] + 6., DROP[1], 0.);
+    party.run.host[at].id = 9000;
+    let local = party.run.spawn(Kind::Husk, ROLL[0] + 6., ROLL[1], 0.);
+    party.run.host[local].id = 9001;
+    party.tick(&[]);
+    assert_eq!(read(&mut party, 1).get("warning"), Some(&Value::Null));
+    // The local threat moves behind the second seal, still within sixteen metres.
+    party.run.host[local].x = 26.;
+    party.tick(&[]);
+    let state = read(&mut party, 1);
+    let breach = state.get("warning").unwrap();
+    assert!(number(breach, "clock") > 2.96);
+    assert!(hypot(&[number(breach, "x") - ROLL[0], number(breach, "z") - ROLL[1]]) <= 13.01);
+}
+
+#[test]
+fn a_full_host_delays_the_relay_warning_until_the_pack_has_space() {
+    let mut party = expedition(4, 0, 0);
+    hold(&mut party, 0, RELAY, 1.3);
+    for n in 0..18 {
+        let at = party.run.spawn(Kind::Husk, -40. + f64::from(n), 36., 0.);
+        party.run.host[at].id = 9000 + n;
+    }
+    party.ticks(0.2, &[(0, USE)]);
+    assert_eq!(read(&mut party, 0).get("warning"), Some(&Value::Null));
+    party.run.host.clear();
+    party.tick(&[]);
+    assert!(number(read(&mut party, 0).get("warning").unwrap(), "clock") > 2.96);
 }
 
 #[test]
@@ -403,7 +558,7 @@ fn a_recorder_read_during_an_extraction_warning_waits_its_turn_and_gets_a_full_w
     }
     assert!(party.run.host.is_empty());
     let next = position(&mut party, 1);
-    assert!(next[0] > 24., "the deferred threat should be inside the recorder room");
+    assert!(next[0] > 24., "the deferred threat should be inside the recorder room, got {next:?}");
     let state = read(&mut party, 3);
     assert!(number(state.get("warning").expect("recorder warning"), "clock") > 2.7);
     for _ in 0..ticks(3.) {
