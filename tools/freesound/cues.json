@@ -2963,6 +2963,73 @@
       "cut": [1.1, 6.4],
       "mono": true,
       "fade": 1.5
+    },
+    {
+      "id": "search.gat.off.1",
+      "use": "The Gatling's drum comes off",
+      "query": "magazine remove metal",
+      "seconds": [0.1, 3]
+    },
+    {
+      "id": "search.gat.off.2",
+      "use": "The Gatling's drum comes off",
+      "query": "heavy latch release",
+      "seconds": [0.1, 3]
+    },
+    {
+      "id": "search.gat.off.3",
+      "use": "The Gatling's drum comes off",
+      "query": "machine gun magazine out",
+      "seconds": [0.1, 4]
+    },
+    { "id": "search.gat.off.4", "use": "The Gatling's drum comes off", "query": "ammo can open", "seconds": [0.1, 4] },
+    {
+      "id": "search.gat.home.1",
+      "use": "Its new drum is shoved home",
+      "query": "machine gun reload",
+      "seconds": [0.3, 5]
+    },
+    {
+      "id": "search.gat.home.2",
+      "use": "Its new drum is shoved home",
+      "query": "heavy metal clunk",
+      "seconds": [0.1, 2]
+    },
+    {
+      "id": "search.gat.home.3",
+      "use": "Its new drum is shoved home",
+      "query": "magazine insert heavy",
+      "seconds": [0.1, 3]
+    },
+    {
+      "id": "search.gat.home.4",
+      "use": "Its new drum is shoved home",
+      "query": "metal slam lock",
+      "seconds": [0.1, 3]
+    },
+    {
+      "id": "search.gat.spin.1",
+      "use": "Its barrels spin up and run down",
+      "query": "minigun spin",
+      "seconds": [0.3, 8]
+    },
+    {
+      "id": "search.gat.spin.2",
+      "use": "Its barrels spin up and run down",
+      "query": "gatling gun barrel spin",
+      "seconds": [0.3, 8]
+    },
+    {
+      "id": "search.gat.spin.3",
+      "use": "Its barrels spin up and run down",
+      "query": "electric motor short spin",
+      "seconds": [0.3, 5]
+    },
+    {
+      "id": "search.gat.spin.4",
+      "use": "Its barrels spin up and run down",
+      "query": "ratchet spin wheel",
+      "seconds": [0.3, 5]
     }
   ]
 }
