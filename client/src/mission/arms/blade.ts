@@ -152,9 +152,11 @@ function firstPerson() {
     }
   };
 }
-/** How far the view leans with the blade now, or nothing. */
+/** How far the view leans with the blade now, or nothing. The view asks from the first frame, before the blade has
+ *  loaded. */
 export function bladeLean(move: BladeState | undefined): Lean | undefined {
-  return move && atlas.sample(atlas.stepped(move), false, 0).lean;
+  const loaded = atlas as typeof atlas | undefined;
+  return move && loaded?.sample(loaded.stepped(move), false, 0).lean;
 }
 
 let first: ReturnType<typeof firstPerson> | undefined;

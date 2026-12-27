@@ -365,7 +365,6 @@ test('the view is thrown after the blade, clockwise, right, down and nearer, unl
   size.writeUInt32LE(head.length);
   const file = new Uint8Array(deflateSync(Buffer.concat([size, head, Buffer.alloc(2 + 4 * 128 * 56)])));
   context.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(file)));
-  await loadBlade();
   const swing = { action: 'heavy', p: 0.5, drawn: true, linkIn: false, linkOut: false, connected: true, ready: false };
   const model = run({ gun: 'Dorset', fx: [], ammo: { Dorset: 30 } });
   const seen = (steady: boolean, shake: number, blade?: object) => {
@@ -373,8 +372,10 @@ test('the view is thrown after the blade, clockwise, right, down and nearer, unl
     setFrame({ run: Object.assign(model, { blade }), prefs, screen: REF_SCREEN } as unknown as Frame);
     return camera();
   };
-  const level = seen(false, 1),
-    view = seen(false, 1, swing);
+  const level = seen(false, 1);
+  assert.deepEqual(seen(false, 1, swing), level, 'the blade has not loaded yet');
+  await loadBlade();
+  const view = seen(false, 1, swing);
   assert.deepEqual(seen(true, 1, swing), seen(true, 1));
   assert.deepEqual(seen(false, 0, swing), seen(false, 0));
   // What was straight ahead goes left of the middle and above it, and what stands upright leans to the right.
