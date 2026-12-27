@@ -124,8 +124,6 @@ export function firing(s: WeaponState, v: Firearm) {
     /** How far the muzzle stands from where it rests. */
     thrown: moving && !steady ? kick : shift,
     frame: side,
-    /** Glass fitted to a sidearm, whose own drawing has none. */
-    overlay: arm?.tuning && arm.variant >= 8 ? arm.sight : 0,
     finish: arm?.skin,
     reloadCel: loading ? frame(load, load.total * (reloadTime(age, reload) / reload)) : -1,
     rounds,

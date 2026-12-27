@@ -46,7 +46,27 @@ const { chromium } = require('playwright');
       L.push(who + ' ' + t.join(' ') + (ok ? '' : '   <-- WRONG'));
     };
     if (pistol) {
-      say((await p.locator('#fine').isHidden()) && (await p.locator('#fit-grip').isHidden()), 'fixed brace');
+      // A handgun has both hands on it, each with sliders of its own. Every one shows in a view and comes back.
+      const moved = await p.evaluate(() => {
+        const { $, whole } = WORKBENCH,
+          snap = () => ['ready', 'aim'].map((view) => whole(view).image.data.join()).join();
+        return [0, 1].flatMap((side) => {
+          $('side').children[side].click();
+          const home = snap();
+          return [...$('bars').querySelectorAll('input')].map((bar) => {
+            const was = bar.value,
+              set = (value) => {
+                bar.value = value;
+                bar.dispatchEvent(new Event('input'));
+                return snap();
+              };
+            const shows = [bar.min, bar.max].some((end) => set(end) !== home);
+            return [['right', 'left'][side] + ' ' + bar.id, shows, set(was) === home];
+          });
+        });
+      });
+      say(moved.length > 15, moved.length, 'sliders');
+      for (const [bar, shows, back] of moved) say(shows && back, bar, 'shows', shows, 'comes back', back);
       await p.close();
       return;
     }

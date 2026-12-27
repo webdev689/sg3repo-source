@@ -38,12 +38,10 @@ export function mountedPicture(book: Catalog, name: string, arm: ArmoryChoice) {
   if (base) {
     if (feed) missing.push(feed);
   } else {
-    const withFeed = source('00' + mag);
-    base = withFeed || source('000');
+    const withFeed = source(sight + '0' + mag);
+    base = withFeed || source(sight + '00');
     if (under) missing.push(under);
     if (feed && !withFeed) missing.push(feed);
-    // Pistols are drawn without glass, and it is laid on.
-    if (sight) missing.push(sight === 1 ? 'dot' : sight === 2 ? 'optic' : 'scope');
   }
   return layered(base ? sprite(base) : picture(book, name, artSight(arm)), name, arm, missing, source);
 }

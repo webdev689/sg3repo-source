@@ -65,8 +65,9 @@ async function draw([id, sight, strip]) {
     }
     return [seen.get(key), l - x0, t];
   };
-  // Seven pictures that differ only by the arm: what all of them share, and what each has of its own.
-  const split = (all) => {
+  // Seven pictures that differ only by the arm: what all of them share, what each has of its own, and what of the
+  // shared one `lens` marks: a glass sight, which a skin leaves in the finish it came with.
+  const split = (all, lens) => {
     const n = all[0].data.length / 4,
       words = all.map((p) => new Uint32Array(p.data.buffer, p.data.byteOffset, n)),
       common = new ImageData(all[0].width, all[0].height),
@@ -78,7 +79,10 @@ async function draw([id, sight, strip]) {
       if (words.every((w) => w[i] === v)) base[i] = v;
       else words.forEach((w, k) => (into[k][i] = w[i]));
     }
-    return [tile(common), own.map((p) => tile(p))];
+    const optic = new ImageData(common.width, common.height),
+      kept = new Uint32Array(optic.data.buffer);
+    new Uint32Array(lens.data.buffer).forEach((mark, i) => mark && (kept[i] = base[i]));
+    return [tile(common), own.map((p) => tile(p)), tile(optic)];
   };
   const canvas = document.createElement('canvas');
   canvas.width = TW;
@@ -154,6 +158,14 @@ async function draw([id, sight, strip]) {
     for (let i = 0; i < data.length / 4; i++) if (data[4 * i + 3]) out.set(i, [data[4 * i], dark.get(data[4 * i])]);
     return out;
   };
+  // The pixels of a sight that keeps its own finish, painted, and all else clear.
+  const lensOf = ({ body, image }) => {
+    const map = new ImageData(image.width, image.height),
+      paint = new Uint32Array(map.data.buffer);
+    paint.forEach((_, i) => body.z[i] && body.own[i] && (paint[i] = 0xffffffff));
+    return cv(map);
+  };
+  const lenses = { poses: new Map() };
   const pictures = {
     held: [],
     aimed: [],
@@ -175,6 +187,19 @@ async function draw([id, sight, strip]) {
         gun = cv(l.image),
         lit = cv(W.glow(l, 'fire'));
       pictures[rest].push(composed((c) => c.drawImage(gun, 0, 0)));
+      if (!tone) {
+        const lens = lensOf(l),
+          still = composed((c) => c.drawImage(lens, 0, 0));
+        lenses[rest] = still;
+        lenses[clip] = starts.map(() => still);
+        if (wrist) {
+          const turned = carmineProfile(stand(GUNS[id].ready), GUNS[id].tips.Basic, (n) => [
+            lensOf(W.moved(at, ['jump' + n, 'in', 'own'])),
+            none,
+          ]);
+          lenses[clip] = starts.map((_, i) => composed((c) => turned.draw(c, turned, i, lens, none, 0, !!aim)));
+        }
+      }
       if (strip) {
         const map = gauge(l),
           cels = [level(composed((c) => c.drawImage(map, 0, 0)))];
@@ -206,6 +231,11 @@ async function draw([id, sight, strip]) {
       W.fit.frame = f;
       const l = W.moved(f ? await W.opened() : at, c);
       pictures.poses.get(k).push(composed((x) => x.drawImage(cv(l.image), 0, 0)));
+      if (!tone)
+        lenses.poses.set(
+          k,
+          composed((x) => x.drawImage(lensOf(l), 0, 0)),
+        );
     }
     W.fit.frame = 0;
     await new Promise((r) => setTimeout(r));
@@ -230,26 +260,29 @@ async function draw([id, sight, strip]) {
       }),
     ),
   );
-  const [held, heldArms] = split(pictures.held),
-    [aimed, aimedArms] = split(pictures.aimed);
+  const [held, heldArms, heldOptic] = split(pictures.held, lenses.held),
+    [aimed, aimedArms, aimedOptic] = split(pictures.aimed, lenses.aimed);
   const clip = (name) => {
     const cells = [],
+      optic = [],
       arms = Array.from({ length: 7 }, () => []);
-    pictures[name].forEach((p) => {
+    pictures[name].forEach((p, i) => {
       if (!p.length) {
         cells.push(null);
+        optic.push(null);
         arms.forEach((a) => a.push(null));
         return;
       }
-      const [c, own] = split(p);
+      const [c, own, lens] = split(p, lenses[name][i]);
       cells.push(c);
+      optic.push(lens);
       own.forEach((t, k) => arms[k].push(t));
     });
-    return { cells, arms };
+    return { cells, arms, optic };
   };
   const fire = clip('fire'),
     aim = clip('aim');
-  const drawn = new Map([...pictures.poses].map(([k, p]) => [k, split(p)]));
+  const drawn = new Map([...pictures.poses].map(([k, p]) => [k, split(p, lenses.poses.get(k))]));
   const order = [...drawn.keys()];
   const scope = W.scope();
   return {
@@ -273,6 +306,13 @@ async function draw([id, sight, strip]) {
       aim: aim.arms[t],
       poses: order.map((k) => drawn.get(k)[1][t]),
     })),
+    optic: heldOptic && {
+      held: heldOptic,
+      aimed: aimedOptic,
+      fire: fire.optic,
+      aim: aim.optic,
+      poses: order.map((k) => drawn.get(k)[2]),
+    },
     fluid: strip && fluids.map((side) => side.map((map) => [...map].flatMap(([at, [full, dark]]) => [at, full, dark]))),
     port: W.muzzle(),
     sill: W.sill(),

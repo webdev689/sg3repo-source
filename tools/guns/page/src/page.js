@@ -356,7 +356,7 @@
     }
     $('side').hidden = !sidearm();
     press('side', side === 'trigger' ? 0 : 1);
-    $('ready').style.cursor = gun().pistol ? 'auto' : 'grab';
+    $('ready').style.cursor = 'grab';
     const beam = foundry() === 'Saturnian';
     $('reload').textContent = beam ? 'Recharge' : thermal() ? 'Vent core' : 'Reload';
     $('fire').textContent = frame() <= 3 ? 'Fire burst' : 'Fire';

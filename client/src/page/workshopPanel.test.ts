@@ -135,7 +135,7 @@ test('the fifth overcharge attempt is guaranteed and +10 has no further purchase
 test('the keyboard can reach every vessel and pack cell without wrapping at the edges', () => {
   for (const [hold, width, size] of [
     ['vessel', 8, 64],
-    ['crew', 6, 12],
+    ['crew', 6, 42],
   ] as const) {
     for (let cell = 0; cell < size; cell++) {
       const a = { hold, cell };

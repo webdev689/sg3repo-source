@@ -31,6 +31,8 @@ export interface Firearm extends Layer, Clip {
   reload: Pair<Clip & { cells: readonly number[] }>;
   /** The arm in seven skins, the last of them metal, over the gun. */
   hands: readonly Layer[];
+  /** The pixels of a glass sight, which keeps the finish it came with under any skin. */
+  optic?: Layer;
   /** A Jovian gun's charge strip, `[texel, level, colour]` in turn: a level under a texel's own puts it out. The
    *  resting picture first, then a turned gun's exposures. */
   fluid?: Pair<readonly (readonly number[])[]>;

@@ -12,12 +12,11 @@ else:
     import blade_art
     import render_env
 
-PACKS = ("armory", "coded-guns", "gun-fittings")
+PACKS = ("armory", "coded-guns")
 PINS = ("Pillow==13.0.0", "numpy==2.3.5")
 SOURCE = "armory/Stargrim-Armory-v13-Handguns-R5.html"
 HANDS = "long-gun-hands/hands.json"
-SOLDIERS = "coded-guns/actors.bin"
-FITTED = "gun-fittings"
+CODED = "coded-guns"
 DIGEST = "943129b7a3b323c56a69db4277765234a575e5cb921bebf1d8ef54195ebf617f"
 
 
@@ -106,6 +105,6 @@ def files(html, coded, fits):
 
 
 def derive(stage):
-    html, coded, fits = (
-        (stage / name).read_bytes() for name in (SOURCE, f"{FITTED}/firearms.json", f"{FITTED}/fits.json"))
-    return {**files(html, coded, fits), "actors.bin": (stage / SOLDIERS).read_bytes()}
+    html = (stage / SOURCE).read_bytes()
+    coded, fits, soldiers = ((stage / CODED / part).read_bytes() for part in ("firearms.json", "fits.json", "actors.bin"))
+    return {**files(html, coded, fits), "actors.bin": soldiers}

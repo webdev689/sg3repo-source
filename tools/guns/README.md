@@ -124,7 +124,8 @@ absent from the first-person bake. To refresh these three profiles and their par
 - `out/inventory/<gun>/<sight>-<barrel>-<grip>-<mag>-<width>.png` holds the transparent factory images.
 - `out/attachments/manifest.json` maps each gun and slot to the shared fitting IDs and both PNG paths. An empty
   position means the bare mount. Longwatch’s first position is the fitted scope. The Marshal and Equinox cylinders and
-  Undertow’s reservoirs follow the frame. Crimson uses fixed thermal cores. Handguns keep their integral sights.
+  Undertow’s reservoirs follow the frame. Crimson uses fixed thermal cores. A handgun
+  takes the red dot and the 2× optic, and no grip.
 - `kit/crimson-sights.js` defines Claret's glass for the foundry. Dorset shares the original `kit/parts` sights.
 - The Jovian V and front fibre are in `kit/parts/jovian/iron.glsl` with a shared eye in `kit/jovian-iron.js`.
   Run `node build.cjs horizon firmament warden oracle` after changes to these parts.
@@ -178,20 +179,24 @@ wider client lookup than the current bank supports. The scripts write local file
 
 ## Into the mission
 
-The mission plays the guns from one table, `firearms.json`, and the soldiers' bank, `actors.bin`. A deploy has no
-browser, so both are made here, hosted together and pinned as the `coded-guns` pack in `tools/stargrim/packs.tsv`.
+The mission plays the guns from one table, `firearms.json`, and the soldiers' bank, `actors.bin`. The workshop and the
+inventory show each gun with its parts from `fits.json`. A deploy has no browser, so all three are made here, hosted
+together and pinned as the `coded-guns` pack in `tools/stargrim/packs.tsv`.
 
 ```sh
 node build.cjs
 node mission.cjs m16 barrage longwatch breacher marshal
 mkdir -p out/coded-guns
 python3 -B mission.py out/mission out/inventory out/coded-guns/firearms.json
+node attachments/build.cjs
+node outfitting.cjs out out/coded-guns/fits.json
 node field/build.cjs
 python3 -B field/actors.py "$ARMORY" --output out/coded-guns/actors.bin
 ```
 
 - `mission.cjs` takes the names of the guns to draw. All twenty are needed before `mission.py` packs them. Run it for
   three groups of guns at once: together they take some four minutes on four cores.
+- A glass sight is a layer of its own, `optic`, as it keeps the finish it came with under any skin.
 - `mission.py` needs Pillow and numpy. The bank takes about 40 minutes.
 - Then set the pack's bytes and hash in `packs.tsv`, and those of the files `derive_armory.py` makes of it in
   `client/src/platform/art.ts` (`bible/05-Procedures/Checking the Stargrim Builds.md`).

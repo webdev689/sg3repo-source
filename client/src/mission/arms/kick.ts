@@ -148,7 +148,7 @@ export function recoilLens(pitch: number, fov: number, offset: { x: number; y: n
 }
 
 /** The row of the cel the four aimed pistols' sights stand on, lower than a long gun's. */
-export const PISTOL_MARK = 62;
+const PISTOL_MARK = 62;
 
 /** The overlay is rasterised at two physical pixels per logical pixel. Fit iron
  * sights to the centre of every aspect ratio with whole raster texels. Never

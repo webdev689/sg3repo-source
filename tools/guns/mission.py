@@ -67,6 +67,7 @@ def gun(views, icons):
                        for clip in view["reloads"]],
             "hands": [layer(arm, arm["poses"]) for arm in view["arms"]],
             **{key: view[key] for key in ("glass", "fluid") if view.get(key)},
+            **({"optic": layer(view["optic"], view["optic"]["poses"])} if view["optic"] else {}),
         }
 
     return {"sheet": encoded(page), "at": list(at[tile] for tile in tiles), "views": [fitted(view) for view in views]}

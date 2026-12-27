@@ -44,7 +44,9 @@ jobs:
           wait $a && wait $b && wait $c
           mkdir -p out/coded-guns
           python3 -B mission.py out/mission out/inventory out/coded-guns/firearms.json
-          sha256sum out/coded-guns/firearms.json
+          node attachments/build.cjs
+          node outfitting.cjs out out/coded-guns/fits.json
+          sha256sum out/coded-guns/*.json
       - name: The soldiers who carry them
         working-directory: tools/guns
         run: |
@@ -53,13 +55,13 @@ jobs:
           python3 -B field/actors.py "$RUNNER_TEMP/packs/Stargrim-Armory-v13-Handguns-R5.html" --jobs 4 \
             --output out/coded-guns/actors.bin
           sha256sum out/coded-guns/actors.bin
-      - name: One file of both
+      - name: One file of them all
         working-directory: tools/guns/out/coded-guns
         run: |
           python3 - <<'PY'
           import zipfile
           with zipfile.ZipFile("Stargrim-Coded-Guns-R1.zip", "w", zipfile.ZIP_DEFLATED, compresslevel=9) as pack:
-              for name in ("firearms.json", "actors.bin"):
+              for name in ("firearms.json", "fits.json", "actors.bin"):
                   entry = zipfile.ZipInfo(name, (2026, 12, 26, 0, 0, 0))
                   entry.compress_type = zipfile.ZIP_DEFLATED
                   entry.external_attr = 0o644 << 16
@@ -87,11 +89,9 @@ jobs:
         with:
           name: coded-guns
           path: ${{ runner.temp }}/pack
-      - name: Only the file packs.tsv pins, onto the release
+      - name: Onto the release, which refuses a second file of the name
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           pack=Stargrim-Coded-Guns-R1.zip
-          sum=$(awk -F '\t' -v name="$pack" '$3 == name { print $5 }' tools/stargrim/packs.tsv)
-          echo "$sum  $RUNNER_TEMP/pack/$pack" | sha256sum --check
           gh release upload sg3-handoff-1 "$RUNNER_TEMP/pack/$pack" --repo "$GITHUB_REPOSITORY"

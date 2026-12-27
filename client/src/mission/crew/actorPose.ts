@@ -15,8 +15,8 @@ export function actorKey(gun: string | null, armory?: Run['armory']) {
   const weapon = selected?.weapon ?? guns[gun]?.name;
   if (!weapon) return;
   const quickdraw = selected?.tuning ? selected.variant === 9 : selected?.mag === 9;
-  const drawn = artSight(selected);
-  // A soldier's Rouge has no drawing with the dot, too small to tell from its irons.
+  // A soldier's handgun has no drawing with glass, nor their Rouge with the dot: too small to tell from the irons.
+  const drawn = (selected?.variant ?? 0) >= 8 ? 0 : artSight(selected);
   const option = weapon === 'Marshal' && quickdraw ? 1 : weapon === 'Rouge' && drawn === 3 ? 0 : drawn;
   return weapon + '/' + option;
 }

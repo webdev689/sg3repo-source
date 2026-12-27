@@ -3,16 +3,16 @@
 import type { ArmoryChoice, Foundry } from '../../../shared/armory.ts';
 import type { Part } from '../../../shared/crew/cargo.ts';
 
-type Sockets = [number, number, number, number, number?, number?]; // feed, underbarrel, missing glass
+type Sockets = [number, number, number, number]; // feed, underbarrel
 const sockets: Record<string, Sockets> = {
   Claret: [43, 45, 85, 34],
   Sanguine: [51, 46, 87, 33],
   Rouge: [43, 40, 72, 30],
   Insurgent: [52, 36, 98, 33],
-  Carmine: [62, 46, 87, 36, 65, 14],
-  Undertow: [50, 51, 90, 23, 47, 8],
-  Equinox: [43, 26, 88, 25, 45, 9],
-  Marshal: [51, 27, 86, 24, 54, 10],
+  Carmine: [62, 46, 87, 36],
+  Undertow: [50, 51, 90, 23],
+  Equinox: [43, 26, 88, 25],
+  Marshal: [51, 27, 86, 24],
 };
 const ink: Record<Foundry, string> = { Crimson: '#ff5545', Jovian: '#657bff', Saturnian: '#4ee3ac', Dorset: '#b493cf' };
 const edge = '#0a1019',
@@ -57,18 +57,15 @@ export function bankIcon(extended: boolean) {
 }
 
 function mount(x: number, y: number, part: Part, png: string, color: string) {
-  const glass = part === 'dot' || part === 'optic',
-    grip = part === 'grip',
-    laser = part === 'laser';
-  const height = glass ? Math.min(y + 1, part === 'dot' ? 9 : 10) : grip ? 15 : 6;
-  const top = glass ? y - height + 1 : y - 1;
+  const grip = part === 'grip';
+  const height = grip ? 15 : 6;
   const seat = box(x - 5, y - 1, 10, 2, edge) + box(x - 4, y, 8, 1, alloy);
   // Each kit part was baked in isolation, centered on the same canvas as its parent.
   if (png) {
-    const width = laser ? 19 : Math.round((height * 128) / 56);
+    const width = grip ? Math.round((height * 128) / 56) : 19;
     return (
       seat +
-      `<image x="${x - Math.floor(width / 2)}" y="${top}" width="${width}" height="${height}" preserveAspectRatio="none" image-rendering="pixelated" href="data:image/png;base64,${png}"/>`
+      `<image x="${x - Math.floor(width / 2)}" y="${y - 1}" width="${width}" height="${height}" preserveAspectRatio="none" image-rendering="pixelated" href="data:image/png;base64,${png}"/>`
     );
   }
   if (grip) {
@@ -76,31 +73,14 @@ function mount(x: number, y: number, part: Part, png: string, color: string) {
     for (let i = 3; i < 12; i += 2) art += box(x - 2, y + i, 4, 1, shade);
     return seat + art + box(x - 2, y + 12, 4, 1, color);
   }
-  if (laser)
-    return (
-      seat +
-      box(x - 9, y, 18, 6, edge) +
-      box(x - 8, y + 1, 14, 4, shade) +
-      box(x - 7, y + 1, 11, 1, rim) +
-      box(x - 5, y + 3, 5, 1, color) +
-      box(x + 6, y + 2, 3, 2, '#fc4440') +
-      box(x + 7, y + 2, 1, 1, light)
-    );
-  const wide = part === 'optic';
   return (
     seat +
-    box(x - 4, y - 3, 8, 3, shade) +
-    (wide
-      ? box(x - 10, top + 1, 20, 7, edge) +
-        box(x - 9, top + 2, 18, 4, alloy) +
-        box(x - 8, top + 2, 16, 1, rim) +
-        box(x - 8, top + 4, 3, 2, color) +
-        box(x + 6, top + 2, 2, 5, color)
-      : box(x - 5, top + 3, 11, 4, edge) +
-        box(x - 2, top, 5, 6, edge) +
-        box(x - 1, top + 1, 3, 4, alloy) +
-        box(x - 1, top + 1, 1, 4, light) +
-        box(x + 1, top + 1, 1, 4, color))
+    box(x - 9, y, 18, 6, edge) +
+    box(x - 8, y + 1, 14, 4, shade) +
+    box(x - 7, y + 1, 11, 1, rim) +
+    box(x - 5, y + 3, 5, 1, color) +
+    box(x + 6, y + 2, 3, 2, '#fc4440') +
+    box(x + 7, y + 2, 1, 1, light)
   );
 }
 
@@ -114,7 +94,7 @@ export function layered(
   const pins = sockets[name];
   if (!pins || base === 'none' || !missing.length) return base;
   const { foundry, sight, under } = arm;
-  const [cell, bottom, rail, front, eye, top] = pins;
+  const [cell, bottom, rail, front] = pins;
   // The model exporter refits the frame around the glass and grip. Follow the base of
   // the canister when the projection moves, especially Claret's round power cell.
   let x = cell,
@@ -132,8 +112,7 @@ export function layered(
   let art = '';
   for (const part of missing) {
     if (part === 'extended' || part === 'light') art += feed(x, y, part === 'extended', foundry);
-    else if (part === 'grip' || part === 'laser') art += mount(rail, front, part, partImage(part), ink[foundry]);
-    else if (eye !== undefined && top !== undefined) art += mount(eye, top, part, partImage(part), ink[foundry]);
+    else art += mount(rail, front, part, partImage(part), ink[foundry]);
   }
   if (!art) return base;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="56" shape-rendering="crispEdges">${art}</svg>`;

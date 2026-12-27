@@ -61,7 +61,8 @@ const take = (state: Parameters<typeof actorPose>[1], steady = false) =>
 test('actors match the active foundry, optic and Marshal cylinder without taking over the Gatling', () => {
   assert.equal(actorKey('Dorset', arm), 'Marshal/0');
   assert.equal(actorKey('Dorset', { ...arm, mag: 9 }), 'Marshal/1');
-  assert.equal(actorKey('Dorset', { ...arm, weapon: 'Oracle', sight: 3 }), 'Oracle/3');
+  assert.equal(actorKey('Dorset', { ...arm, weapon: 'Oracle', variant: 5, sight: 3 }), 'Oracle/3');
+  assert.equal(actorKey('Dorset', { ...arm, sight: 1 }), 'Marshal/0', 'no soldier is drawn with a handgun’s glass');
   assert.equal(actorKey('Crimson', arm), 'Claret/0');
   assert.equal(actorKey('Gatling', arm), undefined);
   assert.equal(actorKey(null, arm), undefined);

@@ -132,13 +132,7 @@ let mounts = 0;
 for (const [key, slots] of Object.entries(byGun)) {
   const pistol = ['marshal', 'carmine', 'undertow', 'equinox'].includes(key);
   const expected = {
-    sight: pistol
-      ? []
-      : key === 'longwatch'
-        ? [0, 1, 2]
-        : ['rouge', 'oracle', 'solstice'].includes(key)
-          ? [1, 2, 3]
-          : [1, 2],
+    sight: key === 'longwatch' ? [0, 1, 2] : ['rouge', 'oracle', 'solstice'].includes(key) ? [1, 2, 3] : [1, 2],
     barrel: [1, 2],
     grip: pistol ? [] : [1, 2],
     mag: ['marshal', 'undertow', 'equinox'].includes(key)

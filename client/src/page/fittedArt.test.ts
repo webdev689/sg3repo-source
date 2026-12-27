@@ -40,15 +40,15 @@ test('issued kit keeps the same sight, rail and feed between the rack and missio
   const choice = { ...fittedGun(gun), foundry: 'Dorset', variant: 8 } as const;
   assert.deepEqual([choice.sight, choice.under, choice.feed], [1, 'laser', 'extended']);
   const book = catalog({
-    'Marshal/000': 'empty',
-    'Marshal/001': 'full',
-    'Marshal/dot': 'glass',
+    'Marshal/001': 'open',
+    'Marshal/100': 'glass',
+    'Marshal/101': 'full',
     'Marshal/laser': 'laser',
   });
   const shown = mountedPicture(book, 'Marshal', choice);
   assert.ok(fittedArt(book, 'Dorset', 8, gun).includes(shown));
   assert.match(shown, /base64,full\)$/);
-  assert.match(decodeURIComponent(shown), /base64,laser.*base64,glass/);
+  assert.match(decodeURIComponent(shown), /base64,laser.*base64,full/);
 });
 test('a legacy stat upgrade alone never invents a mount and malformed sources cannot escape CSS', () => {
   const book = catalog({ 'Claret/112': 'bad);position:fixed', 'Claret/grip': '"><script>' }, 'sheet');

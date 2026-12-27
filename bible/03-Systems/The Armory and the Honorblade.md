@@ -163,10 +163,12 @@ v13 Handguns R5.
   separates the affected part on the existing death frames and lands it on the deck. Turning the camera
   leaves the direction of the strike intact. Flickers keep their shatter and the Bulwark keeps its armour.
 - **The art.** `tools/guns/mission.cjs` draws the twenty guns in a browser and `mission.py` packs them, with their
-  side views for the inventory, into `firearms.json`. `field/actors.py` puts the same guns in the hands of the
-  Armory's soldiers. Both files are the `coded-guns` pack ([[Checking the Stargrim Builds]]), made by hand and pinned,
-  because a deploy has no browser. `derive_armory.py` lays them out with the Armory's blade and sounds in
-  `derived/armory/`, which the art Worker serves. In first person only the held gun's sheet is decoded.
+  side views for the inventory, into `firearms.json`. `outfitting.cjs` gathers each gun with its parts for the
+  workshop, and `field/actors.py` puts the same guns in the hands of the Armory's soldiers. All three are the
+  `coded-guns` pack ([[Checking the Stargrim Builds]]), made in a browser and pinned, because a deploy has none.
+  `derive_armory.py` lays them out with the Armory's blade and sounds in `derived/armory/`, which the art Worker
+  serves. In first person only the held gun's sheet is decoded. A glass sight is a layer of its own there, as it keeps
+  the finish it came with under any skin ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]).
   The [[Ordnance|ordnance weapons]] still take their arms from the Armory's own long guns, so `long_guns` in
   `derive_armory.py`, the `bake_*.py` beside it and the `long-gun-hands` pack stay until those are drawn anew.
   The third-person actors are how a mission draws the rest of the squad (`squadWorld.ts`,

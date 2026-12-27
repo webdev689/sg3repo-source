@@ -17,12 +17,12 @@ export function sightLabels(weapon: string, variant: number) {
   return [front, 'Red dot', glass, ...(variant === 4 || variant === 5 ? ['2.25× sniper'] : [])];
 }
 
-/** The gun's own drawing for the sight fitted. Glass on a modular sidearm is a separate overlay.
+/** The gun's own drawing for the sight fitted.
  * Rouge's drawings are its irons, medium glass, long glass and dot, and Longwatch's first carries its scope. */
 export function artSight(arm?: ArmoryChoice): number {
   if (!arm) return 0;
   if (!arm.tuning || !arm.sight) return arm.sight;
-  if (arm.variant >= 8 || (arm.foundry === 'Dorset' && arm.sight === 3)) return 0;
+  if (arm.foundry === 'Dorset' && arm.sight === 3) return 0;
   return arm.foundry === 'Crimson' && (arm.variant === 4 || arm.variant === 5) ? arm.sight - 1 || 3 : arm.sight;
 }
 
