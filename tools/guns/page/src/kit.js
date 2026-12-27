@@ -60,4 +60,10 @@ function join(parts) {
     }
   return g;
 }
-if (typeof module !== 'undefined') module.exports = { KIT, open, join, bought };
+// The scope a gun was built with is glass as well. What it puts before the gun with a bare rail keeps its finish too;
+// before the eye, where it is a picture of its own, all of it does.
+function builtIn(g, bare) {
+  for (let i = 0; i < CELLS; i++) if (g.z[i] && !(bare?.z[i] && bare.z[i] < g.z[i] + 0.002)) g.own[i] = 1;
+  return g;
+}
+if (typeof module !== 'undefined') module.exports = { KIT, open, join, bought, builtIn };

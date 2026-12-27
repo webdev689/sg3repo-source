@@ -32,7 +32,8 @@ function armoryRig(state) {
         k = g.name + kind + id;
       if (!pictures.has(k)) {
         if (pictures.size >= 32) pictures.delete(pictures.keys().next().value);
-        pictures.set(k, open(g[kind][id], bought(id)));
+        const p = open(g[kind][id], bought(id));
+        pictures.set(k, g.scope && id === 'iron' ? builtIn(p, kind === 'parts' ? open(g.parts.rail) : null) : p);
       }
       return pictures.get(k);
     };

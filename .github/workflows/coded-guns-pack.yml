@@ -6,7 +6,7 @@ name: coded-guns-pack
 on:
   push:
     branches: [claude/determined-cori-hdcy95]
-    paths: [.github/workflows/coded-guns-pack.yml]
+    paths: [.github/workflows/coded-guns-pack.yml, 'tools/guns/**']
 
 permissions:
   contents: read
