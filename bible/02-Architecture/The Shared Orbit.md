@@ -34,7 +34,7 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
 - Social in the pause menu lists everyone around the planet, each under their vessel's name, to add as a friend or
   invite to a Company ([[Friends and Companies]]).
 - Alone around a planet, or with the accounts out of reach, no other player's vessel is seen, and nothing is said of
-  it. A First Fleet on station hangs there all the same ([[Faction Fleets]]).
+  it. A First Fleet on station hangs there all the same, once the accounts have told of the war ([[Faction Fleets]]).
 
 ## How it works
 

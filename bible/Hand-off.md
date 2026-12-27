@@ -65,6 +65,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The owner saw the opening's film not play on the live site, and why is not known ([[The Opening]]).
 - On a link under about 6 Mbit/s the opening leaves no room for the game's art: the wait after the title is long.
 - Another commander's Flamethrower jet bends as the player's own does in first person (`mission/ordnance/stream.ts`).
+- An Artillery Strike's scorch ahead of the eye goes on costing the graphics card for the rest of the mission, however
+  far off (`strikeGround.ts`).
 - A road's bridge stands over dry ground at Rusk's Last Bore and at Ember's Ash House, both `Lava branches`.
 - A creature can stand still beside a small turned block (`Near::ahead` in `crates/mission/src/land/near.rs`), and
   vehicles thrown at one place within a second, up to four, can rarely overlap.

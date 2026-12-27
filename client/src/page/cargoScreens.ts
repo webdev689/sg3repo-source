@@ -1,7 +1,7 @@
 import { isGoods, vessel } from '../../../shared/crew/cargo.ts';
 import { type GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { packSize, storageLimit } from '../../../shared/crew/storage.ts';
-import { cargoCommand } from '../../../shared/fieldCargo.ts';
+import { cargoCommand, samePack } from '../../../shared/fieldCargo.ts';
 import { cargoDesk } from './cargoDesk.ts';
 import { type CargoPanel, type Locker, cells, packCount } from './cargoPanel.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
@@ -86,8 +86,11 @@ export function bindCargo(menu: Menus, run: Paused) {
     },
   );
   const show = (next: CargoView) => {
+    // A Medpatch or Frag spent beside the pack changes the strip alone: a drag or a focused cell under it stays.
+    const counted = next !== view && samePack(next, view);
     view = next;
     recount(root, run, view);
+    if (counted) return;
     const data = fieldPanel(view, run, book);
     label.textContent = packCount(view.pack);
     mini.innerHTML = cells(data, data.lockers.at(-1)!, 0);

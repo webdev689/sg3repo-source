@@ -185,6 +185,9 @@ export interface GunCarried extends Gun {
 /** The pack of the soldier played, and what they search, which `label` names. */
 export interface CargoView extends FieldCargo {
   readonly label: string;
+  /** Every Frag to throw, and the Medpatches issued, by bin: a Company's mission changes them under an open menu. */
+  readonly frags: number;
+  readonly medkit: readonly number[];
 }
 
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */

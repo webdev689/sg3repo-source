@@ -5,6 +5,7 @@ code:
   - crates/mission/src/ordnance/motors.rs
   - crates/mission/src/squad/riders.rs
   - crates/mission/src/vehicle/arms.rs
+  - crates/mission/src/vehicle/arms/flight.rs
   - crates/mission/src/vehicle/boom.rs
   - crates/mission/src/vehicle/boost.rs
   - crates/mission/src/vehicle/condition.rs

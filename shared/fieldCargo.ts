@@ -12,6 +12,10 @@ export interface FieldCargo {
   readonly index?: number;
 }
 
+/** Whether `a` is the same soldier's pack as `b`, over the same storage, with no order between them. */
+export const samePack = (a: FieldCargo, b: FieldCargo | null | undefined): boolean =>
+  a.revision === b?.revision && a.opened === b.opened && a.pad === b.pad && a.index === b.index;
+
 export const CLOSE_CARGO = 1;
 
 /** A single unsigned word in the mission's input stream (spoils/cargo.rs).

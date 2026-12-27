@@ -1,5 +1,6 @@
 // A source opens once, on the first authoritative tick of an interaction.
 // Later corrections refresh only the cargo, keeping focus and the live pause menu.
+import { samePack } from '../../../shared/fieldCargo.ts';
 import type { CargoView } from '../platform/messages.ts';
 import { missionOf } from '../rules/missionOf.ts';
 import type { FieldRun } from './menuState.ts';
@@ -16,8 +17,13 @@ export function cargoView(run: FieldRun): CargoView | undefined {
   if (!state || !mission || run.dead || run.squad?.fall || mission.outcome || run.context !== 'deployment') return;
   const spot = state.index === undefined ? undefined : mission.finds[state.index];
   const label = spot?.container ?? 'Field loot';
-  return { ...state, label: spot?.storey === undefined ? label : label + ' · Floor ' + (spot.storey + 1) };
+  return {
+    ...state,
+    label: spot?.storey === undefined ? label : label + ' · Floor ' + (spot.storey + 1),
+    ...{ frags: run.frags, medkit: run.profile.haul?.field.medkit ?? [] },
+  };
 }
+const carried = ({ frags, profile }: FieldRun) => String([frags, profile.haul?.field.medkit]);
 
 /** Keeps the pack's desk to the run. */
 export class CargoDesk {
@@ -58,13 +64,7 @@ function followCargo(shell: Shell, previous: FieldRun | null) {
   }
   if (!shell.route && current.source && (!last?.source || last.opened !== current.opened)) {
     shell.togglePause();
-  } else if (
-    shell.route === 'paused' &&
-    (current.revision !== last?.revision ||
-      current.opened !== last.opened ||
-      current.pad !== last.pad ||
-      current.index !== last.index)
-  ) {
+  } else if (shell.route === 'paused' && !(samePack(current, last) && carried(run) === carried(previous!))) {
     shell.out.menus({ kind: 'cargoView', cargo: current });
   }
 }

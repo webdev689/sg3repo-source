@@ -55,7 +55,8 @@ export function answered(data: CargoPanel, before?: Selection, target = before?.
   return { choice: left, line };
 }
 function moved(data: CargoPanel, { bay: from, slot: old }: Selection, { bay, slot }: Selection) {
-  if (!old.locked && slot.locked) return bay.key === 'vessel' ? 'Locked.' : 'Locked. Extraction is still required.';
+  if (!old.locked && slot.locked)
+    return data.materials === undefined ? 'Locked. Extraction is still required.' : 'Locked.';
   if (old.locked && !slot.locked) return 'Unlocked.';
   return from.key === bay.key ? undefined : `${cargoName(data, slot)} moved to ${bay.name}.`;
 }
@@ -242,7 +243,7 @@ export function cargoDesk(
     if (to.fixed) return;
     const rect = grid.getBoundingClientRect();
     const cell = rect.width / to.grid.width;
-    const { slot, bay, turned, u, v } = drag;
+    const { slot, bay, turned, u, v, touch } = drag;
     const size = footprint(slot, turned);
     const left = Math.round((x - rect.left) / cell - size.width * u);
     const top = Math.round((y - rect.top) / cell - size.height * v);
@@ -262,7 +263,7 @@ export function cargoDesk(
       height: size.height * cell + 'px',
     });
     grid.append(preview);
-    say(valid ? 'Release to place · R rotates' : 'No fit · Release to cancel');
+    say(valid ? 'Release to place' + (touch ? '' : ' · R rotates') : 'No fit · Release to cancel');
     return valid ? move : undefined;
   }
   body.onpointerdown = (event) => {

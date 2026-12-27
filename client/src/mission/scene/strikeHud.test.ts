@@ -140,7 +140,7 @@ function show(state: object, { input = 'keys', screen = REF_SCREEN, open = false
 
 const screens = [
   screenOf({ width: 568, height: 320, ratio: 2 }),
-  screenOf({ width: 844, height: 390, ratio: 3, safe: [0, 47, 21, 47] }),
+  screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] }),
   screenOf({ width: 1024, height: 768, ratio: 2 }),
   screenOf({ width: 2560, height: 1080, ratio: 1 }),
 ];

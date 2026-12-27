@@ -46,7 +46,8 @@ and `server/rooms/build.ts` names by a hash of its code, its config and `PAGES` 
    deploy if the art still lacks one. A download is tried four times, over two minutes.
    The packs come from the release `sg3-handoff-1` and from four branches that are never merged:
    `assets/hold-the-signal-r2`, which every deploy reads for the website, `assets/score-r5`, `assets/ordnance-r2` and
-   `assets/mastiff-r4`. All five must stay: `SPLIT` and `ELSEWHERE` in `intake.py` pin their commits.
+   `assets/mastiff-r4`. `long-gun-hands` alone is a file attached on GitHub. All six must stay: `RELEASE`, `SPLIT` and
+   `ELSEWHERE` in `intake.py` name them.
 3. **The domain.** `stargrim.com` must be active in the Cloudflare account and the key able to read it, or the deploy
    stops ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). The version of `stargrim-site` up
    is read here too, for steps 8 and 9 to go back to, and one Cloudflare does not name stops the deploy, but on the

@@ -134,10 +134,12 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
         ? issued('repair', 0, 1, utilities.repairTool)
         : issued('medkit', supplies.patch, patches + more('ocean'), 'Medpatches'),
     lent = issued('frag', 0, frags + more('cinder'), 'Frags') + slot,
-    label =
+    // The rate alone, as the gun's picture has only the room these words leave it. The hover text has all of its name.
+    label = (
       grade && gun?.tuning
         ? grade.rarity + ' · ' + archetypeName(gun.archetype ?? archetypeOf(gun.variant))
-        : (grade?.rarity ?? type);
+        : (grade?.rarity ?? type)
+    ).replace(' fire rate', '');
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas></div>
  <div class="brKit"><div class="brArm" title="${text(type)}">${rarityFrame(grade?.tier)}<span><b>${text(made)}</b><small>${text(label)}</small>${space}</span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;

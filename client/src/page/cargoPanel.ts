@@ -139,9 +139,14 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
   const inField = data.materials === undefined;
   const leavingLocked = locked && destination && destination.key === 'source';
   const source = from.key === 'source';
-  const terms = inField
-    ? `${source ? `Collect ${them} here and extract` : `Extract with ${them}`} to keep ${them}.`
-    : 'This is permanent.';
+  const { attachments = {}, skin } = slot.weapon ?? {};
+  const parts = Object.keys(attachments).length > 0;
+  // A gun's parts are not broken down with it, and its finish is.
+  const terms =
+    (skin ? 'Its finish is lost. ' : '') +
+    (inField
+      ? `${source ? `Collect ${them} here and extract` : `Extract with ${them}`} to keep ${them}${parts ? ' and its parts' : ''}.`
+      : (parts ? 'Its parts go back to storage. ' : '') + 'This is permanent.');
   const details = facts(slot);
   const stats =
     details?.stats

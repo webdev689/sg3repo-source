@@ -64,4 +64,6 @@ test('a low wave on high ground distinguishes boots on the hill from a jump', ()
   const volley = { phase: 3, radius: 1, finish: 2, start: 0, power: 4, tracks: [[p, p]] } as const;
   assert.equal(lockAdvice(volley, p, 1.65, 'JUMP', 28.1).action, 'JUMP');
   assert.equal(lockAdvice(volley, p, 1.65, 'JUMP', 27.7).safe, true);
+  const wading = { ...p, motion: { kind: 'jump', height: -0.1, velocity: -2, tick: 40 } } as Player;
+  assert.equal(lockAdvice(volley, wading, 1.7, 'JUMP', -0.4).action, 'MOVE', 'a jump that ends too soon, in water');
 });

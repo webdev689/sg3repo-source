@@ -262,7 +262,7 @@ test('a rarity stays with the fitted gun when soldiers change pads, and is never
   assert.match(before, /2 \/ 4 pads.*Pad 3 selected/);
 });
 
-test('the line under a gun names its fire rate, as its hover text does', () => {
+test('the line under a gun gives its fire rate shortly, and its hover text by name', () => {
   for (const archetype of archetypesFor(0)) {
     const crew = crewOf(['a']);
     const gun = { foundry: 'Dorset', variant: 0, sight: 0, archetype, tuning: {} } as const;
@@ -270,7 +270,7 @@ test('the line under a gun names its fire rate, as its hover text does', () => {
     const shown = squadPanel(menu, crew, padsOf(crew));
     const [, hover, line] = /class="brArm" title="([^"]*)".*?<\/b><small>([^<]*)/s.exec(shown) ?? [];
     assert.equal(hover, `Carbine · ${archetypeName(archetype)}`);
-    assert.equal(line, `Common · ${archetypeName(archetype)}`);
+    assert.equal(line, `Common · ${archetypeName(archetype).replace(' fire rate', '')}`);
   }
 });
 

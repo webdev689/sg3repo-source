@@ -277,7 +277,7 @@ export const ROUTES: readonly Route[] = [
   },
   // Asked every half minute by each game played, so nothing here is counted in the database.
   { method: 'POST', path: '/v1/social', auth: 'live', atCloudflare: 'tokens', limits: [], answer: social },
-  // Asked each minute by each player on a vessel's deck.
+  // Asked each minute by each player on a vessel's deck or on a mission.
   { method: 'GET', path: '/v1/war', auth: 'live', atCloudflare: 'tokens', limits: [], answer: war },
   {
     method: 'POST',

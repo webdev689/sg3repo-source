@@ -79,6 +79,7 @@ test('only a deployed Starfarer sees the field grid, with the actual source, gra
     index: 0,
     label: 'Desk <a>',
     source: { width: 3, height: 2, items: [] },
+    ...{ frags: 0, medkit: [] },
   };
   const run = pausedAt('operation', { cargo, pledge: 'Dorset', context: 'deployment', shared: true });
   const panel = fieldPanel(cargo, run);
@@ -141,12 +142,14 @@ test('a gun has its cadence, rank, fittings and finish, and the picture the rack
     const tile = cells(panel, bay, 0);
     const card = inspectCargo(panel, bay, item);
     assert.ok(tile.includes(art) && card.includes(art), 'both draw the fitted picture in its finish');
-    return { art, tile, card: words(card) };
+    return { art, tile, card: words(card), asked: words(inspectCargo(panel, bay, item, true)) };
   };
   const [bare, full] = [show(plain), show(best)];
   assert.match(bare.card, /Rouge Crimson · Burst /);
   assert.match(bare.card, /Level 1 \/ 20 0 \/ 1000 XP/);
   assert.doesNotMatch(bare.card, /\+|finish/);
+  assert.match(bare.asked, /\? This is permanent\./);
+  assert.match(full.asked, /\? Its finish is lost\. Its parts go back to storage\. This is permanent\./);
   assert.match(full.card, /Rouge Crimson · Burst /);
   assert.match(full.card, /Isotope Long Range · Legendary Grip · Isotope Extended Mag · Solar finish/);
   assert.match(full.card, /Level 20 \/ 20 \+7 Max level/);

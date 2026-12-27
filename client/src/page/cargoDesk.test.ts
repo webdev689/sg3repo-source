@@ -54,9 +54,11 @@ test('the same item stays chosen wherever an order puts it, and the line says wh
   const locked = field('source', { ...gun, locked: true });
   assert.equal(answered(locked, was).line, 'Locked. Extraction is still required.');
   assert.equal(answered(field('source', gun), chosen(locked, 'g7')).line, 'Unlocked.');
-  // Nothing in the vessel's hold has to be extracted.
-  const stowed = aboard('vessel', { ...gun, locked: true });
-  assert.equal(answered(stowed, chosen(aboard('vessel', gun), 'g7')).line, 'Locked.');
+  // Aboard, nothing has to be extracted.
+  for (const where of ['vessel', 's1']) {
+    const stowed = aboard(where, { ...gun, locked: true });
+    assert.equal(answered(stowed, chosen(aboard(where, gun), 'g7')).line, 'Locked.');
+  }
   const turned = answered(field('source', { ...gun, x: 3, turned: true }), was);
   assert.deepEqual([turned.choice?.slot.x, turned.line], [3, undefined]);
 });

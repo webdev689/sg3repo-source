@@ -116,9 +116,9 @@ function offers(id: MarketId, now: number, crew: Roster): MarketBoard {
     const left = remaining(market, item, now);
     return { item, price: priceOf(item), ...holding(crew, item, now), ...(left !== undefined && { remaining: left }) };
   });
+  const armoryFull = rack.some((item) => item.kind === 'weapon') && armorySize(crew) >= GUNS_MOST;
   // Bind the confirmation to the owner, counter, rotation, costs and current
   // holdings. A purchase is reconstructed from fresh stock, never from UI text.
-  const armoryFull = rack.some((item) => item.kind === 'weapon') && armorySize(crew) >= GUNS_MOST;
   const bound = [
     crew.commander,
     crew.seed,

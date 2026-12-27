@@ -247,7 +247,7 @@ export const consoleStyle = `${workshopStyle}${commanderXpStyle.replaceAll('#pau
  #envoy[data-console] #evExit{font-size:11.6px}
  #envoy[data-console] .evDesk{font-size:11.6px}
  #envoy[data-console] .mkStrip{grid-template-columns:repeat(3,minmax(0,1fr))}
- #envoy[data-console] .mkTile small{font-size:.95em}
+ #envoy[data-console] :is(.mkTile small,.ccXP :is(b,span)){font-size:.95em}
  #envoy[data-console] .evName h3{font-size:1.9em;white-space:nowrap}
  #envoy .cnStore{gap:.5em;padding-inline:.6em}
 }

@@ -19,12 +19,12 @@ export function lockAdvice(v: Volley, p: Player, t: number, jump: string, floor 
     inFlight = m && (m.kind === 'jump' || m.kind === 'boost' || m.kind === 'fall'),
     // Allow the feet three ticks to clear the wave and one for the input to reach the simulation.
     tooLate = !inFlight && remaining < 4 / TICK_HZ,
-    willHit = inFlight && feetAt(p, remaining + 1 / TICK_HZ) < floor + 0.25,
-    high = low && ready && !willHit && (m?.height ?? 0) >= floor + 0.25,
-    safe = high || v.tracks.every(([a, b]) => areaDist(p, a, b) > v.radius);
+    // It passes under feet this high as it lands: those of a jump, or of whoever stands on a floor above it.
+    over = !!m && feetAt(p, remaining + 1 / TICK_HZ, floor) >= floor + (low ? 0.25 : 1.55),
+    safe = (over && (ready || !inFlight)) || v.tracks.every(([a, b]) => areaDist(p, a, b) > v.radius);
   const action = safe
     ? 'CLEAR'
-    : !low || willHit || tooLate || p.tired || p.stam < 10
+    : !low || (inFlight && !over) || tooLate || p.tired || p.stam < 10
       ? 'MOVE'
       : ready
         ? jump
@@ -43,8 +43,10 @@ export function hullAdvice(v: Volley, hull: VehicleState, t: number, floor: numb
     }),
     remaining = max(0, v.finish - t),
     up = hull.y - floor,
-    // It falls at 16 metres a second squared (springs.rs). Below the floor it is under a bridge.
-    off = up < 0 ? -up : up + remaining * ((hull.roam?.vy ?? 0) - 8 * remaining),
+    { contact, vy } = hull.roam ?? {},
+    // Where it stands it stays. In the air it falls at 16 metres a second squared (springs.rs), and only a Mastiff's
+    // state says how fast it goes, so another hull there is told to move. Below the floor it is under a bridge.
+    off = up < 0 ? -up : contact ? up : vy === undefined ? 0 : up + remaining * (vy - 8 * remaining),
     safe = out || off >= 1.25;
   return { safe, name: names[v.phase]!, action: safe ? 'CLEAR' : 'MOVE' };
 }

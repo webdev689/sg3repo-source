@@ -69,9 +69,9 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
 - **To each soldier** (`land/near.rs`), from within 40 m of them, worked out again as they move, one of them a tick.
   Whatever is after a soldier, and whichever squadmate goes to them, takes it. From further off it comes straight on.
 - **Between any two places** (`land/trail.rs`), for a band that sets out for somewhere or a squadmate far from theirs.
-- **To somebody on another storey** (`land/vertical.rs`, over the decks of `land/layers.rs`): to the door of their
-  building, then up or down its standing flights, for squadmates, pursuers and Conquest's soldiers alike. A fall takes
-  the way away.
+- **To somebody on another storey** (`land/vertical.rs`, over the decks of `land/layers.rs`): to the foot of the stairs
+  in their building, then up or down its standing flights, for squadmates, pursuers and Conquest's soldiers alike. A
+  fall takes the way away.
 
 A wall that breaks opens the first three where it stood, and only that part is worked out again. Shut gates turn none of
 them aside, since creatures break them; a nest does, and its ground opens as it falls. Whether a body can walk straight

@@ -177,18 +177,19 @@ export function packItems(run: Paused): Item[] {
 export const fieldPack = (items: Item[]) => items.filter((item) => item.available && item.group);
 
 const sum = (counts: readonly number[]) => counts.reduce((total, count) => total + count, 0);
-/** The unlocked `kind` in the pack, by grade: what the mission spends beside the issued ones. */
-function spares(cargo: CargoView | undefined, kind: 'medkit' | 'frag'): number[] {
+/** The unlocked Medpatches in the pack, by grade: what the mission spends beside the issued ones. */
+function spares(cargo: CargoView | undefined): number[] {
   const counts = [0, 0, 0];
   for (const item of cargo?.pack.items ?? [])
-    if (item.kind === kind && !item.locked) counts[supplyTier(item.tier)]! += item.count;
+    if (item.kind === 'medkit' && !item.locked) counts[supplyTier(item.tier)]! += item.count;
   return counts;
 }
 
-/** `run` once its pack is `cargo`. The mission's count of grenades already takes in those of the pack it had. */
+/** `run` once its soldier carries what `cargo` says. */
 export function repacked(run: Paused, cargo: CargoView): Paused {
-  const more = run.cargo ? sum(spares(cargo, 'frag')) - sum(spares(run.cargo, 'frag')) : 0;
-  return { ...run, cargo, frags: run.frags + more };
+  const { frags, medkit } = cargo,
+    { haul } = run;
+  return { ...run, cargo, frags, ...(haul && { haul: { ...haul, field: { ...haul.field, medkit } } }) };
 }
 
 /** The strip of each run shown: its markup, the presses on it and a change of its pack all read the same items. */
@@ -201,7 +202,7 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
   const frag = items.find((item) => item.id === fieldFrag.id);
   if (!primary || !frag) return { equipment: [], bag: [] };
   // Match the HUD total across carried grades: the issued ones and the pack's unlocked ones.
-  const packed = spares(run.cargo, 'medkit');
+  const packed = spares(run.cargo);
   const grades = medpatchCounts(run.haul?.field.medkit ?? []).map((count, tier) => count + packed[tier]!);
   const stock = run.rescue ? 0 : sum(grades);
   const patch = { kind: 'medkit', tier: 0 } as const;

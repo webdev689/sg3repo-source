@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { runAt, shellAt } from './shellForTests.ts';
+import { fileOf, runAt, shellAt } from './shellForTests.ts';
 import { cargoView } from './cargoView.ts';
 import type { FieldRun } from './menuState.ts';
 
@@ -121,4 +121,26 @@ test('a pack open as the link was lost shows what the room has while the page ca
   assert.ok(said.some((message) => message.kind === 'cargoView' && message.cargo.revision === 2));
   shell.stepped({ ...state(2, true, 9, false), dead: true }, []);
   assert.equal(shell.route, '');
+});
+
+test('a Medpatch or a Frag spent while the menu is open is told, though no order changed the pack', () => {
+  const { shell, said, clear } = shellAt('operation', { context: 'deployment' });
+  const field = (medkit: number[]) => ({ credits: 0, alloy: 0, plate: [], medkit });
+  const carrying = (frags: number, issued: number, paused = true): FieldRun => ({
+    ...state(1, paused),
+    frags,
+    profile: fileOf({ haul: { bank: field([0, 0, 0, 0, 0]), field: field([issued, 0, 0, 0, 0]) } }),
+  });
+  const told = () => said.flatMap((one) => (one.kind === 'cargoView' ? [[one.cargo.frags, one.cargo.medkit[0]]] : []));
+  shell.stepped(carrying(2, 3, false), []);
+  assert.equal(shell.route, 'paused');
+  clear();
+  shell.stepped(carrying(2, 3), []);
+  assert.deepEqual(told(), []);
+  shell.stepped(carrying(2, 2), []);
+  shell.stepped(carrying(1, 2), []);
+  assert.deepEqual(told(), [
+    [2, 2],
+    [1, 2],
+  ]);
 });

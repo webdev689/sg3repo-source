@@ -14,16 +14,18 @@ const stack = (kind: 'medkit' | 'frag' | 'credits', count: number, tier = 0, loc
   ...{ id: `${kind}-${tier}-${locked}`, kind, count, tier, locked },
   ...{ x: 0, y: 0 },
 });
-const viewOf = (items: readonly CargoSlot[], revision = 1): CargoView => ({
-  ...{ label: 'Field loot', pad: 0, opened: 0, revision },
+const NONE = [0, 0, 0, 0, 0];
+/** The pack of `items`, as the mission says it beside the Medpatches issued and every Frag there is to throw. */
+const viewOf = (items: readonly CargoSlot[], revision = 1, medkit: readonly number[] = NONE, frags = 0): CargoView => ({
+  ...{ label: 'Field loot', pad: 0, opened: 0, revision, medkit, frags },
   pack: { width: 5, height: 4, items },
 });
 /** A mission paused with the Medpatches `issued`, by the five grades a save has, and `items` in the pack. */
 function packed(issued: readonly number[], items: readonly CargoSlot[], more: Partial<Paused> = {}): Paused {
   const field = { credits: 0, alloy: 0, plate: [], medkit: issued };
-  return deployedAt('operation', { haul: { bank: field, field }, cargo: viewOf(items), ...more });
+  const cargo = viewOf(items, 1, issued, more.frags);
+  return deployedAt('operation', { haul: { bank: field, field }, cargo, ...more });
 }
-const NONE = [0, 0, 0, 0, 0];
 const slotOf = (run: Paused, id: string) => fieldInventory(run).equipment.find((item) => item.id === id)!;
 
 test('the Utility slot counts the Medpatches that can be used: those issued and the unlocked ones in the pack', () => {
@@ -124,21 +126,26 @@ function opened(run: Paused) {
 test('locking a stack or taking one into the open pack changes the counts in the strip over it', () => {
   const run = packed([1, 0, 0, 0, 0], [stack('medkit', 2), stack('frag', 3)], { frags: 4 });
   const { menus, part, said, press, paused } = opened(run);
-  const heard = (items: readonly CargoSlot[]) => menus.heard({ kind: 'cargoView', cargo: viewOf(items, 2) });
+  const heard = (items: readonly CargoSlot[], frags: number, revision: number, issued = 1) =>
+    menus.heard({ kind: 'cargoView', cargo: viewOf(items, revision, [issued, 0, 0, 0, 0], frags) });
   const strip = () => [said('equipUtility'), said('equipFrag')];
   assert.deepEqual(strip(), ['Utility, Medpatch, 3', 'Throw, Frag grenade, 4']);
   press('equipUtility');
-  heard([stack('medkit', 2, 0, true), stack('frag', 3, 0, true)]);
+  heard([stack('medkit', 2, 0, true), stack('frag', 3, 0, true)], 1, 2);
   assert.deepEqual(strip(), ['Utility, Medpatch, 1', 'Throw, Frag grenade, 1']);
   assert.match(part('equipUtility').innerHTML, /<b>1<\/b>/);
   assert.match(part('itemInfo').innerHTML, /Medpatch.*1 carried/s, 'the slot looked at says so too');
-  heard([stack('medkit', 2), stack('medkit', 3, 2), stack('frag', 5)]);
+  heard([stack('medkit', 2), stack('medkit', 3, 2), stack('frag', 5)], 6, 3);
   assert.deepEqual(strip(), ['Utility, Medpatch, 6', 'Throw, Frag grenade, 6']);
   press('equipUtility');
   const card = part('sfItemCard').querySelector('[data-inspection-body]')!.innerHTML;
   assert.match(card, /Carried<\/small><b>× 6<.*Common<\/small><b>3<.*Uncommon<\/small><b>0<.*Rare<\/small><b>3</s);
   const again = fieldInventory(paused()).equipment.map((item) => item.count);
   assert.deepEqual(again, [undefined, '6', '6'], 'the menu drawn again counts the same');
+  part('packGrid').innerHTML = 'as it was';
+  heard([stack('medkit', 2), stack('medkit', 3, 2), stack('frag', 5)], 5, 3, 0);
+  assert.deepEqual(strip(), ['Utility, Medpatch, 5', 'Throw, Frag grenade, 5'], 'the issued ones, spent meanwhile');
+  assert.equal(part('packGrid').innerHTML, 'as it was', 'the cells under them stay');
 });
 
 test('the last Medpatch locked away empties its slot, and one unlocked fills it', () => {

@@ -255,7 +255,7 @@ stages of demolition use the same pieces. When a flag changes hands the equipmen
   Company, or on a real pad or phone.
 - At Vitria's Pale Shards, Eidolon's Faint Echo and Chime's Facet Ridge an outpost's mast or roof comes up to 0.4 m
   through a ruin's thin upper floor. It blocks nobody.
-- A post has only a narrow way to it in 12 of 328 fights laid out over two days: always at Tern's Foxtail, Eidolon's
-  Choir Loft, Moth's Dish Array and Moth's Last Echo, and on some days at a few other places.
+- A post has only a narrow way to it in 12 of 328 fights laid out over two days: on both at Tern's Foxtail, Eidolon's
+  Choir Loft, Moth's Dish Array and Moth's Last Echo, and on one at four other places.
 - Squadmates do not shoot at vehicles, and the map cannot be opened from a gun.
 - Army crews deploy the cannon Meerkat. Commanders can bring their own vehicle variants through [[Ordnance]].

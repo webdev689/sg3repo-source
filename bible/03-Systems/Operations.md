@@ -41,7 +41,6 @@ code:
   - client/src/mission/scene/stores.ts
   - client/src/mission/scene/fieldLabels.ts
   - client/src/mission/scene/deckContact.ts
-  - client/src/mission/scene/axisShock.ts
   - crates/mission/src/destruction/field/snapshot.rs
   - crates/mission/src/destruction/field/stair.rs
   - crates/mission/src/spoils/cargo.rs

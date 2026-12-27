@@ -63,8 +63,9 @@ What the commander can walk up to and use on their vessel's deck
   no Starfarers aboard, the rest still shows.
 - The Credits are what is left, here and on the large screen, and a dash until the accounts have said the crew
   ([[The Economy]]).
-- **Workshop & storage** opens the workshop, where a weapon is upgraded and its parts are fitted, and the hold and each
-  Starfarer's pack ([[The Economy]], [[The Crew Between Missions]]).
+- **Workshop & storage** opens the workshop, where a weapon is upgraded, its parts are fitted, and parts, materials,
+  trade goods and skins move between the vessel and a pack. **Storage**, beside the chosen Starfarer's pack, opens the
+  whole hold and that pack, guns and supplies too ([[The Economy]], [[The Crew Between Missions]]).
 - A weapon wears its rarity's border, there and at the Black Market's counter and in its details
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **Equipping.** `gearDesk.ts` hands a weapon to a Starfarer and writes the crew's file, on this device or in the

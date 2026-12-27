@@ -18,9 +18,11 @@ on:
 permissions:
   contents: read
 
+# A later push to a pull request stops the run before it. After a deploy each runs to its end: the next deploy's run
+# may be passed over.
 concurrency:
   group: art-tests-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   art-tests:
@@ -57,7 +59,10 @@ jobs:
               echo "STARGRIM_REFERENCE=$PWD" >> "$GITHUB_ENV"
               ;;
             *404*)
-              [ "$GITHUB_EVENT_NAME" = pull_request ] || { echo "::error::The live game lacks some of this art."; exit 1; }
+              # The game serves the art of main's head alone, so only that is held to have all of its own there.
+              main=$(git -C "$GITHUB_WORKSPACE" ls-remote origin refs/heads/main | cut -f1)
+              [ "$main" != "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" ] ||
+                { echo "::error::The live game lacks some of this art."; exit 1; }
               echo "::warning::Not tested: the game serves this change's new art only once deployed, and these tests run then."
               ;;
             *) echo "::error::The art answered ${codes:-nothing}."; exit 1 ;;

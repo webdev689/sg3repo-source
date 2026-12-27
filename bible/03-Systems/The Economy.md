@@ -256,8 +256,8 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
 
 - 90 to 120 of the Credits are the Bulwark's. The middle commander finds 3 Medpatches, and nobody more than 9.
 - The scripted player, who fights through without searching, left with 273.
-- So the intro buys three or four recruits. Few leave it with the 450 Credits a Black Market weapon starts at:
-  missions pay for the rest.
+- So the intro buys three or four recruits. About four in ten leave it with the 450 Credits a Black Market weapon
+  starts at: missions pay for the rest.
 
 ## Limits
 

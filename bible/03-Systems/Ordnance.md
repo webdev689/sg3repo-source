@@ -26,7 +26,6 @@ code:
   - client/src/page/strikeSound.ts#StrikeSounds
   - tools/stargrim/derive_ordnance.py
   - tools/stargrim/ordnance_soldier.py
-  - crates/mission/src/vehicle/arms/flight.rs
   - client/src/platform/ordnanceEmblems.ts
   - client/src/platform/ordnanceGear.ts
   - client/src/platform/ordnanceMotors.ts
