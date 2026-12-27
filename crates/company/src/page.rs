@@ -253,7 +253,14 @@ impl Page {
     /// What the page shows, as its own player's, but for `marks` where it has them already (`Run::state_after`).
     pub fn state(&mut self, marks: &mut Vec<Mark>) -> String {
         let seat = self.seat;
-        self.shown.eased(&self.off, |run| run.seen_by(seat, |run| run.state_after(marks)))
+        let yaw = self.shown.seen_by(seat, |run| run.player.yaw);
+        self.shown.eased(&self.off, |run| {
+            run.seen_by(seat, |run| {
+                // The hand turns the look on from the one it is shown, so that one is never eased.
+                run.player.yaw = yaw;
+                run.state_after(marks)
+            })
+        })
     }
 
     /// Whether the page's run came out otherwise than the room's, which it never should: it must begin again.

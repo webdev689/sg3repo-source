@@ -58,9 +58,9 @@ A page built on another version is told at once, and reloads.
   tests' own files (`tests.rs`, `*_tests.rs`), `agreed.txt`, and `tools/stargrim/bulwark-poses.tsv` and
   `tools/stargrim/dorset-impact.tsv`, which the mission includes. So a Company's `Turns` and `Frames`, bytes to the
   schemas, are in it as `crates/company` writes them, and its `Say` and `Rally` as `shared/rooms/rally.ts` has them.
-  The ground is in it by `client/src/mission/operations/ground-marks.tsv`, the marks of a place of each terrain, which
-  a test holds the ground to: the room and the page each make the ground, so a page opened before it changed loads
-  anew.
+  The ground is in it by `client/src/mission/operations/ground-marks.tsv`, the marks of a place of each terrain and
+  each landform, which a test holds the ground to: the room and the page each make the ground, so a page opened before
+  it changed loads anew.
   The compiled form holds no comment and no layout, so a comment in a schema or a schema laid out afresh leaves the
   version as it was. Any other change to the compiled schemas moves it, a field renamed too, though the bytes that
   cross stay the same; so does any change to what the mission is built from, a comment too, as the agreement's one
