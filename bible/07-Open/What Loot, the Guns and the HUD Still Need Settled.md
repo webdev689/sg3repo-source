@@ -22,6 +22,7 @@ owner's to change:
 | The same move by two names | "Stow aboard" and "To pack" in the storage, "Store" and "Pack" at the workshop |
 | A rescue escort's vehicle out of ammo | It drives on beside the squad unarmed. In a [[Conquest]] a crew gets out and blows its vehicle up |
 | A bridge in a Conquest | An army puts no cover on it. In about 1 fight in 50 a barricade stands on the ground far below |
+| A wounded survivor under attack | Their 115 seconds run from when enemies reach them, however far off the squad is |
 | Calling the ship | Nothing says whether the garrison sends help to Extraction |
 | A rifleman aiming from behind | The brackets round the sight that show which way are the intro's alone |
 | A Low Wave, from a Mastiff | Its pilot reads MOVE, and CLEAR once the jump carries over the wave. Nothing says to jump |
