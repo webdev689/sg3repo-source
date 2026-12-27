@@ -80,8 +80,7 @@ pub struct Run {
     pub gun: Option<Gun>,
     pub(crate) firearm: crate::armory::Firearm,
     pub(crate) blade: crate::blade::Blade,
-    /// The well the last chain of kills opened.
-    pub(crate) well: Option<crate::foes::well::Well>,
+    pub(crate) wells: crate::foes::well::Wells,
     pub player: Player,
     pub host: Vec<Enemy>,
     /// Paired Fletcher barrels, one position per retargeted shot. Retain the impacts after the bodies leave view.
@@ -204,7 +203,7 @@ impl Run {
             gun: None,
             firearm: crate::armory::Firearm::default(),
             blade: crate::blade::Blade::default(),
-            well: None,
+            wells: crate::foes::well::Wells::default(),
             player: player_at(0.0, 0.0, soldier),
             host: Vec::new(),
             fletcher: Vec::new(),

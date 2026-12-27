@@ -59,7 +59,7 @@ What the commander can walk up to and use on their vessel's deck
   counters use, and the deck holds still behind it until Leave, Escape or controller B. In the storage and the
   workshop, Escape and B answer an open question with no before they close either.
 - It shows the commander's Credits, Alloy and Shards, each Starfarer aboard with their Commander ID, every weapon in the
-  vessel's armory with who carries it, and the Frags and Medpatches each soldier goes down with ([[The Economy]]). With
+  vessel's armory with who carries it, and the grenades and utility each soldier goes down with ([[The Economy]]). With
   no Starfarers aboard, the rest still shows.
 - The Credits are what is left, here and on the large screen, and a dash until the accounts have said the crew
   ([[The Economy]]).

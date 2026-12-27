@@ -1,6 +1,7 @@
 // Utilities and throwables share the first three loot colours. Stack limits and effects belong to each item.
+import type { SupplyTier } from '../../../shared/crew/supplies.ts';
+export type { SupplyTier };
 export const supplyTiers = [0, 1, 2] as const;
-export type SupplyTier = (typeof supplyTiers)[number];
 
 export function supplyTier(tier: number): SupplyTier {
   if (tier === 3 || tier === 4) return 2;

@@ -133,6 +133,8 @@ test('in Last Stand another crew’s soldier can extract the player, but only th
   assert.deepEqual(result(true).paid, { ...escaped.paid, weapon: 1 });
 });
 
+const none = { medkit: 0, frag: 0, inferno: 0, vortex: 0, repairTool: 0 };
+
 test('only our evacuees bank field supplies, while a lost pack and another commander never inflate the haul', () => {
   const run = over('out');
   const find = (id: string, count: number) => ({ id, kind: 'material', count, x: 0, y: 0, tier: 0 }) as const;
@@ -143,12 +145,12 @@ test('only our evacuees bank field supplies, while a lost pack and another comma
   ];
   const passed = resultOf({ ...run, sortie: { ...run.sortie!, returned } })!;
   assert.deepEqual(passed.recovery, {
-    ...{ goods: [{ item: 'material', tier: 0, count: 8 }], medkit: 0, frag: 0, repairTool: 0 },
+    ...{ ...none, goods: [{ item: 'material', tier: 0, count: 8 }] },
     lost: 0,
   });
   const left = resultOf({ ...run, company: { ...run.company!, seat: 0 }, sortie: { ...run.sortie!, returned } })!;
   assert.deepEqual(left.recovery, {
-    ...{ goods: [{ item: 'material', tier: 0, count: 11 }], medkit: 0, frag: 0, repairTool: 0 },
+    ...{ ...none, goods: [{ item: 'material', tier: 0, count: 11 }] },
     lost: 1,
   });
 });

@@ -1,5 +1,6 @@
-//! The gravity well a chain of kills opens with Red Planet: it draws in what it reaches on its own floor, holds its
-//! blows back and wears it down. A Bulwark stands its ground and only takes the harm.
+//! The gravity well a chain of kills opens with Red Planet, and a Vortex where it bursts: it draws in what it reaches
+//! on its own floor, holds its blows back and wears it down. A Bulwark stands its ground and only takes the harm.
+//! One of each can be open at a time.
 
 use super::navigation;
 use crate::faction::RADIUS;
@@ -25,21 +26,41 @@ const ROCKS: f64 = 0.48;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Well {
     x: f64,
-    /// How high the floor is there that whoever fell belonged to.
+    /// How high the floor is that whoever fell belonged to, or that a Vortex burst over.
     y: f64,
     z: f64,
     born: f64,
     next: f64,
+    reach: f64,
+}
+
+/// Those a commander has open: the last chain of kills', and the last Vortex's.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Wells {
+    pub(crate) chain: Option<Well>,
+    vortex: Option<Well>,
+}
+
+impl Wells {
+    /// A page draws a Vortex from the grenade itself.
+    pub(crate) fn write(self, out: &mut Writer<'_>) {
+        if let Some(well) = self.chain {
+            well.write("well", out);
+        }
+        if let Some(well) = self.vortex {
+            out.unseen(|out| well.write("vortex", out));
+        }
+    }
 }
 
 impl Well {
-    pub(crate) fn write(self, out: &mut Writer<'_>) {
-        out.open("well", "{");
+    fn write(self, name: &str, out: &mut Writer<'_>) {
+        out.open(name, "{");
         for (key, value) in [("x", self.x), ("y", self.y), ("z", self.z), ("born", self.born)] {
             out.number(key, value);
         }
         out.unseen(|out| out.number("next", self.next));
-        out.number("radius", REACH);
+        out.number("radius", self.reach);
         out.number("until", self.born + LASTS);
         out.close("}");
     }
@@ -54,15 +75,30 @@ impl Well {
 }
 
 impl Run {
-    /// Opens one where a body fell with its feet at `feet`.
-    pub(crate) fn open_well(&mut self, x: f64, feet: f64, z: f64) {
-        let y = self.land.as_ref().map_or(feet, |land| land.storey([x, feet, z]));
-        self.well = Some(Well { x, y, z, born: self.t, next: self.t + EVERY });
-        self.panned("rupture", self.pan(x, z));
+    /// Opens one where a body fell with its feet at `at`.
+    pub(crate) fn open_well(&mut self, at: [f64; 3]) {
+        self.wells.chain = Some(self.well_at(at, REACH));
     }
 
-    pub(crate) fn tend_well(&mut self, dt: f64) {
-        let Some(mut well) = self.well else { return };
+    /// Opens one for a Vortex that bursts at `at` and reaches `reach` metres.
+    pub(crate) fn open_vortex(&mut self, at: [f64; 3], reach: f64) {
+        self.wells.vortex = Some(self.well_at(at, reach));
+    }
+
+    fn well_at(&mut self, [x, feet, z]: [f64; 3], reach: f64) -> Well {
+        self.panned("rupture", self.pan(x, z));
+        let y = self.land.as_ref().map_or(feet, |land| land.storey([x, feet, z]));
+        Well { x, y, z, born: self.t, next: self.t + EVERY, reach }
+    }
+
+    pub(crate) fn tend_wells(&mut self, dt: f64) {
+        let Wells { chain, vortex } = self.wells;
+        let [chain, vortex] = [chain, vortex].map(|open| open.and_then(|well| self.tend_well(well, dt)));
+        self.wells = Wells { chain, vortex };
+    }
+
+    /// One tick of `well`, for as long as it lasts.
+    fn tend_well(&mut self, mut well: Well, dt: f64) -> Option<Well> {
         let bites = self.t + 1e-6 >= well.next;
         if bites {
             well.next += EVERY;
@@ -70,7 +106,7 @@ impl Run {
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             let gap = hypot(&[well.x - foe.x, well.z - foe.z]);
-            if foe.phased() || foe.hp <= 0. || foe.t < 0. || gap >= REACH || !well.shares(self, foe) {
+            if foe.phased() || foe.hp <= 0. || foe.t < 0. || gap >= well.reach || !well.shares(self, foe) {
                 continue;
             }
             if foe.kind != Kind::Bulwark {
@@ -80,7 +116,7 @@ impl Run {
                 self.well_bite(index);
             }
         }
-        self.well = (self.t + 1e-6 < well.born + LASTS).then_some(well);
+        (self.t + 1e-6 < well.born + LASTS).then_some(well)
     }
 
     fn draw_in(&mut self, index: usize, well: Well, gap: f64, dt: f64) {
@@ -137,12 +173,6 @@ impl Run {
             self.kill(index);
         }
     }
-
-    pub(crate) fn write_well(&self, out: &mut Writer<'_>) {
-        if let Some(well) = self.well {
-            well.write(out);
-        }
-    }
 }
 
 impl crate::parts::Enemy {
@@ -173,7 +203,10 @@ mod tests {
 
     #[test]
     fn a_well_works_on_the_floor_it_opens_on_and_on_no_other() {
-        for opened in [3.2, 0.] {
+        // From a chain of kills, and from a Vortex: one that lies there, and one still in the air over it.
+        for (opened, bursts) in
+            [(3.2, None), (0., None), (3.2, Some(3.2)), (0., Some(0.)), (3.2, Some(4.4)), (0., Some(1.9))]
+        {
             let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
             run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
             run.stand_on(tower(0.));
@@ -181,16 +214,37 @@ mod tests {
                 let foe = run.spawn(Kind::Husk, 2.6, 2., 0.);
                 (run.host[foe].lift, run.host[foe].hp) = (lift, 1e6);
             }
-            run.open_well(2.6, opened, -1.5);
+            match bursts {
+                Some(y) => run.open_vortex([2.6, y, -1.5], 4.8),
+                None => run.open_well([2.6, opened, -1.5]),
+            }
             for _ in 0..90 {
                 run.t += DT;
-                run.tend_well(DT);
+                run.tend_wells(DT);
             }
             for foe in &run.host {
                 let (drawn, hurt) = (2. - foe.z, foe.hp < 1e6);
                 let right = if foe.lift == opened { drawn > 2. && hurt } else { drawn == 0. && !hurt };
-                assert!(right, "from {opened}: at {} it is drawn {drawn:.2} m, hurt {hurt}", foe.lift);
+                assert!(right, "from {opened}, {bursts:?}: at {} it is drawn {drawn:.2} m, hurt {hurt}", foe.lift);
             }
+        }
+    }
+
+    #[test]
+    fn a_vortex_goes_on_drawing_when_a_chain_of_kills_opens_a_well_elsewhere() {
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+        run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
+        run.stand_on(tower(0.));
+        let foes = [15., -9.].map(|x| run.spawn(Kind::Husk, x, 12., 0.));
+        run.open_vortex([12., 0., 12.], 4.8);
+        run.open_well([-12., 0., 12.]);
+        for _ in 0..90 {
+            run.t += DT;
+            run.tend_wells(DT);
+        }
+        for (foe, from) in foes.into_iter().zip([15., -9.]) {
+            let drawn = from - run.host[foe].x;
+            assert!(drawn > 2., "from {from} it is drawn {drawn:.2} m");
         }
     }
 }

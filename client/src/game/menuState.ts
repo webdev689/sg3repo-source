@@ -209,6 +209,7 @@ export function pausedOf(
     ordnance: run.ordnance,
     ...(run.squad?.mates.length && { squad: true, canOrder: commands(run) }),
     frags: run.frags,
+    ...(run.grenade && { grenade: run.grenade }),
     age: run.age,
     time: run.t,
     canOperate: field && canOperate(run),

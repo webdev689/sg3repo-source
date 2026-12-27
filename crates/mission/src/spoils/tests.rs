@@ -29,7 +29,7 @@ fn room() -> (Run, Finds) {
     }
     let mut finds = Finds::read(&mut Reader(&bytes.0)).expect("two lockers");
     finds.hide(1);
-    let items = ["medkit", "material", "repairTool", "frag"].map(|kind| {
+    let items = ["medkit", "material", "repairTool", "frag", "inferno", "vortex"].map(|kind| {
         format!(r#"{{"id":"{kind}","kind":"{kind}","count":1,"width":1,"height":1,"tier":0,"yield":[0,0,0]}}"#)
     });
     let manifest =

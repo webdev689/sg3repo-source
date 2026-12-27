@@ -1,6 +1,15 @@
 // The crew console, the field pack and a container share the same cells and inspection.
 import { archetypeName, archetypeOf, FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
-import { type CargoGrid, type CargoSlot, firstFit, footprint, occupied, salvage } from '../../../shared/cargo.ts';
+import {
+  type CargoGrid,
+  type CargoSlot,
+  firstFit,
+  footprint,
+  isSupplyKind,
+  occupied,
+  salvage,
+} from '../../../shared/cargo.ts';
+import { utilities } from '../../../shared/crew/supplies.ts';
 import { isGoods, itemInfo, itemName, materials as kinds } from '../../../shared/crew/cargo.ts';
 import { type MarketWeapon, marketStats } from '../../../shared/crew/marketWeapon.ts';
 import { goodsName, itemFacts } from '../platform/itemFacts.ts';
@@ -30,8 +39,7 @@ export interface CargoPanel {
 export function packCount(grid: CargoGrid) {
   return `${occupied(grid)} / ${grid.width * grid.height} cells`;
 }
-const facts = (item: CargoSlot) =>
-  itemFacts(item.kind === 'frag' ? 'Frag' : item.kind === 'repairTool' ? 'Repair Tool' : item.kind, item.tier);
+const facts = (item: CargoSlot) => itemFacts(item.kind === 'repairTool' ? utilities.repairTool : item.kind, item.tier);
 export function cargoName({ foundry }: CargoPanel, item: CargoSlot) {
   if (item.kind === 'weapon') return (foundry && FOUNDRY_MODELS[foundry]?.[(item.variant ?? 0) >> 1]) || 'Weapon';
   if (isGoods(item.kind)) return goodsName(item.kind, item.count);
@@ -156,7 +164,7 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
   const info =
     kind === 'weapon'
       ? weaponInfo(slot, data)
-      : kind === 'medkit' || kind === 'frag' || kind === 'repairTool'
+      : isSupplyKind(kind)
         ? `<p>${text(details?.summary ?? '')}</p>${stats}<p>${kind === 'repairTool' ? 'Equip a Repair Tool at the crew console.' : 'Used after issued supplies run out. Lock to reserve this stack.'}</p>`
         : `<p>${isGoods(kind) ? itemInfo(kind, slot.tier) : text(details?.summary ?? '')}</p><p>${
             inField

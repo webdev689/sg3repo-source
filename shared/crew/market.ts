@@ -1,5 +1,6 @@
 import type { ItemKey, Part, Skin, Material } from './cargo.ts';
 import type { Archetype, Foundry } from '../armory.ts';
+import type { Grenade, SupplyTier } from './supplies.ts';
 
 // A shop identifies a service at Sol Court. Its public name does not identify an ambient NPC.
 export const marketNames = {
@@ -21,6 +22,7 @@ export interface MarketCollection {
 
 export type MarketItem =
   | { readonly kind: 'throwable'; readonly id: typeof fieldFrag.id; readonly name: string }
+  | { readonly kind: 'grenade'; readonly id: Grenade; readonly tier: SupplyTier; readonly name: string }
   | { readonly kind: 'reserve'; readonly id: 'case' | 'sling'; readonly name: string }
   | { readonly kind: 'utility'; readonly id: 'medkit'; readonly tier: 1 | 2; readonly name: string }
   | {
@@ -74,9 +76,9 @@ export function marketKey(item: MarketItem) {
   return item.kind + '/' + item.id + which;
 }
 
-/** What every soldier then goes down with. */
+/** What is bought once, for every soldier to go down with or to be given. */
 export function isSupply(item: MarketItem) {
-  return item.kind === 'utility' || item.kind === 'throwable' || item.kind === 'reserve';
+  return ['utility', 'throwable', 'grenade', 'reserve'].includes(item.kind);
 }
 
 /** An inspected storage serial alone cannot authorize a weapon offer. */
@@ -96,6 +98,8 @@ export function priceOf(item: MarketItem) {
       return 300 * item.tier;
     case 'throwable':
       return 300;
+    case 'grenade':
+      return 300 * (item.tier + 1);
     case 'reserve':
       return item.id === 'case' ? 250 : 180;
     case 'part':

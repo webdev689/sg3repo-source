@@ -263,7 +263,7 @@ fn each_goes_down_with_what_their_commander_bought_and_a_supply_crate_fills_it_a
 
 #[test]
 fn purchased_sling_and_case_stack_with_the_pouch_and_patch_grade() {
-    let full = Supplies { pouch: true, patch: 1, case: true, sling: true };
+    let full = Supplies { pouch: true, patch: 1, case: true, sling: true, ..Supplies::default() };
     let sling = Supplies { sling: true, ..Supplies::default() };
     let mut party = Party::supplied(&[sling, full], &[], Vec::new());
     let kit = |run: &mut Run| (run.frags, run.profile.haul.field.medkit);
@@ -381,7 +381,7 @@ fn a_company_is_read_from_the_words_of_its_room() {
     assert_eq!(issued("null"), Supplies::default());
     assert_eq!(
         issued(r#"{"pouch":true,"case":true,"sling":true,"patch":1}"#),
-        Supplies { pouch: true, case: true, sling: true, patch: 1 }
+        Supplies { pouch: true, case: true, sling: true, patch: 1, ..Supplies::default() }
     );
     for wrong in [
         of(&[], ""),

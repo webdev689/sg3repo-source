@@ -77,8 +77,13 @@ test('stale or impossible field moves do not encode and only fresh supplies coun
   assert.equal(cargoCommand(view, { action: 'dismantle', from: 'pack', item: 'g1' }), null);
   const supply = { ...source.items[0]!, kind: 'medkit' as const };
   assert.deepEqual(
-    recoveredStock([supply, { ...supply, id: 'i1' }, { ...supply, id: 'field-scrap0-g1', kind: 'material', count: 8 }]),
-    { medkit: 2, frag: 0, repairTool: 0, goods: [{ item: 'material', tier: 0, count: 8 }] },
+    recoveredStock([
+      supply,
+      { ...supply, id: 'i1' },
+      { ...supply, id: 'field-0-2', kind: 'vortex' },
+      { ...supply, id: 'field-scrap0-g1', kind: 'material', count: 8 },
+    ]),
+    { medkit: 2, frag: 0, inferno: 0, vortex: 2, repairTool: 0, goods: [{ item: 'material', tier: 0, count: 8 }] },
   );
 });
 

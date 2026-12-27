@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { packSize } from '../../../shared/crew/storage.ts';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
-import { utilities } from '../../../shared/crew/supplies.ts';
+import { type Brought, utilities } from '../../../shared/crew/supplies.ts';
 import type { Goer } from '../platform/briefing.ts';
 import { revives } from '../platform/difficulty.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
@@ -251,6 +251,28 @@ test('a Starfarer equipped with the Repair Tool lands with it in their slot, and
     assert.equal(run.utility?.item.kind ?? 'medkit', kind);
     const after = mission.tick({ acts: ['utility'] })!.run;
     assert.equal(after.utility?.held ?? false, kind === 'repairTool', 'its key takes it in the hand');
+  }
+});
+
+test('a Starfarer lands with the grenade their slot holds, and throws that one', () => {
+  const [first, ...rest] = squad;
+  const thrower = (throwable: string, brought?: Brought) => ({
+    ...first!,
+    record: { ...first!.record, throwable, ...(brought && { brought }) },
+  });
+  for (const [goer, grenade] of [
+    [thrower('Inferno', { kind: 'inferno', tier: 2 }), { kind: 'inferno', grade: 2 }],
+    [thrower('Vortex', { kind: 'vortex', tier: 0 }), { kind: 'vortex', grade: 0 }],
+    [thrower('Vortex'), undefined],
+    [first!, undefined],
+  ] as const) {
+    const mission = flight('?operation=open&at=juniper/sower-fen', undefined, [goer, ...rest]);
+    const { run } = mission.land(OPTIONS);
+    assert.deepEqual([run.grenade, run.frags], [grenade, 2]);
+    mission.tick({ acts: ['frag'] });
+    const { run: after } = until(mission, {}, ({ run: { frag } }) => !!frag);
+    assert.deepEqual([after.frag!.kind, after.frag!.grade], [grenade?.kind, grenade?.grade]);
+    assert.equal(after.frags, 1);
   }
 });
 

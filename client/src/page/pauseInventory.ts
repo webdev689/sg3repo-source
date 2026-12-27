@@ -4,7 +4,7 @@ import { itemFacts } from '../platform/itemFacts.ts';
 import { artAt } from '../platform/art.ts';
 import { pieceOf } from '../platform/ordnance.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
-import { lootIcon, lootName, type ItemArt } from '../platform/loot.ts';
+import { lootIcon, lootName, lootTier, type ItemArt } from '../platform/loot.ts';
 import { medpatchCounts, supplyTier } from '../platform/supplyGrades.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
@@ -146,21 +146,25 @@ export function orbitalGuide(run: Paused) {
   return { name, status, detail, call, boost };
 }
 
-/** What a slot of the equipment strip holds, in its plainest grade. */
-export const slotArt = (kind: ItemArt) => `<i class="pLoot" aria-hidden="true">${lootIcon({ kind, tier: 0 })}</i>`;
+/** What a slot of the equipment strip holds. */
+export const slotArt = (kind: ItemArt, tier = 0) =>
+  `<i class="pLoot" aria-hidden="true">${lootIcon({ kind, tier })}</i>`;
 
 export function packItems(run: Paused): Item[] {
   if (pauseContext(run) !== 'deployment') return [];
+  const { kind, grade } = run.grenade ?? { kind: 'frag' };
+  const thrown = itemFacts(kind, grade)!;
   const items: Item[] = [
     firearm(run.primary, run.canOperate),
     {
-      ...fieldFrag,
+      id: fieldFrag.id,
+      name: (grade === undefined ? '' : lootTier(grade) + ' ') + thrown.name,
       label: 'Throw',
-      art: slotArt('frag'),
+      art: slotArt(kind, grade),
       count: String(run.frags),
       available: run.frags > 0,
-      detail: itemFacts(fieldFrag.id)!.summary,
-      inspection: carriedItem(fieldFrag.id, run.frags),
+      detail: thrown.summary,
+      inspection: carriedItem(kind, run.frags, grade),
     },
   ];
   if (run.rescue) {
@@ -196,10 +200,11 @@ function spares(cargo: CargoView | undefined): number[] {
 }
 
 /** `run` once its soldier carries what `cargo` says. */
-export function repacked(run: Paused, cargo: CargoView): Paused {
-  const { frags, medkit } = cargo,
+export function repacked({ grenade: _before, ...run }: Paused, cargo: CargoView): Paused {
+  const { frags, grenade, medkit } = cargo,
     { haul } = run;
-  return { ...run, cargo, frags, ...(haul && { haul: { ...haul, field: { ...haul.field, medkit } } }) };
+  const next = grenade && { grenade };
+  return { ...run, ...next, cargo, frags, ...(haul && { haul: { ...haul, field: { ...haul.field, medkit } } }) };
 }
 
 /** The strip of each run shown: its markup, the presses on it and a change of its pack all read the same items. */

@@ -7,7 +7,15 @@ import type { ArmoryChoice } from '../../../shared/armory.ts';
 import { archetypeName, archetypeOf, FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { going, type Muster, type Mustered } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import { issueOf, suppliesOf, type Supplies, utilities, utilityOf } from '../../../shared/crew/supplies.ts';
+import {
+  issuedThrow,
+  issueOf,
+  suppliesOf,
+  type Supplies,
+  throwables,
+  utilities,
+  utilityOf,
+} from '../../../shared/crew/supplies.ts';
 import { toldOf } from '../../../shared/rooms/rally.ts';
 import { skinFilter, weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
@@ -133,7 +141,16 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
       record && utilityOf(record) === 'repairTool'
         ? issued('repair', 0, 1, utilities.repairTool)
         : issued('medkit', supplies.patch, patches + more('ocean'), 'Medpatches'),
-    lent = issued('frag', 0, frags + more('cinder'), 'Frags') + slot,
+    // Another commander's own supplies are not told here, so theirs shows the grade it was brought at.
+    thrown = record ? issuedThrow(record, spot.mate ? { ...supplies, inferno: 0, vortex: 0 } : supplies) : null,
+    grenades = thrown?.kind ?? 'frag',
+    lent =
+      issued(
+        grenades,
+        thrown?.tier ?? 0,
+        frags + more('cinder'),
+        grenades === 'frag' ? 'Frags' : throwables[grenades],
+      ) + slot,
     // The rate alone, as the gun's picture has only the room these words leave it. The hover text has all of its name.
     label = (
       grade && gun?.tuning

@@ -257,9 +257,9 @@ impl Run {
         self.active_kit().map_or(1., |kit| kit.executes(foe.hp, foe.full))
     }
 
-    pub(super) fn direct_kill(&mut self, [x, y, z]: [f64; 3]) {
+    pub(super) fn direct_kill(&mut self, at: [f64; 3]) {
         if self.active_kit().is_some_and(|kit| self.firearm.edge.kill(kit, self.t)) {
-            self.open_well(x, y, z);
+            self.open_well(at);
         }
     }
 }

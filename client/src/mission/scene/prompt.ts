@@ -24,7 +24,7 @@ export interface PromptLook {
   progress?: number;
 }
 
-/** A line's parts, written as the wrist writes it: `E   Resupply · Health + frags`, a wider gap between two keys. */
+/** A line's parts, written as the wrist writes it: `E   Resupply · Health + grenades`, a wider gap between two keys. */
 export function promptParts(line: string) {
   return line.split(/ {5,}/).map((step) => {
     const at = step.search(/ {3}/);

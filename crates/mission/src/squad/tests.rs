@@ -45,7 +45,7 @@ fn whoever_is_killed_alone_in_the_middle_of_a_throw_is_through_with_it() {
     run.act = 0.5;
     run.drop_player();
     assert!(run.dead);
-    assert_eq!(run.action, crate::parts::Action::Idle, "the page leans the view for as long as a throw lasts");
+    assert_eq!(run.action, crate::parts::Action::Idle, "a throw ends with whoever was throwing");
 }
 
 /// Kestrel and Marlow on the squad tests' own field, each with a Jovian.

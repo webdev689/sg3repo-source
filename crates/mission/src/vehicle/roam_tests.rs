@@ -356,11 +356,11 @@ fn a_gravity_well_draws_in_and_closes_though_its_owner_has_got_in() {
     run.take_gun(8);
     let foe = run.spawn(Kind::Husk, 4., -10., 0.);
     run.host[foe].t = 1.;
-    run.open_well(0., 0., -10.);
+    run.open_well([0., 0., -10.]);
     for _ in 0..150 {
         run.tick(&Input::default());
     }
-    assert!(run.gunner.is_some() && run.well.is_none(), "it never closes");
+    assert!(run.gunner.is_some() && run.wells.chain.is_none(), "it never closes");
     assert!(run.host[foe].hp < run.host[foe].full, "it never bit");
 }
 

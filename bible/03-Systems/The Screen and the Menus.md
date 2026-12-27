@@ -20,7 +20,7 @@ all of it fits a screen of any shape.
   `paint(frame)` returns what the page shows. Held call for call on 6,194 run states, and pixel for pixel on the same
   kind of canvas.
 - **Field prompts** (`scene/prompt.ts`) share one plate, the command strip's bevel with a raised key. A line is written
-  as the wrist writes it, `E   Resupply · Health + frags`; `hud.ts#hint` places it between the loadout and the right
+  as the wrist writes it, `E   Resupply · Health + grenades`; `hud.ts#hint` places it between the loadout and the right
   thumb's controls. The rescue, the deck's first tips and the city directory draw theirs with the same plate
   ([[Help Prompts and Waypoints Match the Interface]]).
 - **The compass's waypoints** (`scene/compassPin.ts`) differ by shape as well as color: solid for the nearest station,

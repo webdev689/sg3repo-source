@@ -63,6 +63,9 @@ function holding(crew: Roster, item: MarketItem, now: number): Holding {
             ? issueOf({ ...supplies, case: true }).patches
             : issueOf({ ...supplies, sling: true }).frags,
       };
+    case 'grenade':
+      // A better grade stands for the lesser ones here too.
+      return { owned: Number((supplies[item.id] ?? -1) >= item.tier), held: issueOf(supplies).frags };
     case 'utility':
       // A better grade is issued in place of a lesser one, which is then no use to buy.
       return { owned: Number(patch >= item.tier), held: issueOf(supplies).patches };
@@ -177,6 +180,9 @@ export function marketDesk(
       break;
     case 'utility':
       stores.patch = item.tier;
+      break;
+    case 'grenade':
+      stores[item.id] = item.tier;
       break;
     case 'outfit':
       stores.outfits.push(item.id);

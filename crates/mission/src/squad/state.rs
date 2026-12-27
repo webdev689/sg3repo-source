@@ -79,9 +79,7 @@ impl Own {
         }
         self.blade.write(out, t);
         self.heavy.write_worn(out, self.gun);
-        if let Some(well) = self.well {
-            well.write(out);
-        }
+        self.wells.write(out);
         // What a page is told of its own commander alone. Whatever they do draws on one of these.
         out.unseen(|out| {
             out.whole("random", self.random.state);

@@ -65,16 +65,21 @@ What a commander earns and what they spend it on. Why each costs and pays what i
 
 Each soldier gets two Frags and three Common Medpatches on every mission, free,
 and a supply crate fills them again. A Starfarer equipped with the Repair Tool has it in place of the Medpatches, free
-and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
+and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]). One who is given Infernos or Vortexes has as
+many of those in place of the Frags
+([[Inferno and Vortex Are Bought or Found, and Recruits Roll Their Kit]]).
 
 - **The Market** sells permanent upgrades. The Frag pouch raises the base issue to four. The Frag sling adds
   one more with or without the pouch. The Medpatch case adds one patch at the best grade the crew owns.
   Uncommon Medpatches heal 50 percent and Rare heal 75 percent. A crew can buy Rare directly.
+- **Inferno and Vortex** are bought there by grade, once for the crew. The crew console says who throws which, and gives
+  one to whoever's crew bought it or who came with it (`throwable` and `brought` of their file). The pouch and the sling
+  count for them as for Frags.
 - They are the crew's (`supplies.ts`), so all of a commander's Starfarers have them, and in a Company each soldier has
   what their own commander bought. A squadmate nobody plays heals others by it too.
 - The page and the room both take them from the crew's record as the mission begins, into the file it is made from
   (`haul.rs`). The planning screen's first pad and the crew console show them.
-- **Pack supplies** are separate. After the issued supply runs out, a player can spend an unlocked Frag or Medpatch
+- **Pack supplies** are separate. After the issued supply runs out, a player can spend an unlocked grenade or Medpatch
   from the Starfarer's pack. A locked spare stays put, and neither the HUD nor the pause menu counts it. The utility
   slot still determines whether a Medpatch can be used. If the selected grade disappears from the pack while the
   soldier is applying it, the action cancels. A spare Repair Tool can be brought home or dismantled. Carrying one
@@ -91,10 +96,12 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 | The Frag pouch | 300 Credits | 1 |
 | The Frag sling, the Medpatch case | 180 and 250 Credits | 1 of each |
 | The Uncommon Medpatch, the Rare | 300 and 600 Credits | 1 of each |
+| An Inferno, a Vortex: Common, Uncommon, Rare | 300, 600 and 900 Credits | 1 of each |
 | An outfit | 75 Shards | 2 |
 | A banner glyph | 50 Shards | 15 |
 
-Seven berths and every supply upgrade including both Medpatch grades cost 2,330 Credits.
+Seven berths and every supply upgrade including both Medpatch grades cost 2,330 Credits. A Rare Inferno and a Rare
+Vortex, which stand for the grades below them, cost 1,800 more.
 Weapons are separate purchases with rotating rolls. The outfits and banner glyphs cost 900 Shards.
 Mastering a weapon model costs 5,500 more over
 its ten levels, or 55,000 for all ten models
@@ -167,7 +174,8 @@ catalog uses the flat side view with all fitted hardware where available. Missin
 separately at the model's sockets. On Crimson, the feed changes the cooling bank. On Longwatch, the
 stock scope belongs to Long Range, and the empty slot shows the bare rail.
 
-A recruit's card shows the kit that comes with the hire. Their weapon and each of zero to three parts
+A recruit's card shows the kit that comes with the hire, with a utility and a throwable rolled
+for them. Their weapon and each of zero to three parts
 roll grades independently. Pins survive the one free manual refresh per UTC day. The 24 recruit traits
 are grouped by handling, skill, habit and conditioning. Each recruit rolls at most one from each group.
 A weapon gets one distinct trait per rarity above Common. They activate at levels 5, 10, 15 and 20.
@@ -214,6 +222,7 @@ on Normal and 521 on Grim. Searched containers, enemy drops and mastery's bonus 
 |---|---|---|---|
 | The whole vessel | 4,970 Alloy | 710 | 296 |
 | Every berth and supply upgrade | 2,330 Credits, including about 435 from the intro | 11 | 4 |
+| A Rare Inferno and a Rare Vortex | 1,800 Credits | 10 | 4 |
 | One weapon at level 20, before mastery | 19,000 experience, firing 1–100 rounds per win, 120 Materials and 22 High Grade | 95–189 | 46–60 |
 | One weapon model mastered | 55,000 experience and 5,500 Credits | 550 | 172 |
 | A Veteran | 100 service points, 2 to 4 a mission: ranks come at 10, 30, 60 and 100 | 50 | 25 |
@@ -253,6 +262,8 @@ along as they were.
 | Crate | 6 × 4 | 5 | Materials, Repair Tool, Frags, Alloy |
 | Satchel | 3 × 3 | 3 | Frags, Medpatches, Credits |
 | Safe | 4 × 2 | 3 | Credits, Materials |
+
+Where a site rolls a Frag, one time in four it is an Inferno instead and one in four a Vortex.
 
 ### What the intro pays
 

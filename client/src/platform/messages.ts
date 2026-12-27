@@ -16,6 +16,7 @@ import type { FrontNews, Outcome } from './outcome.ts';
 import type { PlanetMusic } from './planetMusic.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { Grenade, SupplyTier } from '../../../shared/crew/supplies.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
 import type { FallSound, RescueSound, SurveyCue } from './soundSaid.ts';
 import type { HeldSound, StrikeSound } from './strikeSounds.ts';
@@ -185,8 +186,10 @@ export interface GunCarried extends Gun {
 /** The pack of the soldier played, and what they search, which `label` names. */
 export interface CargoView extends FieldCargo {
   readonly label: string;
-  /** Every Frag to throw, and the Medpatches issued, by bin: a Company's mission changes them under an open menu. */
+  /** Every grenade to throw and which is next, and the Medpatches issued, by bin: a Company's mission changes them
+   *  under an open menu. */
   readonly frags: number;
+  readonly grenade?: Paused['grenade'];
   readonly medkit: readonly number[];
 }
 
@@ -274,6 +277,8 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly squad?: true;
   readonly canOrder?: boolean;
   readonly frags: number;
+  /** What the next one to throw is, where it is no frag. */
+  readonly grenade?: { readonly kind: Grenade; readonly grade: SupplyTier };
   /** The run's clocks: the step's age, the run's time, seconds. */
   readonly age: number;
   readonly time: number;

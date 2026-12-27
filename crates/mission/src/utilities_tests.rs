@@ -357,6 +357,35 @@ fn a_spare_frag_leaves_the_pack_only_at_release_and_can_be_put_away_before_then(
 }
 
 #[test]
+fn a_soldier_throws_what_their_slot_holds_then_what_is_in_the_pack() {
+    use crate::parts::{Grenade, GrenadeKind};
+    let mut run = packed();
+    let throwing = |throwable: &str| {
+        let file = format!(
+            r#"{{"handling":"H1","skill":"F1","habit":"T1","conditioning":"C3","drills":[],"effects":[],"bionics":[]{throwable}}}"#
+        );
+        crate::soldier::Soldier::read(&crate::json::parse(&file).unwrap()).unwrap()
+    };
+    // One neither bought nor brought is no more than a frag.
+    run.soldier = throwing(r#","throwable":"vortex""#);
+    assert_eq!(run.issued_grenade(), Grenade::default());
+    assert!(!run.state_json().contains(r#""grenade""#));
+    run.soldier = throwing(r#","throwable":"vortex","brought":1"#);
+    let brought = Grenade { kind: GrenadeKind::Vortex, grade: 1 };
+    assert_eq!(run.issued_grenade(), brought);
+    run.profile.supplies.grenades = [Some(2), Some(0)];
+    assert_eq!(run.issued_grenade(), brought, "the better of the two");
+    run.profile.supplies.grenades[1] = Some(2);
+    assert_eq!(run.issued_grenade().grade, 2);
+    assert!(run.state_json().contains(r#""grenade":{"kind":"vortex","grade":2}"#));
+    run.frags = 1;
+    assert_eq!(run.take_grenade(), Some(Grenade { grade: 2, ..brought }));
+    // The pack has one frag that is not locked.
+    assert_eq!(run.take_grenade(), Some(Grenade::default()));
+    assert_eq!((run.take_grenade(), run.frag_count()), (None, 0));
+}
+
+#[test]
 fn the_smallest_patch_that_covers_the_wound_is_spent_even_if_a_larger_one_was_packed_first() {
     let mut run = packed();
     run.profile.haul.field.medkit.fill(0);

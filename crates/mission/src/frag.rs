@@ -4,7 +4,7 @@
 
 use crate::maths::{clamp, hypot, max, min, round, unit};
 use crate::ordnance::blast::vertical_gap;
-use crate::parts::{Action, Frag, Hit, Stain};
+use crate::parts::{Action, Frag, GrenadeKind, Hit, Stain};
 use crate::run::Run;
 use crate::squad::Cause;
 use crate::tables::{FRAG_END, FRAG_FUSE, FRAG_RECOVER, FRAG_RELEASE, FRAG_RELEASE_AT, Hand, Kind, STORES};
@@ -16,6 +16,10 @@ const STEP: f64 = 0.005;
 pub(crate) const RADIUS: f64 = 0.08;
 /// What one takes of a vehicle's hull at the middle of its blast.
 const HULL: f64 = 130.;
+/// By grade: the fuel an Inferno leaves where it bursts, how many burning drops it throws out and how hard.
+const INFERNO: [(f64, u32, f64); 3] = [(7., 64, 1.), (9., 80, 1.15), (11., 96, 1.32)];
+/// By grade: how far a Vortex reaches, metres.
+const VORTEX: [f64; 3] = [4.8, 5.6, 6.4];
 
 /// How hard one has to come down to be kicked back up, metres a second.
 const KICKS: f64 = 0.95;
@@ -73,15 +77,11 @@ impl Run {
 
     /// `releaseFrag()`: the frag leaves the hand along the look, shaken as the view is.
     fn release_frag(&mut self) {
-        if !self.profile.drill {
-            if self.frags > 0 {
-                self.frags -= 1;
-            } else if self.consume_spare("frag", None).is_none() {
-                // The player may have locked or moved the last spare since the draw.
-                self.pose(Action::Idle);
-                return;
-            }
-        }
+        let Some(grenade) = self.take_grenade() else {
+            // The player may have locked or moved the last spare since the draw.
+            self.pose(Action::Idle);
+            return;
+        };
         let me = self.player;
         let t = self.t;
         let bump = if self.options.steady {
@@ -103,6 +103,7 @@ impl Run {
         self.act = FRAG_RELEASE_AT + late;
         let born = t - late;
         self.frag = Some(Frag {
+            grenade,
             x,
             y,
             z,
@@ -277,6 +278,32 @@ impl Run {
         self.demolish(flying);
     }
 
+    /// An Inferno bursts: a pool of the Flamethrower's fuel on the floor under it, and more of it thrown out all round.
+    fn ignite(&mut self, flying: &mut Frag) {
+        let (pool, thrown, force) = INFERNO[flying.grenade.grade as usize];
+        (flying.vx, flying.vy, flying.vz) = (0., 0., 0.);
+        let at = [flying.x, flying.y + 0.12, flying.z];
+        let (floor, ..) = self.frag_ground(flying);
+        // From a burst in the air it is thrown down as much harder, to land as soon and as far out as from the floor.
+        let down = max(0., flying.y - RADIUS - floor) * 1.16;
+        self.soak([flying.x, floor, flying.z], [0., 1., 0.], None, pool, 1., self.seat);
+        for n in 0..thrown {
+            let turn = f64::from(n) * 2.399_963;
+            let out = force * (1.4 + 4.4 * roots::sqrt((f64::from(n) + 0.5) / f64::from(thrown)));
+            let speed = [out * libm::cos(turn), 2.2 + 1.5 * self.draw_fire() - down, out * libm::sin(turn)];
+            self.works.fire.emit(at, speed, 0.4, true, self.t, self.seat);
+        }
+        self.sound_at("fragBurst", flying.x, flying.z);
+        self.shake = max(self.shake, 0.3 * (1. - unit(self.near(flying.x, flying.z) / 24.)));
+    }
+
+    /// A Vortex opens the gravity well that Red Planet's chain of kills does.
+    fn implode(&mut self, flying: &mut Frag) {
+        (flying.vx, flying.vy, flying.vz) = (0., 0., 0.);
+        let at = [flying.x, flying.y - RADIUS, flying.z];
+        self.open_vortex(at, VORTEX[flying.grenade.grade as usize]);
+    }
+
     /// What a blast does to a player in its reach, whoever threw it.
     fn caught(&mut self, flying: &Frag) {
         let center = [flying.x, flying.y, flying.z];
@@ -323,7 +350,11 @@ impl Run {
             self.frag_step(&mut flying);
         }
         if prev < FRAG_FUSE && flying.age >= FRAG_FUSE {
-            self.explode_frag(&mut flying);
+            match flying.grenade.kind {
+                GrenadeKind::Frag => self.explode_frag(&mut flying),
+                GrenadeKind::Inferno => self.ignite(&mut flying),
+                GrenadeKind::Vortex => self.implode(&mut flying),
+            }
         }
         if flying.age < FRAG_END - 1e-9 {
             self.frag = Some(flying);

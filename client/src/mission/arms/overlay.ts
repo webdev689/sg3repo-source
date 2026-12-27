@@ -330,7 +330,7 @@ export function draw(
   if (live?.hands) {
     if (s.gripPoint && s.motion) brace(ctx, s.motion, s.gripPoint, live.hands, e);
     if (s.action === 'throw' || s.action === 'frag')
-      drawThrow(ctx, e, live.hands, s.action === 'frag' ? 'frag' : 'beacon', s.age!);
+      drawThrow(ctx, e, live.hands, s.action === 'frag' ? (s.grenade ?? 'frag') : 'beacon', s.age!);
   }
   if (s.alight) drawAlight(ctx, e, s.alight, s.steady ? 0 : (s.time ?? 0));
   if (lift > 0) {

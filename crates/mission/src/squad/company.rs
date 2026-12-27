@@ -66,7 +66,7 @@ own! {
     gun: Option<crate::tables::Gun>,
     firearm: crate::armory::Firearm,
     blade: crate::blade::Blade,
-    well: Option<crate::foes::well::Well>,
+    wells: crate::foes::well::Wells,
     note: Option<crate::parts::Note>,
     shake: f64,
     hit: f64,
@@ -486,7 +486,7 @@ impl Run {
         if self.frag.is_some() {
             self.update_frag();
         }
-        self.tend_well(DT);
+        self.tend_wells(DT);
         self.carry_noise();
     }
 

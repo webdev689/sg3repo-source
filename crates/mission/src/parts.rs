@@ -377,9 +377,40 @@ pub struct Hit {
     pub impulse: f64,
 }
 
+/// What a thrown grenade does as it goes off.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum GrenadeKind {
+    #[default]
+    Frag,
+    Inferno,
+    Vortex,
+}
+
+impl GrenadeKind {
+    pub const ALL: [Self; 3] = [Self::Frag, Self::Inferno, Self::Vortex];
+
+    /// The name a pack, a soldier's file and the page have it under.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Frag => "frag",
+            Self::Inferno => "inferno",
+            Self::Vortex => "vortex",
+        }
+    }
+}
+
+/// One to throw. Its grade is 0 Common, 1 Uncommon or 2 Rare, and changes nothing of a frag.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Grenade {
+    pub kind: GrenadeKind,
+    pub grade: u32,
+}
+
 /// A frag in flight.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Frag {
+    pub grenade: Grenade,
     pub x: f64,
     pub y: f64,
     pub z: f64,

@@ -18,7 +18,7 @@ SIDE = 48
 # Each pixel is this many wide and high in the picture, so a page or the HUD brings it down smoothly to any size and
 # its pixels stay even.
 TIMES = 4
-GRADED = ("medkit", "ammo", "repair")
+GRADED = ("medkit", "ammo", "repair", "inferno", "vortex")
 ITEMS = ("credits", "alloy", "shards", "frag", "weapon", *GRADED)
 # Each cell of the sheet, left to right: its item and its grade.
 CELLS = [(name, grade) for name in ITEMS for grade in range(3 if name in GRADED else 1)]

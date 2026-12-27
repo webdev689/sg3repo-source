@@ -99,13 +99,17 @@ impl Stock {
             (state >> 8) % ceiling
         };
         for lane in 0..=roll(limit) {
-            let kind = pool[roll(pool.len() as u32) as usize];
+            // Half of what there is to throw is frags.
+            let kind = match pool[roll(pool.len() as u32) as usize] {
+                "frag" => ["frag", "inferno", "frag", "vortex"][roll(4) as usize],
+                kind => kind,
+            };
             let count = match kind {
                 "credits" => 2 + roll(6),
                 "material" => 1 + roll(3),
                 _ => 1,
             };
-            let tier = if matches!(kind, "medkit" | "frag") {
+            let tier = if matches!(kind, "medkit" | "frag" | "inferno" | "vortex") {
                 match roll(10) {
                     0 => 2,
                     1..=3 => 1,

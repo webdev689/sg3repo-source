@@ -78,11 +78,11 @@ test('the Market sells neither uniform a commander is issued', () => {
 test('stock pages distinguish purchase, insufficient funds and owned products', () => {
   const board = browse('convenience', 0);
   const offer = board.items.at(-1)!;
-  const poor = shelves(visit('convenience'), { ...board, credits: 1000 }, 6);
+  const poor = shelves(visit('convenience'), { ...board, credits: 1000 }, board.items.length - 1);
   assert.match(poor, /id="mkBuy"[^>]*disabled/, 'looks cost Shards');
   assert.match(poor, /<b>0<\/b> Shards/);
   const rich = { ...board, shards: 130 };
-  assert.match(shelves(visit('convenience'), rich, 6), /id="mkBuy"[^>]*>Buy/);
+  assert.match(shelves(visit('convenience'), rich, board.items.length - 1), /id="mkBuy"[^>]*>Buy/);
   assert.match(orderSummary('convenience', offer, rich), /You’ll have 80 Shards left/);
   assert.doesNotMatch(shelves(visit('convenience'), { ...board, items: [{ ...offer, owned: 1 }] }, 0), /id="mkBuy"/);
   const stock = browse('convenience', 0);
@@ -104,6 +104,20 @@ test('stock pages distinguish purchase, insufficient funds and owned products', 
   assert.match(supply, /Common 25% · Uncommon 50% · Rare 75%/);
   assert.doesNotMatch(supply, /Blast radius|Max healing|sfGunCard/);
   assert.doesNotMatch(supply, /Refresh/);
+});
+
+test('an Inferno’s shelf tells its reach by grade, and the order says who can throw it', () => {
+  const board = { ...browse('convenience', 0), credits: 900 };
+  const slot = board.items.findIndex(({ item }) => item.name === 'Rare Inferno');
+  const shelf = shelves(visit('convenience'), board, slot);
+  assert.match(shelf, /Reach<\/small><b>6\.1 m/);
+  assert.ok(shelf.includes(lootIcon({ kind: 'inferno', tier: 2 })));
+  assert.deepEqual(
+    [...shelf.matchAll(/data-item="\d+".*?<b>([^<>]+)<\/b><\/button>/g)].map((match) => match[1]),
+    ['Frag pouch', 'Frag sling', 'Inferno', 'Inferno', 'Inferno', 'Vortex', 'Vortex', 'Vortex'],
+  );
+  assert.match(shelf, /aria-controls="sfItemCard"/);
+  assert.match(orderSummary('convenience', board.items[slot]!, board), /take 2 down in place of Frags/);
 });
 
 test('the Market offers grenades using the field artwork and never advertises firearms or a pledge', () => {

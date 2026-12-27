@@ -10,11 +10,18 @@ import { careerOf } from '../../../shared/crew/commanderCareer.ts';
 import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
 import type { CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { type Mastery, masteryLevels } from '../../../shared/crew/mastery.ts';
-import { fieldFrag } from '../../../shared/crew/market.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { Quarters } from '../../../shared/crew/quarters.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import { issueOf, utilities, type Utility, utilityOf } from '../../../shared/crew/supplies.ts';
+import {
+  gradeOf,
+  issuedThrow,
+  issueOf,
+  type Throwable,
+  utilities,
+  type Utility,
+  utilityOf,
+} from '../../../shared/crew/supplies.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { currencies, lootIcon, lootName, lootTier } from '../platform/loot.ts';
@@ -132,17 +139,25 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
   const { patch } = board.supplies;
   const { frags, patches } = issueOf(board.supplies);
   const holds = person ? utilityOf(person) : 'medkit';
-  const store = (id: string, count: number, tier?: number, slot?: Utility) => {
+  const throwing = person && issuedThrow(person, board.supplies).kind;
+  /** One of the slots' choices: a button for a Starfarer who can be given it. */
+  const store = (id: string, count: number, tier?: number, slot?: ['utility', Utility] | ['throwable', Throwable]) => {
     const facts = itemFacts(id)!;
     const grade = tier === undefined ? '' : ` <small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>`;
     const inside = `${itemArt(facts, tier)}<b>${text(facts.name)}${grade}</b><strong>× ${count}</strong>`;
-    if (!slot || !person || person.loan) return !slot || slot === holds ? `<div class="cnStore">${inside}</div>` : '';
-    return `<button type="button" class="cnStore" data-utility="${slot}" aria-pressed="${slot === holds}">${inside}</button>`;
+    const held = !slot || slot[1] === holds || slot[1] === (throwing ?? 'frag');
+    if (!slot || !person || person.loan) return held ? `<div class="cnStore">${inside}</div>` : '';
+    return `<button type="button" class="cnStore" data-${slot[0]}="${slot[1]}" aria-pressed="${held}">${inside}</button>`;
   };
+  const choices = (['inferno', 'vortex'] as const).flatMap((kind) => {
+    const tier = person ? gradeOf(person, board.supplies, kind) : undefined;
+    return tier === undefined ? [] : [store(kind, frags, tier, ['throwable', kind])];
+  });
   const supplies =
-    store(fieldFrag.id, frags) +
-    store('medkit', patches, patch, 'medkit') +
-    store(utilities.repairTool, 1, undefined, 'repairTool');
+    store('medkit', patches, patch, ['utility', 'medkit']) +
+    store(utilities.repairTool, 1, undefined, ['utility', 'repairTool']) +
+    store('frag', frags, undefined, choices.length ? ['throwable', 'frag'] : undefined) +
+    choices.join('');
   const recovered = life.report?.recovered ?? (life.report?.found ? [life.report.found] : []);
   const loot = life.report?.loot ?? [];
   const models = book.founders[board.pledge!]?.arms;
@@ -199,7 +214,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
  <button id="cnWorkshop" type="button" aria-haspopup="dialog" class="evPrimary">${mark('focus')} Workshop &amp; storage</button>
  <dialog id="wk" aria-label="Weapon workshop"></dialog>${manifest}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>
- ${rail(person ? `${text(person.call)} carries` : 'Each soldier carries', person && !person.loan ? 'Choose one utility' : '')}<div class="cnStores">${supplies}</div>
+ ${rail(person ? `${text(person.call)} carries` : 'Each soldier carries', person && !person.loan ? (choices.length ? 'One utility, one throwable' : 'Choose one utility') : '')}<div class="cnStores">${supplies}</div>
  ${lastMission(life)}${found}${overflow}${memorial(life)}`;
 }
 

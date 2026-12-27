@@ -9,11 +9,14 @@ import { roll } from './recruitIdentity.ts';
 import { aboard, armory, type RecruitFaction, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { starfarerRecord, type Starfarer } from './starfarer.ts';
-import { suppliesOf, type Supplies, utilities, type Utility } from './supplies.ts';
+import { gradeOf, suppliesOf, type Supplies, throwables, type Throwable, utilities, type Utility } from './supplies.ts';
 
-/** The Starfarer to equip, and the gun they are to carry or what their utility slot is to hold. */
+/** The Starfarer to equip, and the gun they are to carry or what one of their slots is to hold. */
 export type GearOrder = { readonly revision: string; readonly id: string } & (
-  { readonly gun: string } | { readonly utility: Utility } | { readonly cargo: CargoOrder }
+  | { readonly gun: string }
+  | { readonly utility: Utility }
+  | { readonly throwable: Throwable }
+  | { readonly cargo: CargoOrder }
 );
 export interface CrewGun {
   readonly id: string;
@@ -113,6 +116,13 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
   }
   if ('utility' in order) {
     person.utility = utilities[order.utility];
+    file.write(crew);
+    return boardOf(crew);
+  }
+  if ('throwable' in order) {
+    if (gradeOf(person, shown.supplies, order.throwable) === undefined)
+      throw Error('Buy it at the Market before you give it to them.');
+    person.throwable = throwables[order.throwable];
     file.write(crew);
     return boardOf(crew);
   }

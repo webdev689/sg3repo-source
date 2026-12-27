@@ -1,5 +1,6 @@
 // The results of a mission, in the planning screen's own frame: how it ended, each thing it asked, what it paid, what
 // it did for its front, and what became of everyone who went.
+import { throwables } from '../../../shared/crew/supplies.ts';
 import type { FieldAction } from '../../../shared/war/cause.ts';
 import { artAt } from '../platform/art.ts';
 import { difficulties } from '../platform/difficulty.ts';
@@ -151,7 +152,8 @@ function pay(paid: NonNullable<Outcome['paid']>, recovery: Outcome['recovery']):
     for (const { item, tier, count } of recovery.goods)
       supply(count, (isPart(item) ? lootTier(tier) + ' ' : '') + itemName(item), `<i>${cargoIcon(item, tier)}</i>`);
     supply(recovery.medkit, 'Medpatch', lootIcon({ kind: 'medkit', tier: 0 }));
-    supply(recovery.frag, 'Frag', lootIcon({ kind: 'frag', tier: 0 }));
+    for (const kind of ['frag', 'inferno', 'vortex'] as const)
+      supply(recovery[kind], throwables[kind], lootIcon({ kind, tier: 0 }));
     supply(recovery.repairTool, 'Repair Tool', lootIcon({ kind: 'repair', tier: 0 }));
   }
   const lost = recovery?.lost ?? 0;

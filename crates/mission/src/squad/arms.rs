@@ -273,7 +273,7 @@ impl Run {
             {
                 let mate = &mut squad.mates[at];
                 if mate.edge.kill(mate.kit, self.t) {
-                    self.open_well(x, y, z);
+                    self.open_well([x, y, z]);
                 }
             }
         } else if shot.impact {

@@ -4,7 +4,7 @@
 use crate::Run;
 use crate::json::Writer;
 use crate::maths::min;
-use crate::parts::Action;
+use crate::parts::{Action, Grenade, GrenadeKind};
 use crate::tick::DT;
 
 /// Both consumables clear the view half a second into use.
@@ -75,8 +75,59 @@ impl Run {
         self.operation.as_deref_mut()?.finds_mut().consume(self.seat, pad, kind, grade)
     }
 
+    /// What is left to throw, whatever kind each is.
     pub(crate) fn frag_count(&self) -> u32 {
-        self.frags + self.spares("frag").iter().sum::<u32>()
+        self.frags + GrenadeKind::ALL.iter().flat_map(|kind| self.spares(kind.name())).sum::<u32>()
+    }
+
+    /// What the soldier's throwing slot is issued with: the better of what their commander bought of its kind and what
+    /// they brought along, and frags where neither is so.
+    pub(crate) fn issued_grenade(&self) -> Grenade {
+        self.soldier
+            .throws()
+            .and_then(|(kind, brought)| {
+                let grade = brought.max(self.profile.supplies.grade(kind))?;
+                Some(Grenade { kind, grade })
+            })
+            .unwrap_or_default()
+    }
+
+    /// The next to be thrown: those issued, then the pack's unlocked ones, of the same kind first and the lowest grade.
+    fn next_grenade(&self) -> Grenade {
+        let issued = self.issued_grenade();
+        if self.frags > 0 {
+            return issued;
+        }
+        let packed = |kind: GrenadeKind| {
+            let grade = self.spares(kind.name()).iter().position(|&count| count > 0)?;
+            Some(Grenade { kind, grade: grade as u32 })
+        };
+        core::iter::once(issued.kind).chain(GrenadeKind::ALL).find_map(packed).unwrap_or(issued)
+    }
+
+    /// Spends the next one. A drill never runs out.
+    pub(crate) fn take_grenade(&mut self) -> Option<Grenade> {
+        let next = self.next_grenade();
+        if self.frags > 0 {
+            self.frags -= u32::from(!self.profile.drill);
+        } else if !self.profile.drill {
+            self.consume_spare(next.kind.name(), Some(next.grade))?;
+        }
+        Some(next)
+    }
+
+    /// Which one the hand holds or would draw, where it is no frag.
+    pub(crate) fn write_grenade(&self, out: &mut Writer<'_>) {
+        let held = match &self.frag {
+            Some(flying) if self.action == Action::Frag => flying.grenade,
+            _ => self.next_grenade(),
+        };
+        if held.kind != GrenadeKind::Frag {
+            out.open("grenade", "{");
+            out.text("kind", held.kind.name());
+            out.whole("grade", held.grade);
+            out.close("}");
+        }
     }
 
     fn spare_patches(&self) -> [u32; 3] {

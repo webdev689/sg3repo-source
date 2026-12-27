@@ -6,7 +6,7 @@ import { type GearBoard, gearDesk } from '../../../shared/crew/gearDesk.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { type Quarters, quarters, type QuartersOrder } from '../../../shared/crew/quarters.ts';
 import { localCrew } from '../../../shared/crew/starfarer.ts';
-import type { Utility } from '../../../shared/crew/supplies.ts';
+import { type Throwable, throwables, type Utility } from '../../../shared/crew/supplies.ts';
 import { drills } from '../../../shared/crew/training.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { consoleBoard, gunName, modelOf, noOneAboard } from './consolePanel.ts';
@@ -96,7 +96,9 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
     }
     if (gun) inspect(root, '#sfGun');
     for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-utility][aria-pressed=false]'))
-      button.onclick = () => issue(button.dataset['utility'] as Utility);
+      button.onclick = () => issue({ utility: button.dataset['utility'] as Utility });
+    for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-throwable][aria-pressed=false]'))
+      button.onclick = () => issue({ throwable: button.dataset['throwable'] as Throwable });
     storage = workshop = undefined;
     const pack = listing.querySelector<HTMLButtonElement>('#cgOpen');
     if (pack) {
@@ -214,14 +216,22 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
       notify(`${person.call} carries the ${weapon}.`);
     });
   }
-  function issue(utility: Utility) {
+  function issue(slot: { utility: Utility } | { throwable: Throwable }) {
     if (!board) return;
     const { call } = board.crew.find(({ id }) => id === who)!;
-    void carry({ desk: 'gear', order: { revision: board.revision, id: who, utility } }, () => {
+    void carry({ desk: 'gear', order: { revision: board.revision, id: who, ...slot } }, () => {
       read();
-      show(`[data-utility=${utility}]`);
+      const [[kind, chosen]] = Object.entries(slot) as [[string, string]];
+      show(`[data-${kind}=${chosen}]`);
       sound('menu.wear');
-      notify(`${call} carries ${utility === 'repairTool' ? 'the Repair Tool' : 'Medpatches'}.`);
+      const names = { medkit: 'Medpatches', repairTool: 'the Repair Tool', frag: 'Frags' };
+      const name =
+        'utility' in slot
+          ? names[slot.utility]
+          : slot.throwable === 'frag'
+            ? names.frag
+            : `${throwables[slot.throwable]} grenades`;
+      notify(`${call} carries ${name}.`);
     });
   }
   function raise() {

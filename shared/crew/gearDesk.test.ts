@@ -8,7 +8,7 @@ import { storeGun } from './recruitRoster.ts';
 import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
 import { recruitFile } from './recruitSave.ts';
 import { fieldRecord } from './starfarer.ts';
-import { type Utility, utilityOf } from './supplies.ts';
+import { issuedThrow, type Utility, utilityOf } from './supplies.ts';
 
 const now = 20_000 * 86_400_000;
 const owner = crewOwner({
@@ -109,13 +109,45 @@ test('a utility is standard issue: it is handed out for nothing, one to a slot, 
     return board().crew.map((person) => [utilityOf(person), fieldRecord(person).utility]);
   };
   const patches = ['medkit', undefined];
-  assert.deepEqual(give('repairTool'), [['repairTool', 'repairTool'], patches]);
+  const hired = board().crew[1]!;
+  const theirs = [utilityOf(hired), fieldRecord(hired).utility];
+  assert.deepEqual(give('repairTool'), [['repairTool', 'repairTool'], theirs]);
   const after = recruitFile(open, 'Mariner').crew!;
   assert.deepEqual([after.credits, after.guns], [before.credits, before.guns]);
-  assert.deepEqual(give('medkit'), [patches, patches]);
+  assert.deepEqual(give('medkit'), [patches, theirs]);
   const { revision, crew } = board();
   assert.equal(orderOf({ desk: 'gear', order: { revision, id: crew[0]!.id, utility: 'jetpack' } }), null);
   assert.throws(() => gearDesk(open, 'Mariner', { revision, id: 's1-1', utility: 'medkit' }), /your own Starfarers/);
+});
+
+test('a Starfarer throws what the crew bought or what they brought, and nothing else is given out', () => {
+  const { open, board } = vessel();
+  const give = (person: number, throwable: string) => {
+    const { revision, crew } = board();
+    const order = orderOf({ desk: 'gear', order: { revision, id: crew[person]!.id, throwable } });
+    runOrder(open, owner, order!, now);
+    return fieldRecord(board().crew[person]!);
+  };
+  const thrown = ({ throwable, brought }: ReturnType<typeof give>) => [throwable, brought];
+  for (const kind of ['inferno', 'vortex']) assert.throws(() => give(0, kind), /Buy it at the Market/);
+  const file = recruitFile(open, 'Mariner');
+  file.crew!.soldiers[1]!.brought = { kind: 'vortex', tier: 2 };
+  file.crew!.market!.inferno = 1;
+  file.write(file.crew!);
+  assert.deepEqual(thrown(give(0, 'inferno')), ['inferno', undefined], 'the crew’s own is counted with its supplies');
+  assert.throws(() => give(0, 'vortex'), /Buy it at the Market/, 'another’s is not theirs to throw');
+  assert.deepEqual(thrown(give(1, 'vortex')), ['vortex', 2]);
+  assert.deepEqual(thrown(give(1, 'frag')), [undefined, undefined]);
+  assert.deepEqual(thrown(give(1, 'vortex')), ['vortex', 2], 'what they brought is still theirs');
+  const { revision, crew, supplies } = board();
+  assert.deepEqual(
+    crew.map((person) => issuedThrow(person, supplies)),
+    [
+      { kind: 'inferno', tier: 1 },
+      { kind: 'vortex', tier: 2 },
+    ],
+  );
+  assert.equal(orderOf({ desk: 'gear', order: { revision, id: crew[0]!.id, throwable: 'toString' } }), null);
 });
 
 test('the rarest guns come first, then those with the most levels', () => {

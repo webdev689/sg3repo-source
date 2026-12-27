@@ -8,6 +8,8 @@ import { archetypeName, FOUNDRY_MODELS, variantFor } from '../../../shared/armor
 import { gunRecord } from '../../../shared/crew/marketWeapon.ts';
 import { standardRoll } from '../../../shared/crew/recruitRoster.ts';
 import { itemInfo, itemName } from '../../../shared/crew/cargo.ts';
+import { issuedThrow, suppliesOf, throwables, utilities, utilityOf } from '../../../shared/crew/supplies.ts';
+import { itemFacts } from '../platform/itemFacts.ts';
 import { gradeInk } from './rarityFrame.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { RecruitBoard, RecruitCandidate, RecruitPayment } from '../../../shared/crew/recruitDesk.ts';
@@ -78,14 +80,32 @@ function tile(person: RecruitCandidate, index: number, active: boolean, pinned: 
  <canvas aria-hidden="true"></canvas>${pinned ? `<span class="evPinMark">${pin}</span>` : ''}<b>${text(person.call)}</b></button>`;
 }
 
-function equipment({ kit, faction }: RecruitCandidate) {
+/** What the recruit's two slots come with. */
+function slots(person: RecruitCandidate) {
+  const { kind, tier } = issuedThrow(person, suppliesOf());
+  return [
+    {
+      facts: itemFacts(utilityOf(person) === 'medkit' ? 'medkit' : utilities.repairTool)!,
+      name: utilityOf(person) === 'medkit' ? 'Medpatches' : utilities.repairTool,
+    },
+    kind === 'frag'
+      ? { facts: itemFacts(kind)!, name: 'Frags' }
+      : { facts: itemFacts(kind, tier)!, name: throwables[kind], tier },
+  ];
+}
+
+function equipment(person: RecruitCandidate) {
+  const { kit, faction } = person;
   const item = (name: string, tier: number) =>
     `<span style="color:${gradeInk[tier]}">${lootTier(tier)} ${text(name)}</span>`;
   const gun = item(FOUNDRY_MODELS[faction][0], kit.rarity);
   const { under, sight, mag } = kit.attachments;
   const parts = [under, sight, mag].map((part) => (part ? item(itemName(part.item), part.tier) : '')).join('');
+  const carried = slots(person).map(({ name, tier }) =>
+    tier === undefined ? `<span>${name}</span>` : item(name, tier),
+  );
   return `<div class="evIssue" role="group" aria-label="Starting gear">
- <b>${gun} · ${archetypeName(kit.archetype)}</b><div>${parts || '<span>No attachments</span>'}</div></div>`;
+ <b>${gun} · ${archetypeName(kit.archetype)}</b><div>${parts || '<span>No attachments</span>'}</div><div>${carried.join('')}</div></div>`;
 }
 
 // Use the same trait validation and unlock levels as the serial the recruit brings aboard.
@@ -105,13 +125,19 @@ function kitDetails(person: RecruitCandidate) {
         `<p><b style="color:${gradeInk[tier]}">${lootTier(tier)} ${text(itemName(item))}</b> · ${text(itemInfo(item, tier))}</p>`,
     )
     .join('');
+  const carried = slots(person)
+    .map(({ facts, name, tier }) => {
+      const label = tier === undefined ? name : `${lootTier(tier)} ${name}`;
+      return `<p><b${tier === undefined ? '' : ` style="color:${gradeInk[tier]}"`}>${label}</b> · ${text(facts.summary)}</p>`;
+    })
+    .join('');
   const perks = weapon?.perks
     .map(
       ({ name, level, text: effect }) =>
         `<li><div><div class="sfTrait"><b>${text(name)}</b><small>Level ${level}</small></div><p>${text(effect)}</p></div></li>`,
     )
     .join('');
-  return `<h3>Starting gear</h3><div class="evIssue"><b>${lootTier(person.kit.rarity)} ${text(FOUNDRY_MODELS[person.faction][0])} · ${archetypeName(person.kit.archetype)}</b>${parts || '<p>No attachments</p>'}<p><b>Pack</b> · ${packOf(person)}</p></div>${perks ? '<h3>Weapon traits</h3><ul>' + perks + '</ul>' : '<p>No weapon traits.</p>'}`;
+  return `<h3>Starting gear</h3><div class="evIssue"><b>${lootTier(person.kit.rarity)} ${text(FOUNDRY_MODELS[person.faction][0])} · ${archetypeName(person.kit.archetype)}</b>${parts || '<p>No attachments</p>'}${carried}<p><b>Pack</b> · ${packOf(person)}</p></div>${perks ? '<h3>Weapon traits</h3><ul>' + perks + '</ul>' : '<p>No weapon traits.</p>'}`;
 }
 
 function detail(person: RecruitCandidate) {

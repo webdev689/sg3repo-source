@@ -199,9 +199,9 @@ fn a_third_kill_in_four_seconds_opens_a_well_that_holds_and_wears_down() {
         }
     };
     chain(&mut run, &[0., CHAINED, 1.]);
-    assert!(run.well.is_none(), "the first kill has gone cold");
+    assert!(run.wells.chain.is_none(), "the first kill has gone cold");
     chain(&mut run, &[1.]);
-    assert!(run.well.is_some());
+    assert!(run.wells.chain.is_some());
     assert!(text("Red Planet").contains("Three direct kills in 4 seconds"));
     run.host.clear();
     let near = run.spawn(Kind::Husk, x + 2., z - 4., 0.);
@@ -209,7 +209,7 @@ fn a_third_kill_in_four_seconds_opens_a_well_that_holds_and_wears_down() {
     (run.host[near].status, run.host[near].hp) = (Status::Attack, 50.);
     let beyond = run.host[far].hp;
     let (mut bites, mut hp) = (0, 50.);
-    while run.well.is_some() {
+    while run.wells.chain.is_some() {
         run.step_by(DT, &Held::default());
         if run.host[near].hp < hp {
             bites += 1;
@@ -221,10 +221,10 @@ fn a_third_kill_in_four_seconds_opens_a_well_that_holds_and_wears_down() {
     assert!((run.host[near].x - x).abs() < 1., "it is drawn in");
     assert_eq!(run.host[far].hp, beyond);
     chain(&mut run, &[1.; 3]);
-    assert!(run.well.is_none(), "it rests for fifteen seconds");
+    assert!(run.wells.chain.is_none(), "it rests for fifteen seconds");
     assert!(text("Red Planet").contains("Cooldown of 15 seconds"));
     chain(&mut run, &[RESTS, 1., 1.]);
-    assert!(run.well.is_some());
+    assert!(run.wells.chain.is_some());
 }
 
 #[test]
