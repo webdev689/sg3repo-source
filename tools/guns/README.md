@@ -85,8 +85,8 @@ for cue alignment, `node check/play.cjs sickle` for the range and `node check/ri
 ## Equinox
 
 High Caliber carries six charges and Quickdraw carries nine. Switching frames changes the visible cylinder as well as
-the firing rate and recharge time. Both hands stay on the grip. The cylinder slides out, turns through one third of
-a revolution and seats again. The upper bridge carries open irons and a broken ring that moves with the receiver.
+the firing rate and recharge time. The left hand lets go. A flick throws the cylinder out, it spins, a flick shuts it
+and the hand comes back. The upper bridge carries open irons and a broken ring that moves with the receiver.
 
 Use `node build.cjs equinox` after the first bake. Run `node check/fire.cjs equinox` for the first shot and both
 views. With the practice pack, use `node check/play.cjs equinox` to switch frames and `node check/rigid.cjs equinox`
@@ -133,8 +133,8 @@ absent from the first-person bake. To refresh these three profiles and their par
   Each has three reservoirs. Horizon feeds behind the firing hand and keeps its forward block fixed. Firmament feeds
   in front of the firing hand. Warden's ceramic upper hinges open for a single horizontal pressure cartridge.
   Oracle accepts the Parallax 2.25× scope and feeds from the shoulder behind the grip.
-  The reload and both inventory sizes use the same socket on each gun. Hold the receiver still while the support
-  hand exchanges the reservoir. Both the workbench and range sample those drawings at 15 Hz.
+  The reload and both inventory sizes use the same socket on each gun. The receiver answers the support hand
+  in a few whole stands, each held, and never drifts. Both the workbench and range sample those drawings at 15 Hz.
 - Oracle uses the Powered and Tempered sniper frames. Rebuild with `node build.cjs oracle`.
   Run `node check/oracle.cjs` for timing and receiver holds, then `node check/play.cjs oracle` for the range.
 - Undertow uses the handgun grip, holographic sight and shared Jovian barrel fittings. The High caliber and
@@ -253,8 +253,8 @@ aimed views, both hands, the reload, the colours and designs, the shot, and an i
 
 - `kit/`: `view.js` the one camera, for every weapon; `bake.*` the solid seen through it, 192 by 108, and 8 rows below
   the screen's edge; `form.js` the light on a gun in the hand; `ink.js` the pens for detail placed by hand; `aimed.js`
-  and `shade.js` the aimed views and their light; `planes.js` one tone to a plate, for the seven newest guns; `film.js`
-  and `poses.js` the reload; `heavy.js` the reload of an ordnance weapon; `parts/` each part once, for every gun;
+  and `shade.js` the aimed views and their light; `planes.js` one tone to a plate; `film.js`
+  and `poses.js` what every reload shares; `purge.js` the Crimson guns' vent; `heavy.js` the reload of an ordnance weapon; `parts/` each part once, for every gun;
   `straight.js` the perspective check, which stops the
   build where a face that runs along the gun is not quite along the bore.
 - `page/`: the page, and in `src/` what it draws live: the hand (`skeleton.js`, `grip.js`, `gun.js`, `hand.js`,

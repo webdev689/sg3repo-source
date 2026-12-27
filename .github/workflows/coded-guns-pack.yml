@@ -1,0 +1,86 @@
+# One run, on this branch: draws the twenty guns in the hand from the sources here (tools/guns/README.md, "Into the
+# mission"), with their new reloads and shading, packs them with the soldiers and side views of the
+# pack before, and adds that pack to the sg3-handoff-1 release, where none is replaced. packs.tsv is then pinned to it,
+# and this file goes.
+name: coded-guns-pack
+
+on:
+  push:
+    branches: [claude/determined-cori-hdcy95]
+    paths: [.github/workflows/coded-guns-pack.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+      - name: What draws the guns
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libegl1 libgles2 libgl1-mesa-dri libegl-mesa0
+          python3 -m venv "$RUNNER_TEMP/baker"
+          "$RUNNER_TEMP/baker/bin/pip" install -q Pillow==13.0.0 numpy==2.5.3
+          echo "$RUNNER_TEMP/baker/bin" >> "$GITHUB_PATH"
+          npm install -g playwright@1.63.0
+          playwright install --with-deps chromium chromium-headless-shell
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+      - name: The guns in the hand
+        working-directory: tools/guns
+        env:
+          MESA: 1
+        run: |
+          node build.cjs m16 barrage longwatch breacher marshal claret sanguine & a=$!
+          node build.cjs rouge insurgent carmine horizon firmament oracle warden & b=$!
+          node build.cjs undertow furrow thresher solstice sickle equinox & c=$!
+          wait $a && wait $b && wait $c
+          node mission.cjs m16 barrage longwatch breacher marshal furrow thresher & a=$!
+          node mission.cjs solstice sickle equinox claret sanguine rouge insurgent & b=$!
+          node mission.cjs carmine horizon firmament warden oracle undertow & c=$!
+          wait $a && wait $b && wait $c
+      - name: One pack with the soldiers and side views of the last
+        run: |
+          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/packs" --fetch --only coded-guns
+          mkdir -p "$RUNNER_TEMP/pack"
+          python3 -B tools/guns/mission.py tools/guns/out/mission tools/guns/out/inventory "$RUNNER_TEMP/pack/firearms.json"
+          cd "$RUNNER_TEMP/pack"
+          python3 - "$RUNNER_TEMP/packs/Stargrim-Coded-Guns-R3.zip" <<'PY'
+          import sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as last, zipfile.ZipFile("Stargrim-Coded-Guns-R4.zip", "w") as pack:
+              for name in ("firearms.json", "fits.json", "actors.bin"):
+                  entry = zipfile.ZipInfo(name, (2026, 12, 27, 0, 0, 0))
+                  entry.compress_type = zipfile.ZIP_DEFLATED
+                  entry.external_attr = 0o644 << 16
+                  data = open(name, "rb").read() if name == "firearms.json" else last.read(name)
+                  pack.writestr(entry, data, compresslevel=9)
+          PY
+          sha256sum *
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coded-guns
+          path: ${{ runner.temp }}/pack
+          compression-level: 0
+          retention-days: 7
+  release:
+    needs: draw
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: coded-guns
+          path: ${{ runner.temp }}/pack
+      - name: Onto the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload sg3-handoff-1 "$RUNNER_TEMP/pack/Stargrim-Coded-Guns-R4.zip" --repo "$GITHUB_REPOSITORY"

@@ -2,54 +2,48 @@
 // The shoulder and support hand stay planted while the barrel dips away.
 const { PULLED, READY } = require('../../kit/poses.js');
 const about = [0, -0.078, -0.02];
-const pose = (yaw, pitch, roll, x, y, z, lift = 0) => ({
+const at = (yaw, pitch, roll, x, y, z, lift = 0) => ({
   about,
   turn: [yaw, pitch, roll],
   shift: [x, y, z].map((v, i) => v / 1000 + READY.shift[i]),
   lift,
 });
 const poses = {
-  dip: pose(-0.4, -1, -2, -1, -3, 4),
-  cant: pose(-1.6, -2.7, -7, -3, -7, 14),
-  unlock: pose(-2.1, -4.1, -12, -7, -8, 26, 0.35),
-  draw: pose(-2.4, -4.4, -14, -8, -7, 32, 0.79),
-  purge: pose(-2.2, -5.8, -15, -7, -11, 28, 1),
-  hold: pose(-2.5, -4.5, -14, -8, -7, 32, 1),
-  close: pose(-2, -4.1, -12, -7, -7, 26, 0.44),
-  lock: pose(-1.8, -4.6, -10, -6, -9, 18),
-  recover: pose(-0.9, -2.2, -5, -2, -4, 6),
+  dip: at(0.4, 1.2, 2.2, 0, 3, -2),
+  cant: at(-1.9, -3.6, -11, -3, -9, 14),
+  catch: at(-2.4, -4.8, -17, -7, -9, 26, 0.35),
+  open: at(-2.8, -4.8, -20, -8, -7, 32, 0.79),
+  kick: at(-1.8, -8, -24, -5, -19, 20, 1),
+  settle: at(-2.9, -4.8, -19, -8, -7, 32, 1),
+  close: at(-2.2, -3.8, -15, -7, -5, 27, 0.44),
+  seal: at(-1.4, -7, -9, -5, -17, 10),
+  bounce: at(-1.2, -1.6, -7, -3, -3, 13),
+  recover: at(-0.7, -1.6, -3, -1, -3, 5),
   home: READY,
 };
-// Each clock tick selects an entire held drawing. The cooling sleeve closes
-// before the shoulder returns, with a final locking beat.
-const sequence = [
+// The front lifts, goes over and is thrown down as the vents burst open. The left hand lets go of the hot guard, and
+// takes it again as they shut.
+const holds = [
+  // stand, pictures, steam, heat, hand off
   ['dip', 2, 0, 0.77],
-  ['cant', 2, 0, 0.9],
-  ['unlock', 2, 0, 0.99],
-  ['draw', 1, 1, 1],
-  ['purge', 2, 2, 1],
-  ['hold', 2, 3, 0.95],
-  ['hold', 2, 4, 0.86],
-  ['hold', 2, 5, 0.7],
-  ['hold', 1, 6, 0.57],
-  ['hold', 2, 7, 0.39],
-  ['hold', 1, 8, 0.23],
-  ['hold', 2, 9, 0.12],
-  ['close', 2, 10, 0.05],
-  ['lock', 2, 12, 0],
-  ['recover', 3, 0, 0],
+  ['cant', 1, 0, 0.84],
+  ['cant', 1, 0, 0.9, 0.4],
+  ['catch', 2, 0, 0.99, 0.8],
+  ['open', 1, 1, 1, 1],
+  ['kick', 2, 2, 1, 1],
+  ['settle', 2, 3, 0.95, 1],
+  ['settle', 2, 4, 0.86, 1],
+  ['settle', 2, 5, 0.7, 1],
+  ['settle', 2, 7, 0.45, 1],
+  ['settle', 2, 8, 0.23, 1],
+  ['settle', 2, 9, 0.12, 0.7],
+  ['close', 2, 10, 0.05, 0.3],
+  ['seal', 2, 12, 0],
+  ['bounce', 1, 0, 0],
+  ['recover', 2, 0, 0],
   ['home', 2, 0, 0],
 ];
-const reload = [],
-  vents = [],
-  edge = (i) => Math.round((1000 * i) / 30);
-for (const [id, n, age, heat] of sequence)
-  for (let i = 0; i < n; i++) {
-    const k = reload.length,
-      lift = poses[id].lift || 0;
-    reload.push([id, 'in', 'own', edge(k + 1) - edge(k)]);
-    vents.push(heat || age || lift ? { age, heat, lift } : 0);
-  }
+const purge = require('../../kit/purge.js')(poses, holds);
 const planes = require('../../kit/planes.js');
 module.exports = {
   name: 'Rouge',
@@ -86,5 +80,5 @@ module.exports = {
     ),
   thermal: true,
   mag: { solid: 'core.glsl' },
-  moves: { poses, pulled: PULLED, reload, vents, ink: planes },
+  moves: { ...purge, pulled: PULLED, ink: planes },
 };

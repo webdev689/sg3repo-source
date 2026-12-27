@@ -305,8 +305,8 @@ function armoryRig(state) {
         planted && !sidearm()
           ? handAt(own(), s, holdsOf(gun())[held()].size, 0, undefined, 0, 1)
           : h && handAt(h, EYE, h.size, 0, 1, h.sag, h.low);
-    const hands = sidearm() ? (planted || hasVents() ? bracedHands(s) : both(trigger(s), hand)) : both(right(s), hand);
-    const l = layers(join(parts), hands, foundry() === 'Jovian' ? { ...s, cel: true } : s);
+    const hands = sidearm() ? (planted ? bracedHands(s) : both(trigger(s), hand)) : both(right(s), hand);
+    const l = layers(join(parts), hands, s);
     if (vent) bankExhaust(l, s, vent, { heavy, rifle, shotgun, sidearm });
     return l;
   }
@@ -449,7 +449,7 @@ function armoryRig(state) {
   // The reload at the length the chosen magazine gives it.
   const reel = () => {
     const moves = gun().moving,
-      entries = moves?.reload || RELOAD;
+      entries = moves.reload;
     const cell = foundry() === 'Saturnian';
     if (cell || heavy() || rifle() || shotgun() || gun().name === 'Carmine') {
       // The range subtracts floating point milliseconds one hold at a time.

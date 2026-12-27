@@ -84,7 +84,7 @@ export const ART = {
   'mission/crew/travel': ['derived/travel/travel.bin', 'b3a27966d82f43e6c2caae1907b2cb8a5a51dfbc410bfd4819bf495475fd543c', 12118938],
   'mission/crew/field': ['derived/field/field.bin', '3e66c3c81c88565557c330a1831331be0f4b70535b9e385c73c563f1539c89bf', 9883299],
   'mission/crew/cradle': ['derived/rescue/cradle.png', 'd42f4137c5603bb3a47facb04df060df4b7f0a4038ff9bfcab0d0d02a3f512ec', 284261],
-  'mission/ordnance/arms': ['derived/ordnance/arms.bin', '7850a2d33b9a4f126f95cd9d89e49f6951cc555d3f358c84ba3ddb324950dcef', 706052],
+  'mission/ordnance/arms': ['derived/ordnance/arms.bin', 'fb90e4e409fb322734c1a214daa5cc8d730ef35a79a723c9aa6633ebd34c123e', 612695],
   'mission/ordnance/icons': ['derived/ordnance/icons.png', '820bf3c17c2ee660d0b640bd7d058928831a03f813ec54d018230abc45b6c6fb', 4221],
   'ordnance/film/gatling': ['ordnance-film/gatling.webm', '087bf22a246fa4b9046c7ca79c861d3f7d42c977ba0f9ee5c25c367b1172c732', 455884],
   'ordnance/film/boost': ['ordnance-film/boost.webm', '86c27b65664d736c968f7a2d469c0ea8e2815c7aa147bc83334344d9da666555', 298185],
