@@ -12,7 +12,7 @@ use crate::whole::Reader;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-mod decks;
+pub(crate) mod decks;
 mod flight;
 #[cfg(test)]
 #[path = "../tests/common/ground.rs"]

@@ -12,7 +12,7 @@ const BANK: f64 = 2.;
 
 /// 80 m of ground, a sample each metre. The gorge is between 10 m west and east, its bank between 3 m, and the bridge
 /// along `z` = 0 in stretches of 4 m, if it is there.
-fn gorge(bridge: bool) -> Land {
+pub(crate) fn gorge(bridge: bool) -> Land {
     let deck = |x: f64| (8, [x, TOP - 0.4, 0.], [5.2, 0.4, 10.], 0.);
     let solids: Vec<_> = (-3..=3).filter(|_| bridge).map(|n| deck(4. * f64::from(n))).collect();
     let bytes = ground::bytes(&ground::Ground {

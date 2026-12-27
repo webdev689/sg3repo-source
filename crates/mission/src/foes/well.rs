@@ -65,12 +65,13 @@ impl Well {
         out.close("}");
     }
 
-    /// Whether a body belongs to the well's own floor, whatever it is up on there.
+    /// Whether a body belongs to the well's own floor, whatever it is up on there: the ground, however that slopes, or
+    /// one about as high.
     fn shares(self, run: &Run, foe: &Enemy) -> bool {
         let Some(land) = run.land.as_deref() else { return true };
-        let upstairs = self.y > land.height(self.x, self.z) + STEP;
-        let floor = if upstairs { self.y } else { land.height(foe.x, foe.z) };
-        (land.storey([foe.x, foe.lift, foe.z]) - floor).abs() < BODY
+        let floor = land.storey([foe.x, foe.lift, foe.z]);
+        let ground = |x, y, z| y <= land.bed(x, z) + STEP;
+        ground(self.x, self.y, self.z) && ground(foe.x, floor, foe.z) || (floor - self.y).abs() < BODY
     }
 }
 
@@ -132,7 +133,9 @@ impl Run {
             // The brood's vault is a room of its own, with nothing but cover in it.
             let walled = (!self.outside() || self.land.is_some()) && foe.brood_id.is_none();
             let free = if walled { navigation::free(self, x, z) } else { !self.apron_blocked(x, z, RADIUS) };
-            (free && self.cover_at(x, z) == 0.).then(|| self.footing(x, z))
+            // A bridge is no step up from beside it.
+            let floor = self.footing(x, z);
+            (free && self.cover_at(x, z) == 0. && (floor - foe.lift).abs() <= STEP).then_some(floor)
         };
         if let Some(lift) = lift {
             let foe = &mut self.host[index];
@@ -195,6 +198,7 @@ impl crate::parts::Enemy {
 
 #[cfg(test)]
 mod tests {
+    use crate::land::decks::tests::gorge;
     use crate::land::vertical::tests::tower;
     use crate::stage::Stage;
     use crate::tables::Kind;
@@ -227,6 +231,36 @@ mod tests {
                 let right = if foe.lift == opened { drawn > 2. && hurt } else { drawn == 0. && !hurt };
                 assert!(right, "from {opened}, {bursts:?}: at {} it is drawn {drawn:.2} m, hurt {hurt}", foe.lift);
             }
+        }
+    }
+
+    #[test]
+    fn a_vortex_on_a_bridge_or_under_it_leaves_those_on_the_other_floor_alone() {
+        let (bank, deck) = (2., 12.);
+        // Where it bursts, and who stands how high beside it: on its own floor or not.
+        for (burst, [x, lift, z], shares) in [
+            ([0., bank, 3.], [2., deck, 0.], false),
+            ([0., bank, 3.], [0., bank, 6.5], true),
+            ([0., bank + 1.9, 3.], [2., deck, 0.], false),
+            ([0., bank + 1.9, 3.], [0., bank, 6.5], true),
+            ([0., bank, 6.5], [0., deck, 3.], false),
+            ([0., deck, 3.], [0., bank, 6.5], false),
+            ([0., deck, 3.], [2., deck, 0.], true),
+        ] {
+            let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+            run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
+            run.stand_on(gorge(true));
+            let foe = run.spawn(Kind::Husk, x, z, 0.);
+            (run.host[foe].lift, run.host[foe].hp) = (lift, 1e6);
+            run.open_vortex(burst, 4.8);
+            for _ in 0..90 {
+                run.t += DT;
+                run.tend_wells(DT);
+            }
+            let foe = &run.host[0];
+            let moved = (foe.x, foe.z) != (x, z);
+            assert_eq!((moved, foe.hp < 1e6), (shares, shares), "from {burst:?} on {x} {lift} {z}");
+            assert!((foe.lift - lift).abs() < 0.01, "from {burst:?} it goes from {lift} to {}", foe.lift);
         }
     }
 

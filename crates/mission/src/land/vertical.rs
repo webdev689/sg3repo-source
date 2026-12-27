@@ -270,7 +270,7 @@ impl Land {
     /// How high the floor is that somebody belongs to, whatever they are up on there: one that stairs lead to, or the
     /// ground.
     pub(crate) fn storey(&self, at: Point) -> f64 {
-        let ground = self.height(at[0], at[2]);
+        let ground = self.floor_by(at[0], at[2], at[1]);
         if at[1] <= ground + STEP { at[1] } else { self.served(at).map_or(ground, |(floor, _)| floor[1]) }
     }
 
