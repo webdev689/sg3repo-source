@@ -1,5 +1,5 @@
 import { roadside } from './roadside.ts';
-import { gridOf, random, noise, step, type XZ } from './land.ts';
+import { gridOf, random, noise, step } from './land.ts';
 import { mix, sm, species } from '../field/kit.ts';
 import { plant } from '../field/understory.ts';
 import type { FieldG, G, Point, Soil } from '../render/g.ts';
@@ -24,9 +24,6 @@ function chip(g: G, at: SurfacePoint, r: () => number, x: number, t: number, siz
   g.tri(b, c, top, tone(aggregate, 0x232529, 0.18));
   g.tri(c, a, top, tone(aggregate, 0xe1d4b7, 0.13));
 }
-
-/** The ground's own colour at a place, so whatever is worn into it starts from there. */
-type Soiled = (x: number, z: number) => number;
 
 // The roots on a shoulder follow the same torn edge as the paving.
 function profile(road: Road, seed: number, index: number, op?: Operation) {
@@ -299,69 +296,11 @@ export function paving(
   roadside(g, line, seed + 72 * index, minor, pavingStyle, op?.height);
 }
 
-// The height function is affine inside a terrain triangle. Split each strip
-// wherever x, z or x+z crosses the grid before sampling its elevation. On a
-// ridgeline this keeps the trail in contact even at the outside of a turn.
-function trailPanel(g: G, op: Operation, border: XZ[], height: number, color: number) {
-  let pieces = [border];
-  for (const axis of [(p: XZ) => p.x, (p: XZ) => p.z, (p: XZ) => p.x + p.z]) {
-    const values = border.map(axis);
-    const high = Math.max(...values);
-    for (let cut = (Math.floor(Math.min(...values) / step) + 1) * step; cut < high; cut += step) {
-      const next: XZ[][] = [];
-      for (const piece of pieces) {
-        const a: XZ[] = [],
-          b: XZ[] = [];
-        let last = piece.at(-1)!,
-          prev = axis(last) - cut;
-        for (const p of piece) {
-          const delta = axis(p) - cut;
-          if (delta * prev < 0) {
-            const f = prev / (prev - delta);
-            const hit = { x: mix(last.x, p.x, f), z: mix(last.z, p.z, f) };
-            a.push(hit);
-            b.push(hit);
-          }
-          if (delta <= 0) a.push(p);
-          if (delta >= 0) b.push(p);
-          last = p;
-          prev = delta;
-        }
-        if (a.length > 2) next.push(a);
-        if (b.length > 2) next.push(b);
-      }
-      pieces = next;
-    }
-  }
-  for (const piece of pieces) {
-    const points = piece.map(({ x, z }): Point => [x, op.height(x, z) + height, z]);
-    const a = points[0]!;
-    for (let i = 2; i < points.length; i++) {
-      const b = points[i - 1]!,
-        c = points[i]!;
-      if (Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) > 1e-7) g.tri(a, b, c, color);
-    }
-  }
-}
-export function trailMarkers(g: G, op: Operation, soil: Soiled = () => op.province.land[0]) {
+/** The posts along the footpaths. Feet have worn the ground itself (`ecology.ts`), so nothing is laid over it. */
+export function trailMarkers(g: Pick<G, 'box'>, op: Operation) {
   const used = new Set<string>();
-  for (const [k, trail] of op.trails.entries()) {
-    // Feet only wear the ground a little paler than it lies.
-    const pale = op.province.terrain === 'frost' ? 0x98a3a6 : 0x8f775b;
+  for (const trail of op.trails) {
     const path = footpath(trail);
-    const edges = path.map((v, j) => {
-      const prev = path[j - 1] ?? v,
-        next = path[j + 1] ?? v;
-      const dx = next.x - prev.x,
-        dz = next.z - prev.z;
-      const length = Math.max(0.001, Math.hypot(dx, dz));
-      const q = op.land.n(v.x, v.z, 16, 156);
-      const edge = (side: number, w = 0.47 + 0.32 * q): XZ => ({
-        x: v.x + (side * dz * w) / length,
-        z: v.z - (side * dx * w) / length,
-      });
-      return { a: edge(-1), b: edge(1), color: tone(soil(v.x, v.z), pale, 0.3 + 0.2 * q), edge };
-    });
     for (let i = 1; i < trail.length; i++) {
       const a = trail[i - 1]!,
         b = trail[i]!;
@@ -378,11 +317,11 @@ export function trailMarkers(g: G, op: Operation, soil: Soiled = () => op.provin
         key = u < v ? u + '/' + v : v + '/' + u;
       if (used.has(key)) continue;
       used.add(key);
-      const l = edges[i - 1]!,
-        r = edges[i]!;
-      trailPanel(g, op, [l.a, r.a, r.b, l.b], 0.028 + 0.004 * k, l.color);
       if (i % 9 !== 2) continue;
-      const { x, z } = l.edge(1, 1.34),
+      const at = path[i - 1]!,
+        [dx, dz] = [path[i]!.x - path[i - 2]!.x, path[i]!.z - path[i - 2]!.z],
+        out = 1.34 / Math.max(0.001, Math.hypot(dx, dz)),
+        [x, z] = [at.x + dz * out, at.z - dx * out],
         y = op.height(x, z);
       if (y < 0) continue;
       g.box(x, y + 0.56, z, 0.12, 1.4, 0.12, 0x463b31);

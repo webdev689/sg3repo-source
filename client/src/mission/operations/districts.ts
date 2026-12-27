@@ -187,41 +187,6 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
       groundMark(g, op.height, [edge(t, -1), edge(t, 1), edge(v, 1), edge(v, -1)], r() < 0.17 ? 0x544b3f : 0x624e3a);
     }
   }
-  if (h.kind === 'village' && op.province.climate === 'rain') {
-    // The field rows turn with the original housing strip and stop at a road cut.
-    for (let i = 0; i < 22; i++) {
-      const u = -h.radius - 92 + 3.8 * i;
-      for (let w = -69; w < 50; w += 5) {
-        const [x, y, z] = pt(u, w);
-        if (
-          y < 2 ||
-          op.roadDistance(x, z) < 10 ||
-          Math.abs(pt(u, w + 5)[1] - y) > 2.6 ||
-          op.landmarks.some((p) => p !== h && gapTo(p, x, z) < 4)
-        )
-          continue;
-        const edges = [pt(u - 0.75, w), pt(u + 0.72, w), pt(u + 0.72, w + 5), pt(u - 0.75, w + 5)];
-        if (
-          edges.some(
-            ([a, b, c]) =>
-              b < 2 || op.roadDistance(a, c) < 10 || op.sites.some((site) => distance(site, { x: a, z: c }) < 36),
-          )
-        )
-          continue;
-        groundMark(g, op.height, edges, i % 3 === 0 ? 0x665039 : 0x847a42);
-        if (i % 3 !== 0 && r() < 0.48) {
-          const [a, b, c] = pt(u, w + 2.3, 0);
-          const reach = 0.35 + 0.3 * r(),
-            leaf = i % 2 ? 0x605d35 : 0x857538;
-          for (const side of [-1, 1]) {
-            const end = pt(u + 0.43 * side, w + 2.3 + 0.27 * side, reach);
-            g.tri([a - 0.22, b - 0.06, c], [a + 0.17, b - 0.06, c + 0.31], end, leaf);
-          }
-        }
-        if (i % 7 === 0 && w % 10 === 1) g.box(x, y + 0.35, z, 0.19, 1.42, 0.19, 0x635345);
-      }
-    }
-  }
 }
 /** What stands at either side of the way in to a place, which is another thing on each kind of planet. */
 export function gateposts(g: G, op: Region, h: Landmark) {

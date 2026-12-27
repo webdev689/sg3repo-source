@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import type { G, Point } from '../render/g.ts';
 import { groundMark } from './groundMark.ts';
 import { sample } from './land.ts';
-import { snowShed } from './districts.ts';
+import { plotDetail, snowShed } from './districts.ts';
+import { provinces } from './provinces.ts';
+import { generateRegion } from './regions.ts';
 
-test('access tracks and furrows conform to the actual terrain triangles at arbitrary angles', () => {
+test('access tracks conform to the actual terrain triangles at arbitrary angles', () => {
   const field = Float32Array.from({ length: 25 }, (_, i) => 5 + Math.sin(i * 8.7) * 4);
   const height = (x: number, z: number) => sample(field, x, z, 5);
   for (const angle of [0, 0.38, Math.PI / 4, 1.21, Math.PI / 2, 2.53]) {
@@ -26,6 +28,26 @@ test('access tracks and furrows conform to the actual terrain triangles at arbit
     };
     groundMark(g, height, [mark(-0.75, -5), mark(0.75, -5), mark(0.75, 5), mark(-0.75, 5)], 0x35413f);
     assert.ok(Math.abs(total - 15) < 1e-6);
+  }
+});
+
+test('a village lays only its wheel tracks over the ground, whatever the climate', () => {
+  for (const climate of ['rain', 'dust'] as const) {
+    const region = generateRegion(
+        provinces.find((p) => p.climate === climate)!,
+        1041,
+      ),
+      laid = new Set<number>();
+    const tri: G['tri'] = ([x, y, z], _b, _c, color) => {
+      if (Math.abs(region.height(x, z) + 0.052 - y) < 1e-3) laid.add(color as number);
+    };
+    const g = new Proxy({} as G, { get: (_, name) => (name === 'tri' ? tri : () => {}) });
+    plotDetail(
+      g,
+      region,
+      region.landmarks.find((h) => h.kind === 'village')!,
+    );
+    assert.deepEqual([...laid].sort(), [0x544b3f, 0x624e3a], climate);
   }
 });
 

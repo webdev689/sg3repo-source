@@ -114,7 +114,7 @@ export class OpenGround extends Samples {
   /** How high whoever walks stands at each sample: on the ground, or on the deck of a bridge over it. */
   readonly floors: Float64Array;
   /** Where nobody walks, as `shut` has it but for the decks. */
-  private readonly closed: Uint8Array;
+  readonly closed: Uint8Array;
   /** Where something solid stands between two samples: 1 is on the way to the next one east, 2 to the next south. */
   private readonly parted: Uint8Array;
 

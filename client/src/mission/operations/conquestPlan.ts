@@ -54,6 +54,10 @@ const apart = [95, 135] as const,
 const roomy = 0.62;
 /** How much further than it is straight the way between two posts may be, times. */
 const winding = 2.1;
+/** Samples of open country on either side of a way that is broad enough for an army, 10 m across in all. */
+const abreast = 2;
+/** How many parts of a region are looked over for five posts with such ways, before one without will do. */
+const looks = 7;
 /** How far from a post its stop on the vehicles' lane may be, samples, and how much the ground under a vehicle may rise
  *  or fall, metres. */
 const reach = 14,
@@ -119,17 +123,48 @@ function inOrder(five: readonly Spot[], turned: boolean) {
 /** The fight `seed` makes of a region between two sides at a difficulty, 0 to 4. The same four make the same one. */
 export function planConquest(region: Region, seed: number, level: number, sides: Sides): ConquestPlan {
   const r = random(seed ^ region.seed ^ 0x6c0e);
-  for (const centre of circles(region, r).slice(0, 12)) {
-    const field = fill(region, centre, level, sides, r);
-    if (!field) continue;
-    const { places, ...rest } = field,
-      holders = held[sides.attacks ? 'attacks' : 'defends'],
-      posts = places.map((spot, n) => ({ ...spot, holder: holders[n]! })),
-      plan = { ...rest, seed, posts, level, sides },
-      flank = sides.supply && flankFor(plan);
-    return flank ? { ...plan, flank } : plan;
+  let found: ReturnType<typeof fill>;
+  for (const [tried, centre] of circles(region, r).slice(0, 12).entries()) {
+    if (found && tried >= looks) break;
+    const next = fill(region, centre, level, sides, r);
+    if (next?.broad) {
+      found = next;
+      break;
+    }
+    found ??= next;
   }
-  throw new Error(`No fight fits region ${region.seed}`);
+  if (!found) throw new Error(`No fight fits region ${region.seed}`);
+  const { places, field } = found,
+    holders = held[sides.attacks ? 'attacks' : 'defends'],
+    posts = places.map((spot, n) => ({ ...spot, holder: holders[n]! })),
+    plan = { ...field, seed, posts, level, sides },
+    flank = sides.supply && flankFor(plan);
+  return flank ? { ...plan, flank } : plan;
+}
+
+/** Whether an army can come to some places, and go from each to the next, by a way that is broad all along. A wall or
+ *  a building on it is gone round, so only the country itself makes a way narrow. */
+function broadly(ground: OpenGround, places: readonly XZ[]) {
+  const wide = ground.room.map((room, id) => {
+    if (room !== 2) return 0;
+    for (let j = -abreast; j <= abreast; j++)
+      for (let i = -abreast; i <= abreast; i++) {
+        const by = ground.step(id, i, j);
+        if (by < 0 || ground.closed[by]) return 0;
+      }
+    return 1;
+  });
+  const near = (at: XZ, mark: number) => {
+    const middle = ground.near(at),
+      far = postRadius / pitch;
+    for (let j = -far; j <= far; j++)
+      for (let i = -far; i <= far; i++) if (wide[ground.step(middle, i, j)] === mark) return ground.step(middle, i, j);
+    return -1;
+  };
+  const from = near(places[0]!, 1);
+  if (from < 0) return false;
+  ground.flood(from, 1, 2, wide);
+  return places.every((at) => near(at, 2) >= 0);
 }
 
 function fill(region: Region, centre: XZ, level: number, sides: Sides, r: () => number) {
@@ -147,10 +182,12 @@ function fill(region: Region, centre: XZ, level: number, sides: Sides, r: () => 
     turned = r() < 0.5;
   const walks = (order: readonly Spot[]) =>
     order.slice(1).every((to, n) => length(order[n]!, ways.between(order[n]!, to)) < distance(order[n]!, to) * winding);
-  const places = fives(spots)
-    .slice(0, 8)
-    .map((five) => inOrder(five, turned))
-    .find(walks);
+  const orders = fives(spots)
+      .slice(0, 8)
+      .map((five) => inOrder(five, turned))
+      .filter(walks),
+    army = orders.find((order) => broadly(ground, order)),
+    places = army ?? orders[0];
   if (!places) return undefined;
 
   // The way out is a run from the middle of the field, off by itself.
@@ -214,7 +251,8 @@ function fill(region: Region, centre: XZ, level: number, sides: Sides, r: () => 
   }
   const original = new Set(parts.flatMap((part) => (part.built ? [part.built.of] : [])));
   if (original.size + outposts.length > buildings || lane.length > 400) return undefined;
-  return { region, centre, ground, parts: [...parts, ...cover], outposts, places, ...keeps, finds };
+  const field = { region, centre, ground, parts: [...parts, ...cover], outposts, ...keeps, finds };
+  return { places, broad: !!army, field };
 }
 
 /** Whether a Meerkat has room at a sample, on ground it can drive over. */
