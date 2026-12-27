@@ -34,7 +34,7 @@ const saturnian = items.filter((p) => p.foundry === 'Saturnian');
 assert.equal(saturnian.length, 21);
 assert.equal(
   saturnian.reduce((n, p) => n + p.guns.length, 0),
-  41,
+  43,
 );
 assert.equal(saturnian.filter((p) => p.slot === 'mag').length, 14);
 assert.equal(byGun.solstice.sight[3], 'saturnian-solstice-scope');

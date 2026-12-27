@@ -1,6 +1,6 @@
 # One run, on this branch: draws the coded guns' pack from the sources here (tools/guns/README.md, "Into the mission")
-# and adds it to the sg3-handoff-1 release, where a deploy fetches it. It adds only the very file packs.tsv pins, and
-# never replaces one. This file goes once it has run.
+# and keeps it as this run's artifact, to be looked at and pinned. It adds nothing to the release. This file goes once
+# the pinned pack is there.
 name: coded-guns-pack
 
 on:
@@ -75,23 +75,3 @@ jobs:
           path: tools/guns/out/coded-guns/
           compression-level: 0
           retention-days: 7
-  release:
-    needs: draw
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: coded-guns
-          path: ${{ runner.temp }}/pack
-      - name: Onto the release, which refuses a second file of the name
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          pack=Stargrim-Coded-Guns-R1.zip
-          gh release upload sg3-handoff-1 "$RUNNER_TEMP/pack/$pack" --repo "$GITHUB_REPOSITORY"

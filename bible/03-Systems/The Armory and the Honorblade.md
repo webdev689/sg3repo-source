@@ -177,8 +177,10 @@ v13 Handguns R5.
 
 ## Limits
 
-- The guns on a mission show no fitted barrel, grip or other magazine, though each is drawn. The rules have no slots for
-  them yet, and the soldiers' bank tells them apart by gun and sight alone.
+- The gun in the hand on a mission shows its sight but no fitted barrel, grip or other magazine, though each is drawn
+  and counts. The soldiers' bank tells guns apart by gun and sight alone, and a soldier's handgun shows irons always.
+- A skin colours the whole of a gun's picture in the inventory, its glass sight too. In the hand it leaves the sight
+  as it is.
 - The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Coded-Guns-R1.zip` on the `sg3-handoff-1`
   release ([[Checking the Stargrim Builds]]), and `Stargrim-Long-Gun-Hands-R1.zip` where the owner uploaded it,
   attached to that release's description: `ELSEWHERE` in `intake.py` names the address.
