@@ -1,40 +1,90 @@
 use super::{Kind, Land, Run, Sortie, apart, fits, flat};
 use crate::destruction::field::building::Blow;
 use crate::land::ground::{self, Bytes, Ground};
+use crate::maths::min;
 use crate::operation::Operation;
 use crate::tick::DT;
-use crate::{Options, Profile};
+use crate::{Input, Options, Profile};
+use core::f64::consts::PI;
+
+const PLOT: Ground<'_> = Ground {
+    west: -35,
+    north: -35,
+    side: 71,
+    height: &|_, _| 0.,
+    flags: &|_, _| 0,
+    sides: &[(0., 34.), (90., 34.), (180., 34.), (270., 34.)],
+    solids: &[],
+};
+
+/// A mission with no camps, one machine, and this locker, with the nest beside it.
+fn sortie(land: &mut Land, locker: [i32; 6]) -> Sortie {
+    let mut orders = Bytes::default();
+    for word in [crate::sortie::FORM, 17, 60, 0, -30000, 25000, 0, 25000, 25000] {
+        orders.whole(word);
+    }
+    for word in [0, 1, 0, 12000, 12000, 0, 1, 9, 1].into_iter().chain(locker) {
+        orders.whole(word);
+    }
+    let sortie = Sortie::read(&orders.0, land).expect("sortie");
+    assert_eq!(sortie.quarters.dens.len(), 1);
+    assert_eq!(sortie.reserved(), 1);
+    sortie
+}
 
 fn house() -> (Land, Sortie) {
     // The first hit removes the locker. The next one takes the landing and its floor.
     let plot = Ground {
-        west: -35,
-        north: -35,
-        side: 71,
-        height: &|_, _| 0.,
-        flags: &|_, _| 0,
-        sides: &[(0., 34.), (90., 34.), (180., 34.), (270., 34.)],
         solids: &[
             (7, [0., 0., 0.], [2.4, 3.2, 5.6], 0.),
             (3, [2., 3., -4.8], [12., 0.2, 4.], 0.),
             (3, [2.3, 3.2, -6.1], [1.2, 2., 0.8], 0.),
             (3, [-3., 0., -4.8], [0.4, 3., 0.4], 0.),
         ],
+        ..PLOT
     };
     let map = ground::built(&plot, &[(0, &[3, 3, 1, 7], [12, 1, 0])]);
     let mut land = Land::read(&map).expect("furnished landing");
-    let mut orders = Bytes::default();
-    for word in [crate::sortie::FORM, 17, 60, 0, -30000, 25000, 0, 25000, 25000] {
-        orders.whole(word);
-    }
-    // No camps, one machine, one locker on the first floor.
-    for word in [0, 1, 0, 12000, 12000, 0, 1, 9, 1, 2300, -4350, 0, 3200, 1, 2] {
-        orders.whole(word);
-    }
-    let sortie = Sortie::read(&orders.0, &mut land).expect("sortie");
-    assert_eq!(sortie.quarters.dens.len(), 1);
-    assert_eq!(sortie.reserved(), 1);
+    let sortie = sortie(&mut land, [2300, -4350, 0, 3200, 1, 2]);
     (land, sortie)
+}
+
+#[test]
+fn a_nest_on_the_ground_floor_holds_nobody_up_and_its_ground_is_open_once_it_falls() {
+    let plot = Ground { solids: &[(3, [2.3, 0., -6.1], [1.2, 2., 0.8], 0.)], ..PLOT };
+    let mut land = Land::read(&ground::bytes(&plot)).expect("a locker in a yard");
+    let sortie = sortie(&mut land, [2300, -4350, 0, 0, 0, 0]);
+    let [x, _, z] = sortie.quarters.dens[0].at;
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 1);
+    run.deploy(land, Operation::Sortie(sortie));
+    // One husk at a time, sent past the nest at a soldier who stands still.
+    let sent = |run: &mut Run, turn: f64| {
+        let (sin, cos) = (libm::sin(turn), libm::cos(turn));
+        run.host.retain(|foe| foe.kind == Kind::Nest);
+        let at = run.spawn(Kind::Husk, x - sin * 2.6, z - cos * 2.6, 0.);
+        let id = run.host[at].id;
+        run.player.hp = 100.;
+        let mut least = f64::INFINITY;
+        for _ in 0..900 {
+            (run.player.x, run.player.z) = (x + sin * 4., z + cos * 4.);
+            run.host.retain(|foe| foe.kind == Kind::Nest || foe.id == id);
+            run.tick(&Input::default());
+            let Some(foe) = run.host.iter().find(|foe| foe.id == id) else { break };
+            least = min(least, apart([foe.x, foe.z], [x, z]));
+            if run.player.hp < 100. {
+                return Some(least);
+            }
+        }
+        None
+    };
+    // From all round it, but for where the locker stands.
+    for turn in (0..12).filter(|&step| step != 2).map(|step| f64::from(step) * PI / 6.) {
+        assert!(sent(&mut run, turn).is_some(), "it stands at the nest, sent at {turn}");
+    }
+    run.host.iter_mut().find(|foe| foe.kind == Kind::Nest).expect("the nest").hp = 0.;
+    run.tick(&Input::default());
+    let least = sent(&mut run, 0.).expect("it gets there");
+    assert!(least < 0.5, "it goes round where the nest was, {least} m off");
 }
 
 #[test]
@@ -97,7 +147,7 @@ fn a_wounded_nest_sleeps_hatches_and_loses_its_floor() {
         sortie.t = time;
         sortie.tend_dens(&mut run, DT);
         assert_eq!(run.host.iter().any(|foe| foe.kind == Kind::Nest), alive);
-        assert_eq!(run.land.as_ref().expect("house").standing(den.gate), alive);
+        assert_eq!(run.land.as_ref().expect("house").standing(den.body), alive);
     }
 }
 

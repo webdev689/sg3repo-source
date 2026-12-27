@@ -397,7 +397,7 @@ impl Crew {
         let pivot = tank && turn.abs() > 0.85;
         let slow = if tank { 6.6 } else { 11.8 };
         let cruise = slow / (1. + 1.25 * error.abs());
-        let speed = min(cruise, libm::sqrt(7. * left));
+        let speed = min(cruise, roots::sqrt(7. * left));
         let pace = car.motion.speed.abs();
         let turning = pivot && car.motion.yaw_rate.abs() > 0.08;
         driver.stalled = if !turning && pace < 0.45 { driver.stalled + dt } else { 0. };

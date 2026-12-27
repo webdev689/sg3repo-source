@@ -40,6 +40,11 @@ impl Fall {
 }
 
 impl Conquest {
+    /// The armies' vehicles on their way down, as they will stand.
+    pub(crate) fn coming(&self, run: &Run) -> impl Iterator<Item = Vehicle> {
+        self.armour.falls.iter().map(|fall| fall.car(run))
+    }
+
     pub(super) fn send_vehicles(&mut self, run: &mut Run, dt: f64) {
         if self.won.is_some() || self.outcome.is_some() {
             return;
@@ -316,6 +321,19 @@ impl Conquest {
 mod tests {
     use super::*;
     use crate::conquest::tests::{begun, change};
+
+    #[test]
+    fn a_called_vehicle_comes_down_clear_of_one_an_army_has_in_the_air() {
+        let mut run = begun();
+        let hull =
+            |run: &Run, [x, z]: [f64; 2], yaw| Vehicle::new(0, Frame::Panther, None, [x, run.floor(x, z), z], yaw);
+        let spot = run.level_ground(Arms::Roof, 24.).expect("room for one");
+        let yaw = run.player.yaw + 1.;
+        let fall = Fall { frame: Frame::Panther, side: Side::Ours, spot, yaw, at: run.t };
+        change(&mut run, |fight, _| fight.armour.falls.push(fall));
+        let beside = run.level_ground(Arms::Roof, 24.).expect("room beside it");
+        assert!(!hull(&run, beside, run.player.yaw).crowds(&hull(&run, spot, yaw)), "{beside:?} by {spot:?}");
+    }
 
     #[test]
     fn reserve_waits_for_a_secure_post_then_uses_the_other_garrison() {

@@ -354,6 +354,11 @@ impl Conquest {
         self.armour.crews.iter().any(|crew| crew.id == id && crew.gear.is_some_and(|gear| gear.tumbles()))
     }
 
+    /// Whether a crew with nothing left to fire is leaving this vehicle to blow up.
+    pub(crate) fn left(&self, id: u32) -> bool {
+        self.armour.crews.iter().any(|crew| crew.id == id && crew.empty.is_some())
+    }
+
     fn can_board(&self, car: &Vehicle) -> bool {
         let ready = |crew: &Crew| crew.empty.is_none() && crew.gear.is_some_and(|gear| gear.settled(car, 3.));
         self.armour.crews.iter().any(|crew| crew.id == car.id && ready(crew))

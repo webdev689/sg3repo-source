@@ -48,6 +48,33 @@ fn view(run: &Run, finds: &Finds) -> Value {
 }
 
 #[test]
+fn every_pack_and_every_commanders_searches_are_in_the_fingerprint() {
+    let (mut run, mut finds) = room();
+    run.seat = 1;
+    finds.take(&run, 0);
+    run.seat = 0;
+    let print = |finds: &Finds| {
+        let mut print = crate::json::Fingerprint::default();
+        finds.write(&mut Writer::new(&mut print), &run, None);
+        print.0
+    };
+    let as_it_was = print(&finds);
+    let found = finds.seats[1].get(0).expect("searched").grid.items[0].clone();
+    let changes: [fn(&mut Finds, cargo::Slot); 5] = [
+        |finds, item| finds.packs[1].items.push(item),
+        |finds, _| finds.seats[1].sources[0].grid.items.clear(),
+        |finds, _| finds.seats[1].sources[0].taken = Some(2.),
+        |finds, _| finds.seats[1].serial += 1,
+        |finds, _| finds.seats[1].revision += 1,
+    ];
+    for (number, change) in changes.into_iter().enumerate() {
+        let mut other = finds.clone();
+        change(&mut other, found.clone());
+        assert_ne!(print(&other), as_it_was, "change {number}");
+    }
+}
+
+#[test]
 fn stacked_lockers_keep_separate_stock_and_close_on_change_of_floor() {
     let (mut run, mut finds) = room();
     assert!(finds.within(run.land.as_ref().expect("land"), |_| false));

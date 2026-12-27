@@ -211,17 +211,31 @@ impl Land {
         best
     }
 
-    /// Ground destination for the shared field of routes to this pad.
-    pub(crate) fn entrance(&self, [x, feet, z]: Point) -> Place {
-        if self.upstairs([x, feet, z]) {
-            let here = [x, self.floor_at(x, z, feet, 0.), z];
-            if let Some(stairs) =
-                self.stairwell(here).or_else(|| self.beside_fixture(here, [x, z], RADIUS).map(|(_, stairs)| stairs))
-            {
-                return stairs.landing(false, 0.);
-            }
+    /// The place on an upper floor from where whoever stands there is got to, and the stairs that lead up to it.
+    fn served(&self, [x, feet, z]: Point) -> Option<(Point, Flight)> {
+        if !self.upstairs([x, feet, z]) {
+            return None;
         }
-        [x, z]
+        let here = [x, self.floor_at(x, z, feet, 0.), z];
+        let floor = self.stairwell(here).map(|stairs| (here, stairs));
+        floor.or_else(|| self.beside_fixture(here, [x, z], RADIUS))
+    }
+
+    /// Ground destination for the shared field of routes to this pad.
+    pub(crate) fn entrance(&self, at: Point) -> Place {
+        self.served(at).map_or_else(|| place(at), |(_, stairs)| stairs.landing(false, 0.))
+    }
+
+    /// Whether stairs lead to where somebody stands, as none do to the top of a crate.
+    pub(crate) fn by_stairs(&self, at: Point) -> bool {
+        self.served(at).is_some()
+    }
+
+    /// How high the floor is that somebody belongs to, whatever they are up on there: one that stairs lead to, or the
+    /// ground.
+    pub(crate) fn storey(&self, at: Point) -> f64 {
+        let ground = self.height(at[0], at[2]);
+        if at[1] <= ground + STEP { at[1] } else { self.served(at).map_or(ground, |(floor, _)| floor[1]) }
     }
 
     fn level(&self, a: Place, b: Place, feet: f64, pad: f64) -> bool {

@@ -57,6 +57,8 @@ pub struct Page {
     off: Vec<Place>,
     /// The copy has turns the room will never take: it lost the page's.
     stale: bool,
+    /// Nothing has been guessed since the page joined, or last had the room's run to catch up with.
+    caught_up: bool,
     parted: bool,
 }
 
@@ -79,6 +81,7 @@ impl Page {
             said: Vec::new(),
             off: Vec::new(),
             stale: false,
+            caught_up: true,
             parted: false,
         })
     }
@@ -92,7 +95,7 @@ impl Page {
     /// The page has joined the room, which last heard this turn of its commander's.
     pub fn joined(&mut self, received: u32) {
         self.own.clear();
-        (self.sequence, self.stale) = (received, true);
+        (self.sequence, self.stale, self.caught_up) = (received, true, true);
     }
 
     /// Takes in what the room says. False where the bytes are not that, or leave ticks out.
@@ -135,23 +138,20 @@ impl Page {
     pub fn tick(&mut self, input: &Input) -> Vec<u8> {
         let corrected = self.follow();
         let mut out = Vec::new();
-        if self.waits() {
-            if corrected {
-                self.copy();
-                self.off.clear();
-            }
+        let waits = self.waits();
+        self.caught_up |= corrected && waits;
+        if corrected && self.caught_up {
+            // There is no guessed motion to ease from. What was replayed before may be several floors away: never blend
+            // its place into a live stair.
+            self.copy();
+            self.off.clear();
+        } else if corrected {
+            self.guess_again();
+        }
+        if waits {
             return out;
         }
-        if corrected {
-            if self.own.is_empty() {
-                // On join there is no predicted motion to reconcile. The prior replay chunk can
-                // be several floors away. Never blend its horizontal position into a live stair.
-                self.copy();
-                self.off.clear();
-            } else {
-                self.guess_again();
-            }
-        }
+        self.caught_up = false;
         self.sequence = self.sequence.wrapping_add(1);
         let taken = (self.sequence, Turn::of(input));
         Pen::default().write(&mut out, 0, Some(&taken));

@@ -50,7 +50,10 @@ impl Run {
                 (self.player.vx, self.player.vz, self.sprint, self.aim) = (0., 0., false, 0.);
                 self.lay_down();
             }
-            None => self.wipe(),
+            None => {
+                self.pose(Action::Idle);
+                self.wipe();
+            }
         }
         if let Some(slot) = self.squad.as_ref().map(|squad| squad.me) {
             self.count_fall(slot);

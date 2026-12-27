@@ -10,7 +10,7 @@ use super::state::soldiers;
 use super::{MOST, Mate, Squad, apart};
 use crate::armory::Loadout;
 use crate::events::{Act, Input, options, whole};
-use crate::json::{Value, Writer, parse};
+use crate::json::{Value, parse};
 use crate::land::Land;
 use crate::maths::{Random, max};
 use crate::operation::Operation;
@@ -105,33 +105,6 @@ impl Own {
     /// The ordnance weapon in their hands.
     pub(crate) fn ordnance_weapon(&self) -> Option<crate::tables::Gun> {
         self.gun.filter(|gun| gun.ordnance())
-    }
-
-    /// What the others see of a commander besides their soldier: whose it is, what they throw, what they called and the
-    /// patch, the tool or the blade in their hands.
-    pub(crate) fn write(&self, out: &mut Writer<'_>, soldier: Soldier, t: f64) {
-        out.whole("seat", self.seat as u32);
-        self.support.write_calls(out);
-        match &self.thrown {
-            Some(thrown) => thrown.write(out),
-            None => out.null("thrown"),
-        }
-        match &self.frag {
-            Some(flying) => crate::state::frag(out, flying),
-            None => out.null("frag"),
-        }
-        match self.patch {
-            Some(patch) => out.number("patch", patch.age(soldier, t)),
-            None => out.null("patch"),
-        }
-        if self.tool.is_some_and(|carried| carried.working) {
-            out.flag("repairing", true);
-        }
-        self.blade.write(out, t);
-        self.heavy.write_worn(out, self.gun);
-        if let Some(well) = self.well {
-            well.write(out);
-        }
     }
 }
 

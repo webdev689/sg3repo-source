@@ -103,7 +103,8 @@ Each fresh drop comes with a full belt.
 The drive changes pitch with speed and gun heat. The legs are silent in flight. The pilot hears a short
 double clack as the count enters the last fifth of the belt, then the latch dropping open when the last round
 leaves. Each projectile has one positional report. The other vehicles keep their own sounds. The page
-fetches the walker's bank and builds its rig once its player has brought one or anyone in the mission calls one down.
+fetches the walker's bank and builds its rig once its player has brought one, anyone in the mission calls one down or
+an army has one sent to it.
 
 The [Mastiff art and recordings](https://github.com/webdev689/sg3repo-source/tree/d764e6758cbe11cc607405c1ed34a0560c36892c/mastiff)
 include the range, its source, the five original recordings and the 17 cues. The unmerged branch

@@ -52,6 +52,8 @@ const MOVED: f64 = 4.;
 const PLANS: f64 = 1.;
 /// Seconds without getting on that a shut gate is taken to be what stops them after.
 const STOPPED: f64 = 0.3;
+/// How much closer than ever before counts as getting nearer to whoever they are sent to, metres.
+const NEARER: f64 = 0.25;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Mind {
@@ -77,6 +79,9 @@ pub(super) struct Mind {
     side: f64,
     /// Seconds into a Medpatch.
     mending: Option<f64>,
+    /// The nearest they have been to whoever they are sent to, metres, and the seconds since they got any nearer.
+    nearest: f64,
+    pub(super) balked: f64,
 }
 
 impl Mind {
@@ -98,6 +103,8 @@ impl Mind {
             stuck: 0.,
             side: 1.,
             mending: None,
+            nearest: f64::INFINITY,
+            balked: 0.,
         }
     }
 
@@ -106,6 +113,16 @@ impl Mind {
         (self.moving, self.steer, self.planned) = (false, [f64::NAN; 2], -99.);
         self.guide = Guide::EMPTY;
         self.trail.clear();
+        (self.nearest, self.balked) = (f64::INFINITY, 0.);
+    }
+
+    /// A tick on their way to somebody who is still `gap` metres off.
+    pub(super) fn nears(&mut self, gap: f64) {
+        if gap < self.nearest - NEARER {
+            (self.nearest, self.balked) = (gap, 0.);
+        } else {
+            self.balked += crate::tick::DT;
+        }
     }
 
     pub(super) fn write(&self, out: &mut Writer<'_>) {
@@ -121,6 +138,8 @@ impl Mind {
             out.number("steerX", self.steer[0]);
             out.number("steerZ", self.steer[1]);
             out.number("rests", self.rests);
+            out.number("nearest", self.nearest);
+            out.number("balked", self.balked);
         });
     }
 }

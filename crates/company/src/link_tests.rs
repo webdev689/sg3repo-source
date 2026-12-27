@@ -329,6 +329,34 @@ fn a_page_that_lost_the_room_comes_back_to_the_same_mission() {
 }
 
 #[test]
+fn a_page_that_stood_still_for_a_moment_is_eased_to_where_the_room_has_its_soldier() {
+    let (land, orders, manifest) = (ground(), orders(2), manifest(2, 0));
+    let mut host = Host::new(&land, &orders, &manifest, SEED).expect("a room");
+    let mut page = Page::new(&land, &orders, &manifest, SEED, 0).expect("a page");
+    let runs = Input { held: Held { z: 1., sprint: true, ..Held::default() }, look: None, acts: Vec::new() };
+    let (mut last, mut steps): (Option<[f64; 2]>, Vec<f64>) = (None, Vec::new());
+    for tick in 0..120 {
+        host.tick();
+        assert!(page.hear(&host.news()), "news that does not follow");
+        // The room goes on with what they held while their page misses half a second.
+        if (60..90).contains(&tick) {
+            continue;
+        }
+        let said = page.tick(&runs);
+        if !said.is_empty() {
+            host.hear(0, &said).expect("turns in order");
+        }
+        let state = parse(&page.state(&mut Vec::new())).expect("JSON");
+        let at = ["x", "z"].map(|axis| state.get("p").and_then(|me| me.get(axis)?.number()).expect("a place"));
+        steps.extend(last.replace(at).map(|from| hypot(&[at[0] - from[0], at[1] - from[1]])));
+    }
+    let (before, after) = (steps[58], &steps[59..]);
+    assert!(before > 0.1, "they were running");
+    assert!(after.iter().sum::<f64>() > before * 20., "and are drawn where the room had them run to");
+    assert!(after.iter().all(|&step| step < before * 4.), "with no jump: {after:?}");
+}
+
+#[test]
 fn a_mission_of_one_is_played_as_they_played_it_over_any_link() {
     let mut played = play(1, 3, 1200, [6., 5.], None);
     holds(&mut played, 0.);

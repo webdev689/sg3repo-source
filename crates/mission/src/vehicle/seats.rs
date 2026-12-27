@@ -12,7 +12,7 @@ use super::{Frame, Vehicle};
 use crate::events::{Command, Held};
 use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, mix};
-use crate::operation::Hands;
+use crate::operation::{Hands, Operation};
 use crate::ordnance::sight::along;
 use crate::parts::{Action, Player};
 use crate::run::Run;
@@ -126,7 +126,8 @@ impl Run {
             .vehicles
             .iter()
             .filter(|car| !car.hostile && car.alive() && car.running && car.gap(me.x, me.z) < BOARDS);
-        near.filter(|car| car.stands_by())
+        let left = |id: u32| matches!(self.operation.as_deref(), Some(Operation::Conquest(fight)) if fight.left(id));
+        near.filter(|car| car.stands_by() && !left(car.id))
             .filter(|car| car.boarding_path(self, me))
             .min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
     }

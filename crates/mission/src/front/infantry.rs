@@ -8,6 +8,9 @@ use crate::ordnance::lobber::Burst;
 use crate::parts::{Enemy, Status};
 use crate::rank::{Class, Rank};
 
+/// Seconds from an observer's call to the strike it brings. The page counts them down (`lineHud.ts`).
+const CALLED: f64 = 4.5;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Detail {
     pub(super) id: u32,
@@ -363,7 +366,7 @@ impl Front {
                 if !exposed(run, eye(run, soldier), [at[0], run.grade(at[0], at[1]) + 1., at[1]]) {
                     continue;
                 }
-                self.strike = Some(Strike { caller: soldier.id, at, left: 4.5 });
+                self.strike = Some(Strike { caller: soldier.id, at, left: CALLED });
                 self.next_strike = self.t + 52. + self.random.draw() * 25.;
                 break;
             }

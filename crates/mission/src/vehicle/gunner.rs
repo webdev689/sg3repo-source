@@ -77,7 +77,7 @@ impl Run {
             && car.roam.is_none()
             && self.utility_ready()
             && car.gap(self.player.x, self.player.z) < BOARDS
-            && (self.floor(self.player.x, self.player.z) - car.y).abs() < 1.8
+            && (self.player.motion.height - car.y).abs() < 1.8
             && self
                 .land
                 .as_ref()

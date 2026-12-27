@@ -7,6 +7,7 @@ use super::mind::LADEN;
 use super::{FRESH, HEARS, MOST, Mate, Order, Squad, WAKES, apart};
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
 use crate::json::Writer;
+use crate::land::STEP;
 use crate::maths::{hypot, max, min};
 use crate::operation::Operation;
 use crate::parts::Action;
@@ -23,6 +24,11 @@ const ROUND: f64 = 1.35;
 const RUNS: f64 = 6.;
 /// How fast whoever lifts somebody steps in over them, metres a second.
 const CLOSES: f64 = 1.5;
+/// Seconds a squadmate may get no nearer to whoever they are sent to, and how many more where stairs lead to either.
+/// From then on they reach further with every second, metres, so that nobody is left lying where there is no way.
+const BALKS: f64 = 4.;
+pub(crate) const CLIMBS: f64 = 20.;
+const STRETCHES: f64 = 2.5;
 
 /// What a player's own hands are about in a tick: whom they could help and how, whether E is held, and whether they
 /// fight.
@@ -64,6 +70,26 @@ impl Squad {
         } else {
             self.mate(slot).map(|mate| mate.body.motion.height)
         }
+    }
+
+    /// How far a squadmate's hands are from whoever lies at `to`, metres. They cannot climb, so what somebody is up on
+    /// does not count, but a floor between the two does.
+    fn stretch(run: &Run, mate: &Mate, to: [f64; 3]) -> f64 {
+        if mate.seat.is_some() {
+            return f64::INFINITY;
+        }
+        let from = [mate.body.x, mate.body.motion.height, mate.body.z];
+        let land = run.land.as_deref();
+        let mut late = mate.mind.balked - BALKS;
+        if late > 0. && land.is_some_and(|land| land.by_stairs(from) || land.by_stairs(to)) {
+            late -= CLIMBS;
+        }
+        let (flat, more) = (apart(mate.at(), [to[0], to[2]]), max(0., late) * STRETCHES);
+        if flat - more > REACH {
+            return flat - more;
+        }
+        let storeys = land.map_or(f64::INFINITY, |land| (land.storey(from) - land.storey(to)).abs());
+        max(0., hypot(&[flat, min(storeys, (from[1] - to[1]).abs())]) - more)
     }
 
     fn at_work(&self, slot: u32, state: impl Fn(State) -> bool) -> bool {
@@ -125,11 +151,12 @@ impl Squad {
             || self.mates.iter().any(|mate| mate.up() && mate.errand == Some(slot))
     }
 
-    /// Whoever lies with nobody of the squad on them or on their way, and where.
+    /// Whoever lies with nobody of the squad on them or on their way from near by, and where.
     pub(super) fn untended(&self, run: &Run) -> Vec<(u32, [f64; 2])> {
         let ours = |slot: u32| {
+            let near = |mate: &Mate| self.place(run, slot).is_some_and(|place| apart(mate.at(), place) < HEARS);
             self.fall(slot).is_some_and(|fall| fall.helper().is_some_and(|id| id != MEDIC))
-                || self.mates.iter().any(|mate| mate.up() && mate.errand == Some(slot))
+                || self.mates.iter().any(|mate| mate.up() && mate.errand == Some(slot) && near(mate))
         };
         // The army may spend the Company's charges automatically on a commander's soldier, even during
         // a reconnect. Leave the rest to direct aid, the Revive order and the squad's evacuation drill.
@@ -218,14 +245,23 @@ impl Squad {
             let Some(place) = self.place(run, slot) else { continue };
             let medic = if self.last_stand() { None } else { run.medic(slot) };
             let floor = self.feet(run, slot).unwrap_or_default();
-            let gap = |squad: &Self, id: u32| {
-                if id == MEDIC {
-                    return medic.map_or(f64::INFINITY, |at| apart(at, place));
-                }
+            let lies = [place[0], floor, place[1]];
+            let off = |squad: &Self, id: u32| {
                 let dy = squad.feet(run, id).unwrap_or_default() - floor;
                 squad.place(run, id).map_or(f64::INFINITY, |at| hypot(&[apart(at, place), dy]))
             };
-            let sent = self.mates.iter().find(|mate| mate.up() && mate.errand == Some(slot)).map(|mate| mate.slot);
+            let gap = |squad: &Self, id: u32| match squad.mate(id).filter(|_| of(id).is_none()) {
+                _ if id == MEDIC => medic.map_or(f64::INFINITY, |at| apart(at, place)),
+                Some(mate) => Self::stretch(run, mate, lies),
+                None => off(squad, id),
+            };
+            let sent = self.mates.iter().position(|mate| mate.up() && mate.errand == Some(slot));
+            let sent = sent.map(|at| {
+                let id = self.mates[at].slot;
+                let gap = off(self, id);
+                self.mates[at].mind.nears(gap);
+                id
+            });
             let up = |squad: &Self, id: u32| squad.fall(id).is_none() && squad.place(run, id).is_some();
             let helper = match fall.state() {
                 State::Lift | State::Carry | State::Lower => {
@@ -275,8 +311,14 @@ impl Squad {
             if matches!(fall.state(), State::Carry | State::Lower) || event == Some(Event::SetDown) {
                 self.bring(run, slot, by, f64::INFINITY);
             } else if let Some(id) = by.filter(|_| fall.state() == State::Lift) {
-                // They lift them from where they lie.
-                self.bring(run, id, Some(slot), CLOSES * crate::tick::DT);
+                let up = run.land.as_deref().is_some_and(|land| land.storey(lies) < floor - STEP);
+                if of(id).is_none() && (up || off(self, id) > REACH) {
+                    // A squadmate takes them down, who could not get off again with them.
+                    self.bring(run, slot, by, f64::INFINITY);
+                } else {
+                    // They lift them from where they lie.
+                    self.bring(run, id, Some(slot), CLOSES * crate::tick::DT);
+                }
             }
             self.count_aid(slot, by.filter(|&id| id != MEDIC), fall.state(), event == Some(Event::Revived));
             if let Some(id) = by.filter(|_| matches!(event, Some(Event::Revived | Event::SetDown))) {

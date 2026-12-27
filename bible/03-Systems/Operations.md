@@ -356,6 +356,8 @@ each called five seconds ahead. They make for a machine that must stand for five
 - **Whoever falls** is revived in the shared recovery's time (`rules::recovery`) for one of the mission's shared
   revives, by the player or a squadmate, or carried when none is left (`squad/aid.rs`). A carrier walks, fires nothing
   and calls nothing in; firing sets the other down. Who is carried into the way out's circle is brought back.
+  Squadmates cannot climb: they reach whoever went down on top of something from beside it, and where no way leads
+  near, from further and further off (`Squad::stretch`). A floor that stairs lead to they go up to.
 - **Last Stand**: with the player down and no revive left, the player goes on as a squadmate still standing, with that
   soldier's weapon and the same support. Whoever carried the cell lets it go where they fell. With nobody standing the
   mission has failed.

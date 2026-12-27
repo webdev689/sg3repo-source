@@ -178,8 +178,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     refused: Rally['refused'] = null,
     told: Told | null = null;
 
-  /** Those at the pads, whoever leads first and the rest as they came. */
   const onPad = (say: Say) => say.at === 'pads' && !say.down;
+  /** Those at the pads, whoever leads first and the rest as they came. */
   function atPads(): Commander[] {
     const all = [...there.values()].filter(({ say }) => onPad(say)),
       first = all.find(({ account }) => account === leader());

@@ -586,3 +586,6 @@ mod boost;
 
 #[path = "balance_tests.rs"]
 mod balance;
+
+#[path = "bridge_tests.rs"]
+mod bridge;

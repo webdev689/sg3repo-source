@@ -13,11 +13,12 @@ import type {
 } from '../rules/vehicles.ts';
 import { PIECE } from './ordnance/clock.ts';
 
-/** Whether a Mastiff may be seen and heard: one was brought, or another player has called one down. */
-export const mastiffDue = ({ brought, falls, vehicles }: Pick<MissionState, 'brought' | 'falls' | 'vehicles'>) =>
-  !!brought?.some(({ slot }) => slot === PIECE.mastiff) ||
-  !!falls?.some(({ frame }) => frame === 'mastiff') ||
-  !!vehicles?.some(({ frame }) => frame === 'mastiff');
+/** Whether a Mastiff may be seen and heard: one was brought, called down by another player or sent to an army. */
+export function mastiffDue(run: Pick<MissionState, 'brought' | 'falls' | 'vehicles' | 'conquest'>): boolean {
+  if (run.brought?.some(({ slot }) => slot === PIECE.mastiff)) return true;
+  const hulls = [run.falls, run.conquest?.armour.falls, run.vehicles];
+  return hulls.some((some) => some?.some(({ frame }) => frame === 'mastiff'));
+}
 
 /** Height and half-width of the vehicle as seen through the gun and strike sights, turret included. */
 export const bracketSize = (car: VehicleState): readonly [number, number] =>

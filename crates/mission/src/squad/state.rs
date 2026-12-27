@@ -1,6 +1,7 @@
 //! The squad as it crosses to and from the page: the guns it goes down with, and then who is where, on their feet or
 //! not, with what gun and under what order.
 
+use super::company::Own;
 use super::{MOST, Mate};
 use crate::armory::Loadout;
 use crate::json::{Value, Writer, parse};
@@ -52,6 +53,46 @@ impl Kits {
             crate::spoils::Finds::default().load(raw, &[0; MOST + 1][..=mates.len()])?;
         }
         Some(Self { me, mates, soldiers: soldiers(&said)?, cargo: said.get("cargo").cloned() })
+    }
+}
+
+impl Own {
+    /// What the others see of a commander besides their soldier: whose it is, what they throw, what they called and the
+    /// patch, the tool or the blade in their hands.
+    pub(crate) fn write(&self, out: &mut Writer<'_>, soldier: Soldier, t: f64) {
+        out.whole("seat", self.seat as u32);
+        self.support.write_calls(out);
+        match &self.thrown {
+            Some(thrown) => thrown.write(out),
+            None => out.null("thrown"),
+        }
+        match &self.frag {
+            Some(flying) => crate::state::frag(out, flying),
+            None => out.null("frag"),
+        }
+        match self.patch {
+            Some(patch) => out.number("patch", patch.age(soldier, t)),
+            None => out.null("patch"),
+        }
+        if self.tool.is_some_and(|carried| carried.working) {
+            out.flag("repairing", true);
+        }
+        self.blade.write(out, t);
+        self.heavy.write_worn(out, self.gun);
+        if let Some(well) = self.well {
+            well.write(out);
+        }
+        // What a page is told of its own commander alone. Whatever they do draws on one of these.
+        out.unseen(|out| {
+            out.whole("random", self.random.state);
+            out.whole("scatter", self.scatter.state);
+            out.whole("frags", self.frags);
+            out.whole("kills", self.kills);
+            self.loot.write(out);
+            for &(_, rounds) in &self.ammo {
+                out.whole("ammo", rounds);
+            }
+        });
     }
 }
 

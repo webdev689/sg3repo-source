@@ -40,8 +40,9 @@ pub struct Run {
     pub damage: crate::destruction::Damage,
     /// The ground of a mission that has its own. The opening has none and stands on its wreck, its yard and its deck.
     pub land: Option<alloc::boxed::Box<crate::land::Land>>,
-    /// The mission there.
+    /// The garrison of a contested field.
     pub(crate) front: Option<alloc::boxed::Box<crate::front::Front>>,
+    /// The mission there.
     pub(crate) operation: Option<alloc::boxed::Box<crate::operation::Operation>>,
     /// The squadmates there, where the player has any.
     pub(crate) squad: Option<alloc::boxed::Box<crate::squad::Squad>>,

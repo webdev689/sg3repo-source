@@ -30,6 +30,7 @@ mod tally;
 pub use company::{Commander, Manifest, Place, SEATS, Whom, Word};
 pub use state::Kits;
 
+pub(crate) use aid::CLIMBS;
 use aid::Hand;
 use company::{Company, Own};
 pub(crate) use mind::LADEN;

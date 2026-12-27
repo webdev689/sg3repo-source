@@ -420,12 +420,13 @@ impl Hold {
         self.hands[run.seat] = hands;
     }
 
-    /// The waves due, called and sent.
+    /// Whether a wave is called, or one was called to a gate not long ago.
     pub(crate) fn assault(&self) -> bool {
         self.waves.iter().any(|w| w.called)
             || self.gates.iter().any(|gate| gate.called.is_some_and(|when| self.t - when < WARNING + 12.))
     }
 
+    /// The waves due, called and sent.
     fn send(&mut self, run: &mut Run) {
         for wave in self.waves.iter_mut().filter(|wave| !wave.called && wave.at - WARNING <= self.t) {
             if let Some(front) = &run.front {

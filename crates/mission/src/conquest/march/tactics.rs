@@ -122,7 +122,7 @@ impl Conquest {
             let [wide, _, long] = car.frame.size();
             let [across, ahead] = car.local(foe.x, foe.z);
             // Project the hull onto its line of travel, including a slide across the driver's view.
-            let inverse = 1. / libm::sqrt(pace);
+            let inverse = 1. / roots::sqrt(pace);
             let along = (ahead * speed + across * slip) * inverse;
             let off = (across * speed - ahead * slip) * inverse;
             let width = (wide * speed.abs() + long * slip.abs()) * inverse;

@@ -359,9 +359,10 @@ impl Vehicle {
         self.plan().way_out(&other.plan()).map(|(way, deep)| way.map(|part| part * deep))
     }
 
-    /// The walker can pass right over a soldier without pushing them aside or giving them a roof to stand on.
+    /// Whether it passes right over a soldier, in a jump or on the bridge above them, and neither pushes them aside nor
+    /// gives them a roof to stand on.
     pub(crate) fn overhead(&self, feet: f64) -> bool {
-        self.frame == Frame::Mastiff && self.y >= feet + crate::land::BODY
+        self.y >= feet + crate::land::BODY
     }
 
     /// Whether a body of `radius` at a place on the ground is inside the hull's footprint.
@@ -438,7 +439,11 @@ fn maybe(out: &mut Writer<'_>, key: &str, value: Option<f64>) {
 impl Run {
     /// The height a vehicle's hull adds where a body of `radius` stands, for whoever is on foot beside it.
     pub(crate) fn hull_at(&self, x: f64, z: f64, radius: f64, feet: f64) -> f64 {
-        let over = |car: &&Vehicle| !car.overhead(feet) && car.covers(x, z, radius);
+        let over = |car: &&Vehicle| {
+            // One under the bridge they are on adds nothing to its deck.
+            let below = || car.y + car.frame.size()[1] < self.floor_from(x, z, feet);
+            !car.overhead(feet) && car.covers(x, z, radius) && !below()
+        };
         self.vehicles.iter().filter(over).fold(0., |high, car| max(high, car.frame.size()[1]))
     }
 

@@ -337,7 +337,7 @@ mod tests {
         let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
         run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
         let mut land = tower(0.);
-        assert!(land.field.register([x, y + 0.75, 0.], [1.9, 1.5, 1.9], 0., Solid::Gate));
+        assert!(land.field.register([x, y + 0.75, 0.], [1.9, 1.5, 1.9], 0., Solid::Nest));
         run.stand_on(land);
         let nest = run.spawn(Kind::Nest, x, 0., 0.);
         run.host[nest].lift = y;
