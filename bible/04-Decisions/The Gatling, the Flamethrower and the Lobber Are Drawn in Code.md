@@ -22,6 +22,10 @@ Shown the three on a soldier, before and after a redraw from the new models, and
 
 > "Merge and deploy when ready"
 
+Given a page with the Gatling's reload as it sounds now and three new versions, and asked which to use:
+
+> "Dont worry about sound"
+
 ## What it settles
 
 - The three are drawn with the guns' own kit, from the one permanent view, in the new hands and arms, bionic arm
@@ -29,7 +33,7 @@ Shown the three on a soldier, before and after a redraw from the new models, and
 - Each has a new look and a new reload. Their figures, keys and sounds stay as they were.
 - A soldier who carries one shows the new look from all eight sides: in his hands, through a reload, low, and slung on
   his back.
-- Their sounds are the rest of the pass. The owner hears each before it goes in.
+- Their sounds stay as they are. With that the pass is done.
 
 ## What changed from their own notes
 
