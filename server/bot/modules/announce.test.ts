@@ -310,3 +310,33 @@ test('announcements: a post Discord took without an answer is not made twice', a
   await announceModule.minute?.(bot.context);
   assert.equal(bot.world.posts(NEWS).length, 1);
 });
+
+test('announcements: one edited in place on its second day, saved while the other channel is tried, is not posted again', async () => {
+  for (const [after, name] of [
+    ['edit', 'renamed'],
+    ['new', 'news'],
+  ] as const) {
+    const item = { ...NEWS_ITEM, ping: 'none' as const, role: '', mode: 'edit' as const };
+    const bot = await standEngagement({ announce: { messages: [item] } }, [announceModule]);
+    bot.clock.now = Date.UTC(2026, 10, 18, 12, 0);
+    await announceModule.minute?.(bot.context);
+    bot.world.state.extra.push([
+      'PATCH',
+      /^\/channels\/900000000000000034\//,
+      () => new Response(null, { status: 503 }),
+    ]);
+    bot.clock.now = Date.UTC(2026, 10, 19, 12, 0);
+    await announceModule.minute?.(bot.context);
+    const messages = [{ ...item, mode: after, name }];
+    bot.database.raw
+      .prepare("UPDATE guild_config SET config = json_set(config, '$.messages', json(?)) WHERE module = 'announce'")
+      .run(JSON.stringify(messages));
+    bot.dispatcher.forget(GUILD, 'announce');
+    await announceModule.saved?.(bot.context, GUILD, { messages }, true);
+    bot.world.state.extra.length = 0;
+    bot.clock.now += 60_000;
+    await announceModule.minute?.(bot.context);
+    const posts = [bot.world.posts(TEXT_CHANNEL).length, bot.world.posts(NEWS).length];
+    assert.deepEqual(posts, [1, 2], `to ${after}, saved as ${name}`);
+  }
+});

@@ -144,6 +144,26 @@ test('no lamp in view comes on or goes off at once as the walker moves or turns'
   }
 });
 
+test('a wide lamp overhead still lights the floor that the walker looks down at', () => {
+  const street = Array.from({ length: 16 }, (_unused, i): Lamp => [
+    [(i % 4) - 1.5, 3, -3 - i],
+    3.6,
+    [1, 1, 1],
+    1,
+    null,
+  ]);
+  const update = courtLights([[[0, 9, 0], 11.3, [1, 1, 1], 1, null], ...street]);
+  for (const pitch of [0, -0.9, -1.3]) {
+    const params = new Float32Array(152);
+    update(params, new Map(), lens([0, 1.65, 0], 0, pitch, 0, 1.1));
+    const light = Array.from({ length: 16 }, (_unused, i) => params.subarray(20 + 8 * i, 25 + 8 * i));
+    assert.ok(
+      light.some(([x, y, z, , red]) => x === 0 && y === 9 && z === 0 && red! > 2),
+      `eye at ${pitch}`,
+    );
+  }
+});
+
 interface Drawn {
   readonly entry: string;
   readonly vertices: number;

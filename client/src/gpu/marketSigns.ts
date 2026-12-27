@@ -52,9 +52,8 @@ function label(pen: Pen, text: string, x: number, y: number, scale: number, colo
   for (const glyph of text) {
     const columns = capitals[glyph] ?? [];
     for (let i = 0; i < columns.length; i++) {
-      const left = Math.floor((position + i) * pitch);
-      const width = Math.floor((position + i + 1) * pitch) - left;
-      for (let j = 0; j < 7; j++) if (columns[i]! & (1 << j)) pen.fillRect(start + left, y + j * scale, width, scale);
+      const left = start + (position + i) * pitch;
+      for (let j = 0; j < 7; j++) if (columns[i]! & (1 << j)) pen.fillRect(left, y + j * scale, pitch, scale);
     }
     position += 6;
   }

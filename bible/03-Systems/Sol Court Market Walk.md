@@ -114,7 +114,8 @@ The plants sway together as a gust rolls along a row, and reduced motion holds t
 fallen leaves lie flat on the pavement, and none changes brightness as the view turns (`gpu/raumCards.ts`).
 
 At most sixteen lamps light the court at a time, the nearest in view (`gpu/raumDraw.ts`). One behind the eye gives its
-place to one ahead, and the furthest of them fade, so none comes on or goes off at once in front of the walker.
+place to one ahead, unless the walker stands well inside its light, and the furthest of them fade, so none comes on or
+goes off at once in front of the walker.
 
 Three walk-in shops replace the kiosks. `gpu/courtArcades.ts` removes the old footprints,
 retains the service piers and moves the lights with the overhead cables. `gpu/marketPlan.ts` anchors

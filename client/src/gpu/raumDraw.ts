@@ -65,8 +65,9 @@ export function carrierAtlas(
 
 /** The shader's lights go to the lamps nearest in view, in the city's order where two are as near. A lamp outside the
  * widest view, 60 degrees from its middle, counts as further off, over five times as far straight behind, and so
- * leaves its place to one ahead. Dropped all at once there, it would move the cut in one step as the head turns. The
- * last third of the way to the first lamp left out fades, so that none comes on or goes off at once in view. */
+ * leaves its place to one ahead, but not one whose light the eye stands well inside: that light falls on what is in
+ * view. Dropped all at once there, it would move the cut in one step as the head turns. The last third of the way to
+ * the first lamp left out fades, so that none comes on or goes off at once in view. */
 export function courtLights(lights: readonly Lamp[]) {
   const lamps = lights.map(([source, radius, colour, gain, id]) => ({
     source,
@@ -85,7 +86,8 @@ export function courtLights(lights: readonly Lamp[]) {
       if (!point) continue;
       const away = diff(point, eye);
       const length = Math.hypot(...away);
-      const distance = length - lamp.radius + 3 * Math.max(0, length / 2 - dot(front, away));
+      const behind = Math.max(0, length / 2 - dot(front, away)) * clamp(length / lamp.radius - 0.5);
+      const distance = length - lamp.radius + 3 * behind;
       if (distance >= cut()) continue;
       lamp.point = point;
       lamp.distance = distance;

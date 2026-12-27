@@ -29,7 +29,8 @@ export type Announcement = {
 };
 
 const itemsOf = (config: Settings) => (config.messages ?? []) as Announcement[];
-/** Whether what is kept under `kept` is this announcement's: its own name, or one now gone, which it may have had. */
+/** Whether what is kept under `kept` counts for this announcement: its own name, or one now gone, which it may have
+ *  had. Another one still waiting for that channel is passed over with it: too little is sent before too much. */
 const mayBe = (items: readonly Announcement[], name: string) => (kept: { name: string }) =>
   kept.name === name || !items.some((item) => item.name === kept.name);
 
@@ -95,6 +96,10 @@ async function postAll(
       if (change.ok) {
         posted++;
         edited++;
+        await context.database
+          .prepare('UPDATE announce_posts SET posted_at = ? WHERE guild_id = ? AND name = ? AND channel_id = ?')
+          .bind(Math.floor(context.now() / 1000), guildId, item.name, channel)
+          .run();
         continue;
       }
       down ||= change.down;
