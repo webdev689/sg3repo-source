@@ -1,7 +1,8 @@
 // The title's commander screen, on the game's side: which commander the player starts with. It asks what the slots
 // keep, shows them, and joins the room again as the commander chosen, whose own file the room then plays on from.
 // Each slot's file is its own, and so is each account's four: nothing here reads one for another.
-import { careerOf, noTitle } from '../../../shared/crew/commanderCareer.ts';
+import { careerOf, noTitle, titleWorn } from '../../../shared/crew/commanderCareer.ts';
+import { founderGlyph, bannerId } from '../../../shared/crew/marketBanners.ts';
 import { SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { KeptCommanders } from '../net/commanders.ts';
 import { type Choice, type CommanderSaid, type Commanders, COMMANDERS_DOWN } from '../platform/messages.ts';
@@ -39,6 +40,48 @@ export function commanderOf(file: string | null): CommanderSaid | null {
 }
 
 export class CommanderSelect {
+  private revision = 0;
+  glyph = 0;
+
+  /** A 401 may replace this tab's account when another room asks for a ticket. The next welcome
+   *  must choose afresh even if we were about to go straight back into play. */
+  session(revision: number, joined: boolean): void {
+    if (this.revision === revision) return;
+    this.revision = revision;
+    const requested = this.joining === 'choose';
+    this.asked++;
+    this.kept = null;
+    this.username = null;
+    this.discord = false;
+    this.glyph = 0;
+    this.runs = null;
+    this.joining = 'choose';
+    this.busy = 'reading';
+    if (!joined && this.shell.route === 'commanders') this.show();
+    if (!joined && !requested) this.out.rejoin();
+  }
+
+  get founder(): boolean {
+    return this.kept?.founder === true;
+  }
+
+  /** Do not depend on the separate crew refresh to get a commander's banner right on opening pause. */
+  get insignia() {
+    const earnedGlyphs = [...(this.kept?.purchases?.[this.out.commanders.slot] ?? [])];
+    if (this.founder) earnedGlyphs.push(founderGlyph);
+    return { glyph: this.glyph, ...(earnedGlyphs.length && { earnedGlyphs }) };
+  }
+
+  canWearTitle(profile: MissionFile, id: number) {
+    if (!profile.cleared || profile.practice) return false;
+    return titleWorn(id, careerOf(profile.haul?.bank.credits ?? 0).level) === id;
+  }
+
+  wear(glyph: number) {
+    if (glyph === founderGlyph && !this.founder) return;
+    this.glyph = bannerId(glyph);
+  }
+
   /** The account the commanders are of, by its username: null for a guest, or alone. */
   username: string | null = null;
   /** Whether Discord keeps that account, so a guest's callsign needs no password. */
@@ -134,7 +177,7 @@ export class CommanderSelect {
 
   /** This browser is a new guest's, as `note` says why: the room is joined again as it, and the screen opens. */
   again(note: string): void {
-    [this.username, this.discord, this.kept] = [null, false, null];
+    [this.username, this.discord, this.kept, this.glyph] = [null, false, null, 0];
     [this.joining, this.note] = ['choose', note];
     this.out.rejoin();
   }
@@ -144,14 +187,18 @@ export class CommanderSelect {
     return this.out.account && this.username !== null && CALLSIGN.test(this.username) ? this.username : null;
   }
 
-  heard({ action, slot }: Extract<Choice, { kind: 'commander' }>): void {
+  heard({ action, slot, glyph }: Extract<Choice, { kind: 'commander' }>): void {
     if (this.shell.route !== 'commanders') return;
     if (action === 'back') return this.shell.toTitle();
     if (this.busy) return;
     if (action === 'retry') return this.open();
     if (!this.kept || slot < 0 || slot >= SLOTS) return;
     this.chosen = slot;
-    if (action === 'play') return this.play(slot);
+    if (action === 'play') {
+      this.glyph = 0;
+      if (glyph && this.said(slot)) this.wear(glyph);
+      return this.play(slot);
+    }
     if (action === 'delete') return this.remove(slot);
     this.figure();
   }
@@ -224,6 +271,8 @@ export class CommanderSelect {
     const { padMode: pad, touchMode: touch } = this.shell;
     this.shell.showCommanders({
       kind: 'commanders',
+      ...(this.founder && { founder: true }),
+      ...(this.kept?.purchases && { purchases: this.kept.purchases }),
       online: !!this.out.account,
       username: this.username,
       slots: this.kept && Array.from({ length: SLOTS }, (_none, slot) => this.said(slot)),

@@ -14,6 +14,7 @@ import {
 } from '../platform/social.ts';
 import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } from './socialPanel.ts';
 import { commanderTitles, noTitle, type TitleList } from '../../../shared/crew/commanderCareer.ts';
+import { ribbon, titleCaption } from './commanderProgress.ts';
 import { bannerIds, bannerChoice, design, fabric, type BannerBook } from './commanderBanner.ts';
 import { options, style } from '../../../shared/crew/look.ts';
 import { pieceNote } from './commanderWardrobe.ts';
@@ -153,13 +154,13 @@ function wireSlots(root: HTMLElement, changed: () => void, titles?: TitleList) {
   const names = root.querySelectorAll<HTMLButtonElement>('[data-title]');
   for (const button of names)
     button.onclick = () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
       titles?.select(Number(button.dataset['title']));
       const current = titles?.current ?? noTitle;
       const label = commanderTitles[current]!;
       for (const other of names) other.setAttribute('aria-pressed', String(Number(other.dataset['title']) === current));
-      root.querySelector('[data-value="title"]')!.textContent = label;
-      for (const target of root.querySelectorAll('[data-commander-title]'))
-        target.textContent = current === noTitle ? 'Commander' : label;
+      root.querySelector('[data-value="title"]')!.outerHTML = `<b data-value="title"${ribbon(label)}>${label}</b>`;
+      for (const target of root.querySelectorAll('[data-commander-title]')) target.outerHTML = titleCaption(titles);
     };
 }
 

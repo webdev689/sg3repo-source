@@ -10,8 +10,7 @@ import { MIDDLE } from '../mission/keel/neighbours.ts';
 import type { Camera, FieldG } from '../mission/render/g.ts';
 import { skyClear } from '../mission/scene/cameraClearance.ts';
 import type { Field } from '../mission/scene/frame.ts';
-import type { AccountLink } from '../net/accounts.ts';
-import { OrbitLink, type OrbitShip } from '../net/orbitLink.ts';
+import { OrbitLink, type OrbitAccounts, type OrbitShip } from '../net/orbitLink.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { dot } from '../gpu/raumPath.ts';
 import type { SocialPlayer } from '../platform/social.ts';
@@ -75,6 +74,7 @@ interface Flying {
 export class OrbitShips {
   private readonly link: OrbitLink;
   private readonly clock: Clock;
+  private readonly busy: () => boolean;
   private readonly flying = new Map<number, Flying>();
   /** The player's own place as the sky was last laid out, and none while it is not. */
   private own: number | null = null;
@@ -86,7 +86,8 @@ export class OrbitShips {
   private readonly plates = new CommanderPlates();
 
   /** With no `accounts`, played alone: no vessel but the player's own. */
-  constructor(accounts: Pick<AccountLink, 'orbit'> | null, slot: () => number, clock: Clock) {
+  constructor(accounts: OrbitAccounts | null, slot: () => number, clock: Clock, busy = () => false) {
+    this.busy = busy;
     [this.link, this.clock] = [new OrbitLink(accounts ?? { orbit: () => Promise.resolve(null) }, slot, clock), clock];
   }
 
@@ -95,7 +96,7 @@ export class OrbitShips {
    *  vessel `away` between planets. */
   frame(aboard: string | null, steady: boolean, away = false, below: Below | null = null, view?: FleetView): void {
     if (away) this.link.leave();
-    else this.link.frame(aboard);
+    else this.link.frame(aboard, this.busy());
     const now = this.clock.now();
     const elapsed = now - this.drawnAt;
     this.drawnAt = now;
@@ -151,7 +152,8 @@ export class OrbitShips {
       const near = (8 + far * 0.16) / far;
       const name = ship.crew.map((each) => each.name).join(', ');
       return {
-        ...{ id, name, title: vesselName({ vessel: ship.name }), level: ship.crew[0]!.level },
+        ...{ id, name, vessel: vesselName({ vessel: ship.name }), level: ship.crew[0]!.level },
+        ...(ship.crew[0]!.busy && { busy: true }),
         ...{ x: eyeX + way[0] * near, y: eyeY + way[1] * near, z: eyeZ + way[2] * near },
       };
     });
@@ -176,8 +178,9 @@ export class OrbitShips {
       const { id, at, vessel } = nearest;
       const near = 12 / Math.hypot(...at);
       people.push({
-        ...{ id, name: ship.crew.map((each) => each.name).join(', '), title: vesselName({ vessel }) },
+        ...{ id, name: ship.crew.map((each) => each.name).join(', '), vessel: vesselName({ vessel }) },
         level: ship.crew[0]!.level,
+        ...(ship.crew[0]!.busy && { busy: true }),
         ...{ x: camera.x + at[0] * near, y: camera.y + (at[1] + OVER) * near, z: camera.z + at[2] * near },
       });
     }
@@ -194,8 +197,9 @@ export class OrbitShips {
    *  name. */
   crews(): SocialPlayer[] {
     return (this.link.orbit?.ships ?? []).flatMap(({ place, name: vessel, crew }) =>
-      crew.map(({ account, name, level }, index) => ({
-        ...{ name, level, title: vesselName({ vessel }), online: true },
+      crew.map(({ account, name, level, busy }, index) => ({
+        ...(busy && { busy }),
+        ...{ name, level, vessel: vesselName({ vessel }), online: true },
         ...(account ? { id: `@${account}` } : { id: `#${SHIP}${place}-${index}`, guest: true }),
       })),
     );

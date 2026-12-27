@@ -18,11 +18,25 @@ export const presets = [
   ['Last Hour', 0, '#263b58'],
 ] as const;
 
+// Separate from the Market rotation, the atlas indices and the crew's purchase receipts.
+export const founderGlyph = 16;
+export function bannerId(id?: number) {
+  return id === founderGlyph ? id : presetId(id);
+}
+
 export function presetId(id = 0) {
   return Number.isInteger(id) && id > 0 && id < presets.length ? id : 0;
 }
 export function bannerIds(earned?: readonly number[]) {
   const ids = new Set([0]);
-  if (Array.isArray(earned)) for (const id of earned) if (typeof id === 'number' && presetId(id)) ids.add(id);
+  if (Array.isArray(earned)) for (const id of earned) if (typeof id === 'number' && bannerId(id)) ids.add(id);
   return ids;
+}
+
+/** Only numbered, purchasable presets can appear in a slot's receipts. */
+export function marketGlyphs(value: unknown): number[] {
+  if (!Array.isArray(value)) return [];
+  const ids = new Set<number>();
+  for (const id of value) if (typeof id === 'number' && presetId(id)) ids.add(id);
+  return [...ids];
 }

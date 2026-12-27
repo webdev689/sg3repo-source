@@ -26,6 +26,7 @@ test('a new player has four empty slots, and a commander from before the slots s
   assert.deepEqual(await listed(token), {
     account: { id: await idOf(token), username: null, discord: false },
     files: [null, null, null, null],
+    founder: true,
   });
   await keepSave(database, await idOf(token), 'hollow-orbit.3', '{"alias":"Kestrel"}', clock.now, true);
   assert.deepEqual((await listed(token))['files'], ['{"alias":"Kestrel"}', null, null, null]);

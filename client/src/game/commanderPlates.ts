@@ -1,4 +1,4 @@
-import { commanderLevel } from '../../../shared/crew/commanderCareer.ts';
+import { commanderLevel, distinctions } from '../../../shared/crew/commanderCareer.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 // Sol Court's live commanders. Residents, recruits and their levels never enter this list.
 import type { City } from '../gpu/raumData.ts';
@@ -21,10 +21,13 @@ export interface CommanderPresence {
   readonly id: string;
   readonly name: string;
   readonly level: number;
+  readonly busy?: boolean;
   /** Equipped banner, if supplied with the account's presence. */
   readonly glyph?: number;
   /** Display text of the earned title resolved by the room, absent when unequipped. */
   readonly title?: string;
+  /** A vessel label occupies the same space without claiming a title. */
+  readonly vessel?: string;
   readonly x: number;
   readonly z: number;
   /** How high their name hangs, metres, where that is not over their head. */
@@ -124,7 +127,7 @@ function label(ctx: Ink, person: CommanderPresence, size: number, limit: number)
   if (!clean) return;
   const name = fit(ctx, clean, size + 'px Barlow, sans-serif', space);
   const titleSize = Math.max(9, Math.round(size * 0.63));
-  const caption = commanderName(person.title);
+  const caption = commanderName(person.title ?? person.vessel);
   const title = caption ? fit(ctx, caption.toUpperCase(), titleSize + 'px DM, monospace', space) : null;
   const width = side + 17 + Math.ceil(Math.max(name.width, title?.width ?? 0));
   if (name.text === '…' || width > limit) return;
@@ -172,9 +175,11 @@ function paint(ctx: Ink, spot: Spot) {
     ctx.lineTo(edge, tab + 5);
     ctx.lineTo(edge, top);
     ctx.closePath();
-    ctx.fillStyle = '#0d1a24e6';
+    const ribbon = distinctions.find((entry) => entry.name === person.title);
+    ctx.fillStyle = ribbon ? ribbon.field + 'df' : '#0d1a24e6';
     ctx.fill();
-    ctx.fillStyle = accent;
+    ctx.fillStyle = ribbon?.ink ?? accent;
+    if (ribbon) ctx.fillRect(left + side, tab, 2, top - tab);
     ctx.font = title.font;
     ctx.fillText(title.text, words, (tab + top) / 2 + 0.5);
   }
@@ -186,7 +191,13 @@ function paint(ctx: Ink, spot: Spot) {
   ctx.font = Math.floor(side * (level === 100 ? 0.47 : 0.57)) + 'px DM, monospace';
   ctx.fillStyle = '#09121a';
   ctx.textAlign = 'center';
-  ctx.fillText(String(level), left + side / 2, middle + 0.5);
+  if (person.busy) {
+    // Three centred pixels stay legible even at the smallest badge size.
+    const dotSize = Math.max(2, Math.round(side / 8));
+    const x = Math.round(left + (side - dotSize) / 2);
+    const y = Math.round(middle - dotSize / 2);
+    for (let i = -1; i <= 1; i++) ctx.fillRect(x + i * dotSize * 2, y, dotSize, dotSize);
+  } else ctx.fillText(String(level), left + side / 2, middle + 0.5);
 }
 
 /** As on No Shores, the nearest keeps its anchor. A challenger has to pass it by a clear margin
@@ -210,7 +221,7 @@ function byDistance(spots: Spot[], previous: Map<string, number>) {
 /** Keep the measured name and title while only position, relationship or level changes. */
 interface Measured {
   name: string;
-  title: string | undefined;
+  caption: string | undefined;
   size: number;
   limit: number;
   label: Label;
@@ -277,16 +288,17 @@ export class CommanderPlates {
       if (!(x >= left && x <= width - right && y >= ceiling && y <= floor + 5) || blocked(view, person, blocks))
         continue;
       let cached = this.measured.get(person.id);
+      const caption = person.title ?? person.vessel;
       if (
         !cached ||
         cached.name !== person.name ||
-        cached.title !== person.title ||
+        cached.caption !== caption ||
         cached.size !== size ||
         cached.limit !== limit
       ) {
         const measured = label(ctx, person, size, limit);
         if (!measured) continue;
-        cached = { name: person.name, title: person.title, size, limit, label: measured };
+        cached = { name: person.name, caption, size, limit, label: measured };
         this.measured.set(person.id, cached);
       }
       const box = cached.label;

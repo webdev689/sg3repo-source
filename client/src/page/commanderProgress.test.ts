@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  commanderTitles,
+  titleIds,
   firstCommanderLevel,
   noTitle,
   levelReading,
@@ -9,7 +9,7 @@ import {
 } from '../../../shared/crew/commanderCareer.ts';
 import { commanderExperience, titleList, titleCaption } from './commanderProgress.ts';
 import { dressingRoom } from './commanderWardrobe.ts';
-import { personalBanner, bannerChoice, bannerIds, collection, pauseHeader } from './commanderBanner.ts';
+import { personalBanner, pausedBanner, bannerChoice, bannerIds, collection, pauseHeader } from './commanderBanner.ts';
 test('Oathwing is the starter. Only the owner’s granted preset IDs can replace it.', () => {
   const values = new Map<string, string>();
   const store = () => ({
@@ -70,23 +70,57 @@ test('the title rack shows every title, those of the commander’s level to wear
   const rack = (list: TitleList) =>
     dressingRoom({}, true, { outfit: [4], headset: [0] }, list).split('data-rack="title"')[1]!;
   const fresh = rack(titleList(firstCommanderLevel));
-  assert.equal(fresh.match(/data-title=/g)?.length, commanderTitles.length);
+  assert.equal(fresh.match(/data-title=/g)?.length, titleIds.length);
   assert.match(fresh, /data-title="0" aria-pressed="true" aria-label="No title">/);
-  assert.equal(fresh.match(/ aria-disabled="true"/g)?.length, commanderTitles.length - 1);
-  assert.match(fresh, /aria-label="Newly Sworn · Level 5" aria-disabled="true">Newly Sworn<small>LV 5</);
+  assert.equal(fresh.match(/ aria-disabled="true"/g)?.length, titleIds.length - 1);
   assert.match(
     fresh,
-    /aria-label="First Light · Locked" aria-disabled="true">First Light</,
-    'one a feat gives says no level',
+    /aria-label="Signal Keeper · Level 15" aria-disabled="true">.*Signal Keeper<\/span><small>LV 15</,
   );
-  assert.ok(fresh.indexOf('Stargrim') < fresh.indexOf('First Light'), 'and stands after those a level gives');
+  assert.doesNotMatch(fresh, /Newly Sworn|First Light|Stargrim/);
   const worn: number[] = [];
-  const list = titleList(12, undefined, (title) => worn.push(title));
-  assert.deepEqual(list.ids, [noTitle, 7, 8]);
-  for (const id of [9, 1, noTitle, 8, 8]) list.select(id);
-  assert.deepEqual([list.current, worn], [8, [8]], 'only one they have, and only a change is told');
-  assert.match(titleCaption(list), /Deck Officer/);
-  assert.match(rack(list), /data-title="8" aria-pressed="true" aria-label="Deck Officer">/);
-  assert.equal(titleList(12, 8).current, 8);
-  assert.equal(titleList(9, 8).current, noTitle, 'one the level has not earned is not worn');
+  const list = titleList(30, undefined, (title) => worn.push(title));
+  assert.deepEqual(list.ids, [noTitle, 9, 12]);
+  for (const id of [8, 1, 15, noTitle, 12, 12]) list.select(id);
+  assert.deepEqual([list.current, worn], [12, [12]]);
+  assert.match(titleCaption(list), /ccRibbon.*Pathfinder/);
+  assert.match(rack(list), /data-title="12" aria-pressed="true" aria-label="Pathfinder">/);
+  assert.equal(titleList(30, 12).current, 12);
+  assert.equal(titleList(29, 12).current, noTitle);
+  assert.doesNotMatch(titleCaption(titleList(100, 8)), /ccRibbon/);
+});
+
+test('Founder is an extra account grant, never a sixteenth market cell or a saved entitlement', () => {
+  const denied = personalBanner('Mercer', [1], () => ({ getItem: () => '16', setItem: () => {} }));
+  assert.equal(bannerChoice(denied), 0);
+  assert.doesNotMatch(collection(denied), /Founder/);
+  const granted = personalBanner('Mercer', [16]);
+  granted.equip?.(16);
+  assert.match(collection(granted), /data-glyph="16"[^>]*aria-pressed="true"/);
+  assert.match(pauseHeader('Court', '04:23', 'Esc', granted), /Founder banner.*data-founder.*<svg/);
+  assert.equal((collection(granted).match(/data-glyph=/g) ?? []).length, 17);
+});
+
+test('a live selection survives blocked storage and a redraw, but never overrides missing grants', () => {
+  const denied = () => {
+    throw Error('Storage unavailable');
+  };
+  const run = { alias: 'Vale', earnedGlyphs: [16, 8], glyph: 16 };
+  const wear = (glyph: number) => {
+    run.glyph = glyph;
+  };
+  const open = () => pausedBanner(run, null, denied, wear);
+  assert.equal(bannerChoice(open()), 16);
+  open().equip?.(8);
+  assert.equal(bannerChoice(open()), 8);
+  open().equip?.(7);
+  assert.equal(bannerChoice(open()), 8);
+  run.earnedGlyphs = [16];
+  assert.equal(bannerChoice(open()), 0);
+  open().equip?.(16);
+  assert.equal(bannerChoice(open()), 16);
+  assert.equal(
+    bannerChoice(pausedBanner({ ...run, glyph: 0 }, null, () => ({ getItem: () => '16', setItem() {} }), wear)),
+    0,
+  );
 });

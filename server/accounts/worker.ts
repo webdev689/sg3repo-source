@@ -2,6 +2,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { handle } from './api.ts';
 import { crewOf } from './crews.ts';
 import { pay } from './earnings.ts';
+import { glyphsOf } from './glyphs.ts';
 import { sweep } from './housekeeping.ts';
 import { type LinkedCommander, linkedCommander, linkedPledges } from './linked.ts';
 import { type Present, stay } from './places.ts';
@@ -32,6 +33,11 @@ interface Env {
 export class ForRooms extends WorkerEntrypoint<Env> {
   redeem(ticket: string, room: string): Promise<Redeemed | null> {
     return redeem(this.env.DB, ticket, room, Date.now());
+  }
+
+  /** A visitor may buy a glyph in Sol Court after redeeming their ticket. */
+  glyphs(account: string, slot: number): Promise<number[]> {
+    return glyphsOf(this.env.DB, account, slot);
   }
 
   loadSave(account: string, game: string, played?: boolean): Promise<string | null> {

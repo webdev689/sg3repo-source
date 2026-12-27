@@ -336,3 +336,32 @@ test('a game stopped keeps none of the input the page hears after', () => {
   host.input.add({ kind: 'key', code: 'KeyW', key: 'w', down: true, repeat: false });
   assert.deepEqual(host.input.take(), []);
 });
+
+test('chat drops queued gameplay, releases holds, observes locks and stops with the game', async () => {
+  let stopped = false;
+  const { host, posted, done, setPad } = hostWith({
+    stopChat: () => {
+      stopped = true;
+    },
+  });
+  await started(host);
+  host.input.add({ kind: 'key', code: 'KeyW', key: 'w', down: true, repeat: false });
+  host.chatFocus(true);
+  setPad({ standard: true, buttons: [1], pressed: [true], axes: [] });
+  host.input.add({ kind: 'move', x: 3, y: 4, dx: 10, dy: 20 });
+  host.frame();
+  host.heard({ kind: 'lock', want: true });
+  assert.deepEqual(done, []);
+  host.input.add({ kind: 'lock', held: false });
+  host.input.add({ kind: 'move', x: 3, y: 4, dx: 10, dy: 20 });
+  host.frame();
+  host.input.add({ kind: 'pointer', phase: 'up', id: 1, type: 'mouse', button: 0, x: 4, y: 12 });
+  host.chatFocus(false);
+  assert.deepEqual(posted.slice(1), [
+    { kind: 'input', events: [{ kind: 'blur' }], pad: null },
+    { kind: 'input', events: [{ kind: 'lock', held: false }] },
+    { kind: 'input', events: [{ kind: 'blur' }], pad: null },
+  ]);
+  host.heard({ kind: 'say', line: 'updated', ends: true });
+  assert.equal(stopped, true);
+});

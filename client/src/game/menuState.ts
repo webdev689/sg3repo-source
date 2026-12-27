@@ -112,6 +112,7 @@ export function packAction(kit: Kit, run: FieldRun, choice: Extract<Choice, { ki
 
 /** How the player last played, as the pause menu words its keys. */
 export interface Played {
+  readonly insignia?: Pick<Paused, 'glyph' | 'earnedGlyphs'>;
   readonly touch: boolean;
   readonly pad: boolean;
   readonly localCrew?: boolean;
@@ -167,6 +168,7 @@ export function pausedOf(
     ...(context === 'city' && court && { social: court }),
     ...(context === 'vessel' && { social: soloRoster(profile.alias, 'orbit', vessel) }),
     ...(played.localCrew === false && { online: true }),
+    ...played.insignia,
     ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
     step: run.step,
     alias: profile.alias,

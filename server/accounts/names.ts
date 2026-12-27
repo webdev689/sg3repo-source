@@ -63,7 +63,7 @@ const SWAPS: Readonly<Record<string, string>> = {
 
 /** The words of a text as a reader takes them: accents dropped, digits and signs read as the letters they stand for
  *  (a "!" only before a letter, as elsewhere it ends a sentence), split at anything else that is not a letter. */
-function wordsOf(text: string): string[] {
+export function wordsOf(text: string): string[] {
   return text
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')

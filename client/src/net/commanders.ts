@@ -8,6 +8,8 @@ import type { AccountLink } from './accounts.ts';
 /** What the slots keep: whose they are (null for a guest, or alone), whether Discord keeps them, each slot's file (its
  *  JSON, or null for a slot with no commander), and the slot last played. */
 export interface KeptCommanders {
+  readonly founder?: boolean;
+  readonly purchases?: readonly (readonly number[])[];
   readonly username: string | null;
   readonly discord: boolean;
   readonly files: readonly (string | null)[];
@@ -50,8 +52,15 @@ class Chosen {
 export function onlineCommanders(accounts: AccountLink, store: Store): CommanderFiles {
   const chosen = new Chosen(store);
   const heard = async (asked: ReturnType<AccountLink['commanders']>): Promise<KeptCommanders> => {
-    const { id, username, discord, files } = await asked;
-    return { username, discord, files, last: await chosen.last(id) };
+    const { id, username, discord, files, founder, purchases } = await asked;
+    return {
+      username,
+      discord,
+      files,
+      ...(founder && { founder }),
+      ...(purchases && { purchases }),
+      last: await chosen.last(id),
+    };
   };
   return {
     get slot() {

@@ -44,6 +44,7 @@ export interface HostParts {
   /** The mission's menus, and the stage around them. */
   readonly commanderKept?: (slot: number) => RecruitStore;
   readonly menus: { heard(said: MenuSaid): void };
+  readonly stopChat?: () => void;
   /** The title film, which the game plays and pauses. */
   readonly film: { play(play: boolean): void };
   /** The performance readout, where the address asks for one. */
@@ -76,6 +77,7 @@ export class PageHost {
   private readonly calls: Caller<GameCalls>;
   private state: 'waiting' | 'starting' | 'playing' | 'stopped' = 'waiting';
   private hidden = false;
+  private chatting = false;
   private view: View | null = null;
   private toldFault = false;
   /** Whether the page reloads as it shows again: the device was lost while it was hidden. */
@@ -112,6 +114,15 @@ export class PageHost {
     if (!hidden && this.reloadOnShow) this.reloadIfAllowed();
   }
 
+  /** Drop queued gameplay on entry and dialog gestures on exit. Preserve lock transitions because the
+   *  game also tracks the pointer independently of the keys, fingers and sticks a blur releases. */
+  chatFocus(active: boolean): void {
+    if (this.state === 'stopped' || this.chatting === active) return;
+    this.chatting = active;
+    const locks = this.input.take().filter((event) => event.kind === 'lock');
+    this.parts.game.postMessage({ kind: 'input', events: [{ kind: 'blur' }, ...locks], pad: null }, []);
+  }
+
   /** Each page frame: the input heard since the last sent, and the pad read.
    *  Whether there will be another. */
   frame(): boolean {
@@ -132,7 +143,7 @@ export class PageHost {
         return;
       }
       case 'lock':
-        this.parts.lock.want(message.want);
+        if (!this.chatting || !message.want) this.parts.lock.want(message.want);
         return;
       case 'sound':
         this.parts.sound.run(message.commands);
@@ -158,6 +169,8 @@ export class PageHost {
       case 'cargoView':
       case 'pauseActor':
       case 'roster':
+      case 'chatState':
+      case 'chatAnswer':
       case 'socialAnswer':
       case 'crew':
       case 'news':
@@ -261,6 +274,7 @@ export class PageHost {
   private stop(line: Line): void {
     if (this.state === 'stopped') return;
     this.state = 'stopped';
+    this.parts.stopChat?.();
     this.parts.game.terminate();
     this.parts.sound.close();
     this.parts.film.play(false);
@@ -279,7 +293,9 @@ export class PageHost {
 
   /** Sends the input heard since the last sent, and the pad where it changed. */
   private sendInput(pad: Pad | null | undefined = undefined): void {
-    const events = this.input.take();
+    const heard = this.input.take();
+    const events = this.chatting ? heard.filter((event) => event.kind === 'lock') : heard;
+    if (this.chatting) pad = undefined;
     if (events.length === 0 && pad === undefined) return;
     this.parts.game.postMessage({ kind: 'input', events, ...(pad !== undefined && { pad }) }, []);
   }

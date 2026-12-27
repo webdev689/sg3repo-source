@@ -63,6 +63,19 @@ once on return to the bridge. The room accepts the missing faction at Orbit and 
 background, vessel and loadout. The commander keeps their roster and never repeats the rescue or
 the debrief. See [[Foundry Pledges Belong to Commander Creation]] and [[The Hollow Orbit's Parts]].
 
+## Titles and glyphs
+
+The Commander ID offers a title every 15 commander levels. Signal Keeper opens at 15, Pathfinder at 30,
+Dust Walker at 45, Iron Commodore at 60, Last One Out at 75 and Warden of Raum at 90. An older commander
+already has every title their level earns. Surviving titles keep their save IDs. A retired choice displays
+no title until the player picks one. The level and experience are unchanged.
+
+Founder is an account grant shared by all four slots. Migration `0018_founders.sql` includes existing accounts,
+including guests, and grants it to each new account. To close the window, add a later accounts migration
+containing `DROP TRIGGER grant_founder;`. Keep the founders table. Replacing a commander leaves that grant
+alone. The Market never sells it. The player can equip it from View ID. The room checks the glyph against
+the grants supplied when the account redeems its ticket.
+
 ## Limits
 
 - One account still plays once in a room: a second commander of it closes the first.

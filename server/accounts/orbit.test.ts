@@ -68,6 +68,32 @@ test('two players round a planet are told of each other, as their files have the
   assert.equal((await say('not a token')).status, 401);
 });
 
+test('only a boolean busy signal on the authenticated orbit entry changes the badge, never the saved level', async () => {
+  const { player, ask, database, clock } = sky();
+  const ada = await player('Ada', file('Kestrel', 'Night Heron', 0, { haul: { bank: { credits: 435 } } }));
+  const ben = await player('Ben', file('Vesper', 'Rook'));
+  for (const busy of [true, false, true, 'true', 1, undefined]) {
+    const body = { slot: 0, busy, level: 100, account: ben.id };
+    assert.equal((await ask('POST', '/v1/orbit', { token: ada.token, body })).status, 200);
+    const { ships } = await orbit(database, ben.id, 0, clock.now);
+    const seen = ships[0]!.crew[0]!;
+    assert.deepEqual([seen.name, seen.level, !!seen.busy], ['Kestrel', 3, busy === true]);
+  }
+});
+
+test('a late pause from a previous slot cannot overwrite the current commander or their level', async () => {
+  const { player, keep, database, clock } = sky();
+  const ada = await player('Ada', file('Kestrel', 'Night Heron'));
+  const ben = await player('Ben', file('Vesper', 'Rook'));
+  await keep(ada.id, file('Harrow', 'Red Wake', 0, { haul: { bank: { credits: 435 } } }), 2);
+  await orbit(database, ada.id, 0, clock.now, true);
+  await orbit(database, ada.id, 2, clock.now + 2, false);
+  await orbit(database, ada.id, 0, clock.now + 1, true);
+  const { ships } = await orbit(database, ben.id, 0, clock.now + 3);
+  assert.equal(ships[0]!.name, 'Red Wake');
+  assert.deepEqual(ships[0]!.crew, [{ account: 'Ada', name: 'Harrow', level: 3 }]);
+});
+
 test('a vessel that warps is told of those round its new planet, and is gone from round the old one', async () => {
   const { keep, player, seen } = sky();
   const ada = await player('Ada', file('Kestrel', 'Night Heron'));
@@ -205,7 +231,7 @@ test('one whose vessel has its place asks only who is there, and says again they
   const said = async () => (await tripsOf(() => orbit(database, ben.id, 0, clock.now))).flat();
   const [settled, due] = [await said(), await ((clock.now += ORBIT_MS - 10_000), said())];
   assert.deepEqual([settled.length, settled.filter((sql) => !sql.startsWith('SELECT'))], [3, []]);
-  assert.deepEqual(due.slice(3), ['UPDATE orbits SET until = ?2 WHERE account_id = ?1']);
+  assert.deepEqual(due.slice(3), ['UPDATE orbits SET until = ?2 WHERE account_id = ?1 AND until < ?2 AND slot = ?3']);
   clock.now += ORBIT_MS - 10_000;
   assert.deepEqual(await orbit(database, ben.id, 0, clock.now), { place, ships: [] }, 'there as long again');
 });

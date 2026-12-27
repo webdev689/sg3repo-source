@@ -58,6 +58,9 @@ export interface Here extends Walked {
   readonly look: Look;
   /** The title they wear, by its number (`commanderCareer.ts`), 0 for none. */
   readonly title: number;
+  /** Cosmetic only. A menu changes what goes in the badge, never the level. */
+  readonly busy?: boolean;
+  readonly glyph?: number;
 }
 
 /** A commander the room says is in a shared place: their player's number, the username of their account (null for a
@@ -154,13 +157,23 @@ export function inputsBytes(inputs: readonly Sent[]): Uint8Array<ArrayBuffer> {
 }
 
 /** Where the player's commander is in the place they share. */
-export function walkBytes({ when, x, z, yaw, walking, look, title }: Here): Uint8Array<ArrayBuffer> {
+export function walkBytes({
+  when,
+  x,
+  z,
+  yaw,
+  walking,
+  look,
+  title,
+  busy = false,
+  glyph = 0,
+}: Here): Uint8Array<ArrayBuffer> {
   const builder = new Builder(128);
   const worn = Walk.createLookVector(
     builder,
     LOOK.map((part) => look[part]),
   );
-  const body = Walk.createWalk(builder, when, x, z, yaw, walking, worn, title);
+  const body = Walk.createWalk(builder, when, x, z, yaw, walking, worn, title, busy, glyph);
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Walk, body));
   return builder.asUint8Array().slice();
 }
@@ -183,6 +196,8 @@ function peopleOf(message: FromRoom): Everyone | null {
       walking: person.walking(),
       level: person.level(),
       title: person.title(),
+      busy: person.busy(),
+      glyph: person.glyph(),
       look,
     };
   });

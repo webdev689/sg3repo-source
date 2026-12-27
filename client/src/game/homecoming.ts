@@ -176,7 +176,7 @@ export interface CourtPresence {
   /** Where the commander is, each frame drawn from their landing until they leave. */
   stands(here: Omit<Here, 'when'>): void;
   /** Each frame of the visit, where the commander stands `still` behind a menu. */
-  frame(still: boolean): void;
+  frame(still: boolean, busy: boolean, title: number): void;
   leave(): void;
 }
 export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence, stamps?: Stamps) {

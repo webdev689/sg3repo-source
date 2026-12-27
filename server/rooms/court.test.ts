@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { founderGlyph } from '../../shared/crew/marketBanners.ts';
 import { hangarOf } from '../../shared/crew/hangar.ts';
 import { CLOSES } from '../../shared/rooms/closes.ts';
-import { SavesForTests, hosted, joined } from '../../shared/rooms/hostForTests.ts';
+import { SavesForTests, hosted, joined, settled } from '../../shared/rooms/hostForTests.ts';
 import { inputsBytes, walkBytes } from '../../shared/rooms/pageForTests.ts';
 import { PLACEHOLDER_AWAY_MS } from '../../shared/rooms/roomHost.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
@@ -52,6 +53,8 @@ test('commanders in the city see each other by the name and Foundry their files 
       look,
       level: 3,
       title: 0,
+      busy: false,
+      glyph: 0,
     },
     {
       player: second.welcome().player,
@@ -64,9 +67,114 @@ test('commanders in the city see each other by the name and Foundry their files 
       look: [0, 2, 1, 1, 1, 0, 4],
       level: 1,
       title: 0,
+      busy: false,
+      glyph: 0,
     },
   ]);
   assert.deepEqual(second.people(), first.people());
+});
+
+test('Sol Court and the vessel accept only glyphs granted to the player who wears them', async () => {
+  const signIn = (account: string) =>
+    Promise.resolve({
+      account,
+      slot: 0,
+      glyphs: account === 'early' ? [founderGlyph] : [3],
+    });
+  for (const places of [COURT_PLACES, 4]) {
+    const { host, clock } = hosted(signIn, openCourtDoor(places));
+    const early = await joined(host, 'a', 'early');
+    const late = await joined(host, 'b', 'late');
+    for (const glyph of [founderGlyph, 3, 255, 0]) {
+      for (const page of [early, late]) host.message(page, walkBytes({ glyph }));
+      clock.advance(TICK_MS);
+      const expected = [glyph === founderGlyph ? founderGlyph : 0, glyph === 3 ? 3 : 0];
+      for (const page of [early, late])
+        assert.deepEqual(
+          page.people().map((person) => person.glyph),
+          expected,
+        );
+    }
+  }
+});
+
+test('a Market purchase during a visit is visible after verification, without changing copies or granting Founder', async () => {
+  const asked: string[] = [];
+  const pending: ((bought: number[]) => void)[] = [];
+  const receipts = (account: string) =>
+    new Promise<number[]>((answer) => {
+      asked.push(account);
+      pending.push(answer);
+    });
+  const { host, clock } = court(
+    {},
+    openCourtDoor(COURT_PLACES, () => null, receipts),
+  );
+  const [here, other] = [await joined(host, 'a', 'one'), await joined(host, 'b', 'two')];
+  const choose = (glyph: number) => {
+    host.message(here, walkBytes({ glyph }));
+    clock.advance(TICK_MS);
+    return other.people()[0]?.glyph;
+  };
+  for (const id of [founderGlyph, 255, 0]) assert.equal(choose(id), 0);
+  assert.deepEqual(asked, []);
+  for (const id of [3, 4, 3]) assert.equal(choose(id), 0);
+  assert.deepEqual(asked, ['one'], 'look up the signed account once, even across pending choices');
+  pending.shift()!([3, founderGlyph]);
+  await settled();
+  clock.advance(TICK_MS);
+  assert.equal(other.people()[0]?.glyph, 3);
+  assert.equal(choose(founderGlyph), 0);
+  assert.equal(choose(4), 0);
+  assert.equal(choose(3), 3);
+  assert.deepEqual(asked, ['one'], 'no further read during cooldown');
+});
+
+test('a failed Market check preserves earlier grants and allows a bounded retry', async () => {
+  let reads = 0;
+  const receipts = () => (reads++ === 0 ? Promise.reject(Error('down')) : Promise.resolve([5]));
+  const signIn = (account: string) => Promise.resolve({ account, slot: 2, glyphs: [founderGlyph, 4] });
+  const { host, clock } = hosted(
+    signIn,
+    openCourtDoor(COURT_PLACES, () => null, receipts),
+  );
+  const page = await joined(host);
+  const wear = (glyph: number) => {
+    host.message(page, walkBytes({ glyph }));
+    clock.advance(TICK_MS);
+    return page.people()[0]?.glyph;
+  };
+  assert.equal(wear(4), 4);
+  assert.equal(reads, 0);
+  assert.equal(wear(5), 0);
+  await settled();
+  assert.equal(wear(founderGlyph), founderGlyph);
+  for (let i = 0; i < 305; i++) {
+    host.message(page, walkBytes({ glyph: 5 }));
+    clock.advance(TICK_MS);
+  }
+  assert.equal(page.people()[0]?.glyph, 0);
+  await settled();
+  assert.equal(wear(5), 5);
+  assert.equal(wear(4), 4);
+  assert.equal(reads, 2);
+});
+
+test('the room passes a menu flag through without changing anyone’s level or another player’s status', async () => {
+  const { host, clock } = court({ one: { alias: 'Kestrel', haul: { bank: { credits: 435 } } } });
+  const [first, second] = [await joined(host, 'a', 'one'), await joined(host, 'b', 'two')];
+  host.message(second, walkBytes());
+  for (const busy of [false, true, false]) {
+    host.message(first, walkBytes({ busy }));
+    clock.advance(TICK_MS);
+    assert.deepEqual(
+      second.people().map((person) => [person.level, person.busy]),
+      [
+        [3, busy],
+        [1, false],
+      ],
+    );
+  }
 });
 
 test('one who leaves is gone at the next tick', async () => {
@@ -105,19 +213,19 @@ test('a callsign others should not read, or none, is shown as Commander', async 
 
 test('a commander wears the title their page says, if the missions they are paid for have earned it', async () => {
   const paid = (credits: unknown) => ({ alias: 'Kestrel', haul: { bank: { credits } } });
-  const files = { one: paid(4590), two: paid(4590), three: paid(400), four: paid('all of it') };
+  const files = { one: paid(10290), two: paid(10290), three: paid(10289), four: paid('all of it') };
   const { host, clock } = court(files);
   const pages = [];
   for (const account of Object.keys(files)) pages.push(await joined(host, account, account));
-  // Two level titles, one of level 10 and one of 15, on commanders of levels 10, 10, 3 and 1.
-  for (const [index, title] of [8, 9, 8, 7].entries()) host.message(pages[index]!, walkBytes({ title }));
+  // The first milestone, the one after it, a commander one XP short, and a retired title.
+  for (const [index, title] of [9, 12, 9, 7].entries()) host.message(pages[index]!, walkBytes({ title }));
   clock.advance(TICK_MS);
   assert.deepEqual(
     pages[0]?.people().map(({ level, title }) => [level, title]),
     [
-      [10, 8],
-      [10, 0],
-      [3, 0],
+      [15, 9],
+      [15, 0],
+      [14, 0],
       [1, 0],
     ],
   );

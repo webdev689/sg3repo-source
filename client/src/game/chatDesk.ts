@@ -1,0 +1,66 @@
+import type { AccountLink } from '../net/accounts.ts';
+import type { SocialLink, Ties } from '../net/socialLink.ts';
+import type { ChatAnswer, ChatAsk, ChatState } from '../platform/chat.ts';
+import type { Choice } from '../platform/messages.ts';
+import { accountsFailed } from './accountDesk.ts';
+
+/** One post per change of place or ties, never one per frame. Blocking here also updates Social. */
+export class ChatDesk {
+  private readonly accounts: Pick<AccountLink, 'chat' | 'revision'>;
+  private readonly social: Pick<SocialLink, 'ties' | 'ask'>;
+  private readonly menus: (said: ChatState | ChatAnswer) => void;
+  private ties: Ties | null = null;
+  private stale: Ties | null = null;
+  private here: ChatState['here'] = null;
+  private location = '';
+  private revision = -1;
+
+  constructor(accounts: ChatDesk['accounts'], social: ChatDesk['social'], menus: ChatDesk['menus']) {
+    [this.accounts, this.social, this.menus] = [accounts, social, menus];
+  }
+
+  frame(here: ChatState['here'], location: string): void {
+    const { revision } = this.accounts;
+    const { ties } = this.social;
+    if (this.here === here && this.location === location && this.revision === revision && this.ties === ties) return;
+    if (this.revision !== -1 && this.revision !== revision) this.stale = this.ties;
+    [this.here, this.location, this.revision, this.ties] = [here, location, revision, ties];
+    const current = ties === this.stale ? null : ties;
+    this.menus({
+      kind: 'chatState',
+      here,
+      location,
+      session: revision,
+      self: current?.username ?? '',
+      company: !!current?.company,
+      blocked: current?.blocked ?? [],
+    });
+  }
+
+  take(choices: readonly Choice[]): readonly Choice[] {
+    if (!choices.length) return choices;
+    return choices.filter((choice) => {
+      if (choice.kind !== 'chat') return true;
+      void this.answer(choice);
+      return false;
+    });
+  }
+
+  private async answer(choice: ChatAsk): Promise<void> {
+    const { ask, block } = choice;
+    const { revision } = this.accounts;
+    const reject = (answer: string, reset = false): ChatAnswer => ({ kind: 'chatAnswer', ask, answer, reset });
+    if (revision !== this.revision || !this.here || this.ties === this.stale || !this.ties?.username)
+      return this.menus(reject('Open chat again after signing in.', true));
+    if (choice.channel === 'company' ? !this.ties.company : choice.channel !== this.here)
+      return this.menus(reject('This channel is unavailable here.', true));
+    try {
+      const reply: ChatAnswer = block
+        ? { kind: 'chatAnswer', ask, answer: (await this.social.ask('block', block)) ?? true }
+        : await this.accounts.chat(choice);
+      if (revision === this.accounts.revision) this.menus(reply);
+    } catch (error) {
+      if (revision === this.accounts.revision) this.menus(reject(accountsFailed(error)));
+    }
+  }
+}

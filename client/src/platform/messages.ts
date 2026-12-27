@@ -16,6 +16,7 @@ import type { FrontNews, Outcome } from './outcome.ts';
 import type { PlanetMusic } from './planetMusic.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { ChatAnswer, ChatAsk, ChatState } from './chat.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
 import type { FallSound, RescueSound, SurveyCue } from './soundSaid.ts';
 import type { HeldSound, StrikeSound } from './strikeSounds.ts';
@@ -223,7 +224,9 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly canDress?: boolean;
   /** What the Commander has to wear: what they start with, and what they bought. */
   readonly wardrobe?: Wardrobe;
-  /** Award IDs from completed feats. An absent grant list means starter only. */
+  /** The current session's selection may be newer than the stored preference. */
+  readonly glyph?: number;
+  /** Account and slot grants. Never infer entitlement from the selected glyph. */
   readonly earnedGlyphs?: readonly number[];
   /** The commander's level, and the title they chose by its number, 0 for none, which it may not have earned. */
   readonly commanderProgress?: CommanderProgress;
@@ -380,6 +383,8 @@ export type AccountAsk =
 
 /** The title's commander screen: the slots of one account, or of this device alone. */
 export interface Commanders {
+  readonly founder?: boolean;
+  readonly purchases?: readonly (readonly number[])[];
   readonly kind: 'commanders';
   /** Online, the username of the account whose they are, null for a guest; alone, the slots are this device's. */
   readonly online: boolean;
@@ -406,6 +411,7 @@ export type Loading =
 
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =
+  | ChatAsk
   | { readonly kind: 'envoy'; readonly action: 'leave' | 'next' }
   | { readonly kind: 'briefing'; readonly asked: BriefingChoice }
   | { readonly kind: 'armory'; readonly selection: ArmoryChoice }
@@ -437,6 +443,7 @@ export type Choice =
       readonly owner?: string;
       readonly trying?: boolean;
     }
+  | { readonly kind: 'wearGlyph'; readonly glyph: number }
   | { readonly kind: 'wearTitle'; readonly title: number }
   | { readonly kind: 'confirmLook' }
   /** The history as it changed, each time it changes. */
@@ -457,6 +464,7 @@ export type Choice =
    *  asked for again, or the way back to the title. */
   | {
       readonly kind: 'commander';
+      readonly glyph?: number;
       readonly action: 'choose' | 'play' | 'delete' | 'retry' | 'back';
       readonly slot: number;
     }
@@ -507,6 +515,8 @@ export type ToGame =
 
 /** What the game tells the page's menus and the stage around them. */
 export type MenuSaid =
+  | ChatState
+  | ChatAnswer
   | Enlist
   | CrewSaid
   | { readonly kind: 'envoy'; readonly data: EnvoyMenu | null }

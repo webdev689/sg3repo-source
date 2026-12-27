@@ -23,17 +23,35 @@ export const people = (
     x: number;
     level?: number;
     title?: number;
+    busy?: boolean;
+    glyph?: number;
   }[],
   vessel?: { name: string; livery: number; pledge?: string } & Partial<
     Record<'modules' | 'hangar' | 'interior', number> & { planet: string }
   >,
 ) =>
   sent(FromRoomBody.People, (builder) => {
-    const each = there.map(({ player, name, account, pledge, x, level = 1, title = 0 }) => {
+    const each = there.map(({ player, name, account, pledge, x, level = 1, title = 0, busy = false, glyph = 0 }) => {
       const username = account ? builder.createString(account) : 0;
       const [called, pledged] = [builder.createString(name), pledge ? builder.createString(pledge) : 0];
       const look = Person.createLookVector(builder, [1, 0, 2, 0, 3, 1, 4]);
-      return Person.createPerson(builder, player, called, pledged, when, x, 5, 0, true, look, username, level, title);
+      return Person.createPerson(
+        builder,
+        player,
+        called,
+        pledged,
+        when,
+        x,
+        5,
+        0,
+        true,
+        look,
+        username,
+        level,
+        title,
+        busy,
+        glyph,
+      );
     });
     const all = People.createPeopleVector(builder, each);
     const mark = vessel?.pledge ? builder.createString(vessel.pledge) : 0;

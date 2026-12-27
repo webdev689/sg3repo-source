@@ -210,6 +210,8 @@ function pauseControls(run: Paused): string {
       hint += ' Jump again in midair to boost.';
     }
   }
+  if (run.online && !practice && context !== 'intro' && !run.rescue)
+    system.push(['Text chat', 'Y or /', 'View + Start', 'Chat']);
   if (!run.rescue) system.push(['Mute / Unmute', 'U', 'Settings', 'Settings']);
   system.push([
     'Pause / Resume',

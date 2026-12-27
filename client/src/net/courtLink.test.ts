@@ -11,7 +11,7 @@ import { people, welcome } from './roomForTests.ts';
 
 const FRAME_MS = 1000 / 60;
 const LOOK = { face: 1, skin: 0, hair: 2, beard: 0, color: 3, headset: 1, outfit: 4 };
-const HERE = { x: 1.5, z: 20, yaw: 0.5, walking: true, look: LOOK, title: 8 };
+const HERE = { x: 1.5, z: 20, yaw: 0.5, walking: true, look: LOOK, title: 9 };
 
 /** A page in the city over a room the test speaks for. */
 async function visit() {
@@ -52,7 +52,7 @@ test('the page joins the city as it lands, and says ten times a second where its
   const [first, last] = [walks[0]!, walks.at(-1)!];
   assert.deepEqual([last.x(), last.z(), last.yaw(), last.walking()], [1.5, 20, 0.5, true]);
   assert.deepEqual([...(last.lookArray() ?? [])], [1, 0, 2, 0, 3, 1, 4]);
-  assert.equal(last.title(), 8, 'the title they chose');
+  assert.equal(last.title(), 9, 'the title they chose');
   assert.ok(last.when() > first.when(), 'each by the page clock');
   drawn(300, true);
   assert.equal(walks.at(-1)!.walking(), false, 'standing behind a menu, and still there');
@@ -62,13 +62,13 @@ test('everyone else is in the roster by name and Foundry, not the player, and go
   const { court, dials, drawn } = await visit();
   dials[0]!.heard.message(welcome(3));
   assert.equal(court.selfId, '3');
-  const other = { player: 7, name: 'Harrow', pledge: 'Jovian', x: -4, level: 12, title: 8 };
+  const other = { player: 7, name: 'Harrow', pledge: 'Jovian', x: -4, level: 15, title: 9 };
   dials[0]!.heard.message(people(0, [{ player: 3, name: 'Kestrel', x: 1.5 }, other]));
   drawn(FRAME_MS);
   const [visitor, ...rest] = court.roster();
   assert.deepEqual(rest, []);
   const { id, name, faction, level, title, x, look } = visitor!;
-  assert.deepEqual([id, name, faction, level, title, x], ['7', 'Harrow', 'jovian', 12, 'Deck Officer', -4]);
+  assert.deepEqual([id, name, faction, level, title, x], ['7', 'Harrow', 'jovian', 15, 'Signal Keeper', -4]);
   assert.deepEqual(look, LOOK);
   assert.equal(visitor!.account, null, 'a guest has no username');
   dials[0]!.heard.message(people(100, [{ player: 7, name: 'Harrow', account: 'Rey', x: 0 }]));
@@ -76,6 +76,36 @@ test('everyone else is in the roster by name and Foundry, not the player, and go
   assert.ok(!('title' in court.roster()[0]!), 'one who wears no title has none');
   dials[0]!.heard.message(people(200, [{ player: 3, name: 'Kestrel', x: 1.5 }]));
   assert.deepEqual(court.roster(), []);
+});
+
+test('only an open menu signals busy, and the latest badge bypasses interpolation', async () => {
+  const { clock, court, dials } = await visit();
+  const { heard, walks } = dials[0]!;
+  heard.message(welcome(3));
+  const other = { player: 7, name: 'Harrow', level: 30, x: -4, glyph: 6 };
+  court.glyph = 6;
+  for (const [time, busy] of [false, true, false].entries()) {
+    clock.advance(101);
+    court.frame(true, busy);
+    assert.equal(walks.at(-1)!.busy(), busy);
+    assert.equal(walks.at(-1)!.glyph(), 6);
+    assert.equal(walks.at(-1)!.walking(), false);
+    heard.message(people(time * 101, [{ ...other, busy }]));
+    const [person] = court.roster();
+    assert.deepEqual([!!person?.busy, person?.level, person?.glyph], [busy, 30, 6]);
+  }
+});
+
+test('a paused commander can change and clear a title without drawing a new pose', async () => {
+  const { clock, court, dials } = await visit();
+  const { heard, walks } = dials[0]!;
+  heard.message(welcome(3));
+  for (const title of [12, 0]) {
+    clock.advance(101);
+    court.frame(true, true, title);
+    const walk = walks.at(-1)!;
+    assert.deepEqual([walk.title(), walk.walking(), walk.busy(), walk.x()], [title, false, true, HERE.x]);
+  }
 });
 
 test('another walks between the words of them, a frame at a time', async () => {

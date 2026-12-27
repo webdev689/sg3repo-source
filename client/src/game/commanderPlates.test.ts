@@ -98,6 +98,30 @@ test('The selected title sits above the name, beside a level square. Unequipping
   assert.notEqual(boxes[0]!.ink, renamed.boxes[0]!.ink);
 });
 
+test('a ship named for a title keeps its name without wearing the earned ribbon', () => {
+  const plates = new CommanderPlates();
+  const earned = render([{ ...rey, level: 15, title: 'Signal Keeper' }], { plates });
+  const vessel = render([{ ...rey, level: 15, vessel: 'Signal Keeper' }], { plates });
+  assert.deepEqual(vessel.words, earned.words);
+  assert.ok(earned.boxes.some(({ ink }) => ink === '#84e2d2'));
+  assert.ok(!vessel.boxes.some(({ ink }) => ink === '#84e2d2'));
+  assert.equal(render([{ ...rey, vessel: 'Rook' }], { plates }).words[0], 'ROOK');
+});
+
+test('Pause replaces only the level with three square dots and restores the current number on resume', () => {
+  const plates = new CommanderPlates();
+  const active = render([tor], { plates });
+  const busy = render([{ ...tor, busy: true }], { plates, time: 1.01 });
+  assert.deepEqual(busy.words, ['SUN KEEPER', 'Tor']);
+  assert.deepEqual(busy.strips, active.strips);
+  assert.deepEqual(busy.boxes.slice(0, active.boxes.length), active.boxes);
+  const dots = busy.boxes.slice(active.boxes.length);
+  assert.equal(dots.length, 3);
+  const [left, mid, right] = dots;
+  assert.ok(left!.x < mid!.x && mid!.x < right!.x && left!.y === mid!.y && mid!.y === right!.y);
+  assert.deepEqual(render([{ ...tor, level: 90 }], { plates, time: 1.02 }).words, ['SUN KEEPER', 'Tor', '90']);
+});
+
 test('Legacy level zero and invalid readings respect the level 1 to 100 display range', () => {
   for (const [level, expected] of [
     [0, 1],

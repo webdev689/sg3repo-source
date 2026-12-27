@@ -51,51 +51,27 @@ export function levelReading(input?: CommanderProgress) {
 }
 
 export const noTitle = 0;
-/** The titles that wait for feats, first of all, in the original Pause v2 catalog's order. */
-const featTitles = [
-  'Of the Last Fleet',
-  'First Light',
-  'Keeper of Sol',
-  'The Unbroken',
-  'Wayfarer',
-  'Lost in Orbit',
+// Keep the original save IDs. Retired IDs never become a different award.
+// A title is earned retroactively by level, independently of the one chosen for display.
+export const distinctions = [
+  { id: 9, level: 15, name: 'Signal Keeper', ink: '#84e2d2', field: '#21504d' },
+  { id: 12, level: 30, name: 'Pathfinder', ink: '#91ccff', field: '#223f63' },
+  { id: 15, level: 45, name: 'Dust Walker', ink: '#ffc592', field: '#60412e' },
+  { id: 18, level: 60, name: 'Iron Commodore', ink: '#d3b6ff', field: '#483761' },
+  { id: 21, level: 75, name: 'Last One Out', ink: '#ff9e93', field: '#622e35' },
+  { id: 24, level: 90, name: 'Warden of Raum', ink: '#ffdb82', field: '#554323' },
 ] as const;
-const TITLE_EVERY = 5;
-const levelTitles = [
-  'Newly Sworn',
-  'Deck Officer',
-  'Signal Keeper',
-  'Orbit Runner',
-  'Wreck Diver',
-  'Pathfinder',
-  'Gate Warden',
-  'Night Watch',
-  'Dust Walker',
-  'Line Captain',
-  'Storm Rider',
-  'Iron Commodore',
-  'Relay Breaker',
-  'Void Marshal',
-  'Last One Out',
-  'Fleet Admiral',
-  'Voice of the Fleet',
-  'Warden of Raum',
-  'Master of Orbits',
-  'Stargrim',
-] as const;
-/** Every title by the number a commander's file keeps: add one only at the end. */
-export const commanderTitles: readonly string[] = ['No title', ...featTitles, ...levelTitles];
-
-/** The level that gives the title `id`, or null for one no level gives. */
-export const titleLevel = (id: number): number | null =>
-  id > featTitles.length && id < commanderTitles.length ? (id - featTitles.length) * TITLE_EVERY : null;
-/** The titles a commander of `level` may wear, none among them. */
+export const titleIds = [noTitle, ...distinctions.map((title) => title.id)];
+export const commanderTitles: Readonly<Record<number, string>> = {
+  [noTitle]: 'No title',
+  ...Object.fromEntries(distinctions.map(({ id, name }) => [id, name])),
+};
+export const titleLevel = (id: number): number | null => distinctions.find((t) => t.id === id)?.level ?? null;
 export const titlesAt = (level: number): number[] => [
   noTitle,
-  ...[...commanderTitles.keys()].filter((id) => (titleLevel(id) ?? Infinity) <= level),
+  ...distinctions.filter((t) => t.level <= commanderLevel(level)).map((t) => t.id),
 ];
-/** The title a commander of `level` wears who chose `id`: none for one they have not earned. */
 export const titleWorn = (id: number | undefined, level: number): number =>
-  id !== undefined && titlesAt(level).includes(id) ? id : noTitle;
+  id !== undefined && (titleLevel(id) ?? Infinity) <= commanderLevel(level) ? id : noTitle;
 
 export type TitleList = { ids: readonly number[]; current: number; select: (id: number) => void };

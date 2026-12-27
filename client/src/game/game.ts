@@ -1,6 +1,8 @@
 import { AccountDesk, accountsFailed } from './accountDesk.ts';
 import { CrewConsole } from './crewConsole.ts';
+import { badgeBusy } from './courtRoster.ts';
 import { CrewDesk } from './crewDesk.ts';
+import { ChatDesk } from './chatDesk.ts';
 import { FriendsDesk } from './friendsDesk.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
 // The Hollow Orbit, once its thread has a device: booted as ChatGPT's `boot()` boots it (every part ready, the fonts,
@@ -147,11 +149,13 @@ export async function runGame(
         )
       : undefined;
   const social = accounts && new SocialLink(accounts, realClock);
+  const chat = accounts && social && new ChatDesk(accounts, social, (said) => platform.menus(said));
   const company =
     place.kind === 'online' && accounts && social
       ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
       : null;
-  const orbit = new OrbitShips(company && accounts, slot, realClock);
+  const inMenu = () => badgeBusy(shell, crewConsole.active);
+  const orbit = new OrbitShips(company && accounts, slot, realClock, inMenu);
   const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
   const squad =
     company && place.kind === 'online' && accounts
@@ -298,6 +302,7 @@ export async function runGame(
   let started = false;
   link.onStart(({ saved, seed, options }) => {
     // Joined as whoever this browser is now.
+    if (accounts) shell.commanders.session(accounts.revision, true);
     social?.read();
     let file: unknown = null;
     try {
@@ -382,9 +387,13 @@ export async function runGame(
         // even though a paused room ordinarily keeps its last rendered frame.
         const wasRaised = shell.wrist.active || shell.orbitalsOpen || shell.orders.open || orbitalWrist > 0;
         const events = platform.takeInput();
-        const said = platform.takeChoices();
+        if (accounts && started) shell.commanders.session(accounts.revision, false);
+        const requests = platform.takeChoices();
+        const said = chat?.take(requests) ?? requests;
         const asked = friends?.take(said) ?? said;
         const choices = crew?.take(asked, commanders.slot) ?? asked;
+        if (court) court.glyph = shell.commanders.glyph;
+        if (company) company.glyph = shell.commanders.glyph;
         const visiting = home.active;
         let navigating = false;
         const crossing = missions.route.state === 'crossing';
@@ -431,11 +440,19 @@ export async function runGame(
           const free = !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, profile } = shell.run;
-          company?.frame(deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null, profile, !!shell.route);
+          const onDeck = deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null;
+          company?.frame(onDeck, profile, !!shell.route, inMenu());
           const court = home.court(shell.profile?.alias ?? '');
           friends.frame(menu, court ?? company?.roster(shell.profile, orbit.crews()) ?? null);
           const aboard = free ? company?.arrival() : null;
           if (aboard) platform.menus({ kind: 'news', text: aboard });
+        }
+        if (chat) {
+          const covered = navigating || crossing || transfer >= 0 || shell.route || shell.run?.dead;
+          const busy = covered || shell.wrist.active || shell.orders.active || shell.quick.active;
+          const inField = missions.mission && shell.playable() ? 'mission' : null;
+          const place = home.canChat ? 'court' : deck && !warp.active ? 'orbit' : inField;
+          chat.frame(busy ? null : place, place === 'orbit' ? planet : '');
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
         missions.frame(!!deck, seconds, choices, navigating);

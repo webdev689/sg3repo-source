@@ -19,6 +19,13 @@ export const missionResultStyle = `#pause .ccResult{display:inline-flex;align-it
 `;
 
 export const commanderLook = `${commanderXpStyle}
+/* The color stays with the title. Keep the affiliation and level legible in their own colors. */
+#pause .ccRibbon,#pause .ccSlots b.ccRibbon,#pause .soBanner .soIdentity small.ccRibbon{
+ display:inline-block;vertical-align:middle;width:fit-content;max-width:100%;padding:.13em .97em .13em .6em;
+ background:linear-gradient(96deg,var(--cloth),color-mix(in srgb,var(--cloth) 57%,transparent) 78%,transparent);
+ color:var(--ribbon);border-inline-start:.18em solid currentColor;line-height:1.22;
+ clip-path:polygon(0 0,100% 0,calc(100% - .39em) 50%,100% 100%,0 100%);text-shadow:0 1px 2px #080c12
+}
 #pause .ccProfile .ccXP{padding:.08em 1em .87em}
 #pause .ccProfile .ccXP span{color:var(--gold)}
 #pause #ccCard .sfPaper .ccXP{margin-bottom:.36em}
@@ -73,6 +80,7 @@ ${missionResultStyle}#pause #ccLogOpen{flex:none}
 #pause #ccCard .ccPhoto{width:7.48em}
 #pause #ccCard .sfIdentity{padding:.78em 0}
 #pause #ccCard .sfName h2{font-size:2.44em}
+#pause #ccCard .sfName .ccRibbon{background:linear-gradient(98deg,var(--cloth),#162435);font-weight:600}
 #pause #ccCard blockquote{color:#243848;font:1em/1.45 Space,sans-serif;margin:0;border-top:1px solid #58637680;padding:.92em 0 .14em;line-height:1.45}
 #pause #ccLogCard{width:min(95vw,45em);max-height:84dvh}
 #pause #ccLogTitle svg{color:var(--gold);width:.98em}

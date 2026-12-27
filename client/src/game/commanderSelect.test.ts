@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { founderGlyph } from '../../../shared/crew/marketBanners.ts';
 import { body } from '../../../shared/rustForTests.ts';
 import type { Commanders } from '../platform/messages.ts';
 import { commanderOf, KEPT_AT } from './commanderSelect.ts';
@@ -43,9 +44,9 @@ test("a file says its commander's name, look and checkpoint; one the rules would
     level: 1,
     title: 0,
   });
-  const paid = { ...fileOf(), haul: { bank: { credits: 1140 } }, title: 7 };
+  const paid = { ...fileOf(), haul: { bank: { credits: 10290 } }, title: 9 };
   const { level, title } = commanderOf(JSON.stringify(paid))!;
-  assert.deepEqual([level, title], [5, 7]);
+  assert.deepEqual([level, title], [15, 9]);
   assert.equal(commanderOf(JSON.stringify({ ...fileOf(), haul: {} }))?.level, 1);
   const intro = { seed: 9, vessel: '', livery: 0, commander: false };
   assert.deepEqual(commanderOf(JSON.stringify(fileOf({ alias: 'Kestrel', save: 'breach', intro })))?.intro, intro);
@@ -357,4 +358,45 @@ test("a commander Discord keeps the account of is asked a callsign alone, and Se
     online: true,
     discord: true,
   });
+});
+
+test('a recovered account must choose from its own slots before resuming and cannot inherit Founder', async () => {
+  for (const joined of [true, false]) {
+    const { shell, kept, asked, clear } = shellAt('title');
+    const files = [JSON_OF('First'), null, null, null];
+    kept.now = { username: 'First', files, discord: false, last: 0, founder: true };
+    shell.begin();
+    await answered();
+    assert.equal(shell.commanders.founder, true);
+    shell.commanders.glyph = founderGlyph;
+    clear();
+    kept.now = { username: 'Next', files: [null, null, null, null], discord: false, last: 0 };
+    shell.commanders.session(1, joined);
+    shell.commanders.session(1, false);
+    assert.equal(shell.next, 'choose');
+    assert.equal(shell.commanders.founder, false);
+    assert.equal(shell.commanders.glyph, 0);
+    assert.equal(shell.commanders.username, null);
+    assert.equal(asked.filter((ask) => ask === 'rejoin').length, joined ? 0 : 1);
+    shell.made(runAt('title'), [scene('title', 'title')]);
+    shell.begin();
+    await answered();
+    assert.equal(shell.commanders.username, 'Next');
+    assert.equal(shell.commanders.founder, false);
+  }
+});
+
+test('only the earned title or no title can enter the run through pause', () => {
+  const { shell } = shellAt('orbit');
+  const field = { credits: 0, alloy: 0, medkit: [], plate: [] };
+  for (const [credits, ok] of [
+    [10289, false],
+    [10290, true],
+  ] as const) {
+    const profile = fileOf({ cleared: true, haul: { field, bank: { ...field, credits } } });
+    assert.equal(shell.commanders.canWearTitle(profile, 9), ok);
+    assert.equal(shell.commanders.canWearTitle(profile, 0), true);
+    for (const retired of [7, 8, 10, 26, 255, 12]) assert.equal(shell.commanders.canWearTitle(profile, retired), false);
+    assert.equal(shell.commanders.canWearTitle({ ...profile, practice: true }, 9), false);
+  }
 });

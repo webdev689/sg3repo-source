@@ -80,6 +80,7 @@ export async function deleteSave(database: Db, account: string, game: string): P
   // A deleted slot requires an actual arrival before a heartbeat can authorize a replacement.
   await database.batch([
     remove,
+    database.prepare('DELETE FROM orbits WHERE account_id = ?1 AND slot = ?2').bind(account, slot),
     database.prepare('UPDATE places SET slot = -1 WHERE account_id = ?1 AND slot = ?2').bind(account, slot),
   ]);
 }

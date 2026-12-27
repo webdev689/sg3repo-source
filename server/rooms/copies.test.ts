@@ -81,7 +81,7 @@ const pages: Ends[] = [];
 after(() => pages.forEach((page) => page.leaves()));
 
 /** The rooms online, with the copies named in `down` unreachable: what redeemed each ticket, and a page's join. */
-function rooms(down: readonly string[] = []) {
+function rooms(down: readonly string[] = [], slot = 0) {
   const [objects, redeemed] = [new Map<string, { fetch(request: Request): Response }>(), [] as string[]];
   const said = new Map<number, readonly string[]>();
   const [gone, loaded] = [[] as string[], [] as boolean[]];
@@ -93,10 +93,15 @@ function rooms(down: readonly string[] = []) {
   const [asked, keys] = [new Set<string>(), new Set<string>()];
   const counted = { limit: ({ key }: { key: string }) => (keys.add(key), Promise.resolve({ success: true })) };
   const requests = { war: 0, roster: 0 };
+  const checks: [string, number][] = [];
   const accounts = {
     redeem: (ticket: string, room: string) => {
       redeemed.push(room);
-      return Promise.resolve({ account: ticket, slot: 0 });
+      return Promise.resolve({ account: ticket, slot });
+    },
+    glyphs: (account: string, which: number) => {
+      checks.push([account, which]);
+      return Promise.resolve([3]);
     },
     loadSave: (_account: string, _game: string, played = true) => {
       loaded.push(played);
@@ -149,7 +154,19 @@ function rooms(down: readonly string[] = []) {
     while (page.received.length === 0 && page.closed === null) await settled();
     return page;
   };
-  return { join, requests, redeemed, said, gone, loaded, silent, asked, keys, copies: () => [...objects.keys()] };
+  return {
+    join,
+    requests,
+    redeemed,
+    checks,
+    said,
+    gone,
+    loaded,
+    silent,
+    asked,
+    keys,
+    copies: () => [...objects.keys()],
+  };
 }
 
 /** How many each page's copy holds, by the number it was welcomed as. */
@@ -184,6 +201,18 @@ test('one whose mission is settled after they left is only looked at, as they ma
   pass(301);
   await settled();
   assert.deepEqual(loaded, [true, false, false], 'settlement also preserves the last played slot');
+});
+
+test('a new Market glyph is checked for the visitor’s own ticket slot only in Sol Court', async () => {
+  const { join, checks } = rooms([], 2);
+  const first = await join(COURT, '203.0.113.8', '', 'other');
+  const city = await join(COURT, '203.0.113.9', '', UUID);
+  const deck = await join(vesselRoom(UUID), '203.0.113.9', '', UUID);
+  first.says(walkBytes());
+  for (const page of [city, deck]) page.says(walkBytes({ glyph: 3 }));
+  await settled();
+  assert.deepEqual(checks, [[UUID, 2]]);
+  for (const page of [first, city, deck]) page.leaves();
 });
 
 test('the seventeenth commander lands in a second copy of the city, and a network its first copy has enough of too', async () => {

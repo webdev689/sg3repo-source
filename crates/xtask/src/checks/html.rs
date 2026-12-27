@@ -33,6 +33,8 @@ const BRIDGE: &[&str] = &[
     "client/src/page/menuConfirm.ts",
     // The selected piece uses the browser video decoder and native modal focus in the Operations desk.
     "client/src/page/ordnanceFilm.ts",
+    // Chat needs native text composition, keyboard focus, the phone keyboard viewport and screen reader output.
+    "client/src/page/chatPanel.ts",
     // The shared, focus-trapped inspection dialogs and the faction menu that hosts the same Starfarer ID
     // while the city continues drawing. Both need native focus, keyboard navigation and screen reader output.
     "client/src/page/inspect.ts",

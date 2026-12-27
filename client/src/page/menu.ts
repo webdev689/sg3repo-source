@@ -1,6 +1,5 @@
 import { bindCargo } from './cargoScreens.ts';
 import { AccountPart } from './accountPart.ts';
-import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
 import type { Choice, Menu, MenuSaid, Paused, Prefs, ToGame } from '../platform/messages.ts';
 import {
@@ -27,7 +26,7 @@ import { titleList } from './commanderProgress.ts';
 import { soloRoster } from '../platform/social.ts';
 import { SocialDesk } from './socialDesk.ts';
 import { type CrewBook, CrewBooks, type CrewReader, crewSaid } from './crewBook.ts';
-import { personalBanner } from './commanderBanner.ts';
+import { pausedBanner } from './commanderBanner.ts';
 import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
@@ -151,8 +150,9 @@ export class Menus implements Panel {
       this.part(id).onclick = () => this.choose({ kind: 'practice', drill });
     }
   }
-  /** What the game said. */
-  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'briefing' | 'enlist' | 'news' }>): void {
+  heard(
+    said: Exclude<MenuSaid, { kind: 'envoy' | 'briefing' | 'enlist' | 'news' | 'chatAnswer' | 'chatState' }>,
+  ): void {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
@@ -503,13 +503,13 @@ export class Menus implements Panel {
     const picked = () => (crew ? selectedStarfarer(crew, run.alias, book.now()) : null);
     const lead = context === 'deployment' ? (run.soldier ?? picked()) : null;
     const [command, said] = [crew ? commandRecord(crew, run.alias) : null, crewSaid(book.open)];
-    const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
-    const banner = personalBanner(run.alias, grants, () => this.commanderKept());
     // The card keeps what the commander puts on, as it may be drawn again before the game's next word.
     const wear = (choice: Choice, worn: Partial<Paused>) => {
       this.choose(choice);
       if (this.paused) this.paused = { ...this.paused, ...worn };
     };
+    const sendGlyph = (glyph: number) => wear({ kind: 'wearGlyph', glyph }, { glyph });
+    const banner = pausedBanner(run, crew, () => this.commanderKept(), sendGlyph);
     const titles = titleList(run.commanderProgress?.level, run.title, (title) =>
       wear({ kind: 'wearTitle', title }, { title }),
     );

@@ -16,7 +16,11 @@ export interface SocialPlayer {
   readonly name: string;
   readonly glyph?: number;
   readonly title?: string;
+  /** A vessel label in Orbit is never an earned title, even when the names match. */
+  readonly vessel?: string;
   readonly level?: number;
+  /** True while this commander has paused or opened their inventory. */
+  readonly busy?: boolean;
   readonly online: boolean;
   /** This player's activity. Cleared for an offline account. */
   readonly location?: string;
@@ -102,6 +106,7 @@ function members(raw: readonly SocialPlayer[], group: SocialGroup, self: string)
       name: label(item.name),
       online,
       title: label(item.title),
+      ...(item.vessel !== undefined && { vessel: label(item.vessel) }),
       location: online ? label(item.location) : '',
     });
   }

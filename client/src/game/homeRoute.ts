@@ -1,7 +1,7 @@
 import type { Registry } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
-// Walk locally in the Court. Boarding after the first visit asks the room for its
-// cleared orbit checkpoint under cover of the same transit used for later visits.
+// The first visit mounts the room's orbit checkpoint during the same transit used for later visits.
+import { noTitle } from '../../../shared/crew/commanderCareer.ts';
 import { Passage, TRANSFER } from '../gpu/passage.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
@@ -14,7 +14,7 @@ import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
 import { directoryAnnouncement, inside, landingAnnouncement } from './courtDirectory.ts';
 import { envoyMenu } from './envoyMenu.ts';
 import { deckControls, vesselHud } from './vesselHud.ts';
-import { courtRoster } from './courtRoster.ts';
+import { badgeBusy, courtRoster } from './courtRoster.ts';
 import { TravelHold } from './travelHold.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { debriefed } from '../platform/missionAccess.ts';
@@ -102,8 +102,7 @@ export class HomeRoute {
     this.load = load;
   }
 
-  /** Start fetching in extraction so Venn's line can cut straight to orbit. From the deck, at `step`, the way to the
-   *  city shows no flight, and needs none of its music. */
+  /** Fetch during extraction for Venn's cut to orbit. The trip from the deck has no flight or music. */
   prepare(step: string): void {
     // Asked each time, as the sound lets go of the flight's music once it has played, and another commander may fly.
     this.platform.sound.score({ kind: 'home', action: stageOf(step).screen === 'hub' ? 'court' : 'prepare' });
@@ -124,6 +123,10 @@ export class HomeRoute {
 
   get active(): boolean {
     return this.source !== null;
+  }
+
+  get canChat(): boolean {
+    return this.active && this.free && !this.crossing && !this.envoy && (this.frame?.city?.cursor ?? -1) < 0;
   }
 
   /** Who is in the city now, for the menu open over it; null out of it. */
@@ -262,7 +265,7 @@ export class HomeRoute {
     }
     if (this.hidden) return;
     this.blocked = !!shell.route || shell.wrist.active || (this.source === 'orbit' && shell.paused);
-    this.scene?.presence?.frame(this.blocked);
+    this.scene?.presence?.frame(this.blocked, badgeBusy(shell), shell.run?.profile.title ?? noTitle);
     if (this.blocked) {
       this.input.reset(this.frame?.touch ?? shell.touchMode, this.platform.pad);
       return;
@@ -323,8 +326,7 @@ export class HomeRoute {
     }
     this.queuedSkip ||= skipPressed;
     if (!this.scene) return;
-    // The cover can be held for streaming. Begin the same four-second arrival shot on the
-    // first court frame, then let it continue beyond the shorter screen transfer.
+    // Begin the four-second arrival on the first streamed frame, continuing past the shorter screen transfer.
     if (!this.started) {
       this.started = true;
       this.platform.sound.score({ kind: 'home', action: this.time });
@@ -337,8 +339,7 @@ export class HomeRoute {
     if (this.queuedSkip) skip();
     this.queuedSkip = false;
     const profile = shell.profile;
-    // Finishing the meeting deliberately pauses the underlying mission for the whole first visit.
-    // A pause on a later visit, or a real menu on either visit, still blocks a fresh hold.
+    // The meeting pauses the whole first visit. Only a menu or a later visit's pause blocks a fresh hold.
     const run = shell.run;
     this.free =
       !inTransit &&
