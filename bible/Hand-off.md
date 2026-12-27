@@ -50,10 +50,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[The Climb, the Ledge and the Wrist Map Take the New Hands, and the Throws Are Choppier]]). What drew them is in
   `bake/hands-sources.json` of the owner's private gun page on claude.ai. A soldier seen from outside still carries the
   old blade.
-- **The ordnance pass has its sounds left.** The Gatling, the Flamethrower and the Lobber have their new look, hands
-  and reloads in the hand and on a soldier ([[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]]). Next:
-  their sounds, one at a time, each heard by the owner before it goes in. Claude suggests the Gatling's reload first:
-  it has two sounds for its many steps.
+- **The ordnance pass is done.** The Gatling, the Flamethrower and the Lobber have their new look, hands and reloads in
+  the hand and on a soldier, and keep the sounds they had, as the owner chose
+  ([[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]]).
 - **How guns are going to change**: the owner wants each weapon and its archetype gone through and overhauled, one at
   a time with Claude. That talk has not begun.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. Still theirs
