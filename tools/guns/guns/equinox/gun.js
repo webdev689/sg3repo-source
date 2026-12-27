@@ -3,6 +3,7 @@
 const { ready, moves } = require('./moves.js');
 const planes = require('../../kit/planes.js');
 const iron = require('../../kit/saturnian-iron.js');
+const { sights, muzzle } = require('../../kit/saturnian-sights.js');
 const eye = [0, 0.0515, -0.175];
 function ink(t, pens) {
   planes(t, pens);
@@ -20,7 +21,7 @@ function ink(t, pens) {
 module.exports = {
   name: 'Equinox',
   pistol: true,
-  fittings: require('../../kit/saturnian-sights.js').muzzle,
+  fittings: { ...sights, ...muzzle },
   variant: 8,
   ready,
   eye,
@@ -41,8 +42,13 @@ module.exports = {
   },
   port: [-0.029, 0.003, 0.204],
   tips: { Basic: 0.52, Silencer: 1.038, 'Muzzle brake': 0.838 },
-  mounts: { muzzle: [0, 0, -0.222], hand: [0, 0, 0.182], well: [0, 0, 0], under: [0, 0, 0] },
+  mounts: { muzzle: [0, 0, -0.222], hand: [0, 0, 0.182], well: [0, 0, 0], under: [0, 0, 0], rail: [0, 0.0108, 0.122] },
   starts: { guard: { along: 0, round: 0, twist: 0, off: 0, arm: 0, fingers: 100 } },
+  // The owner's own numbers for the right hand and the left.
+  brace: {
+    trigger: { along: -35, across: -2, height: 11, twist: -8, thumb: -5, out: -6 },
+    support: { twist: 8, knuckles: -6 },
+  },
   feel: (q) => Math.min(box(q, -0.017, 0.017, -0.028, 0.039, 0.116, 0.502, 0.004), tube(q, 0.029, 0.167, 0.254)),
   mag: { solid: 'mag.glsl', ink: planes },
   ink,

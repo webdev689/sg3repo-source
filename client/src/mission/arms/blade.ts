@@ -1,6 +1,6 @@
 // Honorblade R5 uses authored hand sprites and the same indexed poses in
 // the field and in the camera that follows the soldier. The room owns phase.
-import type { BladeState, Foundry } from '../../platform/armory.ts';
+import { artSight, type BladeState, type Foundry } from '../../platform/armory.ts';
 import type { bladeOutfit } from '../crew/bladeOutfit.ts';
 import { draw, type Pen, canvas } from '../crew/pen.ts';
 import { rack } from '../crew/rack.ts';
@@ -218,7 +218,7 @@ export function bladeSoldier() {
   ) => {
     const foundry = faction(run);
     const weapon = run.armory;
-    const icon = weapon && firearmIcon(weapon.weapon, weapon.sight);
+    const icon = weapon && firearmIcon(weapon.weapon, artSight(weapon));
     const id = foundry + skin + steel + steady + pack;
     if (ink !== id || icon !== oldIcon) {
       oldIcon = icon;

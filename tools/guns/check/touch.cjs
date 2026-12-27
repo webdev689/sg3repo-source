@@ -16,6 +16,7 @@ const {
   GUNS,
   MAGHOLD,
   carmineGrips,
+  braceOf,
   contacts,
 } = require('./core.cjs');
 // The holds the owner set by eye that no solver would: how deep, and how far off, each was when they set it. Every
@@ -50,7 +51,8 @@ for (const [name, gun] of Object.entries(GUNS)) {
   // A sidearm uses two sets of fixed contacts, never a sliding guard or vertical grip.
   if (gun.pistol) {
     const [x, y, z] = gun.mounts.hand;
-    const { trigger, support } = carmineGrips();
+    // The hold itself; how far the owner then moved each hand (`brace`) is a matter of looks.
+    const { trigger, support } = carmineGrips(false, gun, braceOf({}));
     // The index crosses inside the common guard opening. Below it, the right fingers wrap the front strap
     // and the left curl closes over them in the opposite direction.
     const [, , a, b] = contacts(trigger, 'index');

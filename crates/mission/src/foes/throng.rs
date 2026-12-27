@@ -38,6 +38,7 @@ const STALLS: u8 = 3;
 /// that it goes straight on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Course {
+    pub(crate) guide: crate::land::vertical::Guide,
     until: f64,
     round: Option<[f64; 2]>,
     over: bool,
@@ -116,7 +117,16 @@ impl Run {
             let Course { at, stalls, tries, .. } = foe.course;
             let stalls = if climbing && span(at) < HELD { stalls + 1 } else { 0 };
             let tries = if climbing { tries } else { 0 };
-            foe.course = Course { until, round, over, walled, at: here, stalls, tries };
+            foe.course = Course {
+                guide: crate::land::vertical::Guide::EMPTY,
+                until,
+                round,
+                over,
+                walled,
+                at: here,
+                stalls,
+                tries,
+            };
             if stalls >= STALLS {
                 along(foe, straight, self.pace(foe, bug));
             }

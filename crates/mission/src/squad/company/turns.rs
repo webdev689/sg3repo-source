@@ -65,7 +65,9 @@ impl Run {
                 (mate.action, mate.act, mate.aim, mate.sprint) = (self.action, self.act, self.aim, self.sprint);
                 (mate.trace, mate.kills) = (self.trace, self.kills);
                 mate.kit = self.kit().unwrap_or(mate.kit);
-                mate.rounds = self.gun.and_then(|gun| self.rounds(gun)).unwrap_or(0);
+                // The primary stays with them while they carry ordnance, even if a squadmate takes over.
+                mate.rounds = self.rounds(mate.kit.foundry()).unwrap_or(0);
+                mate.edge = self.firearm.edge;
                 mate.patches = *self.profile.patches();
             }
             own.trade(self);

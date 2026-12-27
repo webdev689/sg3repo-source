@@ -1,11 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { archetypeName, FOUNDRY_MODELS } from '../../../shared/armory.ts';
+import { lootTier } from '../../../shared/loot.ts';
+import { itemName } from '../../../shared/crew/cargo.ts';
+import { packSize } from '../../../shared/crew/storage.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { inspectRecruitBoard, type RecruitFaction } from '../../../shared/crew/recruitDesk.ts';
 import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
-import { applicants, confirmation, deskTime, envoyStage, greeting, recruitmentLabel } from './envoyPanel.ts';
+import {
+  applicants,
+  confirmation,
+  deskTime,
+  envoyStage,
+  greeting,
+  recruitmentLabel,
+  refreshConfirmation,
+} from './envoyPanel.ts';
 
 /** A hall as a commander with no crew finds it. */
 const browse = (commander: string, faction: RecruitFaction, now: number) =>
@@ -34,6 +46,8 @@ test('each envoy presents the correct ward, six portraits and the selected Starf
     assert.equal(sheet.match(/aria-pressed="true"/g)?.length, 1);
     assert.match(sheet, /id="sfCard"/);
     assert.ok(sheet.includes(person.name) && sheet.includes(person.birthplace));
+    const pack = packSize(person);
+    assert.ok(sheet.includes(`${pack.name} ${pack.width}×${pack.height}`));
     for (const trait of person.traits) assert.ok(sheet.includes(trait.name));
     assert.match(sheet, /no foundry on file/);
     assert.doesNotMatch(sheet, /evJoin|evPin|evHire|evManifest|data-pay|pledge|aria-label="Health"/i);
@@ -57,6 +71,12 @@ test('the counter explains closed recruitment and shows payment options only for
   const full = applicants({ ...board, active: board.berths }, 0);
   assert.match(full, /No open berths/);
   assert.match(full, /id="evHire"[^>]*disabled/);
+  const packed = { ...board, armoryFull: true as const, offers: 1, replacements: 1 };
+  const blocked = applicants(packed, 0);
+  assert.match(blocked, /Armory full/);
+  assert.match(blocked, /id="evHire"[^>]*disabled/);
+  assert.match(applicants({ ...packed, active: board.berths }, 0), /No open berths/);
+  assert.equal(confirmation(packed, person), '');
   assert.match(applicants({ ...board, credits: 0 }, 0), /Not enough Credits/);
   assert.doesNotMatch(applicants({ ...board, pledge: factions[1] }, 0), /id="ev(?:Join|Pin|Hire)"/);
   const payment = confirmation({ ...board, credits: 0, offers: 1, replacements: 1 }, person);
@@ -110,4 +130,60 @@ test('a conversation shows the current line and advances only through the availa
   assert.match(greeting(data, 0), /1\/2/);
   assert.match(greeting(data, 1), /2\/2/);
   assert.equal(greeting({ ...data, lines: ['A & B'] }, 0), '<span>A &amp; B</span>');
+});
+
+test('the hall and payment prompt both show the issued frame and each attachment grade', () => {
+  const list = browse(data.commander, 'Jovian', day);
+  const board = { ...list, pledge: list.faction };
+  const person = board.candidates.find((candidate) => Object.keys(candidate.kit.attachments).length > 0)!;
+  const { kit } = person;
+  const sheet = applicants(board, board.candidates.indexOf(person));
+  for (const html of [sheet, confirmation(board, person)]) {
+    assert.ok(html.includes(lootTier(kit.rarity) + ' ' + FOUNDRY_MODELS[person.faction][0]));
+    assert.ok(html.includes(archetypeName(kit.archetype)));
+    for (const part of Object.values(kit.attachments))
+      assert.ok(html.includes(lootTier(part.tier) + ' ' + itemName(part.item)));
+  }
+});
+
+test('only the pledged hall offers a daily redraw and the confirmation names the protected candidate', () => {
+  const list = browse(data.commander, 'Jovian', day);
+  const kept = list.candidates[1]!;
+  const board = { ...list, pledge: list.faction, pinned: kept.id, canRefresh: true };
+  assert.doesNotMatch(applicants(list, 0), /evRefresh/);
+  const now = applicants(board, 0);
+  assert.match(now, /id="evRefresh"/);
+  assert.match(now, /Refresh 1\/1/);
+  const dialog = refreshConfirmation(board);
+  assert.ok(dialog.includes(kept.call + ' stays pinned.'));
+  assert.match(dialog, /midnight UTC/);
+  assert.match(dialog, /evCancel/);
+  assert.match(dialog, /data-pay="refresh"/);
+  const spent = { ...board, canRefresh: false };
+  assert.match(applicants(spent, 0), /id="evRefresh"[^>]*disabled/);
+  assert.equal(refreshConfirmation(spent), '');
+  assert.equal(refreshConfirmation({ ...board, pledge: 'Dorset' }), '');
+});
+
+test('ID and payment explain the incoming serial, its trait gates and the remaining balance', () => {
+  const list = browse(data.commander, 'Jovian', day);
+  const base = list.candidates[0]!;
+  const person = {
+    ...base,
+    kit: {
+      ...base.kit,
+      rarity: 2,
+      perks: ['Deadeye', 'Momentum'],
+      attachments: { mag: { item: 'light' as const, tier: 2 } },
+    },
+  };
+  const board = { ...list, candidates: [person], pledge: list.faction, credits: person.price + 1145 };
+  const id = applicants(board, 0).split('id="sfCard"')[1]!;
+  assert.match(id, /Rare Light Mag.*\+20% reload speed/);
+  assert.match(id, /Deadeye.*Level 5.*weak-point/);
+  assert.match(id, /Momentum.*Level 10.*direct kill/);
+  const confirm = confirmation(board, person);
+  assert.match(confirm, /Deadeye \(Lv 5\).*Momentum \(Lv 10\)/);
+  assert.match(confirm, /leaves 1,145/);
+  assert.match(confirmation({ ...board, credits: person.price - 12, offers: 1 }, person), /Need 12 more Credits/);
 });

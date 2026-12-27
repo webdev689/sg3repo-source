@@ -1,5 +1,6 @@
 // A fight for command posts: which 800 m of a region it is over, which of its places are the posts, and what has been
 // put up round them to fight from. Each side starts from an end of the field, with the middle still up for grabs.
+import { searchPlaces, strew } from './searchPlaces.ts';
 import { type Find, findsAt } from '../../../../shared/missionPay.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
 import { fortify, type Outpost } from './conquestWorks.ts';
@@ -7,7 +8,8 @@ import { standsWhole, type FieldPart } from './fieldDamage.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
 import { pitch } from './missionGround.ts';
 import type { Region } from './regions.ts';
-import { circles, edge, openGround, spotsOf, strew, type OpenGround, type Spot } from './sortiePlan.ts';
+import { buildings, solids } from './missionGround.ts';
+import { circles, edge, openGround, spotsOf, type OpenGround, type Spot } from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
 
 export type Holder = 'ours' | 'theirs' | null;
@@ -34,6 +36,7 @@ export interface ConquestPlan {
   /** A surveyed corridor for vehicle deployment, wide enough for a Meerkat. Empty on broken ground. */
   readonly lane: readonly XZ[];
   readonly finds: readonly Find[];
+  readonly containers: readonly Find[];
 }
 
 /** How far from its middle a post is fought for, as `post.rs` has it, metres. */
@@ -67,9 +70,6 @@ const reach = 14,
 const clearOf = { lane: 5, find: 3.5, exit: 9, landing: 5, flag: 7 };
 /** The most steps a lane is made of, as `crates/mission/src/conquest.rs` takes one. */
 const steps = 380;
-/** The land packet's limits on individual solids and groups that break as one (land.rs). */
-const solids = 4096,
-  buildings = 1024;
 
 /** The part of the ground within a post's circle that a soldier can stand on. */
 function room(ground: OpenGround, at: XZ) {
@@ -80,7 +80,7 @@ function room(ground: OpenGround, at: XZ) {
     for (let i = -reach; i <= reach; i++) {
       if (Math.hypot(i, j) > reach) continue;
       all++;
-      open += Number(ground.room[ground.step(middle, i, j)] === 2);
+      open += Number(ground.outdoors(ground.step(middle, i, j)));
     }
   return open / all;
 }
@@ -251,7 +251,16 @@ function fill(region: Region, centre: XZ, level: number, sides: Sides, r: () => 
   }
   const original = new Set(parts.flatMap((part) => (part.built ? [part.built.of] : [])));
   if (original.size + outposts.length > buildings || lane.length > 400) return undefined;
-  const field = { region, centre, ground, parts: [...parts, ...cover], outposts, ...keeps, finds };
+  const blocks = [...parts, ...cover];
+  const containers = searchPlaces(
+    ground,
+    blocks,
+    [...places, ...spots.slice(5), ...region.sites, ...region.outskirts],
+    [...places, ...keeps.landings, exit, ...finds],
+    region.seed ^ level,
+    (at) => !lane.length || fromLine(lane, at) > clearOf.find,
+  );
+  const field = { region, centre, ground, parts: blocks, outposts, ...keeps, finds, containers };
   return { places, broad: !!army, field };
 }
 
@@ -261,7 +270,7 @@ function drives(ground: OpenGround, id: number) {
   for (let j = -1; j <= 1; j++)
     for (let i = -1; i <= 1; i++) {
       const by = ground.step(id, i, j);
-      if (by < 0 || ground.room[by] !== 2 || !ground.clear(id, i, j)) return false;
+      if (!ground.outdoors(by) || !ground.clear(id, i, j)) return false;
       [low, high] = [Math.min(low, ground.floors[by]!), Math.max(high, ground.floors[by]!)];
     }
   return high - low < steep;

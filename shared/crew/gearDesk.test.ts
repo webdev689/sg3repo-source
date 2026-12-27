@@ -4,8 +4,7 @@ import { syncCrew } from './commanderCrew.ts';
 import { orderOf, runOrder } from './crewOrder.ts';
 import { crewOwner } from './crewOwner.ts';
 import { gearDesk } from './gearDesk.ts';
-import { marketKey } from './market.ts';
-import { marketDesk } from './marketDesk.ts';
+import { storeGun } from './recruitRoster.ts';
 import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
 import { recruitFile } from './recruitSave.ts';
 import { fieldRecord } from './starfarer.ts';
@@ -28,9 +27,18 @@ function vessel() {
   const { revision, candidates } = inspectRecruitBoard(open, 'Mariner', 'Jovian', now, owner.survivor);
   const hire = { kind: 'hire', revision, id: candidates[0]!.id, mode: 'credits' } as const;
   recruitDesk(open, 'Mariner', 'Jovian', now, hire, owner.survivor);
-  const shop = marketDesk(open, 'Mariner', 'armory', now);
-  const bought = shop.items.find(({ owned }) => !owned)!;
-  marketDesk(open, 'Mariner', 'armory', now, { revision: shop.revision, key: marketKey(bought.item) });
+  // Standard copies bought before the vendor closed stay available to every gear action.
+  const file = recruitFile(open, 'Mariner');
+  const copy = storeGun(file.crew!, 1, 'Purchased at Sol Court.');
+  file.crew!.market = {
+    version: 1,
+    patches: 0,
+    glyphs: [],
+    outfits: [],
+    weapons: [{ foundry: 'Jovian', variant: 1, gun: copy }],
+    lastPurchase: now,
+  };
+  file.write(file.crew!);
   const board = () => gearDesk(open, 'Mariner')!;
   const arm = (person: number, gun: number) =>
     gearDesk(open, 'Mariner', {

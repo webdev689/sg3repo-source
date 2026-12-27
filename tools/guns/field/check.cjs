@@ -99,10 +99,8 @@
     FIELD[weapon].layers = layers;
 
     // R5's Rouge has the 2x in slot 1 and the long scope in slot 2.
-    // The workbench Longwatch carries its long scope on the stock receiver.
     const options = {
       Rouge: [0, 2, 3],
-      Longwatch: [0, 1, 2, 0],
       Oracle: [0, 1, 2, 3],
       Solstice: [0, 1, 2, 3],
       Marshal: [0, 0],
@@ -118,7 +116,7 @@
     }
 
     if (samples) samples[weapon] = {};
-    const sight = { Oracle: 3, Solstice: 3, Rouge: 2, Longwatch: 3 }[weapon] ?? 0;
+    const sight = { Oracle: 3, Solstice: 3, Rouge: 2 }[weapon] ?? 0;
     for (let dir = 0; dir < 8; dir++) {
       for (const [pose, state] of Object.entries(poses)) {
         const label = [weapon, dir, pose].join('/');
@@ -229,6 +227,6 @@
   assert.equal(report.loadouts, 1164);
   assert.equal(report.poses, 20 * 8 * 6);
   assert.equal(report.silencerProfiles, 40);
-  assert.equal(report.actorKeys, 56);
+  assert.equal(report.actorKeys, 55);
   process.stdout.write(JSON.stringify(report) + '\n');
 }

@@ -6,7 +6,7 @@ import { ART } from '../platform/art.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { foundryReadings } from './foundryReadings.ts';
-import { shelves } from './marketPanel.ts';
+import { inspector } from './marketPanel.ts';
 import { weaponMeters, weaponReference } from './weaponInspection.ts';
 
 const maker = (gun: string) => ({ arms: [gun], intrinsic: '', rule: '', tech: '' });
@@ -62,7 +62,7 @@ test('missing models, incomplete comparisons and unknown variants cannot invent 
 });
 
 const stage = process.env.STARGRIM_REFERENCE;
-test('all 40 staged frames match the armory shelf and the inspector before upgrades', { skip: !stage }, () => {
+test('all 40 staged frames match the crew console inspector before upgrades', { skip: !stage }, () => {
   const catalog = JSON.parse(readFileSync(resolve(stage!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
   const rows = (html: string) => html.match(/<div class="sfReading"[\s\S]*?<\/div>/g) ?? [];
   assert.equal(catalog.types.length, 10);
@@ -70,30 +70,10 @@ test('all 40 staged frames match the armory shelf and the inspector before upgra
     for (const variant of catalog.types.keys()) {
       const name = catalog.founders[faction].arms[variant >> 1]!;
       const item = { kind: 'weapon', id: faction, variant, name } as const;
-      const market = shelves(
-        {
-          index: 2,
-          name: 'Tal',
-          commander: 'Rook',
-          market: { id: 'armory' },
-          lines: [],
-          localCrew: false,
-          steady: true,
-        },
-        {
-          pledge: faction,
-          items: [{ item, price: 100, owned: 0 }],
-          credits: 0,
-          shards: 0,
-          revision: '',
-          resetsAt: null,
-        },
-        0,
-        catalog,
-      );
+      const detail = inspector({ item, price: 0, owned: 1 }, catalog);
       const comparison = rows(foundryReadings(catalog, faction, variant));
       assert.equal(comparison.length, 4);
-      assert.deepEqual(rows(market), [...comparison, ...comparison]);
+      assert.deepEqual(rows(detail), comparison);
     }
   }
 });

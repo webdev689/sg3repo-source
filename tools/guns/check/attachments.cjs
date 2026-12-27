@@ -34,7 +34,7 @@ const saturnian = items.filter((p) => p.foundry === 'Saturnian');
 assert.equal(saturnian.length, 21);
 assert.equal(
   saturnian.reduce((n, p) => n + p.guns.length, 0),
-  41,
+  43,
 );
 assert.equal(saturnian.filter((p) => p.slot === 'mag').length, 14);
 assert.equal(byGun.solstice.sight[3], 'saturnian-solstice-scope');
@@ -132,13 +132,7 @@ let mounts = 0;
 for (const [key, slots] of Object.entries(byGun)) {
   const pistol = ['marshal', 'carmine', 'undertow', 'equinox'].includes(key);
   const expected = {
-    sight: pistol
-      ? []
-      : key === 'longwatch'
-        ? [0, 1, 2]
-        : ['rouge', 'oracle', 'solstice'].includes(key)
-          ? [1, 2, 3]
-          : [1, 2],
+    sight: key === 'longwatch' ? [0, 1, 2] : ['rouge', 'oracle', 'solstice'].includes(key) ? [1, 2, 3] : [1, 2],
     barrel: [1, 2],
     grip: pistol ? [] : [1, 2],
     mag: ['marshal', 'undertow', 'equinox'].includes(key)

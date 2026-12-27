@@ -20,8 +20,8 @@ Asked whether the new arm and Barrage's new reload were approved:
   upright the hand jerks the bolt, and goes back to its hold.
 - No lid opens or closes.
 
-It replaces the reload approved in [[Barrage Is Drawn in Code, and Fed From a Magazine Under Its Middle]], and like that
-Barrage it is on the private page and not in the game.
+It replaces the reload approved in [[Barrage Is Drawn in Code, and Fed From a Magazine Under Its Middle]], and is in the
+game with that Barrage ([[The Coded Guns Are the Game's Guns]]).
 
 ## Claude's calls
 

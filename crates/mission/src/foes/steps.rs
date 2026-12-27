@@ -38,6 +38,23 @@ impl Run {
         if self.stage.brisk { pace * 2. } else { pace }
     }
 
+    /// Take the same flights as the soldier it is pursuing. Wait within striking distance only on a clear lane.
+    pub(super) fn follows_stairs(&self, foe: &mut Enemy, bug: bool, dt: f64) -> bool {
+        let Some(land) = self.land.as_deref() else { return false };
+        if self.gunner.is_some() || land.stairs().next().is_none() {
+            return false;
+        }
+        let me = self.player;
+        let from = [foe.x, foe.lift, foe.z];
+        let to = [me.x, me.motion.height, me.z];
+        let close = (from[1] - to[1]).abs() < 0.65 && self.near(foe.x, foe.z) < if bug { 0.78 } else { 1.05 };
+        let step = if close && !super::bite::blocked(self, foe) { 0. } else { self.pace(foe, bug) * dt };
+        let pad = super::navigation::RADIUS;
+        let Some(next) = foe.course.guide.walk(land, from, to, foe.prey, pad, step, self.t) else { return false };
+        [foe.x, foe.lift, foe.z] = next;
+        true
+    }
+
     /// Room between it and each of the others.
     pub(super) fn apart(&self, index: usize, foe: &mut Enemy, dt: f64) {
         for (other, peer) in self.host.iter().enumerate() {

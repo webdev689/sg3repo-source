@@ -14,21 +14,17 @@ const GLASS = {
   optic: { file: 'kit/parts/optic.glsl', ...require('./parts/optic.aim.js') },
 };
 const glass = (gun, id) => {
-  const part = gun.fittings?.[id];
-  if (!part?.aim) return GLASS[id];
-  const { aim } = part,
-    mount = gun.mounts[part.seat] || [0, 0, 0];
+  const part = gun.fittings?.[id],
+    aim = part?.aim || GLASS[id];
+  if (!aim) return;
+  const mount = gun.mounts[part?.seat || 'rail'] || [0, 0, 0];
   return { ...aim, local: aim.eye, eye: aim.eye.map((v, i) => v + mount[i]) };
 };
 const eyes = (gun) => ({
   iron: gun.aim?.eye || gun.eye,
-  ...(gun.pistol
-    ? {}
-    : {
-        dot: glass(gun, 'dot').eye,
-        optic: glass(gun, 'optic').eye,
-        ...(gun.fittings?.scope ? { scope: glass(gun, 'scope').eye } : {}),
-      }),
+  dot: glass(gun, 'dot').eye,
+  optic: glass(gun, 'optic').eye,
+  ...(gun.fittings?.scope ? { scope: glass(gun, 'scope').eye } : {}),
 });
 // A gun whose own sight is a scope sets its own eye and what is placed there by the pixel (`aim`). What is placed by
 // the pixel, once the solids stand. put(x,y,stuff,tone,depth); spot: a point of the gun in the picture, metres off

@@ -12,16 +12,16 @@ function draw(paint: (pen: Painter) => void) {
   return runs;
 }
 
-test('the Black Market and the Convenience Market show the item off the field HUD, and no other place does', () => {
+test('only the Market displays a utility off the field HUD', () => {
   const items = [-1, 0, 1, 2, 3, 4, 5, ...counters.map((_id, i) => 6 + i)].map(cityItem).filter(Boolean);
-  assert.equal(cityItem(6 + counters.indexOf('black')), 'frag');
+  assert.equal(cityItem(6 + counters.indexOf('black')), undefined);
   assert.equal(cityItem(6 + counters.indexOf('convenience')), 'medkit');
-  assert.equal(items.length, 2);
+  assert.equal(items.length, 1);
 });
 
 test('the chart, landmarks and shop symbols have distinct, shaded silhouettes inside a single 24-pixel cell', () => {
   const silhouettes = new Set<string>();
-  for (const target of [-1, 4, 5, 6 + counters.indexOf('armory'), 6 + counters.indexOf('tailor')]) {
+  for (const target of [-1, 4, 5, 6 + counters.indexOf('black'), 6 + counters.indexOf('tailor')]) {
     const cells = Array<string>(24 * 24).fill('');
     for (const [x, y, w, h, ink] of draw((pen) => citySymbol(pen, target))) {
       assert.ok([x, y, w, h].every(Number.isInteger));

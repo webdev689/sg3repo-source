@@ -95,6 +95,23 @@ fn a_boost_sets_down_on_a_raised_platform_and_a_long_drop_still_hurts() {
 }
 
 #[test]
+fn a_fielded_mastiff_does_not_inherit_the_departing_pilots_jump() {
+    let mut run = flat(&[]);
+    pilot(&mut run, 0.);
+    run.vehicles[0].fielded = true;
+    run.command(Command::Jump);
+    tick(&mut run, Held::default(), 3);
+    assert!(state(&run.vehicles[0]).boost.pending());
+    run.leave_gun();
+    let id = run.vehicles[0].id;
+    for _ in 0..12 {
+        run.roams(id, super::BRAKE, false, DT);
+    }
+    let gear = state(&run.vehicles[0]);
+    assert!(!gear.boost.pending() && gear.springs.vy <= 0.);
+}
+
+#[test]
 fn a_charge_is_cancelled_if_the_feet_or_the_pilot_leave_during_the_crouch() {
     for dismount in [true, false] {
         let mut run = flat(&[]);

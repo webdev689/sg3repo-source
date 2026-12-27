@@ -1,7 +1,9 @@
 // What a mission leaves each commander who went on it with, once it is over: the Credits it pays and those they picked
-// up, the Alloy and Shards the squad found, a weapon of their own, and what became of everyone, for the accounts to
+// up, the contents of each recovered pack, and what became of everyone, for the accounts to
 // keep (`server/accounts/earnings.ts`).
 
+import type { ReturnedPack } from '../../shared/crew/recovery.ts';
+import { fieldValue } from '../../shared/fieldCargo.ts';
 import type { Extraction, Sortie } from '../../shared/crew/sortie.ts';
 import { creditsFor } from '../../shared/missionPay.ts';
 import type { Clock } from '../../shared/rooms/clock.ts';
@@ -16,18 +18,18 @@ export interface Result {
   readonly won: boolean;
   /** Conquest only. The squad's flag mask from the room's own simulation when the battle was decided. */
   readonly heldPosts?: number;
-  /** What each commander picked up of what the enemies left, by seat. */
-  readonly credits: readonly number[];
+  /** What all their packs hold between them, for each of them once anyone gets out. */
   readonly alloy: number;
   readonly shards: number;
-  /** The seats of those who opened the weapon case. */
-  readonly weapons: readonly number[];
+  /** The inventory the rules held for each pad, including the deployed serials. */
+  readonly cargo: readonly Omit<ReturnedPack, 'id' | 'equipped'>[];
   readonly team: readonly {
     readonly status: Extraction;
     readonly maxHp: number;
     readonly damage: number;
     readonly downs: number;
     readonly kills: number;
+    readonly shots?: number;
     readonly lastStand: boolean;
     readonly cause: string;
     /** The pads of those they raised or carried out. */
@@ -63,31 +65,39 @@ export interface Paid extends Went {
 const objectives = { open: 'Operation', hold: 'Defense', conquest: 'Conquest' } as const;
 
 /** What the commander at `seat` has of a mission that `ended`, or that everyone left before it did. One who was not
- *  there for its end is paid neither Credits nor Alloy. Shards are everyone's as they are found. */
+ *  there for its end is paid nothing. Only the packs of soldiers who made it out come aboard, and the Alloy and Shards
+ *  of the whole squad's are everyone's. */
 export function payOf(
   { planned, team, result, ended }: { planned: Planned; team: readonly Gone[]; result: Result; ended: boolean },
   { seat, there, went }: { readonly seat: number; readonly there: boolean; readonly went: Went },
   { id, at }: { readonly id: string; readonly at: number },
 ): Paid {
-  const { won, credits: left, alloy, shards, weapons } = result,
+  const { won } = result,
     primary = ended && result.primary,
     home = there && ended && won,
-    credits = (there ? creditsFor(planned.level, { primary, won }) : 0) + (home ? (left[seat] ?? 0) : 0),
-    { world, site } = siteAt(planned.at);
-  // It has to be brought out, by any of their own. The crew's debrief rolls what it is.
-  const armed =
-    home && weapons.includes(seat) && result.team.some((one, pad) => team[pad]!.seat === seat && one.status !== 'left');
+    cargo = team.flatMap(({ seat: owner, id, held: equipped }, pad) => {
+      if (owner !== seat) return [];
+      const { items, deployed } = result.cargo[pad]!;
+      const extracted = home && result.team[pad]!.status !== 'left';
+      return [{ id, deployed, items: extracted ? items : [], ...(equipped && { equipped }) }];
+    }),
+    { credits: found } = fieldValue(cargo.flatMap((pack) => pack.items)),
+    credits = (there ? creditsFor(planned.level, { primary, won }) : 0) + found,
+    { world, site } = siteAt(planned.at),
+    { alloy, shards } = home ? result : { alloy: 0, shards: 0 };
   // Two crews may have people by the same id, as one name and faction draw the same recruits.
   const ids = team.map((one, pad) => (one.seat === seat ? one.id : `other-${pad}`));
   return {
-    ...{ ...went, credits, alloy: home ? alloy : 0, shards },
+    ...{ ...went, credits, alloy, shards },
     sortie: {
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
-      ...(armed && { weapon: planned.level }),
-      team: result.team.map(({ rescued, ...fate }, pad) => {
+      cargo,
+      team: result.team.map(({ rescued, shots, ...fate }, pad) => {
         const { name, call, held, seat: whose } = team[pad]!;
         return {
           ...{ id: ids[pad]!, name, call, ...fate, site: '', rescued: rescued.map((other) => ids[other]!) },
+          // A deserted fight, an unissued starter or somebody else's pad cannot train a copy aboard.
+          shots: there && ended && whose === seat && held !== null ? (shots ?? 0) : 0,
           ...(whose === seat && held !== null && { gun: held }),
         };
       }),

@@ -29,12 +29,15 @@ function vessel() {
     setItem: (key: string, value: string) => void kept.set(key, value),
   });
   const survivor = { seed: 9, points: 14, kills: 3 };
-  syncCrew(open, { alias: 'Rook', faction: 'Dorset', earned: 900, survivor }, now);
-  for (const id of ['armory', 'black'] as const) {
+  syncCrew(open, { alias: 'Rook', faction: 'Dorset', earned: 1500, survivor }, now);
+  let left = 1500;
+  for (const id of ['black', 'convenience'] as const) {
     const { revision, items } = marketDesk(open, 'Rook', id, now);
-    marketDesk(open, 'Rook', id, now, { revision, key: marketKey(items.find(({ owned }) => !owned)!.item) });
+    const offer = items.find(({ item }) => item.kind === (id === 'black' ? 'weapon' : 'throwable'))!;
+    left -= offer.price;
+    marketDesk(open, 'Rook', id, now, { revision, key: marketKey(offer.item) });
   }
-  return { crew: localCrew(open, 'Rook'), board: gearDesk(open, 'Rook')!, life: quarters(open, 'Rook')!, now };
+  return { left, crew: localCrew(open, 'Rook'), board: gearDesk(open, 'Rook')!, life: quarters(open, 'Rook')!, now };
 }
 
 test('the console is the vessel’s own, named for it', () => {
@@ -48,9 +51,10 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
   const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
   const { board, ...rest } = vessel();
   const [lead] = board.crew;
-  const [issued, spare] = board.guns;
+  const issued = board.guns.find(({ carrier }) => carrier),
+    spare = board.guns.find(({ carrier }) => !carrier);
   const own = consoleBoard(data, { ...rest, board, who: lead!.id, gun: issued!.id }, book);
-  assert.match(own, /<b>300<\/b> Credits/, 'the crew’s balance, not the bank’s');
+  assert.ok(own.includes('<b>' + rest.left + '</b> Credits'), 'the crew’s balance, not the bank’s');
   assert.match(own, /<b>12<\/b> Alloy/);
   assert.match(own, /Berths <b>1 \/ 8<\/b>/);
   assert.match(own, /Equipped/);

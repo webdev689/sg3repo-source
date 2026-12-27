@@ -36,6 +36,7 @@ it ([[Ordnance Takes Its Numbers From Helldivers 2]]).
 | A cabin | 12 |
 | A cottage, a terrace, a store, a workshop | 24 |
 | A city building of up to five floors | 40 |
+| A shed with a receiving shutter | 40, with supports that stay up even if the shutter breaks |
 | One of six to twelve | 60 |
 | A tower, or anything taller | 60 to tear it open, and it never falls |
 | A parked car or truck | 10 to burn it out, and its wreck stays |
@@ -49,6 +50,29 @@ it ([[Ordnance Takes Its Numbers From Helldivers 2]]).
   is torn open.
 - **A crater is cover.** Whoever crouches in one is hidden from far off, and seen by whoever stands on its edge.
   Soldiers of both armies run to one near them to fight from it.
-- **No tunnels and no digging tool.** The ground has one height at each spot, as the page's blocks did not.
+- **No digging tool.** Soil keeps one deformable height per sample. A building can have many walkable levels
+  above the same patch of soil. A crater beneath a deck does not lower the deck or the people on it.
+
+## Storeys and salvage
+
+- Each standing storey of a mission building has a walkable surface and at least one place to search. The street
+  door stays usable beside a closed receiving shutter. A rooftop counts where it is a working deck, including
+  parking and construction. Equipment caps, chimneys, spires above the occupied floors and rubble are scenery.
+- A single plan supplies walls, deck openings, stair flights, landings, rails, furniture and floor numbers to the
+  painter and the rules. The outside silhouette sets the size of each storey. A tower can narrow towards its top.
+  The flight lies within the narrowest tier. A clear return aisle links the landings without crossing the opening.
+- Tearing a city building opens a breach at a window and takes out the street corner of its roof. A row or
+  shed keeps its storeys. An office loses one, a slab or tower two. A shutter can be shot out separately.
+  A torn home keeps its ground floor open to the sky. Falling debris starts where the pieces gave way.
+- The treads have a continuous inclined collision surface with a thin underside. Rounds, thrown grenades, the
+  soldier's boots and the shoulder camera use that incline. High surfaces do not block the street below.
+- A route to someone upstairs leads to their building, then climbs its standing flights. Squadmates, pursuers and
+  Conquest soldiers use those landings in either direction. A collapse invalidates the route. A surviving top floor
+  gets a guard where the next flight used to start. A lost deck gives no support or access to its former inventory.
+- The room keeps the solid and floor of every searchable fitting. It checks reach, height, line of sight and support
+  again when the contents change. Desks directly above one another have independent stock. The wrist map and the
+  prompt use the soldier's elevation. Search positions on occupied floors are reserved before loose outdoor supplies.
+  Only nearby sources are sent to the view. A surviving fitting keeps its original identity through a breach,
+  search and reconnect.
 
 See [[Operations]], [[Ordnance]] and [[Conquest]].

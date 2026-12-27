@@ -1,3 +1,4 @@
+import { shopDesk, counterLane, shopPoint } from './marketPlan.ts';
 import type { City, Rect } from './raumData.ts';
 import { diff, plus, scaled, type V } from './raumPath.ts';
 
@@ -31,6 +32,17 @@ export class DistrictMesh {
   private centre: number;
   private counter: boolean;
   private start: number;
+  private offset = 0;
+  /** Reuse the local fixtures on a recessed wall or a projecting shopfront. */
+  atDepth(depth: number, build: () => void) {
+    const previous = this.offset;
+    this.offset += depth;
+    try {
+      build();
+    } finally {
+      this.offset = previous;
+    }
+  }
   constructor(city: City, index: number | 'north', lettering: Lettering, counter = false) {
     this.counter = counter;
     this.city = city;
@@ -44,7 +56,7 @@ export class DistrictMesh {
     return this.data.subarray(0, this.cursor);
   }
   world(x: number, y: number, z: number): V {
-    if (this.counter) return [this.direction * (16 + z), y, (this.index % 2 ? 2.86 : -2.86) + this.direction * x];
+    if (this.counter) return shopPoint(this.index, x, y, z + this.offset);
     return [this.centre - this.direction * x, y, this.direction * (this.start + z)];
   }
   block(x: number, z: number, w: number, depth: number, yaw = 0) {
@@ -65,8 +77,8 @@ export class DistrictMesh {
       i = this.cursor,
       sign = this.direction;
     if (this.counter) {
-      a[i] = sign * (16 + pointAt[2]);
-      a[i + 2] = (this.index % 2 ? 2.86 : -2.86) + sign * pointAt[0];
+      a[i] = sign * (shopDesk + pointAt[2] + this.offset);
+      a[i + 2] = counterLane(this.index) + sign * pointAt[0];
       a[i + 3] = sign * n[2];
       a[i + 5] = sign * n[0];
     } else {
@@ -168,6 +180,31 @@ export class DistrictMesh {
         this.vertex(plus(pointAt, right), normal, tint, 1, 0, mat);
       }
     }
+  }
+  /** Rehang a painted panel from the city's atlas without baking a second copy. */
+  marketPanel(
+    panel: 'awning' | 'back' | 'counter',
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    reverse = false,
+    side = 0,
+  ) {
+    const rect = this.city.tex['market.' + panel + this.index];
+    if (!rect) return;
+    const axis = reverse ? -1 : 1;
+    const [left, top, width, height] = rect;
+    // Seen from outside, the reading direction of each side sign follows the wall.
+    const centre: V = side ? [side, y, z] : [0, y, z];
+    const tangent: V = side ? [0, 0, (Math.sign(side) * w) / 2] : [(axis * w) / 2, 0, 0];
+    const normal: V = side ? [Math.sign(side), 0, 0] : [0, 0, -axis];
+    this.face(centre, tangent, [0, h / 2, 0], normal, [1, 1, 1], panel === 'awning' ? 12 : 13, [
+      (left + 0.5) / 2048,
+      (top + 0.5) / 2048,
+      (width - 1) / 2048,
+      (height - 1) / 2048,
+    ]);
   }
   glyph(x: number, y: number, z: number, size: number) {
     const [across, down, w, h] = this.city.tex['glyph' + this.index]!;

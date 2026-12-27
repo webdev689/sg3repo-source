@@ -52,25 +52,39 @@ impl Mate {
         [self.body.x, self.body.y, self.body.z]
     }
 
+    /// The previous shot paid its cooldown at the heat it started with.
+    fn recovery(&self) -> f64 {
+        self.kit.arms().interval / self.kit.rate(self.kit.heat(self.rounds + 1))
+    }
+
     /// Whether their hands are free to shoot.
     fn ready(&self) -> bool {
         self.rounds > 0
             && match self.action {
                 Action::Idle => true,
-                Action::Fire => self.act >= self.kit.arms().interval,
+                Action::Fire => self.act >= self.recovery(),
                 _ => false,
             }
+    }
+
+    /// Like a commander's hands, a change of pace only affects the work still to do.
+    pub(super) fn advance_action(&mut self, now: f64, dt: f64) {
+        self.act += if self.action == Action::Reload {
+            dt * (self.soldier.reload_speed() + self.edge.hurry(self.kit, now, self.body.hp))
+        } else {
+            dt
+        };
     }
 
     /// The reload and the shot in hand, as far as they have got.
     pub(super) fn handle(&mut self) {
         let arms = self.kit.arms();
         match self.action {
-            Action::Reload if self.act * self.soldier.reload_speed() >= arms.reload => {
+            Action::Reload if self.act >= arms.reload => {
                 self.rounds = arms.mag;
                 (self.action, self.act) = (Action::Idle, 0.);
             }
-            Action::Fire if self.act >= max(arms.interval, 0.12) => (self.action, self.act) = (Action::Idle, 0.),
+            Action::Fire if self.act >= max(self.recovery(), 0.12) => (self.action, self.act) = (Action::Idle, 0.),
             _ => {}
         }
     }
@@ -101,7 +115,7 @@ impl Squad {
         let sees = if mate.seat.is_some() { FROM_THE_ROOF } else { SEES };
         let mut likely: Vec<(f64, usize)> = Vec::new();
         for (index, foe) in run.host.iter().enumerate() {
-            let far = apart(mate.at(), [foe.x, foe.z]);
+            let far = hypot(&[apart(mate.at(), [foe.x, foe.z]), mate.body.motion.height - run.soles(foe)]);
             let able = foe.hp > 0. && foe.t >= 0. && !foe.phased() && foe.appearance > 0.4;
             if !able || far > sees || !hot && !comes(foe) {
                 continue;
@@ -152,29 +166,50 @@ impl Squad {
             mate.reload();
             return None;
         }
-        if !mate.ready() || !self.clear(run, at, point) {
+        if !mate.ready()
+            || !self.clear(run, at, point)
+            || run.land.as_deref().is_some_and(|land| !land.sees(&run.damage, eye, point))
+        {
             return None;
         }
         let mate = &mut self.mates[at];
-        let interval = mate.kit.arms().interval;
+        let heat = mate.kit.heat(mate.rounds);
+        let interval = mate.kit.arms().interval / mate.kit.rate(heat);
         // The first round of a pull says how long it is.
-        if mate.mind.pull == 0 {
-            mate.mind.pull = if interval < 0.2 { 4 + (self.random.draw() * 4.) as u32 } else { 2 };
+        let first = mate.mind.pull == 0;
+        if first {
+            mate.mind.pull = if mate.kit.is_burst() {
+                3.min(mate.rounds)
+            } else if interval < 0.2 {
+                4 + (self.random.draw() * 4.) as u32
+            } else {
+                2
+            };
         }
         mate.mind.pull -= 1;
         mate.rounds -= 1;
         if mate.mind.pull == 0 {
-            mate.mind.rests = run.t + interval + 0.7 + 1.1 * self.random.draw();
+            // The last two shots are close together. Honour the remaining burst cycle.
+            let recovery = if mate.kit.is_burst() { (3. * 2.25 - 2.) * interval } else { interval };
+            mate.mind.rests = run.t + recovery + 0.7 + 1.1 * self.random.draw();
         }
         (mate.action, mate.act, mate.sprint) = (Action::Fire, 0., false);
         let relative = far / range;
+        let [spread, recoil] = mate.edge.poise(mate.kit, run.t, mate.body.motion.low);
         let chance = SURE
             * (1. - (1. - AT_RANGE) * unit(relative) - 0.5 * unit(relative - 1.))
             * if hypot(&[mate.body.vx, mate.body.vz]) > 0.6 { MOVING } else { 1. }
             * if foe.kind == Kind::Skitter { SMALL } else { 1. }
-            / mate.soldier.spread(true, false);
-        let hit = foe.kind == Kind::Nest || self.random.draw() < chance;
-        let (power, gun) = (mate.kit.power(), mate.kit.foundry());
+            / mate.soldier.spread(true, false)
+            / spread
+            / if first { 1. } else { recoil * mate.soldier.recoil() };
+        // The innermost fifth of an aimed hit is a weak point. Use the same accuracy roll.
+        let roll = if foe.kind == Kind::Nest { None } else { Some(self.random.draw()) };
+        let hit = roll.is_none_or(|value| value < chance);
+        mate.edge.aimed(mate.kit, roll.is_some_and(|value| value < 0.2 * unit(chance)));
+        let gun = mate.kit.foundry();
+        let power =
+            mate.kit.power() * mate.edge.power(mate.kit, run.t, heat, None) * mate.kit.executes(foe.hp, foe.full);
         // A miss goes by on one side, and on to whatever stands behind.
         let aside =
             if hit { 0. } else { (0.45 + 0.6 * self.random.draw()) * if foe.id.is_multiple_of(2) { 1. } else { -1. } };
@@ -191,13 +226,20 @@ impl Squad {
         let from = self.mates[at].at();
         let line = [point[0] - from[0], point[2] - from[1]];
         let length = max(0.01, hypot(&line));
-        let others = self.mates.iter().filter(|mate| mate.slot != self.mates[at].slot && mate.up()).map(Mate::at);
-        let me = self.down.is_none().then_some([run.player.x, run.player.z]);
-        others.chain(me).all(|[x, z]| {
-            let (dx, dz) = (x - from[0], z - from[1]);
+        let muzzle = self.mates[at].eye()[1];
+        let others =
+            self.mates.iter().filter(|mate| mate.slot != self.mates[at].slot && mate.up()).map(|mate| &mate.body);
+        let me = self.down.is_none().then_some(&run.player);
+        others.chain(me).all(|body| {
+            let (dx, dz) = (body.x - from[0], body.z - from[1]);
             let along = (dx * line[0] + dz * line[1]) / length;
             let aside = (dx * line[1] - dz * line[0]).abs() / length;
-            along < 0. || along > length || aside > CLEAR || hypot(&[dx, dz]) < CLEAR / 2.
+            let height = muzzle + (point[1] - muzzle) * along / length - body.motion.height;
+            along < 0.
+                || along > length
+                || aside > CLEAR
+                || hypot(&[dx, dz]) < CLEAR / 2.
+                || !(0. ..=crate::land::BODY).contains(&height)
         })
     }
 }
@@ -214,19 +256,86 @@ impl Run {
 
     /// What comes of a round one of them fired: the enemy takes it as it would the player's, and turns on them.
     pub(super) fn mate_shot(&mut self, at: usize, shot: Shot) {
+        self.count_round(Some(at));
         let Some(squad) = &mut self.squad else { return };
         squad.acting = Some(at);
         let mate = &squad.mates[at];
         let ([x, z], gun, fx) = (mate.at(), mate.kit.foundry(), mate.kit.arms().fx);
         self.enemy_sound(fx, x, z);
         if let Some(index) = shot.foe {
-            let harm = crate::outgoing::mission_damage(&self.host[index], shot.power);
+            let foe = &self.host[index];
+            let (alive, x, z) = (foe.hp > 0., foe.x, foe.z);
+            let harm = crate::outgoing::mission_damage(foe, shot.power);
             self.bullet_hit(index, gun, harm, None, shot.at);
+            if alive
+                && self.host[index].hp <= 0.
+                && let Some(squad) = self.squad.as_mut()
+            {
+                let mate = &mut squad.mates[at];
+                if mate.edge.kill(mate.kit, self.t) {
+                    self.open_well(x, z);
+                }
+            }
         } else if shot.impact {
             self.burst(shot.at, "#c7a884", 5, 2.4);
         }
         if let Some(squad) = &mut self.squad {
             squad.acting = None;
         }
+    }
+}
+
+impl Run {
+    /// Where squadmates fired from this tick.
+    pub(super) fn mates_shots(&self) -> impl Iterator<Item = [f64; 3]> {
+        let fired = |mate: &&Mate| mate.trace.is_some_and(|shot| shot.born >= self.t);
+        self.squad
+            .iter()
+            // A present commander's own shot already arrived via carry_noise. Their trace is a mirror.
+            .flat_map(|squad| squad.mates.iter().filter(|mate| !squad.played(mate)))
+            .filter(fired)
+            .map(|mate| [mate.body.x, mate.body.motion.height, mate.body.z])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::squad::Kits;
+    use crate::{Options, Profile};
+
+    #[test]
+    fn a_squadmate_keeps_its_own_handling_kill_and_revive_bonuses() {
+        let kits = Kits::read(
+            br#"{"me":null,"mates":[
+            {"foundry":"Crimson","variant":1,"archetype":"medium","tuning":{"mag":20,"spread":10},
+             "perks":["Field Medic","Desperation","Momentum","Cold Blooded"]}
+        ]}"#,
+        )
+        .unwrap();
+        let kit = kits.mates[0];
+        let run = Run::new(Profile::new_file(), None, Options::default(), 4827);
+        let mut mate = Mate::new(1, kit, Default::default(), run.player, 0);
+        assert_eq!(mate.rounds, 36);
+        assert_eq!(mate.edge.poise(kit, 0., false), [0.9, 1.]);
+        mate.edge.kill(kit, 1.);
+        assert_eq!(mate.edge.power(kit, 2., 0., None), 1.04);
+        assert_eq!(mate.edge.poise(kit, 2., false), [0.9 * 0.8, 0.75]);
+        assert_eq!(mate.edge.power(kit, 5., 0., None), 1.);
+        assert_eq!(mate.edge.poise(kit, 5., false), [0.9, 1.]);
+        mate.rounds = 0;
+        mate.reload();
+        mate.body.hp = 30.;
+        let reload = kit.arms().reload;
+        mate.advance_action(6., reload / 1.5);
+        mate.handle();
+        assert_eq!(mate.action, Action::Reload);
+        mate.edge.aided(6., true);
+        mate.advance_action(6.01, 0.01);
+        mate.handle();
+        assert_eq!(mate.action, Action::Reload, "a new bonus cannot speed up work already done");
+        mate.advance_action(6.5, reload / 9.);
+        mate.handle();
+        assert_eq!((mate.action, mate.rounds), (Action::Idle, 36));
     }
 }

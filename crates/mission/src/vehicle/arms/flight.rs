@@ -28,8 +28,9 @@ impl Run {
     pub(crate) fn fly_rounds(&mut self, dt: f64) {
         for mut round in core::mem::take(&mut self.works.rounds) {
             let by = round.by;
-            let fly = |run: &mut Run| (0..2).all(|_| run.round_flies(&mut round, dt / 2.));
+            let mut fly = |run: &mut Run| (0..2).all(|_| run.round_flies(&mut round, dt / 2.));
             let flying = match by {
+                Trigger::Relief => fly(self),
                 Trigger::Pilot(seat) => self.as_commander(seat, fly),
                 Trigger::Crew(side) => {
                     let mut keep = false;
@@ -98,15 +99,34 @@ impl Run {
         let back = line.map(|part| -part);
         let met = if let Struck::Land(met) = struck { Some(met) } else { None };
         let face = met.map_or(back, |met| self.facing_of(&met));
+        if let Trigger::Pilot(_) = round.by
+            && let Struck::Body(index) = struck
+            && self.host[index].kind == crate::tables::Kind::Bulwark
+        {
+            let harm = match round.arms {
+                Arms::Machine => BULLET[0],
+                Arms::Autocannon => SLUG[0],
+                Arms::Cannon => 14.,
+                Arms::Launcher => 7.,
+                _ => 0.,
+            };
+            self.guard_round(index, at, line, harm);
+            if matches!(round.arms, Arms::Machine | Arms::Autocannon) {
+                return;
+            }
+        }
         match round.arms {
             Arms::Roof | Arms::Rack => {}
+            Arms::Cannon if round.by == Trigger::Relief => self.relief_burst(Burst { at, way: face, met, line }),
             Arms::Cannon => self.lob_bursts(Burst { at, way: face, met, line }, &SHELL),
             Arms::Launcher => self.lob_bursts(Burst { at, way: face, met, line }, &GRENADE),
             Arms::Machine | Arms::Autocannon => {
                 let [body, hull] = if round.arms == Arms::Machine { BULLET } else { SLUG };
                 match struck {
                     Struck::Body(index) => {
-                        if matches!(round.by, Trigger::Crew(_)) {
+                        if round.by == Trigger::Relief {
+                            self.faction_hit(index, body);
+                        } else if matches!(round.by, Trigger::Crew(_)) {
                             self.struck_by_army(self.host[index].id, body, &["cross", "back"], at);
                         } else {
                             self.round_in(index, body, line, Source::Local);

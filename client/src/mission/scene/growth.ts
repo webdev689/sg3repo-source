@@ -61,21 +61,22 @@ export const bed = (): number => field?.bed ?? 0x3f3a39;
 /** A hooked crystal out of the ground at a point: `high` metres, its point `lean` metres out the way it faces, and
  *  `wide` at its middle. */
 export function hook(
-  ...[x, z, turn, high, lean, wide, life, seed]: [
+  ...[x, z, turn, high, lean, wide, life, seed, deck]: [
     ...at: [x: number, z: number, turn: number],
     ...size: [high: number, lean: number, wide: number],
     life: Life,
     seed: number,
+    deck?: number,
   ]
 ) {
   const pen = lattice(g),
     ink = crystals[life],
-    [c, s, y] = [cos(turn), sin(turn), grade(x, z)];
+    [c, s, y] = [cos(turn), sin(turn), deck ?? grade(x, z)];
   const ring = (f: number, r: number) =>
     Array.from({ length: facets }, (_, k): Point => {
       const a = turn + hashFloat(seed) + (k * 2 * pi) / facets,
         out = lean * f ** 2.1,
-        up = f ? high * f * (1 + 0.09 * (hashFloat(seed + k * 7 + f) - 0.5)) : -0.3;
+        up = f ? high * f * (1 + 0.09 * (hashFloat(seed + k * 7 + f) - 0.5)) : deck === undefined ? -0.3 : 0;
       return [x + c * out + cos(a) * r, y + up, z + s * out + sin(a) * r];
     });
   const [foot, waist, neck] = [ring(0, wide * 0.86), ring(0.27, wide), ring(0.66, wide * 0.6)],

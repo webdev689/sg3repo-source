@@ -1,5 +1,4 @@
-// The public city shows the Tailor's current uniform and bare banner patch.
-// Armory stock belongs to the private conversation with the quartermaster.
+// The public city shows the Market’s current uniform and bare banner patch.
 import { artPicture } from '../mission/fetch.ts';
 import { presets } from '../../../shared/crew/marketBanners.ts';
 import { canvas } from '../platform/portrait/pen.ts';
@@ -15,7 +14,7 @@ function cut(sheet: ImageBitmap, x: number, y: number, w: number, h: number) {
 
 /** On arrival and again at the UTC restock. Never reuse a stale or incorrectly sized sheet. */
 export async function courtSamples(timeMs: number) {
-  const tailored = marketStock('tailor', timeMs);
+  const tailored = marketStock('convenience', timeMs);
   const patch = tailored.items.find((item) => item.kind === 'glyph');
   const uniform = tailored.items.find((item) => item.kind === 'outfit');
   const marks = await artPicture('pause/glyphs').catch(() => null);

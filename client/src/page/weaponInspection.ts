@@ -1,5 +1,8 @@
 // The mounted firearm or a verified service record supplies the roll. Catalog
 // comparisons use the same dossier, but never synthesize rounds or active buffs.
+import { archetypeName, archetypeOf, archetypesFor, weaponStats } from '../../../shared/armory.ts';
+import { itemName } from '../../../shared/crew/cargo.ts';
+import { glassNames } from '../platform/armory.ts';
 import { effectDetails, type WeaponEffect } from './weaponEffects.ts';
 import type { GunCarried } from '../platform/messages.ts';
 import { firearmArt } from './pauseInventory.ts';
@@ -20,12 +23,14 @@ export function mark(id: keyof typeof paths) {
 type Perk = { name: string; level: number; active: boolean; text: string; remaining: number };
 
 interface WeaponProgress {
+  plus?: number;
   id: string;
   rarity: string;
   tier: number;
   level: number;
   cap: number;
   xp: number;
+  banked?: number;
   perLevel: number;
   perks: readonly Perk[];
 }
@@ -96,6 +101,10 @@ export function weaponReference(types: readonly Base[]): Base {
   };
 }
 
+export const baseReference = weaponReference(
+  [0, 2, 4, 6, 8].flatMap((variant) => archetypesFor(variant).map((rate) => weaponStats(variant, rate))),
+);
+
 export function weaponMeters(base: Base, ref: Base, timing: string) {
   const rpm = String(Math.round(base.rpm));
   const seconds = base.reload.toFixed(2) + ' s';
@@ -113,7 +122,7 @@ function bay(weapon: string, record: WeaponProgress | null, family: string, deta
     : family
       ? `<span>${text(family)}</span>`
       : '';
-  const level = record ? `<b class="sfLevel">LV ${record.level}</b>` : '';
+  const level = record ? `<b class="sfLevel">LV ${record.level}${record.plus ? ' +' + record.plus : ''}</b>` : '';
   const inspect =
     record && !detail
       ? `<button class="sfGunOpen" type="button" id="sfGunOpen" aria-label="Inspect ${text(weapon)}" aria-haspopup="dialog" aria-controls="sfGunCard">${mark('focus')} Inspect</button>`
@@ -130,16 +139,22 @@ export function progress(label: string, now: number, max: number, message: strin
   return `<div class="sfAdvance" role="progressbar" aria-label="${text(label)}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${now}" aria-valuetext="${text(message)}"><i style="width:${width(now / max)}"></i></div>`;
 }
 function weaponLevel(gun: WeaponProgress) {
-  const capped = gun.level >= gun.cap;
-  const count = capped ? 'Max level' : gun.xp + ' / ' + gun.perLevel + ' XP';
-  const goal = capped ? 'Level ' + gun.cap : gun.perLevel - gun.xp + ' XP to level ' + (gun.level + 1);
+  if (gun.level >= gun.cap) {
+    const current = gun.plus ?? 0;
+    const rank = '+' + current + ' / +10';
+    return `<div class="sfLevelTrack"><div><h3>Overcharge</h3><b>${rank}</b></div>
+    ${progress('Overcharge rank', current, 10, rank)}
+    <div><span>Level ${gun.level}</span><strong>${current === 10 ? 'Maximum power' : 'Next rank +' + (current + 1)}</strong></div></div>`;
+  }
+  const count = gun.xp + ' / ' + gun.perLevel + ' XP';
+  const goal = gun.xp === gun.perLevel ? 'Upgrade ready' : gun.perLevel - gun.xp + ' XP to level ' + (gun.level + 1);
   return `<div class="sfLevelTrack"><div><h3>Weapon XP</h3><b>${count}</b></div>
- ${progress('Weapon level progress', capped ? gun.perLevel : gun.xp, gun.perLevel, count + '. ' + goal)}
+ ${progress('Weapon level progress', gun.xp, gun.perLevel, count + '. ' + goal)}
  <div><span>Level ${gun.level} / ${gun.cap}</span><strong>${goal}</strong></div></div>`;
 }
 
 function perkRow(perk: Perk, gun: WeaponProgress, next: boolean) {
-  const needed = perk.remaining + ' XP to unlock';
+  const needed = perk.remaining ? perk.remaining + ' XP to unlock' : 'Upgrade to level ' + perk.level + ' to unlock';
   const span = (perk.level - 1) * gun.perLevel;
   const track = next ? progress(perk.name, span - perk.remaining, span, needed) : '';
   return `<li class="sfPerk${perk.active ? ' sfActive' : ''}"><i>${mark('perk')}</i>
@@ -164,7 +179,7 @@ function wrap(content: string, title = 'Weapon details') {
   ${content}</dialog>`;
 }
 
-// Same bay, XP track, intrinsic and perk requirements for the Armory and Starfarer.
+// Same bay, XP track, intrinsic and perk requirements for Black Market and Starfarer inspections.
 export interface WeaponSheet extends Intrinsic {
   name: string;
   family: string;
@@ -172,14 +187,16 @@ export interface WeaponSheet extends Intrinsic {
   progress: WeaponProgress | null;
   artwork?: string;
   effects?: readonly WeaponEffect[];
-  frame?: { name: string; note: string; sights: readonly string[]; status: string };
+  frame?: { name: string; note: string; sights: readonly string[]; status: string; fitted?: readonly string[] };
 }
 export function weaponDossier(sheet: WeaponSheet) {
   const { progress: gun, frame } = sheet;
   const details = frame
     ? `<div class="sfFrameInfo">
   <div class="sfPerksTitle"><h3>${text(frame.name)}</h3><i></i><small>${text(frame.status)}</small></div>
-  <p>${text(frame.note)}</p><div class="sfGlass">${mark('focus')}<div><small>Sights</small>${text(frame.sights.join(' · '))}</div></div>
+  <p>${text(frame.note)}</p>
+  ${frame.fitted?.length ? '<div class="sfGlass">' + mark('chart') + '<div><small>Fitted</small>' + frame.fitted.map((line) => text(line)).join('<br>') + '</div></div>' : ''}
+  <div class="sfGlass">${mark('focus')}<div><small>Sights</small>${text(frame.sights.join(' · '))}</div></div>
   </div>`
     : '';
   const status = gun ? weaponLevel(gun) : '<p class="sfNoLink">No weapon XP recorded</p>';
@@ -216,10 +233,46 @@ export function weaponDialog(data: GunReading) {
 // The tutorial sends an issued model with no armory copy ID. A different
 // gun in a local save cannot supply its XP, rarity or perks.
 export function campaignWeapon(gun: GunCarried) {
+  const arm = gun.armory;
+  if (arm?.tuning) {
+    const heat = arm.foundry === 'Crimson';
+    const cadence = archetypeName(arm.archetype ?? archetypeOf(arm.variant));
+    const ammo = heat
+      ? stat('Charge', arm.reserve + ' / ' + arm.capacity) + stat('Heat', Math.round(arm.heat * 100) + '%')
+      : stat('Magazine', arm.rounds + ' / ' + arm.mag) + stat('Reserve', arm.reserve);
+    const stats =
+      stat('Damage', value(arm.damage)) +
+      stat('Range', value(arm.range) + ' m') +
+      stat('Fire rate', Math.round(arm.rpm) + ' RPM') +
+      stat(heat ? 'Vent' : 'Reload', value(arm.reload) + ' s');
+    const { recoil, spread } = arm.tuning;
+    const details = [
+      arm.foundry,
+      cadence,
+      glassNames[arm.sight],
+      arm.under && itemName(arm.under),
+      arm.feed && itemName(arm.feed),
+      arm.skin && itemName(arm.skin) + ' finish',
+      recoil && '−' + recoil + '% recoil',
+      spread && '−' + spread + '% spread',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const perks = arm.perks?.length ? '<p>' + text(arm.perks.join(' · ')) + '</p>' : '';
+    return wrap(
+      `<div class="sfIssued"><div class="sfWeapon">
+        <div class="sfGunTitle"><h2>${text(gun.name)}</h2></div>
+        <div class="sfRack">${firearmArt(gun)}</div>
+        <div class="sfNumbers sfBasic">${ammo}${stats}</div></div>
+        <p>${text(details)}</p>${perks}</div>`,
+      'Weapon details',
+    );
+  }
   const ammo = stat('Magazine', gun.ammo + ' / ' + gun.mag) + stat('Feed', text(gun.feed));
   const timing =
     gun.interval && gun.reload
-      ? stat('Fire rate', Math.round(60 / gun.interval) + ' RPM') + stat('Reload', gun.reload.toFixed(2) + ' s')
+      ? stat('Fire rate', Math.round(arm?.rpm ?? 60 / gun.interval) + ' RPM') +
+        stat('Reload', gun.reload.toFixed(2) + ' s')
       : '';
   return wrap(
     `<div class="sfIssued"><div class="sfWeapon">

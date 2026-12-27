@@ -31,6 +31,8 @@ const KNOWN = [
   'feel',
   'starts',
   'span',
+  'brace',
+  'hands',
   'guardAngles',
   'longAngles',
   'thumb',
@@ -152,7 +154,7 @@ async function build(name) {
     t.tidy();
     rest ? (ready[id] = t.rows()) : ((moves[id] ??= {})[o.name] = t.rows());
   };
-  for (const rail of gun.pistol ? [0] : [0, 1])
+  for (const rail of [0, 1])
     jobs.push({
       src: aimed.sources(gun, dir + 'solid.glsl').map(P),
       define: { RAIL: rail, MOVED: 1 },
@@ -170,7 +172,7 @@ async function build(name) {
     });
   for (const id in PARTS) {
     const part = gun.fittings?.[id];
-    if ((id === 'scope' && !part) || (gun.pistol && !['brake', 'silencer'].includes(id))) continue;
+    if ((id === 'scope' && !part) || (gun.pistol && ['long', 'laser'].includes(id))) continue;
     const [f, at] = PARTS[id],
       m = gun.mounts[part?.seat || at] || (at === 'light' && gun.mounts.under) || [0, 0, 0];
     for (const [define, poses] of [
@@ -259,7 +261,7 @@ async function build(name) {
   fs.copyFileSync(P('kit/model-icon.js'), P('page/guns/model-icon.js'));
   fs.writeFileSync(
     P(`page/guns/${name}.js`),
-    `// Written by build.cjs. Each picture: stuff and tone in one byte, depth in two, 30000 to the metre, and the lamp's and the fire's light in one.\n(globalThis.GUNS??={}).${name}={feel:${gun.feel},${gun.clasps ? `clasps:[${gun.clasps.map(({ gap, ...c }) => `{gap:${gap},...${JSON.stringify(c)}}`)}],` : ''}...${JSON.stringify({ name: gun.name, ready: gun.ready, thermal: gun.thermal, pistol: gun.pistol, pump: gun.pump, tips: gun.tips, port: gun.port, starts: gun.starts, mounts: gun.mounts, span: gun.span, guardAngles: gun.guardAngles, longAngles: gun.longAngles, thumb: gun.thumb, variant: gun.variant, moving: gun.moves && { ms, pulled, reload, vents: gun.moves.vents }, scope: gun.scope, aimRows: gun.aim?.rows, eyes: aimed.eyes(gun) })},\nparts:${JSON.stringify(P1)},\naims:${JSON.stringify(A1)},\nsides:${JSON.stringify(name !== 'test' ? null : Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, v.map((r) => pack(r, 56))])))}}\n`,
+    `// Written by build.cjs. Each picture: stuff and tone in one byte, depth in two, 30000 to the metre, and the lamp's and the fire's light in one.\n(globalThis.GUNS??={}).${name}={feel:${gun.feel},${gun.clasps ? `clasps:[${gun.clasps.map(({ gap, ...c }) => `{gap:${gap},...${JSON.stringify(c)}}`)}],` : ''}...${JSON.stringify({ name: gun.name, ready: gun.ready, thermal: gun.thermal, pistol: gun.pistol, pump: gun.pump, tips: gun.tips, port: gun.port, starts: gun.starts, mounts: gun.mounts, span: gun.span, brace: gun.brace, hands: gun.hands, guardAngles: gun.guardAngles, longAngles: gun.longAngles, thumb: gun.thumb, variant: gun.variant, moving: gun.moves && { ms, pulled, reload, vents: gun.moves.vents }, scope: gun.scope, aimRows: gun.aim?.rows, eyes: aimed.eyes(gun) })},\nparts:${JSON.stringify(P1)},\naims:${JSON.stringify(A1)},\nsides:${JSON.stringify(name !== 'test' ? null : Object.fromEntries(Object.entries(sides).map(([k, v]) => [k, v.map((r) => pack(r, 56))])))}}\n`,
   );
   fs.writeFileSync(
     P(`page/guns/${name}-moves.js`),

@@ -15,6 +15,7 @@ import { readyMastiff } from '../vehicles/mastiffRig.ts';
 import { loadMotors, motors } from '../vehicles/motorPool.ts';
 import { drawFall, landing, tracer } from '../vehicles/rounds.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
+import { barrelWake, battleView, hullWake } from './conquestEffects.ts';
 import { gold, rect, red, text, white } from './draw.ts';
 import { ctx, edge, g, near, prefs, run } from './frame.ts';
 import { relief, soil } from './level.ts';
@@ -114,7 +115,12 @@ function round({ arms, at, speed, born }: RoundState) {
 }
 
 /** The Panther's tracers, from its barrels to what the shot of whoever is at them hit. */
-function roofShot(car: VehicleState, { muzzle, gun }: ReturnType<typeof drawVehicle>, steady: boolean) {
+function roofShot(
+  car: VehicleState,
+  { muzzle, gun }: ReturnType<typeof drawVehicle>,
+  steady: boolean,
+  crew?: readonly [number, number, number],
+) {
   const { fired } = car.turret;
   if (fired === null) return;
   const { t, ride, squad } = run;
@@ -122,7 +128,7 @@ function roofShot(car: VehicleState, { muzzle, gun }: ReturnType<typeof drawVehi
   const theirs = squad?.mates.find(({ aboard, trace }) => aboard === car.id && trace && trace.born >= fired - 0.01);
   const trace = (ride?.id === car.id && 'boom' in ride && run.trace) || theirs?.trace;
   const far = muzzle.map((from, i) => from - gun[2][i]! * OUT) as unknown as Point;
-  tracer(g, muzzle, trace ? [trace.x, trace.y, trace.z] : far, age, '#ffd27a', '#ffffff', 0.05);
+  tracer(g, muzzle, trace ? [trace.x, trace.y, trace.z] : (crew ?? far), age, '#ffd27a', '#ffffff', 0.05);
   if (!trace) return;
   landing(g, [trace.x, trace.y, trace.z], t - trace.born, trace.impact, trace.born * 7, steady);
 }
@@ -142,7 +148,8 @@ export function drawCalled() {
   const loaded = ready();
   const since = max(0, t - seen);
   seen = t;
-  const { ride } = run;
+  const { ride } = run,
+    see = !steady && run.front && vehicles.length ? battleView(g) : undefined;
   for (const car of vehicles) {
     if (!car.roam || (!loaded && car.frame !== 'mastiff') || near(car.x, car.z) > SEEN) continue;
     const sight = ride?.id === car.id && 'target' in ride ? ride.target : undefined;
@@ -153,8 +160,9 @@ export function drawCalled() {
         ({ frame, at, x, z }) => frame === car.frame && t - at >= LANDS && Math.hypot(car.x - x, car.z - z) < 1,
       );
     const landed = fall ? t - fall.at - LANDS : undefined;
-    const crew = run.conquest?.armour.crews.find(({ id }) => id === car.id);
-    const mount = drawVehicle(g, car, t, steady, soil, crew, {
+    const crew = run.conquest?.armour.crews.find(({ id }) => id === car.id),
+      section = run.front?.crews.find(({ id }) => id === car.id);
+    const mount = drawVehicle(g, car, t, steady, soil, crew ?? section, {
       foe: crew ? crew.side === 'theirs' : !!car.hostile,
       lid: lidOf(car.id, since),
       sight,
@@ -162,9 +170,13 @@ export function drawCalled() {
       landed,
       brass,
     });
+    if (see && car.side) {
+      hullWake(g, car, t, see, soil);
+      barrelWake(g, car, mount.muzzle, t, ride?.id === car.id, see);
+    }
     if (car.frame === 'mastiff' && car.running && near(car.x, car.z) < 80) wash.note(car, t);
     if (car.wrecked !== null || car.turret.fired === null) continue;
-    if (car.roam.arms === 'roof') roofShot(car, mount, steady);
+    if (car.roam.arms === 'roof') roofShot(car, mount, steady, section?.pad === null ? section.tracer : undefined);
     if (!steady && t - car.turret.fired < 0.05) g.light(...mount.muzzle, '#ffb863', 0.28, 5);
   }
   wash.draw(g, t, soil, steady);
@@ -212,10 +224,10 @@ export function calledNames() {
     text('Stand clear', spot.x, top + 33, 10, tone, 'center');
   }
   if (ride || run.aim > 0.5) return;
-  for (const { id, x, y, z, roam, frame, wrecked, hostile } of vehicles) {
+  for (const { id, x, y, z, roam, frame, wrecked, hostile, side } of vehicles) {
     if (!roam || hostile || wrecked !== null || hatch?.id === id || near(x, z) > 90) continue;
     // Army vehicles already carry the allied marker or enemy brackets. Never give a hostile a friendly nameplate.
-    if (run.conquest?.armour.crews.some((crew) => crew.id === id)) continue;
+    if (run.conquest?.armour.crews.some((crew) => crew.id === id) || (run.front && side)) continue;
     const at = g.project(x, y + (frame === 'mastiff' ? 5.55 : frame === 'meerkat' ? 2.6 * SCALE : 3.4), z);
     if (at.depth <= 0) continue;
     const name = nameOf(roam.arms);

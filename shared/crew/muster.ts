@@ -1,11 +1,14 @@
 // Who of a commander's crew can go down on a mission: everyone aboard with the gun they carry, the crew's own squad
 // first, and why those cannot who cannot.
+import { fittedGun } from './weaponKit.ts';
 import type { ArmoryChoice } from '../armory.ts';
+import type { CargoGrid } from '../cargo.ts';
 import { squadFirst } from './gearDesk.ts';
 import { gunRecord } from './marketWeapon.ts';
 import type { Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import type { Starfarer } from './starfarer.ts';
+import { isStock, storageLimit, storageOf } from './storage.ts';
 import { suppliesOf, type Supplies } from './supplies.ts';
 
 export interface Mustered {
@@ -13,11 +16,12 @@ export interface Mustered {
   readonly gun: ArmoryChoice | null;
   /** That gun's own id aboard, which is told to nobody but whoever settles the mission. */
   readonly held: string | null;
-  /** Only the local armory knows this serial. It stays off the flight manifest. */
+  /** The briefing can show the weapon’s grade without exposing its serial. */
   readonly grade?: { readonly tier: number; readonly rarity: string };
   /** When they are back on duty, null for whoever is. */
   readonly back: number | null;
-  readonly unfit: 'Recovering' | 'No weapon' | null;
+  readonly pack?: CargoGrid;
+  readonly unfit: 'Clear storage' | 'Recovering' | 'No weapon' | null;
 }
 export interface Muster {
   readonly crew: readonly Mustered[];
@@ -30,10 +34,12 @@ export interface Muster {
  *  goes down as, with the sight on the commander's `own` where it is the same gun. */
 export function going({ crew }: Muster, ids: readonly (string | null)[], own?: ArmoryChoice) {
   return ids.flatMap((id, pad) => {
-    const { person, gun, held = null, unfit } = crew.find((one) => one.person.id === id) ?? {};
+    // A stale selection must never place the same soldier, pack and equipped gun on two pads.
+    if (ids.indexOf(id) !== pad) return [];
+    const { person, gun, held = null, unfit, pack } = crew.find((one) => one.person.id === id) ?? {};
     if (!person || !gun || unfit) return [];
-    const same = !pad && own?.foundry === gun.foundry && own.variant === gun.variant;
-    return [{ person, gun: same ? { ...gun, sight: own.sight } : gun, held }];
+    const same = !pad && !gun.tuning && own?.foundry === gun.foundry && own.variant === gun.variant;
+    return [{ person, held, ...(pack && { pack }), gun: same ? { ...gun, sight: own.sight } : gun }];
   });
 }
 
@@ -46,7 +52,11 @@ export function mustersAt(was: Muster, now: number): Muster {
   if (!was.crew.some(rested)) return was;
   return {
     ...was,
-    crew: was.crew.map((one) => (rested(one) ? { ...one, back: null, unfit: fitness(null, one.gun) } : one)),
+    crew: was.crew.map((one) =>
+      rested(one)
+        ? { ...one, back: null, unfit: one.unfit === 'Clear storage' ? one.unfit : fitness(null, one.gun) }
+        : one,
+    ),
   };
 }
 
@@ -61,6 +71,10 @@ export function mustered(crew: Roster, now: number): Muster | null {
   const aboard = squadFirst(crew);
   if (!crew.faction || !aboard.length) return null;
   const { faction, soldiers, guns, squad } = crew;
+  const grids = storageOf(crew);
+  // The workshop's goods lie in one stack of each, however many come aboard.
+  const full =
+    Object.values(grids).flatMap(({ items }) => items.filter((item) => !isStock(item))).length > storageLimit;
   return {
     squad: [...squad],
     supplies: suppliesOf(crew.market),
@@ -71,11 +85,18 @@ export function mustered(crew: Roster, now: number): Muster | null {
       const weapon = held && gunRecord(held),
         perks = weapon?.perks.filter(({ active }) => active).map(({ name }) => name);
       const gun = held
-        ? { foundry: faction, variant: held['type'] as number, sight: 0, ...(perks?.length && { perks }) }
+        ? {
+            foundry: faction,
+            variant: held['type'] as number,
+            // Even an unreadable old roll is an issued serial, so it gets no practice sight.
+            ...(weapon ? fittedGun(weapon) : { sight: 0, tuning: {} }),
+            ...(perks?.length && { perks }),
+          }
         : null;
       const back = recoveryUntil > now ? recoveryUntil : null;
       return {
-        ...{ person, gun, held: held?.id ?? null, back, unfit: fitness(back, gun) },
+        ...{ person, gun, held: held?.id ?? null, back, unfit: full ? 'Clear storage' : fitness(back, gun) },
+        pack: grids[person.id]!,
         ...(weapon && { grade: { tier: weapon.tier, rarity: weapon.rarity } }),
       };
     }),

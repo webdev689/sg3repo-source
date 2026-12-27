@@ -65,13 +65,17 @@ must be outside the checkout. Never replace an existing stage in place.
 npm ci
 cargo xtask schema
 cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 mission armory long-gun-hands master aftermath motion vehicle husk skitterling field-utilities keel conquest opening
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 mission armory coded-guns long-gun-hands master aftermath motion vehicle husk skitterling field-utilities keel conquest opening
 python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
 python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
 ```
 
 Staging uses Python 3.11 or later.
+The `coded-guns` pack holds the guns drawn in `tools/guns/`: `firearms.json`, each gun in the hand with each of its
+sights, `fits.json`, each gun from the side with its parts, and `actors.bin`, the soldiers who carry them.
+`tools/guns/README.md` says how the three are made. A deploy fetches the pack from the `sg3-handoff-1` release, with the
+original downloads.
 The bridge uses the Keel Yard and Conquest v3 packs from volume 4. The importer runs the bridge and
 world bakes with Node and Pillow 13.0.0. Install that Pillow version before working offline. To regenerate
 just the three bridge files from a stage containing the unpacked `keel` and `conquest` directories, run

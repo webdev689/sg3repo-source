@@ -163,7 +163,8 @@ export function drawYard(g: G, s: Site, seed: number, terrain: Terrain) {
         box(u + i * 4.1, 2.56, -2.8, 0.25, 5.24, 0.25, coal);
         bar([u + i * 4.1, 3.4, 3], [u + i * 2.7, 5.14, 3], 0.108, steel, 4);
       }
-      box(u, 5.27, 0.1, 9.2, 0.41, 6.8, frame);
+      kit.fitting(u, 5.27, 0.1, 9.2, 0.41, 6.8, frame, 'ceiling');
+      kit.store(u + side * 3.12, 1.43, 'locker');
       for (let i = -5; i <= 5; i++) box(u + 0.81 * i, 5.54, 0.1, 0.21, 0.23, 6.78, steel);
       box(u, 5.19, 3.56, 9.04, 0.38, 0.14, rust);
       stripe(u, 5.08, 3.64, 8.9, yellow);

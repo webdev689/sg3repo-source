@@ -24,6 +24,26 @@ fn pace(foe: &mut Enemy, state: Status) {
 }
 
 impl Run {
+    /// Use the same route as the other foot soldiers on this floor, keeping the rifleman's stride and facing.
+    pub(crate) fn stair_step(&self, foe: &mut Enemy, gun: &mut Rifle, to: [f64; 3], slot: u32, step: f64) -> bool {
+        let Some(land) = self.land.as_deref() else { return false };
+        let from = [foe.x, foe.lift, foe.z];
+        let Some([x, y, z]) = foe.course.guide.walk(land, from, to, slot, RADIUS, step, self.t) else {
+            return false;
+        };
+        let went = hypot(&[x - foe.x, z - foe.z]);
+        if went > 0. {
+            gun.step += went;
+            gun.heading = libm::atan2(x - foe.x, foe.z - z);
+            gun.facing = gun.heading;
+            [foe.x, foe.lift, foe.z] = [x, y, z];
+            pace(foe, Status::Walk);
+        } else {
+            pace(foe, Status::Idle);
+        }
+        true
+    }
+
     /// A gunner with a clear lane calls the position for nearby section mates. Do not
     /// extend its lifetime on relay, or a stale contact could circulate forever.
     fn listen(&self, foe: &Enemy, gun: &mut Rifle) {

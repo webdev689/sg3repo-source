@@ -63,6 +63,35 @@ impl Run {
             && !matches!(self.action, Action::Throw | Action::Frag)
     }
 
+    /// Only the controlled soldier's own unlocked pack can extend the field supplies.
+    fn spares(&self, kind: &str) -> [u32; 3] {
+        let Some(operation) = self.operation.as_deref() else { return [0; 3] };
+        let Some(pad) = self.pack_pad() else { return [0; 3] };
+        operation.finds().spares(pad, kind)
+    }
+
+    pub(crate) fn consume_spare(&mut self, kind: &str, grade: Option<u32>) -> Option<u32> {
+        let pad = self.pack_pad()?;
+        self.operation.as_deref_mut()?.finds_mut().consume(self.seat, pad, kind, grade)
+    }
+
+    pub(crate) fn frag_count(&self) -> u32 {
+        self.frags + self.spares("frag").iter().sum::<u32>()
+    }
+
+    fn spare_patches(&self) -> [u32; 3] {
+        if self.soldier.mends() { [0; 3] } else { self.spares("medkit") }
+    }
+
+    /// Issued patches go first. The pack's next usable grade is checked again on contact.
+    fn packed_patch(&self, grade: Medpatch) -> bool {
+        self.utility_ready()
+            && self.wounded()
+            && !self.steel()
+            && self.profile.haul.field.medkit.iter().all(|&count| count == 0)
+            && self.spare_patches()[grade as usize] > 0
+    }
+
     fn patch_bin(&self, grade: Medpatch) -> Option<usize> {
         if !self.utility_ready() || !self.wounded() || self.steel() {
             return None;
@@ -79,14 +108,17 @@ impl Run {
     /// Whether the arm takes one, and there is one to take, is the deployed soldier's, whatever a menu has chosen.
     #[must_use]
     pub fn can_use_medpatch(&self, grade: Medpatch) -> bool {
-        self.patch_bin(grade).is_some()
+        self.patch_bin(grade).is_some() || self.packed_patch(grade)
     }
 
     /// A confirmed use writes the same recovery clock and rounded readout as a medical cartridge.
     #[must_use]
     pub fn use_medpatch(&mut self, grade: Medpatch) -> bool {
-        let Some(bin) = self.patch_bin(grade) else { return false };
-        self.profile.haul.field.medkit[bin] -= 1;
+        if let Some(bin) = self.patch_bin(grade) {
+            self.profile.haul.field.medkit[bin] -= 1;
+        } else if !self.packed_patch(grade) || self.consume_spare("medkit", Some(grade as u32)).is_none() {
+            return false;
+        }
         self.restore(self.soldier.max_hp() * grade.share());
         self.save();
         true
@@ -144,7 +176,8 @@ impl Run {
     pub(crate) fn write_utility(&self, out: &mut Writer<'_>) {
         let taken = self.write_tool(out);
         let bins = &self.profile.haul.field.medkit;
-        let stock = bins.iter().sum::<u32>();
+        let spares = self.spare_patches();
+        let stock = bins.iter().chain(&spares).sum::<u32>();
         if !taken && (stock > 0 || self.patch.is_some()) {
             out.open("utility", "{");
             out.flag("held", self.patch.is_some());
@@ -152,7 +185,12 @@ impl Run {
             out.open("item", "{");
             out.text("kind", "medkit");
             // At rest, the patch the press would raise; at full health, the lowest carried.
-            let lowest = bins.iter().position(|&count| count > 0).unwrap_or(0);
+            let lowest = bins
+                .iter()
+                .position(|&count| count > 0)
+                .or_else(|| spares.iter().position(|&count| count > 0))
+                .unwrap_or(0)
+                .min(2);
             let next = self.patch.map(|patch| patch.grade).or_else(|| self.next_patch());
             let grade = next.map_or(lowest, |grade| grade as usize);
             out.whole("grade", u32::try_from(grade).unwrap_or(0));

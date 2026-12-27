@@ -20,6 +20,7 @@ function armoryRig(state) {
     gun,
     held,
     move,
+    braced = () => {},
   } = state;
   // The ready picture goes on below the screen's edge, arm and all: the game lifts it as the gun kicks and as the
   // player walks.
@@ -31,7 +32,8 @@ function armoryRig(state) {
         k = g.name + kind + id;
       if (!pictures.has(k)) {
         if (pictures.size >= 32) pictures.delete(pictures.keys().next().value);
-        pictures.set(k, open(g[kind][id], bought(id)));
+        const p = open(g[kind][id], bought(id));
+        pictures.set(k, g.scope && id === 'iron' ? builtIn(p, kind === 'parts' ? open(g.parts.rail) : null) : p);
       }
       return pictures.get(k);
     };
@@ -175,9 +177,18 @@ function armoryRig(state) {
       plain: log || lens ? image.data.slice() : null,
     };
   }
-  const carmineRigs = [];
+  let carmineRigs = {};
+  const twoHands = (aim) => {
+    const k = JSON.stringify([model(), aim, braced()]);
+    if (!carmineRigs[k] && Object.keys(carmineRigs).length > 20) carmineRigs = {};
+    return (carmineRigs[k] ??= carmineGrips(aim, gun(), braced()));
+  };
+  const trigger = (s) => {
+    const g = twoHands(false).trigger;
+    return handAt(g, s, g.size, 1, 0.74, 0.78, 1);
+  };
   function bracedHands(s, offset = 0) {
-    const { trigger, support } = (carmineRigs[offset ? 1 : 0] ??= carmineGrips(!!offset));
+    const { trigger, support } = twoHands(!!offset);
     const pose = (g) => handAt(g, s, g.size, g.right, 0.74, 0.78, 1, offset);
     const a = pose(trigger),
       b = pose(support);
@@ -221,7 +232,7 @@ function armoryRig(state) {
     if (name === 'aim') {
       const { body, at } = sighted();
       const l = layers(body, sidearm() ? bracedHands(at, at.offset) : null, at, gun().aimRows || 108);
-      return model() === 'undertow' ? undertowRing(l) : l;
+      return model() === 'undertow' && !fit.sight ? undertowRing(l) : l;
     }
     const body = join([...chosen(), KIT.mag[fit.mag].part].map((n) => pic('parts', n)));
     const h = sidearm() ? bracedHands(rest()) : handAt(own(), rest(), holdsOf(gun())[held()].size, 0, undefined, 0, 1);
@@ -292,11 +303,7 @@ function armoryRig(state) {
         planted && !sidearm()
           ? handAt(own(), s, holdsOf(gun())[held()].size, 0, undefined, 0, 1)
           : h && handAt(h, EYE, h.size, 0, 1, h.sag, h.low);
-    const hands = sidearm()
-      ? planted || hasVents()
-        ? bracedHands(s)
-        : both(handAt(carmineGrips().trigger, s, carmineGrips().trigger.size, 1, 0.74, 0.78, 1), hand)
-      : both(right(s), hand);
+    const hands = sidearm() ? (planted || hasVents() ? bracedHands(s) : both(trigger(s), hand)) : both(right(s), hand);
     const l = layers(join(parts), hands, foundry() === 'Jovian' ? { ...s, cel: true } : s);
     if (vent) bankExhaust(l, s, vent, { heavy, rifle, shotgun, sidearm });
     return l;

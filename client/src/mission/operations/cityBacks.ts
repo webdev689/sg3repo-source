@@ -21,7 +21,7 @@ const cells = [
   [7, 5, 7, 1, 7],
 ];
 /** A stencilled number on side `s`, its left foot at (u, y) and `size` tall. */
-export function figures(f: Walls, s: number, u: number, y: number, size: number, value: number, col: Colour) {
+export function figures(f: Walls, s: number, u: number, y: number, size: number, value: number, col: Colour, hand = 1) {
   const cell = size / 5;
   [...String(value)].forEach((digit, i) =>
     cells[Number(digit)]!.forEach((bits, j) => {
@@ -31,7 +31,15 @@ export function figures(f: Walls, s: number, u: number, y: number, size: number,
         const from = k;
         while (k < 2 && bits & (4 >> (k + 1))) k++;
         const at = u + i * cell * 4;
-        f.pane(s, at + from * cell, at + (k + 1) * cell, y + (4 - j) * cell, y + (5 - j) * cell + 0.01, 0.075, col);
+        f.pane(
+          s,
+          hand * (at + from * cell),
+          hand * (at + (k + 1) * cell),
+          y + (4 - j) * cell,
+          y + (5 - j) * cell + 0.01,
+          0.075,
+          col,
+        );
       }
     }),
   );

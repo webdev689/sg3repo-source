@@ -383,7 +383,7 @@ function pickerIcon(id, gun) {
   c.getContext('2d').putImageData(
     new ImageData(
       drawIcon(
-        skinned(0, 0, maker(id), id),
+        skinned(0, 0, maker(id)),
         { sight: ['oracle', 'solstice'].includes(id) ? 3 : 0, grip: 0, mag: 0, barrel: 0 },
         gun,
         0,

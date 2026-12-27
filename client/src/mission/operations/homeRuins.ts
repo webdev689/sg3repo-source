@@ -10,12 +10,21 @@ import { hash } from './facades.ts';
 import { heap, lotRuin, TORN } from './ruin.ts';
 import { frame, insetKit, lamp, rust, type Raw } from './siteKit.ts';
 import type { Lot } from './townPlan.ts';
+import { townFloors } from './storeys.ts';
 
 /** How high a boot steps without noticing. */
 const STEP = 0.12;
 
 /** Whether a lot is a light frame, which goes straight to a heap. */
 const light = new Set<Lot['kind']>(['stall', 'glasshouse', 'solar', 'tent', 'canopy']);
+
+/** Where the broken walls end. Near and far drawings and the falling roof meet on this line. */
+export function tornHeight(lot: Lot): number {
+  const size = bulk(lot.kind);
+  if (light.has(lot.kind)) return heap(size)[4];
+  const lower = townFloors(lot, size, true)[0];
+  return lower ? lower.base + lower.room.height : size[2] * TORN;
+}
 
 /** Its power is out: no lamp or window of it is lit. */
 const dark = (raw: Raw): Raw => {
@@ -33,13 +42,14 @@ export function lotDown(
   c: Colony,
   lot: Lot,
   stage: Stage,
-  paint: (c: Colony, lot: Lot) => void,
+  paint: (c: Colony, lot: Lot, torn: boolean, inside: boolean, furnish: boolean) => void,
   after: (raw: Raw) => Raw = (raw) => raw,
 ): void {
   const { seed, kind } = lot,
     box = bulk(kind),
-    [w, d, tall] = box;
+    [w, d] = box;
   const { lean, stump, bank } = lotRuin(seed, box);
+  const crown = stage === 1 ? tornHeight(lot) : 0;
   /** Uneven by the metre, so no wall ends in a line. */
   const ragged = (x: number, z: number, by: number) =>
     by * (hash(seed, 60, Math.floor(x / 1.25) + 40, Math.floor(z / 1.25) + 40) - 0.62);
@@ -48,7 +58,7 @@ export function lotDown(
   const high = light.has(kind)
     ? (x: number, z: number) => 0.5 + ragged(x, z, 0.5)
     : stage === 1
-      ? (x: number, z: number) => (outside(x, z) ? 0.8 + ragged(x, z, 1.2) : tall * TORN + ragged(x, z, tall * 0.26))
+      ? (x: number, z: number) => (outside(x, z) ? 0.8 + ragged(x, z, 1.2) : crown + Math.max(0, ragged(x, z, 0.8)))
       : (x: number, z: number) => {
           if (outside(x, z)) return 0.55 + ragged(x, z, 0.8);
           const out = lean * x;
@@ -60,7 +70,7 @@ export function lotDown(
     insetKit(c, lot.x, lot.z, lot.spin, seed, 0, (raw) => dark(razed(high)(after(raw)))),
     c.terrain,
   );
-  paint(own, lot);
+  paint(own, lot, true, true, stage === 1);
 
   const at = colony(insetKit(c, lot.x, lot.z, lot.spin, seed, 0, after), c.terrain);
   const wall = tone(c.wallTint, 0x3a3634, 0.45),
@@ -85,8 +95,19 @@ export function lotDown(
     at.rubble(0, 0, w * 0.5, d * 0.5, 14, 0.8);
     return;
   }
-  // The roof has come down inside what is left of the walls, and lies a little below their tops.
-  const [x, z, sw, sd, top] = stage === 1 ? [0, 0, w, d, tall * TORN] : stump;
+  // The upper floor is gone. Leave the first storey open, with exposed joists on the old bearing wall.
+  if (stage === 1) {
+    const n = Math.max(3, Math.round(w / 1.4));
+    for (let i = 0; i < n; i++) {
+      const u = ((i + 0.5) / n - 0.5) * (w - 0.62);
+      const reach = 0.32 + 0.85 * hash(seed, 63, i);
+      const v = 0.2 - d / 2;
+      at.box(u, crown + 0.08, v, (w / n) * 0.95, 0.16, 0.28, i % 2 ? soot : wall);
+      at.bar([u, crown + 0.04, v], [u - 0.12, crown + 0.05 + 0.48 * hash(seed, 64, i), v + reach], 0.045, rust, 4);
+    }
+    return;
+  }
+  const [x, z, sw, sd, top] = stump;
   at.box(x, (top - 0.35) / 2, z, sw - 0.75, top - 0.35, sd - 0.75, soot);
   for (let i = 0; i < 4; i++)
     at.box(
@@ -132,12 +153,16 @@ export function lotDown(
 }
 
 /** A lot that is torn or down, from far off. */
-export function lotDownFar(c: Colony, { kind, seed }: Lot, stage: Stage): void {
-  const box = bulk(kind),
-    [w, d, tall] = box,
+export function lotDownFar(c: Colony, lot: Lot, stage: Stage): void {
+  const { kind, seed } = lot,
+    box = bulk(kind),
+    [w, d] = box,
     wall = tone(c.wallTint, 0x2c2927, 0.6);
   if (light.has(kind)) return c.box(0, 0.35, 0, w * 0.7, 0.7, d * 0.6, wall);
-  if (stage === 1) return c.box(0, (tall * TORN) / 2, 0, w, tall * TORN, d, wall);
+  if (stage === 1) {
+    const h = tornHeight(lot);
+    return c.box(0, h / 2, 0, w, h, d, wall);
+  }
   const { stump, bank } = lotRuin(seed, box);
   for (const [x, z, sw, sd, high] of [stump, bank]) c.box(x, high / 2, z, sw, high, sd, wall);
 }

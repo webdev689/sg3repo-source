@@ -6,10 +6,8 @@ import { loadFirearms, selectView } from './firearmAtlas.ts';
 const settle = () => new Promise((done) => setImmediate(done));
 
 test('a gun whose sheet fails to decode is drawn again once a later try works', async (context) => {
-  const tile = [0, 0, 0];
-  const clip = { ms: [100], cells: [tile] };
-  const gun = { icon: '', held: tile, rest: clip, aim: clip, reload: clip, fire: { ms: [100], frames: [] } };
-  const data = { at: [[0, 0, 0, 1, 1]], views: { Test: gun }, atlases: [''] };
+  const gun = { icon: '', icon64: '' };
+  const data = { Test: { sheet: '', at: [[0, 0, 1, 1]], views: [gun] } };
   let fails = false;
   let now = 1000;
   context.mock.method(globalThis, 'fetch', () => Promise.resolve(Response.json(data)));

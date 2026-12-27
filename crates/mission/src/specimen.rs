@@ -34,8 +34,36 @@ impl Run {
 
     /// A lethal hit must preserve the windup for the crystal shatter.
     pub(crate) fn lattice_hit(&mut self, index: usize, damage: f64, at: [f64; 3]) {
+        let before = self.host[index].hp;
+        self.host[index].field_hit = None;
+        self.wound_lattice(index, damage);
+        self.report_damage(index, before, at, None);
+    }
+
+    /// Army fire can interrupt a Flicker without earning a commander's damage credit.
+    pub(crate) fn faction_hit(&mut self, index: usize, amount: f64) {
+        let foe = &self.host[index];
+        // A camp, a room nest or a boss remains the squad's responsibility.
+        if !matches!(foe.kind, Kind::Husk | Kind::Skitter)
+            || foe.hp <= 0.
+            || foe.t < 0.
+            || foe.phased()
+            || foe.ordeal.gone.is_some()
+            || amount <= 0.
+        {
+            return;
+        }
+        self.host[index].field_hit = Some(self.t);
+        self.wound_lattice(index, amount);
+        if self.host[index].hp <= 0. {
+            let tally = (self.kills, self.chain, self.last_kill);
+            self.fell(index);
+            (self.kills, self.chain, self.last_kill) = tally;
+        }
+    }
+
+    fn wound_lattice(&mut self, index: usize, damage: f64) {
         let foe = &mut self.host[index];
-        let before = foe.hp;
         foe.hurt = 0.16;
         if let Some(flicker) = &mut foe.flicker {
             foe.hp -= damage * flicker.multiplier() + if flicker.rupture(foe.rank) { 0.4 } else { 0. };
@@ -47,7 +75,6 @@ impl Run {
         } else {
             foe.hp -= damage;
         }
-        self.report_damage(index, before, at, None);
     }
 
     pub(crate) fn lattice_down(&mut self, index: usize) {
@@ -74,6 +101,14 @@ impl Run {
                 _ => 0.58,
             },
         );
+        // Mark.level carries the rise above the terrain, even for a page joining after
+        // this body has left the roster. A collapsed floor must not paint the street below.
+        if let (Some(land), Some(mark)) = (&self.land, self.marks.last_mut()) {
+            let rise = lift - land.height(x, z);
+            if rise > 0.05 {
+                mark.level = rise;
+            }
+        }
         self.burst([x, lift + size * 0.38, z], "#b43827", if kind == Kind::Nest { 40 } else { 14 }, 3.0);
     }
 }

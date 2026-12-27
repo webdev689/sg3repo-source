@@ -293,6 +293,47 @@ impl Flicker {
         run.enemy_sound("flickerCharge", from[0], from[2]);
     }
 
+    /// A battlefield beam uses the same muzzle, tracking window, fixed ray and recovery as a
+    /// shot at the player. Crossing behind cover during the lock can still save the soldier.
+    pub(crate) fn support_shot(&mut self, run: &mut Run, foe: &Enemy, to: Point) -> bool {
+        let from = [foe.x, foe.lift + MUZZLE * foe.scale(), foe.z];
+        self.tick = self.tick.saturating_add(1);
+        match self.phase {
+            Phase::Idle | Phase::Walk => self.charge(run, from, to),
+            Phase::Charge => {
+                if self.tick <= LOCK && sees(run, from, to) {
+                    self.track(from, to);
+                }
+                if self.tick >= CHARGE {
+                    self.enter(Phase::Fire);
+                    run.enemy_sound("flickerFire", foe.x, foe.z);
+                }
+            }
+            Phase::Fire if self.tick >= FIRE => self.enter(Phase::Recover),
+            Phase::Fire => {}
+            Phase::Stun if self.tick >= STUN => self.enter(Phase::Idle),
+            Phase::Recover if self.tick >= RECOVER => self.enter(Phase::Idle),
+            _ => return false,
+        }
+        if !matches!(self.phase, Phase::Charge | Phase::Fire) {
+            return false;
+        }
+        let length = clip(run, from, self.direction, RANGE);
+        self.ray = core::array::from_fn(|i| from[i] + length * self.direction[i]);
+        let delta = difference(from, to);
+        let along = delta.iter().zip(self.direction).map(|(a, b)| a * b).sum::<f64>().clamp(0., length);
+        let closest = core::array::from_fn(|i| from[i] + along * self.direction[i]);
+        if self.phase == Phase::Fire
+            && !self.spent
+            && hypot(&difference(closest, to)) < PILOT + BEAM
+            && sees(run, from, to)
+        {
+            self.spent = true;
+            return true;
+        }
+        false
+    }
+
     fn advance(&mut self, run: &mut Run, foe: &mut Enemy, dt: f64) {
         let from = [foe.x, foe.lift + MUZZLE * foe.scale(), foe.z];
         let to = target(run.player);

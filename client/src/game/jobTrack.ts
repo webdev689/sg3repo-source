@@ -1,6 +1,6 @@
 // What a mission's jobs and its way out sound like, for everyone on it whoever does them: the thing itself, where it
 // stands, and the moment told in the planet's own music (`music/stings.ts`).
-import { missionOf } from '../mission/activeMission.ts';
+import { missionOf } from '../rules/missionOf.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { MissionState } from '../rules/mission.ts';

@@ -205,7 +205,10 @@ async function opened(gun) {
       const k = id + '/' + name,
         p = parts[id]?.[name];
       if (!p) return null;
-      if (!cache.has(k)) cache.set(k, open(p, bought(id)));
+      if (!cache.has(k)) {
+        const g = open(p, bought(id));
+        cache.set(k, gun.scope && id === 'iron' ? builtIn(g, open(parts.rail[name])) : g);
+      }
       return cache.get(k);
     },
   });

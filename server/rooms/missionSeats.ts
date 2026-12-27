@@ -5,17 +5,35 @@ import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { ANSWER } from '../../shared/rooms/roomDoor.ts';
 import type { Voter } from '../accounts/ballots.ts';
 import type { Result, Went } from './missionPay.ts';
-import { padsOf } from '../../shared/rooms/rally.ts';
+import { padsOf, type Say } from '../../shared/rooms/rally.ts';
 import type { Muster } from '../../shared/crew/muster.ts';
+import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { perksOf } from '../../shared/war/perks.ts';
 import type { War } from '../../shared/war/war.ts';
-import { flownFile, type Goer, seedOf } from './missionWords.ts';
+import { arrivedOf, type Goer, goersOf, manifestOf, seedOf } from './missionWords.ts';
 
-interface Player {
+export interface Whose {
   readonly account: string;
   readonly slot: number;
+}
+
+interface Player extends Whose {
   readonly pledge: Foundry | null;
 }
+
+/** The commander's current file, squad and mission choices, before the launch manifest is frozen. */
+export interface AtPads extends Player {
+  readonly name: string;
+  file: Record<string, unknown>;
+  crew: Muster | null;
+  wins: number;
+  readonly options: number;
+  say: Say;
+  goers: readonly Goer[];
+}
+
+/** A failed read can never grant a free starter to an issued squad. */
+export const NOBODY: Muster = { crew: [], squad: [], supplies: suppliesOf() };
 
 export interface Seat extends Player {
   readonly went: Omit<Went, 'until'>;
@@ -42,39 +60,51 @@ export function ownsSeat(seat: Seat, each: Pick<Player, 'account' | 'slot'> & { 
   );
 }
 
-/** The leaders of human seats come first. The rest of the pads hold soldiers from their crews. */
-export function rosterOf(
-  all: readonly (Player & {
-    readonly file: Record<string, unknown>;
-    readonly goers: readonly Goer[];
-    readonly crew: Muster | null;
-    readonly options: number;
-  })[],
-  war: War,
+const kit = (goers: readonly Goer[], crew: Muster | null) => JSON.stringify([goers, crew?.supplies]);
+
+/** Another session may have changed the selected squad, its fittings or its private serials.
+ *  Only a still-current countdown applies these reads. Return whether the plan needs review. */
+export async function equipmentOf(
+  all: readonly AtPads[],
+  load: (whose: Whose) => Promise<string | null>,
+  now: () => number,
 ) {
+  const seats = seatsOf(all, now());
+  const files = await Promise.all(all.map((each) => load(each)));
+  const saved = files.map((file) => arrivedOf(file, now()));
+  return () => {
+    let changed = false;
+    for (const [index, each] of all.entries()) {
+      const fresh = saved[index]!;
+      const same = ownsSeat(seats[index]!, { account: each.account, ...fresh });
+      // A replacement commander must join with their own file before choosing a squad.
+      if (!same || (each.crew && !fresh.crew)) {
+        each.crew = NOBODY;
+        each.goers = [];
+        changed = true;
+        continue;
+      }
+      const next = goersOf(fresh, each.say.squad);
+      if (kit(next, fresh.crew) !== kit(each.goers, each.crew)) changed = true;
+      Object.assign(each, fresh, { goers: next });
+    }
+    return changed;
+  };
+}
+
+/** The leaders of human seats come first. The rest of the pads hold soldiers from their crews. */
+export function rosterOf(all: readonly AtPads[], war: War, drawn: number, level: number) {
   const whose = padsOf(all.length);
   // Each commander's crew stands on the pads that are theirs to fill, in the order they were put there.
   const team = whose.flatMap((seat, pad) => {
     const goer = all[seat]!.goers[whose.slice(0, pad).filter((other) => other === seat).length];
     return goer ? [{ ...goer, seat }] : [];
   });
-  const options = (bits: number) => ({ assist: !!(bits & 1), story: !!(bits & 2), steady: !!(bits & 4) });
-  const manifest = JSON.stringify({
-    commanders: all.map((each, seat) => ({
-      ...{
-        saved: flownFile(each.file, each.crew?.supplies),
-        options: options(each.options),
-        kit: team[seat]!.soldier.gun,
-      },
-    })),
-    mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
-    soldiers: team.map(({ soldier }) => soldier.field),
-    perks: perksOf(
-      war,
-      all.map(({ pledge }) => pledge),
-    ),
-  });
-  return { manifest, team };
+  const perks = perksOf(
+    war,
+    all.map(({ pledge }) => pledge),
+  );
+  return { manifest: manifestOf(all, team, drawn, level, perks), team };
 }
 
 /** A returning account may have changed commanders. Keep the original identities for pay and votes. */

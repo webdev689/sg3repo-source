@@ -37,10 +37,10 @@ test('each counter carries the same eleven-pixel insignia as its menu badge', ()
   }
 });
 
-test('the Black Market advertises throwables and the Armory displays its full pledge requirement', () => {
+test('the Black Market advertises weapon stock and Pawn advertises material trades', () => {
   for (const [id, words, centre, top] of [
-    ['black', 'THROWABLES', 84, 27],
-    ['armory', 'PLEDGE REQUIRED', 108, 26],
+    ['black', 'WEAPONS • PARTS', 84, 27],
+    ['tailor', 'MATERIALS • TRADE', 108, 26],
   ] as const) {
     const fascia = decal('market.awning' + counters.indexOf(id), 216, 40);
     const [base, , , accent] = finish[id];
@@ -50,7 +50,7 @@ test('the Black Market advertises throwables and the Armory displays its full pl
       const x = start + i * 6;
       const cell = fascia.slice(top, top + 7).flatMap((row) => row.slice(x, x + 5));
       assert.ok(
-        cell.every((color) => color === base || color === accent),
+        cell.every((color) => color === base || color === accent || (id === 'tailor' && color === '#3d223e')),
         letter,
       );
       assert.equal(cell.includes(ink), letter !== ' ', letter);
@@ -58,10 +58,12 @@ test('the Black Market advertises throwables and the Armory displays its full pl
   }
 });
 
-test('the public Armory rack holds sealed cases and never accepts a daily weapon upload', () => {
-  const key = 'market.back' + counters.indexOf('armory');
+test('only three businesses receive decals and a private trade cannot repaint the public stock', () => {
+  assert.deepEqual(counters, ['black', 'convenience', 'tailor']);
+  assert.ok(decal('market.awning3', 216, 40).every((row) => row.every((value) => !value)));
+  const key = 'market.back' + counters.indexOf('tailor');
   const pixels = decal(key, 224, 128);
-  for (const x of [23, 83, 133, 193]) assert.equal(pixels[52]![x], finish.armory[3]);
+  assert.equal(pixels[3]![111], finish.tailor[3]);
   const queue = {
     copyExternalImageToTexture() {
       assert.fail('private stock cannot go onto the shared atlas');

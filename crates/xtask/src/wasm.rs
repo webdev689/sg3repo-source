@@ -7,14 +7,14 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Each module: its crate, the name it is copied to, and the most bytes it may have, a little above its size, so a
+/// Each module: its crate, the name it is copied to, and the most bytes it may have, some 10 KB above its size, so a
 /// change that drags in formatting or panics' messages shows at once. The room's holds the mission's rules, as it
-/// steps each player's run. Built for size, both hold the missions', some 55 KB of them, a Company's on one, some
-/// 80 KB, the vehicles', some 110 KB, what is called down from orbit, some 65 KB, what a mission finds and pays, some
-/// 10 KB, a fight for command posts, some 95 KB, enemies who climb with a tool to mend with, some 25 KB, and a squad
-/// that rides along, some 15 KB. Built for speed, as they are, each is some 280 KB more. With mobile crews,
-/// crossing patrols and observer strikes, keep about 10 KB above each measured release module.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_364_000), ("mission-wasm", "mission", 1_376_000)];
+/// steps each player's run. Built for size, both hold the missions', some 55 KB of them, a Company's on one, 80, the
+/// vehicles', 110, what is called down from orbit, 65, what a mission finds and pays, 10, a fight for command posts,
+/// 95, enemies who climb with a tool to mend with, 25, and a squad that rides along, 15. Built for speed, as they are,
+/// each is some 280 KB more. Field packs, searches and settlement add 25, sloped ground and storeys 50, patrols and
+/// nests 20, the garrison with its vehicles 35, and weapon profiles, fitted parts and squad fire come on top.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_580_000), ("mission-wasm", "mission", 1_600_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

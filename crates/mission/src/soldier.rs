@@ -112,11 +112,18 @@ impl Soldier {
             _ => None,
         };
         let mut soldier = Self::default();
-        for kind in ["handling", "skill", "habit", "conditioning"] {
-            soldier = soldier.named(raw.get(kind)?.text()?);
+        // Each source only grants its own kind of mark, matching the roster's fieldSources.
+        for (kind, prefix) in [("handling", 'H'), ("skill", 'F'), ("habit", 'T'), ("conditioning", 'C')] {
+            let id = raw.get(kind)?.text()?;
+            if id.starts_with(prefix) {
+                soldier = soldier.named(id);
+            }
         }
         for drill in list("drills")? {
-            soldier = soldier.named(drill.text()?);
+            let name = drill.text()?;
+            if matches!(name, "Rescue" | "Equipment" | "Movement") {
+                soldier = soldier.named(name);
+            }
         }
         let mut bionics = 0_u32;
         for limb in list("bionics")? {
@@ -129,6 +136,9 @@ impl Soldier {
                 continue;
             }
             let id = effect.get("id")?.text()?;
+            if !matches!(id.as_bytes(), [b'B' | b'E', b'1'..=b'8']) {
+                continue;
+            }
             soldier = soldier.named(id);
             // The one limb it came with. A second fitting neither doubles it nor takes it over.
             let own = effect.get("limb").and_then(Value::text);
@@ -226,7 +236,7 @@ impl Soldier {
 
     /// How much recoil a shot adds.
     pub(crate) fn recoil(self) -> f64 {
-        hundredths(self.worth(Mark::H5, -15.) + self.worth(Mark::H6, 10.), HANDLING)
+        hundredths(self.worth(Mark::H1, -5.) + self.worth(Mark::H5, -15.) + self.worth(Mark::H6, 10.), HANDLING)
     }
 
     /// How fast a reload or a vent goes.

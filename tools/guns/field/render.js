@@ -7,7 +7,7 @@ function fieldPose(fx) {
   fitted = null;
   if (!gun) return;
   const slot = fx.sight ?? (name === 'Rouge' ? 2 : 0);
-  const sight = name === 'Rouge' ? [0, 2, 3][slot] : name === 'Longwatch' && slot === 3 ? 0 : slot;
+  const sight = name === 'Rouge' ? [0, 2, 3][slot] : slot;
   const fit = fx.fit ?? {
     sight,
     barrel: 0,

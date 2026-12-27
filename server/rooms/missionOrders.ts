@@ -6,7 +6,7 @@ import type { War } from '../../shared/war/war.ts';
 const DEADLINE_MS = 3000;
 type Snapshot = War & { readonly version?: number };
 type Clearance = 'waiting' | 'ready' | 'failed';
-type Pending = { state: Clearance };
+type Pending = { state: Clearance; equipment: Roster | undefined };
 /** Read current membership with the war, applying the result only if the request is still live. */
 type Roster = () => Promise<() => void>;
 
@@ -57,8 +57,8 @@ export class MissionOrders {
 
   private async update(request?: Pending) {
     const serial = ++this.asked;
-    const [war, publish] = await accountReply(
-      () => Promise.all([this.read(), request && this.roster?.()]),
+    const [war, publish, equip] = await accountReply(
+      () => Promise.all([this.read(), request && this.roster?.(), request?.equipment?.()]),
       this.after,
       DEADLINE_MS,
     );
@@ -81,12 +81,14 @@ export class MissionOrders {
       this.latest = war;
     }
     publish?.();
+    // Applying the membership result may have dismissed a player and cancelled this countdown.
+    if (request && request === this.pending) equip?.();
   }
 
   /** The host keeps ticking. Only one check runs for a countdown, including one retry for a short outage. */
-  check(): Clearance {
+  check(equipment?: Roster): Clearance {
     if (!this.pending) {
-      this.pending = { state: 'waiting' };
+      this.pending = { state: 'waiting', equipment };
       void this.confirm(this.pending);
     }
     return this.pending.state;

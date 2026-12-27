@@ -35,12 +35,17 @@ test('the scatter reaches the floor and completes both rebounds before collectio
 
 // Feed the same vertices to the geometry routines the game submits to WebGPU.
 // Avoid loading the campaign, textures, sound or art for this check.
-function mesh(drop: FieldDrop, t = 2, steady = false) {
+function mesh(drop: FieldDrop & { art?: OffscreenCanvas }, t = 2, steady = false) {
   const cam = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: -0.15 };
+  let sprites = 0;
   const m = basis(cam);
   const solid: number[] = [],
     lights: number[] = [];
-  const g: Pick<G, 'cam' | 'project' | 'tri' | 'quad' | 'box' | 'rod' | 'glow'> = {
+  const g: Pick<G, 'sprite' | 'cam' | 'project' | 'tri' | 'quad' | 'box' | 'rod' | 'glow'> = {
+    sprite(art) {
+      sprites++;
+      assert.equal(art, drop.art);
+    },
     cam,
     project: (x, y, z) => project(cam, m, x, y, z),
     tri: (a, b, c, tint) => face(solid, a, b, c, null, tint),
@@ -50,12 +55,12 @@ function mesh(drop: FieldDrop, t = 2, steady = false) {
     glow: (...a) => glow(lights, m, ...a),
   };
   drawFieldLoot(g as G, [drop], t, steady);
+  assert.equal(sprites, drop.art ? 1 : 0);
   return { solid, lights };
 }
 test('models and marker lights stay local to each drop at all detail levels', () => {
-  for (const kind of ['credits', 'alloy', 'weapon', 'medkit', 'ammo'] as const) {
-    // A weapon case is as long as the shortest gun, and the rest fit in a hand or two.
-    const most = kind === 'weapon' ? 0.45 : 0.3;
+  for (const kind of ['credits', 'alloy', 'medkit', 'ammo'] as const) {
+    const most = 0.3;
     let previous = Infinity;
     for (const z of [-3, -12, -28]) {
       const drop = { ...sample, kind, z };
@@ -87,4 +92,17 @@ test('light height signals rarity, and reduced motion holds the whole model stil
   assert.deepEqual(mesh(sample, 0.55, true), mesh(sample, 113, true));
   assert.deepEqual(mesh({ ...sample, born: 3 }), { solid: [], lights: [] });
   assert.deepEqual(mesh({ ...sample, z: 6 }), { solid: [], lights: [] });
+});
+
+test('all five weapon rarity lights share the inventory colours and rise by tier', () => {
+  const tops: number[] = [];
+  const colors = new Set<string>();
+  for (let tier = 0; tier <= 4; tier++) {
+    const drop = { ...sample, kind: 'weapon' as const, tier, art: {} as OffscreenCanvas };
+    const { solid } = mesh(drop);
+    tops.push(Math.max(...solid.filter((_, i) => i % 8 === 1)));
+    colors.add(lootColor(drop));
+  }
+  assert.equal(colors.size, 5);
+  assert.ok(tops.slice(1).every((top, n) => top > tops[n]!));
 });

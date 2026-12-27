@@ -220,6 +220,16 @@ function corners(deck: number | Bed, height = 1.6) {
   });
 }
 
+test('a thin upper floor cuts off a hatch or death sprite from either side of its slab', () => {
+  for (const eye of [-2, 1.6]) {
+    const clipped = corners({ y: 0, toward: 0, trim: true }, eye);
+    assert.equal(clipped.length, 6);
+    assert.equal(Math.min(...clipped.map(({ y }) => y)), 0);
+    assert.equal(Math.max(...clipped.map(({ v }) => v)), 0.875);
+    assert.equal(corners({ y: 4, toward: 0, trim: true }, eye).length, 0);
+  }
+});
+
 test('what lies on the ground is folded at the ground line, and its near part lies along the ground', () => {
   const [toward, across] = [0.2, -0.3];
   const flat = corners({ y: 0, toward: 0, across: 0 }),

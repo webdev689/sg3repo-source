@@ -63,7 +63,7 @@ const later = <T>(work: () => T): Promise<T> => new Promise((resolve) => resolve
 
 /** A fresh database in memory, its tables made by the accounts' own migrations in order. Foreign keys hold, as they
  *  do on D1. `trips` are the times it was asked, each the statements that went together. */
-export function sqliteForTests(): Db & { readonly trips: string[][] } {
+export function sqliteForTests(through?: string): Db & { readonly trips: string[][] } {
   const trips: string[][] = [];
   const sqlite = new DatabaseSync(':memory:', { enableForeignKeyConstraints: true });
   const migrations = new URL('migrations/', import.meta.url);
@@ -71,6 +71,7 @@ export function sqliteForTests(): Db & { readonly trips: string[][] } {
     .filter((each) => each.endsWith('.sql'))
     .sort()) {
     sqlite.exec(readFileSync(new URL(name, migrations), 'utf8'));
+    if (name === through) break;
   }
   const batch = <Row>(statements: Statement[]) =>
     later(() => {

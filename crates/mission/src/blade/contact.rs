@@ -28,8 +28,11 @@ impl Run {
             return None;
         }
         let me = self.player;
-        let foot =
-            if foe.kind == Kind::Soldier { self.rifle_origin(foe) } else { foe.lift - self.crater_depth(foe.x, foe.z) };
+        let foot = if foe.kind == Kind::Soldier {
+            self.rifle_origin(foe)
+        } else {
+            foe.lift - self.ground_dig(foe.x, foe.z, foe.lift)
+        };
         let y = foot + foe.size() * 0.55;
         if (me.y - y).abs() > reach {
             return None;

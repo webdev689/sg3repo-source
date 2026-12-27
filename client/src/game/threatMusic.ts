@@ -12,7 +12,7 @@ const TAIL = 6.4;
 
 type Listener = Pick<
   MissionState,
-  't' | 'step' | 'age' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed' | 'hold' | 'sortie' | 'conquest'
+  't' | 'step' | 'age' | 'host' | 'p' | 'walls' | 'dead' | 'contactClosed' | 'hold' | 'sortie' | 'conquest' | 'front'
 > & {
   profile?: Pick<MissionState['profile'], 'intro'>;
 };

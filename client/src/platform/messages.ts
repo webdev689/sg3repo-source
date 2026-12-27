@@ -1,3 +1,4 @@
+import type { FieldCargo } from '../../../shared/fieldCargo.ts';
 import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
 import type { BriefingChoice, BriefingSaid } from './briefing.ts';
 import type { CommanderProgress } from '../../../shared/crew/commanderCareer.ts';
@@ -182,8 +183,13 @@ export interface GunCarried extends Gun {
 }
 
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
+export interface CargoView extends FieldCargo {
+  readonly label: string;
+}
+
 export interface Paused extends Partial<ServiceReadings> {
   /** Presentation route for this visit. Older snapshots have no deployment authority. */
+  readonly cargo?: CargoView;
   readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
   /** Where a mission other than the intro is. */
   readonly place?: string;
@@ -441,6 +447,7 @@ export type Choice =
   /** The pause menu closes: Resume, its Escape or P, or the pad's B or Start. */
   | { readonly kind: 'resume' }
   /** Resume the mission with a request for the carried weapon. */
+  | { readonly kind: 'cargo'; readonly command: number }
   | { readonly kind: 'packAction'; readonly action: 'primary' | 'reload' }
   /** The pause menu's Save & title (Back to title in practice). */
   | { readonly kind: 'saveTitle' }
@@ -509,6 +516,7 @@ export type MenuSaid =
   /** The recruit's portrait as the game last painted it, for the open menu's picture. */
   | { readonly kind: 'portrait'; readonly picture: ImageBitmap }
   /** The equipped character in the pause hangar. */
+  | { readonly kind: 'cargoView'; readonly cargo: CargoView }
   | { readonly kind: 'pauseActor'; readonly picture: ImageBitmap; readonly soldier?: boolean }
   /** Who is there and whom the player is tied to now, for the open pause menu. */
   | { readonly kind: 'roster'; readonly social: SocialSnapshot }

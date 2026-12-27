@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { crewOf } from '../../shared/crew/crewForTests.ts';
+import { storeGun } from '../../shared/crew/recruitRoster.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
 import type { Counted } from '../accounts/war.ts';
@@ -218,4 +219,82 @@ test('a delayed launch read with a later database version supersedes a concurren
   await settled();
   assert.equal(orders.check(), 'ready');
   assert.equal(orders.war, closed);
+});
+
+test('the final countdown rechecks issued fittings and reopens the plan before a changed gun goes down', async () => {
+  const crew = crewOf(1, 'Harrow');
+  const orders = new MissionOrders(() => Promise.resolve(WAR));
+  await orders.refresh();
+  const { arrives, pass, kept } = pads({ ada: crew }, {}, undefined, orders);
+  const pilot = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(crew) });
+  pass(2);
+  crew.have(({ guns }) => {
+    guns[0]!.attachments = { under: { item: 'grip', tier: 4 } };
+  });
+  kept();
+  pass(1.1);
+  await settled();
+  pass(0.3);
+  assert.equal(started(pilot), null);
+  assert.equal(pilot.rally!.locked, false);
+  assert.equal(pilot.rally!.commanders[0]!.squad[0]!.gun?.under, 'grip');
+  pilot.says({ at: 'console', ready: false, locked: false });
+  pass(0.1);
+  pilot.says({ at: 'pads', ready: true, locked: true });
+  pass(3.1);
+  await settled();
+  pass(0.3);
+  assert.equal(started(pilot), 1);
+  assert.match(pilot.rally!.start!.manifest, /"under":"grip"/);
+});
+
+test('replacing a commander during countdown never launches the new save through the old session', async () => {
+  const file = { ...FILES.ada, intro: { seed: 81 } };
+  const orders = new MissionOrders(() => Promise.resolve(WAR));
+  await orders.refresh();
+  const { arrives, pass, kept } = pads({}, { ada: file }, undefined, orders);
+  const pilot = await arrives('ada', { flight: HOLD, ready: true });
+  pass(2);
+  file.intro.seed++;
+  kept();
+  pass(1.1);
+  await settled();
+  pass(0.3);
+  assert.equal(started(pilot), null);
+  assert.equal(pilot.rally!.locked, false);
+  assert.deepEqual(pilot.rally!.commanders[0]!.squad, []);
+});
+
+test('swapping two identical carbines requires confirmation and the flight reports only the new private serial', async () => {
+  const crew = crewOf(1, 'Harrow');
+  const orders = new MissionOrders(() => Promise.resolve(WAR));
+  await orders.refresh();
+  const { arrives, pass, kept, over, paid } = pads({ ada: crew }, {}, undefined, orders);
+  const pilot = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(crew) });
+  pass(2);
+  const old = crew.crew().soldiers[0]!.weapon;
+  crew.have((roster) => {
+    roster.soldiers[0]!.weapon = storeGun(roster, 0, 'Spare');
+  });
+  const replacement = crew.crew().soldiers[0]!.weapon;
+  assert.notEqual(old, replacement);
+  kept();
+  pass(1.1);
+  await settled();
+  pass(0.2);
+  assert.equal(pilot.rally!.locked, false);
+  assert.equal(started(pilot), null);
+  pilot.says({ at: 'console', ready: false, locked: false });
+  pass(0.1);
+  pilot.says({ at: 'pads', ready: true, locked: true });
+  pass(3.1);
+  await settled();
+  pass(0.3);
+  assert.equal(started(pilot), 1);
+  assert.ok(!pilot.rally!.start!.manifest.includes(JSON.stringify(replacement)));
+  pilot.lands();
+  pass(1);
+  Object.assign(over, { how: true, done: true });
+  pass(0.1);
+  assert.equal(paid[0]!.sortie.team[0]!.gun, replacement);
 });

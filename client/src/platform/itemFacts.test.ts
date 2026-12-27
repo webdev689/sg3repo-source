@@ -48,7 +48,7 @@ test('campaign Medpatches use three healing grades, same-grade stacks and the re
   const overview = itemFacts('medkit')!;
   assert.equal(overview.stats[0]!.value, 'By grade');
   assert.equal(overview.notes[0]!.text, 'Common 25% · Uncommon 50% · Rare 75%');
-  assert.equal(itemFacts('shards')!.slot, 'Wallet');
+  assert.equal(itemFacts('shards')!.slot, 'Field pack');
 });
 
 test('the Repair Tool’s card has the rules’ reach and pace', () => {

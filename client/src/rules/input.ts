@@ -62,6 +62,7 @@ export type MissionAct =
   | { readonly editLook: { readonly origin: number; readonly path: number } }
   | { readonly retry: boolean }
   /** The squadmate the player goes on as in Last Stand, by their pad. */
+  | { readonly cargo: number }
   | { readonly take: number }
   | { readonly options: MissionOptions }
   | { readonly title: boolean };

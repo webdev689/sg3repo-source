@@ -132,6 +132,6 @@ impl Run {
             && self.action == Action::Idle
             && self.support.flight.is_none()
             && !self.live_frag()
-            && (self.profile.drill || self.frags > 0)
+            && (self.profile.drill || self.frag_count() > 0)
     }
 }

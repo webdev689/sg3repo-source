@@ -3,7 +3,7 @@
 // world's only point light away from a muzzle flash, explosion or orbital strike.
 import { lootColor, type FieldDrop } from '../loot.ts';
 import { supplyTier } from '../../platform/supplyGrades.ts';
-import type { G, Point } from '../render/g.ts';
+import type { G, Point, Picture } from '../render/g.ts';
 
 // The room lets a pilot collect at 0.55 s. Both impacts fit in that window.
 /** How long a drop is in the air, seconds. */
@@ -81,6 +81,9 @@ function hardware(g: G, pose: Pose, drop: FieldDrop, color: string, detail: bool
   const mark = (u: number, v: number, d: number, w: number, h: number, tint: string) =>
     g.quad(at(u, v, d), at(u + w, v, d), at(u + w, v + h, d), at(u, v + h, d), tint);
   switch (drop.kind) {
+    case 'weapon':
+      // The mounted side view is drawn at every distance by drawFieldLoot.
+      break;
     case 'credits': {
       // Milled brass chits, dark inset and a split-tick C die on each face.
       const rim = (i: number, r: number, front: number) => {
@@ -158,27 +161,6 @@ function hardware(g: G, pose: Pose, drop: FieldDrop, color: string, detail: bool
       }
       break;
     }
-    case 'weapon': {
-      // A long hard case, ribbed and latched, with a rifle's outline on each of its broad faces.
-      box(0, 13, 0, 82, 24, 13, '#2b3640');
-      box(0, 13, 0, 84, 3, 14, iron);
-      for (const end of sides) {
-        box(end * 37, 13, 0, 5, 27, 15, trim);
-        box(end * 9, 26.5, 0, 2.4, 4, 3.4, iron);
-      }
-      box(0, 28.6, 0, 20.4, 2.2, 3.4, iron);
-      for (const side of sides) {
-        const d = side * 7.3;
-        mark(-25, 14.6, d, 48, 3.4, color);
-        mark(-25, 9.4, d, 9, 5.4, color);
-        mark(-6, 7.4, d, 5, 7.4, color);
-        if (!detail) continue;
-        for (const u of [-30, 27]) box(u, 13, side * 7.4, 4.4, 6.4, 1.6, trim);
-        mark(3, 18, d, 11, 2.2, color);
-        mark(-32, 3.4, side * 6.7, 64, 1, trim);
-      }
-      break;
-    }
     case 'medkit': {
       // Sealed packet. A pale cross is legible on either face. Grade is
       // repeated in the crimp and tabs so the beam can stay thin.
@@ -228,6 +210,9 @@ const ridge = { credits: 0.29, alloy: 0.17, shards: 0.34, weapon: 0.32, medkit: 
 function distant(g: G, pose: Pose, drop: FieldDrop, color: string) {
   const { x, y, z, yaw } = pose;
   switch (drop.kind) {
+    case 'weapon':
+      // The mounted side view is drawn at every distance by drawFieldLoot.
+      break;
     case 'credits': {
       const dx = Math.sin(yaw) * 0.05,
         dz = Math.cos(yaw) * 0.05;
@@ -241,10 +226,6 @@ function distant(g: G, pose: Pose, drop: FieldDrop, color: string) {
     case 'shards':
       g.rod([x, y, z], [x, y + 0.32, z], 0.07, color, 4);
       g.rod([x, y, z], [x - 0.13, y + 0.2, z], 0.05, color, 4);
-      break;
-    case 'weapon':
-      g.box(x, y + 0.13, z, 0.84, 0.25, 0.14, '#2b3640', yaw);
-      g.box(x, y + 0.16, z, 0.5, 0.05, 0.15, color, yaw);
       break;
     case 'medkit':
       g.box(x, y + 0.135, z, 0.36, 0.27, 0.08, '#426059', yaw);
@@ -263,7 +244,10 @@ type Surface = (x: number, z: number) => number;
 // outside of the tread samples the same slope as the deck, including seams.
 function footprint(g: G, drop: FieldDrop, pose: Pose, color: string, steady: boolean, floor?: Surface) {
   const { x, z, land } = pose;
-  const cut = (a: number, b: number, lift: number): Point => [x + a, (floor?.(x + a, z + b) ?? drop.y) + lift, z + b];
+  // Only project onto the soil when the item actually landed there. A contact shadow
+  // beneath an upstairs pickup belongs on its deck, even with another player directly below.
+  const soil = floor && Math.abs(floor(x, z) - drop.y) < 0.08 ? floor : undefined;
+  const cut = (a: number, b: number, lift: number): Point => [x + a, (soil?.(x + a, z + b) ?? drop.y) + lift, z + b];
   const r = drop.kind === 'credits' ? 0.156 : 0.22;
   for (const sign of sides) {
     const a = sign * r;
@@ -324,16 +308,24 @@ function light(g: G, drop: FieldDrop, pose: Pose, color: string, height: number,
   }
 }
 
+/** A loose gun uses its issued side view, the same one the wall mounts use. */
+export type ShownDrop = FieldDrop & { readonly art?: Picture; readonly span?: number };
+
 /** All faces and lights share the mission's two dynamic batches. Detail
  * depends on projected size, so ADS and different aspect ratios agree. */
-export function drawFieldLoot(g: G, drops: readonly FieldDrop[], t: number, steady = false, floor?: Surface) {
+export function drawFieldLoot(g: G, drops: readonly ShownDrop[], t: number, steady = false, floor?: Surface) {
   if (!drops.length) return;
   const { x, y, z } = g.cam;
   const centre = g.project(x, y, z);
   for (const drop of drops) {
     if (t < drop.born) continue;
     const pose = lootPose(drop, t, steady);
-    const height = drop.kind === 'medkit' || drop.kind === 'ammo' ? beams[supplyTier(drop.tier)] : 0.6;
+    const height =
+      drop.kind === 'medkit' || drop.kind === 'ammo'
+        ? beams[supplyTier(drop.tier)]
+        : drop.kind === 'weapon'
+          ? 0.76 + 0.29 * drop.tier
+          : 0.6;
     const half = (height + ridge[drop.kind]) * 0.5;
     const screen = g.project(pose.x, pose.y + half, pose.z);
     const radius = half + 0.88;
@@ -344,7 +336,10 @@ export function drawFieldLoot(g: G, drops: readonly FieldDrop[], t: number, stea
     }
     const color = lootColor(drop);
     footprint(g, drop, pose, color, steady, floor);
-    if (screen.k < 22) distant(g, pose, drop, color);
+    if (drop.kind === 'weapon') {
+      const span = drop.span ?? 1.16;
+      if (drop.art) g.sprite(drop.art, pose.x, pose.y + span * 0.22, pose.z, span, (span * 56) / 128);
+    } else if (screen.k < 22) distant(g, pose, drop, color);
     else hardware(g, pose, drop, color, screen.k > 49);
     light(g, drop, pose, color, height, screen.k, steady);
   }

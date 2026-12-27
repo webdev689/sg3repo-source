@@ -17,6 +17,7 @@ pub struct Kits {
     pub mates: Vec<Loadout>,
     /// Who each of them is, the player's own first. Without a word of the player, they are who their file has.
     pub soldiers: Vec<Soldier>,
+    pub cargo: Option<Value>,
 }
 
 /// Those `"soldiers"` names, each as `Soldier::read` has one, or null for nobody in particular; none for no list.
@@ -46,7 +47,11 @@ impl Kits {
         };
         let Some(Value::Array(mates)) = said.get("mates") else { return None };
         let mates: Option<Vec<_>> = mates.iter().map(Loadout::parse).collect();
-        Some(Self { me, mates: mates.filter(|mates| mates.len() <= MOST)?, soldiers: soldiers(&said)? })
+        let mates = mates.filter(|mates| mates.len() <= MOST)?;
+        if let Some(raw) = said.get("cargo") {
+            crate::spoils::Finds::default().load(raw, &[0; MOST + 1][..=mates.len()])?;
+        }
+        Some(Self { me, mates, soldiers: soldiers(&said)?, cargo: said.get("cargo").cloned() })
     }
 }
 
@@ -134,7 +139,8 @@ impl Mate {
         write_fall(out, self.fall.as_ref());
         let brought = self.own.as_ref().filter(|_| !away).and_then(|own| own.ordnance_weapon());
         out.text("gun", brought.unwrap_or(self.kit.foundry()).name());
-        self.kit.write_issued(out, self.rounds, self.trace.map_or(-1., |shot| t - shot.born));
+        let shot = self.trace.filter(|shot| shot.kind == self.kit.foundry()).map_or(-1., |shot| t - shot.born);
+        self.kit.write_issued(out, self.rounds, shot, &self.edge, t);
         out.text("action", self.action.name());
         out.number("act", self.act);
         out.number("aim", self.aim);

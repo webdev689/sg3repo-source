@@ -30,4 +30,5 @@ Asked whether to keep a copy of the areas until then:
 
 Links: [[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[Game Design]],
 [[The Vessel's Console Holds the Crew, and Its Screen the Ship]],
-[[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]], [[Every Mission Hides a Weapon Case]]
+[[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]], [[Every Mission Hides a Weapon Case]],
+[[Everything Found on a Mission Goes Into One Store]]

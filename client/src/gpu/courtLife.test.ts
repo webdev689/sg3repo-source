@@ -224,7 +224,14 @@ if (stage)
       actors.map(({ id, name, role, outfit, lines }) => ({ id, name, role, outfit, lines })),
       original,
     );
-    assert.equal(city.people.length, 66);
+    assert.equal(city.people.length, 65);
+    assert.deepEqual(
+      city.people
+        .filter(({ id }) => id.startsWith('vendor-'))
+        .map(({ id }) => id)
+        .sort(),
+      ['vendor-0', 'vendor-1', 'vendor-3'],
+    );
     const breaks = city.people.filter((person) => person.seat);
     assert.equal(breaks.length, 6);
     for (const person of breaks) {

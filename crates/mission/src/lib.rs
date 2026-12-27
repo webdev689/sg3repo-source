@@ -32,6 +32,7 @@ pub mod fire;
 pub mod flicker;
 pub mod foes;
 mod frag;
+mod front;
 pub mod haul;
 pub mod hold;
 mod intro_actions;

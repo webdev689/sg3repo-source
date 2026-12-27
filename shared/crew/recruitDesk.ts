@@ -3,11 +3,15 @@
 import { factions } from './portrait.ts';
 import { roll } from './recruitIdentity.ts';
 import {
+  armorySize,
+  GUNS_MOST,
   hire,
   newRoster,
   openingRecruit,
   preview,
+  redraw,
   refresh,
+  startingKit,
   type Applicant,
   type OpeningService,
   type RecruitFaction,
@@ -18,8 +22,16 @@ import { recruitFile, stale, type RecruitStore } from './recruitSave.ts';
 import { crewLabel, starfarerApplicant, starfarerRecord, type Starfarer } from './starfarer.ts';
 
 export type { RecruitFaction, RecruitPayment };
-export type RecruitCandidate = Starfarer & { quote: string; price: number; home: string };
+export type RecruitCandidate = Starfarer & {
+  faction: RecruitFaction;
+  quote: string;
+  price: number;
+  home: string;
+  kit: ReturnType<typeof startingKit>;
+};
 export interface RecruitBoard {
+  /** Every permanent recruit brings a serial, even when the hire is free. */
+  readonly armoryFull?: true;
   readonly survivor?: string;
   readonly returning?: Starfarer;
   faction: RecruitFaction;
@@ -30,11 +42,13 @@ export interface RecruitBoard {
   active: number;
   berths: number;
   pinned: string;
+  canRefresh: boolean;
   candidates: RecruitCandidate[];
   resetsAt: number;
   revision: string;
 }
-export type RecruitAction = { kind: 'pin' | 'hire'; revision: string; id: string; mode?: RecruitPayment };
+export type RecruitAction =
+  { kind: 'pin' | 'hire'; revision: string; id: string; mode?: RecruitPayment } | { kind: 'refresh'; revision: string };
 
 const dayMs = 86400000;
 /** The day at `now`, for a commander and a faction that can recruit on it. */
@@ -47,7 +61,14 @@ export function utcDay(commander: string, faction: RecruitFaction, now: number) 
 function card(person: Applicant): RecruitCandidate {
   const projection = starfarerApplicant(person, person.owner);
   if (!projection) throw Error('Check this application.');
-  return { ...projection, quote: person.quote, price: person.price, home: person.home };
+  return {
+    ...projection,
+    faction: person.faction,
+    quote: person.quote,
+    price: person.price,
+    home: person.home,
+    kit: startingKit(person),
+  };
 }
 
 function board(crew: Roster, faction: RecruitFaction, day: number, service?: OpeningService): RecruitBoard {
@@ -59,19 +80,24 @@ function board(crew: Roster, faction: RecruitFaction, day: number, service?: Ope
   const returning = member && starfarerRecord(member, crew.commander);
   const { credits, offers, replacements, berths } = crew;
   const active = list.soldiers.filter((member) => member.status === 'active').length;
+  const armoryFull = crew.faction === faction && armorySize(crew) >= GUNS_MOST;
   const resetsAt = (Math.max(day, list.recruitDay ?? day) + 1) * dayMs;
+  // Include the offered gear so a stale client cannot accept a different roll after a rules update.
+  const candidates = list.candidates.map(card);
   const revision = JSON.stringify([
     faction,
     day,
     crew.faction,
     crew.serial,
     crew.pinned,
+    crew.recruitRefreshDay,
     credits,
     offers,
     replacements,
     berths,
     active,
-    roll(crew.commander, JSON.stringify(list.candidates)),
+    armoryFull,
+    roll(crew.commander, JSON.stringify(candidates)),
     returning && roll(crew.commander, JSON.stringify(returning)),
   ]);
   return {
@@ -83,9 +109,11 @@ function board(crew: Roster, faction: RecruitFaction, day: number, service?: Ope
     offers,
     replacements,
     active,
+    ...(armoryFull && { armoryFull: true }),
     berths,
     pinned: list.pinned,
-    candidates: list.candidates.map(card),
+    canRefresh: crew.faction === faction && crew.recruitDay === day && crew.recruitRefreshDay !== day,
+    candidates,
     resetsAt,
     revision,
   };
@@ -107,7 +135,7 @@ function applications(
 }
 
 /** Visiting a ward may advance the display past midnight, never the saved roster.
- * A hire or pin recomputes the same rotation before checking the displayed revision. */
+ * A hire, pin or refresh recomputes the same rotation before checking the displayed revision. */
 export function inspectRecruitBoard(
   open: () => RecruitStore,
   commander: string,
@@ -133,11 +161,15 @@ export function recruitDesk(
   }
   if (action.revision !== shown.revision) throw Error(stale);
   if (crew.faction !== faction) throw Error('Recruit from your pledged faction.');
-  const person = crew.candidates.find((entry) => entry.id === action.id);
-  if (!person) throw Error(stale);
-  if (action.kind === 'pin') crew.pinned = crew.pinned === person.id ? '' : person.id;
-  else if (action.kind === 'hire') hire(crew, person, action.mode ?? 'credits', now);
-  else throw Error('Unknown recruitment action.');
+  if (action.kind === 'refresh') redraw(crew, day);
+  else {
+    if (crew.recruitDay !== day) throw Error(stale);
+    const person = crew.candidates.find((entry) => entry.id === action.id);
+    if (!person) throw Error(stale);
+    if (action.kind === 'pin') crew.pinned = crew.pinned === person.id ? '' : person.id;
+    else if (action.kind === 'hire') hire(crew, person, action.mode ?? 'credits', now);
+    else throw Error('Unknown recruitment action.');
+  }
   file.write(crew);
   return board(crew, faction, day, service);
 }

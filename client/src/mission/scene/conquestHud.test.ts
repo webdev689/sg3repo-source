@@ -105,10 +105,19 @@ test('the prompt teaches how a post is taken until one is, and then offers the t
 test('what lies on the field is named as it is taken, and counted on the wrist once it is', () => {
   const lies = { kind: 'alloy', count: 2, x: -48, z: 0, taken: null } as const,
     far = { kind: 'shards', count: 10, x: 90, z: 0, taken: 12 } as const;
-  const here = at(-50, state({ finds: [far, lies], use: { does: 'take', held: 0, seconds: 0.6 } }));
-  assert.equal(conquestHint(here, 'E')?.[0], 'E   Hold · Take 2 Alloy');
+  const cargo = (kind: 'shards' | 'credits', count: number) => ({
+    pad: 0,
+    revision: 2,
+    opened: 1,
+    pack: { width: 5, height: 5, items: [{ kind, id: 'field-a', count, tier: 0, x: 1, y: 1 }] },
+  });
+  const here = at(
+    -50,
+    state({ finds: [far, lies], cargo: cargo('shards', 10), use: { does: 'take', held: 0, seconds: 0.6 } }),
+  );
+  assert.equal(conquestHint(here, 'E')?.[0], 'E   Hold · Inspect 2 Alloy');
   assert.equal(conquestOrders(here, 'E')[3], 'Found: 10 Shards');
-  const paid = at(-50, state({ finds: [lies], credits: 15 }));
+  const paid = at(-50, state({ finds: [lies], cargo: cargo('credits', 15) }));
   assert.equal(conquestOrders(paid, 'E')[3], 'Found: 15 Credits');
   assert.equal(
     conquestOrders(at(-50, state({ finds: [lies] })), 'E')[3],
