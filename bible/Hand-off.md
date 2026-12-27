@@ -73,6 +73,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - An Artillery Strike's scorch ahead of the eye goes on costing the graphics card for the rest of the mission, however
   far off (`strikeGround.ts`).
 - Vehicles thrown at one place within a second, up to four, can rarely overlap.
+- A bin at the back of a city's building stops nobody and no shot: `cityBacks.ts` draws it and `cityCover.ts` has none.
+- A Vortex on a roof that no stairs lead to is drawn up there and pulls whoever is in the street (`foes/well.rs`).
+- A city block takes about twice as long to build as one comes near than before its rooms were cut open
+  (`carving.ts`), up to 50 ms on a busy machine. Whether a phone stutters there is not known.
 - `mission.wasm` carries the scripted campaign, some 17 KB, for a test alone (`mission_agreement`).
 
 ## Not yet known from play
