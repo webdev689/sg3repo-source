@@ -37,7 +37,7 @@ jobs:
         env:
           MESA: 1
         run: |
-          node inventory.cjs
+          node build.cjs
           node mission.cjs m16 barrage longwatch breacher marshal furrow thresher & a=$!
           node mission.cjs solstice sickle equinox claret sanguine rouge insurgent & b=$!
           node mission.cjs carmine horizon firmament warden oracle undertow & c=$!
