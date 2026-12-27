@@ -126,9 +126,13 @@ function label(ctx: Ink, person: CommanderPresence, size: number, limit: number)
   const clean = commanderName(person.name);
   if (!clean) return;
   const name = fit(ctx, clean, size + 'px Barlow, sans-serif', space);
-  const titleSize = Math.max(9, Math.round(size * 0.63));
+  // Earned titles use the same condensed face and authored case as Commander ID.
+  // Vessel names share the tab but keep their instrument lettering.
+  const award = person.title !== undefined;
+  const titleSize = award ? Math.max(12, Math.round(size * 0.84)) : Math.max(9, Math.round(size * 0.63));
   const caption = commanderName(person.title ?? person.vessel);
-  const title = caption ? fit(ctx, caption.toUpperCase(), titleSize + 'px DM, monospace', space) : null;
+  const face = award ? 'px Barlow, sans-serif' : 'px DM, monospace';
+  const title = caption ? fit(ctx, award ? caption : caption.toUpperCase(), titleSize + face, space) : null;
   const width = side + 17 + Math.ceil(Math.max(name.width, title?.width ?? 0));
   if (name.text === '…' || width > limit) return;
   return { name, ...(title ? { title } : {}), width, height: side + (title ? titleSize + 5 : 0), side };
@@ -221,7 +225,8 @@ function byDistance(spots: Spot[], previous: Map<string, number>) {
 /** Keep the measured name and title while only position, relationship or level changes. */
 interface Measured {
   name: string;
-  caption: string | undefined;
+  title: string | undefined;
+  vessel: string | undefined;
   size: number;
   limit: number;
   label: Label;
@@ -288,17 +293,18 @@ export class CommanderPlates {
       if (!(x >= left && x <= width - right && y >= ceiling && y <= floor + 5) || blocked(view, person, blocks))
         continue;
       let cached = this.measured.get(person.id);
-      const caption = person.title ?? person.vessel;
+      const { title, vessel } = person;
       if (
         !cached ||
         cached.name !== person.name ||
-        cached.caption !== caption ||
+        cached.title !== title ||
+        cached.vessel !== vessel ||
         cached.size !== size ||
         cached.limit !== limit
       ) {
         const measured = label(ctx, person, size, limit);
         if (!measured) continue;
-        cached = { name: person.name, caption, size, limit, label: measured };
+        cached = { name: person.name, title, vessel, size, limit, label: measured };
         this.measured.set(person.id, cached);
       }
       const box = cached.label;

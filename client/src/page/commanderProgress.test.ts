@@ -8,6 +8,7 @@ import {
   type TitleList,
 } from '../../../shared/crew/commanderCareer.ts';
 import { commanderExperience, titleList, titleCaption } from './commanderProgress.ts';
+import { commanderLook } from './commanderLook.ts';
 import { dressingRoom } from './commanderWardrobe.ts';
 import { personalBanner, pausedBanner, bannerChoice, bannerIds, collection, pauseHeader } from './commanderBanner.ts';
 test('Oathwing is the starter. Only the owner’s granted preset IDs can replace it.', () => {
@@ -88,6 +89,14 @@ test('the title rack shows every title, those of the commander’s level to wear
   assert.equal(titleList(30, 12).current, 12);
   assert.equal(titleList(29, 12).current, noTitle);
   assert.doesNotMatch(titleCaption(titleList(100, 8)), /ccRibbon/);
+});
+
+test('equipped and available titles keep their own case and the shared heading face', () => {
+  const list = titleList(90, 24);
+  assert.match(titleCaption(list), /ccRibbon[^>]*>Warden of Raum</);
+  const wardrobe = dressingRoom({}, true, { outfit: [4], headset: [0] }, list);
+  assert.match(wardrobe, /data-value="title" class="ccRibbon"[^>]*>Warden of Raum</);
+  assert.match(commanderLook, /#pause \.ccRibbon,[^{]+\{[^}]*var\(--title\)[^}]*text-transform:none/);
 });
 
 test('Founder is an extra account grant, never a sixteenth market cell or a saved entitlement', () => {
