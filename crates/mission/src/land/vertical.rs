@@ -4,7 +4,7 @@
 
 use super::{Land, STEP};
 use crate::foes::navigation::RADIUS;
-use crate::maths::{hypot, int32, max, min, mix, round};
+use crate::maths::{hypot, int32, max, min, mix, nearest_first, round};
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::vec::Vec;
 use core::iter::successors;
@@ -167,8 +167,9 @@ impl Land {
         }
         // What stands on the deck may hide them all.
         best.1.or_else(|| {
-            unseen.sort_by(|a, b| a.0.total_cmp(&b.0));
-            unseen.into_iter().map(|(_, flight)| flight).find(|&flight| self.runs_on(flight, at))
+            let mut order: Vec<(f64, usize)> = unseen.iter().enumerate().map(|(i, &(far, _))| (far, i)).collect();
+            nearest_first(&mut order);
+            order.into_iter().map(|(_, i)| unseen[i].1).find(|&flight| self.runs_on(flight, at))
         })
     }
 

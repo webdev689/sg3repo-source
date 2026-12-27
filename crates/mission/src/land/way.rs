@@ -6,7 +6,7 @@
 use super::Land;
 use super::spread::spread;
 use crate::foes::navigation::{MARGIN, RADIUS};
-use crate::maths::{hypot, max};
+use crate::maths::{hypot, max, nearest_first};
 use alloc::collections::BinaryHeap;
 use alloc::sync::Arc;
 use alloc::vec;
@@ -272,7 +272,7 @@ impl Land {
         let ways = ways.flat_map(|at| successors(Some(at), |&at| on(at)).take(AHEAD + 1));
         let mut ahead: Vec<(f64, usize)> =
             ways.map(|at| (f64::from(cost(at)) * 0.1 * self.step + far(at) * SHORT, at)).collect();
-        ahead.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        nearest_first(&mut ahead);
         ahead.dedup();
         let sees = |&at: &usize| self.straight([x, z], self.place(at), RADIUS);
         let best = ahead.into_iter().map(|(_, at)| at).find(sees).or_else(|| {

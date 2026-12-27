@@ -133,7 +133,7 @@ impl Conquest {
             }
             pads.push((cost, index));
         }
-        pads.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        crate::maths::nearest_first(&mut pads);
         pads.into_iter()
             .any(|(_, index)| self.deploy_near(run, frame, side, index, if index == home { along } else { None }, true))
     }
