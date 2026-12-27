@@ -43,20 +43,21 @@ test('recoil, pressure and shoulder movement leave both reload hands on their tr
 });
 
 test('raising the torch never reverses and the hip artwork stays against the right edge', () => {
-  const moves = { Idle: [[0, 0]], ADS: [[0, 0]] };
-  const art = { moves, lobber: moves } as unknown as OrdnanceArt;
-  const lift: number[] = [];
-  for (let i = 0; i <= 16; i++) {
+  const art = {
+    moves: { Idle: [[0, 0]], ADS: [[0, 0]] },
+    lobber: { ADS: [[0, 0]] },
+  } as unknown as OrdnanceArt;
+  const heights = [0, 0, -2, -2, -2, -2, -4, -4, -4, -4, -6, -6, -6, -6, -8, -8, -8];
+  for (const [i, height] of heights.entries()) {
     const aim = i / 16;
-    const o = { aim, frame: 0, clip: aim > 0.5 ? 'ADS' : 'Idle', steady: false };
+    const clip = aim > 0.5 ? 'ADS' : 'Idle';
+    const o = { aim, frame: 0, clip, steady: false };
     const torch = torchPose(art, { ...o, press: 0, time: 0 });
     const drum = drumPose(art, { ...o, since: 1 });
     assert.equal(torch.dx, 0);
+    assert.equal(torch.dy, height);
     assert.ok(drum.dx >= 0);
-    lift.push(torch.dy);
   }
-  assert.deepEqual([...new Set(lift)], [0, -2, -4, -6, -8]);
-  assert.deepEqual(lift, [...lift].sort((a, b) => b - a));
 });
 
 test('the rotor and its sparks wrap together on every ninth round', () => {
